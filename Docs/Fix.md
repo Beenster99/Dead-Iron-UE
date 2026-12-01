@@ -102,7 +102,7 @@ Please create an animation for the water and oil pouring in to the radiator or e
 - **Her caps** (`Fix/DIFillerLook`, on every truck): the tank's filler cap, the radiator's and the oil
   filler's are drawn on her (Dead Iron's `liveParts.ts` caps: a brass drum and the bar across it, the oil
   filler's gold; sizes 5.8, 5 and 4.5 cm). A cap put back screws down onto its neck (a turn and a half,
-  0.6 s); with it off the open neck is a dark disc, the radiator's showing its water when it is near the top.
+  0.6 s); with it off the open neck is a metal rim round a black hole, the radiator's showing its water when it is near the top.
   Her own meshes hold no cap of their own: Dead Iron's export had left a brass cap and its bar in every
   truck's `fixtures` mesh at all three fillers, so in 0.7.1 a copy stayed put when the real cap came off
   (the person, 2026-12-01: "when I remove the radiator cap the old one is still there"). Tools/vehicles/
@@ -178,7 +178,16 @@ the air (`Data/Fix/works.json` `locker`), and the multimeter's model had "12.6" 
 
 The person: "the engine oil cap and radiator cap should show a hole (not a flat surface)". With a cap off,
 `Fix/UDIFillerLook` draws the filler's open neck from `Sim/Kit/Fluids` `NeckShape`: a metal rim (outside, top,
-a chamfer into the bore) and a near-black throat (the bore's wall facing in, its floor 2.6 cm down; the radiator's
-floor takes her coolant's colour when it is near the top), lifted 0.3 cm off the cap's seat so it shows over her
-own surface. Before, it was a flat dark disc. SimTest `fluids_test` checks the shape faces the right ways;
-`fix_test` step `neck-open` checks it is drawn with her radiator's cap off.
+a chamfer into the bore; its outside runs 5 cm down so it never floats over a lower surface), a black bore 2.4 cm
+deep and a floor of its own (black; the radiator's takes her coolant's colour when it is near the top). Before, it
+was a flat dark disc.
+
+In 0.9.0 the neck stood on the cap's seat, and the person saw "the radiator and the engine block are hollow - I
+can still see the flat plate in both caps": the Scout's radiator model has its own capped neck (2.6 cm across) up
+to the filler's point, which came up inside the new bore, and the bore's wall took the water's grey. Now each
+neck stands where `Data/Fix/filler_necks.json` says, written by `Tools/fix/measure_filler_necks.py` (bpy) from
+every kind's assembled model: its floor 0.3 cm over the highest of her own model inside the bore (at least 0.5 cm
+over the point), and square to a top sloping more than 10 degrees (the Wayfarer's oil filler, on her rocker cover,
+58 degrees over). Re-run it when a kind's model or its filler points change (`--check` says if it is out of date).
+The cap sits square to the same way. SimTest `fluids_test` checks the shape faces the right ways and its floor
+fills the bore; `fix_test` step `neck-open` checks it is drawn with her radiator's cap off, its floor over the point.

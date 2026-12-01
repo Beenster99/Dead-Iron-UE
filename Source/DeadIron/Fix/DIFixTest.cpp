@@ -445,8 +445,15 @@ void ADIFixTest::HostRound(int32 R)
 		// 2026: "the engine oil cap and radiator cap should show a hole").
 		if (const UDIFillerLook* NL = Fix()->FillerLook())
 		{
+			// Its floor stands clear over her filler's point (her own filler's top showed through it as a flat
+			// plate in 0.9.0: Data/Fix/filler_necks.json).
+			FVector Point, Floor, Up;
+			const bool bFloor = NL->NeckFloorAt(EDIServicePoint::RadCap, Floor, Up) && Fix()->PointAt(EDIServicePoint::RadCap, Point);
+			const float Over = bFloor ? float(FVector::DotProduct(Floor - Point, Up)) : -1.f;
 			if (V.bRadCap && !NL->NeckShown(EDIServicePoint::RadCap)) Fail(Tag + TEXT(":neck-open"), TEXT("her radiator's cap is off but no open neck is drawn"));
-			else if (V.bRadCap) Pass(Tag + TEXT(":neck-open"));
+			else if (V.bRadCap && Over < 0.4f)
+				Fail(Tag + TEXT(":neck-open"), FString::Printf(TEXT("her radiator's open neck's floor is %.1f cm over its filler: her own filler's top shows in it"), Over));
+			else if (V.bRadCap) Pass(FString::Printf(TEXT("%s:neck-open (its floor %.1f cm over the filler)"), *Tag, Over));
 		}
 		// The dipstick drawn: lifted out of its tube and held up, the sump's oil on it (the person, 1 Dec 2026).
 		if (const UDIFillerLook* L = Fix()->FillerLook())

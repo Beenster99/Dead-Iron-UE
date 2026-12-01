@@ -1,0 +1,147 @@
+{
+ "_note": "Where each kind's open filler necks stand (Fix/DIFillerLook): floor, cm along up from the filler's point (works.json engine.radiatorCap / oilFiller) to the neck's floor, clear of her own model inside the bore; up, the neck's axis in the design frame (x right, y up, -z forward). Written by Tools/fix/measure_filler_necks.py from her assembled model.",
+ "ranger": {
+  "radiatorCap": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  }
+ },
+ "surveyor": {
+  "radiatorCap": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  }
+ },
+ "carrier": {
+  "radiatorCap": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  }
+ },
+ "drover": {
+  "radiatorCap": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  }
+ },
+ "scout": {
+  "radiatorCap": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  }
+ },
+ "wayfarer": {
+  "radiatorCap": {
+   "floor": 0.8,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 1.3,
+   "up": [
+    0.8525,
+    0.5227,
+    0.0
+   ]
+  }
+ },
+ "colossus": {
+  "radiatorCap": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  }
+ },
+ "thane": {
+  "radiatorCap": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "oilFiller": {
+   "floor": 0.5,
+   "up": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  }
+ }
+}

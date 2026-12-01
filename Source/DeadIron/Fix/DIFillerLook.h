@@ -53,11 +53,17 @@ public:
 
 	// Where a cap sits on its filler (its underside's middle, world, cm) and her up there.
 	bool SeatOf(EDIServicePoint P, FVector& At, FVector& Up) const;
-	// Her open neck with its cap off: a metal rim round a dark bore NeckHeight cm deep (cm), standing NeckLift cm
-	// up from the cap's seat so it shows over her own surface there; and whether it's drawn (for the tests).
-	static constexpr float NeckHeight = 2.6f, NeckLift = 0.3f;
+	// Her open neck with its cap off: a metal rim round a black bore NeckHeight cm deep (cm). It stands on her
+	// own model where Data/Fix/filler_necks.json says (Tools/fix/measure_filler_necks.py): its floor clear of her
+	// filler's own top inside the bore (the Scout's radiator has a capped neck of its own there, which showed
+	// through as a flat plate in 0.9.0), square to a sloping top (the Wayfarer's oil filler, on her rocker cover).
+	// Its outside runs NeckSkirt cm down from the floor so it never floats over a lower surface (the Ranger's
+	// radiator cap stands on her grille, 2.5 cm under the point).
+	static constexpr float NeckHeight = 2.4f, NeckSkirt = 5.f;
 	static float NeckInner(float CapRadius) { return CapRadius * 0.62f; }
 	static float NeckOuter(float CapRadius) { return CapRadius * 0.76f; }
+	// Where its floor's middle is drawn (world, cm), and the way it stands (her up, or square to a sloping top).
+	bool NeckFloorAt(EDIServicePoint P, FVector& At, FVector& Up) const;
 	bool NeckShown(EDIServicePoint P) const;
 	// Whether a cap is drawn sat on her now, and whether it is screwing down (for the tests).
 	bool CapShown(EDIServicePoint P) const;
@@ -73,10 +79,11 @@ private:
 	{
 		EDIServicePoint Point = EDIServicePoint::None;
 		UProceduralMeshComponent* Cap = nullptr;
-		UMeshComponent* Hole = nullptr;   // the neck's bore and its floor, dark
+		UMeshComponent* Hole = nullptr;   // the neck's bore, black
+		UMeshComponent* Floor = nullptr;  // its floor: black, or her water near the top
 		UMeshComponent* Rim = nullptr;    // the neck's metal rim round it
 		UStaticMeshComponent* Surface = nullptr;
-		UMaterialInstanceDynamic* SurfaceLook = nullptr;
+		UMaterialInstanceDynamic* SurfaceLook = nullptr;   // the floor's
 		bool bWasOpen = false, bSeen = false;
 		double OnAt = -100.0; // when it was last seen go back on (this machine's clock)
 	};

@@ -248,24 +248,31 @@ int main()
 		}), "the dipstick's ring: a round tube, all facing out");
 
 		// The open neck: its rim faces out and up, its bore faces in toward the axis, its floor up, deep down.
-		Geo NeckRim, Throat;
-		NeckShape(3.5, 4.2, 2.4, 24, NeckRim, Throat);
+		Geo NeckRim, Throat, Floor;
+		NeckShape(3.5, 4.2, 2.4, 5.0, 24, NeckRim, Throat, Floor);
 		bool BoreIn = true, FloorUp = true, RimOut = true;
-		double Lowest = 1e9, Highest = -1e9;
+		double Lowest = 1e9, Highest = -1e9, RimLowest = 1e9, FloorWidest = 0;
 		for (size_t i = 0; i < Throat.P.size(); ++i)
 		{
 			const Vec &P = Throat.P[i], &Nn = Throat.N[i];
 			Lowest = std::min(Lowest, P.Z);
-			if (P.Z < 1e-9 && std::hypot(P.X, P.Y) < 3.49) FloorUp = FloorUp && Nn.Z > 0.99;
-			else if (std::fabs(std::hypot(P.X, P.Y) - 3.5) < 1e-9 && P.Z > 0.01 && P.Z < 2.1) BoreIn = BoreIn && (P.X * Nn.X + P.Y * Nn.Y) < 0.0;
+			if (std::fabs(std::hypot(P.X, P.Y) - 3.5) < 1e-9 && P.Z > 0.01 && P.Z < 2.1) BoreIn = BoreIn && (P.X * Nn.X + P.Y * Nn.Y) < 0.0;
+		}
+		for (size_t i = 0; i < Floor.P.size(); ++i)
+		{
+			FloorUp = FloorUp && Floor.N[i].Z > 0.99 && std::fabs(Floor.P[i].Z) < 1e-9;
+			FloorWidest = std::max(FloorWidest, std::hypot(Floor.P[i].X, Floor.P[i].Y));
 		}
 		for (size_t i = 0; i < NeckRim.P.size(); ++i)
 		{
 			const Vec &P = NeckRim.P[i], &Nn = NeckRim.N[i];
 			Highest = std::max(Highest, P.Z);
+			RimLowest = std::min(RimLowest, P.Z);
 			if (std::fabs(std::hypot(P.X, P.Y) - 4.2) < 1e-9 && P.Z < 2.0) RimOut = RimOut && (P.X * Nn.X + P.Y * Nn.Y) > 0.0;
 		}
-		SIMTEST_CHECK(!Throat.Empty() && !NeckRim.Empty(), "the neck has a rim and a throat");
+		SIMTEST_CHECK(!Throat.Empty() && !NeckRim.Empty() && !Floor.Empty(), "the neck has a rim, a throat and a floor");
+		SIMTEST_NEAR(FloorWidest, 3.5, 1e-9, "its floor fills the bore, so nothing under it shows through");
+		SIMTEST_NEAR(RimLowest, -5.0, 1e-9, "its outside goes down its skirt into what it stands on (0.9.0: it stood over the Ranger's grille)");
 		SIMTEST_CHECK(BoreIn, "its bore faces in: you look down into a hole, not at a flat top");
 		SIMTEST_CHECK(FloorUp && std::fabs(Lowest) < 1e-9, "its floor is at the bottom, facing up");
 		SIMTEST_NEAR(Highest, 2.4, 1e-9, "its rim stands its height over the floor");

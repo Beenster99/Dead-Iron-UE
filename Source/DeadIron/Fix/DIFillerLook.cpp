@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "Fix/DIFillerCap.h"
 #include "Fix/DIFixComponent.h"
+#include "Fix/DIFixSubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIFluidDraw.h"
 #include "Kit/DIKitComponent.h"
@@ -17,6 +18,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Sim/Fix/Dipstick.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
 #include "Workshop/DITeardownComponent.h"
 
 namespace
@@ -50,10 +52,26 @@ bool UDIFillerLook::SeatOf(EDIServicePoint P, FVector& At, FVector& Up) const
 	const AActor* T = GetOwner();
 	if (!F || !T || !F->PointAt(P, At)) return false;
 	Up = T->GetActorUpVector();
+	// (Square to a sloping top, as its neck stands: Data/Fix/filler_necks.json.)
+	FVector NeckAt, NeckUp;
+	if ((P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap) && NeckFloorAt(P, NeckAt, NeckUp)) Up = NeckUp;
 	// Where Dead Iron sat each cap (liveParts.ts: its middle 1.7 cm above the filler, the radiator's at
 	// it, the oil filler's 1.2 cm above, each cap 3.4 cm tall): its underside.
 	const float Down = P == EDIServicePoint::RadCap ? 1.7f : (P == EDIServicePoint::OilCap ? 0.5f : 0.f);
 	At -= Up * Down;
+	return true;
+}
+
+bool UDIFillerLook::NeckFloorAt(EDIServicePoint P, FVector& At, FVector& Up) const
+{
+	const UDIFixComponent* F = Fix();
+	const AActor* T = GetOwner();
+	const FDIKindFix* K = F ? F->KindFix() : nullptr;
+	if (!K || !T || !F->PointAt(P, At)) return false;
+	const int32 i = P == EDIServicePoint::RadCap ? 0 : 1;
+	const FVector Local = DITruckFrame::DirToUnreal(K->Works.NeckUp[i]).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	Up = T->GetActorTransform().TransformVectorNoScale(Local);
+	At += Up * float(K->Works.NeckFloor[i]);
 	return true;
 }
 
@@ -106,18 +124,20 @@ void UDIFillerLook::Build()
 		}
 		if (CapLook) Made.Add(CapLook);
 		// The open neck (the person, 1 Dec 2026: "the engine oil cap and radiator cap should show a hole (not a
-		// flat surface)"): a short metal neck standing on her with its bore going down dark (the radiator's
+		// flat surface)"): a short metal neck standing on her with its bore going down black (the radiator's
 		// floor shows her water when it's up near the top). The game's own meshes (Sim/Kit/Fluids NeckShape),
 		// not the engine's basic shapes, which count as grey boxes in the release's check.
-		DeadIronFluid::Geo RimGeo, ThroatGeo;
-		DeadIronFluid::NeckShape(NeckInner(R), NeckOuter(R), NeckHeight, 32, RimGeo, ThroatGeo);
-		Fl.SurfaceLook = DIFluidDraw::Solid(this, FLinearColor(0.012f, 0.012f, 0.012f));
+		DeadIronFluid::Geo RimGeo, ThroatGeo, FloorGeo;
+		DeadIronFluid::NeckShape(NeckInner(R), NeckOuter(R), NeckHeight, NeckSkirt, 32, RimGeo, ThroatGeo, FloorGeo);
+		Fl.SurfaceLook = DIFluidDraw::Solid(this, FLinearColor::Black);
+		UMaterialInstanceDynamic* BoreLook = DIFluidDraw::Solid(this, FLinearColor::Black);
 		UMaterialInstanceDynamic* RimLook = DIFluidDraw::Solid(this, FLinearColor(0.32f, 0.31f, 0.29f));
-		UProceduralMeshComponent* H = DIFluidDraw::Make(T, T->GetRootComponent(), ThroatGeo, Fl.SurfaceLook, *FString::Printf(TEXT("FillerNeck%d"), i));
+		UProceduralMeshComponent* H = DIFluidDraw::Make(T, T->GetRootComponent(), ThroatGeo, BoreLook, *FString::Printf(TEXT("FillerNeck%d"), i));
+		UProceduralMeshComponent* Fo = DIFluidDraw::Make(T, T->GetRootComponent(), FloorGeo, Fl.SurfaceLook, *FString::Printf(TEXT("FillerNeckFloor%d"), i));
 		UProceduralMeshComponent* Rm = DIFluidDraw::Make(T, T->GetRootComponent(), RimGeo, RimLook, *FString::Printf(TEXT("FillerNeckRim%d"), i));
-		if (Fl.SurfaceLook) Made.Add(Fl.SurfaceLook);
-		if (RimLook) Made.Add(RimLook);
-		for (UProceduralMeshComponent* C : {H, Rm})
+		for (UMaterialInstanceDynamic* Mi : {Fl.SurfaceLook, BoreLook, RimLook})
+			if (Mi) Made.Add(Mi);
+		for (UProceduralMeshComponent* C : {H, Fo, Rm})
 			if (C)
 			{
 				C->SetUsingAbsoluteScale(true);
@@ -126,6 +146,7 @@ void UDIFillerLook::Build()
 				Made.Add(C);
 			}
 		Fl.Hole = H;
+		Fl.Floor = Fo;
 		Fl.Rim = Rm;
 	}
 	BuildDipstick();
@@ -177,7 +198,7 @@ void UDIFillerLook::BuildDipstick()
 bool UDIFillerLook::NeckShown(EDIServicePoint P) const
 {
 	const int32 i = IndexOf(P);
-	return i >= 0 && Fillers[i].Hole && Fillers[i].Rim && Fillers[i].Hole->IsVisible() && Fillers[i].Rim->IsVisible();
+	return i >= 0 && Fillers[i].Hole && Fillers[i].Rim && Fillers[i].Floor && Fillers[i].Hole->IsVisible() && Fillers[i].Rim->IsVisible() && Fillers[i].Floor->IsVisible();
 }
 
 bool UDIFillerLook::DipstickBladeShown() const { return DipBlade && DipBlade->IsVisible(); }
@@ -268,20 +289,21 @@ void UDIFillerLook::Draw(FFiller& Fl, const FDIFixView& V)
 	}
 	if (Fl.Hole)
 	{
-		const bool bShow = bHere && bOpen;
+		FVector Floor, FloorUp;
+		const bool bShow = bHere && bOpen && NeckFloorAt(Fl.Point, Floor, FloorUp);
 		if (bShow)
 		{
-			const FQuat Rot = FRotationMatrix::MakeFromZ(Up).ToQuat();
-			Fl.Hole->SetWorldLocationAndRotation(At + Up * NeckLift, Rot);
-			if (Fl.Rim) Fl.Rim->SetWorldLocationAndRotation(At + Up * NeckLift, Rot);
+			const FQuat Rot = FRotationMatrix::MakeFromZ(FloorUp).ToQuat();
+			for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
+				if (C) C->SetWorldLocationAndRotation(Floor, Rot);
 			// Down the radiator's neck the water shows only when it's up near the top (liveParts.ts `show`).
-			FLinearColor C(0.02f, 0.02f, 0.02f);
+			FLinearColor C = FLinearColor::Black;
 			if (Fl.Point == EDIServicePoint::RadCap && V.Water > 0.02f)
-				C = FMath::Lerp(C, DIFluidDraw::FluidColour(TEXT("water")) * 0.7f, FMath::Square(FMath::Clamp(V.Water, 0.f, 1.f)));
+				C = FMath::Lerp(C, DIFluidDraw::FluidColour(TEXT("water")) * 0.5f, FMath::Square(FMath::Clamp(V.Water, 0.f, 1.f)));
 			if (Fl.SurfaceLook) Fl.SurfaceLook->SetVectorParameterValue(TEXT("Color"), C);
 		}
-		if (Fl.Hole->IsVisible() != bShow) Fl.Hole->SetVisibility(bShow);
-		if (Fl.Rim && Fl.Rim->IsVisible() != bShow) Fl.Rim->SetVisibility(bShow);
+		for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
+			if (C && C->IsVisible() != bShow) C->SetVisibility(bShow);
 	}
 }
 
