@@ -45,8 +45,9 @@ struct FDIWorks
 struct FDIKindFix
 {
 	DeadIronFix::FixSpec Spec;
-	// (Docs/DieselConversion.md) For a kind with another engine in her bay: her tuning with that engine,
-	// which Spec.Truck points at (so the fixing knows a converted Scout is a diesel).
+	// The spec Spec.Truck points at, owned here so it lives as long as this cache (never a truck's own, which
+	// goes when she does). (Docs/DieselConversion.md) For a kind with another engine in her bay: her tuning
+	// with that engine (so the fixing knows a converted Scout is a diesel).
 	DeadIronSim::VehicleSpec EngineSpec;
 	FDIWorks Works;
 	bool bLoaded = false;
