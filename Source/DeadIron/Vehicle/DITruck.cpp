@@ -42,6 +42,7 @@
 #include "Sim/Workshop/PartsRegister.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Sim/VehicleLook/TyreSquash.h"
+#include "Vehicle/DIPartIds.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Vehicle/DITruckLamps.h"

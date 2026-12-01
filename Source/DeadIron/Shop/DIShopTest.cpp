@@ -541,6 +541,44 @@ void ADIShopTest::TickHost()
 				Off.Z = 0.f;
 				if (Off.Size() > 250.f) Buyer->SetActorLocation(BookAt->GetActorLocation() + Off.GetSafeNormal() * 200.f + FVector(0.f, 0.f, Buyer->GetActorLocation().Z - BookAt->GetActorLocation().Z), false, nullptr, ETeleportType::TeleportPhysics);
 			}
+			// The book's click (the person, 0.7.1: "very fussy and often selects the noticeboard"): from where
+			// she stands, a look at the open book low on its shelf is the book's and passes through its click
+			// box; stood the same way in front of the noticeboard looking at its middle, it is not; and the
+			// book lights up when looked at.
+			{
+				FVector BookMid, BookHalf;
+				BookAt->GetActorBounds(true, BookMid, BookHalf);
+				const FVector Eye = Buyer->GetActorLocation() + FVector(0.f, 0.f, Buyer->BaseEyeHeight);
+				const FVector Low = BookMid - FVector(0.f, 0.f, BookHalf.Z * 0.6f);
+				float AimD = 0.f;
+				bool bSquare = false;
+				if (UDIShopHands::BookLookedAt(this, Eye, (Low - Eye).GetSafeNormal(), AimD, bSquare) != BookAt || !bSquare)
+				{
+					Fail(TEXT("book-click"), FString::Printf(TEXT("a look at the open book from %.0f cm off is not on the parts book"), FVector::Dist(Eye, Low)));
+					return;
+				}
+				int32 BoardsTried = 0;
+				for (const TWeakObjectPtr<AActor>& B : YardShed->Boards())
+				{
+					if (!B.IsValid()) continue;
+					FVector Mid, Half;
+					B->GetActorBounds(true, Mid, Half);
+					// (Only the board the book hangs by.)
+					if (FVector::Dist(Mid, BookMid) > 300.f) continue;
+					++BoardsTried;
+					const FVector From = Mid + (Eye - BookMid) * FVector(1.f, 1.f, 0.f) + FVector(0.f, 0.f, Eye.Z - Mid.Z);
+					if (UDIShopHands::BookLookedAt(this, From, (Mid - From).GetSafeNormal(), AimD, bSquare))
+					{
+						Fail(TEXT("book-click"), TEXT("a look at the noticeboard's middle, stood in front of it, is taken by the parts book"));
+						return;
+					}
+				}
+				BuyerHands->LightBook(BookAt);
+				const bool bLit = BuyerHands->BookLit();
+				BuyerHands->LightBook(nullptr);
+				if (!bLit) { Fail(TEXT("book-click"), TEXT("the parts book does not light up when looked at (/Game/Workshop/Materials/M_FitGlow: run Tools/ue_build_workshop.py)")); return; }
+				Pass(FString::Printf(TEXT("book-click: the open book is the book's click, the noticeboard keeps its own (%d by it), and the book lights up"), BoardsTried));
+			}
 			TSharedRef<SDIShopBook> Sheet = SNew(SDIShopBook).Hands(BuyerHands).Context(this);
 			Sheet->OpenVehicles();
 			const std::vector<DeadIronShop::VehicleCondition>& Offered = UDIShopSubsystem::TradeRules().Conditions;
