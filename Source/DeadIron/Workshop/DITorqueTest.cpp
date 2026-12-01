@@ -195,6 +195,16 @@ bool ADITorqueTest::ReAim(FString& Why)
 	return true;
 }
 
+FString ADITorqueTest::Seen() const
+{
+	// (What the player had: the line on screen, the fixing pointed at, and another area's hands claiming the look.)
+	const UDIWorkshopHands* H = Hands();
+	const UDIKitComponent* K = Player() ? UDIKitComponent::Of(Player()) : nullptr;
+	if (!H) return FString();
+	return FString::Printf(TEXT("; pointed at bolt %d of %s; looked claimed by %s at %.0f cm; on screen: %s"), H->AimedBolt(), *H->AimedPart().ToString(),
+		K && !K->ClaimedBy().IsNone() ? *K->ClaimedBy().ToString() : TEXT("nothing"), K ? K->ClaimedAim() : -1.f, *H->PromptNow().Replace(TEXT("\n"), TEXT(" / ")));
+}
+
 void ADITorqueTest::Watch()
 {
 	const UDIWorkshopHands* H = Hands();
@@ -344,7 +354,7 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		const bool bOut = (Td->BoltsOut(Part) >> Bolt) & 1;
 		if (bOut && StepAge < 0.5 + Td->BoltTime() * 2.5 + 2.0) return;
 		Key(EDIKey::AltWork, false);
-		if (bOut) return Fail(TEXT("wheel-up"), FString::Printf(TEXT("held %.1f s and the wheel nut didn't go in"), StepAge));
+		if (bOut) return Fail(TEXT("wheel-up"), FString::Printf(TEXT("held %.1f s and the wheel nut didn't go in%s"), StepAge, *Seen()));
 		if ((Td->SlackOf(Part) >> Bolt) & 1) return Fail(TEXT("wheel-up"), TEXT("done up to its torque and still slack"));
 		if (H->WrenchBeeps() <= BeepsWas) return Fail(TEXT("wheel-up"), TEXT("it didn't beep"));
 		if (Td->NutsDrawn(Part) != NutsWere) return Fail(TEXT("wheel-up"), FString::Printf(TEXT("%d of %d nuts drawn"), Td->NutsDrawn(Part), NutsWere));
@@ -506,7 +516,7 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		const bool bIn = !((Td->BoltsOut(Part) >> Bolt) & 1);
 		if (!bIn && StepAge < 0.8 + Td->BoltTime() * 2.5 + 2.0) return;
 		Key(EDIKey::AltWork, false);
-		if (!bIn) return Fail(TEXT("slack"), FString::Printf(TEXT("held %.1f s and the bolt didn't go in (%s)"), StepAge, *H->WrenchLcd()));
+		if (!bIn) return Fail(TEXT("slack"), FString::Printf(TEXT("held %.1f s and the bolt didn't go in (%s)%s"), StepAge, *H->WrenchLcd(), *Seen()));
 		if (H->WrenchBeeps() <= BeepsWas) return Fail(TEXT("slack"), TEXT("it didn't beep at the target"));
 		if (H->WrenchClicks() - ClicksWas < 3) return Fail(TEXT("slack"), FString::Printf(TEXT("only %d ratchet clicks while doing it up"), H->WrenchClicks() - ClicksWas));
 		if (!bSawClimb) return Fail(TEXT("slack"), TEXT("the reading never climbed toward the target"));

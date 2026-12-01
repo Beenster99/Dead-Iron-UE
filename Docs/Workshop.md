@@ -313,6 +313,17 @@ until jacked clear). `Tools/torque_test.ps1` (run by `Tools/release/package.ps1`
 with the player's own keys on a Ranger: `wheel-stays` (all the nuts out, on the floor, the click leaves it on),
 `wheel-jack`, `wheel-off` (left mouse with the wrench in hand) and `wheel-on`.
 
+## A ring pointed at wins the click
+
+0.9.0's release check held the right mouse on a Ranger's bed side bolt with the torque wrench, and the bolt
+never went in. Another area's hands can claim the look (`UDIKitComponent::ClaimAim`; a service point claims
+30 cm ahead of itself so a lever beats the panel around it), and the workshop's hands then stood aside. Now,
+with the torque wrench or screwdriver in hand and the line within 8 cm of a fixing's ring on the part it
+turns, the fixing wins over any claim no more than 45 cm nearer than the part (`UDIWorkshopHands::FixingWins`).
+A claim at 0 (hands busy with something) still wins. When torque_test fails at doing a bolt up, it now
+writes what the player had: the fixing pointed at, which hands claimed the look and at what distance, and
+the line on screen.
+
 ## The name over the ring
 
 The person (1 Dec 2026): "when you have wrench in hand and rollover a green highlight circle it should say
