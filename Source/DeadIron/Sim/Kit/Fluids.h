@@ -91,6 +91,15 @@ void CapShape(double Radius, Geo& Out);
 // How tall a cap is (its drum and bar, cm).
 double CapHeight(double Radius);
 
+// Plain shapes drawn by the game itself (the dipstick, a filler's open neck), the same sizes as the engine's
+// basic shapes so a scale of size / 100 gives the size: a 100 cm cube and a cylinder 100 cm across and
+// 100 cm tall about z, both centred on the origin; and a ring (torus) about y of radius Big through its
+// tube's middle and Small round its tube. Drawn as the game's own meshes, not the engine's grey boxes (the
+// release's placeholder check counts those: 0.8.0 build 15 found the dipstick's ring).
+void BoxShape(Geo& Out);
+void CylinderShape(int Sides, Geo& Out);
+void TorusShape(double Big, double Small, int Around, int Round, Geo& Out);
+
 // The surface's swing: a damped spring that leans the surface against how the can is accelerated and
 // settles (Torque Shed UE's ATorqueShedItems::Tick).
 struct Slosh
