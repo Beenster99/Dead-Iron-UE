@@ -183,6 +183,8 @@ function trisOf(g: THREE.BufferGeometry, m: THREE.Matrix4 | null, paints: readon
     const box = rb ? (k.map((j) => [rb.getX(j), rb.getY(j), lo(rb.getZ(j)), rb.getW(j)]) as [number[], number[], number[]]) : undefined;
     if (box && flip) [box[1], box[2]] = [box[2], box[1]];
     out.push({ p, col: c, surface: surfaceOf(paints[pi - 1] ?? 'none', c, transparent), piece, box });
+    const sa = g.attributes.src;   // (--trace: which line drew it, and where its middle is, in vehicle.json's frame)
+    if (sa) (globalThis as Any).__trace.push([Math.round(sa.getX(k[0])), +(-(p[0].x + p[1].x + p[2].x) / 3).toFixed(4), +((p[0].y + p[1].y + p[2].y) / 3).toFixed(4), +(-(p[0].z + p[1].z + p[2].z) / 3).toFixed(4)]);
   }
   return out;
 }
@@ -603,7 +605,24 @@ const cm = (v: V3): V3 => {
   return r4([v[2] * 100, -v[0] * 100, v[1] * 100]);
 };
 
+// --trace: the lines of src/view/truck/*.ts that drew each triangle, for Tools/vehicles/find_baked_copies.py.
+const SRC: string[] = [];
+(globalThis as Any).__srcId = (stack: string): number => {
+  const lines = (stack || '').split('\n').filter((l) => l.includes('/src/view/truck/') && !l.includes('/shapes.ts'));
+  const key = (lines[0] || '?').replace(/^.*\/src\/view\/truck\//, '').replace(/[()]/g, '').trim() + (lines[1] ? ' < ' + lines[1].replace(/^.*\/src\/view\/truck\//, '').replace(/[()]/g, '').trim() : '');
+  let i = SRC.indexOf(key);
+  if (i < 0) { i = SRC.length; SRC.push(key); }
+  return i;
+};
 async function exportKind(kind: string, out: string): Promise<Record<string, unknown>> {
+  const trace = process.env.DI_TRACE_OUT;
+  if (!trace) return exportKindDrawn(kind, out);
+  (globalThis as Any).__trace = [];
+  try { return await exportKindDrawn(kind, out); } finally {
+    fs.writeFileSync(path.join(trace, kind + '.trace.json'), JSON.stringify({ src: SRC, tris: (globalThis as Any).__trace }));
+  }
+}
+async function exportKindDrawn(kind: string, out: string): Promise<Record<string, unknown>> {
   // Real hooks and eyes, called by Dead Iron's drawing code as transform.ts swaps them in (hooks.ts).
   const { part } = await import('../../src/view/geometry');
   (globalThis as Any).__diUE = {
