@@ -4,7 +4,7 @@ title: The workshop manuals
 section: The workshop
 order: 40
 keys: Left mouse, E, Left, Right, Up, Down, Page Up, Page Down, Home, End, Backspace, Enter, Esc
-keywords: manual, manuals, workshop manual, book, books, shelf, read, how to, remove, refit, repair, exploded, diagram, torque, spec, specification, parts list, manifest, index, contents, search, page, chapter, job, Scout, Wayfarer, Ranger, Surveyor, Carrier, Drover, Colossus, Thane, trailer, Sixty
+keywords: fixing points, fixings, bolts, screws, remove first, what comes off first, order, manual, manuals, workshop manual, book, books, shelf, read, how to, remove, refit, repair, exploded, diagram, torque, spec, specification, parts list, manifest, index, contents, search, page, chapter, job, Scout, Wayfarer, Ranger, Surveyor, Carrier, Drover, Colossus, Thane, trailer, Sixty
 covers: Docs/Manuals.md
 ---
 A shelf of **workshop manuals** stands on the shed's west wall: one book for every vehicle, each with the vehicle's name down its spine. Each book goes through the vehicle chapter by chapter: what every part does, how to take it off and put it back, the faults that come to it and the job that puts each right, its upgrades, a full parts list with weights, and an index.
@@ -15,6 +15,10 @@ A shelf of **workshop manuals** stands on the shed's west wall: one book for eve
 2. Click it with the **Left mouse** or press **E** (on a controller, **A**). It opens at its cover.
 3. Turn the pages with the arrows either side, **Left** and **Right** (or **Up**, **Down**, **Page Up**, **Page Down**), the mouse wheel, or the controller's shoulder buttons.
 4. **Esc**, **Put it back** or **B** closes it.
+
+## A part's page
+
+Every part that comes off has its own page. Its picture shows the part lit in orange with each of its **fixing points** ringed: the bolts or screws you undo (a dashed ring is on the far side, out of sight from there). Under the picture, **Remove first** lists everything that has to come off before it, in the order that works: opening the bonnet, jacking a corner, the lamps before the grille, and so on, each with its tool and a link to its own page. It follows the game's own rules, so the list is exactly what the truck will ask of you.
 
 ## Finding your way round a book
 

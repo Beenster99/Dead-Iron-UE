@@ -31,6 +31,15 @@ const path = require('path');
   const dataPath = path.join(book, '..', 'data.json');
   if (fs.existsSync(dataPath)) {
     const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+    // Each job page's "Remove first" list and the fixing points ringed on its picture, for SimTest/Manuals to
+    // check against the game's own teardown rules (Sim/Manuals/Removal.h) and the part's bolts.
+    const coPath = path.join(book, '..', 'img', 'callouts.json');
+    const co = fs.existsSync(coPath) ? JSON.parse(fs.readFileSync(coPath, 'utf8')) : {};
+    info.removeFirst = {};
+    for (const [jid, j] of Object.entries(data.jobs || {})) {
+      const pins = ((co['job_' + jid] || {}).pins || []).length;
+      info.removeFirst[jid] = { part: j.parts[0], parts: j.parts, steps: j.removeSteps || [], fixing: j.fixing, pins: pins };
+    }
     for (const [jid, j] of Object.entries(data.jobs || {})) {
       const pg = info.anchors['job-' + jid];
       if (pg === undefined) continue;
