@@ -17,6 +17,7 @@
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Workshop/PartsRegister.h"
 #include "Vehicle/DITruck.h"
+#include "VehicleUpgrades/DIFieldPress.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
@@ -108,9 +109,13 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 		FHitResult H;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRoleKitTestPress), false);
 		if (Me) Q.AddIgnoredActor(Me);
-		if (!W->LineTraceSingleByChannel(H, Bed + FVector(0, 0, 60), Bed - FVector(0, 0, 5), ECC_Visibility, Q) || H.GetActor() != P)
+		// (From over the press's box, under her roof: the drawn press's cross head is over the bed, inside the box.)
+		const FVector From = Bed + FVector(0, 0, ADIFieldPress::BoxTop + 16.f);
+		if (!W->LineTraceSingleByChannel(H, From, Bed - FVector(0, 0, 5), ECC_Visibility, Q) || H.GetActor() != P)
 		{
-			Fail(TEXT("press-rides"), FString::Printf(TEXT("a look down at its bed lands on %s"), H.GetActor() ? *H.GetActor()->GetName() : TEXT("nothing")));
+			Fail(TEXT("press-rides"), FString::Printf(TEXT("a look down at its bed lands on %s (%s) %.0f cm over the bed"),
+				H.GetActor() ? *H.GetActor()->GetName() : TEXT("nothing"), H.GetComponent() ? *H.GetComponent()->GetName() : TEXT("-"),
+				H.bBlockingHit ? H.ImpactPoint.Z - Bed.Z : 0.0));
 			return;
 		}
 		// The shed's own press, if the level has one, is somewhere else: this one is hers.

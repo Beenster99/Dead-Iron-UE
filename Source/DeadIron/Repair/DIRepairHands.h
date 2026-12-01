@@ -90,6 +90,7 @@ private:
 		float Radius = 0.f;                 // cm
 		float Share = 0.f;                  // how much is left, 0..1 of a deep dent
 		bool bAimed = false;
+		DIRepair::FTarget Of;               // the part it is in
 	};
 	TArray<FMark> Marks;
 	float MarksWait = 0.f;

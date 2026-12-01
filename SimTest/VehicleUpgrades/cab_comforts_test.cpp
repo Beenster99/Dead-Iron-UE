@@ -322,6 +322,9 @@ int main()
 		SIMTEST_CHECK(LeastRise >= 0.03, "the mist still shows: every pane a little cloudier");
 		const PaneLook Again = MistedPane(MistedPane(PaneLook{0.105, 0.1}, T.Most, T), T.Most, T);
 		SIMTEST_CHECK(Again.Opacity <= T.PaneMost + 1e-12, "misting an already misted look doesn't pile up past the cap");
+		// (0.9.0: a Ranger's fuel tank gauze is "glass" drawn at the script's 0.25 cap; mist leaves it as it is.)
+		const PaneLook Gauze = MistedPane(PaneLook{0.25, 0.1}, T.Most, T);
+		SIMTEST_CHECK(Gauze.Opacity == 0.25, "glass already past the cap (a gauze, not a window) isn't made more solid");
 	}
 
 	SIMTEST_SECTION("The wireless set, lockers and roof rack");

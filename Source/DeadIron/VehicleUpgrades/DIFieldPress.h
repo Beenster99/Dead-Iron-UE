@@ -28,6 +28,9 @@ public:
 	static constexpr float HalfAcross = 34.f, HalfAlong = 20.f;
 	// (The shed press's: its bed this far above its place, UDIRepairSubsystem::BedOf.)
 	static constexpr float BedHeight = 100.6f;
+	// Its box's top over the bed (over the drawn press's cross head and uprights) and half its height (from
+	// 6 cm under the bed).
+	static constexpr float BoxTop = 64.f, BoxHalfUp = 35.f;
 
 private:
 	UPROPERTY(VisibleAnywhere)
