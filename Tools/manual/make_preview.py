@@ -396,7 +396,7 @@ def main(root):
                 badges.append('<span class="badge">2 hands</span>')
             tool = f'{E(j["toolName"])} {kbd(j["toolKey"])}'
             fix = {'bolts': 'bolts', 'screws': 'screws'}.get(j['fixing'], 'by hand')
-            nfix = f'{j["bolts"]} {fix}' if j['fixing'] in ('bolts', 'screws') else 'By hand'
+            nfix = f'{j["bolts"]} {fix[:-1] if j["bolts"] == 1 else fix}' if j['fixing'] in ('bolts', 'screws') else 'By hand'
             each = f' each, &times;{len(j["parts"])}' if len(j['parts']) > 1 else ''
             add(cid, f'''<header class="job-h"><span class="job-no">Job {j["number"]}</span><h3>{E(j["title"])}</h3>
               <div class="badges">{"".join(badges)}</div></header>
@@ -408,7 +408,8 @@ def main(root):
             nb = j['bolts']
             what = 'screw' if j['fixing'] == 'screws' else 'bolt'
             if pins and j['fixing'] in ('bolts', 'screws'):
-                cap = (f'Fig. {j["number"]} &nbsp;Where it sits. Its {nb} fixing {what}{"s" if nb != 1 else ""} are ringed'
+                cap = (f'Fig. {j["number"]} &nbsp;Where it sits. '
+                       + (f'Its fixing {what} is ringed' if nb == 1 else f'Its {nb} fixing {what}s are ringed')
                        + (' (dashed: on the far side)' if any(not s for _, _, s in pins) else '') + '.')
             else:
                 cap = f'Fig. {j["number"]} &nbsp;Where it sits.' + (' It has no fixings: it lifts off by hand.' if j['fixing'] == 'hand' else '')
