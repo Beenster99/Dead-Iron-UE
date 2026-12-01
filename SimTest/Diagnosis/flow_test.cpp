@@ -3,6 +3,7 @@
 // works, checked for a sound layout (one box to a cell, every arrow between boxes, the lit box where the team
 // is), and the words short enough for the board. Run from the repository root.
 #include <cstdio>
+#include <algorithm>
 #include <cstdlib>
 #include <set>
 #include <string>
@@ -10,6 +11,7 @@
 
 #include "Diagnosis/Chart.h"
 #include "Diagnosis/Flow.h"
+#include "Diagnosis/FlowFace.h"
 #include "Diagnosis/Observe.h"
 #include "Fix/Faults.h"
 #include "Vehicle/EngineModel.h"
@@ -60,12 +62,70 @@ void Dump(const Flow& F, const char* Name)
 		const FlowEdge& E = F.Edges[i];
 		J += (i ? "," : "") + std::string("{\"from\":") + std::to_string(E.From) + ",\"to\":" + std::to_string(E.To) + ",\"label\":" + Q(E.Label) + ",\"taken\":" + (E.bTaken ? "true" : "false") + "}";
 	}
-	J += "]}";
+	// (And each box as the board places it, its words as fitted, measured wide.)
+	const FlowMeasureWide M;
+	const FlowPlaced P = PlaceFlow(F, 1880.f, 1150.f, true);
+	J += "],\"board\":[";
+	const std::vector<FlowFit> All = FitAll(F, P, M);
+	for (size_t i = 0; i < F.Nodes.size(); i++)
+	{
+		const FlowRect& R = P.Boxes[i];
+		const FlowFit& Fit = All[i];
+		auto Lines = [&](const std::vector<std::string>& Ls) {
+			std::string O = "[";
+			for (size_t k = 0; k < Ls.size(); k++) O += (k ? "," : "") + Q(Ls[k]);
+			return O + "]";
+		};
+		char Buf[400];
+		std::snprintf(Buf, sizeof(Buf), "{\"x\":%.1f,\"y\":%.1f,\"w\":%.1f,\"h\":%.1f,\"rx\":%.1f,\"ry\":%.1f,\"rw\":%.1f,\"rh\":%.1f,\"ts\":%.0f,\"ss\":%.0f,\"tf\":%d,\"sf\":%d,\"tl\":%.1f,\"sl\":%.1f,",
+			R.X, R.Y, R.W, R.H, Fit.Room.X, Fit.Room.Y, Fit.Room.W, Fit.Room.H, Fit.TitleSize, Fit.TextSize, int(Fit.TitleFace), int(Fit.TextFace), Fit.TitleLine, Fit.TextLine);
+		J += (i ? "," : "") + std::string(Buf) + "\"title\":" + Lines(Fit.Title) + ",\"text\":" + Lines(Fit.Text) + "}";
+	}
+	char Geo[300];
+	std::snprintf(Geo, sizeof(Geo), "],\"geo\":{\"hb\":%.1f,\"hs\":%.1f,\"ty\":%.1f,\"tsz\":%.1f,\"top\":%.1f,\"left\":%.1f,\"right\":%.1f,\"legend\":%.1f,\"lsz\":%.1f,\"rowh\":%.1f,\"colw\":%.1f,\"u\":%.3f,\"label\":%.1f,\"caps\":%.1f}",
+		P.HeadBar, P.HeadSize, P.TitleY, P.TitleSize, P.Top, P.Left, P.Right, P.Legend, P.LegendSize, P.RowH, P.ColW, P.U, P.LabelPt, P.CapsPt);
+	J += std::string(Geo) + "}";
 	if (FILE* Fp = std::fopen((std::string(Dir) + "/" + Name + ".json").c_str(), "w"))
 	{
 		std::fputs(J.c_str(), Fp);
 		std::fclose(Fp);
 	}
+}
+
+// Every box's words inside it, on the board (1880 x 1150, its header over the chart) and in the panel (960
+// wide), measured wide: each line no wider than its room, the lines no taller, a question's inside its pointed ends,
+// and none cut short. Why: the first box that doesn't.
+int LeftOut = 0;
+bool Fits(const Flow& F, std::string& Why)
+{
+	const FlowMeasureWide M;
+	const struct { float W, H; bool bHeader; const char* Where; } Faces[] = {{1880.f, 1150.f, true, "board"}, {960.f, 0.f, false, "panel"}};
+	for (const auto& Fc : Faces)
+	{
+		const FlowPlaced P = PlaceFlow(F, Fc.W, Fc.H, Fc.bHeader);
+		const std::vector<FlowFit> All = FitAll(F, P, M);
+		for (int I = 0; I < int(F.Nodes.size()); I++)
+		{
+			const FlowFit& Fit = All[size_t(I)];
+			const FlowRect& R = Fit.Room;
+			LeftOut += Fit.bTextLeftOut;
+			float Wide = 0.f;
+			for (const std::string& L : Fit.Title) Wide = std::max(Wide, M.Width(L, Fit.TitleSize, Fit.TitleFace));
+			for (const std::string& L : Fit.Text) Wide = std::max(Wide, M.Width(L, Fit.TextSize, Fit.TextFace));
+			const bool bQuestion = F.Nodes[size_t(I)].Kind == EFlowNode::Asked || F.Nodes[size_t(I)].Kind == EFlowNode::Ask;
+			const bool bIn = bQuestion ? FlowInQuestion(Wide, Fit.Height(), R) : Wide <= R.W + 0.5f && Fit.Height() <= R.H + 0.5f;
+			const FlowRect& B = P.Boxes[size_t(I)];
+			const bool bOnFace = B.X >= 0.f && B.Y >= 0.f && B.X + B.W <= P.W + 0.5f && B.Y + B.H <= P.Bottom + 0.5f;
+			const bool bLeftOut = Fit.bTextLeftOut && (Fc.bHeader || F.Nodes[size_t(I)].Kind == EFlowNode::Manual);
+			if (!Fit.bFits || !bIn || !bOnFace || Fit.Title.empty() || bLeftOut)
+			{
+				Why = std::string(Fc.Where) + ": \"" + F.Nodes[size_t(I)].Title + " / " + F.Nodes[size_t(I)].Text + "\" " +
+					(!bOnFace ? "is off the face" : !Fit.bFits ? "is cut short" : bLeftOut ? "leaves words out" : "spills out of its box");
+				return false;
+			}
+		}
+	}
+	return true;
 }
 
 int Count(const Flow& F, EFlowNode K)
@@ -193,39 +253,86 @@ int main()
 				Kd.Give(G);
 			}
 		const Flow F = BuildFlow(C, Kd, V);
+		Dump(F, "long");
 		std::string Why;
 		SIMTEST_CHECK(Sound(F, Why), ("a long card lays out (" + Why + ")").c_str());
 		SIMTEST_CHECK(F.Rows <= 12, "no taller than the board holds (12 rows)");
 	}
 
+	SIMTEST_SECTION("Words fitted to their boxes");
+	{
+		const FlowMeasureWide M;
+		const std::vector<std::string> Ls = WrapWords("Check the glowplugstimerrelaywiring now", 12.f, EFlowFace::Bold, 90.f, M);
+		bool bNarrow = Ls.size() > 2;
+		for (const std::string& L : Ls) bNarrow = bNarrow && M.Width(L, 12.f, EFlowFace::Bold) <= 90.f;
+		SIMTEST_CHECK(bNarrow && Ls[1].back() == '-', "words wrap at spaces, a word too long for a line broken with a hyphen");
+		Flow F;
+		F.Cols = 2;
+		F.Rows = 2;
+		FlowNode Q;
+		Q.Kind = EFlowNode::Ask;
+		Q.Title = "Does it crank?";
+		Q.bLit = true;
+		F.Nodes.push_back(Q);
+		FlowNode S;
+		S.Kind = EFlowNode::Outcome;
+		S.Row = 1;
+		S.Title = "Only one left";
+		S.Text = "Fuel lift pump diaphragm: one more test to see it";
+		F.Nodes.push_back(S);
+		const FlowPlaced P = PlaceFlow(F, 1880.f, 1150.f, true);
+		const FlowFit A = FitNode(F, 0, P, M), B = FitNode(F, 1, P, M);
+		SIMTEST_CHECK(A.bFits && A.TitleSize >= P.TitlePt - 1.f, "a short question keeps its full size");
+		SIMTEST_CHECK(B.bFits && B.Text.size() >= 1 && B.Height() <= B.Room.H, "longer words wrap and come down in size to fit");
+		std::string Why;
+		SIMTEST_CHECK(Fits(F, Why), ("they fit, on the board and in the panel (" + Why + ")").c_str());
+		F.Nodes[1].Text = std::string(400, 'x') + " " + std::string(400, 'y');
+		SIMTEST_CHECK(!Fits(F, Why), "and words that can't fit are caught");
+	}
+
 	SIMTEST_SECTION("Every symptom on every card stage lays out");
 	{
-		int Bad = 0, Cards = 0;
+		int Bad = 0, Cards = 0, Spills = 0;
+		bool bWideDumped = false;
+		// (A manual's page with a long heading, as the found card shows it.)
+		ManualRef M;
+		M.Book = "Tarbert Ranger";
+		M.Page = 142;
+		M.Heading = "Fuel lift pump: testing and renewal";
 		for (const Symptom* S : C.SymptomsFor(V))
-		{
-			Card Kd;
-			Kd.Symptom = S->Id;
-			for (int Step = 0; Step < 10; Step++)
+			for (int Way = 0; Way < 2; Way++)
 			{
-				const Flow F = BuildFlow(C, Kd, V);
-				std::string Why;
-				Cards++;
-				if (!Sound(F, Why))
+				Card Kd;
+				Kd.Symptom = S->Id;
+				for (int Step = 0; Step < 10; Step++)
 				{
-					Bad++;
-					std::printf("  %s step %d: %s\n", S->Id.c_str(), Step, Why.c_str());
+					const CardView View = Evaluate(C, Kd, V);
+					const bool bEnd = View.State != ECardState::Asking || !View.Next;
+					const Flow F = BuildFlow(C, Kd, V, bEnd ? &M : nullptr);
+					std::string Why;
+					Cards++;
+					if (!Sound(F, Why))
+					{
+						Bad++;
+						std::printf("  %s step %d: %s\n", S->Id.c_str(), Step, Why.c_str());
+					}
+					if (F.Cols >= 5 && !bWideDumped) bWideDumped = true, Dump(F, "wide");
+					if (!Fits(F, Why))
+					{
+						Spills++;
+						std::printf("  %s step %d: %s\n", S->Id.c_str(), Step, Why.c_str());
+					}
+					if (bEnd) break;
+					// The worst answer each time (the last) one way, the first the other, to walk odd paths.
+					Given G;
+					G.Check = View.Next->Id;
+					G.Answer = Way ? View.Next->Answers.front().Id : View.Next->Answers.back().Id;
+					Kd.Give(G);
 				}
-				const CardView View = Evaluate(C, Kd, V);
-				if (View.State != ECardState::Asking || !View.Next) break;
-				// The worst answer each time (the last), to walk odd paths.
-				Given G;
-				G.Check = View.Next->Id;
-				G.Answer = View.Next->Answers.back().Id;
-				Kd.Give(G);
 			}
-		}
-		std::printf("  %d flow charts laid out\n", Cards);
+		std::printf("  %d flow charts laid out (%d boxes in the panel leave the words under their title to the panel)\n", Cards, LeftOut);
 		SIMTEST_CHECK(Bad == 0 && Cards > 20, "every one is sound");
+		SIMTEST_CHECK(Spills == 0, "every box's words fit it, on the board and in the panel, none cut short");
 	}
 	SIMTEST_SECTION("The manual's page for a fault");
 	{

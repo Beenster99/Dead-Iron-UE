@@ -10,6 +10,10 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next build
+
+- **Her fuel line's tank end where you can get at it**: the sediment trap (the glass bowl) now stands beside her fuel tank on a bracket, on her frame side of the tank or off its end, so the fuel line's bolt on it can be seen and reached. On the Ranger, Surveyor, Carrier and others it was drawn inside the tank. The other end is on the lift pump, low on the left of her engine under the left bonnet side.
+
 ## 0.8.0
 
 - **Open the door from the seat**: in first person, put the dot on her door (its inside panel or handle) and **left click** to open it; click again to shut it ([[driving]]).

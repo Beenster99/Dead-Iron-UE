@@ -41,12 +41,12 @@
    },
    {
     "at": [
-     652,
+     765,
      1870,
      130
     ],
     "yaw": -90,
-    "wall": "back, under the power box, between the fault-finding board and the pressure washer"
+    "wall": "back, under the power box, east of the fault-finding board, over the pressure washer"
    },
    {
     "at": [

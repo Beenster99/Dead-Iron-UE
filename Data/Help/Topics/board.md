@@ -26,8 +26,8 @@ Nothing on the board can harm a truck. Any answer can be changed, any test done 
 The board draws the card as a flow chart, in the same style as the workshop manuals:
 
 - **The dark green box** at the top is what she does, with how many suspects there are.
-- **Each diamond** is a question you've answered, with who answered it. Your answer is written on the arrow coming out of it.
-- **A grey note** beside a diamond lists what that answer ruled out, crossed through.
+- **Each pointed box** is a question you've answered, with who answered it. Your answer is written on the arrow coming out of it.
+- **A grey note** beside it lists what that answer ruled out, crossed through.
 - **The orange box** marked **NOW** is where you are. While the board is still asking, arrows fan out from the question to what each answer would leave: green for a fault found, amber for some still in, red for nothing fits.
 - **Once it's found**, the fault is boxed in orange. The green tab beside it gives the page in her workshop manual, and the numbered orange steps under it say what to do: read the page, put it right, press **Fixed it** on the board and try her again.
 

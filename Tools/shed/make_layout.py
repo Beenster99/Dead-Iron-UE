@@ -260,6 +260,39 @@ def check_flush(name, shed, actors, errors):
             errors.append("%s/%s: its back edge at y %.0f falls short of the floor slab's front (y %s)" % (name, it["label"], y1, f["front_edge"]))
 
 
+# The yard barn's steel columns (Tools/shed/make_shed_models.py shed_frame_yard: its frame's own metres, x
+# across, z front; 15 cm wide I-beams): the back row 1 cm off the back wall, the front row along the open
+# front. Nothing may stand in one (the person, 2026-12-01: the fault-finding board "placed behind a steel
+# column"), though the frame's own props pass through each other.
+FRAME_COLUMNS = {"shed_frame_yard": [(x, z0, z1) for x in (-11.615, -3.0, 4.5, 11.615) for z0, z1 in ((5.45, 5.69),)]
+                 + [(x, z0, z1) for x in (-11.615, -3.0, 11.615) for z0, z1 in ((-5.98, -5.73),)]}
+COLUMN_HALF_M = 0.075
+
+
+def check_columns(name, actors, errors):
+    """No prop in a frame's column (a box in the frame's own frame, turned by its yaw)."""
+    for f in actors:
+        cols = FRAME_COLUMNS.get(f["prop"] or "")
+        if not cols:
+            continue
+        fx, fy, fz = f["loc"]
+        c, s = math.cos(math.radians(f["yaw"])), math.sin(math.radians(f["yaw"]))
+        for x, z0, z1 in cols:
+            pts = [(px * 100.0, pz * 100.0) for px in (x - COLUMN_HALF_M, x + COLUMN_HALF_M) for pz in (z0, z1)]
+            # (yaw 0: the frame's x is the level's x, its front z the level's y; yaw turns that about z.)
+            w = [(fx + px * c - pz * s, fy + px * s + pz * c) for px, pz in pts]
+            cx0, cx1 = min(p[0] for p in w), max(p[0] for p in w)
+            cy0, cy1 = min(p[1] for p in w), max(p[1] for p in w)
+            for a in actors:
+                if a is f or a["group"] != "inside" or not a["prop"] or a["prop"] in FRAME_COLUMNS:
+                    continue
+                b = a["box"]
+                if a["overlap_ok"] and a.get("collide") == "none":
+                    continue
+                if b[0] < cx1 - OVERLAP_CM and b[3] > cx0 + OVERLAP_CM and b[1] < cy1 - OVERLAP_CM and b[4] > cy0 + OVERLAP_CM:
+                    errors.append("%s/%s: stands in the steel column at x %.0f, y %.0f" % (name, a["label"], (cx0 + cx1) / 2, (cy0 + cy1) / 2))
+
+
 def check(name, shed, actors, errors):
     ins = shed["inside"]   # [x0, y0, x1, y1, z_top]
     for a in actors:
@@ -364,6 +397,7 @@ def main():
         actors = resolve(shed, index, meas, errors)
         check(name, shed, actors, errors)
         check_flush(name, shed, actors, errors)
+        check_columns(name, actors, errors)
         # The painted bays and the inspection pit (Tools/shed/bays.py): checked against what stands on the
         # floor; the pit's floor block is built as pieces round it.
         bays.check(name, shed, actors, shed.get("shell", []), errors)
