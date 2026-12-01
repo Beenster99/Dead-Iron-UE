@@ -386,10 +386,10 @@
   },
   {
    "id": "overhead_hoist",
-   "name": "Overhead hoist on a beam",
+   "name": "Overhead travelling hoist",
    "group": "Lifting",
    "price": 2500,
-   "gives": "The overhead hoist on its runway and its remote: lift an engine or a cab straight up, anywhere along the bay.",
+   "gives": "The overhead hoist on its bridge and its remote: it runs the length of the shed and across it, so the hook comes over an engine or a truck that can't be moved, and lifts it straight up.",
    "stage": "c4",
    "needs": [],
    "built": true,
