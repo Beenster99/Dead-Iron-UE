@@ -1,7 +1,8 @@
 name: UE 5.8 lint
 # C++ slips that UE 5.8 on Si-Beast stops on, caught here without the engine (Tools/ci/ue58_lint.py):
 # UE_LOG after a bare if/else, two #includes on one line, a TCHAR* named Tag.
-# Also Tools/ci/cook_lint.py: every /Game folder the C++ loads from is cooked.
+# Also Tools/ci/cook_lint.py: every /Game folder the C++ loads from is cooked; Tools/ci/cpd_lint.py: every
+# custom primitive data index is one Unreal draws (0-35; 0.8.0's mud streaks used 36-43 and never showed).
 on:
   pull_request:
   push:
@@ -13,3 +14,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 Tools/ci/ue58_lint.py
       - run: python3 Tools/ci/cook_lint.py
+      - run: python3 Tools/ci/cpd_lint.py

@@ -34,7 +34,9 @@ V3 DirFromUnreal(const FVector& D) { return V3(D.X, D.Z, D.Y); }
 // Custom primitive data (Tools/mud/mud_nodes.py reads the same numbers).
 constexpr int32 CpdWetPlane = 10, CpdCoatX = 25, CpdCoatZ = 29, CpdTile = 33, CpdHeight = 34;
 // The look's (Tools/mud/mud_look.hlsl): her wheels along her coat box and their radius; the box's size and her hubs' height.
-constexpr int32 CpdArch = 36, CpdBox = 40;
+// In 0-7, which only her wheels use otherwise (the tyre squash, never set here): Unreal draws 0-35 only, and
+// 36-43 (0.8.0) read nothing, so no flicks. Tools/ci/cpd_lint.py checks every index.
+constexpr int32 CpdArch = 0, CpdBox = 4;
 
 // Each truck's wheels have ids of their own in the fling: her object's id and the wheel's number.
 int64 WheelId(const ADITruck* Truck, int32 I) { return (int64(Truck->GetUniqueID()) << 8) | int64(I); }
@@ -380,6 +382,12 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 		if (A > Front + 0.08 && A < Rear - 0.08) Mid = A;
 	const FVector4 Arch = NHub ? FVector4(Front, Mid, Rear, Radius * 100.0) : FVector4(-1, -1, -1, 0);
 	const FVector4 Box(Lz * 100.0, Lx * 100.0, NHub ? HubY / NHub * 100.0 : 0.0, 0.0);
+	// (Her wheels may not have been drawn yet when she is first placed: set every part again once they are.)
+	if (!Arch.Equals(M.LastArch, 0.01))
+	{
+		M.LastArch = Arch;
+		M.bPlaceAll = true;
+	}
 	TArray<UStaticMeshComponent*> Meshes;
 	Truck->GetComponents<UStaticMeshComponent>(Meshes);
 	for (UStaticMeshComponent* P : Meshes)

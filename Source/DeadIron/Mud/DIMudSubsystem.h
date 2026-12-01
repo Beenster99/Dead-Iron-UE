@@ -75,6 +75,7 @@ private:
 		double ScrubClock = -100; // when the pressure washer's jet last scrubbed her (Clock)
 		TMap<TWeakObjectPtr<UStaticMeshComponent>, FTransform> Placed;
 		bool bPlaceAll = true;
+		FVector4 LastArch = FVector4(-9, -9, -9, -9); // the wheels' places last set on her parts (custom primitive data 0-3)
 	};
 
 	void Begin();

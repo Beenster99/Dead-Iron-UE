@@ -18,8 +18,8 @@
 //      Coat   the coat's texel (R thick, G wet, B lumpy, A any)  CoatOn 1 where she has a coat
 //      Wet    the water's wet on her here (the wet marks' state x)
 //      Whl    1 on a wheel (35)
-//      Arch   her wheels along her coat box: front, middle (or -1), rear (0..1), and their radius cm (36-39)
-//      Box    her coat box: length cm, width cm, hub height cm above her ground line, 0 (40-43)
+//      Arch   her wheels along her coat box: front, middle (or -1), rear (0..1), and their radius cm (0-3, free on every part but a wheel)
+//      Box    her coat box: length cm, width cm, hub height cm above her ground line, 0 (4-7)
 //      Mode   0: (cover 0..1, wet 0..1, thick 0..1, tone 0..1); 1: (bent normal xyz, cover)
 struct FMudLook
 {
