@@ -12,7 +12,7 @@ Dead Iron's own lying down (its `App.ts`, `CONFIG.desktop.lie`, change set 238),
 
 | Key (rebindable) | Pad | What |
 |---|---|---|
-| **L** (`EDIKey::Lie`) | **LB + right stick click** (Dead Iron's) | Lie down on your back, on the creeper looked at or stood over if there is one; again to get up |
+| **Z**, or **L** (`EDIKey::Lie`; Z the person's choice, 1 Dec 2026) | **LB + right stick click** (Dead Iron's) | Lie down on your back, on the creeper looked at or stood over if there is one; again to get up |
 | Jump (**Space**) | **X** | Get up |
 | Crouch (**Left Ctrl**, **C**) | **right stick click** | Get up to a crouch |
 

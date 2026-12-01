@@ -249,10 +249,15 @@ int main()
 	SIMTEST_SECTION("The key and the help");
 	{
 		const std::string Keys = ReadFile("Source/DeadIron/Game/DIKeys.cpp");
-		SIMTEST_CHECK(Keys.find("{TEXT(\"Lie\")") != std::string::npos && Keys.find("{EKeys::L, FKey()}, {LB_(Gamepad_RightThumbstick)") != std::string::npos,
-					  "Lie is on L and the pad's LB + right stick click, rebindable in Settings");
+		SIMTEST_CHECK(Keys.find("{TEXT(\"Lie\")") != std::string::npos && Keys.find("{EKeys::Z, EKeys::L}, {LB_(Gamepad_RightThumbstick)") != std::string::npos,
+					  "Lie is on Z (the person's choice, 1 Dec 2026), L too, and the pad's LB + right stick click, rebindable in Settings");
+		// (Z was the spray gun's previous colour: that went to the comma, so Z on foot does one thing.)
+		size_t Z = 0;
+		for (size_t At = Keys.find("EKeys::Z"); At != std::string::npos; At = Keys.find("EKeys::Z", At + 1))
+			if (Keys.compare(At, 9, "EKeys::Ze") != 0) ++Z;   // (not EKeys::Zero, the hot bar's 10)
+		SIMTEST_CHECK(Z == 1, Say("Z is on nothing else (%zu bindings)", Z));
 		const std::string Topic = ReadFile("Data/Help/Topics/lying-down.md");
-		SIMTEST_CHECK(Topic.find("creeper") != std::string::npos && Topic.find("keys: L,") != std::string::npos, "the F1 topic covers lying down and the creeper, and its key");
+		SIMTEST_CHECK(Topic.find("creeper") != std::string::npos && Topic.find("keys: Z, L,") != std::string::npos, "the F1 topic covers lying down and the creeper, and its key");
 	}
 	return SimTest::Finish("lie_test");
 }

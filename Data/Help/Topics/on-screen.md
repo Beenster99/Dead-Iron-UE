@@ -28,6 +28,6 @@ Put the dot on almost anything within a few steps and the box's first line, in p
 
 The prompts show the controls of whatever you used last, and change the moment you switch: press a key or move the mouse and they show keys (**Left mouse**, **G**), touch a controller and they show its buttons. A PlayStation pad (DualSense or DualShock 4) shows its own: the cross, circle, square and triangle in their colours, **L1**, **R2**, **Options**. An Xbox pad shows **A**, **B**, **X**, **Y** in theirs, **LB**, **RT**. A two-button combo is shown as both, **L1 + Cross**. With a controller the hot bar shows **L1** and **R1** at its ends, the buttons that step along it.
 
-If you change a key or button in Settings > Controller > Key bindings, the prompts show your choice. The spray gun's colour, finish and coat keys (**Z**, **X**, **B**, **N**) have no controller button yet, so they are shown by their key ([[controller]]).
+If you change a key or button in Settings > Controller > Key bindings, the prompts show your choice. The spray gun's colour, finish and coat keys (**,**, **.**, **B**, **N**) have no controller button yet, so they are shown by their key ([[controller]]).
 
 The prompts always sit at the bottom of the screen, just above the tools, in a near-black box outlined in amber, in large text, so they stand out against a bright sky or snow. To hide them, turn off **Hints and prompts** in Settings > Gameplay ([[settings]]).
