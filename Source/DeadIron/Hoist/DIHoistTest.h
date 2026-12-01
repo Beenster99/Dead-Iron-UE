@@ -5,9 +5,11 @@
 //   hoist:take        looking at the cradle, Left mouse takes the remote into the hand
 // then for each of three points, her back bumper, her front bumper and her engine's lifting eye
 // (hoist:back:..., hoist:front:..., hoist:engine:...; 0.5.2: the person couldn't get the hook to meet any):
-//   under      she's parked roughly under the runway (the check moves her as a player would drive her:
-//              the bumpers 40 and 80 cm off the beam's line, the engine's eye under it) and settles
-//   travel     the arrow keys run the trolley along the beam to over the point
+//   under      she stays where she stands (the shed's travelling bridge goes to her: 2026-12-01, "move on
+//              3 axes ... when we cant move a vehicle"; on a fixed runway the check moves her under it);
+//              the hook's line to be left 40 and 80 cm off the bumpers, under the engine's eye
+//   travel     Page Up / Page Down run the bridge along the shed to her, then the arrow keys the trolley
+//              along the beam to over the point
 //   lower      the hook let down to a little way over it (the prompt saying how to bring it there)
 //   rig        Left mouse hooks it (the prompt says so first). Her engine, bolted in as she comes: the
 //              hook meeting its eye says what still holds it; unbolted, Left mouse hooks it
@@ -39,7 +41,7 @@ public:
 
 	static void StartIfAsked(UWorld* World);
 
-	static constexpr double Timeout = 480.0;
+	static constexpr double Timeout = 600.0;
 
 private:
 	enum class EStep : uint8 { Arrive, Found, Under, Settle, Take, Travel, Lower, Rig, Lift, Hold, LetDown, Unrig, Clear, Stow, Done };
@@ -52,6 +54,8 @@ private:
 	TWeakObjectPtr<ADIOverheadHoist> Hoist;
 	TWeakObjectPtr<ADIHoistRemote> Remote;
 	FVector PointWas = FVector::ZeroVector;
+	bool bBridged = true;           // (the bridge brought over her for this point; true with none)
+	double BridgeStepAge = 0.0;     // the travel step's age when it got there
 	float PeakKg = 0.f;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
@@ -78,6 +82,8 @@ private:
 	// how far over the point the hook is brought (cm).
 	FVector OffLine(const FVector& At) const;
 	FVector WantOff() const;
+	// Where the bridge must be for the hook's line to be WantOff from the point (cm along BridgeDir).
+	float BridgeWant() const;
 	float HookOver() const;
 	// Hold the key that takes Now towards Want (along one axis), let go within Near; true once there.
 	bool Toward(float Now, float Want, float Near, EDIKey Less, EDIKey More);

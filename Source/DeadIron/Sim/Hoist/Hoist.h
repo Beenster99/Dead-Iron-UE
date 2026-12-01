@@ -4,7 +4,11 @@
 // bumper/frame units to lift the vehicle itself"). Plain C++17, no Unreal: the game (Source/DeadIron/Hoist)
 // and SimTest/Hoist share it.
 //
-// An electric chain hoist on a motorised trolley, running on the runway beam over the truck bay:
+// An electric chain hoist on a motorised trolley, running on a travelling bridge across the shed (the
+// person, 2026-12-01: "It would be nice if our ceiling hoist could move on 3 axes ... That way we could
+// simply manipulate the crane into positions when we cant move a vehicle"):
+//   the bridge (the beam the trolley runs on) travels along the shed on its wall rails, between its end
+//   stops, soft-starting and stopping (a truck crane's or a fixed runway's has none: BridgeMin = BridgeMax);
 //   the trolley travels along the beam between its end stops, soft-starting and stopping;
 //   the hook goes up and down on two falls of load chain, between its top and bottom limits;
 //   an overload limiter stops it lifting more than its rating (it will still lower);
@@ -13,8 +17,8 @@
 //   frame) pulls on her as chains do: only when taut, stiff, a little damped, into the truck sim's
 //   OutsideForce list, so she tips on her other axle or comes off the ground as her own physics says.
 //
-// Frames: the hoist's own is metres, x along the runway (0 at its west stop), y up, origin on the
-// beam's underside. The truck sim's world frame (Sim/Vehicle/VecMath.h) is the rig's.
+// Frames: the hoist's own is metres, x along the beam (0 at its west stop), y up, z across it (the way the
+// bridge travels, 0 where it was set up), origin on the beam's underside. The truck sim's world frame (Sim/Vehicle/VecMath.h) is the rig's.
 #pragma once
 
 #include "Vehicle/Truck.h"
@@ -36,6 +40,9 @@ struct Spec
 	double LiftAccel = 0.6;                 // m/s^2, its soft start and stop
 	double TravelSpeed = 0.35;              // m/s along the beam
 	double TravelAccel = 0.7;               // m/s^2
+	double BridgeMin = 0.0, BridgeMax = 0.0; // the bridge's end stops across the beam (m, z); equal: none
+	double BridgeSpeed = 0.3;               // m/s along the shed
+	double BridgeAccel = 0.5;               // m/s^2
 	double RatingKg = 10000.0;              // its safe working load (10 t, on the yellow plate)
 	double Overload = 1.1;                  // the limiter stops lifting above this share of the rating
 	double TearOff = 2.5;                   // a rig comes off a truck pulled harder than this share of it
@@ -50,11 +57,13 @@ struct Input
 {
 	int Travel = 0;   // + along the runway (east), - back
 	int Lift = 0;     // + hook up, - hook down
+	int Bridge = 0;   // + the bridge toward +z, - back
 };
 
 struct State
 {
 	double X = 0.0, Vx = 0.0;          // trolley along the runway (m), its speed (m/s)
+	double Z = 0.0, Vz = 0.0;          // the bridge across it (m), its speed (m/s)
 	double Chain = 1.0, Vc = 0.0;      // chain paid out (m), its rate (m/s, + down)
 	double Swing = 0.0, SwingV = 0.0;  // the hook's swing along the runway (rad, + toward +x), its rate
 	double LoadN = 0.0;                // what the hook carries now (N), for the limiter
@@ -91,11 +100,12 @@ bool InReach(const V3& Point, const V3& Hook, const Reach& R);
 // How far the hook is from reaching it (m; 0 within): for which point is nearest.
 double ReachMiss(const V3& Point, const V3& Hook, const Reach& R);
 // What would bring the hook to it, with the runway along RailDir (unit, across the floor): Along, how far
-// to run the trolley (+ along RailDir); Up, how far to take the hook up (+) or down (-); Across, how far
-// the point is too far off the runway's line for the hook ever to reach it (move the truck or the part).
+// to run the trolley (+ along RailDir); Up, how far to take the hook up (+) or down (-); Side, how far the
+// point is off the hook's line across the beam (+ the way the hoist's own +z runs: RailDir (x, z) turned to
+// (-z, x), which is Unreal's right of the beam); Across, how far beyond the hook's reach across that is.
 struct Miss
 {
-	double Along = 0, Up = 0, Across = 0;
+	double Along = 0, Up = 0, Across = 0, Side = 0;
 };
 Miss MissFor(const V3& Point, const V3& Hook, const Reach& R, const V3& RailDir);
 

@@ -65,6 +65,7 @@ void ADIHoistTest::Go(EStep Next)
 	Step = Next;
 	StepAge = 0.0;
 	bTapped = false;
+	if (Next == EStep::Travel) BridgeStepAge = 0.0;
 }
 
 void ADIHoistTest::Key(EDIKey K, bool bDown)
@@ -163,7 +164,18 @@ FVector ADIHoistTest::OffLine(const FVector& At) const
 	if (!H) return FVector::ZeroVector;
 	const FVector Rail = H->RailDir().GetSafeNormal2D();
 	const FVector Off = (At - H->GetActorLocation()) * FVector(1, 1, 0);
-	return Off - Rail * FVector::DotProduct(Off, Rail);
+	// (Off the line the hook runs along now: with a travelling bridge, where the bridge is.)
+	return Off - Rail * FVector::DotProduct(Off, Rail) - H->BridgeDir().GetSafeNormal2D() * H->BridgeAt();
+}
+
+float ADIHoistTest::BridgeWant() const
+{
+	// Where the bridge puts the hook's line: the point's distance across the beam less how far off it a
+	// player would leave it (WantOff), so the hook's reach is what meets it.
+	const ADIOverheadHoist* H = Hoist.Get();
+	if (!H) return 0.f;
+	const FVector Across = H->BridgeDir().GetSafeNormal2D();
+	return float(FVector::DotProduct((Point() - H->GetActorLocation()) * FVector(1, 1, 0), Across) - FVector::DotProduct(WantOff(), Across));
 }
 
 FVector ADIHoistTest::WantOff() const
@@ -312,6 +324,23 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s is %.0f cm along a %.0f cm runway: out of its reach"), *PointName(), Along, H->RailLength()));
 			return;
 		}
+		if (H->HasBridge())
+		{
+			// (A travelling bridge: she stays where she stands, the person's point (2026-12-01: "manipulate
+			// the crane into positions when we cant move a vehicle"); the bridge goes to her.)
+			const float Want = BridgeWant();
+			if (Want < H->BridgeMin() - 1.f || Want > H->BridgeMax() + 1.f)
+			{
+				Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s is %.0f cm across the beam, outside the bridge's run (%.0f to %.0f cm)"), *PointName(), Want,
+					H->BridgeMin(), H->BridgeMax()));
+				return;
+			}
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: %s is %.0f cm off the beam's line; she stays put and the bridge goes %.0f cm to her"), *PointName(), OffLine(B).Size(),
+				Want - H->BridgeAt());
+			bBridged = false;
+			Go(EStep::Settle);
+			return;
+		}
 		DeadIronSim::TruckState* S = T->SimState();
 		const DeadIronSim::V3 D = DITruckFrame::FromUnreal(WantOff() - OffLine(B));
 		S->Pos.x += D.x;
@@ -326,7 +355,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge < 3.0) return;
 		const FVector B = Point();
-		const float Err = (OffLine(B) - WantOff()).Size();
+		const float Err = H->HasBridge() ? 0.f : (OffLine(B) - WantOff()).Size();
 		if (Err > 25.f)
 		{
 			Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s settled %.0f cm from where she was put"), *PointName(), Err));
@@ -376,10 +405,32 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			Fail(Tag(TEXT("travel")), TEXT("no remote prompt with the remote in hand"));
 			return;
 		}
-		const float Want = FVector::DotProduct(Point() - H->GetActorLocation(), H->RailDir());
-		if (Toward(H->TrolleyX(), Want, 10.f, EDIKey::HoistLeft, EDIKey::HoistRight) && StepAge > 1.0)
+		if (H->HasBridge() && !bBridged)
 		{
-			if (StepAge < 2.0) return;   // (stopped, the swing settling)
+			// The bridge first: Page Up runs it away from you, Page Down toward you (the remote's prompt says).
+			if (StepAge > 0.5 && !HintSays(TEXT("bridge away / toward you")))
+			{
+				Fail(Tag(TEXT("travel")), TEXT("the remote's prompt doesn't say which keys run the bridge"));
+				return;
+			}
+			const bool bAway = FVector::DotProduct(PC()->GetControlRotation().Vector().GetSafeNormal2D(), H->BridgeDir()) >= 0.0;
+			if (Toward(H->BridgeAt(), BridgeWant(), 10.f, bAway ? EDIKey::CraneIn : EDIKey::CraneOut, bAway ? EDIKey::CraneOut : EDIKey::CraneIn) && StepAge > 1.0)
+			{
+				if (FMath::Abs(H->BridgeAt() - BridgeWant()) > 25.f)
+				{
+					return;   // (still coasting to a stop)
+				}
+				UE_LOG(LogDeadIron, Log, TEXT("hoist: the bridge ran to %.0f cm (wanted %.0f)"), H->BridgeAt(), BridgeWant());
+				bBridged = true;
+				BridgeStepAge = StepAge;
+			}
+			if (StepAge > 70.0) Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the bridge at %.0f cm, wanted %.0f"), H->BridgeAt(), BridgeWant()));
+			return;
+		}
+		const float Want = FVector::DotProduct(Point() - H->GetActorLocation(), H->RailDir());
+		if (Toward(H->TrolleyX(), Want, 10.f, EDIKey::HoistLeft, EDIKey::HoistRight) && StepAge > BridgeStepAge + 1.0)
+		{
+			if (StepAge < BridgeStepAge + 2.0) return;   // (stopped, the swing settling)
 			if (FMath::Abs(H->TrolleyX() - Want) > 25.f)
 			{
 				Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley stopped %.0f cm from over %s"), H->TrolleyX() - Want, *PointName()));
@@ -389,7 +440,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			Go(EStep::Lower);
 			return;
 		}
-		if (StepAge > 60.0) Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley at %.0f cm, wanted %.0f"), H->TrolleyX(), Want));
+		if (StepAge > BridgeStepAge + 60.0) Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley at %.0f cm, wanted %.0f"), H->TrolleyX(), Want));
 		return;
 	}
 	case EStep::Lower:

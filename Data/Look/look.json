@@ -361,6 +361,10 @@
    "name": "Shed lamp",
    "about": "Lights the shed; the light switch works it"
   },
+  "prop:shed_lamp": {
+   "name": "Shed lamp",
+   "about": "Lights the shed; the light switch works it"
+  },
   "prop:hoist_cradle": {
    "name": "Hoist remote cradle",
    "about": "Where the overhead hoist's remote hangs"

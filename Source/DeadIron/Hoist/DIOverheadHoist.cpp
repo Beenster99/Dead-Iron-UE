@@ -116,6 +116,8 @@ ADIOverheadHoist::ADIOverheadHoist()
 	SetRootComponent(Root);
 	Trolley = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Trolley"));
 	Trolley->SetupAttachment(Root);
+	BridgeMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Bridge"));
+	BridgeMesh->SetupAttachment(Root);
 	Block = CreateDefaultSubobject<USceneComponent>(TEXT("Block"));
 	Block->SetupAttachment(Root);
 	BlockMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BlockMesh"));
@@ -124,7 +126,7 @@ ADIOverheadHoist::ADIOverheadHoist()
 	Hook->SetupAttachment(Block);
 	Links = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Links"));
 	Links->SetupAttachment(Root);
-	for (UPrimitiveComponent* C : {(UPrimitiveComponent*)Trolley, (UPrimitiveComponent*)BlockMesh, (UPrimitiveComponent*)Links})
+	for (UPrimitiveComponent* C : {(UPrimitiveComponent*)Trolley, (UPrimitiveComponent*)BridgeMesh, (UPrimitiveComponent*)BlockMesh, (UPrimitiveComponent*)Links})
 	{
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCanEverAffectNavigation(false);
@@ -139,6 +141,8 @@ void ADIOverheadHoist::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADIOverheadHoist, West);
 	DOREPLIFETIME(ADIOverheadHoist, East);
 	DOREPLIFETIME(ADIOverheadHoist, ChainMost);
+	DOREPLIFETIME(ADIOverheadHoist, BridgeLo);
+	DOREPLIFETIME(ADIOverheadHoist, BridgeHi);
 	DOREPLIFETIME(ADIOverheadHoist, Snap);
 	DOREPLIFETIME(ADIOverheadHoist, RigTruck);
 	DOREPLIFETIME(ADIOverheadHoist, RigKindNum);
@@ -234,18 +238,33 @@ void ADIOverheadHoist::BuildLook()
 		Fix = FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.01));
 	}
 	Hook->SetRelativeLocation(FVector(0, 0, -Sp.HookBelow * 100.0));
+	// The bridge (a beam with its end carriages, on the shed's wall rails): only a shed hoist set up with
+	// bridge travel draws one (OnRep_Setup shows it); a truck's crane never.
+	if (!IsCrane())
+	{
+		UStaticMesh* B = Model(TEXT("hoist_bridge"));
+		if (!B && T)
+		{
+			UE_LOG(LogDIHoist, Warning, TEXT("[DeadIron] hoist: its bridge model isn't in /Game/Shed/Props (run Tools/shed/ue_shed.py)"));
+		}
+		BridgeMesh->SetStaticMesh(B);
+	}
+	BridgeMesh->SetVisibility(false);
 }
 
-void ADIOverheadHoist::HostSetup(const FVector& InWest, const FVector& InEast, float FloorZ)
+void ADIOverheadHoist::HostSetup(const FVector& InWest, const FVector& InEast, float FloorZ, float InBridgeLo, float InBridgeHi)
 {
 	if (!HasAuthority()) return;
 	West = InWest;
 	East = InEast;
+	BridgeLo = FMath::Min(0.f, InBridgeLo);
+	BridgeHi = FMath::Max(0.f, InBridgeHi);
 	// The hook's lowest: a hand's breadth over the floor.
 	ChainMost = FMath::Max(50.f, float(InWest.Z - FloorZ) - float((Sp.BodyDrop + Sp.HookBelow) * 100.0) - 15.f);
 	OnRep_Setup();
 	St.X = 0.5 * double(Length) / 100.0;
 	St.Chain = FMath::Min(1.2, Sp.ChainMax);
+	St.Z = 0.0;
 	SpawnRemote();
 }
 
@@ -258,10 +277,15 @@ void ADIOverheadHoist::OnRep_Setup()
 	Sp.RailMin = 0.0;
 	Sp.RailMax = double(Length) / 100.0;
 	Sp.ChainMax = double(ChainMost) / 100.0;
+	Sp.BridgeMin = double(BridgeLo) / 100.0;
+	Sp.BridgeMax = double(BridgeHi) / 100.0;
+	if (BridgeMesh) BridgeMesh->SetVisibility(HasBridge() && BridgeMesh->GetStaticMesh() != nullptr);
 	Place();
 }
 
 FVector ADIOverheadHoist::RailDir() const { return GetActorForwardVector(); }
+
+FVector ADIOverheadHoist::BridgeDir() const { return GetActorRightVector(); }
 
 FVector ADIOverheadHoist::LocalToWorld(const V3& L) const { return GetActorTransform().TransformPosition(FVector(L.x, L.z, L.y) * 100.0); }
 
@@ -269,6 +293,7 @@ FVector ADIOverheadHoist::HookWorld() const
 {
 	DeadIronHoist::State S;
 	S.X = Snap.X / 100.0;
+	S.Z = Snap.Z / 100.0;
 	S.Chain = Snap.Chain / 100.0;
 	S.Swing = Snap.Swing;
 	return LocalToWorld(DeadIronHoist::HookLocal(Sp, S));
@@ -319,6 +344,7 @@ void ADIOverheadHoist::HostControl(int8 Travel, int8 Lift, int8 Turn)
 	if (!HasAuthority()) return;
 	In.Travel = FMath::Clamp<int32>(Travel, -1, 1);
 	In.Lift = FMath::Clamp<int32>(Lift, -1, 1);
+	In.Bridge = HasBridge() ? FMath::Clamp<int32>(Turn, -1, 1) : 0;
 	InputAge = 0.0;
 }
 
@@ -374,11 +400,12 @@ void ADIOverheadHoist::Tick(float DeltaSeconds)
 			HostLetGo();
 		}
 		Snap.X = float(St.X * 100.0);
+		Snap.Z = float(St.Z * 100.0);
 		Snap.Chain = float(St.Chain * 100.0);
 		Snap.Swing = float(St.Swing);
 		Snap.Kg = FMath::RoundToFloat(LoadKg() / 10.f) * 10.f;
 		uint8 F = 0;
-		if (FMath::Abs(St.Vx) > 0.005) F |= 1;
+		if (FMath::Abs(St.Vx) > 0.005 || FMath::Abs(St.Vz) > 0.005) F |= 1;
 		if (St.Vc < -0.002) F |= 2;
 		if (St.Vc > 0.002) F |= 4;
 		if (St.Overloaded) F |= 8;
@@ -396,9 +423,12 @@ void ADIOverheadHoist::Place()
 	if (!Trolley || !Block) return;
 	DeadIronHoist::State S;
 	S.X = Snap.X / 100.0;
+	S.Z = Snap.Z / 100.0;
 	S.Chain = Snap.Chain / 100.0;
 	S.Swing = RigKind() == ERig::None ? Snap.Swing : 0.0;
-	Trolley->SetRelativeTransform(Fix * FTransform(FVector(Snap.X, 0, 0)));
+	Trolley->SetRelativeTransform(Fix * FTransform(FVector(Snap.X, Snap.Z, 0)));
+	// (The bridge's model has its origin on the beam's underside at its middle, between the trolley's stops.)
+	if (BridgeMesh && BridgeMesh->IsVisible()) BridgeMesh->SetRelativeTransform(Fix * FTransform(FVector(Length * 0.5f, Snap.Z, 0)));
 	const V3 End = DeadIronHoist::ChainEndLocal(Sp, S);
 	Block->SetRelativeLocationAndRotation(FVector(End.x, End.z, End.y) * 100.0, FQuat(FVector::YAxisVector, -S.Swing));
 	DrawLinks();
@@ -410,7 +440,7 @@ void ADIOverheadHoist::DrawLinks()
 	// The two falls from the body down to the block, and a rig's legs from the hook to her eyes.
 	const FTransform ActorT = GetActorTransform();
 	TArray<TPair<FVector, FVector>> Runs;
-	const FVector BodyL(Snap.X, 0, -Sp.BodyDrop * 100.0);
+	const FVector BodyL(Snap.X, Snap.Z, -Sp.BodyDrop * 100.0);
 	const FTransform BlockRel = Block->GetRelativeTransform();
 	for (double s : {-1.0, 1.0})
 		Runs.Add({BodyL + FVector(s * Fall * 100.0, 0, 0), BlockRel.TransformPosition(FVector(s * Fall * 100.0, 0, 0))});
@@ -507,6 +537,13 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 		O.bMiss = true;
 		O.Target = What;
 		O.Miss = FVector(X.Along, X.Across, X.Up) * 100.0;
+		O.Side = float(X.Side * 100.0);
+		// (With a bridge, nothing under its run is too far off: the bridge takes the hook there.)
+		if (HasBridge())
+		{
+			const float To = O.Side + Snap.Z;
+			O.Miss.Y = To < BridgeLo ? BridgeLo - To : (To > BridgeHi ? To - BridgeHi : 0.f);
+		}
 	};
 	const DeadIronHoist::Reach EyeR = DeadIronHoist::EyeReach();
 	// An engine or gearbox in a truck, under the hook. Several eyes can be in reach at once (an engine's
