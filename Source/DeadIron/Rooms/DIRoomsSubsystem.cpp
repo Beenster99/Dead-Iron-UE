@@ -17,6 +17,7 @@
 #include "Rooms/DIRoomHaze.h"
 #include "Rooms/DIRoomsTest.h"
 #include "Sim/Workshop/Coverage.h"
+#include "Sim/Workshop/Finish.h"
 #include "Sim/Workshop/PartsRegister.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DISprayJob.h"
@@ -428,9 +429,12 @@ void UDIRoomsSubsystem::DrawGauge(AHUD* Hud, UCanvas* Canvas)
 	Canvas->DrawText(Font, TEXT("too far"), X0 + W - 44.f, Y0 - 20.f);
 	// Covered, and how good.
 	const float C = FMath::Clamp(J->Covered(), 0.f, 1.f);
+	// (The mark where it finishes by itself: 80 % for primer and paint, Finish.h AutoDoneShare.)
+	const DeadIronWorkshop::EAct Act = J->Job().Act;
+	const float Mark = Act == DeadIronWorkshop::EAct::Coat ? DeadIronWorkshop::Spray::Done : float(DeadIronWorkshop::AutoDoneShare(Act));
 	Hud->DrawRect(FLinearColor(0.15f, 0.15f, 0.15f, 0.9f), X0, Y0 + 20.f, W, 8.f);
-	Hud->DrawRect(C >= DeadIronWorkshop::Spray::Done ? FLinearColor(0.3f, 0.8f, 0.35f) : FLinearColor(0.85f, 0.85f, 0.85f), X0, Y0 + 20.f, W * C, 8.f);
-	Hud->DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.8f), X0 + W * DeadIronWorkshop::Spray::Done - 1.f, Y0 + 17.f, 2.f, 14.f);
+	Hud->DrawRect(C >= Mark ? FLinearColor(0.3f, 0.8f, 0.35f) : FLinearColor(0.85f, 0.85f, 0.85f), X0, Y0 + 20.f, W * C, 8.f);
+	Hud->DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.8f), X0 + W * Mark - 1.f, Y0 + 17.f, 2.f, 14.f);
 	const float Q = J->Quality();
 	const TCHAR* Grade = Q > 0.92f ? TEXT("A") : (Q > 0.8f ? TEXT("B") : (Q > 0.65f ? TEXT("C") : TEXT("D")));
 	const double Dust = DustAt(P->GetActorLocation());

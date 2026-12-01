@@ -4,7 +4,7 @@
 // the host checks they're near enough and does it (UDITeardownComponent, ADILoosePart, ADIEngineCrane).
 // A spray or blast job runs on the owner's machine (FDISprayJob); how far it has got at each of the
 // part's points goes to the host a few times a second (ServerWork), which keeps it on the part's work
-// map for everyone (DIWorkMaps), and finishes the part as a whole when nine tenths of it is done.
+// map for everyone (DIWorkMaps), and finishes the part as a whole when eight tenths of it is done (Finish.h AutoDoneShare).
 //
 // Keys (read straight from the player's keys, alongside the on-foot mapping). Which tool is in hand
 // is the player's kit's (Kit/UDIKitComponent: the hot bar, 1 empty hands, Tab the backpack):
