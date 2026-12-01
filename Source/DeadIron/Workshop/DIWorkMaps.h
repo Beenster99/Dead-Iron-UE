@@ -59,8 +59,9 @@ public:
 	bool HostIsDone(FName Part, const DeadIronWorkshop::Job& J) const;
 	void HostSetDone(FName Part, const DeadIronWorkshop::Job& J);
 	void HostClearDone(FName Part);
-	// The share of a part's map that finishes it as a whole.
-	static constexpr double FinishShare = 0.9;
+	// The share of a part's map that finishes it as a whole (blasting 0.8, the rest 0.9:
+	// DeadIronWorkshop::AutoDoneShare).
+	static double FinishShare(DeadIronWorkshop::EAct A) { return DeadIronWorkshop::AutoDoneShare(A); }
 
 private:
 	struct FEntry

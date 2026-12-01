@@ -32,8 +32,9 @@
 namespace DISettingsDetail
 {
 const TCHAR* Section = TEXT("DeadIron.Settings");
-// The settings file's format: 2 from 0.2.1 (the truck found healthy by default).
-constexpr int32 FormatVersion = 2;
+// The settings file's format: 2 from 0.2.1 (the truck found healthy by default), 3 when the day became
+// 24 real hours by default (a file older than that still on Dead Iron's 30 minutes takes the new default).
+constexpr int32 FormatVersion = 3;
 
 void SetCVar(const TCHAR* Name, float Value, EConsoleVariableFlags By = ECVF_SetByGameSetting)
 {
@@ -109,6 +110,8 @@ void FDISettings::Load()
 	if (!GConfig) return;
 	const FString& Ini = GGameUserSettingsIni;
 	GConfig->GetBool(Section, TEXT("Saved"), bSaved, Ini);
+	int32 WasVersion = 0;
+	GConfig->GetInt(Section, TEXT("Version"), WasVersion, Ini);
 #define DI_LOAD(Kind, Field) GConfig->Get##Kind(Section, TEXT(#Field), Field, Ini);
 	DI_SETTINGS_FIELDS(DI_LOAD)
 #undef DI_LOAD
@@ -135,7 +138,8 @@ void FDISettings::Load()
 	Clamp(StartDay, 0, DeadIronFront::IsLeap(StartYear) ? 366 : 365);
 	StartHour = StartHour < 0.0f ? -1.0f : FMath::Fmod(StartHour, 24.0f);
 	if (std::find(DeadIronFront::DayLengths().begin(), DeadIronFront::DayLengths().end(), DayLength) == DeadIronFront::DayLengths().end())
-		DayLength = DeadIronFront::DeadIronDayMinutes;
+		DayLength = DeadIronFront::DefaultDayMinutes;
+	if (WasVersion < 3 && DayLength == DeadIronFront::DeadIronDayMinutes) DayLength = DeadIronFront::DefaultDayMinutes;
 	Weather = UTF8_TO_TCHAR(DeadIronFront::WeatherPresets()[DeadIronFront::WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))].Key);
 	Clamp(MouseLook, 0.1f, 10.0f);
 	Clamp(PadLook, 0.25f, 3.0f);

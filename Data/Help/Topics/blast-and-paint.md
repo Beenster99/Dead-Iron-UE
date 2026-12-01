@@ -4,7 +4,7 @@ title: Blasting, priming and painting
 section: The workshop
 order: 20
 keys: 8, 9, 0, Left mouse, E, Z, X, B, N
-keywords: grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches
+keywords: grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete
 covers: Docs/Workshop.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Work on it on the truck or off it.
@@ -17,7 +17,10 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 | **9** | Primer gun | Primes bare steel. |
 | **0** | Spray gun | Sprays the colour. **Z** and **X** change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
 
-Hold **Left mouse** and sweep across the part. When it is 90 % covered, **E** finishes the job, and it finishes by itself once nine tenths of the part is done.
+Hold **Left mouse** and sweep across the part.
+
+- **Blasting** finishes by itself once **80 %** of the part is bare: the rest comes clean with it, so the whole part is bare steel with no rust left in it. You don't need to chase the last corners.
+- **Priming and painting**: when it is 90 % covered, **E** finishes the job, and it finishes by itself once nine tenths of the part is done.
 
 ## Primer and paint run out, grit never does
 

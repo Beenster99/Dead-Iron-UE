@@ -42,11 +42,11 @@ $Run1 = @(
 	"keys", "still", "bind:Drop=J", "expect:key=Drop/J", "bind:Jump=pad:LB+Gamepad_FaceButton_Top", "expect:pad=Jump/LB_+_Y", "expect:pad=Starter/LB_+_A", "back",
 	"padcheck", "back", "back",
 	"profile", "back",
-	"gameplay", "set:Start_date=+1", "set:Start_time=+4", "set:Day_length=+2", "set:Weather=+8", "back",
+	"gameplay", "set:Start_date=+1", "set:Start_time=+4", "set:Day_length=-1", "set:Weather=+8", "back",
 	"back",
 	"help", "wait:3", "closehelp",
 	"solo", "map:Estate", "new", "wait:30",
-	"expect:playing=yes", "expect:weather=fog", "expect:timescale=0.5", "expect:date=8_September_2026", "expect:clock=12",
+	"expect:playing=yes", "expect:weather=fog", "expect:timescale=0.0625", "expect:date=8_September_2026", "expect:clock=12",
 	"pause", "settings", "debug", "maxmoney", "maxrep", "expect:purse=1000000", "expect:tier=5", "back",
 	"gameplay", "set:Weather=-1", "back", "back", "save", "expect:saves=1", "resume", "wait:3",
 	"expect:weather=heavy",
@@ -54,7 +54,7 @@ $Run1 = @(
 $Run2 = @(
 	"expect:saves=1",
 	"solo", "load:1", "wait:30",
-	"expect:playing=yes", "expect:weather=heavy", "expect:timescale=0.5", "expect:date=8_September_2026", "expect:purse=1000000", "expect:tier=5",
+	"expect:playing=yes", "expect:weather=heavy", "expect:timescale=0.0625", "expect:date=8_September_2026", "expect:purse=1000000", "expect:tier=5",
 	"pause", "totitle", "wait:30",
 	"solo", "delete:1", "yes", "expect:saves=0",
 	"quit") -join ","
