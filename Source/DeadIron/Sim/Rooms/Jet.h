@@ -6,6 +6,10 @@
 //         to dust: slow puffs that spread, drift down and fade, and a fine haze that hangs.
 //   Paint: a wider fan of fast droplets that stick where they land (gone), with a little bounce-back
 //         mist in the paint's colour that drifts off.
+//   Water: the pressure washer's pointed nozzle (Docs/Washer.md; Dead Iron's washJet: a fast narrow jet):
+//         a very tight, very fast stream of droplets that shatters where it meets the surface into a
+//         spray thrown back off it and a cloud of mist that billows, hangs and drifts; a little mist
+//         comes off the stream along its way too.
 //
 // Units: cm, seconds, any frame with +z up (the world's). Deterministic for a seed, so it's tested.
 #pragma once
@@ -19,7 +23,7 @@ namespace DeadIronRooms
 {
 using DeadIronSim::V3;
 
-enum class EJet : uint8_t { Grit, Paint };
+enum class EJet : uint8_t { Grit, Paint, Water };
 enum class EBit : uint8_t { Streak, Dust, Mist };
 
 struct JetTuning
@@ -37,8 +41,11 @@ struct JetTuning
 	double PuffDrag = 0;      // 1/s
 	double PuffFall = 0;      // cm/s^2 (negative: it rises)
 	int MaxStreaks = 0, MaxPuffs = 0;
+	double TrailMist = 0;     // water: mist puffs shed along the stream, per streak per second
 	static JetTuning Grit();
 	static JetTuning Paint();
+	static JetTuning Water();
+	static JetTuning Of(EJet Kind);
 };
 
 struct Bit

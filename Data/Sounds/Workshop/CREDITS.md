@@ -41,3 +41,14 @@ while the fault is there, made from Dead Iron's CC0 tool recordings by Tools/fix
 | winch_squeal_0.wav | a slipping winch safety clutch |
 | air_hiss_0.wav | a split air line palm coupling, with her engine running (loops) |
 | cable_ping_0.wav | a frayed winch cable: a strand going under load |
+
+The pressure washer's sounds (Docs/Washer.md), each a layer of its own, made from Dead Iron's CC0 spray-B,
+spin-A, pump-C and clink-A recordings by Tools/washer/make_washer_sounds.py:
+
+| File | For |
+|---|---|
+| washer_motor_0.wav | its motor and pump running while the trigger is held (loops) |
+| washer_jet_0.wav | the jet's hiss leaving the nozzle (loops) |
+| washer_splash_0.wav | the jet drumming on her where it hits (loops) |
+| washer_start_0.wav | the trigger squeezed: the gun's click, the motor starting |
+| washer_stop_0.wav | the trigger let go: the motor winding down, the pressure let off |

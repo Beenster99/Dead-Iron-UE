@@ -53,6 +53,32 @@ JetTuning JetTuning::Paint()
 	return T;
 }
 
+JetTuning JetTuning::Water()
+{
+	JetTuning T;
+	// A domestic washer's zero-degree nozzle at about 130 bar: water out at well over 100 m/s, drawn
+	// slower so a streak reads; a pencil of a jet that carries 4 m (Data/Washer/washer.json reachCm), and
+	// shatters on what it meets into a spray thrown back and a billow of mist.
+	T.Rate = 1500;
+	T.Speed = 3600;
+	T.Cone = 0.022;
+	T.Reach = 400;
+	T.Size = 0.55;
+	T.Restitution = 0.32;
+	T.PuffChance = 0.3;
+	T.PuffSize = 6;
+	T.PuffGrow = 55;
+	T.PuffLife = 2.4;
+	T.PuffDrag = 2.6;
+	T.PuffFall = -4;
+	T.MaxStreaks = 1100;
+	T.MaxPuffs = 360;
+	T.TrailMist = 0.35;
+	return T;
+}
+
+JetTuning JetTuning::Of(EJet Kind) { return Kind == EJet::Grit ? Grit() : Kind == EJet::Paint ? Paint() : Water(); }
+
 double Bit::Alpha() const
 {
 	const double U = Clamp01(Age / std::fmax(1e-3, Life));
@@ -64,7 +90,7 @@ double Bit::Alpha() const
 	}
 }
 
-Jet::Jet(EJet InKind, uint32_t Seed) : T(InKind == EJet::Grit ? JetTuning::Grit() : JetTuning::Paint()), Type(InKind), Rng(Seed ? Seed : 1) {}
+Jet::Jet(EJet InKind, uint32_t Seed) : T(JetTuning::Of(InKind)), Type(InKind), Rng(Seed ? Seed : 1) {}
 
 double Jet::Rand()
 {
@@ -90,11 +116,13 @@ void Jet::Puff(std::vector<Bit>& Into, const V3& At, const V3& N, const V3& In)
 {
 	Bit B;
 	B.Kind = Type == EJet::Grit ? EBit::Dust : EBit::Mist;
+	const double Fast = Type == EJet::Grit ? 160.0 : Type == EJet::Water ? 120.0 : 60.0;
+	const double Spread = Type == EJet::Grit ? 220.0 : Type == EJet::Water ? 200.0 : 90.0;
 	// Off the surface, spread round it: a ring of dust where the grit lands.
 	const V3 Out = (N * (0.6 + 0.6 * Rand()) + (In - N * In.Dot(N)).Normalized() * (0.5 * Rand()) +
 		V3(Rand() - 0.5, Rand() - 0.5, Rand() - 0.5) * 0.9).Normalized();
 	B.P = At + N * 1.5;
-	B.V = Out * (Type == EJet::Grit ? 160.0 + 220.0 * Rand() : 60.0 + 90.0 * Rand());
+	B.V = Out * (Fast + Spread * Rand());
 	B.Life = T.PuffLife * (0.7 + 0.6 * Rand());
 	B.Size = T.PuffSize * (0.7 + 0.6 * Rand());
 	Into.push_back(B);
@@ -147,7 +175,7 @@ void Jet::Step(double Dt, const V3& Nozzle, const V3& Dir, bool bFiring, const J
 						++Hits;
 						const V3 In = B.V.Normalized();
 						if (Rand() < T.PuffChance && Puffs() + int(Born.size()) < T.MaxPuffs) Puff(Born, At, S.N, In);
-						if (Type == EJet::Grit && T.Restitution > 0)
+						if (Type != EJet::Paint && T.Restitution > 0)
 						{
 							// Ricochet: what's left of it off the surface, scattered, short lived.
 							const V3 R = B.V - S.N * (2.0 * B.V.Dot(S.N));
@@ -160,6 +188,17 @@ void Jet::Step(double Dt, const V3& Nozzle, const V3& Dir, bool bFiring, const J
 				}
 			}
 			if (B.P.z < FloorZ) B.Age = B.Life;
+			// (Water: the stream breaks up a little along its way, a wisp of mist off it.)
+			if (T.TrailMist > 0 && B.Age < B.Life && Rand() < T.TrailMist * Dt && Puffs() + int(Born.size()) < T.MaxPuffs)
+			{
+				Bit M;
+				M.Kind = EBit::Mist;
+				M.P = B.P;
+				M.V = B.V * 0.02 + V3(Rand() - 0.5, Rand() - 0.5, Rand() - 0.5) * 40.0;
+				M.Life = T.PuffLife * (0.4 + 0.4 * Rand());
+				M.Size = T.PuffSize * 0.5;
+				Born.push_back(M);
+			}
 		}
 		else
 		{

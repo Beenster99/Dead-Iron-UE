@@ -1,0 +1,13 @@
+{
+ "about": "The wash bay's pressure washer (Docs/Washer.md, Source/DeadIron/Sim/Wash/Wash.h). Hand-edited. jet (Dead Iron's config.wash): hoseCm the high-pressure hose from the machine to the gun, reachCm how far the jet carries, spotM all the mud off within this of where it hits and fadeM less and less for this beyond, rate of a full coat a second at the spot (Dead Iron's were 0.45, 0.675 and 0.9 on its few per-wheel patches; here each 50 cm cell of her sides is washed, so the spot is tighter and slower: a truck takes about a minute), autoDone the clean share at which the rest comes off by itself (the person: 80 %), flecksPerCoat and globsPerCoat the mud drawn flying off per full coat washed. map: cellM a wash cell's length along her (one a 25 cm dirt band up her), cleanEnough a truck with less fresh mud than this summed over her bands is clean already, muddierBy a band this much muddier than her wash map says starts her wash again. machine: runW its motor's draw with the trigger held (a domestic washer: the small 2 kW generator just runs it), idleW plugged in and still, sendEvery how often held spraying tells the host where it hits (s), sprayHold how long the jet runs on after the last of those (s). Its 3-pin lead is the work lights' (Data/Lights/lights.json power.cableCm).",
+ "jet": {
+  "hoseCm": 1800, "reachCm": 400, "spotM": 0.3, "fadeM": 0.3, "rate": 0.6, "autoDone": 0.8,
+  "flecksPerCoat": 900, "globsPerCoat": 90
+ },
+ "map": {
+  "cellM": 0.5, "cleanEnough": 0.06, "muddierBy": 0.08
+ },
+ "machine": {
+  "runW": 1800, "idleW": 5, "sendEvery": 0.1, "sprayHold": 0.3
+ }
+}

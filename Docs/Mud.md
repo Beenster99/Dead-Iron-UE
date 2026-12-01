@@ -32,6 +32,9 @@ Player's side: help topic `mud`.
   crust; thin spray is a pale film, thick mud a dark caked lump.
 - **Washing**: wherever the wetness system washes her (`Docs/Wet.md`: a ford below its water, rain from
   the top), the coat there goes too.
+- **The pressure washer** (`Docs/Washer.md`): its jet scrubs the coat off where it hits (`ScrubAt`, `FMudCoat::Scrub`)
+  and the mud it takes off is thrown off her (`ShedAt`, `FMudFling::Shed`: it falls and sticks to nothing). While
+  the jet is on her the coat isn't washed band by band as well; at 80% clean her whole coat comes off.
 
 Other trucks' wheels throw mud at her too: every truck's coat takes every truck's mud.
 

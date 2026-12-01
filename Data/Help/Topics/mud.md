@@ -19,7 +19,7 @@ Soft ground sticks to your tyres, and your tyres throw it at your truck.
 - Where mud strikes your truck, it stays: thick round the wheel arches and mudguards, splattered along the sills and the bottom of the doors, sprayed up the back. It is dark and shiny while wet, pale and dull once dry.
 - Spin the wheels in a bog for a minute and she comes out properly caked.
 - A ford washes it off below the water line, and rain rinses some off the top. Drive into deep water to clean her.
-- With the **wash-down bay** bought ([[upgrades]]), park her by the pressure washer at the back wall, look at it and click (**Left mouse** or **E**): the hose takes all her mud off and leaves her dripping.
+- With the **wash-down bay** bought ([[upgrades]]), wash her with the pressure washer: plug it in, take its gun and hold **Left mouse** to blast the mud off her. At 80% clean the rest comes off ([[pressure-washer]]).
 
 > Other trucks' tyres throw mud too. Keep back from a truck spinning in a bog.
 

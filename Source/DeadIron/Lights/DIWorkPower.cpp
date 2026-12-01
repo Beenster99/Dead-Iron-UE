@@ -9,6 +9,7 @@
 #include "Fix/DIEngineAudio.h"
 #include "Game/DICharacter.h"
 #include "Game/DISoundReach.h"
+#include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
@@ -22,6 +23,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Vehicle/SimJson.h"
 #include "VehicleUpgrades/DIFitGenerator.h"
+#include "Washer/DIPressureWasher.h"
 #include "Weld/DIWelder.h"
 #include "Sim/Weld/Plate.h"
 
@@ -65,46 +67,41 @@ UAudioComponent* Voice(AActor* On, const FString& Sound, float Pitch, float Volu
 }
 
 // Everything with a 3-pin lead (the person, 2026-11-30: the welder "can be plugged into the mains at the yard
-// and also into the bigger generator in the field"): the work lights, and the welders (Weld/ADIWelder).
+// and also into the bigger generator in the field"; 2026-12-01: the pressure washer "needs to be plugged in with
+// a 3 pin for power"): the work lights, the welders (Weld/ADIWelder) and the pressure washers (Washer/).
 struct FPlugged
 {
 	ADIWorkLight* Light = nullptr;
 	ADIWelder* Welder = nullptr;
-	AActor* Actor() const { return Light ? static_cast<AActor*>(Light) : static_cast<AActor*>(Welder); }
-	FVector LeadOut() const { return Light ? Light->LeadOut() : Welder->LeadOut(); }
-	uint8 PlugAt() const { return Light ? Light->PlugAt() : Welder->PlugAt(); }
-	int32 PlugSocket() const { return Light ? Light->PlugSocket() : Welder->PlugSocket(); }
-	AActor* PlugGenerator() const { return Light ? Light->PlugGenerator() : Welder->PlugGenerator(); }
-	int32 PlugOutlet() const { return Light ? Light->PlugOutlet() : Welder->PlugOutlet(); }
-	APawn* PlugHolder() const { return Light ? Light->PlugHolder() : Welder->PlugHolder(); }
-	FString Label() const { return Light ? Light->Label() : FString(TEXT("welder")); }
-	// What it draws now (W) and whether it is "on" (a light switched on; a welder always, its draw idle or arcing).
+	ADIPressureWasher* Washer = nullptr;
+// (The same call on whichever it is.)
+#define DI_PLUGGED(Call) (Light ? Light->Call : Welder ? Welder->Call : Washer->Call)
+	AActor* Actor() const { return Light ? static_cast<AActor*>(Light) : Welder ? static_cast<AActor*>(Welder) : static_cast<AActor*>(Washer); }
+	FVector LeadOut() const { return DI_PLUGGED(LeadOut()); }
+	uint8 PlugAt() const { return DI_PLUGGED(PlugAt()); }
+	int32 PlugSocket() const { return DI_PLUGGED(PlugSocket()); }
+	AActor* PlugGenerator() const { return DI_PLUGGED(PlugGenerator()); }
+	int32 PlugOutlet() const { return DI_PLUGGED(PlugOutlet()); }
+	APawn* PlugHolder() const { return DI_PLUGGED(PlugHolder()); }
+	FString Label() const { return DI_PLUGGED(Label()); }
+	// What it draws now (W) and whether it is "on" (a light switched on; a welder or a washer always, its draw
+	// idle or working).
 	double Watts() const
 	{
 		if (Welder) return Welder->DrawW();
+		if (Washer) return Washer->DrawW();
 		const DeadIronLights::Kind* K = Light->Info();
 		return K ? K->Watts : 0.0;
 	}
 	bool IsOn() const { return Light ? Light->IsOn() : true; }
-	void HostCoil() const
-	{
-		if (Light) Light->HostCoil();
-		else Welder->HostCoil();
-	}
-	void HostFeed(AActor* Gen, bool bPowered) const
-	{
-		if (Light) Light->HostFeed(Gen, bPowered);
-		else Welder->HostFeed(Gen, bPowered);
-	}
+	void HostCoil() const { DI_PLUGGED(HostCoil()); }
+	void HostFeed(AActor* Gen, bool bPowered) const { DI_PLUGGED(HostFeed(Gen, bPowered)); }
+#undef DI_PLUGGED
 	void Tell(const FString& Say) const
 	{
-		if (Light)
-		{
-			if (APawn* By = Light->Pusher())
-				if (UDIWorkLightHands* Hands = By->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(Say);
-		}
-		else if (APawn* By = Welder->TorchHolder())
-			if (UDIWorkLightHands* Hands = By->FindComponentByClass<UDIWorkLightHands>()) Hands->ClientSay(Say);
+		APawn* By = Light ? Light->Pusher() : Welder ? Welder->TorchHolder() : Washer->GunHolder();
+		if (By)
+			if (UDIKitComponent* K = UDIKitComponent::Of(By)) K->ClientSay(Say);
 	}
 };
 
@@ -112,9 +109,11 @@ TArray<FPlugged> AllPlugged(UWorld* W)
 {
 	TArray<FPlugged> Out;
 	if (!W) return Out;
-	for (TActorIterator<ADIWorkLight> It(W); It; ++It) Out.Add(FPlugged{*It, nullptr});
+	for (TActorIterator<ADIWorkLight> It(W); It; ++It) Out.Add(FPlugged{*It, nullptr, nullptr});
 	for (TActorIterator<ADIWelder> It(W); It; ++It)
-		if (It->IsInUse()) Out.Add(FPlugged{nullptr, *It});
+		if (It->IsInUse()) Out.Add(FPlugged{nullptr, *It, nullptr});
+	for (TActorIterator<ADIPressureWasher> It(W); It; ++It)
+		if (It->IsInUse()) Out.Add(FPlugged{nullptr, nullptr, *It});
 	return Out;
 }
 } // namespace DIWorkPowerDetail

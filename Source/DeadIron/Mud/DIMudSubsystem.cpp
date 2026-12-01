@@ -73,6 +73,48 @@ void UDIMudSubsystem::CleanTruck(const ADITruck* Truck)
 		if (It.Key.Get() == Truck && It.Value.Body) It.Value.Body->Coat.Clear();
 }
 
+double UDIMudSubsystem::ScrubAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal, double RadiusM, double Keep)
+{
+	for (auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			FMudBody& B = *It.Value.Body;
+			It.Value.ScrubClock = Clock;
+			return B.Coat.Scrub(B.ToLocal(DITruckFrame::FromUnreal(WorldAt)), B.DirToLocal(DirFromUnreal(WorldNormal)), RadiusM, Keep);
+		}
+	return 0.0;
+}
+
+void UDIMudSubsystem::ShedAt(const FVector& WorldAt, const FVector& VelMs, bool bGlob)
+{
+	MudFling.Shed(DITruckFrame::FromUnreal(WorldAt), DirFromUnreal(VelMs), bGlob);
+}
+
+bool UDIMudSubsystem::Plaster(const ADITruck* Truck, int32 Globs)
+{
+	for (auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			FMudCoat& C = It.Value.Body->Coat;
+			const V3 Lo = It.Value.Body->Shape.Lo, Hi = It.Value.Body->Shape.Hi;
+			FRandomStream R(1234);
+			for (int32 I = 0; I < Globs; ++I)
+			{
+				// Low on her mostly (where a wheel throws it), on either side or an end.
+				const double Y = FMath::Lerp(0.05, FMath::Min(1.8, Hi.y), FMath::Pow(R.FRand(), 1.6));
+				const int32 Face = R.RandRange(0, 9);
+				V3 At, N;
+				if (Face < 4) { At = V3(Lo.x, Y, FMath::Lerp(Lo.z, Hi.z, R.FRand())); N = V3(-1, 0, 0); }
+				else if (Face < 8) { At = V3(Hi.x, Y, FMath::Lerp(Lo.z, Hi.z, R.FRand())); N = V3(1, 0, 0); }
+				else if (Face < 9) { At = V3(FMath::Lerp(Lo.x, Hi.x, R.FRand()), Y, Lo.z); N = V3(0, 0, -1); }
+				else { At = V3(FMath::Lerp(Lo.x, Hi.x, R.FRand()), Y, Hi.z); N = V3(0, 0, 1); }
+				C.Strike(At, N, N * -4.0, 0.06, true, 0.8);
+			}
+			return true;
+		}
+	return false;
+}
+
 void UDIMudSubsystem::Begin()
 {
 	bBegun = true;
@@ -265,6 +307,12 @@ void UDIMudSubsystem::Wash(ADITruck* Truck, FTruckMud& M)
 	if (M.LastDirt.Num() != WetBands)
 	{
 		M.LastDirt.SetNum(WetBands);
+		for (int32 I = 0; I < WetBands; ++I) M.LastDirt[I] = Now.Dirt[size_t(I)];
+		return;
+	}
+	// (The pressure washer's jet on her: it scrubs her coat where it hits, not band by band.)
+	if (Clock - M.ScrubClock < 2.0)
+	{
 		for (int32 I = 0; I < WetBands; ++I) M.LastDirt[I] = Now.Dirt[size_t(I)];
 		return;
 	}
