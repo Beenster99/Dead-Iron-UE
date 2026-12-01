@@ -384,7 +384,9 @@ def build_oilcan(M, label=None, cap=None, info=None, shoulder=None):
     objs = [can, stem, act, spout, straw, band, clip, spare]
     for o in objs:
         K.place(o, loc=(0, 0, -0.005))
-    return objs, info or {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True}
+    # The end of the straw, where the spray leaves it (Kit/DIOilSquirt draws the jet from this socket).
+    sockets = {"Nozzle": {"at": [0.116, 0.0, 0.1045], "x": [1, 0, 0], "z": [0, 0, 1]}}
+    return objs, info or {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True, "sockets": sockets}
 
 
 # ---------------------------------------------------------------------------------------------

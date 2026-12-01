@@ -18,6 +18,7 @@
 #include "Kit/DIFluidCan.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIOilSquirt.h"
 #include "Kit/DIKitTable.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -857,6 +858,27 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 		Spanner(false);
 		Call(Tag + TEXT(":oilcan"), [this]() { Kit()->ServerSetTool(TEXT("oilcan")); });
 		Wait(0.6f);
+		// The can held down (left mouse): oil squirts from its straw and it's heard; let go, it stops and
+		// what's in the air lands (the person, 1 Dec 2026; Kit/DIOilSquirt).
+		Call(Tag + TEXT(":squirt"), [this]() { Kit()->bTestSquirt = true; });
+		Wait(0.7f);
+		Call(Tag + TEXT(":squirt"), [this, Tag]() {
+			UDIKitComponent* K = Kit();
+			FVector At, Dir;
+			if (!K->Squirting()) Fail(Tag + TEXT(":squirt"), TEXT("left mouse held with the oil can in hand, it isn't squirting"));
+			else if (!FDIOilSquirt::NozzleOf(K, At, Dir)) Fail(Tag + TEXT(":squirt"), TEXT("no nozzle: the oil can isn't drawn in the hand"));
+			else if (K->SquirtDrops() < 5) Fail(Tag + TEXT(":squirt"), FString::Printf(TEXT("only %d drops of oil in the air"), K->SquirtDrops()));
+			else if (!K->SquirtSounding()) Fail(Tag + TEXT(":squirt"), TEXT("squirting, but its spray isn't heard (oil_squirt_0: Tools/ue_build_workshop.py)"));
+			else Pass(FString::Printf(TEXT("%s:squirt (%d drops in the air from %s, heard)"), *Tag, K->SquirtDrops(), *At.ToCompactString()));
+			K->bTestSquirt = false;
+		});
+		Wait(2.f);
+		Call(Tag + TEXT(":squirt-stops"), [this, Tag]() {
+			const UDIKitComponent* K = Kit();
+			if (K->Squirting() || K->SquirtDrops() > 0 || K->SquirtSounding())
+				Fail(Tag + TEXT(":squirt-stops"), FString::Printf(TEXT("let go two seconds ago: squirting %d, %d drops in the air, heard %d"), K->Squirting() ? 1 : 0, K->SquirtDrops(), K->SquirtSounding() ? 1 : 0));
+			else Pass(Tag + TEXT(":squirt-stops"));
+		});
 		Call(Tag + TEXT(":oil"), [this]() { Hands()->ServerOilStop(Fix()); });
 		Add(Tag + TEXT(":oil"), [this](float) { return Fix()->View().bStopWet; }, 5.f);
 		Call(Tag + TEXT(":hands"), [this]() { Kit()->ServerEmptyHands(); });

@@ -23,6 +23,7 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIOilSquirt.h"
 #include "Kit/DIKitTable.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -61,6 +62,7 @@ void UDIKitComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(UDIKitComponent, Carried);
 	DOREPLIFETIME(UDIKitComponent, BusyBy);
 	DOREPLIFETIME_CONDITION(UDIKitComponent, Packed, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UDIKitComponent, bSquirt, COND_SkipOwner);
 }
 
 APawn* UDIKitComponent::Pawn() const { return Cast<APawn>(GetOwner()); }
@@ -90,6 +92,7 @@ void UDIKitComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
 	AHUD::OnHUDPostRender.Remove(HudHandle);
 	if (bPanel) OpenPanel(false);
+	if (Squirt) Squirt->End();
 	// Leaving: what they carried is put down.
 	if (GetOwnerRole() == ROLE_Authority && Carried) HostDropCarried();
 	Super::EndPlay(Reason);
@@ -116,7 +119,41 @@ void UDIKitComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 	}
 	if (LocalPC()) Local(DeltaTime);
+	TickSquirt(DeltaTime);
 }
+
+// ---- the oil can's squirt (Kit/DIOilSquirt) ----
+
+bool UDIKitComponent::Squirting() const { return LocalPC() ? bLocalSquirt : bSquirt; }
+int32 UDIKitComponent::SquirtDrops() const { return Squirt ? Squirt->Drops() : 0; }
+bool UDIKitComponent::SquirtSounding() const { return Squirt && Squirt->Sounding(); }
+
+void UDIKitComponent::TickSquirt(float Dt)
+{
+	if (APlayerController* PC = LocalPC())
+	{
+		// Left mouse held with the can in hand, in the world (no menu or pack open, not sat in a truck).
+		const bool bCanInHand = Tool == TEXT("oilcan") && Shown && Shown->IsVisible() && !Shown->bHiddenInGame;
+		const bool bWant = bCanInHand && !bPanel && !PC->bShowMouseCursor && (bTestSquirt || DI_DOWN(Work));
+		if (bWant != bLocalSquirt)
+		{
+			bLocalSquirt = bWant;
+			if (GetOwnerRole() == ROLE_Authority) bSquirt = bWant;
+			else ServerSetSquirt(bWant);
+		}
+	}
+	// (The host's guard: no can in hand, no squirt, should the owner's word not come.)
+	if (GetOwnerRole() == ROLE_Authority && bSquirt && Tool != TEXT("oilcan")) bSquirt = false;
+	if (GetNetMode() == NM_DedicatedServer) return;
+	if (!Squirt)
+	{
+		if (!Squirting()) return;
+		Squirt = MakeShared<FDIOilSquirt>();
+	}
+	Squirt->Tick(this, Squirting(), Dt);
+}
+
+void UDIKitComponent::ServerSetSquirt_Implementation(bool bOn) { bSquirt = bOn && Tool == TEXT("oilcan"); }
 
 // ---- the owner's machine ----
 
@@ -124,6 +161,12 @@ bool UDIKitComponent::Pressed(const FKey& K) const
 {
 	const APlayerController* PC = LocalPC();
 	return PC && PC->WasInputKeyJustPressed(K);
+}
+
+bool UDIKitComponent::Down(const FKey& K) const
+{
+	const APlayerController* PC = LocalPC();
+	return PC && PC->IsInputKeyDown(K);
 }
 
 void UDIKitComponent::Say(const FString& S, float For)

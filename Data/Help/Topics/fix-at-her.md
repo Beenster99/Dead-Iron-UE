@@ -4,7 +4,7 @@ title: Working on her engine
 section: Find, fix and start
 order: 10
 keys: Left mouse, E, Space
-keywords: unscrew, screw, put the cap down, slosh, level, see-through, bottle, stream, climb, climbing, climb up, stand on, wing, tyre, lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, notch, notches, oil level, full mark, low mark, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
+keywords: squirt, spray, penetrating oil, oil can, nozzle, straw, unscrew, screw, put the cap down, slosh, level, see-through, bottle, stream, climb, climbing, climb up, stand on, wing, tyre, lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, notch, notches, oil level, full mark, low mark, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
 covers: Docs/Fix.md
 ---
 Open a bonnet side with empty hands first (a **Left mouse** click, or **E**): the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
@@ -29,7 +29,7 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 
 - **Torque wrench** (2): crack the bleed screw open, or do it up; crack the injectors' pipe nuts, or do them up.
 - **Multimeter** (5): just look at the battery terminals; the reading shows.
-- **Penetrating oil** (6): oil on the stop lever.
+- **Penetrating oil** (6): oil on the stop lever. Hold **Left mouse** anywhere and the can squirts: a thin jet of amber oil comes out of the end of its straw where you are looking, with the hiss of the spray, and lands on what it meets. Let go and it stops.
 - **Foot pump** (7): pump a tyre up.
 - **Water dispersant**: spray a damp starter and dynamo dry.
 - **Torch**: on or off, anywhere.
