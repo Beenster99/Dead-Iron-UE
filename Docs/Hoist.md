@@ -20,7 +20,7 @@ open front to the back, so the hook goes over any truck in any of the four bays 
 | Page Up / Page Down (LB + D-pad down / LB + left stick click), held | the bridge along the shed, away from you / toward you as you look (a truck crane's boom out / in) |
 | Left mouse (A), within 9 m of the hook | what the hook can do where it is (the prompt says) |
 | Left mouse (A) or E, looking at the cradle | hang the remote back (the person, 2026-11-29: "put it back in its housing with a left click") |
-| Left mouse (when the hook has nothing to do) or G | put the remote down where the orange square shows (Docs/Gear.md) |
+| G, or Left mouse when the hook has nothing to do | put the remote down where the orange square shows (Docs/Gear.md); carried, the remote says its own keys (`ADIKitItem::OwnsCarryPrompt`), so Left mouse never shows two meanings |
 
 The keys are rebindable (Settings > Controller > Key bindings: "Hoist remote: ..."). While you hold
 the remote the prompt over the hot bar lists them, what the hook carries against its 10 t, and what Left
