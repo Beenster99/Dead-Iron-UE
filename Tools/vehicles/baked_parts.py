@@ -7,7 +7,7 @@ models. Same for petrol cap. Check for the oil filler on the engines too").
     python3 Tools/vehicles/baked_parts.py [--out Data/Vehicles]   # take the baked copies out
     python3 Tools/vehicles/baked_parts.py --check                 # fail if any is left (CI)
 
-Two kinds of removable thing are looked for:
+Three kinds of removable thing are looked for:
 
 1. Her filler caps: the fuel tank's, the radiator's and the oil filler's. Unreal draws each one itself
    (Fix/UDIFillerLook on her, Fix/ADIFillerCap in a hand), unscrews it and puts it back, at her service
@@ -25,6 +25,14 @@ Two kinds of removable thing are looked for:
    the same triangles (a quarter or more of the part's, at least 8, matched to a millimetre). Parts that
    are never on her together are not compared: the same upgrade slot, one fitted `instead` of the other,
    or one for a petrol engine and the other for a diesel.
+
+3. A deck lorry's ramps (the person, 1 Dec 2026: "there are two sets of ramps on the lomond and the
+   wrong ones come down. The slatted ones should move"). Unreal draws her ramps itself, slatted, turning
+   about their hinge as they are let down (Haul/UDITruckRamps); Dead Iron drew them stowed upright at her
+   tail in her `fixtures` mesh, so they stood there while Unreal's came down. A ramp's piece is a
+   connected island standing wholly in the box a stowed ramp takes behind her hinge: across her within
+   the ramp's width of Data/Sim/Vehicles/<kind>.json deck.rampX, above the hinge's height and no further
+   forward than it (that file's frame is Dead Iron's: z toward her tail; here z is forward).
 
 The export runs this after itself (Tools/vehicles/export_vehicles.py), so a fresh export comes out
 clean; running it twice changes nothing. --check changes nothing and fails on anything found.
@@ -113,6 +121,39 @@ def write_raw(path, g, bin_):
 
 
 # ---- finding ------------------------------------------------------------------------------------
+def ramp_boxes(deck):
+    """Where a stowed ramp stands, in vehicle.json's frame: [(lo, hi), ...] (none if she has no ramps)."""
+    if not deck or not deck.get('hinge') or not deck.get('rampLength'):
+        return []
+    hz, hy = deck['hinge']
+    rx, rw, rl = deck.get('rampX', 0.8), deck.get('rampWidth', 0.6), deck['rampLength']
+    out = []
+    for s in (-1, 1):
+        lo = np.array([s * rx - rw / 2 - 0.02, hy - 0.05, -hz - rl * 0.5])
+        hi = np.array([s * rx + rw / 2 + 0.02, hy + rl + 0.05, -hz + 0.02])
+        out.append((np.minimum(lo, hi), np.maximum(lo, hi)))
+    return out
+
+
+def ramp_islands(pos, tri, boxes):
+    """The triangles (numbers) of a primitive that are a stowed ramp: islands wholly in one of the boxes
+    (its rails and its slats; the boxes are only the ramp's own width, above her deck, so nothing else of hers fits)."""
+    if not len(tri) or not boxes:
+        return np.zeros(0, np.int64)
+    cen = pos[tri].mean(axis=1)
+    if not any(((cen >= lo) & (cen <= hi)).all(axis=1).any() for lo, hi in boxes):
+        return np.zeros(0, np.int64)
+    out = []
+    for isl in islands({'POSITION': pos, 'indices': tri.reshape(-1)}):
+        v = pos[tri[isl]].reshape(-1, 3)
+        lo, hi = v.min(axis=0), v.max(axis=0)
+        for a, b in boxes:
+            if (lo >= a).all() and (hi <= b).all():
+                out.append(isl)
+                break
+    return np.concatenate(out) if out else np.zeros(0, np.int64)
+
+
 def cap_islands(pos, tri, points):
     """The triangles (numbers) of a primitive that are a filler cap over one of the points, and which caps."""
     if not len(tri):
@@ -160,11 +201,12 @@ def apart(a, b):
 
 
 # ---- work ---------------------------------------------------------------------------------------
-def work(folder, kind, works, write):
+def work(folder, kind, works, write, deck=None):
     """What is (or was) baked in for one kind: a list of lines."""
     vpath = os.path.join(folder, 'vehicle.json')
     v = json.load(open(vpath))
     points = cap_points(works) if works else {}
+    boxes = ramp_boxes(deck)
     found = []
     changed = False
     loaded = {}
@@ -176,16 +218,22 @@ def work(folder, kind, works, write):
         prims = prims_of(g, bin_)
         piv = np.array(e.get('pivot', [0, 0, 0]), dtype=np.float64)
         loaded[e['id']] = (e, prims, piv)
-        if not points:
+        if not points and not boxes:
             continue
         local = {n: c - piv for n, c in points.items()}
+        lboxes = [(lo - piv, hi - piv) for lo, hi in boxes] if e.get('group') != 'part' else []
         kept, gone = [], 0
         for p in prims:
             tri = p['indices'].reshape(-1, 3)
             caps, which = cap_islands(p['POSITION'].astype(np.float64), tri, local)
+            ramps = ramp_islands(p['POSITION'].astype(np.float64), tri, lboxes)
+            if len(ramps):
+                found.append('%s: stowed ramps baked into %s (%d triangles, %s)' % (kind, e['id'], len(ramps), p['material']['name']))
+                caps = np.union1d(caps, ramps).astype(np.int64)
             if len(caps):
                 gone += len(caps)
-                found.append('%s: %s cap baked into %s (%d triangles, %s)' % (kind, '/'.join(sorted(set(which))), e['id'], len(caps), p['material']['name']))
+                if which:
+                    found.append('%s: %s cap baked into %s (%d triangles, %s)' % (kind, '/'.join(sorted(set(which))), e['id'], len(caps) - len(ramps), p['material']['name']))
                 keep = np.setdiff1d(np.arange(len(tri)), caps)
                 kept.append(take(p, keep) if len(keep) else {'material': p['material'], 'indices': np.zeros(0, np.uint32)})
             else:
@@ -200,7 +248,7 @@ def work(folder, kind, works, write):
             changed = True
     # The whole truck in one file (the cab-view tests and the radio's cab sets ray it): the same caps out.
     apath = os.path.join(folder, '%s_assembled.glb' % kind)
-    if points and os.path.exists(apath):
+    if (points or boxes) and os.path.exists(apath):
         g, bin_ = read(apath)
         dirty = False
         for node in g['nodes']:
@@ -208,14 +256,20 @@ def work(folder, kind, works, write):
                 continue
             t = np.array(node.get('translation', [0, 0, 0]), dtype=np.float64)
             local = {n: c - t for n, c in points.items()}
+            # (Only the meshes that stay on her: a part's own model is never a stowed ramp.)
+            part = next((q for q in v['parts'] if q['id'] == node.get('name')), None)
+            nboxes = [(lo - t, hi - t) for lo, hi in boxes] if part is None or part.get('group') != 'part' else []
             for p in g['meshes'][node['mesh']]['primitives']:
                 pos = accessor(g, bin_, p['attributes']['POSITION']).astype(np.float64)
                 ia = g['accessors'][p['indices']]
                 tri = accessor(g, bin_, p['indices']).reshape(-1, 3)
                 caps, which = cap_islands(pos, tri, local)
+                ramps = ramp_islands(pos, tri, nboxes)
+                if len(ramps):
+                    caps = np.union1d(caps, ramps).astype(np.int64)
                 if not len(caps):
                     continue
-                found.append('%s: %s cap baked into the assembled %s (%d triangles)' % (kind, '/'.join(sorted(set(which))), node.get('name'), len(caps)))
+                found.append('%s: %s baked into the assembled %s (%d triangles)' % (kind, ' and '.join(([('/'.join(sorted(set(which))) + ' cap')] if which else []) + (['stowed ramps'] if len(ramps) else [])), node.get('name'), len(caps)))
                 if not write:
                     continue
                 # The kept triangles written over the old index list, in its own place (it only gets shorter).
@@ -267,13 +321,15 @@ def main():
         if not os.path.isfile(os.path.join(folder, 'vehicle.json')):
             continue
         kinds += 1
-        found += work(folder, kind, works.get(kind), not a.check)
+        spath = os.path.join(ROOT, 'Data', 'Sim', 'Vehicles', kind + '.json')
+        deck = json.load(open(spath)).get('deck') if os.path.exists(spath) else None
+        found += work(folder, kind, works.get(kind), not a.check, deck)
     for line in found:
         print(('BAKED IN: ' if a.check else 'taken out: ') + line)
     if a.check:
         if found:
             sys.exit('%d removable part(s) baked into a mesh that stays on: run python3 Tools/vehicles/baked_parts.py' % len(found))
-        print('%d kinds: no filler cap or removable part baked into another mesh' % kinds)
+        print('%d kinds: no filler cap, stowed ramp or removable part baked into another mesh' % kinds)
 
 
 if __name__ == '__main__':

@@ -190,6 +190,11 @@ bool DeckSpec::FromJson(const Json& J)
 	DriveOff = D->Num("driveOff", DriveOff);
 	RampX = D->Num("rampX", RampX);
 	RampWidth = D->Num("rampWidth", RampWidth);
+	if (const Json* C = D->Get("control"); C && C->Size() >= 3)
+	{
+		HasControl = true;
+		Control = V3(C->At(0, 0.0), C->At(1, 0.0), C->At(2, 0.0));
+	}
 	return true;
 }
 

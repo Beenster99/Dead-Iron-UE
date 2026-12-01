@@ -68,6 +68,11 @@ snatches; pulled too hard it frays, then parts. A plank spans a hollow, gives gr
 soft ground and cracks over its strength. The shovel takes spadefuls out of the dig map and throws
 them aside. Nothing here decides that a truck comes free: the truck model does.
 
+The Carrier's and the Surveyor's own winch works her deck or jib at the back. The drum drawn in every
+truck's front bumper is a working winch on them too: their second winch slot (`rearWinch` with `front` 1,
+`RecoverySpec::SecondAtFront`), with its hook on a rest at the bumper (0.8.0, the person: "there is no
+towing winch hook on this truck"). A winch's hook at home points on from its fairlead past its rest.
+
 **No planks or kinetic ropes at the start** (the person, 2026-12-01: "please remove the invisible planks and
 kinetic ropes from all vehicles - these can be added by the player and not provided as default - they are
 hidden in any case"). `Data/Sim/Recovery/kit.json` `notGiven` lists them; the game sets

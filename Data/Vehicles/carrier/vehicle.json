@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9500,
- "triangles": 37118,
+ "triangles": 36758,
  "zFighting": {
   "found": 14,
   "foundArea": 0.09019,
@@ -2552,7 +2552,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 3146,
+   "triangles": 2786,
    "pivot": [
     0,
     0,
@@ -2567,11 +2567,11 @@
     "min": [
      -1.267,
      0.715,
-     -7.907
+     -6.485
     ],
     "max": [
      1.275,
-     3.4785,
+     3.032,
      2.1957
     ]
    },
@@ -16685,104 +16685,6 @@
    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
   },
   {
-   "id": "upg_rearWinch",
-   "group": "part",
-   "label": "Rear winch",
-   "file": "parts/upg_rearWinch.glb",
-   "triangles": 132,
-   "pivot": [
-    0.0,
-    0.7557,
-    -7.36
-   ],
-   "pivotUE": [
-    -736.0,
-    0.0,
-    75.57
-   ],
-   "bounds": {
-    "min": [
-     -0.35,
-     0.4157,
-     -7.354
-    ],
-    "max": [
-     0.35,
-     0.6437,
-     -7.116
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "paint_frame",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.0254,
-      0.0276,
-      0.0287
-     ],
-     "metallic": 0,
-     "roughness": 0.7
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2705,
-      0.2961,
-      0.3231
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 90,
-   "grip": [
-    0,
-    0,
-    0
-   ],
-   "bolts": [
-    [
-     -0.245,
-     -0.118,
-     0.06
-    ],
-    [
-     -0.245,
-     -0.118,
-     0.2
-    ],
-    [
-     0.245,
-     -0.118,
-     0.06
-    ],
-    [
-     0.245,
-     -0.118,
-     0.2
-    ]
-   ],
-   "on": [],
-   "under": [],
-   "open": false,
-   "addon": true,
-   "upgrade": "rearWinch",
-   "point": "rear",
-   "pointLabel": "chassis rear",
-   "price": 1100,
-   "tier": 3,
-   "family": "recovery",
-   "familyName": "Recovery gear",
-   "about": "A second winch slung under her tail with its own cable and hook, wound off her engine like her front one: pull a truck out backwards, or hold her to a tree behind while her front winch works.",
-   "slot": "rearWinch"
-  },
-  {
    "id": "upg_ptoDrive",
    "group": "part",
    "label": "Power take-off winch drive",
@@ -19474,10 +19376,10 @@
    "pivot": [
     0.6,
     0.6577,
-    -7.86
+    -7.81
    ],
    "pivotUE": [
-    -786.0,
+    -781.0,
     -60.0,
     65.77
    ],
@@ -19485,7 +19387,7 @@
     "min": [
      0.45,
      0.6577,
-     -8.01
+     -7.96
     ],
     "max": [
      0.75,
@@ -19608,10 +19510,10 @@
      "pivot": [
       0.6,
       0.6577,
-      -7.86
+      -7.81
      ],
      "pivotUE": [
-      -786.0,
+      -781.0,
       -60.0,
       65.77
      ]
@@ -19637,13 +19539,13 @@
      ],
      "pivot": [
       0.6,
-      3.7087,
-      -7.86
+      2.0577,
+      -7.81
      ],
      "pivotUE": [
-      -786.0,
+      -781.0,
       -60.0,
-      370.87
+      205.77
      ]
     },
     {
@@ -19667,13 +19569,13 @@
      ],
      "pivot": [
       0.6,
-      3.7087,
-      -7.86
+      2.0577,
+      -7.81
      ],
      "pivotUE": [
-      -786.0,
+      -781.0,
       -60.0,
-      370.87
+      205.77
      ]
     },
     {
@@ -19709,13 +19611,13 @@
      ],
      "pivot": [
       0.6,
-      3.7087,
-      -7.86
+      2.0577,
+      -7.81
      ],
      "pivotUE": [
-      -786.0,
+      -781.0,
       -60.0,
-      370.87
+      205.77
      ]
     }
    ],
@@ -19723,9 +19625,9 @@
     "pivot": [
      0.6,
      0.6577,
-     -7.86
+     -7.81
     ],
-    "post": 3.051,
+    "post": 1.4,
     "reach": [
      0.9,
      1.3
@@ -19738,7 +19640,7 @@
     "noLegs": 1.0,
     "rigs": false,
     "drop": 0.17,
-    "pinHeight": 3.7087,
+    "pinHeight": 2.0577,
     "meshes": {
      "column": "upg_partsDavit_column",
      "boom": "upg_partsDavit_boom",

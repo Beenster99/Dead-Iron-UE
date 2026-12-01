@@ -47,7 +47,8 @@ so it wears. A worn guard takes less, until you straighten it ([[dent-and-bend-r
 
 The **Rear winch** (£1,100) is a second winch slung under her tail, with its own cable and its own hook
 hanging on a rest just behind her rear bumper. Every truck with an engine can take one, as well as
-whatever winch she has at her front. It is driven by her engine like her front one, and pulls a little
+whatever winch she has at her front. (Not the Carrier or the Surveyor: they already have a second winch,
+on the front bumper: [[winch]].) It is driven by her engine like her front one, and pulls a little
 over half as hard.
 
 - Take its hook as you take her front one: **Left mouse** with empty hands at her tail. The prompt says

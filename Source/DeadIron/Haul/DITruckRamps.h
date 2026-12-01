@@ -1,7 +1,13 @@
 // A lorry's ramps (Docs/Haul.md): added by UDIHaulSubsystem to every truck whose kind has a deck. The host
-// sets how far down they are and what the deck last said; every machine draws them (two steel ramps from
-// her tail to the ground, folded up against it when raised; a tilt bed's plate along its slope), from her
-// kind's deck numbers (hinge, crest, headboard) and her own ramps' length (hydraulic ramps are longer).
+// sets how far down they are and what the deck last said; every machine draws them (two slatted steel ramps,
+// Dead Iron's: two rails and a steel slat every 20 cm, from her tail to the ground, standing up behind it
+// when raised; a tilt bed's plate along its slope), from her kind's deck numbers (hinge, crest, headboard)
+// and her own ramps' length (hydraulic ramps are longer), and her ramps' control box on her right side: a
+// yellow box with a green UP button and a red DOWN button.
+//
+// (Dead Iron baked a stowed pair into the Carrier's model as well, which never moved: 0.8.0, the person,
+// "there are two sets of ramps on the lomond and the wrong ones come down. The slatted ones should move."
+// Tools/vehicles/baked_parts.py takes them out; these are drawn in their place.)
 #pragma once
 
 #include "CoreMinimal.h"
@@ -35,8 +41,10 @@ public:
 	bool Powered() const { return bPowered; }
 	bool Tilt() const { return bTilt; }
 	bool Loaded() const { return bLoaded; }
-	// Where her ramps are worked from: the crank (or a hydraulic ramp's lever) at her tail's right corner.
+	// Where her ramps are worked from: her control box on her right side, near her tail (deck "control").
 	FVector ControlAt() const;
+	// Its UP (false) or DOWN (true) button's face.
+	FVector ButtonAt(bool bDown) const;
 	// Where the ramps' foot is on the ground behind her when they are down (Unreal's, cm).
 	FVector FootAt() const;
 	// What the deck last said ("Too heavy for her deck ..."), and a count that goes up each time.
@@ -61,12 +69,21 @@ private:
 	UPROPERTY(Replicated)
 	int32 SaidCount = 0;
 
+	// Each ramp's two rails (left ramp's first), its slats (as many as her ramps' length takes), her control box.
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> Ramps;
+	TArray<TObjectPtr<UStaticMeshComponent>> Rails;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Slats;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Box;
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Bed;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Steel;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> SlatSteel;
+	UStaticMeshComponent* NewPiece(const TCHAR* Name, UMaterialInstanceDynamic* Look);
+	void DrawBox();
 	// What they were last drawn at (redrawn only when it changes).
 	float DrawnOpen = -1.f, DrawnLength = -1.f;
 	bool bDrawnTilt = false;

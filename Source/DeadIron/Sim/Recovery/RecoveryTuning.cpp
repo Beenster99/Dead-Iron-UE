@@ -52,11 +52,13 @@ bool RecoverySpec::FromJson(const Json& J, std::string* Error)
 		Winch.PonySpeed = W->Num("pony", 0);
 	}
 	HasRear = false;
+	SecondAtFront = false;
 	RearWinch = WinchSpec();
 	const Json* R = J.Get("rearWinch");
 	if (R && R->IsObject() && R->Num("on", 0) > 0.5 && !J.Bool("noWinch"))
 	{
 		HasRear = true;
+		SecondAtFront = R->Num("front", 0) > 0.5;
 		RearWinch.Has = true;
 		RearWinch.Fairlead = Vec(R->Get("fairlead"));
 		RearWinch.HookRest = Vec(R->Get("hookRest"));

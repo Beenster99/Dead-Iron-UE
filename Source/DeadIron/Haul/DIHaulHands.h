@@ -2,8 +2,9 @@
 // UDIHaulSubsystem. The owner's machine finds the ramps they stand at and says what the Work key does
 // there; the host checks they are near and does it (UDIHaulSubsystem::HostToggleRamps).
 //
-//   Work at her tail's right corner, empty-handed: let her ramps down, or fold them up (wound with the
-//                       crank: 12 s; hydraulic ramps at a touch). One click; not with a truck on them.
+//   Work at her ramps' control box on her right side, empty-handed: its green UP button folds them up, its
+//                       red DOWN button lets them down (12 s; hydraulic ramps quicker). One click on the
+//                       button looked at; not with a truck on them.
 //
 //   Work at a truck's front (her tow points), empty-handed, with a tow truck's underlift or winch bar
 //                       backed up to it: put her on it, or let her down off it (Sim/Vehicle/Hitch.h

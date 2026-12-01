@@ -267,6 +267,12 @@ bool UDIRecoverySubsystem::HookRest(const ADITruck* T, FVector& Out, int32 Which
 	return true;
 }
 
+bool UDIRecoverySubsystem::SecondAtFront(const ADITruck* T)
+{
+	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;
+	return S && S->HasRear && S->SecondAtFront;
+}
+
 bool UDIRecoverySubsystem::TowPoint(const ADITruck* T, int32 Point, FVector& Out)
 {
 	const DeadIronSim::RecoverySpec* S = T ? SpecFor(T) : nullptr;

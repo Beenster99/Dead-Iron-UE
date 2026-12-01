@@ -745,6 +745,13 @@
    "edits": [
     {"path": "rearWinch.on", "set": 1}
    ],
+   "notOn": {
+    "kinds": [
+     "carrier",
+     "surveyor"
+    ],
+    "why": "she has a second winch on her front bumper already"
+   },
    "home": []
   },
   {

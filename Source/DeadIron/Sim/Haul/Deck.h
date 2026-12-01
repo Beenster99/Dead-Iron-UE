@@ -68,6 +68,12 @@ struct DeckSpec
 	double DriveOff = 1.0;     // m/s: a truck driven off runs back down the rails at this
 	// (Drawn only) her two ramps: each one's middle this far either side of her centre line, this wide.
 	double RampX = 0.8, RampWidth = 0.6;
+	// (Drawn and worked) her ramps' control box, on her right side ahead of her tail (deck "control",
+	// [x, y, z] in her frame: the person, 1 Dec 2026, "the buttons to put these up and down needs to be more
+	// obvious and mounted on the side"). Not given: just outboard of her right ramp, a little ahead of the hinge.
+	bool HasControl = false;
+	V3 Control;
+	V3 ControlAt() const { return HasControl ? Control : V3(RampX + RampWidth / 2 + 0.2, 1.0, HingeZ - 0.25); }
 
 	double FootZ() const;
 	// The rails' height at design z along her (m above her ground line), with her ramps `Open` (0 folded

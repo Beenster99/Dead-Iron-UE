@@ -19,8 +19,12 @@ the ramps and her sloping tail, along her deck to the headboard (`DeckSpec::Rail
 tail (`hinge`), the tail slopes up to the flat deck at `crest`, and the ramps' length (`rampLength`) puts
 their foot on the ground behind her (`FootZ`).
 
-1. **Ramps down.** One click of the Work key at her tail's right corner (the crank) lets them down in
-   `rampTime` s (12 s wound by hand). Not while a truck is on them.
+1. **Ramps down.** One click of the Work key on the red DOWN button of her ramps' control box (a yellow
+   box on her right side ahead of her tail, deck `control` [x, y, z]; its green UP button folds them up)
+   lets them down in `rampTime` s. Not while a truck is on them. They are drawn as Dead Iron's slatted
+   ramps (two rails, a slat every 20 cm, `Haul/DITruckRamps`), standing up behind her tail when raised;
+   Dead Iron's own stowed pair, baked into the Carrier's model, is taken out by
+   `Tools/vehicles/baked_parts.py` (0.8.0: two sets showed and the wrong ones moved).
 2. **Taken.** Her winch hook (her own recovery winch: its fairlead is behind her cab, at the headboard) on
    a truck's front (or rear) tow point, wound in, with that truck's leading axle within `catch` m of the
    foot, within `side` m of her centre line, square to `alignDeg` and on her wheels: the rails take her.

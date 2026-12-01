@@ -19,7 +19,7 @@
    "manifest": "carrier/vehicle.json",
    "assembled": "carrier/carrier_assembled.glb",
    "parts": 99,
-   "triangles": 37118,
+   "triangles": 36758,
    "zFighting": {
     "found": 14,
     "foundArea": 0.09019,
