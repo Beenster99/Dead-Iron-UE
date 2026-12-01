@@ -61,6 +61,8 @@ private:
 	void TickHost(float Dt);
 	void Ask(int32 InPhase);
 	void Next();
+	// 0.7.1 "shovel doesn't dig": a shovel spawned as the shop delivers one, taken in hand, digs the ground.
+	void LooseShovel();
 	bool Place(APawn* P, const FVector& At);
 	// Guest.
 	int32 DoneStep = 0;
