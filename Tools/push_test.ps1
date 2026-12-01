@@ -86,7 +86,7 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 	}
 	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
 }
-$Steps = @("push:setup", "push:handbrake", "push:small", "push:lean", "push:letgo", "push:field", "push:big-alone", "push:big-two")
+$Steps = @("push:setup", "push:handbrake", "push:small", "push:lean", "push:letgo", "push:yard", "push:soft", "push:big-alone", "push:big-two")
 $GuestSteps = @("push:guest-push", "push:guest-sees-lean")
 if ($Solo) { Check "Solo" $HostLog $Steps }
 else

@@ -555,4 +555,85 @@ Vec StepSlosh(Slosh& S, const Vec& Pos, double Dt, double Freq)
 }
 
 double Swinging(const Slosh& S) { return std::sqrt(S.RateX * S.RateX + S.RateY * S.RateY); }
+
+void BoxShape(Geo& Out)
+{
+	// Six faces, each its own four corners so its edges stay sharp.
+	const double H = 50.0;
+	const Vec Axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+	for (int a = 0; a < 3; ++a)
+		for (const double Sgn : {1.0, -1.0})
+		{
+			const Vec Nn = Mul(Axes[a], Sgn), U = Axes[(a + 1) % 3], V = Axes[(a + 2) % 3];
+			int I[4];
+			for (int k = 0; k < 4; ++k)
+			{
+				const double Su = (k == 1 || k == 2) ? 1.0 : -1.0, Sv = (k >= 2) ? 1.0 : -1.0;
+				const Vec P = AddV(AddV(Mul(Nn, H), Mul(U, Su * H)), Mul(V, Sv * H));
+				I[k] = Out.Add(P, Nn, float(0.5 + 0.5 * Su), float(0.5 + 0.5 * Sv));
+			}
+			Out.Tri(I[0], I[1], I[2]);
+			Out.Tri(I[0], I[2], I[3]);
+		}
+}
+
+void CylinderShape(int Sides, Geo& Out)
+{
+	const double R = 50.0, H = 50.0, Tau = 6.283185307179586;
+	Sides = std::max(6, Sides);
+	// The side, smooth.
+	const int Base = int(Out.P.size());
+	for (int i = 0; i <= Sides; ++i)
+	{
+		const double A = Tau * i / Sides, C = std::cos(A), S = std::sin(A);
+		Out.Add({R * C, R * S, -H}, {C, S, 0}, float(i) / Sides, 0.f);
+		Out.Add({R * C, R * S, H}, {C, S, 0}, float(i) / Sides, 1.f);
+	}
+	for (int i = 0; i < Sides; ++i)
+	{
+		const int A = Base + 2 * i;
+		Out.Tri(A, A + 2, A + 3);
+		Out.Tri(A, A + 3, A + 1);
+	}
+	// The two ends, flat.
+	for (const double Sgn : {1.0, -1.0})
+	{
+		const Vec Nn{0, 0, Sgn};
+		const int Mid = Out.Add({0, 0, Sgn * H}, Nn, 0.5f, 0.5f);
+		const int First = int(Out.P.size());
+		for (int i = 0; i <= Sides; ++i)
+		{
+			const double A = Tau * i / Sides;
+			Out.Add({R * std::cos(A), R * std::sin(A), Sgn * H}, Nn, float(0.5 + 0.5 * std::cos(A)), float(0.5 + 0.5 * std::sin(A)));
+		}
+		for (int i = 0; i < Sides; ++i) Out.Tri(Mid, First + i, First + i + 1);
+	}
+}
+
+void TorusShape(double Big, double Small, int Around, int Round, Geo& Out)
+{
+	const double Tau = 6.283185307179586;
+	Around = std::max(8, Around), Round = std::max(4, Round);
+	const int Base = int(Out.P.size());
+	// About y: the ring lies in the x-z plane.
+	for (int i = 0; i <= Around; ++i)
+	{
+		const double A = Tau * i / Around;
+		const Vec Dir{std::cos(A), 0, std::sin(A)};
+		for (int j = 0; j <= Round; ++j)
+		{
+			const double B = Tau * j / Round;
+			const Vec Nn = AddV(Mul(Dir, std::cos(B)), Vec{0, std::sin(B), 0});
+			Out.Add(AddV(Mul(Dir, Big), Mul(Nn, Small)), Nn, float(i) / Around, float(j) / Round);
+		}
+	}
+	const int Row = Round + 1;
+	for (int i = 0; i < Around; ++i)
+		for (int j = 0; j < Round; ++j)
+		{
+			const int A = Base + i * Row + j, B = A + Row;
+			Out.Tri(A, B, B + 1);
+			Out.Tri(A, B + 1, A + 1);
+		}
+}
 } // namespace DeadIronFluid

@@ -567,7 +567,7 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 				FVector Eye;
 				if (!M || !EyeOf(T->Kind(), N, M->GetComponentTransform(), Eye)) continue;
 				const bool bIn = InReachW(Eye, HookW, EyeR);
-				if (const ADITruck* Owner = T->Truck()) TruckEyes.FindOrAdd(Owner).Add(Eye);
+				if (const ADITruck* EyeTruck = T->Truck()) TruckEyes.FindOrAdd(EyeTruck).Add(Eye);
 				if (!bIn)
 				{
 					Near(Eye, EyeR, FString::Printf(TEXT("her %s's lifting eye"), *DIPartShapes::Label(T->Kind(), N).ToLower()));

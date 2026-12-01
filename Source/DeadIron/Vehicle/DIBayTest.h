@@ -63,6 +63,11 @@ private:
 	int32 BrakeSnap0 = 0;
 	double BrakeLitAt = -2.0;
 	bool bBrakeMissed = false;
+	// Her left wing and inner wing held off from bay:part-boxes on. The test hides them as the teardown
+	// does, but the teardown shows every part it hasn't taken off again whenever it publishes (opening her
+	// bonnet side, the weather on her paint), so 0.8.0 (build 15) saw the wing back and its box with it.
+	bool bWingOff = false;
+	double WingOffFor = 0.0;
 	TWeakObjectPtr<ADITruck> Her, Other;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
