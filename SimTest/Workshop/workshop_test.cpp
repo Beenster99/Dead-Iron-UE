@@ -487,6 +487,41 @@ void TorqueTests()
 			("the Wayfarer's grille: " + Td.WhyBlocked("grille")).c_str());
 	}
 
+	SIMTEST_SECTION("Mirrors: every cab's are bolted on and come off with the torque wrench");
+	{
+		// (The person, 1 Dec 2026: "mirrors should be bolted on" ... "and made as separate parts (3D blender
+		// asset needed)": Tools/vehicles/blender/mirrors.py, Tools/vehicles/mirrors.py.)
+		for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer"})
+			for (const char* Id : {"mirrorL", "mirrorR"})
+			{
+				Register K;
+				K.LoadFile(std::string("Data/Vehicles/") + Kind + "/vehicle.json");
+				const Place* M = K.Find(Id);
+				const std::string Of = std::string(Kind) + " " + Id;
+				SIMTEST_CHECK(M != nullptr, (Of + ": a part of its own").c_str());
+				if (!M) continue;
+				SIMTEST_CHECK(M->Fixing == EFixing::Bolts && ToolFor(*M) == ETool::Spanner && M->Bolts.size() >= 2,
+					(Of + ": bolted on (the torque wrench), two bolts or more").c_str());
+				SIMTEST_CHECK(M->Maker == "mirrors" && M->bBoltOut, (Of + ": its Blender model, its bolts' heads facing out of its foot").c_str());
+				SIMTEST_CHECK(SpecTorque(*M) > 0.0 && SpecTorque(*M) <= TorqueWrench::Most, (Of + ": a torque the wrench reaches").c_str());
+				SIMTEST_CHECK(!M->On.empty(), (Of + ": hangs on her cab side, pillar or wing").c_str());
+				Teardown Td;
+				Td.Start(K, 0.5);
+				SIMTEST_CHECK(Td.TakeOff(Id) == ERefusal::BoltsIn, (Of + ": doesn't come off with its bolts in").c_str());
+				for (int I = 0; I < int(M->Bolts.size()); ++I)
+					SIMTEST_CHECK(Td.TurnBolt(Id, I, true, ETool::Spanner) == ERefusal::None, (Of + ": a bolt undoes").c_str());
+				SIMTEST_CHECK(Td.TakeOff(Id) == ERefusal::None, (Of + ": comes off once its bolts are out").c_str());
+				if (!M->On.empty())
+				{
+					// What it stands on doesn't come off while it is on her.
+					Teardown Td2;
+					Td2.Start(K, 0.5);
+					const std::vector<std::string> Way = Td2.InTheWay(*K.Find(M->On[0]));
+					SIMTEST_CHECK(std::find(Way.begin(), Way.end(), std::string(Id)) != Way.end(), (Of + ": comes off before " + M->On[0]).c_str());
+				}
+			}
+	}
+
 	SIMTEST_SECTION("Torque wrench: bolts done up to their torque");
 	Register R;
 	R.LoadFile("Data/Vehicles/ranger/vehicle.json");

@@ -259,6 +259,31 @@ right headlamp first (screwdriver)"). The person (1 Dec 2026): "grille doesnt co
 with the torque wrench in hand the grille showed no ring at all. SimTest's "Grilles" section takes every
 machine's grille or front panel off, with what is in its way first, and checks the grey rings and words.
 
+## Mirrors
+
+The person (1 Dec 2026): "mirrors should be bolted on" ... "and made as separate parts (3D blender asset
+needed)". Dead Iron's mirrors were screwed on, a low box each, and the Colossus had none.
+`Tools/vehicles/blender/mirrors.py` (Blender, or `bpy` on Python 3.11) makes each kind's pair in three
+styles, fitted where Dead Iron put hers (`PLACES`): **lorry** (Ranger, Carrier, Surveyor, Drover, Colossus:
+a tall oblong head on a top and a bottom arm, each ending in a foot plate held by two bolts), **screen**
+(Scout: a round head on a cranked arm to a foot on her screen pillar) and **wing** (Wayfarer: a round head
+on a stalk from a foot on her front wing). One material per surface tag (paint_frame head and arms,
+black_metal feet, raw_steel the glass, silvered). It writes `Data/Vehicles/_mirrors/mirror_<kind>_<L|R>.glb`
+and `mirrors.json` (pivots, bolts, `boltOut`, style, what each hangs on).
+
+`Tools/vehicles/mirrors.py` (run by the export after `baked_parts.py`; `--check` in CI) copies them into
+each kind's `parts/mirrorL.glb`, `mirrorR.glb` and writes their places (maker `mirrors`, fixing bolts, on the
+cab side, pillar or wing, so that comes off only once the mirror is off) and the parts book's `mirror`
+family (lorry 4 kg, screen 1.5 kg, wing 1.2 kg) with each kind's `mirrorL`/`mirrorR` slots; the parts book's
+doors group already takes `mirror*`. Prices are edited as text so the file keeps its layout, and its members go
+before engine_parts' own (each tool's run leaves the other's alone).
+
+A place's `boltOut` (new, Sim `Place::BoltOut`) says which way its bolts' heads face, where the part's
+thinnest side would be wrong: a mirror's is fore and aft, but its foot plates' bolts face out of the cab's
+side (`DITeardownBolts::SeatsOf`). SimTest's "Mirrors" section takes every cab's mirrors off with the torque
+wrench. The new Colossus meshes, and the others' new models, come into Unreal with
+`Tools/vehicles/ue_import_vehicles.py` on the PC, as any vehicle part.
+
 ## Bolts you can see, and the bolt that falls
 
 The person (30 Nov 2026): "The game doesnt do a great job of highlighting what can be removed - the bolts

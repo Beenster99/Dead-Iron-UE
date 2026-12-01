@@ -1167,6 +1167,8 @@ const TArray<FSeat>* SeatsOf(FName Kind, const DeadIronWorkshop::Place& P, const
 		// (Away from her middle along that side.)
 		FVector Face = FVector::ZeroVector;
 		Face[Ax] = Ax == 2 ? 1.0 : (S.At[Ax] - Mid[Ax] < 0.0 ? -1.0 : 1.0);
+		// (Unless the data says which way they face: a mirror's foot plates, out from the cab's side.)
+		if (P.bBoltOut) Face = DIPartShapes::DirToMesh(Kind, P.BoltOut);
 		S.Out = Face;
 		if (Shape && Shape->bValid)
 		{

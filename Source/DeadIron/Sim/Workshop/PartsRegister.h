@@ -53,6 +53,10 @@ struct Place
 	int Side = -1;                 // a door or bonnet panel: 0 her left, 1 her right
 	std::vector<V3> Bolts;         // in the part's own frame (glTF, m, from its pivot)
 	V3 Grip;                       // where it is held, same frame
+	// Which way its bolts' heads face, the same frame (vehicle.json "boltOut"; bBoltOut false: the game finds
+	// it from the part's shape, its thinnest side). A mirror's foot plates face out from the cab's side.
+	V3 BoltOut;
+	bool bBoltOut = false;
 	V3 Pivot;                      // the pivot on the vehicle (glTF frame of the whole vehicle, m)
 	std::vector<std::string> Under;   // parts over it, in its way
 	std::vector<std::string> On;      // what it hangs on

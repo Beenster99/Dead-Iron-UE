@@ -126,6 +126,8 @@ bool Register::Load(const Json& J, std::string* Error)
 			if (B->IsArray())
 				for (const Json& V : B->A) P.Bolts.push_back(V3(V.At(0), V.At(1), V.At(2)));
 		P.Grip = Vec(E.Get("grip"));
+		P.bBoltOut = E.Get("boltOut") && E.Get("boltOut")->IsArray();
+		P.BoltOut = Vec(E.Get("boltOut"));
 		P.Pivot = Vec(E.Get("pivot"));
 		P.Under = Strings(E.Get("under"));
 		P.On = Strings(E.Get("on"));
