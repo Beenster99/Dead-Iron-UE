@@ -12,6 +12,7 @@
 #include "InputKeyEventArgs.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kit/DIKitComponent.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UI/DIPrompts.h"
@@ -142,7 +143,7 @@ FString ADIHoistTest::PointName() const
 
 FString ADIHoistTest::Tag(const TCHAR* StepName) const
 {
-	return FString::Printf(TEXT("hoist:%s:%s"), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), StepName);
+	return FString::Printf(TEXT("hoist:%s%s:%s"), bWayfarer ? TEXT("wayfarer:") : TEXT(""), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), StepName);
 }
 
 int32 ADIHoistTest::WheelsDown(bool bFrontEnd) const
@@ -452,6 +453,18 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			return;
 		}
 		const float Want = Point().Z + HookOver();
+		// (Over her engine's eye, from a sling's length above it down, the hook is never for her bumper:
+		// 0.7.1, a Wayfarer's front bumper offered with the hook right over her engine.)
+		if (Target == ETarget::Engine)
+		{
+			const FVector E = Point(), At = H->HookComponentWorld();
+			const FDIHoistOffer O = H->Offer();
+			if (FVector::Dist2D(E, At) < 60.f && At.Z - E.Z < 120.f && O.What == FDIHoistOffer::EWhat::RigTruck)
+			{
+				Fail(Tag(TEXT("lower")), FString::Printf(TEXT("%.0f cm over her engine's eye and %.0f cm across from it, the hook offers: %s"), At.Z - E.Z, FVector::Dist2D(E, At), *O.Text));
+				return;
+			}
+		}
 		if (Toward(H->HookWorld().Z, Want, 6.f, EDIKey::HoistDown, EDIKey::HoistUp))
 		{
 			if (StepAge < 1.5) return;
@@ -491,7 +504,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				// (Still bolted in, as she comes: the hook has met the eye, which is what's checked here.)
 				UE_LOG(LogDeadIron, Log, TEXT("hoist: at her engine's eye the hook says: %s"), *O.Text);
 				Pass(Tag(TEXT("rig")));
-				Go(EStep::Stow);
+				Go(bWayfarer ? EStep::Stow : EStep::Order);
 				return;
 			}
 			// (Every lifting eye the hoist can see, from the hook as it draws it, so a failure says which
@@ -564,7 +577,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				return;
 			}
 			Pass(Tag(TEXT("lift")));
-			Go(EStep::Stow);
+			Go(bWayfarer ? EStep::Stow : EStep::Order);
 			return;
 		}
 		if (WheelsDown(Target == ETarget::Front) == 0 && Point().Z - PointWas.Z > 20.f)
@@ -652,6 +665,36 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		if (StepAge < 8.5) return;
 		Go(EStep::Under);
 		return;
+	case EStep::Order:
+	{
+		// Her engine let down, the hook back up, and a Wayfarer stood in a bay: the same again at her engine.
+		if (StepAge < 0.1)
+		{
+			if (H->Hung() || H->RiggedTruck()) H->HostLetGo();
+			FString Said;
+			ADITruck* Wf = UDIShedSubsystem::HostOrder(this, TEXT("wayfarer"), Me, &Said);
+			if (!Wf)
+			{
+				Fail(TEXT("hoist:wayfarer:order"), TEXT("no Wayfarer stood: ") + Said);
+				return;
+			}
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: a Wayfarer stood (%s), for her engine's eye"), *Wf->GetName());
+			Her = Wf;
+			bWayfarer = true;
+		}
+		Key(EDIKey::HoistUp, StepAge < 8.0);
+		const ADITruck* Wf = Her.Get();
+		const UDITeardownComponent* TD = Wf ? Wf->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		if (StepAge < 8.5 || !TD || !TD->HasStarted() || !Wf->Sim())
+		{
+			if (StepAge > 40.0) Fail(TEXT("hoist:wayfarer:order"), TEXT("the Wayfarer's teardown hadn't started after 40 s"));
+			return;
+		}
+		Pass(TEXT("hoist:wayfarer:order"));
+		Target = ETarget::Engine;
+		Go(EStep::Under);
+		return;
+	}
 	case EStep::Stow:
 		if (StepAge < 0.1)
 		{

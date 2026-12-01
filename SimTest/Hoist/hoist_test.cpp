@@ -373,6 +373,19 @@ int main()
 		SIMTEST_CHECK(Mo.Up == 0.0 && Mo.Across == 0.0 && std::fabs(Mo.Along) < 1e-9, "nothing to do when it's in reach");
 	}
 
+	SIMTEST_SECTION("Over her engine bay the hook is for her engine, not her bumper (0.7.1: a Wayfarer's front bumper offered with the hook over her engine's eye)");
+	{
+		// A Wayfarer as she's drawn (glTF, facing +z): her engine's eye 1.05 m up at z 1.62, her front bumper's
+		// middle at z 2.2, 0.56 m up; her back bumper at z -2.7.
+		const V3 Eye(0, 1.05, 1.62), Front(0, 0.56, 2.2), Back(0, 0.56, -2.7);
+		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, false, Front, V3(0.1, 2.0, 1.75)), "the hook a metre over her engine's eye (out of its reach): the eye");
+		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, false, Front, V3(0, 1.9, 1.95)), "over her radiator, behind her front panel: the eye");
+		SIMTEST_CHECK(H::EyeBeforeBumper(Eye, true, Front, V3(0, 1.3, 2.15)), "her eye in reach: the eye, though the bumper's nearer");
+		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, false, Front, V3(0, 1.2, 2.2)), "the hook over her front bumper: the bumper");
+		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, false, Front, V3(0.2, 1.0, 2.6)), "in front of her: the bumper");
+		SIMTEST_CHECK(!H::EyeBeforeBumper(Eye, false, Back, V3(0, 1.2, -2.5)), "over her back bumper, her engine far off: the bumper");
+	}
+
 	SIMTEST_SECTION("Every truck's bumpers within the hook's reach, parked roughly under the runway");
 	for (const char* Id : {"ranger", "drover", "carrier", "colossus", "scout", "surveyor", "thane", "wayfarer"})
 	{

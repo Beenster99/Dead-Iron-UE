@@ -166,6 +166,14 @@ std::vector<V3> RigPoints(const VehicleSpec& T, ERig R)
 Reach EyeReach() { return Reach{0.6, 0.25, 1.2}; }
 Reach BumperReach() { return Reach{1.0, 0.3, 1.8}; }
 
+bool EyeBeforeBumper(const V3& Eye, bool bEyeInReach, const V3& Bumper, const V3& Hook)
+{
+	if (bEyeInReach) return true;
+	const double Ex = Eye.x - Bumper.x, Ez = Eye.z - Bumper.z, L2 = Ex * Ex + Ez * Ez;
+	if (L2 < 1e-6) return true;
+	return ((Hook.x - Bumper.x) * Ex + (Hook.z - Bumper.z) * Ez) / L2 >= EyeFirst;
+}
+
 namespace
 {
 double Flat(const V3& A, const V3& B) { return std::sqrt((A.x - B.x) * (A.x - B.x) + (A.z - B.z) * (A.z - B.z)); }

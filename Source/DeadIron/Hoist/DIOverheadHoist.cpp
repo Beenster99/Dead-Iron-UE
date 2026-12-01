@@ -551,6 +551,9 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 	// come out, and otherwise says what holds the nearest.
 	FString Why;
 	double TakeDist = TNumericLimits<double>::Max(), WhyDist = TNumericLimits<double>::Max();
+	// Each truck's lifting eyes, and whether each is in reach: over her engine bay the hook is for her
+	// engine, not her bumper (EyeBeforeBumper).
+	TMap<const ADITruck*, TArray<TPair<FVector, bool>>> TruckEyes;
 	if (W)
 		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 		{
@@ -563,7 +566,9 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 				UStaticMeshComponent* M = P.bEye && !T->IsGone(N) ? T->MeshOf(N) : nullptr;
 				FVector Eye;
 				if (!M || !EyeOf(T->Kind(), N, M->GetComponentTransform(), Eye)) continue;
-				if (!InReachW(Eye, HookW, EyeR))
+				const bool bIn = InReachW(Eye, HookW, EyeR);
+				if (const ADITruck* Owner = T->Truck()) TruckEyes.FindOrAdd(Owner).Add(TPair<FVector, bool>(Eye, bIn));
+				if (!bIn)
 				{
 					Near(Eye, EyeR, FString::Printf(TEXT("her %s's lifting eye"), *DIPartShapes::Label(T->Kind(), N).ToLower()));
 					continue;
@@ -613,10 +618,20 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 		{
 			if (!IsValid(T) || !T->Sim() || !CanRigTruck(T)) continue;
 			const ERig R = RigNearDrawn(T, HookW);
-			if (R == ERig::None)
+			// (A bumper gives way to her lifting eye when the hook is over her engine bay: it's brought on
+			// to the eye, or says what still holds it in.)
+			const TArray<TPair<FVector, bool>>* Eyes = TruckEyes.Find(T);
+			auto EyeFirst = [&](bool bFront) {
+				if (!Eyes) return false;
+				const DeadIronSim::V3 B = DITruckFrame::FromUnreal(BumperWorld(T, bFront)), K = DITruckFrame::FromUnreal(HookW);
+				for (const TPair<FVector, bool>& E : *Eyes)
+					if (DeadIronHoist::EyeBeforeBumper(DITruckFrame::FromUnreal(E.Key), E.Value, B, K)) return true;
+				return false;
+			};
+			if (R == ERig::None || ((R == ERig::Front || R == ERig::Rear) && EyeFirst(R == ERig::Front)))
 			{
-				if (!FrontBumperOff(T)) Near(BumperWorld(T, true), DeadIronHoist::BumperReach(), TEXT("her front bumper"));
-				Near(BumperWorld(T, false), DeadIronHoist::BumperReach(), TEXT("her back bumper"));
+				if (!FrontBumperOff(T) && !EyeFirst(true)) Near(BumperWorld(T, true), DeadIronHoist::BumperReach(), TEXT("her front bumper"));
+				if (!EyeFirst(false)) Near(BumperWorld(T, false), DeadIronHoist::BumperReach(), TEXT("her back bumper"));
 				continue;
 			}
 			O.What = FDIHoistOffer::EWhat::RigTruck;

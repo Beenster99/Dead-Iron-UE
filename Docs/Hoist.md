@@ -44,7 +44,11 @@ A part hooked from a little way off stays where it is, hung on a chain sling dra
 eye (the engine crane's hook still brings the eye to the hook). It goes into its place in a truck when its
 eye comes within 50 cm of where the eye sits there. When several eyes are in reach at once (an engine's
 block and its cylinder head sit one over the other), the hook takes the nearest one that can come out, and
-otherwise says what holds the nearest. A truck's front bumper taken off her takes no bridle.
+otherwise says what holds the nearest. A truck's front bumper taken off her takes no bridle. Over her
+engine bay the hook is for her engine, not her bumper (0.7.1: over a Wayfarer's open bonnet, right above
+her engine's eye, it offered her front bumper): a bumper in reach gives way to one of her eyes when that eye
+is in reach (it lifts out, or the prompt says what still holds it in), or when the hook is 30% or more of
+the way back from the bumper's middle to the eye, across the floor (`EyeBeforeBumper`).
 
 - **An engine or gearbox by its lifting eye.** In a truck, once its bolts are out (Docs/Workshop.md), it lifts
   out (the same rules as the engine crane's hook); lying loose, it is picked up. Lowered onto its place in
@@ -98,7 +102,8 @@ and her engine's lifting eye in turn leaves the Ranger where she stands, runs th
 Up / Page Down (the hook's line left 40 and 80 cm off the bumpers, to try the reach), runs the trolley over
 the point, lets the hook down to a little way over it and hooks it with Left mouse. Each bumper: her wheels at that end come off the
 floor, she hangs still under 10 t, Down lets her down and Left mouse unhooks her. Her engine, bolted in as
-she comes: the hook meeting its eye says what still holds it (unbolted, it lifts it out). Then it hangs
-the remote back. `SimTest/Hoist` checks the reach, and every truck's bumpers with the runway 0.7 m off
+she comes: the hook meeting its eye says what still holds it (unbolted, it lifts it out); all the way
+down from a sling's length over the eye it must never offer her bumper. Then the same for a Wayfarer,
+ordered into a bay as a player would. Then it hangs the remote back. `SimTest/Hoist` checks the reach, and every truck's bumpers with the runway 0.7 m off
 them, the bridge's travel and a Ranger 3 m off the beam reached by running the bridge to her.
 `Tools/release/package.ps1` runs it on every release.

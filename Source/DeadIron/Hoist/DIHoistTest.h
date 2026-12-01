@@ -44,7 +44,7 @@ public:
 	static constexpr double Timeout = 600.0;
 
 private:
-	enum class EStep : uint8 { Arrive, Found, Under, Settle, Take, Travel, Lower, Rig, Lift, Hold, LetDown, Unrig, Clear, Stow, Done };
+	enum class EStep : uint8 { Arrive, Found, Under, Settle, Take, Travel, Lower, Rig, Lift, Hold, LetDown, Unrig, Clear, Order, Stow, Done };
 	enum class ETarget : uint8 { Back, Front, Engine };
 	ETarget Target = ETarget::Back;
 	EStep Step = EStep::Arrive;
@@ -54,6 +54,8 @@ private:
 	TWeakObjectPtr<ADIOverheadHoist> Hoist;
 	TWeakObjectPtr<ADIHoistRemote> Remote;
 	FVector PointWas = FVector::ZeroVector;
+	// (0.7.1) Then a Wayfarer, ordered as a player would: over her open bay the hook was for her bumper.
+	bool bWayfarer = false;
 	bool bBridged = true;           // (the bridge brought over her for this point; true with none)
 	double BridgeStepAge = 0.0;     // the travel step's age when it got there
 	float PeakKg = 0.f;

@@ -23,7 +23,7 @@ What the hook can take:
 | Bring the hook to | Left mouse |
 |---|---|
 | An engine's or gearbox's lifting eye | hooks it. Undo its bolts first ([[teardown]]) and it lifts out of her. Lowered onto its place in a truck it goes back in, loose, for its bolts |
-| The middle of her front or back bumper | hooks a two-leg bridle to it. Lift, and that end comes up off its wheels |
+| The middle of her front or back bumper | hooks a two-leg bridle to it. Lift, and that end comes up off its wheels. Over her open engine bay the hook is for her engine, not her bumper: bring it out over the bumper itself |
 | Over her middle, just above her roof | slings her by her frame over both axles. Lift, and she comes up whole, level |
 | Something already on the hook | lets it down, or unhooks her once she stands on her wheels again |
 
