@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
 #include "Fix/DIFixSubsystem.h"
+#include "Fix/DIBatteryLocker.h"
 #include "Fix/DIFillerLook.h"
 #include "Fix/DIDrainLook.h"
 #include "Fix/DIHandLevers.h"
@@ -151,6 +152,9 @@ void UDIFixComponent::BeginPlay()
 	// Her radiator's drain tap and what runs out of her, caught in a tub or spilt (Fix/DIDrainLook).
 	Drains = NewObject<UDIDrainLook>(T, TEXT("DrainLook"));
 	Drains->RegisterComponent();
+	// Her battery locker: its box, the door that drops open, her batteries and the meter's probes on them.
+	Locker = NewObject<UDIBatteryLocker>(T, TEXT("BatteryLocker"));
+	Locker->RegisterComponent();
 }
 
 void UDIFixComponent::EndPlay(const EEndPlayReason::Type Reason)
@@ -450,7 +454,7 @@ FString UDIFixComponent::HostSetCap(EDIServicePoint P, bool bOpen)
 	HostPublish();
 	switch (P)
 	{
-	case EDIServicePoint::Locker: return bOpen ? TEXT("The battery locker's lid up") : TEXT("The locker shut");
+	case EDIServicePoint::Locker: return bOpen ? TEXT("The battery locker's door down: her batteries and terminals inside") : TEXT("The locker shut");
 	case EDIServicePoint::Dipstick: return bOpen ? TEXT("The dipstick drawn out") : TEXT("The dipstick back in");
 	default: return bOpen ? TEXT("Cap off") : TEXT("Cap on");
 	}

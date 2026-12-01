@@ -26,3 +26,6 @@ di_sim_test(gear_faults_test gear_faults_test.cpp ${DI_FIX})
 di_sim_test(fault_sound_test fault_sound_test.cpp ${DI_FIX} ${DI_SIM}/TruckSound/FaultLayers.cpp)
 # Her dipstick as drawn (Fix/Dipstick): drawn out, held up to be read, the oil on it against its notches.
 di_sim_test(dipstick_test dipstick_test.cpp ${DI_SIM}/Fix/Dipstick.cpp)
+# Her battery locker as drawn (Fix/Locker): the batteries fit every kind's, the terminals in sight, the door
+# swinging down clear of the ground, the multimeter's screen reading what it's on, the Blender models' sizes.
+di_sim_test(locker_test locker_test.cpp ${DI_SIM}/Fix/Locker.cpp ${DI_SIM}/Vehicle/SimJson.cpp)

@@ -918,6 +918,187 @@
     "loose": 0.004
    }
   },
+  "lockerBatteries": {
+   "id": "lockerBatteries",
+   "name": "Her batteries",
+   "kg": 82.0,
+   "texture": 1024,
+   "lod0": "lockerBatteries/lockerBatteries_LOD0.glb",
+   "lod1": "lockerBatteries/lockerBatteries_LOD1.glb",
+   "lod2": "lockerBatteries/lockerBatteries_LOD2.glb",
+   "triangles": [
+    4928,
+    2464,
+    984
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.2578,
+     -0.257,
+     0.0
+    ],
+    "max": [
+     0.248,
+     0.257,
+     0.31
+    ]
+   },
+   "grip": "not held: in her locker",
+   "zFighting": 0,
+   "sockets": {
+    "Plus": {
+     "at": [
+      0.176,
+      0.215,
+      0.264
+     ],
+     "x": [
+      1,
+      0,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      1
+     ]
+    },
+    "Minus": {
+     "at": [
+      -0.056,
+      0.215,
+      0.264
+     ],
+     "x": [
+      1,
+      0,
+      0
+     ],
+     "z": [
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   "fitted": true
+  },
+  "lockerBox": {
+   "id": "lockerBox",
+   "name": "Battery locker",
+   "kg": 6.0,
+   "texture": 1024,
+   "lod0": "lockerBox/lockerBox_LOD0.glb",
+   "lod1": "lockerBox/lockerBox_LOD1.glb",
+   "lod2": "lockerBox/lockerBox_LOD2.glb",
+   "triangles": [
+    1160,
+    580,
+    232
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.65,
+     -0.31,
+     -0.006
+    ],
+    "max": [
+     0.018,
+     0.31,
+     0.4033
+    ]
+   },
+   "grip": "not held: bolted to her",
+   "zFighting": 0,
+   "fitted": true
+  },
+  "lockerDoor": {
+   "id": "lockerDoor",
+   "name": "Battery locker door",
+   "kg": 2.5,
+   "texture": 1024,
+   "lod0": "lockerDoor/lockerDoor_LOD0.glb",
+   "lod1": "lockerDoor/lockerDoor_LOD1.glb",
+   "lod2": "lockerDoor/lockerDoor_LOD2.glb",
+   "triangles": [
+    1136,
+    568,
+    226
+   ],
+   "bounds_blender_m": {
+    "min": [
+     0.0,
+     -0.302,
+     -0.006
+    ],
+    "max": [
+     0.041,
+     0.302,
+     0.402
+    ]
+   },
+   "grip": "not held: hinged on her locker",
+   "zFighting": 0,
+   "fitted": true
+  },
+  "meterProbeBlack": {
+   "id": "meterProbeBlack",
+   "name": "Meter probe",
+   "kg": 0.02,
+   "texture": 256,
+   "lod0": "meterProbeBlack/meterProbeBlack_LOD0.glb",
+   "lod1": "meterProbeBlack/meterProbeBlack_LOD1.glb",
+   "lod2": "meterProbeBlack/meterProbeBlack_LOD2.glb",
+   "triangles": [
+    1004,
+    502,
+    200
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0,
+     -0.0068,
+     -0.0512
+    ],
+    "max": [
+     0.2065,
+     0.0068,
+     0.0068
+    ]
+   },
+   "grip": "not held: on her terminals",
+   "zFighting": 0,
+   "fitted": true
+  },
+  "meterProbeRed": {
+   "id": "meterProbeRed",
+   "name": "Meter probe",
+   "kg": 0.02,
+   "texture": 256,
+   "lod0": "meterProbeRed/meterProbeRed_LOD0.glb",
+   "lod1": "meterProbeRed/meterProbeRed_LOD1.glb",
+   "lod2": "meterProbeRed/meterProbeRed_LOD2.glb",
+   "triangles": [
+    1004,
+    502,
+    200
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0,
+     -0.0068,
+     -0.0512
+    ],
+    "max": [
+     0.2065,
+     0.0068,
+     0.0068
+    ]
+   },
+   "grip": "not held: on her terminals",
+   "zFighting": 0,
+   "fitted": true
+  },
   "multimeter": {
    "id": "multimeter",
    "name": "Multimeter",
@@ -927,9 +1108,9 @@
    "lod1": "multimeter/multimeter_LOD1.glb",
    "lod2": "multimeter/multimeter_LOD2.glb",
    "triangles": [
-    7516,
-    3758,
-    1502
+    7324,
+    3662,
+    1464
    ],
    "bounds_blender_m": {
     "min": [
@@ -945,6 +1126,25 @@
    },
    "grip": "the middle of the meter",
    "zFighting": 0,
+   "sockets": {
+    "Lcd": {
+     "at": [
+      0.052,
+      0.0,
+      0.019
+     ],
+     "x": [
+      0,
+      0,
+      1
+     ],
+     "z": [
+      1,
+      0,
+      0
+     ]
+    }
+   },
    "hold": {
     "mid": [
      0.01,
