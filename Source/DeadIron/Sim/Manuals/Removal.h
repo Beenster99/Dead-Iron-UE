@@ -17,11 +17,11 @@ namespace DeadIronManuals
 {
 struct Step
 {
-	enum class EKind { Open, Jack, Off };
+	enum class EKind { Open, Tip, Jack, Off };   // Tip: a cab that tips forward instead of a bonnet (the Drover)
 	EKind Kind = EKind::Off;
 	std::string Id;    // the part taken off, or the bonnet panel opened, or the wheel jacked
 	bool bCrane = false;   // an Off over the hands' limit: on the engine crane
-	// "off:headlampL", "open:bonnetL", "jack:wheelFL" (how pages.json writes it).
+	// "off:headlampL", "open:bonnetL", "tip:cab", "jack:wheelFL" (how pages.json writes it).
 	std::string Text() const;
 	static bool Parse(const std::string& S, Step& Out);
 };

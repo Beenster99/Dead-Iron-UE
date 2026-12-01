@@ -10,7 +10,7 @@ using namespace DeadIronWorkshop;
 
 std::string Step::Text() const
 {
-	return (Kind == EKind::Open ? "open:" : Kind == EKind::Jack ? "jack:" : "off:") + Id;
+	return (Kind == EKind::Open ? "open:" : Kind == EKind::Tip ? "tip:" : Kind == EKind::Jack ? "jack:" : "off:") + Id;
 }
 
 bool Step::Parse(const std::string& S, Step& Out)
@@ -20,6 +20,7 @@ bool Step::Parse(const std::string& S, Step& Out)
 	const std::string K = S.substr(0, C);
 	Out.Id = S.substr(C + 1);
 	if (K == "open") Out.Kind = EKind::Open;
+	else if (K == "tip") Out.Kind = EKind::Tip;
 	else if (K == "jack") Out.Kind = EKind::Jack;
 	else if (K == "off") Out.Kind = EKind::Off;
 	else return false;
@@ -68,6 +69,15 @@ struct Freer
 					bDone = true;
 					break;
 				}
+			// (No bonnet panel: the cab tips forward instead, Teardown::BonnetOpen.)
+			bool bPanel = false;
+			for (const Place& B : R.Places) bPanel = bPanel || B.Drawn == EDrawn::Bonnet || B.Drawn == EDrawn::Lid;
+			if (!bDone && !bPanel)
+			{
+				T.bCabUp = true;
+				Steps.push_back({Step::EKind::Tip, "cab", false});
+				bDone = true;
+			}
 			if (!bDone)
 			{
 				Error = P.Id + " needs the bonnet open, and there is no bonnet panel to open";
@@ -128,6 +138,11 @@ bool FreesIt(const Register& R, const std::string& Id, const std::vector<Step>& 
 	T.Start(R);
 	for (const Step& S : Steps)
 	{
+		if (S.Kind == Step::EKind::Tip)
+		{
+			T.bCabUp = true;
+			continue;
+		}
 		const Place* Q = R.Find(S.Id);
 		if (!Q) return Say("no part " + S.Id);
 		if (S.Kind == Step::EKind::Open)

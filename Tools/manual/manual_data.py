@@ -244,14 +244,14 @@ def main(kind, out):
             how, pid = st.split(':', 1)
             if how == 'off' and pid in j['parts']:
                 continue
-            key = (how, part_job.get(pid, pid)) if how != 'open' else (how, pid)
+            key = (how, part_job.get(pid, pid)) if how not in ('open', 'tip') else (how, pid)
             groups.setdefault(key, []).append(pid)
         remove_first, remove_steps = [], []
         for (how, key), pids in groups.items():
             remove_steps += [how + ':' + x for x in pids]
-            q = parts[pids[0]]
+            q = parts.get(pids[0], {'label': 'Cab', 'id': pids[0]})
             remove_first.append(dict(how=how, parts=pids, job=part_job.get(pids[0]) if how == 'off' else None,
-                                     label=q['label'], labels=[parts[x]['label'] for x in pids],
+                                     label=q['label'], labels=[parts[x]['label'] if x in parts else x for x in pids],
                                      tool={'bolts': 'spanner', 'screws': 'screwdriver'}.get(q.get('fixing', 'hand'), ''),
                                      crane=q.get('mass', 0) > 150))
         before = [x for g in remove_first if g['how'] == 'off' for x in g['parts']]

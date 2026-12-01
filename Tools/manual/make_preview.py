@@ -307,7 +307,9 @@ def main(root):
         rows = []
         for g in j['removeFirst']:
             n = len(g['parts'])
-            if g['how'] == 'open':
+            if g['how'] == 'tip':
+                rows.append('Tip the cab forward: left click it.')
+            elif g['how'] == 'open':
                 rows.append(f'Open the {E(g["label"].lower())}: left click it.')
             elif g['how'] == 'jack':
                 under = f'the {E(g["label"].lower())}' if n == 1 else ', '.join(E(x.lower()) for x in g['labels'])
