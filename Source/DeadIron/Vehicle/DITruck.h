@@ -31,6 +31,7 @@
 #include "GameFramework/Pawn.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
+#include "Sim/Smooth/Smooth.h"
 #include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
@@ -274,6 +275,10 @@ public:
 	// set them, and the pedals and wheel as if held (0..1, 0..1, -1..1).
 	FDITruckControls& TestControls() { return Want; }
 	void TestView(bool bCab) { ApplyView(bCab); }   // (Pad/DIPadTest: the chase camera's look)
+	// (Vehicle/DISmoothTest, host) Her drawn pose taken off her sim and sent along a straight line from
+	// From at Vel (cm/s), facing Yaw, a tick at a time as her sim would; StopGlide gives her back to it.
+	void TestGlide(const FVector& From, const FVector& Vel, float Yaw);
+	void StopGlide() { bGlide = false; }
 	void TestPedals(float Throttle, float Brake, float Steer) { ThrottleIn = Throttle; BrakeIn = Brake; SteerIn = Steer; }
 	// Host: after each of her 60 Hz ticks (her state is this tick's; her events not yet cleared).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimTicked, ADITruck* /*Truck*/);
@@ -480,6 +485,13 @@ private:
 	TUniquePtr<DeadIronSim::TruckState> State;
 	FVector PrevPos = FVector::ZeroVector, CurPos = FVector::ZeroVector;
 	FQuat PrevRot = FQuat::Identity, CurRot = FQuat::Identity;
+	// Her tick before last's snapshot: her wheels drawn between it and this tick's (as her body is).
+	FDITruckSnap PrevSnap;
+	// (DISmoothTest) gliding.
+	bool bGlide = false;
+	FVector GlideFrom = FVector::ZeroVector, GlideVel = FVector::ZeroVector;
+	FQuat GlideRot = FQuat::Identity;
+	int64 GlideTicks = 0;
 	TArray<float> SpinAngle;
 	UPROPERTY(Transient)
 	TObjectPtr<APawn> DriverOnFoot;
@@ -494,6 +506,8 @@ private:
 	double RenderTick = -1;
 	double LastFrameTime = 0;
 	void ShowClient(float DeltaSeconds);
+	// Draws her between two snapshots, A of the way from Sa to Sb, at Pos and Rot.
+	void DrawBetween(const FDITruckSnap& Sa, const FDITruckSnap& Sb, float A, const FVector& Pos, const FQuat& Rot, float DeltaSeconds);
 	// Puts her on screen: pose (Unreal's), each wheel's spring, spin angle and steer.
 	// Flat and Sag are her tyres' squash (m, per wheel; empty: round).
 	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt,
@@ -563,6 +577,10 @@ private:
 	void MouseLooked(float Amount);
 	DeadIronDash::ChaseTuning ChaseTune;
 	void ChaseFrame(APlayerController* PC, float Dt);
+	// The chase camera's arm stood where it trails her, after she is drawn this frame (Sim/Smooth ChaseLag:
+	// the same lag at every frame rate, so she holds still in front of it at speed).
+	DeadIronSmooth::ChaseLag ChaseTrail;
+	void FollowChase(float Dt);
 	UFUNCTION(Server, Unreliable)
 	void ServerSetControls(const FDITruckControls& Controls);
 	UFUNCTION(Server, Reliable)
