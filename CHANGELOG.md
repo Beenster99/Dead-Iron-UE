@@ -28,7 +28,9 @@ New to play since 0.6.0:
   gearbox, axles, brakes, steering and suspension) come with 341 running gear parts modelled on every
   wheeled truck, plus fault sounds, drips, warning lamps and wear by age. Gear oil and brake fluid,
   level plugs and brake bleeding. Faults on special machines too (tracks, winches, cranes, trailers,
-  fitted kit).
+  fitted kit). Engine faults with seven test tools (oil pressure gauge, spark tester, timing
+  light, feeler gauges, compression tester, listening rod, thermometer), and oil leaks you can trace
+  to their source.
 - Fixes: a new truck comes sound; taller cab roofs on the Wayfarer and Scout.
 
 ## 0.6.0 (30 November 2026)
