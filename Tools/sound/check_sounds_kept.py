@@ -13,6 +13,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SOUNDS = os.path.join(ROOT, 'Data', 'Sounds')
+AUDIO = ('.wav', '.ogg', '.mp3', '.flac', '.aif', '.aiff')
 LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kept_sounds.sha256')
 
 
@@ -20,6 +21,8 @@ def now():
     out = {}
     for d, _, fs in os.walk(SOUNDS):
         for f in fs:
+            if os.path.splitext(f)[1].lower() not in AUDIO:
+                continue   # (credits and notes: not sounds)
             p = os.path.join(d, f)
             out[os.path.relpath(p, ROOT).replace(os.sep, '/')] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
     return out
