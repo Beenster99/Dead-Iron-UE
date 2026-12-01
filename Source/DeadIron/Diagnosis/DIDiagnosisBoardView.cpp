@@ -132,7 +132,7 @@ void ADIDiagnosisBoardView::Draw()
 	const UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this);
 	if (!D || !Header) return;
 	const Charts& C = UDIDiagnosisSubsystem::Charts();
-	const Board& Bd = D->Board();
+	const auto& Bd = D->Board();
 	const ADITruck* T = D->TruckInBay(Bd.Bay);
 	DrawnKey = FString::Printf(TEXT("%u|%d|%s"), D->Revision(), Bd.Bay, T ? *T->GetName() : TEXT("-"));
 	BayBox->SetText(FText::FromString(FString::Printf(TEXT("[ BAY %d  v ]"), Bd.Bay)));

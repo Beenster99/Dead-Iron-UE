@@ -89,7 +89,8 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "filler") return V(-25, -10, 0, 38, 16, -18);
 	if (K == "hammer") return V(15, -14, 0, 38, 18, -16);   // (up and ready, its face ahead)
 	if (K == "ram") return V(-10, -15, 0, 50, 22, -26);
-	if (K == "jack") return V(-12, -18, 0, 48, 26, -32);   // (0.6.0's 62 cm ahead was past his reach)
+	// (0.6.0's 62 cm ahead was past his reach; 0.7.0's 32 cm down hung it under the frame: grip_test.)
+	if (K == "jack") return V(-12, -18, 0, 50, 24, -25);
 	if (K == "shovel") return V(-28, -14, 0, 40, 28, -38);   // (by the middle of its shaft, blade ahead and down)
 	if (K == "pump") return V(-10, -15, 0, 48, 20, -24);
 	if (K == "blaster" || K == "primergun" || K == "spraygun") return V(0, -6, 0, 34, 18, -22);

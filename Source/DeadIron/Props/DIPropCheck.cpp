@@ -166,7 +166,8 @@ void ADIPropCheck::Run()
 		}
 	}
 	// Nothing the shed stands on a floor or a top floats (Data/Shed/layout.json's floor and "on" props,
-	// tagged DIStands by Tools/shed/ue_shed.py): what's under the middle of its bottom is within 3 cm.
+	// tagged DIStands by Tools/shed/ue_shed.py): what's under the middle of its bottom is within 3 cm, or
+	// what's under all four corners of it (5 cm in) is: a plate over a hole stands on the hole's edges.
 	static const FName Stands(TEXT("DIStands"));
 	int32 Standing = 0;
 	for (TActorIterator<AActor> It(World); It; ++It)
@@ -177,11 +178,26 @@ void ADIPropCheck::Run()
 		FVector Mid, Half;
 		A->GetActorBounds(false, Mid, Half);
 		const FVector Foot(Mid.X, Mid.Y, Mid.Z - Half.Z);
-		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPropStands), true, A);
-		const bool bHit = World->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 10), Foot - FVector(0, 0, 200), ECC_Visibility, Q);
-		const float Gap = bHit ? float(Hit.Distance) - 10.f : 200.f;
+		auto GapUnder = [&](const FVector& At)
+		{
+			FHitResult Hit;
+			const bool bHit = World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 10), At - FVector(0, 0, 200), ECC_Visibility, Q);
+			return bHit ? float(Hit.Distance) - 10.f : 200.f;
+		};
+		const float Gap = GapUnder(Foot);
 		if (Gap <= 3.f) continue;
+		// (Its corners in its own frame: the shed is turned on the estate, so the world box's corners aren't its.)
+		const FBox Local = A->CalculateComponentsBoundingBoxInLocalSpace();
+		bool bCorners = Local.IsValid != 0;
+		for (int32 K = 0; bCorners && K < 4; ++K)
+		{
+			const double X = (K & 1) ? FMath::Min(Local.Min.X + 5.0, Local.GetCenter().X) : FMath::Max(Local.Max.X - 5.0, Local.GetCenter().X);
+			const double Y = (K & 2) ? FMath::Min(Local.Min.Y + 5.0, Local.GetCenter().Y) : FMath::Max(Local.Max.Y - 5.0, Local.GetCenter().Y);
+			const FVector Corner = A->GetActorTransform().TransformPosition(FVector(X, Y, Local.Min.Z));
+			bCorners = GapUnder(Corner) <= 3.f;
+		}
+		if (bCorners) continue;
 		FString Prop = A->GetName();
 		for (const FName& T : A->Tags)
 			if (T.ToString().StartsWith(TEXT("Prop:"))) Prop = T.ToString();

@@ -37,3 +37,4 @@ foreach ($Map in $Maps) {
 }
 if ($Failed.Count) { Write-Output "PROPS TEST: FAILED: $($Failed -join ', ')"; exit 1 }
 Write-Output "PROPS TEST: PASS"
+exit 0

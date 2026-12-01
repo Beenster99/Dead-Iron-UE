@@ -15,7 +15,11 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Special machines go wrong in their own ways**: the Thane's tracks come off, part, go slack and wear her sprockets; a road wheel seizes; winches shear their pin, slip their clutch, fray their cable or lose their power take-off; cranes creep and stall; legs stay up; a trailer's towing eye clunks and its plug corrodes; fitted lamps and the air compressor fail. Each is found by looking (or listening) and mended with a new spare from the parts book, carried to her and fitted with a left click ([[diagnose-machines]]).
 - **The winch cable links to its hook**: the cable now ends in a loop that passes through the hook's swivel eye, like two chain links, rather than running into it.
 
-## 0.7.0
+## 0.7.1
+
+- **No crash on the estate**: 0.7.0 stopped just after the estate loaded. This build fixes it.
+
+## 0.7.0, 1 December 2026
 
 - **Push a vehicle by hand**: face her with empty hands and press **P** (a controller's **LB + Menu**) to lean on her, then walk into her. Let her handbrake off and put her in neutral first. One person pushes a Scout or a Wayfarer, two push the bigger trucks, and it works best on the shed's floor ([[pushing]]).
 - **Deliveries look like what you ordered**: water dispersant, charged batteries, steel plates, the booster pack and the torch were plain boxes. Each is now its own model: a blue aerosol, a pair of heavy batteries with rope handles, a sheet of steel, a yellow jump pack with its leads and clamps, and a rubber torch.

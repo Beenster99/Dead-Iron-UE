@@ -373,22 +373,25 @@ def door_boards():
 def pit_cover():
     """Chequer plate covers over the inspection pit (not yet bought): four galvanised plates side by side
     along the pit's length, a little gap between each, two flush lifting slots in each.
-    Floor prop: 0.90 x 6.90 m (the pit's inside), 8 mm thick."""
+    Floor prop: 1.20 x 7.20 m, 8 mm thick: over the pit's inside (0.90 x 6.90 m) and resting 15 cm on its
+    walls all round (they are 20 cm thick), as a plate has to (0.7.0's prop check found the old one, cut to
+    the hole itself, standing on nothing)."""
     m = Mesh()
-    L = 6.90 / 4
+    W, LEN = 0.60, 7.20
+    L = LEN / 4
     for k in range(4):
-        z0 = -3.45 + k * L + 0.004
+        z0 = -LEN / 2 + k * L + 0.004
         z1 = z0 + L - 0.008
-        m.box("galvanised", (-0.45, 0.0, z0), (0.45, 0.008, z1))
+        m.box("galvanised", (-W, 0.0, z0), (W, 0.008, z1))
         # The tread: raised bars in rows across the plate, alternating, 2 mm proud.
         for r in range(int((z1 - z0) / 0.06)):
             z = z0 + 0.03 + r * 0.06
-            for c in range(7):
-                x = -0.39 + c * 0.13 + (0.065 if r % 2 else 0.0)
-                if x > 0.40:
+            for c in range(9):
+                x = -0.52 + c * 0.13 + (0.065 if r % 2 else 0.0)
+                if x > 0.53:
                     continue
                 m.box("galvanised", (x - 0.02, 0.008, z - 0.004), (x + 0.02, 0.0105, z + 0.004))
-        for x in (-0.25, 0.25):
+        for x in (-0.30, 0.30):
             zc = (z0 + z1) / 2
             m.box("steel_dark", (x - 0.05, 0.0085, zc - 0.012), (x + 0.05, 0.0095, zc + 0.012))         # lifting slots
     return m

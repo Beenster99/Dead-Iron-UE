@@ -33,3 +33,4 @@ foreach ($Map in $Maps) {
 }
 if ($Failed.Count) { Write-Output "SOUND TEST: FAILED: $($Failed -join ', ')"; exit 1 }
 Write-Output "SOUND TEST: PASS"
+exit 0

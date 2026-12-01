@@ -293,21 +293,35 @@ void ADIPushTest::TickHost(float Dt)
 	case 0:   // setup: the start Ranger in the shed; out to the field with her, a Scout in her place
 	{
 		if (Age < 10.0 || !P || !H || !Sub || !Trucks) return;
-		if (!R)
-			for (ADITruck* T : Trucks->All())
-				if (IsValid(T) && T->Kind == FName(TEXT("ranger")) && T->SimState()) Ranger = R = T;
-		if (!R) return Fail(TEXT("setup"), TEXT("no Ranger in the world (the start truck)"));
 		if (!Pw) return Fail(TEXT("setup"), TEXT("no ADIWorkPower: nothing knows where the shed is"));
-		if (!Pw->InShed(R->GetActorLocation())) return Fail(TEXT("setup"), FString::Printf(TEXT("the start Ranger isn't in the shed (%s)"), *R->GetActorLocation().ToString()));
-		ShedAt = R->GetActorLocation();
-		ShedYaw = NoseYaw(R);
+		// The shed's truck bay (the actor tagged DITruckBay, where the noticeboard stands what is ordered). The
+		// test stands its own trucks: whatever else the world has (a start truck, a job's trucks out on the
+		// estate: 0.7.1 build 14 found a job's Ranger 1.3 km off) is left alone, and anything on the bay is
+		// cleared off it.
+		AActor* Bay = nullptr;
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+			if (It->ActorHasTag(FName(TEXT("DITruckBay")))) Bay = *It;
+		if (!Bay) return Fail(TEXT("setup"), TEXT("this map has no truck bay (an actor tagged DITruckBay)"));
+		ShedAt = Bay->GetActorLocation();
+		const float BayYaw = float(Bay->GetActorRotation().Yaw);
+		if (!Pw->InShed(ShedAt)) return Fail(TEXT("setup"), FString::Printf(TEXT("the truck bay isn't in the shed (%s)"), *ShedAt.ToString()));
+		ShedYaw = BayYaw;
 		if (!FindField(FieldAt, nullptr) || !FindField(FieldAt2, &FieldAt)) return Fail(TEXT("setup"), TEXT("no two clear, level places in the field within 80 m of the shed"));
-		StandTruck(R, FieldAt, ShedYaw);
-		SetHandbrake(R, true);
-		Scout = S = Trucks->Spawn(TEXT("scout"), ShedAt + FVector(0, 0, 50), ShedYaw + 90.f);
+		for (ADITruck* T : Trucks->All())
+			if (IsValid(T) && FVector::Dist2D(T->GetActorLocation(), ShedAt) < 900.0)
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] push test: %s cleared off the truck bay"), *T->GetName());
+				T->Destroy();
+			}
+		Scout = S = Trucks->Spawn(TEXT("scout"), ShedAt + FVector(0, 0, 50), BayYaw);
 		if (!S || !S->SimState()) return Fail(TEXT("setup"), TEXT("couldn't stand a Scout (its kind not loaded?)"));
+		ShedYaw = NoseYaw(S);
 		StandTruck(S, ShedAt, ShedYaw);
 		SetHandbrake(S, true);
+		Ranger = R = Trucks->Spawn(TEXT("ranger"), FieldAt + FVector(0, 0, 50), BayYaw);
+		if (!R || !R->SimState()) return Fail(TEXT("setup"), TEXT("couldn't stand a Ranger"));
+		StandTruck(R, FieldAt, ShedYaw);
+		SetHandbrake(R, true);
 		Pass(FString::Printf(TEXT("setup (shed %s, field %.0f m off)"), *ShedAt.ToString(), FVector::Dist2D(ShedAt, FieldAt) / 100.0));
 		Next();
 		return;
@@ -478,9 +492,18 @@ void ADIPushTest::TickGuest(float Dt)
 	UDIPushHands* H = UDIPushHands::Of(P);
 	if (!P || !H) return;
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
-	if (!Ranger.IsValid() && Trucks)
+	// The Ranger it is stood behind: the nearest one (the estate's jobs have Rangers of their own out on it).
+	if (H->Pushing()) Ranger = H->Pushing();
+	else if (Trucks)
+	{
+		double Best = 1e18;
 		for (ADITruck* T : Trucks->All())
-			if (IsValid(T) && T->Kind == FName(TEXT("ranger"))) Ranger = T;
+			if (IsValid(T) && T->Kind == FName(TEXT("ranger")))
+			{
+				const double D = FVector::DistSquared2D(T->GetActorLocation(), P->GetActorLocation());
+				if (D < Best) Best = D, Ranger = T;
+			}
+	}
 	ADITruck* R = Ranger.Get();
 	APawn* Host = nullptr;
 	for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)

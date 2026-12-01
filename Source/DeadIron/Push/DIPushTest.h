@@ -7,7 +7,8 @@
 //                        and walks into her; it watches the host lean (its avatar) as it sees it
 //
 // The steps, with the player's own Push key (P) pressed and their walking (simulated), as a person would:
-//   setup        the start Ranger is in the shed; she is stood out in the field and a Scout in her place
+//   setup        a Scout of its own on the shed's truck bay (anything there cleared off), a Ranger of its own
+//                out in the field (the world's other trucks, a job's Rangers among them, left alone)
 //   handbrake    behind the Scout, P leans on her (the Push key's prompt first), walking into her: her
 //                handbrake on, she doesn't move, and the player is told so
 //   small        her handbrake off: one person rolls her over a metre in the shed, no faster than a walk

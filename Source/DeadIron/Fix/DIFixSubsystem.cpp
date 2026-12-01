@@ -207,8 +207,13 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) Ranger = Trucks->SimOf(TEXT("ranger"));
 	std::string Err;
 	if (Engine.IsNone())
-		K->bLoaded = DeadIronFix::FixSpec::LoadFiles(TCHAR_TO_UTF8(*KindPath), TCHAR_TO_UTF8(*ToolsPath), Truck->Sim()->Spec(), K->Spec,
+	{
+		// Spec.Truck must outlive this truck: the cache serves every later truck of her kind, and 0.7.0 build 13
+		// crashed in HasSlot once the first truck of a kind was gone. Keep the kind's own copy of her spec.
+		K->EngineSpec = Truck->Sim()->Spec();
+		K->bLoaded = DeadIronFix::FixSpec::LoadFiles(TCHAR_TO_UTF8(*KindPath), TCHAR_TO_UTF8(*ToolsPath), K->EngineSpec, K->Spec,
 			Ranger ? &Ranger->Spec() : nullptr, &Err);
+	}
 	else
 	{
 		DeadIronSim::Json KJ, Tl;

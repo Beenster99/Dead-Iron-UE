@@ -290,7 +290,7 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeCard()
 			const std::string Fault = View.Likely->Fault;
 			Line(Words(TEXT("No one fault fits every answer: she may have more than one thing wrong."), 15, true, &PanelRed), 12.f);
 			Line(Words(FString::Printf(TEXT("Likeliest first: %s (it explains %d of what was found wrong%s)."), *PanelUtf(View.Likely->Name), View.LikelyExplains,
-				View.LikelyAgainst > 0 ? *FString::Printf(TEXT("; %d answer%s against it"), View.LikelyAgainst, View.LikelyAgainst == 1 ? TEXT(" is") : TEXT("s are")) : TEXT(""))), 16, true, &PanelRed));
+				View.LikelyAgainst > 0 ? *FString::Printf(TEXT("; %d answer%s against it"), View.LikelyAgainst, View.LikelyAgainst == 1 ? TEXT(" is") : TEXT("s are")) : TEXT("")), 16, true, &PanelRed));
 			Line(Words(PanelUtf(View.Likely->Part), 13));
 			Line(Words(TEXT("Put it right and try her again: the card goes on with the rest. Or take an answer back if one was a guess."), 12, false, &PanelGrey));
 			Line(Button(TEXT("Fixed it: try her again"), [this, TK, Fault]() { Send({"fixed", TK, Fault}); }, true));
