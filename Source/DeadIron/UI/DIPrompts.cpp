@@ -3,6 +3,7 @@
 #include "UI/DIInputDevice.h"
 #include "Game/DIKeys.h"
 #include "Game/DISettings.h"
+#include "Prompts/PromptPick.h"
 #include "Prompts/PromptText.h"
 
 #include "CanvasItem.h"
@@ -16,6 +17,7 @@ struct FLine
 {
 	FString Text;
 	FColor Colour;
+	DeadIronPrompts::EKind Kind = DeadIronPrompts::EKind::Work;
 };
 TArray<FLine>& Pending()
 {
@@ -33,6 +35,7 @@ TArray<FString>& Drawn()
 	return T;
 }
 bool GDriving = false;
+bool GHolding = false;
 
 using DeadIronPad::EButton;
 using DeadIronPrompts::EGlyph;
@@ -251,7 +254,12 @@ void DrawCap(UCanvas* Canvas, UFont* Font, const DeadIronPrompts::FCap& Cap, flo
 
 using namespace DIPromptsDetail;
 
-void FDIPrompts::Add(const FString& Lines, const FColor& Colour)
+void FDIPrompts::Add(const FString& Lines, const FColor& Colour) { Add(Lines, Colour, DeadIronPrompts::EKind::Work); }
+void FDIPrompts::Place(const FString& Lines, const FColor& Colour) { Add(Lines, Colour, DeadIronPrompts::EKind::Place); }
+void FDIPrompts::Said(const FString& Line) { Add(Line, FColor(255, 225, 150), DeadIronPrompts::EKind::Said); }
+void FDIPrompts::SetHolding(bool bHolding) { GHolding = bHolding; }
+
+void FDIPrompts::Add(const FString& Lines, const FColor& Colour, DeadIronPrompts::EKind Kind)
 {
 	TArray<FString> Split;
 	Lines.ParseIntoArray(Split, TEXT("\n"), true);
@@ -260,14 +268,59 @@ void FDIPrompts::Add(const FString& Lines, const FColor& Colour)
 		const FString T = S.TrimStartAndEnd();
 		if (T.IsEmpty() || Texts().Contains(T)) continue;
 		Texts().Add(T);
-		Pending().Add(FLine{T, Colour});
+		Pending().Add(FLine{T, Colour, Kind});
 	}
 }
 
-// (The thing looked at, this frame: drawn first in the box.)
-static FString GDescribed, GLastDescribed;
+// (The thing looked at, this frame: drawn at the pointer.)
+static FString GDescribed, GLastDescribed, GLastHover;
 void FDIPrompts::Describe(const FString& Line) { GDescribed = Line.TrimStartAndEnd(); }
 const FString& FDIPrompts::Described() { return GLastDescribed; }
+const FString& FDIPrompts::LastHover() { return GLastHover; }
+
+void FDIPrompts::DrawHover(UCanvas* Canvas, float Cx, float Cy)
+{
+	GLastDescribed = MoveTemp(GDescribed);
+	GDescribed.Reset();
+	GLastHover.Reset();
+	if (GLastDescribed.IsEmpty()) return;
+	std::string Name, About;
+	DeadIronPrompts::SplitDescribed(Utf8(GLastDescribed), Name, About);
+	const FString N = FromUtf8(DeadIronPrompts::ItNotHer(Name)), A = FromUtf8(DeadIronPrompts::ItNotHer(About));
+	GLastHover = A.IsEmpty() ? N : N + TEXT(": ") + A;
+	// (Hidden with the prompts: Settings > Gameplay > Hints and prompts.)
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	if (!Canvas || !Font || !FDISettings::Get().bShowPrompts) return;
+	// Just right of and below the dot, so the dot and what it is on stay clear: the name in white, what it
+	// is under it, smaller and paler, on a dark tag.
+	const float Big = ScaleFor(Canvas->ClipY) * 0.9f, Small = ScaleFor(Canvas->ClipY) * 0.68f;
+	float Nw = 0.f, Nh = 0.f, Aw = 0.f, Ah = 0.f;
+	Canvas->StrLen(Font, N, Nw, Nh);
+	Nw *= Big;
+	Nh *= Big;
+	if (!A.IsEmpty())
+	{
+		Canvas->StrLen(Font, A, Aw, Ah);
+		Aw *= Small;
+		Ah *= Small;
+	}
+	const float Pad = FMath::Max(5.f, Nh * 0.25f);
+	const float W = FMath::Max(Nw, Aw) + Pad * 2.f, H = Nh + (A.IsEmpty() ? 0.f : Ah + Pad * 0.3f) + Pad * 2.f;
+	float X = Cx + FMath::Max(14.f, Nh * 0.6f), Y = Cy + FMath::Max(10.f, Nh * 0.4f);
+	X = FMath::Min(X, Canvas->ClipX - W - 8.f);   // (kept on the screen)
+	Tile(Canvas, X, Y, W, H, FLinearColor(0.02f, 0.02f, 0.02f, 0.72f));
+	Tile(Canvas, X, Y, FMath::Max(2.f, Pad * 0.45f), H, FLinearColor(0.55f, 0.78f, 1.f, 0.9f));
+	auto Text = [Canvas, Font](const FString& S, float Tx, float Ty, float Sc, const FLinearColor& C) {
+		FCanvasTextItem Shadow(FVector2D(Tx + 1.5f, Ty + 1.5f), FText::FromString(S), Font, FLinearColor(0.f, 0.f, 0.f, 0.9f));
+		Shadow.Scale = FVector2D(Sc, Sc);
+		Canvas->DrawItem(Shadow);
+		FCanvasTextItem T(FVector2D(Tx, Ty), FText::FromString(S), Font, C);
+		T.Scale = FVector2D(Sc, Sc);
+		Canvas->DrawItem(T);
+	};
+	Text(N, X + Pad, Y + Pad, Big, FLinearColor::White);
+	if (!A.IsEmpty()) Text(A, X + Pad, Y + Pad + Nh + Pad * 0.3f, Small, FLinearColor(0.78f, 0.86f, 0.95f));
+}
 
 FString FDIPrompts::Key(EDIKey A) { return FString::Printf(TEXT("{%s}"), FDIKeys::Action(A).Id); }
 
@@ -325,19 +378,18 @@ float FDIPrompts::DrawLine(UCanvas* Canvas, UFont* Font, const FString& InLine, 
 
 void FDIPrompts::Draw(UCanvas* Canvas)
 {
-	TArray<FLine> Lines = MoveTemp(Pending());
+	TArray<FLine> All = MoveTemp(Pending());
 	Pending().Reset();
 	Texts().Reset();
 	Drawn().Reset();
-	// What is looked at, first, and kept whatever else is said (the others are trimmed to fit round it).
-	GLastDescribed = MoveTemp(GDescribed);
-	GDescribed.Reset();
-	if (!GLastDescribed.IsEmpty())
-	{
-		Lines.RemoveAll([](const FLine& L) { return L.Text == GLastDescribed; });
-		if (Lines.Num() > Most - 1) Lines.RemoveAt(0, Lines.Num() - (Most - 1));
-		Lines.Insert(FLine{GLastDescribed, FColor(200, 228, 255)}, 0);
-	}
+	// (Nothing drawn at the pointer this frame, as over a menu: what was looked at is forgotten too.)
+	if (!Canvas) DrawHover(nullptr, 0.f, 0.f);
+	// Only what fits the moment (Sim/Prompts/PromptPick): a tool in hand shows its own keys, not the hints
+	// for where the player stands.
+	std::vector<DeadIronPrompts::FPickLine> ToPick;
+	for (const FLine& L : All) ToPick.push_back({Utf8(L.Text), L.Kind});
+	TArray<FLine> Lines;
+	for (size_t I : DeadIronPrompts::Pick(ToPick, {GDriving, GHolding}, size_t(Most))) Lines.Add(All[int32(I)]);
 	if (Canvas)
 		for (const FLine& L : Lines) Drawn().Add(Resolve(L.Text));
 	// Hidden by Settings > Gameplay > Hints and prompts (what was said is still kept, for the checks).
@@ -348,7 +400,6 @@ void FDIPrompts::Draw(UCanvas* Canvas)
 		GReservedBottom = 0.f;
 		return;
 	}
-	if (Lines.Num() > Most) Lines.RemoveAt(0, Lines.Num() - Most);
 	const float Scale = ScaleFor(Canvas->ClipY);
 	float Tw = 0.f, Th = 0.f;
 	Canvas->StrLen(Font, TEXT("Ag"), Tw, Th);

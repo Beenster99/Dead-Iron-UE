@@ -25,10 +25,6 @@
     "old tyre 1": "tyre_rack",
     "old tyre 2": "tyre_rack",
     "wheel rim": "tyre_rack",
-    "blast room fittings": "blasting_room",
-    "blast pot": "blasting_room",
-    "paint room fittings": "paint_room",
-    "paint extractor": "paint_room",
     "washer": "wash_bay",
     "hose": "wash_bay",
     "hoist remote cradle": "overhead_hoist"
@@ -283,7 +279,7 @@
      "prop": "fuel_tank",
      "at": [
       1118,
-      785
+      800
      ],
      "yaw": -90
     },
@@ -369,30 +365,6 @@
       "DIShelf",
       "DIShopShelf"
      ]
-    },
-    {
-     "instead_of": "blasting_room",
-     "label": "blast room boards",
-     "prop": "door_boards",
-     "at": [
-      -1045,
-      1867
-     ],
-     "yaw": 180,
-     "collide": "box",
-     "clear_ok": true
-    },
-    {
-     "instead_of": "paint_room",
-     "label": "paint room boards",
-     "prop": "door_boards",
-     "at": [
-      -200,
-      1867
-     ],
-     "yaw": 180,
-     "collide": "box",
-     "clear_ok": true
     },
     {
      "instead_of": "inspection_pit",

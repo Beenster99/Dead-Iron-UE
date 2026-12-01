@@ -1,4 +1,5 @@
 #include "Prompts/PromptText.h"
+#include "Prompts/PromptPick.h"
 
 #include <cctype>
 #include <cstring>
@@ -248,8 +249,10 @@ FAction StickAction(const std::string& Id, unsigned char Where, const std::strin
 	return A;
 }
 
-std::vector<FPiece> Parse(const std::string& Line, const FContext& C)
+std::vector<FPiece> Parse(const std::string& InLine, const FContext& C)
 {
+	// A vehicle is "it" (Prompts/PromptPick): every line is said that way, however it was written.
+	const std::string Line = ItNotHer(InLine);
 	std::vector<FPiece> Out;
 	std::string Run;
 	auto Flush = [&]() {

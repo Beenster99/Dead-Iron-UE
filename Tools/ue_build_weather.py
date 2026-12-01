@@ -291,32 +291,37 @@ def sky_param(g, name):
 
 
 def make_mpc(path, wanted):
-    """A material parameter collection with these scalars (name, default). Parameters already there are
-    kept with their ids (materials find a parameter by its id: remaking them broke materials built against
-    the old ones), and so are any another builder added (the foliage builder may make MPC_Weather first)."""
+    """A material parameter collection with these scalars (name, default). Left exactly as it is when it
+    already has them all with those defaults: nothing written, nothing saved. Materials find a collection's
+    parameter by its id, and writing the parameter list back from Python lost the ids that other builders'
+    materials were made against (0.9.0: M_EstateWater, M_GroundPatch and M_FloorPaint "CollectionParameter
+    has invalid parameter None" at the cook, MPC_Weather being rewritten every run). Missing ones are
+    appended and defaults set on the parameters themselves; any another builder added are kept."""
     mpc = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
     if mpc is None:
         folder, name = path.rsplit("/", 1)
         mpc = asset_tools.create_asset(name, folder, unreal.MaterialParameterCollection,
                                        unreal.MaterialParameterCollectionFactoryNew())
-    have = {}
-    order = []
-    for p in mpc.get_editor_property("scalar_parameters") or []:
-        n = str(p.get_editor_property("parameter_name"))
-        have[n] = p
-        order.append(n)
-    params = []
+    params = list(mpc.get_editor_property("scalar_parameters") or [])
+    have = {str(p.get_editor_property("parameter_name")): i for i, p in enumerate(params)}
+    changed = []
     for name, default in wanted:
-        p = have.get(name)
-        if p is None:
+        i = have.get(name)
+        if i is None:
             p = unreal.CollectionScalarParameter()
             p.set_editor_property("parameter_name", name)
-        p.set_editor_property("default_value", default)
-        params.append(p)
-    mine = set(n for n, _ in wanted)
-    params += [have[n] for n in order if n not in mine]
-    mpc.set_editor_property("scalar_parameters", params)
-    unreal.EditorAssetLibrary.save_loaded_asset(mpc)
+            p.set_editor_property("default_value", default)
+            params.append(p)
+            changed.append(name + " (new)")
+        elif abs(float(params[i].get_editor_property("default_value")) - float(default)) > 1e-6:
+            params[i].set_editor_property("default_value", default)
+            changed.append(name)
+    if changed:
+        mpc.set_editor_property("scalar_parameters", params)
+        unreal.EditorAssetLibrary.save_loaded_asset(mpc)
+        log("%s: changed %s" % (path.rsplit("/", 1)[1], ", ".join(changed)))
+    else:
+        log("%s: unchanged (%d scalars), not written" % (path.rsplit("/", 1)[1], len(params)))
     return mpc
 
 

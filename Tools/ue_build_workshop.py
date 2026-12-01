@@ -477,17 +477,39 @@ if (WorkOn > 0.5)
     bareHere = smoothstep(0.35, 0.75, lay.r) * step(0.02, w.a);
     primedHere = smoothstep(0.35, 0.75, lay.g) * step(0.02, w.a);
     paintedHere = smoothstep(0.35, 0.75, lay.b) * step(0.02, w.a);
+    // (Like the clip: the work shows stroke by stroke.) A blast's feathered edge first: the old paint
+    // scoured pale and dull where the stream only grazed it.
+    float scour = smoothstep(0.1, 0.35, lay.r) * (1.0 - bareHere) * step(0.02, w.a);
+    col = lerp(col, lerp(col, BareColor.rgb, 0.35) * 1.1, scour * 0.7);
+    rough = lerp(rough, 0.9, scour);
+    // Half-blasted steel keeps its rust down in the pits (the low places of the rust's own noise) until
+    // the blast has gone over it enough: dark red-brown flecks in the bright steel.
+    float pitN = F.N(p * 1.7 + 11.0);
+    float pits = bareHere * saturate((0.97 - lay.r) * 3.0) * smoothstep(0.55, 0.7, pitN * 0.6 + rustN * 0.4);
     col = lerp(col, BareColor.rgb * (0.92 + 0.16 * fine), bareHere);
+    col = lerp(col, float3(0.18, 0.07, 0.03), pits);
     // (Blasted steel: Sim/Workshop/Finish.h BareLook, a dull toothy grey. Fully metallic it drew black
     // where the shed had little to reflect, 0.7.1. SimTest/Workshop checks these match.)
     rough = lerp(rough, 0.6, bareHere);
     metal = lerp(metal, 0.7, bareHere);
+    rough = lerp(rough, 0.92, pits);
+    metal = lerp(metal, 0.0, pits);
+    // Primer and paint build pass by pass: a first light pass a speckled mist with what's under showing
+    // through, then a solid coat.
+    float primeMist = smoothstep(0.08, 0.35, lay.g) * (1.0 - primedHere) * step(0.02, w.a) * step(0.45, fine + lay.g * 0.6);
+    float paintMist = smoothstep(0.08, 0.35, lay.b) * (1.0 - paintedHere) * step(0.02, w.a) * step(0.45, fine + lay.b * 0.6);
+    col = lerp(col, PrimerColor.rgb, primeMist * 0.8);
+    rough = lerp(rough, 0.85, primeMist);
+    col = lerp(col, PaintColor.rgb, paintMist * 0.8);
+    rough = lerp(rough, max(PaintRough, 0.6), paintMist);
     col = lerp(col, PrimerColor.rgb, primedHere);
     rough = lerp(rough, 0.78, primedHere);
     metal = lerp(metal, 0.0, primedHere);
     col = lerp(col, PaintColor.rgb, paintedHere);
     rough = lerp(rough, PaintRough, paintedHere);
     metal = lerp(metal, PaintMetal, paintedHere);
+    // Fresh paint: deep, with a slight darkening where it's laid on thickest (more passes over it).
+    col *= lerp(1.0, 0.94, paintedHere * saturate((lay.b - 0.9) * 4.0));
 }
 float worked = max(bareHere, max(primedHere, paintedHere));
 // The part's finish as a whole counts too (a part blasted or primed all over before its map).

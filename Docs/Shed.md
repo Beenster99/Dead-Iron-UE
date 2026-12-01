@@ -76,7 +76,7 @@ engine crane and no trailer in the yard.
   placed last time, so a rerun clears them.
 - **Three walls**: the barn's back and both ends, open to the south (the yard), on both maps.
 - No trolleys or stools (the person, 2026-11-28): the tool cart, parts trolley, creeper and sack truck are out of both sheds.
-- No blast cabinet (the person, 2026-11-28): sandblasting moves to its own room off the shed (the blasting and paint rooms thread).
+- No blast cabinet (the person, 2026-11-28). The blast and paint rooms that followed went on 1 Dec 2026: parts are blasted, primed and painted anywhere in the shed, held up in the hands (Docs/Workshop.md).
 - The truck bay stays where the spawn thread put it: what's ordered stands there.
 
 ## The noticeboard
@@ -139,8 +139,11 @@ lights?"). Now:
   tagged `DIShedLampFitting`; `ADIShedLights` sets its lens's `Glow` to 30 with the lights on and 0 off.
 - The fittings cast no shadow (each spot hangs 0.8 cm under its lens), and the spots are 10,000 lm, so
   the floor under them gets 0.7.1's light (74 lux against 73).
-- `ue_shed.py` re-imports our own models (`set` "shed") whenever their `.glb` changes, by its sha1, so a
-  changed fitting reaches the PC's build without `ue_shed.py all`.
+- `ue_shed.py` re-imports our own models (every set but Poly Haven's: the shed's, the washer's, the
+  fault-finding board's, ...) whenever their `.glb` changes, by its sha1, so a changed fitting reaches the PC's
+  build without `ue_shed.py all` (0.8.0 kept the old fault board's mesh, its set left out).
+- `make_layout.py --check` fails any prop inside a shed that stands in one of the frame's steel columns
+  (`FRAME_COLUMNS`: the yard shed's back and front posts, 15 cm square).
 - Checks: CI runs `Tools/shed/check_lamps.py` (each roof lamp under a fitting whose underside glows, no
   glass in it, the floor as bright as 0.7.1's); on the PC, the help shots' `light-shed-lamps` looks up at
   lamp 3 at 23:00 and needs at least 3% of the middle of the picture burnt out (the lens glaring).

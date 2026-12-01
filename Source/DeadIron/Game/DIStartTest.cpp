@@ -364,6 +364,24 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				Fail(TEXT("start:jack-set"), TEXT("looking at her left sill with the jack, nothing says so"));
 				return;
 			}
+			// With the jack in hand the box says only what the jack does: no hint for where the player stands
+			// (her door, the CB set), and she is "it" (the person, 1 Dec 2026: "they should only show the buttons
+			// for the tool in hand"; Sim/Prompts/PromptPick).
+			{
+				FString Off;
+				for (const FString& L : FDIPrompts::LastDrawn())
+				{
+					if (L.Contains(TEXT("driving seat")) || L.Contains(TEXT("driver's door")) || L.Contains(TEXT("CB set"))) Off = L;
+					for (const TCHAR* W : {TEXT(" she "), TEXT(" her "), TEXT("She "), TEXT("Her "), TEXT(" her:"), TEXT(" she's ")})
+						if ((TEXT(" ") + L + TEXT(" ")).Contains(W, ESearchCase::CaseSensitive)) Off = L;
+				}
+				if (Off.IsEmpty()) Pass(TEXT("start:prompts-for-tool (") + Hints() + TEXT(")"));
+				else
+				{
+					Fail(TEXT("start:prompts-for-tool"), FString::Printf(TEXT("with the jack in hand the box said \"%s\" (%s)"), *Off, *Hints()));
+					return;
+				}
+			}
 			Tap(EDIKey::Interact);
 			return;
 		}
@@ -519,7 +537,7 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0 || !G || !TD || !S) return;
 		if (StepAge < 1.1)
 		{
-			if (!HintSays(TEXT("set the stand under her front axle's left end")))
+			if (!HintSays(TEXT("set the stand under its front axle's left end")))
 			{
 				Fail(TEXT("stand:set"), TEXT("carrying the stand under her front axle's left end, nothing says it goes there"));
 				return;
@@ -635,15 +653,18 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				Fail(TEXT("start:door-hint"), TEXT("at her door nothing says how to get in"));
 				return;
 			}
-			// What she is, first in the box, as the player looks at her (Look/DILookDescriber; the person, 30 Nov
-			// 2026: "when i roll my mouse over an object its should be described to me in the tooltip section").
+			// What it is, named at the pointer as the player looks at it, not in the box (Look/DILookDescriber; the
+			// person, 1 Dec 2026: "The mouse over should have text (at the pointer location) to describe the thing
+			// you are looking at").
 			{
 				const FString Said = FDIPrompts::Described();
-				const bool bFirst = FDIPrompts::LastDrawn().Num() > 0 && FDIPrompts::LastDrawn()[0] == FDIPrompts::Resolve(Said);
-				if (Said.Contains(TEXT("Ranger")) && bFirst) Pass(TEXT("start:look-said (") + Said + TEXT(")"));
+				const FString Hover = FDIPrompts::LastHover();
+				const bool bInBox = !Said.IsEmpty() && FDIPrompts::LastDrawn().Contains(FDIPrompts::Resolve(Said));
+				if (Said.Contains(TEXT("Ranger")) && Hover.Contains(TEXT("Ranger")) && !bInBox) Pass(TEXT("start:look-said (") + Hover + TEXT(")"));
 				else
 				{
-					Fail(TEXT("start:look-said"), FString::Printf(TEXT("looking at her door, the box's first line isn't what she is (described: \"%s\"; box: %s)"), *Said, *Hints()));
+					Fail(TEXT("start:look-said"), FString::Printf(TEXT("looking at her door, the pointer doesn't name her, or the box still does (described: \"%s\"; pointer: \"%s\"; box: %s)"),
+						*Said, *Hover, *Hints()));
 					return;
 				}
 			}

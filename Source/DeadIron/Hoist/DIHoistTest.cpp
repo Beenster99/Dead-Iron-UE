@@ -550,11 +550,19 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				H->HookWorld().Z - Point().Z, *O.Text));
 			return;
 		}
-		if (!HintSays(FString::Printf(TEXT("hook %s"), *PointName())))
+		// (As drawn: the work key's name and "it" for her, UI/DIPrompts.)
+		if (!HintSays(FDIPrompts::Resolve(FString::Printf(TEXT("%s: hook %s"), *FDIPrompts::Key(EDIKey::Work), *PointName()))))
 		{
 			Fail(Tag(TEXT("rig")), FString::Printf(TEXT("the prompt doesn't say Left mouse hooks %s"), *PointName()));
 			return;
 		}
+		// One meaning for the button (0.9.0's gate): with the hook offering, Left mouse isn't also "put it down".
+		for (const FString& L : FDIPrompts::LastDrawn())
+			if (L.Contains(TEXT("put it down")) || (L.Contains(TEXT("put the remote down")) && L.Contains(FDIPrompts::Resolve(FDIPrompts::Key(EDIKey::Work)))))
+			{
+				Fail(Tag(TEXT("rig")), FString::Printf(TEXT("Left mouse is offered twice: \"%s\" beside hooking %s"), *L, *PointName()));
+				return;
+			}
 		if (!bTapped)
 		{
 			bTapped = true;

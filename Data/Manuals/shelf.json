@@ -3,49 +3,49 @@
   {
    "kind": "scout",
    "name": "Lochaber Scout",
-   "pages": 192,
+   "pages": 196,
    "trailer": false,
    "cloth": "#23372d"
   },
   {
    "kind": "wayfarer",
    "name": "Kintail Wayfarer",
-   "pages": 180,
+   "pages": 184,
    "trailer": false,
    "cloth": "#5a2a22"
   },
   {
    "kind": "ranger",
    "name": "Tarbert Ranger",
-   "pages": 180,
+   "pages": 184,
    "trailer": false,
    "cloth": "#24344a"
   },
   {
    "kind": "carrier",
    "name": "Lomond Carrier",
-   "pages": 182,
+   "pages": 186,
    "trailer": false,
    "cloth": "#4a3f24"
   },
   {
    "kind": "surveyor",
    "name": "Carrick Surveyor",
-   "pages": 182,
+   "pages": 186,
    "trailer": false,
    "cloth": "#3b2a44"
   },
   {
    "kind": "drover",
    "name": "Wetherby Drover",
-   "pages": 182,
+   "pages": 186,
    "trailer": false,
    "cloth": "#2d4a46"
   },
   {
    "kind": "colossus",
    "name": "Strathmore Colossus",
-   "pages": 179,
+   "pages": 183,
    "trailer": false,
    "cloth": "#4f4f4a"
   },
@@ -59,7 +59,7 @@
   {
    "kind": "boxtrailer",
    "name": "Kilbrannan box trailer",
-   "pages": 41,
+   "pages": 43,
    "trailer": true,
    "cloth": "#23372d"
   },

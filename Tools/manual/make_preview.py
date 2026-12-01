@@ -109,7 +109,7 @@ def main(root):
         pics[name] = dict(src=dst, w=w, h=h, box=box)
         return pics[name]
 
-    def figure(name, caption, cls='', calls=None, bg=PAPER):
+    def figure(name, caption, cls='', calls=None, bg=PAPER, pins=None):
         p = pic(name, bg)
         if not p:
             return f'<figure class="fig missing {cls}"><div class="todo">Picture to come</div><figcaption>{caption}</figcaption></figure>'
@@ -135,6 +135,15 @@ def main(root):
                             f'<g class="tag"><circle cx="{lx*100:.1f}%" cy="{ly*100:.1f}%" r="9"/>'
                             f'<text x="{lx*100:.1f}%" y="{ly*100:.1f}%" dy="3.6">{n}</text></g>')
             marks = f'<svg class="calls" aria-hidden="true">{"".join(dots)}</svg>'
+        if pins:
+            # Its fixing points: a ring on each bolt or screw (dashed where the part itself hides it).
+            rings = []
+            for x0, y0, seen in pins:
+                x, y = remap((x0, y0), p['box'])
+                if 0 <= x <= 1 and 0 <= y <= 1:
+                    rings.append(f'<circle class="{"pin" if seen else "pin hid"}" cx="{x*100:.1f}%" cy="{y*100:.1f}%" r="5.5"/>'
+                                 f'<circle class="pin-dot" cx="{x*100:.1f}%" cy="{y*100:.1f}%" r="1.3"/>')
+            marks += f'<svg class="pins" aria-hidden="true">{"".join(rings)}</svg>'
         return (f'<figure class="fig {cls}"><div class="frame" style="aspect-ratio:{p["w"]}/{p["h"]}">'
                 f'<img src="{p["src"]}" width="{p["w"]}" height="{p["h"]}" alt="{E(caption)}" loading="lazy">{marks}</div>'
                 f'<figcaption>{caption}</figcaption></figure>')
@@ -292,21 +301,36 @@ def main(root):
       <h4>The waste</h4><p>Tip a full tub into a waste oil drum (hold left mouse at its funnel). Stand the drum on the yellow delivery spot: the parts van empties it when it calls.</p>''')
 
     # ---------------------------------------------------------------- chapters
+    def remove_first(j):
+        """The "Remove first" panel: everything that has to come off (or open, or be jacked) before this part
+        can, in the game's own order (Sim/Manuals/Removal.h via manual_data.py)."""
+        rows = []
+        for g in j['removeFirst']:
+            n = len(g['parts'])
+            if g['how'] == 'tip':
+                rows.append('Tip the cab forward: left click it.')
+            elif g['how'] == 'open':
+                rows.append(f'Open the {E(g["label"].lower())}: left click it.')
+            elif g['how'] == 'jack':
+                under = f'the {E(g["label"].lower())}' if n == 1 else ', '.join(E(x.lower()) for x in g['labels'])
+                rows.append(f'Jack up the {"corner" if n == 1 else str(n) + " corners"} under {under} (jack {kbd("4")}, then {kbd("E")} at the axle end).')
+            else:
+                tool = {'spanner': 'torque wrench', 'screwdriver': 'screwdriver'}.get(g['tool'], 'by hand')
+                count = f' &times;{n}' if n > 1 else ''
+                crane = ', on the engine crane' if g['crane'] else ''
+                # (a part with a job of its own links to it; a body panel or lamp is named)
+                name = jref(g['job']) if g['job'] and g['job'] != j['id'] else E(g['label'])
+                rows.append(f'{name}{count} <i>({tool}{crane})</i>')
+        if not rows:
+            return '<div class="first none"><p class="lbl">Remove first</p><p>Nothing: it can come straight off.</p></div>'
+        return (f'<div class="first{" long" if len(rows) > 6 else ""}"><p class="lbl">Remove first, in this order</p><ol>'
+                + ''.join(f'<li>{r}</li>' for r in rows) + '</ol></div>')
+
     def removal_steps(j):
         s = []
-        if j['jack']:
-            s.append(f'Jack that corner clear ({kbd("4")}, then {kbd("E")} at the axle end)'
-                     + ('.' if j['id'] == 'wheels' else ' and take the wheel off.'))
-        if j['beforeBody']:
-            s.append('Take the ' + ', '.join(b.lower() for b in j['beforeBody']) + ' off first.')
-        elif j['bonnet']:
-            s.append('Open the bonnet: left click it.')
-        bj = [b for b in j['before'] if not (j['jack'] and b['job'] == 'wheels')]
-        if bj:
-            if j['id'] == 'engine':
-                s.append('Strip the engine of everything hung on it: ' + ', '.join(jref(b['job']) for b in bj) + '.')
-            else:
-                s.append('Take off first: ' + ', '.join(jref(b['job']) for b in bj) + '.')
+        if j['removeFirst']:
+            s.append(f'Work down the <b>Remove first</b> list above, in its order: {len(j["removeSteps"])} '
+                     f'{"thing" if len(j["removeSteps"]) == 1 else "things"} before this part is free.')
         many = len(j['parts']) > 1
         where = ' Lie down or use the creeper to reach it.' if not j['bonnet'] and not j['jack'] and j['id'] not in ('wheels',) else ''
         if j['fixing'] == 'bolts':
@@ -372,7 +396,7 @@ def main(root):
                 badges.append('<span class="badge">2 hands</span>')
             tool = f'{E(j["toolName"])} {kbd(j["toolKey"])}'
             fix = {'bolts': 'bolts', 'screws': 'screws'}.get(j['fixing'], 'by hand')
-            nfix = f'{j["bolts"]} {fix}' if j['fixing'] in ('bolts', 'screws') else 'By hand'
+            nfix = f'{j["bolts"]} {fix[:-1] if j["bolts"] == 1 else fix}' if j['fixing'] in ('bolts', 'screws') else 'By hand'
             each = f' each, &times;{len(j["parts"])}' if len(j['parts']) > 1 else ''
             add(cid, f'''<header class="job-h"><span class="job-no">Job {j["number"]}</span><h3>{E(j["title"])}</h3>
               <div class="badges">{"".join(badges)}</div></header>
@@ -380,7 +404,17 @@ def main(root):
               <div><dt>Torque</dt><dd class="nm">{str(j["torque"]) + " Nm" if j["torque"] else "&ndash;"}</dd></div>
               <div><dt>Weight</dt><dd>{j["mass"]:g} kg</dd></div></dl>''',
                 brk=True, anchor='job-' + jid, keep=True)
-            add(cid, figure('job_' + jid, f'Fig. {j["number"]} &nbsp;Where it sits.', 'loc'))
+            pins = (callouts.get('job_' + jid) or {}).get('pins') or []
+            nb = j['bolts']
+            what = 'screw' if j['fixing'] == 'screws' else 'bolt'
+            if pins and j['fixing'] in ('bolts', 'screws'):
+                cap = (f'Fig. {j["number"]} &nbsp;Where it sits. '
+                       + (f'Its fixing {what} is ringed' if nb == 1 else f'Its {nb} fixing {what}s are ringed')
+                       + (' (dashed: on the far side)' if any(not s for _, _, s in pins) else '') + '.')
+            else:
+                cap = f'Fig. {j["number"]} &nbsp;Where it sits.' + (' It has no fixings: it lifts off by hand.' if j['fixing'] == 'hand' else '')
+            add(cid, figure('job_' + jid, cap, 'loc', pins=pins))
+            add(cid, remove_first(j))
             if j['about']:
                 add(cid, f'<p class="about">{E(j["about"])}</p>')
             add(cid, '<h4>Taking it off</h4>', keep=True)

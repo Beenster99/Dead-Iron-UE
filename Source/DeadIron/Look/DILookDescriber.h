@@ -18,6 +18,9 @@ public:
 	static void Say(const APlayerController* PC);
 	// The line for a thing (a truck with the part looked at, or any actor), "" if it isn't one to say.
 	static FString LineFor(const AActor* A, FName Part = NAME_None);
+	// What the local player's look met last frame (on foot, within reach), or null: the hints for where the
+	// player stands ask it (Kit/DIKitComponent's "the driver's door is on its left", Radio's CB set).
+	static const AActor* LastSeen();
 	// How far a thing may be and still be said (cm).
 	static constexpr float Reach = 350.f;
 };

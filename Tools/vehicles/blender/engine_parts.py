@@ -287,6 +287,197 @@ def bonnet_floor(v, lo, hi):
     return low
 
 
+def body_triangles(kind, names=("fixed", "shell")):
+    """Her frame's and body's triangles as assembled (vehicle.json's frame): what a part must hang clear of."""
+    import struct
+    data = open(os.path.join(VEH, kind, kind + "_assembled.glb"), "rb").read()
+    n = struct.unpack("<I", data[12:16])[0]
+    j = json.loads(data[20:20 + n])
+    off = 20 + n
+    blob = data[off + 8:off + 8 + struct.unpack("<I", data[off:off + 4])[0]]
+
+    def turn(q, v):
+        x, y, z, w = q
+        tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
+        return (v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx))
+
+    out = []
+
+    def visit(i, at, q):
+        nd = j["nodes"][i]
+        t = turn(q, nd.get("translation", [0, 0, 0]))
+        at2 = (at[0] + t[0], at[1] + t[1], at[2] + t[2])
+        x1, y1, z1, w1 = q
+        x2, y2, z2, w2 = nd.get("rotation", [0, 0, 0, 1])
+        q2 = (w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+              w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2)
+        if "mesh" in nd and (nd.get("name") in names if names else nd.get("name") not in ("fuelLine", "tankGauze", "fuelPump")):
+            for pr in j["meshes"][nd["mesh"]]["primitives"]:
+                a = j["accessors"][pr["attributes"]["POSITION"]]
+                bv = j["bufferViews"][a["bufferView"]]
+                o, st = bv.get("byteOffset", 0) + a.get("byteOffset", 0), bv.get("byteStride", 12)
+                vs = []
+                for k in range(a["count"]):
+                    r = turn(q2, struct.unpack_from("<3f", blob, o + k * st))
+                    vs.append((at2[0] + r[0], at2[1] + r[1], at2[2] + r[2]))
+                ia = j["accessors"][pr["indices"]]
+                iv = j["bufferViews"][ia["bufferView"]]
+                io = iv.get("byteOffset", 0) + ia.get("byteOffset", 0)
+                fmt, sz = {5121: ("B", 1), 5123: ("H", 2), 5125: ("I", 4)}[ia["componentType"]]
+                idx = [struct.unpack_from("<" + fmt, blob, io + k * sz)[0] for k in range(ia["count"])]
+                out.extend((vs[idx[k]], vs[idx[k + 1]], vs[idx[k + 2]]) for k in range(0, len(idx) - 2, 3))
+        for c in nd.get("children", []):
+            visit(c, at2, q2)
+
+    for i in j["scenes"][0]["nodes"]:
+        visit(i, (0, 0, 0), (0, 0, 0, 1))
+    return out
+
+
+def heights_at(tris, x, z):
+    """Every height (m) at which her surfaces cross the upright line at (x, z), highest first."""
+    ys = []
+    for a, b, c in tris:
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if abs(d) < 1e-12:
+            continue
+        u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / d
+        v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / d
+        if u < 0 or v < 0 or u + v > 1:
+            continue
+        ys.append(a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]))
+    return sorted(ys, reverse=True)
+
+
+def crossings(tris, a, b, axis):
+    """Where her surfaces cross the line along `axis` (0 x, 1 y, 2 z) through the other two coordinates (a, b),
+    in order."""
+    o = [i for i in range(3) if i != axis]
+    out = []
+    for t in tris:
+        p = [(v[o[0]], v[o[1]]) for v in t]
+        d = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1])
+        if abs(d) < 1e-12:
+            continue
+        u = ((a - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (b - p[0][1])) / d
+        v = ((p[1][0] - p[0][0]) * (b - p[0][1]) - (a - p[0][0]) * (p[1][1] - p[0][1])) / d
+        if u < 0 or v < 0 or u + v > 1:
+            continue
+        out.append(t[0][axis] + u * (t[1][axis] - t[0][axis]) + v * (t[2][axis] - t[0][axis]))
+    return sorted(out)
+
+
+def near_tri(p, t):
+    """The distance from p to triangle t."""
+    a, b, c = t
+    ab, ac, ap = sub(b, a), sub(c, a), sub(p, a)
+    d1, d2 = dot(ab, ap), dot(ac, ap)
+    if d1 <= 0 and d2 <= 0:
+        return length(ap)
+    bp = sub(p, b)
+    d3, d4 = dot(ab, bp), dot(ac, bp)
+    if d3 >= 0 and d4 <= d3:
+        return length(bp)
+    cp = sub(p, c)
+    d5, d6 = dot(ab, cp), dot(ac, cp)
+    if d6 >= 0 and d5 <= d6:
+        return length(cp)
+    vc = d1 * d4 - d3 * d2
+    if vc <= 0 and d1 >= 0 and d3 <= 0:
+        v = d1 / (d1 - d3)
+        return length(sub(p, add(a, mul(ab, v))))
+    vb = d5 * d2 - d1 * d6
+    if vb <= 0 and d2 >= 0 and d6 <= 0:
+        w = d2 / (d2 - d6)
+        return length(sub(p, add(a, mul(ac, w))))
+    va = d3 * d6 - d5 * d4
+    if va <= 0 and (d4 - d3) >= 0 and (d5 - d6) >= 0:
+        w = (d4 - d3) / ((d4 - d3) + (d5 - d6))
+        return length(sub(p, add(b, mul(sub(c, b), w))))
+    den = 1.0 / (va + vb + vc)
+    v, w = vb * den, vc * den
+    return length(sub(p, add(a, add(mul(ab, v), mul(ac, w)))))
+
+
+def ways_out(tris, p, reach=1.0):
+    """How many of 48 directions from p get `reach` clear of her surfaces."""
+    near = [t for t in tris if all(min(v[k] for v in t) - reach < p[k] < max(v[k] for v in t) + reach for k in range(3))]
+    n = 0
+    for az in range(0, 360, 30):
+        for el in (-30, 0, 30, 60):
+            d = (math.cos(math.radians(el)) * math.cos(math.radians(az)), math.sin(math.radians(el)),
+                 math.cos(math.radians(el)) * math.sin(math.radians(az)))
+            blocked = False
+            for t in near:
+                e1, e2 = sub(t[1], t[0]), sub(t[2], t[0])
+                h = cross(d, e2)
+                det = dot(e1, h)
+                if abs(det) < 1e-12:
+                    continue
+                sv = sub(p, t[0])
+                u = dot(sv, h) / det
+                if u < 0 or u > 1:
+                    continue
+                q = cross(sv, e1)
+                v = dot(d, q) / det
+                if v < 0 or u + v > 1:
+                    continue
+                tt = dot(e2, q) / det
+                if 0.03 < tt < reach:
+                    blocked = True
+                    break
+            n += 0 if blocked else 1
+    return n
+
+
+def near_above(tris, c):
+    return [t for t in tris if min(v[0] for v in t) <= c[0] <= max(v[0] for v in t) and min(v[2] for v in t) <= c[2] <= max(v[2] for v in t)]
+
+
+def beside_tank(kind, f, x, z, side):
+    """Where her tank's sediment trap stands: BESIDE her tank on the chassis, never under it (0.8.0, the person:
+    "the sediment could be next to the tank, but not underneath it"). Her tank is found under its filler f from
+    her assembled frame and body: its skin above and below (x, z), its inner side across at its middle height,
+    its ends along. Tried in turn: against its inner side (towards her frame), off its ends, against its outer side;
+    the first whose head and bowl keep clear of her, with nothing of hers just over it, and that can be seen and
+    reached (ways out) is taken.
+    Returns (trap's head centre c, the point on the tank or frame its bracket goes to), or None."""
+    tris = body_triangles(kind)
+    every = body_triangles(kind, None)   # (all of her for the ways out: her wheels, sides and parts too)
+    ys = [y for y in heights_at(tris, x, z) if f[1] - 0.9 < y < f[1] + 0.02 and y > 0.15]
+    if not ys:
+        return None
+    bot, top = min(ys), max(ys)
+    ym = bot + 0.45 * (top - bot)
+    cands = []
+    inner = [cx for cx in crossings(tris, ym, z, 0) if (cx - x) * side < -0.02]
+    if inner:
+        ix = max(inner) if side > 0 else min(inner)
+        cands.append(((ix - side * 0.045, ym, z), (ix, ym + 0.016, z)))
+    along = crossings(tris, x, ym - 0.06, 2)
+    # (Off each end, nearest first: the first clear of her and with nothing over it is past the tank's end.)
+    for e in sorted((cz for cz in along if z < cz < z + 1.2), key=lambda cz: cz - z):
+        cands.append(((x, ym, e + 0.045), (x, ym + 0.016, e)))
+    for e in sorted((cz for cz in along if z - 1.2 < cz < z), key=lambda cz: z - cz):
+        cands.append(((x, ym, e - 0.045), (x, ym + 0.016, e)))
+    outer = [cx for cx in crossings(tris, ym, z, 0) if (cx - x) * side > 0.02]
+    if outer:
+        ox = min(outer) if side > 0 else max(outer)
+        cands.append(((ox + side * 0.045, ym, z), (ox, ym + 0.016, z)))
+    for c, to in cands:
+        pts = [add(c, (0, 0.016, 0)), add(c, (0, -0.035, 0)), add(c, (0, -0.07, 0))]
+        near = [t for t in tris if all(min(v[k] for v in t) - 0.1 < c[k] < max(v[k] for v in t) + 0.1 for k in range(3))]
+        if any(near_tri(q, t) < 0.03 for q in pts for t in near):
+            continue
+        # (Nothing of hers straight over it: that is under her tank, or in it.)
+        if any(c[1] < y < c[1] + 0.2 for y in heights_at(near_above(tris, c), c[0], c[2])):
+            continue
+        # (Its drain nut and the fuel line's union on its head both seen and reached from beside her.)
+        if ways_out(every, add(c, (0, -0.07, 0)), 1.5) >= 6 and ways_out(every, add(c, (-side * 0.03, 0.01, 0)), 1.5) >= 6:
+            return c, to
+    return None
+
+
 def layout(kind, v, sim, works):
     P = {p["id"]: p for p in v["parts"]}
     E = P["engine"]
@@ -313,7 +504,7 @@ def layout(kind, v, sim, works):
     boxes = [(p["id"], p["bounds"]["min"], p["bounds"]["max"]) for p in v["parts"]
              if p.get("bounds") and not p.get("addon") and p["id"].startswith(solid)]
     return dict(P=P, boxes=boxes, lo=lo, hi=hi, cx=cx, w=w, cyls=cyls, petrol=petrol, s=s, rlo=rlo, rhi=rhi, fan=fan, chg=chg,
-                lift=lift, intake=intake, filler=filler, ep=E["pivot"], cap=bonnet_floor(v, E["bounds"]["min"], E["bounds"]["max"]))
+                lift=lift, intake=intake, filler=filler, kind=kind, ep=E["pivot"], cap=bonnet_floor(v, E["bounds"]["min"], E["bounds"]["max"]))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -457,7 +648,14 @@ def tank_gauze(L):
     s = L["s"]
     f = L["filler"]
     side = 1 if f[0] >= 0 else -1
-    c = (f[0] - side * 0.16, max(0.42, f[1] - 0.48), f[2] + 0.05)
+    x, z = f[0] - side * 0.16, f[2] + 0.05
+    # Beside her tank on the chassis, its bracket to the tank (0.8.0: 48 cm under the filler was inside the tank on
+    # the Ranger, Surveyor and Carrier, so it and the fuel line's bolt were hidden; then under the tank, which the
+    # person thought daft).
+    at = beside_tank(L["kind"], f, x, z, side)
+    if at is None:
+        raise SystemExit("%s: nowhere beside her tank for its sediment trap" % L["kind"])
+    c, to = at
     p = Part("tankGauze", "Tank gauze", c, 0.6, on=[], opened=False)
     up = (0, 1, 0)
     # The cast head bolted under the tank, the glass bowl, its clamp and the gauze inside the glass.
@@ -467,6 +665,9 @@ def tank_gauze(L):
     p.add(beam("raw_steel", add(c, (0, -0.07, 0)), add(c, (0, 0.0, 0)), 0.005, 0.064, up=(1, 0, 0)))
     p.add(cyl("raw_steel", add(c, (0, -0.074, 0)), add(c, (0, -0.064, 0)), 0.008, hexa=True))
     p.add(cyl("raw_steel", add(c, (0, 0.026, 0)), add(c, (0, 0.034, 0)), 0.012, hexa=True))
+    # Its bracket: a flat strip from the head to her tank's side or end, where it is bolted.
+    if length(sub(to, add(c, (0, 0.016, 0)))) > 0.01:
+        p.add(beam("black_metal", add(c, (0, 0.016, 0)), to, 0.03, 0.006))
     p.bolts = [add(c, (0, -0.07, 0))]
     p.grip = add(c, (0, -0.03, 0))
     L["gauze_out"] = add(c, (-side * 0.03, 0.01, 0))

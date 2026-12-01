@@ -34,9 +34,12 @@ handbrake off, select the gear that takes her away from the headboard and give h
 
 ## Keeping her on
 
-A carried truck stays on while her own handbrake holds: on fairly level going. Lean the Carrier too far,
-or drive fast with the carried truck's handbrake off, and she slides off the deck. **Lashing points**
-strap her down whatever the lean.
+A carried truck stays on while her own handbrake holds, or while the winch hook is still on her: on
+fairly level going. Drive fast with neither holding her and she rolls back along the deck to the ramps
+folded up behind the tail, and rides there. Lean the Carrier too far without lashing points and she tips
+off over the low side. **Lashing points** strap her down whatever the lean.
+
+Her wheels turn as she goes up and down the ramps and along the deck.
 
 ## Hauling kits
 

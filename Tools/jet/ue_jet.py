@@ -1,0 +1,185 @@
+"""The jets' materials (the sandblaster's, the spray guns', the oil can's and the pressure washer's:
+Jet/DIJetFx, Docs/Workshop.md). They were the blast and paint rooms' until the rooms went (1 Dec 2026),
+and stay in /Game/Rooms so a PC that has them keeps them. Run in the editor (any time):
+
+    UnrealEditor-Cmd.exe G:\\Dev\\Dead-Iron-UE\\DeadIron.uproject -ExecutePythonScript="G:\\Dev\\Dead-Iron-UE\\Tools\\jet\\ue_jet.py" -unattended
+
+  /Game/Rooms/M_JetStreak   a jet's grit or paint droplets (Jet/DIJetFx, instanced cylinders along their
+                            flight): translucent, lit by the shed's lights through the volume, colour from
+                            each instance's custom data 0..2 and opacity from 3, soft across its width
+  /Game/Rooms/M_JetPuff     dust, overspray mist and water mist (instanced spheres): the same, soft to
+                            its rim and faded where it meets a wall or the floor (depth fade), so no hard
+                            edge shows
+  /Game/Rooms/M_JetPile     what comes off the work and piles up under it (Workshop/DISprayFx, Sim/Jet/
+                            Pile: instanced spheres squashed to low domes): opaque, grainy, rough, colour
+                            from custom data 0..2; a thin dusting (3 low) lets a little of the floor's
+                            dull show through its grain (dithered, so it stays opaque)
+
+Ends "[DeadIron] rooms assets PASS" or "[DeadIron] rooms assets FAILED: ...".
+"""
+import unreal
+
+ROOMS_DIR = "/Game/Rooms"
+asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+M = unreal.MaterialProperty
+problems = []
+
+
+def log(msg):
+    unreal.log("[DeadIron] rooms: " + msg)
+
+
+def try_set(obj, prop, value):
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as e:
+        unreal.log_warning("[DeadIron] rooms: couldn't set %s: %s" % (prop, e))
+        return False
+
+
+def enum(cls_name, *names):
+    cls = getattr(unreal, cls_name, None)
+    for n in names:
+        if cls is not None and hasattr(cls, n):
+            return getattr(cls, n)
+    return None
+
+
+def expr(m, cls, x, y, **props):
+    e = mel.create_material_expression(m, cls, x, y)
+    for k, v in props.items():
+        try_set(e, k, v)
+    return e
+
+
+def custom(m, x, y, code, inputs, out=None):
+    c = expr(m, unreal.MaterialExpressionCustom, x, y)
+    try_set(c, "code", code)
+    try_set(c, "output_type", out or unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    ins = []
+    for n in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    try_set(c, "inputs", ins)
+    return c
+
+
+def jet_material(name, soft_code, depth_fade):
+    path = ROOMS_DIR + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    m = asset_tools.create_asset(name, ROOMS_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mode = enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_NON_DIRECTIONAL", "TLM_VOLUMETRIC_PER_VERTEX_NON_DIRECTIONAL")
+    if mode is not None:
+        try_set(m, "translucency_lighting_mode", mode)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    try_set(m, "two_sided", False)
+    cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(4)]
+    normal = expr(m, unreal.MaterialExpressionVertexNormalWS, -1100, 520)
+    camera = expr(m, unreal.MaterialExpressionCameraVectorWS, -1100, 620)
+    c = custom(m, -650, 200, soft_code, ["R", "G", "B", "A", "N", "V"])
+    for k, n in enumerate(("R", "G", "B", "A")):
+        mel.connect_material_expressions(cd[k], "", c, n)
+    mel.connect_material_expressions(normal, "", c, "N")
+    mel.connect_material_expressions(camera, "", c, "V")
+    rgb = expr(m, unreal.MaterialExpressionComponentMask, -350, 100, r=True, g=True, b=True, a=False)
+    mel.connect_material_expressions(c, "", rgb, "")
+    a = expr(m, unreal.MaterialExpressionComponentMask, -350, 300, r=False, g=False, b=False, a=True)
+    mel.connect_material_expressions(c, "", a, "")
+    mel.connect_material_property(rgb, "", M.MP_BASE_COLOR)
+    if depth_fade:
+        df = expr(m, unreal.MaterialExpressionDepthFade, -150, 320)
+        try_set(df, "fade_distance_default", 25.0)
+        mel.connect_material_expressions(a, "", df, "Opacity")
+        mel.connect_material_property(df, "", M.MP_OPACITY)
+    else:
+        mel.connect_material_property(a, "", M.MP_OPACITY)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -350, 450, r=0.9), "", M.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        problems.append("%s wasn't saved" % path)
+    else:
+        log("%s built" % path)
+
+
+STREAK = "\n".join([
+    # A streak is a thin cylinder: solid where you look across its middle, fading to its sides, a little
+    # brighter than its colour (grit catches the light).
+    "float facing = saturate(abs(dot(normalize(N), normalize(V))));",
+    "float soft = facing * (2.0 - facing);",
+    "return float4(float3(R, G, B) * 1.15, saturate(A) * soft * 0.9);",
+])
+PUFF = "\n".join([
+    # A puff is a sphere: thick through its middle, nothing at its rim.
+    "float facing = saturate(dot(normalize(N), normalize(V)));",
+    "float soft = facing * facing * (3.0 - 2.0 * facing);",
+    "return float4(float3(R, G, B), saturate(A) * soft);",
+])
+
+
+PILE = "\n".join([
+    # Grit and dust in a heap: grainy (a fine speckle in its colour, from where it lies), and where
+    # it's only a dusting, holes in it (dithered, so it's opaque and casts no sort fight with the floor).
+    "float3 q = floor(P * 0.9);",
+    "float h = frac(sin(dot(q, float3(12.9898, 78.233, 37.719))) * 43758.5453);",
+    "float grain = 0.82 + 0.36 * h;",
+    "float keep = step(h * 0.85, saturate(A) + 0.15);",
+    "return float4(float3(R, G, B) * grain, keep);",
+])
+
+
+def pile_material():
+    name = "M_JetPile"
+    path = ROOMS_DIR + "/" + name
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    m = asset_tools.create_asset(name, ROOMS_DIR, unreal.Material, unreal.MaterialFactoryNew())
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
+    try_set(m, "used_with_instanced_static_meshes", True)
+    cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(4)]
+    wp = expr(m, unreal.MaterialExpressionWorldPosition, -1100, 520)
+    c = custom(m, -650, 200, PILE, ["R", "G", "B", "A", "P"])
+    for k, n in enumerate(("R", "G", "B", "A")):
+        mel.connect_material_expressions(cd[k], "", c, n)
+    mel.connect_material_expressions(wp, "", c, "P")
+    rgb = expr(m, unreal.MaterialExpressionComponentMask, -350, 100, r=True, g=True, b=True, a=False)
+    mel.connect_material_expressions(c, "", rgb, "")
+    a = expr(m, unreal.MaterialExpressionComponentMask, -350, 300, r=False, g=False, b=False, a=True)
+    mel.connect_material_expressions(c, "", a, "")
+    mel.connect_material_property(rgb, "", M.MP_BASE_COLOR)
+    mel.connect_material_property(a, "", M.MP_OPACITY_MASK)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -350, 450, r=0.95), "", M.MP_ROUGHNESS)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        problems.append("%s wasn't saved" % path)
+    else:
+        log("%s built" % path)
+
+
+def build():
+    unreal.EditorAssetLibrary.make_directory(ROOMS_DIR)
+    try:
+        pile_material()
+    except Exception as e:
+        problems.append("M_JetPile: %s" % e)
+    for name, code, fade in (("M_JetStreak", STREAK, False), ("M_JetPuff", PUFF, True)):
+        try:
+            jet_material(name, code, fade)
+        except Exception as e:
+            problems.append("%s: %s" % (name, e))
+    if problems:
+        for p in problems:
+            unreal.log_error("[DeadIron] rooms: " + p)
+        unreal.log_error("[DeadIron] rooms assets FAILED: " + "; ".join(problems))
+    else:
+        unreal.log("[DeadIron] rooms assets PASS")
+
+
+if __name__ == "__main__":
+    build()

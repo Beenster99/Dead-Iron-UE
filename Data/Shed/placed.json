@@ -35,11 +35,6 @@
    "set": "upgrades",
    "tris": 984
   },
-  "blast_pot": {
-   "file": "Data/Shed/Models/blast_pot.glb",
-   "set": "shed",
-   "tris": 2020
-  },
   "body_press": {
    "file": "Data/Shed/Models/body_press.glb",
    "set": "shed",
@@ -59,11 +54,6 @@
    "file": "Data/Upgrades/Models/df_loop.glb",
    "set": "upgrades",
    "tris": 640
-  },
-  "door_boards": {
-   "file": "Data/Upgrades/Models/door_boards.glb",
-   "set": "upgrades",
-   "tris": 340
   },
   "engine_stand": {
    "file": "Data/Env/TorqueShed/Props/Blender/engine_stand.glb",
@@ -175,11 +165,6 @@
    "set": "shed",
    "tris": 192
   },
-  "paint_extractor": {
-   "file": "Data/Shed/Models/paint_extractor.glb",
-   "set": "shed",
-   "tris": 224
-  },
   "panel_kit": {
    "file": "Data/Upgrades/Models/panel_kit.glb",
    "set": "upgrades",
@@ -225,16 +210,6 @@
    "file": "Data/Washer/Models/pressure_washer.glb",
    "set": "washer",
    "tris": 8216
-  },
-  "room_blast_fittings": {
-   "file": "Data/Shed/Models/room_blast_fittings.glb",
-   "set": "shed",
-   "tris": 5072
-  },
-  "room_paint_fittings": {
-   "file": "Data/Shed/Models/room_paint_fittings.glb",
-   "set": "shed",
-   "tris": 4220
   },
   "rusted_wheel_rim_01": {
    "file": "build/shed/rusted_wheel_rim_01/rusted_wheel_rim_01.gltf",
@@ -1097,7 +1072,7 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      517.6,
+      609.6,
       1869.7,
       115
      ],
@@ -1511,122 +1486,6 @@
     },
     {
      "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomBlast",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomBlast"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room fittings",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "room_blast_fittings",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_blasting_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast pot",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blast_pot",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_blasting_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomPaint",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomPaint"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room fittings",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "room_paint_fittings",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_paint_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint extractor",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "paint_extractor",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_paint_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
      "cull": 8000,
      "group": "inside",
      "label": "fluorescent 1",
@@ -2024,7 +1883,7 @@
      "label": "fuel tank",
      "loc": [
       1111.2,
-      785.0,
+      800.0,
       5.2
      ],
      "on": "",
@@ -2171,46 +2030,6 @@
       "DIShelf",
       "DIShopShelf",
       "DIUpgrade_parts_racking",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "blast room boards",
-     "loc": [
-      -1045.0,
-      1869.2,
-      4.8
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "door_boards",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgradeNot_blasting_room",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "paint room boards",
-     "loc": [
-      -200.0,
-      1869.2,
-      4.8
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "door_boards",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgradeNot_paint_room",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2463,26 +2282,6 @@
      ],
      "name": "way out",
      "top": 320
-    },
-    {
-     "box": [
-      -1120.0,
-      1700,
-      -970.0,
-      1870.0
-     ],
-     "name": "way to the blast room",
-     "top": 250.0
-    },
-    {
-     "box": [
-      -275.0,
-      1700,
-      -125.0,
-      1870.0
-     ],
-     "name": "way to the paint room",
-     "top": 250.0
     }
    ],
    "floor": 5.0,
@@ -2548,42 +2347,6 @@
      ],
      "kind": "lamp",
      "lumens": 10000
-    },
-    {
-     "at": [
-      -940.0,
-      2040.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 5000.0
-    },
-    {
-     "at": [
-      -940.0,
-      2260.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 5000.0
-    },
-    {
-     "at": [
-      -200.0,
-      2040.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 9000.0
-    },
-    {
-     "at": [
-      -200.0,
-      2260.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 9000.0
     }
    ],
    "like": "estate",
@@ -3423,71 +3186,15 @@
     },
     {
      "centre": [
-      -1161.0,
-      1885.0,
-      305.0
+      0,
+      1885,
+      305
      ],
-     "label": "Barn back 0",
+     "label": "Barn back",
      "size": [
-      82.0,
-      30.0,
-      600.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -1045.0,
-      1885.0,
-      427.5
-     ],
-     "label": "Barn back 1",
-     "size": [
-      150.0,
-      30.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -622.5,
-      1885.0,
-      305.0
-     ],
-     "label": "Barn back 2",
-     "size": [
-      695.0,
-      30.0,
-      600.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      1885.0,
-      427.5
-     ],
-     "label": "Barn back 3",
-     "size": [
-      150.0,
-      30.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      538.5,
-      1885.0,
-      305.0
-     ],
-     "label": "Barn back 4",
-     "size": [
-      1327.0,
-      30.0,
-      600.0
+      2404,
+      30,
+      600
      ],
      "skin": "shed_wall"
     },
@@ -3530,146 +3237,6 @@
       2460,
       1260,
       20
-     ],
-     "skin": "shed_roof"
-    },
-    {
-     "centre": [
-      -940.0,
-      2147.0,
-      -9.0
-     ],
-     "label": "Blast room floor",
-     "size": [
-      498.0,
-      502.0,
-      30.0
-     ],
-     "skin": "yard_concrete"
-    },
-    {
-     "centre": [
-      -1182.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Blast room west wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -697.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Blast room east wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -940.0,
-      2392.5,
-      152.5
-     ],
-     "label": "Blast room back wall",
-     "size": [
-      496.0,
-      15.0,
-      357.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -940.0,
-      2150.0,
-      336.5
-     ],
-     "label": "Blast room roof",
-     "size": [
-      510.0,
-      520.0,
-      15.0
-     ],
-     "skin": "shed_roof"
-    },
-    {
-     "centre": [
-      -200.0,
-      2147.0,
-      -9.0
-     ],
-     "label": "Paint room floor",
-     "size": [
-      498.0,
-      502.0,
-      30.0
-     ],
-     "skin": "yard_concrete"
-    },
-    {
-     "centre": [
-      -442.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Paint room west wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      42.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Paint room east wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      2392.5,
-      152.5
-     ],
-     "label": "Paint room back wall",
-     "size": [
-      496.0,
-      15.0,
-      357.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      2150.0,
-      336.5
-     ],
-     "label": "Paint room roof",
-     "size": [
-      510.0,
-      520.0,
-      15.0
      ],
      "skin": "shed_roof"
     }
@@ -4443,7 +4010,7 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      517.6,
+      609.6,
       1869.7,
       115
      ],
@@ -4857,122 +4424,6 @@
     },
     {
      "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomBlast",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomBlast"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room fittings",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "room_blast_fittings",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_blasting_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast pot",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blast_pot",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_blasting_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomPaint",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomPaint"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room fittings",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "room_paint_fittings",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_paint_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint extractor",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "paint_extractor",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_paint_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
      "cull": 8000,
      "group": "inside",
      "label": "fluorescent 1",
@@ -5370,7 +4821,7 @@
      "label": "fuel tank",
      "loc": [
       1111.2,
-      785.0,
+      800.0,
       5.2
      ],
      "on": "",
@@ -5517,46 +4968,6 @@
       "DIShelf",
       "DIShopShelf",
       "DIUpgrade_parts_racking",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "blast room boards",
-     "loc": [
-      -1045.0,
-      1869.2,
-      4.8
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "door_boards",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgradeNot_blasting_room",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "paint room boards",
-     "loc": [
-      -200.0,
-      1869.2,
-      4.8
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "door_boards",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgradeNot_paint_room",
       "DIStands"
      ],
      "yaw": 180.0
@@ -5809,26 +5220,6 @@
      ],
      "name": "way out",
      "top": 320
-    },
-    {
-     "box": [
-      -1120.0,
-      1700,
-      -970.0,
-      1870.0
-     ],
-     "name": "way to the blast room",
-     "top": 250.0
-    },
-    {
-     "box": [
-      -275.0,
-      1700,
-      -125.0,
-      1870.0
-     ],
-     "name": "way to the paint room",
-     "top": 250.0
     }
    ],
    "floor": 5.0,
@@ -5894,42 +5285,6 @@
      ],
      "kind": "lamp",
      "lumens": 10000
-    },
-    {
-     "at": [
-      -940.0,
-      2040.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 5000.0
-    },
-    {
-     "at": [
-      -940.0,
-      2260.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 5000.0
-    },
-    {
-     "at": [
-      -200.0,
-      2040.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 9000.0
-    },
-    {
-     "at": [
-      -200.0,
-      2260.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 9000.0
     }
    ],
    "map": "/Game/Maps/Estate",
@@ -6767,71 +6122,15 @@
     },
     {
      "centre": [
-      -1161.0,
-      1885.0,
-      305.0
+      0,
+      1885,
+      305
      ],
-     "label": "Barn back 0",
+     "label": "Barn back",
      "size": [
-      82.0,
-      30.0,
-      600.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -1045.0,
-      1885.0,
-      427.5
-     ],
-     "label": "Barn back 1",
-     "size": [
-      150.0,
-      30.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -622.5,
-      1885.0,
-      305.0
-     ],
-     "label": "Barn back 2",
-     "size": [
-      695.0,
-      30.0,
-      600.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      1885.0,
-      427.5
-     ],
-     "label": "Barn back 3",
-     "size": [
-      150.0,
-      30.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      538.5,
-      1885.0,
-      305.0
-     ],
-     "label": "Barn back 4",
-     "size": [
-      1327.0,
-      30.0,
-      600.0
+      2404,
+      30,
+      600
      ],
      "skin": "shed_wall"
     },
@@ -6874,146 +6173,6 @@
       2460,
       1260,
       20
-     ],
-     "skin": "shed_roof"
-    },
-    {
-     "centre": [
-      -940.0,
-      2147.0,
-      -9.0
-     ],
-     "label": "Blast room floor",
-     "size": [
-      498.0,
-      502.0,
-      30.0
-     ],
-     "skin": "yard_concrete"
-    },
-    {
-     "centre": [
-      -1182.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Blast room west wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -697.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Blast room east wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -940.0,
-      2392.5,
-      152.5
-     ],
-     "label": "Blast room back wall",
-     "size": [
-      496.0,
-      15.0,
-      357.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -940.0,
-      2150.0,
-      336.5
-     ],
-     "label": "Blast room roof",
-     "size": [
-      510.0,
-      520.0,
-      15.0
-     ],
-     "skin": "shed_roof"
-    },
-    {
-     "centre": [
-      -200.0,
-      2147.0,
-      -9.0
-     ],
-     "label": "Paint room floor",
-     "size": [
-      498.0,
-      502.0,
-      30.0
-     ],
-     "skin": "yard_concrete"
-    },
-    {
-     "centre": [
-      -442.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Paint room west wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      42.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Paint room east wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      2392.5,
-      152.5
-     ],
-     "label": "Paint room back wall",
-     "size": [
-      496.0,
-      15.0,
-      357.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      2150.0,
-      336.5
-     ],
-     "label": "Paint room roof",
-     "size": [
-      510.0,
-      520.0,
-      15.0
      ],
      "skin": "shed_roof"
     }
@@ -7787,7 +6946,7 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      517.6,
+      609.6,
       1869.7,
       115
      ],
@@ -8201,122 +7360,6 @@
     },
     {
      "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomBlast",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomBlast"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast room fittings",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "room_blast_fittings",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_blasting_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "structure",
-     "label": "blast pot",
-     "loc": [
-      -940.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "blast_pot",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_blasting_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "marker": "DIRoomPaint",
-     "on": "",
-     "overlap_ok": false,
-     "prop": "",
-     "set": "marker",
-     "tags": [
-      "DIRoomPaint"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint room fittings",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": true,
-     "prop": "room_paint_fittings",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_paint_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "structure",
-     "label": "paint extractor",
-     "loc": [
-      -200.0,
-      2150.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "paint_extractor",
-     "set": "shed",
-     "tags": [
-      "DIUpgrade_paint_room"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
      "cull": 8000,
      "group": "inside",
      "label": "fluorescent 1",
@@ -8714,7 +7757,7 @@
      "label": "fuel tank",
      "loc": [
       1111.2,
-      785.0,
+      800.0,
       5.2
      ],
      "on": "",
@@ -8861,46 +7904,6 @@
       "DIShelf",
       "DIShopShelf",
       "DIUpgrade_parts_racking",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "blast room boards",
-     "loc": [
-      -1045.0,
-      1869.2,
-      4.8
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "door_boards",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgradeNot_blasting_room",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "paint room boards",
-     "loc": [
-      -200.0,
-      1869.2,
-      4.8
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "door_boards",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgradeNot_paint_room",
       "DIStands"
      ],
      "yaw": 180.0
@@ -9149,26 +8152,6 @@
      ],
      "name": "way out",
      "top": 320
-    },
-    {
-     "box": [
-      -1120.0,
-      1700,
-      -970.0,
-      1870.0
-     ],
-     "name": "way to the blast room",
-     "top": 250.0
-    },
-    {
-     "box": [
-      -275.0,
-      1700,
-      -125.0,
-      1870.0
-     ],
-     "name": "way to the paint room",
-     "top": 250.0
     }
    ],
    "floor": 5.0,
@@ -9233,42 +8216,6 @@
      ],
      "kind": "lamp",
      "lumens": 10000
-    },
-    {
-     "at": [
-      -940.0,
-      2040.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 5000.0
-    },
-    {
-     "at": [
-      -940.0,
-      2260.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 5000.0
-    },
-    {
-     "at": [
-      -200.0,
-      2040.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 9000.0
-    },
-    {
-     "at": [
-      -200.0,
-      2260.0,
-      300.0
-     ],
-     "kind": "lamp",
-     "lumens": 9000.0
     }
    ],
    "map": "/Game/Maps/Yard",
@@ -9752,222 +8699,10 @@
     "Drum 3",
     "Post",
     "Truck body",
-    "Truck wheel",
-    "Barn back"
-   ],
-   "shell": [
-    {
-     "centre": [
-      -1161.0,
-      1885.0,
-      305.0
-     ],
-     "label": "Barn back 0",
-     "size": [
-      82.0,
-      30.0,
-      600.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -1045.0,
-      1885.0,
-      427.5
-     ],
-     "label": "Barn back 1",
-     "size": [
-      150.0,
-      30.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -622.5,
-      1885.0,
-      305.0
-     ],
-     "label": "Barn back 2",
-     "size": [
-      695.0,
-      30.0,
-      600.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      1885.0,
-      427.5
-     ],
-     "label": "Barn back 3",
-     "size": [
-      150.0,
-      30.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      538.5,
-      1885.0,
-      305.0
-     ],
-     "label": "Barn back 4",
-     "size": [
-      1327.0,
-      30.0,
-      600.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -940.0,
-      2147.0,
-      -9.0
-     ],
-     "label": "Blast room floor",
-     "size": [
-      498.0,
-      502.0,
-      30.0
-     ],
-     "skin": "yard_concrete"
-    },
-    {
-     "centre": [
-      -1182.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Blast room west wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -697.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Blast room east wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -940.0,
-      2392.5,
-      152.5
-     ],
-     "label": "Blast room back wall",
-     "size": [
-      496.0,
-      15.0,
-      357.0
-     ],
-     "skin": "shed_wall"
-    },
-    {
-     "centre": [
-      -940.0,
-      2150.0,
-      336.5
-     ],
-     "label": "Blast room roof",
-     "size": [
-      510.0,
-      520.0,
-      15.0
-     ],
-     "skin": "shed_roof"
-    },
-    {
-     "centre": [
-      -200.0,
-      2147.0,
-      -9.0
-     ],
-     "label": "Paint room floor",
-     "size": [
-      498.0,
-      502.0,
-      30.0
-     ],
-     "skin": "yard_concrete"
-    },
-    {
-     "centre": [
-      -442.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Paint room west wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      42.5,
-      2147.0,
-      152.5
-     ],
-     "label": "Paint room east wall",
-     "size": [
-      15.0,
-      504.0,
-      355.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      2392.5,
-      152.5
-     ],
-     "label": "Paint room back wall",
-     "size": [
-      496.0,
-      15.0,
-      357.0
-     ],
-     "skin": "booth_wall"
-    },
-    {
-     "centre": [
-      -200.0,
-      2150.0,
-      336.5
-     ],
-     "label": "Paint room roof",
-     "size": [
-      510.0,
-      520.0,
-      15.0
-     ],
-     "skin": "shed_roof"
-    }
+    "Truck wheel"
    ],
    "skins": {
+    "Barn back": "shed_wall",
     "Barn east": "shed_wall",
     "Barn roof": "shed_roof",
     "Barn west": "shed_wall",

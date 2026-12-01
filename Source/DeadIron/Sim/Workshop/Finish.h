@@ -112,7 +112,6 @@ struct FinishTuning
 	double MaxPaintRust = 0.2;    // Torque Shed: too rusty to paint above this
 	double PrimerBonus = 0.08;
 	double LacquerBonus = 0.06;
-	double BoothFinish = 0.12;    // a spray booth: no dust in the wet paint
 	double HandCoat = 0.82;       // a coat with no score sent (a test's)
 	double BlastClean = 0.9;      // a blast this good leaves no rust at all
 	double FlashAfter = 20 * 60;  // seconds bare steel stands before it starts to flash-rust
@@ -128,7 +127,6 @@ struct Job
 	std::string Finish;           // Paint: gloss .. patina; Coat: clear .. enamel_silver
 	double Quality = 0;           // the spray or blast job's score, 0 .. 1 (0: none, a hand coat)
 	double Runs = 0;              // how much ran (paint) or was over-blasted (blast)
-	bool bBooth = false;          // done in the spray booth / blast cabinet
 };
 
 // "" or why it won't go on: too rusty, already in primer, already that colour, lacquer over primer...
@@ -141,16 +139,21 @@ void Weather(PartFinish& F, double Dt, const FinishTuning& T = FinishTuning());
 std::string JobWord(double Q, double Overdone = 0);
 
 // When a pass finishes a part as a whole, by itself: the share of the part done. Blasting at 80 % (the
-// person, 1 Dec 2026: "the object should auto complete at 80% coverage"); priming and painting at 90 %.
+// person, 1 Dec 2026: "the object should auto complete at 80% coverage"), and priming and painting the same
+// (the person, 1 Dec 2026: "please make the priming and painting have an auto complete on 80% like the
+// sandblasting").
 constexpr double BlastAutoDone = 0.8;
-constexpr double SprayAutoDone = 0.9;
+constexpr double SprayAutoDone = 0.8;
 inline double AutoDoneShare(EAct A) { return A == EAct::Blast ? BlastAutoDone : SprayAutoDone; }
-// A blast's score once it finishes by itself: 80 % covered counts as all of it (the rest is cleaned off
-// with it), so a blast finished at the mark leaves no rust behind. Others keep their own score.
+// A pass's score once it finishes by itself: the mark covered counts as all of it (the rest is done with it).
+// A blast at the mark leaves no rust behind; a primer or paint coat keeps what its runs and dry spray cost
+// it, scaled up from the share it reached (its score is the share covered times its finish), so a clean coat
+// finished at the mark scores as whole. Short of the mark, and a lacquer coat, keep their own score.
 inline double AutoDoneQuality(EAct A, double Share, double Q)
 {
-	if (A != EAct::Blast || Share < BlastAutoDone) return Q;
-	return std::max(Q, std::min(1.0, Share / BlastAutoDone));
+	if (A == EAct::Coat || Share < AutoDoneShare(A)) return Q;
+	if (A == EAct::Blast) return std::max(Q, std::min(1.0, Share / BlastAutoDone));
+	return std::max(Q, std::min(1.0, Q / SprayAutoDone));
 }
 
 // How the paintable slots are drawn: colour, metal, roughness, and the rust and bare steel showing

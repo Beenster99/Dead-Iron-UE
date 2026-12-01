@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, blasting room, paint room, wash bay, hose, pressure washer
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, wash bay, hose, pressure washer
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -49,8 +49,6 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Hardstanding** | £1800 | Concrete across the whole front of the shed, flush with the yard: firm in any weather, it never ruts or bogs |
 | **Overhead travelling hoist** | £2500 | The hoist on its bridge, which runs the length of the shed, and its remote ([[overhead-hoist]]). Until it is bought the remote's cradle is empty |
 | **Inspection pit** | £3000 | The pit in the truck bay opened up ([[shed]]). Until then it is covered in chequer plate |
-| **Blasting room** | £4000 | The blast room behind the back wall opened up ([[blast-and-paint-rooms]]). Until then its doorway is boarded |
-| **Paint room** | £4000 | The paint room opened up (needs the blasting room; [[blast-and-paint-rooms]]) |
 | **Base CB with a tall aerial** | £500 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
 | **Direction-finding loop** | £800 | Call-ins' wedges and the cabs' bearings half as wide (needs the base CB) |
 | **Wall map** | £150 | Every job not yet found is plotted on your map in green, where its call-in and bearings agree |

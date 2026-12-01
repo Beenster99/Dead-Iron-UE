@@ -119,9 +119,8 @@ What the paint tools use up is kept in one place for the whole team: the shed's 
   last of a tin still goes on (two players racing for it both finish).
 - **A new game** starts with nothing on the shelf (`supplies.start` is empty): no free supplies (the
   person, 2026-11-29). The first tin of primer is bought from the purse.
-- **Where it hooks in.** Agreed with the paint rooms thread (2026-11-29): the rooms keep no amounts.
-  `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck` after the room's own check (the
-  room's refusal comes first), and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
+- **Where it hooks in.** The shelf is the only store (the blast and paint rooms, which kept no amounts,
+  went on 1 Dec 2026). `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck`, and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
   job has gone on, adding what is left to the words said.
 - **Co-op and the save.** The host keeps the shelf and sends each player's machine a copy when it
   changes (`UDIShopHands::ClientShelf`). It is in the save's `shop` section as `supply|name|amount`

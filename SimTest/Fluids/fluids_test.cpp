@@ -246,6 +246,30 @@ int main()
 			const double R = std::sqrt(P.X * P.X + P.Z * P.Z);
 			return Vec{P.X / R * 2.4, 0, P.Z / R * 2.4};
 		}), "the dipstick's ring: a round tube, all facing out");
+
+		// The open neck: its rim faces out and up, its bore faces in toward the axis, its floor up, deep down.
+		Geo NeckRim, Throat;
+		NeckShape(3.5, 4.2, 2.4, 24, NeckRim, Throat);
+		bool BoreIn = true, FloorUp = true, RimOut = true;
+		double Lowest = 1e9, Highest = -1e9;
+		for (size_t i = 0; i < Throat.P.size(); ++i)
+		{
+			const Vec &P = Throat.P[i], &Nn = Throat.N[i];
+			Lowest = std::min(Lowest, P.Z);
+			if (P.Z < 1e-9 && std::hypot(P.X, P.Y) < 3.49) FloorUp = FloorUp && Nn.Z > 0.99;
+			else if (std::fabs(std::hypot(P.X, P.Y) - 3.5) < 1e-9 && P.Z > 0.01 && P.Z < 2.1) BoreIn = BoreIn && (P.X * Nn.X + P.Y * Nn.Y) < 0.0;
+		}
+		for (size_t i = 0; i < NeckRim.P.size(); ++i)
+		{
+			const Vec &P = NeckRim.P[i], &Nn = NeckRim.N[i];
+			Highest = std::max(Highest, P.Z);
+			if (std::fabs(std::hypot(P.X, P.Y) - 4.2) < 1e-9 && P.Z < 2.0) RimOut = RimOut && (P.X * Nn.X + P.Y * Nn.Y) > 0.0;
+		}
+		SIMTEST_CHECK(!Throat.Empty() && !NeckRim.Empty(), "the neck has a rim and a throat");
+		SIMTEST_CHECK(BoreIn, "its bore faces in: you look down into a hole, not at a flat top");
+		SIMTEST_CHECK(FloorUp && std::fabs(Lowest) < 1e-9, "its floor is at the bottom, facing up");
+		SIMTEST_NEAR(Highest, 2.4, 1e-9, "its rim stands its height over the floor");
+		SIMTEST_CHECK(RimOut, "its rim's outside faces out");
 	}
 	return SimTest::Finish("fluids_test");
 }

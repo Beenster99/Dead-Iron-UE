@@ -14,13 +14,15 @@
 #include "Shop/DIShopSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
+#include "Workshop/DISprayFx.h"
 #include "Workshop/DIWorkshopHands.h"
 #include "Workshop/DIWorkshopLook.h"
 
 namespace DIBlasterTestDetail
 {
 const TCHAR* BlasterTag = TEXT("blaster");
-constexpr double BlasterMostSeconds = 300.0;
+constexpr double BlasterMostSeconds = 720.0;
+constexpr double WorkMostSeconds = 150.0;   // (blasting, priming or painting the wing all over)
 constexpr double LongestOn = 4.0;      // (no hold in the steps is longer than 2.5 s)
 constexpr double SilentAfter = 0.7;    // (its loop fades out in 0.12 s)
 } // namespace DIBlasterTestDetail
@@ -104,7 +106,12 @@ void ADIBlasterTest::Tap(EDIKey K)
 
 void ADIBlasterTest::HostSetUp()
 {
-	// (Nothing to put on the shelf: grit is endless.)
+	// (Nothing to put on the shelf for the blaster: grit is endless. Primer and red paint for the wing.)
+	if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this))
+	{
+		if (Shop->Supplies().Have("primer") < 20.0) Shop->HostSetSupply(TEXT("primer"), 50.0);
+		if (Shop->Supplies().Have("paint0") < 20.0) Shop->HostSetSupply(TEXT("paint0"), 50.0);
+	}
 	// A Ranger's rear wing (8 kg, Dead Iron's paint and rust on it) on the floor in front of each player.
 	UStaticMesh* Mesh = ADITruck::PartMeshOf(TEXT("Ranger"), TEXT("rearWingL"));
 	if (!Mesh) return Fail(TEXT("blaster"), TEXT("no Ranger rearWingL mesh under /Game/Vehicles/Ranger (Tools/vehicles/ue_import_vehicles.py)"));
@@ -190,6 +197,16 @@ void ADIBlasterTest::Watch(float Dt)
 		if (W.On > LongestOn) return Fail(TEXT("watch"), FString::Printf(TEXT("%s blaster has been going %.1f s: left on after they let go"), *Who, W.On));
 		if (W.Off > SilentAfter && H->LoopSounding()) return Fail(TEXT("watch"), FString::Printf(TEXT("%s blaster stopped %.1f s ago but its sound goes on"), *Who, W.Off));
 		if (W.bRemote && W.Starts > 0) bGuestSeen = true;
+		// The other player's wing held up as this machine draws it: in front of their eyes, not at their hip.
+		if (W.bRemote && H->WorkHolding())
+		{
+			FString Why;
+			if (HeldUpRight(H, Why)) bGuestHeldUp = true;
+			else if (H->HoldDistNow() > 0.f && W.Off > 3.0 && !bGuestHeldUp)
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("DI TEST waiting blaster:watch: the other player's part: %s"), *Why);
+			}
+		}
 	}
 }
 
@@ -268,13 +285,185 @@ void ADIBlasterTest::Drive()
 		Pass(TEXT("switch"));
 		Next();
 		return;
-	case 6:   // a while quiet, for the other machine's watch to see it stay off
+	case 6:   // pickup: hands, a click at the wing
+		if (StepAge < 0.5) return;
+		if (!LookAt(Target.Get(), 55.f)) return Fail(TEXT("pickup"), TEXT("no room to stand by the wing"));
+		Tap(EDIKey::Work);
+		Next();
+		return;
+	case 7:
+		if (StepAge < 1.0) return;
+		if (H->Carrying() != Target.Get()) return Fail(TEXT("pickup"), FString::Printf(TEXT("a click at the wing didn't pick it up (prompt: %s)"), *H->PromptNow().Replace(TEXT("\n"), TEXT(" / "))));
+		Pass(TEXT("pickup"));
+		Tap(EDIKey::Hot8);
+		Next();
+		return;
+	case 8:   // hold-up: the blaster out with it, the wing in front of the eyes
+	{
+		if (StepAge < 1.5) return;
+		if (H->Tool() != EDIWorkTool::Blaster) return Fail(TEXT("hold-up"), TEXT("the 8 key with the wing in hand didn't bring the blaster out"));
+		if (H->Carrying() != Target.Get() || !H->WorkHolding()) return Fail(TEXT("hold-up"), TEXT("the blaster came out but the wing isn't held up (dropped?)"));
+		FString Why;
+		if (!HeldUpRight(H, Why)) return Fail(TEXT("hold-up"), Why);
+		Pass(FString::Printf(TEXT("hold-up (%.0f cm off)"), H->HoldDistNow()));
+		TurnedFrom = Target->GetActorQuat();
+		H->TurnHeld(90.f, 0.f);
+		Next();
+		return;
+	}
+	case 9:   // turn
+	{
+		if (StepAge < 0.6) return;
+		const float Deg = FMath::RadiansToDegrees(TurnedFrom.AngularDistance(Target->GetActorQuat()));
+		if (Deg < 60.f) return Fail(TEXT("turn"), FString::Printf(TEXT("turned 90 degrees, the wing turned %.0f"), Deg));
+		FString Why;
+		if (!HeldUpRight(H, Why)) return Fail(TEXT("turn"), TEXT("turned, it fell out of the hold: ") + Why);
+		Pass(FString::Printf(TEXT("turn (%.0f degrees)"), Deg));
+		UpAt = Target->GetActorLocation();
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 20.f, 0.f));
+		Next();
+		return;
+	}
+	case 10:   // aim: looking across moves the aim, not the wing
+	{
+		if (StepAge < 0.6) return;
+		const double Moved = FVector::Dist(UpAt, Target->GetActorLocation());
+		if (Moved > 15.0) return Fail(TEXT("aim"), FString::Printf(TEXT("looking 20 degrees across moved the wing %.0f cm with the view"), Moved));
+		Pass(FString::Printf(TEXT("aim (the wing moved %.1f cm)"), Moved));
+		Sweep = WorkTime = 0.0;
+		WorkFrames = Turns = 0;
+		Next();
+		return;
+	}
+	case 11:   // blast-all: it finishes itself at 80 % bare
+	{
+		ADILoosePart* L = Target.Get();
+		if (!Work(1.f / 60.f, TEXT("blast-all"), [L]() { return L && L->Finish().bBlasted && L->Finish().Rust < 0.01f; }, WorkMostSeconds)) return;
+		const double Fps = WorkTime > 0.0 ? WorkFrames / WorkTime : 0.0;
+		if (Fps < 59.0 && Mode == EMode::Solo) return Fail(TEXT("blast-all"), FString::Printf(TEXT("%.0f fps while blasting a part held up (60 wanted)"), Fps));
+		Pass(FString::Printf(TEXT("blast-all (%.0f s, %d turns, %.0f%% bare on the map, %.0f fps)"), WorkTime, Turns, L->WorkShare(DeadIronWorkshop::EAct::Blast) * 100.0, Fps));
+		// What came off it lies under it (the clip's grit and rust on the mat).
+		if (const UDISprayFxSubsystem* Fx = UDISprayFxSubsystem::Get(this))
+		{
+			if (Fx->PiledNow() < 5.0 || Fx->HeapsNow() < 5) return Fail(TEXT("pile"), FString::Printf(TEXT("only %.1f cm3 of grit in %d heaps came off the blast"), Fx->PiledNow(), Fx->HeapsNow()));
+			if (Fx->HeapsDrawn() <= 0) return Fail(TEXT("pile"), TEXT("the grit under the part isn't drawn (/Game/Rooms/M_JetPile: Tools/jet/ue_jet.py)"));
+			Pass(FString::Printf(TEXT("pile (%.0f cm3 of grit and rust in %d heaps under it)"), Fx->PiledNow(), Fx->HeapsNow()));
+		}
+		Tap(EDIKey::Hot9);
+		Next();
+		return;
+	}
+	case 12:   // prime
+	{
+		if (StepAge < 1.2) return;
+		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::Primer || !H->WorkHolding())) return Fail(TEXT("prime"), TEXT("the 9 key with the wing held up didn't bring the primer gun out with it still held up"));
+		ADILoosePart* L = Target.Get();
+		if (!Work(1.f / 60.f, TEXT("prime"), [L]() { return L && L->Finish().bPrimerTop; }, WorkMostSeconds)) return;
+		Pass(FString::Printf(TEXT("prime (%.0f s, %.0f%% on the map)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Prime) * 100.0));
+		Tap(EDIKey::Hot10);
+		Next();
+		return;
+	}
+	case 13:   // paint
+	{
+		if (StepAge < 1.2) return;
+		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::SprayGun || !H->WorkHolding())) return Fail(TEXT("paint"), TEXT("the 0 key with the wing held up didn't bring the spray gun out with it still held up"));
+		ADILoosePart* L = Target.Get();
+		if (!Work(1.f / 60.f, TEXT("paint"), [L]() { return L && L->Finish().Colour >= 0 && !L->Finish().Finish.IsNone(); }, WorkMostSeconds)) return;
+		Pass(FString::Printf(TEXT("paint (%.0f s, %.0f%% on the map, quality %.2f)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Paint) * 100.0, L->Finish().PaintQ));
+		Tap(EDIKey::Hot1);
+		Next();
+		return;
+	}
+	case 14:   // tool-away: carried again
+		if (StepAge < 1.2) return;
+		if (H->Tool() != EDIWorkTool::Hands) return Fail(TEXT("tool-away"), TEXT("the 1 key didn't put the spray gun away"));
+		if (H->Carrying() != Target.Get()) return Fail(TEXT("tool-away"), TEXT("the 1 key with a gun out dropped the wing (it should put the gun away first)"));
+		if (H->WorkHolding()) return Fail(TEXT("tool-away"), TEXT("the gun away, the wing is still held up"));
+		Pass(TEXT("tool-away"));
+		Tap(EDIKey::Drop);
+		Next();
+		return;
+	case 15:   // put-down
+		if (StepAge < 1.5) return;
+		if (H->Carrying()) return Fail(TEXT("put-down"), TEXT("G didn't put the wing down"));
+		Pass(TEXT("put-down"));
+		Next();
+		return;
+	case 16:   // a while quiet, for the other machine's watch to see it stay off
 		if (StepAge < 6.0) return;
 		bDriverDone = true;
 		Next();
 		return;
 	default: return;
 	}
+}
+
+bool ADIBlasterTest::HeldUpRight(const UDIWorkshopHands* H, FString& Why)
+{
+	const ADILoosePart* L = H ? H->Carrying() : nullptr;
+	const APawn* P = H ? Cast<APawn>(H->GetOwner()) : nullptr;
+	if (!L || !P) return false;
+	FVector Mid, Half;
+	L->GetActorBounds(false, Mid, Half);
+	const FVector Eye = P->GetActorLocation() + FVector(0, 0, P->BaseEyeHeight);
+	const FVector Ahead = FRotator(0.f, P->GetActorRotation().Yaw, 0.f).Vector();
+	const FVector To = Mid - Eye;
+	const double Along = FVector::DotProduct(To, Ahead);
+	if (Along < 30.0 || Along > 220.0) { Why = FString::Printf(TEXT("held %.0f cm in front of the eyes (30 .. 220 wanted)"), Along); return false; }
+	if (FMath::Abs(To.Z) > 45.0) { Why = FString::Printf(TEXT("held %.0f cm above or below the eyes (within 45 wanted)"), To.Z); return false; }
+	return true;
+}
+
+bool ADIBlasterTest::Work(float Dt, const TCHAR* StepName, TFunctionRef<bool()> Done, double Most)
+{
+	UDIWorkshopHands* H = Hands();
+	ADILoosePart* L = Target.Get();
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!H || !L || !PC) { Fail(StepName, TEXT("lost the player or the wing")); return false; }
+	if (Done())
+	{
+		Key(EDIKey::Work, false);
+		return true;
+	}
+	if (StepAge > Most)
+	{
+		Fail(StepName, FString::Printf(TEXT("not finished in %.0f s (%.0f%% on the map; prompt: %s)"), Most,
+			100.0 * FMath::Max3(L->WorkShare(DeadIronWorkshop::EAct::Blast), L->WorkShare(DeadIronWorkshop::EAct::Prime), L->WorkShare(DeadIronWorkshop::EAct::Paint)),
+			*H->PromptNow().Replace(TEXT("\n"), TEXT(" / "))));
+		return false;
+	}
+	if (!H->WorkHolding()) { Fail(StepName, TEXT("the wing isn't held up any more")); return false; }
+	WorkTime += GetWorld()->GetDeltaSeconds();
+	++WorkFrames;
+	// The aim swept over it in rows, as a person sweeps a gun; the button let go a moment every 2 s.
+	Sweep += GetWorld()->GetDeltaSeconds();
+	const double Cycle = 2.2;
+	const double Ph = FMath::Fmod(Sweep, Cycle);
+	const bool bFire = Ph < 2.0;
+	Key(EDIKey::Work, bFire);
+	if (!bFire && Ph - GetWorld()->GetDeltaSeconds() < 2.0)
+	{
+		// Each let-go, the wing turned round a little: a quarter across, and over now and then.
+		++Turns;
+		H->TurnHeld(Turns % 5 == 0 ? 0.f : 67.f, Turns % 5 == 0 ? 90.f : 0.f);
+	}
+	FVector Mid, Half;
+	L->GetActorBounds(false, Mid, Half);
+	FVector Eye;
+	FRotator Was;
+	PC->GetPlayerViewPoint(Eye, Was);
+	const FVector Fwd = (Mid - Eye).GetSafeNormal();
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal();
+	const FVector Up = FVector::CrossProduct(Fwd, Right).GetSafeNormal();
+	const double R = FMath::Max(Half.Size() * 0.8, 10.0);
+	// Rows down the part, back and forth across it.
+	const double T = Sweep * 0.9;
+	const double Row = FMath::Fmod(T, 6.0) / 6.0;          // top to bottom over 6 s
+	const double Across = FMath::Sin(Sweep * 3.1);          // about 2 s a pass there and back
+	const FVector Point = Mid + Right * (Across * R) + Up * ((0.5 - Row) * 2.0 * R);
+	PC->SetControlRotation((Point - Eye).Rotation());
+	return false;
 }
 
 void ADIBlasterTest::Tick(float DeltaSeconds)
@@ -308,6 +497,7 @@ void ADIBlasterTest::Tick(float DeltaSeconds)
 		}
 	if (bGuestHere && Age < BlasterMostSeconds - 5.0) return;
 	if (GuestStarts < 2) return Fail(TEXT("guest"), FString::Printf(TEXT("saw the guest's blaster start %d times, not 2 (did the guest blast?)"), GuestStarts));
+	if (!bGuestHeldUp) return Fail(TEXT("guest"), TEXT("never saw the guest's wing held up in front of them"));
 	Pass(FString::Printf(TEXT("guest (their blaster seen start %d times and stop each time, and silent once stopped)"), GuestStarts));
 	Quit();
 }

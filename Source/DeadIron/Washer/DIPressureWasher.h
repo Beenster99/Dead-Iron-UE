@@ -12,8 +12,8 @@
 //     held RunW (Data/Washer/washer.json);
 //   - its trigger gun and lance on the high-pressure hose (HoseCm): in its holster on the machine's side, or in
 //     someone's hand. Walked further than the hose, the gun is pulled from the hand and goes back in its holster;
-//   - the jet: with power and the trigger held, a fast narrow water jet from the pointed nozzle (Sim/Rooms Jet
-//     EJet::Water, drawn by Rooms/ADIJetFx: streaks and a mist cloud), the mud scrubbed off her coat where it
+//   - the jet: with power and the trigger held, a fast narrow water jet from the pointed nozzle (Sim/Jet Jet
+//     EJet::Water, drawn by Jet/ADIJetFx: streaks and a mist cloud), the mud scrubbed off her coat where it
 //     hits and thrown off in flecks and globs (Mud/), and the motor, jet and splash heard as layers of their own.
 //
 // Points on the machine are in its prop's frame (metres, x right, y up, z front: the .glb's), laid on its mesh as

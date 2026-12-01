@@ -76,6 +76,10 @@ struct Yard
 	Truck Lorry, Dead;
 	std::vector<DeckEvent> Seen;
 	double PeakTension = 0;
+	// Her way along the rails, and what her wheels turned through (as the drawing reads them: spin by radius),
+	// while the rails had her (m); and whether they ever turned the wrong way for her going.
+	double RailWay = 0, WheelWay = 0;
+	bool WrongWay = false;
 
 	std::vector<DeckMember> Members()
 	{
@@ -106,7 +110,20 @@ struct Yard
 			}
 		}
 		W->EndTick(Dt);
+		const bool OnRails = Dead.C.Lorry && Dead.C.Settle >= 1;
+		const double S0 = Dead.C.S;
 		for (const DeckEvent& E : DeckTick(M, W.get(), Dt)) Seen.push_back(E);
+		if (OnRails && Dead.C.Lorry && !Dead.S.Wheels.empty())
+		{
+			// (+ her own forward: her front leads up the rails.)
+			const double Way = (Dead.C.S - S0) * (Dead.C.Front ? 1.0 : -1.0);
+			double Spin = 0;
+			for (const WheelState& Wh : Dead.S.Wheels) Spin += Wh.Omega;
+			const double Tread = Spin / double(Dead.S.Wheels.size()) * Dead.T->Spec.Wheel.Radius * Dt;
+			RailWay += std::fabs(Way);
+			WheelWay += std::fabs(Tread);
+			if (std::fabs(Way) > 1e-4 && Way * Tread < 0) WrongWay = true;
+		}
 		if (const WinchState* w = W->Winch(Lorry.Slot)) PeakTension = std::fmax(PeakTension, Dead.C.Lorry ? w->Tension : 0);
 	}
 
@@ -251,6 +268,11 @@ int main()
 		std::printf("  her front axle's ground line %.2f m, the deck %.2f m\n", Up, DeckY);
 		SIMTEST_NEAR(Up, DeckY, 0.05, "she stands on the deck, not the ground");
 		SIMTEST_CHECK(Y.PeakTension > 15000 && Y.PeakTension < L.Rec.Winch.Pull, "the winch held her weight on the slope, within its pull");
+		// 0.8.0, the person: "wheels should be turning of lifted vehicle". Her wheels roll up the rails with her.
+		std::printf("  up the rails she went %.2f m, her wheels' treads %.2f m\n", Y.RailWay, Y.WheelWay);
+		SIMTEST_CHECK(Y.RailWay > 3.0, "the rails carried her a good way");
+		SIMTEST_CHECK(std::fabs(Y.WheelWay - Y.RailWay) < 0.05 * Y.RailWay, "her wheels turned as she went up the rails, at her pace");
+		SIMTEST_CHECK(!Y.WrongWay, "and the way she was going");
 
 		// Her handbrake on, the ramps folded up, and away: she rides with the lorry.
 		Y.Dead.S.Handbrake = true;
@@ -289,6 +311,69 @@ int main()
 		std::printf("  set down: her front axle %.2f m beyond the foot, %.2f m up\n",
 			D.Sim->DesignToWorld(Y.Dead.S, V3(0, 0, D.Spec.Front.Z)).z - Foot, Y.Dead.S.Pos.y - D.Sim->Kit().Com.y);
 		SIMTEST_CHECK(std::fabs(Y.Dead.S.Pos.y - D.Sim->Kit().Com.y) < 0.4 && TruckSim::Lean(Y.Dead.S) < 0.1, "on the ground on her wheels again");
+	}
+
+	// ---- 0.8.0, the person: "scout fell through the floor of truck as soon as I started to drive" ----
+	// A Scout winched home, her handbrake off, the ramps folded up, and the Carrier driven away: the winch's
+	// cable still on her holds her at the headboard. Taken off, she rolls back to the raised ramps at the
+	// tail, and rides there: on the deck all the way, never through it.
+	{
+		Yard Y;
+		Tuned L, D;
+		const double T = Load(B, World, {}, "scout", Y, L, D);
+		SIMTEST_CHECK(T > 0, "a Scout winched home");
+		Y.Dead.S.Handbrake = false;
+		std::vector<DeckMember> M = Y.Members();
+		SIMTEST_CHECK(DeckToggleRamps(M, 0).empty(), "the ramps fold up");
+		for (int i = 0; i < 60 * 13; i++) Y.Tick();
+		double Fastest = 0;
+		// How low her wheels' ground line got below the deck's rails under them (m) over a drive (her deck
+		// is flat to 6 m back, then slopes down to her ramps' hinge).
+		auto Ride = [&](double Seconds) {
+			double Worst = 0;
+			Y.Lorry.S.Handbrake = false;
+			Y.Lorry.S.HandThrottle = 0;
+			Y.Lorry.S.Gear = 1;
+			Y.Lorry.S.Throttle = 1;
+			for (int i = 0; i < int(Seconds * 60) + 300; i++)
+			{
+				// (Up through her gears, as the person drove her: second by 4 s.)
+				if (i == 4 * 60) Y.Lorry.S.Gear = 2;
+				Fastest = std::fmax(Fastest, std::sqrt(Y.Lorry.S.Vel.x * Y.Lorry.S.Vel.x + Y.Lorry.S.Vel.z * Y.Lorry.S.Vel.z));
+				if (i == int(Seconds * 60))
+				{
+					Y.Lorry.S.Throttle = 0;
+					Y.Lorry.S.Brake = 1;
+				}
+				Y.Tick();
+				for (double Z : {D.Spec.Front.Z, D.Spec.Rear.Z})
+				{
+					const V3 Her = D.Sim->DesignToWorld(Y.Dead.S, V3(0, 0, Z));
+					const V3 InLorry = (Her - Y.Lorry.S.Pos).Rotated(Y.Lorry.S.Rot.Conjugate()) + L.Sim->Kit().Com;
+					Worst = std::fmax(Worst, L.Haul.Deck.Rail(InLorry.z, Y.Lorry.Deck.Open) - InLorry.y);
+				}
+			}
+			Y.Lorry.S.Brake = 0;
+			return Worst;
+		};
+		const double Z0 = Y.Lorry.S.Pos.z;
+		const double Sunk = Ride(12);
+		std::printf("  the Carrier drove %.1f m with the Scout on, the hook on her; she sank at most %.3f m into the deck\n", Z0 - Y.Lorry.S.Pos.z, Sunk);
+		SIMTEST_CHECK(Z0 - Y.Lorry.S.Pos.z > 10, "the Carrier drove off with her");
+		SIMTEST_CHECK(Y.Dead.C.Lorry && Y.Dead.C.Home, "the cable on her held her at the headboard");
+		SIMTEST_CHECK(Sunk < 0.05, "she rode on the deck, not through it");
+		SIMTEST_CHECK(!Y.Saw(EDeckEvent::SlidOff) && !Y.Saw(EDeckEvent::RolledBack), "she never slid");
+
+		// The hook taken off her: nothing holds her now.
+		SIMTEST_CHECK(Y.W->TakeHook(Y.Lorry.Slot, "p1") && Y.W->DropHook(Y.Lorry.Slot, "p1"), "the hook taken off her");
+		const double Sunk2 = Ride(12);
+		const double S = Y.Dead.C.S;
+		std::printf("  the Carrier's top speed %.1f m/s (the deck lets a loose truck go past %.1f)\n", Fastest, L.Haul.Deck.Slide);
+		std::printf("  away again, no hook: she rolled back to %.2f m up the rails (home %.2f), sank at most %.3f m\n", S, L.Haul.Deck.End(), Sunk2);
+		SIMTEST_CHECK(Y.Saw(EDeckEvent::RolledBack), "she rolled back along the deck");
+		SIMTEST_CHECK(Y.Dead.C.Lorry && !Y.Dead.C.Home, "still on the rails, back from the headboard");
+		SIMTEST_CHECK(S > L.Haul.Deck.FootZ() - L.Haul.Deck.HingeZ, "stopped by the raised ramps at the tail, not off");
+		SIMTEST_CHECK(Sunk2 < 0.05, "and on the deck all the way, never through it");
 	}
 
 	// ---- refused ----

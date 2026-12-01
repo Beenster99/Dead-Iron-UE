@@ -112,7 +112,8 @@ std::string BlastWord(double Q, double Over)
 double Score(const Job& J, const FinishTuning& T)
 {
 	const double Hand = J.Quality > 0 ? Clamp01(J.Quality) : T.HandCoat;
-	return Clamp01(Hand + (J.bBooth ? T.BoothFinish : 0.0));
+	(void)T;
+	return Hand;
 }
 } // namespace FinishDetail2
 using namespace FinishDetail2;

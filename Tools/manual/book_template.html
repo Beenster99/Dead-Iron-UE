@@ -183,6 +183,17 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
 .fig.loc img { object-fit: contain; }
 .fig.wide .frame { max-height: 420px; }
 .fig.missing .todo, .tool .todo { height: 120px; display: grid; place-items: center; border: 1px dashed var(--rule); color: var(--ink-2); font-style: italic; }
+.pins { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pins .pin { fill: none; stroke: var(--spot); stroke-width: 2; }
+.pins .pin.hid { stroke-dasharray: 3 2.4; stroke-width: 1.6; }
+.pins .pin-dot { fill: var(--spot); }
+.first { border: 1.5px solid var(--ink); border-left: 6px solid var(--spot); padding: 6px 10px 6px 12px; margin: 8px 0 10px; break-inside: avoid; }
+.first .lbl { margin: 0 0 3px; }
+.first.long ol { columns: 2; column-gap: 34px; }
+.first ol { margin: 0; padding-left: 1.9em; font-size: 11.5px; line-height: 1.35; }
+.first ol li { break-inside: avoid; }
+.first ol li i { color: var(--ink-2); font-style: normal; font-size: 10.5px; }
+.first.none p:last-child { margin: 0; font-size: 12px; }
 .calls { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .calls line { stroke: var(--ink); stroke-width: .8; }
 .calls line.home { stroke: var(--ink); stroke-width: .9; stroke-dasharray: 3 2.5; opacity: .85; }

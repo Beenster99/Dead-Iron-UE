@@ -1,5 +1,6 @@
 // The prompts' keys and buttons for the device in use (Sim/Prompts/PromptText, Docs/Prompts.md).
 #include "simtest.h"
+#include "Prompts/PromptPick.h"
 #include "Prompts/PromptText.h"
 
 #include <filesystem>
@@ -104,7 +105,7 @@ int main()
 	SAYS(On(Xb, false, "{Work}: pick up the jack"), "A: pick up the jack", "Xbox pad: its button");
 	SAYS(On(Ps, false, "{Work}: pick up the jack"), "Cross: pick up the jack", "PlayStation pad: Sony's name for it");
 	SAYS(On(Ps, false, "{Drop}: put it down"), "L1 + Cross: put it down", "an LB combo is two caps, L1 on a PlayStation pad");
-	SAYS(On(Xb, true, "Hold {Starter} until she fires"), "Hold LB + A until she fires", "the starter is LB + A in the seat");
+	SAYS(On(Xb, true, "Hold {Starter} until she fires"), "Hold LB + A until it fires", "the starter is LB + A in the seat");
 	SAYS(On(Ps, true, "{Leave}: get out"), "Triangle: get out", "Triangle gets out");
 	SAYS(On(Ps, false, "{Help}: help"), "D-pad up: help", "help on foot is D-pad up");
 	SAYS(On(Ps, true, "{Help}: help"), "Options: help", "help in the seat is the Options button (Menu)");
@@ -138,10 +139,10 @@ int main()
 	SAYS(On(Ps, false, "Hold left mouse: pour (2.0 l in the can)"), "Hold Cross: pour (2.0 l in the can)", "hold left mouse");
 	SAYS(On(Kb, false, "Hold left mouse: pour"), "Hold Left mouse: pour", "on the keyboard it's still the left mouse");
 	SAYS(On(Ps, false, "The jack under her: up 12 cm   Left mouse: pump it up   Right mouse: let it down"),
-		"The jack under her: up 12 cm   Cross: pump it up   L1 + Triangle: let it down", "right mouse on foot is the second work, LB + Y");
+		"The jack under it: up 12 cm   Cross: pump it up   L1 + Triangle: let it down", "right mouse on foot is the second work, LB + Y");
 	SAYS(On(Ps, false, "Carrying the jerry can (20 kg)   G: put it down   Q: in your pack"),
 		"Carrying the jerry can (20 kg)   L1 + Cross: put it down   Circle: in your pack", "G and Q after two spaces");
-	SAYS(On(Ps, false, "H: take the strap (2 on her)   \xC2\xB7   wheel: choose"), "L1 + R1: take the strap (2 on her)   \xC2\xB7   D-pad left / D-pad right: choose",
+	SAYS(On(Ps, false, "H: take the strap (2 on her)   \xC2\xB7   wheel: choose"), "L1 + R1: take the strap (2 on it)   \xC2\xB7   D-pad left / D-pad right: choose",
 		"after a middle dot; the wheel is the D-pad's left and right");
 	SAYS(On(Kb, false, "Mouse wheel: turn it on its hook"), "Wheel: turn it on its hook", "the mouse wheel on the keyboard");
 	SAYS(On(Ps, false, "Mouse wheel: turn it on its hook"), "D-pad left / D-pad right: turn it on its hook", "and on a pad");
@@ -155,9 +156,103 @@ int main()
 	SAYS(On(Ps, false, "U: wind in   \xC2\xB7   Y: pay out"), "R2: wind in   \xC2\xB7   L2: pay out", "the winch at its box is on the triggers");
 
 	SIMTEST_SECTION("Words that aren't keys are left alone");
-	for (const char* Line : {"Stand the truck back on her wheels", "Job A: the bogged truck", "Fuel: 30%", "Pack 3.0 / 20 kg", "She's at 4 kg",
+	for (const char* Line : {"Stand the truck back on its wheels", "Job A: the bogged truck", "Fuel: 30%", "Pack 3.0 / 20 kg", "It's at 4 kg",
 			 "Body hammer: look at a marked dent", "A wheel for corner 3", "The press: 40% bent", "Hold it still", "press on", "CB: a bearing on Tam"})
 		SAYS(On(Ps, false, Line), Line, Line);
+
+	SIMTEST_SECTION("A vehicle is \"it\" in every prompt (Prompts/PromptPick ItNotHer)");
+	{
+		struct FCase { const char* In; const char* Out; };
+		const FCase Cases[] = {
+			{"Her driver's door is on her left, beside the cab", "Its driver's door is on its left, beside the cab"},
+			{"She turns over but won't fire: something is wrong with her.", "It turns over but won't fire: something is wrong with it."},
+			{"Hold {Starter} (the starter) until she fires", "Hold {Starter} (the starter) until it fires"},
+			{"She's running on her choke", "It's running on its choke"},
+			{"jack her up at her left sill", "jack it up at its left sill"},
+			{"tow her back to the shed", "tow it back to the shed"},
+			{"her back bumper", "its back bumper"},
+			{"start her first, then her first gear", "start it first, then its first gear"},
+			{"keep her running at idle; her running gear", "keep it running at idle; its running gear"},
+			{"let her cool", "let it cool"},
+			{"the strap (2 on her)", "the strap (2 on it)"},
+			{"under her:", "under it:"},
+			{"stand her on herself", "stand it on itself"},
+			{"the shed, the shelf, Shetland, other, there, hero", "the shed, the shelf, Shetland, other, there, hero"},
+			{"{Her} stays a token", "{Her} stays a token"},
+		};
+		for (const FCase& C : Cases) SAYS(ItNotHer(C.In), C.Out, C.In);
+		SAYS(On(Ps, false, "Her driver's door is on her left: stand there and press {Board}"), "Its driver's door is on its left: stand there and press Triangle",
+			"what the box shows is said with \"it\", on a pad too");
+	}
+
+	SIMTEST_SECTION("Only what fits the moment: a tool in hand shows only its own keys (Prompts/PromptPick)");
+	{
+		const std::vector<FPickLine> L = {{"{Board}: get in the driving seat", EKind::Place}, {"The jack under its left sill   {Work}: pump it up", EKind::Work},
+			{"{Map}: the CB set and the map", EKind::Place}, {"Done", EKind::Said}};
+		auto Texts = [&L](const std::vector<size_t>& I) {
+			std::string S;
+			for (size_t i : I) S += (S.empty() ? "" : " | ") + L[i].Text;
+			return S;
+		};
+		FPickState Hands;
+		Hands.bHolding = true;
+		SAYS(Texts(Pick(L, Hands, 6)), "The jack under its left sill   {Work}: pump it up | Done", "a tool in hand: no hints for where you stand");
+		SAYS(Texts(Pick(L, FPickState(), 6)), "{Board}: get in the driving seat | The jack under its left sill   {Work}: pump it up | {Map}: the CB set and the map | Done",
+			"empty hands on foot: the place hints too, in order");
+		FPickState Seat;
+		Seat.bDriving = true;
+		SAYS(Texts(Pick(L, Seat, 6)), "The jack under its left sill   {Work}: pump it up | Done", "in the seat: no hints for where you'd stand");
+		SAYS(Texts(Pick(L, FPickState(), 2)), "The jack under its left sill   {Work}: pump it up | Done", "too many: the place hints go first");
+		std::vector<FPickLine> Many;
+		for (int i = 0; i < 5; ++i) Many.push_back({"said " + std::to_string(i), EKind::Said});
+		std::vector<size_t> Kept = Pick(Many, FPickState(), 6);
+		SIMTEST_CHECK(Kept.size() == MostSaid && Kept.back() == 4 && Kept.front() == 5 - MostSaid, "only the newest of what was said back");
+		std::vector<FPickLine> Work;
+		for (int i = 0; i < 8; ++i) Work.push_back({"work " + std::to_string(i), EKind::Work});
+		Kept = Pick(Work, FPickState(), 6);
+		SIMTEST_CHECK(Kept.size() == 6 && Kept.front() == 2 && Kept.back() == 7, "too many lines from the hands: the newest kept");
+	}
+
+	SIMTEST_SECTION("The thing looked at, at the pointer: its name over what it is");
+	{
+		std::string N, A;
+		SplitDescribed("Fuel lift pump: draws diesel from the tank to the injection pump", N, A);
+		SAYS(N, "Fuel lift pump", "the name");
+		SAYS(A, "draws diesel from the tank to the injection pump", "what it is");
+		SplitDescribed("Wheel nut", N, A);
+		SIMTEST_CHECK(N == "Wheel nut" && A.empty(), "a name alone");
+	}
+
+	SIMTEST_SECTION("Hints for where the player stands are said as such, so a tool in hand hides them");
+	{
+		// Every line of these, wherever it is said, must go through FDIPrompts::Place (not Add): they aren't about
+		// anything in hand (the person, 1 Dec 2026, 0.8.0: "M: the CB set and the map" and the truck door's line
+		// showed while doing something else).
+		const char* PlaceWords[] = {"get in the driving seat", "the CB set and the map", "driver's door is on"};
+		int Found = 0;
+		for (const auto& E : std::filesystem::recursive_directory_iterator("Source/DeadIron"))
+		{
+			if (!E.is_regular_file() || E.path().extension() != ".cpp" || E.path().string().find("Test") != std::string::npos) continue;
+			std::ifstream In(E.path());
+			std::string Ln;
+			int N = 0;
+			while (std::getline(In, Ln))
+			{
+				++N;
+				for (const char* W : PlaceWords)
+					if (Ln.find(W) != std::string::npos && Ln.find("TEXT(") != std::string::npos && Ln.find("//") == std::string::npos)
+					{
+						++Found;
+						if (Ln.find("FDIPrompts::Place(") == std::string::npos)
+						{
+							std::printf("    %s:%d says \"%s\" but not through FDIPrompts::Place\n", E.path().string().c_str(), N, W);
+							SIMTEST_CHECK(false, "a hint for where the player stands is put in the box as one");
+						}
+					}
+			}
+		}
+		SIMTEST_CHECK(Found >= 3, "found the place hints in Source/");
+	}
 
 	SIMTEST_SECTION("Rebinds are followed");
 	{

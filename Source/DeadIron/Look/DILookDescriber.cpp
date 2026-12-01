@@ -130,9 +130,13 @@ FString FDILookDescriber::LineFor(const AActor* A, FName Part)
 	return FString();
 }
 
+static TWeakObjectPtr<const AActor> GLastSeen;
+const AActor* FDILookDescriber::LastSeen() { return GLastSeen.Get(); }
+
 void FDILookDescriber::Say(const APlayerController* PC)
 {
 	using namespace DILookDetail;
+	GLastSeen.Reset();
 	if (!PC || PC->bShowMouseCursor) return;
 	const APawn* Me = PC->GetPawn();
 	if (!Me || !Me->IsA(ACharacter::StaticClass())) return;   // (in a seat the cab's controls say themselves)
@@ -178,6 +182,7 @@ void FDILookDescriber::Say(const APlayerController* PC)
 		}
 	}
 	if (!Seen) return;
+	GLastSeen = Seen;
 	// A fixing pointed at with the torque wrench or screwdriver is named over its ring
 	// (Workshop/DIWorkshopHands::DrawBoltLights): not again down here.
 	if (const UDIWorkshopHands* Hands = Me->FindComponentByClass<UDIWorkshopHands>())
