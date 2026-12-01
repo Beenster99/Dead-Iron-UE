@@ -318,7 +318,10 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 	Add(Tag + TEXT(":locker-open"), [this, Tag](float) {
 		const UDIBatteryLocker* L = Fix()->BatteryLocker();
 		if (!L || !Fix()->View().bLocker || L->DoorOpen() < 1.f) return false;
+		const double Off = L->OffFromWorks();
 		if (!L->Drawn()) Fail(Tag + TEXT(":locker-drawn"), TEXT("her battery locker isn't drawn (SM_LockerBox, SM_LockerDoor, SM_LockerBatteries: Tools/tools/ue_import_tools.py)"));
+		// (0.8.0: it floated over the Carrier's deck, her centre of mass too high and back.)
+		else if (Off < 0.0 || Off > 12.0) Fail(Tag + TEXT(":locker-place"), FString::Printf(TEXT("her battery locker is drawn %.0f cm from where her works put it (floating off her)"), Off));
 		else Pass(FString::Printf(TEXT("%s:locker-open (its door down %.0f degrees)"), *Tag, L->DoorDegrees()));
 		return true;
 	}, 5.f);

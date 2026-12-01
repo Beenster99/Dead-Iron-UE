@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "EngineUtils.h"
+#include "Fix/DIBatteryLocker.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIHandLevers.h"
@@ -276,6 +277,22 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("bay:lamps"), FString::Printf(TEXT("master and lamps on: head %s (glass %.2f), tail %s (glass %.2f), %d beams, %d glasses"),
 				Lamps->HeadLit() ? TEXT("lit") : TEXT("dark"), Lamps->HeadGlow(), Lamps->TailLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow(), Lamps->Beams(), Lamps->Glasses()));
 		Pass(FString::Printf(TEXT("bay:lamps (%d beams, %d glasses)"), Lamps->Beams(), Lamps->Glasses()));
+		{
+			// Every truck here: her battery locker drawn where her works put it, on her, not floating off her
+			// (0.8.0: a black box over the Carrier's deck, behind her cab).
+			int32 Seen = 0;
+			for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+			{
+				const UDIFixComponent* F = It->FindComponentByClass<UDIFixComponent>();
+				const UDIBatteryLocker* L = F ? F->BatteryLocker() : nullptr;
+				const double Off = L ? L->OffFromWorks() : -1.0;
+				if (Off < 0.0) continue;
+				Seen++;
+				if (Off > 12.0)
+					return Fail(TEXT("bay:locker"), FString::Printf(TEXT("the %s's battery locker is drawn %.0f cm from her locker (floating off her)"), *It->Kind.ToString(), Off));
+			}
+			Pass(FString::Printf(TEXT("bay:locker (%d trucks' battery lockers on them)"), Seen));
+		}
 		{
 			FDITruckControls C = T->AppliedControls();
 			C.Brake = 1.f;

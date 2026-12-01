@@ -40,6 +40,9 @@ public:
 	bool Drawn() const;
 	bool ProbesShown() const;
 	bool PlusAt(FVector& Out) const;
+	// How far the drawn box's middle is from where her works put her locker (cm; -1 not drawn): 0.8.0's box
+	// floated over the Carrier's deck, drawn her centre of mass too high and too far back.
+	double OffFromWorks() const;
 
 private:
 	UDIFixComponent* Fix() const;
