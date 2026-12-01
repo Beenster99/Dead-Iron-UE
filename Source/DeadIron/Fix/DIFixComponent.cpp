@@ -47,7 +47,7 @@ bool UnderBonnet(EDIServicePoint P)
 {
 	return P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap || P == EDIServicePoint::Dipstick || P == EDIServicePoint::BleedScrew ||
 		   P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever || P == EDIServicePoint::Injectors || P == EDIServicePoint::DrainTap ||
-		   P == EDIServicePoint::Starter;
+		   P == EDIServicePoint::Starter || P == EDIServicePoint::BrakeCap;
 }
 
 const char* CapName(EDIServicePoint P)
@@ -59,6 +59,9 @@ const char* CapName(EDIServicePoint P)
 	case EDIServicePoint::OilCap: return "oilCap";
 	case EDIServicePoint::Locker: return "locker";
 	case EDIServicePoint::Dipstick: return "dipstick";
+	case EDIServicePoint::GearPlug: return "gearPlug";
+	case EDIServicePoint::AxlePlug: return "axlePlug";
+	case EDIServicePoint::BrakeCap: return "brakeCap";
 	default: return "";
 	}
 }
@@ -198,6 +201,31 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 		Out = Hub;
 		return true;
 	}
+	// (The running gear's fillers: on her own parts' meshes, Tools/vehicles/running_parts.py. No part drawn, no place.)
+	if (P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug || P == EDIServicePoint::BrakeCap || P == EDIServicePoint::BleedNipple)
+	{
+		const TCHAR* Part = P == EDIServicePoint::GearPlug ? TEXT("gearbox") : P == EDIServicePoint::AxlePlug ? TEXT("axle1")
+			: P == EDIServicePoint::BrakeCap ? TEXT("masterCylinder") : TEXT("drum2");
+		const UStaticMeshComponent* M = T->PartMesh(Part);
+		if (!M || !ADITruck::PartShown(M)) return false;
+		const FTransform& X = T->GetActorTransform();
+		const FVector E = M->Bounds.BoxExtent;
+		// How far the part's box reaches along a direction of hers.
+		auto Reach = [&E](const FVector& D) { return float(FMath::Abs(D.X) * E.X + FMath::Abs(D.Y) * E.Y + FMath::Abs(D.Z) * E.Z); };
+		const FVector Right = X.TransformVectorNoScale(FVector::RightVector), Fwd = X.TransformVectorNoScale(FVector::ForwardVector),
+			Up = X.TransformVectorNoScale(FVector::UpVector);
+		const FVector O = M->Bounds.Origin;
+		if (P == EDIServicePoint::GearPlug) Out = O + Right * (Reach(Right) * 0.85f) - Up * (Reach(Up) * 0.15f);
+		else if (P == EDIServicePoint::AxlePlug) Out = O - Fwd * (FMath::Min(Reach(Fwd), 18.f) * 0.9f);
+		else if (P == EDIServicePoint::BrakeCap) Out = O + Up * (Reach(Up) * 0.9f);
+		else
+		{
+			// (Behind the drum, on the inner side of the wheel, high up on its backplate.)
+			const FVector In = (T->GetActorLocation() - O).ProjectOnTo(Right).GetSafeNormal();
+			Out = O + In * (Reach(Right) * 0.9f) + Up * (Reach(Up) * 0.55f) - Fwd * (Reach(Fwd) * 0.3f);
+		}
+		return true;
+	}
 	// (Her starter: on her own starter part where she has one drawn.)
 	if (P == EDIServicePoint::Starter)
 		if (const UStaticMeshComponent* M = T->PartMesh(TEXT("starter")))
@@ -282,6 +310,10 @@ FString UDIFixComponent::Reachable(EDIServicePoint P) const
 		if (P == EDIServicePoint::StopLever && TD && TD->IsGone(TEXT("injection"))) return TEXT("Her injection pump is off");
 	}
 	if (P == EDIServicePoint::RadTap && TD && TD->IsGone(TEXT("radiator"))) return TEXT("Her radiator is off");
+	if (P == EDIServicePoint::GearPlug && TD && TD->IsGone(TEXT("gearbox"))) return TEXT("Her gearbox is out");
+	if (P == EDIServicePoint::AxlePlug && TD && TD->IsGone(TEXT("axle1"))) return TEXT("Her rear axle is out");
+	if (P == EDIServicePoint::BrakeCap && TD && TD->IsGone(TEXT("masterCylinder"))) return TEXT("Her master cylinder is off");
+	if (P == EDIServicePoint::BleedNipple && TD && (TD->IsGone(TEXT("masterCylinder")) || TD->IsGone(TEXT("drum2")))) return TEXT("Her brakes are apart");
 	if (P == EDIServicePoint::Terminals && !Seen.bLocker) return TEXT("Open the battery locker first");
 	if (P == EDIServicePoint::Starter && TD && TD->IsGone(TEXT("starter"))) return TEXT("Her starter is off");
 	const int32 W = WheelOf(P);
@@ -380,6 +412,12 @@ void UDIFixComponent::HostPublish()
 	V.BowlWater = FMath::RoundToFloat(float(DeadIronFix::BowlWater(*S)) * 20.f) / 20.f;
 	V.StarterDamp = FMath::RoundToFloat(float(DeadIronFix::StarterDamp(*S)) * 20.f) / 20.f;
 	V.bRadTap = F->bRadTap;
+	V.bGearPlug = F->bGearPlug;
+	V.bAxlePlug = F->bAxlePlug;
+	V.bBrakeCap = F->bBrakeCap;
+	V.GearLevel = FMath::RoundToFloat(float(DeadIronFix::GearPlugLevel(*S)) * 20.f) / 20.f;
+	V.AxleLevel = FMath::RoundToFloat(float(DeadIronFix::AxlePlugLevel(*S)) * 20.f) / 20.f;
+	V.BrakeLevel = FMath::RoundToFloat(float(DeadIronFix::ReservoirLevel(*S)) * 20.f) / 20.f;
 	V.bSumpOpen = DeadIronFix::SumpOpen(*S);
 	V.OilRun = FMath::RoundToFloat(OilRunning * 20.f) / 20.f;
 	V.WaterRun = FMath::RoundToFloat(WaterRunning * 20.f) / 20.f;
@@ -478,7 +516,8 @@ float UDIFixComponent::HostPour(ADIKitItem* Can, float Seconds)
 	if (!S || !F || !K || !Can) return 0.f;
 	const FName Kind = Can->Kind();
 	const auto& Tl = K->Spec.Tools;
-	const double Rate = Kind == TEXT("jerry") ? Tl.PourJerry : Kind == TEXT("water") ? Tl.PourWater : Kind == TEXT("engineOil") ? Tl.PourOil : 0.0;
+	const double Rate = Kind == TEXT("jerry") ? Tl.PourJerry : Kind == TEXT("water") ? Tl.PourWater : Kind == TEXT("engineOil") ? Tl.PourOil
+		: Kind == TEXT("gearOil") ? Tl.PourGearOil : Kind == TEXT("brakeFluid") ? Tl.PourBrakeFluid : 0.0;
 	const double Litres = FMath::Min(double(Can->Amount()), Rate * FMath::Clamp(double(Seconds), 0.0, 0.5));
 	const double In = DeadIronFix::Pour(K->Spec, *S, *F, std::string(TCHAR_TO_UTF8(*Kind.ToString())), Litres);
 	if (In > 0)
@@ -562,6 +601,22 @@ FString UDIFixComponent::HostSetRadTap(bool bOpen)
 	HostPublish();
 	if (!bOpen) return TEXT("The radiator's drain tap shut");
 	return S->Systems.Coolant > 0.01 ? TEXT("The radiator's drain tap open: her coolant runs out") : TEXT("The radiator's drain tap open: she's empty");
+}
+
+FString UDIFixComponent::HostBleedBrakes(float Seconds)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	const FDIKindFix* K = KindFix();
+	if (!S || !F || !K) return FString();
+	const FString Why = Reachable(EDIServicePoint::BleedNipple);
+	if (!Why.IsEmpty()) return Why;
+	const bool bHadAir = S->FaultIn("masterCylinder", "air") > 0.02;
+	const DeadIronFix::EBrakeBleed B = DeadIronFix::BleedNipple(K->Spec, *S, FMath::Clamp(double(Seconds), 0.0, 0.5));
+	Seen.BrakeBleed = uint8(B);
+	Seen.BrakeBeats++;
+	HostPublish();
+	if (B == DeadIronFix::EBrakeBleed::Nothing) return TEXT("Nothing comes: her brake fluid reservoir is dry. Top it up first");
+	return bHadAir && B == DeadIronFix::EBrakeBleed::Fluid ? TEXT("Clean fluid, no bubbles: her brakes are bled. Top up the reservoir") : FString();
 }
 
 bool UDIFixComponent::DrainAt(bool bOil, FVector& Out) const

@@ -22,6 +22,9 @@ struct ToolSpec
 	// Cans, litres when full; pour rates, litres a second; the radiator's and sump's full litres.
 	double Jerry = 20, Water = 10, EngineOil = 5;
 	double PourJerry = 2.5, PourWater = 1.2, PourOil = 0.5;
+	// Gear oil (a squeezed bottle into a level plug) and brake fluid (into the reservoir), litres a second;
+	// how long the spanner held on a bleed nipple takes to push every bubble out of her pipes (s).
+	double PourGearOil = 0.25, PourBrakeFluid = 0.12, BleedFull = 8.0;
 	double Radiator = 18, Sump = 12;
 	// The foot pump: a tyre's pressure gained per second of pumping (0 flat .. 1 right).
 	double PumpPerSecond = 0.11;

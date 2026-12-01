@@ -24,6 +24,11 @@ enum class EDIServicePoint : uint8
 	Starter,    // her starter motor and dynamo (under the bonnet): water dispersant on them when damp
 	RadTap,     // the drain tap at the bottom of her radiator (from outside, low at her front): hands (Docs/Fix.md "Oil changes and coolant flushes")
 	Tyre0, Tyre1, Tyre2, Tyre3, Tyre4, Tyre5, // her tyres' valves: the foot pump
+	// The running gear's fillers (Docs/RunningGear.md "Topping up and bleeding"), on her own parts' meshes:
+	GearPlug,    // her gearbox's level plug, on its right side, from under her: hands take it out, gear oil goes in
+	AxlePlug,    // her rear axle's filler plug, on the back of its casing: the same
+	BrakeCap,    // her brake fluid reservoir's cap, on the master cylinder (under the bonnet): hands, brake fluid
+	BleedNipple, // a rear brake's bleed nipple, behind the drum: the spanner held on it bleeds her brakes
 	Count UMETA(Hidden)
 };
 
@@ -118,6 +123,17 @@ struct FDIFixView
 	UPROPERTY() float WaterRun = 0.f;
 	UPROPERTY() float OilDirt = 0.f;
 	UPROPERTY() float WaterDirt = 0.f;
+	// The running gear's fillers (Docs/RunningGear.md "Topping up and bleeding"): plugs out and the reservoir's
+	// cap off; how full each is as seen at it (0..1, in twentieths: oil up to a plug's lip at 1); and what
+	// ran out of the bleed nipple last (0 nothing, 1 bubbles, 2 clean fluid) with a count of beats bled.
+	UPROPERTY() bool bGearPlug = false;
+	UPROPERTY() bool bAxlePlug = false;
+	UPROPERTY() bool bBrakeCap = false;
+	UPROPERTY() float GearLevel = 0.f;
+	UPROPERTY() float AxleLevel = 0.f;
+	UPROPERTY() float BrakeLevel = 0.f;
+	UPROPERTY() uint8 BrakeBleed = 0;
+	UPROPERTY() uint16 BrakeBeats = 0;
 	// What is wrong with her, by Dead Iron's fault ids (Sim/Fix FaultsOf): only the help's "What's wrong with
 	// her?" page reads it (Sim/Fix/Diagnosis), so a guest's page is the host's. Docs/Diagnosis.md.
 	UPROPERTY() TArray<FName> Faults;

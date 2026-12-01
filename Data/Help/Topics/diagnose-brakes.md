@@ -6,7 +6,7 @@ order: 44
 keywords: brakes, brake, weak brakes, grinding, shoes, brake shoes, drum, brake drum, hot drum, seized shoe, binding, pulls, oily shoes, brake fluid, master cylinder, reservoir, leak, hose, brake hose, soft pedal, spongy, pedal to the floor, air in the brakes, bleed, bleeding
 covers: Docs/RunningGear.md
 ---
-Her brakes are weak, grind, drag or pull, or the pedal is soft. Her brake fluid is in the master cylinder's reservoir under the bonnet; each wheel's shoes and drum are behind the wheel; each wheel has a flexible hose under her.
+Her brakes are weak, grind, drag or pull, or the pedal is soft. Her brake fluid is in the master cylinder's reservoir under the bonnet (see-through: look at it for the level; **Left mouse** takes its cap off, and a bottle of brake fluid from the Shed Shop tops it up with **Left mouse** held); each wheel's shoes and drum are behind the wheel; each wheel has a flexible hose under her.
 
 ## Worn brake shoes
 
@@ -61,6 +61,6 @@ Her brakes are weak, grind, drag or pull, or the pedal is soft. Her brake fluid 
 **Find it and fix it**
 1. Press the pedal in the cab: it sinks softly and comes up harder if you pump it.
 2. The reservoir is full and no hose is wet, so it's air, not a leak.
-3. Bleed her: brake fluid in hand at the master cylinder, hold Left mouse to pump fluid through until it comes without bubbles. Keep the reservoir topped up.
+3. Bleed her: the spanner in hand at a rear brake's bleed nipple (behind the drum, inside the wheel), hold **Left mouse** to crack it and pump the pedal. The panel shows fluid with bubbles, then clean fluid: she's bled. Bleeding uses fluid, so keep the reservoir topped up.
 
 See also [[diagnose]] and [[diagnose-running-gear]].

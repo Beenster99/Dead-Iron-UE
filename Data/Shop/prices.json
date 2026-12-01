@@ -836,6 +836,8 @@
   "jerry": 5,
   "water": 2,
   "engineOil": 4,
+  "gearOil": 3,
+  "brakeFluid": 2,
   "booster": 22,
   "batteries": 28,
   "plank": 4,

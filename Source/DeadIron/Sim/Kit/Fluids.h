@@ -70,7 +70,7 @@ struct Vessel
 	double InnerLitres = 0.0; // what the inside holds full (litres)
 };
 
-// The shape a kit kind is drawn as ("jerry", "water", "engineOil", "drainTub", "wasteDrum"); None for
+// The shape a kit kind is drawn as ("jerry", "water", "engineOil", "gearOil", "brakeFluid", "drainTub", "wasteDrum"); None for
 // anything else. (The tub and the drum have no cap: Cap is empty. Their Spout is the lip they are tipped
 // over, and the drum's the mouth of its funnel, where a tub is tipped into it.)
 EShape ShapeOf(const std::string& Kind);

@@ -48,8 +48,8 @@ She runs, but the drive between her engine and her wheels is wrong: she slips, l
 **What it is:** Her gearbox is low on oil.
 
 **Find it and fix it**
-1. Under her: take out the gearbox's level plug with the torque wrench and feel inside: no oil at the bottom of the hole.
-2. Pour gear oil in from a can of gear oil until it runs out of the level hole, then put the plug back.
+1. Under her, on the right side of her gearbox: look at the level plug and **Left mouse** with empty hands to take it out. The panel says how far down the oil is.
+2. Bring a bottle of gear oil (the Shed Shop sells it, 2 litres) and hold **Left mouse** at the hole until she takes no more, then put the bottle down and **Left mouse** to screw the plug back in.
 3. Look under her for where it went: wet patches or drips under the gearbox mean a leak.
 
 ## Worn synchromesh

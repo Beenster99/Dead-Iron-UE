@@ -50,6 +50,10 @@ float RadiusOf(EDIServicePoint P)
 	case EDIServicePoint::Injectors: return 10.f;
 	case EDIServicePoint::DrainTap: return 8.f;
 	case EDIServicePoint::RadTap: return 9.f;
+	case EDIServicePoint::GearPlug:
+	case EDIServicePoint::BleedNipple: return 9.f;
+	case EDIServicePoint::AxlePlug: return 10.f;
+	case EDIServicePoint::BrakeCap: return 8.f;
 	case EDIServicePoint::FuelCap: return 12.f;
 	case EDIServicePoint::Primer:
 	case EDIServicePoint::StopLever: return 9.f;
@@ -76,6 +80,10 @@ const TCHAR* NameOf(EDIServicePoint P)
 	case EDIServicePoint::DrainTap: return TEXT("drain tap under the fuel filter's bowl");
 	case EDIServicePoint::Starter: return TEXT("starter motor and dynamo");
 	case EDIServicePoint::RadTap: return TEXT("radiator's drain tap");
+	case EDIServicePoint::GearPlug: return TEXT("gearbox's level plug");
+	case EDIServicePoint::AxlePlug: return TEXT("rear axle's filler plug");
+	case EDIServicePoint::BrakeCap: return TEXT("brake fluid reservoir");
+	case EDIServicePoint::BleedNipple: return TEXT("rear brake's bleed nipple");
 	default: return TEXT("tyre's valve");
 	}
 }
@@ -84,13 +92,13 @@ bool UnderBonnet(EDIServicePoint P)
 {
 	return P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap || P == EDIServicePoint::Dipstick || P == EDIServicePoint::BleedScrew ||
 		P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever || P == EDIServicePoint::Injectors ||
-		P == EDIServicePoint::DrainTap || P == EDIServicePoint::Starter;
+		P == EDIServicePoint::DrainTap || P == EDIServicePoint::Starter || P == EDIServicePoint::BrakeCap;
 }
 
 bool IsCap(EDIServicePoint P)
 {
 	return P == EDIServicePoint::Locker || P == EDIServicePoint::FuelCap || P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap ||
-		P == EDIServicePoint::Dipstick;
+		P == EDIServicePoint::Dipstick || P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug || P == EDIServicePoint::BrakeCap;
 }
 
 bool CapOpen(const FDIFixView& V, EDIServicePoint P)
@@ -102,17 +110,29 @@ bool CapOpen(const FDIFixView& V, EDIServicePoint P)
 	case EDIServicePoint::RadCap: return V.bRadCap;
 	case EDIServicePoint::OilCap: return V.bOilCap;
 	case EDIServicePoint::Dipstick: return V.bDipstick;
+	case EDIServicePoint::GearPlug: return V.bGearPlug;
+	case EDIServicePoint::AxlePlug: return V.bAxlePlug;
+	case EDIServicePoint::BrakeCap: return V.bBrakeCap;
 	default: return false;
 	}
 }
 
-// The filler a can is poured into.
-EDIServicePoint FillerOf(FName Kind)
+// Whether a can is poured into that filler (gear oil: the gearbox's level plug or the rear axle's filler).
+bool PoursInto(FName Kind, EDIServicePoint P)
 {
-	if (Kind == TEXT("jerry")) return EDIServicePoint::FuelCap;
-	if (Kind == TEXT("water")) return EDIServicePoint::RadCap;
-	if (Kind == TEXT("engineOil")) return EDIServicePoint::OilCap;
-	return EDIServicePoint::None;
+	if (Kind == TEXT("jerry")) return P == EDIServicePoint::FuelCap;
+	if (Kind == TEXT("water")) return P == EDIServicePoint::RadCap;
+	if (Kind == TEXT("engineOil")) return P == EDIServicePoint::OilCap;
+	if (Kind == TEXT("gearOil")) return P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug;
+	if (Kind == TEXT("brakeFluid")) return P == EDIServicePoint::BrakeCap;
+	return false;
+}
+
+// What is seen at a level plug or in the reservoir (0..1 full).
+FString LevelWords(float Level, bool bPlug)
+{
+	if (bPlug) return Level >= 0.97f ? TEXT("Oil right up to the plug's lip") : (Level > 0.65f ? TEXT("Oil a finger's width below the plug: a little low") : TEXT("No oil at the plug: well down, low"));
+	return Level >= 0.97f ? TEXT("Fluid at the MAX line") : (Level > 0.35f ? TEXT("Fluid between MIN and MAX") : TEXT("Fluid under MIN: low"));
 }
 
 // Which places the hands can be at, with what is in them.
@@ -127,10 +147,10 @@ bool Wants(FName Tool, const ADIKitItem* Carried, const FDIFixView& V, EDIServic
 		if (K == TEXT("booster") || K == TEXT("batteries")) return P == EDIServicePoint::Terminals;
 		// (A cap of hers in hand: back onto its own filler.)
 		if (const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried)) return Cp->Point() == P;
-		return FillerOf(K) == P;
+		return PoursInto(K, P);
 	}
-	if (Tool.IsNone()) return !bTyre;
-	if (Tool == TEXT("spanner")) return P == EDIServicePoint::BleedScrew || P == EDIServicePoint::Injectors;
+	if (Tool.IsNone()) return !bTyre && P != EDIServicePoint::BleedNipple;
+	if (Tool == TEXT("spanner")) return P == EDIServicePoint::BleedScrew || P == EDIServicePoint::Injectors || P == EDIServicePoint::BleedNipple;
 	if (Tool == TEXT("dispersant")) return P == EDIServicePoint::Starter;
 	if (Tool == TEXT("oilcan")) return P == EDIServicePoint::StopLever;
 	if (Tool == TEXT("multimeter")) return P == EDIServicePoint::Terminals;
@@ -439,6 +459,9 @@ void UDIFixHands::Describe()
 			else if (!CapOpen(V, P)) Line += TEXT(": her cap's on already");
 			else Line += TEXT(" (cap off)   Left mouse: screw the cap back on");
 		}
+		else if (!CapOpen(V, P) && (P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug))
+			Line += FString::Printf(TEXT(": the plug's in. Put the bottle down first (%s or %s at the square), then take the plug out"), *FDIPrompts::Key(EDIKey::Work),
+				*FDIPrompts::Key(EDIKey::Drop));
 		else if (!CapOpen(V, P))
 			Line += FString::Printf(TEXT(": the cap's on. Put the can down first (%s or %s at the square), then take the cap off"), *FDIPrompts::Key(EDIKey::Work),
 				*FDIPrompts::Key(EDIKey::Drop));
@@ -449,6 +472,14 @@ void UDIFixHands::Describe()
 		Line += TEXT(": the meter's probes on them");
 		InsetTitle = TEXT("MULTIMETER");
 		Inset.Add(FString::Printf(TEXT("%.1f V DC"), V.Volts));
+	}
+	else if (Tool == TEXT("spanner") && P == EDIServicePoint::BleedNipple)
+	{
+		Line += TEXT("   Hold left mouse: crack it and pump the pedal (a one-man bleed)");
+		InsetTitle = TEXT("BLEED NIPPLE");
+		Inset.Add(FString::Printf(TEXT("Reservoir: %s"), *LevelWords(V.BrakeLevel, false)));
+		if (V.BrakeBeats > 0)
+			Inset.Add(V.BrakeBleed == 2 ? TEXT("Clean fluid, no bubbles") : (V.BrakeBleed == 1 ? TEXT("Fluid with air bubbles in it") : TEXT("Nothing comes: the reservoir's dry")));
 	}
 	else if (Tool == TEXT("spanner") && P == EDIServicePoint::Injectors)
 		Line += V.bCracked ? TEXT(" (cracked)   Hold left mouse: do them up") : TEXT("   Hold left mouse: crack them a turn");
@@ -470,6 +501,8 @@ void UDIFixHands::Describe()
 		const bool bOpen = CapOpen(V, P);
 		if (P == EDIServicePoint::Locker) Line += bOpen ? TEXT(" (open)   Left mouse: shut it") : TEXT("   Left mouse: lift its lid");
 		else if (P == EDIServicePoint::Dipstick) Line += bOpen ? TEXT(" (out)   Left mouse: put it back") : TEXT("   Left mouse: draw it out");
+		else if (P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug)
+			Line += bOpen ? TEXT(" (out)   Left mouse: screw the plug back in. Gear oil goes in here") : TEXT("   Left mouse: take the plug out to see the level");
 		else if (UDIFillerLook::IsScrewCap(P))
 			Line += bOpen ? TEXT(" (cap off): bring its cap back here to screw it on") : TEXT("   Left mouse: unscrew the cap");
 		else Line += bOpen ? TEXT(" (cap off)   Left mouse: cap on") : TEXT("   Left mouse: take the cap off");
@@ -489,6 +522,17 @@ void UDIFixHands::Describe()
 			InsetTitle = TEXT("RADIATOR NECK");
 			Inset.Add(V.Water >= 0.85f ? TEXT("Water up in the neck") : (V.Water > 0.4f ? TEXT("Down the tubes: low") : TEXT("Nearly dry down there")));
 			if (V.Water > 0.4f) Inset.Add(UTF8_TO_TCHAR(DeadIronFix::CoolantWords(V.WaterDirt)));
+		}
+		if ((P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug) && bOpen)
+		{
+			InsetTitle = P == EDIServicePoint::GearPlug ? TEXT("GEARBOX LEVEL PLUG") : TEXT("AXLE FILLER PLUG");
+			Inset.Add(LevelWords(P == EDIServicePoint::GearPlug ? V.GearLevel : V.AxleLevel, true));
+		}
+		if (P == EDIServicePoint::BrakeCap)
+		{
+			// (The reservoir is see-through: its level shows with the cap on.)
+			InsetTitle = TEXT("BRAKE FLUID RESERVOIR");
+			Inset.Add(LevelWords(V.BrakeLevel, false));
 		}
 		if (P == EDIServicePoint::FuelCap && bOpen)
 		{
@@ -598,7 +642,7 @@ void UDIFixHands::Use(float Dt)
 			K->TakeWorkPress(FixClaim);
 			if (Cp->Truck() == F->GetOwner() && CapOpen(V, P)) ServerCap(F, P, false);
 		}
-		else if (FillerOf(Kd) == P && CapOpen(V, P) && bHeld)
+		else if (PoursInto(Kd, P) && CapOpen(V, P) && bHeld)
 		{
 			if (UDITruckSound* S = F->TruckSound()) S->NotePouring();
 			SendClock += Dt;
@@ -653,6 +697,22 @@ void UDIFixHands::Use(float Dt)
 		bHoldDone = true;
 		ServerInjectors(F, !V.bCracked);
 		Say(DeadIronSim::EShot::Clink, 0.8f);
+	}
+	else if (Tool == TEXT("spanner") && P == EDIServicePoint::BleedNipple && bHeld)
+	{
+		// (The pedal pumped as it's held: a stroke's sound every beat, the host told every quarter second.)
+		StrokeFor -= Dt;
+		if (StrokeFor <= 0.f)
+		{
+			Say(DeadIronSim::EShot::Squirt, 0.6f);
+			StrokeFor = 1.f;
+		}
+		SendClock += Dt;
+		if (SendClock >= 0.25f)
+		{
+			ServerBleedBrakes(F, SendClock);
+			SendClock = 0.f;
+		}
 	}
 	else if (Tool == TEXT("dispersant") && P == EDIServicePoint::Starter && bHeld)
 	{
@@ -843,6 +903,13 @@ void UDIFixHands::ServerRadTap_Implementation(UDIFixComponent* F, bool bOpen)
 	HostSay(F->HostSetRadTap(bOpen));
 }
 
+void UDIFixHands::ServerBleedBrakes_Implementation(UDIFixComponent* F, float Seconds)
+{
+	const UDIKitComponent* K = Kit();
+	if (!K || K->InHand() != TEXT("spanner") || !HostNearTo(F, EDIServicePoint::BleedNipple)) return;
+	HostSay(F->HostBleedBrakes(FMath::Clamp(Seconds, 0.f, 0.5f)));
+}
+
 void UDIFixHands::ServerTipWaste_Implementation(ADIDrainTub* Drum, float Seconds)
 {
 	UDIKitComponent* K = Kit();
@@ -904,7 +971,7 @@ void UDIFixHands::ServerPour_Implementation(UDIFixComponent* F, EDIServicePoint 
 {
 	UDIKitComponent* K = Kit();
 	ADIKitItem* Can = K ? K->Carrying() : nullptr;
-	if (!Can || FillerOf(Can->Kind()) != P || !HostNearTo(F, P)) return;
+	if (!Can || !PoursInto(Can->Kind(), P) || !HostNearTo(F, P)) return;
 	const float In = F->HostPour(Can, Seconds);
 	// Seen pouring on every machine: tipped over her neck, a stream running in (Kit/DIFluidCan).
 	FVector Neck;
