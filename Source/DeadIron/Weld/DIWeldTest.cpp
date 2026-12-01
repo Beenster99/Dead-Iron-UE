@@ -105,11 +105,29 @@ void ADIWeldTest::StandPlayer(const FVector& At, float Yaw)
 	if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-10.f, Yaw, 0.f));
 }
 
+void ADIWeldTest::EmptyHands()
+{
+	ADICharacter* P = Player();
+	if (UDIWeldHands* H = Hands())
+	{
+		H->ServerHangTorch();
+		if (ADIWelder* W = Welder.Get())
+			if (W->PlugHolder() == P) W->HostCoil();
+	}
+	if (UDIKitComponent* K = UDIKitComponent::Of(P))
+	{
+		if (!K->InHand().IsNone()) K->HostSetTool(NAME_None);
+		if (K->Carrying()) K->HostDropCarried();
+	}
+}
+
 bool ADIWeldTest::CarryTo(AActor* A, const FVector& At, FString& Why)
 {
 	ADICharacter* P = Player();
 	UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
 	if (!P || !G || !A) return false;
+	// (Equipment is taken with empty hands: 0.9.0's check still held the torch from the trip test.)
+	EmptyHands();
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWeldTestCarry), false, A);
 	Q.AddIgnoredActor(P);
@@ -164,6 +182,7 @@ bool ADIWeldTest::PlugInto(AActor* Gen, FString& Why)
 	UDIWeldHands* H = Hands();
 	ADIWorkPower* Pw = ADIWorkPower::Find(this);
 	if (!W || !H || !Pw) return false;
+	EmptyHands();
 	if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled)) W->HostCoil();
 	FVector At;
 	FRotator Rot;
@@ -369,6 +388,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		Pass(FString::Printf(TEXT("stick (cut to %.0f x %.0f cm; primer waits for the weld)"), S.HalfU * 200.0, S.HalfV * 200.0));
 		// The torch taken, and a run tried on the small generator.
 		StandPlayer(Welder->TorchHook() + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * -60.f, float((-Out).Rotation().Yaw));
+		EmptyHands();
 		H->ServerTakeTorch(Welder.Get());
 		if (Welder->TorchHolder() != P) return Fail(TEXT("small"), TEXT("the torch wasn't taken in hand"));
 		if (K->HandsBusyWith() != ADIWelder::TorchBusyName) return Fail(TEXT("small"), TEXT("the kit doesn't know their hand holds the torch"));
@@ -415,6 +435,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		if (!Welder->HasPower()) return Fail(TEXT("field"), TEXT("plugged into the running field generator, it has no power"));
 		StandPlayer(Welder->TorchHook() - FVector(70, 0, 0), 0.f);
+		EmptyHands();
 		H->ServerTakeTorch(Welder.Get());
 		const FDIPartPlate& Pl = Teardown()->FinishOf(Door)->Plates[0];
 		const FVector At = Teardown()->MeshOf(Door)->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(Teardown()->Kind(), DeadIronSim::V3(Pl.C.X, Pl.C.Y, Pl.C.Z)));
@@ -453,6 +474,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		const int32 Before = F->Plates.Num();
 		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
 		if (Teardown()->FinishOf(Door)->Plates.Num() != Before + 1) return Fail(TEXT("sound"), FString::Printf(TEXT("plate %d wouldn't stick"), Before + 1));
+		EmptyHands();
 		H->ServerTakeTorch(Welder.Get());
 		if (!WeldAll(Before, Why)) return Fail(TEXT("sound"), Why);
 		return;
