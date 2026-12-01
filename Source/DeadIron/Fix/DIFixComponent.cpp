@@ -41,9 +41,6 @@ namespace DIFixComponentDetail
 {
 using DeadIronSim::V3;
 
-// The yard's three starting faults (Dead Iron's first slice).
-const TCHAR* YardConditions[] = {TEXT("batteries"), TEXT("fuel"), TEXT("stop")};
-
 bool UnderBonnet(EDIServicePoint P)
 {
 	return P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap || P == EDIServicePoint::Dipstick || P == EDIServicePoint::BleedScrew ||
@@ -625,7 +622,10 @@ FString UDIFixComponent::HostDeal(const FString& InCondition)
 	UDIFixSubsystem* Sub = UDIFixSubsystem::Get(this);
 	if (!S || !F || !K || !Sub) return TEXT("not ready");
 	FString C = InCondition;
-	if (C.IsEmpty() || C == TEXT("random")) C = YardConditions[FMath::Clamp(int32(Sub->Random() * 3.0), 0, 2)];
+	// A won't-run (random): one of the faults that stop her starting that her kind can have (D3: the engine's too,
+	// not only Dead Iron's yard three; Sim/Fix PickCondition, Docs/EngineFaults.md).
+	if (C.IsEmpty() || C == TEXT("random"))
+		C = UTF8_TO_TCHAR(DeadIronFix::PickCondition("random", K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec(), [Sub]() { return Sub->Random(); }).c_str());
 	if (!DeadIronFix::ConditionFits(std::string(TCHAR_TO_UTF8(*C)), K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec()))
 		return FString::Printf(TEXT("can't be found '%s' (not a condition her kind can have yet)"), *C);
 	if (BoosterItem)
