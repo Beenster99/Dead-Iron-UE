@@ -1,7 +1,9 @@
 #include "Jet/DIJetFx.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
 namespace DIJetFxDetail
@@ -10,6 +12,8 @@ const TCHAR* StreakMesh = TEXT("/Engine/BasicShapes/Cube.Cube");   // 100 cm eac
 const TCHAR* PuffMesh = TEXT("/Engine/BasicShapes/Sphere.Sphere");         // 100 cm across
 const TCHAR* StreakMat = TEXT("/Game/Rooms/M_JetStreak.M_JetStreak");
 const TCHAR* PuffMat = TEXT("/Game/Rooms/M_JetPuff.M_JetPuff");
+const TCHAR* ConeMesh = TEXT("/Engine/BasicShapes/Cone.Cone");   // 100 cm tall, 50 cm radius at its base, tip up
+const TCHAR* ConeMat = TEXT("/Game/Rooms/M_JetCone.M_JetCone");
 
 DeadIronSim::V3 ToV3(const FVector& P) { return DeadIronSim::V3(P.X, P.Y, P.Z); }
 FVector ToF(const DeadIronSim::V3& P) { return FVector(P.x, P.y, P.z); }
@@ -34,6 +38,15 @@ ADIJetFx::ADIJetFx()
 	RootComponent = Streaks;
 	Puffs = Make(TEXT("Puffs"));
 	Puffs->SetupAttachment(Streaks);
+	Stream = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Stream"));
+	Stream->SetupAttachment(Streaks);
+	Stream->SetMobility(EComponentMobility::Movable);
+	Stream->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Stream->SetCastShadow(false);
+	Stream->ComponentTags.Add(TEXT("DINotGround"));
+	Stream->SetUsingAbsoluteLocation(true);
+	Stream->SetUsingAbsoluteRotation(true);
+	Stream->SetUsingAbsoluteScale(true);
 	Tags.Add(TEXT("DINotGround"));
 }
 
@@ -57,6 +70,13 @@ void ADIJetFx::BeginPlay()
 		if (!bSaid) { UE_LOG(LogTemp, Warning, TEXT("[DeadIron] jets: %s or %s missing (run Tools/jet/ue_jet.py): the jets aren't drawn"), StreakMat, PuffMat); }
 		bSaid = true;
 	}
+	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, ConeMesh)) Stream->SetStaticMesh(M);
+	if (UMaterialInterface* CM = LoadObject<UMaterialInterface>(nullptr, ConeMat, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		StreamMid = UMaterialInstanceDynamic::Create(CM, this);
+		Stream->SetMaterial(0, StreamMid);
+	}
+	Stream->SetVisibility(false);
 	Streaks->SetVisibility(false);
 	Puffs->SetVisibility(false);
 	Remake(DeadIronJet::EJet::Grit);
@@ -92,6 +112,7 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 	// The floor under the nozzle: 1.6 m below the eye is near enough for dust.
 	Sim->FloorZ = A.FloorZ > -1e8 ? A.FloorZ : A.Nozzle.Z - 135.0;
 	Sim->Step(FMath::Clamp<double>(Dt, 1e-4, 0.05), ToV3(A.Nozzle), ToV3(A.Dir.GetSafeNormal()), A.bFiring, S);
+	DrawStream(A, Dt);
 	if (!bDrawn) return;
 
 	const FLinearColor Base = FLinearColor(Colour);
@@ -125,7 +146,7 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 			Puffs->SetCustomDataValue(NP, 0, Dust.R, false);
 			Puffs->SetCustomDataValue(NP, 1, Dust.G, false);
 			Puffs->SetCustomDataValue(NP, 2, Dust.B, false);
-			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.55f : bWater ? 0.2f : bOil ? 0.25f : 0.35f), false);
+			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.45f : bWater ? 0.2f : bOil ? 0.25f : 0.35f), false);
 			++NP;
 		}
 	}
@@ -138,6 +159,32 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 	Puffs->SetVisibility(NP > 0);
 	LastStreaks = NS;
 	LastPuffs = NP;
+}
+
+void ADIJetFx::DrawStream(const FDIJetAim& A, float Dt)
+{
+	// Eased in and out (a trigger's squeeze and let-go, not a switch), only for the blaster and the guns.
+	const bool bWants = A.bFiring && (Kind == DeadIronJet::EJet::Grit || Kind == DeadIronJet::EJet::Paint);
+	StreamOn = FMath::FInterpConstantTo(StreamOn, bWants ? 1.f : 0.f, Dt, bWants ? 8.f : 5.f);
+	if (!StreamMid || StreamOn <= 0.01f)
+	{
+		Stream->SetVisibility(false);
+		return;
+	}
+	const FVector Dir = A.Dir.GetSafeNormal();
+	// From the nozzle to what it meets (or as far as it reaches), widening at the jet's own cone.
+	double Len = Sim ? Sim->T.Reach * 0.8 : 150.0;
+	if (A.bHit) Len = FMath::Max(5.0, FVector::DotProduct(A.At - A.Nozzle, Dir) + 4.0);
+	const double Half = Sim ? Sim->T.Cone : 0.1;
+	const double Radius = FMath::Max(0.6, Len * FMath::Tan(Half) * 0.9);
+	// (The engine's cone has its tip up: turned to point back at the nozzle.)
+	const FQuat Q = FRotationMatrix::MakeFromZ(-Dir).ToQuat();
+	Stream->SetWorldTransform(FTransform(Q, A.Nozzle + Dir * Len * 0.5, FVector(Radius / 50.0, Radius / 50.0, Len / 100.0)));
+	const bool bGrit = Kind == DeadIronJet::EJet::Grit;
+	const FLinearColor C = bGrit ? FLinearColor(0.80f, 0.75f, 0.66f) : FLinearColor(Colour) * 0.85f + FLinearColor(0.1f, 0.1f, 0.1f);
+	StreamMid->SetVectorParameterValue(TEXT("Color"), C);
+	StreamMid->SetScalarParameterValue(TEXT("Opacity"), StreamOn * (bGrit ? 0.22f : 0.16f));
+	Stream->SetVisibility(true);
 }
 
 int32 ADIJetFx::TakeNewHits()
