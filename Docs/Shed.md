@@ -137,9 +137,9 @@ vehicle". Worked out by `Tools/shed/bays.py` from `layout.json`, checked by `mak
 **The bays** (`bays` in the Yard shed's entry; the estate's and the baked maps' take them with its items):
 yellow side lines 10 cm wide at x -240, 60, 360, 660 and 960 from y 800 to a stop line across the back at
 y 1780. Four bays 3 m wide (the person, 2026-11-30: "number the bays in yellow paint on the floor (we should
-have 4 plus working space around the outside)"), numbered 1 to 4 west to east at their fronts: each figure
-90 x 50 cm in 10 cm strokes, made of the same line decals (`figure_paint`). Bay 3 is the truck bay (an
-ordered vehicle stands at x 500, over the pit); the next ones stand in bays 2, 4 and 1, 3 m apart
+have 4 plus working space around the outside)"), numbered 1 to 4 east to west at their fronts (left to right walking in: Unreal's frame is left-handed, so looking in along +y, +x is on your left; 0.7.1 had them the other way and each figure mirrored, and `figures_read_right` now fails that): each figure
+90 x 50 cm in 10 cm strokes, made of the same line decals (`figure_paint`). Bay 2 is the truck bay (an
+ordered vehicle stands at x 500, over the pit); the next ones stand in the bays beside it, 3 m apart
 (`Sim/Shed/Orders` `SpotsRound`). The working space round them: the workshop's floor to the west (bench,
 press, stands), a walkway along the east wall's kit, the back shelves and the open front. The Thane (3.5 m
 wide) is wider than a bay and stands over a line. They are paint, nothing standing proud of the floor: decals (`DecalActor`, tagged `DIFloorPaint`,
