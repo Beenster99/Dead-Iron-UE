@@ -16,9 +16,13 @@ jobs:
           python-version: "3.12"
       - run: python3 -m pip install --quiet pillow numpy pyflakes
       - name: Lint the baker (undefined names, missing imports)
-        run: python3 -m pyflakes Tools/mapbaker/bake.py Tools/mapbaker/test_bake.py
+        run: python3 -m pyflakes Tools/mapbaker/bake.py Tools/mapbaker/test_bake.py Tools/mapbaker/test_staged.py
       - name: The baker's checks and a whole bake
         run: python3 Tools/mapbaker/test_bake.py --keep "$RUNNER_TEMP/maps"
+      # Only what Config/DefaultGame.ini stages beside the packaged game, baked from there: a module or file
+      # the bake needs that isn't staged fails here (0.8.0: "No module named 'ford_water'").
+      - name: The baker as the packaged game has it
+        run: python3 Tools/mapbaker/test_staged.py
       - name: The game reads the baked pack
         run: |
           S=Source/DeadIron/Sim

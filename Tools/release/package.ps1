@@ -69,6 +69,11 @@ if (-not (PyReady)) {
 $BakeCheck = & $PyExe -I (Join-Path $Repo "Tools\mapbaker\test_bake.py") 2>&1 | Select-Object -Last 1
 if ("$BakeCheck" -notmatch "map baker: PASS") { Fail "the map baker's checks with the game's Python: $BakeCheck" }
 Write-Output "release: map baker's Python ready ($BakeCheck)"
+# And again from only the folders DefaultGame.ini stages beside the game (Tools/mapbaker/test_staged.py):
+# 0.8.0 left Tools/water out and every bake in the packaged game stopped at the places.
+$StagedCheck = & $PyExe -I (Join-Path $Repo "Tools\mapbaker\test_staged.py") 2>&1 | Select-Object -Last 1
+if ("$StagedCheck" -notmatch "map baker staged: PASS") { Fail "the map baker from the staged folders: $StagedCheck" }
+Write-Output "release: $StagedCheck"
 
 # Data/build.json is staged with Data/ (Config/DefaultGame.ini) and read by Net/DINetVersion.
 $Json = [ordered]@{ version = $Version; round = $Round; commit = $Commit; built = $Built; local_changes = [bool]$Dirty } | ConvertTo-Json
