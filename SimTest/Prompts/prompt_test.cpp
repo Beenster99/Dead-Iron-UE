@@ -257,14 +257,12 @@ int main()
 	SIMTEST_SECTION("A held thing whose own hands say its keys gets no carry line on top (the hoist's remote)");
 	{
 		// 0.9.0: with the hoist remote in hand the box said "Left mouse: put it down at the square" over the remote's
-		// own "Left mouse: hook its back bumper". The kit's and the carry's lines leave out a thing that says its own.
+		// own "Left mouse: hook its back bumper". The kit's and the carry hands' lines leave out a thing that owns its prompt.
 		const std::string Remote = ReadFile("Source/DeadIron/Hoist/DIHoistRemote.h");
-		SIMTEST_CHECK(Remote.find("bool SaysOwnPrompt() const override { return true; }") != std::string::npos, "the hoist remote says its own prompt");
+		SIMTEST_CHECK(Remote.find("bool OwnsCarryPrompt() const override { return true; }") != std::string::npos, "the hoist remote owns its prompt");
 		const std::string Kit = ReadFile("Source/DeadIron/Kit/DIKitComponent.cpp"), Carry = ReadFile("Source/DeadIron/Gear/DICarryHands.cpp");
-		const size_t KitLine = Kit.find("put it down at the square");
-		SIMTEST_CHECK(KitLine != std::string::npos && Kit.rfind("!Carried->SaysOwnPrompt()", KitLine) != std::string::npos && KitLine - Kit.rfind("!Carried->SaysOwnPrompt()", KitLine) < 400,
-			"the kit's carry line skips it");
-		SIMTEST_CHECK(Carry.find("!I->SaysOwnPrompt()") != std::string::npos, "the carry hands' truck-floor line skips it");
+		SIMTEST_CHECK(Kit.find("!Carried->OwnsCarryPrompt()") != std::string::npos, "the kit's carry line skips it");
+		SIMTEST_CHECK(Carry.find("!I->OwnsCarryPrompt()") != std::string::npos, "the carry hands' truck-floor line skips it");
 	}
 
 	SIMTEST_SECTION("Rebinds are followed");

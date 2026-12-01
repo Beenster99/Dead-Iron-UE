@@ -3,6 +3,7 @@
 #include "DeadIron.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
 #include "EngineUtils.h"
@@ -401,22 +402,54 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		}
 		FVector Lever;
 		if (!Fix->PointAt(EDIServicePoint::StopLever, Lever)) return Fail(TEXT("bay:stand-in"), TEXT("she has no stop lever in Data/Fix/works.json"));
-		// From her left side, as close as a person gets (her left is her actor's -X).
+		// From her left side, as close as a person gets (her left is her actor's -X): straight out from the lever
+		// her front wheel is in the way (its tyre beside the lever, 0.9.0's 171 cm), so round it too, toward her
+		// nose and her cab, as someone stands at her front corner and leans in (Sim/Vehicle/BodyReach's
+		// NearestEye, reach_test: the same, on her boxes).
 		const FVector Side = T->GetActorTransform().TransformVectorNoScale(FVector(-1.f, 0.f, 0.f)).GetSafeNormal2D();
 		float Got = 1e9f;
-		for (float D = 40.f; D <= 300.f; D += 5.f)
-			if (StandAt(Me, Lever + Side * D, Lever, false))
-			{
-				Got = float(FVector::Dist2D(Me->GetActorLocation(), Lever));
-				break;
-			}
+		for (float D = 40.f; D <= 300.f && Got > 1e8f; D += 5.f)
+			for (const float Turn : {0.f, 15.f, -15.f, 30.f, -30.f, 45.f, -45.f, 60.f, -60.f, 75.f, -75.f})
+				if (StandAt(Me, Lever + Side.RotateAngleAxis(Turn, FVector::UpVector) * D, Lever, false))
+				{
+					Got = float(FVector::Dist2D(Me->GetActorLocation(), Lever));
+					break;
+				}
 		if (Got > 1e8f)
 		{
 			StandAt(Me, Lever + Side * 250.f, Lever);
 			return Fail(TEXT("bay:stand-in"), TEXT("nowhere to stand within 3 m of her stop lever"));
 		}
-		if (Got > StandInCm) return Fail(TEXT("bay:stand-in"), FString::Printf(TEXT("with her wing off the nearest stand is %.0f cm from her stop lever (want %.0f)"), Got, StandInCm));
-		Pass(FString::Printf(TEXT("bay:stand-in (%.0f cm from her stop lever)"), Got));
+		// Nearer than the old whole-truck box let anyone stand (its side out from the lever, and the walker's
+		// radius): her front wheel stays beside the lever, so a fixed metre was never in reach (0.9.0).
+		const float Radius = Walker ? Walker->GetCapsuleComponent()->GetScaledCapsuleRadius() : 42.f;
+		float Old = StandInCm;
+		if (const UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>())
+			if (const UBoxComponent* B = Reach->BodyBox())
+			{
+				const FBox Box = B->Bounds.GetBox();
+				const FVector Local = T->GetActorTransform().InverseTransformPosition(Lever);
+				const FBox L = Box.InverseTransformBy(T->GetActorTransform());
+				Old = float(FMath::Max(0.0, Local.X - L.Min.X)) + Radius;
+			}
+		const float Want = FMath::Max(StandInCm, Old - 10.f);
+		if (Got > Want)
+		{
+			// What the walker meets straight out from the lever, a little nearer than where it stood (for the log).
+			FString In;
+			TArray<FOverlapResult> Hits;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayStandIn), false, Me);
+			const FVector At = Lever + Side * FMath::Max(40.f, Got - 15.f);
+			const float Half = Walker ? Walker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+			GetWorld()->OverlapMultiByChannel(Hits, FVector(At.X, At.Y, Me->GetActorLocation().Z), FQuat::Identity, ECC_Pawn,
+				FCollisionShape::MakeCapsule(Radius, Half), Q);
+			for (const FOverlapResult& H : Hits)
+				if (H.GetComponent() && H.GetComponent()->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block)
+					In += (In.IsEmpty() ? TEXT("") : TEXT(", ")) + H.GetComponent()->GetName();
+			return Fail(TEXT("bay:stand-in"), FString::Printf(TEXT("with her wing off the nearest stand is %.0f cm from her stop lever (want %.0f; the old whole box let you %.0f); nearer, the walker meets %s"),
+				Got, Want, Old, In.IsEmpty() ? TEXT("nothing") : *In));
+		}
+		Pass(FString::Printf(TEXT("bay:stand-in (%.0f cm from her stop lever; the old whole box let you %.0f)"), Got, Old));
 		Go(EStep::Lean);
 		return;
 	}

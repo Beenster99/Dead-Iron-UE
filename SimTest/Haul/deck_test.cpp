@@ -376,6 +376,22 @@ int main()
 		SIMTEST_CHECK(Sunk2 < 0.05, "and on the deck all the way, never through it");
 	}
 
+	// ---- as the packaged game's haul test does it (DIHaulTest): hydraulic ramps, a Ranger 0.8 m behind their foot ----
+	{
+		Yard Y;
+		Tuned L, D;
+		SIMTEST_CHECK(Tune(&B, "carrier", {"hydraulicRamps"}, World, L) && Tune(&B, "ranger", {}, World, D), "a Carrier with hydraulic ramps, a Ranger");
+		SIMTEST_CHECK(Y.Setup(L, D, 0.8), "stood");
+		Y.Start();
+		Y.RampsDown();
+		SIMTEST_CHECK(Y.HookOn(), "her hook on the Ranger's front");
+		Y.W->Winch(Y.Lorry.Slot)->Lever = 1;
+		double t = 0;
+		for (; t < 30 && !Y.Dead.C.Lorry; t += 1.0 / 60) Y.Tick();
+		std::printf("  hydraulic ramps, the Ranger 0.8 m back: taken after %.1f s\n", t);
+		SIMTEST_CHECK(Y.Dead.C.Lorry, "the rails took her within 30 s of winding");
+	}
+
 	// ---- refused ----
 	{
 		Yard Y;

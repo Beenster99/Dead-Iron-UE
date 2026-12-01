@@ -24,6 +24,8 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
+	// (Carried, its keys are UDIHoistHands' prompt: the hook's, and how to put it down.)
+	virtual bool OwnsCarryPrompt() const override { return true; }
 
 	static const FName KindId;
 
@@ -39,9 +41,6 @@ public:
 	// Where the remote stands in a cradle (Tools/shed/make_shed_models.py hoist_cradle: upright in its cup,
 	// facing out), in the world.
 	static FTransform RestOn(const AActor* InCradle);
-
-	// (Hoist/DIHoistHands says its keys, the hook's offer and how it goes down.)
-	virtual bool SaysOwnPrompt() const override { return true; }
 
 protected:
 	virtual void BuildShape() override;

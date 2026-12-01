@@ -222,7 +222,7 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		Wn->Lever = 1;
 		if (!Haul->CarriedOn(D))
 		{
-			if (In > 30.0) Fail(TEXT("taken"), TEXT("the rails didn't take the Ranger in 30 s of winding"));
+			if (In > 30.0) Fail(TEXT("taken"), TEXT("the rails didn't take the Ranger in 30 s of winding: ") + Haul->WhyNotTaken(L));
 			return;
 		}
 		if (Haul->CarriedOn(D) != L) { Fail(TEXT("taken"), TEXT("taken by another truck")); return; }

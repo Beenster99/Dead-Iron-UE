@@ -292,6 +292,10 @@ public:
 	// should say what it is right above the circle (remove this info from the tooltip)".)
 	FString AimedBoltName() const;
 	static FString FixingName(const DeadIronWorkshop::Place& P);
+	// Whether the fixing pointed at (its tool in hand, the line within 8 cm of its ring) is worked though another
+	// area's hands claim the look at Claimed cm: one no more than FixingLead nearer than the part's skin.
+	bool FixingWins(float Claimed) const;
+	static constexpr float FixingLead = 45.f;
 	// The owner's machine: the part on a truck you look at now (null / None: none). The fault-finding board's
 	// tests read it (Diagnosis/DIDiagnosisHands: a test tool held on one of her parts).
 	UDITeardownComponent* AimedTruck() const { return Aim.Truck.Get(); }

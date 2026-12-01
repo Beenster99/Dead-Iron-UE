@@ -763,22 +763,67 @@ void ADIShopTest::TickHost()
 				bMet && Met.GetActor() ? *Met.GetActor()->GetActorNameOrLabel() : TEXT("nothing"), *Met.ImpactPoint.ToCompactString(), *Met.ImpactNormal.ToCompactString()));
 			return;
 		}
+		// (What else came on the shelves, and where it lies now: it must not have moved by the end either.)
+		ShelfOthers.Reset();
+		ShelfOthersAt.Reset();
+		for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
+			if (G.Thing.IsValid() && G.Thing.Get() != Can && RackUnder(Shop, G.Thing.Get()))
+			{
+				ShelfOthers.Add(G.Thing);
+				ShelfOthersAt.Add(G.Thing->GetComponentsBoundingBox().GetCenter());
+			}
+		ShelfLaidAt = Place.ActorAt.GetLocation();
 		Carry->ServerLayKit(Place.ActorAt.GetLocation(), Place.Yaw);
+		ShelfJustAfter = Can->GetComponentsBoundingBox().GetCenter();
+		bShelfSoonSeen = false;
 		Next();
 		return;
 	}
 	case 11:
 	{
 		// It stays on that board (it has not fallen through or off), and nothing is in the hands.
+		if (In >= 0.5 && !bShelfSoonSeen && ShelfCan.IsValid())
+		{
+			bShelfSoonSeen = true;
+			ShelfSoonAfter = ShelfCan->GetComponentsBoundingBox().GetCenter();
+		}
 		if (In < 3.0) return;
 		const ADIKitItem* Can = ShelfCan.Get();
 		const UDIKitComponent* Kit = UDIKitComponent::Of(Me);
 		const FVector At = Can ? Can->GetComponentsBoundingBox().GetCenter() : FVector::ZeroVector;
 		if (!Can || (Kit && Kit->Carrying()) || !RackUnder(Shop, Can) || FVector::Dist2D(At, ShelfAim) > 30.0 || At.Z < ShelfAim.Z - 3.0 || At.Z > ShelfAim.Z + 45.0)
 		{
-			Fail(TEXT("shelf-place"), FString::Printf(TEXT("put down on the board at %s the can is at %s (%s)"), *ShelfAim.ToCompactString(), *At.ToCompactString(), Can && RackUnder(Shop, Can) ? TEXT("on a rack") : TEXT("on no rack")));
+			// (0.9.0 build 16: the can was 85 cm off, on no rack. Everything that tells why: whether it is
+			// still in the hands, where it was asked to lie and was just after, and what it rests on now.)
+			FString Under = TEXT("nothing");
+			if (Can)
+			{
+				FHitResult Down;
+				FCollisionQueryParams DownQ(SCENE_QUERY_STAT(DIShopTestUnder), false, Can);
+				if (GetWorld()->LineTraceSingleByChannel(Down, At, At - FVector(0.0, 0.0, 300.0), ECC_Visibility, DownQ) && Down.GetActor())
+					Under = FString::Printf(TEXT("%s, %.0f cm under its middle"), *Down.GetActor()->GetActorNameOrLabel(), Down.Distance);
+			}
+			Fail(TEXT("shelf-place"), FString::Printf(TEXT("put down on the board at %s the can is at %s (%s); %s; asked to lie at %s, was at %s just after and %s half a second on; its size %s; under it: %s; she stands at %s"),
+				*ShelfAim.ToCompactString(), *At.ToCompactString(), Can && RackUnder(Shop, Can) ? TEXT("on a rack") : TEXT("on no rack"),
+				Kit && Kit->Carrying() == Can ? TEXT("still in her hands") : Kit && Kit->Carrying() ? TEXT("something else in her hands") : Can && Can->Holder() ? TEXT("held by someone") : TEXT("in no hands"),
+				*ShelfLaidAt.ToCompactString(), *ShelfJustAfter.ToCompactString(), *ShelfSoonAfter.ToCompactString(),
+				Can ? *Can->GetComponentsBoundingBox().GetSize().ToCompactString() : TEXT("?"), *Under, Me ? *Me->GetActorLocation().ToCompactString() : TEXT("?")));
 			return;
 		}
+		// What was delivered to the shelves is still on its board: nothing is thrown off as it settles.
+		for (int32 N = 0; N < ShelfOthers.Num(); ++N)
+		{
+			const AActor* Other = ShelfOthers[N].Get();
+			if (!Other) continue;
+			const FVector Now = Other->GetComponentsBoundingBox().GetCenter();
+			if (!RackUnder(Shop, Other) || FVector::Dist(Now, ShelfOthersAt[N]) > 12.0)
+			{
+				Fail(TEXT("shelf-stays"), FString::Printf(TEXT("%s delivered to the shelves at %s is at %s a few seconds on (%s)"), *Other->GetActorNameOrLabel(), *ShelfOthersAt[N].ToCompactString(), *Now.ToCompactString(),
+					RackUnder(Shop, Other) ? TEXT("on a rack") : TEXT("on no rack")));
+				return;
+			}
+		}
+		Pass(FString::Printf(TEXT("shelf-stays: %d other thing(s) delivered to the shelves are still on their boards"), ShelfOthers.Num()));
 		Pass(TEXT("shelf-place: a can carried to the shelves went down on the board looked at and stays there"));
 		Pass(TEXT("host-done"));
 		Quit();
