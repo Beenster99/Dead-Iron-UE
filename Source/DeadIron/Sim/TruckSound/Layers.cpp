@@ -171,6 +171,9 @@ FTruckLayers::FTruckLayers(double InRate, uint32_t InSeed) : Rate(InRate), Seed(
 	Tune(TrickleBp, EFilter::Band, 2300, 2.5, Rate);
 	Tune(SpurtBp, EFilter::Band, 1500, 1.4, Rate);
 	Tune(OilBp, EFilter::Band, 620, 1.6, Rate);
+	Tune(RumbleLp, EFilter::Low, 140, 0.9, Rate);
+	Tune(GrindBp, EFilter::Band, 1100, 1.2, Rate);
+	Tune(ReleaseBp, EFilter::Band, 2900, 3.0, Rate);
 	TickIn = 0.5;
 }
 
@@ -416,6 +419,16 @@ void FTruckLayers::Render(float* Out, int N)
 	const double KWhineHz = Ease(0.05, Sr), KWhine = Ease(0.1, Sr), KFanHz = Ease(0.1, Sr), KFan = Ease(0.2, Sr), KRattle = Ease(0.012, Sr);
 	const double KSqHz = Ease(0.02, Sr), KSq = Ease(0.04, Sr), KHorn = Ease(HornGT > 0 ? 0.012 : 0.03, Sr), KHornHz = Ease(0.02, Sr);
 	const double KTrickle = Ease(0.02, Sr), KSpurt = Ease(0.01, Sr), KOil = Ease(0.03, Sr), KPour = Ease(0.03, Sr);
+	// (Docs/RunningGear.md) The running gear's faults: zero on a sound truck, so these add nothing to her.
+	const double Wheel = std::fabs(F.Speed);
+	const double RumbleGT = 0.45 * F.FaultRumble * std::min(1.0, Wheel / 6);
+	const double GearWhGT = 0.035 * F.FaultGearWhine * std::min(1.0, Wheel / 3) * (0.5 + 0.5 * std::min(1.0, std::fabs(F.Torque) / 300));
+	const double AxleWhGT = 0.045 * F.FaultAxleWhine * std::min(1.0, Wheel / 4) * (std::fabs(F.Torque) < 60 ? 1.0 : 0.55);
+	const double ReleaseGT = 0.025 * F.FaultRelease;
+	const double GrindGT = 0.06 * F.FaultGrind;
+	const bool bFaultQuiet = RumbleG < 1e-5 && RumbleGT <= 0 && GearWhG < 1e-5 && GearWhGT <= 0 && AxleWhG < 1e-5 && AxleWhGT <= 0 && ReleaseG < 1e-5 &&
+							 ReleaseGT <= 0 && GrindG < 1e-5 && GrindGT <= 0;
+	const double KFault = Ease(0.08, Sr);
 	const bool bQuiet = WhineG < 1e-5 && WhineGT <= 0 && FanG < 1e-5 && FanGT <= 0 && SqG < 1e-5 && SqGT <= 0 && HornG < 1e-5 && HornGT <= 0 && RattleG < 1e-5 &&
 						RattleBase <= 0 && TrickleG < 1e-5 && TrickleWant <= 0 && SpurtG < 1e-5 && !bSpurt && OilG < 1e-5 && !F.bOilRun && PourG < 1e-5 && !F.bPouring;
 	for (int i = 0; i < N; i++)
@@ -463,6 +476,23 @@ void FTruckLayers::Render(float* Out, int N)
 			const double PourT = F.bPouring ? L::Pour * (0.6 + 0.4 * std::sin(Now * 19) * std::sin(Now * 7.3)) : 0;
 			PourG += (PourT - PourG) * KPour;
 			if (PourG > 1e-6) Y += PourLp.Run(White()) * PourG;
+		}
+		if (!bFaultQuiet)
+		{
+			// A worn wheel bearing: a low rumble, rising and falling once a turn of the wheel.
+			RumbleG += (RumbleGT - RumbleG) * KFault;
+			if (RumbleG > 1e-6) Y += RumbleLp.Run(White()) * RumbleG * (0.7 + 0.3 * std::sin(Now * 2 * Pi * Wheel / 2.4));
+			// A gearbox or axle short of oil: a thin whine at the gears' tooth rate, the axle's lower.
+			GearWhG += (GearWhGT - GearWhG) * KFault;
+			if (GearWhG > 1e-6) Y += Wave(GearWhPh, std::max(60.0, Shaft * L::WhineTeeth * 2.3), EWave::Sine) * GearWhG;
+			AxleWhG += (AxleWhGT - AxleWhG) * KFault;
+			if (AxleWhG > 1e-6) Y += Wave(AxleWhPh, std::max(50.0, Shaft * L::WhineTeeth * 0.85), EWave::Triangle) * AxleWhG;
+			// A worn release bearing: a dry, wavering squeal.
+			ReleaseG += (ReleaseGT - ReleaseG) * KFault;
+			if (ReleaseG > 1e-6) Y += ReleaseBp.Run(Wave(ReleasePh, 2700 + 120 * std::sin(Now * 9), EWave::Saw)) * ReleaseG;
+			// Worn shoes: metal grinding on the drum.
+			GrindG += (GrindGT - GrindG) * KFault;
+			if (GrindG > 1e-6) Y += GrindBp.Run(White()) * GrindG * (0.6 + 0.4 * std::fabs(std::sin(Now * 2 * Pi * Wheel / 2.0)));
 		}
 		for (FOne& O : Ones)
 			if (O.bOn) Y += One(O);

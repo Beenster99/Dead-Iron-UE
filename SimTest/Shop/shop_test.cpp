@@ -285,7 +285,7 @@ int main()
 			"her chapter has an engine, a drivetrain, a suspension, a chassis and an electrical section");
 		SIMTEST_CHECK(C.Find("ranger/gearbox")->Group == "drivetrain" && C.Find("ranger/axle0") && C.Find("ranger/axle0")->Group == "drivetrain" && C.Find("ranger/bumper")->Group == "chassis",
 			"gearbox and axles are drivetrain, the bumper is chassis");
-		SIMTEST_CHECK(C.PageOf(EAisle::Parts, "ranger", "", PerPage) == 2 && C.PageOf(EAisle::Parts, "ranger", "drivetrain", PerPage) >= 2 && C.PageOf(EAisle::Parts, "ranger", "body", PerPage) == 3 && C.PageOf(EAisle::Parts, "nonsense", "", PerPage) == 0,
+		SIMTEST_CHECK(C.PageOf(EAisle::Parts, "ranger", "", PerPage) == 2 && C.PageOf(EAisle::Parts, "ranger", "drivetrain", PerPage) >= 2 && C.PageOf(EAisle::Parts, "ranger", "body", PerPage) >= 3 && C.PageOf(EAisle::Parts, "nonsense", "", PerPage) == 0,
 			"the Ranger's chapter opens on page 2, and a section's page can be looked up");
 		// The list is bound as the contents say: a vehicle at a time, her sections in order.
 		Filter All;

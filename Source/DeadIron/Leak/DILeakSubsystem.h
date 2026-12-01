@@ -90,6 +90,9 @@ private:
 	struct FHostTruck
 	{
 		double Gathered[DeadIronLeak::FluidCount] = {0, 0, 0, 0};
+		// (Docs/RunningGear.md) Gear oil from a half shaft's seal or a damper, and brake fluid from a hose,
+		// gathered at each wheel until a drop falls.
+		double GearOil[6] = {0, 0, 0, 0, 0, 0}, BrakeFluid[6] = {0, 0, 0, 0, 0, 0};
 	};
 	TMap<TWeakObjectPtr<ADITruck>, FHostTruck> Hosted;
 	double DryClock = 0, PublishClock = 0, LogClock = 0;

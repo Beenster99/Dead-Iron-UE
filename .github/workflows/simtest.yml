@@ -28,5 +28,7 @@ jobs:
         run: python3 Tools/vehicles/plugs.py --check
       - name: Every kind has her sump plug and drain points (Tools/vehicles/drains.py)
         run: python3 Tools/vehicles/drains.py --check
+      - name: Running gear's parts on every truck, each with its Blender model (Tools/vehicles/running_parts.py)
+        run: python3 Tools/vehicles/running_parts.py --check
       - name: Vehicle upgrades worked into every vehicle
         run: python3 Tools/vehicle_upgrades/upgrades.py --check

@@ -99,4 +99,6 @@ std::vector<std::string> FaultsOf(const TruckState& T, const FixState& F, const 
 const std::vector<std::string>& RunningGearFaults();
 std::vector<std::string> GearWear(const VehicleSpec& Kind, double Age, const Random& R);
 void DealGearWear(TruckState& T, FixState& F, const FixSpec& S, double Age, const Random& R);
+// How old a truck found in that condition is, for her running gear's wear (DealGearWear): 0 a sound one.
+double ConditionAge(const std::string& Condition);
 } // namespace DeadIronFix

@@ -6039,6 +6039,4711 @@
    "addon": false
   },
   {
+   "id": "regulator",
+   "group": "part",
+   "label": "Control box (voltage regulator)",
+   "file": "parts/regulator.glb",
+   "triangles": 624,
+   "pivot": [
+    0.45,
+    1.32,
+    1.68
+   ],
+   "pivotUE": [
+    168.0,
+    -45.0,
+    132.0
+   ],
+   "bounds": {
+    "min": [
+     0.3925,
+     1.258,
+     1.57
+    ],
+    "max": [
+     0.456,
+     1.37,
+     1.79
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 1.2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.095
+    ],
+    [
+     0.0,
+     0.0,
+     -0.095
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "regulator_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "fuseBox",
+   "group": "part",
+   "label": "Fuse box",
+   "file": "parts/fuseBox.glb",
+   "triangles": 652,
+   "pivot": [
+    0.456,
+    1.32,
+    1.92
+   ],
+   "pivotUE": [
+    192.0,
+    -45.6,
+    132.0
+   ],
+   "bounds": {
+    "min": [
+     0.425,
+     1.2825,
+     1.86
+    ],
+    "max": [
+     0.456,
+     1.3575,
+     1.98
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 0.4,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.024,
+     0.0,
+     0.05
+    ],
+    [
+     -0.024,
+     0.0,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "fuseBox_any",
+   "maker": "running_parts"
+  },
+  {
+   "id": "fuse0",
+   "group": "part",
+   "label": "Fuse, head and tail lamps",
+   "file": "parts/fuse0.glb",
+   "triangles": 152,
+   "pivot": [
+    0.426,
+    1.338,
+    1.92
+   ],
+   "pivotUE": [
+    192.0,
+    -42.6,
+    133.8
+   ],
+   "bounds": {
+    "min": [
+     0.4218,
+     1.3338,
+     1.903
+    ],
+    "max": [
+     0.4302,
+     1.3422,
+     1.937
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.01,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [
+    "fuseBox"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "fuse_any",
+   "maker": "running_parts"
+  },
+  {
+   "id": "fuse1",
+   "group": "part",
+   "label": "Fuse, work lamps",
+   "file": "parts/fuse1.glb",
+   "triangles": 152,
+   "pivot": [
+    0.426,
+    1.302,
+    1.92
+   ],
+   "pivotUE": [
+    192.0,
+    -42.6,
+    130.2
+   ],
+   "bounds": {
+    "min": [
+     0.4218,
+     1.2978,
+     1.903
+    ],
+    "max": [
+     0.4302,
+     1.3062,
+     1.937
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.01,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [
+    "fuseBox"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "fuse_any",
+   "maker": "running_parts"
+  },
+  {
+   "id": "masterCylinder",
+   "group": "part",
+   "label": "Brake master cylinder",
+   "file": "parts/masterCylinder.glb",
+   "triangles": 752,
+   "pivot": [
+    -0.444,
+    1.35,
+    1.6
+   ],
+   "pivotUE": [
+    160.0,
+    44.4,
+    135.0
+   ],
+   "bounds": {
+    "min": [
+     -0.456,
+     1.3,
+     1.49
+    ],
+    "max": [
+     -0.374,
+     1.449,
+     1.685
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.06
+    ],
+    [
+     0.0,
+     0.0,
+     -0.06
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "masterCylinder_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "bulbL",
+   "group": "part",
+   "label": "Headlamp bulb, left",
+   "file": "parts/bulbL.glb",
+   "triangles": 600,
+   "pivot": [
+    0.7,
+    1.4668,
+    3.025
+   ],
+   "pivotUE": [
+    302.5,
+    -70.0,
+    146.68
+   ],
+   "bounds": {
+    "min": [
+     0.678,
+     1.4448,
+     2.984
+    ],
+    "max": [
+     0.722,
+     1.4888,
+     3.059
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [
+    "lampL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "bulb_any",
+   "maker": "running_parts"
+  },
+  {
+   "id": "bulbR",
+   "group": "part",
+   "label": "Headlamp bulb, right",
+   "file": "parts/bulbR.glb",
+   "triangles": 600,
+   "pivot": [
+    -0.7,
+    1.4668,
+    3.025
+   ],
+   "pivotUE": [
+    302.5,
+    70.0,
+    146.68
+   ],
+   "bounds": {
+    "min": [
+     -0.722,
+     1.4448,
+     2.984
+    ],
+    "max": [
+     -0.678,
+     1.4888,
+     3.059
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "glass",
+     "finish": "glass",
+     "paintable": false,
+     "color": [
+      0.3968,
+      0.5457,
+      0.624
+     ],
+     "metallic": 0,
+     "roughness": 0.05
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [
+    "lampR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "bulb_any",
+   "maker": "running_parts"
+  },
+  {
+   "id": "earthStrap",
+   "group": "part",
+   "label": "Earth strap",
+   "file": "parts/earthStrap.glb",
+   "triangles": 304,
+   "pivot": [
+    -0.308,
+    1.05,
+    1.55
+   ],
+   "pivotUE": [
+    155.0,
+    30.8,
+    105.0
+   ],
+   "bounds": {
+    "min": [
+     -0.314,
+     0.834,
+     1.534
+    ],
+    "max": [
+     -0.302,
+     1.066,
+     1.566
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 0,
+     "roughness": 0.4
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.3,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.2,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "earthStrap_any",
+   "maker": "running_parts"
+  },
+  {
+   "id": "clutch",
+   "group": "part",
+   "label": "Clutch",
+   "file": "parts/clutch.glb",
+   "triangles": 1032,
+   "pivot": [
+    0.0,
+    1.0,
+    1.49
+   ],
+   "pivotUE": [
+    149.0,
+    0,
+    100
+   ],
+   "bounds": {
+    "min": [
+     -0.19,
+     0.81,
+     1.441
+    ],
+    "max": [
+     0.19,
+     1.19,
+     1.517
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 18,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.17,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.17,
+     0.0
+    ],
+    [
+     -0.17,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.17,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "gearbox"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "clutch_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "releaseBearing",
+   "group": "part",
+   "label": "Clutch release bearing",
+   "file": "parts/releaseBearing.glb",
+   "triangles": 516,
+   "pivot": [
+    0.0,
+    1.0,
+    1.41
+   ],
+   "pivotUE": [
+    141.0,
+    0,
+    100
+   ],
+   "bounds": {
+    "min": [
+     -0.055,
+     0.954,
+     1.355
+    ],
+    "max": [
+     0.055,
+     1.046,
+     1.421
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 1.2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [],
+   "under": [
+    "gearbox"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "releaseBearing_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "joint0",
+   "group": "part",
+   "label": "Universal joint, front propeller shaft",
+   "file": "parts/joint0.glb",
+   "triangles": 1168,
+   "pivot": [
+    -0.22,
+    0.6353,
+    1.5032
+   ],
+   "pivotUE": [
+    150.32,
+    22.0,
+    63.53
+   ],
+   "bounds": {
+    "min": [
+     -0.272,
+     0.5833,
+     1.4382
+    ],
+    "max": [
+     -0.168,
+     0.6873,
+     1.5682
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 3,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.035,
+     0.035,
+     0.05
+    ],
+    [
+     -0.035,
+     -0.035,
+     0.05
+    ],
+    [
+     0.035,
+     -0.035,
+     -0.05
+    ],
+    [
+     -0.035,
+     0.035,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "joint_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "joint1",
+   "group": "part",
+   "label": "Universal joint, rear propeller shaft",
+   "file": "parts/joint1.glb",
+   "triangles": 1168,
+   "pivot": [
+    -0.22,
+    0.6347,
+    -4.0513
+   ],
+   "pivotUE": [
+    -405.13,
+    22.0,
+    63.47
+   ],
+   "bounds": {
+    "min": [
+     -0.272,
+     0.5827,
+     -4.1163
+    ],
+    "max": [
+     -0.168,
+     0.6867,
+     -3.9863
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 3,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.035,
+     0.035,
+     0.05
+    ],
+    [
+     -0.035,
+     -0.035,
+     0.05
+    ],
+    [
+     0.035,
+     -0.035,
+     -0.05
+    ],
+    [
+     -0.035,
+     0.035,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "joint_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "drum0",
+   "group": "part",
+   "label": "Brake drum, front left",
+   "file": "parts/drum0.glb",
+   "triangles": 1312,
+   "pivot": [
+    0.689,
+    0.4931,
+    1.95
+   ],
+   "pivotUE": [
+    195.0,
+    -68.9,
+    49.31
+   ],
+   "bounds": {
+    "min": [
+     0.629,
+     0.2651,
+     1.722
+    ],
+    "max": [
+     0.794,
+     0.7211,
+     2.178
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 24,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.07,
+     0.05,
+     0.05
+    ],
+    [
+     0.07,
+     -0.05,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel0"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "drum_heavy_L",
+   "maker": "running_parts",
+   "corner": 0
+  },
+  {
+   "id": "hub0",
+   "group": "part",
+   "label": "Wheel bearing, front left",
+   "file": "parts/hub0.glb",
+   "triangles": 548,
+   "pivot": [
+    0.679,
+    0.4931,
+    1.95
+   ],
+   "pivotUE": [
+    195.0,
+    -67.9,
+    49.31
+   ],
+   "bounds": {
+    "min": [
+     0.651,
+     0.4181,
+     1.875
+    ],
+    "max": [
+     0.707,
+     0.5681,
+     2.025
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "drum0"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "hub_heavy_L",
+   "maker": "running_parts",
+   "corner": 0
+  },
+  {
+   "id": "shoes0",
+   "group": "part",
+   "label": "Brake shoes, front left",
+   "file": "parts/shoes0.glb",
+   "triangles": 892,
+   "pivot": [
+    0.669,
+    0.4931,
+    1.95
+   ],
+   "pivotUE": [
+    195.0,
+    -66.9,
+    49.31
+   ],
+   "bounds": {
+    "min": [
+     0.644,
+     0.2881,
+     1.7525
+    ],
+    "max": [
+     0.694,
+     0.6981,
+     2.1475
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [],
+   "under": [
+    "drum0"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "shoes_heavy_L",
+   "maker": "running_parts",
+   "corner": 0
+  },
+  {
+   "id": "brakeHose0",
+   "group": "part",
+   "label": "Brake hose, front left",
+   "file": "parts/brakeHose0.glb",
+   "triangles": 172,
+   "pivot": [
+    0.437,
+    1.0527,
+    1.8
+   ],
+   "pivotUE": [
+    180.0,
+    -43.7,
+    105.27
+   ],
+   "bounds": {
+    "min": [
+     0.4257,
+     0.7847,
+     1.787
+    ],
+    "max": [
+     0.4483,
+     1.0607,
+     1.813
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.26,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "brakeHose_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "damper0",
+   "group": "part",
+   "label": "Damper, front left",
+   "file": "parts/damper0.glb",
+   "triangles": 1500,
+   "pivot": [
+    0.407,
+    0.7112,
+    2.15
+   ],
+   "pivotUE": [
+    215.0,
+    -40.7,
+    71.12
+   ],
+   "bounds": {
+    "min": [
+     0.371,
+     0.6832,
+     2.114
+    ],
+    "max": [
+     0.443,
+     1.1592,
+     2.186
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 4,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.42,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "damper_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "shackle0",
+   "group": "part",
+   "label": "Spring shackle, front left",
+   "file": "parts/shackle0.glb",
+   "triangles": 520,
+   "pivot": [
+    0.52,
+    0.8627,
+    1.334
+   ],
+   "pivotUE": [
+    133.4,
+    -52.0,
+    86.27
+   ],
+   "bounds": {
+    "min": [
+     0.448,
+     0.7927,
+     1.314
+    ],
+    "max": [
+     0.592,
+     0.9327,
+     1.354
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.06,
+     0.05,
+     0.0
+    ],
+    [
+     0.06,
+     -0.05,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "shackle_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "trackRodEnd0",
+   "group": "part",
+   "label": "Track rod end, left",
+   "file": "parts/trackRodEnd0.glb",
+   "triangles": 980,
+   "pivot": [
+    0.644,
+    0.4731,
+    1.78
+   ],
+   "pivotUE": [
+    178.0,
+    -64.4,
+    47.31
+   ],
+   "bounds": {
+    "min": [
+     0.494,
+     0.3671,
+     1.748
+    ],
+    "max": [
+     0.676,
+     0.5051,
+     1.812
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1.6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     -0.09,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "trackRodEnd_heavy_L",
+   "maker": "running_parts",
+   "corner": 0
+  },
+  {
+   "id": "drum1",
+   "group": "part",
+   "label": "Brake drum, front right",
+   "file": "parts/drum1.glb",
+   "triangles": 1312,
+   "pivot": [
+    -0.689,
+    0.4931,
+    1.95
+   ],
+   "pivotUE": [
+    195.0,
+    68.9,
+    49.31
+   ],
+   "bounds": {
+    "min": [
+     -0.794,
+     0.2651,
+     1.722
+    ],
+    "max": [
+     -0.629,
+     0.7211,
+     2.178
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 24,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.07,
+     0.05,
+     0.05
+    ],
+    [
+     -0.07,
+     -0.05,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel1"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "drum_heavy_R",
+   "maker": "running_parts",
+   "corner": 1
+  },
+  {
+   "id": "hub1",
+   "group": "part",
+   "label": "Wheel bearing, front right",
+   "file": "parts/hub1.glb",
+   "triangles": 548,
+   "pivot": [
+    -0.679,
+    0.4931,
+    1.95
+   ],
+   "pivotUE": [
+    195.0,
+    67.9,
+    49.31
+   ],
+   "bounds": {
+    "min": [
+     -0.707,
+     0.4181,
+     1.875
+    ],
+    "max": [
+     -0.651,
+     0.5681,
+     2.025
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.03,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "drum1"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "hub_heavy_R",
+   "maker": "running_parts",
+   "corner": 1
+  },
+  {
+   "id": "shoes1",
+   "group": "part",
+   "label": "Brake shoes, front right",
+   "file": "parts/shoes1.glb",
+   "triangles": 892,
+   "pivot": [
+    -0.669,
+    0.4931,
+    1.95
+   ],
+   "pivotUE": [
+    195.0,
+    66.9,
+    49.31
+   ],
+   "bounds": {
+    "min": [
+     -0.694,
+     0.2881,
+     1.7525
+    ],
+    "max": [
+     -0.644,
+     0.6981,
+     2.1475
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [],
+   "under": [
+    "drum1"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "shoes_heavy_R",
+   "maker": "running_parts",
+   "corner": 1
+  },
+  {
+   "id": "brakeHose1",
+   "group": "part",
+   "label": "Brake hose, front right",
+   "file": "parts/brakeHose1.glb",
+   "triangles": 172,
+   "pivot": [
+    -0.437,
+    1.0527,
+    1.8
+   ],
+   "pivotUE": [
+    180.0,
+    43.7,
+    105.27
+   ],
+   "bounds": {
+    "min": [
+     -0.4483,
+     0.7847,
+     1.787
+    ],
+    "max": [
+     -0.4257,
+     1.0607,
+     1.813
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.26,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "brakeHose_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "damper1",
+   "group": "part",
+   "label": "Damper, front right",
+   "file": "parts/damper1.glb",
+   "triangles": 1500,
+   "pivot": [
+    -0.407,
+    0.7112,
+    2.15
+   ],
+   "pivotUE": [
+    215.0,
+    40.7,
+    71.12
+   ],
+   "bounds": {
+    "min": [
+     -0.443,
+     0.6832,
+     2.114
+    ],
+    "max": [
+     -0.371,
+     1.1592,
+     2.186
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 4,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.42,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "damper_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "shackle1",
+   "group": "part",
+   "label": "Spring shackle, front right",
+   "file": "parts/shackle1.glb",
+   "triangles": 520,
+   "pivot": [
+    -0.52,
+    0.8627,
+    1.334
+   ],
+   "pivotUE": [
+    133.4,
+    52.0,
+    86.27
+   ],
+   "bounds": {
+    "min": [
+     -0.592,
+     0.7927,
+     1.314
+    ],
+    "max": [
+     -0.448,
+     0.9327,
+     1.354
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.06,
+     0.05,
+     0.0
+    ],
+    [
+     0.06,
+     -0.05,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "shackle_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "trackRodEnd1",
+   "group": "part",
+   "label": "Track rod end, right",
+   "file": "parts/trackRodEnd1.glb",
+   "triangles": 980,
+   "pivot": [
+    -0.644,
+    0.4731,
+    1.78
+   ],
+   "pivotUE": [
+    178.0,
+    64.4,
+    47.31
+   ],
+   "bounds": {
+    "min": [
+     -0.676,
+     0.3671,
+     1.748
+    ],
+    "max": [
+     -0.494,
+     0.5051,
+     1.812
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1.6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     -0.09,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "trackRodEnd_heavy_R",
+   "maker": "running_parts",
+   "corner": 1
+  },
+  {
+   "id": "drum2",
+   "group": "part",
+   "label": "Brake drum, rear left",
+   "file": "parts/drum2.glb",
+   "triangles": 1312,
+   "pivot": [
+    0.689,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    -68.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.629,
+     0.3367,
+     -4.728
+    ],
+    "max": [
+     0.794,
+     0.7927,
+     -4.272
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 24,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.07,
+     0.05,
+     0.05
+    ],
+    [
+     0.07,
+     -0.05,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel2"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "drum_heavy_L",
+   "maker": "running_parts",
+   "corner": 2
+  },
+  {
+   "id": "hub2",
+   "group": "part",
+   "label": "Wheel bearing, rear left",
+   "file": "parts/hub2.glb",
+   "triangles": 548,
+   "pivot": [
+    0.679,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    -67.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.651,
+     0.4897,
+     -4.575
+    ],
+    "max": [
+     0.707,
+     0.6397,
+     -4.425
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "drum2"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "hub_heavy_L",
+   "maker": "running_parts",
+   "corner": 2
+  },
+  {
+   "id": "shoes2",
+   "group": "part",
+   "label": "Brake shoes, rear left",
+   "file": "parts/shoes2.glb",
+   "triangles": 892,
+   "pivot": [
+    0.669,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    -66.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.644,
+     0.3597,
+     -4.6975
+    ],
+    "max": [
+     0.694,
+     0.7697,
+     -4.3025
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [],
+   "under": [
+    "drum2"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "shoes_heavy_L",
+   "maker": "running_parts",
+   "corner": 2
+  },
+  {
+   "id": "halfShaft2",
+   "group": "part",
+   "label": "Half shaft, rear left",
+   "file": "parts/halfShaft2.glb",
+   "triangles": 744,
+   "pivot": [
+    0.729,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    -72.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.039,
+     0.4797,
+     -4.585
+    ],
+    "max": [
+     0.756,
+     0.6497,
+     -4.415
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.012,
+     0.06,
+     0.0
+    ],
+    [
+     0.012,
+     -0.03,
+     0.052
+    ],
+    [
+     0.012,
+     -0.03,
+     -0.052
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel2"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "halfShaft_heavy_L",
+   "maker": "running_parts",
+   "corner": 2
+  },
+  {
+   "id": "brakeHose2",
+   "group": "part",
+   "label": "Brake hose, rear left",
+   "file": "parts/brakeHose2.glb",
+   "triangles": 172,
+   "pivot": [
+    0.437,
+    1.0527,
+    -4.65
+   ],
+   "pivotUE": [
+    -465.0,
+    -43.7,
+    105.27
+   ],
+   "bounds": {
+    "min": [
+     0.4257,
+     0.7847,
+     -4.663
+    ],
+    "max": [
+     0.4483,
+     1.0607,
+     -4.637
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.26,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "brakeHose_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "damper2",
+   "group": "part",
+   "label": "Damper, rear left",
+   "file": "parts/damper2.glb",
+   "triangles": 1500,
+   "pivot": [
+    0.407,
+    0.7112,
+    -4.3
+   ],
+   "pivotUE": [
+    -430.0,
+    -40.7,
+    71.12
+   ],
+   "bounds": {
+    "min": [
+     0.371,
+     0.6832,
+     -4.336
+    ],
+    "max": [
+     0.443,
+     1.1592,
+     -4.264
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 4,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.42,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "damper_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "shackle2",
+   "group": "part",
+   "label": "Spring shackle, rear left",
+   "file": "parts/shackle2.glb",
+   "triangles": 520,
+   "pivot": [
+    0.52,
+    0.8627,
+    -5.116
+   ],
+   "pivotUE": [
+    -511.6,
+    -52.0,
+    86.27
+   ],
+   "bounds": {
+    "min": [
+     0.448,
+     0.7927,
+     -5.136
+    ],
+    "max": [
+     0.592,
+     0.9327,
+     -5.096
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.06,
+     0.05,
+     0.0
+    ],
+    [
+     0.06,
+     -0.05,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "shackle_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "drum3",
+   "group": "part",
+   "label": "Brake drum, rear right",
+   "file": "parts/drum3.glb",
+   "triangles": 1312,
+   "pivot": [
+    -0.689,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    68.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.794,
+     0.3367,
+     -4.728
+    ],
+    "max": [
+     -0.629,
+     0.7927,
+     -4.272
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 24,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.07,
+     0.05,
+     0.05
+    ],
+    [
+     -0.07,
+     -0.05,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel3"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "drum_heavy_R",
+   "maker": "running_parts",
+   "corner": 3
+  },
+  {
+   "id": "hub3",
+   "group": "part",
+   "label": "Wheel bearing, rear right",
+   "file": "parts/hub3.glb",
+   "triangles": 548,
+   "pivot": [
+    -0.679,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    67.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.707,
+     0.4897,
+     -4.575
+    ],
+    "max": [
+     -0.651,
+     0.6397,
+     -4.425
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.03,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "drum3"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "hub_heavy_R",
+   "maker": "running_parts",
+   "corner": 3
+  },
+  {
+   "id": "shoes3",
+   "group": "part",
+   "label": "Brake shoes, rear right",
+   "file": "parts/shoes3.glb",
+   "triangles": 892,
+   "pivot": [
+    -0.669,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    66.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.694,
+     0.3597,
+     -4.6975
+    ],
+    "max": [
+     -0.644,
+     0.7697,
+     -4.3025
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [],
+   "under": [
+    "drum3"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "shoes_heavy_R",
+   "maker": "running_parts",
+   "corner": 3
+  },
+  {
+   "id": "halfShaft3",
+   "group": "part",
+   "label": "Half shaft, rear right",
+   "file": "parts/halfShaft3.glb",
+   "triangles": 744,
+   "pivot": [
+    -0.729,
+    0.5647,
+    -4.5
+   ],
+   "pivotUE": [
+    -450.0,
+    72.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.756,
+     0.4797,
+     -4.585
+    ],
+    "max": [
+     -0.039,
+     0.6497,
+     -4.415
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.012,
+     0.06,
+     0.0
+    ],
+    [
+     -0.012,
+     -0.03,
+     0.052
+    ],
+    [
+     -0.012,
+     -0.03,
+     -0.052
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel3"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "halfShaft_heavy_R",
+   "maker": "running_parts",
+   "corner": 3
+  },
+  {
+   "id": "brakeHose3",
+   "group": "part",
+   "label": "Brake hose, rear right",
+   "file": "parts/brakeHose3.glb",
+   "triangles": 172,
+   "pivot": [
+    -0.437,
+    1.0527,
+    -4.65
+   ],
+   "pivotUE": [
+    -465.0,
+    43.7,
+    105.27
+   ],
+   "bounds": {
+    "min": [
+     -0.4483,
+     0.7847,
+     -4.663
+    ],
+    "max": [
+     -0.4257,
+     1.0607,
+     -4.637
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.26,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "brakeHose_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "damper3",
+   "group": "part",
+   "label": "Damper, rear right",
+   "file": "parts/damper3.glb",
+   "triangles": 1500,
+   "pivot": [
+    -0.407,
+    0.7112,
+    -4.3
+   ],
+   "pivotUE": [
+    -430.0,
+    40.7,
+    71.12
+   ],
+   "bounds": {
+    "min": [
+     -0.443,
+     0.6832,
+     -4.336
+    ],
+    "max": [
+     -0.371,
+     1.1592,
+     -4.264
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 4,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.42,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "damper_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "shackle3",
+   "group": "part",
+   "label": "Spring shackle, rear right",
+   "file": "parts/shackle3.glb",
+   "triangles": 520,
+   "pivot": [
+    -0.52,
+    0.8627,
+    -5.116
+   ],
+   "pivotUE": [
+    -511.6,
+    52.0,
+    86.27
+   ],
+   "bounds": {
+    "min": [
+     -0.592,
+     0.7927,
+     -5.136
+    ],
+    "max": [
+     -0.448,
+     0.9327,
+     -5.096
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.06,
+     0.05,
+     0.0
+    ],
+    [
+     0.06,
+     -0.05,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "shackle_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "drum4",
+   "group": "part",
+   "label": "Brake drum, rearmost left",
+   "file": "parts/drum4.glb",
+   "triangles": 1312,
+   "pivot": [
+    0.689,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    -68.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.629,
+     0.3367,
+     -6.028
+    ],
+    "max": [
+     0.794,
+     0.7927,
+     -5.572
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 24,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.07,
+     0.05,
+     0.05
+    ],
+    [
+     0.07,
+     -0.05,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel4"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "drum_heavy_L",
+   "maker": "running_parts",
+   "corner": 4
+  },
+  {
+   "id": "hub4",
+   "group": "part",
+   "label": "Wheel bearing, rearmost left",
+   "file": "parts/hub4.glb",
+   "triangles": 548,
+   "pivot": [
+    0.679,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    -67.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.651,
+     0.4897,
+     -5.875
+    ],
+    "max": [
+     0.707,
+     0.6397,
+     -5.725
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "drum4"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "hub_heavy_L",
+   "maker": "running_parts",
+   "corner": 4
+  },
+  {
+   "id": "shoes4",
+   "group": "part",
+   "label": "Brake shoes, rearmost left",
+   "file": "parts/shoes4.glb",
+   "triangles": 892,
+   "pivot": [
+    0.669,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    -66.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.644,
+     0.3597,
+     -5.9975
+    ],
+    "max": [
+     0.694,
+     0.7697,
+     -5.6025
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [],
+   "under": [
+    "drum4"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "shoes_heavy_L",
+   "maker": "running_parts",
+   "corner": 4
+  },
+  {
+   "id": "halfShaft4",
+   "group": "part",
+   "label": "Half shaft, rearmost left",
+   "file": "parts/halfShaft4.glb",
+   "triangles": 744,
+   "pivot": [
+    0.729,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    -72.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     0.039,
+     0.4797,
+     -5.885
+    ],
+    "max": [
+     0.756,
+     0.6497,
+     -5.715
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.012,
+     0.06,
+     0.0
+    ],
+    [
+     0.012,
+     -0.03,
+     0.052
+    ],
+    [
+     0.012,
+     -0.03,
+     -0.052
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel4"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "halfShaft_heavy_L",
+   "maker": "running_parts",
+   "corner": 4
+  },
+  {
+   "id": "brakeHose4",
+   "group": "part",
+   "label": "Brake hose, rearmost left",
+   "file": "parts/brakeHose4.glb",
+   "triangles": 172,
+   "pivot": [
+    0.437,
+    1.0527,
+    -5.95
+   ],
+   "pivotUE": [
+    -595.0,
+    -43.7,
+    105.27
+   ],
+   "bounds": {
+    "min": [
+     0.4257,
+     0.7847,
+     -5.963
+    ],
+    "max": [
+     0.4483,
+     1.0607,
+     -5.937
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.26,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "brakeHose_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "damper4",
+   "group": "part",
+   "label": "Damper, rearmost left",
+   "file": "parts/damper4.glb",
+   "triangles": 1500,
+   "pivot": [
+    0.407,
+    0.7112,
+    -5.6
+   ],
+   "pivotUE": [
+    -560.0,
+    -40.7,
+    71.12
+   ],
+   "bounds": {
+    "min": [
+     0.371,
+     0.6832,
+     -5.636
+    ],
+    "max": [
+     0.443,
+     1.1592,
+     -5.564
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 4,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.42,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "damper_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "shackle4",
+   "group": "part",
+   "label": "Spring shackle, rearmost left",
+   "file": "parts/shackle4.glb",
+   "triangles": 520,
+   "pivot": [
+    0.52,
+    0.8627,
+    -6.416
+   ],
+   "pivotUE": [
+    -641.6,
+    -52.0,
+    86.27
+   ],
+   "bounds": {
+    "min": [
+     0.448,
+     0.7927,
+     -6.436
+    ],
+    "max": [
+     0.592,
+     0.9327,
+     -6.396
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.06,
+     0.05,
+     0.0
+    ],
+    [
+     0.06,
+     -0.05,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "shackle_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "drum5",
+   "group": "part",
+   "label": "Brake drum, rearmost right",
+   "file": "parts/drum5.glb",
+   "triangles": 1312,
+   "pivot": [
+    -0.689,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    68.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.794,
+     0.3367,
+     -6.028
+    ],
+    "max": [
+     -0.629,
+     0.7927,
+     -5.572
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 24,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.07,
+     0.05,
+     0.05
+    ],
+    [
+     -0.07,
+     -0.05,
+     -0.05
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel5"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "drum_heavy_R",
+   "maker": "running_parts",
+   "corner": 5
+  },
+  {
+   "id": "hub5",
+   "group": "part",
+   "label": "Wheel bearing, rearmost right",
+   "file": "parts/hub5.glb",
+   "triangles": 548,
+   "pivot": [
+    -0.679,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    67.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.707,
+     0.4897,
+     -5.875
+    ],
+    "max": [
+     -0.651,
+     0.6397,
+     -5.725
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2.5,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.03,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [
+    "drum5"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "hub_heavy_R",
+   "maker": "running_parts",
+   "corner": 5
+  },
+  {
+   "id": "shoes5",
+   "group": "part",
+   "label": "Brake shoes, rearmost right",
+   "file": "parts/shoes5.glb",
+   "triangles": 892,
+   "pivot": [
+    -0.669,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    66.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.694,
+     0.3597,
+     -5.9975
+    ],
+    "max": [
+     -0.644,
+     0.7697,
+     -5.6025
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [],
+   "on": [],
+   "under": [
+    "drum5"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "shoes_heavy_R",
+   "maker": "running_parts",
+   "corner": 5
+  },
+  {
+   "id": "halfShaft5",
+   "group": "part",
+   "label": "Half shaft, rearmost right",
+   "file": "parts/halfShaft5.glb",
+   "triangles": 744,
+   "pivot": [
+    -0.729,
+    0.5647,
+    -5.8
+   ],
+   "pivotUE": [
+    -580.0,
+    72.9,
+    56.47
+   ],
+   "bounds": {
+    "min": [
+     -0.756,
+     0.4797,
+     -5.885
+    ],
+    "max": [
+     -0.039,
+     0.6497,
+     -5.715
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.012,
+     0.06,
+     0.0
+    ],
+    [
+     -0.012,
+     -0.03,
+     0.052
+    ],
+    [
+     -0.012,
+     -0.03,
+     -0.052
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel5"
+   ],
+   "open": false,
+   "addon": false,
+   "swap": "halfShaft_heavy_R",
+   "maker": "running_parts",
+   "corner": 5
+  },
+  {
+   "id": "brakeHose5",
+   "group": "part",
+   "label": "Brake hose, rearmost right",
+   "file": "parts/brakeHose5.glb",
+   "triangles": 172,
+   "pivot": [
+    -0.437,
+    1.0527,
+    -5.95
+   ],
+   "pivotUE": [
+    -595.0,
+    43.7,
+    105.27
+   ],
+   "bounds": {
+    "min": [
+     -0.4483,
+     0.7847,
+     -5.963
+    ],
+    "max": [
+     -0.4257,
+     1.0607,
+     -5.937
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -0.26,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "brakeHose_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "damper5",
+   "group": "part",
+   "label": "Damper, rearmost right",
+   "file": "parts/damper5.glb",
+   "triangles": 1500,
+   "pivot": [
+    -0.407,
+    0.7112,
+    -5.6
+   ],
+   "pivotUE": [
+    -560.0,
+    40.7,
+    71.12
+   ],
+   "bounds": {
+    "min": [
+     -0.443,
+     0.6832,
+     -5.636
+    ],
+    "max": [
+     -0.371,
+     1.1592,
+     -5.564
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 4,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.42,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "damper_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "shackle5",
+   "group": "part",
+   "label": "Spring shackle, rearmost right",
+   "file": "parts/shackle5.glb",
+   "triangles": 520,
+   "pivot": [
+    -0.52,
+    0.8627,
+    -6.416
+   ],
+   "pivotUE": [
+    -641.6,
+    52.0,
+    86.27
+   ],
+   "bounds": {
+    "min": [
+     -0.592,
+     0.7927,
+     -6.436
+    ],
+    "max": [
+     -0.448,
+     0.9327,
+     -6.396
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 2,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.06,
+     0.05,
+     0.0
+    ],
+    [
+     0.06,
+     -0.05,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "shackle_heavy",
+   "maker": "running_parts"
+  },
+  {
+   "id": "steeringBox",
+   "group": "part",
+   "label": "Steering box",
+   "file": "parts/steeringBox.glb",
+   "triangles": 1028,
+   "pivot": [
+    -0.623,
+    1.0527,
+    2.285
+   ],
+   "pivotUE": [
+    228.5,
+    62.3,
+    105.27
+   ],
+   "bounds": {
+    "min": [
+     -0.687,
+     0.8447,
+     2.209
+    ],
+    "max": [
+     -0.505,
+     1.2527,
+     2.36
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 0,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 22,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.06,
+     0.05
+    ],
+    [
+     0.03,
+     0.06,
+     -0.05
+    ],
+    [
+     0.03,
+     -0.06,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "steeringBox_heavy",
+   "maker": "running_parts"
+  },
+  {
    "id": "upg_helperSprings",
    "group": "part",
    "label": "Helper springs",
