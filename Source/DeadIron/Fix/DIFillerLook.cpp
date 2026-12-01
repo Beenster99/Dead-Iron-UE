@@ -12,6 +12,9 @@
 #include "Kit/DIKitComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Sim/Fix/Dipstick.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -100,6 +103,107 @@ void UDIFillerLook::Build()
 		Fl.Hole = H;
 		Made.Add(H);
 	}
+	BuildDipstick(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+}
+
+void UDIFillerLook::BuildDipstick(UStaticMesh* Cube)
+{
+	AActor* T = GetOwner();
+	if (!T || !Cube) return;
+	using namespace DeadIronFix;
+	DipRoot = NewObject<USceneComponent>(T, TEXT("DipstickRoot"));
+	DipRoot->SetupAttachment(T->GetRootComponent());
+	DipRoot->SetUsingAbsoluteScale(true);
+	DipRoot->RegisterComponent();
+	Made.Add(DipRoot);
+	// One box of the stick, in the root's frame (cm): its middle, its size (x across the blade, y through
+	// it, z along it), its colour. The sizes step out from the blade to the oil to the notches so no two
+	// faces lie together (the person: keep an eye on z-fighting).
+	auto Box = [&](const TCHAR* Name, const FVector& Mid, const FVector& Size, const FLinearColor& C, UMaterialInstanceDynamic** OutLook = nullptr) {
+		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(T, Name);
+		M->SetupAttachment(DipRoot);
+		M->SetStaticMesh(Cube);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetCastShadow(false);
+		M->SetRelativeLocation(Mid);
+		M->SetRelativeScale3D(Size / 100.f);
+		if (UMaterialInstanceDynamic* Look = DIFluidDraw::Solid(this, C))
+		{
+			M->SetMaterial(0, Look);
+			Made.Add(Look);
+			if (OutLook) *OutLook = Look;
+		}
+		M->RegisterComponent();
+		Made.Add(M);
+		return M;
+	};
+	const float L = float(Dip::Length);
+	DipBlade = Box(TEXT("DipstickBlade"), FVector(0, 0, -L * 0.5f), FVector(1.0f, 0.25f, L), FLinearColor(0.63f, 0.64f, 0.65f));
+	UMaterialInstanceDynamic* OilLook = nullptr;
+	DipFilm = Box(TEXT("DipstickOil"), FVector(0, 0, -L), FVector(1.3f, 0.55f, 1.f), FLinearColor(0.6f, 0.42f, 0.11f), &OilLook);
+	DipOilLook = OilLook;
+	for (const double Up : {Dip::Low, Dip::Full})
+		DipBits.Add(Box(*FString::Printf(TEXT("DipstickNotch%d"), (int32)Up), FVector(0, 0, -L + float(Up)), FVector(1.6f, 0.85f, 0.3f), FLinearColor(0.16f, 0.17f, 0.18f)));
+	// The ring to pull it by (Dead Iron's: orange, 2.4 cm round, in the blade's plane): twelve short bars.
+	const int32 N = 12;
+	const float RingR = 2.4f, Bar = 2.f * PI * RingR / N * 1.08f;
+	for (int32 i = 0; i < N; i++)
+	{
+		const float A = 2.f * PI * (i + 0.5f) / N;
+		UStaticMeshComponent* M = Box(*FString::Printf(TEXT("DipstickRing%d"), i), FVector(FMath::Sin(A) * RingR, 0, RingR - FMath::Cos(A) * RingR), FVector(Bar, 0.7f, 0.7f),
+			FLinearColor(0.85f, 0.59f, 0.16f));
+		M->SetRelativeRotation(FRotator(FMath::RadiansToDegrees(A), 0.f, 0.f));
+		DipBits.Add(M);
+	}
+	DipRoot->SetVisibility(false, true);
+}
+
+bool UDIFillerLook::DipstickBladeShown() const { return DipBlade && DipBlade->IsVisible(); }
+
+void UDIFillerLook::DrawDipstick(const FDIFixView& V, float Dt)
+{
+	if (!DipRoot) return;
+	using namespace DeadIronFix;
+	const UDIFixComponent* F = Fix();
+	const AActor* T = GetOwner();
+	FVector Top;
+	const UDITeardownComponent* TD = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const bool bHere = F && T && F->PointAt(EDIServicePoint::Dipstick, Top) && !(TD && TD->NoEngine());
+	if (!bHere)
+	{
+		if (DipRoot->IsVisible()) DipRoot->SetVisibility(false, true);
+		DipOut = 0.f;
+		return;
+	}
+	DipOut = float(StepOut(DipOut, V.bDipstick, Dt));
+	// The oil wets it only while it's home in the sump (Dead Iron's): what it shows is what it picked up.
+	if (DipOut <= 0.f || DipWet < 0.f) DipWet = float(WetLength(V.OilMark));
+	const FVector Up = T->GetActorUpVector();
+	// Whoever is looking on this machine.
+	FVector Eye = Top + T->GetActorRightVector() * 100.f;
+	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		if (PC->PlayerCameraManager) Eye = PC->PlayerCameraManager->GetCameraLocation();
+	auto ToV = [](const FVector& X) { return DeadIronSim::V3(X.X, X.Y, X.Z); };
+	const DipPose P = PoseAt(DipOut, ToV(Top), ToV(Up), ToV(Eye - Top));
+	const FVector Along(P.Along.x, P.Along.y, P.Along.z), Face(P.Face.x, P.Face.y, P.Face.z);
+	DipRoot->SetWorldLocationAndRotation(FVector(P.Root.x, P.Root.y, P.Root.z), FRotationMatrix::MakeFromZY(Along, Face).ToQuat());
+	if (!DipRoot->IsVisible()) DipRoot->SetVisibility(true, true);
+	// Home, only the ring shows above the tube: the blade (wider than the tube) is hidden down it.
+	const bool bBlade = DipOut > 0.f;
+	if (DipBlade && DipBlade->IsVisible() != bBlade) DipBlade->SetVisibility(bBlade);
+	for (int32 i = 0; i < 2 && i < DipBits.Num(); i++)
+		if (DipBits[i] && DipBits[i]->IsVisible() != bBlade) DipBits[i]->SetVisibility(bBlade);
+	if (DipFilm)
+	{
+		const bool bWet = bBlade && DipWet > 0.05f;
+		if (DipFilm->IsVisible() != bWet) DipFilm->SetVisibility(bWet);
+		// From just under the foot (it caps the tip) up to the wet length.
+		DipFilm->SetRelativeLocation(FVector(0, 0, float(-Dip::Length) + DipWet * 0.5f - 0.05f));
+		DipFilm->SetRelativeScale3D(FVector(1.3f, 0.55f, FMath::Max(0.1f, DipWet + 0.1f)) / 100.f);
+		double R, G, B;
+		OilColour(V.OilDirt, R, G, B);
+		if (DipOilLook) DipOilLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(float(R), float(G), float(B)));
+	}
 }
 
 bool UDIFillerLook::CapShown(EDIServicePoint P) const
@@ -173,6 +277,7 @@ void UDIFillerLook::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 	if (!bBuilt) Build();
 	const FDIFixView& V = F->View();
 	for (FFiller& Fl : Fillers) Draw(Fl, V);
+	DrawDipstick(V, DeltaTime);
 }
 
 // ---- host ----

@@ -5,6 +5,7 @@
 #include "EngineUtils.h"
 #include "Fix/DIFillerCap.h"
 #include "Fix/DIFillerLook.h"
+#include "Sim/Fix/Dipstick.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIFixSubsystem.h"
@@ -356,12 +357,28 @@ void ADIFixTest::HostRound(int32 R)
 		const FDIFixView& V = Fix()->View();
 		if (!V.bDipstick || !V.bRadCap) Fail(Tag + TEXT(":oil-water"), TEXT("the dipstick or the radiator's cap didn't come out for the host's hands"));
 		else Pass(FString::Printf(TEXT("%s:oil-water (oil at %.2f of the stick, water %.2f)"), *Tag, V.OilMark, V.Water));
+		// The dipstick drawn: lifted out of its tube and held up, the sump's oil on it (the person, 1 Dec 2026).
+		if (const UDIFillerLook* L = Fix()->FillerLook())
+		{
+			const float Want = float(DeadIronFix::WetLength(V.OilMark));
+			if (L->DipstickOut() < 0.85f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("a second after it was drawn the dipstick is only %.0f%% of the way out"), L->DipstickOut() * 100.f));
+			else if (!L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-up"), TEXT("drawn out, its blade isn't drawn"));
+			else if (FMath::Abs(L->DipstickWetCm() - Want) > 0.3f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("the oil on it is %.1f cm, the sump says %.1f cm"), L->DipstickWetCm(), Want));
+			else Pass(FString::Printf(TEXT("%s:dipstick-up (%.1f cm of oil on it: %s)"), *Tag, L->DipstickWetCm(), UTF8_TO_TCHAR(DeadIronFix::MarkWords(V.OilMark))));
+		}
 		// (The cap put down, so the hands are free for the dipstick.)
 		UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
 		const ADIFillerCap* Cp = K ? Cast<ADIFillerCap>(K->Carrying()) : nullptr;
 		if (Cp && Cp->Animating()) Fail(Tag + TEXT(":cap-to-hand"), TEXT("the cap was still on its way to the hand a second later"));
 		if (K) K->HostDropCarried();
 		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, false);
+	});
+	Wait(1.2f);
+	Call(Tag + TEXT(":dipstick-home"), [this, Tag]() {
+		const UDIFillerLook* L = Fix()->FillerLook();
+		if (!L) return;
+		if (L->DipstickOut() > 0.f || L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-home"), FString::Printf(TEXT("put back, the dipstick is still %.0f%% out"), L->DipstickOut() * 100.f));
+		else Pass(Tag + TEXT(":dipstick-home"));
 	});
 	if (R == 0)
 	{

@@ -4,7 +4,7 @@ title: Working on her engine
 section: Find, fix and start
 order: 10
 keys: Left mouse, E, Space
-keywords: unscrew, screw, put the cap down, slosh, level, see-through, bottle, stream, climb, climbing, climb up, stand on, wing, tyre, lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
+keywords: unscrew, screw, put the cap down, slosh, level, see-through, bottle, stream, climb, climbing, climb up, stand on, wing, tyre, lean, lean in, engine bay, wing, reach, bonnet, cap, filler, oil, water, coolant, dipstick, notch, notches, oil level, full mark, low mark, locker, terminals, booster, jump start, bleed screw, primer, stop lever, tyre, pump, gauge, torch, pour, fill, injectors, pipe nuts, drain tap, filter bowl, starter, dynamo, dispersant
 covers: Docs/Fix.md
 ---
 Open a bonnet side with empty hands first (a **Left mouse** click, or **E**): the places under it can only be reached with it open. Look at a place: the prompt under the dot says what it is and what your hands can do there.
@@ -20,7 +20,7 @@ Stand up to her and look down into her engine bay: you lean in toward what you l
 - **Left mouse** at her tank's filler cap, her radiator's cap or her oil filler's cap unscrews it, and it comes up into your hand. Put it down somewhere (**Left mouse** at the orange square) before you carry a can over: your hands hold one thing. To put it back, pick it up (**Left mouse**), look at the open filler and **Left mouse**: it screws back down.
 - With a cap off, its filler is open: no second cap is left sitting on it. What you see on the neck is the cap you hold, or nothing.
 - **Left mouse** at the battery locker's lid lifts it or shuts it. **E** does the same.
-- **Left mouse** at the dipstick pulls it out to read, or puts it back.
+- **Left mouse** at the dipstick (its orange ring) pulls it out to read, or puts it back. It lifts straight up out of its tube and is held up side on in front of you. The oil on its foot is her sump's level against the two notches: up to the top notch is **full**, under the bottom notch is **low**. Fresh oil is amber; oil that wants changing is black ([[oil-change]]).
 - Hold **Left mouse** at the primer to pump it, or at the stop lever to work it. You see each lever move on the side of her engine: the primer strokes down and back with every pump, and the stop lever rocks as you work it (a seized one only gives a little until it frees).
 - At the batteries with the booster on, **Left mouse** takes its leads off.
 - **Left mouse** at the drain tap under the fuel filter's glass bowl opens or shuts it; the bowl shows how much is water.

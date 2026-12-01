@@ -24,3 +24,5 @@ di_sim_test(gear_faults_test gear_faults_test.cpp ${DI_FIX})
 # The engine's faults as heard (D3, Docs/EngineFaults.md "Sounds"): layers over her own sounds, adding nothing on a
 # sound truck.
 di_sim_test(fault_sound_test fault_sound_test.cpp ${DI_FIX} ${DI_SIM}/TruckSound/FaultLayers.cpp)
+# Her dipstick as drawn (Fix/Dipstick): drawn out, held up to be read, the oil on it against its notches.
+di_sim_test(dipstick_test dipstick_test.cpp ${DI_SIM}/Fix/Dipstick.cpp)
