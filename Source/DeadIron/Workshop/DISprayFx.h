@@ -4,14 +4,22 @@
 // replicated firing and colour (UDIWorkshopHands::FiringNow, JetColourNow) and the player's aim: the
 // owner's own, the others' as their pawn's aim replicates. On the sprayer's machine the jet meets the
 // job's own hit on the part; elsewhere a line trace finds where it lands (a part held up included).
+//
+// What comes off the part lands under it and piles up (the clip's grit and rust on the mat): spent grit
+// with the rust it took off in a red-brown mound under a blast, a dusting of the colour under priming and
+// painting (Sim/Jet/Pile). Low domes on one instanced mesh, opaque /Game/Rooms/M_JetPile
+// (Tools/jet/ue_jet.py), redrawn a few times a second while it changes; they settle and go a few minutes
+// after the work stops. Every machine heaps its own from the jets it draws; never saved.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Jet/Pile.h"
 #include "DISprayFx.generated.h"
 
 class ADIJetFx;
 class UDIWorkshopHands;
+class UInstancedStaticMeshComponent;
 
 UCLASS()
 class UDISprayFxSubsystem : public UTickableWorldSubsystem
@@ -29,9 +37,23 @@ public:
 	ADIJetFx* JetOf(const UDIWorkshopHands* H) const;
 	// Where a player's nozzle is and where it points (world): the owner's own aim, or the pawn's as replicated.
 	static bool NozzleOf(const UDIWorkshopHands* H, FVector& OutNozzle, FVector& OutDir);
+	// What has piled up under the work (cm^3, heaps), for the checks.
+	double PiledNow() const { return Piles.Total(); }
+	int32 HeapsNow() const { return int32(Piles.Heaps().size()); }
+	int32 HeapsDrawn() const { return Drawn; }
 
 private:
 	// Each firing tool's jet (the actors are the world's; these only find them again).
 	TMap<TWeakObjectPtr<UDIWorkshopHands>, TWeakObjectPtr<ADIJetFx>> Jets;
 	void FeedJets(float Dt);
+
+	DeadIronJet::Pile Piles{1234567u};
+	UPROPERTY()
+	TObjectPtr<AActor> PileActor;
+	UPROPERTY()
+	TObjectPtr<UInstancedStaticMeshComponent> PileMesh;
+	bool bPileTried = false;
+	float PileWait = 0.f;
+	int32 Drawn = 0;
+	void DrawPile(float Dt);
 };

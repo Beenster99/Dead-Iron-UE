@@ -14,6 +14,7 @@
 #include "Shop/DIShopSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
+#include "Workshop/DISprayFx.h"
 #include "Workshop/DIWorkshopHands.h"
 #include "Workshop/DIWorkshopLook.h"
 
@@ -341,6 +342,13 @@ void ADIBlasterTest::Drive()
 		const double Fps = WorkTime > 0.0 ? WorkFrames / WorkTime : 0.0;
 		if (Fps < 59.0 && Mode == EMode::Solo) return Fail(TEXT("blast-all"), FString::Printf(TEXT("%.0f fps while blasting a part held up (60 wanted)"), Fps));
 		Pass(FString::Printf(TEXT("blast-all (%.0f s, %d turns, %.0f%% bare on the map, %.0f fps)"), WorkTime, Turns, L->WorkShare(DeadIronWorkshop::EAct::Blast) * 100.0, Fps));
+		// What came off it lies under it (the clip's grit and rust on the mat).
+		if (const UDISprayFxSubsystem* Fx = UDISprayFxSubsystem::Get(this))
+		{
+			if (Fx->PiledNow() < 5.0 || Fx->HeapsNow() < 5) return Fail(TEXT("pile"), FString::Printf(TEXT("only %.1f cm3 of grit in %d heaps came off the blast"), Fx->PiledNow(), Fx->HeapsNow()));
+			if (Fx->HeapsDrawn() <= 0) return Fail(TEXT("pile"), TEXT("the grit under the part isn't drawn (/Game/Rooms/M_JetPile: Tools/jet/ue_jet.py)"));
+			Pass(FString::Printf(TEXT("pile (%.0f cm3 of grit and rust in %d heaps under it)"), Fx->PiledNow(), Fx->HeapsNow()));
+		}
 		Tap(EDIKey::Hot9);
 		Next();
 		return;

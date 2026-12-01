@@ -1,9 +1,12 @@
 #include "Workshop/DISprayFx.h"
 
 #include "CollisionQueryParams.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
+#include "Materials/MaterialInterface.h"
 #include "Jet/DIJetFx.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DISprayJob.h"
@@ -26,6 +29,8 @@ void UDISprayFxSubsystem::Tick(float DeltaTime)
 {
 	if (!GetWorld() || GetWorld()->GetNetMode() == NM_DedicatedServer) return;
 	FeedJets(DeltaTime);
+	Piles.Step(DeltaTime);
+	DrawPile(DeltaTime);
 }
 
 ADIJetFx* UDISprayFxSubsystem::JetOf(const UDIWorkshopHands* H) const
@@ -111,6 +116,18 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 			if (W->LineTraceSingleByChannel(Floor, From, From - FVector(0, 0, 400.0), ECC_Visibility, Q)) A.FloorZ = Floor.ImpactPoint.Z;
 		}
 		Fx->Feed(A, Dt);
+		// What came off: grit with the old paint and rust it took off, or a little overspray, falls under it.
+		const int32 NewHits = Fx->TakeNewHits();
+		if (NewHits > 0 && A.bHit && A.FloorZ > -1e8 && (Fx->IsGrit() || Fx->IsPaint()))
+		{
+			const DeadIronSim::V3 HitAt(A.At.X, A.At.Y, A.At.Z);
+			if (Fx->IsGrit()) Piles.Drop(DeadIronJet::EPile::Grit, HitAt, A.FloorZ, NewHits, 0.62, 0.57, 0.49, 0.5);
+			else
+			{
+				const FLinearColor C(A.Colour);
+				Piles.Drop(DeadIronJet::EPile::Overspray, HitAt, A.FloorZ, NewHits, C.R, C.G, C.B);
+			}
+		}
 	}
 	// Jets whose tool has gone: let what's in the air settle, then away.
 	for (auto It = Jets.CreateIterator(); It; ++It)
@@ -132,4 +149,63 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 			It.RemoveCurrent();
 		}
 	}
+}
+
+void UDISprayFxSubsystem::DrawPile(float Dt)
+{
+	PileWait -= Dt;
+	if (!Piles.Changed() || PileWait > 0.f) return;
+	PileWait = 0.25f;
+	UWorld* W = GetWorld();
+	if (!PileMesh && !bPileTried)
+	{
+		bPileTried = true;
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Rooms/M_JetPile.M_JetPile"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Mesh || !Mat)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[DeadIron] spray: /Game/Rooms/M_JetPile missing (run Tools/jet/ue_jet.py): what comes off the work isn't drawn"));
+			return;
+		}
+		FActorSpawnParameters SP;
+		SP.ObjectFlags |= RF_Transient;
+		PileActor = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SP);
+		if (!PileActor) return;
+		PileActor->Tags.Add(TEXT("DINotGround"));
+		PileMesh = NewObject<UInstancedStaticMeshComponent>(PileActor, TEXT("Piles"));
+		PileMesh->SetMobility(EComponentMobility::Movable);
+		PileMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		PileMesh->SetCastShadow(false);
+		PileMesh->NumCustomDataFloats = 4;
+		PileMesh->ComponentTags.Add(TEXT("DINotGround"));
+		PileMesh->SetStaticMesh(Mesh);
+		PileMesh->SetMaterial(0, Mat);
+		PileActor->SetRootComponent(PileMesh);
+		PileMesh->RegisterComponent();
+		PileMesh->SetWorldTransform(FTransform::Identity);
+	}
+	if (!PileMesh) return;
+	Piles.Taken();
+	// One low dome a heap: a sphere squashed to its height, half of it under the floor.
+	const std::vector<DeadIronJet::Heap>& Heaps = Piles.Heaps();
+	TArray<FTransform> Xf;
+	Xf.Reserve(int32(Heaps.size()));
+	for (const DeadIronJet::Heap& H : Heaps)
+	{
+		const double Rad = H.Radius(), Ht = FMath::Max(0.15, H.Height());
+		Xf.Add(FTransform(FQuat::Identity, FVector(H.At.x, H.At.y, H.At.z), FVector(Rad / 50.0, Rad / 50.0, Ht / 50.0)));
+	}
+	PileMesh->ClearInstances();
+	if (Xf.Num() > 0) PileMesh->AddInstances(Xf, false, true);
+	for (int32 I = 0; I < Xf.Num(); ++I)
+	{
+		const DeadIronJet::Heap& H = Heaps[size_t(I)];
+		PileMesh->SetCustomDataValue(I, 0, float(H.R), false);
+		PileMesh->SetCustomDataValue(I, 1, float(H.G), false);
+		PileMesh->SetCustomDataValue(I, 2, float(H.B), false);
+		// (A thin dusting shows faint: how thick it is, 0..1.)
+		PileMesh->SetCustomDataValue(I, 3, float(FMath::Clamp(H.Height() / 0.6, 0.0, 1.0)), I + 1 == Xf.Num());
+	}
+	PileMesh->SetVisibility(Xf.Num() > 0);
+	Drawn = Xf.Num();
 }
