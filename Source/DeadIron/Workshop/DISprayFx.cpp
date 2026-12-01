@@ -11,6 +11,7 @@
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DISprayJob.h"
 #include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkPaint.h"
 #include "Workshop/DIWorkshopHands.h"
 
 UDISprayFxSubsystem* UDISprayFxSubsystem::Get(const UObject* WorldContext)
@@ -122,6 +123,10 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 			if (W->LineTraceSingleByChannel(Floor, From, From - FVector(0, 0, 400.0), ECC_Visibility, Q)) A.FloorZ = Floor.ImpactPoint.Z;
 		}
 		Fx->Feed(A, Dt);
+		// Its spot on the part's fine work mask (the look of the surface coming up, a millimetre at a time).
+		if (F)
+			if (UStaticMeshComponent* OnMesh = H->JetMeshNow())
+				if (UDIWorkPaintSubsystem* Fine = UDIWorkPaintSubsystem::Get(W)) Fine->Brush(OnMesh, Nozzle, Dir, F, Dt);
 		// What came off: grit with the old paint and rust it took off, or a little overspray, falls to the
 		// ground right under the work. Never onto her, a part or a player (they move away and would leave it
 		// hanging in the air: 0.9.0), and never from a jet that's off the work (that scattered it over the bays).

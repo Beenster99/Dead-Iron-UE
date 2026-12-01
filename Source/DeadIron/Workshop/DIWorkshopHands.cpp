@@ -163,6 +163,8 @@ void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	// the loop again after they had let go.)
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Firing, COND_SkipOwner);
 	DOREPLIFETIME(UDIWorkshopHands, JetColour);
+	DOREPLIFETIME(UDIWorkshopHands, JetOn);
+	DOREPLIFETIME(UDIWorkshopHands, JetPart);
 	// (Its owner draws its own turning from its keys.)
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, Turn, COND_SkipOwner);
 	// (The part held up: its holder's own machine turns it; the others are told.)
@@ -1262,7 +1264,7 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 		}
 	}
 	const bool bLive = Job && Job->Live() && JobEndIn < 0.f;
-	const uint8 WantFiring = bLive && bFire ? (Want.Act == DeadIronWorkshop::EAct::Blast ? 2 : 1) : 0;
+	const uint8 WantFiring = bLive && bFire ? (Want.Act == DeadIronWorkshop::EAct::Blast ? 2 : (Want.Act == DeadIronWorkshop::EAct::Prime ? 3 : 1)) : 0;
 	if (WantFiring && WantFiring != Firing)
 	{
 		// The jet's colour, for everyone's drawing of it (Jet/DIJetFx).
@@ -1283,6 +1285,18 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 	if (bUp && !bLive)
 		Lines.Add(FString::Printf(TEXT("Holding the %s up   Left mouse: %s   Right mouse held: turn it   Wheel: nearer / further   {Drop}: put it down"), *Held->Label(),
 			Want.Act == DeadIronWorkshop::EAct::Blast ? TEXT("blast") : (Want.Act == DeadIronWorkshop::EAct::Prime ? TEXT("prime") : TEXT("spray"))));
+	if (WantFiring)
+	{
+		// What it's on, for everyone's fine mask (Workshop/DIWorkPaint).
+		AActor* On = JobLoose.IsValid() ? static_cast<AActor*>(JobLoose.Get()) : (JobTruck.IsValid() ? JobTruck->GetOwner() : nullptr);
+		const FName OnPart = JobLoose.IsValid() ? NAME_None : (Job ? Job->Part() : NAME_None);
+		if (On != JetOn || OnPart != JetPart)
+		{
+			JetOn = On;
+			JetPart = OnPart;
+			if (GetOwnerRole() != ROLE_Authority) ServerSetJetOn(On, OnPart);
+		}
+	}
 	if (WantFiring != Firing)
 	{
 		Firing = WantFiring;
@@ -2032,6 +2046,20 @@ void UDIWorkshopHands::ServerWork_Implementation(UDITeardownComponent* T, FName 
 
 void UDIWorkshopHands::ServerSetJetColour_Implementation(FColor C) { JetColour = C; }
 
+void UDIWorkshopHands::ServerSetJetOn_Implementation(AActor* On, FName Part)
+{
+	JetOn = On;
+	JetPart = Part;
+}
+
+UStaticMeshComponent* UDIWorkshopHands::JetMeshNow() const
+{
+	if (!JetOn) return nullptr;
+	if (const ADILoosePart* L = Cast<ADILoosePart>(JetOn)) return L->MeshComponent();
+	if (const UDITeardownComponent* T = JetOn->FindComponentByClass<UDITeardownComponent>()) return JetPart.IsNone() ? nullptr : T->MeshOf(JetPart);
+	return nullptr;
+}
+
 bool UDIWorkshopHands::LocalAim(FVector& OutEye, FVector& OutDir) const
 {
 	if (!LocalPC()) return false;
@@ -2042,7 +2070,7 @@ bool UDIWorkshopHands::LocalAim(FVector& OutEye, FVector& OutDir) const
 
 void UDIWorkshopHands::ServerSetFiring_Implementation(uint8 F)
 {
-	Firing = FMath::Min<uint8>(F, 2);
+	Firing = FMath::Min<uint8>(F, 3);
 	OnRep_Firing();
 }
 
@@ -2094,7 +2122,7 @@ void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQua
 void UDIWorkshopHands::OnRep_Firing()
 {
 	if (!Loop) return;
-	USoundBase* Want = Firing == 2 ? SoundOf(TEXT("blast_0")) : (Firing == 1 ? SoundOf(TEXT("spray_gun_0")) : nullptr);
+	USoundBase* Want = Firing == 2 ? SoundOf(TEXT("blast_0")) : (Firing == 1 || Firing == 3 ? SoundOf(TEXT("spray_gun_0")) : nullptr);
 	if (!Want)
 	{
 		if (Loop->IsPlaying())

@@ -20,6 +20,7 @@
 #include "Workshop/TorqueWrench.h"
 #include "Workshop/WorkMap.h"
 #include "Workshop/HoldPose.h"
+#include "Workshop/FinePaint.h"
 
 using namespace DeadIronWorkshop;
 using DeadIronSim::V3;
@@ -725,6 +726,110 @@ void CoverageTests()
 	}
 }
 
+// The fine work mask (Sim/Workshop/FinePaint, drawn by Workshop/DIWorkPaint and M_WorkBrush).
+void FinePaintTests()
+{
+	using namespace DeadIronWorkshop::FinePaint;
+	SIMTEST_SECTION("Fine paint: about a millimetre a texel");
+	{
+		// A door's paintable surface, both sides and its frame: about 3 m^2.
+		const int R = ResFor(30000.0);
+		SIMTEST_CHECK(R == MaxRes, "a door gets the finest mask");
+		SIMTEST_CHECK(std::sqrt(30000.0 / 0.7) / R <= 0.11, "a texel of it is about a millimetre");
+		SIMTEST_CHECK(ResFor(100.0) == MinRes, "a small bracket a small one");
+	}
+	// A 40 cm plate facing -y (towards a nozzle at y = -60), unwrapped onto the whole of 0..1.
+	const std::vector<V3> Pos = {V3(0, 0, 0), V3(40, 0, 0), V3(40, 0, 40), V3(0, 0, 40)};
+	const std::vector<V3> Nrm(4, V3(0, -1, 0));
+	const std::vector<double> U = {0, 1, 1, 0}, Vv = {0, 0, 1, 1};
+	const std::vector<uint32_t> Idx = {0, 1, 2, 0, 2, 3};
+	const int Res = 400;   // a millimetre a texel
+	const std::vector<Texel> Map = UvRaster(Pos, Nrm, U, Vv, Idx, Res);
+	SIMTEST_SECTION("Fine paint: the part laid flat");
+	{
+		int On = 0;
+		for (const Texel& T : Map) On += T.bOn;
+		SIMTEST_CHECK(On == Res * Res, "every texel of a part filling its unwrap is on it");
+		const Texel& Mid = Map[size_t(200) * Res + 200];
+		SIMTEST_NEAR(Mid.P.x, 20.05, 0.11, "the middle texel is the plate's middle (x)");
+		SIMTEST_NEAR(Mid.P.z, 20.05, 0.11, "and z");
+		SIMTEST_CHECK(Mid.N.y < -0.99, "facing the way the plate faces");
+		// Half a plate: the other half's texels are grown into for a few texels, then left off.
+		const std::vector<uint32_t> Half = {0, 1, 2};
+		const std::vector<Texel> H = UvRaster(Pos, Nrm, U, Vv, Half, Res);
+		SIMTEST_CHECK(H[size_t(10) * Res + 380].bOn && !H[size_t(380) * Res + 10].bOn, "one triangle covers its half");
+		bool bGrown = false;
+		for (int D = 1; D <= Grow; ++D) bGrown = bGrown || H[size_t(200 + D) * Res + 200 - D].bOn;
+		SIMTEST_CHECK(bGrown && !H[size_t(200 + Grow + 3) * Res + 200 - Grow - 3].bOn, "grown a few texels past its edge (no seams), no further");
+	}
+	SIMTEST_SECTION("Fine paint: a soft spot where the jet lands");
+	{
+		const Jet B = Blaster(V3(20, -60, 20), V3(0, 1, 0));
+		auto At = [&](int X, int Y) { return Amount(B, Map[size_t(Y) * Res + X], 1.0 / 60, 1.0); };
+		const double Mid = At(200, 200), Off2 = At(240, 200), Off4 = At(280, 200), Far = At(390, 200);
+		SIMTEST_CHECK(Mid > Off2 && Off2 > Off4 && Off4 > 0.0, "most in the middle, less further out: a soft edge");
+		SIMTEST_CHECK(Far == 0.0, "nothing far off the spot");
+		const Jet Near = Blaster(V3(20, -25, 20), V3(0, 1, 0));
+		SIMTEST_CHECK(Amount(Near, Map[size_t(200) * Res + 280], 1.0 / 60, 1.0) < Off4, "a tighter spot close in");
+		const Jet Behind = Blaster(V3(20, 60, 20), V3(0, -1, 0));
+		SIMTEST_CHECK(Amount(Behind, Map[size_t(200) * Res + 200], 1.0 / 60, 1.0) == 0.0, "nothing on a face turned away");
+		double G0 = Amount(B, Map[size_t(200) * Res + 270], 1.0 / 60, 0.0), G1 = Amount(B, Map[size_t(200) * Res + 270], 1.0 / 60, 1.0);
+		SIMTEST_CHECK(G0 < G1 * 0.8, "grainy towards its edge");
+		SIMTEST_CHECK(Amount(B, Map[size_t(200) * Res + 200], 1.0 / 60, 0.0) > Mid * 0.95, "solid in the middle");
+	}
+	SIMTEST_SECTION("Fine paint: strokes");
+	{
+		// One slow pass of the blaster across the plate at 60 cm: a bare stripe with soft edges.
+		std::vector<Layers> L(Map.size());
+		for (int F = 0; F < 120; ++F)
+		{
+			const double X = 2 + 36.0 * F / 119.0;
+			const Jet B = Blaster(V3(X, -60, 20), V3(0, 1, 0));
+			for (size_t I = 0; I < Map.size(); ++I) L[I] = Lay(L[I], ELayer::Blast, Amount(B, Map[I], 1.0 / 60, 0.5));
+		}
+		auto Bare = [&](int Y) { return L[size_t(Y) * Res + 200].Bare; };
+		SIMTEST_CHECK(Bare(200) > 0.95, "bare along the stroke's line");
+		SIMTEST_CHECK(Bare(320) < 0.05, "untouched well away from it");
+		int Soft = 0;
+		for (int Y = 200; Y < 320; ++Y) Soft += Bare(Y) > 0.1 && Bare(Y) < 0.9;
+		SIMTEST_CHECK(Soft >= 8 && Soft <= 60, "a soft edge of a few millimetres to a few centimetres, not a hard line or a blur");
+		// Primer builds pass by pass.
+		Layers P;
+		const Jet G = Gun(V3(20, -40, 20), V3(0, 1, 0));
+		const Texel& T = Map[size_t(200) * Res + 200];
+		for (int F = 0; F < 10; ++F) P = Lay(P, ELayer::Prime, Amount(G, T, 1.0 / 60, 0.5));
+		const double One = P.Primer;
+		for (int F = 0; F < 30; ++F) P = Lay(P, ELayer::Prime, Amount(G, T, 1.0 / 60, 0.5));
+		SIMTEST_CHECK(One > 0.1 && One < 0.6 && P.Primer > One + 0.2, "a short pass lays some, more passes more");
+		// The blast takes primer and paint off as it goes back to steel.
+		Layers W;
+		W.Primer = 1;
+		W.Paint = 1;
+		W = Lay(W, ELayer::Blast, 0.3);
+		SIMTEST_CHECK(W.Paint < 0.5 && W.Primer < 0.5 && W.Bare > 0.25, "blasting strips what was over it first");
+	}
+	SIMTEST_SECTION("Fine paint: the GPU brush (M_WorkBrush) does the same sums");
+	{
+		std::ifstream In("Tools/ue_build_workshop.py");
+		const std::string Py((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+		auto Has = [&](const char* Fmt, double V) {
+			char B[64];
+			std::snprintf(B, sizeof(B), Fmt, V);
+			return Py.find(B) != std::string::npos;
+		};
+		SIMTEST_CHECK(Has("BLAST_TAN = %.2f", BlastTan) && Has("GUN_TAN = %.2f", GunTan), "the same cones");
+		SIMTEST_CHECK(Has("BLAST_RATE = %.1f", BlastRate) && Has("GUN_RATE = %.1f", GunRate) && Has("STRIP_RATE = %.1f", StripRate), "the same rates");
+		SIMTEST_CHECK(Py.find("float sigma = max(0.5, along * Tan);") != std::string::npos && Py.find("if (r2 > 9.0) return prev;") != std::string::npos &&
+						  Py.find("float edge = min(1.0, r2 / 4.0);") != std::string::npos,
+			"the same soft spot");
+		SIMTEST_CHECK(Py.find("FineMask.SampleLevel(FineMaskSampler, UV3, 0)") != std::string::npos, "the part's material draws the fine mask by its UV 3");
+		std::ifstream InV("Tools/vehicles/ue_import_vehicles.py");
+		const std::string Vi((std::istreambuf_iterator<char>(InV)), std::istreambuf_iterator<char>());
+		SIMTEST_CHECK(Vi.find("\"dst_lightmap_index\", 3)") != std::string::npos && Vi.find("\"allow_cpu_access\", True") != std::string::npos,
+			"the parts are imported with that unwrap in UV 3, readable by the game");
+	}
+}
+
 void HoldTests()
 {
 	using namespace HoldPose;
@@ -957,6 +1062,7 @@ int main()
 	FinishTests();
 	CoverageTests();
 	HoldTests();
+	FinePaintTests();
 	WorkMapTests();
 	MeshTests();
 	SIMTEST_SECTION("Spark and glow plugs (Docs/SparkPlugs.md): any plug in any of her holes for one");

@@ -16,6 +16,12 @@ ignored); this script is their source.
         (Docs/Condition.md): Dead Iron's rust field (Tools/vehicle_look/rust.hlsl) with its cuts for
         surface rust, thick scale and holes (blend mode Masked: a hole is not drawn), and the paint
         chipped off round up to four dents.
+  /Game/Workshop/Materials/M_WorkBrush
+        the fine work mask's brush (Workshop/DIWorkPaint, Sim/Workshop/FinePaint): drawn over a part's
+        mask each frame a jet is on it, a soft spot of blast, primer or paint about a millimetre a texel.
+  /Game/Workshop/Surfaces/T_RustTex, T_RustHt, T_FlakeTex, T_GrainTex, T_PitTex
+        the surfaces M_DIVehiclePaint lays on (Tools/workshop/make_surfaces.py): rust's colour and relief,
+        old paint's flaking, blasted steel's grain, the pits rust left.
   /Game/Workshop/Materials/M_SprayCoat
         Torque Shed's own (torque-shed-ue Tools/ue_build_spray.py, copied unchanged): the coat going on
         as you spray or blast, an overlay on the part, read from the job's two atlases (DISprayJob.cpp).
@@ -333,6 +339,19 @@ def coat_material():
         return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
 
     none = mask_default_texture()
+    surf = surface_textures()
+
+    def surfaces(m):
+        ins = []
+        for k, name in enumerate(SURFACES):
+            t = expr(m, unreal.MaterialExpressionTextureObjectParameter, -2100, 940 + k * 120, parameter_name=name)
+            if surf.get(name):
+                try_set(t, "texture", surf[name])
+            st = enum("MaterialSamplerType", "SAMPLERTYPE_COLOR" if SURFACES[name][1] else "SAMPLERTYPE_LINEAR_COLOR")
+            if st is not None:
+                try_set(t, "sampler_type", st)
+            ins.append((name, t, ""))
+        return ins
 
     def tex(name, x, y):
         t = expr(m, unreal.MaterialExpressionTextureObjectParameter, x, y, parameter_name=name)
@@ -431,6 +450,14 @@ struct FDIPaint
                            k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x,
                            k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y);
     }
+    // A tiling texture laid on from the three axes of the part's own frame, blended by which way the
+    // surface faces (the workshop's surfaces, Tools/workshop/make_surfaces.py: no unwrap needed).
+    float4 Tri(Texture2D T, SamplerState S, float3 q, float3 n, float Scale)
+    {
+        float3 w = pow(abs(n), 4.0);
+        w /= (w.x + w.y + w.z + 1e-4);
+        return T.Sample(S, q.yz * Scale) * w.x + T.Sample(S, q.xz * Scale) * w.y + T.Sample(S, q.xy * Scale) * w.z;
+    }
     // Detail finer than a couple of pixels fades out (no shimmer at a distance).
     float Fade(float Px, float Freq) { return saturate(1.5 - Px * Freq * 3.0); }
     // One z slice of the work map's cubes (laid side by side in the atlas, as M_SprayCoat's masks).
@@ -449,6 +476,14 @@ float rustN = F.Fbm(p * 0.035);
 float fine = F.N(p * 0.6);
 float grimeN = F.Fbm(p * 0.02 + 7.1);
 float patchN = F.Fbm(p * 0.05 + 3.3);
+// The workshop's surfaces (Data/Workshop/Surfaces): rust every 30 cm, its pits every 20, old paint's
+// flaking every 45, blasted steel's grain every 6.
+float3 nl0 = normalize(Nl);
+float3 rustT = F.Tri(RustTex, RustTexSampler, p, nl0, 1.0 / 30.0).rgb;
+float rustHt = F.Tri(RustHt, RustHtSampler, p, nl0, 1.0 / 30.0).r;
+float flakeT = F.Tri(FlakeTex, FlakeTexSampler, p, nl0, 1.0 / 45.0).r;
+float grainT = F.Tri(GrainTex, GrainTexSampler, p, nl0, 1.0 / 6.0).r;
+float pitT = F.Tri(PitTex, PitTexSampler, p, nl0, 1.0 / 20.0).r;
 float3 col = Color.rgb;
 float rough = Roughness;
 float metal = Metallic;
@@ -464,7 +499,16 @@ metal = lerp(metal, 0.0, Primed);
 // The rust drawing (Tools/vehicle_look/rust.hlsl) reads bareHere, primedHere and paintedHere.
 #define DI_WORK_MASK 1
 float bareHere = 0.0, primedHere = 0.0, paintedHere = 0.0;
-if (WorkOn > 0.5)
+// The fine mask (Workshop/DIWorkPaint: about a millimetre a texel, laid over the part by its UV 3) where
+// it has one; else the work map's cubes.
+float3 lay = float3(0, 0, 0);
+float wOn = 0.0;
+if (FineOn > 0.5)
+{
+    lay = FineMask.SampleLevel(FineMaskSampler, UV3, 0).rgb + (grainT - 0.5) * 0.18;
+    wOn = 1.0;
+}
+else if (WorkOn > 0.5)
 {
     float3 wv = (p - WorkOrigin.xyz) / max(WorkVoxel, 0.01);
     float wz = wv.z - 0.5;
@@ -473,20 +517,24 @@ if (WorkOn > 0.5)
                     F.WTap(WorkMask, WorkMaskSampler, WorkDims, WorkAtlas.xy, wv.xy, wz0 + 1.0), wz - wz0);
     // (Divided by how much surface the cubes hold, so the edge of the part doesn't fade; a ragged edge
     // where the work stops.)
-    float3 lay = w.rgb / max(w.a, 0.05) + (fine - 0.5) * 0.25;
-    bareHere = smoothstep(0.35, 0.75, lay.r) * step(0.02, w.a);
-    primedHere = smoothstep(0.35, 0.75, lay.g) * step(0.02, w.a);
-    paintedHere = smoothstep(0.35, 0.75, lay.b) * step(0.02, w.a);
+    lay = w.rgb / max(w.a, 0.05) + (fine - 0.5) * 0.25;
+    wOn = step(0.02, w.a);
+}
+if (wOn > 0.0)
+{
+    bareHere = smoothstep(0.35, 0.75, lay.r) * wOn;
+    primedHere = smoothstep(0.35, 0.75, lay.g) * wOn;
+    paintedHere = smoothstep(0.35, 0.75, lay.b) * wOn;
     // (Like the clip: the work shows stroke by stroke.) A blast's feathered edge first: the old paint
     // scoured pale and dull where the stream only grazed it.
-    float scour = smoothstep(0.1, 0.35, lay.r) * (1.0 - bareHere) * step(0.02, w.a);
+    float scour = smoothstep(0.1, 0.35, lay.r) * (1.0 - bareHere) * wOn;
     col = lerp(col, lerp(col, BareColor.rgb, 0.35) * 1.1, scour * 0.7);
     rough = lerp(rough, 0.9, scour);
     // Half-blasted steel keeps its rust down in the pits (the low places of the rust's own noise) until
     // the blast has gone over it enough: dark red-brown flecks in the bright steel.
-    float pitN = F.N(p * 1.7 + 11.0);
-    float pits = bareHere * saturate((0.97 - lay.r) * 3.0) * smoothstep(0.55, 0.7, pitN * 0.6 + rustN * 0.4);
-    col = lerp(col, BareColor.rgb * (0.92 + 0.16 * fine), bareHere);
+    float pits = bareHere * saturate((0.97 - lay.r) * 3.0) * smoothstep(0.25, 0.6, pitT);
+    // Bright, matt, toothy steel, its grain sparkling a little where the grit cut cleanest (the clip).
+    col = lerp(col, BareColor.rgb * (0.82 + 0.36 * grainT), bareHere);
     col = lerp(col, float3(0.18, 0.07, 0.03), pits);
     // (Blasted steel: Sim/Workshop/Finish.h BareLook, a dull toothy grey. Fully metallic it drew black
     // where the shed had little to reflect, 0.7.1. SimTest/Workshop checks these match.)
@@ -496,8 +544,8 @@ if (WorkOn > 0.5)
     metal = lerp(metal, 0.0, pits);
     // Primer and paint build pass by pass: a first light pass a speckled mist with what's under showing
     // through, then a solid coat.
-    float primeMist = smoothstep(0.08, 0.35, lay.g) * (1.0 - primedHere) * step(0.02, w.a) * step(0.45, fine + lay.g * 0.6);
-    float paintMist = smoothstep(0.08, 0.35, lay.b) * (1.0 - paintedHere) * step(0.02, w.a) * step(0.45, fine + lay.b * 0.6);
+    float primeMist = smoothstep(0.08, 0.35, lay.g) * (1.0 - primedHere) * wOn * step(0.45, fine + lay.g * 0.6);
+    float paintMist = smoothstep(0.08, 0.35, lay.b) * (1.0 - paintedHere) * wOn * step(0.45, fine + lay.b * 0.6);
     col = lerp(col, PrimerColor.rgb, primeMist * 0.8);
     rough = lerp(rough, 0.85, primeMist);
     col = lerp(col, PaintColor.rgb, paintMist * 0.8);
@@ -533,7 +581,12 @@ float rf = R.RustDrawn(D, Box01.x, Box01.y, Box23.x, Box23.y, upN);
 float oldHere = saturate(1.0 - bareHere - primedHere - paintedHere);
 float bloom = R.Bloom(rf, BloomCut, fine) * saturate(oldHere + bareHere);
 float thick = R.Thick(rf, ThickCut) * oldHere;
-float3 rustC = lerp(float3(0.20, 0.075, 0.03), float3(0.42, 0.17, 0.06), fine);
+float3 rustC = lerp(lerp(float3(0.20, 0.075, 0.03), float3(0.42, 0.17, 0.06), fine), rustT, 0.85);
+bloom = saturate(bloom * (0.6 + 0.8 * rustHt));
+// Old paint lifting and flaking where it has rusted under (the paint flake map, more of it the rustier
+// the part), the rust showing through the flakes.
+float flakeAmt = smoothstep(0.4, 0.6, flakeT) * saturate(Rust * 1.6 + bloom) * oldHere;
+bloom = max(bloom, flakeAmt * 0.85);
 // (Rust takes a little of what it grew on.)
 col = lerp(col, lerp(rustC, col, 0.3), bloom);
 col = lerp(col, rustC * R.CrustShade(D, rf, HoleCut), thick);
@@ -580,7 +633,10 @@ float px = max(length(fwidth(p)), 1e-4);
 float3 gr = 0.12 * 0.03 * F.G(p * 0.03) + 0.05 * 0.07 * F.G(p * 0.07 + 2.1);
 float peel = 0.004 * (1.0 - 0.6 * Primed) * (1.0 - Bare) * (1.0 - 0.5 * thin) * F.Fade(px, 1.2);
 gr += peel * 1.2 * F.G(p * 1.2 + 5.3);
-gr += 0.006 * Bare * 3.0 * F.G(p * 3.0 + 1.9) * F.Fade(px, 3.0);
+gr += 0.006 * max(Bare, bareHere) * 3.0 * F.G(p * 3.0 + 1.9) * F.Fade(px, 3.0);
+// (Blasted steel's peen, finer still, and rust's crust raised over its pits: the clip's relief.)
+gr += 0.003 * bareHere * 9.0 * F.G(p * 9.0 + 6.1) * F.Fade(px, 9.0);
+gr += 0.08 * r * (0.5 + rustHt) * 2.4 * F.G(p * 2.4 + 2.2) * F.Fade(px, 2.4);
 gr += 0.05 * r * 0.7 * F.G(p * 0.7 + 8.8) * F.Fade(px, 0.7) + 0.02 * r * 1.6 * F.G(p * 1.6 + 4.4) * F.Fade(px, 1.6);
 gr += 0.06 * putty * (1.0 - Sanded) * 0.9 * F.G(p * 0.9 + 3.7) * F.Fade(px, 0.9);
 gr *= 1.0 - 0.6 * g;
@@ -618,6 +674,40 @@ def condition_inputs(m, num):
         ("Dent2", vec("Dent2", 2000, (0, 0, 0, 0)), "RGBA"), ("Dent3", vec("Dent3", 2100, (0, 0, 0, 0)), "RGBA"),
         ("ChipA", vec("ChipA", 2200, (0, 0, 0, 0)), "RGBA"), ("ChipRustA", vec("ChipRustA", 2300, (0, 0, 0, 0)), "RGBA"),
     ]
+
+
+SURF_DIR = "/Game/Workshop/Surfaces"
+# (Data/Workshop/Surfaces, Tools/workshop/make_surfaces.py) name: (file, sRGB colour or linear data)
+SURFACES = {"RustTex": ("rust_color.png", True), "RustHt": ("rust_height.png", False), "FlakeTex": ("paint_flake.png", False),
+            "GrainTex": ("steel_grain.png", False), "PitTex": ("pits.png", False)}
+
+
+def surface_textures():
+    """The workshop's surface textures imported to /Game/Workshop/Surfaces as T_<name>: the rust's colour
+    as sRGB colour, the rest as linear data (heights and masks), all tiling (wrap)."""
+    out = {}
+    for name, (fname, srgb) in SURFACES.items():
+        src = os.path.join(PROJECT, "Data", "Workshop", "Surfaces", fname)
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", src)
+        t.set_editor_property("destination_path", SURF_DIR)
+        t.set_editor_property("destination_name", "T_" + name)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("save", True)
+        asset_tools.import_asset_tasks([t])
+        tex = unreal.load_asset(SURF_DIR + "/T_" + name)
+        if not tex:
+            unreal.log_error("[DeadIron] workshop: %s didn't import" % src)
+            continue
+        try_set(tex, "srgb", srgb)
+        cs = enum("TextureCompressionSettings", "TC_DEFAULT")
+        if cs is not None:
+            try_set(tex, "compression_settings", cs)
+        unreal.EditorAssetLibrary.save_loaded_asset(tex)
+        out[name] = tex
+    log("%d surface textures in %s" % (len(out), SURF_DIR))
+    return out
 
 
 def paint_material():
@@ -671,7 +761,11 @@ def paint_material():
         ("PaintColor", vec("PaintColor", -1700, 1590, (0.6, 0.1, 0.1, 1)), ""), ("PaintRough", num("PaintRough", -1700, 1690, 0.2), ""),
         ("PaintMetal", num("PaintMetal", -1700, 1790, 0.0), ""), ("BareColor", vec("BareColor", -1700, 1890, (0.55, 0.55, 0.56, 1)), ""),
         ("PrimerColor", vec("PrimerColor", -1700, 1990, (0.45, 0.46, 0.45, 1)), ""),
-    ] + condition_inputs(m, num)
+        # The fine mask (Workshop/DIWorkPaint sets it on a part being worked): r bare, g primer, b paint,
+        # laid over the part by its UV 3 (Tools/vehicles/ue_import_vehicles.py fine_uvs).
+        ("FineMask", tex("FineMask", -1900, 940), ""), ("FineOn", num("FineOn", -1900, 1090, 0.0), ""),
+        ("UV3", expr(m, unreal.MaterialExpressionTextureCoordinate, -1900, 1190, coordinate_index=3), ""),
+    ] + surfaces(m) + condition_inputs(m, num)
     outs = []
     for mode in range(4):
         k = expr(m, unreal.MaterialExpressionConstant, -1000, 1000 + mode * 100, r=float(mode))
@@ -700,6 +794,107 @@ def paint_material():
 
 
 # --- part collision -------------------------------------------------------------------------------
+
+# --- M_WorkBrush: the fine mask's brush (Workshop/DIWorkPaint, Sim/Workshop/FinePaint) ----------------------
+# Drawn over the whole mask (DrawMaterialToRenderTarget) each frame a jet is on the part: for each texel,
+# the point of the part it covers (PosTex: xyz cm in the part's frame, w 1 on it) and its facing (NrmTex),
+# the mask as it was (Prev), out comes the mask as it is now (r bare, g primer, b paint). Mode 0: a frame of
+# the jet; 1: the mask made from the work map's cubes (a part first seen); 2: whole layers taken from the
+# work map (a part finished at 80 % shows done). The same sums as FinePaint::Amount and Lay; SimTest/Workshop
+# checks these numbers are FinePaint's.
+BRUSH_HLSL = """
+float4 pn = PosTex.SampleLevel(PosTexSampler, UV, 0);
+float3 nn = NrmTex.SampleLevel(NrmTexSampler, UV, 0).xyz * 2.0 - 1.0;
+float3 prev = Prev.SampleLevel(PrevSampler, UV, 0).rgb;
+if (pn.w < 0.5) return prev;
+// (Stored about the part's middle, so half floats keep a millimetre.)
+pn.xyz += PosCentre.xyz;
+float3 at = float3(0, 0, 0);
+if (Mode > 0.5)
+{
+    float3 wv = (pn.xyz - WorkOrigin.xyz) / max(WorkVoxel, 0.01);
+    float gr = max(WorkDims.w, 1.0);
+    float z = clamp(floor(wv.z), 0.0, WorkDims.z - 1.0);
+    float2 q = float2(fmod(z, gr) * WorkDims.x, floor(z / gr) * WorkDims.y) + clamp(wv.xy, 0.5, WorkDims.xy - 0.5);
+    float4 w = WorkMask.SampleLevel(WorkMaskSampler, q / max(WorkAtlas.xy, float2(1, 1)), 0);
+    at = w.a > 0.02 ? w.rgb / w.a : float3(0, 0, 0);
+}
+if (Mode > 1.5)
+{
+    // (The layers that just filled the part, all over it, even where the 2 cm map has no point: Take
+    // says which.)
+    if (Take.r > 0.5) prev = float3(1, 0, 0);
+    if (Take.g > 0.5) prev.g = 1.0;
+    if (Take.b > 0.5) prev.b = 1.0;
+    return prev;
+}
+if (Mode > 0.5) return saturate(at);
+float3 d = pn.xyz - Nozzle.xyz;
+float along = dot(d, Dir.xyz);
+float facing = -dot(normalize(nn), Dir.xyz);
+if (along <= 1.0 || along > 180.0 || facing <= 0.05) return prev;
+float3 across = d - Dir.xyz * along;
+float sigma = max(0.5, along * Tan);
+float r2 = dot(across, across) / (sigma * sigma);
+if (r2 > 9.0) return prev;
+float spot = exp(-0.5 * r2);
+float3 hq = floor(pn.xyz * 10.0) + Seed;
+float grain = frac(sin(dot(hq, float3(12.9898, 78.233, 37.719))) * 43758.5453);
+float edge = min(1.0, r2 / 4.0);
+float k = min(1.0, Rate * Dt * spot * (1.0 - edge * 0.8 * (1.0 - grain)) * sqrt(facing));
+if (Act < 0.5)
+{
+    prev.g = max(0.0, prev.g - k * STRIP);
+    prev.b = max(0.0, prev.b - k * STRIP);
+    prev.r = min(1.0, prev.r + k);
+}
+else if (Act < 1.5) prev.g = min(1.0, prev.g + k);
+else prev.b = min(1.0, prev.b + k);
+return prev;
+"""
+# FinePaint's numbers (Sim/Workshop/FinePaint.h), for SimTest to compare.
+BLAST_TAN = 0.07
+GUN_TAN = 0.16
+BLAST_RATE = 6.0
+GUN_RATE = 2.2
+STRIP_RATE = 2.0
+
+
+def brush_material():
+    m = new_material("M_WorkBrush")
+    try_set(m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+
+    def num(name, y, v):
+        return expr(m, unreal.MaterialExpressionScalarParameter, -900, y, parameter_name=name, default_value=v)
+
+    def vec(name, y, rgba):
+        return expr(m, unreal.MaterialExpressionVectorParameter, -900, y, parameter_name=name, default_value=unreal.LinearColor(*rgba))
+
+    none = mask_default_texture()
+
+    def tex(name, y):
+        t = expr(m, unreal.MaterialExpressionTextureObjectParameter, -900, y, parameter_name=name)
+        if none:
+            try_set(t, "texture", none)
+        st = enum("MaterialSamplerType", "SAMPLERTYPE_LINEAR_COLOR")
+        if st is not None:
+            try_set(t, "sampler_type", st)
+        return t
+
+    ins = [("UV", expr(m, unreal.MaterialExpressionTextureCoordinate, -900, -200, coordinate_index=0), ""),
+           ("PosTex", tex("PosTex", 0), ""), ("NrmTex", tex("NrmTex", 120), ""), ("Prev", tex("Prev", 240), ""),
+           ("WorkMask", tex("WorkMask", 360), ""),
+           ("WorkOrigin", vec("WorkOrigin", 480, (0, 0, 0, 0)), ""), ("WorkDims", vec("WorkDims", 580, (1, 1, 1, 1)), "RGBA"),
+           ("WorkAtlas", vec("WorkAtlas", 680, (1, 1, 0, 0)), ""), ("WorkVoxel", num("WorkVoxel", 780, 3.0), ""),
+           ("Nozzle", vec("Nozzle", 880, (0, 0, 0, 0)), ""), ("Dir", vec("Dir", 980, (1, 0, 0, 0)), ""),
+           ("Tan", num("Tan", 1080, BLAST_TAN), ""), ("Rate", num("Rate", 1180, BLAST_RATE), ""), ("Dt", num("Dt", 1280, 0.0), ""),
+           ("Act", num("Act", 1380, 0.0), ""), ("Mode", num("Mode", 1480, 0.0), ""), ("Seed", num("Seed", 1580, 0.0), ""),
+           ("Take", vec("Take", 1680, (0, 0, 0, 0)), ""), ("PosCentre", vec("PosCentre", 1780, (0, 0, 0, 0)), "")]
+    code = BRUSH_HLSL.replace("STRIP", "%.1f" % STRIP_RATE)
+    c = custom(m, -400, 0, code, ins, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    mel.connect_material_property(c, "", M.MP_EMISSIVE_COLOR)
+    return finish(m)
+
 
 def part_collision():
     """A simple collision for each truck part mesh that has none: a box for a panel, convex hulls for
@@ -873,7 +1068,7 @@ def fit_glow_material():
 
 
 def build():
-    for name, fn in (("paint", paint_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut),
+    for name, fn in (("paint", paint_material), ("work brush", brush_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut),
                      ("bolts", bolts), ("fit glow", fit_glow_material)):
         try:
             fn()
