@@ -142,6 +142,10 @@ int main()
 	SIMTEST_CHECK(GroundStepFor(0) == 1 && GroundStepFor(399) == 1, "full detail within 400 m");
 	SIMTEST_CHECK(GroundStepFor(500) == 2 && GroundStepFor(1000) == 4 && GroundStepFor(2000) == 8, "halved as the distance doubles");
 	SIMTEST_CHECK(GroundStepFor(100000) == 16, "never coarser than every 16th point (32 m)");
+	// A camera swinging round its player on a boundary doesn't have chunks rebuilt back and forth.
+	SIMTEST_CHECK(GroundStepKeep(410, 1) == 1 && GroundStepKeep(390, 2) == 2, "a step kept within 40 m either side of its boundary");
+	SIMTEST_CHECK(GroundStepKeep(450, 1) == 2 && GroundStepKeep(350, 2) == 1, "and changed beyond it");
+	SIMTEST_CHECK(GroundStepKeep(410, 0) == 2 && GroundStepKeep(2000, 1) == 8, "not drawn yet, or far off: the distance's own step");
 
 	SIMTEST_SECTION("Layer weights");
 	std::vector<uint8_t> A, B;

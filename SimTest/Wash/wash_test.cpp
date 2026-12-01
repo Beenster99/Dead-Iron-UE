@@ -186,6 +186,28 @@ int main()
 		SIMTEST_CHECK(Took > 0, "the jet takes mud off the coat");
 		SIMTEST_CHECK(C.ThickAt(0, Side) < 0.05, "where it is aimed comes up clean");
 		SIMTEST_NEAR(C.ThickAt(0, Far), FarBefore, 1e-6, "the patch 2 m along is untouched");
+		// Her band mud (drawn from her bands everywhere at a height) washed off where it hit, and only there; and
+		// packed into the coat's A for her material (0.9.0: "power wash does not remove mud. Wheels instantly clean").
+		SIMTEST_CHECK(C.WashedAt(0, Side) > 0.95, "her band mud where it is aimed is washed off");
+		SIMTEST_CHECK(C.WashedAt(0, V3(-1.0, 1.4, 0.5)) == 0 && C.WashedAt(0, Far) == 0, "but not 0.9 m above it, nor 2 m along");
+		SIMTEST_CHECK(C.WashedAt(1, V3(1.0, 0.5, 0.5)) == 0, "nor on her other side");
+		const V3 Clean(-1.0, 1.0, -0.8);
+		double Area = 0;
+		C.Scrub(Clean, Out, 0.3, 0.6, &Area);
+		SIMTEST_CHECK(C.WashedAt(0, Clean) > 0.3 && Area > 0.05, "where she has no coat, her band mud still comes off (and the area is told)");
+		{
+			int X0, Y0, W, H;
+			C.TakeDirty(X0, Y0, W, H);
+			std::vector<uint8_t> Px;
+			C.PackBGRA(0, 0, C.Tile(), C.Tile(), Px);
+			uint8_t MostA = 0;
+			for (size_t I = 3; I < Px.size(); I += 4) MostA = std::max(MostA, Px[I]);
+			SIMTEST_CHECK(MostA > 240, "the washed share goes to her material in A");
+		}
+		C.Unwash(0.0, 0.75);
+		SIMTEST_CHECK(C.WashedAt(0, Side) == 0 && C.WashedAt(0, Clean) > 0.3, "muddy again low down: washed there no more (higher up still)");
+		C.Clear();
+		SIMTEST_CHECK(C.WashedAt(0, Clean) == 0, "a clean coat starts unwashed");
 
 		DeadIronSim::FMudFling F;
 		DeadIronSim::FMudBody Body;

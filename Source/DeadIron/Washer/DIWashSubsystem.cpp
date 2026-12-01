@@ -200,11 +200,11 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 	// Where the jet meets her, in her design frame (m: x across, y up from her ground line, z along).
 	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(H.At));
 	DeadIronWash::WashAt(E.Map, P, FMath::Clamp<double>(Held, 0.0, 0.5), T);
-	// Her bands' dirt (which tints her all round at that height: her wheels, her chassis) is left as it was until
-	// the finish: lowered band by band, it showed the wheels coming clean wherever the jet was aimed (0.8.0,
-	// "it cleaned the wheels and not the body"). What comes off is her coat, scrubbed where the jet hits (each
-	// machine its own: ADIPressureWasher::Spraying); she's only wet where it's been.
-	Wet->HostSoaked(Truck, P.y + T.SpotM);
+	// Her bands' dirt is left as it was until the finish: lowered band by band it showed her wheels coming clean
+	// wherever the jet was aimed (0.8.0). Nor is she made wet all over: wet, her mud and tyres turn near black and
+	// read as clean (0.9.0, "wheels instantly clean"). What comes off is the mud where the jet hits, her coat and
+	// her band mud there (FMudCoat::Scrub's Washed, drawn by Tools/mud/mud_look.hlsl), each machine its own
+	// (ADIPressureWasher::Spraying), soaked just there.
 	const double Share = DeadIronWash::CleanShare(E.Map, T);
 	W->HostWashing(Truck, Share);
 	if (DeadIronWash::Done(E.Map, T))

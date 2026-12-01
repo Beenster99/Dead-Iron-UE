@@ -3,6 +3,10 @@
 // and paint rooms' tests until the rooms went (1 Dec 2026); the jets stay.
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+#include <string>
 
 #include "Jet/Jet.h"
 #include "Jet/Pile.h"
@@ -151,6 +155,28 @@ int main()
 		Pile Big(5);
 		for (int I = 0; I < 4000; ++I) Big.Drop(EPile::Grit, V3(I % 400 * 7.0, I / 400 * 40.0, 100), 0.0, 5, 0.6, 0.5, 0.4);
 		SIMTEST_CHECK(int(Big.Heaps().size()) <= Pile::MaxHeaps, "never more heaps than the cap");
+	}
+	SIMTEST_SECTION("Dust and overspray drawn as a fine speckle, not globs");
+	{
+		// (0.9.0: coin-sized domes full of holes, in a grid. The person: "super fine spray - not great globs".)
+		SIMTEST_CHECK(Pile::Speck <= 0.3, "a speck is a few millimetres across at most");
+		SIMTEST_CHECK(Pile::Speck * 10.0 <= Pile::Cell, "many specks to a heap, not one blob");
+		SIMTEST_CHECK(Pile::MostCover < 0.95, "never a solid sheet: floor shows between the specks");
+		SIMTEST_CHECK(Pile::DrawLift < 0.2, "lies flat on the floor, no mound");
+		Heap H;
+		H.Amount = 0.01;
+		SIMTEST_CHECK(H.Cover() > 0.0 && H.Cover() < 0.02, "a trace of dust is a few specks");
+		H.Amount = 50;
+		SIMTEST_CHECK(H.Cover() > 0.8 && H.Cover() <= Pile::MostCover, "a heap is dense with them");
+		SIMTEST_CHECK(H.Radius() > Pile::Cell * 0.75, "each disc overlaps its neighbours (no grid)");
+		std::ifstream InPy("Tools/jet/ue_jet.py");
+		const std::string Py((std::istreambuf_iterator<char>(InPy)), std::istreambuf_iterator<char>());
+		char Want[64];
+		std::snprintf(Want, sizeof(Want), "float speck = %.1f;", Pile::Speck);
+		SIMTEST_CHECK(Py.find(Want) != std::string::npos, "M_JetPile draws specks this size (Tools/jet/ue_jet.py)");
+		std::ifstream InFx("Source/DeadIron/Workshop/DISprayFx.cpp");
+		const std::string Fx((std::istreambuf_iterator<char>(InFx)), std::istreambuf_iterator<char>());
+		SIMTEST_CHECK(Fx.find("BasicShapes/Plane") != std::string::npos && Fx.find("BasicShapes/Sphere") == std::string::npos, "drawn flat on a plane, never as domes (Workshop/DISprayFx)");
 	}
 	return SimTest::Finish("jet_test");
 }
