@@ -54,11 +54,14 @@ def paint(shed):
         # the wall's things).
         x0, x1 = xs[0] - w / 2.0, max(xs[-1] + w / 2.0, float(b.get("stop_to", xs[-1] + w / 2.0)))
         out.append({"label": "bay stop line", "kind": "line", "centre": [(x0 + x1) / 2.0, y1 - w / 2.0], "size": [x1 - x0, w]})
-        # Each bay's number at its front, west to east, as painted stencil strokes (plain line decals).
+        # Each bay's number at its front as painted stencil strokes (plain line decals), 1 to 4 left to right
+        # as you walk in. (Unreal's frame is left-handed: walking in, along +y, +x is on your LEFT, so bay 1 is
+        # the east one, at the largest x. 0.7.1 had them the other way and each figure mirrored.)
         n = b.get("numbers")
         if n:
-            for k in range(len(xs) - 1):
-                out += figure_paint(k + 1, (xs[k] + xs[k + 1]) / 2.0, float(n["y"]), float(n["across"]), float(n["height"]),
+            mids = sorted(((xs[k] + xs[k + 1]) / 2.0 for k in range(len(xs) - 1)), reverse=True)
+            for k, mx in enumerate(mids):
+                out += figure_paint(k + 1, mx, float(n["y"]), float(n["across"]), float(n["height"]),
                                     float(n["stroke"]), "bay %d number" % (k + 1))
     p = pit(shed)
     if p:
@@ -77,19 +80,21 @@ def paint(shed):
 
 
 # A figure's strokes: a = top, b = top right, c = bottom right, d = bottom, e = bottom left, f = top left,
-# g = middle. Read from the shed's open front, looking in (+y): its top is towards the back wall, its left west.
+# g = middle. Read from the shed's open front, looking in (+y): its top is towards the back wall, and (the frame
+# being left-handed) its left is +x, east; so "right" below is -x.
 FIGURES = {1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abfgcd"}
 
 
 def figure_paint(digit, cx, cy, across, height, stroke, label):
     """A painted figure (1 to 9) as line decals, its middle at (cx, cy) cm, `across` wide and `height` tall."""
-    hx, hy, s = across / 2.0, height / 2.0, stroke
+    hx, hy, s = -across / 2.0, height / 2.0, stroke   # (hx < 0: the figure's right is -x)
     up = (hy - s / 2.0) / 2.0   # an upright's middle: between the middle bar and the top (or bottom) one
     seg = {
         "a": (cx, cy + hy - s / 2, across, s), "g": (cx, cy, across, s), "d": (cx, cy - hy + s / 2, across, s),
+        # (hx is negative, so these put the right-hand uprights at the smaller x.)
         # The uprights fit between the bars, so no paint lies over paint.
-        "f": (cx - hx + s / 2, cy + up, s, hy - s * 1.5), "b": (cx + hx - s / 2, cy + up, s, hy - s * 1.5),
-        "e": (cx - hx + s / 2, cy - up, s, hy - s * 1.5), "c": (cx + hx - s / 2, cy - up, s, hy - s * 1.5),
+        "f": (cx - hx - s / 2, cy + up, s, hy - s * 1.5), "b": (cx + hx + s / 2, cy + up, s, hy - s * 1.5),
+        "e": (cx - hx - s / 2, cy - up, s, hy - s * 1.5), "c": (cx + hx + s / 2, cy - up, s, hy - s * 1.5),
     }
     out = []
     strokes = FIGURES[digit]
@@ -111,6 +116,29 @@ def figure_paint(digit, cx, cy, across, height, stroke, label):
             y, sy = (top + bot) / 2, top - bot
         out.append({"label": "%s %s" % (label, k), "kind": "line", "centre": [x, y], "size": [sx, sy]})
     return out
+
+
+def figures_read_right(name, decals, errors):
+    """The bay numbers read the right way round from the open front, looking in along +y, where +x is on your
+    left (Unreal's left-handed frame): numbered 1, 2, 3... left to right (falling x), each figure's top-right
+    upright ("b") to the right of its top-left one ("f") and of its middle, so none is mirrored (0.7.1's were)."""
+    figs = {}
+    for d in decals:
+        parts = d["label"].split()
+        if len(parts) == 4 and parts[0] == "bay" and parts[2] == "number":
+            figs.setdefault(int(parts[1]), {})[parts[3]] = d
+    if not figs:
+        return
+    mids = {k: sum(s["centre"][0] for s in f.values()) / len(f) for k, f in figs.items()}
+    order = sorted(figs)
+    if any(mids[a] <= mids[b] for a, b in zip(order, order[1:])):
+        errors.append("%s: the bay numbers don't run 1 upward from left to right walking in (left is +x)" % name)
+    for k, f in figs.items():
+        for right, left in (("b", "f"), ("c", "e")):
+            if right in f and left in f and not f[right]["centre"][0] < f[left]["centre"][0]:
+                errors.append("%s: bay %d's figure is mirrored (its %s isn't to the right of its %s)" % (name, k, right, left))
+            if right in f and "a" in f and len(f) > 2 and not f[right]["centre"][0] < f["a"]["centre"][0]:
+                errors.append("%s: bay %d's figure is mirrored (its right-hand upright is on its left)" % (name, k))
 
 
 def delivery_paint(shed):
@@ -263,6 +291,7 @@ def check(name, shed, actors, shell_before, errors):
         for a in actors:
             if a.get("box") and not a.get("marker") and not a.get("overlap_ok") and a["box"][2] < F + 3.0 and rect_overlap(bx, [a["box"][0], a["box"][1], a["box"][3], a["box"][4]]):
                 errors.append("%s: %s stands on the delivery area" % (name, a["label"]))
+    figures_read_right(name, decals, errors)
     for d in decals:
         r = decal_rect(d)
         if d["label"].startswith("delivery "):
