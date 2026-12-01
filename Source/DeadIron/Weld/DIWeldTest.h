@@ -56,6 +56,8 @@ private:
 	void Fail(const FString& S, const FString& Why);
 	void Quit();
 	void StandPlayer(const FVector& At, float Yaw);
+	// The player's hands emptied, as key 1 would: the torch hung back, a plug let go, a tool put away.
+	void EmptyHands();
 	// Carry a piece of shed equipment to beside At (the gear's take and put-down). False and why if not.
 	bool CarryTo(AActor* A, const FVector& At, FString& Why);
 	// A generator filled and started (false and why if it won't).
