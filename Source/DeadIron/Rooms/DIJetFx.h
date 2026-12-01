@@ -23,6 +23,7 @@ struct FDIJetAim
 	bool bWater = false;
 	// The floor's height under the jet (cm), when known; else 1.35 m under the nozzle.
 	double FloorZ = -1e9;
+	bool bOil = false;   // the penetrating oil can's spray (over bGrit)
 	FColor Colour = FColor(180, 160, 130);
 	bool bHit = false;
 	FVector At = FVector::ZeroVector, Normal = FVector::UpVector;
@@ -44,6 +45,8 @@ public:
 	// For the tests.
 	int32 StreaksShown() const { return LastStreaks; }
 	int32 PuffsShown() const { return LastPuffs; }
+	// Drops or streaks in the air in its sim (drawn or not).
+	int32 InAir() const { return Sim ? Sim->Streaks() : 0; }
 
 private:
 	UPROPERTY()

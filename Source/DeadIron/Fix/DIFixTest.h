@@ -78,6 +78,8 @@ private:
 	float StepAge = 0.f;
 	void Add(const FString& Name, TFunction<bool(float)> Do, float Timeout = 30.f);
 	void Wait(float Seconds);
+	// The host at her battery locker: the door, the meter's screen and probes (R 0).
+	void MeterOnBatteries(const FString& Tag);
 	void Call(const FString& Name, TFunction<void()> Do);
 	void RunSteps(float Dt);
 

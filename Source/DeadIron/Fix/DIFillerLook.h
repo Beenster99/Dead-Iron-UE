@@ -8,6 +8,10 @@
 // Host: spawns a cap when it comes off (HostSpawnCap) and keeps it: a cap that's off with no cap of
 // hers anywhere (lost, or she was loaded with it off) is laid on the ground by her filler, and a loose
 // cap of a filler that has been capped some other way is taken away. Docs/Fix.md "Caps, cans and pouring".
+//
+// Her oil dipstick too (Sim/Fix/Dipstick, the person 1 Dec 2026): its ring sat on the tube; drawn out it
+// lifts straight up out of the tube, then turns side on and is held up toward this machine's player, the
+// sump's oil on its foot against the LOW and FULL notches, the oil's colour by its age.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -21,6 +25,8 @@ class UDIFixComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
+class USceneComponent;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIFillerLook : public UActorComponent
@@ -49,6 +55,11 @@ public:
 	// Whether a cap is drawn sat on her now, and whether it is screwing down (for the tests).
 	bool CapShown(EDIServicePoint P) const;
 	bool ScrewingOn(EDIServicePoint P) const;
+	// The dipstick as drawn here (for the tests): how far out (0 home .. 1 held up to read), the wet length
+	// drawn on it (cm from its foot), and whether its blade is showing.
+	float DipstickOut() const { return DipOut; }
+	float DipstickWetCm() const { return DipWet; }
+	bool DipstickBladeShown() const;
 
 private:
 	struct FFiller
@@ -62,6 +73,21 @@ private:
 		double OnAt = -100.0; // when it was last seen go back on (this machine's clock)
 	};
 	FFiller Fillers[3];
+	// The dipstick: a root moved as a whole, its pieces under it (the blade, the oil on it, two notches and
+	// the ring's segments), built along the root's +z with the ring's foot at the root.
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> DipRoot;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> DipBlade;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> DipFilm;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> DipBits;   // the notches, then the ring
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> DipOilLook;
+	float DipOut = 0.f, DipWet = 0.f;
+	void BuildDipstick(UStaticMesh* Cube);
+	void DrawDipstick(const FDIFixView& V, float Dt);
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> Made;
 	bool bBuilt = false;

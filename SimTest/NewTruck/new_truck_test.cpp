@@ -3,9 +3,12 @@
 // in Data/Vehicles/index.json:
 //   * as she comes (Teardown::Start), nothing is off her but her add-ons and what Dead Iron leaves off;
 //   * every part that is on her has its mesh, with triangles, in surfaces vehicle.json lists;
-//   * no part carries more lamp glass than a lamp has (a roof, a side or a door drawn as a lens).
+//   * no part carries more lamp glass than a lamp has (a roof, a side or a door drawn as a lens);
+//   * her roof sits on her cab: the windscreen frame, sides and tail window that hold it up reach its
+//     underside (0.7.1: the Scout's and Wayfarer's raised roofs floated over their windows; RoofPillars).
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <set>
 #include <string>
@@ -25,6 +28,11 @@ namespace
 // The most lamp glass one part has (m², every side): the most Dead Iron has is the Drover's frame, with
 // its rows of red and amber marker lamps, 0.32; a roof drawn as a lens was 10.5, the Scout's spare-wheel hub 0.6.
 constexpr double LampMost = 0.4;
+
+// The parts that hold a roof up: each, where she has it, must reach the roof's underside (top within this
+// much of it, m). Doors are not among them: the sides' top rail runs over them, as in Dead Iron.
+const char* const RoofPillars[] = {"screenFrame", "sideL", "sideR", "tailWindow"};
+constexpr double RoofReach = 0.01;
 
 double Area(const GlbPrimitive& P)
 {
@@ -71,6 +79,7 @@ int main()
 		Json::ParseFile(Dir + "vehicle.json", J, nullptr);
 		const Json* Parts = J.Get("parts");
 		std::string NoMesh, WrongSurfaces, Lamps;
+		std::map<std::string, std::pair<double, double>> Height;   // part: lowest, highest point (m, design y)
 		size_t On = 0;
 		if (Parts && Parts->IsArray())
 			for (const Json& E : Parts->A)
@@ -98,6 +107,19 @@ int main()
 				if (const Json* S = E.Get("surfaces"))
 					for (const Json& X : S->A) Said.insert(X.Str("tag"));
 				if (Have != Said) WrongSurfaces += " " + Id;
+				{
+					// (A part's file is in its pivot's frame.)
+					const Json* Pv = E.Get("pivot");
+					const double Py = Pv && Pv->IsArray() ? Pv->At(1) : 0.0;
+					double Lo = 1e9, Hi = -1e9;
+					for (const GlbPrimitive& P : Prims)
+						for (const V3& X : P.Pos)
+						{
+							Lo = std::min(Lo, X.y + Py);
+							Hi = std::max(Hi, X.y + Py);
+						}
+					Height[Id] = {Lo, Hi};
+				}
 				if (Lamp > LampMost)
 				{
 					char B[96];
@@ -109,6 +131,28 @@ int main()
 		SIMTEST_CHECK(NoMesh.empty(), (K + ": every part on her has a mesh (none:" + NoMesh + ")").c_str());
 		SIMTEST_CHECK(WrongSurfaces.empty(), (K + ": each mesh's surfaces are vehicle.json's (differ:" + WrongSurfaces + ")").c_str());
 		SIMTEST_CHECK(Lamps.empty(), (K + ": no panel drawn as lamp glass (too much lens:" + Lamps + ")").c_str());
+
+		// Her roof sits on her cab: every pillar she has reaches its underside, raised cab or not.
+		if (Height.count("roof"))
+		{
+			const double Under = Height["roof"].first;
+			std::string Short;
+			int Pillars = 0;
+			for (const char* Pl : RoofPillars)
+			{
+				if (!Height.count(Pl)) continue;
+				++Pillars;
+				const double Gap = Under - Height[Pl].second;
+				if (Gap > RoofReach)
+				{
+					char B[96];
+					std::snprintf(B, sizeof B, " %s (%.0f mm under it)", Pl, Gap * 1000.0);
+					Short += B;
+				}
+			}
+			if (Pillars > 0)
+				SIMTEST_CHECK(Short.empty(), (K + ": her roof sits on her windscreen frame, sides and tail window (short of it:" + Short + ")").c_str());
+		}
 	}
 
 	// The two that went wrong, by name: their roofs are painted metal.

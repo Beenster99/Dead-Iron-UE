@@ -478,8 +478,10 @@ if (WorkOn > 0.5)
     primedHere = smoothstep(0.35, 0.75, lay.g) * step(0.02, w.a);
     paintedHere = smoothstep(0.35, 0.75, lay.b) * step(0.02, w.a);
     col = lerp(col, BareColor.rgb * (0.92 + 0.16 * fine), bareHere);
-    rough = lerp(rough, 0.45, bareHere);
-    metal = lerp(metal, 1.0, bareHere);
+    // (Blasted steel: Sim/Workshop/Finish.h BareLook, a dull toothy grey. Fully metallic it drew black
+    // where the shed had little to reflect, 0.7.1. SimTest/Workshop checks these match.)
+    rough = lerp(rough, 0.6, bareHere);
+    metal = lerp(metal, 0.7, bareHere);
     col = lerp(col, PrimerColor.rgb, primedHere);
     rough = lerp(rough, 0.78, primedHere);
     metal = lerp(metal, 0.0, primedHere);
@@ -717,7 +719,7 @@ def part_collision():
 
 # --- sounds ---------------------------------------------------------------------------------------
 
-LOOPS = ("blast_0", "spray_gun_0", "air_hiss_0", "washer_motor_0", "washer_jet_0", "washer_splash_0")
+LOOPS = ("blast_0", "spray_gun_0", "air_hiss_0", "oil_squirt_0", "washer_motor_0", "washer_jet_0", "washer_splash_0")
 DEAD_IRON_TOOLS = ("ratchet-A_*", "clink-A_*", "pump-C_*", "hit-A_*", "hit-D_*", "drop-C")
 
 

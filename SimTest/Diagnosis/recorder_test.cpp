@@ -267,6 +267,11 @@ int main()
 		SIMTEST_CHECK(!TestOnHer("drive"), "a check answered by hand has none");
 	}
 
+	SIMTEST_SECTION("A tool and a part named in any case (a packaged game's names)");
+	SIMTEST_CHECK(PartTest("Multimeter", "Condenser") && std::string(PartTest("Multimeter", "Condenser")) == "condenser", "the meter on her condenser, spelt with capitals");
+	SIMTEST_CHECK(PartTest("SPARKTESTER", "Plug2") && std::string(PartTest("SPARKTESTER", "Plug2")) == "spark", "the spark tester on a plug, any case");
+	SIMTEST_CHECK(!PartTest("multimeterx", "condenser") && !PartTest("multimeter", "condenserx"), "but not another name");
+
 	SIMTEST_SECTION("A tap of the key says nothing");
 	{
 		BenchKind K;

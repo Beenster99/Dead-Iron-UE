@@ -56,6 +56,7 @@ carries `bCracked`, `bDrainOpen`, `DrainOut`, `Spit`, `BowlWater`, `StarterDamp`
 | File | What |
 |---|---|
 | `Faults.h/.cpp` | The fault list, the conditions, `DealCondition` (newSystems + faultsAtStart), `FaultsOf` |
+| `Dipstick.h/.cpp` | The dipstick as drawn (the person, 1 Dec 2026): `WetLength` (the sump's level against LOW 3 cm and FULL 9 cm), `MarkWords`, `OilColour` (fresh amber to old black), `StepOut` and `PoseAt` (pulled straight up out of the tube, then turned side on and held up toward the viewer, 0.9 s). Drawn by `UDIFillerLook` (blade, oil, notches, orange ring); `SimTest/Fix/dipstick_test`, fix_test steps `dipstick-up` and `dipstick-home` |
 | `Service.h/.cpp` | `FixState` (bleed screw strokes and flow, the stop lever's oil and freeing, the stuck sender, caps, locker, dipstick, booster, bonnet open); `PrimerStroke`, `SetBleed`, `OilStopLever`, `WorkStopLever`, `Pour`, `SetBooster`, `FitBatteries`, `Inflate`, `SetCap`, `StepFix`; readings: `MultimeterVolts`, `GaugeReadings`, `DipstickMark`, `CoolantLevel`, `ExhaustSmoke`, `CompressionAt` |
 | `HandLevers.h/.cpp` | Her levers worked by hand outside the cab as drawn turning: the primer's stroke (`PrimerSwing`), the stop lever lying at run or stop and rocking as it is worked (`StopSwing`), the winch box lever's tilt (`WinchBoxTilt`), and the box's facing. The game draws them in `Fix/DIHandLevers` (a rod and knob each, about the pivot in `Data/Fix/works.json`; the winch box at its `winchBox`). Checked by `SimTest/Fix/hand_levers_test.cpp` and the bay test's `bay:primer-moves`, `bay:stop-moves`, `bay:winch-box` |
 | `FixSpec.h/.cpp` | The numbers: the kind's own (from `Data/Sim/Vehicles/<kind>.json`, Dead Iron's key names) and the tools' (`Data/Fix/fix.json`) |
@@ -146,3 +147,29 @@ primer), fixes it with the bench's things and says so; the host starts her. The 
 drains the bowl until diesel runs, bleeds her, cracks the injectors and says so; the host turns her
 over until the water is blown out (water must be seen at the injectors), and hands her back; the guest
 does the injectors up. On the last she is driven 8 m out. Every step logs `DI TEST PASS` or `DI TEST FAILED`; the script checks both logs.
+
+## Her battery locker (1 Dec 2026)
+
+The person: "Please make the battery locker door open and shut so that I can see the battery and the terminals",
+and "the meter seems to show 12.6 v all the time and doesnt respond". Until then her locker was only a place in
+the air (`Data/Fix/works.json` `locker`), and the multimeter's model had "12.6" baked into its glass.
+
+- `Sim/Fix/Locker.h/.cpp`: `LayoutOf` puts the pieces in each kind's locker box: the door on its outboard face,
+  hinged along the bottom; her two 12 V batteries in series on its floor, scaled evenly to fit (Scout 0.61, Ranger
+  1.0), pushed toward the door, their free posts (the outboard battery's plus, the inboard one's minus) toward
+  her front. The Terminals place is midway between those posts. `StepDoor`/`DoorDegrees`: the door drops 100
+  degrees in 0.6 s. `MultimeterLcd`: what the meter's screen says (her volts on her terminals, else "0.0").
+- `Fix/UDIBatteryLocker` (every truck, every machine but a dedicated server): draws the box, the door following
+  her replicated `bLocker`, the batteries, and the meter's two probes on the posts while this machine's player
+  reads them. Placed by each model's Grip socket; the pair is turned end for end if its Plus socket lands at the
+  other end.
+- Models: `Tools/fix/blender_battery_locker.py` (lockerBox, lockerDoor, lockerBatteries, meterProbeRed,
+  meterProbeBlack) through the hand tools' machinery into `Data/Tools`, marked `"fitted": true` in tools.json
+  (grip_test leaves them out). Imported by `Tools/tools/ue_import_tools.py` like the tools.
+- `Fix/UDIFixHands::ShowMeter`: the reading drawn on the multimeter's `Lcd` socket in hand, every frame.
+- Tests: SimTest `locker_test` (every kind's batteries fit, the plus terminal can be seen from beside her with the
+  door down, the door clears the ground, the screen's words, the models' sizes and sockets agree with the layout,
+  no reading baked into the meter's glass); `fix_test` steps `locker-open`, `meter-reads`, `meter-off`,
+  `locker-shut` (the host at her locker, looking at her terminals).
+- `Sim/Diagnosis/Recorder` `PartTest` matches tool and part names in any case (a packaged game keeps the first
+  spelling of a name made; see `Vehicle/DIPartIds`).

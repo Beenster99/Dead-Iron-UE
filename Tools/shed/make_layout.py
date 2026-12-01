@@ -236,6 +236,30 @@ def resolve(shed, index, meas, errors):
     return actors
 
 
+def check_flush(name, shed, actors, errors):
+    """An item with "flush" lies in the ground, not on it (the yard's hardstanding, the person 2026-12-01:
+    "cover the whole frontage of the shed and be flush with the ground - not raised"): its top within 1 cm
+    over the shed's ground ("ground", cm), and it spans "spans" [x0, x1] edge to edge and reaches back to
+    "front_edge" (the floor slab's front, y), so nothing in front of the shed is left off it and no step or
+    lip is there for a wheel or a boot to catch."""
+    for it in shed["items"]:
+        f = it.get("flush")
+        if not f:
+            continue
+        a = next((a for a in actors if a["label"] == it["label"]), None)
+        if not a:
+            errors.append("%s/%s: not placed" % (name, it["label"]))
+            continue
+        x0, y0, z0, x1, y1, z1 = a["box"]
+        up = z1 - f["ground"]
+        if not (0.0 < up <= 1.0):
+            errors.append("%s/%s: its top is %.2f cm over the ground, not flush (0..1 cm)" % (name, it["label"], up))
+        if x0 > f["spans"][0] + 0.5 or x1 < f["spans"][1] - 0.5:
+            errors.append("%s/%s: x %.0f..%.0f doesn't span the frontage %s" % (name, it["label"], x0, x1, f["spans"]))
+        if y1 < f["front_edge"] - 0.5:
+            errors.append("%s/%s: its back edge at y %.0f falls short of the floor slab's front (y %s)" % (name, it["label"], y1, f["front_edge"]))
+
+
 def check(name, shed, actors, errors):
     ins = shed["inside"]   # [x0, y0, x1, y1, z_top]
     for a in actors:
@@ -339,6 +363,7 @@ def main():
                 errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))
         actors = resolve(shed, index, meas, errors)
         check(name, shed, actors, errors)
+        check_flush(name, shed, actors, errors)
         # The painted bays and the inspection pit (Tools/shed/bays.py): checked against what stands on the
         # floor; the pit's floor block is built as pieces round it.
         bays.check(name, shed, actors, shed.get("shell", []), errors)

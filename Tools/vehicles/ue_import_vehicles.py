@@ -150,6 +150,32 @@ def same_size(mesh, part):
         return True
 
 
+def same_box(mesh, part):
+    """Whether the mesh's box is the part's box now (vehicle.json bounds, less its pivot). A part reshaped
+    with its triangles kept, the Scout's and Wayfarer's windows, doors and sides stretched up by
+    Tools/vehicles/raise_cab.py, has the same triangles and slots as before, so only its box tells it:
+    0.7.1's raised roofs floated over the old, unstretched windows because those weren't imported again.
+    Parts drawn as many copies (instances, onPlates) have no one box and are not compared."""
+    b, pv = part.get("bounds"), part.get("pivot")
+    if not b or not pv or part.get("instances") or part.get("onPlates"):
+        return True
+    try:
+        box = mesh.get_bounding_box()
+    except Exception:
+        return True
+    lo = to_ue([a - c for a, c in zip(b["min"], pv)])
+    hi = to_ue([a - c for a, c in zip(b["max"], pv)])
+    for g0, g1, w0, w1 in ((box.min.x, box.max.x, lo.x, hi.x), (box.min.y, box.max.y, lo.y, hi.y), (box.min.z, box.max.z, lo.z, hi.z)):
+        w0, w1 = min(w0, w1), max(w0, w1)
+        # (cm; either way round along an axis, as the frame check allows nothing else to differ.)
+        if not ((abs(g0 - w0) < BOX_CM and abs(g1 - w1) < BOX_CM) or (abs(g0 + w1) < BOX_CM and abs(g1 + w0) < BOX_CM)):
+            return False
+    return True
+
+
+BOX_CM = 1.0
+
+
 def give_materials(mesh):
     """Each slot the paint system's instance for its tag, where there is one."""
     changed = False
@@ -224,10 +250,11 @@ def import_kind(kind, force):
     for part in manifest["parts"] + levers + riders:
         path = mesh_path(kind, part["id"])
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
-        # (the Ranger's bed is steel now), is imported again: Docs/Condition.md.)
+        # (the Ranger's bed is steel now), is imported again: Docs/Condition.md. So is one reshaped since,
+        # its box no longer the part's: same_box.)
         if not force and eal.does_asset_exist(path):
             old = unreal.load_asset(path)
-            if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part):
+            if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
                 # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
                 if add_sockets(old, part):
                     eal.save_loaded_asset(old)

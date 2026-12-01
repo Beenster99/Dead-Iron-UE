@@ -42,6 +42,10 @@ while the fault is there, made from Dead Iron's CC0 tool recordings by Tools/fix
 | air_hiss_0.wav | a split air line palm coupling, with her engine running (loops) |
 | cable_ping_0.wav | a frayed winch cable: a strand going under load |
 
+The penetrating oil can (oil_squirt_on_0.wav: the actuator pressed and the spray catching;
+oil_squirt_0.wav: the spray through its straw, looped while held; oil_squirt_off_0.wav: let go) is
+synthesised by Tools/workshop/make_oil_sounds.py; no recording.
+
 The pressure washer's sounds (Docs/Washer.md), each a layer of its own, made from Dead Iron's CC0 spray-B,
 spin-A, pump-C and clink-A recordings by Tools/washer/make_washer_sounds.py:
 

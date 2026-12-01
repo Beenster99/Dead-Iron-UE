@@ -159,7 +159,8 @@ The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and
 Then `python3 Tools/vehicles/raise_cab.py`: the wayfarer's and scout's cab roofs are raised (11 and 18 cm,
 everything over a cut under the eye lifted, the windows stretched) so the player's 1.75 m body sits under
 them (Docs/Avatar.md). A fresh export has no `cabRaised` in vehicle.json, so it is raised again; a raised
-kind is left alone.
+kind is left alone. The stretched parts keep their triangles, so the importer tells them by their box
+(`same_box`) and imports them again (Docs/NewTruck.md "Raised roofs floated").
 
 ## Into Unreal (on the PC)
 

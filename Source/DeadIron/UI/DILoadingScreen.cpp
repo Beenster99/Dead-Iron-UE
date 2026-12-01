@@ -20,6 +20,7 @@
 #include "Misc/Parse.h"
 #include "MoviePlayer.h"
 #include "PipelineStateCache.h"
+#include "RHI.h"
 #include "ShaderPipelineCache.h"
 #include "Styling/CoreStyle.h"
 #include "UObject/UObjectGlobals.h"
@@ -453,12 +454,30 @@ void UDILoadingScreen::TickLoadTest(float DeltaTime)
 		LoadTestStep = 3;
 		LoadTestAt = Now;
 		FrameMs.Reset();
+		WindowAt = Now;
+		WindowFrame = WindowGame = WindowRender = WindowGpu = 0.0;
+		WindowFrames = 0;
 		return;
 	default:
 		break;
 	}
 	// Measuring: a turn every 18 s, so the whole yard comes into view.
 	FrameMs.Add(FApp::GetDeltaTime() * 1000.f);
+	WindowFrame += FApp::GetDeltaTime() * 1000.0;
+	WindowGame += FPlatformTime::ToMilliseconds(GGameThreadTime);
+	WindowRender += FPlatformTime::ToMilliseconds(GRenderThreadTime);
+	WindowGpu += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0));
+	++WindowFrames;
+	if (Now - WindowAt >= 10.0)
+	{
+		const double F = FMath::Max(1, WindowFrames);
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST load: %2.0f-%2.0f s: %.1f fps, frame %.1f ms, game %.1f ms, render %.1f ms, GPU %.1f ms, facing yaw %.0f, at %s"),
+			WindowAt - LoadTestAt, Now - LoadTestAt, 1000.0 * F / FMath::Max(1.0, WindowFrame), WindowFrame / F, WindowGame / F, WindowRender / F, WindowGpu / F,
+			PC ? PC->GetControlRotation().Yaw : 0.f, PC && PC->GetPawn() ? *PC->GetPawn()->GetActorLocation().ToCompactString() : TEXT("?"));
+		WindowAt = Now;
+		WindowFrame = WindowGame = WindowRender = WindowGpu = 0.0;
+		WindowFrames = 0;
+	}
 	if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 20.f * DeltaTime, 0.f));
 	if (Now - LoadTestAt < 60.0) return;
 	LoadTestStep = 4;

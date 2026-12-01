@@ -526,7 +526,7 @@
    "name": "Hardstanding in the yard",
    "group": "Fleet",
    "price": 1800,
-   "gives": "A concrete hardstanding in the yard by the front: firm ground that never ruts or bogs, for parking trailers and wrecks.",
+   "gives": "Concrete across the whole front of the shed, laid flush with the yard: firm ground that never ruts or bogs, for parking trailers and wrecks.",
    "stage": "c3",
    "needs": [],
    "built": true,

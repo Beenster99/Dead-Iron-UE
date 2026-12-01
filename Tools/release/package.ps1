@@ -183,13 +183,25 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("a truck's bay, levers, winch or climbing fail in the package ($(Why $Bay))") }
 }
 if (-not $NoLaunch) {
+    # Driving looks smooth at speed (Tools/smooth_test.ps1, Vehicle/DISmoothTest.h, Docs/Smooth.md): a Ranger at
+    # 90 km/h, from her seat and from behind, with even and uneven frames: she moves by each frame's time and
+    # holds still in the camera's view. 0.7.1 ran at a steady 80-90 fps and still stuttered at speed.
+    $Smooth = & (Join-Path $Repo "Tools\smooth_test.ps1") -Game $Exe *>&1
+    $Smooth | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("driving judders at speed in the package ($(Why $Smooth))") }
+}
+if (-not $NoLaunch) {
     # The start of the game as a player sees it (Tools/load_test.ps1, UI/DILoadingScreen.h, Docs/Loading.md):
     # the loading splash over the title and over Start Solo, then the first minute's frame rate. It records the
     # pipeline states met (-logPSO) for the bundled PSO cache the next package cooks in (Tools/release/pso_cache.ps1).
     # Reported, not yet a gate: until its first run on the PC shows what the first minute really is.
-    $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe -LogPSO *>&1
+    # Measured without PSO logging (it can cost frames: 0.7.1's logged run gave 37 fps against the perf launch's 123),
+    # then once more with -logPSO only to record the cache.
+    $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe *>&1
     $Load | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Write-Output "release: warning, the first minute is slow ($(Why $Load))" }
+    $Rec = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe -LogPSO *>&1
+    $Rec | Where-Object { "$_" -match "first minute|LOAD TEST" } | ForEach-Object { Write-Output "with -logPSO: $_" }
     & (Join-Path $Repo "Tools\release\pso_cache.ps1") -Game $Exe -Engine $Engine *>&1 | ForEach-Object { Write-Output $_ }
 }
 # Every check runs even when an earlier one fails, so one run reports everything that is wrong.

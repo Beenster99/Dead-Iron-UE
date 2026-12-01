@@ -112,6 +112,11 @@ public:
 	void SetPrompt(const FString& S);
 	// What is drawn in their hand (the tests look at it).
 	const UStaticMeshComponent* InHandMesh() const { return Shown; }
+	// The penetrating oil can squirting (left mouse held with it in hand): on every machine, and what this
+	// machine shows of it (Kit/DIOilSquirt: drops in the air, its sound).
+	bool Squirting() const;
+	int32 SquirtDrops() const;
+	bool SquirtSounding() const;
 	// Sat in a truck (Game/DICharacter): what is in their hand isn't drawn at her door meanwhile.
 	void HideInHand(bool bHide);
 	void Say(const FString& S, float For = 3.f);
@@ -137,6 +142,13 @@ private:
 	FName BusyBy;
 	UPROPERTY(ReplicatedUsing = OnRep_Hands)
 	TArray<FDIPacked> Packed;
+	// The oil can squirting (the owner's machine says; the others see it).
+	UPROPERTY(Replicated)
+	bool bSquirt = false;
+	bool bLocalSquirt = false;
+	bool bTestSquirt = false;   // (the hands-off tests hold the button)
+	TSharedPtr<struct FDIOilSquirt> Squirt;
+	void TickSquirt(float Dt);
 	UFUNCTION()
 	void OnRep_Hands();
 
@@ -154,6 +166,7 @@ private:
 	void Local(float Dt);
 	void UseKey(int32 Key);
 	bool Pressed(const FKey& K) const;
+	bool Down(const FKey& K) const;
 	TWeakObjectPtr<ADIKitItem> AimItem;
 	float AimDist = 0.f;
 	void LookAlong();
@@ -194,4 +207,6 @@ private:
 	void ServerPackCarried();
 	UFUNCTION(Server, Reliable)
 	void ServerEmptyHands();
+	UFUNCTION(Server, Reliable)
+	void ServerSetSquirt(bool bOn);
 };

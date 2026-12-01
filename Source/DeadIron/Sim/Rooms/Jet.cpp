@@ -18,7 +18,7 @@ JetTuning JetTuning::Grit()
 	T.Rate = 1400;
 	T.Speed = 3200;
 	T.Cone = 0.075;
-	T.Reach = 180;
+	T.Reach = 230;   // (the blaster cuts out to about 1.8 m, 1 Dec 2026)
 	T.Size = 0.35;
 	T.Restitution = 0.22;
 	T.PuffChance = 0.16;
@@ -53,6 +53,29 @@ JetTuning JetTuning::Paint()
 	return T;
 }
 
+JetTuning JetTuning::Oil()
+{
+	JetTuning T;
+	// An aerosol of penetrating oil through its straw: a thin jet a few metres a second, the drops heavy
+	// enough to droop over a metre, sticking where they land; a little fine mist comes back off it.
+	T.Rate = 220;
+	T.Speed = 520;
+	T.Cone = 0.035;
+	T.Reach = 95;
+	T.Size = 0.22;
+	T.Restitution = 0;
+	T.PuffChance = 0.05;
+	T.PuffSize = 1.2;
+	T.PuffGrow = 4;
+	T.PuffLife = 0.9;
+	T.PuffDrag = 4.0;
+	T.PuffFall = 30;
+	T.MaxStreaks = 160;
+	T.MaxPuffs = 40;
+	T.Gravity = 980;
+	return T;
+}
+
 JetTuning JetTuning::Water()
 {
 	JetTuning T;
@@ -77,7 +100,7 @@ JetTuning JetTuning::Water()
 	return T;
 }
 
-JetTuning JetTuning::Of(EJet Kind) { return Kind == EJet::Grit ? Grit() : Kind == EJet::Paint ? Paint() : Water(); }
+JetTuning JetTuning::Of(EJet Kind) { return Kind == EJet::Grit ? Grit() : Kind == EJet::Oil ? Oil() : Kind == EJet::Water ? Water() : Paint(); }
 
 double Bit::Alpha() const
 {
@@ -116,8 +139,8 @@ void Jet::Puff(std::vector<Bit>& Into, const V3& At, const V3& N, const V3& In)
 {
 	Bit B;
 	B.Kind = Type == EJet::Grit ? EBit::Dust : EBit::Mist;
-	const double Fast = Type == EJet::Grit ? 160.0 : Type == EJet::Water ? 120.0 : 60.0;
-	const double Spread = Type == EJet::Grit ? 220.0 : Type == EJet::Water ? 200.0 : 90.0;
+	const double Fast = Type == EJet::Grit ? 160.0 : Type == EJet::Water ? 120.0 : Type == EJet::Oil ? 20.0 : 60.0;
+	const double Spread = Type == EJet::Grit ? 220.0 : Type == EJet::Water ? 200.0 : Type == EJet::Oil ? 30.0 : 90.0;
 	// Off the surface, spread round it: a ring of dust where the grit lands.
 	const V3 Out = (N * (0.6 + 0.6 * Rand()) + (In - N * In.Dot(N)).Normalized() * (0.5 * Rand()) +
 		V3(Rand() - 0.5, Rand() - 0.5, Rand() - 0.5) * 0.9).Normalized();
@@ -162,7 +185,7 @@ void Jet::Step(double Dt, const V3& Nozzle, const V3& Dir, bool bFiring, const J
 		{
 			const V3 Was = B.P;
 			B.P.AddScaled(B.V, Dt);
-			B.V.z -= 980.0 * Dt * 0.05;   // (barely: it's fast)
+			B.V.z -= T.Gravity * Dt;   // (grit and paint barely: they're fast; oil droops)
 			if (S.bHit)
 			{
 				const double A = (Was - S.At).Dot(S.N), C = (B.P - S.At).Dot(S.N);
