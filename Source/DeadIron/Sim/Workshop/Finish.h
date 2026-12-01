@@ -51,6 +51,19 @@ inline Rgb Primer() { return {0.42, 0.43, 0.44}; }
 inline Rgb BareSteel() { return {0.56, 0.56, 0.55}; }
 }
 
+// Blasted bare steel as it is drawn (the person, 1 Dec 2026, a 0.7.1 screenshot: blasted areas drew
+// black). Fully metallic, all its light is reflection, and where the shed has little to reflect (a room
+// with no sky in it) that is black. Blasted steel is a dull, toothy grey: mostly metal with some of its
+// light scattered, rough. The same numbers in M_DIVehiclePaint's work map (Tools/ue_build_workshop.py,
+// checked by SimTest/Workshop) and in LookOf.
+namespace BareLook
+{
+constexpr double Metallic = 0.7;
+constexpr double Roughness = 0.6;
+// What it shows however little there is to reflect: its colour's scattered share. Never near-black.
+inline double DiffuseFloor() { return Palette::BareSteel().R * (1.0 - Metallic); }
+}
+
 // Dead Iron's own paint as the part came (from its surface in vehicle.json), and her age.
 struct Factory
 {

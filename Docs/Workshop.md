@@ -24,7 +24,7 @@ Owner: the "Teardown and paint" thread (plan Stages 4 and 5). Folders: `Source/D
 - **Sandblasting is new** (Torque Shed has only a blast cabinet model). It uses the same coverage with
   the blaster's nozzle (`Tool::Blaster`); a full film is the old paint and rust off. Since 0.5.2 it has no
   mini game (the person: "remove mini game for sandblasting (I dont want a proximity readout)"): its
-  `bEven` tool cuts at the same rate from close in to the edge of its reach (about a metre), never lands
+  `bEven` tool cuts at the same rate from close in to the edge of its reach (about 1.8 m since 1 Dec 2026, FarScale 0.8; was a metre), never lands
   dry and never pits; there is no gauge and the prompt only says how much is bare. A blast takes
   everything back to steel; how clean it comes out sets how much rust is left in the pits (all of it off
   above 0.9). Bare steel left unprimed starts to flash-rust after 20 minutes. Primer over a good blast
@@ -221,6 +221,12 @@ need to be easier to see and actually animated as real bolts (like Dead Iron ori
 it should fall to the ground - the highlighter hoop should be a bit bolder. When we have a part in hand and
 walk to the car, when we are in a certain range the location of the part should highlight to indicate to
 us that we can click to put it there."
+
+Blasted steel drew black in 0.7.1 (the person's screenshot): fully metallic (1.0) at roughness 0.45, all
+its light was reflection, and the shed gave it little to reflect. It is now `BareLook` in
+Sim/Workshop/Finish.h, metallic 0.7, roughness 0.6 (a dull toothy grey that keeps some scattered light),
+both in `LookOf` and in M_DIVehiclePaint's work map; SimTest/Workshop fails if the material script's
+numbers drift from it or if bare steel could go near-black (`DiffuseFloor`).
 
 Which way they turn (the person, 1 Dec 2026: "bolts should go anticlockwise for unscrew and clockwise for
 screw up"): every fixing has a right-hand thread, so seen at its head it is undone anticlockwise and done up

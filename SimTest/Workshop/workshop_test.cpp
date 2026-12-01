@@ -7,6 +7,9 @@
 #include <vector>
 
 #include "simtest.h"
+#include <cstdio>
+#include <iterator>
+#include <fstream>
 #include "Workshop/Coverage.h"
 #include "Workshop/Finish.h"
 #include "Workshop/Threads.h"
@@ -329,7 +332,19 @@ void FinishTests()
 	SIMTEST_CHECK(F.bBlasted && F.Grime == 0, "bare and clean");
 	Look L = LookOf(F, Factory());
 	SIMTEST_NEAR(L.Bare, 1.0, 1e-9, "drawn as bare steel");
-	SIMTEST_NEAR(L.Metallic, 1.0, 1e-9, "metal");
+	SIMTEST_NEAR(L.Metallic, BareLook::Metallic, 1e-9, "metal");
+	// (0.7.1: blasted steel drew black. It must show grey however little the shed gives it to reflect.)
+	SIMTEST_CHECK(L.Metallic < 0.9 && BareLook::DiffuseFloor() >= 0.12, "never near-black: some of its light is scattered, not all reflection");
+	SIMTEST_CHECK(L.Roughness >= 0.55, "a dull blasted tooth, not a mirror");
+	{
+		// The work map's bare steel in M_DIVehiclePaint uses the same numbers.
+		std::ifstream In("Tools/ue_build_workshop.py");
+		const std::string Py((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+		char Rough[64], Metal[64];
+		std::snprintf(Rough, sizeof(Rough), "rough = lerp(rough, %.1f, bareHere);", BareLook::Roughness);
+		std::snprintf(Metal, sizeof(Metal), "metal = lerp(metal, %.1f, bareHere);", BareLook::Metallic);
+		SIMTEST_CHECK(Py.find(Rough) != std::string::npos && Py.find(Metal) != std::string::npos, "the material's blasted areas are drawn the same (Tools/ue_build_workshop.py)");
+	}
 	PartFinish Flash = F;
 	Weather(Flash, 3600, FinishTuning());
 	SIMTEST_CHECK(Flash.Rust > 0.0 && Flash.Rust < 0.05, "left bare an hour it starts to flash-rust");
@@ -519,7 +534,10 @@ void CoverageTests()
 	SIMTEST_CHECK(B.FanAt(12).Zone == EZone::Good && B.FanAt(35).Zone == EZone::Good && B.FanAt(75).Zone == EZone::Good, "the blaster has no too close or too far within its reach");
 	SIMTEST_CHECK(B.FanAt(12).Dry == 0.0 && B.FanAt(75).Dry == 0.0, "and never lands dry");
 	SIMTEST_NEAR(B.FanAt(12).Flow, B.FanAt(60).Flow, 1e-9, "it cuts the same close in as further off");
-	SIMTEST_CHECK(B.FanAt(200).Zone == EZone::Out && B.FanAt(200).Flow == 0.0, "past its reach (about a metre) it doesn't get there");
+	// (The person, 1 Dec 2026: "sandblaster should work from further away".)
+	SIMTEST_CHECK(B.FanAt(150).Zone == EZone::Good && B.FanAt(150).Flow == B.FanAt(60).Flow, "it cuts just the same from a metre and a half");
+	SIMTEST_CHECK(B.FanAt(170).Flow > 0.9 * B.FanAt(60).Flow, "and from 1.7 m");
+	SIMTEST_CHECK(B.FanAt(260).Zone == EZone::Out && B.FanAt(260).Flow == 0.0, "past its reach (about 1.8 m) it doesn't get there");
 	S = Sweep(B, 35, 40, 6, 1);
 	SIMTEST_NEAR(S.Covered, 0.5, 0.08, "steady passes strip the side facing you");
 	SIMTEST_CHECK(S.Runs < 0.05f, "without pitting");

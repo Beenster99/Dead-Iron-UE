@@ -18,7 +18,7 @@ JetTuning JetTuning::Grit()
 	T.Rate = 1400;
 	T.Speed = 3200;
 	T.Cone = 0.075;
-	T.Reach = 180;
+	T.Reach = 230;   // (the blaster cuts out to about 1.8 m, 1 Dec 2026)
 	T.Size = 0.35;
 	T.Restitution = 0.22;
 	T.PuffChance = 0.16;

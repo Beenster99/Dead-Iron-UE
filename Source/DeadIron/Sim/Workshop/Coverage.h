@@ -69,8 +69,9 @@ struct Tool
 	static Tool Can() { return {10.0, 10.0, 0.35, 4.0, 1.0, 1.0, 1.0}; }
 	static Tool Gun() { return {13.0, 7.0, 0.15, 5.5, 1.0, 1.0, 1.0}; }
 	// The sandblaster's nozzle: a hard cone that cuts fast (a powerful hand blaster: paint and rust off in
-	// a pass or two) anywhere within its reach, about a metre: no sweet spot, no pitting (bEven).
-	static Tool Blaster() { return {11.0, 9.0, 0.4, 1.0e6, 1.0, 0.4, 0.45, true}; }
+	// a pass or two) anywhere within its reach, about 1.8 m (the person, 1 Dec 2026: "sandblaster should
+	// work from further away"; it was about a metre): no sweet spot, no pitting (bEven).
+	static Tool Blaster() { return {11.0, 9.0, 0.4, 1.0e6, 1.0, 0.4, 0.8, true}; }
 };
 
 struct Fan
