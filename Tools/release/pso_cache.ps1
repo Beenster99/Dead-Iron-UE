@@ -18,9 +18,10 @@ $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $Project = Join-Path $Repo "DeadIron.uproject"
 $Win = Split-Path $Game -Parent
 $Recorded = @(Get-ChildItem -Path (Join-Path $Win "DeadIron\Saved\CollectedPSOs") -Filter "*.rec.upipelinecache" -ErrorAction SilentlyContinue)
-$Keys = @(Get-ChildItem -Path (Join-Path $Repo "Saved\Cooked\Windows\DeadIron\Metadata\PipelineCaches") -Filter "*.shk" -ErrorAction SilentlyContinue)
+$Keys = @(Get-ChildItem -Path (Join-Path $Repo "Saved\Cooked\Windows\DeadIron\Metadata\PipelineCaches") -Filter "*-PCD3D_SM6.shk" -ErrorAction SilentlyContinue)
+# Only the SM6 keys: expanding against SM5 and SM6 keys mixed made a .spc that broke the cook (0.8.0, BuildCookRun exit 25).
 if ($Recorded.Count -eq 0) { Write-Output "PSO CACHE: SKIPPED (no recordings in $Win\DeadIron\Saved\CollectedPSOs: run load_test.ps1 -LogPSO first)"; exit 0 }
-if ($Keys.Count -eq 0) { Write-Output "PSO CACHE: SKIPPED (no shader stable keys (*.shk) from the cook)"; exit 0 }
+if ($Keys.Count -eq 0) { Write-Output "PSO CACHE: SKIPPED (no shader stable keys (*-PCD3D_SM6.shk) from the cook)"; exit 0 }
 $Dest = Join-Path $Repo "Build\Windows\PipelineCaches"
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null
 # Keep every recording made so far, so the cache grows build by build.
