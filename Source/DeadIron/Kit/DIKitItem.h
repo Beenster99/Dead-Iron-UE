@@ -62,6 +62,9 @@ public:
 
 	// Where a carried thing is held, from the holder's middle (cm).
 	static FVector CarryOffset(float Mass);
+	// Whether, carried, it says its own keys (the hoist's remote: Left mouse works the hook, so the kit's
+	// "Left mouse: put it down" would be a second meaning for the same button, 0.9.0's gate).
+	virtual bool OwnsCarryPrompt() const { return false; }
 	// The shape a kind is drawn with until models are made: a basic mesh, its size (cm) and colour.
 	static void ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinearColor& OutColour);
 	// A kind's real model, /Game/Tools/SM_<Kind> (the hand tools: Tools/tools/blender_hand_tools.py,

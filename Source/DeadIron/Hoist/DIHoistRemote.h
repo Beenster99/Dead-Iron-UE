@@ -24,6 +24,8 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
+	// (Carried, its keys are UDIHoistHands' prompt: the hook's, and how to put it down.)
+	virtual bool OwnsCarryPrompt() const override { return true; }
 
 	static const FName KindId;
 

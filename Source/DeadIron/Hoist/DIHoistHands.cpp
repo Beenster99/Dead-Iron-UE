@@ -193,6 +193,8 @@ void UDIHoistHands::Local(float Dt)
 		Lines.Add(bCrane ? FString::Printf(TEXT("%s: put the crane's controls back in their rest (her legs come up)"), *FDIPrompts::Key(EDIKey::Work))
 						 : FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
 	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s or %s: put the remote down at the square   Wheel: further / nearer"), *FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Drop)));
+	// (Left mouse works the hook here, so only the drop key puts the remote down: one meaning a button.)
+	else Lines.Add(FString::Printf(TEXT("%s: put the remote down at the square   Wheel: further / nearer"), *FDIPrompts::Key(EDIKey::Drop)));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 	FDIPrompts::Add(Prompt);
 	if (SaidAge < 3.0 && !Said.IsEmpty()) FDIPrompts::Said(Said);

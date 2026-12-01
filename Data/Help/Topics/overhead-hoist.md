@@ -14,7 +14,7 @@ The hoist is an upgrade: it is in the shed once bought on the Upgrades page ([[u
 - **Left** / **Right** arrows, held, run the trolley along the beam to your left or right as you look (hold **LB** with **LT** / **RT** on a controller).
 - **Page Up** / **Page Down**, held, run the bridge along the shed, away from you or toward you as you look (hold **LB** with **D-pad down** / **left stick click** on a controller).
 - **Left mouse** does what the hook can do where it is. Walk to within 9 m of the hook first. The prompt over the hot bar says what it will do, and how much is on the hook against its 10 t.
-- **Left mouse**, looking at the cradle, hangs the remote back. Anywhere else, when the hook has nothing to do, **Left mouse** or **G** puts it down where the orange square shows ([[carrying]]).
+- **Left mouse**, looking at the cradle, hangs the remote back. Anywhere else, **G** puts it down where the orange square shows ([[carrying]]); so does **Left mouse** when the hook has nothing to do (when it has, Left mouse is the hook's).
 
 The hook takes hold on a short chain sling, so it needn't be dead on: over the thing and a little above it is enough. Until something is in reach the prompt says what to do, such as "bridge 2.1 m away from you, trolley 0.4 m left, hook 0.6 m down".
 

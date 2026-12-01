@@ -410,7 +410,7 @@ void UDIKitComponent::Local(float Dt)
 		}
 		else Prompt = FString::Printf(TEXT("The %s: 1 empties your hands"), *I->Label().ToLower());
 	}
-	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix"))
+	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix") && !Carried->OwnsCarryPrompt())
 		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s: put it down at the square   Wheel: further / nearer%s"), *Carried->Label().ToLower(), Carried->Mass(),
 			*FDIPrompts::Key(EDIKey::Work),
 			DIKit::Table().PackRefusal(*Carried->Info(), Carried->Amount(), PackKg()) == DeadIronKit::ERefusal::None ? TEXT("   Q: in your pack") : TEXT(""));
