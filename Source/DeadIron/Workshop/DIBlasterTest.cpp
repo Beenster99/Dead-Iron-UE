@@ -360,7 +360,7 @@ void ADIBlasterTest::Drive()
 		ADILoosePart* L = Target.Get();
 		if (!Work(1.f / 60.f, TEXT("prime"), [L]() { return L && L->Finish().bPrimerTop; }, WorkMostSeconds)) return;
 		Pass(FString::Printf(TEXT("prime (%.0f s, %.0f%% on the map)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Prime) * 100.0));
-		Tap(EDIKey::Hot0);
+		Tap(EDIKey::Hot10);
 		Next();
 		return;
 	}
