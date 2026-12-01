@@ -1,6 +1,6 @@
 # The special machines' check (fault-finding stage D5, Docs/Diagnosis.md "Special machines (D5)"): the game
-# (packaged, or the editor as a game) on the Yard with -DIMachineTest. A Thane, a Ranger and a Sixty are
-# ordered to the bays; on each a fault is set on her part, seen as a player sees it, and mended through the
+# (packaged, or the editor as a game) on the Estate (a package has no Yard) with -DIMachineTest. A Thane, a Ranger and a Sixty are
+# ordered in turn (each sent away before the next, as the yard has room for few); on each a fault is set on her part, seen as a player sees it, and mended through the
 # player's own hands: a worn sprocket, a leaking tensioner, a thrown track, a seized road wheel, a sheared
 # winch shear pin, a corroded trailer plug and a worn towing eye. Every spare's model and the faults' sound
 # layers are checked first. Each step logs "DI TEST PASS/FAILED machines:..."; exit code 0 only if it passed.
@@ -14,7 +14,7 @@ param(
 	[string]$Game = "",
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
-	[string]$Map = "Yard",
+	[string]$Map = "Estate",
 	[int]$TimeoutMin = 8
 )
 
