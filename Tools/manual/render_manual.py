@@ -115,6 +115,88 @@ def part_of(obj):
     return None
 
 
+CUT = {}
+
+
+def cutaway(tgt, point, width=0.42):
+    """A cut-away: a box from just short of the target out past the camera is taken out of everything in the
+    way (Blender's boolean), the cut faces in the cut colour, so the part shows inside what is round it."""
+    sc = bpy.context.scene
+    cam = sc.camera.location.copy()
+    d = cam - point
+    near = point + d.normalized() * 0.09
+    far = cam + d.normalized() * 0.5
+    mid, length = (near + far) / 2, (far - near).length
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=mid)
+    cutter = bpy.context.active_object
+    cutter.name = '_cutter'
+    cutter.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    cutter.scale = (width, width, length)
+    cutter.data.materials.append(CUT['mat'])
+    cutter.hide_render = True
+    cutter.display_type = 'WIRE'
+    bpy.context.view_layer.update()
+    seg = far - near
+    mods = []
+    for pid, dd in PARTS.items():
+        if pid in tgt or dd['root'].hide_render:
+            continue
+        for o in dd['meshes']:
+            if o.hide_render:
+                continue
+            mn, mx = V((1e9,) * 3), V((-1e9,) * 3)
+            for c in o.bound_box:
+                w = o.matrix_world @ V(c)
+                mn, mx = V(map(min, mn, w)), V(map(max, mx, w))
+            c, r = (mn + mx) / 2, (mx - mn).length / 2
+            t = max(0.0, min(1.0, (c - near).dot(seg) / seg.length_squared))
+            if (near + seg * t - c).length > r + width:
+                continue
+            m = o.modifiers.new('_cut', 'BOOLEAN')
+            m.operation = 'DIFFERENCE'
+            m.object = cutter
+            m.solver = 'EXACT'
+            try:
+                m.material_mode = 'TRANSFER'
+            except Exception:
+                pass
+            mods.append((o, m))
+    # A mesh that is not closed can come out of the boolean turned inside out, filling the cut box itself
+    # (the view becomes a red tunnel). Such a result reaches outside the part's own bounds: drop that cut.
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    keep = []
+    for o, m in mods:
+        mn, mx = V((1e9,) * 3), V((-1e9,) * 3)
+        for c in o.bound_box:
+            w = o.matrix_world @ V(c)
+            mn, mx = V(map(min, mn, w)), V(map(max, mx, w))
+        ev = o.evaluated_get(dg)
+        bad = False
+        try:
+            me = ev.to_mesh()
+            mw = o.matrix_world
+            for v in me.vertices:
+                w = mw @ v.co
+                if any(w[i] < mn[i] - 0.01 or w[i] > mx[i] + 0.01 for i in range(3)):
+                    bad = True
+                    break
+            ev.to_mesh_clear()
+        except Exception:
+            bad = True
+        if bad:
+            o.modifiers.remove(m)
+        else:
+            keep.append((o, m))
+    return cutter, keep
+
+
+def uncut(cutter, mods):
+    for o, m in mods:
+        o.modifiers.remove(m)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+
+
 def clear_view(tgt, point, tries=10):
     """Hides whatever stands between the camera and `point` on the target, as a cut-away."""
     sc = bpy.context.scene
@@ -329,6 +411,7 @@ def main(data_path, out_dir, only=''):
     paper = mat('paper', (0.97, 0.96, 0.93), rough=1.0)
     orange = mat('di_orange', (0.95, 0.33, 0.04), rough=0.45, emit=0.9)
     hold = mat('hold', (0, 0, 0), holdout=True)
+    CUT['mat'] = mat('di_cut', (0.42, 0.09, 0.06), rough=0.8)
     callouts = {}
     co_path = os.path.join(out_dir, 'callouts.json')
     if os.path.exists(co_path):
@@ -397,12 +480,20 @@ def main(data_path, out_dir, only=''):
                 show_ids = list(dict.fromkeys(show_ids))
                 for p in PARTS:
                     show(p, p in show_ids)
+                homes = {p: centre(p).copy() for p in show_ids}
                 for p, off in cv['offsets'].items():
                     if p in PARTS:
                         PARTS[p]['root'].location += V(off)
                 aim(show_ids, cv['view'], lens=50)
                 shown_ids = show_ids
-            callouts[cid] = {p: project(p) for p in shown_ids if p in ids or p in shown_ids}
+            callouts[cid] = {}
+            for p in shown_ids:
+                pt = project(p)
+                if not cv.get('where') and p in homes and (centre(p) - homes[p]).length > 0.02:
+                    sc = bpy.context.scene
+                    h = world_to_camera_view(sc, sc.camera, homes[p])
+                    pt += [round(h.x, 4), round(1 - h.y, 4)]
+                callouts[cid][p] = pt
             render(f'{out_dir}/ex_{cid}.png')
             json.dump(callouts, open(co_path, 'w'), indent=1)
 
@@ -434,10 +525,6 @@ def main(data_path, out_dir, only=''):
                     if p in PARTS and (centre(p) - tc).length < 0.7 and jid != 'engine':
                         show(p, False)
             low = tc.z < 0.6 and not j['bonnet']
-            if not low:
-                for p in ('wingL', 'wingR', 'innerWingL', 'innerWingR'):
-                    if p in PARTS:
-                        show(p, False)
             low = tc.z < 0.6 and not j['bonnet']
             side = 1.0 if tc.x > 0.12 else (-1.0 if tc.x < -0.12 else 0.75)
             view = (side * 1.1, -0.9, -0.6) if low else (side * 1.0, -1.0, 1.1)
@@ -450,9 +537,11 @@ def main(data_path, out_dir, only=''):
             lo, hi = V(map(min, mn, tc - half)), V(map(max, mx, tc + half))
             BOX['lo'], BOX['hi'] = lo, hi
             aim(['_box'], view, res=(760, 500), lens=40, fill=1.0)
+            cutter, mods = cutaway(tgt, tc)
             for f in focus:
                 clear_view(tgt, centre(f))
             render(f'{out_dir}/job_{jid}.png')
+            uncut(cutter, mods)
 
     # Tools.
     if want('tool_'):

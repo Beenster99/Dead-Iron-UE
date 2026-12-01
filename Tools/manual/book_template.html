@@ -46,6 +46,29 @@ body {
 .bar button:focus-visible, .page a:focus-visible { outline: 2px solid var(--spot); outline-offset: 2px; }
 .bar button[disabled] { opacity: .35; cursor: default; }
 .bar .where { font-variant-numeric: tabular-nums; min-width: 7.5em; text-align: center; }
+/* search: always at the top */
+.search { width: 100%; max-width: 1320px; position: sticky; top: 0; z-index: 20; padding-top: 2px; }
+.search .box { display: flex; align-items: center; gap: 8px; background: var(--paper); border-radius: 4px; padding: 0 10px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.search svg { flex: none; width: 16px; height: 16px; stroke: var(--ink-2); fill: none; stroke-width: 2; }
+.search input { flex: 1; min-width: 0; font: 15px var(--text); color: var(--ink); background: transparent; border: 0; padding: 9px 0; outline: none; }
+.search input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+.search input::placeholder { color: #7c8079; }
+.search .count { font: 12px var(--mono); color: var(--ink-2); white-space: nowrap; }
+.search .clear { font: 700 18px var(--text); color: var(--ink-2); background: none; border: 0; cursor: pointer; padding: 0 2px; line-height: 1; }
+.search .clear[hidden] { display: none; }
+.search .box:focus-within { outline: 2px solid var(--spot); outline-offset: 1px; }
+.results { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: var(--paper); color: var(--ink); border-radius: 4px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.5); max-height: min(60vh, 520px); overflow-y: auto; list-style: none; padding: 4px 0; margin: 0; }
+.results[hidden] { display: none; }
+.results li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 7px 12px; cursor: pointer; border-top: 1px solid var(--rule); }
+.results li:first-child { border-top: 0; }
+.results li.on, .results li:hover { background: #e4e0d4; }
+.results b { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 14px; }
+.results .pg { font: 12px var(--mono); color: var(--ink-2); align-self: center; grid-row: span 2; }
+.results .snip { font-size: 12.5px; color: var(--ink-2); }
+.results mark, .page mark.hit { background: #f5c9a8; color: inherit; border-radius: 2px; padding: 0 1px; }
+.results .none { cursor: default; display: block; color: var(--ink-2); }
 .stage-wrap { width: 100%; display: flex; justify-content: center; }
 .sizer { position: relative; overflow: hidden; max-width: 100%; }
 .stage { position: absolute; left: 0; top: 0; transform-origin: top left; }
@@ -162,6 +185,8 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
 .fig.missing .todo, .tool .todo { height: 120px; display: grid; place-items: center; border: 1px dashed var(--rule); color: var(--ink-2); font-style: italic; }
 .calls { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .calls line { stroke: var(--ink); stroke-width: .8; }
+.calls line.home { stroke: var(--ink); stroke-width: .9; stroke-dasharray: 3 2.5; opacity: .85; }
+.calls circle.home { fill: none; stroke: var(--ink); stroke-width: .9; }
 .calls > circle { fill: var(--ink); }
 .calls .tag circle { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
 .calls .tag text { font-family: var(--display); font-weight: 700; font-size: 11px; text-anchor: middle; fill: var(--ink); }
@@ -226,12 +251,28 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
 .index li span { margin-left: auto; font-family: var(--mono); font-size: 10.5px; }
 .colophon { font-size: 10.5px; color: var(--ink-2); font-style: italic; border-top: 1px solid var(--rule); padding-top: 6px; }
 
+.man-h { display: flex; align-items: baseline; gap: 8px; border-bottom: 1.5px solid var(--ink); padding-bottom: 2px; margin-top: 6px; }
+.man-h span { margin-left: auto; font: 500 10.5px var(--mono); color: var(--ink-2); text-transform: none; letter-spacing: 0; }
+.manifest { width: 100%; border-collapse: collapse; font-size: 11px; }
+.manifest th { text-align: left; font-family: var(--display); text-transform: uppercase; letter-spacing: .06em; font-size: 10px; color: var(--ink-2); padding: 2px 4px; border-bottom: 1px solid var(--rule); }
+.manifest td { padding: 3px 4px; border-bottom: 1px dotted var(--rule); vertical-align: top; }
+.manifest td:first-child { font-weight: 600; width: 27%; }
+.manifest td i { display: block; font-style: normal; font-size: 10px; color: var(--ink-2); }
+.manifest td:nth-child(4) { white-space: nowrap; }
+.manifest .sz, .manifest .nm, .manifest .kg { font-family: var(--mono); font-size: 10.5px; white-space: nowrap; }
+.manifest .kg, .manifest th:last-child { text-align: right; }
 /* measuring room: pages are laid out here at full size, out of sight */
 .measure { position: absolute; left: -99999px; top: 0; visibility: hidden; }
 .loading { color: #cfd4cc; font-family: var(--display); letter-spacing: .1em; text-transform: uppercase; padding: 40px; }
 </style>
 
 <div class="app">
+  <div class="search" role="search">
+    <div class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input id="q" type="search" placeholder="Search the book: a part, a fault, a tool&hellip;" aria-label="Search the book" autocomplete="off" aria-controls="results">
+      <span class="count" id="q-count"></span><button type="button" class="clear" id="q-clear" aria-label="Clear search" hidden>&times;</button></div>
+    <ul class="results" id="results" role="listbox" hidden></ul>
+  </div>
   <div class="bar" role="toolbar" aria-label="Book">
     <span class="name">{{NAME}} &middot; Shed manual</span>
     <button type="button" id="btn-contents">Contents</button>
@@ -240,7 +281,7 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
     <button type="button" id="btn-next" aria-label="Next page">Turn &rarr;</button>
   </div>
   <div class="stage-wrap" id="wrap"><div class="sizer" id="sizer"><div class="stage" id="stage"><div class="loading">Laying out the pages&hellip;</div></div></div></div>
-  <p class="hint">Arrow keys or the buttons turn the pages. Anything underlined in orange takes you to that job.</p>
+  <p class="hint">Arrow keys or the buttons turn the pages; press / to search. Anything underlined in orange takes you to that job.</p>
 </div>
 <div class="measure" id="measure"></div>
 
@@ -337,7 +378,7 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
     show(d > 0 ? sp[sp.length - 1] + 1 : sp[0] - 1, d);
   }
   function fit() {
-    var w = window.innerWidth - 32, h = window.innerHeight - 110;
+    var w = window.innerWidth - 32, h = window.innerHeight - 160;
     var want = window.innerWidth < 980;
     if (want !== single) { single = want; }
     var cols = single ? 1 : 2;
@@ -355,6 +396,8 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
   document.getElementById('btn-next').addEventListener('click', function () { step(1); });
   document.getElementById('btn-contents').addEventListener('click', function () { goto('contents'); });
   document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.id === 'q') return;
+    if (e.key === '/') { q.focus(); q.select(); e.preventDefault(); return; }
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { step(1); e.preventDefault(); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { step(-1); e.preventDefault(); }
     if (e.key === 'Home') show(0, -1);
@@ -366,8 +409,117 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
   var wasSingle = null;
   window.addEventListener('resize', function () { var s = single; fit(); if (s !== single) show(at); });
 
+
+  // ---- search: every page's words, found as you type ----
+  var q = document.getElementById('q'), list = document.getElementById('results');
+  var qCount = document.getElementById('q-count'), qClear = document.getElementById('q-clear');
+  var texts = [], heads = [], sel = -1, lastHits = [];
+  function txt(node) {   // the words of a node, with a space between blocks so they don't run together
+    var parts = [], tw = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (tw.nextNode()) if (!tw.currentNode.parentNode.closest('svg')) parts.push(tw.currentNode.nodeValue);
+    return parts.join(' ').replace(/\s+/g, ' ').replace(/ ([,.;:'’)])/g, '$1').trim();
+  }
+  function norm(t) { return t.replace(/\s+/g, ' ').toLowerCase(); }
+  function buildIndex() {
+    var last = '';
+    pages.forEach(function (p, i) {
+      var body = p.querySelector('.body');
+      texts[i] = body ? txt(body) : '';
+      var hs = [];
+      if (body) body.querySelectorAll('h1, h2, h3, h5, .ch-open h2').forEach(function (h) {
+        var t = txt(h); if (t) hs.push(t);
+      });
+      if (p.classList.contains('cover')) { heads[i] = [{ at: 0, t: 'Cover' }]; return; }
+      // where each heading starts in the page text, so a hit is named by the heading above it
+      var list = [], low = texts[i];
+      var from = 0;
+      list.push({ at: -1, t: last || 'Front of the book' });
+      hs.forEach(function (t) { var k = low.indexOf(t, from); if (k < 0) k = low.indexOf(t); if (k >= 0) { list.push({ at: k, t: t }); from = k + t.length; } });
+      heads[i] = list;
+      if (hs.length) last = hs[hs.length - 1];
+    });
+  }
+  function headAt(i, k) { var h = heads[i] || [], t = ''; for (var n = 0; n < h.length; n++) if (h[n].at <= k) t = h[n].t; return t; }
+  function esc(t) { return t.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function snippet(t, k, len) {
+    var a = Math.max(0, k - 50), b = Math.min(t.length, k + len + 70);
+    return (a ? '&hellip;' : '') + esc(t.slice(a, k)) + '<mark>' + esc(t.slice(k, k + len)) + '</mark>' + esc(t.slice(k + len, b)) + (b < t.length ? '&hellip;' : '');
+  }
+  function search(term) {
+    term = term.trim();
+    sel = -1;
+    if (term.length < 2) { list.hidden = true; qCount.textContent = ''; lastHits = []; return; }
+    var needle = norm(term), hits = [], total = 0;
+    texts.forEach(function (t, i) {
+      var low = t.toLowerCase(), k = low.indexOf(needle), first = true, seen = {};
+      while (k >= 0) {
+        total++;
+        var h = headAt(i, k);
+        if (!seen[h]) {   // one line per heading per page
+          seen[h] = 1;
+          var score = (h.toLowerCase().indexOf(needle) >= 0 ? 0 : 1);
+          hits.push({ page: i, head: h, html: snippet(t, k, needle.length), score: score, order: hits.length });
+        }
+        k = low.indexOf(needle, k + needle.length);
+      }
+    });
+    hits.sort(function (a, b) { return a.score - b.score || a.order - b.order; });
+    lastHits = hits.slice(0, 60);
+    qCount.textContent = total ? total + (total === 1 ? ' match' : ' matches') + ' on ' + new Set(hits.map(function (h) { return h.page; })).size + ' pages' : 'none';
+    list.innerHTML = lastHits.length ? lastHits.map(function (h, n) {
+      return '<li role="option" data-n="' + n + '"><b>' + esc(h.head) + '</b><span class="pg">p.&nbsp;' + h.page + '</span><span class="snip">' + h.html + '</span></li>';
+    }).join('') : '<li class="none">Nothing in this book matches &ldquo;' + esc(term) + '&rdquo;.</li>';
+    list.hidden = false;
+  }
+  function clearMarks() {
+    document.querySelectorAll('mark.hit').forEach(function (m) { var t = document.createTextNode(m.textContent); m.parentNode.replaceChild(t, m); t.parentNode.normalize(); });
+  }
+  function markPage(i, term) {
+    var body = pages[i] && pages[i].querySelector('.body'); if (!body) return;
+    var needle = term.trim().toLowerCase(); if (needle.length < 2) return;
+    var w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(function (n) {
+      var v = n.nodeValue, low = v.toLowerCase(), k = low.indexOf(needle);
+      if (k < 0 || n.parentNode.closest('svg')) return;
+      var frag = document.createDocumentFragment(), from = 0;
+      while (k >= 0) {
+        frag.appendChild(document.createTextNode(v.slice(from, k)));
+        var m = document.createElement('mark'); m.className = 'hit'; m.textContent = v.slice(k, k + needle.length); frag.appendChild(m);
+        from = k + needle.length; k = low.indexOf(needle, from);
+      }
+      frag.appendChild(document.createTextNode(v.slice(from)));
+      n.parentNode.replaceChild(frag, n);
+    });
+  }
+  function open(n) {
+    var h = lastHits[n]; if (!h) return;
+    clearMarks();
+    show(h.page, 1);
+    markPage(h.page, q.value);
+    list.hidden = true;
+  }
+  function pick(d) {
+    var items = list.querySelectorAll('li[data-n]'); if (!items.length) return;
+    sel = (sel + d + items.length) % items.length;
+    items.forEach(function (li, k) { li.classList.toggle('on', k === sel); });
+    items[sel].scrollIntoView({ block: 'nearest' });
+  }
+  q.addEventListener('input', function () { qClear.hidden = !q.value; search(q.value); });
+  q.addEventListener('focus', function () { if (q.value.trim().length >= 2) search(q.value); });
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { pick(1); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { pick(-1); e.preventDefault(); }
+    else if (e.key === 'Enter') { open(sel >= 0 ? sel : 0); e.preventDefault(); }
+    else if (e.key === 'Escape') { list.hidden = true; q.blur(); }
+  });
+  list.addEventListener('mousedown', function (e) { var li = e.target.closest('li[data-n]'); if (li) { e.preventDefault(); open(+li.dataset.n); } });
+  qClear.addEventListener('click', function () { q.value = ''; qClear.hidden = true; search(''); clearMarks(); q.focus(); });
+  document.addEventListener('mousedown', function (e) { if (!e.target.closest('.search')) list.hidden = true; });
+
   function start() {
     paginate();
+    buildIndex();
     single = window.innerWidth < 980;
     var m = /^#page-(\d+)$/.exec(location.hash || '');
     show(m ? +m[1] : 0);

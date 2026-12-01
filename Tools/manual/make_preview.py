@@ -7,7 +7,7 @@ beside it in img/. The page breaks itself into book pages in the browser (the sa
 
 Usage: python3 Tools/manual/make_preview.py build/manual/scout
 """
-import html, json, os, sys
+import html, json, os, re, sys
 from PIL import Image
 
 PAPER = (241, 239, 232)
@@ -38,6 +38,43 @@ def crop_to_paper(src, dst, margin=0.04, bg=PAPER, quality=84, max_w=1100):
 def remap(pt, box):
     x0, y0, x1, y1 = box
     return [(pt[0] - x0) / (x1 - x0), (pt[1] - y0) / (y1 - y0)]
+
+
+# ---- The truck is "it", never "she" (the person's rule for every manual). Game text is written with "she", so
+# every word of the book goes through this on the way out. "her" before a noun is "its"; "her" as the object
+# (turn her over, let her cool, tow her back) is "it".
+OBJ_NEXT = set("""in into and or but over after where up once a an till until ticking at from back to home sit cool cold
+going gently too plenty on as for running stopped takes lit dry off out down with through round by again when while
+so then the hard still fast slowly now first before warm run gets is has was will would can could should might be
+stand stands rest rests""".split())
+_WORD = re.compile(r"\b(she's|She's|she|She|herself|Herself|hers|Hers|her|Her)\b(\s+([A-Za-z']+))?")
+
+
+def _it(m):
+    w, gap, nxt = m.group(1), m.group(2) or '', m.group(3) or ''
+    cap = w[0].isupper()
+    low = w.lower()
+    if low == "she's":
+        r = "it's"
+    elif low == 'she':
+        r = 'it'
+    elif low == 'herself':
+        r = 'itself'
+    elif low == 'hers':
+        r = 'its own'
+    elif cap:   # a sentence starting "Her ..." is always "Its ..."
+        r = 'its'
+    elif not nxt or nxt.lower() in OBJ_NEXT:
+        r = 'it'
+    else:
+        r = 'its'
+    return (r[0].upper() + r[1:] if cap else r) + gap
+
+
+def it_not_her(text):
+    """Turns she/her into it/its in the words of a piece of HTML, leaving tags alone."""
+    parts = re.split(r'(<[^>]*>)', text)
+    return ''.join(x if x.startswith('<') else _WORD.sub(_it, x) for x in parts)
 
 
 KEYS = {'spanner': '2', 'screwdriver': '3', 'jack': '4', '': '1'}
@@ -87,7 +124,13 @@ def main(root):
                 dx, dy = x - 0.5, y - 0.5
                 d = max((dx * dx + dy * dy) ** 0.5, 0.05)
                 lx, ly = min(0.97, max(0.03, x + dx / d * 0.07)), min(0.95, max(0.05, y + dy / d * 0.07))
-                dots.append(f'<line x1="{x*100:.1f}%" y1="{y*100:.1f}%" x2="{lx*100:.1f}%" y2="{ly*100:.1f}%"/>'
+                home = ''
+                if len(pt) == 4:
+                    hx, hy = remap(pt[2:], p['box'])
+                    if 0 <= hx <= 1 and 0 <= hy <= 1:
+                        home = (f'<line class="home" x1="{x*100:.1f}%" y1="{y*100:.1f}%" x2="{hx*100:.1f}%" y2="{hy*100:.1f}%"/>'
+                                f'<circle class="home" cx="{hx*100:.1f}%" cy="{hy*100:.1f}%" r="2.6"/>')
+                dots.append(home + f'<line x1="{x*100:.1f}%" y1="{y*100:.1f}%" x2="{lx*100:.1f}%" y2="{ly*100:.1f}%"/>'
                             f'<circle cx="{x*100:.1f}%" cy="{y*100:.1f}%" r="2.2"/>'
                             f'<g class="tag"><circle cx="{lx*100:.1f}%" cy="{ly*100:.1f}%" r="9"/>'
                             f'<text x="{lx*100:.1f}%" y="{ly*100:.1f}%" dy="3.6">{n}</text></g>')
@@ -116,18 +159,18 @@ def main(root):
     add('', f'''<div class="title-page">
       <p class="series">Dead Iron shed manuals &middot; sample</p>
       <h1>{E(name)}</h1>
-      <p class="sub">Taking her apart, putting her right and making her better: every working part of the light
+      <p class="sub">Taking it apart, putting it right and making it better: every working part of the light
       four-by-four with the petrol four, chapter by chapter.</p>
-      {figure("side", "Her left side, drawn from the parts the game builds her from.", "plain")}
+      {figure("side", "The left side, drawn from the parts the game builds it from.", "plain")}
       <dl class="imprint"><div><dt>Covers</dt><dd>{len(jobs)} jobs on {sum(len(j["parts"]) for j in jobs.values())} parts, {data["faultCount"]} faults, {len(data["upgrades"])} upgrades</dd></div>
       <div><dt>Leaves out</dt><dd>Body panels: doors, wings, bonnet, roof and screen</dd></div>
-      <div><dt>Written from</dt><dd>Her own parts register, torque rules, fault charts and parts book</dd></div></dl>
+      <div><dt>Written from</dt><dd>The truck's own parts register, torque rules and fault charts</dd></div></dl>
     </div>''', brk=True, anchor='title')
 
     # Contents (filled with page numbers once the book is laid out)
     toc = ['<h2 class="ch-h">Contents</h2><ol class="toc">']
     front = [('using', 'Using this book'), ('glance', 'The Scout at a glance'), ('tools', 'Tools for the job'),
-             ('torque', 'Torque settings'), ('lifting', 'Lifting and holding her'), ('servicing', 'Routine servicing')]
+             ('torque', 'Torque settings'), ('lifting', 'Lifting and holding the truck'), ('servicing', 'Routine servicing')]
     for a, t in front:
         toc.append(f'<li class="toc-front"><a data-goto="{a}">{t}</a><span class="pg" data-pg="{a}"></span></li>')
     for ch in chapters:
@@ -139,7 +182,7 @@ def main(root):
                        f'<span class="pg" data-pg="job-{jid}"></span></li>')
     n = len(chapters)
     for a, t in (('ch-faults', 'Fault finding'), ('ch-upgrades', 'Upgrades'), ('ch-diesel', 'Diesel conversion'),
-                 ('index', 'Parts index')):
+                 ('manifest', 'Parts manifest'), ('index', 'Parts index')):
         n += 1
         toc.append(f'<li class="toc-ch"><a data-goto="{a}"><b>{n}</b> {t}</a><span class="pg" data-pg="{a}"></span></li>')
     toc.append('</ol>')
@@ -150,7 +193,7 @@ def main(root):
         add('', '<ol class="toc">' + ''.join(lines[i:i + 6]) + '</ol>')
 
     add('', '<h2 class="ch-h">Using this book</h2>', brk=True, anchor='using', keep=True)
-    add('', '''<p class="lede">Each job is the whole of one part: where she keeps it, what has to come off first, how it comes
+    add('', '''<p class="lede">Each job is the whole of one part: where it sits, what has to come off first, how it comes
       off and goes back, the torque its bolts want, and every fault the game can give it, with the fault-finding board's
       tests that point at it. Nothing here is made up for the book: it is written from the same lists the game runs on,
       so a job done by the book is a job done right.</p>''')
@@ -159,20 +202,20 @@ def main(root):
       <div><dt><span class="badge">Jack</span></dt><dd>A wheel comes off first: jack that corner clear.</dd></div>
       <div><dt><span class="badge hot">Crane</span></dt><dd>Over 150 kg, or lifted at its eye: the engine crane takes it.</dd></div>
       <div><dt><span class="badge">2 hands</span></dt><dd>Over 20 kg: carried in both hands.</dd></div>
-      <div><dt><span class="nm">50 Nm</span></dt><dd>What her bolts there are done up to with the torque wrench.</dd></div>
+      <div><dt><span class="nm">50 Nm</span></dt><dd>What the bolts there are done up to with the torque wrench.</dd></div>
       <div><dt><span class="fig-dot"></span></dt><dd>In the pictures, the part the job is about is drawn in orange.</dd></div>
       </dl></div>''')
     add('', f'''<div class="keybox"><h4>Hands and tools</h4><table class="keys">
       <tr><td>{kbd("1")}</td><td>Hands: a left click takes a part off or picks it up; the next left click puts it down at the orange square.</td></tr>
       <tr><td>{kbd("2")}</td><td>Torque wrench: hold left mouse on a green ring to undo a bolt; hold right mouse on an amber ring to do it up. The mouse wheel sets the torque; it beeps when it gets there.</td></tr>
       <tr><td>{kbd("3")}</td><td>Screwdriver: the same, for screws.</td></tr>
-      <tr><td>{kbd("4")}</td><td>Jack: {kbd("E")} sets it under her or takes it away; hold left mouse to pump up, right mouse to let down.</td></tr>
+      <tr><td>{kbd("4")}</td><td>Jack: {kbd("E")} sets it under the truck or takes it away; hold left mouse to pump up, right mouse to let down.</td></tr>
       <tr><td>{kbd("E")}</td><td>Takes hold of the engine crane or lets go. Mouse wheel up pumps the boom; left click on the hook hooks a lifting eye.</td></tr>
-      </table><p class="small">Rings round her bolts: <b class="g">green</b> can be undone now, <b class="a">amber</b> is out and can go back, <b class="r">red</b> is in but slack (short of 90 % of its torque): it rattles until pulled up.</p></div>''')
+      </table><p class="small">Rings round the bolts: <b class="g">green</b> can be undone now, <b class="a">amber</b> is out and can go back, <b class="r">red</b> is in but slack (short of 90 % of its torque): it rattles until pulled up.</p></div>''')
 
     # At a glance
     add('', '<h2 class="ch-h">The Scout at a glance</h2>', brk=True, anchor='glance', keep=True)
-    add('', figure('hero', f'The {E(name)} as she leaves the works.', 'wide'))
+    add('', figure('hero', f'The {E(name)} as it leaves the works.', 'wide'))
     gears = [g for g in sim['gears']['gears'] if g > 0]
     wb = round(sim['axles']['rear']['z'] - sim['axles']['front']['z'], 2)
     track = round(sim['axles']['front']['halfTrack'] * 2, 2)
@@ -183,7 +226,7 @@ def main(root):
       <tr><th>Brakes</th><td>Drums all round, hydraulic, with a hand brake on the rear</td></tr>
       <tr><th>Steering</th><td>Steering box, {sim["steering"]["turns"]} turns lock to lock, {sim["steering"]["maxDeg"]}&deg; at the wheels</td></tr>
       <tr><th>Size</th><td>Wheelbase {wb} m, track {track} m, wheels {round(data["wheelRadius"]*2,2)} m across</td></tr>
-      <tr><th>Weight</th><td>{data["mass"]:,} kg as she comes; {data["allowance"]} kg of upgrades on top</td></tr>
+      <tr><th>Weight</th><td>{data["mass"]:,} kg as it comes; {data["allowance"]} kg of upgrades on top</td></tr>
       <tr><th>Fuel tank</th><td>{sim["fuel"]} litres</td></tr>
       <tr><th>Parts</th><td>{data["partCount"]} places a part comes off, {len(data["upgrades"])} of them for upgrades</td></tr>
       </table>''')
@@ -195,7 +238,7 @@ def main(root):
     for t in data['tools']:
         p = pic('tool_' + t['id'], max_w=420)
         img = f'<img src="{p["src"]}" width="{p["w"]}" height="{p["h"]}" alt="" loading="lazy">' if p else '<div class="todo">Picture to come</div>'
-        cells.append(f'<div class="tool">{img}<p><b>{E(t["name"])}</b>{(" " + kbd(t["key"])) if t["key"] else ""}<span>&pound;{t["price"]}</span></p></div>')
+        cells.append(f'<div class="tool">{img}<p><b>{E(t["name"])}</b>{(" " + kbd(t["key"])) if t["key"] else ""}</p></div>')
     add('', '<div class="tools">' + ''.join(cells) + '</div>')
 
     # Torque table
@@ -208,29 +251,29 @@ def main(root):
     add('', '<p class="small">Screws and parts held by hand have no torque figure: the screwdriver seats them.</p>')
 
     # Lifting
-    add('', '<h2 class="ch-h">Lifting and holding her</h2>', brk=True, anchor='lifting', keep=True)
+    add('', '<h2 class="ch-h">Lifting and holding the truck</h2>', brk=True, anchor='lifting', keep=True)
     add('', f'''<p class="lede">A wheel only comes off with its corner jacked clear, and nothing over 150 kg comes off in your hands.</p>
       <h4>Jacking a corner</h4><ol class="steps"><li>Jack ({kbd("4")}) in hand, look at the axle end just inboard of the tyre and press {kbd("E")} to set it.</li>
       <li>Hold left mouse to pump. The wheel is clear when it carries next to nothing.</li><li>Undo the five wheel nuts with the torque wrench ({kbd("2")}) and lift the wheel off: 25 kg, both hands.</li>
       <li>Back on: nuts to 350 Nm, then hold right mouse to let the jack down and {kbd("E")} to take it away.</li></ol>
       <h4>Other places to jack</h4><p>Under the middle of each axle, and under each sill behind the front wheel or ahead of the back one.</p>
-      <h4>The engine crane</h4><ol class="steps"><li>Push the crane to her by its handle ({kbd("E")} takes hold, {kbd("E")} again lets go).</li>
+      <h4>The engine crane</h4><ol class="steps"><li>Push the crane up to the truck by its handle ({kbd("E")} takes hold, {kbd("E")} again lets go).</li>
       <li>Mouse wheel up pumps the boom a stroke at a time; down lets it back.</li>
-      <li>Left click the hook onto the part's lifting eye. Her engine and gearbox each have one on top.</li>
+      <li>Left click the hook onto the part's lifting eye. The engine and gearbox each have one on top.</li>
       <li>Pump up, then wheel the crane back with the part hanging. Lower it to the floor or a stand.</li></ol>''')
 
     # Servicing
     add('', '<h2 class="ch-h">Routine servicing</h2>', brk=True, anchor='servicing', keep=True)
-    add('', f'''<p class="lede">Oil wears out in a few hours of running and coolant in about ten. Worn oil reads low on her gauge
-      and wears the engine; run long past due, her rings go and she smokes blue. Topping up only mixes new with old.</p>
-      <h4>Is it due?</h4><ul class="plain"><li><b>Oil:</b> draw her dipstick (bonnet open, left mouse). <i>Clean and golden</i>, <i>brown</i>, then <i>dark: due a change</i> and <i>black and thin: change it now</i>.</li>
+    add('', f'''<p class="lede">Oil wears out in a few hours of running and coolant in about ten. Worn oil reads low on the gauge
+      and wears the engine; run long past due, the rings go and it smokes blue. Topping up only mixes new with old.</p>
+      <h4>Is it due?</h4><ul class="plain"><li><b>Oil:</b> draw the dipstick (bonnet open, left mouse). <i>Clean and golden</i>, <i>brown</i>, then <i>dark: due a change</i> and <i>black and thin: change it now</i>.</li>
       <li><b>Coolant:</b> radiator cap off. <i>Clean</i>, <i>dull</i>, then <i>going brown: due a flush</i> and <i>rusty brown</i>.</li></ul>
-      <h4>Changing her oil</h4><ol class="steps"><li>Put a drain tub on the ground under her sump plug, at the bottom of her engine near its back. Lie down or use the creeper to see it.</li>
+      <h4>Changing the oil</h4><ol class="steps"><li>Put a drain tub on the ground under the sump plug, at the bottom of the engine near its back. Lie down or use the creeper to see it.</li>
       <li>Torque wrench ({kbd("2")}) on the plug: hold left mouse to undo it. The oil runs into the tub.</li>
       <li>When it stops, put the plug back (left mouse with it in hand) with a new copper washer and do it up to 25 Nm.</li>
       <li>Oil filler cap off; pour fresh engine oil (5 litre cans) until the dipstick reads full.</li></ol>
-      <h4>Flushing her coolant</h4><ol class="steps"><li>Drain tub under the brass tap at the bottom of her radiator, low on her left.</li>
-      <li>Empty hands, left mouse on the tap: it opens. Click again to shut it once she's empty.</li><li>Cap off and fill with water until it is up in the neck.</li></ol>
+      <h4>Flushing the coolant</h4><ol class="steps"><li>Drain tub under the brass tap at the bottom of the radiator, low on the left.</li>
+      <li>Empty hands, left mouse on the tap: it opens. Click again to shut it once it is empty.</li><li>Cap off and fill with water until it is up in the neck.</li></ol>
       <h4>The waste</h4><p>Tip a full tub into a waste oil drum (hold left mouse at its funnel). Stand the drum on the yellow delivery spot: the parts van empties it when it calls.</p>''')
 
     # ---------------------------------------------------------------- chapters
@@ -240,7 +283,7 @@ def main(root):
             s.append(f'Jack that corner clear ({kbd("4")}, then {kbd("E")} at the axle end)'
                      + ('.' if j['id'] == 'wheels' else ' and take the wheel off.'))
         if j['beforeBody']:
-            s.append('Take the ' + ', '.join(b.lower() for b in j['beforeBody']) + ' off her first.')
+            s.append('Take the ' + ', '.join(b.lower() for b in j['beforeBody']) + ' off first.')
         elif j['bonnet']:
             s.append('Open the bonnet: left click it.')
         bj = [b for b in j['before'] if not (j['jack'] and b['job'] == 'wheels')]
@@ -262,7 +305,7 @@ def main(root):
         else:
             s.append(f'It comes off by hand: no tool.{where}')
         if j['crane']:
-            s.append(f'At {j["mass"]:g} kg she is a crane job: hook the engine crane to the lifting eye on top, pump it up and wheel it clear.')
+            s.append(f'At {j["mass"]:g} kg it is a crane job: hook the engine crane to the lifting eye on top, pump it up and wheel it clear.')
         else:
             s.append(f'Left click it to lift it off{" (both hands)" if j["twoHands"] else ""}; the next left click puts it down at the orange square.'
                      + (' It has a lifting eye on top if you would rather take it on the engine crane.' if j.get('eye') else ''))
@@ -271,7 +314,7 @@ def main(root):
         return s
 
     def refit_steps(j):
-        s = ['Carry the part to her: its place glows green when you are close. Left click to set it on. It goes on loose, every bolt out.']
+        s = ['Carry the part to the truck: its place glows green when you are close. Left click to set it on. It goes on loose, every bolt out.']
         if j['crane']:
             s = ['Hang it on the crane, wheel it in and let it down onto its mounts.']
         if j['supply']:
@@ -290,7 +333,7 @@ def main(root):
         cid = ch['id']
         add(cid, f'''<div class="ch-open"><span class="ch-no">{ch["number"]}</span><h2>{E(ch["title"])}</h2>
           <p>{E(ch["blurb"])}</p></div>''', brk=True, anchor='ch-' + cid)
-        add(cid, figure('ch_' + cid, f'{E(ch["title"])}: where they are on her, the bonnet off.', 'wide'))
+        add(cid, figure('ch_' + cid, f'{E(ch["title"])}: where they sit, the bonnet off.', 'wide'))
         add(cid, '<ul class="ch-jobs">' + ''.join(f'<li>{jref(x)}</li>' for x in ch['jobs']) + '</ul>')
         calls = [(p, pt) for p, pt in callouts.get(cid, {}).items()]
         own = [c for c in calls if any(c[0] in jobs[x]['parts'] for x in ch['jobs'])]
@@ -320,9 +363,9 @@ def main(root):
               <div class="badges">{"".join(badges)}</div></header>
               <dl class="strip"><div><dt>Tool</dt><dd>{tool}</dd></div><div><dt>Fixings</dt><dd>{nfix}{each}</dd></div>
               <div><dt>Torque</dt><dd class="nm">{str(j["torque"]) + " Nm" if j["torque"] else "&ndash;"}</dd></div>
-              <div><dt>Weight</dt><dd>{j["mass"]:g} kg</dd></div><div><dt>New</dt><dd>&pound;{j["price"]}</dd></div></dl>''',
+              <div><dt>Weight</dt><dd>{j["mass"]:g} kg</dd></div></dl>''',
                 brk=True, anchor='job-' + jid, keep=True)
-            add(cid, figure('job_' + jid, f'Fig. {j["number"]} &nbsp;Where she keeps it.', 'loc'))
+            add(cid, figure('job_' + jid, f'Fig. {j["number"]} &nbsp;Where it sits, cut away to show it.', 'loc'))
             if j['about']:
                 add(cid, f'<p class="about">{E(j["about"])}</p>')
             add(cid, '<h4>Taking it off</h4>', keep=True)
@@ -342,7 +385,7 @@ def main(root):
     # ---------------------------------------------------------------- fault finding
     nch = len(chapters) + 1
     add('faults', f'''<div class="ch-open"><span class="ch-no">{nch}</span><h2>Fault finding</h2>
-      <p>Start from what she does. The tests are the fault-finding board's, in the order it asks them; the likely culprits
+      <p>Start from what the truck does. The tests are the fault-finding board's, in the order it asks them; the likely culprits
       each lead to the job that puts them right.</p></div>''', brk=True, anchor='ch-faults')
     for s in data['faultFinding']:
         add('faults', f'<h3 class="sym">{E(s["title"])}</h3><p class="does">{E(s["say"])}</p>', keep=True)
@@ -355,11 +398,11 @@ def main(root):
     # ---------------------------------------------------------------- upgrades
     nch += 1
     add('upgrades', f'''<div class="ch-open"><span class="ch-no">{nch}</span><h2>Upgrades</h2>
-      <p>{len(data["upgrades"])} upgrades fit her, bought from the parts book. Each is a real part that bolts to a fitting point and
-      changes how she drives or works while it is on. She carries {data["allowance"]} kg of them at most; two of the same
+      <p>{len(data["upgrades"])} upgrades fit it, ordered from the parts book. Each is a real part that bolts to a fitting point and
+      changes how the truck drives or works while it is on. It carries {data["allowance"]} kg of them at most; two of the same
       kind (two sets of tyres) never go on at once.</p></div>''', brk=True, anchor='ch-upgrades')
     add('upgrades', '''<h4>Fitting an upgrade</h4><ol class="steps"><li>Order it from the parts book; it comes on the van to the delivery spot.</li>
-      <li>Carry it to her. Its fitting point glows green when you are close: left click to set it on.</li>
+      <li>Carry it to the truck. Its fitting point glows green when you are close: left click to set it on.</li>
       <li>Do its bolts up with the torque wrench to the figure in the table. It works the moment the last one is tight.</li>
       <li>Taking one off is the same as any part: undo its bolts and lift it clear.</li></ol>''')
     fam_names = {f['id']: f['name'] for f in data['families']}
@@ -373,7 +416,7 @@ def main(root):
         add('upgrades', figure('upg_' + fam, f'{E(fam_names.get(fam, fam))}: one of each kind fitted.', 'wide', calls))
         for u in us:
             num = f'<b class="n">{idx[u["id"]]}</b>' if u['id'] in idx else ''
-            add('upgrades', f'''<div class="upg"><h5>{num}{E(u["label"])}<span>Tier {u["tier"]} &middot; &pound;{u["price"]} &middot; {u["mass"]:g} kg</span></h5>
+            add('upgrades', f'''<div class="upg"><h5>{num}{E(u["label"])}<span>Tier {u["tier"]} &middot; {u["mass"]:g} kg</span></h5>
               <p>{E(u["about"])}</p><p class="small">Fits at the {E(u["point"])}{(" &middot; " + str(u["bolts"]) + " bolts at " + str(u["torque"]) + " Nm") if u["torque"] else ""}</p></div>''')
 
     if data.get('upgradeFaults'):
@@ -385,16 +428,42 @@ def main(root):
     # ---------------------------------------------------------------- diesel
     nch += 1
     add('diesel', f'''<div class="ch-open"><span class="ch-no">{nch}</span><h2>Diesel conversion</h2>
-      <p>The Scout's bay takes the diesel four she was first built with. Swap the engine and the parts that go with each fuel,
-      and she pulls like a diesel. Any time, on any Scout you own; a contract pays for doing it.</p></div>''', brk=True, anchor='ch-diesel')
-    rows = ''.join(f'<tr><td>{E(d["label"])}</td><td>{E(", ".join(d["instead"]))}</td><td>{d["bolts"]}</td><td class="nm">{d["torque"]}</td><td>&pound;{d["price"]}</td></tr>'
+      <p>The Scout's bay takes the diesel four it was first built with. Swap the engine and the parts that go with each fuel,
+      and it pulls like a diesel. Any time, on any Scout you own; a contract pays for doing it.</p></div>''', brk=True, anchor='ch-diesel')
+    rows = ''.join(f'<tr><td>{E(d["label"])}</td><td>{E(", ".join(d["instead"]))}</td><td>{d["bolts"]}</td><td class="nm">{d["torque"]}</td><td class="kg">{d["mass"]:g}</td></tr>'
                    for d in data['diesel'])
-    add('diesel', f'<table class="torque"><tr><th>Diesel part</th><th>In place of</th><th>Bolts</th><th>Nm</th><th>New</th></tr>{rows}</table>')
-    add('diesel', f'''<h4>The order of work</h4><ol class="steps"><li>Take her petrol engine out ({jref("engine")}).</li>
+    add('diesel', f'<table class="manifest"><tr><th>Diesel part</th><th>In place of</th><th>Bolts</th><th>Nm</th><th>kg</th></tr>{rows}</table>')
+    add('diesel', f'''<h4>The order of work</h4><ol class="steps"><li>Take the petrol engine out ({jref("engine")}).</li>
       <li>Crane the diesel in and bolt it down at 120 Nm.</li><li>Fit the injection pump where the carburettor went, a glow plug in each hole, and the diesel lift pump and filter.</li>
       <li>Put back the fittings both engines share: dynamo, fan, belt, water pump, hoses, sump and filter.</li>
-      <li>Fill the tank with diesel and bleed her (see Air in the fuel line, {jref("fuelFilter")}).</li></ol>
+      <li>Fill the tank with diesel and bleed the fuel system (see Air in the fuel line, {jref("fuelFilter")}).</li></ol>
       <p class="small">A part for the other fuel won't go on: a spark plug won't go in the diesel, nor the carburettor on it.</p>''')
+
+    # ---------------------------------------------------------------- parts manifest
+    man = data.get('manifest', [])
+    add('', '<h2 class="ch-h">Parts manifest</h2>', brk=True, anchor='manifest', keep=True)
+    add('', f'''<p class="lede">Every part the {E(name)} is built from, with what it weighs, its size and how it is held on.
+      Sizes are its length front to back, width and height, in millimetres. Torque is what its bolts are done up to.</p>''')
+    order = [c['title'] for c in chapters] + ['Body and cab', 'Frame and fittings', 'Diesel conversion', 'Upgrades']
+    secs = {}
+    for m in man:
+        secs.setdefault(m['section'], []).append(m)
+    head = '<tr><th>Part</th><th>Specification</th><th>Size, mm</th><th>Fixing</th><th>Nm</th><th>kg</th></tr>'
+    for sec in sorted(secs, key=lambda x: order.index(x) if x in order else 99):
+        rows = secs[sec]
+        tot = sum(r['mass'] for r in rows)
+        add('', f'<h4 class="man-h">{E(sec)}<span>{len(rows)} parts &middot; {tot:,.1f} kg</span></h4>', keep=True)
+        cells = []
+        for r in rows:
+            spec = r['spec'] or ('Body panel' if sec == 'Body and cab' else 'To pattern')
+            cells.append(f'<tr><td>{E(r["label"])}</td><td>{E(spec)}<i>{E(r["finish"])}</i></td>'
+                         f'<td class="sz">{r["size"][0]}&thinsp;&times;&thinsp;{r["size"][1]}&thinsp;&times;&thinsp;{r["size"][2]}</td>'
+                         f'<td>{E(r["fixing"])}</td><td class="nm">{r["torque"] or "&ndash;"}</td><td class="kg">{r["mass"]:g}</td></tr>')
+        for i in range(0, len(cells), 12):
+            add('', '<table class="manifest">' + head + ''.join(cells[i:i + 12]) + '</table>')
+    allkg = sum(m['mass'] for m in man if m['section'] not in ('Diesel conversion', 'Upgrades'))
+    add('', f'<p class="small">{sum(1 for m in man if m["section"] not in ("Diesel conversion", "Upgrades"))} parts as built, '
+            f'{allkg:,.0f} kg between them; the rest of the {data["mass"]:,} kg is the frame and shell they hang on.</p>')
 
     # ---------------------------------------------------------------- index
     add('', '<h2 class="ch-h">Parts index</h2>', brk=True, anchor='index', keep=True)
@@ -406,13 +475,16 @@ def main(root):
             rows.append(f'<li>{E(lab)}<span>{jobs[jid]["number"]}</span></li>')
     for i in range(0, len(rows), 16):
         add('', '<ul class="index">' + ''.join(rows[i:i + 16]) + '</ul>')
-    add('', '<p class="colophon">Written from Data/Vehicles/scout, the fault charts and the parts book of Dead Iron UE. Pictures drawn in Blender from her own part models.</p>', brk=False)
+    add('', '<p class="colophon">Written from Data/Vehicles/scout and the fault charts of Dead Iron UE. Pictures drawn in Blender from the truck&rsquo;s own part models.</p>', brk=False)
 
     chapter_tabs = {ch['id']: ch['number'] for ch in chapters}
     chapter_tabs.update({'faults': len(chapters) + 1, 'upgrades': len(chapters) + 2, 'diesel': len(chapters) + 3})
     chapter_titles = {ch['id']: ch['title'] for ch in chapters}
     chapter_titles.update({'faults': 'Fault finding', 'upgrades': 'Upgrades', 'diesel': 'Diesel conversion'})
 
+    for b in blocks:
+        b['html'] = it_not_her(b['html'])
+    chapter_titles = {k: it_not_her(v) for k, v in chapter_titles.items()}
     tpl = open(os.path.join(os.path.dirname(__file__), 'book_template.html')).read()
     page = (tpl.replace('/*BLOCKS*/[]', json.dumps(blocks))
             .replace('/*TABS*/{}', json.dumps(chapter_tabs))

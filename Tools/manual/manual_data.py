@@ -4,11 +4,11 @@
 Everything a page says comes from what the game runs on:
   Data/Vehicles/<kind>/vehicle.json   parts, fixings, bolts, mass, what is in the way (on/under), bonnet
   Sim/Workshop/PartsRegister          the torque rule (SpecTorque) and the tool rule (ToolFor), copied below
-  Sim/Fix/Faults + Diagnosis          which faults she can have, what each does and how it is put right
+  Sim/Fix/Faults + Diagnosis          which faults it can have, what each does and how it is put right
                                       (read through Tools/manual/dump_faults.cpp, built with g++)
   Data/Diagnosis/*.json               the fault-finding board's symptoms, checks and suspects
-  Data/VehicleUpgrades/upgrades.json  the upgrades her vehicle.json carries
-  Data/Shop/prices.json               part prices (the parts book's rule)
+  Data/VehicleUpgrades/upgrades.json  the upgrades its vehicle.json carries
+  Data/Shop/prices.json               part families and variants (for the manifest's specifications; no prices are printed)
   Data/Kit/items.json                 tool names and hot bar keys
 
 Usage: python3 Tools/manual/manual_data.py scout build/manual/scout/data.json
@@ -23,9 +23,9 @@ def load(p):
         return json.load(f)
 
 
-# ---- The chapters: which of her parts each covers (body panels left out by the person's ask) ----------------
+# ---- The chapters: which of its parts each covers (body panels left out by the person's ask) ----------------
 CHAPTERS = [
-    ('engine', 'Engine', 'The petrol four, her head, sump, oil pump and seals.', [
+    ('engine', 'Engine', 'The petrol four, its head, sump, oil pump and seals.', [
         ('engine', ['engine']), ('cylinderHead', ['cylinderHead']), ('rockerCover', ['rockerCover']),
         ('sump', ['sump']), ('sumpPlug', ['sumpPlug']), ('oilFilter', ['oilFilter']), ('oilPump', ['oilPump']),
         ('reliefValve', ['reliefValve']), ('rearSeal', ['rearSeal'])]),
@@ -89,7 +89,7 @@ SUPPLIES = {'sumpPlug': 'copperWasher', 'rockerCover': 'rockerGasket', 'sump': '
 
 # The Scout is petrol: the shared fault text says diesel in a few places (it is written for every kind).
 PETROL_WORDS = [("pour in diesel from a jerry can", "pour in petrol from a jerry can"),
-                ("Take her fuel cap off and pour in diesel", "Take her fuel cap off and pour in petrol")]
+                ("Take her fuel cap off and pour in diesel", "Take its fuel cap off and pour in petrol")]
 
 BODY = {'bumper', 'doorL', 'doorR', 'grille', 'innerWingL', 'innerWingR', 'lid', 'mirrorL', 'mirrorR', 'roof',
         'screen', 'screenFrame', 'scuttle', 'sideL', 'sideR', 'tailgate', 'wingL', 'wingR', 'snorkel'}
@@ -144,18 +144,6 @@ def main(kind, out):
     def tool_name(t):
         return kit[t]['name'] if t in kit else t
 
-    def price(pid):
-        p = parts[pid]
-        slots = prices['kinds'][kind]['slots']
-        for key in (pid, pid.rstrip('0123456789')):
-            if key in slots:
-                fam, var = slots[key].split()
-                try:
-                    return max(1, round(prices['families'][fam]['variants'][var]['price'] * prices['scale']))
-                except KeyError:
-                    break
-        return max(prices['least'], round(p.get('mass', 0) * prices['perKg']))
-
     def first_off(pid, seen=None):
         """What must come off before pid can (its `under`, and whatever hangs `on` it), in order."""
         seen = seen if seen is not None else set()
@@ -206,7 +194,7 @@ def main(kind, out):
                 if b not in before and b not in j['parts']:
                     before.append(b)
         corner = [w for w in before if w.startswith('wheel')] or ([] if not p0.get('wheel') and 'wheel' not in p0 else [p0['id']])
-        if 'engine' in before:   # everything on her engine comes off with it: say "engine out" once
+        if 'engine' in before:   # everything on the engine comes off with it: say "engine out" once
             on_engine = set(first_off('engine'))
             before = [b for b in before if b not in on_engine]
         before_jobs = []
@@ -225,7 +213,7 @@ def main(kind, out):
             jack=bool(corner), twoHands=p0.get('mass', 0) > 20,
             seconds=round(len(p0.get('bolts', [])) * 1.5),
             before=before_jobs, beforeBody=[parts[b]['label'] for b in before if b in BODY],
-            price=price(p0['id']), supply=tool_name(SUPPLIES[p0['id']]) if p0['id'] in SUPPLIES else '',
+            supply=tool_name(SUPPLIES[p0['id']]) if p0['id'] in SUPPLIES else '',
             faults=[])
 
     # Faults onto jobs, with the board's checks that point at each.
@@ -260,7 +248,7 @@ def main(kind, out):
     upgrade_faults = [dict(id=f, name=diag[f]['name'], symptom=diag[f]['symptom'], steps=diag[f]['steps'])
                       for f in faults if f not in placed and f in diag]
 
-    # Fault finding: the board's symptoms she can show, the checks asked and the suspects.
+    # Fault finding: the board's symptoms it can show, the checks asked and the suspects.
     ff = []
     for s in symptoms:
         sus = [x for x in suspects.values() if s['id'] in x['symptoms'] and x['fault'] in faults]
@@ -280,7 +268,7 @@ def main(kind, out):
                                       job=(FAULT_JOB.get(x['fault']) or SLOT_JOB.get(faults[x['fault']]['slot'])))
                                  for x in sus]))
 
-    # Upgrades she takes.
+    # Upgrades it takes.
     ups = {u['id']: u for u in load('Data/VehicleUpgrades/upgrades.json')['upgrades']}
     fams = load('Data/VehicleUpgrades/upgrades.json')['families']
     upgrades = []
@@ -290,7 +278,7 @@ def main(kind, out):
         u = ups.get(p['upgrade'], {})
         upgrades.append(dict(id=p['id'], upgrade=p['upgrade'], label=p['label'], family=p['family'],
                              familyName=p.get('familyName', ''), about=p.get('about', u.get('about', '')),
-                             price=p.get('price'), tier=p.get('tier'), mass=p.get('mass'), point=p.get('pointLabel', ''),
+                             tier=p.get('tier'), mass=p.get('mass'), point=p.get('pointLabel', ''),
                              slot=p.get('slot', ''), fixing=p.get('fixing'), bolts=len(p.get('bolts', [])),
                              torque=spec_torque(p), requires=p.get('requires', [])))
 
@@ -299,18 +287,68 @@ def main(kind, out):
     for c in checks.values():
         if c.get('tool'):
             used.add(c['tool'])
-    tools = [dict(id=t, name=tool_name(t), key=key_of(t), price=prices['kit'].get(t, prices['kitOther']))
+    tools = [dict(id=t, name=tool_name(t), key=key_of(t))
              for t in kit if t in used]
 
     diesel = [dict(id=p['id'], label=p['label'], instead=[parts[i]['label'] for i in p['instead'] if i in parts],
-                   bolts=len(p.get('bolts', [])), torque=spec_torque(p), mass=p.get('mass', 0), price=price(p['id']),
+                   bolts=len(p.get('bolts', [])), torque=spec_torque(p), mass=p.get('mass', 0),
                    fixing=p.get('fixing'))
               for p in v['parts'] if p.get('fuel') == 'diesel' and p.get('instead')]
+
+    # The parts manifest at the back: every part, its weight, size and what it is.
+    FINISH = {'cat_raw_steel': 'bare steel', 'paint': 'painted', 'cat_black_metal': 'black metal', 'cat_rubber': 'rubber',
+              'brass': 'brass', 'glass': 'glass', 'lens': 'clear lens', 'ceramic': 'ceramic', 'lens_red': 'red lens',
+              'lens_amber': 'amber lens', 'cat_fabric': 'fabric'}
+    chap_of = {jid: j['chapter'] for jid, j in jobs.items()}
+    chap_title = {c['id']: c['title'] for c in chapters}
+    slots = prices['kinds'][kind]['slots']
+
+    def variant(pid):
+        for key in (pid, pid.rstrip('0123456789')):
+            if key in slots:
+                fam, var = slots[key].split()
+                name = prices['families'].get(fam, {}).get('name', fam)
+                words = {'light': 'light duty', 'heavy': 'heavy duty', 'tank': 'tank class'}
+                return name + ('' if var == 'any' else ', ' + ', '.join(words.get(w, w) for w in var.split('-')))
+        return ''
+
+    manifest = []
+    for q in v['parts']:
+        if q.get('group') != 'part' or (q.get('addon') and not q.get('upgrade') and q.get('fuel') != 'diesel'):
+            continue
+        b = q['bounds']
+        size = [round((b['max'][i] - b['min'][i]) * 1000) for i in (2, 0, 1)]
+        if q.get('upgrade'):
+            sec = 'Upgrades'
+        elif q.get('fuel') == 'diesel' and (q.get('instead') or q.get('as')):
+            sec = 'Diesel conversion'
+        elif q['id'] in part_job:
+            sec = chap_title[chap_of[part_job[q['id']]]]
+        elif q['id'] in BODY:
+            sec = 'Body and cab'
+        else:
+            sec = 'Frame and fittings'
+        n = len(q.get('bolts', []))
+        fx = q.get('fixing')
+        fixing = (f'{n} bolt' + ('s' if n != 1 else '')) if fx == 'bolts' and n else \
+                 (f'{n} screw' + ('s' if n != 1 else '')) if fx == 'screws' and n else 'by hand'
+        fin = []
+        for sf in q['surfaces']:
+            f = FINISH.get(sf['finish'], sf['finish'].replace('cat_', '').replace('_', ' '))
+            if f not in fin:
+                fin.append(f)
+        spec = variant(q['id']) or variant(q.get('as') or '')
+        if q.get('fuel') in ('petrol', 'diesel') and q['fuel'] not in spec.lower():
+            spec = (spec + ', ' if spec else '') + q['fuel']
+        if q.get('upgrade'):
+            spec = q.get('familyName', '') + (f', tier {q["tier"]}' if q.get('tier') else '')
+        manifest.append(dict(id=q['id'], label=q['label'], section=sec, mass=q.get('mass', 0), size=size,
+                             fixing=fixing, torque=spec_torque(q), spec=spec, finish=', '.join(fin)))
 
     eng = sim.get('engine', {})
     data = dict(kind=kind, name=v['name'], mass=v['mass'], wheels=v['wheels'], wheelRadius=v['wheelRadius'],
                 allowance=v.get('upgradeAllowanceKg'), engine=eng, chapters=chapters, jobs=jobs,
-                faultFinding=ff, upgrades=upgrades, upgradeFaults=upgrade_faults, diesel=diesel, sim=dict(gears=sim['gearbox'], fuel=sim['fuelSystem']['capacity'], steering=sim['steering'], volts=sim['electrics']['restVolts'], axles=sim['axles'], brakes=sim['brakes'], idle=eng.get('idleRpm'), maxRpm=eng.get('maxRpm'), torque=eng.get('torqueCurve'), winch=sim.get('winch', {}).get('pull')), families=fams, tools=tools,
+                faultFinding=ff, upgrades=upgrades, upgradeFaults=upgrade_faults, diesel=diesel, sim=dict(gears=sim['gearbox'], fuel=sim['fuelSystem']['capacity'], steering=sim['steering'], volts=sim['electrics']['restVolts'], axles=sim['axles'], brakes=sim['brakes'], idle=eng.get('idleRpm'), maxRpm=eng.get('maxRpm'), torque=eng.get('torqueCurve'), winch=sim.get('winch', {}).get('pull')), families=fams, tools=tools, manifest=manifest,
                 faultCount=len(faults), partCount=sum(1 for p in v['parts'] if p.get('group') == 'part'))
     with open(out, 'w') as f:
         json.dump(data, f, indent=1)
