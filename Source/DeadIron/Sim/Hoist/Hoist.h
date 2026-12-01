@@ -137,11 +137,11 @@ V3 BumperMiddle(const DeadIronSim::VehicleSpec& T, bool bFront);
 ERig RigNear(const DeadIronSim::TruckSim& Sim, const DeadIronSim::TruckState& S, const V3& Hook, double WholeAbove = 2.6, bool bNoFront = false);
 // Whether her bumper gives way to one of her lifting eyes, with the hook in reach of the bumper (0.7.1: over
 // a Wayfarer's open bonnet, right above her engine's eye, the hook offered her front bumper): it does when
-// the eye is in reach (it lifts out, or says what still holds it in), or when the hook, across the floor,
-// is EyeFirst or more of the way from the bumper's middle back to the eye: over her engine bay, behind her
-// front panel, the hook is for her engine. Any frame with y up (m).
-constexpr double EyeFirst = 0.3;
-bool EyeBeforeBumper(const V3& Eye, bool bEyeInReach, const V3& Bumper, const V3& Hook);
+// the hook, across the floor, is EyeFirst or more of the way from the bumper's middle back to the eye, so
+// nearer the eye. (Not merely when the eye is in reach as well: 0.8.0's gate had the hook 80 cm back from
+// a Ranger's long nose, 55 cm off her engine's eye, offering her engine.) Any frame with y up (m).
+constexpr double EyeFirst = 0.5;
+bool EyeBeforeBumper(const V3& Eye, const V3& Bumper, const V3& Hook);
 
 // A rig hooked on with its legs just taken up from where the hook is now, each a hand's breadth slack:
 // rigged with the hook over her middle she comes up as she stood.
