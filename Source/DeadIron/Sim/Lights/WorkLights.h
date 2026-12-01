@@ -71,6 +71,11 @@ double Slide(const Kind& K, double Now, int Notches);
 bool FitsUnder(const Kind& K, double ClearanceCm);
 // A tap of Interact switches a light; holding it this long takes hold to push it.
 constexpr double HoldSeconds = 0.35;
+// Whether a left click on a light switches it (else it picks it up). Only on its lamp head, only with power
+// to switch, and never on a light that is all lamp (the under light, which goes under trucks): 0.7.1's under light
+// couldn't be picked up, every click on it trying to switch it and saying it had no power (the person,
+// 2026-12-01: "this light need to be able to be picked up").
+bool ClickSwitches(const Kind& K, bool bPower, bool bOnHead);
 
 // Where the lights start, per level (its package path, "/Game/Maps/Yard"), in the level's frame.
 struct Spot

@@ -4,7 +4,7 @@ title: Work lights
 section: The workshop
 order: 6
 keys: E, Left mouse, Mouse wheel, 1, G, Q, J
-keywords: 3 pin plug, three pin plug, socket, wall socket, mains, no power, unplugged, pulled out, lamp head, click the lamp, stand, work light, worklight, generator, power, plug, plug in, lead, cable, extension, diesel, fuel, jerry can, field, outside, night work, truck bed, load, lights, lamp, flood, floodlight, tripod, trolley, wheeled, under light, under-vehicle, underbody, inspection light, dark, night, late, see, push, move, slide, tilt, aim, switch, on, off
+keywords: pick up, boot, back of the scout, roof, roof rack, 3 pin plug, three pin plug, socket, wall socket, mains, no power, unplugged, pulled out, lamp head, click the lamp, stand, work light, worklight, generator, power, plug, plug in, lead, cable, extension, diesel, fuel, jerry can, field, outside, night work, truck bed, load, lights, lamp, flood, floodlight, tripod, trolley, wheeled, under light, under-vehicle, underbody, inspection light, dark, night, late, see, push, move, slide, tilt, aim, switch, on, off
 covers: Docs/Lights.md
 ---
 The shed's **Work lights** upgrade, bought on the noticeboard ([[upgrades]]), stands three portable work lights on the shed floor, switched off and unplugged, for working late: a **tripod light** with two LED floods, a **wheeled flood light** on a stand with a cable reel, and a low **under-vehicle light** you can slide under a truck. Plug them in, push them where you need them and switch them on.
@@ -13,12 +13,13 @@ The shed's **Work lights** upgrade, bought on the noticeboard ([[upgrades]]), st
 
 ## Using one
 
-Walk up to a light and look at it. Where you aim matters: on the lamp head a click switches it, on its stand or base a click takes hold of it. The prompt above the hot bar says which.
+Walk up to a light and look at it. Where you aim matters: on the lamp head a click switches it, on its stand or base a click picks it up. A light with no power can't be switched, so a click anywhere on it picks it up. The **under-vehicle light** is all lamp: a click anywhere on it picks it up, and **E** switches it. The prompt above the hot bar says which.
 
 | Key | What |
 |---|---|
 | **Left mouse** on its lamp head (controller **A**), or **E** | Switch it on or off |
-| **Left mouse** on its stand or base (controller **A**) | Take hold and push it about in front of you; the next click lets go and it stays where it is |
+| **Left mouse** on its stand or base (controller **A**) | Pick it up and take it about in front of you; the next click lets go and it stays where it is |
+| **Left mouse** while holding it, looking into a truck or at her roof | Put it in her (the orange square on her floor or roof): it rides with her |
 | **Mouse wheel** (pad: D-pad right or left) | Tilt its lamp up or down |
 | **Mouse wheel** (pad: D-pad right or left) while pushing | Push it further out or bring it nearer (the under light slides in under a truck) |
 | **Left mouse**, **1** or **G** while pushing | Let go of it |
@@ -61,9 +62,9 @@ The prompt says how much diesel is in its 6 litre tank and what it's powering. A
 
 To take them out to a job:
 
-1. Carry the generator to a truck with a bed or a deck and put it down on her floor (**Left mouse** at the orange square). It rides with her.
-2. Push each light up to her bed and press **Q** (controller **B**, or **J**) to lift it on. It rides with her too.
-3. At the job, take hold of a light on her bed (a **Left mouse** click on its stand): it comes down onto the ground in front of you. Pick up the generator and put it down near where you'll work.
+1. Carry the generator to a truck and look into her: the orange square shows on her floor (the boot of the Scout or the Wayfarer, a bed, a deck) or, climbed up on her, on her roof. **Left mouse** puts it there. It rides with her.
+2. Pick up each light, look into her and click to put it in the same way (or push it up to her bed and press **Q**, controller **B**, or **J**). It rides with her too.
+3. At the job, click a light in her: it comes down onto the ground in front of you. Pick up the generator and put it down near where you'll work.
 4. Plug each light into the generator, start it, switch the lights on, and aim them. (Lifting a light onto a truck pulls its plug out.)
 
 In co-op anyone can switch or push a light, one person at a time on each, and anyone can plug a light in or start, stop or fill the generator. Where the lights and the generator are, where each plug is, and how much diesel is in its tank, are saved with the game.

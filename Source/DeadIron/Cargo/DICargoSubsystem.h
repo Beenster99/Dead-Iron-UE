@@ -9,6 +9,14 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "DICargoSubsystem.generated.h"
 
+// A kind's roof that takes a load (her JSON's `roofLoad`, design frame metres): Gear/DILoadSpace measures her
+// roof's own model where it has one and uses these where not; Word is what the prompt calls it ("her roof").
+struct FDIRoofLoad
+{
+	double X = 0, Z0 = 0, Z1 = 0, Y = 0;
+	FString Word;
+};
+
 UCLASS()
 class UDICargoSubsystem : public UTickableWorldSubsystem
 {
@@ -26,6 +34,8 @@ public:
 	// A kind's load floor (null: she has none) and what she calls it.
 	const FDICargoFloor* FloorOf(FName Kind);
 	FString WordOf(FName Kind);
+	// A kind's roof that takes a load (null: she has none to carry things on).
+	const FDIRoofLoad* RoofOf(FName Kind);
 	const DeadIronCargo::Tuning& Tuning() const { return Tu; }
 
 private:
@@ -34,6 +44,8 @@ private:
 		bool bHas = false;
 		FDICargoFloor Floor;
 		FString Word;
+		bool bRoof = false;
+		FDIRoofLoad Roof;
 	};
 	TMap<FName, FKindFloor> Floors;
 	DeadIronCargo::Tuning Tu;

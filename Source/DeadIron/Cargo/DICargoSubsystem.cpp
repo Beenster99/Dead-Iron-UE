@@ -49,6 +49,19 @@ const UDICargoSubsystem::FKindFloor& UDICargoSubsystem::Kind(FName K)
 	DeadIronSim::Json J;
 	std::string Err;
 	if (!DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) return Out;
+	// Her roof, if things go on it (Gear/DILoadSpace).
+	if (const DeadIronSim::Json* R = J.Get("roofLoad"); R && R->IsObject())
+	{
+		Out.Roof.X = R->Num("x");
+		if (const DeadIronSim::Json* Z = R->Get("z"); Z && Z->IsArray())
+		{
+			Out.Roof.Z0 = Z->At(0);
+			Out.Roof.Z1 = Z->At(1);
+		}
+		Out.Roof.Y = R->Num("y");
+		Out.Roof.Word = UTF8_TO_TCHAR(R->Str("word", "her roof").c_str());
+		Out.bRoof = Out.Roof.X > 0 && Out.Roof.Z1 > Out.Roof.Z0;
+	}
 	const DeadIronSim::Json* L = J.Get("loadFloor");
 	if (!L || !L->IsObject()) return Out;
 	DeadIronCargo::Floor& F = Out.Floor.F;
@@ -79,6 +92,12 @@ const FDICargoFloor* UDICargoSubsystem::FloorOf(FName K)
 }
 
 FString UDICargoSubsystem::WordOf(FName K) { return Kind(K).Word; }
+
+const FDIRoofLoad* UDICargoSubsystem::RoofOf(FName K)
+{
+	const FKindFloor& F = Kind(K);
+	return F.bRoof ? &F.Roof : nullptr;
+}
 
 void UDICargoSubsystem::Tick(float)
 {

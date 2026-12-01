@@ -1,4 +1,6 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Cargo/DICargoComponent.h"
+#include "Gear/DILoadSpace.h"
 #include "Sim/Workshop/Threads.h"
 #include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "GameFramework/PlayerState.h"
@@ -425,6 +427,8 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	{
 		// The wheel up puts it further off, down nearer (Torque Shed's steps).
 		UStaticMeshComponent* M = Held->MeshComponent();
+		// (Into a truck's load floor too, where the cargo's packing lays it; not on her roof: Gear/DILoadSpace.)
+		Carry.bRoofs = false;
 		if (M && M->GetStaticMesh()) Carry.Update(Pawn(), PC, Held, M->GetStaticMesh()->GetBoundingBox(), FVector::OneVector, 0.f, int32(-Wheel));
 		else Carry.Hide();
 	}
@@ -468,7 +472,7 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	{
 		if (Kit) Kit->TakeWorkPress(TEXT("workshop"));
 		if (Carry.bShown && Carry.bOk) ServerPutDown(Carry.Foot, Carry.Yaw);
-		else if (Carry.bShown && !DI_PRESSED(Drop)) Say(TEXT("No room there: move the square (mouse wheel, or look at the floor)"));
+		else if (Carry.bShown && !DI_PRESSED(Drop)) Say(!Carry.Note.IsEmpty() ? Carry.Note : FString(TEXT("No room there: move the square (mouse wheel, or look at the floor)")));
 		else ServerDrop();
 	}
 	// A click (or E) at the crane with any tool, hands not full: take its handle.
@@ -568,6 +572,9 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 				ServerFit(Best, BestInto);
 			}
 		}
+		else if (Carry.bShown && Carry.Truck.IsValid())
+			Prompt = Carry.bOk ? FString::Printf(TEXT("Carrying the %s (%.0f kg)   Left mouse: %s   {Drop}: let it go"), *Held->Label(), Held->Mass(), *Carry.PutWords())
+							   : FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s"), *Held->Label(), Held->Mass(), *Carry.Note);
 		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse or {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
 			Why.IsEmpty() ? TEXT("") : *FString::Printf(TEXT("   %s"), *Why));
 		return;
@@ -1485,6 +1492,24 @@ void UDIWorkshopHands::ServerPutDown_Implementation(FVector_NetQuantize10 At, fl
 	if (!DeadIronGear::HostCanPutDown(D.X, D.Y, D.Z, 150.0))
 	{
 		ServerDrop_Implementation();
+		return;
+	}
+	// Put down on a truck's load floor (the square in her bed, her boot: Gear/DILoadSpace): in with the cargo's
+	// packing, nearest the square, and it rides with her.
+	FDILoadSpace Space;
+	if (FDILoadSpace::At(this, FVector(At), Space) && !Space.bRoof)
+	{
+		FString Why;
+		UDICargoComponent* C = UDICargoComponent::Of(Space.Truck.Get());
+		if (!C || !Space.CanReach(P, Why, 60.f))
+		{
+			ClientSay(Why.IsEmpty() ? FString(TEXT("That won't go in her")) : Why);
+			return;
+		}
+		const FVector Near(At);
+		Why = C->HostStow(P, &Near);
+		if (!Why.IsEmpty()) ClientSay(Why);
+		else HostSound(ESound::Drop, At);
 		return;
 	}
 	ADILoosePart* L = Held;

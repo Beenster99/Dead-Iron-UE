@@ -69,6 +69,13 @@ int main()
 
 	SIMTEST_SECTION("Under a truck");
 	SIMTEST_CHECK(FitsUnder(*Under, 30), "the under light goes under 30 cm of clearance");
+	// A click picks a light up unless it is on a lamp head with power to switch (0.7.1: the under light
+	// couldn't be picked up, only said it had no power).
+	SIMTEST_CHECK(!ClickSwitches(*Under, false, true), "the under light, unplugged: a click picks it up");
+	SIMTEST_CHECK(!ClickSwitches(*Under, true, true), "the under light, plugged in: a click still picks it up (E switches it)");
+	SIMTEST_CHECK(!ClickSwitches(*Tripod, false, true), "a tripod's lamp head with no power: a click picks it up");
+	SIMTEST_CHECK(ClickSwitches(*Tripod, true, true), "a tripod's lamp head with power: a click switches it");
+	SIMTEST_CHECK(!ClickSwitches(*Trolley, true, false), "a light's stand: a click picks it up");
 	SIMTEST_CHECK(!FitsUnder(*Under, 12), "but not under 12 cm");
 	SIMTEST_CHECK(!FitsUnder(*Tripod, 300), "the tripod never goes under a truck");
 	// The Ranger's lowest point: her axles' diff housings, taken as half her wheel's radius off the ground

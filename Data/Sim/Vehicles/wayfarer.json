@@ -693,5 +693,6 @@
   ],
   "mass": 7
  },
-  "loadFloor": {"x": 0.76, "z": [0.6, 2.5], "y": 0.74, "word": "the floor behind her seats"}
+  "loadFloor": {"x": 0.76, "z": [0.6, 2.5], "y": 0.74, "word": "the floor behind her seats"},
+  "roofLoad": {"x": 0.7, "z": [-0.2, 2.45], "y": 1.82, "word": "her roof"}
 }

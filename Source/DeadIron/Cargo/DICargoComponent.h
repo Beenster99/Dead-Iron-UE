@@ -58,8 +58,9 @@ public:
 	static constexpr float HostNear = 450.f;  // how near the host wants you
 
 	// ---- host ----
-	// The part someone carries, laid on her floor where it fits. Empty when done, else why not.
-	FString HostStow(APawn* Who);
+	// The part someone carries, laid on her floor where it fits, nearest where they stand (or Near: where the
+	// orange square was put on her floor, Gear/DILoadSpace). Empty when done, else why not.
+	FString HostStow(APawn* Who, const FVector* Near = nullptr);
 	// Their weight (kg) and its moment about her design origin (kg m) in her design frame.
 	void Weigh(double& Kg, DeadIronSim::V3& Moment) const;
 

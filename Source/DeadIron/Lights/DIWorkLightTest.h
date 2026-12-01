@@ -28,6 +28,10 @@
 //             out of the generator;
 //             the generator put down on her bed rides with her too; the light taken hold of again comes
 //             down onto the ground, upright
+//   spaces    the truck has a load floor space and a roof space (Gear/DILoadSpace), her roof over her floor;
+//             her floor is reached from beside her, her roof not from the ground
+//   can in    a jerry can in hand put on her floor (the carry hands' put-down onto a load space): fitted to
+//             her, riding with her, and looking at it through her body's box sees the can
 #pragma once
 
 #include "CoreMinimal.h"
@@ -55,6 +59,7 @@ private:
 	bool bDone = false, bAll = true;
 	TArray<TWeakObjectPtr<ADIWorkLight>> Lights;
 	TWeakObjectPtr<ADITruck> Truck;
+	TWeakObjectPtr<class ADIKitItem> TestCan;
 	TWeakObjectPtr<AActor> Generator;
 	FVector From = FVector::ZeroVector;
 	int32 SocketIx = -1;

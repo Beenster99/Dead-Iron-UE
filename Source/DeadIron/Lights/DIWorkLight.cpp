@@ -1,4 +1,5 @@
 #include "Lights/DIWorkLight.h"
+#include "Gear/DILoadSpace.h"
 
 #include "CableComponent.h"
 #include "Cargo/DICargoComponent.h"
@@ -610,56 +611,48 @@ void ADIWorkLight::ApplyRiding()
 bool ADIWorkLight::LoadSpot(const FVector& From, ADITruck*& OutTruck, FVector& OutAt, FString& Why) const
 {
 	OutTruck = nullptr;
-	UWorld* W = GetWorld();
-	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
-	if (!W || !Trucks)
-	{
-		Why = TEXT("No truck here");
-		return false;
-	}
-	const FVector Me = GetActorLocation();
+	// The nearest truck's load floor (Gear/DILoadSpace: her bed, her deck, the floor behind a car's seats; her
+	// body's box over it doesn't count), within LoadNear of the light, reached by whoever lifts it on.
+	TArray<FDILoadSpace> Spaces;
+	FDILoadSpace::Near(this, GetActorLocation(), 1500.f, Spaces);
+	const FDILoadSpace* Best = nullptr;
 	double BestD = LoadNear;
-	UDICargoComponent* Best = nullptr;
-	FVector BestP = FVector::ZeroVector;
-	for (ADITruck* T : Trucks->All())
+	FVector Mine = FVector::ZeroVector;
+	for (const FDILoadSpace& S : Spaces)
 	{
-		UDICargoComponent* C = IsValid(T) ? UDICargoComponent::Of(T) : nullptr;
-		if (!C || !C->Open()) continue;
-		double D = 0.0;
-		const FVector P = C->LoadPoint(Me, D);
-		if (D < BestD)
-		{
-			BestD = D;
-			Best = C;
-			BestP = P;
-		}
+		if (S.bRoof) continue;
+		const FVector L = S.Frame().InverseTransformPosition(GetActorLocation());
+		const double D = DeadIronGear::DistToRect(S.Rect, L.X, L.Y);
+		if (D >= BestD) continue;
+		BestD = D;
+		Best = &S;
+		Mine = L;
 	}
 	if (!Best)
 	{
-		Why = TEXT("Push it up to a truck's bed or deck to lift it on");
+		Why = TEXT("Push it up to a truck's bed or deck, or look into her, to lift it on");
 		return false;
 	}
-	ADITruck* T = Best->Truck();
-	// On her floor: in from its edge by the light's own half size, the way it was pushed.
-	const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
-	const double Half = FMath::Max(B.GetExtent().X, B.GetExtent().Y);
-	FVector In = BestP - From;
-	In.Z = 0.0;
-	In = In.GetSafeNormal();
-	double Dummy = 0.0;
-	const FVector Want = Best->LoadPoint(BestP + In * (Half + 10.0), Dummy);
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightLoad), false, this);
-	FHitResult Hit;
-	const FVector Top = Want + FVector(0, 0, 120);
-	if (!W->LineTraceSingleByChannel(Hit, Top, Want - FVector(0, 0, 60), ECC_Visibility, Q) || Hit.GetActor() != T
-		|| FMath::Abs(Hit.ImpactPoint.Z - Want.Z) > 40.0)
+	// (Whoever stands at From: the host checks the one lifting it.)
+	const FVector MeAt = Best->Frame().InverseTransformPosition(From);
+	if (!DeadIronGear::CanReachFloor(DeadIronGear::DistToRect(Best->Rect, MeAt.X, MeAt.Y) - 60.0))
 	{
-		Why = FString::Printf(TEXT("No room for it on %s"), *Best->FloorWord());
+		Why = FString::Printf(TEXT("Go up to her to lift it %s"), *Best->OnWords());
 		return false;
 	}
-	OutTruck = T;
-	OutAt = FVector(Want.X, Want.Y, Hit.ImpactPoint.Z + FloorLift);
-	return true;
+	// On her floor: in from its edge by the light's own half size, nearest where it stands.
+	const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
+	const double Half = FMath::Max(B.GetExtent().X, B.GetExtent().Y) + 5.0;
+	const DeadIronGear::LoadRect& R = Best->Rect;
+	if (R.X1 - R.X0 < 2.0 * Half || R.Y1 - R.Y0 < 2.0 * Half)
+	{
+		Why = FString::Printf(TEXT("No room for it %s"), *Best->OnWords());
+		return false;
+	}
+	const double X = FMath::Clamp(Mine.X, R.X0 + Half, R.X1 - Half), Y = FMath::Clamp(Mine.Y, R.Y0 + Half, R.Y1 - Half);
+	OutTruck = Best->Truck.Get();
+	OutAt = Best->ToWorld(X, Y) + FVector(0.0, 0.0, FloorLift);
+	return OutTruck != nullptr;
 }
 
 bool ADIWorkLight::HostLoadOn(ADITruck* Truck, const FVector& At, float Yaw)
