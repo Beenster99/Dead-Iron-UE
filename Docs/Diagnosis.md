@@ -221,8 +221,8 @@ the board's card changes (a manual redraw), so it costs nothing a frame. The pan
 chart over the question's buttons, and, once a fault is named, the page and the numbered steps.
 `Written()` gives every word drawn, which diagnosis_test reads.
 
-The game reads the page itself until the manual reader's `UDIManualHands::OpenAt` is in; then the panel gets
-an "Open the manual at page N" button.
+Up close, the panel's "Open her manual at page N" button closes the panel and opens her book at that page
+(`UDIManualHands::OpenAt`, Docs/Manuals.md).
 
 ### Learning and depth (stage D6)
 

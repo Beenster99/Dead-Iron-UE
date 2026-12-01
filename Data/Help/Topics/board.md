@@ -31,7 +31,7 @@ The board draws the card as a flow chart, in the same style as the workshop manu
 - **The orange box** marked **NOW** is where you are. While the board is still asking, arrows fan out from the question to what each answer would leave: green for a fault found, amber for some still in, red for nothing fits.
 - **Once it's found**, the fault is boxed in orange. The green tab beside it gives the page in her workshop manual, and the numbered orange steps under it say what to do: read the page, put it right, press **Fixed it** on the board and try her again.
 
-A long card folds its earliest answers into one box, so the chart always fits the board. Up close, the panel shows the same chart above the buttons.
+A long card folds its earliest answers into one box, so the chart always fits the board. Up close, the panel shows the same chart above the buttons. Once a fault is found, the panel's **Open her manual at page ...** button opens her workshop manual right at the page, so you needn't fetch it from the shelf.
 
 ## Tests fill themselves in
 
