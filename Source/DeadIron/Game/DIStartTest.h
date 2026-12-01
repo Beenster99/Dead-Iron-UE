@@ -67,7 +67,7 @@ private:
 	TWeakObjectPtr<AActor> StandActor;
 	float StandRaiseWas = 0.f;
 	// Stands Me Dist cm from A's middle (a side with room, seen from), looking at it.
-	bool LookAtThing(APawn* Me, AActor* A, float Dist);
+	bool LookAtThing(APawn* Me, AActor* A, float Dist, FString* Why = nullptr);
 	EStep Step = EStep::Title;
 	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false;
 	double Age = 0.0, StepAge = 0.0;

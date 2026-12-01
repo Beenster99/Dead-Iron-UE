@@ -140,29 +140,51 @@ ADITruck* ADIStartTest::OrderTruck(APawn* Me)
 
 UDITeardownComponent* ADIStartTest::Teardown() const { return Her.IsValid() ? Her->FindComponentByClass<UDITeardownComponent>() : nullptr; }
 
-bool ADIStartTest::LookAtThing(APawn* Me, AActor* A, float Dist)
+bool ADIStartTest::LookAtThing(APawn* Me, AActor* A, float Dist, FString* Why)
 {
 	if (!Me || !A) return false;
+	UWorld* W = GetWorld();
 	FVector Mid, Half;
 	A->GetActorBounds(false, Mid, Half);
 	const ACharacter* C = Cast<ACharacter>(Me);
 	const float HalfH = C && C->GetCapsuleComponent() ? C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
-	// From whichever side has room to stand (the four ways round it, nearest the way to her first).
+	// From wherever round it there is room to stand and it can be seen: sixteen ways round, the way to her
+	// first, then further off (the axle stands stand together, close to the shed's other things), always
+	// within a hand's reach of it (UDICarryHands::Reach, 260 cm).
 	const FVector Toward = Her.IsValid() ? (Her->GetActorLocation() - Mid).GetSafeNormal2D() : FVector(1, 0, 0);
-	TArray<FVector> Dirs = {Toward, FVector(0, 1, 0), FVector(0, -1, 0), FVector(1, 0, 0), FVector(-1, 0, 0)};
+	const float Yaw0 = Toward.IsNearlyZero() ? 0.f : float(Toward.Rotation().Yaw);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStartTestBeside), false, Me);
-	for (const FVector& Dir : Dirs)
-	{
-		if (Dir.IsNearlyZero()) continue;
-		const FVector Stand = FVector(Mid.X, Mid.Y, Mid.Z - Half.Z + HalfH + 2.f) + Dir * (Dist + FMath::Max(Half.X, Half.Y));
-		if (GetWorld()->OverlapAnyTestByChannel(Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q)) continue;
-		const FVector Eye = Stand + FVector(0, 0, HalfH * 0.8f);
-		FHitResult Sight;
-		if (GetWorld()->LineTraceSingleByChannel(Sight, Eye, Mid, ECC_Visibility, Q) && Sight.GetActor() != A) continue;
-		Me->SetActorLocationAndRotation(Stand, FRotator(0.f, (Mid - Eye).Rotation().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
-		if (AController* Ctl = Me->GetController()) Ctl->SetControlRotation((Mid - Eye).Rotation());
-		return true;
-	}
+	FString Blocked, Unseen;
+	for (const float Extra : {0.f, 40.f, 90.f, 140.f})
+		for (int32 i = 0; i < 16; i++)
+		{
+			// (0, +1, -1, +2, -2 ... steps of 22.5 degrees from the way to her.)
+			const int32 Step = (i + 1) / 2 * (i % 2 ? 1 : -1);
+			const FVector Dir = FRotator(0.f, Yaw0 + Step * 22.5f, 0.f).Vector();
+			FVector Stand = FVector(Mid.X, Mid.Y, Mid.Z - Half.Z) + Dir * (Dist + Extra + FMath::Max(Half.X, Half.Y));
+			// (Its floor there: the shed's floor, not the foot of the stand.)
+			FHitResult Floor;
+			if (W->LineTraceSingleByChannel(Floor, Stand + FVector(0, 0, 150), Stand - FVector(0, 0, 150), ECC_WorldStatic, Q)) Stand.Z = Floor.ImpactPoint.Z;
+			Stand.Z += HalfH + 2.f;
+			const FVector Eye = Stand + FVector(0, 0, HalfH * 0.8f);
+			if (FVector::Dist(Eye, Mid) > 240.f) continue;
+			TArray<FOverlapResult> Ins;
+			if (W->OverlapMultiByChannel(Ins, Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q))
+			{
+				if (Blocked.IsEmpty() && Ins.Num() && Ins[0].GetActor()) Blocked = Ins[0].GetActor()->GetName();
+				continue;
+			}
+			FHitResult Sight;
+			if (W->LineTraceSingleByChannel(Sight, Eye, Mid, ECC_Visibility, Q) && Sight.GetActor() != A)
+			{
+				if (Unseen.IsEmpty() && Sight.GetActor()) Unseen = Sight.GetActor()->GetName();
+				continue;
+			}
+			Me->SetActorLocationAndRotation(Stand, FRotator(0.f, (Mid - Eye).Rotation().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+			if (AController* Ctl = Me->GetController()) Ctl->SetControlRotation((Mid - Eye).Rotation());
+			return true;
+		}
+	if (Why) *Why = FString::Printf(TEXT("no room beside it (first in the way: %s), or it can't be seen from there (first in the way: %s)"), Blocked.IsEmpty() ? TEXT("none") : *Blocked, Unseen.IsEmpty() ? TEXT("none") : *Unseen);
 	return false;
 }
 
@@ -464,29 +486,32 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		// The axle stand nearest her, shown now its upgrade is the team's; the player beside it, looking at it.
 		const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
 		if (StepAge < 1.0 || !G) return;
-		AActor* Best = nullptr;
-		double BestD = TNumericLimits<double>::Max();
+		// (Nearest her first; the next if there's no room to stand by it.)
+		TArray<AActor*> Stands;
 		for (AActor* A : G->All())
-			if (A && !A->IsHidden() && G->IsStand(A) && !G->HolderOf(A))
-			{
-				const double D = FVector::DistSquared(A->GetActorLocation(), T->GetActorLocation());
-				if (D < BestD)
-				{
-					BestD = D;
-					Best = A;
-				}
-			}
-		if (!Best)
+			if (A && !A->IsHidden() && G->IsStand(A) && !G->HolderOf(A)) Stands.Add(A);
+		if (Stands.IsEmpty())
 		{
 			if (StepAge > 6.0) Fail(TEXT("stand:fetch"), TEXT("no axle stand to be seen, with the Axle stands upgrade granted"));
 			return;
 		}
-		StandActor = Best;
-		if (!LookAtThing(Me, Best, 70.f))
+		const FVector HerAt = T->GetActorLocation();
+		Stands.Sort([&HerAt](const AActor& L, const AActor& R) { return FVector::DistSquared(L.GetActorLocation(), HerAt) < FVector::DistSquared(R.GetActorLocation(), HerAt); });
+		AActor* Best = nullptr;
+		FString Why;
+		for (AActor* A : Stands)
+			if (LookAtThing(Me, A, 50.f, Why.IsEmpty() ? &Why : nullptr))
+			{
+				Best = A;
+				break;
+			}
+		if (!Best)
 		{
-			Fail(TEXT("stand:fetch"), FString::Printf(TEXT("nowhere to stand beside %s"), *Best->GetName()));
+			Fail(TEXT("stand:fetch"), FString::Printf(TEXT("nowhere to stand beside any of the %d axle stands; by %s, %s"), Stands.Num(), *Stands[0]->GetName(), *Why));
 			return;
 		}
+		const double BestD = FVector::DistSquared(Best->GetActorLocation(), HerAt);
+		StandActor = Best;
 		Pass(FString::Printf(TEXT("stand:fetch (%s, %.0f m from her)"), *Best->GetName(), FMath::Sqrt(BestD) / 100.0));
 		StandRaiseWas = G->RaiseOf(Best);
 		Go(EStep::StandWind);
