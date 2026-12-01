@@ -292,6 +292,7 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
   var TITLES = /*TITLES*/{};
   var COVER = "{{COVER}}";
   var NAME = "{{NAME}}";
+  var CODE = "{{CODE}}";
   var PW = 620, PH = 880;
   var pages = [], anchors = {}, at = 0, single = false;
 
@@ -310,7 +311,7 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
   function coverHtml() {
     return '<div><div class="rule"></div><p class="kicker">Shed manual</p><h1>' + NAME + '</h1></div>' +
       (COVER ? '<div class="art"><img src="' + COVER + '" alt="A line drawing of the ' + NAME + '"></div>' : '') +
-      '<div><div class="rule"></div><div class="foot" style="margin-top:14px"><span>Removal &middot; repair<br>upgrade &middot; fault finding</span><span class="no">SC</span></div></div>';
+      '<div><div class="rule"></div><div class="foot" style="margin-top:14px"><span>Removal &middot; repair<br>upgrade &middot; fault finding</span><span class="no">' + CODE + '</span></div></div>';
   }
 
   function paginate() {
@@ -517,9 +518,51 @@ table { border-collapse: collapse; width: 100%; font: inherit; color: inherit; }
   qClear.addEventListener('click', function () { q.value = ''; qClear.hidden = true; search(''); clearMarks(); q.focus(); });
   document.addEventListener('mousedown', function (e) { if (!e.target.closest('.search')) list.hidden = true; });
 
+  // ---- export: the game's reader shows each page as a picture (Tools/manual/export_pages.js) ----
+  window.DIBook = {
+    ready: false,
+    info: function () {
+      return {
+        name: NAME, tabs: TABS, titles: TITLES, anchors: anchors,
+        pages: pages.map(function (p, i) {
+          var r = p.getBoundingClientRect(), links = [];
+          p.querySelectorAll('[data-goto]').forEach(function (a) {
+            if (!(a.dataset.goto in anchors)) return;
+            Array.prototype.forEach.call(a.getClientRects(), function (q) {
+              links.push({ x: (q.left - r.left) / r.width, y: (q.top - r.top) / r.height, w: q.width / r.width, h: q.height / r.height, to: anchors[a.dataset.goto] });
+            });
+          });
+          return { ch: p.dataset.ch || '', text: texts[i] || '', heads: (heads[i] || []).map(function (h) { return h.t; }), links: links };
+        })
+      };
+    },
+    solo: function (i) {
+      var s = document.getElementById('solo');
+      s.innerHTML = '';
+      s.className = 'slot ' + (i % 2 ? 'left' : 'right');   // (as it sits in the open book: odd pages on the left)
+      s.appendChild(pages[i]);
+      var imgs = pages[i].querySelectorAll('img');
+      return Promise.all(Array.prototype.map.call(imgs, function (im) { im.loading = 'eager'; return im.decode ? im.decode().catch(function () {}) : null; }));
+    }
+  };
   function start() {
     paginate();
     buildIndex();
+    if (location.hash === '#export') {
+      document.querySelector('.app').style.display = 'none';
+      var solo = el('div'); solo.id = 'solo'; solo.style.cssText = 'position:absolute;left:0;top:0;width:620px;height:880px;';
+      document.body.appendChild(solo);
+      // links are measured where the page sits alone, at its own size
+      var infoOf = window.DIBook.info;
+      window.DIBook.info = function () {
+        var keep = [];
+        var out = { pages: [] };
+        pages.forEach(function (p, i) { window.DIBook.solo(i); keep.push(infoOf().pages[i]); });
+        out = infoOf(); out.pages = keep; return out;
+      };
+      window.DIBook.ready = true;
+      return;
+    }
     single = window.innerWidth < 980;
     var m = /^#page-(\d+)$/.exec(location.hash || '');
     show(m ? +m[1] : 0);

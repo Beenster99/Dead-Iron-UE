@@ -1,6 +1,7 @@
 {
   "about": "The help's pictures, taken on the PC by Tools/help/help_shots.ps1 (Docs/Help.md). subject: 'class:<UClass name>', 'tag:<actor tag>', 'near:<class>:<x>,<y>' (nearest to that place, Unreal cm), 'player', 'view' (the player's own eyes) or 'at:' (from and look are then world cm). from and look are cm in the subject's own frame (a truck's nose is her -Y, her left -X). help: open the help on that topic (the picture then has the UI); search: type that into its search box. commands: console commands first. wait: seconds before the picture. hud: keep the HUD.",
   "shots": [
+    {"id": "manual-shelf", "map": "Yard", "subject": "at:", "from": [-960, 1050, 165], "look": [-1158, 1050, 128], "fov": 50},
     {"id": "help-screen", "map": "Yard", "subject": "view", "help": "welcome", "wait": 2},
     {"id": "help-search", "map": "Yard", "subject": "view", "help": "winch", "search": "winch", "wait": 2},
     {"id": "hot-bar", "map": "Yard", "subject": "view", "hud": true, "wait": 2},

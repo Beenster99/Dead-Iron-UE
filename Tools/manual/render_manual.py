@@ -37,10 +37,11 @@ def import_glb(path):
     return [o for o in bpy.data.objects if o not in before]
 
 
-def load_kind(kind):
+def load_kind(kind, fuel):
     v = json.load(open(f'{REPO}/Data/Vehicles/{kind}/vehicle.json'))
     for p in v['parts']:
-        if p.get('instead') or p.get('fuel') == 'diesel' or p.get('addon') and not p.get('upgrade'):
+        # (not the parts of a conversion to the other fuel, nor loose add-ons that are not upgrades)
+        if p.get('instead') or (p.get('fuel') and fuel and p.get('fuel') != fuel) or p.get('addon') and not p.get('upgrade'):
             continue
         new = import_glb(f"{REPO}/Data/Vehicles/{kind}/{p['file']}")
         root = bpy.data.objects.new('P_' + p['id'], None)
@@ -86,20 +87,7 @@ def set_mat(pid, m):
         if not len(o.data.materials):
             o.data.materials.append(m)
         for i in range(len(o.data.materials)):
-            o.data.materials[i] = slot_copy(m, i)
-
-
-def slot_copy(m, i):
-    # A copy of the material per slot index: the cut-away's boolean merges equal slots, which would move every
-    # face past the first slot onto the cut colour (whole wings came out red).
-    if i == 0:
-        return m
-    name = f'{m.name}#{i}'
-    c = bpy.data.materials.get(name)
-    if c is None:
-        c = m.copy()
-        c.name = name
-    return c
+            o.data.materials[i] = m
 
 
 def reset_scene():
@@ -114,6 +102,8 @@ def reset_scene():
 
 
 def show(pid, on=True):
+    if pid not in PARTS:
+        return
     PARTS[pid]['root'].hide_render = not on
     for o in PARTS[pid]['meshes']:
         o.hide_render = not on
@@ -126,89 +116,6 @@ def part_of(obj):
             return obj.name[2:]
         obj = obj.parent
     return None
-
-
-CUT = {}
-
-
-def cutaway(tgt, point, width=0.42):
-    """A cut-away: a box from just short of the target out past the camera is taken out of everything in the
-    way (Blender's boolean), the cut faces in the cut colour, so the part shows inside what is round it."""
-    sc = bpy.context.scene
-    cam = sc.camera.location.copy()
-    d = cam - point
-    near = point + d.normalized() * 0.09
-    far = cam + d.normalized() * 0.5
-    mid, length = (near + far) / 2, (far - near).length
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=mid)
-    cutter = bpy.context.active_object
-    cutter.name = '_cutter'
-    cutter.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    cutter.scale = (width, width, length)
-    cutter.data.materials.append(CUT['mat'])
-    cutter.hide_render = True
-    cutter.display_type = 'WIRE'
-    bpy.context.view_layer.update()
-    seg = far - near
-    mods = []
-    for pid, dd in PARTS.items():
-        if pid in tgt or dd['root'].hide_render:
-            continue
-        for o in dd['meshes']:
-            if o.hide_render:
-                continue
-            mn, mx = V((1e9,) * 3), V((-1e9,) * 3)
-            for c in o.bound_box:
-                w = o.matrix_world @ V(c)
-                mn, mx = V(map(min, mn, w)), V(map(max, mx, w))
-            c, r = (mn + mx) / 2, (mx - mn).length / 2
-            t = max(0.0, min(1.0, (c - near).dot(seg) / seg.length_squared))
-            if (near + seg * t - c).length > r + width:
-                continue
-            m = o.modifiers.new('_cut', 'BOOLEAN')
-            m.operation = 'DIFFERENCE'
-            m.object = cutter
-            m.solver = 'EXACT'
-            try:
-                m.material_mode = 'TRANSFER'
-            except Exception:
-                pass
-            mods.append((o, m))
-    # A mesh that is not closed can come out of the boolean turned inside out, filling the cut box itself
-    # (the view becomes a red tunnel). Such a result reaches outside the part's own bounds: drop that cut.
-    bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    keep = []
-    for o, m in mods:
-        # bounds of the mesh as built (o.bound_box already includes the cut, so read the original vertices)
-        mn, mx = V((1e9,) * 3), V((-1e9,) * 3)
-        for v in o.data.vertices:
-            w = o.matrix_world @ v.co
-            mn, mx = V(map(min, mn, w)), V(map(max, mx, w))
-        ev = o.evaluated_get(dg)
-        bad = False
-        try:
-            me = ev.to_mesh()
-            mw = o.matrix_world
-            for v in me.vertices:
-                w = mw @ v.co
-                if any(w[i] < mn[i] - 0.01 or w[i] > mx[i] + 0.01 for i in range(3)):
-                    bad = True
-                    break
-            ev.to_mesh_clear()
-        except Exception:
-            bad = True
-        if bad:
-            o.modifiers.remove(m)
-        else:
-            keep.append((o, m))
-    return cutter, keep
-
-
-def uncut(cutter, mods):
-    for o, m in mods:
-        o.modifiers.remove(m)
-    bpy.data.objects.remove(cutter, do_unlink=True)
 
 
 def clear_view(tgt, point, tries=10):
@@ -382,13 +289,14 @@ CHAPTER_VIEWS = {
         'radiator': (0, -0.95, 0), 'fan': (0, -0.62, 0), 'fanBelt': (0, -0.42, -0.3), 'waterPump': (0, -0.26, 0),
         'thermostat': (0, -0.2, 0.3), 'hoseTop': (0, -0.6, 0.38), 'hoseBottom': (0.3, -0.6, -0.15)}),
     'fuel': dict(base='engine', view=(0.75, -1.2, 0.75), extra=['engine'], drop=['fuelLine', 'tankGauze'], offsets={
-        'carburettor': (0.4, 0, 0.05), 'fuelPump': (0.4, 0, -0.22), 'fuelFilter': (0.35, 0, 0.3),
+        'carburettor': (0.4, 0, 0.05), 'injection': (0.42, 0, 0.0), 'injector*': (0, 0, 0.32), 'fuelPump': (0.4, 0, -0.22), 'fuelFilter': (0.35, 0, 0.3),
         'airFilter': (-0.35, 0, 0.35), 'intakeHose': (-0.12, 0, 0.32)}),
     'ignition': dict(base='engine', view=(-1.0, -1.05, 0.8), extra=['engine'], offsets={
         'coil': (0, 0, 0.4), 'distributor': (-0.3, 0, 0), 'condenser': (-0.48, -0.12, -0.12),
         'points': (-0.46, 0, 0.14), 'rotor': (-0.36, 0, 0.26), 'distCap': (-0.3, 0, 0.42),
-        **_each(['lead0', 'lead1', 'lead2', 'lead3'], (-0.1, 0, 0.5)),
-        **_each(['plug0', 'plug1', 'plug2', 'plug3'], (0, 0, 0.26))}),
+        'lead*': (-0.1, 0, 0.5), 'plug*': (0, 0, 0.26)}),
+    'glow': dict(base='engine', view=(-1.0, -1.05, 0.8), extra=['engine'], offsets={'glow*': (0, 0, 0.3)}),
+    'hitch': dict(where=True, view=(1.1, -1.2, 0.6)),
     'transmission': dict(base='gearbox', view=(1.25, -0.5, 0.45), extra=['gearbox'], offsets={
         'clutch': (0, -0.3, 0), 'releaseBearing': (0, -0.15, 0.0), 'shaft0': (0, -0.25, -0.28),
         'joint0': (0, -0.55, -0.32), 'shaft1': (0, 0.25, -0.28), 'joint1': (0, 0.55, -0.32)}),
@@ -412,20 +320,43 @@ CHAPTER_VIEWS = {
     'wheels': dict(base='axle0', view=(1.3, -0.9, 0.35), only=['axle0', 'drum0', 'wheel0'],
                    offsets={'wheel0': (0.55, 0, 0)}),
 }
-BODY_HIDE = ['lid']
+BODY_HIDE = ['lid', 'bonnetL', 'bonnetR', 'bonnetTop']
+# Sizes against the Scout's, which the offsets above were set on: engine height, wheel height (load_scale).
+SCALE = {'engine': 1.0, 'wheel': 1.0}
+ENGINE_CHAPTERS = ('engine', 'cooling', 'fuel', 'ignition', 'glow', 'transmission')
+
+
+def load_scale():
+    def h(pid):
+        b = PARTS[pid]['spec']['bounds']
+        return b['max'][1] - b['min'][1]
+    if 'engine' in PARTS:
+        SCALE['engine'] = h('engine') / 0.6
+    if 'wheel0' in PARTS:
+        SCALE['wheel'] = h('wheel0') / 0.8
+
+
+def offset_for(cid, pid, offsets):
+    """A part's offset in a chapter's drawing: its own, or its family's ('plug*'), scaled to this vehicle."""
+    k = SCALE['engine'] if cid in ENGINE_CHAPTERS else SCALE['wheel']
+    off = offsets.get(pid)
+    if off is None:
+        stem = pid.rstrip('0123456789')
+        off = offsets.get(stem + '*')
+    return None if off is None else V(off) * k
 
 
 def main(data_path, out_dir, only=''):
     data = json.load(open(data_path))
     os.makedirs(out_dir, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    load_kind(data['kind'])
+    load_kind(data['kind'], data.get('fuel', ''))
+    load_scale()
     setup()
     pale = mat('pale', (0.80, 0.79, 0.76), rough=0.9)
     paper = mat('paper', (0.97, 0.96, 0.93), rough=1.0)
     orange = mat('di_orange', (0.95, 0.33, 0.04), rough=0.45, emit=0.9)
     hold = mat('hold', (0, 0, 0), holdout=True)
-    CUT['mat'] = mat('di_cut', (0.42, 0.09, 0.06), rough=0.8)
     callouts = {}
     co_path = os.path.join(out_dir, 'callouts.json')
     if os.path.exists(co_path):
@@ -460,14 +391,18 @@ def main(data_path, out_dir, only=''):
     # Chapters.
     for ch in data['chapters']:
         cid = ch['id']
-        cv = CHAPTER_VIEWS.get(cid, {})
+        cv = dict(CHAPTER_VIEWS.get(cid, {}))
         ids = [p for j in ch['jobs'] for p in jobs[j]['parts'] if p in PARTS]
+        if not ids:
+            continue
+        if not cv or (not cv.get('where') and cv.get('base') not in PARTS):
+            cv = dict(where=True, view=cv.get('view', (1.0, -1.15, 0.75)))   # (no part to draw it apart round)
         if want('ch_'):
             reset_scene()
             for p in BODY_HIDE:
                 show(p, False)
             under = cid in ('axles', 'brakes', 'steering', 'wheels', 'transmission')
-            view, region = (UNDER, ids) if under else ((1.0, -1.1, 0.9), ids + ['engine'])
+            view, region = (UNDER, ids) if under else ((1.0, -1.1, 0.9), ids + [p for p in ['engine'] if p in PARTS])
             below = bpy.data.objects.get('below')
             if below is None:
                 below = bpy.data.objects.new('below', bpy.data.lights.new('below', 'SUN'))
@@ -490,19 +425,28 @@ def main(data_path, out_dir, only=''):
                 shown_ids = ids
             else:
                 base = cv['base']
-                show_ids = cv.get('only') or ([p for p in ids if p not in cv.get('drop', [])] + cv.get('extra', []))
+                show_ids = [p for p in cv['only'] if p in PARTS] if cv.get('only') else \
+                    ([p for p in ids if p not in cv.get('drop', [])] + [p for p in cv.get('extra', []) if p in PARTS])
                 show_ids = list(dict.fromkeys(show_ids))
                 for p in PARTS:
                     show(p, p in show_ids)
                 homes = {p: centre(p).copy() for p in show_ids}
-                for p, off in cv['offsets'].items():
-                    if p in PARTS:
-                        PARTS[p]['root'].location += V(off)
+                bc = centre(base).copy()
+                for p in show_ids:
+                    if p == base:
+                        continue
+                    off = offset_for(cid, p, cv['offsets'])
+                    if off is None and p in ids:   # (not set by hand: straight out from the middle of the base)
+                        d = centre(p) - bc
+                        off = d.normalized() * 0.35 * SCALE['engine' if cid in ENGINE_CHAPTERS else 'wheel'] if d.length > 1e-3 else V((0, 0, 0.3))
+                    if off is not None:
+                        PARTS[p]['root'].location += off
                 aim(show_ids, cv['view'], lens=50)
                 shown_ids = show_ids
             callouts[cid] = {}
             for p in shown_ids:
                 pt = project(p)
+                # a part drawn apart also gets where it sits when fitted: the book joins the two with a dashed line
                 if not cv.get('where') and p in homes and (centre(p) - homes[p]).length > 0.02:
                     sc = bpy.context.scene
                     h = world_to_camera_view(sc, sc.camera, homes[p])
@@ -536,26 +480,27 @@ def main(data_path, out_dir, only=''):
             # parts that must come off first and sit close by are left off the picture, as they would be
             for bj in j['before']:
                 for p in jobs[bj['job']]['parts']:
-                    if p in PARTS and (centre(p) - tc).length < 0.7 and jid != 'engine':
+                    if p in PARTS and (centre(p) - tc).length < 0.7 * SCALE['wheel'] and jid != 'engine':
                         show(p, False)
-            low = tc.z < 0.6 and not j['bonnet']
-            low = tc.z < 0.6 and not j['bonnet']
+            low = tc.z < 0.6 * SCALE['wheel'] and not j['bonnet']
+            if not low:
+                for p in ('wingL', 'wingR', 'innerWingL', 'innerWingR'):
+                    if p in PARTS:
+                        show(p, False)
             side = 1.0 if tc.x > 0.12 else (-1.0 if tc.x < -0.12 else 0.75)
             view = (side * 1.1, -0.9, -0.6) if low else (side * 1.0, -1.0, 1.1)
             below.data.energy = 2.0 if low else 0.0
             freestyle(True, 0.7, (0.35, 0.33, 0.3))
             mn, mx = bbox(focus)
-            half = V((0.5, 0.5, 0.4))
+            half = V((0.5, 0.5, 0.4)) * SCALE['wheel']
             if j['id'] in ('engine', 'gearbox', 'axles', 'springs', 'shafts', 'wheels', 'drums', 'shoes', 'hubs', 'dampers', 'shackles', 'brakeHoses', 'halfShafts'):
-                half = V((0.35, 0.35, 0.3))
+                half = V((0.35, 0.35, 0.3)) * SCALE['wheel']
             lo, hi = V(map(min, mn, tc - half)), V(map(max, mx, tc + half))
             BOX['lo'], BOX['hi'] = lo, hi
             aim(['_box'], view, res=(760, 500), lens=40, fill=1.0)
-            cutter, mods = cutaway(tgt, tc)
             for f in focus:
                 clear_view(tgt, centre(f))
             render(f'{out_dir}/job_{jid}.png')
-            uncut(cutter, mods)
 
     # Tools.
     if want('tool_'):

@@ -151,26 +151,31 @@ def main(root):
     name = data['name']
     sim = data['sim']
     torque = data['sim']['torque']
-    peak = max(torque, key=lambda t: t[1])
+    peak = max(torque, key=lambda t: t[1]) if torque else (0, 0)
+    trailer, tracked, fuel = data.get('trailer'), data.get('tracked'), data.get('fuel', '')
+    about = re.sub(r'\s*\(.*?\)', '', data.get('about', name).split(':', 1)[-1]).strip()
+    short = 'trailer' if trailer else name.split()[-1]
+    It = 'The ' + short          # "The Scout", "The trailer"
+    wheel_job = next((j for j in jobs.values() if j['id'] == 'wheels'), None)
+    code = ''.join(w[0] for w in name.split()[:2]).upper()
 
     # ---------------------------------------------------------------- front matter
     cover = pic('cover', bg=None, fmt='png', margin=0.02)
     add('', '', brk=True, anchor='cover', cls='cover')
     add('', f'''<div class="title-page">
-      <p class="series">Dead Iron shed manuals &middot; sample</p>
+      <p class="series">Dead Iron shed manuals</p>
       <h1>{E(name)}</h1>
-      <p class="sub">Taking it apart, putting it right and making it better: every working part of the light
-      four-by-four with the petrol four, chapter by chapter.</p>
+      <p class="sub">Taking it apart, putting it right and making it better: every working part of the {E(about)}{(" with " + E(data["engineWords"])) if not trailer and data.get("engineWords") else ""}, chapter by chapter.</p>
       {figure("side", "The left side, drawn from the parts the game builds it from.", "plain")}
       <dl class="imprint"><div><dt>Covers</dt><dd>{len(jobs)} jobs on {sum(len(j["parts"]) for j in jobs.values())} parts, {data["faultCount"]} faults, {len(data["upgrades"])} upgrades</dd></div>
-      <div><dt>Leaves out</dt><dd>Body panels: doors, wings, bonnet, roof and screen</dd></div>
-      <div><dt>Written from</dt><dd>The truck's own parts register, torque rules and fault charts</dd></div></dl>
+      <div><dt>Leaves out</dt><dd>Body panels{": doors, wings, bonnet, roof and screen" if not trailer else ": floor, sides, roof and doors"}</dd></div>
+      <div><dt>Written from</dt><dd>Its own parts register, torque rules and fault charts</dd></div></dl>
     </div>''', brk=True, anchor='title')
 
     # Contents (filled with page numbers once the book is laid out)
     toc = ['<h2 class="ch-h">Contents</h2><ol class="toc">']
-    front = [('using', 'Using this book'), ('glance', 'The Scout at a glance'), ('tools', 'Tools for the job'),
-             ('torque', 'Torque settings'), ('lifting', 'Lifting and holding the truck'), ('servicing', 'Routine servicing')]
+    front = [('using', 'Using this book'), ('glance', f'{It} at a glance'), ('tools', 'Tools for the job'),
+             ('torque', 'Torque settings'), ('lifting', 'Lifting and holding it'), ('servicing', 'Routine servicing')]
     for a, t in front:
         toc.append(f'<li class="toc-front"><a data-goto="{a}">{t}</a><span class="pg" data-pg="{a}"></span></li>')
     for ch in chapters:
@@ -181,8 +186,9 @@ def main(root):
             toc.append(f'<li class="toc-job"><a data-goto="job-{jid}"><b>{j["number"]}</b> {E(j["title"])}</a>'
                        f'<span class="pg" data-pg="job-{jid}"></span></li>')
     n = len(chapters)
-    for a, t in (('ch-faults', 'Fault finding'), ('ch-upgrades', 'Upgrades'), ('ch-diesel', 'Diesel conversion'),
-                 ('manifest', 'Parts manifest'), ('index', 'Parts index')):
+    tail = [('ch-faults', 'Fault finding'), ('ch-upgrades', 'Upgrades')] + ([('ch-diesel', 'Diesel conversion')] if data['diesel'] else []) \
+        + [('manifest', 'Parts manifest'), ('index', 'Parts index')]
+    for a, t in tail:
         n += 1
         toc.append(f'<li class="toc-ch"><a data-goto="{a}"><b>{n}</b> {t}</a><span class="pg" data-pg="{a}"></span></li>')
     toc.append('</ol>')
@@ -210,26 +216,35 @@ def main(root):
       <tr><td>{kbd("2")}</td><td>Torque wrench: hold left mouse on a green ring to undo a bolt; hold right mouse on an amber ring to do it up. The mouse wheel sets the torque; it beeps when it gets there.</td></tr>
       <tr><td>{kbd("3")}</td><td>Screwdriver: the same, for screws.</td></tr>
       <tr><td>{kbd("4")}</td><td>Jack: {kbd("E")} sets it under the truck or takes it away; hold left mouse to pump up, right mouse to let down.</td></tr>
-      <tr><td>{kbd("E")}</td><td>Takes hold of the engine crane or lets go. Mouse wheel up pumps the boom; left click on the hook hooks a lifting eye.</td></tr>
+      <tr><td>{kbd("1")}</td><td>Engine crane: left click its handle to take hold, left click elsewhere to let go. Mouse wheel up pumps the boom; left click on the hook hooks a lifting eye.</td></tr>
       </table><p class="small">Rings round the bolts: <b class="g">green</b> can be undone now, <b class="a">amber</b> is out and can go back, <b class="r">red</b> is in but slack (short of 90 % of its torque): it rattles until pulled up.</p></div>''')
 
     # At a glance
-    add('', '<h2 class="ch-h">The Scout at a glance</h2>', brk=True, anchor='glance', keep=True)
+    add('', f'<h2 class="ch-h">{It} at a glance</h2>', brk=True, anchor='glance', keep=True)
     add('', figure('hero', f'The {E(name)} as it leaves the works.', 'wide'))
-    gears = [g for g in sim['gears']['gears'] if g > 0]
-    wb = round(sim['axles']['rear']['z'] - sim['axles']['front']['z'], 2)
-    track = round(sim['axles']['front']['halfTrack'] * 2, 2)
-    add('', f'''<table class="spec">
-      <tr><th>Engine</th><td>Petrol four, 3.4 litre, carburettor and coil ignition. {peak[1]} Nm at {peak[0]} rpm; ticks over at {sim["idle"]} rpm, runs out at {sim["maxRpm"]} rpm</td></tr>
-      <tr><th>Gearbox</th><td>{len(gears)} forward and reverse, low range ({sim["gears"]["lowRange"]}:1), axles {sim["gears"]["axle"]}:1. Four-wheel drive, front diff lock</td></tr>
-      <tr><th>Electrics</th><td>24 volt, two batteries, dynamo and control box</td></tr>
-      <tr><th>Brakes</th><td>Drums all round, hydraulic, with a hand brake on the rear</td></tr>
-      <tr><th>Steering</th><td>Steering box, {sim["steering"]["turns"]} turns lock to lock, {sim["steering"]["maxDeg"]}&deg; at the wheels</td></tr>
-      <tr><th>Size</th><td>Wheelbase {wb} m, track {track} m, wheels {round(data["wheelRadius"]*2,2)} m across</td></tr>
-      <tr><th>Weight</th><td>{data["mass"]:,} kg as it comes; {data["allowance"]} kg of upgrades on top</td></tr>
-      <tr><th>Fuel tank</th><td>{sim["fuel"]} litres</td></tr>
-      <tr><th>Parts</th><td>{data["partCount"]} places a part comes off, {len(data["upgrades"])} of them for upgrades</td></tr>
-      </table>''')
+    rows = []
+    if not trailer:
+        gears = [g for g in sim['gears']['gears'] if g > 0]
+        kit = 'carburettor and coil ignition' if fuel == 'petrol' else 'injection pump and glow plugs'
+        Eng = data['engineWords'][4:] if data['engineWords'].startswith('the ') else data['engineWords']
+        rows.append(('Engine', f'{E(Eng[0].upper() + Eng[1:])}, {kit}. {peak[1]} Nm at {peak[0]} rpm; ticks over at {sim["idle"]} rpm, runs out at {sim["maxRpm"]} rpm'))
+        if not tracked:
+            rows.append(('Gearbox', f'{len(gears)} forward and reverse, low range ({sim["gears"]["lowRange"]}:1), axles {sim["gears"]["axle"]}:1'))
+        volts = 24 if max(sim['volts']) > 20 else 12
+        rows.append(('Electrics', f'{volts} volt, {"dynamo and control box" if any(j["id"] == "charging" for j in jobs.values()) else "batteries and starter"}'))
+    if data.get('axleCount'):
+        rows.append(('Axles', f'{data["axleCount"]}, on leaf springs'))
+    if any(j['id'] == 'drums' for j in jobs.values()):
+        rows.append(('Brakes', 'Drums all round, hydraulic, with a hand brake on the rear'))
+    if any(j['id'] == 'steeringBox' for j in jobs.values()):
+        rows.append(('Steering', f'Steering box, {sim["steering"]["turns"]} turns lock to lock, {sim["steering"]["maxDeg"]}&deg; at the wheels'))
+    if not tracked and data.get('wheelRadius'):
+        rows.append(('Wheels', f'{data["wheels"] if isinstance(data["wheels"], int) else len(data["wheels"])}, {round(data["wheelRadius"]*2,2)} m across'))
+    rows.append(('Weight', f'{data["mass"]:,} kg as it comes' + (f'; {data["allowance"]} kg of upgrades on top' if data.get('allowance') else '')))
+    if not trailer:
+        rows.append(('Fuel tank', f'{sim["fuel"]} litres of {fuel or "diesel"}'))
+    rows.append(('Parts', f'{data["partCount"]} places a part comes off, {len(data["upgrades"])} of them for upgrades'))
+    add('', '<table class="spec">' + ''.join(f'<tr><th>{a}</th><td>{b}</td></tr>' for a, b in rows) + '</table>')
 
     # Tools
     add('', '<h2 class="ch-h">Tools for the job</h2>', brk=True, anchor='tools', keep=True)
@@ -251,15 +266,15 @@ def main(root):
     add('', '<p class="small">Screws and parts held by hand have no torque figure: the screwdriver seats them.</p>')
 
     # Lifting
-    add('', '<h2 class="ch-h">Lifting and holding the truck</h2>', brk=True, anchor='lifting', keep=True)
+    add('', '<h2 class="ch-h">Lifting and holding it</h2>', brk=True, anchor='lifting', keep=True)
     add('', f'''<p class="lede">A wheel only comes off with its corner jacked clear, and nothing over 150 kg comes off in your hands.</p>
       <h4>Jacking a corner</h4><ol class="steps"><li>Jack ({kbd("4")}) in hand, look at the axle end just inboard of the tyre and press {kbd("E")} to set it.</li>
-      <li>Hold left mouse to pump. The wheel is clear when it carries next to nothing.</li><li>Undo the five wheel nuts with the torque wrench ({kbd("2")}) and lift the wheel off: 25 kg, both hands.</li>
+      <li>Hold left mouse to pump. The wheel is clear when it carries next to nothing.</li><li>Undo the {wheel_job["bolts"] if wheel_job else 5} wheel nuts with the torque wrench ({kbd("2")}) and lift the wheel off: {wheel_job["mass"] if wheel_job else 25:g} kg{", both hands" if wheel_job and wheel_job["twoHands"] else ""}{" (over 150 kg: the engine crane takes it)" if wheel_job and wheel_job["crane"] else ""}.</li>
       <li>Back on: nuts to 350 Nm, then hold right mouse to let the jack down and {kbd("E")} to take it away.</li></ol>
       <h4>Other places to jack</h4><p>Under the middle of each axle, and under each sill behind the front wheel or ahead of the back one.</p>
-      <h4>The engine crane</h4><ol class="steps"><li>Push the crane up to the truck by its handle ({kbd("E")} takes hold, {kbd("E")} again lets go).</li>
+      <h4>The engine crane</h4><ol class="steps"><li>Left click the crane's handle to take hold and push it up; left click anywhere else lets go.</li>
       <li>Mouse wheel up pumps the boom a stroke at a time; down lets it back.</li>
-      <li>Left click the hook onto the part's lifting eye. The engine and gearbox each have one on top.</li>
+      <li>Look at the hook and left click to hook the part's lifting eye. The engine and gearbox each have one on top.</li>
       <li>Pump up, then wheel the crane back with the part hanging. Lower it to the floor or a stand.</li></ol>''')
 
     # Servicing
@@ -365,7 +380,7 @@ def main(root):
               <div><dt>Torque</dt><dd class="nm">{str(j["torque"]) + " Nm" if j["torque"] else "&ndash;"}</dd></div>
               <div><dt>Weight</dt><dd>{j["mass"]:g} kg</dd></div></dl>''',
                 brk=True, anchor='job-' + jid, keep=True)
-            add(cid, figure('job_' + jid, f'Fig. {j["number"]} &nbsp;Where it sits, cut away to show it.', 'loc'))
+            add(cid, figure('job_' + jid, f'Fig. {j["number"]} &nbsp;Where it sits.', 'loc'))
             if j['about']:
                 add(cid, f'<p class="about">{E(j["about"])}</p>')
             add(cid, '<h4>Taking it off</h4>', keep=True)
@@ -395,6 +410,12 @@ def main(root):
         sus = ''.join(f'<li>{E(x["name"])} &rarr; {jref(x["job"]) if x["job"] in jobs else ""}</li>' for x in s['suspects'])
         add('faults', f'<p class="lbl">Likely culprits</p><ul class="culprits">{sus}</ul>')
 
+    if data.get('otherFaults'):
+        add('faults', '<h3 class="sym">Put right where they are</h3><p>Faults that need no part off: found by their signs and mended in place.</p>', brk=True, keep=True)
+        for f in data['otherFaults']:
+            add('faults', f'''<div class="fault"><h5>{E(f["name"])}</h5><p class="does">{E(f["symptom"])}</p>
+              <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''')
+
     # ---------------------------------------------------------------- upgrades
     nch += 1
     add('upgrades', f'''<div class="ch-open"><span class="ch-no">{nch}</span><h2>Upgrades</h2>
@@ -420,24 +441,25 @@ def main(root):
               <p>{E(u["about"])}</p><p class="small">Fits at the {E(u["point"])}{(" &middot; " + str(u["bolts"]) + " bolts at " + str(u["torque"]) + " Nm") if u["torque"] else ""}</p></div>''')
 
     if data.get('upgradeFaults'):
-        add('upgrades', '<h3 class="sym">When an upgrade goes wrong</h3><p>Winches, the power take-off and other fitted kit have faults of their own.</p>', brk=True, keep=True)
+        add('upgrades', '<h3 class="sym">When fitted kit goes wrong</h3><p>Winches, cranes, the power take-off and other fitted kit have faults of their own.</p>', brk=True, keep=True)
         for f in data['upgradeFaults']:
             add('upgrades', f'''<div class="fault"><h5>{E(f["name"])}</h5><p class="does">{E(f["symptom"])}</p>
               <p class="lbl">Putting it right</p><ol class="fix">{"".join(f"<li>{E(x)}</li>" for x in f["steps"])}</ol></div>''')
 
     # ---------------------------------------------------------------- diesel
-    nch += 1
-    add('diesel', f'''<div class="ch-open"><span class="ch-no">{nch}</span><h2>Diesel conversion</h2>
-      <p>The Scout's bay takes the diesel four it was first built with. Swap the engine and the parts that go with each fuel,
-      and it pulls like a diesel. Any time, on any Scout you own; a contract pays for doing it.</p></div>''', brk=True, anchor='ch-diesel')
-    rows = ''.join(f'<tr><td>{E(d["label"])}</td><td>{E(", ".join(d["instead"]))}</td><td>{d["bolts"]}</td><td class="nm">{d["torque"]}</td><td class="kg">{d["mass"]:g}</td></tr>'
-                   for d in data['diesel'])
-    add('diesel', f'<table class="manifest"><tr><th>Diesel part</th><th>In place of</th><th>Bolts</th><th>Nm</th><th>kg</th></tr>{rows}</table>')
-    add('diesel', f'''<h4>The order of work</h4><ol class="steps"><li>Take the petrol engine out ({jref("engine")}).</li>
-      <li>Crane the diesel in and bolt it down at 120 Nm.</li><li>Fit the injection pump where the carburettor went, a glow plug in each hole, and the diesel lift pump and filter.</li>
-      <li>Put back the fittings both engines share: dynamo, fan, belt, water pump, hoses, sump and filter.</li>
-      <li>Fill the tank with diesel and bleed the fuel system (see Air in the fuel line, {jref("fuelFilter")}).</li></ol>
-      <p class="small">A part for the other fuel won't go on: a spark plug won't go in the diesel, nor the carburettor on it.</p>''')
+    if data['diesel']:
+        nch += 1
+        add('diesel', f'''<div class="ch-open"><span class="ch-no">{nch}</span><h2>Diesel conversion</h2>
+          <p>The Scout's bay takes the diesel four it was first built with. Swap the engine and the parts that go with each fuel,
+          and it pulls like a diesel. Any time, on any Scout you own; a contract pays for doing it.</p></div>''', brk=True, anchor='ch-diesel')
+        rows = ''.join(f'<tr><td>{E(d["label"])}</td><td>{E(", ".join(d["instead"]))}</td><td>{d["bolts"]}</td><td class="nm">{d["torque"]}</td><td class="kg">{d["mass"]:g}</td></tr>'
+                       for d in data['diesel'])
+        add('diesel', f'<table class="manifest"><tr><th>Diesel part</th><th>In place of</th><th>Bolts</th><th>Nm</th><th>kg</th></tr>{rows}</table>')
+        add('diesel', f'''<h4>The order of work</h4><ol class="steps"><li>Take the petrol engine out ({jref("engine")}).</li>
+          <li>Crane the diesel in and bolt it down at 120 Nm.</li><li>Fit the injection pump where the carburettor went, a glow plug in each hole, and the diesel lift pump and filter.</li>
+          <li>Put back the fittings both engines share: dynamo, fan, belt, water pump, hoses, sump and filter.</li>
+          <li>Fill the tank with diesel and bleed the fuel system (see Air in the fuel line, {jref("fuelFilter")}).</li></ol>
+          <p class="small">A part for the other fuel won't go on: a spark plug won't go in the diesel, nor the carburettor on it.</p>''')
 
     # ---------------------------------------------------------------- parts manifest
     man = data.get('manifest', [])
@@ -490,6 +512,7 @@ def main(root):
             .replace('/*TABS*/{}', json.dumps(chapter_tabs))
             .replace('/*TITLES*/{}', json.dumps(chapter_titles))
             .replace('{{NAME}}', E(name))
+            .replace('{{CODE}}', E(code))
             .replace('{{COVER}}', cover['src'] if cover else ''))
     with open(os.path.join(out, 'index.html'), 'w') as f:
         f.write(page)
