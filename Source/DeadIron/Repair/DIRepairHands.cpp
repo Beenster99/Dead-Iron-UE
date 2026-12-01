@@ -275,6 +275,29 @@ void UDIRepairHands::Local(float Dt)
 	// The jack only works on her (a loose part goes in the press or under the ram).
 	if (bJack && Target.Loose.IsValid()) At = EAt::None;
 	if (Held && At == EAt::Press) At = EAt::PressLay;
+	// Looking at a dent's mark is looking at the dent: one on a panel's very edge (the top of a door frame)
+	// can sit where the look slips past the metal to what's behind. The mark nearest the look, within half
+	// its size of it and no further than the thing the look met, is the one you mean.
+	if (bHammer && At != EAt::Dent && At != EAt::Press && At != EAt::PressLay)
+	{
+		const FMark* Best = nullptr;
+		double BestGap = 0;
+		for (const FMark& M : Marks)
+		{
+			double Along = 0;
+			const double Gap = RayGap(Eye, Dir, M.At, Along);
+			if (Along <= 0 || Along > Reach || Along > AimDist + 20.0 || Gap > M.Radius * 0.5) continue;
+			if (!Best || Gap < BestGap) Best = &M, BestGap = Gap;
+		}
+		if (Best && Best->Of.IsSet() && HasDents(Best->Of.Finish()))
+		{
+			At = EAt::Dent;
+			Target = Best->Of;
+			HitWorld = Best->At;
+			AimDist = float(FMath::Max(1.0, FVector::DotProduct(Best->At - Eye, Dir)));
+			LookNote.Reset();
+		}
+	}
 	if (bHammer)
 	{
 		MarksWait -= Dt;
@@ -420,7 +443,7 @@ void UDIRepairHands::FindMarks()
 				if (T->GetOwner()) Trucks.Add(T->GetOwner());
 	Q.AddIgnoredActors(Trucks);
 	const DeadIronSim::V3 AimP = Target.IsSet() && At == EAt::Dent ? DIRepair::PartPoint(Target.Kind(), Target.Mesh(), HitWorld) : DeadIronSim::V3();
-	auto Add = [&](FName Kind, const UStaticMeshComponent* C, const FDIPartFinish& F, bool bAimedPart, const AActor* Ignore) {
+	auto Add = [&](FName Kind, const UStaticMeshComponent* C, const FDIPartFinish& F, bool bAimedPart, const AActor* Ignore, const DIRepair::FTarget& Of) {
 		if (!ADITruck::PartShown(C)) return;
 		const DeadIronWorkshop::PartFinish Sim = bAimedPart ? F.ToSim() : DeadIronWorkshop::PartFinish();
 		const int32 Aimed = bAimedPart ? DeadIronRepair::DentAt(Sim, AimP) : -1;
@@ -444,6 +467,7 @@ void UDIRepairHands::FindMarks()
 			M.Radius = FMath::Max(5.f, D.R * 100.f * 0.85f);
 			M.Share = float(DeadIronRepair::DentShare(D.Depth));
 			M.bAimed = Aimed == I;
+			M.Of = Of;
 			Marks.Add(M);
 		}
 	};
@@ -456,13 +480,18 @@ void UDIRepairHands::FindMarks()
 			{
 				const FDIPartFinish* F = T->IsGone(P) ? nullptr : T->FinishOf(P);
 				if (!HasDents(F)) continue;
-				Add(T->Kind(), T->MeshOf(P), *F, Target.Truck.Get() == T && Target.Part == P, nullptr);
+				DIRepair::FTarget Of;
+				Of.Truck = const_cast<UDITeardownComponent*>(T);
+				Of.Part = P;
+				Add(T->Kind(), T->MeshOf(P), *F, Target.Truck.Get() == T && Target.Part == P, nullptr, Of);
 			}
 		}
 	for (TActorIterator<ADILoosePart> It(W); It; ++It)
 	{
 		if (FVector::DistSquared(It->GetActorLocation(), Eye) > FMath::Square(MarkReach + 200.0) || !HasDents(&It->Finish())) continue;
-		Add(It->Kind(), It->MeshComponent(), It->Finish(), Target.Loose.Get() == *It, *It);
+		DIRepair::FTarget Of;
+		Of.Loose = *It;
+		Add(It->Kind(), It->MeshComponent(), It->Finish(), Target.Loose.Get() == *It, *It, Of);
 	}
 }
 
