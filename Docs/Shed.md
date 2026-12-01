@@ -117,7 +117,7 @@ board is within 30 m of the start (Docs/Spawn.md).
 The person's ask (2026-11-28): "the shed needs a light switch for when its dark". `light_switch` (our own
 model: a galvanised surface box, a grey plate and black rocker, its conduit up the wall; tagged
 `DILightSwitch`) is on the west wall just inside the open front (x -1166.5, y 790, 1.25 m up), by the
-starts; the estate's shed has it too. The lamps are the spot lights `ue_shed.py` hangs under the hanging
+starts; the estate's shed has it too. The lamps are the spot lights `ue_shed.py` hangs under the high-bay
 lamps, tagged `DIShedLamp`.
 
 | Code | What |

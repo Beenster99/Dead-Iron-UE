@@ -67,7 +67,7 @@ and `machines.json` (the fault threads'). Each has `symptoms`, `checks` and `sus
 | | Fields |
 |---|---|
 | symptom | `id` (kebab-case), `title` (the player's words), `say`, `order` (core 10-90, engine 100-199, leaks 200-249, running gear 300-399, machines 500-599), `needs` |
-| check | `id`, `ask` (what to do), `why` (the "why we ask" line), `tool` (a kit item id or ""), `where` (the slot or place the board points at), `order`, `needs`, `answers` (2-6: `id`, `say`, exactly one `ok`: a sound truck's) |
+| check | `id`, `ask` (what to do), `short` (the chart's few words, at most 26 letters: "Volts at rest?"), `why` (the "why we ask" line), `tool` (a kit item id or ""), `where` (the slot or place the board points at), `order`, `needs`, `answers` (2-6: `id`, `say`, exactly one `ok`: a sound truck's; an optional `short` for the arrow, else `say` up to its first colon, comma or bracket, at most 22 letters) |
 | suspect | `fault` (Sim/Fix's id), `symptoms`, `part` (what the part does), `needs`, `expect`, `comesAndGoes` |
 
 `expect` maps a check to every answer the fault can give there; a check left out means the fault gives
@@ -109,10 +109,12 @@ Suspects' names are their Fix/Diagnosis rows' (`Name`), which keep their `## ` h
 ### The board in the shed (stage D1)
 
 **The models** (Blender scripts, committed with their .glb; no engine shapes): the whiteboard,
-`Tools/diagnosis/blender_board.py` → `Data/Diagnosis/Models/fault_board.glb` (1.5 x 1.0 m white enamel in a
-brushed aluminium frame, grey corner caps, a navy header strip, a pen tray with three markers and an eraser,
-two wall brackets, and a steel hook on the wall at its right). It is a shed prop (`fault_board`, set
-`diagnosis` in `Tools/shed/make_layout.py`), placed on the yard shed's west wall in `Data/Shed/layout.json`
+`Tools/diagnosis/blender_board.py` → `Data/Diagnosis/Models/fault_board.glb` (2.4 x 1.5 m white enamel in a
+brushed aluminium frame, grey corner caps, a pen tray with three markers and an eraser, three wall brackets,
+and a steel hook on the wall at its right, 39 cm above its foot). It is a shed prop (`fault_board`, set
+`diagnosis` in `Tools/shed/make_layout.py`), placed on the yard shed's back wall behind bay 2 (the person,
+1 Dec 2026: "bigger and on the wall behind Bay 2"; its foot 1.15 m up, over the drums; the pressure washer moved
+along to bay 1's end of the wall) in `Data/Shed/layout.json`
 (tag `DIDiagnosisBoard`; the estate inherits the yard's shed) and imported by `Tools/shed/ue_shed.py`. The
 clipboard is a kit thing, `clipboard` in `Data/Kit/items.json` (equipment, small, actor
 `Diagnosis/DIClipboard`), modelled with the hand tools (`Tools/tools/blender_hand_tools.py build_clipboard`:
@@ -120,7 +122,7 @@ hardboard, a printed job card, spring clip, pencil and a moulded carry handle it
 hold in `HOLDS`, its view in `Sim/Avatar/ToolGrip`, checked by grip_test).
 
 **The board's state** (`Sim/Diagnosis/Board.h`, plain C++, `SimTest/Diagnosis/board_test`): the bay the
-drop-down points at (1-4; bay 3 is the truck bay over the pit, 1 and 2 west of it, 4 east), guided or whole
+drop-down points at (1-4 left to right as you walk in; bay 2 is the truck bay over the pit, 1 east of it, 3 and 4 west), guided or whole
 chart, a card for every truck that has had one (kept under her name, so it follows her between bays and onto
 the clipboard), and the casebook (the last 200 faults put right: kind, symptom, fault, who worked it, how
 many answers and how many of them by tests). It changes only by one-line commands (`bay`, `mode`,
@@ -134,9 +136,8 @@ whole board as text.
   (`HostTestAnswer`, D2), saves it (section `diagnosis`) and sends it as text in `ADIDiagnosisState` (with the
   host's name for each truck, since a guest's copy has its own). It finds the truck in a bay from the
   `DITruckBay` actor (bays 3 m wide side by side), and hangs the clipboard on the hook at the start.
-- `ADIDiagnosisBoardView` writes on the whiteboard, on every machine: FAULT FINDING and `[ BAY n v ]` on the
-  header, then the bay's truck and what she does, the question being asked or what was found, the answers
-  so far with who gave them, and what is still suspected.
+- `ADIDiagnosisBoardView` draws on the whiteboard, on every machine: the card of the truck in the bay as a
+  flow chart ("The flow chart on the board" below).
 - `UDIDiagnosisHands` (every character): looking at the board within 2.6 m, Interact (left mouse or E, pad A)
   opens `SDIDiagnosisPanel`; with the clipboard in hand within 6 m of a truck (away from the board) it opens
   her card instead (the press doesn't also put the clipboard down). The host takes a command only from a
@@ -149,7 +150,7 @@ whole board as text.
 - `ADIClipboard`: put down within 70 cm of the hook, it hangs itself back on it.
 
 **The check:** `Tools/diagnosis/diagnosis_test.ps1` (two copies, `-DIDiagnosisTest=host|guest`,
-`Diagnosis/DIDiagnosisTest.h`): the two work a flat-battery card on the Ranger in bay 3, a question each in
+`Diagnosis/DIDiagnosisTest.h`): the two work a flat-battery card on the Ranger in bay 2, a question each in
 turn, both see it found, then the casebook, the save, the clipboard's card by the truck and the clipboard
 back on its hook.
 
@@ -183,6 +184,46 @@ the host's half of `diagnosis_test.ps1` flattens the Ranger's batteries, begins 
 her terminals, a hand on her starter and one crank find the flat batteries with nothing typed
 (`diag:tests-wrote`, `diag:found-by-tests`).
 
+### The flow chart on the board
+
+Asked for by the person on 1 Dec 2026: "show a flow diagram for the fault resolution, not just a list of
+questions. once we have worked through the questions and we have diagnosed the problem it would be great if
+it pointed to the right page in the Haynes manual to help us to fix it. It could also tell us what to do on
+the board. Take some of the graphics styling from the Haynes manual".
+
+**The layout** (`Sim/Diagnosis/Flow.h`, plain C++, `SimTest/Diagnosis/flow_test`): `BuildFlow` lays a card
+out on a grid. Down the middle: what she does (with how many suspects), then each question answered as a
+diamond (its `short` words, who answered or "tested by"), the answer given written on the arrow down (the
+answer's short words), and what that answer ruled out in a grey note to its right. More than six answers
+fold the earliest into one box ("4 earlier answers"), so a card never runs past 12 rows. Then where the
+card is now:
+
+- **asking:** the question to answer now, lit, with where on her it's done ("at her fuel filter"), and an
+  arrow for each answer to what it would leave: "Found: ...", "2 left: ...", "Only one left" or "Nothing fits";
+- **found** (or **likeliest first**, when no one fault fits): the fault boxed and lit, a cloth-green tab
+  beside it with her workshop manual's page (`ManualFor` reads `Data/Manuals/<kind>/pages.json` "faults",
+  the page's own heading from its "heads"; Docs/Manuals.md), and four numbered steps under it
+  (`FixSteps`): turn to the page (or look it up in her manual) on the shelf on the west wall, put the part
+  right, press Fixed it on the board, try her again;
+- **stuck** (nothing fits, or tests that can't part the last few): a red box saying so.
+
+flow_test lays out every stage of a flat-battery card answered as the truck shows, a long card, and every
+symptom walked by its worst answers (one box to a cell, every arrow between boxes, exactly one lit), and
+checks every check's `short` fits.
+
+**The drawing** (`Diagnosis/SDIFlowChart`, Slate, `UDIDiagnosisSubsystem::SheetOf`): in the manuals' look
+("The look" in Docs/Manuals.md): a cloth-green header bar with FAULT FINDING in foil and the bay tab, an
+orange rule under it, condensed capitals for headings, ink on paper, and one spot orange for where the team
+is (the lit box, with a NOW tag) and the step numbers; green for a fault an answer would find, amber for
+some left, red for nothing fits; a key along the foot. On the whiteboard it is a world-space widget
+component on the face (1880 x 1150 pixels, 2.32 x 1.42 m, 1.5 mm proud of the enamel), redrawn only when
+the board's card changes (a manual redraw), so it costs nothing a frame. The panel up close shows the same
+chart over the question's buttons, and, once a fault is named, the page and the numbered steps.
+`Written()` gives every word drawn, which diagnosis_test reads.
+
+The game reads the page itself until the manual reader's `UDIManualHands::OpenAt` is in; then the panel gets
+an "Open the manual at page N" button.
+
 ### Learning and depth (stage D6)
 
 - **Why we ask:** every check carries `why` in the charts; the panel shows it under each question, in
@@ -192,8 +233,8 @@ her terminals, a hand on her starter and one crank find the flat batteries with 
 - **Several faults at once:** "Fixed it: try her again" clears the answers and strikes that suspect off
   (`Card::FixedAndAgain`), so the card goes on with what is left. When no suspect fits every answer,
   `Evaluate` names the **likeliest** (`CardView::Likely`: the suspect that explains most of what was found
-  wrong, fewest answers against it) and the panel offers "Fixed it: try her again" for it; the whiteboard
-  writes MORE THAN ONE FAULT? Proof: `SimTest/Diagnosis/several_test` deals three faults at once on the Ranger
+  wrong, fewest answers against it) and the panel offers "Fixed it: try her again" for it; the whiteboard's
+  chart boxes it as LIKELIEST FIRST, with its page and steps. Proof: `SimTest/Diagnosis/several_test` deals three faults at once on the Ranger
   (three sets: batteries, tank and stop; damp starter, water in the filter and tank; batteries, filter and
   stop), answers every question from what she shows, and puts right each fault the card names: every one is
   real, all three are cleared one a round, and then she starts.

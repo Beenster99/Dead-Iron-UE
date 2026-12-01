@@ -213,6 +213,10 @@ public:
 	bool DropHook(int Slot, const std::string& Player);
 	bool Reeve(int Slot, const std::string& Player, int Strap);
 	bool TakeKit(int Piece, const std::string& Player, int Hand = 1, int End = 0);
+	// A piece that came from outside the trucks' loadouts (bought from the shop, off a shelf, out of a
+	// saved game) taken into a player's hand: it joins the kit, held by them, belonging to no truck, so the
+	// shovel digs and the plank, strap and rope work as any other. Returns its index (-1 if not taken).
+	int AdoptKit(EKit Kind, const std::string& Player, int Hand = 1);
 	bool LayKit(int Piece, const std::string& Player, double X, double Z, double Yaw);
 	bool StowKit(int Piece, const std::string& Player, int Slot);
 	bool RigStrap(int Piece, const std::string& Player, int AnchorIndex);

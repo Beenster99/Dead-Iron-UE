@@ -29,8 +29,9 @@ const FName UDIDiagnosisSubsystem::ClipboardKind(TEXT("clipboard"));
 
 namespace DIDiagnosisDetail
 {
-// The painted bays (Docs/Shed.md "Bays and pit"): 3 m wide side by side, bay 3 the truck bay (the actor
-// tagged DITruckBay) over the pit; bays 1 and 2 on its right as it faces (west), 4 on its left.
+// The painted bays (Docs/Shed.md "Bays and pit"): 3 m wide side by side, numbered 1 to 4 left to right as you
+// walk in (Tools/shed/bays.py, PR #320): bay 2 is the truck bay (the actor tagged DITruckBay, her nose out of
+// the shed) over the pit; bay 1 on its right as it faces (east), 3 and 4 on its left (west).
 const float DiagBayWidth = 300.f, DiagBayLength = 1300.f;
 const FName DiagTruckBayTag(TEXT("DITruckBay"));
 
@@ -464,7 +465,7 @@ bool UDIDiagnosisSubsystem::BayCentre(int32 Bay, FVector& At, FVector& Along) co
 			const FRotator R(0.f, It->GetActorRotation().Yaw, 0.f);
 			Along = R.Vector();
 			const FVector Right = FRotationMatrix(R).GetUnitAxis(EAxis::Y);
-			At = It->GetActorLocation() + Right * ((3 - Bay) * DiagBayWidth);
+			At = It->GetActorLocation() + Right * ((2 - Bay) * DiagBayWidth);
 			return true;
 		}
 	return false;
@@ -571,6 +572,53 @@ FString UDIDiagnosisSubsystem::TitleOf(const ADITruck* Truck)
 	FString K = Truck->Kind.ToString();
 	if (K.Len() > 0) K = K.Left(1).ToUpper() + K.Mid(1);
 	return FString::Printf(TEXT("the %s"), *K);
+}
+
+ManualRef UDIDiagnosisSubsystem::ManualPage(const ADITruck* Truck, const std::string& Fault)
+{
+	if (!Truck || Fault.empty()) return ManualRef();
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Manuals") / Truck->Kind.ToString().ToLower() / TEXT("pages.json"));
+	// (Read once a fault: the books don't change while the game runs.)
+	static TMap<FString, ManualRef> Read;
+	const FString Key = Path + TEXT("|") + DiagUtf(Fault);
+	if (const ManualRef* M = Read.Find(Key)) return *M;
+	const ManualRef M = DeadIronDiagnosis::ManualFor(DiagU8(Path), Fault);
+	Read.Add(Key, M);
+	return M;
+}
+
+FDIFlowSheet UDIDiagnosisSubsystem::SheetOf(const ADITruck* Truck, bool bBoard) const
+{
+	FDIFlowSheet S;
+	S.Head = bBoard ? TEXT("FAULT FINDING") : TEXT("JOB CARD");
+	if (bBoard) S.Bay = FString::Printf(TEXT("BAY %d"), Board().Bay);
+	if (!Truck)
+	{
+		S.Title = bBoard ? FString::Printf(TEXT("BAY %d: NO TRUCK"), Board().Bay) : FString(TEXT("NO TRUCK"));
+		S.Message = bBoard ? TEXT("Bring a truck into the bay's painted lines, or pick another bay on the board.") : TEXT("The truck isn't here any more.");
+		return S;
+	}
+	const BoardCard* Card = CardOf(Truck);
+	if (!Card || Card->K.Symptom.empty())
+	{
+		S.Title = (TitleOf(Truck) + TEXT(": what does she do?")).ToUpper();
+		S.Message = TEXT("Pick what she does on the board to start her card: it asks the tests that tell its causes apart, one at a time.");
+		return S;
+	}
+	const DeadIronDiagnosis::Charts& C = Charts();
+	const Vehicle V = VehicleOf(Truck);
+	const Symptom* Sy = C.SymptomById(Card->K.Symptom);
+	S.Title = (TitleOf(Truck) + TEXT(": ") + (Sy ? DiagUtf(Sy->Title) : DiagUtf(Card->K.Symptom))).ToUpper();
+	const CardView View = Evaluate(C, Card->K, V);
+	const Suspect* Named = View.State == ECardState::Found ? View.Found : View.State == ECardState::Nothing ? View.Likely : nullptr;
+	if (Named)
+	{
+		S.Fault = Named->Fault;
+		S.Manual = ManualPage(Truck, Named->Fault);
+		if (S.Manual.Page > 0 && S.Manual.Book.empty()) S.Manual.Book = DiagU8(TitleOf(Truck).Mid(4) + TEXT(" workshop manual"));
+	}
+	S.Flow = BuildFlow(C, Card->K, V, S.Manual.Page > 0 ? &S.Manual : nullptr);
+	return S;
 }
 
 const BoardCard* UDIDiagnosisSubsystem::CardOf(const ADITruck* Truck) const

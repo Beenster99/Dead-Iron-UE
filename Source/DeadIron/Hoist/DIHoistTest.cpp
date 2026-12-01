@@ -12,6 +12,7 @@
 #include "InputKeyEventArgs.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kit/DIKitComponent.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "UI/DIPrompts.h"
@@ -65,6 +66,7 @@ void ADIHoistTest::Go(EStep Next)
 	Step = Next;
 	StepAge = 0.0;
 	bTapped = false;
+	if (Next == EStep::Travel) BridgeStepAge = 0.0;
 }
 
 void ADIHoistTest::Key(EDIKey K, bool bDown)
@@ -141,7 +143,7 @@ FString ADIHoistTest::PointName() const
 
 FString ADIHoistTest::Tag(const TCHAR* StepName) const
 {
-	return FString::Printf(TEXT("hoist:%s:%s"), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), StepName);
+	return FString::Printf(TEXT("hoist:%s%s:%s"), bWayfarer ? TEXT("wayfarer:") : TEXT(""), Target == ETarget::Front ? TEXT("front") : Target == ETarget::Back ? TEXT("back") : TEXT("engine"), StepName);
 }
 
 int32 ADIHoistTest::WheelsDown(bool bFrontEnd) const
@@ -163,7 +165,18 @@ FVector ADIHoistTest::OffLine(const FVector& At) const
 	if (!H) return FVector::ZeroVector;
 	const FVector Rail = H->RailDir().GetSafeNormal2D();
 	const FVector Off = (At - H->GetActorLocation()) * FVector(1, 1, 0);
-	return Off - Rail * FVector::DotProduct(Off, Rail);
+	// (Off the line the hook runs along now: with a travelling bridge, where the bridge is.)
+	return Off - Rail * FVector::DotProduct(Off, Rail) - H->BridgeDir().GetSafeNormal2D() * H->BridgeAt();
+}
+
+float ADIHoistTest::BridgeWant() const
+{
+	// Where the bridge puts the hook's line: the point's distance across the beam less how far off it a
+	// player would leave it (WantOff), so the hook's reach is what meets it.
+	const ADIOverheadHoist* H = Hoist.Get();
+	if (!H) return 0.f;
+	const FVector Across = H->BridgeDir().GetSafeNormal2D();
+	return float(FVector::DotProduct((Point() - H->GetActorLocation()) * FVector(1, 1, 0), Across) - FVector::DotProduct(WantOff(), Across));
 }
 
 FVector ADIHoistTest::WantOff() const
@@ -312,6 +325,23 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s is %.0f cm along a %.0f cm runway: out of its reach"), *PointName(), Along, H->RailLength()));
 			return;
 		}
+		if (H->HasBridge())
+		{
+			// (A travelling bridge: she stays where she stands, the person's point (2026-12-01: "manipulate
+			// the crane into positions when we cant move a vehicle"); the bridge goes to her.)
+			const float Want = BridgeWant();
+			if (Want < H->BridgeMin() - 1.f || Want > H->BridgeMax() + 1.f)
+			{
+				Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s is %.0f cm across the beam, outside the bridge's run (%.0f to %.0f cm)"), *PointName(), Want,
+					H->BridgeMin(), H->BridgeMax()));
+				return;
+			}
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: %s is %.0f cm off the beam's line; she stays put and the bridge goes %.0f cm to her"), *PointName(), OffLine(B).Size(),
+				Want - H->BridgeAt());
+			bBridged = false;
+			Go(EStep::Settle);
+			return;
+		}
 		DeadIronSim::TruckState* S = T->SimState();
 		const DeadIronSim::V3 D = DITruckFrame::FromUnreal(WantOff() - OffLine(B));
 		S->Pos.x += D.x;
@@ -326,7 +356,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge < 3.0) return;
 		const FVector B = Point();
-		const float Err = (OffLine(B) - WantOff()).Size();
+		const float Err = H->HasBridge() ? 0.f : (OffLine(B) - WantOff()).Size();
 		if (Err > 25.f)
 		{
 			Fail(Tag(TEXT("under")), FString::Printf(TEXT("%s settled %.0f cm from where she was put"), *PointName(), Err));
@@ -376,10 +406,32 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			Fail(Tag(TEXT("travel")), TEXT("no remote prompt with the remote in hand"));
 			return;
 		}
-		const float Want = FVector::DotProduct(Point() - H->GetActorLocation(), H->RailDir());
-		if (Toward(H->TrolleyX(), Want, 10.f, EDIKey::HoistLeft, EDIKey::HoistRight) && StepAge > 1.0)
+		if (H->HasBridge() && !bBridged)
 		{
-			if (StepAge < 2.0) return;   // (stopped, the swing settling)
+			// The bridge first: Page Up runs it away from you, Page Down toward you (the remote's prompt says).
+			if (StepAge > 0.5 && !HintSays(TEXT("bridge away / toward you")))
+			{
+				Fail(Tag(TEXT("travel")), TEXT("the remote's prompt doesn't say which keys run the bridge"));
+				return;
+			}
+			const bool bAway = FVector::DotProduct(PC()->GetControlRotation().Vector().GetSafeNormal2D(), H->BridgeDir()) >= 0.0;
+			if (Toward(H->BridgeAt(), BridgeWant(), 10.f, bAway ? EDIKey::CraneIn : EDIKey::CraneOut, bAway ? EDIKey::CraneOut : EDIKey::CraneIn) && StepAge > 1.0)
+			{
+				if (FMath::Abs(H->BridgeAt() - BridgeWant()) > 25.f)
+				{
+					return;   // (still coasting to a stop)
+				}
+				UE_LOG(LogDeadIron, Log, TEXT("hoist: the bridge ran to %.0f cm (wanted %.0f)"), H->BridgeAt(), BridgeWant());
+				bBridged = true;
+				BridgeStepAge = StepAge;
+			}
+			if (StepAge > 70.0) Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the bridge at %.0f cm, wanted %.0f"), H->BridgeAt(), BridgeWant()));
+			return;
+		}
+		const float Want = FVector::DotProduct(Point() - H->GetActorLocation(), H->RailDir());
+		if (Toward(H->TrolleyX(), Want, 10.f, EDIKey::HoistLeft, EDIKey::HoistRight) && StepAge > BridgeStepAge + 1.0)
+		{
+			if (StepAge < BridgeStepAge + 2.0) return;   // (stopped, the swing settling)
 			if (FMath::Abs(H->TrolleyX() - Want) > 25.f)
 			{
 				Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley stopped %.0f cm from over %s"), H->TrolleyX() - Want, *PointName()));
@@ -389,7 +441,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			Go(EStep::Lower);
 			return;
 		}
-		if (StepAge > 60.0) Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley at %.0f cm, wanted %.0f"), H->TrolleyX(), Want));
+		if (StepAge > BridgeStepAge + 60.0) Fail(Tag(TEXT("travel")), FString::Printf(TEXT("the trolley at %.0f cm, wanted %.0f"), H->TrolleyX(), Want));
 		return;
 	}
 	case EStep::Lower:
@@ -401,6 +453,18 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			return;
 		}
 		const float Want = Point().Z + HookOver();
+		// (Over her engine's eye, from a sling's length above it down, the hook is never for her bumper:
+		// 0.7.1, a Wayfarer's front bumper offered with the hook right over her engine.)
+		if (Target == ETarget::Engine)
+		{
+			const FVector E = Point(), At = H->HookComponentWorld();
+			const FDIHoistOffer O = H->Offer();
+			if (FVector::Dist2D(E, At) < 60.f && At.Z - E.Z < 120.f && O.What == FDIHoistOffer::EWhat::RigTruck)
+			{
+				Fail(Tag(TEXT("lower")), FString::Printf(TEXT("%.0f cm over her engine's eye and %.0f cm across from it, the hook offers: %s"), At.Z - E.Z, FVector::Dist2D(E, At), *O.Text));
+				return;
+			}
+		}
 		if (Toward(H->HookWorld().Z, Want, 6.f, EDIKey::HoistDown, EDIKey::HoistUp))
 		{
 			if (StepAge < 1.5) return;
@@ -440,7 +504,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				// (Still bolted in, as she comes: the hook has met the eye, which is what's checked here.)
 				UE_LOG(LogDeadIron, Log, TEXT("hoist: at her engine's eye the hook says: %s"), *O.Text);
 				Pass(Tag(TEXT("rig")));
-				Go(EStep::Stow);
+				Go(bWayfarer ? EStep::Stow : EStep::Order);
 				return;
 			}
 			// (Every lifting eye the hoist can see, from the hook as it draws it, so a failure says which
@@ -513,7 +577,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				return;
 			}
 			Pass(Tag(TEXT("lift")));
-			Go(EStep::Stow);
+			Go(bWayfarer ? EStep::Stow : EStep::Order);
 			return;
 		}
 		if (WheelsDown(Target == ETarget::Front) == 0 && Point().Z - PointWas.Z > 20.f)
@@ -601,6 +665,36 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		if (StepAge < 8.5) return;
 		Go(EStep::Under);
 		return;
+	case EStep::Order:
+	{
+		// Her engine let down, the hook back up, and a Wayfarer stood in a bay: the same again at her engine.
+		if (StepAge < 0.1)
+		{
+			if (H->Hung() || H->RiggedTruck()) H->HostLetGo();
+			FString Said;
+			ADITruck* Wf = UDIShedSubsystem::HostOrder(this, TEXT("wayfarer"), Me, &Said);
+			if (!Wf)
+			{
+				Fail(TEXT("hoist:wayfarer:order"), TEXT("no Wayfarer stood: ") + Said);
+				return;
+			}
+			UE_LOG(LogDeadIron, Log, TEXT("hoist: a Wayfarer stood (%s), for her engine's eye"), *Wf->GetName());
+			Her = Wf;
+			bWayfarer = true;
+		}
+		Key(EDIKey::HoistUp, StepAge < 8.0);
+		const ADITruck* Wf = Her.Get();
+		const UDITeardownComponent* TD = Wf ? Wf->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		if (StepAge < 8.5 || !TD || !TD->HasStarted() || !Wf->Sim())
+		{
+			if (StepAge > 40.0) Fail(TEXT("hoist:wayfarer:order"), TEXT("the Wayfarer's teardown hadn't started after 40 s"));
+			return;
+		}
+		Pass(TEXT("hoist:wayfarer:order"));
+		Target = ETarget::Engine;
+		Go(EStep::Under);
+		return;
+	}
 	case EStep::Stow:
 		if (StepAge < 0.1)
 		{

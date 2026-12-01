@@ -68,6 +68,12 @@ snatches; pulled too hard it frays, then parts. A plank spans a hollow, gives gr
 soft ground and cracks over its strength. The shovel takes spadefuls out of the dig map and throws
 them aside. Nothing here decides that a truck comes free: the truck model does.
 
+Kit that no truck's loadout had (a shovel or plank bought from the shop, one off a shelf, one out of a
+saved game or the backpack) joins the kit when a player takes it in hand (`RecoveryWorld::AdoptKit`,
+`UDIRecoverySubsystem::Adopt`): held by them and belonging to no truck. Before this, such a shovel had no
+kit piece and the host's dig did nothing (0.7.1, "shovel doesn't dig"). recovery_test's "A shovel from
+the shop digs" and the in-game check `recovery:loose-shovel-digs` guard it.
+
 Vehicle upgrades (Docs/VehicleUpgrades.md "Recovery gear") give a truck her own `RecoverySpec`
 (a heavier winch, a longer line, an electric winch, extra planks): `UDIRecoverySubsystem::SpecFor(Truck)`
 and `RecoveryWorld::Retarget`. `WinchSpec::Electric` (not Dead Iron's) is off on every kind as she comes,

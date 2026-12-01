@@ -138,6 +138,9 @@ public:
 
 	// From ADIRecoveryPiece (host): picked up by a player (false: it may not be), put down at a place.
 	bool OnPieceTaken(ADIRecoveryPiece* Piece, APawn* By);
+	// Host: a piece in hand that the kit doesn't know (from the shop, a shelf, a saved game) joins it,
+	// held by By. Its index (the one it had, if it had one), or -1 if it isn't recovery kit.
+	int32 Adopt(ADIRecoveryPiece* Piece, APawn* By);
 	void OnPieceLaid(ADIRecoveryPiece* Piece, APawn* By, const FTransform& At);
 
 	// The item row of a kind of kit (Data/Kit/items.json), and back.

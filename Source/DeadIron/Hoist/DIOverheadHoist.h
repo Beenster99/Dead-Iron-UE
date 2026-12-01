@@ -34,6 +34,7 @@ struct FDIHoistSnap
 {
 	GENERATED_BODY()
 	UPROPERTY() float X = 0.f;        // trolley along the runway (cm from the west stop)
+	UPROPERTY() float Z = 0.f;        // the bridge across it (cm from where it was set up, + its right)
 	UPROPERTY() float Chain = 100.f;  // chain paid out (cm)
 	UPROPERTY() float Swing = 0.f;    // the hook's swing (rad)
 	UPROPERTY() float Kg = 0.f;       // what the hook carries
@@ -54,10 +55,12 @@ struct FDIHoistOffer
 	FString Text;   // "Left mouse: hook her front bumper"; or why not
 	// Nothing in reach: the nearest thing it could take (within a few metres), and what would bring the
 	// hook to it (cm): X the trolley along the runway (+ toward its east end, RailDir), Z the hook up (+) or
-	// down (-), Y how far it is too far off the runway's line for the hook ever to reach (move it or her).
+	// down (-), Y how far it is too far off the runway's line for the hook to reach where the beam is.
+	// Side: how far it is off the hook's line across the beam (+ along BridgeDir): the bridge's run to it.
 	bool bMiss = false;
 	FString Target;   // "the engine's lifting eye", "her front bumper"
 	FVector Miss = FVector::ZeroVector;
+	float Side = 0.f;
 };
 
 UCLASS()
@@ -74,10 +77,11 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	// Host: on the runway from West to East (world cm, the beam's underside at the trolley's end stops),
-	// its hook's lowest a hand's breadth over FloorZ.
-	void HostSetup(const FVector& West, const FVector& East, float FloorZ);
+	// its hook's lowest a hand's breadth over FloorZ. A travelling bridge (the shed's) runs BridgeLo to
+	// BridgeHi cm across it (along BridgeDir, from where it's set up); 0, 0 for a fixed runway.
+	void HostSetup(const FVector& West, const FVector& East, float FloorZ, float BridgeLo = 0.f, float BridgeHi = 0.f);
 	// Host: the remote's buttons (-1, 0, +1 each). They hold for a moment: the remote resends while held.
-	// (Turn: a truck crane's slew, ADITruckCrane; the shed's hoist has none.)
+	// (Turn: the shed's bridge along the shed, + along BridgeDir; a truck crane's slew, ADITruckCrane.)
 	virtual void HostControl(int8 Travel, int8 Lift, int8 Turn = 0);
 	// Host: the remote's Use button: does what Offer() says. Returns what was done (or why not).
 	FString HostUse();
@@ -93,6 +97,13 @@ public:
 	FVector HookComponentWorld() const;
 	USceneComponent* HookPoint() const { return Hook; }
 	FVector RailDir() const;
+	// The way the bridge runs (world, unit, across the beam), and whether it has one; where it is (cm
+	// from where it was set up) and its end stops.
+	FVector BridgeDir() const;
+	bool HasBridge() const { return BridgeHi > BridgeLo; }
+	float BridgeAt() const { return Snap.Z; }
+	float BridgeMin() const { return BridgeLo; }
+	float BridgeMax() const { return BridgeHi; }
 	// The trolley along the runway (cm from the west stop), the runway's length between its stops (cm).
 	float TrolleyX() const { return Snap.X; }
 	float RailLength() const { return Length; }
@@ -134,6 +145,9 @@ protected:
 	TObjectPtr<USceneComponent> Root;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Trolley;
+	// The shed hoist's bridge: the beam and its two end carriages on the wall rails (none on a crane).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> BridgeMesh;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> Block;
 	UPROPERTY(VisibleAnywhere)
@@ -149,6 +163,10 @@ protected:
 	FVector East = FVector(100, 0, 0);
 	UPROPERTY(ReplicatedUsing = OnRep_Setup)
 	float ChainMost = 400.f;
+	UPROPERTY(ReplicatedUsing = OnRep_Setup)
+	float BridgeLo = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_Setup)
+	float BridgeHi = 0.f;
 	UPROPERTY(ReplicatedUsing = OnRep_Snap)
 	FDIHoistSnap Snap;
 	UPROPERTY(Replicated)

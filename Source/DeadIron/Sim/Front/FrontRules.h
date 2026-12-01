@@ -16,6 +16,8 @@ namespace DeadIronFront
 // Real minutes a whole game day lasts, as the Day length row offers them (Dead Iron's own is 30).
 const std::vector<int>& DayLengths();
 constexpr int DeadIronDayMinutes = 30;
+// The game's own default: a real day, 24 hours (the person's choice, 1 Dec 2026).
+constexpr int DefaultDayMinutes = 1440;
 // The weather clock's speed for a day length (ADIWeather::SetTimeScale: 1 is Dead Iron's 30 minutes).
 double TimeScaleFor(int DayMinutes);
 // The nearest offered day length to a time scale (for showing a running game's).

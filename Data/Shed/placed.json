@@ -101,12 +101,6 @@
    "set": "upgrades",
    "tris": 1432
   },
-  "hanging_industrial_lamp": {
-   "file": "build/shed/hanging_industrial_lamp/hanging_industrial_lamp.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 9530
-  },
   "hardstanding": {
    "file": "Data/Upgrades/Models/hardstanding.glb",
    "set": "upgrades",
@@ -247,7 +241,12 @@
   "shed_frame_yard": {
    "file": "Data/Shed/Models/shed_frame_yard.glb",
    "set": "shed",
-   "tris": 1024
+   "tris": 2932
+  },
+  "shed_lamp": {
+   "file": "Data/Shed/Models/shed_lamp.glb",
+   "set": "shed",
+   "tris": 428
   },
   "shed_radio": {
    "file": "Data/Env/TorqueShed/Props/Blender/shed_radio.glb",
@@ -345,9 +344,9 @@
      "group": "inside",
      "label": "hoist runway west",
      "loc": [
-      -256.5,
+      -1075.0,
       1170.0,
-      540.0
+      537.0
      ],
      "marker": "DIHoistWest",
      "on": "",
@@ -365,9 +364,9 @@
      "group": "inside",
      "label": "hoist runway east",
      "loc": [
-      656.5,
+      1075.0,
       1170.0,
-      540.0
+      537.0
      ],
      "marker": "DIHoistEast",
      "on": "",
@@ -381,18 +380,58 @@
     },
     {
      "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist bridge south end",
+     "loc": [
+      -1075.0,
+      755.5,
+      537.0
+     ],
+     "marker": "DIHoistBridgeSouth",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistBridgeSouth"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist bridge north end",
+     "loc": [
+      -1075.0,
+      1810.0,
+      537.0
+     ],
+     "marker": "DIHoistBridgeNorth",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistBridgeNorth"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
      "cull": 8000,
      "group": "inside",
      "label": "lamp 1",
      "loc": [
       -730.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -404,12 +443,12 @@
      "loc": [
       -730.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -421,12 +460,12 @@
      "loc": [
       250.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -438,12 +477,12 @@
      "loc": [
       250.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -455,12 +494,12 @@
      "loc": [
       800.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -472,12 +511,12 @@
      "loc": [
       800.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -691,7 +730,7 @@
      "group": "inside",
      "label": "washer",
      "loc": [
-      558.75,
+      758.75,
       1843.44,
       5.2
      ],
@@ -731,7 +770,7 @@
      "group": "inside",
      "label": "drum 3",
      "loc": [
-      732.0,
+      530.0,
       1836.0,
       5.2
      ],
@@ -1036,9 +1075,9 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      -1169.7,
-      1287.6,
-      85
+      517.6,
+      1869.7,
+      115
      ],
      "on": "",
      "overlap_ok": false,
@@ -1047,7 +1086,7 @@
      "tags": [
       "DIDiagnosisBoard"
      ],
-     "yaw": -90.0
+     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -2200,7 +2239,7 @@
      "at": [
       -730,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -2208,7 +2247,7 @@
      "at": [
       -730,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -2216,7 +2255,7 @@
      "at": [
       250,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -2224,7 +2263,7 @@
      "at": [
       250,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -2232,7 +2271,7 @@
      "at": [
       800,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -2240,7 +2279,7 @@
      "at": [
       800,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -3395,9 +3434,9 @@
      "group": "inside",
      "label": "hoist runway west",
      "loc": [
-      -256.5,
+      -1075.0,
       1170.0,
-      540.0
+      537.0
      ],
      "marker": "DIHoistWest",
      "on": "",
@@ -3415,9 +3454,9 @@
      "group": "inside",
      "label": "hoist runway east",
      "loc": [
-      656.5,
+      1075.0,
       1170.0,
-      540.0
+      537.0
      ],
      "marker": "DIHoistEast",
      "on": "",
@@ -3431,18 +3470,58 @@
     },
     {
      "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist bridge south end",
+     "loc": [
+      -1075.0,
+      755.5,
+      537.0
+     ],
+     "marker": "DIHoistBridgeSouth",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistBridgeSouth"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist bridge north end",
+     "loc": [
+      -1075.0,
+      1810.0,
+      537.0
+     ],
+     "marker": "DIHoistBridgeNorth",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistBridgeNorth"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
      "cull": 8000,
      "group": "inside",
      "label": "lamp 1",
      "loc": [
       -730.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -3454,12 +3533,12 @@
      "loc": [
       -730.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -3471,12 +3550,12 @@
      "loc": [
       250.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -3488,12 +3567,12 @@
      "loc": [
       250.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -3505,12 +3584,12 @@
      "loc": [
       800.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -3522,12 +3601,12 @@
      "loc": [
       800.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -3741,7 +3820,7 @@
      "group": "inside",
      "label": "washer",
      "loc": [
-      558.75,
+      758.75,
       1843.44,
       5.2
      ],
@@ -3781,7 +3860,7 @@
      "group": "inside",
      "label": "drum 3",
      "loc": [
-      732.0,
+      530.0,
       1836.0,
       5.2
      ],
@@ -4086,9 +4165,9 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      -1169.7,
-      1287.6,
-      85
+      517.6,
+      1869.7,
+      115
      ],
      "on": "",
      "overlap_ok": false,
@@ -4097,7 +4176,7 @@
      "tags": [
       "DIDiagnosisBoard"
      ],
-     "yaw": -90.0
+     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -5250,7 +5329,7 @@
      "at": [
       -730,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -5258,7 +5337,7 @@
      "at": [
       -730,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -5266,7 +5345,7 @@
      "at": [
       250,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -5274,7 +5353,7 @@
      "at": [
       250,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -5282,7 +5361,7 @@
      "at": [
       800,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -5290,7 +5369,7 @@
      "at": [
       800,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -6443,9 +6522,9 @@
      "group": "inside",
      "label": "hoist runway west",
      "loc": [
-      -256.5,
+      -1075.0,
       1170.0,
-      540.0
+      537.0
      ],
      "marker": "DIHoistWest",
      "on": "",
@@ -6463,9 +6542,9 @@
      "group": "inside",
      "label": "hoist runway east",
      "loc": [
-      656.5,
+      1075.0,
       1170.0,
-      540.0
+      537.0
      ],
      "marker": "DIHoistEast",
      "on": "",
@@ -6479,18 +6558,58 @@
     },
     {
      "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist bridge south end",
+     "loc": [
+      -1075.0,
+      755.5,
+      537.0
+     ],
+     "marker": "DIHoistBridgeSouth",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistBridgeSouth"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "hoist bridge north end",
+     "loc": [
+      -1075.0,
+      1810.0,
+      537.0
+     ],
+     "marker": "DIHoistBridgeNorth",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIHoistBridgeNorth"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
      "cull": 8000,
      "group": "inside",
      "label": "lamp 1",
      "loc": [
       -730.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -6502,12 +6621,12 @@
      "loc": [
       -730.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -6519,12 +6638,12 @@
      "loc": [
       250.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -6536,12 +6655,12 @@
      "loc": [
       250.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -6553,12 +6672,12 @@
      "loc": [
       800.0,
       1000.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -6570,12 +6689,12 @@
      "loc": [
       800.0,
       1600.0,
-      585.5
+      587
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "hanging_industrial_lamp",
-     "set": "polyhaven",
+     "prop": "shed_lamp",
+     "set": "shed",
      "tags": [],
      "yaw": 0.0
     },
@@ -6789,7 +6908,7 @@
      "group": "inside",
      "label": "washer",
      "loc": [
-      558.75,
+      758.75,
       1843.44,
       5.2
      ],
@@ -6829,7 +6948,7 @@
      "group": "inside",
      "label": "drum 3",
      "loc": [
-      732.0,
+      530.0,
       1836.0,
       5.2
      ],
@@ -7134,9 +7253,9 @@
      "group": "inside",
      "label": "fault board",
      "loc": [
-      -1169.7,
-      1287.6,
-      85
+      517.6,
+      1869.7,
+      115
      ],
      "on": "",
      "overlap_ok": false,
@@ -7145,7 +7264,7 @@
      "tags": [
       "DIDiagnosisBoard"
      ],
-     "yaw": -90.0
+     "yaw": 180.0
     },
     {
      "collide": "box",
@@ -8293,7 +8412,7 @@
      "at": [
       -730,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -8301,7 +8420,7 @@
      "at": [
       -730,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -8309,7 +8428,7 @@
      "at": [
       250,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -8317,7 +8436,7 @@
      "at": [
       250,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -8325,7 +8444,7 @@
      "at": [
       800,
       1000,
-      450
+      575
      ],
      "kind": "lamp"
     },
@@ -8333,7 +8452,7 @@
      "at": [
       800,
       1600,
-      450
+      575
      ],
      "kind": "lamp"
     },
