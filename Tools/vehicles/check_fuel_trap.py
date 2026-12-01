@@ -3,9 +3,11 @@ line's bolt on it must each have open lines of sight out from under her, not be 
 
 0.8.0, the person: "where are both bolts for surveyor fuel line". The trap was made 48 cm under the filler's
 neck, which on the Ranger, Surveyor and Carrier (and others) is inside the tank: both bolts were hidden.
-Tools/vehicles/blender/engine_parts.py now hangs it under the tank's bottom skin. This check looks out from
+Tools/vehicles/blender/engine_parts.py then hung it under the tank, which the person thought daft ("the
+sediment could be next to the tank, but not underneath it"): it now stands beside the tank on a bracket. This check looks out from
 each of those bolts in 48 directions and fails a kind if fewer than MIN_CLEAR of them get 1.5 m clear of her
-frame, body and parts (her wheels count as in the way). Run: python3 Tools/vehicles/check_fuel_trap.py
+frame, body and parts (her wheels count as in the way), and if her frame or body is straight over the trap
+within ABOVE m (it is under her tank, not beside it). Run: python3 Tools/vehicles/check_fuel_trap.py
 """
 import json, math, os, struct, sys
 
@@ -13,6 +15,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 VEH = os.path.join(ROOT, 'Data', 'Vehicles')
 MIN_CLEAR = 4
 REACH = 1.5
+ABOVE = 0.2
 OWN = {'fuelLine', 'tankGauze', 'fuelPump'}
 
 
@@ -107,6 +110,13 @@ def main():
         if 'tankGauze' not in parts or 'fuelLine' not in parts:
             continue
         tris = assembled(kind)
+        head = parts['tankGauze']['pivot']
+        body = tris.get('fixed', []) + tris.get('shell', [])
+        over = [h for t in body for h in [hit(head, (0, 1, 0), t)] if h is not None and h < ABOVE]
+        line = '%-9s the trap at %s: %s' % (kind, [round(x, 2) for x in head], ('under her, %.2f m below her frame or body' % min(over)) if over else 'beside her tank, nothing of hers just over it')
+        print(line)
+        if over:
+            bad.append(line)
         bolts = [('the tank gauze', parts['tankGauze'], 0), ("the fuel line's tank end", parts['fuelLine'], 0)]
         for what, p, i in bolts:
             at = [p['pivot'][k] + p['bolts'][i][k] for k in range(3)]
@@ -117,7 +127,7 @@ def main():
             if n < MIN_CLEAR:
                 bad.append(line)
     if bad:
-        print('FUEL TRAP: shut in (fewer than %d ways out):\n  ' % MIN_CLEAR + '\n  '.join(bad))
+        print('FUEL TRAP: under her, or shut in (fewer than %d ways out):\n  ' % MIN_CLEAR + '\n  '.join(bad))
         sys.exit(1)
     print('FUEL TRAP: %d tank-end bolts checked: PASS' % count)
 

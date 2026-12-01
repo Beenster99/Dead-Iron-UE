@@ -25,7 +25,7 @@ truck sim's slots and in the parts book (`Tools/vehicles/engine_parts.py`, run i
 | Relief valve | reliefValve | stuck | pressure never rises with revs |
 | (her engine) | engine | bearings | worn big ends: a deep knock, low pressure hot |
 | Lift pump | fuelPump | weak | can't keep up at full load: she splutters |
-| Tank gauze | tankGauze | blocked | starves her at load, many strokes to prime (it hangs under her tank's bottom skin, found by `under_tank` in Tools/vehicles/blender/engine_parts.py; Tools/vehicles/check_fuel_trap.py checks it and the fuel line's bolt on it can be seen from under her) |
+| Tank gauze | tankGauze | blocked | starves her at load, many strokes to prime (it stands beside her tank on a bracket, never under it: `beside_tank` in Tools/vehicles/blender/engine_parts.py tries her tank's inner side, its ends, then its outer side; Tools/vehicles/check_fuel_trap.py checks nothing of hers is just over it and that it and the fuel line's bolt on it can be seen and reached) |
 | Fuel line | fuelLine | perished | draws air: she runs, then dies; bled, she goes again |
 | Injectors (diesel) | injector0.. | dribble | that cylinder misses and smokes black |
 | Carburettor (petrol) | carburettor | jet / float / gummed | no power at load / floods / no fuel at all |

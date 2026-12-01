@@ -388,12 +388,16 @@ void FinishTests()
 
 	SIMTEST_SECTION("Finish: a blast finishes by itself at 80 % covered (the person, 1 Dec 2026)");
 	SIMTEST_NEAR(AutoDoneShare(EAct::Blast), 0.8, 1e-12, "blasting finishes the part at 80 %");
-	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), 0.9, 1e-12, "priming still at 90 %");
-	SIMTEST_NEAR(AutoDoneShare(EAct::Paint), 0.9, 1e-12, "painting still at 90 %");
-	SIMTEST_CHECK(AutoDoneShare(EAct::Blast) < AutoDoneShare(EAct::Prime), "a blast is done sooner than a coat");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), 0.8, 1e-12, "priming finishes the part at 80 % (the person, 1 Dec 2026)");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Paint), 0.8, 1e-12, "painting finishes the part at 80 %");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), AutoDoneShare(EAct::Blast), 1e-12, "a coat finishes at the same mark as a blast");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.8, 0.8), 1.0, 1e-12, "a blast at the 80 % mark scores as whole");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.79, 0.79), 0.79, 1e-12, "short of the mark it keeps its own score");
-	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.9, 0.85), 0.85, 1e-12, "paint keeps its own score");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.8, 0.8), 1.0, 1e-12, "a clean paint coat at the 80 % mark scores as whole");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Prime, 0.8, 0.8), 1.0, 1e-12, "a clean primer coat at the mark scores as whole");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.8, 0.64), 0.8, 1e-12, "a coat with runs keeps what they cost it");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.79, 0.79), 0.79, 1e-12, "paint short of the mark keeps its own score");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Coat, 0.9, 0.85), 0.85, 1e-12, "lacquer keeps its own score");
 	PartFinish Rusty;
 	Rusty.Rust = 0.7;
 	Rusty.Grime = 0.5;
