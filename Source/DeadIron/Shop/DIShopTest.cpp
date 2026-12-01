@@ -730,7 +730,15 @@ void ADIShopTest::TickHost()
 	case 10:
 	{
 		// The orange square is on the board looked at, with room; the put-down the click makes lays it there.
-		if (In < 1.5) return;
+		// The look is set from where the camera really is (0.8.0 build 15: aimed from the pawn's eye height,
+		// the square came on the board above; the camera is on her head, not at that height over her feet),
+		// each frame for a second so it settles as the head turns down.
+		if (In < 1.0) return;
+		if (In < 2.0)
+		{
+			if (PC && PC->PlayerCameraManager) PC->SetControlRotation((ShelfAim + FVector(0.0, 0.0, 1.0) - PC->PlayerCameraManager->GetCameraLocation()).Rotation());
+			return;
+		}
 		ADIKitItem* Can = ShelfCan.Get();
 		UDIKitComponent* Kit = UDIKitComponent::Of(Me);
 		UDICarryHands* Carry = Me ? Me->FindComponentByClass<UDICarryHands>() : nullptr;
@@ -741,8 +749,18 @@ void ADIShopTest::TickHost()
 		Place.Update(Me, PC, Can, Box, Can->GetActorScale3D(), 0.f, 0, {Can});
 		if (!Place.bShown || !Place.bShelf || !Place.bOk || FVector::Dist(Place.Foot, ShelfAim) > 30.0)
 		{
-			Fail(TEXT("shelf-place"), FString::Printf(TEXT("looking at the board at %s the square is %s, %s, %s, at %s"), *ShelfAim.ToCompactString(), Place.bShown ? TEXT("shown") : TEXT("not shown"),
-				Place.bShelf ? TEXT("on a shelf") : TEXT("on the floor"), Place.bOk ? TEXT("orange") : TEXT("red"), *Place.Foot.ToCompactString()));
+			// (Where she and the camera are and what the look meets first, to tell a wrong stand from a wrong square.)
+			const FVector Cam = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
+			const FVector LookDir = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+			FHitResult Met;
+			FCollisionQueryParams LookQ(SCENE_QUERY_STAT(DIShopTestLook), false, Me);
+			LookQ.AddIgnoredActor(Can);
+			const bool bMet = GetWorld()->LineTraceSingleByChannel(Met, Cam, Cam + LookDir * 400.0, ECC_Visibility, LookQ);
+			Fail(TEXT("shelf-place"), FString::Printf(TEXT("looking at the board at %s the square is %s, %s, %s, at %s; she stands at %s, the camera at %s (%.0f cm from the board), and the look meets %s at %s (normal %s)"),
+				*ShelfAim.ToCompactString(), Place.bShown ? TEXT("shown") : TEXT("not shown"),
+				Place.bShelf ? TEXT("on a shelf") : TEXT("on the floor"), Place.bOk ? TEXT("orange") : TEXT("red"), *Place.Foot.ToCompactString(),
+				*Me->GetActorLocation().ToCompactString(), *Cam.ToCompactString(), FVector::Dist(Cam, ShelfAim),
+				bMet && Met.GetActor() ? *Met.GetActor()->GetActorNameOrLabel() : TEXT("nothing"), *Met.ImpactPoint.ToCompactString(), *Met.ImpactNormal.ToCompactString()));
 			return;
 		}
 		Carry->ServerLayKit(Place.ActorAt.GetLocation(), Place.Yaw);
