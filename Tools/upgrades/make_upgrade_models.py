@@ -17,6 +17,7 @@ on the floor at the barn's middle, +x east, +z north), so it goes in at that poi
 import hashlib
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -397,22 +398,97 @@ def pit_cover():
     return m
 
 
+def door_numbers():
+    """The roller doors' numbers, read from Source/DeadIron/Sim/Upgrades/RollerDoor.h (the game's and the
+    tests' own), so the model's channels, hoods and switches stand where the game runs the curtains."""
+    text = open(os.path.join(ROOT, "Source", "DeadIron", "Sim", "Upgrades", "RollerDoor.h")).read()
+    n = {}
+    for line in re.findall(r"constexpr double ([^;]+);", text):
+        for part in line.split(","):
+            k, v = part.split("=")
+            n[k.strip()] = float(v)
+    return n
+
+
+def door_spans(n):
+    """Each door's curtain (x0, x1), as RollerDoor.cpp's DoorSpan: the west door between the west pier and
+    the barn's own column, the east door between the column and the east pier."""
+    w = (-n["PierX"] + n["ChannelW"] - n["Into"], n["PostX"] - n["PostHalf"] - n["ChannelW"] + n["Into"])
+    e = (n["PostX"] + n["PostHalf"] + n["ChannelW"] - n["Into"], n["PierX"] - n["ChannelW"] + n["Into"])
+    return w, e
+
+
+def barn_post_x():
+    """The yard barn's front column in its open front (Tools/shed/make_shed_models.py shed_frame_yard's
+    front_cols, less the two at the walls)."""
+    text = open(os.path.join(ROOT, "Tools", "shed", "make_shed_models.py")).read()
+    cols = [float(v) for v in re.search(r"front_cols = \(([^)]*)\)", text).group(1).split(",") if v.strip()]
+    inner = [x for x in cols if abs(x) < 11.0]
+    return inner
+
+
 def fourth_wall():
-    """The fourth wall: the barn's open front closed with three clad piers, a clad header across the top
-    and two roller doors rolled up in their drums under it, so the trucks still come and go. In the yard
-    barn's own frame (like gutter_and_butt): its front at z -6.0, the barn's walls at x +-11.7."""
+    """The fourth wall: the barn's open front closed with a clad pier at each end and a clad header across
+    the top, and two roller doors that meet on the barn's own front column at x -3.0 (the person,
+    2026-12-01: "make sure the two doors line up with the existing post (not the new centre line one you
+    created for the doors)"): no pier of their own between them. Each door's steel channels (one on its
+    pier, one on the column's flange), its hood under the header that the curtain rolls up into, and its
+    switch boxes (up and down buttons) on its pier, inside and out. The curtains themselves move, so the
+    game draws them from roller_slat (Upgrades/DIRollerDoor). In the yard barn's own frame (like
+    gutter_and_butt): its front at z -6.0, the barn's walls at x +-11.7."""
+    n = door_numbers()
     m = Mesh()
     z0, z1 = -6.11, -6.005
-    for x0, x1 in ((-11.76, -10.56), (-0.42, -0.06), (10.56, 11.76)):
+    for x0, x1 in ((-11.76, -n["PierX"]), (n["PierX"], 11.76)):
         m.box("garage_clad", (x0, 0.0, z0), (x1, 4.62, z1))                                             # piers
-        m.box("steel_dark", (x0 - 0.012 if x0 > -11.7 else x0, 0.0, z1), (x0 + 0.06, 4.40, z1 + 0.06)) if x0 > -11.7 else None
-        m.box("steel_dark", (x1 - 0.06, 0.0, z1), (x1 + 0.012 if x1 < 11.7 else x1, 4.40, z1 + 0.06)) if x1 < 11.7 else None
     m.box("garage_clad", (-11.76, 4.62, z0), (11.76, 5.74, z1))                                          # header
     for x in np.linspace(-11.4, 11.4, 20):
         m.box("garage_clad", (x - 0.02, 4.64, z0 - 0.02), (x + 0.02, 5.72, z0 - 0.0005))                # its ribs
-    for x0, x1 in ((-10.56, -0.42), (-0.06, 10.56)):
-        m.cylinder("garage_shutter", (x0 + 0.02, 4.40, z1 + 0.17), (x1 - 0.02, 4.40, z1 + 0.17), 0.20, segs=28)   # rolled doors
-        m.box("garage_shutter", (x0 + 0.02, 4.10, z1 + 0.33), (x1 - 0.02, 4.20, z1 + 0.37))           # bottom rails
+    pz, cw, cd = n["PlaneZ"], n["ChannelW"], n["ChannelD"]
+    c0, c1 = pz - cd / 2.0, pz + cd / 2.0
+    clear = n["Clear"]
+    post_lo, post_hi = n["PostX"] - n["PostHalf"] - 0.001, n["PostX"] + n["PostHalf"] + 0.001
+    # Each channel: a web on its outer side and two cheeks either side of the curtain, floor to hood.
+    for xa, xb, web_at_a in ((-n["PierX"], -n["PierX"] + cw, True), (post_lo - cw, post_lo, False),
+                             (post_hi, post_hi + cw, True), (n["PierX"] - cw, n["PierX"], False)):
+        wx0, wx1 = (xa, xa + 0.006) if web_at_a else (xb - 0.006, xb)
+        m.box("steel_dark", (wx0, 0.0, c0), (wx1, clear - 0.001, c1))                                  # web
+        cx0, cx1 = (xa + 0.007, xb) if web_at_a else (xa, xb - 0.007)
+        m.box("steel_dark", (cx0, 0.0, c0), (cx1, clear - 0.002, c0 + 0.006))                          # front cheek
+        m.box("steel_dark", (cx0, 0.0, c1 - 0.006), (cx1, clear - 0.002, c1))                          # back cheek
+    # Each door's hood: a box under the header the length of its doorway, the curtain's roll inside.
+    for xa, xb in ((-n["PierX"], post_lo - 0.002), (post_hi + 0.002, n["PierX"])):
+        m.box("garage_shutter", (xa + 0.001, clear, c0 - 0.02), (xb - 0.001, 4.60, pz + 0.40))
+        m.box("steel_dark", (xa + 0.003, clear - 0.012, c0 - 0.021), (xb - 0.003, clear + 0.03, c0 - 0.0205 + 0.001))   # its front lip
+    # The switch boxes: one on each pier's back face (inside) and front face (outside), a yellow box with a
+    # green up and a red down button and a black stop.
+    for door in (0, 1):
+        sx = -n["PierX"] - n["SwitchIn"] if door == 0 else n["PierX"] + n["SwitchIn"]
+        sy = n["SwitchY"]
+        for face, out in ((z1, +1.0), (z0, -1.0)):
+            b0, b1 = sorted((face + out * 0.001, face + out * 0.081))
+            m.box("paint_yellow", (sx - 0.09, sy - 0.16, b0), (sx + 0.09, sy + 0.16, b1))
+            f = b1 if out > 0 else b0
+            for k, (slot, dy) in enumerate((("paint_green", 0.08), ("plastic_black", 0.0), ("paint_red", -0.08))):
+                c = (sx, sy + dy, f)
+                tip = (sx, sy + dy, f + out * 0.018)
+                m.cylinder(slot, c, tip, 0.026, segs=16)                                                 # buttons
+            l0, l1 = sorted((f, f + out * 0.0008))
+            m.box("label_white", (sx - 0.07, sy + 0.12, l0), (sx + 0.07, sy + 0.145, l1))               # its label
+    return m
+
+
+def roller_slat():
+    """One slat of a roller door's curtain (the game stacks them, Upgrades/DIRollerDoor): a curved steel
+    lath a metre long, 10 cm tall, its face ribbed, scaled along to the door's width. Origin at the middle
+    of its bottom edge; along x, up y, its face to -z (out of the barn). Symmetric along x, so the
+    importer's turn can't put it the wrong way round."""
+    n = door_numbers()
+    m = Mesh()
+    h, t = n["Pitch"], n["Thick"]
+    m.box("garage_shutter", (-0.5, 0.0, -t / 2.0), (0.5, h, t / 2.0))
+    m.box("garage_shutter", (-0.5 + 0.0005, h * 0.42, -t / 2.0 - 0.006), (0.5 - 0.0005, h * 0.58, -t / 2.0 + 0.001))   # its rib
+    m.box("steel_dark", (-0.5 + 0.001, 0.0005, -t / 2.0 - 0.002), (0.5 - 0.001, 0.008, t / 2.0 + 0.002))              # its hinge
     return m
 
 
@@ -710,6 +786,7 @@ MODELS = {
     "door_boards": door_boards,
     "pit_cover": pit_cover,
     "fourth_wall": fourth_wall,
+    "roller_slat": roller_slat,
     "lean_to": lean_to,
     "hardstanding": hardstanding,
     "cb_aerial": cb_aerial,
@@ -726,6 +803,11 @@ def main():
     check = "--check" in sys.argv
     os.makedirs(OUT, exist_ok=True)
     bad = 0
+    # The roller doors meet on the barn's own front column, wherever that is (no pier of their own).
+    posts, n = barn_post_x(), door_numbers()
+    if not any(abs(x - n["PostX"]) < 1e-6 for x in posts):
+        print("fourth_wall: the doors meet at x %.3f (RollerDoor.h PostX), but the barn's front column is at %s" % (n["PostX"], posts))
+        bad += 1
     for name, make in MODELS.items():
         m = make()
         tris = m.triangles()

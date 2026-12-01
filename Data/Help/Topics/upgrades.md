@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, lean-to, hardstanding, hoist, pit, blasting room, paint room, wash bay, hose
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, blasting room, paint room, wash bay, hose
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -44,7 +44,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Parts washer** | £350 | Lay dirty parts by it, look at it and click (or **E**): they come out clean, so their rust and paint show and the parts book pays more (needs the workbench) |
 | **Parts racking** | £400 | Pallet racking by the front: three more shelves for stripped parts and deliveries (needs the shelving) |
 | **Tyre rack** | £600 | Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed (needs the compressor) |
-| **Fourth wall and doors** | £1500 | The open front closed in, roller doors rolled up: bare steel in the shed takes four times as long to flash-rust |
+| **Fourth wall and doors** | £1500 | The open front closed in with two roller doors that open and close ([[roller-doors]]): bare steel in the shed takes four times as long to flash-rust |
 | **Lean-to** | £2500 | A roof on posts against the east wall: a dry place for another truck, where bare steel rusts four times slower |
 | **Hardstanding** | £1800 | Concrete across the whole front of the shed, flush with the yard: firm in any weather, it never ruts or bogs |
 | **Overhead travelling hoist** | £2500 | The hoist on its bridge, which runs the length of the shed, and its remote ([[overhead-hoist]]). Until it is bought the remote's cradle is empty |

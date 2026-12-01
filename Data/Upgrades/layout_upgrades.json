@@ -421,6 +421,18 @@
      "collide": "complex"
     },
     {
+     "label": "roller doors",
+     "marker": "DIRollerDoors",
+     "at": [
+      0,
+      1300
+     ],
+     "zo": 5,
+     "group": "structure",
+     "overlap_ok": true,
+     "clear_ok": true
+    },
+    {
      "upgrade": "lean_to",
      "label": "lean-to",
      "prop": "lean_to",

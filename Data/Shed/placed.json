@@ -83,7 +83,7 @@
   "fourth_wall": {
    "file": "Data/Upgrades/Models/fourth_wall.glb",
    "set": "upgrades",
-   "tris": 584
+   "tris": 1332
   },
   "fuel_tank": {
    "file": "Data/Upgrades/Models/fuel_tank.glb",
@@ -2010,6 +2010,26 @@
      "set": "upgrades",
      "tags": [
       "DIUpgrade_fourth_wall"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "roller doors",
+     "loc": [
+      0.0,
+      1300.0,
+      5.0
+     ],
+     "marker": "DIRollerDoors",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRollerDoors"
      ],
      "yaw": 0.0
     },
@@ -5103,6 +5123,26 @@
      "yaw": 0.0
     },
     {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "roller doors",
+     "loc": [
+      0.0,
+      1300.0,
+      5.0
+     ],
+     "marker": "DIRollerDoors",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRollerDoors"
+     ],
+     "yaw": 0.0
+    },
+    {
      "collide": "box",
      "cull": 0,
      "group": "yard",
@@ -8186,6 +8226,26 @@
      "set": "upgrades",
      "tags": [
       "DIUpgrade_fourth_wall"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
+     "label": "roller doors",
+     "loc": [
+      0.0,
+      1300.0,
+      5.0
+     ],
+     "marker": "DIRollerDoors",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIRollerDoors"
      ],
      "yaw": 0.0
     },
