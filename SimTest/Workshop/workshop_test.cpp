@@ -464,6 +464,19 @@ void TorqueTests()
 				for (int I = 0; I < int(P.Bolts.size()); ++I)
 					SIMTEST_CHECK(Td.TurnBolt(P.Id, I, true, ETool::Spanner) == ERefusal::None, (Of + ": a nut undoes with the torque wrench").c_str());
 				SIMTEST_CHECK(Td.Loose(P), (Of + ": all its nuts off, it is loose").c_str());
+				// (The person, 0.8.0: "it seems like the wheels can be unbolted but not removed".) Off by hand
+				// once its corner is jacked clear, and back on with its nuts to do up again.
+				SIMTEST_CHECK(Td.CanTakeOff(P.Id, false) == ERefusal::NotJacked, (Of + ": on the floor, its nuts out, it stays on").c_str());
+				Td.Jacked.insert(P.Wheel);
+				Td.WheelLoad.assign(32, 1e9);
+				SIMTEST_CHECK(Td.CanTakeOff(P.Id, false) == ERefusal::NotJacked, (Of + ": jacked, still carrying her, it stays on").c_str());
+				Td.WheelLoad[size_t(P.Wheel)] = 0;
+				SIMTEST_CHECK(P.Mass <= Td.Tune.HandMost, (Of + ": light enough to lift off by hand").c_str());
+				SIMTEST_CHECK(Td.TakeOff(P.Id, false) == ERefusal::None && Td.IsGone(P.Id), (Of + ": jacked clear, it comes off by hand").c_str());
+				SIMTEST_CHECK(Td.Fit(W.Kind, P.Id) == ERefusal::None && !Td.IsGone(P.Id), (Of + ": and goes back on").c_str());
+				bool bIn = true;
+				for (int I = 0; I < int(P.Bolts.size()); ++I) bIn &= Td.TurnBolt(P.Id, I, false, ETool::Spanner) == ERefusal::None;
+				SIMTEST_CHECK(bIn && Td.BoltsOut(P.Id) == 0, (Of + ": its nuts do up again").c_str());
 			}
 			SIMTEST_CHECK(Wheels >= 4, (std::string(W.Kind) + ": four or more road wheels").c_str());
 		}

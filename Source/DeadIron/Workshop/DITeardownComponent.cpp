@@ -332,6 +332,10 @@ FString UDITeardownComponent::TakeOffRefusal(FName Part, bool bCrane) const
 	if (!Rules.Reg) return TEXT("No parts register for her");
 	std::vector<std::string> Blocking;
 	const ERefusal R = Rules.CanTakeOff(Std(Part), bCrane, &Blocking);
+	// (Jacked, but not yet high enough that her wheel is off the floor: say so, not "jack it up".)
+	if (R == ERefusal::NotJacked)
+		if (const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part)))
+			if (P->Wheel >= 0 && Rules.Jacked.count(P->Wheel)) return TEXT("Pump the jack higher: her wheel still takes her weight");
 	return R == ERefusal::None ? FString() : Why(R, Blocking, Kind());
 }
 

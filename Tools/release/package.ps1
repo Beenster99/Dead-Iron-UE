@@ -183,6 +183,15 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("a truck's bay, levers, winch or climbing fail in the package ($(Why $Bay))") }
 }
 if (-not $NoLaunch) {
+    # The torque wrench and a wheel off and on (Tools/torque_test.ps1, Workshop/DITorqueTest.h): a bolt done up
+    # slack and pulled up, a wheel nut named over its ring, then every nut of that wheel out, the corner jacked
+    # clear, the wheel lifted off with left mouse and put back on. 0.8.0's wheels could be unbolted but not
+    # taken off with the wrench in hand, and the wheel nut names were wrong only in a package.
+    $Torque = & (Join-Path $Repo "Tools\torque_test.ps1") -Game $Exe *>&1
+    $Torque | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the torque wrench or taking a wheel off fails in the package ($(Why $Torque))") }
+}
+if (-not $NoLaunch) {
     # Driving looks smooth at speed (Tools/smooth_test.ps1, Vehicle/DISmoothTest.h, Docs/Smooth.md): a Ranger at
     # 90 km/h, from her seat and from behind, with even and uneven frames: she moves by each frame's time and
     # holds still in the camera's view. 0.7.1 ran at a steady 80-90 fps and still stuttered at speed.

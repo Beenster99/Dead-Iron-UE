@@ -484,7 +484,7 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	{
 	case EDIWorkTool::Hands: UseHands(Dt, bUse, bUseHeld, bE, bShared); break;
 	case EDIWorkTool::Spanner:
-	case EDIWorkTool::Screwdriver: UseBolts(Dt, bUseHeld, bAltHeld); break;
+	case EDIWorkTool::Screwdriver: UseBolts(Dt, bUse, bUseHeld, bAltHeld); break;
 	case EDIWorkTool::Jack: UseJack(Dt, bUseHeld, bAltHeld, bE, bShared); break;
 	case EDIWorkTool::Filler: UseFiller(Dt, bUseHeld); break;
 	case EDIWorkTool::Other: break;
@@ -702,14 +702,14 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 	Prompt = FString::Join(Lines, TEXT("\n"));
 }
 
-void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
+void UDIWorkshopHands::UseBolts(float Dt, bool bUse, bool bOutHeld, bool bInHeld)
 {
 	UDITeardownComponent* T = Aim.Truck.Get();
 	const DeadIronWorkshop::Place* Pl = T ? DIPartShapes::PlaceOf(T->Kind(), Aim.Part) : nullptr;
 	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
 	const bool bWrench = InHand == EDIWorkTool::Spanner;
 	// (The wrench's line: what it is set to, and how to change it. Under what you're at.)
-	const FString WrenchLine = bWrench ? FString::Printf(TEXT("\nTorque wrench set to %.0f Nm   %s / %s: up / down"), Torque.Target,
+	FString WrenchLine = bWrench ? FString::Printf(TEXT("\nTorque wrench set to %.0f Nm   %s / %s: up / down"), Torque.Target,
 		*FDIPrompts::Key(EDIKey::AdjustUp), *FDIPrompts::Key(EDIKey::AdjustDown)) : FString();
 	// Not pulling this frame: the reading drops back (the LEDs stay lit a moment after a beep).
 	const bool bPulling = bWrench && bInHeld;
@@ -756,6 +756,28 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bOutHeld, bool bInHeld)
 		else Prompt = FString::Printf(TEXT("The %s: %s"), *Label, *Blocked);
 		Prompt += WrenchLine;
 		return;
+	}
+	// Every fixing out: a click takes the part off with the tool still in hand, as with empty hands (the
+	// person, 0.8.0: "it seems like the wheels can be unbolted but not removed". The wrench's click did
+	// nothing once the last nut was out, and nothing said to put it away or to jack the corner up). Or the
+	// line says what stops it: "Jack that corner up first".
+	if (Out == All)
+	{
+		const FString Why = T->TakeOffRefusal(Aim.Part, false);
+		if (Why.IsEmpty())
+		{
+			if (bUse)
+			{
+				bWorkUsed = true;
+				BoltHeld = 0.f;
+				TightenHeld = 0.f;
+				Prompt = FString::Printf(TEXT("Taking off the %s"), *Label);
+				ServerTakeOff(T, Aim.Part);
+				return;
+			}
+			WrenchLine = FString::Printf(TEXT("\nLeft mouse: take off the %s (%.0f kg)"), *Label, Pl->Mass) + WrenchLine;
+		}
+		else WrenchLine = FString::Printf(TEXT("\nThe %s: %s"), *Label, *Why) + WrenchLine;
 	}
 	const double Spec = DeadIronWorkshop::SpecTorque(*Pl);
 	// The part you are on glows (Dead Iron's guide), its fixings ringed (FindBoltLights).
