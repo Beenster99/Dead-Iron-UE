@@ -671,7 +671,8 @@ def paint_material():
         try_set(nw, "transform_source_type", src)
     if dst is not None:
         try_set(nw, "transform_type", dst)
-    mel.connect_material_expressions(mask(m, -400, 800, bent, True, True, True, False), "", nw, "")
+    # The mud's relief and its flat face over the paint's own detail (Tools/mud/mud_look.hlsl).
+    mel.connect_material_expressions(wet.bend(mask(m, -400, 800, bent, True, True, True, False)), "", nw, "")
     mel.connect_material_property(nw, "", M.MP_NORMAL)
     return finish(m)
 
