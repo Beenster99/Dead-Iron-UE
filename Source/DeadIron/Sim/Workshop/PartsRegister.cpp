@@ -149,6 +149,7 @@ bool Register::Load(const Json& J, std::string* Error)
 		{
 			P.HingeAxis = Vec(E.Get("hinge")->Get("axis"));
 			P.OpenDeg = E.Get("hinge")->Num("openDeg");
+			if (E.Get("hinge")->Get("at")) P.HingeAt = Vec(E.Get("hinge")->Get("at"));
 		}
 		P.File = E.Str("file");
 		P.Surfaces = Surfaces(E.Get("surfaces"));

@@ -191,6 +191,8 @@ private:
 	// Drawing (every machine): what was last shown, so it's only redone on a change.
 	bool bShownOnce = false;
 	TMap<FName, float> HingeShown;
+	// A part hinged away from its pivot: where it is placed shut (relative to her), to turn it about its hinge.
+	TMap<FName, FVector> HingeBase;
 	TMap<FName, FDIPartFinish> LookShown;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> JackMeshes;

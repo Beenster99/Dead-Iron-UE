@@ -321,6 +321,9 @@ public:
 	// button, a lever the other way; bHeld: the button is still down, for the starter). Hands-off tests
 	// press it through here, as a click does.
 	const DeadIronSim::CabControl* AimedCabControl() const { return AimedCab; }
+	// Her door looked at now from the seat (NAME_None: none), which a left click opens or shuts
+	// (Docs/CabDoors.md). The host opens it (her teardown's HostSetOpen), so every machine sees it swing.
+	FName AimedCabDoor() const { return AimedDoor; }
 	// A cab control of hers as the pick sees it now (a lever's knob where it stands), for the checks.
 	bool CabControlNow(const std::string& Id, DeadIronSim::CabControl& Out) const;
 	bool PressCabControl(const FString& Id, bool bBack = false);
@@ -551,6 +554,11 @@ private:
 	// Each frame in the cab: the look turned with her, the control looked at, the clicks.
 	void CabFrame();
 	const DeadIronSim::CabControl* AimedCab = nullptr;
+	// Her doors from the seat (Sim/Vehicle/Cab.h CabDoorReach): what the look meets, the click on it.
+	FName AimedDoor;
+	void CabDoorFrame(APlayerController* PC, bool bTestPress);
+	UFUNCTION(Server, Reliable)
+	void ServerCabDoor(FName Part);
 	// Her seat with her levers where they stand now (each lever's knob and shaft, Sim/Dash/Levers
 	// LiveLever), for the pick: AimedCab points into it.
 	DeadIronSim::CabSeat LiveSeat;

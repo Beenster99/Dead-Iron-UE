@@ -21,6 +21,8 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Sim/Workshop/PartsRegister.h"
+#include "Workshop/DITeardownComponent.h"
 
 ADIDashTest::ADIDashTest()
 {
@@ -355,7 +357,7 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			C.Ctis = 0;
 			if (!Still.IsEmpty()) return Fail(TEXT("dash:levers"), TEXT("set, these levers' meshes didn't move: ") + FString::Join(Still, TEXT(", ")));
 			Pass(TEXT("dash:levers meshes turned as set: ") + FString::Join(Moved, TEXT(", ")));
-			if (!LeverBefore.Contains(TEXT("winch"))) return Next(EStep::Volts);
+			if (!LeverBefore.Contains(TEXT("winch"))) return Next(EStep::Door);
 			++Sub, StepAge = 0.0;
 			return;
 		}
@@ -390,8 +392,52 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			T->TestGrip(false);
 			if (By < 0.2f) return Fail(TEXT("dash:levers"), FString::Printf(TEXT("the winch lever held back, but its mesh swung only %.2f rad"), By));
 			Pass(FString::Printf(TEXT("dash:levers winch lever's mesh held back %.2f rad"), By));
-			return Next(EStep::Volts);
+			return Next(EStep::Door);
 		}
+		}
+	}
+	case EStep::Door:
+	{
+		// Her driver's door from the seat (Docs/CabDoors.md): looked at, a click opens it, the next shuts it.
+		const UDITeardownComponent* TD = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+		const DeadIronWorkshop::Register* R = TD ? TD->Reg() : nullptr;
+		if (!R || !TD->HasStarted())
+		{
+			if (StepAge > 10.0) return Fail(TEXT("dash:door"), TEXT("her teardown (her parts register) isn't ready"));
+			return;
+		}
+		FName Door;
+		for (const DeadIronWorkshop::Place& P : R->Places)
+			if (P.Drawn == DeadIronWorkshop::EDrawn::Door && P.Label.rfind("Driver", 0) == 0) Door = FName(UTF8_TO_TCHAR(P.Id.c_str()));
+		const UStaticMeshComponent* M = Door.IsNone() ? nullptr : T->PartMesh(Door);
+		if (!M) return Fail(TEXT("dash:door"), TEXT("she has no driver's door drawn"));
+		// (Its middle where it is drawn now, shut or swung open, a little low: its inside panel, under the glass.)
+		LookAtDesign(M->Bounds.Origin - FVector(0.0, 0.0, M->Bounds.BoxExtent.Z * 0.3));
+		const bool bWantOpen = Sub < 2;
+		switch (Sub)
+		{
+		case 0:
+		case 2:
+			if (StepAge < (Sub == 0 ? 1.0 : 2.0)) return;
+			if (T->AimedCabDoor() != Door)
+				return Fail(TEXT("dash:door"), FString::Printf(TEXT("looking at her %s door from the seat, the look took %s"), bWantOpen ? TEXT("shut") : TEXT("open"),
+					T->AimedCabDoor().IsNone() ? TEXT("nothing") : *T->AimedCabDoor().ToString()));
+			T->TestGrip(true);
+			++Sub, StepAge = 0.0;
+			return;
+		case 1:
+		case 3:
+			if (StepAge < 0.3) return;
+			T->TestGrip(false);
+			if (StepAge < 1.0) return;
+			if (TD->IsOpen(Door) != bWantOpen) return Fail(TEXT("dash:door"), FString::Printf(TEXT("a click on her driver's door didn't %s it"), bWantOpen ? TEXT("open") : TEXT("shut")));
+			if (Sub == 1) Shot(TEXT("door_open"));
+			Pass(FString::Printf(TEXT("dash:door %s %s by a click from the seat"), *Door.ToString(), bWantOpen ? TEXT("opened") : TEXT("shut")));
+			if (Sub == 3) return Next(EStep::Volts);
+			++Sub, StepAge = 0.0;
+			return;
+		default:
+			return Next(EStep::Volts);
 		}
 	}
 	case EStep::Volts:
