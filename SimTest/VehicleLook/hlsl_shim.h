@@ -48,6 +48,7 @@ inline float exp(double a) { return float(std::exp(a)); }
 inline float sqrt(double a) { return float(std::sqrt(a)); }
 inline float sin(double a) { return float(std::sin(a)); }
 inline float cos(double a) { return float(std::cos(a)); }
+inline float atan2(double y, double x) { return float(std::atan2(y, x)); }
 inline float floor(double a) { return float(std::floor(a)); }
 inline float frac(double a) { return float(a - std::floor(a)); }
 inline float lerp(double a, double b, double t) { return float(a + (b - a) * t); }

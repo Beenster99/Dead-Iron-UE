@@ -300,6 +300,14 @@ void Clean()
 void Muddy()
 {
 	SIMTEST_SECTION("After a bog: crisp edges, flicks out from the wheels, relief, wet then drying in patches");
+	{
+		// A muddy track rather than a bog: no caked band up her side, the panels round the arches splattered.
+		FScene T;
+		T.Lo = float4(0.55, 0.3, 0.05, 0);
+		T.Wet = 0;
+		const std::vector<FPixel> Track = RenderSide(T);
+		Save("side_track", Track, W, H);
+	}
 	const std::vector<FPixel> Fresh = RenderSide(Bog(0.9));
 	Save("side_fresh", Fresh, W, H);
 	const std::vector<FPixel> Drying = RenderSide(Bog(0.3), 0.5);
@@ -310,8 +318,9 @@ void Muddy()
 	// Crisp: pixels part way between mud and paint, per pixel of the mud's edge. A soft stain has a wide
 	// band of in-between; mud stuck on has its edge within a pixel or two (a quarter cm each here).
 	int Between = 0, Edge = 0, Covered = 0;
+	// (Measured mid-door, between the wheels' flicks: the band mud's own edge.)
 	for (int Y = 1; Y < H - 1; ++Y)
-		for (int X = 1; X < W - 1; ++X)
+		for (int X = int(160 / PxCm); X < int(280 / PxCm); ++X)
 		{
 			const double C = Fresh[size_t(Y) * W + X].Mud.x;
 			if (C > 0.1 && C < 0.9) ++Between;

@@ -118,15 +118,19 @@ custom node, `MUD`, made by `mud_nodes.Look` for every truck material (through `
   crisp edge (a few mm, widening only with the pixel's footprint so it never aliases), thicker toward the
   middle of a patch.
 - **The coat** (the atlas): its thickness ragged by grain (more for globs), edged as crisply.
-- **Flicks**: on a 6 cm grid over her panel's face (her along and up, cm; a part's own place, so a drop
-  stays put on the panel and is the same on every machine), each cell may hold a drop by a chance worked
-  from how muddy her lowest two bands are and where it is: in a ring round the nearest wheel (1 to 3 radii
-  from the hub, none inside the tyre), mostly **behind** each wheel (the tread throws its mud up and back
-  driving forward: ahead of a wheel the chance is under a fifth of behind it), or low down on her ends. A drop is a round head (0.2 to 1.5 cm) and,
-  two times in three, a tail thinning out along the way out from the hub (up to about 6 cm); the 3 x 3
-  cells round the pixel are looked at, and every drop's reach is under 1.15 cells, so none is cut off. Fine
-  specks on a 1.4 cm grid besides. Past 1.6 cm a pixel the drops become a faint even tint (no shimmer, and
-  no cost).
+- **Flicks** (as in the person's reference photos of real trucks): two kinds, both drawn from how muddy her
+  lowest two bands are, mostly **behind** each wheel (the tread throws its mud up and back driving forward;
+  ahead of a wheel the chance is a fraction of behind it, and none goes down into the ground).
+  - **Streaks**: long thin lines (10 to 60 cm, 1 to 4 mm wide, swelling and pinching, pointed at the
+    start, some ending in a drop) fanned out from the arch's lip and curling back as they go (thrown off a
+    turning tread). Worked in angle round the nearest hub: three layers of thin wedges (420 to 760 round),
+    each may hold one streak; a pixel looks at the five wedges round the angle its streaks started from.
+  - **Globs**: on a 6 cm grid over her panel (a part's own place, so a glob stays put and is the same on
+    every machine), a lump of its own shape (its outline pushed in and out by two octaves of noise, never
+    a circle), 0.25 to 1.6 cm, with a ragged flick running on from it the way it flew, sometimes split in
+    two. The 3 x 3 cells round the pixel are looked at; every glob's reach is under 1.15 cells.
+  - Fine specks on a 1.4 cm grid besides. Past 1.6 cm a pixel all of it becomes a faint even tint (no
+    shimmer, and no cost).
 - **Wet**: the coat's own or the water's, held longest in thick mud, drying in patches (a smoothstep, so
   wet and dry have edges of their own). **Tone**: peat to clay over half a metre, with grain.
 - **Relief** (mode 1, `Wet.bend`): the surface's bent normal flattened under mud, then bent by the slope of

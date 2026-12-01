@@ -1,7 +1,7 @@
 // How mud looks on a truck (Docs/Mud.md, "The look"). One custom-node body (with mud_tint.hlsl
 // and Tools/wet/tyre_wet.hlsl, its two small companions), made into nodes by Tools/mud/mud_nodes.py; SimTest/Mud/mud_look_test.cpp compiles them as C++ through
 // SimTest/VehicleLook/hlsl_shim.h and renders them (the automatic visual check), so keep to what both
-// languages share: float, float3, float4 with one-component swizzles, dot, cross, length, normalize,
+// languages share: float, float3, float4 with one-component swizzles, dot, cross, length, normalize, atan2,
 // lerp, saturate, smoothstep, floor, frac, sin, sqrt, abs, min, max, fwidth, if, for, ?:, and float
 // literals written with a decimal point.
 //
@@ -56,6 +56,30 @@ struct FMudLook
 		float lo = i < 0.5 ? b0 : i < 1.5 ? b1 : i < 2.5 ? b2 : i < 3.5 ? b3 : i < 4.5 ? b4 : i < 5.5 ? b5 : b6;
 		float hi = i < 0.5 ? b1 : i < 1.5 ? b2 : i < 2.5 ? b3 : i < 3.5 ? b4 : i < 4.5 ? b5 : i < 5.5 ? b6 : b7;
 		return lerp(lo, hi, t);
+	}
+	// The nearest of her wheels to (u, v) on her side: (along from it, up from it, how far, which), cm.
+	float4 Hub(float u, float v)
+	{
+		float best = 1e9;
+		float du = 0.0;
+		float dv = 1.0;
+		float which = 0.0;
+		for (int k = 0; k < 3; k++)
+		{
+			float a = k == 0 ? archF : (k == 1 ? archM : archR);
+			if (a < -0.5) continue;
+			float x = u - a * alongCm;
+			float y = v - hubY;
+			float d = sqrt(x * x + y * y);
+			if (d < best)
+			{
+				best = d;
+				du = x;
+				dv = y;
+				which = k;
+			}
+		}
+		return float4(du, dv, best, which);
 	}
 	// How likely a flick of mud is to have landed at (u, v) of a face (cm along, cm up), and the way it
 	// was going there (y, z): out from the nearest wheel on her sides, up elsewhere.
@@ -122,13 +146,14 @@ struct FMudLook
 				float4 ch = Chance(cx, cyy);
 				if (R2(gu, gv, 3.0) > ch.x) continue;
 				float s = R2(gu, gv, 4.0);
-				// Mostly small, a few big splats; most drawn out into a streak, some just a round drop.
-				float rr = 0.2 + 1.3 * s * s * s * s;
+				// A glob: a lump of its own shape (never a circle), mostly small, a few big, struck going the
+				// way the tread threw it and smeared on that way in a ragged flick that splits into fingers.
+				float rr = 0.25 + 1.35 * s * s * s;
 				float tl = R2(gu, gv, 6.0);
-				float tail = R2(gu, gv, 5.0) < 0.65 ? rr * (1.8 + 4.5 * tl * tl) + 0.6 * tl : rr * 0.4;
-				// (Each drop well inside the cells looked at: none cut off at a cell's edge.)
-				tail = min(tail, 6.8 - rr);
-				float tw = (R2(gu, gv, 7.0) - 0.5) * 0.5;
+				float tail = rr * (1.2 + 3.5 * tl) + 1.2 * tl;
+				// (Each glob well inside the cells looked at: none cut off at a cell's edge.)
+				tail = min(tail, 6.8 - rr * 1.3);
+				float tw = (R2(gu, gv, 7.0) - 0.5) * 0.45;
 				float dx = ch.y - tw * ch.z;
 				float dy = ch.z + tw * ch.y;
 				float dl = max(sqrt(dx * dx + dy * dy), 0.001);
@@ -137,22 +162,90 @@ struct FMudLook
 				float qx = u - cx;
 				float qy = v - cyy;
 				float a = qx * dx + qy * dy;
-				float b = abs(qy * dx - qx * dy);
-				float d = 0.0;
-				if (a <= 0.0) d = sqrt(a * a + b * b) - rr;
-				else
+				float bs = qy * dx - qx * dy;
+				float b = abs(bs);
+				// Its outline: the radius pushed in and out by noise round it (scaled to the glob), squashed
+				// across its way and stretched along it.
+				float lumpy = 0.42 + 0.8 * N(float3(qx / rr * 1.1 + gu * 7.3, qy / rr * 1.1 + gv * 5.1, s * 13.0)) + 0.45 * N(float3(qx / rr * 2.6 + gv * 3.1, qy / rr * 2.6 + gu * 4.7, tl * 11.0));
+				float d = sqrt(a * a * 0.7 + b * b * 1.2) - rr * lumpy;
+				if (a > 0.0 && a < tail)
 				{
-					float t = saturate(a / max(tail, 0.01));
-					// The head where it struck, drawn out thinning to a point the way it was going.
-					// (A thin streak behind a big head, its width falling off fast: a flick, not a teardrop.)
-					float wdt = rr * (1.0 - t) * (1.0 - 0.45 * t) * (0.85 - 0.3 * tl);
-					d = a > tail ? sqrt((a - tail) * (a - tail) + b * b) : min(b - wdt, sqrt(a * a * 1.3 + b * b) - rr);
+					// The flick: a ragged streak running on from the lump the way it flew, thinning to a point,
+					// sometimes split in two.
+					float t = a / max(tail, 0.01);
+					float split = R2(gu, gv, 8.0) < 0.35 ? abs(abs(bs) - rr * 0.35 * t) : b;
+					float wdt = rr * 0.75 * (1.0 - t) * (1.0 - 0.3 * t) * (0.7 + 0.6 * N(float3(a * 1.3 + gu * 3.0, gv * 3.0, 5.5)));
+					d = min(d, split - wdt);
 				}
 				float c = 1.0 - smoothstep(-aa, aa, d);
 				if (c > o.x) o.x = c;
-				float hh = c * (0.06 + 0.12 * s) * (a <= 0.0 ? 1.0 : 0.6);
+				float hh = c * (0.06 + 0.14 * s) * (a <= 0.0 ? 1.0 : 0.55);
 				if (hh > o.y) o.y = hh;
 			}
+		// Streaks: long thin lines fanned out from the arch, the spray the tread throws off as it turns
+		// (the most of it behind the wheel). Worked in angle round the nearest hub: each of a few layers
+		// of thin wedges may hold one streak, and only the wedges either side of this pixel are looked at.
+		if (side > 0.5 && alongCm > 1.0 && rad > 1.0)
+		{
+			float4 hb = Hub(u, v);
+			float rr0 = hb.z;
+			float r = rr0 / rad;
+			if (r > 1.0 && r < 4.6)
+			{
+				float th = atan2(hb.y, hb.x);
+				for (int k = 0; k < 3; k++)
+				{
+					float nb = 420.0 + 170.0 * k;
+					// Each curls back as it goes out (thrown off a turning tread, not out from its hub): its angle
+					// out here is its angle at the arch less a share of its sine, so the wedges are looked up
+					// at the angle this pixel's streaks started from.
+					float kc = min(0.8, (0.1 + 0.07 * k) * (r - 1.0));
+					float th0 = th + kc * sin(th);
+					th0 = th0 > 3.14159265 ? th0 - 6.2831853 : (th0 < -3.14159265 ? th0 + 6.2831853 : th0);
+					float bf = (th0 / 6.2831853 + 0.5) * nb;
+					float bi = floor(bf);
+					for (int jj = -2; jj <= 2; jj++)
+					{
+						float id = bi + jj;
+						float idw = id < 0.0 ? id + nb : (id >= nb ? id - nb : id);
+						float sd = hb.w * 3.7 + k * 1.3;
+						float ang = ((idw + 0.5 + (R2(idw, sd, 21.0) - 0.5) * 0.7) / nb - 0.5) * 6.2831853;
+						float ca = cos(ang);
+						float sa = sin(ang);
+						// Behind the wheel (along her length, +) and up the panel behind the arch; little ahead,
+						// none down into the ground.
+						float bias = (0.06 + 0.94 * smoothstep(-0.15, 0.75, ca)) * smoothstep(-0.75, -0.2, sa);
+						if (R2(idw, sd, 22.0) > spray * bias * 0.85) continue;
+						float h3 = R2(idw, sd, 23.0);
+						float h4 = R2(idw, sd, 24.0);
+						float h5 = R2(idw, sd, 25.0);
+						float r0 = rad * (1.02 + 0.35 * h3 * h3);
+						float len = rad * (0.25 + 1.3 * h4 * h4);
+						float t = (rr0 - r0) / len;
+						if (t < -0.05 || t > 1.08) continue;
+						float dth = th0 - ang;
+						dth = dth > 3.14159265 ? dth - 6.2831853 : (dth < -3.14159265 ? dth + 6.2831853 : dth);
+						float lat = abs(rr0 * sin(dth));
+						// Width: thin, swelling and pinching along it, pointed at the start, a blob at the end
+						// of some (the drop that drew it).
+						float wob = 0.6 + 0.4 * sin(rr0 * 1.3 + h5 * 40.0) * sin(rr0 * 0.47 + h3 * 17.0);
+						float w = (0.11 + 0.28 * h5 * h5 + 0.15 * (1.0 - saturate(t)) * h3) * smoothstep(-0.05, 0.12, t) * (1.0 - 0.55 * saturate(t)) * wob;
+						float d = lat - w;
+						if (h5 > 0.55)
+						{
+							float er = rad * (r0 / rad) + len;
+							float eb = 0.12 + 0.35 * (h5 - 0.55) * 2.2;
+							float ex = rr0 - er;
+							d = min(d, sqrt(ex * ex * 0.6 + lat * lat) - eb * (0.7 + 0.5 * sin(dth * 300.0 + h4 * 20.0)));
+						}
+						if (t > 1.0 && h5 <= 0.55) continue;
+						float c = 1.0 - smoothstep(-aa, aa, d);
+						if (c > o.x) o.x = c;
+						if (c * 0.05 > o.y) o.y = c * 0.05;
+					}
+				}
+			}
+		}
 		// Fine specks of spray, each well inside its own little cell.
 		{
 			float fc = 1.4;
@@ -208,7 +301,7 @@ struct FMudLook
 		}
 		float4 fl = wheel > 0.5 ? float4(0.0, 0.0, 0.0, 0.0) : Flicks(u, v);
 		float cov = max(max(covB, covC), fl.x);
-		float thick = max(max(covB * thickB, covC * thickC), fl.x * 0.3);
+		float thick = max(max(covB * thickB, covC * thickC), fl.x * 0.5);
 		// Relief, cm: a band blotch builds up from its edge and is lumpy; the coat stands as thick as it
 		// lies (globs lumpier); a drop's head stands proud.
 		float lumps = N(p * 0.7 + float3(8.8, 8.8, 8.8));
