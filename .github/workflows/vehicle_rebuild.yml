@@ -14,8 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -m pip install --quiet numpy pyflakes
       - name: Lint the rebuild tools
-        run: python3 -m pyflakes Tools/vehicles/rebuild/meshes.py Tools/vehicles/rebuild/outline.py Tools/vehicles/rebuild/floating.py Tools/vehicles/rebuild/check_rebuild.py Tools/vehicles/rebuild/finish_vehicle.py Tools/vehicles/rebuild/test_check_rebuild.py
+        run: python3 -m pyflakes Tools/vehicles/rebuild/meshes.py Tools/vehicles/rebuild/outline.py Tools/vehicles/rebuild/floating.py Tools/vehicles/rebuild/check_rebuild.py Tools/vehicles/rebuild/finish_vehicle.py Tools/vehicles/rebuild/test_check_rebuild.py Tools/vehicles/rebuild/blender/kit_vehicle.py
       - name: The checks catch what they should (self-test on the old Scout)
-        run: python3 Tools/vehicles/rebuild/test_check_rebuild.py
+        run: python3 Tools/vehicles/rebuild/test_check_rebuild.py Tools/vehicles/rebuild/blender/kit_vehicle.py
       - name: Every rebuilt truck is the same truck (names, pivots, outlines, weight, tags, fitting points, nothing in the air)
         run: python3 Tools/vehicles/rebuild/check_rebuild.py
