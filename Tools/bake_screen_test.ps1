@@ -15,6 +15,7 @@ param(
 	[int]$TimeoutMin = 4
 )
 
+. (Join-Path $PSScriptRoot "release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIronUE-x.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
@@ -30,7 +31,7 @@ $Args = $Pre + @("/Game/Maps/Estate", "-DITitleTest=$Steps", "-ABSLOG=`"$Log`"",
 Write-Host "Bake screen check: $Steps"
 $Proc = Start-Process -FilePath $Exe -ArgumentList $Args -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 2 }
+while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 2 }
 if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
 if (-not (Test-Path $Log)) { Write-Host "BAKE SCREEN TEST: FAILED (no log at $Log)"; exit 1 }
 $Lines = Select-String -Path $Log -Pattern "DI TEST|title: (bake screen|expect|step|page)" | ForEach-Object { $_.Line }
