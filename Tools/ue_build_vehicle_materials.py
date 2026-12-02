@@ -15,7 +15,7 @@ instances that use it keep pointing at it). Nothing it makes is tracked in Git; 
   /Game/Vehicles/Materials/Bare/MI_DIBare_<tag>_<hash>
         an instance for each colour a surface has on some part (Dead Iron gives each part its own shade
         of steel, canvas or lens): Color, Metallic and Roughness from the part's .glb, Opacity for glass.
-  Every /Game/Vehicles/<Title>/SM_<Title>_<part> mesh: its bare slots (raw_steel, black_metal, brass,
+  Every /Game/Vehicles/<Title>/SM_<Title>_<part> mesh, and every rebuilt one under /Game/VehiclesRebuild: its bare slots (raw_steel, black_metal, brass,
         rubber, canvas, wood, glass, lamp_*) given those instances. The paint slots are left alone (the
         workshop's M_DIVehiclePaint draws them, Tools/ue_build_workshop.py).
 
@@ -38,6 +38,7 @@ import wet_nodes  # noqa: E402
 sys.path.insert(0, os.path.join(PROJECT, "Tools", "oil"))
 import oil_nodes  # noqa: E402
 DATA = os.path.join(PROJECT, "Data", "Vehicles")
+REBUILD_DATA = os.path.join(PROJECT, "Data", "VehiclesRebuild")
 MAT_DIR = "/Game/Vehicles/Materials"
 INST_DIR = MAT_DIR + "/Bare"
 
@@ -357,11 +358,17 @@ def dress(mesh_path, glb, parents):
 
 def dress_all(parents):
     index = json.load(open(os.path.join(DATA, "index.json")))
+    # The rebuilt trucks too (Docs/VehicleRebuild.md: /Game/VehiclesRebuild/<Title>/, from
+    # Data/VehiclesRebuild/<kind>/), the same surfaces by the same tags: left undressed they kept the
+    # importer's flat glTF colours and its per-part paint materials.
+    jobs_from = [(DATA, "/Game/Vehicles", k) for k in sorted(index["kinds"])]
+    jobs_from += [(REBUILD_DATA, "/Game/VehiclesRebuild", k) for k in sorted(os.listdir(REBUILD_DATA))
+                  if os.path.exists(os.path.join(REBUILD_DATA, k, "vehicle.json"))] if os.path.isdir(REBUILD_DATA) else []
     slots = meshes = 0
-    for kind in sorted(index["kinds"]):
-        folder = os.path.join(DATA, kind)
+    for data, root, kind in jobs_from:
+        folder = os.path.join(data, kind)
         manifest = json.load(open(os.path.join(folder, "vehicle.json")))
-        base = "/Game/Vehicles/%s/SM_%s_" % (title(kind), title(kind))
+        base = "%s/%s/SM_%s_" % (root, title(kind), title(kind))
         jobs = [(base + p["id"], os.path.join(folder, p["file"])) for p in manifest["parts"]]
         # The cab's levers are meshes of their own (SM_<Kind>_lever_<id>, Docs/Dash.md): dress them too.
         jobs += [(base + l["mesh"], os.path.join(folder, l["file"])) for l in manifest.get("levers", [])]
@@ -406,7 +413,8 @@ def build():
         warn("no %s (run Tools/ue_build_workshop.py first): the paint slots are left as they were" % PAINT)
     meshes, slots = dress_all(parents)
     missing = 0
-    for path in eal.list_assets("/Game/Vehicles", recursive=True, include_folder=False):
+    rebuilt = eal.list_assets("/Game/VehiclesRebuild", recursive=True, include_folder=False) if eal.does_directory_exist("/Game/VehiclesRebuild") else []
+    for path in list(eal.list_assets("/Game/Vehicles", recursive=True, include_folder=False)) + list(rebuilt):
         if path.split("/")[-1].startswith("SM_"):
             m = unreal.load_asset(path)
             if isinstance(m, unreal.StaticMesh):

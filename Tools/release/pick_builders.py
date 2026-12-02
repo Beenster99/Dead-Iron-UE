@@ -85,8 +85,13 @@ def step_for(b, editor_cmd, python):
         return {"file": editor_cmd, "args": f"\"{uproject}\" /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet "
                                              f"-Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering {tail}"}
     # ("script_args": what the script reads after its path, e.g. "rebuild scout".)
-    extra = (" " + b["script_args"]) if b.get("script_args") else ""
-    return {"file": editor_cmd, "args": f"\"{uproject}\" -ExecutePythonScript=\"{win(b['script'])}{extra}\" {tail}"}
+    # With arguments the editor runs the line as Python source, so backslashes would be read as escapes
+    # ("\\ue..."): the script's path is written with forward slashes then.
+    if b.get("script_args"):
+        script = win(b["script"]).replace("\\", "/") + " " + b["script_args"]
+    else:
+        script = win(b["script"])
+    return {"file": editor_cmd, "args": f"\"{uproject}\" -ExecutePythonScript=\"{script}\" {tail}"}
 
 
 def cmd_pick(a):

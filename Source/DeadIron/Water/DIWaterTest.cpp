@@ -394,7 +394,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		const bool bHave = bGot && Compare(BedShot, Got, R, Change, BedLum, WetLum, PixelR);
 		bAsked = bGot = false;
 		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: %d x %d captured; bed and water agree r = %.2f in 12 px squares (how much of the bed shows through; %.2f pixel by pixel), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
-			ShotSize.X, ShotSize.Y, R, Change, BedLum, WetLum);
+			ShotSize.X, ShotSize.Y, R, PixelR, Change, BedLum, WetLum);
 		if (!bHave) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: no picture captured to compare")); }
 		else if (BedLum < 5.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the picture is black (brightness %.0f)"), BedLum); }
 		else if (R < 0.45) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the bed doesn't show through the water (r %.2f, want 0.45): it draws as a solid surface"), R); }
