@@ -220,7 +220,7 @@ soft-edged strokes.
   (0.9.0 drew coin-sized domes full of holes; SimTest/Jet now checks the speck size. Only a jet on the work (the
   job's own hit, or a trace that meets a part or a truck) drops anything, and it lands on the world's
   static ground under the hit (`GroundUnder`: facing up, never a pawn, part or truck), so nothing is left
-  hanging when the truck drives off and nothing is strewn over the bays (0.9.0 did both). DIBlasterTest checks
+  hanging when the truck drives off and nothing is strewn over the bays (0.9.0 did both). Each landing lies on the ground at its own square (`Pile::GroundAt`), so grit scattered under a bench or past a step lies on the floor there; a probe that starts inside a bench or shelf over the spot doesn't count as ground (0.10.0's check failed on that). DIBlasterTest checks
   every heap lies on the ground within 1.5 m of the part.) They're cosmetic: every
   machine heaps its own and nothing is saved. SimTest/Jet tests it, and DIBlasterTest checks that a blast
   leaves a drawn pile.

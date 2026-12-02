@@ -161,6 +161,21 @@ int main()
 		Pile Big(5);
 		for (int I = 0; I < 4000; ++I) Big.Drop(EPile::Grit, V3(I % 400 * 7.0, I / 400 * 40.0, 100), 0.0, 5, 0.6, 0.5, 0.4);
 		SIMTEST_CHECK(int(Big.Heaps().size()) <= Pile::MaxHeaps, "never more heaps than the cap");
+
+		// (0.10.0: grit scattered beside the work lay at the height of the floor under the hit.) Each
+		// landing lies on the ground where it falls: here a step down 20 cm at x = 0 under the hit.
+		Pile Step(6);
+		Step.GroundAt = [](double X, double, double& Z) { Z = X < 0 ? 0.0 : -20.0; return true; };
+		for (int I = 0; I < 300; ++I) Step.Drop(EPile::Grit, V3(0, 0, 60), 0.0, 12, 0.6, 0.5, 0.4);
+		bool bOnIt = true, bLow = false, bHigh = false;
+		for (const Heap& H : Step.Heaps())
+		{
+			const double Want = H.At.x < 0 ? 0.0 : -20.0;
+			bOnIt = bOnIt && std::fabs(H.At.z - Want) < 1e-9;
+			bLow = bLow || H.At.z < -10;
+			bHigh = bHigh || H.At.z > -10;
+		}
+		SIMTEST_CHECK(bOnIt && bLow && bHigh, "each heap lies on the ground at its own square, both sides of a step");
 	}
 	SIMTEST_SECTION("Dust and overspray drawn as a fine speckle, not globs");
 	{
