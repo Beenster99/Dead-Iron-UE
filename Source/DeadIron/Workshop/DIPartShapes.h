@@ -36,6 +36,12 @@ const DeadIronWorkshop::Register* RegisterOf(FName Kind);
 const DeadIronWorkshop::Place* PlaceOf(FName Kind, FName Part);
 // A part's shape (its .glb), matched to the mesh it's drawn with (for the axis check; may be null).
 const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh = nullptr);
+// The part's .glb on disk for the mesh drawn: Data/VehiclesRebuild/<kind>/parts/<part>.glb when the mesh is
+// the rebuilt look's (/Game/VehiclesRebuild/..., Docs/VehicleRebuild.md) and that file is there, else
+// Data/Vehicles/<kind>/parts/<part>.glb. (A rebuilt part keeps its pivot but not its old shape: a dent or a
+// work map read from the old file would draw the old part, as the raised roof did.)
+FString GlbPath(FName Kind, FName Part, const UStaticMesh* Mesh = nullptr);
+bool IsRebuilt(const UStaticMesh* Mesh);
 // A point or direction in a part's glTF frame (m) in its mesh's frame (cm).
 FVector ToMesh(FName Kind, const DeadIronSim::V3& Gltf);
 FVector DirToMesh(FName Kind, const DeadIronSim::V3& Gltf);
