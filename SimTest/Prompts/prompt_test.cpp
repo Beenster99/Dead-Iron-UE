@@ -188,6 +188,13 @@ int main()
 			{"stand her on herself", "stand it on itself"},
 			{"the shed, the shelf, Shetland, other, there, hero", "the shed, the shelf, Shetland, other, there, hero"},
 			{"{Her} stays a token", "{Her} stays a token"},
+			// (The fault-finding board's words, drawn through it: SDIDiagnosisPanel, SDIFlowChart.)
+			{"THE RANGER: WHAT DOES SHE DO?", "THE RANGER: WHAT DOES IT DO?"},
+			{"Pick what she does on the board to start her card", "Pick what it does on the board to start its card"},
+			{"Fixed it: try her again", "Fixed it: try it again"},
+			{"On her: Bonnet up: the torque wrench on her crank pulley's nut", "On it: Bonnet up: the torque wrench on its crank pulley's nut"},
+			{"Open her manual at page 4", "Open its manual at page 4"},
+			{"HER BATTERY", "ITS BATTERY"},
 		};
 		for (const FCase& C : Cases) SAYS(ItNotHer(C.In), C.Out, C.In);
 		SAYS(On(Ps, false, "Her driver's door is on her left: stand there and press {Board}"), "Its driver's door is on its left: stand there and press Triangle",
