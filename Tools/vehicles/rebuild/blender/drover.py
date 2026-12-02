@@ -725,8 +725,14 @@ def build_snorkel():
     for k in range(6):
         t = 2 * math.pi * (k + 0.5) / 6
         P.bolt((c.x + 0.088 * math.cos(t), 2.31, c.z + 0.088 * math.sin(t)), (0, 1, 0), "black_metal", s=0.012, h=0.005, stud=0.004)
-    for y in (2.60, 3.0):
+    for y in (2.40, 2.98):
         P.cyl((c.x, y, c.z), (0, 1, 0), 0.081, 0.03, "black_metal", n=16)
+        # A flat stay from the clamp band to the cab's back panel (under and over the window), with a foot
+        # plate bolted to the panel: the pipe stood on nothing before.
+        P.box((c.x - 0.02, y - 0.004, c.z + 0.07), (c.x + 0.02, y + 0.004, 1.4505), "black_metal", 0.001)
+        P.box((c.x - 0.045, y - 0.03, 1.444), (c.x + 0.045, y + 0.03, 1.4505), "black_metal", 0.001)
+        for dx in (-0.032, 0.032):
+            P.bolt((c.x + dx, y + 0.015, 1.444), (0, 0, -1), "black_metal", s=0.010, h=0.004, stud=0.004, washer=False)
         P.box((c.x - 0.012, y - 0.015, c.z - 0.105), (c.x + 0.012, y + 0.015, c.z - 0.078), "black_metal", 0.001)
         P.bolt((c.x - 0.012, y, c.z - 0.092), (-1, 0, 0), "black_metal", s=0.010, h=0.004, stud=0.006, washer=False)
     P.cyl((c.x, 3.26, c.z), (0, 1, 0), 0.08, 0.02, "black_metal", n=16, centred=False)

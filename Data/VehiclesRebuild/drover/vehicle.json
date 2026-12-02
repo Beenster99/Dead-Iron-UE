@@ -38,7 +38,7 @@
  "wheelRadius": 0.64,
  "wheelWidth": 0.4,
  "mass": 17500,
- "triangles": 782082,
+ "triangles": 782898,
  "zFighting": {
   "found": 40,
   "foundArea": 0.18847,
@@ -5296,7 +5296,7 @@
    "group": "part",
    "label": "Snorkel",
    "file": "parts/snorkel.glb",
-   "triangles": 3044,
+   "triangles": 3860,
    "pivot": [
     -0.5,
     2.74,
@@ -5316,7 +5316,7 @@
     "max": [
      -0.3629,
      3.385,
-     1.1871
+     1.4505
     ]
    },
    "surfaces": [
@@ -20951,7 +20951,7 @@
  ],
  "upgradeAllowanceKg": 1301,
  "rebuild": {
-  "newMeshes": 202,
-  "oldMeshes": 0
+  "newMeshes": 42,
+  "oldMeshes": 160
  }
 }
