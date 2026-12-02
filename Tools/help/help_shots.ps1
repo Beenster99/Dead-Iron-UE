@@ -27,8 +27,11 @@ $Exe = if ($Game -ne "") { $Game } else { $Editor }
 if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
 $Root = Split-Path $Project -Parent
 $Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
-$Logs = Join-Path $Root "Saved\Logs"
-$Out = Join-Path $Root "Saved\HelpShots"
+# A packaged game writes under its own folder (Windows\DeadIron\Saved); the editor's under the project's. (0.11.0
+# ran it with -Game and then judged the project's old pictures from 0.10.0.)
+$Saved = if ($Game -ne "") { Join-Path (Split-Path $Game -Parent) "DeadIron\Saved" } else { Join-Path $Root "Saved" }
+$Logs = Join-Path $Saved "Logs"
+$Out = Join-Path $Saved "HelpShots"
 $Ready = Join-Path $Out "ready"
 New-Item -ItemType Directory -Force -Path $Logs, $Out, $Ready | Out-Null
 

@@ -303,14 +303,32 @@ bool ADIWeldTest::StickNext(FString& Why)
 	const int32 Before = Teardown()->FinishOf(Door)->Plates.Num();
 	// (A spot whose look is blocked by another of her parts, or whose hole won't take a plate from there, gives way to the next:
 	// 0.10.0's second plate was refused at the one spot the check tried. The host logs each refusal.)
+	// (A hole by the door's edge can sit behind her cab's back or side from straight out: 0.11.0's plate 11. The plate goes to the
+	// nearest hole within the weld's reach of where the look meets the door, so the look may meet the door a little in from the
+	// hole, toward the door's middle, and come in slanted that way. Only looks that meet the door first are tried.)
+	const FVector Ctr = Teardown()->MeshOf(Door)->Bounds.Origin;
+	const double In = FMath::Max(0.0, UDIWeldSubsystem::Tune().ReachCm - 4.0);
+	int32 Tried = 0;
 	for (const TPair<FVector, FVector>& S : Spots)
-		for (const float Off : {45.f, 25.f})
-		{
-			StandPlayer(S.Key + FVector(S.Value.X, S.Value.Y, 0.f).GetSafeNormal() * 110.f, float((-S.Value).Rotation().Yaw));
-			H->ServerStick(Teardown(), Door, nullptr, S.Key + S.Value * Off, -S.Value);
-			if (Teardown()->FinishOf(Door)->Plates.Num() > Before) return true;
-		}
-	Why = FString::Printf(TEXT("plate %d wouldn't stick from any of %d spots of the holes left (the log's \"weld: stick refused\" lines say why)"), Before + 1, Spots.Num());
+	{
+		const FVector N = S.Value;
+		const FVector U = FVector::VectorPlaneProject(Ctr - S.Key, N).GetSafeNormal();
+		for (const double Step : {0.0, 0.5, 1.0})
+			for (const double Slant : {0.0, 0.6})
+				for (const float Off : {45.f, 25.f})
+				{
+					const FVector Aim = S.Key + U * (In * Step);
+					const FVector Out = (N + U * Slant).GetSafeNormal();
+					const FVector Eye = Aim + Out * Off;
+					double D = 0;
+					if (Teardown()->PartAt(Eye, -Out, Off + 30.0, D) != Door) continue;
+					++Tried;
+					StandPlayer(Aim + FVector(N.X, N.Y, 0.f).GetSafeNormal() * 110.f, float((-N).Rotation().Yaw));
+					H->ServerStick(Teardown(), Door, nullptr, Eye, -Out);
+					if (Teardown()->FinishOf(Door)->Plates.Num() > Before) return true;
+				}
+	}
+	Why = FString::Printf(TEXT("plate %d wouldn't stick from any of %d spots of the holes left (%d looks met the door first; the log's \"weld: stick refused\" lines say why)"), Before + 1, Spots.Num(), Tried);
 	EmptyHands();
 	return false;
 }

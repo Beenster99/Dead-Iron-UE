@@ -695,6 +695,13 @@ void ADIShopTest::TickHost()
 				Can = Cast<ADIKitItem>(G.Thing.Get());
 			}
 		if (OnRacks != 2 || !Can || !Said.Contains(TEXT("shelves"))) { Fail(TEXT("shelved"), FString::Printf(TEXT("%d of two cans of oil ordered came on the shelves: %s"), OnRacks, *Said)); return; }
+		// (On a board a thing lies at rest, not simulated: nothing can throw it off as it settles.)
+		if (!Can->OnShelf() || !Can->AtRest())
+		{
+			Fail(TEXT("shelved"), FString::Printf(TEXT("a can of oil delivered to the shelves %s and %s"), Can->OnShelf() ? TEXT("has a board under it") : TEXT("finds no shelf board under it"),
+				Can->AtRest() ? TEXT("lies at rest") : TEXT("is simulated, not at rest")));
+			return;
+		}
 		Pass(TEXT("shelved: ") + Said);
 		// Water comes as a big bottle (the person, 0.5.2: ordering water said "There's nothing to carry it
 		// home in yet", its id having changed case on the way to the kit table).
@@ -805,7 +812,8 @@ void ADIShopTest::TickHost()
 			}
 			Fail(TEXT("shelf-place"), FString::Printf(TEXT("put down on the board at %s the can is at %s (%s); %s; asked to lie at %s, was at %s just after and %s half a second on; its size %s; under it: %s; she stands at %s"),
 				*ShelfAim.ToCompactString(), *At.ToCompactString(), Can && RackUnder(Shop, Can) ? TEXT("on a rack") : TEXT("on no rack"),
-				Kit && Kit->Carrying() == Can ? TEXT("still in her hands") : Kit && Kit->Carrying() ? TEXT("something else in her hands") : Can && Can->Holder() ? TEXT("held by someone") : TEXT("in no hands"),
+				Kit && Kit->Carrying() == Can ? TEXT("still in her hands") : Kit && Kit->Carrying() ? TEXT("something else in her hands") : Can && Can->Holder() ? TEXT("held by someone")
+					: Can && Can->AtRest() ? TEXT("in no hands, at rest") : TEXT("in no hands, simulated"),
 				*ShelfLaidAt.ToCompactString(), *ShelfJustAfter.ToCompactString(), *ShelfSoonAfter.ToCompactString(),
 				Can ? *Can->GetComponentsBoundingBox().GetSize().ToCompactString() : TEXT("?"), *Under, Me ? *Me->GetActorLocation().ToCompactString() : TEXT("?")));
 			return;

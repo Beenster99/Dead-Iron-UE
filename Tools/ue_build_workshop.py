@@ -1043,6 +1043,9 @@ def fit_glow_material():
     try_set(m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     try_set(m, "two_sided", True)
     try_set(m, "disable_depth_test", True)
+    # (Drawn over the rebuilt trucks' Nanite parts too: without the usage a cooked game drew the default
+    # material instead, "M_FitGlow missing usage flag Nanite", 0.11.0.)
+    try_set(m, "used_with_nanite", True)
     col = expr(m, unreal.MaterialExpressionVectorParameter, -900, -200, parameter_name="Colour", default_value=unreal.LinearColor(0.95, 0.83, 0.42, 1.0))
     opa = expr(m, unreal.MaterialExpressionScalarParameter, -900, 100, parameter_name="Opacity", default_value=0.3)
     pulse = expr(m, unreal.MaterialExpressionScalarParameter, -900, 300, parameter_name="Pulse", default_value=0.0)

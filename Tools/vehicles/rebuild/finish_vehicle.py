@@ -12,6 +12,7 @@ keep the old one (copied across), so a truck can be rebuilt part by part and sta
 import json
 import os
 import shutil
+import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +23,45 @@ from meshes import VEH, load_mesh  # noqa: E402
 NEW = os.environ.get("DI_REBUILD_DIR") or os.path.join(os.path.dirname(VEH), "VehiclesRebuild")
 
 
+def glb_json(path):
+    b = open(path, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    return json.loads(b[20:20 + n]), b[20 + n:]
+
+
+def old_materials(old_d, v):
+    """{part id: {tag: material}} from the old meshes, and {tag: material} over the whole truck."""
+    per, any_ = {}, {}
+    for p in v["parts"] + v.get("levers", []):
+        f = p.get("file")
+        if not f or not os.path.exists(os.path.join(old_d, f)):
+            continue
+        j, _ = glb_json(os.path.join(old_d, f))
+        per[p["id"]] = {m["name"]: m for m in j.get("materials", []) if m.get("name")}
+        for t, m in per[p["id"]].items():
+            any_.setdefault(t, m)
+    return per, any_
+
+
+def same_materials(path, mine, any_):
+    """A rebuilt mesh's surfaces take the old truck's materials for their tags (base colour, metal,
+    roughness, the glass's see-through blend): Blender exports its default grey, which Unreal draws as flat
+    white and milky glass. The game's materials override them where it has its own; these are what's left."""
+    j, rest = glb_json(path)
+    changed = False
+    for i, m in enumerate(j.get("materials", [])):
+        want = mine.get(m.get("name")) or any_.get(m.get("name"))
+        if want and m != want:
+            j["materials"][i] = want
+            changed = True
+    if not changed:
+        return
+    js = json.dumps(j, separators=(",", ":")).encode()
+    js += b" " * ((4 - len(js) % 4) % 4)
+    with open(path, "wb") as fh:
+        fh.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + len(rest)) + struct.pack("<I4s", len(js), b"JSON") + js + rest)
+
+
 def main(kind):
     old_d = os.path.join(VEH, kind)
     new_d = os.path.join(NEW, kind)
@@ -29,6 +69,7 @@ def main(kind):
     v = json.load(open(os.path.join(old_d, "vehicle.json")))
     made = kept = 0
     total = 0
+    mats, any_mats = old_materials(old_d, v)
     for p in v["parts"] + v.get("levers", []):
         f = p.get("file")
         if not f:
@@ -39,6 +80,7 @@ def main(kind):
             kept += 1
         else:
             made += 1
+            same_materials(dst, mats.get(p["id"], {}), any_mats)
         m = load_mesh(dst)
         p["triangles"] = m.triangles
         total += m.triangles * max(1, len((p.get("instances") or {}).get("matrices", [])))

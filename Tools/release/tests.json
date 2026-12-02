@@ -69,6 +69,6 @@
     {"name": "recce", "script": "Tools/recce_test.ps1", "verdict": "RECCE TEST", "run": "editor", "timeout": 30, "areas": ["Source/DeadIron/Severity/", "Data/Severity/", "Source/DeadIron/Gear/", "vehicle"]},
     {"name": "recovery_coop", "script": "Tools/recovery_coop_test.ps1", "verdict": "RECOVERY TEST", "run": "editor", "timeout": 30, "areas": ["Source/DeadIron/Recovery/", "Data/Recovery/", "Tools/recovery_sim/", "vehicle"]},
     {"name": "upgrades", "script": "Tools/upgrades_test.ps1", "verdict": "UPGRADES TEST", "run": "editor", "timeout": 30, "areas": ["Source/DeadIron/Upgrades/", "Data/Upgrades/", "Tools/upgrades/", "shed"]},
-    {"name": "help_shots", "script": "Tools/help/help_shots.ps1", "verdict": "", "run": "game", "full_only": true, "areas": []}
+    {"name": "help_shots", "script": "Tools/help/help_shots.ps1", "verdict": "", "run": "editor", "full_only": true, "areas": []}
   ]
 }

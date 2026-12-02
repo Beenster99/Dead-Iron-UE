@@ -460,22 +460,22 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			{
 				if (bFound) break;
 				StandPlayer(OnHer(Sp.Sx + Sp.S * 1.0, 0.0, Sp.Z), 0.f);
-				for (const double Up : {Sp.Up, Sp.Up - 0.15, Sp.Up + 0.15})
+				for (const double UpM : {Sp.Up, Sp.Up - 0.15, Sp.Up + 0.15})
 				{
-					const FVector High = OnHer(Sp.Sx - Sp.S * 0.05, Up, Sp.Z), Low = OnHer(Sp.Sx - Sp.S * 0.05, 0.3, Sp.Z);
+					const FVector High = OnHer(Sp.Sx - Sp.S * 0.05, UpM, Sp.Z), Low = OnHer(Sp.Sx - Sp.S * 0.05, 0.3, Sp.Z);
 					LookAt(Low);
 					const FDIWasherHit L = W->AimHit();
 					LookAt(High);
 					const FDIWasherHit B = W->AimHit();
 					const double Y = B.Truck.Get() == Truck.Get() ? DITruckFrame::FromUnreal(Design.InverseTransformPosition(B.At)).y : -1.0;
-					if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - Up) > 0.2 || Up - 0.3 < 0.4)
+					if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - UpM) > 0.2 || UpM - 0.3 < 0.4)
 					{
-						if (Tried.Len() < 600) Tried += FString::Printf(TEXT(" [%s, %.2f m up: the look met %s%s]"), *Sp.Where, Up,
+						if (Tried.Len() < 600) Tried += FString::Printf(TEXT(" [%s, %.2f m up: the look met %s%s]"), *Sp.Where, UpM,
 							B.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her %.2f m up"), Y) : !B.bHit ? TEXT("nothing") : B.Other.IsValid() ? *B.Other->GetName() : TEXT("another truck"),
 							L.Truck.Get() == Truck.Get() ? TEXT("") : TEXT(", low down not her"));
 						continue;
 					}
-					AimUp = Up;
+					AimUp = UpM;
 					bFound = true;
 					AimAt = B.At;
 					AimN = B.Normal;

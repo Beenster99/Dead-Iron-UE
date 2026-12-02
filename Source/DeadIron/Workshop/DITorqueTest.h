@@ -60,6 +60,8 @@ private:
 	bool bWheel = false;   // FindBolt: a wheel nut (else any other bolt)
 	int32 NutsWere = 0;
 	bool bWheelClicked = false, bWheelAimed = false;
+	float JackWas = 0.f;
+	double JackStill = 0.0, JackSettle = -1.0;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
 

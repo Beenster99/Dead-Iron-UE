@@ -19,6 +19,7 @@
 
 class ADICharacter;
 class ADIDrainTub;
+class ADIKitItem;
 class ADITruck;
 class UDIFixComponent;
 
@@ -44,6 +45,8 @@ private:
 	UDIFixComponent* Fix() const;
 	// The ground under a point (world, cm), or the point itself if there's none.
 	FVector Ground(const FVector& Above) const;
+	// Lays a kit thing at rest standing on the floor there.
+	void StandOn(ADIKitItem* K, const FVector& Floor) const;
 	void Next();
 	void Pass(const FString& S);
 	void Fail(const FString& S, const FString& Why);

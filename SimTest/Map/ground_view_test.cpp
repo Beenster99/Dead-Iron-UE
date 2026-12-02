@@ -1,11 +1,14 @@
 // The ground view check's judge (Source/DeadIron/Sim/Map/GroundView, behind Map/DIGroundViewTest in the
 // packaged game), on the estate's own pack: a picture drawn right passes; holes, a dark hillside and an orange
 // one fail. Run from the repository root (ctest does).
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <string>
 #include <vector>
 
 #include "Map/EstateGround.h"
+#include "Map/GroundMesher.h"
 #include "Map/GroundView.h"
 #include "simtest.h"
 
@@ -56,6 +59,75 @@ static void Draw(const FEstateGround& G, const FGroundViewCamera& C, std::vector
 			for (int K = 0; K < 3; ++K) Rgb[P * 3 + K] = Col[K];
 		}
 }
+
+
+// The baked level's ground as ADIBakedGround builds it (MapBaker/DIBakedGround.cpp): 125-cell chunks, each at
+// GroundStepFor its distance from the viewer, every Step-th point and the chunk's last edge, cells split as
+// the ground contract's; at step 1 the bridge cells left out, the decks drawn over (their Span + 2 m long, as
+// BuildBridges). Its height at (X, Z), or false where nothing is drawn. (The skirts close the cracks between
+// chunks: ground_mesher_test.)
+struct FBakedDrawn
+{
+	const FEstateGround& G;
+	static constexpr int ChunkCells = 125;
+	int Cx = 0;
+	std::vector<int> Steps;
+	FBakedDrawn(const FEstateGround& InG, double Vx, double Vz) : G(InG)
+	{
+		Cx = (G.Nx - 2) / ChunkCells + 1;
+		const int Cz = (G.Nz - 2) / ChunkCells + 1;
+		const double Size = ChunkCells * G.CellSize;
+		for (int J = 0; J < Cz; ++J)
+			for (int I = 0; I < Cx; ++I)
+			{
+				const double X0 = G.X0 + I * Size, Z0 = G.Z0 + J * Size;
+				const double Dx = std::max({X0 - Vx, 0.0, Vx - X0 - Size}), Dz = std::max({Z0 - Vz, 0.0, Vz - Z0 - Size});
+				Steps.push_back(GroundStepFor(std::hypot(Dx, Dz)));
+			}
+	}
+	bool Height(double X, double Z, double& Out) const
+	{
+		const double Fx = (X - G.X0) / G.CellSize, Fz = (Z - G.Z0) / G.CellSize;
+		if (Fx < 0 || Fz < 0 || Fx >= G.Nx - 1 || Fz >= G.Nz - 1) return false;
+		const int Ci = int(Fx) / ChunkCells, Cj = int(Fz) / ChunkCells, S = Steps[size_t(Cj) * Cx + Ci];
+		const int I0 = Ci * ChunkCells, J0 = Cj * ChunkCells;
+		const int Ia = I0 + (int(Fx) - I0) / S * S, Ja = J0 + (int(Fz) - J0) / S * S;
+		const int Ib = std::min({Ia + S, I0 + ChunkCells, G.Nx - 1}), Jb = std::min({Ja + S, J0 + ChunkCells, G.Nz - 1});
+		double Deck = -1e9;
+		for (const FBridgeDeck& D : G.Decks)
+		{
+			const double Dx = X - D.X, Dz = Z - D.Z, A = Dx * D.DirX + Dz * D.DirZ, C = -Dx * D.DirZ + Dz * D.DirX;
+			if (std::abs(A) <= D.Span * 0.5 + 1.0 && std::abs(C) <= D.Width * 0.5) Deck = std::max(Deck, D.TopAt(X, Z));
+		}
+		if (S == 1 && G.ClassAtPoint(Ia, Ja) == ClassBridge)
+		{
+			Out = Deck;
+			return Deck > -1e8;
+		}
+		const double U = (Fx - Ia) / (Ib - Ia), V = (Fz - Ja) / (Jb - Ja);
+		const double H00 = G.At(Ia, Ja), H10 = G.At(Ib, Ja), H01 = G.At(Ia, Jb), H11 = G.At(Ib, Jb);
+		Out = std::max(Deck, U + V <= 1.0 ? H00 + U * (H10 - H00) + V * (H01 - H00) : H11 + (1.0 - U) * (H01 - H11) + (1.0 - V) * (H10 - H11));
+		return true;
+	}
+	// How far along the unit ray D from O it meets what is drawn (1e9: the sky, or off the field).
+	double Hit(const double O[3], const double D[3]) const
+	{
+		for (double S = 0.0; S < 12000.0;)
+		{
+			S += std::max(0.25, S * 0.002);
+			const double X = O[0] + D[0] * S, Y = O[1] + D[1] * S, Z = O[2] + D[2] * S;
+			double H = 0;
+			if (!Height(X, Z, H))
+			{
+				if (X < G.X0 || Z < G.Z0 || X > G.X0 + (G.Nx - 1) * G.CellSize || Z > G.Z0 + (G.Nz - 1) * G.CellSize) return 1e9;
+				continue;   // (a bridge's cell with no deck over it: seen through)
+			}
+			if (Y <= H) return S;
+			if (D[1] > 0 && Y > 1500.0) return 1e9;
+		}
+		return 1e9;
+	}
+};
 
 int main()
 {
@@ -126,6 +198,45 @@ int main()
 		Draw(G, C, Depth, Dk, Wet);
 		const FGroundViewResult R = JudgeGroundView(G, C, Depth.data(), Dk.data(), 1, 0.71);
 		SIMTEST_NEAR(R.Lum(), 0.2126 * Grass[0] + 0.7152 * Grass[1] + 0.0722 * Grass[2], 1e-3, "wet ground judged as dry");
+	}
+
+	SIMTEST_SECTION("The baked level's ground as the game builds it, from the start: no holes");
+	{
+		// The estate's start (features.json start), as DIGroundViewTest looks round from it on the Baked level:
+		// 18 m up, eight headings, 6 degrees down, 90 degrees wide, 320 x 180.
+		const double Vx = 3061.37, Vz = -1873.76;
+		const FBakedDrawn Baked(G, Vx, Vz);
+		int Worst = 0;
+		for (int V = 0; V < 8; ++V)
+		{
+			FGroundViewCamera Cam = Over(G, 0.0);
+			Cam.O[0] = Vx;
+			Cam.O[2] = Vz;
+			Cam.O[1] = G.Height(Vx, Vz) + 18.0;
+			const double Yaw = V * 0.25 * 3.14159265358979, Pitch = -6.0 * 3.14159265358979 / 180.0;
+			const double F[3] = {std::cos(Pitch) * std::cos(Yaw), std::sin(Pitch), std::cos(Pitch) * std::sin(Yaw)};
+			const double R[3] = {-std::sin(Yaw), 0.0, std::cos(Yaw)};
+			const double U[3] = {-std::sin(Pitch) * std::cos(Yaw), std::cos(Pitch), -std::sin(Pitch) * std::sin(Yaw)};
+			for (int K = 0; K < 3; ++K) Cam.F[K] = F[K], Cam.R[K] = R[K], Cam.U[K] = U[K];
+			Cam.W = 320;
+			Cam.H = 180;
+			std::vector<float> D(size_t(Cam.W) * Cam.H, 1e9f), Col(size_t(Cam.W) * Cam.H * 3, 0.12f);
+			for (int Py = 1; Py < Cam.H; Py += 2)
+				for (int Px = 1; Px < Cam.W; Px += 2)
+				{
+					double Ray[3];
+					Cam.Ray(Px, Py, Ray);
+					const double L = std::sqrt(Ray[0] * Ray[0] + Ray[1] * Ray[1] + Ray[2] * Ray[2]);
+					const double Dir[3] = {Ray[0] / L, Ray[1] / L, Ray[2] / L};
+					const double S = Baked.Hit(Cam.O, Dir);
+					D[size_t(Py) * Cam.W + Px] = S > 1e8 ? 1e9f : float(S / L);
+				}
+			const FGroundViewResult Res = JudgeGroundView(G, Cam, D.data(), Col.data(), 2);
+			Worst = std::max(Worst, Res.Holes);
+			SIMTEST_CHECK(Res.Verdict(false).empty(), ("heading " + std::to_string(45 * V) + ": " + std::to_string(Res.Holes) + " holes in " +
+				std::to_string(Res.Valid) + " ground rays " + Res.Verdict(false)).c_str());
+		}
+		std::printf("  (the most holes in a heading: %d: a crest's silhouette drawn coarser)\n", Worst);
 	}
 	return SimTest::Finish("ground_view_test");
 }

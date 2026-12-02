@@ -105,6 +105,8 @@ private:
 	// Whether the wing's fine mask shows Act (0 blast, 1 prime, 2 paint) all over; fails the step if not.
 	bool FineAllOver(int32 Act, const TCHAR* StepName);
 	TSet<FString> FineChecked;
+	// Where every wing's middle has been, 20 cm apart (the pile should lie under one of them).
+	TArray<FVector> WingsSeen;
 	// The screenshots (-DIBlasterShots): where, which taken.
 	FString ShotDir;
 	TSet<FString> ShotsTaken;

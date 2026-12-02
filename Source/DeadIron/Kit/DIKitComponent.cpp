@@ -199,8 +199,13 @@ void UDIKitComponent::ClaimAim(float Dist, FName By)
 	}
 }
 
-void UDIKitComponent::TakeWorkPress(FName) { WorkTakenFrame = GFrameCounter; }
+void UDIKitComponent::TakeWorkPress(FName By)
+{
+	WorkTakenFrame = GFrameCounter;
+	WorkTakenBy = By;
+}
 bool UDIKitComponent::WorkPressTaken() const { return WorkTakenFrame == GFrameCounter; }
+FName UDIKitComponent::WorkPressTakenBy() const { return WorkPressTaken() ? WorkTakenBy : NAME_None; }
 
 float UDIKitComponent::ClaimedAim() const { return GFrameCounter - ClaimFrame <= 1 ? ClaimDist : 1e9f; }
 FName UDIKitComponent::ClaimedBy() const { return GFrameCounter - ClaimFrame <= 1 ? ClaimBy : NAME_None; }

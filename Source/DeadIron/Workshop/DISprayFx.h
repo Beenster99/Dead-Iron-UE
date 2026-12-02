@@ -42,13 +42,21 @@ public:
 	double PiledNow() const { return Piles.Total(); }
 	int32 HeapsNow() const { return int32(Piles.Heaps().size()); }
 	int32 HeapsDrawn() const { return Drawn; }
+	// For the checks: what has piled up so far swept away (to judge one piece of work's pile alone).
+	void ClearPile() { Piles.Clear(); }
 	// Every heap lies on the ground (the shed's floor or the yard, never in the air or on her): for the checks.
 	bool PileOnGround(FString& OutWhy) const;
-	// The furthest a heap lies from P across the ground (cm), for the checks; 0 with none.
-	double PileReach(const FVector& P) const
+	// The furthest a heap lies across the ground from the nearest of the points (cm), for the checks
+	// (every player's work: in co-op this machine heaps the others' grit too); 0 with none.
+	double PileReach(const TArray<FVector>& From) const
 	{
 		double Most = 0.0;
-		for (const DeadIronJet::Heap& H : Piles.Heaps()) Most = FMath::Max(Most, FVector2D(H.At.x - P.X, H.At.y - P.Y).Size());
+		for (const DeadIronJet::Heap& H : Piles.Heaps())
+		{
+			double Near = 1e12;
+			for (const FVector& P : From) Near = FMath::Min(Near, FVector2D(H.At.x - P.X, H.At.y - P.Y).Size());
+			if (From.Num() > 0) Most = FMath::Max(Most, Near);
+		}
 		return Most;
 	}
 	// The world's static ground under At (within MaxFall), facing up: what dust settles on.

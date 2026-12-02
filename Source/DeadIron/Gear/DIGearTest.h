@@ -56,4 +56,6 @@ private:
 	bool LookAt(AActor* A, float Dist);
 	bool OnFloor(const AActor* A, FString& Why) const;
 	FString LookMeets(const AActor* A) const;
+	float OpenYaw(const AActor* Thing) const;
+	FString InTheSquare(const AActor* Thing) const;
 };

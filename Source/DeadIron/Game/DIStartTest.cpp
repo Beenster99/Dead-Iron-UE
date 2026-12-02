@@ -626,7 +626,13 @@ void ADIStartTest::Tick(float DeltaSeconds)
 			const float Up = G->RaiseOf(S);
 			if (Up < StandRaiseWas + 1.f)
 			{
-				Fail(TEXT("stand:wind"), FString::Printf(TEXT("a notch of the wheel up left %s at %.1f cm (from %.1f)"), *S->GetName(), Up, StandRaiseWas));
+				// (What the game itself says to a notch up on it from here: the wheel or the winding at fault.)
+				FString Why;
+				UDIGearSubsystem* GW = UDIGearSubsystem::Get(this);
+				const bool bWound = GW && GW->HostRaise(Me, S, 1, Why);
+				Fail(TEXT("stand:wind"), FString::Printf(TEXT("a notch of the wheel up left %s at %.1f cm (from %.1f, %.0f cm from the player); winding it a notch directly %s, now %.1f cm"),
+					*S->GetName(), Up, StandRaiseWas, Me ? FVector::Dist2D(Me->GetActorLocation(), S->GetActorLocation()) : -1.f,
+					bWound ? TEXT("worked") : *FString::Printf(TEXT("was refused (\"%s\")"), *Why), GW ? GW->RaiseOf(S) : -1.f));
 				return;
 			}
 			Tap(EDIKey::AdjustDown);

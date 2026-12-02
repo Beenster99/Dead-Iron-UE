@@ -38,7 +38,8 @@ constexpr float ArmLength = 70.f;           // cm, a close-up's camera off her s
 TArray<FString> ListOf(const TCHAR* Switch, const TCHAR* Default)
 {
 	FString Want;
-	if (!FParse::Value(FCommandLine::Get(), Switch, Want)) Want = Default;
+	// (false: a list's commas don't end the value. 0.11.0's first pictures were New in the shed only.)
+	if (!FParse::Value(FCommandLine::Get(), Switch, Want, false)) Want = Default;
 	TArray<FString> Out;
 	Want.ParseIntoArray(Out, TEXT(","));
 	for (FString& S : Out) S = S.TrimStartAndEnd().ToLower();
@@ -101,7 +102,7 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	const TCHAR* Cmd = FCommandLine::Get();
 	FString Kinds;
-	if (FParse::Value(Cmd, TEXT("DISideBySide="), Kinds))
+	if (FParse::Value(Cmd, TEXT("DISideBySide="), Kinds, false))
 	{
 		TArray<FString> List;
 		Kinds.ParseIntoArray(List, TEXT(","));
@@ -112,7 +113,7 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (ADIVehicleShots::FindBay(&InWorld, Bay, Yaw)) SideBySideAt = InWorld.GetTimeSeconds() + SideBySideDelay;
 		else SideBySide.Reset();
 	}
-	if (!FParse::Value(Cmd, TEXT("DIVehicleShots="), Kinds)) return;
+	if (!FParse::Value(Cmd, TEXT("DIVehicleShots="), Kinds, false)) return;
 	for (TActorIterator<ADIVehicleShots> It(&InWorld); It; ++It) return;
 	FVector Bay;
 	float BayYaw = 0.f;
@@ -126,7 +127,7 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	TArray<FString> KindList;
 	Kinds.ParseIntoArray(KindList, TEXT(","));
 	FString LooksAsked;
-	const bool bLooksAsked = FParse::Value(Cmd, TEXT("DIShotLooks="), LooksAsked);
+	const bool bLooksAsked = FParse::Value(Cmd, TEXT("DIShotLooks="), LooksAsked, false);
 	for (const FString& KS : KindList)
 	{
 		const FName Kind(*KS.TrimStartAndEnd().ToLower());
@@ -344,6 +345,14 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 		if (!C || !C->IsRegistered() || !ADITruck::PartShown(C) || !C->GetStaticMesh()) continue;
 		const FBoxSphereBounds Local = C->CalcBounds(C->GetComponentTransform().GetRelativeTransform(D));
 		if (Local.BoxExtent.GetMax() > 1500.0) continue;
+		// (A part drawn far from her, a stray mesh or one left where it was put away, stretched her box over
+		// the estate: 0.11.0's whole-truck pictures were taken from hundreds of metres up. Named, and left out.)
+		if (Local.Origin.Size() > 1500.0)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s's %s (%s) is %.0f m from her, left out of her box"),
+				*T->Kind.ToString(), *C->GetName(), *C->GetStaticMesh()->GetName(), Local.Origin.Size() / 100.0);
+			continue;
+		}
 		B += Local.GetBox();
 	}
 	if (!B.IsValid) return false;
@@ -377,8 +386,8 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 		{TEXT("front-left"), -1, -1}, {TEXT("front-right"), 1, -1}, {TEXT("rear-left"), -1, 1}, {TEXT("rear-right"), 1, 1}};
 	for (const auto& Qu : Quarters)
 	{
-		const FVector Dir = FVector(Qu.X, Qu.Y, 0.0).GetSafeNormal();
-		Add(Qu.Id, Mid + Dir * Q + FVector(0, 0, Q * 0.35), Aim, 45.f);
+		const FVector QDir = FVector(Qu.X, Qu.Y, 0.0).GetSafeNormal();
+		Add(Qu.Id, Mid + QDir * Q + FVector(0, 0, Q * 0.35), Aim, 45.f);
 	}
 	Add(TEXT("walk-up"), FVector(Mid.X, Mid.Y, Floor) + FVector(-1.0, -1.6, 0.0).GetSafeNormal() * (Diag * 0.5 + 300.0) + FVector(0, 0, 165.0), Aim + FVector(0, 0, 20.0), 60.f);
 	// Top: straight down, her length across the picture; under the roof in the shed.

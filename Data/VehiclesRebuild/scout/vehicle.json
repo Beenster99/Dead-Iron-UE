@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 198630,
+ "triangles": 198674,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -2395,7 +2395,7 @@
    "group": "part",
    "label": "Bonnet",
    "file": "parts/lid.glb",
-   "triangles": 2408,
+   "triangles": 2452,
    "pivot": [
     0,
     1.16,
