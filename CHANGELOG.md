@@ -13,7 +13,8 @@ New since 0.9.0:
   spatter, not a band.
 - The pressure washer takes mud off where the jet hits, not her wheels all at once.
 - Open fillers look hollow; the dipstick lifts straight out, goes back in, shows wet oil and has one head.
-- Blast and paint: fine dust, the whole part painted, dust on the ground; colour keys off Z.
+- Blast and paint: fine dust, the whole part painted, dust on the ground; colour keys off Z. The look
+  pass: a fine misty stream, pitted rust, flaking old paint and bright peened steel coming up.
 - Make a Map shows real progress bars while it bakes; the baked ground holds its frame rate.
 - Old copies of our new parts are gone from the trucks' meshes.
 - Fixes from 0.9.0's checks: the hoist remote's left click, the torque wrench on a bolt, the hammer on a

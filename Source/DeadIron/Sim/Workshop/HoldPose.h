@@ -78,5 +78,15 @@ inline V3 HeldAt(double Dist, double EyeZ) { return V3(Dist, 0.0, EyeZ - Below);
 // Where the part's own origin goes, so that its box middle (Mid, in its own frame) is at the held point
 // with it turned Turn.
 inline V3 OriginFor(const V3& Mid, const Quat& Turn, double Dist, double EyeZ) { return HeldAt(Dist, EyeZ) - Mid.Rotated(Turn); }
+
+// Framed close while it is held up (the clip's: the part filling the view, the shed soft behind it):
+// the view narrows a little and focuses on the part, a shallow depth of field blurring what is beyond.
+// Eased in and out over a third of a second. W 0 .. 1 how far in.
+constexpr double FrameFovScale = 0.78;   // 90 degrees to 70
+constexpr double FrameFstop = 2.0;       // shallow: the part sharp, the bays behind it soft
+constexpr double FrameEase = 3.0;        // W a second
+inline double FrameFov(double BaseFov, double W) { return BaseFov * (1.0 + (FrameFovScale - 1.0) * DeadIronSim::Clamp(W, 0.0, 1.0)); }
+// The focus: the part's near face, a little in from its middle (the eye to its middle is Dist).
+inline double FocusAt(double Dist) { return std::fmax(Gap, Dist - 6.0); }
 } // namespace HoldPose
 } // namespace DeadIronWorkshop

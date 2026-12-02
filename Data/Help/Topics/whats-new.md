@@ -15,6 +15,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **A taller shed**: the shed is a metre higher, the dome lamps hang from the roof again, and taller trucks go up on the hoist whole.
 - **Mud where it belongs**: round the arches, behind the wheels and in patches on the sills, with runs and spatter. The pressure washer takes it off where the jet hits.
 - **A real dipstick**: it lifts straight out, shows wet oil and goes back in. Open fillers look hollow.
+- **Blasting, priming and painting look the part**: the spray is a fine misty stream, the work shows a millimetre at a time with real pitted rust, flaking old paint and bright peened steel coming up under it, the dust builds up softly on the floor, and a part held up is framed close with the shed blurred behind it ([[blast-and-paint]]).
 
 ## 0.9.0
 

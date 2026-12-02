@@ -14,7 +14,11 @@
 #include "Shop/DIShopSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
+#include "HAL/FileManager.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
 #include "Workshop/DISprayFx.h"
+#include "Workshop/DIWorkPaint.h"
 #include "Workshop/DIWorkshopHands.h"
 #include "Workshop/DIWorkshopLook.h"
 
@@ -48,6 +52,12 @@ void ADIBlasterTest::StartIfAsked(UWorld* World)
 	ADIBlasterTest* T = World->SpawnActor<ADIBlasterTest>();
 	if (!T) return;
 	T->Mode = M;
+	FString Shots;
+	if (FParse::Value(FCommandLine::Get(), TEXT("-DIBlasterShots="), Shots) && !Shots.IsEmpty())
+	{
+		T->ShotDir = FPaths::ConvertRelativePathToFull(Shots);
+		IFileManager::Get().MakeDirectory(*T->ShotDir, true);
+	}
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: blaster %s"), M == EMode::Guest ? TEXT("guest") : (M == EMode::Host ? TEXT("host") : TEXT("solo")));
 }
 
@@ -338,9 +348,15 @@ void ADIBlasterTest::Drive()
 	case 11:   // blast-all: it finishes itself at 80 % bare
 	{
 		ADILoosePart* L = Target.Get();
+		if (L)
+		{
+			if (StepAge < 0.5) Shot(TEXT("rust"));
+			ShotMidway(TEXT("blasting"), L->WorkShare(DeadIronWorkshop::EAct::Blast) * 4.0);
+			ShotMidway(TEXT("blasting_half"), L->WorkShare(DeadIronWorkshop::EAct::Blast) * 1.8);
+		}
 		if (!Work(1.f / 60.f, TEXT("blast-all"), [L]() { return L && L->Finish().bBlasted && L->Finish().Rust < 0.01f && L->WorkShare(DeadIronWorkshop::EAct::Blast) >= 0.99; }, WorkMostSeconds)) return;
 		const double Fps = WorkTime > 0.0 ? WorkFrames / WorkTime : 0.0;
-		if (Fps < 59.0 && Mode == EMode::Solo) return Fail(TEXT("blast-all"), FString::Printf(TEXT("%.0f fps while blasting a part held up (60 wanted)"), Fps));
+		if (Fps < 59.0 && Mode == EMode::Solo && ShotDir.IsEmpty()) return Fail(TEXT("blast-all"), FString::Printf(TEXT("%.0f fps while blasting a part held up (60 wanted)"), Fps));
 		Pass(FString::Printf(TEXT("blast-all (%.0f s, %d turns, %.0f%% bare on the map, %.0f fps)"), WorkTime, Turns, L->WorkShare(DeadIronWorkshop::EAct::Blast) * 100.0, Fps));
 		// What came off it lies under it (the clip's grit and rust on the mat).
 		if (const UDISprayFxSubsystem* Fx = UDISprayFxSubsystem::Get(this))
@@ -365,6 +381,9 @@ void ADIBlasterTest::Drive()
 		if (StepAge < 1.2) return;
 		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::Primer || !H->WorkHolding())) return Fail(TEXT("prime"), TEXT("the 9 key with the wing held up didn't bring the primer gun out with it still held up"));
 		ADILoosePart* L = Target.Get();
+		if (!FineAllOver(0, TEXT("fine-blast"))) return;
+		Shot(TEXT("blasted"));
+		if (L) ShotMidway(TEXT("priming"), L->WorkShare(DeadIronWorkshop::EAct::Prime) * 2.0);
 		if (!Work(1.f / 60.f, TEXT("prime"), [L]() { return L && L->Finish().bPrimerTop && L->WorkShare(DeadIronWorkshop::EAct::Prime) >= 0.99; }, WorkMostSeconds)) return;
 		Pass(FString::Printf(TEXT("prime (%.0f s, %.0f%% on the map)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Prime) * 100.0));
 		Tap(EDIKey::Hot10);
@@ -376,6 +395,9 @@ void ADIBlasterTest::Drive()
 		if (StepAge < 1.2) return;
 		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::SprayGun || !H->WorkHolding())) return Fail(TEXT("paint"), TEXT("the 0 key with the wing held up didn't bring the spray gun out with it still held up"));
 		ADILoosePart* L = Target.Get();
+		if (!FineAllOver(1, TEXT("fine-prime"))) return;
+		Shot(TEXT("primed"));
+		if (L) ShotMidway(TEXT("painting"), L->WorkShare(DeadIronWorkshop::EAct::Paint) * 2.0);
 		if (!Work(1.f / 60.f, TEXT("paint"), [L]() { return L && L->Finish().Colour >= 0 && !L->Finish().Finish.IsNone() && L->WorkShare(DeadIronWorkshop::EAct::Paint) >= 0.99; }, WorkMostSeconds)) return;
 		Pass(FString::Printf(TEXT("paint (%.0f s, %.0f%% on the map, quality %.2f)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Paint) * 100.0, L->Finish().PaintQ));
 		Tap(EDIKey::Hot1);
@@ -384,6 +406,8 @@ void ADIBlasterTest::Drive()
 	}
 	case 14:   // tool-away: carried again
 		if (StepAge < 1.2) return;
+		if (!FineAllOver(2, TEXT("fine-paint"))) return;
+		Shot(TEXT("painted"));
 		if (H->Tool() != EDIWorkTool::Hands) return Fail(TEXT("tool-away"), TEXT("the 1 key didn't put the spray gun away"));
 		if (H->Carrying() != Target.Get()) return Fail(TEXT("tool-away"), TEXT("the 1 key with a gun out dropped the wing (it should put the gun away first)"));
 		if (H->WorkHolding()) return Fail(TEXT("tool-away"), TEXT("the gun away, the wing is still held up"));
@@ -404,6 +428,50 @@ void ADIBlasterTest::Drive()
 		return;
 	default: return;
 	}
+}
+
+bool ADIBlasterTest::FineAllOver(int32 Act, const TCHAR* StepName)
+{
+	if (FineChecked.Contains(StepName)) return true;
+	FineChecked.Add(StepName);
+	ADILoosePart* L = Target.Get();
+	UDIWorkPaintSubsystem* Fine = UDIWorkPaintSubsystem::Get(this);
+	UStaticMeshComponent* C = L ? L->MeshComponent() : nullptr;
+	if (!Fine || !C) { Fail(StepName, TEXT("no wing or no fine work mask subsystem")); return false; }
+	int32 Res = 0;
+	if (!Fine->HasMask(C, &Res))
+	{
+		Fail(StepName, TEXT("the wing has no fine work mask (its mesh needs UV 3 and a CPU copy: Tools/vehicles/ue_import_vehicles.py; M_WorkBrush: Tools/ue_build_workshop.py)"));
+		return false;
+	}
+	if (Res < 512) { Fail(StepName, FString::Printf(TEXT("its fine mask is only %d texels square (a millimetre or so a texel wanted)"), Res)); return false; }
+	const double Share = Fine->ShareNow(C, Act, 0.95f);
+	// (0.9.0's door said done with its top right corner still white: every texel, the 80 % that finished it
+	// or not.)
+	if (Share < 0.995)
+	{
+		Fail(StepName, FString::Printf(TEXT("finished, but the fine mask shows it on only %.1f%% of the wing"), Share * 100.0));
+		return false;
+	}
+	Pass(FString::Printf(TEXT("%s (all over its %d x %d mask)"), StepName, Res, Res));
+	return true;
+}
+
+void ADIBlasterTest::Shot(const TCHAR* Name)
+{
+	if (ShotDir.IsEmpty() || ShotsTaken.Contains(Name)) return;
+	ShotsTaken.Add(Name);
+	const FString Path = FPaths::Combine(ShotDir, FString::Printf(TEXT("%02d_%s.png"), ShotsTaken.Num(), Name));
+	FScreenshotRequest::RequestScreenshot(Path, false, false);
+	UE_LOG(LogDeadIron, Display, TEXT("DI TEST shot blaster:%s -> %s"), Name, *Path);
+}
+
+void ADIBlasterTest::ShotMidway(const TCHAR* Name, double Share)
+{
+	// (Taken with the jet on it, so the spray, the mist and the surface coming up are all in it.)
+	if (ShotDir.IsEmpty() || ShotsTaken.Contains(Name) || Share < 1.0) return;
+	UDIWorkshopHands* H = Hands();
+	if (H && H->FiringNow() && FMath::Fmod(Sweep, 2.2) > 0.6 && FMath::Fmod(Sweep, 2.2) < 1.8) Shot(Name);
 }
 
 bool ADIBlasterTest::HeldUpRight(const UDIWorkshopHands* H, FString& Why)

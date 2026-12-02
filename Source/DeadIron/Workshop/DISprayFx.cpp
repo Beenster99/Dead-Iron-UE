@@ -11,6 +11,7 @@
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DISprayJob.h"
 #include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkPaint.h"
 #include "Workshop/DIWorkshopHands.h"
 
 UDISprayFxSubsystem* UDISprayFxSubsystem::Get(const UObject* WorldContext)
@@ -122,6 +123,10 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 			if (W->LineTraceSingleByChannel(Floor, From, From - FVector(0, 0, 400.0), ECC_Visibility, Q)) A.FloorZ = Floor.ImpactPoint.Z;
 		}
 		Fx->Feed(A, Dt);
+		// Its spot on the part's fine work mask (the look of the surface coming up, a millimetre at a time).
+		if (F)
+			if (UStaticMeshComponent* OnMesh = H->JetMeshNow())
+				if (UDIWorkPaintSubsystem* Fine = UDIWorkPaintSubsystem::Get(W)) Fine->Brush(OnMesh, Nozzle, Dir, F, Dt);
 		// What came off: grit with the old paint and rust it took off, or a little overspray, falls to the
 		// ground right under the work. Never onto her, a part or a player (they move away and would leave it
 		// hanging in the air: 0.9.0), and never from a jet that's off the work (that scattered it over the bays).
@@ -181,17 +186,28 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 		PileActor = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SP);
 		if (!PileActor) return;
 		PileActor->Tags.Add(TEXT("DINotGround"));
-		PileMesh = NewObject<UInstancedStaticMeshComponent>(PileActor, TEXT("Piles"));
-		PileMesh->SetMobility(EComponentMobility::Movable);
-		PileMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		PileMesh->SetCastShadow(false);
-		PileMesh->NumCustomDataFloats = 4;
-		PileMesh->ComponentTags.Add(TEXT("DINotGround"));
-		PileMesh->SetStaticMesh(Mesh);
-		PileMesh->SetMaterial(0, Mat);
+		auto Make = [&](const TCHAR* Name, UMaterialInterface* M) {
+			UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(PileActor, Name);
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			C->SetCastShadow(false);
+			C->NumCustomDataFloats = 4;
+			C->ComponentTags.Add(TEXT("DINotGround"));
+			C->SetStaticMesh(Mesh);
+			C->SetMaterial(0, M);
+			return C;
+		};
+		PileMesh = Make(TEXT("Piles"), Mat);
 		PileActor->SetRootComponent(PileMesh);
 		PileMesh->RegisterComponent();
 		PileMesh->SetWorldTransform(FTransform::Identity);
+		// Under the specks, a soft film of the finest dust (the clip's mat, dusted over where the work was).
+		if (UMaterialInterface* DustMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Rooms/M_JetDust.M_JetDust"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			DustMesh = Make(TEXT("PileDust"), DustMat);
+			DustMesh->SetupAttachment(PileMesh);
+			DustMesh->RegisterComponent();
+		}
 	}
 	if (!PileMesh) return;
 	Piles.Taken();
@@ -220,6 +236,26 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 	}
 	PileMesh->SetVisibility(Xf.Num() > 0);
 	Drawn = Xf.Num();
+	if (DustMesh)
+	{
+		// (A little wider than the specks' disc and a hair under it, so the film runs out past them softly.)
+		for (FTransform& T : Xf)
+		{
+			T.SetScale3D(T.GetScale3D() * FVector(1.25, 1.25, 1.0));
+			T.AddToTranslation(FVector(0, 0, -0.03));
+		}
+		DustMesh->ClearInstances();
+		if (Xf.Num() > 0) DustMesh->AddInstances(Xf, false, true);
+		for (int32 I = 0; I < Xf.Num(); ++I)
+		{
+			const DeadIronJet::Heap& H = Heaps[size_t(I)];
+			DustMesh->SetCustomDataValue(I, 0, float(H.R), false);
+			DustMesh->SetCustomDataValue(I, 1, float(H.G), false);
+			DustMesh->SetCustomDataValue(I, 2, float(H.B), false);
+			DustMesh->SetCustomDataValue(I, 3, float(H.Cover()), I + 1 == Xf.Num());
+		}
+		DustMesh->SetVisibility(Xf.Num() > 0);
+	}
 }
 
 bool UDISprayFxSubsystem::GroundUnder(const FVector& At, double& OutZ) const
