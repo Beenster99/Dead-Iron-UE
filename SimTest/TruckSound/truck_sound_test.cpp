@@ -13,6 +13,7 @@
 #include "TruckSound/Layers.h"
 #include "TruckSound/Pieces.h"
 #include "TruckSound/Pipes.h"
+#include "TruckSound/Reach.h"
 #include "simtest.h"
 
 using namespace DeadIronSim;
@@ -156,6 +157,28 @@ int main()
 		Drive.Speed = 1;
 		const auto Slow = Layers(Drive, 1.0);
 		SIMTEST_CHECK(Rms(Whine, 24000) > 1e-3 && Rms(Whine, 24000) > 1.5 * Rms(Slow, 24000), "her gears whine with road speed");
+
+		// (Docs/RunningGear.md) Her running gear's faults: extra layers that add nothing on a sound truck.
+		{
+			const auto Sound = Layers(Drive, 1.0);
+			FLayerFeed Zeros = Drive;
+			Zeros.FaultRumble = Zeros.FaultGearWhine = Zeros.FaultAxleWhine = Zeros.FaultRelease = Zeros.FaultGrind = 0;
+			const auto Same = Layers(Zeros, 1.0);
+			bool bSame = Same.size() == Sound.size();
+			for (size_t k = 0; bSame && k < Same.size(); k++) bSame = Same[k] == Sound[k];
+			SIMTEST_CHECK(bSame, "running gear faults: a sound truck sounds exactly as she did");
+			const char* Names[] = {"a worn wheel bearing rumbles", "a dry gearbox whines", "a dry axle whines", "a worn release bearing squeals", "worn shoes grind"};
+			for (int f = 0; f < 5; f++)
+			{
+				FLayerFeed Bad = Drive;
+				double* V[] = {&Bad.FaultRumble, &Bad.FaultGearWhine, &Bad.FaultAxleWhine, &Bad.FaultRelease, &Bad.FaultGrind};
+				*V[f] = 1;
+				const auto Heard = Layers(Bad, 1.0);
+				double Diff = 0;
+				for (size_t k = 24000; k < Heard.size() && k < Sound.size(); k++) Diff += (Heard[k] - Sound[k]) * (Heard[k] - Sound[k]);
+				SIMTEST_CHECK(std::sqrt(Diff / 24000.0) > 3e-3, (std::string("running gear faults: ") + Names[f] + " over her own noises").c_str());
+			}
+		}
 
 		FLayerFeed Hot = Drive;
 		Hot.Speed = 0;
@@ -422,6 +445,34 @@ int main()
 		const double Ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T0).count();
 		std::printf("       5 s of one truck's computed sound in %.1f ms\n", Ms);
 		SIMTEST_CHECK(Ms < 5000 * 0.08, "under 8 % of one core a truck (in a plain build)");
+	}
+
+	SIMTEST_SECTION("How far each sound carries (Reach.h; 0.5.2: a gear change heard from 200 yards)");
+	{
+		const double Yards200 = 183.0;
+		for (int I = 0; I < int(EReach::Count); ++I)
+		{
+			const EReach R = EReach(I);
+			const FReach& F = ReachOf(R);
+			std::printf("       %-8s full within %4.1f m, silent from %5.1f m\n", ReachName(R), F.Inner, F.Silent());
+			SIMTEST_CHECK(HeardAt(R, 0.5) == 1.0, (std::string(ReachName(R)) + ": full beside it").c_str());
+			SIMTEST_CHECK(HeardAt(R, Yards200) == 0.0, (std::string(ReachName(R)) + ": silent 200 yards off").c_str());
+			SIMTEST_CHECK(HeardAt(R, F.Silent() + 0.1) == 0.0, (std::string(ReachName(R)) + ": silent beyond its edge").c_str());
+			bool bFalls = true;
+			for (double M = F.Inner; M + 0.5 < F.Silent(); M += 0.5)
+				if (HeardAt(R, M + 0.5) > HeardAt(R, M)) bFalls = false;
+			SIMTEST_CHECK(bFalls, (std::string(ReachName(R)) + ": never louder further off").c_str());
+		}
+		// Her cab's controls are heard round her, not across the yard; a hand's work across a shed, not a field.
+		SIMTEST_CHECK(ReachOf(EReach::Cab).Silent() <= 20.0, "a cab's gear lever and switches are silent by 20 m");
+		SIMTEST_CHECK(ReachOf(EReach::Hand).Silent() <= 25.0, "a hand's clink or a part put down is silent by 25 m");
+		SIMTEST_CHECK(ReachOf(EReach::Tool).Silent() <= 40.0, "a tool is silent by 40 m");
+		SIMTEST_CHECK(HeardAt(EReach::Cab, 10.0) < 0.05, "a gear change 10 m off is faint (under -26 dB)");
+		// And the order is the world's: an engine carries further than her tools, her tools than her levers.
+		SIMTEST_CHECK(ReachOf(EReach::Cab).Silent() < ReachOf(EReach::Hand).Silent() && ReachOf(EReach::Hand).Silent() < ReachOf(EReach::Tool).Silent() &&
+						  ReachOf(EReach::Tool).Silent() < ReachOf(EReach::Engine).Silent(),
+			"levers, then hands, then tools, then her engine, each carries further");
+		SIMTEST_CHECK(ReachOf(EReach::Engine).Silent() <= 80.0, "her engine is silent by 80 m");
 	}
 
 	return SimTest::Finish("truck_sound_test");

@@ -14,7 +14,8 @@ streaming range):
     UnrealEditor-Cmd.exe DeadIron.uproject /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet -Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering -unattended
 It then runs Tools/ue_build_ground.py again itself, so its rut patch uses this map's MF_GroundSurface under the ruts.
 
-Safe to run again. Meshes already imported are kept (set DI_ESTATE_REIMPORT=1 to import them afresh);
+Safe to run again. Meshes already imported are kept while their glb is unchanged (a changed one, such as a tile
+with the shed's pit cut out, is imported afresh; DI_ESTATE_REIMPORT=1 imports them all afresh);
 materials and the level are made afresh. Nothing it makes is tracked in Git (/Content is ignored).
 
 What it makes:
@@ -44,6 +45,7 @@ Z-fighting: the terrain is one surface; the water lies across its banks, never i
 (make_terrain.py check_water); bridge decks stand 2 cm proud of the ramps; the far hills sink 0.5 m
 under the field's edge.
 """
+import hashlib
 import json
 import math
 import os
@@ -105,6 +107,21 @@ def terrain_dir():
     return os.path.join(project(), "build", "map", "terrain")
 
 
+def must_compile(m):
+    """Raise unless material `m` compiled: one that doesn't has no pixel shader, and the game draws Unreal's
+    grey checker in its place (0.5.1's estate ground, the person 2026-11-30)."""
+    try:
+        n = mel.get_statistics(m).get_editor_property("num_pixel_shader_instructions")
+    except Exception as e:
+        warn("couldn't read %s's statistics (%s)" % (m.get_name(), e))
+        return m
+    log("%s: %d pixel shader instructions" % (m.get_name(), n))
+    if n <= 0:
+        raise RuntimeError("%s doesn't compile (no pixel shader; open it in the editor for the error): the game "
+                           "would draw the grey checker in its place" % m.get_name())
+    return m
+
+
 def fresh(name, folder, cls, factory):
     path = folder + "/" + name
     if eal.does_asset_exist(path):
@@ -138,8 +155,21 @@ def import_glbs(entries, dest, want_slot=None):
     def fits(a):
         return isinstance(a, unreal.StaticMesh) and (not want_slot or any(
             want_slot in str(sm.get_editor_property("material_slot_name")) for sm in a.get_editor_property("static_materials")))
+    # A mesh is kept only while its glb is the one it was imported from: make_terrain.py changes tiles (the
+    # shed's pit cut out of its tiles, #198), and 0.5.1 kept the old, uncut ones. Each import's file hash is
+    # noted in Saved/DeadIron/estate_imports.json; a mesh with no note is imported afresh once.
+    record_path = os.path.join(project(), "Saved", "DeadIron", "estate_imports.json")
+    try:
+        with open(record_path) as f:
+            record = json.load(f)
+    except (OSError, ValueError):
+        record = {}
+    sums = {e["name"]: file_sum(os.path.join(folder, e["file"])) for e in entries}
+    stale = 0
     for e in entries:
         found = next((a for a in (unreal.load_asset(p) for p in have.get(e["name"], [])) if fits(a)), None)
+        if found is not None and record.get(dest + "/" + e["name"]) != sums[e["name"]]:
+            found, stale = None, stale + 1
         if found is not None:
             meshes[e["name"]] = found
             continue
@@ -151,6 +181,8 @@ def import_glbs(entries, dest, want_slot=None):
         t.set_editor_property("replace_existing", True)
         t.set_editor_property("save", True)
         tasks.append((e["name"], t))
+    if stale:
+        log("%d meshes in %s changed since they were imported (or have no note of it): importing them afresh" % (stale, dest))
     if tasks:
         log("importing %d meshes into %s..." % (len(tasks), dest))
         # In batches, so a long import shows progress and a failure names its batch.
@@ -171,7 +203,34 @@ def import_glbs(entries, dest, want_slot=None):
                     break
         if name not in meshes:
             warn("no static mesh imported from %s" % name)
+        else:
+            record[dest + "/" + name] = sums[name]
+    if tasks:
+        os.makedirs(os.path.dirname(record_path), exist_ok=True)
+        with open(record_path, "w") as f:
+            json.dump(record, f, indent=0, sort_keys=True)
     return meshes, set(n for n, _ in tasks)
+
+
+def bay_at():
+    """Where the truck stands in the shed (cm, the shed's frame): over the pit, its nose clear of the steps
+    (Data/Shed/layout.json, the estate shed's pit "bay_at"; Tools/shed/bays.py checks it)."""
+    with open(os.path.join(project(), "Data", "Shed", "layout.json")) as f:
+        pit = json.load(f)["sheds"]["estate"].get("pit") or {}
+    x, y = pit.get("bay_at") or (500.0, 1300.0)
+    return float(x), float(y)
+
+
+def file_sum(path):
+    """The file's SHA-1, or "" when it isn't there."""
+    h = hashlib.sha1()
+    try:
+        with open(path, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+    except OSError:
+        return ""
+    return h.hexdigest()
 
 
 def check_weights(tiles):
@@ -583,6 +642,9 @@ def surface_function(tex, spec, weights, mpc, mpc_names):
     mf = unreal.load_asset(path) if eal.does_asset_exist(path) else None
     if isinstance(mf, unreal.MaterialFunction):
         mel.delete_all_material_expressions_in_function(mf)
+        # (What UE 5.8 leaves behind: see Tools/ue_build_ground.py fresh().)
+        for e in list(mel.get_material_function_expressions(mf)):
+            mel.delete_material_expression_in_function(mf, e)
     else:
         mf = fresh("MF_GroundSurface", DEST, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
     mf.set_editor_property("description", "The estate ground's look at this world point, as M_EstateGround draws it (Docs/Map.md). The rut patch draws it under its ruts.")
@@ -1168,7 +1230,7 @@ def starts(feats):
             x, y = local(lx, ly)
             s = spawn(unreal.PlayerStart, (x, y, floor + 92.0), (0.0, 0.0, yaw_shed), "Start %d" % k, "Starts")
             always_loaded(s)
-    x, y = local(500.0, 1300.0)
+    x, y = local(*bay_at())
     bay = spawn(unreal.TargetPoint, (x, y, floor), (0.0, 0.0, yaw_shed - 90.0), "Truck bay", "Starts")
     bay.set_editor_property("tags", [unreal.Name("DITruckBay")])
     always_loaded(bay)
@@ -1241,6 +1303,8 @@ def build():
     bridge = {"BridgeMud": bridge_mud_material(tex, spec), "": stone}
     waters = water_material(mpc, mpc_names)
     hlod = hlod_layer()
+    for m_ in (ground, farm, field_far, stone, bridge["BridgeMud"]):
+        must_compile(m_)
 
     partitioned = new_level()
     place_meshes(man["tiles"], tiles, frame, "Terrain", ground, tag=TERRAIN_TAG, collision=True,

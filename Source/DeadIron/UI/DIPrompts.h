@@ -8,6 +8,12 @@
 // button (Xbox's or PlayStation's) when a pad was used last, switching as the player does. Lines still
 // written with keyboard names ("Left mouse: ...", "G: put it down") are read back to their actions the
 // same way (Sim/Prompts/PromptText). Docs/Prompts.md.
+//
+// Only what fits the moment is shown (the person, 1 Dec 2026: "they should only show the buttons for the tool
+// in hand"): each line says what kind it is (Sim/Prompts/PromptPick), and a hint for where the player
+// stands (Place) is dropped while anything is in hand or in the seat. The thing looked at is named at the
+// pointer, not in the box ("The mouse over should have text (at the pointer location) to describe the thing
+// you are looking at"): DrawHover. A vehicle is "it" in every line.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -15,14 +21,31 @@
 class UCanvas;
 class UFont;
 enum class EDIKey : uint8;
+namespace DeadIronPrompts { enum class EKind : unsigned char; }
 
 class FDIPrompts
 {
 public:
-	// A line (or several, split at '\n') for this frame. Repeats are drawn once.
+	// A line (or several, split at '\n') for this frame: what the hands (or the seat) can do now. Repeats
+	// are drawn once.
 	static void Add(const FString& Lines, const FColor& Colour = FColor::White);
+	static void Add(const FString& Lines, const FColor& Colour, DeadIronPrompts::EKind Kind);
+	// A hint for where the player stands, not for what is in hand ("{Board}: get in the driving seat"): shown
+	// only on foot with empty hands.
+	static void Place(const FString& Lines, const FColor& Colour = FColor::White);
+	// What the thing looked at is (Look/DILookDescriber; the person, 30 Nov 2026: "when i roll my mouse over
+	// an object its should be described to me in the tooltip section"), "Name: about": drawn at the pointer
+	// (DrawHover), the name over what it is. The last said this frame wins.
+	static void Describe(const FString& Line);
+	static const FString& Described();
 	// What was said back (a step done, a refusal): warmer, under the prompts.
-	static void Said(const FString& Line) { Add(Line, FColor(255, 225, 150)); }
+	static void Said(const FString& Line);
+	// Whether the player has something in hand (a tool, a thing carried): the HUD sets it each frame.
+	static void SetHolding(bool bHolding);
+	// Draws the thing looked at by the pointer (the dot at Cx, Cy) and forgets it. Before Draw.
+	static void DrawHover(UCanvas* Canvas, float Cx, float Cy);
+	// The pointer's label as last drawn, "Name" or "Name: about" (what the tests read).
+	static const FString& LastHover();
 	// An action's key or button in a line: "{Work}", drawn for the device in use.
 	static FString Key(EDIKey A);
 	// A line as plain text for the device in use and where the player is ("Cross: pick up the jack").

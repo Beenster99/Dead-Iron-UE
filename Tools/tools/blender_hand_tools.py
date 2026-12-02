@@ -2,7 +2,8 @@
 
 The nine tools on the hot bar (Data/Kit/items.json): spanner, screwdriver, jack, multimeter, oilcan
 (penetrating oil), pump (foot pump), blaster (sandblaster), primerGun and sprayGun; and the body
-filler (filler, for rust holes: in the backpack, put on a key with Tab). Each is modelled
+filler (filler, for rust holes: in the backpack, put on a key with Tab), and the recovery kit (shovel,
+plank and a broken one, tree strap and block, kinetic rope). Each is modelled
 at its real size from turned, extruded and bevelled pieces, given procedural materials (worn paint,
 chrome, cast aluminium, rubber, printed labels), and baked to one PBR texture set (base colour,
 roughness/metallic, normal) so it draws as one mesh and one material. Two decimated LODs go with it.
@@ -75,6 +76,28 @@ def materials():
     M["hickory"] = K.m_plastic("hickory", (0.46, 0.29, 0.13), 0.62, var=0.22, grime=0.45, texture=0.35, scale=160.0)
     M["polished"] = K.m_metal("polished", (0.80, 0.80, 0.81), 0.16, var=0.05, grime=0.2, scratches=0.8, bump=0.03)
     M["orange"] = K.m_paint("orange", (0.70, 0.22, 0.03), 0.45, wear=0.55)
+    M["wrenchred"] = K.m_plastic("wrenchred", (0.66, 0.035, 0.025), 0.32, var=0.05, grime=0.35)
+    M["orangeplastic"] = K.m_plastic("orangeplastic", (0.86, 0.26, 0.03), 0.38, var=0.05, grime=0.4)
+    M["wrenchlcd"] = K.m_flat("wrenchlcd", (0.56, 0.66, 0.72), 0.12)
+    M["timber"] = K.m_plastic("timber", (0.33, 0.22, 0.12), 0.8, var=0.3, grime=0.6, texture=0.45, scale=90.0)
+    M["darktimber"] = K.m_plastic("darktimber", (0.16, 0.11, 0.06), 0.85, var=0.3, grime=0.7, texture=0.45, scale=90.0)
+    M["hemp"] = K.m_plastic("hemp", (0.55, 0.45, 0.28), 0.9, var=0.15, grime=0.5, texture=0.5, scale=400.0)
+    M["webbing"] = K.m_plastic("webbing", (0.85, 0.66, 0.04), 0.7, var=0.08, grime=0.45, texture=0.4, scale=600.0)
+    M["ropeorange"] = K.m_plastic("ropeorange", (0.85, 0.3, 0.04), 0.75, var=0.08, grime=0.4, texture=0.5, scale=500.0)
+    M["ledlens"] = K.m_flat("ledlens", (0.03, 0.04, 0.035), 0.08)
+    M["blueplastic"] = K.m_plastic("blueplastic", (0.05, 0.16, 0.45), 0.25, var=0.04, grime=0.4)
+    M["yellowplastic"] = K.m_plastic("yellowplastic", (0.80, 0.55, 0.03), 0.4, var=0.05, grime=0.5)
+    M["batterycase"] = K.m_plastic("batterycase", (0.03, 0.03, 0.032), 0.55, var=0.06, grime=0.55, texture=0.1)
+    M["lead"] = K.m_metal("lead", (0.42, 0.43, 0.44), 0.55, var=0.12, grime=0.6)
+    M["copper"] = K.m_metal("copper", (0.72, 0.38, 0.22), 0.35, var=0.08, grime=0.5)
+    M["millscale"] = K.m_metal("millscale", (0.28, 0.29, 0.31), 0.52, var=0.16, grime=0.4, scratches=0.9)
+    M["chalk"] = K.m_flat("chalk", (0.82, 0.82, 0.78), 0.9)
+    M["lens"] = K.m_flat("lens", (0.55, 0.57, 0.52), 0.05)
+    # (D3L) A shop rag's red cotton and where it has wiped oil; cork and fibre gaskets.
+    M["ragcloth"] = K.m_plastic("ragcloth", (0.50, 0.07, 0.05), 0.95, var=0.25, grime=0.6, texture=0.6, scale=350.0)
+    M["ragoil"] = K.m_plastic("ragoil", (0.10, 0.04, 0.03), 0.45, var=0.2, grime=0.3, texture=0.5, scale=350.0)
+    M["cork"] = K.m_plastic("cork", (0.55, 0.36, 0.18), 0.9, var=0.25, grime=0.2, texture=0.7, scale=500.0)
+    M["fibre"] = K.m_plastic("fibre", (0.42, 0.40, 0.33), 0.85, var=0.15, grime=0.25, texture=0.5, scale=400.0)
     return M
 
 
@@ -118,6 +141,138 @@ def build_spanner(M):
     K.bake_mods(shank)
     K.smooth_by_angle(shank, 32)
     return [shank], {"name": "Spanner", "grip": "the middle of the shank", "lying": "flat", "zoom": 1.25}
+
+
+# ---------------------------------------------------------------------------------------------
+# Torque wrench (the hot bar's "spanner" since 30 Nov 2026, from the person's pictures): a digital
+# torque wrench with a 1/2" square drive. A satin ratchet head with an orange direction dial, a chrome
+# shaft with a black O-ring, a red housing with a black control panel (a backlit LCD, two strips of
+# LEDs, five red buttons C, U, M, up and down, a speaker grille) and a black rubber handle with red
+# sides and a red end cap. No maker's name. The LCD is left blank: the game draws the reading and lights
+# the LEDs (Workshop/DITorqueWrenchLook), at the sockets this writes into tools.json ("Lcd", "LedL",
+# "LedR": their x out of the glass, their z the way the digits stand up, toward the head).
+
+WR_PANEL = (0.085, 0.215, 0.01525)      # the panel's x from, x to, half width (y)
+WR_PANEL_TOP = 0.0188
+WR_LCD = (0.178, 0.040, 0.020)          # its middle (x), length (x), width (y)
+WR_LED_Y = 0.0124
+WR_BUTTONS = (("C", 0.099, 0.0), ("U", 0.111, 0.0072), ("M", 0.111, -0.0072),
+              ("down", 0.124, 0.0072), ("up", 0.124, -0.0072))
+
+
+def wrench_panel_art():
+    """The control panel's print (black, the buttons' red tops and letters, the speaker grille). u runs
+    across the panel from her left (+y) to right, v along it from the handle end (as you read it, holding
+    her by the handle)."""
+    x0, x1, hw = WR_PANEL
+    w, h = 2 * hw, x1 - x0
+    uv = lambda x, y: (hw - y, x - x0)
+    wht, red, grey = (0.92, 0.92, 0.9), (0.62, 0.035, 0.025), (0.16, 0.16, 0.17)
+    items = [("rect", (0, 0, w, h), (0.018, 0.018, 0.02))]
+    for (name, x, y) in WR_BUTTONS:
+        u, v = uv(x, y)
+        items.append(("disc", (u, v), 0.0046, red))
+        if name in ("up", "down"):
+            # A chevron: two strokes from its point (v up for "up", down for "down").
+            s = 1 if name == "up" else -1
+            tip = (u, v + s * 0.0016)
+            for side in (1, -1):
+                ang = math.degrees(math.atan2(-s * 0.0028, side * 0.0024))
+                items.append(("tick", tip, 0.0, 0.0037, ang, 0.0010, wht))
+        else:
+            items.append(("text", name, (u, v), 0.0052, wht, True))
+    # The speaker grille: a round of short slots.
+    gu, gv = uv(0.141, -0.0055)
+    for k in range(5):
+        items.append(("rect", (gu - 0.0032, gv - 0.0022 + k * 0.0011, gu + 0.0032, gv - 0.0022 + k * 0.0011 + 0.0005), grey))
+    # A thin rule round the glass.
+    lu, lv = uv(WR_LCD[0], 0.0)
+    L, W = WR_LCD[1], WR_LCD[2]
+    for (a, b, c, d) in ((lu - W / 2 - 0.0012, lv - L / 2 - 0.0012, lu + W / 2 + 0.0012, lv - L / 2 - 0.0008),
+                         (lu - W / 2 - 0.0012, lv + L / 2 + 0.0008, lu + W / 2 + 0.0012, lv + L / 2 + 0.0012)):
+        items.append(("rect", (a, b, c, d), grey))
+    return items, w, h
+
+
+def build_torque_wrench(M):
+    parts = []
+    superell = lambda n: (lambda t, h, r: r / (abs(math.cos(t)) ** n + abs(math.sin(t)) ** n) ** (1.0 / n))
+    # The handle: black rubber, a squarish round, red down both sides, a red end cap.
+    hp = [(0, -0.104), (0.0175, -0.104), (0.0188, -0.098), (0.019, -0.04), (0.0186, 0.02), (0.0182, 0.06), (0.0178, 0.075), (0, 0.075)]
+    grip = K.lathe("grip", hp, 64, M["rubber"], axis="X", rfunc=superell(2.6), smooth=40)
+    K.paint_faces(grip, M["wrenchred"], lambda c: abs(c.z) < 0.0042 and abs(c.y) > 0.012)
+    cap = K.lathe("cap", [(0, -0.1145), (0.0150, -0.1145), (0.0186, -0.1125), (0.0198, -0.108), (0.0198, -0.100), (0.0185, -0.097), (0, -0.097)], 64,
+                  M["wrenchred"], axis="X", rfunc=superell(2.6), smooth=40)
+    K.paint_faces(cap, M["rubber"], lambda c: c.x < -0.1140)
+    parts += [grip, cap]
+    # The red housing, the panel's pocket cut out of its top.
+    bp = [(0, 0.052), (0.0196, 0.052), (0.0214, 0.055), (0.0219, 0.070), (0.0210, 0.074), (0.0236, 0.082), (0.0255, 0.094),
+          (0.0256, 0.205), (0.0238, 0.222), (0.0172, 0.243), (0.0122, 0.257), (0, 0.258)]
+    body = K.lathe("body", bp, 72, M["wrenchred"], axis="X", rfunc=superell(2.4), smooth=40)
+    x0, x1, hw = WR_PANEL
+    pocket = K.extrude_outline("pocket", K.rounded_rect(x1 - x0 + 0.004, 2 * hw + 0.0015, 0.006, cx=(x0 + x1) / 2), 0.03, M["wrenchred"],
+                               at=(0, 0, 0.0175 + 0.015))
+    K.boolean(body, pocket)
+    K.smooth_by_angle(body, 40)
+    parts.append(body)
+    # The panel, 1.1 mm under the pocket's rim, and its glass let into it.
+    panel = K.extrude_outline("panel", K.rounded_rect(x1 - x0, 2 * hw, 0.005, cx=(x0 + x1) / 2), 0.004, M["plastic"],
+                              at=(0, 0, WR_PANEL_TOP - 0.002), bev=0.0004)
+    lx, L, W = WR_LCD
+    win = K.extrude_outline("win", K.rounded_rect(L + 0.0006, W + 0.0006, 0.002, cx=lx), 0.004, M["plastic"], at=(0, 0, WR_PANEL_TOP - 0.0007 + 0.002))
+    K.boolean(panel, win)
+    glass = K.extrude_outline("lcd", K.rounded_rect(L, W, 0.0018, cx=lx), 0.0016, M["wrenchlcd"], at=(0, 0, WR_PANEL_TOP - 0.0004 - 0.0008))
+    art, aw, ah = wrench_panel_art()
+    img = K.label_image("wrench_panel", 360, int(360 * ah / aw), aw, ah, (0.018, 0.018, 0.02), art, os.path.join(LABELS, "wrench_panel.png"))
+    face = K.m_image("wrenchface", img, "Label", rough=0.45, scuffs=0.06)
+    on_top = lambda c: c.z > WR_PANEL_TOP - 0.0002
+    K.paint_faces(panel, face, on_top)
+    K.uv_planar(panel, "Label", (x0, hw, 0), (0, -1, 0), (1, 0, 0), aw, ah, on_top)
+    parts += [panel, glass]
+    # The buttons: red domes, their tops printed.
+    for (name, x, y) in WR_BUTTONS:
+        top = WR_PANEL_TOP + 0.0019
+        b = K.lathe("btn", [(0, top), (0.0030, top - 0.0002), (0.0040, top - 0.0008), (0.0043, top - 0.0016), (0.0043, WR_PANEL_TOP - 0.001),
+                            (0, WR_PANEL_TOP - 0.001)], 32, M["wrenchred"], smooth=50)
+        K.place(b, loc=(x, y, 0))
+        btop = lambda c, t=top: c.z > t - 0.0009
+        K.paint_faces(b, face, btop)
+        K.uv_planar(b, "Label", (x0, hw, 0), (0, -1, 0), (1, 0, 0), aw, ah, btop)
+        parts.append(b)
+    # Two strips of four LEDs beside the glass, dark until the game lights them.
+    for s in (1, -1):
+        for k in range(4):
+            parts.append(K.box("led", (0.0042, 0.0016, 0.0008), at=(lx - 0.0135 + k * 0.009, s * WR_LED_Y, WR_PANEL_TOP), mat=M["ledlens"], bev=0.0002))
+    # The chrome shaft, a black O-ring and the neck into the head.
+    parts.append(K.cyl("shaft", 0.0095, 0.111, 64, M["chrome"], axis="X", at=(0.3005, 0, 0)))
+    parts.append(K.tube_ring("oring", 0.0106, 0.0090, 0.0026, 48, M["rubber"], axis="X", at=(0.3485, 0, 0)))
+    neck = K.lathe("neck", [(0, 0.3515), (0.0099, 0.3515), (0.0108, 0.3555), (0.0108, 0.3655), (0.0094, 0.370), (0.0089, 0.3845), (0, 0.386)], 64,
+                   M["satin"], axis="X", smooth=40)
+    parts.append(neck)
+    # The ratchet head: a flat teardrop, the dial on top, the square drive under.
+    hx = 0.408
+    outline = [(hx + 0.021 * math.cos(math.radians(a)), 0.021 * math.sin(math.radians(a))) for a in range(-118, 119, 6)]
+    outline += [(0.380, 0.0125), (0.380, -0.0125)]
+    head = K.extrude_outline("head", outline, 0.019, M["satin"], bev=0.0018, segs=3)
+    parts.append(head)
+    knurl = lambda t, h, r: r * (1.0 - 0.07 * max(0.0, math.cos(16 * t)) ** 2) if h < 0.0138 else r
+    dial = K.lathe("dial", [(0, 0.009), (0.0128, 0.009), (0.0128, 0.0132), (0.0122, 0.0142), (0.0070, 0.0146), (0, 0.0146)], 96,
+                   M["orangeplastic"], rfunc=knurl, smooth=40)
+    K.place(dial, loc=(hx, 0, 0))
+    hub = K.lathe("hub", [(0, 0.0140), (0.0048, 0.0140), (0.0046, 0.0156), (0.0036, 0.0161), (0, 0.0162)], 48, M["orangeplastic"], smooth=50)
+    K.place(hub, loc=(hx, 0, 0))
+    boss = K.cyl("boss", 0.0105, 0.0032, 64, M["satin"], at=(hx, 0, -0.0106), chamfer=0.0005)
+    drive = K.box("drive", (0.0127, 0.0127, 0.0115), at=(hx, 0, -0.0172), mat=M["satin"], bev=0.0009)
+    ball = K.lathe("ball", [(0, -0.0019), (0.0012, -0.0012), (0.0016, 0), (0.0012, 0.0012), (0, 0.0019)], 16, M["chrome"], axis="Y")
+    K.place(ball, loc=(hx, 0.0063, -0.0185))
+    parts += [dial, hub, boss, drive, ball]
+    # Where the game draws on her: the glass (just over it) and the two LED strips.
+    sockets = {
+        "Lcd": {"at": [lx, 0.0, round(WR_PANEL_TOP - 0.0004 + 0.0003, 5)], "x": [0, 0, 1], "z": [1, 0, 0]},
+        "LedL": {"at": [lx, WR_LED_Y, round(WR_PANEL_TOP + 0.0006, 5)], "x": [0, 0, 1], "z": [1, 0, 0]},
+        "LedR": {"at": [lx, -WR_LED_Y, round(WR_PANEL_TOP + 0.0006, 5)], "x": [0, 0, 1], "z": [1, 0, 0]},
+    }
+    return parts, {"name": "Torque wrench", "grip": "the rubber handle", "lying": "on its side", "zoom": 1.15, "sockets": sockets}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -195,40 +350,43 @@ def oil_label():
     return K.label_image("oil_label", 2048, 1264, w, h, red, items, os.path.join(LABELS, "oil_label.png")), w, h
 
 
-def build_oilcan(M):
+def build_oilcan(M, label=None, cap=None, info=None, shoulder=None):
     R = 0.0335
     body_lo, body_hi = -0.095, 0.075
-    img, lw, lh = oil_label()
+    img, lw, lh = (label or oil_label)()
     mat_label = K.m_image("label", img, "Label", rough=0.32, metal=0.0)
+    cap = M[cap or "redplastic"]
     # The can: a rolled bottom, the straight body, the shoulder dome, the valve cup.
     prof = [(0, -0.089), (0.026, -0.090), (0.031, -0.0975), (0.0335, -0.0968), (R, -0.094),
             (R, -0.08), (R, 0.06), (R, 0.075), (0.0334, 0.077), (0.0328, 0.0795), (0.031, 0.084), (0.027, 0.090),
             (0.021, 0.0945), (0.0145, 0.0972), (0.0132, 0.0985), (0.0134, 0.1005), (0.0118, 0.1012), (0.0118, 0.0995), (0, 0.0995)]
     can = K.lathe("can", prof, 96, M["satin"], smooth=30)
     K.paint_faces(can, mat_label, lambda c: -0.0805 < c.z < 0.0605 and math.hypot(c.x, c.y) > R - 0.001)
-    K.paint_faces(can, M["red"], lambda c: 0.0605 <= c.z < 0.0985 and math.hypot(c.x, c.y) > 0.012)
+    K.paint_faces(can, M[shoulder] if shoulder else (M["red"] if cap is M["redplastic"] else M["blue"]), lambda c: 0.0605 <= c.z < 0.0985 and math.hypot(c.x, c.y) > 0.012)
     K.uv_cylindrical(can, "Label", -0.0805 + 0.0, -0.0805 + lh * (0.1405 / 0.13), lambda c: -0.0805 < c.z < 0.0605 and math.hypot(c.x, c.y) > R - 0.001, a0=0.0)
     # The valve stem and the actuator (a red button with its spout pointing +x).
     stem = K.cyl("stem", 0.0018, 0.008, 16, M["white"], at=(0, 0, 0.103))
     act_prof = [(0, 0.1035), (0.0105, 0.1035), (0.011, 0.105), (0.0112, 0.114), (0.0105, 0.1165), (0.007, 0.118), (0, 0.1182)]
     def finger(t, h, r):
         return r
-    act = K.lathe("actuator", act_prof, 48, M["redplastic"])
-    dip = K.lathe("dip", [(0, 0.1155), (0.0075, 0.1155), (0.0075, 0.125), (0, 0.125)], 32, M["redplastic"])
+    act = K.lathe("actuator", act_prof, 48, cap)
+    dip = K.lathe("dip", [(0, 0.1155), (0.0075, 0.1155), (0.0075, 0.125), (0, 0.125)], 32, cap)
     K.place(dip, loc=(-0.003, 0, 0.0015))
     K.boolean(act, dip)
-    spout = K.cyl("spout", 0.0026, 0.010, 16, M["redplastic"], axis="X", at=(0.0125, 0, 0.1095))
-    straw_hole = K.cyl("strawhole", 0.0011, 0.03, 12, M["redplastic"], axis="X", at=(0.016, 0, 0.1095))
+    spout = K.cyl("spout", 0.0026, 0.010, 16, cap, axis="X", at=(0.0125, 0, 0.1095))
+    straw_hole = K.cyl("strawhole", 0.0011, 0.03, 12, cap, axis="X", at=(0.016, 0, 0.1095))
     K.boolean(spout, straw_hole)
     # The straw, in the spout as if just used, and a clip round the can holding a spare.
-    straw = K.cyl("straw", 0.001, 0.10, 12, M["redplastic"], axis="X", at=(0.066, 0, 0.1095))
+    straw = K.cyl("straw", 0.001, 0.10, 12, cap, axis="X", at=(0.066, 0, 0.1095))
     band = K.tube_ring("band", R + 0.0016, R + 0.0002, 0.006, 96, M["white"], at=(0, 0, 0.068))
     clip = K.box("clip", (0.004, 0.006, 0.010), at=(0, R + 0.0035, 0.068), mat=M["white"], bev=0.0008)
-    spare = K.cyl("spare", 0.001, 0.105, 12, M["redplastic"], at=(0, R + 0.0046, 0.020))
+    spare = K.cyl("spare", 0.001, 0.105, 12, cap, at=(0, R + 0.0046, 0.020))
     objs = [can, stem, act, spout, straw, band, clip, spare]
     for o in objs:
         K.place(o, loc=(0, 0, -0.005))
-    return objs, {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True}
+    # The end of the straw, where the spray leaves it (Kit/DIOilSquirt draws the jet from this socket).
+    sockets = {"Nozzle": {"at": [0.116, 0.0, 0.1045], "x": [1, 0, 0], "z": [0, 0, 1]}}
+    return objs, info or {"name": "Penetrating oil", "grip": "the middle of the can", "lying": "on its side", "upright": True, "sockets": sockets}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -284,27 +442,10 @@ def build_multimeter(M):
     on_top = lambda c: c.z > pz - 0.0002
     K.paint_faces(panel, face, on_top)
     K.uv_planar(panel, "Label", (-pl / 2, pw / 2, 0), (0, -1, 0), (1, 0, 0), pw, pl, on_top)
-    # "12.6 V" in seven segments, standing 0.15 mm on the glass (digit up +x, reading along -y).
+    # (Its reading is drawn live by the game on the "Lcd" socket, just over the glass: Fix/UDIFixHands. It
+    # was "12.6 V" in seven segments baked into the model until 1 Dec 2026, which read the same whatever
+    # the meter was on: the person, "the meter seems to show 12.6 v all the time and doesnt respond".)
     segs = []
-    zz = pz - 0.0008 + 0.00015
-    def seg(cx, cy, horiz, length):
-        sx, sy = (0.0015, length) if horiz else (length, 0.0015)
-        segs.append(K.box("seg", (sx, sy, 0.0003), at=(cx, cy, zz - 0.00015), mat=M["seg"]))
-    shapes = {"1": "bc", "2": "abged", "6": "afgedc"}
-    for i, d in enumerate("126"):
-        y0 = 0.021 - i * 0.0135
-        hx, wy = 0.0085, 0.0045  # half height (x), half width (y)
-        pos = {"a": (0.052 + hx, y0, True), "g": (0.052, y0, True), "d": (0.052 - hx, y0, True),
-               "f": (0.052 + hx / 2, y0 + wy, False), "b": (0.052 + hx / 2, y0 - wy, False),
-               "e": (0.052 - hx / 2, y0 + wy, False), "c": (0.052 - hx / 2, y0 - wy, False)}
-        for sname in shapes[d]:
-            x, y, horiz = pos[sname]
-            seg(x, y, horiz, 0.0074 if horiz else 0.0072)
-    segs.append(K.box("dp", (0.0016, 0.0016, 0.0003), at=(0.052 - 0.0085, 0.021 - 0.0135 - 0.0071, zz - 0.00015), mat=M["seg"]))
-    for (x, y, horiz, l) in ((0.0535, -0.0225, False, 0.006), (0.0475, -0.0245, False, 0.006)):
-        pass
-    vee = K.extrude_outline("vee", [(0.0575, -0.0205), (0.0575, -0.0185), (0.0475, -0.0235), (0.0475, -0.0255), (0.0575, -0.0305), (0.0575, -0.0285), (0.049, -0.0245)], 0.0003, M["seg"], at=(0, 0, zz - 0.00015))
-    segs.append(vee)
     # The rotary switch with its pointer, and two buttons.
     dz = pz + 0.0001
     def knurl(t, h, r):
@@ -341,7 +482,9 @@ def build_multimeter(M):
         clipa = K.box("clip", (0.008, 0.007, 0.012), at=(-0.03, side * (W / 2 + 0.002), -0.004), mat=M["yellowrubber"], bev=0.002)
         clipb = K.box("clip", (0.008, 0.007, 0.012), at=(0.05, side * (W / 2 + 0.002), -0.004), mat=M["yellowrubber"], bev=0.002)
         leads += [plug, cable, probe, clipa, clipb]
-    return parts + leads, {"name": "Multimeter", "grip": "the middle of the meter", "lying": "face up"}
+    # The glass's middle, 0.2 mm over it: x out of the glass, z the digits' up (the meter's +x).
+    sockets = {"Lcd": {"at": [0.052, 0.0, round(pz - 0.0008 + 0.0002, 5)], "x": [0, 0, 1], "z": [1, 0, 0]}}
+    return parts + leads, {"name": "Multimeter", "grip": "the middle of the meter", "lying": "face up", "sockets": sockets}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -438,18 +581,23 @@ def gun(M, body, front, feed):
             K.place(o, loc=(0.018, 0, 0))
         parts += [boss, stem, cup, lid]
     elif feed == "suction":
-        # A litre pot hung under the head on a lid with a clamp yoke, primer run down its side.
-        boss = K.cyl("boss", 0.0105, 0.02, 48, body, at=(0.018, 0, hz - 0.022))
-        px, ptop = 0.028, hz - 0.036
+        # A litre pot hung under the head on a lid with a clamp yoke, primer run down its side. It hangs
+        # ahead of the trigger, fed by a pipe from a boss under the head's front, so the hand round the
+        # handle and the fingers on the trigger are clear of it (grip_test; 0.6.0's pot sat in the handle).
+        boss = K.cyl("boss", 0.0085, 0.016, 48, body, at=(0.05, 0, hz - 0.022))
+        px, ptop = 0.115, hz - 0.046
+        feedp = K.pipe("feed", [(0.05, 0.0, hz - 0.029), (0.062, 0.0, ptop + 0.014), (0.085, 0.0, ptop + 0.013), (px - 0.018, 0.0, ptop + 0.011), (px - 0.016, 0.0, ptop + 0.004)],
+                       0.0042, M["brass"], res=10)
+        parts.append(feedp)
         lid = K.lathe("plid", [(0, ptop + 0.006), (0.050, ptop + 0.006), (0.052, ptop + 0.002), (0.052, ptop - 0.010), (0.048, ptop - 0.012), (0, ptop - 0.012)], 96, M["alu"])
         pot = K.lathe("pot", [(0, ptop - 0.125), (0.040, ptop - 0.125), (0.0465, ptop - 0.120), (0.0475, ptop - 0.112), (0.0475, ptop - 0.016),
                               (0.0495, ptop - 0.014), (0.0495, ptop - 0.009), (0, ptop - 0.009)], 96, M["alu"])
         bead = K.tube_ring("bead", 0.049, 0.0465, 0.004, 96, M["alu"], at=(0, 0, ptop - 0.05))
         yoke = K.pipe("yoke", [(0.0, -0.051, ptop - 0.03), (0.0, -0.054, ptop + 0.004), (0.0, -0.03, ptop + 0.022), (0.0, 0.0, ptop + 0.026),
                                (0.0, 0.03, ptop + 0.022), (0.0, 0.054, ptop + 0.004), (0.0, 0.051, ptop - 0.03)], 0.0028, M["steel"], res=8)
-        screw = K.lathe("tscrew", [(0, ptop + 0.006), (0.0035, ptop + 0.006), (0.0035, ptop + 0.032), (0, ptop + 0.032)], 24, M["steel"])
-        K.place(screw, loc=(-0.032, 0, 0))
-        tbar = K.cyl("tbar", 0.003, 0.032, 24, M["steel"], axis="Y", at=(-0.032, 0, ptop + 0.032))
+        screw = K.lathe("tscrew", [(0, ptop + 0.003), (0.0035, ptop + 0.003), (0.0035, ptop + 0.032), (0, ptop + 0.032)], 24, M["steel"])
+        K.place(screw, loc=(px + 0.032, 0, 0))   # (the clamp screw ahead: the feed pipe comes in behind)
+        tbar = K.cyl("tbar", 0.003, 0.032, 24, M["steel"], axis="Y", at=(px + 0.032, 0, ptop + 0.032))
         drip = K.lathe("drip", [(0, ptop - 0.070), (0.0479, ptop - 0.070), (0.0479, ptop - 0.017), (0, ptop - 0.017)], 96, M["primer"],
                        rfunc=lambda t, h, r: r if (math.cos(2 * t + 0.5) > 0.7 and h > ptop - 0.017 - 0.05 * (0.5 + 0.5 * math.sin(11 * t))) else 0.040)
         for o in (lid, pot, bead, yoke, drip):
@@ -827,8 +975,798 @@ def build_filler(M):
     return objs, {"name": "Body filler", "grip": "the tin", "lying": "upright", "upright": True, "zoom": 2.4}
 
 
+# ---------------------------------------------------------------------------------------------
+# Shovel: the recovery kit's (Data/Kit/items.json "shovel"), an army-style square-mouth shovel with a
+# steel D handle and a hickory shaft, its blade dished and its socket riveted on. Held at the middle of
+# its shaft (the grip), blade ahead (+x), the blade's hollow up (+z).
+
+def shovel_blade(mat):
+    """The blade: a dished plate 2.5 mm thick, wider at its mouth, its sides turned up, its back lifted
+    a little where it meets the socket."""
+    x0, x1, nx, ny, t = 0.315, 0.605, 26, 20, 0.0025
+    bm = bmesh.new()
+    def top(i, j):
+        u, v = i / nx, -1 + 2 * j / ny
+        half = 0.098 + 0.016 * u
+        x = x0 + (x1 - x0) * u - (0.012 * abs(v) ** 8 if i == nx else 0.0)
+        z = -0.012 + 0.026 * v * v * (0.55 + 0.45 * (1 - u)) + 0.006 * max(0.0, 1 - u * 8) ** 2
+        return (x, v * half, z)
+    T = [[bm.verts.new(top(i, j)) for j in range(ny + 1)] for i in range(nx + 1)]
+    B = [[bm.verts.new((T[i][j].co.x, T[i][j].co.y, T[i][j].co.z - t)) for j in range(ny + 1)] for i in range(nx + 1)]
+    for i in range(nx):
+        for j in range(ny):
+            bm.faces.new((T[i][j], T[i + 1][j], T[i + 1][j + 1], T[i][j + 1]))
+            bm.faces.new((B[i][j], B[i][j + 1], B[i + 1][j + 1], B[i + 1][j]))
+    ring = [(i, 0) for i in range(nx + 1)] + [(nx, j) for j in range(1, ny + 1)] + \
+           [(i, ny) for i in range(nx - 1, -1, -1)] + [(0, j) for j in range(ny - 1, 0, -1)]
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        bm.faces.new((T[a[0]][a[1]], B[a[0]][a[1]], B[b[0]][b[1]], T[b[0]][b[1]]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = K.obj_from_bm("blade", bm, mat)
+    K.smooth_by_angle(ob, 50.0)
+    return ob
+
+
+def build_shovel(M):
+    parts = []
+    # The shaft along +x: hickory, a touch fatter at the handle's end; into the socket at x 0.19.
+    shaft = K.lathe("shaft", [(0, -0.455), (0.0185, -0.455), (0.0185, 0.0), (0.0172, 0.215), (0, 0.215)], 48, M["hickory"], axis="X", smooth=50)
+    parts.append(shaft)
+    # The socket: a black steel cone over the shaft's end, flattening into the blade's back.
+    sock = K.lathe("socket", [(0, 0.185), (0.0205, 0.185), (0.0212, 0.24), (0.0195, 0.29), (0.012, 0.325), (0, 0.33)], 48, M["black"], axis="X", smooth=50)
+    def flatten(c):
+        k = min(1.0, max(0.0, (c.x - 0.255) / 0.07))
+        c.z = c.z * (1 - 0.72 * k) - 0.009 * k
+        c.y = c.y * (1 + 0.9 * k)
+        return c
+    K.deform(sock, flatten)
+    parts.append(sock)
+    # Two rivets through it, domed heads on top.
+    for x in (0.215, 0.245):
+        head = K.lathe("rivet", [(0, 0.0195), (0.0048, 0.0195), (0.0045, 0.0215), (0.003, 0.0238), (0, 0.0245)], 16, M["steel"], smooth=60)
+        K.place(head, loc=(x, 0, 0))
+        parts.append(head)
+    blade = shovel_blade(M["black"])
+    # (Its mouth worn bright from digging.)
+    K.paint_faces(blade, M["polished"], lambda c: c.x > 0.588)
+    parts.append(blade)
+    # The D handle: a steel ferrule on the shaft's end, two steel straps out to a hickory grip across.
+    ferrule = K.lathe("ferrule", [(0, -0.47), (0.0198, -0.47), (0.0205, -0.465), (0.0205, -0.425), (0.0192, -0.42), (0, -0.42)], 48, M["black"], axis="X")
+    parts.append(ferrule)
+    for sy in (1, -1):
+        side = K.pipe("dside", [(-0.462, 0.0, 0.0), (-0.50, sy * 0.032, 0.0), (-0.548, sy * 0.05, 0.0), (-0.585, sy * 0.051, 0.0)], 0.0085, M["black"], segs_per=10)
+        parts.append(side)
+    grip = K.lathe("dgrip", [(0, -0.062), (0.0135, -0.062), (0.0155, -0.055), (0.0162, 0.0), (0.0155, 0.055), (0.0135, 0.062), (0, 0.062)], 40, M["hickory"], axis="Y", smooth=50)
+    K.place(grip, loc=(-0.592, 0, 0))
+    parts.append(grip)
+    return parts, {"name": "Shovel", "grip": "the middle of its shaft", "lying": "on its back", "zoom": 1.7}
+
+
+# ---------------------------------------------------------------------------------------------
+# The rest of the recovery kit (Data/Kit/items.json "plank", "strap", "kineticRope"), each about its
+# middle, lying as it lies on the ground (top +z). The plank is the sim's size exactly (Data/Sim/
+# Recovery/kit.json), so the wheels stand on what you see; "plankBroken" is one cracked under a wheel.
+
+def kit_plank():
+    k = json.load(open(os.path.join(ROOT, "Data", "Sim", "Recovery", "kit.json")))["plank"]
+    return k["length"], k["width"], k["thick"]
+
+
+def plank_bands(M, L, W, T, xs):
+    """Steel bands round a plank's ends (they stop it splitting), a hair proud of the wood."""
+    out = []
+    for x in xs:
+        out.append(K.box("band", (0.035, W + 0.003, T + 0.003), at=(x, 0, 0), mat=M["black"], bev=0.0008))
+    return out
+
+
+def rope_handle(M, x, sx, W, T):
+    """A rope loop through a hole near a plank's end, hanging out past the end: a carry handle."""
+    return K.pipe("handle", [(x, -0.045, 0.0), (x + sx * 0.06, -0.05, 0.0), (x + sx * 0.1, 0.0, 0.0), (x + sx * 0.06, 0.05, 0.0), (x, 0.045, 0.0)],
+                  0.007, M["hemp"], segs_per=8)
+
+
+def build_plank(M):
+    L, W, T = kit_plank()
+    parts = [K.box("board", (L, W, T), mat=M["timber"], bev=0.006, segs=3)]
+    # (Grooves across its top for the tyres to bite: shallow cuts, not cleats, so its top is the sim's.)
+    for i in range(-9, 10):
+        cut = K.box("groove", (0.008, W + 0.02, 0.012), at=(i * 0.11, 0, T / 2 + 0.002))
+        K.boolean(parts[0], cut)
+    parts += plank_bands(M, L, W, T, (-L / 2 + 0.06, L / 2 - 0.06))
+    parts += [rope_handle(M, -L / 2 + 0.03, -1, W, T), rope_handle(M, L / 2 - 0.03, 1, W, T)]
+    return parts, {"name": "Recovery plank", "grip": "its middle", "lying": "flat", "zoom": 1.3}
+
+
+def build_plank_broken(M):
+    L, W, T = kit_plank()
+    parts = []
+    # Two halves split across with a ragged break, sagged where the wheel broke it.
+    rag = [(0.0, -W / 2), (0.03, -W / 2 + 0.05), (-0.02, -W / 2 + 0.1), (0.045, -W / 2 + 0.15), (0.0, 0.03), (0.05, 0.08), (-0.01, W / 2 - 0.06), (0.025, W / 2)]
+    for sx in (-1, 1):
+        # (Anticlockwise; the two halves' broken ends are the same ragged line, 24 mm apart.)
+        brk = [(sx * 0.012 + x, y) for x, y in rag]
+        if sx < 0:
+            pts = [(-L / 2, -W / 2)] + brk + [(-L / 2, W / 2)]
+        else:
+            pts = [brk[0], (L / 2, -W / 2), (L / 2, W / 2)] + list(reversed(brk[1:]))
+        half = K.extrude_outline("half", pts, T, M["darktimber"], plane="XY", bev=0.004)
+        K.place(half, rot=(0, -sx * 3.0, 0), loc=(0, 0, -0.018))
+        parts.append(half)
+    for b, x in zip(plank_bands(M, L, W, T, (-L / 2 + 0.06, L / 2 - 0.06)), (-1, 1)):
+        K.place(b, rot=(0, -x * 3.0, 0), loc=(0, 0, -0.018))
+        parts.append(b)
+    return parts, {"name": "Broken plank", "grip": "its middle", "lying": "flat", "zoom": 1.3}
+
+
+def build_strap(M):
+    parts = []
+    # The tree strap rolled up: yellow webbing 75 mm wide, a hollow roll, its sewn eye standing off it.
+    # (Its turns show on its faces as shallow steps, 5 mm apart.)
+    rs = [0.03 + 0.005 * i for i in range(16)]
+    bottom = [(r, -0.0375 + (0.0022 if i % 2 else 0.0)) for i, r in enumerate(rs)]
+    top = [(r, 0.0375 - (0.0022 if i % 2 else 0.0)) for i, r in reversed(list(enumerate(rs)))]
+    prof = bottom + [(0.108, -0.035), (0.11, -0.031), (0.11, 0.031), (0.108, 0.035)] + top + [(0.03, -0.0375)]
+    roll = K.lathe("roll", prof, 64, M["webbing"], cap=False, smooth=20)
+    parts.append(roll)
+    eye = K.pipe("eye", [(0.104, -0.02, 0.0), (0.15, -0.035, 0.0), (0.19, 0.0, 0.0), (0.15, 0.035, 0.0), (0.104, 0.02, 0.0)], 0.009, M["webbing"], segs_per=8)
+    parts.append(eye)
+    # The snatch block lying on the roll: two side plates, its sheave, the axle bolt and its shackle. It lies
+    # over the far side of the roll's hole, clear of the hand round the near side (grip_test).
+    bz, by = 0.0375 + 0.0035, 0.03
+    outline = [(-0.085, -0.012), (-0.06, -0.045)] + [(0.05 * math.cos(math.radians(a)) - 0.005, 0.05 * math.sin(math.radians(a))) for a in range(-70, 71, 14)] + [(-0.06, 0.045), (-0.085, 0.012)]
+    for z in (bz, bz + 0.036):
+        p = K.extrude_outline("plate", outline, 0.006, M["red"], plane="XY", bev=0.0015)
+        K.place(p, loc=(0, by, z))
+        parts.append(p)
+    sheave = K.cyl("sheave", 0.04, 0.028, 40, M["steel"], at=(0, by, bz + 0.018), chamfer=0.006)
+    bolt = K.cyl("axle", 0.009, 0.05, 6, M["steel"], at=(0, by, bz + 0.018))
+    K.flat(bolt)
+    parts += [sheave, bolt]
+    shackle = K.pipe("shackle", [(-0.085, by, bz - 0.002), (-0.11, by - 0.022, bz + 0.018), (-0.135, by, bz + 0.018), (-0.11, by + 0.022, bz + 0.018), (-0.085, by, bz + 0.04)],
+                     0.0055, M["satin"], segs_per=8)
+    parts.append(shackle)
+    return parts, {"name": "Tree strap and block", "grip": "the roll", "lying": "flat", "zoom": 1.6}
+
+
+def build_kinetic_rope(M):
+    parts = []
+    # A kinetic rope coiled flat, five turns of 24 mm rope, its two sleeved eyes lying out over it.
+    coil = K.helix("coil", 0.15, 0.012, 0.096, 4.0, M["ropeorange"], at=(0, 0, 0.0), n=40)
+    parts.append(coil)
+    for sy in (1, -1):
+        eye = K.pipe("eye", [(0.11, sy * 0.04, 0.066), (0.19, sy * 0.06, 0.07), (0.25, sy * 0.03, 0.066), (0.25, sy * 0.1, 0.062), (0.19, sy * 0.09, 0.064), (0.13, sy * 0.075, 0.066)],
+                     0.011, M["ropeorange"], segs_per=8)
+        sleeve = K.cyl("sleeve", 0.016, 0.07, 24, M["black"], axis="X", at=(0.15, sy * 0.062, 0.066))
+        parts += [eye, sleeve]
+    return parts, {"name": "Kinetic rope", "grip": "the coil", "lying": "flat", "zoom": 1.6}
+
+
+# ---------------------------------------------------------------------------------------------
+# Supplies and equipment sold in the parts book (Data/Shop/shop.json) or kept in the backpack, which
+# were engine boxes until 2026-11-30 (the person: "a grey box has been delivered which should
+# obviously have looked like the item"). Nothing here is dressing: each is a thing the game spawns.
+
+def dispersant_label():
+    w, h = 0.2105, 0.13
+    blue, wht, yel, blk = (0.06, 0.18, 0.50), (0.93, 0.93, 0.90), (0.95, 0.75, 0.10), (0.03, 0.03, 0.03)
+    items = [("rect", (0, 0, w, h), blue),
+             ("rect", (0, 0.070, w, 0.106), wht),
+             ("rect", (0, 0.067, w, 0.070), yel), ("rect", (0, 0.106, w, 0.109), yel),
+             ("text", "KINTYRE", (w * 0.27, 0.119), 0.011, wht, True),
+             ("text", "WATER DISPERSANT", (w * 0.27, 0.088), 0.0088, blue, True),
+             ("text", "DRIVES OUT DAMP FROM", (w * 0.27, 0.056), 0.0062, wht, False),
+             ("text", "STARTERS, PLUGS & LEADS", (w * 0.27, 0.047), 0.0062, wht, False),
+             ("text", "300 ml", (w * 0.27, 0.022), 0.008, wht, True),
+             ("text", "Spray on the wet part, wait a minute,", (w * 0.77, 0.060), 0.0045, wht, False),
+             ("text", "then try her again.", (w * 0.77, 0.053), 0.0045, wht, False),
+             ("text", "Extremely flammable aerosol.", (w * 0.77, 0.040), 0.0042, wht, False),
+             ("rect", (w * 0.69, 0.012, w * 0.85, 0.026), wht)]
+    for k in range(18):
+        items.append(("rect", (w * 0.695 + k * w * 0.0085, 0.014, w * 0.695 + k * w * 0.0085 + w * (0.003 if k % 3 else 0.005), 0.024), blk))
+    return K.label_image("dispersant_label", 2048, 1264, w, h, blue, items, os.path.join(LABELS, "dispersant_label.png")), w, h
+
+
+def build_dispersant(M):
+    # The oil can's aerosol in blue: a can of water dispersant with its straw.
+    return build_oilcan(M, dispersant_label, "blueplastic",
+                        {"name": "Water dispersant", "grip": "the middle of the can", "lying": "on its side", "upright": True})
+
+
+def build_torch(M):
+    """A rubber-armoured inspection torch, 21 cm: a ribbed black grip, a flared head with a chrome
+    bezel round the lens, a rubber switch on top and a lanyard at its tail. Held round the middle,
+    shining +x."""
+    def ribs(t, h, r):
+        return r * (1.0 - 0.06 * (0.5 + 0.5 * math.cos(2 * math.pi * h / 0.008))) if -0.07 < h < 0.035 else r
+    prof = [(0, -0.105), (0.012, -0.105), (0.0165, -0.101), (0.0170, -0.092), (0.0160, -0.088),
+            (0.0160, 0.040), (0.0175, 0.050), (0.0235, 0.074), (0.0245, 0.080), (0.0245, 0.096),
+            (0.0215, 0.098), (0.0200, 0.098), (0.0200, 0.094), (0, 0.094)]
+    body = K.lathe("body", prof, 64, M["blacksteel"], axis="X", rfunc=ribs, smooth=30)
+    K.paint_faces(body, M["rubber"], lambda c: -0.072 < c.x < 0.037)
+    bezel = K.tube_ring("bezel", 0.0255, 0.0198, 0.008, 64, M["chrome"], axis="X", at=(0.0955, 0, 0))
+    lens = K.cyl("lens", 0.0203, 0.002, 48, M["lens"], axis="X", at=(0.0952, 0, 0))
+    led = K.cyl("led", 0.004, 0.003, 16, M["white"], axis="X", at=(0.0945, 0, 0))
+    switch = K.cyl("switch", 0.0065, 0.008, 24, M["rubber"], at=(0.018, 0, 0.0155), chamfer=0.002)
+    loop = K.pipe("lanyard", [(-0.103, 0.0, 0.004), (-0.125, 0.0, 0.018), (-0.15, 0.0, 0.0), (-0.125, 0.0, -0.018), (-0.103, 0.0, -0.004)], 0.0022, M["black"], segs_per=8)
+    return [body, bezel, lens, led, switch, loop], {"name": "Torch", "grip": "round its middle", "lying": "on its side"}
+
+
+def booster_label():
+    w, h = 0.15, 0.05
+    blk, yel, wht = (0.03, 0.03, 0.03), (0.85, 0.6, 0.04), (0.9, 0.9, 0.88)
+    items = [("rect", (0, 0, w, h), blk),
+             ("text", "JUMP START", (w * 0.5, 0.034), 0.010, yel, True),
+             ("text", "12 V  /  24 V   1800 A", (w * 0.5, 0.017), 0.0065, wht, False),
+             ("text", "RED +   BLACK -", (w * 0.5, 0.007), 0.0045, wht, False)]
+    return K.label_image("booster_label", 1200, 400, w, h, blk, items, os.path.join(LABELS, "booster_label.png")), w, h
+
+
+def build_booster(M):
+    """A 12/24 V jump-start pack, 9 kg: a yellow moulded case on a black rubber base, a carry handle
+    on top (the grip), a charge gauge, a switch and a printed panel on its front, and its two heavy
+    leads wound round the hooks at its ends, the red and black clamps parked on them."""
+    parts = []
+    case = K.extrude_outline("case", K.rounded_rect(0.30, 0.20, 0.03), 0.24, M["yellowplastic"], at=(0, 0, -0.155), bev=0.008, segs=3)
+    base = K.extrude_outline("base", K.rounded_rect(0.31, 0.21, 0.035), 0.03, M["rubber"], at=(0, 0, -0.272), bev=0.005)
+    handle = K.pipe("handle", [(-0.09, 0.0, -0.045), (-0.075, 0.0, -0.005), (0.0, 0.0, 0.012), (0.075, 0.0, -0.005), (0.09, 0.0, -0.045)], 0.014, M["plastic"], segs_per=10)
+    parts += [case, base, handle]
+    # The front panel: a black plate set into the case, printed, with the gauge and the switch on it.
+    img, lw, lh = booster_label()
+    label = K.m_image("booster_label", img, "Label", rough=0.45)
+    panel = K.box("panel", (0.17, 0.008, 0.12), at=(0, -0.1005, -0.13), mat=M["plastic"], bev=0.002)
+    K.paint_faces(panel, label, lambda c: c.y < -0.104 and c.z < -0.145)
+    K.uv_planar(panel, "Label", (-lw / 2, -0.1045, -0.188), (1, 0, 0), (0, 0, 1), lw, lh, lambda c: c.y < -0.104 and c.z < -0.145)
+    gauge = K.cyl("gauge", 0.024, 0.008, 40, M["chrome"], axis="Y", at=(-0.04, -0.105, -0.11), chamfer=0.002)
+    dial = K.cyl("dial", 0.019, 0.002, 40, M["white"], axis="Y", at=(-0.04, -0.1085, -0.11))
+    needle = K.box("needle", (0.002, 0.0012, 0.016), at=(-0.04, -0.1098, -0.104), mat=M["red"], rot=(0, 35, 0))
+    rocker = K.box("rocker", (0.022, 0.012, 0.03), at=(0.035, -0.1065, -0.11), mat=M["redplastic"], bev=0.002)
+    socket = K.cyl("socket", 0.011, 0.01, 24, M["plastic"], axis="Y", at=(0.07, -0.1057, -0.11))
+    parts += [panel, gauge, dial, needle, rocker, socket]
+    # The leads: out of the top at each end, wound round a hook on the end, the clamp hung below.
+    for sx, clamp_mat in ((1, M["redplastic"]), (-1, M["plastic"])):
+        hook = K.box("hook", (0.03, 0.08, 0.03), at=(sx * 0.152, 0, -0.07), mat=M["plastic"], bev=0.006)
+        lead = K.pipe("lead", [(sx * 0.11, 0.05, -0.04), (sx * 0.15, 0.06, -0.025), (sx * 0.175, 0.03, -0.06), (sx * 0.175, -0.03, -0.075),
+                                (sx * 0.17, -0.06, -0.055), (sx * 0.178, 0.0, -0.09), (sx * 0.172, 0.02, -0.14)], 0.007, M["rubber"], segs_per=10)
+        jaw_a = K.box("jaw", (0.018, 0.035, 0.10), at=(sx * 0.172, 0.012, -0.19), mat=clamp_mat, bev=0.005, rot=(8, 0, 0))
+        jaw_b = K.box("jaw", (0.018, 0.035, 0.10), at=(sx * 0.172, -0.012, -0.19), mat=clamp_mat, bev=0.005, rot=(-8, 0, 0))
+        teeth = K.box("teeth", (0.014, 0.03, 0.03), at=(sx * 0.172, 0.0, -0.245), mat=M["copper"], bev=0.002)
+        spring = K.cyl("spring", 0.006, 0.05, 16, M["steel"], axis="Y", at=(sx * 0.172, 0, -0.175))
+        parts += [hook, lead, jaw_a, jaw_b, teeth, spring]
+    return parts, {"name": "Booster pack", "grip": "the carry handle", "lying": "upright", "upright": True, "zoom": 1.8}
+
+
+def battery_label():
+    w, h = 0.30, 0.10
+    blk, wht, red = (0.04, 0.04, 0.045), (0.9, 0.9, 0.88), (0.6, 0.06, 0.04)
+    items = [("rect", (0, 0, w, h), wht),
+             ("rect", (0, 0.062, w, 0.092), red),
+             ("text", "KINTYRE HEAVY DUTY", (w * 0.5, 0.075), 0.014, wht, True),
+             ("text", "12 V   143 Ah   900 A", (w * 0.5, 0.042), 0.011, blk, True),
+             ("text", "Commercial and plant. Keep upright. Charge before use.", (w * 0.5, 0.020), 0.0055, blk, False)]
+    return K.label_image("battery_label", 1500, 500, w, h, wht, items, os.path.join(LABELS, "battery_label.png")), w, h
+
+
+def build_batteries(M):
+    """A pair of charged 12 V heavy-duty truck batteries (two in series make the 24 V the big trucks
+    want), side by side: black cases with their lids, six cell caps each, lead posts (the plus under a
+    red cover), a printed label on the outer side and a rope carry handle across each. The grip is
+    between the two handles."""
+    parts = []
+    img, lw, lh = battery_label()
+    label = K.m_image("battery_label", img, "Label", rough=0.45)
+    for k, sy in enumerate((1, -1)):
+        y = sy * 0.116
+        case = K.box("case", (0.51, 0.22, 0.22), at=(0, y, -0.15), mat=M["batterycase"], bev=0.006)
+        outer = lambda c, sy=sy: c.y * sy > 0.224 and -0.24 < c.z < -0.06 and abs(c.x) < 0.17
+        K.paint_faces(case, label, outer)
+        K.uv_planar(case, "Label", (sy * lw / 2, y + sy * 0.11, -0.20), (-sy, 0, 0), (0, 0, 1), lw, lh, outer)
+        lid = K.box("lid", (0.514, 0.224, 0.032), at=(0, y, -0.031), mat=M["darkgrey"], bev=0.004)
+        parts += [case, lid]
+        for i in range(6):
+            parts.append(K.cyl("cellcap", 0.012, 0.008, 20, M["plastic"], at=(-0.15 + 0.06 * i, y, -0.0135), chamfer=0.002))
+        for sx, plus in ((0.215, True), (-0.215, False)):
+            post = K.lathe("post", [(0.0, -0.02), (0.0105, -0.02), (0.0095, 0.004), (0.0, 0.004)], 24, M["lead"])
+            K.place(post, loc=(sx, y - sy * 0.06, 0))
+            parts.append(post)
+            if plus:
+                cover = K.lathe("cover", [(0.0, -0.016), (0.019, -0.016), (0.018, 0.0), (0.012, 0.012), (0.0, 0.014)], 24, M["redplastic"])
+                K.place(cover, loc=(sx, y - sy * 0.06, 0))
+                parts.append(cover)
+        rope = K.pipe("handle", [(0.0, y - 0.09, -0.02), (0.0, y - 0.06, 0.03), (0.0, y, 0.045), (0.0, y + 0.06, 0.03), (0.0, y + 0.09, -0.02)], 0.007, M["hemp"], segs_per=10)
+        lugs = [K.box("lug", (0.03, 0.02, 0.02), at=(0.0, y + d * 0.09, -0.018), mat=M["plastic"], bev=0.004) for d in (1, -1)]
+        parts += [rope] + lugs
+    return parts, {"name": "Charged batteries", "grip": "the carry handles", "lying": "upright", "upright": True, "zoom": 1.7}
+
+
+def build_plate(M):
+    """A steel plate as bought for welding over a rust hole (Weld/, Docs/Weld.md): a 30 cm square of
+    1.5 mm sheet in its mill scale, the edges sheared bright, chalk marks on it, and a welder's magnetic
+    sheet handle stuck near one edge to hold it up to the hole by (a 1.5 mm sheet can't be gripped: the
+    fingers would go through it). The origin is the handle's bar (the grip), the plate ahead (+x)."""
+    t = 0.0015
+    bx, bz = 0.06, 0.068   # the bar, from the plate's near edge and above its top
+    plate = K.box("plate", (0.30, 0.30, t), at=(0.15, 0, 0), mat=M["millscale"], bev=0.0003, segs=1)
+    K.paint_faces(plate, M["satin"], lambda c: abs(c.z) < t * 0.4)
+    marks = [K.box("chalk", (0.11, 0.004, 0.0003), at=(0.16, 0.08, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 8)),
+             K.box("chalk", (0.05, 0.004, 0.0003), at=(0.22, -0.06, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, -50)),
+             K.box("chalk", (0.025, 0.004, 0.0003), at=(0.20, -0.075, t / 2 + 0.00005), mat=M["chalk"], rot=(0, 0, 40))]
+    # The magnet: a red block on the plate (its foot a hair into the sheet), two posts and the bar.
+    magnet = K.box("magnet", (0.05, 0.19, 0.024), at=(bx, 0, t / 2 + 0.0118), mat=M["red"], bev=0.003)
+    posts = [K.cyl("post", 0.006, 0.046, 16, M["satin"], at=(bx, sy * 0.082, t / 2 + 0.044)) for sy in (1, -1)]
+    bar = K.cyl("bar", 0.011, 0.18, 32, M["rubber"], axis="Y", at=(bx, 0, bz))
+    objs = [plate] + marks + [magnet] + posts + [bar]
+    for o in objs:
+        K.place(o, loc=(-bx, 0, -bz))
+    return objs, {"name": "Steel plate", "grip": "its magnetic handle", "lying": "flat", "zoom": 1.6}
+
+def job_card_label():
+    """The job card's print (the fault-finding board's card, Docs/Diagnosis.md): its heading, the truck,
+    what she does, ruled lines for the questions and answers, and tick boxes."""
+    w, h = 0.20, 0.28
+    ink, paper, blue = (0.05, 0.05, 0.06), (0.92, 0.91, 0.86), (0.10, 0.18, 0.40)
+    items = [("rect", (0, 0, w, h), paper),
+             ("rect", (0, h - 0.044, w, h - 0.022), blue),
+             ("text", "JOB CARD", (w * 0.5, h - 0.038), 0.013, paper, True),
+             ("text", "Truck ..........   Bay ....", (w * 0.5, h - 0.060), 0.0075, ink, False),
+             ("text", "She ......................", (w * 0.5, h - 0.075), 0.0075, ink, False)]
+    for k in range(9):
+        y = h - 0.098 - 0.019 * k
+        items.append(("rect", (0.012, y, w - 0.040, y + 0.0008), ink))
+        items.append(("rect", (w - 0.030, y, w - 0.018, y + 0.012), ink))
+        items.append(("rect", (w - 0.0292, y + 0.0008, w - 0.0188, y + 0.0112), paper))
+    items.append(("text", "Found: ..................", (w * 0.5, 0.020), 0.0075, ink, False))
+    return K.label_image("job_card", 1000, 1400, w, h, paper, items, os.path.join(LABELS, "job_card.png")), w, h
+
+
+def build_clipboard(M):
+    """The fault-finding board's clipboard (Docs/Diagnosis.md "The fault-finding board"), the card taken out
+    to a truck in the field: a 23 x 32 cm hardboard clipboard with a printed job card under a steel spring
+    clip, a pencil lying on it, and a moulded black carry handle standing off the clip, as site clipboards
+    have. Held by the handle's bar (the grip, along y), the board ahead of it (-x) lying flat, face up."""
+    parts = []
+    zb = -0.012                         # the board's face
+    board = K.box("board", (0.32, 0.23, 0.004), at=(-0.215, 0, zb - 0.002), mat=M["timber"], bev=0.0015)
+    img, lw, lh = job_card_label()
+    label = K.m_image("job_card", img, "Label", rough=0.7, scuffs=0.2)
+    card = K.box("card", (0.29, 0.205, 0.0006), at=(-0.22, 0, zb + 0.0005), mat=M["white"])
+    top = lambda c: c.z > zb + 0.0007
+    K.paint_faces(card, label, top)
+    K.uv_planar(card, "Label", (-0.362, lw / 2, zb + 0.0008), (0, -1, 0), (1, 0, 0), lw, lh, top)
+    clip = K.box("clip", (0.035, 0.12, 0.003), at=(-0.08, 0, zb + 0.0008 + 0.0017), mat=M["satin"], bev=0.001)
+    roll = K.cyl("roll", 0.005, 0.124, 24, M["chrome"], axis="Y", at=(-0.062, 0, zb + 0.004))
+    pencil = K.cyl("pencil", 0.0036, 0.15, 6, M["yellowplastic"], axis="X", at=(-0.235, 0.088, zb + 0.0008 + 0.0038))
+    tip = K.lathe("tip", [(0.0, 0.0), (0.0036, 0.0), (0.0, 0.016)], 12, M["hickory"], axis="X")
+    K.place(tip, loc=(-0.309, 0.088, zb + 0.0008 + 0.0038), rot=(0, 0, 180))
+    rubber = K.cyl("rubber", 0.0034, 0.012, 12, M["redplastic"], axis="X", at=(-0.1535, 0.088, zb + 0.0008 + 0.0038))
+    handle = K.pipe("handle", [(-0.060, -0.062, zb + 0.004), (-0.032, -0.062, -0.002), (-0.010, -0.060, 0.0), (0.0, -0.048, 0.0),
+                               (0.0, 0.0, 0.0), (0.0, 0.048, 0.0), (-0.010, 0.060, 0.0), (-0.032, 0.062, -0.002), (-0.060, 0.062, zb + 0.004)],
+                    0.0072, M["plastic"], segs_per=8)
+    parts += [board, card, clip, roll, pencil, tip, rubber, handle]
+    return parts, {"name": "Clipboard", "grip": "its carry handle", "lying": "flat, face up", "zoom": 1.6}
+
+
+# ---------------------------------------------------------------------------------------------
+# The engine's test tools (fault-finding stage D3, Docs/EngineFaults.md "The tests"): the test oil
+# gauge, the spark tester, the timing light, the feeler gauges, the compression tester, the listening
+# rod and the thermometer. Each but the feeler gauges is held like the torch, round a ribbed rubber grip
+# along x (GRIP_R round, from x -0.078 to 0.040), its working end ahead (+x) and what you read at the back,
+# tipped toward your eye. Nothing else stands within 3 cm of the grip under the hand (grip_test).
+
+GRIP_R = 0.0158
+
+
+def ribbed_grip(M, mat=None, r=GRIP_R, x0=-0.078, x1=0.040):
+    def ribs(t, h, rr):
+        return rr * (1.0 - 0.06 * (0.5 + 0.5 * math.cos(2 * math.pi * h / 0.008))) if x0 + 0.006 < h < x1 - 0.006 else rr
+    prof = [(0, x0), (r - 0.003, x0), (r, x0 + 0.003), (r, x1 - 0.003), (r - 0.003, x1), (0, x1)]
+    return K.lathe("grip", prof, 64, mat or M["rubber"], axis="X", rfunc=ribs, smooth=30)
+
+
+def dial_face(d, top, step, unit, red_from=None, sub=5, label=""):
+    """A round gauge's printed face: 0..top over 270 degrees, a number every step, sub ticks between,
+    a red band from red_from (or none) and the unit and a maker's line."""
+    wht, blk, red = (0.93, 0.92, 0.88), (0.03, 0.03, 0.03), (0.75, 0.08, 0.05)
+    c = (d / 2, d / 2)
+    items = [("rect", (0, 0, d, d), wht)]
+    n = int(round(top / step)) * sub
+    for k in range(0, n + 1):
+        v = top * k / n
+        a = 225 - 270 * v / top
+        major = k % sub == 0
+        items.append(("tick", c, d * (0.36 if major else 0.40), d * 0.46, a, d * (0.012 if major else 0.006), blk))
+        if major:
+            r = d * 0.29
+            txt = ("%g" % v)
+            items.append(("text", txt, (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a))), d * 0.075, blk, True))
+    items.append(("ring", c, d * 0.46, d * 0.47, blk, -45, 225))
+    if red_from is not None:
+        a0 = 225 - 270 * red_from / top
+        items.append(("ring", c, d * 0.44, d * 0.47, red, -45, a0) if red_from > top / 2 else ("ring", c, d * 0.44, d * 0.47, red, a0, 225))
+    items.append(("text", unit, (c[0], c[1] - d * 0.2), d * 0.08, blk, True))
+    if label:
+        items.append(("text", label, (c[0], c[1] + d * 0.17), d * 0.05, blk, False))
+    return items
+
+
+def dial(M, name, d, face_items, needle_at, bezel=None):
+    """A round gauge facing +z, its face's middle at the origin: a chrome case, the printed face, a red
+    needle at needle_at (0..1 of the sweep) and a hub. Returns the pieces."""
+    r = d / 2
+    img = K.label_image(name, 768, 768, d, d, (0.93, 0.92, 0.88), face_items, os.path.join(LABELS, name + ".png"))
+    gmat = K.m_image(name, img, "Label", rough=0.25)
+    rc = r + 0.0035
+    house = K.lathe(name + "_case", [(0, -0.022), (rc - 0.004, -0.022), (rc, -0.018), (rc, 0.0), (rc + 0.001, 0.0005), (rc + 0.001, 0.0035),
+                                     (r - 0.0004, 0.0035), (r - 0.0004, 0.0015), (0, 0.0015)], 80, bezel or M["chrome"])
+    face = K.cyl(name + "_face", r - 0.0004 + 0.0001, 0.002, 80, M["white"], at=(0, 0, 0.001))
+    K.paint_faces(face, gmat, lambda c: c.z > 0.0015)
+    K.uv_planar(face, "Label", (-r, -r, 0), (1, 0, 0), (0, 1, 0), d, d, lambda c: c.z > 0.0015)
+    needle = K.extrude_outline(name + "_needle", [(-r * 0.2, -0.0009), (r * 0.82, -0.0002), (r * 0.82, 0.0002), (-r * 0.2, 0.0009)], 0.0005, M["redplastic"], at=(0, 0, 0.0025))
+    K.place(needle, rot=(0, 0, 225 - 270 * needle_at))
+    hub = K.cyl(name + "_hub", r * 0.08, 0.0012, 16, M["plastic"], at=(0, 0, 0.0028))
+    return [house, face, needle, hub]
+
+
+def at_back(objs, x, tilt=50.0, z=0.0):
+    """Stand a +z-facing piece at the grip's back end, its face tipped back toward the eye (up and -x)."""
+    for o in objs:
+        K.place(o, rot=(0, -tilt, 0))
+        K.place(o, loc=(x, 0, z))
+
+
+def hose_gauge(M, name, top, step, unit, red_from, needle_at, label, end):
+    """The test oil gauge and the compression tester: a 63 mm gauge on the grip's back end, a braided
+    hose from its front coiled out ahead to the adapter that screws in (end: 'oil' a brass gallery
+    union; 'comp' a long rigid extension ending in a rubber cone and a plug thread)."""
+    d = 0.063
+    parts = [ribbed_grip(M)]
+    # The gauge's stem, out of the grip's back, and the gauge on it.
+    stem = K.cyl(name + "_stem", 0.0055, 0.03, 6, M["brass"], axis="X", at=(-0.090, 0, 0))
+    K.flat(stem)
+    parts.append(stem)
+    g = dial(M, name, d, dial_face(d, top, step, unit, red_from, label=label), needle_at)
+    for o in g:
+        K.place(o, loc=(0, 0, 0.022))   # (the case's back on the stem)
+    at_back(g, -0.105 - 0.014, tilt=60.0, z=0.0)
+    parts += g
+    if end == "comp":
+        # The release button on the gauge's side, red.
+        btn = K.cyl(name + "_release", 0.005, 0.012, 24, M["redplastic"], axis="Y", at=(-0.122, 0.037, 0.0), chamfer=0.0015)
+        parts.append(btn)
+    # The ferrule at the grip's front, and the hose.
+    fer = K.cyl(name + "_ferrule", 0.0085, 0.018, 6, M["brass"], axis="X", at=(0.048, 0, 0))
+    K.flat(fer)
+    parts.append(fer)
+    if end == "oil":
+        hose = K.pipe(name + "_hose", [(0.056, 0, 0), (0.12, 0.0, 0.005), (0.20, 0.03, 0.0), (0.24, 0.08, -0.01), (0.20, 0.12, -0.015),
+                                       (0.12, 0.11, -0.02), (0.10, 0.07, -0.022), (0.15, 0.05, -0.024), (0.22, 0.05, -0.024)], 0.0048, M["steel"], res=10)
+        union = K.lathe(name + "_union", [(0, 0), (0.0062, 0), (0.0062, 0.010), (0.0050, 0.012), (0.0050, 0.022), (0.0035, 0.023), (0, 0.023)], 6, M["brass"], axis="X", smooth=None)
+        K.flat(union)
+        K.place(union, loc=(0.218, 0.05, -0.024))
+        parts += [hose, union]
+    else:
+        hose = K.pipe(name + "_hose", [(0.056, 0, 0), (0.12, 0.0, 0.004), (0.18, 0.02, 0.0), (0.22, 0.04, -0.006), (0.27, 0.045, -0.01)], 0.0045, M["rubber"], res=10)
+        ext = K.lathe(name + "_ext", [(0, 0), (0.0042, 0), (0.0042, 0.12), (0.0060, 0.123), (0.0060, 0.135), (0.0035, 0.142), (0.0028, 0.158), (0, 0.16)], 32, M["chrome"], axis="X")
+        K.paint_faces(ext, M["rubber"], lambda c: c.x > 0.122)
+        K.place(ext, loc=(0.266, 0.045, -0.01))
+        parts += [hose, ext]
+    return parts
+
+
+def build_oil_gauge(M):
+    """The test oil gauge: a 0-7 bar gauge on a grip, a braided hose and a brass union that goes in her
+    oil gallery where her sender comes out."""
+    parts = hose_gauge(M, "oilgauge_face", 7, 1, "bar", None, 0.43, "OIL", "oil")
+    return parts, {"name": "Test oil gauge", "grip": "its rubber grip", "lying": "on its side", "zoom": 1.6}
+
+
+def build_compression_tester(M):
+    """The compression tester: a 0-40 bar gauge with a release button, a rubber hose and a long rigid
+    extension with a rubber cone that's held in a plug hole while she cranks."""
+    parts = hose_gauge(M, "compression_face", 40, 10, "bar", None, 0.6, "COMPRESSION", "comp")
+    return parts, {"name": "Compression tester", "grip": "its rubber grip", "lying": "on its side", "zoom": 1.6}
+
+
+def build_spark_tester(M):
+    """The spark tester: an in-line tester, a clear barrel with its neon behind a window at the back, a
+    plug boot ahead for the lead to go on, a plug terminal behind and an earth lead and clip."""
+    parts = [ribbed_grip(M, M["blueplastic"])]
+    # The window and its neon at the back.
+    win = K.lathe("sparkwin", [(0, -0.120), (0.0095, -0.120), (0.0118, -0.117), (0.0118, -0.082), (0.0140, -0.079), (0, -0.079)], 48, M["glass"], axis="X")
+    neon = K.cyl("neon", 0.0045, 0.028, 24, M["amber"], axis="X", at=(-0.100, 0, 0))
+    term = K.lathe("sparkterm", [(0, -0.150), (0.0025, -0.150), (0.0032, -0.144), (0.0024, -0.140), (0.0024, -0.121), (0, -0.121)], 24, M["chrome"], axis="X")
+    # The boot ahead, red rubber, and the spring terminal in it.
+    boot = K.lathe("sparkboot", [(0, 0.039), (0.0135, 0.039), (0.0105, 0.050), (0.0085, 0.085), (0.0070, 0.098), (0.0035, 0.098), (0.0035, 0.092), (0, 0.092)], 48, M["redplastic"], axis="X")
+    # The earth lead, from under the back, to a croc clip.
+    lead = K.pipe("earthlead", [(-0.088, 0, -0.012), (-0.10, 0, -0.035), (-0.06, 0.0, -0.06), (0.02, 0.0, -0.065), (0.08, 0.01, -0.06)], 0.0022, M["plastic"], res=8)
+    clip = K.box("croc", (0.035, 0.008, 0.009), at=(0.098, 0.01, -0.06), mat=M["redplastic"], bev=0.002)
+    jaw = K.box("crocjaw", (0.014, 0.006, 0.004), at=(0.121, 0.01, -0.06), mat=M["chrome"], bev=0.001)
+    parts += [win, neon, term, boot, lead, clip, jaw]
+    return parts, {"name": "Spark tester", "grip": "its barrel", "lying": "on its side", "zoom": 1.8}
+
+
+def build_timing_light(M):
+    """The timing light: a strobe in a black barrel, its lens ahead, a pistol-free tube held like a torch,
+    the inductive clamp and the two battery leads coming out of its back."""
+    parts = [ribbed_grip(M)]
+    head = K.lathe("tlhead", [(0, 0.038), (0.0165, 0.038), (0.019, 0.048), (0.030, 0.078), (0.031, 0.090), (0.031, 0.112), (0.027, 0.115), (0, 0.115)], 64, M["plastic"], axis="X")
+    bezel = K.tube_ring("tlbezel", 0.0318, 0.0255, 0.008, 64, M["chrome"], axis="X", at=(0.113, 0, 0))
+    lens = K.cyl("tllens", 0.026, 0.002, 48, M["lens"], axis="X", at=(0.1155, 0, 0))
+    tube = K.cyl("tltube", 0.008, 0.012, 24, M["amber"], axis="X", at=(0.1162, 0, 0))
+    back = K.lathe("tlback", [(0, -0.096), (0.012, -0.096), (0.0158, -0.090), (0.0158, -0.077), (0, -0.077)], 48, M["plastic"], axis="X")
+    parts += [head, bezel, lens, tube, back]
+    # Three leads out of the back: red and black to croc clips, the inductive clamp on a thicker one.
+    for (y, mat, end) in ((0.006, M["redplastic"], "croc"), (-0.006, M["plastic"], "croc"), (0.0, M["plastic"], "clamp")):
+        zz = -0.004 if end == "croc" else 0.006
+        lead = K.pipe("tllead", [(-0.095, y, zz), (-0.13, y * 3, zz - 0.01), (-0.16, y * 8, -0.05), (-0.10, y * 10, -0.075), (0.00, y * 10, -0.08)],
+                      0.0022 if end == "croc" else 0.0032, mat, res=8)
+        parts.append(lead)
+        if end == "croc":
+            parts.append(K.box("tlcroc", (0.035, 0.008, 0.009), at=(0.018, y * 10, -0.08), mat=mat, bev=0.002))
+        else:
+            parts.append(K.box("tlclamp", (0.05, 0.022, 0.03), at=(0.025, 0.0, -0.085), mat=M["yellowplastic"], bev=0.004))
+    return parts, {"name": "Timing light", "grip": "its barrel", "lying": "on its side", "zoom": 1.7}
+
+
+def build_feeler_gauges(M):
+    """A set of feeler gauges: twelve spring-steel blades, 0.05 to 0.60 mm, fanned out of a pressed steel
+    holder from the pivot screw at its front. Held round the holder."""
+    parts = []
+    L, Wd, T = 0.112, 0.025, 0.014
+    holder = K.extrude_outline("fgholder", K.rounded_rect(L, Wd, 0.005), T, M["blacksteel"], at=(-0.020, 0, 0), bev=0.0015)
+    parts.append(holder)
+    pivot = K.cyl("fgpivot", 0.0045, T + 0.004, 24, M["chrome"], at=(0.030, 0, 0))
+    parts.append(pivot)
+    # The blades, out of the holder's front in a fan, each on its own height (no two faces flush).
+    n = 12
+    for k in range(n):
+        th = 0.00025 + 0.00003 * k
+        zk = -T / 2 + 0.0012 + k * (T - 0.0024) / (n - 1)
+        ang = -35 + 70 * k / (n - 1)
+        bl = K.extrude_outline("blade", K.rounded_rect(0.10, 0.0125, 0.006, cx=0.05), th, M["polished"], at=(0, 0, 0))
+        K.place(bl, rot=(0, 0, ang))
+        K.place(bl, loc=(0.030, 0, zk))
+        parts.append(bl)
+    return parts, {"name": "Feeler gauges", "grip": "the holder", "lying": "flat"}
+
+
+def build_listening_rod(M):
+    """The listening rod: a 30 cm steel rod with a hardwood handle and a cupped ear piece at its back. The
+    rod's point on a part, the cup to your ear: a knock, a tap or a whine comes up it."""
+    parts = [ribbed_grip(M, M["hickory"])]
+    cup = K.lathe("earcup", [(0, -0.081), (0.0090, -0.081), (0.0090, -0.088), (0.0160, -0.098), (0.0215, -0.110), (0.0225, -0.114),
+                              (0.0195, -0.114), (0.0140, -0.104), (0.0, -0.104)], 64, M["plastic"], axis="X")
+    ferrule = K.cyl("lrferrule", 0.0072, 0.016, 32, M["brass"], axis="X", at=(0.047, 0, 0), chamfer=0.0015)
+    rod = K.lathe("lrrod", [(0, 0.050), (0.0032, 0.050), (0.0032, 0.33), (0.0018, 0.345), (0, 0.348)], 24, M["steel"], axis="X")
+    parts += [cup, ferrule, rod]
+    return parts, {"name": "Listening rod", "grip": "its wooden handle", "lying": "on its side", "zoom": 1.5}
+
+
+def build_thermometer(M):
+    """A probe thermometer: a yellow body, its display at the back reading 88 degrees, and a steel probe
+    ahead that goes in her radiator's neck or against a hose."""
+    parts = [ribbed_grip(M, M["yellowplastic"])]
+    head = K.box("thhead", (0.05, 0.046, 0.030), at=(-0.105, 0, 0.002), mat=M["yellowplastic"], bev=0.006, segs=3)
+    win = K.box("thwin", (0.030, 0.032, 0.002), at=(-0.105, 0, 0.0172), mat=M["lcd"])
+    segs = []
+    zz = 0.0182 + 0.00025   # (standing 0.1 mm off the glass)
+    def seg(cx, cy, horiz, length):
+        sx, sy = (0.0013, length) if horiz else (length, 0.0013)
+        segs.append(K.box("thseg", (sx, sy, 0.0003), at=(cx, cy, zz), mat=M["seg"]))
+    shapes = {"8": "abcdefg"}
+    for i, d in enumerate("88"):
+        y0 = 0.007 - i * 0.011
+        x0 = -0.105
+        hx, wy = 0.0075, 0.0038
+        pos = {"a": (x0 + hx, y0, True), "g": (x0, y0, True), "d": (x0 - hx, y0, True),
+               "f": (x0 + hx / 2, y0 + wy, False), "b": (x0 + hx / 2, y0 - wy, False),
+               "e": (x0 - hx / 2, y0 + wy, False), "c": (x0 - hx / 2, y0 - wy, False)}
+        for sname in shapes[d]:
+            x, y, horiz = pos[sname]
+            seg(x, y, horiz, 0.0062 if horiz else 0.0062)
+    btn = K.cyl("thbtn", 0.0045, 0.004, 24, M["redplastic"], at=(-0.124, 0, 0.0175), chamfer=0.001)
+    nose = K.lathe("thnose", [(0, 0.039), (0.0130, 0.039), (0.0090, 0.052), (0.0040, 0.058), (0, 0.058)], 48, M["yellowplastic"], axis="X")
+    probe = K.lathe("thprobe", [(0, 0.055), (0.0022, 0.055), (0.0022, 0.17), (0.0008, 0.178), (0, 0.179)], 24, M["steel"], axis="X")
+    parts += [head, win, btn, nose, probe] + segs
+    return parts, {"name": "Thermometer", "grip": "its body", "lying": "on its side", "zoom": 1.6}
+# Oil leaks you can trace (Docs/OilLeaks.md, the fault-finding board's D3L): the rag and the degreaser
+# that show where the oil comes from, and the seals each leak is mended with, as the parts book sends
+# them: a copper washer for the sump plug, the rocker cover's and the sump's gaskets, a head gasket set.
+
+def degreaser_label():
+    w, h = 0.2105, 0.13
+    org, wht, blk, yel = (0.80, 0.30, 0.03), (0.95, 0.94, 0.90), (0.03, 0.03, 0.03), (0.98, 0.82, 0.10)
+    items = [("rect", (0, 0, w, h), org),
+             ("rect", (0, 0.070, w, 0.106), blk),
+             ("rect", (0, 0.067, w, 0.070), yel), ("rect", (0, 0.106, w, 0.109), yel),
+             ("text", "KINTYRE", (w * 0.27, 0.119), 0.011, blk, True),
+             ("text", "ENGINE DEGREASER", (w * 0.27, 0.088), 0.0088, yel, True),
+             ("text", "CUTS OIL AND GRIME", (w * 0.27, 0.056), 0.0062, wht, False),
+             ("text", "OFF ENGINES & GEARBOXES", (w * 0.27, 0.047), 0.0062, wht, False),
+             ("text", "500 ml", (w * 0.27, 0.022), 0.008, wht, True),
+             ("text", "Spray on, leave a minute,", (w * 0.77, 0.060), 0.0045, wht, False),
+             ("text", "hose or wipe off. Then run her", (w * 0.77, 0.053), 0.0045, wht, False),
+             ("text", "and see what goes wet first.", (w * 0.77, 0.046), 0.0045, wht, False),
+             ("rect", (w * 0.69, 0.012, w * 0.85, 0.026), wht)]
+    for k in range(18):
+        items.append(("rect", (w * 0.695 + k * w * 0.0085, 0.014, w * 0.695 + k * w * 0.0085 + w * (0.003 if k % 3 else 0.005), 0.024), blk))
+    return K.label_image("degreaser_label", 2048, 1264, w, h, org, items, os.path.join(LABELS, "degreaser_label.png")), w, h
+
+
+def build_degreaser(M):
+    # The aerosol can in orange: engine degreaser, its straw in the spout.
+    return build_oilcan(M, degreaser_label, "orangeplastic",
+                        {"name": "Engine degreaser", "grip": "the middle of the can", "lying": "on its side", "upright": True},
+                        shoulder="orange")
+
+
+def build_rag(M):
+    """A shop rag folded in four and bunched in the hand: 16 x 10 cm and 3 cm thick, red cotton gone dark
+    with oil in patches, its edges frayed soft. Its wrinkles stay within 2.5 mm of its folded block, so the
+    hand's hold fits it. The origin is its middle (the grip), the long way +x."""
+    L, W, T = 0.16, 0.10, 0.03
+    rag = K.box("rag", (L, W, T), mat=M["ragcloth"], bev=0.011, segs=4)
+    # More faces to wrinkle: subdivide, then push each point a little in and out along its own normal.
+    bm = bmesh.new()
+    bm.from_mesh(rag.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    bm.to_mesh(rag.data)
+    bm.free()
+
+    def wrinkle(c):
+        f = 0.0016 * math.sin(c.x * 95.0 + c.y * 31.0) * math.cos(c.y * 70.0) + 0.0008 * math.sin(c.x * 260.0 - c.y * 140.0)
+        n = Vector((c.x / (L / 2), c.y / (W / 2), c.z / (T / 2)))
+        # (Only across the faces it lies on: the top and bottom move up and down, the sides in and out.)
+        if abs(n.z) >= max(abs(n.x), abs(n.y)):
+            return Vector((c.x, c.y, c.z + f * (1 if c.z > 0 else -1)))
+        if abs(n.x) >= abs(n.y):
+            return Vector((c.x + f * (1 if c.x > 0 else -1), c.y, c.z))
+        return Vector((c.x, c.y + f * (1 if c.y > 0 else -1), c.z))
+    K.deform(rag, wrinkle)
+    K.paint_faces(rag, M["ragoil"], lambda c: math.sin(c.x * 40.0) * math.cos(c.y * 55.0) > 0.55)
+    K.smooth_by_angle(rag, 50.0)
+    return [rag], {"name": "Shop rag", "grip": "bunched in the hand", "lying": "flat", "zoom": 1.8}
+
+
+def _packet(M, name, size, label_fn, card, info, extra=None):
+    """A parts-book packet: a printed card box or envelope of `size` (m), its label across its top, lying
+    flat. Held round its middle, the palm on top (the origin at its middle)."""
+    L, W, T = size
+    bev = min(0.0015, T * 0.2)
+    box = K.box(name, (L, W, T), mat=M[card], bev=bev, segs=2)
+    img, lw, lh = label_fn(L, W)
+    lab = K.m_image(name + "_label", img, "Label", rough=0.6, scuffs=0.25)
+    top = lambda c: c.z > T / 2 - 0.0002
+    K.paint_faces(box, lab, top)
+    K.uv_planar(box, "Label", (-L / 2, -W / 2, T / 2), (1, 0, 0), (0, 1, 0), lw, lh, top)
+    return [box] + (extra or []), info
+
+
+def _seal_label(name, title, what, fits, L, W, picture):
+    """A seal's packet's print: the maker's band, the part's name, what it fits, a drawing of it."""
+    bg, ink, red, cream = (0.86, 0.84, 0.76), (0.05, 0.05, 0.06), (0.62, 0.08, 0.05), (0.95, 0.93, 0.86)
+    items = [("rect", (0, 0, L, W), bg),
+             ("rect", (0, W * 0.78, L, W), red),
+             ("text", "KINTYRE MOTOR FACTORS", (L * 0.5, W * 0.86), W * 0.09, cream, True),
+             ("text", title, (L * 0.5, W * 0.62), W * 0.11, ink, True),
+             ("text", what, (L * 0.5, W * 0.48), W * 0.065, ink, False),
+             ("text", fits, (L * 0.5, W * 0.10), W * 0.06, ink, False)]
+    items += picture
+    return K.label_image(name, 2048, max(256, int(2048 * W / L)), L, W, bg, items, os.path.join(LABELS, name + ".png")), L, W
+
+
+def _gasket_picture(L, W, holes, ring):
+    """A drawn gasket on a packet: its outline (a dark band) and its bolt holes, in the label's middle."""
+    ink, bg = (0.18, 0.12, 0.07), (0.86, 0.84, 0.76)
+    x0, x1, y0, y1 = L * 0.12, L * 0.88, W * 0.22, W * 0.40
+    t = (y1 - y0) * ring
+    p = [("rect", (x0, y0, x1, y1), ink), ("rect", (x0 + t, y0 + t, x1 - t, y1 - t), bg)]
+    for k in range(holes):
+        x = x0 + (k + 0.5) * (x1 - x0) / holes
+        p.append(("rect", (x - t * 0.25, y1 - t * 0.7, x + t * 0.25, y1 - t * 0.3), bg))
+        p.append(("rect", (x - t * 0.25, y0 + t * 0.3, x + t * 0.25, y0 + t * 0.7), bg))
+    return p
+
+
+def build_copper_washer(M):
+    """A box of copper sump plug washers (the parts book sells them one at a time, in a small box), the
+    washer drawn on its lid: 5.5 x 3.5 x 2.2 cm, small enough for the fingers to close round. (A washer
+    lying on the lid hid its name.)"""
+    L, W, T = 0.055, 0.035, 0.022
+    def lab(l, w):
+        return _seal_label("copper_washer_label", "COPPER WASHER", "Sump plug sealing washer", "Fit new each time the plug comes out",
+                           l, w, [("ring", (l * 0.5, w * 0.31), w * 0.045, w * 0.10, (0.72, 0.38, 0.22))])
+    return _packet(M, "copperWasher", (L, W, T), lab, "white",
+                   {"name": "Copper washer", "grip": "the box", "lying": "flat", "zoom": 2.2}, [])
+
+
+def _uv_tube(ob, uvname, lo, hi, arc, test):
+    """A label round the front of a z-axis tube, its text along the tube: u = z from lo to hi, v = the
+    angle over `arc` degrees about -y (the side towards you as it lies); other faces blank."""
+    me = ob.data
+    if uvname not in me.uv_layers:
+        me.uv_layers.new(name=uvname)
+    uv = me.uv_layers[uvname]
+    for p in me.polygons:
+        inside = test(p.center)
+        for li in p.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            a = math.degrees(math.atan2(co.x, -co.y))   # (0 at -y, the front)
+            if not inside or abs(a) > arc / 2 + 1e-6:
+                uv.data[li].uv = (-1.0, -1.0)
+                continue
+            uv.data[li].uv = ((co.z - lo) / (hi - lo), 0.5 - a / arc)
+
+
+def _tube(M, name, length, label_fn, end_mat, info, peek=None):
+    """A cork or fibre gasket rolled up in a card postal tube, as the parts book posts them: a white card
+    tube of 6 cm across, its print along it round the front, plastic end caps, the gasket's edge showing
+    where one cap sits on (peek: its material). Held round its middle like a can, lying along x."""
+    R = 0.03
+    arc = 200.0
+    lw, lh = length * 0.86, 2 * math.pi * R * arc / 360.0
+    # (Rings where the print starts and ends, so no face of the tube runs past its edge.)
+    tube = K.lathe(name, [(0.0, -length / 2), (R, -length / 2), (R, -lw / 2), (R, lw / 2), (R, length / 2), (0.0, length / 2)], 64, M["white"], smooth=35.0)
+    img, _, _ = label_fn(lw, lh)
+    lab = K.m_image(name + "_label", img, "Label", rough=0.65, scuffs=0.25)
+    front = lambda c: abs(c.z) < lw / 2 - 1e-4 and math.hypot(c.x, c.y) > R - 0.001 and abs(math.degrees(math.atan2(c.x, -c.y))) < arc / 2
+    K.paint_faces(tube, lab, front)
+    _uv_tube(tube, "Label", -lw / 2, lw / 2, arc, front)
+    caps = [K.cyl(name + "_cap", R + 0.0018, 0.014, 64, M[end_mat], axis="Z", at=(0, 0, z * (length / 2 - 0.004)), chamfer=0.0015) for z in (-1, 1)]
+    parts = [tube] + caps
+    if peek:
+        # (The rolled gasket's edge in the open end: a ring of it just inside the far cap's lip.)
+        parts.append(K.tube_ring(name + "_gasket", R - 0.004, R - 0.010, 0.008, 48, M[peek], at=(0, 0, length / 2 + 0.0055)))
+    for ob in parts:
+        K.place(ob, rot=(0, 90, 0))
+    return parts, info
+
+
+def build_rocker_gasket(M):
+    """A rocker cover gasket, cork, rolled in its card tube: 30 cm long."""
+    def lab(l, w):
+        return _seal_label("rocker_gasket_label", "ROCKER COVER GASKET", "Cork, with its bolt grommets", "Lift the cover, lay it in, nuts to torque",
+                           l, w, _gasket_picture(l, w, 6, 0.2))
+    return _tube(M, "rockerGasket", 0.30, lab, "redplastic",
+                 {"name": "Rocker cover gasket", "grip": "the middle of its tube", "lying": "on its side", "zoom": 1.6})
+
+
+def build_sump_gasket(M):
+    """A sump gasket, fibre, rolled in its card tube: 36 cm long."""
+    def lab(l, w):
+        return _seal_label("sump_gasket_label", "SUMP GASKET", "Fibre, for the oil pan's flange", "Drain her, drop the sump, lay it on, bolts back in",
+                           l, w, _gasket_picture(l, w, 8, 0.15))
+    return _tube(M, "sumpGasket", 0.36, lab, "blue",
+                 {"name": "Sump gasket", "grip": "the middle of its tube", "lying": "on its side", "zoom": 1.6})
+
+
+def build_head_gasket_set(M):
+    """A head gasket set in its flat box, 50 x 20 x 3.5 cm (a steel-faced gasket doesn't roll), printed
+    with the gasket and its bores, and a black plastic strap handle riveted on top to carry it by, as the
+    big sets come. The origin is the handle's bar (the grip, along x), 4.5 cm over the box's top, 5.5 cm
+    to the left of its middle line so the print's name shows."""
+    L, W, T = 0.50, 0.20, 0.035
+    zt = -0.045
+    def lab(l, w):
+        pic = [("rect", (l * 0.12, w * 0.20, l * 0.88, w * 0.42), (0.55, 0.56, 0.57))]
+        for k in range(6):
+            x = l * (0.18 + k * 0.128)
+            pic.append(("rect", (x - w * 0.07, w * 0.235, x + w * 0.07, w * 0.385), (0.86, 0.84, 0.76)))
+        return _seal_label("head_gasket_label", "HEAD GASKET SET", "Steel-faced head gasket, rocker cover gasket, seals", "Head off with the crane, the new gasket on the block, bolts to torque",
+                           l, w, pic)
+    parts, info = _packet(M, "headGasketSet", (L, W, T), lab, "white",
+                          {"name": "Head gasket set", "grip": "its strap handle", "lying": "flat", "zoom": 1.4})
+    for ob in parts:
+        K.place(ob, loc=(0, -0.055, zt - T / 2))   # (the handle off the print's name, over its lower half)
+    handle = K.pipe("handle", [(-0.085, 0.0, zt - 0.002), (-0.08, 0.0, -0.02), (-0.06, 0.0, -0.003), (-0.045, 0.0, 0.0), (0.0, 0.0, 0.0),
+                               (0.045, 0.0, 0.0), (0.06, 0.0, -0.003), (0.08, 0.0, -0.02), (0.085, 0.0, zt - 0.002)],
+                    0.0072, M["plastic"], segs_per=8)
+    rivets = [K.cyl("rivet", 0.011, 0.004, 24, M["satin"], at=(x, 0.0, zt + 0.0015), chamfer=0.001) for x in (-0.085, 0.085)]
+    return parts + [handle] + rivets, info
+
+
 TOOLS = {
-    "spanner": (build_spanner, 1024, 0.4),
+    "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
     "jack": (build_jack, 2048, 12.0),
     "multimeter": (build_multimeter, 1024, 0.5),
@@ -840,6 +1778,30 @@ TOOLS = {
     "filler": (build_filler, 1024, 1.2),
     "hammer": (build_hammer, 1024, 0.6),
     "ram": (build_ram, 2048, 6.0),
+    "shovel": (build_shovel, 1024, 3.0),
+    "plank": (build_plank, 2048, 22.0),
+    "plankBroken": (build_plank_broken, 2048, 22.0),
+    "strap": (build_strap, 1024, 12.0),
+    "kineticRope": (build_kinetic_rope, 1024, 9.0),
+    "dispersant": (build_dispersant, 1024, 0.4),
+    "torch": (build_torch, 1024, 0.3),
+    "booster": (build_booster, 2048, 9.0),
+    "batteries": (build_batteries, 2048, 50.0),
+    "plate": (build_plate, 1024, 1.1),
+    "clipboard": (build_clipboard, 1024, 0.4),
+    "oilGauge": (build_oil_gauge, 1024, 0.6),
+    "sparkTester": (build_spark_tester, 1024, 0.15),
+    "timingLight": (build_timing_light, 1024, 0.9),
+    "feelerGauges": (build_feeler_gauges, 1024, 0.1),
+    "compressionTester": (build_compression_tester, 1024, 0.7),
+    "listeningRod": (build_listening_rod, 1024, 0.25),
+    "thermometer": (build_thermometer, 1024, 0.15),
+    "degreaser": (build_degreaser, 1024, 0.6),
+    "rag": (build_rag, 1024, 0.05),
+    "copperWasher": (build_copper_washer, 512, 0.02),
+    "rockerGasket": (build_rocker_gasket, 1024, 0.15),
+    "sumpGasket": (build_sump_gasket, 1024, 0.2),
+    "headGasketSet": (build_head_gasket_set, 1024, 0.6),
 }
 
 
@@ -861,6 +1823,70 @@ def preview(ob, tool_id, path, info):
     K.light(sc, "AREA", c + Vector((0.2, 1.0, 0.8)) * size * 3, c, 14 * e, size * 1.5)
     sc.render.filepath = path
     bpy.ops.render.render(write_still=True)
+
+
+# How each tool is held (Docs/Avatar.md "Tool grips"; SimTest/Avatar/grip_test checks every one on its
+# model): the handle the right hand closes round, its cross-section a rounded rectangle about "mid"
+# (Blender's frame, m), square to "along" (the hand's thumb side that way), "palm" the way from its middle
+# to the palm, "half" deep that way, "wide" across, its corners "round"; the palm's middle "slide" across
+# from "mid". The fingers go round it one way from the palm and the thumb the other.
+RIGHT = (0.0, -1.0, 0.0)   # (the tool's right: the palm on the handle's right side, as a fist holds a bar)
+# (A gun by its handle, the first two fingers round the trigger in front of it too.)
+GUN = {"mid": (-0.010, 0.0, 0.0), "along": (0.15, 0.0, 0.989), "palm": RIGHT, "half": 0.014, "wide": 0.0185, "round": 0.012, "trigger": 0.033}
+TEST_GRIP = {"mid": (-0.035, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0158, "wide": 0.0158, "round": 0.0158, "loose": 0.004}
+HOLDS = {
+    "hammer": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0105, "wide": 0.013, "round": 0.0100},
+    "spanner": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.019, "wide": 0.019, "round": 0.017},
+    "screwdriver": {"mid": (-0.03, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0148, "wide": 0.0148, "round": 0.0148},
+    "shovel": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.018, "wide": 0.018, "round": 0.018},
+    "ram": {"mid": (-0.023, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.027, "wide": 0.027, "round": 0.027},
+    "jack": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0075, "wide": 0.0075, "round": 0.0075},
+    "oilcan": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
+    "filler": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.056, "wide": 0.056, "round": 0.056},
+    "blaster": GUN, "primerGun": GUN, "sprayGun": GUN,
+    # (The meter in the palm, its leads along its sides: the fingers round its left side, the thumb its right.)
+    "multimeter": {"mid": (0.01, 0.0, 0.0005), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.0205, "wide": 0.054, "round": 0.012,
+                   "loose": 0.012},   # (its leads stand off its sides)
+    "strap": {"mid": (0.0, -0.07, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.04, "wide": 0.0375, "round": 0.006},
+    "kineticRope": {"mid": (0.0, -0.15, 0.006), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.012, "wide": 0.047, "round": 0.012,
+                    "loose": 0.016},   # (its stacked turns: round, not flat-sided)
+    "plank": {"mid": (0.055, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.1615, "wide": 0.0315, "round": 0.006},
+    "plankBroken": {"mid": (-0.15, 0.0, -0.01), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.1615, "wide": 0.031, "round": 0.006},
+    # (The pump by its pedal's front end: the palm on top, the fingers round the front edge and under.)
+    # (Modelled 2026-11-30.) The dispersant is the oil can's can; the torch round its ribbed grip behind the
+    # switch; the booster's carry handle, the palm on top; the batteries by the near one's rope handle; the
+    # plate by the bar of its magnetic sheet handle.
+    "dispersant": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
+    "torch": {"mid": (-0.035, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.0158, "wide": 0.0158, "round": 0.0158, "loose": 0.004},
+    "booster": {"mid": (0.0, 0.0, 0.012), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.014, "wide": 0.014, "round": 0.014, "loose": 0.006},
+    "batteries": {"mid": (0.0, -0.116, 0.045), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.007, "wide": 0.007, "round": 0.007, "loose": 0.012},
+    "plate": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.011, "round": 0.011},
+    # (The fault-finding board's clipboard by the bar of its carry handle, the palm on top, the board ahead.)
+    "clipboard": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 1.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
+    # (The engine's test tools, fault-finding stage D3: each but the feeler gauges round a ribbed grip like
+    # the torch's; the feeler gauges round their flat holder, the palm under it.)
+    "oilGauge": TEST_GRIP, "sparkTester": TEST_GRIP, "timingLight": TEST_GRIP, "compressionTester": TEST_GRIP,
+    "listeningRod": TEST_GRIP, "thermometer": TEST_GRIP,
+    "feelerGauges": {"mid": (-0.025, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.007, "wide": 0.0125, "round": 0.005},
+    # (D3L, Docs/OilLeaks.md.) The degreaser is the oil can's can; the rag bunched round its folded middle,
+    # the palm on top; the washer's little box round its middle, the palm on top; the gaskets' tubes round
+    # their middles like a can; the head gasket set by its strap handle's bar, the palm on top.
+    "degreaser": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
+    "rag": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.017, "wide": 0.051, "round": 0.011, "loose": 0.006},   # (over its wrinkles)
+    "copperWasher": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.011, "wide": 0.0175, "round": 0.0015},
+    "rockerGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
+    "sumpGasket": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.03, "wide": 0.03, "round": 0.03},
+    "headGasketSet": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, 1.0), "half": 0.0072, "wide": 0.0072, "round": 0.0072},
+    "pump": {"mid": (-0.0586, 0.0, 0.0122), "along": (0.0, 1.0, 0.0), "palm": (-0.375, 0.0, 0.927), "half": 0.0085, "wide": 0.1275, "round": 0.004,
+             "slide": 0.0975, "loose": 0.008},   # (its tread's ribs, the lips under its sides)
+}
+
+
+def hold_record(tool_id):
+    h = HOLDS.get(tool_id)
+    if not h:
+        return None
+    return {k: ([round(float(x), 4) for x in v] if isinstance(v, tuple) else v) for k, v in h.items()}
 
 
 def make(tool_id, quick=False, render=True):
@@ -903,6 +1929,10 @@ def make(tool_id, quick=False, render=True):
            "triangles": [tris, K.triangles(l1), K.triangles(l2)],
            "bounds_blender_m": {"min": [round(v, 4) for v in lo], "max": [round(v, 4) for v in hi]},
            "grip": info["grip"], "zFighting": 0}
+    if info.get("sockets"):
+        rec["sockets"] = info["sockets"]
+    if hold_record(tool_id):
+        rec["hold"] = hold_record(tool_id)
     bpy.data.objects.remove(l1)
     bpy.data.objects.remove(l2)
     if render:

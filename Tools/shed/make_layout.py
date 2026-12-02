@@ -31,7 +31,7 @@ lights, inside, clear boxes and floor, in the same frame, at its own anchor. "sh
 (engine cubes: "centre", "size" in cm, a "skin" from skins.json) that ue_shed.py builds as the shed's
 walls, roof and floor where no level builder made them. A shed with "like" is another map's copy of a
 shed entry whole (the baked maps' is the estate's: Docs/MapBaker.md "The shed"): that entry's anchor,
-shell, items_from, upgrades and rooms, with its own "map" and anything else it says. "rig_tag" is an actor
+shell, items_from and upgrades, with its own "map" and anything else it says. "rig_tag" is an actor
 tag ue_shed.py gives everything it places in that shed (DIYardRig: carried to a baked map's own yard).
 
 "bays" are the yellow bay lines painted on the floor and "pit" the inspection pit (Tools/shed/bays.py, which
@@ -59,6 +59,8 @@ TS_DIR = os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "Blender")
 OWN_DIR = os.path.join(DATA, "Models")
 UPGRADES_DIR = os.path.join(ROOT, "Data", "Upgrades", "Models")   # the shed upgrades' own models (Tools/upgrades)
 SHOP_DIR = os.path.join(ROOT, "Data", "Shop", "Models")           # the Shed Shop's own models (Tools/shop)
+DIAG_DIR = os.path.join(ROOT, "Data", "Diagnosis", "Models")      # the fault-finding board's (Tools/diagnosis/blender_board.py)
+WASHER_DIR = os.path.join(ROOT, "Data", "Washer", "Models")       # the wash bay's pressure washer (Tools/washer/blender_pressure_washer.py)
 PH_DIR = os.path.join(ROOT, "build", "shed")
 
 FLOOR_LIFT = 0.2      # cm a floor prop stands proud of the floor
@@ -83,6 +85,14 @@ def props_index():
         for f in sorted(os.listdir(SHOP_DIR)):
             if f.endswith(".glb"):
                 out[f[:-4]] = {"set": "shop", "file": "Data/Shop/Models/" + f}
+    if os.path.isdir(DIAG_DIR):
+        for f in sorted(os.listdir(DIAG_DIR)):
+            if f.endswith(".glb"):
+                out[f[:-4]] = {"set": "diagnosis", "file": "Data/Diagnosis/Models/" + f}
+    if os.path.isdir(WASHER_DIR):
+        for f in sorted(os.listdir(WASHER_DIR)):
+            if f.endswith(".glb"):
+                out[f[:-4]] = {"set": "washer", "file": "Data/Washer/Models/" + f}
     for pid, res in ph.items():
         out[pid] = {"set": "polyhaven", "file": "build/shed/%s/%s.gltf" % (pid, pid), "res": res}
     return out
@@ -226,6 +236,63 @@ def resolve(shed, index, meas, errors):
     return actors
 
 
+def check_flush(name, shed, actors, errors):
+    """An item with "flush" lies in the ground, not on it (the yard's hardstanding, the person 2026-12-01:
+    "cover the whole frontage of the shed and be flush with the ground - not raised"): its top within 1 cm
+    over the shed's ground ("ground", cm), and it spans "spans" [x0, x1] edge to edge and reaches back to
+    "front_edge" (the floor slab's front, y), so nothing in front of the shed is left off it and no step or
+    lip is there for a wheel or a boot to catch."""
+    for it in shed["items"]:
+        f = it.get("flush")
+        if not f:
+            continue
+        a = next((a for a in actors if a["label"] == it["label"]), None)
+        if not a:
+            errors.append("%s/%s: not placed" % (name, it["label"]))
+            continue
+        x0, y0, z0, x1, y1, z1 = a["box"]
+        up = z1 - f["ground"]
+        if not (0.0 < up <= 1.0):
+            errors.append("%s/%s: its top is %.2f cm over the ground, not flush (0..1 cm)" % (name, it["label"], up))
+        if x0 > f["spans"][0] + 0.5 or x1 < f["spans"][1] - 0.5:
+            errors.append("%s/%s: x %.0f..%.0f doesn't span the frontage %s" % (name, it["label"], x0, x1, f["spans"]))
+        if y1 < f["front_edge"] - 0.5:
+            errors.append("%s/%s: its back edge at y %.0f falls short of the floor slab's front (y %s)" % (name, it["label"], y1, f["front_edge"]))
+
+
+# The yard barn's steel columns (Tools/shed/make_shed_models.py shed_frame_yard: its frame's own metres, x
+# across, z front; 15 cm wide I-beams): the back row 1 cm off the back wall, the front row along the open
+# front. Nothing may stand in one (the person, 2026-12-01: the fault-finding board "placed behind a steel
+# column"), though the frame's own props pass through each other.
+FRAME_COLUMNS = {"shed_frame_yard": [(x, z0, z1) for x in (-11.615, -3.0, 4.5, 11.615) for z0, z1 in ((5.45, 5.69),)]
+                 + [(x, z0, z1) for x in (-11.615, -3.0, 11.615) for z0, z1 in ((-5.98, -5.73),)]}
+COLUMN_HALF_M = 0.075
+
+
+def check_columns(name, actors, errors):
+    """No prop in a frame's column (a box in the frame's own frame, turned by its yaw)."""
+    for f in actors:
+        cols = FRAME_COLUMNS.get(f["prop"] or "")
+        if not cols:
+            continue
+        fx, fy, fz = f["loc"]
+        c, s = math.cos(math.radians(f["yaw"])), math.sin(math.radians(f["yaw"]))
+        for x, z0, z1 in cols:
+            pts = [(px * 100.0, pz * 100.0) for px in (x - COLUMN_HALF_M, x + COLUMN_HALF_M) for pz in (z0, z1)]
+            # (yaw 0: the frame's x is the level's x, its front z the level's y; yaw turns that about z.)
+            w = [(fx + px * c - pz * s, fy + px * s + pz * c) for px, pz in pts]
+            cx0, cx1 = min(p[0] for p in w), max(p[0] for p in w)
+            cy0, cy1 = min(p[1] for p in w), max(p[1] for p in w)
+            for a in actors:
+                if a is f or a["group"] != "inside" or not a["prop"] or a["prop"] in FRAME_COLUMNS:
+                    continue
+                b = a["box"]
+                if a["overlap_ok"] and a.get("collide") == "none":
+                    continue
+                if b[0] < cx1 - OVERLAP_CM and b[3] > cx0 + OVERLAP_CM and b[1] < cy1 - OVERLAP_CM and b[4] > cy0 + OVERLAP_CM:
+                    errors.append("%s/%s: stands in the steel column at x %.0f, y %.0f" % (name, a["label"], (cx0 + cx1) / 2, (cy0 + cy1) / 2))
+
+
 def check(name, shed, actors, errors):
     ins = shed["inside"]   # [x0, y0, x1, y1, z_top]
     for a in actors:
@@ -267,34 +334,14 @@ def with_upgrades(name, shed, items_from=None):
         items.append(it)
     for it in add.get("items", []):
         it = dict(it)
-        up = it.pop("upgrade")
-        if "marker" not in it:
+        up = it.pop("upgrade", None)
+        instead = it.pop("instead_of", None)   # stands in the upgrade's place until it's bought (DIUpgradeNot_)
+        if instead:
+            it["tags"] = list(it.get("tags", [])) + ["DIUpgradeNot_" + instead]
+        elif "marker" not in it:
             it["tags"] = list(it.get("tags", [])) + ["DIUpgrade_" + up]
         items.append(it)
     shed["items"] = items
-    return shed
-
-
-def with_rooms(name, shed, like=None):
-    """The blast and paint rooms behind the barn's back wall (Tools/rooms/make_rooms.py writes
-    Data/Rooms/layout_rooms.json, Docs/Rooms.md): their items, lights and clear ways added to this shed,
-    their walls, floor and roof added to its shell, the shell's back wall swapped for the pieces round
-    their doors, the level builder's own back wall taken out."""
-    path = os.path.join(ROOT, "Data", "Rooms", "layout_rooms.json")
-    rooms = json.load(open(path))["sheds"] if os.path.exists(path) else {}
-    add = rooms.get(name) or (rooms.get(like) if like else None)
-    if not add:
-        return shed
-    shed = dict(shed)
-    for k in ("items", "lights", "clear", "remove"):
-        if k in add:
-            shed[k] = list(shed.get(k, [])) + add[k]
-    shell = []
-    for b in shed.get("shell", []):
-        shell.extend(add.get("replace_shell", {}).get(b["label"], [b]))
-    shed["shell"] = shell + add.get("shell", [])
-    if "skins_drop" in add and "skins" in shed:
-        shed["skins"] = {k: v for k, v in shed["skins"].items() if k not in add["skins_drop"]}
     return shed
 
 
@@ -318,14 +365,15 @@ def main():
             # The same shed again on another map (the estate's is the yard's): its fit-out, lights, inside,
             # clear boxes and floor, in the same frame, at this shed's anchor.
             base = layout["sheds"][shed["items_from"]]
-            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items", "bays") if k in base}, **shed)
+            shed = dict({k: base[k] for k in ("floor", "inside", "clear", "lights", "items", "bays", "delivery") if k in base}, **shed)
         shed = with_upgrades(name, shed, shed.get("items_from"))
-        shed = with_rooms(name, shed, like)
         for b in shed.get("shell", []):
             if b.get("skin") and b["skin"] not in skins:
                 errors.append("%s/%s: no skin %s in skins.json" % (name, b["label"], b["skin"]))
         actors = resolve(shed, index, meas, errors)
         check(name, shed, actors, errors)
+        check_flush(name, shed, actors, errors)
+        check_columns(name, actors, errors)
         # The painted bays and the inspection pit (Tools/shed/bays.py): checked against what stands on the
         # floor; the pit's floor block is built as pieces round it.
         bays.check(name, shed, actors, shed.get("shell", []), errors)
@@ -341,7 +389,7 @@ def main():
                 used.add(a["prop"])
             del a["box"]
             del a["clear_ok"]
-        s = {k: v for k, v in shed.items() if k not in ("items", "about", "bays", "pit")}
+        s = {k: v for k, v in shed.items() if k not in ("items", "about", "bays", "pit", "delivery")}
         s["actors"] = actors
         if decals:
             s["paint"] = decals

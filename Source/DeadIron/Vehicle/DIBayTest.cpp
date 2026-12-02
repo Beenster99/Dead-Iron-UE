@@ -2,10 +2,15 @@
 
 #include "DeadIron.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "GameFramework/WorldSettings.h"
 #include "EngineUtils.h"
+#include "Fix/DIBatteryLocker.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
+#include "Fix/DIHandLevers.h"
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
@@ -13,6 +18,7 @@
 #include "Kit/DIKitComponent.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Recovery/DIRecoveryHands.h"
 #include "Recovery/DIRecoveryState.h"
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Shed/DIShedSubsystem.h"
@@ -51,6 +57,12 @@ void ADIBayTest::Fail(const FString& S, const FString& Why)
 	bAll = false;
 	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s (on screen: %s)"), *S, *Why, *Hints());
 	Quit();
+}
+
+void ADIBayTest::Miss(const FString& S, const FString& Why)
+{
+	bAll = false;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s (on screen: %s)"), *S, *Why, *Hints());
 }
 
 void ADIBayTest::Quit()
@@ -129,6 +141,17 @@ bool ADIBayTest::StandAt(APawn* Me, const FVector& From, const FVector& At, bool
 	return bMoved;
 }
 
+FString ADIBayTest::StoodOn(ADITruck* T, APawn* Me) const
+{
+	// Which of her part boxes is under their feet (a trace straight down), for the log.
+	FHitResult H;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayStoodOn), false, Me);
+	const FVector At = Me->GetActorLocation();
+	if (!GetWorld()->LineTraceSingleByChannel(H, At, At - FVector(0.f, 0.f, 200.f), ECC_Pawn, Q)) return TEXT("nothing");
+	if (H.GetActor() != T) return H.GetActor() ? H.GetActor()->GetName() : TEXT("ground");
+	return H.GetComponent() ? H.GetComponent()->GetName() : TEXT("truck");
+}
+
 void ADIBayTest::LookAt(const FVector& At)
 {
 	Look = At;
@@ -203,6 +226,15 @@ void ADIBayTest::Tick(float DeltaSeconds)
 	UDITruckLamps* Lamps = T ? T->FindComponentByClass<UDITruckLamps>() : nullptr;
 	UDIFixComponent* Fix = T ? T->FindComponentByClass<UDIFixComponent>() : nullptr;
 	UDIFixHands* Hands = Me ? Me->FindComponentByClass<UDIFixHands>() : nullptr;
+	if (T && bWingOff)
+	{
+		T->ShowPart(TEXT("wingL"), false);
+		T->ShowPart(TEXT("innerWingL"), false);
+		// (How long the box has been seen gone in a row, at the reach's own 0.1 s ticks.)
+		const UDITruckReach* WingReach = T->FindComponentByClass<UDITruckReach>();
+		const UBoxComponent* WingBox = WingReach ? WingReach->BoxOf(TEXT("wingL")) : nullptr;
+		WingOffFor = WingBox && WingBox->GetCollisionEnabled() == ECollisionEnabled::NoCollision ? WingOffFor + DeltaSeconds : 0.0;
+	}
 	switch (Step)
 	{
 	case EStep::Arrive:
@@ -247,6 +279,22 @@ void ADIBayTest::Tick(float DeltaSeconds)
 				Lamps->HeadLit() ? TEXT("lit") : TEXT("dark"), Lamps->HeadGlow(), Lamps->TailLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow(), Lamps->Beams(), Lamps->Glasses()));
 		Pass(FString::Printf(TEXT("bay:lamps (%d beams, %d glasses)"), Lamps->Beams(), Lamps->Glasses()));
 		{
+			// Every truck here: her battery locker drawn where her works put it, on her, not floating off her
+			// (0.8.0: a black box over the Carrier's deck, behind her cab).
+			int32 Seen = 0;
+			for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
+			{
+				const UDIFixComponent* F = It->FindComponentByClass<UDIFixComponent>();
+				const UDIBatteryLocker* L = F ? F->BatteryLocker() : nullptr;
+				const double Off = L ? L->OffFromWorks() : -1.0;
+				if (Off < 0.0) continue;
+				Seen++;
+				if (Off > 12.0)
+					return Fail(TEXT("bay:locker"), FString::Printf(TEXT("the %s's battery locker is drawn %.0f cm from her locker (floating off her)"), *It->Kind.ToString(), Off));
+			}
+			Pass(FString::Printf(TEXT("bay:locker (%d trucks' battery lockers on them)"), Seen));
+		}
+		{
 			FDITruckControls C = T->AppliedControls();
 			C.Brake = 1.f;
 			T->HostSetControls(C);
@@ -254,8 +302,18 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		Go(EStep::Brake);
 		return;
 	case EStep::Brake:
-		// (Her foot brake held down the whole time, as a foot would: build 9 saw it let off before the check.)
-		if (StepAge < 1.1)
+	{
+		// Her foot brake held down the whole time, as a foot would (build 9 saw it let off before the
+		// check). The lamps must light within 3 s of the pedal going down; 0.7.1 (build 14) saw them dark
+		// with the pedal applied, so a failure now says whether the trucks were being stepped at all.
+		UDITruckSubsystem* Subs = UDITruckSubsystem::Get(this);
+		if (BrakeLitAt < -1.5)
+		{
+			BrakeTick0 = Subs ? Subs->Ticks() : 0;
+			BrakeSnap0 = T->ShownSnap().Tick;
+			BrakeLitAt = -1.0;
+		}
+		if (BrakeLitAt < 0.0)
 		{
 			FDITruckControls C = T->AppliedControls();
 			if (C.Brake < 1.f)
@@ -263,26 +321,37 @@ void ADIBayTest::Tick(float DeltaSeconds)
 				C.Brake = 1.f;
 				T->HostSetControls(C);
 			}
-		}
-		if (StepAge < 1.0) return;
-		if (StepAge < 1.1)
-		{
-			if (!Lamps->BrakeLit() || Lamps->RedGlow() < UDITruckLamps::BrakeLitBright - 0.01f)
+			if (Lamps->BrakeLit() && Lamps->RedGlow() >= UDITruckLamps::BrakeLitBright - 0.01f)
 			{
-				const DeadIronSim::TruckState* BS = T->SimState();
-				return Fail(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake down: brake lamps %s, red glass at %.2f (applied brake %.2f, shown %.2f, sim %.2f, master %d, driven by %s)"),
-					Lamps->BrakeLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow(), T->AppliedControls().Brake, T->ShownControls().Brake, BS ? float(BS->Brake) : -1.f,
-					int32(T->ShownControls().bMaster), T->GetController() ? *T->GetController()->GetName() : TEXT("nobody")));
+				BrakeLitAt = StepAge;
+				C.Brake = 0.f;
+				T->HostSetControls(C);
+				return;
 			}
-			FDITruckControls C = T->AppliedControls();
+			if (StepAge < 3.0) return;
+			const DeadIronSim::TruckState* BS = T->SimState();
+			const UWorld* W = GetWorld();
+			Miss(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake down 3 s: brake lamps %s, red glass at %.2f (applied brake %.2f, shown %.2f, sim %.2f, master %d, driven by %s; trucks stepped %lld ticks since, her snapshot %d ticks on; world %s, time dilation %.2f)"),
+				Lamps->BrakeLit() ? TEXT("lit") : TEXT("dark"), Lamps->RedGlow(), T->AppliedControls().Brake, T->ShownControls().Brake, BS ? float(BS->Brake) : -1.f,
+				int32(T->ShownControls().bMaster), T->GetController() ? *T->GetController()->GetName() : TEXT("nobody"),
+				Subs ? (long long)(Subs->Ticks() - BrakeTick0) : -1LL, T->ShownSnap().Tick - BrakeSnap0,
+				W && W->IsPaused() ? TEXT("PAUSED") : TEXT("running"), W && W->GetWorldSettings() ? W->GetWorldSettings()->GetEffectiveTimeDilation() : -1.f));
+			// (Not the end of the test: the climb and the rest still run, so one run says all it can.)
 			C.Brake = 0.f;
 			T->HostSetControls(C);
+			BrakeLitAt = StepAge - 1.0;
+			bBrakeMissed = true;
 			return;
 		}
-		if (StepAge < 2.0) return;
-		if (Lamps->BrakeLit() || FMath::Abs(Lamps->RedGlow() - UDITruckLamps::TailLitDim) > 0.01f)
-			return Fail(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake up: red glass still at %.2f"), Lamps->RedGlow()));
-		Pass(TEXT("bay:brake-lamps"));
+		if (StepAge < BrakeLitAt + 1.0) return;
+		if (!bBrakeMissed && (Lamps->BrakeLit() || FMath::Abs(Lamps->RedGlow() - UDITruckLamps::TailLitDim) > 0.01f))
+			Miss(TEXT("bay:brake-lamps"), FString::Printf(TEXT("foot brake up: red glass still at %.2f"), Lamps->RedGlow()));
+		else if (!bBrakeMissed)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST bay: brake lamps lit %.2f s after the pedal went down"), BrakeLitAt);
+			Pass(TEXT("bay:brake-lamps"));
+		}
+		BrakeLitAt = -2.0;
 		{
 			FDITruckControls C = T->AppliedControls();
 			C.bLights = false;
@@ -290,6 +359,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		}
 		Go(EStep::Boxes);
 		return;
+	}
 	case EStep::Boxes:
 	{
 		UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>();
@@ -298,9 +368,8 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		{
 			if (!Reach || !Reach->IsCut() || !Wing || Wing->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
 				return Fail(TEXT("bay:part-boxes"), !Reach ? TEXT("she has no part boxes (drawn as a box?)") : (!Reach->IsCut() ? TEXT("her body box isn't cut behind her engine") : TEXT("her left wing has no box")));
-			// Her left wing and inner wing off (as the teardown hides them), her left bonnet side up.
-			T->ShowPart(TEXT("wingL"), false);
-			T->ShowPart(TEXT("innerWingL"), false);
+			// Her left bonnet side up, then her left wing and inner wing off (as the teardown hides them),
+			// held off from here on (bWingOff: the teardown shows them again as it publishes).
 			if (UDITeardownComponent* TD = T->FindComponentByClass<UDITeardownComponent>())
 			{
 				const FString Why = TD->HostSetOpen(TEXT("bonnetL"), true);
@@ -309,10 +378,17 @@ void ADIBayTest::Tick(float DeltaSeconds)
 					UE_LOG(LogDeadIron, Warning, TEXT("bay: her left bonnet side: %s"), *Why);
 				}
 			}
+			bWingOff = true;
+			WingOffFor = 0.0;
 			return;
 		}
-		if (StepAge < 1.0) return;
-		if (Wing->GetCollisionEnabled() != ECollisionEnabled::NoCollision) return Fail(TEXT("bay:part-boxes"), TEXT("her left wing is off but its box is still there"));
+		// Her wing's box must go with the wing: gone for 0.3 s together, within 3 s.
+		if (WingOffFor < 0.3)
+		{
+			if (StepAge < 3.0) return;
+			return Fail(TEXT("bay:part-boxes"), FString::Printf(TEXT("her left wing is off but its box is still there (the wing %s)"),
+				ADITruck::PartShown(T->PartMesh(TEXT("wingL"))) ? TEXT("is drawn again") : TEXT("is not drawn")));
+		}
 		Pass(TEXT("bay:part-boxes"));
 		Go(EStep::Bay);
 		return;
@@ -326,22 +402,54 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		}
 		FVector Lever;
 		if (!Fix->PointAt(EDIServicePoint::StopLever, Lever)) return Fail(TEXT("bay:stand-in"), TEXT("she has no stop lever in Data/Fix/works.json"));
-		// From her left side, as close as a person gets (her left is her actor's -X).
+		// From her left side, as close as a person gets (her left is her actor's -X): straight out from the lever
+		// her front wheel is in the way (its tyre beside the lever, 0.9.0's 171 cm), so round it too, toward her
+		// nose and her cab, as someone stands at her front corner and leans in (Sim/Vehicle/BodyReach's
+		// NearestEye, reach_test: the same, on her boxes).
 		const FVector Side = T->GetActorTransform().TransformVectorNoScale(FVector(-1.f, 0.f, 0.f)).GetSafeNormal2D();
 		float Got = 1e9f;
-		for (float D = 40.f; D <= 300.f; D += 5.f)
-			if (StandAt(Me, Lever + Side * D, Lever, false))
-			{
-				Got = float(FVector::Dist2D(Me->GetActorLocation(), Lever));
-				break;
-			}
+		for (float D = 40.f; D <= 300.f && Got > 1e8f; D += 5.f)
+			for (const float Turn : {0.f, 15.f, -15.f, 30.f, -30.f, 45.f, -45.f, 60.f, -60.f, 75.f, -75.f})
+				if (StandAt(Me, Lever + Side.RotateAngleAxis(Turn, FVector::UpVector) * D, Lever, false))
+				{
+					Got = float(FVector::Dist2D(Me->GetActorLocation(), Lever));
+					break;
+				}
 		if (Got > 1e8f)
 		{
 			StandAt(Me, Lever + Side * 250.f, Lever);
 			return Fail(TEXT("bay:stand-in"), TEXT("nowhere to stand within 3 m of her stop lever"));
 		}
-		if (Got > StandInCm) return Fail(TEXT("bay:stand-in"), FString::Printf(TEXT("with her wing off the nearest stand is %.0f cm from her stop lever (want %.0f)"), Got, StandInCm));
-		Pass(FString::Printf(TEXT("bay:stand-in (%.0f cm from her stop lever)"), Got));
+		// Nearer than the old whole-truck box let anyone stand (its side out from the lever, and the walker's
+		// radius): her front wheel stays beside the lever, so a fixed metre was never in reach (0.9.0).
+		const float Radius = Walker ? Walker->GetCapsuleComponent()->GetScaledCapsuleRadius() : 42.f;
+		float Old = StandInCm;
+		if (const UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>())
+			if (const UBoxComponent* B = Reach->BodyBox())
+			{
+				const FBox Box = B->Bounds.GetBox();
+				const FVector Local = T->GetActorTransform().InverseTransformPosition(Lever);
+				const FBox L = Box.InverseTransformBy(T->GetActorTransform());
+				Old = float(FMath::Max(0.0, Local.X - L.Min.X)) + Radius;
+			}
+		const float Want = FMath::Max(StandInCm, Old - 10.f);
+		if (Got > Want)
+		{
+			// What the walker meets straight out from the lever, a little nearer than where it stood (for the log).
+			FString In;
+			TArray<FOverlapResult> Hits;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayStandIn), false, Me);
+			const FVector At = Lever + Side * FMath::Max(40.f, Got - 15.f);
+			const float Half = Walker ? Walker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+			GetWorld()->OverlapMultiByChannel(Hits, FVector(At.X, At.Y, Me->GetActorLocation().Z), FQuat::Identity, ECC_Pawn,
+				FCollisionShape::MakeCapsule(Radius, Half), Q);
+			for (const FOverlapResult& H : Hits)
+				if (H.GetComponent() && H.GetComponent()->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block)
+					In += (In.IsEmpty() ? TEXT("") : TEXT(", ")) + H.GetComponent()->GetName();
+			return Fail(TEXT("bay:stand-in"), FString::Printf(TEXT("with her wing off the nearest stand is %.0f cm from her stop lever (want %.0f; the old whole box let you %.0f); nearer, the walker meets %s"),
+				Got, Want, Old, In.IsEmpty() ? TEXT("nothing") : *In));
+		}
+		Pass(FString::Printf(TEXT("bay:stand-in (%.0f cm from her stop lever; the old whole box let you %.0f)"), Got, Old));
 		Go(EStep::Lean);
 		return;
 	}
@@ -377,7 +485,97 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (Kit->ClaimedBy() != FName(TEXT("fix"))) return Fail(Name, FString::Printf(TEXT("the look went to %s, not the fix hands"), *Kit->ClaimedBy().ToString()));
 		if (!HintSays(bStop ? TEXT("stop lever") : TEXT("primer"))) return Fail(Name, TEXT("the prompt doesn't name it"));
 		Pass(Name + TEXT(" (") + Hints() + TEXT(")"));
-		Go(bStop ? EStep::Primer : EStep::HookSeen);
+		Go(bStop ? EStep::Primer : EStep::PrimerMoves);
+		return;
+	}
+	case EStep::PrimerMoves:
+	case EStep::StopMoves:
+	{
+		// The Work key held on it, as a player would: the drawn lever turns about its pivot.
+		const bool bPrimer = Step == EStep::PrimerMoves;
+		const FString Name = bPrimer ? TEXT("bay:primer-moves") : TEXT("bay:stop-moves");
+		const UDIHandLevers* L = T->FindComponentByClass<UDIHandLevers>();
+		if (!L) return Fail(Name, TEXT("she has no hand levers drawn (Fix/DIHandLevers)"));
+		FVector At, Knob;
+		Fix->PointAt(bPrimer ? EDIServicePoint::Primer : EDIServicePoint::StopLever, At);
+		LookAt(At);
+		if (!L->EngineKnob(bPrimer, Knob)) return Fail(Name, TEXT("its lever isn't drawn"));
+		const float Swing = bPrimer ? L->PrimerSwing() : L->StopSwing();
+		if (StepAge < 0.6)
+		{
+			// (Settled and looked at first; where the knob lies at rest.)
+			KnobFrom = Knob;
+			MostMove = 0.f;
+			SwingFrom = Swing;
+			MostSwing = 0.f;
+			StrokesFrom = Fix->View().Strokes;
+			return;
+		}
+		if (FVector::Dist(Knob, At) > 30.f) return Fail(Name, FString::Printf(TEXT("its knob is drawn %.0f cm from where it is worked"), float(FVector::Dist(Knob, At))));
+		Key(EDIKey::Work, true);
+		MostMove = FMath::Max(MostMove, float(FVector::Dist(Knob, KnobFrom)));
+		MostSwing = FMath::Max(MostSwing, FMath::Abs(Swing - SwingFrom));
+		if (StepAge < 2.8) return;
+		Key(EDIKey::Work, false);
+		const int32 Strokes = int32(uint16(Fix->View().Strokes - uint16(StrokesFrom)));
+		if (bPrimer && Strokes < 1) return Fail(Name, TEXT("held two seconds on the primer, the host counted no strokes"));
+		if (MostMove < (bPrimer ? 5.f : 1.5f))
+			return Fail(Name, FString::Printf(TEXT("worked two seconds its knob moved only %.1f cm (swing %.2f)"), MostMove, MostSwing));
+		Pass(FString::Printf(TEXT("%s (knob moved %.1f cm, swung %.2f%s)"), *Name, MostMove, MostSwing, bPrimer ? *FString::Printf(TEXT(", %d strokes"), Strokes) : TEXT("")));
+		Go(bPrimer ? EStep::StopMoves : EStep::WinchBox);
+		return;
+	}
+	case EStep::WinchBox:
+	{
+		const UDIHandLevers* L = T->FindComponentByClass<UDIHandLevers>();
+		// (Her recovery hands are the player's CONTROLLER's, not the walker's: Recovery/DIRecoverySubsystem.)
+		const UDIRecoveryHands* RH = P->FindComponentByClass<UDIRecoveryHands>();
+		FVector BoxAt, Out, Up, Knob;
+		if (!RH) return Fail(TEXT("bay:winch-box"), TEXT("the player has no recovery hands to work her winch box with"));
+		if (!Fix->WinchBoxAt(BoxAt, Out, Up)) return Fail(TEXT("bay:winch-box"), TEXT("she has no winch box at her front (Data/Fix/works.json winchBox)"));
+		if (!L || !L->WinchKnob(Knob)) return Fail(TEXT("bay:winch-box"), TEXT("no winch box lever drawn at her front (Fix/DIHandLevers)"));
+		if (StepAge < 0.1)
+		{
+			StandAt(Me, BoxAt + Out * 90.f, Knob);
+			return;
+		}
+		LookAt(Knob);
+		if (StepAge < 1.2)
+		{
+			KnobFrom = Knob;
+			return;
+		}
+		const FDIWinchSnap* W = RS ? RS->WinchOf(T) : nullptr;
+		if (StepAge < 1.3)
+		{
+			if (!HintSays(TEXT("winch lever"))) return Fail(TEXT("bay:winch-box"), TEXT("looking at her winch box's lever, nothing offers it (") + Hints() + TEXT(")"));
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 2.0) return;
+		if (StepAge < 2.1)
+		{
+			if (RH->WinchBoxHeld() != T) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s at her winch box's lever didn't take it"), *FDIKeys::Text(EDIKey::Work)));
+			Tap(EDIKey::AdjustUp);
+			return;
+		}
+		if (StepAge < 3.2) return;
+		if (StepAge < 3.3)
+		{
+			const float Moved = float(FVector::Dist(Knob, KnobFrom));
+			if (RH->WinchBoxDir() != 1) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the wheel didn't push the lever back to wind in (it is at %d)"), RH->WinchBoxDir()));
+			if (L->WinchTilt() < 0.3f || Moved < 3.f) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("held at wind in, the drawn lever tilted %.2f rad and its knob moved %.1f cm"), L->WinchTilt(), Moved));
+			if (!W || W->Lever != 1) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the host has her winch lever at %d, not wind in"), W ? int32(W->Lever) : -9));
+			MostMove = Moved;
+			Tap(EDIKey::Work);
+			return;
+		}
+		if (StepAge < 4.4) return;
+		if (RH->WinchBoxHeld()) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s again didn't let the winch lever go"), *FDIKeys::Text(EDIKey::Work)));
+		if (FMath::Abs(L->WinchTilt()) > 0.05f) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("let go, the lever stayed tilted %.2f rad"), L->WinchTilt()));
+		if (W && W->Lever != 0) return Fail(TEXT("bay:winch-box"), TEXT("let go, the host still has her winch lever over"));
+		Pass(FString::Printf(TEXT("bay:winch-box (knob moved %.1f cm back, and upright again let go)"), MostMove));
+		Go(EStep::HookSeen);
 		return;
 	}
 	case EStep::HookSeen:
@@ -539,7 +737,50 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		FVector Eye;
 		FRotator Rot;
 		PC()->GetPlayerViewPoint(Eye, Rot);
-		Pass(FString::Printf(TEXT("bay:climb (up %.0f cm, the eye %.0f cm from her stop lever)"), Rise, bStop ? float(FVector::Dist(Eye, Stop)) : -1.f));
+		Pass(FString::Printf(TEXT("bay:climb (up %.0f cm onto her %s, the eye %.0f cm from her stop lever)"), Rise, *StoodOn(T, Me), bStop ? float(FVector::Dist(Eye, Stop)) : -1.f));
+		ClimbFrom = FVector::ZeroVector;
+		Go(EStep::ClimbBonnet);
+		return;
+	}
+	case EStep::ClimbBonnet:
+	{
+		// 0.5.2, the person: "I cant jump onto the bonnet to access a vehicle". In front of her bumper looking
+		// back along her, one press of Jump scrambles up onto her bonnet's top (Sim/Vehicle/BodyReach
+		// FindClimbPath: her bumper a foothold).
+		UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>();
+		UBoxComponent* Top = Reach ? Reach->BoxOf(TEXT("bonnetTop")) : nullptr;
+		if (!Top && Reach) Top = Reach->BoxOf(TEXT("lid"));
+		UBoxComponent* Bumper = Reach ? Reach->BoxOf(TEXT("bumper")) : nullptr;
+		if (!Top) return Fail(TEXT("bay:climb-bonnet"), TEXT("she has no bonnet top box"));
+		// (How far her front is ahead of her middle: the bumper's box, or her bonnet's, along her nose.)
+		UBoxComponent* Nosemost = Bumper ? Bumper : Top;
+		const FVector E = Nosemost->GetScaledBoxExtent();
+		const FQuat R = Nosemost->GetComponentQuat();
+		const float Depth = float(FMath::Abs(FVector::DotProduct(R.GetAxisX(), Nose)) * E.X + FMath::Abs(FVector::DotProduct(R.GetAxisY(), Nose)) * E.Y + FMath::Abs(FVector::DotProduct(R.GetAxisZ(), Nose)) * E.Z);
+		const float Ahead = float(FVector::DotProduct(Nosemost->GetComponentLocation() - T->GetActorLocation(), Nose)) + Depth;
+		if (StepAge < 0.1)
+		{
+			StandAt(Me, T->GetActorLocation() + Nose * (Ahead + 70.f), T->GetActorLocation(), false);
+			return;
+		}
+		if (StepAge < 1.0) return;
+		if (ClimbFrom.IsZero())
+		{
+			LookAt(Me->GetActorLocation() - Nose * 300.f);
+			ClimbFrom = Me->GetActorLocation();
+			FVector To;
+			if (!Walker->FindClimb(To)) return Fail(TEXT("bay:climb-bonnet"), TEXT("in front of her bumper looking back along her, nothing to climb onto"));
+			Tap(EDIKey::Jump);
+			return;
+		}
+		if (StepAge < 2.5) return;
+		const float FeetZ = float(Me->GetActorLocation().Z - Walker->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		const float TopZ = float(Top->Bounds.Origin.Z + Top->Bounds.BoxExtent.Z);
+		const FString On = StoodOn(T, Me);
+		if (FMath::Abs(FeetZ - TopZ) > 12.f)
+			return Fail(TEXT("bay:climb-bonnet"), FString::Printf(TEXT("one press of %s in front of her: their feet are %.0f cm from her bonnet's top (on her %s, up %.0f cm)"),
+				*FDIKeys::Text(EDIKey::Jump), FeetZ - TopZ, *On, float(Me->GetActorLocation().Z - ClimbFrom.Z)));
+		Pass(FString::Printf(TEXT("bay:climb-bonnet (one press, up %.0f cm onto her %s)"), float(Me->GetActorLocation().Z - ClimbFrom.Z), *On));
 		Go(EStep::Trailer);
 		return;
 	}

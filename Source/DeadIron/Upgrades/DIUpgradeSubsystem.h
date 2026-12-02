@@ -53,6 +53,12 @@ public:
 	int32 Version() const { return Changes; }
 	// An upgrade's props in the level (looked for again every 2 s while there are none).
 	TArray<AActor*> PropsOf(const FString& Id);
+	// What stands in its place until it's bought (tagged DIUpgradeNot_<id>: the pit's cover plates, the
+	// boards over the rooms' doorways), shown with collision while not owned.
+	TArray<AActor*> NotPropsOf(const FString& Id);
+	// Another area's actor made at run time that belongs to an upgrade (the overhead hoist, its remote):
+	// tagged DIUpgrade_<id>, shown or hidden with the rest of its props.
+	void Adopt(AActor* A, const FString& Id);
 	int32 PropCount();
 	// How many times faster a job goes at a place: the best owned upgrade boosting What ("jack",
 	// "tyrePump") whose props are within its reach of At; 1 when none.
@@ -63,6 +69,9 @@ public:
 	bool HostGrant(const FString& Id, FString& Say);
 	// Interact at an upgrade's prop (the stove, the wireless): false and Say why not.
 	bool HostUse(const FString& Id, APawn* By, FString& Say);
+	// Host: everyone by a stove (any of Stoves, within 8 m) waits for first light: the clock to 7 o'clock.
+	// The shed's stove, and a truck's tea stove (Vehicle upgrades V5). False and Say why not (day, someone away).
+	static bool HostWaitForMorning(const UObject* WorldContext, const TArray<FVector>& Stoves, FString& Say);
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
 	// Every kit spot the host keeps: (upgrade, kind, where).
@@ -83,7 +92,12 @@ public:
 private:
 	DeadIronUpgrades::FOwned Mine;
 	int32 Changes = 0;
+	// The estate's ground the hardstanding was last laid on, and at which change (FirmGround).
+	const void* FirmOn = nullptr;
+	int32 FirmAt = -1;
+	void FirmGround();
 	TMap<FString, TArray<TWeakObjectPtr<AActor>>> Props;
+	TMap<FString, TArray<TWeakObjectPtr<AActor>>> NotProps;
 	TMap<FString, TWeakObjectPtr<AActor>> TapSpots;
 	double PropsLookedAt = -1.0;
 	int32 Looks = 0;

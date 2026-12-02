@@ -13,8 +13,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Sim/Vehicle/VehicleSpec.h"
 #include "Fix/DIFixTypes.h"
 #include "Sim/Fix/FixSpec.h"
+#include "Sim/Fix/HandLevers.h"
 #include "Sim/Vehicle/VecMath.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DIFixSubsystem.generated.h"
@@ -31,11 +33,27 @@ struct FDIWorks
 	// The dash's four small dials (oil, water, volts, fuel) and the rev counter, and their radii.
 	DeadIronSim::V3 Dials[5];
 	double DialRadius = 0.05, RevRadius = 0.085, DashTilt = -0.35;
+	// The winch's own control box outside her, and the way it looks out (None: she has none).
+	DeadIronSim::V3 WinchBox;
+	DeadIronFix::EBoxFace WinchFace = DeadIronFix::EBoxFace::None;
+	// Where her oil runs out of her sump with its plug out (Data/Fix/drains.json; Points[RadTap] is her
+	// radiator's drain tap), and whether she has each.
+	DeadIronSim::V3 SumpOut{0.0, 0.6, -1.7};
+	bool bSump = false, bRadTap = false;
+	// Her open filler necks, the radiator's [0] and the oil filler's [1] (Data/Fix/filler_necks.json,
+	// Tools/fix/measure_filler_necks.py): the way each stands (design frame) and its floor over the filler's
+	// point along that way (cm), clear of her own model inside its bore.
+	DeadIronSim::V3 NeckUp[2] = {{0.0, 1.0, 0.0}, {0.0, 1.0, 0.0}};
+	double NeckFloor[2] = {0.8, 0.8};
 };
 
 struct FDIKindFix
 {
 	DeadIronFix::FixSpec Spec;
+	// The spec Spec.Truck points at, owned here so it lives as long as this cache (never a truck's own, which
+	// goes when she does). (Docs/DieselConversion.md) For a kind with another engine in her bay: her tuning
+	// with that engine (so the fixing knows a converted Scout is a diesel).
+	DeadIronSim::VehicleSpec EngineSpec;
 	FDIWorks Works;
 	bool bLoaded = false;
 };

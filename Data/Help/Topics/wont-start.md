@@ -3,7 +3,7 @@ id: wont-start
 title: Why won't she start?
 section: Find, fix and start
 order: 1
-keywords: start, wont start, dead, flat battery, batteries, fuel, air in the line, seized, stop lever, click, groan, cranks, no smoke, ford, drowned, damp, diagnose, fault, symptom
+keywords: start, wont start, dead, flat battery, batteries, fuel, bleed screw, primer, air in the line, seized, stop lever, click, groan, cranks, no smoke, ford, drowned, damp, diagnose, fault, symptom
 covers: Docs/Fix.md
 ---
 An old truck is found with something wrong. Nothing tells you what: you find out the way a mechanic would, from what she does and what you can see and measure.
@@ -24,7 +24,7 @@ Turn the master switch on (**I**) and hold the starter (**E**) in the seat ([[dr
 | Fault | The check | The fix |
 |---|---|---|
 | Flat batteries | The **multimeter** (5) on her batteries (open the locker) reads well under 24 V | Clamp the **booster pack** on her batteries, or fit the **charged pair** from the bench |
-| Dry tank, air in the line | **Spanner** (2) on the bleed screw to crack it open, then pump the primer: nothing comes, or air | Fill her tank from a **jerry can**, open the bleed screw, pump the primer until solid fuel comes (about 13 strokes), do the screw up |
+| Dry tank, air in the line | **Torque wrench** (2) on the bleed screw to crack it open, then pump the primer: nothing comes, or air | Fill her tank from a **jerry can**, open the bleed screw, pump the primer until solid fuel comes (about 13 strokes), do the screw up |
 | Seized stop lever | The bleed screw gives solid fuel at once; the lever on the pump sits at stop and the cab's knob won't move it | **Penetrating oil** (6) on the lever, then work it by hand until it frees (about 8 strokes) |
 
 If she has just been through water, see [[after-a-ford]] too: a drowned engine, water in the fuel and a damp starter.
@@ -32,3 +32,5 @@ If she has just been through water, see [[after-a-ford]] too: a drowned engine, 
 > The last two look the same from the cab. Only the bleed screw tells them apart.
 
 Every old truck is also found low on water and oil, so check both while the bonnet is up ([[fix-at-her]]). A jump-start that never swapped the batteries, a rushed bleed, or water never topped up all come back to bite you on the drive.
+
+For every other fault a truck can have, and how to tell them apart, see [[diagnose]]. Stuck? **F1** beside her opens **What's wrong with her?**, the cheat for that truck.

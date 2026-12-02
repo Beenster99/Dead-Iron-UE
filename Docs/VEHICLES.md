@@ -36,7 +36,7 @@ and bangs, hand tools) come across as WAVs ready for MetaSounds.
 | `scout` | Lochaber Scout, short-wheelbase utility 4x4 | 29 |
 | `wayfarer` | Kintail Wayfarer, four-door wagon | 30 |
 | `colossus` | Strathmore Colossus, ballast tractor | 27 |
-| `sixty` | Cromarty Sixty, drawbar low trailer | none yet (shell and running gear only) |
+| `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none yet (shell and running gear only) |
 | `boxtrailer` | Kilbrannan box trailer, for the cars: made here in Blender, not Dead Iron's (Docs/Trailer.md) | 18 |
 | `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
 
@@ -59,7 +59,10 @@ Besides the parts, each kind has:
 - `fixed`: frame rails, cross members, tank, exhaust, steps, the cab inside: the rest of her that stays on.
 - `fixtures`: the cab's controls, dials, seats and small fittings, in one mesh (they are rebuilt as
   working controls in Unreal; this is their look). Not her levers: those are `parts/lever_<id>.glb`, listed
-  in `levers` (pivot, axes, notches), turned as she is set (Docs/Dash.md, "The levers move").
+  in `levers` (pivot, axes, notches), turned as she is set (Docs/Dash.md, "The levers move"). Nor the
+  engine's hand levers (Dead Iron's `HandLever` controls, the lift pump's primer and the stop lever):
+  `Fix/DIHandLevers` draws those turning, so the exporter leaves them out of `fixtures` (208 triangles
+  on every kind) and no still copy stands beside the moving one.
 - running gear: `axle0..`, `spring0..`, `shaft0..`, `fan` (pivots at their middles, for the sim to move).
   Dead Iron never takes these off, so its export gives them a mesh and a pivot only. Here the axles, springs
   and propeller shafts come off: `Tools/vehicles/running_gear.py` (run by the export, and checked in CI)
@@ -74,6 +77,25 @@ Besides the parts, each kind has:
   `engine.glb` and `fixed.glb` again without them, and gives each a part's entry (`on: ["engine"]`,
   `open: true`, weight from the shop's families). `--islands <kind>` lists a kind's engine bay pieces, to
   write a new kind's boxes from.
+- her filler caps (fuel tank, radiator, oil filler) are drawn by Unreal (`Fix/DIFillerLook`), not her meshes.
+  Dead Iron drew them into the `fixtures`; `Tools/vehicles/baked_parts.py` (run by the export after
+  running_gear.py) takes each cap's two pieces (the drum and its bar) out of every part mesh and the
+  assembled file, and its `--check` (CI) fails if a filler cap, or any part with a model of its own, is
+  baked into another mesh she keeps on.
+- the old copies of the parts we drew again ourselves (the person, 2026-12-01: "brake drums need to be removed
+  original model ... across all vehicles and all new parts"). Dead Iron had drawn most of them into meshes that
+  never come off: a drum on each axle end, the universal joint at each propeller shaft's axle end, the water
+  pump, fan belt, radiator hoses, injectors and their pipes, the fuel pipe from the tank, the air cleaner and
+  its hose, the control box, the spring shackles and the steering box, and in `fixtures` its sump plug, oil
+  filter can and battery locker. `Tools/vehicles/find_baked_copies.py` finds each by the line of Dead Iron's
+  source that drew it (the export's `--trace`) and lists it in `Data/Vehicles/baked_copies.json`;
+  `baked_parts.py` takes them out of the part meshes and the assembled file (keeping each mesh's old box as
+  `wholeBounds`, which running_gear.py and running_parts.py place by). Its `--check` fails if a listed copy
+  is back, or if any piece of a mesh that stays on stands inside one of our parts (`OVER_KEPT` lists the few
+  that belong there: a spring's eye in its shackle, the fan on the water pump, the rear oil seal behind the
+  clutch). Kept on purpose: the drums' backplates, the crank pulley, steering arms and track rod, swivel
+  balls, bellhousing, wheel studs (the nuts screw onto them), a shaft's far-end joint and the fuel pipes
+  from lift pump to injection pump (no part of ours for those).
 
 Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
 `hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and
@@ -115,6 +137,25 @@ overlaps of 2.8 cm² between leaves inside her rear spring packs (out of sight).
 
 Separate parts sit 2 mm or more apart where they meet, so a door or panel never fights the body behind it.
 
+## Hooks and eyes
+
+Dead Iron drew an engine's or gearbox's lifting eye as a solid ten-sided disc on a pad, its towing and
+lashing eyes as five-by-eight-sided rings, the Ranger's tail hook as three-fifths of such a ring and the
+Colossus's as a plain block (cheap shapes for the Quest). The person asked for real ones (0.5.1), so the
+export swaps them as Dead Iron's code is loaded (`Tools/vehicles/exporter/transform.ts`, a vite plugin:
+the checkout is never changed; each swap names the exact text it replaces and the export stops if
+Dead Iron's code differs) for the shapes in `exporter/hooks.ts`:
+
+- **Lifting eye**: a steel ring 7.3 cm across with a 3.9 cm hole (a crane hook's bar goes through), its
+  foot welded into the old pad with a bead. Same place, so the crane's eye point is unchanged.
+- **Towing hook** at the tail (Ranger, and the kinds on her chassis; Colossus 1.4 times the size): a
+  forged hook, a round shank out of a shorter bracket, the bight, and a tapered point turned up.
+- **Towing and lashing eyes**: round, 24 by 10 segments.
+
+`Tools/vehicles/check_hooks.py` (CI) checks the committed data: every engine's and gearbox's eye has a
+ring and no face across its hole, and both tail hooks are forged shapes. The winch hook is not in the
+export: Unreal draws it (`Sim/Recovery/HookShape`, see `Docs/Recovery.md`).
+
 ## Making them again
 
 Dead Iron is never changed: a checkout is only read. With Node 20+ and Python 3 with numpy and ffmpeg:
@@ -128,6 +169,12 @@ python3 Tools/vehicles/sounds/prepare_sounds.py --dead-iron <that>
 ```
 
 The exporter copies `Tools/vehicles/exporter/` into the checkout for the run and deletes it after.
+
+Then `python3 Tools/vehicles/raise_cab.py`: the wayfarer's and scout's cab roofs are raised (11 and 18 cm,
+everything over a cut under the eye lifted, the windows stretched) so the player's 1.75 m body sits under
+them (Docs/Avatar.md). A fresh export has no `cabRaised` in vehicle.json, so it is raised again; a raised
+kind is left alone. The stretched parts keep their triangles, so the importer tells them by their box
+(`same_box`) and imports them again (Docs/NewTruck.md "Raised roofs floated").
 
 ## Into Unreal (on the PC)
 

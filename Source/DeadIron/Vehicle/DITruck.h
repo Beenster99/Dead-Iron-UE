@@ -31,10 +31,16 @@
 #include "GameFramework/Pawn.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
+#include "Sim/Smooth/Smooth.h"
+#include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Sim/Vehicle/TrackRun.h"
+#include <memory>
+#include <string>
 #include "DITruck.generated.h"
 
+class FJsonObject;
 class UCameraComponent;
 class UPrimitiveComponent;
 namespace DeadIronSim
@@ -47,6 +53,7 @@ class UInputMappingContext;
 class USpringArmComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
+class UInstancedStaticMeshComponent;
 struct FInputActionValue;
 
 // What her driver sets (Dead Iron TruckState's controls).
@@ -58,6 +65,10 @@ struct FDITruckControls
 	UPROPERTY() float Throttle = 0.f;
 	UPROPERTY() float Brake = 0.f;
 	UPROPERTY() float Steer = 0.f;
+	// (A tracked vehicle) her two steering levers held back by hand, 0..1: either one back wins over Steer
+	// (DeadIronSim::SteerFromControls); both forward, Steer moves them (the keys, a stick, a pad).
+	UPROPERTY() float LeverL = 0.f;
+	UPROPERTY() float LeverR = 0.f;
 	UPROPERTY() float HandThrottle = 0.f;
 	UPROPERTY() int8 Gear = 0;
 	UPROPERTY() uint8 Range = 1;
@@ -70,12 +81,17 @@ struct FDITruckControls
 	UPROPERTY() bool bStop = false;
 	UPROPERTY() bool bHorn = false;   // held (Docs/Sound.md: it sounds with the master switch on, weaker on flat batteries)
 	UPROPERTY() bool bLights = false; // the headlamps' switch (they and the tail lamps shine with the master switch on: Vehicle/DITruckLamps)
+	UPROPERTY() bool bWorkLights = false; // the work lamps' switch (her cab's, or the one rear work lamps bring: Docs/VehicleUpgrades.md)
+	UPROPERTY() bool bHeater = false;     // (V4) a heater and demister's switch, on its panel on her console
+	UPROPERTY() bool bBlade = false;      // (V5) her dozer blade's switch: down (Sim/VehicleUpgrades/GroundKit)
+	UPROPERTY() bool bSpade = false;      // (V5) her recovery spade's switch: down
 
 	bool operator==(const FDITruckControls& O) const
 	{
-		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
+		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && LeverL == O.LeverL && LeverR == O.LeverR && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
-			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights;
+			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
+			   bBlade == O.bBlade && bSpade == O.bSpade;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -130,6 +146,52 @@ struct FDIDrawnWheel
 	float Spin = 0.f;                      // rad/s, + rolling forward
 	float Radius = 0.f;                    // m
 	float Width = 0.f;                     // m
+};
+
+// (V4 vehicle upgrades, Docs/VehicleUpgrades.md) A lamp an upgrade part of hers carries, from her
+// vehicle.json ("beams" on its place): its part, where it is (vehicle.json's frame, glTF), which way it
+// shines (degrees round from her nose towards her right, and down), its light, and its switch.
+struct FDIUpgradeBeam
+{
+	FName Part;
+	DeadIronSim::V3 At;
+	double Yaw = 0, Dip = 0, Lumens = 0, Reach = 0, Inner = 0, Outer = 0;
+	bool bWork = false;
+};
+// (V4) A cab control an upgrade part of hers brings ("controls" on its place): clicked where it is.
+struct FDIUpgradeControl
+{
+	FName Part;
+	std::string Id, Label;
+	DeadIronSim::V3 At;   // (vehicle.json's frame)
+	double Reach = 0.06;
+};
+// (V4) A gauge an upgrade part of hers carries ("gauges" on its place): which (Sim/Dash GaugeOf's name),
+// the middle of its pod's face (vehicle.json's frame, looking back at the driver) and its face's radius.
+struct FDIUpgradeGauge
+{
+	FName Part;
+	std::string Dial;
+	DeadIronSim::V3 At;
+	double Radius = 0.021;
+};
+
+// (V5) A crane's or stabiliser legs' moving meshes and numbers, as Tools/vehicle_upgrades/crane_models.py
+// writes them into vehicle.json (its place's `moving`, `crane` and `legs`). vehicle.json's frame.
+struct FDIUpgradeMover
+{
+	FName Name;           // "column", "boom", "stage1", "head", "legL", "footL"
+	FString Mesh;         // its mesh ("upg_loadingCrane_boom")
+	DeadIronSim::V3 Pivot;
+};
+struct FDIUpgradeRig
+{
+	FName Part;            // its place ("upg_loadingCrane")
+	bool bLegs = false;    // legs, not a crane
+	DeadIronSim::V3 Pivot; // a crane's slewing ring's middle; legs' middle
+	double PinHeight = 0, Drop = 0, Travel = 0, Post = 0;
+	TArray<FDIUpgradeMover> Moving;
+	TArray<DeadIronSim::V3> Feet;   // legs: each pad as stowed
 };
 
 UCLASS()
@@ -212,7 +274,13 @@ public:
 	// Hands-off tests (Fix/DIFixTest), on her driver's own machine: her switches and levers as the keys
 	// set them, and the pedals and wheel as if held (0..1, 0..1, -1..1).
 	FDITruckControls& TestControls() { return Want; }
-	void TestView(bool bCab) { ApplyView(bCab); }   // (Pad/DIPadTest: the chase camera's look)
+	// (Pad/DIPadTest, Dash/DIDashTest: the chase camera's look) The view, held: Settings' Driving view set
+	// to match (in memory), as V does, else her next tick puts the view Settings ask for straight back.
+	void TestView(bool bCab);
+	// (Vehicle/DISmoothTest, host) Her drawn pose taken off her sim and sent along a straight line from
+	// From at Vel (cm/s), facing Yaw, a tick at a time as her sim would; StopGlide gives her back to it.
+	void TestGlide(const FVector& From, const FVector& Vel, float Yaw);
+	void StopGlide() { bGlide = false; }
 	void TestPedals(float Throttle, float Brake, float Steer) { ThrottleIn = Throttle; BrakeIn = Brake; SteerIn = Steer; }
 	// Host: after each of her 60 Hz ticks (her state is this tick's; her events not yet cleared).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimTicked, ADITruck* /*Truck*/);
@@ -222,13 +290,44 @@ public:
 	void HostSetControls(const FDITruckControls& C) { Applied = C; }
 	const FDITruckControls& AppliedControls() const { return Applied; }
 
-	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none).
+	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none), with
+	// the controls her upgrades bring.
 	const DeadIronSim::CabSeat* Seat() const;
+	// (V4) The lamps and cab controls her upgrade parts carry, read with her model (whether each is on her
+	// is her teardown's). Every machine.
+	const TArray<FDIUpgradeBeam>& UpgradeBeams() const { return UpBeams; }
+	const TArray<FDIUpgradeControl>& UpgradeControls() const { return UpControls; }
+	// (V5) Her cranes' and legs' moving meshes and numbers (whether each is on her is her teardown's).
+	const TArray<FDIUpgradeRig>& UpgradeRigs() const { return UpRigs; }
+	const FDIUpgradeRig* UpgradeRig(FName Part) const;
+	// Where a point of vehicle.json's frame is in her own (Unreal cm, about her centre of mass), and the
+	// turn every part's mesh is drawn with on her: as her parts are placed.
+	FVector PartLocal(const DeadIronSim::V3& Gltf) const;
+	static FQuat PartTurn();
+	// Her kind's meshes' folder name ("Ranger").
+	FString KindTitle() const;
+	const TArray<FDIUpgradeGauge>& UpgradeGauges() const { return UpGauges; }
+	// (V5) Where the field press an upgrade part carries has its bed ("press" on its place, vehicle.json's
+	// frame), by part: the workshop fit-out's.
+	const TMap<FName, DeadIronSim::V3>& UpgradePresses() const { return UpPresses; }
+	// (V5) Where the generator an upgrade part carries stands ("generator" on its place), by part.
+	const TMap<FName, DeadIronSim::V3>& UpgradeGenerators() const { return UpGenerators; }
+	// (V4, UDIVehicleUpgradeSubsystem) Her cab as her upgrades make it: the controls of the upgrade parts
+	// on her (OnParts) added to her own, and what each control's upgrade lacks to work ("needs an onboard
+	// compressor on her to work"), said on its line. Every machine.
+	void SetUpgradeCab(const TArray<FName>& OnParts, const TMap<FString, FString>& Lacking);
+	// Whether she has work lamps on her that work, for the work lamps switch's line (DITruckLamps sets it).
+	void SetWorkLampsOn(bool bOn) { bWorkLampsOn = bOn; }
 	bool InCabView() const { return bCabView; }
 	// The control looked at now in the cab (null for none), and what a click on it does (bBack: the right
 	// button, a lever the other way; bHeld: the button is still down, for the starter). Hands-off tests
 	// press it through here, as a click does.
 	const DeadIronSim::CabControl* AimedCabControl() const { return AimedCab; }
+	// Her door looked at now from the seat (NAME_None: none), which a left click opens or shuts
+	// (Docs/CabDoors.md). The host opens it (her teardown's HostSetOpen), so every machine sees it swing.
+	FName AimedCabDoor() const { return AimedDoor; }
+	// A cab control of hers as the pick sees it now (a lever's knob where it stands), for the checks.
+	bool CabControlNow(const std::string& Id, DeadIronSim::CabControl& Out) const;
 	bool PressCabControl(const FString& Id, bool bBack = false);
 	// Her headlamps' switch thrown, on her driver's machine (the Lights key, LB + X, the LAMPS switch in the cab).
 	void OnLights();
@@ -265,9 +364,15 @@ public:
 	// Her parts that should be on her as she comes (all but add-ons and what Dead Iron leaves off) but
 	// aren't drawn: "roof (no mesh)", "doorL (hidden)". Empty: she is whole (Docs/NewTruck.md).
 	TArray<FString> PartsNotShown() const;
+	// Her roof's pillars (windscreen frame, sides, tail window, those she has) whose top falls short of her
+	// roof's underside as their imported meshes are drawn: "sideL (180 mm under it)". Empty: her roof sits
+	// on her cab (0.7.1's raised roofs floated over windows imported before they were stretched; Docs/NewTruck.md).
+	TArray<FString> RoofGaps() const;
 	// Whether a part of hers is on her and drawn: its own visible flag. Not IsVisible(): in a game world that
 	// is also false for a part hidden in game because its dented twin draws it instead (Condition/DIConditionLook).
 	static bool PartShown(const USceneComponent* C) { return C && C->GetVisibleFlag(); }
+	// (Vehicle upgrades) How many of her wheels show an upgrade that rides them (a tread, chains, twins).
+	int32 RidersShown(FName Id) const;
 	// Host: her coupling as the hitches keep it (UDITruckSubsystem steps it; Trailer/ shows it).
 	DeadIronSim::HitchState Hitch;
 
@@ -275,6 +380,12 @@ public:
 	DeadIronSim::TruckState* SimState() { return State.Get(); }
 	const DeadIronSim::TruckState* SimState() const { return State.Get(); }
 	const DeadIronSim::TruckSim* Sim() const { return SimPtr; }
+	// Her own sim in place of her kind's (both sides): the vehicle upgrades on her change her tuning
+	// (VehicleUpgrades/DIVehicleUpgradeSubsystem, Docs/VehicleUpgrades.md). Null goes back to her kind's.
+	// Its centre of mass must be her kind's (her model is hung about it), it must outlive her use of it,
+	// and it is only changed on the game thread outside the trucks' step.
+	void UseSim(const DeadIronSim::TruckSim* Own);
+	bool HasOwnSim() const { return bOwnSim; }
 	void BeginSimTick();
 	void EndSimTick(int32 Tick);
 	void ShowHost(float Alpha);
@@ -298,6 +409,14 @@ private:
 	TMap<FName, TObjectPtr<UStaticMeshComponent>> Parts;
 	// The parts on her as she comes (vehicle.json: not add-ons, not left off), mesh or no mesh.
 	TArray<FName> ComesWith;
+	// Vehicle upgrades that ride her wheels (a set of tyres, chains, twin rears: vehicle.json `onWheels`,
+	// Docs/VehicleUpgrades.md): the place's own mesh rides its first wheel, and these copies the others;
+	// each is shown and hidden with the place. RideShown: whether each such place is on her.
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> WheelRiders;
+	TMap<FName, TArray<int32>> RidersOf;   // place id -> indexes into WheelRiders (its own mesh not among them)
+	TMap<FName, bool> RideShown;
+	void ShowRiders(FName Id, bool bShown);
 	struct FAxleDraw
 	{
 		UStaticMeshComponent* Mesh = nullptr; // (kept alive by Parts)
@@ -305,7 +424,42 @@ private:
 		int32 L = -1, R = -1;               // her wheels at its ends
 	};
 	TArray<FAxleDraw> Axles;
+	// Running gear that rides a wheel (vehicle.json `corner`: her brake drums and shoes, wheel bearings, half
+	// shafts, track rod ends; Docs/RunningGear.md): up and down and turned with its wheel, not spun.
+	struct FCornerDraw
+	{
+		UStaticMeshComponent* Mesh = nullptr; // (kept alive by Parts)
+		int32 Wheel = -1;
+		DeadIronSim::V3 Offset;               // from its wheel's hub at rest (design frame, m)
+	};
+	TArray<FCornerDraw> Corners;
 	TArray<DeadIronSim::V3> WheelRest; // each wheel's hub at rest (design frame about her centre, m)
+	// A tracked vehicle's running gear (vehicle.json parts with `instances`: her road wheels and track
+	// plates, one instanced mesh each): which sim wheel each road wheel copy is and its own turn (design
+	// frame); each plate copy's track (0 her left) and place round it; each track's loop
+	// (Sim/Vehicle/TrackRun.h), the sim wheels along it, and how far it has run (m).
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> RoadWheelCopies;
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> PlateCopies;
+	TArray<int32> RoadWheelOf;
+	TArray<DeadIronSim::V3> RoadWheelRest; // (about her centre, as WheelRest)
+	TArray<DeadIronSim::Quat> RoadWheelTurn;
+	TArray<int32> PlateSide, PlateAt;
+	DeadIronSim::TrackRun Runs[2];
+	TArray<int32> RunWheels[2]; // (sim wheels, in the order their rise is handed to Runs)
+	TArray<FTransform> CopyScratch;
+	// What rides every track plate (vehicle.json `onPlates`: wide tracks' extensions), on each track: the
+	// place's own mesh on her left track, a copy (its child, shown and hidden with it) on her right.
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> PlateRiderL;
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> PlateRiderR;
+	TArray<FTransform> RiderScratch[2];
+	double TrackTravel[2] = {0, 0};
+	// Lays her running gear's copies from her model (BuildModel), and moves them (Draw).
+	void BuildTrackGear(const TSharedPtr<FJsonObject>& Part, const FString& Id, UInstancedStaticMeshComponent* C);
+	void DrawTrackGear(TArrayView<const DeadIronSim::V3> Centres, TArrayView<const float> Spin, float Dt);
 	UStaticMeshComponent* Fan = nullptr; // (kept alive by Parts)
 	// Her levers as drawn: each one's place, its mesh, and how it stands now (eased to how it is set).
 	struct FLeverDraw
@@ -325,6 +479,8 @@ private:
 	float FanAngle = 0.f;
 	// Hangs her models (false if her kind's meshes are not imported).
 	bool BuildModel();
+	// (V4) An upgrade part's lamps and cab controls from its vehicle.json entry, into UpBeams / UpControls.
+	void ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& P);
 	// A part's mesh, SM_<Title>_<id>, at /Game/Vehicles/<Title>/ or anywhere under it; null if not there.
 	static UStaticMesh* PartMeshAsset(const FString& Title, const FString& Id);
 
@@ -332,11 +488,19 @@ private:
 	void Build();
 	const DeadIronSim::TruckSim* SimPtr = nullptr;
 	bool bBuilt = false;
+	bool bOwnSim = false;
 
 	// Host.
 	TUniquePtr<DeadIronSim::TruckState> State;
 	FVector PrevPos = FVector::ZeroVector, CurPos = FVector::ZeroVector;
 	FQuat PrevRot = FQuat::Identity, CurRot = FQuat::Identity;
+	// Her tick before last's snapshot: her wheels drawn between it and this tick's (as her body is).
+	FDITruckSnap PrevSnap;
+	// (DISmoothTest) gliding.
+	bool bGlide = false;
+	FVector GlideFrom = FVector::ZeroVector, GlideVel = FVector::ZeroVector;
+	FQuat GlideRot = FQuat::Identity;
+	int64 GlideTicks = 0;
 	TArray<float> SpinAngle;
 	UPROPERTY(Transient)
 	TObjectPtr<APawn> DriverOnFoot;
@@ -351,6 +515,8 @@ private:
 	double RenderTick = -1;
 	double LastFrameTime = 0;
 	void ShowClient(float DeltaSeconds);
+	// Draws her between two snapshots, A of the way from Sa to Sb, at Pos and Rot.
+	void DrawBetween(const FDITruckSnap& Sa, const FDITruckSnap& Sb, float A, const FVector& Pos, const FQuat& Rot, float DeltaSeconds);
 	// Puts her on screen: pose (Unreal's), each wheel's spring, spin angle and steer.
 	// Flat and Sag are her tyres' squash (m, per wheel; empty: round).
 	void Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float> Spring, TArrayView<const float> Steer, TArrayView<const float> Spin, float Rpm, float Speed, float Dt,
@@ -366,6 +532,18 @@ private:
 	// Where her driver gets in and out (design frame, m): beside her cab, on her left.
 	DeadIronSim::V3 DoorDesign() const;
 
+	// (V4) Her upgrades' lamps and cab controls (from her vehicle.json), her seat with theirs added (null:
+	// her kind's own), and what each added control's upgrade lacks.
+	TArray<FDIUpgradeBeam> UpBeams;
+	TArray<FDIUpgradeControl> UpControls;
+	TArray<FDIUpgradeRig> UpRigs;
+	TArray<FDIUpgradeGauge> UpGauges;
+	TMap<FName, DeadIronSim::V3> UpPresses;
+	TMap<FName, DeadIronSim::V3> UpGenerators;
+	std::shared_ptr<DeadIronSim::CabSeat> OwnSeat;
+	TMap<FString, FString> UpLacking;
+	bool bWorkLampsOn = false;
+
 	// Driving (her driver's own machine).
 	FDITruckControls Want;
 	FDITruckControls Sent;
@@ -378,6 +556,14 @@ private:
 	// Each frame in the cab: the look turned with her, the control looked at, the clicks.
 	void CabFrame();
 	const DeadIronSim::CabControl* AimedCab = nullptr;
+	// Her doors from the seat (Sim/Vehicle/Cab.h CabDoorReach): what the look meets, the click on it.
+	FName AimedDoor;
+	void CabDoorFrame(APlayerController* PC, bool bTestPress);
+	UFUNCTION(Server, Reliable)
+	void ServerCabDoor(FName Part);
+	// Her seat with her levers where they stand now (each lever's knob and shaft, Sim/Dash/Levers
+	// LiveLever), for the pick: AimedCab points into it.
+	DeadIronSim::CabSeat LiveSeat;
 	bool bCabStarterHeld = false;
 	// The mouse's hand in the cab: what it holds, the lever's grip, the drag waiting to be worked in.
 	FString GripId;
@@ -405,6 +591,10 @@ private:
 	void MouseLooked(float Amount);
 	DeadIronDash::ChaseTuning ChaseTune;
 	void ChaseFrame(APlayerController* PC, float Dt);
+	// The chase camera's arm stood where it trails her, after she is drawn this frame (Sim/Smooth ChaseLag:
+	// the same lag at every frame rate, so she holds still in front of it at speed).
+	DeadIronSmooth::ChaseLag ChaseTrail;
+	void FollowChase(float Dt);
 	UFUNCTION(Server, Unreliable)
 	void ServerSetControls(const FDITruckControls& Controls);
 	UFUNCTION(Server, Reliable)

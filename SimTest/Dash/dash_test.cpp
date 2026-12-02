@@ -15,6 +15,7 @@
 //   8. Her levers move (the person, 30 Nov 2026: "the levers that I click on should move"): every lever her
 //      cab offers the mouse is a mesh of its own (vehicle.json `levers`), gone from her fixed fittings, on
 //      the place the mouse takes it, and turned as it is set: notch to notch, the gear stick through its gate.
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -125,7 +126,7 @@ int main()
 	SIMTEST_SECTION("2. the faces painted");
 	Atlas A;
 	Paint(D, A, 256);
-	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 512 && A.Rgba.size() == size_t(768 * 512 * 4), "three faces a row, two rows, 256 px each");
+	SIMTEST_CHECK(A.Width() == 768 && A.Height() == 768 && A.Rgba.size() == size_t(768 * 768 * 4), "three faces a row, three rows, 256 px each");
 	for (int i = 0; i <= JewelTile; i++)
 	{
 		const int X0 = (i % 3) * 256, Y0 = (i / 3) * 256;
@@ -160,7 +161,7 @@ int main()
 	{
 		std::vector<uint8_t> Half;
 		HalfSize(A.Rgba, A.Width(), A.Height(), Half);
-		SIMTEST_CHECK(Half.size() == size_t(384 * 256 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
+		SIMTEST_CHECK(Half.size() == size_t(384 * 384 * 4) && Half[(size_t(64) * 384 + 64) * 4 + 3] == 255 && Half[3] == 0, "a mip at half size keeps the round faces");
 		Atlas S;
 		Paint(Tune.For("scout"), S, 128);
 		SIMTEST_CHECK(S.Width() == 384 && Alpha(S.Pixel(64, 64)) == 255, "a smaller picture paints the same faces");
@@ -476,5 +477,60 @@ int main()
 		SIMTEST_NEAR(PoseFor(Hand, 0.6).Angle, 0.08, 1e-9, "the hand throttle stands between its notches as the truck sets it");
 		SIMTEST_NEAR(TurnAngle(LeverTurn(Notch, High)), 0.35, 1e-9, "a notched lever turns by its angle");
 	}
+	// ---- 9. each lever is taken where it stands ----
+	// The person (30 Nov 2026): "When trying to move the blue lever it always seems to move the red - please
+	// create more accurate hit spots". Every lever in every place, its neighbours in every place of theirs:
+	// a look from her driver's eye at its knob, or at the middle of its shaft, takes it and nothing else.
+	SIMTEST_SECTION("9. each lever is taken where it stands");
+	for (const auto& [Kind, Rest] : Cabs)
+	{
+		std::vector<CabLever> List;
+		if (!ReadLeversFile("Data/Vehicles/" + Kind + "/vehicle.json", List)) continue;
+		auto ValuesOf = [](const CabLever& L) {
+			std::vector<double> V;
+			if (L.Control == ELever::Stick)
+				for (int g = -1; g <= L.Forward; g++) V.push_back(g);
+			else
+				for (const auto& N : L.Notches) V.push_back(N.first);
+			return V;
+		};
+		std::vector<const CabLever*> Live;
+		for (const DeadIronSim::CabControl& C : Rest.Controls)
+			if (const CabLever* L = FindLever(List, C.Id); L && (L->Control == ELever::Notch || L->Control == ELever::Stick)) Live.push_back(L);
+		int Looks = 0, Wrong = 0;
+		std::string FirstWrong;
+		for (const CabLever* L : Live)
+			for (const CabLever* O : Live)
+				for (double Lv : ValuesOf(*L))
+					for (double Ov : ValuesOf(*O))
+					{
+						// Every lever but these two in its first place.
+						CabSeat Seat = Rest;
+						for (DeadIronSim::CabControl& C : Seat.Controls)
+							if (const CabLever* Each = FindLever(List, C.Id); Each && std::find(Live.begin(), Live.end(), Each) != Live.end())
+							{
+								const double V = Each == L ? Lv : Each == O ? Ov : ValuesOf(*Each).front();
+								LiveLever(C, C.At, *Each, PoseFor(*Each, V));
+							}
+						const DeadIronSim::CabControl* Mine = Seat.Find(L->Id);
+						for (const V3& Aim : {Mine->At, (Mine->At + Mine->Base) * 0.5, Mine->Base + (Mine->At - Mine->Base) * 0.8})
+						{
+							const DeadIronSim::CabControl* Got = DeadIronSim::PickCabControl(Seat, Seat.Eye, (Aim - Seat.Eye).Normalized());
+							Looks++;
+							if (Got != Mine)
+							{
+								if (!Wrong++)
+								{
+									FirstWrong = L->Id + " at " + std::to_string(Lv) + " (" + O->Id + " at " + std::to_string(Ov) + "): took " + (Got ? Got->Id : std::string("nothing"));
+									std::printf("    aim (%.3f %.3f %.3f) mine knob (%.3f %.3f %.3f) base (%.3f %.3f %.3f); got knob (%.3f %.3f %.3f) base (%.3f %.3f %.3f) eye (%.3f %.3f %.3f)\n", Aim.x, Aim.y, Aim.z, Mine->At.x, Mine->At.y, Mine->At.z, Mine->Base.x, Mine->Base.y, Mine->Base.z, Got ? Got->At.x : 0, Got ? Got->At.y : 0, Got ? Got->At.z : 0, Got ? Got->Base.x : 0, Got ? Got->Base.y : 0, Got ? Got->Base.z : 0, Seat.Eye.x, Seat.Eye.y, Seat.Eye.z);
+								}
+							}
+						}
+					}
+		char What[400];
+		std::snprintf(What, sizeof What, "%s: %d looks at her levers' knobs and shafts each take that lever (%d wrong; first %s)", Kind.c_str(), Looks, Wrong, FirstWrong.c_str());
+		if (Looks) SIMTEST_CHECK(Wrong == 0, What);
+	}
+
 	return SimTest::Finish("dash_test");
 }

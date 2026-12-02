@@ -30,6 +30,7 @@ class FEstateGround;
 struct GroundChunkMesh;
 }
 class UProceduralMeshComponent;
+class UStaticMeshComponent;
 class UMaterialInterface;
 class URuntimeVirtualTexture;
 class UTexture2D;
@@ -58,12 +59,32 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Baked map")
 	TObjectPtr<URuntimeVirtualTexture> GroundRVT;
 
+	/** The importer's frame for the environment set's models (Tools/mapbaker/ue_build_baked.py finds it as the
+	 *  estate builder does: the yaw, y mirror and scale that turn an imported model into the glb's frame).
+	 *  The made map's places (places.json, Tools/mapbaker/make_places.py) are stood up with it. */
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float PlacesYaw = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float PlacesMirror = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float PlacesScale = 1.f;
+	/** The places' models stood up (the tests' and the log's). */
+	int32 PlacesStood() const { return Places.Num(); }
+
 	/** Full detail within this many metres of a player; each doubling of the distance halves it. */
 	UPROPERTY(EditAnywhere, Category = "Baked map")
 	float NearMetres = 400.f;
 	/** The weight pictures' size (pixels over the field). */
 	UPROPERTY(EditAnywhere, Category = "Baked map")
 	int32 WeightPixels = 2048;
+	/** A chunk keeps its detail until its distance is this many metres past the boundary (no rebuilding back
+	 *  and forth as the camera swings round the player on one). */
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float KeepMetres = 40.f;
+	/** Only chunks nearer than this cast shadows: past it each is a 32 m mesh whose shadow the eye can't place,
+	 *  and two thirds of a 10 km map's chunks, each another draw into the shadow maps (0.9.0's baked:perf). */
+	UPROPERTY(EditAnywhere, Category = "Baked map")
+	float ShadowMetres = 3200.f;
 	/** Chunks put into the world a frame (each a few thousand triangles; more is a hitch). */
 	UPROPERTY(EditAnywhere, Category = "Baked map")
 	int32 ApplyPerFrame = 6;
@@ -73,6 +94,8 @@ public:
 	/** Chunks drawn now, and the triangles in them (the tests' and the perf log's). */
 	int32 ChunksDrawn() const;
 	int64 TrianglesDrawn() const { return Triangles; }
+	/** Chunks redrawn at another detail since the start (the perf test's). */
+	int32 RebuildsDone() const { return Rebuilds; }
 
 	static ADIBakedGround* Find(const UObject* WorldContext);
 
@@ -124,6 +147,10 @@ private:
 	void BuildWeights();
 	void ApplyWeights();
 	void BuildBridges();
+	// A made map's few places and finds (ruins, fanks, lone buildings, an old car by a track): places.json's
+	// models, each its own static mesh with its own collision (people walk into them; the trucks meet them
+	// as obstacles_places.json's circles in the sim). Nothing simulates: the same on every machine.
+	void BuildPlaces();
 	void BuildWater();
 	TArray<FVector> Viewers() const;
 
@@ -145,6 +172,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UProceduralMeshComponent> Bridges;
 	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Places;
+	UPROPERTY(Transient)
 	TObjectPtr<UProceduralMeshComponent> Water;
 	bool bStarted = false;
 	bool bWeightsOn = false;
@@ -154,5 +183,6 @@ private:
 	bool bReadyLogged = false;
 	float SincePlan = 0.f;
 	int64 Triangles = 0;
+	int32 Rebuilds = 0;
 	double StartTime = 0;
 };

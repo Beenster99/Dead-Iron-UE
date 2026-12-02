@@ -26,10 +26,11 @@ foreach ($Map in $Maps) {
     $Line = $null
     if (Test-Path $Log) {
         $Line = Select-String -Path $Log -Pattern "DI TEST (PASS|FAILED) sound:" | Select-Object -Last 1
-        Select-String -Path $Log -Pattern "\[DeadIron\] ambience:|LogAudioMixer: Display: Using Audio Hardware Device|sound: the player" | Select-Object -First 6 | ForEach-Object { Write-Output "sound: $($_.Line)" }
+        Select-String -Path $Log -Pattern "\[DeadIron\] ambience:|LogAudioMixer: Display: Using Audio Hardware Device|sound: the player|LogDeadIron: Display: sound: " | Select-Object -First 12 | ForEach-Object { Write-Output "sound: $($_.Line)" }
     }
     if ($Line) { Write-Output "sound: $($Line.Line)" } else { Write-Output "sound: ${Map}: no verdict in $Log (did the map load?)" }
     if (-not $Line -or $Line.Line -match "FAILED") { $Failed += $Map }
 }
 if ($Failed.Count) { Write-Output "SOUND TEST: FAILED: $($Failed -join ', ')"; exit 1 }
 Write-Output "SOUND TEST: PASS"
+exit 0

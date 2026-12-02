@@ -16,7 +16,7 @@ public class DeadIron : ModuleRules
 			// PC's addresses, and asking the router to open the port (UPnP over HTTP).
 			"OnlineSubsystem", "OnlineSubsystemUtils", "Sockets", "Networking", "HTTP",
 			// UI/: the title and pause menus are Slate.
-			"Slate", "SlateCore", "ApplicationCore",
+			"Slate", "SlateCore", "ApplicationCore", "UMG",
 			// World/ and Sim/Ground: the deforming ground near the trucks.
 			"ProceduralMeshComponent",
 			// Recovery/: the winch cable and the kinetic rope are drawn with the Cable component.
@@ -28,7 +28,9 @@ public class DeadIron : ModuleRules
 			// Pad/DIPlayStationPad: a DualSense or DualShock 4 read as a game input device.
 			"InputDevice",
 			// Mud/DIMudSubsystem (ENQUEUE_RENDER_COMMAND) and Ground/DIGroundLookTest (FlushRenderingCommands).
-			"RenderCore" });
+			"RenderCore",
+			// UI/DILoadingScreen: the splash during a map's load (the movie player) and while it warms up.
+			"MoviePlayer" });
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{

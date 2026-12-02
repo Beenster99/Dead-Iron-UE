@@ -65,6 +65,7 @@
   "sideways": 0.25,
   "maxLength": 0.34,
   "minLength": 0.08,
+  "lift": 0,
   "front": {
    "stiffness": 400000,
    "damping": 26000
@@ -120,6 +121,7 @@
     1100
    ]
   ],
+  "power": 1,
   "idleRpm": 600,
   "maxRpm": 2200,
   "droopRpm": 130,
@@ -135,6 +137,7 @@
    "fall": 1.5
   },
   "stoppedDrag": 320,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 1500,
    "freeRpm": 240,
@@ -299,6 +302,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -419,7 +423,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -577,6 +584,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 1.2,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,
@@ -600,7 +609,15 @@
   "axleRear2": null,
   "wheel": null,
   "trackL": "track tank",
-  "trackR": "track tank"
+  "trackR": "track tank",
+  "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any",
+  "winch": "winch front",
+  "pto": "pto",
+  "tensionerL": "tensioner tank",
+  "tensionerR": "tensioner tank",
+  "sprocketL": "sprocket tank",
+  "sprocketR": "sprocket tank"
  },
  "ctis": null,
  "deckGrip": 0.85,
@@ -623,7 +640,27 @@
   "stiffness": 500000,
   "damping": 60000,
   "hookReach": 0.9,
-  "efficiency": 0.6
+  "efficiency": 0.6,
+  "electric": 0,
+  "electricSpeed": 0.16,
+  "drain": 0.0025
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.538,
+   3.85
+  ],
+  "hookRest": [
+   0,
+   0.538,
+   4.0
+  ],
+  "maxCable": 30,
+  "speed": 0.22,
+  "speedRpm": 1000,
+  "pull": 48000
  },
  "towPoints": {
   "front": [

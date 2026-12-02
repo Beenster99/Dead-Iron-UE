@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""
+The fault-finding board's engine chart (Data/Diagnosis/engine.json; fault-finding stage D3,
+Docs/EngineFaults.md; the format: Docs/Diagnosis.md and the board's chart format): the symptoms, the
+checks done with the new test tools (spark tester, timing light, feeler gauges, oil gauge, listening rod,
+thermometer) and by eye, and a suspect for each engine fault.
+
+    python3 Tools/diagnosis/engine_chart.py            writes engine.json, each suspect's expect from the truth
+    python3 Tools/diagnosis/engine_chart.py --check    whether engine.json is as it would write it
+
+The words are here. Each suspect's `expect` (every answer the fault can give at each check) comes from the
+truth: SimTest's engine_chart_test --expects deals every fault on every kind eight times and does every
+test (its observers: Source/DeadIron/Sim/Diagnosis/ObserveEngine.cpp), and this keeps what isn't the
+sound truck's answer. Run it after changing a fault, a check or an observer (it builds the test first if
+build/simtest is there); --check needs nothing built and compares the words only... and the expects as
+last written, which engine_chart_test re-checks against the truth in CI.
+"""
+import argparse, json, os, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+OUT = os.path.join(ROOT, 'Data', 'Diagnosis', 'engine.json')
+CORE = os.path.join(ROOT, 'Data', 'Diagnosis', 'core.json')
+
+SYMPTOMS = [
+    {"id": "oil-pressure", "title": "Her oil pressure is low", "say": "The oil gauge sits low, worst hot at tick-over, or the oil light flickers.", "order": 100, "needs": ["engine", "slot:oilPump"]},
+    {"id": "never-warms", "title": "She never warms up", "say": "The water gauge stays low however long she runs, and the cab heater blows cold.", "order": 110, "needs": ["engine", "slot:thermostat"]},
+]
+
+
+# Each check's few words for the board's flow chart (Docs/Diagnosis.md "The flow chart on the board"; at most
+# 26 letters, SimTest/Diagnosis/flow_test).
+SHORTS = {
+    "spark-coil": "Spark at the coil?",
+    "dist-look": "Cap and rotor?",
+    "lead-look": "Plug leads sound?",
+    "points-look": "Points gap?",
+    "condenser-test": "Condenser on the meter?",
+    "timing-light": "Timing mark?",
+    "carb-strip": "Inside the carb?",
+    "air-filter-look": "Air filter?",
+    "intake-look": "Air hose hissing?",
+    "crack-flow": "Fuel flow at the pipe?",
+    "gauze-look": "Tank gauze?",
+    "injector-bench": "Injector spray?",
+    "oil-gauge": "Oil pressure?",
+    "oil-filter-look": "Inside the oil filter?",
+    "relief-look": "Relief valve free?",
+    "oil-pump-look": "Oil pump gears?",
+    "listen-bottom": "Knock low down?",
+    "listen-top": "Tapping up top?",
+    "listen-exhaust": "Exhaust beat even?",
+    "radiator-bubbles": "Bubbles in the radiator?",
+    "hose-feel": "Hoses hot?",
+    "listen-pump": "Water pump noise?",
+    "belt-give": "Fan belt slack?",
+    "hose-look": "Hoses wet or soft?",
+}
+
+
+def chk(cid, ask, why, tool, where, order, needs, answers):
+    return {"id": cid, "ask": ask, "short": SHORTS[cid], "why": why, "tool": tool, "where": where, "order": order, "needs": needs,
+            "answers": [dict({"id": a, "say": s}, **({"ok": True} if i == 0 else {})) for i, (a, s) in enumerate(answers)]}
+
+
+CHECKS = [
+    # ---- a petrol engine's ignition ----
+    chk("spark-coil", "Clip the spark tester on the coil's own (king) lead, batteries good, and have a mate crank her once she's hot. What spark does it show?",
+        "The coil turns 12 volts into the thousands that jump a plug's gap. A fat blue crack means the coil, points and condenser are working; a thin yellow thread or nothing points at them.",
+        "sparkTester", "coil", 120, ["petrol"],
+        [("strong", "A fat blue crack"), ("weak", "A thin yellow thread"), ("none", "Nothing")]),
+    chk("dist-look", "Unclip the distributor cap and lift it off. Look inside the cap and at the rotor arm. What do you see?",
+        "The rotor arm carries the coil's spark round to each plug lead's post in the cap. A crack in either lets the spark track to earth before it reaches a plug.",
+        "", "distCap", 121, ["petrol", "slot:distCap"],
+        [("good", "Both clean and whole"), ("cap-cracked", "A fine crack in the cap, with a black track along it"), ("rotor-cracked", "The rotor arm is cracked through")]),
+    chk("lead-look", "Run your eye and fingers along each plug lead from the cap to its plug. What are they like?",
+        "Each lead carries the spark to one plug. Perished insulation lets the spark jump to the engine instead, and that cylinder never fires.",
+        "", "leads", 122, ["petrol", "slot:leads"],
+        [("good", "All supple and whole"), ("bad", "One is cracked, perished or chafed through")]),
+    chk("points-look", "Cap and rotor off: turn her until the points open fully and slide the feeler gauges into the gap. What do you find?",
+        "The points switch the coil on and off to make each spark. Burnt and pitted, the gap closes up and the spark goes weak.",
+        "feelerGauges", "points", 123, ["petrol", "slot:points"],
+        [("good", "About fifteen thou, clean faces"), ("pitted", "The gap closed up, the faces burnt and pitted")]),
+    chk("condenser-test", "Take the condenser off the distributor and put the multimeter across it. What does it read?",
+        "The condenser soaks up the spark that would jump across the points as they open. A failed one shorts or opens: a weak spark, and the points burn.",
+        "multimeter", "condenser", 124, ["petrol", "slot:condenser"],
+        [("good", "A flick, then open"), ("failed", "Dead short, or nothing at all")]),
+    chk("timing-light", "Start her, clip the timing light on the first plug lead and shine it on the crank pulley's marks. Where is the mark?",
+        "The spark must come just before the piston reaches the top. Late, she is hard to start, gutless and runs hot; the timing light freezes the mark so you can see.",
+        "timingLight", "distributor", 125, ["petrol"],
+        [("on-mark", "On the pointer"), ("late", "Well past it: late")]),
+    chk("carb-strip", "Take the carburettor's top off and look at the float, the main jet and the bowl. What do you find?",
+        "The carburettor mixes the petrol with her air. Old petrol leaves varnish that gums it up, a speck blocks the main jet, and a stuck float floods her.",
+        "screwdriver", "carburettor", 126, ["petrol", "slot:carburettor"],
+        [("clean", "Clean and free"), ("gummed", "Varnished up with old petrol"), ("jet-blocked", "The main jet blocked"), ("float-stuck", "The float stuck down, the bowl brimming")]),
+    # ---- air ----
+    chk("air-filter-look", "Undo the wing nut and lift the air filter's lid. What's the element like?",
+        "Every breath she takes comes through the air filter. Choked with dust, she can't get the air to burn her fuel: black smoke and no power under load.",
+        "", "airFilter", 130, ["engine", "slot:airFilter"],
+        [("clean", "Clean enough"), ("clogged", "Black and choked with dust")]),
+    chk("intake-look", "With her running, listen along the hose from the air filter to her engine, and flex it. What do you find?",
+        "The intake hose carries the filtered air into her. A split lets dirty air hiss straight in, past the filter, and the dust wears her rings.",
+        "listeningRod", "intakeHose", 131, ["engine", "slot:intakeHose"],
+        [("sound", "Sound, no hiss"), ("split", "A split, hissing air in")]),
+    # ---- fuel ----
+    chk("crack-flow", "With fuel in her tank, crack the fuel pipe's nut at the filter (a petrol engine: at the carburettor) and have a mate crank her. How does the fuel come?",
+        "The lift pump draws fuel from the tank through the gauze and the line. A strong flow means all of that is good; a dribble or froth points along it.",
+        "spanner", "fuelLine", 140, ["engine", "slot:fuelLine"],
+        [("strong", "A strong, steady flow"), ("weak", "Only a dribble"), ("froth", "Frothy, full of air"), ("none", "Nothing")]),
+    chk("gauze-look", "Under her tank: undo the gauze's glass bowl and look at the gauze. What's it like?",
+        "A gauze in the tank's outlet stops muck reaching the pump. Blocked, she starves at load and takes many strokes to prime.",
+        "spanner", "tankGauze", 141, ["engine", "slot:tankGauze"],
+        [("clean", "Clean"), ("blocked", "Caked with rust and muck")]),
+    chk("injector-bench", "Take her injectors out and pop each one on the hand tester. How do they spray?",
+        "An injector sprays a fine mist of diesel into its cylinder. One that dribbles makes that cylinder miss and smoke black.",
+        "spanner", "injectors", 142, ["diesel", "slot:injectors"],
+        [("good", "A crisp fine spray from each"), ("dribbles", "One dribbles instead of spraying")]),
+    # ---- oil pressure ----
+    chk("oil-gauge", "Screw the test oil gauge into the gallery port and run her till she's hot. What does it read at tick-over, and revved?",
+        "Her oil pump pushes oil round the bearings; the pressure shows how well it keeps up. Where it is low (tick-over or revved) says which part is letting it go.",
+        "oilGauge", "engine", 150, ["engine", "slot:oilPump"],
+        [("good", "Good at tick-over, rising well with revs"), ("low-idle", "Low hot at tick-over"), ("low-revved", "Fine at tick-over, never rising with revs"), ("none", "Nothing")]),
+    chk("oil-filter-look", "Spin the oil filter off and cut it open. What's inside?",
+        "The oil filter catches dirt before it reaches the bearings. Blocked, its bypass opens: the pressure sags with revs and dirty oil goes round.",
+        "", "oilFilter", 151, ["engine", "slot:oilFilter"],
+        [("clean", "Clean paper"), ("blocked", "Packed solid with sludge")]),
+    chk("relief-look", "Unscrew the relief valve's cap and draw out its plunger. Does it move freely?",
+        "The relief valve lets oil back to the sump once the pressure is high enough. Stuck open, the pressure never rises with her revs.",
+        "spanner", "reliefValve", 152, ["engine", "slot:reliefValve"],
+        [("free", "Slides freely and seats"), ("stuck", "Stuck open with sludge")]),
+    chk("oil-pump-look", "Drain her oil, drop the sump and look at the oil pump's gears. What are they like?",
+        "The oil pump's gears push the oil round. Worn, the oil slips past them, worst when it is hot and thin.",
+        "spanner", "oilPump", 153, ["engine", "slot:oilPump"],
+        [("good", "Tight in their housing"), ("worn", "Scored, with daylight round them")]),
+    # ---- the engine's health ----
+    chk("listen-bottom", "Put the listening rod low on her block while a mate blips the throttle. What do you hear?",
+        "The crank turns in big-end bearings on a film of oil. Worn, they knock with every turn, deep down and worse under load.",
+        "listeningRod", "engine", 160, ["engine"],
+        [("quiet", "An even whirr"), ("knock", "A deep knock with her revs")]),
+    chk("listen-top", "Put the listening rod on her rocker cover with her ticking over cold. What do you hear?",
+        "Her valves open and close with every turn. One sticking in its guide taps sharply, and its cylinder misses until it warms.",
+        "listeningRod", "cylinderHead", 161, ["engine", "slot:cylinderHead"],
+        [("quiet", "An even tick"), ("tap", "A sharp light tapping")]),
+    chk("listen-exhaust", "With her ticking over, hold a hand near the exhaust's mouth. How does it come?",
+        "Each cylinder's exhaust comes in its turn. A burnt exhaust valve leaks: that cylinder's beat is a soft puff, the others' sharp.",
+        "", "exhaust", 162, ["engine", "slot:cylinderHead"],
+        [("even", "An even beat"), ("puff", "A soft puff on one beat, every turn")]),
+    chk("radiator-bubbles", "Cold, take the radiator cap off, start her and watch the water in the neck. What do you see?",
+        "The head gasket seals her cylinders from her water passages. Blown, the cylinders' gas is pushed into the water and bubbles up the neck.",
+        "", "radiator", 163, ["engine", "slot:cylinderHead", "slot:radiator"],
+        [("none", "Still water"), ("bubbles", "Bubbles rising steadily")]),
+    # ---- cooling ----
+    chk("hose-feel", "Put the thermometer on her top and bottom hoses as she warms, and once she's hot. What do they do?",
+        "Her thermostat stays shut until she is warm, then opens to let water through the radiator. Hot, both hoses are hot, the bottom one a little cooler.",
+        "thermometer", "hoseTop", 170, ["engine", "slot:thermostat"],
+        [("normal", "Both hot once she's warm, the bottom a little cooler"), ("bottom-cold", "The top boiling hot, the bottom cold"), ("never-hot", "Neither ever gets properly hot")]),
+    chk("listen-pump", "Put the listening rod on the water pump's body with her running. What do you hear?",
+        "The water pump's impeller turns on a bearing behind its pulley. Failed, it whines and grinds and moves hardly any water.",
+        "listeningRod", "waterPump", 171, ["engine", "slot:waterPump"],
+        [("quiet", "A smooth hum"), ("whine", "A whine and a grind")]),
+    chk("belt-give", "Press the fan belt midway between its pulleys. How far does it give?",
+        "The fan belt drives the fan, the water pump and the dynamo. Slack, it slips and squeals; snapped, nothing turns.",
+        "", "fanBelt", 172, ["engine", "slot:fanBelt"],
+        [("good", "About half an inch"), ("slack", "An inch and a half or more"), ("none", "There's no belt: it's snapped")]),
+    chk("hose-look", "Once she's been hot, look and feel along her radiator hoses. What do you find?",
+        "The hoses carry her water between the engine and the radiator under pressure. Perished rubber weeps once she's hot.",
+        "", "hoseTop", 173, ["engine", "slot:hoseTop"],
+        [("dry", "Dry and firm"), ("wet", "One wet, soft and cracked")]),
+]
+
+# fault: (symptoms, the part's teaching line)
+SUSPECTS = {
+    "deadCoil": (["wont-start"], "The ignition coil turns her battery's volts into the thousands that jump the plug gaps. Dead, there's no spark anywhere."),
+    "crackedRotor": (["wont-start"], "The rotor arm spins inside the distributor cap, handing the coil's spark to each plug lead in turn. Cracked, the spark goes to earth."),
+    "crackedCap": (["wont-start", "runs-badly"], "The distributor cap holds a post for each plug lead round the rotor. A crack lets the spark track across it to the wrong place."),
+    "dirtyPoints": (["wont-start", "runs-badly"], "The contact points open and close to switch the coil, once for each spark. Burnt and pitted, the spark goes weak."),
+    "failedCondenser": (["runs-badly", "wont-start"], "The condenser takes the spark that would jump across the opening points. Failed, the spark is weak and the points burn."),
+    "timingOut": (["wont-start", "runs-badly", "overheats"], "The distributor's position on the engine sets when each spark comes. Turned late, she's hard to start, gutless and runs hot."),
+    "gummedCarb": (["wont-start"], "The carburettor mixes petrol with her air through tiny jets. Left with old petrol, it varnishes up and passes none."),
+    "blockedJet": (["runs-badly"], "The carburettor's main jet meters the petrol at speed. A speck in it starves her at load."),
+    "stuckFloat": (["runs-badly", "wont-start"], "The carburettor's float shuts the petrol off when the bowl is full. Stuck, it floods her."),
+    "badLead": (["runs-badly"], "Each plug lead carries the spark from the cap to one plug. Perished, it sparks to earth and that cylinder never fires."),
+    "weakCoil": (["runs-badly"], "The ignition coil's windings are insulated from each other. An old one breaks down as it warms: the spark fades and she cuts out hot."),
+    "cloggedAirFilter": (["runs-badly"], "The air filter cleans every breath she takes. Choked with dust, she can't get the air to burn her fuel."),
+    "splitIntakeHose": (["runs-badly", "noise"], "The intake hose carries the filtered air into her engine. Split, dirty air gets in past the filter."),
+    "weakLiftPump": (["runs-badly"], "The lift pump draws fuel from her tank to the engine. Weak, it can't keep up at full load and she splutters."),
+    "blockedGauze": (["runs-badly"], "The gauze in her tank's outlet keeps rust and muck out of her fuel system. Blocked, it starves her."),
+    "perishedFuelLine": (["wont-start", "runs-badly"], "The fuel line runs from her tank to her lift pump. Perished, it draws air: she runs, then dies."),
+    "dribblingInjector": (["runs-badly"], "Each injector sprays a fine mist of diesel into its cylinder. One that dribbles makes that cylinder miss and smoke."),
+    "burntValve": (["runs-badly", "noise"], "Each cylinder's exhaust valve seals it on the squeeze. Burnt, it leaks and the cylinder misses."),
+    "stickingValve": (["runs-badly", "noise"], "Her valves slide in guides in the head. One sticking taps from the top and misses cold."),
+    "blownHeadGasket": (["overheats", "runs-badly"], "The head gasket seals the head to the block, between the cylinders and round the water passages. Blown, two cylinders lose their squeeze and gas gets in her water."),
+    "wornBearings": (["noise", "oil-pressure"], "The big-end bearings let the connecting rods turn on the crank on a film of oil. Worn, they knock and let the pressure go."),
+    "wornOilPump": (["oil-pressure"], "The oil pump in her sump pushes oil round her bearings. Worn, its gears slip and the pressure falls."),
+    "stuckReliefValve": (["oil-pressure"], "The relief valve caps her oil pressure by letting oil back to the sump. Stuck open, it never rises."),
+    "blockedOilFilter": (["oil-pressure"], "The oil filter cleans her oil. Blocked, its bypass opens: pressure sags and dirt goes round."),
+    "thermostatShut": (["overheats"], "The thermostat opens to send her water through the radiator once she's warm. Stuck shut, she boils."),
+    "thermostatOpen": (["never-warms"], "The thermostat keeps her water in the engine till she's warm. Stuck open, she never warms up."),
+    "failedWaterPump": (["overheats", "noise"], "The water pump pushes her water round the engine and radiator. Failed, it whines and she runs hot."),
+    "slackFanBelt": (["overheats", "noise", "flat-batteries"], "The fan belt drives her fan, water pump and dynamo. Slack, it slips and squeals: poor charge, hot under load."),
+    "snappedFanBelt": (["overheats", "flat-batteries"], "The fan belt drives her fan, water pump and dynamo. Snapped, nothing turns: she boils and doesn't charge."),
+    "perishedHose": (["overheats", "on-the-floor"], "Her top and bottom hoses join the engine to the radiator. Perished, they weep water once she's hot."),
+}
+
+
+def ok_answers():
+    """Every check's ok answer (this file's and every other chart's: the core's, the leaks', the running gear's...)."""
+    ok = {}
+    others = []
+    for f in sorted(os.listdir(os.path.dirname(CORE))):
+        if f.endswith('.json') and f != 'engine.json':
+            others += json.load(open(os.path.join(os.path.dirname(CORE), f))).get('checks', [])
+    for c in CHECKS + others:
+        for a in c['answers']:
+            if a.get('ok'):
+                ok[c['id']] = a['id']
+    return ok
+
+
+def build(expects):
+    ok = ok_answers()
+    suspects = []
+    for fault, (symptoms, part) in SUSPECTS.items():
+        seen = expects.get(fault, {})
+        exp = {}
+        for cid in sorted(seen):
+            answers = sorted(seen[cid])
+            if answers == [ok.get(cid)]:
+                continue
+            exp[cid] = answers
+        suspects.append({"fault": fault, "symptoms": symptoms, "part": part, "expect": exp})
+    return {
+        "about": "The fault-finding board's engine chart (fault-finding stage D3, Docs/EngineFaults.md): air, oil pressure, fuel, a petrol engine's ignition, the engine's health and her cooling. Written by Tools/diagnosis/engine_chart.py; each suspect's expect is the truth over every kind and many deals (SimTest engine_chart_test).",
+        "symptoms": SYMPTOMS, "checks": CHECKS, "suspects": suspects,
+    }
+
+
+def dump(d):
+    lines = ['{', ' "about": %s,' % json.dumps(d['about'])]
+    for key in ('symptoms', 'checks', 'suspects'):
+        lines.append(' "%s": [' % key)
+        lines.append(',\n'.join('  ' + json.dumps(x) for x in d[key]))
+        lines.append(' ]' + (',' if key != 'suspects' else ''))
+    lines.append('}')
+    return '\n'.join(lines) + '\n'
+
+
+def observed():
+    exe = os.path.join(ROOT, 'build', 'simtest', 'Diagnosis', 'engine_chart_test')
+    subprocess.run(['cmake', '--build', os.path.join(ROOT, 'build', 'simtest'), '--target', 'engine_chart_test', '-j16'], check=True, stdout=subprocess.DEVNULL)
+    out = subprocess.run([exe, '--expects'], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    return json.loads(out)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--check', action='store_true')
+    a = ap.parse_args()
+    if a.check:
+        old = json.load(open(OUT))
+        want = build({s['fault']: {c: v for c, v in s['expect'].items()} for s in old['suspects']})
+        if dump(want) != open(OUT).read():
+            print('engine_chart.py: engine.json is not as it would write it (run python3 Tools/diagnosis/engine_chart.py)')
+            sys.exit(1)
+        print('engine_chart.py: up to date')
+        return
+    if not os.path.exists(OUT):
+        # (First run: the chart with no expects, so the test can load it and say what's true.)
+        open(OUT, 'w').write(dump(build({})))
+    exp = observed()
+    open(OUT, 'w').write(dump(build(exp)))
+    print('engine_chart.py: wrote %s' % os.path.relpath(OUT, ROOT))
+
+
+if __name__ == '__main__':
+    main()

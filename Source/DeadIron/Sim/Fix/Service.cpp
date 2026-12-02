@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "Vehicle/EngineModel.h"
+#include "Vehicle/RunningGear.h"
 
 namespace DeadIronFix
 {
@@ -73,12 +74,25 @@ bool WorkStopLever(const FixSpec& S, TruckState& T, FixState& F, double Amount)
 	return true;
 }
 
+double TankLitres(const FixSpec& S, const TruckState& T)
+{
+	return T.Spec && T.Spec->FuelSystem.Capacity > 0 ? T.Spec->FuelSystem.Capacity : S.Capacity;
+}
+
 double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const std::string& Kind)
 {
 	const DeadIronSim::SystemsState& s = T.Systems;
-	if (Kind == "jerry" && F.bFuelCap) return std::max(0.0, S.Capacity - s.Tank);
+	if (Kind == "jerry" && F.bFuelCap) return std::max(0.0, TankLitres(S, T) - s.Tank);
 	if (Kind == "water" && F.bRadCap && ServiceDetail::HasRadiator(T)) return std::max(0.0, (1 - s.Coolant) * S.Tools.Radiator);
 	if (Kind == "engineOil" && F.bOilCap && !T.IsGone("engine")) return std::max(0.0, (1 - s.OilLevel) * S.Tools.Sump);
+	// (The running gear's fillers, Docs/RunningGear.md "Topping up and bleeding": gear oil into the gearbox's level
+	// plug, else the rear axle's; brake fluid into the reservoir.)
+	if (T.Spec && Kind == "gearOil" && F.bGearPlug && !T.IsGone("gearbox"))
+		return std::max(0.0, (1 - DeadIronSim::RunningGear::GearboxLevel(T)) * DeadIronSim::RunningGear::GearboxLitres(*T.Spec));
+	if (T.Spec && Kind == "gearOil" && F.bAxlePlug && !T.IsGone("axle1"))
+		return std::max(0.0, (1 - DeadIronSim::RunningGear::AxleLevel(T, 1)) * DeadIronSim::RunningGear::AxleLitres(*T.Spec));
+	if (T.Spec && Kind == "brakeFluid" && F.bBrakeCap && !T.IsGone("masterCylinder"))
+		return std::max(0.0, (1 - DeadIronSim::RunningGear::BrakeFluidLevel(T)) * DeadIronSim::RunningGear::BrakeFluidLitres(*T.Spec));
 	return 0;
 }
 
@@ -87,8 +101,18 @@ double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kin
 	const double Poured = std::clamp(Litres, 0.0, RoomFor(S, T, F, Kind));
 	if (Poured <= 0) return 0;
 	DeadIronSim::SystemsState& s = T.Systems;
-	if (Kind == "jerry") s.Tank += Poured;
-	else if (Kind == "water") s.Coolant = std::min(1.0, s.Coolant + Poured / S.Tools.Radiator);
+	if (Kind == "gearOil" && F.bGearPlug && !T.IsGone("gearbox")) DeadIronSim::RunningGear::TopUpGearbox(*T.Spec, T, Poured);
+	else if (Kind == "gearOil") DeadIronSim::RunningGear::TopUpAxle(*T.Spec, T, 1, Poured);
+	else if (Kind == "brakeFluid") DeadIronSim::RunningGear::TopUpBrakeFluid(*T.Spec, T, Poured);
+	else if (Kind == "jerry") s.Tank += Poured;
+	else if (Kind == "water")
+	{
+		// Fresh water mixed with what is left in her: her coolant is as worn as the mix (Sim/Fix/Drain.h).
+		const double Add = Poured / S.Tools.Radiator;
+		const double Left = std::max(0.0, s.Coolant);
+		s.CoolantAge = Left + Add > 0 ? (s.CoolantAge * Left) / (Left + Add) : 0;
+		s.Coolant = std::min(1.0, s.Coolant + Add);
+	}
 	else
 	{
 		// Fresh oil mixed with what is left in her: her oil is as worn as the mix.
@@ -155,15 +179,31 @@ bool DryStarter(const FixSpec& S, TruckState& T, FixState& F, double Seconds)
 bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen)
 {
 	bool* Cap = Which == "fuelCap" ? &F.bFuelCap : Which == "radCap" ? &F.bRadCap : Which == "oilCap" ? &F.bOilCap : Which == "locker" ? &F.bLocker
-		: Which == "dipstick" ? &F.bDipstick : nullptr;
+		: Which == "dipstick" ? &F.bDipstick : Which == "gearPlug" ? &F.bGearPlug : Which == "axlePlug" ? &F.bAxlePlug
+		: Which == "brakeCap" ? &F.bBrakeCap : nullptr;
 	if (!Cap || *Cap == bOpen) return false;
-	// (Under the bonnet: the radiator's cap, the oil filler and the dipstick.)
-	if (bOpen && (Which == "radCap" || Which == "oilCap" || Which == "dipstick") && !F.bBonnetOpen) return false;
+	// (Under the bonnet: the radiator's cap, the oil filler, the dipstick and the brake fluid reservoir.)
+	if (bOpen && (Which == "radCap" || Which == "oilCap" || Which == "dipstick" || Which == "brakeCap") && !F.bBonnetOpen) return false;
+	if (Which == "gearPlug" && T.IsGone("gearbox")) return false;
+	if (Which == "axlePlug" && T.IsGone("axle1")) return false;
+	if (Which == "brakeCap" && T.IsGone("masterCylinder")) return false;
 	if (Which == "radCap" && !ServiceDetail::HasRadiator(T)) return false;
 	*Cap = bOpen;
 	// (The booster's leads come off with the lid shut on them? No: Dead Iron leaves them on; the lid shuts over the leads.)
 	return true;
 }
+
+EBrakeBleed BleedNipple(const FixSpec& S, TruckState& T, double Seconds)
+{
+	if (!T.Spec || T.IsGone("masterCylinder") || DeadIronSim::RunningGear::BrakeFluidLevel(T) < 0.05) return EBrakeBleed::Nothing;
+	const double Share = std::clamp(Seconds, 0.0, 0.5) / std::max(0.5, S.Tools.BleedFull);
+	DeadIronSim::RunningGear::BleedBrakes(*T.Spec, T, Share);
+	return T.FaultIn("masterCylinder", "air") > 0.02 ? EBrakeBleed::Air : EBrakeBleed::Fluid;
+}
+
+double GearPlugLevel(const TruckState& T) { return T.IsGone("gearbox") ? 0 : DeadIronSim::RunningGear::GearboxLevel(T); }
+double AxlePlugLevel(const TruckState& T) { return T.IsGone("axle1") ? 0 : DeadIronSim::RunningGear::AxleLevel(T, 1); }
+double ReservoirLevel(const TruckState& T) { return T.IsGone("masterCylinder") ? 0 : DeadIronSim::RunningGear::BrakeFluidLevel(T); }
 
 bool StepFix(const FixSpec& S, TruckState& T, FixState& F)
 {
@@ -174,6 +214,9 @@ bool StepFix(const FixSpec& S, TruckState& T, FixState& F)
 		bPulled = true;
 	}
 	T.Systems.Boost = F.bBooster;
+	// Her bonnet shut over her dipstick: it goes home first (0.9.0, the person: its stick stood out through the
+	// Wayfarer's shut bonnet, and couldn't be got at to put back).
+	if (!F.bBonnetOpen) F.bDipstick = false;
 	return bPulled;
 }
 
@@ -192,7 +235,7 @@ Gauges GaugeReadings(const FixSpec& S, const TruckState& T, const FixState& F)
 	if (!T.Master) return G;
 	G.Coolant = std::max(40.0, s.Temp);
 	G.Volts = s.Volts;
-	G.Fuel = F.FuelSender >= 0 ? F.FuelSender : s.Tank / S.Capacity;
+	G.Fuel = F.FuelSender >= 0 ? F.FuelSender : s.Tank / TankLitres(S, T);
 	G.LampOil = s.OilPressure < S.Tools.OilWarn;
 	G.LampTemp = s.Temp >= S.Tools.TempWarn;
 	G.LampCharge = !T.Engine.Running;
@@ -202,6 +245,20 @@ Gauges GaugeReadings(const FixSpec& S, const TruckState& T, const FixState& F)
 double DipstickMark(const TruckState& T) { return T.IsGone("engine") ? 0 : ServiceDetail::Clamp01(T.Systems.OilLevel); }
 
 double CoolantLevel(const TruckState& T) { return ServiceDetail::HasRadiator(T) ? ServiceDetail::Clamp01(T.Systems.Coolant) : 0; }
+
+// (D3) Black smoke from a dribbling injector or a flooding carburettor; white steam from a blown head gasket.
+double EngineFaultSmokeBlack(const FixSpec& S, const TruckState& T)
+{
+	const auto& K = *S.Truck;
+	double B = 0;
+	for (int c = 0; c < K.Engine.Cylinders; c++) B = std::max(B, DeadIronSim::InjectorDribble(K, T, c));
+	B = std::max(B, T.FaultIn("carburettor", "float") * (K.Engine.Petrol ? 1.0 : 0.0));
+	return 0.55 * ServiceDetail::Clamp01(B) * (0.5 + 0.5 * ServiceDetail::Clamp01(T.Engine.Fuel * 2));
+}
+double EngineFaultSmokeWhite(const FixSpec& S, const TruckState& T)
+{
+	return DeadIronSim::GasketBetween(*S.Truck, T) >= 0 ? 0.5 : 0.0;
+}
 
 Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T)
 {
@@ -233,11 +290,14 @@ Smoke ExhaustSmoke(const FixSpec& S, const TruckState& T)
 		const double Steady = x * x * (3 - 2 * x);
 		Air = std::min(1.0, (1 + B.Gain * e.Turbo * e.Turbo) / (1 + B.Gain * Steady));
 	}
+	// (D3: a clogged air filter chokes her too, Docs/EngineFaults.md.)
+	Air *= DeadIronSim::AirShare(K, T);
 	const double Unburnt = std::max(0.0, e.Fuel - Air);
 	const double From = 0.8 - O.Early * Old;
 	const double Black = std::max({ServiceDetail::Clamp01((e.Fuel - From) / 0.2) * Lug * (O.Sound + (1 - O.Sound) * Old) * Kind,
-		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff});
-	return {White, Black};
+		ServiceDetail::Clamp01(Unburnt / 0.3), Worn * 0.6, Haze * 0.15, Puff, EngineFaultSmokeBlack(S, T)});
+	// (D3: a blown head gasket's steam.)
+	return {std::max(White, EngineFaultSmokeWhite(S, T)), Black};
 }
 
 EOut DrainOut(const TruckState& T)
@@ -265,7 +325,12 @@ double CompressionAt(const FixSpec& S, const TruckState& T, int Cylinder, double
 	const std::string Key = T.Id + ":" + std::to_string(Cylinder);
 	for (unsigned char c : Key) h = (h ^ c) * 16777619u;
 	const double Share = 0.5 + 0.5 * double(h % 1000) / 999.0;
-	const double Worn = T.FaultIn("engine", "compression") * Share;
+	double Worn = T.FaultIn("engine", "compression") * Share;
+	// (D3: a burnt valve or a blown head gasket on this cylinder.)
+	if (S.Truck) Worn = std::max(Worn, DeadIronSim::CylinderLeak(*S.Truck, T, Cylinder));
 	return S.CompressionSound * (1 - Worn) * ServiceDetail::Clamp01((std::fabs(Rpm) - 20) / (S.CompressionFullAt - 20));
 }
 } // namespace DeadIronFix
+
+// What the engine tests read (fault-finding stage D3).
+#include "Fix/EngineTests.inl"

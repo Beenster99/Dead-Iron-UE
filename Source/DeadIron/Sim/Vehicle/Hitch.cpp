@@ -1,7 +1,10 @@
 #include "Hitch.h"
 
+#include "Fix/MachineRules.h"
+
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 #include "SimJson.h"
 
@@ -35,6 +38,24 @@ bool HitchSpec::FromJson(const Json& J)
 				HasHook = true;
 				Hook = HitchVec(R);
 			}
+	// (V5) The towing kits, as a tug.
+	if (const Json* Tw = J.Get("tow"); Tw && Tw->IsObject())
+	{
+		Rating = Tw->Num("rating", Rating);
+		TrailerBrake = Tw->Num("trailerBrake", TrailerBrake);
+	}
+	if (const Json* U = J.Get("underlift"); U && U->IsObject() && U->Num("on") > 0.5)
+	{
+		HasUnderlift = true;
+		Underlift = HitchVec(U->Get("at"), HasHook ? Hook : V3());
+		UnderliftLift = U->Num("lift", UnderliftLift);
+		UnderliftCapacity = U->Num("capacity", UnderliftCapacity);
+	}
+	if (const Json* B = J.Get("winchBar"); B && B->IsObject() && B->Num("on") > 0.5)
+	{
+		HasWinchBar = HasHook;
+		WinchBar = B->Num("bar", WinchBar);
+	}
 	const Json* T = J.Get("trailer");
 	IsTrailer = T && T->IsObject();
 	if (!IsTrailer) return true;
@@ -79,6 +100,14 @@ bool HitchSpec::LoadFile(const std::string& Path, HitchSpec& Out, std::string* E
 
 V3 HitchHeadWorld(const HitchMember& T) { return T.Sim->DesignToWorld(*T.S, T.Spec->Pivot); }
 V3 HitchHookWorld(const HitchMember& T) { return T.Sim->DesignToWorld(*T.S, T.Spec->Hook); }
+
+// The hook trailer (or towed truck) T goes on, on tug O: her tow hook, or her underlift's cradle raised.
+static V3 HitchHookFor(const HitchMember& T, const HitchMember& O)
+{
+	if (T.Spec->OnUnderlift && O.Spec->HasUnderlift)
+		return O.Sim->DesignToWorld(*O.S, O.Spec->Underlift + V3(0, O.Spec->UnderliftLift, 0));
+	return HitchHookWorld(O);
+}
 
 static int HitchIndexOf(const std::vector<HitchMember>& M, const TruckState* S)
 {
@@ -126,6 +155,40 @@ static bool HitchCanTow(const std::vector<HitchMember>& M, size_t J)
 	return O.S && O.Sim && O.Spec && !O.Spec->IsTrailer && O.Spec->HasHook && HitchTrailerOf(M, J) < 0;
 }
 
+double HitchMass(const HitchMember& T)
+{
+	return T.S && T.Sim ? T.Sim->Spec().Mass - T.S->MassOff + T.S->Cargo : 0;
+}
+
+double HitchFrontLoad(const HitchMember& T)
+{
+	if (!T.S || !T.Sim) return 0;
+	const VehicleSpec& V = T.Sim->Spec();
+	const double Rear = V.HasRear2 ? (V.Rear.Z + V.Rear2.Z) / 2 : V.Rear.Z;
+	const double Base = Rear - V.Front.Z;
+	const double Share = Base > 1e-6 ? HitchClamp((Rear - T.Sim->Kit().Com.z) / Base, 0, 1) : 0.5;
+	return HitchMass(T) * Share;
+}
+
+std::string HitchWhyNot(const std::vector<HitchMember>& M, size_t I, size_t J)
+{
+	if (I >= M.size() || J >= M.size() || !M[J].Spec) return "";
+	const HitchSpec& Tug = *M[J].Spec;
+	char Buf[160];
+	const double Kg = HitchMass(M[I]);
+	if (Tug.Rating > 0 && Kg > Tug.Rating)
+	{
+		std::snprintf(Buf, sizeof Buf, "Too heavy for her drawbar (%.1f t; it's rated for %.1f t).", Kg / 1000, Tug.Rating / 1000);
+		return Buf;
+	}
+	if (M[I].Spec && M[I].Spec->OnUnderlift && Tug.UnderliftCapacity > 0 && HitchFrontLoad(M[I]) > Tug.UnderliftCapacity)
+	{
+		std::snprintf(Buf, sizeof Buf, "Too heavy for her underlift (%.1f t on her front; it lifts %.1f t).", HitchFrontLoad(M[I]) / 1000, Tug.UnderliftCapacity / 1000);
+		return Buf;
+	}
+	return "";
+}
+
 // How far truck j's hook is from trailer i's coupling: across the ground, and up or down (ball); or
 // how far off the bar's length it is (bar), and whether it is ahead of her.
 struct HitchGap
@@ -135,7 +198,7 @@ struct HitchGap
 
 static HitchGap HitchGapTo(const HitchMember& T, const HitchMember& O)
 {
-	const V3 Head = HitchHeadWorld(T), Hook = HitchHookWorld(O);
+	const V3 Head = HitchHeadWorld(T), Hook = HitchHookFor(T, O);
 	HitchGap G;
 	const V3 D = Hook - Head;
 	if (T.Spec->Ball)
@@ -162,7 +225,7 @@ static void HitchCouple(HitchMember& T, const HitchMember& O)
 	HitchState& H = *T.H;
 	H.Tug = O.S;
 	H.Unhitched = false;
-	const V3 Head = HitchHeadWorld(T), Hook = HitchHookWorld(O);
+	const V3 Head = HitchHeadWorld(T), Hook = HitchHookFor(T, O);
 	// (Where the head is now, less where it will sit: it slides home from here. On a bar, how much
 	// longer or shorter than the bar the gap is, in Slide.x.)
 	H.Slide = T.Spec->Ball ? Head - Hook : V3((Hook - Head).Length() - T.Spec->Bar, 0, 0);
@@ -185,6 +248,12 @@ void HitchTick(std::vector<HitchMember>& M, double Dt)
 			H.Tug = nullptr;
 			H.Slide = V3();
 			T.S->Handbrake = true;
+		}
+		// (V5: a truck on a tug's underlift or winch bar is only a trailer while she is on it.)
+		if (Sp.Towed && !H.Tug)
+		{
+			H.IsTowed = false;
+			continue;
 		}
 		if (H.Tug)
 		{
@@ -211,7 +280,7 @@ void HitchTick(std::vector<HitchMember>& M, double Dt)
 				bool Near = false;
 				for (size_t j = 0; j < M.size(); j++)
 				{
-					if (j == i || !HitchCanTow(M, j)) continue;
+					if (j == i || !HitchCanTow(M, j) || !HitchWhyNot(M, i, j).empty()) continue;
 					const HitchGap G = HitchGapTo(T, M[j]);
 					if (G.Across < Sp.Reach + Sp.Clear) Near = true;
 					const V3& V = M[j].S->Vel;
@@ -229,7 +298,9 @@ void HitchTick(std::vector<HitchMember>& M, double Dt)
 		if (Now >= 0)
 		{
 			const TruckState& G = *M[size_t(Now)].S;
-			T.S->Brake = std::max(G.Brake, HitchTugHandbrake(G) ? 1.0 : 0.0);
+			// (An air line to her brakes, V5's kit, bites harder for the same pedal.)
+			const double Gain = M[size_t(Now)].Spec ? M[size_t(Now)].Spec->TrailerBrake : 1.0;
+			T.S->Brake = std::max(std::min(1.0, G.Brake * Gain), HitchTugHandbrake(G) ? 1.0 : 0.0);
 			T.S->Handbrake = false;
 			H.Hand = false;
 		}
@@ -248,14 +319,25 @@ void HitchTick(std::vector<HitchMember>& M, double Dt)
 static V3 HitchCouplingForce(const HitchMember& T, const HitchMember& O, V3& OnTrailer, V3& OnTug)
 {
 	const HitchSpec& Sp = *T.Spec;
-	const V3 A = HitchHeadWorld(T), B = HitchHookWorld(O);
+	const V3 A = HitchHeadWorld(T), B = HitchHookFor(T, O);
 	const V3 Va = HitchVelocityAt(*T.S, A), Vb = HitchVelocityAt(*O.S, B);
 	OnTrailer = A;
 	OnTug = B;
+	// (D5) A worn towing eye's play: the coupling takes no load until it is taken up, then clunks
+	// (Sim/Fix/MachineRules.h CouplingPlay; nothing on a sound one).
+	const double Play = DeadIronFix::Machine::CouplingPlay(*T.S) - DeadIronFix::Machine::SoundPlay;
 	if (Sp.Ball)
 	{
 		// The head held on the ball (as it slides home) by a stiff spring and damper, every way.
-		V3 F = (B + T.H->Slide - A) * Sp.Stiffness + (Vb - Va) * Sp.Damping;
+		V3 Gap = B + T.H->Slide - A;
+		if (Play > 0)
+		{
+			const double G = Gap.Length();
+			if (G <= Play) return V3();
+			if ((Vb - Va).Length() > 0.3) T.S->Events |= EvClunk;
+			Gap = Gap * ((G - Play) / G);
+		}
+		V3 F = Gap * Sp.Stiffness + (Vb - Va) * Sp.Damping;
 		const double L = F.Length();
 		if (L > Sp.Most) F = F * (Sp.Most / L);
 		return F;
@@ -264,7 +346,14 @@ static V3 HitchCouplingForce(const HitchMember& T, const HitchMember& O, V3& OnT
 	const V3 D = B - A;
 	const double Len = D.Length() > 0 ? D.Length() : 1;
 	const double Closing = (Vb - Va).Dot(D) / Len;
-	const double f = HitchClamp(Sp.Stiffness * (Len - (Sp.Bar + T.H->Slide.x)) + Sp.Damping * Closing, -Sp.Most, Sp.Most) / Len;
+	double Stretch = Len - (Sp.Bar + T.H->Slide.x);
+	if (Play > 0)
+	{
+		if (std::fabs(Stretch) <= Play) return V3();
+		if (std::fabs(Closing) > 0.3) T.S->Events |= EvClunk;
+		Stretch -= Stretch > 0 ? Play : -Play;
+	}
+	const double f = HitchClamp(Sp.Stiffness * Stretch + Sp.Damping * Closing, -Sp.Most, Sp.Most) / Len;
 	return D * f;
 }
 
@@ -364,7 +453,7 @@ bool HitchToggle(std::vector<HitchMember>& M, size_t I)
 	double BestD = T.Spec->Reach;
 	for (size_t j = 0; j < M.size(); j++)
 	{
-		if (j == I || !HitchCanTow(M, j)) continue;
+		if (j == I || !HitchCanTow(M, j) || !HitchWhyNot(M, I, j).empty()) continue;
 		const HitchGap G = HitchGapTo(T, M[j]);
 		if (std::fabs(G.Up) > T.Spec->Lift || G.Across >= BestD) continue;
 		Best = int(j);
@@ -373,5 +462,87 @@ bool HitchToggle(std::vector<HitchMember>& M, size_t I)
 	if (Best < 0) return false;
 	HitchCouple(T, M[size_t(Best)]);
 	return true;
+}
+// ---- (V5) towing a truck ----
+
+HitchSpec TowSpecFor(const Json& Tuning, const HitchSpec& Tug, bool OnUnderlift)
+{
+	HitchSpec S;
+	S.IsTrailer = true;
+	S.Towed = true;
+	S.OnUnderlift = OnUnderlift;
+	// Her coupling: the middle of her front tow points (one, if she has only one).
+	V3 A, B;
+	bool HasA = false, HasB = false;
+	if (const Json* Tp = Tuning.Get("towPoints"))
+	{
+		if (const Json* F = Tp->Get("front"); F && F->IsArray()) A = HitchVec(F), HasA = true;
+		if (const Json* F = Tp->Get("frontLeft"); F && F->IsArray()) B = HitchVec(F), HasB = true;
+	}
+	S.Pivot = HasA && HasB ? (A + B) * 0.5 : HasA ? A : B;
+	S.Ball = OnUnderlift;
+	S.Bar = OnUnderlift ? 0 : Tug.WinchBar;
+	// (By hand only: nearness never puts a truck on.)
+	S.Reach = 2.5;
+	S.Lift = 1.2;
+	S.Stiffness = OnUnderlift ? 6e5 : 4e5;
+	S.Damping = OnUnderlift ? 6e4 : 4e4;
+	S.Settle = OnUnderlift ? 0.25 : 0.4;
+	S.Clear = 0;
+	return S;
+}
+
+std::string TowToggle(std::vector<HitchMember>& M, size_t I, const Json& Tuning)
+{
+	if (I >= M.size() || !M[I].S || !M[I].Sim || !M[I].H) return "She can't be towed.";
+	HitchMember& T = M[I];
+	HitchState& H = *T.H;
+	if (H.IsTowed && H.Tug)
+	{
+		// Let go: set down, her handbrake on.
+		H.Tug = nullptr;
+		H.Slide = V3();
+		H.IsTowed = false;
+		T.S->Handbrake = true;
+		T.S->Brake = 0;
+		T.S->Events |= EvClunk;
+		return "";
+	}
+	if (T.Spec && T.Spec->IsTrailer && !T.Spec->Towed) return "She's a trailer: couple her at her drawbar.";
+	if (T.Sim->Spec().Tracked) return "Not a tracked machine.";
+	// The nearest tug's underlift or winch bar within reach of her front, facing her way.
+	int Best = -1;
+	bool BestLift = false;
+	double BestD = 1e9;
+	std::string Why = "No underlift or winch bar close enough to her front.";
+	for (size_t j = 0; j < M.size(); j++)
+	{
+		if (j == I || !HitchCanTow(M, j) || !(M[j].Spec->HasUnderlift || M[j].Spec->HasWinchBar)) continue;
+		for (int Lift = 1; Lift >= 0; Lift--)
+		{
+			if (Lift ? !M[j].Spec->HasUnderlift : !M[j].Spec->HasWinchBar) continue;
+			HitchSpec Try = TowSpecFor(Tuning, *M[j].Spec, Lift != 0);
+			const HitchSpec* Was = T.Spec;
+			T.Spec = &Try;
+			const HitchGap G = HitchGapTo(T, M[j]);
+			const std::string No = HitchWhyNot(M, I, j);
+			T.Spec = Was;
+			if (G.Across > Try.Reach || G.Ahead < 0.64 || G.Across >= BestD) continue;
+			if (!No.empty())
+			{
+				Why = No;
+				continue;
+			}
+			Best = int(j);
+			BestLift = Lift != 0;
+			BestD = G.Across;
+		}
+	}
+	if (Best < 0) return Why;
+	H.Towed = TowSpecFor(Tuning, *M[size_t(Best)].Spec, BestLift);
+	H.IsTowed = true;
+	T.Spec = &H.Towed;
+	HitchCouple(T, M[size_t(Best)]);
+	return "";
 }
 } // namespace DeadIronSim

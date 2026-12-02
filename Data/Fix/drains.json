@@ -1,0 +1,99 @@
+{
+ "_note": "Where each kind's oil runs out of her sump (its plug out) and her radiator's drain tap is, in the design frame of works.json (metres; x right, y up from the ground, -z forward). Written by Tools/vehicles/drains.py; read by Fix/UDIFixSubsystem (Docs/Fix.md \"Oil changes and coolant flushes\").",
+ "carrier": {
+  "sumpPlug": [
+   0.0859,
+   0.785,
+   -1.7604
+  ],
+  "radiatorTap": [
+   -0.38,
+   1.03,
+   -3.011
+  ]
+ },
+ "colossus": {
+  "sumpPlug": [
+   0.04,
+   1.135,
+   -1.8414
+  ],
+  "radiatorTap": [
+   -0.46,
+   1.23,
+   -3.57
+  ]
+ },
+ "drover": {
+  "sumpPlug": [
+   0.11,
+   0.585,
+   -1.64
+  ],
+  "radiatorTap": [
+   -0.46,
+   0.67,
+   -3.08
+  ]
+ },
+ "ranger": {
+  "sumpPlug": [
+   0.0859,
+   0.785,
+   -1.7604
+  ],
+  "radiatorTap": [
+   -0.38,
+   1.03,
+   -3.011
+  ]
+ },
+ "scout": {
+  "sumpPlug": [
+   0.04,
+   0.445,
+   -0.8438
+  ],
+  "radiatorTap": [
+   -0.26,
+   0.59,
+   -1.6245
+  ]
+ },
+ "surveyor": {
+  "sumpPlug": [
+   0.0859,
+   0.785,
+   -1.7604
+  ],
+  "radiatorTap": [
+   -0.38,
+   1.03,
+   -3.011
+  ]
+ },
+ "thane": {
+  "sumpPlug": [
+   -0.15,
+   0.535,
+   2.4
+  ],
+  "radiatorTap": [
+   0.56,
+   1.18,
+   2.75
+  ]
+ },
+ "wayfarer": {
+  "sumpPlug": [
+   0.04,
+   0.405,
+   -1.0778
+  ],
+  "radiatorTap": [
+   -0.38,
+   0.59,
+   -1.97
+  ]
+ }
+}

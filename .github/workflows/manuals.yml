@@ -1,0 +1,15 @@
+name: Manuals
+# The workshop manuals on the shed's shelf (Docs/Manuals.md): every book made is on the shelf's list with
+# all its page pictures, none calls the vehicle "she" or "her" or has a price, and the shed stands a book for
+# each. SimTest/Manuals (in the SimTest workflow) reads every book as the game does.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  manuals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the manuals
+        run: python3 Tools/manual/check_manuals.py

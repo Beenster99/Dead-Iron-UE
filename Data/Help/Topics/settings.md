@@ -4,8 +4,8 @@ title: Settings
 section: Getting started
 order: 6
 keys: F1, Enter, Delete, Middle mouse
-keywords: settings, options, graphics, quality, resolution, fps, frame rate, 60, upscaling, dlss, tsr, brightness, fov, field of view, sound, volume, gameplay, date, time, day length, weather, preset, fog, rain, storm, controller, keys, key bindings, rebind, mouse, sensitivity, invert, steering, dead zone, driving view, cab view, profile, name, colour, draw distance, view distance, pop-in, debug, money, purse, reputation, rep, testing
-covers: Docs/Menus.md
+keywords: settings, options, graphics, quality, resolution, fps, frame rate, 60, upscaling, dlss, tsr, brightness, fov, field of view, sound, volume, gameplay, date, time, day length, weather, preset, fog, rain, storm, controller, keys, key bindings, rebind, mouse, sensitivity, invert, steering, dead zone, driving view, cab view, profile, name, colour, draw distance, view distance, pop-in, stutter, judder, smooth, tearing, vsync, debug, money, purse, reputation, rep, testing
+covers: Docs/Menus.md, Docs/Smooth.md
 ---
 **Settings** is on the title and on the **Esc** menu. Every change is kept and takes effect at once.
 
@@ -13,7 +13,7 @@ Pick a row with **Up** / **Down** or the mouse, change it with **Left** / **Righ
 
 ## Graphics
 
-- **Display**: window mode, resolution, which screen, VSync, a frame rate limit, HDR, brightness, **field of view**, and the frame rate counter.
+- **Display**: window mode, resolution, which screen, VSync, a frame rate limit, HDR, brightness, **field of view**, and the frame rate counter. If driving looks uneven at speed while the frame rate holds steady, turn **VSync** on (or set the limit to your screen's rate): without G-Sync or FreeSync, frames that don't match the screen are shown for uneven lengths of time.
 - **Upscaling**: the upscaler (Unreal's TSR, or NVIDIA DLSS when it's in the build), the render resolution, and **Hold 60 fps**: where the game would drop below 60 frames a second it draws fewer pixels for a moment instead.
 - **Quality**: a preset (Low to Cinematic, or Performance: High without Lumen's lighting) and each part on its own: shadows, textures, texture filtering, **draw distance** (50% to 150%: how far away plants, props and the trees' full detail are drawn; above 100% costs frames in the forest), shading, lighting, reflections, effects, foliage, fog, clouds, ambient occlusion, character shadows.
 - **Post-processing**: bloom, motion blur, depth of field, lens flares, chromatic aberration, film grain, vignette.
@@ -33,7 +33,7 @@ The time and the weather. On the title they are for your next **New Game**; in a
 | **Start date** / **Date** | Day, month and year: the sun, the moon, the season and the leaves follow it. **Reset** goes back to 7 September 2026 |
 | **Start time** / **Time of day** | Drag for any hour; Left / Right steps half an hour |
 | **Day/night cycle** | Off: the sun stays where it is |
-| **Day length** | Real time for a whole day, 10 minutes to 24 hours (Dead Iron's is 30 minutes) |
+| **Day length** | Real time for a whole day, 10 minutes to 24 hours. The game starts on **24 hours (real time)**; Dead Iron's own is 30 minutes |
 | **Weather** | **Changes by itself** (changeable, settled or wet: the forecast is on the yard radio), or one sky held: dry, showers, steady rain, heavy rain, thunderstorm or fog |
 | **Hints and prompts** | The box above the tools that says which key or button does what, shown in the controls you touched last (keyboard, Xbox or PlayStation pad). On by default; off hides it |
 

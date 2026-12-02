@@ -1,6 +1,8 @@
 #include "Shed/DIShedLights.h"
 
 #include "Components/LightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -8,6 +10,8 @@
 
 const FName ADIShedLights::SwitchTag(TEXT("DILightSwitch"));
 const FName ADIShedLights::LampTag(TEXT("DIShedLamp"));
+const FName ADIShedLights::FittingTag(TEXT("DIShedLampFitting"));
+const FName ADIShedLights::LensSlot(TEXT("led_white"));
 
 ADIShedLights::ADIShedLights()
 {
@@ -43,9 +47,24 @@ void ADIShedLights::OnRep_On() { Apply(); }
 
 void ADIShedLights::Apply()
 {
-	int32 N = 0;
+	int32 N = 0, Lenses = 0;
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
+		if (It->ActorHasTag(FittingTag))
+		{
+			TArray<UStaticMeshComponent*> Meshes;
+			It->GetComponents<UStaticMeshComponent>(Meshes);
+			for (UStaticMeshComponent* M : Meshes)
+			{
+				const int32 Slot = M->GetMaterialIndex(LensSlot);
+				if (Slot == INDEX_NONE) continue;
+				if (UMaterialInstanceDynamic* Mid = M->CreateDynamicMaterialInstance(Slot))
+				{
+					Mid->SetScalarParameterValue(TEXT("Glow"), bOn ? LensGlowOn : LensGlowOff);
+					++Lenses;
+				}
+			}
+		}
 		if (!It->ActorHasTag(LampTag)) continue;
 		TArray<ULightComponent*> Lights;
 		It->GetComponents<ULightComponent>(Lights);
@@ -55,7 +74,7 @@ void ADIShedLights::Apply()
 			++N;
 		}
 	}
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: the lights %s (%d lamps)"), bOn ? TEXT("on") : TEXT("off"), N);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shed: the lights %s (%d lamps, %d lenses)"), bOn ? TEXT("on") : TEXT("off"), N, Lenses);
 }
 
 void ADIShedLights::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

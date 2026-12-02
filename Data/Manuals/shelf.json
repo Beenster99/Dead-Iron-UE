@@ -1,0 +1,74 @@
+{
+ "books": [
+  {
+   "kind": "scout",
+   "name": "Lochaber Scout",
+   "pages": 196,
+   "trailer": false,
+   "cloth": "#23372d"
+  },
+  {
+   "kind": "wayfarer",
+   "name": "Kintail Wayfarer",
+   "pages": 184,
+   "trailer": false,
+   "cloth": "#5a2a22"
+  },
+  {
+   "kind": "ranger",
+   "name": "Tarbert Ranger",
+   "pages": 184,
+   "trailer": false,
+   "cloth": "#24344a"
+  },
+  {
+   "kind": "carrier",
+   "name": "Lomond Carrier",
+   "pages": 186,
+   "trailer": false,
+   "cloth": "#4a3f24"
+  },
+  {
+   "kind": "surveyor",
+   "name": "Carrick Surveyor",
+   "pages": 186,
+   "trailer": false,
+   "cloth": "#3b2a44"
+  },
+  {
+   "kind": "drover",
+   "name": "Wetherby Drover",
+   "pages": 186,
+   "trailer": false,
+   "cloth": "#2d4a46"
+  },
+  {
+   "kind": "colossus",
+   "name": "Strathmore Colossus",
+   "pages": 183,
+   "trailer": false,
+   "cloth": "#4f4f4a"
+  },
+  {
+   "kind": "thane",
+   "name": "Torridon Thane",
+   "pages": 52,
+   "trailer": false,
+   "cloth": "#5b3a1e"
+  },
+  {
+   "kind": "boxtrailer",
+   "name": "Kilbrannan box trailer",
+   "pages": 43,
+   "trailer": true,
+   "cloth": "#23372d"
+  },
+  {
+   "kind": "sixty",
+   "name": "Cromarty Sixty",
+   "pages": 23,
+   "trailer": true,
+   "cloth": "#5a2a22"
+  }
+ ]
+}

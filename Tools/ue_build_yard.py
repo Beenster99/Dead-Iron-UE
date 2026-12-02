@@ -185,8 +185,10 @@ def build():
     PAD_TOP = 5.0
     block("Pad", (0.0, 0.0, on(-20.0, (1, 1, PAD_TOP + 20.0))), (6000.0, 4000.0, PAD_TOP + 20.0), mats["concrete"], folder="Yard/Ground")
 
-    # Barn: 24 x 12 m, 6 m to the eaves, open to the south, at the pad's north edge.
-    bx, by, bw, bd, bh, t = 0.0, 1300.0, 2400.0, 1200.0, 600.0, 30.0
+    # Barn: 24 x 12 m, 7 m to the eaves, open to the south, at the pad's north edge. (6 m until 2026-12-01:
+    # the person had the roof and walls lifted a metre for the hanging pendants over the hoist's bridge;
+    # Tools/shed/make_shed_models.py RAISE, Data/Shed/layout.json's estate shell the same.)
+    bx, by, bw, bd, bh, t = 0.0, 1300.0, 2400.0, 1200.0, 700.0, 30.0
     # Back wall runs 2 cm past the side walls at each end, and the side walls run 2 cm into it, so no
     # two faces end in the same plane.
     block("Barn back", (bx, by + bd / 2.0 - t / 2.0, on(PAD_TOP, (1, 1, bh))), (bw + 4.0, t, bh), mats["wall"], folder="Yard/Barn")

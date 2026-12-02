@@ -1,0 +1,152 @@
+{
+ "kind": "boxtrailer",
+ "source": "Tools/vehicle_upgrades/upgrades.py",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 150,
+ "points": [
+  {
+   "id": "front",
+   "type": "front",
+   "label": "front bumper",
+   "at": [
+    0.0,
+    0.5525,
+    2.782
+   ],
+   "size": [
+    1.14,
+    0.8,
+    0.5
+   ],
+   "strengthKg": 60
+  },
+  {
+   "id": "roof",
+   "type": "roof",
+   "label": "roof",
+   "at": [
+    0.0,
+    2.016,
+    0.0
+   ],
+   "size": [
+    1.544,
+    0.6,
+    3.15
+   ],
+   "strengthKg": 100
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "bed",
+   "at": [
+    0.0,
+    0.64,
+    0.0
+   ],
+   "size": [
+    1.2,
+    2.0,
+    2.9
+   ],
+   "strengthKg": 800
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    0.735,
+    -1.55
+   ],
+   "size": [
+    1.5,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 100
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.485,
+    0.0
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 100
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0.0,
+    0.4124,
+    0.4
+   ],
+   "size": [
+    1.36,
+    0.3,
+    0.766
+   ],
+   "strengthKg": 250
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0.0,
+    0.4124,
+    -0.4
+   ],
+   "size": [
+    1.36,
+    0.3,
+    0.766
+   ],
+   "strengthKg": 250
+  },
+  {
+   "id": "wheels0",
+   "type": "wheel",
+   "label": "front wheels",
+   "at": [
+    0.0,
+    0.3,
+    0.4
+   ],
+   "size": [
+    0.515,
+    0.66,
+    0.66
+   ],
+   "strengthKg": 250
+  },
+  {
+   "id": "wheels1",
+   "type": "wheel",
+   "label": "rear wheels",
+   "at": [
+    0.0,
+    0.3,
+    -0.4
+   ],
+   "size": [
+    0.515,
+    0.66,
+    0.66
+   ],
+   "strengthKg": 250
+  }
+ ]
+}

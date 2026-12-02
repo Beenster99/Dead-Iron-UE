@@ -22,6 +22,13 @@ struct CabControl
 	std::string Label;  // what it is, as Dead Iron's cab names it
 	V3 At;              // where it is clicked (a switch's face, a lever's knob mid-throw)
 	double Reach = 0.05; // how far off it a look still takes it (m)
+	// A lever as it stands now (Sim/Dash/Levers LiveLever): its shaft from Base (the pivot) to At (the
+	// knob, where it is now), and a look within Reach of any of it takes it. Off: a point, as read.
+	bool bShaft = false;
+	V3 Base;
+	// Worked by feel: down out of sight of an eye out of a hatch (the Thane's steering levers, inside her
+	// hull under her driver's head), picked and reached as any other but not seen (SimTest/Cab).
+	bool bByFeel = false;
 };
 
 // Her steering wheel as Dead Iron draws it (controls/Wheel.ts: a torus in its own x-y plane, turned
@@ -50,6 +57,13 @@ struct CabSeat
 // Every kind's seat in the file's text (a kind with none, a trailer, is left out). False if it doesn't parse.
 bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out);
 bool ReadCabsFile(const std::string& Path, std::map<std::string, CabSeat>& Out, std::string* Error = nullptr);
+
+// Her doors from a seat (the person, 1 Dec 2026: "In first person I should be able to L Click the door
+// when I am in the driver seat to open or close it"; Docs/CabDoors.md): a look from the eye that meets
+// one of her doors (a hinged part drawn as a door) first, no further than this (m), is a left click on
+// it away from opening or shutting it. The truck (Vehicle/DITruck CabDoorFrame) picks it on her real
+// meshes; SimTest/Doors checks every kind's doors are met so from her seats.
+constexpr double CabDoorReach = 1.5;
 
 // The control looked at along a ray from From in the unit direction Dir: the one whose point the
 // ray passes nearest, within its reach, ahead and no further than MaxDist (m). Null for none.

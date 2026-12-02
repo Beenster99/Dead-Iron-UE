@@ -64,8 +64,12 @@ bool ADIGameMode::ShowsTitle() const
 	if (FParse::Param(FCommandLine::Get(), TEXT("DISpawnTest"))) return true;
 	// So does the start-and-drive check (Game/DIStartTest.h).
 	if (FParse::Param(FCommandLine::Get(), TEXT("DIStartTest"))) return true;
+	// And the axle stand check, which is the same player (Game/DIStartTest.h).
+	if (FParse::Param(FCommandLine::Get(), TEXT("DIStandTest"))) return true;
 	// So does the controller check, which works the title with the pad (Pad/DIPadTest.h).
 	if (FParse::Param(FCommandLine::Get(), TEXT("DIPadTest"))) return true;
+	// The loading check starts the game as a player does, at the title (UI/DILoadingScreen.h).
+	if (FParse::Param(FCommandLine::Get(), TEXT("DILoadTest"))) return true;
 	// The menus' hands-off check (UI/DIMenus.h) starts at the title.
 	{
 		FString Steps;

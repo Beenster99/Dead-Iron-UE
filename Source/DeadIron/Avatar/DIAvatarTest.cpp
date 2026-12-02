@@ -22,6 +22,20 @@
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 
+namespace
+{
+// What of a player's character throws a shadow without being drawn: only his avatar's whole body may (his
+// own shadow while he sees through his eyes). 0.7.1: the old stand-in's shadow stood at a truck's door.
+FString StrayShadows(const AActor* Who, const UDIAvatarComponent* A)
+{
+	TArray<FString> Names;
+	TInlineComponentArray<UPrimitiveComponent*> Prims(Who);
+	for (const UPrimitiveComponent* P : Prims)
+		if (P && P->IsRegistered() && P->CastShadow && P->bCastHiddenShadow && !P->IsVisible() && P != A->BodyMesh()) Names.Add(P->GetName());
+	return FString::Join(Names, TEXT(", "));
+}
+} // namespace
+
 ADIAvatarTest::ADIAvatarTest()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -127,6 +141,7 @@ void ADIAvatarTest::Tick(float DeltaSeconds)
 		if (!A->IsFirstPerson()) return Fail(TEXT("avatar:stand"), TEXT("not seen from his own eyes in his own view"));
 		if (!A->SelfMesh()->IsVisible() || A->BodyMesh()->IsVisible()) return Fail(TEXT("avatar:stand"), TEXT("his own view draws the wrong copy"));
 		if (!A->BodyMesh()->bCastHiddenShadow) return Fail(TEXT("avatar:stand"), TEXT("no shadow of his own"));
+		if (const FString Stray = StrayShadows(M, A); !Stray.IsEmpty()) return Fail(TEXT("avatar:stand"), FString::Printf(TEXT("a shadow from what isn't drawn: %s"), *Stray));
 		// (Measured looking level, before the look down for the picture: build 8 measured it again looking
 		// down, where his eye rightly goes forward over his toes.)
 		const FVector Off = Eyes ? A->BodyFrame().GetRotation().UnrotateVector(A->WorldEye() - Eyes->GetComponentLocation()) : FVector(999.0);
@@ -249,6 +264,7 @@ void ADIAvatarTest::Tick(float DeltaSeconds)
 		const double EyeOff = (A->WorldEye() - SeatEye).Size();
 		if (EyeOff > 2.0) return Fail(TEXT("avatar:seat"), FString::Printf(TEXT("his eye %.1f cm from her seat's"), EyeOff));
 		if (!A->BodyMesh()->IsVisible() && !A->SelfMesh()->IsVisible()) return Fail(TEXT("avatar:seat"), TEXT("not drawn in her seat"));
+		if (const FString Stray = StrayShadows(M, A); !Stray.IsEmpty()) return Fail(TEXT("avatar:seat"), FString::Printf(TEXT("a shadow at her door from what isn't drawn: %s"), *Stray));
 		for (int32 H = 0; H < 2; ++H)
 			if (P.HandMiss[H] > 3.0)
 				return Fail(TEXT("avatar:seat"), FString::Printf(TEXT("his %s hand %.1f cm off the wheel"), H ? TEXT("right") : TEXT("left"), P.HandMiss[H]));

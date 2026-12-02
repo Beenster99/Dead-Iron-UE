@@ -28,6 +28,9 @@ struct FDIWorkDraw
 	float Voxel = 3.f;
 	FLinearColor PaintColor = FLinearColor(0.6f, 0.1f, 0.1f);
 	float PaintRough = 0.2f, PaintMetal = 0.f;
+	// Whether the map is full of blast, primer, paint on top (the job finished it: the fine mask,
+	// DIWorkPaint, takes that layer all over the part).
+	bool bFull[3] = {false, false, false};
 };
 
 class FDIWorkMaps
@@ -59,8 +62,9 @@ public:
 	bool HostIsDone(FName Part, const DeadIronWorkshop::Job& J) const;
 	void HostSetDone(FName Part, const DeadIronWorkshop::Job& J);
 	void HostClearDone(FName Part);
-	// The share of a part's map that finishes it as a whole.
-	static constexpr double FinishShare = 0.9;
+	// The share of a part's map that finishes it as a whole (blasting 0.8, the rest 0.9:
+	// DeadIronWorkshop::AutoDoneShare).
+	static double FinishShare(DeadIronWorkshop::EAct A) { return DeadIronWorkshop::AutoDoneShare(A); }
 
 private:
 	struct FEntry

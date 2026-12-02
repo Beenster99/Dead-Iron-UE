@@ -19,3 +19,40 @@ both into /Game/Workshop/Sounds.
 
 The jack's sounds are made from Dead Iron's CC0 recordings (pump-C, ratchet-A, squeal-A, spray-B) by
 Tools/workshop/make_jack_sounds.py: slowed, filtered and laid together.
+
+The torque wrench's beep (torque_beep_0.wav: two short piezo pips when the reading reaches the set
+torque) is synthesised by Tools/workshop/make_torque_sounds.py; no recording.
+
+The parts book's telephone (telephone_ring_0.wav: the handset's click, the old British ringing tone
+twice and the far end picking up, as heard in the earpiece) is synthesised by
+Tools/shop/make_shop_sounds.py; no recording.
+
+A part put down or dropped (metal_drop_0..3.wav: a steel part landing on concrete, its ring, a bounce
+and a rattle) is made by Tools/workshop/make_drop_sounds.py from Dead Iron's CC0 hit-A and clink-A
+recordings, with a synthesised plate ring.
+
+The special machines' fault sounds (fault-finding stage D5), each an extra layer over her own sounds
+while the fault is there, made from Dead Iron's CC0 tool recordings by Tools/fix/make_machine_sounds.py:
+
+| File | For |
+|---|---|
+| sprocket_clack_0..1.wav | a worn sprocket: the track jumping a tooth under a hard pull |
+| coupling_clunk_0..1.wav | a worn towing eye: the drawbar's play taken up pulling away or stopping |
+| winch_squeal_0.wav | a slipping winch safety clutch |
+| air_hiss_0.wav | a split air line palm coupling, with her engine running (loops) |
+| cable_ping_0.wav | a frayed winch cable: a strand going under load |
+
+The penetrating oil can (oil_squirt_on_0.wav: the actuator pressed and the spray catching;
+oil_squirt_0.wav: the spray through its straw, looped while held; oil_squirt_off_0.wav: let go) is
+synthesised by Tools/workshop/make_oil_sounds.py; no recording.
+
+The pressure washer's sounds (Docs/Washer.md), each a layer of its own, made from Dead Iron's CC0 spray-B,
+spin-A, pump-C and clink-A recordings by Tools/washer/make_washer_sounds.py:
+
+| File | For |
+|---|---|
+| washer_motor_0.wav | its motor and pump running while the trigger is held (loops) |
+| washer_jet_0.wav | the jet's hiss leaving the nozzle (loops) |
+| washer_splash_0.wav | the jet drumming on her where it hits (loops) |
+| washer_start_0.wav | the trigger squeezed: the gun's click, the motor starting |
+| washer_stop_0.wav | the trigger let go: the motor winding down, the pressure let off |

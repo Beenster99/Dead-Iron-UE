@@ -52,7 +52,8 @@ struct FDigOp
 		Press = 0, // a tyre pressed to `Code` steps at (Xc, Zc) cm
 		Dig = 1,   // a spadeful out at (Xc, Zc); `Code` its depth in steps
 		Fill = 2,  // a spadeful in at (Xc, Zc); `Code` its depth in steps
-		Forget = 3 // tile `Key` went back to surveyed ground
+		Forget = 3, // tile `Key` went back to surveyed ground
+		Level = 4   // a dozer blade's pass at (Xc, Zc): ruts filled and berms cut to the surveyed ground within `Code` cm
 	};
 	EKind Kind = EKind::Press;
 	int32_t Xc = 0;
@@ -112,6 +113,13 @@ public:
 	/** A shovel's stroke at (x, z): `bFill` false takes a spadeful out (berm first), true drops one in (hollow first). */
 	void Spade(double X, double Z, bool bFill);
 
+	/**
+	 * A dozer blade's pass (Docs/VehicleUpgrades.md, V5): within `Radius` m of (x, z) the ruts are filled and
+	 * the mud pushed up beside them cut, back to the surveyed ground. Only where wheels have been (no tile is
+	 * made). Returns whether anything changed (recorded in `Outbox` if so).
+	 */
+	bool Level(double X, double Z, double Radius) override;
+
 	// ---- Replaying (client) --------------------------------------------------------------------
 
 	/** Replays one op from the host's `Outbox`. Returns whether the map changed. */
@@ -165,6 +173,7 @@ private:
 	int Change(int I, int J) const;
 	bool ApplyPress(int32_t Xc, int32_t Zc, int Units);
 	bool ApplySpade(int32_t Xc, int32_t Zc, int Units, bool bFill);
+	bool ApplyLevel(int32_t Xc, int32_t Zc, int RadiusCm);
 	void Weather();
 	void Emit(const FDigOp& Op);
 

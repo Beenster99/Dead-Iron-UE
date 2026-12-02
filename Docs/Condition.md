@@ -40,7 +40,8 @@ part finish, so the sandblaster, primer and paint work on the same numbers.
   big flat panel dents.
 - **The workshop** (`Sim/Workshop/Finish.h`): `PartFinish` carries `Holes` and `Dents`. Blasting takes rust
   off and bares the chips with it; primer and paint cover the chips. Neither closes a hole nor takes out
-  a dent: holes wait for welding or a new panel, dents for a hammer and dolly (both still to come).
+  a dent: holes are closed by body filler (`Sim/Condition/Filler.h`) or steel plates welded over them
+  (`Sim/Weld`, Docs/Weld.md), or a new panel; dents by the hammer and dolly (Docs/Repair.md).
 
 ## Her frame and load bed
 

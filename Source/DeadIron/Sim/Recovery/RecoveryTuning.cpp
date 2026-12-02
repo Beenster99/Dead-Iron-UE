@@ -45,6 +45,27 @@ bool RecoverySpec::FromJson(const Json& J, std::string* Error)
 		Winch.Damping = W->Num("damping", Winch.Damping);
 		Winch.HookReach = W->Num("hookReach", Winch.HookReach);
 		Winch.Efficiency = W->Num("efficiency", Winch.Efficiency);
+		Winch.Electric = W->Num("electric", 0) > 0.5;
+		Winch.ElectricSpeed = W->Num("electricSpeed", Winch.ElectricSpeed);
+		Winch.Drain = W->Num("drain", Winch.Drain);
+		Winch.Tug = W->Str("drive") == "tug";
+		Winch.PonySpeed = W->Num("pony", 0);
+	}
+	HasRear = false;
+	SecondAtFront = false;
+	RearWinch = WinchSpec();
+	const Json* R = J.Get("rearWinch");
+	if (R && R->IsObject() && R->Num("on", 0) > 0.5 && !J.Bool("noWinch"))
+	{
+		HasRear = true;
+		SecondAtFront = R->Num("front", 0) > 0.5;
+		RearWinch.Has = true;
+		RearWinch.Fairlead = Vec(R->Get("fairlead"));
+		RearWinch.HookRest = Vec(R->Get("hookRest"));
+		RearWinch.MaxCable = R->Num("maxCable", 30);
+		RearWinch.Speed = R->Num("speed", RearWinch.Speed);
+		RearWinch.SpeedRpm = R->Num("speedRpm", RearWinch.SpeedRpm);
+		RearWinch.Pull = R->Num("pull", RearWinch.Pull);
 	}
 	TowPoints.clear();
 	// (Dead Iron's object keeps its keys in the order written; the JSON reader sorts them. Order matters only to which is offered first.)
@@ -63,6 +84,14 @@ const std::map<std::string, int>& KitTuning::KitOf(const std::string& Kind) cons
 {
 	const auto It = Loadout.find(Kind);
 	return It != Loadout.end() ? It->second : PerTruck;
+}
+
+bool KitTuning::Given(const std::string& Piece) const
+{
+	if (!DropNotGiven) return true;
+	for (const std::string& N : NotGiven)
+		if (N == Piece) return false;
+	return true;
 }
 
 bool KitTuning::FromJson(const Json& J, std::string* Error)
@@ -101,6 +130,10 @@ bool KitTuning::FromJson(const Json& J, std::string* Error)
 	PerTruck.clear();
 	if (const Json* P = J.Get("perTruck"))
 		for (const auto& KV : P->O) PerTruck[KV.first] = int(KV.second.N);
+	NotGiven.clear();
+	if (const Json* N = J.Get("notGiven"); N && N->IsArray())
+		for (const Json& V : N->A)
+			if (V.T == Json::Type::String) NotGiven.push_back(V.S);
 	Loadout.clear();
 	if (const Json* L = J.Get("loadout"))
 		for (const auto& Kind : L->O)

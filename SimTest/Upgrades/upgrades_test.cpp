@@ -20,7 +20,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 43, "forty upgrades, as the plan has, the press and the work lights that stood in the shed, and the generator");
+		SIMTEST_CHECK(C.All().size() == 38, "the plan's forty, the press, the work lights, two generators and the creeper, less the five dropped (engine crane, winch cable and motor: sold elsewhere; concrete floor, second bay: the shed has them) and the blast and paint rooms (gone 1 Dec 2026: blasting and painting anywhere in the shed)");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -65,7 +65,10 @@ int main()
 				if (const DeadIronSim::Json* I = Shed.second.Get("items"))
 					for (const DeadIronSim::Json& E : I->A)
 					{
-						const std::string Up = E.Str("upgrade");
+						// (An `instead_of` item stands in an upgrade's place until it's bought, the pit's plates: buying
+						// it takes them away, so that is what changes in the shed.)
+						const bool bInstead = E.Get("instead_of") != nullptr;
+						const std::string Up = bInstead ? E.Str("instead_of") : E.Str("upgrade");
 						bKnown = bKnown && C.Find(Up);
 						if (E.Get("prop")) WithProps.insert(Up);
 					}
@@ -74,7 +77,8 @@ int main()
 		bool bAll = true;
 		for (const FUpgrade& U : C.All())
 			// (The work lights are stood by Lights/DIWorkLightSubsystem when bought, not laid out as props.)
-			if (U.bBuilt && U.Id != "work_lights" && !WithProps.count(U.Id))
+			// (The trucks' CB sets hang in each cab: Director/DIDirectorSubsystem, shown once bought.)
+			if (U.bBuilt && U.Id != "work_lights" && U.Id != "truck_cb" && !WithProps.count(U.Id))
 			{
 				std::printf("    %s is on sale but has nothing in the shed\n", U.Id.c_str());
 				bAll = false;
@@ -96,19 +100,29 @@ int main()
 		SIMTEST_CHECK(!O.Add(C, "workbench"), "not twice");
 		SIMTEST_CHECK(O.CanBuy(C, "workbench", 10000, &Say) == EWhy::Owned, "owned already");
 		SIMTEST_CHECK(O.CanBuy(C, "tool_board", 10000, &Say) == EWhy::Ok, "the tool board once the bench is in");
-		SIMTEST_CHECK(O.CanBuy(C, "base_cb", 10000, &Say) == EWhy::NotYet, "a later stage's isn't on sale");
-		SIMTEST_CHECK(Say.find("CB") != std::string::npos, "and says when it comes");
+		SIMTEST_CHECK(O.CanBuy(C, "df_loop", 10000, &Say) == EWhy::Needs, "the direction-finding loop needs the base CB first");
 		SIMTEST_CHECK(!O.Add(C, "nonsense"), "an unknown id can't be added");
-		SIMTEST_CHECK(O.Add(C, "base_cb"), "a grant ignores the stage (the shop's or a test's)");
+		// (Every row of the plan is on sale now; one not built yet, in a catalogue of its own.)
+		FCatalogue Later;
+		std::string Err;
+		SIMTEST_CHECK(Later.ReadText(R"({"upgrades": [{"id": "later", "name": "Later thing", "group": "Fleet", "price": 100, "gives": "Something.", "stage": "c3", "needs": [], "built": false}]})", &Err),
+			("a catalogue with one still to come reads " + Err).c_str());
+		FOwned L;
+		SIMTEST_CHECK(L.CanBuy(Later, "later", 10000, &Say) == EWhy::NotYet, "one not built yet isn't on sale");
+		SIMTEST_CHECK(!Say.empty(), "and says when it comes");
+		SIMTEST_CHECK(L.Add(Later, "later"), "a grant ignores the stage (the shop's or a test's)");
 	}
 
 	SIMTEST_SECTION("What they give");
 	{
 		// Nothing on sale is only for looks: each keeps kit to hand, speeds a job, has a use or lights the shed.
 		for (const FUpgrade& U : C.All())
-			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there.)
-			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator")
-				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight, (U.Id + " does something").c_str());
+			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there;
+			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md; the welder and the field generator are Weld's: Docs/Weld.md;
+			// the wash bay's pressure washer is Washer's: Docs/Washer.md.)
+			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper" && U.Id != "welder" &&
+				U.Id != "field_generator" && U.Id != "wash_bay")
+				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds || U.bFirm || !U.Unlocks.empty(), (U.Id + " does something").c_str());
 	}
 	{
 		FOwned O;

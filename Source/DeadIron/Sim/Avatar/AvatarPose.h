@@ -32,6 +32,17 @@ struct FHandTarget
 	V3 Fingers = V3(1, 0, 0);
 	V3 Palm = V3(0, 0, -1);
 	double Grip = 0.8;
+	// A handle to close round (Docs/Avatar.md "Tool grips"; 0 Half: none, the fingers closed by Grip). Its
+	// cross-section is a rounded rectangle about Mid, square to Along (the way the hand's thumb side lies
+	// along it): Half deep under the palm (Palm faces into it), Wide across, its corners Round (a round
+	// handle: all three its radius). The palm presses on it at At; Fingers is then worked out (the fingers
+	// go round it one way, the thumb the other).
+	V3 Mid, Along = V3(0, 0, 1);
+	double Half = 0.0, Wide = 0.0, Round = 0.0;
+	// A trigger in front of it: the first and second fingers close round it and the trigger together, the
+	// outline Fore longer across toward ForeDir (a spray gun's two-finger trigger).
+	double Fore = 0.0;
+	V3 ForeDir = V3(1, 0, 0);
 };
 
 struct FAvatarIn
@@ -40,7 +51,7 @@ struct FAvatarIn
 	// On foot.
 	V3 Velocity;               // cm/s, body frame (x forward, y right)
 	bool bInAir = false;
-	double EyeHeight = 165.0;  // where his eye should be above the ground (the camera's), cm
+	double EyeHeight = 163.0;  // where his eye should be above the ground (the camera's), cm
 	double GroundL = 0.0, GroundR = 0.0;   // the ground under each foot, cm above his origin's
 	// Both: where he looks, degrees from straight ahead (pitch + up, yaw + right, relative to his body).
 	double LookPitch = 0.0, LookYaw = 0.0;
@@ -58,6 +69,15 @@ struct FAvatarIn
 	// On foot: how far his eye is forward of where it stands (cm; the player leaning in over an engine
 	// bay or a wheel, DICharacter Lean): he bends from the hips until it is there (at most MaxReachLean).
 	double EyeForward = 0.0;
+	// On foot: leaning on a vehicle to push her (Docs/Push.md), 0 none .. 1 shoving hard: he leans into her from
+	// the hips (up to PushLeanDeg), one foot set back to drive from; his hands go on her by their targets.
+	double PushLean = 0.0;
+	// Lying on his back (Docs/Lie.md): his head the way he faces, his face up, his eye EyeHeight over the
+	// ground (the camera's) and his feet back along the floor behind him; his back on what is LieBack over
+	// the ground (0: the floor; a creeper's pad), his heels on the floor. LookPitch is the look's (+ up from
+	// the floor's level); moving (Velocity) he shuffles his heels. Hand targets are in his body frame as on foot.
+	bool bLying = false;
+	double LieBack = 0.0;
 };
 
 struct FPose
@@ -86,9 +106,21 @@ public:
 	// her cushion (degrees), and the lean he took this frame. On foot, leaning in (EyeForward): the most he
 	// bends from the hips, and the bend he took this frame.
 	static constexpr double PelvisOverSeat = 11.0, MaxSeatLean = 55.0, MaxReachLean = 70.0;
+	// Pushing (PushLean 1): how far he leans in, degrees, and how far back his back foot goes (cm).
+	static constexpr double PushLeanDeg = 26.0, PushFootBack = 30.0;
 	double SeatLean = 0.0, ReachLean = 0.0;
-	// The palm's middle from the wrist, along the fingers and out of the palm (cm).
+	// The palm's middle from the wrist, along the fingers and out of the palm (cm). Round a handle the palm's
+	// skin is PalmSkin out of its bones (Docs/Avatar.md "Tool grips").
 	double PalmAlong = 0, PalmOut = 2.2;
+	static constexpr double PalmSkin = 1.3;
+	// How far a handle slants across the palm from square to the fingers (degrees): the palm's crease runs
+	// from the first finger's root to the heel of the hand (SimTest/Avatar/grip_test).
+	static constexpr double HoldSlant = 25.0;
+	// Each finger's half thickness round a handle (cm): thumb, index, middle, ring, little.
+	static constexpr double FingerHalf[5] = {1.0, 0.85, 0.85, 0.8, 0.72};
+	// The fingers' joints as last posed round a handle: [side][finger][joint 1..3 and the tip] (SimTest).
+	V3 Wrapped[2][5][4];
+	bool bWrapped[2] = {false, false};
 
 private:
 	FBody Body_;
@@ -102,6 +134,8 @@ private:
 	// Rest frames.
 	V3 HandDir[2], HandPalm[2];      // along the hand, out of the palm
 	V3 ThumbDir[2];
+	double ThumbSide[2] = {1.0, 1.0};   // +1 when the thumb's side of the hand is HandDir x HandPalm
+	double HoldOut[2] = {0.0, 0.0};     // round a handle, the palm's middle out of its bones (0: PalmOut)
 	V3 FootDir[2];
 	double AnkleHeight[2] = {8.5, 8.5};
 	// Smoothing.
@@ -113,11 +147,20 @@ private:
 	V3 FootAt[2];
 	V3 LastDir = V3(1, 0, 0);
 	bool bWasSeated = false;
+	bool bWasLying = false;
+	// Lying: the turn from a standing man's pose to lying on his back, head forward (his up to our forward,
+	// his face to our up), about his rest eye, which goes to the camera.
+	static Quat LieTurn();
+	// Lying: how far his back's and his skull's joints lie over what he lies on (cm), and the lift this frame.
+	static constexpr double BackOverJoint = 11.0, SkullOverJoint = 9.5;
+	double LieLift = 0.0;
+	void LieLegsAndArms(FPose& P, std::vector<char>& Set, const FAvatarIn& In, double Dt, V3 Wrist[2], V3 Fingers[2], V3 Palm[2], double Grip[2], V3 Pole[2]);
 
 	void Fk(FPose& P, std::vector<char>& Set, int Bone, const Quat& Local) const;
 	void SolveArm(FPose& P, std::vector<char>& Set, int Side, const V3& Wrist, const V3& Fingers, const V3& Palm, double Grip, const V3& Pole, const V3* PalmAt);
 	void SolveLeg(FPose& P, std::vector<char>& Set, int Side, const V3& Ankle, const V3& FootFwd, const V3& Pole, double ToeBend);
 	void Fingers(FPose& P, std::vector<char>& Set, int Side, double Grip);
+	void WrapFingers(FPose& P, std::vector<char>& Set, int Side, const FHandTarget& T, const V3& Mid);
 	V3 WristFor(int Side, const V3& At, const V3& Fingers, const V3& Palm) const;
 	void Spine_(FPose& P, std::vector<char>& Set, const FAvatarIn& In, double PelvisDrop, double LeanDeg, double Bob, double Sway, double TwistDeg);
 };

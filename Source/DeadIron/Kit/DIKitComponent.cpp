@@ -23,6 +23,9 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Kit/DIKitItem.h"
+#include "Look/DILookDescriber.h"
+#include "Gear/DILoadSpace.h"
+#include "Kit/DIOilSquirt.h"
 #include "Kit/DIKitTable.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -60,7 +63,9 @@ void UDIKitComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(UDIKitComponent, Tool);
 	DOREPLIFETIME(UDIKitComponent, Carried);
 	DOREPLIFETIME(UDIKitComponent, BusyBy);
+	DOREPLIFETIME(UDIKitComponent, BusyTools);
 	DOREPLIFETIME_CONDITION(UDIKitComponent, Packed, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UDIKitComponent, bSquirt, COND_SkipOwner);
 }
 
 APawn* UDIKitComponent::Pawn() const { return Cast<APawn>(GetOwner()); }
@@ -90,6 +95,7 @@ void UDIKitComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
 	AHUD::OnHUDPostRender.Remove(HudHandle);
 	if (bPanel) OpenPanel(false);
+	if (Squirt) Squirt->End();
 	// Leaving: what they carried is put down.
 	if (GetOwnerRole() == ROLE_Authority && Carried) HostDropCarried();
 	Super::EndPlay(Reason);
@@ -116,7 +122,41 @@ void UDIKitComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 	}
 	if (LocalPC()) Local(DeltaTime);
+	TickSquirt(DeltaTime);
 }
+
+// ---- the oil can's squirt (Kit/DIOilSquirt) ----
+
+bool UDIKitComponent::Squirting() const { return LocalPC() ? bLocalSquirt : bSquirt; }
+int32 UDIKitComponent::SquirtDrops() const { return Squirt ? Squirt->Drops() : 0; }
+bool UDIKitComponent::SquirtSounding() const { return Squirt && Squirt->Sounding(); }
+
+void UDIKitComponent::TickSquirt(float Dt)
+{
+	if (APlayerController* PC = LocalPC())
+	{
+		// Left mouse held with the can in hand, in the world (no menu or pack open, not sat in a truck).
+		const bool bCanInHand = Tool == TEXT("oilcan") && Shown && Shown->IsVisible() && !Shown->bHiddenInGame;
+		const bool bWant = bCanInHand && !bPanel && !PC->bShowMouseCursor && (bTestSquirt || DI_DOWN(Work));
+		if (bWant != bLocalSquirt)
+		{
+			bLocalSquirt = bWant;
+			if (GetOwnerRole() == ROLE_Authority) bSquirt = bWant;
+			else ServerSetSquirt(bWant);
+		}
+	}
+	// (The host's guard: no can in hand, no squirt, should the owner's word not come.)
+	if (GetOwnerRole() == ROLE_Authority && bSquirt && Tool != TEXT("oilcan")) bSquirt = false;
+	if (GetNetMode() == NM_DedicatedServer) return;
+	if (!Squirt)
+	{
+		if (!Squirting()) return;
+		Squirt = MakeShared<FDIOilSquirt>();
+	}
+	Squirt->Tick(this, Squirting(), Dt);
+}
+
+void UDIKitComponent::ServerSetSquirt_Implementation(bool bOn) { bSquirt = bOn && Tool == TEXT("oilcan"); }
 
 // ---- the owner's machine ----
 
@@ -124,6 +164,12 @@ bool UDIKitComponent::Pressed(const FKey& K) const
 {
 	const APlayerController* PC = LocalPC();
 	return PC && PC->WasInputKeyJustPressed(K);
+}
+
+bool UDIKitComponent::Down(const FKey& K) const
+{
+	const APlayerController* PC = LocalPC();
+	return PC && PC->IsInputKeyDown(K);
 }
 
 void UDIKitComponent::Say(const FString& S, float For)
@@ -192,7 +238,8 @@ void UDIKitComponent::LookAlong()
 	Q.AddIgnoredActor(GetOwner());
 	if (Carried) Q.AddIgnoredActor(Carried);
 	FHitResult Hit;
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Rot.Vector() * Reach, ECC_Visibility, Q))
+	// (Through a truck's body box to a thing riding on her floor: Gear/DILoadSpace.)
+	if (FDILoadSpace::LookThrough(GetWorld(), Eye, Eye + Rot.Vector() * Reach, ECC_Visibility, Q, Hit))
 		if (ADIKitItem* I = Cast<ADIKitItem>(Hit.GetActor()))
 			if (!I->Holder())
 			{
@@ -216,6 +263,12 @@ void UDIKitComponent::UseKey(int32 Key)
 	}
 	if (!BusyBy.IsNone())
 	{
+		// (The workshop's part held up to work on: the sandblaster and the guns come out with it.)
+		if (BusyTools.Contains(Want))
+		{
+			ServerSetTool(Tool == Want ? NAME_None : Want);
+			return;
+		}
 		Say(TEXT("Your hands are full: 1 lets go"));
 		return;
 	}
@@ -357,12 +410,14 @@ void UDIKitComponent::Local(float Dt)
 		}
 		else Prompt = FString::Printf(TEXT("The %s: 1 empties your hands"), *I->Label().ToLower());
 	}
-	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix"))
+	else if (Carried && Carried->Info() && ClaimedBy() != TEXT("fix") && !Carried->OwnsCarryPrompt())
 		Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s: put it down at the square   Wheel: further / nearer%s"), *Carried->Label().ToLower(), Carried->Mass(),
 			*FDIPrompts::Key(EDIKey::Work),
 			DIKit::Table().PackRefusal(*Carried->Info(), Carried->Amount(), PackKg()) == DeadIronKit::ERefusal::None ? TEXT("   Q: in your pack") : TEXT(""));
-	// By a truck with nothing else to say: how to get in (0.2.0's players never found the key).
-	if (Prompt.IsEmpty() && ClaimedBy().IsNone() && !Carried && Pawn())
+	// By a truck with empty hands: how to get in (0.2.0's players never found the key). A hint for where the
+	// player stands, so only with nothing in hand (UI/DIPrompts Place; the person, 1 Dec 2026: "they should
+	// only show the buttons for the tool in hand"), and the far one only while looking at her.
+	if (HandsEmpty() && Pawn())
 	{
 		const FVector At = Pawn()->GetActorLocation();
 		const ADITruck* Near = nullptr;
@@ -377,8 +432,9 @@ void UDIKitComponent::Local(float Dt)
 				Near = *It;
 			}
 		}
-		if (Near && Near->NearDoor(At)) Prompt = FString::Printf(TEXT("%s: get in the driving seat"), *FDIPrompts::Key(EDIKey::Board));
-		else if (Near) Prompt = FString::Printf(TEXT("Her driver's door is on her left, beside the cab: stand there and press %s"), *FDIPrompts::Key(EDIKey::Board));
+		if (Near && Near->NearDoor(At)) FDIPrompts::Place(FString::Printf(TEXT("%s: get in the driving seat"), *FDIPrompts::Key(EDIKey::Board)));
+		else if (Near && FDILookDescriber::LastSeen() == Near)
+			FDIPrompts::Place(FString::Printf(TEXT("The driver's door is on its left, beside the cab: stand there and press %s"), *FDIPrompts::Key(EDIKey::Board)));
 	}
 }
 
@@ -559,12 +615,13 @@ bool UDIKitComponent::HostNearTo(const FVector& At) const
 	return O && FVector::DistSquared(O->GetActorLocation(), At) <= FMath::Square(HostNear);
 }
 
-void UDIKitComponent::SetHandsBusy(FName By)
+void UDIKitComponent::SetHandsBusy(FName By, const TArray<FName>& Tools)
 {
 	if (GetOwnerRole() != ROLE_Authority || By.IsNone()) return;
 	if (Carried) HostDropCarried();
 	Tool = NAME_None;
 	BusyBy = By;
+	BusyTools = Tools;
 	OnRep_Hands();
 }
 
@@ -572,11 +629,14 @@ void UDIKitComponent::ClearHandsBusy(FName By)
 {
 	if (GetOwnerRole() != ROLE_Authority || BusyBy != By) return;
 	BusyBy = NAME_None;
+	BusyTools.Reset();
 }
 
 void UDIKitComponent::HostSetTool(FName Kind)
 {
-	if (GetOwnerRole() != ROLE_Authority || !BusyBy.IsNone()) return;
+	if (GetOwnerRole() != ROLE_Authority) return;
+	// (Busy with another area's thing: only the tools it lets come out with it, or putting one away.)
+	if (!BusyBy.IsNone() && !Kind.IsNone() && !BusyTools.Contains(Kind)) return;
 	if (!Kind.IsNone() && !DIKit::IsTool(Kind)) return;
 	if (!Kind.IsNone() && Carried && !HostPackCarried())
 	{
@@ -636,6 +696,34 @@ void UDIKitComponent::HostReleaseCarried()
 	OnRep_Hands();
 }
 
+bool UDIKitComponent::HasPackedOrCarried(FName Kind) const
+{
+	if (Kind.IsNone()) return false;
+	if (Carried && Carried->Kind() == Kind) return true;
+	for (const FDIPacked& P : Packed)
+		if (P.Kind == Kind) return true;
+	return false;
+}
+
+bool UDIKitComponent::HostUsePacked(FName Kind)
+{
+	if (GetOwnerRole() != ROLE_Authority || Kind.IsNone()) return false;
+	for (int32 i = 0; i < Packed.Num(); i++)
+		if (Packed[i].Kind == Kind)
+		{
+			Packed.RemoveAt(i);
+			return true;
+		}
+	if (Carried && Carried->Kind() == Kind)
+	{
+		ADIKitItem* Used = Carried;
+		HostReleaseCarried();
+		Used->Destroy();
+		return true;
+	}
+	return false;
+}
+
 bool UDIKitComponent::HostPackCarried(FString* Why)
 {
 	if (GetOwnerRole() != ROLE_Authority || !Carried) return false;
@@ -692,6 +780,14 @@ void UDIKitComponent::ServerEmptyHands_Implementation()
 {
 	if (!BusyBy.IsNone())
 	{
+		// (A tool out with the thing in hand, the workshop's part held up to work on: the tool goes away
+		// first, and the thing is carried again; key 1 again lets go of it.)
+		if (!Tool.IsNone())
+		{
+			Tool = NAME_None;
+			OnRep_Hands();
+			return;
+		}
 		BusyLetGo.Broadcast(BusyBy);
 		return;
 	}

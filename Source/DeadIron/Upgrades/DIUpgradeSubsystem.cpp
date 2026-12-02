@@ -12,21 +12,28 @@
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitItem.h"
+#include "Map/DIEstate.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/DIShedLights.h"
+#include "Sim/Map/EstateGround.h"
 #include "Sim/Vehicle/SimJson.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIUpgradeHands.h"
 #include "Upgrades/DIUpgradeState.h"
 #include "Upgrades/DIUpgradeTest.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
+#include "Workshop/DILoosePart.h"
 
 namespace
 {
 const TCHAR* PropTag = TEXT("DIUpgrade_");
 const TCHAR* TapTag = TEXT("DIUpgradeTap_");
+const TCHAR* NotTag = TEXT("DIUpgradeNot_");
 
 FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
 std::string U8(const FString& In) { return TCHAR_TO_UTF8(*In); }
@@ -123,6 +130,8 @@ void UDIUpgradeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		InWorld.SpawnActor<ADIUpgradeState>(ADIUpgradeState::StaticClass(), FTransform::Identity, P);
 		Push();
 	}
+	// The fourth wall's two roller doors, at their marker (they adopt themselves into fourth_wall's props).
+	if (IsHost()) ADIRollerDoor::HostStandAll(InWorld);
 	Apply();
 	ADIUpgradeTest::StartIfAsked(&InWorld);
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d props of %d upgrades in this level"), PropCount(), Props.Num());
@@ -141,6 +150,7 @@ void UDIUpgradeSubsystem::FindProps()
 	PropsLookedAt = W->GetTimeSeconds();
 	++Looks;
 	Props.Reset();
+	NotProps.Reset();
 	TapSpots.Reset();
 	for (TActorIterator<AActor> It(W); It; ++It)
 		for (const FName& T : It->Tags)
@@ -148,7 +158,30 @@ void UDIUpgradeSubsystem::FindProps()
 			const FString Tag = T.ToString();
 			if (Tag.StartsWith(TapTag)) TapSpots.Add(Tag.RightChop(FCString::Strlen(TapTag)), *It);
 			else if (Tag.StartsWith(PropTag)) Props.FindOrAdd(Tag.RightChop(FCString::Strlen(PropTag))).Add(*It);
+			else if (Tag.StartsWith(NotTag)) NotProps.FindOrAdd(Tag.RightChop(FCString::Strlen(NotTag))).Add(*It);
 		}
+}
+
+void UDIUpgradeSubsystem::Adopt(AActor* A, const FString& Id)
+{
+	if (!A || Id.IsEmpty()) return;
+	const FName Tag(*(FString(PropTag) + Id));
+	if (!A->Tags.Contains(Tag)) A->Tags.Add(Tag);
+	Props.FindOrAdd(Id).AddUnique(A);
+	const bool bShow = Owns(Id);
+	A->SetActorHiddenInGame(!bShow);
+	// (A thing that falls under physics keeps its collision, or it would fall through the floor.)
+	const UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(A->GetRootComponent());
+	A->SetActorEnableCollision(bShow || (Root && Root->IsSimulatingPhysics()));
+}
+
+TArray<AActor*> UDIUpgradeSubsystem::NotPropsOf(const FString& Id)
+{
+	TArray<AActor*> Out;
+	if (const TArray<TWeakObjectPtr<AActor>>* L = NotProps.Find(Id))
+		for (const TWeakObjectPtr<AActor>& A : *L)
+			if (A.IsValid()) Out.Add(A.Get());
+	return Out;
 }
 
 TArray<AActor*> UDIUpgradeSubsystem::PropsOf(const FString& Id)
@@ -250,14 +283,50 @@ void UDIUpgradeSubsystem::Apply()
 			AActor* A = W.Get();
 			if (!A) continue;
 			A->SetActorHiddenInGame(!bShow);
-			A->SetActorEnableCollision(bShow);
+			const UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(A->GetRootComponent());
+			A->SetActorEnableCollision(bShow || (Root && Root->IsSimulatingPhysics()));
 			if (bShow && U && U->bHasLight) LightUp(KV.Key, A, *U);
 		}
+	}
+	// What stands in an upgrade's place until it is bought (the pit's cover plates, the boards over the
+	// rooms' doorways): shown with its collision when not owned, gone once it is.
+	for (auto& KV : NotProps)
+	{
+		const bool bShow = !Owns(KV.Key);
+		for (const TWeakObjectPtr<AActor>& W : KV.Value)
+			if (AActor* A = W.Get())
+			{
+				A->SetActorHiddenInGame(!bShow);
+				A->SetActorEnableCollision(bShow);
+			}
 	}
 	for (FLit& L : Lights)
 		if (ULightComponent* C = L.Light.Get()) C->SetVisibility(Owns(L.Upgrade) && (!L.bSwitched || bSwitchOn));
 	if (IsHost()) MakeTaps();
 	OnChanged.Broadcast();
+}
+
+void UDIUpgradeSubsystem::FirmGround()
+{
+	// A hardstanding ("firm" in the catalogue), once bought: the estate's ground has no softness under its
+	// slab, on every machine (the trucks' sim on the host, the ruts' look everywhere).
+	ADIEstate* Estate = ADIEstate::Find(this);
+	DeadIronSim::FEstateGround* G = Estate ? Estate->MutableGround() : nullptr;
+	if (!G || (G == FirmOn && FirmAt == Changes)) return;
+	FirmOn = G;
+	FirmAt = Changes;
+	std::vector<std::array<double, 4>> Firm;
+	for (const DeadIronUpgrades::FUpgrade& U : Catalogue().All())
+	{
+		if (!U.bFirm || !Owns(S(U.Id))) continue;
+		for (AActor* A : PropsOf(S(U.Id)))
+		{
+			const FBox B = A->GetComponentsBoundingBox(true);
+			if (B.IsValid) Firm.push_back({B.Min.X / 100.0, B.Min.Y / 100.0, B.Max.X / 100.0, B.Max.Y / 100.0});
+		}
+	}
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d firm patch%s on the estate's ground"), int32(Firm.size()), Firm.size() == 1 ? TEXT("") : TEXT("es"));
+	G->SetFirm(MoveTemp(Firm));
 }
 
 void UDIUpgradeSubsystem::LightUp(const FString& Id, AActor* A, const DeadIronUpgrades::FUpgrade& U)
@@ -398,35 +467,63 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 		Say = Wx ? Wx->ForecastText() : TEXT("The wireless hisses: no forecast today.");
 		return true;
 	}
+	if (U->Use == "wash")
+	{
+		// The parts washer: every loose part laid by it (within 2.5 m of its tank) comes out clean, its dirt
+		// gone, so what is left to see is its rust and its paint (and the parts book pays for that).
+		int32 Washed = 0;
+		for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
+		{
+			bool bBy = false;
+			for (AActor* A : L) bBy = bBy || FVector::Dist(A->GetActorLocation(), It->GetActorLocation()) < 250.0;
+			if (!bBy || It->Finish().Grime <= 0.01f) continue;
+			FDIPartFinish F = It->Finish();
+			F.Grime = 0.f;
+			It->HostSetFinish(F);
+			++Washed;
+		}
+		Say = Washed > 0 ? FString::Printf(TEXT("Washed %d part%s in the parts washer: clean metal, every mark showing."), Washed, Washed == 1 ? TEXT("") : TEXT("s"))
+		                 : TEXT("Lay a dirty part by the parts washer to wash it.");
+		return Washed > 0;
+	}
 	if (U->Use == "morning")
 	{
-		if (!Wx) { Say = TEXT("There's no clock to wait on here."); return false; }
-		const double H = Wx->ClockHour();
-		if (H >= 6.0 && H < 17.0)
-		{
-			Say = TEXT("It's day: no need to wait for morning. The stove's warm, though.");
-			return false;
-		}
-		// Everyone at the stove: nobody is left out on the estate while the night goes by.
-		int32 Away = 0;
-		for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
-		{
-			if (!It->GetController()) continue;
-			bool bHere = false;
-			for (AActor* A : L) bHere = bHere || FVector::Dist(A->GetActorLocation(), It->GetActorLocation()) < 800.0;
-			Away += bHere ? 0 : 1;
-		}
-		if (Away > 0)
-		{
-			Say = FString::Printf(TEXT("Everyone needs to be at the stove to wait for morning (%d not here)."), Away);
-			return false;
-		}
-		Wx->SetClockHour(7.0);
-		Say = TEXT("You sit by the stove with a brew until morning. It's 7 o'clock.");
-		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: waited by the stove from %.2f to 7:00"), H);
-		return true;
+		TArray<FVector> At;
+		for (AActor* A : L) At.Add(A->GetActorLocation());
+		return HostWaitForMorning(this, At, Say);
 	}
 	return false;
+}
+
+bool UDIUpgradeSubsystem::HostWaitForMorning(const UObject* WorldContext, const TArray<FVector>& Stoves, FString& Say)
+{
+	UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	ADIWeather* Wx = ADIWeather::Get(WorldContext);
+	if (!W || !Wx) { Say = TEXT("There's no clock to wait on here."); return false; }
+	const double H = Wx->ClockHour();
+	if (H >= 6.0 && H < 17.0)
+	{
+		Say = TEXT("It's day: no need to wait for morning. The stove's warm, though.");
+		return false;
+	}
+	// Everyone at the stove: nobody is left out on the estate while the night goes by.
+	int32 Away = 0;
+	for (TActorIterator<ADICharacter> It(W); It; ++It)
+	{
+		if (!It->GetController()) continue;
+		bool bHere = false;
+		for (const FVector& A : Stoves) bHere = bHere || FVector::Dist(A, It->GetActorLocation()) < 800.0;
+		Away += bHere ? 0 : 1;
+	}
+	if (Away > 0)
+	{
+		Say = FString::Printf(TEXT("Everyone needs to be at the stove to wait for morning (%d not here)."), Away);
+		return false;
+	}
+	Wx->SetClockHour(7.0);
+	Say = TEXT("You sit by the stove with a brew until morning. It's 7 o'clock.");
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: waited by the stove from %.2f to 7:00"), H);
+	return true;
 }
 
 void UDIUpgradeSubsystem::Tick(float DeltaTime)
@@ -441,6 +538,7 @@ void UDIUpgradeSubsystem::Tick(float DeltaTime)
 		FindProps();
 		if (PropCount() != Before) Apply();
 	}
+	FirmGround();
 	// The shed's switch: the lights that are on it follow it.
 	const ADIShedLights* Sw = ADIShedLights::Find(this);
 	const bool bOn = !Sw || Sw->IsOn();

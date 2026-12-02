@@ -38,6 +38,9 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "UI/SDIMapPicker.h"
+#include "Sim/Map/MapPicker.h"
+#include "Sim/Map/BakeProgress.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -58,6 +61,10 @@ const FLinearColor Ink(0.92f, 0.90f, 0.84f);
 const FLinearColor Dim(0.62f, 0.60f, 0.55f);
 const FLinearColor Off(0.40f, 0.39f, 0.36f);
 const FLinearColor Warn(1.0f, 0.62f, 0.25f);
+// The bake's bars: an empty bar's groove, a filling bar, a finished stage's.
+const FLinearColor Groove(1.f, 1.f, 1.f, 0.10f);
+const FLinearColor Fill(0.95f, 0.62f, 0.18f, 1.f);
+const FLinearColor FillDone(0.55f, 0.70f, 0.38f, 1.f);
 
 FString Pct(float V) { return FString::Printf(TEXT("%d%%"), FMath::RoundToInt(V * 100.0f)); }
 FString OnOff(bool B) { return B ? TEXT("On") : TEXT("Off"); }
@@ -428,16 +435,32 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 			})
 		];
 
+	// Make a Map > Pick on a map: OpenStreetMap's Britain to the right of the panel (UI/SDIMapPicker).
+	SAssignNew(Picker, SDIMapPicker)
+		.SizeM([this]() { return BakeSize; })
+		.Shorten([this]() { return BakeShorten; })
+		.OnPick([this]() { Refresh(); });
 	ChildSlot
 		[
-			SNew(SBox).HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
+			SNew(SBox).HAlign(HAlign_Fill).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
 			[
-				SAssignNew(PanelBox, SBorder)
-				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(Panel)
-				.Padding(FMargin(32.f, 26.f))
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					Col
+					SAssignNew(PanelBox, SBorder)
+					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+					.BorderBackgroundColor(Panel)
+					.Padding(FMargin(32.f, 26.f))
+					[
+						Col
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(FMargin(24.f, 0.f, 0.f, 0.f))
+				[
+					SNew(SBox).HeightOverride(760.f).Visibility_Lambda([this]() { return Page == EPage::PickPlace ? EVisibility::Visible : EVisibility::Collapsed; })
+					[
+						Picker.ToSharedRef()
+					]
 				]
 			]
 		];
@@ -469,6 +492,7 @@ FString SDIFrontMenu::PageTitle() const
 	case EPage::Debug: return TEXT("SETTINGS  ·  DEBUG");
 	case EPage::MakeMap: return TEXT("MAKE A MAP");
 	case EPage::MyMaps: return TEXT("MAKE A MAP  ·  MY MAPS");
+	case EPage::PickPlace: return TEXT("MAKE A MAP  ·  PICK THE PLACE");
 	case EPage::MapOne:
 	{
 		const FDIMapInfo* M = FDIMaps::Find(MapId);
@@ -501,6 +525,12 @@ void SDIFrontMenu::GoTo(EPage To)
 		Selected = 0;
 	}
 	else if (To == EPage::Confirm) Selected = 1;   // on "Keep it"
+	if (To == EPage::PickPlace && Picker && !Picker->HasPick())
+	{
+		// (A place picked before, as a grid reference: start there.)
+		double E, N;
+		if (DeadIronSim::MapPicker::ParseGridRef(TCHAR_TO_UTF8(*BakePlace), E, N)) Picker->LookAtPick(E, N);
+	}
 	else Selected = SelectedOn.FindRef((uint8)To);
 	if (UDISession* S = Session()) S->Status.Reset();
 	Refresh();
@@ -1222,6 +1252,17 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 	{
 		FDIMapBakeJob& Job = FDIMapBakeJob::Get();
 		const bool bBusy = Job.IsRunning();
+		if (bBusy && Job.Kind == FDIMapBakeJob::EKind::Bake)
+		{
+			// Baking: the bars (one row, drawn from the job itself as it changes, never remade while the bake
+			// runs: Sim/Map/BakeProgress), then Stop baking and the ways out. The settings come back after.
+			Add(EKind::Bake, FString::Printf(TEXT("Baking %d"), (int32)Job.Progress.Stages().size()), FString(), FString());
+			Action(TEXT("Stop baking"), TEXT("Stops the bake; what it downloaded is kept for next time"), [this]() { FDIMapBakeJob::Get().Cancel(); JobNote = TEXT("Stopped."); Refresh(); });
+			Action(TEXT("My maps"), TEXT("The maps you've made or been sent: play one, export it to send to a friend, or delete it"), [this]() { GoTo(EPage::MyMaps); });
+			Action(TEXT("Help"), TEXT("How map baking works"), [this]() { OpenHelp(TEXT("baked-maps")); });
+			Back();
+			break;
+		}
 		{
 			FRow& Row = Add(EKind::Text, TEXT("Name"), FString(), TEXT("What the map is called in the lists (\"My Grampians\")"));
 			Row.Text = &BakeName;
@@ -1235,6 +1276,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Row.MaxLen = 60;
 			Row.Commit = [this]() { Refresh(); };
 		}
+		Action(TEXT("Pick on a map"), TEXT("Find the place on OpenStreetMap's map of Britain, click where the middle goes and see how much each size covers"),
+			[this]() { GoTo(EPage::PickPlace); });
 		{
 			static const int32 Sizes[] = {4000, 6000, 8000, 10000};
 			int32 At = 1;
@@ -1262,12 +1305,6 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Row.Commit = [this]() { Refresh(); };
 		}
 		const bool bReady = !BakeName.TrimStartAndEnd().IsEmpty() && !BakePlace.TrimStartAndEnd().IsEmpty();
-		if (bBusy && Job.Kind == FDIMapBakeJob::EKind::Bake)
-		{
-			Info(FString::Printf(TEXT("Baking: %.0f%%  %s"), Job.Percent, *Job.What));
-			Action(TEXT("Stop baking"), TEXT("Stops the bake; what it downloaded is kept for next time"), [this]() { FDIMapBakeJob::Get().Cancel(); JobNote = TEXT("Stopped."); Refresh(); });
-		}
-		else
 		{
 			Action(TEXT("Bake"), !FDIMapBakeJob::HasPython() ? FString(TEXT("This copy of the game has no map baker in it"))
 								 : bReady ? FString::Printf(TEXT("Bake %s round %s. Takes a few minutes and needs the internet"), *BakeName.TrimStartAndEnd(), *BakePlace.TrimStartAndEnd())
@@ -1288,6 +1325,47 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Action(TEXT("My maps"), TEXT("The maps you've made or been sent: play one, export it to send to a friend, or delete it"), [this]() { GoTo(EPage::MyMaps); });
 		Action(TEXT("Import a map"), FString::Printf(TEXT("A map a friend sent you: put its .dimap file in %s"), *FDIMapBakeJob::MapFilesDir()), [this]() { GoTo(EPage::ImportMap); });
 		Action(TEXT("Help"), TEXT("How map baking works"), [this]() { OpenHelp(TEXT("baked-maps")); });
+		Back();
+		break;
+	}
+	case EPage::PickPlace:
+	{
+		SDIMapPicker* P = Picker.Get();
+		Info(P && P->HasPick() ? FString::Printf(TEXT("The middle: %s"), *P->PickText())
+							   : FString(TEXT("Drag the map about and zoom in, then click where the middle of your map goes")));
+		if (P && !P->Problem().IsEmpty()) Info(P->Problem());
+		{
+			static const int32 Sizes[] = {4000, 6000, 8000, 10000};
+			int32 At = 1;
+			for (int32 I = 0; I < 4; ++I)
+				if (Sizes[I] == BakeSize) At = I;
+			Setting(TEXT("Size"), FString::Printf(TEXT("%d km across"), BakeSize / 1000),
+				TEXT("The bold square on the map is what this size covers; the faint ones are the other sizes"),
+				[this, At](int32 D) { BakeSize = Sizes[Wrap(At + D, 4)]; });
+		}
+		{
+			static const double Shortens[] = {1.0, 0.75, 0.5};
+			static const TCHAR* Names[] = {TEXT("Real distances"), TEXT("Three quarters"), TEXT("Half")};
+			int32 At = 0;
+			for (int32 I = 0; I < 3; ++I)
+				if (FMath::IsNearlyEqual(Shortens[I], BakeShorten)) At = I;
+			Setting(TEXT("Distances"), Names[At],
+				TEXT("Closer together covers more of the real land in the same size of map: the squares grow to show it"),
+				[this, At](int32 D) { BakeShorten = Shortens[Wrap(At + D, 3)]; });
+		}
+		Setting(TEXT("Zoom"), FString::Printf(TEXT("%d"), P ? P->GetZoom() : 6),
+			TEXT("Left and right zoom out and in (or the mouse wheel over the map). W A S D or the left stick move the map"),
+			[this](int32 D) { if (Picker) Picker->ZoomBy(D); });
+		Action(TEXT("Pick the middle of the view"), TEXT("Puts the middle of your map at the small cross in the middle of the view"),
+			[this]() { if (Picker) Picker->PickMiddle(); Refresh(); });
+		Action(TEXT("Use this place"), P && P->HasPick() ? FString::Printf(TEXT("Back to Make a Map with the place set to %s"), *P->GridRef())
+														 : FString(TEXT("Pick the middle on the map first")),
+			[this]() {
+				if (!Picker || !Picker->HasPick()) return;
+				BakePlace = Picker->GridRef();
+				this->Back();
+			});
+		if (!(P && P->HasPick())) Disable(TEXT(""));
 		Back();
 		break;
 	}
@@ -1419,7 +1497,10 @@ void SDIFrontMenu::Refresh()
 {
 	Rows = BuildRows();
 	FString Shape = FString::FromInt((int32)Page) + TEXT(":");
-	for (const FRow& R : Rows) Shape += FString::Printf(TEXT("%d%s%d%d;"), (int32)R.Kind, *R.Label, R.Cells.Num(), R.Caps.Num());
+	// (A note's words are read as it's drawn, so new words don't remake the rows: a bake's numbers change
+	// four times a second, and remaking every row that often flickered and drew them on top of each other.)
+	for (const FRow& R : Rows)
+		Shape += FString::Printf(TEXT("%d%s%d%d;"), (int32)R.Kind, R.Kind == EKind::Note ? TEXT("") : *R.Label, R.Cells.Num(), R.Caps.Num());
 	if (Shape != BuiltShape)
 	{
 		BuiltShape = Shape;
@@ -1433,6 +1514,8 @@ void SDIFrontMenu::MakeWidgets()
 	if (!List.IsValid()) return;
 	List->ClearChildren();
 	RowWidgets.Reset();
+	BakeBoxes.Reset();
+	++Remade;
 	for (int32 I = 0; I < Rows.Num(); ++I)
 	{
 		TSharedRef<SWidget> Row = MakeRow(I);
@@ -1440,6 +1523,9 @@ void SDIFrontMenu::MakeWidgets()
 		List->AddSlot().AutoHeight()[Row];
 	}
 	if (Scroll.IsValid() && Selected == 0) Scroll->ScrollToStart();
+	// Laid out now, before the next frame draws them (new rows otherwise can draw once all at the top).
+	List->Invalidate(EInvalidateWidgetReason::Layout);
+	if (PanelBox.IsValid()) PanelBox->SlatePrepass(FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetApplicationScale() : 1.f);
 }
 
 TSharedRef<SWidget> SDIFrontMenu::MakeRow(int32 I)
@@ -1471,6 +1557,8 @@ TSharedRef<SWidget> SDIFrontMenu::MakeRow(int32 I)
 	TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
 	switch (Made.Kind)
 	{
+	case EKind::Bake:
+		return MakeBakeBars();
 	case EKind::Heading:
 		return SNew(SBox).Padding(FMargin(4.f, 14.f, 4.f, 4.f))[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(13, true)).ColorAndOpacity(Dim)];
 	case EKind::Note:
@@ -1733,6 +1821,16 @@ FReply SDIFrontMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InK
 		OpenHelp(Page == EPage::Main || Page == EPage::Pause ? TEXT("menus") : TEXT("settings"));
 		return FReply::Handled();
 	}
+	if (Page == EPage::PickPlace && Picker)
+	{
+		// (The left stick moves the map, in Tick; W A S D a step at a time.)
+		if (K == EKeys::Gamepad_LeftStick_Up || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Gamepad_LeftStick_Left || K == EKeys::Gamepad_LeftStick_Right) return FReply::Handled();
+		if (K == EKeys::W) { Picker->PanBy(FVector2D(0, -160)); return FReply::Handled(); }
+		if (K == EKeys::S) { Picker->PanBy(FVector2D(0, 160)); return FReply::Handled(); }
+		if (K == EKeys::A) { Picker->PanBy(FVector2D(-160, 0)); return FReply::Handled(); }
+		if (K == EKeys::D) { Picker->PanBy(FVector2D(160, 0)); return FReply::Handled(); }
+		if (K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_RightShoulder) { Picker->ZoomBy(K == EKeys::Gamepad_RightShoulder ? 1 : -1); Refresh(); return FReply::Handled(); }
+	}
 	if (K == EKeys::Up || K == EKeys::Gamepad_DPad_Up || K == EKeys::Gamepad_LeftStick_Up) { Move(-1); return FReply::Handled(); }
 	if (K == EKeys::Down || K == EKeys::Gamepad_DPad_Down || K == EKeys::Gamepad_LeftStick_Down || K == EKeys::Tab) { Move(1); return FReply::Handled(); }
 	if (K == EKeys::Left || K == EKeys::Gamepad_DPad_Left || K == EKeys::Gamepad_LeftStick_Left) { StepRow(Selected, -1); return FReply::Handled(); }
@@ -1794,6 +1892,20 @@ void SDIFrontMenu::Tick(const FGeometry& AllottedGeometry, const double InCurren
 			if (Page == EPage::MakeMap || Page == EPage::MyMaps || Page == EPage::MapOne || Page == EPage::ImportMap) Refresh();
 		}
 	}
+	// Make a Map > Pick on a map: the left stick moves the map; its zoom and any problem shown on the page.
+	if (Page == EPage::PickPlace && Picker)
+	{
+		if (const APlayerController* PC = Owner.Get())
+		{
+			const float SX = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX), SY = PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+			if (FMath::Abs(SX) > 0.2f || FMath::Abs(SY) > 0.2f) Picker->PanBy(FVector2D(SX, -SY) * 700.0 * InDeltaTime);
+		}
+		if (InCurrentTime >= NextRefresh)
+		{
+			NextRefresh = InCurrentTime + 0.5;
+			Refresh();
+		}
+	}
 	// Pages that show live numbers (the pad, the network's games, the clock) read again a few times a second.
 	if (InCurrentTime >= NextRefresh && (Page == EPage::PadCheck || Page == EPage::Join || Page == EPage::Gameplay || Page == EPage::Pause))
 	{
@@ -1833,9 +1945,61 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 		{TEXT("maxmoney"), TEXT("Max my money")}, {TEXT("maxrep"), TEXT("Max my rep")}, {TEXT("help"), TEXT("Help")},
 		{TEXT("new"), TEXT("New Game")}, {TEXT("yes"), TEXT("Delete it")}, {TEXT("keep"), TEXT("Keep it")}, {TEXT("save"), TEXT("Save game")},
 		{TEXT("continue"), TEXT("Continue")}, {TEXT("totitle"), TEXT("Return to title")}, {TEXT("makemap"), TEXT("Make a Map")},
-		{TEXT("mymaps"), TEXT("My maps")}, {TEXT("importmap"), TEXT("Import a map")}};
+		{TEXT("mymaps"), TEXT("My maps")}, {TEXT("importmap"), TEXT("Import a map")}, {TEXT("pickplace"), TEXT("Pick on a map")},
+		{TEXT("pickmiddle"), TEXT("Pick the middle of the view")}, {TEXT("useplace"), TEXT("Use this place")}};
 	if (const FString* Label = Labels.Find(Key)) return Choose(*Label);
 	if (Key == TEXT("back")) { Back(); return FString(); }
+	if (Key == TEXT("bakestart") || Key == TEXT("bakefeed") || Key == TEXT("bakedone"))
+	{
+		// A bake with no Python: bake.py's own lines (as test_bake.py's whole bake prints them) fed in a few at
+		// a time, so the bake screen is checked in the game without the internet or the baker.
+		static const TCHAR* Lines[] = {
+			TEXT("BAKE STEPS Finding the place|OpenStreetMap|Heights|The yard|Shaping the ground|Places|Trees|Ground plants|Writing the map"),
+			TEXT("BAKE 0.0 [1/9 0] Finding the place: looking up the place"),
+			TEXT("BAKE 1.0 [1/9 50] Finding the place: the square: 6 km across"),
+			TEXT("BAKE 2.0 [2/9 0] OpenStreetMap: the square's roads, tracks, burns and woods"),
+			TEXT("BAKE 6.0 [2/9 50] OpenStreetMap: 17 ways (0:12)"),
+			TEXT("BAKE 10.0 [3/9 0] Heights: LiDAR tile 1 of 12"),
+			TEXT("BAKE 22.5 [3/9 25] Heights: LiDAR tile 4 of 12: 3.2 MB in (0:41)"),
+			TEXT("BAKE 35.0 [3/9 50] Heights: LiDAR tile 7 of 12 (1:10)"),
+			TEXT("BAKE 60.0 [4/9 0] The yard: level ground beside a track"),
+			TEXT("BAKE 64.0 [5/9 0] Shaping the ground: tracks and burns"),
+			TEXT("BAKE 75.0 [5/9 50] Shaping the ground: chunk 40 of 80"),
+			TEXT("BAKE 86.0 [6/9 0] Places: ruins and fanks"),
+			TEXT("BAKE 88.0 [7/9 0] Trees: canopy"),
+			TEXT("BAKE 94.0 [8/9 0] Ground plants"),
+			TEXT("BAKE 97.0 [9/9 0] Writing the map: the credits"),
+			TEXT("BAKE 100.0 [9/9 100] Writing the map: done")};
+		static int32 Fed = 0;
+		FDIMapBakeJob& Job = FDIMapBakeJob::Get();
+		if (Key == TEXT("bakestart"))
+		{
+			if (Page != EPage::MakeMap) GoTo(EPage::MakeMap);
+			FDIMapBakeJob::FBake B;
+			B.Name = TEXT("Screen check");
+			B.Place = TEXT("NO 150 910");
+			Job.StartTest(B);
+			JobNote.Reset();
+			Fed = 0;
+			for (; Fed < 3; ++Fed) Job.TestLine(Lines[Fed]);
+		}
+		else if (Key == TEXT("bakefeed"))
+			for (int32 N = 0; N < 5 && Fed < (int32)UE_ARRAY_COUNT(Lines); ++N, ++Fed) Job.TestLine(Lines[Fed]);
+		else
+		{
+			for (; Fed < (int32)UE_ARRAY_COUNT(Lines); ++Fed) Job.TestLine(Lines[Fed]);
+			Job.TestLine(TEXT("BAKE DONE (the screen check: nothing written)"));
+		}
+		Refresh();
+		UE_LOG(LogDeadIron, Display, TEXT("title: bake screen fed %d lines: %.0f%%, step %d of %d (%s)"), Fed, Job.Percent, Job.Step, Job.Steps, *Job.StepName);
+		return FString();
+	}
+	if (Key == TEXT("bakecheck"))
+	{
+		const FString Why = BakeScreenCheck();
+		if (!Why.IsEmpty()) FMenuTest::Get().Fail(TEXT("bakecheck"), Why);   // (recorded once, not retried)
+		return FString();
+	}
 	if (Key == TEXT("still"))
 	{
 		// The mouse over each row in turn (as OnMouseMove picks it): the panel's size must not change.
@@ -1916,4 +2080,184 @@ FString SDIFrontMenu::RunTestStep(const FString& Step)
 		return FString();
 	}
 	return FString::Printf(TEXT("unknown step %s"), *Step);
+}
+
+// Make a Map while baking (Docs/MapBaker.md "Baking"): what's being baked and the time so far, the whole bake's
+// bar with its percent, then one bar per stage (its name, the bar, its percent: done ones full and green,
+// this one filling, the rest empty), what it's doing now, and a warning if the baker goes quiet. The rows
+// and their sizes are fixed (Sim/Map/BakeProgress BakeScreen, checked by SimTest bake_progress_test); only
+// the bars' fills and the words change, read from the job as each frame is drawn.
+TSharedRef<SWidget> SDIFrontMenu::MakeBakeBars()
+{
+	using DeadIronSim::FBakeStage;
+	namespace BS = DeadIronSim::BakeScreen;
+	const int32 N = (int32)FDIMapBakeJob::Get().Progress.Stages().size();
+	const float BarW = BS::Width - BS::NameWidth - BS::PercentWidth - 2.f * BS::BarGap;
+	const float OverallW = BS::Width - BS::PercentWidth - BS::BarGap;
+	auto Keep = [this](const FString& Name, TSharedRef<SWidget> W) { BakeBoxes.Emplace(Name, W); return W; };
+	// A bar: its groove, and the fill from the left by Frac() of its width.
+	auto Bar = [](float W, float H, TFunction<float()> Frac, TFunction<FLinearColor()> Colour) -> TSharedRef<SWidget> {
+		return SNew(SBox).WidthOverride(W).HeightOverride(H)
+			[
+				SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FSlateColor(Groove)).Padding(0.f).HAlign(HAlign_Left)
+				[
+					SNew(SBox).HeightOverride(H).WidthOverride_Lambda([W, Frac]() { return FOptionalSize(FMath::Clamp(Frac(), 0.f, 1.f) * W); })
+					[SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor_Lambda([Colour]() { return FSlateColor(Colour()); })]
+				]
+			];
+	};
+	auto Stage = [](int32 I) {
+		const std::vector<FBakeStage> S = FDIMapBakeJob::Get().Progress.Stages();
+		return I < (int32)S.size() ? S[I] : FBakeStage();
+	};
+	auto Fixed = [](float W, float H, TSharedRef<SWidget> In) { return SNew(SBox).WidthOverride(W).HeightOverride(H).VAlign(VAlign_Center)[In]; };
+
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	// What's being baked, and the time so far.
+	Box->AddSlot().AutoHeight()
+		[
+			Keep(TEXT("head"), Fixed(BS::Width, BS::HeadHeight,
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Font(Font(17, true)).ColorAndOpacity(Ink)
+					.Text_Lambda([]() {
+						const FDIMapBakeJob& J = FDIMapBakeJob::Get();
+						const FString Name = J.Baking.Name.IsEmpty() ? FString(TEXT("your map")) : J.Baking.Name;
+						return FText::FromString(J.Step > 0 ? FString::Printf(TEXT("Baking %s: %s"), *Name, *J.StepName) : FString::Printf(TEXT("Baking %s"), *Name));
+					})
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Dim)
+					.Text_Lambda([]() {
+						const int32 Took = int32(FPlatformTime::Seconds() - FDIMapBakeJob::Get().StartedAt);
+						return FText::FromString(FString::Printf(TEXT("%d:%02d so far"), Took / 60, Took % 60));
+					})
+				]))
+		];
+	// The whole bake.
+	Box->AddSlot().AutoHeight().Padding(0.f, BS::Gap, 0.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, BS::BarGap, 0.f)
+			[
+				Fixed(OverallW, BS::OverallHeight,
+					Keep(TEXT("overall"), Bar(OverallW, BS::OverallBar, []() { return FDIMapBakeJob::Get().Progress.Overall(); }, []() { return Fill; })))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				Keep(TEXT("overall percent"), Fixed(BS::PercentWidth, BS::OverallHeight,
+					SNew(STextBlock).Font(Font(18, true)).ColorAndOpacity(Ink).Justification(ETextJustify::Right)
+					.Text_Lambda([]() { const FDIMapBakeJob& J = FDIMapBakeJob::Get(); return FText::FromString(UTF8_TO_TCHAR(DeadIronSim::PercentText(J.Progress.Percent, J.Progress.bDone).c_str())); })))
+			]
+		];
+	// One row per stage.
+	TSharedRef<SVerticalBox> Stages = SNew(SVerticalBox);
+	for (int32 I = 0; I < N; ++I)
+	{
+		const FString Tag = FString::Printf(TEXT("stage %d"), I + 1);
+		auto Colour = [Stage, I]() {
+			const FBakeStage S = Stage(I);
+			return S.State == FBakeStage::EState::Now ? Ink : Dim;
+		};
+		Stages->AddSlot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, BS::BarGap, 0.f)
+				[
+					Keep(Tag + TEXT(" name"), Fixed(BS::NameWidth, BS::StageHeight,
+						SNew(STextBlock).Font(Font(14)).ColorAndOpacity_Lambda([Colour]() { return FSlateColor(Colour()); })
+						.Text_Lambda([Stage, I]() { return FText::FromString(UTF8_TO_TCHAR(Stage(I).Name.c_str())); })))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, BS::BarGap, 0.f)
+				[
+					Fixed(BarW, BS::StageHeight,
+						Keep(Tag + TEXT(" bar"), Bar(BarW, BS::StageBar, [Stage, I]() { return Stage(I).Frac; },
+							[Stage, I]() { return Stage(I).State == FBakeStage::EState::Done ? FillDone : Fill; })))
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					Keep(Tag + TEXT(" percent"), Fixed(BS::PercentWidth, BS::StageHeight,
+						SNew(STextBlock).Font(Font(14)).Justification(ETextJustify::Right).ColorAndOpacity_Lambda([Colour]() { return FSlateColor(Colour()); })
+						.Text_Lambda([Stage, I]() {
+							const FBakeStage S = Stage(I);
+							return FText::FromString(S.State == FBakeStage::EState::ToCome ? FString(TEXT("-")) : FString::Printf(TEXT("%d%%"), FMath::FloorToInt(S.Frac * 100.f + 0.001f)));
+						})))
+				]
+			];
+	}
+	Box->AddSlot().AutoHeight().Padding(0.f, BS::Gap, 0.f, 0.f)[Stages];
+	// What it's doing now, and a warning if the baker's gone quiet.
+	Box->AddSlot().AutoHeight().Padding(0.f, BS::Gap, 0.f, 0.f)
+		[
+			Keep(TEXT("detail"), Fixed(BS::Width, BS::DetailHeight,
+				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Dim).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
+				.Text_Lambda([]() { const FDIMapBakeJob& J = FDIMapBakeJob::Get(); return FText::FromString(J.Steps > 0 ? J.Detail : J.What); })))
+		];
+	Box->AddSlot().AutoHeight()
+		[
+			Keep(TEXT("warn"), Fixed(BS::Width, BS::WarnHeight,
+				SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Warn).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
+				.Text_Lambda([]() {
+					const int32 Quiet = int32(FPlatformTime::Seconds() - FDIMapBakeJob::Get().LastNewsAt);
+					return FText::FromString(Quiet >= 20 ? FString::Printf(TEXT("Nothing heard from the baker for %d s: it may be stuck (Stop baking, then Bake again carries on from what it downloaded)"), Quiet) : FString());
+				})))
+		];
+	return SNew(SBox).Padding(FMargin(4.f, 6.f, 4.f, 10.f)).HAlign(HAlign_Left)[Box];
+}
+
+// The bake screen where it was drawn (the "bakecheck" step): every bar and word box apart from every other and
+// inside the panel, every row of the page apart, the rows not remade since the last check, and the bars
+// further on than at the last check (or as far, once full).
+FString SDIFrontMenu::BakeScreenCheck()
+{
+	static float LastOverall = -1.f;
+	static int32 LastRemade = -1;
+	const FDIMapBakeJob& Job = FDIMapBakeJob::Get();
+	if (Page != EPage::MakeMap) return TEXT("not on Make a Map");
+	if (!Job.IsRunning()) return TEXT("no bake running");
+	if (BakeBoxes.IsEmpty()) return TEXT("no bars on the page");
+	if (!PanelBox.IsValid()) return TEXT("no panel");
+	struct FR { FString What; FVector2D A, B; };
+	auto RectOf = [](const FString& What, const TSharedPtr<SWidget>& W) {
+		const FGeometry G = W->GetPaintSpaceGeometry();
+		const FVector2D A = G.GetAbsolutePosition();
+		return FR{What, A, A + G.GetAbsoluteSize()};
+	};
+	auto Overlap = [](const FR& X, const FR& Y) { return X.A.X < Y.B.X - 0.5 && Y.A.X < X.B.X - 0.5 && X.A.Y < Y.B.Y - 0.5 && Y.A.Y < X.B.Y - 0.5; };
+	const FR Panel = RectOf(TEXT("panel"), PanelBox);
+	TArray<FR> Boxes;
+	for (const TPair<FString, TSharedPtr<SWidget>>& P : BakeBoxes) Boxes.Add(RectOf(P.Key, P.Value));
+	const int32 Stages = (int32)Job.Progress.Stages().size();
+	if (Stages != Job.Steps || Stages < 1) return FString::Printf(TEXT("%d stage bars for a bake of %d steps"), Stages, Job.Steps);
+	for (const FR& R : Boxes)
+	{
+		if ((R.B - R.A).X < 1.0 || (R.B - R.A).Y < 1.0) return R.What + TEXT(" has no size (not laid out)");
+		if (R.A.X < Panel.A.X - 0.5 || R.B.X > Panel.B.X + 0.5 || R.A.Y < Panel.A.Y - 0.5 || R.B.Y > Panel.B.Y + 0.5)
+			return FString::Printf(TEXT("%s is outside the panel (%.0f,%.0f to %.0f,%.0f; the panel %.0f,%.0f to %.0f,%.0f)"), *R.What, R.A.X, R.A.Y, R.B.X, R.B.Y, Panel.A.X, Panel.A.Y, Panel.B.X, Panel.B.Y);
+	}
+	for (int32 I = 0; I < Boxes.Num(); ++I)
+		for (int32 J = I + 1; J < Boxes.Num(); ++J)
+			if (Overlap(Boxes[I], Boxes[J]))
+				return FString::Printf(TEXT("%s is drawn on top of %s"), *Boxes[I].What, *Boxes[J].What);
+	TArray<FR> Lines;
+	for (int32 I = 0; I < RowWidgets.Num(); ++I)
+		if (RowWidgets[I].IsValid() && Rows.IsValidIndex(I)) Lines.Add(RectOf(Rows[I].Label, RowWidgets[I]));
+	for (int32 I = 0; I < Lines.Num(); ++I)
+	{
+		if ((Lines[I].B - Lines[I].A).Y < 1.0) return Lines[I].What + TEXT(" has no height (not laid out)");
+		for (int32 J = I + 1; J < Lines.Num(); ++J)
+			if (Overlap(Lines[I], Lines[J])) return FString::Printf(TEXT("the rows \"%s\" and \"%s\" are drawn on top of each other"), *Lines[I].What, *Lines[J].What);
+	}
+	// Not remade (the flicker), and moving on.
+	const float Overall = Job.Progress.Overall();
+	FString Why;
+	if (LastRemade >= 0 && Remade != LastRemade) Why = FString::Printf(TEXT("the rows were remade %d times during the bake (they flicker)"), Remade - LastRemade);
+	else if (LastOverall >= 0.f && !(Overall > LastOverall || (Overall >= 1.f && LastOverall >= 1.f))) Why = FString::Printf(TEXT("the bar didn't move on: %.0f%%, was %.0f%%"), Overall * 100.f, LastOverall * 100.f);
+	UE_LOG(LogDeadIron, Display, TEXT("title: bake screen: %d stage bars, %d rows, %.0f%% (step %d of %d), rows made %d times, %s"),
+		Stages, Lines.Num(), Overall * 100.f, Job.Step, Job.Steps, Remade, Why.IsEmpty() ? TEXT("laid out cleanly, ok") : *Why);
+	LastOverall = Overall;
+	LastRemade = Remade;
+	return Why;
 }

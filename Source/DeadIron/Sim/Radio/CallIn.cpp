@@ -153,7 +153,7 @@ std::string Radio::CallerOf(const Deal& D) const
 
 Wedge Radio::Around(const Deal& D, double TrueX, double TrueZ, Point From, int N, double& SaidBearing, double& SaidDist) const
 {
-	const double K = std::pow(T.Narrow, double(N));
+	const double K = std::pow(T.Narrow, double(N)) * WedgeTimes;
 	const double TrueDeg = BearingTo(From.X, From.Z, TrueX, TrueZ);
 	const double TrueDist = DistanceTo(From.X, From.Z, TrueX, TrueZ);
 	const double Spread = std::max(T.MinSpread, T.Spread * K);
@@ -185,6 +185,41 @@ Wedge Radio::Around(const Deal& D, double TrueX, double TrueZ, Point From, int N
 		W.BearingMax += 360;
 	}
 	return W;
+}
+
+bool Plot(const std::vector<Wedge>& All, Point& At, double& Radius, int Grid)
+{
+	if (All.empty() || Grid < 2) return false;
+	double X0 = 1e18, Z0 = 1e18, X1 = -1e18, Z1 = -1e18;
+	for (const Point& P : Outline(All[0], 16))
+	{
+		X0 = std::min(X0, P.X);
+		Z0 = std::min(Z0, P.Z);
+		X1 = std::max(X1, P.X);
+		Z1 = std::max(Z1, P.Z);
+	}
+	const double Dx = (X1 - X0) / Grid, Dz = (Z1 - Z0) / Grid;
+	std::vector<Point> In;
+	for (int I = 0; I <= Grid; ++I)
+		for (int J = 0; J <= Grid; ++J)
+		{
+			const double X = X0 + I * Dx, Z = Z0 + J * Dz;
+			bool bAll = true;
+			for (const Wedge& W : All) bAll = bAll && InWedge(W, X, Z);
+			if (bAll) In.push_back({X, Z});
+		}
+	if (In.empty()) return false;
+	double Sx = 0, Sz = 0;
+	for (const Point& P : In)
+	{
+		Sx += P.X;
+		Sz += P.Z;
+	}
+	At = {Sx / double(In.size()), Sz / double(In.size())};
+	Radius = 0;
+	for (const Point& P : In) Radius = std::max(Radius, DistanceTo(P.X, P.Z, At.X, At.Z));
+	Radius += 0.75 * std::max(Dx, Dz);   // (the grid's own coarseness)
+	return true;
 }
 
 std::vector<std::string> Radio::Clues(const Deal& D, const Site& S, const Features& F) const
@@ -273,18 +308,19 @@ Call Radio::Back(const Deal& D, const Site& S, const Features& F, Point Yard, in
 	return C;
 }
 
-Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K) const
+Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K, double Sharp, double Range) const
 {
 	Stream R(Mix(D.Luck, 500u + uint32_t(K)));
 	Call C;
 	C.Caller = CallerOf(D);
 	C.Clue = -1;
 	const double TrueDeg = BearingTo(At.X, At.Z, S.X, S.Z);
-	const double Deg = TrueDeg + R.Signed() * T.BearingSkew;
+	Sharp = std::min(1.0, std::max(0.1, Sharp)) * BearingTimes;   // (a truck's DF aerial, then the shed's loop)
+	const double Deg = TrueDeg + R.Signed() * T.BearingSkew * Sharp;
 	C.W.FromX = At.X;
 	C.W.FromZ = At.Z;
-	C.W.BearingMin = std::floor(Deg - T.BearingSpread);
-	C.W.BearingMax = std::ceil(Deg + T.BearingSpread);
+	C.W.BearingMin = std::floor(Deg - T.BearingSpread * Sharp);
+	C.W.BearingMax = std::ceil(Deg + T.BearingSpread * Sharp);
 	if (C.W.BearingMin < 0)
 	{
 		C.W.BearingMin += 360;
@@ -295,6 +331,19 @@ Call Radio::Bearing(const Deal& D, const Site& S, Point At, int K) const
 	char B[16];
 	std::snprintf(B, sizeof(B), "%03d", int(std::lround(Wrap(Deg))) % 360);
 	C.Text = "Her signal's loudest on " + std::string(B) + " degrees from here (" + Compass(Deg) + ").";
+	if (Range > 0)
+	{
+		// (Her strength read off the set: off by up to half the share, the stretch the share either side of
+		// that, so she is always in it.)
+		Range = std::min(0.8, Range);
+		const double True = DistanceTo(At.X, At.Z, S.X, S.Z);
+		const double Said = True * (1 + R.Signed() * Range * 0.5);
+		C.W.DistMin = std::max(0.0, Said * (1 - Range));
+		C.W.DistMax = std::max(C.W.DistMin + 100, Said * (1 + Range));
+		char K2[64];
+		std::snprintf(K2, sizeof(K2), " Strength says about %.1f km off.", Said / 1000.0);
+		C.Text += K2;
+	}
 	C.Title = "Bearing " + std::string(B);
 	return C;
 }

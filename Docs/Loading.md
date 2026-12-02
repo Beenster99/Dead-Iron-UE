@@ -1,0 +1,61 @@
+# Loading and the first minute
+
+Owner: thread "Load and warm shaders behind splash". Files: `Source/DeadIron/UI/DILoadingScreen.*`,
+`Tools/load_test.ps1`, `Tools/release/pso_cache.ps1`, the PSO lines in `Config/DefaultEngine.ini`.
+
+## Why the start was slow
+
+The person, 2026-11-30: "why is the game so low fps at the start?". Up to 0.6.0 the game opened straight
+onto the estate with nothing in front of it, and **Start Solo** handed over a character the moment the
+title shut. Everything below then happened in play, all at once:
+
+| Cause | What it did |
+|---|---|
+| PSO compiles | `r.PSOPrecaching` starts compiling a thing's pipeline states when it loads, and `r.PSOPrecache.ProxyCreationWhenPSOReady` hides it until they're done. So the yard filled in piece by piece while every CPU core compiled. No bundled PSO cache was shipped for what precaching misses. |
+| World Partition | The title's camera is high over the yard; the yard's own cells (shed, trucks, props) only streamed in when the player stood there. |
+| Textures and Nanite | Streamed up from their lowest mips in the first seconds. |
+| Lumen, distance fields, virtual shadow maps | Built from nothing: several heavy frames on any card. |
+
+## What the game does now
+
+- **During a blocking map load** (the game's start, hosting, joining, leaving to the title) Unreal's movie
+  player shows the splash: DEAD IRON, "Loading the estate" and a bar. `UDILoadingScreen::PrepareForLoad`
+  readies it before each load (`UDISession::Travel`, `PreLoadMap`).
+- **Once the map is in** (`PostLoadMapWithWorld`) the same splash stays over the running game, solid. The
+  game goes on drawing underneath, so it warms exactly what the player will see. It waits, in order, for:
+  1. the player (a joined game's character from the host; 20 s at most),
+  2. the land around the player: World Partition's streaming complete and every streaming level shown (60 s),
+  3. the shaders: PSO precache requests and the bundled cache's precompiles at 0 (60 s); the bundled
+     cache compiles in its fast batch mode while the splash is up,
+  4. the textures the view wants (15 s),
+  5. the light settled: 30 frames in a row faster than 50 fps, all of the above ready for a second, no
+     PSO left (8 s).
+  Then it fades out in 0.35 s and gives the controls back: to the title's menu if it's up, else to play.
+  Never more than 150 s in all, and never less than a second.
+- **Start Solo** (the title is drawn over the play map, so there's no load) puts the same splash up over
+  the yard until the cells around the player, their PSOs and textures are ready.
+- While the splash is up it takes the keyboard, the mouse and the pad: nothing reaches the title, the
+  Esc menu, help or the character.
+- Test runs (any `-DI` switch, Docs/coop.md) skip it, so the other checks time their steps as before.
+  The editor never shows it.
+
+## The bundled PSO cache
+
+What precaching misses is recorded and shipped. `Tools/release/package.ps1` runs the loading check a second time with
+`-logPSO` (the first, measured run goes without it: logging can cost frames); `Tools/release/pso_cache.ps1` expands every recording kept so far against the cook's shader
+stable keys (`[DevOptions.Shaders] NeedsShaderStableKeys=true`) into
+`Build/Windows/PipelineCaches/PSO_DeadIron_PCD3D_SM6.spc` on the PC (not tracked), which the **next**
+package cooks in. `r.ShaderPipelineCache.ExcludePrecachePSO=1` keeps precached states out of the recording.
+An out-of-date cache is harmless: states it no longer knows are skipped.
+
+## The check
+
+`Tools/load_test.ps1 -Game <exe>` (`-DILoadTest`): the game started as a player starts it, the title's
+splash waited for, Start Solo, the play splash waited for, then the first minute of play with a slow look
+round the yard, every frame timed. It logs how long each splash took and the minute's average fps, 1% low,
+worst frame and hitches over 50 ms (and every 10 s: fps, game thread, render thread and GPU ms, and
+which way the player faced, so a slow minute says what it is bound by), then `DI TEST PASS load` or `DI TEST FAILED load: <why>`.
+
+Passes on: the title within 180 s of starting, play within 60 s of Start Solo, 60 fps average, a 1% low
+of 50 fps or better, at most 3 frames over 50 ms. `package.ps1` runs it after the other checks and reports
+it as a warning, not a failure, until its first run on the PC shows what the first minute really is.

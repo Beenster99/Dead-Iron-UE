@@ -78,6 +78,8 @@ private:
 	float StepAge = 0.f;
 	void Add(const FString& Name, TFunction<bool(float)> Do, float Timeout = 30.f);
 	void Wait(float Seconds);
+	// The host at her battery locker: the door, the meter's screen and probes (R 0).
+	void MeterOnBatteries(const FString& Tag);
 	void Call(const FString& Name, TFunction<void()> Do);
 	void RunSteps(float Dt);
 
@@ -108,4 +110,8 @@ private:
 	UDIFixHands* Hands() const;
 	UDIKitComponent* Kit() const;
 	ADIKitItem* Nearest(FName Kind) const;
+	// Host: a cap of hers off, taken in hand and screwed back on (Fix/DIFillerCap).
+	void HostCapOn(EDIServicePoint P);
+	// What a pour showed (the can tipped over the filler, the stream into it): Kit/DIFluidCan.
+	bool bSawPour = false, bSawStream = false;
 };

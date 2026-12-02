@@ -688,7 +688,7 @@ def m_flat(name, tint, rough=0.5, metal=0.0):
     return MAT(name, lambda n: (tint, rough, metal, n.bevel_normal(0.0004)))
 
 
-def m_image(name, image, uvmap, rough=0.4, metal=0.0, over=None):
+def m_image(name, image, uvmap, rough=0.4, metal=0.0, over=None, scuffs=0.35):
     """A printed label or dial face: an image on its own UV map, optionally grimed."""
     def fn(n):
         uv = n.new("ShaderNodeUVMap", uv_map=uvmap)
@@ -697,7 +697,7 @@ def m_image(name, image, uvmap, rough=0.4, metal=0.0, over=None):
         co = n.coord("Object")
         cav = n.cavity(0.006)
         dirt = n.math("MULTIPLY", n.ramp(cav, 1.0, 0.0, 0.5, 1.0), 0.3)
-        scuff = n.ramp(n.noise(70.0, 8.0, 0.7, co), 0.0, 0.35, 0.66, 0.72)
+        scuff = n.ramp(n.noise(70.0, 8.0, 0.7, co), 0.0, scuffs, 0.66, 0.72)
         col = n.mix(dirt, tex.outputs["Color"], (0.06, 0.05, 0.04))
         col = n.mix(scuff, col, (0.55, 0.55, 0.55))
         r = n.math("ADD", rough, n.math("MULTIPLY", scuff, 0.3))

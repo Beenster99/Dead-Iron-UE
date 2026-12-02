@@ -1,4 +1,5 @@
 #include "Shed/DIPitTest.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Components/DecalComponent.h"
@@ -8,10 +9,13 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
+#include "Ground/RutPatch.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIEstate.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Shed/DIShedLights.h"
@@ -125,6 +129,12 @@ void ADIPitTest::Tick(float DeltaSeconds)
 	{
 	case 0:   // settle: the level, the player, the truck
 		if (StepAge < 8.0 || !P) return;
+		if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this))
+			for (const TCHAR* Id : {TEXT("inspection_pit")})
+			{
+				FString Say;
+				U->HostGrant(Id, Say);   // (a shed upgrade: bought first, as a team would)
+			}
 		Next();
 		return;
 	case 1:   // built
@@ -188,6 +198,35 @@ void ADIPitTest::Tick(float DeltaSeconds)
 				const double Sx = At.X / 100.0, Sz = At.Y / 100.0;
 				if (!G->InHole(Sx, Sz)) return Fail(TEXT("open"), TEXT("the ground's rut patch is drawn over the pit (no hole in the map's ground there: ADIEstate didn't find the DIShedPit blocks)"));
 			}
+		// The patch leaves its holes through its material's mask: drawn with the engine's checker (0.5.1, when the
+		// ground's materials didn't compile) or an opaque material it fills the pit flush with the floor anyway.
+		const UMaterial* Checker = UMaterial::GetDefaultMaterial(MD_Surface);
+		for (TActorIterator<ARutPatch> It(W); It; ++It)
+		{
+			const UMaterialInstanceDynamic* M = It->PatchMaterial();
+			if (!M) continue;   // (never shown without its material)
+			UMaterial* Base = const_cast<UMaterialInstanceDynamic*>(M)->GetBaseMaterial();
+			if (!Base || Base == Checker)
+				return Fail(TEXT("open"), TEXT("the ground's rut patch draws the engine's grey checker, which can't leave the pit's hole: it fills the pit to the floor (Tools/ue_build_ground.py's M_GroundPatch)"));
+			if (Base->GetBlendMode() != BLEND_Masked)
+				return Fail(TEXT("open"), FString::Printf(TEXT("the ground's rut patch material %s isn't masked, so it can't leave the pit's hole: it fills the pit to the floor"), *Base->GetName()));
+		}
+		// And the map's own ground round the shed has its material, not the checker.
+		const FBox Pit(FVector(At.X - 100.0, At.Y - 100.0, PitZ - 10.0), FVector(At.X + 100.0, At.Y + 100.0, FloorZ + 10.0));
+		for (TActorIterator<AActor> It(W); It; ++It)
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Comps(*It);
+			for (UPrimitiveComponent* C : Comps)
+			{
+				if (!C || !C->IsVisible() || !C->ComponentHasTag(TEXT("DIEstateGround")) || !C->Bounds.GetBox().Intersect(Pit)) continue;
+				for (int32 i = 0; i < FMath::Max(1, C->GetNumMaterials()); i++)
+				{
+					UMaterialInterface* M = C->GetMaterial(i);
+					if (!M || M->GetBaseMaterial() == Checker)
+						return Fail(TEXT("open"), FString::Printf(TEXT("the map's ground by the pit (%s) draws the engine's grey checker"), *(*It)->GetActorNameOrLabel()));
+				}
+			}
+		}
 		Pass(TEXT("open"));
 		Next();
 		return;
@@ -229,7 +268,20 @@ void ADIPitTest::Tick(float DeltaSeconds)
 			return;
 		}
 		if (StepAge > 12.0)
-			return Fail(TEXT("down"), FString::Printf(TEXT("after 12 s the player is %.0f cm along and %.0f cm under the floor (not down the steps)"), Along, FloorZ - FeetZ()));
+		{
+			// Name what stops them: the capsule swept on 40 cm.
+			FString What = TEXT("nothing in the way");
+			if (const UCapsuleComponent* Cap = P->GetCapsuleComponent())
+			{
+				FHitResult Hit;
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPitTestDown), false, P);
+				const FVector From = P->GetActorLocation();
+				if (W->SweepSingleByChannel(Hit, From, From + Fwd * 40.0, FQuat::Identity, ECC_Pawn, Cap->GetCollisionShape(), Q) && Hit.GetActor())
+					What = FString::Printf(TEXT("blocked by %s (%s) %.0f cm over the shed's floor"), *Hit.GetActor()->GetActorNameOrLabel(),
+						Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("?"), Hit.ImpactPoint.Z - FloorZ);
+			}
+			return Fail(TEXT("down"), FString::Printf(TEXT("after 12 s the player is %.0f cm along and %.0f cm under the floor, %s"), Along, FloorZ - FeetZ(), *What));
+		}
 		if (Along < Need) P->AddMovementInput(Fwd, 1.f);
 		return;
 	}

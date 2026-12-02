@@ -1,4 +1,5 @@
 #include "Lights/DIWorkLight.h"
+#include "Gear/DILoadSpace.h"
 
 #include "CableComponent.h"
 #include "Cargo/DICargoComponent.h"
@@ -11,6 +12,8 @@
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitComponent.h"
+#include "Lights/DIWorkPower.h"
+#include "Lights/Power.h"
 #include "Lights/WorkLights.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -36,6 +39,7 @@ FString Cap(FName Kind)
 using namespace DIWorkLightDetail;
 
 const FName ADIWorkLight::BusyName(TEXT("worklight"));
+const FName ADIWorkLight::PlugBusyName(TEXT("worklight plug"));
 
 ADIWorkLight::ADIWorkLight()
 {
@@ -66,19 +70,39 @@ ADIWorkLight::ADIWorkLight()
 	Spot->SetupAttachment(Tilter);
 	Spot->SetMobility(EComponentMobility::Movable);
 	Spot->SetVisibility(false);
-	// Its extension lead, drawn from its foot to the generator it is plugged into (hidden on the shed's sockets).
+	// The beam in the air: a cone along the lamp's X from the lamp, additive and unlit (shaped in Build).
+	Beam = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beam"));
+	Beam->SetupAttachment(Spot);
+	Beam->SetMobility(EComponentMobility::Movable);
+	Beam->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Beam->SetCastShadow(false);
+	Beam->SetVisibility(false);
+	Beam->bVisibleInRayTracing = false;
+	Beam->bVisibleInReflectionCaptures = false;
+	// Its 3-pin plug (Tools/lights/blender_work_lights.py's, /Game/Lights/SM_DIPlug), placed by the game each
+	// frame (by its foot, in a hand, in a socket): looked at to take it, never bumped into.
+	Plug = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plug"));
+	Plug->SetupAttachment(Body);
+	Plug->SetUsingAbsoluteLocation(true);
+	Plug->SetUsingAbsoluteRotation(true);
+	Plug->SetMobility(EComponentMobility::Movable);
+	Plug->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Plug->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Plug->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	Plug->SetCastShadow(false);
+	// Its lead, drawn from where it leaves the light (the body's LeadOut socket) to the plug's cord.
 	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Body);
-	Lead->SetRelativeLocation(FVector(0, 0, 3));
-	Lead->NumSegments = 14;
+	Lead->SetRelativeLocation(FVector(0, 0, 8));
+	Lead->NumSegments = 16;
 	Lead->CableWidth = 1.1f;
-	Lead->NumSides = 4;
+	Lead->NumSides = 5;
 	Lead->bEnableCollision = false;
 	Lead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Lead->SetCastShadow(false);
-	Lead->SetVisibility(false);
 	Lead->bAttachEnd = true;
-	Lead->SetComponentTickEnabled(false);
+	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
+	Lead->EndLocation = FVector::ZeroVector;
 }
 
 void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -92,6 +116,11 @@ void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADIWorkLight, bPowered);
 	DOREPLIFETIME(ADIWorkLight, Feed);
 	DOREPLIFETIME(ADIWorkLight, Riding);
+	DOREPLIFETIME(ADIWorkLight, PlugState);
+	DOREPLIFETIME(ADIWorkLight, PlugHand);
+	DOREPLIFETIME(ADIWorkLight, PlugWall);
+	DOREPLIFETIME(ADIWorkLight, PlugGen);
+	DOREPLIFETIME(ADIWorkLight, PlugHole);
 }
 
 const DeadIronLights::Table& ADIWorkLight::Kinds()
@@ -208,7 +237,7 @@ void ADIWorkLight::Build()
 	Spot->SetSourceRadius(float(K->SourceRadiusCm));
 	Spot->SetSourceLength(float(K->SourceLengthCm));
 	Spot->SetCastShadows(K->bShadows);
-	Spot->SetVolumetricScatteringIntensity(0.25f);
+	Spot->SetVolumetricScatteringIntensity(1.0f);   // (in volumetric fog too, where Settings has it)
 	Spot->bCastVolumetricShadow = false;
 	Spot->MaxDrawDistance = 6000.f;
 	Spot->MaxDistanceFadeRange = 1500.f;
@@ -220,9 +249,38 @@ void ADIWorkLight::Build()
 		LensLook = UMaterialInstanceDynamic::Create(M, this);
 		for (int32 i = 0; i < Lens->GetNumMaterials(); i++) Lens->SetMaterial(i, LensLook);
 	}
+	// The beam: the engine's cone (apex +Z, base -Z, 100 cm each way) turned so its apex is at the lamp and it opens
+	// along the beam, as wide as the outer cone, as long as the light's reach (to BeamMostCm).
+	if (UStaticMesh* ConeM = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Beam->SetStaticMesh(ConeM);
+		const float L = FMath::Min(BeamMostCm, float(K->RadiusCm) * 0.35f);
+		const float R = L * FMath::Tan(FMath::DegreesToRadians(float(K->OuterCone) * 0.5f)) * 0.85f;
+		Beam->SetRelativeLocationAndRotation(FVector(L * 0.5f + 2.f, 0.f, 0.f), FRotator(90.f, 0.f, 0.f));
+		Beam->SetRelativeScale3D(FVector(R / 50.f, R / 50.f, L / 100.f));
+		if (UMaterialInterface* BM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DIWorkBeam.M_DIWorkBeam"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			BeamLook = UMaterialInstanceDynamic::Create(BM, this);
+			for (int32 i = 0; i < Beam->GetNumMaterials(); i++) Beam->SetMaterial(i, BeamLook);
+		}
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/M_DIWorkBeam isn't imported (run Tools/lights/ue_import_lights.py): no beam")); }
+	}
 	// The under light rolls over feet and under trucks: players aren't stopped by it.
 	if (K->bUnderTrucks) Body->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+	// The lead from where it leaves the light (the body's LeadOut socket, else low at its back).
+	if (BodyM && BodyM->FindSocket(TEXT("LeadOut")))
+	{
+		Lead->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("LeadOut"));
+		Lead->SetRelativeLocation(FVector::ZeroVector);
+	}
+	else
+		{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s has no LeadOut socket (run Tools/lights/ue_import_lights.py)"), BodyM ? *BodyM->GetName() : TEXT("(no body)")); }
+	if (UStaticMesh* PlugM = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Lights/SM_DIPlug.SM_DIPlug"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Plug->SetStaticMesh(PlugM);
+	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
+	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		Lead->SetMaterial(0, M);
 	ApplyLook();
+	ApplyPlug();
 }
 
 float ADIWorkLight::LensGlow() const
@@ -237,6 +295,12 @@ void ADIWorkLight::ApplyLook()
 	Tilter->SetRelativeRotation(FRotator(Tilt, 0.f, 0.f));
 	// (Switched on with no power: dark, its switch on; it lights as soon as it's plugged into a running generator.)
 	Spot->SetVisibility(IsLit());
+	Beam->SetVisibility(IsLit() && BeamLook != nullptr);
+	if (BeamLook)
+	{
+		BeamLook->SetScalarParameterValue(TEXT("Strength"), IsLit() ? BeamOn : 0.f);
+		if (const DeadIronLights::Kind* K = Info()) BeamLook->SetVectorParameterValue(TEXT("Colour"), FLinearColor::MakeFromColorTemperature(float(K->TemperatureK)));
+	}
 	if (LensLook)
 	{
 		LensLook->SetScalarParameterValue(TEXT("Glow"), IsLit() ? GlowOn : 0.f);
@@ -249,12 +313,15 @@ void ADIWorkLight::ApplyLook()
 	}
 }
 
-void ADIWorkLight::HostSwitch(bool bNewOn)
+bool ADIWorkLight::HostSwitch(bool bNewOn, bool bEvenUnpowered)
 {
-	if (!HasAuthority()) return;
+	if (!HasAuthority()) return false;
+	// (No power, no switching: the person, 2026-11-30.)
+	if (!bPowered && !bEvenUnpowered) return false;
 	bOn = bNewOn;
 	ApplyLook();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), bOn ? TEXT("on") : TEXT("off"));
+	return true;
 }
 
 void ADIWorkLight::HostAdjust(int32 Notches)
@@ -344,6 +411,7 @@ float ADIWorkLight::FloorAt(const FVector& At, float Fallback) const
 void ADIWorkLight::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	ApplyPlug();
 	if (!HasAuthority()) return;
 	CameOffFor = FMath::Max(0.f, CameOffFor - DeltaSeconds);
 	if (!PushedBy) return;
@@ -417,25 +485,108 @@ void ADIWorkLight::HostFeed(AActor* Gen, bool bNewPowered)
 		{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), IsLit() ? TEXT("has power: lit") : TEXT("lost its power")); }
 }
 
-void ADIWorkLight::ApplyFeed()
+void ADIWorkLight::ApplyFeed() { ApplyLook(); }
+
+// ---- the plug ----
+
+FVector ADIWorkLight::LeadOut() const
 {
-	AActor* Gen = Feed.Get();
-	if (!Lead) return;
-	if (!IsValid(Gen) || !Gen->GetRootComponent())
+	if (Body->GetStaticMesh() && Body->GetStaticMesh()->FindSocket(TEXT("LeadOut"))) return Body->GetSocketLocation(TEXT("LeadOut"));
+	return GetActorLocation() - GetActorForwardVector() * 15.0 + FVector(0, 0, 8);
+}
+
+void ADIWorkLight::PlugPlace(FVector& At, FRotator& Rot) const
+{
+	const ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	switch (DeadIronLights::EPlugAt(PlugState))
 	{
-		Lead->SetVisibility(false);
-		Lead->SetComponentTickEnabled(false);
-		return;
+	case DeadIronLights::EPlugAt::Hand:
+		if (IsValid(PlugHand))
+		{
+			// In the right hand, low in front of them, pins forward.
+			const FRotator View = PlugHand->IsLocallyControlled() && PlugHand->GetController() ? PlugHand->GetController()->GetControlRotation() : PlugHand->GetBaseAimRotation();
+			const FRotator Flat(0.f, View.Yaw, 0.f);
+			At = PlugHand->GetPawnViewLocation() + View.Vector() * 42.0 + FRotationMatrix(Flat).GetUnitAxis(EAxis::Y) * 14.0 - FVector(0, 0, 24);
+			Rot = FRotator(FMath::Clamp(View.Pitch, -40.f, 30.f), View.Yaw, 0.f);
+			return;
+		}
+		break;
+	case DeadIronLights::EPlugAt::Wall:
+		if (Pw && Pw->SocketOutlet(PlugWall, PlugHole, At, Rot)) return;
+		break;
+	case DeadIronLights::EPlugAt::Generator:
+		if (Pw && IsValid(PlugGen) && Pw->GenOutlet(PlugGen, PlugHole, At, Rot)) return;
+		break;
+	default:
+		break;
 	}
-	// From its foot to the generator's side, a little slack, lying on the ground (the cable's own sag).
-	Lead->SetAttachEndToComponent(Gen->GetRootComponent());
-	Lead->EndLocation = FVector(0, 0, 25);
-	const float D = float(FVector::Dist(GetActorLocation(), Gen->GetActorLocation()));
-	Lead->CableLength = FMath::Max(50.f, D * 1.08f);
-	Lead->SetComponentTickEnabled(true);
-	Lead->SetVisibility(true);
-	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
-		Lead->SetMaterial(0, M);
+	// Coiled: lying on its side on the floor (or the truck's bed) just clear of the light's back, where you stand
+	// to push it, so it is seen and clicked (0.6.0 tucked the trolley's under its frame, hard to pick up).
+	double Back = -30.0;
+	if (const UStaticMesh* BM = Body->GetStaticMesh()) Back = FMath::Min(Back, double(BM->GetBoundingBox().Min.X));
+	At = GetActorLocation() + GetActorForwardVector() * (Back - 22.0) + GetActorRightVector() * 18.0 + FVector(0, 0, 2.7);
+	Rot = FRotator(0.f, GetActorRotation().Yaw + 150.f, 90.f);
+}
+
+void ADIWorkLight::ApplyPlug()
+{
+	if (!Plug || !Lead) return;
+	FVector At;
+	FRotator Rot;
+	PlugPlace(At, Rot);
+	Plug->SetWorldLocationAndRotation(At, Rot);
+	// The lead: its length the straight run with a little slack (coiled: a short loop), so it lies and sags.
+	const FVector From = Lead->GetComponentLocation();
+	const FVector To = Plug->GetStaticMesh() && Plug->DoesSocketExist(TEXT("Cord")) ? Plug->GetSocketLocation(TEXT("Cord")) : At;
+	const float D = float(FVector::Dist(From, To));
+	Lead->CableLength = PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f;
+	if (!Lead->IsVisible()) Lead->SetVisibility(true);
+}
+
+void ADIWorkLight::HostTakePlug(APawn* Who)
+{
+	if (!HasAuthority() || !Who) return;
+	HostCoil();
+	PlugState = uint8(DeadIronLights::EPlugAt::Hand);
+	PlugHand = Who;
+	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->SetHandsBusy(PlugBusyName);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s's plug in %s's hand"), *GetName(), *Who->GetName());
+	ForceNetUpdate();
+}
+
+void ADIWorkLight::HostPlugWall(int32 Socket, int32 Outlet)
+{
+	if (!HasAuthority()) return;
+	HostCoil();
+	PlugState = uint8(DeadIronLights::EPlugAt::Wall);
+	PlugWall = Socket;
+	PlugHole = Outlet;
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s plugged into wall socket %d (%d)"), *GetName(), Socket, Outlet);
+	ForceNetUpdate();
+}
+
+void ADIWorkLight::HostPlugGenerator(AActor* Gen, int32 Outlet)
+{
+	if (!HasAuthority() || !Gen) return;
+	HostCoil();
+	PlugState = uint8(DeadIronLights::EPlugAt::Generator);
+	PlugGen = Gen;
+	PlugHole = Outlet;
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s plugged into %s (%d)"), *GetName(), *Gen->GetName(), Outlet);
+	ForceNetUpdate();
+}
+
+void ADIWorkLight::HostCoil()
+{
+	if (!HasAuthority()) return;
+	if (PlugHand)
+		if (UDIKitComponent* Kit = UDIKitComponent::Of(PlugHand)) Kit->ClearHandsBusy(PlugBusyName);
+	PlugState = uint8(DeadIronLights::EPlugAt::Coiled);
+	PlugHand = nullptr;
+	PlugWall = -1;
+	PlugGen = nullptr;
+	PlugHole = 0;
+	ForceNetUpdate();
 }
 
 // ---- riding on a truck ----
@@ -460,62 +611,56 @@ void ADIWorkLight::ApplyRiding()
 bool ADIWorkLight::LoadSpot(const FVector& From, ADITruck*& OutTruck, FVector& OutAt, FString& Why) const
 {
 	OutTruck = nullptr;
-	UWorld* W = GetWorld();
-	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
-	if (!W || !Trucks)
-	{
-		Why = TEXT("No truck here");
-		return false;
-	}
-	const FVector Me = GetActorLocation();
+	// The nearest truck's load floor (Gear/DILoadSpace: her bed, her deck, the floor behind a car's seats; her
+	// body's box over it doesn't count), within LoadNear of the light, reached by whoever lifts it on.
+	TArray<FDILoadSpace> Spaces;
+	FDILoadSpace::Near(this, GetActorLocation(), 1500.f, Spaces);
+	const FDILoadSpace* Best = nullptr;
 	double BestD = LoadNear;
-	UDICargoComponent* Best = nullptr;
-	FVector BestP = FVector::ZeroVector;
-	for (ADITruck* T : Trucks->All())
+	FVector Mine = FVector::ZeroVector;
+	for (const FDILoadSpace& S : Spaces)
 	{
-		UDICargoComponent* C = IsValid(T) ? UDICargoComponent::Of(T) : nullptr;
-		if (!C || !C->Open()) continue;
-		double D = 0.0;
-		const FVector P = C->LoadPoint(Me, D);
-		if (D < BestD)
-		{
-			BestD = D;
-			Best = C;
-			BestP = P;
-		}
+		if (S.bRoof) continue;
+		const FVector L = S.Frame().InverseTransformPosition(GetActorLocation());
+		const double D = DeadIronGear::DistToRect(S.Rect, L.X, L.Y);
+		if (D >= BestD) continue;
+		BestD = D;
+		Best = &S;
+		Mine = L;
 	}
 	if (!Best)
 	{
-		Why = TEXT("Push it up to a truck's bed or deck to lift it on");
+		Why = TEXT("Push it up to a truck's bed or deck, or look into her, to lift it on");
 		return false;
 	}
-	ADITruck* T = Best->Truck();
-	// On her floor: in from its edge by the light's own half size, the way it was pushed.
-	const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
-	const double Half = FMath::Max(B.GetExtent().X, B.GetExtent().Y);
-	FVector In = BestP - From;
-	In.Z = 0.0;
-	In = In.GetSafeNormal();
-	double Dummy = 0.0;
-	const FVector Want = Best->LoadPoint(BestP + In * (Half + 10.0), Dummy);
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightLoad), false, this);
-	FHitResult Hit;
-	const FVector Top = Want + FVector(0, 0, 120);
-	if (!W->LineTraceSingleByChannel(Hit, Top, Want - FVector(0, 0, 60), ECC_Visibility, Q) || Hit.GetActor() != T
-		|| FMath::Abs(Hit.ImpactPoint.Z - Want.Z) > 40.0)
+	// (Whoever stands at From: the host checks the one lifting it.)
+	const FVector MeAt = Best->Frame().InverseTransformPosition(From);
+	if (!DeadIronGear::CanReachFloor(DeadIronGear::DistToRect(Best->Rect, MeAt.X, MeAt.Y) - 60.0))
 	{
-		Why = FString::Printf(TEXT("No room for it on %s"), *Best->FloorWord());
+		Why = FString::Printf(TEXT("Go up to her to lift it %s"), *Best->OnWords());
 		return false;
 	}
-	OutTruck = T;
-	OutAt = FVector(Want.X, Want.Y, Hit.ImpactPoint.Z + FloorLift);
-	return true;
+	// On her floor: in from its edge by the light's own half size, nearest where it stands.
+	const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
+	const double Half = FMath::Max(B.GetExtent().X, B.GetExtent().Y) + 5.0;
+	const DeadIronGear::LoadRect& R = Best->Rect;
+	if (R.X1 - R.X0 < 2.0 * Half || R.Y1 - R.Y0 < 2.0 * Half)
+	{
+		Why = FString::Printf(TEXT("No room for it %s"), *Best->OnWords());
+		return false;
+	}
+	const double X = FMath::Clamp(Mine.X, R.X0 + Half, R.X1 - Half), Y = FMath::Clamp(Mine.Y, R.Y0 + Half, R.Y1 - Half);
+	OutTruck = Best->Truck.Get();
+	OutAt = Best->ToWorld(X, Y) + FVector(0.0, 0.0, FloorLift);
+	return OutTruck != nullptr;
 }
 
 bool ADIWorkLight::HostLoadOn(ADITruck* Truck, const FVector& At, float Yaw)
 {
 	if (!HasAuthority() || !IsValid(Truck)) return false;
 	if (PushedBy) HostLetGo();
+	// (Its plug comes out and is coiled by its foot: it rides unplugged.)
+	HostCoil();
 	Riding = Truck;
 	ApplyRiding();
 	SetActorLocationAndRotation(At, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);

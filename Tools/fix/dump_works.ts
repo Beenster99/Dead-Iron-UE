@@ -19,7 +19,7 @@ function works(): Record<string, unknown> {
     const g = w.cab.gauges;
     out[kind] = {
       engine: { radiatorCap: w.engine.radiatorCap, oilFiller: w.engine.oilFiller, dipstick: w.engine.dipstick, primer: w.engine.primer, stop: w.engine.stop, bleedScrew: w.engine.bleedScrew, bowl: w.engine.bowl, intake: w.engine.intake },
-      filler: w.filler, locker: w.locker, exhaust: s.exhaust ?? null,
+      filler: w.filler, locker: w.locker, exhaust: s.exhaust ?? null, winchBox: w.winchBox ?? null,
       dash: { oil: dashPointOf(w.cab.dash, g.x[0], g.u), water: dashPointOf(w.cab.dash, g.x[1], g.u), volts: dashPointOf(w.cab.dash, g.x[2], g.u), fuel: dashPointOf(w.cab.dash, g.x[3], g.u), rev: dashPointOf(w.cab.dash, g.rev.x, g.rev.u), radius: g.radius, revRadius: g.rev.radius, tilt: w.cab.dash.tilt },
     };
   }

@@ -33,3 +33,13 @@ di_sim_test(map_transfer_test map_transfer_test.cpp
   ${DI_SIM}/Map/MapTransfer.cpp
   ${DI_SIM}/Map/MapPack.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
+
+# Picking a place on a map (Sim/Map/MapPicker, map baker): latitude, longitude and the National Grid,
+# OpenStreetMap's tiles, the bake's square and its grid reference.
+di_sim_test(map_picker_test map_picker_test.cpp
+  ${DI_SIM}/Map/MapPicker.cpp)
+
+# The map baker's progress (Sim/Map/BakeProgress, Docs/MapBaker.md "Baking"): bake.py's lines to the whole
+# bake's bar and one per stage, bars that never go back, and the bake screen's fixed layout.
+di_sim_test(bake_progress_test bake_progress_test.cpp
+  ${DI_SIM}/Map/BakeProgress.cpp)

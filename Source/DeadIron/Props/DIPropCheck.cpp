@@ -1,6 +1,7 @@
 #include "Props/DIPropCheck.h"
 
 #include "DeadIron.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
@@ -18,6 +19,8 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Shop/DIShopSubsystem.h"
+#include "Sim/Shop/Catalogue.h"
 
 namespace
 {
@@ -64,6 +67,18 @@ bool IsKindOf(const UObject* O, const FString& ClassName)
 }
 
 // A grey-box material: the basic shapes' own, any engine material, or the Stage 0 yard's M_GreyBox.
+// Hidden until bought or stocked, and still what the shop sells: a shed upgrade's props (DIUpgrade_<id>)
+// and the stock on the supplies shelves (DIShopStock_<class>). Judged as they'd be when shown.
+bool ShownLater(const AActor* A)
+{
+	for (const FName& T : A->Tags)
+	{
+		const FString Tag = T.ToString();
+		if (Tag.StartsWith(TEXT("DIUpgrade_")) || Tag.StartsWith(TEXT("DIShopStock_"))) return true;
+	}
+	return false;
+}
+
 bool IsGreyBox(const UMaterialInterface* M)
 {
 	// GetBaseMaterial isn't const in UE 5.8.
@@ -121,14 +136,22 @@ void ADIPropCheck::Run()
 	TArray<FAllowed> Allowed = LoadAllowed();
 	TArray<FString> Bad;
 	int32 Meshes = 0;
+	// Everything the shop sells, made as the van would bring it (the person, 2026-11-30: "a grey box has
+	// been delivered which should obviously have looked like the item"). Deliveries are made long after
+	// the level loads, so the sweep below never saw them, and no allow-list excuses them.
+	const int32 Sold = CheckShop(Bad);
 	for (TActorIterator<AActor> It(World); It; ++It)
 	{
 		AActor* A = *It;
-		if (!A || A->IsHidden() || A == this) continue;
+		if (!A || A == this) continue;
+		const bool bLater = A->IsHidden() && ShownLater(A);
+		if (A->IsHidden() && !bLater) continue;
 		TInlineComponentArray<UStaticMeshComponent*> Comps(A);
 		for (UStaticMeshComponent* C : Comps)
 		{
-			if (!C || !C->IsRegistered() || !C->IsVisible()) continue;   // (in a game, IsVisible is false when hidden in game too)
+			if (!C || !C->IsRegistered()) continue;
+			// (In a game, IsVisible is false when hidden in game too; what is shown later is judged by its own flag.)
+			if (bLater ? !C->GetVisibleFlag() : !C->IsVisible()) continue;
 			if (C->bOwnerNoSee && Me && (A == Me || A->GetOwner() == Me)) continue;   // only the others see it
 			++Meshes;
 			const FString Why = Verdict(C);
@@ -143,7 +166,8 @@ void ADIPropCheck::Run()
 		}
 	}
 	// Nothing the shed stands on a floor or a top floats (Data/Shed/layout.json's floor and "on" props,
-	// tagged DIStands by Tools/shed/ue_shed.py): what's under the middle of its bottom is within 3 cm.
+	// tagged DIStands by Tools/shed/ue_shed.py): what's under the middle of its bottom is within 3 cm, or
+	// what's under all four corners of it (5 cm in) is: a plate over a hole stands on the hole's edges.
 	static const FName Stands(TEXT("DIStands"));
 	int32 Standing = 0;
 	for (TActorIterator<AActor> It(World); It; ++It)
@@ -154,11 +178,26 @@ void ADIPropCheck::Run()
 		FVector Mid, Half;
 		A->GetActorBounds(false, Mid, Half);
 		const FVector Foot(Mid.X, Mid.Y, Mid.Z - Half.Z);
-		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPropStands), true, A);
-		const bool bHit = World->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 10), Foot - FVector(0, 0, 200), ECC_Visibility, Q);
-		const float Gap = bHit ? float(Hit.Distance) - 10.f : 200.f;
+		auto GapUnder = [&](const FVector& At)
+		{
+			FHitResult Hit;
+			const bool bHit = World->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 10), At - FVector(0, 0, 200), ECC_Visibility, Q);
+			return bHit ? float(Hit.Distance) - 10.f : 200.f;
+		};
+		const float Gap = GapUnder(Foot);
 		if (Gap <= 3.f) continue;
+		// (Its corners in its own frame: the shed is turned on the estate, so the world box's corners aren't its.)
+		const FBox Local = A->CalculateComponentsBoundingBoxInLocalSpace();
+		bool bCorners = Local.IsValid != 0;
+		for (int32 K = 0; bCorners && K < 4; ++K)
+		{
+			const double X = (K & 1) ? FMath::Min(Local.Min.X + 5.0, Local.GetCenter().X) : FMath::Max(Local.Max.X - 5.0, Local.GetCenter().X);
+			const double Y = (K & 2) ? FMath::Min(Local.Min.Y + 5.0, Local.GetCenter().Y) : FMath::Max(Local.Max.Y - 5.0, Local.GetCenter().Y);
+			const FVector Corner = A->GetActorTransform().TransformPosition(FVector(X, Y, Local.Min.Z));
+			bCorners = GapUnder(Corner) <= 3.f;
+		}
+		if (bCorners) continue;
 		FString Prop = A->GetName();
 		for (const FName& T : A->Tags)
 			if (T.ToString().StartsWith(TEXT("Prop:"))) Prop = T.ToString();
@@ -175,13 +214,60 @@ void ADIPropCheck::Run()
 	}
 	if (Bad.Num() == 0)
 	{
-		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS props:%s: %d meshes, no placeholders, %d standing props on what's under them%s"), *Map, Meshes, Standing, *KnownText);
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS props:%s: %d meshes, no placeholders, %d things the shop sells made as their real models, %d standing props on what's under them%s"), *Map, Meshes, Sold, Standing, *KnownText);
 		return;
 	}
 	for (const FString& B : Bad) UE_LOG(LogDeadIron, Warning, TEXT("props: placeholder %s"), *B);
 	TArray<FString> First(Bad.GetData(), FMath::Min(Bad.Num(), 12));
 	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED props:%s: %d placeholders or floating props in %d meshes: %s%s%s"), *Map, Bad.Num(), Meshes,
 		*FString::Join(First, TEXT("; ")), Bad.Num() > First.Num() ? TEXT("; ...") : TEXT(""), *KnownText);
+}
+
+int32 ADIPropCheck::CheckShop(TArray<FString>& Bad)
+{
+	UWorld* World = GetWorld();
+	UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this);
+	if (!World || !Shop)
+	{
+		Bad.Add(TEXT("shop: no shop here to check what it delivers"));
+		return 0;
+	}
+	int32 Made = 0;
+	// (Far over the level, one at a time, judged and gone in the same frame.)
+	const FTransform At(FRotator::ZeroRotator, FVector(0.0, 0.0, 200000.0));
+	for (const DeadIronShop::Item& I : UDIShopSubsystem::Catalogue().All())
+	{
+		const FString Sku = UTF8_TO_TCHAR(I.Sku.c_str());
+		if (I.bShelf) continue;                                                     // tins for the shelf: never a thing
+		const bool bThing = I.Aisle == DeadIronShop::EAisle::Parts || I.Aisle == DeadIronShop::EAisle::Upgrades || !I.KitId.empty();
+		if (!bThing)
+		{
+			// (A consumable that comes as nothing yet must not be for sale.)
+			if (I.bSold) Bad.Add(FString::Printf(TEXT("shop %s: sold, but comes as no thing at all"), *Sku));
+			continue;
+		}
+		AActor* A = Shop->HostMakeSample(I, At);
+		if (!A)
+		{
+			if (I.bSold) Bad.Add(FString::Printf(TEXT("shop %s: sold, but nothing could be made (no model?)"), *Sku));
+			continue;
+		}
+		++Made;
+		int32 Drawn = 0;
+		TInlineComponentArray<UPrimitiveComponent*> Prims(A);
+		for (UPrimitiveComponent* P : Prims)
+			if (P && P->IsRegistered() && P->IsVisible()) ++Drawn;
+		if (Drawn == 0) Bad.Add(FString::Printf(TEXT("shop %s (%s): arrives as nothing you can see"), *Sku, *A->GetClass()->GetName()));
+		TInlineComponentArray<UStaticMeshComponent*> Comps(A);
+		for (UStaticMeshComponent* C : Comps)
+		{
+			if (!C || !C->IsRegistered() || !C->IsVisible()) continue;
+			const FString Why = Verdict(C);
+			if (!Why.IsEmpty()) Bad.Add(FString::Printf(TEXT("shop %s (%s.%s): %s"), *Sku, *A->GetClass()->GetName(), *C->GetName(), *Why));
+		}
+		A->Destroy();
+	}
+	return Made;
 }
 
 void UDIPropCheckSubsystem::OnWorldBeginPlay(UWorld& InWorld)

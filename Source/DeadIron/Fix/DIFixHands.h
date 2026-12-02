@@ -9,7 +9,7 @@
 // (UDIKitComponent::ClaimAim; this ticks before both).
 //
 // Keys (mouse and keyboard):
-//   Left mouse, empty hands   a cap or the locker's lid off or on; the dipstick out or in; hold at the
+//   Left mouse, empty hands   a cap off or on, the locker's door open or shut; the dipstick out or in; hold at the
 //                             primer to pump it (a stroke every FixSpec PrimeBeat); hold at the stop
 //                             lever to work it; at the terminals with the booster on, its leads off
 //   E                         the same as a left click at a cap, lid or dipstick
@@ -17,7 +17,9 @@
 //                             on the stop lever; foot pump: pump the tyre up; multimeter: just look at
 //                             the terminals (the reading shows); torch: on or off, anywhere
 //   Left mouse, carried       a can at its own filler (hold): pour; the booster pack at the terminals:
-//                             clamp it on; the charged pair at the terminals: fit them
+//                             clamp it on; the charged pair at the terminals: fit them; a drain tub at
+//                             the waste drum (hold): tip it into the drum's funnel
+//   Left mouse, empty hands   at her radiator's drain tap: open or shut it
 #pragma once
 
 #include "CoreMinimal.h"
@@ -25,6 +27,7 @@
 #include "Fix/DIFixTypes.h"
 #include "DIFixHands.generated.h"
 
+class ADIDrainTub;
 class AHUD;
 class APawn;
 class APlayerController;
@@ -32,6 +35,8 @@ class UCanvas;
 class UDIFixComponent;
 class UDIKitComponent;
 class USpotLightComponent;
+class UStaticMeshComponent;
+class UTextRenderComponent;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIFixHands : public UActorComponent
@@ -52,6 +57,11 @@ public:
 	// How much nearer than it is a place on her claims the look (cm): its pivot lies inside the part it is on.
 	static constexpr float ClaimLead = 30.f;
 
+	// The multimeter in this machine's player's hand: what its screen shows now ("24.6", "0.0") and whether it
+	// is drawn on the meter's glass (for the tests).
+	FString MeterLcd() const { return MeterShown; }
+	bool MeterLcdShown() const { return MeterText.Num() > 0; }
+
 	// The owner's machine: the place on a truck being looked at now (None: nothing).
 	EDIServicePoint Aimed() const { return AimPoint; }
 	UDIFixComponent* AimedTruck() const { return AimFix.Get(); }
@@ -59,6 +69,7 @@ public:
 private:
 	// (The hands-off test sends what a player's keys would.)
 	friend class ADIFixTest;
+	friend class ADIDrainTest;
 	APawn* Pawn() const;
 	APlayerController* LocalPC() const;
 	UDIKitComponent* Kit() const;
@@ -82,8 +93,16 @@ private:
 	bool bOrdered = false;
 	TArray<FString> Inset;
 	FString InsetTitle;
+	// The multimeter's screen, drawn on its "Lcd" socket while it's in hand (the reading, then "V DC" under it).
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTextRenderComponent>> MeterText;
+	TWeakObjectPtr<UStaticMeshComponent> MeterOn;
+	FString MeterShown;
+	void ShowMeter();
 	FDelegateHandle HudHandle;
 	void Local(float Dt);
+	// Carrying a drain tub, looking at the waste drum: tip it in (true while the drum is looked at).
+	bool AtWasteDrum(float Dt);
 	void LookAlong();
 	void Use(float Dt);
 	void Describe();
@@ -113,6 +132,15 @@ private:
 	void ServerInjectors(UDIFixComponent* F, bool bOpen);
 	UFUNCTION(Server, Reliable)
 	void ServerDrain(UDIFixComponent* F, bool bOpen);
+	// Her radiator's drain tap, by hand (Docs/Fix.md "Oil changes and coolant flushes").
+	UFUNCTION(Server, Reliable)
+	void ServerRadTap(UDIFixComponent* F, bool bOpen);
+	// The spanner held on her bleed nipple for Seconds (Docs/RunningGear.md "Topping up and bleeding").
+	UFUNCTION(Server, Unreliable)
+	void ServerBleedBrakes(UDIFixComponent* F, float Seconds);
+	// The carried drain tub tipped into the waste drum's funnel for Seconds.
+	UFUNCTION(Server, Unreliable)
+	void ServerTipWaste(ADIDrainTub* Drum, float Seconds);
 	UFUNCTION(Server, Unreliable)
 	void ServerDry(UDIFixComponent* F, float Seconds);
 	UFUNCTION(Server, Unreliable)

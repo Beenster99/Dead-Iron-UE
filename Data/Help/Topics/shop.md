@@ -3,7 +3,7 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, grit, blast grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 keys: PageDown, PageUp
 covers: Docs/Shop.md
 ---
@@ -13,18 +13,18 @@ contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are boug
 ## Where it is
 
 On the shed's east wall, beside the noticeboard: a fat book open on a shelf, with a black telephone
-over it. Look at it and click (**Left mouse**, or **E**; the pad's **A**).
+over it. Look at it and click (**Left mouse**, or **E**; the pad's **A**). Anywhere on it will do: the book, the shelf, the board behind or the telephone. It glows gold when your click will open it, and it comes before the noticeboard beside it.
 
 ## Finding something
 
-The book opens at its **contents** page: a chapter for each vehicle, with her sections under her (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
+The book opens at its **contents** page: a chapter for each vehicle, with her sections under her (engine and cooling, fuel system, electrical and lamps, drivetrain, suspension, wheels and tyres, chassis and bumpers, cab, doors and glass, bonnet wings and grille, body and bed), then the **vehicle upgrades** ([[vehicle-upgrades]]), the kit and the consumables. Each line has its page number. Click a line and the book opens there. **Contents** at the top of the page takes you back.
 
 | Chapter | What is in it |
 |---|---|
 | **Vehicles, in four conditions** | The order sheet for whole vehicles: the box trailer, the engine crane and every truck, each truck with a button for the condition she comes in: **New**, **Rough runner**, **Won't run** or **Wreck**, cheaper the worse she is ([[noticeboard]]) |
 | **Each vehicle** | Every part that comes off every vehicle: doors, wings, bonnets, lamps, glass, wheels, radiators, starters, gearboxes, engines. Each has its own part number |
 | **Kit and tools** | The booster pack and the recovery kit: planks, shovel, tree strap and block, kinetic rope. The hand tools are listed too, but you carry those already |
-| **Consumables** | Diesel, water, engine oil and charged batteries, and what the blaster and the sprayers use up: blast grit, primer, a tin of each colour, lacquers and engine enamels |
+| **Consumables** | Diesel, water, engine oil, charged batteries, steel plates for welding ([[welding]]), the seals that mend oil leaks (copper washer, gaskets, head gasket set: [[diagnose-oil-leaks]]), and what the sprayers use up: primer, a tin of each colour, lacquers and engine enamels |
 
 The left page is the printed parts list: part number, description, weight and price, a section under each heading. **Next page** and **Previous page** at its foot turn it, as do **Page Down** and **Page Up** or the pad's shoulder buttons.
 
@@ -78,31 +78,34 @@ shows which.
 
 1. **Add to the order** puts the picked thing on the order slip at the bottom. Press it again for another
 2. **One fewer** takes one off the slip
-3. **Telephone the order** sends it. The team's purse pays, and everything is laid on the delivery spot at once
+3. **Telephone the order** sends it. You hear the old telephone in your ear: the handset's click, the ringing tone twice, and the other end picking up. The team's purse pays, and everything is in the shed at once
 
-The delivery spot is on the shed floor, west of the truck bay. A new part fits her exactly as the old
+**Where it arrives.** Two steel racks stand by the east wall just past the book. Cans and batteries (diesel, a big bottle of water, oil, penetrating oil, dispersant, charged batteries) are laid on the **delivery shelves**, the nearer rack, while a board has room; once the Shelving upgrade is bought its racks take more. Parts, tools and whatever the shelves have no room for are laid on the delivery spot.
+
+The delivery spot is the yellow hatched square painted on the concrete just outside the front of the shed, to the left of the way out as you leave. A new part fits her exactly as the old
 one did ([[teardown]]): carry it over, or lift a heavy one with the crane or hoist ([[carrying-parts]]).
 Diesel comes as a full jerry can, batteries as a charged pair.
 
 If the purse cannot cover the slip, the book says how much it comes to and how much the purse has.
 
-## Grit, primer and paint
+## Primer and paint
 
-The sandblaster, the primer gun and the spray gun use up what is on the shed's shelf of supplies
-([[blast-and-paint]]). The whole team shares it.
+The primer gun and the spray gun use up what is on the shed's shelf of supplies
+([[blast-and-paint]]). The whole team shares it. The sandblaster's grit is endless, so it isn't sold.
 
-- A **25 kg bag of grit** blasts about three doors. A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
+- A **2.5 litre tin** of primer or of a colour does four or five. A **1 litre tin** of lacquer or enamel does about three
 - A tin of a colour does any finish of that colour: gloss, matte, metallic, chrome or patina
 - What you order goes straight on the shelf, not on the delivery spot, and cannot be sent back
+- The **supplies shelves**, the rack beside the delivery shelves, show what there is: a tin of primer, spray cans for the colours and a tin for the top coats stand there while the shelf has any of each
 - The book's page for each one says **On the shelf now**, and the tool in your hand shows it too
-- A new game starts with a part bag of grit and a litre of primer. Paint you buy
+- A new game starts with nothing on the shelf. Primer and paint you buy
 
 A bigger part takes more. If the shelf has too little for the part you point at, the tool says what is
 short and will not start: order more here.
 
 ## Sending things back
 
-**Send back what's unused** returns anything you had delivered that still lies by the delivery spot as it
+**Send back what's unused** returns anything you had delivered that still lies by the delivery spot or on the shelves as it
 came: a part nobody has blasted or painted, a can nobody has poured from. All of its money goes back in
 the purse.
 
@@ -126,7 +129,7 @@ Out on the estate and short of a part? Any CB set will do: in a truck's seat, or
 2. Pick an aisle and a vehicle, or type in the search box
 3. Press **Order** beside what you want. It is paid for from the purse at once
 
-The parts van takes about ten minutes. Everyone is told when it has been, and the goods are waiting on the delivery spot in the shed (supplies go straight on the shelf). Only new parts come by radio; for second-hand ones, and for the picture, use the parts book ([[cb-radio]]).
+The parts van takes about ten minutes. Everyone is told when it has been, and the goods are waiting on the delivery shelves and the delivery spot in the shed (supplies go straight on the shelf). Only new parts come by radio; for second-hand ones, and for the picture, use the parts book ([[cb-radio]]).
 
 ## Playing together
 

@@ -68,13 +68,17 @@ public:
 	bool HandsEmpty() const { return Tool.IsNone() && !Carried && BusyBy.IsNone(); }
 	// Who has the hands busy with something that is not an item (None: nobody).
 	FName HandsBusyWith() const { return BusyBy; }
+	// Whether Kind can be taken out while the hands are busy (SetHandsBusy's Tools).
+	bool ToolWhileBusy(FName Kind) const { return !BusyBy.IsNone() && BusyTools.Contains(Kind); }
 	const TArray<FDIPacked>& Pack() const { return Packed; }
 	float PackKg() const;
 
 	// ---- host ----
 	// Another area's thing in the hands (a loose part, the winch hook): no tool and nothing can be
-	// taken while it is set, and key 1 calls BusyLetGo so that area can let go of it.
-	void SetHandsBusy(FName By);
+	// taken while it is set, and key 1 calls BusyLetGo so that area can let go of it. Tools: the ones that
+	// can still be taken out with it in the hands (the workshop's part held up to blast, prime or paint:
+	// the sandblaster and the guns); with one of them out, key 1 puts the tool away first.
+	void SetHandsBusy(FName By, const TArray<FName>& Tools = TArray<FName>());
 	void ClearHandsBusy(FName By);
 	FDIBusyLetGo BusyLetGo;
 	// A thing of the world into this player's hands (what they had is put away or down first). False if refused.
@@ -90,6 +94,10 @@ public:
 	// A packed thing into the hands, or the carried thing into the pack.
 	bool HostUnpack(int32 Index);
 	bool HostPackCarried(FString* Why = nullptr);
+	// Has one of Kind in their pack or their hands (a gasket kit, a copper washer: Docs/OilLeaks.md).
+	bool HasPackedOrCarried(FName Kind) const;
+	// One of Kind used up: from their pack first, else the one in their hands. False if they had none.
+	bool HostUsePacked(FName Kind);
 
 	// ---- the owner's machine ----
 	// How near (cm) the nearest thing another area's hands are pointing at this frame is; the
@@ -108,9 +116,16 @@ public:
 	void SetPrompt(const FString& S);
 	// What is drawn in their hand (the tests look at it).
 	const UStaticMeshComponent* InHandMesh() const { return Shown; }
+	// The penetrating oil can squirting (left mouse held with it in hand): on every machine, and what this
+	// machine shows of it (Kit/DIOilSquirt: drops in the air, its sound).
+	bool Squirting() const;
+	int32 SquirtDrops() const;
+	bool SquirtSounding() const;
 	// Sat in a truck (Game/DICharacter): what is in their hand isn't drawn at her door meanwhile.
 	void HideInHand(bool bHide);
 	void Say(const FString& S, float For = 3.f);
+	UFUNCTION(Client, Reliable)
+	void ClientSay(const FString& S);
 
 	// How far a hand reaches to pick something up (cm), and how near the host wants you (cm).
 	static constexpr float Reach = 220.f;
@@ -129,8 +144,17 @@ private:
 	TObjectPtr<ADIKitItem> Carried;
 	UPROPERTY(Replicated)
 	FName BusyBy;
+	UPROPERTY(Replicated)
+	TArray<FName> BusyTools;
 	UPROPERTY(ReplicatedUsing = OnRep_Hands)
 	TArray<FDIPacked> Packed;
+	// The oil can squirting (the owner's machine says; the others see it).
+	UPROPERTY(Replicated)
+	bool bSquirt = false;
+	bool bLocalSquirt = false;
+	bool bTestSquirt = false;   // (the hands-off tests hold the button)
+	TSharedPtr<struct FDIOilSquirt> Squirt;
+	void TickSquirt(float Dt);
 	UFUNCTION()
 	void OnRep_Hands();
 
@@ -148,6 +172,7 @@ private:
 	void Local(float Dt);
 	void UseKey(int32 Key);
 	bool Pressed(const FKey& K) const;
+	bool Down(const FKey& K) const;
 	TWeakObjectPtr<ADIKitItem> AimItem;
 	float AimDist = 0.f;
 	void LookAlong();
@@ -188,6 +213,6 @@ private:
 	void ServerPackCarried();
 	UFUNCTION(Server, Reliable)
 	void ServerEmptyHands();
-	UFUNCTION(Client, Reliable)
-	void ClientSay(const FString& S);
+	UFUNCTION(Server, Reliable)
+	void ServerSetSquirt(bool bOn);
 };

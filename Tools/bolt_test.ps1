@@ -1,0 +1,97 @@
+# The bolts' check, hands off, on one PC (Source/DeadIron/Workshop/DIBoltTest.h): one copy hosts the
+# estate, a second joins it at 127.0.0.1. The host's player orders a Ranger and checks a head is drawn on
+# every bolt of hers that is in, undoes one with the torque wrench (drawn turning and rising out of its
+# hole), sees it drop and come to rest on the floor, does it back up (the fallen one gone), then carries
+# a light part off her: no glow 9 m off, its place glows within reach, and a click puts it on. The guest
+# watches: her heads, the host's bolt turning, the bolt dropping, and it gone again, as drawn on the
+# guest's machine. Exit code 0 only if every step passed on both. -Solo runs one copy alone instead.
+#
+#   powershell -ExecutionPolicy Bypass -File Tools\bolt_test.ps1 -Game <packaged DeadIron.exe>
+#   powershell -ExecutionPolicy Bypass -File Tools\bolt_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
+#
+# Leave the two windows alone while it runs (about three minutes).
+
+param(
+	[string]$Game = "",
+	[string]$Editor = "",
+	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
+	[string]$Map = "/Game/Maps/Estate",
+	[int]$Port = 17785,
+	[switch]$Solo,
+	[int]$TimeoutMin = 10,
+	[int]$HostUpMin = 8
+)
+
+$ErrorActionPreference = "Stop"
+if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
+$Exe = if ($Game -ne "") { $Game } else { $Editor }
+if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
+$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
+$Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
+New-Item -ItemType Directory -Force -Path $Logs | Out-Null
+$HostLog = Join-Path $Logs "bolt_host.log"
+$GuestLog = Join-Path $Logs "bolt_guest.log"
+Remove-Item -ErrorAction SilentlyContinue $HostLog, $GuestLog
+
+function PortTaken([int]$P)
+{
+	try { return [bool](Get-NetUDPEndpoint -LocalPort $P -ErrorAction SilentlyContinue) }
+	catch { return $false }
+}
+while (PortTaken $Port) { $Port++ }
+
+$Common = @("-windowed", "-unattended", "-Port=$Port", "-ResX=1280", "-ResY=720", '-ExecCmds="t.MaxFPS 60"', "-log", "-nosplash")
+$Mode = if ($Solo) { "" } else { "=host" }
+Write-Host "Host: $Map$(if (-not $Solo) { ", listening on $Port" })"
+$HostArgs = $Pre + @("$Map`?listen?play?DIName=BoltHost", "-DIBoltTest$Mode", "-DIFault=healthy", "-ABSLOG=`"$HostLog`"", "-WinX=0", "-WinY=40") + $Common
+$HostProc = Start-Process -FilePath $Exe -ArgumentList $HostArgs -PassThru
+$Procs = @($HostProc)
+
+if (-not $Solo)
+{
+	# Up and hosting before the guest knocks ("DI TEST start: bolts host" once the map is loaded).
+	$UpBy = (Get-Date).AddMinutes($HostUpMin)
+	$Up = $false
+	while (-not $Up -and -not $HostProc.HasExited -and (Get-Date) -lt $UpBy)
+	{
+		Start-Sleep -Seconds 2
+		if (Test-Path $HostLog) { $Up = [bool](Select-String -Path $HostLog -Pattern "DI TEST start: bolts host" -Quiet) }
+	}
+	if (-not $Up)
+	{
+		Write-Host "Host never came up (no 'DI TEST start: bolts host' in $HostUpMin min)."
+		if (-not $HostProc.HasExited) { Stop-Process -Id $HostProc.Id -Force }
+		Write-Host "BOLT TEST: FAILED"
+		exit 1
+	}
+	Start-Sleep -Seconds 5
+	Write-Host "Guest: joining 127.0.0.1:$Port"
+	$GuestArgs = $Pre + @("127.0.0.1:$Port`?DIName=BoltGuest", "-DIBoltTest=guest", "-ABSLOG=`"$GuestLog`"", "-WinX=1290", "-WinY=40") + $Common
+	$Procs += Start-Process -FilePath $Exe -ArgumentList $GuestArgs -PassThru
+}
+
+$Deadline = (Get-Date).AddMinutes($TimeoutMin)
+while (($Procs | Where-Object { -not $_.HasExited }) -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
+foreach ($P in $Procs) { if (-not $P.HasExited) { Write-Warning "Killing $($P.Id) after $TimeoutMin min"; Stop-Process -Id $P.Id -Force } }
+
+$Ok = $true
+function Check([string]$Name, [string]$Path, [string[]]$Expect)
+{
+	if (-not (Test-Path $Path)) { Write-Host "$Name : NO LOG ($Path)"; $script:Ok = $false; return }
+	$Lines = Select-String -Path $Path -Pattern "DI TEST|Net: network failure|Net: travel failure" | ForEach-Object { $_.Line }
+	Write-Host "== $Name ($Path)"
+	$Lines | ForEach-Object { Write-Host "  $_" }
+	foreach ($E in $Expect)
+	{
+		if (-not ($Lines | Where-Object { $_ -match ("DI TEST PASS " + [regex]::Escape($E)) })) { Write-Host "  MISSING PASS: $E"; $script:Ok = $false }
+	}
+	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
+}
+$Steps = @("bolts:heads", "bolts:aim", "bolts:turn", "bolts:fall", "bolts:doup", "bolts:fitspot", "bolts:fit")
+if ($Solo) { Check "Solo" $HostLog $Steps }
+else
+{
+	Check "Host" $HostLog $Steps
+	Check "Guest" $GuestLog @("bolts:heads", "bolts:seeturn", "bolts:seefall", "bolts:seedoup")
+}
+if ($Ok) { Write-Host "BOLT TEST: PASS"; exit 0 } else { Write-Host "BOLT TEST: FAILED"; exit 1 }

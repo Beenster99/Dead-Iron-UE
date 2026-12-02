@@ -56,7 +56,7 @@ struct FDISettings
 	int32 StartYear = 0, StartDay = 0;
 	float StartHour = -1.0f;
 	bool bDayNight = true;      // the clock runs (off: the sun stays where it is)
-	int32 DayLength = 30;       // real minutes for a whole day (Dead Iron's: 30)
+	int32 DayLength = 1440;     // real minutes for a whole day (default a real 24 hours; Dead Iron's: 30)
 	FString Weather = TEXT("changing");   // a DeadIronFront::WeatherPresets() key
 	// The prompts above the hot bar (which key or button does what); the owner, 0.4.0: "Tooltips should
 	// be a toggle to switch on and off in the gameplay settings menu". Each player's own.

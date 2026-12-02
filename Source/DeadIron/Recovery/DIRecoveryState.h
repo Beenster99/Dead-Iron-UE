@@ -23,6 +23,7 @@ class UCableComponent;
 class UDIRecoverySound;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
+class UProceduralMeshComponent;
 
 USTRUCT()
 struct FDIWinchSnap
@@ -45,6 +46,9 @@ struct FDIWinchSnap
 	UPROPERTY() int8 Lever = 0;
 	UPROPERTY() float Rpm = 0.f;
 	UPROPERTY() bool bRunning = false;
+	// (V5) Which of her winches: 0 her own at her nose, 1 the rear winch upgrade's at her tail
+	// (Docs/VehicleUpgrades.md "The rear winch"), each with its own cable and hook.
+	UPROPERTY() uint8 Which = 0;
 };
 
 USTRUCT()
@@ -120,7 +124,7 @@ public:
 	UPROPERTY(Replicated) TArray<FDIStowSnap> Stowed;
 	UPROPERTY(Replicated) TArray<FDIJobSnap> Jobs;
 
-	const FDIWinchSnap* WinchOf(const ADITruck* T) const;
+	const FDIWinchSnap* WinchOf(const ADITruck* T, int32 Which = 0) const;
 	// Where her hook is drawn now (Unreal's), false at home.
 	bool HookDrawnAt(const FDIWinchSnap& W, FVector& Out) const;
 	// For the hands-off checks: the points her winch line is drawn through (fairlead first, the hook last);
@@ -143,9 +147,10 @@ private:
 	struct FWinchDraw
 	{
 		TWeakObjectPtr<ADITruck> Truck;
+		uint8 Which = 0; // her front winch or her rear one (FDIWinchSnap::Which)
 		UCableComponent* Cable = nullptr; // fairlead to hook (or to the block)
 		UCableComponent* Second = nullptr; // block to hook
-		UStaticMeshComponent* Hook = nullptr;
+		UProceduralMeshComponent* Hook = nullptr; // a forged hook (Sim/Recovery/HookShape), its eye's top at its origin
 		UAudioComponent* Whine = nullptr;
 		UDIRecoverySound* Voice = nullptr;
 		FVector Shown = FVector::ZeroVector; // the hook, eased toward where it was sent
@@ -174,6 +179,10 @@ private:
 
 	UCableComponent* NewCable(float WidthCm, const FLinearColor& Colour);
 	UStaticMeshComponent* NewShape(const TCHAR* Mesh, const FVector& SizeCm, const FLinearColor& Colour);
+	// A winch's hook: the forged hook and its latch as one mesh of two sections.
+	UProceduralMeshComponent* NewHook();
+	// Where a ring rests in the hook's bight, in its own frame (cm).
+	FVector HookSeat = FVector::ZeroVector;
 	UMaterialInstanceDynamic* Look(const FLinearColor& Colour);
 	static void Lay(UCableComponent* C, const FVector& From, const FVector& To, double LengthCm);
 	void DrawWinches(float Dt);

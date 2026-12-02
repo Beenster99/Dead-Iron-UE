@@ -35,6 +35,9 @@ FSqueal BrakeSqueal(const std::vector<FSquealWheel>& Wheels, double Radius);
 
 // How much of the horn there is: 0 off .. 1 sounding at full volts (Dead Iron hornShare).
 double HornShare(bool bHorn, bool bMaster, double Volts, double FullVolts);
+// (V4) Air horns: blown by the compressor's air, full while her engine runs, nothing when it doesn't
+// (her batteries don't come into it).
+double AirHornShare(bool bHorn, bool bMaster, bool bRunning);
 
 // What the model says each frame (on every machine, from what it draws of her).
 struct FLayerFeed
@@ -47,11 +50,16 @@ struct FLayerFeed
 	double Temp = 20;              // her coolant, deg C
 	FSqueal Squeal;
 	double Horn = 0;               // HornShare
+	double HornLevel = 1, HornPitch = 1;   // (V4) her horn's loudness and note against her own (air horns: louder, lower)
 	bool bBowl = false;            // the fuel bowl's drain open and running
 	bool bCracked = false;         // her injectors cracked open while she turns
 	bool bOilRun = false;          // her sump plug or filter off with oil in her
 	double OilLevel = 0;
 	bool bPouring = false;
+	// (Docs/RunningGear.md) Her running gear's faults, each 0 (a sound truck: they add nothing at all) .. 1:
+	// a worn wheel bearing's rumble, a dry gearbox's whine, a dry axle's whine, a worn release bearing's
+	// squeal, worn shoes grinding on their drums. Extra layers over the rest; nothing else changes.
+	double FaultRumble = 0, FaultGearWhine = 0, FaultAxleWhine = 0, FaultRelease = 0, FaultGrind = 0;
 };
 
 enum class EShot : uint8_t
@@ -117,5 +125,8 @@ private:
 	double SqPh[2] = {0, 0}, SqHz = 1850, SqG = 0, SquealTurn = 0;
 	double HornPh = 0, HornHz = 410, HornG = 0;
 	double PourG = 0, TrickleG = 0, TrickleWant = 0, SpurtG = 0, OilG = 0;
+	// The running gear's fault layers.
+	FBiquad RumbleLp, GrindBp, ReleaseBp;
+	double RumbleG = 0, GearWhPh = 0, GearWhG = 0, AxleWhPh = 0, AxleWhG = 0, ReleasePh = 0, ReleaseG = 0, GrindG = 0;
 };
 } // namespace DeadIronSim

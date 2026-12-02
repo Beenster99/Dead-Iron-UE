@@ -80,6 +80,9 @@ struct WinchState
 	double Tension = 0;  // N
 	bool Slipping = false;
 	int Lever = 0;       // the control box: +1 wind in, -1 pay out, 0 hold
+	// (Dead Iron UE, Sim/Haul/Deck.h) The truck the hook is on is on this lorry's deck rails: the deck moves
+	// her by the drum's speed, and the cable only follows her (no pull either way). Set each tick by DeckTick.
+	bool Slack = false;
 };
 
 enum class EKit : uint8_t
@@ -153,7 +156,19 @@ public:
 	int AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySpec* Spec, bool WithKit);
 	// She goes: anything hooked on her falls to the ground, ropes on her come off, her kit goes with her.
 	void RemoveTruck(int Slot);
+	// Her sim or her recovery numbers are now others (a vehicle upgrade on or off: her own tuning). Both
+	// must outlive her here, as AddTruck's. What she has hooked and carries stays as it is; kit her
+	// numbers give her over her kind's loadout (RecoverySpec::ExtraKit) is put on her, or goes with the
+	// mount if it is stowed on her (one out in use stays out until put back, then goes).
+	void Retarget(int Slot, const TruckSim* Sim, const RecoverySpec* Spec);
 	int Slots() const { return int(Trucks.size()); }
+	// (V5) Her rear winch (RecoverySpec::HasRear) is a slot of its own, made and dropped with her by
+	// AddTruck, Retarget and RemoveTruck: its own WinchState and hook, worked with the same hands (TakeHook,
+	// AttachHook, ...) by that slot, sharing her state and sim. It is never a truck to hook on: SlotOf and
+	// Find give her main slot, and her WinchOf steps both winches. MainOf gives the truck's slot of either
+	// (-1 for none), RearOf her rear winch's slot (-1 for none).
+	int MainOf(int Slot) const;
+	int RearOf(int Slot) const;
 	bool Has(int Slot) const;
 	TruckState* State(int Slot) const;
 	const RecoverySpec* SpecOf(int Slot) const;
@@ -175,6 +190,13 @@ public:
 	V3 HookHome(int Slot) const;
 	// The cable's run from her fairlead to `P`: straight, or by way of the block it runs through.
 	double Run(int Slot, const V3& P) const;
+	// (Dead Iron UE, Sim/Haul/Deck.h) How fast her drum winds now (m/s: nothing with her engine stopped,
+	// an electric one on her battery), and the pull it holds before its clutch slips (N).
+	double DrumSpeed(int Slot) const;
+	double DrumPull(int Slot) const;
+	// (V5) The truck towing her now (null: none), whose engine drives her winch if it is tug-driven (a
+	// trailer's: WinchSpec::Tug). Set before each tick; the state must outlive the tick.
+	void SetDrive(int Slot, const TruckState* Tug);
 
 	// ---- the tick ----
 	void BeginTick(double Dt, IDig* Dig);
@@ -191,6 +213,10 @@ public:
 	bool DropHook(int Slot, const std::string& Player);
 	bool Reeve(int Slot, const std::string& Player, int Strap);
 	bool TakeKit(int Piece, const std::string& Player, int Hand = 1, int End = 0);
+	// A piece that came from outside the trucks' loadouts (bought from the shop, off a shelf, out of a
+	// saved game) taken into a player's hand: it joins the kit, held by them, belonging to no truck, so the
+	// shovel digs and the plank, strap and rope work as any other. Returns its index (-1 if not taken).
+	int AdoptKit(EKit Kind, const std::string& Player, int Hand = 1);
 	bool LayKit(int Piece, const std::string& Player, double X, double Z, double Yaw);
 	bool StowKit(int Piece, const std::string& Player, int Slot);
 	bool RigStrap(int Piece, const std::string& Player, int AnchorIndex);
@@ -212,6 +238,9 @@ private:
 	class Boards_;
 	class Winch_;
 	void StepRopes(double Dt);
+	void SyncExtraKit(int Slot);
+	void SyncRear(int Slot);
+	int FreeSlot();
 	double Surface(double X, double Z) const;
 
 	const KitTuning& K;

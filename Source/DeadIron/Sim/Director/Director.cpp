@@ -79,6 +79,7 @@ bool Director::Read(const DeadIronSim::Json& J, std::string* Error)
 			for (size_t I = 0; I < 5 && I < P->Size(); ++I) Tune.TierFar[I] = P->At(I);
 		Tune.Recent = int(D->Num("recent", Tune.Recent));
 	}
+	BaseTune = Tune;
 	Types.clear();
 	if (const DeadIronSim::Json* T = J.Get("types"))
 		for (const DeadIronSim::Json& Q : T->A)
@@ -165,11 +166,22 @@ int Director::Live(Source S) const
 	return N;
 }
 
+void Director::SetExtras(const DealExtras& E)
+{
+	Tune = BaseTune;
+	for (int I = 0; I < int(Source::Count); ++I)
+	{
+		Tune.Open[I] = BaseTune.Open[I] + std::max(0, E.Open[I]);
+		Tune.Every[I] = BaseTune.Every[I] * std::clamp(E.EveryTimes[I], 0.1, 10.0);
+	}
+	Tune.CBFar = std::max(1.0, E.CBFar);
+}
+
 bool Director::Fits(const Site& S, const TypeRule& R, Source From, const std::vector<Point>& Players) const
 {
 	if (std::find(R.Spots.begin(), R.Spots.end(), S.Kind) == R.Spots.end()) return false;
 	// (A tier's reach is from the yard; a chance encounter is wherever the team is.)
-	if (From != Source::Chance && S.FromYard > Tune.TierFar[std::clamp(R.Tier, 1, 5) - 1]) return false;
+	if (From != Source::Chance && S.FromYard > Tune.TierFar[std::clamp(R.Tier, 1, 5) - 1] * (From == Source::CB ? Tune.CBFar : 1.0)) return false;
 	if (std::find(RecentSites.begin(), RecentSites.end(), S.Id) != RecentSites.end()) return false;
 	for (const Deal& D : Deals)
 	{

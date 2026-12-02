@@ -663,7 +663,7 @@ bool SDIShopBook::Pick(const FString& Sku)
 	PickedSku = Sku;
 	PickedPlace = I->Places.empty() ? FString() : S(I->Places.front());
 	PickedGrade = DeadIronShop::EGrade::New;
-	if (I->Aisle != DeadIronShop::EAisle::Parts) bOnHer = false;
+	if (I->Aisle != DeadIronShop::EAisle::Parts && I->Aisle != DeadIronShop::EAisle::Upgrades) bOnHer = false;
 	RebuildDetail();
 	return true;
 }
@@ -1118,7 +1118,18 @@ void SDIShopBook::RebuildDetail()
 	const int32 Has = Shop ? Shop->StockNow(*I, PickedGrade) : DeadIronShop::Plenty;
 	const int32 Today = Shop ? Shop->Day() : 0;
 	FString CantWhy;
-	const bool bDeliver = UDIShopSubsystem::CanDeliver(*I, &CantWhy);
+	bool bDeliver = UDIShopSubsystem::CanDeliver(*I, &CantWhy);
+	// (V6) A vehicle upgrade comes on sale with its contract tier (Docs/VehicleUpgrades.md "Balance and paths").
+	if (bDeliver)
+	{
+		const UDIContractSubsystem* Con = Shop ? UDIContractSubsystem::Get(Shop) : nullptr;
+		const FString TierWhy = S(DeadIronShop::TierWhy(*I, Con ? Con->TierOpen() : 1));
+		if (!TierWhy.IsEmpty())
+		{
+			bDeliver = false;
+			CantWhy = TierWhy;
+		}
+	}
 
 	// Its name and number, and its price.
 	DetailBox->AddSlot().AutoHeight()

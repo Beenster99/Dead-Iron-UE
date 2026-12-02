@@ -34,6 +34,7 @@
   "sideways": 0.25,
   "maxLength": 0.45,
   "minLength": 0.1,
+  "lift": 0,
   "front": {
    "stiffness": 160000,
    "damping": 9000
@@ -89,6 +90,7 @@
     300
    ]
   ],
+  "power": 1,
   "idleRpm": 560,
   "maxRpm": 2700,
   "droopRpm": 130,
@@ -104,6 +106,7 @@
    "fall": 1.5
   },
   "stoppedDrag": 70,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 330,
    "freeRpm": 260,
@@ -268,6 +271,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -387,7 +391,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -529,6 +536,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 0.6,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,
@@ -550,7 +559,45 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": null,
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover heavy",
+  "cylinderHead": "cylinderHead heavy",
+  "sump": "sump heavy",
+  "rearSeal": "rearSeal heavy",
+  "regulator": "regulator heavy",
+  "fuses": "fuses any",
+  "bulbs": "bulbs any",
+  "earthStrap": "earthStrap any",
+  "clutch": "clutch heavy",
+  "releaseBearing": "releaseBearing heavy",
+  "joints": "joints heavy",
+  "hubs": "hubs heavy",
+  "halfShafts": "halfShafts heavy",
+  "brakes": "brakes heavy",
+  "brakeHoses": "brakeHoses any",
+  "masterCylinder": "masterCylinder heavy",
+  "trackRodEnds": "trackRodEnds heavy",
+  "steeringBox": "steeringBox heavy",
+  "springs": "springs heavy",
+  "dampers": "dampers heavy",
+  "shackles": "shackles heavy",
+  "winch": "winch front",
+  "pto": "pto",
+  "airFilter": "airFilter heavy",
+  "intakeHose": "intakeHose any",
+  "oilPump": "oilPump heavy",
+  "reliefValve": "reliefValve any",
+  "tankGauze": "tankGauze any",
+  "fuelLine": "fuelLine any",
+  "thermostat": "thermostat any",
+  "waterPump": "waterPump heavy",
+  "fanBelt": "fanBelt heavy",
+  "hoseTop": "hose heavy",
+  "hoseBottom": "hose heavy",
+  "injectors": "injector diesel"
  },
  "ctis": null,
  "deckGrip": 0.85,
@@ -573,7 +620,27 @@
   "stiffness": 500000,
   "damping": 60000,
   "hookReach": 0.9,
-  "efficiency": 0.6
+  "efficiency": 0.6,
+  "electric": 0,
+  "electricSpeed": 0.16,
+  "drain": 0.0025
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.556,
+   3.536
+  ],
+  "hookRest": [
+   0,
+   0.556,
+   3.686
+  ],
+  "maxCable": 30,
+  "speed": 0.22,
+  "speedRpm": 1000,
+  "pull": 48000
  },
  "towPoints": {
   "front": [
@@ -625,5 +692,6 @@
   ],
   "mass": 9
  },
-  "loadFloor": {"x": 1.08, "z": [0.4, 3.2], "y": 1.47, "fixed": [{"x": [-1.0, 1.0], "z": [0.37, 0.99], "what": "her tool chest against the headboard"}], "word": "her bed"}
+  "loadFloor": {"x": 1.08, "z": [0.4, 3.2], "y": 1.47, "fixed": [{"x": [-1.0, 1.0], "z": [0.37, 0.99], "what": "her tool chest against the headboard"}], "word": "her bed"},
+  "roofLoad": {"x": 0.85, "z": [-1.2, 0.0], "y": 2.65, "word": "her cab roof"}
 }

@@ -11,7 +11,8 @@ Frame: torque-shed-ue's prop frame (metres, y up, front +z), so Tools/shed/ue_sh
 places every other prop. shed_frame_yard is laid out in the yard barn's own frame: origin on the floor
 at the barn's middle (Unreal x 0, y 1300, z 5), +x east, +z north (to the back wall), so it goes in at
 that point, yaw 0. The barn (Tools/ue_build_yard.py): walls' inner faces at x = +-11.70 m, the back
-wall's at z = +5.70, open to the south at z = -6.00; the roof's underside 5.99 m above the floor.
+wall's at z = +5.70, open to the south at z = -6.00; the roof's underside 6.99 m above the floor (RAISE: the
+person, 2026-12-01, had the roof and walls lifted a metre for the hanging pendants and the hoist).
 
 Slots are Data/Env/TorqueShed/Props/materials.json keys, so they get its scanned materials.
 """
@@ -29,20 +30,35 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, "Data", "Shed", "Models")
 
 FRAME = "paint_grey"     # the portal frame and eaves beam, painted
+RUBBER_FRAME = "rubber"
+# The hoist's wall rails and bridge (Docs/Hoist.md): the rails' x, their ends, the rail's top (on the
+# girder) and height; the bridge beam's underside and depth; the trolley's stops along it.
+# RAISE: the roof, walls and frame went up a metre (2026-12-01, the person: "lift the roof and walls a
+# little to both accommodate the pendant lights and to allow for the big trucks to be lifted"), the runway
+# HOIST_RAISE (the hook's top from 4.08 to 4.58 m), so the pendants hang between the bridge and the purlins.
+RAISE, HOIST_RAISE = 1.0, 0.5
+RAIL_X, RAIL_Z0, RAIL_Z1 = 11.30, -5.99, 5.69
+RAIL_TOP, RAIL_H = 5.12 + HOIST_RAISE, 0.02
+BRIDGE_UNDER, BRIDGE_DEPTH = 5.32 + HOIST_RAISE, 0.36
+BRIDGE_HALF = 11.42
+TROLLEY_STOP = 10.75
 PURLIN = "steel"         # galvanised purlins
+PURLIN_UNDER = 5.82 + RAISE   # their underside (m over the floor): the pendants hang from it
+PURLIN_ZS = (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5)   # where they run (the barn's frame z: Unreal y 1300 + 100 z)
 HOIST = "paint_yellow"
 DARK = "steel_dark"
 CHAIN = "steel"
+LAMP_LENS = "led_white"  # the pendants' glowing bulb (Tools/shed/check_lamps.py checks it glows, seen from under)
 
 
 def shed_frame_yard():
     """The yard barn's portal frame: columns, rafters across the barn's depth, the eaves beam along the
-    open front, purlins under the roof, and a runway beam over the truck bay for the hoist.
+    open front, purlins under the roof, and the wall rails the hoist's travelling bridge runs on.
     Columns stand only where the spawn thread's clear boxes allow: none in the truck bay's way out
     (Unreal x 0 to 1050 across the open front), so the eaves beam spans from x -300 to the east wall."""
     m = Mesh()
-    col_top = 5.725          # under the rafters (whose bottom is 5.73)
-    raf_lo, raf_hi = 5.73, 5.98
+    col_top = 5.725 + RAISE  # under the rafters (whose bottom is 5.73 + RAISE)
+    raf_lo, raf_hi = 5.73 + RAISE, 5.98 + RAISE
     back_z = (5.45, 5.69)    # back columns, 1 cm off the back wall (5.70)
     front_z = (-5.98, -5.73)
     xs = (-11.615, -3.0, 4.5, 11.615)
@@ -53,27 +69,42 @@ def shed_frame_yard():
         m.ibeam(FRAME, "y", 0.0, col_top, (x, 0, sum(front_z) / 2), depth=front_z[1] - front_z[0], width=0.15, up="z")
     # Eaves beam: a deep beam along the open front, 1 cm in from the columns' front faces and ends.
     eaves_z = (-5.97, -5.83)
-    m.ibeam(FRAME, "x", -11.68, 11.68, (0, (5.57 + 5.97) / 2, sum(eaves_z) / 2), depth=0.40, width=eaves_z[1] - eaves_z[0], up="y")
+    m.ibeam(FRAME, "x", -11.68, 11.68, (0, (5.57 + 5.97) / 2 + RAISE, sum(eaves_z) / 2), depth=0.40, width=eaves_z[1] - eaves_z[0], up="y")
     # Rafters: from the eaves beam's back face to the back wall less 1 cm, on every frame.
     for x in xs:
         m.ibeam(FRAME, "z", eaves_z[1] + 0.002, 5.69, (x, (raf_lo + raf_hi) / 2, 0), depth=raf_hi - raf_lo, width=0.15, up="y")
     # Purlins: galvanised Z-sections (a web and two lips), every 1.5 m, through the rafters' webs.
-    for z in (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5):
-        m.box(PURLIN, (-11.68, 5.82, z - 0.004), (11.68, 5.965, z + 0.004))
-        m.box(PURLIN, (-11.679, 5.955, z - 0.0035), (11.679, 5.963, z + 0.06))
-        m.box(PURLIN, (-11.679, 5.822, z - 0.06), (11.679, 5.830, z + 0.0035))
-    # The hoist's runway: a beam along x over the truck's engine, hung under two rafters by plates.
-    # (Rated for the 10 t hoist, Docs/Hoist.md: its underside 5.35 m up; end stops with rubber buffers
-    # keep the trolley on it, which Data/Shed/layout.json's DIHoistWest and DIHoistEast spots mark.)
-    rz = -1.3
-    m.ibeam(FRAME, "x", -3.0, 7.0, (0, 5.71 - RUNWAY_DEPTH / 2.0, rz), depth=RUNWAY_DEPTH, width=RUNWAY_WIDTH, flange=RUNWAY_FLANGE, web=0.011, up="y")
-    for x in (-3.0, 4.5):
-        m.box(FRAME, (x - 0.08, 5.703, rz - 0.093), (x + 0.08, 5.745, rz + 0.093))
-    under = 5.71 - RUNWAY_DEPTH
-    for x0, x1, b0, b1 in ((-2.99, -2.97, -2.97, -2.91), (6.97, 6.99, 6.91, 6.97)):
-        m.box(FRAME, (x0, under - 0.06, rz - 0.13), (x1, under - 0.001, rz + 0.13))   # end stop plate
-        for s in (-1, 1):
-            m.cylinder("rubber", (b0, under - 0.035, rz + s * 0.107), (b1, under - 0.035, rz + s * 0.107), 0.022, segs=16)
+    for z in PURLIN_ZS:
+        m.box(PURLIN, (-11.68, PURLIN_UNDER, z - 0.004), (11.68, 5.965 + RAISE, z + 0.004))
+        m.box(PURLIN, (-11.679, 5.955 + RAISE, z - 0.0035), (11.679, 5.963 + RAISE, z + 0.06))
+        m.box(PURLIN, (-11.679, PURLIN_UNDER + 0.002, z - 0.06), (11.679, 5.830 + RAISE, z + 0.0035))
+    # The hoist's wall rails (the person, 2026-12-01: "It would be nice if our ceiling hoist could move on
+    # 3 axes"): a crane runway girder along each side wall, on brackets bolted to the wall, a flat rail on
+    # its top and rubber-buffered end stops, for the travelling bridge (hoist_bridge) to run on from the
+    # open front to the back. Data/Shed/layout.json's DIHoistBridgeSouth and DIHoistBridgeNorth spots mark
+    # the ends of the bridge's run.
+    for s in (-1, 1):
+        x = s * RAIL_X
+        m.ibeam(FRAME, "z", RAIL_Z0, RAIL_Z1, (x, RAIL_TOP - 0.30 / 2.0, 0), depth=0.30, width=0.15, flange=0.014, web=0.009, up="y")
+        m.box("steel_dark", (x - 0.025, RAIL_TOP + 0.001, RAIL_Z0 + 0.02), (x + 0.025, RAIL_TOP + RAIL_H, RAIL_Z1 - 0.02))   # the rail
+        # Brackets: a plate on the wall and an arm under the girder, every 1.5 m clear of the columns.
+        for z in (-4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5):
+            wall = s * 11.699
+            lo, hi = sorted((x - s * 0.09, wall - s * 0.017))
+            m.box(FRAME, (lo, RAIL_TOP - 0.42, z - 0.06), (hi, RAIL_TOP - 0.301, z + 0.06))                 # arm
+            k0, k1 = sorted((x + s * 0.30, wall - s * 0.017))
+            m.box(FRAME, (k0, RAIL_TOP - 0.70, z - 0.008), (k1, RAIL_TOP - 0.421, z + 0.008))             # gusset
+            plo, phi = sorted((wall - s * 0.016, wall))
+            m.box(FRAME, (plo, RAIL_TOP - 0.72, z - 0.10), (phi, RAIL_TOP - 0.28, z + 0.10))              # wall plate
+            for dy in (-0.66, -0.34):
+                for dz in (-0.065, 0.065):
+                    b0, b1 = sorted((wall - s * 0.016, wall - s * 0.027))
+                    m.cylinder("steel", (b0, RAIL_TOP + dy, z + dz), (b1, RAIL_TOP + dy, z + dz), 0.011, segs=6)
+        # End stops on the rail's ends, each with a rubber buffer facing the bridge's carriage.
+        for z0, z1, b0, b1 in ((RAIL_Z0 + 0.004, RAIL_Z0 + 0.02, RAIL_Z0 + 0.021, RAIL_Z0 + 0.06),
+                               (RAIL_Z1 - 0.02, RAIL_Z1 - 0.004, RAIL_Z1 - 0.06, RAIL_Z1 - 0.021)):
+            m.box(FRAME, (x - 0.09, RAIL_TOP + 0.001, z0), (x + 0.09, RAIL_TOP + 0.16, z1))
+            m.cylinder(RUBBER_FRAME, (x, RAIL_TOP + 0.10, b0), (x, RAIL_TOP + 0.10, b1), 0.035, segs=16)
     return m
 
 
@@ -235,6 +266,93 @@ def hoist_hook():
     return m
 
 
+def hoist_bridge():
+    """The hoist's travelling bridge: the beam the trolley runs on (the old runway's section), spanning the
+    shed from wall rail to wall rail, its ends seated on two end carriages whose flanged wheels run on the
+    rails (one carriage driven by a geared motor), with the trolley's end stops under the beam and rubber
+    buffers at the carriages' ends. Origin: the beam's underside at its middle; the beam along x, y up,
+    the carriages along z (the way it travels)."""
+    m = Mesh()
+    m.ibeam(HOIST, "x", -BRIDGE_HALF, BRIDGE_HALF, (0, BRIDGE_DEPTH / 2.0, 0), depth=BRIDGE_DEPTH, width=RUNWAY_WIDTH, flange=RUNWAY_FLANGE, web=0.011, up="y")
+    # Stiffeners down the web every 1.5 m, each side.
+    for k in range(-7, 8):
+        x = k * 1.5
+        for s in (-1, 1):
+            z0, z1 = sorted((s * 0.0065, s * 0.07))
+            m.box(HOIST, (x - 0.006, RUNWAY_FLANGE + 0.001, z0), (x + 0.006, BRIDGE_DEPTH - RUNWAY_FLANGE - 0.001, z1))
+    # The trolley's end stops under the beam, with rubber buffers facing in.
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (TROLLEY_STOP + 0.37), s * (TROLLEY_STOP + 0.39)))
+        m.box(HOIST, (x0, -0.06, -0.13), (x1, -0.001, 0.13))
+        b0, b1 = sorted((s * (TROLLEY_STOP + 0.37), s * (TROLLEY_STOP + 0.345)))
+        for zs in (-1, 1):
+            m.cylinder(RUBBER, (b0, -0.035, zs * 0.107), (b1, -0.035, zs * 0.107), 0.022, segs=16)
+    # The end carriages: two side plates either side of the rail, a top plate the beam's end bolts down
+    # to, two flanged wheels on the rail, buffers at each end; the west one's drive motor on its inside.
+    wheel_r = 0.07
+    wy = RAIL_TOP + RAIL_H + wheel_r - BRIDGE_UNDER       # the wheels' centres (below the beam)
+    half = 0.45
+    for s in (-1, 1):
+        x = s * RAIL_X
+        for side in (-1, 1):
+            p0, p1 = sorted((x + side * 0.055, x + side * 0.07))
+            m.box(HOIST, (p0, wy - 0.07, -half + 0.004), (p1, -0.031, half - 0.004))            # side plate
+        m.box(HOIST, (x - 0.11, -0.03, -half), (x + 0.11, -0.001, half))                       # top plate
+        for z in (-0.32, 0.32):
+            m.cylinder("steel_dark", (x - 0.03, wy, z), (x + 0.03, wy, z), wheel_r, segs=28)    # tread
+            for side in (-1, 1):
+                f0, f1 = sorted((x + side * 0.03, x + side * 0.04))
+                m.cylinder("steel_dark", (f0, wy, z), (f1, wy, z), wheel_r + 0.012, segs=28)   # flange
+                a0, a1 = sorted((x + side * 0.041, x + side * 0.085))
+                m.cylinder("steel", (a0, wy, z), (a1, wy, z), 0.02, segs=12)                   # axle
+                n0, n1 = sorted((x + side * 0.0705, x + side * 0.082))
+                m.cylinder("steel", (n0, wy, z), (n1, wy, z), 0.03, segs=6)                    # axle nut
+        for zs in (-1, 1):
+            b0, b1 = sorted((zs * (half + 0.001), zs * (half + 0.036)))
+            m.cylinder(RUBBER, (x, wy, b0), (x, wy, b1), 0.035, segs=16)                       # buffer
+        # Bolts down through the top plate into the beam's end.
+        for dx in (-0.08, 0.08):
+            for z in (-0.06, 0.06):
+                m.cylinder("steel", (x + dx, -0.0335, z), (x + dx, -0.046, z), 0.012, segs=6)
+    # The travel drive: a geared motor on the west carriage's inside plate, at its front wheel.
+    gx = -RAIL_X + 0.071
+    m.box(HOIST, (gx, wy - 0.08, -0.40), (gx + 0.09, wy + 0.06, -0.22))                         # gearbox
+    m.cylinder(HOIST, (gx + 0.09, wy - 0.01, -0.31), (gx + 0.30, wy - 0.01, -0.31), 0.06, segs=24)  # motor
+    for k in range(7):
+        x = gx + 0.11 + k * 0.025
+        m.cylinder(HOIST, (x, wy - 0.01, -0.31), (x + 0.006, wy - 0.01, -0.31), 0.068, segs=24)
+    m.cylinder(DARK, (gx + 0.30, wy - 0.01, -0.31), (gx + 0.32, wy - 0.01, -0.31), 0.045, segs=20)
+    # The rating, on the beam's south face mid-span: SWL 10 t.
+    m.box("label_yellow", (-0.45, 0.06, -RUNWAY_WIDTH / 2.0 - 0.004), (0.45, 0.30, -RUNWAY_WIDTH / 2.0 - 0.001))
+    m.box("ink_black", (-0.38, 0.11, -RUNWAY_WIDTH / 2.0 - 0.0056), (0.38, 0.25, -RUNWAY_WIDTH / 2.0 - 0.0042))
+    return m
+
+
+PENDANT_ROD = 0.25       # the dome pendant's drop rod (m): its shade's rim hangs PENDANT_ROD + 0.24 under its top
+PENDANT_LIGHT = -(PENDANT_ROD + 0.20)   # where its light goes (m, its own frame): under the bulb, inside the shade
+
+
+def shed_pendant():
+    """The shed's hanging dome pendant (the person, 2026-12-01: "these were the ceiling lamps I wanted back!",
+    Poly Haven's hanging industrial lamp in 0.7.1): a canopy, a drop rod, the lamp-holder housing, a
+    galvanised dome shade white inside, and its bulb (LAMP_LENS: it glows while the shed's lights are on).
+    Origin where it hangs from, y up; its rim PENDANT_ROD + 0.24 m under that."""
+    m = Mesh()
+    r0 = PENDANT_ROD
+    m.cylinder("galvanised", (0.0, 0.0, 0.0), (0.0, -0.02, 0.0), 0.05, segs=20)                 # canopy
+    m.cylinder("steel_dark", (0.0, -0.02, 0.0), (0.0, -r0 + 0.06, 0.0), 0.012, segs=10)        # drop rod
+    m.cylinder("galvanised", (0.0, -r0 + 0.06, 0.0), (0.0, -r0, 0.0), 0.07, segs=24)           # holder housing
+    ys = [0.0, -0.03, -0.08, -0.14, -0.20, -0.24]
+    rs = [0.07, 0.10, 0.15, 0.20, 0.235, 0.25]
+    pts = [(0.0, -r0 + y, 0.0) for y in ys]
+    m.sweep("galvanised", pts, rs, segs=40, caps=False)                                          # dome
+    m.sweep("paint_white", pts, [r - 0.006 for r in rs], segs=40, caps=False, inward=True)     # its white inside
+    m.torus("galvanised", (0.0, -r0 - 0.24, 0.0), (1, 0, 0), (0, 0, 1), 0.247, 0.0045, segs=40, tube=6)   # rolled rim
+    m.sweep(LAMP_LENS, [(0.0, -r0 - 0.02 - d, 0.0) for d in (0.0, 0.02, 0.06, 0.10, 0.13, 0.15)],
+            [0.018, 0.035, 0.055, 0.05, 0.03, 0.012], segs=20)                                     # bulb
+    return m
+
+
 def hoist_link():
     """One link of the load chain (13 mm, grade 80): its pitch LINK_PITCH, long along y, origin at its middle."""
     m = Mesh()
@@ -352,6 +470,42 @@ def order_book():
     return m
 
 
+def manual_shelf():
+    """The shelf of workshop manuals (Source/DeadIron/Manuals: one book per vehicle, Docs/Manuals.md): a
+    plywood backboard 80 cm wide with a timber shelf 22 cm deep on two steel brackets, and a steel book end
+    at each end. The books are their own props (manual_book), stood on the shelf's top at 0.085 m.
+    Hung on a wall: origin at the middle of its bottom edge, its back on the wall (z 0), its front +z."""
+    m = Mesh()
+    W = 0.40
+    m.box("plywood", (-W, 0.0, 0.0), (W, 0.40, 0.018))                                   # the backboard
+    sy0, sy1, sz = 0.06, 0.085, 0.24
+    m.box("crate_wood_dark", (-W + 0.001, sy0, 0.0185), (W - 0.001, sy1, sz))           # the shelf
+    for x in (-0.30, 0.30):                                                              # its brackets
+        m.box("steel_dark", (x - 0.012, 0.008, 0.0185), (x + 0.012, sy0 - 0.001, 0.0235))
+        m.box("steel_dark", (x - 0.011, sy0 - 0.006, 0.024), (x + 0.011, sy0 - 0.0005, sz - 0.02))
+    for x in (-W + 0.012, W - 0.016):                                                    # the book ends
+        m.box("steel_dark", (x, sy1 + 0.0005, 0.03), (x + 0.004, sy1 + 0.16, 0.20))
+        m.box("steel_dark", (x - 0.03 if x > 0 else x + 0.0045, sy1 + 0.0005, 0.031), (x - 0.0005 if x > 0 else x + 0.034, sy1 + 0.0025, 0.199))
+    return m
+
+
+def manual_book():
+    """One workshop manual, stood upright on the manual shelf with its spine out (Source/DeadIron/Manuals:
+    the game tints its cloth to the vehicle's colour, prints the vehicle's name down the spine and makes it
+    glow when it is looked at). Cloth-bound boards over a block of pages, two brass bands across the spine.
+    4.4 cm thick, 27 cm tall, 20 cm deep. Origin at the middle of its foot; its spine +z, its top +y."""
+    m = Mesh()
+    T, H, D = 0.022, 0.27, 0.10
+    c = "cloth_green"
+    m.box(c, (-T, 0.0, -D), (-T + 0.003, H, D))                                          # the boards
+    m.box(c, (T - 0.003, 0.0, -D), (T, H, D))
+    m.box(c, (-T + 0.0005, 0.0005, D - 0.004), (T - 0.0005, H - 0.0005, D + 0.0005))    # the spine
+    m.box("paper", (-T + 0.0031, 0.004, -D + 0.002), (T - 0.0031, H - 0.004, D - 0.0041))   # the pages
+    for y in (0.035, 0.225):                                                             # brass bands
+        m.box("brass", (-T + 0.0025, y, D + 0.0001), (T - 0.0025, y + 0.006, D + 0.0012))
+    return m
+
+
 def note_sheet():
     """A sheet pinned to the noticeboard for a contract that came to the board (the game pins one for each
     live contract and writes on it: Source/DeadIron/Contracts/DIContractPinboard): 19 x 24 cm of paper.
@@ -459,6 +613,8 @@ def body_press():
 MODELS = {
     "shed_frame_yard": shed_frame_yard,
     "hoist_trolley": hoist_trolley,
+    "hoist_bridge": hoist_bridge,
+    "shed_pendant": shed_pendant,
     "hoist_hook": hoist_hook,
     "hoist_link": hoist_link,
     "hoist_remote": hoist_remote,
@@ -466,6 +622,8 @@ MODELS = {
     "axle_stand": axle_stand,
     "noticeboard": noticeboard,
     "order_book": order_book,
+    "manual_shelf": manual_shelf,
+    "manual_book": manual_book,
     "note_sheet": note_sheet,
     "note_slip": note_slip,
     "note_pin": note_pin,

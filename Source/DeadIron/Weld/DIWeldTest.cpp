@@ -1,0 +1,520 @@
+#include "Weld/DIWeldTest.h"
+
+#include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DICharacter.h"
+#include "GameFramework/PlayerController.h"
+#include "Gear/DIGearSubsystem.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
+#include "Lights/DIWorkPower.h"
+#include "Lights/Power.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Shed/DIShedSubsystem.h"
+#include "Sim/Weld/Plate.h"
+#include "Sim/Workshop/Finish.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
+#include "Weld/DIWeldHands.h"
+#include "Weld/DIWeldSubsystem.h"
+#include "Weld/DIWelder.h"
+#include "Workshop/DIPartShapes.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkshopTypes.h"
+
+namespace DIWeldTestDetail
+{
+const TCHAR* TestTag = TEXT("weld");
+constexpr double MostSeconds = 420.0;
+const FName Door(TEXT("doorL"));
+} // namespace DIWeldTestDetail
+using namespace DIWeldTestDetail;
+
+ADIWeldTest::ADIWeldTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	SetReplicates(false);
+}
+
+void ADIWeldTest::StartIfAsked(UWorld* World)
+{
+	if (!World || World->GetNetMode() == NM_Client || !FParse::Param(FCommandLine::Get(), TEXT("DIWeldTest"))) return;
+	for (TActorIterator<ADIWeldTest> It(World); It; ++It) return;
+	World->SpawnActor<ADIWeldTest>();
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weld check started"));
+}
+
+ADICharacter* ADIWeldTest::Player() const
+{
+	APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	return PC ? Cast<ADICharacter>(PC->GetPawn()) : nullptr;
+}
+
+UDIWeldHands* ADIWeldTest::Hands() const
+{
+	ADICharacter* P = Player();
+	return P ? P->FindComponentByClass<UDIWeldHands>() : nullptr;
+}
+
+UDITeardownComponent* ADIWeldTest::Teardown() const
+{
+	return Truck.IsValid() ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+}
+
+void ADIWeldTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestTag, *S); }
+
+void ADIWeldTest::Fail(const FString& S, const FString& Why)
+{
+	bAll = false;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s:%s: %s"), TestTag, *S, *Why);
+	Quit();
+}
+
+void ADIWeldTest::Quit()
+{
+	if (bDone) return;
+	bDone = true;
+	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
+	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+}
+
+void ADIWeldTest::Next()
+{
+	Step++;
+	StepAge = 0.0;
+}
+
+void ADIWeldTest::StandPlayer(const FVector& At, float Yaw)
+{
+	ADICharacter* P = Player();
+	if (!P) return;
+	// On the ground under At.
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWeldTestStand), false, P);
+	if (Truck.IsValid()) Q.AddIgnoredActor(Truck.Get());
+	const float Ground = GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 400), ECC_WorldStatic, Q) ? float(Hit.ImpactPoint.Z) : float(At.Z);
+	const float Half = P->GetCapsuleComponent() ? P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	P->SetActorLocationAndRotation(FVector(At.X, At.Y, Ground + Half + 2.f), FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-10.f, Yaw, 0.f));
+}
+
+void ADIWeldTest::EmptyHands()
+{
+	ADICharacter* P = Player();
+	if (UDIWeldHands* H = Hands())
+	{
+		H->ServerHangTorch();
+		if (ADIWelder* W = Welder.Get())
+			if (W->PlugHolder() == P) W->HostCoil();
+	}
+	if (UDIKitComponent* K = UDIKitComponent::Of(P))
+	{
+		if (!K->InHand().IsNone()) K->HostSetTool(NAME_None);
+		if (K->Carrying()) K->HostDropCarried();
+	}
+}
+
+bool ADIWeldTest::CarryTo(AActor* A, const FVector& At, FString& Why)
+{
+	ADICharacter* P = Player();
+	UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+	if (!P || !G || !A) return false;
+	// (Equipment is taken with empty hands: 0.9.0's check still held the torch from the trip test.)
+	EmptyHands();
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWeldTestCarry), false, A);
+	Q.AddIgnoredActor(P);
+	auto Floor = [&](const FVector& X) {
+		return GetWorld()->LineTraceSingleByChannel(Hit, X + FVector(0, 0, 120), X - FVector(0, 0, 400), ECC_WorldStatic, Q) ? double(Hit.ImpactPoint.Z) : X.Z;
+	};
+	const double Up = A->GetActorLocation().Z - Floor(A->GetActorLocation());
+	StandPlayer(A->GetActorLocation() - FVector(110, 0, 0), 0.f);
+	if (!G->HostTake(P, A, Why)) return false;
+	// Tried round the place a little, until it goes down.
+	const FVector Tries[] = {FVector(0, 0, 0), FVector(60, 0, 0), FVector(0, 60, 0), FVector(-60, 0, 0), FVector(0, -60, 0), FVector(120, 120, 0)};
+	for (const FVector& D : Tries)
+	{
+		const FVector To = At + D;
+		StandPlayer(To - FVector(110, 0, 0), 0.f);
+		if (G->HostPutDown(P, FVector(To.X, To.Y, Floor(To) + Up), 0.f, Why)) return true;
+	}
+	G->HostLetGo(P);
+	return false;
+}
+
+bool ADIWeldTest::FillAndStart(AActor* Gen, FString& Why)
+{
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	if (!Pw || !Gen) return false;
+	ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), FTransform(Gen->GetActorLocation() + FVector(0, 80, 30)));
+	if (!Can)
+	{
+		Why = TEXT("no jerry can of diesel");
+		return false;
+	}
+	FString Say;
+	for (int32 I = 0; I < 12; ++I) Pw->HostPour(Gen, Can, 0.5f, Say);
+	Can->Destroy();
+	const FDIGenerator* S = Pw->StateOf(Gen);
+	if (!S || S->FuelL <= 0.f)
+	{
+		Why = TEXT("no diesel went in");
+		return false;
+	}
+	if (!S->bRunning && S->Starting <= 0.f && !Pw->HostToggle(Gen, Say))
+	{
+		Why = TEXT("it won't start: ") + Say;
+		return false;
+	}
+	return true;
+}
+
+bool ADIWeldTest::PlugInto(AActor* Gen, FString& Why)
+{
+	ADIWelder* W = Welder.Get();
+	UDIWeldHands* H = Hands();
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	if (!W || !H || !Pw) return false;
+	EmptyHands();
+	if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled)) W->HostCoil();
+	FVector At;
+	FRotator Rot;
+	W->PlugPlace(At, Rot);
+	StandPlayer(At - FVector(80, 0, 0), 0.f);
+	H->ServerTakePlug(W);
+	if (W->PlugHolder() != Player())
+	{
+		Why = TEXT("the plug wasn't taken in hand");
+		return false;
+	}
+	if (!Pw->GenOutlet(Gen, 0, At, Rot))
+	{
+		Why = TEXT("the generator has no outlets");
+		return false;
+	}
+	StandPlayer(At + Rot.Vector() * 90.f, float((-Rot.Vector()).Rotation().Yaw));
+	H->ServerPlug(W, -1, Gen);
+	if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Generator) || W->PlugGenerator() != Gen)
+	{
+		Why = TEXT("it didn't go into the generator (its lead short, or no outlet free?)");
+		return false;
+	}
+	return true;
+}
+
+bool ADIWeldTest::BiggestHole(FVector& At, FVector& Out) const
+{
+	UDITeardownComponent* T = Teardown();
+	const FDIPartFinish* FF = T ? T->FinishOf(Door) : nullptr;
+	const UStaticMeshComponent* C = T ? T->MeshOf(Door) : nullptr;
+	if (!FF || !C) return false;
+	const DeadIronWorkshop::PartFinish F = FF->ToSim();
+	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, F);
+	const std::vector<DeadIronWeld::OpenHole> Holes = DeadIronWeld::HolesLeft(Open, F.Plates, false, UDIWeldSubsystem::Tune());
+	const std::vector<bool> Under = DeadIronWeld::UnderPlates(Open, F.Plates, false, UDIWeldSubsystem::LinkM());
+	const FVector Mid = Truck->GetActorLocation();
+	const FTransform& Xf = C->GetComponentTransform();
+	// Each hole, biggest first: a spot of it not under a plate, on the face looking out of her (stood outside, the look meets it).
+	for (const DeadIronWeld::OpenHole& H : Holes)
+	{
+		const DeadIronSim::V3 Rep = Open[H.Spot].P;
+		double Best = H.AcrossM + 0.05;
+		int64 Pick = -1;
+		for (size_t I = 0; I < Open.size(); ++I)
+		{
+			if (Under[I]) continue;
+			const double D = (Open[I].P - Rep).Length();
+			if (D > Best) continue;
+			const FVector W = Xf.TransformPosition(DIPartShapes::ToMesh(T->Kind(), Open[I].P));
+			const FVector N = Xf.TransformVectorNoScale(DIPartShapes::DirToMesh(T->Kind(), Open[I].N));
+			if (FVector::DotProduct(N.GetSafeNormal2D(), (W - Mid).GetSafeNormal2D()) < 0.2) continue;
+			Best = D;
+			Pick = int64(I);
+		}
+		if (Pick < 0) continue;
+		At = Xf.TransformPosition(DIPartShapes::ToMesh(T->Kind(), Open[size_t(Pick)].P));
+		Out = Xf.TransformVectorNoScale(DIPartShapes::DirToMesh(T->Kind(), Open[size_t(Pick)].N)).GetSafeNormal();
+		return true;
+	}
+	return false;
+}
+
+bool ADIWeldTest::WeldAll(int32 Ix, FString& Why)
+{
+	UDITeardownComponent* T = Teardown();
+	UDIWeldHands* H = Hands();
+	if (!T || !H) return false;
+	for (int32 Seg = 0; Seg < 4 * DeadIronWeld::EdgeSegs; ++Seg)
+	{
+		const FDIPartFinish* F = T->FinishOf(Door);
+		if (!F || Ix >= F->Plates.Num())
+		{
+			Why = TEXT("the plate has gone");
+			return false;
+		}
+		if ((F->Plates[Ix].Welded >> Seg) & 1u) continue;
+		// (Held left mouse: the first send strikes the arc, the next lays the run.)
+		for (int32 Try = 0; Try < 3 && !((T->FinishOf(Door)->Plates[Ix].Welded >> Seg) & 1u); ++Try) H->ServerWeld(T, Door, nullptr, Ix, Seg, 0.5f);
+		if (!((T->FinishOf(Door)->Plates[Ix].Welded >> Seg) & 1u))
+		{
+			Why = FString::Printf(TEXT("run %d wasn't laid (the welder %s, %s)"), Seg, Welder->HasPower() ? TEXT("has power") : TEXT("has no power"),
+				Welder->TorchHolder() == Player() ? TEXT("the torch in hand") : TEXT("the torch not in hand"));
+			return false;
+		}
+	}
+	return true;
+}
+
+void ADIWeldTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (bDone) return;
+	StepAge += DeltaSeconds;
+	if (GetWorld()->GetTimeSeconds() > MostSeconds)
+	{
+		Fail(TEXT("time"), FString::Printf(TEXT("not done in %.0f s (at step %d)"), MostSeconds, Step));
+		return;
+	}
+	ADICharacter* P = Player();
+	UDIWeldHands* H = Hands();
+	UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this);
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	UDIKitComponent* K = UDIKitComponent::Of(P);
+	FString Why;
+	switch (Step)
+	{
+	case 0:   // settle; the welder and both generators owned
+	{
+		if (StepAge < 8.0 || !P || !H || !Up || !Pw || !K) return;
+		FString Say;
+		for (const TCHAR* Id : {TEXT("welder"), TEXT("generator"), TEXT("field_generator")})
+			if (!Up->Owns(Id) && !Up->HostGrant(Id, Say)) return Fail(TEXT("welder"), FString::Printf(TEXT("couldn't have the %s upgrade: %s"), Id, *Say));
+		Next();
+		return;
+	}
+	case 1:   // a welder stands with the cart
+	{
+		if (UDIWeldSubsystem* S = UDIWeldSubsystem::Get(this))
+			for (ADIWelder* W : S->Welders())
+				if (W->IsInUse()) Welder = W;
+		for (AActor* G : Pw->Generators())
+		{
+			if (ADIWorkPower::KindOf(G) == 0) Small = G;
+			if (ADIWorkPower::KindOf(G) == ADIWorkPower::Rules().KindById("field")) Field = G;
+		}
+		if (!Welder.IsValid() || !Small.IsValid() || !Field.IsValid())
+		{
+			if (StepAge < 12.0) return;
+			return Fail(TEXT("welder"), FString::Printf(TEXT("once owned: %s welder, %s small generator, %s field generator (the shed's props: Prop:portable_welding_cart, small_generator, field_generator)"),
+				Welder.IsValid() ? TEXT("a") : TEXT("no"), Small.IsValid() ? TEXT("a") : TEXT("no"), Field.IsValid() ? TEXT("a") : TEXT("no")));
+		}
+		ADIWelder* W = Welder.Get();
+		if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled) || W->HasPower() || W->TorchHolder())
+			return Fail(TEXT("welder"), TEXT("it doesn't start unplugged with its torch hung up"));
+		if (!W->PlugMesh()->GetStaticMesh()) return Fail(TEXT("welder"), TEXT("its plug has no mesh (/Game/Lights/SM_DIPlug)"));
+		if (FVector::Dist(W->GetActorLocation(), W->CartOf()->GetActorLocation()) > 1.f) return Fail(TEXT("welder"), TEXT("it isn't with its cart"));
+		// A ranger to weld.
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+			for (ADITruck* T : Trucks->All())
+				if (IsValid(T) && !T->IsTrailer() && T->FindComponentByClass<UDITeardownComponent>() && T->FindComponentByClass<UDITeardownComponent>()->Kind() == FName(TEXT("ranger"))) Truck = T;
+		if (!Truck.IsValid()) Truck = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), P, &Why);
+		if (!Truck.IsValid()) return Fail(TEXT("welder"), TEXT("no ranger to weld: ") + Why);
+		Pass(TEXT("welder (one with the cart, unplugged, its torch hung up)"));
+		Next();
+		return;
+	}
+	case 2:   // her door rusted through and blasted back to bare metal; the cart carried over to her
+	{
+		if (StepAge < 4.0) return;   // (she settles on her wheels)
+		UDITeardownComponent* T = Teardown();
+		DeadIronWorkshop::PartFinish* F = T ? T->HostFinishFor(Door) : nullptr;
+		if (!F || !T->MeshOf(Door)) return Fail(TEXT("door"), TEXT("the ranger has no doorL"));
+		*F = DeadIronWorkshop::PartFinish();
+		F->Holes = 0.9;
+		F->bBlasted = true;
+		F->BlastQ = 1.0;
+		F->Bare = 1.0;
+		T->HostFinishChanged();
+		const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, *F);
+		FVector At, Out;
+		if (Open.empty() || !BiggestHole(At, Out)) return Fail(TEXT("door"), FString::Printf(TEXT("%d open spots found on it, and no hole on its outside"), int32(Open.size())));
+		Pass(FString::Printf(TEXT("door (%d open spots)"), int32(Open.size())));
+		const FVector Side = FVector(Out.X, Out.Y, 0.f).GetSafeNormal();
+		if (!CarryTo(Welder->CartOf(), At + Side * 220.f + FVector(-Side.Y, Side.X, 0.f) * 120.f, Why)) return Fail(TEXT("welder"), TEXT("the cart couldn't be carried to her: ") + Why);
+		if (!CarryTo(Small.Get(), At + Side * 260.f - FVector(-Side.Y, Side.X, 0.f) * 60.f, Why)) return Fail(TEXT("small"), TEXT("the small generator couldn't be carried over: ") + Why);
+		if (!FillAndStart(Small.Get(), Why)) return Fail(TEXT("small"), Why);
+		Next();
+		return;
+	}
+	case 3:   // the small generator runs: the welder plugged into it
+	{
+		const FDIGenerator* G = Pw->StateOf(Small.Get());
+		if (!G || !G->bRunning)
+		{
+			if (StepAge < 15.0) return;
+			return Fail(TEXT("small"), TEXT("the small generator didn't run"));
+		}
+		if (!PlugInto(Small.Get(), Why)) return Fail(TEXT("small"), Why);
+		Next();
+		return;
+	}
+	case 4:   // a steel plate stuck over the biggest hole
+	{
+		if (StepAge < 1.0) return;
+		if (!Welder->HasPower()) return Fail(TEXT("small"), TEXT("plugged into the running small generator, it has no power"));
+		FVector At, Out;
+		if (!BiggestHole(At, Out)) return Fail(TEXT("stick"), TEXT("no hole to plate"));
+		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
+		ADIKitItem* Plate = ADIKitItem::SpawnKind(GetWorld(), TEXT("plate"), FTransform(P->GetActorLocation()));
+		if (!Plate || !K->HostTake(Plate)) return Fail(TEXT("stick"), TEXT("no steel plate to have in hand (Data/Kit/items.json \"plate\")"));
+		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
+		const FDIPartFinish* F = Teardown()->FinishOf(Door);
+		if (F->Plates.Num() != 1) return Fail(TEXT("stick"), FString::Printf(TEXT("%d plates on the door after sticking one"), F->Plates.Num()));
+		if (K->Carrying()) return Fail(TEXT("stick"), TEXT("the plate is still in hand"));
+		const DeadIronWeld::PartPlate S = F->Plates[0].ToSim();
+		const double Steel = 4.0 * S.HalfU * S.HalfV * 1e4, Most = UDIWeldSubsystem::Tune().PlateCm * UDIWeldSubsystem::Tune().PlateCm;
+		if (Steel > Most + 1.0) return Fail(TEXT("stick"), FString::Printf(TEXT("cut to %.0f cm2 of steel, more than a %.0f cm plate"), Steel, UDIWeldSubsystem::Tune().PlateCm));
+		DeadIronWorkshop::Job Prime;
+		Prime.Act = DeadIronWorkshop::EAct::Prime;
+		if (DeadIronWorkshop::Check(F->ToSim(), Prime).empty()) return Fail(TEXT("stick"), TEXT("primer would go on over a plate not welded"));
+		Stuck = 1;
+		Pass(FString::Printf(TEXT("stick (cut to %.0f x %.0f cm; primer waits for the weld)"), S.HalfU * 200.0, S.HalfV * 200.0));
+		// The torch taken, and a run tried on the small generator.
+		StandPlayer(Welder->TorchHook() + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * -60.f, float((-Out).Rotation().Yaw));
+		EmptyHands();
+		H->ServerTakeTorch(Welder.Get());
+		if (Welder->TorchHolder() != P) return Fail(TEXT("small"), TEXT("the torch wasn't taken in hand"));
+		if (K->HandsBusyWith() != ADIWelder::TorchBusyName) return Fail(TEXT("small"), TEXT("the kit doesn't know their hand holds the torch"));
+		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
+		H->ServerWeld(Teardown(), Door, nullptr, 0, 0, 0.2f);
+		Next();
+		return;
+	}
+	case 5:   // the arc trips the small generator
+	{
+		// (Held on: a send every 0.2 s, as held left mouse; the generator trips on the first power step after the arc.)
+		if (StepAge < 1.5)
+		{
+			if (FMath::FloorToInt(StepAge / 0.2) != FMath::FloorToInt((StepAge - DeltaSeconds) / 0.2)) H->ServerWeld(Teardown(), Door, nullptr, 0, 0, 0.2f);
+			return;
+		}
+		const FDIGenerator* G = Pw->StateOf(Small.Get());
+		if (G && G->bRunning) return Fail(TEXT("small"), TEXT("the small generator held the welder's arc"));
+		if (Welder->HasPower()) return Fail(TEXT("small"), TEXT("the welder still has power with the small generator tripped"));
+		if (Teardown()->FinishOf(Door)->Plates[0].Welded != 0) return Fail(TEXT("small"), TEXT("a run was laid on the small generator"));
+		Pass(TEXT("small (the arc trips the small generator: no power, no weld)"));
+		const FVector Cart = Welder->CartOf()->GetActorLocation();
+		if (!CarryTo(Field.Get(), Cart + FVector(0, 160, 0), Why)) return Fail(TEXT("field"), TEXT("the field generator couldn't be carried over: ") + Why);
+		if (!FillAndStart(Field.Get(), Why)) return Fail(TEXT("field"), Why);
+		Next();
+		return;
+	}
+	case 6:   // into the field generator
+	{
+		const FDIGenerator* G = Pw->StateOf(Field.Get());
+		if (!G || !G->bRunning)
+		{
+			if (StepAge < 15.0) return;
+			return Fail(TEXT("field"), TEXT("the field generator didn't run"));
+		}
+		// (The torch hung up to have the hands free for the plug.)
+		H->ServerHangTorch();
+		if (!PlugInto(Field.Get(), Why)) return Fail(TEXT("field"), Why);
+		Next();
+		return;
+	}
+	case 7:   // the plate welded all round
+	{
+		if (StepAge < 1.0) return;
+		if (!Welder->HasPower()) return Fail(TEXT("field"), TEXT("plugged into the running field generator, it has no power"));
+		StandPlayer(Welder->TorchHook() - FVector(70, 0, 0), 0.f);
+		EmptyHands();
+		H->ServerTakeTorch(Welder.Get());
+		const FDIPartPlate& Pl = Teardown()->FinishOf(Door)->Plates[0];
+		const FVector At = Teardown()->MeshOf(Door)->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(Teardown()->Kind(), DeadIronSim::V3(Pl.C.X, Pl.C.Y, Pl.C.Z)));
+		const FVector Out = Teardown()->MeshOf(Door)->GetComponentTransform().TransformVectorNoScale(DIPartShapes::DirToMesh(Teardown()->Kind(), DeadIronSim::V3(Pl.N.X, Pl.N.Y, Pl.N.Z)));
+		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
+		if (!WeldAll(0, Why)) return Fail(TEXT("weld"), Why);
+		const FDIGenerator* G = Pw->StateOf(Field.Get());
+		if (!G || !G->bRunning) return Fail(TEXT("field"), TEXT("the field generator tripped on the arc"));
+		if (!Teardown()->FinishOf(Door)->Plates[0].ToSim().IsWelded()) return Fail(TEXT("weld"), TEXT("every run laid, the plate isn't welded"));
+		Pass(TEXT("field (the field generator holds the arc)"));
+		Pass(TEXT("weld (32 runs round the plate)"));
+		Next();
+		return;
+	}
+	case 8:   // plate after plate until the door is sound (one a frame)
+	{
+		const FDIPartFinish* F = Teardown()->FinishOf(Door);
+		if (F->Holes <= 0.f)
+		{
+			DeadIronWorkshop::Job Prime;
+			Prime.Act = DeadIronWorkshop::EAct::Prime;
+			const std::string No = DeadIronWorkshop::Check(F->ToSim(), Prime);
+			if (!No.empty()) return Fail(TEXT("sound"), FString(TEXT("primer won't go on the sound door: ")) + UTF8_TO_TCHAR(No.c_str()));
+			Pass(FString::Printf(TEXT("sound (%d plates, the door has no holes; primer goes on)"), F->Plates.Num()));
+			Next();
+			return;
+		}
+		if (F->Plates.Num() >= UDIWeldSubsystem::Tune().MostPlates) return Fail(TEXT("sound"), FString::Printf(TEXT("%d plates on and still holes"), F->Plates.Num()));
+		FVector At, Out;
+		if (!BiggestHole(At, Out)) return Fail(TEXT("sound"), TEXT("holes left the hands can't reach (none on her outside), but the door isn't sound"));
+		// The torch hung up, a plate in hand, stuck on, the torch again, welded.
+		H->ServerHangTorch();
+		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
+		ADIKitItem* Plate = ADIKitItem::SpawnKind(GetWorld(), TEXT("plate"), FTransform(P->GetActorLocation()));
+		if (!Plate || !K->HostTake(Plate)) return Fail(TEXT("sound"), TEXT("no steel plate to have in hand"));
+		const int32 Before = F->Plates.Num();
+		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
+		if (Teardown()->FinishOf(Door)->Plates.Num() != Before + 1) return Fail(TEXT("sound"), FString::Printf(TEXT("plate %d wouldn't stick"), Before + 1));
+		EmptyHands();
+		H->ServerTakeTorch(Welder.Get());
+		if (!WeldAll(Before, Why)) return Fail(TEXT("sound"), Why);
+		return;
+	}
+	case 9:   // drawn on the door
+	{
+		if (StepAge < 0.5) return;
+		const UStaticMeshComponent* C = Teardown()->MeshOf(Door);
+		int32 Boxes = 0, Beads = 0;
+		TArray<USceneComponent*> Kids;
+		C->GetChildrenComponents(false, Kids);
+		for (USceneComponent* Kid : Kids)
+			if (const UInstancedStaticMeshComponent* I = Cast<UInstancedStaticMeshComponent>(Kid))
+			{
+				if (I->GetName().StartsWith(TEXT("WeldBeads"))) Beads += I->GetInstanceCount();
+				else if (I->GetName().StartsWith(TEXT("WeldPlates"))) Boxes += I->GetInstanceCount();
+			}
+		const int32 Want = Teardown()->FinishOf(Door)->Plates.Num();
+		if (Boxes != Want || Beads < Want * 4 * DeadIronWeld::EdgeSegs)
+			return Fail(TEXT("drawn"), FString::Printf(TEXT("%d plate boxes (want %d) and %d weld beads drawn"), Boxes, Want, Beads));
+		Pass(TEXT("drawn (a box for each plate, a bead for each run)"));
+		Next();
+		return;
+	}
+	case 10:   // the torch's lead won't reach 10 m off
+	{
+		if (StepAge < 0.2)
+		{
+			if (Welder->TorchHolder() != P) H->ServerTakeTorch(Welder.Get());
+			StandPlayer(Welder->TorchHook() + FVector(1000, 0, 0), 180.f);
+			return;
+		}
+		if (StepAge < 1.0) return;
+		if (Welder->TorchHolder()) return Fail(TEXT("lead"), TEXT("the torch stayed in hand 10 m from the welder"));
+		if (K && !K->HandsBusyWith().IsNone()) return Fail(TEXT("lead"), TEXT("their hands are still busy"));
+		Pass(TEXT("lead (10 m off, the torch hangs back on the welder)"));
+		Quit();
+		return;
+	}
+	default:
+		return;
+	}
+}

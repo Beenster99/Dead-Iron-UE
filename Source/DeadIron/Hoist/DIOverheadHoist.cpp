@@ -13,6 +13,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Recovery/DIRecoverySound.h"
 #include "TimerManager.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DILoosePart.h"
@@ -54,6 +55,30 @@ void RigPointsWorld(const ADITruck* T, ERig R, TArray<FVector>& Out)
 	for (const V3& P : DeadIronHoist::RigPoints(Sim->Spec(), R)) Out.Add(F.TransformPosition(DITruckFrame::ToUnreal(P)));
 }
 
+// Her front bumper is off her (taken off in the workshop): no bridle there.
+bool FrontBumperOff(const ADITruck* T)
+{
+	const UDITeardownComponent* TD = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	static const FName Bumper(TEXT("bumper"));
+	return TD && TD->IsGone(Bumper);
+}
+
+// Her bumpers' middles in the world (Unreal), from her drawn frame.
+FVector BumperWorld(const ADITruck* T, bool bFront)
+{
+	return T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronHoist::BumperMiddle(T->Sim()->Spec(), bFront)));
+}
+
+// Sim/Hoist's reach, for points in the world (Unreal cm).
+bool InReachW(const FVector& Point, const FVector& Hook, const DeadIronHoist::Reach& R)
+{
+	return DeadIronHoist::InReach(DITruckFrame::FromUnreal(Point), DITruckFrame::FromUnreal(Hook), R);
+}
+double MissW(const FVector& Point, const FVector& Hook, const DeadIronHoist::Reach& R)
+{
+	return DeadIronHoist::ReachMiss(DITruckFrame::FromUnreal(Point), DITruckFrame::FromUnreal(Hook), R) * 100.0;
+}
+
 // Sim/Hoist's RigNear, worked out from her drawn frame so a client's prompt says what the host will do.
 ERig RigNearDrawn(const ADITruck* T, const FVector& Hook)
 {
@@ -61,12 +86,12 @@ ERig RigNearDrawn(const ADITruck* T, const FVector& Hook)
 	if (!Sim) return ERig::None;
 	const DeadIronSim::VehicleSpec& S = Sim->Spec();
 	const FTransform F = T->DesignFrame();
+	const DeadIronHoist::Reach R = DeadIronHoist::BumperReach();
+	const FVector Fb = BumperWorld(T, true), Bb = BumperWorld(T, false);
+	const bool bF = !FrontBumperOff(T) && InReachW(Fb, Hook, R), bB = InReachW(Bb, Hook, R);
+	if (bF && (!bB || FVector::Dist2D(Fb, Hook) <= FVector::Dist2D(Bb, Hook))) return ERig::Front;
+	if (bB) return ERig::Rear;
 	const double Front = FMath::Min(S.Body.RubEnds0, S.Body.RubEnds1), Back = FMath::Max(S.Body.RubEnds0, S.Body.RubEnds1);
-	const double Reach = 60.0;
-	const double Df = FVector::Dist(Hook, F.TransformPosition(DITruckFrame::ToUnreal(V3(0, S.Body.RubY, Front))));
-	const double Db = FVector::Dist(Hook, F.TransformPosition(DITruckFrame::ToUnreal(V3(0, S.Body.RubY, Back))));
-	if (Df <= Reach && Df <= Db) return ERig::Front;
-	if (Db <= Reach) return ERig::Rear;
 	double Top = S.Body.RubY;
 	for (const V3& P : S.Body.Points) Top = FMath::Max(Top, P.y);
 	const FVector Roof = F.TransformPosition(DITruckFrame::ToUnreal(V3(0, Top, 0.5 * (Front + Back))));
@@ -91,6 +116,8 @@ ADIOverheadHoist::ADIOverheadHoist()
 	SetRootComponent(Root);
 	Trolley = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Trolley"));
 	Trolley->SetupAttachment(Root);
+	BridgeMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Bridge"));
+	BridgeMesh->SetupAttachment(Root);
 	Block = CreateDefaultSubobject<USceneComponent>(TEXT("Block"));
 	Block->SetupAttachment(Root);
 	BlockMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BlockMesh"));
@@ -99,7 +126,7 @@ ADIOverheadHoist::ADIOverheadHoist()
 	Hook->SetupAttachment(Block);
 	Links = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Links"));
 	Links->SetupAttachment(Root);
-	for (UPrimitiveComponent* C : {(UPrimitiveComponent*)Trolley, (UPrimitiveComponent*)BlockMesh, (UPrimitiveComponent*)Links})
+	for (UPrimitiveComponent* C : {(UPrimitiveComponent*)Trolley, (UPrimitiveComponent*)BridgeMesh, (UPrimitiveComponent*)BlockMesh, (UPrimitiveComponent*)Links})
 	{
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCanEverAffectNavigation(false);
@@ -114,6 +141,8 @@ void ADIOverheadHoist::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADIOverheadHoist, West);
 	DOREPLIFETIME(ADIOverheadHoist, East);
 	DOREPLIFETIME(ADIOverheadHoist, ChainMost);
+	DOREPLIFETIME(ADIOverheadHoist, BridgeLo);
+	DOREPLIFETIME(ADIOverheadHoist, BridgeHi);
 	DOREPLIFETIME(ADIOverheadHoist, Snap);
 	DOREPLIFETIME(ADIOverheadHoist, RigTruck);
 	DOREPLIFETIME(ADIOverheadHoist, RigKindNum);
@@ -161,6 +190,10 @@ void ADIOverheadHoist::BeginPlay()
 	Super::BeginPlay();
 	BuildLook();
 	OnRep_Setup();
+	// A shed upgrade (Docs/Upgrades.md): hidden, and not worked, until the team buys it.
+	// (A truck's crane is hers: ADITruckCrane.)
+	if (!IsCrane())
+		if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this)) U->Adopt(this, TEXT("overhead_hoist"));
 	if (HasAuthority())
 		if (UDITruckSubsystem* T = UDITruckSubsystem::Get(this)) T->AddPulls(this);
 	if (GetNetMode() != NM_DedicatedServer)
@@ -205,18 +238,33 @@ void ADIOverheadHoist::BuildLook()
 		Fix = FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.01));
 	}
 	Hook->SetRelativeLocation(FVector(0, 0, -Sp.HookBelow * 100.0));
+	// The bridge (a beam with its end carriages, on the shed's wall rails): only a shed hoist set up with
+	// bridge travel draws one (OnRep_Setup shows it); a truck's crane never.
+	if (!IsCrane())
+	{
+		UStaticMesh* B = Model(TEXT("hoist_bridge"));
+		if (!B && T)
+		{
+			UE_LOG(LogDIHoist, Warning, TEXT("[DeadIron] hoist: its bridge model isn't in /Game/Shed/Props (run Tools/shed/ue_shed.py)"));
+		}
+		BridgeMesh->SetStaticMesh(B);
+	}
+	BridgeMesh->SetVisibility(false);
 }
 
-void ADIOverheadHoist::HostSetup(const FVector& InWest, const FVector& InEast, float FloorZ)
+void ADIOverheadHoist::HostSetup(const FVector& InWest, const FVector& InEast, float FloorZ, float InBridgeLo, float InBridgeHi)
 {
 	if (!HasAuthority()) return;
 	West = InWest;
 	East = InEast;
+	BridgeLo = FMath::Min(0.f, InBridgeLo);
+	BridgeHi = FMath::Max(0.f, InBridgeHi);
 	// The hook's lowest: a hand's breadth over the floor.
 	ChainMost = FMath::Max(50.f, float(InWest.Z - FloorZ) - float((Sp.BodyDrop + Sp.HookBelow) * 100.0) - 15.f);
 	OnRep_Setup();
 	St.X = 0.5 * double(Length) / 100.0;
 	St.Chain = FMath::Min(1.2, Sp.ChainMax);
+	St.Z = 0.0;
 	SpawnRemote();
 }
 
@@ -229,10 +277,15 @@ void ADIOverheadHoist::OnRep_Setup()
 	Sp.RailMin = 0.0;
 	Sp.RailMax = double(Length) / 100.0;
 	Sp.ChainMax = double(ChainMost) / 100.0;
+	Sp.BridgeMin = double(BridgeLo) / 100.0;
+	Sp.BridgeMax = double(BridgeHi) / 100.0;
+	if (BridgeMesh) BridgeMesh->SetVisibility(HasBridge() && BridgeMesh->GetStaticMesh() != nullptr);
 	Place();
 }
 
 FVector ADIOverheadHoist::RailDir() const { return GetActorForwardVector(); }
+
+FVector ADIOverheadHoist::BridgeDir() const { return GetActorRightVector(); }
 
 FVector ADIOverheadHoist::LocalToWorld(const V3& L) const { return GetActorTransform().TransformPosition(FVector(L.x, L.z, L.y) * 100.0); }
 
@@ -240,10 +293,13 @@ FVector ADIOverheadHoist::HookWorld() const
 {
 	DeadIronHoist::State S;
 	S.X = Snap.X / 100.0;
+	S.Z = Snap.Z / 100.0;
 	S.Chain = Snap.Chain / 100.0;
 	S.Swing = Snap.Swing;
 	return LocalToWorld(DeadIronHoist::HookLocal(Sp, S));
 }
+
+FVector ADIOverheadHoist::HookComponentWorld() const { return Hook ? Hook->GetComponentLocation() : HookWorld(); }
 
 float ADIOverheadHoist::LoadKg() const
 {
@@ -283,11 +339,12 @@ void ADIOverheadHoist::SpawnRemote()
 	RemoteActor = R;
 }
 
-void ADIOverheadHoist::HostControl(int8 Travel, int8 Lift)
+void ADIOverheadHoist::HostControl(int8 Travel, int8 Lift, int8 Turn)
 {
 	if (!HasAuthority()) return;
 	In.Travel = FMath::Clamp<int32>(Travel, -1, 1);
 	In.Lift = FMath::Clamp<int32>(Lift, -1, 1);
+	In.Bridge = HasBridge() ? FMath::Clamp<int32>(Turn, -1, 1) : 0;
 	InputAge = 0.0;
 }
 
@@ -343,11 +400,12 @@ void ADIOverheadHoist::Tick(float DeltaSeconds)
 			HostLetGo();
 		}
 		Snap.X = float(St.X * 100.0);
+		Snap.Z = float(St.Z * 100.0);
 		Snap.Chain = float(St.Chain * 100.0);
 		Snap.Swing = float(St.Swing);
 		Snap.Kg = FMath::RoundToFloat(LoadKg() / 10.f) * 10.f;
 		uint8 F = 0;
-		if (FMath::Abs(St.Vx) > 0.005) F |= 1;
+		if (FMath::Abs(St.Vx) > 0.005 || FMath::Abs(St.Vz) > 0.005) F |= 1;
 		if (St.Vc < -0.002) F |= 2;
 		if (St.Vc > 0.002) F |= 4;
 		if (St.Overloaded) F |= 8;
@@ -365,9 +423,12 @@ void ADIOverheadHoist::Place()
 	if (!Trolley || !Block) return;
 	DeadIronHoist::State S;
 	S.X = Snap.X / 100.0;
+	S.Z = Snap.Z / 100.0;
 	S.Chain = Snap.Chain / 100.0;
 	S.Swing = RigKind() == ERig::None ? Snap.Swing : 0.0;
-	Trolley->SetRelativeTransform(Fix * FTransform(FVector(Snap.X, 0, 0)));
+	Trolley->SetRelativeTransform(Fix * FTransform(FVector(Snap.X, Snap.Z, 0)));
+	// (The bridge's model has its origin on the beam's underside at its middle, between the trolley's stops.)
+	if (BridgeMesh && BridgeMesh->IsVisible()) BridgeMesh->SetRelativeTransform(Fix * FTransform(FVector(Length * 0.5f, Snap.Z, 0)));
 	const V3 End = DeadIronHoist::ChainEndLocal(Sp, S);
 	Block->SetRelativeLocationAndRotation(FVector(End.x, End.z, End.y) * 100.0, FQuat(FVector::YAxisVector, -S.Swing));
 	DrawLinks();
@@ -379,14 +440,18 @@ void ADIOverheadHoist::DrawLinks()
 	// The two falls from the body down to the block, and a rig's legs from the hook to her eyes.
 	const FTransform ActorT = GetActorTransform();
 	TArray<TPair<FVector, FVector>> Runs;
-	const FVector BodyL(Snap.X, 0, -Sp.BodyDrop * 100.0);
+	const FVector BodyL(Snap.X, Snap.Z, -Sp.BodyDrop * 100.0);
 	const FTransform BlockRel = Block->GetRelativeTransform();
 	for (double s : {-1.0, 1.0})
 		Runs.Add({BodyL + FVector(s * Fall * 100.0, 0, 0), BlockRel.TransformPosition(FVector(s * Fall * 100.0, 0, 0))});
 	TArray<FVector> Eyes;
 	if (RigTruck) RigPointsWorld(RigTruck, RigKind(), Eyes);
 	const FVector HookL = ActorT.InverseTransformPosition(Hook->GetComponentLocation());
-	for (const FVector& E : Eyes) Runs.Add({HookL, ActorT.InverseTransformPosition(E)});
+	// (A part on the hook hangs on a short sling from the hook to its eye.)
+	FVector PartEye;
+	if (HungPart && EyeOf(HungPart->Kind(), HungPart->Part(), HungPart->GetActorTransform(), PartEye)) Eyes.Add(PartEye);
+	for (const FVector& E : Eyes)
+		if (FVector::Dist(E, Hook->GetComponentLocation()) > 4.0) Runs.Add({HookL, ActorT.InverseTransformPosition(E)});
 	// (Only redrawn when something moved.)
 	uint32 H = 0;
 	for (const TPair<FVector, FVector>& R : Runs) H = HashCombine(H, HashCombine(GetTypeHash(R.Key.GridSnap(0.2)), GetTypeHash(R.Value.GridSnap(0.2))));
@@ -424,8 +489,11 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 			{
 				UDITeardownComponent* T = WT.Get();
-				FVector Eye;
-				if (!T || !EyeOf(HungPart->Kind(), HungPart->Part(), T->PlaceTransform(HungPart->Part()), Eye) || FVector::Dist(Eye, HookW) > HookReach * 1.8f) continue;
+				// (Where its eye is now, hung on the sling, against where it would be in its place.)
+				FVector Eye, Now;
+				if (!T || !EyeOf(HungPart->Kind(), HungPart->Part(), T->PlaceTransform(HungPart->Part()), Eye) ||
+					!EyeOf(HungPart->Kind(), HungPart->Part(), HungPart->GetActorTransform(), Now) || FVector::Dist(Eye, Now) > FitReach)
+					continue;
 				const FString R = T->FitRefusal(HungPart->Kind(), HungPart->Part());
 				if (R.IsEmpty())
 				{
@@ -459,8 +527,33 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 		O.Text = FString::Printf(TEXT("unhook %s"), *Std(RigKind()));
 		return O;
 	}
-	// An engine or gearbox in a truck, under the hook.
+	// Nothing in reach yet: the nearest it could take, to say how to bring the hook to it.
+	double Nearest = 400.0;
+	auto Near = [&](const FVector& At, const DeadIronHoist::Reach& R, const FString& What) {
+		const double M = MissW(At, HookW, R);
+		if (M >= Nearest) return;
+		Nearest = M;
+		const DeadIronHoist::Miss X = DeadIronHoist::MissFor(DITruckFrame::FromUnreal(At), DITruckFrame::FromUnreal(HookW), R, DITruckFrame::FromUnreal(RailDir()));
+		O.bMiss = true;
+		O.Target = What;
+		O.Miss = FVector(X.Along, X.Across, X.Up) * 100.0;
+		O.Side = float(X.Side * 100.0);
+		// (With a bridge, nothing under its run is too far off: the bridge takes the hook there.)
+		if (HasBridge())
+		{
+			const float To = O.Side + Snap.Z;
+			O.Miss.Y = To < BridgeLo ? BridgeLo - To : (To > BridgeHi ? To - BridgeHi : 0.f);
+		}
+	};
+	const DeadIronHoist::Reach EyeR = DeadIronHoist::EyeReach();
+	// An engine or gearbox in a truck, under the hook. Several eyes can be in reach at once (an engine's
+	// block and its cylinder head sit one over the other, 0.7.0): the hook takes the nearest one that can
+	// come out, and otherwise says what holds the nearest.
 	FString Why;
+	double TakeDist = TNumericLimits<double>::Max(), WhyDist = TNumericLimits<double>::Max();
+	// Each truck's lifting eyes: over her engine bay the hook is for her engine, not her bumper
+	// (EyeBeforeBumper).
+	TMap<const ADITruck*, TArray<FVector>> TruckEyes;
 	if (W)
 		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 		{
@@ -472,24 +565,46 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 				const FName N(UTF8_TO_TCHAR(P.Id.c_str()));
 				UStaticMeshComponent* M = P.bEye && !T->IsGone(N) ? T->MeshOf(N) : nullptr;
 				FVector Eye;
-				if (!M || !EyeOf(T->Kind(), N, M->GetComponentTransform(), Eye) || FVector::Dist(Eye, HookW) > HookReach) continue;
+				if (!M || !EyeOf(T->Kind(), N, M->GetComponentTransform(), Eye)) continue;
+				const bool bIn = InReachW(Eye, HookW, EyeR);
+				if (const ADITruck* EyeTruck = T->Truck()) TruckEyes.FindOrAdd(EyeTruck).Add(Eye);
+				if (!bIn)
+				{
+					Near(Eye, EyeR, FString::Printf(TEXT("her %s's lifting eye"), *DIPartShapes::Label(T->Kind(), N).ToLower()));
+					continue;
+				}
+				const double D = FVector::Dist(Eye, HookW);
 				const FString Refusal = T->TakeOffRefusal(N, true);
 				if (Refusal.IsEmpty())
 				{
+					if (D >= TakeDist) continue;
+					TakeDist = D;
 					O.What = FDIHoistOffer::EWhat::TakePart;
 					O.Teardown = T;
 					O.Part = N;
 					O.Text = FString::Printf(TEXT("hook the %s and lift it out"), *DIPartShapes::Label(T->Kind(), N));
-					return O;
+					continue;
 				}
+				if (D >= WhyDist) continue;
+				WhyDist = D;
 				Why = FString::Printf(TEXT("the %s: %s"), *DIPartShapes::Label(T->Kind(), N), *Refusal);
 			}
 		}
+	if (O.What == FDIHoistOffer::EWhat::TakePart)
+	{
+		O.bMiss = false;
+		return O;
+	}
 	// A part lying loose.
 	for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
 	{
 		FVector Eye;
-		if (!It->Holder() && !It->Hook() && !It->IsHung() && EyeOf(It->Kind(), It->Part(), It->GetActorTransform(), Eye) && FVector::Dist(Eye, HookW) <= HookReach)
+		if (It->Holder() || It->Hook() || !EyeOf(It->Kind(), It->Part(), It->GetActorTransform(), Eye)) continue;
+		if (!InReachW(Eye, HookW, EyeR))
+		{
+			Near(Eye, EyeR, FString::Printf(TEXT("the %s's lifting eye"), *It->Label().ToLower()));
+			continue;
+		}
 		{
 			O.What = FDIHoistOffer::EWhat::HookPart;
 			O.Loose = *It;
@@ -501,9 +616,24 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 	if (const UDITruckSubsystem* TS = UDITruckSubsystem::Get(this))
 		for (ADITruck* T : TS->AllTrucks())
 		{
-			if (!IsValid(T)) continue;
+			if (!IsValid(T) || !T->Sim() || !CanRigTruck(T)) continue;
 			const ERig R = RigNearDrawn(T, HookW);
-			if (R == ERig::None) continue;
+			// (A bumper gives way to her lifting eye when the hook is over her engine bay: it's brought on
+			// to the eye, or says what still holds it in.)
+			const TArray<FVector>* Eyes = TruckEyes.Find(T);
+			auto EyeFirst = [&](bool bFront) {
+				if (!Eyes) return false;
+				const DeadIronSim::V3 B = DITruckFrame::FromUnreal(BumperWorld(T, bFront)), K = DITruckFrame::FromUnreal(HookW);
+				for (const FVector& E : *Eyes)
+					if (DeadIronHoist::EyeBeforeBumper(DITruckFrame::FromUnreal(E), B, K)) return true;
+				return false;
+			};
+			if (R == ERig::None || ((R == ERig::Front || R == ERig::Rear) && EyeFirst(R == ERig::Front)))
+			{
+				if (!FrontBumperOff(T) && !EyeFirst(true)) Near(BumperWorld(T, true), DeadIronHoist::BumperReach(), TEXT("her front bumper"));
+				if (!EyeFirst(false)) Near(BumperWorld(T, false), DeadIronHoist::BumperReach(), TEXT("her back bumper"));
+				continue;
+			}
 			O.What = FDIHoistOffer::EWhat::RigTruck;
 			O.Truck = T;
 			O.Rig = R;
@@ -511,6 +641,8 @@ FDIHoistOffer ADIOverheadHoist::Offer() const
 			return O;
 		}
 	O.Text = Why.IsEmpty() ? TEXT("bring the hook to an engine's lifting eye, a bumper, or over a truck's middle") : Why;
+	// (A part in reach that won't come yet says why, rather than where something else is.)
+	if (!Why.IsEmpty()) O.bMiss = false;
 	return O;
 }
 
@@ -529,7 +661,7 @@ FString ADIOverheadHoist::HostUse()
 		ADILoosePart* Out = nullptr;
 		const FString Why = T->HostTakeOff(O.Part, true, Out);
 		if (!Why.IsEmpty() || !Out) return Why;
-		Out->HostHook(this, Hook, DIPartShapes::ToMesh(T->Kind(), P->Eye));
+		Out->HostHook(this, Hook, DIPartShapes::ToMesh(T->Kind(), P->Eye), false);
 		HungPart = Out;
 		Thump(2600.f, 0.45f, 0.07f, HookW);
 		return FString::Printf(TEXT("The %s is on the hook: lift it out"), *Out->Label());
@@ -538,8 +670,8 @@ FString ADIOverheadHoist::HostUse()
 	{
 		ADILoosePart* L = O.Loose.Get();
 		const DeadIronWorkshop::Place* P = L ? DIPartShapes::PlaceOf(L->Kind(), L->Part()) : nullptr;
-		if (!P || L->Holder() || L->Hook() || L->IsHung()) return FString();
-		L->HostHook(this, Hook, DIPartShapes::ToMesh(L->Kind(), P->Eye));
+		if (!P || L->Holder() || L->Hook()) return FString();
+		L->HostHook(this, Hook, DIPartShapes::ToMesh(L->Kind(), P->Eye), false);
 		HungPart = L;
 		Thump(2600.f, 0.45f, 0.07f, HookW);
 		return FString::Printf(TEXT("The %s is on the hook"), *L->Label());

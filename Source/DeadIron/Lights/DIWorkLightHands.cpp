@@ -10,11 +10,17 @@
 #include "Kit/DIKitComponent.h"
 #include "Gear/DICarryHands.h"
 #include "Gear/DIGearSubsystem.h"
+#include "Gear/DILoadSpace.h"
+#include "Gear/Gear.h"
+#include "GameFramework/HUD.h"
 #include "Kit/DIKitItem.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkPower.h"
 #include "Vehicle/DITruck.h"
+#include "Washer/DIPressureWasher.h"
+#include "Weld/DIWelder.h"
 #include "Lights/WorkLights.h"
+#include "Lights/Power.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 
@@ -27,6 +33,36 @@ UDIWorkLightHands::UDIWorkLightHands()
 	// (After the kit's own tick, which clears the line other areas add to its prompt; as the noticeboard.)
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 	SetIsReplicatedByDefault(true);
+}
+
+void UDIWorkLightHands::BeginPlay()
+{
+	Super::BeginPlay();
+	HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIWorkLightHands::DrawHud);
+}
+
+void UDIWorkLightHands::EndPlay(const EEndPlayReason::Type Reason)
+{
+	AHUD::OnHUDPostRender.Remove(HudHandle);
+	Super::EndPlay(Reason);
+}
+
+void UDIWorkLightHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
+{
+	const APawn* P = Cast<APawn>(GetOwner());
+	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
+	Place.Draw(Canvas);
+}
+
+FBox UDIWorkLightHands::BoxOf(const ADIWorkLight* L)
+{
+	FBox B(ForceInit);
+	if (!L) return B;
+	const FTransform ToLocal = FTransform(L->GetActorQuat(), L->GetActorLocation()).Inverse();
+	for (const UStaticMeshComponent* C : {L->BodyMesh(), L->HeadMesh(), L->LensMesh()})
+		if (C && C->GetStaticMesh()) B += C->CalcBounds(C->GetComponentTransform() * ToLocal).GetBox();
+	if (!B.IsValid) B = FBox(FVector(-20.0, -20.0, 0.0), FVector(20.0, 20.0, 60.0));
+	return B;
 }
 
 APlayerController* UDIWorkLightHands::LocalPC() const
@@ -58,6 +94,8 @@ void UDIWorkLightHands::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 			bBound = true;
 			K->BusyLetGo.AddWeakLambda(this, [this](FName By) {
 				if (By == ADIWorkLight::BusyName) ServerLetGo_Implementation();
+				if (By == ADIWorkLight::PlugBusyName)
+					if (ADIWorkLight* L = PlugInHand()) L->HostCoil();
 			});
 		}
 	}
@@ -68,10 +106,11 @@ ADIWorkLight* UDIWorkLightHands::LookedAt(const FVector& Eye, const FVector& Dir
 {
 	UWorld* W = GetWorld();
 	if (!W) return nullptr;
-	// What the eye's line hits first (its body or its head), within reach.
+	// What the eye's line hits first (its body or its head), within reach (through a truck's body box to one
+	// riding on her floor: Gear/DILoadSpace).
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightLook), false, GetOwner());
 	FHitResult Hit;
-	if (W->LineTraceSingleByChannel(Hit, Eye, Eye + Dir * Reach, ECC_Visibility, Q))
+	if (FDILoadSpace::LookThrough(W, Eye, Eye + Dir * Reach, ECC_Visibility, Q, Hit))
 		if (ADIWorkLight* L = Cast<ADIWorkLight>(Hit.GetActor()))
 		{
 			Dist = float(Hit.Distance);
@@ -88,7 +127,7 @@ ADIWorkLight* UDIWorkLightHands::LookedAt(const FVector& Eye, const FVector& Dir
 		const float D = float(To.Size());
 		if (D >= BestD || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.94f) continue;
 		// (Not through a wall.)
-		if (W->LineTraceSingleByChannel(Hit, Eye, Mid, ECC_Visibility, Q) && Hit.GetActor() != *It) continue;
+		if (W->LineTraceSingleByChannel(Hit, Eye, Mid, ECC_Visibility, Q) && Hit.GetActor() != *It && !(It->RidesOn() && Hit.GetActor() == It->RidesOn())) continue;
 		BestD = D;
 		Best = *It;
 	}
@@ -109,6 +148,73 @@ bool UDIWorkLightHands::OnHead(const ADIWorkLight* L, const FVector& Eye, const 
 	Box = Box.ExpandBy(4.f);
 	const FVector End = Eye + Dir * (Dist + 40.f);
 	return FMath::LineBoxIntersection(Box, Eye, End, End - Eye);
+}
+
+ADIWorkLight* UDIWorkLightHands::PlugInHand() const
+{
+	const AActor* Me = GetOwner();
+	UWorld* W = GetWorld();
+	if (!Me || !W) return nullptr;
+	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
+		if (It->PlugHolder() == Me && It->PlugAt() == uint8(DeadIronLights::EPlugAt::Hand)) return *It;
+	return nullptr;
+}
+
+ADIWorkLight* UDIWorkLightHands::LookedAtPlug(const FVector& Eye, const FVector& Dir, float& Dist) const
+{
+	UWorld* W = GetWorld();
+	if (!W) return nullptr;
+	ADIWorkLight* Best = nullptr;
+	float BestD = Reach;
+	for (TActorIterator<ADIWorkLight> It(W); It; ++It)
+	{
+		if (It->PlugAt() == uint8(DeadIronLights::EPlugAt::Hand) || It->RidesOn()) continue;
+		FVector At;
+		FRotator Rot;
+		It->PlugPlace(At, Rot);
+		// The plug is small and lies on the floor: anywhere within PlugGrab of it counts (0.6.0's few cm were hard
+		// to hit), the nearest along the look.
+		const float Along = float(FVector::DotProduct(At - Eye, Dir));
+		if (Along <= 0.f || Along > Reach) continue;
+		if (FVector::Dist(Eye + Dir * Along, At) > PlugGrab) continue;
+		const float D = float(FVector::Dist(Eye, At));
+		if (D >= BestD) continue;
+		BestD = D;
+		Best = *It;
+	}
+	if (Best) Dist = BestD;
+	return Best;
+}
+
+void UDIWorkLightHands::HoldingPlug(ADIWorkLight* L, APlayerController* PC, bool bWorkJust, bool bLetGoJust)
+{
+	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	const ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	float SD = Reach, GD = Reach;
+	const int32 S = Pw ? Pw->SocketLookedAt(Eye, Look.Vector(), Reach, SD) : -1;
+	AActor* Gen = LookedAtGenerator(Eye, Look.Vector(), GD);
+	const bool bGen = Gen && (S < 0 || GD < SD);
+	const float Out = float(FVector::Dist(L->LeadOut(), GetOwner()->GetActorLocation())) / 100.f;
+	const float Lead = float(ADIWorkPower::Rules().CableCm) / 100.f;
+	if (K)
+	{
+		K->ClaimAim(0.f, Claim);
+		FString What = bGen ? FString::Printf(TEXT("%s: plug it into the generator"), *FDIPrompts::Key(EDIKey::Work))
+			: S >= 0 ? FString::Printf(TEXT("%s: plug it into the socket"), *FDIPrompts::Key(EDIKey::Work))
+			: TEXT("Look at a wall socket or the generator to plug it in");
+		K->SetPrompt(FString::Printf(TEXT("The %s's plug in your hand (%.0f of its %.0f m lead out)   %s   {Drop}: let it go"), *L->Label(), Out, Lead, *What));
+	}
+	if (bWorkJust && !(K && K->WorkPressTaken()))
+	{
+		if (K) K->TakeWorkPress(Claim);
+		if (bGen) ServerPlug(L, -1, Gen);
+		else if (S >= 0) ServerPlug(L, S, nullptr);
+		else ServerCoil(L);
+	}
+	else if (bLetGoJust) ServerCoil(L);
 }
 
 AActor* UDIWorkLightHands::LookedAtGenerator(const FVector& Eye, const FVector& Dir, float& Dist) const
@@ -198,9 +304,15 @@ void UDIWorkLightHands::AtGenerator(AActor* Gen, float Dist, bool bInteractJust,
 void UDIWorkLightHands::Local()
 {
 	Aim = nullptr;
+	Place.Hide();
 	APlayerController* PC = LocalPC();
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	if (!PC || PC->bShowMouseCursor || (K && K->PanelOpen())) return;
+	// (The welder's plug or torch in hand: the weld hands have the look and the click, Weld/; the pressure
+	// washer's plug or gun: the washer hands, Washer/.)
+	if (K && (K->HandsBusyWith() == ADIWelder::PlugBusyName || K->HandsBusyWith() == ADIWelder::TorchBusyName || K->HandsBusyWith() == ADIPressureWasher::PlugBusyName ||
+				 K->HandsBusyWith() == ADIPressureWasher::GunBusyName))
+		return;
 	const bool bInteractJust = FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact);
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
 	const bool bWorkDown = FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work);
@@ -211,6 +323,13 @@ void UDIWorkLightHands::Local()
 	const bool bUp = FDIKeys::Just(PC, EDIKey::AdjustUp) || FDIKeys::PadJust(PC, EDIKey::AdjustUp);
 	const bool bDown = FDIKeys::Just(PC, EDIKey::AdjustDown) || FDIKeys::PadJust(PC, EDIKey::AdjustDown);
 	const int32 Wheel = (bUp ? 1 : 0) - (bDown ? 1 : 0);
+	const bool bLetGoJust = FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop);
+	// A light's plug in hand: plug it in where you look, or let it go.
+	if (ADIWorkLight* PL = PlugInHand())
+	{
+		HoldingPlug(PL, PC, bWorkJust, bLetGoJust);
+		return;
+	}
 	// Pushing one (left mouse held): say how to leave it and what the wheel does; nothing else is looked at.
 	if (ADIWorkLight* Held = Pushing())
 	{
@@ -218,23 +337,39 @@ void UDIWorkLightHands::Local()
 		ADITruck* OnTo = nullptr;
 		FVector OnAt;
 		FString Why;
-		const APawn* Me = Cast<APawn>(GetOwner());
-		const bool bCanLoad = Me && Held->LoadSpot(Me->GetActorLocation(), OnTo, OnAt, Why);
+		APawn* Me = Cast<APawn>(GetOwner());
+		// Looking into a truck (her floor, the boot, her roof): the orange square there; a click lifts it on
+		// (the person, 2026-12-01: "so that I can put it in the back of the scout").
+		const float KeepYaw = float(DeadIronGear::Wrap(Held->GetActorRotation().Yaw - PC->GetControlRotation().Yaw));
+		Place.UpdateLoadOnly(Me, PC, Held, BoxOf(Held), FVector::OneVector, KeepYaw);
+		const bool bSquare = Place.bShown && Place.Truck.IsValid();
+		const bool bCanLoad = !bSquare && Me && Held->LoadSpot(Me->GetActorLocation(), OnTo, OnAt, Why);
 		if (K)
 		{
 			K->ClaimAim(0.f, Claim);
-			K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s or {Drop}: let go, it stays here   Wheel / D-pad left-right: push it further or nearer (%.1f m)%s"),
-				*Held->Label(), *FDIPrompts::Key(EDIKey::Work), Held->ReachCm() / 100.f,
-				bCanLoad ? *FString::Printf(TEXT("\n%s: lift it onto the truck, to take it out"), *FDIPrompts::Key(EDIKey::Pack)) : TEXT("")));
+			if (bSquare)
+				K->SetPrompt(Place.bOk ? FString::Printf(TEXT("Holding the %s   %s: lift it on, %s   {Drop}: let go"), *Held->Label(), *FDIPrompts::Key(EDIKey::Work), *Place.PutWords())
+									   : FString::Printf(TEXT("Holding the %s   %s"), *Held->Label(), *Place.Note));
+			else
+				K->SetPrompt(FString::Printf(TEXT("Holding the %s   %s or {Drop}: let go, it stays here   Wheel / D-pad left-right: push it further or nearer (%.1f m)   (look into a truck to put it in)%s"),
+					*Held->Label(), *FDIPrompts::Key(EDIKey::Work), Held->ReachCm() / 100.f,
+					bCanLoad ? *FString::Printf(TEXT("\n%s: lift it onto the truck, to take it out"), *FDIPrompts::Key(EDIKey::Pack)) : TEXT("")));
 		}
 		const bool bLoad = FDIKeys::Just(PC, EDIKey::Pack) || FDIKeys::PadJust(PC, EDIKey::Pack) || PC->WasInputKeyJustPressed(EKeys::J);
-		if (bLoad)
+		const bool bClick = bWorkJust && !(K && K->WorkPressTaken());
+		if (bSquare && (bClick || bLoad))
+		{
+			if (K) K->TakeWorkPress(Claim);
+			if (Place.bOk) ServerLoadAt(Held, Place.Truck.Get(), Place.bRoof, Place.ActorAt.GetLocation(), Place.Yaw);
+			else if (K) K->Say(Place.Note);
+		}
+		else if (bLoad)
 		{
 			if (bCanLoad) ServerLoad(Held);
 			else if (K) K->Say(Why);
 		}
 		// (One click took hold of it; the next lets go, as every thing you take: the person, 2026-11-30.)
-		else if ((bWorkJust && !(K && K->WorkPressTaken())) || FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop))
+		else if (bClick || FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop))
 		{
 			if (K) K->TakeWorkPress(Claim);
 			LetGo();
@@ -251,6 +386,29 @@ void UDIWorkLightHands::Local()
 	// The generator, if it is nearer than any light looked at.
 	float GenDist = Reach;
 	AActor* Gen = LookedAtGenerator(Eye, Look.Vector(), GenDist);
+	// A light's plug (by its foot, or in a socket or the generator), if it is nearer than either.
+	float PlugDist = Reach;
+	ADIWorkLight* PlugOf = LookedAtPlug(Eye, Look.Vector(), PlugDist);
+	if (PlugOf && (!L || PlugDist < Dist + 40.f) && (!Gen || PlugDist < GenDist + 15.f))
+	{
+		if (K)
+		{
+			K->ClaimAim(PlugDist, Claim);
+			if (K->ClaimedBy() != Claim) return;
+			const bool bIn = PlugOf->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled);
+			const bool bFree = K->HandsEmpty();
+			K->SetPrompt(!bFree ? FString::Printf(TEXT("The %s's plug (empty your hands with 1 to take it)"), *PlugOf->Label())
+				: bIn ? FString::Printf(TEXT("The %s's plug%s   %s: pull it out"), *PlugOf->Label(), PlugOf->HasPower() ? TEXT(" (it has power)") : TEXT(""), *FDIPrompts::Key(EDIKey::Work))
+				: FString::Printf(TEXT("The %s's plug   %s: take it, to plug it into a wall socket or the generator"), *PlugOf->Label(), *FDIPrompts::Key(EDIKey::Work)));
+		}
+		if (bWorkJust && !(K && K->WorkPressTaken()))
+		{
+			if (K) K->TakeWorkPress(Claim);
+			if (!K || K->HandsEmpty()) ServerTakePlug(PlugOf);
+			else K->Say(TEXT("Empty your hands first (1) to take the plug"));
+		}
+		return;
+	}
 	if (Gen && (!L || GenDist < Dist))
 	{
 		AtGenerator(Gen, GenDist, bInteractJust, bWorkJust, bWorkDown);
@@ -268,14 +426,22 @@ void UDIWorkLightHands::Local()
 	// One rule for every thing you take (the person, 2026-11-30): a left mouse click takes hold of it, the
 	// next lets go. On a work light the click goes where you aim (their pick, 2026-11-30): the lamp head
 	// switches it, the stand or base takes hold of it.
-	const bool bHead = OnHead(L, Eye, Look.Vector(), Dist);
+	// The lamp head switches it only when there is power to switch (unplugged, a click anywhere on it takes
+	// hold: the power never stands in the way of moving it), and the under light is all lamp: a click anywhere
+	// takes it, E switches it (the person, 2026-12-01: "this light need to be able to be picked up").
+	const bool bHead = L->Info() && DeadIronLights::ClickSwitches(*L->Info(), L->HasPower(), OnHead(L, Eye, Look.Vector(), Dist));
 	if (K)
 	{
-		const FString Take = bFree ? FString::Printf(TEXT("%s: take hold of the %s to push it"), *FDIPrompts::Key(EDIKey::Work), *L->Label())
+		const FString Take = bFree ? FString::Printf(TEXT("%s: pick up the %s"), *FDIPrompts::Key(EDIKey::Work), *L->Label())
 								   : FString::Printf(TEXT("The %s (empty your hands with 1 to move it)"), *L->Label());
-		K->SetPrompt(bHead ? FString::Printf(TEXT("%s on the lamp: switch it %s   Wheel: tilt the lamp   (aim at its stand to move it)"),
+		// (No power, no switching: its plug is what to see to. One line, said once.)
+		const bool bAllLamp = L->Info() && L->Info()->bUnderTrucks;
+		const FString Power = L->HasPower() ? (bAllLamp ? FString::Printf(TEXT("   %s: switch it %s"), *FDIPrompts::Key(EDIKey::Interact), L->IsOn() ? TEXT("off") : TEXT("on"))
+														   : FString(TEXT("   (aim at the lamp to switch it)")))
+											: FString(TEXT("   No power: plug it in to switch it (its plug is by its foot)"));
+		K->SetPrompt(bHead ? FString::Printf(TEXT("%s on the lamp: switch it %s   Wheel: tilt the lamp   (aim at its stand to pick it up)"),
 								 *FDIPrompts::Key(EDIKey::Work), L->IsOn() ? TEXT("off") : TEXT("on"))
-						   : FString::Printf(TEXT("%s   (aim at the lamp to switch it)   Wheel: tilt the lamp"), *Take));
+						   : FString::Printf(TEXT("%s%s   Wheel: tilt the lamp"), *Take, *Power));
 	}
 	if (bSwitchJust) Switch(L);
 	else if (bWorkJust && !(K && K->WorkPressTaken()))
@@ -309,7 +475,62 @@ bool UDIWorkLightHands::HostNearTo(const ADIWorkLight* L) const
 void UDIWorkLightHands::ServerSwitch_Implementation(ADIWorkLight* L)
 {
 	if (!HostNearTo(L)) return;
-	L->HostSwitch(!L->IsOn());
+	if (!L->HostSwitch(!L->IsOn()))
+		ClientSay(FString::Printf(TEXT("The %s has no power: plug it into a wall socket or a running generator"), *L->Label()));
+}
+
+void UDIWorkLightHands::ServerTakePlug_Implementation(ADIWorkLight* L)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	if (!Who || !L) return;
+	FVector At;
+	FRotator Rot;
+	L->PlugPlace(At, Rot);
+	if (FVector::Dist(Who->GetActorLocation(), At) > HostNear) return;
+	UDIKitComponent* K = UDIKitComponent::Of(Who);
+	if (K && !K->HandsEmpty())
+	{
+		ClientSay(TEXT("Empty your hands first (1) to take the plug"));
+		return;
+	}
+	if (L->PlugAt() == uint8(DeadIronLights::EPlugAt::Hand)) return;
+	if (ADIWorkLight* Had = PlugInHand()) Had->HostCoil();
+	L->HostTakePlug(Who);
+}
+
+void UDIWorkLightHands::ServerPlug_Implementation(ADIWorkLight* L, int32 Socket, AActor* Gen)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	if (!Who || !L || !Pw || L->PlugHolder() != Who) return;
+	FVector At;
+	FRotator Rot;
+	if (Gen ? !Pw->GenOutlet(Gen, 0, At, Rot) : !Pw->SocketOutlet(Socket, 0, At, Rot)) return;
+	if (FVector::Dist(Who->GetActorLocation(), At) > HostNear) return;
+	int32 Outlet = 0;
+	FString Why;
+	if (!Pw->CanPlug(L, Socket, Gen, Outlet, Why))
+	{
+		ClientSay(Why);
+		return;
+	}
+	if (Gen)
+	{
+		L->HostPlugGenerator(Gen, Outlet);
+		const FDIGenerator* G = Pw->StateOf(Gen);
+		ClientSay(G && G->bRunning ? FString::Printf(TEXT("The %s is plugged into the generator: it has power"), *L->Label())
+			: FString::Printf(TEXT("The %s is plugged into the generator: start it (%s) for power"), *L->Label(), *FDIPrompts::Key(EDIKey::Interact)));
+	}
+	else
+	{
+		L->HostPlugWall(Socket, Outlet);
+		ClientSay(FString::Printf(TEXT("The %s is plugged into the wall: it has power"), *L->Label()));
+	}
+}
+
+void UDIWorkLightHands::ServerCoil_Implementation(ADIWorkLight* L)
+{
+	if (L && L->PlugHolder() == GetOwner()) L->HostCoil();
 }
 
 void UDIWorkLightHands::ServerPush_Implementation(ADIWorkLight* L)
@@ -372,6 +593,22 @@ void UDIWorkLightHands::ServerPour_Implementation(AActor* Gen, float Seconds)
 	FString Say;
 	Pw->HostPour(Gen, Can, FMath::Clamp(Seconds, 0.f, 2.f * PourEvery), Say);
 	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIWorkLightHands::ServerLoadAt_Implementation(ADIWorkLight* L, ADITruck* Truck, bool bRoof, FVector_NetQuantize10 Loc, float Yaw)
+{
+	APawn* Me = Cast<APawn>(GetOwner());
+	FDILoadSpace Space;
+	if (!Me || !L || !Truck || L->Pusher() != Me || !FDILoadSpace::Find(Truck, bRoof, Space)) return;
+	const FVector Local = Space.Frame().InverseTransformPosition(FVector(Loc));
+	FString Why;
+	if (!DeadIronGear::OnRect(Space.Rect, Local.X, Local.Y, Local.Z, 40.0, 80.0) || !Space.CanReach(Me, Why, 60.f))
+	{
+		ClientSay(Why.IsEmpty() ? FString(TEXT("Too far away to put it there")) : Why);
+		return;
+	}
+	L->HostLoadOn(Truck, FVector(Loc), Yaw);
+	ClientSay(FString::Printf(TEXT("The %s is %s: it goes where she goes"), *L->Label(), *Space.OnWords()));
 }
 
 void UDIWorkLightHands::ServerLoad_Implementation(ADIWorkLight* L)

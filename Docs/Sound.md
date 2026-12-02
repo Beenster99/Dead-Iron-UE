@@ -43,6 +43,11 @@ if its window were in front: a packaged game is otherwise silent behind another 
 package, the world voice or the pipes never running, the creaks not read, a truck silent, or silence at the
 output.
 
+Its clock is real time, not the level's: it runs on while a menu or the help pauses the world, and a level
+loaded after the first carries the same check on. It logs each stage (`sound: listening ...`, `playing ...`,
+`deciding`), and a watchdog outside any level gives `DI TEST FAILED sound: no verdict ... stopped at "<stage>"`
+and quits if no verdict comes 30 s after the wait (0.6.0 logged its start and then nothing).
+
 `Tools/sound_test.ps1 -Exe <packaged exe>` runs it on the Estate (the Yard is editor-only now) and ends `SOUND TEST: PASS` or
 `SOUND TEST: FAILED: <maps>`. `Tools/release/package.ps1` runs it after the placeholder check on every
 package, and a failure fails the release. SimTest's `nature_sound_test` checks the voices in the cloud on
@@ -80,6 +85,32 @@ C++ ports in `Source/DeadIron/Sim/TruckSound/` (tested by SimTest's `truck_sound
 Known limits: a client hears her lash and oil run only from what the host sends (the host hears them exactly);
 a client's wheel loads come from her springs' squeeze; her joints' age is her condition on the host, a middling
 age on clients.
+
+## How far sounds carry
+
+0.5.2's test: "I can hear a gear change from 200 yards!" The recorded one-offs (the gear lever, the tools, a
+knock, a part put down) were played with Unreal's `PlaySoundAtLocation` and no attenuation, and an imported
+sound has none of its own, so they were heard everywhere at full volume. Every sound placed in the world now
+carries by its kind (`Sim/TruckSound/Reach.h`, made Unreal's by `Game/DISoundReach`): full within the inner
+distance, falling away (Unreal's NaturalSound, -60 dB at the edge) to silence beyond it.
+
+| Kind | Full within | Silent from | What |
+|---|---|---|---|
+| cab | 1.5 m | 15 m | her gear lever's clunk, switches and levers |
+| hand | 1.5 m | 20 m | a clink, a ratchet's click, a part put down, the primer's stroke, the starter letting go |
+| tool | 2 m | 35 m | the sandblaster and spray gun, the jack, a hammer on a dent |
+| machine | 1.5 m | 36.5 m | the work lights' generator |
+| ground | 3 m | 50 m | her tyres, springs, joints and body (TruckSound) |
+| loud | 3 m | 60 m | an engine knock |
+| engine | 4 m | 64 m | her recorded engine, her pipes and engine bay (TruckSound), her starter |
+
+The winch, hoist and recovery's bangs keep their own (`UDIRecoverySound::Outdoors`, 43 m), the water its own.
+What has no place says so on its line (`// sound-reach: 2D, ...`): the world round you, thunder, the sound
+check's sounds, the torque wrench's beep and the parts book's telephone in your own ear.
+
+Checked automatically: `Tools/sound/check_reach.py` (the Sound workflow) fails on any play of a sound without an
+attenuation, and SimTest's `truck_sound_test` checks the ranges (every kind silent 200 yards off, a cab's sounds
+by 20 m, a hand's by 25 m, a tool's by 40 m, each never louder further off).
 
 ## Not done yet
 

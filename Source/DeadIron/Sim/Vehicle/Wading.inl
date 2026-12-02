@@ -68,6 +68,7 @@ bool WaterTuning::FromJson(const Json& J, std::string* Error)
 	if (const Json* E = J.Get("electrics"))
 		Electrics = {E->Num("soak", Electrics.Soak), E->Num("full", Electrics.Full), E->Num("dryTime", Electrics.DryTime), E->Num("dryRunning", Electrics.DryRunning), E->Num("leak", Electrics.Leak)};
 	if (const Json* F = J.Get("fuel")) Fuel.Ingest = F->Num("ingest", Fuel.Ingest);
+	if (const Json* X = J.Get("exhaust")) Exhaust.Seep = X->Num("seep", Exhaust.Seep);
 	WadeShare = J.Num("wadeShare", WadeShare);
 	Kinds.clear();
 	if (const Json* Ks = J.Get("kinds"))
@@ -137,7 +138,8 @@ void TruckSim::SetWater(const WaterTuning* Tuning)
 	const double ElecY = WK->Electrics >= 0 ? WK->Electrics : 0.55 * T.Intake.y;
 	K.Electrics = V3(T.Intake.x, ElecY, T.Intake.z) - K.Com;
 	K.HasFiller = WK->HasFiller;
-	K.Filler = WK->Filler - K.Com;
+	// (Her tank's vent stands T.Water.Vent above her filler: raised breathers lift it.)
+	K.Filler = WK->Filler + V3(0, T.Water.Vent, 0) - K.Com;
 }
 
 // ---- in a step ----
@@ -266,7 +268,8 @@ void TruckSim::InWater(TruckState& t, double dt, const IWater& Water, const V3& 
 		Wh.WaterSurface = w.Surface;
 		t.InWater = true;
 		t.WaterLine = std::fmax(t.WaterLine, std::fmin(Over, 2 * R));
-		if (!WT || t.IsGone(WheelSlotW[i])) continue;
+		// (A tracked vehicle's road wheels have no tyres to float: her hull and her tracks are her body's.)
+		if (!WT || T.Tracked || i >= 6 || t.IsGone(WheelSlotW[i])) continue;
 		const double h = std::fmin(Over, 2 * RWheel);
 		const double Seg = CircleSegment(RWheel, h);
 		const double Air = Wh.Pressure > 0.05 ? 1 : WT->FlatTyreAir;
@@ -324,6 +327,18 @@ void TruckSim::InWater(TruckState& t, double dt, const IWater& Water, const V3& 
 		{
 			const double In = WT->Fuel.Ingest * std::fmin(0.5, w.Surface - Hp.y) * dt;
 			t.SetFault("fuelFilter", "water", std::fmin(1.0, t.FaultIn("fuelFilter", "water") + In));
+		}
+	}
+	// Her exhaust's outlet under water with her engine stopped (not turning, not on the starter): water runs back up the pipe into her
+	// cylinders (the same water as drawn in at her intake: locked solid past drown.lockAt). Running, her
+	// exhaust blows it clear. A stack exhaust lifts the outlet clear of all but the deepest water.
+	if (T.Water.HasExhaust && !t.Engine.Running && !t.Starter && std::fabs(t.Engine.Rpm) < 20 && !t.IsGone("engine"))
+	{
+		const V3 Hp = (V3(0, T.Water.Exhaust, 0) - V3(0, K.Com.y, 0) + V3(K.Intake.x, 0, K.Intake.z)).Rotated(Rot) + Pos;
+		if (Water.At(Hp.x, Hp.z, w) && w.Surface > Hp.y)
+		{
+			const double In = WT->Exhaust.Seep * std::fmin(1.0, w.Surface - Hp.y) * dt;
+			t.SetFault("engine", "water", std::fmin(1.0, t.FaultIn("engine", "water") + In));
 		}
 	}
 	// Her brakes out of the water dry (DryOut does it for the whole truck out of the water).

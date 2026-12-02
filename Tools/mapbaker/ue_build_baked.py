@@ -49,6 +49,23 @@ def new_level():
         raise RuntimeError("couldn't make " + MAP)
 
 
+def places_frame(b):
+    """The importer's frame for the environment set's models (as the estate's sites find it), on the baked
+    ground, which stands a made map's places up with it (places.json: Tools/mapbaker/make_places.py)."""
+    pid = "context.farm.tin_shed"
+    props = json.load(open(os.path.join(E.project(), "Data", "Env", "FredDibnah", "env_props.json")))["props"]
+    p = props[pid]
+    path = "/Game/Env/FredDibnah/%s/%s" % (p["category"], p["asset"])
+    if not E.eal.does_asset_exist(path):
+        problem("no %s (Tools/env/ue_import_env.py first): a made map's places won't stand up" % path)
+        return
+    yaw, mirror, scale = E.find_frame(unreal.load_asset(path), os.path.join(E.project(), p["file"]))
+    b.set_editor_property("places_yaw", float(yaw))
+    b.set_editor_property("places_mirror", float(mirror))
+    b.set_editor_property("places_scale", float(scale))
+    log("places' frame: yaw %d, mirror %d, scale %g" % (yaw, mirror, scale))
+
+
 def build():
     data = os.path.join(E.project(), "Data", "Maps", "Estate")
     feats = json.load(open(os.path.join(data, "features.json")))
@@ -57,6 +74,7 @@ def build():
     rvt, kind = E.ground_rvt()
     # (The estate's MF_GroundSurface, stone and water are reused as they are: the estate's level refers to them.)
     ground = E.ground_material(tex, spec, rvt, kind, None, mpc, mpc_names, weights="params", name="M_BakedGround")
+    E.must_compile(ground)
 
     def have(name):
         p = E.MAT_DIR + "/" + name
@@ -81,6 +99,7 @@ def build():
         b.set_editor_property("sea_material", sea)
         if rvt is not None:
             b.set_editor_property("ground_rvt", rvt)
+        places_frame(b)
     # The ground's virtual texture over everything a baked field can cover round the yard.
     if rvt is not None:
         yard = feats["sites"]["yard"]

@@ -6,6 +6,12 @@
 // of him and his name over him; the owner sees his own body from his eyes (no head) and his shadow.
 // Until the worker's mesh is imported, the old stand-in shows instead: a capsule in the player's
 // colour and a head that turns with where they look.
+//
+// Lying on their back (Docs/Lie.md, Sim/Lie): L or the pad's LB + right stick click lies them down, on the
+// floor or on a creeper they look at or stand over (Lie/DICreeper); again, Jump or Crouch gets them up,
+// never while they are under a truck. Lying is a crouch with the capsule shrunk to a ball round the head
+// and chest (so the character movement's own prediction carries it in co-op), trucks don't stop it (her
+// body is above them), and the eyes are down by the floor.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -50,6 +56,20 @@ public:
 	static constexpr float RunSpeed = 700.f;
 	// Wading (Wade/DIWadeComponent): their pace in water, times walking or running speed (1 on land).
 	void SetWaterPace(float Pace);
+	// Leaning on a vehicle to push her (Push/DIPushHands): a share of a walk (1: none). Host and owner both set it.
+	void SetPushPace(float Pace);
+
+	// Lying on their back (every machine), and the creeper they lie on (null: the floor).
+	bool IsLying() const { return bLying; }
+	AActor* LyingOn() const { return Creeper; }
+	// The keys' action (the owner's machine; the tests call it as the key would): lie down (on the creeper
+	// looked at or stood over, if any) or get up (bToCrouch: to a crouch). False if it can't (and says why).
+	bool ToggleLie(bool bToCrouch = false);
+	// Lie down or get up, on the host (a creeper must be free and near; getting up needs room).
+	void HostLie(bool bOn, AActor* OnCreeper, bool bToCrouch = false);
+	// Whether there is room to stand up where they are (not under a truck).
+	bool RoomToStand() const;
+	virtual void OnRep_IsCrouched() override;
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -71,6 +91,7 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDITruckRighting> Righting;
 	float WaterPace = 1.f;
+	float PushPace = 1.f;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BodyMaterial;
 
@@ -124,6 +145,27 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerClimb(FVector_NetQuantize To);
 	bool RoomAt(const FVector& At) const;
+
+	// Lying (Docs/Lie.md).
+	UPROPERTY(ReplicatedUsing = OnRep_Lying)
+	bool bLying = false;
+	UPROPERTY(ReplicatedUsing = OnRep_Lying)
+	TObjectPtr<AActor> Creeper;
+	UFUNCTION()
+	void OnRep_Lying();
+	UFUNCTION(Server, Reliable)
+	void ServerLie(bool bOn, AActor* OnCreeper, bool bToCrouch);
+	// The capsule, speed and trucks ignored for the state now (every machine).
+	void ApplyLying(bool bToCrouch = false);
+	void IgnoreTrucks(bool bIgnore);
+	float NormalCrouchHalf = 40.f;
+	bool bUpToCrouch = false;   // (the owner asked to get up to a crouch)
+	float TrucksCheckedAt = -100.f;
+	TArray<TWeakObjectPtr<AActor>> TrucksIgnored;
+	void LiePrompt();
+	void LieOnPadOrKey(const FInputActionValue& Value);
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> LieAction;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Running)
 	bool bRunning = false;

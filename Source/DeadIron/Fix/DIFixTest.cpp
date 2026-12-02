@@ -1,16 +1,27 @@
 #include "Fix/DIFixTest.h"
+#include "Fix/DIBatteryLocker.h"
+#include "Sim/Fix/Locker.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fix/DIFillerCap.h"
+#include "Fix/DIFillerLook.h"
+#include "Sim/Fix/Dipstick.h"
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIFixSubsystem.h"
 #include "Game/DICharacter.h"
+#include "Game/DIPlayerController.h"
+#include "Help/SDIHelpScreen.h"
+#include "Sim/Fix/Diagnosis.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Kit/DIFluidCan.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIOilSquirt.h"
+#include "Kit/DIKitTable.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Net/UnrealNetwork.h"
@@ -136,6 +147,25 @@ UDIFixHands* ADIFixTest::Hands() const
 
 UDIKitComponent* ADIFixTest::Kit() const { return UDIKitComponent::Of(Me()); }
 
+void ADIFixTest::HostCapOn(EDIServicePoint P)
+{
+	// Host: its cap picked up from wherever it was put down and screwed back on from the hands.
+	UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+	UDIFillerLook* L = Fix() ? Fix()->FillerLook() : nullptr;
+	ADIFillerCap* Cp = L ? L->LooseCap(P) : nullptr;
+	if (!K || !Cp)
+	{
+		Fail(TEXT("cap-on"), TEXT("no cap of hers off to put back"));
+		return;
+	}
+	if (K->Carrying() != Cp && !K->HostTake(Cp))
+	{
+		Fail(TEXT("cap-on"), TEXT("couldn't take the cap in hand"));
+		return;
+	}
+	HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), P, false);
+}
+
 ADIKitItem* ADIFixTest::Nearest(FName Kind) const
 {
 	const APawn* P = Me();
@@ -145,7 +175,7 @@ ADIKitItem* ADIFixTest::Nearest(FName Kind) const
 	for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
 	{
 		if (It->Kind() != Kind || It->Holder() || It->FittedTo()) continue;
-		if (It->Info() && Kind != TEXT("booster") && Kind != TEXT("batteries") && It->Amount() < 1.f) continue;
+		if (It->Info() && It->Info()->Capacity > 0 && It->Amount() < 1.f) continue;
 		const double D = FVector::DistSquared(It->GetActorLocation(), P->GetActorLocation());
 		if (D < BestD)
 		{
@@ -259,6 +289,87 @@ void ADIFixTest::HostPlace()
 	Put(GuestPawn(), FVector(210.f, -60.f, 0.f));
 }
 
+void ADIFixTest::MeterOnBatteries(const FString& Tag)
+{
+	// Her battery locker drawn, its door dropping open, the meter's probes on her terminals and its screen
+	// reading her volts live; looked away, "0.0", and the door shut again (the person, 1 Dec 2026: "the meter
+	// seems to show 12.6 v all the time and doesnt respond"; "make the battery locker door open and shut so
+	// that I can see the battery and the terminals"). The host stands by her locker and looks at her terminals.
+	TSharedRef<FTransform> Was = MakeShared<FTransform>();
+	Call(Tag + TEXT(":locker-open"), [this, Was]() {
+		APawn* P = HostPawn();
+		*Was = P->GetActorTransform();
+		FVector Term;
+		if (!Fix()->PointAt(EDIServicePoint::Terminals, Term)) return;
+		// (A metre out from her side, on the ground, beside the locker.)
+		const ADITruck* T = TheTruck();
+		const FVector Out = T->GetActorRightVector() * (T->GetActorTransform().InverseTransformPosition(Term).X >= 0.0 ? 1.0 : -1.0);
+		FVector At = Term + Out * 95.f;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestLocker), false);
+		Q.AddIgnoredActor(T);
+		Q.AddIgnoredActor(P);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 95);
+		P->TeleportTo(At, (-Out).Rotation(), false, true);
+		UDIFixHands* H = P->FindComponentByClass<UDIFixHands>();
+		H->ServerCap_Implementation(Fix(), EDIServicePoint::Locker, true);
+		UDIKitComponent::Of(P)->ServerSetTool(TEXT("multimeter"));
+	});
+	Add(Tag + TEXT(":locker-open"), [this, Tag](float) {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		if (!L || !Fix()->View().bLocker || L->DoorOpen() < 1.f) return false;
+		const double Off = L->OffFromWorks();
+		if (!L->Drawn()) Fail(Tag + TEXT(":locker-drawn"), TEXT("her battery locker isn't drawn (SM_LockerBox, SM_LockerDoor, SM_LockerBatteries: Tools/tools/ue_import_tools.py)"));
+		// (0.8.0: it floated over the Carrier's deck, her centre of mass too high and back.)
+		else if (Off < 0.0 || Off > 12.0) Fail(Tag + TEXT(":locker-place"), FString::Printf(TEXT("her battery locker is drawn %.0f cm from where her works put it (floating off her)"), Off));
+		else Pass(FString::Printf(TEXT("%s:locker-open (its door down %.0f degrees)"), *Tag, L->DoorDegrees()));
+		return true;
+	}, 5.f);
+	// Looked at her terminals: the hands find them, the probes go on, the screen reads her.
+	Add(Tag + TEXT(":meter-aim"), [this](float) {
+		APawn* P = HostPawn();
+		APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+		FVector Term, Eye;
+		FRotator Rot;
+		if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
+		PC->GetPlayerViewPoint(Eye, Rot);
+		PC->SetControlRotation((Term - Eye).Rotation());
+		return Hands()->Aimed() == EDIServicePoint::Terminals;
+	}, 5.f);
+	Wait(0.4f);
+	Call(Tag + TEXT(":meter-reads"), [this, Tag]() {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		const FString Want = UTF8_TO_TCHAR(DeadIronFix::MultimeterLcd(true, double(Fix()->View().Volts)).c_str());
+		if (Hands()->Aimed() != EDIServicePoint::Terminals) Fail(Tag + TEXT(":meter-reads"), TEXT("looking at her terminals, the hands don't find them"));
+		else if (!Hands()->MeterLcdShown()) Fail(Tag + TEXT(":meter-reads"), TEXT("no reading drawn on the meter's screen (its Lcd socket: import it again)"));
+		else if (Hands()->MeterLcd() != Want) Fail(Tag + TEXT(":meter-reads"), FString::Printf(TEXT("the meter reads %s, her batteries are at %s"), *Hands()->MeterLcd(), *Want));
+		else if (!L || !L->ProbesShown()) Fail(Tag + TEXT(":probes"), TEXT("the meter's probes aren't drawn on her terminals"));
+		else Pass(FString::Printf(TEXT("%s:meter-reads (%s V, probes on her terminals)"), *Tag, *Hands()->MeterLcd()));
+	});
+	// Looked away: nothing across the probes.
+	Call(Tag + TEXT(":meter-off"), [this]() {
+		APlayerController* PC = Cast<APlayerController>(HostPawn()->GetController());
+		if (PC) PC->SetControlRotation(PC->GetControlRotation() + FRotator(0.f, 120.f, 0.f));
+	});
+	Wait(0.5f);
+	Call(Tag + TEXT(":meter-off"), [this, Tag]() {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		if (Hands()->MeterLcd() != TEXT("0.0")) Fail(Tag + TEXT(":meter-off"), FString::Printf(TEXT("looked away from her, the meter still reads %s"), *Hands()->MeterLcd()));
+		else if (L && L->ProbesShown()) Fail(Tag + TEXT(":meter-off"), TEXT("looked away, the probes are still drawn on her terminals"));
+		else Pass(Tag + TEXT(":meter-off"));
+		UDIKitComponent::Of(HostPawn())->ServerEmptyHands();
+		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Locker, false);
+	});
+	Add(Tag + TEXT(":locker-shut"), [this, Tag, Was](float) {
+		const UDIBatteryLocker* L = Fix()->BatteryLocker();
+		if (!L || Fix()->View().bLocker || L->DoorOpen() > 0.f) return false;
+		Pass(Tag + TEXT(":locker-shut"));
+		HostPawn()->TeleportTo(Was->GetLocation(), Was->Rotator(), false, true);
+		return true;
+	}, 5.f);
+	Wait(0.5f);
+}
+
 void ADIFixTest::HostRound(int32 R)
 {
 	Round = R;
@@ -275,6 +386,33 @@ void ADIFixTest::HostRound(int32 R)
 		HostPlace();
 	});
 	Wait(1.5f);
+	// "What's wrong with her?" (F1 beside her): her own help page names every fault dealt, and the help
+	// opens at it (Sim/Fix/Diagnosis, Docs/Diagnosis.md).
+	Call(Tag + TEXT(":her-page"), [this, Tag]() {
+		UDIFixComponent* F = Fix();
+		const FString Page = F->HerTopicText();
+		FString Why;
+		if (!F->HerTrouble()) Why = TEXT("she has faults but the page finds no trouble");
+		for (const FString& Id : F->HostFaults())
+		{
+			if (!F->View().Faults.Contains(FName(*Id))) Why += TEXT(" ") + Id + TEXT(" not in her view;");
+			const DeadIronFix::Diagnosis* D = DeadIronFix::DiagnosisOf(TCHAR_TO_UTF8(*Id));
+			if (!D || !Page.Contains(UTF8_TO_TCHAR(D->Name))) Why += TEXT(" ") + Id + TEXT(" not on her page;");
+		}
+		ADIPlayerController* PC = Cast<ADIPlayerController>(HostPawn()->GetController());
+		if (!PC) Why += TEXT(" no host controller;");
+		else if (PC->HelpTruckFix() != F) Why += TEXT(" the help isn't about her from where the host stands;");
+		else
+		{
+			PC->OpenHelp();
+			const TSharedPtr<SDIHelpScreen> Screen = PC->GetHelpScreen();
+			const FString At = Screen.IsValid() ? Screen->CurrentTopic() : FString(TEXT("(no help screen)"));
+			if (At != UTF8_TO_TCHAR(DeadIronFix::HerFaultsId)) Why += TEXT(" F1 opened at ") + At + TEXT(";");
+			PC->CloseHelp();
+		}
+		if (Why.IsEmpty()) Pass(Tag + TEXT(":her-page"));
+		else Fail(Tag + TEXT(":her-page"), Why);
+	});
 	// On foot: her bonnet open, the dipstick out and the radiator's cap off (oil and water sound).
 	Call(Tag + TEXT(":bonnet"), [this]() {
 		UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>();
@@ -288,29 +426,114 @@ void ADIFixTest::HostRound(int32 R)
 		H->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, true);
 		H->ServerCap_Implementation(Fix(), EDIServicePoint::RadCap, true);
 	});
+	// The radiator's cap unscrews on her neck and comes up into the host's hands (the person, 2026-11-30).
+	Call(Tag + TEXT(":cap-in-hand"), [this, Tag]() {
+		UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+		const ADIFillerCap* Cp = K ? Cast<ADIFillerCap>(K->Carrying()) : nullptr;
+		const UDIFillerLook* L = Fix()->FillerLook();
+		if (!Cp || Cp->Point() != EDIServicePoint::RadCap || Cp->Truck() != TheTruck()) Fail(Tag + TEXT(":cap-in-hand"), TEXT("the radiator's cap isn't in the host's hands"));
+		else if (!Cp->Animating()) Fail(Tag + TEXT(":cap-in-hand"), TEXT("the cap didn't unscrew on her neck"));
+		else if (L && L->CapShown(EDIServicePoint::RadCap)) Fail(Tag + TEXT(":cap-in-hand"), TEXT("her radiator still has a cap drawn on it"));
+		else Pass(FString::Printf(TEXT("%s:cap-in-hand (unscrewing at %s)"), *Tag, *Cp->DrawnAt().ToCompactString()));
+	});
 	Wait(1.f);
 	Call(Tag + TEXT(":oil-water"), [this, Tag]() {
 		const FDIFixView& V = Fix()->View();
 		if (!V.bDipstick || !V.bRadCap) Fail(Tag + TEXT(":oil-water"), TEXT("the dipstick or the radiator's cap didn't come out for the host's hands"));
 		else Pass(FString::Printf(TEXT("%s:oil-water (oil at %.2f of the stick, water %.2f)"), *Tag, V.OilMark, V.Water));
+		// Its cap off a second, her radiator shows an open neck going down dark, not a flat top (the person, 1 Dec
+		// 2026: "the engine oil cap and radiator cap should show a hole").
+		if (const UDIFillerLook* NL = Fix()->FillerLook())
+		{
+			// Its floor stands clear over her filler's point (her own filler's top showed through it as a flat
+			// plate in 0.9.0: Data/Fix/filler_necks.json).
+			FVector Point, Floor, Up;
+			const bool bFloor = NL->NeckFloorAt(EDIServicePoint::RadCap, Floor, Up) && Fix()->PointAt(EDIServicePoint::RadCap, Point);
+			const float Over = bFloor ? float(FVector::DotProduct(Floor - Point, Up)) : -1.f;
+			if (V.bRadCap && !NL->NeckShown(EDIServicePoint::RadCap)) Fail(Tag + TEXT(":neck-open"), TEXT("her radiator's cap is off but no open neck is drawn"));
+			else if (V.bRadCap && Over < 0.4f)
+				Fail(Tag + TEXT(":neck-open"), FString::Printf(TEXT("her radiator's open neck's floor is %.1f cm over its filler: her own filler's top shows in it"), Over));
+			else if (V.bRadCap) Pass(FString::Printf(TEXT("%s:neck-open (its floor %.1f cm over the filler)"), *Tag, Over));
+		}
+		// The dipstick drawn: lifted out of its tube and held up, the sump's oil on it (the person, 1 Dec 2026).
+		if (const UDIFillerLook* L = Fix()->FillerLook())
+		{
+			const float Want = float(DeadIronFix::WetLength(V.OilMark));
+			if (L->DipstickOut() < 0.85f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("a second after it was drawn the dipstick is only %.0f%% of the way out"), L->DipstickOut() * 100.f));
+			else if (!L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-up"), TEXT("drawn out, its blade isn't drawn"));
+			else if (FMath::Abs(L->DipstickWetCm() - Want) > 0.3f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("the oil on it is %.1f cm, the sump says %.1f cm"), L->DipstickWetCm(), Want));
+			else if (Want > 0.1f && !L->DipstickOilShown()) Fail(Tag + TEXT(":dipstick-up"), TEXT("its oil isn't drawn on it"));
+			else if (float Over = 0.f; !L->DipstickUpright(Over))
+				Fail(Tag + TEXT(":dipstick-up"), TEXT("drawn out, it isn't standing straight up over its tube (0.9.0: it went diagonal)"));
+			else if (Over < float(DeadIronFix::OutHeight()) * 0.85f)
+				Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("drawn out, its handle is only %.0f cm over its tube"), Over));
+			else Pass(FString::Printf(TEXT("%s:dipstick-up (%.1f cm of oil on it: %s)"), *Tag, L->DipstickWetCm(), UTF8_TO_TCHAR(DeadIronFix::MarkWords(V.OilMark))));
+		}
+		// (The cap put down, so the hands are free for the dipstick.)
+		UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+		const ADIFillerCap* Cp = K ? Cast<ADIFillerCap>(K->Carrying()) : nullptr;
+		if (Cp && Cp->Animating()) Fail(Tag + TEXT(":cap-to-hand"), TEXT("the cap was still on its way to the hand a second later"));
+		if (K) K->HostDropCarried();
 		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, false);
 	});
+	Wait(1.2f);
+	Call(Tag + TEXT(":dipstick-home"), [this, Tag]() {
+		const UDIFillerLook* L = Fix()->FillerLook();
+		if (!L) return;
+		float Over = 0.f;
+		if (L->DipstickOut() > 0.f || L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-home"), FString::Printf(TEXT("put back, the dipstick is still %.0f%% out"), L->DipstickOut() * 100.f));
+		else if (!L->DipstickUpright(Over) || FMath::Abs(Over) > 0.5f) Fail(Tag + TEXT(":dipstick-home"), FString::Printf(TEXT("put back, its handle isn't on its tube (%.1f cm off)"), Over));
+		else Pass(Tag + TEXT(":dipstick-home"));
+	});
+	// Drawn out and her bonnet shut on it: it goes home first (0.9.0: it stood out through the Wayfarer's shut
+	// bonnet, where it couldn't be got at to put back).
+	Call(Tag + TEXT(":dipstick-bonnet"), [this]() {
+		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, true);
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":dipstick-bonnet"), [this]() {
+		if (UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>())
+			for (const TCHAR* P : {TEXT("bonnetR"), TEXT("bonnetL"), TEXT("bonnetTop"), TEXT("lid")})
+				if (!TD->IsGone(P) && TD->IsOpen(P)) TD->HostSetOpen(P, false);
+	});
+	Wait(1.2f);
+	Call(Tag + TEXT(":dipstick-bonnet"), [this, Tag]() {
+		const FDIFixView& V = Fix()->View();
+		const UDIFillerLook* L = Fix()->FillerLook();
+		if (V.bBonnetOpen) Pass(Tag + TEXT(":dipstick-bonnet (her bonnet can't be shut here: skipped)"));
+		else if (V.bDipstick || (L && L->DipstickBladeShown())) Fail(Tag + TEXT(":dipstick-bonnet"), TEXT("her bonnet shut, her dipstick is still drawn out"));
+		else Pass(Tag + TEXT(":dipstick-bonnet"));
+		if (UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>())
+			for (const TCHAR* P : {TEXT("bonnetR"), TEXT("bonnetL"), TEXT("bonnetTop"), TEXT("lid")})
+				if (!TD->IsGone(P) && !TD->IsOpen(P)) TD->HostSetOpen(P, true);
+	});
+	Add(Tag + TEXT(":bonnet-again"), [this](float) { return Fix()->View().bBonnetOpen; }, 5.f);
+	if (R == 0) MeterOnBatteries(Tag);
 	if (R == 0)
 	{
 		// Found low on both, as every old truck is: the host tops her up from the bench's cans.
 		auto TopUp = [this, Tag](FName Kind, EDIServicePoint At) {
-			Call(Tag + TEXT(":top-up ") + Kind.ToString(), [this, Kind, At]() {
+			const FString Step = Tag + TEXT(":top-up ") + Kind.ToString();
+			Call(Step, [this, Kind, At, Step]() {
 				UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
+				UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+				// (Its cap off into the hands, unless it is off already.)
 				H->ServerCap_Implementation(Fix(), At, true);
 				ADIKitItem* Can = nullptr;
 				for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
 					if (It->Kind() == Kind && !It->Holder() && !It->FittedTo() && It->Amount() > 0.5f) Can = *It;
-				// (Carried over from the bench.)
-				if (Can) UDIKitComponent::Of(HostPawn())->HostTake(Can);
+				// (Carried over from the bench: taking it puts the cap in the hands down first.)
+				if (Can) K->HostTake(Can);
+				const ADIFillerCap* Cp = Fix()->FillerLook() ? Fix()->FillerLook()->LooseCap(At) : nullptr;
+				if (!Cp) Fail(Step + TEXT(":cap"), TEXT("no cap of that filler off her"));
+				else if (Cp->Holder()) Fail(Step + TEXT(":cap"), TEXT("the cap is still in someone's hands with the can carried"));
+				else if (!Cast<ADIFluidCan>(Can)) Fail(Step + TEXT(":can"), TEXT("the can isn't drawn as a fluid can (Data/Kit/items.json actor)"));
+				else Pass(Step + TEXT(":cap-put-down"));
+				bSawPour = bSawStream = false;
 			});
 			// Poured until the can is empty or she takes no more (nothing has gone in for a second).
 			TSharedRef<float> Idle = MakeShared<float>(0.f), Was = MakeShared<float>(-1.f);
-			Add(Tag + TEXT(":top-up ") + Kind.ToString(), [this, At, Idle, Was](float Dt) {
+			Add(Step, [this, At, Idle, Was](float Dt) {
 				UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
 				ADIKitItem* Can = K ? K->Carrying() : nullptr;
 				if (!Can) return true;
@@ -320,13 +543,30 @@ void ADIFixTest::HostRound(int32 R)
 					HostPawn()->FindComponentByClass<UDIFixHands>()->ServerPour_Implementation(Fix(), At, Clock);
 					Clock = 0.f;
 				}
+				if (const ADIFluidCan* FC = Cast<ADIFluidCan>(Can))
+				{
+					bSawPour |= FC->IsPouring() && FC->PourBlend() > 0.9f;
+					bSawStream |= FC->StreamShown();
+				}
 				*Idle = Can->Amount() == *Was ? *Idle + Dt : 0.f;
 				*Was = Can->Amount();
 				return Can->Amount() < 0.1f || *Idle > 1.f;
 			}, 30.f);
-			Call(Tag + TEXT(":top-up ") + Kind.ToString(), [this, At]() {
+			Call(Step, [this, At, Step]() {
+				if (!bSawPour) Fail(Step + TEXT(":pour-shown"), TEXT("the can never tipped over her filler"));
+				else if (!bSawStream) Fail(Step + TEXT(":pour-shown"), TEXT("no stream ran from the can into her filler"));
+				else Pass(Step + TEXT(":pour-shown"));
 				if (UDIKitComponent* K = UDIKitComponent::Of(HostPawn())) K->HostDropCarried();
-				HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), At, false);
+				HostCapOn(At);
+			});
+			Wait(0.2f);
+			Call(Step, [this, At, Step]() {
+				const UDIFillerLook* L = Fix()->FillerLook();
+				const bool bOff = At == EDIServicePoint::RadCap ? Fix()->View().bRadCap : Fix()->View().bOilCap;
+				if (bOff) Fail(Step + TEXT(":cap-on"), TEXT("the cap didn't go back on from the hands"));
+				else if (L && L->LooseCap(At)) Fail(Step + TEXT(":cap-on"), TEXT("the cap went on but is still lying about"));
+				else if (L && !L->CapShown(At)) Fail(Step + TEXT(":cap-on"), TEXT("no cap drawn on her filler"));
+				else Pass(FString::Printf(TEXT("%s:cap-on%s"), *Step, L && L->ScrewingOn(At) ? TEXT(" (screwing down)") : TEXT("")));
 			});
 		};
 		TopUp(TEXT("water"), EDIServicePoint::RadCap);
@@ -336,8 +576,30 @@ void ADIFixTest::HostRound(int32 R)
 			if (V.Water < 0.85f || V.OilMark < 0.6f) Fail(Tag + TEXT(":topped-up"), FString::Printf(TEXT("oil %.2f, water %.2f"), V.OilMark, V.Water));
 			else Pass(FString::Printf(TEXT("%s:topped-up (oil %.2f, water %.2f)"), *Tag, V.OilMark, V.Water));
 		});
+		// The running gear's fillers (Docs/RunningGear.md "Topping up and bleeding"): each on her own part's mesh,
+		// the gearbox's level plug out and back, and a beat of bleeding at the nipple seen.
+		Call(Tag + TEXT(":running-fillers"), [this, Tag]() {
+			UDIFixComponent* F = Fix();
+			const EDIServicePoint Ps[4] = {EDIServicePoint::GearPlug, EDIServicePoint::AxlePlug, EDIServicePoint::BrakeCap, EDIServicePoint::BleedNipple};
+			FString Missing;
+			for (EDIServicePoint P : Ps)
+			{
+				FVector At;
+				if (!F->PointAt(P, At)) Missing += FString::Printf(TEXT(" %d"), int32(P));
+			}
+			if (!Missing.IsEmpty()) { Fail(Tag + TEXT(":running-fillers"), TEXT("no place on her for fillers") + Missing + TEXT(" (her gearbox, axle1, masterCylinder or drum2 mesh not drawn?)")); return; }
+			F->HostSetCap(EDIServicePoint::GearPlug, true);
+			const bool bOut = F->View().bGearPlug;
+			const float Level = F->View().GearLevel;
+			F->HostSetCap(EDIServicePoint::GearPlug, false);
+			const uint16 Beats = F->View().BrakeBeats;
+			const FString Said = F->HostBleedBrakes(0.25f);
+			if (!bOut || F->View().bGearPlug) Fail(Tag + TEXT(":running-fillers"), TEXT("the gearbox's level plug wouldn't come out and go back"));
+			else if (F->View().BrakeBeats == Beats) Fail(Tag + TEXT(":running-fillers"), TEXT("bleeding at the nipple did nothing: ") + Said);
+			else Pass(FString::Printf(TEXT("%s:running-fillers (gearbox %.2f full, reservoir %.2f)"), *Tag, Level, F->View().BrakeLevel));
+		});
 	}
-	else Call(Tag + TEXT(":rad-cap"), [this]() { HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::RadCap, false); });
+	else Call(Tag + TEXT(":rad-cap"), [this]() { HostCapOn(EDIServicePoint::RadCap); });
 	// In her seat: master on, and she won't start.
 	Call(Tag + TEXT(":board"), [this, Tag]() {
 		if (!TheTruck()->Board(HostPawn())) Fail(Tag + TEXT(":board"), TEXT("couldn't get in"));
@@ -673,8 +935,16 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 		// Fill her: the cap off, a jerry can poured in, put down.
 		Call(Tag + TEXT(":fuel-cap"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::FuelCap, true); });
 		Add(Tag + TEXT(":fuel-cap"), [this](float) { return Fix()->View().bFuelCap; }, 5.f);
+		// The guest sees its own hands take the cap as it unscrews (the host spawned it; it came over the wire).
+		Add(Tag + TEXT(":fuel-cap-in-hand"), [this, Tag](float) {
+			const ADIFillerCap* Cp = Cast<ADIFillerCap>(Kit()->Carrying());
+			if (!Cp || Cp->Point() != EDIServicePoint::FuelCap) return false;
+			Pass(Tag + TEXT(":fuel-cap-in-hand"));
+			return true;
+		}, 5.f);
 		Take(TEXT("jerry"));
 		Clock = 0.f;
+		Call(Tag + TEXT(":pour"), [this]() { bSawPour = bSawStream = false; });
 		Add(Tag + TEXT(":pour"), [this](float Dt) {
 			Clock += Dt;
 			if (Clock >= 0.2f)
@@ -683,11 +953,28 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 				Clock = 0.f;
 			}
 			const ADIKitItem* Can = Kit()->Carrying();
+			// (Seen here, on the guest's machine: the host said it pours.)
+			if (const ADIFluidCan* FC = Cast<ADIFluidCan>(Can))
+			{
+				bSawPour |= FC->IsPouring() && FC->PourBlend() > 0.9f;
+				bSawStream |= FC->StreamShown();
+			}
 			return !Can || Can->Amount() < 0.5f;
 		}, 20.f);
+		Call(Tag + TEXT(":pour-seen"), [this, Tag]() {
+			if (!bSawPour || !bSawStream) Fail(Tag + TEXT(":pour-seen"), FString::Printf(TEXT("the guest saw the can tip %d, its stream %d"), bSawPour ? 1 : 0, bSawStream ? 1 : 0));
+			else Pass(Tag + TEXT(":pour-seen"));
+		});
 		Call(Tag + TEXT(":put down"), [this]() { Kit()->ServerDrop(); });
 		Wait(0.8f);
+		// Its cap picked up from where it was put down, and screwed back on.
+		Take(TEXT("fuelCap"));
 		Call(Tag + TEXT(":fuel-cap"), [this]() { Hands()->ServerCap(Fix(), EDIServicePoint::FuelCap, false); });
+		Add(Tag + TEXT(":fuel-cap on"), [this, Tag](float) {
+			if (Fix()->View().bFuelCap || Kit()->Carrying()) return false;
+			Pass(Tag + TEXT(":fuel-cap-on"));
+			return true;
+		}, 5.f);
 		Wait(0.5f);
 		// Bleed her: pump the primer with the screw cracked until it gives solid fuel.
 		BleedThrough();
@@ -699,6 +986,27 @@ void ADIFixTest::GuestFix(int32 R, const FString& Found)
 		Spanner(false);
 		Call(Tag + TEXT(":oilcan"), [this]() { Kit()->ServerSetTool(TEXT("oilcan")); });
 		Wait(0.6f);
+		// The can held down (left mouse): oil squirts from its straw and it's heard; let go, it stops and
+		// what's in the air lands (the person, 1 Dec 2026; Kit/DIOilSquirt).
+		Call(Tag + TEXT(":squirt"), [this]() { Kit()->bTestSquirt = true; });
+		Wait(0.7f);
+		Call(Tag + TEXT(":squirt"), [this, Tag]() {
+			UDIKitComponent* K = Kit();
+			FVector At, Dir;
+			if (!K->Squirting()) Fail(Tag + TEXT(":squirt"), TEXT("left mouse held with the oil can in hand, it isn't squirting"));
+			else if (!FDIOilSquirt::NozzleOf(K, At, Dir)) Fail(Tag + TEXT(":squirt"), TEXT("no nozzle: the oil can isn't drawn in the hand"));
+			else if (K->SquirtDrops() < 5) Fail(Tag + TEXT(":squirt"), FString::Printf(TEXT("only %d drops of oil in the air"), K->SquirtDrops()));
+			else if (!K->SquirtSounding()) Fail(Tag + TEXT(":squirt"), TEXT("squirting, but its spray isn't heard (oil_squirt_0: Tools/ue_build_workshop.py)"));
+			else Pass(FString::Printf(TEXT("%s:squirt (%d drops in the air from %s, heard)"), *Tag, K->SquirtDrops(), *At.ToCompactString()));
+			K->bTestSquirt = false;
+		});
+		Wait(2.f);
+		Call(Tag + TEXT(":squirt-stops"), [this, Tag]() {
+			const UDIKitComponent* K = Kit();
+			if (K->Squirting() || K->SquirtDrops() > 0 || K->SquirtSounding())
+				Fail(Tag + TEXT(":squirt-stops"), FString::Printf(TEXT("let go two seconds ago: squirting %d, %d drops in the air, heard %d"), K->Squirting() ? 1 : 0, K->SquirtDrops(), K->SquirtSounding() ? 1 : 0));
+			else Pass(Tag + TEXT(":squirt-stops"));
+		});
 		Call(Tag + TEXT(":oil"), [this]() { Hands()->ServerOilStop(Fix()); });
 		Add(Tag + TEXT(":oil"), [this](float) { return Fix()->View().bStopWet; }, 5.f);
 		Call(Tag + TEXT(":hands"), [this]() { Kit()->ServerEmptyHands(); });

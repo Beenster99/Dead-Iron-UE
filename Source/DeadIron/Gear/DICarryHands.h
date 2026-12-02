@@ -9,6 +9,9 @@
 //   Mouse wheel (D-pad r / l) carrying: the square further off or nearer; pushing: it further or nearer
 //   1                         let go of it
 //
+// Looking at a truck's load floor or roof (Gear/DILoadSpace) the square goes there, carrying or pushing, and
+// the click puts the thing there: it rides with her (the person, 2026-12-01).
+//
 // Here: the shed's equipment (Gear/DIGearSubsystem) and the things of the kit (a jerry can, the hoist's
 // remote: Kit/DIKitComponent) when nothing else used the click (Kit::TakeWorkPress: the remote stowed in its
 // cradle, the booster put on her terminals). A loose part's square is the workshop's own, the same
@@ -21,6 +24,7 @@
 #include "Gear/DICarryPlace.h"
 #include "DICarryHands.generated.h"
 
+class ADITruck;
 class AHUD;
 class APawn;
 class APlayerController;
@@ -57,8 +61,14 @@ public:
 	void ServerPushReach(int32 Notches);
 	UFUNCTION(Server, Reliable)
 	void ServerLayKit(FVector_NetQuantize10 Loc, float Yaw);
+	// A thing of the kit put on a truck's floor or roof (Gear/DILoadSpace): fitted to her, it rides with her.
+	UFUNCTION(Server, Reliable)
+	void ServerLayKitOn(FVector_NetQuantize10 Loc, float Yaw, ADITruck* Truck, bool bRoof);
 	UFUNCTION(Server, Reliable)
 	void ServerDropKit();
+	// An axle stand's pin wound up (+) or down (-) notches (Sim/Gear StandRaiseStep).
+	UFUNCTION(Server, Reliable)
+	void ServerRaise(AActor* Stand, int32 Notches);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 
@@ -69,6 +79,9 @@ private:
 	AActor* LookedAt(const FVector& Eye, const FVector& Dir, float& Dist) const;
 	void PutDown(bool bByDrop);
 	void DrawHud(AHUD* Hud, UCanvas* Canvas);
+	// Carrying an axle stand: the square under the truck's jacking point it is taken to (the one looked at,
+	// else the one nearest the square), and what the prompt says of it. Empty: no point near.
+	FString SnapStand(APawn* P, APlayerController* PC, AActor* Stand);
 
 	TWeakObjectPtr<AActor> Aim;
 	FDICarryPlace Place;

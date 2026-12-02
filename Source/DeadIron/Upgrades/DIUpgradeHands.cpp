@@ -8,7 +8,10 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Weather/DIWeather.h"
 
 namespace
@@ -63,6 +66,48 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 			BestUse = UTF8_TO_TCHAR(U.Use.c_str());
 		}
 	}
+	// (Vehicle upgrades V5) What an upgrade on a truck does when Interact is pressed at it: the tea stove.
+	TWeakObjectPtr<ADITruck> OnTruck;
+	FName OnPart;
+	if (const UDIVehicleUpgradeSubsystem* VU = UDIVehicleUpgradeSubsystem::Get(this))
+		for (const UDIVehicleUpgradeSubsystem::FUsable& U : VU->Usables())
+		{
+			const FVector To = U.Mid - Eye;
+			const float D = float(To.Size());
+			if (D >= Best || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.8f) continue;
+			Best = D;
+			BestId = TEXT("truck:") + U.Part.ToString();
+			BestUse = U.Use;
+			OnTruck = U.Truck;
+			OnPart = U.Part;
+		}
+	// (The fourth wall's roller doors: their switches inside and out, or the curtain where it hangs low.)
+	ADIRollerDoor* AtDoor = nullptr;
+	for (ADIRollerDoor* D : ADIRollerDoor::All(this))
+	{
+		float Cm = Best;
+		if (D->LookedAt(Eye, Dir, Best, Cm) && Cm < Best)
+		{
+			Best = Cm;
+			AtDoor = D;
+		}
+	}
+	if (AtDoor)
+	{
+		if (K)
+		{
+			K->ClaimAim(Best, UseClaim);
+			if (K->ClaimedBy() != UseClaim) return;
+			K->SetPrompt(FString::Printf(TEXT("%s: the roller door: %s"), *FDIPrompts::Key(EDIKey::Work), *AtDoor->PressWords()));
+		}
+		Looking = TEXT("roller_door");
+		if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work) || FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+		{
+			if (K) K->TakeWorkPress(UseClaim);
+			ServerDoor(AtDoor);
+		}
+		return;
+	}
 	if (BestId.IsEmpty()) return;
 	if (K)
 	{
@@ -70,6 +115,7 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		if (K->ClaimedBy() != UseClaim) return;
 		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
+		else if (BestUse == TEXT("wash")) K->SetPrompt(FString::Printf(TEXT("%s: the parts washer: wash the parts laid by it"), *Keys));
 		else
 		{
 			const ADIWeather* Wx = ADIWeather::Get(this);
@@ -79,7 +125,11 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 	}
 	Looking = BestId;
-	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) Use(BestId);
+	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+	{
+		if (OnTruck.IsValid()) ServerUseOnTruck(OnTruck.Get(), OnPart);
+		else Use(BestId);
+	}
 }
 
 void UDIUpgradeHands::Buy(const FString& Id) { ServerBuy(Id); }
@@ -120,9 +170,36 @@ void UDIUpgradeHands::ServerUse_Implementation(const FString& Id)
 	if (!Say.IsEmpty()) ClientSay(Say);
 }
 
+void UDIUpgradeHands::ServerUseOnTruck_Implementation(ADITruck* Truck, FName Part)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIVehicleUpgradeSubsystem* Sub = UDIVehicleUpgradeSubsystem::Get(this);
+	if (!Who || !Sub || !IsValid(Truck)) return;
+	FString Say;
+	Sub->HostUse(Truck, Part, Who, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
 void UDIUpgradeHands::ClientSay_Implementation(const FString& S)
 {
 	LastSaid = S;
 	if (const UWorld* W = GetWorld()) LastSaidAt = W->GetTimeSeconds();
 	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->Say(S, 6.f);
+}
+
+void UDIUpgradeHands::ServerDoor_Implementation(ADIRollerDoor* Door)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	if (!Who || !IsValid(Door)) return;
+	// Within reach of one of its switches or its doorway (a little more than the hands' own, for lag).
+	const FVector At = Who->GetActorLocation();
+	const float Near = float(FMath::Min3(FVector::Dist(At, Door->SwitchAt(true)), FVector::Dist(At, Door->SwitchAt(false)), FVector::Dist(At, Door->DoorwayMid())));
+	if (Near > HostNear)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] roller doors: %s asked for door %d from %.0f m away"), *Who->GetName(), Door->Index(), Near / 100.f);
+		return;
+	}
+	FString Say;
+	Door->HostPress(Who, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
 }

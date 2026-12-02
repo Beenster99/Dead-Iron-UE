@@ -13,14 +13,21 @@
 #include "Engine/World.h"
 #include "Fix/DIEngineAudio.h"
 #include "Fix/DIFixSubsystem.h"
+#include "Fix/DIBatteryLocker.h"
+#include "Fix/DIFillerLook.h"
+#include "Fix/DIDrainLook.h"
+#include "Fix/DIHandLevers.h"
 #include "Exhaust/DIExhaustComponent.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitItem.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Exhaust/Exhaust.h"
+#include "Sim/Fix/Diagnosis.h"
+#include "Sim/Fix/Drain.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/Service.h"
+#include "Sim/Fix/EngineTests.h"
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
@@ -35,14 +42,11 @@ namespace DIFixComponentDetail
 {
 using DeadIronSim::V3;
 
-// The yard's three starting faults (Dead Iron's first slice).
-const TCHAR* YardConditions[] = {TEXT("batteries"), TEXT("fuel"), TEXT("stop")};
-
 bool UnderBonnet(EDIServicePoint P)
 {
 	return P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap || P == EDIServicePoint::Dipstick || P == EDIServicePoint::BleedScrew ||
 		   P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever || P == EDIServicePoint::Injectors || P == EDIServicePoint::DrainTap ||
-		   P == EDIServicePoint::Starter;
+		   P == EDIServicePoint::Starter || P == EDIServicePoint::BrakeCap;
 }
 
 const char* CapName(EDIServicePoint P)
@@ -54,6 +58,9 @@ const char* CapName(EDIServicePoint P)
 	case EDIServicePoint::OilCap: return "oilCap";
 	case EDIServicePoint::Locker: return "locker";
 	case EDIServicePoint::Dipstick: return "dipstick";
+	case EDIServicePoint::GearPlug: return "gearPlug";
+	case EDIServicePoint::AxlePlug: return "axlePlug";
+	case EDIServicePoint::BrakeCap: return "brakeCap";
 	default: return "";
 	}
 }
@@ -70,6 +77,7 @@ void ResetHealthy(DeadIronSim::TruckState& T)
 	S.OilLevel = 0.9;
 	S.Coolant = 1;
 	S.Temp = K.Cooling.Ambient;
+	S.OilTemp = S.Temp;
 	S.Volts = DeadIronSim::RestVolts(K, S);
 	T.Systems = S;
 	T.Engine = DeadIronSim::EngineState();
@@ -134,7 +142,19 @@ void UDIFixComponent::BeginPlay()
 		Sound->SetupAttachment(T->GetRootComponent());
 		Sound->RegisterComponent();
 		HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIFixComponent::DrawDials);
+		// Her levers worked by hand outside the cab, drawn turning (the engine's primer and stop lever, the winch box).
+		UDIHandLevers* Levers = NewObject<UDIHandLevers>(T, TEXT("HandLevers"));
+		Levers->RegisterComponent();
 	}
+	// Her filler caps, drawn on her and kept by the host when they're off (Fix/DIFillerLook).
+	Fillers = NewObject<UDIFillerLook>(T, TEXT("FillerLook"));
+	Fillers->RegisterComponent();
+	// Her radiator's drain tap and what runs out of her, caught in a tub or spilt (Fix/DIDrainLook).
+	Drains = NewObject<UDIDrainLook>(T, TEXT("DrainLook"));
+	Drains->RegisterComponent();
+	// Her battery locker: its box, the door that drops open, her batteries and the meter's probes on them.
+	Locker = NewObject<UDIBatteryLocker>(T, TEXT("BatteryLocker"));
+	Locker->RegisterComponent();
 }
 
 void UDIFixComponent::EndPlay(const EEndPlayReason::Type Reason)
@@ -162,6 +182,7 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 	const ADITruck* T = Truck();
 	const FDIKindFix* K = KindFix();
 	if (!T || !K || !T->Sim() || P == EDIServicePoint::None || P >= EDIServicePoint::Count) return false;
+	if (P == EDIServicePoint::RadTap && !K->Works.bRadTap) return false;
 	const int32 Wheel = WheelOf(P);
 	if (Wheel >= 0)
 	{
@@ -182,6 +203,31 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 		Out = Hub;
 		return true;
 	}
+	// (The running gear's fillers: on her own parts' meshes, Tools/vehicles/running_parts.py. No part drawn, no place.)
+	if (P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug || P == EDIServicePoint::BrakeCap || P == EDIServicePoint::BleedNipple)
+	{
+		const TCHAR* Part = P == EDIServicePoint::GearPlug ? TEXT("gearbox") : P == EDIServicePoint::AxlePlug ? TEXT("axle1")
+			: P == EDIServicePoint::BrakeCap ? TEXT("masterCylinder") : TEXT("drum2");
+		const UStaticMeshComponent* M = T->PartMesh(Part);
+		if (!M || !ADITruck::PartShown(M)) return false;
+		const FTransform& X = T->GetActorTransform();
+		const FVector E = M->Bounds.BoxExtent;
+		// How far the part's box reaches along a direction of hers.
+		auto Reach = [&E](const FVector& D) { return float(FMath::Abs(D.X) * E.X + FMath::Abs(D.Y) * E.Y + FMath::Abs(D.Z) * E.Z); };
+		const FVector Right = X.TransformVectorNoScale(FVector::RightVector), Fwd = X.TransformVectorNoScale(FVector::ForwardVector),
+			Up = X.TransformVectorNoScale(FVector::UpVector);
+		const FVector O = M->Bounds.Origin;
+		if (P == EDIServicePoint::GearPlug) Out = O + Right * (Reach(Right) * 0.85f) - Up * (Reach(Up) * 0.15f);
+		else if (P == EDIServicePoint::AxlePlug) Out = O - Fwd * (FMath::Min(Reach(Fwd), 18.f) * 0.9f);
+		else if (P == EDIServicePoint::BrakeCap) Out = O + Up * (Reach(Up) * 0.9f);
+		else
+		{
+			// (Behind the drum, on the inner side of the wheel, high up on its backplate.)
+			const FVector In = (T->GetActorLocation() - O).ProjectOnTo(Right).GetSafeNormal();
+			Out = O + In * (Reach(Right) * 0.9f) + Up * (Reach(Up) * 0.55f) - Fwd * (Reach(Fwd) * 0.3f);
+		}
+		return true;
+	}
 	// (Her starter: on her own starter part where she has one drawn.)
 	if (P == EDIServicePoint::Starter)
 		if (const UStaticMeshComponent* M = T->PartMesh(TEXT("starter")))
@@ -192,6 +238,18 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 			}
 	const V3 D = K->Works.Points[int32(P)] - T->Sim()->Kit().Com;
 	Out = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(D));
+	return true;
+}
+
+bool UDIFixComponent::WinchBoxAt(FVector& At, FVector& Out, FVector& Up) const
+{
+	const ADITruck* T = Truck();
+	const FDIKindFix* K = KindFix();
+	if (!T || !K || !T->Sim() || K->Works.WinchFace == DeadIronFix::EBoxFace::None) return false;
+	const FTransform& X = T->GetActorTransform();
+	At = X.TransformPosition(DITruckFrame::ToUnreal(K->Works.WinchBox - T->Sim()->Kit().Com));
+	Out = X.TransformVectorNoScale(DITruckFrame::DirToUnreal(DeadIronFix::BoxOutward(K->Works.WinchFace))).GetSafeNormal();
+	Up = X.TransformVectorNoScale(FVector::UpVector).GetSafeNormal();
 	return true;
 }
 
@@ -246,13 +304,18 @@ FString UDIFixComponent::Reachable(EDIServicePoint P) const
 	if (UnderBonnet(P))
 	{
 		if (!Seen.bBonnetOpen) return TEXT("Under her bonnet: open a bonnet side first (hands, E)");
-		if (TD && TD->IsGone(TEXT("engine"))) return TEXT("Her engine is out");
+		if (TD && TD->NoEngine()) return TEXT("Her engine is out");
 		if (P == EDIServicePoint::RadCap && TD && TD->IsGone(TEXT("radiator"))) return TEXT("Her radiator is off");
 		// (Her engine's fittings are parts that come off: Tools/vehicles/ancillaries.py.)
 		if ((P == EDIServicePoint::BleedScrew || P == EDIServicePoint::DrainTap) && TD && TD->IsGone(TEXT("fuelFilter"))) return TEXT("Her fuel filter is off");
 		if (P == EDIServicePoint::Primer && TD && TD->IsGone(TEXT("fuelPump"))) return TEXT("Her lift pump is off");
 		if (P == EDIServicePoint::StopLever && TD && TD->IsGone(TEXT("injection"))) return TEXT("Her injection pump is off");
 	}
+	if (P == EDIServicePoint::RadTap && TD && TD->IsGone(TEXT("radiator"))) return TEXT("Her radiator is off");
+	if (P == EDIServicePoint::GearPlug && TD && TD->IsGone(TEXT("gearbox"))) return TEXT("Her gearbox is out");
+	if (P == EDIServicePoint::AxlePlug && TD && TD->IsGone(TEXT("axle1"))) return TEXT("Her rear axle is out");
+	if (P == EDIServicePoint::BrakeCap && TD && TD->IsGone(TEXT("masterCylinder"))) return TEXT("Her master cylinder is off");
+	if (P == EDIServicePoint::BleedNipple && TD && (TD->IsGone(TEXT("masterCylinder")) || TD->IsGone(TEXT("drum2")))) return TEXT("Her brakes are apart");
 	if (P == EDIServicePoint::Terminals && !Seen.bLocker) return TEXT("Open the battery locker first");
 	if (P == EDIServicePoint::Starter && TD && TD->IsGone(TEXT("starter"))) return TEXT("Her starter is off");
 	const int32 W = WheelOf(P);
@@ -284,6 +347,16 @@ void UDIFixComponent::HostAfterTick(ADITruck* T)
 		UE_LOG(LogDIFixTruck, Log, TEXT("[DeadIron] %s %s"), *T->GetName(), *Said);
 	}
 	F->bBonnetOpen = BonnetOpen();
+	// Her oil and coolant wear as she runs; her open sump and radiator tap drain into a tub under her, or
+	// onto the ground (Sim/Fix/Drain.h, Fix/DIDrainLook).
+	{
+		constexpr double Tick = 1.0 / 60.0;
+		DeadIronFix::StepFluidAge(K->Spec, *S, Tick);
+		const DeadIronFix::Drained D = DeadIronFix::StepDrain(K->Spec, *S, *F, Tick);
+		OilRunning = float(D.Oil / Tick);
+		WaterRunning = float(D.Coolant / Tick);
+		if (Drains && (D.Oil > 0 || D.Coolant > 0)) Drains->HostCatch(float(D.Oil), float(D.Coolant));
+	}
 	if (DeadIronFix::StepFix(K->Spec, *S, *F))
 		if (ADIKitItem* B = HostBoosterOff()) B->HostDrop();
 	// (The booster's leads off her by hand elsewhere: the item's gone from her.)
@@ -312,12 +385,15 @@ void UDIFixComponent::HostPublish()
 	V.bStopWet = F->bStopOiled;
 	V.bBonnetOpen = F->bBonnetOpen;
 	V.StopLever = FMath::RoundToFloat(float(S->Systems.StopLever) * 50.f) / 50.f;
+	V.bStopSeized = S->Systems.StopSeized;
+	V.StopFree = FMath::RoundToFloat(float(F->StopFree) * 20.f) / 20.f;
 	V.Volts = FMath::RoundToFloat(float(DeadIronFix::MultimeterVolts(*S)) * 20.f) / 20.f;
 	const DeadIronFix::Gauges G = DeadIronFix::GaugeReadings(K->Spec, *S, *F);
 	V.GaugeOil = FMath::RoundToFloat(float(G.Oil) * 20.f) / 20.f;
 	V.GaugeWater = FMath::RoundToFloat(float(G.Coolant) * 2.f) / 2.f;
 	V.GaugeVolts = FMath::RoundToFloat(float(G.Volts) * 10.f) / 10.f;
 	V.GaugeFuel = FMath::RoundToFloat(float(G.Fuel) * 100.f) / 100.f;
+	V.GaugeOilTemp = FMath::RoundToFloat(float(S->Systems.OilTemp));
 	V.Lamps = (G.LampOil ? 1 : 0) | (G.LampTemp ? 2 : 0) | (G.LampCharge ? 4 : 0);
 	V.Rpm = FMath::RoundToFloat(float(std::fabs(S->Engine.Rpm)));
 	V.Rack = FMath::RoundToFloat(float(S->Engine.Fuel) * 50.f) / 50.f;
@@ -325,6 +401,13 @@ void UDIFixComponent::HostPublish()
 	V.bCranking = S->Engine.Cranking;
 	V.Rough = FMath::RoundToFloat(float(S->Engine.Rough) * 20.f) / 20.f;
 	V.Temp = FMath::RoundToFloat(float(S->Systems.Temp));
+	if (S->Spec)
+	{
+		const DeadIronSim::FFaultNoise N = DeadIronFix::FaultNoises(*S->Spec, *S);
+		auto Q = [](double X) { return FMath::RoundToFloat(float(X) * 20.f) / 20.f; };
+		V.NoiseKnock = Q(N.Knock), V.NoiseTap = Q(N.Tap), V.NoiseWhine = Q(N.Whine);
+		V.NoiseSlip = Q(N.Slip), V.NoiseHiss = Q(N.Hiss), V.NoisePuff = Q(N.Puff);
+	}
 	const DeadIronFix::Smoke Sm = DeadIronFix::ExhaustSmoke(K->Spec, *S);
 	V.SmokeWhite = FMath::RoundToFloat(float(Sm.White) * 50.f) / 50.f;
 	V.SmokeBlack = FMath::RoundToFloat(float(Sm.Black) * 50.f) / 50.f;
@@ -337,8 +420,25 @@ void UDIFixComponent::HostPublish()
 	V.Spit = EDIOutSeen(uint8(DeadIronFix::InjectorSpit(K->Spec, *S, S->Engine.Rpm)));
 	V.BowlWater = FMath::RoundToFloat(float(DeadIronFix::BowlWater(*S)) * 20.f) / 20.f;
 	V.StarterDamp = FMath::RoundToFloat(float(DeadIronFix::StarterDamp(*S)) * 20.f) / 20.f;
+	V.bRadTap = F->bRadTap;
+	V.bGearPlug = F->bGearPlug;
+	V.bAxlePlug = F->bAxlePlug;
+	V.bBrakeCap = F->bBrakeCap;
+	V.GearLevel = FMath::RoundToFloat(float(DeadIronFix::GearPlugLevel(*S)) * 20.f) / 20.f;
+	V.AxleLevel = FMath::RoundToFloat(float(DeadIronFix::AxlePlugLevel(*S)) * 20.f) / 20.f;
+	V.BrakeLevel = FMath::RoundToFloat(float(DeadIronFix::ReservoirLevel(*S)) * 20.f) / 20.f;
+	V.bSumpOpen = DeadIronFix::SumpOpen(*S);
+	V.OilRun = FMath::RoundToFloat(OilRunning * 20.f) / 20.f;
+	V.WaterRun = FMath::RoundToFloat(WaterRunning * 20.f) / 20.f;
+	// (A trickle at the end still shows.)
+	if (OilRunning > 0.f && V.OilRun <= 0.f) V.OilRun = 0.05f;
+	if (WaterRunning > 0.f && V.WaterRun <= 0.f) V.WaterRun = 0.05f;
+	V.OilDirt = FMath::RoundToFloat(float(DeadIronFix::OilDirt(*S)) * 20.f) / 20.f;
+	V.WaterDirt = FMath::RoundToFloat(float(DeadIronFix::CoolantDirt(*S)) * 20.f) / 20.f;
 	V.Tyres.SetNum(int32(S->Wheels.size()));
 	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 100.f) / 100.f;
+	V.Faults.Reset();
+	for (const std::string& Id : DeadIronFix::FaultsOf(*S, *F, K->Spec)) V.Faults.Add(FName(UTF8_TO_TCHAR(Id.c_str())));
 	OnRep_Seen();
 }
 
@@ -354,7 +454,7 @@ FString UDIFixComponent::HostSetCap(EDIServicePoint P, bool bOpen)
 	HostPublish();
 	switch (P)
 	{
-	case EDIServicePoint::Locker: return bOpen ? TEXT("The battery locker's lid up") : TEXT("The locker shut");
+	case EDIServicePoint::Locker: return bOpen ? TEXT("The battery locker's door down: her batteries and terminals inside") : TEXT("The locker shut");
 	case EDIServicePoint::Dipstick: return bOpen ? TEXT("The dipstick drawn out") : TEXT("The dipstick back in");
 	default: return bOpen ? TEXT("Cap off") : TEXT("Cap on");
 	}
@@ -402,12 +502,19 @@ FString UDIFixComponent::HostWorkStop(float Amount)
 	if (!S || !F || !K) return FString();
 	const FString Why = Reachable(EDIServicePoint::StopLever);
 	if (!Why.IsEmpty()) return Why;
-	if (!S->Systems.StopSeized) return FString();
+	// (Seen working it: its drawn arm rocks on every machine, seized or free, Fix/DIHandLevers.)
+	Seen.StopWorks++;
+	if (!S->Systems.StopSeized)
+	{
+		HostPublish();
+		return FString();
+	}
 	if (DeadIronFix::WorkStopLever(K->Spec, *S, *F, Amount))
 	{
 		HostPublish();
 		return TEXT("It gives with a clunk, and moves");
 	}
+	HostPublish();
 	return FString();
 }
 
@@ -418,7 +525,8 @@ float UDIFixComponent::HostPour(ADIKitItem* Can, float Seconds)
 	if (!S || !F || !K || !Can) return 0.f;
 	const FName Kind = Can->Kind();
 	const auto& Tl = K->Spec.Tools;
-	const double Rate = Kind == TEXT("jerry") ? Tl.PourJerry : Kind == TEXT("water") ? Tl.PourWater : Kind == TEXT("engineOil") ? Tl.PourOil : 0.0;
+	const double Rate = Kind == TEXT("jerry") ? Tl.PourJerry : Kind == TEXT("water") ? Tl.PourWater : Kind == TEXT("engineOil") ? Tl.PourOil
+		: Kind == TEXT("gearOil") ? Tl.PourGearOil : Kind == TEXT("brakeFluid") ? Tl.PourBrakeFluid : 0.0;
 	const double Litres = FMath::Min(double(Can->Amount()), Rate * FMath::Clamp(double(Seconds), 0.0, 0.5));
 	const double In = DeadIronFix::Pour(K->Spec, *S, *F, std::string(TCHAR_TO_UTF8(*Kind.ToString())), Litres);
 	if (In > 0)
@@ -491,6 +599,46 @@ FString UDIFixComponent::HostSetInjectors(bool bOpen)
 	return bOpen ? TEXT("Her injectors' pipe nuts cracked: turn her over to blow her through") : TEXT("Her injectors' pipe nuts done up");
 }
 
+FString UDIFixComponent::HostSetRadTap(bool bOpen)
+{
+	ADITruck* T = Truck();
+	DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
+	if (!S || !F) return FString();
+	const FString Why = Reachable(EDIServicePoint::RadTap);
+	if (!Why.IsEmpty()) return Why;
+	if (!DeadIronFix::SetRadTap(*S, *F, bOpen)) return FString();
+	HostPublish();
+	if (!bOpen) return TEXT("The radiator's drain tap shut");
+	return S->Systems.Coolant > 0.01 ? TEXT("The radiator's drain tap open: her coolant runs out") : TEXT("The radiator's drain tap open: she's empty");
+}
+
+FString UDIFixComponent::HostBleedBrakes(float Seconds)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	const FDIKindFix* K = KindFix();
+	if (!S || !F || !K) return FString();
+	const FString Why = Reachable(EDIServicePoint::BleedNipple);
+	if (!Why.IsEmpty()) return Why;
+	const bool bHadAir = S->FaultIn("masterCylinder", "air") > 0.02;
+	const DeadIronFix::EBrakeBleed B = DeadIronFix::BleedNipple(K->Spec, *S, FMath::Clamp(double(Seconds), 0.0, 0.5));
+	Seen.BrakeBleed = uint8(B);
+	Seen.BrakeBeats++;
+	HostPublish();
+	if (B == DeadIronFix::EBrakeBleed::Nothing) return TEXT("Nothing comes: her brake fluid reservoir is dry. Top it up first");
+	return bHadAir && B == DeadIronFix::EBrakeBleed::Fluid ? TEXT("Clean fluid, no bubbles: her brakes are bled. Top up the reservoir") : FString();
+}
+
+bool UDIFixComponent::DrainAt(bool bOil, FVector& Out) const
+{
+	const ADITruck* T = Truck();
+	const FDIKindFix* K = KindFix();
+	if (!T || !K || !T->Sim()) return false;
+	if (!bOil) return K->Works.bRadTap && PointAt(EDIServicePoint::RadTap, Out);
+	if (!K->Works.bSump) return false;
+	Out = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(K->Works.SumpOut - T->Sim()->Kit().Com));
+	return true;
+}
+
 FString UDIFixComponent::HostSetDrain(bool bOpen)
 {
 	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
@@ -533,13 +681,18 @@ FString UDIFixComponent::HostDeal(const FString& InCondition)
 	UDIFixSubsystem* Sub = UDIFixSubsystem::Get(this);
 	if (!S || !F || !K || !Sub) return TEXT("not ready");
 	FString C = InCondition;
-	if (C.IsEmpty() || C == TEXT("random")) C = YardConditions[FMath::Clamp(int32(Sub->Random() * 3.0), 0, 2)];
+	// A won't-run (random): one of the faults that stop her starting that her kind can have (D3: the engine's too,
+	// not only Dead Iron's yard three; Sim/Fix PickCondition, Docs/EngineFaults.md).
+	if (C.IsEmpty() || C == TEXT("random"))
+		C = UTF8_TO_TCHAR(DeadIronFix::PickCondition("random", K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec(), [Sub]() { return Sub->Random(); }).c_str());
 	if (!DeadIronFix::ConditionFits(std::string(TCHAR_TO_UTF8(*C)), K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec()))
 		return FString::Printf(TEXT("can't be found '%s' (not a condition her kind can have yet)"), *C);
 	if (BoosterItem)
 		if (ADIKitItem* B = HostBoosterOff()) B->HostDrop();
 	ResetHealthy(*S);
 	DeadIronFix::DealCondition(*S, *F, K->Spec, std::string(TCHAR_TO_UTF8(*C)), [Sub]() { return Sub->Random(); });
+	// (Docs/RunningGear.md "Dealt by age") An old truck has picked up running gear faults besides.
+	DeadIronFix::DealGearWear(*S, *F, K->Spec, DeadIronFix::ConditionAge(std::string(TCHAR_TO_UTF8(*C))), [Sub]() { return Sub->Random(); });
 	Condition = C;
 	HostPublish();
 	return FString::Printf(TEXT("found '%s': %s"), *C, *HostFaultsText());
@@ -627,6 +780,28 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	}
 }
 
+DeadIronFix::HerLook UDIFixComponent::HerFaultsLook() const
+{
+	DeadIronFix::HerLook Her;
+	if (const ADITruck* T = Truck())
+	{
+		Her.Name = TCHAR_TO_UTF8(*FName::NameToDisplayString(T->Kind.ToString(), false));
+		Her.bMasterOff = !T->ShownControls().bMaster;
+		Her.bStopPulled = T->ShownControls().bStop;
+		Her.bRunning = T->ShownRunning();
+		const FDIKindFix* K = KindFix();
+		Her.bPetrol = K && K->Spec.Truck && K->Spec.Truck->Engine.Petrol;
+	}
+	for (const FName& Id : Seen.Faults) Her.Faults.push_back(TCHAR_TO_UTF8(*Id.ToString()));
+	Her.Water = Seen.Water;
+	Her.Oil = Seen.OilMark;
+	return Her;
+}
+
+bool UDIFixComponent::HerTrouble() const { return DeadIronFix::HasTrouble(HerFaultsLook()); }
+
+FString UDIFixComponent::HerTopicText() const { return UTF8_TO_TCHAR(DeadIronFix::HerFaultsTopic(HerFaultsLook()).c_str()); }
+
 FString UDIFixComponent::StartHint() const
 {
 	const ADITruck* T = Truck();
@@ -636,16 +811,25 @@ FString UDIFixComponent::StartHint() const
 	if (!T->ShownRunning())
 	{
 		if (CrankedFor > 6.f)
-			return FString::Printf(TEXT("She turns over but won't fire: something is wrong with her. %s gets out; open her bonnet and find out why (%s: Why won't she start?)"),
+			return FString::Printf(TEXT("She turns over but won't fire: something is wrong with her. %s gets out; open her bonnet and find out why (%s: What's wrong with her?)"),
 				*Key(EDIKey::Leave), *Key(EDIKey::Help));
 		if (!C.bMaster) return FString::Printf(TEXT("To start her: %s turns the master switch on"), *Key(EDIKey::Master));
-		if (C.bStop) return FString::Printf(TEXT("The stop knob is pulled out: %s pushes it in"), *Key(EDIKey::Stop));
+		// (A petrol engine, the Scout: her stop knob is her choke, wanted out from cold. Docs/SparkPlugs.md.)
+		const FDIKindFix* K = KindFix();
+		const bool bPetrol = K && K->Spec.Truck && K->Spec.Truck->Engine.Petrol;
+		if (bPetrol && !C.bStop && !bRanSinceBoarded) return FString::Printf(TEXT("A petrol engine: from cold, %s pulls her choke out, then hold %s until she fires"), *Key(EDIKey::Stop), *Key(EDIKey::Starter));
+		if (!bPetrol && C.bStop) return FString::Printf(TEXT("The stop knob is pulled out: %s pushes it in"), *Key(EDIKey::Stop));
 		if (T->ShownCranking()) return FString::Printf(TEXT("Keep holding %s until she fires"), *Key(EDIKey::Starter));
 		if (bRanSinceBoarded) return FString::Printf(TEXT("She has stopped. Hold %s to start her again"), *Key(EDIKey::Starter));
 		return FString::Printf(TEXT("Hold %s (the starter) until she fires"), *Key(EDIKey::Starter));
 	}
 	// Running: until she has gone a few metres, how to drive off.
 	if (DrivenCm > 2000.f) return FString();
+	{
+		const FDIKindFix* K = KindFix();
+		if (K && K->Spec.Truck && K->Spec.Truck->Engine.Petrol && C.bStop)
+			return FString::Printf(TEXT("She's running on her choke: once she's warm (a few seconds) %s pushes it in"), *Key(EDIKey::Stop));
+	}
 	if (C.Gear == 0)
 		return FString::Printf(TEXT("She's running. %s: first gear   %s: throttle   %s: steer"), *Key(EDIKey::GearUp), *Key(EDIKey::Throttle), *FString(TEXT("{Steer}")));
 	if (C.bHandbrake) return FString::Printf(TEXT("%s lets the handbrake off"), *Key(EDIKey::Handbrake));

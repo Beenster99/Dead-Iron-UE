@@ -31,9 +31,11 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void OnRep_ReplicatedMovement() override;
+	virtual void OnRep_AttachmentReplication() override;
 
 	// Host: a thing of this kind (its row's `actor` class, or this one) at a place, holding Amount
-	// (below 0: full). Null if the kind is unknown.
+	// (below 0: full, or empty for a kind that comes empty). Null if the kind is unknown.
 	static ADIKitItem* SpawnKind(UWorld* World, FName Kind, const FTransform& At, float Amount = -1.f);
 
 	// Host.
@@ -60,6 +62,9 @@ public:
 
 	// Where a carried thing is held, from the holder's middle (cm).
 	static FVector CarryOffset(float Mass);
+	// Whether, carried, it says its own keys (the hoist's remote: Left mouse works the hook, so the kit's
+	// "Left mouse: put it down" would be a second meaning for the same button, 0.9.0's gate).
+	virtual bool OwnsCarryPrompt() const { return false; }
 	// The shape a kind is drawn with until models are made: a basic mesh, its size (cm) and colour.
 	static void ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinearColor& OutColour);
 	// A kind's real model, /Game/Tools/SM_<Kind> (the hand tools: Tools/tools/blender_hand_tools.py,
@@ -102,4 +107,5 @@ private:
 	UFUNCTION()
 	void OnRep_Place();
 	void SetLying(bool bLying);
+	void FollowHost();
 };

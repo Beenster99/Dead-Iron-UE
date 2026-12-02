@@ -69,6 +69,11 @@ if (-not (PyReady)) {
 $BakeCheck = & $PyExe -I (Join-Path $Repo "Tools\mapbaker\test_bake.py") 2>&1 | Select-Object -Last 1
 if ("$BakeCheck" -notmatch "map baker: PASS") { Fail "the map baker's checks with the game's Python: $BakeCheck" }
 Write-Output "release: map baker's Python ready ($BakeCheck)"
+# And again from only the folders DefaultGame.ini stages beside the game (Tools/mapbaker/test_staged.py):
+# 0.8.0 left Tools/water out and every bake in the packaged game stopped at the places.
+$StagedCheck = & $PyExe -I (Join-Path $Repo "Tools\mapbaker\test_staged.py") 2>&1 | Select-Object -Last 1
+if ("$StagedCheck" -notmatch "map baker staged: PASS") { Fail "the map baker from the staged folders: $StagedCheck" }
+Write-Output "release: $StagedCheck"
 
 # Data/build.json is staged with Data/ (Config/DefaultGame.ini) and read by Net/DINetVersion.
 $Json = [ordered]@{ version = $Version; round = $Round; commit = $Commit; built = $Built; local_changes = [bool]$Dirty } | ConvertTo-Json
@@ -160,11 +165,74 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("a friend can't join the package ($(Why $Coop))") }
 }
 if (-not $NoLaunch) {
+    # Pushing a vehicle by hand (Tools/push_test.ps1, Push/DIPushTest.h): a host and a joiner lean on the
+    # trucks with the Push key: one person rolls a Scout in the shed (not with her handbrake on), she hardly
+    # goes in the field, and the Ranger wants both of them.
+    $Push = & (Join-Path $Repo "Tools\push_test.ps1") -Game $Exe *>&1
+    $Push | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("pushing a vehicle doesn't work in the package ($(Why $Push))") }
+}
+if (-not $NoLaunch) {
     # The parts book sells: a co-op host and guest order, take delivery and send back, and each of the
     # Ranger's four conditions gives a truck (Tools/shop_test.ps1). 0.5.0 could only order "Won't run".
     $Shop = & (Join-Path $Repo "Tools\shop_test.ps1") -Game $Exe *>&1
     $Shop | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the parts book doesn't sell in the package ($(Why $Shop))") }
+}
+if (-not $NoLaunch) {
+    # A truck's lamps, engine bay, levers, winch and climbing (Tools/bay_test.ps1, Vehicle/DIBayTest.h):
+    # one press of Jump gets you up onto her bonnet (0.5.2 shipped with nobody able to get up there, and
+    # this check had never run on a package).
+    $Bay = & (Join-Path $Repo "Tools\bay_test.ps1") -Game $Exe -Maps @("Estate") *>&1
+    $Bay | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("a truck's bay, levers, winch or climbing fail in the package ($(Why $Bay))") }
+}
+if (-not $NoLaunch) {
+    # The torque wrench and a wheel off and on (Tools/torque_test.ps1, Workshop/DITorqueTest.h): a bolt done up
+    # slack and pulled up, a wheel nut named over its ring, then every nut of that wheel out, the corner jacked
+    # clear, the wheel lifted off with left mouse and put back on. 0.8.0's wheels could be unbolted but not
+    # taken off with the wrench in hand, and the wheel nut names were wrong only in a package.
+    $Torque = & (Join-Path $Repo "Tools\torque_test.ps1") -Game $Exe *>&1
+    $Torque | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the torque wrench or taking a wheel off fails in the package ($(Why $Torque))") }
+}
+if (-not $NoLaunch) {
+    # The pressure washer on a muddy truck (Tools/washer/wash_test.ps1, Washer/DIWashTest.h, Docs/Washer.md): found
+    # by looking at it, plugged in, the jet aimed at her side washing the mud off there and not her wheels, and
+    # at 80% the rest coming off. 0.8.0 and 0.9.0 shipped a jet that cleaned her wheels and not her body, never
+    # checked on a package.
+    $Wash = & (Join-Path $Repo "Tools\washer\wash_test.ps1") -Game $Exe -Maps @("Estate") *>&1
+    $Wash | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the pressure washer fails in the package ($(Why $Wash))") }
+}
+if (-not $NoLaunch) {
+    # Make a Map while baking (Tools/bake_screen_test.ps1, UI/DIMenus, Docs/MapBaker.md "Baking"): real bars, laid
+    # out apart inside the panel, never remade, moving on. 0.9.0's bake page flickered and drew its rows on top of each other.
+    $BakeScreen = & (Join-Path $Repo "Tools\bake_screen_test.ps1") -Game $Exe *>&1
+    $BakeScreen | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the map baking screen is garbled in the package ($(Why $BakeScreen))") }
+}
+if (-not $NoLaunch) {
+    # Driving looks smooth at speed (Tools/smooth_test.ps1, Vehicle/DISmoothTest.h, Docs/Smooth.md): a Ranger at
+    # 90 km/h, from her seat and from behind, with even and uneven frames: she moves by each frame's time and
+    # holds still in the camera's view. 0.7.1 ran at a steady 80-90 fps and still stuttered at speed.
+    $Smooth = & (Join-Path $Repo "Tools\smooth_test.ps1") -Game $Exe *>&1
+    $Smooth | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("driving judders at speed in the package ($(Why $Smooth))") }
+}
+if (-not $NoLaunch) {
+    # The start of the game as a player sees it (Tools/load_test.ps1, UI/DILoadingScreen.h, Docs/Loading.md):
+    # the loading splash over the title and over Start Solo, then the first minute's frame rate. It records the
+    # pipeline states met (-logPSO) for the bundled PSO cache the next package cooks in (Tools/release/pso_cache.ps1).
+    # Reported, not yet a gate: until its first run on the PC shows what the first minute really is.
+    # Measured without PSO logging (it can cost frames: 0.7.1's logged run gave 37 fps against the perf launch's 123),
+    # then once more with -logPSO only to record the cache.
+    $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe *>&1
+    $Load | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { Write-Output "release: warning, the first minute is slow ($(Why $Load))" }
+    $Rec = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe -LogPSO *>&1
+    $Rec | Where-Object { "$_" -match "first minute|LOAD TEST" } | ForEach-Object { Write-Output "with -logPSO: $_" }
+    & (Join-Path $Repo "Tools\release\pso_cache.ps1") -Game $Exe -Engine $Engine *>&1 | ForEach-Object { Write-Output $_ }
 }
 # Every check runs even when an earlier one fails, so one run reports everything that is wrong.
 if ($Failed.Count -gt 0) {

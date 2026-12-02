@@ -99,6 +99,11 @@ inside the yard's shed looking at its back wall, which must not be too dark: mea
 if a picture's mean brightness is over 0.68 or more than a tenth of it is burnt out (`LIGHT PASS`/`LIGHT
 FAILED` lines). The tool shots (`"tint"`) check a tool in hand shows its paint (Docs/Tools.md).
 
+After all the builders, `Tools/weather/ue_check_mpc_users.py` (same way, absolute path) lists any
+material or function whose collection parameter nodes don't resolve, and logs `[DeadIron] mpc check PASS`.
+`ue_build_weather.py` leaves `MPC_Weather` and `MPC_Sky` untouched when they already have every parameter
+with its default; writing them back changed the ids other builders' materials were made against.
+
 ## Tests
 
 `SimTest/Weather`: `estate_weather_test` compares the C++ weather with traces of the original

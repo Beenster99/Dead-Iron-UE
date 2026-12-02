@@ -157,5 +157,62 @@ int main()
 		SIMTEST_CHECK(!Spots.empty(), "she can be climbed (a wing, a tyre, a bumper with room on top)");
 		SIMTEST_CHECK(Up <= Reach, "up on her side, looking down into her, her stop lever is in a hand's reach");
 	}
+	// Up onto her bonnet with one press (the person, 0.5.2: "I cant jump onto the bonnet"): from beside
+	// either front wing looking across her, and from in front of her looking back, a press of Jump ends on
+	// her bonnet's top (FindClimbPath, the rule the game's Jump uses). Her bonnet sides open (as when you
+	// work in her engine), from beside her the climb still ends up on her (a wing, or her bonnet's top).
+	for (const char* Kind : {"ranger", "surveyor", "carrier", "scout", "wayfarer", "colossus"})
+	{
+		char Name[160];
+		std::snprintf(Name, sizeof Name, "%s's bonnet climbed", Kind);
+		SIMTEST_SECTION(Name);
+		std::vector<ReachBox> Parts;
+		V3 Lo, Hi;
+		if (!SIMTEST_CHECK(LoadBoxes(Kind, Parts, Lo, Hi), "her part boxes read")) continue;
+		const BodyCut Cut = CutBodyAtBay(Lo, Hi, Parts);
+		const ReachBox* Top = nullptr;
+		const ReachBox* Wing[2] = {nullptr, nullptr};
+		const ReachBox* Bumper = nullptr;
+		for (const ReachBox& B : Parts)
+		{
+			if (B.Part == "bonnetTop" || B.Part == "lid") Top = &B;
+			if (B.Part == "wingL") Wing[0] = &B;
+			if (B.Part == "wingR") Wing[1] = &B;
+			if (B.Part == "bumper") Bumper = &B;
+		}
+		if (!SIMTEST_CHECK(Top && Wing[0] && Wing[1], "she has a bonnet top and two front wings")) continue;
+		auto Climb = [&](const std::vector<ReachBox>& On, const V3& Feet, const V3& Fwd, ClimbPath& P) {
+			const ClimbRay Ray = [&](const V3& A, const V3& B, ClimbHit& H) { return RayBoxes(A, B, Cut, On, H); };
+			const ClimbRoom Room = [&](const V3& F) { return StandsClearAt(F.x, F.y, F.z, Radius, Height, Cut, On); };
+			return FindClimbPath(Feet, Fwd, Radius, Ray, Room, P);
+		};
+		const double Mid = 0.5 * (Top->Lo.z + Top->Hi.z);
+		for (int Side = 0; Side < 2; Side++)
+		{
+			const double X = Side == 0 ? Wing[0]->Lo.x - Radius - 0.25 : Wing[1]->Hi.x + Radius + 0.25;
+			const V3 Fwd(Side == 0 ? 1.0 : -1.0, 0.0, 0.0);
+			ClimbPath P;
+			const bool bUp = Climb(Parts, V3(X, 0.0, Mid), Fwd, P);
+			std::printf("    from beside her %s wing: %s (%.2f m up, %d steps)\n", Side == 0 ? "left" : "right", bUp ? "climbed" : "nothing", P.Feet.y, P.Steps);
+			SIMTEST_CHECK(bUp && std::fabs(P.Feet.y - Top->Hi.y) < 0.03, "a press of Jump beside her front wing ends on her bonnet");
+			std::vector<ReachBox> Open;
+			for (const ReachBox& B : Parts)
+				if (B.Part != "bonnetL" && B.Part != "bonnetR") Open.push_back(B);
+			ClimbPath Q;
+			SIMTEST_CHECK(Climb(Open, V3(X, 0.0, Mid), Fwd, Q) && Q.Feet.y > 0.9, "with her bonnet sides off, it still gets you up on her");
+		}
+		// (Pressed again if the first press stops short: it must not.)
+		const double Front = (Bumper ? Bumper->Lo.z : Top->Lo.z) - Radius - 0.25;
+		V3 Feet(0.0, 0.0, Front);
+		int Presses = 0;
+		ClimbPath P;
+		while (Presses < 2 && std::fabs(Feet.y - Top->Hi.y) >= 0.03 && Climb(Parts, Feet, V3(0, 0, 1), P))
+		{
+			Feet = P.Feet;
+			Presses++;
+		}
+		std::printf("    from in front of her: %d presses of Jump, %.2f m up\n", Presses, Feet.y);
+		SIMTEST_CHECK(std::fabs(Feet.y - Top->Hi.y) < 0.03 && Presses == 1, "from in front of her, a press of Jump gets you onto her bonnet");
+	}
 	return SimTest::Finish("reach_test");
 }

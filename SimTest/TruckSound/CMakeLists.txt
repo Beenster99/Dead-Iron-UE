@@ -6,4 +6,5 @@ di_sim_test(truck_sound_test truck_sound_test.cpp
   ${DI_SIM}/TruckSound/Layers.cpp
   ${DI_SIM}/TruckSound/Ground.cpp
   ${DI_SIM}/TruckSound/Pieces.cpp
+  ${DI_SIM}/TruckSound/Reach.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)

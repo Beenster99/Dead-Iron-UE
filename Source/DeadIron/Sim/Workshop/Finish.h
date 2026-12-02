@@ -17,9 +17,11 @@
 
 #include <cstdint>
 #include <string>
+#include <algorithm>
 #include <vector>
 
 #include "Condition/PartDent.h"
+#include "Weld/PartPlate.h"
 
 namespace DeadIronWorkshop
 {
@@ -47,6 +49,19 @@ bool IsLacquer(const std::string& Coat);
 inline Rgb Primer() { return {0.42, 0.43, 0.44}; }
 // Bare blasted steel: a light, even grey with a fine matte tooth.
 inline Rgb BareSteel() { return {0.56, 0.56, 0.55}; }
+}
+
+// Blasted bare steel as it is drawn (the person, 1 Dec 2026, a 0.7.1 screenshot: blasted areas drew
+// black). Fully metallic, all its light is reflection, and where the shed has little to reflect (a room
+// with no sky in it) that is black. Blasted steel is a dull, toothy grey: mostly metal with some of its
+// light scattered, rough. The same numbers in M_DIVehiclePaint's work map (Tools/ue_build_workshop.py,
+// checked by SimTest/Workshop) and in LookOf.
+namespace BareLook
+{
+constexpr double Metallic = 0.7;
+constexpr double Roughness = 0.6;
+// What it shows however little there is to reflect: its colour's scattered share. Never near-black.
+inline double DiffuseFloor() { return Palette::BareSteel().R * (1.0 - Metallic); }
 }
 
 // Dead Iron's own paint as the part came (from its surface in vehicle.json), and her age.
@@ -83,6 +98,9 @@ struct PartFinish
 	// How bent it is (Sim/Repair, Docs/Repair.md): 0 straight .. 1 badly bent. Only ever taken back
 	// toward 0 by the repair tools (the winch, the jack, the bench press, the portable ram).
 	double Bend = 0;
+	// Steel plates stuck over its holes and welded round (Sim/Weld/Plate.h, Docs/Weld.md): another way to
+	// close them than filler. Once every hole is under a welded plate the part is sound (Holes 0).
+	std::vector<DeadIronWeld::PartPlate> Plates;
 
 	bool Repainted() const { return !Finish.empty() || bPrimerTop; }
 	bool operator==(const PartFinish& O) const;
@@ -94,7 +112,6 @@ struct FinishTuning
 	double MaxPaintRust = 0.2;    // Torque Shed: too rusty to paint above this
 	double PrimerBonus = 0.08;
 	double LacquerBonus = 0.06;
-	double BoothFinish = 0.12;    // a spray booth: no dust in the wet paint
 	double HandCoat = 0.82;       // a coat with no score sent (a test's)
 	double BlastClean = 0.9;      // a blast this good leaves no rust at all
 	double FlashAfter = 20 * 60;  // seconds bare steel stands before it starts to flash-rust
@@ -110,7 +127,6 @@ struct Job
 	std::string Finish;           // Paint: gloss .. patina; Coat: clear .. enamel_silver
 	double Quality = 0;           // the spray or blast job's score, 0 .. 1 (0: none, a hand coat)
 	double Runs = 0;              // how much ran (paint) or was over-blasted (blast)
-	bool bBooth = false;          // done in the spray booth / blast cabinet
 };
 
 // "" or why it won't go on: too rusty, already in primer, already that colour, lacquer over primer...
@@ -121,6 +137,24 @@ std::string Apply(PartFinish& F, const Job& J, const std::string& What, const Fi
 void Weather(PartFinish& F, double Dt, const FinishTuning& T = FinishTuning());
 // "a perfect coat", "patchy, with runs" (Torque Shed JobWord).
 std::string JobWord(double Q, double Overdone = 0);
+
+// When a pass finishes a part as a whole, by itself: the share of the part done. Blasting at 80 % (the
+// person, 1 Dec 2026: "the object should auto complete at 80% coverage"), and priming and painting the same
+// (the person, 1 Dec 2026: "please make the priming and painting have an auto complete on 80% like the
+// sandblasting").
+constexpr double BlastAutoDone = 0.8;
+constexpr double SprayAutoDone = 0.8;
+inline double AutoDoneShare(EAct A) { return A == EAct::Blast ? BlastAutoDone : SprayAutoDone; }
+// A pass's score once it finishes by itself: the mark covered counts as all of it (the rest is done with it).
+// A blast at the mark leaves no rust behind; a primer or paint coat keeps what its runs and dry spray cost
+// it, scaled up from the share it reached (its score is the share covered times its finish), so a clean coat
+// finished at the mark scores as whole. Short of the mark, and a lacquer coat, keep their own score.
+inline double AutoDoneQuality(EAct A, double Share, double Q)
+{
+	if (A == EAct::Coat || Share < AutoDoneShare(A)) return Q;
+	if (A == EAct::Blast) return std::max(Q, std::min(1.0, Share / BlastAutoDone));
+	return std::max(Q, std::min(1.0, Q / SprayAutoDone));
+}
 
 // How the paintable slots are drawn: colour, metal, roughness, and the rust and bare steel showing
 // (Torque Shed FinishLook for a repainted part; else the factory paint, blasted steel or her rust).

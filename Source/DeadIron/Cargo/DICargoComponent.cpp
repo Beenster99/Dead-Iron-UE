@@ -12,6 +12,7 @@
 #include "Trailer/DITrailerComponent.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
@@ -166,6 +167,9 @@ std::vector<DeadIronCargo::Room> UDICargoComponent::FixedRooms() const
 		if (R.X1 < -F->F.X || R.X0 > F->F.X || R.Z1 < F->F.Z0 || R.Z0 > F->F.Z1) continue;
 		Out.push_back(R);
 	}
+	// (Vehicle upgrades V5) The room her fittings take on her floor (a parts store's racks, a fit-out's bench).
+	if (const UDIVehicleUpgradeSubsystem* U = UDIVehicleUpgradeSubsystem::Get(this))
+		for (const std::array<double, 4>& R : U->FloorTakes(T)) Out.push_back({R[0], R[1], R[2], R[3]});
 	return Out;
 }
 
@@ -181,7 +185,7 @@ FTransform UDICargoComponent::WorldOf(const DeadIronCargo::Laid& At, const FQuat
 	return Rel * T->GetActorTransform();
 }
 
-FString UDICargoComponent::HostStow(APawn* Who)
+FString UDICargoComponent::HostStow(APawn* Who, const FVector* Near)
 {
 	ADITruck* T = Truck();
 	const FDICargoFloor* F = Floor();
@@ -200,8 +204,11 @@ FString UDICargoComponent::HostStow(APawn* Who)
 	if (!LyingShape(L, S, Lie, Mid)) return TEXT("That won't go in");
 	// Asked for where you stand, brought onto her floor.
 	const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
-	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(T->GetActorTransform().InverseTransformPosition(Who->GetActorLocation())) + Com;
-	const std::optional<DeadIronCargo::Spot> At = DeadIronCargo::RoomFor(F->F, FixedRooms(), Lies, S, P.x, P.z, 0.0, Sub->Tuning());
+	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(T->GetActorTransform().InverseTransformPosition(Near ? *Near : Who->GetActorLocation())) + Com;
+	// (A tilt or a body over her bed holds a load in higher: Vehicle upgrades V5.)
+	DeadIronCargo::Floor Fl = F->F;
+	if (const UDIVehicleUpgradeSubsystem* U = UDIVehicleUpgradeSubsystem::Get(this)) Fl.High = U->FloorHigh(T);
+	const std::optional<DeadIronCargo::Spot> At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, S, P.x, P.z, 0.0, Sub->Tuning());
 	if (!At) return FString::Printf(TEXT("No room for the %s in %s"), *L->Label().ToLower(), *FloorWord());
 	const DeadIronCargo::Laid Put{TCHAR_TO_UTF8(*L->GetName()), S, At->X, At->Z, At->Yaw, At->Lift, L->Mass()};
 	W->HostHandOver();

@@ -12,10 +12,13 @@
 // (the under light slides). Pushed, it rolls to stay in front of whoever has it, turned their way, on the
 // floor, swept against the walls and props; the under light passes under trucks.
 //
-// It shines only with power (Lights/DIWorkPower): in the shed, on its sockets; out of it, plugged into a
-// running generator its lead reaches, the lead drawn lying from its foot to the generator. Pushed up to a
-// truck's bed or deck it can be lifted on (Pack: Q, the pad's B) and rides with her; taken hold of there,
-// it comes down to the ground in front of you.
+// It has a lead with a 3-pin plug (the person, 2026-11-30: "The lights shouldn't switch on or off unless they
+// have power. Please allow them to be plugged into the wall in the shed or the generator with a 3 pin plug").
+// The plug lies coiled by its foot, is taken in hand, and goes into a double socket on the shed's walls or an
+// outlet on the generator (Lights/DIWorkPower); the lead is drawn from where it leaves the light to the plug.
+// It switches, and shines, only with power. Pushed (or the generator carried) out of its lead's reach, the
+// plug pulls out. Pushed up to a truck's bed or deck it can be lifted on (Pack: Q, the pad's B) and rides
+// with her (unplugged); taken hold of there, it comes down to the ground in front of you.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -66,10 +69,22 @@ public:
 	float TiltDeg() const { return Tilt; }
 	float ReachCm() const { return Reach; }
 	APawn* Pusher() const { return PushedBy; }
-	// Power: whether it has any (shining when on), and the generator it is plugged into (null: none, or the shed's sockets).
+	// Power: whether it has any (shining when on), and the generator it is plugged into (null: none, or a wall socket).
 	bool HasPower() const { return bPowered; }
 	AActor* FedBy() const { return Feed; }
 	bool IsLit() const { return bOn && bPowered; }
+	// Its plug (DeadIronLights::EPlugAt: 0 coiled at its foot, 1 in someone's hand, 2 in a wall socket, 3 in the
+	// generator), who holds it, which wall socket or generator and which of its outlets.
+	uint8 PlugAt() const { return PlugState; }
+	APawn* PlugHolder() const { return PlugHand; }
+	int32 PlugSocket() const { return PlugWall; }
+	AActor* PlugGenerator() const { return PlugGen; }
+	int32 PlugOutlet() const { return PlugHole; }
+	UStaticMeshComponent* PlugMesh() const { return Plug; }
+	// Where its plug is now and how it's turned (every machine; what the lead is drawn to).
+	void PlugPlace(FVector& At, FRotator& Rot) const;
+	// Where its lead leaves the light.
+	FVector LeadOut() const;
 	// The truck it rides on (null: on the ground).
 	AActor* RidesOn() const { return Riding; }
 	UCableComponent* LeadCable() const { return Lead; }
@@ -81,31 +96,44 @@ public:
 	UStaticMeshComponent* BodyMesh() const { return Body; }
 	UStaticMeshComponent* HeadMesh() const { return Head; }
 	UStaticMeshComponent* LensMesh() const { return Lens; }
+	// The beam seen in the air (a soft additive cone, shown while lit; 0.6.0 showed only the pool on the floor).
+	UStaticMeshComponent* BeamMesh() const { return Beam; }
 	float LensGlow() const;
 
-	// Host.
-	void HostSwitch(bool bNewOn);
+	// Host. Switched only with power (false: it has none), unless bEvenUnpowered (a loaded game).
+	bool HostSwitch(bool bNewOn, bool bEvenUnpowered = false);
 	void HostAdjust(int32 Notches);   // the mouse wheel: tilts the head (slides the under light while pushed)
 	void HostSetTilt(float Deg);      // (a loaded game) kept to its kind's range
 	bool HostPush(APawn* Who);
 	void HostLetGo();
 	// Laid at a place (the tests; also how a stuck one is let go of where it is).
 	void HostLay(const FVector& At, float Yaw);
-	// Its power (Lights/DIWorkPower's step): plugged into Gen (null: none, or the shed's sockets when bPowered).
+	// Its power (Lights/DIWorkPower's step): plugged into Gen (null: none, or a wall socket when bPowered).
 	void HostFeed(AActor* Gen, bool bPowered);
+	// Its plug: taken in Who's hand (from its foot, or pulled out of a socket); into wall socket Socket's outlet
+	// Outlet, or Gen's; coiled back at its foot (let go, or pulled out). DIWorkPower checks the lead reaches.
+	void HostTakePlug(APawn* Who);
+	void HostPlugWall(int32 Socket, int32 Outlet);
+	void HostPlugGenerator(AActor* Gen, int32 Outlet);
+	void HostCoil();
 	// Lifted onto a truck's load floor at At (its origin), turned Yaw: it rides with her. False if not.
 	bool HostLoadOn(ADITruck* Truck, const FVector& At, float Yaw);
 	// Where it would stand on a truck's load floor, lifted on from where it is now by someone at From.
 	// False (and why) when no truck's floor is near enough or there's no room.
 	bool LoadSpot(const FVector& From, ADITruck*& OutTruck, FVector& OutAt, FString& Why) const;
 
-	// What the kit is told has the hands busy while someone pushes one.
+	// What the kit is told has the hands busy while someone pushes one, or holds its plug.
 	static const FName BusyName;
+	static const FName PlugBusyName;
 	// How far over the floor its origin is kept (cm): its collision's feet never touch the floor's plane,
 	// so a push's sweep slides clear of it.
 	static constexpr float FloorLift = 0.5f;
-	// How bright the lens glows when on (emissive, in the lens material's units).
-	static constexpr float GlowOn = 24.f;
+	// How bright the lens glows when on: times the screen's white whatever the exposure (M_DIWorkLens divides by
+	// the eye's adaptation; 0.6.0's 24 emissive units were black against the shed's exposure).
+	static constexpr float GlowOn = 4.f;
+	// How bright the beam's cone is at the lamp (times the screen's white, fading out along it), and how far it shows.
+	static constexpr float BeamOn = 0.09f;
+	static constexpr float BeamMostCm = 520.f;
 	// How near a truck's load floor a pushed light must be to be lifted on (cm).
 	static constexpr float LoadNear = 160.f;
 
@@ -124,6 +152,10 @@ private:
 	TObjectPtr<USpotLightComponent> Spot;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> LensLook;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Beam;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> BeamLook;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Kind)
 	FName KindId;
@@ -143,6 +175,18 @@ private:
 	TObjectPtr<AActor> Riding;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UCableComponent> Lead;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Plug;
+	UPROPERTY(Replicated)
+	uint8 PlugState = 0;
+	UPROPERTY(Replicated)
+	TObjectPtr<APawn> PlugHand;
+	UPROPERTY(Replicated)
+	int32 PlugWall = -1;
+	UPROPERTY(Replicated)
+	TObjectPtr<AActor> PlugGen;
+	UPROPERTY(Replicated)
+	int32 PlugHole = 0;
 	// (Host) the truck it came off, ignored by the push for a moment while it comes down.
 	TWeakObjectPtr<AActor> CameOff;
 	float CameOffFor = 0.f;
@@ -158,7 +202,8 @@ private:
 	void OnRep_Feed();
 	UFUNCTION()
 	void OnRep_Riding();
-	// The lead drawn to its generator (every machine), and its collision while it rides (looked at only).
+	// The lead drawn from the light to its plug, the plug placed (every machine, every frame).
+	void ApplyPlug();
 	void ApplyFeed();
 	void ApplyRiding();
 	// Meshes, sockets and the lamp's settings from its kind (every machine).

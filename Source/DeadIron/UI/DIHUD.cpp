@@ -4,6 +4,9 @@
 
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
+#include "Kit/DIKitComponent.h"
+#include "Look/DILookDescriber.h"
+#include "Workshop/DIWorkshopHands.h"
 #include "MapBaker/DIMapTransfer.h"
 #include "Net/DISession.h"
 #include "Engine/Canvas.h"
@@ -48,8 +51,22 @@ void ADIHUD::DrawHUD()
 	// Every hint and prompt, in one band just above the hot bar (UI/DIPrompts.h); not over a menu. Its keys
 	// are the seat's while the player drives (a pawn that isn't the walker is a truck).
 	FDIPrompts::SetDriving(PC && PC->GetPawn() && !PC->GetPawn()->IsA(ACharacter::StaticClass()));
+	// Anything in hand (a tool, a thing carried): the box then shows only what it does (Sim/Prompts/PromptPick).
+	{
+		const APawn* Me = PC ? PC->GetPawn() : nullptr;
+		const UDIKitComponent* Kit = UDIKitComponent::Of(Me);
+		const UDIWorkshopHands* Hands = Me ? Me->FindComponentByClass<UDIWorkshopHands>() : nullptr;
+		FDIPrompts::SetHolding((Kit && !Kit->HandsEmpty()) || (Hands && Hands->Carrying()));
+	}
 	if (PC && PC->IsMenuUp()) FDIPrompts::Draw(nullptr);
-	else FDIPrompts::Draw(Canvas);
+	else
+	{
+		// What is looked at, named at the pointer (Look/DILookDescriber; the person, 1 Dec 2026: "The mouse
+		// over should have text (at the pointer location) to describe the thing you are looking at").
+		FDILookDescriber::Say(PC);
+		FDIPrompts::DrawHover(Canvas, Cx, Cy);
+		FDIPrompts::Draw(Canvas);
+	}
 
 	// Where the help is (Help/SDIHelpScreen.h), small in the bottom right corner.
 	if (!(PC && PC->IsMenuUp()))

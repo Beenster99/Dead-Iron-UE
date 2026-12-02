@@ -1,0 +1,268 @@
+{
+ "kind": "surveyor",
+ "source": "Tools/vehicle_upgrades/upgrades.py",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 925,
+ "points": [
+  {
+   "id": "front",
+   "type": "front",
+   "label": "front bumper",
+   "at": [
+    0.0,
+    0.85,
+    3.42
+   ],
+   "size": [
+    2.34,
+    0.8,
+    0.5
+   ],
+   "strengthKg": 150
+  },
+  {
+   "id": "roof",
+   "type": "roof",
+   "label": "roof",
+   "at": [
+    0.0,
+    2.8002,
+    0.61
+   ],
+   "size": [
+    2.26,
+    0.6,
+    1.58
+   ],
+   "strengthKg": 80
+  },
+  {
+   "id": "cab",
+   "type": "cab",
+   "label": "cab console",
+   "at": [
+    0.1,
+    2.49,
+    0.92
+   ],
+   "size": [
+    0.5,
+    0.12,
+    0.1
+   ],
+   "strengthKg": 25,
+   "mount": 0.13
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "bed",
+   "at": [
+    0.0,
+    1.47,
+    -2.4
+   ],
+   "size": [
+    2.2,
+    2.0,
+    4.2
+   ],
+   "strengthKg": 2000
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    0.7557,
+    -4.68
+   ],
+   "size": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 400
+  },
+  {
+   "id": "bay",
+   "type": "bay",
+   "label": "engine bay",
+   "at": [
+    0.466,
+    1.283,
+    2.13
+   ],
+   "size": [
+    0.3,
+    0.45,
+    0.7
+   ],
+   "strengthKg": 70
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.5057,
+    -0.685
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 200
+  },
+  {
+   "id": "sills",
+   "type": "sills",
+   "label": "sills",
+   "at": [
+    0.0,
+    1.03,
+    -0.05
+   ],
+   "size": [
+    2.58,
+    0.3,
+    2.67
+   ],
+   "strengthKg": 200
+  },
+  {
+   "id": "sump",
+   "type": "sump",
+   "label": "sump",
+   "at": [
+    0.0,
+    0.72,
+    2.72
+   ],
+   "size": [
+    0.9,
+    0.3,
+    0.98
+   ],
+   "strengthKg": 200
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0.0,
+    0.9027,
+    1.885
+   ],
+   "size": [
+    1.34,
+    0.3,
+    1.392
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "middle axle",
+   "at": [
+    0.0,
+    0.9027,
+    -1.985
+   ],
+   "size": [
+    1.34,
+    0.3,
+    1.392
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "axle2",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0.0,
+    0.9027,
+    -3.255
+   ],
+   "size": [
+    1.34,
+    0.3,
+    1.392
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "wheels0",
+   "type": "wheel",
+   "label": "front wheels",
+   "at": [
+    0.0,
+    0.4969,
+    1.885
+   ],
+   "size": [
+    0.722,
+    1.2895,
+    1.2894
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "wheels1",
+   "type": "wheel",
+   "label": "middle wheels",
+   "at": [
+    0.0,
+    0.527,
+    -1.985
+   ],
+   "size": [
+    0.722,
+    1.2895,
+    1.2894
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "wheels2",
+   "type": "wheel",
+   "label": "rear wheels",
+   "at": [
+    0.0,
+    0.527,
+    -3.255
+   ],
+   "size": [
+    0.722,
+    1.2895,
+    1.2894
+   ],
+   "strengthKg": 450
+  },
+  {
+   "id": "pto",
+   "type": "pto",
+   "label": "power take-off",
+   "at": [
+    0.0,
+    0.78,
+    1.12
+   ],
+   "size": [
+    0.35,
+    0.3,
+    0.35
+   ],
+   "strengthKg": 60
+  }
+ ],
+ "noRoom": [
+  "loadingCrane"
+ ]
+}

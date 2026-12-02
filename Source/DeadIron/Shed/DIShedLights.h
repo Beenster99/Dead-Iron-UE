@@ -4,7 +4,8 @@
 // lamps, tagged DIShedLamp. A player at the switch presses Interact (E, or the pad's A) and the host flips
 // it (UDINoticeboardHands::ServerSwitch); this actor, one per level with a switch, spawned by the host's
 // UDIShedSubsystem, replicates whether they're on, and every machine shows or hides its lamps to match.
-// They start on.
+// They start on. The lamps' fittings (the hanging dome pendants, shed_pendant props tagged DIShedLampFitting)
+// light their bulb while the lights are on and go dark with them.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -21,6 +22,11 @@ public:
 
 	static const FName SwitchTag;
 	static const FName LampTag;
+	static const FName FittingTag;
+	// The fitting's bulb slot (Tools/shed/make_shed_models.py LAMP_LENS) and its glow on and off.
+	static const FName LensSlot;
+	static constexpr float LensGlowOn = 30.0f;
+	static constexpr float LensGlowOff = 0.0f;
 
 	// The level's (null until the host has spawned it and it has replicated).
 	static ADIShedLights* Find(const UObject* WorldContext);
@@ -38,6 +44,6 @@ private:
 
 	UFUNCTION()
 	void OnRep_On();
-	// Shows or hides every lamp's light (and says how many in the log).
+	// Shows or hides every lamp's light and lights or darkens every fitting's lens (and says how many in the log).
 	void Apply();
 };

@@ -31,8 +31,8 @@ using DeadIronSim::V3;
 namespace Spray
 {
 // spray_job.gd, in cm and seconds.
-constexpr double Cell = 3.0;
-constexpr int MaxPoints = 5000;
+constexpr double Cell = 2.0;       // (finer than Torque Shed's 3 cm: crisper strokes, 1 Dec 2026)
+constexpr int MaxPoints = 9000;    // (as many as a work map has: every one of its points is worked)
 constexpr float Full = 0.8f;
 constexpr float Done = 0.9f;
 constexpr float AutoDone = 0.995f;
@@ -44,7 +44,7 @@ constexpr double DrySpan = 55.0;
 constexpr double OutPast = 110.0;
 constexpr double Slow = 15.0;
 constexpr double Fast = 220.0;
-constexpr double Voxel = 2.0;
+constexpr double Voxel = 1.5;
 constexpr int MaxDim = 64;
 constexpr float CoatMax = 8.0f;
 constexpr double Skim = 0.08;
@@ -61,13 +61,22 @@ struct Tool
 {
 	double Radius = 10, Rate = 10, Falloff = 0.35, RunLevel = 4.0, Band = 1.0;
 	double NearScale = 1.0, FarScale = 1.0;
+	// No distance game (the sandblaster, the person, 0.5.2: "remove mini game for sandblasting (I dont
+	// want a proximity readout)"): from close in to the edge of its reach it cuts the same, never lands dry
+	// and never pits; past its reach it doesn't get there.
+	bool bEven = false;
 	// walker.gd's tools: the can's round cone and the gun's wider, even fan.
 	static Tool Can() { return {10.0, 10.0, 0.35, 4.0, 1.0, 1.0, 1.0}; }
 	static Tool Gun() { return {13.0, 7.0, 0.15, 5.5, 1.0, 1.0, 1.0}; }
-	// The sandblaster's nozzle (new): a hard cone that works 20 to 60 cm off and cuts fast (a powerful
-	// hand blaster: paint and rust off in a pass or two), though held too long in one spot it still pits
-	// the metal.
-	static Tool Blaster() { return {11.0, 9.0, 0.4, 10.0, 1.0, 0.4, 0.45}; }
+	// The sandblaster's nozzle: a hard cone that cuts fast (a powerful hand blaster: paint and rust off in
+	// a pass or two) anywhere within its reach, about 1.8 m (the person, 1 Dec 2026: "sandblaster should
+	// work from further away"; it was about a metre): no sweet spot, no pitting (bEven).
+	static Tool Blaster() { return {11.0, 9.0, 0.4, 1.0e6, 1.0, 0.4, 0.8, true}; }
+	// The primer and spray guns since the clip-style rework (the person, 1 Dec 2026: "create this sort of
+	// experience for sandblasting, priming and painting"): one stroke system for all three. A soft-edged
+	// fan, a little wider and slower than the blaster's, laid wherever it lands within its reach: no
+	// sweet spot, no runs, no dry spray (bEven). Each pass builds the coat up.
+	static Tool Sprayer() { return {13.0, 7.5, 0.45, 1.0e6, 1.0, 0.4, 0.8, true}; }
 };
 
 struct Fan

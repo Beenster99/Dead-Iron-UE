@@ -37,6 +37,7 @@
   "sideways": 0.25,
   "maxLength": 0.45,
   "minLength": 0.1,
+  "lift": 0,
   "front": {
    "stiffness": 205000,
    "damping": 11500
@@ -92,6 +93,7 @@
     470
    ]
   ],
+  "power": 1,
   "idleRpm": 560,
   "maxRpm": 2400,
   "droopRpm": 130,
@@ -107,6 +109,7 @@
    "fall": 1.5
   },
   "stoppedDrag": 70,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 330,
    "freeRpm": 260,
@@ -271,6 +274,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -390,7 +394,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -544,6 +551,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 0.6,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,
@@ -565,7 +574,45 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": "axle heavy",
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover heavy",
+  "cylinderHead": "cylinderHead heavy",
+  "sump": "sump heavy",
+  "rearSeal": "rearSeal heavy",
+  "regulator": "regulator heavy",
+  "fuses": "fuses any",
+  "bulbs": "bulbs any",
+  "earthStrap": "earthStrap any",
+  "clutch": "clutch heavy",
+  "releaseBearing": "releaseBearing heavy",
+  "joints": "joints heavy",
+  "hubs": "hubs heavy",
+  "halfShafts": "halfShafts heavy",
+  "brakes": "brakes heavy",
+  "brakeHoses": "brakeHoses any",
+  "masterCylinder": "masterCylinder heavy",
+  "trackRodEnds": "trackRodEnds heavy",
+  "steeringBox": "steeringBox heavy",
+  "springs": "springs heavy",
+  "dampers": "dampers heavy",
+  "shackles": "shackles heavy",
+  "winch": "winch front",
+  "pto": "pto",
+  "airFilter": "airFilter heavy",
+  "intakeHose": "intakeHose any",
+  "oilPump": "oilPump heavy",
+  "reliefValve": "reliefValve any",
+  "tankGauze": "tankGauze any",
+  "fuelLine": "fuelLine any",
+  "thermostat": "thermostat any",
+  "waterPump": "waterPump heavy",
+  "fanBelt": "fanBelt heavy",
+  "hoseTop": "hose heavy",
+  "hoseBottom": "hose heavy",
+  "injectors": "injector diesel"
  },
  "ctis": {
   "inflate": 0.035,
@@ -593,7 +640,29 @@
   "stiffness": 500000,
   "damping": 60000,
   "hookReach": 0.9,
-  "efficiency": 0.6
+  "efficiency": 0.6,
+  "electric": 0,
+  "electricSpeed": 0.16,
+  "drain": 0.0025
+ },
+ "rearWinch": {
+  "about": "Her bumper's winch (0.8.0: her own winch works her deck or jib at the back, so the drum on her bumper is her second winch, always on; the rear winch upgrade isn't for her). As the Ranger's front winch.",
+  "on": 1,
+  "front": 1,
+  "fairlead": [
+   0,
+   1,
+   -3.3
+  ],
+  "hookRest": [
+   0,
+   1,
+   -3.45
+  ],
+  "maxCable": 45,
+  "speed": 0.22,
+  "speedRpm": 1000,
+  "pull": 80000
  },
  "towPoints": {
   "front": [
@@ -644,5 +713,6 @@
    -1.47
   ],
   "mass": 9
- }
+ },
+  "roofLoad": {"x": 0.85, "z": [-1.2, 0.0], "y": 2.65, "word": "her cab roof"}
 }

@@ -1,11 +1,11 @@
 // The shed's shelf of what the blast and paint tools use up (Shed Shop stage S3, Docs/Shop.md), plain
 // C++17 with no Unreal types.
 //
-// Blast grit, primer, each spray colour and each top coat are bought in the parts book (Data/Shop/
-// shop.json: a consumable with "shelf": true) and go on one shelf the whole team shares. A blast or a
-// coat on a part takes what that part's size needs off the shelf. With too little left for the part the
-// tool won't start, and says what to order. The paint rooms keep no amounts of their own (agreed with
-// "Build blasting and paint rooms", 2026-11-29): the shelf is the only store.
+// Primer, each spray colour and each top coat are bought in the parts book (Data/Shop/shop.json: a
+// consumable with "shelf": true) and go on one shelf the whole team shares. A coat on a part takes what
+// that part's size needs off the shelf. Blasting uses nothing: grit is endless and is never bought (the
+// person, 2026-11-30: "blast grit ... deleted as a concept. It's an infinite resource"). With too little left for the part the
+// tool won't start, and says what to order. The shelf is the only store.
 //
 // How much a part needs: its area (both faces of its largest side, from its mesh's box) times a rate for
 // the job (shop.json "supplies"). A tin of a colour does any finish of that colour.
@@ -25,7 +25,6 @@ namespace DeadIronShop
 {
 struct SupplyTuning
 {
-	double GritKg = 4.0;        // kg of grit a square metre blasted
 	double PrimerL = 0.25;      // litres a square metre
 	double PaintL = 0.3;
 	double CoatL = 0.15;
@@ -35,16 +34,16 @@ struct SupplyTuning
 	void Read(const DeadIronSim::Json& Shop);
 };
 
-// The shelf's name for what a job uses: "grit", "primer", "paint7", "coat_clear". It is the id of the
-// consumable in shop.json that fills it.
+// The shelf's name for what a job uses: "primer", "paint7", "coat_clear"; "" for a blast (uses nothing).
+// It is the id of the consumable in shop.json that fills it.
 std::string SupplyFor(const DeadIronWorkshop::Job& J);
 // A part's area for this (m2) from the three sides of its box (m).
 double SupplyArea(double X, double Y, double Z, const SupplyTuning& T = SupplyTuning());
-// How much of its supply a job on that much area takes (kg of grit, litres of the rest).
+// How much of its supply a job on that much area takes (litres; none for a blast).
 double SupplyNeed(const DeadIronWorkshop::Job& J, double AreaM2, const SupplyTuning& T = SupplyTuning());
-// "kg" for grit, "litre" for the rest.
+// "litre".
 const char* SupplyUnit(const std::string& Key);
-// "blast grit", "primer", "red paint", "clear lacquer".
+// "primer", "red paint", "clear lacquer".
 std::string SupplyName(const std::string& Key);
 // "12.5 kg", "0.8 litres".
 std::string SupplyAmount(const std::string& Key, double Amount);
@@ -53,6 +52,9 @@ class Shelf
 {
 public:
 	double Have(const std::string& Key) const;
+	// All there is of a class of supplies: every name that starts with Class ("paint": all sixteen colours;
+	// "coat": the four top coats; "primer"). What the stock on the shed's supplies shelves shows.
+	double HaveOf(const std::string& Class) const;
 	void Add(const std::string& Key, double Amount);
 	void Set(const std::string& Key, double Amount);
 	// "" if there is enough for the job on that much area, else what to say ("Not enough red paint on

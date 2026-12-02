@@ -28,6 +28,19 @@ struct WinchSpec
 	double Stiffness = 500000, Damping = 60000; // the cable as a spring that only pulls (N/m, N s/m)
 	double HookReach = 0.9; // m: how near a hand puts it on
 	double Efficiency = 0.6; // the drum's gearing: what reaches the line of what it takes off the crank
+	// Not Dead Iron's (vehicle upgrades, Docs/VehicleUpgrades.md "Recovery gear"): an electric winch
+	// ("electric": 1) winds at ElectricSpeed whatever her engine is doing, even stopped, and takes
+	// nothing off her crank; it draws her battery instead, Drain of its charge a second at full pull (a
+	// quarter of that light), and slows as the battery goes flat. Her own winch is engine-driven (0).
+	bool Electric = false;
+	double ElectricSpeed = 0.16; // m/s
+	double Drain = 0.0025;
+	// (V5, the Cromarty Sixty: Docs/Haul.md "The low trailer") A trailer has no engine of her own. Dead
+	// Iron's Sixty winds her deck winch off the truck that tows her (`"drive": "tug"`: Speed at her tug's
+	// revs, nothing uncoupled or with the tug's engine stopped); the loading winch upgrade gives her a
+	// small engine of her own on the winch (`"pony"`: PonySpeed m/s whatever is towing her, or nothing).
+	bool Tug = false;
+	double PonySpeed = 0; // m/s (0: none)
 };
 
 struct TowPointSpec
@@ -36,12 +49,26 @@ struct TowPointSpec
 	V3 At;            // design frame
 };
 
-// What a kind brings to recovery: her winch and her tow points.
+// What a kind brings to recovery: her winch and her tow points. (A truck with vehicle upgrades on has
+// her own, made from her own tuning: Docs/VehicleUpgrades.md.)
 struct RecoverySpec
 {
 	std::string Kind;
 	WinchSpec Winch;
 	std::vector<TowPointSpec> TowPoints;
+	// (V5, the rear winch upgrade: Docs/VehicleUpgrades.md "The rear winch") A second winch at her tail with
+	// its own cable and hook, wound off her engine as her own is. Not Dead Iron's: her tuning's `rearWinch`
+	// block (`on` 0 on every kind with an engine until the upgrade sets it 1), its fairlead and hook rest in
+	// her design frame (+z her tail), and its pull, speed and cable. The rest of it is a plain drum's.
+	bool HasRear = false;
+	WinchSpec RearWinch;
+	// (0.8.0, the person: "there is no towing winch hook on this truck") The Carrier's and the Surveyor's own
+	// winch works her deck or her jib at the back, but her bumper has a winch drum like every other truck's:
+	// that one is her second winch, always on (`rearWinch.front` 1, its fairlead and hook rest at her nose),
+	// so the rear winch upgrade isn't for her.
+	bool SecondAtFront = false;
+	// Kit she carries over her kind's loadout (vehicle upgrades: plank mounts), by Dead Iron's kit names.
+	std::map<std::string, int> ExtraKit;
 	int Point(const std::string& Name) const; // index, or -1
 	// From a kind's vehicle JSON (the same file the truck sim loads).
 	bool FromJson(const Json& J, std::string* Error = nullptr);
@@ -72,6 +99,13 @@ struct KitTuning
 	std::map<std::string, int> PerTruck;
 	std::map<std::string, std::map<std::string, int>> Loadout;
 	const std::map<std::string, int>& KitOf(const std::string& Kind) const;
+	// The pieces the game never lays on a truck at the start (kit.json "notGiven"; the person, 2026-12-01:
+	// "remove the invisible planks and kinetic ropes from all vehicles - these can be added by the player and
+	// not provided as default"). Dropped only when DropNotGiven is set (the game sets it; the checks against
+	// Dead Iron's traces keep Dead Iron's own loadout).
+	std::vector<std::string> NotGiven;
+	bool DropNotGiven = false;
+	bool Given(const std::string& Piece) const;
 	// How high a hook sits on a post or a tree above the ground at its foot (Dead Iron ANCHOR_HEIGHT).
 	double PostHeight = 0.75, TreeHeight = 0.6;
 	double StaticSink = 0.15; // the mud's settling (CONFIG.truck.mud.staticSink): a plank settles as a spread tyre would

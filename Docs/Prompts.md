@@ -38,7 +38,7 @@ actions, so they follow the device too:
 A name is read as the action whose default key it is, where the player is (on foot or in the seat:
 the left mouse is Work on foot and the cab's SeatWork in the seat), then as the one it is bound to now.
 
-On a pad, an action with no pad button (the spray gun's Z / X / B / N, the cab lever back in the seat)
+On a pad, an action with no pad button (the spray gun's , / . / B / N, the cab lever back in the seat)
 is shown by its keyboard key, the only way to do it so far. (The second work button, the hook, the
 winch at its box and the backpack got pad buttons on 30 Nov 2026: Docs/Controller.md.) An LB combo shows
 as two caps: `L1 + Cross`.
@@ -59,3 +59,32 @@ filled so the checks read the same either way.
 buttons, rebinds, words that are not keys left alone, and that **every string in every file that adds
 prompts**, shown on a PlayStation pad on foot and in the seat, no longer names the mouse or a click
 (bar the right mouse in the seat, the cab lever back, which has no pad button).
+
+## Only what fits the moment
+
+The person, 1 Dec 2026, playing 0.8.0: "The tooltips need to be more contextual, they should only show the
+buttons for the tool in hand. The mouse over should have text (at the pointer location) to describe the thing
+you are looking at." Lines like "Her driver's door is on her left... press F" and "M: the CB set and the map"
+showed while the player was doing something else.
+
+`Sim/Prompts/PromptPick` (plain C++, `prompt_test`) decides what the box shows. Each line says its kind:
+
+| Kind | Put by | Shown |
+|---|---|---|
+| Work | `FDIPrompts::Add`: what the tool in hand or the empty hands do to the thing looked at, the seat's controls | always (the newest six) |
+| Place | `FDIPrompts::Place`: a hint for where the player stands (`{Board}: get in the driving seat` at a truck's door; the far door hint only while looking at that truck; `{Map}: the CB set and the map` only looking at the set) | on foot, with empty hands |
+| Said | `FDIPrompts::Said`: what was said back, a CB call, a contract's news | the newest two |
+
+"Holding" is the kit's hands not empty (a tool, a carried thing, hands busy) or a loose part carried
+(`ADIHUD` sets it each frame with `SetHolding`). `prompt_test` fails if a place hint's words are put in the box
+any way but `FDIPrompts::Place`.
+
+The thing looked at is not in the box: it is named at the pointer (`DrawHover`, Docs/Look.md).
+
+A vehicle is "it" in every line and in the pointer's label (the person's rule for the manuals, 1 Dec 2026,
+now for the prompts too): `DeadIronPrompts::ItNotHer`, run by `Parse`, turns she / her / she's / herself into
+it / its / it's / itself as the manuals' pass does (Tools/manual/make_preview.py), "her" before a noun as
+"its", as the object as "it", tokens left alone. So the words in Source/ can stay as written.
+
+In-game, `-DIStartTest` checks `start:prompts-for-tool`: with the jack in hand at the Ranger's sill the box has
+no door or CB hint and no "she" or "her"; and `start:look-said`: the pointer names the Ranger, the box doesn't.

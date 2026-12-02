@@ -48,12 +48,12 @@ int main()
 			Kinds.insert(F.Kind);
 			if (F.bTrailer) bTrailerSeen = true;
 			else if (bTrailerSeen) bTruckAfterTrailer = true;
-			if (F.Kind == "sixty") bSixty = true;
+			if (F.Kind == "sixty") bSixty = F.bTrailer;
 			if (F.Kind == "boxtrailer") bBox = F.bTrailer;
 			SIMTEST_CHECK(!F.Name.empty() && F.Name.find(':') == std::string::npos, ("a plain name for " + F.Kind).c_str());
 		}
 		SIMTEST_CHECK(!bTruckAfterTrailer, "trucks before trailers");
-		SIMTEST_CHECK(!bSixty, "a kind with no sim tuning (the tracked Sixty) isn't offered");
+		SIMTEST_CHECK(bSixty, "the Sixty low trailer is offered, as a trailer (her tuning came with V5's hauling kits)");
 		SIMTEST_CHECK(bBox, "the box trailer is offered, as a trailer");
 		SIMTEST_CHECK(Kinds.size() == O.size() - 1, "each kind once");
 	}
@@ -66,9 +66,9 @@ int main()
 		bool bApart = true;
 		for (size_t I = 0; I < S.size(); ++I)
 			for (size_t J = I + 1; J < S.size(); ++J)
-				if (std::fabs(S[I].Ahead - S[J].Ahead) < 9.0 - 1e-9 && std::fabs(S[I].Right - S[J].Right) < 4.5 - 1e-9) bApart = false;
+				if (std::fabs(S[I].Ahead - S[J].Ahead) < 9.0 - 1e-9 && std::fabs(S[I].Right - S[J].Right) < 3.0 - 1e-9) bApart = false;
 		SIMTEST_CHECK(bApart, "no two places within a truck's length and width of each other");
-		SIMTEST_CHECK(std::fabs(S[1].Right) == 4.5 && S[1].Ahead == 0.0, "then side by side with the bay");
+		SIMTEST_CHECK(std::fabs(S[1].Right) == 3.0 && S[1].Ahead == 0.0, "then side by side with the bay, in the next painted bay");
 	}
 	SIMTEST_CHECK(MostOrdered >= 2 && MostOrdered <= 8, "a sensible most at once");
 	return SimTest::Finish("shed_test");

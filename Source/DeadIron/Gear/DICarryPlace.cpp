@@ -5,9 +5,13 @@
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "Game/DIKeys.h"
+#include "Gear/DILoadSpace.h"
 #include "Gear/Gear.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Vehicle/DITruck.h"
+
+const FName FDICarryPlace::ShelfTag(TEXT("DIShelf"));
 
 FBox FDICarryPlace::LocalBox(const AActor* A)
 {
@@ -43,6 +47,10 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	const TArray<const AActor*>& AlsoIgnore)
 {
 	bShown = false;
+	Truck.Reset();
+	bRoof = false;
+	Where.Reset();
+	Note.Reset();
 	UWorld* World = P ? P->GetWorld() : nullptr;
 	if (!P || !PC || !World || !Thing || !InBox.IsValid) return;
 	if (For.Get() != Thing)
@@ -52,14 +60,21 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	}
 	Reach = float(DeadIronGear::StepReach(Reach, NotchesFurther));
 	// Its box scaled (a mirrored prop's too), as it will lie: turned KeepYaw from the way you face.
-	Box = FBox(InBox.Min * Scale, InBox.Max * Scale);
-	Box = FBox(Box.Min.ComponentMin(Box.Max), Box.Min.ComponentMax(Box.Max));
+	SetBox(InBox, Scale);
+	// A truck's load floor or roof looked at: the square goes on it.
+	{
+		FCollisionQueryParams LQ(SCENE_QUERY_STAT(DICarryPlaceLoad), false, P);
+		LQ.AddIgnoredActor(Thing);
+		for (const AActor* A : AlsoIgnore) LQ.AddIgnoredActor(A);
+		if (OntoLoadSpace(P, PC, Scale, KeepYaw, LQ)) return;
+	}
 	const FVector Ext = Box.GetExtent();
 	const FVector Mid = Box.GetCenter();
 	const double Face = PC->GetControlRotation().Yaw;
 	Yaw = float(FRotator::NormalizeAxis(Face + KeepYaw));
-	const FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
+	FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
 	const FVector Flat = FRotator(0.0, Face, 0.0).Vector();
+	bool bTooBigForShelf = false;
 	// How deep it is along the way you face.
 	const double K = FMath::DegreesToRadians(double(KeepYaw));
 	FaceYaw = float(Face);
@@ -81,15 +96,61 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 				Dist = FMath::Min(Dist, FMath::Max(Base, Hit.Distance - HalfDepth - 2.0));
 		}
 	FVector At = Feet + Flat * Dist;
-	// Looking down at the floor near you: there (the wheel still moves it further or nearer from it).
+	// Looking at a shelf (a shed prop tagged DIShelf: the delivery shelves, the shelves upgrade): on the board
+	// you look at, at any height you can reach. Looking down at the floor near you: there (the wheel still
+	// moves it further or nearer from it).
+	bool bOnShelf = false;
 	if (PC->PlayerCameraManager)
 	{
 		const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
 		const FVector Look = PC->PlayerCameraManager->GetCameraRotation().Vector();
 		FHitResult Aim;
 		const double Far = DeadIronGear::SquareAhead(HalfDepth, DeadIronGear::ReachMax);
-		if (Look.Z < -0.05 && World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Q) && Aim.ImpactNormal.Z > 0.7
-			&& Aim.ImpactPoint.Z < Feet.Z + 60.0)
+		const bool bHit = World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Q);
+		const AActor* Rack = bHit ? Aim.GetActor() : nullptr;
+		if (Rack && Rack->ActorHasTag(ShelfTag))
+		{
+			FVector On = Aim.ImpactPoint;
+			bool bBoard = Aim.ImpactNormal.Z > 0.7;
+			if (!bBoard)
+			{
+				// A board's front edge or an upright: the board just behind it.
+				FHitResult Under;
+				const FVector From = Aim.ImpactPoint + Flat * 12.0 + FVector(0.0, 0.0, 14.0);
+				if (World->LineTraceSingleByChannel(Under, From, From - FVector(0.0, 0.0, 40.0), ECC_Visibility, Q) && !Under.bStartPenetrating
+					&& Under.GetActor() == Rack && Under.ImpactNormal.Z > 0.7)
+				{
+					On = Under.ImpactPoint;
+					bBoard = true;
+				}
+			}
+			if (bBoard && DeadIronGear::CanReachShelf(On.X - Feet.X, On.Y - Feet.Y, On.Z - Feet.Z))
+			{
+				At = On;
+				bOnShelf = true;
+				// Square to the rack and wholly on the board, clear of its uprights (Sim/Gear OnBoard: put
+				// down askew by an upright, a can was thrown out onto the floor as it settled).
+				const FBox RackBox = LocalBox(Rack);
+				const FTransform RT = Rack->GetActorTransform();
+				const FVector RS = RT.GetScale3D().GetAbs();
+				const FVector RExt = RackBox.GetExtent() * RS;
+				const bool bAlongX = RExt.X >= RExt.Y;
+				const FVector AlongDir = RT.GetRotation().RotateVector(bAlongX ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal2D();
+				if (!AlongDir.IsNearlyZero())
+				{
+					const FVector DeepDir(-AlongDir.Y, AlongDir.X, 0.0);
+					const FVector RMid = RT.TransformPosition(RackBox.GetCenter());
+					const double AlongYaw = FMath::RadiansToDegrees(FMath::Atan2(AlongDir.Y, AlongDir.X));
+					const DeadIronGear::ShelfSpot Spot = DeadIronGear::OnBoard(FVector::DotProduct(On - RMid, AlongDir), FVector::DotProduct(On - RMid, DeepDir),
+						bAlongX ? RExt.X : RExt.Y, bAlongX ? RExt.Y : RExt.X, Ext.X, Ext.Y, FRotator::NormalizeAxis(Yaw - AlongYaw));
+					bTooBigForShelf = !Spot.bFits;
+					Yaw = float(FRotator::NormalizeAxis(AlongYaw + Spot.YawToRack));
+					Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
+					At = FVector(RMid.X + AlongDir.X * Spot.Along + DeepDir.X * Spot.Deep, RMid.Y + AlongDir.Y * Spot.Along + DeepDir.Y * Spot.Deep, On.Z);
+				}
+			}
+		}
+		if (!bOnShelf && bHit && Look.Z < -0.05 && Aim.ImpactNormal.Z > 0.7 && Aim.ImpactPoint.Z < Feet.Z + 60.0)
 		{
 			const FVector2D Off(Aim.ImpactPoint.X - Feet.X, Aim.ImpactPoint.Y - Feet.Y);
 			const double Along = FMath::Clamp(Off.Size() + Reach, Base + DeadIronGear::ReachMin, Far);
@@ -97,10 +158,14 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 			At = FVector(Feet.X + Dir2.X * Along, Feet.Y + Dir2.Y * Along, Feet.Z);
 		}
 	}
-	// Down onto whatever's under it.
-	FHitResult Down;
-	const FVector Top(At.X, At.Y, Feet.Z + 120.0);
-	At.Z = World->LineTraceSingleByChannel(Down, Top, Top - FVector(0.0, 0.0, 400.0), ECC_Visibility, Q) ? Down.ImpactPoint.Z : Feet.Z;
+	// Down onto whatever's under it (a shelf's board is where you looked).
+	if (!bOnShelf)
+	{
+		FHitResult Down;
+		const FVector Top(At.X, At.Y, Feet.Z + 120.0);
+		At.Z = World->LineTraceSingleByChannel(Down, Top, Top - FVector(0.0, 0.0, 400.0), ECC_Visibility, Q) ? Down.ImpactPoint.Z : Feet.Z;
+	}
+	bShelf = bOnShelf;
 	Foot = At;
 	// The actor so its bottom's middle sits on the spot (2 mm proud: never in the floor's plane).
 	const FVector Bottom(Mid.X, Mid.Y, Box.Min.Z);
@@ -109,8 +174,123 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	// Room for it there: nothing it would be put down into (her body, another part, someone).
 	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
 	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
-	bOk = !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
+	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
 	bShown = true;
+}
+
+void FDICarryPlace::SetBox(const FBox& InBox, const FVector& Scale)
+{
+	Box = FBox(InBox.Min * Scale, InBox.Max * Scale);
+	Box = FBox(Box.Min.ComponentMin(Box.Max), Box.Min.ComponentMax(Box.Max));
+}
+
+void FDICarryPlace::UpdateLoadOnly(APawn* P, APlayerController* PC, const AActor* Thing, const FBox& InBox, const FVector& Scale, float KeepYaw,
+	const TArray<const AActor*>& AlsoIgnore)
+{
+	bShown = false;
+	bShelf = false;
+	Truck.Reset();
+	bRoof = false;
+	Where.Reset();
+	Note.Reset();
+	if (!P || !PC || !P->GetWorld() || !Thing || !InBox.IsValid) return;
+	if (For.Get() != Thing)
+	{
+		For = Thing;
+		Reach = 0.f;
+	}
+	SetBox(InBox, Scale);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DICarryPlaceLoad), false, P);
+	Q.AddIgnoredActor(Thing);
+	for (const AActor* A : AlsoIgnore) Q.AddIgnoredActor(A);
+	OntoLoadSpace(P, PC, Scale, KeepYaw, Q);
+}
+
+bool FDICarryPlace::OntoLoadSpace(APawn* P, APlayerController* PC, const FVector& Scale, float KeepYaw, const FCollisionQueryParams& Q)
+{
+	UWorld* World = P ? P->GetWorld() : nullptr;
+	if (!bLoadSpaces || !World || !PC || !PC->PlayerCameraManager) return false;
+	TArray<FDILoadSpace> Spaces;
+	FDILoadSpace::Near(P, P->GetActorLocation(), 1500.f, Spaces);
+	if (Spaces.Num() == 0) return false;
+	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+	const FVector Look = PC->PlayerCameraManager->GetCameraRotation().Vector();
+	const FVector Ext = Box.GetExtent();
+	const double Face = PC->GetControlRotation().Yaw;
+	// The space the look meets first, the thing turned square to her (the nearest quarter to how it's held).
+	int32 Best = INDEX_NONE;
+	DeadIronGear::LoadAim BestAim;
+	double BestRel = 0.0;
+	for (int32 i = 0; i < Spaces.Num(); i++)
+	{
+		const FDILoadSpace& S = Spaces[i];
+		if (S.bRoof && !bRoofs) continue;
+		const FTransform F = S.Frame();
+		const FVector E = F.InverseTransformPosition(Eye);
+		const FVector D = F.InverseTransformVectorNoScale(Look);
+		const double Rel = DeadIronGear::SquareToHer(DeadIronGear::Wrap(Face + KeepYaw - F.Rotator().Yaw));
+		double HX = 0.0, HY = 0.0;
+		DeadIronGear::HalvesOnHer(Ext.X, Ext.Y, Rel, HX, HY);
+		const double EyeA[3] = {E.X, E.Y, E.Z};
+		const double DirA[3] = {D.X, D.Y, D.Z};
+		const DeadIronGear::LoadAim A =
+			DeadIronGear::AimOnRect(S.Rect, EyeA, DirA, HX, HY, DeadIronGear::LookReach, S.bRoof ? DeadIronGear::RoofSlack : DeadIronGear::FloorSlack);
+		if (!A.Hit || (Best != INDEX_NONE && A.Along >= BestAim.Along)) continue;
+		Best = i;
+		BestAim = A;
+		BestRel = Rel;
+	}
+	if (Best == INDEX_NONE) return false;
+	const FDILoadSpace& S = Spaces[Best];
+	ADITruck* T = S.Truck.Get();
+	if (!T) return false;
+	// Something else (a wall, a bench) between you and her space: not on her. (Her own body's box doesn't
+	// count, nor what already rides on her.)
+	{
+		FCollisionQueryParams Past(Q);
+		Past.AddIgnoredActor(T);
+		FHitResult Hit;
+		if (World->LineTraceSingleByChannel(Hit, Eye, Eye + Look * BestAim.Along, ECC_Visibility, Past) && Hit.Distance < BestAim.Along - 25.0
+			&& FDILoadSpace::RidesOn(Hit.GetActor()) != T)
+			return false;
+	}
+	const FTransform F = S.Frame();
+	Yaw = float(FRotator::NormalizeAxis(F.Rotator().Yaw + BestRel));
+	FaceYaw = float(Face);
+	const FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
+	const double K = FMath::DegreesToRadians(double(Yaw) - Face);
+	HalfDepth = FMath::Min(150.0, FMath::Abs(FMath::Cos(K)) * Ext.X + FMath::Abs(FMath::Sin(K)) * Ext.Y);
+	Foot = S.ToWorld(BestAim.X, BestAim.Y);
+	const FVector Mid = Box.GetCenter();
+	const FVector Bottom(Mid.X, Mid.Y, Box.Min.Z);
+	const FVector Loc = Foot - Turn.RotateVector(Bottom) + FVector(0.0, 0.0, 0.2);
+	ActorAt = FTransform(Turn, Loc, Scale);
+	// Room for it there (her own body's box aside): nothing it would go into, nothing already riding there.
+	FCollisionQueryParams Room(Q);
+	Room.AddIgnoredActor(T);
+	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
+	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
+	const FCollisionShape Shape = FCollisionShape::MakeBox(Half);
+	const bool bFree = !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, Shape, Room)
+		&& !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_Visibility, Shape, Room);
+	FString Why;
+	const bool bReach = S.CanReach(P, Why);
+	bOk = BestAim.Fits && bFree && bReach;
+	Where = S.OnWords();
+	Note = !BestAim.Fits ? FString::Printf(TEXT("Too big to go %s"), *Where)
+		: !bReach		 ? Why
+		: !bFree		 ? FString::Printf(TEXT("No room for it there %s: something is in the way"), *Where)
+						 : FString();
+	Truck = T;
+	bRoof = S.bRoof;
+	bShelf = false;
+	bShown = true;
+	return true;
+}
+
+FString FDICarryPlace::PutWords() const
+{
+	return bShown && Truck.IsValid() ? FString::Printf(TEXT("put it %s"), *Where) : FString(TEXT("put it down at the square"));
 }
 
 void FDICarryPlace::Draw(UCanvas* Canvas) const

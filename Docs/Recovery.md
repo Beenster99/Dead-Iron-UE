@@ -49,7 +49,12 @@ The hands (host, between ticks; each returns whether it was done, by Dead Iron's
 hand; through a snatch block, back on her own), `DropHook` (on its rest if near it, else on the
 ground), `Reeve` (the cable through a rigged strap's block), `TakeKit`, `LayKit`, `StowKit`,
 `RigStrap`, `HookRope`, `Shovel` (a spadeful out of the dig map, or thrown in), `LetGo`.
-`WinchState::Lever` is the control box: +1 wind in, -1 pay out.
+`WinchState::Lever` is the control box: +1 wind in, -1 pay out. In the game the box is drawn at
+`Data/Fix/works.json` `winchBox` (Dead Iron's works.ts; at her front, the Carrier's at her tail) with a
+lever on top (Fix/DIHandLevers) that tilts as `Lever` says. On foot, **Left mouse** at its knob takes it,
+the wheel pushes it back (in) or forward (out), and **Left mouse** again lets go
+(Recovery/DIRecoveryHands); U and Y by the fairlead still work. The host takes the lever from a player
+by her fairlead or by her box (`AtWinchControls`).
 
 What is modelled, in Dead Iron's words: the cable is a spring that only pulls. Hooked on and wound
 in, the pull builds; at the winch's limit (`pull`, 80 kN on the Ranger) its safety clutch slips and
@@ -62,6 +67,30 @@ the block's load is weighed against the strap. The kinetic rope between two tow 
 snatches; pulled too hard it frays, then parts. A plank spans a hollow, gives grip, settles into
 soft ground and cracks over its strength. The shovel takes spadefuls out of the dig map and throws
 them aside. Nothing here decides that a truck comes free: the truck model does.
+
+The Carrier's and the Surveyor's own winch works her deck or jib at the back. The drum drawn in every
+truck's front bumper is a working winch on them too: their second winch slot (`rearWinch` with `front` 1,
+`RecoverySpec::SecondAtFront`), with its hook on a rest at the bumper (0.8.0, the person: "there is no
+towing winch hook on this truck"). A winch's hook at home points on from its fairlead past its rest.
+
+**No planks or kinetic ropes at the start** (the person, 2026-12-01: "please remove the invisible planks and
+kinetic ropes from all vehicles - these can be added by the player and not provided as default - they are
+hidden in any case"). `Data/Sim/Recovery/kit.json` `notGiven` lists them; the game sets
+`KitTuning::DropNotGiven`, so `RecoveryWorld::AddTruck` and `SyncExtraKit` lay none of her kind's own planks
+or ropes on her (her shovel and strap stay). Planks and ropes a vehicle upgrade brings (the roof rack's,
+extra planks) are the player's own and still come. The loadout itself stays Dead Iron's, so the checks
+against its traces run as before; recovery_test checks a Ranger in the game starts with none.
+
+Kit that no truck's loadout had (a shovel or plank bought from the shop, one off a shelf, one out of a
+saved game or the backpack) joins the kit when a player takes it in hand (`RecoveryWorld::AdoptKit`,
+`UDIRecoverySubsystem::Adopt`): held by them and belonging to no truck. Before this, such a shovel had no
+kit piece and the host's dig did nothing (0.7.1, "shovel doesn't dig"). recovery_test's "A shovel from
+the shop digs" and the in-game check `recovery:loose-shovel-digs` guard it.
+
+Vehicle upgrades (Docs/VehicleUpgrades.md "Recovery gear") give a truck her own `RecoverySpec`
+(a heavier winch, a longer line, an electric winch, extra planks): `UDIRecoverySubsystem::SpecFor(Truck)`
+and `RecoveryWorld::Retarget`. `WinchSpec::Electric` (not Dead Iron's) is off on every kind as she comes,
+so the traces below are untouched.
 
 ## The tests: traces from Dead Iron
 
@@ -88,8 +117,9 @@ build/simtest/Recovery/recovery_test bogged -v
 |---|---|
 | `Source/DeadIron/Recovery/DIRecoverySubsystem.h/.cpp` | The host's `RecoveryWorld`, stepped inside the truck subsystem's own loop (`IDITruckStepHooks` on `UDITruckSubsystem`), so one truck's winch on another works in co-op. The posts and trees, the hands' rules on the host (each checks the player is within 4.5 m), the jobs (`MakeJob`) and when each is done. Console: `DI.Recovery.Job`. |
 | `Source/DeadIron/Recovery/DIRecoveryState.h/.cpp` | What every machine sees, replicated at 20 Hz: each winch's hook, cable, tension and lever, the ropes and straps, the kit stowed on each truck, the jobs. Draws the hook hanging on its rest at her bumper with the cable's end from her fairlead when it is home (so there is a winch to see), the cables (Unreal's Cable component, taut or sagging with the slack; each cable's end is set in its own frame with SetAttachEndToComponent(itself), because left unset the engine reads EndLocation from this actor's root at the world's origin), the hook, the straps and blocks; the winch's whine and the thumps and cracks. |
-| `Source/DeadIron/Recovery/DIRecoveryHands.h/.cpp` | A player's hands for recovery (on the player controller): the keys below and the prompt. |
-| `Source/DeadIron/Recovery/DIRecoveryPiece.h/.cpp` | A plank, the shovel, a strap or the kinetic rope off a truck: a kit item (the shared kit, `Kit/`) lying under Chaos, carried in the hands. A plank under a wheel is held still at the sim's pose; broken, it goes back to Chaos. |
+| `Source/DeadIron/Sim/Recovery/HookShape.h/.cpp` | The winch hook's shape, built in code (no Unreal): a swivel eye on top, a round shank with a collar, the bight tapering through 220 degrees to its point (a 4.5 cm throat), and a spring latch across the throat. `DIRecoveryState` draws it as a procedural mesh (red hook, steel latch): home, it hangs on her rest under her fairlead; out, it hangs by its eye from the cable, or by its seat (the bight's bottom) on a post, tree or tow point. The cable ends in its own spliced loop linked through the swivel eye like two chain links (square to it, its bottom wire through the eye's hole, clear of the bar all round; the mesh's origin is the loop's top, where the line ends). `SimTest/Recovery/hook_shape_test.cpp` checks its faces point out, it is closed, its size and throat, and that the loop and eye link without touching. |
+| `Source/DeadIron/Recovery/DIRecoveryHands.h/.cpp` | A player's hands for recovery (on the player controller): the keys below and the prompt. (A truck with the rear winch upgrade has two hooks: Docs/VehicleUpgrades.md "The rear winch".) |
+| `Source/DeadIron/Recovery/DIRecoveryPiece.h/.cpp` | A plank, the shovel, a strap or the kinetic rope off a truck: a kit item (the shared kit, `Kit/`) lying under Chaos, carried in the hands. A plank under a wheel is held still at the sim's pose; broken, it goes back to Chaos. Each is a real model (`Tools/tools/blender_hand_tools.py`: `build_shovel`, `build_plank` at the sim's plank size and `build_plank_broken` once it cracks, `build_strap`, `build_kinetic_rope`; `/Game/Tools/SM_<Kind>`); a basic shape stands in only until they are imported. |
 | `Source/DeadIron/Recovery/DIRecoverySound.h/.cpp` | The sounds, made as Dead Iron makes them (a filtered saw for the winch, noise bursts for the rest). |
 | `Source/DeadIron/Recovery/DIProvingGround.h/.cpp`, `Data/Maps/Proving/` | The proving ground: Dead Iron's 400 m test field (the same heights, softness and surfaces the sim tests drive on), its posts and trees (`anchors.json`) and the three jobs (`jobs.json`). |
 | `Source/DeadIron/Recovery/DIRecoveryTest.h/.cpp`, `Tools/recovery_coop_test.ps1` | The co-op test: the three jobs done by two players. |
@@ -159,5 +189,5 @@ Placing jobs on any other map:
 ## Not ported (yet)
 
 A wrecker's crane hook and hung loads (`hoist.ts`, the Drover), drive-up ramps, the hand winch
-(`handWinch.ts`), the lifting bag, wheel straps on a deck, the transporter's winch-on (`deck.ts`), and
+(`handWinch.ts`), the lifting bag, wheel straps on a deck (the transporter's winch-on, `deck.ts`, is ported in its first form: Docs/Haul.md), and
 pack-up from the menu. The jack is the workshop's (`Sim/Vehicle` `WheelState::Jack`).

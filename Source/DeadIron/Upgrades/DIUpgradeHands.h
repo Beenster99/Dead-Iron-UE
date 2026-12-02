@@ -8,6 +8,9 @@
 #include "Components/ActorComponent.h"
 #include "DIUpgradeHands.generated.h"
 
+class ADITruck;
+class ADIRollerDoor;
+
 class APlayerController;
 
 UCLASS(ClassGroup = (DeadIron))
@@ -41,6 +44,12 @@ private:
 	void ServerBuy(const FString& Id);
 	UFUNCTION(Server, Reliable)
 	void ServerUse(const FString& Id);
+	// (Vehicle upgrades V5) Interact at an upgrade on a truck that does something (the Wayfarer's tea stove).
+	UFUNCTION(Server, Reliable)
+	void ServerUseOnTruck(ADITruck* Truck, FName Part);
+	// The fourth wall's roller doors (Upgrades/DIRollerDoor): a press at one's switch or curtain.
+	UFUNCTION(Server, Reliable)
+	void ServerDoor(ADIRollerDoor* Door);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 	bool NearBoard() const;

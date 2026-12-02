@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkMaps.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Engine/Texture2D.h"
 #include "TextureResource.h"
@@ -11,7 +12,7 @@ namespace DIWorkMapsDetail
 using DeadIronSim::V3;
 using DeadIronWorkshop::WorkMap;
 
-std::string Std(FName N) { return N.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 
 TMap<FName, TSharedPtr<WorkMap>>& Blanks()
 {
@@ -249,6 +250,9 @@ const FDIWorkDraw* FDIWorkMaps::Draw(FName Part)
 			E.D.Grid = A.Grid;
 			E.D.Size = FIntPoint(A.W, A.H);
 			E.D.Voxel = float(A.Vx);
+			E.D.bFull[0] = E.Map.Share(DIWorkSim::EAct::Blast) >= 0.999;
+			E.D.bFull[1] = E.Map.Share(DIWorkSim::EAct::Prime) >= 0.999;
+			E.D.bFull[2] = E.Map.Share(DIWorkSim::EAct::Paint) >= 0.999;
 			// The painted areas' look: its colour in its finish, as the whole part would be.
 			if (E.Map.PaintColour >= 0)
 			{

@@ -9,18 +9,25 @@ injection pump, lift pump, fuel filter, dynamo or alternator and fan come off, g
 Docs/Workshop.md "Running gear" and "The engine's fittings"). The catalogue and its prices are plain C++ with checks; the parts book
 is in the shed with its page and its 3D picture; an order is paid from the purse and laid on the
 delivery spot at once; what is unused can be sent back; what was delivered is kept in the save.
-Blast grit, primer, the sixteen colours and the four top coats are sold, go on the shed's shelf of
-supplies and are used up by the blaster and the sprayers (S3, "The shelf of supplies" below).
+Primer, the sixteen colours and the four top coats are sold, go on the shed's shelf of
+supplies and are used up by the sprayers. Blast grit is endless and not sold (the person, 2026-11-30) (S3, "The shelf of supplies" below).
 
 ## The book in the shed (`Source/DeadIron/Shop/`)
 
 - **The prop.** `parts_book` (Tools/shop/make_shop_models.py, `Data/Shop/Models/`): a plywood board on the
   shed's east wall beside the noticeboard, with the parts book open on its shelf, an order pad, and a
   black wall telephone over it. Tagged `DIShopBook` in `Data/Shed/layout.json`. The delivery spot is the
-  marker `DIShopDelivery` on the floor west of the truck bay. `Tools/shed/make_layout.py` knows the
+  marker `DIShopDelivery` at the middle of the yellow hatched delivery area painted on the concrete outside the front of the shed (the person, 2026-11-30; `"delivery"` in `Data/Shed/layout.json`, painted by `Tools/shed/bays.py` `delivery_paint` as line decals, the estate laying a `Delivery pad` slab under it). `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
-  book within reach, Interact opens it. It has no page on the noticeboard or in the order book any more (the
+  book within reach, Interact opens it. What counts as looking at it is `Sim/Shop/Aim.h` (the person,
+  0.7.1: the click was "very fussy and often selects the noticeboard"): a look that passes through the
+  book's own box grown 14 cm every side is on the book, and the noticeboard's hands
+  (`UDINoticeboardHands`) ask `UDIShopHands::BookLookedAt` and stand back when it answers, so the book
+  comes first where the two overlap. A near miss (within about 26 degrees of its middle) still counts
+  unless the look passes through the board itself. The book looked at glows gold (`LightBook`, the
+  workshop's `M_FitGlow`). Checked by SimTest `shop_test` (every look at the book from within reach, in
+  each shed as laid out) and on the PC by `shop_test.ps1`'s `book-click`. It has no page on the noticeboard or in the order book any more (the
   person, 2026-11-30: the board is for contracts only).
 - **The page** (`SDIShopBook`), a printed parts book open at two pages (the person, 2026-11-30: like a
   printed manual, a contents page by vehicle and section, drop-downs in place of rows of buttons,
@@ -94,30 +101,66 @@ out yet); the drum of diesel and body filler (nothing uses them up yet: `"later"
 
 ## The shelf of supplies (S3: `Source/DeadIron/Sim/Shop/Supplies.*`)
 
-What the blast and paint tools use up is kept in one place for the whole team: the shed's shelf.
+What the paint tools use up is kept in one place for the whole team: the shed's shelf.
 
-- **What is on it.** Blast grit (kg), primer, each of the 16 colours and each of the 4 top coats (litres).
+- **What is on it.** Primer, each of the 16 colours and each of the 4 top coats (litres).
   A tin of a colour does any finish of that colour. Its names are the ids of the consumables that fill
-  it (`grit`, `primer`, `paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
-- **Buying.** A bag or a tin ordered in the book goes straight on the shelf: nothing is laid on the
-  delivery spot, and it cannot be sent back. The book's page says how much is on the shelf now.
-- **Using.** A blast or a coat on a part takes what the part's size needs: its area (both faces of the
+  it (`primer`, `paint0`..`paint15`, `coat_clear`...), marked `"shelf": true` in `shop.json`.
+- **Buying.** A tin ordered in the book goes straight on the shelf: nothing is laid on the
+  delivery spot, and it cannot be sent back. The supplies shelves in the shed show it ("The shelves" below). The book's page says how much is on the shelf now.
+- **Using.** A coat on a part takes what the part's size needs: its area (both faces of the
   largest side of its mesh's box, `UDIShopSubsystem::AreaOf`) times a rate. `shop.json` `supplies`:
-  4 kg of grit, 0.25 l of primer, 0.3 l of paint, 0.15 l of top coat a square metre. A bag of grit
-  blasts about three doors; a tin of paint sprays four.
+  0.25 l of primer, 0.3 l of paint, 0.15 l of top coat a square metre. A tin of paint sprays four.
+  A blast takes nothing: grit is endless (the person, 2026-11-30: "blast grit ... deleted as a concept.
+  It's an infinite resource"). `SupplyFor` gives "" for a blast and `Check`/`Take` pass it by.
 - **Running out.** With too little on the shelf for the part in front of it, the tool will not start
   and its prompt says what is short and to order it in the parts book. The tool's prompt always shows
   what the shelf has of what it uses. What is on the shelf comes off when the part is finished; the
   last of a tin still goes on (two players racing for it both finish).
-- **A new game** starts with 10 kg of grit and a litre of primer (`supplies.start`), enough to blast
-  and prime a door before the first pay. No paint.
-- **Where it hooks in.** Agreed with the paint rooms thread (2026-11-29): the rooms keep no amounts.
-  `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck` after the room's own check (the
-  room's refusal comes first), and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
+- **A new game** starts with nothing on the shelf (`supplies.start` is empty): no free supplies (the
+  person, 2026-11-29). The first tin of primer is bought from the purse.
+- **Where it hooks in.** The shelf is the only store (the blast and paint rooms, which kept no amounts,
+  went on 1 Dec 2026). `UDIWorkshopHands::UseSpray` asks `UDIShopSubsystem::SupplyCheck`, and `UDIWorkshopHands::HostFinishJob` calls `HostTakeSupply` once the
   job has gone on, adding what is left to the words said.
 - **Co-op and the save.** The host keeps the shelf and sends each player's machine a copy when it
   changes (`UDIShopHands::ClientShelf`). It is in the save's `shop` section as `supply|name|amount`
   lines; a game saved before there was a shelf loads with a new game's.
+
+## The shelves (`Data/Shed/layout.json`, `UDIShopSubsystem::ShelfPlace`)
+
+The person, 2026-11-30: "add shelves into the shed for consumable to be delivered to. Items should be
+placeable on these shelves. The current shelves upgrade should be delivered empty (not with objects on it)".
+
+- **Two racks by the parts book**, there from the start (east wall, past the Shelving upgrade's two):
+  `delivery shelves` (tags `DIShelf`, `DIShopShelf`, `DIShopShelfFirst`) and `supplies shelves` (`DIShelf`).
+  The bin moved along the wall to make room. Every rack in the shed has `"collide": "complex"` (its own
+  triangles), so a thing rests on a board and a look lands on one.
+- **Deliveries.** A consumable that comes as a thing of the kit (diesel, water, oil, penetrating oil,
+  dispersant, batteries) is made as before and then moved by `HostShelve` to the first free place
+  `ShelfPlace` finds: the delivery shelves first, then every shown rack tagged `DIShopShelf` (the Shelving
+  upgrade's, hidden until bought). A rack's boards are found by tracing down its middle against its own
+  triangles; boards over 1.75 m are left, the ones nearest the waist are filled first, in columns along the
+  rack, and a place is free when a box the thing's size overlaps nothing there (so a can too tall for a gap
+  goes to another board). No room: the delivery spot, as before. Parts and tools always go to the spot.
+  The van's radio deliveries go the same way. `HostSendBack` takes what lies by the spot or on a rack.
+- **The stock.** Three props stand on the supplies shelves, tagged `DIShopStock_primer`, `_paint`,
+  `_coat`. Every machine shows each one (with its collision) while its own copy of the shelf of supplies
+  has any of that class (`Shelf::HaveOf`: all the colours together are "paint"), in `ShowStock` whenever
+  the shelf changes. They are a picture of the shelf, not things: the amounts are still the shelf's.
+- **Putting things on a shelf** is the carry rule's (`FDICarryPlace`, Docs/Gear.md): looking at a prop
+  tagged `DIShelf` puts the orange square on the board looked at.
+- **The Shelving upgrade** keeps its racks, ladder, crowbar and kit, and lost the 24 boxes, cans and tins
+  that stood on the racks.
+- **The telephone.** `UDIShopHands::Order` and `OrderVehicle` call `Ring()` on the owner's machine:
+  `/Game/Workshop/Sounds/telephone_ring_0` played in 2D (the earpiece: only you hear it). The sound is
+  `Data/Sounds/Workshop/telephone_ring_0.wav`, synthesised by `Tools/shop/make_shop_sounds.py` (handset
+  click, the old British ringing tone twice, the far end's clunk; CI checks the file is what the script
+  makes) and imported by `Tools/ue_build_workshop.py`. The sound check loads it.
+- **Checks.** SimTest `shop_test` (stock classes, the layout's tags, nothing standing on the upgrade's
+  racks) and `gear_test` (`CanReachShelf`). On the PC, `Tools/shop_test.ps1`: `telephone` (an order from
+  the book rings once and the sound is in the build), `stock` (the props follow the shelf), `shelved` (two
+  cans of oil ordered are on a rack), `shelf-place` (a can in hand, looking at a board: the square is on
+  the shelf and orange, the put-down lays it there, and three seconds later it is still on that board).
 
 ## Second-hand parts, stock and selling (S4: `Source/DeadIron/Sim/Shop/Trade.*`)
 
@@ -176,7 +219,7 @@ game already has, so nothing is written twice:
 | Parts | `Data/Vehicles/<kind>/vehicle.json`, group `part` | One line for each place a part comes off (the workshop's parts register). A kind's road wheels of one weight are one line with several places. |
 | Parts, not sold yet | the same file, group `running` | The Sixty's axles and springs, the Thane's fan, road wheels and track plates: they have models, so they are shown. Every other kind's axles, springs and propeller shafts (SP1, `Tools/vehicles/running_gear.py`) and her engine's fittings and fan (SP2 and SP3, `Tools/vehicles/ancillaries.py`) are parts and are sold. |
 | Kit and tools | `Data/Kit/items.json`, categories `tool`, `equipment`, `kit` | |
-| Consumables | `Data/Shop/shop.json` `consumables` | Diesel, water, oils, grit, primer, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
+| Consumables | `Data/Shop/shop.json` `consumables` | Diesel, water, oils, primer, a tin for each of the spray gun's 16 colours and 4 top coats. `kit` names the thing it comes as (a jerry can). |
 
 A part added to a vehicle's `vehicle.json` is in the shop by itself. Each `Item` carries what the page
 shows: its part number, what it fits and which side, weight and whether it wants both hands or the
@@ -227,13 +270,13 @@ for as much as it costs; no vehicle's parts sell for what she costs, new or seco
 `Tools/shop/make_shop_models.py --check` (CI, the Shed workflow): the parts book's model is what its
 generator makes and has no faces that z-fight. `Tools/shed/make_layout.py --check` places it.
 
-`Tools/shop_test.ps1` (`-DIShopTest`, on the PC, two windows, about 3 minutes, hands off): the catalogue
+`Tools/shop_test.ps1` (`-DIShopTest`, on the PC, two windows on the Estate and its own port 17791+, about 5 minutes, hands off): the catalogue
 and the book are in the level; the page lists what the catalogue lists; the picture films a door with
 the backdrop at its grey and the turntable turning, then the whole Ranger on her; orders are refused
 when unsold, unaffordable or for a wrong place, with nothing charged; an order is charged to the pound
 and lies by the delivery spot; sent back, all the money returns; the save's text loads back; and the
-guest orders from its own machine at the book. The shelf: a bag of grit and a tin of red go on it and
-not on the floor, the workshop's own blast of the door takes its grit, an empty shelf says what to
+guest orders from its own machine at the book. The shelf: a tin of primer and a tin of red go on it and
+not on the floor, a blast of the door takes nothing, priming it takes its primer, an empty shelf says what to
 order, the save gives the shelf back, and the guest's machine has the host's tin of red. The trade:
 the page puts a used bumper on the slip at the used price; more than Mr Hughes has is refused; a used
 bumper arrives as rusty as the page said; an untouched delivery is not offered for; once blasted, his

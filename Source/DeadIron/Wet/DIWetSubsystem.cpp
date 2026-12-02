@@ -453,6 +453,72 @@ bool UDIWetSubsystem::BodyOf(const ADITruck* Truck, FBodyWet& Out) const
 	return false;
 }
 
+bool UDIWetSubsystem::HostHoseDown(ADITruck* Truck)
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	FHostTruck& H = Hosted.FindOrAdd(Truck);
+	for (double& D : H.Body.Dirt) D = -BodyWetConfig().MostClean;
+	H.Body.Wet = 1.0;
+	H.Body.RainWet = 1.0;
+	H.Body.WetLine = FMath::Max(H.Body.WetLine, BodyWetConfig().Band * WetBands);
+	BodyClock = FMath::Max(BodyClock, BodyStep);   // (sent on the next tick)
+	return true;
+}
+
+bool UDIWetSubsystem::HostBody(const ADITruck* Truck, FBodyWet& Out)
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	FHostTruck& H = Hosted.FindOrAdd(const_cast<ADITruck*>(Truck));
+	Out = H.Body;
+	return true;
+}
+
+bool UDIWetSubsystem::HostWashed(ADITruck* Truck, const std::array<double, WetBands>& Dirt)
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	FHostTruck& H = Hosted.FindOrAdd(Truck);
+	double Top = 0.0;
+	bool bChanged = false;
+	for (int32 B = 0; B < WetBands; ++B)
+	{
+		if (Dirt[size_t(B)] < H.Body.Dirt[size_t(B)] - 1e-4)
+		{
+			H.Body.Dirt[size_t(B)] = FMath::Max(Dirt[size_t(B)], -BodyWetConfig().MostClean);
+			Top = (B + 1) * BodyWetConfig().Band;
+			bChanged = true;
+		}
+	}
+	if (!bChanged) return true;
+	// (Wet up to the highest band it has washed, and soaked.)
+	H.Body.Wet = 1.0;
+	H.Body.WetLine = FMath::Max(H.Body.WetLine, Top);
+	BodyClock = FMath::Max(BodyClock, BodyStep);   // (sent on the next tick)
+	return true;
+}
+
+bool UDIWetSubsystem::HostSoaked(ADITruck* Truck, double UpToM)
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	FHostTruck& H = Hosted.FindOrAdd(Truck);
+	const double Top = FMath::Clamp(UpToM, 0.0, WetBands * BodyWetConfig().Band);
+	if (H.Body.Wet >= 1.0 && H.Body.WetLine >= Top) return true;
+	H.Body.Wet = 1.0;
+	H.Body.WetLine = FMath::Max(H.Body.WetLine, Top);
+	BodyClock = FMath::Max(BodyClock, BodyStep);   // (sent on the next tick)
+	return true;
+}
+
+bool UDIWetSubsystem::HostSetDirt(ADITruck* Truck, const std::array<double, WetBands>& Dirt)
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	FHostTruck& H = Hosted.FindOrAdd(Truck);
+	H.Body.Dirt = Dirt;
+	H.Body.Wet = 0.0;
+	H.Body.RainWet = 0.0;
+	BodyClock = FMath::Max(BodyClock, BodyStep);   // (sent on the next tick)
+	return true;
+}
+
 void UDIWetSubsystem::DrawTrucks(float Dt)
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
@@ -508,6 +574,8 @@ void UDIWetSubsystem::DrawMarks(ADITruck* Truck, FDrawnTruck& D, bool bForce)
 		C->SetCustomPrimitiveDataFloat(16, float(B.RainWet));
 		C->SetCustomPrimitiveDataVector4(17, FVector4(B.Dirt[0], B.Dirt[1], B.Dirt[2], B.Dirt[3]));
 		C->SetCustomPrimitiveDataVector4(21, FVector4(B.Dirt[4], B.Dirt[5], B.Dirt[6], B.Dirt[7]));
+		// 35 WetWheel: a wheel turns, so its material wets (and muds) it all round (Tools/wet/tyre_wet.hlsl).
+		C->SetCustomPrimitiveDataFloat(35, Truck->IsWheelMesh(C) ? 1.f : 0.f);
 	}
 }
 

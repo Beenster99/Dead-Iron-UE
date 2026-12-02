@@ -1,5 +1,8 @@
 #include "TruckSound/DITruckSound.h"
 
+#include "Sim/Vehicle/RunningGear.h"
+#include "Game/DISoundReach.h"
+
 #include <cmath>
 #include <string>
 
@@ -22,8 +25,6 @@ namespace DITruckSoundDetail
 constexpr float PipesGain = 0.6f, TurboShare = 0.7f, Miss = 0.15f;
 constexpr float CabAir = 0.4f, CabCut = 700.f, CabStructure = 1.5f, CabOutside = 0.6f;
 constexpr double RefMass = 7000.0;
-// Heard out to this far (cm), full within the inner (as her recorded engine, Fix/DIEngineAudio).
-constexpr float Inner = 400.f, Falloff = 6000.f;
 
 void LowPass(double C[5], double Hz, double Rate, double QDb)
 {
@@ -71,6 +72,7 @@ void UDITruckEngineVoice::Setup(int32 Cylinders, double MaxRpm, const FString& K
 	const std::string K = TCHAR_TO_UTF8(*Kind.ToLower());
 	Pipes = MakeUnique<DeadIronSim::FPipesVoice>(double(Rate), Cylinders, MaxRpm, DeadIronSim::PipesSize(K), DeadIronSim::ExhaustVoice(K), Seed | 1u);
 	Layers = MakeUnique<DeadIronSim::FTruckLayers>(double(Rate), (Seed * 2654435761u) | 1u);
+	Faults = MakeUnique<DeadIronSim::FFaultLayers>(double(Rate), (Seed * 40503u) | 1u);
 }
 
 void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, const DeadIronSim::FLayerFeed& F, float Dt)
@@ -78,6 +80,12 @@ void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, c
 	FScopeLock L(&Lock);
 	if (Pipes) Pipes->Set(Rpm, Load, Boost, Fire);
 	if (Layers) Layers->Set(F, Dt);
+}
+
+void UDITruckEngineVoice::FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt)
+{
+	FScopeLock L(&Lock);
+	if (Faults) Faults->Set(Noise, Rpm, Load, bRunning, Temp, Dt);
 }
 
 void UDITruckEngineVoice::Shot(DeadIronSim::EShot Kind, float Mag)
@@ -99,6 +107,8 @@ int32 UDITruckEngineVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 Num
 		else
 			FMemory::Memzero(Buf.GetData(), NumSamples * sizeof(float));
 		if (Layers) Layers->Render(Buf.GetData(), NumSamples);
+		// (Her engine's faults, D3: over her own sounds, never instead of them.)
+		if (Faults) Faults->Render(Buf.GetData(), NumSamples);
 	}
 	ToPcm(Buf, NumSamples, OutAudio, Rms, Frames);
 	return NumSamples;
@@ -196,19 +206,13 @@ const DeadIronSim::FChassisPieces* UDITruckSound::Pieces()
 	return Loaded.Get();
 }
 
-UAudioComponent* UDITruckSound::Place(USoundWaveProcedural* Wave, FName Name)
+UAudioComponent* UDITruckSound::Place(USoundWaveProcedural* Wave, FName Name, DeadIronSim::EReach Reach)
 {
 	if (!Wave || !GetOwner()) return nullptr;
 	UAudioComponent* A = NewObject<UAudioComponent>(GetOwner(), Name);
 	A->SetupAttachment(this);
 	A->bAutoActivate = false;
-	A->bAllowSpatialization = true;
-	A->bOverrideAttenuation = true;
-	A->AttenuationOverrides.bAttenuate = true;
-	A->AttenuationOverrides.bSpatialize = true;
-	A->AttenuationOverrides.AttenuationShape = EAttenuationShape::Sphere;
-	A->AttenuationOverrides.AttenuationShapeExtents = FVector(Inner, 0.f, 0.f);
-	A->AttenuationOverrides.FalloffDistance = Falloff;
+	DISoundReach::Apply(A, Reach);
 	A->SetSound(Wave);
 	A->RegisterComponent();
 	A->Play();
@@ -228,8 +232,8 @@ void UDITruckSound::Build(const ADITruck* T)
 	const double Heft = (Sp.Mass > 0 ? Sp.Mass : RefMass) / RefMass;
 	GroundV = NewObject<UDITruckGroundVoice>(this, MakeUniqueObjectName(this, UDITruckGroundVoice::StaticClass(), TEXT("DITruckGround")));
 	GroundV->Setup(FMath::Clamp(std::cbrt(Heft), 0.75, 1.9), FMath::Clamp(std::cbrt(Heft), 0.6, 2.0), Seed * 2246822519u);
-	EngineComp = Place(EngineV, TEXT("TruckSound_Engine"));
-	GroundComp = Place(GroundV, TEXT("TruckSound_Ground"));
+	EngineComp = Place(EngineV, TEXT("TruckSound_Engine"), DeadIronSim::EReach::Engine);
+	GroundComp = Place(GroundV, TEXT("TruckSound_Ground"), DeadIronSim::EReach::Ground);
 	LastAt = T->GetActorLocation();
 }
 
@@ -254,6 +258,9 @@ void UDITruckSound::OnTruckEvents(int32 Events)
 	if (Events & EvClunk) Shot(EShot::Clunk);
 	if (Events & (EvStall | EvOverheat)) Shot(EShot::Stall);
 	if (Events & EvWinchSlip) Shot(EShot::WinchSlip);
+	// (Docs/RunningGear.md) A worn universal joint taking up, and a worn synchro letting her jump out of gear.
+	if (Events & EvDriveClunk) Shot(EShot::Clunk, 0.7f);
+	if (Events & EvJumpOut) Shot(EShot::Clunk, 1.0f);
 }
 
 void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAudio* Recorded, float Dt)
@@ -313,14 +320,44 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		}
 		L.Squeal = DeadIronSim::BrakeSqueal(Q, Sp.Wheel.Radius);
 	}
-	L.Horn = DeadIronSim::HornShare(C.bHorn, C.bMaster, Seen.Volts, Sp.Electrics.RestVolts1);
+	// (V4: air horns, a vehicle upgrade, sound from the compressor's air while she runs, louder and lower.)
+	L.Horn = Sp.Horn.Air ? DeadIronSim::AirHornShare(C.bHorn, C.bMaster, bRunning) : DeadIronSim::HornShare(C.bHorn, C.bMaster, Seen.Volts, Sp.Electrics.RestVolts1);
+	L.HornLevel = Sp.Horn.Level;
+	L.HornPitch = Sp.Horn.Pitch;
 	L.bBowl = Seen.bDrainOpen && Seen.DrainOut != EDIOutSeen::Nothing;
 	L.bCracked = Seen.bCracked;
 	L.bOilRun = St && St->Systems.FilterOff && St->Systems.OilLevel > 0.005;
 	L.OilLevel = St ? St->Systems.OilLevel : 0.0;
 	PourFor -= Dt;
 	L.bPouring = PourFor > 0.f;
+	// (Docs/RunningGear.md) Her running gear's faults as extra layers, where her sim runs (the host): a sound
+	// truck feeds zeros and they add nothing.
+	if (St)
+	{
+		namespace RG = DeadIronSim::RunningGear;
+		const int32 NW = FMath::Min(int32(St->Wheels.size()), 6);
+		double Hub = 0, Shoes = 0;
+		for (int32 i = 0; i < NW; i++)
+		{
+			if (!St->IsGone(RG::HubPlace(i).c_str())) Hub = FMath::Max(Hub, St->FaultIn(RG::HubPlace(i).c_str(), "worn"));
+			if (!St->IsGone(RG::ShoesPlace(i).c_str())) Shoes = FMath::Max(Shoes, St->FaultIn(RG::ShoesPlace(i).c_str(), "worn"));
+		}
+		auto Dry = [](double Level) { return FMath::Clamp((0.65 - Level) / 0.65, 0.0, 1.0); };
+		double Axle = 1;
+		for (int32 a = 1; a * 2 < NW && a < 3; a++) Axle = FMath::Min(Axle, RG::AxleLevel(*St, a));
+		L.FaultRumble = Hub;
+		L.FaultGearWhine = St->Gear != 0 ? Dry(RG::GearboxLevel(*St)) : 0.0;
+		L.FaultAxleWhine = Dry(Axle);
+		L.FaultRelease = RG::ReleaseNoise(*St);
+		L.FaultGrind = FMath::Abs(Snap.Speed) > 0.5 ? Shoes * FMath::Clamp(double(C.Brake), 0.0, 1.0) : 0.0;
+	}
 	EngineV->Feed(Rpm, bRunning ? Seen.Rack : 0.f, Boost * TurboShare, Fire, L, Dt);
+	{
+		DeadIronSim::FFaultNoise N;
+		N.Knock = Seen.NoiseKnock, N.Tap = Seen.NoiseTap, N.Whine = Seen.NoiseWhine;
+		N.Slip = Seen.NoiseSlip, N.Hiss = Seen.NoiseHiss, N.Puff = Seen.NoisePuff;
+		EngineV->FeedFaults(N, Rpm, bRunning ? Seen.Rack : 0.f, bRunning, Seen.Temp, Dt);
+	}
 
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----
 	if (bHadControls)

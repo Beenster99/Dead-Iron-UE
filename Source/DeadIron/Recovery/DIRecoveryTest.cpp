@@ -7,7 +7,13 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Net/UnrealNetwork.h"
+#include "Ground/GroundMemorySubsystem.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
 #include "Recovery/DIProvingGround.h"
+#include "Recovery/DIRecoverySubsystem.h"
+#include "Sim/Ground/DigMap.h"
+#include "Vehicle/DITruckFrame.h"
 #include "Recovery/DIRecoveryHands.h"
 #include "Recovery/DIRecoveryState.h"
 #include "Sim/Recovery/Recovery.h"
@@ -84,6 +90,37 @@ void ADIRecoveryTest::Next()
 	PhaseAge = 0;
 }
 
+void ADIRecoveryTest::LooseShovel()
+{
+	UWorld* W = GetWorld();
+	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	APawn* Me = PC ? PC->GetPawn() : nullptr;
+	UDIKitComponent* K = UDIKitComponent::Of(Me);
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	UGroundMemorySubsystem* M = UGroundMemorySubsystem::Get(this);
+	if (!Me || !K || !R || !M || !K->HandsEmpty())
+	{
+		Fail(this, TEXT("recovery:loose-shovel"), TEXT("no host player on foot with empty hands"));
+		return;
+	}
+	// As the shop's delivery or a shelf has one: a shovel no truck's kit ever had.
+	ADIKitItem* I = ADIKitItem::SpawnKind(W, TEXT("shovel"), Me->GetActorTransform());
+	if (!I || !K->HostTake(I))
+	{
+		Fail(this, TEXT("recovery:loose-shovel"), TEXT("the shovel could not be taken in hand"));
+		return;
+	}
+	const FVector At = Me->GetActorLocation() + FRotator(0.f, Me->GetActorRotation().Yaw, 0.f).Vector() * 150.f;
+	const DeadIronSim::V3 S = DITruckFrame::FromUnreal(At);
+	const double Before = M->Map().HeightAt(S.x, S.z);
+	FString Why;
+	const bool bDug = R->HostShovel(Me, At, &Why);
+	const double After = M->Map().HeightAt(S.x, S.z);
+	if (bDug && After < Before - 0.05) Pass(TEXT("recovery:loose-shovel-digs"));
+	else Fail(this, TEXT("recovery:loose-shovel-digs"), FString::Printf(TEXT("dug %d, ground %.3f m to %.3f m: %s"), bDug ? 1 : 0, Before, After, *Why));
+	K->HostDropCarried();
+}
+
 void ADIRecoveryTest::TickHost(float Dt)
 {
 	(void)Dt;
@@ -109,6 +146,7 @@ void ADIRecoveryTest::TickHost(float Dt)
 		if (Phase != 9)
 		{
 			Pass(TEXT("recovery:all-three"));
+			LooseShovel();
 			Ask(9);
 		}
 		else if (PhaseAge > 10.0)
@@ -354,7 +392,7 @@ void ADIRecoveryTest::TickGuest()
 		FVector Rest;
 		if (R->HookRest(Truck, Rest) && FVector::Dist(Me->GetActorLocation(), Rest) < 400.f)
 		{
-			Hands->ServerTakeHook(Truck);
+			Hands->ServerTakeHook(Truck, 0);
 			DoneStep = Step;
 		}
 	}

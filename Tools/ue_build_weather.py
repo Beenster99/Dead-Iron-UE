@@ -62,18 +62,73 @@ def sky_data_dir():
     return os.path.join(os.path.abspath(unreal.Paths.project_dir()), "Data", "Sky")
 
 
+def _material_nodes(m):
+    """The material's nodes, by whichever way this engine's Python lets them be listed ([] if none)."""
+    for get in (lambda: mel.get_material_expressions(m),
+                lambda: m.get_editor_only_data().get_editor_property("expression_collection").get_editor_property("expressions"),
+                lambda: m.get_editor_property("expressions")):
+        try:
+            nodes = get()
+            if nodes is not None:
+                return [n for n in nodes if n is not None]
+        except Exception:  # noqa: BLE001
+            pass
+    return []
+
+
+def _node_count(m):
+    try:
+        return int(mel.get_num_material_expressions(m))
+    except Exception:  # noqa: BLE001
+        return len(_material_nodes(m))
+
+
 def new_material(name, folder=MAT_DIR):
     """The material, empty: made if it isn't there, otherwise emptied and filled again in place, never
     deleted. The levels save M_DICloud on their cloud (and anything may reference the others), and
-    deleting a referenced asset fails ("ForceDeleteObject failed ... potentially corrupt", build 8)."""
+    deleting a referenced asset fails ("ForceDeleteObject failed ... potentially corrupt", build 8).
+    In UE 5.8 delete_all_material_expressions leaves some nodes behind (the ground thread's PR #217),
+    and each run then added duplicates until M_DICloud stopped compiling (0.5.1): whatever is left is
+    deleted one by one, and if anything still is, the material is made afresh and every reference to
+    the old one moved onto it (consolidated), then given the old name."""
     path = folder + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         m = unreal.load_asset(path)
         if isinstance(m, unreal.Material):
             mel.delete_all_material_expressions(m)
+            for n in _material_nodes(m):
+                try:
+                    mel.delete_material_expression(m, n)
+                except Exception:  # noqa: BLE001
+                    pass
+            left = _node_count(m)
+            if left == 0:
+                return m
+            unreal.log_warning("[DeadIron] weather: %s kept %d nodes after emptying: made afresh" % (name, left))
+            fresh = asset_tools.create_asset(name + "_Fresh", folder, unreal.Material, unreal.MaterialFactoryNew())
+            if fresh and unreal.EditorAssetLibrary.consolidate_assets(fresh, [m]):
+                unreal.EditorAssetLibrary.rename_asset(folder + "/" + name + "_Fresh", path)
+                return unreal.load_asset(path)
+            unreal.log_error("[DeadIron] weather: %s couldn't be made afresh" % name)
             return m
         unreal.EditorAssetLibrary.delete_asset(path)
     return asset_tools.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+
+
+def compiles(m, name):
+    """False (logged) when the material has no shader instructions: it failed to compile, and the
+    engine would draw it as the default material."""
+    try:
+        st = mel.get_statistics(m)
+        n = int(st.get_editor_property("num_pixel_shader_instructions"))
+    except Exception as e:  # noqa: BLE001
+        log("%s: statistics unavailable (%s)" % (name, e))
+        return True
+    if n <= 0:
+        unreal.log_error("[DeadIron] weather: %s doesn't compile (0 pixel shader instructions): open it in the editor for the error" % name)
+        return False
+    log("%s: %d pixel shader instructions, %d nodes" % (name, n, _node_count(m)))
+    return True
 
 
 class Graph:
@@ -236,32 +291,37 @@ def sky_param(g, name):
 
 
 def make_mpc(path, wanted):
-    """A material parameter collection with these scalars (name, default). Parameters already there are
-    kept with their ids (materials find a parameter by its id: remaking them broke materials built against
-    the old ones), and so are any another builder added (the foliage builder may make MPC_Weather first)."""
+    """A material parameter collection with these scalars (name, default). Left exactly as it is when it
+    already has them all with those defaults: nothing written, nothing saved. Materials find a collection's
+    parameter by its id, and writing the parameter list back from Python lost the ids that other builders'
+    materials were made against (0.9.0: M_EstateWater, M_GroundPatch and M_FloorPaint "CollectionParameter
+    has invalid parameter None" at the cook, MPC_Weather being rewritten every run). Missing ones are
+    appended and defaults set on the parameters themselves; any another builder added are kept."""
     mpc = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
     if mpc is None:
         folder, name = path.rsplit("/", 1)
         mpc = asset_tools.create_asset(name, folder, unreal.MaterialParameterCollection,
                                        unreal.MaterialParameterCollectionFactoryNew())
-    have = {}
-    order = []
-    for p in mpc.get_editor_property("scalar_parameters") or []:
-        n = str(p.get_editor_property("parameter_name"))
-        have[n] = p
-        order.append(n)
-    params = []
+    params = list(mpc.get_editor_property("scalar_parameters") or [])
+    have = {str(p.get_editor_property("parameter_name")): i for i, p in enumerate(params)}
+    changed = []
     for name, default in wanted:
-        p = have.get(name)
-        if p is None:
+        i = have.get(name)
+        if i is None:
             p = unreal.CollectionScalarParameter()
             p.set_editor_property("parameter_name", name)
-        p.set_editor_property("default_value", default)
-        params.append(p)
-    mine = set(n for n, _ in wanted)
-    params += [have[n] for n in order if n not in mine]
-    mpc.set_editor_property("scalar_parameters", params)
-    unreal.EditorAssetLibrary.save_loaded_asset(mpc)
+            p.set_editor_property("default_value", default)
+            params.append(p)
+            changed.append(name + " (new)")
+        elif abs(float(params[i].get_editor_property("default_value")) - float(default)) > 1e-6:
+            params[i].set_editor_property("default_value", default)
+            changed.append(name)
+    if changed:
+        mpc.set_editor_property("scalar_parameters", params)
+        unreal.EditorAssetLibrary.save_loaded_asset(mpc)
+        log("%s: changed %s" % (path.rsplit("/", 1)[1], ", ".join(changed)))
+    else:
+        log("%s: unchanged (%d scalars), not written" % (path.rsplit("/", 1)[1], len(params)))
     return mpc
 
 
@@ -1288,7 +1348,8 @@ def build():
                      ("M_DIRainShaft", rain_shaft_material), ("M_DIRainbow", rainbow_material),
                      ("M_DIStars", stars_material), ("M_DIBolt", bolt_material), ("M_DIRainSprite", rain_material)):
         try:
-            made[name] = fn() is not None
+            m = fn()
+            made[name] = m is not None and compiles(m, name)
         except Exception as e:  # noqa: BLE001
             unreal.log_warning("[DeadIron] weather: %s failed: %s" % (name, e))
             made[name] = False

@@ -6,6 +6,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DIWorkMaps.h"
+#include "Workshop/DIWorkPaint.h"
 
 namespace DIWorkshopLook
 {
@@ -93,6 +94,9 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 			M->SetVectorParameterValue(TEXT("PrimerColor"), FLinearColor(float(Pr.R), float(Pr.G), float(Pr.B)));
 		}
 	}
+	// Its fine work mask, if it has one (DIWorkPaint), put back on the instances, with any layer the map
+	// has just filled taken all over it.
+	UDIWorkPaintSubsystem::Bind(C, Work);
 	// Its rust field, rust-through, chips and dents (Docs/Condition.md).
 	DIConditionLook::Apply(C, Kind, Part, F);
 }

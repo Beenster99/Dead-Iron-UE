@@ -17,8 +17,9 @@ first truck of a game is free), and it is what the shed's upgrades and the shop'
   there is a time to finish. Done early pays up to 20% more; past its time it pays less by the minute,
   down to half; past one and a half times its clock the work is lost and reputation with it.
 - **Tiers.** Five tiers of work. Each contract done adds reputation, and reputation opens the next tier.
-- **On screen.** The purse and what the team has on, each with its time left, at the top left. What is
-  paid or spent is said in the band of prompts above the hot bar.
+- **On screen.** What is paid or spent is said in the band of prompts above the hot bar. The top left
+  used to list the purse and what the team has on; the person had it taken off (2026-11-30: "please
+  remove the tiny notes in the top left corner except for FPS").
 - **Co-op.** The host holds the contracts; every player sees the same cards, clocks and purse.
 - **Saved** with the game.
 
@@ -34,7 +35,7 @@ the purse. The CB, the job director and encounters are other threads' stages.
 | `Fixed.h/.cpp` | A map's own cards (`ReadFixed`) and the board's prices (`Prices`, `PriceNow`) |
 
 Times are seconds of play on the book's own clock (`Book::Clock`, advanced by the host each frame and
-saved), not the weather's clock: a job takes as long to do whatever the day length, and the default
+saved), not the weather's clock: a job takes as long to do whatever the day length, and Dead Iron's
 30 minute day would make a three hour job under four minutes. Places
 are sim metres (x east, z south). Money is whole pounds.
 
@@ -53,7 +54,7 @@ A contract is done when **all its goals hold together**, checked by the world th
 
 | File | What |
 |---|---|
-| `types.json` | The 23 kinds of contract in five tiers: name, words, pay, `boardMinutes`, `workMinutes` (minutes of play). A poster starts an offer from a row with `FromType` |
+| `types.json` | The 23 kinds of contract in five tiers, with the diesel conversion and "Find what's wrong" (`diagnose`, Docs/Diagnosis.md D6): name, words, pay, `boardMinutes`, `workMinutes` (minutes of play). A poster starts an offer from a row with `FromType` |
 | `tuning.json` | Early bonus, late floor, when work is lost, reputation per tier, the reputation each tier opens at, how many the team may hold (4), the starting purse |
 | `prices.json` | What the board charges for each kind of vehicle and the crane; `firstFree` |
 | `estate_board.json` | The estate's own three cards: the recovery jobs of `Data/Recovery/estate_jobs.json` (bogged by the ford track, over the edge, dead below the high top), up whatever the reputation and until taken |

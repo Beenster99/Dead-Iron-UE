@@ -56,7 +56,7 @@ the quarry, the shieling, lochans, `Data/Director/landmarks.json`), the trees or
 direction and her height. Words: `Data/Radio/lines.json`. Numbers: `Data/Radio/radio.json`.
 
 `Radio/ADIRadioState` replicates the calls (the last 60), the live jobs and the team's pencil marks.
-`Radio/UDIRadioHands` (on every player controller) opens the map on **Map** (`EDIKey::Map`: M, D-pad down on foot)
+`Radio/UDIRadioHands` (on every player controller) opens the map on **Map** (`EDIKey::Map`: M, D-pad down on foot, no pad button in the seat)
 and sends Call back, Take a bearing, take it, and pencil marks to the host.
 
 ## The paper map and compass
@@ -94,10 +94,12 @@ baked to one texture set each, LODs at a half and a fifth, a z-fighting check) a
   to, clear of every cab control's reach and of the driver's view of them, on the passenger's side of the wheel and
   turned toward the driver. The Scout and the Wayfarer have no room under their dashes (their controls run all along
   them), so theirs hangs overhead from the screen's top rail, out of the driver's view ahead. Every machine hangs one
-  in each truck as she comes.
+  in each truck as she comes, shown (and used) once the team has bought the trucks' CB sets (Docs/Upgrades.md).
 
 If a model is missing the game says so in its log ("[DeadIron] radio: ... is missing") and puts up nothing in its
-place (nothing ships as a placeholder); the director's check fails at `director:cb-sets`.
+place (nothing ships as a placeholder); the director's check fails at `director:cb-sets`, saying which need is
+missing (the model, her kind in `Data/Radio/cab_sets.json`, or her cab seat). A dealt truck's set is hung as she is
+stood (not on the next second's round), and the check gives it 10 s before failing.
 
 ## Checks
 
@@ -110,4 +112,5 @@ place (nothing ships as a placeholder); the director's check fails at `director:
   wedge narrows and still holds her, the pay drops) and takes it over the air; the host walks out to her and she is
   found (her place goes on everyone's map); the guest pencils a cross and the host has it; a chance encounter is
   dealt, come upon and taken by stopping by her on foot; the director saves and loads the same. The director deals
-  nothing by itself while the check runs. Not yet in it: a bearing from a cab (the Sim checks cover the crossing).
+  nothing by itself while the check runs. If the host quits early the guest quits too (`director:guest-lost-host`),
+and the script gives the guest 90 s after the host has gone, so a failed run ends in minutes. Not yet in it: a bearing from a cab (the Sim checks cover the crossing).

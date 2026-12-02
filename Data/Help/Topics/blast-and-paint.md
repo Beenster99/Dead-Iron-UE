@@ -3,42 +3,65 @@ id: blast-and-paint
 title: Blasting, priming and painting
 section: The workshop
 order: 20
-keys: 8, 9, 0, Left mouse, E, Z, X, B, N
-keywords: grit, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, runs, dry spray, coverage, enamel, stays, saved, half done, co-op, friends, patches
+keys: 8, 9, 0, 1, G, Left mouse, Right mouse, Mouse wheel, E, Comma, Period, B, N
+keywords: fine, millimetre, detail, surface, cone, close, focus, blur, grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
 covers: Docs/Workshop.md
 ---
-Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Work on it on the truck or off it.
+Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Do it anywhere in the shed (or out of it): hold a part up in front of you and turn it in your hands, or work a big part where it stands.
+
+## Hold it up and turn it
+
+1. Pick the part up (**Left mouse** on it with empty hands).
+2. Take out the **sandblaster (8)**, the **primer gun (9)** or the **spray gun (0)**. The part comes up in front of you at eye level, its broadest side to you.
+3. Hold **Left mouse** and sweep the stream over it. It works exactly where it lands, in soft-edged strokes.
+4. Hold **Right mouse** and move the mouse to turn the part any way you like, to get at its back, edges and underneath. The **mouse wheel** brings it nearer or further.
+
+While you hold a part up the view closes in on it and the shed behind goes soft, as in a close-up. Look about to move the stream over the part: the part stays put. Turn right away and it comes round with you. Swap guns with 8, 9 and 0 while you hold it. **1** puts the gun away (you're carrying the part again; **1** again lets go), and **G** puts it down.
+
+Everyone playing with you sees the part in your hands, turned the way you have it, and the stream on it.
+
+## Big parts where they stand
+
+A cab, a chassis, a part still on the truck, or one too heavy to pick up: point the same gun at it where it is and sweep it the same way.
 
 ## The three guns
 
 | Key | Tool | What it does |
 |---|---|---|
-| **8** | Sandblaster | A powerful hand blaster: takes old paint and rust off back to bare steel in a pass or two. Works 20 to 60 cm off the part. |
-| **9** | Primer gun | Primes bare steel. |
-| **0** | Spray gun | Sprays the colour. **Z** and **X** change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
+| **8** | Sandblaster | A powerful hand blaster: takes old paint and rust off back to bare steel, stroke by stroke. Works from close in to about 1.8 m off the part. |
+| **9** | Primer gun | Primes bare steel flat grey. |
+| **0** | Spray gun | Sprays the colour. **,** and **.** (comma and full stop; **LB + D-pad left / right** on a pad) change colour, **B** the finish, **N** a lacquer or enamel coat instead. |
 
-Hold **Left mouse** and sweep across the part. When it is 90 % covered, **E** finishes the job, and it finishes by itself once nine tenths of the part is done.
+All three work the same way: no sweet spot to find, no runs, no dry spray. Each pass over a patch builds the coat up.
 
-## Grit, primer and paint run out
+- Each job **finishes by itself once 80 %** of the part is done: the rest comes with it, so the whole part is bare steel with no rust left, or evenly primed, or evenly painted. You don't need to chase the last corners.
+- **E** says "that'll do" a little before the mark, if you'd rather stop there: the whole part is done all the same, but it counts as a poorer job.
 
-Each gun uses up what is on the shed's shelf of supplies: blast grit, primer, a tin of the colour you
-picked, or the lacquer or enamel. The line under the tool's name shows how much is left. A bigger part
-takes more, and it comes off the shelf when the part is finished.
+## Primer and paint run out, grit never does
+
+The sandblaster never runs out: its grit is endless, so there is nothing to buy for it.
+
+The primer gun and the spray gun use up what is on the shed's shelf of supplies: primer, a tin of the
+colour you picked, or the lacquer or enamel. The line under the tool's name shows how much is left. A
+bigger part takes more, and it comes off the shelf when the part is finished.
 
 If there is too little for the part you point at, the gun says what is short and will not start. Order
-a bag or a tin in the parts book ([[shop]]). A new game starts with enough grit and primer for a door.
+a tin in the parts book ([[shop]]). A new game starts with none: buy your first tin of primer.
 
 ## The work stays where you did it
 
-Every patch you blast, prime or spray stays on the part, exactly where it went: put the gun down, pick up another tool, walk away and come back, and it is still there. Everyone playing with you sees the same patches, and anyone can carry on where you stopped. A part taken off the truck keeps its patches, and takes them back on with it.
+Every stroke you blast, prime or spray stays on the part, exactly where it went: put the gun down, pick up another tool, walk away and come back, and it is still there. Everyone playing with you sees the same strokes, and anyone can carry on where you stopped. A part taken off the truck keeps its strokes, and takes them back on with it.
 
-A blasted patch shows bright bare steel with the rust gone, primer shows flat grey, and fresh paint shows its colour over whatever was there before. Primer and paint over a patch you blast again are cut back to steel. The percentage while you work counts what was done before, by anyone.
+The work shows a millimetre at a time: the grit cuts a soft round spot that widens the further off you hold the nozzle, and the bright, finely peened steel comes up under the rust and flaking paint as you sweep. A blasted stroke shows bright bare steel. Where the stream only grazed it, the old paint is scoured pale, and steel blasted only lightly still has rust in its pits until you go over it again. A first light pass of primer or paint is a speckled mist with what's under showing through; keep going and it becomes a solid coat, wet and glossy as it goes on.  Primer and paint over a patch you blast again are cut back to steel. The percentage while you work counts what was done before, by anyone.
 
-## Good spraying
+## What comes off
 
-- Keep at the gun's sweet spot. Too close or too slow and the paint **runs**; too far and it lands as **dry spray**.
-- With the blaster, holding too long in one spot **pits** the metal.
+Spent grit, with the rust and old paint it took off, falls under the part as a fine red-brown dust on the floor, building up into a soft layer the longer you work. Priming and painting leave a fine speckle of overspray in the colour. Nobody needs to clear it up: a few minutes after you stop it settles and is gone.
+
+## Good to know
+
 - A clean blast leaves no rust in the pits. Bare steel left unprimed for 20 minutes starts to **flash-rust**.
-- Primer over a good blast keys better. Paint and primer won't go on over rust: blast it first.
+- Primer over a good blast keys better, and paint over good primer comes out better. Paint and primer won't go on over rust: blast it first.
+- There are no blast or paint rooms any more: the whole shed is your workshop.
 
 There are 16 spray colours, five finishes, clear and satin lacquer, and black and silver engine enamel.

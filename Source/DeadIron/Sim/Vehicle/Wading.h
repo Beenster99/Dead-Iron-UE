@@ -62,6 +62,13 @@ struct WaterTuning
 	{
 		double Ingest = 0.02;    // water into her fuel per s, per m her filler is under (at most 0.5 m counted)
 	} Fuel;
+	// Her exhaust's outlet under water with her engine stopped (stalled or switched off): water runs back
+	// up the pipe into her cylinders, this much (engine "water" fault) per s per m it is under, at most
+	// 1 m counted. Running, her exhaust blows it clear. A stack exhaust (a vehicle upgrade) lifts it.
+	struct
+	{
+		double Seep = 0.012;
+	} Exhaust;
 	double WadeShare = 0.8;      // Dead Iron CONFIG.access.wadeShare: the share of her intake's height that is a safe ford
 
 	// Per kind (Data/Sim/Vehicles/_water.json "kinds"): her body's floating slab where it differs from

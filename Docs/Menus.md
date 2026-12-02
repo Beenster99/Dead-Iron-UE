@@ -21,7 +21,8 @@ Owner: the front end thread ("Build front end menus and settings"). Copied acros
   - **Host Game**: Map, New Game, Load Game, Open my router (UPnP), Back. Friends join by address, friend
     code (with EOS) or from the network's list.
   - **Join Game**: IP address, Join, Friend code, Join with the code (with EOS), the games on this network, Back.
-  - **Make a Map** (Docs/MapBaker.md): Name, Place, Size, Distances, Seed, Bake (its progress while it runs, Stop
+  - **Make a Map** (Docs/MapBaker.md): Name, Place, Pick on a map (OpenStreetMap's Britain beside the panel: Size,
+    Distances, Zoom, Pick the middle of the view, Use this place, Back; UI/SDIMapPicker), Size, Distances, Seed, Bake (its progress while it runs, Stop
     baking), My maps (each: Play it solo, Export, Open the maps folder, Delete), Import a map (the .dimap files in
     Documents\Dead Iron maps), Help. Maps you made are in Start Solo's and Host Game's Map choice; friends who
     join fetch a hosted one from the host (Docs/MapBaker.md "Hosting").
@@ -56,7 +57,7 @@ where Torque Shed's layout has room for one.
   `/Game/Weather` and the sky's thunder: world; everything else: effects), so no other area's code changes.
 - **Gameplay** (the host's in co-op; joined players see them greyed): **Start date** (day, month, year,
   Reset to Dead Iron's 7 September 2026), **Start time** (a slider, quarter hours), **Day/night cycle**,
-  **Day length** (10 minutes to a real day; Dead Iron's is 30), **Weather**: Dead Iron's own dealing
+  **Day length** (10 minutes to a real day; the default is a real 24 hours, `DefaultDayMinutes`; Dead Iron's is 30; a settings file older than format 3 still on 30 takes the new default), **Weather**: Dead Iron's own dealing
   (changeable, settled, wet) or a sky held (dry, showers, steady rain, heavy rain, thunderstorm, fog). On the
   title they are the next new game's; in a game the host's change the weather at once (`ADIWeather::SetDateTime`,
   `SetTimeScale`, `SetWeatherNow` for a year, `SetDifficulty`), and it replicates to everyone as before.

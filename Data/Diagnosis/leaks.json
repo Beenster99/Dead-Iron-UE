@@ -1,0 +1,231 @@
+{
+ "symptoms": [],
+ "checks": [
+  {
+   "id": "drip-where",
+   "ask": "Look under her where the oil drops fall, standing and then with her running. Where do they come from?", "short": "Where do drops fall?",
+   "why": "Oil runs down and drops off the lowest point it reaches. Straight under the sump plug, off the engine and sump's edges, or from the bellhousing behind the engine each point to different leaks.",
+   "tool": "",
+   "where": "under",
+   "order": 205,
+   "needs": [
+    "engine"
+   ],
+   "answers": [
+    {
+     "id": "none",
+     "say": "No oil drops",
+     "ok": true
+    },
+    {
+     "id": "sump-plug",
+     "say": "Straight under the sump plug"
+    },
+    {
+     "id": "engine",
+     "say": "Off the engine or the sump's edges"
+    },
+    {
+     "id": "bellhousing",
+     "say": "From the bellhousing, behind the engine"
+    }
+   ]
+  },
+  {
+   "id": "highest-wet",
+   "ask": "Clean her engine with the degreaser (or wipe the wet parts with a rag), run her a minute or two, then look. What is the highest part that is wet with fresh, shiny oil?", "short": "Highest wet place?",
+   "why": "Oil only runs down, so the top of the fresh oil is where it comes out. Cleaning first takes away the old grime and runs from before, so only the leak's own oil shows.",
+   "tool": "degreaser",
+   "where": "engine",
+   "order": 210,
+   "needs": [
+    "slot:rockerCover"
+   ],
+   "answers": [
+    {
+     "id": "dry",
+     "say": "Nothing goes wet",
+     "ok": true
+    },
+    {
+     "id": "rocker-cover",
+     "say": "The rocker cover's edge, on top"
+    },
+    {
+     "id": "head-joint",
+     "say": "The joint between head and block"
+    },
+    {
+     "id": "oil-filter",
+     "say": "The oil filter"
+    },
+    {
+     "id": "sump",
+     "say": "The sump: its joint with the block, or its plug"
+    },
+    {
+     "id": "bellhousing",
+     "say": "Nothing on the engine: the bottom of the bellhousing"
+    }
+   ]
+  },
+  {
+   "id": "cap-sludge",
+   "ask": "With her cold, take the radiator cap off and look in the neck. What is there?", "short": "Sludge in the neck?",
+   "why": "Her water and her oil are kept apart by the head gasket. Where it has gone between them, oil gets into the water and churns into brown sludge under the cap.",
+   "tool": "",
+   "where": "radiator",
+   "order": 220,
+   "needs": [
+    "engine",
+    "slot:radiator"
+   ],
+   "answers": [
+    {
+     "id": "clean",
+     "say": "Clean water",
+     "ok": true
+    },
+    {
+     "id": "sludge",
+     "say": "Brown sludge, murky water"
+    }
+   ]
+  }
+ ],
+ "suspects": [
+  {
+   "fault": "oilLeak",
+   "symptoms": [
+    "on-the-floor"
+   ],
+   "part": "Her engine is one piece, its oil sealed in by gaskets all round. A weep anywhere on it drips oil under her and her level falls.",
+   "expect": {
+    "under": [
+     "oil",
+     "both"
+    ],
+    "drip-where": [
+     "engine"
+    ]
+   }
+  },
+  {
+   "fault": "sumpPlugLeak",
+   "symptoms": [
+    "on-the-floor"
+   ],
+   "part": "The sump plug lets the old oil out at an oil change. A copper washer under its head seals it; a loose plug or a flattened washer weeps.",
+   "expect": {
+    "under": [
+     "oil",
+     "both"
+    ],
+    "drip-where": [
+     "sump-plug"
+    ],
+    "highest-wet": [
+     "sump"
+    ]
+   }
+  },
+  {
+   "fault": "oilFilterLeak",
+   "symptoms": [
+    "on-the-floor"
+   ],
+   "part": "The oil filter cleans her oil as the pump pushes it round. A rubber seal on its rim seals it to the block, under pressure only while she runs.",
+   "expect": {
+    "under": [
+     "oil",
+     "both"
+    ],
+    "drip-where": [
+     "engine"
+    ],
+    "highest-wet": [
+     "oil-filter"
+    ]
+   }
+  },
+  {
+   "fault": "rockerCoverLeak",
+   "symptoms": [
+    "on-the-floor"
+   ],
+   "part": "The rocker cover keeps the oil the rockers splash about inside the top of her engine. A cork or rubber gasket seals it to the head.",
+   "expect": {
+    "under": [
+     "oil",
+     "both"
+    ],
+    "drip-where": [
+     "engine"
+    ],
+    "highest-wet": [
+     "rocker-cover"
+    ]
+   }
+  },
+  {
+   "fault": "sumpGasketLeak",
+   "symptoms": [
+    "on-the-floor"
+   ],
+   "part": "The sump is the pan under her engine that holds her oil. A gasket seals it to the block all the way round.",
+   "expect": {
+    "under": [
+     "oil",
+     "both"
+    ],
+    "drip-where": [
+     "engine"
+    ],
+    "highest-wet": [
+     "sump"
+    ]
+   }
+  },
+  {
+   "fault": "rearSealLeak",
+   "symptoms": [
+    "on-the-floor"
+   ],
+   "part": "The rear crankshaft seal keeps her oil in where the crankshaft comes out of the back of the engine to the flywheel and clutch. Oil past it soaks the clutch.",
+   "expect": {
+    "under": [
+     "oil",
+     "both"
+    ],
+    "drip-where": [
+     "bellhousing"
+    ],
+    "highest-wet": [
+     "bellhousing"
+    ]
+   }
+  },
+  {
+   "fault": "headGasketLeak",
+   "symptoms": [
+    "on-the-floor"
+   ],
+   "part": "The head gasket seals the head to the block: her fire, her water and her oil each in their own passages. Gone on its oil side, oil gets out at the joint and into her water.",
+   "expect": {
+    "under": [
+     "oil",
+     "both"
+    ],
+    "drip-where": [
+     "engine"
+    ],
+    "highest-wet": [
+     "head-joint"
+    ],
+    "cap-sludge": [
+     "sludge"
+    ]
+   }
+  }
+ ]
+}

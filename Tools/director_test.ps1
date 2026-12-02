@@ -39,7 +39,14 @@ $GuestArgs = $Pre + @("127.0.0.1?DIName=DirectorGuest", "-DIDirectorTest=guest",
 $GuestProc = Start-Process -FilePath $Exe -ArgumentList $GuestArgs -PassThru
 
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while ((-not $HostProc.HasExited -or -not $GuestProc.HasExited) -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 5 }
+# (Once the host has quit, the guest has a minute and a half to finish and quit too: it has nothing left to do.)
+$HostGone = $null
+while ((-not $HostProc.HasExited -or -not $GuestProc.HasExited) -and (Get-Date) -lt $Deadline)
+{
+	if ($HostProc.HasExited -and $HostGone -eq $null) { $HostGone = Get-Date }
+	if ($HostGone -ne $null -and (Get-Date) -gt $HostGone.AddSeconds(90)) { Write-Warning "The host quit 90 s ago; the guest hasn't"; break }
+	Start-Sleep -Seconds 5
+}
 foreach ($P in @($HostProc, $GuestProc)) { if (-not $P.HasExited) { Write-Warning "Killing $($P.Id) after $TimeoutMin min"; Stop-Process -Id $P.Id -Force } }
 
 $Ok = $true

@@ -1,4 +1,5 @@
 #include "Repair/DIRepairHands.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "CanvasItem.h"
 #include "Components/StaticMeshComponent.h"
@@ -16,6 +17,7 @@
 #include "Repair/DIRepairTruck.h"
 #include "Sim/Workshop/Finish.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
@@ -33,7 +35,7 @@ const FName RepairClaim(TEXT("repair"));
 const FName HammerTool(TEXT("hammer"));
 const FName RamTool(TEXT("ram"));
 const FName JackTool(TEXT("jack"));
-std::string Std(FName N) { return std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string Std(FName N) { return DIPartIds::Std(N); }
 int32 Percent(double V) { return FMath::RoundToInt(100.0 * FMath::Clamp(V, 0.0, 1.0)); }
 
 // Every place and shell of hers that can carry a finish.
@@ -273,6 +275,29 @@ void UDIRepairHands::Local(float Dt)
 	// The jack only works on her (a loose part goes in the press or under the ram).
 	if (bJack && Target.Loose.IsValid()) At = EAt::None;
 	if (Held && At == EAt::Press) At = EAt::PressLay;
+	// Looking at a dent's mark is looking at the dent: one on a panel's very edge (the top of a door frame)
+	// can sit where the look slips past the metal to what's behind. The mark nearest the look, within half
+	// its size of it and no further than the thing the look met, is the one you mean.
+	if (bHammer && At != EAt::Dent && At != EAt::Press && At != EAt::PressLay)
+	{
+		const FMark* Best = nullptr;
+		double BestGap = 0;
+		for (const FMark& M : Marks)
+		{
+			double Along = 0;
+			const double Gap = RayGap(Eye, Dir, M.At, Along);
+			if (Along <= 0 || Along > Reach || Along > AimDist + 20.0 || Gap > M.Radius * 0.5) continue;
+			if (!Best || Gap < BestGap) Best = &M, BestGap = Gap;
+		}
+		if (Best && Best->Of.IsSet() && HasDents(Best->Of.Finish()))
+		{
+			At = EAt::Dent;
+			Target = Best->Of;
+			HitWorld = Best->At;
+			AimDist = float(FMath::Max(1.0, FVector::DotProduct(Best->At - Eye, Dir)));
+			LookNote.Reset();
+		}
+	}
 	if (bHammer)
 	{
 		MarksWait -= Dt;
@@ -418,7 +443,7 @@ void UDIRepairHands::FindMarks()
 				if (T->GetOwner()) Trucks.Add(T->GetOwner());
 	Q.AddIgnoredActors(Trucks);
 	const DeadIronSim::V3 AimP = Target.IsSet() && At == EAt::Dent ? DIRepair::PartPoint(Target.Kind(), Target.Mesh(), HitWorld) : DeadIronSim::V3();
-	auto Add = [&](FName Kind, const UStaticMeshComponent* C, const FDIPartFinish& F, bool bAimedPart, const AActor* Ignore) {
+	auto Add = [&](FName Kind, const UStaticMeshComponent* C, const FDIPartFinish& F, bool bAimedPart, const AActor* Ignore, const DIRepair::FTarget& Of) {
 		if (!ADITruck::PartShown(C)) return;
 		const DeadIronWorkshop::PartFinish Sim = bAimedPart ? F.ToSim() : DeadIronWorkshop::PartFinish();
 		const int32 Aimed = bAimedPart ? DeadIronRepair::DentAt(Sim, AimP) : -1;
@@ -438,9 +463,11 @@ void UDIRepairHands::FindMarks()
 			if (W->LineTraceSingleByChannel(Hit, Eye, P - (P - Eye).GetSafeNormal() * 12.0, ECC_Visibility, Q2)) continue;
 			FMark M;
 			M.At = P;
-			M.Radius = FMath::Max(4.f, D.R * 100.f * 0.6f);
+			M.In = In.GetSafeNormal();
+			M.Radius = FMath::Max(5.f, D.R * 100.f * 0.85f);
 			M.Share = float(DeadIronRepair::DentShare(D.Depth));
 			M.bAimed = Aimed == I;
+			M.Of = Of;
 			Marks.Add(M);
 		}
 	};
@@ -453,13 +480,18 @@ void UDIRepairHands::FindMarks()
 			{
 				const FDIPartFinish* F = T->IsGone(P) ? nullptr : T->FinishOf(P);
 				if (!HasDents(F)) continue;
-				Add(T->Kind(), T->MeshOf(P), *F, Target.Truck.Get() == T && Target.Part == P, nullptr);
+				DIRepair::FTarget Of;
+				Of.Truck = const_cast<UDITeardownComponent*>(T);
+				Of.Part = P;
+				Add(T->Kind(), T->MeshOf(P), *F, Target.Truck.Get() == T && Target.Part == P, nullptr, Of);
 			}
 		}
 	for (TActorIterator<ADILoosePart> It(W); It; ++It)
 	{
 		if (FVector::DistSquared(It->GetActorLocation(), Eye) > FMath::Square(MarkReach + 200.0) || !HasDents(&It->Finish())) continue;
-		Add(It->Kind(), It->MeshComponent(), It->Finish(), Target.Loose.Get() == *It, *It);
+		DIRepair::FTarget Of;
+		Of.Loose = *It;
+		Add(It->Kind(), It->MeshComponent(), It->Finish(), Target.Loose.Get() == *It, *It, Of);
 	}
 }
 
@@ -467,36 +499,50 @@ void UDIRepairHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	APlayerController* PC = LocalPC();
 	if (!Hud || !Canvas || !PC || Hud->PlayerOwner != PC) return;
-	// The hammer's marks: a soft disc on each dent, warm where it's deep, yellow where it's nearly out.
-	if (Marks.Num() > 0 && PC->PlayerCameraManager)
+	// The hammer's marks: contour lines on the metal round each dent, like a map's. Green round its edge,
+	// orange inside that while it is still worth taking out, red at the middle while it is deep. As a dent
+	// comes out its red ring goes, then its orange, until only the green is left; then it is gone. The one
+	// you're aimed at is drawn bolder. (On the HUD, not on the paint: nothing to z-fight.)
+	if (Marks.Num() > 0)
 	{
-		const FVector Right = PC->PlayerCameraManager->GetCameraRotation().Quaternion().GetRightVector();
-		const FLinearColor Shallow(1.f, 0.82f, 0.29f), Deep(1.f, 0.29f, 0.11f);
+		struct FRing { float Size; float From; FLinearColor Colour; };
+		static const FRing Rings[] = {
+			{1.00f, 0.00f, FLinearColor(0.20f, 0.90f, 0.25f)},   // green: the dent's edge, shown while there is any dent
+			{0.66f, 0.25f, FLinearColor(1.00f, 0.55f, 0.08f)},   // orange: a quarter of a deep dent and more
+			{0.33f, 0.55f, FLinearColor(0.95f, 0.10f, 0.06f)},   // red: over half a deep dent
+		};
+		constexpr int32 Segs = 24;
 		for (const FMark& M : Marks)
 		{
-			const FVector S = Canvas->Project(M.At);
-			if (S.Z <= 0.0) continue;
-			const FVector E = Canvas->Project(M.At + Right * M.Radius);
-			const float R = FMath::Clamp(float(FVector2D(E.X - S.X, E.Y - S.Y).Size()), 4.f, 260.f);
-			FLinearColor C = FMath::Lerp(Shallow, Deep, FMath::Clamp(M.Share * 1.6f, 0.f, 1.f));
-			C.A = M.bAimed ? 0.34f : 0.2f;
-			FCanvasNGonItem Disc(FVector2D(S.X, S.Y), FVector2D(R, R), 28, C);
-			Disc.BlendMode = SE_BLEND_Translucent;
-			Canvas->DrawItem(Disc);
-			// Its rim, and a dot in its middle.
-			C.A = M.bAimed ? 0.95f : 0.6f;
-			for (int32 K = 0; K < 28; ++K)
+			if (Canvas->Project(M.At).Z <= 0.0) continue;
+			// Two ways across the panel there, square to the way the dent goes in.
+			FVector U, V;
+			M.In.FindBestAxisVectors(U, V);
+			for (const FRing& Ring : Rings)
 			{
-				const float A0 = 2.f * PI * K / 28.f, A1 = 2.f * PI * (K + 1) / 28.f;
-				FCanvasLineItem L(FVector2D(S.X + R * FMath::Cos(A0), S.Y + R * FMath::Sin(A0)), FVector2D(S.X + R * FMath::Cos(A1), S.Y + R * FMath::Sin(A1)));
-				L.SetColor(C);
-				L.LineThickness = M.bAimed ? 2.f : 1.f;
-				L.BlendMode = SE_BLEND_Translucent;
-				Canvas->DrawItem(L);
+				if (M.Share < Ring.From) continue;
+				const float R = M.Radius * Ring.Size;
+				FVector2D Pts[Segs];
+				bool bSeen = true;
+				for (int32 K = 0; K < Segs && bSeen; ++K)
+				{
+					const float A = 2.f * PI * K / Segs;
+					const FVector S = Canvas->Project(M.At + (U * FMath::Cos(A) + V * FMath::Sin(A)) * R);
+					bSeen = S.Z > 0.0;
+					Pts[K] = FVector2D(S.X, S.Y);
+				}
+				if (!bSeen) continue;
+				FLinearColor C = Ring.Colour;
+				C.A = M.bAimed ? 1.f : 0.75f;
+				for (int32 K = 0; K < Segs; ++K)
+				{
+					FCanvasLineItem L(Pts[K], Pts[(K + 1) % Segs]);
+					L.SetColor(C);
+					L.LineThickness = M.bAimed ? 3.f : 2.f;
+					L.BlendMode = SE_BLEND_Translucent;
+					Canvas->DrawItem(L);
+				}
 			}
-			FCanvasNGonItem Dot(FVector2D(S.X, S.Y), FVector2D(3.f, 3.f), 10, C);
-			Dot.BlendMode = SE_BLEND_Translucent;
-			Canvas->DrawItem(Dot);
 		}
 	}
 	// What you're at, and what was said back: the band above the hot bar (UI/DIPrompts.h).
@@ -530,8 +576,10 @@ void UDIRepairHands::ServerTap_Implementation(UDITeardownComponent* T, FName Par
 	if (!Tg.IsSet() || !Mesh || !HostNearTo(Mesh->Bounds.Origin)) return;
 	const DeadIronSim::V3 P(AtCm.X / 100.0, AtCm.Y / 100.0, AtCm.Z / 100.0);
 	DeadIronRepair::TapResult R;
+	// (The shed's panel beating kit: every tap takes twice as much near it. Upgrades/, Docs/Upgrades.md.)
+	const double Kit2 = UDIUpgradeSubsystem::Boost(this, TEXT("dent"), Mesh->Bounds.Origin);
 	DIRepair::HostEdit(Tg, [&](DeadIronWorkshop::PartFinish& F) {
-		R = DeadIronRepair::Tap(F, P, FMath::Clamp(double(Strength), 0.0, Most));
+		R = DeadIronRepair::Tap(F, P, FMath::Clamp(double(Strength), 0.0, Most) * Kit2);
 		return R.Took > 0;
 	});
 	const FVector Where = DIRepair::WorldOf(Tg.Kind(), Mesh, P);

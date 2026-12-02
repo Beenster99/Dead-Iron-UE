@@ -50,6 +50,8 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'Data', 'Vehicles'))
     ap.add_argument('--sounds-out', default=os.path.join(ROOT, 'Data', 'Sounds', 'DeadIron'))
     ap.add_argument('--any-commit', action='store_true', help='run on a checkout that is not at the pinned commit')
+    ap.add_argument('--trace', help="also write <kind>.trace.json here: the line of Dead Iron's src/view/truck/*.ts "
+                    'that drew each triangle (for Tools/vehicles/find_baked_copies.py)')
     a = ap.parse_args()
     di = os.path.abspath(a.dead_iron)
     head = subprocess.run(['git', '-C', di, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
@@ -64,12 +66,17 @@ def main():
         shutil.rmtree(tmp)
     shutil.copytree(os.path.join(HERE, 'exporter'), tmp)
     with open(os.path.join(tmp, 'vitest.config.ts'), 'w') as fh:
+        # (Real hooks and eyes swapped in for Dead Iron's cheap ones as its code loads: exporter/transform.ts.)
         fh.write("import { defineConfig } from 'vitest/config';\n"
-                 "export default defineConfig({ test: { include: ['tools/.ue-export/**/*.test.ts'], environment: 'node', testTimeout: 600000 } });\n")
+                 "import { hooksPlugin } from './transform';\n"
+                 "export default defineConfig({ plugins: [hooksPlugin()], test: { include: ['tools/.ue-export/**/*.test.ts'], environment: 'node', testTimeout: 600000 } });\n")
     for k in kinds:
         if os.path.isdir(os.path.join(out, k)):
             shutil.rmtree(os.path.join(out, k))
     env = dict(os.environ, DI_UE_OUT=out, DI_UE_KINDS=','.join(kinds), DI_UE_AUDIO_OUT=os.path.join(os.path.abspath(a.sounds_out), 'dead_iron_audio_config.json'))
+    if a.trace:
+        os.makedirs(a.trace, exist_ok=True)
+        env['DI_TRACE_OUT'] = os.path.abspath(a.trace)
     npx = 'npx.cmd' if os.name == 'nt' else 'npx'
     try:
         r = subprocess.run([npx, 'vitest', 'run', '--config', 'tools/.ue-export/vitest.config.ts', '--disable-console-intercept'], cwd=di, env=env, capture_output=True, text=True)
@@ -88,6 +95,12 @@ def main():
     # shafts, as parts that come off (Dead Iron never takes them off).
     subprocess.run([sys.executable, os.path.join(HERE, 'ancillaries.py'), '--out', out], check=True)
     subprocess.run([sys.executable, os.path.join(HERE, 'running_gear.py'), '--out', out], check=True)
+    # Her filler caps are Unreal's own (Fix/DIFillerLook): the copies Dead Iron drew into her fixtures taken out.
+    subprocess.run([sys.executable, os.path.join(HERE, 'baked_parts.py'), '--out', out], check=True)
+    # Her mirrors: Blender models of their own, bolted on (Tools/vehicles/blender/mirrors.py, mirrors.py).
+    subprocess.run([sys.executable, os.path.join(HERE, 'mirrors.py'), '--out', out], check=True)
+    # Each kind's fitting points, and the vehicle upgrades her points take as add-on places (Docs/VehicleUpgrades.md).
+    subprocess.run([sys.executable, os.path.join(HERE, '..', 'vehicle_upgrades', 'upgrades.py'), '--out', out], check=True)
     # The index: every kind there is now (not only those just made), and the surface tags.
     SURFACES = json.load(open(os.path.join(out, 'surfaces.json')))
     os.remove(os.path.join(out, 'surfaces.json'))

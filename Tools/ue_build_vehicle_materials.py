@@ -34,6 +34,9 @@ HERE = os.path.join(PROJECT, "Tools", "vehicle_look")
 import sys  # noqa: E402
 sys.path.insert(0, os.path.join(PROJECT, "Tools", "wet"))
 import wet_nodes  # noqa: E402
+# Oil on her engine's pieces, fresh and grime (Docs/OilLeaks.md), over the water's marks.
+sys.path.insert(0, os.path.join(PROJECT, "Tools", "oil"))
+import oil_nodes  # noqa: E402
 DATA = os.path.join(PROJECT, "Data", "Vehicles")
 MAT_DIR = "/Game/Vehicles/Materials"
 INST_DIR = MAT_DIR + "/Bare"
@@ -41,7 +44,9 @@ INST_DIR = MAT_DIR + "/Bare"
 # The bare kinds, in bare.hlsl's order.
 KINDS = ["Steel", "BlackMetal", "Brass", "Rubber", "Canvas", "Wood", "Glass", "Lens"]
 TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass", "rubber": "Rubber",
-            "canvas": "Canvas", "wood": "Wood", "glass": "Glass"}
+            "canvas": "Canvas", "wood": "Wood", "glass": "Glass",
+            # A spark plug's porcelain (Tools/vehicles/plugs.py): the rubber's material in its own white.
+            "ceramic": "Rubber"}
 # Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
 # glass is two sided, so you look through two faces of it). 0.35 x 0.3 = about 0.1 a face.
 GLASS_ALPHA = 0.3
@@ -90,14 +95,35 @@ def read(name):
         return f.read()
 
 
+def emptied(m):
+    """True if the material has no expressions left. (UE 5.8 can leave nodes behind when a graph is
+    emptied in place: on material functions it leaves FunctionInputs, which broke the estate ground.)"""
+    try:
+        return mel.get_num_material_expressions(m) == 0
+    except Exception:
+        return True
+
+
+def compiles(m):
+    """Whether the material compiled: a failed one draws the default checker in the game."""
+    try:
+        st = mel.get_statistics(m)
+        return st.get_editor_property("num_pixel_shader_instructions") > 0
+    except Exception:
+        return True
+
+
 def material(name):
-    """The material at MAT_DIR/name, emptied for rebuilding (or new)."""
+    """The material at MAT_DIR/name, emptied for rebuilding (or new). If emptying leaves anything behind,
+    it is deleted and made afresh (the instances are re-parented by instance() on every run)."""
     path = MAT_DIR + "/" + name
     if eal.does_asset_exist(path):
         m = unreal.load_asset(path)
         if isinstance(m, unreal.Material):
             mel.delete_all_material_expressions(m)
-            return m
+            if emptied(m):
+                return m
+            warn("%s: emptying left %d nodes behind; making it afresh" % (name, mel.get_num_material_expressions(m)))
         eal.delete_asset(path)
     return asset_tools.create_asset(name, MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
 
@@ -221,9 +247,12 @@ def bare_material(kind):
     look, bent, glow = outs
     # The water's marks over the look (wet line, rain, caked mud), before it goes to the pins.
     look, metal = wet.apply(look, mask(m, -1000, 550, bent, False, False, False, True), wet_nodes.POROUS.get(kind, 0.5))
+    if not glass:
+        look, metal = oil_nodes.apply(m, -1000, 2400, look, metal)
     mel.connect_material_property(mask(m, -900, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -900, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
-    n = transform(m, -700, 450, mask(m, -900, 450, bent, True, True, True, False), "LOCAL", "WORLD")
+    # The mud's relief and its flat face over the surface's own detail (Tools/mud/mud_look.hlsl), then to the world.
+    n = transform(m, -700, 450, wet.bend(mask(m, -900, 450, bent, True, True, True, False)), "LOCAL", "WORLD")
     mel.connect_material_property(n, "", M.MP_NORMAL)
     mel.connect_material_property(metal, "", M.MP_METALLIC)
     if kind in ("Lens", "Glass"):
@@ -234,6 +263,8 @@ def bare_material(kind):
         tyre_squash(m)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
+    if not compiles(m):
+        raise RuntimeError("doesn't compile (see LogMaterial / LogShaderCompilers above)")
     return m
 
 
@@ -329,7 +360,16 @@ def dress_all(parents):
         manifest = json.load(open(os.path.join(folder, "vehicle.json")))
         base = "/Game/Vehicles/%s/SM_%s_" % (title(kind), title(kind))
         jobs = [(base + p["id"], os.path.join(folder, p["file"])) for p in manifest["parts"]]
+        # The cab's levers are meshes of their own (SM_<Kind>_lever_<id>, Docs/Dash.md): dress them too.
+        jobs += [(base + l["mesh"], os.path.join(folder, l["file"])) for l in manifest.get("levers", [])]
+        # Upgrades that ride her wheels have a copy for each other wheel (SM_<Kind>_upg_<id>_w<n>, vehicle.json
+        # onWheels): 0.6.0 drew 36 of them with no material.
+        jobs += [(base + r["mesh"], os.path.join(folder, r["file"])) for p in manifest["parts"] for r in p.get("onWheels", [])]
+        # A crane's or legs' moving pieces (vehicle.json "moving": column, boom, stage<n>, head, legL, footL...):
+        # 0.7.0's first run left 178 of their slots with no material.
+        jobs += [(base + r["mesh"], os.path.join(folder, r["file"])) for p in manifest["parts"] for r in p.get("moving", []) if "mesh" in r and "file" in r]
         jobs.append((base + "Assembled", os.path.join(folder, "%s_assembled.glb" % kind)))
+        jobs = list(dict.fromkeys(jobs))
         for path, glb in jobs:
             if not os.path.exists(glb):
                 continue
@@ -357,6 +397,8 @@ def build():
     paint = unreal.load_asset(PAINT) if eal.does_asset_exist(PAINT) else None
     if isinstance(paint, unreal.Material):
         parents["Paint"] = paint
+        if not compiles(paint):
+            unreal.log_error("[DeadIron] vehicle look: M_DIVehiclePaint doesn't compile: the paint will draw as the default checker")
     else:
         warn("no %s (run Tools/ue_build_workshop.py first): the paint slots are left as they were" % PAINT)
     meshes, slots = dress_all(parents)

@@ -1,0 +1,637 @@
+{
+ "about": "What the thing you look at is, said in the prompt box (Docs/Look.md, Sim/Look/Describe). Hand-edited. Keys: prop:<shed prop> (Data/Shed/placed.json), kit:<item> (Data/Kit/items.json), kind:<vehicle kind>, class:<actor class without its prefix>. A truck's parts are said from her parts register, and a shed upgrade without its own entry from Data/Upgrades/upgrades.json. Keep each about to one short line (96 characters at most; SimTest/Look checks).",
+ "things": {
+  "kit:trackLink": {
+   "name": "Track link and pin",
+   "about": "A new cast link for a tank's track, its pin with it: joins a parted track"
+  },
+  "kit:tensioner": {
+   "name": "Track tensioner",
+   "about": "A new grease ram for a track's idler: holds a slack track tight"
+  },
+  "kit:sprocketRing": {
+   "name": "Sprocket ring",
+   "about": "A new toothed ring for a tank's drive sprocket, carried by its lifting bar"
+  },
+  "kit:shearPin": {
+   "name": "Winch shear pins",
+   "about": "Brass pins that join a winch's drive to its drum, and shear before it breaks"
+  },
+  "kit:winchClutch": {
+   "name": "Winch safety clutch",
+   "about": "A new friction plate pack for a winch that slips round early"
+  },
+  "kit:winchCable": {
+   "name": "Winch cable",
+   "about": "A spool of new steel wire rope for a frayed winch cable"
+  },
+  "kit:winchSolenoid": {
+   "name": "Winch solenoid pack",
+   "about": "Switches an electric winch's motor: a new one for a winch whose motor never turns"
+  },
+  "kit:ptoSelector": {
+   "name": "PTO selector fork",
+   "about": "Engages the power take-off that drives her winch"
+  },
+  "kit:ramSeals": {
+   "name": "Crane ram seal kit",
+   "about": "New seals for a crane's ram that lets its boom creep down"
+  },
+  "kit:cranePump": {
+   "name": "Crane hydraulic pump",
+   "about": "A new gear pump for a crane that whines and won't lift"
+  },
+  "kit:legValve": {
+   "name": "Leg control valve",
+   "about": "A new valve for stabiliser legs that won't come down"
+  },
+  "kit:trailerPlug": {
+   "name": "Seven-pin trailer plug",
+   "about": "A new lighting plug for a trailer whose lamps stay dark"
+  },
+  "kit:towEye": {
+   "name": "Towing eye",
+   "about": "A new forged eye for a trailer's drawbar that clunks"
+  },
+  "kit:airCoupling": {
+   "name": "Air line palm coupling",
+   "about": "A new coupling for a compressor's air line that hisses"
+  },
+  "kit:kitFuse": {
+   "name": "In-line fuse holder",
+   "about": "A new fuse holder for a lamp kit that stays dark"
+  },
+  "kit:plate": {
+   "name": "Steel plate",
+   "about": "30 x 30 cm of sheet steel: point it at a rust hole and it is cut to fit"
+  },
+  "kind:ranger": {
+   "name": "Ranger",
+   "about": "Ex-army 4x4 cargo truck, the first truck: tough, slow and easy to fix"
+  },
+  "kind:surveyor": {
+   "name": "Surveyor",
+   "about": "Six-wheeled Ranger with a jib for lifting"
+  },
+  "kind:carrier": {
+   "name": "Lomond Carrier",
+   "about": "Six-wheeled lorry with a flat deck and ramps, for carrying trucks"
+  },
+  "kind:drover": {
+   "name": "Wetherby Drover",
+   "about": "Six-wheeled forward-control wrecker with a crane, for recoveries"
+  },
+  "kind:scout": {
+   "name": "Lochaber Scout",
+   "about": "Short-wheelbase utility 4x4: light, quick and nimble"
+  },
+  "kind:wayfarer": {
+   "name": "Kintail Wayfarer",
+   "about": "Four-door wagon with a V8 diesel"
+  },
+  "kind:colossus": {
+   "name": "Strathmore Colossus",
+   "about": "Ballast tractor for the heaviest pulls"
+  },
+  "kind:sixty": {
+   "name": "Cromarty Sixty",
+   "about": "Drawbar low trailer for moving heavy machines"
+  },
+  "kind:thane": {
+   "name": "Torridon Thane",
+   "about": "Tracked tank: steered by its two levers"
+  },
+  "kind:boxtrailer": {
+   "name": "Box trailer",
+   "about": "Small two-wheeled trailer: hitch it to a truck's tow ball"
+  },
+  "kit:spanner": {
+   "name": "Torque wrench",
+   "about": "Undoes and does up bolts; set the torque for the job"
+  },
+  "kit:screwdriver": {
+   "name": "Screwdriver",
+   "about": "Takes out the screws on panels and small fittings"
+  },
+  "kit:jack": {
+   "name": "Jack",
+   "about": "Lifts a corner of a truck off the ground"
+  },
+  "kit:blaster": {
+   "name": "Sandblaster",
+   "about": "Blasts a part back to bare metal, anywhere in the shed"
+  },
+  "kit:primerGun": {
+   "name": "Primer gun",
+   "about": "Sprays primer onto bare metal, ready for paint"
+  },
+  "kit:sprayGun": {
+   "name": "Spray gun",
+   "about": "Sprays a part in colour, anywhere in the shed"
+  },
+  "kit:filler": {
+   "name": "Body filler",
+   "about": "Fills dents and holes before painting"
+  },
+  "kit:hammer": {
+   "name": "Body hammer",
+   "about": "Knocks dents back out of panels"
+  },
+  "kit:ram": {
+   "name": "Portable ram",
+   "about": "Pushes bent parts and frames back into line"
+  },
+  "kit:multimeter": {
+   "name": "Multimeter",
+   "about": "Tests batteries, wiring and charging"
+  },
+  "kit:oilcan": {
+   "name": "Penetrating oil",
+   "about": "Frees seized and rusted bolts"
+  },
+  "kit:pump": {
+   "name": "Foot pump",
+   "about": "Pumps up a flat or soft tyre"
+  },
+  "kit:dispersant": {
+   "name": "Water dispersant",
+   "about": "Dries out wet electrics after a wade"
+  },
+  "kit:rag": {
+   "name": "Rag",
+   "about": "Wipes the oil off a part, to see where fresh oil comes back"
+  },
+  "kit:degreaser": {
+   "name": "Engine degreaser",
+   "about": "Cleans all the oil and grime off her engine at once"
+  },
+  "kit:copperWasher": {
+   "name": "Copper washer",
+   "about": "A new seal for her sump plug, fitted as the plug goes back in"
+  },
+  "kit:rockerGasket": {
+   "name": "Rocker cover gasket",
+   "about": "A new gasket under her rocker cover, fitted as the cover goes back on"
+  },
+  "kit:sumpGasket": {
+   "name": "Sump gasket",
+   "about": "A new gasket between her sump and block, fitted as the sump goes back on"
+  },
+  "kit:headGasketSet": {
+   "name": "Head gasket set",
+   "about": "A new head gasket and its seals, fitted as her head goes back on"
+  },
+  "kit:torch": {
+   "name": "Torch",
+   "about": "Lights up what you look at in the dark"
+  },
+  "kit:oilGauge": {
+   "name": "Test oil gauge",
+   "about": "Reads her real oil pressure, held on her oil pump, filter or relief valve"
+  },
+  "kit:sparkTester": {
+   "name": "Spark tester",
+   "about": "Shows a strong, weak or missing spark, held on a plug lead or her coil"
+  },
+  "kit:timingLight": {
+   "name": "Timing light",
+   "about": "Shows whether her ignition timing is on the mark, held on her distributor"
+  },
+  "kit:feelerGauges": {
+   "name": "Feeler gauges",
+   "about": "Checks her points' gap and whether they're burnt"
+  },
+  "kit:compressionTester": {
+   "name": "Compression tester",
+   "about": "Reads how well her cylinders hold their squeeze, held on her cylinder head"
+  },
+  "kit:listeningRod": {
+   "name": "Listening rod",
+   "about": "Brings a knock, a tap or a whine to your ear, held on her block, head or water pump"
+  },
+  "kit:thermometer": {
+   "name": "Thermometer",
+   "about": "Reads how hot her hoses, thermostat and radiator are"
+  },
+  "kit:jerry": {
+   "name": "Jerry can of diesel",
+   "about": "Fuel to fill a truck's tank"
+  },
+  "kit:water": {
+   "name": "Big bottle of water",
+   "about": "Tops up a radiator"
+  },
+  "kit:engineOil": {
+   "name": "Can of engine oil",
+   "about": "Tops up an engine's oil"
+  },
+  "kit:gearOil": {
+   "name": "Bottle of gear oil",
+   "about": "Tops up a gearbox or a rear axle at its level plug"
+  },
+  "kit:brakeFluid": {
+   "name": "Bottle of brake fluid",
+   "about": "Tops up the brake fluid reservoir; bleeding the brakes uses it"
+  },
+  "kit:drainTub": {
+   "name": "Drain tub",
+   "about": "Slid under a sump plug or radiator tap, catches the old oil or coolant as it drains"
+  },
+  "kit:wasteDrum": {
+   "name": "Waste oil drum",
+   "about": "Tip full drain tubs into its funnel; the parts van takes the waste from the delivery spot"
+  },
+  "kit:fuelCap": {
+   "name": "Tank's filler cap",
+   "about": "Screws on her fuel tank's filler; off to fill her"
+  },
+  "kit:radCap": {
+   "name": "Radiator cap",
+   "about": "Screws on her radiator's neck; off to top up her water"
+  },
+  "kit:oilCap": {
+   "name": "Oil filler cap",
+   "about": "Screws on her engine's oil filler; off to top up her oil"
+  },
+  "kit:booster": {
+   "name": "Booster pack",
+   "about": "Jump-starts a truck with a flat battery"
+  },
+  "kit:batteries": {
+   "name": "Charged batteries",
+   "about": "A fresh pair to swap in for flat ones"
+  },
+  "kit:plank": {
+   "name": "Plank",
+   "about": "Goes under a wheel for grip in mud or over a ditch"
+  },
+  "kit:shovel": {
+   "name": "Shovel",
+   "about": "Digs a stuck truck out of mud and snow"
+  },
+  "kit:strap": {
+   "name": "Tree strap and block",
+   "about": "Anchors a winch line round a tree, or doubles its pull"
+  },
+  "kit:clipboard": {
+   "name": "Clipboard",
+   "about": "The fault-finding board's clipboard: take it to a truck and her job card goes with you"
+  },
+  "kit:hoistRemote": {
+   "name": "Hoist remote",
+   "about": "Works the shed's overhead hoist; hangs in its cradle"
+  },
+  "kit:kineticRope": {
+   "name": "Kinetic rope",
+   "about": "Stretchy tow rope for snatching a stuck truck free"
+  },
+  "prop:Barrel_01": {
+   "name": "Oil drum",
+   "about": "A steel drum of oil"
+  },
+  "prop:Barrel_02": {
+   "name": "Oil drum",
+   "about": "A steel drum of oil"
+  },
+  "prop:barrel_03": {
+   "name": "Oil drum",
+   "about": "A steel drum of oil"
+  },
+  "prop:creeper": {
+   "name": "Creeper",
+   "about": "A low board on castors: lie on it and slide about under a truck"
+  },
+  "prop:axle_stand": {
+   "name": "Axle stand",
+   "about": "Holds a raised truck up safely: set it under her, then let her down"
+  },
+  "prop:barrel_stove": {
+   "name": "Barrel stove",
+   "about": "Wood burner made from an old drum: keeps the shed warm"
+  },
+  "prop:battery_charger": {
+   "name": "Battery charger",
+   "about": "Charges flat batteries back up"
+  },
+  "prop:bench_vice_01": {
+   "name": "Bench vice",
+   "about": "Holds a part steady on the bench"
+  },
+  "prop:bin_metal": {
+   "name": "Metal bin",
+   "about": "For scrap and rubbish"
+  },
+  "prop:body_press": {
+   "name": "Bench press",
+   "about": "Presses bent parts straight: carry a part to it to lay it in"
+  },
+  "prop:cardboard_box_01": {
+   "name": "Cardboard box",
+   "about": "Odds and ends in a box"
+  },
+  "prop:cement_bag": {
+   "name": "Bag of cement",
+   "about": "For patching the floor"
+  },
+  "prop:crowbar_01": {
+   "name": "Crowbar",
+   "about": "For prising things apart"
+  },
+  "prop:engine_stand": {
+   "name": "Engine stand",
+   "about": "Holds an engine off the floor while you work on it: push it about"
+  },
+  "prop:fuel_tank": {
+   "name": "Fuel tank",
+   "about": "The shed's own diesel"
+  },
+  "prop:garden_hose_wall_mounted_01": {
+   "name": "Hose",
+   "about": "Water for washing down trucks"
+  },
+  "prop:gutter_and_butt": {
+   "name": "Water butt",
+   "about": "Rainwater off the roof"
+  },
+  "prop:hanging_industrial_lamp": {
+   "name": "Shed lamp",
+   "about": "Lights the shed; the light switch works it"
+  },
+  "prop:shed_pendant": {
+   "name": "Shed lamp",
+   "about": "Lights the shed; the light switch works it"
+  },
+  "prop:hoist_cradle": {
+   "name": "Hoist remote cradle",
+   "about": "Where the overhead hoist's remote hangs"
+  },
+  "prop:ladder_sectioned_01": {
+   "name": "Ladder",
+   "about": "For getting up high"
+  },
+  "prop:light_switch": {
+   "name": "Light switch",
+   "about": "Switches the shed lights on and off"
+  },
+  "prop:lubricant_spray": {
+   "name": "Lubricant spray",
+   "about": "Eases stiff hinges and catches"
+  },
+  "prop:metal_jerrycan": {
+   "name": "Jerry can",
+   "about": "A steel can for fuel"
+  },
+  "prop:metal_jerrycan_green": {
+   "name": "Jerry can",
+   "about": "A green steel can for fuel"
+  },
+  "prop:metal_tool_chest": {
+   "name": "Tool chest",
+   "about": "Rolling chest of tools: push it where you need it"
+  },
+  "prop:metal_toolbox": {
+   "name": "Toolbox",
+   "about": "A box of hand tools"
+  },
+  "prop:mounted_fluorescent_lights": {
+   "name": "Strip lights",
+   "about": "Fluorescent lights under the roof; the light switch works them"
+  },
+  "prop:multi_cleaner_5_litre": {
+   "name": "Cleaner",
+   "about": "Five litres of degreaser"
+  },
+  "prop:fault_board": {
+   "name": "Fault-finding board",
+   "about": "The whiteboard that walks you through what's wrong with the truck in the bay it points at"
+  },
+  "prop:noticeboard": {
+   "name": "Noticeboard",
+   "about": "Work cards, and the trucks you can start in"
+  },
+  "prop:oil_tin": {
+   "name": "Oil tin",
+   "about": "A tin of oil"
+  },
+  "prop:old_drill_press": {
+   "name": "Drill press",
+   "about": "For drilling parts on the bench"
+  },
+  "prop:old_military_compressor": {
+   "name": "Compressor",
+   "about": "Compressed air for the workshop's tools"
+  },
+  "prop:old_tyre": {
+   "name": "Old tyre",
+   "about": "A worn-out tyre"
+  },
+  "prop:manual_shelf": {
+   "name": "Manual shelf",
+   "about": "A workshop manual for every vehicle"
+  },
+  "prop:manual_book": {
+   "name": "Workshop manual",
+   "about": "One vehicle's book: how to take every part off, mend it and put it back"
+  },
+  "prop:order_book": {
+   "name": "Order book",
+   "about": "Shed upgrades to buy, and reports"
+  },
+  "prop:parts_book": {
+   "name": "Parts book",
+   "about": "Parts, supplies and trucks to order"
+  },
+  "prop:pegboard_tools": {
+   "name": "Pegboard",
+   "about": "Hand tools hung on the wall"
+  },
+  "prop:plastic_broom": {
+   "name": "Broom",
+   "about": "For sweeping the floor"
+  },
+  "prop:plastic_crate_01": {
+   "name": "Plastic crate",
+   "about": "A crate of odds and ends"
+  },
+  "prop:plastic_jerrycan": {
+   "name": "Plastic jerry can",
+   "about": "A can for water or fuel"
+  },
+  "prop:small_generator": {
+   "name": "Small generator",
+   "about": "2 kW for the work lights away from the shed; the welder trips it"
+  },
+  "prop:field_generator": {
+   "name": "Field generator",
+   "about": "6 kW out on a job: the welder and the work lights together"
+  },
+  "prop:portable_welding_cart": {
+   "name": "Welder",
+   "about": "Welds steel plates over rust holes; plug it into the mains or the field generator"
+  },
+  "prop:power_box_01": {
+   "name": "Power box",
+   "about": "The shed's electrics"
+  },
+  "prop:pressure_washer": {
+   "name": "Pressure washer",
+   "about": "Plug it in, take its gun and hold the trigger to jet the mud off a truck"
+  },
+  "prop:propane_tank": {
+   "name": "Gas bottle",
+   "about": "A bottle of propane gas"
+  },
+  "prop:rubber_boots": {
+   "name": "Wellies",
+   "about": "Boots for the mud"
+  },
+  "prop:rusted_spade_01": {
+   "name": "Spade",
+   "about": "An old spade"
+  },
+  "prop:rusted_wheel_rim_01": {
+   "name": "Wheel rim",
+   "about": "An old rusted rim"
+  },
+  "prop:security_light": {
+   "name": "Security light",
+   "about": "Lights the yard at night"
+  },
+  "prop:shed_frame_yard": {
+   "name": "Shed",
+   "about": "Your shed: where the trucks are fixed"
+  },
+  "prop:shed_radio": {
+   "name": "CB base set",
+   "about": "The shed's CB radio: call-ins for work come in over it"
+  },
+  "prop:shed_workbench": {
+   "name": "Workbench",
+   "about": "Lay parts and tools out here"
+  },
+  "prop:sledgehammer_01": {
+   "name": "Sledgehammer",
+   "about": "For the jobs that need a heavy hand"
+  },
+  "prop:small_oil_can_01": {
+   "name": "Oil can",
+   "about": "A small oil can for the bench"
+  },
+  "prop:spray_paint_bottles": {
+   "name": "Spray paint",
+   "about": "Tins of touch-up paint"
+  },
+  "prop:steel_frame_shelves_02": {
+   "name": "Shelves",
+   "about": "Steel shelving for supplies"
+  },
+  "prop:steel_frame_shelves_03": {
+   "name": "Shelves",
+   "about": "Steel shelving for supplies"
+  },
+  "prop:stove_flue": {
+   "name": "Stove flue",
+   "about": "The barrel stove's chimney"
+  },
+  "prop:timber_stack": {
+   "name": "Timber",
+   "about": "Planks and blocks for cribbing and recoveries"
+  },
+  "prop:trolley_jack": {
+   "name": "Trolley jack",
+   "about": "Lifts a truck from under her: push it into place and pump it"
+  },
+  "prop:tyre_stack": {
+   "name": "Tyres",
+   "about": "A stack of spare tyres"
+  },
+  "prop:vintage_electric_kettle": {
+   "name": "Kettle",
+   "about": "Tea for the workshop"
+  },
+  "prop:wall_clock": {
+   "name": "Clock",
+   "about": "The time of day"
+  },
+  "prop:weather_glass": {
+   "name": "Weather glass",
+   "about": "Tells you what the weather is going to do"
+  },
+  "prop:wooden_crate_01": {
+   "name": "Wooden crate",
+   "about": "A crate of odds and ends"
+  },
+  "class:DIOverheadHoist": {
+   "name": "Overhead hoist",
+   "about": "Lifts engines and trucks from the shed's roof beam: work it with its remote"
+  },
+  "class:DIWorkLight": {
+   "name": "Work light",
+   "about": "Lights up a job; its lamp head switches it"
+  },
+  "class:DIWorkPower": {
+   "name": "Generator",
+   "about": "Power for the work lights"
+  },
+  "class:DIContractPinboard": {
+   "name": "Contract board",
+   "about": "Work cards for the team"
+  },
+  "prop:impact_reel": {
+   "name": "Impact wrench",
+   "about": "An air gun on a hose reel: bolts spin out and in four times as fast in the shed"
+  },
+  "prop:panel_kit": {
+   "name": "Panel beating kit",
+   "about": "Planishing hammers and dollies: dents come out twice as fast in the shed"
+  },
+  "prop:parts_washer": {
+   "name": "Parts washer",
+   "about": "A tub of solvent on a drum: wash the dirt off parts laid by it"
+  },
+  "prop:door_boards": {
+   "name": "Boarded doorway",
+   "about": "Planks over a doorway: the room behind it is still to be built"
+  },
+  "prop:pit_cover": {
+   "name": "Pit cover plates",
+   "about": "Chequer plate over where the inspection pit will be dug"
+  },
+  "prop:fourth_wall": {
+   "name": "Front doors",
+   "about": "The open front closed in: two roller doors, worked from the yellow switch boxes"
+  },
+  "prop:lean_to": {
+   "name": "Lean-to",
+   "about": "A roof on posts by the shed: anything under it stays dry"
+  },
+  "prop:cb_aerial": {
+   "name": "CB aerial",
+   "about": "A tall whip on a pole up the back wall: the shed's set hears further and clearer"
+  },
+  "prop:df_loop": {
+   "name": "Direction-finding loop",
+   "about": "A loop aerial on a turntable: the call-ins' wedges come narrower"
+  },
+  "prop:wall_map": {
+   "name": "Wall map",
+   "about": "The estate under glass, pins in it: jobs not yet found are plotted on your map"
+  },
+  "prop:job_blackboard": {
+   "name": "Job blackboard",
+   "about": "Chalked up with work: two more jobs on offer at once"
+  },
+  "prop:phone_bell": {
+   "name": "Telephone bell",
+   "about": "The line from the estate office: new jobs come in twice as often"
+  },
+  "prop:hardstanding": {
+   "name": "Hardstanding",
+   "about": "Concrete across the shed's front, flush with the yard: firm in any weather"
+  },
+  "prop:parts_racking": {
+   "name": "Parts racking",
+   "about": "Steel racking: shelves for stripped parts and deliveries"
+  }
+ }
+}

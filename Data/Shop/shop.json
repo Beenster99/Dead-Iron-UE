@@ -1,11 +1,12 @@
 {
- "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the blast and paint tools use it up (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
+ "_note": "The Shed Shop's shelves (Docs/Shop.md). `groups`: the sections of a vehicle's chapter in the parts book, in the book's order: how her parts are sorted, by place id (a `*` ends a prefix; the first group that matches wins; `body` takes the rest). `kitGroups`: the Kit and tools aisle by Data/Kit/items.json category. `consumables`: what is used up and bought again; `kit` names the Data/Kit/items.json thing it comes as, `tool` the tool it feeds, `colour` a spray colour's number (Sim/Workshop/Finish.h Palette), `coat` a top coat; `shelf`: it goes on the shed's shelf of supplies and the primer and spray guns use it up (blast grit is endless and never sold) (Sim/Shop/Supplies.h; `supplies` gives how much a square metre takes, and what a new game starts with); `later`: listed but not yet used by anything.",
  "groups": [
-  {"id": "engine", "name": "Engine and cooling", "match": ["engine", "snorkel", "radiator", "fan", "carburettor"]},
-  {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*"]},
-  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "battery*", "lamp*"]},
-  {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*"]},
-  {"id": "suspension", "name": "Suspension", "match": ["spring*"]},
+  {"id": "engine", "name": "Engine and cooling", "match": ["engine", "engineDiesel", "snorkel", "radiator", "fan", "carburettor", "sumpPlug", "rockerCover", "sump", "rearSeal", "airFilter", "intakeHose", "oilFilter", "oilPump", "reliefValve", "thermostat", "waterPump", "fanBelt", "hose*", "cylinderHead"]},
+  {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*", "tankGauze", "injector"]},
+  {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*", "regulator", "fuseBox", "fuse*", "bulb*", "earthStrap", "condenser", "points", "rotor", "distCap", "lead"]},
+  {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*", "clutch", "releaseBearing", "joint*", "halfShaft*", "hub*"]},
+  {"id": "brakes", "name": "Brakes and steering", "match": ["drum*", "shoes*", "brakeHose*", "masterCylinder", "trackRodEnd*", "steeringBox"]},
+  {"id": "suspension", "name": "Suspension", "match": ["spring*", "damper*", "shackle*"]},
   {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},
   {"id": "chassis", "name": "Chassis and bumpers", "match": ["bumper", "guard*", "drawbar", "hitch", "jockey", "skirt*", "kerb*"]},
   {"id": "cab", "name": "Cab", "match": ["cab*", "roof", "scuttle", "floor", "front"]},
@@ -28,15 +29,11 @@
   }
  ],
  "supplies": {
-  "gritKgPerM2": 4,
   "primerLitresPerM2": 0.25,
   "paintLitresPerM2": 0.3,
   "coatLitresPerM2": 0.15,
   "leastM2": 0.05,
-  "start": {
-   "grit": 10,
-   "primer": 1
-  }
+  "start": {}
  },
  "consumables": [
   {
@@ -65,7 +62,7 @@
   {
    "id": "water",
    "name": "Water",
-   "pack": "10 litre can",
+   "pack": "Big 10 litre bottle",
    "unit": "litre",
    "amount": 10,
    "kg": 11.5,
@@ -83,6 +80,28 @@
    "price": 4,
    "kit": "engineOil",
    "for": "The sump"
+  },
+  {
+   "id": "gearOil",
+   "name": "Gear oil",
+   "pack": "2 litre bottle",
+   "unit": "litre",
+   "amount": 2,
+   "kg": 2,
+   "price": 3,
+   "kit": "gearOil",
+   "for": "The gearbox and the rear axle, at their level plugs"
+  },
+  {
+   "id": "brakeFluid",
+   "name": "Brake fluid",
+   "pack": "Half litre bottle",
+   "unit": "litre",
+   "amount": 0.5,
+   "kg": 0.6,
+   "price": 2,
+   "kit": "brakeFluid",
+   "for": "The brake fluid reservoir, and bleeding the brakes"
   },
   {
    "id": "penetratingOil",
@@ -116,18 +135,6 @@
    "price": 28,
    "kit": "batteries",
    "for": "Flat batteries"
-  },
-  {
-   "id": "grit",
-   "name": "Blast grit",
-   "pack": "25 kg bag",
-   "unit": "kg",
-   "amount": 25,
-   "kg": 25,
-   "price": 6,
-   "tool": "blaster",
-   "for": "The sandblaster",
-   "shelf": true
   },
   {
    "id": "primer",
@@ -402,6 +409,61 @@
    "shelf": true
   },
   {
+   "id": "steel_plate",
+   "name": "Steel plate",
+   "pack": "30 x 30 cm sheet, 1.5 mm",
+   "unit": "plate",
+   "amount": 1,
+   "kg": 1.1,
+   "price": 4,
+   "kit": "plate",
+   "for": "Welding over a rust hole: it is cut to fit the hole you point it at"
+  },
+  {
+   "id": "copper_washer",
+   "name": "Copper washer",
+   "pack": "Small box, one washer",
+   "unit": "washer",
+   "amount": 1,
+   "kg": 0.02,
+   "price": 1,
+   "kit": "copperWasher",
+   "for": "A weeping sump plug: in your kit as the plug goes back in"
+  },
+  {
+   "id": "rocker_gasket",
+   "name": "Rocker cover gasket",
+   "pack": "Envelope",
+   "unit": "gasket",
+   "amount": 1,
+   "kg": 0.15,
+   "price": 6,
+   "kit": "rockerGasket",
+   "for": "Oil down her head from the rocker cover: in your kit as the cover goes back on"
+  },
+  {
+   "id": "sump_gasket",
+   "name": "Sump gasket",
+   "pack": "Envelope",
+   "unit": "gasket",
+   "amount": 1,
+   "kg": 0.2,
+   "price": 8,
+   "kit": "sumpGasket",
+   "for": "Oil round the sump's top edge: in your kit as the sump goes back on"
+  },
+  {
+   "id": "head_gasket_set",
+   "name": "Head gasket set",
+   "pack": "Boxed set",
+   "unit": "set",
+   "amount": 1,
+   "kg": 0.6,
+   "price": 35,
+   "kit": "headGasketSet",
+   "for": "Oil at the head joint and sludge in her water: in your kit as the head goes back on"
+  },
+  {
    "id": "filler",
    "name": "Body filler and patches",
    "pack": "Tin",
@@ -411,6 +473,171 @@
    "price": 3,
    "for": "Small holes in a panel",
    "later": true
+  },
+  {
+   "id": "spare_trackLink",
+   "name": "Track link and pin",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 24,
+   "price": 9,
+   "kit": "trackLink",
+   "for": "A track that has parted at a link (the Thane)"
+  },
+  {
+   "id": "spare_tensioner",
+   "name": "Track tensioner",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 9,
+   "price": 14,
+   "kit": "tensioner",
+   "for": "A track that won't stay tight: its grease ram leaks (the Thane)"
+  },
+  {
+   "id": "spare_sprocketRing",
+   "name": "Sprocket ring",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 32,
+   "price": 18,
+   "kit": "sprocketRing",
+   "for": "A drive sprocket with hooked, worn teeth (the Thane)"
+  },
+  {
+   "id": "spare_shearPin",
+   "name": "Winch shear pins",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.2,
+   "price": 1,
+   "kit": "shearPin",
+   "for": "A winch whose drum stands still while the PTO shaft spins"
+  },
+  {
+   "id": "spare_winchClutch",
+   "name": "Winch safety clutch",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 4.5,
+   "price": 9,
+   "kit": "winchClutch",
+   "for": "A winch whose drum slips round early"
+  },
+  {
+   "id": "spare_winchCable",
+   "name": "Winch cable",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 28,
+   "price": 12,
+   "kit": "winchCable",
+   "for": "A frayed winch cable"
+  },
+  {
+   "id": "spare_winchSolenoid",
+   "name": "Winch solenoid pack",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 1.8,
+   "price": 8,
+   "kit": "winchSolenoid",
+   "for": "An electric winch that only clicks"
+  },
+  {
+   "id": "spare_ptoSelector",
+   "name": "PTO selector fork",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 1.2,
+   "price": 7,
+   "kit": "ptoSelector",
+   "for": "A power take-off that never engages"
+  },
+  {
+   "id": "spare_ramSeals",
+   "name": "Crane ram seal kit",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.5,
+   "price": 4,
+   "kit": "ramSeals",
+   "for": "A crane whose boom creeps down under a load"
+  },
+  {
+   "id": "spare_cranePump",
+   "name": "Crane hydraulic pump",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 11,
+   "price": 20,
+   "kit": "cranePump",
+   "for": "A crane that whines and won't lift its rating"
+  },
+  {
+   "id": "spare_legValve",
+   "name": "Leg control valve",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 3.5,
+   "price": 9,
+   "kit": "legValve",
+   "for": "Stabiliser legs that won't come down"
+  },
+  {
+   "id": "spare_trailerPlug",
+   "name": "Seven-pin trailer plug",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.4,
+   "price": 2,
+   "kit": "trailerPlug",
+   "for": "A trailer whose lamps stay dark"
+  },
+  {
+   "id": "spare_towEye",
+   "name": "Towing eye",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 6,
+   "price": 6,
+   "kit": "towEye",
+   "for": "A trailer that clunks at its coupling"
+  },
+  {
+   "id": "spare_airCoupling",
+   "name": "Air line palm coupling",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.6,
+   "price": 2,
+   "kit": "airCoupling",
+   "for": "A compressor that hisses and never fills its tank"
+  },
+  {
+   "id": "spare_kitFuse",
+   "name": "In-line fuse holder",
+   "pack": "One",
+   "unit": "part",
+   "amount": 1,
+   "kg": 0.05,
+   "price": 1,
+   "kit": "kitFuse",
+   "for": "A lamp kit that stays dark"
   }
  ]
 }

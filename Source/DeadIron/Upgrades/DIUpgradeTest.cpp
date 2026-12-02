@@ -11,9 +11,16 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Shed/DIShedLights.h"
+#include "Upgrades/DIRollerDoor.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Washer/DIPressureWasher.h"
+#include "Washer/DIWashSubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
+#include "Engine/StaticMesh.h"
+#include "Workshop/DILoosePart.h"
 
 namespace
 {
@@ -21,8 +28,9 @@ FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
 
 bool AllShown(UDIUpgradeSubsystem* Sub, const FString& Id, bool bShown)
 {
-	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them.)
-	if (Id == TEXT("work_lights")) return true;
+	// (The work lights have no prop in the layout: Lights/DIWorkLightSubsystem stands them. The trucks' CB
+	// sets hang in their cabs: Director/DIDirectorSubsystem::ShowCabSets.)
+	if (Id == TEXT("work_lights") || Id == TEXT("truck_cb")) return true;
 	TArray<AActor*> L = Sub->PropsOf(Id);
 	for (AActor* A : L)
 		if (A->IsHidden() == bShown || A->GetActorEnableCollision() != bShown) return false;
@@ -101,10 +109,18 @@ void ADIUpgradeTest::TickHost()
 		return;
 	case 1:
 	{
-		if (C.All().size() != 40) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 40"), int32(C.All().size()))); return; }
+		if (C.All().size() != 38) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 38"), int32(C.All().size()))); return; }
 		if (Sub->PropCount() == 0) { Fail(TEXT("props"), TEXT("no upgrade props in this level (run Tools/shed/ue_shed.py)")); return; }
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), false)) { Fail(TEXT("hidden"), S(U.Id) + TEXT(": its props aren't all there and hidden")); return; }
+		// What stands in a bought-later upgrade's place (the pit's plates): there and solid.
+		for (const TCHAR* Id : {TEXT("inspection_pit")})
+		{
+			TArray<AActor*> Not = Sub->NotPropsOf(Id);
+			bool bUp = Not.Num() > 0;
+			for (AActor* A : Not) bUp = bUp && !A->IsHidden() && A->GetActorEnableCollision();
+			if (!bUp) { Fail(TEXT("instead"), FString(Id) + TEXT(": nothing standing in its place before it's bought")); return; }
+		}
 		Pass(FString::Printf(TEXT("hidden %d props"), Sub->PropCount()));
 		Next();
 		return;
@@ -114,18 +130,28 @@ void ADIUpgradeTest::TickHost()
 		if (!Money) { Fail(TEXT("purse"), TEXT("no contract subsystem (the purse)")); return; }
 		Cost = 0;
 		for (const DeadIronUpgrades::FUpgrade& U : C.All()) Cost += U.bBuilt ? U.Price : 0;
-		Money->HostAward(TEXT("upgrades-test"), TEXT("Upgrades check"), Cost);
+		// The settings' Debug button's own call ("max my money"), then everything on sale must be bought.
+		Money->HostMaxPurse();
 		PurseBefore = Money->Purse();
 		if (PurseBefore < Cost) { Fail(TEXT("purse"), FString::Printf(TEXT("paid %d but the purse is %d"), Cost, PurseBefore)); return; }
 		{
-			// The board's page, built as the board builds it: all 42, and every one on sale needing nothing yet has its Buy.
+			// The board's page, built as the board builds it: only what is on sale (nothing that can't be
+			// bought is listed), and every one on sale needing nothing yet has its Buy.
 			TSharedRef<SDIUpgradesPage> Page = SNew(SDIUpgradesPage).Hands(nullptr).Context(this);
-			int32 Free = 0;
-			for (const DeadIronUpgrades::FUpgrade& U : C.All()) Free += (U.bBuilt && U.Needs.empty()) ? 1 : 0;
-			if (Page->Rows() != 42 || Page->Buyable() != Free) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows (42), %d to buy (%d)"), Page->Rows(), Page->Buyable(), Free)); return; }
+			int32 Free = 0, OnSale = 0;
+			for (const DeadIronUpgrades::FUpgrade& U : C.All())
+			{
+				Free += (U.bBuilt && U.Needs.empty()) ? 1 : 0;
+				OnSale += U.bBuilt ? 1 : 0;
+			}
+			if (Page->Rows() != OnSale || Page->Buyable() != Free) { Fail(TEXT("page"), FString::Printf(TEXT("%d rows (%d on sale), %d to buy (%d)"), Page->Rows(), OnSale, Page->Buyable(), Free)); return; }
 			Pass(FString::Printf(TEXT("page %d rows, %d to buy"), Page->Rows(), Page->Buyable()));
 		}
 		APawn* By = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+		{
+			FString No;
+			if (Sub->HostBuy(TEXT("df_loop"), By, No)) { Fail(TEXT("needs"), TEXT("the direction-finding loop was sold before the base CB")); return; }
+		}
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 		{
 			if (!U.bBuilt) continue;
@@ -135,7 +161,6 @@ void ADIUpgradeTest::TickHost()
 		}
 		FString Say;
 		if (Sub->HostBuy(TEXT("workbench"), By, Say)) { Fail(TEXT("buy-twice"), TEXT("the workbench was bought twice")); return; }
-		if (Sub->HostBuy(TEXT("base_cb"), By, Say)) { Fail(TEXT("not-yet"), TEXT("a later stage's upgrade was sold")); return; }
 		if (PurseBefore - Money->Purse() != Cost) { Fail(TEXT("charged"), FString::Printf(TEXT("the purse went down by %d, not %d"), PurseBefore - Money->Purse(), Cost)); return; }
 		Pass(FString::Printf(TEXT("bought %d for %d"), Bought, Cost));
 		Next();
@@ -146,6 +171,9 @@ void ADIUpgradeTest::TickHost()
 		if (In < 2.0) return;
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), true)) { Fail(TEXT("shown"), S(U.Id) + TEXT(": its props aren't all shown with collision")); return; }
+		for (const TCHAR* Id : {TEXT("inspection_pit")})
+			for (AActor* A : Sub->NotPropsOf(Id))
+				if (!A->IsHidden() || A->GetActorEnableCollision()) { Fail(TEXT("instead"), FString(Id) + TEXT(": its cover still stands once bought")); return; }
 		// The lamps light, and go off with the switch.
 		auto LitOf = [&](const FString& Id) {
 			int32 N = 0;
@@ -195,7 +223,18 @@ void ADIUpgradeTest::TickHost()
 		if (Board.Num() == 0 || Stands.Num() == 0) { Fail(TEXT("boost"), TEXT("no tool board or axle stands")); return; }
 		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -500, 0));
 		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
-		if (B < 1.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f, stands x%.2f"), B, St)); return; }
+		if (B < 3.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f (the impact wrench's 4), stands x%.2f"), B, St)); return; }
+		// The shed tools: the panel beating kit's dents, the tyre rack's wheel nuts. (The welder is a machine of its
+		// own now, plates welded over holes: Weld/, Docs/Weld.md.)
+		auto By = [&](const TCHAR* Id, const TCHAR* What) {
+			TArray<AActor*> P = Sub->PropsOf(Id);
+			return P.Num() ? UDIUpgradeSubsystem::Boost(this, What, P[0]->GetActorLocation() + FVector(0, -300, 0)) : 0.f;
+		};
+		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
+		if (Dent < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, wheel nuts x%.2f"), Dent, Nut)); return; }
+		// Out of the weather: the fourth wall's shed and the lean-to keep bare steel from flash-rusting.
+		const float Wall = By(TEXT("fourth_wall"), TEXT("dry")), Lean = By(TEXT("lean_to"), TEXT("dry"));
+		if (Wall < 3.99f || Lean < 3.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dry: the fourth wall x%.2f, the lean-to x%.2f"), Wall, Lean)); return; }
 		Pass(TEXT("faster by their props"));
 		Next();
 		return;
@@ -249,6 +288,37 @@ void ADIUpgradeTest::TickHost()
 		Me->SetActorLocation(Radio[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
 		if (!Sub->HostUse(TEXT("weather_glass"), Me, Say) || Say.IsEmpty()) { Fail(TEXT("forecast"), TEXT("no forecast: ") + Say); return; }
 		Pass(TEXT("forecast: ") + Say.Left(80));
+		// The parts washer: a dirty part laid by it comes out clean.
+		if (TArray<AActor*> Washer = Sub->PropsOf(TEXT("parts_washer")); Washer.Num())
+		{
+			FActorSpawnParameters SP;
+			SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			const FVector By = Washer[0]->GetActorLocation() + FVector(0, -120, 40);
+			ADILoosePart* Part = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(By), SP);
+			FDIPartFinish Dirty;
+			Dirty.Grime = 0.6f;
+			if (Part) Part->HostInit(TEXT("ranger"), TEXT("upgrades_test_part"), LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")), 10.f, Dirty);
+			Me->SetActorLocation(Washer[0]->GetActorLocation() + FVector(0, -200, 60), false, nullptr, ETeleportType::TeleportPhysics);
+			Say.Reset();
+			const bool bWashed = Part && Sub->HostUse(TEXT("parts_washer"), Me, Say) && Part->Finish().Grime <= 0.01f;
+			if (Part) Part->Destroy();
+			if (!bWashed) { Fail(TEXT("wash"), TEXT("the parts washer didn't clean a part by it: ") + Say); return; }
+			Pass(TEXT("wash: ") + Say.Left(80));
+		}
+		else { Fail(TEXT("wash"), TEXT("no parts washer")); return; }
+		// The wash-down bay: its pressure washer works (Washer/: plugged in, its gun taken, the jet held on a truck;
+		// the whole of it is -DIWashTest's), standing with its machine.
+		if (TArray<AActor*> Bay = Sub->PropsOf(TEXT("wash_bay")); Bay.Num())
+		{
+			bool bWasher = false;
+			if (UDIWashSubsystem* Wash = UDIWashSubsystem::Get(this))
+				for (ADIPressureWasher* W : Wash->Washers())
+					bWasher = bWasher || (W->IsInUse() && Bay.Contains(W->MachineOf()));
+			if (!bWasher) { Fail(TEXT("washer"), TEXT("the wash bay's pressure washer has no washer with it (Washer/UDIWashSubsystem)")); return; }
+			Pass(TEXT("washer: the wash bay's pressure washer is ready to plug in"));
+		}
+		else { Fail(TEXT("washer"), TEXT("no wash-down bay")); return; }
+		Say.Reset();
 		Wx->SetClockHour(22.0);
 		const FVector At = Stove[0]->GetActorLocation();
 		int32 K = 0;
@@ -285,6 +355,84 @@ void ADIUpgradeTest::TickHost()
 		return;
 	}
 	case 9:
+	{
+		// The fourth wall's roller doors (Docs/RollerDoors.md): the west one, clear of the truck bay.
+		TArray<ADIRollerDoor*> Doors = ADIRollerDoor::All(this);
+		if (Doors.Num() != 2) { Fail(TEXT("doors"), FString::Printf(TEXT("%d roller doors, not 2 (no DIRollerDoors marker? run Tools/shed/ue_shed.py)"), Doors.Num())); return; }
+		ADIRollerDoor* D = Doors[0]->Index() == 0 ? Doors[0] : Doors[1];
+		APawn* Me = GetWorld()->GetFirstPlayerController()->GetPawn();
+		if (!Me) { Fail(TEXT("doors"), TEXT("no player")); return; }
+		const double Run = DeadIronRollerDoor::RunSeconds;
+		const double At = Age - PhaseAt;
+		auto Phase = [this](int32 P) { DoorPhase = P; PhaseAt = Age; };
+		auto Put = [Me](const FVector& Where) { Me->SetActorLocation(Where, false, nullptr, ETeleportType::TeleportPhysics); };
+		const FVector Under = D->DoorwayMid() - FVector(0.0, 0.0, 5.0);
+		FString Say, What;
+		switch (DoorPhase)
+		{
+		case 0:
+			if (In < 1.0) return;
+			MeWas = Me->GetActorLocation();
+			if (!D->Working() || D->IsHidden()) { Fail(TEXT("doors"), TEXT("bought, but the door isn't there")); return; }
+			if (!D->Door().IsOpen() || D->IsSolid()) { Fail(TEXT("doors"), TEXT("it doesn't start up and open")); return; }
+			if (D->HostBlocked(&What)) { Fail(TEXT("doors"), TEXT("something in the west doorway before it starts: ") + What); return; }
+			if (!D->HostPress(Me, Say)) { Fail(TEXT("door-down"), TEXT("refused: ") + Say); return; }
+			Phase(1);
+			return;
+		case 1:
+			if (At < Run + 1.5) return;
+			if (!D->Door().IsShut()) { Fail(TEXT("door-down"), FString::Printf(TEXT("not shut after %.0f s (%.2f up)"), Run + 1.5, D->Door().Up)); return; }
+			if (!D->IsSolid()) { Fail(TEXT("door-down"), TEXT("shut, but players walk through it")); return; }
+			if (D->SlatsDrawn() < 40) { Fail(TEXT("door-down"), FString::Printf(TEXT("shut, but only %d slats drawn"), D->SlatsDrawn())); return; }
+			if (D->TruckCircles() == 0) { Fail(TEXT("door-down"), TEXT("shut, but trucks drive through it")); return; }
+			Pass(FString::Printf(TEXT("door-down %d slats, %d truck circles"), D->SlatsDrawn(), D->TruckCircles()));
+			if (!D->HostPress(Me, Say)) { Fail(TEXT("door-up"), TEXT("refused: ") + Say); return; }
+			Phase(2);
+			return;
+		case 2:
+			if (At < Run + 1.5) return;
+			if (!D->Door().IsOpen() || D->IsSolid() || D->TruckCircles() != 0) { Fail(TEXT("door-up"), TEXT("not back up and open")); return; }
+			Pass(TEXT("door-up"));
+			Put(Under);
+			Phase(3);
+			return;
+		case 3:
+			if (At < 0.5) return;
+			if (D->HostPress(Me, Say) || !D->Door().IsOpen()) { Fail(TEXT("door-refuses"), TEXT("it started down on a player in the doorway")); return; }
+			Pass(TEXT("door-refuses: ") + Say);
+			Put(MeWas);
+			Phase(4);
+			return;
+		case 4:
+			if (At < 0.5) return;
+			if (!D->HostPress(Me, Say)) { Fail(TEXT("door-reverses"), TEXT("refused with the doorway clear: ") + Say); return; }
+			Phase(5);
+			return;
+		case 5:
+			if (At < 3.0) return;
+			Put(Under);
+			Phase(6);
+			return;
+		case 6:
+			if (At < 0.5) return;
+			if (D->Door().Dir <= 0 || D->Door().Up < 0.3) { Fail(TEXT("door-reverses"), FString::Printf(TEXT("it kept coming down on a player (%.2f up, going %d)"), D->Door().Up, D->Door().Dir)); return; }
+			Pass(TEXT("door-reverses"));
+			Put(MeWas);
+			Phase(7);
+			return;
+		default:
+			if (!D->Door().IsOpen())
+			{
+				if (At > Run + 2.0) Fail(TEXT("door-reverses"), TEXT("not back up after turning round"));
+				return;
+			}
+			Pass(TEXT("doors"));
+			Next();
+			break;
+		}
+		return;
+	}
+	case 10:
 		// Give the guest time to see it all, then done.
 		if (Role == TEXT("host") && In < 30.0) return;
 		Pass(TEXT("host-done"));
@@ -309,7 +457,11 @@ void ADIUpgradeTest::TickGuest()
 		if (Sub->Owns(S(U.Id)) && AllShown(Sub, S(U.Id), true)) ++Seen;
 		else NotYet += S(U.Id) + TEXT(" ");
 	}
-	if (Seen == Built && Built > 0)
+	// (The fourth wall's two roller doors, shown here too.)
+	int32 Doors = 0;
+	for (const ADIRollerDoor* D : ADIRollerDoor::All(this)) Doors += D->IsHidden() ? 0 : 1;
+	if (Doors != 2) NotYet += FString::Printf(TEXT("roller doors (%d of 2) "), Doors);
+	if (Seen == Built && Built > 0 && Doors == 2)
 	{
 		Pass(FString::Printf(TEXT("guest-sees %d"), Seen));
 		Pass(TEXT("guest-done"));

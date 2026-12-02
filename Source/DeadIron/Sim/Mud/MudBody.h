@@ -116,6 +116,21 @@ public:
 
 	/** Washing: the coat between heights Lo and Hi (m above her ground line) keeps `Keep` (0..1) of itself. */
 	void Wash(double FromY, double ToY, double Keep);
+	/**
+	 * A pressure washer's jet (Docs/Washer.md) on the face looking `Normal` at `At` (her frame): the coat within
+	 * `RadiusM` keeps `Keep` (0..1) of itself, all of that at the middle and less toward the edge, and
+	 * what stays is soaked. Returns the mud it took off: full coat x m² (Volume() / Thick); WashedM2, the area of
+	 * her band mud it washed off there (m²).
+	 */
+	double Scrub(const V3& At, const V3& Normal, double RadiusM, double Keep, double* WashedM2 = nullptr);
+	/**
+	 * Her band mud (her dirt bands, drawn everywhere at a height) washed off at each cell the jet has scrubbed:
+	 * 0 not at all .. 1 all. Sent to her material in the coat's A, which takes the band mud off there, so the jet
+	 * cleans where it hits and nowhere else (0.8.0 / 0.9.0: lowering her bands cleaned her wheels instead).
+	 * Unwash: mud thrown up her again between those heights (m above her ground line) covers the washed cells.
+	 */
+	void Unwash(double FromY, double ToY);
+	double WashedAt(int Face, const V3& P) const;
 	/** Drying over Dt seconds at `Rate` (1 ordinary, more in sun and wind). */
 	void Dry(double Dt, double Rate = 1);
 	/** Her coat all off (a new truck, a full wash in the workshop). */
@@ -132,7 +147,7 @@ public:
 	// ---- Upload --------------------------------------------------------------------------------------
 	/** True if any cell changed since the last TakeDirty; the rectangle of cells (tile's own) that did. */
 	bool TakeDirty(int& X0, int& Y0, int& W, int& H);
-	/** Cells [X0, X0+W) x [Y0, Y0+H) as 8-bit B, G, R, A: B lumpy, G wet, R thick, A 255 where any mud. */
+	/** Cells [X0, X0+W) x [Y0, Y0+H) as 8-bit B, G, R, A: B lumpy, G wet, R thick, A how much band mud is washed off. */
 	void PackBGRA(int X0, int Y0, int W, int H, std::vector<uint8_t>& Out) const;
 
 	int Tile() const { return Cfg.Tile; }
@@ -148,7 +163,7 @@ private:
 
 	FMudCoatConfig Cfg;
 	V3 Lo, Hi;
-	std::vector<float> Thick, WetV, Lump;
+	std::vector<float> Thick, WetV, Lump, Washed;
 	int DX0 = 0, DY0 = 0, DX1 = -1, DY1 = -1; // dirty rectangle (inclusive), empty when DX1 < DX0
 	uint32_t State;
 	double DryClock = 0;

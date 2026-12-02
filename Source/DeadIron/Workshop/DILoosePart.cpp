@@ -27,6 +27,8 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, PartKind);
 	DOREPLIFETIME(ADILoosePart, PartId);
 	DOREPLIFETIME(ADILoosePart, PartMass);
+	DOREPLIFETIME(ADILoosePart, PartWear);
+	DOREPLIFETIME(ADILoosePart, PartFaults);
 	DOREPLIFETIME(ADILoosePart, MeshAsset);
 	DOREPLIFETIME(ADILoosePart, PartFinish);
 	DOREPLIFETIME(ADILoosePart, Work);
@@ -34,9 +36,6 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, HeldBy);
 	DOREPLIFETIME(ADILoosePart, OnHook);
 	DOREPLIFETIME(ADILoosePart, OnLoad);
-	DOREPLIFETIME(ADILoosePart, HangRoom);
-	DOREPLIFETIME(ADILoosePart, HangHook);
-	DOREPLIFETIME(ADILoosePart, HangTurn);
 }
 
 void ADILoosePart::BeginPlay()
@@ -107,7 +106,33 @@ void ADILoosePart::HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>&
 	Maps.FromRep(PartKind, Work, WorkPaint);
 }
 
-FString ADILoosePart::Label() const { return DIPartShapes::Label(PartKind, PartId); }
+FString ADILoosePart::Label() const
+{
+	FString L = DIPartShapes::Label(PartKind, PartId);
+	// A plug goes in any of her holes for one (Docs/SparkPlugs.md): off her it is a spark plug, not "Spark plug 3".
+	const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(PartKind, PartId);
+	if (P && !P->Swap.empty())
+	{
+		int32 Sp = INDEX_NONE;
+		if (L.FindLastChar(TEXT(' '), Sp) && L.Mid(Sp + 1).IsNumeric()) L = L.Left(Sp);
+		if (FaultOf(TEXT("fouled")) > 0.5f) L += TEXT(" (fouled)");
+		else if (FaultOf(TEXT("burnt")) > 0.5f) L += TEXT(" (burnt out)");
+	}
+	return L;
+}
+
+void ADILoosePart::HostSetRecord(float InWear, const TArray<FDIPartFault>& InFaults)
+{
+	PartWear = InWear;
+	PartFaults = InFaults;
+}
+
+float ADILoosePart::FaultOf(FName Fault) const
+{
+	for (const FDIPartFault& F : PartFaults)
+		if (F.Name == Fault) return F.Amount;
+	return 0.f;
+}
 
 FVector ADILoosePart::CarryOffset(float InMass)
 {
@@ -121,7 +146,7 @@ void ADILoosePart::SetLying(bool bLying)
 	if (bLying)
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		// (Only the host simulates; the others are moved by its replicated movement.)
+		// (Only the host simulates; the others are put where it says, FollowHost.)
 		Mesh->SetSimulatePhysics(HasAuthority());
 	}
 	else
@@ -137,12 +162,25 @@ void ADILoosePart::HostHold(APawn* Who)
 	if (!HasAuthority() || !Who) return;
 	OnHook = nullptr;
 	OnLoad = nullptr;
-	HangRoom = HangHook = -1;
 	HeldBy = Who;
 	SetLying(false);
 	AttachToActor(Who, FAttachmentTransformRules::KeepWorldTransform);
 	SetActorRelativeLocation(CarryOffset(PartMass));
 	SetActorRelativeRotation(FRotator(0.f, 0.f, 0.f));
+}
+
+void ADILoosePart::SetHeldPose(const FVector& RelLocation, const FQuat& RelRotation)
+{
+	if (!HeldBy || GetAttachParentActor() != HeldBy) return;
+	SetActorRelativeLocation(RelLocation);
+	SetActorRelativeRotation(RelRotation);
+}
+
+void ADILoosePart::MeshBox(FVector& OutMid, FVector& OutSize) const
+{
+	const FBox Box = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-10.0), FVector(10.0));
+	OutMid = Box.GetCenter();
+	OutSize = Box.GetSize();
 }
 
 void ADILoosePart::HostDrop()
@@ -152,7 +190,6 @@ void ADILoosePart::HostDrop()
 	HeldBy = nullptr;
 	OnHook = nullptr;
 	OnLoad = nullptr;
-	HangRoom = HangHook = -1;
 	SetLying(true);
 }
 
@@ -171,37 +208,19 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	SetLying(true);
 }
 
-void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal)
+void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal, bool bSnap)
 {
 	if (!HasAuthority() || !By || !HookPoint) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = By;
 	OnLoad = nullptr;
-	HangRoom = HangHook = -1;
 	SetLying(false);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	// Hung by its eye, as it sat: the eye at the hook.
 	const FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
 	AttachToComponent(HookPoint, FAttachmentTransformRules::KeepWorldTransform);
-	AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
-}
-
-void ADILoosePart::HostHang(int32 Room, int32 InHook, uint8 Turn, const FTransform& Where)
-{
-	if (!HasAuthority()) return;
-	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-	HeldBy = nullptr;
-	OnHook = nullptr;
-	OnLoad = nullptr;
-	HangRoom = int8(Room);
-	HangHook = int8(InHook);
-	HangTurn = uint8(Turn % 8);
-	SetLying(false);
-	// Still on its hook, but solid: you walk round it, it stops the jet's trace.
-	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	SetActorTransform(Where, false, nullptr, ETeleportType::TeleportPhysics);
-	ForceNetUpdate();
+	if (bSnap) AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
 }
 
 void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
@@ -210,7 +229,6 @@ void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
 	OnHook = nullptr;
-	HangRoom = HangHook = -1;
 	OnLoad = Truck;
 	SetLying(false);
 	SetActorTransform(World, false, nullptr, ETeleportType::TeleportPhysics);
@@ -220,8 +238,32 @@ void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
 
 void ADILoosePart::OnRep_Held()
 {
-	SetLying(!HeldBy && !OnHook && !IsHung() && !OnLoad);
-	if (IsHung() && Mesh) Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+	SetLying(!HeldBy && !OnHook && !OnLoad);
+	FollowHost();
+}
+
+void ADILoosePart::OnRep_ReplicatedMovement()
+{
+	Super::OnRep_ReplicatedMovement();
+	FollowHost();
+}
+
+void ADILoosePart::OnRep_AttachmentReplication()
+{
+	// (Let go of on the host: the movement may have come while it was still in the hands here.)
+	Super::OnRep_AttachmentReplication();
+	FollowHost();
+}
+
+void ADILoosePart::FollowHost()
+{
+	// Lying, on the others' machines: where the host's physics has it. The engine's physics replication
+	// only steers a body the client simulates too, and a part simulates on the host alone, so without
+	// this a part put down stayed for the guest where it left the hands, in the air (0.5.2).
+	if (HasAuthority() || !Mesh || HeldBy || OnHook || OnLoad || GetAttachParentActor()) return;
+	Mesh->SetSimulatePhysics(false);   // (the engine turns it on to match the host's; not here)
+	const FRepMovement& RM = GetReplicatedMovement();
+	SetActorLocationAndRotation(FRepMovement::RebaseOntoLocalOrigin(RM.Location, this), RM.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 bool ADILoosePart::HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText)

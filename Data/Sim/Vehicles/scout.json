@@ -34,6 +34,7 @@
   "sideways": 0.25,
   "maxLength": 0.3,
   "minLength": 0.08,
+  "lift": 0,
   "front": {
    "stiffness": 40000,
    "damping": 2600
@@ -58,44 +59,45 @@
    ],
    [
     200,
-    55
+    60
    ],
    [
     500,
-    140
+    128
    ],
    [
     900,
-    186
+    212
    ],
    [
     1400,
-    210
+    230
    ],
    [
-    2200,
-    226
+    1900,
+    222
    ],
    [
-    2800,
-    218
+    2300,
+    206
    ],
    [
-    3500,
-    200
+    2600,
+    186
    ],
    [
-    3800,
-    150
+    3000,
+    130
    ]
   ],
-  "idleRpm": 650,
-  "maxRpm": 3600,
+  "power": 1,
+  "idleRpm": 620,
+  "maxRpm": 2700,
   "droopRpm": 130,
   "stallRpm": 90,
-  "inertia": 0.3,
-  "friction": 12,
-  "frictionPerRpm": 0.02,
+  "inertia": 0.32,
+  "friction": 11,
+  "frictionPerRpm": 0.019,
   "turbo": {
    "gain": 0,
    "spoolRpm": 900,
@@ -103,12 +105,13 @@
    "rise": 0.7,
    "fall": 1.5
   },
-  "stoppedDrag": 26,
+  "stoppedDrag": 22,
+  "exhaustBrake": 0,
   "starter": {
-   "torque": 115,
-   "freeRpm": 290,
+   "torque": 85,
+   "freeRpm": 300,
    "fireRpm": 130,
-   "fireTime": 0.65
+   "fireTime": 0.6
   },
   "cylinders": 4,
   "firstStart": {
@@ -165,7 +168,7 @@
    "sound": 30,
    "fullAt": 150
   },
-  "fuel": "diesel",
+  "fuel": "petrol",
   "ignition": {
    "spark": {
     "lowVolts": 20,
@@ -268,6 +271,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -387,7 +391,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -518,6 +525,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 0.5,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,
@@ -527,23 +536,65 @@
  },
  "drag": 1,
  "slots": {
-  "engine": "engine diesel light",
+  "engine": "engine petrol light",
   "starter": "starter light",
   "charging": "charging dynamo",
   "battery": "battery light",
   "radiator": "radiator light",
-  "fuelPump": "fuelPump diesel",
-  "fuelFilter": "fuelFilter diesel",
-  "injection": "injection diesel light",
+  "fuelPump": "fuelPump petrol",
+  "fuelFilter": "fuelFilter petrol",
+  "injection": null,
   "gearbox": "gearbox light",
   "axleFront": "axle light",
   "axleRear": "axle light",
   "axleRear2": null,
   "wheel": "wheel light",
-  "carburettor": null,
-  "plugs": null,
-  "distributor": null,
-  "coil": null
+  "carburettor": "carburettor petrol",
+  "plugs": "plugs petrol",
+  "distributor": "distributor petrol",
+  "coil": "coil petrol",
+  "glowPlugs": null,
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover light",
+  "cylinderHead": "cylinderHead light",
+  "sump": "sump light",
+  "rearSeal": "rearSeal light",
+  "regulator": "regulator light",
+  "fuses": "fuses any",
+  "bulbs": "bulbs any",
+  "earthStrap": "earthStrap any",
+  "clutch": "clutch light",
+  "releaseBearing": "releaseBearing light",
+  "joints": "joints light",
+  "hubs": "hubs light",
+  "halfShafts": "halfShafts light",
+  "brakes": "brakes light",
+  "brakeHoses": "brakeHoses any",
+  "masterCylinder": "masterCylinder light",
+  "trackRodEnds": "trackRodEnds light",
+  "steeringBox": "steeringBox light",
+  "springs": "springs light",
+  "dampers": "dampers light",
+  "shackles": "shackles light",
+  "winch": "winch front",
+  "pto": "pto",
+  "airFilter": "airFilter light",
+  "intakeHose": "intakeHose any",
+  "oilPump": "oilPump light",
+  "reliefValve": "reliefValve any",
+  "tankGauze": "tankGauze any",
+  "fuelLine": "fuelLine any",
+  "thermostat": "thermostat any",
+  "waterPump": "waterPump light",
+  "fanBelt": "fanBelt light",
+  "hoseTop": "hose light",
+  "hoseBottom": "hose light",
+  "condenser": "condenser petrol",
+  "rotor": "rotor petrol",
+  "distCap": "distCap petrol",
+  "points": "points petrol",
+  "leads": "lead petrol"
  },
  "ctis": null,
  "deckGrip": 0.85,
@@ -566,7 +617,27 @@
   "stiffness": 200000,
   "damping": 20000,
   "hookReach": 0.9,
-  "efficiency": 0.6
+  "efficiency": 0.6,
+  "electric": 0,
+  "electricSpeed": 0.16,
+  "drain": 0.0025
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.47,
+   1.894
+  ],
+  "hookRest": [
+   0,
+   0.47,
+   2.044
+  ],
+  "maxCable": 30,
+  "speed": 0.2,
+  "speedRpm": 1000,
+  "pull": 12000
  },
  "towPoints": {
   "front": [
@@ -618,5 +689,151 @@
   ],
   "mass": 6
  },
-  "loadFloor": {"x": 0.66, "z": [0.5, 1.7], "y": 0.66, "word": "the floor behind her seats"}
+  "engines": {
+   "engineDiesel": {
+    "_note": "Her diesel conversion (Docs/DieselConversion.md): Dead Iron's own diesel four for the Scout (CONFIG.engines at 64766a9), the engine she had before the petrol four (SimTest/Vehicle/data/scout_diesel.json). In place of her petrol engine it is hers, with an injection pump, glow plugs and diesel lift pump and filter.",
+    "engine": {
+     "torqueCurve": [
+      [
+       0,
+       0
+      ],
+      [
+       200,
+       55
+      ],
+      [
+       500,
+       140
+      ],
+      [
+       900,
+       186
+      ],
+      [
+       1400,
+       210
+      ],
+      [
+       2200,
+       226
+      ],
+      [
+       2800,
+       218
+      ],
+      [
+       3500,
+       200
+      ],
+      [
+       3800,
+       150
+      ]
+     ],
+     "power": 1,
+     "idleRpm": 650,
+     "maxRpm": 3600,
+     "droopRpm": 130,
+     "stallRpm": 90,
+     "inertia": 0.3,
+     "friction": 12,
+     "frictionPerRpm": 0.02,
+     "turbo": {
+      "gain": 0,
+      "spoolRpm": 900,
+      "fullRpm": 1400,
+      "rise": 0.7,
+      "fall": 1.5
+     },
+     "stoppedDrag": 26,
+     "exhaustBrake": 0,
+     "starter": {
+      "torque": 115,
+      "freeRpm": 290,
+      "fireRpm": 130,
+      "fireTime": 0.65
+     },
+     "cylinders": 4,
+     "firstStart": {
+      "warmTime": 6,
+      "missCold": 0.42,
+      "coolTime": 600
+     },
+     "worn": {
+      "dragLess": 0.5,
+      "fireRise": 1.6,
+      "power": 0.4,
+      "missCold": 0.5,
+      "oilUse": 6e-05,
+      "smoke": 0.45,
+      "dealt": [
+       0.55,
+       0.8
+      ]
+     },
+     "oldSmoke": {
+      "clean": 0.15,
+      "haze": 0.14,
+      "puff": 0.85,
+      "step": 0.3,
+      "lag": 0.5,
+      "early": 0.2,
+      "sound": 0.3,
+      "coldSound": 0.3,
+      "petrol": 0.25,
+      "size": [
+       0.5,
+       1.7
+      ]
+     },
+     "seizedDrag": 60000,
+     "ether": {
+      "fireRpm": 50,
+      "fireLess": 0.6,
+      "torque": 0.35,
+      "use": 0.06,
+      "evaporate": 0.25,
+      "knockAbove": 2.5,
+      "wear": 0.002,
+      "can": 40
+     },
+     "drown": {
+      "ingest": 0.5,
+      "lockAt": 0.12,
+      "bendRpm": 1100,
+      "bend": 0.3,
+      "expel": 0.06
+     },
+     "compressionBar": {
+      "sound": 30,
+      "fullAt": 150
+     },
+     "fuel": "diesel"
+    },
+    "slots": {
+     "engine": "engine diesel light",
+     "injection": "injection diesel light",
+     "fuelPump": "fuelPump diesel",
+     "fuelFilter": "fuelFilter diesel",
+     "carburettor": null,
+     "plugs": null,
+     "distributor": null,
+     "coil": null,
+     "glowPlugs": "glowPlugs diesel",
+     "oilFilter": null,
+     "rockerCover": null,
+     "cylinderHead": null,
+     "sump": null,
+     "rearSeal": null,
+     "condenser": null,
+     "rotor": null,
+     "distCap": null,
+     "points": null,
+     "leads": null
+    }
+   }
+  },
+  "loadFloor": {"x": 0.66, "z": [0.5, 1.7], "y": 0.66, "word": "the floor behind her seats"},
+  "roofLoad": {"x": 0.6, "z": [-0.35, 1.65], "y": 1.95, "word": "her roof"}
 }

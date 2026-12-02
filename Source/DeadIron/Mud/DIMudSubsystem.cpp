@@ -33,6 +33,10 @@ V3 DirFromUnreal(const FVector& D) { return V3(D.X, D.Z, D.Y); }
 
 // Custom primitive data (Tools/mud/mud_nodes.py reads the same numbers).
 constexpr int32 CpdWetPlane = 10, CpdCoatX = 25, CpdCoatZ = 29, CpdTile = 33, CpdHeight = 34;
+// The look's (Tools/mud/mud_look.hlsl): her wheels along her coat box and their radius; the box's size and her hubs' height.
+// In 0-7, which only her wheels use otherwise (the tyre squash, never set here): Unreal draws 0-35 only, and
+// 36-43 (0.8.0) read nothing, so no flicks. Tools/ci/cpd_lint.py checks every index.
+constexpr int32 CpdArch = 0, CpdBox = 4;
 
 // Each truck's wheels have ids of their own in the fling: her object's id and the wheel's number.
 int64 WheelId(const ADITruck* Truck, int32 I) { return (int64(Truck->GetUniqueID()) << 8) | int64(I); }
@@ -71,6 +75,100 @@ void UDIMudSubsystem::CleanTruck(const ADITruck* Truck)
 {
 	for (auto& It : Trucks)
 		if (It.Key.Get() == Truck && It.Value.Body) It.Value.Body->Coat.Clear();
+}
+
+double UDIMudSubsystem::ScrubAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal, double RadiusM, double Keep, double* BandMudM2)
+{
+	if (BandMudM2) *BandMudM2 = 0.0;
+	for (auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			FMudBody& B = *It.Value.Body;
+			It.Value.ScrubClock = Clock;
+			const V3 At = B.ToLocal(DITruckFrame::FromUnreal(WorldAt));
+			double Area = 0.0;
+			const double Took = B.Coat.Scrub(At, B.DirToLocal(DirFromUnreal(WorldNormal)), RadiusM, Keep, &Area);
+			// (How muddy her band is there: what the washed area had on it.)
+			if (BandMudM2)
+				if (UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this))
+				{
+					FBodyWet Now;
+					if (Wet->BodyOf(Truck, Now))
+					{
+						const int32 Band = FMath::Clamp(int32(At.y / BodyWetConfig().Band), 0, WetBands - 1);
+						*BandMudM2 = Area * FMath::Max(0.0, Now.Dirt[size_t(Band)]);
+					}
+				}
+			return Took;
+		}
+	return 0.0;
+}
+
+void UDIMudSubsystem::ShedAt(const FVector& WorldAt, const FVector& VelMs, bool bGlob)
+{
+	MudFling.Shed(DITruckFrame::FromUnreal(WorldAt), DirFromUnreal(VelMs), bGlob);
+}
+
+bool UDIMudSubsystem::Daub(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal)
+{
+	for (auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			FMudBody& B = *It.Value.Body;
+			const V3 At = B.ToLocal(DITruckFrame::FromUnreal(WorldAt)), N = B.DirToLocal(DirFromUnreal(WorldNormal));
+			for (int32 I = 0; I < 12; ++I) B.Coat.Strike(At, N, N * -2.0, 0.08, true, 0.8);
+			return true;
+		}
+	return false;
+}
+
+double UDIMudSubsystem::WashedAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal) const
+{
+	for (const auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			const FMudBody& B = *It.Value.Body;
+			const V3 N = B.DirToLocal(DirFromUnreal(WorldNormal));
+			return B.Coat.WashedAt(DeadIronSim::MudCoatLayout::FaceOf(N), B.ToLocal(DITruckFrame::FromUnreal(WorldAt)));
+		}
+	return -1.0;
+}
+
+double UDIMudSubsystem::ThickAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal) const
+{
+	for (const auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			const FMudBody& B = *It.Value.Body;
+			const V3 N = B.DirToLocal(DirFromUnreal(WorldNormal));
+			return B.Coat.ThickAt(DeadIronSim::MudCoatLayout::FaceOf(N), B.ToLocal(DITruckFrame::FromUnreal(WorldAt)));
+		}
+	return -1.0;
+}
+
+bool UDIMudSubsystem::Plaster(const ADITruck* Truck, int32 Globs)
+{
+	for (auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			FMudCoat& C = It.Value.Body->Coat;
+			const V3 Lo = It.Value.Body->Shape.Lo, Hi = It.Value.Body->Shape.Hi;
+			FRandomStream R(1234);
+			for (int32 I = 0; I < Globs; ++I)
+			{
+				// Low on her mostly (where a wheel throws it), on either side or an end.
+				const double Y = FMath::Lerp(0.05, FMath::Min(1.8, Hi.y), FMath::Pow(R.FRand(), 1.6));
+				const int32 Face = R.RandRange(0, 9);
+				V3 At, N;
+				if (Face < 4) { At = V3(Lo.x, Y, FMath::Lerp(Lo.z, Hi.z, R.FRand())); N = V3(-1, 0, 0); }
+				else if (Face < 8) { At = V3(Hi.x, Y, FMath::Lerp(Lo.z, Hi.z, R.FRand())); N = V3(1, 0, 0); }
+				else if (Face < 9) { At = V3(FMath::Lerp(Lo.x, Hi.x, R.FRand()), Y, Lo.z); N = V3(0, 0, -1); }
+				else { At = V3(FMath::Lerp(Lo.x, Hi.x, R.FRand()), Y, Hi.z); N = V3(0, 0, 1); }
+				C.Strike(At, N, N * -4.0, 0.06, true, 0.8);
+			}
+			return true;
+		}
+	return false;
 }
 
 void UDIMudSubsystem::Begin()
@@ -268,11 +366,19 @@ void UDIMudSubsystem::Wash(ADITruck* Truck, FTruckMud& M)
 		for (int32 I = 0; I < WetBands; ++I) M.LastDirt[I] = Now.Dirt[size_t(I)];
 		return;
 	}
+	// (The pressure washer's jet on her: it scrubs her coat where it hits, not band by band.)
+	if (Clock - M.ScrubClock < 2.0)
+	{
+		for (int32 I = 0; I < WetBands; ++I) M.LastDirt[I] = Now.Dirt[size_t(I)];
+		return;
+	}
 	for (int32 I = 0; I < WetBands; ++I)
 	{
 		const double Was = M.LastDirt[I], Is = Now.Dirt[size_t(I)];
 		M.LastDirt[I] = Is;
 		const double Drop = Was - Is;
+		// (Muddier again, out in the mud: what the pressure washer washed in that band is covered again.)
+		if (Drop < -0.02) M.Body->Coat.Unwash(I == 0 ? -100.0 : I * C.Band, I == WetBands - 1 ? 100.0 : (I + 1) * C.Band);
 		if (Drop <= 0.002) continue;
 		const double Keep = FMath::Clamp(1.0 - Drop / FMath::Max(Was, 0.15), 0.0, 1.0);
 		const double From = I * C.Band, To = I == WetBands - 1 ? 100.0 : (I + 1) * C.Band;
@@ -309,6 +415,33 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 	const FVector O = Design.GetLocation();
 	const FVector Ax = Design.GetUnitAxis(EAxis::X), Az = Design.GetUnitAxis(EAxis::Y), Up = Design.GetUnitAxis(EAxis::Z);
 	const double Lx = FMath::Max(1e-3, C.BoxHi().x - C.BoxLo().x), Lz = FMath::Max(1e-3, C.BoxHi().z - C.BoxLo().z);
+	// Her wheels for the flicks (thrown out round each arch): front, rear and a middle axle along her coat box
+	// (0..1, -1 none), their radius and their hubs' height above her ground line, cm.
+	double Front = 2, Rear = -1, Mid = -1, Radius = 0, HubY = 0;
+	int32 NHub = 0;
+	TArray<double, TInlineAllocator<8>> Alongs;
+	for (const FDIDrawnWheel& W : Truck->Wheels())
+	{
+		if (W.Radius <= 0) continue;
+		const V3 L = B.ToLocal(DITruckFrame::FromUnreal(W.Hub));
+		const double A = (L.z - C.BoxLo().z) / Lz;
+		Alongs.Add(A);
+		Front = FMath::Min(Front, A);
+		Rear = FMath::Max(Rear, A);
+		Radius = FMath::Max(Radius, double(W.Radius));
+		HubY += L.y;
+		++NHub;
+	}
+	for (double A : Alongs)
+		if (A > Front + 0.08 && A < Rear - 0.08) Mid = A;
+	const FVector4 Arch = NHub ? FVector4(Front, Mid, Rear, Radius * 100.0) : FVector4(-1, -1, -1, 0);
+	const FVector4 Box(Lz * 100.0, Lx * 100.0, NHub ? HubY / NHub * 100.0 : 0.0, 0.0);
+	// (Her wheels may not have been drawn yet when she is first placed: set every part again once they are.)
+	if (!Arch.Equals(M.LastArch, 0.01))
+	{
+		M.LastArch = Arch;
+		M.bPlaceAll = true;
+	}
 	TArray<UStaticMeshComponent*> Meshes;
 	Truck->GetComponents<UStaticMeshComponent>(Meshes);
 	for (UStaticMeshComponent* P : Meshes)
@@ -333,6 +466,8 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 		P->SetCustomPrimitiveDataVector4(CpdCoatZ, FVector4(Cz.X, Cz.Y, Cz.Z, Wz));
 		P->SetCustomPrimitiveDataFloat(CpdTile, float(M.Tile));
 		P->SetCustomPrimitiveDataFloat(CpdHeight, float(C.BoxHi().y * 100.0));
+		P->SetCustomPrimitiveDataVector4(CpdArch, Arch);
+		P->SetCustomPrimitiveDataVector4(CpdBox, Box);
 	}
 	M.bPlaceAll = false;
 }

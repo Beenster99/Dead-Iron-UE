@@ -20,6 +20,7 @@ Where things land (all cooked: Config/DefaultGame.ini cooks /Game/Shed, and the 
 The materials, mesh import and the importer's frame are torque-shed-ue's (Tools/ue_import_props.py at
 commit 456b80e), which builds the same props on the same PC with UE 5.8.
 """
+import hashlib
 import json
 import math
 import os
@@ -679,12 +680,17 @@ def import_props(placed, force, mats):
     for pid in ("whiteboard", "bench_mobile"):
         wanted.setdefault(pid, {"set": "torqueshed", "file": "Data/Env/TorqueShed/Props/Blender/%s.glb" % pid})
     # The overhead hoist's moving parts and its remote: not placed, the game builds them (Hoist/, Docs/Hoist.md).
-    for pid in ("hoist_trolley", "hoist_hook", "hoist_link", "hoist_remote"):
+    for pid in ("hoist_trolley", "hoist_bridge", "hoist_hook", "hoist_link", "hoist_remote"):
         wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
+    # The fourth wall's roller doors' slats: not placed, the game stacks them (Upgrades/DIRollerDoor).
+    wanted.setdefault("roller_slat", {"set": "upgrades", "file": "Data/Upgrades/Models/roller_slat.glb"})
     # The notes pinned to the noticeboard and their pins: not placed, the game pins one for each live
     # contract (Contracts/DIContractPinboard, Docs/Contracts.md).
     for pid in ("note_sheet", "note_slip", "note_pin"):
         wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
+    # The pressure washer's gun and lance: not placed, the game hands it out of the washer's holster
+    # (Washer/ADIPressureWasher, Docs/Washer.md).
+    wanted.setdefault("washer_lance", {"set": "washer", "file": "Data/Washer/Models/Parts/washer_lance.glb"})
     collide = {}
     for shed in placed["sheds"].values():
         for a in shed["actors"]:
@@ -699,6 +705,15 @@ def import_props(placed, force, mats):
         try:
             stale = eal.does_asset_exist(mesh_path(pid)) and p["set"] == "polyhaven" and \
                 eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Import") != IMPORT_VERSION
+            # Our own props (every set but the Poly Haven scans: the pressure washer, the shed's own models, the
+            # fault-finding board, the shop's and the upgrades') come in again whenever their file changes, by its
+            # hash. (Until 2026-12-01 only the washer and the shed's did: 0.8.0 kept the old 1.5 m fault board's
+            # mesh and drew the new 2.4 m chart over it.)
+            src_hash = None
+            if p["set"] != "polyhaven" and os.path.exists(src):
+                src_hash = hashlib.sha1(open(src, "rb").read()).hexdigest()
+                stale = stale or (eal.does_asset_exist(mesh_path(pid)) and
+                                  eal.get_metadata_tag(unreal.load_asset(mesh_path(pid)), "DeadIron.Source") != src_hash)
             if force or stale or not eal.does_asset_exist(mesh_path(pid)):
                 if not os.path.exists(src):
                     problem("%s: %s isn't here%s" % (pid, p["file"], " (the Poly Haven fetch failed?)" if p["set"] == "polyhaven" else ""))
@@ -714,6 +729,8 @@ def import_props(placed, force, mats):
             collision(mesh, pid, collide.get(pid, "box"))
             eal.set_metadata_tag(mesh, "DeadIron.Id", pid)
             eal.set_metadata_tag(mesh, "DeadIron.Import", IMPORT_VERSION)
+            if src_hash:
+                eal.set_metadata_tag(mesh, "DeadIron.Source", src_hash)
             eal.save_loaded_asset(mesh)
             if slots_ok(mesh, pid):
                 ready[pid] = mesh
@@ -942,8 +959,9 @@ def build_paint(name, shed, world, ayaw):
     for d in shed.get("paint", []):
         (cx, cy), (sx, sy) = d["centre"], d["size"]
         # Pitch -90: the decal's own x (what it projects along) points down, its y stays the shed's y and
-        # its z turns to the shed's x. decal_size is half of each.
-        a = actors_sub.spawn_actor_from_class(unreal.DecalActor, world(cx, cy, d["z"]), unreal.Rotator(0.0, -90.0, ayaw))
+        # its z turns to the shed's x. decal_size is half of each. A decal's own "yaw" (the delivery area's
+        # hatching) turns it about the vertical after that.
+        a = actors_sub.spawn_actor_from_class(unreal.DecalActor, world(cx, cy, d["z"]), unreal.Rotator(0.0, -90.0, ayaw + float(d.get("yaw", 0.0))))
         a.set_actor_label("Shed paint " + d["label"])
         a.set_folder_path("Shed/Paint")
         tag(a, TAG)
@@ -1081,6 +1099,10 @@ def dress(name, shed, ready, frame, skins):
             c.set_collision_profile_name("BlockAll")
         if it["cull"]:
             try_set(c, "ld_max_draw_distance", float(it["cull"]))
+        if "DIShedLampFitting" in it.get("tags", []):
+            # A lamp's own fitting: its spot hangs just under the lens, so the fitting casts no shadow (it
+            # would shade its own light), and the switch dims its lens (Source/DeadIron/Shed/DIShedLights).
+            try_set(c, "cast_shadow", False)
         placed += 1
     lit = 0
     for l in shed.get("lights", []):
@@ -1094,7 +1116,7 @@ def dress(name, shed, ready, frame, skins):
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
         try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # a twin 5 ft LED batten (2600 left 0.2.0's shed dim)
+        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # layout.json's lumens (Tools/shed/check_lamps.py)
         try_set(lc, "attenuation_radius", 1100.0)
         try_set(lc, "outer_cone_angle", 70.0)
         try_set(lc, "inner_cone_angle", 35.0)

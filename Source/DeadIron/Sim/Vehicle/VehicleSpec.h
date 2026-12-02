@@ -32,7 +32,18 @@ struct VehicleSpec
 	double InertiaPitch = 0, InertiaYaw = 0, InertiaRoll = 0;
 	AxleSpec Front, Rear, Rear2;
 	bool HasRear2 = false;
-	bool Tracked = false; // (Tracks are not ported yet: such a kind is refused by NewTruck.)
+	bool Tracked = false; // (on tracks: `Track` below; Dead Iron CONFIG.truck.track, run 4)
+	// A tracked vehicle's tracks (Dead Iron CONFIG.truck.track, explained at length there): her road
+	// wheels at `Stations` along her each side, `HalfTrack` out; the steering levers' and the steering
+	// gear's numbers; the track faults' (thrown, broken, seized); how the plates meet the ground.
+	struct
+	{
+		std::vector<double> Stations;
+		double HalfTrack = 0, Width = 0, Inertia = 0, SteerRatio = 1, LeverCurve = 2, SteerTorque = 0, TrainDrag = 0, OffRolling = 1;
+		double WalkOn = 1, WalkSteer = 0, WalkSpeed = 0, ThrowScrub = 0, ThrowTime = 0, WheelSeized = 0, OilFrees = 1;
+		double Spread = 1, SideMu = 1, Scrub = 0, Tear = 0, Brake = 0, Hand = 0;
+		int Press = 1;
+	} Track;
 	bool Trailer = false;
 
 	struct
@@ -42,20 +53,33 @@ struct VehicleSpec
 	struct
 	{
 		double Sideways = 0, MaxLength = 0, MinLength = 0;
+		// (Dead Iron UE, vehicle upgrades) Lift blocks: her springs mounted this much further from her
+		// axles, so she stands this much higher on them (MaxLength and MinLength already include it).
+		double Lift = 0;
 		SpringSpec Front, Rear;
 		double BumpStiffness = 0, BumpDamping = 0;
 	} Suspension;
 	struct
 	{
 		double MaxDeg = 0, Rate = 0;
+		// (V5, Dead Iron UE: the Sixty's steering dolly) Her last axle steered against her front, this
+		// share of it (0: fixed, as every kind as she comes), so her tail follows her front round a bend.
+		double Rear = 0;
 	} Steering;
 	struct
 	{
 		std::vector<std::array<double, 2>> TorqueCurve;
 		double IdleRpm = 0, MaxRpm = 0, DroopRpm = 0, StallRpm = 0, Inertia = 0, Friction = 0, FrictionPerRpm = 0;
 		double StoppedDrag = 0, SeizedDrag = 0;
+		// (Dead Iron UE, vehicle upgrades.) An exhaust brake: this much more drag (Nm at the crank, at her
+		// governed speed, less with the revs) while she runs with her foot off. 0: none. Read from
+		// engine.exhaustBrake, a share of her best torque.
+		double ExhaustBrake = 0;
 		int Cylinders = 6;
 		bool Petrol = false;
+		// (Dead Iron UE, vehicle upgrades: her torque curve scaled by this; 1 as she comes. A pump tune or
+		// a turbo kit raises it. Her radiator stays sized for her own curve, so she runs hotter.)
+		double Power = 1;
 		struct { double Gain = 0, SpoolRpm = 0, FullRpm = 1, Rise = 1, Fall = 1; } Turbo;
 		struct { double Torque = 0, FreeRpm = 0, FireRpm = 0, FireTime = 0; } Starter;
 		struct { double WarmTime = 1, MissCold = 0, CoolTime = 1; } FirstStart;
@@ -63,14 +87,45 @@ struct VehicleSpec
 		struct { double Lag = 0.5; } OldSmoke;
 		struct { double FireRpm = 0, FireLess = 0, Torque = 0, Use = 0, Evaporate = 0, KnockAbove = 0, Wear = 0; } Ether;
 		struct { double Ingest = 0, LockAt = 1, BendRpm = 0, Bend = 0, Expel = 0; } Drown;
+		// A petrol engine's ignition and carburettor (Dead Iron engine.ignition, sim/ignition.ts; Dead Iron
+		// UE: each cylinder has a spark plug of its own, a part `plug<n>`, Docs/SparkPlugs.md).
+		struct
+		{
+			struct { double LowVolts = 20, NoVolts = 15, Fires = 0.35; } Spark;
+			struct { double ColdBelow = 0.5, ColdFire = 2.4, RichSmoke = 0.5, RichMiss = 0.25, ColdEven = 0.3, ColdThin = 1.5; } Choke;
+			struct { double Refill = 0.3, GumFill = 0.25, GumMiss = 0.55, GumClears = 1800; } Carb;
+		} Ignition;
+		// A diesel's glow plugs (Dead Iron UE, Docs/SparkPlugs.md): one per cylinder, a part `glow<n>`.
+		// While her engine is cold a cylinder whose glow plug is burnt out or missing misses ColdMiss more
+		// of the time, and with all of them dead she must turn ColdFire times faster to catch (her
+		// starter can't: starting spray gets her going). A glow plug out leaves its cylinder open.
+		struct { bool On = false; double ColdFire = 2.2, ColdMiss = 0.5; } Glow;
 	} Engine;
 	struct
 	{
 		double RestVolts0 = 0, RestVolts1 = 0, Internal = 0, InternalPower = 1, DropOutVolts = 0, ClickPeriod = 0;
 		double CrankDrain = 0, ChargeRate = 0, ChargeRpm = 0, ChargeVolts = 0;
 	} Electrics;
+	// (V4, Docs/VehicleUpgrades.md) Her lamps' load on her batteries with her master switch on: her own
+	// headlamps are 1, lamp upgrades on her lamps switch add Extra, those on her work lamps switch Work;
+	// each unit takes Drain of a full charge a second (the dynamo more than keeps up once she runs).
 	struct
 	{
+		double Head = 1, Extra = 0, Work = 0, Drain = 0.00008;
+	} Lamps;
+	// (V4) Her horn: louder (Level) and lower (Pitch) than her own electric one, and Air: air horns,
+	// blown by the compressor's air while her engine runs (not her batteries).
+	struct
+	{
+		double Level = 1, Pitch = 1;
+		bool Air = false;
+	} Horn;
+	// (V4) An onboard compressor: air for air horns and a tyre pressure kit.
+	bool HasAir = false;
+	struct
+	{
+		// (Dead Iron UE: her tank's litres; a long-range tank or reserve cans raise it. Sim/Fix reads it.)
+		double Capacity = 0;
 		double Start = 0, Line = 1, FireAt = 0, SolidAt = 1, SelfPurge = 0, DryDraw = 0, Bsfc = 0, IdleBurn = 0;
 		struct { double MissBase = 0, MissLoad = 0, Spell = 1; } Air;
 		struct { double Reach = 0, Drowned = 1, MissBase = 0, MissLoad = 0, Drain = 0, DrainFuel = 0, DrainAir = 0; } Water;
@@ -83,12 +138,25 @@ struct VehicleSpec
 		double Worn = 0, WornShare = 0, OilShare = 0, OldOilFriction = 0, Clogged = 0, StoppedUa = 0;
 		double Thermostat0 = 0, Thermostat1 = 1, LevelPower = 1, BoilAt = 0, BoilOff = 0, Derate0 = 0, Derate1 = 1, DerateTo = 1;
 		double SeizeAt = 0, RestartBelow = 0, LeakCold = 0, LeakHot = 0;
+		// (Dead Iron UE, vehicle upgrades: her radiator's share of the one sized for her engine; 1 as she
+		// comes, more with an auxiliary radiator or an oil cooler.)
+		double Radiator = 1;
+		// (V4) A cab heater's matrix: this share of her radiator's (as sized for her engine) when its
+		// switch is on, open whether her thermostat is or not; 0 for none. Turned on, she runs cooler.
+		double Heater = 0;
 	} Cooling;
 	struct
 	{
 		double ReliefBar = 0, BarAtIdle = 0, BuildTime = 1, HotThin = 0, LowLevel = 1, StarveBelow = 0, StarveHeat = 0, ScuffRate = 0, ScuffFriction = 0;
 		double LeakStanding = 0, LeakRunning = 0;
+		// (V4) Her oil over her water at full work (deg C), and how long it takes to follow (s).
+		double TempRise = 30, TempLag = 60;
 	} Oil;
+	// (V4) A wireless set's bearing on a caller: her cab set's wedge times this (1 as she comes).
+	double RadioBearing = 1;
+	// (V5) A long-range wireless's aerial: a bearing also says roughly how far off the caller is, within this
+	// share of it either way (0: no idea, as she comes).
+	double RadioRange = 0;
 	struct
 	{
 		double Capacity = 0, TakeUpTime = 1, BiteRpm = 0, BiteBand = 1, ReleaseAboveIdle = 0, ThrottleOn = 0, BrakeOut = 0;
@@ -107,6 +175,10 @@ struct VehicleSpec
 	{
 		double Mu = 0, SlipPeak = 0, AnglePeak = 0, LowSpeed = 1, MinSide = 0, BristleStiffness = 0, BristleRelax = 1, Rolling = 0;
 		double FlatDrop = 0, FlatGripLoss = 0, FlatDrag = 0, Footprint = 0, Rim = 0;
+		// (Dead Iron UE, vehicle upgrades: Docs/VehicleUpgrades.md.) The share of the soft ground's grip
+		// loss this tread suffers, its grip on tarmac and concrete as a share of Mu, and how much wider a
+		// rear wheel spreads its load (twin rears). 1, 1, 1: her own tyres, as Dead Iron's.
+		double SoftLoss = 1, HardGrip = 1, RearSpread = 1;
 	} Tyre;
 	struct
 	{
@@ -131,6 +203,11 @@ struct VehicleSpec
 	struct
 	{
 		double Float = 0, Bottom = 0, Top = 0, Drag = 0, Bow = 0, BowDepth = 1;
+		// (Dead Iron UE's water model only, Wading.h.) Vent: how far her fuel tank's vent stands above
+		// her filler (0 as she comes; raised breathers lift it). Exhaust: her exhaust's outlet (m up her
+		// design frame; HasExhaust false for none), lifted by a stack exhaust.
+		double Vent = 0, Exhaust = 0;
+		bool HasExhaust = false;
 	} Water;
 	// (W2) Where her engine takes its air (design frame; Dead Iron view/truck/works.ts engine.intake),
 	// and her snorkel's head where one is made for her (an add-on part, slot "snorkel").

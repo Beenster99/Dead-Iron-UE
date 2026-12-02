@@ -54,6 +54,15 @@ def paint(shed):
         # the wall's things).
         x0, x1 = xs[0] - w / 2.0, max(xs[-1] + w / 2.0, float(b.get("stop_to", xs[-1] + w / 2.0)))
         out.append({"label": "bay stop line", "kind": "line", "centre": [(x0 + x1) / 2.0, y1 - w / 2.0], "size": [x1 - x0, w]})
+        # Each bay's number at its front as painted stencil strokes (plain line decals), 1 to 4 left to right
+        # as you walk in. (Unreal's frame is left-handed: walking in, along +y, +x is on your LEFT, so bay 1 is
+        # the east one, at the largest x. 0.7.1 had them the other way and each figure mirrored.)
+        n = b.get("numbers")
+        if n:
+            mids = sorted(((xs[k] + xs[k + 1]) / 2.0 for k in range(len(xs) - 1)), reverse=True)
+            for k, mx in enumerate(mids):
+                out += figure_paint(k + 1, mx, float(n["y"]), float(n["across"]), float(n["height"]),
+                                    float(n["stroke"]), "bay %d number" % (k + 1))
     p = pit(shed)
     if p:
         # The pit's edge (its walls' tops), yellow and black, all round.
@@ -62,11 +71,123 @@ def paint(shed):
         for label, r in (("pit edge west", [ox0, oy0, ix0, oy1]), ("pit edge east", [ix1, oy0, ox1, oy1]),
                          ("pit edge front", [ix0, oy0, ix1, iy0]), ("pit edge back", [ix0, iy1, ix1, oy1])):
             out.append({"label": label, "kind": "hatch", "centre": [(r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0], "size": [r[2] - r[0], r[3] - r[1]]})
+    out += delivery_paint(shed)
     for d in out:
         d["centre"] = [round(v, 2) for v in d["centre"]]
         d["size"] = [round(v, 2) for v in d["size"]]
         d["z"] = shed["floor"]
     return out
+
+
+# A figure's strokes: a = top, b = top right, c = bottom right, d = bottom, e = bottom left, f = top left,
+# g = middle. Read from the shed's open front, looking in (+y): its top is towards the back wall, and (the frame
+# being left-handed) its left is +x, east; so "right" below is -x.
+FIGURES = {1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abfgcd"}
+
+
+def figure_paint(digit, cx, cy, across, height, stroke, label):
+    """A painted figure (1 to 9) as line decals, its middle at (cx, cy) cm, `across` wide and `height` tall."""
+    hx, hy, s = -across / 2.0, height / 2.0, stroke   # (hx < 0: the figure's right is -x)
+    up = (hy - s / 2.0) / 2.0   # an upright's middle: between the middle bar and the top (or bottom) one
+    seg = {
+        "a": (cx, cy + hy - s / 2, across, s), "g": (cx, cy, across, s), "d": (cx, cy - hy + s / 2, across, s),
+        # (hx is negative, so these put the right-hand uprights at the smaller x.)
+        # The uprights fit between the bars, so no paint lies over paint.
+        "f": (cx - hx - s / 2, cy + up, s, hy - s * 1.5), "b": (cx + hx + s / 2, cy + up, s, hy - s * 1.5),
+        "e": (cx - hx - s / 2, cy - up, s, hy - s * 1.5), "c": (cx + hx + s / 2, cy - up, s, hy - s * 1.5),
+    }
+    out = []
+    strokes = FIGURES[digit]
+    for k in strokes:
+        x, y, sx, sy = seg[k]
+        if digit == 1:
+            x = cx   # a one stands in the middle
+        if k in "bcef":
+            # An upright runs on through a bar the figure hasn't got (the 4's open top, the 1, the 7's foot).
+            top, bot = y + sy / 2, y - sy / 2
+            if k in "bf" and "a" not in strokes:
+                top = cy + hy
+            if k in "ce" and "d" not in strokes:
+                bot = cy - hy
+            if k in "bf" and "g" not in strokes:
+                bot = cy
+            if k in "ce" and "g" not in strokes:
+                top = cy
+            y, sy = (top + bot) / 2, top - bot
+        out.append({"label": "%s %s" % (label, k), "kind": "line", "centre": [x, y], "size": [sx, sy]})
+    return out
+
+
+def figures_read_right(name, decals, errors):
+    """The bay numbers read the right way round from the open front, looking in along +y, where +x is on your
+    left (Unreal's left-handed frame): numbered 1, 2, 3... left to right (falling x), each figure's top-right
+    upright ("b") to the right of its top-left one ("f") and of its middle, so none is mirrored (0.7.1's were)."""
+    figs = {}
+    for d in decals:
+        parts = d["label"].split()
+        if len(parts) == 4 and parts[0] == "bay" and parts[2] == "number":
+            figs.setdefault(int(parts[1]), {})[parts[3]] = d
+    if not figs:
+        return
+    mids = {k: sum(s["centre"][0] for s in f.values()) / len(f) for k, f in figs.items()}
+    order = sorted(figs)
+    if any(mids[a] <= mids[b] for a, b in zip(order, order[1:])):
+        errors.append("%s: the bay numbers don't run 1 upward from left to right walking in (left is +x)" % name)
+    for k, f in figs.items():
+        for right, left in (("b", "f"), ("c", "e")):
+            if right in f and left in f and not f[right]["centre"][0] < f[left]["centre"][0]:
+                errors.append("%s: bay %d's figure is mirrored (its %s isn't to the right of its %s)" % (name, k, right, left))
+            if right in f and "a" in f and len(f) > 2 and not f[right]["centre"][0] < f["a"]["centre"][0]:
+                errors.append("%s: bay %d's figure is mirrored (its right-hand upright is on its left)" % (name, k))
+
+
+def delivery_paint(shed):
+    """The delivery area ("delivery" in a shed's layout): a yellow box outside the shed, hatched inside. All
+    "line" decals: four round its edge and the hatching as lines turned 45 degrees ("yaw", degrees about
+    the vertical: a decal's long side, its size's y, then runs along (1, 1)), each cut square short of the
+    edge lines so no paint lies over paint."""
+    d = shed.get("delivery")
+    if not d:
+        return []
+    x0, y0, x1, y1 = [float(v) for v in d["box"]]
+    w, pitch = float(d["width"]), float(d["pitch"])
+    out = [
+        {"label": "delivery edge west", "kind": "line", "centre": [x0 + w / 2, (y0 + y1) / 2], "size": [w, y1 - y0]},
+        {"label": "delivery edge east", "kind": "line", "centre": [x1 - w / 2, (y0 + y1) / 2], "size": [w, y1 - y0]},
+        {"label": "delivery edge front", "kind": "line", "centre": [(x0 + x1) / 2, y0 + w / 2], "size": [x1 - x0 - 2 * w, w]},
+        {"label": "delivery edge back", "kind": "line", "centre": [(x0 + x1) / 2, y1 - w / 2], "size": [x1 - x0 - 2 * w, w]},
+    ]
+    # Inside the edge lines, with a gap: the hatch lines along (1, 1), stepped along (1, -1).
+    gap = 3.0
+    ax, ay = (x1 - x0) / 2 - w - gap, (y1 - y0) / 2 - w - gap
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    r2 = math.sqrt(2.0)
+    n = int((ax + ay) / r2 / pitch)
+    k = 0
+    for i in range(-n, n + 1):
+        c = i * pitch                       # how far this line is from the middle, across the hatch
+        # The line through (cx, cy) + c * (1, -1) / sqrt 2 along (1, 1): how much of it is inside the inner
+        # box, less its own width so its square ends stay inside too.
+        px, py = c / r2, -c / r2
+        lo = max((-ax - px) * r2, (-ay - py) * r2)
+        hi = min((ax - px) * r2, (ay - py) * r2)
+        length = hi - lo - w
+        if length < 2 * w:
+            continue
+        mid = (lo + hi) / 2
+        k += 1
+        out.append({"label": "delivery hatch %d" % k, "kind": "line", "yaw": -45.0,
+                    "centre": [cx + px + mid / r2, cy + py + mid / r2], "size": [w, length]})
+    return out
+
+
+def decal_rect(d):
+    """A decal's [x0, y0, x1, y1] on the floor (a turned one: the box round it)."""
+    (cx, cy), (sx, sy) = d["centre"], d["size"]
+    t = math.radians(d.get("yaw", 0.0))
+    hx = (abs(math.cos(t)) * sx + abs(math.sin(t)) * sy) / 2
+    hy = (abs(math.sin(t)) * sx + abs(math.cos(t)) * sy) / 2
+    return [cx - hx, cy - hy, cx + hx, cy + hy]
 
 
 # --- The pit --------------------------------------------------------------------------------------------
@@ -147,12 +268,34 @@ def check(name, shed, actors, shell_before, errors):
     ins = shed["inside"]
     F = shed["floor"]
     # What stands on the floor: anything whose bottom is within 3 cm of it, but the shed's own frame.
-    standing = [a for a in actors if a["box"][2] < F + 3.0 and a["group"] == "inside" and not a["prop"].startswith("shed_frame")]
+    # (The pit's cover plates lie over it until the pit is bought: Data/Upgrades, "instead_of".)
+    standing = [a for a in actors if a["box"][2] < F + 3.0 and a["group"] == "inside" and not a["prop"].startswith("shed_frame")
+                and "DIUpgradeNot_inspection_pit" not in a.get("tags", [])]
     decals = paint(shed)
     built = pit(shed)
+    area = shed.get("delivery")
+    if area:
+        # The delivery area: outside the shed, on concrete where the shed lays its own floor (the estate: all of
+        # it on one slab whose top is the floor; the Yard map's level builder lays its pad), its marker at its
+        # middle, and nothing standing on it.
+        bx = [float(v) for v in area["box"]]
+        if not (bx[3] <= ins[1] or bx[1] >= ins[3] or bx[2] <= ins[0] or bx[0] >= ins[2]):
+            errors.append("%s: the delivery area is inside the shed" % name)
+        slabs = [b for b in shell_before if abs(b["centre"][2] + b["size"][2] / 2 - F) < 0.01]
+        if any(b["label"].startswith("Barn floor") for b in slabs) and not any(b["centre"][0] - b["size"][0] / 2 <= bx[0] and b["centre"][1] - b["size"][1] / 2 <= bx[1]
+                                    and bx[2] <= b["centre"][0] + b["size"][0] / 2 and bx[3] <= b["centre"][1] + b["size"][1] / 2 for b in slabs):
+            errors.append("%s: the delivery area isn't all on one of the shed's concrete slabs" % name)
+        spot = [a for a in actors if a.get("marker") == "DIShopDelivery"]
+        if len(spot) != 1 or abs(spot[0]["loc"][0] - (bx[0] + bx[2]) / 2) > 20 or abs(spot[0]["loc"][1] - (bx[1] + bx[3]) / 2) > 20:
+            errors.append("%s: the shop delivery marker isn't at the middle of the delivery area" % name)
+        for a in actors:
+            if a.get("box") and not a.get("marker") and not a.get("overlap_ok") and a["box"][2] < F + 3.0 and rect_overlap(bx, [a["box"][0], a["box"][1], a["box"][3], a["box"][4]]):
+                errors.append("%s: %s stands on the delivery area" % (name, a["label"]))
+    figures_read_right(name, decals, errors)
     for d in decals:
-        (cx, cy), (sx, sy) = d["centre"], d["size"]
-        r = [cx - sx / 2, cy - sy / 2, cx + sx / 2, cy + sy / 2]
+        r = decal_rect(d)
+        if d["label"].startswith("delivery "):
+            continue
         if r[0] < ins[0] or r[1] < ins[1] or r[2] > ins[2] or r[3] > ins[3]:
             errors.append("%s/%s: paint outside the shed's floor" % (name, d["label"]))
         if d["kind"] == "line":
@@ -187,6 +330,13 @@ def check(name, shed, actors, shell_before, errors):
         for kind, inner in tyre_gaps().items():
             if inner - 5.0 < max(bx - ix0, ix1 - bx):
                 errors.append("%s: a %s's tyres (inside edges %.0f cm either side of her middle) would stand over the pit" % (name, kind, inner))
+        # Her nose (along -y from the bay) clear of the top two steps, so a person ducks under her going down.
+        by = float(built["bay_at"][1])
+        clear = iy0 + 2.0 * float(shed["pit"]["tread"])
+        for kind, reach in nose_reach().items():
+            if by - reach < clear - 0.01:
+                errors.append("%s: a %s on the bay has her nose at y %.0f, over the pit's top steps (to y %.0f): no one can get down past her"
+                              % (name, kind, by - reach, clear))
     else:
         errors.append("%s: the pit has no bay_at (where the truck stands)" % name)
     # The floor block it cuts: there, and the pit inside it with a margin.
@@ -210,6 +360,23 @@ def check(name, shed, actors, shell_before, errors):
         for lb, B in boxes[i + 1:]:
             if min(min(A[3], B[3]) - max(A[0], B[0]), min(A[4], B[4]) - max(A[1], B[1]), min(A[5], B[5]) - max(A[2], B[2])) > 0.01:
                 errors.append("%s: %s and %s overlap" % (name, la, lb))
+
+
+def nose_reach():
+    """Each truck kind's nose ahead of her middle (cm): the front of her body (the rub box's front end)."""
+    out = {}
+    d = os.path.join(ROOT, "Data", "Sim", "Vehicles")
+    for f in sorted(os.listdir(d)):
+        if not f.endswith(".json") or f.startswith("_"):
+            continue
+        v = json.load(open(os.path.join(d, f)))
+        # (A kind too long for the bay is never stood on it: the noticeboard stands her beside it.)
+        if (v.get("shedBay") or {}).get("on", True) is False:
+            continue
+        ends = ((v.get("body") or {}).get("rub") or {}).get("ends")
+        if ends:
+            out[f[:-5]] = -100.0 * float(min(ends))
+    return out
 
 
 def tyre_gaps():

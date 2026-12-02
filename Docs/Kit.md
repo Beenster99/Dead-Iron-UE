@@ -11,7 +11,9 @@ design at 64766a9 (`src/app/inventory.ts`, `src/sim/items.ts`, `CONFIG.inventory
 - **The hands**: one tool, or one thing of the world carried (an `ADIKitItem`: a jerry can, the booster
   pack), or nothing. Another area can mark the hands busy with something that isn't an item.
 
-Large things (a jerry can, the batteries, the booster pack) are carried in the hands only. Equipment
+Large things (a jerry can, the batteries, the booster pack) are carried in the hands only. The cans of
+fluid are drawn see-through with their fluid sloshing (`Kit/ADIFluidCan`), and a truck's filler cap taken
+off is a thing in the hands too (`Fix/ADIFillerCap`): Docs/Fix.md "Caps, cans and pouring". Equipment
 and parts live on a truck or the bench and never go in the pack.
 
 ## Keys on foot
@@ -20,7 +22,7 @@ and parts live on a truck or the bench and never go in the pack.
 |---|---|
 | **1** | Empty your hands (a carried thing is put down at your feet; a part or the crane let go) |
 | **2 ... 9, 0** | The hot bar: takes its tool or packed thing in hand; again puts it away. Defaults: 2 spanner, 3 screwdriver, 4 jack, 5 multimeter, 6 penetrating oil, 7 foot pump, 8 sandblaster, 9 primer gun, 0 spray gun |
-| **Tab** | The backpack panel: click a tile to take it in hand; point at one and press 2 to 0 to put it on that key (kept on this machine in GameUserSettings.ini, `[DeadIron.HotBar]`). Tab or Esc shuts it |
+| **I** | The backpack panel: click a tile to take it in hand; point at one and press 2 to 0 to put it on that key (kept on this machine in GameUserSettings.ini, `[DeadIron.HotBar]`). Tab or Esc shuts it |
 | **Left mouse** | With empty hands, pick up the thing you look at; carrying, put it down where the orange square shows (unless something you look at uses the click: `TakeWorkPress`; Docs/Gear.md) |
 | **G** | Put down what you carry, at the square |
 | **Mouse wheel** | Carrying: the square further / nearer |
@@ -44,3 +46,21 @@ and parts live on a truck or the bench and never go in the pack.
   they carry a part or push the crane.
 
 Console (host): `DI.Give <kind> [amount]` puts a thing in your hands, or a tool in hand.
+
+## The penetrating oil can's spray
+
+The person, 1 Dec 2026: "penetrating oil needs to squirt oil from the nozzle and make a sound". With the
+oil can (`oilcan`) in hand, left mouse held anywhere (no menu or pack open, not sat in a truck) squirts it:
+`UDIKitComponent` keeps `bSquirt` (the owner's machine says, `ServerSetSquirt`, replicated to the others,
+the host clears it if the can isn't in hand) and every machine but a dedicated server shows it through
+`Kit/DIOilSquirt`:
+
+- a thin amber jet (`Sim/Jet/Jet`, `EJet::Oil`: narrow, slower than grit, drooping under gravity,
+  sticking where it lands, a little mist), drawn by `Jet/ADIJetFx`, from the in-hand mesh's `Nozzle`
+  socket (the straw's end: `Tools/tools/blender_hand_tools.py` writes it into `Data/Tools/tools.json`;
+  a mesh imported before that uses the straw's end from its bounds), along the player's aim;
+- its sounds, new layers of their own (`Tools/workshop/make_oil_sounds.py`, `Data/Sounds/Workshop`):
+  `oil_squirt_on_0` (the actuator's click), `oil_squirt_0` looped while held, `oil_squirt_off_0`.
+
+What the oil does (the stop lever, a wheel's studs) is still the fix and machine hands'. Checked by
+SimTest/Jet (the oil jet) and fix_test steps `squirt` and `squirt-stops`.

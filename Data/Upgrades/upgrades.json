@@ -94,10 +94,10 @@
   },
   {
    "id": "workbench",
-   "name": "Workbench and vice",
+   "name": "Workbench",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "A proper bench with a vice, a toolbox and a pillar drill, and a booster pack always to hand by it for a flat battery. The battery charger and the tool board go on it.",
+   "gives": "A proper bench to lay parts and tools on, with a booster pack always to hand by it for a flat battery. The battery charger and tool board go on it.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -153,6 +153,16 @@
    }
   },
   {
+   "id": "creeper",
+   "name": "Creepers",
+   "group": "Tools and bench",
+   "price": 60,
+   "gives": "Two mechanic's creepers: padded boards on castors to lie on and roll about under a truck, quicker than shuffling on your back on the floor. Carry one where you need it, then lie down on it.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
    "id": "axle_stands",
    "name": "Axle stands and engine stand",
    "group": "Tools and bench",
@@ -189,11 +199,21 @@
   },
   {
    "id": "generator",
-   "name": "Generator",
+   "name": "Small generator",
    "group": "Comfort and light",
    "price": 240,
-   "gives": "A 2 kW diesel generator on a frame, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night.",
+   "gives": "A small 2 kW diesel generator in a tube cage, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night. Too small for the welder: its arc trips it.",
    "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
+   "id": "field_generator",
+   "name": "Field generator",
+   "group": "Comfort and light",
+   "price": 900,
+   "gives": "An ex-army 6 kW diesel welder-set on a frame with two wheels and lifting handles. Big enough for the welder and the work lights together out on a job. A 20 litre tank, filled from a jerry can.",
+   "stage": "c1",
    "needs": [],
    "built": true
   },
@@ -217,7 +237,7 @@
    "name": "Shelving",
    "group": "Stores",
    "price": 160,
-   "gives": "Steel shelves along the walls. The recovery kit lives on them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
+   "gives": "Empty steel shelves along the walls, to put your own things on. The recovery kit comes with them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -295,276 +315,232 @@
    "name": "Fourth wall and doors",
    "group": "Comfort and light",
    "price": 1500,
-   "gives": "Shelter from the weather: a front wall with roller doors, and work inside stays dry.",
+   "gives": "The open front closed in: clad piers and a header with two roller doors rolled up under it. Out of the wind and wet, bare steel in the shed takes four times as long to flash-rust.",
    "stage": "c2",
    "needs": [],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "dry",
+    "x": 4,
+    "reach": 1500
+   }
   },
   {
-   "id": "concrete_floor",
-   "name": "Power-floated floor",
-   "group": "Comfort and light",
-   "price": 800,
-   "gives": "A smooth new floor: jacks and stands sit firm, and trolleys roll.",
-   "stage": "c3",
-   "needs": [],
-   "built": false
-  },
-  {
-   "id": "second_tools",
-   "name": "Second set of hand tools",
+   "id": "panel_kit",
+   "name": "Panel beating kit",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "Two players can spanner at once.",
+   "gives": "Planishing hammers and dollies on a board by the bench: every tap of the body hammer takes out twice as much of a dent in the shed.",
    "stage": "c3",
    "needs": [
     "tool_board"
    ],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "dent",
+    "x": 2,
+    "reach": 1500
+   }
   },
   {
    "id": "impact_wrench",
    "name": "Air impact wrench",
    "group": "Tools and bench",
    "price": 450,
-   "gives": "Bolts out much faster.",
+   "gives": "An air impact gun on a hose reel by the compressor: bolts come undone and go in four times as fast anywhere in the shed.",
    "stage": "c3",
    "needs": [
     "compressor"
    ],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "bolt",
+    "x": 4,
+    "reach": 1800
+   }
   },
   {
    "id": "welder",
    "name": "Welder",
    "group": "Tools and bench",
    "price": 700,
-   "gives": "Mend cracked brackets and bent tow points.",
+   "gives": "A MIG welder on its cart, its own 3-pin lead and a torch on a 4 m lead. Plug it into a wall socket, or the field generator out on a job (it trips the small generator), and weld steel plates over rust holes: an alternative to filler. Carried out on a truck like any shed kit.",
    "stage": "c3",
    "needs": [
     "workbench"
    ],
-   "built": false
+   "built": true
   },
   {
    "id": "parts_washer",
    "name": "Parts washer",
    "group": "Tools and bench",
    "price": 350,
-   "gives": "Clean a part before judging if it is worth keeping.",
+   "gives": "A solvent parts washer on a drum: lay dirty parts by it and wash them clean, so their rust and paint show, and the parts book pays more for a clean part.",
    "stage": "c3",
    "needs": [
     "workbench"
    ],
-   "built": false
-  },
-  {
-   "id": "engine_crane",
-   "name": "Engine crane",
-   "group": "Lifting",
-   "price": 900,
-   "gives": "The engine crane, yours to keep.",
-   "stage": "c4",
-   "needs": [],
-   "built": false
+   "built": true,
+   "use": "wash"
   },
   {
    "id": "overhead_hoist",
-   "name": "Overhead hoist on a beam",
+   "name": "Overhead travelling hoist",
    "group": "Lifting",
    "price": 2500,
-   "gives": "Lift an engine or a cab straight up, anywhere in the bay.",
+   "gives": "The overhead hoist on its bridge and its remote: it runs the length of the shed and across it, so the hook comes over an engine or a truck that can't be moved, and lifts it straight up.",
    "stage": "c4",
-   "needs": [
-    "fourth_wall"
-   ],
-   "built": false
+   "needs": [],
+   "built": true,
+   "unlocks": "hoist"
   },
   {
    "id": "inspection_pit",
    "name": "Inspection pit",
    "group": "Lifting",
    "price": 3000,
-   "gives": "Work underneath standing up.",
+   "gives": "The inspection pit in the truck bay opened up: its cover plates lifted, its steps and lamps, to work under a truck standing up.",
    "stage": "c4",
-   "needs": [
-    "concrete_floor"
-   ],
-   "built": false
-  },
-  {
-   "id": "second_bay",
-   "name": "Second work bay",
-   "group": "Lifting",
-   "price": 5000,
-   "gives": "Two trucks stripped at once.",
-   "stage": "c5",
-   "needs": [
-    "fourth_wall"
-   ],
-   "built": false
+   "needs": [],
+   "built": true,
+   "unlocks": "pit"
   },
   {
    "id": "parts_racking",
    "name": "Parts racking",
    "group": "Stores",
    "price": 400,
-   "gives": "Keep used parts stripped from donors.",
+   "gives": "Pallet racking by the front: three more shelves for parts stripped from donors and for deliveries.",
    "stage": "c3",
    "needs": [
     "shelving"
    ],
-   "built": false
+   "built": true,
+   "holds": true
   },
   {
    "id": "tyre_rack",
    "name": "Tyre rack and tyre machine",
    "group": "Stores",
    "price": 600,
-   "gives": "Keep spare wheels, and change a tyre on the rim.",
+   "gives": "Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed.",
    "stage": "c3",
    "needs": [
     "compressor"
    ],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "wheelNut",
+    "x": 3,
+    "reach": 1500
+   }
   },
   {
    "id": "base_cb",
    "name": "Base CB with a tall aerial",
    "group": "Finding work",
    "price": 500,
-   "gives": "Hear call-ins from further away, and clearer.",
+   "gives": "A tall aerial up the back wall for the shed's set: call-ins come from up to 40% further off, and callers sound clearer, so their wedges on the map are a fifth narrower.",
    "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "cbReach"
   },
   {
    "id": "df_loop",
    "name": "Direction-finding loop",
    "group": "Finding work",
    "price": 800,
-   "gives": "Narrower wedges on the map.",
+   "gives": "A loop aerial on a turntable over the shed's set: call-ins' wedges on the map are half as wide, and so are the bearings the trucks' sets take.",
    "stage": "c1",
    "needs": [
     "base_cb"
    ],
-   "built": false
+   "built": true,
+   "unlocks": "cbNarrow"
   },
   {
    "id": "wall_map",
    "name": "Wall map of the estate",
    "group": "Finding work",
    "price": 150,
-   "gives": "Plot wedges and pin every open job.",
+   "gives": "The estate's map on the wall, to plot on: every job not yet found is pinned on your map in green where its call-in and bearings agree.",
    "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "plot"
   },
   {
    "id": "second_board",
-   "name": "Second noticeboard",
+   "name": "Job blackboard",
    "group": "Finding work",
    "price": 400,
-   "gives": "More contracts on offer at once.",
+   "gives": "A blackboard on the west wall to chalk up more work: two more jobs on offer on the noticeboard at once.",
    "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "moreBoard"
   },
   {
    "id": "telephone",
-   "name": "Telephone",
+   "name": "Telephone line and bell",
    "group": "Finding work",
    "price": 600,
-   "gives": "Standing contracts and commissions.",
-   "stage": "c5",
+   "gives": "A line from the estate office and a bell by the parts book: new jobs come to the noticeboard twice as often.",
+   "stage": "c1",
    "needs": [],
-   "built": false
+   "built": true,
+   "unlocks": "phoneLine"
   },
   {
    "id": "truck_cb",
    "name": "CB set for each truck",
    "group": "Fleet",
    "price": 300,
-   "gives": "Call-ins and cross-bearings on the road.",
+   "gives": "A CB set under every truck's dash: hear call-ins, call back and order by radio from the cab, and take bearings out on the estate. Without it, only the shed's set works.",
    "stage": "c1",
    "needs": [
     "base_cb"
    ],
-   "built": false
+   "built": true,
+   "unlocks": "cabCB"
   },
   {
    "id": "lean_to",
    "name": "Lean-to for a second truck",
    "group": "Fleet",
    "price": 2500,
-   "gives": "A dry place for another vehicle.",
+   "gives": "A timber lean-to with a galvanised roof against the east wall: a dry place for another truck or trailer, where bare steel takes four times as long to flash-rust.",
    "stage": "c3",
    "needs": [],
-   "built": false
+   "built": true,
+   "boost": {
+    "what": "dry",
+    "x": 4,
+    "reach": 450
+   }
   },
   {
    "id": "hardstanding",
    "name": "Hardstanding in the yard",
    "group": "Fleet",
    "price": 1800,
-   "gives": "Somewhere to park trailers and wrecks that does not turn to mud.",
+   "gives": "Concrete across the whole front of the shed, laid flush with the yard: firm ground that never ruts or bogs, for parking trailers and wrecks.",
    "stage": "c3",
    "needs": [],
-   "built": false
-  },
-  {
-   "id": "winch_cable",
-   "name": "Longer winch cable",
-   "group": "Fleet",
-   "price": 400,
-   "gives": "More cable on every truck's winch.",
-   "stage": "c4",
-   "needs": [],
-   "built": false
-  },
-  {
-   "id": "winch_motor",
-   "name": "Stronger winch and a second block",
-   "group": "Fleet",
-   "price": 900,
-   "gives": "A stronger winch motor, and a second snatch block.",
-   "stage": "c4",
-   "needs": [
-    "winch_cable"
-   ],
-   "built": false
-  },
-  {
-   "id": "blasting_room",
-   "name": "Blasting room",
-   "group": "Rooms behind",
-   "price": 4000,
-   "gives": "Sandblast parts to bare metal.",
-   "stage": "c5",
-   "needs": [],
-   "built": false
-  },
-  {
-   "id": "paint_room",
-   "name": "Paint room",
-   "group": "Rooms behind",
-   "price": 4000,
-   "gives": "Primer and spray colours.",
-   "stage": "c5",
-   "needs": [
-    "blasting_room"
-   ],
-   "built": false
+   "built": true,
+   "firm": true
   },
   {
    "id": "wash_bay",
    "name": "Wash-down bay",
    "group": "Rooms behind",
    "price": 2500,
-   "gives": "Hose the mud off, and find the rust under it.",
+   "gives": "The pressure washer by the back wall, fed by the wall hose: plug it in, take its gun and jet the mud off a truck (Docs/Washer.md). At 80% clean the rest comes off.",
    "stage": "c5",
    "needs": [],
-   "built": false
+   "built": true
   }
  ]
 }

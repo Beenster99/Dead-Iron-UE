@@ -15,6 +15,11 @@
     0.0,
     0.2
    ],
+   "lead_m": [
+    -0.14,
+    -0.075,
+    0.06
+   ],
    "pieces": {
     "body": {
      "lod0": "tripod/tripod_body_LOD0.glb",
@@ -24,13 +29,13 @@
      "texture": 2048,
      "images": "lightTripodBody",
      "triangles": [
-      6032,
-      3016,
-      1206
+      5456,
+      2728,
+      1090
      ],
      "bounds_m": {
       "min": [
-       -0.8847,
+       -0.588,
        -0.513,
        0.0
       ],
@@ -87,7 +92,7 @@
    },
    "footprint_m": {
     "min": [
-     -0.885,
+     -0.588,
      -0.513
     ],
     "max": [
@@ -112,6 +117,11 @@
     0.0,
     0.0
    ],
+   "lead_m": [
+    0.05,
+    0.08,
+    0.09
+   ],
    "pieces": {
     "body": {
      "lod0": "trolley/trolley_body_LOD0.glb",
@@ -121,9 +131,9 @@
      "texture": 2048,
      "images": "lightTrolleyBody",
      "triangles": [
-      30828,
-      15414,
-      6164
+      31384,
+      15692,
+      6276
      ],
      "bounds_m": {
       "min": [
@@ -209,6 +219,11 @@
     0.0,
     0.0
    ],
+   "lead_m": [
+    0.05,
+    -0.53,
+    0.03
+   ],
    "pieces": {
     "body": {
      "lod0": "under/under_body_LOD0.glb",
@@ -218,14 +233,14 @@
      "texture": 1024,
      "images": "lightUnderBody",
      "triangles": [
-      6916,
-      3458,
-      1382
+      6468,
+      3234,
+      1292
      ],
      "bounds_m": {
       "min": [
-       -0.1932,
-       -0.9869,
+       -0.1482,
+       -0.5311,
        0.0
       ],
       "max": [
@@ -281,8 +296,8 @@
    },
    "footprint_m": {
     "min": [
-     -0.193,
-     -0.987
+     -0.148,
+     -0.531
     ],
     "max": [
      0.11,
@@ -292,5 +307,67 @@
    "zFighting": 0
   }
  },
- "about": "Work lights made by Tools/lights/blender_work_lights.py. Blender frame (m): z up, the floor at 0, the beam along +x at tilt 0. The head and lens meshes have their origin on the tilt pivot (pivot_m in the body's frame); the light shines from beam_m (forward, across, up from the pivot, turned with the head). glTF files are y up. Tools/lights/ue_import_lights.py imports them to /Game/Lights."
+ "about": "Work lights made by Tools/lights/blender_work_lights.py. Blender frame (m): z up, the floor at 0, the beam along +x at tilt 0. The head and lens meshes have their origin on the tilt pivot (pivot_m in the body's frame); the light shines from beam_m (forward, across, up from the pivot, turned with the head). glTF files are y up. Tools/lights/ue_import_lights.py imports them to /Game/Lights.",
+ "fittings": {
+  "plug": {
+   "lod0": "fittings/plug.glb",
+   "material": "MI_fittingPlug",
+   "texture": 512,
+   "images": "fittingPlug",
+   "triangles": [
+    2180
+   ],
+   "bounds_m": {
+    "min": [
+     -0.0338,
+     -0.0281,
+     -0.053
+    ],
+    "max": [
+     0.0222,
+     0.0281,
+     0.029
+    ]
+   },
+   "cord_m": [
+    -0.015,
+    0.0,
+    -0.051
+   ]
+  },
+  "wall_socket": {
+   "lod0": "fittings/wall_socket.glb",
+   "material": "MI_fittingWallSocket",
+   "texture": 512,
+   "images": "fittingWallSocket",
+   "triangles": [
+    1512
+   ],
+   "bounds_m": {
+    "min": [
+     0.0,
+     -0.073,
+     -0.043
+    ],
+    "max": [
+     0.0469,
+     0.073,
+     0.043
+    ]
+   },
+   "outlets_m": [
+    [
+     0.0441,
+     -0.0445,
+     0.0
+    ],
+    [
+     0.0441,
+     0.0285,
+     0.0
+    ]
+   ]
+  }
+ },
+ "about_fittings": "The fittings: 'plug', the 13 A plug on every light's lead (origin on its pin face, pins along +x; cord_m where the lead goes in), and 'wall_socket', the double socket on the shed's walls (origin on the middle of its back, face along +x; outlets_m the middles of its outlets on its face, where a plug's pin face goes). Each light's lead_m is where its lead leaves it (the game draws the lead from there to its plug)."
 }

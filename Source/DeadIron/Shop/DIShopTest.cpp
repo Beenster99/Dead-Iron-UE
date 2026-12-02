@@ -6,6 +6,9 @@
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
+#include "Gear/DICarryHands.h"
+#include "Gear/DICarryPlace.h"
+#include "Kit/DIKitComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Kit/DIKitItem.h"
 #include "Misc/CommandLine.h"
@@ -28,6 +31,19 @@
 namespace
 {
 FString S(const std::string& In) { return UTF8_TO_TCHAR(In.c_str()); }
+
+// The rack a thing rests on: its middle within a rack's box and off the floor (null: on none).
+AActor* RackUnder(UDIShopSubsystem* Shop, const AActor* Thing)
+{
+	if (!Shop || !Thing) return nullptr;
+	const FVector At = Thing->GetComponentsBoundingBox().GetCenter();
+	for (AActor* Rack : Shop->Racks())
+	{
+		const FBox Box = Rack->GetComponentsBoundingBox();
+		if (Box.ExpandBy(12.0).IsInside(At) && At.Z > Box.Min.Z + 8.0) return Rack;
+	}
+	return nullptr;
+}
 
 FDIShopLine Line(const TCHAR* Sku, int32 Count, const TCHAR* Place = TEXT(""))
 {
@@ -67,7 +83,12 @@ void ADIShopTest::StartIfAsked(UWorld* World)
 	if ((R == TEXT("guest")) != bClient) return;
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	if (ADIShopTest* T = World->SpawnActor<ADIShopTest>(ADIShopTest::StaticClass(), FTransform::Identity, P)) T->Role = R;
+	if (ADIShopTest* T = World->SpawnActor<ADIShopTest>(ADIShopTest::StaticClass(), FTransform::Identity, P))
+	{
+		T->Role = R;
+		// (Tools/shop_test.ps1 waits for this line before the guest knocks.)
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: shop %s on %s"), *R, *World->GetMapName());
+	}
 }
 
 void ADIShopTest::Pass(const FString& What) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS shop:%s"), *What); }
@@ -298,9 +319,11 @@ void ADIShopTest::TickHost()
 			const AActor* A = G.Thing.Get();
 			if (!A) continue;
 			const FVector P = A->GetComponentsBoundingBox().GetCenter();
-			if (FVector::Dist2D(P, Spot.GetLocation()) > 400.0 || P.Z < Spot.GetLocation().Z - 60.0)
+			// (A can of diesel, a consumable, may be on the shelves: a board it fits under takes it.)
+			const bool bShelved = G.Sku.StartsWith(TEXT("use/")) && RackUnder(Shop, A);
+			if (!bShelved && (FVector::Dist2D(P, Spot.GetLocation()) > 400.0 || P.Z < Spot.GetLocation().Z - 60.0))
 			{
-				Fail(TEXT("delivered"), FString::Printf(TEXT("%s is at %s, not by the delivery spot at %s"), *G.Sku, *P.ToCompactString(), *Spot.GetLocation().ToCompactString()));
+				Fail(TEXT("delivered"), FString::Printf(TEXT("%s is at %s, not by the delivery spot at %s nor on the shelves"), *G.Sku, *P.ToCompactString(), *Spot.GetLocation().ToCompactString()));
 				return;
 			}
 			if (const ADILoosePart* L = Cast<ADILoosePart>(A))
@@ -342,59 +365,68 @@ void ADIShopTest::TickHost()
 		}
 		Pass(TEXT("save 1"));
 		{
-			// The shelf of supplies (S3): a bag of grit and a tin of red go on it, the workshop's own blast of
-			// the door takes its grit off, an empty shelf says what to order, and the save keeps what is left.
+			// The shelf of supplies (S3): a tin of primer and a tin of red go on it, the workshop's own priming
+			// of the door takes its primer off, a blast takes nothing (grit is endless: the person, 2026-11-30),
+			// an empty shelf says what to order, and the save keeps what is left.
 			ADILoosePart* Door = DoorHere(GetWorld());
 			const UStaticMeshComponent* DoorMesh = Door ? Door->MeshComponent() : nullptr;
 			if (!DoorMesh) { Fail(TEXT("shelf"), TEXT("no door to work on")); return; }
 			const DeadIronShop::SupplyTuning& Rules = UDIShopSubsystem::SupplyRules();
-			DeadIronWorkshop::Job Red, Blast;
+			DeadIronWorkshop::Job Red, Blast, Prime;
 			Red.Act = DeadIronWorkshop::EAct::Paint;
 			Red.Colour = 0;
 			Red.Finish = "gloss";
 			Blast.Act = DeadIronWorkshop::EAct::Blast;
 			Blast.Quality = 0.8;
-			const double Grit0 = Shop->Supplies().Have("grit");
-			if (Rules.Start.empty() || Grit0 <= 0.0) { Fail(TEXT("shelf"), TEXT("a new game's shelf has no grit on it (shop.json supplies.start)")); return; }
+			Prime.Act = DeadIronWorkshop::EAct::Prime;
+			Prime.Quality = 0.8;
+			const double Primer0 = Shop->Supplies().Have("primer");
+			// (A new game's shelf is empty: no free supplies, the person, 2026-11-29.)
+			if (!Rules.Start.empty() || Primer0 > 0.0) { Fail(TEXT("shelf"), FString::Printf(TEXT("a new game's shelf has %.1f litres of primer on it that nobody bought (shop.json supplies.start)"), Primer0)); return; }
+			if (C.Find("use/grit")) { Fail(TEXT("shelf"), TEXT("blast grit is still sold: it is endless")); return; }
+			const FString Blasts = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Blast);
+			if (!Blasts.IsEmpty()) { Fail(TEXT("shelf"), FString::Printf(TEXT("with an empty shelf the blaster said '%s' (grit is endless)"), *Blasts)); return; }
 			const FString NoRed = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Red);
 			if (!NoRed.Contains(TEXT("parts book"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with no red paint on the shelf the gun said '%s'"), *NoRed)); return; }
 			Money->HostAward(TEXT("shop-test-shelf"), TEXT("Shop check"), 100);
 			const int32 Had = Money->Purse();
-			const int32 Bill = C.Price(*C.Find("use/grit")) + C.Price(*C.Find("use/paint0"));
+			const int32 Bill = C.Price(*C.Find("use/primer")) + C.Price(*C.Find("use/paint0"));
 			FString Said;
-			if (!Shop->HostOrder({Line(TEXT("use/grit"), 1), Line(TEXT("use/paint0"), 1)}, Me, Said)) { Fail(TEXT("shelf"), Said); return; }
-			if (Had - Money->Purse() != Bill || Shop->Delivered().Num() != 1 || !FMath::IsNearlyEqual(Shop->Supplies().Have("grit"), Grit0 + 25.0, 0.01) ||
+			if (!Shop->HostOrder({Line(TEXT("use/primer"), 1), Line(TEXT("use/paint0"), 1)}, Me, Said)) { Fail(TEXT("shelf"), Said); return; }
+			if (Had - Money->Purse() != Bill || Shop->Delivered().Num() != 1 || !FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), Primer0 + 2.5, 0.01) ||
 				!FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01))
 			{
-				Fail(TEXT("shelf"), FString::Printf(TEXT("a bag and a tin: %d paid of %d, %.1f kg of grit (was %.1f), %.1f litres of red, %d things lying about"), Had - Money->Purse(), Bill,
-					Shop->Supplies().Have("grit"), Grit0, Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
+				Fail(TEXT("shelf"), FString::Printf(TEXT("two tins: %d paid of %d, %.1f litres of primer (was %.1f), %.1f litres of red, %d things lying about"), Had - Money->Purse(), Bill,
+					Shop->Supplies().Have("primer"), Primer0, Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
 				return;
 			}
 			if (!UDIShopSubsystem::SupplyCheck(this, DoorMesh, Red).IsEmpty()) { Fail(TEXT("shelf"), TEXT("a tin of red on the shelf and the gun still won't spray a door")); return; }
 			const double Area = UDIShopSubsystem::AreaOf(DoorMesh);
-			const double Need = DeadIronShop::SupplyNeed(Blast, Area, Rules);
+			const double Need = DeadIronShop::SupplyNeed(Prime, Area, Rules);
 			if (Area < 0.3 || Area > 6.0) { Fail(TEXT("shelf"), FString::Printf(TEXT("a Ranger's door comes out at %.2f square metres"), Area)); return; }
 			FString Did;
 			if (!UDIWorkshopHands::HostFinishJob(nullptr, NAME_None, Door, Blast, Did)) { Fail(TEXT("shelf"), TEXT("the door wouldn't blast: ") + Did); return; }
-			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("grit"), Grit0 + 25.0 - Need, 0.01))
+			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), Primer0 + 2.5, 0.01)) { Fail(TEXT("shelf"), TEXT("blasting the door took something off the shelf")); return; }
+			if (!UDIWorkshopHands::HostFinishJob(nullptr, NAME_None, Door, Prime, Did)) { Fail(TEXT("shelf"), TEXT("the door wouldn't prime: ") + Did); return; }
+			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), Primer0 + 2.5 - Need, 0.01))
 			{
-				Fail(TEXT("shelf"), FString::Printf(TEXT("blasting the door (%.2f m2) should take %.1f kg of grit: %.1f left of %.1f"), Area, Need, Shop->Supplies().Have("grit"), Grit0 + 25.0));
+				Fail(TEXT("shelf"), FString::Printf(TEXT("priming the door (%.2f m2) should take %.2f litres: %.2f left of %.2f"), Area, Need, Shop->Supplies().Have("primer"), Primer0 + 2.5));
 				return;
 			}
-			Pass(FString::Printf(TEXT("shelf a bag and a tin for %d, a %.2f m2 door took %.1f kg of grit: %s"), Bill, Area, Need, *Did));
-			Shop->HostSetSupply(TEXT("grit"), 0.0);
-			const FString NoGrit = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Blast);
-			if (!NoGrit.StartsWith(TEXT("No blast grit"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with the grit gone the blaster said '%s'"), *NoGrit)); return; }
-			Shop->HostSetSupply(TEXT("grit"), 7.5);
+			Pass(FString::Printf(TEXT("shelf two tins for %d, the blast took nothing, a %.2f m2 door took %.2f litres of primer: %s"), Bill, Area, Need, *Did));
+			Shop->HostSetSupply(TEXT("primer"), 0.0);
+			const FString NoPrimer = UDIShopSubsystem::SupplyCheck(this, DoorMesh, Prime);
+			if (!NoPrimer.StartsWith(TEXT("No primer"))) { Fail(TEXT("shelf"), FString::Printf(TEXT("with the primer gone the gun said '%s'"), *NoPrimer)); return; }
+			Shop->HostSetSupply(TEXT("primer"), 1.5);
 			const FString Kept = Shop->SaveText();
-			Shop->HostSetSupply(TEXT("grit"), 99.0);
+			Shop->HostSetSupply(TEXT("primer"), 99.0);
 			Shop->HostLoad(Kept);
-			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("grit"), 7.5, 0.01) || !FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01) || Shop->Delivered().Num() != 1)
+			if (!FMath::IsNearlyEqual(Shop->Supplies().Have("primer"), 1.5, 0.01) || !FMath::IsNearlyEqual(Shop->Supplies().Have("paint0"), 2.5, 0.01) || Shop->Delivered().Num() != 1)
 			{
-				Fail(TEXT("shelf"), FString::Printf(TEXT("the save gave back %.1f kg of grit (7.5 saved), %.1f litres of red (2.5), %d things"), Shop->Supplies().Have("grit"), Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
+				Fail(TEXT("shelf"), FString::Printf(TEXT("the save gave back %.1f litres of primer (1.5 saved), %.1f litres of red (2.5), %d things"), Shop->Supplies().Have("primer"), Shop->Supplies().Have("paint0"), Shop->Delivered().Num()));
 				return;
 			}
-			Pass(TEXT("shelf saved and loaded: ") + NoGrit);
+			Pass(TEXT("shelf saved and loaded: ") + NoPrimer);
 		}
 		{
 			// Second-hand, stock and selling (S4): a used bumper from Mr Hughes arrives rusty as the page said,
@@ -509,6 +541,44 @@ void ADIShopTest::TickHost()
 				Off.Z = 0.f;
 				if (Off.Size() > 250.f) Buyer->SetActorLocation(BookAt->GetActorLocation() + Off.GetSafeNormal() * 200.f + FVector(0.f, 0.f, Buyer->GetActorLocation().Z - BookAt->GetActorLocation().Z), false, nullptr, ETeleportType::TeleportPhysics);
 			}
+			// The book's click (the person, 0.7.1: "very fussy and often selects the noticeboard"): from where
+			// she stands, a look at the open book low on its shelf is the book's and passes through its click
+			// box; stood the same way in front of the noticeboard looking at its middle, it is not; and the
+			// book lights up when looked at.
+			{
+				FVector BookMid, BookHalf;
+				BookAt->GetActorBounds(true, BookMid, BookHalf);
+				const FVector Eye = Buyer->GetActorLocation() + FVector(0.f, 0.f, Buyer->BaseEyeHeight);
+				const FVector Low = BookMid - FVector(0.f, 0.f, BookHalf.Z * 0.6f);
+				float AimD = 0.f;
+				bool bSquare = false;
+				if (UDIShopHands::BookLookedAt(this, Eye, (Low - Eye).GetSafeNormal(), AimD, bSquare) != BookAt || !bSquare)
+				{
+					Fail(TEXT("book-click"), FString::Printf(TEXT("a look at the open book from %.0f cm off is not on the parts book"), FVector::Dist(Eye, Low)));
+					return;
+				}
+				int32 BoardsTried = 0;
+				for (const TWeakObjectPtr<AActor>& B : YardShed->Boards())
+				{
+					if (!B.IsValid()) continue;
+					FVector Mid, Half;
+					B->GetActorBounds(true, Mid, Half);
+					// (Only the board the book hangs by.)
+					if (FVector::Dist(Mid, BookMid) > 300.f) continue;
+					++BoardsTried;
+					const FVector From = Mid + (Eye - BookMid) * FVector(1.f, 1.f, 0.f) + FVector(0.f, 0.f, Eye.Z - Mid.Z);
+					if (UDIShopHands::BookLookedAt(this, From, (Mid - From).GetSafeNormal(), AimD, bSquare))
+					{
+						Fail(TEXT("book-click"), TEXT("a look at the noticeboard's middle, stood in front of it, is taken by the parts book"));
+						return;
+					}
+				}
+				BuyerHands->LightBook(BookAt);
+				const bool bLit = BuyerHands->BookLit();
+				BuyerHands->LightBook(nullptr);
+				if (!bLit) { Fail(TEXT("book-click"), TEXT("the parts book does not light up when looked at (/Game/Workshop/Materials/M_FitGlow: run Tools/ue_build_workshop.py)")); return; }
+				Pass(FString::Printf(TEXT("book-click: the open book is the book's click, the noticeboard keeps its own (%d by it), and the book lights up"), BoardsTried));
+			}
 			TSharedRef<SDIShopBook> Sheet = SNew(SDIShopBook).Hands(BuyerHands).Context(this);
 			Sheet->OpenVehicles();
 			const std::vector<DeadIronShop::VehicleCondition>& Offered = UDIShopSubsystem::TradeRules().Conditions;
@@ -562,7 +632,15 @@ void ADIShopTest::TickHost()
 				Fail(TEXT("max-money"), FString::Printf(TEXT("a Ranger door would not go on the slip with %d in the purse (slip %d, door %d)"), BookShop->Purse(), Sheet->BasketTotal(), DoorCosts));
 				return;
 			}
+			const int32 RangBefore = BuyerHands->Rings;
 			Sheet->SendOrder();
+			// "Telephone the order" rings in the earpiece (the person, 2026-11-30), and its sound is in this build.
+			if (BuyerHands->Rings != RangBefore + 1 || !UDIShopHands::RingSound())
+			{
+				Fail(TEXT("telephone"), FString::Printf(TEXT("the order rang %d time(s), the ringing tone is %s"), BuyerHands->Rings - RangBefore, UDIShopHands::RingSound() ? TEXT("loaded") : TEXT("not in this build (/Game/Workshop/Sounds/telephone_ring_0: run Tools/ue_build_workshop.py)")));
+				return;
+			}
+			Pass(TEXT("telephone: the order rang once, in the earpiece"));
 			if (Bank->Purse() != UDIContractSubsystem::DebugPurse - DoorCosts || BookShop->Purse() != Bank->Purse())
 			{
 				Fail(TEXT("max-money"), FString::Printf(TEXT("a %d door ordered from the book left %d in the purse of %d: %s"), DoorCosts, Bank->Purse(), UDIContractSubsystem::DebugPurse, *BuyerHands->LastSaid));
@@ -570,9 +648,187 @@ void ADIShopTest::TickHost()
 			}
 			Pass(FString::Printf(TEXT("max-money: the book read %d and a door ordered from it was charged to the same purse"), UDIContractSubsystem::DebugPurse));
 		}
+		Next();
+		return;
+	case 9:
+	{
+		// The shelves (the person, 2026-11-30: "add shelves into the shed for consumable to be delivered to.
+		// Items should be placeable on these shelves"). A level with none (no shed) has nothing to check.
+		// A shed with a parts book and no racks is a failure (the person, 0.5.2: "place them in the shed as
+		// empty so that we can store delivered items to them").
+		if (Role != TEXT("guest") && Shop->Racks().Num() == 0 && Shop->Books().Num() > 0)
+		{
+			Fail(TEXT("shelves"), TEXT("this level has a parts book and no delivery shelves (tag DIShopShelf: run Tools/shed/ue_shed.py and bake the estate again)"));
+			return;
+		}
+		if (Role == TEXT("guest") || Shop->Racks().Num() == 0 || !Me || !PC)
+		{
+			Pass(TEXT("shelves: none in this level (not checked)"));
+			Pass(TEXT("host-done"));
+			Quit();
+			return;
+		}
+		// The stock on the supplies shelves follows the shelf of supplies, a prop for each class.
+		if (Shop->StockProps() != 3) { Fail(TEXT("stock"), FString::Printf(TEXT("%d stock props on the supplies shelves (three wanted: primer, paint, coat)"), Shop->StockProps())); return; }
+		const std::map<std::string, double> Was = Shop->Supplies().All();
+		for (const auto& KV : Was) Shop->HostSetSupply(UTF8_TO_TCHAR(KV.first.c_str()), 0.0);
+		const int32 Bare = Shop->StockShown();
+		Shop->HostSetSupply(TEXT("primer"), 1.0);
+		Shop->HostSetSupply(TEXT("paint3"), 1.0);
+		const int32 Two = Shop->StockShown();
+		Shop->HostSetSupply(TEXT("coat_clear"), 1.0);
+		const int32 Three = Shop->StockShown();
+		// (The shelf as it was: the guest's machine is still checking its copy.)
+		for (const TCHAR* N : {TEXT("paint3"), TEXT("primer"), TEXT("coat_clear")}) Shop->HostSetSupply(N, 0.0);
+		for (const auto& KV : Was) Shop->HostSetSupply(UTF8_TO_TCHAR(KV.first.c_str()), KV.second);
+		if (Bare != 0 || Two != 2 || Three != 3) { Fail(TEXT("stock"), FString::Printf(TEXT("the supplies shelves showed %d, %d and %d props with nothing, primer and a colour, and all three on the shelf"), Bare, Two, Three)); return; }
+		Pass(TEXT("stock: the supplies shelves show what the shelf of supplies has"));
+		// Two cans of engine oil ordered: both come on the delivery shelves, on a board, not on the floor.
+		FString Said;
+		if (!Shop->HostOrder({Line(TEXT("use/engineOil"), 2)}, Me, Said)) { Fail(TEXT("shelved"), Said); return; }
+		int32 OnRacks = 0;
+		ADIKitItem* Can = nullptr;
+		for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
+			if (G.Sku == TEXT("use/engineOil") && RackUnder(Shop, G.Thing.Get()))
+			{
+				++OnRacks;
+				Can = Cast<ADIKitItem>(G.Thing.Get());
+			}
+		if (OnRacks != 2 || !Can || !Said.Contains(TEXT("shelves"))) { Fail(TEXT("shelved"), FString::Printf(TEXT("%d of two cans of oil ordered came on the shelves: %s"), OnRacks, *Said)); return; }
+		Pass(TEXT("shelved: ") + Said);
+		// Water comes as a big bottle (the person, 0.5.2: ordering water said "There's nothing to carry it
+		// home in yet", its id having changed case on the way to the kit table).
+		{
+			FString Watered;
+			const int32 Had = Shop->Delivered().Num();
+			if (!Shop->HostOrder({Line(TEXT("use/water"), 1)}, Me, Watered)) { Fail(TEXT("water"), Watered); return; }
+			const ADIKitItem* Bottle = nullptr;
+			for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
+				if (G.Sku == TEXT("use/water")) Bottle = Cast<ADIKitItem>(G.Thing.Get());
+			if (!Bottle || Shop->Delivered().Num() != Had + 1) { Fail(TEXT("water"), FString::Printf(TEXT("a bottle of water ordered brought no bottle: %s"), *Watered)); return; }
+			Pass(TEXT("water: a big bottle of water was delivered"));
+		}
+		// One of them taken in hand, to be put on another board by the carry rule: stand in front of the
+		// rack, looking at a free place on it.
+		AActor* Rack = RackUnder(Shop, Can);
+		FQuat Turn;
+		const FVector CanSize = FDICarryPlace::LocalBox(Can).GetSize() * Can->GetActorScale3D();
+		UDIKitComponent* Kit = UDIKitComponent::Of(Me);
+		if (!Rack || !Kit || !Shop->ShelfPlace(CanSize.GetAbs(), ShelfAim, Turn)) { Fail(TEXT("shelf-place"), TEXT("no free place on the shelves for a third can, or no hands to carry one")); return; }
+		const FBox Local = FDICarryPlace::LocalBox(Rack);
+		FVector Front = Rack->GetActorQuat().RotateVector(Local.GetExtent().X < Local.GetExtent().Y ? FVector::ForwardVector : FVector::RightVector);
+		FTransform Spot;
+		if (Shop->DeliverySpot(Spot) && FVector::DotProduct(Front, Spot.GetLocation() - Rack->GetComponentsBoundingBox().GetCenter()) < 0.0) Front = -Front;
+		const FVector Stand = FVector(ShelfAim.X, ShelfAim.Y, Me->GetActorLocation().Z) + Front * 105.0;
+		Me->TeleportTo(Stand, (-Front).Rotation(), false, true);
+		PC->SetControlRotation((ShelfAim + FVector(0.0, 0.0, 1.0) - (Stand + FVector(0.0, 0.0, Me->BaseEyeHeight))).Rotation());
+		if (!Kit->HostTake(Can)) { Fail(TEXT("shelf-place"), TEXT("the can would not come off the shelf into the hands")); return; }
+		ShelfCan = Can;
+		Next();
+		return;
+	}
+	case 10:
+	{
+		// The orange square is on the board looked at, with room; the put-down the click makes lays it there.
+		// The look is set from where the camera really is (0.8.0 build 15: aimed from the pawn's eye height,
+		// the square came on the board above; the camera is on her head, not at that height over her feet),
+		// each frame for a second so it settles as the head turns down.
+		if (In < 1.0) return;
+		if (In < 2.0)
+		{
+			if (PC && PC->PlayerCameraManager) PC->SetControlRotation((ShelfAim + FVector(0.0, 0.0, 1.0) - PC->PlayerCameraManager->GetCameraLocation()).Rotation());
+			return;
+		}
+		ADIKitItem* Can = ShelfCan.Get();
+		UDIKitComponent* Kit = UDIKitComponent::Of(Me);
+		UDICarryHands* Carry = Me ? Me->FindComponentByClass<UDICarryHands>() : nullptr;
+		if (!Can || !Kit || Kit->Carrying() != Can || !Carry || !PC) { Fail(TEXT("shelf-place"), TEXT("the can off the shelf is not in hand, or there are no carrying hands")); return; }
+		const UStaticMeshComponent* M = Can->MeshComponent();
+		const FBox Box = M && M->GetStaticMesh() ? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D())) : FDICarryPlace::LocalBox(Can);
+		FDICarryPlace Place;
+		Place.Update(Me, PC, Can, Box, Can->GetActorScale3D(), 0.f, 0, {Can});
+		if (!Place.bShown || !Place.bShelf || !Place.bOk || FVector::Dist(Place.Foot, ShelfAim) > 30.0)
+		{
+			// (Where she and the camera are and what the look meets first, to tell a wrong stand from a wrong square.)
+			const FVector Cam = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
+			const FVector LookDir = PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraRotation().Vector() : FVector::ForwardVector;
+			FHitResult Met;
+			FCollisionQueryParams LookQ(SCENE_QUERY_STAT(DIShopTestLook), false, Me);
+			LookQ.AddIgnoredActor(Can);
+			const bool bMet = GetWorld()->LineTraceSingleByChannel(Met, Cam, Cam + LookDir * 400.0, ECC_Visibility, LookQ);
+			Fail(TEXT("shelf-place"), FString::Printf(TEXT("looking at the board at %s the square is %s, %s, %s, at %s; she stands at %s, the camera at %s (%.0f cm from the board), and the look meets %s at %s (normal %s)"),
+				*ShelfAim.ToCompactString(), Place.bShown ? TEXT("shown") : TEXT("not shown"),
+				Place.bShelf ? TEXT("on a shelf") : TEXT("on the floor"), Place.bOk ? TEXT("orange") : TEXT("red"), *Place.Foot.ToCompactString(),
+				*Me->GetActorLocation().ToCompactString(), *Cam.ToCompactString(), FVector::Dist(Cam, ShelfAim),
+				bMet && Met.GetActor() ? *Met.GetActor()->GetActorNameOrLabel() : TEXT("nothing"), *Met.ImpactPoint.ToCompactString(), *Met.ImpactNormal.ToCompactString()));
+			return;
+		}
+		// (What else came on the shelves, and where it lies now: it must not have moved by the end either.)
+		ShelfOthers.Reset();
+		ShelfOthersAt.Reset();
+		for (const UDIShopSubsystem::FGoods& G : Shop->Delivered())
+			if (G.Thing.IsValid() && G.Thing.Get() != Can && RackUnder(Shop, G.Thing.Get()))
+			{
+				ShelfOthers.Add(G.Thing);
+				ShelfOthersAt.Add(G.Thing->GetComponentsBoundingBox().GetCenter());
+			}
+		ShelfLaidAt = Place.ActorAt.GetLocation();
+		Carry->ServerLayKit(Place.ActorAt.GetLocation(), Place.Yaw);
+		ShelfJustAfter = Can->GetComponentsBoundingBox().GetCenter();
+		bShelfSoonSeen = false;
+		Next();
+		return;
+	}
+	case 11:
+	{
+		// It stays on that board (it has not fallen through or off), and nothing is in the hands.
+		if (In >= 0.5 && !bShelfSoonSeen && ShelfCan.IsValid())
+		{
+			bShelfSoonSeen = true;
+			ShelfSoonAfter = ShelfCan->GetComponentsBoundingBox().GetCenter();
+		}
+		if (In < 3.0) return;
+		const ADIKitItem* Can = ShelfCan.Get();
+		const UDIKitComponent* Kit = UDIKitComponent::Of(Me);
+		const FVector At = Can ? Can->GetComponentsBoundingBox().GetCenter() : FVector::ZeroVector;
+		if (!Can || (Kit && Kit->Carrying()) || !RackUnder(Shop, Can) || FVector::Dist2D(At, ShelfAim) > 30.0 || At.Z < ShelfAim.Z - 3.0 || At.Z > ShelfAim.Z + 45.0)
+		{
+			// (0.9.0 build 16: the can was 85 cm off, on no rack. Everything that tells why: whether it is
+			// still in the hands, where it was asked to lie and was just after, and what it rests on now.)
+			FString Under = TEXT("nothing");
+			if (Can)
+			{
+				FHitResult Down;
+				FCollisionQueryParams DownQ(SCENE_QUERY_STAT(DIShopTestUnder), false, Can);
+				if (GetWorld()->LineTraceSingleByChannel(Down, At, At - FVector(0.0, 0.0, 300.0), ECC_Visibility, DownQ) && Down.GetActor())
+					Under = FString::Printf(TEXT("%s, %.0f cm under its middle"), *Down.GetActor()->GetActorNameOrLabel(), Down.Distance);
+			}
+			Fail(TEXT("shelf-place"), FString::Printf(TEXT("put down on the board at %s the can is at %s (%s); %s; asked to lie at %s, was at %s just after and %s half a second on; its size %s; under it: %s; she stands at %s"),
+				*ShelfAim.ToCompactString(), *At.ToCompactString(), Can && RackUnder(Shop, Can) ? TEXT("on a rack") : TEXT("on no rack"),
+				Kit && Kit->Carrying() == Can ? TEXT("still in her hands") : Kit && Kit->Carrying() ? TEXT("something else in her hands") : Can && Can->Holder() ? TEXT("held by someone") : TEXT("in no hands"),
+				*ShelfLaidAt.ToCompactString(), *ShelfJustAfter.ToCompactString(), *ShelfSoonAfter.ToCompactString(),
+				Can ? *Can->GetComponentsBoundingBox().GetSize().ToCompactString() : TEXT("?"), *Under, Me ? *Me->GetActorLocation().ToCompactString() : TEXT("?")));
+			return;
+		}
+		// What was delivered to the shelves is still on its board: nothing is thrown off as it settles.
+		for (int32 N = 0; N < ShelfOthers.Num(); ++N)
+		{
+			const AActor* Other = ShelfOthers[N].Get();
+			if (!Other) continue;
+			const FVector Now = Other->GetComponentsBoundingBox().GetCenter();
+			if (!RackUnder(Shop, Other) || FVector::Dist(Now, ShelfOthersAt[N]) > 12.0)
+			{
+				Fail(TEXT("shelf-stays"), FString::Printf(TEXT("%s delivered to the shelves at %s is at %s a few seconds on (%s)"), *Other->GetActorNameOrLabel(), *ShelfOthersAt[N].ToCompactString(), *Now.ToCompactString(),
+					RackUnder(Shop, Other) ? TEXT("on a rack") : TEXT("on no rack")));
+				return;
+			}
+		}
+		Pass(FString::Printf(TEXT("shelf-stays: %d other thing(s) delivered to the shelves are still on their boards"), ShelfOthers.Num()));
+		Pass(TEXT("shelf-place: a can carried to the shelves went down on the board looked at and stays there"));
 		Pass(TEXT("host-done"));
 		Quit();
 		return;
+	}
 	default:
 		return;
 	}

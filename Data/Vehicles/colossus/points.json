@@ -1,0 +1,297 @@
+{
+ "kind": "colossus",
+ "source": "Tools/vehicle_upgrades/upgrades.py",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 1483,
+ "points": [
+  {
+   "id": "front",
+   "type": "front",
+   "label": "front bumper",
+   "at": [
+    0.0,
+    0.975,
+    3.9
+   ],
+   "size": [
+    2.8,
+    0.8,
+    0.5
+   ],
+   "strengthKg": 300
+  },
+  {
+   "id": "roof",
+   "type": "roof",
+   "label": "roof",
+   "at": [
+    0.0,
+    3.2324,
+    0.2643
+   ],
+   "size": [
+    2.54,
+    0.6,
+    2.1915
+   ],
+   "strengthKg": 120
+  },
+  {
+   "id": "cab",
+   "type": "cab",
+   "label": "cab console",
+   "at": [
+    0.1,
+    2.71,
+    0.82
+   ],
+   "size": [
+    0.5,
+    0.12,
+    0.1
+   ],
+   "strengthKg": 30,
+   "mount": 0.29
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "bed",
+   "at": [
+    0.0,
+    2.36,
+    -2.45
+   ],
+   "size": [
+    2.4,
+    2.0,
+    3.2
+   ],
+   "strengthKg": 8000
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    1.09,
+    -4.3528
+   ],
+   "size": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 2000
+  },
+  {
+   "id": "bay",
+   "type": "bay",
+   "label": "engine bay",
+   "at": [
+    0.45,
+    1.593,
+    2.365
+   ],
+   "size": [
+    0.3,
+    0.45,
+    0.7
+   ],
+   "strengthKg": 120
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.84,
+    -0.4
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 400
+  },
+  {
+   "id": "sills",
+   "type": "sills",
+   "label": "sills",
+   "at": [
+    0.0,
+    1.4,
+    0.35
+   ],
+   "size": [
+    2.86,
+    0.3,
+    3.24
+   ],
+   "strengthKg": 400
+  },
+  {
+   "id": "sump",
+   "type": "sump",
+   "label": "sump",
+   "at": [
+    0.0,
+    1.07,
+    3.35
+   ],
+   "size": [
+    0.9,
+    0.3,
+    0.84
+   ],
+   "strengthKg": 400
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0.0,
+    1.0499,
+    2.57
+   ],
+   "size": [
+    1.54,
+    0.3,
+    1.352
+   ],
+   "strengthKg": 900
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "middle axle",
+   "at": [
+    0.0,
+    1.0512,
+    -1.87
+   ],
+   "size": [
+    1.54,
+    0.3,
+    1.352
+   ],
+   "strengthKg": 900
+  },
+  {
+   "id": "axle2",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0.0,
+    1.0512,
+    -3.37
+   ],
+   "size": [
+    1.54,
+    0.3,
+    1.352
+   ],
+   "strengthKg": 900
+  },
+  {
+   "id": "wheels0",
+   "type": "wheel",
+   "label": "front wheels",
+   "at": [
+    0.0,
+    0.6088,
+    2.57
+   ],
+   "size": [
+    0.782,
+    1.4704,
+    1.4704
+   ],
+   "strengthKg": 900
+  },
+  {
+   "id": "wheels1",
+   "type": "wheel",
+   "label": "middle wheels",
+   "at": [
+    0.0,
+    0.6377,
+    -1.87
+   ],
+   "size": [
+    0.782,
+    1.4703,
+    1.4704
+   ],
+   "strengthKg": 900
+  },
+  {
+   "id": "wheels2",
+   "type": "wheel",
+   "label": "rear wheels",
+   "at": [
+    0.0,
+    0.6377,
+    -3.37
+   ],
+   "size": [
+    0.782,
+    1.4703,
+    1.4704
+   ],
+   "strengthKg": 900
+  },
+  {
+   "id": "nose",
+   "type": "nose",
+   "label": "blade mounts",
+   "at": [
+    0.0,
+    0.3536,
+    4.47
+   ],
+   "size": [
+    2.8,
+    0.9,
+    0.6
+   ],
+   "strengthKg": 1500
+  },
+  {
+   "id": "tail",
+   "type": "tail",
+   "label": "spade mounts",
+   "at": [
+    0.0,
+    0.3536,
+    -4.9728
+   ],
+   "size": [
+    2.0,
+    0.9,
+    0.6
+   ],
+   "strengthKg": 2000
+  },
+  {
+   "id": "pto",
+   "type": "pto",
+   "label": "power take-off",
+   "at": [
+    0.0,
+    1.0,
+    0.96
+   ],
+   "size": [
+    0.35,
+    0.3,
+    0.35
+   ],
+   "strengthKg": 100
+  }
+ ]
+}

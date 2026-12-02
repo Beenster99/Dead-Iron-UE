@@ -576,6 +576,18 @@
     "label": "Hand throttle: back for more revs",
     "at": [-0.34, 1.59, -2.8],
     "reach": 0.0711
+   },
+   {"id": "leverL",
+    "label": "Left steering lever: pull back to slow her left track and turn left",
+    "at": [-0.17, 1.6, -2.64],
+    "reach": 0.06,
+    "byFeel": true
+   },
+   {"id": "leverR",
+    "label": "Right steering lever: pull back to slow her right track and turn right",
+    "at": [0.17, 1.6, -2.64],
+    "reach": 0.06,
+    "byFeel": true
    }
   ]
  }

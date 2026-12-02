@@ -43,7 +43,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Interact"), TEXT("Open or close, undo a cap, pick up a part, switch a work light (the left mouse does it too)"), F, Hands, {EKeys::E, EKeys::LeftMouseButton}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Drop"), TEXT("Put down what you're carrying where the square shows (as left mouse)"), F, Hands, {EKeys::G, FKey()}, {LB_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Pack"), TEXT("Put what you're carrying in the backpack"), F, Hands, {EKeys::Q, FKey()}, {PAD_(Gamepad_FaceButton_Right), NO_}},
-	{TEXT("Backpack"), TEXT("Backpack open / closed"), F, Hands, {EKeys::Tab, FKey()}, {LB_(Gamepad_DPad_Up), NO_}},
+	{TEXT("Backpack"), TEXT("Backpack open / closed"), F, Hands, {EKeys::I, FKey()}, {LB_(Gamepad_DPad_Up), NO_}},
 	{TEXT("Hot1"), TEXT("Hot bar 1"), F, HotBar, {EKeys::One, FKey()}, {NO_, NO_}},
 	{TEXT("Hot2"), TEXT("Hot bar 2"), F, HotBar, {EKeys::Two, FKey()}, {NO_, NO_}},
 	{TEXT("Hot3"), TEXT("Hot bar 3"), F, HotBar, {EKeys::Three, FKey()}, {NO_, NO_}},
@@ -54,21 +54,31 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Hot8"), TEXT("Hot bar 8"), F, HotBar, {EKeys::Eight, FKey()}, {NO_, NO_}},
 	{TEXT("Hot9"), TEXT("Hot bar 9"), F, HotBar, {EKeys::Nine, FKey()}, {NO_, NO_}},
 	{TEXT("Hot10"), TEXT("Hot bar 10"), F, HotBar, {EKeys::Zero, FKey()}, {NO_, NO_}},
-	{TEXT("AdjustUp"), TEXT("Tool setting up (the jack's handle, the strap's length...), or what you carry put down further off"), F, Hands, {EKeys::MouseScrollUp, FKey()}, {PAD_(Gamepad_DPad_Right), NO_}},
+	{TEXT("AdjustUp"), TEXT("Tool setting up (the torque wrench's torque, the jack's handle, the strap's length...), or what you carry put down further off"), F, Hands, {EKeys::MouseScrollUp, FKey()}, {PAD_(Gamepad_DPad_Right), NO_}},
 	{TEXT("AdjustDown"), TEXT("Tool setting down, or what you carry put down nearer"), F, Hands, {EKeys::MouseScrollDown, FKey()}, {PAD_(Gamepad_DPad_Left), NO_}},
 	{TEXT("WinchIn"), TEXT("Winch in (hold, at the control box)"), F, Workshop, {EKeys::U, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("WinchOut"), TEXT("Winch out (hold, at the control box)"), F, Workshop, {EKeys::Y, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("Hook"), TEXT("Take, hook on or hand over the winch hook; hook a part on the engine crane"), F, Workshop, {EKeys::H, FKey()}, {LB_(Gamepad_RightShoulder), NO_}},
-	{TEXT("ColourPrev"), TEXT("Spray gun: previous colour"), F, Workshop, {EKeys::Z, FKey()}, {NO_, NO_}},
-	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::X, FKey()}, {NO_, NO_}},
+	// (The person, 1 Dec 2026: Z lies down, so the spray gun's colours went to comma and full stop, < and >,
+	// and its prompt names the bound keys, never a written-in "Z X". On a pad: LB + the D-pad's left and
+	// right for the colour (Dead Iron's unported seat-hop keeps them in the seat only). SimTest/Prompts
+	// checks that no two actions share a key or button where both are used.)
+	{TEXT("ColourPrev"), TEXT("Spray gun: previous colour"), F, Workshop, {EKeys::Comma, FKey()}, {LB_(Gamepad_DPad_Left), NO_}},
+	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::Period, FKey()}, {LB_(Gamepad_DPad_Right), NO_}},
 	{TEXT("Finish"), TEXT("Spray gun: next finish"), F, Workshop, {EKeys::B, FKey()}, {NO_, NO_}},
 	{TEXT("Coat"), TEXT("Spray gun: next coat (primer, colour, lacquer)"), F, Workshop, {EKeys::N, FKey()}, {NO_, NO_}},
 	{TEXT("HoistUp"), TEXT("Hoist remote: hook up (hold)"), F, Workshop, {EKeys::Up, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("HoistDown"), TEXT("Hoist remote: hook down (hold)"), F, Workshop, {EKeys::Down, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
-	{TEXT("HoistLeft"), TEXT("Hoist remote: trolley to your left (hold)"), F, Workshop, {EKeys::Left, FKey()}, {LB_(Gamepad_LeftTrigger), NO_}},
-	{TEXT("HoistRight"), TEXT("Hoist remote: trolley to your right (hold)"), F, Workshop, {EKeys::Right, FKey()}, {LB_(Gamepad_RightTrigger), NO_}},
+	{TEXT("HoistLeft"), TEXT("Hoist remote: trolley to your left (hold); a truck crane: turn it to your left"), F, Workshop, {EKeys::Left, FKey()}, {LB_(Gamepad_LeftTrigger), NO_}},
+	{TEXT("HoistRight"), TEXT("Hoist remote: trolley to your right (hold); a truck crane: turn it to your right"), F, Workshop, {EKeys::Right, FKey()}, {LB_(Gamepad_RightTrigger), NO_}},
+	{TEXT("CraneOut"), TEXT("Hoist remote: bridge away from you (hold); a truck crane: boom out"), F, Workshop, {EKeys::PageUp, FKey()}, {LB_(Gamepad_DPad_Down), NO_}},
+	{TEXT("CraneIn"), TEXT("Hoist remote: bridge toward you (hold); a truck crane: boom in"), F, Workshop, {EKeys::PageDown, FKey()}, {LB_(Gamepad_LeftThumbstick), NO_}},
 	{TEXT("HotNext"), TEXT("Hot bar: next thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_RightShoulder), NO_}},
 	{TEXT("HotPrev"), TEXT("Hot bar: last thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_LeftShoulder), NO_}},
+	{TEXT("Lie"), TEXT("Lie down on your back (on the creeper you look at or stand over), again to get up"), F, Walk, {EKeys::Z, EKeys::L}, {LB_(Gamepad_RightThumbstick), NO_}},
+	{TEXT("Push"), TEXT("Push the vehicle you face (her handbrake off: walk into her), again to stop"), F, Walk, {EKeys::P, FKey()}, {LB_(Gamepad_Special_Right), NO_}},
+	// (The gun's trigger: the left mouse as Work is, and RT on a pad, a trigger for a trigger. Work sprays too.)
+	{TEXT("Spray"), TEXT("Pressure washer gun in hand: spray (hold)"), F, Hands, {EKeys::LeftMouseButton, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("Throttle"), TEXT("Accelerator"), D, Driving, {EKeys::W, EKeys::Up}, {PAD_(Gamepad_RightTrigger), NO_}},
 	{TEXT("Brake"), TEXT("Brake"), D, Driving, {EKeys::S, EKeys::Down}, {PAD_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("SteerLeft"), TEXT("Steer left"), D, Driving, {EKeys::A, EKeys::Left}, {NO_, NO_}},
@@ -96,6 +106,8 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Menu"), TEXT("The Esc menu (Esc on the keyboard always opens it)"), FD, Anywhere, {FKey(), FKey()}, {PAD_(Gamepad_Special_Right), LB_(Gamepad_Special_Right)}},
 	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::BackSpace, FKey()}, {NO_, NO_}},
 	{TEXT("Map"), TEXT("The paper map and the CB radio"), FD, Anywhere, {EKeys::M, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
+	// (The person, 30 Nov 2026: the build sheets on a screen of their own on Tab. LB + View: free in both places.)
+	{TEXT("Trucks"), TEXT("Your trucks: each one's upgrades and their wear"), FD, Anywhere, {EKeys::Tab, FKey()}, {LB_(Gamepad_Special_Left), LB_(Gamepad_Special_Left)}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;
@@ -253,6 +265,9 @@ FString FDIKeys::KeyName(const FKey& Key)
 	if (Key == EKeys::MiddleMouseButton) return TEXT("Middle mouse");
 	if (Key == EKeys::MouseScrollUp) return TEXT("Wheel up");
 	if (Key == EKeys::MouseScrollDown) return TEXT("Wheel down");
+	// (Unreal names them "Comma" and "Period": the help and the prompts show the marks on the key.)
+	if (Key == EKeys::Comma) return TEXT(",");
+	if (Key == EKeys::Period) return TEXT(".");
 	return Key.GetDisplayName().ToString();
 }
 
@@ -293,8 +308,9 @@ FString FDIKeys::Clash(EDIKey A)
 	}
 	// Dead Iron's own pair: on foot A both works and opens (its "use" was one button).
 	// And the winch's control box shares the triggers with the hoist remote in hand (never both in use).
+	// And the left click opens and picks up as it sprays the pressure washer (the gun in hand: it sprays).
 	// And the D-pad up: the range in the cab, the view from behind her nearer outside (the person, 30 Nov 2026).
-	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser"};
+	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser", "Spray|WinchIn", "Spray|HoistUp", "Work|Spray", "Interact|Spray"};
 	const std::string Other = DeadIronFront::Clash(All, (size_t)A, Allowed);
 	if (Other.empty()) return FString();
 	for (int32 I = 0; I < (int32)EDIKey::Count; ++I)

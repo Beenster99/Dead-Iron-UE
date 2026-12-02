@@ -1,5 +1,6 @@
 // The player's body (DIAvatarComponent.h, Docs/Avatar.md).
 #include "Avatar/DIAvatarComponent.h"
+#include "Sim/Lie/Lie.h"
 
 #include <cmath>
 #include <map>
@@ -7,6 +8,7 @@
 
 #include "DeadIron.h"
 #include "Avatar/AvatarBody.h"
+#include "Avatar/ToolGrip.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
@@ -22,6 +24,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Kit/DIKitComponent.h"
+#include "Push/DIPushHands.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/Paths.h"
@@ -81,6 +84,25 @@ const std::map<std::string, double>& Floors()
 	return Out;
 }
 
+// Every hand tool's handle (Data/Tools/tools.json "hold"; Docs/Avatar.md "Tool grips"), by its kind in
+// lower case (an FName keeps the case it was first made with).
+const std::map<std::string, DeadIronAvatar::FToolHold>& ToolHolds()
+{
+	static std::map<std::string, DeadIronAvatar::FToolHold> Out;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = DataPath(TEXT("Data/Tools/tools.json"));
+		std::map<std::string, DeadIronAvatar::FToolHold> Read;
+		std::string E;
+		if (!DeadIronAvatar::ReadToolHolds(TCHAR_TO_UTF8(*Path), Read, &E))
+			{ UE_LOG(LogDeadIron, Warning, TEXT("avatar: %s: %s (tools held the old way)"), *Path, UTF8_TO_TCHAR(E.c_str())); }
+		for (const auto& KV : Read) Out[TCHAR_TO_UTF8(*FString(UTF8_TO_TCHAR(KV.first.c_str())).ToLower())] = KV.second;
+	}
+	return Out;
+}
+
 FVector ToF(const DeadIronSim::V3& V) { return FVector(V.x, V.y, V.z); }
 DeadIronSim::V3 ToV(const FVector& V) { return DeadIronSim::V3(V.X, V.Y, V.Z); }
 FQuat ToF(const DeadIronSim::Quat& Q) { return FQuat(Q.x, Q.y, Q.z, Q.w); }   // (both Hamilton, same axes)
@@ -114,7 +136,7 @@ void UDIAvatarComponent::BeginPlay()
 	if (!bReady)
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("avatar: %s has no body: %s"), *GetNameSafe(GetOwner()), *Why);
-		if (Body) Body->SetVisibility(false);
+		if (Body) Body->SetVisibility(false), Body->SetCastShadow(false);
 		if (Self) Self->SetVisibility(false);
 	}
 }
@@ -252,11 +274,13 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	}
 	if (Now && !Now->Seat())
 	{
-		// (A kind with no seat in cabs.json: not drawn, as before there were bodies.)
+		// (A kind with no seat in cabs.json: not drawn, nor his shadow, as before there were bodies.)
 		Body->SetVisibility(false);
 		Self->SetVisibility(false);
+		if (Body->CastShadow) Body->SetCastShadow(false);
 		return;
 	}
+	if (!Body->CastShadow) Body->SetCastShadow(true);
 
 	// Whose eyes: his own view (on his machine, looking from his eyes or from her cab).
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
@@ -275,6 +299,13 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	if (Now) GatherSeated(Now, Dt);
 	else Gather(Dt);
 	Poser_->Step(In, Posed);
+	// (Lying, he reaches 1.6 m back from where he stands: his bounds grown so his legs aren't culled.)
+	const float Bounds = In.bLying ? 2.4f : 1.4f;
+	if (Body->BoundsScale != Bounds)
+	{
+		Body->SetBoundsScale(Bounds);
+		Self->SetBoundsScale(Bounds);
+	}
 	Place();
 	if (Body->IsVisible() == bFirstPerson) Body->SetVisibility(!bFirstPerson);
 	if (Self->IsVisible() != bFirstPerson) Self->SetVisibility(bFirstPerson);
@@ -289,15 +320,43 @@ void UDIAvatarComponent::Gather(float Dt)
 	In.Dt = Dt;
 	const ACharacter* Ch = Cast<ACharacter>(GetOwner());
 	const UCapsuleComponent* Cap = Ch ? Ch->GetCapsuleComponent() : nullptr;
-	const FVector Feet = Cap ? Cap->GetComponentLocation() - FVector(0, 0, Cap->GetScaledCapsuleHalfHeight()) : GetOwner()->GetActorLocation();
+	const FVector CapFeet = Cap ? Cap->GetComponentLocation() - FVector(0, 0, Cap->GetScaledCapsuleHalfHeight()) : GetOwner()->GetActorLocation();
+	FVector Feet = CapFeet;
+	// Someone else's character: stood on the floor under his capsule, whatever this machine's copy of his
+	// capsule says (0.5.2 co-op: after each crouch the friend's copy sank, to his knees by the third). His
+	// own machine keeps the capsule's, which his camera is on.
+	const APawn* AsPawn = Cast<APawn>(GetOwner());
+	const UCharacterMovementComponent* Walk = Ch ? Ch->GetCharacterMovement() : nullptr;
+	FloorFix = 0.0;
+	const ADICharacter* AsDI = Cast<ADICharacter>(GetOwner());
+	if (Cap && AsPawn && !AsPawn->IsLocallyControlled() && Walk && Walk->IsMovingOnGround() && !(AsDI && AsDI->IsLying()))
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAvatarFloor), false, GetOwner());
+		FCollisionResponseParams R;
+		Cap->InitSweepCollisionParams(Q, R);
+		Q.AddIgnoredActor(GetOwner());
+		FHitResult Hit;
+		const FVector Mid = Cap->GetComponentLocation();
+		if (GetWorld()->LineTraceSingleByChannel(Hit, Mid, CapFeet - FVector(0, 0, 70), Cap->GetCollisionObjectType(), Q, R) && !Hit.bStartPenetrating
+			&& FMath::Abs(Hit.ImpactPoint.Z - CapFeet.Z) > 3.0)
+		{
+			Feet.Z = Hit.ImpactPoint.Z;
+			FloorFix = Feet.Z - CapFeet.Z;
+		}
+	}
 	const FQuat Yaw = FRotator(0.f, GetOwner()->GetActorRotation().Yaw, 0.f).Quaternion();
 	Frame = FTransform(Yaw, Feet);
 	In.Velocity = ToV(Yaw.UnrotateVector(GetOwner()->GetVelocity()));
 	const UCharacterMovementComponent* Move = Ch ? Ch->GetCharacterMovement() : nullptr;
 	In.bInAir = Move && Move->IsFalling();
+	// Lying on his back (Game/DICharacter, Docs/Lie.md): on the floor or a creeper's pad.
+	const ADICharacter* Lier = Cast<ADICharacter>(GetOwner());
+	In.bLying = Lier && Lier->IsLying();
+	In.LieBack = In.bLying ? DeadIronLie::BackHeight(Lier->LyingOn() != nullptr) : 0.0;
 	// His eye where the camera is: the crouch bends his knees to it.
 	if (const UCameraComponent* Eyes = GetOwner()->FindComponentByClass<UCameraComponent>())
-		In.EyeHeight = FMath::Clamp(Eyes->GetComponentLocation().Z - Feet.Z, 60.0, 175.0);
+		In.EyeHeight = In.bLying ? FMath::Clamp(Eyes->GetComponentLocation().Z - CapFeet.Z, 10.0, 80.0)
+								 : FMath::Clamp(Eyes->GetComponentLocation().Z - CapFeet.Z, 60.0, 175.0);   // (over his capsule's feet)
 	if (const APawn* P = Cast<APawn>(GetOwner()))
 		In.LookPitch = FMath::Clamp(FRotator::NormalizeAxis(P->GetBaseAimRotation().Pitch), -80.0, 80.0);
 	// Leaning in over an engine bay or a wheel (on his own machine): he bends from the hips to his eyes.
@@ -309,7 +368,7 @@ void UDIAvatarComponent::Gather(float Dt)
 	// under them. The camera doesn't drop into a dip, so neither does he much: a step down of more than
 	// 12 cm is left to the foot (0.4.0: the estate's shed floor read as a 22 cm drop and took his eye
 	// with it).
-	if (!In.bInAir && Cap)
+	if (!In.bInAir && !In.bLying && Cap)
 	{
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIAvatarFeet), false, GetOwner());
 		FCollisionResponseParams R;
@@ -329,6 +388,33 @@ void UDIAvatarComponent::Gather(float Dt)
 		}
 	}
 	HandToTool();
+	HandsToPush();
+}
+
+void UDIAvatarComponent::HandsToPush()
+{
+	// Leaning on a vehicle to push her (Push/DIPushHands, replicated, so everyone sees it): he leans in, his
+	// palms flat on her where his reach meets her (the same trace on every machine), shoulder width apart.
+	const UDIPushHands* Push = UDIPushHands::Of(GetOwner());
+	if (!Push || !Push->Pushing() || In.bLying || In.bInAir) return;
+	In.PushLean = Push->Lean();
+	FVector At, Dir;
+	double Ahead = 50.0, Up = 118.0;
+	if (UDIPushHands::Touch(GetOwner(), Push->Pushing(), At, Dir))
+	{
+		const FVector L = Frame.InverseTransformPosition(At);
+		Ahead = FMath::Clamp(L.X - 1.5, 30.0, 62.0);
+		Up = FMath::Clamp(L.Z + 8.0, 95.0, 140.0);
+	}
+	for (int32 S = 0; S < 2; ++S)
+	{
+		DeadIronAvatar::FHandTarget& T = In.Hand[S];
+		T.bOn = true;
+		T.At = DeadIronSim::V3(Ahead, S ? 22.0 : -22.0, Up);
+		T.Fingers = DeadIronSim::V3(0.1, 0.0, 1.0);
+		T.Palm = DeadIronSim::V3(1.0, 0.0, 0.0);
+		T.Grip = 0.1;
+	}
 }
 
 void UDIAvatarComponent::HandToTool()
@@ -341,6 +427,15 @@ void UDIAvatarComponent::HandToTool()
 	const FTransform G = M->GetSocketTransform(TEXT("Grip"));
 	const FTransform Base(Frame.GetRotation(), Frame.GetLocation() + (bFirstPerson ? Nudge : FVector::ZeroVector));
 	const FTransform L = G.GetRelativeTransform(Base);
+	// Its handle's own hold: the palm on it, the fingers curled round one way and the thumb the other
+	// (Sim/Avatar/ToolGrip; SimTest/Avatar/grip_test checks every tool's on its model).
+	const auto H = ToolHolds().find(TCHAR_TO_UTF8(*Kit->InHand().ToString().ToLower()));
+	if (H != ToolHolds().end())
+	{
+		const FQuat Q = L.GetRotation();
+		In.Hand[1] = DeadIronAvatar::HoldTarget(H->second, DeadIronSim::Quat(Q.X, Q.Y, Q.Z, Q.W), ToV(L.GetLocation()));
+		return;
+	}
 	const FVector Y = L.GetUnitAxis(EAxis::Y), Z = L.GetUnitAxis(EAxis::Z);
 	DeadIronAvatar::FHandTarget& T = In.Hand[1];
 	T.bOn = true;

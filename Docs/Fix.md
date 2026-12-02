@@ -56,7 +56,9 @@ carries `bCracked`, `bDrainOpen`, `DrainOut`, `Spit`, `BowlWater`, `StarterDamp`
 | File | What |
 |---|---|
 | `Faults.h/.cpp` | The fault list, the conditions, `DealCondition` (newSystems + faultsAtStart), `FaultsOf` |
+| `Dipstick.h/.cpp` | The dipstick as drawn (the person, 1 Dec 2026): `WetLength` (the sump's level against LOW 3 cm and FULL 9 cm), `MarkWords`, `OilColour` (fresh amber to old black), `OilOpacity` (fresh see-through, old hiding the steel), `StepOut` and `PoseAt` (straight up out of the tube until its tip is 4 cm clear, upright, its flat side to the viewer, and straight back down, 0.7 s; 0.9.0 had it go diagonal), `AimsAt` (drawn out, looking at the stick puts it back, not only at its tube), `StickShape` (a thin steel blade with a pointed tip, LOW and FULL rings and hatching between them, a yellow collar and ring, like the person's photos of a real one) and `OilShape` (a wet film over the blade thinning at its top, a drop at the tip). Drawn by `UDIFillerLook` (the film in M_FluidShell, see-through and glossy); `StepFix` sends it home when her bonnet shuts. Each kind's own model had a dipstick head baked into `fixtures` (a second head on the tube: 0.9.0, "The scout has two head to the dipstick!"), taken out by `Tools/vehicles/baked_parts.py`. `SimTest/Fix/dipstick_test`, fix_test steps `dipstick-up`, `dipstick-home` and `dipstick-bonnet` |
 | `Service.h/.cpp` | `FixState` (bleed screw strokes and flow, the stop lever's oil and freeing, the stuck sender, caps, locker, dipstick, booster, bonnet open); `PrimerStroke`, `SetBleed`, `OilStopLever`, `WorkStopLever`, `Pour`, `SetBooster`, `FitBatteries`, `Inflate`, `SetCap`, `StepFix`; readings: `MultimeterVolts`, `GaugeReadings`, `DipstickMark`, `CoolantLevel`, `ExhaustSmoke`, `CompressionAt` |
+| `HandLevers.h/.cpp` | Her levers worked by hand outside the cab as drawn turning: the primer's stroke (`PrimerSwing`), the stop lever lying at run or stop and rocking as it is worked (`StopSwing`), the winch box lever's tilt (`WinchBoxTilt`), the way it leans to wind in (`WinchBoxWindIn`: toward her cab along her length, so the Carrier's box on her side swings fore and aft, not in and out; 0.8.0), and the box's facing. The game draws them in `Fix/DIHandLevers` (a rod and knob each, about the pivot in `Data/Fix/works.json`; the winch box at its `winchBox`). Checked by `SimTest/Fix/hand_levers_test.cpp` and the bay test's `bay:primer-moves`, `bay:stop-moves`, `bay:winch-box` |
 | `FixSpec.h/.cpp` | The numbers: the kind's own (from `Data/Sim/Vehicles/<kind>.json`, Dead Iron's key names) and the tools' (`Data/Fix/fix.json`) |
 
 ## Tests
@@ -90,6 +92,50 @@ Assets: run `Tools/ue_build_fix.py` in the editor once (after `Tools/ue_build_wo
 the engine recordings to `/Game/Fix/Sounds` (and the old, now unused, `/Game/Fix/M_StackSmoke`; the smoke is Docs/Exhaust.md).
 Without them the game runs silent.
 
+## Caps, cans and pouring
+
+The person, 2026-11-30: "When I remove a cap from a radiator or the engine oil I need to see it animate,
+the cap will be in hand and I need to put it down somewhere, then I can fill with water or oil. Please
+make the fluid (oil and water) slosh about in the semi-transparent container (same as Torque Shed UE).
+Please create an animation for the water and oil pouring in to the radiator or engine."
+
+- **Her caps** (`Fix/DIFillerLook`, on every truck): the tank's filler cap, the radiator's and the oil
+  filler's are drawn on her (Dead Iron's `liveParts.ts` caps: a brass drum and the bar across it, the oil
+  filler's gold; sizes 5.8, 5 and 4.5 cm). A cap put back screws down onto its neck (a turn and a half,
+  0.6 s); with it off the open neck is a metal rim round a black hole with no bottom to be seen.
+  Her own meshes hold no cap of their own: Dead Iron's export had left a brass cap and its bar in every
+  truck's `fixtures` mesh at all three fillers, so in 0.7.1 a copy stayed put when the real cap came off
+  (the person, 2026-12-01: "when I remove the radiator cap the old one is still there"). Tools/vehicles/
+  baked_parts.py takes them out (the export runs it), and CI's `baked_parts.py --check` fails if any filler
+  cap, or any part with a model of its own, is also baked into a mesh that stays on her.
+- **A cap off is a thing in the hands** (`Fix/ADIFillerCap`, kit kinds `fuelCap`, `radCap`, `oilCap`,
+  category part so never packed). Left mouse at a cap with empty hands: the host sets it off and spawns the
+  cap, which unscrews on her neck (a turn and a half and 2.2 cm up, 0.75 s) and comes up into the hand
+  (0.35 s), on every machine (it carries where and when it came off). Then the one rule (Docs/Gear.md):
+  left mouse puts it down at the orange square, left mouse picks it up. Carried back to her open filler,
+  left mouse screws it on. One thing in the hands at a time, so the cap is put down before the can is
+  carried. Only her own cap goes back on her. The host keeps them: a cap off with no cap of hers about
+  (lost, or the game loaded with it off) is laid on the ground by her filler; a loose cap of a filler capped
+  some other way is taken away.
+- **The cans** (`Kit/ADIFluidCan`, the `actor` of `jerry`, `water` and `engineOil`): the shapes are
+  `Sim/Kit/Fluids` (plain C++, ported from the person's Torque Shed UE `TorqueFluidModels.cpp`): diesel in a
+  green plastic jerry can, water in a big clear bottle, oil in a bottle with its label and a clear strip.
+  The plastic is see-through (`/Game/Fix/M_FluidShell`) and the fluid inside is a solid cut flat at its
+  surface (`/Game/Fix/M_FluidLiquid`): the level shows what is left, and the surface leans against how the
+  can is swung and settles (a damped spring, `StepSlosh`). The fluid is always a wall's thickness inside
+  the plastic (no z-fighting; SimTest checks it). The materials are made by `Tools/ue_build_fix.py`; without
+  them the cans are drawn opaque.
+- **Pouring**: hold left mouse with the can at its open filler. Each time the host lets some in
+  (`UDIFixHands::ServerPour`) it tells the can (`HostPourAt`, replicated), and on every machine the can tips
+  over her neck (its cap off, its spout 9 cm above the neck) and a stream of the fluid runs from its spout
+  into the filler; it rights itself when the pouring stops.
+- **Checks**: `SimTest/Fluids` (the shapes face out, the fluid fits and never touches the plastic, the level
+  rises as it fills, the slosh leans, swings back and settles, a jump across the shed doesn't fling it, the
+  caps). The exit test (below): `cap-in-hand` (the radiator's cap unscrewing, in the host's hands, none
+  drawn on her), `cap-to-hand`, `top-up <can>:cap-put-down`, `:pour-shown` (tipped, stream), `:cap-on`;
+  the guest's fuel round `fuel-cap-in-hand`, `pour-seen` (the host's word seen on the guest's machine) and
+  `fuel-cap-on`.
+
 ## The exit test: two players, four rounds, drive out
 
 `Tools/fix_test.ps1 -Editor <UnrealEditor.exe>` runs a host and a guest on one PC
@@ -101,3 +147,49 @@ primer), fixes it with the bench's things and says so; the host starts her. The 
 drains the bowl until diesel runs, bleeds her, cracks the injectors and says so; the host turns her
 over until the water is blown out (water must be seen at the injectors), and hands her back; the guest
 does the injectors up. On the last she is driven 8 m out. Every step logs `DI TEST PASS` or `DI TEST FAILED`; the script checks both logs.
+
+## Her battery locker (1 Dec 2026)
+
+The person: "Please make the battery locker door open and shut so that I can see the battery and the terminals",
+and "the meter seems to show 12.6 v all the time and doesnt respond". Until then her locker was only a place in
+the air (`Data/Fix/works.json` `locker`), and the multimeter's model had "12.6" baked into its glass.
+
+- `Sim/Fix/Locker.h/.cpp`: `LayoutOf` puts the pieces in each kind's locker box: the door on its outboard face,
+  hinged along the bottom; her two 12 V batteries in series on its floor, scaled evenly to fit (Scout 0.61, Ranger
+  1.0), pushed toward the door, their free posts (the outboard battery's plus, the inboard one's minus) toward
+  her front. The Terminals place is midway between those posts. `StepDoor`/`DoorDegrees`: the door drops 100
+  degrees in 0.6 s. `MultimeterLcd`: what the meter's screen says (her volts on her terminals, else "0.0").
+- `Fix/UDIBatteryLocker` (every truck, every machine but a dedicated server): draws the box, the door following
+  her replicated `bLocker`, the batteries, and the meter's two probes on the posts while this machine's player
+  reads them. Placed by each model's Grip socket; the pair is turned end for end if its Plus socket lands at the
+  other end.
+- Models: `Tools/fix/blender_battery_locker.py` (lockerBox, lockerDoor, lockerBatteries, meterProbeRed,
+  meterProbeBlack) through the hand tools' machinery into `Data/Tools`, marked `"fitted": true` in tools.json
+  (grip_test leaves them out). Imported by `Tools/tools/ue_import_tools.py` like the tools.
+- `Fix/UDIFixHands::ShowMeter`: the reading drawn on the multimeter's `Lcd` socket in hand, every frame.
+- Tests: SimTest `locker_test` (every kind's batteries fit, the plus terminal can be seen from beside her with the
+  door down, the door clears the ground, the screen's words, the models' sizes and sockets agree with the layout,
+  no reading baked into the meter's glass); `fix_test` steps `locker-open`, `meter-reads`, `meter-off`,
+  `locker-shut` (the host at her locker, looking at her terminals).
+- `Sim/Diagnosis/Recorder` `PartTest` matches tool and part names in any case (a packaged game keeps the first
+  spelling of a name made; see `Vehicle/DIPartIds`).
+
+### Open fillers show a hole (1 Dec 2026)
+
+The person: "the engine oil cap and radiator cap should show a hole (not a flat surface)". With a cap off,
+`Fix/UDIFillerLook` draws the filler's open neck from `Sim/Kit/Fluids` `NeckShape`: a metal rim (outside, top,
+a chamfer into the bore; its outside runs 5 cm down so it never floats over a lower surface), and a bore 2.4 cm
+deep with a floor, both drawn in the void: `/Game/Fix/M_Void` (Tools/ue_build_fix.py), unlit black, so no surface,
+colour or shine shows down it, torch or not (the person, 0.9.0: "in real life the radiator and engine block are
+hollow ... When we take a cap off they should look hollow"). The coolant's level is read off the hands' inset,
+not seen. Before it was built, plain lit black. Before #360 it was a flat dark disc.
+
+In 0.9.0 the neck stood on the cap's seat, and the person saw "the radiator and the engine block are hollow - I
+can still see the flat plate in both caps": the Scout's radiator model has its own capped neck (2.6 cm across) up
+to the filler's point, which came up inside the new bore, and the bore's wall took the water's grey. Now each
+neck stands where `Data/Fix/filler_necks.json` says, written by `Tools/fix/measure_filler_necks.py` (bpy) from
+every kind's assembled model: its floor 0.3 cm over the highest of her own model inside the bore (at least 0.5 cm
+over the point), and square to a top sloping more than 10 degrees (the Wayfarer's oil filler, on her rocker cover,
+58 degrees over). Re-run it when a kind's model or its filler points change (`--check` says if it is out of date).
+The cap sits square to the same way. SimTest `fluids_test` checks the shape faces the right ways and its floor
+fills the bore; `fix_test` step `neck-open` checks it is drawn with her radiator's cap off, its floor over the point.

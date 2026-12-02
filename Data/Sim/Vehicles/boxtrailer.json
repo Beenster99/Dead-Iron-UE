@@ -59,6 +59,7 @@
   "sideways": 0.25,
   "maxLength": 0.14,
   "minLength": 0.04,
+  "lift": 0,
   "front": {
    "stiffness": 60000,
    "damping": 2000
@@ -129,6 +130,7 @@
    "fall": 1.5
   },
   "stoppedDrag": 26,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 115,
    "freeRpm": 290,
@@ -412,7 +414,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -575,7 +580,9 @@
   "carburettor": null,
   "plugs": null,
   "distributor": null,
-  "coil": null
+  "coil": null,
+  "coupling": "coupling eye",
+  "trailerPlug": "trailerPlug sevenPin"
  },
  "ctis": null,
  "deckGrip": 0.85,

@@ -1,5 +1,6 @@
 #include "Kit/DIKitItem.h"
 
+#include "Avatar/ToolGrip.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSocket.h"
@@ -51,7 +52,8 @@ ADIKitItem* ADIKitItem::SpawnKind(UWorld* World, FName Kind, const FTransform& A
 	FActorSpawnParameters SP;
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 	ADIKitItem* I = World->SpawnActor<ADIKitItem>(Class, At, SP);
-	if (I) I->HostInit(Kind, Amount < 0.f ? float(K->Capacity) : Amount);
+	// (Full unless said: a can comes full, a drain tub or the waste drum empty.)
+	if (I) I->HostInit(Kind, Amount < 0.f ? (K->bEmpty ? 0.f : float(K->Capacity)) : Amount);
 	return I;
 }
 
@@ -103,6 +105,8 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	if (K == TEXT("jerry")) { OutSize = FVector(46.f, 16.f, 34.f); OutColour = FLinearColor(0.08f, 0.12f, 0.05f); }
 	else if (K == TEXT("water")) { OutMesh = Cyl; OutSize = FVector(24.f, 24.f, 36.f); OutColour = FLinearColor(0.25f, 0.35f, 0.45f); }
 	else if (K == TEXT("engineOil")) { OutSize = FVector(20.f, 11.f, 28.f); OutColour = FLinearColor(0.75f, 0.6f, 0.08f); }
+	else if (K == TEXT("gearOil")) { OutSize = FVector(15.f, 9.f, 22.f); OutColour = FLinearColor(0.45f, 0.06f, 0.04f); }
+	else if (K == TEXT("brakeFluid")) { OutSize = FVector(9.f, 6.f, 14.f); OutColour = FLinearColor(0.9f, 0.9f, 0.88f); }
 	else if (K == TEXT("booster")) { OutSize = FVector(32.f, 22.f, 30.f); OutColour = FLinearColor(0.85f, 0.65f, 0.05f); }
 	else if (K == TEXT("batteries")) { OutSize = FVector(52.f, 50.f, 24.f); OutColour = FLinearColor(0.03f, 0.03f, 0.03f); }
 	else if (K == TEXT("multimeter")) { OutSize = FVector(8.f, 4.f, 15.f); OutColour = FLinearColor(0.9f, 0.7f, 0.05f); }
@@ -110,13 +114,15 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	else if (K == TEXT("dispersant")) { OutMesh = Cyl; OutSize = FVector(6.5f, 6.5f, 21.f); OutColour = FLinearColor(0.1f, 0.3f, 0.6f); }
 	else if (K == TEXT("pump")) { OutSize = FVector(28.f, 14.f, 9.f); OutColour = FLinearColor(0.05f, 0.05f, 0.05f); }
 	else if (K == TEXT("torch")) { OutMesh = Cyl; OutSize = FVector(4.f, 4.f, 20.f); OutColour = FLinearColor(0.2f, 0.2f, 0.22f); }
-	else if (K == TEXT("spanner")) { OutSize = FVector(3.f, 1.f, 24.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }
+	else if (K == TEXT("spanner")) { OutMesh = Cyl; OutSize = FVector(4.5f, 4.5f, 52.f); OutColour = FLinearColor(0.6f, 0.04f, 0.03f); }
 	else if (K == TEXT("screwdriver")) { OutMesh = Cyl; OutSize = FVector(2.5f, 2.5f, 22.f); OutColour = FLinearColor(0.6f, 0.1f, 0.05f); }
 	else if (K == TEXT("jack")) { OutSize = FVector(30.f, 14.f, 20.f); OutColour = FLinearColor(0.6f, 0.05f, 0.03f); }
 	else if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) { OutSize = FVector(6.f, 16.f, 18.f); OutColour = FLinearColor(0.15f, 0.25f, 0.4f); }
 	else if (K == TEXT("filler")) { OutMesh = Cyl; OutSize = FVector(11.f, 11.f, 9.f); OutColour = FLinearColor(0.8f, 0.78f, 0.7f); }
 	else if (K == TEXT("hammer")) { OutSize = FVector(4.f, 13.f, 32.f); OutColour = FLinearColor(0.55f, 0.56f, 0.58f); }
 	else if (K == TEXT("ram")) { OutSize = FVector(40.f, 20.f, 18.f); OutColour = FLinearColor(0.85f, 0.35f, 0.05f); }
+	// (A steel plate as bought: a 30 cm square of 1.5 mm sheet, cut to the hole it goes over: Weld/, Docs/Weld.md.)
+	else if (K == TEXT("plate")) { OutSize = FVector(30.f, 30.f, 0.15f); OutColour = FLinearColor(0.36f, 0.37f, 0.38f); }
 }
 
 UStaticMesh* ADIKitItem::ModelOf(FName Kind)
@@ -139,27 +145,11 @@ UStaticMesh* ADIKitItem::ModelOf(FName Kind)
 FTransform ADIKitItem::ViewOf(FName Kind, bool bFirstPerson)
 {
 	// The models' frame: the Grip is where the hand closes, X its working end, Z its top. Seen from your
-	// own eyes a tool is held low and right, pointing ahead and a touch in; the big ones hang at your side.
-	const FString K = Kind.ToString();
-	if (!bFirstPerson)
-	{
-		if (K == TEXT("jack") || K == TEXT("pump") || K == TEXT("ram")) return FTransform(FRotator(0.f, 0.f, 0.f), FVector(15.f, 32.f, -40.f));
-		return FTransform(FRotator(-20.f, 0.f, 0.f), FVector(30.f, 30.f, 0.f));
-	}
-	if (K == TEXT("spanner")) return FTransform(FRotator(8.f, -12.f, 50.f), FVector(38.f, 17.f, -17.f));
-	if (K == TEXT("screwdriver")) return FTransform(FRotator(8.f, -12.f, 0.f), FVector(36.f, 16.f, -16.f));
-	if (K == TEXT("multimeter")) return FTransform(FRotator(55.f, -10.f, 0.f), FVector(32.f, 10.f, -19.f));
-	if (K == TEXT("oilcan")) return FTransform(FRotator(0.f, -10.f, 0.f), FVector(36.f, 17.f, -15.f));
-	if (K == TEXT("filler")) return FTransform(FRotator(-25.f, -10.f, 0.f), FVector(38.f, 16.f, -18.f));
-	// (The body hammer up and ready, its face ahead; the ram carried like the pump.)
-	if (K == TEXT("hammer")) return FTransform(FRotator(15.f, -14.f, 0.f), FVector(38.f, 18.f, -16.f));
-	if (K == TEXT("ram")) return FTransform(FRotator(-10.f, -15.f, 0.f), FVector(50.f, 22.f, -26.f));
-	// (The big ones carried in front, low and right, where you can see them: 0.2.0's hung 80 cm under the
-	// eye, out of sight. A 90 degree view shows down to about 30 degrees under its middle.)
-	if (K == TEXT("jack")) return FTransform(FRotator(-12.f, -18.f, 0.f), FVector(62.f, 24.f, -30.f));
-	if (K == TEXT("pump")) return FTransform(FRotator(-10.f, -15.f, 0.f), FVector(48.f, 20.f, -24.f));
-	if (K == TEXT("blaster") || K == TEXT("primerGun") || K == TEXT("sprayGun")) return FTransform(FRotator(0.f, -6.f, 0.f), FVector(34.f, 18.f, -22.f));
-	return FTransform(FRotator(-10.f, 0.f, 10.f), FVector(45.f, 20.f, -22.f));
+	// own eyes a tool is held low and right, pointing ahead and a touch in; the others see it in his hand at
+	// his side. Each tool's place is Sim/Avatar/ToolGrip's, where his hand reaches round its handle
+	// (SimTest/Avatar/grip_test checks it on every tool's model).
+	const DeadIronAvatar::FToolView V = DeadIronAvatar::ToolView(TCHAR_TO_UTF8(*Kind.ToString()), bFirstPerson);
+	return FTransform(FRotator(V.Pitch, V.Yaw, V.Roll), FVector(V.At.x, V.At.y, V.At.z));
 }
 
 FTransform ADIKitItem::GripAt(const UStaticMesh* Model, const FTransform& Target)
@@ -208,7 +198,7 @@ void ADIKitItem::SetLying(bool bLying)
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-		// (Only the host simulates; the others are moved by its replicated movement.)
+		// (Only the host simulates; the others are put where it says, FollowHost.)
 		Mesh->SetSimulatePhysics(HasAuthority());
 		if (HasAuthority()) Mesh->SetMassOverrideInKg(NAME_None, FMath::Max(0.5f, Mass()), true);
 	}
@@ -220,7 +210,34 @@ void ADIKitItem::SetLying(bool bLying)
 	}
 }
 
-void ADIKitItem::OnRep_Place() { SetLying(!HeldBy && !FitTo); }
+void ADIKitItem::OnRep_Place()
+{
+	SetLying(!HeldBy && !FitTo);
+	FollowHost();
+}
+
+void ADIKitItem::OnRep_ReplicatedMovement()
+{
+	Super::OnRep_ReplicatedMovement();
+	FollowHost();
+}
+
+void ADIKitItem::OnRep_AttachmentReplication()
+{
+	// (Let go of on the host: the movement may have come while it was still in the hands here.)
+	Super::OnRep_AttachmentReplication();
+	FollowHost();
+}
+
+void ADIKitItem::FollowHost()
+{
+	// Lying, on the others' machines: where the host's physics has it (as ADILoosePart::FollowHost: the
+	// engine only steers a body the client simulates too, so a thing put down hung in the air for a guest).
+	if (HasAuthority() || !Mesh || HeldBy || FitTo || GetAttachParentActor()) return;
+	Mesh->SetSimulatePhysics(false);
+	const FRepMovement& RM = GetReplicatedMovement();
+	SetActorLocationAndRotation(FRepMovement::RebaseOntoLocalOrigin(RM.Location, this), RM.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
+}
 
 void ADIKitItem::HostHold(APawn* Who)
 {

@@ -23,7 +23,9 @@
 #include "Fix/DIFixSubsystem.h"
 #include "Shop/DIShopSubsystem.h"
 #include "Sim/Fix/Faults.h"
+#include "Sim/Leak/OilRuns.h"
 #include "Sim/Shop/Trade.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 
 const FName UDIShedSubsystem::BoardTag(TEXT("DINoticeboard"));
 const FName UDIShedSubsystem::BookTag(TEXT("DIOrderBook"));
@@ -52,7 +54,7 @@ bool UDIShedSubsystem::StartsEmpty(UWorld* World)
 	if (!UDISession::IsTestRun()) return true;
 	// (The checks that walk the player's own way order their truck at the board; the others want hers there.)
 	const TCHAR* Cmd = FCommandLine::Get();
-	return FParse::Param(Cmd, TEXT("DISpawnTest")) || FParse::Param(Cmd, TEXT("DIStartTest")) || !UDIContractSubsystem::TestRole().IsEmpty();
+	return FParse::Param(Cmd, TEXT("DISpawnTest")) || FParse::Param(Cmd, TEXT("DIStartTest")) || FParse::Param(Cmd, TEXT("DIStandTest")) || !UDIContractSubsystem::TestRole().IsEmpty();
 }
 
 void UDIShedSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -336,8 +338,18 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 		Said = FString::Printf(TEXT("The yard's full: %d vehicles stand about already"), Ordered.Num());
 		return false;
 	}
+	// (A kind too long for the bay, her nose over the pit's steps, stands beside it: the Sixty's
+	// `shedBay` in her tuning, Tools/shed/bays.py.)
+	bool bBayFits = true;
+	{
+		DeadIronSim::Json J;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sim/Vehicles") / (Kind.ToString() + TEXT(".json")));
+		if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J))
+			if (const DeadIronSim::Json* B = J.Get("shedBay"); B && B->IsObject() && !B->Bool("on", true)) bBayFits = false;
+	}
 	for (const DeadIronShed::Spot& Sp : Spots)
 	{
+		if (!bBayFits && &Sp == &Spots[0]) continue;
 		FVector At = BayAt + Ahead * (Sp.Ahead * 100.0) + Right * (Sp.Right * 100.0);
 		if (&Sp != &Spots[0])
 		{
@@ -363,12 +375,21 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			// Her body at the condition's age, and her engine and systems found in its state (one her kind
 			// can be found in: otherwise one of the yard's faults, or sound for a runner).
 			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(In->Age));
+			// Not new: fewer than one in four arrives with an old vehicle upgrade on her (Docs/VehicleUpgrades.md).
+			if (UDIVehicleUpgradeSubsystem* Ups = UDIVehicleUpgradeSubsystem::Get(this)) Ups->HostArrival(T, float(In->Age));
 			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this))
 			{
 				FString Found = UTF8_TO_TCHAR(In->Fix.c_str());
 				const bool bRuns = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
 				if (In->Fix != "random" && T->Sim() && !DeadIronFix::ConditionFits(In->Fix, T->Sim()->Spec())) Found = bRuns ? TEXT("healthy") : TEXT("random");
 				Fix->HostFitOutAs(T, Found);
+			}
+			// Older and rougher: likelier one or two oil leaks, mostly the cheap ones, each found grimed with fresh
+			// oil at its top (Docs/OilLeaks.md); a new one never.
+			if (T->Sim() && T->SimState())
+			{
+				const std::vector<int> Leaks = DeadIronLeak::DealAgedOil(T->Sim()->Spec(), *T->SimState(), In->Age, []() { return double(FMath::FRand()); });
+				for (const int L : Leaks) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: she comes with an oil leak: %s"), UTF8_TO_TCHAR(DeadIronSim::OilLeaks::WordsOf(L)));
 			}
 			T->bRightIfPlacedOver = true;
 			Ordered.Add(T);

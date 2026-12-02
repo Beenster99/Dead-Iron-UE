@@ -3,49 +3,31 @@
  "sheds": {
   "yard": {
    "tag": {
-    "body press": "body_press", "engine stand": "axle_stands", "axle stand 1": "axle_stands", "axle stand 2": "axle_stands", "tool chest": "workbench", "ladder": "shelving", "crowbar": "shelving", "bench": "workbench",
-    "vice": "workbench",
-    "toolbox": "workbench",
-    "bench oil can": "workbench",
-    "bench oil tin": "workbench",
-    "bench spray": "workbench",
-    "bench paint": "workbench",
-    "drill press": "workbench",
+    "body press": "body_press",
+    "engine stand": "axle_stands",
+    "axle stand 1": "axle_stands",
+    "axle stand 2": "axle_stands",
+    "bench": "workbench",
     "pegboard": "tool_board",
     "west shelves": "shelving",
-    "west shelf box 1": "shelving",
-    "west shelf box 2": "shelving",
-    "west shelf crate": "shelving",
-    "west shelf jerry 1": "shelving",
-    "west shelf jerry 2": "shelving",
-    "west shelf tin 1": "shelving",
-    "west shelf tin 2": "shelving",
-    "west shelf cleaner": "shelving",
-    "west shelf crate 2": "shelving",
-    "west shelf box 3": "shelving",
     "back shelves": "shelving",
-    "back shelf box 1": "shelving",
-    "back shelf box 2": "shelving",
-    "back shelf crate": "shelving",
-    "back shelf jerry": "shelving",
-    "back shelf can": "shelving",
-    "back shelf tin": "shelving",
-    "back shelf cement": "shelving",
     "narrow shelves 1": "shelving",
     "narrow shelves 2": "shelving",
-    "narrow shelf can 1": "shelving",
-    "narrow shelf can 2": "shelving",
-    "narrow shelf tins": "shelving",
-    "narrow shelf box": "shelving",
     "east shelves 1": "shelving",
     "east shelves 2": "shelving",
-    "east shelf jerry": "shelving",
-    "east shelf crate": "shelving",
-    "east shelf spray": "shelving",
     "drum 1": "oil_drums",
     "drum 2": "oil_drums",
     "drum 3": "oil_drums",
-    "generator": "generator", "compressor": "compressor"
+    "generator": "generator",
+    "compressor": "compressor",
+    "welder": "welder",
+    "tyres": "tyre_rack",
+    "old tyre 1": "tyre_rack",
+    "old tyre 2": "tyre_rack",
+    "wheel rim": "tyre_rack",
+    "washer": "wash_bay",
+    "hose": "wash_bay",
+    "hoist remote cradle": "overhead_hoist"
    },
    "items": [
     {
@@ -56,7 +38,7 @@
       -240,
       1000
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -68,7 +50,7 @@
       -240,
       1600
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -80,7 +62,7 @@
       -960,
       1300
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -92,7 +74,7 @@
       1000,
       1300
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -102,10 +84,10 @@
      "prop": "security_light",
      "at": [
       -600,
-      699.5
+      682
      ],
      "yaw": 180,
-     "zo": 540,
+     "zo": 644,
      "group": "structure",
      "overlap_ok": true,
      "collide": "none"
@@ -116,10 +98,10 @@
      "prop": "security_light",
      "at": [
       600,
-      699.5
+      682
      ],
      "yaw": 180,
-     "zo": 540,
+     "zo": 644,
      "group": "structure",
      "overlap_ok": true,
      "collide": "none"
@@ -196,6 +178,26 @@
       50
      ],
      "height": 30
+    },
+    {
+     "upgrade": "creeper",
+     "label": "creeper 1",
+     "prop": "creeper",
+     "at": [
+      -950,
+      1560
+     ],
+     "yaw": 0
+    },
+    {
+     "upgrade": "creeper",
+     "label": "creeper 2",
+     "prop": "creeper",
+     "at": [
+      -880,
+      1560
+     ],
+     "yaw": 0
     },
     {
      "upgrade": "trolley_jack",
@@ -277,7 +279,7 @@
      "prop": "fuel_tank",
      "at": [
       1118,
-      785
+      800
      ],
      "yaw": -90
     },
@@ -314,6 +316,210 @@
      "yaw": -90,
      "z": 160,
      "collide": "box"
+    },
+    {
+     "upgrade": "impact_wrench",
+     "label": "impact wrench",
+     "prop": "impact_reel",
+     "at": [
+      1157,
+      960
+     ],
+     "yaw": 90,
+     "z": 135,
+     "collide": "box"
+    },
+    {
+     "upgrade": "panel_kit",
+     "label": "panel beating kit",
+     "prop": "panel_kit",
+     "at": [
+      -360,
+      1863
+     ],
+     "yaw": 180,
+     "z": 110,
+     "collide": "box"
+    },
+    {
+     "upgrade": "parts_washer",
+     "label": "parts washer",
+     "prop": "parts_washer",
+     "at": [
+      -60,
+      1824
+     ],
+     "yaw": 180
+    },
+    {
+     "upgrade": "parts_racking",
+     "label": "parts racking",
+     "prop": "parts_racking",
+     "at": [
+      -235,
+      765
+     ],
+     "yaw": 180,
+     "collide": "complex",
+     "tags": [
+      "DIShelf",
+      "DIShopShelf"
+     ]
+    },
+    {
+     "instead_of": "inspection_pit",
+     "label": "pit cover",
+     "prop": "pit_cover",
+     "at": [
+      500,
+      1295
+     ],
+     "collide": "complex",
+     "clear_ok": true
+    },
+    {
+     "upgrade": "fourth_wall",
+     "label": "fourth wall",
+     "prop": "fourth_wall",
+     "at": [
+      0,
+      1300
+     ],
+     "origin": true,
+     "zo": 5,
+     "group": "structure",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "complex"
+    },
+    {
+     "upgrade": "fourth_wall",
+     "label": "roller doors",
+     "marker": "DIRollerDoors",
+     "at": [
+      0,
+      1300
+     ],
+     "zo": 5,
+     "group": "structure",
+     "overlap_ok": true,
+     "clear_ok": true
+    },
+    {
+     "upgrade": "lean_to",
+     "label": "lean-to",
+     "prop": "lean_to",
+     "at": [
+      1185,
+      1300
+     ],
+     "origin": true,
+     "zo": 5,
+     "yaw": 0,
+     "group": "yard",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "box"
+    },
+    {
+     "upgrade": "hardstanding",
+     "label": "hardstanding",
+     "prop": "hardstanding",
+     "at": [
+      0,
+      240
+     ],
+     "origin": true,
+     "zo": 0,
+     "yaw": 0,
+     "group": "yard",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "box",
+     "tags": [
+      "DIFirmGround"
+     ],
+     "flush": {
+      "ground": 0,
+      "spans": [
+       -1200,
+       1200
+      ],
+      "front_edge": 640
+     }
+    },
+    {
+     "upgrade": "base_cb",
+     "label": "CB aerial",
+     "prop": "cb_aerial",
+     "at": [
+      1000,
+      1880
+     ],
+     "yaw": 0,
+     "z": 350,
+     "group": "yard",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "df_loop",
+     "label": "DF loop",
+     "prop": "df_loop",
+     "at": [
+      1155,
+      1270
+     ],
+     "yaw": 90,
+     "z": 300,
+     "collide": "box"
+    },
+    {
+     "upgrade": "wall_map",
+     "label": "wall map",
+     "prop": "wall_map",
+     "at": [
+      -1167.5,
+      1230
+     ],
+     "yaw": -90,
+     "z": 250,
+     "collide": "box"
+    },
+    {
+     "upgrade": "second_board",
+     "label": "job blackboard",
+     "prop": "job_blackboard",
+     "at": [
+      -1166.5,
+      1080
+     ],
+     "yaw": -90,
+     "z": 170,
+     "collide": "box"
+    },
+    {
+     "upgrade": "telephone",
+     "label": "phone bell",
+     "prop": "phone_bell",
+     "at": [
+      1165.0,
+      1460
+     ],
+     "yaw": 90,
+     "z": 250,
+     "collide": "box"
+    },
+    {
+     "upgrade": "field_generator",
+     "label": "field generator",
+     "prop": "field_generator",
+     "at": [
+      -150,
+      1100
+     ],
+     "yaw": 0
     }
    ]
   }

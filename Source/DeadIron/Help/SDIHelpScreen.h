@@ -25,6 +25,9 @@ public:
 	// The topic to open at (what the player is doing, e.g. "driving"); empty: the last one read, or the
 	// first page.
 	SLATE_ARGUMENT(FString, StartTopic)
+	// One more topic the game made for now (a whole topic file's text, e.g. "What's wrong with her?" for the
+	// truck you're at: Sim/Fix/Diagnosis); empty for none.
+	SLATE_ARGUMENT(FString, ExtraTopic)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);

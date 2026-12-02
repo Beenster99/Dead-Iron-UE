@@ -38,6 +38,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { stubCanvas } from '../../tests/geometryAudit';
 import { writeGlb, type GlbMaterial, type GlbNode, type Prim } from './glb';
+import { steelEye, towHook } from './hooks';
 
 type V3 = [number, number, number];
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -182,6 +183,8 @@ function trisOf(g: THREE.BufferGeometry, m: THREE.Matrix4 | null, paints: readon
     const box = rb ? (k.map((j) => [rb.getX(j), rb.getY(j), lo(rb.getZ(j)), rb.getW(j)]) as [number[], number[], number[]]) : undefined;
     if (box && flip) [box[1], box[2]] = [box[2], box[1]];
     out.push({ p, col: c, surface: surfaceOf(paints[pi - 1] ?? 'none', c, transparent), piece, box });
+    const sa = g.attributes.src;   // (--trace: which line drew it, and where its middle is, in vehicle.json's frame)
+    if (sa) (globalThis as Any).__trace.push([Math.round(sa.getX(k[0])), +(-(p[0].x + p[1].x + p[2].x) / 3).toFixed(4), +((p[0].y + p[1].y + p[2].y) / 3).toFixed(4), +(-(p[0].z + p[1].z + p[2].z) / 3).toFixed(4)]);
   }
   return out;
 }
@@ -602,7 +605,30 @@ const cm = (v: V3): V3 => {
   return r4([v[2] * 100, -v[0] * 100, v[1] * 100]);
 };
 
+// --trace: the lines of src/view/truck/*.ts that drew each triangle, for Tools/vehicles/find_baked_copies.py.
+const SRC: string[] = [];
+(globalThis as Any).__srcId = (stack: string): number => {
+  const lines = (stack || '').split('\n').filter((l) => l.includes('/src/view/truck/') && !l.includes('/shapes.ts'));
+  const key = (lines[0] || '?').replace(/^.*\/src\/view\/truck\//, '').replace(/[()]/g, '').trim() + (lines[1] ? ' < ' + lines[1].replace(/^.*\/src\/view\/truck\//, '').replace(/[()]/g, '').trim() : '');
+  let i = SRC.indexOf(key);
+  if (i < 0) { i = SRC.length; SRC.push(key); }
+  return i;
+};
 async function exportKind(kind: string, out: string): Promise<Record<string, unknown>> {
+  const trace = process.env.DI_TRACE_OUT;
+  if (!trace) return exportKindDrawn(kind, out);
+  (globalThis as Any).__trace = [];
+  try { return await exportKindDrawn(kind, out); } finally {
+    fs.writeFileSync(path.join(trace, kind + '.trace.json'), JSON.stringify({ src: SRC, tris: (globalThis as Any).__trace }));
+  }
+}
+async function exportKindDrawn(kind: string, out: string): Promise<Record<string, unknown>> {
+  // Real hooks and eyes, called by Dead Iron's drawing code as transform.ts swaps them in (hooks.ts).
+  const { part } = await import('../../src/view/geometry');
+  (globalThis as Any).__diUE = {
+    steelEye: (at: V3) => steelEye(at, part as Any),
+    towHook: (at: V3, scale: number, color: number) => towHook(at, scale, part as Any, color),
+  };
   const { placesOf } = await import('../../src/sim/parts');
   const { piecesOf, shellPieces, drawingOf } = await import('../../src/view/partsView');
   const { PAINTS } = await import('../../src/view/pixelPaint');
@@ -734,6 +760,17 @@ async function exportKind(kind: string, out: string): Promise<Record<string, unk
     else Object.assign(entry, { rest: C.steerLever.rest, back: C.steerLever.back, side: c.side });
     leverOut.push({ id: `lever_${c.id}`, tris, pivot, entry });
   }
+  // Her levers worked by hand on her engine (the lift pump's primer, the injection pump's stop lever: Dead
+  // Iron's HandLever, view/truck/liveParts.ts) are drawn and turned by Unreal itself (Fix/DIHandLevers), so
+  // they are left out of the fixtures (the person, 30 Nov 2026: "when I use the levers in the engine bay the
+  // old levers remain in place").
+  let handLevers = 0;
+  for (const c of [...(view.controls as Any[]), ...((view.outside ?? []) as Any[])]) {
+    if (c?.constructor?.name !== 'HandLever' || !c.root) continue;
+    c.root.traverse((o: THREE.Object3D) => used.add(o));
+    handLevers++;
+  }
+  if (process.env.DI_UE_VERBOSE) console.log(kind, 'hand levers left out of the fixtures:', handLevers);
   const skipBase = new Set<THREE.Object3D>([view.body, view.glass, view.baked].filter(Boolean));
   const fixtures = meshTris(view.group, toDesign, PAINTS, (o: Any) => {
     if (used.has(o) || wheelMeshes.has(o) || skipBase.has(o) || o.name === 'truckFar') return true;

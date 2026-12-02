@@ -124,6 +124,34 @@ def rust_uvs(mesh):
         warn("%s: couldn't set full-precision UVs (%s)" % (mesh.get_name(), e))
 
 
+def fine_uvs(mesh):
+    """The fine work mask (Source/DeadIron/Workshop/DIWorkPaint, Docs/Workshop.md: blasting and painting
+    about a millimetre at a time) is painted into a texture laid over the part by an unwrap with no
+    overlaps: the lightmap UVs Unreal makes, in UV channel 3 (after the rust boxes' 1 and 2), packed at a
+    fine resolution so its charts lie close. The game reads them back on the CPU to lay the part flat,
+    so the mesh keeps a CPU copy."""
+    try:
+        bs = sme.get_lod_build_settings(mesh, 0)
+        bs.set_editor_property("generate_lightmap_u_vs", True)
+        bs.set_editor_property("src_lightmap_index", 0)
+        bs.set_editor_property("dst_lightmap_index", 3)
+        bs.set_editor_property("min_lightmap_resolution", 512)
+        sme.set_lod_build_settings(mesh, 0, bs)
+    except Exception as e:
+        warn("%s: couldn't make the fine mask's UVs (%s)" % (mesh.get_name(), e))
+    try:
+        mesh.set_editor_property("allow_cpu_access", True)
+    except Exception as e:
+        warn("%s: couldn't keep a CPU copy (%s)" % (mesh.get_name(), e))
+
+
+def has_fine_uvs(mesh):
+    try:
+        return sme.get_num_uv_channels(mesh, 0) >= 4 and mesh.get_editor_property("allow_cpu_access")
+    except Exception:
+        return True
+
+
 def has_rust_uvs(mesh):
     try:
         return sme.get_num_uv_channels(mesh, 0) >= 3
@@ -148,6 +176,32 @@ def same_size(mesh, part):
         return not want or mesh.get_num_triangles(0) == want
     except Exception:
         return True
+
+
+def same_box(mesh, part):
+    """Whether the mesh's box is the part's box now (vehicle.json bounds, less its pivot). A part reshaped
+    with its triangles kept, the Scout's and Wayfarer's windows, doors and sides stretched up by
+    Tools/vehicles/raise_cab.py, has the same triangles and slots as before, so only its box tells it:
+    0.7.1's raised roofs floated over the old, unstretched windows because those weren't imported again.
+    Parts drawn as many copies (instances, onPlates) have no one box and are not compared."""
+    b, pv = part.get("bounds"), part.get("pivot")
+    if not b or not pv or part.get("instances") or part.get("onPlates"):
+        return True
+    try:
+        box = mesh.get_bounding_box()
+    except Exception:
+        return True
+    lo = to_ue([a - c for a, c in zip(b["min"], pv)])
+    hi = to_ue([a - c for a, c in zip(b["max"], pv)])
+    for g0, g1, w0, w1 in ((box.min.x, box.max.x, lo.x, hi.x), (box.min.y, box.max.y, lo.y, hi.y), (box.min.z, box.max.z, lo.z, hi.z)):
+        w0, w1 = min(w0, w1), max(w0, w1)
+        # (cm; either way round along an axis, as the frame check allows nothing else to differ.)
+        if not ((abs(g0 - w0) < BOX_CM and abs(g1 - w1) < BOX_CM) or (abs(g0 + w1) < BOX_CM and abs(g1 + w0) < BOX_CM)):
+            return False
+    return True
+
+
+BOX_CM = 1.0
 
 
 def give_materials(mesh):
@@ -177,7 +231,7 @@ def add_sockets(mesh, part):
     if "eye" in part:
         want.append(("Eye", part["eye"]))
     if "hinge" in part:
-        want.append(("Hinge", [0.0, 0.0, 0.0]))
+        want.append(("Hinge", part["hinge"].get("at", [0.0, 0.0, 0.0])))
     added = 0
     for name, at in want:
         if mesh.find_socket(name):
@@ -211,23 +265,39 @@ def import_kind(kind, force):
     # (Her cab's levers come as meshes of their own, turned as they are worked: Docs/Dash.md. Named by `mesh`,
     # lever_<id>, so the parts' names stay theirs.)
     levers = [dict(l, id=l["mesh"]) for l in manifest.get("levers", [])]
-    for part in manifest["parts"] + levers:
+    # (A vehicle upgrade that rides her wheels, a set of tyres or chains, has a copy made for each other
+    # wheel of another size or side: `onWheels`, Docs/VehicleUpgrades.md. Each is a mesh of its own, with
+    # its place's surfaces and no fixings.)
+    riders = [dict(id=r["mesh"], file=r["file"], triangles=r.get("triangles"), surfaces=p.get("surfaces", []), group="rider")
+              for p in manifest["parts"] for r in p.get("onWheels", []) if r["mesh"] != p["id"]]
+    riders = list({r["id"]: r for r in riders}.values())
+    # (A crane's or legs' moving pieces, its column, boom, stages, head, legs and feet, each a mesh of its
+    # own turned and run out by the game about its own pivot: `moving`, Docs/VehicleUpgrades.md.)
+    riders += [dict(id=r["mesh"], file=r["file"], triangles=r.get("triangles"), surfaces=r.get("surfaces", p.get("surfaces", [])), group="moving")
+               for p in manifest["parts"] for r in p.get("moving", [])]
+    for part in manifest["parts"] + levers + riders:
         path = mesh_path(kind, part["id"])
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
-        # (the Ranger's bed is steel now), is imported again: Docs/Condition.md.)
+        # (the Ranger's bed is steel now), is imported again: Docs/Condition.md. So is one reshaped since,
+        # its box no longer the part's: same_box.)
         if not force and eal.does_asset_exist(path):
             old = unreal.load_asset(path)
-            if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part):
+            if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
                 # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
-                if add_sockets(old, part):
+                changed = add_sockets(old, part)
+                if not has_fine_uvs(old):
+                    fine_uvs(old)
+                    changed = True
+                if changed:
                     eal.save_loaded_asset(old)
                 continue
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
         no_nanite(mesh)
         rust_uvs(mesh)
+        fine_uvs(mesh)
         give_materials(mesh)
         add_sockets(mesh, part)
-        if part["group"] in ("part", "running"):
+        if part.get("group") in ("part", "running"):
             collision(mesh, part)
         eal.save_loaded_asset(mesh)
         n += 1

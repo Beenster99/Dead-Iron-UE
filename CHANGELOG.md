@@ -5,7 +5,154 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.5.1 (next build)
+## 0.9.0 (next build)
+
+New since 0.8.0:
+- Blast, prime and paint a part anywhere in the shed: pick it up, hold it up and turn it. The blast
+  and paint rooms are gone. Grit, rust and overspray pile up under the work, and the paint shows rust
+  pits, scoured edges and misty first passes. Priming and painting finish by themselves at 80 %.
+- Wheels come off once their nuts are out (left click with the wrench in hand).
+- The pressure washer is easy to find, sprays on RT, washes where you look, with a lighter mist.
+- Mud streaks show in the game.
+- Prompts show only the tool in hand, and the thing looked at is named at the pointer.
+- Manuals ring the fixing points and say what comes off first.
+- The Carrier: a carried truck stays on the deck and its wheels roll; the battery locker no longer
+  floats on any truck.
+- The fuel tank's sediment trap stands beside the tank, so the fuel line's end can be reached.
+- Open fillers show a hole going down; misted cab glass stays see-through.
+- The fault-finding board's words fit their boxes; the shed roof lamps glow again.
+- Fixes from 0.8.0's checks: dipstick rings drawn properly, the hoist takes a front bumper again.
+
+## 0.8.0 (1 December 2026)
+
+Build 15, from main 52a3080 plus three UE 5.8 compile fixes and a shader cache fix (all on main in
+#343). Exe built 15:00 UK: `G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.8.0\Windows\DeadIronUE-0.8.0.exe`,
+4.9 GB. Gate: start, sound, pit, pad, co-op, smooth, mud, load and push passed. Failed: props
+(dipstick rings grey cubes, #347), hoist (front bumper, #346), bay (test, #344), shop shelf-place
+(test, #345).
+
+New since 0.7.1:
+- The overhead hoist is a travelling bridge that moves on three axes; with several lifting eyes in
+  reach, the hook takes the nearest one that can come out.
+- The fault-finding board is bigger, sits behind bay 2, and shows a flow chart in the manuals' style.
+- Workshop: a dipstick; bolts turn the right way; the oil can squirts; the sandblaster reaches further,
+  shows bare metal and finishes a part by itself at 80 %; a battery locker and a live multimeter;
+  filler caps are real separate parts; wheel nuts on every wheel, names over bolt rings and bolted
+  mirrors.
+- The wash bay's pressure washer is real; mud has more shape and flicks off the wheels in splatters,
+  and wheels get wet all round.
+- Push vehicles in the yard too, and a little on soft ground.
+- Workshop manuals for every vehicle on a shelf in the shed; the fault-finding panel opens her manual
+  at the fault's page.
+- Open and shut doors from the driver's seat; the Wayfarer's tail door drops open; the fourth wall's
+  roller doors work.
+- Put anything portable in a truck or on her roof; pick up the under light; no free planks or ropes.
+- The parts book is easy to click.
+- The Carrier: a bumper winch hook, slatted ramps that move, and ramp buttons on her side.
+- Lie down with Z; spray colours on , and .; no stray shadow at a truck's door.
+- The Scout's and Wayfarer's raised roofs meet their cabs; the hardstanding runs across the whole
+  shed front, flush with the yard; bay numbers read 1 to 4 from the door; the pit cover rests on the
+  pit.
+- Smoother driving at speed (wheels, chase camera); the day lasts a real 24 hours by default.
+- Fixes: the shovel digs again; the jack in hand is in view.
+
+## 0.7.1 (1 December 2026)
+
+Build 14, from 7540c1e plus the crash fix (#309). Exe built 08:26 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.7.1\Windows\DeadIronUE-0.7.1.exe`, 4.76 GB.
+Gate: crash gone; sound, pit, pad and co-op passed. Failed: props (pit cover floats), start (jack in
+hand), hoist (rocker cover in the way), push (start Ranger far from the shed), shop (the test hosted an
+uncooked map), bay (brake lamps). All fixed on main for 0.8.0. First shader cache recorded.
+
+Fixes to 0.7.0:
+- The game no longer crashes on the Estate after loading (a truck's faults were dealt from a spec
+  that had gone; #309).
+- Mud on the trucks has definition: a crisp, ragged edge that stands proud of the paint, flicks of mud
+  thrown out round each wheel arch (splats with streaks, and fine specks), and it dries in patches. Wheels
+  and tyres are wet (and muddy) all the way round, not in a band at the bottom.
+
+## 0.7.0 (1 December 2026)
+
+Build 13, from main 5b39394 plus four UE 5.8 compile fixes. Exe built 07:34 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.7.0\Windows\DeadIronUE-0.7.0.exe`, 4.76 GB.
+Don't play it: it crashes on the Estate just after loading. Gate: sound passed; props (the pit cover
+floats), start (jack in hand) and hoist (engine eye) failed; pit, pad, co-op and push failed from the
+crash.
+
+
+New to play since 0.6.0:
+- Two new working trucks: the Thane drives on tracks, steered by two levers (with a wide-track
+  upgrade), and the petrol Scout can be converted to diesel (engine swap, parts, a contract).
+- Vehicle upgrades V4 to V6: gauges, heater, wireless and roof rack; towing kits, cranes and lifting,
+  a rear winch, the Carrier's deck, the Sixty low trailer, ground, crew and workshop kits; tiers,
+  prices, a build sheet and a scripted career.
+- Workshop: oil changes and coolant flushes; oil and water leaks drip and pool; spark and glow plugs;
+  welding plates over rust holes; dents shown as contour lines; bolts you can see; caps unscrew and
+  cans pour; real models for the recovery kit and every delivery.
+- Shed: four numbered bays, a delivery area outside, water deliveries, upgrades for the shed itself
+  (fourth wall, lean-to, hoist, pit, rooms, wash bay, tools) and a tea stove; nothing just for show.
+- Map baker: pick the place on a map of Britain, see the bake's progress, finds on made maps.
+- Help: a "What's wrong with her?" page on F1. Hands grip tools properly; a shorter avatar; climb
+  onto the bonnet in one press; stand up out of a truck on her side; D-pad down zooms out in the
+  truck; a loading screen that waits for the world to be ready.
+- Push a vehicle by hand: one person for a small one, two for a big one.
+- Fault finding: a whiteboard in the shed with a job card and charts. Tests write their own answers,
+  and a truck can have several faults at once. Running gear faults (charging and lamps, clutch and
+  gearbox, axles, brakes, steering and suspension) come with 341 running gear parts modelled on every
+  wheeled truck, plus fault sounds, drips, warning lamps and wear by age. Gear oil and brake fluid,
+  level plugs and brake bleeding. Faults on special machines too (tracks, winches, cranes, trailers,
+  fitted kit). Engine faults with seven test tools (oil pressure gauge, spark tester, timing
+  light, feeler gauges, compression tester, listening rod, thermometer), and oil leaks you can trace
+  to their source.
+- Fixes: a new truck comes sound; taller cab roofs on the Wayfarer and Scout.
+
+## 0.6.0 (30 November 2026)
+
+Build 12, from main 423399b plus UE 5.8 compile fixes (landed in #260). Exe built 15:48 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.6.0\Windows\DeadIronUE-0.6.0.exe`, 4.59 GB.
+Known issues: upgrade wheels drawn grey; the gate was stopped early while the person used the PC.
+Co-op, pit and pad passed; props (49 grey shapes on trucks), start (water in the filter on a new
+truck), sound (no verdict) and hoist (engine eye) failed; climb and shop didn't run.
+
+New to play since 0.5.2:
+- Vehicle upgrades V0 to V4: fitting points, wheels and running gear, engine, fuel, electrics and the
+  wading kit, recovery gear, a cab kit; real hooks and steel lifting eyes.
+- Tools and shed: a digital torque wrench replaces the spanner; axle stands; lie on the floor and roll
+  about on a creeper; delivery shelves, a Shelving upgrade and a ringing telephone; work lights plug
+  into wall sockets or the generator; the sandblaster stops when let go; wheel nuts; hoist chains meet
+  bumpers and the engine eye.
+- What you look at is named in the prompt box; every sound carries only so far.
+- Spark plugs and glow plugs: the Scout is a petrol four again (choke on the stop knob) with four spark
+  plugs; every diesel has a glow plug per cylinder. Each is a part you screw out, carry and put in, sold in
+  the parts book; a fouled or burnt-out plug carries its fault, and a new one mends it.
+- Oil changes and coolant flushes: oil and coolant age as she runs, and old oil wears her engine. Undo
+  her sump plug or open her radiator's brass drain tap over a drain tub; tip the full tub into a waste
+  drum, and the parts van takes the drum's waste when it calls. What isn't caught is spilt.
+- Fixes: dash needles drawn properly; the pit; a new game has no free grit or primer; the upgrades
+  page lists only what is on sale; in co-op, parts put down lie on the floor for the guest.
+
+## 0.5.2 (30 November 2026)
+
+Build 11, from main e5687de. Exe built 13:21 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.5.2\Windows\DeadIronUE-0.5.2.exe`, 4.56 GB.
+Known issues: the gate was stopped early while the person played; props failed on the dash needles
+(fixed by #222), the pit test failed, and the co-op check failed because the test itself hosted an
+uncooked map on a busy port (fixed by #231).
+
+Fixes to 0.5.1:
+- The estate ground draws properly again. 0.5.1's ground material didn't compile, so it showed the
+  grey checker, the pit looked filled and trucks looked sunk.
+- Water colour and the restored bridges; cab dial faces and the chase camera coming back behind her;
+  engine and winch levers that move; the pit check.
+
+## 0.5.1 (30 November 2026)
+
+Build 10, from main 72f77f8 plus the lever import fixes. Exe built 12:28 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.5.1\Windows\DeadIronUE-0.5.1.exe`, 4.55 GB.
+Known issues: the estate ground is the grey checker (the material didn't compile), so the pit looks
+filled and trucks look sunk; old bridges; the gate failed on props (dash needles counted as boxes),
+hoist, pit and pad.
+
 
 Fixes to 0.5.0 for co-op play:
 - The parts book orders New and Rough runner trucks again (not only "Won't run").

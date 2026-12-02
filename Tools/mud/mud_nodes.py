@@ -78,8 +78,9 @@ def atlas():
     return rt
 
 
-def coat(m, x, y, pos, plane):
-    """The coat's texel for this pixel and whether she has one: (float4 node, scalar node), or (None, None)."""
+def coat(m, x, y, pos, plane, parts=None):
+    """The coat's texel for this pixel and whether she has one: (float4 node, scalar node), or (None, None).
+    With a dict as parts, also leaves its covector nodes there ("Cx", "Cy") for the look."""
     rt = atlas()
     if rt is None:
         return None, None
@@ -115,6 +116,8 @@ def coat(m, x, y, pos, plane):
     _set(c, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     inputs = [("P", pos), ("Nl", nl), ("Cx", vec("MudCoatX", CPD_X, 0)), ("Cy", vec("MudCoatZ", CPD_Z, 150)),
               ("Plane", plane), ("Tile", num("MudCoatTile", CPD_TILE, 300)), ("H", num("MudCoatH", CPD_H, 400))]
+    if parts is not None:
+        parts["Cx"], parts["Cy"], parts["Nl"] = inputs[2][1], inputs[3][1], nl
     ins = []
     for n, _ in inputs:
         ci = unreal.CustomInput()
@@ -137,3 +140,80 @@ def coat(m, x, y, pos, plane):
     mel.connect_material_expressions(tex, "RGB", rgba, "A")
     mel.connect_material_expressions(tex, "A", rgba, "B")
     return rgba, on
+
+
+# ---- The look (Tools/mud/mud_look.hlsl, mud_tint.hlsl; Docs/Mud.md "The look") -------------------------------
+
+CPD_WHEEL, CPD_ARCH, CPD_BOX = 35, 0, 4
+# 35     WetWheel   1 on a wheel's mesh (UDIWetSubsystem): the whole wheel wet, mud all round it
+# 0-3    MudArch    her wheels along her coat box (front, middle or -1, rear; 0..1) and their radius, cm
+# 4-7    MudBox     her coat box's length and width (cm), her hubs' height above her ground line (cm), 0
+#        (UDIMudSubsystem::PlaceParts, on her parts but never her wheels, whose 0-9 are the tyre squash's:
+#        the squash moves nothing while its 8-9 read 0, as they do on every other part.)
+#        (Unreal draws custom primitive data 0-35 only: 0.8.0's 36-43 read nothing, so it had no streaks
+#        round the arches. Tools/ci/cpd_lint.py checks every index.)
+
+
+def _read(name):
+    with open(os.path.join(HERE, name), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def _custom(m, x, y, code, inputs, desc, out=None):
+    c = _expr(m, unreal.MaterialExpressionCustom, x, y)
+    _set(c, "code", code)
+    _set(c, "description", desc)
+    _set(c, "output_type", out or unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    ins = []
+    for n, _ in inputs:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    _set(c, "inputs", ins)
+    for n, e in inputs:
+        if not mel.connect_material_expressions(e, "", c, n):
+            unreal.log_warning("[DeadIron] mud: %s: couldn't wire %s" % (m.get_name(), n))
+    return c
+
+
+def _cpd_vec(m, x, y, name, index):
+    p = _expr(m, unreal.MaterialExpressionVectorParameter, x, y, parameter_name=name, default_value=unreal.LinearColor(0, 0, 0, 0))
+    _set(p, "use_custom_primitive_data", True)
+    _set(p, "primitive_data_index", index)
+    # UE 5.8: a VectorParameter's default output is RGB only; append its A for a float4.
+    four = _expr(m, unreal.MaterialExpressionAppendVector, x + 150, y)
+    mel.connect_material_expressions(p, "", four, "A")
+    mel.connect_material_expressions(p, "A", four, "B")
+    return four
+
+
+def wheel_flag(m, x, y):
+    """The WetWheel scalar (35): 1 on a wheel's mesh."""
+    e = _expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name="WetWheel", default_value=0.0)
+    _set(e, "use_custom_primitive_data", True)
+    _set(e, "primitive_data_index", CPD_WHEEL)
+    return e
+
+
+class Look:
+    """The MUD node's inputs, made once per material; mud(mode, bent) makes a MUD node, tint(mud) its colour."""
+
+    def __init__(self, m, x, y, pos, nl, plane, cx, cy, lo, hi, coat, coat_on, wet, whl):
+        self.m, self.x, self.y = m, x, y
+        self.code = _read("mud_look.hlsl")
+        self.tint_code = _read("mud_tint.hlsl")
+        self.nl = nl
+        self.ins = [("P", pos), ("Nl", nl), None, ("Plane", plane), ("Cx", cx), ("Cy", cy), ("Lo", lo), ("Hi", hi),
+                    ("Coat", coat), ("CoatOn", coat_on), ("Wet", wet), ("Whl", whl),
+                    ("Arch", _cpd_vec(m, x - 400, y + 1400, "MudArch", CPD_ARCH)),
+                    ("Box", _cpd_vec(m, x - 400, y + 1550, "MudBox", CPD_BOX))]
+
+    def mud(self, mode, bent=None):
+        k = _expr(self.m, unreal.MaterialExpressionConstant, self.x, self.y + 1700 + mode * 80, r=float(mode))
+        ins = list(self.ins)
+        ins[2] = ("Bent", bent if bent is not None else self.nl)
+        return _custom(self.m, self.x + 250, self.y + 1300 + mode * 300, self.code, ins + [("Mode", k)],
+                       "Mud: the look (cover, wet, thick, tone)" if mode == 0 else "Mud: relief (bent normal)")
+
+    def tint(self, mud):
+        return _custom(self.m, self.x + 500, self.y + 1300, self.tint_code, [("Mud", mud)], "Mud: colour, roughness")

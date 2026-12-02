@@ -39,6 +39,11 @@ struct FixState
 	bool bBooster = false;
 	// Her bonnet open on either side (the teardown's hinged panels: the Unreal side sets this).
 	bool bBonnetOpen = false;
+	// (Dead Iron UE) The drain tap at the bottom of her radiator, open (Sim/Fix/Drain.h).
+	bool bRadTap = false;
+	// (Dead Iron UE) The running gear's fillers (Docs/RunningGear.md "Topping up and bleeding"): her gearbox's
+	// level plug and her rear axle's filler plug out, her brake fluid reservoir's cap off (under the bonnet).
+	bool bGearPlug = false, bAxlePlug = false, bBrakeCap = false;
 };
 
 // What came out at the bleed screw on a stroke of the primer, or how the primer felt.
@@ -50,6 +55,21 @@ enum class EBleed : uint8_t
 	Froth,   // spitting froth, fuel and air
 	Fuel,    // solid fuel, no bubbles: bled
 };
+
+// What runs out of a brake bleed nipple held open (Docs/RunningGear.md "Topping up and bleeding").
+enum class EBrakeBleed : uint8_t
+{
+	Nothing, // the reservoir is dry (or her master cylinder is off): nothing to push through
+	Air,     // fluid with bubbles in it: air still in her pipes
+	Fluid,   // clean fluid, no bubbles: bled
+};
+// The spanner held on a rear wheel's bleed nipple for Seconds (her pedal pumped as it is held: a one-man
+// bleed). Pushes fluid through from the reservoir and air out with it.
+EBrakeBleed BleedNipple(const FixSpec& S, TruckState& T, double Seconds);
+// What a gear oil level plug shows: 1 oil up to the plug's lip, less below it (0..1).
+double GearPlugLevel(const TruckState& T);
+double AxlePlugLevel(const TruckState& T);
+double ReservoirLevel(const TruckState& T);
 
 // One stroke of the hand primer on the lift pump (Amount: of a full stroke). Dead Iron primerStroke.
 EBleed PrimerStroke(const FixSpec& S, TruckState& T, FixState& F, double Amount = 1);
@@ -65,6 +85,9 @@ bool WorkStopLever(const FixSpec& S, TruckState& T, FixState& F, double Amount);
 // at most `Litres`, and no more than there is room for. Returns the litres that went in.
 double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kind, double Litres);
 // Room left for a can's contents at its filler (litres), 0 if the cap is on or there is no filler.
+// Her tank's litres: her own sim's (a long-range tank or reserve cans on her, Docs/VehicleUpgrades.md),
+// else her kind's.
+double TankLitres(const FixSpec& S, const TruckState& T);
 double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const std::string& Kind);
 
 // The booster pack's leads put on her batteries (the locker open), or taken off. False if refused.
@@ -91,7 +114,8 @@ bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds);
 bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen);
 
 // Each tick on the host, after her steps: the booster's leads pull off if she is driven away
-// with them on (true when they did), and Systems.Boost follows the leads.
+// with them on (true when they did), and Systems.Boost follows the leads. Her bonnet shut, her dipstick
+// is home.
 bool StepFix(const FixSpec& S, TruckState& T, FixState& F);
 
 // ---- what can be read off her ----

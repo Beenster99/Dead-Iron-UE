@@ -7,11 +7,19 @@
 // the sim reads (FDITraceGround). The Ground thread's dig map is handed over with SetDig (the host's
 // only; clients get the map's replica, never press it).
 //
+// The host steps and draws them first thing in each frame (a tick function at the head of
+// TG_PrePhysics, every truck's own tick after it), so everything that follows her that frame (her
+// chase camera's arm, the body in her seat, the mud off her wheels, the camera itself) sees her where
+// she is drawn: smooth at speed (Docs/Smooth.md). Before 0.7.2 she was moved in the subsystem's own
+// tick, after the rest of the world had ticked.
+//
 // Console (host): DI.SpawnTruck [kind] stands a truck 8 m in front of you.
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/EngineBaseTypes.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Smooth/Smooth.h"
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITraceGround.h"
@@ -40,6 +48,28 @@ public:
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) = 0;
 };
 
+// (V5) Another area's part after every truck has stepped and Recovery's EndTick (the Carrier's deck:
+// Source/DeadIron/Haul): AfterTick once a tick, before the trucks keep their states; Apart says two
+// trucks are no posts to each other (a carried truck and her lorry).
+class IDITruckAfterTick
+{
+public:
+	virtual ~IDITruckAfterTick() = default;
+	virtual void AfterTick(double TickDt) = 0;
+	virtual bool Apart(const ADITruck* A, const ADITruck* B) const = 0;
+};
+
+class UDITruckSubsystem;
+
+// The host's step and draw of every truck, at the head of the frame (see above).
+struct FDITruckStepTick : public FTickFunction
+{
+	UDITruckSubsystem* Owner = nullptr;
+	virtual void ExecuteTick(float DeltaTime, ELevelTick TickType, ENamedThreads::Type CurrentThread, const FGraphEventRef& MyCompletionGraphEvent) override;
+	virtual FString DiagnosticMessage() override { return TEXT("UDITruckSubsystem: step and draw the trucks"); }
+	virtual FName DiagnosticContext(bool bDetailed) override { return FName(TEXT("DITruckStep")); }
+};
+
 UCLASS()
 class UDITruckSubsystem : public UTickableWorldSubsystem
 {
@@ -56,7 +86,7 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 	// A kind's sim (its tuning loaded on first asking), or nullptr if it is not there or not ported
-	// (tracked kinds, and trailers with no coupling ported: Dead Iron's Sixty has no tuning here yet).
+	// (Every kind of Dead Iron's has her tuning now: the Sixty's came with V5's hauling kits).
 	// Clients load it too, to draw her.
 	const DeadIronSim::TruckSim* SimOf(FName Kind);
 	// A kind's hook and coupling (Sim/Vehicle/Hitch.h), loaded with her sim; null if she isn't loaded.
@@ -65,6 +95,11 @@ public:
 	// Host: a trailer's coupling by hand (Dead Iron's `hitch` intent): lets her go, or couples her to the
 	// nearest tow hook in reach. Whether anything happened.
 	bool ToggleHitch(ADITruck* Trailer);
+	// (V5) Host: a truck put on the nearest tug's underlift or winch bar in reach of her front, or let down
+	// off it (Sim/Vehicle/Hitch.h TowToggle). "" when done, else why not.
+	FString ToggleTow(ADITruck* Truck);
+	// Every machine: the nearest truck with an underlift or winch bar on her within Cm of Truck's middle.
+	ADITruck* TowKitNear(const ADITruck* Truck, float Cm);
 	// The truck towing a trailer (host: as the hitches have it), or null.
 	ADITruck* TugOf(const ADITruck* Trailer) const;
 
@@ -80,9 +115,13 @@ public:
 	// Host: more pulls on the trucks (any number; each must be removed before it goes).
 	void AddPulls(IDITruckPulls* P) { PullSources.AddUnique(P); }
 	void RemovePulls(IDITruckPulls* P) { PullSources.Remove(P); }
+	// Host: after-tick parts (any number; each must be removed before it goes).
+	void AddAfterTick(IDITruckAfterTick* A) { AfterSources.AddUnique(A); }
+	void RemoveAfterTick(IDITruckAfterTick* A) { AfterSources.Remove(A); }
 
 	// The Ground thread's dig map (host): what the wheels press and read. May be null (no ruts).
 	void SetDig(DeadIronSim::IDig* InDig) { Dig = InDig; }
+	DeadIronSim::IDig* GetDig() const { return Dig; }
 
 	// The ground her wheels read: a level's own (SetTerrain) if it has one, else traces onto the level.
 	// SimY is the height (sim's m) of the truck about to read it (the traces start and end round it).
@@ -107,8 +146,14 @@ public:
 	int32 Substeps() const { return Tuning.Substeps > 0 ? Tuning.Substeps : 4; }
 	int64 Ticks() const { return TickCount; }
 
+	// The frame's step and draw (FDITruckStepTick): host only.
+	void Frame(float DeltaTime);
+	// Every truck's own tick waits on it (Register adds the prerequisite).
+	FTickFunction& StepTickFunction() { return StepTick; }
+
 private:
 	void StepAll();
+	FDITruckStepTick StepTick;
 
 	// The hitches' view of every truck, in the stepping order (rebuilt each tick).
 	void HitchMembers();
@@ -136,7 +181,8 @@ private:
 	DeadIronSim::IDig* Dig = nullptr;
 	IDITruckStepHooks* Hooks = nullptr;
 	TArray<IDITruckPulls*> PullSources;
-	double Accum = 0;
+	TArray<IDITruckAfterTick*> AfterSources;
+	DeadIronSmooth::TickClock Clock;
 	int64 TickCount = 0;
 	std::vector<DeadIronSim::Obstacle> Others;
 	std::vector<DeadIronSim::HitchMember> Members;

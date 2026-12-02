@@ -5,6 +5,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "DeadIron.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIEngineAudio.h"
@@ -14,6 +15,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIFoliage.h"
+#include "Containers/Ticker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
@@ -177,12 +179,12 @@ void ADIAmbience::BeginPlay()
 	Dice.Seed = uint32(FPlatformTime::Cycles()) | 1u;
 	// (Named for the settings: "DIWeather..." plays at the world's volume, Game/DISettings.cpp.)
 	WorldVoice = NewObject<UDIAmbienceVoice>(this, MakeUniqueObjectName(this, UDIAmbienceVoice::StaticClass(), TEXT("DIWeatherAmbienceWind")));
-	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);
+	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);   // sound-reach: 2D, the world round you
 	if (WorldComp) WorldComp->Play();
 	for (int32 I = 0; I < NumBirdVoices; ++I)
 	{
 		UDIBirdVoice* V = NewObject<UDIBirdVoice>(this, MakeUniqueObjectName(this, UDIBirdVoice::StaticClass(), TEXT("DIWeatherAmbienceBird")));
-		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);
+		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);   // sound-reach: own, the voice falls with each bird's distance
 		if (C)
 		{
 			// Placed, but its level by distance is set by hand (Dead Iron's inverse fall), as the burn's.
@@ -351,9 +353,47 @@ private:
 	float Peak = 0;
 };
 
+namespace DISoundCheckRun
+{
+// One check a run of the game: its clock (real seconds, not the world's: a paused or slowed world still ends it),
+// where it has got to, and whether it has given its verdict.
+double StartedAt = -1.0;
+float Wait = 12.f;
+FString At = TEXT("not started");
+bool bVerdict = false;
+FTSTicker::FDelegateHandle Watch;
+
+double Elapsed() { return StartedAt < 0.0 ? 0.0 : FPlatformTime::Seconds() - StartedAt; }
+
+// If no level gives the verdict in time (none ticking, paused, or gone), say so and where it stopped, and quit.
+bool Watchdog(float)
+{
+	if (bVerdict) return false;
+	if (Elapsed() < Wait + 30.0) return true;
+	bVerdict = true;
+	const UWorld* W = nullptr;
+	if (GEngine)
+		for (const FWorldContext& C : GEngine->GetWorldContexts())
+			if (C.World() && C.World()->IsGameWorld()) W = C.World();
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED sound:%s: no verdict after %.0f s: the check stopped at \"%s\" (level %s, %s)"),
+		W ? *FPackageName::GetShortName(W->GetPackage()->GetName()) : TEXT("none"), Elapsed(), *At, W ? *W->GetMapName() : TEXT("none"),
+		W ? (W->IsPaused() ? TEXT("paused") : TEXT("running")) : TEXT("no game level"));
+	FPlatformMisc::RequestExit(false);
+	return false;
+}
+} // namespace DISoundCheckRun
+
+void ADISoundCheck::Stage(const TCHAR* What)
+{
+	DISoundCheckRun::At = What;
+	UE_LOG(LogDeadIron, Display, TEXT("sound: %s (%.1f s)"), What, DISoundCheckRun::Elapsed());
+}
+
 ADISoundCheck::ADISoundCheck()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// (Its clock runs on while a menu or the help has the world paused.)
+	PrimaryActorTick.bTickEvenWhenPaused = true;
 	bReplicates = false;
 }
 
@@ -372,11 +412,12 @@ const TArray<FString>& ADISoundCheck::Required()
 		R.Add(FString::Printf(TEXT("Fix/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Fix/hit_A_%02d"), I));
 	// The workshop's tools (Workshop/DIWorkshopHands.cpp) and the solenoid's click and the lift pump.
-	for (const TCHAR* N : {TEXT("blast_0"), TEXT("blast_on_0"), TEXT("blast_off_0"), TEXT("spray_gun_0"), TEXT("drop_C")}) R.Add(FString::Printf(TEXT("Workshop/%s"), N));
+	for (const TCHAR* N : {TEXT("blast_0"), TEXT("blast_on_0"), TEXT("blast_off_0"), TEXT("spray_gun_0"), TEXT("drop_C"), TEXT("torque_beep_0"), TEXT("telephone_ring_0")}) R.Add(FString::Printf(TEXT("Workshop/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/ratchet_A_%02d"), I));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/pump_C_%02d"), I));
 	for (int32 I = 0; I <= 7; ++I) R.Add(FString::Printf(TEXT("Workshop/clink_A_%02d"), I));
 	for (int32 I = 0; I <= 4; ++I) R.Add(FString::Printf(TEXT("Workshop/hit_D_%02d"), I));
+	for (int32 I = 0; I <= 3; ++I) R.Add(FString::Printf(TEXT("Workshop/metal_drop_%d"), I));
 	return R;
 }
 
@@ -388,16 +429,25 @@ void ADISoundCheck::BeginPlay()
 	// speakers" (0.4.0, build 7). The check hears the game as if it were in front.
 	bFocusedAtStart = FApp::HasFocus();
 	FApp::SetUnfocusedVolumeMultiplier(1.0f);
+	SetTickableWhenPaused(true);
+	if (DISoundCheckRun::StartedAt < 0.0)
+	{
+		DISoundCheckRun::StartedAt = FPlatformTime::Seconds();
+		DISoundCheckRun::Wait = WaitSeconds;
+		DISoundCheckRun::Watch = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&DISoundCheckRun::Watchdog), 1.0f);
+	}
 	FAudioDeviceHandle Dev = GetWorld()->GetAudioDevice();
 	if (Dev.IsValid())
 	{
 		Meter = MakeShared<FDISubmixMeter, ESPMode::ThreadSafe>();
 		Dev->RegisterSubmixBufferListener(Meter.ToSharedRef(), Dev->GetMainSubmixObject());
 	}
+	Stage(*FString::Printf(TEXT("listening on %s, %s"), *GetWorld()->GetMapName(), Dev.IsValid() ? TEXT("an audio device open") : TEXT("no audio device")));
 }
 
 void ADISoundCheck::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (!DISoundCheckRun::bVerdict) Stage(*FString::Printf(TEXT("its level %s ended before the verdict (a level loaded after it carries the check on)"), GetWorld() ? *GetWorld()->GetMapName() : TEXT("?")));
 	FAudioDeviceHandle Dev = GetWorld() ? GetWorld()->GetAudioDevice() : FAudioDeviceHandle();
 	if (Dev.IsValid() && Meter.IsValid()) Dev->UnregisterSubmixBufferListener(Meter.ToSharedRef(), Dev->GetMainSubmixObject());
 	Super::EndPlay(Reason);
@@ -406,14 +456,16 @@ void ADISoundCheck::EndPlay(const EEndPlayReason::Type Reason)
 void ADISoundCheck::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	Age += DeltaSeconds;
+	if (DISoundCheckRun::bVerdict) return;
+	Age = DISoundCheckRun::Elapsed();
 	if (!bPlayed && Age >= 3.0)
 	{
+		Stage(TEXT("playing the idle loop, a clink, a bird and the computed pipes"));
 		// A moment of the recorded sounds and a bird, whatever the hour and the weather.
 		bPlayed = true;
 		if (USoundBase* Idle = UDIEngineAudio::SoundOf(TEXT("Fix"), TEXT("idle")))
-			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Idle, 0.6f)) C->FadeOut(2.5f, 0.f);
-		if (USoundBase* Clink = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("clink_A_00"))) UGameplayStatics::PlaySound2D(this, Clink, 0.8f);
+			if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Idle, 0.6f)) C->FadeOut(2.5f, 0.f);   // sound-reach: 2D, the sound check
+		if (USoundBase* Clink = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("clink_A_00"))) UGameplayStatics::PlaySound2D(this, Clink, 0.8f);   // sound-reach: 2D, the sound check
 		if (ADIAmbience* Amb = ADIAmbience::Get(this)) Amb->CallNow(DeadIronSim::EBird::Blackbird);
 		// And a truck's computed pipes and engine bay at idle (her recorded loops lie under them in the game).
 		Pipes = NewObject<UDITruckEngineVoice>(this, TEXT("DIEngineAudioPipesCheck"));
@@ -424,11 +476,13 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 		Idle.bRunning = true;
 		Idle.Temp = 80.0;
 		Pipes->Feed(560.f, 0.15f, 0.f, 1.f, Idle, 0.016f);
-		if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Pipes, 0.6f)) C->FadeOut(2.5f, 0.f);
+		if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Pipes, 0.6f)) C->FadeOut(2.5f, 0.f);   // sound-reach: 2D, the sound check
 	}
 	if (!bDone && Age >= WaitSeconds)
 	{
 		bDone = true;
+		Stage(TEXT("deciding"));
+		DISoundCheckRun::bVerdict = true;
 		Run();
 		UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
 	}
@@ -517,12 +571,19 @@ void UDIAmbienceSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	FActorSpawnParameters Params;
 	Params.ObjectFlags |= RF_Transient;
 	InWorld.SpawnActor<ADIAmbience>(ADIAmbience::StaticClass(), FTransform::Identity, Params);
-	if (ADISoundCheck::IsAsked() && InWorld.GetNetMode() != NM_Client)
-		if (ADISoundCheck* T = InWorld.SpawnActor<ADISoundCheck>(ADISoundCheck::StaticClass(), FTransform::Identity, Params))
+	if (ADISoundCheck::IsAsked() && InWorld.GetNetMode() != NM_Client && !DISoundCheckRun::bVerdict)
+	{
+		float Wait = 12.f;
+		FParse::Value(FCommandLine::Get(), TEXT("DISoundCheck="), Wait);
+		Wait = FMath::Max(5.f, Wait);
+		// (Once a run: a level loaded after the first carries the same check on, by the same clock.)
+		if (DISoundCheckRun::StartedAt < 0.0) { UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: sound in %.0f s"), Wait); }
+		// (Deferred, so its wait is set before its BeginPlay starts the clock.)
+		if (ADISoundCheck* T = InWorld.SpawnActorDeferred<ADISoundCheck>(ADISoundCheck::StaticClass(), FTransform::Identity))
 		{
-			float Wait = 12.f;
-			FParse::Value(FCommandLine::Get(), TEXT("DISoundCheck="), Wait);
-			T->WaitSeconds = FMath::Max(5.f, Wait);
-			UE_LOG(LogDeadIron, Log, TEXT("DI TEST start: sound in %.0f s"), T->WaitSeconds);
+			T->SetFlags(RF_Transient);
+			T->WaitSeconds = Wait;
+			T->FinishSpawning(FTransform::Identity);
 		}
+	}
 }

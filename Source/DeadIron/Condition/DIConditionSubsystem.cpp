@@ -1,4 +1,5 @@
 #include "Condition/DIConditionSubsystem.h"
+#include "Vehicle/DIPartIds.h"
 
 #include "Condition/DIConditionLook.h"
 #include "Condition/DIConditionShapes.h"
@@ -10,6 +11,7 @@
 #include "Sim/Workshop/Finish.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -53,12 +55,12 @@ void UDIConditionSubsystem::Deinitialize()
 void UDIConditionSubsystem::DealStart(FName Kind, float Age, int32 Seed, TMap<FName, DeadIronWorkshop::PartFinish>& Finishes)
 {
 	// Each part its own age, give or take: its rust and how far it has rusted through.
-	for (auto& KV : Finishes) DeadIronCondition::Starting(KV.Value, TCHAR_TO_UTF8(*KV.Key.ToString()), Age, Seed);
+	for (auto& KV : Finishes) DeadIronCondition::Starting(KV.Value, DIPartIds::Std(KV.Key), Age, Seed);
 	// An old wreck's bent panels (Sim/Repair): straightened with the winch, jack, press or ram.
 	{
 		std::vector<std::string> Names;
 		TArray<FName> Keys;
-		for (auto& KV : Finishes) Names.push_back(TCHAR_TO_UTF8(*KV.Key.ToString())), Keys.Add(KV.Key);
+		for (auto& KV : Finishes) Names.push_back(DIPartIds::Std(KV.Key)), Keys.Add(KV.Key);
 		const std::vector<double> Bends = DeadIronRepair::DealBends(Names, Age, Seed);
 		for (int32 I = 0; I < Keys.Num() && size_t(I) < Bends.size(); ++I)
 			if (Bends[size_t(I)] > 0) Finishes[Keys[I]].Bend = std::max(Finishes[Keys[I]].Bend, Bends[size_t(I)]);
@@ -84,22 +86,30 @@ bool UDIConditionSubsystem::PutKnock(ADITruck* T, const DeadIronCondition::Knock
 	UDITeardownComponent* Td = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
 	if (!Td) return false;
 	bool bAny = false;
+	// A guard on her (a bullbar, a sump guard, rock sliders: vehicle upgrades) takes its share of a
+	// knock in its zone, and is bent by it; her panels behind it get what is left.
+	FName Guard;
+	DeadIronCondition::Knock Left = K;
+	if (UDIVehicleUpgradeSubsystem* VU = UDIVehicleUpgradeSubsystem::Get(T))
+		Left.Depth = K.Depth * (1.0 - VU->HostGuard(T, K.At, K.Into, K.Depth, Guard));
+	const bool bPanels = Left.Depth >= DeadIronCondition::Damage().Least;
 	for (const FName& P : DIConditionDetail::DentableParts(T->Kind))
 	{
 		if (Td->IsGone(P)) continue;
+		if (P != Guard && !bPanels) continue;
 		DeadIronWorkshop::PartFinish* F = Td->HostFinishFor(P);
 		const FDIConditionShape* S = F ? DIConditionShapes::ShapeOf(T->Kind, P) : nullptr;
 		DeadIronCondition::PartDent D;
-		if (!S || !DeadIronCondition::DentOn(K, S->Geom, D)) continue;
+		if (!S || !DeadIronCondition::DentOn(P == Guard ? K : Left, S->Geom, D)) continue;
 		D.Since = 0;
 		DeadIronCondition::AddDent(*F, D);
 		// (A hard enough knock bends it too: Sim/Repair.)
-		F->Bend = std::max(F->Bend, DeadIronRepair::BendFromKnock(TCHAR_TO_UTF8(*P.ToString()), D.Depth));
+		F->Bend = std::max(F->Bend, DeadIronRepair::BendFromKnock(DIPartIds::Std(P), D.Depth));
 		bAny = true;
 	}
 	// Her track rod, if the knock was low at her front.
-	if (UDIRepairSubsystem* R = UDIRepairSubsystem::Get(T)) R->HostKnock(T, K);
-	if (bAny) Td->HostFinishChanged();
+	if (UDIRepairSubsystem* R = UDIRepairSubsystem::Get(T)) R->HostKnock(T, Left);
+	if (bAny || !Guard.IsNone()) Td->HostFinishChanged();
 	return bAny;
 }
 

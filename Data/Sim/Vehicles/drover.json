@@ -37,6 +37,7 @@
   "sideways": 0.25,
   "maxLength": 0.45,
   "minLength": 0.1,
+  "lift": 0,
   "front": {
    "stiffness": 320000,
    "damping": 16500
@@ -92,6 +93,7 @@
     680
    ]
   ],
+  "power": 1,
   "idleRpm": 560,
   "maxRpm": 2400,
   "droopRpm": 130,
@@ -107,6 +109,7 @@
    "fall": 1.7
   },
   "stoppedDrag": 70,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 330,
    "freeRpm": 260,
@@ -271,6 +274,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -391,7 +395,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -546,6 +553,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 0.5,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,
@@ -567,7 +576,45 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": "axle heavy",
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover heavy",
+  "cylinderHead": "cylinderHead heavy",
+  "sump": "sump heavy",
+  "rearSeal": "rearSeal heavy",
+  "regulator": "regulator heavy",
+  "fuses": "fuses any",
+  "bulbs": "bulbs any",
+  "earthStrap": "earthStrap any",
+  "clutch": "clutch heavy",
+  "releaseBearing": "releaseBearing heavy",
+  "joints": "joints heavy",
+  "hubs": "hubs heavy",
+  "halfShafts": "halfShafts heavy",
+  "brakes": "brakes heavy",
+  "brakeHoses": "brakeHoses any",
+  "masterCylinder": "masterCylinder heavy",
+  "trackRodEnds": "trackRodEnds heavy",
+  "steeringBox": "steeringBox heavy",
+  "springs": "springs heavy",
+  "dampers": "dampers heavy",
+  "shackles": "shackles heavy",
+  "winch": "winch front",
+  "pto": "pto",
+  "airFilter": "airFilter heavy",
+  "intakeHose": "intakeHose any",
+  "oilPump": "oilPump heavy",
+  "reliefValve": "reliefValve any",
+  "tankGauze": "tankGauze any",
+  "fuelLine": "fuelLine any",
+  "thermostat": "thermostat any",
+  "waterPump": "waterPump heavy",
+  "fanBelt": "fanBelt heavy",
+  "hoseTop": "hose heavy",
+  "hoseBottom": "hose heavy",
+  "injectors": "injector diesel"
  },
  "ctis": {
   "inflate": 0.035,
@@ -595,7 +642,34 @@
   "stiffness": 500000,
   "damping": 60000,
   "hookReach": 0.9,
-  "efficiency": 0.6
+  "efficiency": 0.6,
+  "electric": 0,
+  "electricSpeed": 0.16,
+  "drain": 0.0025
+ },
+ "underlift": {
+  "about": "V5's underlift kit (Docs/Haul.md \"Towing\"): off as she comes. Its cradle behind her tail (design frame), raised lift m to carry a truck by her front, no more than capacity kg on that truck's front axle.",
+  "on": 0,
+  "at": [0, 0.55, 5.6],
+  "lift": 0.6,
+  "capacity": 6000
+ },
+ "rearWinch": {
+  "on": 0,
+  "fairlead": [
+   0,
+   0.43,
+   4.99
+  ],
+  "hookRest": [
+   0,
+   0.43,
+   5.14
+  ],
+  "maxCable": 30,
+  "speed": 0.16,
+  "speedRpm": 1000,
+  "pull": 66000
  },
  "towPoints": {
   "front": [

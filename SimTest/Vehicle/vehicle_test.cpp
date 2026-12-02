@@ -33,7 +33,9 @@ using namespace DeadIronSim;
 namespace
 {
 const char* const Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"};
-const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond"};
+const char* const Traces[] = {"settle", "start_idle", "straight", "circle", "hill_low", "soft", "humps_split", "bog", "reverse", "scout_straight", "scout_split", "carrier_soft", "faulty_start", "ruts", "wade_ranger", "wade_scout_drown", "wade_scout_snorkel", "wade_pond",
+							  // (The Thane on her tracks: Tools/vehicle_sim/record_tracks.rec.ts.)
+							  "thane_settle", "thane_straight", "thane_pivot", "thane_levers", "thane_reverse", "thane_soft", "thane_grass_pivot", "thane_thrown", "thane_slack_throw", "thane_seized"};
 
 // How close she must stay to Dead Iron's own truck (the worst over the whole trace).
 struct Tolerance
@@ -55,7 +57,10 @@ void ApplyControl(TruckState& t, const std::string& C, const Json& V)
 {
 	const double X = V.T == Json::Type::Bool ? (V.B ? 1 : 0) : V.N;
 	const bool On = X != 0;
-	if (C == "steer") t.Steer = X;
+	// (On a tracked vehicle her steer moves her two levers, and a lever worked by hand sets her steer: Dead Iron's intents.)
+	if (C == "steer") SteerTracked(t, X);
+	else if (C == "leverL") PullLever(t, 0, X);
+	else if (C == "leverR") PullLever(t, 1, X);
 	else if (C == "throttle") t.Throttle = X;
 	else if (C == "brake") t.Brake = X;
 	else if (C == "handThrottle") t.HandThrottle = X;
@@ -95,6 +100,9 @@ bool ApplySetup(TruckState& t, const Json* Setup)
 		}
 	if (const Json* Fa = Setup->Get("faults"))
 		for (const Json& F : Fa->A) t.SetFault(F.A[0].S.c_str(), F.A[1].S.c_str(), F.A[2].N);
+	// (A tracked vehicle's track tensioners backed off.)
+	if (const Json* Sl = Setup->Get("slack"))
+		for (size_t i = 0; i < 2 && i < Sl->Size(); i++) t.Slack[i] = Sl->A[i].B;
 	return Known;
 }
 
@@ -134,7 +142,10 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	if (!SIMTEST_CHECK(Json::ParseFile("SimTest/Vehicle/data/traces/" + Name + ".json", Tr, &Err), ("trace " + Name + " loads " + Err).c_str())) return false;
 	const std::string Kind = Tr.Str("kind");
 	VehicleSpec Spec;
-	if (!SIMTEST_CHECK(VehicleSpec::LoadFile("Data/Sim/Vehicles/" + Kind + ".json", Spec, &Err), ("spec loads " + Err).c_str())) return false;
+	// (Dead Iron's Scout was a diesel when these were recorded; Dead Iron UE's is its petrol four
+	// (Docs/SparkPlugs.md), so her traces run on the diesel she was: SimTest/Vehicle/data/scout_diesel.json.)
+	const std::string SpecPath = Kind == "scout" ? std::string("SimTest/Vehicle/data/scout_diesel.json") : "Data/Sim/Vehicles/" + Kind + ".json";
+	if (!SIMTEST_CHECK(VehicleSpec::LoadFile(SpecPath, Spec, &Err), ("spec loads " + Err).c_str())) return false;
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
 	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);
@@ -486,6 +497,70 @@ int main(int argc, char** argv)
 			};
 			SIMTEST_CHECK(Lifted("the middle of her front axle", 0) < 200 && Lifted("the middle of her front axle", 1) < 200, "under her front axle's middle, both front wheels come clear");
 			SIMTEST_CHECK(Lifted("her left sill, behind her front wheel", 0) < 200, "under her left sill behind the front wheel, her front left wheel comes clear");
+		}
+
+		SIMTEST_SECTION("An axle stand under her: jacked up, the stand set under her, let down onto it (Dead Iron UE)");
+		{
+			const std::vector<JackPlace> Places = JackPlaces(Spec, Sim.Kit());
+			auto Find = [&](const char* Name) {
+				for (const JackPlace& P : Places)
+					if (P.Name == Name) return &P;
+				return (const JackPlace*)nullptr;
+			};
+			const JackPlace* Jk = Find("her left sill, behind her front wheel");
+			const JackPlace* St = Find("her front axle's left end");
+			SIMTEST_CHECK(Jk && St, "her left sill and her front axle's left end are jacking places");
+			if (Jk && St)
+			{
+				TruckState J = Sim.NewTruck("st", 40, 60, 0, Ground);
+				for (int Tick = 0; Tick < 120; Tick++)
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				auto Above = [&](const JackPlace& P) {
+					const V3 W = P.P.Rotated(J.Rot) + J.Pos;
+					return W.y - Ground.Height(W.x, W.z);
+				};
+				if (Verbose)
+					for (const JackPlace& P : Places) std::printf("  standing: %-44s %.3f m over the ground\n", P.Name.c_str(), Above(P));
+				const V3 Rest = J.Pos;
+				// A stand set a little under her where she stands never lifts her.
+				{
+					TruckState L = J;
+					const V3 W = St->P.Rotated(L.Rot) + L.Pos;
+					L.FrameJacks.push_back(FrameJack{St->P, -1, -1, W.y - 0.02});
+					for (int Tick = 0; Tick < 240; Tick++)
+						for (int k = 0; k < 4; k++) Sim.Step(L, 1.0 / 240, Ground);
+					SIMTEST_CHECK(std::fabs(L.Pos.y - Rest.y) < 0.005, "a stand set just under her doesn't lift her");
+				}
+				J.FrameJacks.push_back(FrameJack{Jk->P, 0.0, -1.0});
+				for (int Tick = 0; Tick < 600; Tick++)
+				{
+					J.FrameJacks[0].Lift = std::min(Spec.Running.Jack.Most, J.FrameJacks[0].Lift + Spec.Running.Jack.Lift / 60.0);
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				}
+				const double Up = Above(*St);
+				const V3 Under = St->P.Rotated(J.Rot) + J.Pos;
+				// The stand's head a centimetre under the point (it is put under her, then wound up to it).
+				const double Head = Under.y - 0.01;
+				J.FrameJacks.push_back(FrameJack{St->P, -1, -1, Head});
+				if (Verbose)
+					for (const JackPlace& P : Places) std::printf("  jacked %.2f m: %-44s %.3f m over the ground\n", Spec.Running.Jack.Most, P.Name.c_str(), Above(P));
+				// Let down: the jack wound back to nothing, then taken away.
+				for (int Tick = 0; Tick < 900; Tick++)
+				{
+					J.FrameJacks[0].Lift = std::max(0.0, J.FrameJacks[0].Lift - Spec.Running.Jack.Lower / 60.0);
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				}
+				J.FrameJacks[0].Lift = -1;
+				for (int Tick = 0; Tick < 480; Tick++)
+					for (int k = 0; k < 4; k++) Sim.Step(J, 1.0 / 240, Ground);
+				const V3 Now = St->P.Rotated(J.Rot) + J.Pos;
+				if (Verbose)
+					std::printf("  on the stand: its head %.3f m over the ground (the point was %.3f jacked), the point %.3f; wheel 0 %.0f N, wheel 1 %.0f N; speed %.3f m/s\n",
+						Head - Ground.Height(Under.x, Under.z), Up, Now.y - Ground.Height(Now.x, Now.z), J.Wheels[0].Load, J.Wheels[1].Load, J.Vel.Length());
+				SIMTEST_CHECK(J.Wheels[0].Load < 200, "let down onto the stand, her front left wheel stays clear of the ground (it can come off)");
+				SIMTEST_CHECK(std::fabs(Now.y - Head) < 0.03, "she rests on the stand's head");
+				SIMTEST_CHECK(J.Vel.Length() < 0.05, "and stays there, still");
+			}
 		}
 
 		SIMTEST_SECTION("A truck on her side is stood back on her wheels (Dead Iron UE's Right)");

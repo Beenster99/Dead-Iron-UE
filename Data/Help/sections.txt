@@ -4,6 +4,7 @@ Getting started
 On foot
 Driving
 Find, fix and start
+Diagnosing faults
 The workshop
 Recovery
 The estate

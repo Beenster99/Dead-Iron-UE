@@ -36,6 +36,7 @@ inline float4 operator+(float4 a, float4 b) { return float4(a.x + b.x, a.y + b.y
 inline float4 operator*(float4 a, double s) { return float4(a.x * s, a.y * s, a.z * s, a.w * s); }
 inline float dot(float3 a, float3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 inline float length(float3 a) { return std::sqrt(dot(a, a)); }
+inline float3 cross(float3 a, float3 b) { return float3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 inline float3 normalize(float3 a) { return a / std::fmax(length(a), 1e-30f); }
 inline float saturate(double v) { return float(v < 0 ? 0 : (v > 1 ? 1 : v)); }
 inline float clamp(double v, double lo, double hi) { return float(v < lo ? lo : (v > hi ? hi : v)); }
@@ -47,6 +48,7 @@ inline float exp(double a) { return float(std::exp(a)); }
 inline float sqrt(double a) { return float(std::sqrt(a)); }
 inline float sin(double a) { return float(std::sin(a)); }
 inline float cos(double a) { return float(std::cos(a)); }
+inline float atan2(double y, double x) { return float(std::atan2(y, x)); }
 inline float floor(double a) { return float(std::floor(a)); }
 inline float frac(double a) { return float(a - std::floor(a)); }
 inline float lerp(double a, double b, double t) { return float(a + (b - a) * t); }

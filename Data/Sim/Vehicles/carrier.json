@@ -37,6 +37,7 @@
   "sideways": 0.25,
   "maxLength": 0.45,
   "minLength": 0.1,
+  "lift": 0,
   "front": {
    "stiffness": 205000,
    "damping": 11500
@@ -92,6 +93,7 @@
     520
    ]
   ],
+  "power": 1,
   "idleRpm": 560,
   "maxRpm": 2400,
   "droopRpm": 130,
@@ -107,6 +109,7 @@
    "fall": 1.5
   },
   "stoppedDrag": 70,
+  "exhaustBrake": 0,
   "starter": {
    "torque": 330,
    "freeRpm": 260,
@@ -271,6 +274,7 @@
   }
  },
  "cooling": {
+  "radiator": 1,
   "ambient": 12,
   "capacity": 380000,
   "speedUp": 4,
@@ -391,7 +395,10 @@
   "flatGripLoss": 0.4,
   "flatDrag": 6,
   "footprint": 1.1,
-  "rim": 0.2
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
  },
  "running": {
   "perishedLeak": 0.006,
@@ -543,6 +550,8 @@
   }
  },
  "water": {
+  "vent": 0,
+  "exhaust": 0.6,
   "float": 0.45,
   "bottom": 0.45,
   "top": 1.95,
@@ -564,13 +573,83 @@
   "axleFront": "axle heavy",
   "axleRear": "axle heavy",
   "axleRear2": "axle heavy",
-  "wheel": "wheel heavy"
+  "wheel": "wheel heavy",
+  "glowPlugs": "glowPlugs diesel",
+  "sumpPlug": "sumpPlug any",
+  "oilFilter": "oilFilter any",
+  "rockerCover": "rockerCover heavy",
+  "cylinderHead": "cylinderHead heavy",
+  "sump": "sump heavy",
+  "rearSeal": "rearSeal heavy",
+  "regulator": "regulator heavy",
+  "fuses": "fuses any",
+  "bulbs": "bulbs any",
+  "earthStrap": "earthStrap any",
+  "clutch": "clutch heavy",
+  "releaseBearing": "releaseBearing heavy",
+  "joints": "joints heavy",
+  "hubs": "hubs heavy",
+  "halfShafts": "halfShafts heavy",
+  "brakes": "brakes heavy",
+  "brakeHoses": "brakeHoses any",
+  "masterCylinder": "masterCylinder heavy",
+  "trackRodEnds": "trackRodEnds heavy",
+  "steeringBox": "steeringBox heavy",
+  "springs": "springs heavy",
+  "dampers": "dampers heavy",
+  "shackles": "shackles heavy",
+  "winch": "winch front",
+  "pto": "pto",
+  "airFilter": "airFilter heavy",
+  "intakeHose": "intakeHose any",
+  "oilPump": "oilPump heavy",
+  "reliefValve": "reliefValve any",
+  "tankGauze": "tankGauze any",
+  "fuelLine": "fuelLine any",
+  "thermostat": "thermostat any",
+  "waterPump": "waterPump heavy",
+  "fanBelt": "fanBelt heavy",
+  "hoseTop": "hose heavy",
+  "hoseBottom": "hose heavy",
+  "injectors": "injector diesel"
  },
  "ctis": {
   "inflate": 0.035,
   "deflate": 0.05,
   "floor": 0.3,
   "ratedRpm": 1800
+ },
+ "deck": {
+  "about": "Dead Iron UE, Sim/Haul/Deck.h: her ramps and deck as rails (Dead Iron config.ts vehicles.carrier.deck: rail [[9.7, 0], [7.3, 0.95], [6.0, 1.35]], stop 2.15, capacity 8000, side 0.9, alignDeg 35, settle 0.8); the hauling kits (vehicle upgrades V5) edit these",
+  "hinge": [
+   7.3,
+   0.95
+  ],
+  "crest": [
+   6.0,
+   1.35
+  ],
+  "rampX": 0.95,
+  "rampWidth": 0.59,
+  "control": [1.2, 1.0, 6.95],
+  "rampLength": 2.58,
+  "stop": 2.15,
+  "tail": 7.3,
+  "capacity": 8000,
+  "overhang": 0.4,
+  "catch": 1.6,
+  "side": 0.9,
+  "alignDeg": 35,
+  "settle": 0.8,
+  "off": 0.5,
+  "rolling": 0.03,
+  "rampTime": 12,
+  "powered": 0,
+  "tilt": 0,
+  "holdDeg": 12,
+  "lashed": 0,
+  "slide": 2.5,
+  "driveOff": 1.0
  },
  "deckGrip": 0.85,
  "winch": {
@@ -592,7 +671,29 @@
   "stiffness": 500000,
   "damping": 60000,
   "hookReach": 0.9,
-  "efficiency": 0.6
+  "efficiency": 0.6,
+  "electric": 0,
+  "electricSpeed": 0.16,
+  "drain": 0.0025
+ },
+ "rearWinch": {
+  "about": "Her bumper's winch (0.8.0: her own winch works her deck or jib at the back, so the drum on her bumper is her second winch, always on; the rear winch upgrade isn't for her). As the Ranger's front winch.",
+  "on": 1,
+  "front": 1,
+  "fairlead": [
+   0,
+   1,
+   -3.3
+  ],
+  "hookRest": [
+   0,
+   1,
+   -3.45
+  ],
+  "maxCable": 45,
+  "speed": 0.22,
+  "speedRpm": 1000,
+  "pull": 80000
  },
  "towPoints": {
   "front": [

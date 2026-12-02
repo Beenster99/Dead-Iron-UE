@@ -29,6 +29,16 @@ public:
 
 	// The owner's machine: the book you stand at, looking at it (null: none); open it (as Interact does).
 	AActor* At() const { return Book.Get(); }
+	// The parts book a look from Eye along Dir is on, by the wall's aim rule (Sim/Shop/Aim.h: the book's
+	// click box is the whole of it and a hand's width round it, and it comes before the noticeboard
+	// beside it). Dist: how far along the look. bSquare: the look passes through the click box itself.
+	// Null: none. The noticeboard's hands ask this too, and stand back when it answers.
+	static AActor* BookLookedAt(const UObject* Context, const FVector& Eye, const FVector& Dir, float& Dist, bool& bSquare);
+	// The owner's machine: whether the book looked at is lit up (a gold glow over it: M_FitGlow, the
+	// workshop's, Tools/ue_build_workshop.py), so it is plain what a click will open.
+	bool BookLit() const;
+	// Light Which up (null: none). The tick does this each frame; the shop's test calls it too.
+	void LightBook(AActor* Which);
 	void OpenBook();
 	// The owner's machine: order a basket; send back what's unused on the delivery spot.
 	void Order(const TArray<FDIShopLine>& Lines);
@@ -36,6 +46,13 @@ public:
 	// Condition: an id of UDIShopSubsystem::TradeRules().Conditions ("new", "rough", "dead", "wreck").
 	void OrderVehicle(FName Kind, FName Condition);
 	void SendBack();
+	// The owner's machine: the telephone over the book, as heard in its earpiece when an order goes in (the
+	// person, 2026-11-30: "it should make a ringing tone (old style telephone)"): the handset's click, the
+	// old ringing tone twice, the far end picking up (/Game/Workshop/Sounds/telephone_ring_0, made by
+	// Tools/shop/make_shop_sounds.py). How many times it has rung here; its sound (null: not in this build).
+	void Ring();
+	int32 Rings = 0;
+	static class USoundBase* RingSound();
 	// The owner's machine: ask what Mr Hughes would give for the parts lying by the delivery spot; and,
 	// while his offer stands (OfferStands), take it.
 	void AskOffer();
@@ -61,6 +78,10 @@ public:
 private:
 	APlayerController* LocalPC() const;
 	TWeakObjectPtr<AActor> Book;
+	UPROPERTY(Transient)
+	TObjectPtr<class UStaticMeshComponent> Glow;
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> GlowMid;
 	bool HostNearBook() const;
 
 	UFUNCTION(Server, Reliable)

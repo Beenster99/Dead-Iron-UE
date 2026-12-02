@@ -46,6 +46,10 @@ public:
 	/** Texels a side of the two textures. */
 	static constexpr int32 TexSize = 1024;
 
+	/** What the patch is drawn with (null when M_GroundPatch is missing and the patch is never shown): the
+	 *  pit test (Shed/DIPitTest.h) checks it can leave holes, as it must over the shed's pit. */
+	const UMaterialInstanceDynamic* PatchMaterial() const { return Material; }
+
 private:
 	UPROPERTY()
 	TObjectPtr<UProceduralMeshComponent> Mesh;

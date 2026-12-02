@@ -25,6 +25,8 @@ float wet = (on > 0.0 && Wet > 0.0 && Line > 0.0) ? smoothstep(lineNow + 1.5, li
 // Rain: wet all over, more on what faces the sky, beading there.
 float sky = saturate(Nw.z);
 float rain = saturate(Rain) * (0.35 + 0.65 * sky) * on;
+// A wheel turns: wet all round it, drying in patches (Tools/wet/tyre_wet.hlsl, Tyre; -1 on any other part).
+if (Tyre >= 0.0) wet = Tyre;
 return float4(max(wet, rain), dirt, saturate(Rain) * sky * on, h);
 //== WASHED
 // The paint's own grime (or a bare surface's dust) less what the water took off.
@@ -49,29 +51,17 @@ float wet = S.x, dirt = S.y, beads = S.z;
 float3 col = Look.rgb;
 float rough = Look.a;
 float metal = Metal;
-// Fresh mud: blotchy, splashed thickest low down; pale and matt dry, dark and slick wet.
-float blot = W.N(P * 0.08) * 0.65 + W.N(P * 0.31 + 4.7) * 0.35;
-float mud = saturate(max(0.0, dirt) * 1.7 - (1.0 - blot) * 0.75);
-float3 mudC = lerp(float3(0.16, 0.125, 0.09), float3(0.05, 0.038, 0.026), wet);
-col = lerp(col, mudC, mud);
-rough = lerp(rough, lerp(0.93, 0.42, wet), mud);
+// The mud (Tools/mud/mud_look.hlsl, Docs/Mud.md "The look"): Mud is its (cover, wet, thick, tone), Tint its
+// colour and roughness (mud_tint.hlsl). The band mud, the flung coat and the flicks off her wheels, crisp
+// edged, wet and drying in patches; its relief is in the normal (the MUD node's mode 1, Wet.bend).
+float mud = Mud.x;
+col = lerp(col, Tint.rgb, mud);
+rough = lerp(rough, Tint.a, mud);
 metal = lerp(metal, 0.0, mud);
-// Mud flung onto her where it struck (Tools/mud, Docs/Mud.md): Coat is her coat's texel (R thick, G wet,
-// B lumpy). Ragged, clumpy edges where globs landed, fine freckles where spray did; a pale film where thin,
-// dark and caked where thick, slick and darker still while wet.
-float ct = Coat.x * CoatOn;
-float grain = W.N(P * 0.55 + 7.1) * 0.6 + W.N(P * 1.9 + 2.3) * 0.4;
-float cov = smoothstep(0.05, 0.16, ct + (grain - 0.5) * (0.08 + 0.22 * Coat.z));
-float caked = saturate((ct - 0.15) * 1.6);
-float3 coatC = lerp(float3(0.27, 0.22, 0.16), float3(0.15, 0.115, 0.08), caked) * (0.8 + 0.4 * grain);
-coatC = lerp(coatC, coatC * 0.35, Coat.y);
-col = lerp(col, coatC, cov);
-rough = lerp(rough, lerp(0.95, 0.35, Coat.y) - 0.1 * grain * Coat.z, cov);
-metal = lerp(metal, 0.0, cov);
-mud = max(mud, cov);
 // Water on it: darker (rough and porous surfaces most, bare metal least), and glossy; rain beads.
 float por = saturate(Porous + mud * 0.6) * saturate(rough * 1.3);
-col *= 1.0 - wet * (0.12 + 0.45 * por) * (1.0 - 0.6 * metal);
+// (Mud's own wet is in its tint already: the water darkens it less again.)
+col *= 1.0 - wet * (0.12 + 0.45 * por) * (1.0 - 0.6 * metal) * (1.0 - 0.6 * mud);
 rough = lerp(rough, 0.07, wet * 0.85);
 float bead = beads * smoothstep(0.55, 0.8, W.N(P * 0.9 + 1.7));
 rough = lerp(rough, 0.02, bead * 0.6);

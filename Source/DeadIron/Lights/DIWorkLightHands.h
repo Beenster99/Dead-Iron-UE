@@ -2,9 +2,16 @@
 // UDIWorkLightSubsystem. The owner's machine finds the light they look at (within reach) and says on the
 // prompt line what they can do; the host checks they're near and does it (ADIWorkLight's Host* calls).
 //
-//   Left mouse (pad A) on the lamp head   switch it on or off (E switches it too, wherever you look at it)
+//   Left mouse (pad A) on the lamp head   switch it on or off, if it has power (E switches it too)
 //   Left mouse (pad A) on its stand       take hold and push it about in front of you (hands empty); the
-//                                         next click (or G) lets go and it stays (as all equipment: Docs/Gear.md)
+//                                         next click (or G) lets go and it stays (as all equipment: Docs/Gear.md).
+//                                         Unplugged (no power to switch) or the under light (all lamp), a click
+//                                         anywhere on it takes hold (the person, 2026-12-01: it must pick up)
+//   Holding it, looking into a truck      the orange square on her floor or roof (Gear/DILoadSpace): a click
+//                                         lifts it on there, and it rides with her
+//   Left mouse (pad A) on its plug        take the plug in your hand (from by its foot, or out of a socket)
+//   Holding the plug: left mouse on a wall socket or the generator plugs it in; anywhere else (or G, or 1)
+//                                         lets it go, back by the light's foot
 //   Mouse wheel                           tilt its lamp up or down; pushing: push it further or nearer
 //                                         (the under light goes under a truck from her side)
 //   1 (empty hands), G                    let go of it too
@@ -20,10 +27,14 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Gear/DICarryPlace.h"
 #include "DIWorkLightHands.generated.h"
 
+class ADITruck;
 class ADIWorkLight;
+class AHUD;
 class APlayerController;
+class UCanvas;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDIWorkLightHands : public UActorComponent
@@ -33,11 +44,15 @@ class UDIWorkLightHands : public UActorComponent
 public:
 	UDIWorkLightHands();
 
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	// How far your eyes reach to a light (cm), and how near the host wants you.
 	static constexpr float Reach = 280.f;
 	static constexpr float HostNear = 450.f;
+	// How near the look must pass to a plug to take it (cm): a hand's breadth all round it.
+	static constexpr float PlugGrab = 22.f;
 	static const FName Claim;
 
 	// The owner's machine: the light looked at this frame (null: none), and the one they push.
@@ -50,6 +65,16 @@ public:
 	void LetGo();
 	void Adjust(ADIWorkLight* L, int32 Notches);
 
+	// The plug: taken in hand, put into wall socket S (Gen null) or the generator Gen, or let go (the tests call these too).
+	UFUNCTION(Server, Reliable)
+	void ServerTakePlug(ADIWorkLight* L);
+	UFUNCTION(Server, Reliable)
+	void ServerPlug(ADIWorkLight* L, int32 Socket, AActor* Gen);
+	UFUNCTION(Server, Reliable)
+	void ServerCoil(ADIWorkLight* L);
+	// The light whose plug this player holds (null: none).
+	ADIWorkLight* PlugInHand() const;
+
 	// What the keys at the generator and at a truck's bed do, sent to the host (the tests call these too).
 	UFUNCTION(Server, Reliable)
 	void ServerGenerator(AActor* Gen);
@@ -57,6 +82,13 @@ public:
 	void ServerPour(AActor* Gen, float Seconds);
 	UFUNCTION(Server, Reliable)
 	void ServerLoad(ADIWorkLight* L);
+	// Lifted onto a truck's floor or roof where the square showed (its origin at Loc, turned Yaw).
+	UFUNCTION(Server, Reliable)
+	void ServerLoadAt(ADIWorkLight* L, ADITruck* Truck, bool bRoof, FVector_NetQuantize10 Loc, float Yaw);
+	// The owner's machine: the square on a truck while holding one.
+	const FDICarryPlace& Square() const { return Place; }
+	// A light's box in its own frame (body, head and lens; not its beam).
+	static FBox BoxOf(const ADIWorkLight* L);
 	// What the host tells this player (the generator ran dry, a light's on the truck).
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
@@ -73,12 +105,18 @@ public:
 	static bool OnHead(const ADIWorkLight* L, const FVector& Eye, const FVector& Dir, float Dist);
 private:
 	AActor* LookedAtGenerator(const FVector& Eye, const FVector& Dir, float& Dist) const;
+	// The light whose plug is looked at (lying by its foot, or in a socket), and how far.
+	ADIWorkLight* LookedAtPlug(const FVector& Eye, const FVector& Dir, float& Dist) const;
+	void HoldingPlug(ADIWorkLight* L, APlayerController* PC, bool bWorkJust, bool bLetGoJust);
 	void AtGenerator(AActor* Gen, float Dist, bool bInteractJust, bool bWorkJust, bool bWorkDown);
 	TWeakObjectPtr<AActor> GenPressed;
 	double GenPressedAt = 0.0;
 	double LastPour = 0.0;
 	TWeakObjectPtr<ADIWorkLight> Aim;
 	bool bBound = false;   // (host: bound to the kit's BusyLetGo)
+	FDICarryPlace Place;
+	FDelegateHandle HudHandle;
+	void DrawHud(AHUD* Hud, UCanvas* Canvas);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSwitch(ADIWorkLight* L);

@@ -90,6 +90,25 @@ bool ConditionFits(const std::string& Condition, const VehicleSpec& Kind);
 // condition is unknown (she is left healthy).
 bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::string& Condition, const Random& R);
 
+// (D3) The conditions the parts book's "Won't run" picks from ("random"), and the small running troubles a
+// rough runner ("neglected") has RoughChance of being found with one of. Docs/EngineFaults.md.
+const std::vector<std::string>& WontRunConditions();
+// How many of Faults() are fault-finding stage D3's engine faults (EngineFaults.inl).
+size_t EngineFaultCount();
+const std::vector<std::string>& RoughConditions();
+constexpr double RoughChance = 0.6;
+// "random" (or empty): one of WontRunConditions her kind can have, by R; any other condition as it is.
+std::string PickCondition(const std::string& Condition, const VehicleSpec& Kind, const Random& R);
+
 // The faults she has now, by id (for the tests and the host's log; the game never names them).
 std::vector<std::string> FaultsOf(const TruckState& T, const FixState& F, const FixSpec& S);
+
+// (D4, Docs/RunningGear.md) The running gear's faults (charging and lamps, clutch and gearbox, axles, brakes,
+// steering and suspension), by id; the ones an old truck has picked up with age (Age 0 new .. 1 a wreck: none
+// below 0.5, one or two from 0.8, two or three on a wreck), only those her kind can have; and dealing them.
+const std::vector<std::string>& RunningGearFaults();
+std::vector<std::string> GearWear(const VehicleSpec& Kind, double Age, const Random& R);
+void DealGearWear(TruckState& T, FixState& F, const FixSpec& S, double Age, const Random& R);
+// How old a truck found in that condition is, for her running gear's wear (DealGearWear): 0 a sound one.
+double ConditionAge(const std::string& Condition);
 } // namespace DeadIronFix
