@@ -212,12 +212,14 @@ void UDIRepairHands::LookAlong(bool bWantDents, bool bWantBends, bool bWantPress
 	Q.AddIgnoredActors(Trucks);
 	if (const UDIWorkshopHands* WH = GetOwner()->FindComponentByClass<UDIWorkshopHands>())
 		if (WH->Carrying()) Q.AddIgnoredActor(WH->Carrying());
-	// (Nor anything riding on a truck: her lamps, levers, hook and the like are hers.)
+	// (Nor anything riding on a truck: her lamps, levers, hook and the like are hers. A press riding in
+	// her, a trailer fit-out's field press, is looked at like the shed's.)
 	for (const AActor* Tr : Trucks)
 	{
 		TArray<AActor*> On;
 		Tr->GetAttachedActors(On, true, true);
-		for (const AActor* A : On) Q.AddIgnoredActor(A);
+		for (const AActor* A : On)
+			if (!UDIRepairSubsystem::IsPress(A)) Q.AddIgnoredActor(A);
 	}
 	FHitResult Hit;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Dir * Best, ECC_Visibility, Q))
