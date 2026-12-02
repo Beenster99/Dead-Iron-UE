@@ -18,6 +18,7 @@ param(
 	[int]$TimeoutMin = 12
 )
 
+. (Join-Path $PSScriptRoot "release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
@@ -32,7 +33,7 @@ $RunArgs = $Pre + @("/Game/Maps/Estate?DIName=Haul", "-DIHaulTest", "-ABSLOG=`"$
 Write-Host "Haul check: the estate, on its own"
 $Proc = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 5 }
+while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 5 }
 if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
 
 if (-not (Test-Path $Log)) { Write-Host "NO LOG ($Log)"; Write-Host "HAUL TEST: FAILED"; exit 1 }

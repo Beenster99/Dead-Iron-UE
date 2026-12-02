@@ -1,0 +1,26 @@
+name: Releases
+# The test picker's list (Docs/Releases.md "Test time"): every *_test.ps1 is in Tools/release/tests.json
+# with the paths it checks, so a quick build on Si-Beast knows when to run it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  tests-list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Every hands-off test is in the picker's list
+        run: python3 Tools/release/pick_tests.py check
+      - name: The picker runs (a quick pick against the last commit, and a full one)
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          names = [t["name"] for t in json.load(open("Tools/release/tests.json"))["tests"]]
+          c = subprocess.check_output(["git", "rev-parse", "HEAD~1"]).decode().strip()
+          json.dump({"last_full": "2999-01-01T00:00:00", "tests": {n: {"passed": c, "ok": True} for n in names}}, open("/tmp/rec.json", "w"))
+          PY
+          python3 Tools/release/pick_tests.py pick --quick --record /tmp/rec.json --out /tmp/pick-quick
+          python3 Tools/release/pick_tests.py pick --full --record /tmp/none.json --out /tmp/pick-full

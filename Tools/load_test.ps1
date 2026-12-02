@@ -17,6 +17,7 @@ param(
 	[int]$TimeoutMin = 8
 )
 
+. (Join-Path $PSScriptRoot "release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path $Game)) { Write-Host "LOAD TEST: FAILED (nothing at $Game)"; exit 2 }
 $Win = Split-Path $Game -Parent
@@ -29,7 +30,7 @@ if ($LogPSO) { $Args += "-logPSO" }
 Write-Host "Loading check: $Game $($Args -join ' ')"
 $Proc = Start-Process -FilePath $Game -ArgumentList $Args -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
+while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
 if (-not $Proc.HasExited) {
 	Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"
 	# (The launcher's child is the game itself.)
