@@ -167,6 +167,10 @@ private:
 	TArray<FName> Opened;
 	UPROPERTY(ReplicatedUsing = OnRep_Opened)
 	bool bCabUp = false;
+	// A door, bonnet or lid just swung open or shut: heard where it is, on every machine (the soundscape's
+	// cab_door_* and bonnet_*, Data/Sounds/Workshop).
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastSwung(FName Part, bool bOpen);
 	UPROPERTY(ReplicatedUsing = OnRep_Jacks)
 	TArray<FDIJackAt> Jacks;
 	UPROPERTY(ReplicatedUsing = OnRep_Finishes)
