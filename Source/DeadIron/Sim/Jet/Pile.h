@@ -16,6 +16,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <unordered_map>
 #include <vector>
 
@@ -61,6 +62,11 @@ public:
 	// scattered over Spread cm. Colour: the grit's, or the paint's (overspray). Rust 0..1: how much
 	// rust came off with the grit (darker, redder).
 	void Drop(EPile Kind, const V3& At, double FloorZ, int Hits, double R, double G, double B, double Rust = 0.0);
+	// The ground's height at a point (x, y, cm), if the drawing side knows it: each landing then lies on
+	// the ground where it fell, not at the height of the ground under the hit (0.10.0: grit scattered
+	// under a bench beside the work; a heap past a step or the pit's edge would hang in the air). Not
+	// set, or no ground there: the floor under the hit.
+	std::function<bool(double X, double Y, double& Z)> GroundAt;
 	// Time passes: idle heaps settle and go.
 	void Step(double Dt);
 

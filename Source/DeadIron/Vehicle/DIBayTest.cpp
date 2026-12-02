@@ -528,9 +528,12 @@ void ADIBayTest::Tick(float DeltaSeconds)
 	case EStep::WinchBox:
 	{
 		const UDIHandLevers* L = T->FindComponentByClass<UDIHandLevers>();
-		const UDIRecoveryHands* RH = Me->FindComponentByClass<UDIRecoveryHands>();
+		// (Her recovery hands are the player's CONTROLLER's, not the walker's: Recovery/DIRecoverySubsystem.)
+		const UDIRecoveryHands* RH = P->FindComponentByClass<UDIRecoveryHands>();
 		FVector BoxAt, Out, Up, Knob;
-		if (!L || !RH || !Fix->WinchBoxAt(BoxAt, Out, Up) || !L->WinchKnob(Knob)) return Fail(TEXT("bay:winch-box"), TEXT("no winch box drawn at her front (Data/Fix/works.json winchBox)"));
+		if (!RH) return Fail(TEXT("bay:winch-box"), TEXT("the player has no recovery hands to work her winch box with"));
+		if (!Fix->WinchBoxAt(BoxAt, Out, Up)) return Fail(TEXT("bay:winch-box"), TEXT("she has no winch box at her front (Data/Fix/works.json winchBox)"));
+		if (!L || !L->WinchKnob(Knob)) return Fail(TEXT("bay:winch-box"), TEXT("no winch box lever drawn at her front (Fix/DIHandLevers)"));
 		if (StepAge < 0.1)
 		{
 			StandAt(Me, BoxAt + Out * 90.f, Knob);

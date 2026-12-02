@@ -10,6 +10,10 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## Next
+
+- **Things stay on the shelves**: a thing you put on a shelf is set square to the rack and clear of its uprights. A can put down askew near an upright used to be thrown out onto the floor ([[carrying]]).
+
 ## 0.10.0
 
 - **A taller shed**: the shed is a metre higher, the dome lamps hang from the roof again, and taller trucks go up on the hoist whole.

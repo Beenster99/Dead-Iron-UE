@@ -305,6 +305,9 @@ public:
 	// area's hands claim the look at Claimed cm: one no more than FixingLead nearer than the part's skin.
 	bool FixingWins(float Claimed) const;
 	static constexpr float FixingLead = 45.f;
+	// How far behind the surface looked at a fixing's ring still counts as pointed at (cm): a bolt's head stands
+	// on its part, a few centimetres past her body's skin at a panel's edge.
+	static constexpr double RingBehind = 12.0;
 	// The owner's machine: the part on a truck you look at now (null / None: none). The fault-finding board's
 	// tests read it (Diagnosis/DIDiagnosisHands: a test tool held on one of her parts).
 	UDITeardownComponent* AimedTruck() const { return Aim.Truck.Get(); }

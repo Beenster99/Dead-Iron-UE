@@ -135,6 +135,9 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 		if (NewHits > 0 && A.bHit && bOnWork && (Fx->IsGrit() || Fx->IsPaint()) && GroundUnder(A.At, GroundZ))
 		{
 			const DeadIronSim::V3 HitAt(A.At.X, A.At.Y, A.At.Z);
+			// (Each landing on the ground where it falls: the floor, under a bench, into the pit.)
+			const double FromZ = A.At.Z;
+			Piles.GroundAt = [this, FromZ](double X, double Y, double& Z) { return GroundUnder(FVector(X, Y, FromZ), Z); };
 			if (Fx->IsGrit()) Piles.Drop(DeadIronJet::EPile::Grit, HitAt, GroundZ, NewHits, 0.62, 0.57, 0.49, 0.5);
 			else
 			{
@@ -273,6 +276,8 @@ bool UDISprayFxSubsystem::GroundUnder(const FVector& At, double& OutZ) const
 		const AActor* On = H.GetActor();
 		if (On && (On->IsA<APawn>() || On->IsA<ADILoosePart>() || On->FindComponentByClass<UDITeardownComponent>())) continue;
 		if (H.ImpactNormal.Z < 0.7) continue;
+		// (Started inside something, a bench or a shelf over the spot: not a surface it lands on.)
+		if (H.bStartPenetrating) continue;
 		OutZ = H.ImpactPoint.Z;
 		return true;
 	}
@@ -286,7 +291,8 @@ bool UDISprayFxSubsystem::PileOnGround(FString& OutWhy) const
 	{
 		double Z = 0.0;
 		const FVector P(H.At.x, H.At.y, H.At.z);
-		if (!GroundUnder(P + FVector(0, 0, 30.0), Z) || FMath::Abs(Z - H.At.z) > 1.0)
+		// (From just over it: a bench or shelf over it isn't the ground it lies on.)
+		if (!GroundUnder(P + FVector(0, 0, 5.0), Z) || FMath::Abs(Z - H.At.z) > 1.0)
 		{
 			OutWhy = FString::Printf(TEXT("a heap at (%.0f, %.0f, %.0f) isn't on the ground (the ground there: %.0f)"), P.X, P.Y, P.Z, Z);
 			return false;

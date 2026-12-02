@@ -64,6 +64,22 @@ bool HostCanPutDown(double Dx, double Dy, double Dz, double HalfDepth);
 constexpr double ShelfReach = 220.0;
 constexpr double ShelfTop = 200.0;
 bool CanReachShelf(double Dx, double Dy, double Dz);
+// On the board it lies square to the rack and wholly on it (0.10.0's gate: a can put down 10 cm off the
+// middle of a board, turned as she stood, overlapped an upright and was thrown out onto the floor as it
+// settled). Along, Deep: where the look landed, cm from the board's middle along the rack and from back to
+// front. HalfWide, HalfDeep: the rack's own half sizes. HalfX, HalfY: the thing's, and YawToRack how it
+// would be turned from the rack's length (degrees). It is turned to the nearest quarter turn (the other
+// way round if only that fits between the uprights), moved in from the uprights and the edges, and may
+// hang over the front and back by ShelfOverhang each if it is deeper than the board. bFits false: too
+// big for this rack either way round.
+constexpr double ShelfUpright = 5.0;
+constexpr double ShelfOverhang = 6.0;
+struct ShelfSpot
+{
+	double Along = 0.0, Deep = 0.0, YawToRack = 0.0;
+	bool bFits = false;
+};
+ShelfSpot OnBoard(double Along, double Deep, double HalfWide, double HalfDeep, double HalfX, double HalfY, double YawToRack);
 
 // ---- pushing ----
 struct Pose
