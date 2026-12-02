@@ -38,6 +38,9 @@ private:
 	int32 Step = 0;
 	TWeakObjectPtr<ADITruck> Lorry, Dead, Sixty;
 	FDITruckControls LorryControls;
+	// Where the Ranger was stood, and whether her handbrake has been let off for the winding.
+	FVector DeadAt = FVector::ZeroVector;
+	bool bDeadLetOff = false;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Cam;
 	void Pass(const FString& What);
