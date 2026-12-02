@@ -217,6 +217,8 @@ FString UDICargoComponent::HostStow(APawn* Who, const FVector* Near)
 	Lies.push_back(Put);
 	LieOf.push_back(Lie);
 	MidOf.push_back(Mid);
+	// Its weight on the truck at once, not on the next tick (a trailer's own tick writes its weight).
+	HostWriteWeight();
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: %s put the %s in %s's %s at (%.2f, %.2f) up %.2f m"), *Who->GetName(), *L->Label(), *T->GetName(), *FloorWord(),
 		   At->X, At->Z, At->Lift);
 	return TEXT("");
@@ -266,7 +268,13 @@ void UDICargoComponent::HostTick()
 			if (!L->GetActorLocation().Equals(At.GetLocation(), 0.5)) L->SetActorTransform(At);
 		}
 	// Their weight on her where they lie (a trailer's: UDITrailerComponent adds her kit and writes it).
-	if (T->IsTrailer()) return;
+	HostWriteWeight();
+}
+
+void UDICargoComponent::HostWriteWeight()
+{
+	ADITruck* T = Truck();
+	if (!T || T->IsTrailer()) return;
 	DeadIronSim::TruckState* S = T->SimState();
 	if (!S) return;
 	double Kg = 0;
