@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 198674,
+ "triangles": 251594,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -380,7 +380,7 @@
    "group": "part",
    "label": "Engine",
    "file": "parts/engine.glb",
-   "triangles": 586,
+   "triangles": 902,
    "pivot": [
     0,
     0.8,
@@ -393,7 +393,7 @@
    ],
    "bounds": {
     "min": [
-     -0.1807,
+     -0.1867,
      0.53,
      0.67
     ],
@@ -1661,7 +1661,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 6392,
+   "triangles": 11224,
    "pivot": [
     0,
     0,
@@ -4548,7 +4548,7 @@
    "group": "part",
    "label": "Front left wheel",
    "file": "parts/wheel0.glb",
-   "triangles": 1380,
+   "triangles": 11116,
    "pivot": [
     0.71,
     0.295,
@@ -4561,14 +4561,14 @@
    ],
    "bounds": {
     "min": [
-     0.574,
-     -0.1052,
-     0.7398
+     0.578,
+     -0.1046,
+     0.7404
     ],
     "max": [
-     0.846,
-     0.6952,
-     1.5402
+     0.842,
+     0.6946,
+     1.5396
     ]
    },
    "surfaces": [
@@ -4682,7 +4682,7 @@
    "group": "part",
    "label": "Front right wheel",
    "file": "parts/wheel1.glb",
-   "triangles": 1380,
+   "triangles": 11116,
    "pivot": [
     -0.71,
     0.295,
@@ -4695,14 +4695,14 @@
    ],
    "bounds": {
     "min": [
-     -0.846,
-     -0.1052,
-     0.7398
+     -0.842,
+     -0.1046,
+     0.7404
     ],
     "max": [
-     -0.574,
-     0.6952,
-     1.5402
+     -0.578,
+     0.6946,
+     1.5396
     ]
    },
    "surfaces": [
@@ -4816,7 +4816,7 @@
    "group": "part",
    "label": "Rear left wheel",
    "file": "parts/wheel2.glb",
-   "triangles": 1380,
+   "triangles": 11116,
    "pivot": [
     0.71,
     0.304,
@@ -4829,14 +4829,14 @@
    ],
    "bounds": {
     "min": [
-     0.574,
-     -0.0962,
-     -1.5402
+     0.578,
+     -0.0956,
+     -1.5396
     ],
     "max": [
-     0.846,
-     0.7042,
-     -0.7398
+     0.842,
+     0.7036,
+     -0.7404
     ]
    },
    "surfaces": [
@@ -4950,7 +4950,7 @@
    "group": "part",
    "label": "Rear right wheel",
    "file": "parts/wheel3.glb",
-   "triangles": 1380,
+   "triangles": 11116,
    "pivot": [
     -0.71,
     0.304,
@@ -4963,14 +4963,14 @@
    ],
    "bounds": {
     "min": [
-     -0.846,
-     -0.0962,
-     -1.5402
+     -0.842,
+     -0.0956,
+     -1.5396
     ],
     "max": [
-     -0.574,
-     0.7042,
-     -0.7398
+     -0.578,
+     0.7036,
+     -0.7404
     ]
    },
    "surfaces": [
@@ -8357,7 +8357,7 @@
    "group": "part",
    "label": "Damper, front left",
    "file": "parts/damper0.glb",
-   "triangles": 1500,
+   "triangles": 3632,
    "pivot": [
     0.2645,
     0.4707,
@@ -8370,14 +8370,14 @@
    ],
    "bounds": {
     "min": [
-     0.2375,
-     0.4497,
-     1.263
+     0.2385,
+     0.4507,
+     1.264
     ],
     "max": [
-     0.2915,
-     0.8067,
-     1.317
+     0.2905,
+     0.8057,
+     1.316
     ]
    },
    "surfaces": [
@@ -8961,7 +8961,7 @@
    "group": "part",
    "label": "Damper, front right",
    "file": "parts/damper1.glb",
-   "triangles": 1500,
+   "triangles": 3632,
    "pivot": [
     -0.2645,
     0.4707,
@@ -8974,14 +8974,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2915,
-     0.4497,
-     1.263
+     -0.2905,
+     0.4507,
+     1.264
     ],
     "max": [
-     -0.2375,
-     0.8067,
-     1.317
+     -0.2385,
+     0.8057,
+     1.316
     ]
    },
    "surfaces": [
@@ -9642,7 +9642,7 @@
    "group": "part",
    "label": "Damper, rear left",
    "file": "parts/damper2.glb",
-   "triangles": 1500,
+   "triangles": 3624,
    "pivot": [
     0.2645,
     0.4707,
@@ -9655,14 +9655,14 @@
    ],
    "bounds": {
     "min": [
-     0.2375,
-     0.4497,
-     -1.017
+     0.2385,
+     0.4507,
+     -1.016
     ],
     "max": [
-     0.2915,
-     0.8067,
-     -0.963
+     0.2905,
+     0.8057,
+     -0.964
     ]
    },
    "surfaces": [
@@ -10234,7 +10234,7 @@
    "group": "part",
    "label": "Damper, rear right",
    "file": "parts/damper3.glb",
-   "triangles": 1500,
+   "triangles": 3624,
    "pivot": [
     -0.2645,
     0.4707,
@@ -10247,14 +10247,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2915,
-     0.4497,
-     -1.017
+     -0.2905,
+     0.4507,
+     -1.016
     ],
     "max": [
-     -0.2375,
-     0.8067,
-     -0.963
+     -0.2385,
+     0.8057,
+     -0.964
     ]
    },
    "surfaces": [
@@ -10506,7 +10506,7 @@
    "group": "part",
    "label": "Diesel engine",
    "file": "parts/engineDiesel.glb",
-   "triangles": 2052,
+   "triangles": 2368,
    "pivot": [
     0,
     0.8,
@@ -10519,7 +10519,7 @@
    ],
    "bounds": {
     "min": [
-     -0.1807,
+     -0.1867,
      0.46,
      0.67
     ],
@@ -17892,7 +17892,7 @@
  "cabRaised": 0.18,
  "cabRaisedOver": 1.55,
  "rebuild": {
-  "newMeshes": 36,
-  "oldMeshes": 148
+  "newMeshes": 46,
+  "oldMeshes": 138
  }
 }
