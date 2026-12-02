@@ -1,0 +1,273 @@
+{
+ "kind": "wayfarer",
+ "allow": [
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). A thin pressed roof (Dead Iron's was a 6 cm slab); its four hoops and two rails on bolted feet and saddles."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Its window frame back at the original height."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Its window frame back at the original height."
+  },
+  {
+   "part": "sideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Pillars, top rail and gutter back at the original height; the rear door cut round the arch, a bolted flare."
+  },
+  {
+   "part": "sideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Pillars, top rail and gutter back at the original height; the rear door cut round the arch, a bolted flare."
+  },
+  {
+   "part": "tailWindow",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Back at the original height."
+  },
+  {
+   "part": "screen",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Back at the original height, in two panes."
+  },
+  {
+   "part": "screenFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Back at the original height; a centre post and foot rail added."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Lowered with the roof; the six loose bars that hung in the air over the roof taken off (the person: nothing should hang in the air)."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Dead Iron's seat blocks replaced by modelled seats; the front cushions 6 cm lower (0.95 m) so the player sits under the roof."
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). Seat boxes under the new front seats (0.85 m) and the rear bench."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as a C-channel with cut and capped ends and brackets to the dumb irons."
+  },
+  {
+   "part": "innerWingL",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with the wheel arch cut out of it (Dead Iron's ran through the tyre) and pressed stiffeners."
+  },
+  {
+   "part": "innerWingR",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with the wheel arch cut out of it (Dead Iron's ran through the tyre) and pressed stiffeners."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt from folded sheet: the arch's corners cut at 45 degrees, a bolted flare, rivets."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt from folded sheet: the arch's corners cut at 45 degrees, a bolted flare, rivets."
+  },
+  {
+   "part": "lid",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with a nose cut at 45 degrees, skirts, hinges and catches."
+  },
+  {
+   "part": "grille",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt: lamp holes, flat bars, mesh, steel surround, framed indicators."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with a stepped steel bezel and a fluted lens."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with a stepped steel bezel and a fluted lens."
+  },
+  {
+   "part": "scuttle",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with louvred vents and folded edges."
+  },
+  {
+   "part": "tailgate",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with pressed panels, a capping rail, strap hinges and the grab bar."
+  },
+  {
+   "part": "mirrorL",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rectangular head (the person, 2 Dec 2026: rear view mirrors rectangular, rugged and industrial)."
+  },
+  {
+   "part": "mirrorR",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rectangular head (the person, 2 Dec 2026: rear view mirrors rectangular, rugged and industrial)."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (12.0 cm)."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (11.2 cm)."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (19.2 cm)."
+  },
+  {
+   "part": "upg_tyrePressureKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (5.1 cm lower)."
+  },
+  {
+   "part": "upg_tiltGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (5.1 cm lower)."
+  },
+  {
+   "part": "upg_oilTempGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (5.1 cm lower)."
+  },
+  {
+   "part": "upg_wadeGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (5.1 cm lower)."
+  },
+  {
+   "part": "upg_heaterDemister",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (5.1 cm lower)."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (11.2 cm)."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (11.2 cm)."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "points",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). The roof's fitting point is on the hoops' top, the cab console's under the new roof."
+  }
+ ],
+ "floating": []
+}
