@@ -8,6 +8,8 @@
 #include "Sim/Condition/Condition.h"
 #include "Sim/Workshop/Glb.h"
 
+class UStaticMesh;
+
 struct FDIConditionShape
 {
 	DeadIronCondition::PartGeom Geom;
@@ -17,8 +19,8 @@ struct FDIConditionShape
 
 namespace DIConditionShapes
 {
-// The part's shape (null if it has no .glb).
-const FDIConditionShape* ShapeOf(FName Kind, FName Part);
+// The part's shape (null if it has no .glb): the rebuilt look's when Mesh is (DIPartShapes::GlbPath).
+const FDIConditionShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh = nullptr);
 // The importer's axis swap for the kind's meshes, as the workshop found it (0: glTF (x, y, z) laid on
 // Unreal's (x, z, y); Workshop/DIPartShapes.h), for the paint material's rust field.
 int32 AxisSwap(FName Kind);
