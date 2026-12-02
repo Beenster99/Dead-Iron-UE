@@ -48,6 +48,14 @@ def main(kind):
                            "max": [round(float(m.V[:, k].max() + pv[k]), 4) for k in range(3)]}
     v["triangles"] = total
     v["source"] = "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from " + v.get("source", "")
+    # (A part's own meshes that move or ride with it, a davit's boom and column, a set of chains' copies for
+    # each wheel (`moving`, `onWheels`: Docs/VehicleUpgrades.md), come across too while not rebuilt: the
+    # importer loads every file vehicle.json names.)
+    for p in v["parts"]:
+        for r in p.get("moving", []) + p.get("onWheels", []):
+            f = r.get("file")
+            if f and not os.path.exists(os.path.join(new_d, f)):
+                shutil.copyfile(os.path.join(old_d, f), os.path.join(new_d, f))
     v["rebuild"] = {"newMeshes": made, "oldMeshes": kept}
     with open(os.path.join(new_d, "vehicle.json"), "w") as f:
         json.dump(v, f, indent=1)
