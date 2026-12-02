@@ -458,7 +458,7 @@ struct FDIPaint
     {
         float3 w = pow(abs(n), 4.0);
         w /= (w.x + w.y + w.z + 1e-4);
-        return T.Sample(S, q.yz * Scale) * w.x + T.Sample(S, q.xz * Scale) * w.y + T.Sample(S, q.xy * Scale) * w.z;
+        return Texture2DSample(T, S, q.yz * Scale) * w.x + Texture2DSample(T, S, q.xz * Scale) * w.y + Texture2DSample(T, S, q.xy * Scale) * w.z;
     }
     // Detail finer than a couple of pixels fades out (no shimmer at a distance).
     float Fade(float Px, float Freq) { return saturate(1.5 - Px * Freq * 3.0); }
