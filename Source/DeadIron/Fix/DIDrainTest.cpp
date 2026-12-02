@@ -70,6 +70,21 @@ FVector ADIDrainTest::Ground(const FVector& Above) const
 	return Above;
 }
 
+void ADIDrainTest::StandOn(ADIKitItem* K, const FVector& Floor) const
+{
+	// (Its root is a box round it, centred on the actor: stood with its foot on the floor, not sunk in it.
+	// 0.11.0 build 20: a drum laid 10 cm above the yard, half under it, was thrown off the delivery spot.)
+	UPrimitiveComponent* Box = K ? Cast<UPrimitiveComponent>(K->GetRootComponent()) : nullptr;
+	if (!Box) return;
+	const double Half = 50.0 * Box->GetComponentScale().Z;
+	K->HostLay(FTransform(Floor + FVector(0, 0, Half + 2.0)));
+	if (Box->IsSimulatingPhysics())
+	{
+		Box->SetPhysicsLinearVelocity(FVector::ZeroVector);
+		Box->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+	}
+}
+
 void ADIDrainTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), DrainTag, *S); }
 
 void ADIDrainTest::Fail(const FString& S, const FString& Why)
@@ -210,8 +225,10 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 		if (!Drum.IsValid())
 		{
 			const FVector Front = P->GetActorLocation() + P->GetActorForwardVector().GetSafeNormal2D() * 120.f;
-			Drum = Cast<ADIDrainTub>(ADIKitItem::SpawnKind(GetWorld(), ADIDrainTub::DrumKind, FTransform(Ground(Front + FVector(0, 0, 100)) + FVector(0, 0, 10)), -1.f));
+			const FVector Floor = Ground(Front + FVector(0, 0, 100));
+			Drum = Cast<ADIDrainTub>(ADIKitItem::SpawnKind(GetWorld(), ADIDrainTub::DrumKind, FTransform(Floor + FVector(0, 0, 100)), -1.f));
 			if (!Drum.IsValid()) return Fail(TEXT("tip"), TEXT("no waste drum made (Data/Kit/items.json wasteDrum)"));
+			StandOn(Drum.Get(), Floor);
 			if (!K->HostTake(Tub.Get())) return Fail(TEXT("tip"), TEXT("the tub wouldn't go into their hands"));
 			return;
 		}
@@ -236,13 +253,16 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 		if (!Shop || !Shop->DeliverySpot(Spot)) return Fail(TEXT("van"), TEXT("no delivery spot on this map"));
 		if (StepAge < 0.5)
 		{
-			Drum->HostLay(FTransform(Ground(Spot.GetLocation() + FVector(0, 0, 100)) + FVector(0, 0, 10)));
+			StandOn(Drum.Get(), Ground(Spot.GetLocation() + FVector(0, 0, 100)));
 			StepAge = 0.5;
 			return;
 		}
 		if (StepAge < 3.0) return;
 		const float Took = Shop->HostVanTakesWaste();
-		if (Took < TubHad - 0.2f || Drum->Amount() > 0.01f) return Fail(TEXT("van"), FString::Printf(TEXT("the van took %.1f l, %.1f l left in the drum"), Took, Drum->Amount()));
+		if (Took < TubHad - 0.2f || Drum->Amount() > 0.01f)
+			return Fail(TEXT("van"), FString::Printf(TEXT("the van took %.1f l, %.1f l left in the drum (drum at %s, %.0f cm from the spot %s; held %d, fitted %d)"), Took, Drum->Amount(),
+				*Drum->GetComponentsBoundingBox().GetCenter().ToCompactString(), FVector::Dist2D(Drum->GetComponentsBoundingBox().GetCenter(), Spot.GetLocation()),
+				*Spot.GetLocation().ToCompactString(), Drum->Holder() != nullptr, Drum->FittedTo() != nullptr));
 		Pass(FString::Printf(TEXT("van (took %.1f l)"), Took));
 		Next();
 		return;
