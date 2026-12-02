@@ -1,6 +1,7 @@
 # The leaks' hands-off check (Docs/Leaks.md "Tests"; Source/DeadIron/Leak/DILeakSubsystem.h): in the
 # estate (or -Map), alone, a Ranger stood in front of the player with a weeping sump plug and a leaking
-# radiator; after 25 s the drops, the puddles under her engine and her nose, and the frame time are checked.
+# radiator, a cup of diesel and of water spilt by her; after 25 s the drops, the puddles (under her engine,
+# her nose and her fuel filter), how every fluid is drawn (never the checker) and the frame time are checked.
 # Exit 0 only if "DI TEST PASS leak" and nothing failed.
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\leak_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"

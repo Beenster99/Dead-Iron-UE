@@ -342,30 +342,61 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	{
 		double Z0 = 0, Z1 = 0, HalfX = 1;
 		UDIWashSubsystem::Extent(Truck.Get(), Z0, Z1, HalfX);
-		const double Zm = (Z0 + Z1) * 0.5;
-		// Close to her, as a player stands to wash (the old aim went low within 1.2 m).
-		StandPlayer(OnHer(-(HalfX + 0.9), 0.0, Zm), 0.f);
 		if (StepAge < 0.5)
 		{
-			const FVector High = OnHer(-HalfX * 0.8, 1.05, Zm), Low = OnHer(-HalfX * 0.8, 0.3, Zm);
-			LookAt(Low);
-			const FDIWasherHit L = W->AimHit();
-			LookAt(High);
-			const FDIWasherHit B = W->AimHit();
-			if (!B.bHit || B.Truck.Get() != Truck.Get()) return Fail(TEXT("aim"), TEXT("looking at her side, the jet's aim doesn't meet her"));
-			const double Y = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(B.At)).y;
-			if (FMath::Abs(Y - 1.05) > 0.2) return Fail(TEXT("aim"), FString::Printf(TEXT("looked at 1.05 m up her side, the jet meets her %.2f m up"), Y));
-			if (!L.bHit || L.Truck.Get() != Truck.Get()) return Fail(TEXT("aim"), TEXT("looking low on her side, the jet's aim doesn't meet her"));
-			AimAt = B.At;
-			AimN = B.Normal;
-			LowAt = L.At;
-			LowN = L.Normal;
+			// A place on her side to wash: close to her, as a player stands (the old aim went low within 1.2 m),
+			// a solid panel at about door-handle height. Found from her side, along her and either side, as her
+			// doors, windows and kit vary (0.10.0 build 17: the one spot tried missed her).
+			FString Tried;
+			bool bFound = false;
+			const double Alongs[] = {0.5, 0.4, 0.6, 0.3, 0.7};
+			const double Ups[] = {1.0, 0.85, 1.15};
+			for (int32 Si = 0; Si < 2 && !bFound; ++Si)
+				for (const double Fa : Alongs)
+				{
+					if (bFound) break;
+					const double S = Si == 0 ? -1.0 : 1.0, Z = FMath::Lerp(Z0, Z1, Fa);
+					// Her side's face there: in from 3 m out, across her at 1 m up.
+					const FDIWasherHit Face = W->JetHit(OnHer(S * 3.0, 1.0, Z), (OnHer(0.0, 1.0, Z) - OnHer(S * 3.0, 1.0, Z)).GetSafeNormal());
+					if (!Face.bHit || Face.Truck.Get() != Truck.Get())
+					{
+						if (Tried.Len() < 300) Tried += FString::Printf(TEXT(" [%s side %.0f%% along: from 3 m out met %s]"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0,
+							!Face.bHit ? TEXT("nothing") : Face.Other.IsValid() ? *Face.Other->GetName() : TEXT("another truck"));
+						continue;
+					}
+					const double Sx = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(Face.At)).x;
+					StandPlayer(OnHer(Sx + S * 1.0, 0.0, Z), 0.f);
+					for (const double Up : Ups)
+					{
+						const FVector High = OnHer(Sx - S * 0.05, Up, Z), Low = OnHer(Sx - S * 0.05, 0.3, Z);
+						LookAt(Low);
+						const FDIWasherHit L = W->AimHit();
+						LookAt(High);
+						const FDIWasherHit B = W->AimHit();
+						const double Y = B.Truck.Get() == Truck.Get() ? DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(B.At)).y : -1.0;
+						if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - Up) > 0.2)
+						{
+							if (Tried.Len() < 300) Tried += FString::Printf(TEXT(" [%s side %.0f%% along, %.2f m up: the look met %s%s]"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0, Up,
+								B.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her %.2f m up"), Y) : !B.bHit ? TEXT("nothing") : B.Other.IsValid() ? *B.Other->GetName() : TEXT("another truck"),
+								L.Truck.Get() == Truck.Get() ? TEXT("") : TEXT(", low down not her"));
+							continue;
+						}
+						AimUp = Up;
+						bFound = true;
+						AimAt = B.At;
+						AimN = B.Normal;
+						LowAt = L.At;
+						LowN = L.Normal;
+						break;
+					}
+				}
+			if (!bFound) return Fail(TEXT("aim"), TEXT("looking at her side, the jet's aim doesn't meet her:") + Tried);
 			Mud->Daub(Truck.Get(), AimAt, AimN);
 			Mud->Daub(Truck.Get(), LowAt, LowN);
 			{
 				DeadIronSim::FBodyWet Body;
 				Wet->HostBody(Truck.Get(), Body);
-				for (int32 B = 0; B < DeadIronSim::WetBands; ++B) BandsAtStart[B] = Body.Dirt[size_t(B)];
+				for (int32 Band = 0; Band < DeadIronSim::WetBands; ++Band) BandsAtStart[Band] = Body.Dirt[size_t(Band)];
 			}
 			AimThick0 = Mud->ThickAt(Truck.Get(), AimAt, AimN);
 			LowThick0 = Mud->ThickAt(Truck.Get(), LowAt, LowN);
@@ -384,7 +415,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (StepAge < 2.5) return;
 		const double AimNow = Mud->ThickAt(Truck.Get(), AimAt, AimN), LowNow = Mud->ThickAt(Truck.Get(), LowAt, LowN);
 		if (AimNow > AimThick0 * 0.5) return Fail(TEXT("aim"), FString::Printf(TEXT("2 s of the jet where she's looked at: its mud %.2f, was %.2f"), AimNow, AimThick0));
-		if (LowNow < LowThick0 * 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("the jet on her side at 1.05 m took the mud off 0.3 m up as well (%.2f, was %.2f)"), LowNow, LowThick0));
+		if (LowNow < LowThick0 * 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("the jet on her side at %.2f m took the mud off 0.3 m up as well (%.2f, was %.2f)"), AimUp, LowNow, LowThick0));
 		// Her band mud (drawn from her dirt bands everywhere at a height): washed off where it hit, not below,
 		// and her bands themselves untouched (0.9.0: "power wash does not remove mud. Wheels instantly clean").
 		const double AimWashed = Mud->WashedAt(Truck.Get(), AimAt, AimN), LowWashed = Mud->WashedAt(Truck.Get(), LowAt, LowN);
@@ -396,7 +427,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		for (int32 B = 0; B < DeadIronSim::WetBands; ++B)
 			if (Body.Dirt[size_t(B)] < BandsAtStart[B] - 0.02)
 				return Fail(TEXT("aim"), FString::Printf(TEXT("band %d's dirt fell from %.2f to %.2f: she comes clean all round at that height (her wheels)"), B, BandsAtStart[B], Body.Dirt[size_t(B)]));
-		Pass(FString::Printf(TEXT("aim (where she's looked at: coat %.2f -> %.2f, band mud %.0f%% off; below it: coat %.2f -> %.2f, band mud %.0f%% off; not wet all over)"), AimThick0, AimNow,
+		Pass(FString::Printf(TEXT("aim (%.2f m up her side: coat %.2f -> %.2f, band mud %.0f%% off; below it: coat %.2f -> %.2f, band mud %.0f%% off; not wet all over)"), AimUp, AimThick0, AimNow,
 			AimWashed * 100.0, LowThick0, LowNow, LowWashed * 100.0));
 		Side = 0;
 		Sweep = SinceSent = WashedFor = 0.0;

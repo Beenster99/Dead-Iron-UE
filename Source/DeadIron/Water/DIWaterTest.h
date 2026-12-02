@@ -41,7 +41,7 @@ private:
 	bool bAsked = false, bGot = false;
 	TArray<FColor> Got;
 	FIntPoint GotSize = FIntPoint::ZeroValue, ShotSize = FIntPoint::ZeroValue;
-	bool Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const;
+	bool Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB, double& OutPixelR) const;
 	// The water's own surface ("water:surface"): what the water adds over the bed has small waves in it
 	// (not a flat sheet), and no pattern repeating across the view.
 	bool Surface(const TArray<FColor>& Bed, const TArray<FColor>& Wet, double& OutDetail, double& OutRepeat) const;

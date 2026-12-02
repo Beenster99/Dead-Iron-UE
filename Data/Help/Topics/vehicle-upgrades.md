@@ -4,7 +4,7 @@ title: Vehicle upgrades
 section: The workshop
 order: 7
 keywords: wide tracks, track extensions, grousers, crane, loading crane, davit, parts davit, heavy crane, jib, hydraulic jib, wrecker boom, boom, twin boom, A-frame, stabiliser legs, stabilizer legs, outriggers, legs, counterweight, lift, lifting, slew, turn the crane, boom out, boom in, reach, vehicle upgrades, engine tune, pump tune, turbo, turbo kit, radiator, oil cooler, long-range tank, fuel tank, jerry can, reserve cans, second battery, battery, dynamo, cold start, heater, water trap, sedimenter, breathers, stack exhaust, exhaust, snorkel, wading, wading kit, ford, upgrade, upgrades, fitting point, fitting points, bolt on, helper springs, springs, suspension, stiffer, sag, load, cross roles, role, allowance, weight, too heavy, too big, won't go on, engine power, wear, worn, bent, rusted through, repair, parts book, buy, tyres, tires, road tyres, all-terrain tyres, mud tyres, chains, snow chains, twin wheels, twin rears, diff lock, locker, front locker, crawler box, low range, overdrive, lift, lift blocks, ground clearance, heavy springs, brake servo, brakes, exhaust brake, engine braking, running gear, one at a time, lamps, spot lamps, flood lamps, roof lamp bar, lamp bar, work lamps, work lights, night, dark, lights, horn, air horns, compressor, air, tyre pressure, tyre pressure kit, CTIS, let tyres down, deflate, inflate, battery, no room, role kits, dozer blade, blade, level, levelling, ruts, churned track, blocked track, recovery spade, spade, ground anchor, anchor, dig in, canvas tilt, tilt, hard body, load height, spotlight ring, searchlight, roll cage, rolled, parts store, workshop fit-out, mobile workshop, field press, press, straighten, bent part, box trailer, generator, trailer generator, tea stove, stove, wait for morning, long-range wireless, wireless range, how far, job distance, crew benches, tier, tiers, on sale, not sold to you yet, reputation, unlock, unlocks, price, prices, build sheet, what's fitted, fitted, does nothing
-keys: Up, Down, Left, Right, PageUp, PageDown, Left mouse, RT, LT, LB, Tab, View
+keys: Up, Down, Left, Right, Wheel, Left mouse, RT, LT, LB, Tab, View
 covers: Docs/VehicleUpgrades.md
 ---
 A vehicle upgrade is a real part you buy from the parts book ([[shop]]) and bolt on yourself. It
@@ -201,10 +201,10 @@ line at the bottom says why.
 Its controls rest on her by the crane's base. Take them with empty hands (**Left mouse**, **A** on a
 controller) and, from anywhere near her, work it as the shed's [[overhead-hoist]]:
 
-- **Up** / **Down** arrows, held: the hook up and down (**RT** / **LT**).
+- The **mouse wheel**: the hook up and down, a little each notch (**RT** / **LT**, held).
 - **Left** / **Right** arrows, held: the crane turns, its hook toward your left or right (hold **LB**
   with **LT** / **RT**).
-- **Page Up** / **Page Down**, held: the boom out and in (hold **LB** with **D-pad down** / **left
+- **Up** / **Down** arrows, held: the boom out and in (hold **LB** with **D-pad down** / **left
   stick click**).
 - **Left mouse** (**A**): hook what the hook is at (an engine's lifting eye, a part), or let it down.
   Looking at the controls' rest, it puts them back.

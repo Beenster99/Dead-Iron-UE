@@ -214,6 +214,14 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the ground has holes or the wrong colours in the package ($(Why $GroundView))") }
 }
 if (-not $NoLaunch) {
+    # Leaks drawn as fluids (Tools/leak_test.ps1, Leak/DILeakSubsystem, Docs/Leaks.md "Tests"): a Ranger dripping oil
+    # and coolant with diesel and water spilt by her, every puddle and drop drawn with the leaks' own wet look.
+    # 0.10.0 drew a diesel pool in the shed as the engine's grey checker (not allowed on instanced meshes).
+    $Leak = & (Join-Path $Repo "Tools\leak_test.ps1") -Game $Exe *>&1
+    $Leak | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("leaks or their puddles are wrong in the package ($(Why $Leak))") }
+}
+if (-not $NoLaunch) {
     # Make a Map while baking (Tools/bake_screen_test.ps1, UI/DIMenus, Docs/MapBaker.md "Baking"): real bars, laid
     # out apart inside the panel, never remade, moving on. 0.9.0's bake page flickered and drew its rows on top of each other.
     $BakeScreen = & (Join-Path $Repo "Tools\bake_screen_test.ps1") -Game $Exe *>&1

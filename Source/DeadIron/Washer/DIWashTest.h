@@ -9,7 +9,7 @@
 //            the plug or the gun still finds them
 //   nopower  the gun taken from the holster (hands busy); the trigger held unplugged: no jet
 //   plug     the plug taken and put into a wall socket: power
-//   aim      stood close, the look on her side 1.05 m up: the jet meets her there, and 2 s of it takes the mud off
+//   aim      stood close (a solid panel found along either side), the look on her side about 1 m up: the jet meets her there, and 2 s of it takes the mud off
 //            there (her coat and her band mud) and not 0.3 m up her; her bands untouched and she isn't made wet all
 //            over (0.8.0 and 0.9.0: it washed her wheels, not her body)
 //   jet      the trigger held on her side: the jet runs (the motor drawing RunW), drawn as streaks with a mist cloud,
@@ -53,7 +53,7 @@ private:
 	bool bSawMist = false, bSawMud = false, bSawCoatOff = false;
 	// The aim step: where the look met her up her side and low down, and the mud daubed there.
 	FVector AimAt = FVector::ZeroVector, AimN = FVector::ZeroVector, LowAt = FVector::ZeroVector, LowN = FVector::ZeroVector;
-	double AimThick0 = 0.0, LowThick0 = 0.0;
+	double AimThick0 = 0.0, LowThick0 = 0.0, AimUp = 1.0;
 	double BandsAtStart[8] = {};
 
 	ADICharacter* Player() const;

@@ -132,7 +132,7 @@ void UDICarryHands::Local()
 		const FBox Box = M && M->GetStaticMesh()
 			? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
 			: FDICarryPlace::LocalBox(I);
-		Place.Update(P, PC, I, Box, I->GetActorScale3D(), 0.f, bOthers ? 0 : Wheel, {I});
+		Place.Update(P, PC, I, Box, I->GetActorScale3D(), 0.f, bOthers || I->OwnsCarryPrompt() ? 0 : Wheel, {I});
 		// (On a truck's floor or roof: where it goes, or why not.)
 		if (!bOthers && Place.bShown && Place.Truck.IsValid() && !I->OwnsCarryPrompt())
 			K->SetPrompt(Place.bOk ? FString::Printf(TEXT("%s: %s   {Drop}: let it go"), *WorkKey(), *Place.PutWords()) : Place.Note);
