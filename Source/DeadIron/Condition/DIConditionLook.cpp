@@ -87,6 +87,11 @@ void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPart
 		const FVector In = DIPartShapes::DirToMesh(Kind, D.Into);
 		D.At = DeadIronSim::V3(At.X, At.Y, At.Z);
 		D.Into = DeadIronSim::V3(In.X, In.Y, In.Z);
+		if (D.Wide <= 0) continue;
+		// (A crease's run: its ends too.)
+		const FVector A = DIPartShapes::ToMesh(Kind, D.CrA) / 100.0, B = DIPartShapes::ToMesh(Kind, D.CrB) / 100.0;
+		D.CrA = DeadIronSim::V3(A.X, A.Y, A.Z);
+		D.CrB = DeadIronSim::V3(B.X, B.Y, B.Z);
 	}
 	FTwin* T = Find(C);
 	if (!T)
@@ -301,11 +306,20 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 	Chips.Sort([](const FDIPartDent& A, const FDIPartDent& B) { return A.Chip * A.R > B.Chip * B.R; });
 	FLinearColor ChipA(0, 0, 0, 0), ChipRustA(0, 0, 0, 0);
 	FLinearColor Dent[4] = {FLinearColor(0, 0, 0, 0), FLinearColor(0, 0, 0, 0), FLinearColor(0, 0, 0, 0), FLinearColor(0, 0, 0, 0)};
+	FLinearColor CrA[4], CrK[4], CrB[4];
+	for (int32 I = 0; I < 4; ++I) CrA[I] = CrK[I] = CrB[I] = FLinearColor(0, 0, 0, 0);
 	for (int32 I = 0; I < FMath::Min(4, Chips.Num()); ++I)
 	{
 		const FDIPartDent& D = Chips[I];
 		const FVector At = DIPartShapes::ToMesh(Kind, DeadIronSim::V3(D.At.X, D.At.Y, D.At.Z));
 		Dent[I] = FLinearColor(float(At.X), float(At.Y), float(At.Z), D.R * 100.f);
+		// Its crease, where the paint cracked open along the fold (still open once it is tapped out).
+		const DeadIronCondition::PartDent Ds = D.ToSim();
+		const DeadIronCondition::Crease Cr = DeadIronCondition::CreaseOf(Ds.At, Ds.Into, Ds.R, 1.0, Ds.Seed);
+		const FVector Ca = DIPartShapes::ToMesh(Kind, Cr.A), Ck = DIPartShapes::ToMesh(Kind, Cr.K), Cb = DIPartShapes::ToMesh(Kind, Cr.B);
+		CrA[I] = FLinearColor(float(Ca.X), float(Ca.Y), float(Ca.Z), float(Cr.Wide * 100.0));
+		CrK[I] = FLinearColor(float(Ck.X), float(Ck.Y), float(Ck.Z), 0.f);
+		CrB[I] = FLinearColor(float(Cb.X), float(Cb.Y), float(Cb.Z), 0.f);
 		ChipA.Component(I) = D.Chip;
 		ChipRustA.Component(I) = float(DeadIronCondition::ChipRust(D.ToSim()));
 	}
@@ -325,7 +339,13 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		M->SetScalarParameterValue(TEXT("OpenCut"), float(DeadIronCondition::OpenCut(Cut.Hole, F.Filled)));
 		M->SetScalarParameterValue(TEXT("Sanded"), F.Sanded);
 		M->SetScalarParameterValue(TEXT("Holey"), DeadIronCondition::Holey(Id, TCHAR_TO_UTF8(*Slot.ToString())) ? 1.f : 0.f);
-		for (int32 I = 0; I < 4; ++I) M->SetVectorParameterValue(*FString::Printf(TEXT("Dent%d"), I), Dent[I]);
+		for (int32 I = 0; I < 4; ++I)
+		{
+			M->SetVectorParameterValue(*FString::Printf(TEXT("Dent%d"), I), Dent[I]);
+			M->SetVectorParameterValue(*FString::Printf(TEXT("CreaseA%d"), I), CrA[I]);
+			M->SetVectorParameterValue(*FString::Printf(TEXT("CreaseK%d"), I), CrK[I]);
+			M->SetVectorParameterValue(*FString::Printf(TEXT("CreaseB%d"), I), CrB[I]);
+		}
 		M->SetVectorParameterValue(TEXT("ChipA"), ChipA);
 		M->SetVectorParameterValue(TEXT("ChipRustA"), ChipRustA);
 	}
