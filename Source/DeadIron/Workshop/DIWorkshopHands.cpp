@@ -1705,8 +1705,8 @@ void UDIWorkshopHands::PoseGun(float W)
 	UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
 	if (!Kit) return;
 	const float F = float(HP::GunFollow);
-	const FQuat Turn = bCursor ? FRotator(CursorPitch * F, CursorYaw * F, 0.f).Quaternion() : FQuat::Identity;
-	Kit->SetViewPose(Turn, FVector(HP::GunBack, HP::GunAside, -HP::GunDown) * W);
+	const FQuat GunTurn = bCursor ? FRotator(CursorPitch * F, CursorYaw * F, 0.f).Quaternion() : FQuat::Identity;
+	Kit->SetViewPose(GunTurn, FVector(HP::GunBack, HP::GunAside, -HP::GunDown) * W);
 }
 
 void UDIWorkshopHands::ShowHold(float Dt)
