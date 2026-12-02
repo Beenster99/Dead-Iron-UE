@@ -42,7 +42,7 @@ struct FDISurface
         // How far wear has cut down through the coats (compose.py).
         edge = edge * (0.35 + 1.1 * chalk);
         float cut = c * 0.42 + edge * (0.15 + 0.75 * c) * sqrt(c) + low * 0.45 * c + dent * 0.12 * c
-                    + edge * SS(0.05, 0.3, dent) * (0.12 + 0.2 * c + craze * (0.35 + 0.3 * c)) - cavity * 0.25 * c;
+                    + edge * SS(0.05, 0.3, dent) * (0.6 + 0.2 * c + craze * (0.35 + 0.3 * c)) - cavity * 0.25 * c;
         float d = cut - wear_r;
         float scr_on = scr * SS(0.15, 0.7, c);
         d = max(d, (scr_on - 0.7) * (0.04 + 0.15 * c));
