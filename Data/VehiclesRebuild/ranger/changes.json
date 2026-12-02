@@ -1,0 +1,240 @@
+{
+ "kind": "ranger",
+ "allow": [
+  {
+   "part": "bonnetL",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): pressed louvre hoods with ducts behind them, in place of Dead Iron's flat louvre boxes"
+  },
+  {
+   "part": "bonnetR",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): pressed louvre hoods with ducts behind them, in place of Dead Iron's flat louvre boxes"
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): folded sheet edges, the front stay's bolt and the side lamp's chrome housing"
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): folded sheet edges, the front stay's bolt and the side lamp's chrome housing"
+  },
+  {
+   "part": "scuttle",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): flap vents propped open on stays and the washer jets"
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): door handle with escutcheon and lock barrel, inside handle, rubber seals"
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): door handle with escutcheon and lock barrel, inside handle, rubber seals"
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel, reflector and rubber seal on the headlamps"
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel, reflector and rubber seal on the headlamps"
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): gripped chequer-plate steps, pleated seats, ribbed mats, tail lamps in chrome housings"
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): small detail (handles, seals, vents, steps, lamps) at the truck's edge"
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel rings and reflector bowls on the headlamps"
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel rings and reflector bowls on the headlamps"
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber seal under each headlamp bezel"
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber seal under each headlamp bezel"
+  },
+  {
+   "part": "doorL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome door handle escutcheon, pull and lock barrel"
+  },
+  {
+   "part": "doorR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome door handle escutcheon, pull and lock barrel"
+  },
+  {
+   "part": "doorL",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49): the handle's recess and the keyhole"
+  },
+  {
+   "part": "doorR",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49): the handle's recess and the keyhole"
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber window run channels and door seals"
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber window run channels and door seals"
+  },
+  {
+   "part": "screenFrame",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber glazing seals round both windscreen panes"
+  },
+  {
+   "part": "cabBack",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber seal round the rear window"
+  },
+  {
+   "part": "scuttle",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): windscreen washer jets"
+  },
+  {
+   "part": "scuttle",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): washer jets' rubber pads"
+  },
+  {
+   "part": "scuttle",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49): washer jet nozzles and the mesh behind the flap vents"
+  },
+  {
+   "part": "wingL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome housing on the side lamps"
+  },
+  {
+   "part": "wingR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome housing on the side lamps"
+  },
+  {
+   "part": "grille",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome badge"
+  },
+  {
+   "part": "fixed",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome tail lamp housings"
+  }
+ ],
+ "floating": [
+  {
+   "parts": [
+    "upg_airHorns",
+    "upg_bullbar",
+    "upg_cableLong",
+    "upg_crawlerBox",
+    "upg_exhaustBrake",
+    "upg_floodLamps",
+    "upg_jerryRack",
+    "upg_longRangeTank",
+    "upg_oilCooler",
+    "upg_overdrive",
+    "upg_partsDavit",
+    "upg_plankMounts",
+    "upg_rearWinch",
+    "upg_roofLampBar",
+    "upg_roofRack",
+    "upg_ropeSynthetic",
+    "upg_secondBattery",
+    "upg_spotLamps",
+    "upg_spotlightRing",
+    "upg_stabiliserLegs",
+    "upg_stackExhaust",
+    "upg_twinRears",
+    "upg_tyreChains",
+    "upg_winchElectric",
+    "upg_winchHeavy",
+    "upg_winchUprated",
+    "upg_wirelessSet",
+    "upg_workLamps"
+   ],
+   "why": "Upgrades with no bracket yet (roof bars, winches, lamps, racks and kits). Carried over unchanged from the old Ranger; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2 of the Ranger rebuild. The shared kit_upgrades.py brackets go on in round 2."
+  },
+  {
+   "parts": [
+    "charging",
+    "damper1",
+    "fixed",
+    "fixtures",
+    "glow0",
+    "glow1",
+    "glow2",
+    "glow3",
+    "glow4",
+    "reliefValve",
+    "shell",
+    "wheel1",
+    "wheel3"
+   ],
+   "why": "Chassis, running gear, wheels and engine-bay pieces (glow plugs, relief valve, charging, engine mounts, steering column, the exhaust stack, fixtures' small pieces). Carried over unchanged from the old Ranger; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2 of the Ranger rebuild."
+  }
+ ]
+}

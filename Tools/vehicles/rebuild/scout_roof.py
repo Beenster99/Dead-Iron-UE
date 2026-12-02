@@ -52,6 +52,8 @@ WHY = {
     "screenFrame": ROOF_WORDS + " Back at the original height.",
     "fixtures": ROOF_WORDS + " Lowered with the roof; the six loose bars that hung in the air over the roof taken off (the person: nothing should hang in the air).",
     "fixed": ROOF_WORDS + " Dead Iron's flat seats replaced by modelled seats, the cushion 6 cm lower (0.98 m), so the player sits under the roof.",
+    "engine": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing).",
+    "engineDiesel": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing).",
     "shell": ROOF_WORDS + " The front seat boxes 6 cm lower (0.88 m) under the new seats.",
 }
 
@@ -67,6 +69,10 @@ DETAIL = {
     "scuttle": "Rebuilt with louvred vents and a rain lip: a few cm² different from the side.",
     "wingL": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm² more from the side.",
     "wingR": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm² more from the side and 2 cm² from the front.",
+    "damper0": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
+    "damper1": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
+    "damper2": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
+    "damper3": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
 }
 
 
@@ -76,8 +82,6 @@ DETAIL = {
 ROUND2 = ("Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too "
           "(the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md.")
 FLOATING = [
-    {"parts": ["bumper", "fixed", "fixtures", "upg_bullbar", "upg_spotLamps"], "why": "The front of the chassis (fixed's dumb irons) with the bumper bolted to it does not meet the rest of the frame. " + ROUND2},
-    {"parts": ["wheel1", "wheel3", "damper1", "damper2", "damper3", "oilPump", "reliefValve", "distributor"], "why": "Running gear and engine pieces. " + ROUND2},
     {"parts": ["upg_cableLong", "upg_ropeSynthetic", "upg_winchElectric", "upg_winchUprated", "upg_capstan", "upg_oilCooler",
                "upg_floodLamps", "upg_workLamps", "upg_rearWinch", "upg_rollCage"], "why": "Upgrades with no bracket to the truck. " + ROUND2},
 ]
