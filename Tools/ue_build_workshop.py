@@ -323,6 +323,21 @@ return float4(metal * saturate(opacity / max(shown, 1e-3)), 0, 0, 0);
 """
 
 
+def surfaces(m):
+    """The surface textures (SURFACES) as texture-object parameters on m, as (name, node, "") inputs."""
+    surf = surface_textures()
+    ins = []
+    for k, name in enumerate(SURFACES):
+        t = expr(m, unreal.MaterialExpressionTextureObjectParameter, -2100, 940 + k * 120, parameter_name=name)
+        if surf.get(name):
+            try_set(t, "texture", surf[name])
+        st = enum("MaterialSamplerType", "SAMPLERTYPE_COLOR" if SURFACES[name][1] else "SAMPLERTYPE_LINEAR_COLOR")
+        if st is not None:
+            try_set(t, "sampler_type", st)
+        ins.append((name, t, ""))
+    return ins
+
+
 def coat_material():
     m = new_material("M_SprayCoat")
     translucent(m, "surface")
@@ -339,19 +354,6 @@ def coat_material():
         return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
 
     none = mask_default_texture()
-    surf = surface_textures()
-
-    def surfaces(m):
-        ins = []
-        for k, name in enumerate(SURFACES):
-            t = expr(m, unreal.MaterialExpressionTextureObjectParameter, -2100, 940 + k * 120, parameter_name=name)
-            if surf.get(name):
-                try_set(t, "texture", surf[name])
-            st = enum("MaterialSamplerType", "SAMPLERTYPE_COLOR" if SURFACES[name][1] else "SAMPLERTYPE_LINEAR_COLOR")
-            if st is not None:
-                try_set(t, "sampler_type", st)
-            ins.append((name, t, ""))
-        return ins
 
     def tex(name, x, y):
         t = expr(m, unreal.MaterialExpressionTextureObjectParameter, x, y, parameter_name=name)
