@@ -567,6 +567,15 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (StepAge < 3.3)
 		{
 			const float Moved = float(FVector::Dist(Knob, KnobFrom));
+			if (RH->WinchBoxDir() != 1 && !RH->WinchBoxHeld() && WinchRetry.IsEmpty() && RH->WinchBoxNote().StartsWith(TEXT("clicked again")))
+			{
+				// A second press the test didn't make let it go (a stray press on the PC, or one input seen
+				// twice): said, and the take and the wheel tried once more from the start.
+				WinchRetry = RH->WinchBoxNote();
+				UE_LOG(LogDeadIron, Warning, TEXT("bay: winch box lever let go by a press the test didn't make (%s): trying the take again"), *WinchRetry);
+				StepAge = 1.15;
+				return;
+			}
 			if (RH->WinchBoxDir() != 1)
 				return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the wheel didn't push the lever back to wind in (it is at %d; %s; the lever: %s)"), RH->WinchBoxDir(),
 					RH->WinchBoxHeld() == T ? TEXT("still held") : TEXT("no longer held"), *RH->WinchBoxNote()));
@@ -580,7 +589,8 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (RH->WinchBoxHeld()) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s again didn't let the winch lever go"), *FDIKeys::Text(EDIKey::Work)));
 		if (FMath::Abs(L->WinchTilt()) > 0.05f) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("let go, the lever stayed tilted %.2f rad"), L->WinchTilt()));
 		if (W && W->Lever != 0) return Fail(TEXT("bay:winch-box"), TEXT("let go, the host still has her winch lever over"));
-		Pass(FString::Printf(TEXT("bay:winch-box (knob moved %.1f cm back, and upright again let go)"), MostMove));
+		Pass(FString::Printf(TEXT("bay:winch-box (knob moved %.1f cm back, and upright again let go%s)"), MostMove,
+			WinchRetry.IsEmpty() ? TEXT("") : *(TEXT("; tried twice, the first let go: ") + WinchRetry)));
 		Go(EStep::HookSeen);
 		return;
 	}

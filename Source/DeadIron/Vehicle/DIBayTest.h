@@ -75,6 +75,9 @@ private:
 	// When each key was last tapped: a step's tap in a 0.1 s window is asked for every frame of it, but is ONE
 	// press (0.11.0: two quick clicks at her winch box took its lever and let it go again).
 	TMap<EDIKey, double> LastTap;
+	// The winch box's take and wheel tried once more when a stray second press let its lever go (logged, and
+	// named in the pass line): what that press was is in the recovery hands' note.
+	FString WinchRetry;
 	FVector Look = FVector::ZeroVector;   // re-aimed every frame from the eyes as they are (they lean)
 	bool bLooking = false;
 	float StartGap = 0.f;

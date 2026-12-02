@@ -98,7 +98,11 @@ bool ADIHaulTest::StandDead()
 	Deck.RampLength += 1.2; // (the hydraulic ramps' row: deck.rampLength add 1.2)
 	const double Z = Deck.FootZ() + Gap - (D->Spec().Front.Z - D->Kit().Com.z);
 	const FVector At = L->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(DeadIronSim::V3(0, 0, Z)));
-	const float Yaw = L->GetActorRotation().Yaw;
+	// (Spawn's and ClearFor's yaw is where her NOSE heads, Unreal's +X turned by it: Vehicle/DITruckFrame
+	// SimYawOf. Her actor's nose is its -Y, so the Carrier's nose heads her actor's yaw less 90. Given the
+	// Carrier's actor yaw, the Ranger stood square across her: 0.9.0 to 0.11.0, haul:taken, her leading axle
+	// 1.6 m to the side of the ramps and out of line, dragged round them.)
+	const float Yaw = float(FRotator::NormalizeAxis(L->GetActorRotation().Yaw - 90.f));
 	if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) return false;
 	Dead = Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw);
 	if (!Dead.IsValid()) return false;
@@ -235,6 +239,11 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 			const double Drift = FVector::Dist2D(D->GetActorLocation(), DeadAt) / 100.0;
 			UE_LOG(LogDeadIron, Display, TEXT("haul test: the Ranger is %.2f m from where she was stood as the winding starts"), Drift);
 			if (Drift > 0.5) { Fail(TEXT("taken"), FString::Printf(TEXT("the Ranger moved %.2f m from where she was stood, her handbrake on, before the winding started"), Drift)); return; }
+			// Square behind her, nose to her tail: her nose (actor -Y) along the Carrier's.
+			const FVector NoseD = D->GetActorQuat().RotateVector(FVector(0, -1, 0)).GetSafeNormal2D();
+			const FVector NoseL = L->GetActorQuat().RotateVector(FVector(0, -1, 0)).GetSafeNormal2D();
+			const float Off = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(FVector::DotProduct(NoseD, NoseL)), -1.f, 1.f)));
+			if (Off > 10.f) { Fail(TEXT("taken"), FString::Printf(TEXT("the Ranger stands %.0f degrees out of line with the Carrier as the winding starts"), Off)); return; }
 			Haul->TakeEvents();   // (what the deck did before the winding isn't this step's)
 		}
 		Wn->Lever = 1;

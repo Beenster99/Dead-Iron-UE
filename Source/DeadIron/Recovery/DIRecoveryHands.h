@@ -114,6 +114,7 @@ private:
 	TWeakObjectPtr<ADITruck> BoxHeld;
 	int32 BoxDir = 0;
 	FString BoxNote;
+	double BoxTakenAt = 0.0;   // (real seconds, for the note: how long after the take a second press came)
 	// A winch box's lever looked at now (null for none), and where its knob is.
 	ADITruck* BoxAimed(APawn* P, FVector& Knob, float& Along) const;
 	void LetGoBox();
