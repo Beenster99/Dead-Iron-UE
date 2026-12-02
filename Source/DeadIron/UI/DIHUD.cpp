@@ -44,9 +44,29 @@ void ADIHUD::DrawHUD()
 	const FLinearColor FpsColour = Fps >= 60.0 ? FLinearColor(0.4f, 1.f, 0.4f) : FLinearColor(1.f, 0.65f, 0.2f);
 	DrawText(FString::Printf(TEXT("%.0f fps  (worst %.1f ms)"), Fps, ShownWorst), FpsColour, 12.f, 10.f, Small, 1.f);
 
-	// The dot.
-	const float Cx = Canvas->ClipX * 0.5f, Cy = Canvas->ClipY * 0.5f;
-	DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), Cx - 2.f, Cy - 2.f, 4.f, 4.f);
+	// The dot. (A part held up to work on with a gun out: a ring where the jet goes, which the mouse moves
+	// over the part, the view staying on it: Workshop/DIWorkshopHands' work cursor.)
+	float Cx = Canvas->ClipX * 0.5f, Cy = Canvas->ClipY * 0.5f;
+	const UDIWorkshopHands* AimHands = PC && PC->GetPawn() ? PC->GetPawn()->FindComponentByClass<UDIWorkshopHands>() : nullptr;
+	FVector CursorAt;
+	if (AimHands && AimHands->CursorPoint(CursorAt))
+	{
+		const FVector S = Project(CursorAt);
+		if (S.Z > 0.f)
+		{
+			Cx = FMath::Clamp(float(S.X), 0.f, Canvas->ClipX);
+			Cy = FMath::Clamp(float(S.Y), 0.f, Canvas->ClipY);
+		}
+		const float R = FMath::Max(7.f, Canvas->ClipY * 0.009f);
+		const FLinearColor Ring(1.f, 1.f, 1.f, 0.8f);
+		for (int32 I = 0; I < 24; ++I)
+		{
+			const float A0 = I * UE_TWO_PI / 24.f, A1 = (I + 1) * UE_TWO_PI / 24.f;
+			DrawLine(Cx + R * FMath::Cos(A0), Cy + R * FMath::Sin(A0), Cx + R * FMath::Cos(A1), Cy + R * FMath::Sin(A1), Ring, 1.5f);
+		}
+		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.9f), Cx - 1.f, Cy - 1.f, 2.f, 2.f);
+	}
+	else DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.7f), Cx - 2.f, Cy - 2.f, 4.f, 4.f);
 
 	// Every hint and prompt, in one band just above the hot bar (UI/DIPrompts.h); not over a menu. Its keys
 	// are the seat's while the player drives (a pawn that isn't the walker is a truck).

@@ -212,14 +212,12 @@ def build(est, mpc, mpc_names):
     g_cls, mel, eal = est.Graph, est.mel, est.eal
     F3, F4 = unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.CustomMaterialOutputType.CMOT_FLOAT4
     m = est.fresh("M_EstateWater", est.MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
-    water = est.enum("MaterialShadingModel.MSM_SINGLE_LAYER_WATER")
-    if water is not None:
-        est.try_set(m, "shading_model", water)
     m.set_editor_property("tangent_space_normal", False)
     g = g_cls(m)
-    # The single layer water output first: a Single Layer Water material compiled without one fails
-    # ("SingleLayerWater materials requires the use of SingleLayerWaterMaterial output node", build 20's log,
-    # when the editor compiled it part-built).
+    # The single layer water output first, and the shading model set only once the graph is whole (just
+    # before the last compile): setting a property compiles the material there and then, and a Single
+    # Layer Water material compiled without that output fails ("SingleLayerWater materials requires the
+    # use of SingleLayerWaterMaterial output node", builds 20 and 22).
     try:
         so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
     except Exception as e0:  # noqa: BLE001
@@ -326,6 +324,11 @@ def build(est, mpc, mpc_names):
     if tex is not None:
         g.link(tex, lift, "Tex")
     mel.connect_material_property(lift, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    water = est.enum("MaterialShadingModel.MSM_SINGLE_LAYER_WATER")
+    if water is not None:
+        est.try_set(m, "shading_model", water)
+    else:
+        est.warn("no MSM_SINGLE_LAYER_WATER: the water is built opaque")
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     insts = {}

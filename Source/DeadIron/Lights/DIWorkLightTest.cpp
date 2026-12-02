@@ -1,6 +1,7 @@
 #include "Lights/DIWorkLightTest.h"
 
 #include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -172,16 +173,20 @@ void ADIWorkLightTest::StandPlayer(const FVector& At, float Yaw)
 	if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-10.f, Yaw, 0.f));
 }
 
-// A truck's body's box in her own frame (her root's: not every component's, which a cable or a part off her stretches).
+// A truck's body's box in her own frame: her colliding parts within 15 m of her, never an instanced mesh (0.11.0's
+// ExhaustPuffs sit at the world's origin with their instances in world space: her whole box reached 2.8 km off).
 static FBox HerBox(const ADITruck* T)
 {
-	if (const UPrimitiveComponent* R = Cast<UPrimitiveComponent>(T->GetRootComponent()))
+	const FTransform ToHer = T->GetActorTransform().Inverse();
+	FBox Out(ForceInit);
+	TInlineComponentArray<UPrimitiveComponent*> Parts(T);
+	for (const UPrimitiveComponent* C : Parts)
 	{
-		const FBox Own = R->CalcBounds(FTransform::Identity).GetBox();
-		if (Own.IsValid && Own.GetExtent().X > 50.0 && Own.GetExtent().Y > 50.0)
-			return Own.TransformBy(FTransform(FQuat::Identity, FVector::ZeroVector, R->GetRelativeScale3D()));   // (the root: its frame is hers)
+		if (!C || !C->IsRegistered() || !C->IsCollisionEnabled() || C->IsA<UInstancedStaticMeshComponent>()) continue;
+		if (FVector::Dist(C->Bounds.Origin, T->GetActorLocation()) > 1500.0) continue;
+		Out += C->CalcBounds(C->GetComponentTransform() * ToHer).GetBox();
 	}
-	return T->CalculateComponentsBoundingBoxInLocalSpace(true);
+	return Out.IsValid ? Out : FBox(FVector(-200, -90, 0), FVector(200, 90, 200));
 }
 
 void ADIWorkLightTest::Tick(float DeltaSeconds)
@@ -536,7 +541,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		const float Half = float(bAcrossY ? B.GetExtent().Y : B.GetExtent().X);
 		const float Long = float(bAcrossY ? B.GetExtent().X : B.GetExtent().Y);
 		// The floor's height: where the light stood in the shed (its own floor).
-		const double FloorZ = U->GetActorLocation().Z - ADIWorkLight::FloorLift;
+		const double UnderZ = U->GetActorLocation().Z - ADIWorkLight::FloorLift;
 		FCollisionQueryParams FQ(SCENE_QUERY_STAT(DIWorkLightTestUnderFloor), false, P);
 		FQ.AddIgnoredActor(U);
 		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
@@ -547,13 +552,13 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		{
 			for (const FVector& O : { FVector::ZeroVector, Along * 48.f, Along * -48.f, Side * 14.f, Side * -14.f })
 			{
-				const FVector LAt(C.X + O.X, C.Y + O.Y, FloorZ);
+				const FVector LAt(C.X + O.X, C.Y + O.Y, UnderZ);
 				FHitResult LHit;
 				const bool bHit = GetWorld()->LineTraceSingleByChannel(LHit, LAt + FVector(0, 0, 30), LAt - FVector(0, 0, 400), ECC_WorldStatic, FQ);
-				if (!bHit || FMath::Abs(LHit.ImpactPoint.Z - FloorZ) > 4.0)
+				if (!bHit || FMath::Abs(LHit.ImpactPoint.Z - UnderZ) > 4.0)
 				{
 					if (Said.IsEmpty())
-						Said = FString::Printf(TEXT("at %s: %s"), *LAt.ToCompactString(), bHit ? *FString::Printf(TEXT("%s's %s %.0f cm under the floor"), *GetNameSafe(LHit.GetActor()), *GetNameSafe(LHit.GetComponent()), FloorZ - LHit.ImpactPoint.Z) : TEXT("nothing within 4 m"));
+						Said = FString::Printf(TEXT("at %s: %s"), *LAt.ToCompactString(), bHit ? *FString::Printf(TEXT("%s's %s %.0f cm under the floor"), *GetNameSafe(LHit.GetActor()), *GetNameSafe(LHit.GetComponent()), UnderZ - LHit.ImpactPoint.Z) : TEXT("nothing within 4 m"));
 					return false;
 				}
 			}
@@ -570,12 +575,12 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			for (int32 Try = 0; Try < 2 && In < 0.f; Try++)
 			{
 				const FVector Dir = Try == 0 ? Side : -Side;
-				const FVector At = FVector(Mid.X, Mid.Y, FloorZ) + Along * A + Dir * (Half + 120.f);
+				const FVector At = FVector(Mid.X, Mid.Y, UnderZ) + Along * A + Dir * (Half + 120.f);
 				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestRoom), false, P);
 				Q.AddIgnoredActor(U);
 				if (GetWorld()->OverlapAnyTestByChannel(At + FVector(0, 0, 100), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, 90.f), Q)) continue;
 				for (float D = 0.f; D <= Half - 20.f; D += 5.f)
-					if (FloorUnder(FVector(Mid.X, Mid.Y, FloorZ) + Along * A + Dir * D))
+					if (FloorUnder(FVector(Mid.X, Mid.Y, UnderZ) + Along * A + Dir * D))
 					{
 						In = D;
 						Stand = At;
@@ -584,7 +589,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 					}
 			}
 		}
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] work light check: under: her at %s, her box %s, floor %.0f; %s"), *TT.GetLocation().ToCompactString(), *B.ToString(), FloorZ,
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] work light check: under: her at %s, her box %s, floor %.0f; %s"), *TT.GetLocation().ToCompactString(), *B.ToString(), UnderZ,
 			In >= 0.f ? *FString::Printf(TEXT("the light goes %.0f cm in from her middle"), In) : TEXT("nowhere"));
 		if (In < 0.f) return Fail(TEXT("under"), TEXT("no floor anywhere under her to slide it onto (first missed ") + Said + TEXT(")"));
 		From = FVector(Half + 120.f - In, In, Half);
@@ -867,8 +872,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (L->Pusher()) return Fail(TEXT("truck"), TEXT("still held once on her bed"));
 		if (L->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled)) return Fail(TEXT("truck"), TEXT("lifted onto her bed, its plug stayed in the generator"));
 		const FVector Local = T->GetActorTransform().InverseTransformPosition(L->GetActorLocation());
-		const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true);
-		if (!B.ExpandBy(5.f).IsInside(Local)) return Fail(TEXT("truck"), FString::Printf(TEXT("on her, but outside her box (%s)"), *Local.ToCompactString()));
+		const FBox B = HerBox(T);
+		if (!B.ExpandBy(10.f).IsInside(Local)) return Fail(TEXT("truck"), FString::Printf(TEXT("on her, but outside her box (%s)"), *Local.ToCompactString()));
 		Pass(TEXT("truck: on her bed"));
 		HoldWork(false);
 		// The generator put down on her bed too (the carrying rule's square onto her floor): it rides with her.
@@ -982,10 +987,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		const FVector Me = Floor.Frame().InverseTransformPosition(P->GetActorLocation());
 		const DeadIronGear::LoadRect& R = Floor.Rect;
 		const FVector Spot = Floor.ToWorld(FMath::Clamp(Me.X, R.X0 + 25.0, R.X1 - 25.0), FMath::Clamp(Me.Y, R.Y0 + 25.0, R.Y1 - 25.0));
-		const UStaticMeshComponent* M = Can->MeshComponent();
-		const FBox Box = M && M->GetStaticMesh()
-			? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
-			: FBox(FVector(-10.0), FVector(10.0));
+		const FBox Box = FDICarryPlace::KitBox(Can);
 		const float Yaw = float(T->GetActorRotation().Yaw);
 		const FVector Sc = Can->GetActorScale3D();
 		const FVector Loc = Spot - FRotator(0.f, Yaw, 0.f).RotateVector(FVector(Box.GetCenter().X * Sc.X, Box.GetCenter().Y * Sc.Y, Box.Min.Z * Sc.Z)) + FVector(0, 0, 0.3f);

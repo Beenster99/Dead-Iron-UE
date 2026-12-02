@@ -172,6 +172,7 @@ void UDIWorkshopHands::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, HoldTurnRep, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, HoldDistRep, COND_SkipOwner);
 	DOREPLIFETIME_CONDITION(UDIWorkshopHands, HoldYawRep, COND_SkipOwner);
+	DOREPLIFETIME_CONDITION(UDIWorkshopHands, HoldCursorRep, COND_SkipOwner);
 }
 
 APawn* UDIWorkshopHands::Pawn() const { return Cast<APawn>(GetOwner()); }
@@ -205,6 +206,8 @@ void UDIWorkshopHands::BeginPlay()
 void UDIWorkshopHands::EndPlay(const EEndPlayReason::Type Reason)
 {
 	AHUD::OnHUDPostRender.Remove(HudHandle);
+	TurnWithLook(false);
+	WorkCursor(false, 0.f);
 	if (Job) Job->End();
 	// (A bolt left half turned: back among the heads.)
 	if (UDITeardownComponent* T = TurnShown.Truck; IsValid(T)) T->SetTurning(TurnShown.Part, TurnShown.Bolt, false);
@@ -289,6 +292,7 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		ShowWrench(DeltaTime);
 	}
 	if (GetNetMode() != NM_DedicatedServer) ShowTurn(DeltaTime);
+	if (bCursor && !LocalPC()) WorkCursor(false, DeltaTime);   // (no longer theirs to look through)
 	// (Every machine, the host's too: it is the host's pose that the part's attachment carries to the others.)
 	ShowHold(DeltaTime);
 	FrameHold(DeltaTime);
@@ -343,6 +347,8 @@ void UDIWorkshopHands::LookAlong()
 	FRotator Rot;
 	PC->GetPlayerViewPoint(Aim.Eye, Rot);
 	Aim.Dir = Rot.Vector();
+	// (The work cursor: where the reticle is, off the view's middle.)
+	if (bCursor) Aim.Dir = Rot.RotateVector(FRotator(CursorPitch, CursorYaw, 0.f).Vector());
 	Aim.Dist = Reach;
 	// Her parts (picked against their own triangles: the truck's meshes have no collision).
 	TArray<const AActor*> Trucks;
@@ -478,6 +484,7 @@ void UDIWorkshopHands::LocalBody(float Dt)
 		Carry.Hide();
 		if (Wheel != 0.f) HoldDist = float(DeadIronWorkshop::HoldPose::Nearer(HoldDist, Wheel > 0.f ? -1 : 1));
 		TurnWithLook(bAltHeld);
+		WorkCursor(true, Dt);
 	}
 	else if (Held && !Crane)
 	{
@@ -489,7 +496,11 @@ void UDIWorkshopHands::LocalBody(float Dt)
 		else Carry.Hide();
 	}
 	else Carry.Hide();
-	if (!(Held && !Crane && WorkHolding())) TurnWithLook(false);
+	if (!(Held && !Crane && WorkHolding()))
+	{
+		TurnWithLook(false);
+		WorkCursor(false, Dt);
+	}
 	if (Crane)
 	{
 		// One click takes the handle, the next lets go (as every thing you take: the person, 2026-11-30).
@@ -525,6 +536,7 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	if (Held && Held == HeldBefore && !Crane && WorkHolding() && DI_PRESSED(Drop))
 	{
 		TurnWithLook(false);
+		WorkCursor(false, Dt);
 		ServerDrop();
 	}
 	else if (Held && Held == HeldBefore && !Crane && !WorkHolding() && (DI_PRESSED(Drop) || (bUse && !bWorkUsed && !(Kit && Kit->WorkPressTaken()))))
@@ -1596,6 +1608,107 @@ void UDIWorkshopHands::TurnWithLook(bool bTurnHeld)
 	if (Yaw != 0.f || Pitch != 0.f) TurnHeld(Yaw, -Pitch);
 }
 
+void UDIWorkshopHands::SettleOnHeld() { SettleLeft = float(DeadIronWorkshop::HoldPose::SettleFor); }
+
+void UDIWorkshopHands::WorkCursor(bool bOn, float Dt)
+{
+	namespace HP = DeadIronWorkshop::HoldPose;
+	APlayerController* PC = LocalPC();
+	if (!PC) bOn = false;
+	if (bOn != bCursor)
+	{
+		// (The look input is a count, as the right mouse's turn has it: each on has its off, on the same
+		// controller, even if they have left the body since: got in a truck, left the game.)
+		if (bOn)
+		{
+			PC->SetIgnoreLookInput(true);
+			CursorPC = PC;
+		}
+		else if (APlayerController* Was = CursorPC.Get()) Was->SetIgnoreLookInput(false);
+		bCursor = bOn;
+		CursorYaw = CursorPitch = 0.f;
+		SettleLeft = bOn ? float(HP::SettleFor) : 0.f;
+	}
+	if (!bCursor) return;
+	if (SettleLeft > 0.f)
+	{
+		// Just held up: the view eased onto the part's middle, the cursor in the middle of it.
+		SettleLeft -= Dt;
+		const FRotator Want(float(HP::ViewPitch(HoldDist > 0.f ? HoldDist : HP::MinDist)), HoldYaw, 0.f);
+		PC->SetControlRotation(FMath::RInterpTo(PC->GetControlRotation(), Want, Dt, float(HP::SettleRate)));
+	}
+	// (The right mouse held turns the part instead.)
+	if (bTurning) return;
+	float Dx = 0.f, Dy = 0.f;
+	PC->GetInputMouseDelta(Dx, Dy);
+	const float Yaw = Dx * float(HP::CursorRate) + PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX) * float(HP::CursorStick) * Dt;
+	const float Pitch = Dy * float(HP::CursorRate) + PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY) * float(HP::CursorStick) * Dt;
+	if (Yaw != 0.f || Pitch != 0.f) MoveCursorBy(Yaw, Pitch);
+}
+
+void UDIWorkshopHands::MoveCursorBy(float Yaw, float Pitch)
+{
+	namespace HP = DeadIronWorkshop::HoldPose;
+	APlayerController* PC = LocalPC();
+	if (!bCursor || !PC) return;
+	double LY = 30.0, LP = 18.0;
+	float Fov = 90.f;
+	if (const UCameraComponent* Cam = GetOwner()->FindComponentByClass<UCameraComponent>()) Fov = Cam->FieldOfView;
+	int32 SX = 16, SY = 9;
+	PC->GetViewportSize(SX, SY);
+	HP::CursorLimits(Fov, SY > 0 ? double(SX) / double(SY) : 16.0 / 9.0, LY, LP);
+	double CY = CursorYaw, CP = CursorPitch, OY = 0.0, OP = 0.0;
+	HP::MoveCursor(CY, CP, Yaw, Pitch, LY, LP, OY, OP);
+	CursorYaw = float(CY);
+	CursorPitch = float(CP);
+	// Past the screen's edge the view follows (and, turned far enough, the part with it: DragYaw).
+	if (OY != 0.0 || OP != 0.0)
+	{
+		FRotator R = PC->GetControlRotation();
+		R.Yaw += float(OY);
+		R.Pitch = FMath::ClampAngle(R.Pitch + float(OP), -80.f, 80.f);
+		PC->SetControlRotation(R);
+		SettleLeft = 0.f;
+	}
+}
+
+void UDIWorkshopHands::AimCursorAt(const FVector& Point)
+{
+	APlayerController* PC = LocalPC();
+	if (!bCursor || !PC) return;
+	FVector Eye;
+	FRotator Rot;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	const FVector L = Rot.UnrotateVector(Point - Eye);
+	if (L.X <= 1.0) return;
+	const float WantYaw = float(FMath::RadiansToDegrees(FMath::Atan2(L.Y, L.X)));
+	const float WantPitch = float(FMath::RadiansToDegrees(FMath::Atan2(L.Z, FVector2D(L.X, L.Y).Size())));
+	MoveCursorBy(WantYaw - CursorYaw, WantPitch - CursorPitch);
+}
+
+bool UDIWorkshopHands::CursorPoint(FVector& OutWorld) const
+{
+	if (!bCursor) return false;
+	OutWorld = Aim.Eye + Aim.Dir * (Aim.Dist > 0.f && Aim.Dist < Reach ? Aim.Dist : 150.0);
+	return true;
+}
+
+FRotator UDIWorkshopHands::CursorTurn() const
+{
+	if (LocalPC()) return bCursor ? FRotator(CursorPitch, CursorYaw, 0.f) : FRotator::ZeroRotator;
+	return WorkHolding() ? FRotator(CursorShown.Y, CursorShown.X, 0.f) : FRotator::ZeroRotator;
+}
+
+void UDIWorkshopHands::PoseGun(float W)
+{
+	namespace HP = DeadIronWorkshop::HoldPose;
+	UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
+	if (!Kit) return;
+	const float F = float(HP::GunFollow);
+	const FQuat GunTurn = bCursor ? FRotator(CursorPitch * F, CursorYaw * F, 0.f).Quaternion() : FQuat::Identity;
+	Kit->SetViewPose(GunTurn, FVector(HP::GunBack, HP::GunAside, -HP::GunDown) * W);
+}
+
 void UDIWorkshopHands::ShowHold(float Dt)
 {
 	ADILoosePart* L = Held;
@@ -1638,8 +1751,9 @@ void UDIWorkshopHands::ShowHold(float Dt)
 				HoldTurnRep = HoldQ.Rotator();
 				HoldDistRep = HoldDist;
 				HoldYawRep = HoldYaw;
+				HoldCursorRep = FVector2D(CursorYaw, CursorPitch);
 			}
-			else ServerHoldPose(HoldQ.Rotator(), HoldDist, HoldYaw);
+			else ServerHoldPose(HoldQ.Rotator(), HoldDist, HoldYaw, FVector2D(CursorYaw, CursorPitch));
 		}
 	}
 	else if (HoldDistRep > 0.f)
@@ -1649,6 +1763,7 @@ void UDIWorkshopHands::ShowHold(float Dt)
 		HoldQ = FQuat::Slerp(HoldQ, Want, FMath::Clamp(Dt * 14.f, 0.f, 1.f)).GetNormalized();
 		HoldDist = FMath::FInterpTo(HoldDist, HoldDistRep, Dt, 14.f);
 		HoldYaw = HoldYaw + FMath::FindDeltaAngleDegrees(HoldYaw, HoldYawRep) * FMath::Clamp(Dt * 14.f, 0.f, 1.f);
+		CursorShown = FMath::Vector2DInterpTo(CursorShown, HoldCursorRep, Dt, 14.f);
 	}
 	// In the hold's own frame (its yaw, at the holder's feet), then as the holder's attachment has it.
 	const DeadIronSim::V3 At = DeadIronWorkshop::HoldPose::OriginFor(DeadIronSim::V3(Mid.X, Mid.Y, Mid.Z), DeadIronSim::Quat(HoldQ.X, HoldQ.Y, HoldQ.Z, HoldQ.W),
@@ -1675,6 +1790,7 @@ void UDIWorkshopHands::FrameHold(float Dt)
 	FrameW = FMath::FInterpConstantTo(FrameW, bIn ? 1.f : 0.f, Dt, float(HP::FrameEase));
 	const float S = FMath::SmoothStep(0.f, 1.f, FrameW);
 	FPostProcessSettings& PP = Cam->PostProcessSettings;
+	PoseGun(S);
 	if (FrameW <= 0.f)
 	{
 		Cam->SetFieldOfView(FrameBaseFov);
@@ -1691,10 +1807,12 @@ void UDIWorkshopHands::FrameHold(float Dt)
 	Cam->PostProcessBlendWeight = S;
 }
 
-void UDIWorkshopHands::ServerHoldPose_Implementation(FRotator InTurn, float InDist, float InYaw)
+void UDIWorkshopHands::ServerHoldPose_Implementation(FRotator InTurn, float InDist, float InYaw, FVector2D InCursor)
 {
 	if (!WorkHolding()) return;
 	HoldTurnRep = InTurn;
+	HoldCursorRep = FVector2D(FMath::Clamp(InCursor.X, -60.f, 60.f), FMath::Clamp(InCursor.Y, -60.f, 60.f));
+	CursorShown = HoldCursorRep;
 	HoldDistRep = FMath::Clamp(InDist, float(DeadIronWorkshop::HoldPose::MinDist), float(DeadIronWorkshop::HoldPose::MaxDist));
 	HoldYawRep = FRotator::NormalizeAxis(InYaw);
 }
@@ -1861,6 +1979,8 @@ void UDIWorkshopHands::ServerTurnBolt_Implementation(UDITeardownComponent* T, FN
 	const UStaticMeshComponent* M = T->MeshOf(Part);
 	const FVector At = M ? M->Bounds.Origin : GetOwner()->GetActorLocation();
 	HostSound(ESound::Ratchet, At);
+	// (A rusted-in fixing cracks free under the spanner first: the soundscape.)
+	if (bOut && T->HostCrackedFree(Part, Bolt)) HostSound(ESound::Crack, At);
 	if (bTorque)
 	{
 		HostSound(ESound::Beep, GetOwner()->GetActorLocation());
@@ -2160,6 +2280,7 @@ void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQua
 	case ESound::JackStroke: Name = FString::Printf(TEXT("jack_stroke_%d"), FMath::RandRange(0, 3)); break;
 	case ESound::JackCreak: Name = FString::Printf(TEXT("jack_creak_%d"), FMath::RandRange(0, 1)); break;
 	case ESound::JackLower: Name = TEXT("jack_lower_0"); break;
+	case ESound::Crack: Name = FString::Printf(TEXT("bolt_crack_%d"), FMath::RandRange(0, 1)); break;
 	case ESound::Beep:
 		// (The wrench's owner heard it the moment it reached the target: UseBolts.)
 		if (const APawn* P = Pawn(); P && P->IsLocallyControlled()) return;

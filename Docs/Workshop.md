@@ -195,8 +195,14 @@ soft-edged strokes.
   its box middle 10 cm under the eye, its broadest face to you, its near face about 38 cm off (55 .. 150 cm).
   **Right mouse** held and the mouse (or the pad's right stick) turns it about your up and right
   (`TurnHeld`; look input is ignored meanwhile); the **mouse wheel** brings it nearer or further. The hold
-  faces where you faced when you held it up (`DragYaw`): looking about sweeps the aim over the part, and
-  only turning more than 40 degrees away brings it round with you. **1** puts the gun away (carried again),
+  faces where you faced when you held it up (`DragYaw`). **The work cursor** (`WorkCursor`, the numbers in
+  `HoldPose`, tested): held up, the view eases onto the part's middle and stays there; the mouse (or the
+  pad's right stick) moves a ring about the screen instead of turning the view, and the jet goes where it
+  points (`LookAlong` turns the aim by `CursorYaw`/`CursorPitch`; `UI/DIHUD` draws the ring in place of the
+  dot). Pushed past 80 % of the way to the screen's edge, what goes past turns the view, and turning more
+  than 40 degrees away brings the part round with you. The gun in hand moves 7 cm lower and further right
+  and turns most of the cursor's way (`UDIKitComponent::SetViewPose`), the nozzle with it
+  (`UDISprayFxSubsystem::NozzleOf`); the others see the jet go where the cursor is (`HoldCursorRep`). **1** puts the gun away (carried again),
   1 again lets go; **G** puts it down; left mouse sprays and never puts it down. Every machine draws it:
   the holder's machine sends the turn, distance and yaw ten times a second (`ServerHoldPose`), the others
   ease to them (`HoldTurnRep`, `HoldDistRep`, `HoldYawRep`, not back to the holder), and each sets the
@@ -265,7 +271,11 @@ with the clip before it goes to every part:
   30 cm: "not great globs"), and the stream itself a soft, churning translucent cone from the nozzle to
   the work (`/Game/Rooms/M_JetCone`, `Tools/jet/ue_jet.py`).
 - **Dust that builds up**: under the pile's specks a soft film of the finest dust (`M_JetDust`, the same
-  discs a little wider), as thick as the heap.
+  discs a little wider), as thick as the heap. Both work out their soft rim in the world from each disc's
+  middle and radius (custom data 4..6), not from the plane's UVs, which drew build 21's dust as squares.
+- **Bright steel as it is blasted**: blasted steel is a light matt grey (`BareLook`: metallic 0.4), and
+  steel just blasted mid-job shows no old rust over it (the part's `BloomCut` is its rust as a whole until
+  the blast finishes; only flash rust shows on bare steel, once the whole part is bare).
 - **Framed close** while a part is held up (`UDIWorkshopHands::FrameHold`, the numbers in `HoldPose`): the
   view narrows from 90 to 70 degrees and focuses on the part's near face with a shallow depth of field, so
   the shed goes soft behind it, eased in and out over a third of a second.
@@ -304,7 +314,7 @@ attenuated (full to 4 m, gone by 30 m).
 
 Since the clip-style rework the same check goes on (each player, wherever they stand): picks the wing up,
 takes the blaster out with it (8: held up in front of the eyes), turns it 90 degrees, looks 20 degrees
-across (the wing stays put), blasts it all over, turning it round, until it finishes itself at 80 %
+across (the wing stays put), blasts it all over with the work cursor (the view stays on it), turning it round, until it finishes itself at 80 %
 (60 fps or better when alone), then primes it (9) and paints it (0) the same way, puts the gun away (1:
 carried again, not dropped) and puts it down (G). The host also fails unless it saw the guest's wing held
 up in front of the guest.

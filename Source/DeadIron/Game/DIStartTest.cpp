@@ -83,6 +83,14 @@ void ADIStartTest::Go(EStep Next)
 {
 	Step = Next;
 	StepAge = 0.0;
+	Done = 0;
+}
+
+bool ADIStartTest::Once(int32 Mark)
+{
+	if (Done >= Mark) return false;
+	Done = Mark;
+	return true;
 }
 
 void ADIStartTest::Key(EDIKey K, bool bDown)
@@ -384,6 +392,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		if (StepAge < 1.1)
 		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(1)) return;
 			if (!HintSays(TEXT("left sill")))
 			{
 				Fail(TEXT("start:jack-set"), TEXT("looking at her left sill with the jack, nothing says so"));
@@ -528,6 +538,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0 || !G || !S || !TD) return;
 		if (StepAge < 1.1)
 		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(1)) return;
 			if (!HintSays(TEXT("pick up the axle stand")))
 			{
 				Fail(TEXT("stand:pickup"), TEXT("looking at the axle stand, nothing says it can be picked up"));
@@ -565,6 +577,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0 || !G || !TD || !S) return;
 		if (StepAge < 1.1)
 		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(1)) return;
 			if (!HintSays(TEXT("set the stand under its front axle's left end")))
 			{
 				Fail(TEXT("stand:set"), TEXT("carrying the stand under her front axle's left end, nothing says it goes there"));
@@ -598,6 +612,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0 || !G || !S) return;
 		if (StepAge < 1.1)
 		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(1)) return;
 			// The wheel winds the stand the hands see: that one, if they see another of the stands.
 			const UDICarryHands* H = Me ? Me->FindComponentByClass<UDICarryHands>() : nullptr;
 			AActor* Seen = H ? H->At() : nullptr;
@@ -623,6 +639,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 2.0) return;
 		if (StepAge < 2.1)
 		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(2)) return;
 			const float Up = G->RaiseOf(S);
 			if (Up < StandRaiseWas + 1.f)
 			{
@@ -654,6 +672,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		if (StepAge < 1.1)
 		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(1)) return;
 			Key(EDIKey::AltWork, true);
 			return;
 		}
@@ -764,6 +784,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		if (StepAge < 1.1)
 		{
+			// (Once: every frame of the window would be another press.)
+			if (!Once(1)) return;
 			if (HintSays(FDIKeys::Text(EDIKey::Master))) Pass(TEXT("start:hint (") + Hints() + TEXT(")"));
 			else
 			{

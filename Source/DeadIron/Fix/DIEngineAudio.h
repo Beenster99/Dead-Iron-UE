@@ -47,6 +47,10 @@ public:
 	// Her computed pipes are playing over these (TruckSound/DITruckSound): the recordings then lie under them,
 	// quieter (Dead Iron's "blend", config.audio.engine.pipes.loops and .roar), and fade above their top speed.
 	void SetPiped(bool bOn) { bPiped = bOn; }
+	// A petrol engine (the Scout) runs on her own petrol loops (Data/Sounds/Petrol, the soundscape's), where they are
+	// imported; her starter, its clunk and the load layer stay the recorded ones every truck has. Changing it (a
+	// diesel conversion) swaps the loops at the next frame.
+	void SetPetrol(bool bOn);
 
 	// A sound of /Game/Fix/Sounds or /Game/Workshop/Sounds by name (null if not imported).
 	static USoundBase* SoundOf(const TCHAR* Folder, const FString& Name);
@@ -59,6 +63,11 @@ private:
 		float Gain;
 	};
 	static const FLoop Loops[4];
+	static const FLoop PetrolLoops[3];
+	// The running loops in use (the diesel's four, or the petrol's three) and how many.
+	const FLoop* LoopSet = Loops;
+	int32 NumLoops = 4;
+	bool bPetrol = false;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAudioComponent>> Voices; // idle, low, mid, high
@@ -82,5 +91,6 @@ private:
 
 	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);
 	void Build();
+	void BuildLoops();
 	void PlayShot(const FString& Folder, const FString& Name, DeadIronSim::EReach Reach, float Volume, float Pitch = 1.f, const FVector* At = nullptr);
 };

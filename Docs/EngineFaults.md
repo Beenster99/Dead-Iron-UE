@@ -93,7 +93,9 @@ person: the start sounds "are very good, so keep them and augment additional sou
 `Sim/TruckSound/FaultLayers.h`, mixed into her engine voice after her own layers (TruckSound/DITruckSound).
 Worn big ends knock once a turn of her crank, louder with load; a sticking valve taps from the top, worst cold;
 a failed water pump whines with her revs; a slack fan belt squeals as she revs up; a split intake hose hisses; a
-burnt valve puffs in her exhaust's beat. How present each is comes off her parts (`FaultNoises`, Fix/EngineTests.h)
+burnt valve puffs in her exhaust's beat. The soundscape added recorded hints on the same terms (Docs/Sound.md "Engine fault
+hints"): a dribbling injector's knock, a blown gasket's tick, a weak spark's exhaust bangs, a lean carb's spitting and a
+rich mixture's burble. How present each is comes off her parts (`FaultNoises`, Fix/EngineTests.h)
 and reaches every machine with her fix view. On a sound truck every layer is silent and adds nothing at all
 (SimTest `fault_sound_test`: not one sample of her own sounds changes), and every recorded sound is kept as it is
 (`Tools/sound/check_sounds_kept.py` in CI, against `Tools/sound/kept_sounds.sha256`).

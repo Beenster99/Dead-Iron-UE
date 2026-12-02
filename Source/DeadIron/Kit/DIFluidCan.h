@@ -56,6 +56,9 @@ private:
 	UPROPERTY(Replicated)
 	FVector_NetQuantize10 PourTo = FVector::ZeroVector;
 
+	// Time to its next glug while it pours (the soundscape's pour_glug_0..3, Data/Sounds/Workshop).
+	float GlugIn = 0.f;
+
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> Body;
 	UPROPERTY(Transient)

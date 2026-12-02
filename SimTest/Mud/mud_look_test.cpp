@@ -159,7 +159,7 @@ std::vector<FPixel> RenderSide(const FScene& S, double Px = PxCm)
 	const int Wp = int(Len / Px), Hp = int(170 / Px);
 	std::vector<FPixel> Out(size_t(Wp) * Hp);
 	const float4 Plane(0, 0, 1, 0);
-	const float4 Cx(1 / Wid, 0, 0, -(-Wid / 2) / Wid);
+	const float4 Cx(1 / Wid, 0, 0, (-Wid / 2) / Wid);   // (a = dot(Cx, P) - Cx.w: 0 her left side .. 1 her right)
 	const float4 Cy(0, 1 / Len, 0, 0);
 	const float4 Arch(FrontY / Len, -1, RearY / Len, Rad);
 	const float4 Box(Len, Wid, HubZ, 0);
@@ -181,6 +181,44 @@ std::vector<FPixel> RenderSide(const FScene& S, double Px = PxCm)
 			O.Along = Y;
 		}
 	return Out;
+}
+
+// Any face of her (part frame = her design frame, cm): Origin its corner, U and V its two ways (unit) over
+// Wcm x Hcm, looking N; BoxW the part's place on her (custom primitive data 7: 1000 x where, plus her outside).
+std::vector<FPixel> RenderFace(const FScene& S, float3 Origin, float3 U, float3 V, double Wcm, double Hcm, float3 N, double Px, float BoxW,
+	int& Wp, int& Hp)
+{
+	PixelCm() = float(Px);
+	Wp = int(Wcm / Px);
+	Hp = int(Hcm / Px);
+	std::vector<FPixel> Out(size_t(Wp) * Hp);
+	const float4 Plane(0, 0, 1, 0);
+	const float4 Cx(1 / Wid, 0, 0, (-Wid / 2) / Wid);   // (a = dot(Cx, P) - Cx.w: 0 her left side .. 1 her right)
+	const float4 Cy(0, 1 / Len, 0, 0);
+	const float4 Arch(FrontY / Len, -1, RearY / Len, Rad);
+	const float4 Box(Len, Wid, HubZ, BoxW);
+	for (int Yp = 0; Yp < Hp; ++Yp)
+		for (int Xp = 0; Xp < Wp; ++Xp)
+		{
+			const double A = (Xp + 0.5) * Px, B = Hcm - (Yp + 0.5) * Px;
+			const float3 P = Origin + U * float(A) + V * float(B);
+			const float4 Coat(0, 0, 0, 0);
+			FPixel& O = Out[size_t(Yp) * Wp + Xp];
+			O.Mud = MudLook(P, N, N, Plane, Cx, Cy, S.Lo, S.Hi, Coat, 1, float(S.Wet), 0, Arch, Box, 0);
+			O.Bent = N;
+			const float4 T = MudTint(O.Mud);
+			O.Colour = lerp(PaintC, float3(T.x, T.y, T.z), O.Mud.x);
+			O.Height = P.z;
+			O.Along = P.y;
+		}
+	return Out;
+}
+
+double CoverShare(const std::vector<FPixel>& Px)
+{
+	int N = 0;
+	for (const FPixel& P : Px) N += P.Mud.x >= 0.5;
+	return Px.empty() ? 0.0 : double(N) / double(Px.size());
 }
 
 // A picture of the panel lit from up front and above (so relief shows), with her wheels drawn in grey.
@@ -536,6 +574,106 @@ void Wheels()
 }
 } // namespace
 
+// The mud builds up with time (0.11, the person: "it should build and build with time so that you can almost tell
+// how long the vehicle has been in the mud"): her bands' dirt rises slowly (Sim/Wet/BodyWet), and the look shows
+// each step of it, the fine spray first and the globs and caked arches later.
+void BuildsUp()
+{
+	SIMTEST_SECTION("Building up: a little fine spray first, then more and more, the globs and caked arches last");
+	const double Steps[5] = {0.04, 0.12, 0.3, 0.6, 1.0};
+	double Was = -1, Cover[5] = {}, BigShare[5] = {};
+	bool bRising = true;
+	for (int I = 0; I < 5; ++I)
+	{
+		FScene S;
+		const double D = Steps[I];
+		S.Lo = float4(float(D), float(D * 0.85), float(D * 0.45), float(D * 0.15));
+		const std::vector<FPixel> Px = RenderSide(S, 0.5);
+		const int Wp = int(Len / 0.5), Hp = int(170 / 0.5);
+		Cover[I] = CoverShare(Px);
+		int Big = 0, All = 0;
+		for (const FBlob& B : Blobs(Px, Wp, Hp, 0, 170))
+		{
+			++All;
+			if (B.Area >= 8) ++Big;   // 2 cm² and over at half a cm a pixel
+		}
+		BigShare[I] = All ? double(Big) / All : 0.0;
+		std::printf("       dirt %.2f: %.1f%% of her side covered; %.0f%% of its pieces 2 cm2 or more\n", D, 100 * Cover[I], 100 * BigShare[I]);
+		if (Cover[I] <= Was * 1.15) bRising = false;
+		Was = Cover[I];
+		char Name[32];
+		std::snprintf(Name, sizeof Name, "build_%d", I + 1);
+		Save(Name, Px, Wp, Hp, 0.5);
+	}
+	SIMTEST_CHECK(Cover[0] > 0.0 && Cover[0] < 0.01, "a little mud: a few specks, under 1% of her side");
+	SIMTEST_CHECK(bRising, "each step muddier than the last (so how muddy she is says how long she has been in it)");
+	SIMTEST_CHECK(Cover[4] > 5 * Cover[1], "caked is many times a light spray");
+	SIMTEST_CHECK(BigShare[0] < 0.25 && BigShare[0] < BigShare[4], "the first of it is fine spray; the bigger pieces come later");
+}
+
+// Her back (0.11, the person: "the mud splats up the back of the vehicles in large globs not fine spray"):
+// a fine spray, many small specks thinning upward, no globs and no blotches.
+void Back()
+{
+	SIMTEST_SECTION("Her back: a fine spray, no globs, no blotches");
+	FScene S;
+	S.Lo = float4(1.0, 0.85, 0.45, 0.15);
+	S.Hi = float4(0.02, 0, 0, 0);
+	int Wp = 0, Hp = 0;
+	const std::vector<FPixel> Px = RenderFace(S, float3(-Wid / 2, Len, 0), float3(1, 0, 0), float3(0, 0, 1), Wid, 170, float3(0, 1, 0), 0.25, 0, Wp, Hp);
+	Save("back_fresh", Px, Wp, Hp, 0.25);
+	int Biggest = 0, Pieces = 0, Low = 0, High = 0;
+	for (const FBlob& B : Blobs(Px, Wp, Hp, 35, 170))
+	{
+		++Pieces;
+		Biggest = std::max(Biggest, B.Area);
+		if (B.Cy < 70) ++Low;
+		if (B.Cy > 100) ++High;
+	}
+	std::printf("       %d specks on her back above 35 cm (%d below 70 cm, %d above 1 m), the biggest %.2f cm2\n", Pieces, Low, High, Biggest * 0.0625);
+	SIMTEST_CHECK(Pieces > 150, "a spray of mud up her back");
+	SIMTEST_CHECK(Biggest * 0.0625 < 0.6, "all of it fine: no piece over 0.6 cm2 (0.10: blotches tens of cm across)");
+	SIMTEST_CHECK(Low > 2 * High, "thinning upward");
+}
+
+// None in her cab and only a little in her engine bay (0.11, the person: "there should not be mud splatters
+// inside the vehicle and only some in the engine bay").
+void Inside()
+{
+	SIMTEST_SECTION("Where it can reach: none in her cab, a little in her engine bay, her outside as before");
+	FScene S;
+	S.Lo = float4(1.0, 0.85, 0.45, 0.15);
+	S.Hi = float4(0.02, 0, 0, 0);
+	int Wp = 0, Hp = 0;
+	// Her outside, her left side, round the rear arch (as the side pictures).
+	const double Outside = CoverShare(RenderFace(S, float3(-Wid / 2, RearY - 90, 0), float3(0, 1, 0), float3(0, 0, 1), 180, 120, float3(-1, 0, 0), 0.5, 0, Wp, Hp));
+	// Her cab's left wall from inside, looking in toward her middle, from her floor up (62 cm, a Scout's).
+	const double Wall = CoverShare(RenderFace(S, float3(-Wid / 2 + 3, 150, 62), float3(0, 1, 0), float3(0, 0, 1), 200, 100, float3(1, 0, 0), 0.5, 0, Wp, Hp));
+	// Her cab floor, 62 cm up, looking up.
+	const double Floor = CoverShare(RenderFace(S, float3(-70, 120, 62), float3(1, 0, 0), float3(0, 1, 0), 140, 200, float3(0, 0, 1), 0.5, 0, Wp, Hp));
+	// A seat's side looking out toward her side, 45 cm in from it.
+	const double Seat = CoverShare(RenderFace(S, float3(-Wid / 2 + 45, 160, 62), float3(0, 1, 0), float3(0, 0, 1), 60, 60, float3(-1, 0, 0), 0.5, 0, Wp, Hp));
+	// Her dash, looking back along her toward her middle, from her floor up.
+	const double Dash = CoverShare(RenderFace(S, float3(-80, 140, 62), float3(1, 0, 0), float3(0, 0, 1), 160, 80, float3(0, 1, 0), 0.5, 0, Wp, Hp));
+	// Her cab's fittings (custom primitive data 7: 1000), even on a face that looks out.
+	const double Fitting = CoverShare(RenderFace(S, float3(-Wid / 2, RearY - 90, 0), float3(0, 1, 0), float3(0, 0, 1), 180, 120, float3(-1, 0, 0), 0.5, 1000, Wp, Hp));
+	// Her engine bay (2000), the same face.
+	const double Bay = CoverShare(RenderFace(S, float3(-Wid / 2, RearY - 90, 0), float3(0, 1, 0), float3(0, 0, 1), 180, 120, float3(-1, 0, 0), 0.5, 2000, Wp, Hp));
+	// The front of her rear mudguard, looking forward toward her middle but right by the wheel, low down.
+	const double Guard = CoverShare(RenderFace(S, float3(-Wid / 2, RearY - Rad * 1.15, 0), float3(1, 0, 0), float3(0, 0, 1), 40, HubZ, float3(0, -1, 0), 0.5, 0, Wp, Hp));
+	// A sill's top, on her very edge, low.
+	const double Sill = CoverShare(RenderFace(S, float3(-Wid / 2, 140, 30), float3(1, 0, 0), float3(0, 1, 0), 8, 140, float3(0, 0, 1), 0.5, 0, Wp, Hp));
+	std::printf("       covered: her outside %.1f%%; inside her cab: wall %.2f%%, floor %.2f%%, seat side %.2f%%, dash %.2f%%, fittings %.2f%%;\n"
+		"       her engine bay %.1f%%; the front of her rear mudguard %.1f%%; a sill's top %.1f%%\n",
+		100 * Outside, 100 * Wall, 100 * Floor, 100 * Seat, 100 * Dash, 100 * Fitting, 100 * Bay, 100 * Guard, 100 * Sill);
+	SIMTEST_CHECK(Outside > 0.1, "her outside muddy round the arch");
+	SIMTEST_CHECK(Wall == 0 && Floor == 0 && Dash == 0 && Fitting == 0, "none on her cab's walls, floor, dash or fittings");
+	SIMTEST_CHECK(Seat == 0, "nor on a seat");
+	SIMTEST_CHECK(Bay > 0.0 && Bay < 0.35 * Outside, "a little in her engine bay");
+	SIMTEST_CHECK(Guard > 0.2, "but a mudguard's face by the wheel packs with it, whichever way it looks");
+	SIMTEST_CHECK(Sill > 0.02, "and a sill's top gets some");
+}
+
 // The pressure washer: where the coat's A says her band mud is washed off, it is gone (0.8.0 / 0.9.0: the jet on
 // her body took nothing off it, as her band mud is drawn from her bands and nothing else).
 void Washed()
@@ -583,5 +721,8 @@ int main()
 	Muddy();
 	Wheels();
 	Washed();
+	BuildsUp();
+	Back();
+	Inside();
 	return SimTest::Finish("mud_look_test");
 }
