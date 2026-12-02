@@ -59,6 +59,7 @@ FGroundViewResult JudgeGroundView(const FEstateGround& G, const FGroundViewCamer
 	Stride = std::max(1, Stride);
 	const double Wet = WetScale > 0.2 ? WetScale : 1.0;
 	double Sum[3] = {0, 0, 0};
+	double HoleSum[2] = {0, 0};
 	for (int Py = Stride / 2; Py < Cam.H; Py += Stride)
 		for (int Px = Stride / 2; Px < Cam.W; Px += Stride)
 		{
@@ -76,6 +77,9 @@ FGroundViewResult JudgeGroundView(const FEstateGround& G, const FGroundViewCamer
 			if (Seen > std::max(Want * 1.5, Want + 300.0))
 			{
 				++Out.Holes;
+				HoleSum[0] += Cam.O[0] + D[0] * Want;
+				HoleSum[1] += Cam.O[2] + D[2] * Want;
+				Out.HoleNear = Out.Holes == 1 ? Want : std::min(Out.HoleNear, Want);
 				if (HoleMask) (*HoleMask)[P] = 1;
 				continue;
 			}
@@ -89,6 +93,8 @@ FGroundViewResult JudgeGroundView(const FEstateGround& G, const FGroundViewCamer
 			}
 			if (0.2126 * C[0] + 0.7152 * C[1] + 0.0722 * C[2] < GroundView::DarkLum) ++Out.Dark;
 		}
+	if (Out.Holes > 0)
+		for (int K = 0; K < 2; ++K) Out.HoleAt[K] = HoleSum[K] / Out.Holes;
 	if (Out.Ground > 0)
 		for (int K = 0; K < 3; ++K) Out.Mean[K] = Sum[K] / Out.Ground;
 	return Out;
@@ -104,8 +110,8 @@ std::string FGroundViewResult::Verdict(bool bColour) const
 	}
 	if (Holes > Valid * GroundView::MaxHoleShare)
 	{
-		std::snprintf(B, sizeof B, "%d of %d pixels see through the ground (holes: %.2f%%, at most %.1f%%)", Holes, Valid,
-			100.0 * Holes / Valid, 100.0 * GroundView::MaxHoleShare);
+		std::snprintf(B, sizeof B, "%d of %d pixels see through the ground (holes: %.2f%%, at most %.1f%%), round sim (%.0f, %.0f), the nearest %.0f m off",
+			Holes, Valid, 100.0 * Holes / Valid, 100.0 * GroundView::MaxHoleShare, HoleAt[0], HoleAt[1], HoleNear);
 		return B;
 	}
 	if (!bColour) return std::string();

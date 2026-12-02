@@ -25,6 +25,7 @@ di_sim_test(ground_mesher_test ground_mesher_test.cpp
 # seen through the ground, and a dark or orange ground, fail it.
 di_sim_test(ground_view_test ground_view_test.cpp
   ${DI_SIM}/Map/GroundView.cpp
+  ${DI_SIM}/Map/GroundMesher.cpp
   ${DI_SIM}/Map/EstateGround.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
 

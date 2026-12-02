@@ -49,6 +49,10 @@ struct FGroundViewResult
 	int Ground = 0;		 // drawn where the ground is (their colours judged)
 	int Dark = 0;		 // of those, near black (under 2.5% bright, after WetScale)
 	double Mean[3] = {0, 0, 0};   // the ground pixels' mean base colour (linear, after WetScale)
+	// Where the holes are: the mean (sim x, z) of the ground their rays should have met, and the nearest of
+	// those (m from the camera), so a FAILED line says where to look (0 with no holes).
+	double HoleAt[2] = {0, 0};
+	double HoleNear = 0;
 	double Lum() const { return 0.2126 * Mean[0] + 0.7152 * Mean[1] + 0.0722 * Mean[2]; }
 	// Empty when the view is right, else why not (for the test's FAILED line).
 	std::string Verdict(bool bColour) const;

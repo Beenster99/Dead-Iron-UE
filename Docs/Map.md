@@ -224,7 +224,13 @@ and looks round in eight directions, 6 degrees down, taking each view's scene de
   darkening (`MPC_Weather` Wetness): on average 6% to 30% bright, at most 10% near black (under 2.5%), red at
   most 1.35 x green.
 
-It logs `[DeadIron] groundview` lines (rays, holes, mean colour) and `DI TEST PASS/FAILED groundview:<map>:<heading>`,
+Each picture is taken twice and the first thrown away, with no rendering state kept between pictures: a
+view's first picture after the camera turns can leave out ground the last heading saw hidden behind a hill
+(occlusion culling's lag), holes that aren't (0.11.0 b19's Baked:135). SimTest `ground_view_test` also draws
+the Baked level's ground as `ADIBakedGround` builds it (chunks at their steps, bridge cells and decks) from the
+estate's start and looks round as the game does: at most 3 hole pixels a heading (crests drawn coarser).
+
+It logs `[DeadIron] groundview` lines (rays, holes and where they are, mean colour) and `DI TEST PASS/FAILED groundview:<map>:<heading>`,
 then `DI TEST PASS groundview`, and saves each view (base colour, holes magenta) in `Saved/GroundView`.
 
 Bakes: `Tools/mapbaker/check_pack_ground.py` runs in every bake after the ground is shaped (no missing or

@@ -65,16 +65,19 @@ bool ADIGroundViewTest::Look(int32 Index)
 	Lens->SetWorldLocationAndRotation(Eye, Rot);
 	TArray<FLinearColor> Depth, Colour;
 	const FReadSurfaceDataFlags Raw(RCM_MinMax, CubeFace_MAX);
-	Lens->CaptureSource = ESceneCaptureSource::SCS_SceneDepth;
-	Lens->TextureTarget = DepthTarget;
-	Lens->CaptureScene();
-	FlushRenderingCommands();
-	DepthTarget->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Depth, Raw);
-	Lens->CaptureSource = ESceneCaptureSource::SCS_BaseColor;
-	Lens->TextureTarget = ColourTarget;
-	Lens->CaptureScene();
-	FlushRenderingCommands();
-	ColourTarget->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Colour, Raw);
+	// Each picture taken twice, the first thrown away: a view's first picture after the camera turns can leave
+	// out ground the last heading saw hidden behind a hill (occlusion culling's one-frame lag: holes that are
+	// no holes, 0.11.0 b19's Baked:135, where the sim drawing every chunk as the game builds it finds none).
+	auto Take = [&](ESceneCaptureSource Source, UTextureRenderTarget2D* Target, TArray<FLinearColor>& Out) {
+		Lens->CaptureSource = Source;
+		Lens->TextureTarget = Target;
+		Lens->CaptureScene();
+		Lens->CaptureScene();
+		FlushRenderingCommands();
+		Target->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Out, Raw);
+	};
+	Take(ESceneCaptureSource::SCS_SceneDepth, DepthTarget, Depth);
+	Take(ESceneCaptureSource::SCS_BaseColor, ColourTarget, Colour);
 	const FString Step = FString::Printf(TEXT("groundview:%s:%d"), *MapName, int32(45 * Index));
 	if (Depth.Num() != PicW * PicH || Colour.Num() != PicW * PicH)
 	{
@@ -111,8 +114,8 @@ bool ADIGroundViewTest::Look(int32 Index)
 	const double Wet = WetScale();
 	const DeadIronSim::FGroundViewResult R = DeadIronSim::JudgeGroundView(*G, Cam, DepthM.GetData(), Rgb.GetData(), 2, Wet, &Holes);
 	UE_LOG(LogDeadIron, Display,
-		TEXT("[DeadIron] groundview %s: %d of %d rays meet the ground, %d see through it, %d drawn on it; its colour %.3f %.3f %.3f (%.1f%% bright, wet scale %.2f), %d near black"),
-		*Step, R.Valid, R.Rays, R.Holes, R.Ground, R.Mean[0], R.Mean[1], R.Mean[2], 100.0 * R.Lum(), Wet, R.Dark);
+		TEXT("[DeadIron] groundview %s: %d of %d rays meet the ground, %d see through it (round sim %.0f, %.0f, the nearest %.0f m off), %d drawn on it; its colour %.3f %.3f %.3f (%.1f%% bright, wet scale %.2f), %d near black"),
+		*Step, R.Valid, R.Rays, R.Holes, R.HoleAt[0], R.HoleAt[1], R.HoleNear, R.Ground, R.Mean[0], R.Mean[1], R.Mean[2], 100.0 * R.Lum(), Wet, R.Dark);
 	// The picture: the base colour as seen, the holes magenta.
 	TArray<FColor> Px;
 	Px.SetNumUninitialized(PicW * PicH);
@@ -180,7 +183,9 @@ void ADIGroundViewTest::Tick(float DeltaSeconds)
 		Lens->FOVAngle = Fov;
 		Lens->bCaptureEveryFrame = false;
 		Lens->bCaptureOnMovement = false;
-		Lens->bAlwaysPersistRenderingState = true;
+		// No rendering state kept between pictures: without it nothing is occlusion culled by what an earlier
+		// picture saw (the depth and base colour need no history).
+		Lens->bAlwaysPersistRenderingState = false;
 		Lens->RegisterComponent();
 		return;
 	}
