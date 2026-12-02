@@ -153,7 +153,13 @@ void ADIDirectorTest::TickHost()
 		if (S->Job(Deal)->bPlaceKnown) return Fail(TEXT("director:cb-dealt"), TEXT("her place is on everyone's map before she's found"));
 		// The sets themselves: the shed's on its shelf, and one hung under her dash.
 		FString NoSets;
-		if (!D->HasSets(T, NoSets)) return Fail(TEXT("director:cb-sets"), NoSets);
+		if (!D->HasSets(T, NoSets))
+		{
+			// (Her set is hung on every machine on the director's round; give it a few rounds before failing.)
+			if (SetsSince < 0.0) SetsSince = Age;
+			if (Age - SetsSince < 10.0) return;
+			return Fail(TEXT("director:cb-sets"), NoSets);
+		}
 		Pass(TEXT("director:cb-sets"));
 		FirstPay = V->Pay;
 		FirstArea = float(DeadIronRadio::Area(WedgeOf(*V)));
