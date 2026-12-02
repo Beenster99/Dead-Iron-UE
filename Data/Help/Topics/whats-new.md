@@ -19,7 +19,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Leaks look wet**: puddles and drips have their own wet look, with a rainbow sheen on diesel.
 - **Tooltips say what comes first**, for example "Remove the left and right headlamps first".
 - **The sump plug drains her**: undo it and the oil runs out.
-- **Things stay on the shelves**: a thing you put on a shelf is set square to the rack and clear of its uprights. A can put down askew near an upright used to be thrown out onto the floor ([[carrying]]).
+- **Things stay on the shelves**: a thing you put on a shelf is set square to the rack, clear of its uprights, and stays exactly where you put it. A can put on a shelf used to be thrown out onto the floor ([[carrying]]).
 
 ## 0.10.0
 
