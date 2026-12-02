@@ -45,7 +45,7 @@ LeakSpec::LeakSpec()
 	// Coolant: water with green antifreeze, see-through, spreads thin and dries in the hour.
 	Fluids[int(EFluid::Coolant)] = {{0.14, 0.55, 0.12}, 0.50, 0.03, 3.0, 0.002, 0.0025, 0.45, 0.0};
 	// Diesel on a floor: a dark wet stain with a rainbow film over it; dries slowly.
-	Fluids[int(EFluid::Fuel)] = {{0.045, 0.036, 0.020}, 0.62, 0.025, 2.0, 0.0015, 0.0012, 0.60, 1.0};
+	Fluids[int(EFluid::Fuel)] = {{0.045, 0.036, 0.020}, 0.62, 0.06, 2.0, 0.0015, 0.0012, 0.60, 1.0};
 	// Plain water: barely there but for the wet shine.
 	Fluids[int(EFluid::Water)] = {{0.30, 0.32, 0.34}, 0.30, 0.02, 3.0, 0.002, 0.003, 0.75, 0.0};
 }
