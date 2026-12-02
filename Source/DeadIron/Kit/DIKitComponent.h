@@ -118,6 +118,10 @@ public:
 	void SetPrompt(const FString& S);
 	// What is drawn in their hand (the tests look at it).
 	const UStaticMeshComponent* InHandMesh() const { return Shown; }
+	// The tool seen from your own eyes moved from its usual place (Sim/Avatar/ToolGrip ToolView): turned
+	// by Turn about its grip and shifted by Nudge, both in the view's frame (cm). The workshop's hands use it
+	// to keep a gun out of the way while a part is held up to work on, pointing where the jet goes.
+	void SetViewPose(const FQuat& Turn, const FVector& Nudge);
 	// The penetrating oil can squirting (left mouse held with it in hand): on every machine, and what this
 	// machine shows of it (Kit/DIOilSquirt: drops in the air, its sound).
 	bool Squirting() const;
@@ -164,6 +168,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Shown;
 	FName ShownKind;
+	FQuat ViewTurn = FQuat::Identity;
+	FVector ViewNudge = FVector::ZeroVector;
+	FTransform ViewPlace(FName K) const;
 	uint64 WorkTakenFrame = 0;
 	FName WorkTakenBy;
 	void ShowHands();

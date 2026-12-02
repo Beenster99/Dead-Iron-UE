@@ -538,10 +538,11 @@ if (wOn > 0.0)
     // Bright, matt, toothy steel, its grain sparkling a little where the grit cut cleanest (the clip).
     col = lerp(col, BareColor.rgb * (0.82 + 0.36 * grainT), bareHere);
     col = lerp(col, float3(0.18, 0.07, 0.03), pits);
-    // (Blasted steel: Sim/Workshop/Finish.h BareLook, a dull toothy grey. Fully metallic it drew black
-    // where the shed had little to reflect, 0.7.1. SimTest/Workshop checks these match.)
+    // (Blasted steel: Sim/Workshop/Finish.h BareLook, a light, dull toothy grey. Fully metallic it drew
+    // black where the shed had little to reflect, 0.7.1; at 0.7 still a dark grey-brown, build 21. SimTest/
+    // Workshop checks these match.)
     rough = lerp(rough, 0.6, bareHere);
-    metal = lerp(metal, 0.7, bareHere);
+    metal = lerp(metal, 0.4, bareHere);
     rough = lerp(rough, 0.92, pits);
     metal = lerp(metal, 0.0, pits);
     // Primer and paint build pass by pass: a first light pass a speckled mist with what's under showing
@@ -579,9 +580,11 @@ if (GltfMap > 2.5) G = float3(-U.x, U.z, -U.y);
 float3 D = float3(-(G.x + Pivot.x), G.y + Pivot.y, -(G.z + Pivot.z));
 float upN = normalize(Nl).z;
 float rf = R.RustDrawn(D, Box01.x, Box01.y, Box23.x, Box23.y, upN);
-// (Old paint and its rust where nothing has been done; bare steel shows only its flash rust.)
+// (Old paint and its rust where nothing has been done; bare steel shows only its flash rust, once the
+// whole part is bare (Bare): BloomCut is the part's rust as a whole, which stays as it was until a blast
+// finishes, so steel just blasted mid-job drew the old rust over it, dark brown: build 21's pictures.)
 float oldHere = saturate(1.0 - bareHere - primedHere - paintedHere);
-float bloom = R.Bloom(rf, BloomCut, fine) * saturate(oldHere + bareHere);
+float bloom = R.Bloom(rf, BloomCut, fine) * saturate(oldHere + bareHere * Bare);
 float thick = R.Thick(rf, ThickCut) * oldHere;
 float3 rustC = lerp(lerp(float3(0.20, 0.075, 0.03), float3(0.42, 0.17, 0.06), fine), rustT, 0.85);
 bloom = saturate(bloom * (0.6 + 0.8 * rustHt));

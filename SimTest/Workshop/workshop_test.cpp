@@ -338,6 +338,7 @@ void FinishTests()
 	SIMTEST_NEAR(L.Metallic, BareLook::Metallic, 1e-9, "metal");
 	// (0.7.1: blasted steel drew black. It must show grey however little the shed gives it to reflect.)
 	SIMTEST_CHECK(L.Metallic < 0.9 && BareLook::DiffuseFloor() >= 0.12, "never near-black: some of its light is scattered, not all reflection");
+	SIMTEST_CHECK(BareLook::DiffuseFloor() >= 0.3, "a light grey, as the clip's blasted casting, not a dark grey-brown (build 21)");
 	SIMTEST_CHECK(L.Roughness >= 0.55, "a dull blasted tooth, not a mirror");
 	{
 		// The work map's bare steel in M_DIVehiclePaint uses the same numbers.
@@ -347,6 +348,8 @@ void FinishTests()
 		std::snprintf(Rough, sizeof(Rough), "rough = lerp(rough, %.1f, bareHere);", BareLook::Roughness);
 		std::snprintf(Metal, sizeof(Metal), "metal = lerp(metal, %.1f, bareHere);", BareLook::Metallic);
 		SIMTEST_CHECK(Py.find(Rough) != std::string::npos && Py.find(Metal) != std::string::npos, "the material's blasted areas are drawn the same (Tools/ue_build_workshop.py)");
+		SIMTEST_CHECK(Py.find("R.Bloom(rf, BloomCut, fine) * saturate(oldHere + bareHere * Bare)") != std::string::npos,
+			"steel just blasted mid-job shows no old rust over it: only flash rust once the whole part is bare");
 	}
 	PartFinish Flash = F;
 	Weather(Flash, 3600, FinishTuning());
@@ -1026,6 +1029,20 @@ void HoldTests()
 	SIMTEST_NEAR(DragYaw(10, 80), 40.0, 1e-9, "turned further, it comes round with you");
 	SIMTEST_NEAR(DragYaw(170, -150), 170.0, 1e-9, "across the back of the compass too (40 degrees off)");
 	SIMTEST_NEAR(DragYaw(170, -100), 220.0, 1e-9, "and past it");
+	// The work cursor: the mouse moves the spray over the part, the view staying on it.
+	double LY = 0, LP = 0;
+	CursorLimits(FrameFov(90, 1), 16.0 / 9.0, LY, LP);
+	const double HalfV = std::atan(std::tan(FrameFov(90, 1) * 0.5 * Pi / 180.0) * 9.0 / 16.0) * 180.0 / Pi;
+	SIMTEST_CHECK(LY > 20.0 && LY < FrameFov(90, 1) * 0.5 && LP > 12.0 && LP < HalfV, "the cursor goes most of the way to the screen's edges, never off it");
+	double CY = 0, CP = 0, OY = 0, OP = 0;
+	MoveCursor(CY, CP, 10, -5, LY, LP, OY, OP);
+	SIMTEST_CHECK(CY == 10 && CP == -5 && OY == 0 && OP == 0, "within the screen the mouse moves the cursor, not the view");
+	MoveCursor(CY, CP, LY, 0, LY, LP, OY, OP);
+	SIMTEST_NEAR(CY, LY, 1e-9, "pushed to the edge it stops there");
+	SIMTEST_NEAR(OY, 10.0, 1e-9, "and what goes past turns the view");
+	SIMTEST_CHECK(ViewPitch(80) < 0 && ViewPitch(80) > -10 && ViewPitch(MinDist) < ViewPitch(MaxDist), "the view settles a little down, onto the part's middle");
+	SIMTEST_CHECK(CursorRate * 400 > 30 && CursorRate * 400 < 80, "a comfortable sweep of the mouse crosses the part");
+	SIMTEST_CHECK(GunAside > 0 && GunDown > 0 && GunFollow > 0 && GunFollow <= 1, "the gun moved down and right, out of the way, pointing where the jet goes");
 	Quat Many = Q;
 	for (int I = 0; I < 5000; ++I) Many = Turned(Many, 3.7, -2.1);
 	SIMTEST_NEAR(Many.x * Many.x + Many.y * Many.y + Many.z * Many.z + Many.w * Many.w, 1.0, 1e-9, "turned a long while, it stays the same shape");
