@@ -110,7 +110,11 @@ private:
 	// The screenshots (-DIBlasterShots): where, which taken.
 	FString ShotDir;
 	TSet<FString> ShotsTaken;
-	void Shot(const TCHAR* Name);
+	bool Shot(const TCHAR* Name, bool bAim = false);   // true once taken (or not taking shots)
+	// A still of the wing just finished, square on, a moment after the job (true once taken).
+	bool Still(const TCHAR* Name);
+	double StillWait = 0.0;
+	TMap<FString, int32> Aimed;   // (still shots: frames since the view was turned to the wing)
 	// Mid-job shots: the jet on the wing, the job part done (Share of it on the map).
 	void ShotMidway(const TCHAR* Name, double Share);
 };
