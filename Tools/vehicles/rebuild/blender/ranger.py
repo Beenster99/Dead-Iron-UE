@@ -73,15 +73,11 @@ def build_roof():
     # Pressed ribs (flat-topped, sloped sides) along the top: clear of the hatch.
     for x in (-0.90, 0.24, 0.72):
         P.prism([(x - 0.03, 2.719), (x - 0.02, 2.7315), (x + 0.02, 2.7315), (x + 0.03, 2.719)], "z", -0.02, 1.17, "paint", 0.0)
-        for z in (-0.02, 1.17):
-            pass
     # Drip gutters: an L channel along each side, bolted through to the cab rail at the roof's bolts.
     for s in (1, -1):
         P.box((s * 1.10, 2.60, -0.17), (s * 1.13, 2.604, 1.39), "paint", 0.0008)
         P.box((s * 1.126, 2.604, -0.17), (s * 1.13, 2.64, 1.39), "paint", 0.0008)
         P.box((s * 1.10, 2.604, -0.17), (s * 1.104, 2.62, 1.39), "paint", 0.0008)
-        for z in (-0.12, 0.30, 0.6 + 0.6, 0.0 + 0.6, 0.90):
-            pass
         for b in T.bolts("roof"):
             if b.x * s > 0:
                 P.bolt((s * 1.113, 2.604, b.z), (0, 1, 0), "paint", s=0.012, h=0.005, stud=0.003)
@@ -176,8 +172,7 @@ def build_cab_back():
     P.box((-1.098, 2.627, z0), (1.098, 2.63, z1), "paint", 0.0)
     # Pressed ribs below the window.
     for y in (1.45, 1.75):
-        P.prism([(-0.95, y - 0.02), (-0.94, y - 0.012), (0.94, y - 0.012), (0.95, y - 0.02)], "z", z0 - 0.0035, z0 + 0.001, "paint", 0.0) if False else \
-            P.hull([(xx, yy, z0) for xx in (-0.95, 0.95) for yy in (y - 0.02, y + 0.02)] + [(xx, yy, z0 - 0.0035) for xx in (-0.93, 0.93) for yy in (y - 0.011, y + 0.011)], "paint", 0.0)
+        P.hull([(xx, yy, z0) for xx in (-0.95, 0.95) for yy in (y - 0.02, y + 0.02)] + [(xx, yy, z0 - 0.0035) for xx in (-0.93, 0.93) for yy in (y - 0.011, y + 0.011)], "paint", 0.0)
     # Glazing strip all round the window (black), the glass in it.
     P.box((-0.5, 2.03, -0.148), (0.5, 2.055, -0.095), "black_metal", 0.002)
     P.box((-0.5, 2.445, -0.148), (0.5, 2.47, -0.095), "black_metal", 0.002)
@@ -185,11 +180,11 @@ def build_cab_back():
         P.box((s * 0.455, 2.055, -0.148), (s * 0.5, 2.445, -0.095), "black_metal", 0.002)
     P.box((-0.46, 2.05, -0.124), (0.46, 2.45, -0.120), "glass", 0.0005)
     # Rubber seal in the black channel, lipped over the glass both sides.
-    for z0 in (-0.131, -0.120):
-        P.box((-0.455, 2.055, z0), (0.455, 2.065, z0 + 0.007), "rubber", 0.001)
-        P.box((-0.455, 2.435, z0), (0.455, 2.445, z0 + 0.007), "rubber", 0.001)
+    for zr in (-0.131, -0.120):
+        P.box((-0.455, 2.055, zr), (0.455, 2.065, zr + 0.007), "rubber", 0.001)
+        P.box((-0.455, 2.435, zr), (0.455, 2.445, zr + 0.007), "rubber", 0.001)
         for x in (-0.455, 0.445):
-            P.box((x, 2.065, z0), (x + 0.01, 2.435, z0 + 0.007), "rubber", 0.001)
+            P.box((x, 2.065, zr), (x + 0.01, 2.435, zr + 0.007), "rubber", 0.001)
     # Rivets round the outer edge (back face).
     P.rivets((-1.07, 1.15, z0), (1.07, 1.15, z0), 0.09, (0, 0, -1), "paint", r=0.0038)
     P.rivets((-1.07, 2.60, z0), (1.07, 2.60, z0), 0.09, (0, 0, -1), "paint", r=0.0038)
@@ -498,12 +493,9 @@ def build_bonnet_side(P, s):
 # ---------------------------------------------------------------------------------------------------------
 def build_grille():
     P = T.part("grille")
-    out = [(-0.5, 0.98), (-0.5, 1.75), (-0.3, 1.88), (0.3, 1.88), (0.5, 1.75), (0.5, 0.98)]
-    inner = [(-0.43, 1.07), (-0.43, 1.75), (0.43, 1.75), (0.43, 1.07)]
     # Frame: the outline less the opening, as four flat members (front face 13 cm deep box).
     P.prism([(-0.5, 0.98), (0.5, 0.98), (0.5, 1.07), (-0.5, 1.07)], "z", 2.96, 3.09, "paint", 0.002)
-    P.prism([(-0.5, 1.75), (-0.3, 1.88), (0.3, 1.88), (0.5, 1.75), (0.5, 1.75), (-0.5, 1.75)][:4] + [(0.5, 1.75), (-0.5, 1.75)], "z", 2.96, 3.09, "paint", 0.002, convex=True) if False else \
-        P.prism([(-0.5, 1.75), (0.5, 1.75), (0.3, 1.88), (-0.3, 1.88)], "z", 2.96, 3.09, "paint", 0.002, convex=True)
+    P.prism([(-0.5, 1.75), (0.5, 1.75), (0.3, 1.88), (-0.3, 1.88)], "z", 2.96, 3.09, "paint", 0.002, convex=True)
     for s in (1, -1):
         P.box((s * 0.43, 1.07, 2.96), (s * 0.5, 1.75, 3.09), "paint", 0.002)
     # Mesh behind the bars.
@@ -529,7 +521,6 @@ def build_grille():
     P.box((-0.46, 0.975, 3.024), (0.46, 0.98, 3.06), "paint", 0.001)
     for s in (1, -1):
         P.box((s * 0.456, 0.725, 3.024), (s * 0.46, 0.975, 3.06), "paint", 0.001)
-    P.rivets((-0.42, 0.85, 3.024), (0.42, 0.85, 3.024), 0.07, (0, 0, -1), "paint", r=0.0035) if False else None
     # Bolts at the old bolts (on the frame face).
     for b in T.bolts("grille"):
         P.bolt((b.x, b.y, 3.09), (0, 0, 1), "paint", s=0.012, h=0.005, stud=0.003)
@@ -650,9 +641,6 @@ def build_bumper():
         P.weld((s * 1.08, 0.735, 3.37), (s * 1.08, 0.945, 3.37), "paint", w=0.006, h=0.0025, n=(s, 0, 1))
     # Top tread plate.
     P.box((-1.12, 0.95, 3.25), (1.12, 0.965, 3.36), "paint", 0.0015)
-    for k in range(22):
-        x = -1.05 + k * 0.1
-        P.box((x - 0.02, 0.965, 3.27), (x + 0.02, 0.9665, 3.34), "paint", 0.0) if False else None
     # Dumb-iron uprights, with a gusset welded each side.
     for s in (1, -1):
         x0, x1 = sorted((s * 0.47, s * 0.57))
@@ -684,11 +672,11 @@ def build_mirror(P, s):
         P.box((X(1.325) if s > 0 else X(1.355), y - 0.015, 1.335), (X(1.355) if s > 0 else X(1.325), y + 0.015, 1.365), "paint_frame", 0.002)
     # Arms: square bar from the clamps to the head, and a brace.
     for y in (2.116, 2.424):
-        P.beam((X(1.114), y, 1.35), (X(1.345), y, 1.35), 0.022, 0.022, "paint_frame", up=(0, 1, 0), bevel=0.002)
+        P.beam((X(1.10), y, 1.35), (X(1.345), y, 1.35), 0.022, 0.022, "paint_frame", up=(0, 1, 0), bevel=0.002)
     P.beam((X(1.162), 2.136, 1.35), (X(1.315), 2.423, 1.35), 0.016, 0.016, "paint_frame", up=(0, 0, 1), bevel=0.0015)
     # Clamp blocks on the cab's stubs, with their bolts.
     for (yc) in (2.116, 2.423):
-        P.box((X(1.098) if s > 0 else X(1.106), yc - 0.035, 1.325), (X(1.106) if s > 0 else X(1.098), yc + 0.035, 1.375), "black_metal", 0.0015)
+        P.box((X(1.085) if s > 0 else X(1.106), yc - 0.035, 1.325), (X(1.106) if s > 0 else X(1.085), yc + 0.035, 1.375), "black_metal", 0.0015)
     for b in T.bolts(P.id):
         P.bolt((X(1.106), b.y, b.z), (s, 0, 0), "black_metal", s=0.010, h=0.004, stud=0, washer=False)
 
@@ -913,6 +901,9 @@ def step_tread(P, s, xa, xb, y0, y1, z0, z1):
                 pts += [(cx + du, y1, cz + dv)]
             pts2 = [(x, y1 + 0.0018, z) for (x, _, z) in ((p[0] * 0.8 + cx * 0.2, 0, p[2] * 0.8 + cz * 0.2) for p in pts)]
             P.hull(pts + pts2, "raw_steel", 0.0)
+    for z in (0.37, 0.83):          # bearers under the tread, on the hangers and brackets
+        if z0 < z < z1:
+            P.box((a + t, y0, z - 0.015), (b - t, y1 - t, z + 0.015), "raw_steel", 0.001)
     for z in (z0 + 0.06, z1 - 0.06):
         for x in (a + 0.04, b - 0.04):
             P.bolt((x, y1, z), (0, 1, 0), "raw_steel", s=0.010, h=0.003, stud=0, washer=False)

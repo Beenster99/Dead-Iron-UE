@@ -28,7 +28,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 7000,
- "triangles": 248830,
+ "triangles": 249006,
  "zFighting": {
   "found": 24,
   "foundArea": 0.17845,
@@ -2643,7 +2643,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 23220,
+   "triangles": 23396,
    "pivot": [
     0,
     0,
@@ -3809,7 +3809,7 @@
    ],
    "bounds": {
     "min": [
-     1.098,
+     1.085,
      2.056,
      1.324
     ],
@@ -3923,7 +3923,7 @@
      1.324
     ],
     "max": [
-     -1.098,
+     -1.085,
      2.483,
      1.375
     ]

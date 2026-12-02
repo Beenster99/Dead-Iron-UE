@@ -184,5 +184,57 @@
    "why": "detail (the person, 2 Dec 17:49): chrome tail lamp housings"
   }
  ],
- "floating": []
+ "floating": [
+  {
+   "parts": [
+    "upg_airHorns",
+    "upg_bullbar",
+    "upg_cableLong",
+    "upg_crawlerBox",
+    "upg_exhaustBrake",
+    "upg_floodLamps",
+    "upg_jerryRack",
+    "upg_longRangeTank",
+    "upg_oilCooler",
+    "upg_overdrive",
+    "upg_partsDavit",
+    "upg_plankMounts",
+    "upg_rearWinch",
+    "upg_roofLampBar",
+    "upg_roofRack",
+    "upg_ropeSynthetic",
+    "upg_secondBattery",
+    "upg_spotLamps",
+    "upg_spotlightRing",
+    "upg_stabiliserLegs",
+    "upg_stackExhaust",
+    "upg_twinRears",
+    "upg_tyreChains",
+    "upg_winchElectric",
+    "upg_winchHeavy",
+    "upg_winchUprated",
+    "upg_wirelessSet",
+    "upg_workLamps"
+   ],
+   "why": "Upgrades with no bracket yet (roof bars, winches, lamps, racks and kits). Carried over unchanged from the old Ranger; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2 of the Ranger rebuild. The shared kit_upgrades.py brackets go on in round 2."
+  },
+  {
+   "parts": [
+    "charging",
+    "damper1",
+    "fixed",
+    "fixtures",
+    "glow0",
+    "glow1",
+    "glow2",
+    "glow3",
+    "glow4",
+    "reliefValve",
+    "shell",
+    "wheel1",
+    "wheel3"
+   ],
+   "why": "Chassis, running gear, wheels and engine-bay pieces (glow plugs, relief valve, charging, engine mounts, steering column, the exhaust stack, fixtures' small pieces). Carried over unchanged from the old Ranger; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2 of the Ranger rebuild."
+  }
+ ]
 }

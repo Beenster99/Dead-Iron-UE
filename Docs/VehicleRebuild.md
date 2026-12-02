@@ -122,6 +122,15 @@ each gets the bracket it needs. A rebuilt truck must have none.
   a moved pivot, a changed tag, a heavier part, a lost part and a reshaped door fail; a rectangular mirror
   passes; a box 3 cm off a plate hangs in the air, 2 mm off or set inside does not.
 - `.github/workflows/vehicle_rebuild.yml`: runs both on every pull request.
+- `Tools/vehicles/rebuild/blender/kit_vehicle.py`: the truck helpers every `blender/<kind>.py` shares (old parts,
+  pivots, tags with `addSurfaces`, mirrored builds, carrying an old mesh over, finishing and export, `--only`).
+- `Tools/vehicles/rebuild/blender/ranger.py`: the Tarbert Ranger. Body and cab (roof with its crew hatch, cab
+  sides, back, doors, windscreen and panes, scuttle with flap vents and washer jets, bonnet top and louvred
+  sides, grille, headlamps, wings, inner wings, bumper, mirrors, drop-sides, tailgate, headboard, rear
+  wings) and, in `fixed`, the seats, ribbed mats, chequer-plate steps and tail lamps. Chrome bezels, handles
+  and badge, rubber seals on every pane. `python3 .../ranger.py [--only a,b] && python3 .../finish_vehicle.py
+  ranger`; its changes.json says what grew and why. Still the old meshes: chassis, wheels, running gear,
+  engine bay, upgrades (round 2).
 
 # Looks, pictures and the side-by-side game (stage B0c)
 
