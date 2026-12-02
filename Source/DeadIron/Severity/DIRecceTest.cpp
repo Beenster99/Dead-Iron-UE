@@ -290,13 +290,16 @@ void ADIRecceTest::HostSteps()
 		Phase = PPickUp;
 		return true;
 	});
-	Add(TEXT("in-bed"), [this](float) {
+	// Its weight reaches the truck's sim on the cargo's next tick (every 0.1 s): give it a second.
+	TSharedRef<float> BedFor = MakeShared<float>(0.f);
+	Add(TEXT("in-bed"), [this, BedFor](float Dt) {
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Truck);
 		const DeadIronSim::TruckState* S = Truck->SimState();
 		if (!Part || Part->StowedOn() != Truck || !Cargo || !Cargo->Parts().Contains(Part) || !S) return false;
 		if (FMath::Abs(S->Cargo - 28.0) > 0.5)
 		{
-			Fail(TEXT("in-bed"), FString::Printf(TEXT("in her bed, but %.1f kg on her sim, not 28"), S->Cargo));
+			if ((*BedFor += Dt) < 1.f) return false;
+			Fail(TEXT("in-bed"), FString::Printf(TEXT("in its bed, but %.1f kg on its sim, not 28"), S->Cargo));
 			return true;
 		}
 		// Inside her bed's outline, above its floor.
@@ -333,13 +336,15 @@ void ADIRecceTest::HostSteps()
 		Phase = PTrailer;
 		return true;
 	}, 30.f);
-	Add(TEXT("in-trailer"), [this](float) {
+	TSharedRef<float> TrailerFor = MakeShared<float>(0.f);
+	Add(TEXT("in-trailer"), [this, TrailerFor](float Dt) {
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Trailer);
 		const DeadIronSim::TruckState* S = Trailer->SimState();
 		if (!Part || Part->StowedOn() != Trailer || !Cargo || !Cargo->Parts().Contains(Part) || !S) return false;
 		if (S->Cargo < 27.5)
 		{
-			Fail(TEXT("in-trailer"), FString::Printf(TEXT("in her, but %.1f kg on her sim"), S->Cargo));
+			if ((*TrailerFor += Dt) < 1.f) return false;
+			Fail(TEXT("in-trailer"), FString::Printf(TEXT("in the trailer, but %.1f kg on its sim"), S->Cargo));
 			return true;
 		}
 		Pass(TEXT("in-trailer"));
