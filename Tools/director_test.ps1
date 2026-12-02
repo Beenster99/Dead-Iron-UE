@@ -16,6 +16,7 @@ param(
 	[int]$TimeoutMin = 20
 )
 
+. (Join-Path $PSScriptRoot "release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
@@ -41,7 +42,7 @@ $GuestProc = Start-Process -FilePath $Exe -ArgumentList $GuestArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
 # (Once the host has quit, the guest has a minute and a half to finish and quit too: it has nothing left to do.)
 $HostGone = $null
-while ((-not $HostProc.HasExited -or -not $GuestProc.HasExited) -and (Get-Date) -lt $Deadline)
+while ((-not $HostProc.HasExited -or -not $GuestProc.HasExited) -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($GuestLog, $HostLog)))
 {
 	if ($HostProc.HasExited -and $HostGone -eq $null) { $HostGone = Get-Date }
 	if ($HostGone -ne $null -and (Get-Date) -gt $HostGone.AddSeconds(90)) { Write-Warning "The host quit 90 s ago; the guest hasn't"; break }
