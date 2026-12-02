@@ -102,6 +102,8 @@ bool ADIHaulTest::StandDead()
 	if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) return false;
 	Dead = Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw);
 	if (!Dead.IsValid()) return false;
+	DeadAt = At;
+	bDeadLetOff = false;
 	UE_LOG(LogDeadIron, Display, TEXT("haul test: a Carrier at %s, a Ranger behind her at %s"), *L->GetActorLocation().ToString(), *At.ToString());
 	return true;
 }
@@ -153,10 +155,13 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		if (UDITruckRamps::Of(D)) { Fail(TEXT("ramps"), TEXT("the Ranger has ramps")); return; }
 		Pass(TEXT("ramps"));
 		Tear->HostPutOn(Ramps);
-		// The Ranger dead: her handbrake off, out of gear, her engine never started.
+		// The Ranger dead: out of gear, her engine never started; her handbrake on (a crew's chocks) until her
+		// winding starts, so she doesn't roll off down any slope while the ramps come down and the hook goes on
+		// (0.9.0 and 0.10.0: haul:taken, she was dragged in from wherever she had rolled to, missed the ramps'
+		// foot and was pulled round the Carrier's tail and along her side).
 		// (No one sits in either: their controls are set as the host would apply a driver's.)
 		FDITruckControls DC;
-		DC.bHandbrake = false;
+		DC.bHandbrake = true;
 		DC.Gear = 0;
 		D->HostSetControls(DC);
 		LorryControls = FDITruckControls();
@@ -219,10 +224,22 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		const int32 Slot = Rec->SlotOf(L);
 		DeadIronSim::WinchState* Wn = RW && Slot >= 0 ? RW->Winch(Slot) : nullptr;
 		if (!Wn) { Fail(TEXT("wind"), TEXT("no winch")); return; }
+		if (!bDeadLetOff)
+		{
+			// Her handbrake off now (the chocks out), so the winch can pull her up the rails.
+			bDeadLetOff = true;
+			FDITruckControls DC;
+			DC.bHandbrake = false;
+			DC.Gear = 0;
+			D->HostSetControls(DC);
+			const double Drift = FVector::Dist2D(D->GetActorLocation(), DeadAt) / 100.0;
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: the Ranger is %.2f m from where she was stood as the winding starts"), Drift);
+			if (Drift > 0.5) { Fail(TEXT("taken"), FString::Printf(TEXT("the Ranger moved %.2f m from where she was stood, her handbrake on, before the winding started"), Drift)); return; }
+		}
 		Wn->Lever = 1;
 		if (!Haul->CarriedOn(D))
 		{
-			if (In > 30.0) Fail(TEXT("taken"), TEXT("the rails didn't take the Ranger in 30 s of winding: ") + Haul->WhyNotTaken(L));
+			if (In > 30.0) Fail(TEXT("taken"), FString::Printf(TEXT("the rails didn't take the Ranger in 30 s of winding (she is %.2f m from where she was stood): "), FVector::Dist2D(D->GetActorLocation(), DeadAt) / 100.0) + Haul->WhyNotTaken(L));
 			return;
 		}
 		if (Haul->CarriedOn(D) != L) { Fail(TEXT("taken"), TEXT("taken by another truck")); return; }
