@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 
+#include "Avatar/AvatarBody.h"
 #include "Vehicle/SimJson.h"
 
 namespace DeadIronAvatar
@@ -52,29 +53,37 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	// (Any case: Unreal's names keep the case they were first made with.)
 	std::string K = Kind;
 	for (char& C : K) C = static_cast<char>(std::tolower(static_cast<unsigned char>(C)));
+	// (Placed for a 1.75 m man (BodyScale 0.97); where he is smaller the tool comes in with his reach.)
 	auto V = [](double P, double Y, double R, double X, double Yy, double Z) {
 		FToolView O;
-		O.Pitch = P, O.Yaw = Y, O.Roll = R, O.At = V3(X, Yy, Z);
+		O.Pitch = P, O.Yaw = Y, O.Roll = R, O.At = V3(X, Yy, Z) * (BodyScale / ToolsMadeFor);
 		return O;
 	};
 	if (!bFirstPerson)
 	{
+		// (From his capsule's middle, 90 cm up: his body is smaller about his feet, so the place is too.)
+		auto Side = [](double P, double Y, double R, double X, double Yy, double Z) {
+			const double K = BodyScale / ToolsMadeFor;
+			FToolView O;
+			O.Pitch = P, O.Yaw = Y, O.Roll = R, O.At = V3(X * K, Yy * K, (90.0 + Z) * K - 90.0);
+			return O;
+		};
 		// (At his right side, below his capsule's middle (90 cm up): the big ones hang from his hand at
 		// his arm's reach, 80 cm up (0.6.0's were 50 cm up, out of reach: grip_test).)
-		if (K == "ram") return V(0, 0, 0, 5, 28, -10);
-		if (K == "jack") return V(-50, -30, -40, 15, 20, 0);
-		if (K == "booster" || K == "batteries") return V(-50, -30, -40, 15, 20, 0);
-		if (K == "clipboard") return V(-50, -30, -40, 15, 20, 0);   // (by its carry handle, hanging at his side)
-		if (K == "headgasketset") return V(-50, -30, -40, 15, 20, 0);   // (by its strap handle, the same)
+		if (K == "ram") return Side(0, 0, 0, 5, 28, -10);
+		if (K == "jack") return Side(-50, -30, -40, 15, 20, 0);
+		if (K == "booster" || K == "batteries") return Side(-50, -30, -40, 15, 20, 0);
+		if (K == "clipboard") return Side(-50, -30, -40, 15, 20, 0);   // (by its carry handle, hanging at his side)
+		if (K == "headgasketset") return Side(-50, -30, -40, 15, 20, 0);   // (by its strap handle, the same)
 		// (These hang tipped forward, close in, so his hand reaches round them: grip_test.)
-		if (K == "pump") return V(-40, 0, 0, 15, 30, -10);
-		if (K == "kineticrope") return V(-50, 30, -40, 15, 20, 0);
-		if (K == "multimeter") return V(-40, 0, -40, 15, 20, 0);
-		if (K == "plank") return V(-40, 0, -40, 15, 20, -10);
-		if (K == "strap") return V(-40, 30, -40, 15, 20, 0);
-		if (K == "plankbroken") return V(-50, 0, -40, 15, 20, 0);
-		if (K == "shovel") return V(-50, -30, -20, 25, 20, 0);
-		return V(-50, -30, -20, 15, 20, 0);
+		if (K == "pump") return Side(-40, 0, 0, 15, 30, -10);
+		if (K == "kineticrope") return Side(-50, 30, -40, 15, 20, 0);
+		if (K == "multimeter") return Side(-40, 0, -40, 15, 20, 0);
+		if (K == "plank") return Side(-40, 0, -40, 15, 20, -10);
+		if (K == "strap") return Side(-40, 30, -40, 15, 20, 0);
+		if (K == "plankbroken") return Side(-50, 0, -40, 15, 20, 0);
+		if (K == "shovel") return Side(-50, -30, -20, 25, 20, 0);
+		return Side(-50, -30, -20, 15, 20, 0);
 	}
 	// Seen from your own eyes a tool is held low and right, pointing ahead and a touch in; the big ones
 	// are carried in front, low and right, where you can see them (0.2.0's hung 80 cm under the eye).
@@ -83,7 +92,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "screwdriver") return V(8, -12, 0, 36, 16, -16);
 	if (K == "multimeter") return V(40, -20, 20, 26, 12, -22);
 	if (K == "plank") return V(-15, -20, 0, 34, 18, -18);
-	if (K == "kineticrope") return V(-30, -20, 0, 26, 12, -24);   // (by its edge, its face toward you)
+	if (K == "kineticrope") return V(-30, -20, 0, 26, 11, -24);   // (by its edge, its face toward you)
 	if (K == "strap") return V(-30, -20, 0, 30, 14, -24);
 	if (K == "oilcan") return V(0, -10, 0, 36, 17, -15);
 	if (K == "filler") return V(-25, -10, 0, 38, 16, -18);

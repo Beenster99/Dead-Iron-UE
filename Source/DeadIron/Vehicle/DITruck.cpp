@@ -93,7 +93,11 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 		// Dead Iron's eye had no body under it, and a man's on her seat is a little higher.
 		const std::string SeatsPath = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json")));
 		std::map<std::string, double> Ups, Forwards;
-		if (DeadIronAvatar::ReadSeatEyeUps(SeatsPath, Ups)) DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		if (DeadIronAvatar::ReadSeatEyeUps(SeatsPath, Ups))
+		{
+			DeadIronAvatar::AddLookSeats(Seats, Ups);   // ("scout@rebuild": a rebuilt look's own seat)
+			DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		}
 		if (DeadIronAvatar::ReadSeatEyeForwards(SeatsPath, Forwards)) DeadIronAvatar::MoveSeatEyesForward(Seats, Forwards);
 	}
 	return Seats;

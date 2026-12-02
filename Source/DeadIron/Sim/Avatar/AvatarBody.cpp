@@ -63,6 +63,19 @@ bool ReadAvatarFile(const std::string& Path, FBody& Out, std::string* Error)
 		Out.Parent.push_back(Out.Find(B.Str("parent")));
 	}
 	if (const DeadIronSim::Json* E = J.Get("eye"); E && E->Size() >= 3) Out.Eye = V3(E->At(0), E->At(1), E->At(2)) * BodyScale;
+	// His hands keep the size the tools' holds were made for (ToolsMadeFor): each bone below a wrist stands
+	// off it as far as it did then.
+	for (const char* W : {"hand_l", "hand_r"})
+	{
+		const int Hw = Out.Find(W);
+		if (Hw < 0) continue;
+		for (size_t i = 0; i < Out.Rest.size(); ++i)
+		{
+			int Up = Out.Parent[i];
+			while (Up >= 0 && Up != Hw) Up = Out.Parent[Up];
+			if (Up == Hw) Out.Rest[i] = Out.Rest[Hw] + (Out.Rest[i] - Out.Rest[Hw]) * (ToolsMadeFor / BodyScale);
+		}
+	}
 	return Out.Valid(Error);
 }
 

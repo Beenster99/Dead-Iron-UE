@@ -1,0 +1,308 @@
+{
+ "kind": "scout",
+ "allow": [
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). A thin pressed roof (Dead Iron's was a 15 cm slab); its hoops now sit on it (they hung 2 cm over it)."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Its window frame back at the original height."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Its window frame back at the original height."
+  },
+  {
+   "part": "sideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Window pillars and top rail back at the original height."
+  },
+  {
+   "part": "sideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Window pillars and top rail back at the original height."
+  },
+  {
+   "part": "tailgate",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Back at the original height."
+  },
+  {
+   "part": "screen",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Back at the original height."
+  },
+  {
+   "part": "screenFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Back at the original height."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Lowered with the roof; the six loose bars that hung in the air over the roof taken off (the person: nothing should hang in the air)."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Dead Iron's flat seats replaced by modelled seats, the cushion 6 cm lower (0.98 m), so the player sits under the roof."
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). The front seat boxes 6 cm lower (0.88 m) under the new seats."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt from flat plate with chamfered ends: 2 cm\u00b2 less from the top."
+  },
+  {
+   "part": "innerWingL",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with folded return flanges at the front and back: 4 cm\u00b2 more from the side."
+  },
+  {
+   "part": "innerWingR",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with folded return flanges at the front and back: 4 cm\u00b2 more from the side."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with a rolled rim and a bolted bracket: 4 cm\u00b2 more from the side and top."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with a rolled rim and a bolted bracket: 4 cm\u00b2 more from the side and top."
+  },
+  {
+   "part": "lid",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with stiffeners, rubber buffers and exposed hinges: a few cm\u00b2 different from the side and front."
+  },
+  {
+   "part": "scuttle",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt with louvred vents and a rain lip: a few cm\u00b2 different from the side."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm\u00b2 more from the side."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm\u00b2 more from the side and 2 cm\u00b2 from the front."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 6 cm over the old one)."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 8 cm over the old one)."
+  },
+  {
+   "part": "upg_tyrePressureKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (3 cm lower)."
+  },
+  {
+   "part": "upg_tiltGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (3 cm lower)."
+  },
+  {
+   "part": "upg_oilTempGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (3 cm lower)."
+  },
+  {
+   "part": "upg_wadeGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (3 cm lower)."
+  },
+  {
+   "part": "upg_heaterDemister",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (3 cm lower)."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+  },
+  {
+   "part": "upg_searchlight",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+  },
+  {
+   "part": "upg_rollCage",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Its top 4 cm lower, under the new roof's bows."
+  },
+  {
+   "part": "upg_longRangeWireless",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "points",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). The roof's fitting point is on the new roof's top."
+  }
+ ],
+ "floating": [
+  {
+   "parts": [
+    "bumper",
+    "fixed",
+    "fixtures",
+    "upg_bullbar",
+    "upg_spotLamps"
+   ],
+   "why": "The front of the chassis (fixed's dumb irons) with the bumper bolted to it does not meet the rest of the frame. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
+  },
+  {
+   "parts": [
+    "wheel1",
+    "wheel3",
+    "damper1",
+    "damper2",
+    "damper3",
+    "oilPump",
+    "reliefValve",
+    "distributor"
+   ],
+   "why": "Running gear and engine pieces. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
+  },
+  {
+   "parts": [
+    "upg_cableLong",
+    "upg_ropeSynthetic",
+    "upg_winchElectric",
+    "upg_winchUprated",
+    "upg_capstan",
+    "upg_oilCooler",
+    "upg_floodLamps",
+    "upg_workLamps",
+    "upg_rearWinch",
+    "upg_rollCage"
+   ],
+   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
+  }
+ ]
+}

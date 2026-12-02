@@ -18,6 +18,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <map>
 #include <string>
 #include <vector>
@@ -71,11 +72,16 @@ struct FTri
 {
 	DeadIronSim::V3 A, B, C;
 };
-bool LoadKind(const std::string& Kind, std::vector<FTri>& Out)
+// A look's seat ("scout@rebuild") is that look's model: Data/VehiclesRebuild/<kind>/vehicle.json, each part
+// from there where it was rebuilt, else the kind's own (as the game's look falls back part by part).
+bool LoadKind(const std::string& Key, std::vector<FTri>& Out)
 {
 	using DeadIronSim::Json;
+	const size_t At = Key.find('@');
+	const std::string Kind = Key.substr(0, At);
+	const std::string Dir = At == std::string::npos ? "Data/Vehicles/" + Kind + "/" : "Data/VehiclesRebuild/" + Kind + "/";
 	Json V;
-	if (!Json::ParseFile("Data/Vehicles/" + Kind + "/vehicle.json", V)) return false;
+	if (!Json::ParseFile(Dir + "vehicle.json", V)) return false;
 	const Json* Parts = V.Get("parts");
 	if (!Parts || !Parts->IsArray()) return false;
 	for (const Json& P : Parts->A)
@@ -84,7 +90,9 @@ bool LoadKind(const std::string& Kind, std::vector<FTri>& Out)
 		const Json* Pv = P.Get("pivot");
 		const DeadIronSim::V3 Pivot = Pv && Pv->Size() >= 3 ? DeadIronSim::V3(Pv->At(0), Pv->At(1), Pv->At(2)) : DeadIronSim::V3();
 		std::vector<DeadIronWorkshop::GlbPrimitive> Prims;
-		if (!DeadIronWorkshop::ReadGlb("Data/Vehicles/" + Kind + "/" + P.Str("file"), Prims)) return false;
+		const std::string Own = Dir + P.Str("file");
+		const bool bOwn = std::ifstream(Own).good();
+		if (!DeadIronWorkshop::ReadGlb(bOwn ? Own : "Data/Vehicles/" + Kind + "/" + P.Str("file"), Prims)) return false;
 		auto Design = [&](const DeadIronSim::V3& G) { return DeadIronSim::V3(-(G.x + Pivot.x), G.y + Pivot.y, -(G.z + Pivot.z)); };
 		for (const auto& Prim : Prims)
 		{
@@ -131,7 +139,7 @@ int main()
 	SIMTEST_SECTION("The skeleton (Data/Avatar/avatar.json)");
 	if (!SIMTEST_CHECK(ReadAvatarFile("Data/Avatar/avatar.json", Body, &Err), Say("reads, with every bone the pose needs (%s)", Err.c_str())))
 		return SimTest::Finish("avatar_test");
-	SIMTEST_CHECK(Body.Eye.z > 160.0 && Body.Eye.z < 175.0, Say("his eye is a man's height up (%.1f cm)", Body.Eye.z));
+	SIMTEST_CHECK(Body.Eye.z > 150.0 && Body.Eye.z < 175.0, Say("his eye is a man's height up (%.1f cm)", Body.Eye.z));
 	FPoser Poser(Body);
 	SIMTEST_CHECK(Poser.Ok(), "the poser takes it");
 	SIMTEST_CHECK(Poser.UpperArm > 25 && Poser.ForeArm > 22 && Poser.Thigh > 38 && Poser.Shin > 36,
@@ -229,7 +237,7 @@ int main()
 		SIMTEST_NEAR(P.Eye.z, 100.0, 2.0, "crouched, his eye comes down to the camera's (100 cm: Game/DICharacter's crouch)");
 		SIMTEST_CHECK(P.Pos[FootL].z < Ankle + 1.5 && P.Pos[FootR].z < Ankle + 1.5, "crouched, both feet stay down");
 		SIMTEST_CHECK(P.Pos[Calf[1]].x > P.Pos[FootR].x + 5.0, "crouched, the knees come forward over the feet");
-		In.EyeHeight = 163.0;
+		In.EyeHeight = 156.0;
 		In.bInAir = true;
 		for (int i = 0; i < 40; ++i)
 		{
@@ -264,7 +272,7 @@ int main()
 		SIMTEST_NEAR(P.Eye.z, In.EyeHeight, 4.0, Say("leaning in %.0f cm, his eye is at the camera's height", Fwd));
 		SIMTEST_CHECK(P.Pos[FootL].z < Ankle + 1.5 && P.Pos[FootR].z < Ankle + 1.5, Say("leaning in %.0f cm, both feet stay down", Fwd));
 		In.EyeForward = 0.0;
-		In.EyeHeight = 163.0;
+		In.EyeHeight = 156.0;
 		for (int i = 0; i < 90; ++i) S.Step(In, P);
 		SIMTEST_CHECK(S.ReachLean < 1.0, "back from leaning in, he stands up straight again");
 	}
@@ -372,7 +380,8 @@ int main()
 		SIMTEST_CHECK(ReadSeatCushions("Data/Avatar/seats.json", Cushions, &Err), "seats.json's cushions read");
 		std::map<std::string, double> Ups;
 		SIMTEST_CHECK(ReadSeatEyeUps("Data/Avatar/seats.json", Ups, &Err), "seats.json's raised eyes read");
-		RaiseSeatEyes(Cabs, Ups);   // (as the game does: Vehicle/DITruck Cabs())
+		AddLookSeats(Cabs, Ups);   // (as the game does: Vehicle/DITruck Cabs(); "scout@rebuild")
+		RaiseSeatEyes(Cabs, Ups);
 		std::map<std::string, double> Forwards;
 		ReadSeatEyeForwards("Data/Avatar/seats.json", Forwards);   // (none is fine)
 		MoveSeatEyesForward(Cabs, Forwards);

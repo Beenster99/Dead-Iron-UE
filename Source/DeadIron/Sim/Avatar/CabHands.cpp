@@ -160,6 +160,23 @@ void RaiseSeatEyes(std::map<std::string, CabSeat>& Seats, const std::map<std::st
 		if (auto It = Ups.find(Kind); It != Ups.end()) Seat.Eye.y += It->second / 100.0;
 }
 
+void AddLookSeats(std::map<std::string, CabSeat>& Seats, const std::map<std::string, double>& Ups)
+{
+	for (const auto& [Key, Up] : Ups)
+	{
+		const size_t At = Key.find('@');
+		if (At == std::string::npos || Seats.count(Key)) continue;
+		if (auto It = Seats.find(Key.substr(0, At)); It != Seats.end()) Seats[Key] = It->second;
+	}
+}
+
+std::string SeatKey(const std::map<std::string, CabSeat>& Seats, const std::string& Kind, const std::string& Look)
+{
+	if (!Look.empty() && Look != "none")
+		if (const std::string Key = Kind + "@" + Look; Seats.count(Key)) return Key;
+	return Kind;
+}
+
 void MoveSeatEyesForward(std::map<std::string, CabSeat>& Seats, const std::map<std::string, double>& Forwards)
 {
 	for (auto& [Kind, Seat] : Seats)
