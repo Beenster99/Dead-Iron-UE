@@ -3,12 +3,15 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Game/DISoundReach.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitTable.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "ProceduralMeshComponent.h"
+#include "Sound/SoundBase.h"
+#include "Fix/DIEngineAudio.h"
 
 namespace
 {
@@ -195,6 +198,21 @@ void ADIFluidCan::Tick(float DeltaSeconds)
 	// Tipped over the filler while it pours, upright again after.
 	const bool bPour = IsPouring();
 	Blend = FMath::FInterpConstantTo(Blend, bPour ? 1.f : 0.f, DeltaSeconds, TipRate);
+	// Heard glugging as it pours (a can's pour comes in gulps as air gets back in), on every machine, while
+	// there is something in it to pour.
+	if (bPour && Blend > 0.8f && Amount() > 0.01f)
+	{
+		GlugIn -= DeltaSeconds;
+		if (GlugIn <= 0.f)
+		{
+			USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), FString::Printf(TEXT("pour_glug_%d"), FMath::RandRange(0, 3)));
+			if (S) DISoundReach::PlayAt(this, S, SpoutWorld(), DeadIronSim::EReach::Hand, 0.6f, FMath::FRandRange(0.92f, 1.08f));
+			// (The next as this one ends, give or take: one gulp after another, not a pile of them.)
+			GlugIn = S ? S->GetDuration() * FMath::FRandRange(0.85f, 1.f) : 1.f;
+		}
+	}
+	else
+		GlugIn = 0.f;
 	const FTransform Rest = RestPose();
 	if (Blend <= 0.f) Body->SetWorldTransform(Rest);
 	else
