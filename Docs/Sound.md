@@ -147,6 +147,22 @@ each frame, so a diesel conversion swaps back), crossfaded by revs as the diesel
 the load layer are the same recordings every truck has (the start sounds stay as they are). Imported by
 `Tools/ue_build_fix.py`; without them imported she falls back to the diesel loops. The sound check requires them.
 
+## Tool sounds (the soundscape)
+
+Generated with ElevenLabs from the soundscape's first sample pack, in `Data/Sounds/Workshop` (imported with the
+rest by `Tools/ue_build_workshop.py`, credited in its CREDITS.md):
+
+- **A rusted-in fixing cracks free.** Undoing a fixing for the first time can crack before the ratchet, more
+  likely the rustier its part (none at rust 0.2 or under, at most 85 %). A fixing done up again and undone
+  later comes undone quietly. `UDITeardownComponent::HostCrackedFree`, played by the hands as `ESound::Crack`
+  (`bolt_crack_0`/`_1`).
+- **A can glugs as it pours.** While a fluid can is tipped over a filler with something in it, it plays one
+  gulp after another (`pour_glug_0` .. `_3`, pitch varied), at the spout, on every machine
+  (`ADIFluidCan::Tick`).
+
+No footsteps (the person, 2 Dec 2026). Only sounds for things the game does are added: the compression
+tester and body filler from the sample pack wait for those jobs.
+
 ## Not done yet
 
 - Footsteps (Dead Iron has none).

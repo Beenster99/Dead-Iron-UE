@@ -1861,6 +1861,8 @@ void UDIWorkshopHands::ServerTurnBolt_Implementation(UDITeardownComponent* T, FN
 	const UStaticMeshComponent* M = T->MeshOf(Part);
 	const FVector At = M ? M->Bounds.Origin : GetOwner()->GetActorLocation();
 	HostSound(ESound::Ratchet, At);
+	// (A rusted-in fixing cracks free under the spanner first: the soundscape.)
+	if (bOut && T->HostCrackedFree(Part, Bolt)) HostSound(ESound::Crack, At);
 	if (bTorque)
 	{
 		HostSound(ESound::Beep, GetOwner()->GetActorLocation());
@@ -2160,6 +2162,7 @@ void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQua
 	case ESound::JackStroke: Name = FString::Printf(TEXT("jack_stroke_%d"), FMath::RandRange(0, 3)); break;
 	case ESound::JackCreak: Name = FString::Printf(TEXT("jack_creak_%d"), FMath::RandRange(0, 1)); break;
 	case ESound::JackLower: Name = TEXT("jack_lower_0"); break;
+	case ESound::Crack: Name = FString::Printf(TEXT("bolt_crack_%d"), FMath::RandRange(0, 1)); break;
 	case ESound::Beep:
 		// (The wrench's owner heard it the moment it reached the target: UseBolts.)
 		if (const APawn* P = Pawn(); P && P->IsLocallyControlled()) return;
