@@ -27,12 +27,21 @@ const FName DiagFieldClaim(TEXT("diagnosisfield"));
 // The test a place on her makes with what's in your hands, as the recorder names it (Sim/Diagnosis/Recorder.h
 // ReadAt), or empty: none.
 // The engine's (D3): the test a tool (none: empty hands) on a part of her makes, as the recorder names it, or empty.
-FString DiagPartTest(FName Tool, bool bHandsEmpty, FName Part)
+FString DiagPartTest(FName Tool, bool bHandsEmpty, FName Part, const UDITeardownComponent* On)
 {
 	if (Part.IsNone()) return FString();
 	const std::string T = bHandsEmpty ? std::string() : std::string(TCHAR_TO_UTF8(*Tool.ToString()));
 	const char* P = DeadIronDiagnosis::PartTest(T, DIPartIds::Std(Part));
-	return P ? FString(UTF8_TO_TCHAR(P)) : FString();
+	if (!P) return FString();
+	const FString Place(UTF8_TO_TCHAR(P));
+	// (A wheel turned or rocked by hand: only once it's jacked clear of the ground.)
+	if (Place.Contains(TEXT("wheels-spin")))
+	{
+		const FString W = Part.ToString();
+		const int32 N = FCString::Atoi(*W.Mid(5));
+		if (!On || !W.StartsWith(TEXT("wheel")) || !On->WheelClear(N)) return FString();
+	}
+	return Place;
 }
 
 FString DiagPlaceTest(EDIServicePoint P, FName Tool, bool bHandsEmpty, const FDIFixView& V)
@@ -195,7 +204,7 @@ void UDIDiagnosisHands::WatchPartTests(float Dt)
 	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	UDITeardownComponent* T = WH ? WH->AimedTruck() : nullptr;
 	const FName Part = WH ? WH->AimedPart() : NAME_None;
-	const bool bTest = T && K && !K->Carrying() && !DiagPartTest(K->InHand(), K->HandsEmpty(), Part).IsEmpty();
+	const bool bTest = T && K && !K->Carrying() && !DiagPartTest(K->InHand(), K->HandsEmpty(), Part, T).IsEmpty();
 	if (!bTest || PartOn.Get() != T || PartAt != Part)
 	{
 		PartOn = bTest ? T : nullptr;
@@ -216,7 +225,7 @@ void UDIDiagnosisHands::ServerLookedPart_Implementation(UDITeardownComponent* T,
 	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	ADITruck* Truck = T ? T->Truck() : nullptr;
 	if (!Who || !D || !K || !Truck || K->Carrying() || FVector::Dist(Who->GetActorLocation(), Truck->GetActorLocation()) > HostNear) return;
-	const FString Place = DiagPartTest(K->InHand(), K->HandsEmpty(), Part);
+	const FString Place = DiagPartTest(K->InHand(), K->HandsEmpty(), Part, T);
 	if (Place.IsEmpty()) return;
 	D->HostLookedAt(Truck, Place, Who->GetPlayerState() ? Who->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
 }

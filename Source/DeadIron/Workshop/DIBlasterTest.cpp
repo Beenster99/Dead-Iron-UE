@@ -340,6 +340,8 @@ void ADIBlasterTest::Drive()
 		const double Moved = FVector::Dist(UpAt, Target->GetActorLocation());
 		if (Moved > 15.0) return Fail(TEXT("aim"), FString::Printf(TEXT("looking 20 degrees across moved the wing %.0f cm with the view"), Moved));
 		Pass(FString::Printf(TEXT("aim (the wing moved %.1f cm)"), Moved));
+		// (And the view back on it, as when it came up.)
+		H->SettleOnHeld();
 		Sweep = WorkTime = 0.0;
 		WorkFrames = Turns = 0;
 		// (The grit from the first steps, blasted with the wing on the floor where it lay, swept away: the
@@ -589,7 +591,10 @@ bool ADIBlasterTest::Work(float Dt, const TCHAR* StepName, TFunctionRef<bool()> 
 	const double Row = FMath::Fmod(T, 6.0) / 6.0;          // top to bottom over 6 s
 	const double Across = FMath::Sin(Sweep * 3.1);          // about 2 s a pass there and back
 	const FVector Point = Mid + Right * (Across * R) + Up * ((0.5 - Row) * 2.0 * R);
-	PC->SetControlRotation((Point - Eye).Rotation());
+	// (The work cursor moved over it, as the mouse does: the view stays on the part, 0.11.0's pictures
+	// wandered off it onto the floor and the wall as the view swept.)
+	if (!H->CursorOn()) { Fail(StepName, TEXT("held up with the gun out, but the mouse isn't moving a work cursor over it")); return false; }
+	H->AimCursorAt(Point);
 	return false;
 }
 

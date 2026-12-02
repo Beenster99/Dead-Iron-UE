@@ -69,6 +69,39 @@ private:
 //   "condenser"    the multimeter on her condenser: condenser-test
 const char* PartTest(const std::string& Tool, const std::string& Slot);
 
+// The rest of her tests the same way (2 Dec 2026: every step on the board can be done in the game): a kit tool
+// ("" empty hands) held on one of these parts of hers ("x*" a stem) a moment reads Place, "check:<id>[,<id>]",
+// each check's own observer on her as she is (ReadAt). PartTest looks here after its own.
+struct AimTest
+{
+	const char* Tool;
+	std::vector<const char*> Parts;
+	const char* Place;
+};
+const std::vector<AimTest>& AimTests();
+
+// Watches her controls on the host, fed every tick, for the board's driving tests: a test counts when it is
+// really done (held a moment), and its observer then reads her (Recorder.cpp):
+//   drive           running, first gear, handbrake off, driven off
+//   in-gear         running, handbrake on, foot on the brake, in gear
+//   stall-test      running, handbrake and brake hard on, top gear, throttle down
+//   overrun         third or higher, moving, the throttle let right off after being down
+//   rear-jacked     running, in gear, two or more wheels off the ground
+//   handbrake-hold  the handbrake pulled on
+//   pedal-feel      stood still, the brake pedal pushed hard
+//   wheel-play      stood still, the steering wheel rocked to and fro
+struct DriveWatch
+{
+	void Step(const Bench& Now, double Dt, std::vector<Recorded>& Out);
+
+private:
+	double Held[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+	bool Done[8] = {false, false, false, false, false, false, false, false};
+	bool bWasHandbrake = true, bThrottleWasDown = false;
+	double LastSteer = 0, SteerSwing = 0, SteerDir = 0;
+	int SteerTurns = 0;
+};
+
 // What a part of her engine shows in your hand once it's off (D3): its fault travels with it (FaultOf the
 // part's amount of a fault, by name). The air filter's element, the gauze, the oil filter, the relief valve,
 // the oil pump, the carburettor stripped, the cap and the rotor, each lead and injector (once all are out

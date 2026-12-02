@@ -17,7 +17,7 @@ A truck's **oil** and **coolant** wear out as she runs: oil in a few hours of dr
 ## Changing her oil
 
 1. Buy a **Drain tub** in the parts book (Kit and tools: Equipment, [[shop]]). It comes empty.
-2. Carry the tub (**Left mouse** takes it, the next puts it down at the square, [[carrying]]) and put it on the ground **under her sump plug**: the plug is at the bottom of her engine, near its back. Lie down or use the creeper to see it.
+2. Carry the tub (**Left mouse** takes it, the next puts it down at the square, [[carrying]]) and put it on the ground **under her sump plug**: stand beside her and look at the floor under the plug, and the square goes down there, under her (orange where there's room under her parts; the mouse wheel moves it further or nearer). The plug is at the bottom of her engine, near its back. Lie down or use the creeper to see it.
 3. Torque wrench (**2**) on the sump plug: hold **Left mouse** to undo it. Her oil runs out of the hole into the tub. A **Left mouse** click with empty hands lifts the plug into your hand, as any part.
 4. When it stops running, put the plug back in its hole (**Left mouse** with it in hand) and do it up with the torque wrench.
 5. Take her **oil filler cap** off and pour in fresh **engine oil** (5 l cans from the parts book) until the dipstick reads full: about 12 l.

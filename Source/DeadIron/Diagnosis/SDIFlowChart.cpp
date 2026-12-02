@@ -6,6 +6,7 @@
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Sim/Diagnosis/FlowFace.h"
+#include "Sim/Prompts/PromptPick.h"
 #include "Styling/CoreStyle.h"
 
 using namespace DeadIronDiagnosis;
@@ -74,6 +75,17 @@ void SDIFlowChart::Construct(const FArguments& InArgs)
 void SDIFlowChart::SetSheet(const FDIFlowSheet& InSheet)
 {
 	Shown = InSheet;
+	// A truck is "it" on the board, never "she" or "her" (the person's rule, Docs/Manuals.md): the charts' own
+	// words, and the card's, put that way as they are drawn.
+	auto It = [](const FString& S) { return FlowUtf(DeadIronPrompts::ItNotHer(FlowU8(S))); };
+	Shown.Title = It(Shown.Title);
+	Shown.Message = It(Shown.Message);
+	for (FlowNode& N : Shown.Flow.Nodes)
+	{
+		N.Title = DeadIronPrompts::ItNotHer(N.Title);
+		N.Text = DeadIronPrompts::ItNotHer(N.Text);
+	}
+	for (FlowEdge& E : Shown.Flow.Edges) E.Label = DeadIronPrompts::ItNotHer(E.Label);
 	Invalidate(EInvalidateWidgetReason::Layout);
 }
 

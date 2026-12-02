@@ -3,12 +3,15 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Game/DISoundReach.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitTable.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "ProceduralMeshComponent.h"
+#include "Sound/SoundBase.h"
+#include "Fix/DIEngineAudio.h"
 
 namespace
 {
@@ -121,7 +124,7 @@ void ADIFluidCan::BuildShape()
 	}
 	else if (K == TEXT("drainTub"))
 	{
-		// (The drain tub: black plastic, a little see-through at its thin walls; open, so what's in it shows from above.)
+		// (The drain tub: black plastic, solid; open, so what's in it shows from above.)
 		Tint = FLinearColor(0.035f, 0.035f, 0.04f);
 		LabelColour = Tint;
 		Opacity = 0.82f;
@@ -129,7 +132,7 @@ void ADIFluidCan::BuildShape()
 	}
 	else if (K == TEXT("wasteDrum"))
 	{
-		// (The waste oil drum: dark green plastic, the level just showing through it.)
+		// (The waste oil drum: dark green plastic, solid.)
 		Tint = FLinearColor(0.05f, 0.14f, 0.07f);
 		LabelColour = Tint;
 		Opacity = 0.7f;
@@ -137,11 +140,14 @@ void ADIFluidCan::BuildShape()
 	}
 	else CapColour = LabelColour;
 	bool bSeeThrough = false;
-	UMaterialInterface* Plastic = DIFluidDraw::Plastic(this, Tint, LabelColour, Opacity, Roughness, bSeeThrough);
+	// (The drain tub and waste drum are opaque plastic: a see-through shell sorted against the floor under
+	// it z-fought, 0.11.0. The tub is open, so what's in it is still drawn and seen from above.)
+	const bool bOpaque = K == TEXT("drainTub") || K == TEXT("wasteDrum");
+	UMaterialInterface* Plastic = bOpaque ? DIFluidDraw::Solid(this, Tint) : DIFluidDraw::Plastic(this, Tint, LabelColour, Opacity, Roughness, bSeeThrough);
 	Shell = DIFluidDraw::Make(this, Body, Vessel->Shell, Plastic, TEXT("CanShell"));
 	CapMesh = DIFluidDraw::Make(this, Body, Vessel->Cap, DIFluidDraw::Solid(this, CapColour), TEXT("CanCap"));
 	if (Shell) Shell->SetCastShadow(!bSeeThrough);
-	if (bSeeThrough) DIFluidDraw::MakeLiquid(this, Body, *Vessel, K, Liquid);
+	if (bSeeThrough || K == TEXT("drainTub")) DIFluidDraw::MakeLiquid(this, Body, *Vessel, K, Liquid);
 	// The stream poured from its neck (a thin rod of the fluid's colour, shown while it pours).
 	Stream = NewObject<UStaticMeshComponent>(this, TEXT("PourStream"));
 	Stream->SetupAttachment(Mesh);
@@ -195,6 +201,21 @@ void ADIFluidCan::Tick(float DeltaSeconds)
 	// Tipped over the filler while it pours, upright again after.
 	const bool bPour = IsPouring();
 	Blend = FMath::FInterpConstantTo(Blend, bPour ? 1.f : 0.f, DeltaSeconds, TipRate);
+	// Heard glugging as it pours (a can's pour comes in gulps as air gets back in), on every machine, while
+	// there is something in it to pour.
+	if (bPour && Blend > 0.8f && Amount() > 0.01f)
+	{
+		GlugIn -= DeltaSeconds;
+		if (GlugIn <= 0.f)
+		{
+			USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), FString::Printf(TEXT("pour_glug_%d"), FMath::RandRange(0, 3)));
+			if (S) DISoundReach::PlayAt(this, S, SpoutWorld(), DeadIronSim::EReach::Hand, 0.6f, FMath::FRandRange(0.92f, 1.08f));
+			// (The next as this one ends, give or take: one gulp after another, not a pile of them.)
+			GlugIn = S ? S->GetDuration() * FMath::FRandRange(0.85f, 1.f) : 1.f;
+		}
+	}
+	else
+		GlugIn = 0.f;
 	const FTransform Rest = RestPose();
 	if (Blend <= 0.f) Body->SetWorldTransform(Rest);
 	else
