@@ -194,10 +194,20 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 			StepAt = Age;
 			return;
 		}
-		if (In < 0.5)
+		if (!bFitOutOff)
 		{
-			TrTear->HostTakeOff(FitOut, false, Out);
-			if (Out) Out->Destroy();
+			// As a player takes it off: its bolts out (it's bolted down), then lifted off by hand (145 kg).
+			const DeadIronWorkshop::Register* Reg = DIPartShapes::RegisterOf(Tr->Kind);
+			const DeadIronWorkshop::Place* Pl = Reg ? Reg->Find("workshopFitOut") : nullptr;
+			if (!Pl) Pl = Reg ? Reg->Find("upg_workshopFitOut") : nullptr;
+			if (!Pl) { Fail(TEXT("press-off"), TEXT("no place for the fit-out in her register")); return; }
+			for (int32 B = 0; B < int32(Pl->Bolts.size()); ++B)
+				TrTear->HostTurnBolt(FitOut, B, true, DeadIronWorkshop::ToolFor(*Pl));
+			const FString Why = TrTear->HostTakeOff(FitOut, false, Out);
+			if (!Why.IsEmpty() || !Out) { Fail(TEXT("press-off"), TEXT("the fit-out wouldn't come off: ") + Why); return; }
+			Out->Destroy();
+			bFitOutOff = true;
+			StepAt = Age;
 			return;
 		}
 		if (Up->FieldPressOn(Tr) || Up->GeneratorOn(Tr)) { if (In > 6.0) Fail(TEXT("press-off"), TEXT("the fit-out is off but the press or generator is still in her")); return; }

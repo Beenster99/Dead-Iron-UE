@@ -50,6 +50,9 @@ private:
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
 	int32 Anchor = -1;
+	// Where the hammer's work is looked at from: which dent, which spot round it, how long it's been unseen.
+	int32 StandFor = -1, StandTry = 0;
+	double Blind = 0.0;
 	// The hammer's: what was left, the chips, the frames.
 	double LeftWas = 0.0, WorthWas = 0.0;
 	int32 Chipped = 0, Clicks = 0;

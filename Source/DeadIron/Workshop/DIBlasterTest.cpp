@@ -342,6 +342,9 @@ void ADIBlasterTest::Drive()
 		Pass(FString::Printf(TEXT("aim (the wing moved %.1f cm)"), Moved));
 		Sweep = WorkTime = 0.0;
 		WorkFrames = Turns = 0;
+		// (The grit from the first steps, blasted with the wing on the floor where it lay, swept away: the
+		// pile judged after blast-all is the held-up wing's alone, which should lie under it.)
+		if (UDISprayFxSubsystem* Fx = UDISprayFxSubsystem::Get(this)) Fx->ClearPile();
 		Next();
 		return;
 	}
@@ -366,7 +369,10 @@ void ADIBlasterTest::Drive()
 			// (0.9.0: heaps hung in the air where her door had been worked, and lay across the bays.)
 			FString Why;
 			if (!Fx->PileOnGround(Why)) return Fail(TEXT("pile"), Why);
-			const double Reach = Target.IsValid() ? Fx->PileReach(Target->GetActorLocation()) : 0.0;
+			// (From the nearest place any wing's middle has been: not a wing actor's origin, which for a
+			// truck part is the truck's, metres off (0.11.0: 254 cm); and every player's wing, laid on the
+			// floor and held up, since in co-op this machine heaps the other's grit too (0.11.0's host: 399 cm).)
+			const double Reach = Fx->PileReach(WingsSeen);
 			if (Reach > 150.0) return Fail(TEXT("pile"), FString::Printf(TEXT("grit landed %.0f cm from the part (it should lie under it)"), Reach));
 			Pass(FString::Printf(TEXT("pile (%.0f cm3 of grit and rust in %d heaps, all on the floor within %.0f cm of the part)"), Fx->PiledNow(), Fx->HeapsNow(), Reach));
 		}
@@ -422,6 +428,23 @@ void ADIBlasterTest::Drive()
 		Next();
 		return;
 	case 16:   // a while quiet, for the other machine's watch to see it stay off
+		// (And the last shot: what came off it, on the floor round the wing put down.)
+		if (!ShotDir.IsEmpty() && Target.IsValid())
+		{
+			FVector Mid, Half;
+			Target->GetActorBounds(false, Mid, Half);
+			if (StepAge < 0.2)
+			{
+				FVector Eye;
+				FRotator Was;
+				if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+				{
+					PC->GetPlayerViewPoint(Eye, Was);
+					PC->SetControlRotation((Mid - Eye).Rotation());
+				}
+			}
+			else if (StepAge > 1.5) Shot(TEXT("pile"));
+		}
 		if (StepAge < 6.0) return;
 		bDriverDone = true;
 		Next();
@@ -555,6 +578,16 @@ void ADIBlasterTest::Tick(float DeltaSeconds)
 		}
 	if (Age > BlasterMostSeconds) return Fail(TEXT("time"), FString::Printf(TEXT("not done in %.0f s (at step %d)"), BlasterMostSeconds, Step));
 	if (Mode != EMode::Guest && Age > 4.0) HostSetUp();
+	// Where every wing's middle has been (for the pile's reach).
+	for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
+	{
+		FVector Mid, Half;
+		It->GetActorBounds(false, Mid, Half);
+		bool bNew = WingsSeen.Num() < 600;
+		for (const FVector& W : WingsSeen)
+			if (FVector::DistSquared(W, Mid) < 20.0 * 20.0) { bNew = false; break; }
+		if (bNew) WingsSeen.Add(Mid);
+	}
 	if (bDone) return;
 	Watch(DeltaSeconds);
 	if (bDone) return;
