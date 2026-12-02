@@ -396,7 +396,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		BoxNote = TEXT("taken");
 	}
 	else if (DI_PRESSED(Work) && (bBoxLook || BoxLook))
-		BoxNote = K->WorkPressTaken() ? FString::Printf(TEXT("the click was taken first by the %s hands"), *K->WorkPressTakenBy().ToString())
+		BoxNote = K->WorkPressTaken() ? FString::Printf(TEXT("the press was taken first by the %s hands"), *K->WorkPressTakenBy().ToString())
 			: FString::Printf(TEXT("clicked with the look %.0f cm along to its knob, but a %s %.0f cm along had it"), KnobAlong, Aim.What == EAim::None ? TEXT("nothing") : TEXT("hook or point"), Aim.Dist);
 	if (ADITruck* BH = BoxHeld.Get())
 	{
