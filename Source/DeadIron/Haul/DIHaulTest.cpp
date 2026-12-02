@@ -235,11 +235,24 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 			const double Drift = FVector::Dist2D(D->GetActorLocation(), DeadAt) / 100.0;
 			UE_LOG(LogDeadIron, Display, TEXT("haul test: the Ranger is %.2f m from where she was stood as the winding starts"), Drift);
 			if (Drift > 0.5) { Fail(TEXT("taken"), FString::Printf(TEXT("the Ranger moved %.2f m from where she was stood, her handbrake on, before the winding started"), Drift)); return; }
+			Haul->TakeEvents();   // (what the deck did before the winding isn't this step's)
 		}
 		Wn->Lever = 1;
+		// (The deck's own word for a truck at the foot it won't take: a Refused event's reason.)
+		for (const DeadIronSim::DeckEvent& Ev : Haul->TakeEvents())
+			if (Ev.Kind == DeadIronSim::EDeckEvent::Refused) Refused = UTF8_TO_TCHAR(Ev.Why.c_str());
+		if (StartWhy.IsEmpty() && In > 0.5 && !Haul->CarriedOn(D))
+		{
+			// Half a second into the winding, where she was stood: why the rails haven't her yet.
+			StartWhy = Haul->WhyNotTaken(L);
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: half a second into the winding the rails haven't her: %s"), *StartWhy);
+		}
 		if (!Haul->CarriedOn(D))
 		{
-			if (In > 30.0) Fail(TEXT("taken"), FString::Printf(TEXT("the rails didn't take the Ranger in 30 s of winding (she is %.2f m from where she was stood): "), FVector::Dist2D(D->GetActorLocation(), DeadAt) / 100.0) + Haul->WhyNotTaken(L));
+			if (In > 30.0)
+				Fail(TEXT("taken"), FString::Printf(TEXT("the rails didn't take the Ranger in 30 s of winding (she is %.2f m from where she was stood): now %s; half a second in, %s; the deck's last refusal: %s"),
+					FVector::Dist2D(D->GetActorLocation(), DeadAt) / 100.0, *Haul->WhyNotTaken(L), StartWhy.IsEmpty() ? TEXT("-") : *StartWhy,
+					Refused.IsEmpty() ? TEXT("none") : *Refused));
 			return;
 		}
 		if (Haul->CarriedOn(D) != L) { Fail(TEXT("taken"), TEXT("taken by another truck")); return; }
