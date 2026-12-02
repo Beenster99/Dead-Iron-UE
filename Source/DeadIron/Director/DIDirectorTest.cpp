@@ -179,6 +179,9 @@ void ADIDirectorTest::TickHost()
 		const ADITruck* T = D->TruckOf(Deal);
 		const DeadIronDirector::Point Her = T ? UDIDirectorSubsystem::ToSim(T->GetActorLocation()) : DeadIronDirector::Point{0, 0};
 		const float Area = float(DeadIronRadio::Area(WedgeOf(*V)));
+		// (The card is written as the call back is heard; a few seconds' grace in case the two reach here apart.)
+		if (BackSince < 0.0) BackSince = Age;
+		if (Area >= FirstArea && Age - BackSince < 5.0) return;
 		if (Area >= FirstArea) return Fail(TEXT("director:called-back"), FString::Printf(TEXT("the wedge went from %.0f to %.0f square metres"), FirstArea, Area));
 		if (!T || !DeadIronRadio::InWedge(WedgeOf(*V), Her.X, Her.Z)) return Fail(TEXT("director:called-back"), TEXT("the narrower wedge misses her"));
 		if (V->Pay >= FirstPay || V->Pay <= 0) return Fail(TEXT("director:called-back"), FString::Printf(TEXT("the pay went from %d to %d"), FirstPay, V->Pay));
