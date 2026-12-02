@@ -71,7 +71,7 @@ int32 BendStep(float Bend) { return FMath::Clamp(FMath::RoundToInt(Bend * 50.f),
 
 void Press(UStaticMeshComponent* C, FName Kind, FName Part, const TArray<FDIPartDent>& Dents, int32 Bend)
 {
-	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part);
+	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part, C->GetStaticMesh());   // (the rebuilt look's shape when it is drawn)
 	if (!S) return;
 	// (The workshop's axis check against the imported mesh, once a kind.)
 	DIPartShapes::ShapeOf(Kind, Part, C->GetStaticMesh());

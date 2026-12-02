@@ -6,13 +6,15 @@
 
 namespace DIConditionShapes
 {
-const FDIConditionShape* ShapeOf(FName Kind, FName Part)
+const FDIConditionShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 {
 	static TMap<FName, TMap<FName, TSharedPtr<FDIConditionShape>>> Cache;
-	TSharedPtr<FDIConditionShape>& S = Cache.FindOrAdd(Kind).FindOrAdd(Part);
+	// (The rebuilt look's parts are cached apart: DIPartShapes::GlbPath.)
+	const FName Key = DIPartShapes::IsRebuilt(Mesh) ? FName(*(Kind.ToString() + TEXT("@rebuild"))) : Kind;
+	TSharedPtr<FDIConditionShape>& S = Cache.FindOrAdd(Key).FindOrAdd(Part);
 	if (S) return S->bValid ? S.Get() : nullptr;
 	S = MakeShared<FDIConditionShape>();
-	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("parts") / (Part.ToString() + TEXT(".glb")));
+	const FString Path = DIPartShapes::GlbPath(Kind, Part, Mesh);
 	std::string Err;
 	if (!DeadIronWorkshop::ReadGlb(std::string(TCHAR_TO_UTF8(*Path)), S->Prims, &Err)) return nullptr;
 	DeadIronCondition::PartGeom& G = S->Geom;
