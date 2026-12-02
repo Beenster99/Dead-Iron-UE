@@ -95,7 +95,11 @@ const std::map<std::string, DeadIronSim::CabSeat>& Cabs()
 		// Dead Iron's eye had no body under it, and a man's on her seat is a little higher.
 		const std::string SeatsPath = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Avatar/seats.json")));
 		std::map<std::string, double> Ups, Forwards;
-		if (DeadIronAvatar::ReadSeatEyeUps(SeatsPath, Ups)) DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		if (DeadIronAvatar::ReadSeatEyeUps(SeatsPath, Ups))
+		{
+			DeadIronAvatar::AddLookSeats(Seats, Ups);   // ("scout@rebuild": a rebuilt look's own seat)
+			DeadIronAvatar::RaiseSeatEyes(Seats, Ups);
+		}
 		if (DeadIronAvatar::ReadSeatEyeForwards(SeatsPath, Forwards)) DeadIronAvatar::MoveSeatEyesForward(Seats, Forwards);
 	}
 	return Seats;
@@ -1693,8 +1697,14 @@ const DeadIronSim::CabSeat* ADITruck::Seat() const
 {
 	if (OwnSeat) return OwnSeat.get();
 	const std::map<std::string, DeadIronSim::CabSeat>& All = Cabs();
-	const auto It = All.find(TCHAR_TO_UTF8(*Kind.ToString().ToLower()));
+	const auto It = All.find(SeatId());
 	return It == All.end() ? nullptr : &It->second;
+}
+
+std::string ADITruck::SeatId() const
+{
+	return DeadIronAvatar::SeatKey(Cabs(), TCHAR_TO_UTF8(*Kind.ToString().ToLower()),
+		ModelLook.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*ModelLook.ToString().ToLower())));
 }
 
 void ADITruck::SetUpgradeCab(const TArray<FName>& OnParts, const TMap<FString, FString>& Lacking)

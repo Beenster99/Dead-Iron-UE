@@ -55,5 +55,7 @@ jobs:
         run: python3 Tools/vehicle_upgrades/upgrades.py --check
       - name: Every cab's mirrors bolted on, each its Blender model (Tools/vehicles/mirrors.py)
         run: python3 Tools/vehicles/mirrors.py --check
+      - name: The rebuilt Scout's manifest is as its script writes it (Tools/vehicles/rebuild/scout_roof.py)
+        run: python3 Tools/vehicles/rebuild/scout_roof.py --check
       - name: Wheel nuts on every road wheel, drawn and done up (Tools/workshop/wheel_nuts.py)
         run: python3 Tools/workshop/wheel_nuts.py --check

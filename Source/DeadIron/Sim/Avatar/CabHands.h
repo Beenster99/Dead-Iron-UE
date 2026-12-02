@@ -75,6 +75,12 @@ double SeatFloor(const std::map<std::string, double>& Floors, const std::string&
 // cab view's camera, her controls' clicks and his pose all use the raised eye (Vehicle/DITruck Cabs()).
 bool ReadSeatEyeUps(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);
 void RaiseSeatEyes(std::map<std::string, DeadIronSim::CabSeat>& Seats, const std::map<std::string, double>& Ups);
+// A kind drawn in another look (the vehicle rebuild, Docs/VehicleRebuild.md: "scout@rebuild") has its own
+// seat where seats.json lists "<kind>@<look>" (its eyeUp, floor, cushion): its seat starts as the kind's
+// (cabs.json) and gets its own raise. Call before RaiseSeatEyes.
+void AddLookSeats(std::map<std::string, DeadIronSim::CabSeat>& Seats, const std::map<std::string, double>& Ups);
+// The key a truck's seat goes by: "<kind>@<look>" where that look has a seat of its own, else the kind.
+std::string SeatKey(const std::map<std::string, DeadIronSim::CabSeat>& Seats, const std::string& Kind, const std::string& Look);
 // "eyeForward": how far it is moved forward too (cm; - back), where her wheel would be in his lap (0.5.2:
 // the wayfarer's thighs came up through her rim). Applied with eyeUp.
 bool ReadSeatEyeForwards(const std::string& Path, std::map<std::string, double>& Out, std::string* Error = nullptr);

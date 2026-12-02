@@ -51,7 +51,7 @@ struct FAvatarIn
 	// On foot.
 	V3 Velocity;               // cm/s, body frame (x forward, y right)
 	bool bInAir = false;
-	double EyeHeight = 163.0;  // where his eye should be above the ground (the camera's), cm
+	double EyeHeight = 156.0;  // where his eye should be above the ground (the camera's), cm
 	double GroundL = 0.0, GroundR = 0.0;   // the ground under each foot, cm above his origin's
 	// Both: where he looks, degrees from straight ahead (pitch + up, yaw + right, relative to his body).
 	double LookPitch = 0.0, LookYaw = 0.0;

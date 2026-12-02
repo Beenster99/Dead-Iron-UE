@@ -1,34 +1,39 @@
 {
- "_note": "Each kind's cab floor under her driver's heels, cm below his eye (Data/Vehicles/cabs.json eye), measured on her model by SimTest/Avatar (it fails if a heel would sink into her floor or stand more than 9 cm over it). The avatar's feet stand on it (Sim/Avatar/CabHands). Docs/Avatar.md. \"cushion\": her seat cushion's top, cm below his eye, from her model (Dead Iron's view/truck seats); he leans forward from the hips to sit on it (Sim/Avatar AvatarPose), SimTest/Avatar checks his seat is on it. \"eyeUp\": cm her driver's eye is raised over cabs.json's (Dead Iron's), so a man of the worker's size sits on her seat behind it; floors and cushions here are below the raised eye.",
- "default": 112,
- "ranger": 129.2,
- "surveyor": 129.2,
- "carrier": 129.2,
- "drover": 129.2,
- "colossus": 117.0,
- "scout": 96.0,
- "wayfarer": 96.3,
- "thane": 126.0,
+ "_note": "Each kind's cab floor under her driver's heels, cm below his eye (Data/Vehicles/cabs.json eye), measured on her model by SimTest/Avatar (it fails if a heel would sink into her floor or stand more than 9 cm over it). The avatar's feet stand on it (Sim/Avatar/CabHands). Docs/Avatar.md. \"cushion\": her seat cushion's top, cm below his eye, from her model (Dead Iron's view/truck seats); he leans forward from the hips to sit on it (Sim/Avatar AvatarPose), SimTest/Avatar checks his seat is on it. \"eyeUp\": cm her driver's eye is raised over cabs.json's (Dead Iron's), so a man of the worker's size sits on her seat behind it; floors and cushions here are below the raised eye. A kind in another look has its own seat under \"<kind>@<look>\" (\"scout@rebuild\": the rebuilt Scout, Data/VehiclesRebuild/scout, Docs/VehicleRebuild.md), measured on that look's model. Refitted 2 Dec 2026 for the smaller player (Sim/Avatar BodyScale 0.93, 1.68 m).",
+ "default": 109,
+ "ranger": 126.2,
+ "surveyor": 126.2,
+ "carrier": 126.2,
+ "drover": 126.2,
+ "colossus": 112.0,
+ "scout": 94.8,
+ "wayfarer": 94.0,
+ "thane": 123.0,
  "cushion": {
-  "ranger": 80.5,
-  "surveyor": 80.5,
-  "carrier": 80.5,
-  "drover": 80.2,
-  "colossus": 75.0,
-  "scout": 80.0,
-  "wayfarer": 73.0
+  "ranger": 77.5,
+  "surveyor": 77.5,
+  "carrier": 77.5,
+  "drover": 77.2,
+  "colossus": 70.0,
+  "scout": 77.0,
+  "wayfarer": 66.9,
+  "scout@rebuild": 74.0
  },
  "eyeUp": {
-  "ranger": 12,
-  "surveyor": 12,
-  "carrier": 12,
-  "drover": 12,
-  "colossus": 12,
-  "wayfarer": 9,
-  "scout": 26
+  "ranger": 9,
+  "surveyor": 9,
+  "carrier": 9,
+  "drover": 9,
+  "colossus": 7,
+  "wayfarer": 4,
+  "scout": 23,
+  "scout@rebuild": 14
  },
  "eyeForward": {
-  "wayfarer": 12,
-  "scout": -2
- }
+  "wayfarer": 16,
+  "scout": 2,
+  "scout@rebuild": 6,
+  "colossus": 3
+ },
+ "scout@rebuild": 105.5
 }
