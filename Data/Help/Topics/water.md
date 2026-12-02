@@ -16,11 +16,11 @@ The estate's burns and rivers run downhill with real depth and current. Six ford
 
 ## The water moves
 
-- Drive in and the water piles up ahead of the truck and spreads behind her in a wake; the waves run back off the banks.
+- Drive in and the water piles up ahead of the truck and spreads behind it in a wake; the waves run back off the banks.
 - Wading on foot leaves ripples too, and rain rings the water.
-- Wheels throw spray, more the faster you go and the deeper the water; spinning wheels throw sheets of it. Drive in fast and the water bursts up round her; a big bow wave breaks white over her front.
-- She drips for a while after she climbs out, and you splash as you wade or jump in.
-- You hear a burn before you see it: louder and busier the faster it runs, a deep roar in spate. The water sloshes round her wheels as she goes through, and thumps as she drives in fast. Its volume is Ambience in Settings, Sound.
+- Wheels throw spray, more the faster you go and the deeper the water; spinning wheels throw sheets of it. Drive in fast and the water bursts up round the truck; a big bow wave breaks white over its front.
+- The truck drips for a while after it climbs out, and you splash as you wade or jump in.
+- You hear a burn before you see it: louder and busier the faster it runs, a deep roar in spate. The water sloshes round the wheels as the truck goes through, and thumps as it drives in fast. Its volume is Ambience in Settings, Sound.
 - Burns are clear: you see the stones of the bed through the shallows, tinted amber by the peat, darker where it is deeper.
 - The surface is alive: small waves run downstream with the current, choppy in the fast runs, and the pools lie almost still, mirroring the sky and the trees. Foam comes down the fast water in rafts and streaks.
 - Only fast, shallow water over stones foams white, in lace and streaks; deep pools look dark as peat.
