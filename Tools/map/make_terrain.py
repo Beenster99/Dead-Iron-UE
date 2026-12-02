@@ -242,11 +242,19 @@ def far_ring(meta, H, far_dir):
     return pieces
 
 
-def field_under(meta, H):
+FIELD_SINK = 0.5      # m: the field's coarse copy under the lowest survey point round each of its points
+PIT_SINK = 4.0        # m: and that much more round the shed's inspection pit (its floor is 1.5 m down)
+
+
+def field_under(meta, H, cut=frozenset()):
     """The whole field at 10 m, always drawn under the streamed tiles: where a tile isn't loaded (far from
-    the players) the hills are still there and the trees stand on something. Each point is the lowest of
-    the survey within 10 m of it, but no more than 2 m under the survey there, sunk 0.3 m. M_EstateFieldFar
-    draws it only beyond 600 m of the camera, so where it isn't quite under a tile it isn't seen."""
+    the players, or not streamed in yet) the hills are still there and the trees stand on something. Each
+    point is the lowest of the survey in the four 10 m blocks round it, sunk FIELD_SINK, so the coarse copy
+    lies wholly under the survey everywhere (a 10 m cell's corners are each under every survey point in it,
+    so the cell's flat triangles are too): M_EstateFieldFar draws it everywhere and it never shows through.
+    (Until 0.10.0 it could stand 2 m over the survey and was hidden within 600 m of the camera instead: holes
+    to the sky where a tile wasn't loaded, and smooth blotches through the tiles on steep ground.) Round the
+    shed's pit (cut: its cells, make_terrain's tiles leave them out) it sinks PIT_SINK more, under the pit's floor."""
     step = int(round(FIELD_CELL / meta["cell"]))
     n = (H.shape[0] - 1) // step + 1
     blocks = (H.shape[0] - 1) // step
@@ -257,12 +265,14 @@ def field_under(meta, H):
             B = np.minimum(B, H[dj:dj + blocks * step:step, di:di + blocks * step:step])
     P = np.pad(B, 1, mode="edge")
     lo = np.minimum(np.minimum(P[:-1, :-1], P[:-1, 1:]), np.minimum(P[1:, :-1], P[1:, 1:]))
-    # Not much lower than the survey itself, though (0.3.0's pure minimum made terraces that shaded in
-    # blotches): within 2 m of it, which the far material's distance mask keeps out of sight near the tiles.
-    F = np.maximum(lo, H[::step, ::step] - 2.0) - 0.3
+    F = lo - FIELD_SINK
+    for i, j in cut:
+        bi, bj = i // step, j // step
+        F[max(0, bj - 2):bj + 4, max(0, bi - 2):bi + 4] = np.minimum(F[max(0, bj - 2):bj + 4, max(0, bi - 2):bi + 4], lo[max(0, bj - 2):bj + 4, max(0, bi - 2):bi + 4] - FIELD_SINK - PIT_SINK)
     assert F.shape == (n, n)
     N = normals(F, FIELD_CELL)
     xs = meta["x0"] + np.arange(n) * FIELD_CELL
+    check_under(meta, H, F, step)
     pieces = []
     h = n // 2
     quads = {"NW": (slice(0, h + 1), slice(0, h + 1)), "NE": (slice(0, h + 1), slice(h, n)),
@@ -278,6 +288,22 @@ def field_under(meta, H):
                 "indices": grid_indices(cols, rows)}
         pieces.append((name, prim))
     return pieces
+
+
+def check_under(meta, H, F, step):
+    """The coarse copy is under the survey at every 2 m point (as drawn: each 10 m cell's two triangles, split
+    as the tiles are), by FIELD_SINK at least less 1 cm: it can never show through the tiles."""
+    n = F.shape[0]
+    worst = -1e9
+    for j0 in range(0, H.shape[0], 250):   # (in bands: the whole field at once is gigabytes)
+        jj, ii = np.meshgrid(np.arange(j0, min(j0 + 250, H.shape[0])), np.arange(H.shape[1]), indexing="ij")
+        ci, cj = np.minimum(ii // step, n - 2), np.minimum(jj // step, n - 2)
+        u, v = (ii - ci * step) / step, (jj - cj * step) / step
+        a, b, c, d = F[cj, ci], F[cj, ci + 1], F[cj + 1, ci], F[cj + 1, ci + 1]
+        under = np.where(u + v <= 1.0, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
+        worst = max(worst, float((under - H[jj, ii]).max()))
+    assert worst <= -FIELD_SINK + 0.01, "the field's coarse copy stands %.2f m over the survey somewhere" % (worst + FIELD_SINK)
+    print("check: the field's coarse copy lies under the survey everywhere (at least %.2f m under)" % -worst)
 
 
 def weight_maps(out, W):
@@ -653,11 +679,12 @@ def main():
             man["far"].append({"name": fn, "file": fn + ".glb", "at": [0.0, 0.0, 0.0]})
         print("far hills: 4 pieces, %d m cells out to %d km" % (FAR_CELL, FAR_HALF / 1000))
     if a.only in ("", "far"):
-        for name, prim in field_under(meta, H):
+        under_cut = shed_bays.cells_cut(meta, shed_bays.estate_ground_holes(REPO))
+        for name, prim in field_under(meta, H, under_cut):
             fn = "Far_Field_%s" % name
             write_glb(os.path.join(a.out, fn + ".glb"), fn, [prim])
             man["far"].append({"name": fn, "file": fn + ".glb", "at": [0.0, 0.0, 0.0]})
-        print("field under the tiles: 4 pieces, %d m cells, never above the survey" % FIELD_CELL)
+        print("field under the tiles: 4 pieces, %d m cells, wholly under the survey, drawn everywhere" % FIELD_CELL)
     if a.only in ("", "bridges"):
         for k, b in enumerate(feats["bridges"]):
             fn = "Bridge_%02d" % k

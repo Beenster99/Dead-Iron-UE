@@ -225,6 +225,14 @@ if (Want "wash") {
     $Wash | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the pressure washer fails in the package ($(Why $Wash))") }
 }
+if (Want "ground_view") {
+    # The ground as drawn (Tools/ground_view_test.ps1, Map/DIGroundViewTest.h, Docs/Map.md "The ground view check"):
+    # looking round the yard on the estate and on the baked level, nothing seen through the ground and the ground
+    # a real ground's colours. 0.9.0 showed holes in the hills and a near black hillside opposite the shed.
+    $GroundView = & (Join-Path $Repo "Tools\ground_view_test.ps1") -Game $Exe *>&1
+    $GroundView | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the ground has holes or the wrong colours in the package ($(Why $GroundView))") }
+}
 if (Want "leak") {
     # Leaks drawn as fluids (Tools/leak_test.ps1, Leak/DILeakSubsystem, Docs/Leaks.md "Tests"): a Ranger dripping oil
     # and coolant with diesel and water spilt by her, every puddle and drop drawn with the leaks' own wet look.

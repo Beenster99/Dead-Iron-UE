@@ -21,6 +21,13 @@ di_sim_test(ground_mesher_test ground_mesher_test.cpp
   ${DI_SIM}/Map/EstateGround.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
 
+# The ground view check's judge (Sim/Map/GroundView, behind Map/DIGroundViewTest in the packaged game): holes
+# seen through the ground, and a dark or orange ground, fail it.
+di_sim_test(ground_view_test ground_view_test.cpp
+  ${DI_SIM}/Map/GroundView.cpp
+  ${DI_SIM}/Map/EstateGround.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp)
+
 # The yard rig (Sim/Map/YardRig, map baker): the estate's starts, bay and title camera carried to a baked
 # map's yard at load.
 di_sim_test(yard_rig_test yard_rig_test.cpp

@@ -303,7 +303,8 @@ void ADIBakedGround::Plan()
 		S.J0 = C.J0;
 		S.Cells = ChunkCells;
 		S.Step = C.Want;
-		S.Skirt = 1.5 * C.Want;   // (a coarse neighbour can stand off the fine edge by about its own step's bow)
+		S.Skirt = 1.0;	   // (at least; each skirt point reaches under the lowest survey point within 16 along its edge,
+		S.SkirtReach = 16; // so no neighbour at any step leaves a gap: 1.5 x step left holes in the hills, Sim/Map/GroundMesher.h)
 		S.Holes = Holes;
 		Async(EAsyncExecution::ThreadPool, [G = Ground, S, Index = O.Value, L = Lock, D = Done, F = InFlight]()
 		{

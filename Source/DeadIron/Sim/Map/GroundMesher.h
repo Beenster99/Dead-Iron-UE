@@ -6,7 +6,11 @@
 // At step 1 (every 2 m point) a chunk is exactly the ground contract (Docs/Map.md "The ground contract"):
 // the same points, each cell split from its (+x, -z) corner to its (-x, +z) corner, so what is drawn is
 // what the trucks and the ruts read. Coarser steps take every 2nd, 4th... point. Each chunk hangs a skirt
-// under its edges, so where a fine chunk meets a coarse one there is no crack to see the sky through.
+// under its edges, so where a fine chunk meets a coarse one there is no crack to see the sky through: each
+// skirt point hangs down to the lowest survey point on its edge within SkirtReach points either side, so it
+// reaches under any neighbour's edge at any step up to SkirtReach (a neighbour's edge between two of its own
+// points never dips below the lower of them). A fixed 1.5 x step skirt left gaps of up to 6 m on burn banks
+// and crags (seen as holes in the hills: GroundSkirtGap measures them).
 // Cells of class bridge are left out at step 1 (the deck is drawn over them), as the estate's tiles do.
 //
 // Positions are sim metres (x east, y up, z south). Triangles are wound as the game's other ground meshes
@@ -27,7 +31,8 @@ struct GroundChunkSpec
 	int I0 = 0, J0 = 0;   // the chunk's north-west grid point
 	int Cells = 125;	  // grid cells across (both ways); the chunk ends at the field's edge
 	int Step = 1;		  // 1, 2, 4, 8...: every Step-th point
-	double Skirt = 3.0;	  // m the skirt hangs under the edge (0: none)
+	double Skirt = 3.0;	  // m the skirt hangs under the edge at least (0: no skirt at all)
+	int SkirtReach = 16;  // points either side along the edge whose lowest the skirt reaches under (the coarsest step)
 	// Where the ground must not be drawn, sim metres {MinX, MinZ, MaxX, MaxZ}: the shed's inspection pit
 	// (Docs/Shed.md "Painted bays and the pit"), whose floor slab covers the ragged edge. At step 1 every cell
 	// that touches one is left out (as make_terrain.py leaves them out of the estate's tiles).
@@ -70,6 +75,14 @@ int GroundStepKeep(double Distance, int Current, double Near = 400.0, double Mar
 // points round a point, as two RGBA pictures Px by Px over the field (row 0 north), 0..255. The ground's
 // material reads its layers from these by world position, as the estate's reads make_terrain's pictures.
 void BuildGroundWeights(const FEstateGround& G, int Px, std::vector<uint8_t>& A, std::vector<uint8_t>& B);
+// How far (m) the worst gap between two neighbouring chunks' edges, drawn at steps StepA and StepB, stands
+// out of the skirts that should hide it, over every chunk edge of a field cut into Cells-cell chunks:
+// 0 when every gap is covered (nothing to see the sky through). Skirts as BuildGroundChunk hangs them for
+// the spec's Skirt and SkirtReach. Also counts the uncovered edge points into Uncovered when given.
+double GroundSkirtGap(const FEstateGround& G, int Cells, int StepA, int StepB, const GroundChunkSpec& Skirts, long long* Uncovered = nullptr);
+// The lowest a skirt at edge point Index (of the edge's points Line, heights) reaches, as BuildGroundChunk hangs it.
+double GroundSkirtBottom(const std::vector<double>& Line, int Index, double Top, double Skirt, int Reach);
+
 // A class's layer (make_terrain.py LAYER_OF).
 int GroundLayerOf(int Class);
 } // namespace DeadIronSim
