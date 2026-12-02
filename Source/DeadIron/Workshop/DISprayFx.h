@@ -42,6 +42,8 @@ public:
 	double PiledNow() const { return Piles.Total(); }
 	int32 HeapsNow() const { return int32(Piles.Heaps().size()); }
 	int32 HeapsDrawn() const { return Drawn; }
+	// For the checks: what has piled up so far swept away (to judge one piece of work's pile alone).
+	void ClearPile() { Piles.Clear(); }
 	// Every heap lies on the ground (the shed's floor or the yard, never in the air or on her): for the checks.
 	bool PileOnGround(FString& OutWhy) const;
 	// The furthest a heap lies from P across the ground (cm), for the checks; 0 with none.
