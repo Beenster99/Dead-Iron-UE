@@ -1,7 +1,11 @@
 #include "Gear/DICarryPlace.h"
 
 #include "Camera/PlayerCameraManager.h"
+#include "Components/BoxComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "Game/DIKeys.h"
@@ -9,7 +13,9 @@
 #include "Gear/Gear.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Kit/DIKitItem.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckReach.h"
 
 const FName FDICarryPlace::ShelfTag(TEXT("DIShelf"));
 
@@ -27,6 +33,46 @@ FBox FDICarryPlace::LocalBox(const AActor* A)
 	}
 	if (!B.IsValid) B = FBox(FVector(-10.0), FVector(10.0));
 	return B;
+}
+
+FBox FDICarryPlace::KitBox(const ADIKitItem* I)
+{
+	const UStaticMeshComponent* M = I ? I->MeshComponent() : nullptr;
+	if (!M || !M->GetStaticMesh()) return LocalBox(I);
+	const FBox Mesh = M->GetStaticMesh()->GetBoundingBox();
+	if (M == I->GetRootComponent()) return Mesh;
+	return Mesh.TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()));
+}
+
+void FDICarryPlace::UnderTrucks(const UWorld* World, FCollisionQueryParams& Q)
+{
+	if (!World) return;
+	for (TActorIterator<ADITruck> It(World); It; ++It)
+	{
+		const UDITruckReach* R = It->FindComponentByClass<UDITruckReach>();
+		if (!R || !R->BodyBox()) continue;
+		TInlineComponentArray<UStaticMeshComponent*> Meshes(*It);
+		for (const UStaticMeshComponent* C : Meshes)
+			if (C && C->GetFName() == TEXT("Body")) Q.AddIgnoredComponent(C);
+	}
+}
+
+bool FDICarryPlace::IntoTruckPart(const UWorld* World, const FVector& Centre, const FQuat& Turn, const FVector& Half)
+{
+	if (!World) return false;
+	const FCollisionShape Shape = FCollisionShape::MakeBox(Half);
+	for (TActorIterator<ADITruck> It(World); It; ++It)
+	{
+		const UDITruckReach* R = It->FindComponentByClass<UDITruckReach>();
+		if (!R) continue;
+		// (Only a truck near enough to touch it.)
+		if (FVector::DistSquared(It->GetActorLocation(), Centre) > FMath::Square(1500.0)) continue;
+		TArray<const UBoxComponent*> Boxes;
+		R->PartBoxes(Boxes);
+		for (const UBoxComponent* B : Boxes)
+			if (B->OverlapComponent(Centre, Turn, Shape)) return true;
+	}
+	return false;
 }
 
 int32 FDICarryPlace::Wheel(const APlayerController* PC)
@@ -85,6 +131,10 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DICarryPlace), false, P);
 	Q.AddIgnoredActor(Thing);
 	for (const AActor* A : AlsoIgnore) Q.AddIgnoredActor(A);
+	// (Under a truck: the floor under her, not the top of the box round all of her; her parts are kept
+	// clear of below. The person, 2026-12-02: the drain tub "could not be placed underneath a car, even
+	// with it jacked up. This is the ONLY use for it!")
+	UnderTrucks(World, Q);
 	const FVector Feet = P->GetActorLocation() - FVector(0.0, 0.0, P->GetSimpleCollisionHalfHeight());
 	// Pushed out: not through a wall (looked for low down and at waist height).
 	if (Dist > Base)
@@ -174,7 +224,8 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	// Room for it there: nothing it would be put down into (her body, another part, someone).
 	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
 	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
-	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
+	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q)
+		&& !IntoTruckPart(World, Centre, Turn, Half);
 	bShown = true;
 }
 

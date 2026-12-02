@@ -85,8 +85,9 @@ void FMudFling::Wheel(const FMudWheelIn& W, double Dt, int Body)
 	const double Mud = Gone + Torn;
 	if (Mud <= 0) return;
 
-	// Globs are the most of a bog's; looser, wetter mud and water make spray.
-	const double GlobShare = std::min(0.85, std::max(0.05, 0.25 + 0.55 * W.Soft - (bWater ? 0.35 : 0.0)));
+	// Mostly fine spray, more globs the deeper the bog; looser, wetter mud and water make spray. (Until 0.11 globs
+	// were most of a bog's, and her back and sides came out in large globs rather than a fine spray.)
+	const double GlobShare = std::min(0.5, std::max(0.03, 0.08 + 0.3 * W.Soft - (bWater ? 0.2 : 0.0)));
 	T.OwedGlobs += Mud * Cfg.GlobsPerLoad * GlobShare * 2;
 	T.OwedSpecks += Mud * Cfg.SpecksPerLoad * (1 - GlobShare) * 2;
 	const double Early = Mud > 0 ? Torn / Mud : 0; // the share torn from the ground leaves at the ground

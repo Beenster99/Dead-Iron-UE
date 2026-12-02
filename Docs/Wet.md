@@ -51,14 +51,19 @@ to -0.7; above 0 fresh mud, up to 1). Inputs (`FBodyWetIn`): the water over her 
 bow wave, the flow past her, the rain, a roof, how fast things dry, and her wheels' slip and speed in
 soft ground. Real seconds drive the water's and the wheels' work; game hours drive drying and rain.
 
-Numbers (`FBodyWetConfig`): dry in 1.2 game hours on an ordinary day; fresh mud off at 0.35 a second
+Numbers (`FBodyWetConfig`): dry in 1.2 game hours on an ordinary day; fresh mud off at 0.08 a second
 in still water and as much again per m/s of flow; grime at 0.012 a second likewise; the wheels cake
-0.06 a second per m/s of slip x softness; washed paint dulls back at 0.03 a game hour.
+0.0008 a second per m/s of slip x softness and 0.00025 per m/s of speed x softness (0.11: slowly, so how
+muddy she is says how long she has been in it: all four spinning in a bog, caked in about six minutes; a soft
+field at 30 km/h, half in ten and caked in twenty; 0.10 caked her in two seconds); washed paint dulls back at
+0.03 a game hour.
 
 Her ground line and up are the truck sim's design frame (`ADITruck::DesignFrame()`); the water up her
-body is the truck sim's own `WaterLine()` and `BowWave()` (Docs/VehicleSim.md "Water"), or a rut's puddle
-at a wheel's foot if that stands higher (the sim doesn't wade in puddles). Slip and softness come from
-her drawn wheels.
+body is the truck sim's own `WaterLine()` and `BowWave()` (Docs/VehicleSim.md "Water"), or the water at a
+wheel's foot if that stands higher (the sim doesn't wade in puddles). Only clean water washes (the sim's water
+line, a burn, a loch, the sea: `WaterNow`); a rut's puddle is muddy (`Puddle`) and only wets her (0.10's
+puddles washed her mud off as fast as her wheels threw it on, so it kept disappearing). Slip and softness come
+from her drawn wheels.
 
 **On the wire** `FBodyWetWire`, twelve bytes a truck (`ADIWetState::Bodies`, sent when a byte changes,
 4 times a second at most).

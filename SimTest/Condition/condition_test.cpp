@@ -137,6 +137,24 @@ int main()
 		SIMTEST_CHECK(WorstProne < 2e-5, "where rust starts: the same in both");
 		SIMTEST_CHECK(WorstAt < 4e-5, "the field where rust has started: the same in both");
 		SIMTEST_CHECK(std::fabs(Hash(0, 0, 0) - Shader.RustHash(0, 0, 0)) < 1e-7 && std::fabs(Hash(-7, 3, 11) - Shader.RustHash(-7, 3, 11)) < 1e-7, "the hash: the same whole numbers (to a float's last bit)");
+		// (Build 23: the rust drew as big blocky pixels, Dead Iron's per-cell hash drawn at full resolution.)
+		// The drawn detail is smooth: half a millimetre on, it never jumps as a hashed cell's edge does (the old
+		// cells jumped up to 0.03 in the field, 0.75 in the scale's shade, 1 at a chip's edge).
+		double JumpDrawn = 0, JumpCrust = 0, JumpChip = 0;
+		for (int i = 0; i < 20000; i++)
+		{
+			const double x = 0.5 + i * 0.0005, y = 0.4 + i * 0.00013, z = 0.2;
+			const HlslShim::float3 A{float(x), float(y), float(z)}, B{float(x + 0.0005), float(y), float(z)};
+			JumpDrawn = std::max(JumpDrawn, double(std::fabs(Shader.RustDrawn(A, 0.3f, 0.3f, 0.3f, 0.3f, 0.f) - Shader.RustDrawn(B, 0.3f, 0.3f, 0.3f, 0.3f, 0.f))));
+			JumpCrust = std::max(JumpCrust, double(std::fabs(Shader.CrustShade(A, 0.5f, 0.f) - Shader.CrustShade(B, 0.5f, 0.f))));
+			// (The dent's chips in cm: the same walk, a tenth of a millimetre a step: their edge is crisp, but not a cell's.)
+			const HlslShim::float3 Ac{float(x * 100), float(y * 100), float(z * 100)}, Bc{float(x * 100 + 0.01), float(y * 100), float(z * 100)};
+			const HlslShim::float4 Dent{float(x * 100 + 3), float(y * 100), float(z * 100), 20.f};
+			JumpChip = std::max(JumpChip, double(std::fabs(Shader.ChipAt(Ac, Dent, 0.7f, 0.5f) - Shader.ChipAt(Bc, Dent, 0.7f, 0.5f))));
+		}
+		SIMTEST_CHECK(JumpDrawn < 0.008, "the drawn field's ragged edge is smooth (no hashed cells)");
+		SIMTEST_CHECK(JumpCrust < 0.25, "thick scale's shading is smooth (no blocky pixels)");
+		SIMTEST_CHECK(JumpChip < 0.5, "a dent's paint chips have smooth edges (no blocky pixels)");
 		// Dead Iron's own numbers (src/sim/rustField.ts run in Node at 64766a9).
 		SIMTEST_NEAR(Hash(0, 0, 0), 0.6751788365654647, 1e-12, "the hash at the origin, as Dead Iron's");
 		SIMTEST_NEAR(Field(V3(0.3, 1.2, -0.7)), 0.49044603108152474, 1e-12, "the field at a point, as Dead Iron's");

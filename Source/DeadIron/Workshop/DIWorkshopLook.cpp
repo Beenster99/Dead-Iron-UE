@@ -1,6 +1,7 @@
 #include "Workshop/DIWorkshopLook.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Condition/DIConditionLook.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -25,6 +26,34 @@ UMaterialInterface* PaintMaterial()
 	return Mat.Get();
 }
 
+UMaterialInterface* SurfaceMaterial()
+{
+	static TWeakObjectPtr<UMaterialInterface> Mat;
+	static bool bLooked = false;
+	if (!bLooked)
+	{
+		bLooked = true;
+		UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Workshop/Materials/M_DIVehicleSurface.M_DIVehicleSurface"));
+		if (M) M->AddToRoot();
+		else { UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: no M_DIVehicleSurface (run Tools/surfaces/ue_build_surfaces.py, then Tools/ue_build_workshop.py): rebuilt trucks wear M_DIVehiclePaint")); }
+		Mat = M;
+	}
+	return Mat.Get();
+}
+
+UMaterialInterface* MaterialFor(const UStaticMeshComponent* C)
+{
+	const UStaticMesh* Mesh = C ? C->GetStaticMesh() : nullptr;
+	if (Mesh && Mesh->GetPathName().StartsWith(TEXT("/Game/VehiclesRebuild/")))
+		if (UMaterialInterface* S = SurfaceMaterial()) return S;
+	return PaintMaterial();
+}
+
+bool IsLookBase(const UMaterialInterface* M)
+{
+	return M && (M == PaintMaterial() || M == SurfaceMaterial());
+}
+
 FDIPartFinish Starting(FName Part, float Age)
 {
 	FDIPartFinish F;
@@ -36,7 +65,7 @@ FDIPartFinish Starting(FName Part, float Age)
 
 void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work)
 {
-	UMaterialInterface* Base = PaintMaterial();
+	UMaterialInterface* Base = MaterialFor(C);
 	if (!C || !Base) return;
 	// Her surfaces as Dead Iron drew them, by tag.
 	const DeadIronWorkshop::Register* Reg = DIPartShapes::RegisterOf(Kind);
