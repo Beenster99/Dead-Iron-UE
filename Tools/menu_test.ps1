@@ -22,6 +22,7 @@ param(
 	[int]$TimeoutMin = 8
 )
 
+. (Join-Path $PSScriptRoot "release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
@@ -72,7 +73,7 @@ function RunOnce([string]$Name, [string]$Steps)
 	$Args = $Pre + @("/Game/Maps/Estate", "-DITitleTest=$Steps", "-ABSLOG=`"$Log`"", "-WinX=40", "-WinY=40") + $Common
 	$Proc = Start-Process -FilePath $Exe -ArgumentList $Args -PassThru
 	$Deadline = (Get-Date).AddMinutes($TimeoutMin)
-	while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
+	while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
 	if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
 	if (-not (Test-Path $Log)) { Write-Host "$Name : NO LOG ($Log)"; $script:Ok = $false; return }
 	$Lines = Select-String -Path $Log -Pattern "DI TEST|title: (page|expect|step|swept|test)|\[DeadIron\] (saves|settings: gameplay|weather: (clock|restored|now))" | ForEach-Object { $_.Line }

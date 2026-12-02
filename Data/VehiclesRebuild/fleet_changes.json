@@ -1,0 +1,9 @@
+{
+ "about": "Changes the person asked for on every rebuilt truck (Tools/vehicles/rebuild/check_rebuild.py adds these to each kind's changes.json). Each entry: part (or *), the fields that may change, and why.",
+ "allow": [
+  {"part": "mirrorL", "fields": ["outline", "bounds"], "why": "The person, 2026-12-02 09:13 UK: \"please make rear view mirrors rectangular again (remember rugged and industrial)\". Flat glass, plain steel frame, bolted arm; the pivot and bolts stay where they were."},
+  {"part": "mirrorR", "fields": ["outline", "bounds"], "why": "As mirrorL: rectangular rear-view mirrors on every truck (the person, 2026-12-02)."},
+  {"part": "_truck", "fields": ["outline"], "only": ["mirrorL", "mirrorR"], "why": "The whole truck's outline changes where the mirrors are reshaped; checked with the mirrors left out."}
+ ],
+ "floating": []
+}

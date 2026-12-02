@@ -109,6 +109,9 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 		FHitResult H;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRoleKitTestPress), false);
 		if (Me) Q.AddIgnoredActor(Me);
+		// (As the repair hands look: the trucks themselves are met by their own part shapes, not the world's
+		// collision, so her body, whose collision holds the whole trailer, is passed through.)
+		Q.AddIgnoredActor(Tr);
 		// (From over the press's box, under her roof: the drawn press's cross head is over the bed, inside the box.)
 		const FVector From = Bed + FVector(0, 0, ADIFieldPress::BoxTop + 16.f);
 		if (!W->LineTraceSingleByChannel(H, From, Bed - FVector(0, 0, 5), ECC_Visibility, Q) || H.GetActor() != P)
