@@ -1,0 +1,2468 @@
+{
+ "kind": "sixty",
+ "about": "What the rebuilt sixty must keep (Tools/vehicles/rebuild/check_rebuild.py). Written from Data/Vehicles/sixty before the rebuild; don't edit by hand.",
+ "made": "2026-12-02",
+ "sourceHash": "ba133a3f4f41c956d2fa10bd049ad3bfe46cb9ce",
+ "vehicle": {
+  "kind": "sixty",
+  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
+  "wheels": [
+   [
+    1.2,
+    0.6977,
+    3.6
+   ],
+   [
+    -1.2,
+    0.6977,
+    3.6
+   ],
+   [
+    1.2,
+    0.7047,
+    -2.9
+   ],
+   [
+    -1.2,
+    0.7047,
+    -2.9
+   ],
+   [
+    1.2,
+    0.7047,
+    -4.1
+   ],
+   [
+    -1.2,
+    0.7047,
+    -4.1
+   ]
+  ],
+  "wheelRadius": 0.5,
+  "wheelWidth": 0.8,
+  "mass": 14000,
+  "upgradeAllowanceKg": 3500
+ },
+ "sim": {
+  "mass": 14000,
+  "com": [
+   0,
+   0.95,
+   0.5
+  ],
+  "inertia": {
+   "pitch": 105000,
+   "yaw": 118000,
+   "roll": 13000
+  },
+  "axles": {
+   "front": {
+    "z": -3.6,
+    "halfTrack": 1.2
+   },
+   "rear": {
+    "z": 2.9,
+    "halfTrack": 1.2
+   },
+   "rear2": {
+    "z": 4.1,
+    "halfTrack": 1.2
+   }
+  },
+  "track": null,
+  "wheel": {
+   "radius": 0.5,
+   "width": 0.8,
+   "inertia": 30
+  },
+  "trailer": {
+   "about": "Dead Iron config.ts vehicles.sixty.trailer: a drawbar `bar` m long pinned to her steering front axle (Sim/Vehicle/Hitch.h, ball false)",
+   "pivot": [
+    0,
+    0.75,
+    -3.6
+   ],
+   "ball": false,
+   "bar": 2.4,
+   "reach": 0.9,
+   "stiffness": 8000000,
+   "damping": 500000,
+   "coupleSpeed": 2,
+   "settle": 0.4,
+   "clear": 2
+  }
+ },
+ "points": [
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "deck",
+   "at": [
+    0.0,
+    1.15,
+    -0.175
+   ],
+   "size": [
+    3.3,
+    2.0,
+    9.55
+   ],
+   "strengthKg": 20000
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0.0,
+    0.8,
+    -5.08
+   ],
+   "size": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "strengthKg": 500
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0.0,
+    0.55,
+    -0.25
+   ],
+   "size": [
+    0.8,
+    0.3,
+    1.2
+   ],
+   "strengthKg": 300
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0.0,
+    0.8,
+    3.6
+   ],
+   "size": [
+    1.651,
+    0.3,
+    0.7
+   ],
+   "strengthKg": 1500
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "middle axle",
+   "at": [
+    0.0,
+    0.8,
+    -2.9
+   ],
+   "size": [
+    1.651,
+    0.3,
+    0.7
+   ],
+   "strengthKg": 1500
+  },
+  {
+   "id": "axle2",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0.0,
+    0.8,
+    -4.1
+   ],
+   "size": [
+    1.651,
+    0.3,
+    0.7
+   ],
+   "strengthKg": 1500
+  }
+ ],
+ "levers": [],
+ "parts": {
+  "fixed": {
+   "contract": {
+    "id": "fixed",
+    "group": "fixed",
+    "label": "Frame and fixed fittings",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "pivotUE": [
+     0,
+     0,
+     0
+    ],
+    "tags": [
+     "paint",
+     "paint_engine",
+     "paint_frame",
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint",
+     "paint_engine",
+     "paint_frame",
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.735,
+     0.45,
+     -5.08
+    ],
+    "max": [
+     1.735,
+     1.73,
+     4.7
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.785,
+     0.4,
+     -5.13
+    ],
+    "hi": [
+     1.785,
+     1.78,
+     4.75
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       989,
+       139
+      ],
+      "bits": "eNrt3LFugzAQxnFbDBlZu/EoPFilhEdj6jN05BHY6gFxTRrk3HdZKtTSof8bD4N/PtkKkWVS+rXobdHEyWzQjNmsic5WTTRmo2YuVjTRmmki27Wjc6S0o7v8FeVxeQsnvccUB7XERBeGlJo5NjnHRBuGlHIRrKdUzSR1u8YidbvFIHUzre7llli1bibVzVoVKFCgQIGyl+KbtLFJtthzH3s+PfVs8bFdfOydsu6gMFegQIECBQoUKFCgQPkLSnl640873vjHSCk7/nx8g8JcgQIFChQoUKBAgQKF7Qa2G6BAgQIFChQoUKBAYbuB7QYoUKBAgQIFChQoUNhuYLsBChQoUKD8IMWf7e59YkruoHcFyD1DpWwxV8oW6+M3aIuxUtwxcyj/k5JfX97fPjwlec+oc9etmxw/SVA9ky4jv248xS0jt26aoygHfCfhkPgERDHYGA=="
+     },
+     "front": {
+      "shape": [
+       358,
+       139
+      ],
+      "bits": "eNrt2EESgyAMAEAcDx55Ak/xZ4Wn+RSe4JGD01QmEEKu1dbacOpkLFkTxjgac+CaYBERSCLgQARGiHIXGTCbDLggd1nlJY/6w0JZ1TbUANnmGmk3UhZRamBrN1JWoBspiyi+BJ5KUYpSlKKUwyi0uXjwz41Cm4uhBHIoOQA5k+RQ8iBmkP1hiu0aRD1K3R94g6hHsbPzBlGPQmeHnuK7s3IeBXMHUTfoDysd1QoYWiCJo1oBUwvE/qgSwLVIaBTHzTtlHbnZZpRn5cuUxfLy7ZQ08PJlCgKXVoY48fK5nIGXTylfpGAGRikZGAUzMApmYJSSgVEwA6NgBk7BDH9F0WOrlEs8+K8wDj81me//6nQGRd/4laIUpSjlTpSTvma/82Hdb+bc9QJE7kW4"
+     },
+     "top": {
+      "shape": [
+       358,
+       989
+      ],
+      "bits": "eNrt1zGOgzAQBVCjFJQcIUfhaHC0HCVHoEwRMevSuzIrqEbZfb+08Eyw/axQivzTDPHsDd/33ujt4OG4ULnJ1J1XYjvfpMTrQuUmS3feGOv5JmM8zlf+tordefP7QpN5P195iqTU37hk9d7qYmRlrYc1KfUMpb32sx7WrFQRWa1f9abLygNuuOGGG2644YYbbrjhhhtuuOGGG2644YYbbrjhhhtuuOGGG2644YYbbrjhhhtuuOGGG2644YYbbrjhhhtuuOGGG2644YYbbrjhhhtuuOGGG2644YYbbrjhhvuP4s5b8T1vxWPLW/FY067TinvJw513nUbedVpxB9xwww033HB/JG5/y31z++b2zQ033HDDDTfccMMNN9xwww033HDDDTfccMMNN9xwww033HDDDTfccMMNN9xwww033HDDDTfccMMNN9xwww033HDDDTfccMMNN9xwww033HDDDTfccMMNN9xww/1RuNtMUXqpG9PJ/eDhV2/0oHKTpTtvrBtzuslY4Zyu3OTWnze/LzSZ9wuV21Xszht+bMyvTYaD/dmLSFa+AOKzZB8="
+     }
+    }
+   },
+   "triangles": 648
+  },
+  "fixtures": {
+   "contract": {
+    "id": "fixtures",
+    "group": "fixtures",
+    "label": "Cab controls, dials and small fittings",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "pivotUE": [
+     0,
+     0,
+     0
+    ],
+    "tags": [
+     "paint",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint",
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.675,
+     0.7009,
+     -5.6948
+    ],
+    "max": [
+     1.7558,
+     4.5011,
+     6.09
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.725,
+     0.6509,
+     -5.7448
+    ],
+    "hi": [
+     1.8058,
+     4.5511,
+     6.14
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       1189,
+       391
+      ],
+      "bits": "eNrt10Fum1AUhlEjBsziDVT1NjqIxJa6gKqwNJbCEhgyQLw6SKHD8FexasfnjN9V7Ps9HPt04gPnITvflGygLqVPzlellOgPXM+vyfk2HLhcz5clWOjb+TIHC91MwUI3Y7DQzdFuXTjQvp9fg4VukoUef0H1fn7MFnS0wX5+Dhe6hAst6UL75Mbd4UKX2yz032/cvS301jduvbeFPvojvN7mEX66z8Sne4TLl3mEh3BBY/iGj37V6rKF7gkOf1msooX+vUTHv1A30Te/92rT8fPbtZhP2cCSnH/rlv3i6LIfENdu4U+aajwBAAAAAAAAAAAAAAAAAAAAAAAA8N/8TAfG8Hw1hAN1Hw406Vt4SQe+pQM/ZJBBBhlkkEEGGWSQ4Z4zAAAAAAAAAAAAAAAAAAAAAAAA8Jm6PjtflXCgLuEratZw4LyEA5c5HGindKtjOFAGGWR4sAznNcxwWcIM7Rxm6KYwQxmzDNXBK7JnqA9ekT1DU2SQwYeS/w0yPFiG72mGX2mGJcxQTWGGavQ0eBpkeOIMr2mGOcxQzWGGOv1QqgdPg6dBBhlkkEEGGWSQQQYZZJBBBhlkkEEGGWSQQQYZZJDhS2e4pFuNtenA73QgXVKVLqlO72qTbvU8pN16GWT4jAxP6Q8LZpBm"
+     },
+     "front": {
+      "shape": [
+       354,
+       391
+      ],
+      "bits": "eNrt2jEOgkAQRmE2W9DhBTRewdLEgivZWcLN5CZyAyktCGsiHmBfokblTb1/IvNhQma2KJZa25RbwxyoswP9HGhoIPt86h7nQ36gfQRifmD+RWX2+WkOrLIDI2W4UYZBBhlkkEEGGWT4XoaSMlSUYUMZDpThRBmukCFcIEM8yyCDDDLIIMOSGSbK8Pzw6eFIKXQwEFsYKOmUq6KBNQ3saeBIAzIsg+HHK9LAina0ph1N8MUONBAT/edMtEkjnevfaFcHGGioW+pkkEEGGWSQQQYZZJBBBhlkkEEGGV7HQLuKZ0o17GqxKyzLst5c3uj21p4MMsgggwwyyCCDDDLIIIMMMsjwNwwTZRg/OYhq6C4kwal9oLuQSHchJd2FBPrMS7seTOoOs8HYjQ=="
+     },
+     "top": {
+      "shape": [
+       354,
+       1189
+      ],
+      "bits": "eNrt3cFt2zAUgGEKKsBbtYABjaIOVkDeJKvo1mNX8AgGcnEBQ6pTm0oQHWJDYfnb+R88wAP19JGPtKQQDOPho54usQcl1aaktqCkUk5HUE4xJbUDJdWlpEA5VSmnA+nm6y9JDUAQxgAEgYRUICIVgUjNIOyIIJAGqhEpkRIpkRIpkRIpkRIpkRIpkRIpkRIpkRIpkRIpkRIpEFJ1tjtkBVJtrjtkDVLZ7pAVSMVsd8gKpLpcd8gKpKps0/gKpJps0/gKpPpc07hIiZRIiZRIiZRIiZRIiZRIiZRIiZRIiZRIidT/RmoCIrXmsZhsSHVApNY8FpMNqXT/oJD6hEFGnX83wPPvfEh9wuyEOv9ugeffgXj+HYnn3yIlUiIlUiIlUobx2PEDmFN9ACbVHXk5VawJYBaXh20PW32lZeGIK3PaqmJeWOxwZT7hiqrnLZ/ntSqrqCJxWVhNFtVt7atFdddFNVlU1xbVnlhUR4vq2qIacGtPi+qW5QtxpFhF1TwDi6rf8oqqPgKLqt2lvVJQUU2zVJzlS3xJhVZU3cBrtKrxtU/GrImb/Zvpj1JU/fmSoQ6/6iNwTdxeyghVVBOw0YqHZffelb6G3bBotOrS1V6Ny+69L+16s19077H4sqrfvm+0xr70WqE+Lhqt5+KAtrtF9/5U/OpNi/bhT3HU42HRvf8ufvW64X33firzwlevGhc7Cs/Fr16zX+xyPBWf/N4idc5JpD5E6jIbo5BKK4S+dI/8BqmUU1V8oNgrqdeWoSm9Qp+RIrUxCSlSv05u91j7GhMwpzNSsP0f7J4UbfP1BSncnyROSOE2qaEb58ATogmYUwQ+moE83esdp7sdJ3O695xGx+lux8mczOlxc5ocp+vaBOwflmmPexBzQj4W0wJzCsScIjAn5LN7AThO4VswDMMwDMMwDMN4pEjvY0M9qdYSv7s3AV/pteb1wdlizeuDs4UfB70RBD8Oei0IWyAIfsH4g/ALxiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiIlUiL15ZDysZgb4SQhNcNJQirBCftMoEGOHvih9Zr2+c3zxHa610+/n6yJbQhxCDXpGv57e9MmhO+kgYq/gChuNvpjfPH4CzPsp6g="
+     }
+    }
+   },
+   "triangles": 656
+  },
+  "axle0": {
+   "contract": {
+    "id": "axle0",
+    "group": "running",
+    "label": "axle0",
+    "pivot": [
+     0,
+     0.5,
+     3.6
+    ],
+    "pivotUE": [
+     360,
+     0,
+     50
+    ],
+    "tags": [
+     "paint_engine",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_engine",
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.965,
+     0.2,
+     3.3
+    ],
+    "max": [
+     0.965,
+     0.8,
+     3.9
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.015,
+     -0.35,
+     -0.35
+    ],
+    "hi": [
+     1.015,
+     0.35,
+     0.35
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       71,
+       71
+      ],
+      "bits": "eNqV0rERwyAMQFE4ipSM4GzCaGg0RmEESgofCkb6TapEjd4dkgwnh/BTJFCa5ZdOg6qenDfOWQHqSCCDAtSRQAYFqCOBDC6DeK1SqyFaXjTd+7onJk2TphGqodPdEvAmlczgi8H1C5Pu4d/WDoR5XGLxhBsMBneu1RgsjsXrbl43QQfi2LXRSxwdiGOXGCboQBxPyYEtutrJs6Jhm4+Ln+Id/o0PBTJhTA=="
+     },
+     "front": {
+      "shape": [
+       204,
+       71
+      ],
+      "bits": "eNrllU1uwyAQhYe6El2VHiASPUZ2zpFyAziaj+IjeOmFBWWYeY6byETOsmXDZ8S8+cEMRIeGzznPDH2BiSEUGBlG+rA8m4G+Phm6SN8nhrJ8OTOU5XhlOJGhanSmt7J/K1PmzCuGIYrMk5FlDEYhdgpkZU7kBJaaQM2hF5iq5+r8QcZhxWOlh/AmPPmm6iuhRgk1WpDcjEgnJDdSU8bCyKHUHjXyasSQcC4zYAREBdlSwlkEgu4l1eUoxKiT2lfnYu0kqr8u42Hdq3WBAcIRwgQ9Ur10JxMAevAcxAyjCb7XAxrUk3oIEM7PZSxk1qTWaBxK4pCL1723pODb3Kz/14G/JOM3JxV1r4Dd3EiBAMDFNtuLnXCxl19ddb9RdOiLFh1jV6bRto50v0NNtDn052s1u8bLcKV3eQIaD8x+RV8YPzqpgQ8="
+     },
+     "top": {
+      "shape": [
+       204,
+       71
+      ],
+      "bits": "eNrNVTFuwzAMNKFBI39gf8SAv+XNAfox9Sd6grZmSM1KPDJOYSSomwYolxyU8HjUUUzXHQoWARhkBZjkArDIGUCk6CeJZAVBJCmIIqfDNJ1n3w1BJDJwCgZawRZrK9jiUgtqnGtBjVILauQ9DfvJ4CeTEzedkE5iICg/ukQPgwMUwoHeifKcXHpj+TSa8G5J8c2SuBG3G+ijJY2MpG5mK1kGJFEeUCAku+JYu9CfcK2uYvpaXW92rD2oQbNfcSEUoByQHVJEc8/SXNWY4eyG92746IbPPjfF5oayzc0LafZNTehlrkCHrA4K/M5kfm93c6NmdTUqayQzaA42CiVCH2UGCMksi226ktIs0Nd3NlobDVl3ran8vamrmohKXAcxg4bRy01TO6def8XP0fyvKV7wFZO9yD7Yi9ye5mDelQneUbb9sL3wDwPs+4F9P1wXhW6yZGsGcu7vm4ikB2vryPY7tEQfxrRt8j/9Z/gJzS/iC9IqsTo="
+     }
+    }
+   },
+   "triangles": 1020
+  },
+  "axle1": {
+   "contract": {
+    "id": "axle1",
+    "group": "running",
+    "label": "axle1",
+    "pivot": [
+     0,
+     0.5,
+     -2.9
+    ],
+    "pivotUE": [
+     -290,
+     0,
+     50
+    ],
+    "tags": [
+     "paint_engine",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_engine",
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.965,
+     0.2,
+     -3.2
+    ],
+    "max": [
+     0.965,
+     0.8,
+     -2.6
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.015,
+     -0.35,
+     -0.35
+    ],
+    "hi": [
+     1.015,
+     0.35,
+     0.35
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       71,
+       71
+      ],
+      "bits": "eNqV0rERwyAMQFE4ipSM4GzCaGg0RmEESgofCkb6TapEjd4dkgwnh/BTJFCa5ZdOg6qenDfOWQHqSCCDAtSRQAYFqCOBDC6DeK1SqyFaXjTd+7onJk2TphGqodPdEvAmlczgi8H1C5Pu4d/WDoR5XGLxhBsMBneu1RgsjsXrbl43QQfi2LXRSxwdiGOXGCboQBxPyYEtutrJs6Jhm4+Ln+Id/o0PBTJhTA=="
+     },
+     "front": {
+      "shape": [
+       204,
+       71
+      ],
+      "bits": "eNrtlc0NwjAMhR1AKifCAEhlDG5hJDZoRusoHaFHDqjBf68gkFqVE0L4kicr/mxHiUO0yOpSylVEYtGLaFh0IjraVrKGlvY7EetMx4MIdp9PItidLyIOFEiDTrTi/c8YXot4gohsmBkrZm1wkdcuqLJ1oGjipg1oD8lEr5k1+RsmwlPDkwDmsqxMkhxWYVS/HtJgInFCsu6uKFUPTbrTbv+Y78DUiE4ezaIFOANM4JHzhhdMA1G8rODPRYJ65O7wlFrP5BkagMs8pgJmbGqsJuJIInqpfe+jKeQOj+j/vfkRzMTYWjL9Fg3RSfPL9zTSfYYqepj5GS60sS9g4oMBJhZ/MeM/9YHdAbCiR6k="
+     },
+     "top": {
+      "shape": [
+       204,
+       71
+      ],
+      "bits": "eNrtVEEOgyAQhHjw6BN8Ck/Tp/kUnsCRA2Eqy05sNTWlTdtDOxcmBGZ2VlxjmjAAlYzIlTikSibESoAgqwW8kA5YhPTA3CxjePsuULFYJXOnpBgW5GJYkFZDQVwNBWE1FPijzMCdkTuOwpJuZjqj6TKblJguMl1gOn8b6kdkvvBummSOoRxfndOzZtKzlpf67XZmEYlFRHpHegd6e9VVh4llgWVB9SxUr7vS89Tbheq3siKJZ/eXXajDl3p/i1+T+f9TD8ucjK2W6dc0RE/htkn+8XfzBC4kfjrX"
+     }
+    }
+   },
+   "triangles": 796
+  },
+  "axle2": {
+   "contract": {
+    "id": "axle2",
+    "group": "running",
+    "label": "axle2",
+    "pivot": [
+     0,
+     0.5,
+     -4.1
+    ],
+    "pivotUE": [
+     -410,
+     0,
+     50
+    ],
+    "tags": [
+     "paint_engine",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_engine",
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.965,
+     0.2,
+     -4.4
+    ],
+    "max": [
+     0.965,
+     0.8,
+     -3.8
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.015,
+     -0.35,
+     -0.35
+    ],
+    "hi": [
+     1.015,
+     0.35,
+     0.35
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       71,
+       71
+      ],
+      "bits": "eNqV0rERwyAMQFE4ipSM4GzCaGg0RmEESgofCkb6TapEjd4dkgwnh/BTJFCa5ZdOg6qenDfOWQHqSCCDAtSRQAYFqCOBDC6DeK1SqyFaXjTd+7onJk2TphGqodPdEvAmlczgi8H1C5Pu4d/WDoR5XGLxhBsMBneu1RgsjsXrbl43QQfi2LXRSxwdiGOXGCboQBxPyYEtutrJs6Jhm4+Ln+Id/o0PBTJhTA=="
+     },
+     "front": {
+      "shape": [
+       204,
+       71
+      ],
+      "bits": "eNrtlc0NwjAMhR1AKifCAEhlDG5hJDZoRusoHaFHDqjBf68gkFqVE0L4kicr/mxHiUO0yOpSylVEYtGLaFh0IjraVrKGlvY7EetMx4MIdp9PItidLyIOFEiDTrTi/c8YXot4gohsmBkrZm1wkdcuqLJ1oGjipg1oD8lEr5k1+RsmwlPDkwDmsqxMkhxWYVS/HtJgInFCsu6uKFUPTbrTbv+Y78DUiE4ezaIFOANM4JHzhhdMA1G8rODPRYJ65O7wlFrP5BkagMs8pgJmbGqsJuJIInqpfe+jKeQOj+j/vfkRzMTYWjL9Fg3RSfPL9zTSfYYqepj5GS60sS9g4oMBJhZ/MeM/9YHdAbCiR6k="
+     },
+     "top": {
+      "shape": [
+       204,
+       71
+      ],
+      "bits": "eNrtVEEOgyAQhHjw6BN8Ck/Tp/kUnsCRA2Eqy05sNTWlTdtDOxcmBGZ2VlxjmjAAlYzIlTikSibESoAgqwW8kA5YhPTA3CxjePsuULFYJXOnpBgW5GJYkFZDQVwNBWE1FPijzMCdkTuOwpJuZjqj6TKblJguMl1gOn8b6kdkvvBummSOoRxfndOzZtKzlpf67XZmEYlFRHpHegd6e9VVh4llgWVB9SxUr7vS89Tbheq3siKJZ/eXXajDl3p/i1+T+f9TD8ucjK2W6dc0RE/htkn+8XfzBC4kfjrX"
+     }
+    }
+   },
+   "triangles": 796
+  },
+  "spring0": {
+   "contract": {
+    "id": "spring0",
+    "group": "running",
+    "label": "spring0",
+    "pivot": [
+     0.9,
+     0.7453,
+     3.6
+    ],
+    "pivotUE": [
+     360,
+     -90,
+     74.5324
+    ],
+    "tags": [
+     "paint_frame"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.857,
+     0.5916,
+     3.074
+    ],
+    "max": [
+     0.943,
+     0.899,
+     4.126
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.093,
+     -0.2037,
+     -0.576
+    ],
+    "hi": [
+     0.093,
+     0.2037,
+     0.576
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       116,
+       42
+      ],
+      "bits": "eNp9UkEOwiAQhJi4N7mamLjf8CRP8gPG9mfyFJ7A0UNTZJa6DaSVwxxmprOwU2O2jwUcPsAMGEIBl5QUuAFOABKAx0aV7wDXKlaUGeBFhkJJlZcMGwtw1IkTIIPMID2cDCAEWVHkggw7VbsoofnGzRtBHqQDeQF5zIW0b5APJSknpCF4QPC+02TN7Af101nv2V9+eVH8PbNPkoXUXlj2t66O4STpYGqXXPd71TpMWjsatbintmlCW/Gfn+Fs9s8Xyhx0ZQ=="
+     },
+     "front": {
+      "shape": [
+       20,
+       42
+      ],
+      "bits": "eNpjYMAGmP83MDD+////D0M9kGSQBxIH2IHEB6yCDAz/n/9hIAAAyA4i8Q=="
+     },
+     "top": {
+      "shape": [
+       20,
+       116
+      ],
+      "bits": "eNpjYKAEPECQ/0Hg+7laMP2A/z8S+MeAzKOi5D8GBj6wC4Ak+wMG2gAAxxhuVw=="
+     }
+    }
+   },
+   "triangles": 736
+  },
+  "spring1": {
+   "contract": {
+    "id": "spring1",
+    "group": "running",
+    "label": "spring1",
+    "pivot": [
+     -0.9,
+     0.7453,
+     3.6
+    ],
+    "pivotUE": [
+     360,
+     90,
+     74.5324
+    ],
+    "tags": [
+     "paint_frame"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.943,
+     0.5916,
+     3.074
+    ],
+    "max": [
+     -0.857,
+     0.899,
+     4.126
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.093,
+     -0.2037,
+     -0.576
+    ],
+    "hi": [
+     0.093,
+     0.2037,
+     0.576
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       116,
+       42
+      ],
+      "bits": "eNp9UkEOwiAQhJi4N7mamLjf8CRP8gPG9mfyFJ7A0UNTZJa6DaSVwxxmprOwU2O2jwUcPsAMGEIBl5QUuAFOABKAx0aV7wDXKlaUGeBFhkJJlZcMGwtw1IkTIIPMID2cDCAEWVHkggw7VbsoofnGzRtBHqQDeQF5zIW0b5APJSknpCF4QPC+02TN7Af101nv2V9+eVH8PbNPkoXUXlj2t66O4STpYGqXXPd71TpMWjsatbintmlCW/Gfn+Fs9s8Xyhx0ZQ=="
+     },
+     "front": {
+      "shape": [
+       20,
+       42
+      ],
+      "bits": "eNpjYMAGmP83MDD+////D0M9kGSQBxIH2IHEB6yCDAz/n/9hIAAAyA4i8Q=="
+     },
+     "top": {
+      "shape": [
+       20,
+       116
+      ],
+      "bits": "eNpjYKAEPECQ/0Hg+7laMP2A/z8S+MeAzKOi5D8GBj6wC4Ak+wMG2gAAxxhuVw=="
+     }
+    }
+   },
+   "triangles": 736
+  },
+  "spring2": {
+   "contract": {
+    "id": "spring2",
+    "group": "running",
+    "label": "spring2",
+    "pivot": [
+     0.9,
+     0.7453,
+     -2.9
+    ],
+    "pivotUE": [
+     -290,
+     -90,
+     74.5324
+    ],
+    "tags": [
+     "paint_frame"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.857,
+     0.5916,
+     -3.426
+    ],
+    "max": [
+     0.943,
+     0.899,
+     -2.374
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.093,
+     -0.2037,
+     -0.576
+    ],
+    "hi": [
+     0.093,
+     0.2037,
+     0.576
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       116,
+       42
+      ],
+      "bits": "eNp9UkEOwiAQhJi4N7mamLjf8CRP8gPG9mfyFJ7A0UNTZJa6DaSVwxxmprOwU2O2jwUcPsAMGEIBl5QUuAFOABKAx0aV7wDXKlaUGeBFhkJJlZcMGwtw1IkTIIPMID2cDCAEWVHkggw7VbsoofnGzRtBHqQDeQF5zIW0b5APJSknpCF4QPC+02TN7Af101nv2V9+eVH8PbNPkoXUXlj2t66O4STpYGqXXPd71TpMWjsatbintmlCW/Gfn+Fs9s8Xyhx0ZQ=="
+     },
+     "front": {
+      "shape": [
+       20,
+       42
+      ],
+      "bits": "eNpjYMAGmP83MDD+////D0M9kGSQBxIH2IHEB6yCDAz/n/9hIAAAyA4i8Q=="
+     },
+     "top": {
+      "shape": [
+       20,
+       116
+      ],
+      "bits": "eNpjYKAEPECQ/0Hg+7laMP2A/z8S+MeAzKOi5D8GBj6wC4Ak+wMG2gAAxxhuVw=="
+     }
+    }
+   },
+   "triangles": 736
+  },
+  "spring3": {
+   "contract": {
+    "id": "spring3",
+    "group": "running",
+    "label": "spring3",
+    "pivot": [
+     -0.9,
+     0.7453,
+     -2.9
+    ],
+    "pivotUE": [
+     -290,
+     90,
+     74.5324
+    ],
+    "tags": [
+     "paint_frame"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.943,
+     0.5916,
+     -3.426
+    ],
+    "max": [
+     -0.857,
+     0.899,
+     -2.374
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.093,
+     -0.2037,
+     -0.576
+    ],
+    "hi": [
+     0.093,
+     0.2037,
+     0.576
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       116,
+       42
+      ],
+      "bits": "eNp9UkEOwiAQhJi4N7mamLjf8CRP8gPG9mfyFJ7A0UNTZJa6DaSVwxxmprOwU2O2jwUcPsAMGEIBl5QUuAFOABKAx0aV7wDXKlaUGeBFhkJJlZcMGwtw1IkTIIPMID2cDCAEWVHkggw7VbsoofnGzRtBHqQDeQF5zIW0b5APJSknpCF4QPC+02TN7Af101nv2V9+eVH8PbNPkoXUXlj2t66O4STpYGqXXPd71TpMWjsatbintmlCW/Gfn+Fs9s8Xyhx0ZQ=="
+     },
+     "front": {
+      "shape": [
+       20,
+       42
+      ],
+      "bits": "eNpjYMAGmP83MDD+////D0M9kGSQBxIH2IHEB6yCDAz/n/9hIAAAyA4i8Q=="
+     },
+     "top": {
+      "shape": [
+       20,
+       116
+      ],
+      "bits": "eNpjYKAEPECQ/0Hg+7laMP2A/z8S+MeAzKOi5D8GBj6wC4Ak+wMG2gAAxxhuVw=="
+     }
+    }
+   },
+   "triangles": 736
+  },
+  "spring4": {
+   "contract": {
+    "id": "spring4",
+    "group": "running",
+    "label": "spring4",
+    "pivot": [
+     0.9,
+     0.7453,
+     -4.1
+    ],
+    "pivotUE": [
+     -410,
+     -90,
+     74.5324
+    ],
+    "tags": [
+     "paint_frame"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.857,
+     0.5916,
+     -4.626
+    ],
+    "max": [
+     0.943,
+     0.899,
+     -3.574
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.093,
+     -0.2037,
+     -0.576
+    ],
+    "hi": [
+     0.093,
+     0.2037,
+     0.576
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       116,
+       42
+      ],
+      "bits": "eNp9UkEOwiAQhJi4N7mamLjf8CRP8gPG9mfyFJ7A0UNTZJa6DaSVwxxmprOwU2O2jwUcPsAMGEIBl5QUuAFOABKAx0aV7wDXKlaUGeBFhkJJlZcMGwtw1IkTIIPMID2cDCAEWVHkggw7VbsoofnGzRtBHqQDeQF5zIW0b5APJSknpCF4QPC+02TN7Af101nv2V9+eVH8PbNPkoXUXlj2t66O4STpYGqXXPd71TpMWjsatbintmlCW/Gfn+Fs9s8Xyhx0ZQ=="
+     },
+     "front": {
+      "shape": [
+       20,
+       42
+      ],
+      "bits": "eNpjYMAGmP83MDD+////D0M9kGSQBxIH2IHEB6yCDAz/n/9hIAAAyA4i8Q=="
+     },
+     "top": {
+      "shape": [
+       20,
+       116
+      ],
+      "bits": "eNpjYKAEPECQ/0Hg+7laMP2A/z8S+MeAzKOi5D8GBj6wC4Ak+wMG2gAAxxhuVw=="
+     }
+    }
+   },
+   "triangles": 736
+  },
+  "spring5": {
+   "contract": {
+    "id": "spring5",
+    "group": "running",
+    "label": "spring5",
+    "pivot": [
+     -0.9,
+     0.7453,
+     -4.1
+    ],
+    "pivotUE": [
+     -410,
+     90,
+     74.5324
+    ],
+    "tags": [
+     "paint_frame"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.943,
+     0.5916,
+     -4.626
+    ],
+    "max": [
+     -0.857,
+     0.899,
+     -3.574
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.093,
+     -0.2037,
+     -0.576
+    ],
+    "hi": [
+     0.093,
+     0.2037,
+     0.576
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       116,
+       42
+      ],
+      "bits": "eNp9UkEOwiAQhJi4N7mamLjf8CRP8gPG9mfyFJ7A0UNTZJa6DaSVwxxmprOwU2O2jwUcPsAMGEIBl5QUuAFOABKAx0aV7wDXKlaUGeBFhkJJlZcMGwtw1IkTIIPMID2cDCAEWVHkggw7VbsoofnGzRtBHqQDeQF5zIW0b5APJSknpCF4QPC+02TN7Af101nv2V9+eVH8PbNPkoXUXlj2t66O4STpYGqXXPd71TpMWjsatbintmlCW/Gfn+Fs9s8Xyhx0ZQ=="
+     },
+     "front": {
+      "shape": [
+       20,
+       42
+      ],
+      "bits": "eNpjYMAGmP83MDD+////D0M9kGSQBxIH2IHEB6yCDAz/n/9hIAAAyA4i8Q=="
+     },
+     "top": {
+      "shape": [
+       20,
+       116
+      ],
+      "bits": "eNpjYKAEPECQ/0Hg+7laMP2A/z8S+MeAzKOi5D8GBj6wC4Ak+wMG2gAAxxhuVw=="
+     }
+    }
+   },
+   "triangles": 736
+  },
+  "shell": {
+   "contract": {
+    "id": "shell",
+    "group": "shell",
+    "label": "Shell (painted body that stays on)",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "pivotUE": [
+     0,
+     0,
+     0
+    ],
+    "tags": [
+     "paint"
+    ],
+    "paintable": [
+     "paint"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.7,
+     1.15,
+     -5
+    ],
+    "max": [
+     1.7,
+     1.85,
+     4.7
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.75,
+     1.1,
+     -5.05
+    ],
+    "hi": [
+     1.75,
+     1.9,
+     4.75
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       981,
+       81
+      ],
+      "bits": "eNrtzqENhFAURNFPEEhK2FIoDUqjlC0BiSA8DONJQJ5RV51Maw9X/9S8paY99TtS45kaKtXXcldXKxAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAR+CNr7jXVvG1J7nzq61NlS1ebUMqXWVx8uSzk7sQ=="
+     },
+     "front": {
+      "shape": [
+       351,
+       81
+      ],
+      "bits": "eNrtzLERQBEUBdFnBEIlKEVplKYUJQgF5hPd1Pj5brTRMXtsKyu6mnUt6XrUjaCbXrec7gMEBAQEBAQEBAQEBAS8gfa/A3Jr+qA="
+     },
+     "top": {
+      "shape": [
+       351,
+       981
+      ],
+      "bits": "eNrt1LGtgzAYhVEjCkpGYBRGg9EYhREoKRDEz2+DSMktcu4Cn37Jx6XYj+wJ7KjdcR8S6bWmlzIHylct92eXOHqv6WkbE+m/J3aXJVA+a3k4+sTRW03P6xQo37XcXUHUsX9siZX7M5aetlj6jpWHI5ae11S5u2JHQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDTXUUEMNNdRQQw011FBDDfU7qJfn+zsb6j5QfraGegqU73/UiaOPhnpIpNeGeg6Ur4a6Sxy9N9RjIp1GXcw+vheI8FPX"
+     }
+    }
+   },
+   "triangles": 36
+  },
+  "upg_liftBlocks": {
+   "contract": {
+    "id": "upg_liftBlocks",
+    "group": "part",
+    "label": "Lift blocks",
+    "pivot": [
+     0.0,
+     0.8,
+     3.6
+    ],
+    "pivotUE": [
+     360.0,
+     0.0,
+     80.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 28,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      0.846,
+      0.119,
+      -0.1
+     ],
+     [
+      0.954,
+      0.119,
+      -0.1
+     ],
+     [
+      0.846,
+      0.119,
+      0.1
+     ],
+     [
+      0.954,
+      0.119,
+      0.1
+     ],
+     [
+      -0.954,
+      0.119,
+      -0.1
+     ],
+     [
+      -0.846,
+      0.119,
+      -0.1
+     ],
+     [
+      -0.954,
+      0.119,
+      0.1
+     ],
+     [
+      -0.846,
+      0.119,
+      0.1
+     ],
+     [
+      0.846,
+      0.119,
+      -6.6
+     ],
+     [
+      0.954,
+      0.119,
+      -6.6
+     ],
+     [
+      0.846,
+      0.119,
+      -6.4
+     ],
+     [
+      0.954,
+      0.119,
+      -6.4
+     ],
+     [
+      -0.954,
+      0.119,
+      -6.6
+     ],
+     [
+      -0.846,
+      0.119,
+      -6.6
+     ],
+     [
+      -0.954,
+      0.119,
+      -6.4
+     ],
+     [
+      -0.846,
+      0.119,
+      -6.4
+     ],
+     [
+      0.846,
+      0.119,
+      -7.8
+     ],
+     [
+      0.954,
+      0.119,
+      -7.8
+     ],
+     [
+      0.846,
+      0.119,
+      -7.6
+     ],
+     [
+      0.954,
+      0.119,
+      -7.6
+     ],
+     [
+      -0.954,
+      0.119,
+      -7.8
+     ],
+     [
+      -0.846,
+      0.119,
+      -7.8
+     ],
+     [
+      -0.954,
+      0.119,
+      -7.6
+     ],
+     [
+      -0.846,
+      0.119,
+      -7.6
+     ]
+    ],
+    "on": [
+     "spring0",
+     "spring1",
+     "spring2",
+     "spring3",
+     "spring4",
+     "spring5"
+    ],
+    "under": [],
+    "open": false,
+    "addon": true,
+    "upgrade": "liftBlocks",
+    "point": "axle0",
+    "pointLabel": "front axle",
+    "price": 160,
+    "tier": 1,
+    "family": "running",
+    "familyName": "Wheels and running gear",
+    "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more.",
+    "tags": [
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.961,
+     0.4646,
+     -4.207
+    ],
+    "max": [
+     0.961,
+     0.924,
+     3.707
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.011,
+     -0.3854,
+     -7.857
+    ],
+    "hi": [
+     1.011,
+     0.174,
+     0.157
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       802,
+       57
+      ],
+      "bits": "eNrt2LEJgDAURdEvFpaOkFEymo7mKI5gmSIY4zMWNiKIonAPgVuEaJo03+xEl7LZ/JpkTuktL20Oih8VNyltUJqo1LNSpe1zdw9ual1jqpRgwD995Fk1+v/IswIAAAAAAHhaGQS1ylDGMm/OV48HC10j7qPgKxbT2o9l"
+     },
+     "front": {
+      "shape": [
+       203,
+       57
+      ],
+      "bits": "eNrt1LENgCAQRuEjFJSOwCiMpqMxCiNQUhAQn5UWF0uLeyH5igvtL6K0z9WQdDElwiHrccyQCsQKW4PQwQ9w877xPwcoHqpYlmX9s+dYOWjqyqnzyP/+2tUvnRYhVkQ="
+     },
+     "top": {
+      "shape": [
+       203,
+       802
+      ],
+      "bits": "eNrt3LENwjAQBVBHSNBBS8ca6Vglm5DRGCUjMADoiFMFV0RYIoL3pCv8i9jOSS4vJVZln1I3W25TGqp+f9OnY65Z1PSprXuJYTx3rpku36ymdjz3Lu7zqFh+romYqojqusR1qiKq6hS3qYqoqvz3NWRlDTnHo3/ZI/qqexwiup95sgAAAAAAAAAAAAAAAAAAAAC+zvCZNxk+s4DhM3/aEMNnFjxZ/KEnoyuH5Q=="
+     }
+    }
+   },
+   "triangles": 360
+  },
+  "upg_plankMounts": {
+   "contract": {
+    "id": "upg_plankMounts",
+    "group": "part",
+    "label": "Plank mounts",
+    "pivot": [
+     0.0,
+     0.8,
+     -5.08
+    ],
+    "pivotUE": [
+     -508.0,
+     0.0,
+     80.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 15,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.628,
+      0.0,
+      -0.069
+     ],
+     [
+      -0.628,
+      0.18,
+      -0.069
+     ],
+     [
+      0.628,
+      0.0,
+      -0.069
+     ],
+     [
+      0.628,
+      0.18,
+      -0.069
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": true,
+    "upgrade": "plankMounts",
+    "point": "rear",
+    "pointLabel": "chassis rear",
+    "price": 150,
+    "tier": 1,
+    "family": "recovery",
+    "familyName": "Recovery gear",
+    "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground.",
+    "tags": [
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.66,
+     0.75,
+     -5.215
+    ],
+    "max": [
+     0.66,
+     1.142,
+     -5.084
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.71,
+     -0.1,
+     -0.185
+    ],
+    "hi": [
+     0.71,
+     0.392,
+     0.046
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       24,
+       50
+      ],
+      "bits": "eNpjYMAHEsCkBMN/IDjGYA8kPzbwgzg/mEHkP7DE/wawxAOQxJ8KsIQcWOI4skQCWAJi1AEGAgAA7kQ+mA=="
+     },
+     "front": {
+      "shape": [
+       143,
+       50
+      ],
+      "bits": "eNpjYMAD2A+ASMYPYE4dA/MBhg/yD/j/A8EPZhD5jwFE/m+wB5GoEiBQ3wAi5RswjKoBk/IMoxKjEoNUog4iQWRq5wfmDZypHQ8AAHJHidE="
+     },
+     "top": {
+      "shape": [
+       143,
+       24
+      ],
+      "bits": "eNpjYEACD0CI//8BMHqAgUDiEDWjiHJEVDijAgAgEYlZ"
+     }
+    }
+   },
+   "triangles": 132
+  },
+  "upg_workLamps": {
+   "contract": {
+    "id": "upg_workLamps",
+    "group": "part",
+    "label": "Rear work lamps",
+    "pivot": [
+     0.0,
+     0.8,
+     -5.23
+    ],
+    "pivotUE": [
+     -523.0,
+     0.0,
+     80.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 9,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.33,
+      0.12,
+      -0.01
+     ],
+     [
+      0.33,
+      0.12,
+      -0.01
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": true,
+    "upgrade": "workLamps",
+    "point": "rear",
+    "pointLabel": "chassis rear",
+    "price": 70,
+    "tier": 1,
+    "family": "cab",
+    "familyName": "Cab, lights and air",
+    "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+    "beams": [
+     {
+      "switch": "work",
+      "yaw": 180,
+      "dip": 40,
+      "lumens": 2000,
+      "reach": 30,
+      "inner": 40,
+      "outer": 65,
+      "at": [
+       -0.55,
+       1.07,
+       -5.324
+      ]
+     },
+     {
+      "switch": "work",
+      "yaw": 180,
+      "dip": 40,
+      "lumens": 2000,
+      "reach": 30,
+      "inner": 40,
+      "outer": 65,
+      "at": [
+       0.55,
+       1.07,
+       -5.324
+      ]
+     }
+    ],
+    "tags": [
+     "black_metal",
+     "lamp_lens",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.629,
+     0.9,
+     -5.3626
+    ],
+    "max": [
+     0.629,
+     1.1636,
+     -5.2174
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.679,
+     0.05,
+     -0.1826
+    ],
+    "hi": [
+     0.679,
+     0.4136,
+     0.0626
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       26,
+       37
+      ],
+      "bits": "eNpjYMACWEBEARCzNwCJOhDjB5D4/4CBgf8/UOj/H4Ya/v8fmP///88g//f/B4b/j/8zsP/n/8BgB1bNCFTIwMaAFwAAdNcW7w=="
+     },
+     "front": {
+      "shape": [
+       137,
+       37
+      ],
+      "bits": "eNrtkrENwzAQA2moUKkRtIm1mIEom2kUj6BSRWDm1AQCDKROkQfI5g//BSndJ13Yw1XBLyn7jM3WHj22XtySfbF2D7ZrNtC4Q0+gIwGdHMvz7ECxYTva+nxUsQP9oZ+BytCSHS3IYQ24mIDJfWnBB5pVkYBECwTa9GXenciSBw=="
+     },
+     "top": {
+      "shape": [
+       137,
+       26
+      ],
+      "bits": "eNpjYEAC/P8YmP//Yfj/n8H+/wH+/x+I5DAwf2Bg+MPAYA804cAohxAHGHQkBS+Ugw0AADghiHc="
+     }
+    }
+   },
+   "triangles": 180
+  },
+  "upg_lockers": {
+   "contract": {
+    "id": "upg_lockers",
+    "group": "part",
+    "label": "Kit locker",
+    "pivot": [
+     1.43,
+     1.152,
+     4.26
+    ],
+    "pivotUE": [
+     426.0,
+     -143.0,
+     115.2
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 30,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.10999999999999999,
+      0.004,
+      -0.2
+     ],
+     [
+      -0.10999999999999999,
+      0.004,
+      0.2
+     ],
+     [
+      0.10999999999999999,
+      0.004,
+      -0.2
+     ],
+     [
+      0.10999999999999999,
+      0.004,
+      0.2
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": true,
+    "upgrade": "lockers",
+    "point": "bed",
+    "pointLabel": "deck",
+    "price": 110,
+    "tier": 1,
+    "family": "cab",
+    "familyName": "Cab, lights and air",
+    "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+    "slot": "bedFitting",
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     1.262,
+     1.154,
+     3.985
+    ],
+    "max": [
+     1.592,
+     1.47,
+     4.535
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.218,
+     -0.048,
+     -0.325
+    ],
+    "hi": [
+     0.212,
+     0.368,
+     0.325
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       66,
+       43
+      ],
+      "bits": "eNpjYMAOGBtApAGIYGNjsP////8BdiDxgwFI/GeQBxIPmIHEH4Z6INnADyQ+MAKJfyNFKRAkJAAJHkRg4QIAfGDNPw=="
+     },
+     "front": {
+      "shape": [
+       44,
+       43
+      ],
+      "bits": "eNpjYMALEhj/////j8EeSB5gBxI/GIDEfwZ5IPGAGUj8YagHkg38QOLDQCoFOpX9A8jB//D5BgBFj33a"
+     },
+     "top": {
+      "shape": [
+       44,
+       66
+      ],
+      "bits": "eNpjYCAW8P8HgQYGezD9D8r/38AMoR8wQOgfpCuA0j+gCv9BFf5vsIfqJF8B9RyJoQAI7BhIAQBTgN+z"
+     }
+    }
+   },
+   "triangles": 100
+  },
+  "upg_extraAxle": {
+   "contract": {
+    "id": "upg_extraAxle",
+    "group": "part",
+    "label": "Extra bogie axle",
+    "pivot": [
+     0.0,
+     1.15,
+     -0.175
+    ],
+    "pivotUE": [
+     -17.5,
+     0.0,
+     115.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 900,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.55,
+      -0.024,
+      -1.615
+     ],
+     [
+      -0.55,
+      -0.024,
+      -1.435
+     ],
+     [
+      0.55,
+      -0.024,
+      -1.615
+     ],
+     [
+      0.55,
+      -0.024,
+      -1.435
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": true,
+    "upgrade": "extraAxle",
+    "point": "bed",
+    "pointLabel": "deck",
+    "price": 2600,
+    "tier": 4,
+    "family": "role",
+    "familyName": "Role kits",
+    "about": "A third axle on air bags ahead of her bogie, with its own twin wheels, let down when she is laden. It carries a share of the load: her deck takes fifteen tonnes more, and her tail sinks less in soft ground.",
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.592,
+     0.18,
+     -2.18
+    ],
+    "max": [
+     1.592,
+     1.13,
+     -1.22
+    ]
+   },
+   "outline": {
+    "lo": [
+     -1.642,
+     -1.02,
+     -2.055
+    ],
+    "hi": [
+     1.642,
+     0.03,
+     -0.995
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       107,
+       106
+      ],
+      "bits": "eNpjYCAT1P8HAhhHHsQ5AOWwgzgfoBxGEOcPTTSBxf9DJeXhnANQw/5DTWSEc/4MYU38/xHgBzMS5x8DEud/gz0S58GoppGiaZikcipoGqjSiGIAADk3wBE="
+     },
+     "front": {
+      "shape": [
+       329,
+       106
+      ],
+      "bits": "eNrtl0kOhSAQREn6AByJq3G0fxSOwJKFgR+SRos4LPyDU/WujC+B0jzRmJ1T6rw0uBrieFnHOwjBQkgCIRMiROj6kKogTpKwZUBlJAguG7zPT0FKOA5yA0C2NAhspwVE0GDbpbb2ZSghlDvIH7u82t4Izdo738MlRIjQvSBZttHvtbwBdVoOqy7///L6j9qsvdO+Ed05Qtq2eQojROix/xoCBvx43q0lTVs="
+     },
+     "top": {
+      "shape": [
+       329,
+       107
+      ],
+      "bits": "eNrtl8ENhCAQRYd44GgJlGJpbmmUYgkcPRBmMaJ5XnfdDYkzJ3/+6CMj/qDIhzVqrbUJtwndrgZFyQyxjBDZse81QSQPUYR9MUCshjKUoXpBHd9+ORPCa0Ze7C2nFWmtEEEhBl2g5nzJHzzPaYI1FfkSVeeR4XDtdR6JIViwCAVrUrB8S8djFGA9APXbd/XHbWEoQxmqf9Sz4/Z2VPfb4nK2CM2yw5mhDGV/IrLfGOWeegM+cLpE"
+     }
+    }
+   },
+   "triangles": 228
+  },
+  "upg_steeringDolly": {
+   "contract": {
+    "id": "upg_steeringDolly",
+    "group": "part",
+    "label": "Steering dolly",
+    "pivot": [
+     0.0,
+     0.8,
+     -4.1
+    ],
+    "pivotUE": [
+     -410.0,
+     0.0,
+     80.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 260,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.15,
+      0.136,
+      -0.08
+     ],
+     [
+      -0.15,
+      0.136,
+      0.08
+     ],
+     [
+      0.15,
+      0.136,
+      -0.08
+     ],
+     [
+      0.15,
+      0.136,
+      0.08
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": true,
+    "upgrade": "steeringDolly",
+    "point": "axle2",
+    "pointLabel": "rear axle",
+    "price": 2400,
+    "tier": 4,
+    "family": "role",
+    "familyName": "Role kits",
+    "about": "Steering arms and a track rod on her last axle, worked by a ram from her turntable: her back wheels turn against her front ones, so her tail follows the truck round a bend instead of cutting the corner.",
+    "slot": "steering",
+    "tags": [
+     "black_metal",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.78,
+     0.68,
+     -4.38
+    ],
+    "max": [
+     0.78,
+     0.94,
+     -3.81
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.83,
+     -0.17,
+     -0.33
+    ],
+    "hi": [
+     0.83,
+     0.19,
+     0.34
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       68,
+       37
+      ],
+      "bits": "eNqVzzEKAjEQheF/SZEyR8g1ttq9kgdY2ICFl/AwEXvPECvbgE2EJfFF7MRiB2bIMF8GBn7DFkyZI/5SobqMzWtgPm4Mm0+41GDdgW5CLQu1JNSEWhFqUagIveIX1YPQMwid+6Yk9Oibxg8CIQYh7DXB5NXlAu6k2TKCuevh+wmln6GGiY5UXFBZlEZfd6D/8QZWQFnw"
+     },
+     "front": {
+      "shape": [
+       167,
+       37
+      ],
+      "bits": "eNrd0jEKwzAMQFEZD97qC5T4GhlCc6WO3eKj+Sg+QiCLh2D3i7RDaAhdW4GEBQ/ZYIkchi2UkCiVdDNljCJm5eAzZXojr/yhnepOO9UOLQNp8o+jO8hG0FVRBrkEuoHMDPLxGOmkXlECXeQ7ZCrIL6Bplc42UGigVmRwDTTWF9omBZ1Udm/6vO4vv2VDZ5u5X9+zeAKJknDM"
+     },
+     "top": {
+      "shape": [
+       167,
+       68
+      ],
+      "bits": "eNpjYCAa1P///78BSLMD6R8UCjD8gBrK3wBljAoMDgF2SEzxN9RDYmroCvD/h6Y6EI0p8P//AX4I/QeHALIW6rp0NNENRgFqFGxwATIAAMyhRC8="
+     }
+    }
+   },
+   "triangles": 132
+  },
+  "upg_loadingWinch": {
+   "contract": {
+    "id": "upg_loadingWinch",
+    "group": "part",
+    "label": "Loading winch",
+    "pivot": [
+     0.0,
+     1.15,
+     -0.175
+    ],
+    "pivotUE": [
+     -17.5,
+     0.0,
+     115.0
+    ],
+    "fixing": "bolts",
+    "drawn": "body",
+    "mass": 280,
+    "grip": [
+     0,
+     0,
+     0
+    ],
+    "bolts": [
+     [
+      -0.5,
+      -0.164,
+      2.245
+     ],
+     [
+      -0.5,
+      -0.164,
+      2.905
+     ],
+     [
+      0.5,
+      -0.164,
+      2.245
+     ],
+     [
+      0.5,
+      -0.164,
+      2.905
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false,
+    "addon": true,
+    "upgrade": "loadingWinch",
+    "point": "bed",
+    "pointLabel": "deck",
+    "price": 1600,
+    "tier": 3,
+    "family": "role",
+    "familyName": "Role kits",
+    "about": "A small petrol engine of her own on her deck winch, under the front of her deck. She winches a truck up her ramps standing alone, with no truck coupled to drive it.",
+    "slot": "winchDrum",
+    "tags": [
+     "black_metal",
+     "paint",
+     "paint_frame",
+     "raw_steel"
+    ],
+    "paintable": [
+     "paint",
+     "paint_frame"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.58,
+     0.46,
+     2.02
+    ],
+    "max": [
+     0.58,
+     0.99,
+     2.78
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.63,
+     -0.74,
+     2.145
+    ],
+    "hi": [
+     0.63,
+     -0.11,
+     3.005
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       87,
+       64
+      ],
+      "bits": "eNpjYCAGMDbAaPb/YIBOPyBAN4zSI4ommB7Q0xUDiQAAvHrf3Q=="
+     },
+     "front": {
+      "shape": [
+       127,
+       64
+      ],
+      "bits": "eNpjYCAFMDaw/wcDYukHUH0PGOSBPEy6AUz/fzhKI4cHKTQ0XhgY7IGhTk0aam491H3E0gxA6g/jCKTrITTR4QTNF2g0LN8Qm88Q8U8aAAD80R3x"
+     },
+     "top": {
+      "shape": [
+       127,
+       87
+      ],
+      "bits": "eNpjYCAHMP6HgQ/McOYDdjjzAD+c2SAPZzLYw1j/GOphzD8McPkfo8aOGjtq7Kixg8xYBooBAOG7WQ0="
+     }
+    }
+   },
+   "triangles": 180
+  }
+ },
+ "outline": {
+  "lo": [
+   -1.835,
+   0.08,
+   -5.7948
+  ],
+  "hi": [
+   1.8558,
+   4.6011,
+   6.19
+  ],
+  "views": {
+   "side": {
+    "shape": [
+     1199,
+     453
+    ],
+    "bits": "eNrt3UGO40QUgOFYXniHL4CoiyDVVTgGSGgciQPMkciODYewNAcg7IzGchF3T9I2UtR5v5piGv1e91O56nup8qvqxIeDl1edqx9ZXCosLpcJxQ2lnGDcQuLK5QJ32qxx4E7bp7j4nXZPceUcZn+OK0cYN4fTpaA7zde4JcyO4q5h0Q7e4iaQLvFxaW9xI0mXcIr2MO7GHky0l7jK6TJXSRfK/v7S5fg/SJdvaLqc4SzRn+6xvzK7FJgu/czSpdn/wePpknbAj6dLs5N6PF1+7rd3mh9Ol7b8uqDZJc3DiGaX8mlBi0p3uj3JRWeJ7+ns8judXX4As8s6iJ/A7NLeBjA4u6TrSOTg7HJtIroYdV9SJLwYrQ39OcafQZ7AP4JFZRWYfwKL0RMiWIyeEBNYjNaYiSwq69//BhaVFXHpwWKU1jQZ0CPr+Xl8gs8u3TogPShz8pckjRYdzSresmJlHZ94pTqsLbJq7HQooMJdEbvogGb4lPXywV3C41lg3Xgd1yOKa8N1421c4TZFgdsUHSj+c2HFf1Ng8d9TxIEV/9eVfgZ+oPrYPALRfRERRRRRRBFFFFFEESshNiNEvPw9QhzKhBAvgFMGiKvDXwRx7d0fAPFltyyIOBRWJ24bPMMGQ4jbBmfa4AgbLLTBiTZ4gg0u8XktjpgKRCwQsS8QcYCIu6GZ6NCcwhNpHLGniANE7Chihoi7oSl0aCaYphHEliImilhqIyb6SaSIXe1P4oEidhQx155OO4qYIWJTaq+JCSLupsUz7WKVB5sEEXddPMAu1nk6Xbv4mZQYaxc/khJjPRSqWmIc8gzrxO8s9i32RRRRRBFFFFFEEUUUUcRA1Hs6ikrwKGryKOq1fZAqOzYeRb0yr3kU9crQeBR1N009irqbNR5F3b9TOit6FPUm06lHUY9Nix5F3e2iR1FvVGJ4FGWxL6KIIooooogi1kdM8OveB/p1745+3TvDn+Np6K9o9fB3ijZFBsq1Woh97TqxpXVionViqb0BnmGd2NBiX0QR6yFmuO2238ce2ciEEAe47dbSDfBE904L3DvtiogiiiiiiCKK+J8g+nRqiSGiiG67ue0GRscN8PspHo7zFENEEUUUUUQRRRRRRBFFFFFEEUUUUUQRRRRRRBFFFFFEEUUUUUQRRRRRRBFFFFFEEUUUUUQRRRRRRBFFFFFEEUUUUUQRRRRRRBFFFFFEEUUUUUQRRRRRxHf0Y0T+opSIIooooogiiiiiiCKKKKKIIv6riO7YuO0moogiiiiiiCKKKOJ7QPwRIuaZIabLkBDEC+BCEFeHhSCuvfsMEBv4mqHd64KOsMGZNjjCBgttsMq7ohJ8V1QD39q2f0/cMT6vhRE7+q6oDBFb+Oq9/dCc4NAsdGjO8Yk0jNhSxAQRG/r+xJ4iDhCxpYiZItL3J3YUMddG7ChihohN9U9ihogNRexrT6cNRezpdDrUXhO76u9PHGo/2HR7xGEkXTxdZknSxQtimkgXL4iPZ87axeWG2C0hxU83xHyOBE63EqMJZM6uxOjnyGdqUycOgczpji91YhuraxqA+I86MVicDgBxX+znWHGKEHfFfh8rThnipthvf4GI39JifwxuMAzwDLOlZ5gJnmEe6BlmR88wMzzDbOhBdE8PokX8ep6m309JlCyJRBRRRBFFFPH5TueNZGivd9xIHiN3upEM7fVOG8nIQ9E6jg3ZJlw2kqFtwvNGMrRNeHyRFPHtESN93CEG+rhDjPRxhxjp4w4xkKg7xEii7hAjiRr/Z4ANIrnymcU18f/o2CCSK7jfskckV5pgoIgiiiiiiCKKKKKIIooooogiiiiiiCKKKKKIIooo4kN3SocGXxnGNTRrepg1hw8wrj3TDwbMmgPNmm4UUcSvH9HLK3D9DeQPXVE="
+   },
+   "front": {
+    "shape": [
+     370,
+     453
+    ],
+    "bits": "eNrt3EFugzAQBVBbXrD0ETiKL1YJblZuUt8g7IpUatqASEriwMxXixr0Z9FVLDx+NnHGFGMYjO9wQ8QalgN4xaHD2hVDg6Y4R9SmOIc2xTk6bYriWI5FELdL4+ftoI4pFa9vOPW0UrdLN3jiaG/wxFEv8cTRa/Gu8xFIb5qPJdSuQ9KbEAuoXdLMzSWixXpaI3N0QqyghkQkIhGJSEQiEpGIRCQiEYlIRCISUYi4f8WmmPvsdIhziq2uv9eaW22UiH7uc6FDnOdpVKmka81Nt7TiRbDTLa2rYPNzaXXygukSUVImziEmRYU2mrvpK7rgsECst9vZy2iExfSVXrJZIIoK4DZvtB0+O3019XIdYm5BJPnQ5O5BwNDU4ND0aE//KWIAES2K6EHEXE9rcJ72yhMoHWIuRQOm2BkwxQY8ukpoT2WIFkX0IGJm2xdRfe35IxGJSEQiEvGZEB2KOPY0BjXiNKZWjzj2tPN6xBJEtCii3xvRo4gVuBIduhJLcCXa3XenFYjoUMTy8Ihm2Pt2Cq/ECkS0KKIHETM9lSFO394nPeJ0y69AxA/0O/ENvJ0mdGPzjm5sXsGNzSe6sTmhGxsiEpGIRDwk4qF/J4a9d6cB3Ni4vQvgDi2Al+judPdTjApEdMc/iqpARPdciL057qFw9mQ/yhfw8mRfsYB/52Rf8tAD9HhGOv7jGS36eEb96Ea8/YyN4X9F8Wk3IhKRiEQkIhGJSEQiEpGIRCQiEYm4ivigdL6NuHvF5kElexvRPNPLiNYq2qtDs3IOsjo09+cg8BulGl3DkM9cUCg+/wFe8TVmBrzia3wtWJH0FwznNqE1WLyA7Ww0DMZfxRdgv0Aw"
+   },
+   "top": {
+    "shape": [
+     370,
+     1199
+    ],
+    "bits": "eNrt3TFu2zAUxnEaHjTqBtE1OgTxlTpmCCBtvUV7FQEZOuYK6pRVQBcFEMRIqUvXKakyid33pf2/KTA0EI8vPz1aIu0cQRAEcdoofRP72A/nujgrKh/7dOP7M12cF7sp9unWd2e6OC/qMfZp4dszXbySH28Uw2p+rEbVr43KalDR+jObuBCt0sSFaJQmLkQUO+uYothZx+gUq31witXeO8Vq7ySrvZWs9iZ6axfkau4NBbmae0O4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4giu4Oi1XXpErNuHkc2V/vxkU7zfvaM+gfdW3K6PaSnFlX/XrW8CVuivzLiu96XnTKW5xrnxT63G183pcVUM96XE1l9Skx9VcUqMeV8s/ghxXS0n1clwtJdXJcbWUlB5XS0kJcjWXnCJXn50iV5eC3ZWfrp0gV2PvBLl6EOyuCv+9dYJc3TeKXN0pLgavLhQXgzeKXLlBkCu36QW5cttviovB4laQK1d+EuTKVSVcwRVcwRVcwdU/zlVyBk25Sq8GLblKJsuUq2SyTLlKJsuUq2SyTLlKJsuUq2SyTLlKJcuWq1SyjLlKNA623VUqWbbdVZlIlnF3lVhTGHdXiWRZd1fxZFkvBotYsuwXg7FkzVzZaTW4RLJmruyaq/6Xt1WXZO2aA1fWph+SFVY8VWnYXLXuKFmHHw+4ujBsrpqjV6y6Kozq5tKwuTp+D3qqw6iGa7vmajp+H20MyZu5UlgLPiXrISTPnqtDsu5D8gS4Csm6C6MS4Cok60uYUgWufr6qugtTqsDVfgJnGDolrn40LXCVwdW+ssW42t9vNmGYClztJ6s5/DQT3VWcq81hNicnw1UdWUuYf9W+e+4pi8EEV9vnHY3Ek8H4at74yWC0qPjuKhK3vzWkKl+1R5/Rm3/VHn0+yFftf1rl6HzVPgo+GUw8dObJYGZRmXM1Kr7I4HmR4a3zx3tX2f+AvHf1gmLnvat8rXhNFK7gCq7gCq7+BlfsGcznSnPPIFuc87lii3M2V6pbnDmRIZ8rzwEy2VxxgEw2Vxwg87650jzvav4nnBSP57vgeL7cxSDH82UvBk0PQR7WRiXIldppomYTt8pVbT4qDj9+E1eahx9zVvsLuDKfQc5qfxtX/LREfndVwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwRVcwdWJufKKXLEJJ58r+/vNoHi/eUd7Bu2rvl0ZleYW5+MuIp7N/mQXb9d3Nse38E7xbHYnu7hYlLqaR/mCUdXxY3/jFfCqi8tFqZungWVHvOMp4xXwqour5Y+Pzn1wSlF8bZ1eFIUjCIIg/qd4BD4NkWY="
+   }
+  }
+ },
+ "floatingBefore": [
+  {
+   "parts": [
+    "axle0",
+    "spring1",
+    "upg_liftBlocks"
+   ],
+   "pieces": 70,
+   "triangles": 904,
+   "at": [
+    -0.9,
+    0.662,
+    3.6
+   ],
+   "size": [
+    0.13,
+    0.524,
+    1.052
+   ],
+   "gapAtLeast": 0.026
+  },
+  {
+   "parts": [
+    "axle0",
+    "spring0",
+    "upg_liftBlocks"
+   ],
+   "pieces": 70,
+   "triangles": 904,
+   "at": [
+    0.9,
+    0.662,
+    3.6
+   ],
+   "size": [
+    0.13,
+    0.524,
+    1.052
+   ],
+   "gapAtLeast": 0.026
+  },
+  {
+   "parts": [
+    "axle1",
+    "spring3",
+    "upg_liftBlocks"
+   ],
+   "pieces": 70,
+   "triangles": 904,
+   "at": [
+    -0.9,
+    0.662,
+    -2.9
+   ],
+   "size": [
+    0.13,
+    0.524,
+    1.052
+   ],
+   "gapAtLeast": 0.166
+  },
+  {
+   "parts": [
+    "axle1",
+    "spring2",
+    "upg_liftBlocks"
+   ],
+   "pieces": 70,
+   "triangles": 904,
+   "at": [
+    0.9,
+    0.662,
+    -2.9
+   ],
+   "size": [
+    0.13,
+    0.524,
+    1.052
+   ],
+   "gapAtLeast": 0.166
+  },
+  {
+   "parts": [
+    "axle2",
+    "spring5",
+    "upg_liftBlocks"
+   ],
+   "pieces": 70,
+   "triangles": 904,
+   "at": [
+    -0.9,
+    0.662,
+    -4.1
+   ],
+   "size": [
+    0.13,
+    0.524,
+    1.052
+   ],
+   "gapAtLeast": 0.026
+  },
+  {
+   "parts": [
+    "axle2",
+    "spring4",
+    "upg_liftBlocks"
+   ],
+   "pieces": 70,
+   "triangles": 904,
+   "at": [
+    0.9,
+    0.662,
+    -4.1
+   ],
+   "size": [
+    0.13,
+    0.524,
+    1.052
+   ],
+   "gapAtLeast": 0.026
+  },
+  {
+   "parts": [
+    "axle0"
+   ],
+   "pieces": 13,
+   "triangles": 804,
+   "at": [
+    0.0,
+    0.5,
+    3.6
+   ],
+   "size": [
+    1.57,
+    0.6,
+    0.6
+   ],
+   "gapAtLeast": 0.0
+  },
+  {
+   "parts": [
+    "axle1"
+   ],
+   "pieces": 10,
+   "triangles": 580,
+   "at": [
+    0.0,
+    0.5,
+    -2.9
+   ],
+   "size": [
+    1.57,
+    0.6,
+    0.6
+   ],
+   "gapAtLeast": 0.0
+  },
+  {
+   "parts": [
+    "fixtures"
+   ],
+   "pieces": 5,
+   "triangles": 236,
+   "at": [
+    1.728,
+    1.5,
+    3.9
+   ],
+   "size": [
+    0.056,
+    0.1,
+    0.17
+   ],
+   "gapAtLeast": 0.114
+  },
+  {
+   "parts": [
+    "upg_plankMounts"
+   ],
+   "pieces": 11,
+   "triangles": 132,
+   "at": [
+    0.0,
+    0.946,
+    -5.15
+   ],
+   "size": [
+    1.32,
+    0.392,
+    0.131
+   ],
+   "gapAtLeast": 0.065
+  },
+  {
+   "parts": [
+    "fixtures"
+   ],
+   "pieces": 2,
+   "triangles": 112,
+   "at": [
+    1.73,
+    1.5,
+    4.2
+   ],
+   "size": [
+    0.021,
+    0.042,
+    0.043
+   ],
+   "gapAtLeast": 0.128
+  },
+  {
+   "parts": [
+    "fixtures"
+   ],
+   "pieces": 2,
+   "triangles": 112,
+   "at": [
+    1.73,
+    1.5,
+    4.45
+   ],
+   "size": [
+    0.021,
+    0.042,
+    0.043
+   ],
+   "gapAtLeast": 0.134
+  },
+  {
+   "parts": [
+    "fixed"
+   ],
+   "pieces": 3,
+   "triangles": 96,
+   "at": [
+    0.0,
+    1.45,
+    4.4
+   ],
+   "size": [
+    0.8,
+    0.4,
+    0.4
+   ],
+   "gapAtLeast": 0.01
+  },
+  {
+   "parts": [
+    "upg_steeringDolly"
+   ],
+   "pieces": 8,
+   "triangles": 96,
+   "at": [
+    0.0,
+    0.87,
+    -4.095
+   ],
+   "size": [
+    0.4,
+    0.14,
+    0.57
+   ],
+   "gapAtLeast": 0.07
+  },
+  {
+   "parts": [
+    "upg_workLamps"
+   ],
+   "pieces": 6,
+   "triangles": 72,
+   "at": [
+    -0.55,
+    1.09,
+    -5.29
+   ],
+   "size": [
+    0.158,
+    0.148,
+    0.145
+   ],
+   "gapAtLeast": 0.096
+  },
+  {
+   "parts": [
+    "upg_workLamps"
+   ],
+   "pieces": 6,
+   "triangles": 72,
+   "at": [
+    0.55,
+    1.09,
+    -5.29
+   ],
+   "size": [
+    0.158,
+    0.148,
+    0.145
+   ],
+   "gapAtLeast": 0.096
+  },
+  {
+   "parts": [
+    "upg_loadingWinch"
+   ],
+   "pieces": 4,
+   "triangles": 48,
+   "at": [
+    0.27,
+    0.71,
+    2.4
+   ],
+   "size": [
+    0.42,
+    0.42,
+    0.4
+   ],
+   "gapAtLeast": 0.01
+  },
+  {
+   "parts": [
+    "fixtures"
+   ],
+   "pieces": 1,
+   "triangles": 40,
+   "at": [
+    0.0,
+    0.75,
+    6.0
+   ],
+   "size": [
+    0.171,
+    0.05,
+    0.18
+   ],
+   "gapAtLeast": 0.021
+  },
+  {
+   "parts": [
+    "upg_workLamps"
+   ],
+   "pieces": 3,
+   "triangles": 36,
+   "at": [
+    0.0,
+    0.955,
+    -5.26
+   ],
+   "size": [
+    1.18,
+    0.11,
+    0.048
+   ],
+   "gapAtLeast": 0.135
+  },
+  {
+   "parts": [
+    "fixed"
+   ],
+   "pieces": 1,
+   "triangles": 12,
+   "at": [
+    0.0,
+    0.85,
+    -5.03
+   ],
+   "size": [
+    0.2,
+    0.2,
+    0.1
+   ],
+   "gapAtLeast": 0.14
+  },
+  {
+   "parts": [
+    "upg_loadingWinch"
+   ],
+   "pieces": 1,
+   "triangles": 12,
+   "at": [
+    -0.01,
+    0.71,
+    2.4
+   ],
+   "size": [
+    0.1,
+    0.22,
+    0.24
+   ],
+   "gapAtLeast": 0.02
+  },
+  {
+   "parts": [
+    "fixed"
+   ],
+   "pieces": 1,
+   "triangles": 10,
+   "at": [
+    -1.4,
+    0.95,
+    -5.005
+   ],
+   "size": [
+    0.12,
+    0.114,
+    0.0
+   ],
+   "gapAtLeast": 0.025
+  },
+  {
+   "parts": [
+    "fixed"
+   ],
+   "pieces": 1,
+   "triangles": 10,
+   "at": [
+    1.4,
+    0.95,
+    -5.005
+   ],
+   "size": [
+    0.12,
+    0.114,
+    0.0
+   ],
+   "gapAtLeast": 0.025
+  }
+ ]
+}

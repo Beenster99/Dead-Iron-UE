@@ -134,8 +134,9 @@ public:
 	// BeginPlay; null goes back to traces. It must outlive its use (clear it before it goes).
 	void SetTerrain(const DeadIronSim::ITerrain* InTerrain) { Terrain = InTerrain; }
 	FDITraceGround& Traces() { return Trace; }
-	// Stands a new truck of a kind at a place (host). Yaw in Unreal's degrees, her nose along +X.
-	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw);
+	// Stands a new truck of a kind at a place (host). Yaw in Unreal's degrees, her nose along +X. Look:
+	// which model she wears (ADITruck::ModelLook; None: today's, or the rebuild if -DIRebuild= asks).
+	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw, FName Look = NAME_None);
 	// Whether a truck of a kind standing there (as Spawn takes it) would be clear of everything solid
 	// but the ground under her wheels: a box her length and width, from a hand's breadth over the
 	// ground to her roof.

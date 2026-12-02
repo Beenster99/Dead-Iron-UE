@@ -297,7 +297,7 @@ void UDITruckSubsystem::Unregister(ADITruck* Truck)
 	if (Truck) Truck->PrimaryActorTick.RemovePrerequisite(this, StepTick);
 }
 
-ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw)
+ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw, FName Look)
 {
 	UWorld* W = GetWorld();
 	if (!W || W->GetNetMode() == NM_Client || !SimOf(Kind)) return nullptr;
@@ -307,6 +307,7 @@ ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw)
 	ADITruck* T = W->SpawnActor<ADITruck>(ADITruck::StaticClass(), FTransform(FRotator(0.f, Yaw, 0.f), At), P);
 	if (!T) return nullptr;
 	T->Kind = Kind;
+	T->ModelLook = Look;
 	T->FinishSpawning(FTransform(FRotator(0.f, Yaw, 0.f), At));
 	return T;
 }

@@ -128,7 +128,7 @@ water read its `/Game/Weather/MPC_Weather`.)
 | --- | --- | --- |
 | `T_<i>_<j>.glb` (400) | the field in 500 m tiles, every 2 m point, split as the contract says, 3 m skirts; layer weights in COLOR_0 (grass, heather, peat, forest floor), TEXCOORD_1 (gravel, rock), TEXCOORD_2 (tarmac, stones) | Nanite, its fallback kept whole so the collision is the survey itself; streamed by World Partition, drawn beyond the streaming range by an instancing HLOD (the same meshes, no collision); tagged `DIEstateGround` |
 | `Far_<NW,NE,SW,SE>.glb` | the hills out to 25 km (Arran, Gigha, Kintyre) at 50 m, a hole for the field, its inner edge 0.5 m under the field's edge | Nanite, no collision, always loaded |
-| `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey within 10 m but no more than 2 m under it, sunk 0.3 m (0.2.0 showed sky through the hills, and trees standing on nothing, where tiles weren't streamed in) | `M_EstateFieldFar`: the ground's own look from the weight pictures, masked out within 600 m of the camera (where the tiles always are); Nanite, no collision, always loaded |
+| `Far_Field_<NW,NE,SW,SE>.glb` | the whole field again at 10 m, each point the lowest of the survey in the four 10 m blocks round it, sunk 0.5 m (4.5 m round the shed's pit), so it lies wholly under the survey (`check_under` asserts it at every 2 m point) | `M_EstateFieldFar`: the ground's own look from the weight pictures, drawn everywhere, so wherever a tile isn't streamed in there is still ground, never sky; Nanite, no collision, always loaded. (0.2.0 showed sky through the hills where tiles weren't streamed in; until 0.10.0 this copy was allowed 2 m over the survey and hidden within 600 m of the camera instead, which left holes near the players and smooth blotches through the tiles on steep ground beyond 600 m.) |
 | `Weights_A.png`, `Weights_B.png` | the eight layer weights over the field (A: layers 0-3, B: 4-7, RGBA, 4096 px, row 0 north) | `T_EstateWeights_A/B`, linear BC7; the ground material reads its weights from these by world position (0.2.0's tiles lost their vertex colours on import and drew no layers) |
 | `Bridge_<n>.glb` | deck slab 2 cm proud of its ramps, abutments, parapets; a band of mud (slot `BridgeMud`) along the parapets' foot and up to the burn's spate line on the abutments | Nanite, collision; `M_EstateStone` (old concrete, world-planar: ambientCG Concrete032 walls, Concrete035 deck) and `M_EstateBridgeMud` (Ground051) |
 | `Water_*.glb` | the burns as ribbons on their water line (by 2.5 km square), the sea in the field (8 m grid), the lochs, the sea round the field | single layer water, no collision, always loaded |
@@ -184,6 +184,60 @@ that isn't an obstacle there is one they pass through.
 Buildings stand with their floor 5 cm over the levelled yard and their walls running down into it;
 loose things stand 1 cm proud and settle.
 
+## The ground's colours
+
+Every ground layer (`Tools/map/textures.json`: grass, moor, peat and mud, forest floor, gravel, rock, tarmac,
+stones; and the far hills) has an `albedo`: its mean colour on screen, linear RGB, before light. The ground's
+material divides each scan by its own average (its smallest mip, read in the shader) and multiplies by the
+albedo (`ue_build_estate.py` `ground_layers`, `Graph.calibrated`), so a layer is the same brightness and hue
+whichever scan or Megascans surface paints it: on the estate's tiles, its field copy, its far hills
+(`M_EstateFar` takes its colours from the same albedos), the rut patch's `MF_GroundSurface`, and every baked map
+(`M_BakedGround`). 0.9.0 drew its moor at 5% and its bog at 3% from a dark grass scan (a near black hillside,
+navy through the haze) and the forest floor as a bright orange soil.
+
+`Tools/map/check_ground_look.py` keeps every albedo in a real ground's range (6% to 30% bright, red at most
+1.35 x green) and every scan within 8 x of its albedo. CI's Map baker job runs it; the estate builder stops
+("GROUND LOOK FAILED") before it builds a material if it fails; every bake runs it.
+
+| Layer | Albedo (linear) | Bright |
+| --- | --- | --- |
+| grass | 0.105 0.140 0.045 | 13% |
+| moor (heather, molinia) | 0.120 0.105 0.060 | 10% |
+| peat and mud | 0.090 0.078 0.048 | 8% |
+| forest floor (needles) | 0.095 0.075 0.050 | 8% |
+| gravel | 0.160 0.155 0.135 | 16% |
+| rock | 0.170 0.165 0.150 | 17% |
+| tarmac | 0.075 0.075 0.075 | 8% |
+| burn stones, shore | 0.110 0.105 0.090 | 11% |
+
+## The ground view check
+
+`Tools/ground_view_test.ps1` (in `package.ps1`'s gate) plays the Estate, and the Baked level drawing the
+estate's pack (`/Game/Maps/Baked?DIMap=estate`), with `-DIGroundViewTest`. `ADIGroundViewTest`
+(`Source/DeadIron/Map`) waits for the map and 20 s of streaming, stands a scene capture 18 m over the player
+and looks round in eight directions, 6 degrees down, taking each view's scene depth and base colour. Its judge,
+`Sim/Map/GroundView` (SimTest `ground_view_test`), ray-marches the sim's own ground for every second pixel:
+
+- a **hole**: the ray meets the ground, but the picture is drawn 1.5 x and 300 m further off or more (the sky,
+  or ground far behind, seen through it). More than 0.3% of the ground's pixels fails the view;
+- the **colour** of the pixels drawn where the ground is (within 4% and 3 m), after dividing out the weather's
+  darkening (`MPC_Weather` Wetness): on average 6% to 30% bright, at most 10% near black (under 2.5%), red at
+  most 1.35 x green.
+
+Each picture is taken twice and the first thrown away, with no rendering state kept between pictures: a
+view's first picture after the camera turns can leave out ground the last heading saw hidden behind a hill
+(occlusion culling's lag), holes that aren't (0.11.0 b19's Baked:135). SimTest `ground_view_test` also draws
+the Baked level's ground as `ADIBakedGround` builds it (chunks at their steps, bridge cells and decks) from the
+estate's start and looks round as the game does: at most 3 hole pixels a heading (crests drawn coarser).
+
+It logs `[DeadIron] groundview` lines (rays, holes and where they are, mean colour) and `DI TEST PASS/FAILED groundview:<map>:<heading>`,
+then `DI TEST PASS groundview`, and saves each view (base colour, holes magenta) in `Saved/GroundView`.
+
+Bakes: `Tools/mapbaker/check_pack_ground.py` runs in every bake after the ground is shaped (no missing or
+"no ground" point, no pit or spike over 3 m, the colours above) and the bake fails if it doesn't pass. The
+chunks a baked map is drawn in hang skirts that reach under any neighbour (Sim/Map/GroundMesher, below), checked
+on every chunk edge by SimTest `ground_mesher_test` (the estate) and `baked_pack_check` (CI's test bake).
+
 ## Map packs
 
 Every map is a **pack**: one folder holding everything the map is, with a `map.json` saying what it is
@@ -213,7 +267,9 @@ tiles like the estate. Every baked map plays in one level, `/Game/Maps/Baked` (b
 
 - the ground in 250 m chunks (`Sim/Map/GroundMesher`, worker threads), every 2 m point within 400 m of a
   player and halving with each doubling of the distance, down to every 16th point (32 m), each chunk with a
-  skirt so mixed detail shows no cracks. At full detail a chunk is the ground contract itself (SimTest
+  skirt so mixed detail shows no cracks: each skirt point hangs down to the lowest survey point within 16
+  along its edge, under any neighbour's edge at any step (0.9.0's 1.5 x step skirts left gaps of up to 6.5 m on
+  burn banks and crags: holes in the hills). At full detail a chunk is the ground contract itself (SimTest
   `ground_mesher_test` checks 20,000 points against `SurveyHeight`). Only full-detail chunks collide. A chunk
   keeps its detail until it is 40 m past the boundary (`GroundStepKeep`, `KeepMetres`: a camera swinging round
   its player on a boundary had chunks rebuilt back and forth), and only chunks within 3.2 km cast shadows

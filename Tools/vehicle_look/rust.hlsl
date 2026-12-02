@@ -112,4 +112,33 @@ struct FDIRust
         float c = smoothstep(reach, reach - 0.06, d + (grain - 0.5) * 0.4 + (spot - 0.5) * 0.3);
         return c * smoothstep(0.35, 0.55, flake + (1.0 - d) * 0.35);
     }
+    // How far q is from the run a..b, and where along it (0..1).
+    float2 ToRun(float3 q, float3 a, float3 b)
+    {
+        float3 ab = b - a;
+        float t = saturate(dot(q - a, ab) / max(dot(ab, ab), 1e-6));
+        return float2(length(q - (a + ab * t)), t);
+    }
+    // The paint cracked open along a dent's crease (Sim/Condition Damage.h CreaseOf: A through the kink K
+    // to B, part frame cm; A.w the fold's width either side, cm): a ragged band of bare metal along its
+    // line, widest at the kink, closing toward its ends; Chip 0..1 how much paint came off. x the crack,
+    // y the rust stain round it (it bleeds out into the paint as the bare metal rusts).
+    float2 CreaseAt(float3 q, float4 A, float4 K, float4 B, float Chip, float grain)
+    {
+        if (Chip <= 0.0 || A.w <= 0.0) return float2(0.0, 0.0);
+        float3 a = float3(A.x, A.y, A.z);
+        float3 k = float3(K.x, K.y, K.z);
+        float3 b = float3(B.x, B.y, B.z);
+        float2 r1 = ToRun(q, a, k);
+        float2 r2 = ToRun(q, k, b);
+        // (Along the whole crease, 0 at A, 1 at the kink, 0 at B.)
+        float d = min(r1.x, r2.x);
+        float along = r1.x < r2.x ? r1.y : 1.0 - r2.y;
+        float open = smoothstep(0.0, 0.35, along);
+        float rag = RustHash(int(floor(q.x * 1.3)) + 3, int(floor(q.y * 1.3)) + 9, int(floor(q.z * 1.3)) + 4);
+        float w = max(A.w * (0.15 + 0.35 * Chip) * open * (0.55 + 0.9 * rag), 0.001);
+        float crack = smoothstep(w, w * 0.45, d + (grain - 0.5) * 0.25);
+        float stain = smoothstep(w * 3.5 + 0.6, w, d) * open;
+        return float2(crack, stain);
+    }
 };

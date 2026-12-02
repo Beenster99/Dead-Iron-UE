@@ -71,6 +71,8 @@ private:
 	// (Host) where each lies, as the sim has it, the same order as Loaded.
 	std::vector<DeadIronCargo::Laid> Lies;
 	void HostTick();
+	// Its parts' weight onto the truck's sim (not a trailer: UDITrailerComponent writes that).
+	void HostWriteWeight();
 	// A loose part's box lying down on her (the sim's shape) and the turn that lays it so (her actor's frame).
 	bool LyingShape(const ADILoosePart* L, DeadIronCargo::Shape& Out, FQuat& OutLie, FVector& OutMid) const;
 	// The rooms on her floor taken by what is not a loose part: her fixed rooms, her own load, the kit on her.

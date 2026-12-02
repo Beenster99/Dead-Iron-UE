@@ -1,5 +1,6 @@
 #include "Map/DIEstate.h"
 #include "Map/DIMaps.h"
+#include "Map/DIGroundViewTest.h"
 
 #include "Components/PrimitiveComponent.h"
 #include "EngineUtils.h"
@@ -93,6 +94,13 @@ void ADIEstate::BeginPlay()
 			bTerrainSet = true;
 		}
 	ShareGroundMaterial();
+	// The ground view check (Docs/Map.md "The ground view check"): holes and the ground's colours, as drawn.
+	if (ADIGroundViewTest::IsAsked() && GetNetMode() != NM_Client)
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		GetWorld()->SpawnActor<ADIGroundViewTest>(ADIGroundViewTest::StaticClass(), FTransform::Identity, P);
+	}
 }
 
 void ADIEstate::EndPlay(const EEndPlayReason::Type Reason)

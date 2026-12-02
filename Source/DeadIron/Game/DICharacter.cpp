@@ -55,13 +55,13 @@ ADICharacter::ADICharacter()
 	Move->SetWalkableFloorAngle(50.f);   // steep banks and ramps, not walls
 	Move->MaxStepHeight = 40.f;           // up onto a kerb, a pallet, a truck's step
 
-	// The view from the eyes, 1.63 m up (the capsule's middle is 0.9 m up): the avatar's eye (Sim/Avatar BodyScale).
+	// The view from the eyes, 1.56 m up (the capsule's middle is 0.9 m up): the avatar's eye (Sim/Avatar BodyScale).
 	Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
 	Eyes->SetupAttachment(GetCapsuleComponent());
-	Eyes->SetRelativeLocation(FVector(8.f, 0.f, 73.f));
+	Eyes->SetRelativeLocation(FVector(8.f, 0.f, 66.f));
 	Eyes->bUsePawnControlRotation = true;
 	Eyes->SetFieldOfView(90.f);
-	BaseEyeHeight = 73.f;
+	BaseEyeHeight = 66.f;
 	CrouchedEyeHeight = 35.f;
 	NormalCrouchHalf = Move->GetCrouchedHalfHeight();
 
@@ -189,7 +189,7 @@ void ADICharacter::Tick(float DeltaSeconds)
 void ADICharacter::Lean(float DeltaSeconds)
 {
 	// Where the eyes stand (the constructor's place), and how far along the look they lean.
-	static const FVector EyesRest(8.f, 0.f, 73.f);
+	static const FVector EyesRest(8.f, 0.f, 66.f);
 	using DeadIronSim::FLean;
 	UCapsuleComponent* Cap = GetCapsuleComponent();
 	FVector Want = FVector::ZeroVector;

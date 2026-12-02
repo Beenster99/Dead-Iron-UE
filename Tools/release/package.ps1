@@ -13,11 +13,18 @@ param(
     [string]$Engine = "G:\Epic Games\UE_5.8\Engine",
     [string]$Out = "G:\Dev\Dead-Iron-UE-Builds",
     [string]$Config = "Development",
-    [switch]$NoLaunch
+    [switch]$NoLaunch,
+    # Which checks run after packaging: "all" (the default), "none", or a comma list of the names below
+    # (props,start,sound,hoist,pit,pad,coop,push,shop,bay,torque,wash,leak,bake_screen,smooth,load,pso).
+    # Tools/release/pick_tests.py picks them for a quick run (Docs/Releases.md "Test time").
+    [string]$Checks = "all"
 )
 $ErrorActionPreference = "Stop"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $Project = Join-Path $Repo "DeadIron.uproject"
+
+$CheckList = @($Checks -split '[,\s]+' | Where-Object { $_ })
+function Want([string]$Name) { (-not $NoLaunch) -and (($CheckList -contains "all") -or ($CheckList -contains $Name)) }
 
 function Fail($why) { Write-Output "DI RELEASE FAILED: $why"; exit 1 }
 
@@ -96,7 +103,20 @@ Set-Content -Path (Join-Path $Archive "README.txt") -Encoding UTF8 -Value @(
     "Dead Iron UE $Version (build $Round), commit $($Commit.Substring(0,7)), packaged $Built.",
     "Run Windows\$Name.exe. Press F1 in the game for help and the controls.",
     "Friends need this same build to join you in co-op.",
+    "Windows\Side by side.bat: today's and the rebuilt vehicles parked in pairs near the shed, in every condition.",
+    "Windows\Rebuilt trucks.bat: the game as usual, with the rebuilt vehicles ordered at the board.",
     "What's new: CHANGELOG.md in the repository, https://github.com/Beenster99/Dead-Iron-UE")
+
+# The vehicle rebuild's playable looks (Docs/VehicleRebuild.md): every kind with a rebuild in progress
+# (Data/VehiclesRebuild/<kind>/), else the pilot Scout. "Side by side" stands today's and the rebuilt one of
+# each in every condition near the shed; "Rebuilt trucks" plays as usual with the rebuilt ones ordered at the board.
+$RebuildDir = Join-Path $Repo "Data\VehiclesRebuild"
+$Rebuilt = @()
+if (Test-Path $RebuildDir) { $Rebuilt = @(Get-ChildItem $RebuildDir -Directory | Where-Object { Test-Path (Join-Path $_.FullName "vehicle.json") } | ForEach-Object { $_.Name }) }
+if ($Rebuilt.Count -eq 0) { $Rebuilt = @("scout") }
+$Kinds = $Rebuilt -join ","
+Set-Content -Path (Join-Path $Win "Side by side.bat") -Encoding ASCII -Value "@start `"`" `"%~dp0$Name.exe`" -DISideBySide=$Kinds"
+Set-Content -Path (Join-Path $Win "Rebuilt trucks.bat") -Encoding ASCII -Value "@start `"`" `"%~dp0$Name.exe`" -DIRebuild=$Kinds"
 
 Add-Content -Path $Log -Value "$Round $Version $($Commit.Substring(0,7)) $Built $Name"
 $GB = [Math]::Round(((Get-ChildItem $Archive -Recurse -File | Measure-Object Length -Sum).Sum / 1GB), 2)
@@ -113,35 +133,35 @@ if (-not $NoLaunch) {
 $Failed = New-Object System.Collections.Generic.List[string]
 # A check's reason: its last FAILED or FAIL line, else its last non-empty line (an empty reason hid three failures in 0.4.0).
 function Why($Out) { $f = @($Out | Where-Object { "$_" -match 'FAIL' }); if ($f.Count) { return "$($f[-1])".Trim() }; $n = @($Out | Where-Object { "$_".Trim() }); if ($n.Count) { return "$($n[-1])".Trim() }; return 'no output' }
-if (-not $NoLaunch) {
+if (Want "props") {
     # Nothing ships as a placeholder: every shipped map (only the Estate) opened once, every visible mesh looked at
     # (Tools/shed/props_test.ps1, Docs/Shed.md). A grey box, a missing mesh or the checker fails the release.
     $Props = & (Join-Path $Repo "Tools\shed\props_test.ps1") -Exe $Exe -Maps @("Estate") *>&1
     $Props | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("placeholders in the package ($(Why $Props))") }
 }
-if (-not $NoLaunch) {
+if (Want "start") {
     # A new player can get her going: Start Solo, to her door, the real keys to get in, start and drive
     # (Tools/start_test.ps1, Game/DIStartTest.h). 0.2.0 shipped a truck nobody could start.
     $Start = & (Join-Path $Repo "Tools\start_test.ps1") -Game $Exe -Maps @("Estate") *>&1
     $Start | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the truck can't be started and driven in the package ($(Why $Start))") }
 }
-if (-not $NoLaunch) {
+if (Want "sound") {
     # The game makes sound: every recorded sound the code plays is in the package, the world's wind, rain
     # and birds run, and something actually reaches the speakers (Tools/sound_test.ps1, Docs/Sound.md).
     $Sound = & (Join-Path $Repo "Tools\sound_test.ps1") -Exe $Exe -Maps @("Estate") *>&1
     $Sound | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("no sound in the package ($(Why $Sound))") }
 }
-if (-not $NoLaunch) {
+if (Want "hoist") {
     # The shed's overhead hoist works from its remote: the remote taken, the Ranger's back lifted by her
     # bumper and let down, the remote hung back (Tools/hoist_test.ps1, Hoist/DIHoistTest.h).
     $Hoist = & (Join-Path $Repo "Tools\hoist_test.ps1") -Game $Exe -Maps @("Estate") *>&1
     $Hoist | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the overhead hoist doesn't work in the package ($(Why $Hoist))") }
 }
-if (-not $NoLaunch) {
+if (Want "pit") {
     # The shed's inspection pit is a hole you can walk down into, not ground (0.5.0 shipped it full of the
     # estate's ground): nothing fills it, a truck stands over it, the player walks down the steps, looks up
     # at her underside and walks out; the bays are painted (Tools/shed/pit_test.ps1, Shed/DIPitTest.h).
@@ -149,7 +169,7 @@ if (-not $NoLaunch) {
     $Pit | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the shed's pit isn't a pit in the package ($(Why $Pit))") }
 }
-if (-not $NoLaunch) {
+if (Want "pad") {
     # The controller plays the game (Tools/pad_test.ps1, Pad/DIPadTest.h): the title, walking, the menus,
     # a truck's pedals and buttons, and a plugged-in DualSense or DualShock 4 read. 0.2.0 shipped with a
     # DualSense doing nothing.
@@ -157,14 +177,14 @@ if (-not $NoLaunch) {
     $Pad | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the controller doesn't play the package ($(Why $Pad))") }
 }
-if (-not $NoLaunch) {
+if (Want "coop") {
     # Two players can play together: a host and a joiner on this PC, each walking and each seeing the other
     # (Tools/coop_test.ps1, Game/DIAutoTest.h). The person plays co-op with friends from the packaged build.
     $Coop = & (Join-Path $Repo "Tools\coop_test.ps1") -Game $Exe *>&1
     $Coop | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("a friend can't join the package ($(Why $Coop))") }
 }
-if (-not $NoLaunch) {
+if (Want "push") {
     # Pushing a vehicle by hand (Tools/push_test.ps1, Push/DIPushTest.h): a host and a joiner lean on the
     # trucks with the Push key: one person rolls a Scout in the shed (not with her handbrake on), she hardly
     # goes in the field, and the Ranger wants both of them.
@@ -172,14 +192,14 @@ if (-not $NoLaunch) {
     $Push | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("pushing a vehicle doesn't work in the package ($(Why $Push))") }
 }
-if (-not $NoLaunch) {
+if (Want "shop") {
     # The parts book sells: a co-op host and guest order, take delivery and send back, and each of the
     # Ranger's four conditions gives a truck (Tools/shop_test.ps1). 0.5.0 could only order "Won't run".
     $Shop = & (Join-Path $Repo "Tools\shop_test.ps1") -Game $Exe *>&1
     $Shop | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the parts book doesn't sell in the package ($(Why $Shop))") }
 }
-if (-not $NoLaunch) {
+if (Want "bay") {
     # A truck's lamps, engine bay, levers, winch and climbing (Tools/bay_test.ps1, Vehicle/DIBayTest.h):
     # one press of Jump gets you up onto her bonnet (0.5.2 shipped with nobody able to get up there, and
     # this check had never run on a package).
@@ -187,7 +207,7 @@ if (-not $NoLaunch) {
     $Bay | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("a truck's bay, levers, winch or climbing fail in the package ($(Why $Bay))") }
 }
-if (-not $NoLaunch) {
+if (Want "torque") {
     # The torque wrench and a wheel off and on (Tools/torque_test.ps1, Workshop/DITorqueTest.h): a bolt done up
     # slack and pulled up, a wheel nut named over its ring, then every nut of that wheel out, the corner jacked
     # clear, the wheel lifted off with left mouse and put back on. 0.8.0's wheels could be unbolted but not
@@ -196,7 +216,7 @@ if (-not $NoLaunch) {
     $Torque | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the torque wrench or taking a wheel off fails in the package ($(Why $Torque))") }
 }
-if (-not $NoLaunch) {
+if (Want "wash") {
     # The pressure washer on a muddy truck (Tools/washer/wash_test.ps1, Washer/DIWashTest.h, Docs/Washer.md): found
     # by looking at it, plugged in, the jet aimed at her side washing the mud off there and not her wheels, and
     # at 80% the rest coming off. 0.8.0 and 0.9.0 shipped a jet that cleaned her wheels and not her body, never
@@ -205,7 +225,15 @@ if (-not $NoLaunch) {
     $Wash | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the pressure washer fails in the package ($(Why $Wash))") }
 }
-if (-not $NoLaunch) {
+if (Want "ground_view") {
+    # The ground as drawn (Tools/ground_view_test.ps1, Map/DIGroundViewTest.h, Docs/Map.md "The ground view check"):
+    # looking round the yard on the estate and on the baked level, nothing seen through the ground and the ground
+    # a real ground's colours. 0.9.0 showed holes in the hills and a near black hillside opposite the shed.
+    $GroundView = & (Join-Path $Repo "Tools\ground_view_test.ps1") -Game $Exe *>&1
+    $GroundView | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the ground has holes or the wrong colours in the package ($(Why $GroundView))") }
+}
+if (Want "leak") {
     # Leaks drawn as fluids (Tools/leak_test.ps1, Leak/DILeakSubsystem, Docs/Leaks.md "Tests"): a Ranger dripping oil
     # and coolant with diesel and water spilt by her, every puddle and drop drawn with the leaks' own wet look.
     # 0.10.0 drew a diesel pool in the shed as the engine's grey checker (not allowed on instanced meshes).
@@ -213,14 +241,14 @@ if (-not $NoLaunch) {
     $Leak | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("leaks or their puddles are wrong in the package ($(Why $Leak))") }
 }
-if (-not $NoLaunch) {
+if (Want "bake_screen") {
     # Make a Map while baking (Tools/bake_screen_test.ps1, UI/DIMenus, Docs/MapBaker.md "Baking"): real bars, laid
     # out apart inside the panel, never remade, moving on. 0.9.0's bake page flickered and drew its rows on top of each other.
     $BakeScreen = & (Join-Path $Repo "Tools\bake_screen_test.ps1") -Game $Exe *>&1
     $BakeScreen | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the map baking screen is garbled in the package ($(Why $BakeScreen))") }
 }
-if (-not $NoLaunch) {
+if (Want "smooth") {
     # Driving looks smooth at speed (Tools/smooth_test.ps1, Vehicle/DISmoothTest.h, Docs/Smooth.md): a Ranger at
     # 90 km/h, from her seat and from behind, with even and uneven frames: she moves by each frame's time and
     # holds still in the camera's view. 0.7.1 ran at a steady 80-90 fps and still stuttered at speed.
@@ -228,7 +256,7 @@ if (-not $NoLaunch) {
     $Smooth | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("driving judders at speed in the package ($(Why $Smooth))") }
 }
-if (-not $NoLaunch) {
+if (Want "load") {
     # The start of the game as a player sees it (Tools/load_test.ps1, UI/DILoadingScreen.h, Docs/Loading.md):
     # the loading splash over the title and over Start Solo, then the first minute's frame rate. It records the
     # pipeline states met (-logPSO) for the bundled PSO cache the next package cooks in (Tools/release/pso_cache.ps1).
@@ -238,6 +266,9 @@ if (-not $NoLaunch) {
     $Load = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe *>&1
     $Load | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { Write-Output "release: warning, the first minute is slow ($(Why $Load))" }
+}
+if (Want "pso") {
+    # Recording the PSO cache needs a second launch with -logPSO; a quick run skips it unless materials changed.
     $Rec = & (Join-Path $Repo "Tools\load_test.ps1") -Game $Exe -LogPSO *>&1
     $Rec | Where-Object { "$_" -match "first minute|LOAD TEST" } | ForEach-Object { Write-Output "with -logPSO: $_" }
     & (Join-Path $Repo "Tools\release\pso_cache.ps1") -Game $Exe -Engine $Engine *>&1 | ForEach-Object { Write-Output $_ }

@@ -323,9 +323,13 @@ void ADIRecoveryTest::TickHost(float Dt)
 			Failed(TEXT("her rescuer's engine never started (run with -DIFault=healthy)"));
 			return;
 		}
-		if (Stage == 3 && Off < Job.Radius * 0.8)
+		// Where it's wanted, and on its wheels: a truck over the edge is wanted where it lies, so being
+		// there is not enough (the winch would never wind); it has to be righted first.
+		const DeadIronSim::TruckState* HerState = Her->SimState();
+		const bool bUpright = HerState && DeadIronSim::Upright(*HerState) > 0.9; // (as Recovered asks)
+		if (Stage == 3 && Off < Job.Radius * 0.8 && bUpright)
 		{
-			// Where she's wanted: the winch held, her handbrake on.
+			// The winch held, its handbrake on.
 			R->HostLever(By, By, 0);
 			FDITruckControls H = Her->AppliedControls();
 			H.bHandbrake = true;

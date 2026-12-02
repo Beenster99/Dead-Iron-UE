@@ -366,22 +366,22 @@ void ADIWashTest::Tick(float DeltaSeconds)
 					}
 					const double Sx = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(Face.At)).x;
 					StandPlayer(OnHer(Sx + S * 1.0, 0.0, Z), 0.f);
-					for (const double Up : Ups)
+					for (const double UpM : Ups)
 					{
-						const FVector High = OnHer(Sx - S * 0.05, Up, Z), Low = OnHer(Sx - S * 0.05, 0.3, Z);
+						const FVector High = OnHer(Sx - S * 0.05, UpM, Z), Low = OnHer(Sx - S * 0.05, 0.3, Z);
 						LookAt(Low);
 						const FDIWasherHit L = W->AimHit();
 						LookAt(High);
 						const FDIWasherHit B = W->AimHit();
 						const double Y = B.Truck.Get() == Truck.Get() ? DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(B.At)).y : -1.0;
-						if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - Up) > 0.2)
+						if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - UpM) > 0.2)
 						{
-							if (Tried.Len() < 300) Tried += FString::Printf(TEXT(" [%s side %.0f%% along, %.2f m up: the look met %s%s]"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0, Up,
+							if (Tried.Len() < 300) Tried += FString::Printf(TEXT(" [%s side %.0f%% along, %.2f m up: the look met %s%s]"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0, UpM,
 								B.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her %.2f m up"), Y) : !B.bHit ? TEXT("nothing") : B.Other.IsValid() ? *B.Other->GetName() : TEXT("another truck"),
 								L.Truck.Get() == Truck.Get() ? TEXT("") : TEXT(", low down not her"));
 							continue;
 						}
-						AimUp = Up;
+						AimUp = UpM;
 						bFound = true;
 						AimAt = B.At;
 						AimN = B.Normal;

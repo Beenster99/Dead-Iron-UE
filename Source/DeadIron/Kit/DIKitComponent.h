@@ -109,6 +109,8 @@ public:
 	// the booster on her terminals...), so what is carried isn't also put down by it (Gear/DICarryHands).
 	void TakeWorkPress(FName By);
 	bool WorkPressTaken() const;
+	// Which area took this frame's press (NAME_None when none has): for a test to say who had the click.
+	FName WorkPressTakenBy() const;
 	bool PanelOpen() const { return bPanel; }
 	// What the hands say this frame (another area's line, drawn with the kit's).
 	// Another area's line for this frame (the fix, recovery and trailer hands, righting): straight to the
@@ -163,6 +165,7 @@ private:
 	TObjectPtr<UStaticMeshComponent> Shown;
 	FName ShownKind;
 	uint64 WorkTakenFrame = 0;
+	FName WorkTakenBy;
 	void ShowHands();
 
 	// ---- the owner's machine ----

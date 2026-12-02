@@ -10,9 +10,16 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
-## Next
+## 0.11.0
 
-- **Things stay on the shelves**: a thing you put on a shelf is set square to the rack and clear of its uprights. A can put down askew near an upright used to be thrown out onto the floor ([[carrying]]).
+- **The rebuilt Lochaber Scout, side by side**: the first vehicle rebuilt with new models and surfaces, its roof back at its old height. Try it with **Side by side.bat** or **Rebuilt trucks.bat** in the build's Windows folder ([[rebuilt-vehicles]]).
+- **Dents look like dents**: crumpled with a sharp crease that cracks the paint open and starts to rust.
+- **No holes in the ground**: the estate and every baked map have solid ground in its real colours.
+- **Hoist keys**: the arrow keys move the bridge and trolley, the mouse wheel raises and lowers the hook. Reset your key bindings in Settings if you still have the old keys.
+- **Leaks look wet**: puddles and drips have their own wet look, with a rainbow sheen on diesel.
+- **Tooltips say what comes first**, for example "Remove the left and right headlamps first".
+- **The sump plug drains her**: undo it and the oil runs out.
+- **Things stay on the shelves**: a thing you put on a shelf is set square to the rack, clear of its uprights, and stays exactly where you put it. A can put on a shelf used to be thrown out onto the floor ([[carrying]]).
 
 ## 0.10.0
 

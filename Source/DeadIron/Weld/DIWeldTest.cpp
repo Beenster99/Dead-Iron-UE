@@ -246,6 +246,75 @@ bool ADIWeldTest::BiggestHole(FVector& At, FVector& Out) const
 	return false;
 }
 
+TArray<TPair<FVector, FVector>> ADIWeldTest::HoleSpots() const
+{
+	TArray<TPair<FVector, FVector>> Got;
+	UDITeardownComponent* T = Teardown();
+	const FDIPartFinish* FF = T ? T->FinishOf(Door) : nullptr;
+	const UStaticMeshComponent* C = T ? T->MeshOf(Door) : nullptr;
+	if (!FF || !C) return Got;
+	const DeadIronWorkshop::PartFinish F = FF->ToSim();
+	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, F);
+	const std::vector<DeadIronWeld::OpenHole> Holes = DeadIronWeld::HolesLeft(Open, F.Plates, false, UDIWeldSubsystem::Tune());
+	const std::vector<bool> Under = DeadIronWeld::UnderPlates(Open, F.Plates, false, UDIWeldSubsystem::LinkM());
+	const FVector Mid = Truck->GetActorLocation();
+	const FTransform& Xf = C->GetComponentTransform();
+	for (const DeadIronWeld::OpenHole& H : Holes)
+	{
+		// Up to four of its spots, spread through it (every so many), facing out of her and not much up or down.
+		const DeadIronSim::V3 Rep = Open[H.Spot].P;
+		TArray<size_t> Mine;
+		for (size_t I = 0; I < Open.size(); ++I)
+		{
+			if (Under[I] || (Open[I].P - Rep).Length() > H.AcrossM + 0.05) continue;
+			const FVector W = Xf.TransformPosition(DIPartShapes::ToMesh(T->Kind(), Open[I].P));
+			const FVector N = Xf.TransformVectorNoScale(DIPartShapes::DirToMesh(T->Kind(), Open[I].N)).GetSafeNormal();
+			if (FMath::Abs(N.Z) > 0.75f || FVector::DotProduct(N.GetSafeNormal2D(), (W - Mid).GetSafeNormal2D()) < 0.2) continue;
+			Mine.Add(I);
+		}
+		const int32 Every = FMath::Max(1, Mine.Num() / 4);
+		for (int32 J = 0; J < Mine.Num() && J / Every < 4; J += Every)
+			Got.Add(TPair<FVector, FVector>(Xf.TransformPosition(DIPartShapes::ToMesh(T->Kind(), Open[Mine[J]].P)),
+				Xf.TransformVectorNoScale(DIPartShapes::DirToMesh(T->Kind(), Open[Mine[J]].N)).GetSafeNormal()));
+		if (Got.Num() >= 24) break;
+	}
+	return Got;
+}
+
+bool ADIWeldTest::StickNext(FString& Why)
+{
+	ADICharacter* P = Player();
+	UDIWeldHands* H = Hands();
+	UDIKitComponent* K = UDIKitComponent::Of(P);
+	if (!P || !H || !K) return false;
+	const TArray<TPair<FVector, FVector>> Spots = HoleSpots();
+	if (Spots.Num() == 0)
+	{
+		Why = TEXT("no hole spot on her outside to stick it from");
+		return false;
+	}
+	EmptyHands();
+	ADIKitItem* Plate = ADIKitItem::SpawnKind(GetWorld(), TEXT("plate"), FTransform(P->GetActorLocation()));
+	if (!Plate || !K->HostTake(Plate))
+	{
+		Why = TEXT("no steel plate to have in hand (Data/Kit/items.json \"plate\")");
+		return false;
+	}
+	const int32 Before = Teardown()->FinishOf(Door)->Plates.Num();
+	// (A spot whose look is blocked by another of her parts, or whose hole won't take a plate from there, gives way to the next:
+	// 0.10.0's second plate was refused at the one spot the check tried. The host logs each refusal.)
+	for (const TPair<FVector, FVector>& S : Spots)
+		for (const float Off : {45.f, 25.f})
+		{
+			StandPlayer(S.Key + FVector(S.Value.X, S.Value.Y, 0.f).GetSafeNormal() * 110.f, float((-S.Value).Rotation().Yaw));
+			H->ServerStick(Teardown(), Door, nullptr, S.Key + S.Value * Off, -S.Value);
+			if (Teardown()->FinishOf(Door)->Plates.Num() > Before) return true;
+		}
+	Why = FString::Printf(TEXT("plate %d wouldn't stick from any of %d spots of the holes left (the log's \"weld: stick refused\" lines say why)"), Before + 1, Spots.Num());
+	EmptyHands();
+	return false;
+}
+
 bool ADIWeldTest::WeldAll(int32 Ix, FString& Why)
 {
 	UDITeardownComponent* T = Teardown();
@@ -464,16 +533,9 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			return;
 		}
 		if (F->Plates.Num() >= UDIWeldSubsystem::Tune().MostPlates) return Fail(TEXT("sound"), FString::Printf(TEXT("%d plates on and still holes"), F->Plates.Num()));
-		FVector At, Out;
-		if (!BiggestHole(At, Out)) return Fail(TEXT("sound"), TEXT("holes left the hands can't reach (none on her outside), but the door isn't sound"));
 		// The torch hung up, a plate in hand, stuck on, the torch again, welded.
-		H->ServerHangTorch();
-		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
-		ADIKitItem* Plate = ADIKitItem::SpawnKind(GetWorld(), TEXT("plate"), FTransform(P->GetActorLocation()));
-		if (!Plate || !K->HostTake(Plate)) return Fail(TEXT("sound"), TEXT("no steel plate to have in hand"));
 		const int32 Before = F->Plates.Num();
-		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
-		if (Teardown()->FinishOf(Door)->Plates.Num() != Before + 1) return Fail(TEXT("sound"), FString::Printf(TEXT("plate %d wouldn't stick"), Before + 1));
+		if (!StickNext(Why)) return Fail(TEXT("sound"), Why);
 		EmptyHands();
 		H->ServerTakeTorch(Welder.Get());
 		if (!WeldAll(Before, Why)) return Fail(TEXT("sound"), Why);

@@ -522,6 +522,30 @@ class Graph:
         self.link(uv, e, "UVs")
         return e
 
+    def mean(self, tex, kind):
+        """The texture's average colour: its smallest mip (the GPU clamps the level asked to the last one)."""
+        st = unreal.MaterialSamplerType.SAMPLERTYPE_COLOR if kind == "color" else unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
+        e = self.node(unreal.MaterialExpressionTextureSample, -1000, texture=tex, sampler_type=st,
+                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS,
+                      mip_value_mode=unreal.TextureMipValueMode.TMVM_MIP_LEVEL, const_mip_value=16)
+        self.link(self.const2((0.5, 0.5)), e, "UVs")
+        return e
+
+    def const2(self, v):
+        return self.node(unreal.MaterialExpressionConstant2Vector, r=float(v[0]), g=float(v[1]))
+
+    def calibrated(self, col, mean, albedo, tint=None, col_out=""):
+        """col held to the mean colour `albedo` (linear RGB): col / mean x albedo; without one, col x tint."""
+        if albedo:
+            e = self.custom("return (float3)Col / max((float3)Mean, 0.004) * Target;", ["Col", "Mean", "Target"], F3, "Held to its albedo")
+            self.link(col, e, "Col", col_out)
+            self.link(mean, e, "Mean")
+            self.link(self.const(tuple(albedo)), e, "Target")
+            return e
+        if tint:
+            return self.mul(col, self.const(tuple(tint)), a_out=col_out)
+        return col
+
     def custom(self, code, inputs, out_type, desc=""):
         e = self.node(unreal.MaterialExpressionCustom, -600)
         e.set_editor_property("code", code)
@@ -569,9 +593,15 @@ def weather_mpc():
 
 
 def ground_layers(g, tex, spec):
-    """(colour, normal, roughness) nodes of the eight layers, in layer order (a plain colour where a role is missing)."""
-    plain = {0: (0.16, 0.19, 0.08), 1: (0.13, 0.10, 0.08), 2: (0.07, 0.05, 0.04), 3: (0.10, 0.08, 0.05),
-             4: (0.30, 0.28, 0.25), 5: (0.32, 0.31, 0.29), 6: (0.08, 0.08, 0.08), 7: (0.25, 0.24, 0.22)}
+    """(colour, normal, roughness) nodes of the eight layers, in layer order (a plain colour where a role is missing).
+    Each layer's colour is held to its 'albedo' in textures.json (Docs/Map.md "The ground's colours"): the
+    scan over its own average (its smallest mip, a 1 x 1 picture of the whole scan) times the albedo, so the
+    layer is the same brightness and hue whatever scan paints it. (0.9.0 drew the moor and the bog near black
+    from a dark grass scan, and the forest floor as orange soil: a dark hillside with orange patches.)"""
+    plain = {k: (0.12, 0.12, 0.08) for k in range(8)}
+    for r in spec.values():
+        if r.get("layer", -1) >= 0 and r.get("albedo"):
+            plain[r["layer"]] = tuple(r["albedo"])
     out = {}
     for role, r in spec.items():
         k = r.get("layer", -1)
@@ -583,10 +613,11 @@ def ground_layers(g, tex, spec):
         # The repeat hidden from afar: a second, larger sample of the same colour.
         far = g.sample(maps["color"], g.world_uv(r["tile_m"] * 5.3), "color")
         col = g.lerp(col, far, g.const(0.35))
+        mean = g.mean(maps["color"], "color")
         if "ao" in maps:
             col = g.mul(col, g.sample(maps["ao"], uv, "ao"), b_out="R")
-        if r.get("tint"):
-            col = g.mul(col, g.const(tuple(r["tint"])))
+            mean = g.mul(mean, g.mean(maps["ao"], "ao"), b_out="R")
+        col = g.calibrated(col, mean, r.get("albedo"), r.get("tint"))
         nrm = g.sample(maps["normal"], uv, "normal") if "normal" in maps else g.const((0.0, 0.0, 1.0))
         rough = g.sample(maps["rough"], uv, "rough") if "rough" in maps else g.const(0.85)
         out[k] = (col, nrm, rough, "R" if "rough" in maps else "")
@@ -744,14 +775,13 @@ BARE = """
 float t = W0.x + W0.y + W0.z + W0.w + W1.x + W1.y + W2.x + W2.y;
 return t > 1e-3 ? (W1.x + W1.y + W2.x + W2.y) / t : 0.0;
 """
-# M_EstateFieldFar draws only beyond this (cm) from the camera: nearer, the streamed tiles are always there
-# (World Partition's default 768 m loading range), and the field's coarse copy mustn't show through them.
-FIELD_FAR_FROM = 60000.0
-
-
 def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None, far=False, name=None):
     """M_EstateGround (the tiles), or with far=True M_EstateFieldFar: the same look on the field's coarse copy
-    (Far_Field_*), masked out near the camera, without the virtual texture, ruts or hole.
+    (Far_Field_*), drawn everywhere (it lies wholly under the tiles: make_terrain.py field_under), without the
+    virtual texture, ruts or hole. (Until 0.10.0 it was masked out within 600 m of the camera, so wherever a
+    tile wasn't streamed in yet there was nothing under it: holes to the sky, trees standing on nothing. And it
+    was allowed 2 m over the survey, so it poked through the tiles on steep ground beyond 600 m as smooth
+    blotches of another shade.)
     weights: (Weights_A, Weights_B, info) from import_weights, None (the tiles' vertex weights), or "params":
     the pictures and the field's corner and size as parameters WeightsA, WeightsB, FieldX0, FieldZ0, FieldSize,
     set at run time (a baked map's ground, Tools/mapbaker/ue_build_baked.py, Source/DeadIron/MapBaker);
@@ -760,7 +790,6 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
     try_set(m, "used_with_nanite", True)
     try_set(m, "used_with_static_lighting", False)
     if far:
-        try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
         rvt = None
     g = Graph(m)
     if weights:
@@ -795,13 +824,6 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
     # kept, so the picture no longer hangs on it.)
     nrm, nrm_out = normal_ts, ""
     if far:
-        wp = g.node(unreal.MaterialExpressionWorldPosition)
-        cam = g.node(unreal.MaterialExpressionCameraPositionWS)
-        mask = g.custom("return distance(WP, Cam) > R ? 1.0 : 0.0;", ["WP", "Cam", "R"], F1, "Beyond the tiles")
-        g.link(wp, mask, "WP")
-        g.link(cam, mask, "Cam")
-        g.link(g.const(FIELD_FAR_FROM), mask, "R")
-        mel.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
         mel.connect_material_property(base, base_out, unreal.MaterialProperty.MP_BASE_COLOR)
         mel.connect_material_property(r_, r_out, unreal.MaterialProperty.MP_ROUGHNESS)
         mel.recompile_material(m)
@@ -833,15 +855,21 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
 
 
 def far_material(tex, spec):
-    """M_EstateFar: the far hills, cheap: one grass scan at 40 m, heather on the tops, rock on the steeps, sand at the shore."""
+    """M_EstateFar: the far hills, cheap: one grass scan at 40 m (its texture only: the colours are the field's
+    own layers' albedos), heather on the tops, rock on the steeps, stones at the shore. (0.9.0's far hills were
+    the dark grass scan times khaki: a near black ring round the field.)"""
     m = fresh("M_EstateFar", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
     g = Graph(m)
+    alb = {role: tuple(r["albedo"]) for role, r in spec.items() if r.get("albedo")}
+    grass, moor = alb.get("far", alb.get("grass", (0.105, 0.14, 0.045))), alb.get("moor", (0.12, 0.105, 0.06))
+    rock, shore = alb.get("rock", (0.17, 0.165, 0.15)), alb.get("stones", (0.11, 0.105, 0.09))
     if "far" in tex:
-        col = g.sample(tex["far"]["color"], g.world_uv(spec["far"]["tile_m"]), "color")
-        col = g.mul(col, g.const((0.75, 0.8, 0.6)))
+        # The scan's own variation about 1 (scan over its average): the hills' grain without its colour.
+        sample = g.sample(tex["far"]["color"], g.world_uv(spec["far"]["tile_m"]), "color")
+        grain = g.calibrated(sample, g.mean(tex["far"]["color"], "color"), (1.0, 1.0, 1.0))
     else:
-        col = g.const((0.12, 0.14, 0.07))
+        grain = g.const((1.0, 1.0, 1.0))
     wp = g.node(unreal.MaterialExpressionWorldPosition)
     nz = g.node(unreal.MaterialExpressionVertexNormalWS)
     code = """
@@ -849,14 +877,17 @@ float h = WP.z / 100.0;                  // metres above OD
 float steep = saturate((0.85 - N.z) * 4.0);
 float heather = saturate((h - 120.0) / 120.0);
 float shore = saturate((4.0 - h) / 3.0);
-float3 c = lerp(Grass, Grass * float3(1.0, 0.88, 0.62), heather);   // (the moor's olive-khaki, as M_EstateGround's)
-c = lerp(c, float3(0.28, 0.27, 0.25), steep);
-return lerp(c, float3(0.45, 0.42, 0.35), shore);
+float3 g = clamp((float3)Grain, 0.4, 1.8);
+float3 c = lerp(Grass, Moor, heather);
+c = lerp(c, Rock, steep);
+return lerp(c, Shore, shore) * g;
 """
-    e = g.custom(code, ["WP", "N", "Grass"], F3, "Far hills")
+    e = g.custom(code, ["WP", "N", "Grain", "Grass", "Moor", "Rock", "Shore"], F3, "Far hills")
     g.link(wp, e, "WP")
     g.link(nz, e, "N")
-    g.link(col, e, "Grass")
+    g.link(grain, e, "Grain")
+    for pin, v in (("Grass", grass), ("Moor", moor), ("Rock", rock), ("Shore", shore)):
+        g.link(g.const(v), e, pin)
     mel.connect_material_property(e, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(g.const(0.92), "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.recompile_material(m)
@@ -1283,6 +1314,14 @@ def build():
     frame = find_frame(tiles[first], os.path.join(terrain_dir(), first + ".glb"))
 
     tex, spec = import_textures()
+    # The layers' colours are a real ground's (Tools/map/check_ground_look.py): else no ground is built.
+    sys.path.insert(0, os.path.join(project(), "Tools", "map"))
+    import check_ground_look
+    bad = check_ground_look.check(out=log)
+    if bad:
+        raise RuntimeError("GROUND LOOK FAILED: " + "; ".join(bad))
+    log("ground look: PASS (every layer held to its albedo, %s)" % ", ".join(
+        "%s %.0f%%" % (role, 100 * check_ground_look.lum(r["albedo"])) for role, r in spec.items() if r.get("layer", -1) >= 0 and r.get("albedo")))
     weights = import_weights(man)
     mpc, mpc_names = weather_mpc()
     rvt, kind = ground_rvt()

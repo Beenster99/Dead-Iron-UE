@@ -38,6 +38,13 @@ part finish, so the sandblaster, primer and paint work on the same numbers.
 - **Drawn dents** (`DrawnDents`, `Press`): each crumpled into a few smaller hollows and bulges, a wide one
   crushed flat-floored, and pressed into the part's triangles, cut finer where a dent reaches so even a
   big flat panel dents.
+- **A dent's crease** (`CreaseOf`): every dent pushed in is folded sharp along a line, two straight runs
+  with a kink (1.2 to 1.6 of its radius long, the fold 8% of its radius either side, 1.2 to 4 cm, half as
+  deep again as the dent at its kink, fading to its ends), cut fine along it so it shows sharp. The paint
+  cracks open along it (`CreaseAt` in Tools/vehicle_look/rust.hlsl, as wide as the chip is deep, up to
+  about 2.5 cm), bare steel that flash-rusts with the chip and bleeds rust into the paint round it. Its line
+  comes from the dent's place, radius and seed, not its depth, so tapping the dent out flattens the fold
+  but leaves the cracked paint where it was, until it is painted over.
 - **The workshop** (`Sim/Workshop/Finish.h`): `PartFinish` carries `Holes` and `Dents`. Blasting takes rust
   off and bares the chips with it; primer and paint cover the chips. Neither closes a hole nor takes out
   a dent: holes are closed by body filler (`Sim/Condition/Filler.h`) or steel plates welded over them

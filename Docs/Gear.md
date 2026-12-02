@@ -40,7 +40,7 @@ On a shelf (the person, 2026-11-30: "Items should be placeable on these shelves"
 a shed prop tagged `DIShelf` (every steel rack: the delivery and supplies shelves and the Shelving
 upgrade's, `"collide": "complex"` in `Data/Shed/layout.json` so each board is hit), the square goes on the
 board looked at (`FDICarryPlace::bShelf`), or the board just behind a front edge or an upright, if it is
-within `ShelfReach` (220 cm) across the floor and `ShelfTop` (200 cm) up (`Sim/Gear CanReachShelf`). On the board it is set square to the rack, moved in from the uprights and edges, and refused if too big either way round (`Sim/Gear OnBoard`; found by the 0.10.0 gate, where a can put down askew by an upright was thrown onto the floor as it settled). The
+within `ShelfReach` (220 cm) across the floor and `ShelfTop` (200 cm) up (`Sim/Gear CanReachShelf`). On the board it is set square to the rack, moved in from the uprights and edges, and refused if too big either way round (`Sim/Gear OnBoard`; found by the 0.10.0 gate, where a can put down askew by an upright was thrown onto the floor as it settled). A kit item laid with a `DIShelf` prop just under it lies at rest, not simulated (`ADIKitItem::HostLay`, `OnShelf`, `AtRest`): the 0.11.0 gate showed the can still leaving the board after `OnBoard`, 57 cm out in half a second, cause not found, so nothing on a board is simulated any more. The
 same box test turns it red where the thing is too tall for the gap. The host's `HostCanPutDown` already
 allows the height. Checked on the PC by `shop_test`'s `shelf-place` step.
 

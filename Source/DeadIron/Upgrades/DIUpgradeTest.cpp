@@ -34,7 +34,12 @@ bool AllShown(UDIUpgradeSubsystem* Sub, const FString& Id, bool bShown)
 	TArray<AActor*> L = Sub->PropsOf(Id);
 	for (AActor* A : L)
 		if (A->IsHidden() == bShown || A->GetActorEnableCollision() != bShown) return false;
-	return L.Num() > 0;
+	// An upgrade with nothing of its own, only what stands in its place until it's bought (the inspection
+	// pit: its chequer-plate cover, DIUpgradeNot_): that is what changes, the other way round.
+	TArray<AActor*> Not = Sub->NotPropsOf(Id);
+	for (AActor* A : Not)
+		if (A->IsHidden() != bShown || A->GetActorEnableCollision() == bShown) return false;
+	return L.Num() + Not.Num() > 0;
 }
 } // namespace
 

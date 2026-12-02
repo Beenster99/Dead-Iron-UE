@@ -17,6 +17,7 @@ param(
 	[int]$TimeoutMin = 4
 )
 
+. (Join-Path $PSScriptRoot "release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIronUE-x.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
@@ -30,7 +31,7 @@ $Args = $Pre + @("/Game/Maps/$Map", "-DIPartCarryTest", "-ABSLOG=`"$Log`"", "-wi
 Write-Host "Part carry check on $Map"
 $Proc = Start-Process -FilePath $Exe -ArgumentList $Args -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
+while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
 if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
 if (-not (Test-Path $Log)) { Write-Host "NO LOG ($Log)"; Write-Host "PART CARRY TEST: FAILED"; exit 1 }
 $Lines = Select-String -Path $Log -Pattern "DI TEST|\[DeadIron\] part carry|partcarry" | ForEach-Object { $_.Line }

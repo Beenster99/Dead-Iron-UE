@@ -16,7 +16,16 @@ jobs:
           python-version: "3.12"
       - run: python3 -m pip install --quiet pillow numpy pyflakes
       - name: Lint the baker (undefined names, missing imports)
-        run: python3 -m pyflakes Tools/mapbaker/bake.py Tools/mapbaker/test_bake.py Tools/mapbaker/test_staged.py
+        run: python3 -m pyflakes Tools/mapbaker/bake.py Tools/mapbaker/test_bake.py Tools/mapbaker/test_staged.py Tools/mapbaker/check_pack_ground.py Tools/map/check_ground_look.py
+      # The ground's colours are a real ground's (every map is drawn in them: Docs/Map.md "The ground's colours").
+      - name: The ground's colours
+        run: python3 -I Tools/map/check_ground_look.py
+      # The estate's coarse field copy lies wholly under its ground (drawn everywhere, so no tile streaming in
+      # late shows a hole), and the estate's ground has no pit or spike.
+      - name: The estate's ground has no holes
+        run: |
+          python3 -I Tools/map/make_terrain.py --only far --out "$RUNNER_TEMP/terrain"
+          python3 -I Tools/mapbaker/check_pack_ground.py Data/Maps/Estate
       - name: The baker's checks and a whole bake
         shell: bash
         run: python3 Tools/mapbaker/test_bake.py --keep "$RUNNER_TEMP/maps" | tee "$RUNNER_TEMP/bake.log"
@@ -28,7 +37,7 @@ jobs:
         run: |
           S=Source/DeadIron/Sim
           g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -ISimTest/Harness -I$S SimTest/Map/baked_pack_check.cpp \
-            $S/Map/EstateGround.cpp $S/Map/MapPack.cpp $S/Vehicle/SimJson.cpp \
+            $S/Map/EstateGround.cpp $S/Map/GroundMesher.cpp $S/Map/MapPack.cpp $S/Vehicle/SimJson.cpp \
             $S/Foliage/EstateTrees.cpp $S/Foliage/GroundCover.cpp -o "$RUNNER_TEMP/baked_pack_check"
           "$RUNNER_TEMP/baked_pack_check" "$RUNNER_TEMP/maps/test-hill"
       # The bake's own lines played through the game's progress reader (Sim/Map/BakeProgress): the bars move,

@@ -22,6 +22,7 @@ param(
 	[int]$HostUpMin = 8
 )
 
+. (Join-Path $PSScriptRoot "release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
@@ -71,7 +72,7 @@ if (-not $Solo)
 }
 
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while (($Procs | Where-Object { -not $_.HasExited }) -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 3 }
+while (($Procs | Where-Object { -not $_.HasExited }) -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($GuestLog, $HostLog))) { Start-Sleep -Seconds 3 }
 foreach ($P in $Procs) { if (-not $P.HasExited) { Write-Warning "Killing $($P.Id) after $TimeoutMin min"; Stop-Process -Id $P.Id -Force } }
 
 $Ok = $true

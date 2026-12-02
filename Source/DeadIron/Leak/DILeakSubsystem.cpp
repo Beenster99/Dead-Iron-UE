@@ -976,8 +976,8 @@ void UDILeakSubsystem::TestStep(float Dt)
 		for (int32 I = 0; I < FluidCount; ++I)
 		{
 			const FString Name = UTF8_TO_TCHAR(FluidName(EFluid(I)));
-			const FString Pud = CheckerWhy(PuddleMeshes.IsValidIndex(I) ? PuddleMeshes[I].Get() : nullptr, World);
-			const FString Drop = CheckerWhy(DropMeshes.IsValidIndex(I) ? DropMeshes[I].Get() : nullptr, World);
+			const FString Pud = DILeakDetail::CheckerWhy(PuddleMeshes.IsValidIndex(I) ? PuddleMeshes[I].Get() : nullptr, World);
+			const FString Drop = DILeakDetail::CheckerWhy(DropMeshes.IsValidIndex(I) ? DropMeshes[I].Get() : nullptr, World);
 			if (Pud.IsEmpty() && Drop.IsEmpty())
 			{
 				UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(PuddleMeshes[I]->GetMaterial(0));

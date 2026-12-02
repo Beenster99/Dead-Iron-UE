@@ -174,6 +174,11 @@ void ADIDieselTest::Tick(float DeltaSeconds)
 		if (!T->HasOwnSim()) return Fail(TEXT("tuning"), TEXT("she isn't on tuning of her own"));
 		if (Up && Up->FuelOf(T) != TEXT("diesel")) return Fail(TEXT("tuning"), TEXT("her fuel isn't diesel"));
 		Pass(TEXT("tuning"));
+		// In her seat first: what the test sets reaches her only through her driver (ADITruck::Tick).
+		{
+			APlayerController* PC = GetWorld()->GetFirstPlayerController();
+			if (!PC || !PC->GetPawn() || !T->Board(PC->GetPawn())) return Fail(TEXT("runs"), TEXT("couldn't get in her"));
+		}
 		FDITruckControls& W = T->TestControls();
 		W.bMaster = true;
 		W.bStop = false;
@@ -200,6 +205,7 @@ void ADIDieselTest::Tick(float DeltaSeconds)
 		}
 		Pass(TEXT("runs"));
 		T->TestControls().bMaster = false;
+		T->DriverLeavesGame();
 		Next();
 		return;
 	}

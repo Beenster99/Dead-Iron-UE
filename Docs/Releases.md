@@ -44,6 +44,61 @@ name), writes a `README.txt`, launches it once with `-DIPerf=30` and ends with
 `DI RELEASE PASS: <exe> <GB> GB` or `DI RELEASE FAILED: <why>`. Options: `-Config Shipping`,
 `-NoLaunch`, `-Out <folder>`, `-Engine <folder>`.
 
+## Test time
+
+Measured on 0.9.0 and 0.10.0 (2 Dec 2026): the level builders take about 26 minutes, packaging about 4,
+package.ps1's checks 15, and the other test scripts 45 to 55. A game starts in about 3 s, so the time is
+the tests themselves. So a build runs only the tests that can have changed, and the whole suite runs
+every 3 days (the person, 2 Dec 2026).
+
+- **Quick run** (most builds): the core checks (props, start, sound, co-op, loading) every build, plus
+  any test that failed or never passed on Si-Beast, plus every test whose areas changed since the commit
+  it last passed on. Areas are in `Tools/release/tests.json`; a change to a test's own C++ check
+  (`DI<Name>Test.h/.cpp`) only reruns the scripts that name it. A file no test names, or one everything
+  uses (`Source/DeadIron/Game`, `Net`, `Config`), reruns every test.
+- **Full run**: every test, when the last full run recorded on Si-Beast is 72 hours old or more (or
+  `--full`).
+- The Yard is an editor-only test map (only the Estate ships), so the tests that used to run on both
+  maps (ground, spawn, stand, gear, worklight, weld, wash) run on the Estate only.
+- **Fail fast**: every `*_test.ps1` dot-sources `Tools/release/failfast.ps1` and stops 60 s after its
+  first `DI TEST FAILED` line instead of sitting out its timeout (0.9.0's director check failed after a
+  minute and then waited 20 for the guest). `$env:DI_FAILFAST_GRACE` changes the 60 s; 0 turns it off.
+
+On Si-Beast, after the builders:
+
+```
+python -I Tools\release\pick_tests.py pick --version <ver> --out G:\Dev\Dead-Iron-UE-Builds\pick-<ver>
+  (writes steps-package.json: package.ps1 -Checks <picked>, and steps-tests.json: the rest, both in the
+   runner's {name, file, args, timeoutMin} form; prints QUICK or FULL and why each test is in)
+<runner> steps-package.json, then <runner> steps-tests.json
+python -I Tools\release\pick_tests.py record --pick G:\Dev\Dead-Iron-UE-Builds\pick-<ver>\pick.json --logs <runner's logs folder>
+  (stores in G:\Dev\Dead-Iron-UE-Builds\test-record.json the commit each test last passed on)
+```
+
+`package.ps1 -Checks all` (the default) still runs every package check. A new `*_test.ps1` must be added
+to `tests.json` with the paths it checks: the Releases CI check (`pick_tests.py check`) fails otherwise.
+
+## Builder time
+
+The editor builders took about 26 minutes a build (2 Dec 2026), mostly re-importing art that hadn't
+changed (the environment 6 minutes, the vehicles 5). /Content stays on Si-Beast between builds, so
+`Tools/release/pick_builders.py` skips a builder whose inputs (`Tools/release/builders.json`) are the same
+as when it last succeeded there. A builder still runs when its inputs changed, when one it comes after
+runs (the estate after the environment, the shed after the estate), when what it makes is missing, when
+it never succeeded or failed last time, when the project file or Config changed, and every 72 hours (all
+of them). make_terrain and the MPC check run every build.
+
+```
+python -I Tools\release\pick_builders.py pick --out G:\Dev\Dead-Iron-UE-Builds\pick-<ver> [--python <python.exe>]
+  (writes steps-builders.json for the runner, in order; prints why each builder runs or is skipped)
+<runner> steps-builders.json
+python -I Tools\release\pick_builders.py record --pick G:\Dev\Dead-Iron-UE-Builds\pick-<ver>\builders-pick.json --logs <runner's logs folder>
+  (a builder whose step ended exit=0 with no FAILED line is stored in G:\Dev\Dead-Iron-UE-Builds\builder-record.json)
+```
+
+A builder that reads a new folder must list it in its `inputs`, and a new builder goes in
+`builders.json` in its place in the order; `pick_builders.py --full` runs them all.
+
 ## Each release
 
 Posted in the project's "Releases" thread: the version, where the files are on Si-Beast, what's new,

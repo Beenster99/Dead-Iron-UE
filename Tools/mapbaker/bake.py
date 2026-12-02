@@ -747,6 +747,15 @@ def _bake(args):
     shutil.rmtree(tmp, ignore_errors=True)
     P.begin(4, "burns, tracks, bridges, fords, softness (a few minutes)")
     run_tool("build_ground.py", [req_path, "--cache", cache, "--out", tmp], "the ground builder")
+    # Whole and sound, in colours a real ground's (no hole, pit or spike; Tools/mapbaker/check_pack_ground.py):
+    # else no map, rather than one drawn with holes or a dark hillside.
+    P.at(what="checking the ground for holes")
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import check_pack_ground
+    bad = check_pack_ground.check(tmp, out=lambda line: print(line, flush=True))
+    if bad:
+        raise Failed("the ground isn't sound: " + "; ".join(bad))
 
     used.add("canopy")
     lat, lon = osgb_to_wgs(plan.ec, plan.nc)

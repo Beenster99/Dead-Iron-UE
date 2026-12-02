@@ -21,8 +21,10 @@ python3 Tools/avatar/blender_avatar.py --quick   # shapes and weights only, with
 - **Skeleton:** the UE5 mannequin's 66 bone names and parents (root, pelvis, spine_01-03, neck_01,
   head, clavicles, arms with their twist bones, every finger's three bones and metacarpals, thighs,
   calves, feet, balls), in an A pose, 1.81 m tall, the eye at 1.68 m. The game draws and poses him at
-  0.97 of that (`Sim/Avatar` `BodyScale`: 1.75 m, the eye at 1.63 m, where `DICharacter`'s camera is;
-  0.5.2 asked for him a bit shorter). The mesh's scale follows from the rest bones, so nothing is re-made.
+  0.93 of that (`Sim/Avatar` `BodyScale`: 1.68 m, the eye at 1.56 m, where `DICharacter`'s camera is;
+  0.5.2 asked for him a bit shorter, and the vehicle rebuild (2 Dec 2026) smaller again, so he fits under
+  the Scout's roof at Dead Iron's height instead of the roof being raised for him; every kind's seat in
+  `Data/Avatar/seats.json` was refitted for him). The mesh's scale follows from the rest bones, so nothing is re-made.
 - **Shapes:** lofted egg-shaped sections, not spheres and cylinders: limbs taper into each other at
   the joints and nothing is a ball at an elbow or knee. Each piece of clothing (jacket, trousers,
   boots, gloves, head, hat, eyes, brows) is its own shell, voxel-remeshed, smoothed and cut down to its
@@ -81,7 +83,9 @@ while it bears, the step lifting, the arms swinging), crouching, in the air, loo
 targets (elbow down, wrist within limits), the wheel through lock to lock, every control, heels on
 each cab's floor, his seat on each cushion and clear of its back (rays down and back from his pelvis
 into her model), his thighs and shins clear of her wheel's rim, his hat under her roof (the wayfarer's
-and scout's roofs are raised for him: `Tools/vehicles/raise_cab.py`, Docs/VEHICLES.md).
+and scout's roofs are raised for him: `Tools/vehicles/raise_cab.py`, Docs/VEHICLES.md; the rebuilt Scout's,
+"scout@rebuild", is back at Dead Iron's height with a lower seat: Docs/ScoutRebuild.md). A kind in another
+look is checked on that look's model (Data/VehiclesRebuild/<kind>), with its own seat in seats.json.
 
 ## In the game (`Avatar/DIAvatarComponent`)
 

@@ -452,7 +452,14 @@ bool UDIContractSubsystem::HostTake(int32 Id, APawn* By, FString* Why)
 
 bool UDIContractSubsystem::HostWithdraw(int32 Id) { return Book && Book->Withdraw(Id, Now()); }
 bool UDIContractSubsystem::HostGiveUp(int32 Id) { return Book && Book->GiveUp(Id, Now()); }
-bool UDIContractSubsystem::HostAmend(int32 Id, const DeadIronContracts::Wedge& Where, int32 NewPay) { return Book && Book->Amend(Id, Where, NewPay); }
+bool UDIContractSubsystem::HostAmend(int32 Id, const DeadIronContracts::Wedge& Where, int32 NewPay)
+{
+	// Written at once, as every other change is: the CB's call back is heard in the same frame, and the card
+	// must not lag it (the 0.10.0 director check read the old wedge and pay on the host).
+	if (!Book || !Book->Amend(Id, Where, NewPay)) return false;
+	Write();
+	return true;
+}
 
 bool UDIContractSubsystem::HostCharge(const FString& Label, int32 Amount, FString* Why)
 {
