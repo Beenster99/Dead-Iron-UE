@@ -14,7 +14,9 @@ centre with nuts on studs, a hub cap and a brass valve.
 
 `studs`: the wheel's bolt points from vehicle.json (design frame, absolute). The game draws the wheel nuts on
 them (Sim/Workshop/PartsRegister.h WheelNuts), so the wheel has only the studs there and its centre face just
-behind them; without `studs`, `nuts` nuts are drawn on a circle. rim_r defaults to 0.52 tyre_r and hub_r to 0.55 rim_r. `side` is +1 when the wheel's outer face looks along +x (her left), -1 for her right. Sizes are in metres.
+behind them; without `studs`, `nuts` nuts are drawn on a circle. `hub_face`: how far along the axle (outward from
+the centre, so usually negative) the brake drum's or hub's face is; the wheel then carries a hub barrel back to it,
+so it sits on the truck and does not hang in the air. rim_r defaults to 0.52 tyre_r and hub_r to 0.55 rim_r. `side` is +1 when the wheel's outer face looks along +x (her left), -1 for her right. Sizes are in metres.
 Everything stays inside the old wheel's box: the lug tops are at tyre_r, the tyre's walls at +-width/2.
 """
 import math
@@ -56,7 +58,7 @@ def wall_along(R, rb, W, r, outer=True):
 
 
 def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=None, nuts=8, holes=5, lugs=None,
-                tyre_tag="rubber", rim_tag="paint", nut_tag="raw_steel", hole_tag="black_metal", valve_tag="brass",
+                hub_face=None, tyre_tag="rubber", rim_tag="paint", nut_tag="raw_steel", hole_tag="black_metal", valve_tag="brass",
                 ring_tag="raw_steel"):
     rim_r = rim_r or 0.52 * tyre_r
     hub_r = hub_r or 0.55 * rim_r
@@ -157,6 +159,10 @@ def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=No
             phi = 2 * math.pi * k / nuts
             p = face + (u * math.cos(phi) + v * math.sin(phi)) * (hub_r * 0.85)
             P.bolt(p, ax, nut_tag, s=0.028, h=0.022, washer=True, stud=0.014)
+    if hub_face is not None and hub_face < ac - 0.01:
+        # The disc's centre on the brake drum: a pressed hub barrel from the centre plate back to the drum's face.
+        P.cyl(c + ax * hub_face, ax, hub_r * 0.82, ac - hub_face, rim_tag, n=SEG, centred=False, bevel=0.002)
+        P.cyl(c + ax * hub_face, ax, hub_r * 0.92, 0.008, rim_tag, n=SEG, centred=False, bevel=0.0015)
     hc = min(0.065, hub_r * 0.45)
     P.cyl(face, ax, hc, 0.03, nut_tag, n=48, centred=False, bevel=0.002, r2=hc * 0.88)
     P.cyl(face + ax * 0.03, ax, hc * 0.5, 0.012, nut_tag, n=6, centred=False, bevel=0.0015)
