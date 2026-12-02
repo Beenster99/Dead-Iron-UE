@@ -539,7 +539,15 @@ FDIWasherHit ADIPressureWasher::JetHit(const FVector& From, const FVector& Dir) 
 		Best = Hit.Distance;
 		Out.bHit = true;
 		Out.Truck = nullptr;
+		Out.Other = Hit.GetActor();
 		Out.Normal = Hit.ImpactNormal;
+		// (Kit carried on a truck, a crane, a generator, a part laid on her bed: the jet on it is on her.)
+		for (AActor* A = Hit.GetActor(); A; A = A->GetAttachParentActor())
+			if (ADITruck* T = Cast<ADITruck>(A))
+			{
+				Out.Truck = T;
+				break;
+			}
 	}
 	if (!Out.bHit) return Out;
 	Out.Dist = float(Best);
