@@ -84,7 +84,9 @@ def step_for(b, editor_cmd, python):
     if b["kind"] == "hlod":
         return {"file": editor_cmd, "args": f"\"{uproject}\" /Game/Maps/Estate -run=WorldPartitionBuilderCommandlet "
                                              f"-Builder=WorldPartitionHLODsBuilder -AllowCommandletRendering {tail}"}
-    return {"file": editor_cmd, "args": f"\"{uproject}\" -ExecutePythonScript=\"{win(b['script'])}\" {tail}"}
+    # ("script_args": what the script reads after its path, e.g. "rebuild scout".)
+    extra = (" " + b["script_args"]) if b.get("script_args") else ""
+    return {"file": editor_cmd, "args": f"\"{uproject}\" -ExecutePythonScript=\"{win(b['script'])}{extra}\" {tail}"}
 
 
 def cmd_pick(a):
