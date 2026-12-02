@@ -56,7 +56,13 @@ rust runs → grime and mud.
 Per texel it takes the condition (`Cond`: New 0, Rough runner 0.35, Non starter 0.6, Wreck 0.9) and the
 part's own **wear map** (below). Wear cuts down through the coats, compared with the chip noise so every cut
 has a ragged edge and the coats it passes through show as rings: paint, a thin band of primer, steel, rust.
-Deeper with age, on edges, where water lies and in dents; less in cavities. Exposed steel blooms with rust
+Deeper with age, on edges and where water lies; less in cavities. A dent is crumpled, not a bowl (the
+person, 2 Dec: "dents are crumpled, often have a crease which opens the paintwork up and help create
+rust"): its folds and crease read as sharp edges in the wear map's curvature, and inside a dent those
+crack the paint open in a ragged band (along the crazing) that rusts with condition, while its flat facets
+keep their paint. The test panel's dent (`panel.py` `dent_shape`) has the game's own crease (two straight
+runs, a linear V `clamp(0.08 R, 1.2, 4)` cm wide, half the dent's depth at the kink: `Sim/Condition`,
+PR #420) over faceted, lumpy hollows and a buckled rim. Exposed steel blooms with rust
 at once and scales up where it has been open longest and where water lies. Rust creeps under the paint at a
 chip's edge and stains it; blisters lift sound paint and burst on a Wreck. Only a Wreck rusts through, low
 down and on edges first, with a rim of heavy scale. Paint fades and chalks with age. Grime gathers in

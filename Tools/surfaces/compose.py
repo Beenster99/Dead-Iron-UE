@@ -80,14 +80,14 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
     chalk, craze, pits, lace = lib.mask("masks_age", X, Y)
 
     # How far wear has cut down through the coats here: deeper with age, on edges, where water lies, in
-    # dents. Compared with the chip noise so each cut has a ragged edge; the layers it passes through give
+    # dents (and most of all along a dent's creases, where the folded paint cracks open). Compared with the chip noise so each cut has a ragged edge; the layers it passes through give
     # the paint -> primer -> steel -> rust rings round every chip.
     edge = edge * (0.35 + 1.1 * chalk)               # edge wear comes and goes along an edge
-    cut = (c * 0.42 + edge * (0.15 + 0.75 * c) * c ** 0.5 + low * 0.45 * c + dent * (0.2 + 0.6 * c)
-           - cavity * 0.25 * c)
+    cut = (c * 0.42 + edge * (0.15 + 0.75 * c) * c ** 0.5 + low * 0.45 * c + dent * 0.12 * c
+           + edge * smoothstep(0.05, 0.3, dent) * (0.12 + 0.2 * c + craze * (0.35 + 0.3 * c)) - cavity * 0.25 * c)
     d = cut - wear_r                                 # > 0: the topcoat is gone here
     scr_on = scr * smoothstep(0.15, 0.7, c)
-    d = np.maximum(d, (scr_on - 0.55) * (0.04 + 0.15 * c))   # most scratches reach primer only
+    d = np.maximum(d, (scr_on - 0.7) * (0.04 + 0.15 * c))   # most scratches reach primer only
     top_gone = smoothstep(0.0, 0.012, d)
     primer_gone = smoothstep(0.022, 0.034, d)
     # Exposed steel rusts: bloom straight away, heavy scale where it has been open longest (deep cuts),

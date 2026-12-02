@@ -28,7 +28,7 @@ import panel  # noqa: E402
 import bpy  # noqa: E402
 
 PPCM = 24            # composite texels per cm (0.4 mm): finer than a pixel in the close-ups
-VPCM = 4             # mesh vertices per cm (2.5 mm): the dent, swage, rust crust and holes in the silhouette
+VPCM = 6             # mesh vertices per cm (1.7 mm): the dent, swage, rust crust and holes in the silhouette
 
 
 def save_png(path, a, mode):
@@ -74,8 +74,7 @@ def panel_mesh(name, h, op):
     ix = np.clip((U * PPCM).astype(int), 0, h.shape[1] - 1)
     hm = field.blur_np(h, PPCM / VPCM * 0.5)[iy, ix] / 10.0           # cm
     keep = np.ones_like(U, dtype=bool)          # holes are cut by the material's alpha (crisp at texel size)
-    r = np.sqrt((U - panel.DENT[0]) ** 2 + (V - panel.DENT[1]) ** 2) / panel.DENT[2]
-    dent = -2.2 * np.clip(1 - r * r, 0, 1) ** 1.5 + 0.25 * np.exp(-np.square((r - 1.05) / 0.12))   # cm, with a lip
+    dent = panel.dent_shape(U, V)                                   # cm: crumpled facets, creases, buckles
     yy = V - panel.SWAGE_Y
     inface = (U > F) & (U < W + F) & (V > F) & (V < H + F)
     sw = 0.4 * field.smoothstep(-0.6, 0.6, -yy) * inface
@@ -253,7 +252,7 @@ def lighting(kind):
     if kind == "shed":
         # The shed: concrete floor, a block wall behind, dome pendants overhead (warm, 3000 K), the roller
         # door's daylight from the right (cool, soft), very little fill.
-        bg.inputs["Color"].default_value = (0.012, 0.012, 0.014, 1)
+        bg.inputs["Color"].default_value = (0.03, 0.03, 0.034, 1)
         bg.inputs["Strength"].default_value = 1.0
         add_plane("floor", 12, (0, 0, -0.62), (0, 0, 0), plain("concrete", (0.16, 0.155, 0.145), 0.85))
         add_plane("wall", 12, (0, 2.2, 1.5), (math.radians(90), 0, 0), plain("block", (0.11, 0.105, 0.1), 0.9))
@@ -315,6 +314,7 @@ def render(path):
 # Shots: name -> (condition, stage, lighting, camera position, target, lens mm, size)
 WHOLE = ((0.35, -1.6, 0.18), (0.0, 0.0, -0.02), 50)
 CLOSE = ((0.62, -0.42, -0.02), (0.3, 0.0, -0.2), 50)       # arm's length, raking light across the dent
+DENTCAM = ((0.60, -0.34, 0.06), (0.22, 0.0, -0.11), 70)  # the dent, raking light along its crease
 EDGE = ((-0.38, -0.30, -0.12), (-0.5, 0.0, -0.3), 45)      # the bottom corner where water lies
 
 
@@ -324,6 +324,7 @@ def shots():
         s[cn + "_shed_whole"] = (cn, "aged", "shed", WHOLE, (1280, 860))
         s[cn + "_shed_close"] = (cn, "aged", "shed", CLOSE, (1280, 860))
         s[cn + "_outdoor_close"] = (cn, "aged", "outdoor", EDGE, (1280, 860))
+        s[cn + "_dent_close"] = (cn, "aged", "shed", DENTCAM, (1280, 860))
     for st in ("blasted", "primed", "painted"):
         s["wreck_" + st + "_shed_close"] = ("wreck", st, "shed", CLOSE, (1280, 860))
     return s
