@@ -78,6 +78,27 @@ python -I Tools\release\pick_tests.py record --pick G:\Dev\Dead-Iron-UE-Builds\p
 `package.ps1 -Checks all` (the default) still runs every package check. A new `*_test.ps1` must be added
 to `tests.json` with the paths it checks: the Releases CI check (`pick_tests.py check`) fails otherwise.
 
+## Builder time
+
+The editor builders took about 26 minutes a build (2 Dec 2026), mostly re-importing art that hadn't
+changed (the environment 6 minutes, the vehicles 5). /Content stays on Si-Beast between builds, so
+`Tools/release/pick_builders.py` skips a builder whose inputs (`Tools/release/builders.json`) are the same
+as when it last succeeded there. A builder still runs when its inputs changed, when one it comes after
+runs (the estate after the environment, the shed after the estate), when what it makes is missing, when
+it never succeeded or failed last time, when the project file or Config changed, and every 72 hours (all
+of them). make_terrain and the MPC check run every build.
+
+```
+python -I Tools\release\pick_builders.py pick --out G:\Dev\Dead-Iron-UE-Builds\pick-<ver> [--python <python.exe>]
+  (writes steps-builders.json for the runner, in order; prints why each builder runs or is skipped)
+<runner> steps-builders.json
+python -I Tools\release\pick_builders.py record --pick G:\Dev\Dead-Iron-UE-Builds\pick-<ver>\builders-pick.json --logs <runner's logs folder>
+  (a builder whose step ended exit=0 with no FAILED line is stored in G:\Dev\Dead-Iron-UE-Builds\builder-record.json)
+```
+
+A builder that reads a new folder must list it in its `inputs`, and a new builder goes in
+`builders.json` in its place in the order; `pick_builders.py --full` runs them all.
+
 ## Each release
 
 Posted in the project's "Releases" thread: the version, where the files are on Si-Beast, what's new,
