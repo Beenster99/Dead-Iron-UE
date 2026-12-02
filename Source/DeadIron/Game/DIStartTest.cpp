@@ -182,7 +182,9 @@ bool ADIStartTest::LookAtThing(APawn* Me, AActor* A, float Dist, FString* Why)
 				continue;
 			}
 			Me->SetActorLocationAndRotation(Stand, FRotator(0.f, (Mid - Eye).Rotation().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
-			if (AController* Ctl = Me->GetController()) Ctl->SetControlRotation((Mid - Eye).Rotation());
+			// (Aimed from the player's own eyes there, not the guess at them: the hands look from those.)
+			const FVector Real = Me->GetPawnViewLocation();
+			if (AController* Ctl = Me->GetController()) Ctl->SetControlRotation((Mid - Real).Rotation());
 			return true;
 		}
 	if (Why) *Why = FString::Printf(TEXT("no room beside it (first in the way: %s), or it can't be seen from there (first in the way: %s)"), Blocked.IsEmpty() ? TEXT("none") : *Blocked, Unseen.IsEmpty() ? TEXT("none") : *Unseen);
@@ -596,6 +598,20 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0 || !G || !S) return;
 		if (StepAge < 1.1)
 		{
+			// The wheel winds the stand the hands see: that one, if they see another of the stands.
+			const UDICarryHands* H = Me ? Me->FindComponentByClass<UDICarryHands>() : nullptr;
+			AActor* Seen = H ? H->At() : nullptr;
+			if (Seen != S)
+			{
+				if (!Seen || !G->IsStand(Seen))
+				{
+					Fail(TEXT("stand:wind"), FString::Printf(TEXT("looking at %s, the hands see %s"), *S->GetName(), Seen ? *Seen->GetName() : TEXT("nothing")));
+					return;
+				}
+				UE_LOG(LogDeadIron, Log, TEXT("stand: the hands see %s, not %s: winding that one"), *Seen->GetName(), *S->GetName());
+				StandActor = S = Seen;
+				StandRaiseWas = G->RaiseOf(S);
+			}
 			if (!HintSays(TEXT("wind it up / down")))
 			{
 				Fail(TEXT("stand:wind"), TEXT("looking at the stand, nothing says the wheel winds it"));
@@ -610,7 +626,7 @@ void ADIStartTest::Tick(float DeltaSeconds)
 			const float Up = G->RaiseOf(S);
 			if (Up < StandRaiseWas + 1.f)
 			{
-				Fail(TEXT("stand:wind"), FString::Printf(TEXT("a notch of the wheel up left it at %.1f cm"), Up));
+				Fail(TEXT("stand:wind"), FString::Printf(TEXT("a notch of the wheel up left %s at %.1f cm (from %.1f)"), *S->GetName(), Up, StandRaiseWas));
 				return;
 			}
 			Tap(EDIKey::AdjustDown);
