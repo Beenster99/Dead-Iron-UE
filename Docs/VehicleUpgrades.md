@@ -432,8 +432,8 @@ trolley along the runway is the hook's reach, its chain the hook's height. `UDIV
 makes one for each crane upgrade on a truck (host; replicated) and takes it away when it comes off. It
 re-rates the hoist's limiter every tick from `Rated` at the hook's reach, so asking it to lift more stops
 it (it still lets down). Its remote (the hoist's) rests on her by the crane's base (`RemoteRest`); the
-hoist hands work it, with Left/Right turning it (`TurnDir`) and the new keys `CraneOut` / `CraneIn` (Page
-Up / Page Down, LB + D-pad down / LB + left stick click) running the boom. Taken from its rest with her
+hoist hands work it, with Left/Right turning it (`TurnDir`) and the new keys `CraneOut` / `CraneIn` (Up /
+Down arrows since 2026-12-02, LB + D-pad down / LB + left stick click) running the boom, and the mouse wheel the hook. Taken from its rest with her
 stood still, her legs run out (3 s) and let down (3 s); the crane adds `HookLoad` and `LegForces` to her
 own sim's pulls (`IDITruckPulls`). A crane only rigs a truck by her bumper if its row says `rigs`, and
 never its own truck. A truck crane is hers: the shed's hoist upgrade doesn't gate it.

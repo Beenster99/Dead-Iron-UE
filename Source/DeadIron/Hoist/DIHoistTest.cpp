@@ -75,6 +75,13 @@ void ADIHoistTest::Key(EDIKey K, bool bDown)
 	APlayerController* P = PC();
 	const FKey Bound = FDIKeys::Get(K, 0);
 	if (!P || !Bound.IsValid()) return;
+	// (The wheel, the hook's default (2 Dec 2026), has no "held": held here, Tick turns it a notch a frame.)
+	if (Bound == EKeys::MouseScrollUp || Bound == EKeys::MouseScrollDown)
+	{
+		if (bDown) Held.Add(K);
+		else Held.Remove(K);
+		return;
+	}
 	P->InputKey(FInputKeyEventArgs::CreateSimulated(Bound, bDown ? IE_Pressed : IE_Released, bDown ? 1.f : 0.f));
 	if (bDown) Held.Add(K);
 	else Held.Remove(K);
@@ -245,6 +252,14 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 			Key(Taps[i].Key, false);
 			Taps.RemoveAt(i);
 		}
+	if (APlayerController* WP = PC())
+		for (EDIKey K : Held)
+		{
+			const FKey Bound = FDIKeys::Get(K, 0);
+			if (Bound != EKeys::MouseScrollUp && Bound != EKeys::MouseScrollDown) continue;
+			WP->InputKey(FInputKeyEventArgs::CreateSimulated(Bound, IE_Pressed, 1.f));
+			WP->InputKey(FInputKeyEventArgs::CreateSimulated(Bound, IE_Released, 0.f));
+		}
 	if (Age > Timeout)
 	{
 		Fail(TEXT("hoist:time"), FString::Printf(TEXT("not done in %.0f s (at step %d)"), Timeout, int32(Step)));
@@ -408,7 +423,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		}
 		if (H->HasBridge() && !bBridged)
 		{
-			// The bridge first: Page Up runs it away from you, Page Down toward you (the remote's prompt says).
+			// The bridge first: Up runs it away from you, Down toward you (the remote's prompt says).
 			if (StepAge > 0.5 && !HintSays(TEXT("bridge away / toward you")))
 			{
 				Fail(Tag(TEXT("travel")), TEXT("the remote's prompt doesn't say which keys run the bridge"));

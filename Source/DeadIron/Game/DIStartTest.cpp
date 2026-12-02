@@ -1,6 +1,7 @@
 #include "Game/DIStartTest.h"
 
 #include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixComponent.h"
@@ -159,8 +160,8 @@ bool ADIStartTest::LookAtThing(APawn* Me, AActor* A, float Dist, FString* Why)
 		for (int32 i = 0; i < 16; i++)
 		{
 			// (0, +1, -1, +2, -2 ... steps of 22.5 degrees from the way to her.)
-			const int32 Step = (i + 1) / 2 * (i % 2 ? 1 : -1);
-			const FVector Dir = FRotator(0.f, Yaw0 + Step * 22.5f, 0.f).Vector();
+			const int32 Turn = (i + 1) / 2 * (i % 2 ? 1 : -1);
+			const FVector Dir = FRotator(0.f, Yaw0 + Turn * 22.5f, 0.f).Vector();
 			FVector Stand = FVector(Mid.X, Mid.Y, Mid.Z - Half.Z) + Dir * (Dist + Extra + FMath::Max(Half.X, Half.Y));
 			// (Its floor there: the shed's floor, not the foot of the stand.)
 			FHitResult Floor;

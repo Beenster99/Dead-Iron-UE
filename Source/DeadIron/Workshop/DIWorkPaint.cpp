@@ -9,6 +9,7 @@
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "UObject/Package.h"
 #include "Rendering/StaticMeshVertexBuffer.h"
 #include "StaticMeshResources.h"
 #include "TextureResource.h"
@@ -65,7 +66,7 @@ bool ReadMesh(const UStaticMeshComponent* C, std::vector<DeadIronSim::V3>& Pos, 
 
 UTexture2D* MakeTex(int32 Res, EPixelFormat Fmt, const TCHAR* Name)
 {
-	UTexture2D* T = UTexture2D::CreateTransient(Res, Res, Fmt, FName(Name));
+	UTexture2D* T = UTexture2D::CreateTransient(Res, Res, Fmt, MakeUniqueObjectName(GetTransientPackage(), UTexture2D::StaticClass(), FName(Name)));
 	if (!T) return nullptr;
 	T->SRGB = false;
 	// (Read texel for texel: a blend between two charts' points would be a point on neither.)
