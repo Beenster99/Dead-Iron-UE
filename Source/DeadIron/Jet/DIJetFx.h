@@ -3,7 +3,8 @@
 // its own from the replicated firing and aim (Workshop/DISprayFx, Washer and Kit/DIOilSquirt feed it). Two instanced meshes,
 // streaks and puffs, so two draw calls, with a pool sized to the jet's caps.
 //
-// Materials /Game/Rooms/M_JetStreak and M_JetPuff (Tools/jet/ue_jet.py): translucent, lit by the
+// The stream itself is a soft translucent cone (the clip's), one more draw call. Materials
+// /Game/Rooms/M_JetStreak, M_JetPuff and M_JetCone (Tools/jet/ue_jet.py): translucent, lit by the
 // shed, colour and opacity from each instance's custom data (0..2 colour, 3 opacity). Without them it
 // isn't drawn (and says so once).
 #pragma once
@@ -14,6 +15,8 @@
 #include "DIJetFx.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UStaticMeshComponent;
+class UMaterialInstanceDynamic;
 
 struct FDIJetAim
 {
@@ -45,6 +48,8 @@ public:
 	// For the tests.
 	int32 StreaksShown() const { return LastStreaks; }
 	int32 PuffsShown() const { return LastPuffs; }
+	// How strongly the stream's cone shows now (0 .. 1), for the tests.
+	float StreamShown() const { return StreamOn; }
 	// Drops or streaks in the air in its sim (drawn or not).
 	int32 InAir() const { return Sim ? Sim->Streaks() : 0; }
 	// Streaks that met the surface since the last ask (what comes off it piles up: Sim/Jet/Pile).
@@ -57,6 +62,12 @@ private:
 	TObjectPtr<UInstancedStaticMeshComponent> Streaks;
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Puffs;
+	// The stream itself: a soft cone from the nozzle to what it meets (/Game/Rooms/M_JetCone).
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Stream;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> StreamMid;
+	float StreamOn = 0.f;   // eases in and out, 0 .. 1
 	TUniquePtr<DeadIronJet::Jet> Sim;
 	DeadIronJet::EJet Kind = DeadIronJet::EJet::Grit;
 	bool bDrawn = false;
@@ -65,4 +76,5 @@ private:
 	int32 LastStreaks = 0, LastPuffs = 0;
 	long HitsTaken = 0;
 	void Remake(DeadIronJet::EJet InKind);
+	void DrawStream(const FDIJetAim& A, float Dt);
 };

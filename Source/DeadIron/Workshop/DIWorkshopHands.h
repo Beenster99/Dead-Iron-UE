@@ -63,7 +63,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	EDIWorkTool Tool() const { return InHand; }
-	// For the jets (Workshop/DISprayFx): the jet going (0 nothing, 1 spraying, 2 blasting) and its
+	// For the jets (Workshop/DISprayFx): the jet going (0 nothing, 1 spraying, 2 blasting, 3 priming) and its
 	// colour, everyone's; the job on the owner's machine and where they're looking (false elsewhere).
 	uint8 FiringNow() const { return Firing; }
 	// Whether the blaster's or gun's loop is sounding on this machine (the blaster check, DIBlasterTest).
@@ -71,6 +71,8 @@ public:
 	// What the prompt line says now, on the owner's machine (the tests).
 	const FString& PromptNow() const { return Prompt; }
 	FColor JetColourNow() const { return JetColour; }
+	// The mesh the jet is working now (a part held up or loose, or her part in place), or null.
+	UStaticMeshComponent* JetMeshNow() const;
 	const FDISprayJob* LiveJob() const { return Job && Job->Live() ? Job.Get() : nullptr; }
 	bool LocalAim(FVector& OutEye, FVector& OutDir) const;
 	ADILoosePart* Carrying() const { return Held; }
@@ -129,7 +131,8 @@ private:
 	TObjectPtr<ADILoosePart> Held;
 	UPROPERTY(Replicated)
 	TObjectPtr<ADIEngineCrane> Crane;
-	// 0 nothing, 1 spraying, 2 blasting (everyone hears it).
+	// 0 nothing, 1 spraying colour or a coat, 2 blasting, 3 priming (everyone hears it, and every machine
+	// draws it on the part: Workshop/DIWorkPaint).
 	UPROPERTY(ReplicatedUsing = OnRep_Firing)
 	uint8 Firing = 0;
 	UFUNCTION()
@@ -137,6 +140,12 @@ private:
 	// The jet's colour (the paint's, primer grey, the grit's), so everyone draws it right.
 	UPROPERTY(Replicated)
 	FColor JetColour = FColor(200, 180, 140);
+	// What the jet is on (a loose part, or her with the part's name), so every machine paints the fine
+	// mask on it (Workshop/DIWorkPaint) from the firing and aim it already has.
+	UPROPERTY(Replicated)
+	TObjectPtr<AActor> JetOn;
+	UPROPERTY(Replicated)
+	FName JetPart;
 
 	// ---- the owner's machine ----
 	struct FAim
@@ -333,6 +342,11 @@ private:
 	bool bTurning = false;
 	FRotator TurnFrom = FRotator::ZeroRotator;
 	void ShowHold(float Dt);
+	// Its holder's view framed close on it while it is held up (narrower, focused on it, the shed soft
+	// behind: HoldPose::FrameFov), eased back after.
+	void FrameHold(float Dt);
+	float FrameW = 0.f;
+	float FrameBaseFov = 0.f;
 	void TurnWithLook(bool bTurnHeld);
 	// The spray job and what it's on.
 	TUniquePtr<FDISprayJob> Job;
@@ -408,6 +422,8 @@ private:
 	void ServerSetFiring(uint8 F);
 	UFUNCTION(Server, Reliable)
 	void ServerSetJetColour(FColor C);
+	UFUNCTION(Server, Reliable)
+	void ServerSetJetOn(AActor* On, FName Part);
 	// The part held up to work on: how it is turned and how far off, from its holder's machine.
 	UFUNCTION(Server, Unreliable)
 	void ServerHoldPose(FRotator InTurn, float InDist, float InYaw);

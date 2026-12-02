@@ -36,6 +36,12 @@ int main()
 		SIMTEST_CHECK(G.Puffed > 150 && G.Puffs() > 20, "and comes off it as dust");
 		SIMTEST_CHECK(MostStreaks > 20 && MostStreaks <= G.T.MaxStreaks, "a stream of streaks, never more than the cap");
 		SIMTEST_CHECK(G.Puffs() <= G.T.MaxPuffs, "never more dust than the cap");
+		// (The person, 0.9.0 and 1 Dec 2026: "super fine spray, not great globs".)
+		for (const JetTuning& Fine : {JetTuning::Grit(), JetTuning::Paint()})
+		{
+			SIMTEST_CHECK(Fine.Size <= 0.15, "grit and droplets a millimetre or so across");
+			SIMTEST_CHECK(Fine.PuffSize <= 1.5 && Fine.PuffSize + Fine.PuffGrow * Fine.PuffLife <= 32.0, "dust and mist in small wisps, never great globs");
+		}
 		bool bPast = false, bDustFront = true;
 		for (const Bit& B : G.Bits())
 		{

@@ -19,16 +19,18 @@ JetTuning JetTuning::Grit()
 	T.Speed = 3200;
 	T.Cone = 0.075;
 	T.Reach = 230;   // (the blaster cuts out to about 1.8 m, 1 Dec 2026)
-	T.Size = 0.35;
+	// (Fine, as the clip's: grit a millimetre across, dust coming off as many small soft wisps that
+	// thin into a haze, not great globs. The stream itself is a soft cone, DIJetFx's.)
+	T.Size = 0.12;
 	T.Restitution = 0.22;
-	T.PuffChance = 0.16;
-	T.PuffSize = 3;
-	T.PuffGrow = 26;
+	T.PuffChance = 0.3;
+	T.PuffSize = 1.0;
+	T.PuffGrow = 11;
 	T.PuffLife = 2.6;
 	T.PuffDrag = 2.2;
 	T.PuffFall = 9;
 	T.MaxStreaks = 1100;
-	T.MaxPuffs = 320;
+	T.MaxPuffs = 600;
 	return T;
 }
 
@@ -40,16 +42,16 @@ JetTuning JetTuning::Paint()
 	T.Speed = 1500;
 	T.Cone = 0.17;
 	T.Reach = 150;
-	T.Size = 0.25;
+	T.Size = 0.1;
 	T.Restitution = 0;
-	T.PuffChance = 0.07;
-	T.PuffSize = 4;
-	T.PuffGrow = 18;
+	T.PuffChance = 0.12;
+	T.PuffSize = 1.2;
+	T.PuffGrow = 9;
 	T.PuffLife = 1.8;
 	T.PuffDrag = 3.0;
 	T.PuffFall = -2;
 	T.MaxStreaks = 500;
-	T.MaxPuffs = 160;
+	T.MaxPuffs = 300;
 	return T;
 }
 

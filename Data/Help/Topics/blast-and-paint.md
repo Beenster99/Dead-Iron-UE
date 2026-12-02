@@ -4,7 +4,7 @@ title: Blasting, priming and painting
 section: The workshop
 order: 20
 keys: 8, 9, 0, 1, G, Left mouse, Right mouse, Mouse wheel, E, Comma, Period, B, N
-keywords: grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
+keywords: fine, millimetre, detail, surface, cone, close, focus, blur, grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
 covers: Docs/Workshop.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Do it anywhere in the shed (or out of it): hold a part up in front of you and turn it in your hands, or work a big part where it stands.
@@ -16,7 +16,7 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 3. Hold **Left mouse** and sweep the stream over it. It works exactly where it lands, in soft-edged strokes.
 4. Hold **Right mouse** and move the mouse to turn the part any way you like, to get at its back, edges and underneath. The **mouse wheel** brings it nearer or further.
 
-Look about to move the stream over the part: the part stays put. Turn right away and it comes round with you. Swap guns with 8, 9 and 0 while you hold it. **1** puts the gun away (you're carrying the part again; **1** again lets go), and **G** puts it down.
+While you hold a part up the view closes in on it and the shed behind goes soft, as in a close-up. Look about to move the stream over the part: the part stays put. Turn right away and it comes round with you. Swap guns with 8, 9 and 0 while you hold it. **1** puts the gun away (you're carrying the part again; **1** again lets go), and **G** puts it down.
 
 Everyone playing with you sees the part in your hands, turned the way you have it, and the stream on it.
 
@@ -52,11 +52,11 @@ a tin in the parts book ([[shop]]). A new game starts with none: buy your first 
 
 Every stroke you blast, prime or spray stays on the part, exactly where it went: put the gun down, pick up another tool, walk away and come back, and it is still there. Everyone playing with you sees the same strokes, and anyone can carry on where you stopped. A part taken off the truck keeps its strokes, and takes them back on with it.
 
-A blasted stroke shows bright bare steel. Where the stream only grazed it, the old paint is scoured pale, and steel blasted only lightly still has rust in its pits until you go over it again. A first light pass of primer or paint is a speckled mist with what's under showing through; keep going and it becomes a solid coat, wet and glossy as it goes on.  Primer and paint over a patch you blast again are cut back to steel. The percentage while you work counts what was done before, by anyone.
+The work shows a millimetre at a time: the grit cuts a soft round spot that widens the further off you hold the nozzle, and the bright, finely peened steel comes up under the rust and flaking paint as you sweep. A blasted stroke shows bright bare steel. Where the stream only grazed it, the old paint is scoured pale, and steel blasted only lightly still has rust in its pits until you go over it again. A first light pass of primer or paint is a speckled mist with what's under showing through; keep going and it becomes a solid coat, wet and glossy as it goes on.  Primer and paint over a patch you blast again are cut back to steel. The percentage while you work counts what was done before, by anyone.
 
 ## What comes off
 
-Spent grit, with the rust and old paint it took off, falls under the part as a fine red-brown dust on the floor. Priming and painting leave a fine speckle of overspray in the colour. Nobody needs to clear it up: a few minutes after you stop it settles and is gone.
+Spent grit, with the rust and old paint it took off, falls under the part as a fine red-brown dust on the floor, building up into a soft layer the longer you work. Priming and painting leave a fine speckle of overspray in the colour. Nobody needs to clear it up: a few minutes after you stop it settles and is gone.
 
 ## Good to know
 

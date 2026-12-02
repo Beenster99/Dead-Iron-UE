@@ -124,6 +124,34 @@ def rust_uvs(mesh):
         warn("%s: couldn't set full-precision UVs (%s)" % (mesh.get_name(), e))
 
 
+def fine_uvs(mesh):
+    """The fine work mask (Source/DeadIron/Workshop/DIWorkPaint, Docs/Workshop.md: blasting and painting
+    about a millimetre at a time) is painted into a texture laid over the part by an unwrap with no
+    overlaps: the lightmap UVs Unreal makes, in UV channel 3 (after the rust boxes' 1 and 2), packed at a
+    fine resolution so its charts lie close. The game reads them back on the CPU to lay the part flat,
+    so the mesh keeps a CPU copy."""
+    try:
+        bs = sme.get_lod_build_settings(mesh, 0)
+        bs.set_editor_property("generate_lightmap_u_vs", True)
+        bs.set_editor_property("src_lightmap_index", 0)
+        bs.set_editor_property("dst_lightmap_index", 3)
+        bs.set_editor_property("min_lightmap_resolution", 512)
+        sme.set_lod_build_settings(mesh, 0, bs)
+    except Exception as e:
+        warn("%s: couldn't make the fine mask's UVs (%s)" % (mesh.get_name(), e))
+    try:
+        mesh.set_editor_property("allow_cpu_access", True)
+    except Exception as e:
+        warn("%s: couldn't keep a CPU copy (%s)" % (mesh.get_name(), e))
+
+
+def has_fine_uvs(mesh):
+    try:
+        return sme.get_num_uv_channels(mesh, 0) >= 4 and mesh.get_editor_property("allow_cpu_access")
+    except Exception:
+        return True
+
+
 def has_rust_uvs(mesh):
     try:
         return sme.get_num_uv_channels(mesh, 0) >= 3
@@ -256,12 +284,17 @@ def import_kind(kind, force):
             old = unreal.load_asset(path)
             if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
                 # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
-                if add_sockets(old, part):
+                changed = add_sockets(old, part)
+                if not has_fine_uvs(old):
+                    fine_uvs(old)
+                    changed = True
+                if changed:
                     eal.save_loaded_asset(old)
                 continue
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
         no_nanite(mesh)
         rust_uvs(mesh)
+        fine_uvs(mesh)
         give_materials(mesh)
         add_sockets(mesh, part)
         if part.get("group") in ("part", "running"):

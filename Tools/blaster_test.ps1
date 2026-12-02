@@ -8,6 +8,9 @@
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\blaster_test.ps1 -Game <packaged DeadIron.exe>
 #   powershell -ExecutionPolicy Bypass -File Tools\blaster_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
+#
+# -Shots <folder> (with -Solo): screenshots of the look as it goes, at 1920 x 1080, for the side by side with
+# the clip: python3 Tools/workshop/compare_shots.py --shots <folder> --clip <the clip> --out <folder>.
 
 param(
 	[string]$Game = "",
@@ -17,7 +20,8 @@ param(
 	[int]$Port = 17781,
 	[switch]$Solo,
 	[int]$TimeoutMin = 8,
-	[int]$HostUpMin = 8
+	[int]$HostUpMin = 8,
+	[string]$Shots = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -38,10 +42,12 @@ function PortTaken([int]$P)
 }
 while (PortTaken $Port) { $Port++ }
 
-$Common = @("-windowed", "-unattended", "-Port=$Port", "-ResX=1280", "-ResY=720", '-ExecCmds="t.MaxFPS 60"', "-log", "-nosplash")
+$Res = if ($Shots -ne "") { @("-ResX=1920", "-ResY=1080") } else { @("-ResX=1280", "-ResY=720") }
+$Common = @("-windowed", "-unattended", "-Port=$Port") + $Res + @( '-ExecCmds="t.MaxFPS 60"', "-log", "-nosplash")
 $Mode = if ($Solo) { "" } else { "=host" }
 Write-Host "Host: $Map$(if (-not $Solo) { ", listening on $Port" })"
 $HostArgs = $Pre + @("$Map`?listen?play?DIName=BlastHost", "-DIBlasterTest$Mode", "-ABSLOG=`"$HostLog`"", "-WinX=0", "-WinY=40") + $Common
+if ($Shots -ne "") { $HostArgs += "-DIBlasterShots=`"$Shots`"" }
 $HostProc = Start-Process -FilePath $Exe -ArgumentList $HostArgs -PassThru
 $Procs = @($HostProc)
 

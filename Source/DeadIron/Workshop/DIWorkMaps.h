@@ -28,6 +28,9 @@ struct FDIWorkDraw
 	float Voxel = 3.f;
 	FLinearColor PaintColor = FLinearColor(0.6f, 0.1f, 0.1f);
 	float PaintRough = 0.2f, PaintMetal = 0.f;
+	// Whether the map is full of blast, primer, paint on top (the job finished it: the fine mask,
+	// DIWorkPaint, takes that layer all over the part).
+	bool bFull[3] = {false, false, false};
 };
 
 class FDIWorkMaps

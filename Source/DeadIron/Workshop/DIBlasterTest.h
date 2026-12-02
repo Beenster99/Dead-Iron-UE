@@ -29,6 +29,15 @@
 // and the other player's wing held up in front of them as this machine draws it. The host passes "guest"
 // once it has seen the guest's blaster start and stop twice and the guest has gone.
 //
+// And the fine work mask (Workshop/DIWorkPaint, the clip's "beautiful surface being revealed"): each job,
+// once finished, shows on every texel of the wing's mask, a millimetre or so a texel (fine-blast,
+// fine-prime, fine-paint).
+//
+//   -DIBlasterShots=<folder>  (with -DIBlasterTest) screenshots of the look as it goes, for the side by side
+//                            with the clip (Tools/workshop/compare_shots.py): the rusty wing held up, being
+//                            blasted, half done, blasted, being primed, primed, being painted, painted, and
+//                            the grit on the floor after. (The 60 fps check is off then: a screenshot is a hitch.)
+//
 // Logs "DI TEST PASS blaster:<step>" / "DI TEST FAILED blaster:<step>: why", then "DI TEST PASS blaster"
 // and quits.
 #pragma once
@@ -93,4 +102,13 @@ private:
 	// wing turned round every so often. True once Done says so; fails past Most seconds.
 	bool Work(float Dt, const TCHAR* Step, TFunctionRef<bool()> Done, double Most);
 	static bool HeldUpRight(const UDIWorkshopHands* H, FString& Why);
+	// Whether the wing's fine mask shows Act (0 blast, 1 prime, 2 paint) all over; fails the step if not.
+	bool FineAllOver(int32 Act, const TCHAR* StepName);
+	TSet<FString> FineChecked;
+	// The screenshots (-DIBlasterShots): where, which taken.
+	FString ShotDir;
+	TSet<FString> ShotsTaken;
+	void Shot(const TCHAR* Name);
+	// Mid-job shots: the jet on the wing, the job part done (Share of it on the map).
+	void ShotMidway(const TCHAR* Name, double Share);
 };
