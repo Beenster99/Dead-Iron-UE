@@ -664,7 +664,15 @@ FINISHES = {
 }
 
 
+# A colour a kind's own model no longer carries: the Thane's only trim was the dipstick head baked into her
+# fixtures (taken out by Tools/vehicles/baked_parts.py), so her upgrades keep the orange it had.
+KEPT_COLOURS = {('thane', 'paint_trim'): [0.6867, 0.305, 0.0232]}
+
+
 def her_colour(m, parts, tag, fallback):
+    kept = KEPT_COLOURS.get((m.get('kind', ''), tag))
+    if kept:
+        return kept
     for pid in parts:
         sp = part(m, pid)
         for f in (sp or {}).get('surfaces', []):

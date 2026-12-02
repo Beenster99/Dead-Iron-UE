@@ -60,6 +60,15 @@ RISE = 0.012        # its top above the neck's mouth by this at least (the necks
 CAP_WIDE = 0.06     # and at least this wide (a neck's lip or a hose clip is smaller)
 NEAR = 0.1          # only primitives with a triangle this near a point are looked at
 
+# A dipstick's head (its ring and the stem under it) over her dipstick's tube (works.json engine.dipstick):
+# Unreal draws the stick itself and lifts it out (Fix/UDIFillerLook), so the head Dead Iron left in her
+# `fixtures` stayed on the tube, a second head (the person, 0.9.0: "The scout has two head to the
+# dipstick!"). Narrower than a cap and standing on the tube's mouth; the tube's own flat mouth (at the
+# point, no rise) stays.
+DIP_HALF = 0.045    # no wider than this either side of the point
+DIP_BELOW = 0.012   # its bottom no lower than this under the point
+DIP_TOP = 0.08      # its top no higher than this over it
+
 DUP_SHARE, DUP_MIN = 0.25, 8
 # The pieces Dead Iron's engine was cut into (Tools/vehicles/ancillaries.py, blender/engine_split.py): the
 # assembled model still has it whole.
@@ -81,7 +90,8 @@ def cap_points(works):
     """Her filler caps' points, in vehicle.json's frame: {"fuelCap": (x, y, z), ...}."""
     eng = works.get('engine') or {}
     out = {}
-    for name, d in (('radCap', eng.get('radiatorCap')), ('oilCap', eng.get('oilFiller')), ('fuelCap', works.get('filler'))):
+    for name, d in (('radCap', eng.get('radiatorCap')), ('oilCap', eng.get('oilFiller')), ('fuelCap', works.get('filler')),
+                    ('dipstick', eng.get('dipstick'))):
         if d:
             out[name] = np.array([-d[0], d[1], -d[2]], dtype=np.float64)
     return out
@@ -184,6 +194,13 @@ def cap_islands(pos, tri, points):
             c = points[n]
             l, h = lo - c, hi - c
             mid = (l + h) / 2
+            if n == 'dipstick':
+                if (max(abs(l[0]), abs(h[0]), abs(l[2]), abs(h[2])) <= DIP_HALF and np.hypot(mid[0], mid[2]) <= CAP_OFF
+                        and l[1] >= -DIP_BELOW and h[1] <= DIP_TOP and h[1] >= RISE):
+                    out.append(isl)
+                    which.append(n)
+                    break
+                continue
             if (max(abs(l[0]), abs(h[0]), abs(l[2]), abs(h[2])) <= CAP_HALF and np.hypot(mid[0], mid[2]) <= CAP_OFF
                     and l[1] >= -CAP_BELOW and h[1] <= CAP_TOP and h[1] >= RISE and max(h[0] - l[0], h[2] - l[2]) >= CAP_WIDE):
                 out.append(isl)
@@ -346,15 +363,15 @@ def work(folder, kind, works, write, deck=None, copies=None):
         if gone and write:
             write_glb(path, g['nodes'][0].get('name', e['id']), kept, g)
             e['triangles'] = int(sum(q['indices'].size for q in kept) // 3)
+            # (A surface whose every triangle went is no longer in the mesh: the import matches the two lists.)
+            left = {q['material']['name'] for q in kept if q['indices'].size}
+            e['surfaces'] = [x for x in e.get('surfaces', []) if x.get('tag') in left]
             pts = np.concatenate([q['POSITION'] for q in kept if q['indices'].size])
             # (The box as Dead Iron drew it stays as wholeBounds: the tools that place our parts by it, a
             # universal joint at its shaft's end say, keep them where they were.)
             e.setdefault('wholeBounds', e['bounds'])
             e['bounds'] = {'min': [round(float(x), 4) + 0.0 for x in pts.min(axis=0) + piv], 'max': [round(float(x), 4) + 0.0 for x in pts.max(axis=0) + piv]}
             v['triangles'] = int(v.get('triangles', 0)) - gone
-            left = {q['material'].get('name') for q in kept if q['indices'].size}
-            if e.get('surfaces'):
-                e['surfaces'] = [f for f in e['surfaces'] if f['tag'] in left]
             loaded[e['id']] = (e, kept, piv)
             changed = True
     # The whole truck in one file (the cab-view tests and the radio's cab sets ray it): the same caps out.

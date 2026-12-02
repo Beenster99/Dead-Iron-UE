@@ -114,7 +114,8 @@ bool Inflate(const FixSpec& S, TruckState& T, int Wheel, double Seconds);
 bool SetCap(TruckState& T, FixState& F, const std::string& Which, bool bOpen);
 
 // Each tick on the host, after her steps: the booster's leads pull off if she is driven away
-// with them on (true when they did), and Systems.Boost follows the leads.
+// with them on (true when they did), and Systems.Boost follows the leads. Her bonnet shut, her dipstick
+// is home.
 bool StepFix(const FixSpec& S, TruckState& T, FixState& F);
 
 // ---- what can be read off her ----

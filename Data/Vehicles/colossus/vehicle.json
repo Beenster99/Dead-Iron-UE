@@ -38,7 +38,7 @@
  "wheelRadius": 0.7,
  "wheelWidth": 0.42,
  "mass": 20000,
- "triangles": 23458,
+ "triangles": 23358,
  "zFighting": {
   "found": 35,
   "foundArea": 0.12185,
@@ -2058,7 +2058,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 2206,
+   "triangles": 2106,
    "pivot": [
     0,
     0,
@@ -2142,7 +2142,19 @@
      "metallic": 1,
      "roughness": 0.55
     }
-   ]
+   ],
+   "wholeBounds": {
+    "min": [
+     -1.637,
+     0.88,
+     -4.11
+    ],
+    "max": [
+     1.565,
+     2.448,
+     3.9258
+    ]
+   }
   },
   {
    "id": "gearbox",

@@ -257,6 +257,24 @@ const FDIKindFix* UDIFixSubsystem::For(const ADITruck* Truck)
 		}
 	}
 	else { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *DrainsPath, UTF8_TO_TCHAR(Err.c_str())); }
+	// Where her open filler necks stand, clear of her own filler's top (Tools/fix/measure_filler_necks.py; the
+	// person, 0.9.0: "I can still see the flat plate in both caps").
+	DeadIronSim::Json Necks;
+	const FString NecksPath = DIFixSubsystemDetail::DataPath(TEXT("Data/Fix/filler_necks.json"));
+	if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*NecksPath), Necks, &Err))
+	{
+		if (const DeadIronSim::Json* Own = Necks.Get(TCHAR_TO_UTF8(*Kind)))
+			for (int32 i = 0; i < 2; ++i)
+				if (const DeadIronSim::Json* N = Own->Get(i == 0 ? "radiatorCap" : "oilFiller"))
+				{
+					FDIWorks& W = K->Works;
+					const DeadIronSim::V3 Up = DIFixSubsystemDetail::V3Of(N->Get("up"), W.NeckUp[i]);
+					const double L = FMath::Sqrt(Up.x * Up.x + Up.y * Up.y + Up.z * Up.z);
+					if (L > 0.5 && Up.y > 0.2) W.NeckUp[i] = Up * (1.0 / L);
+					W.NeckFloor[i] = FMath::Clamp(N->Num("floor", W.NeckFloor[i]), 0.0, 6.0);
+				}
+	}
+	else { UE_LOG(LogDIFix, Error, TEXT("Can't read %s: %s"), *NecksPath, UTF8_TO_TCHAR(Err.c_str())); }
 	return K->bLoaded ? K.Get() : nullptr;
 }
 

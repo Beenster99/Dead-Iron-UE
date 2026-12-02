@@ -18,6 +18,10 @@ Safe to run again. Nothing it makes is tracked in Git (/Content is ignored); thi
         M_FluidLiquid: masked two-sided, cut flat at the plane the game tips every frame (PlaneP, a point
         on it in world space, PlaneN its normal up out of the fluid); the far wall's inside seen through
         the cut reads as the surface (SurfaceColor, SurfaceRoughness). Without them the cans are opaque.
+  /Game/Fix/M_Void
+        the void down an open filler (Fix/UDIFillerLook: the radiator's and the oil filler's bore with the cap
+        off): unlit, two-sided, black. Lit black still shines and catches a torch; this shows no surface at all
+        (the person, 0.9.0: "When we take a cap off they should look hollow").
   /Game/Fix/M_StackSmoke
         no longer used: the smoke is Exhaust/DIExhaustComponent's now (Tools/ue_build_exhaust.py). Was the stack's puffs (one instanced mesh): translucent, lit by the volume, soft at
         the edge; each puff's opacity and darkness from its instance's custom data 0 and 1.
@@ -238,8 +242,20 @@ def fluid_liquid():
     log("fluid liquid material at %s/M_FluidLiquid" % FIX_DIR)
 
 
+def void_material():
+    m = new_material("M_Void")
+    try_set(m, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    try_set(m, "two_sided", True)
+    try_set(m, "used_with_static_lighting", False)
+    out(expr(m, unreal.MaterialExpressionConstant3Vector, -400, 0, constant=unreal.LinearColor(0.0, 0.0, 0.0, 1.0)), "", M.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("void material at %s/M_Void" % FIX_DIR)
+
+
 def build():
-    for name, fn in (("sounds", sounds), ("smoke", smoke_material), ("fluid shell", fluid_shell), ("fluid liquid", fluid_liquid)):
+    for name, fn in (("sounds", sounds), ("smoke", smoke_material), ("fluid shell", fluid_shell), ("fluid liquid", fluid_liquid),
+                     ("void", void_material)):
         try:
             fn()
             log("%s done" % name)
