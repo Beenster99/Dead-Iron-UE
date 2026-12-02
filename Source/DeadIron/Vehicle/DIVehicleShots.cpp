@@ -345,6 +345,14 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 		if (!C || !C->IsRegistered() || !ADITruck::PartShown(C) || !C->GetStaticMesh()) continue;
 		const FBoxSphereBounds Local = C->CalcBounds(C->GetComponentTransform().GetRelativeTransform(D));
 		if (Local.BoxExtent.GetMax() > 1500.0) continue;
+		// (A part drawn far from her, a stray mesh or one left where it was put away, stretched her box over
+		// the estate: 0.11.0's whole-truck pictures were taken from hundreds of metres up. Named, and left out.)
+		if (Local.Origin.Size() > 1500.0)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s's %s (%s) is %.0f m from her, left out of her box"),
+				*T->Kind.ToString(), *C->GetName(), *C->GetStaticMesh()->GetName(), Local.Origin.Size() / 100.0);
+			continue;
+		}
 		B += Local.GetBox();
 	}
 	if (!B.IsValid) return false;
