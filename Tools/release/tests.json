@@ -39,7 +39,7 @@
     {"name": "director", "script": "Tools/director_test.ps1", "verdict": "DIRECTOR TEST", "run": "game", "timeout": 30, "areas": ["Source/DeadIron/Director/", "Data/Director/", "Source/DeadIron/Radio/", "Data/Radio/", "Tools/radio/", "Source/DeadIron/Chart/", "vehicle"]},
     {"name": "exhaust", "script": "Tools/exhaust_test.ps1", "verdict": "EXHAUST TEST", "run": "game", "areas": ["Source/DeadIron/Exhaust/", "Data/Exhaust/", "Tools/ue_build_exhaust.py", "weather", "vehicle"]},
     {"name": "haul", "script": "Tools/haul_test.ps1", "verdict": "HAUL TEST", "run": "game", "areas": ["Source/DeadIron/Haul/", "Source/DeadIron/Trailer/", "Source/DeadIron/Cargo/", "Data/Cargo/", "vehicle"]},
-    {"name": "leak", "script": "Tools/leak_test.ps1", "verdict": "LEAK TEST", "run": "game", "areas": ["Source/DeadIron/Leak/", "Data/Leaks/", "weather", "vehicle"]},
+    {"name": "leak", "script": "Tools/leak_test.ps1", "verdict": "LEAK TEST", "package": "leak", "areas": ["Source/DeadIron/Leak/", "Data/Leaks/", "weather", "vehicle"]},
     {"name": "lie", "script": "Tools/lie_test.ps1", "verdict": "LIE TEST", "run": "game", "areas": ["Source/DeadIron/Lie/", "Source/DeadIron/Gear/", "Data/Gear/"]},
     {"name": "machine", "script": "Tools/machine_test.ps1", "verdict": "MACHINE TEST", "run": "game", "areas": ["Source/DeadIron/Diagnosis/", "Data/Diagnosis/", "workshop", "vehicle"]},
     {"name": "menu", "script": "Tools/menu_test.ps1", "verdict": "MENU TEST", "run": "game", "timeout": 20, "areas": ["ui", "Source/DeadIron/Help/", "weather"]},

@@ -15,7 +15,7 @@ param(
     [string]$Config = "Development",
     [switch]$NoLaunch,
     # Which checks run after packaging: "all" (the default), "none", or a comma list of the names below
-    # (props,start,sound,hoist,pit,pad,coop,push,shop,bay,torque,wash,bake_screen,smooth,load,pso).
+    # (props,start,sound,hoist,pit,pad,coop,push,shop,bay,torque,wash,leak,bake_screen,smooth,load,pso).
     # Tools/release/pick_tests.py picks them for a quick run (Docs/Releases.md "Test time").
     [string]$Checks = "all"
 )
@@ -211,6 +211,14 @@ if (Want "wash") {
     $Wash = & (Join-Path $Repo "Tools\washer\wash_test.ps1") -Game $Exe -Maps @("Estate") *>&1
     $Wash | ForEach-Object { Write-Output $_ }
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the pressure washer fails in the package ($(Why $Wash))") }
+}
+if (Want "leak") {
+    # Leaks drawn as fluids (Tools/leak_test.ps1, Leak/DILeakSubsystem, Docs/Leaks.md "Tests"): a Ranger dripping oil
+    # and coolant with diesel and water spilt by her, every puddle and drop drawn with the leaks' own wet look.
+    # 0.10.0 drew a diesel pool in the shed as the engine's grey checker (not allowed on instanced meshes).
+    $Leak = & (Join-Path $Repo "Tools\leak_test.ps1") -Game $Exe *>&1
+    $Leak | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("leaks or their puddles are wrong in the package ($(Why $Leak))") }
 }
 if (Want "bake_screen") {
     # Make a Map while baking (Tools/bake_screen_test.ps1, UI/DIMenus, Docs/MapBaker.md "Baking"): real bars, laid

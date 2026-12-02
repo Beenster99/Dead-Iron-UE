@@ -71,4 +71,8 @@ private:
 	FString Prompt, Said;
 	double SaidAge = 0.0, SendAge = 0.0;
 	int8 SentTravel = 0, SentLift = 0, SentTurn = 0;
+	// The wheel's notches (the hook's default keys, the person, 2 Dec 2026): each runs the hook a moment
+	// that way (s, + up); a notch the other way starts afresh. Scrolled steadily, it runs on.
+	double WheelLift = 0.0;
+	static constexpr double NotchRun = 0.3, NotchMost = 0.45;
 };

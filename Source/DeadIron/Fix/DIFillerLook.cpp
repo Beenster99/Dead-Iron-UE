@@ -168,7 +168,7 @@ void UDIFillerLook::BuildDipstick()
 	bool bSeeThrough = false;
 	double R, G, B;
 	OilColour(0.0, R, G, B);
-	const FLinearColor Oil(float(R), float(G), float(B));
+	const FLinearColor Oil{float(R), float(G), float(B)};
 	UMaterialInterface* OilLook = DIFluidDraw::Plastic(this, Oil, Oil, float(OilOpacity(0.0)), 0.06f, bSeeThrough);
 	DipOilLook = Cast<UMaterialInstanceDynamic>(OilLook);
 	if (DipOilLook) Made.Add(DipOilLook);
@@ -238,7 +238,7 @@ void UDIFillerLook::DrawDipstick(const FDIFixView& V, float Dt)
 		OilColour(V.OilDirt, R, G, B);
 		if (DipOilLook)
 		{
-			const FLinearColor C(float(R), float(G), float(B));
+			const FLinearColor C{float(R), float(G), float(B)};
 			DipOilLook->SetVectorParameterValue(TEXT("Color"), C);
 			DipOilLook->SetVectorParameterValue(TEXT("LabelColor"), C);
 			DipOilLook->SetScalarParameterValue(TEXT("Opacity"), float(OilOpacity(V.OilDirt)));

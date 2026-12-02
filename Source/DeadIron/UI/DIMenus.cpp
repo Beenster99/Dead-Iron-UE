@@ -2156,7 +2156,7 @@ TSharedRef<SWidget> SDIFrontMenu::MakeBakeBars()
 	TSharedRef<SVerticalBox> Stages = SNew(SVerticalBox);
 	for (int32 I = 0; I < N; ++I)
 	{
-		const FString Tag = FString::Printf(TEXT("stage %d"), I + 1);
+		const FString StageTag = FString::Printf(TEXT("stage %d"), I + 1);
 		auto Colour = [Stage, I]() {
 			const FBakeStage S = Stage(I);
 			return S.State == FBakeStage::EState::Now ? Ink : Dim;
@@ -2166,19 +2166,19 @@ TSharedRef<SWidget> SDIFrontMenu::MakeBakeBars()
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, BS::BarGap, 0.f)
 				[
-					Keep(Tag + TEXT(" name"), Fixed(BS::NameWidth, BS::StageHeight,
+					Keep(StageTag + TEXT(" name"), Fixed(BS::NameWidth, BS::StageHeight,
 						SNew(STextBlock).Font(Font(14)).ColorAndOpacity_Lambda([Colour]() { return FSlateColor(Colour()); })
 						.Text_Lambda([Stage, I]() { return FText::FromString(UTF8_TO_TCHAR(Stage(I).Name.c_str())); })))
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, BS::BarGap, 0.f)
 				[
 					Fixed(BarW, BS::StageHeight,
-						Keep(Tag + TEXT(" bar"), Bar(BarW, BS::StageBar, [Stage, I]() { return Stage(I).Frac; },
+						Keep(StageTag + TEXT(" bar"), Bar(BarW, BS::StageBar, [Stage, I]() { return Stage(I).Frac; },
 							[Stage, I]() { return Stage(I).State == FBakeStage::EState::Done ? FillDone : Fill; })))
 				]
 				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					Keep(Tag + TEXT(" percent"), Fixed(BS::PercentWidth, BS::StageHeight,
+					Keep(StageTag + TEXT(" percent"), Fixed(BS::PercentWidth, BS::StageHeight,
 						SNew(STextBlock).Font(Font(14)).Justification(ETextJustify::Right).ColorAndOpacity_Lambda([Colour]() { return FSlateColor(Colour()); })
 						.Text_Lambda([Stage, I]() {
 							const FBakeStage S = Stage(I);
@@ -2226,7 +2226,7 @@ FString SDIFrontMenu::BakeScreenCheck()
 		return FR{What, A, A + G.GetAbsoluteSize()};
 	};
 	auto Overlap = [](const FR& X, const FR& Y) { return X.A.X < Y.B.X - 0.5 && Y.A.X < X.B.X - 0.5 && X.A.Y < Y.B.Y - 0.5 && Y.A.Y < X.B.Y - 0.5; };
-	const FR Panel = RectOf(TEXT("panel"), PanelBox);
+	const FR PanelR = RectOf(TEXT("panel"), PanelBox);
 	TArray<FR> Boxes;
 	for (const TPair<FString, TSharedPtr<SWidget>>& P : BakeBoxes) Boxes.Add(RectOf(P.Key, P.Value));
 	const int32 Stages = (int32)Job.Progress.Stages().size();
@@ -2234,8 +2234,8 @@ FString SDIFrontMenu::BakeScreenCheck()
 	for (const FR& R : Boxes)
 	{
 		if ((R.B - R.A).X < 1.0 || (R.B - R.A).Y < 1.0) return R.What + TEXT(" has no size (not laid out)");
-		if (R.A.X < Panel.A.X - 0.5 || R.B.X > Panel.B.X + 0.5 || R.A.Y < Panel.A.Y - 0.5 || R.B.Y > Panel.B.Y + 0.5)
-			return FString::Printf(TEXT("%s is outside the panel (%.0f,%.0f to %.0f,%.0f; the panel %.0f,%.0f to %.0f,%.0f)"), *R.What, R.A.X, R.A.Y, R.B.X, R.B.Y, Panel.A.X, Panel.A.Y, Panel.B.X, Panel.B.Y);
+		if (R.A.X < PanelR.A.X - 0.5 || R.B.X > PanelR.B.X + 0.5 || R.A.Y < PanelR.A.Y - 0.5 || R.B.Y > PanelR.B.Y + 0.5)
+			return FString::Printf(TEXT("%s is outside the panel (%.0f,%.0f to %.0f,%.0f; the panel %.0f,%.0f to %.0f,%.0f)"), *R.What, R.A.X, R.A.Y, R.B.X, R.B.Y, PanelR.A.X, PanelR.A.Y, PanelR.B.X, PanelR.B.Y);
 	}
 	for (int32 I = 0; I < Boxes.Num(); ++I)
 		for (int32 J = I + 1; J < Boxes.Num(); ++J)

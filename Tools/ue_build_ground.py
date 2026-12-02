@@ -106,24 +106,52 @@ def world_pos(owner, x, y, in_function=False):
 
 # ---- The collection ---------------------------------------------------------------------------
 
+def keep_vectors(mpc, wanted):
+    """MPC_Ground's vectors (name, (r, g, b, a)), left exactly as they are when they're all there with those
+    defaults: nothing written, nothing saved. Materials find a collection's parameter by its id, and writing
+    the whole list back made new ids every run, so the materials built before it (M_GroundPatch, and
+    M_EstateWater's Spate, as ue_build_estate runs this script again after the water) lost their nodes'
+    parameters: 0.10.0 build 17 "CollectionParameter has invalid parameter None" while the estate built.
+    Missing ones are appended, defaults set on the parameters themselves, and any others kept."""
+    params = list(mpc.get_editor_property("vector_parameters") or [])
+    have = {str(p.get_editor_property("parameter_name")): k for k, p in enumerate(params)}
+    changed = []
+    for name, rgba in wanted:
+        colour = unreal.LinearColor(*rgba)
+        k = have.get(name)
+        if k is None:
+            params.append(make(unreal.CollectionVectorParameter, parameter_name=name, default_value=colour))
+            changed.append(name + " (new)")
+            continue
+        now = params[k].get_editor_property("default_value")
+        if max(abs(now.r - colour.r), abs(now.g - colour.g), abs(now.b - colour.b), abs(now.a - colour.a)) > 1e-6:
+            params[k].set_editor_property("default_value", colour)
+            changed.append(name)
+    if changed:
+        mpc.set_editor_property("vector_parameters", params)
+        assets.save_loaded_asset(mpc)
+        unreal.log("[DeadIron] MPC_Ground: changed %s" % ", ".join(changed))
+    else:
+        unreal.log("[DeadIron] MPC_Ground: unchanged (%d vectors), not written" % len(params))
+
+
 mpc = fresh("MPC_Ground", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
-mpc.set_editor_property("vector_parameters", [
-    make(unreal.CollectionVectorParameter, parameter_name="PatchBox", default_value=unreal.LinearColor(0, 0, 0, -1)),
-    make(unreal.CollectionVectorParameter, parameter_name="PatchGrid", default_value=unreal.LinearColor(12.5, 1024, 300, 150)),
+keep_vectors(mpc, [
+    ("PatchBox", (0, 0, 0, -1)),
+    ("PatchGrid", (12.5, 1024, 300, 150)),
     # The rut picture's middle (cm) and where it fades out (cm from the middle); 0 0 0 0: nothing yet.
-    make(unreal.CollectionVectorParameter, parameter_name="RutWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
+    ("RutWindow", (0, 0, 0, 0)),
     # Wetness thread (Source/DeadIron/Wet, Docs/Wet.md), set by UDIWetSubsystem on every machine:
     # Puddles: how full the ruts are (0..1, Sim/Wet/Puddle.h Fill), the rain now (rings), seconds (their
     # clock), the ground's own wet look (prints show less on wet ground). WetWindow: the wet tracks'
     # middle (cm), half width (cm; 0 none) and the game clock (hours). WetDry: drying rate, a print's
     # fade (game hours), the tracks' cell (cm), cells a side.
-    make(unreal.CollectionVectorParameter, parameter_name="Puddles", default_value=unreal.LinearColor(0.33, 0, 0, 0)),
-    make(unreal.CollectionVectorParameter, parameter_name="WetWindow", default_value=unreal.LinearColor(0, 0, 0, 0)),
-    make(unreal.CollectionVectorParameter, parameter_name="WetDry", default_value=unreal.LinearColor(1, 0.4, 25, 512)),
+    ("Puddles", (0.33, 0, 0, 0)),
+    ("WetWindow", (0, 0, 0, 0)),
+    ("WetDry", (1, 0.4, 25, 512)),
     # The burns' spate (Sim/Wet/Spate.h): metres a burn and the river stand above usual, and their floods 0..1.
-    make(unreal.CollectionVectorParameter, parameter_name="Spate", default_value=unreal.LinearColor(0, 0, 0, 0)),
+    ("Spate", (0, 0, 0, 0)),
 ])
-assets.save_loaded_asset(mpc)
 
 # ---- The base ground's hole ---------------------------------------------------------------------
 

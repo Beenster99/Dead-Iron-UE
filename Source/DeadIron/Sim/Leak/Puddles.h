@@ -51,6 +51,7 @@ struct FluidLook
 	double Depth = 0.003;    // m: how thick it lies spread on a hard floor
 	double Soak = 0.0005;    // litres a square metre a second gone, on a hard floor (dried or soaked in)
 	double Lift = 0.3;       // cm above the ground it lies on: each fluid its own, so puddles that overlap never z-fight
+	double Sheen = 0;        // 0..1 the rainbow film on top of it (diesel's; old oil a little)
 	bool Clear() const { return Opacity < 0.999; }
 };
 

@@ -335,7 +335,13 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 		}
 		if (!HintSays(TEXT("pump the ram")))
 		{
-			if (StepAge > 4.0 && !bTapped) return Fail(TEXT("repair:rod"), TEXT("the ram in hand under her front axle, no prompt to pump it"));
+			if (StepAge > 4.0 && !bTapped)
+			{
+				const UDIRepairHands* H = Me->FindComponentByClass<UDIRepairHands>();
+				return Fail(TEXT("repair:rod"), FString::Printf(TEXT("the ram in hand under her front axle, no prompt to pump it (the hands: %s; the rod at %s; eye at %s)"),
+					H ? (H->LookWhy().IsEmpty() ? TEXT("met nothing along the look") : *H->LookWhy()) : TEXT("none on the player"), *Rod.ToCompactString(),
+					*Me->GetPawnViewLocation().ToCompactString()));
+			}
 			return;
 		}
 		bTapped = true;   // (the prompt seen: from here a moment without it is only a moment)
