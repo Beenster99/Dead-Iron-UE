@@ -407,6 +407,7 @@ void UDIFixComponent::HostPublish()
 		auto Q = [](double X) { return FMath::RoundToFloat(float(X) * 20.f) / 20.f; };
 		V.NoiseKnock = Q(N.Knock), V.NoiseTap = Q(N.Tap), V.NoiseWhine = Q(N.Whine);
 		V.NoiseSlip = Q(N.Slip), V.NoiseHiss = Q(N.Hiss), V.NoisePuff = Q(N.Puff);
+		V.NoiseNail = Q(N.Nail), V.NoiseGasket = Q(N.Gasket), V.NoiseSpark = Q(N.Spark), V.NoiseLean = Q(N.Lean), V.NoiseRich = Q(N.Rich);
 	}
 	const DeadIronFix::Smoke Sm = DeadIronFix::ExhaustSmoke(K->Spec, *S);
 	V.SmokeWhite = FMath::RoundToFloat(float(Sm.White) * 50.f) / 50.f;
