@@ -368,7 +368,14 @@ never went in. Another area's hands can claim the look (`UDIKitComponent::ClaimA
 30 cm ahead of itself so a lever beats the panel around it), and the workshop's hands then stood aside. Now,
 with the torque wrench or screwdriver in hand and the line within 8 cm of a fixing's ring on the part it
 turns, the fixing wins over any claim no more than 45 cm nearer than the part (`UDIWorkshopHands::FixingWins`).
-A claim at 0 (hands busy with something) still wins. When torque_test fails at doing a bolt up, it now
+A claim at 0 (hands busy with something) still wins.
+
+That wasn't all of it: 0.10.0's check, which writes what the player had, showed the look on her body ("The
+body: nothing to undo there"), not the bed side. The bed side's bottom bolt sits at its edge, against her
+body, and the line looked along it caught her body's skin first on most frames. With the wrench or
+screwdriver in hand, a fixing's ring on the line (within 8 cm) at the surface looked at or up to 12 cm
+behind it is what is pointed at (`UDITeardownComponent::RingAt`, `UDIWorkshopHands::RingBehind`), so the
+ring you see is the one you turn. When torque_test fails at doing a bolt up, it now
 writes what the player had: the fixing pointed at, which hands claimed the look and at what distance, and
 the line on screen.
 

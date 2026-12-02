@@ -395,6 +395,38 @@ FName UDITeardownComponent::PartAt(const FVector& Start, const FVector& Dir, dou
 	return Best;
 }
 
+FName UDITeardownComponent::RingAt(const FVector& Start, const FVector& Dir, double MaxDist, double Within, DeadIronWorkshop::ETool Tool, double& OutDist) const
+{
+	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
+	FName Best = NAME_None;
+	OutDist = MaxDist;
+	if (!R) return Best;
+	for (const DeadIronWorkshop::Place& P : R->Places)
+	{
+		if (P.bLeftOff || P.Bolts.empty() || P.Fixing == DeadIronWorkshop::EFixing::Hand || DeadIronWorkshop::ToolFor(P) != Tool) continue;
+		const FName N = Un(P.Id);
+		if (IsGone(N)) continue;
+		const UStaticMeshComponent* C = MeshOf(N);
+		if (!ADITruck::PartShown(C)) continue;
+		// (Its bounds first: most parts are nowhere near the line.)
+		const FBoxSphereBounds B = C->Bounds;
+		const FVector ToMid = B.Origin - Start;
+		const double Mid = FVector::DotProduct(ToMid, Dir);
+		if (Mid < -B.SphereRadius - Within || Mid > OutDist + B.SphereRadius + Within) continue;
+		if ((ToMid - Dir * Mid).SizeSquared() > FMath::Square(B.SphereRadius + Within)) continue;
+		for (int32 i = 0; i < int32(P.Bolts.size()); i++)
+		{
+			const FVector At = DIPartShapes::BoltWorld(Kind(), P, i, C);
+			const double Along = FVector::DotProduct(At - Start, Dir);
+			if (Along <= 0.0 || Along >= OutDist) continue;
+			if (FVector::Dist(At, Start + Dir * Along) > Within) continue;
+			OutDist = Along;
+			Best = N;
+		}
+	}
+	return Best;
+}
+
 int32 UDITeardownComponent::BoltNear(FName Part, const FVector& Start, const FVector& Dir, double Within) const
 {
 	const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind(), Part);
