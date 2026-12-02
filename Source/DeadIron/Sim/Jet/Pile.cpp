@@ -53,7 +53,11 @@ void Pile::Drop(EPile Kind, const V3& At, double FloorZ, int Hits, double R, dou
 		const double Oy = (Rand() + Rand() - 1.0) * Spread;
 		const int X = int(std::floor((At.x + Ox) / Cell));
 		const int Y = int(std::floor((At.y + Oy) / Cell));
-		AddTo(X, Y, FloorZ, Share, R, G, B, 0);
+		// (On the ground at the middle of its square, where it is drawn, if that is known.)
+		double Z = FloorZ;
+		double Here = 0;
+		if (GroundAt && GroundAt((X + 0.5) * Cell, (Y + 0.5) * Cell, Here)) Z = Here;
+		AddTo(X, Y, Z, Share, R, G, B, 0);
 	}
 	// Too many: the oldest, smallest go first.
 	if (int(All.size()) > MaxHeaps)
@@ -101,7 +105,10 @@ void Pile::AddTo(int X, int Y, double Z, double Amount, double R, double G, doub
 	const double Over = Sum - Most;
 	static const int Dx[4] = {1, -1, 0, 0}, Dy[4] = {0, 0, 1, -1};
 	const int D = int(Rand() * 4.0) & 3;
-	AddTo(X + Dx[D], Y + Dy[D], Z, Over, R, G, B, Depth + 1);
+	const int Nx = X + Dx[D], Ny = Y + Dy[D];
+	double Nz = Z;
+	if (GroundAt && !GroundAt((Nx + 0.5) * Cell, (Ny + 0.5) * Cell, Nz)) Nz = Z;
+	AddTo(Nx, Ny, Nz, Over, R, G, B, Depth + 1);
 }
 
 void Pile::Step(double Dt)
