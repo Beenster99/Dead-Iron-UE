@@ -166,3 +166,24 @@ today's-beside-rebuilt pictures under `ready\`. The script stops at once if the 
 
 Each round goes to `/mnt/project-files/vehicle-rebuild/captures/<round>/` and into the plan doc. Passing
 checks is not done: the person judges the pictures.
+
+## The Thane (stage B3)
+
+`Tools/vehicles/rebuild/blender/thane.py` builds the Torridon Thane (a tank: no cab, an open driver's well)
+with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind thane` passes.
+
+- Shell: welded plate hull (plate edges show at the corners, weld beads at every joint), sponsons with tread
+  plate walkways, an open engine bay under the louvred lid, the faceted welded turret on its ring, mantlet,
+  gun with fume extractor and a blackened muzzle brake, cupola with glass vision blocks and its hatch open on
+  a stay, loader's hatch, smoke dischargers, lifting eyes, bustle rack with a rolled tarp, a steel tow rope
+  coiled on the right rear sponson, exhausts and tail lamps on the rear plate; sprockets, return rollers
+  (rubber tyred) and the idler axles.
+- Upgrade brackets in the shell: box-section rails on the turret roof with their tops at the roof fitting
+  height (2.77), a shelf over the dash for the hatch-console gauges, the rear fitting beam (its face at the rear
+  fitting point, z -3.83) and shelves for the rear work lamps.
+- `roadWheel` and `trackPlate` are one mesh each drawn at every copy (`instances`): twin rubber-tyred wheels
+  with their arm and housing to the hull side (local +x is inboard at every copy), cast track shoes with
+  grouser, horn, knuckles and pins.
+- `fixed` keeps Dead Iron's engine and fittings; its idlers, driver's seat, pedals and floor are rebuilt.
+- New surfaces (changes.json `addSurfaces`): chrome bezels and fluted lenses on the headlamps, steel, rubber,
+  glass, canvas and lamp lenses on the shell, rubber mud flaps, steel hasps and seals on the bins.

@@ -35,7 +35,7 @@ T = kv.Truck("thane")
 # allowed in Data/VehiclesRebuild/thane/changes.json, written into vehicle.json by thane_finish.py.
 EXTRA_TAGS = {
     "shell": ["raw_steel", "black_metal", "rubber", "glass", "canvas", "lamp_red", "lamp_amber"],
-    "lampL": ["lamp_lens", "raw_steel", "rubber"], "lampR": ["lamp_lens", "raw_steel", "rubber"],
+    "lampL": ["lamp_lens", "raw_steel", "rubber", "chrome"], "lampR": ["lamp_lens", "raw_steel", "rubber", "chrome"],
     "binL": ["raw_steel", "rubber"], "binR": ["raw_steel", "rubber"],
     "guardL": ["rubber", "raw_steel"], "guardR": ["rubber", "raw_steel"],
     "skirtL": ["raw_steel"], "skirtR": ["raw_steel"],
@@ -92,7 +92,7 @@ def sweep_tube(P, path, r, tag, n=6):
     return P._add(bm, tag, 0.0)
 
 
-def bead(P, a, b, tag, w=0.009, h=0.0035, n=(0, 1, 0), ripple=0.008):
+def bead(P, a, b, tag, w=0.009, h=0.0035, n=(0, 1, 0), ripple=0.012):
     """A weld bead from a to b as one connected solid: a low lens section swept along the seam, its crown
     rippled every `ripple` metres (the stitch marks of a run of weld)."""
     a, b = Vector(a), Vector(b)
@@ -104,7 +104,7 @@ def bead(P, a, b, tag, w=0.009, h=0.0035, n=(0, 1, 0), ripple=0.008):
     nn = (nn - d * nn.dot(d)).normalized()
     side = d.cross(nn).normalized()
     k = max(2, int(L / (ripple / 2)) + 1)
-    prof = [(-1.0, 0.0), (-0.75, 0.55), (-0.35, 0.9), (0.0, 1.0), (0.35, 0.9), (0.75, 0.55), (1.0, 0.0)]
+    prof = [(-1.0, 0.0), (-0.6, 0.75), (0.0, 1.0), (0.6, 0.75), (1.0, 0.0)]
     bm = bmesh.new()
     rings = []
     for i in range(k + 1):
@@ -644,19 +644,26 @@ def build_rear_fittings(P):
     """Exhaust silencers on the rear plate (blackened steel, heat shields over them), the rear lamp clusters
     in steel guards, and the work-lamp shelves (the rear work lamps sit on them)."""
     for s in (1, -1):
-        x = s * 0.28
-        P.box((x - 0.12, 0.98, -3.80), (x + 0.12, 1.28, -3.585), "black_metal", 0.006)
+        x = s * 0.30
+        P.box((x - 0.12, 0.98, -3.80), (x + 0.12, 1.24, -3.585), "black_metal", 0.006)
         for z in (-3.62, -3.76):
-            P.box((x - 0.125, 0.975, z - 0.012), (x + 0.125, 1.285, z + 0.012), "black_metal", 0.002)
-        P.cyl((x + s * 0.06, 0.95, -3.70), (0, 1, 0), 0.04, 0.06, "black_metal", n=32)
-        P.cyl((x + s * 0.06, 0.922, -3.70), (0, 1, 0), 0.044, 0.008, "black_metal", n=32)
-        for y in (1.04, 1.22):
+            P.box((x - 0.125, 0.975, z - 0.012), (x + 0.125, 1.245, z + 0.012), "black_metal", 0.002)
+        for y in (1.04, 1.18):
             P.box((x - 0.03, y - 0.02, -3.585), (x + 0.03, y + 0.02, -3.56), "paint", 0.002)
-        # heat shield: raw steel with pressed slots
-        P.box((x - 0.13, 1.288, -3.81), (x + 0.13, 1.296, -3.58), "raw_steel", 0.001)
+        # tailpipe: up out of the silencer and back, a cut lip, a raw steel clamp
+        tx = s * 0.6
+        P.cyl((x + s * 0.08, 1.27, -3.70), (0, 1, 0), 0.045, 0.07, "black_metal", n=32)
+        P.beam((x + s * 0.08, 1.30, -3.70), (tx, 1.30, -3.70), 0.09, 0.09, "black_metal") if False else None
+        P.cyl(((x + s * 0.08 + tx) / 2, 1.30, -3.70), (1, 0, 0), 0.045, abs(tx - x - s * 0.08) + 0.09, "black_metal", n=32)
+        P.cyl((tx, 1.30, -3.70), (0, 0, 1), 0.045, 0.26, "black_metal", n=32)
+        P.tube((tx, 1.30, -3.83), (0, 0, 1), 0.05, 0.04, 0.01, "black_metal", n=32)
+        P.tube((tx, 1.30, -3.62), (0, 0, 1), 0.054, 0.045, 0.03, "raw_steel", n=32)
+        P.box((tx - 0.012, 1.10, -3.635), (tx + 0.012, 1.255, -3.605), "paint", 0.002)
+        # heat shield over the silencer: raw steel with pressed slots
+        P.box((x - 0.13, 1.248, -3.81), (x + 0.13, 1.256, -3.58), "raw_steel", 0.001)
         for k in range(5):
             zz = -3.785 + k * 0.045
-            P.box((x - 0.10, 1.296, zz - 0.006), (x + 0.10, 1.299, zz + 0.006), "raw_steel", 0.0)
+            P.box((x - 0.10, 1.256, zz - 0.006), (x + 0.10, 1.259, zz + 0.006), "raw_steel", 0.0)
         # lamp cluster: a red and an amber lens in a box guard, on the rear plate's top corner
         lx = s * 0.85
         P.box((lx - 0.09, 1.20, -3.59), (lx + 0.09, 1.34, -3.56), "paint", 0.003)
@@ -774,7 +781,6 @@ def build_bin(P, s):
     for z in (-0.45, 0.25):
         P.box((X(1.62), 1.83, z - 0.025), (X(1.632), 1.895, z + 0.025), "raw_steel", 0.001)
         P.box((X(1.62), 1.79, z - 0.02), (X(1.634), 1.82, z + 0.02), "raw_steel", 0.001)
-        P.tube((X(1.636), 1.805, z), (0, 1, 0), 0.012, 0.007, 0.004, "raw_steel", n=12)
     P.box((X(xi + t), 1.897, z0 + t), (X(xo - t), 1.90, z1 - t), "rubber", 0.0)
     for zb in T.bolts("binL" if s > 0 else "binR"):
         P.bolt((X(xo), zb.y, zb.z), (s, 0, 0), "paint", s=0.014, h=0.005, washer=False, stud=0)
@@ -808,7 +814,7 @@ def build_lamp(P, s):
     P.cyl((cx, cy, 3.30), (0, 0, 1), 0.085, 0.085, "paint", n=N_ROUND, centred=False)
     P.cyl((cx, cy, 3.296), (0, 0, 1), 0.06, 0.006, "paint", n=48, centred=False, r2=0.084)
     P.tube((cx, cy, 3.389), (0, 0, 1), 0.083, 0.074, 0.006, "rubber", n=N_ROUND)
-    P.tube((cx, cy, 3.398), (0, 0, 1), 0.092, 0.070, 0.014, "raw_steel", n=N_ROUND)
+    P.tube((cx, cy, 3.398), (0, 0, 1), 0.092, 0.070, 0.014, "chrome", n=N_ROUND)
     P.cyl((cx, cy, 3.384), (0, 0, 1), 0.071, 0.004, "raw_steel", n=N_ROUND, centred=False)
     P.cyl((cx, cy, 3.388), (0, 0, 1), 0.071, 0.006, "lamp_lens", n=N_ROUND, centred=False)
     for k in range(-5, 6):      # the lens' flutes (vertical prisms)
@@ -897,8 +903,8 @@ def build_lid():
     for x in (-0.35, 0.35):
         for dx in (-0.08, 0.08):
             P.box((x + dx - 0.012, y1, -3.41), (x + dx + 0.012, 1.445, -3.37), "raw_steel", 0.001)
-            P.beam((x + dx, 1.445, -3.39), (x + dx, 1.49, -3.39), 0.012, 0.012, "raw_steel")
-        P.beam((x - 0.086, 1.483, -3.39), (x + 0.086, 1.483, -3.39), 0.012, 0.012, "raw_steel")
+            P.beam((x + dx, 1.445, -3.39), (x + dx, 1.495, -3.39), 0.012, 0.012, "raw_steel")
+        P.beam((x - 0.086, 1.489, -3.39), (x + 0.086, 1.489, -3.39), 0.012, 0.012, "raw_steel")
     return [P]
 
 
@@ -1034,16 +1040,56 @@ def build_idlers(P):
         P.cyl((X(1.36), c[0], c[1]), (1, 0, 0), 0.11, 0.42, "paint_frame", n=32)
 
 
+def build_driver(P):
+    """The driver's station in the open well: a tube-frame seat with a stitched canvas cushion and back, the
+    pedals with rubber pads, tread plate on the floor, a foot rest bar."""
+    # seat frame (square tube) on two runners bolted to the floor
+    for x in (-0.18, 0.18):
+        P.box((x - 0.015, 1.14, 1.99), (x + 0.015, 1.16, 2.47), "paint_frame", 0.002)
+        for z in (2.02, 2.42):
+            P.box((x - 0.012, 1.16, z - 0.012), (x + 0.012, 1.30, z + 0.012), "paint_frame", 0.002)
+            P.bolt((x, 1.16, z + 0.03 if z < 2.2 else z - 0.03), (0, 1, 0), "raw_steel", s=0.012, h=0.004, stud=0)
+        P.box((x - 0.012, 1.30, 1.99), (x + 0.012, 1.524, 2.02), "paint_frame", 0.002)
+    P.box((-0.21, 1.29, 2.0), (0.21, 1.305, 2.46), "paint_frame", 0.002)
+    P.box((-0.21, 1.30, 1.995), (0.21, 1.524, 2.01), "paint_frame", 0.002)
+    # cushion and back: canvas over padding, in stitched panels (flat, hard edged)
+    for (x0, x1) in ((-0.20, -0.07), (-0.065, 0.065), (0.07, 0.20)):
+        P.box((x0, 1.305, 2.03), (x1, 1.36, 2.45), "canvas", 0.008)
+        P.box((x0, 1.33, 2.012), (x1, 1.52, 2.065), "canvas", 0.008)
+    P.box((-0.205, 1.30, 2.44), (0.205, 1.345, 2.462), "canvas", 0.006)
+    # pedals: arms from the front wall, rubber treads
+    for x in (-0.07, 0.07):
+        P.beam((x, 1.20, 2.84), (x, 1.30, 2.72), 0.02, 0.012, "paint_frame", up=(0, 1, 1))
+        P.box((x - 0.04, 1.29, 2.70), (x + 0.04, 1.30, 2.75), "paint_frame", 0.001)
+        P.box((x - 0.038, 1.30, 2.702), (x + 0.038, 1.306, 2.748), "rubber", 0.001)
+        for k in range(4):
+            zz = 2.708 + k * 0.012
+            P.box((x - 0.036, 1.306, zz), (x + 0.036, 1.309, zz + 0.005), "rubber", 0.0)
+        P.cyl((x, 1.20, 2.835), (1, 0, 0), 0.015, 0.04, "raw_steel", n=16)
+    P.beam((-0.40, 1.16, 2.62), (0.40, 1.16, 2.62), 0.02, 0.02, "paint_frame")
+    # floor tread plate (lozenges) and the drain plug
+    tf = Part("tf", (0, 0, 0), ["paint_frame"])
+    for s in (1, -1):
+        tread_field(tf, s, 0.0, 0.43, 2.48, 2.84, 1.14, tag="paint_frame")
+    P.pieces += tf.pieces
+    P.cyl((0.3, 1.142, 2.2), (0, 1, 0), 0.025, 0.006, "raw_steel", n=6)
+
+
 def build_fixed():
     ob = T.import_old("fixed")
 
     def keep(tag, pts):
         if tag == "paint_frame" and all(abs(p.x) > 1.1 and p.z < -2.8 for p in pts):
             return False      # the old idlers (rebuilt below)
+        if tag == "raw_steel" and all(0.5 < abs(p.x) < 0.7 and p.z < -3.5 for p in pts):
+            return False      # the old tailpipes (the shell's exhausts now)
+        if tag == "canvas":
+            return False      # the old seat back (the seat is rebuilt below)
         return True
     T.drop_pieces(ob, "fixed", keep)
     P = T.part("fixed")
     build_idlers(P)
+    build_driver(P)
     new = P.build()
     new.location = (0, 0, 0)
     return kv.join([ob, new])

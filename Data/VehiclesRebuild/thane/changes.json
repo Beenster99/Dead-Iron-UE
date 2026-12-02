@@ -1,0 +1,330 @@
+{
+ "kind": "thane",
+ "addSurfaces": [
+  {
+   "part": "shell",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). bright steel: tow rope, rope clips, tailpipe clamps, heat shields, lamp guards' rims, bolts."
+  },
+  {
+   "part": "shell",
+   "tag": "black_metal",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). blackened steel: exhaust silencers and tailpipes, muzzle brake, tarp straps."
+  },
+  {
+   "part": "shell",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). hatch seals and the return rollers' rubber tyres."
+  },
+  {
+   "part": "shell",
+   "tag": "glass",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the cupola's vision blocks and the periscope."
+  },
+  {
+   "part": "shell",
+   "tag": "canvas",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the rolled tarpaulin in the bustle rack."
+  },
+  {
+   "part": "shell",
+   "tag": "lamp_red",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). rear tail lamps."
+  },
+  {
+   "part": "shell",
+   "tag": "lamp_amber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). rear indicator lamps."
+  },
+  {
+   "part": "lampL",
+   "tag": "lamp_lens",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). a real fluted glass lens."
+  },
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the chrome bezel."
+  },
+  {
+   "part": "lampL",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). bezel and foot screws."
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the lens seal and cable gland."
+  },
+  {
+   "part": "lampR",
+   "tag": "lamp_lens",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). a real fluted glass lens."
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the chrome bezel."
+  },
+  {
+   "part": "lampR",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). bezel and foot screws."
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the lens seal and cable gland."
+  },
+  {
+   "part": "binL",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). steel hinge pins and hasps."
+  },
+  {
+   "part": "binL",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the lid's rubber seal."
+  },
+  {
+   "part": "binR",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). steel hinge pins and hasps."
+  },
+  {
+   "part": "binR",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the lid's rubber seal."
+  },
+  {
+   "part": "guardL",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). a rubber mud flap."
+  },
+  {
+   "part": "guardL",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the flap's clamp strip and bolts."
+  },
+  {
+   "part": "guardR",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). a rubber mud flap."
+  },
+  {
+   "part": "guardR",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the flap's clamp strip and bolts."
+  },
+  {
+   "part": "skirtL",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). plated steel bolts."
+  },
+  {
+   "part": "skirtR",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). plated steel bolts."
+  },
+  {
+   "part": "starter",
+   "tag": "brass",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). the brass terminal."
+  },
+  {
+   "part": "starter",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). steel through-bolts."
+  }
+ ],
+ "allow": [
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as welded armour plate with the detail the person asked for (weld beads, smoke dischargers, lifting eyes, grab handles, tread plate, tow rope, bustle tarp, exhausts and tail lamps), and steel brackets so upgrades stop hanging in the air (the person: \"Nothing should 'hang in the air'\"): box-section rails on the turret roof at the roof fitting height, the hatch-console shelf over the dash, the rear fitting beam at the rear fitting point and shelves for the rear work lamps (z -3.98)."
+  },
+  {
+   "part": "guardL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). A rubber mud flap hangs from the guard's front lip; tread plate on top."
+  },
+  {
+   "part": "guardR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). A rubber mud flap hangs from the guard's front lip; tread plate on top."
+  },
+  {
+   "part": "skirtL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Three bolted armour panels with chamfered corners; stiffeners on the inside (toward the track) reach 2 cm inboard of the old slab."
+  },
+  {
+   "part": "skirtR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Three bolted armour panels with chamfered corners; stiffeners on the inside (toward the track) reach 2 cm inboard of the old slab."
+  },
+  {
+   "part": "binL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Folded-sheet bin: hinge knuckles, hasps and pressed swages stand a few millimetres proud of the old box."
+  },
+  {
+   "part": "binR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Folded-sheet bin: hinge knuckles, hasps and pressed swages stand a few millimetres proud of the old box."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). A round lamp with a chrome bezel and fluted lens inside a square bar guard (the guard fills the old box's corners)."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). A round lamp with a chrome bezel and fluted lens inside a square bar guard (the guard fills the old box's corners)."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Its rear idlers rebuilt as round twin-disc idlers (were 8-sided slabs) and the driver's seat, pedals and floor rebuilt; the old tailpipes moved to the shell's new exhausts."
+  },
+  {
+   "part": "lid",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt in detail (louvres under a wire guard, hinges and handles; a finned core with header tanks; a round motor with flange, through-bolts and terminal): within a centimetre of the old box."
+  },
+  {
+   "part": "radiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt in detail (louvres under a wire guard, hinges and handles; a finned core with header tanks; a round motor with flange, through-bolts and terminal): within a centimetre of the old box."
+  },
+  {
+   "part": "starter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt in detail (louvres under a wire guard, hinges and handles; a finned core with header tanks; a round motor with flange, through-bolts and terminal): within a centimetre of the old box."
+  },
+  {
+   "part": "fan",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt in detail (louvres under a wire guard, hinges and handles; a finned core with header tanks; a round motor with flange, through-bolts and terminal): within a centimetre of the old box."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "The whole truck's silhouette changes where the parts above add the detail and upgrade brackets the person asked for."
+  },
+  {
+   "part": "binL",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "binR",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "guardL",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "guardR",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "skirtL",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "skirtR",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  },
+  {
+   "part": "starter",
+   "fields": [
+    "tags"
+   ],
+   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
+  }
+ ],
+ "floating": []
+}
