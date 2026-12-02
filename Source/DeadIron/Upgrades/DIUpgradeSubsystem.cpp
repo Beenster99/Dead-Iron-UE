@@ -444,12 +444,11 @@ float UDIUpgradeSubsystem::Boost(const UObject* WorldContext, const FString& Wha
 {
 	UDIUpgradeSubsystem* Sub = Get(WorldContext);
 	if (!Sub) return 1.f;
-	double Reach = 0.0;
-	std::string By;
-	const double X = Sub->Mine.Boost(Catalogue(), U8(What), &Reach, &By);
-	if (X <= 1.0) return 1.f;
-	for (AActor* A : Sub->PropsOf(S(By)))
-		if (FVector::Dist(A->GetActorLocation(), At) <= Reach) return float(X);
+	// The best owned upgrade boosting it whose props are within its reach (not just the best one owned:
+	// 0.11.0's impact wrench, on the east wall, took the tool board's x2 away from the bench in the west).
+	for (const DeadIronUpgrades::FOwned::FBoost& B : Sub->Mine.Boosts(Catalogue(), U8(What)))
+		for (AActor* A : Sub->PropsOf(S(B.By)))
+			if (FVector::Dist(A->GetActorLocation(), At) <= B.Reach) return float(B.X);
 	return 1.f;
 }
 

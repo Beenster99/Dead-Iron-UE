@@ -101,6 +101,13 @@ struct FDIFixView
 	UPROPERTY() float NoiseSlip = 0.f;
 	UPROPERTY() float NoiseHiss = 0.f;
 	UPROPERTY() float NoisePuff = 0.f;
+	// The soundscape's recorded hints (FaultLayers.h): a dribbling injector's nail, a blown gasket's tick, a weak
+	// spark's exhaust bangs, a lean carb's spitting, a rich mixture's burble.
+	UPROPERTY() float NoiseNail = 0.f;
+	UPROPERTY() float NoiseGasket = 0.f;
+	UPROPERTY() float NoiseSpark = 0.f;
+	UPROPERTY() float NoiseLean = 0.f;
+	UPROPERTY() float NoiseRich = 0.f;
 	// Smoke at the stack (0..1 each).
 	UPROPERTY() float SmokeWhite = 0.f;
 	UPROPERTY() float SmokeBlack = 0.f;

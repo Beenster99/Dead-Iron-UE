@@ -407,7 +407,7 @@ const TArray<FString>& ADISoundCheck::Required()
 	static TArray<FString> R;
 	if (R.Num()) return R;
 	// The engine (Fix/DIEngineAudio.cpp): her loops, the starter, the gear lever, a knock, the primer.
-	for (const TCHAR* N : {TEXT("idle"), TEXT("low"), TEXT("mid"), TEXT("high"), TEXT("load"), TEXT("starter"), TEXT("starterOff"), TEXT("gear1"), TEXT("gear2"),
+	for (const TCHAR* N : {TEXT("idle"), TEXT("low"), TEXT("mid"), TEXT("high"), TEXT("load"), TEXT("starter"), TEXT("petrol_idle"), TEXT("petrol_mid"), TEXT("petrol_high"), TEXT("starterOff"), TEXT("gear1"), TEXT("gear2"),
 			 TEXT("gear3"), TEXT("gear4"), TEXT("spray_B")})
 		R.Add(FString::Printf(TEXT("Fix/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Fix/hit_A_%02d"), I));
@@ -520,6 +520,12 @@ void ADISoundCheck::Run()
 	if (const DeadIronSim::FChassisPieces* Pc = UDITruckSound::Pieces())
 		for (const DeadIronSim::FPieceSet& Set : Pc->Sets) PieceCount += int32(Set.N.size());
 	if (PieceCount == 0) Bad.Add(TEXT("the recorded creaks and hits (Data/Sounds/DeadIron/Chassis) were not read"));
+	// And the soundscape's engine fault hints (Data/Sounds/Faults): every one read.
+	{
+		const DeadIronSim::FFaultGrains* G = UDITruckSound::FaultGrains();
+		if (!G || G->Nail.empty() || G->Tick.empty() || G->Pop.empty() || G->Spit.empty() || G->Burble.empty())
+			Bad.Add(TEXT("the recorded engine fault hints (Data/Sounds/Faults) were not all read"));
+	}
 	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
 	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's computed pipes made nothing"));
 	// (Only trucks within earshot: Unreal makes no sound beyond its falloff, so a far truck's voices never run.)
