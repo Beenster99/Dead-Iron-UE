@@ -342,11 +342,23 @@ mouse: undo this one"), and the look line at the bottom isn't shown while a fixi
 torque check's `label` and `wheel-label` steps read it.
 
 Fixings the tool would turn but can't yet get a **grey** ring (Sim `Teardown::Blocked`), and the aimed one
-has what comes off first written over its name (`Teardown::WhyBlocked`: "take off the left headlamp and the
-right headlamp first (screwdriver)"). The person (1 Dec 2026): "grille doesnt come off on the kintail
+has what comes off first written over its name (`Teardown::WhyBlocked`: "Remove the left and right
+headlamps first (screwdriver)"). The person (1 Dec 2026): "grille doesnt come off on the kintail
 (please check on other vehicles too)": every grille hangs its headlamps (screws) and some a bonnet top, so
 with the torque wrench in hand the grille showed no ring at all. SimTest's "Grilles" section takes every
 machine's grille or front panel off, with what is in its way first, and checks the grey rings and words.
+
+**Which part first, both ways.** The person (2 Dec 2026): "'remove headlights first' would be more
+helpful. Please make sure that the tooltip helps with the sequencing of removing (and adding) parts".
+Every refusal that names parts says the step to do first, by name (`Teardown::FirstStep`, used by the
+grey ring's label, the empty-hands line, the tool line and the carrying line):
+- Taking off, or turning its fixings, with parts in its way: "Remove the left and right headlamps first
+  (screwdriver)". A left and right pair is said once.
+- Fitting a part whose mount is off: "Fit the grille panel first". Parts over its place still on, an
+  upgrade of the same slot, or the one it goes in instead of: "Remove ... first".
+- "Open the bonnet first", "Lower the cab first".
+SimTest's "Which part first" section checks every machine's every part both ways (taking off with its
+way clear, fitting back with its mount off) and that the words never call a truck "her".
 
 ## Mirrors
 

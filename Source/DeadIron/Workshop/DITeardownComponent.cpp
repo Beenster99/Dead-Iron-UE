@@ -44,8 +44,16 @@ constexpr float HingeRate = 1.6f;
 // How often the host lets the weather at her finishes (s).
 constexpr double WeatherEvery = 10.0;
 
-FString Why(ERefusal R, const std::vector<std::string>& Blocking, FName Kind)
+FString Why(ERefusal R, const std::vector<std::string>& Blocking, FName Kind, const DeadIronWorkshop::Teardown& Rules)
 {
+	// What to do first, by name, when it is a part: "Remove the left and right headlamps first
+	// (screwdriver)", "Fit the grille panel first" (Teardown::FirstStep).
+	FString First = UTF8_TO_TCHAR(Rules.FirstStep(R, Blocking).c_str());
+	if (!First.IsEmpty())
+	{
+		First[0] = FChar::ToUpper(First[0]);
+		return First;
+	}
 	FString S = UTF8_TO_TCHAR(DeadIronWorkshop::RefusalText(R));
 	if (!Blocking.empty())
 	{
@@ -336,7 +344,7 @@ FString UDITeardownComponent::TakeOffRefusal(FName Part, bool bCrane) const
 	if (R == ERefusal::NotJacked)
 		if (const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part)))
 			if (P->Wheel >= 0 && Rules.Jacked.count(P->Wheel)) return TEXT("Pump the jack higher: her wheel still takes her weight");
-	return R == ERefusal::None ? FString() : Why(R, Blocking, Kind());
+	return R == ERefusal::None ? FString() : Why(R, Blocking, Kind(), Rules);
 }
 
 FString UDITeardownComponent::FitRefusal(FName FromKind, FName Part) const
@@ -344,7 +352,7 @@ FString UDITeardownComponent::FitRefusal(FName FromKind, FName Part) const
 	if (!Rules.Reg) return TEXT("No parts register for her");
 	std::vector<std::string> Blocking;
 	const ERefusal R = Rules.CanFit(Std(FromKind), Std(Part), &Blocking);
-	return R == ERefusal::None ? FString() : Why(R, Blocking, Kind());
+	return R == ERefusal::None ? FString() : Why(R, Blocking, Kind(), Rules);
 }
 
 FTransform UDITeardownComponent::PlaceTransform(FName Part) const
@@ -509,7 +517,17 @@ FString UDITeardownComponent::HostTurnBolt(FName Part, int32 Bolt, bool bOut, De
 {
 	if (!bStarted) return TEXT("Not ready");
 	const ERefusal R = Rules.TurnBolt(Std(Part), Bolt, bOut, Tool, Nm);
-	if (R != ERefusal::None) return Why(R, {}, Kind());
+	if (R != ERefusal::None)
+	{
+		// (Something to do first: say what, by name, as the grey ring's label does.)
+		FString First = WhyBlocked(Part);
+		if (!First.IsEmpty())
+		{
+			First[0] = FChar::ToUpper(First[0]);
+			return First;
+		}
+		return Why(R, {}, Kind(), Rules);
+	}
 	HostPublish(false);
 	return FString();
 }
@@ -518,7 +536,17 @@ FString UDITeardownComponent::HostTighten(FName Part, int32 Bolt, double Nm)
 {
 	if (!bStarted) return TEXT("Not ready");
 	const ERefusal R = Rules.Tighten(Std(Part), Bolt, Nm);
-	if (R != ERefusal::None) return Why(R, {}, Kind());
+	if (R != ERefusal::None)
+	{
+		// (Something to do first: say what, by name, as the grey ring's label does.)
+		FString First = WhyBlocked(Part);
+		if (!First.IsEmpty())
+		{
+			First[0] = FChar::ToUpper(First[0]);
+			return First;
+		}
+		return Why(R, {}, Kind(), Rules);
+	}
 	HostPublish(false);
 	return FString();
 }
@@ -530,7 +558,7 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 	if (!bStarted || !T) return TEXT("Not ready");
 	std::vector<std::string> Blocking;
 	const ERefusal Can = Rules.CanTakeOff(Std(Part), bCrane, &Blocking);
-	if (Can != ERefusal::None) return Why(Can, Blocking, Kind());
+	if (Can != ERefusal::None) return Why(Can, Blocking, Kind(), Rules);
 	const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part));
 	UStaticMeshComponent* C = MeshOf(Part);
 	if (!P || !C || !C->GetStaticMesh()) return TEXT("Her model for that part isn't imported");
@@ -578,7 +606,7 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 	}
 	std::vector<std::string> Blocking;
 	const ERefusal Can = Rules.CanFit(Std(Loose->Kind()), Std(Part), &Blocking);
-	if (Can != ERefusal::None) return Why(Can, Blocking, Kind());
+	if (Can != ERefusal::None) return Why(Can, Blocking, Kind(), Rules);
 	Rules.Fit(Std(Loose->Kind()), Std(Part));
 	const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part));
 	if (P && P->Paintable()) HostFinish.Add(Part, Loose->Finish().ToSim());
@@ -660,7 +688,7 @@ FString UDITeardownComponent::HostPutOn(FName Part)
 {
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	const DeadIronWorkshop::Place* P = R ? R->Find(Std(Part)) : nullptr;
-	if (!P) return Why(ERefusal::NoSuchPart, {}, Kind());
+	if (!P) return Why(ERefusal::NoSuchPart, {}, Kind(), Rules);
 	if (!bStarted)
 	{
 		OnAtStart.AddUnique(Part);
@@ -739,8 +767,8 @@ FString UDITeardownComponent::HostSetOpen(FName Part, bool bOpen)
 	if (!bStarted) return TEXT("Not ready");
 	const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part));
 	if (!P || !P->bHinged) return TEXT("That doesn't open");
-	if (Rules.IsGone(P->Id)) return TEXT("It's off her");
-	if (P->bCab && Rules.bCabUp) return Why(ERefusal::CabTipped, {}, Kind());
+	if (Rules.IsGone(P->Id)) return TEXT("It's off");
+	if (P->bCab && Rules.bCabUp) return Why(ERefusal::CabTipped, {}, Kind(), Rules);
 	Rules.SetOpen(Std(Part), bOpen);
 	HostPublish(false);
 	return FString();
