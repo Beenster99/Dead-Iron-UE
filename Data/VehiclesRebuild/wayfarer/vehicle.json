@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.21,
  "mass": 1950,
- "triangles": 206948,
+ "triangles": 302788,
  "zFighting": {
   "found": 18,
   "foundArea": 0.09465,
@@ -41,7 +41,7 @@
    "group": "part",
    "label": "Front bumper",
    "file": "parts/bumper.glb",
-   "triangles": 2728,
+   "triangles": 6352,
    "pivot": [
     0,
     0.56,
@@ -55,13 +55,13 @@
    "bounds": {
     "min": [
      -0.9207,
-     0.48,
+     0.4301,
      1.83
     ],
     "max": [
      0.9207,
-     0.6457,
-     2.137
+     0.66,
+     2.1749
     ]
    },
    "surfaces": [
@@ -88,6 +88,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
     }
    ],
    "fixing": "bolts",
@@ -120,7 +144,7 @@
    "group": "part",
    "label": "Driver's door",
    "file": "parts/doorL.glb",
-   "triangles": 5136,
+   "triangles": 7556,
    "pivot": [
     0.912,
     0,
@@ -138,7 +162,7 @@
      -0.425
     ],
     "max": [
-     0.916,
+     0.9245,
      1.7,
      0.492
     ]
@@ -203,6 +227,42 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
     }
    ],
    "fixing": "bolts",
@@ -256,7 +316,7 @@
    "group": "part",
    "label": "Passenger's door",
    "file": "parts/doorR.glb",
-   "triangles": 5136,
+   "triangles": 7556,
    "pivot": [
     -0.912,
     0,
@@ -269,7 +329,7 @@
    ],
    "bounds": {
     "min": [
-     -0.916,
+     -0.9245,
      0.632,
      -0.425
     ],
@@ -339,6 +399,42 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
     }
    ],
    "fixing": "bolts",
@@ -1894,7 +1990,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 5236,
+   "triangles": 28140,
    "pivot": [
     0,
     0,
@@ -1907,12 +2003,12 @@
    ],
    "bounds": {
     "min": [
-     -0.92,
+     -0.96,
      0.26,
      -2.68
     ],
     "max": [
-     0.9302,
+     0.96,
      1.52,
      2.215
     ]
@@ -2209,7 +2305,7 @@
    "group": "part",
    "label": "Grille panel",
    "file": "parts/grille.glb",
-   "triangles": 7348,
+   "triangles": 8496,
    "pivot": [
     0,
     0.9,
@@ -2224,7 +2320,7 @@
     "min": [
      -0.88,
      0.62,
-     2.06
+     2.02
     ],
     "max": [
      0.88,
@@ -2280,6 +2376,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -2466,7 +2574,7 @@
    "group": "part",
    "label": "Left headlamp",
    "file": "parts/lampL.glb",
-   "triangles": 1260,
+   "triangles": 6788,
    "pivot": [
     0.62,
     0.92,
@@ -2479,14 +2587,14 @@
    ],
    "bounds": {
     "min": [
-     0.523,
-     0.823,
-     2.091
+     0.52,
+     0.82,
+     2.065
     ],
     "max": [
-     0.717,
-     1.017,
-     2.109
+     0.72,
+     1.02,
+     2.111
     ]
    },
    "surfaces": [
@@ -2513,6 +2621,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
     }
    ],
    "fixing": "screws",
@@ -2547,7 +2679,7 @@
    "group": "part",
    "label": "Right headlamp",
    "file": "parts/lampR.glb",
-   "triangles": 1260,
+   "triangles": 6788,
    "pivot": [
     -0.62,
     0.92,
@@ -2560,14 +2692,14 @@
    ],
    "bounds": {
     "min": [
-     -0.717,
-     0.823,
-     2.091
+     -0.72,
+     0.82,
+     2.065
     ],
     "max": [
-     -0.523,
-     1.017,
-     2.109
+     -0.52,
+     1.02,
+     2.111
     ]
    },
    "surfaces": [
@@ -2594,6 +2726,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
     }
    ],
    "fixing": "screws",
@@ -2628,7 +2784,7 @@
    "group": "part",
    "label": "Bonnet",
    "file": "parts/lid.glb",
-   "triangles": 4016,
+   "triangles": 4392,
    "pivot": [
     0,
     1.13,
@@ -2648,7 +2804,7 @@
     "max": [
      0.79,
      1.1492,
-     2.084
+     2.09
     ]
    },
    "surfaces": [
@@ -2663,6 +2819,30 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
     }
    ],
    "fixing": "bolts",
@@ -2705,7 +2885,7 @@
    "group": "part",
    "label": "Left wing mirror",
    "file": "parts/mirrorL.glb",
-   "triangles": 708,
+   "triangles": 884,
    "pivot": [
     0.9,
     1.38,
@@ -2718,13 +2898,13 @@
    ],
    "bounds": {
     "min": [
-     0.842,
+     0.84,
      1.12,
      1.112
     ],
     "max": [
-     0.958,
-     1.438,
+     0.96,
+     1.44,
      1.172
     ]
    },
@@ -2764,6 +2944,18 @@
      ],
      "metallic": 0.6,
      "roughness": 0.6
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -2804,7 +2996,7 @@
    "group": "part",
    "label": "Right wing mirror",
    "file": "parts/mirrorR.glb",
-   "triangles": 708,
+   "triangles": 884,
    "pivot": [
     -0.9,
     1.38,
@@ -2817,13 +3009,13 @@
    ],
    "bounds": {
     "min": [
-     -0.958,
+     -0.96,
      1.12,
      1.112
     ],
     "max": [
-     -0.842,
-     1.438,
+     -0.84,
+     1.44,
      1.172
     ]
    },
@@ -2863,6 +3055,18 @@
      ],
      "metallic": 0.6,
      "roughness": 0.6
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -2994,7 +3198,7 @@
    "group": "part",
    "label": "Roof",
    "file": "parts/roof.glb",
-   "triangles": 22612,
+   "triangles": 47172,
    "pivot": [
     0,
     1.93,
@@ -3007,13 +3211,13 @@
    ],
    "bounds": {
     "min": [
-     -0.8515,
-     1.756,
+     -0.8947,
+     1.738,
      -2.6285
     ],
     "max": [
-     0.8515,
-     1.8787,
+     0.8947,
+     1.9569,
      0.3585
     ]
    },
@@ -3041,6 +3245,18 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4048,7 +4264,7 @@
    "group": "part",
    "label": "Windscreen frame",
    "file": "parts/screenFrame.glb",
-   "triangles": 3776,
+   "triangles": 5512,
    "pivot": [
     0,
     1.7,
@@ -4095,6 +4311,30 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4139,7 +4379,7 @@
    "group": "part",
    "label": "Scuttle",
    "file": "parts/scuttle.glb",
-   "triangles": 3828,
+   "triangles": 5268,
    "pivot": [
     0,
     1.24,
@@ -4158,7 +4398,7 @@
     ],
     "max": [
      0.88,
-     1.2435,
+     1.2729,
      0.718
     ]
    },
@@ -4186,6 +4426,30 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4261,7 +4525,7 @@
    "group": "part",
    "label": "Left body side",
    "file": "parts/sideL.glb",
-   "triangles": 14700,
+   "triangles": 25512,
    "pivot": [
     0.9,
     1,
@@ -4276,7 +4540,7 @@
     "min": [
      0.7,
      0.55,
-     -2.6345
+     -2.6375
     ],
     "max": [
      0.9387,
@@ -4344,6 +4608,42 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4386,7 +4686,7 @@
    "group": "part",
    "label": "Right body side",
    "file": "parts/sideR.glb",
-   "triangles": 14700,
+   "triangles": 25512,
    "pivot": [
     -0.9,
     1,
@@ -4401,7 +4701,7 @@
     "min": [
      -0.9387,
      0.55,
-     -2.6345
+     -2.6375
     ],
     "max": [
      -0.7,
@@ -4469,6 +4769,42 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4645,7 +4981,7 @@
    "group": "part",
    "label": "Tail window",
    "file": "parts/tailWindow.glb",
-   "triangles": 3620,
+   "triangles": 4732,
    "pivot": [
     0,
     1.5,
@@ -4660,7 +4996,7 @@
     "min": [
      -0.845,
      1.222,
-     -2.6262
+     -2.6365
     ],
     "max": [
      0.845,
@@ -4692,6 +5028,42 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.3864,
+      0.4072,
+      0.4125
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4734,7 +5106,7 @@
    "group": "part",
    "label": "Tail door",
    "file": "parts/tailgate.glb",
-   "triangles": 4368,
+   "triangles": 4716,
    "pivot": [
     0,
     1.15,
@@ -4749,7 +5121,7 @@
     "min": [
      -0.892,
      0.622,
-     -2.6332
+     -2.641
     ],
     "max": [
      0.892,
@@ -4781,6 +5153,42 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.2705,
+      0.0242,
+      0.016
+     ]
     }
    ],
    "fixing": "bolts",
@@ -5314,7 +5722,7 @@
    "group": "part",
    "label": "Left front wing",
    "file": "parts/wingL.glb",
-   "triangles": 5056,
+   "triangles": 5416,
    "pivot": [
     0.9,
     1,
@@ -5349,6 +5757,42 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ]
     }
    ],
    "fixing": "bolts",
@@ -5388,7 +5832,7 @@
    "group": "part",
    "label": "Right front wing",
    "file": "parts/wingR.glb",
-   "triangles": 5056,
+   "triangles": 5416,
    "pivot": [
     -0.9,
     1,
@@ -5423,6 +5867,42 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ]
     }
    ],
    "fixing": "bolts",

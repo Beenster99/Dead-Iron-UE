@@ -68,6 +68,11 @@ DETAIL = {
     "mirrorR": "Rectangular head (the person, 2 Dec 2026: rear view mirrors rectangular, rugged and industrial).",
 }
 
+RAISED = "Detail (the person, 2 Dec 17:49): seals, chrome bright work, handles, nozzles, wipers, steps and clamps may stand out of the old box."
+EXTRA_TAGS = ("chrome", "rubber", "black_metal", "raw_steel", "lamp_amber", "lamp_red")   # (blender/wayfarer.py)
+ADD = [{"part": "*", "tag": t, "why": "The person, 2 Dec 17:49: \"a more noticeable difference in materials\" (chrome edges, rubber round windows, "
+        "trim lights): a rebuilt part may carry %s where the real part has it." % t} for t in EXTRA_TAGS]
+
 LATER = ("Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). "
          "Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md.")
 FLOATING = []   # filled from check_rebuild.py's report (see Docs/WayfarerRebuild.md)
@@ -77,7 +82,7 @@ def make():
     v = json.load(open(os.path.join(OLD, "vehicle.json")))
     out = {}
     allow = [{"part": p, "fields": ["bounds", "outline"], "why": w} for p, w in WHY.items()]
-    allow += [{"part": p, "fields": ["outline"], "why": w} for p, w in DETAIL.items()]
+    allow += [{"part": p, "fields": ["bounds", "outline"], "why": w + " " + RAISED} for p, w in DETAIL.items()]
     cab_down = 0.0
     for p in v["parts"]:
         pid, lo, hi = p["id"], p["bounds"]["min"][1], p["bounds"]["max"][1]
@@ -102,7 +107,7 @@ def make():
     pts["source"] = "Tools/vehicles/rebuild/wayfarer_roof.py, from Data/Vehicles/wayfarer/points.json (Tools/vehicle_upgrades/upgrades.py)"
     out["points.json"] = (json.dumps(pts, indent=1) + "\n").encode()
     allow.append({"part": "_truck", "fields": ["points", "outline"], "why": ROOF_WORDS + " The roof's fitting point is on the hoops' top, the cab console's under the new roof."})
-    out["changes.json"] = (json.dumps({"kind": "wayfarer", "allow": allow, "floating": FLOATING}, indent=1) + "\n").encode()
+    out["changes.json"] = (json.dumps({"kind": "wayfarer", "allow": allow, "addSurfaces": ADD, "floating": FLOATING}, indent=1) + "\n").encode()
     return out
 
 
