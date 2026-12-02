@@ -369,11 +369,10 @@ void ADIBlasterTest::Drive()
 			// (0.9.0: heaps hung in the air where her door had been worked, and lay across the bays.)
 			FString Why;
 			if (!Fx->PileOnGround(Why)) return Fail(TEXT("pile"), Why);
-			// (From the wing's middle as it is held, not its actor's origin: a part's origin is the truck's,
-			// metres off for a rear wing. 0.11.0's run measured 254 cm from there.)
-			FVector WingMid = FVector::ZeroVector, WingHalf;
-			if (Target.IsValid()) Target->GetActorBounds(false, WingMid, WingHalf);
-			const double Reach = Target.IsValid() ? Fx->PileReach(WingMid) : 0.0;
+			// (From the nearest place any wing's middle has been: not a wing actor's origin, which for a
+			// truck part is the truck's, metres off (0.11.0: 254 cm); and every player's wing, laid on the
+			// floor and held up, since in co-op this machine heaps the other's grit too (0.11.0's host: 399 cm).)
+			const double Reach = Fx->PileReach(WingsSeen);
 			if (Reach > 150.0) return Fail(TEXT("pile"), FString::Printf(TEXT("grit landed %.0f cm from the part (it should lie under it)"), Reach));
 			Pass(FString::Printf(TEXT("pile (%.0f cm3 of grit and rust in %d heaps, all on the floor within %.0f cm of the part)"), Fx->PiledNow(), Fx->HeapsNow(), Reach));
 		}
@@ -579,6 +578,16 @@ void ADIBlasterTest::Tick(float DeltaSeconds)
 		}
 	if (Age > BlasterMostSeconds) return Fail(TEXT("time"), FString::Printf(TEXT("not done in %.0f s (at step %d)"), BlasterMostSeconds, Step));
 	if (Mode != EMode::Guest && Age > 4.0) HostSetUp();
+	// Where every wing's middle has been (for the pile's reach).
+	for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
+	{
+		FVector Mid, Half;
+		It->GetActorBounds(false, Mid, Half);
+		bool bNew = WingsSeen.Num() < 600;
+		for (const FVector& W : WingsSeen)
+			if (FVector::DistSquared(W, Mid) < 20.0 * 20.0) { bNew = false; break; }
+		if (bNew) WingsSeen.Add(Mid);
+	}
 	if (bDone) return;
 	Watch(DeltaSeconds);
 	if (bDone) return;
