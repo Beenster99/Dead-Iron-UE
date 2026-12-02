@@ -64,20 +64,20 @@ const char* RefusalText(ERefusal R)
 	case ERefusal::NoSuchPart: return "That doesn't come off.";
 	case ERefusal::AlreadyOff: return "It's already off.";
 	case ERefusal::NotOff: return "There's one on there already.";
-	case ERefusal::InTheWay: return "Something's in the way: take that off first.";
+	case ERefusal::InTheWay: return "Something's in the way: remove that first.";
 	case ERefusal::BonnetShut: return "Open the bonnet to get at it.";
 	case ERefusal::CabTipped: return "Lower the cab to get at it.";
 	case ERefusal::BoltsIn: return "It's still bolted on.";
 	case ERefusal::NotJacked: return "Jack that corner up first.";
 	case ERefusal::TooHeavy: return "Too heavy to lift by hand: it needs the crane.";
-	case ERefusal::MountsGone: return "What it hangs on is off her: put that back first.";
+	case ERefusal::MountsGone: return "What it hangs on is off: fit that first.";
 	case ERefusal::WrongKind: return "That doesn't go there.";
-	case ERefusal::OverAllowance: return "More weight than her engine can carry.";
-	case ERefusal::SlotTaken: return "She has one of those on already: take that off first.";
+	case ERefusal::OverAllowance: return "More weight than its engine can carry.";
+	case ERefusal::SlotTaken: return "It has one of those on already: remove that first.";
 	case ERefusal::NoBolt: return "Nothing to turn there.";
 	case ERefusal::WrongTool: return "Wrong tool for that.";
-	case ERefusal::InsteadOn: return "It goes in instead of one that's still on her: take that off first.";
-	case ERefusal::WrongFuel: return "That's for the other fuel's engine: it won't go on hers.";
+	case ERefusal::InsteadOn: return "It goes in instead of one that's still on: remove that first.";
+	case ERefusal::WrongFuel: return "That's for the other fuel's engine: it won't go on this one.";
 	}
 	return "";
 }
@@ -442,36 +442,113 @@ std::vector<BoltMark> Teardown::Blocked(ETool Tool) const
 	return Out;
 }
 
-std::string Teardown::WhyBlocked(const std::string& Id) const
+std::string Teardown::Names(const std::vector<std::string>& Ids) const
 {
-	const Place* P = Reg ? Reg->Find(Id) : nullptr;
-	if (!P || IsGone(Id)) return "";
-	if (P->bCab && bCabUp) return "lower her cab first";
-	const std::vector<std::string> Way = InTheWay(*P);
-	if (!Way.empty())
+	// Her labels, small first letter; a left and right pair of one thing said once: "the left and right
+	// headlamps". (Only where the plural is plain: "Left windscreen half" stays as two.)
+	std::vector<std::string> L;
+	for (const std::string& Id : Ids)
 	{
-		// "the left headlamp and the right headlamp", each tool once: "(screwdriver)", "(torque wrench)".
-		std::string Names, Tools;
+		const Place* Q = Reg ? Reg->Find(Id) : nullptr;
+		std::string S = Q && !Q->Label.empty() ? Q->Label : Id;
+		if (!S.empty()) S[0] = char(std::tolower((unsigned char)S[0]));
+		// "Brake drum, front left" reads "front left brake drum"; "Headlamp bulb, left" "left headlamp bulb".
+		const size_t Comma = S.find(", ");
+		if (Comma != std::string::npos) S = S.substr(Comma + 2) + " " + S.substr(0, Comma);
+		L.push_back(S);
+	}
+	auto Side = [](const std::string& S, const char* W) { return S.rfind(W, 0) == 0 ? S.substr(std::string(W).size()) : std::string(); };
+	auto Plain = [](const std::string& X) {
+		if (X.empty() || X.find(',') != std::string::npos) return false;
+		const char E = X.back();
+		return E != 's' && E != 'x' && E != 'f' && E != 'h' && E != 'y';
+	};
+	std::vector<std::string> Out;
+	std::vector<int> Count;   // parts in each
+	std::vector<bool> Used(L.size(), false);
+	for (size_t I = 0; I < L.size(); ++I)
+	{
+		if (Used[I]) continue;
+		Used[I] = true;
+		const std::string X = Side(L[I], "left ");
+		const std::string Y = Side(L[I], "right ");
+		const std::string Thing = !X.empty() ? X : Y;
+		bool bPair = false;
+		if (Plain(Thing))
+			for (size_t J = I + 1; J < L.size() && !bPair; ++J)
+				if (!Used[J] && ((!X.empty() && Side(L[J], "right ") == X) || (!Y.empty() && Side(L[J], "left ") == Y)))
+				{
+					Used[J] = true;
+					bPair = true;
+				}
+		Out.push_back(bPair ? "the left and right " + Thing + "s" : "the " + L[I]);
+		Count.push_back(bPair ? 2 : 1);
+	}
+	// A long list (the engine's fittings) names the first three and counts the rest.
+	int More = 0;
+	if (Out.size() > 4)
+	{
+		for (size_t I = 3; I < Out.size(); ++I) More += Count[I];
+		Out.resize(3);
+	}
+	std::string S;
+	for (size_t I = 0; I < Out.size(); ++I)
+	{
+		if (I > 0) S += I + 1 == Out.size() && !More ? " and " : ", ";
+		S += Out[I];
+	}
+	if (More) S += " and " + std::to_string(More) + " more parts";
+	return S;
+}
+
+std::string Teardown::FirstStep(ERefusal R, const std::vector<std::string>& Blocking) const
+{
+	switch (R)
+	{
+	case ERefusal::CabTipped: return "lower the cab first";
+	case ERefusal::BonnetShut: return "open the bonnet first";
+	case ERefusal::MountsGone:
+		return Blocking.empty() ? "" : "fit " + Names(Blocking) + " first";
+	case ERefusal::InTheWay:
+	case ERefusal::SlotTaken:
+	case ERefusal::InsteadOn:
+	{
+		if (Blocking.empty()) return "";
+		// Each tool once: "(screwdriver)", "(screwdriver, torque wrench)"; "(by hand)" if none takes one.
 		bool bScrews = false, bBolts = false, bHand = false;
-		for (size_t I = 0; I < Way.size(); ++I)
+		for (const std::string& Id : Blocking)
 		{
-			const Place* Q = Reg->Find(Way[I]);
-			std::string L = Q && !Q->Label.empty() ? Q->Label : Way[I];
-			if (!L.empty()) L[0] = char(std::tolower((unsigned char)L[0]));
-			if (I > 0) Names += I + 1 == Way.size() ? " and " : ", ";
-			Names += "the " + L;
+			const Place* Q = Reg ? Reg->Find(Id) : nullptr;
 			const ETool T = Q ? ToolFor(*Q) : ETool::None;
 			bScrews = bScrews || T == ETool::Screwdriver;
 			bBolts = bBolts || T == ETool::Spanner;
 			bHand = bHand || T == ETool::None;
 		}
+		// What can come off now named first, so the line starts with the next step.
+		std::vector<std::string> Order;
+		for (int Pass = 0; Pass < 2; ++Pass)
+			for (const std::string& Id : Blocking)
+			{
+				const Place* Q = Reg ? Reg->Find(Id) : nullptr;
+				const bool bNow = Q && Reach(*Q) == ERefusal::None;
+				if (bNow == (Pass == 0)) Order.push_back(Id);
+			}
+		std::string Tools;
 		if (bScrews) Tools += "screwdriver";
 		if (bBolts) Tools += std::string(Tools.empty() ? "" : ", ") + "torque wrench";
 		if (bHand && Tools.empty()) Tools = "by hand";
-		return "take off " + Names + " first" + (Tools.empty() ? "" : " (" + Tools + ")");
+		return "remove " + Names(Order) + " first" + (Tools.empty() ? "" : " (" + Tools + ")");
 	}
-	if (P->bOpen && !BonnetOpen()) return "open her bonnet first";
-	return "";
+	default: return "";
+	}
+}
+
+std::string Teardown::WhyBlocked(const std::string& Id) const
+{
+	const Place* P = Reg ? Reg->Find(Id) : nullptr;
+	if (!P || IsGone(Id)) return "";
+	std::vector<std::string> Way;
+	return FirstStep(Reach(*P, &Way), Way);
 }
 
 namespace

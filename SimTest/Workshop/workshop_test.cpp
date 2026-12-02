@@ -533,8 +533,132 @@ void TorqueTests()
 		Wf.LoadFile("Data/Vehicles/wayfarer/vehicle.json");
 		Teardown Td;
 		Td.Start(Wf, 0.5);
-		SIMTEST_CHECK(Td.WhyBlocked("grille") == "take off the left headlamp and the right headlamp first (screwdriver)",
+		SIMTEST_CHECK(Td.WhyBlocked("grille") == "remove the left and right headlamps first (screwdriver)",
 			("the Wayfarer's grille: " + Td.WhyBlocked("grille")).c_str());
+	}
+
+	SIMTEST_SECTION("Which part first: taking off and fitting say what to do first, by name");
+	{
+		// (The person, 2 Dec 2026: "a grey ring tells me that the headlights have to come off before the
+		// grille ... 'remove headlights first' would be more helpful. Please make sure that the tooltip
+		// helps with the sequencing of removing (and adding) parts".)
+		// A part as the line names it, its side left off (a pair is said once: "left and right headlamps").
+		auto Thing = [&](const Teardown& Td, const std::string& Id) {
+			std::string L = Td.Names({Id}).substr(4);
+			for (const char* W : {"left ", "right "})
+				if (L.rfind(W, 0) == 0) L = L.substr(std::string(W).size());
+			return L;
+		};
+		// Each part named, or the first three and how many more.
+		auto NamesAll = [&](const Teardown& Td, const std::string& Why, const std::vector<std::string>& Ids) {
+			int Named = 0;
+			for (const std::string& W : Ids) Named += Why.find(Thing(Td, W)) != std::string::npos;
+			return Named == int(Ids.size()) || (Why.find(" more parts") != std::string::npos && Named >= 3);
+		};
+		auto NoHer = [](const std::string& S) { return (" " + S + " ").find(" her ") == std::string::npos && S.find("hers") == std::string::npos; };
+		// Takes a part off with everything in its way off first (bonnet open, every corner jacked).
+		std::function<bool(Teardown&, const Register&, const std::string&, int)> Off = [&](Teardown& Td, const Register& K, const std::string& Id, int Depth) -> bool
+		{
+			if (Depth > 16) return false;
+			const Place* P = K.Find(Id);
+			if (!P) return false;
+			if (Td.IsGone(Id)) return true;
+			for (const std::string& W : Td.InTheWay(*P))
+				if (!Off(Td, K, W, Depth + 1)) return false;
+			for (int I = 0; I < int(P->Bolts.size()); ++I)
+				if (!((Td.BoltsOut(Id) >> I) & 1u)) Td.TurnBolt(Id, I, true, ToolFor(*P));
+			return Td.TakeOff(Id, true) == ERefusal::None;
+		};
+		auto Fresh = [](Teardown& Td, const Register& K) {
+			Td.Start(K, 0.5);
+			for (int W = 0; W < 16; ++W) Td.Jacked.insert(W);
+			for (const Place& Q : K.Places)
+				if (Q.bHinged) Td.SetOpen(Q.Id, true);
+		};
+		int Kinds = 0, Removes = 0, Fits = 0;
+		for (const char* Kind : {"boxtrailer", "carrier", "colossus", "drover", "ranger", "scout", "sixty", "surveyor", "thane", "wayfarer"})
+		{
+			Register K;
+			if (!K.LoadFile(std::string("Data/Vehicles/") + Kind + "/vehicle.json")) continue;
+			++Kinds;
+			// Taking off: every part with something in its way names each of them, and the tool.
+			Teardown Td;
+			Td.Start(K, 0.5);
+			for (const Place& P : K.Places)
+			{
+				if (Td.IsGone(P.Id)) continue;   // (off it already: an upgrade not bought, the other engine)
+				std::vector<std::string> Way;
+				const ERefusal R = Td.Reach(P, &Way);
+				const std::string Why = Td.WhyBlocked(P.Id);
+				const std::string Of = std::string(Kind) + " " + P.Id + ": \"" + Why + "\"";
+				if (R == ERefusal::None)
+				{
+					SIMTEST_CHECK(Why.empty(), (Of + ": nothing said when nothing is in its way").c_str());
+					continue;
+				}
+				SIMTEST_CHECK(Why.find(" first") != std::string::npos, (Of + ": says what to do first").c_str());
+				SIMTEST_CHECK(NoHer(Why), (Of + ": the truck is 'it', not 'her'").c_str());
+				if (R != ERefusal::InTheWay) continue;
+				++Removes;
+				SIMTEST_CHECK(Why.rfind("remove the ", 0) == 0, (Of + ": starts 'remove the'").c_str());
+				SIMTEST_CHECK(NamesAll(Td, Why, Way), (Of + ": names what is in its way").c_str());
+				// The first named can come off now (the next step), when any of them can.
+				bool bAnyNow = false;
+				for (const std::string& W : Way) bAnyNow = bAnyNow || Td.Reach(*K.Find(W)) == ERefusal::None;
+				if (bAnyNow)
+				{
+					bool bFirstNow = false;
+					for (const std::string& W : Way)
+					{
+						if (Td.Reach(*K.Find(W)) != ERefusal::None) continue;
+						const std::string One = "remove " + Td.Names({W});
+						const std::string Pair = "remove the left and right " + Thing(Td, W);
+						bFirstNow = bFirstNow || Why.rfind(One, 0) == 0 || Why.rfind(Pair, 0) == 0;
+					}
+					SIMTEST_CHECK(bFirstNow, (Of + ": names one that can come off now first").c_str());
+				}
+				SIMTEST_CHECK(Why.find('(') != std::string::npos, (Of + ": and the tool they come off with").c_str());
+			}
+			// Fitting: a part put back with what it hangs on off is told to fit that first, by name.
+			for (const Place& P : K.Places)
+			{
+				if (P.On.empty() || !K.Find(P.On[0])) continue;
+				Teardown Tf;
+				Fresh(Tf, K);
+				if (!Off(Tf, K, P.On[0], 0) || !Tf.IsGone(P.Id)) continue;
+				std::vector<std::string> B;
+				const ERefusal R = Tf.CanFit(K.Kind, P.Id, &B);
+				if (R != ERefusal::MountsGone) continue;
+				++Fits;
+				const std::string Why = Tf.FirstStep(R, B);
+				const std::string Of = std::string(Kind) + " " + P.Id + ": \"" + Why + "\"";
+				SIMTEST_CHECK(Why.rfind("fit the ", 0) == 0 && Why.find(" first") != std::string::npos, (Of + ": 'fit the ... first'").c_str());
+				SIMTEST_CHECK(NamesAll(Tf, Why, B), (Of + ": names what it hangs on").c_str());
+				SIMTEST_CHECK(NoHer(Why), (Of + ": the truck is 'it', not 'her'").c_str());
+				// Fitting what it hangs on clears it (or moves on to the next step, never the same words).
+				for (const std::string& M : B) Tf.Fit(K.Kind, M);
+				std::vector<std::string> B2;
+				const ERefusal R2 = Tf.CanFit(K.Kind, P.Id, &B2);
+				SIMTEST_CHECK(R2 != ERefusal::MountsGone || Tf.FirstStep(R2, B2) != Why, (Of + ": fitting that clears it").c_str());
+			}
+		}
+		SIMTEST_CHECK(Kinds >= 8, "every machine's register loads");
+		SIMTEST_CHECK(Removes >= 20, ("parts with something in their way to take off: " + std::to_string(Removes)).c_str());
+		SIMTEST_CHECK(Fits >= 20, ("parts told to fit what they hang on first: " + std::to_string(Fits)).c_str());
+
+		// The Wayfarer's front, both ways.
+		Register Wf;
+		Wf.LoadFile("Data/Vehicles/wayfarer/vehicle.json");
+		Teardown Td;
+		Fresh(Td, Wf);
+		SIMTEST_CHECK(Td.Names({"lampL", "lampR", "grille"}) == "the left and right headlamps and the grille panel", Td.Names({"lampL", "lampR", "grille"}).c_str());
+		SIMTEST_CHECK(Off(Td, Wf, "grille", 0), "the Wayfarer's grille comes off");
+		std::vector<std::string> B;
+		const ERefusal R = Td.CanFit("wayfarer", "lampL", &B);
+		SIMTEST_CHECK(R == ERefusal::MountsGone && Td.FirstStep(R, B) == "fit the grille panel first",
+			("the Wayfarer's left headlamp with its grille off: " + Td.FirstStep(R, B)).c_str());
+		SIMTEST_CHECK(Td.Fit("wayfarer", "grille") == ERefusal::None && Td.CanFit("wayfarer", "lampL") == ERefusal::None,
+			"the grille back on, its headlamp goes on");
 	}
 
 	SIMTEST_SECTION("Mirrors: every cab's are bolted on and come off with the torque wrench");

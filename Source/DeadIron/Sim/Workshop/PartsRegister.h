@@ -281,9 +281,18 @@ public:
 	// (The person, 1 Dec 2026: "grille doesnt come off on the kintail": its headlamps' screws come out
 	// first, with the screwdriver, and the torque wrench showed nothing at all on it.)
 	std::vector<BoltMark> Blocked(ETool Tool) const;
-	// Why a part's fixings can't be turned yet, in words, naming what comes off first and its tool: "take
-	// off the left headlamp and the right headlamp first (screwdriver)". "" when they can.
+	// Why a part's fixings can't be turned yet, in words, naming what comes off first and its tool: "remove
+	// the left and right headlamps first (screwdriver)". "" when they can. (The person, 2 Dec 2026: "the
+	// tooltip ... 'remove headlights first' would be more helpful ... helps with the sequencing of
+	// removing (and adding) parts".)
 	std::string WhyBlocked(const std::string& Id) const;
+	// The step to do first for a refusal that names parts (Blocking from CanTakeOff / CanFit / Reach), in
+	// words: "remove the left and right headlamps first (screwdriver)" (in the way, its slot or the one
+	// it goes instead of on), "fit the grille panel first" (what it hangs on is off), "open the bonnet
+	// first", "lower the cab first". "" for any other refusal.
+	std::string FirstStep(ERefusal R, const std::vector<std::string>& Blocking) const;
+	// Parts named for a line: "the grille panel", "the left and right headlamps", "the a, the b and the c".
+	std::string Names(const std::vector<std::string>& Ids) const;
 	// Whether the part can come off now: by hand (bCrane false: no more than HandMost) or by a crane's
 	// hook (an engine or gearbox).
 	ERefusal CanTakeOff(const std::string& Id, bool bCrane = false, std::vector<std::string>* Blocking = nullptr) const;

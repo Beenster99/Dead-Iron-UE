@@ -38,7 +38,7 @@ cab or engine bay, the Thane no axles, the box trailer no engine bay).
 **Her allowance** (`allowanceKg` in points.json, `upgradeAllowanceKg` in vehicle.json): kg of upgrades
 she can carry, `kgPerKw` (6) times her engine's best kW from her torque curve; a trailer's is
 `trailerShare` (a quarter) of her own mass. The workshop refuses an upgrade that would take her over
-(`ERefusal::OverAllowance`, "More weight than her engine can carry"). Their weight is her parts' mass too
+(`ERefusal::OverAllowance`, "More weight than its engine can carry"). Their weight is her parts' mass too
 (`Register::GoneMass`), so she is heavier with them on.
 
 ## An upgrade
@@ -60,7 +60,7 @@ hands' line); SimTest checks the two agree for every kind and upgrade.
 
 **One of a slot**: an upgrade with a `slot` (`"winchDrum"`, `"tyres"`) is never on a truck with another
 of the same slot: the tool writes `slot` into its place, and the workshop refuses the second
-(`ERefusal::SlotTaken`, "She has one of those on already: take that off first", naming the one on her).
+(`ERefusal::SlotTaken`, "Remove the tyre chains first (by hand)", naming the one on it: `Teardown::FirstStep`).
 Upgrades that would sit in the same space at a point, or replace the same thing, share a slot.
 
 **What it changes**: `edits`, each a dotted path into her kind's tuning (`Data/Sim/Vehicles/<kind>.json`)
