@@ -41,8 +41,10 @@ if (Burn > 0.5)
     T = normalize(T + 1e-6);
     float2 B = float2(-T.y, T.x);
     float spd = max(UV1.x, 0.08);
-    // Choppier the faster it runs; a slow pool is nearly a mirror, the wind just roughening it.
-    float chop = (0.25 + 0.95 * saturate(spd / 1.1)) * (0.75 + 0.35 * Wind);
+    // Choppier the faster it runs; a slow pool is nearly a mirror, the wind just roughening it. (Half
+    // what build 20 had: its slopes bent the bed's picture past seeing and scattered the sky's
+    // reflection over it, so from above the stones were lost, water:clear r 0.21.)
+    float chop = (0.12 + 0.5 * saturate(spd / 1.2)) * (0.7 + 0.3 * Wind);
     float2 g = 0;
     float fm = 0;
     // Down the burn at its own current: two phases, each running 5 s then fading as the other comes in,
@@ -215,6 +217,14 @@ def build(est, mpc, mpc_names):
         est.try_set(m, "shading_model", water)
     m.set_editor_property("tangent_space_normal", False)
     g = g_cls(m)
+    # The single layer water output first: a Single Layer Water material compiled without one fails
+    # ("SingleLayerWater materials requires the use of SingleLayerWaterMaterial output node", build 20's log,
+    # when the editor compiled it part-built).
+    try:
+        so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
+    except Exception as e0:  # noqa: BLE001
+        so = None
+        est.warn("single layer water output not made: %s" % e0)
 
     def mpc_or(name, v):
         return g.collection(mpc, name) if mpc is not None and name in mpc_names else g.const(v)
@@ -292,7 +302,8 @@ def build(est, mpc, mpc_names):
     g.link(burn, edge, "Burn")
     mel.connect_material_property(edge, "", unreal.MaterialProperty.MP_SPECULAR)
     try:
-        so = g.node(unreal.MaterialExpressionSingleLayerWaterMaterialOutput, 0)
+        if so is None:
+            raise RuntimeError("no single layer water output")
         # (Written per metre, and handed over per CENTIMETRE, as Single Layer Water takes them (Unreal's
         # own unit, as the Water plugin's materials scale theirs by 0.01): given per metre they were a
         # hundred times too strong, and build 9's 30 cm burn drew as solid dark brown with no bed.

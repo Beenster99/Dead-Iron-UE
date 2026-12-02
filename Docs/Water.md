@@ -134,7 +134,8 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
 - burns: the normals are sampled three times (1.9 x 1.3 m, 0.62 m turned 37 degrees, 0.23 m) and
   carried downstream at each burn's own current (TEXCOORD_1.x) along the burn's own direction, worked
   out per pixel from how UV0 changes (two phases cross-faded every 5 s, so a changing speed never
-  tears the pattern); choppier the faster it runs, pools nearly a mirror;
+  tears the pattern); choppier the faster it runs, pools nearly a mirror, and gentle enough that the
+  stones show from above (half build 20's slopes, which hid the bed: water:clear r 0.21);
 - the sea and lochs: three sizes (7.5, 2.9 and 1.1 m) driven down the wind at three angles, by its
   strength;
 - far off (from 15 m, by 105 m) the small waves fade to a smooth sheen and the finest go from 6 m, so
