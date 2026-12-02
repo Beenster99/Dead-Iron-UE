@@ -78,6 +78,10 @@ void ADIRoleKitTest::Tick(float DeltaSeconds)
 	UDITeardownComponent* TrTear = Tr ? Tr->FindComponentByClass<UDITeardownComponent>() : nullptr;
 	UDITeardownComponent* Tear = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
 	if (!Up || !Rep) { Fail(TEXT("start"), TEXT("no vehicle upgrade or repair subsystem")); return; }
+	// (No one sits in the Drover: her controls are set as the host applies a driver's. TestControls is what
+	// a seated driver's own machine would send, and is only used while she is driven: 0.11.0 build 22's
+	// "her engine didn't start" was the starter held there, never applied.)
+	if (T && Step >= 6 && !T->IsLocallyControlled()) T->HostSetControls(T->TestControls());
 	switch (Step)
 	{
 	case 0:

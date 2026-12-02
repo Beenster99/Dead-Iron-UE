@@ -37,6 +37,27 @@ const UDIEngineAudio::FLoop UDIEngineAudio::Loops[4] = {
 	{TEXT("high"), 2250.f, 1.0f},
 };
 
+// The Scout's petrol engine (the soundscape, 2 Dec 2026): steady loops, each played at the revs it was made at (its
+// firing heard in it: the idle about 820 rpm, the middle 2,100, the top 3,150). Generated with ElevenLabs; the idle
+// looped from its most even stretch so a sound engine idles solid and even.
+const UDIEngineAudio::FLoop UDIEngineAudio::PetrolLoops[3] = {
+	{TEXT("petrol_idle"), 820.f, 1.0f},
+	{TEXT("petrol_mid"), 2100.f, 0.9f},
+	{TEXT("petrol_high"), 3150.f, 0.9f},
+};
+
+void UDIEngineAudio::SetPetrol(bool bOn)
+{
+	if (bOn == bPetrol) return;
+	bPetrol = bOn;
+	if (!bBuilt) return;
+	// Swap her running loops now: the starter and the load layer carry on as they are.
+	for (UAudioComponent* V : Voices)
+		if (V) V->DestroyComponent();
+	Voices.Reset();
+	BuildLoops();
+}
+
 UDIEngineAudio::UDIEngineAudio()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -57,7 +78,7 @@ UAudioComponent* UDIEngineAudio::MakeVoice(USoundBase* Sound, FName Name)
 {
 	using namespace DIEngineAudioDetail;
 	if (!Sound || !GetOwner()) return nullptr;
-	UAudioComponent* A = NewObject<UAudioComponent>(GetOwner(), Name);
+	UAudioComponent* A = NewObject<UAudioComponent>(GetOwner(), MakeUniqueObjectName(GetOwner(), UAudioComponent::StaticClass(), Name));
 	A->SetupAttachment(this);
 	A->bAutoActivate = false;
 	DISoundReach::Apply(A, DeadIronSim::EReach::Engine);
@@ -83,17 +104,7 @@ void UDIEngineAudio::Build()
 		if (Meta) Meta->Play();
 		return;
 	}
-	// Each loop starts somewhere else in its turn, so two never pulse together.
-	for (const FLoop& L : Loops)
-	{
-		UAudioComponent* V = MakeVoice(SoundOf(TEXT("Fix"), L.Name), FName(*FString::Printf(TEXT("Engine_%s"), L.Name)));
-		Voices.Add(V);
-		if (V)
-		{
-			V->SetLowPassFilterEnabled(true);
-			V->Play(FMath::FRandRange(0.f, 4.f));
-		}
-	}
+	BuildLoops();
 	Load = MakeVoice(SoundOf(TEXT("Fix"), TEXT("load")), TEXT("Engine_load"));
 	if (Load)
 	{
@@ -102,6 +113,31 @@ void UDIEngineAudio::Build()
 	}
 	Starter = MakeVoice(SoundOf(TEXT("Fix"), TEXT("starter")), TEXT("Engine_starter"));
 	if (Starter) Starter->Play();
+}
+
+void UDIEngineAudio::BuildLoops()
+{
+	// The petrol's own loops where all of them are imported (Tools/ue_build_fix.py), else the recorded diesel's.
+	LoopSet = Loops, NumLoops = 4;
+	if (bPetrol)
+	{
+		bool bAll = true;
+		for (const FLoop& L : PetrolLoops) bAll = bAll && SoundOf(TEXT("Fix"), L.Name) != nullptr;
+		if (bAll) LoopSet = PetrolLoops, NumLoops = 3;
+	}
+	for (int32 I = 0; I < 6; ++I) Vol[I] = I < 4 ? 0.f : Vol[I];
+	// Each loop starts somewhere else in its turn, so two never pulse together.
+	for (int32 I = 0; I < NumLoops; ++I)
+	{
+		const FLoop& L = LoopSet[I];
+		UAudioComponent* V = MakeVoice(SoundOf(TEXT("Fix"), L.Name), FName(*FString::Printf(TEXT("Engine_%s"), L.Name)));
+		Voices.Add(V);
+		if (V)
+		{
+			V->SetLowPassFilterEnabled(true);
+			V->Play(FMath::FRandRange(0.f, 4.f));
+		}
+	}
 }
 
 void UDIEngineAudio::OnUnregister()
@@ -158,14 +194,15 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		// not firing, what is left is compression and the gear train, fading with her speed.
 		const float Alive = (bRunning ? Light + (1.f - Light) * Rack : Motored * FMath::Min(1.f, Rpm / FMath::Max(IdleRpm, 100.f))) * Beat;
 		// The two loops recorded either side of her revs, crossfaded at equal power on a scale of ratios.
+		const int32 Top = NumLoops - 1;
 		float W[4] = {0, 0, 0, 0};
-		if (Rpm <= Loops[0].Rpm) W[0] = 1.f;
-		else if (Rpm >= Loops[3].Rpm) W[3] = 1.f;
+		if (Rpm <= LoopSet[0].Rpm) W[0] = 1.f;
+		else if (Rpm >= LoopSet[Top].Rpm) W[Top] = 1.f;
 		else
 		{
 			int32 I = 0;
-			while (Rpm > Loops[I + 1].Rpm) ++I;
-			const float U = FMath::Loge(Rpm / Loops[I].Rpm) / FMath::Loge(Loops[I + 1].Rpm / Loops[I].Rpm);
+			while (Rpm > LoopSet[I + 1].Rpm) ++I;
+			const float U = FMath::Loge(Rpm / LoopSet[I].Rpm) / FMath::Loge(LoopSet[I + 1].Rpm / LoopSet[I].Rpm);
 			W[I] = FMath::Cos(U * UE_PI * 0.5f);
 			W[I + 1] = FMath::Sin(U * UE_PI * 0.5f);
 		}
@@ -173,16 +210,16 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		float Share = 1.f, Roar = 1.f;
 		if (bPiped)
 		{
-			const float Hi = FMath::Clamp((Rpm / Loops[3].Rpm - FadeFrom) / (FadeTo - FadeFrom), 0.f, 1.f);
+			const float Hi = FMath::Clamp((Rpm / LoopSet[Top].Rpm - FadeFrom) / (FadeTo - FadeFrom), 0.f, 1.f);
 			Share = PipedLoops * (1.f - Hi * (1.f - FadeKeep));
 			Roar = PipedRoar * (1.f - Hi * (1.f - FadeKeep));
 		}
 		Tone = Toward(Tone, ToneLight + (ToneFull - ToneLight) * (bRunning ? FMath::Clamp(Rack, 0.f, 1.f) : 0.f), 0.08f, Dt);
 		const float Tau = bMiss ? 0.012f : 0.04f;
-		for (int32 I = 0; I < 4 && I < Voices.Num(); ++I)
+		for (int32 I = 0; I < NumLoops && I < Voices.Num(); ++I)
 		{
-			Vol[I] = Toward(Vol[I], Volume * Share * Loops[I].Gain * Alive * W[I], Tau, Dt);
-			Rate[I] = Toward(Rate[I], FMath::Clamp(Rpm / Loops[I].Rpm, RateMin, RateMax), 0.03f, Dt);
+			Vol[I] = Toward(Vol[I], Volume * Share * LoopSet[I].Gain * Alive * W[I], Tau, Dt);
+			Rate[I] = Toward(Rate[I], FMath::Clamp(Rpm / LoopSet[I].Rpm, RateMin, RateMax), 0.03f, Dt);
 			if (UAudioComponent* V = Voices[I])
 			{
 				V->SetVolumeMultiplier(FMath::Max(Vol[I], 0.001f));

@@ -319,12 +319,12 @@ bool ADIWeldTest::StickNext(FString& Why)
 		const FVector N = S.Value;
 		const FVector U = FVector::VectorPlaneProject(Ctr - S.Key, N).GetSafeNormal();
 		const FVector V = FVector::CrossProduct(N, U).GetSafeNormal();
-		for (const FVector2D Step : {FVector2D(0.0, 0.0), FVector2D(0.5, 0.0), FVector2D(1.0, 0.0), FVector2D(0.5, 0.5), FVector2D(0.5, -0.5), FVector2D(0.0, 0.7), FVector2D(0.0, -0.7)})
+		for (const FVector2D Across : {FVector2D(0.0, 0.0), FVector2D(0.5, 0.0), FVector2D(1.0, 0.0), FVector2D(0.5, 0.5), FVector2D(0.5, -0.5), FVector2D(0.0, 0.7), FVector2D(0.0, -0.7)})
 			for (const FVector& Way : {N, (N + U * 0.6).GetSafeNormal(), DoorOut, (DoorOut + U * 0.6).GetSafeNormal()})
 				for (const float Off : {45.f, 25.f, 90.f})
 				{
 					if (FVector::DotProduct(Way, N) < 0.2) continue;
-					const FVector Aim = S.Key + (U * Step.X + V * Step.Y) * In;
+					const FVector Aim = S.Key + (U * Across.X + V * Across.Y) * In;
 					const FVector Eye = Aim + Way * Off;
 					double D = 0;
 					const FName Hit = Teardown()->PartAt(Eye, -Way, Off + 60.0, D);
