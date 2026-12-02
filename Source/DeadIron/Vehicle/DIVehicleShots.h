@@ -4,7 +4,10 @@
 //
 //   -DIVehicleShots=scout[,ranger]   the kinds to take (Tools/capture/vehicle_shots.ps1 runs it)
 //   -DIShotLooks=old,rebuild         which models (default: today's, and the rebuild if any of it is imported)
-//   -DIShotConditions=new,rough,dead,wreck   as ordered at the board (default all four)
+//   -DIShotConditions=new,rough,dead,wreck   as ordered at the board (default all four); also blasted,
+//                                    primed, painted: a wreck with every part blasted, then primed, then
+//                                    painted (green, gloss) as the workshop does it, for the surfaces
+
 //   -DIShotPlaces=shed,outdoors      the truck bay, and a clear open place near the shed (default both)
 //   -DIShotWait=2.5                  seconds the view settles before each picture
 //
@@ -43,6 +46,7 @@ public:
 		FName Kind, Look, Condition;
 		FString Place;
 		float Age = 0.f;
+		int32 Work = 0;   // 0 as she came; 1 blasted, 2 then primed, 3 then painted (all her parts)
 	};
 	TArray<FSetup> Setups;
 	float ShotWait = 2.5f;
@@ -74,12 +78,15 @@ private:
 	enum class EPhase : uint8 { Settle, Stand, Standing, Shoot, Waiting, Done } Phase = EPhase::Settle;
 	double Age = 0.0, PhaseAt = 0.0;
 	int32 NextSetup = 0, NextView = 0, Passed = 0, Failed = 0;
+	bool bWorked = false;   // this setup's workshop work done (Work)
 	TArray<FView> Views;
 	FString Pending, Dir, LastPlace;
 
 	void ClearTrucks();
 	void Light(const FString& Place);
 	bool MakeViews(ADITruck* T, const FString& Place);
+	// Blasts, primes and paints every part of hers as far as Work says (host). How many parts took it.
+	static int32 DoWork(ADITruck* T, int32 Work);
 	void Quit();
 };
 

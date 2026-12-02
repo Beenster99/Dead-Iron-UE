@@ -206,7 +206,9 @@ class Graph:
             ins.append(ci)
         try_set(c, "inputs", ins)
         for n, e in inputs:
-            self.link(e, c, n)
+            # (A texture sample's first pin is its RGB: the four-channel maps go in by their RGBA pin.)
+            four = isinstance(e, unreal.MaterialExpressionTextureSampleParameter2D)
+            self.link(e, c, n, "RGBA" if four else "")
         return c
 
 

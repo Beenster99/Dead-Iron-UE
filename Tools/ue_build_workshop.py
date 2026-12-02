@@ -808,6 +808,281 @@ def paint_material():
     return finish(m)
 
 
+# --- M_DIVehicleSurface: the surface library on the rebuilt trucks --------------------------------------
+# The rebuilt trucks (Docs/VehicleRebuild.md, /Game/VehiclesRebuild) wear the surface library
+# (Docs/Surfaces.md: Data/Surfaces, imported to /Game/Vehicles/Surfaces by Tools/surfaces/ue_build_surfaces.py)
+# aged by its own recipe (Tools/surfaces/age.hlsl, the one the person judged in the previews), in place of
+# M_DIVehiclePaint's procedural look. It takes every parameter M_DIVehiclePaint takes, so DIWorkshopLook,
+# DIConditionLook and DIWorkPaint drive it unchanged, and the game's rules still say where: one custom node
+# (GAME_HLSL below, with Dead Iron's rust field) turns them into what age.hlsl reads:
+#   Wear  edge (the piece's edges from its rust box, a crease, a chip), cavity, low (its lower lip, a floor
+#         water lies on, low on her, and wherever the rules' rust field has rust), dent;
+#   Work  blasted, primed, painted (its fine mask or work map, as M_DIVehiclePaint reads them); Cond;
+#   and the holes (the rules' rust-through: age.hlsl's own holes are not drawn, so what you see is what the
+#   welder finds) and the body filler in them.
+# UV0 on a rebuilt part is in metres (box projected), so every texture lands at its true size.
+SURF_LIB_DIR = "/Game/Vehicles/Surfaces"
+SURF_AGE_SETS = [("SB", "steel_blasted"), ("SP", "steel_pitted"), ("RL", "rust_light"), ("RH", "rust_heavy"),
+                 ("PR", "primer"), ("PG", "paint_gloss"), ("PO", "paint_old"), ("GR", "grime"), ("MD", "mud_dust")]
+
+VSURF_GAME_HLSL = """
+struct FDIVSurf
+{
+    float4 WTap(Texture2D T, SamplerState S, float4 D, float2 At, float2 xy, float z)
+    {
+        if (z < 0.0 || z > D.z - 1.0) return float4(0, 0, 0, 0);
+        float gr = max(D.w, 1.0);
+        float tx = fmod(z, gr), ty = floor(z / gr);
+        float2 q = float2(tx * D.x, ty * D.y) + clamp(xy, 0.5, D.xy - 0.5);
+        return T.SampleLevel(S, q / max(At, float2(1, 1)), 0);
+    }
+    float DentIn(float3 q, float4 Dent)
+    {
+        if (Dent.w <= 0.0) return 0.0;
+        return smoothstep(1.0, 0.35, length(q - Dent.xyz) / Dent.w);
+    }
+};
+FDIVSurf V;
+FDIRust R;
+float3 p = P;
+float3 nl0 = normalize(Nl);
+// The work done where it was done (as M_DIVehiclePaint reads it): blasted, primed, painted, 0 .. 1.
+float3 lay = float3(0, 0, 0);
+float wOn = 0.0;
+if (FineOn > 0.5)
+{
+    lay = FineMask.SampleLevel(FineMaskSampler, UV3, 0).rgb;
+    wOn = 1.0;
+}
+else if (WorkOn > 0.5)
+{
+    float3 wv = (p - WorkOrigin.xyz) / max(WorkVoxel, 0.01);
+    float wz = wv.z - 0.5;
+    float wz0 = floor(wz);
+    float4 w = lerp(V.WTap(WorkMask, WorkMaskSampler, WorkDims, WorkAtlas.xy, wv.xy, wz0),
+                    V.WTap(WorkMask, WorkMaskSampler, WorkDims, WorkAtlas.xy, wv.xy, wz0 + 1.0), wz - wz0);
+    lay = w.rgb / max(w.a, 0.05);
+    wOn = step(0.02, w.a);
+}
+float bareHere = smoothstep(0.2, 0.75, lay.r) * wOn;
+float primedHere = smoothstep(0.2, 0.75, lay.g) * wOn;
+float paintedHere = smoothstep(0.2, 0.75, lay.b) * wOn;
+bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
+primedHere = max(primedHere, Primed * (1.0 - paintedHere));
+// The rules' rust field in her design frame (as M_DIVehiclePaint).
+float3 U = P * 0.01;
+float3 G = float3(U.x, U.z, U.y);
+if (GltfMap > 0.5 && GltfMap < 1.5) G = float3(U.x, U.z, -U.y);
+if (GltfMap > 1.5 && GltfMap < 2.5) G = float3(-U.x, U.z, U.y);
+if (GltfMap > 2.5) G = float3(-U.x, U.z, -U.y);
+float3 D = float3(-(G.x + Pivot.x), G.y + Pivot.y, -(G.z + Pivot.z));
+float upN = nl0.z;
+float b0 = Box01.x, b1 = Box01.y, b2 = Box23.x, b3 = Box23.y;
+float rf = R.RustDrawn(D, b0, b1, b2, b3, upN);
+float bloom = R.Bloom(rf, BloomCut, 0.5);
+float thick = R.Thick(rf, ThickCut);
+float solid = R.Solid(rf, OpenCut, Holey);
+float putty = (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? solid : 0.0;
+putty *= saturate(1.0 - primedHere - paintedHere);
+// The wear map age.hlsl wants, from the piece's rust box (m to its edges, Docs/Condition.md).
+float edge = 0.0, low = 0.0, cavity = 0.0;
+if (b0 + b1 > 0.0001)
+{
+    float lying = b2 < -0.5 ? 1.0 : 0.0;
+    float loB = lying > 0.5 ? -1.0 - b2 : b2;
+    float e = min(min(b0, b1), min(loB, b3));
+    edge = 1.0 - smoothstep(0.0, 0.015, e);
+    cavity = (1.0 - smoothstep(0.0, 0.03, e)) * 0.25 * lying;
+    float lip = (1.0 - lying) * (1.0 - smoothstep(0.0, 0.12, b0));
+    float pool = (lying > 0.5 && upN > 0.7) ? 0.25 + 0.5 * (1.0 - smoothstep(0.0, 0.12, e)) : 0.0;
+    low = max(lip, pool);
+}
+low = max(low, (1.0 - smoothstep(0.35, 1.2, D.y)) * 0.35);
+// Where the rules have rust, the recipe cuts down to it: bloom as water lying, scale deeper still.
+low = max(low, max(bloom * 0.8, thick));
+edge = max(edge, thick * 0.6);
+// Dents: the hollow, the paint chipped round it and cracked open along its crease (rust.hlsl).
+float c0 = R.ChipAt(P, Dent0, ChipA.x, 0.5), c1 = R.ChipAt(P, Dent1, ChipA.y, 0.5);
+float c2 = R.ChipAt(P, Dent2, ChipA.z, 0.5), c3 = R.ChipAt(P, Dent3, ChipA.w, 0.5);
+float2 k0 = R.CreaseAt(P, CreaseA0, CreaseK0, CreaseB0, ChipA.x, 0.5);
+float2 k1 = R.CreaseAt(P, CreaseA1, CreaseK1, CreaseB1, ChipA.y, 0.5);
+float2 k2 = R.CreaseAt(P, CreaseA2, CreaseK2, CreaseB2, ChipA.z, 0.5);
+float2 k3 = R.CreaseAt(P, CreaseA3, CreaseK3, CreaseB3, ChipA.w, 0.5);
+float chip = max(max(max(c0, c1), max(c2, c3)), max(max(k0.x, k1.x), max(k2.x, k3.x)));
+float dent = max(max(V.DentIn(P, Dent0), V.DentIn(P, Dent1)), max(V.DentIn(P, Dent2), V.DentIn(P, Dent3)));
+edge = max(edge, chip);
+// How old it is on the library's scale (Docs/Surfaces.md: New 0, Rough runner 0.35, Non starter 0.6,
+// Wreck 0.9) from the part's age as its rust shows it (Sim/Condition Starting: rust = age * 0.6; the board's
+// ages New 0, Rough 0.6, Won't run 0.85, Wreck 0.97, Data/Shop/prices.json). Once blasted its rust is gone
+// but a part that had rusted through stays old underneath (pitted where the rust was).
+float a = saturate(Rust / 0.6);
+float cond = a < 0.6 ? a * (0.35 / 0.6) : (a < 0.85 ? 0.35 + (a - 0.6) * (0.25 / 0.25) : 0.6 + (a - 0.85) * (0.3 / 0.12));
+cond = min(max(cond, HoleCut > 0.0 ? 0.9 : 0.0), 0.95);
+if (Mode < 0.5) return float4(saturate(edge), saturate(cavity), saturate(low), saturate(dent));
+if (Mode < 1.5) return float4(bareHere, primedHere, paintedHere, cond);
+return float4(solid, putty, 0.0, 0.0);
+"""
+
+# Body filler over the library's look where a hole has been filled (as M_DIVehiclePaint).
+VSURF_PUTTY_HLSL = """
+float3 col = lerp(Look.rgb, float3(0.42, 0.40, 0.34), Putty);
+float rough = lerp(Look.a, lerp(0.95, 0.7, Sanded), Putty);
+return float4(col, rough);
+"""
+
+
+def vehicle_surface_material():
+    """M_DIVehicleSurface (see above). Needs Tools/surfaces/ue_build_surfaces.py run first (its textures)."""
+    import json
+    with open(os.path.join(PROJECT, "Data", "Surfaces", "library.json")) as f:
+        lib = json.load(f)
+
+    def libtex(name):
+        t = unreal.load_asset("%s/%s" % (SURF_LIB_DIR, name))
+        if not t:
+            raise RuntimeError("no %s/%s: run Tools/surfaces/ue_build_surfaces.py first" % (SURF_LIB_DIR, name))
+        return t
+
+    m = new_material("M_DIVehicleSurface")
+    try_set(m, "used_with_static_lighting", True)
+    try_set(m, "used_with_nanite", True)
+    try_set(m, "tangent_space_normal", False)
+
+    def num(name, x, y, v):
+        return expr(m, unreal.MaterialExpressionScalarParameter, x, y, parameter_name=name, default_value=v)
+
+    def vec(name, x, y, rgba):
+        return expr(m, unreal.MaterialExpressionVectorParameter, x, y, parameter_name=name,
+                    default_value=unreal.LinearColor(*rgba))
+
+    none = mask_default_texture()
+
+    def tex(name, x, y):
+        t = expr(m, unreal.MaterialExpressionTextureObjectParameter, x, y, parameter_name=name)
+        if none:
+            try_set(t, "texture", none)
+        st = enum("MaterialSamplerType", "SAMPLERTYPE_LINEAR_COLOR")
+        if st is not None:
+            try_set(t, "sampler_type", st)
+        return t
+
+    def sample(name, t, uv, kind, x, y):
+        st = {"color": "SAMPLERTYPE_COLOR", "normal": "SAMPLERTYPE_NORMAL"}.get(kind, "SAMPLERTYPE_LINEAR_COLOR")
+        e = expr(m, unreal.MaterialExpressionTextureSampleParameter2D, x, y, parameter_name=name,
+                 sampler_type=getattr(unreal.MaterialSamplerType, st),
+                 sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+        try_set(e, "texture", t)
+        mel.connect_material_expressions(uv, "", e, "UVs")
+        return e
+
+    def uv0(scale, x, y):
+        tc = expr(m, unreal.MaterialExpressionTextureCoordinate, x, y, coordinate_index=0)
+        mul = expr(m, unreal.MaterialExpressionMultiply, x + 150, y, const_b=scale)
+        mel.connect_material_expressions(tc, "", mul, "A")
+        return mul
+
+    pos = expr(m, unreal.MaterialExpressionLocalPosition, -3400, -600)
+    nloc = expr(m, unreal.MaterialExpressionTransform, -3400, -720)
+    try_set(nloc, "transform_source_type", enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_WORLD"))
+    try_set(nloc, "transform_type", enum("MaterialVectorCoordTransform", "TRANSFORM_LOCAL"))
+    mel.connect_material_expressions(expr(m, unreal.MaterialExpressionVertexNormalWS, -3600, -720), "", nloc, "")
+    wet = wet_nodes.Wet(m, -2200, -2400)
+    color = vec("Color", -3400, -480, (0.3, 0.32, 0.25, 1))
+    primer = vec("PrimerColor", -3400, -360, (0.45, 0.46, 0.45, 1))
+    # (Every parameter M_DIVehiclePaint has, so the game sets this one the same way.)
+    game = [
+        ("P", pos, ""), ("Nl", nloc, ""),
+        ("Rust", num("Rust", -3400, -240, 0.0), ""), ("Bare", num("Bare", -3400, -140, 0.0), ""),
+        ("Primed", num("Primed", -3400, -40, 0.0), ""),
+        ("WorkMask", tex("WorkMask", -3700, 60), ""), ("WorkOrigin", vec("WorkOrigin", -3700, 210, (0, 0, 0, 0)), ""),
+        ("WorkDims", vec("WorkDims", -3700, 310, (1, 1, 1, 1)), "RGBA"), ("WorkAtlas", vec("WorkAtlas", -3700, 410, (1, 1, 0, 0)), ""),
+        ("WorkVoxel", num("WorkVoxel", -3700, 510, 3.0), ""), ("WorkOn", num("WorkOn", -3700, 610, 0.0), ""),
+        ("FineMask", tex("FineMask", -3900, 60), ""), ("FineOn", num("FineOn", -3900, 210, 0.0), ""),
+        ("UV3", expr(m, unreal.MaterialExpressionTextureCoordinate, -3900, 310, coordinate_index=3), ""),
+    ] + condition_inputs(m, num)
+    # (Parameters the game sets that this look takes from the library instead: kept so nothing warns.)
+    for k, (name, v) in enumerate((("Metallic", 0.0), ("Roughness", 0.7), ("Grime", 0.0), ("Patchy", 0.0),
+                                   ("PaintRough", 0.2), ("PaintMetal", 0.0))):
+        num(name, -4200, -600 + k * 100, v)
+    vec("PaintColor", -4200, 0, (0.6, 0.1, 0.1, 1))
+    vec("BareColor", -4200, 100, (0.55, 0.55, 0.56, 1))
+    outs = []
+    for mode in range(3):
+        k = expr(m, unreal.MaterialExpressionConstant, -3000, 2000 + mode * 100, r=float(mode))
+        outs.append(custom(m, -2800, 1200 + mode * 400, RUST_HLSL + VSURF_GAME_HLSL, game + [("Mode", k, "")]))
+    wear, work4, rest = outs
+
+    # The library's sets, each at its own tile (UV0 is in metres). (A sample's first pin is its RGB: the
+    # four-channel ones go in by their RGBA pin.)
+    ins = []
+    hs = []
+    y = -2400
+    for short, name in SURF_AGE_SETS:
+        meta = lib["sets"][name]
+        uv = uv0(100.0 / meta["tile_cm"], -2400, y)
+        ins += [(short + "c", mask(m, -1900, y, sample("T_%s_C" % name, libtex("T_%s_C" % name), uv, "color", -2100, y), True, True, True, False), ""),
+                (short + "a", sample("T_%s_ARMH" % name, libtex("T_%s_ARMH" % name), uv, "data", -2100, y + 160), "RGBA"),
+                (short + ("N" if short == "PO" else "n"),
+                 mask(m, -1900, y + 320, sample("T_%s_N" % name, libtex("T_%s_N" % name), uv, "normal", -2100, y + 320), True, True, True, False), "")]
+        hs += meta["height_mm"]
+        y += 500
+    hs += [0.0, 0.0]
+    for i in range(4):
+        ins.append(("Hs%d" % i, expr(m, unreal.MaterialExpressionConstant4Vector, -1900, 2400 + i * 80,
+                                      constant=unreal.LinearColor(*hs[i * 4:i * 4 + 4])), ""))
+    ins.append(("Hs4", expr(m, unreal.MaterialExpressionConstant2Vector, -1900, 2720, r=hs[16], g=hs[17]), ""))
+    mw = uv0(100.0 / lib["masks"]["masks_wear"]["tile_cm"], -2400, 3000)
+    ma = uv0(100.0 / lib["masks"]["masks_age"]["tile_cm"], -2400, 3150)
+    ins += [("MW", sample("T_masks_wear_M", libtex("T_masks_wear_M"), mw, "data", -2100, 3000), "RGBA"),
+            ("MA", sample("T_masks_age_M", libtex("T_masks_age_M"), ma, "data", -2100, 3150), "RGBA"),
+            ("Wear", wear, ""),
+            ("Cond", mask(m, -2400, 3300, work4, False, False, False, True), ""),
+            ("Paint", mask(m, -2400, 3400, color, True, True, True, False), ""),
+            ("Primer", mask(m, -2400, 3500, primer, True, True, True, False), ""),
+            ("Work", work4, ""),
+            ("UV", expr(m, unreal.MaterialExpressionTextureCoordinate, -2400, 3600, coordinate_index=0), ""),
+            ("Relief", num("Relief", -2400, 3700, 1.0), "")]
+    with open(os.path.join(PROJECT, "Tools", "surfaces", "age.hlsl"), encoding="utf-8") as f:
+        age = f.read()
+    looks = []
+    for mode in range(3):
+        code = age.replace("UV, Relief, Mode);", "UV, Relief, %d);" % mode)
+        if code == age:
+            raise RuntimeError("age.hlsl's last line changed: can't set its Mode")
+        looks.append(custom(m, -1400, mode * 500, code, ins))
+    look, bent, aorest = looks
+    look = custom(m, -1100, 0, VSURF_PUTTY_HLSL,
+                  [("Look", look, ""), ("Putty", mask(m, -1300, 200, rest, False, True, False, False), ""),
+                   ("Sanded", dict((n, e) for n, e, _ in game)["Sanded"], "")])
+    # Holes: the rules' rust-through only (what the welder finds).
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
+    try_set(m, "opacity_mask_clip_value", 0.5)
+    mel.connect_material_property(mask(m, -400, 1200, rest, True, False, False, False), "", M.MP_OPACITY_MASK)
+    mel.connect_material_property(mask(m, -400, 1300, aorest, False, True, False, False), "", M.MP_AMBIENT_OCCLUSION)
+    # Then the water, mud and oil's marks over it, as on every truck material.
+    look, metal = wet.apply(look, mask(m, -900, 600, bent, False, False, False, True), wet_nodes.POROUS["Paint"])
+    look, metal = oil_nodes.apply(m, -700, 2400, look, metal)
+    mel.connect_material_property(mask(m, -400, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
+    mel.connect_material_property(mask(m, -400, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
+    mel.connect_material_property(metal, "", M.MP_METALLIC)
+    # The library's normal (tangent space, UV0's frame) into the part's frame for the mud's relief, then the world.
+    nt = expr(m, unreal.MaterialExpressionTransform, -900, 800)
+    try_set(nt, "transform_source_type", enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_TANGENT"))
+    try_set(nt, "transform_type", enum("MaterialVectorCoordTransform", "TRANSFORM_LOCAL"))
+    mel.connect_material_expressions(mask(m, -1100, 800, bent, True, True, True, False), "", nt, "")
+    nw = expr(m, unreal.MaterialExpressionTransform, -200, 800)
+    try_set(nw, "transform_source_type", enum("MaterialVectorCoordTransformSource", "TRANSFORMSOURCE_LOCAL"))
+    try_set(nw, "transform_type", enum("MaterialVectorCoordTransform", "TRANSFORM_WORLD"))
+    mel.connect_material_expressions(wet.bend(nt), "", nw, "")
+    mel.connect_material_property(nw, "", M.MP_NORMAL)
+    finish(m)
+    if not compiles(m):
+        # (The game falls back to M_DIVehiclePaint when there is none, rather than draw the default checker.)
+        unreal.EditorAssetLibrary.delete_asset(m.get_path_name().split(".")[0])
+        raise RuntimeError("M_DIVehicleSurface doesn't compile: deleted, the rebuilt trucks wear M_DIVehiclePaint")
+    return m
+
+
 # --- part collision -------------------------------------------------------------------------------
 
 # --- M_WorkBrush: the fine mask's brush (Workshop/DIWorkPaint, Sim/Workshop/FinePaint) ----------------------
@@ -1086,7 +1361,7 @@ def fit_glow_material():
 
 
 def build():
-    for name, fn in (("paint", paint_material), ("work brush", brush_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut),
+    for name, fn in (("paint", paint_material), ("surface (rebuilt trucks)", vehicle_surface_material), ("work brush", brush_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut),
                      ("bolts", bolts), ("fit glow", fit_glow_material)):
         try:
             fn()
