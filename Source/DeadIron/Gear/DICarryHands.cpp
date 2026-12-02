@@ -119,7 +119,10 @@ void UDICarryHands::Local()
 	const int32 Wheel = FDICarryPlace::Wheel(PC);
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
 	const bool bDropJust = FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop);
-	const bool bClickFree = bWorkJust && !(K && K->WorkPressTaken());
+	// (Not the click that took it a moment ago: a press can read as just pressed on two frames, and the second
+	// let a pushed piece go again at once: 0.11.0 build 23's gear:push.)
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	const bool bClickFree = bWorkJust && !(K && K->WorkPressTaken()) && Now - TookAt > 0.25;
 
 	// A thing of the kit in your hands (a jerry can, the hoist's remote...): the square, and the put-down.
 	if (K && K->Carrying())
@@ -265,6 +268,7 @@ void UDICarryHands::Local()
 	if (bClickFree && bFree && !bLyingDown)
 	{
 		if (K) K->TakeWorkPress(Claim);
+		TookAt = Now;
 		ServerTake(A);
 	}
 }
