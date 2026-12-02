@@ -198,6 +198,15 @@ void ADIPlugTest::Tick(float DeltaSeconds)
 	case 2:   // screwout: the torque wrench at plug 1
 	{
 		if (!Td || !Sim) return Fail(TEXT("screwout"), TEXT("the Scout is gone"));
+		// Her plug lead comes off the plug first (stage D3 drew the leads: each sits on its plug, so the plug
+		// is in its way until it's pulled off, as on a real engine).
+		if (!Lead.IsValid() && !Td->IsGone(TEXT("lead1")))
+		{
+			ADILoosePart* L = nullptr;
+			const FString LeadWhy = Td->HostTakeOff(TEXT("lead1"), false, L);
+			if (!LeadWhy.IsEmpty() || !L) return Fail(TEXT("screwout"), TEXT("plug 1's lead wouldn't come off: ") + LeadWhy);
+			Lead = L;
+		}
 		const FString Why = Td->HostTurnBolt(Hole, 0, true, DeadIronWorkshop::ETool::Spanner);
 		if (!Why.IsEmpty()) return Fail(TEXT("screwout"), Why);
 		if (!Sim->IsLoosened("plug1")) return Fail(TEXT("screwout"), TEXT("screwed out, but the sim doesn't know (TruckState.Loosened)"));
@@ -264,6 +273,14 @@ void ADIPlugTest::Tick(float DeltaSeconds)
 			const std::string Id = "plug" + std::to_string(c);
 			if (Sim->IsGone(Id.c_str()) || Sim->FaultIn(Id.c_str(), "fouled") > 0) return Fail(TEXT("screwdown"), FString::Printf(TEXT("plug %d out or fouled"), c));
 		}
+		// And her lead back on the new plug.
+		if (ADILoosePart* L = Lead.Get())
+		{
+			const FString LeadWhy = Td->HostFit(L, TEXT("lead1"));
+			if (!LeadWhy.IsEmpty()) return Fail(TEXT("screwdown"), TEXT("plug 1's lead wouldn't go back on: ") + LeadWhy);
+			Lead.Reset();
+		}
+		if (Td->IsGone(TEXT("lead1"))) return Fail(TEXT("screwdown"), TEXT("plug 1's lead isn't back on"));
 		Pass(TEXT("screwdown"));
 		Next();
 		return;
