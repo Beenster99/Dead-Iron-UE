@@ -1364,6 +1364,12 @@ def fit_glow_material():
 
 
 def build():
+    # (The shader compiler's own errors in the log, not only "Failed to compile Material": build 24.)
+    for cmd in ("r.ShaderDevelopmentMode 1",):
+        try:
+            unreal.SystemLibrary.execute_console_command(None, cmd)
+        except Exception:
+            pass
     for name, fn in (("paint", paint_material), ("surface (rebuilt trucks)", vehicle_surface_material), ("work brush", brush_material), ("spray coat", coat_material), ("part collision", part_collision), ("sounds", sounds), ("wheel nut", wheel_nut),
                      ("bolts", bolts), ("fit glow", fit_glow_material)):
         try:

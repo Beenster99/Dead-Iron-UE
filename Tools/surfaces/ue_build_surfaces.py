@@ -220,7 +220,9 @@ def finish(m):
     except Exception:
         ok = True
     if not ok:
-        raise RuntimeError("%s doesn't compile (see LogMaterial / LogShaderCompilers above)" % m.get_name())
+        # (Logged, not raised: the textures and the set instances still matter to the game, M_DIVehicleSurface
+        # is built from them by the workshop builder.)
+        unreal.log_error("[DeadIron] surfaces: %s doesn't compile (see LogMaterial / LogShaderCompilers above)" % m.get_name())
 
 
 def surface_material(lib, tex):
@@ -351,7 +353,19 @@ def test_panel(looks):
     return mesh
 
 
+def shader_errors_shown():
+    """A material that doesn't compile prints only "Failed to compile Material ... Default Material will be
+    used" in a commandlet (build 24): with the shader development mode on, the compiler's own errors (file,
+    line, what) go to the log too."""
+    for cmd in ("r.ShaderDevelopmentMode 1", "r.ShaderCompiler.EmitWarningsOnLoad 1"):
+        try:
+            unreal.SystemLibrary.execute_console_command(None, cmd)
+        except Exception:
+            pass
+
+
 def main():
+    shader_errors_shown()
     with open(os.path.join(DATA, "library.json")) as f:
         lib = json.load(f)
     if not eal.does_directory_exist(DIR):
