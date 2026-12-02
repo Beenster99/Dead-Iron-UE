@@ -77,14 +77,29 @@ void UDIMudSubsystem::CleanTruck(const ADITruck* Truck)
 		if (It.Key.Get() == Truck && It.Value.Body) It.Value.Body->Coat.Clear();
 }
 
-double UDIMudSubsystem::ScrubAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal, double RadiusM, double Keep)
+double UDIMudSubsystem::ScrubAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal, double RadiusM, double Keep, double* BandMudM2)
 {
+	if (BandMudM2) *BandMudM2 = 0.0;
 	for (auto& It : Trucks)
 		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
 		{
 			FMudBody& B = *It.Value.Body;
 			It.Value.ScrubClock = Clock;
-			return B.Coat.Scrub(B.ToLocal(DITruckFrame::FromUnreal(WorldAt)), B.DirToLocal(DirFromUnreal(WorldNormal)), RadiusM, Keep);
+			const V3 At = B.ToLocal(DITruckFrame::FromUnreal(WorldAt));
+			double Area = 0.0;
+			const double Took = B.Coat.Scrub(At, B.DirToLocal(DirFromUnreal(WorldNormal)), RadiusM, Keep, &Area);
+			// (How muddy her band is there: what the washed area had on it.)
+			if (BandMudM2)
+				if (UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this))
+				{
+					FBodyWet Now;
+					if (Wet->BodyOf(Truck, Now))
+					{
+						const int32 Band = FMath::Clamp(int32(At.y / BodyWetConfig().Band), 0, WetBands - 1);
+						*BandMudM2 = Area * FMath::Max(0.0, Now.Dirt[size_t(Band)]);
+					}
+				}
+			return Took;
 		}
 	return 0.0;
 }
@@ -105,6 +120,18 @@ bool UDIMudSubsystem::Daub(const ADITruck* Truck, const FVector& WorldAt, const 
 			return true;
 		}
 	return false;
+}
+
+double UDIMudSubsystem::WashedAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal) const
+{
+	for (const auto& It : Trucks)
+		if (It.Key.Get() == Truck && It.Value.Body && !It.Value.Body->Shape.Empty())
+		{
+			const FMudBody& B = *It.Value.Body;
+			const V3 N = B.DirToLocal(DirFromUnreal(WorldNormal));
+			return B.Coat.WashedAt(DeadIronSim::MudCoatLayout::FaceOf(N), B.ToLocal(DITruckFrame::FromUnreal(WorldAt)));
+		}
+	return -1.0;
 }
 
 double UDIMudSubsystem::ThickAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal) const
@@ -350,6 +377,8 @@ void UDIMudSubsystem::Wash(ADITruck* Truck, FTruckMud& M)
 		const double Was = M.LastDirt[I], Is = Now.Dirt[size_t(I)];
 		M.LastDirt[I] = Is;
 		const double Drop = Was - Is;
+		// (Muddier again, out in the mud: what the pressure washer washed in that band is covered again.)
+		if (Drop < -0.02) M.Body->Coat.Unwash(I == 0 ? -100.0 : I * C.Band, I == WetBands - 1 ? 100.0 : (I + 1) * C.Band);
 		if (Drop <= 0.002) continue;
 		const double Keep = FMath::Clamp(1.0 - Drop / FMath::Max(Was, 0.15), 0.0, 1.0);
 		const double From = I * C.Band, To = I == WetBands - 1 ? 100.0 : (I + 1) * C.Band;

@@ -111,6 +111,7 @@ struct FScene
 	float4 Lo, Hi;
 	double CoatThick = 0, CoatWet = 0, CoatLump = 0;
 	double Wet = 0;
+	double Washed = 0;   // the coat's A: her band mud washed off by the pressure washer (everywhere, here)
 };
 
 struct FPixel
@@ -126,12 +127,26 @@ struct FPixel
 double CoatAt(const FScene& S, double Y, double Z)
 {
 	if (S.CoatThick <= 0) return 0;
-	const double Blobs[][3] = {{130, 55, 9}, {150, 38, 6}, {210, 70, 11}, {300, 50, 7}, {118, 80, 5}, {250, 30, 8}};
-	double T = 0;
-	for (const auto& B : Blobs)
+	// Globs struck behind and round each arch and along her sills, as the coat's atlas holds them after a
+	// bog: small, many, scattered (a fixed scatter, so the pictures stay the same run to run).
+	struct FBlob { double Y, Z, R; };
+	static std::vector<FBlob> Blobs;
+	if (Blobs.empty())
 	{
-		const double D2 = ((Y - B[0]) * (Y - B[0]) + (Z - B[1]) * (Z - B[1])) / (B[2] * B[2]);
-		T += std::exp(-D2) * S.CoatThick;
+		uint32_t Seed = 12345;
+		auto Rnd = [&Seed]() { Seed = Seed * 1664525u + 1013904223u; return double(Seed >> 8) / double(1u << 24); };
+		for (int K = 0; K < 140; ++K)
+		{
+			const double Hub = K % 2 ? FrontY : RearY;
+			const double Ang = -0.6 + 2.2 * Rnd(), Rr = Rad * (1.05 + 1.6 * Rnd() * Rnd());
+			Blobs.push_back({Hub + Rr * std::cos(Ang), HubZ + Rr * std::sin(Ang), 0.8 + 2.6 * Rnd() * Rnd()});
+		}
+	}
+	double T = 0;
+	for (const FBlob& B : Blobs)
+	{
+		const double D2 = ((Y - B.Y) * (Y - B.Y) + (Z - B.Z) * (Z - B.Z)) / (B.R * B.R);
+		if (D2 < 9) T += std::exp(-D2) * S.CoatThick;
 	}
 	return std::min(1.0, T);
 }
@@ -155,7 +170,7 @@ std::vector<FPixel> RenderSide(const FScene& S, double Px = PxCm)
 			const double Y = (Xp + 0.5) * Px, Z = 170 - (Yp + 0.5) * Px;
 			const float3 P(-Wid / 2, Y, Z);
 			const double Ct = CoatAt(S, Y, Z);
-			const float4 Coat(Ct, S.CoatWet, S.CoatLump, Ct > 0 ? 1 : 0);
+			const float4 Coat(Ct, S.CoatWet, S.CoatLump, float(S.Washed));
 			FPixel& O = Out[size_t(Yp) * Wp + Xp];
 			O.Mud = MudLook(P, N, N, Plane, Cx, Cy, S.Lo, S.Hi, Coat, 1, float(S.Wet), 0, Arch, Box, 0);
 			const float4 B = MudLook(P, N, N, Plane, Cx, Cy, S.Lo, S.Hi, Coat, 1, float(S.Wet), 0, Arch, Box, 1);
@@ -335,7 +350,50 @@ void Muddy()
 	const double EdgeWidth = Edge ? double(Between) / Edge : 99;
 	std::printf("       %d px covered, %d px of edge, %d in between: an edge %.2f px (%.2f cm) wide\n", Covered, Edge, Between, EdgeWidth,
 		EdgeWidth * PxCm);
-	SIMTEST_CHECK(Covered > W * H / 20, "plenty of mud on her low down");
+	// No band (0.9, the person: "no more sludge band"): between the wheels no height is covered all along,
+	// it thins upward, and the arches carry far more than mid-door at the same height.
+	{
+		double WorstRow = 0, Low = 0, High = 0;
+		int NLow = 0, NHigh = 0;
+		for (int Y = 0; Y < H; ++Y)
+		{
+			const double Z = 170 - (Y + 0.5) * PxCm;
+			if (Z < 12 || Z > 90) continue;
+			int Got = 0, All = 0;
+			for (int X = int(170 / PxCm); X < int(270 / PxCm); ++X)
+			{
+				++All;
+				Got += Fresh[size_t(Y) * W + X].Mud.x >= 0.5;
+			}
+			const double Share = double(Got) / All;
+			WorstRow = std::max(WorstRow, Share);
+			if (Z < 25) { Low += Share; ++NLow; }
+			if (Z > 50) { High += Share; ++NHigh; }
+		}
+		Low /= std::max(1, NLow);
+		High /= std::max(1, NHigh);
+		int ArchGot = 0, ArchAll = 0;
+		for (int Y = 0; Y < H; ++Y)
+			for (int X = 0; X < W; ++X)
+			{
+				const FPixel& P = Fresh[size_t(Y) * W + X];
+				for (double Hx : {FrontY, RearY})
+				{
+					const double Dx = P.Along - Hx, Dz = P.Height - HubZ, R = std::hypot(Dx, Dz) / Rad;
+					if (R > 1.0 && R < 1.3 && Dx > 0 && Dz < Rad * 0.6)
+					{
+						++ArchAll;
+						ArchGot += P.Mud.x >= 0.5;
+					}
+				}
+			}
+		const double Arch = ArchAll ? double(ArchGot) / ArchAll : 0;
+		std::printf("       no band: mid-door the most covered row (12-90 cm up) is %.0f%% covered; 12-25 cm %.0f%%, 50-90 cm %.0f%%; "
+			"behind the arches' lips %.0f%%\n", 100 * WorstRow, 100 * Low, 100 * High, 100 * Arch);
+		SIMTEST_CHECK(WorstRow < 0.6, "no band: between the wheels no height is covered all along");
+		SIMTEST_CHECK(Low > 1.5 * High + 0.01, "it thins up her panels");
+		SIMTEST_CHECK(Arch > 0.5 && Arch > 2 * WorstRow, "packed round the arches, behind the wheels, far more than mid-door");
+	}
 	SIMTEST_CHECK(EdgeWidth < 2.0, "the mud's edges are crisp (under 2 px, half a cm, from paint to mud)");
 
 	// Flicks: small pieces standing on their own between 20 and 130 cm up (the band mud's solid part is
@@ -424,7 +482,10 @@ void Muddy()
 	SIMTEST_CHECK(Lum(Fresh) < 0.7 * Lum(Dry), "wet mud is darker than dry");
 
 	// Far off (3 cm a pixel), no shimmering drops: flicks become a faint, even tint.
-	const std::vector<FPixel> Far = RenderSide(Bog(0.9), 3.0);
+	// (Without the coat: the coat's atlas is the flung mud's own and drawn as it lies; this is the look's detail.)
+	FScene FarS = Bog(0.9);
+	FarS.CoatThick = 0;
+	const std::vector<FPixel> Far = RenderSide(FarS, 3.0);
 	const int Wf = int(Len / 3.0), Hf = int(170 / 3.0);
 	Save("side_far", Far, Wf, Hf, 3.0);
 	int Speckle = 0;
@@ -475,6 +536,45 @@ void Wheels()
 }
 } // namespace
 
+// The pressure washer: where the coat's A says her band mud is washed off, it is gone (0.8.0 / 0.9.0: the jet on
+// her body took nothing off it, as her band mud is drawn from her bands and nothing else).
+void Washed()
+{
+	SIMTEST_SECTION("Washed by the pressure washer: her band mud gone where the coat's A says");
+	FScene S;
+	S.Lo = float4(1.0, 0.85, 0.45, 0.15);
+	S.Hi = float4(0.02, 0, 0, 0);
+	auto Share = [](const std::vector<FPixel>& Px, int Wp, double Pxcm) {
+		int All = 0, Got = 0;
+		(void)Pxcm;
+		// (Where her mud lies thickest: the arches' lips behind her wheels. There is no band mid-door.)
+		for (int Y = 0; Y < int(Px.size()) / Wp; ++Y)
+			for (int X = 0; X < Wp; ++X)
+			{
+				const FPixel& P = Px[size_t(Y) * Wp + X];
+				bool Lip = false;
+				for (const double Hx : {FrontY, RearY})
+				{
+					const double Dx = P.Along - Hx, Dz = P.Height - HubZ, R = std::hypot(Dx, Dz) / Rad;
+					Lip = Lip || (R > 1.0 && R < 1.3 && Dx > 0 && Dz < Rad * 0.6);
+				}
+				if (!Lip) continue;
+				++All;
+				Got += P.Mud.x >= 0.5;
+			}
+		return All ? double(Got) / All : 0.0;
+	};
+	const double Was = Share(RenderSide(S, 1.0), int(Len), 1.0);
+	S.Washed = 1.0;
+	const double Now = Share(RenderSide(S, 1.0), int(Len), 1.0);
+	std::printf("  band mud on the arches' lips: %.0f%% covered, washed %.0f%%\n", Was * 100, Now * 100);
+	SIMTEST_CHECK(Was > 0.5, "her band mud packs the arches' lips");
+	SIMTEST_CHECK(Now < 0.05, "washed there, it's gone");
+	S.Washed = 0.5;
+	const double Half = Share(RenderSide(S, 1.0), int(Len), 1.0);
+	SIMTEST_CHECK(Half < Was, "half washed, less of it");
+}
+
 int main()
 {
 	std::error_code Ec;
@@ -482,5 +582,6 @@ int main()
 	Clean();
 	Muddy();
 	Wheels();
+	Washed();
 	return SimTest::Finish("mud_look_test");
 }

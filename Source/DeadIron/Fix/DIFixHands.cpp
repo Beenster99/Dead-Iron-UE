@@ -1,4 +1,6 @@
 #include "Fix/DIFixHands.h"
+
+#include "Sim/Fix/Dipstick.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
 // (Each key slot, or the action's controller button by Dead Iron's LB rules: Game/DIKeys, Docs/Controller.md.)
@@ -375,10 +377,23 @@ void UDIFixHands::LookAlong()
 			if (!Wants(Tool, Carried, V, P)) continue;
 			FVector At;
 			if (!F->PointAt(P, At)) continue;
-			const float T = float(FVector::DotProduct(At - Eye, Dir));
-			if (T <= 0.f || T > Reach || T >= AimDist) continue;
-			const float Off = float(FVector::Dist(Eye + Dir * T, At));
-			if (Off > RadiusOf(P) + 0.02f * T) continue;
+			float T = float(FVector::DotProduct(At - Eye, Dir));
+			if (P == EDIServicePoint::Dipstick && V.bDipstick)
+			{
+				// Drawn out, the stick itself is what's looked at to put it back: its tube, blade or ring (0.9.0:
+				// "They do not go back in").
+				auto ToV = [](const FVector& X) { return DeadIronSim::V3(X.X, X.Y, X.Z); };
+				double Along = 0.0;
+				if (!DeadIronFix::AimsAt(ToV(Eye), ToV(Dir), ToV(At), ToV(F->GetOwner()->GetActorUpVector()), 1.0, RadiusOf(P), 2.0, Along)) continue;
+				T = float(Along);
+				if (T > Reach || T >= AimDist) continue;
+			}
+			else
+			{
+				if (T <= 0.f || T > Reach || T >= AimDist) continue;
+				const float Off = float(FVector::Dist(Eye + Dir * T, At));
+				if (Off > RadiusOf(P) + 0.02f * T) continue;
+			}
 			AimFix = F;
 			AimPoint = P;
 			AimDist = T;

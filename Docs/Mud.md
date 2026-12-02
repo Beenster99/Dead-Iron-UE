@@ -108,7 +108,7 @@ flung mud but no coat) is written straight from the coat's changed rectangle (`R
 **The materials**: `Tools/mud/coat.hlsl` turns those, the pixel's local place and normal into the atlas
 uv (face by the normal's largest axis in her frame, layer by depth); `Tools/mud/mud_nodes.py` makes its
 nodes and the `MudCoat` texture sample, called from `Tools/wet/wet_nodes.py`, so every truck material that
-has the wet marks has the coat; `wet.hlsl`'s APPLY draws it over the band mud: ragged clumpy edges by
+has the wet marks has the coat; `wet.hlsl`'s APPLY draws it with the body mud: ragged clumpy edges by
 noise (more for globs), pale thin film to dark caked lumps, slick and darker while wet. One surface, no
 decals: nothing to z-fight.
 
@@ -117,9 +117,17 @@ decals: nothing to z-fight.
 0.7.1's mud was a soft brown blur (a low-frequency blotch faded in over centimetres). The look is now one
 custom node, `MUD`, made by `mud_nodes.Look` for every truck material (through `Tools/wet/wet_nodes.py`):
 
-- **Band mud** (from her replicated dirt bands): a domain-warped noise against the band's dirt, cut with a
-  crisp edge (a few mm, widening only with the pixel's footprint so it never aliases), thicker toward the
-  middle of a patch.
+- **Body mud** (0.9; until 0.8 a "band" up to a level line, which the person called a silly sludge band).
+  How much she carries at a height still comes from her replicated dirt bands, and how muddy she is from
+  the lowest two; **where** it sits is shaped by her wheels, as in the person's photos of real trucks off a
+  muddy track: packed in and round each arch (most behind the wheel and low, least over its top, never an
+  even ring, out to 1.4 radii), thrown back low behind each wheel (over three radii), patchy along the
+  bottom of her sills (to 22 cm), and hardly anywhere else. Large patches (two octaves of domain-warped
+  noise, squared) make even the sills muddier in places than others; its edge is domain-warped noise run
+  through with streaks down the panel (runs and smears where wet mud slid), cut crisply (a few mm, widening
+  only with the pixel's footprint). On a face whose wheels aren't known (her ends, a 17th truck) it is
+  low down only, as patches. The pressure washer's washed share (the coat's A, `Docs/Washer.md`) takes it
+  and the flicks off where the jet hit.
 - **The coat** (the atlas): its thickness ragged by grain (more for globs), edged as crisply.
 - **Flicks** (as in the person's reference photos of real trucks): two kinds, both drawn from how muddy her
   lowest two bands are, mostly **behind** each wheel (the tread throws its mud up and back driving forward;
@@ -161,7 +169,9 @@ same mud from the same replicated wheels), with nothing random per frame or per 
 bodies compiled as C++ and rendered over a Scout-sized side panel (a quarter cm a pixel) and round a
 wheel, then measured: a clean or washed truck untouched; plenty of mud low down with its edge under 2 px
 (half a cm); over a hundred separate spots between 20 and 130 cm, gathered round the arches at least four
-times as thick as mid-door, at least three times as many behind the wheels as ahead of them, at least eight drawn out into streaks, lined up with the way out from the
+times as thick as mid-door, **no band** (between the wheels no height from 12 to 90 cm is covered along
+more than 60% of the door; the low part more covered than the high, by half again; the arches' lips behind
+the wheels covered over half, and twice the worst mid-door row), at least three times as many behind the wheels as ahead of them, at least eight drawn out into streaks, lined up with the way out from the
 hub (0.8 or better); the normal bent over mud (over 3 degrees on average) and not over paint; fresh mud
 wet nearly all over, drying mud wet in patches and dry in others, dry mud none wet, and wet mud darker;
 far off (3 cm a pixel) no single-pixel speckle; a wheel out of a puddle wet all round (over 97%), drying

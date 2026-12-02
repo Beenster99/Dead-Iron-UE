@@ -16,7 +16,7 @@ Soft ground sticks to your tyres, and your tyres throw it at your truck.
 
 ## Caked on the body
 
-- Where mud strikes your truck, it stays: thick round the wheel arches and mudguards, splattered along the sills and the bottom of the doors, sprayed up the back. It is dark and shiny while wet, pale and dull once dry.
+- Where mud strikes your truck, it stays: packed in and round the wheel arches and mudguards (most behind each wheel), thrown back low behind the wheels, in patches along the bottom of the sills, and spattered and streaked up the panels, thinning out as it goes up. There is no tidemark: it is patchy, as on a real truck. It is dark and shiny while wet, pale and dull once dry.
 - Mud stuck on her has a hard, ragged edge and stands proud of the paint: you can see its lumps and thickness in the light.
 - Behind each wheel (and a little in front) the tyres leave **splatter**: long thin streaks fanned out from the wheel arch, curling back as they go, and lumps of mud of every shape, each with a ragged flick running on the way it flew. Fine specks of spray sit among them.
 - Fresh mud is dark and wet. As it dries, the thin edges, the flicks and the film go pale first, while the thick middles stay dark and wet a while longer, so drying mud looks patchy.

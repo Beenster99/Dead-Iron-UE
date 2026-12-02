@@ -18,7 +18,9 @@
 //   back, new, load:N, delete:N, yes, sweep (steps every row of the page there and back), still (hovers every row: the panel must not change size), expect:cvar=<name>/<number>, debug, maxmoney, maxrep, expect:purse=<pounds>, expect:tier=<1..5>, quit,
 //   set:<row label>=<+n|-n> (steps one row; _ for a space), bind:<action id>=<key>, save, pause, resume,
 //   closehelp, map:<name>, wipe (the check's own games), wait:<s>, expect:<what>=<value> (saves, weather,
-//   timescale, clock, date, key, page, playing).
+//   timescale, clock, date, key, page, playing),
+//   makemap, bakestart (a bake with no Python, its lines fed in as bake.py's), bakefeed (more of them),
+//   bakecheck (the bars where they were drawn: nothing overlaps, nothing remade, the bars moved on), bakedone.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -54,7 +56,7 @@ public:
 	// A row of a page (Torque Shed's FRow).
 	struct FRow
 	{
-		enum class EKind : uint8 { Action, Heading, Note, Choice, Toggle, Slider, Keys, Text, Date };
+		enum class EKind : uint8 { Action, Heading, Note, Choice, Toggle, Slider, Keys, Text, Date, Bake };   // Bake: Make a Map's bars
 		EKind Kind = EKind::Action;
 		FString Label, Value, Hint, Warning, Side;
 		bool bDisabled = false, bOn = false;
@@ -123,6 +125,11 @@ private:
 	TSharedPtr<SWidget> PanelBox;          // the menu's panel (its size is checked by the "still" step)
 	static constexpr float PanelWidth = 880.f;   // fixed, so nothing in it can resize the panel
 	TArray<TSharedPtr<SWidget>> RowWidgets;
+	// Make a Map's bake bars, each by its BakeScreen name ("overall", "stage 3 bar"): the "bakecheck" step
+	// measures them where they were drawn.
+	TArray<TPair<FString, TSharedPtr<SWidget>>> BakeBoxes;
+	int32 Remade = 0;            // how many times the rows' widgets were made (a bake must not remake them)
+	FString BakeScreenCheck();   // "" if the bake screen is laid out cleanly and its bars moved on
 
 	UDISession* Session() const;
 	UWorld* World() const;
@@ -134,6 +141,7 @@ private:
 	void Refresh();              // the rows again; their widgets remade only when the page's shape changed
 	void MakeWidgets();
 	TSharedRef<SWidget> MakeRow(int32 Index);
+	TSharedRef<SWidget> MakeBakeBars();   // Make a Map while baking: the whole bake's bar and one per stage
 	void Changed();              // a setting changed: saved and put on the game
 	void Move(int32 Dir);
 	void StepRow(int32 Index, int32 Dir);

@@ -22,5 +22,5 @@ jobs:
         run: python3 Tools/shop/make_shop_sounds.py --check
       - name: The layout
         run: python3 Tools/shed/make_layout.py --check
-      - name: The roof lamps glow and light the floor as 0.7.1's did
+      - name: The roof lamps glow, light the floor as 0.7.1's did and hang clear of the hoist
         run: python3 Tools/shed/check_lamps.py

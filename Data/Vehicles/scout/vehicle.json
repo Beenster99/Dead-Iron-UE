@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 20646,
+ "triangles": 19698,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -1661,7 +1661,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 2808,
+   "triangles": 2576,
    "pivot": [
     0,
     0,
@@ -1800,7 +1800,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 2290,
+   "triangles": 1934,
    "pivot": [
     0,
     0,
@@ -1884,7 +1884,19 @@
      "metallic": 1,
      "roughness": 0.55
     }
-   ]
+   ],
+   "wholeBounds": {
+    "min": [
+     -1.027,
+     0.4,
+     -1.8395
+    ],
+    "max": [
+     1.12,
+     2.268,
+     1.9258
+    ]
+   }
   },
   {
    "id": "gearbox",
@@ -2866,7 +2878,7 @@
    "group": "part",
    "label": "Front axle",
    "file": "parts/axle0.glb",
-   "triangles": 1036,
+   "triangles": 940,
    "pivot": [
     0,
     0.4075,
@@ -2879,12 +2891,12 @@
    ],
    "bounds": {
     "min": [
-     -0.565,
+     -0.56,
      0.25,
      0.88
     ],
     "max": [
-     0.565,
+     0.56,
      0.565,
      1.2972
     ]
@@ -2984,14 +2996,26 @@
     "spring0",
     "spring1"
    ],
-   "axle": 0
+   "axle": 0,
+   "wholeBounds": {
+    "min": [
+     -0.565,
+     0.25,
+     0.88
+    ],
+    "max": [
+     0.565,
+     0.565,
+     1.2972
+    ]
+   }
   },
   {
    "id": "axle1",
    "group": "part",
    "label": "Rear axle",
    "file": "parts/axle1.glb",
-   "triangles": 812,
+   "triangles": 716,
    "pivot": [
     0,
     0.4075,
@@ -3004,12 +3028,12 @@
    ],
    "bounds": {
     "min": [
-     -0.565,
+     -0.56,
      0.25,
      -1.2972
     ],
     "max": [
-     0.565,
+     0.56,
      0.565,
      -0.88
     ]
@@ -3109,7 +3133,19 @@
     "spring2",
     "spring3"
    ],
-   "axle": 1
+   "axle": 1,
+   "wholeBounds": {
+    "min": [
+     -0.565,
+     0.25,
+     -1.2972
+    ],
+    "max": [
+     0.565,
+     0.565,
+     -0.88
+    ]
+   }
   },
   {
    "id": "fan",
@@ -3207,7 +3243,7 @@
    "group": "part",
    "label": "Front propeller shaft",
    "file": "parts/shaft0.glb",
-   "triangles": 112,
+   "triangles": 88,
    "pivot": [
     -0.16,
     0.4575,
@@ -3221,13 +3257,13 @@
    "bounds": {
     "min": [
      -0.215,
-     0.3621,
+     0.3872,
      0.1477
     ],
     "max": [
      -0.105,
      0.5529,
-     0.8823
+     0.7824
     ]
    },
    "surfaces": [
@@ -3315,14 +3351,26 @@
    "drives": [
     0,
     1
-   ]
+   ],
+   "wholeBounds": {
+    "min": [
+     -0.215,
+     0.3621,
+     0.1477
+    ],
+    "max": [
+     -0.105,
+     0.5529,
+     0.8823
+    ]
+   }
   },
   {
    "id": "shaft1",
    "group": "part",
    "label": "Rear propeller shaft",
    "file": "parts/shaft1.glb",
-   "triangles": 112,
+   "triangles": 88,
    "pivot": [
     -0.16,
     0.4575,
@@ -3336,8 +3384,8 @@
    "bounds": {
     "min": [
      -0.215,
-     0.3622,
-     -0.8827
+     0.3873,
+     -0.7971
     ],
     "max": [
      -0.105,
@@ -3430,7 +3478,19 @@
    "drives": [
     2,
     3
-   ]
+   ],
+   "wholeBounds": {
+    "min": [
+     -0.215,
+     0.3622,
+     -0.8827
+    ],
+    "max": [
+     -0.105,
+     0.5528,
+     -0.2473
+    ]
+   }
   },
   {
    "id": "spring0",
@@ -3948,7 +4008,7 @@
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 296,
+   "triangles": 176,
    "pivot": [
     0,
     0,
@@ -3968,7 +4028,7 @@
     "max": [
      0.8,
      1.267,
-     0.7551
+     0.52
     ]
    },
    "surfaces": [
@@ -3984,7 +4044,19 @@
      "metallic": 0,
      "roughness": 0.75
     }
-   ]
+   ],
+   "wholeBounds": {
+    "min": [
+     -0.8,
+     0.62,
+     -1.56
+    ],
+    "max": [
+     0.8,
+     1.267,
+     0.7551
+    ]
+   }
   },
   {
    "id": "sideL",

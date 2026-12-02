@@ -445,8 +445,15 @@ void ADIFixTest::HostRound(int32 R)
 		// 2026: "the engine oil cap and radiator cap should show a hole").
 		if (const UDIFillerLook* NL = Fix()->FillerLook())
 		{
+			// Its floor stands clear over her filler's point (her own filler's top showed through it as a flat
+			// plate in 0.9.0: Data/Fix/filler_necks.json).
+			FVector Point, Floor, Up;
+			const bool bFloor = NL->NeckFloorAt(EDIServicePoint::RadCap, Floor, Up) && Fix()->PointAt(EDIServicePoint::RadCap, Point);
+			const float Over = bFloor ? float(FVector::DotProduct(Floor - Point, Up)) : -1.f;
 			if (V.bRadCap && !NL->NeckShown(EDIServicePoint::RadCap)) Fail(Tag + TEXT(":neck-open"), TEXT("her radiator's cap is off but no open neck is drawn"));
-			else if (V.bRadCap) Pass(Tag + TEXT(":neck-open"));
+			else if (V.bRadCap && Over < 0.4f)
+				Fail(Tag + TEXT(":neck-open"), FString::Printf(TEXT("her radiator's open neck's floor is %.1f cm over its filler: her own filler's top shows in it"), Over));
+			else if (V.bRadCap) Pass(FString::Printf(TEXT("%s:neck-open (its floor %.1f cm over the filler)"), *Tag, Over));
 		}
 		// The dipstick drawn: lifted out of its tube and held up, the sump's oil on it (the person, 1 Dec 2026).
 		if (const UDIFillerLook* L = Fix()->FillerLook())
@@ -455,6 +462,11 @@ void ADIFixTest::HostRound(int32 R)
 			if (L->DipstickOut() < 0.85f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("a second after it was drawn the dipstick is only %.0f%% of the way out"), L->DipstickOut() * 100.f));
 			else if (!L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-up"), TEXT("drawn out, its blade isn't drawn"));
 			else if (FMath::Abs(L->DipstickWetCm() - Want) > 0.3f) Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("the oil on it is %.1f cm, the sump says %.1f cm"), L->DipstickWetCm(), Want));
+			else if (Want > 0.1f && !L->DipstickOilShown()) Fail(Tag + TEXT(":dipstick-up"), TEXT("its oil isn't drawn on it"));
+			else if (float Over = 0.f; !L->DipstickUpright(Over))
+				Fail(Tag + TEXT(":dipstick-up"), TEXT("drawn out, it isn't standing straight up over its tube (0.9.0: it went diagonal)"));
+			else if (Over < float(DeadIronFix::OutHeight()) * 0.85f)
+				Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("drawn out, its handle is only %.0f cm over its tube"), Over));
 			else Pass(FString::Printf(TEXT("%s:dipstick-up (%.1f cm of oil on it: %s)"), *Tag, L->DipstickWetCm(), UTF8_TO_TCHAR(DeadIronFix::MarkWords(V.OilMark))));
 		}
 		// (The cap put down, so the hands are free for the dipstick.)
@@ -468,9 +480,34 @@ void ADIFixTest::HostRound(int32 R)
 	Call(Tag + TEXT(":dipstick-home"), [this, Tag]() {
 		const UDIFillerLook* L = Fix()->FillerLook();
 		if (!L) return;
+		float Over = 0.f;
 		if (L->DipstickOut() > 0.f || L->DipstickBladeShown()) Fail(Tag + TEXT(":dipstick-home"), FString::Printf(TEXT("put back, the dipstick is still %.0f%% out"), L->DipstickOut() * 100.f));
+		else if (!L->DipstickUpright(Over) || FMath::Abs(Over) > 0.5f) Fail(Tag + TEXT(":dipstick-home"), FString::Printf(TEXT("put back, its handle isn't on its tube (%.1f cm off)"), Over));
 		else Pass(Tag + TEXT(":dipstick-home"));
 	});
+	// Drawn out and her bonnet shut on it: it goes home first (0.9.0: it stood out through the Wayfarer's shut
+	// bonnet, where it couldn't be got at to put back).
+	Call(Tag + TEXT(":dipstick-bonnet"), [this]() {
+		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, true);
+	});
+	Wait(1.f);
+	Call(Tag + TEXT(":dipstick-bonnet"), [this]() {
+		if (UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>())
+			for (const TCHAR* P : {TEXT("bonnetR"), TEXT("bonnetL"), TEXT("bonnetTop"), TEXT("lid")})
+				if (!TD->IsGone(P) && TD->IsOpen(P)) TD->HostSetOpen(P, false);
+	});
+	Wait(1.2f);
+	Call(Tag + TEXT(":dipstick-bonnet"), [this, Tag]() {
+		const FDIFixView& V = Fix()->View();
+		const UDIFillerLook* L = Fix()->FillerLook();
+		if (V.bBonnetOpen) Pass(Tag + TEXT(":dipstick-bonnet (her bonnet can't be shut here: skipped)"));
+		else if (V.bDipstick || (L && L->DipstickBladeShown())) Fail(Tag + TEXT(":dipstick-bonnet"), TEXT("her bonnet shut, her dipstick is still drawn out"));
+		else Pass(Tag + TEXT(":dipstick-bonnet"));
+		if (UDITeardownComponent* TD = TheTruck()->FindComponentByClass<UDITeardownComponent>())
+			for (const TCHAR* P : {TEXT("bonnetR"), TEXT("bonnetL"), TEXT("bonnetTop"), TEXT("lid")})
+				if (!TD->IsGone(P) && !TD->IsOpen(P)) TD->HostSetOpen(P, true);
+	});
+	Add(Tag + TEXT(":bonnet-again"), [this](float) { return Fix()->View().bBonnetOpen; }, 5.f);
 	if (R == 0) MeterOnBatteries(Tag);
 	if (R == 0)
 	{

@@ -36,9 +36,11 @@ const DeadIronFluid::Geo& CapOf(float Radius)
 	return *G;
 }
 
-UProceduralMeshComponent* Make(AActor* Owner, USceneComponent* Parent, const DeadIronFluid::Geo& G, UMaterialInterface* Material, FName Name)
+void SetGeo(UProceduralMeshComponent* M, const DeadIronFluid::Geo& G)
 {
-	if (!Owner || G.Empty()) return nullptr;
+	if (!M) return;
+	M->ClearAllMeshSections();
+	if (G.Empty()) return;
 	TArray<FVector> Pos, Nrm;
 	TArray<FVector2D> Uv;
 	TArray<FLinearColor> Col;
@@ -62,12 +64,18 @@ UProceduralMeshComponent* Make(AActor* Owner, USceneComponent* Parent, const Dea
 	}
 	Tri.Reserve(int32(G.T.size()));
 	for (const int I : G.T) Tri.Add(I);
+	M->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, Col, Tan, false);
+}
+
+UProceduralMeshComponent* Make(AActor* Owner, USceneComponent* Parent, const DeadIronFluid::Geo& G, UMaterialInterface* Material, FName Name)
+{
+	if (!Owner || G.Empty()) return nullptr;
 	UProceduralMeshComponent* M = NewObject<UProceduralMeshComponent>(Owner, Name);
 	M->SetupAttachment(Parent ? Parent : Owner->GetRootComponent());
 	M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	M->SetGenerateOverlapEvents(false);
 	M->bUseAsyncCooking = false;
-	M->CreateMeshSection_LinearColor(0, Pos, Tri, Nrm, Uv, Col, Tan, false);
+	SetGeo(M, G);
 	if (Material) M->SetMaterial(0, Material);
 	M->RegisterComponent();
 	return M;
@@ -87,6 +95,12 @@ UMaterialInterface* Master(const TCHAR* Name)
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] fluids: no /Game/Fix/%s yet (Tools/ue_build_fix.py): the cans are drawn opaque"), Name);
 	}
 	return M;
+}
+
+UMaterialInterface* Void(UObject* Outer)
+{
+	if (UMaterialInterface* M = Master(TEXT("M_Void"))) return M;
+	return Solid(Outer, FLinearColor::Black);
 }
 
 UMaterialInstanceDynamic* Solid(UObject* Outer, const FLinearColor& Colour)

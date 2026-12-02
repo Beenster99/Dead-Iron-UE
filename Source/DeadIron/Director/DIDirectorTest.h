@@ -44,6 +44,7 @@ public:
 
 private:
 	double Age = 0.0, StageAge = 0.0;
+	double SetsSince = -1.0;   // (when her CB set was first looked for: it may take a round of the director's to hang)
 	int32 Stage = 0, GuestDone = 0;
 	bool bFailed = false;
 	int32 FirstPay = 0;

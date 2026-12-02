@@ -9,9 +9,10 @@
 // hers anywhere (lost, or she was loaded with it off) is laid on the ground by her filler, and a loose
 // cap of a filler that has been capped some other way is taken away. Docs/Fix.md "Caps, cans and pouring".
 //
-// Her oil dipstick too (Sim/Fix/Dipstick, the person 1 Dec 2026): its ring sat on the tube; drawn out it
-// lifts straight up out of the tube, then turns side on and is held up toward this machine's player, the
-// sump's oil on its foot against the LOW and FULL notches, the oil's colour by its age.
+// Her oil dipstick too (Sim/Fix/Dipstick, the person 1 Dec 2026): its handle sat on the tube; drawn out it
+// lifts straight up out of the tube and stays upright over it, its flat side to this machine's player, the
+// sump's oil on its tip against the LOW and FULL marks: a wet film, see-through when fresh, black when old.
+// Put back, it goes straight down again (0.9.0).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -53,11 +54,17 @@ public:
 
 	// Where a cap sits on its filler (its underside's middle, world, cm) and her up there.
 	bool SeatOf(EDIServicePoint P, FVector& At, FVector& Up) const;
-	// Her open neck with its cap off: a metal rim round a dark bore NeckHeight cm deep (cm), standing NeckLift cm
-	// up from the cap's seat so it shows over her own surface there; and whether it's drawn (for the tests).
-	static constexpr float NeckHeight = 2.6f, NeckLift = 0.3f;
+	// Her open neck with its cap off: a metal rim round a black bore NeckHeight cm deep (cm). It stands on her
+	// own model where Data/Fix/filler_necks.json says (Tools/fix/measure_filler_necks.py): its floor clear of her
+	// filler's own top inside the bore (the Scout's radiator has a capped neck of its own there, which showed
+	// through as a flat plate in 0.9.0), square to a sloping top (the Wayfarer's oil filler, on her rocker cover).
+	// Its outside runs NeckSkirt cm down from the floor so it never floats over a lower surface (the Ranger's
+	// radiator cap stands on her grille, 2.5 cm under the point).
+	static constexpr float NeckHeight = 2.4f, NeckSkirt = 5.f;
 	static float NeckInner(float CapRadius) { return CapRadius * 0.62f; }
 	static float NeckOuter(float CapRadius) { return CapRadius * 0.76f; }
+	// Where its floor's middle is drawn (world, cm), and the way it stands (her up, or square to a sloping top).
+	bool NeckFloorAt(EDIServicePoint P, FVector& At, FVector& Up) const;
 	bool NeckShown(EDIServicePoint P) const;
 	// Whether a cap is drawn sat on her now, and whether it is screwing down (for the tests).
 	bool CapShown(EDIServicePoint P) const;
@@ -67,33 +74,39 @@ public:
 	float DipstickOut() const { return DipOut; }
 	float DipstickWetCm() const { return DipWet; }
 	bool DipstickBladeShown() const;
+	bool DipstickOilShown() const;
+	// Whether it stands straight up over its tube (never diagonal), and how high its handle's foot is over the
+	// tube's mouth (cm).
+	bool DipstickUpright(float& OverTube) const;
 
 private:
 	struct FFiller
 	{
 		EDIServicePoint Point = EDIServicePoint::None;
 		UProceduralMeshComponent* Cap = nullptr;
-		UMeshComponent* Hole = nullptr;   // the neck's bore and its floor, dark
+		UMeshComponent* Hole = nullptr;   // the neck's bore: the void (unlit black)
+		UMeshComponent* Floor = nullptr;  // its floor: the void too
 		UMeshComponent* Rim = nullptr;    // the neck's metal rim round it
 		UStaticMeshComponent* Surface = nullptr;
-		UMaterialInstanceDynamic* SurfaceLook = nullptr;
 		bool bWasOpen = false, bSeen = false;
 		double OnAt = -100.0; // when it was last seen go back on (this machine's clock)
 	};
 	FFiller Fillers[3];
-	// The dipstick: a root moved as a whole, its pieces under it (the blade, the oil on it, two notches and
-	// the ring's segments), built along the root's +z with the ring's foot at the root.
+	// The dipstick: a root moved as a whole, its pieces under it (the blade, its marks, its collar and ring,
+	// the oil on it), built along the root's +z with the ring's foot at the root.
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> DipRoot;
 	UPROPERTY(Transient)
 	TObjectPtr<UMeshComponent> DipBlade;
 	UPROPERTY(Transient)
-	TObjectPtr<UMeshComponent> DipFilm;
+	TObjectPtr<UMeshComponent> DipMarks;
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UMeshComponent>> DipBits;   // the notches, then the ring
+	TObjectPtr<UMeshComponent> DipHandle;
+	UPROPERTY(Transient)
+	TObjectPtr<UProceduralMeshComponent> DipFilm;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> DipOilLook;
-	float DipOut = 0.f, DipWet = 0.f;
+	float DipOut = 0.f, DipWet = 0.f, DipFilmCm = -1.f;
 	void BuildDipstick();
 	void DrawDipstick(const FDIFixView& V, float Dt);
 	UPROPERTY(Transient)

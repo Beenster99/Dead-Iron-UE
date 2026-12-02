@@ -40,6 +40,11 @@ struct FDIWorks
 	// radiator's drain tap), and whether she has each.
 	DeadIronSim::V3 SumpOut{0.0, 0.6, -1.7};
 	bool bSump = false, bRadTap = false;
+	// Her open filler necks, the radiator's [0] and the oil filler's [1] (Data/Fix/filler_necks.json,
+	// Tools/fix/measure_filler_necks.py): the way each stands (design frame) and its floor over the filler's
+	// point along that way (cm), clear of her own model inside its bore.
+	DeadIronSim::V3 NeckUp[2] = {{0.0, 1.0, 0.0}, {0.0, 1.0, 0.0}};
+	double NeckFloor[2] = {0.8, 0.8};
 };
 
 struct FDIKindFix

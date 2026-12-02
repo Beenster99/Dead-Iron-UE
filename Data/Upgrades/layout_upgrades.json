@@ -38,7 +38,7 @@
       -240,
       1000
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -50,7 +50,7 @@
       -240,
       1600
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -62,7 +62,7 @@
       -960,
       1300
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -74,7 +74,7 @@
       1000,
       1300
      ],
-     "zo": 603.5,
+     "zo": 703.5,
      "overlap_ok": true,
      "collide": "none"
     },
@@ -84,10 +84,10 @@
      "prop": "security_light",
      "at": [
       -600,
-      699.5
+      682
      ],
      "yaw": 180,
-     "zo": 540,
+     "zo": 644,
      "group": "structure",
      "overlap_ok": true,
      "collide": "none"
@@ -98,10 +98,10 @@
      "prop": "security_light",
      "at": [
       600,
-      699.5
+      682
      ],
      "yaw": 180,
-     "zo": 540,
+     "zo": 644,
      "group": "structure",
      "overlap_ok": true,
      "collide": "none"
@@ -457,7 +457,7 @@
       1880
      ],
      "yaw": 0,
-     "z": 250,
+     "z": 350,
      "group": "yard",
      "overlap_ok": true,
      "clear_ok": true,

@@ -127,26 +127,40 @@ lamps, tagged `DIShedLamp`.
 
 The lamps' brightness is the lighting thread's (`lights` in `layout.json`, lumens).
 
-### The roof lamps (0.8.0's dead lamps)
+### The roof lamps and the raised barn
 
-0.8.0 (PR #322) swapped the hanging Poly Haven lamps (1.34 m drop, spots at 4.5 m) for `shed_lamp`
-high-bay fittings tight under the roof, clear of the hoist's bridge. Their lens was clear glass, so from
-the floor they read as faint see-through discs, and the spots went up 1.25 m with the same 6,000 lm, so
-the floor under them got about 40% less light (the person, 2026-12-01: "what happened to the lovely roof
-lights?"). Now:
+0.8.0 (PR #322) swapped the hanging Poly Haven lamps (1.34 m drop, spots at 4.5 m) for flat fittings
+tight under the roof, because the hoist's travelling bridge sweeps the whole shed just under it (front to
+back, wall to wall, 5.37 to 5.73 m). PR #350 made those glow; the person then said (2026-12-01) "these were
+the ceiling lamps I wanted back!" and "lift the roof and walls a little to both accommodate the pendant
+lights and to allow for the big trucks to be lifted". Now:
 
-- The lens is an opal LED diffuser (`led_white`, `LAMP_LENS` in `make_shed_models.py`). Each fitting is
-  tagged `DIShedLampFitting`; `ADIShedLights` sets its lens's `Glow` to 30 with the lights on and 0 off.
-- The fittings cast no shadow (each spot hangs 0.8 cm under its lens), and the spots are 10,000 lm, so
-  the floor under them gets 0.7.1's light (74 lux against 73).
+- The barn is a metre taller: 7 m to the eaves, the roof's underside at z 704 (`Tools/ue_build_yard.py`,
+  the estate's `shell` in `layout.json`, `make_shed_models.py` `RAISE`: the frame, purlins and eaves
+  beam). What hangs off the eaves or roof went up with it (`make_upgrade_models.py` `RAISE`: the gutter and
+  downpipe, the stove's flue, the fourth wall's header; the better-lamps fluorescents at 703.5, the
+  floodlights, the CB aerial's pole).
+- The hoist's runway is half a metre higher (`HOIST_RAISE`: rails, girders and brackets; the four
+  `DIHoist*` markers at `zo` 587), so the hook tops out at 4.58 m. Every truck within its 10 t lifts whole;
+  the tallest, the Surveyor (3.7 m), comes about 0.5 m off the floor. The Drover, the Colossus and the
+  Thane are over 10 t: the limiter stops them, and only an end of them lifts by a bumper.
+- Six dome pendants (`shed_pendant`, our own: canopy, 25 cm drop rod, galvanised dome white inside, a
+  bulb) hang from the purlins at y 1000 and 1600, their rims 15 cm over the bridge's top. Each is tagged
+  `DIShedLampFitting`; `ADIShedLights` sets its bulb's (`led_white`) `Glow` to 30 with the lights on and 0
+  off. The fittings cast no shadow; each spot hangs in its shade under the bulb (`PENDANT_LIGHT`) at
+  12,500 lm, so the floor under it gets 0.7.1's light (75 lux against 73).
+- The floodlights moved 17 cm south onto the eaves beam's front face: before, the bridge at its south stop
+  ran through their backs.
 - `ue_shed.py` re-imports our own models (every set but Poly Haven's: the shed's, the washer's, the
   fault-finding board's, ...) whenever their `.glb` changes, by its sha1, so a changed fitting reaches the PC's
   build without `ue_shed.py all` (0.8.0 kept the old fault board's mesh, its set left out).
 - `make_layout.py --check` fails any prop inside a shed that stands in one of the frame's steel columns
   (`FRAME_COLUMNS`: the yard shed's back and front posts, 15 cm square).
-- Checks: CI runs `Tools/shed/check_lamps.py` (each roof lamp under a fitting whose underside glows, no
-  glass in it, the floor as bright as 0.7.1's); on the PC, the help shots' `light-shed-lamps` looks up at
-  lamp 3 at 23:00 and needs at least 3% of the middle of the picture burnt out (the lens glaring).
+- Checks: CI runs `Tools/shed/check_lamps.py` (each roof lamp in a fitting with a glowing bulb and no
+  glass, the floor as bright as 0.7.1's, no lamp of any kind in the bridge's way, and SimTest/Hoist's
+  runway no higher than the shed's) and `SimTest/Hoist` ("Every truck within the hoist's rating lifts
+  whole"); on the PC, the help shots' `light-shed-lamps` looks up at lamp 3 at 23:00 and needs 1% of the
+  middle of the picture burnt out (the bulb glaring).
 
 ## Painted bays and the pit
 
@@ -225,7 +239,7 @@ torque-shed props with glass stay plain meshes), builds the materials in `/Game/
 opens each shed's level, takes out the grey boxes `layout.json` names (the Stage 0 bench, crates,
 drums and posts), puts the skins on the barn's walls and roof, the pad, ramp, bank and field, places
 every prop (tagged `DIShed`, static, box collision unless it's small or hangs overhead; the frame
-collides by its own shape) and six warm spot lights under the lamps, and saves. It ends with
+collides by its own shape) and six warm spot lights in the pendants, and saves. It ends with
 `[DeadIron] shed: PASS ...` or `[DeadIron] shed: FAILED: ...` (each problem logged above it). Run
 again at will: it takes out what it placed last time first. `ue_shed.py all` re-imports every prop.
 

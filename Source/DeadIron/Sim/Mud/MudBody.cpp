@@ -194,6 +194,7 @@ FMudCoat::FMudCoat(const FMudCoatConfig& InConfig, uint32_t Seed) : Cfg(InConfig
 	Cfg.Tile = std::max(512, (Cfg.Tile / 512) * 512);
 	const size_t N = size_t(Cfg.Tile) * Cfg.Tile;
 	Thick.assign(N, 0.f);
+	Washed.assign(N, 0.f);
 	WetV.assign(N, 0.f);
 	Lump.assign(N, 0.f);
 	Lo = V3(-1, 0, -2.5);
@@ -220,6 +221,7 @@ void FMudCoat::Clear()
 	std::fill(Thick.begin(), Thick.end(), 0.f);
 	std::fill(WetV.begin(), WetV.end(), 0.f);
 	std::fill(Lump.begin(), Lump.end(), 0.f);
+	std::fill(Washed.begin(), Washed.end(), 0.f);
 	DX0 = DY0 = 0;
 	DX1 = DY1 = Cfg.Tile - 1;
 }
@@ -391,8 +393,9 @@ void FMudCoat::Wash(double FromY, double ToY, double Keep)
 		}
 }
 
-double FMudCoat::Scrub(const V3& At, const V3& Normal, double RadiusM, double Keep)
+double FMudCoat::Scrub(const V3& At, const V3& Normal, double RadiusM, double Keep, double* WashedM2)
 {
+	if (WashedM2) *WashedM2 = 0.0;
 	Keep = Clamp01(Keep);
 	if (Keep >= 1 || RadiusM <= 0) return 0.0;
 	const int Face = MudCoatLayout::FaceOf(Normal);
@@ -413,9 +416,22 @@ double FMudCoat::Scrub(const V3& At, const V3& Normal, double RadiusM, double Ke
 			const double D2 = (Mu * Mu + Mv * Mv) / (RadiusM * RadiusM);
 			if (D2 >= 1) continue;
 			const size_t I = size_t(Y) * T + X;
-			if (Thick[I] <= 0) continue;
 			// (All of Keep at the middle, nothing at the edge: the jet's ring of spray.)
 			const double K = 1.0 - (1.0 - Keep) * (1.0 - D2);
+			// Her band mud (drawn from her dirt bands, Tools/mud/mud_look.hlsl) washed off here too, as the coat is.
+			const float WasW = Washed[I];
+			Washed[I] = float(1.0 - (1.0 - WasW) * K);
+			if (Washed[I] > 0.996f) Washed[I] = 1.f;
+			if (WashedM2) *WashedM2 += (Washed[I] - WasW) * R.MetresU * R.MetresV;
+			if (Thick[I] <= 0)
+			{
+				if (Washed[I] != WasW)
+				{
+					WetV[I] = 1.f;
+					Touch(X, Y);
+				}
+				continue;
+			}
 			const double Was = Thick[I];
 			const double Now = Was * K < 0.004 ? 0.0 : Was * K;
 			Thick[I] = float(Now);
@@ -445,6 +461,42 @@ void FMudCoat::Dry(double Dt, double Rate)
 			if (int(WetV[I] * 255.f) != Was) Touch(X, Y);
 		}
 }
+
+void FMudCoat::Unwash(double FromY, double ToY)
+{
+	const int T = Cfg.Tile;
+	for (int Face = 0; Face < 6; ++Face)
+		for (int Layer = 0; Layer < (Face == 2 || Face == 3 ? 3 : 2); ++Layer)
+		{
+			const FCellRect R = Rect(Face, Layer);
+			for (int Y = R.Y0; Y < R.Y0 + R.H; ++Y)
+			{
+				double H;
+				if (Face <= 3)
+					H = (Y + 0.5 - R.Y0) / R.H * Span(0, Hi.y);
+				else if (Face == 4)
+					H = Layer == 0 ? 0.4 * Hi.y : Hi.y;
+				else
+					H = Layer == 0 ? Lo.y : 0.7 * Hi.y;
+				if (H < FromY || H >= ToY) continue;
+				bool bAny = false;
+				for (int X = R.X0; X < R.X0 + R.W; ++X)
+				{
+					float& W = Washed[size_t(Y) * T + X];
+					if (W <= 0) continue;
+					W = 0.f;
+					bAny = true;
+				}
+				if (bAny)
+				{
+					Touch(R.X0, Y);
+					Touch(R.X0 + R.W - 1, Y);
+				}
+			}
+		}
+}
+
+double FMudCoat::WashedAt(int Face, const V3& P) const { return Washed[size_t(CellOf(Face, P))]; }
 
 double FMudCoat::ThickAt(int Face, const V3& P) const { return Thick[size_t(CellOf(Face, P))]; }
 
@@ -509,7 +561,7 @@ void FMudCoat::PackBGRA(int X0, int Y0, int W, int H, std::vector<uint8_t>& Out)
 			Out[O++] = Byte(Lump[I]);
 			Out[O++] = Byte(WetV[I]);
 			Out[O++] = Byte(Thick[I]);
-			Out[O++] = Thick[I] > 0 ? 255 : 0;
+			Out[O++] = Byte(Washed[I]);
 		}
 }
 

@@ -102,10 +102,11 @@ void TorusShape(double Big, double Small, int Around, int Round, Geo& Out);
 
 // A filler's open neck as seen with its cap off (the person, 1 Dec 2026: "the engine oil cap and radiator cap
 // should show a hole (not a flat surface)"): a short round neck of Inner cm bore and Outer cm outside, Height cm
-// tall, its rim's lip turned in. Rim: its outside, the top of its rim and a chamfer into the bore (drawn in
-// metal). Throat: the bore's wall facing in and its floor deep down it (drawn near black, or her water). The
-// origin is the floor's middle, z up.
-void NeckShape(double Inner, double Outer, double Height, int Sides, Geo& Rim, Geo& Throat);
+// tall, its rim's lip turned in. Rim: its outside (from Skirt cm below the floor, down into whatever it stands
+// on, so it never floats over a lower surface), the top of its rim and a chamfer into the bore (drawn in metal).
+// Throat: the bore's wall facing in (drawn black). Floor: its floor (black, or her water). The origin is the
+// floor's middle, z up.
+void NeckShape(double Inner, double Outer, double Height, double Skirt, int Sides, Geo& Rim, Geo& Throat, Geo& Floor);
 
 // The surface's swing: a damped spring that leans the surface against how the can is accelerated and
 // settles (Torque Shed UE's ATorqueShedItems::Tick).

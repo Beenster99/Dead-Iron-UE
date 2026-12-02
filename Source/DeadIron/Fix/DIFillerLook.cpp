@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "Fix/DIFillerCap.h"
 #include "Fix/DIFixComponent.h"
+#include "Fix/DIFixSubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "Kit/DIFluidDraw.h"
 #include "Kit/DIKitComponent.h"
@@ -17,6 +18,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Sim/Fix/Dipstick.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
 #include "Workshop/DITeardownComponent.h"
 
 namespace
@@ -50,10 +52,26 @@ bool UDIFillerLook::SeatOf(EDIServicePoint P, FVector& At, FVector& Up) const
 	const AActor* T = GetOwner();
 	if (!F || !T || !F->PointAt(P, At)) return false;
 	Up = T->GetActorUpVector();
+	// (Square to a sloping top, as its neck stands: Data/Fix/filler_necks.json.)
+	FVector NeckAt, NeckUp;
+	if ((P == EDIServicePoint::RadCap || P == EDIServicePoint::OilCap) && NeckFloorAt(P, NeckAt, NeckUp)) Up = NeckUp;
 	// Where Dead Iron sat each cap (liveParts.ts: its middle 1.7 cm above the filler, the radiator's at
 	// it, the oil filler's 1.2 cm above, each cap 3.4 cm tall): its underside.
 	const float Down = P == EDIServicePoint::RadCap ? 1.7f : (P == EDIServicePoint::OilCap ? 0.5f : 0.f);
 	At -= Up * Down;
+	return true;
+}
+
+bool UDIFillerLook::NeckFloorAt(EDIServicePoint P, FVector& At, FVector& Up) const
+{
+	const UDIFixComponent* F = Fix();
+	const AActor* T = GetOwner();
+	const FDIKindFix* K = F ? F->KindFix() : nullptr;
+	if (!K || !T || !F->PointAt(P, At)) return false;
+	const int32 i = P == EDIServicePoint::RadCap ? 0 : 1;
+	const FVector Local = DITruckFrame::DirToUnreal(K->Works.NeckUp[i]).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+	Up = T->GetActorTransform().TransformVectorNoScale(Local);
+	At += Up * float(K->Works.NeckFloor[i]);
 	return true;
 }
 
@@ -66,26 +84,6 @@ bool UDIFillerLook::PartGone(EDIServicePoint P) const
 	return false;
 }
 
-namespace
-{
-// The game's own plain shapes (Sim/Kit/Fluids): a 100 cm cube and cylinder like the engine's, and the dipstick's
-// ring (2.4 cm through its tube's middle, a 0.35 cm round tube), built once.
-struct FShapes
-{
-	DeadIronFluid::Geo Box, Cylinder, Ring;
-	FShapes()
-	{
-		DeadIronFluid::BoxShape(Box);
-		DeadIronFluid::CylinderShape(24, Cylinder);
-		DeadIronFluid::TorusShape(2.4, 0.35, 24, 8, Ring);
-	}
-};
-const FShapes& Shapes()
-{
-	static const FShapes S;
-	return S;
-}
-} // namespace
 
 void UDIFillerLook::Build()
 {
@@ -106,18 +104,22 @@ void UDIFillerLook::Build()
 		}
 		if (CapLook) Made.Add(CapLook);
 		// The open neck (the person, 1 Dec 2026: "the engine oil cap and radiator cap should show a hole (not a
-		// flat surface)"): a short metal neck standing on her with its bore going down dark (the radiator's
-		// floor shows her water when it's up near the top). The game's own meshes (Sim/Kit/Fluids NeckShape),
-		// not the engine's basic shapes, which count as grey boxes in the release's check.
-		DeadIronFluid::Geo RimGeo, ThroatGeo;
-		DeadIronFluid::NeckShape(NeckInner(R), NeckOuter(R), NeckHeight, 32, RimGeo, ThroatGeo);
-		Fl.SurfaceLook = DIFluidDraw::Solid(this, FLinearColor(0.012f, 0.012f, 0.012f));
+		// flat surface)"): a short metal neck standing on her with its bore going down into nothing. Its wall and
+		// floor are the void (unlit black, M_Void): no surface, no colour, no shine, torch or not (the person,
+		// 0.9.0: "in real life the radiator and engine block are hollow ... You look in them they look back, even
+		// if you shine a torch it's hard to see a surface, let alone a colour"). The game's own meshes
+		// (Sim/Kit/Fluids NeckShape), not the engine's basic shapes, which count as grey boxes in the release's
+		// check.
+		DeadIronFluid::Geo RimGeo, ThroatGeo, FloorGeo;
+		DeadIronFluid::NeckShape(NeckInner(R), NeckOuter(R), NeckHeight, NeckSkirt, 32, RimGeo, ThroatGeo, FloorGeo);
+		UMaterialInterface* VoidLook = DIFluidDraw::Void(this);
 		UMaterialInstanceDynamic* RimLook = DIFluidDraw::Solid(this, FLinearColor(0.32f, 0.31f, 0.29f));
-		UProceduralMeshComponent* H = DIFluidDraw::Make(T, T->GetRootComponent(), ThroatGeo, Fl.SurfaceLook, *FString::Printf(TEXT("FillerNeck%d"), i));
+		UProceduralMeshComponent* H = DIFluidDraw::Make(T, T->GetRootComponent(), ThroatGeo, VoidLook, *FString::Printf(TEXT("FillerNeck%d"), i));
+		UProceduralMeshComponent* Fo = DIFluidDraw::Make(T, T->GetRootComponent(), FloorGeo, VoidLook, *FString::Printf(TEXT("FillerNeckFloor%d"), i));
 		UProceduralMeshComponent* Rm = DIFluidDraw::Make(T, T->GetRootComponent(), RimGeo, RimLook, *FString::Printf(TEXT("FillerNeckRim%d"), i));
-		if (Fl.SurfaceLook) Made.Add(Fl.SurfaceLook);
+		if (VoidLook && VoidLook->GetOuter() == this) Made.Add(VoidLook);
 		if (RimLook) Made.Add(RimLook);
-		for (UProceduralMeshComponent* C : {H, Rm})
+		for (UProceduralMeshComponent* C : {H, Fo, Rm})
 			if (C)
 			{
 				C->SetUsingAbsoluteScale(true);
@@ -126,6 +128,7 @@ void UDIFillerLook::Build()
 				Made.Add(C);
 			}
 		Fl.Hole = H;
+		Fl.Floor = Fo;
 		Fl.Rim = Rm;
 	}
 	BuildDipstick();
@@ -141,46 +144,50 @@ void UDIFillerLook::BuildDipstick()
 	DipRoot->SetUsingAbsoluteScale(true);
 	DipRoot->RegisterComponent();
 	Made.Add(DipRoot);
-	// One box of the stick, in the root's frame (cm): its middle, its size (x across the blade, y through
-	// it, z along it), its colour. The sizes step out from the blade to the oil to the notches so no two
-	// faces lie together (the person: keep an eye on z-fighting).
-	auto Box = [&](const TCHAR* Name, const FVector& Mid, const FVector& Size, const FLinearColor& C, UMaterialInstanceDynamic** OutLook = nullptr,
-				   const DeadIronFluid::Geo* Shape = nullptr) -> UMeshComponent* {
-		UMaterialInstanceDynamic* Look = DIFluidDraw::Solid(this, C);
-		UProceduralMeshComponent* M = DIFluidDraw::Make(T, DipRoot, Shape ? *Shape : Shapes().Box, Look, Name);
+	// Like a real one (the person's photos, 0.9.0): a thin steel blade with its hatched marks, a yellow collar
+	// and ring (Sim/Fix/Dipstick StickShape), in the root's frame: z along it, the ring's foot at the root.
+	DeadIronFluid::Geo Steel, Marks, Handle;
+	StickShape(Steel, Marks, Handle);
+	auto Piece = [&](const TCHAR* Name, const DeadIronFluid::Geo& G, UMaterialInterface* Look) -> UProceduralMeshComponent* {
+		UProceduralMeshComponent* M = DIFluidDraw::Make(T, DipRoot, G, Look, Name);
 		if (!M) return nullptr;
 		M->SetCastShadow(false);
-		M->SetRelativeLocation(Mid);
-		M->SetRelativeScale3D(Size / 100.f);
-		if (Look)
-		{
-			Made.Add(Look);
-			if (OutLook) *OutLook = Look;
-		}
 		Made.Add(M);
 		return M;
 	};
-	const float L = float(Dip::Length);
-	DipBlade = Box(TEXT("DipstickBlade"), FVector(0, 0, -L * 0.5f), FVector(1.0f, 0.25f, L), FLinearColor(0.63f, 0.64f, 0.65f));
-	UMaterialInstanceDynamic* OilLook = nullptr;
-	DipFilm = Box(TEXT("DipstickOil"), FVector(0, 0, -L), FVector(1.3f, 0.55f, 1.f), FLinearColor(0.6f, 0.42f, 0.11f), &OilLook);
-	DipOilLook = OilLook;
-	for (const double Up : {Dip::Low, Dip::Full})
-		DipBits.Add(Box(*FString::Printf(TEXT("DipstickNotch%d"), (int32)Up), FVector(0, 0, -L + float(Up)), FVector(1.6f, 0.85f, 0.3f), FLinearColor(0.16f, 0.17f, 0.18f)));
-	// The ring to pull it by (Dead Iron's: orange, 2.4 cm round, in the blade's plane), its foot at the root.
-	const float RingR = 2.4f;
-	if (UMeshComponent* M = Box(TEXT("DipstickRing"), FVector(0, 0, RingR), FVector(100.f), FLinearColor(0.85f, 0.59f, 0.16f), nullptr, &Shapes().Ring))
-		DipBits.Add(M);
+	UMaterialInstanceDynamic* SteelLook = DIFluidDraw::Solid(this, FLinearColor(0.6f, 0.61f, 0.63f));
+	UMaterialInstanceDynamic* MarkLook = DIFluidDraw::Solid(this, FLinearColor(0.05f, 0.05f, 0.055f));
+	UMaterialInstanceDynamic* HandleLook = DIFluidDraw::Solid(this, FLinearColor(0.88f, 0.6f, 0.08f));
+	for (UMaterialInstanceDynamic* Mi : {SteelLook, MarkLook, HandleLook})
+		if (Mi) Made.Add(Mi);
+	DipBlade = Piece(TEXT("DipstickBlade"), Steel, SteelLook);
+	DipMarks = Piece(TEXT("DipstickMarks"), Marks, MarkLook);
+	DipHandle = Piece(TEXT("DipstickHandle"), Handle, HandleLook);
+	// The oil on it: a wet film and a drop at its tip, glossy and see-through (the see-through plastic's
+	// material, M_FluidShell; a plain colour until it's built), made over as the level it picked up changes.
+	bool bSeeThrough = false;
+	double R, G, B;
+	OilColour(0.0, R, G, B);
+	const FLinearColor Oil(float(R), float(G), float(B));
+	UMaterialInterface* OilLook = DIFluidDraw::Plastic(this, Oil, Oil, float(OilOpacity(0.0)), 0.06f, bSeeThrough);
+	DipOilLook = Cast<UMaterialInstanceDynamic>(OilLook);
+	if (DipOilLook) Made.Add(DipOilLook);
+	DeadIronFluid::Geo Film;
+	OilShape(WetLength(1.0), Film);
+	DipFilm = Piece(TEXT("DipstickOil"), Film, OilLook);
+	DipFilmCm = float(WetLength(1.0));
 	DipRoot->SetVisibility(false, true);
 }
 
 bool UDIFillerLook::NeckShown(EDIServicePoint P) const
 {
 	const int32 i = IndexOf(P);
-	return i >= 0 && Fillers[i].Hole && Fillers[i].Rim && Fillers[i].Hole->IsVisible() && Fillers[i].Rim->IsVisible();
+	return i >= 0 && Fillers[i].Hole && Fillers[i].Rim && Fillers[i].Floor && Fillers[i].Hole->IsVisible() && Fillers[i].Rim->IsVisible() && Fillers[i].Floor->IsVisible();
 }
 
 bool UDIFillerLook::DipstickBladeShown() const { return DipBlade && DipBlade->IsVisible(); }
+
+bool UDIFillerLook::DipstickOilShown() const { return DipFilm && DipFilm->IsVisible(); }
 
 void UDIFillerLook::DrawDipstick(const FDIFixView& V, float Dt)
 {
@@ -201,7 +208,7 @@ void UDIFillerLook::DrawDipstick(const FDIFixView& V, float Dt)
 	// The oil wets it only while it's home in the sump (Dead Iron's): what it shows is what it picked up.
 	if (DipOut <= 0.f || DipWet < 0.f) DipWet = float(WetLength(V.OilMark));
 	const FVector Up = T->GetActorUpVector();
-	// Whoever is looking on this machine.
+	// Its flat side turned to whoever is looking on this machine.
 	FVector Eye = Top + T->GetActorRightVector() * 100.f;
 	if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		if (PC->PlayerCameraManager) Eye = PC->PlayerCameraManager->GetCameraLocation();
@@ -210,22 +217,45 @@ void UDIFillerLook::DrawDipstick(const FDIFixView& V, float Dt)
 	const FVector Along(P.Along.x, P.Along.y, P.Along.z), Face(P.Face.x, P.Face.y, P.Face.z);
 	DipRoot->SetWorldLocationAndRotation(FVector(P.Root.x, P.Root.y, P.Root.z), FRotationMatrix::MakeFromZY(Along, Face).ToQuat());
 	if (!DipRoot->IsVisible()) DipRoot->SetVisibility(true, true);
-	// Home, only the ring shows above the tube: the blade (wider than the tube) is hidden down it.
+	// Home, only its handle shows over the tube: the blade is down it.
 	const bool bBlade = DipOut > 0.f;
-	if (DipBlade && DipBlade->IsVisible() != bBlade) DipBlade->SetVisibility(bBlade);
-	for (int32 i = 0; i < 2 && i < DipBits.Num(); i++)
-		if (DipBits[i] && DipBits[i]->IsVisible() != bBlade) DipBits[i]->SetVisibility(bBlade);
+	for (UMeshComponent* M : {DipBlade.Get(), DipMarks.Get()})
+		if (M && M->IsVisible() != bBlade) M->SetVisibility(bBlade);
+	if (DipHandle && !DipHandle->IsVisible()) DipHandle->SetVisibility(true);
 	if (DipFilm)
 	{
 		const bool bWet = bBlade && DipWet > 0.05f;
+		if (bWet && FMath::Abs(DipWet - DipFilmCm) > 0.05f)
+		{
+			DeadIronFluid::Geo Film;
+			OilShape(DipWet, Film);
+			DIFluidDraw::SetGeo(DipFilm, Film);
+			DipFilmCm = DipWet;
+		}
 		if (DipFilm->IsVisible() != bWet) DipFilm->SetVisibility(bWet);
-		// From just under the foot (it caps the tip) up to the wet length.
-		DipFilm->SetRelativeLocation(FVector(0, 0, float(-Dip::Length) + DipWet * 0.5f - 0.05f));
-		DipFilm->SetRelativeScale3D(FVector(1.3f, 0.55f, FMath::Max(0.1f, DipWet + 0.1f)) / 100.f);
+		// Fresh oil amber and see-through, old oil black and hiding the steel.
 		double R, G, B;
 		OilColour(V.OilDirt, R, G, B);
-		if (DipOilLook) DipOilLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(float(R), float(G), float(B)));
+		if (DipOilLook)
+		{
+			const FLinearColor C(float(R), float(G), float(B));
+			DipOilLook->SetVectorParameterValue(TEXT("Color"), C);
+			DipOilLook->SetVectorParameterValue(TEXT("LabelColor"), C);
+			DipOilLook->SetScalarParameterValue(TEXT("Opacity"), float(OilOpacity(V.OilDirt)));
+		}
 	}
+}
+
+bool UDIFillerLook::DipstickUpright(float& OverTube) const
+{
+	FVector Top;
+	const UDIFixComponent* F = Fix();
+	if (!DipRoot || !GetOwner() || !F || !F->PointAt(EDIServicePoint::Dipstick, Top)) return false;
+	const FVector Up = GetOwner()->GetActorUpVector();
+	const FVector Off = DipRoot->GetComponentLocation() - Top;
+	OverTube = float(FVector::DotProduct(Off, Up));
+	const float Aside = float((Off - Up * OverTube).Size());
+	return FVector::DotProduct(DipRoot->GetUpVector(), Up) > 0.999f && Aside < 0.5f;
 }
 
 bool UDIFillerLook::CapShown(EDIServicePoint P) const
@@ -268,20 +298,16 @@ void UDIFillerLook::Draw(FFiller& Fl, const FDIFixView& V)
 	}
 	if (Fl.Hole)
 	{
-		const bool bShow = bHere && bOpen;
+		FVector Floor, FloorUp;
+		const bool bShow = bHere && bOpen && NeckFloorAt(Fl.Point, Floor, FloorUp);
 		if (bShow)
 		{
-			const FQuat Rot = FRotationMatrix::MakeFromZ(Up).ToQuat();
-			Fl.Hole->SetWorldLocationAndRotation(At + Up * NeckLift, Rot);
-			if (Fl.Rim) Fl.Rim->SetWorldLocationAndRotation(At + Up * NeckLift, Rot);
-			// Down the radiator's neck the water shows only when it's up near the top (liveParts.ts `show`).
-			FLinearColor C(0.02f, 0.02f, 0.02f);
-			if (Fl.Point == EDIServicePoint::RadCap && V.Water > 0.02f)
-				C = FMath::Lerp(C, DIFluidDraw::FluidColour(TEXT("water")) * 0.7f, FMath::Square(FMath::Clamp(V.Water, 0.f, 1.f)));
-			if (Fl.SurfaceLook) Fl.SurfaceLook->SetVectorParameterValue(TEXT("Color"), C);
+			const FQuat Rot = FRotationMatrix::MakeFromZ(FloorUp).ToQuat();
+			for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
+				if (C) C->SetWorldLocationAndRotation(Floor, Rot);
 		}
-		if (Fl.Hole->IsVisible() != bShow) Fl.Hole->SetVisibility(bShow);
-		if (Fl.Rim && Fl.Rim->IsVisible() != bShow) Fl.Rim->SetVisibility(bShow);
+		for (UMeshComponent* C : {Fl.Hole, Fl.Floor, Fl.Rim})
+			if (C && C->IsVisible() != bShow) C->SetVisibility(bShow);
 	}
 }
 

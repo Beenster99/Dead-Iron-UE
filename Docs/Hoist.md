@@ -90,8 +90,10 @@ OVERLOAD. A load of 2.5 times the rating tears the hook off.
 - The models are ours (`Tools/shed/make_shed_models.py`: `hoist_bridge` (the beam and its end carriages,
   which the game moves), `hoist_trolley`, `hoist_hook`, `hoist_link`, `hoist_remote`, `hoist_cradle`, and
   the wall rails with their brackets and end stops in the shed's frame), imported by `Tools/shed/ue_shed.py`.
-  The cradle and the markers are placed by `Data/Shed/layout.json`. The shed's lamps are `shed_lamp`
-  high-bay fittings tight under the roof, clear of the bridge (the hanging lamps hung down into its way).
+  The cradle and the markers are placed by `Data/Shed/layout.json`. The shed was raised a metre and the runway
+  half a metre on 2026-12-01 (markers' `zo` 587; the hook's top 4.58 m over the floor) so the hanging dome
+  pendants (`shed_pendant`) hang between the bridge and the purlins; `Tools/shed/check_lamps.py` checks no
+  lamp is in the bridge's way, and `SimTest/Hoist` that every truck within the 10 t rating lifts whole.
 
 ## The hands-off check
 

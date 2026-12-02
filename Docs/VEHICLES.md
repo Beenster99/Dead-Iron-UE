@@ -82,6 +82,20 @@ Besides the parts, each kind has:
   running_gear.py) takes each cap's two pieces (the drum and its bar) out of every part mesh and the
   assembled file, and its `--check` (CI) fails if a filler cap, or any part with a model of its own, is
   baked into another mesh she keeps on.
+- the old copies of the parts we drew again ourselves (the person, 2026-12-01: "brake drums need to be removed
+  original model ... across all vehicles and all new parts"). Dead Iron had drawn most of them into meshes that
+  never come off: a drum on each axle end, the universal joint at each propeller shaft's axle end, the water
+  pump, fan belt, radiator hoses, injectors and their pipes, the fuel pipe from the tank, the air cleaner and
+  its hose, the control box, the spring shackles and the steering box, and in `fixtures` its sump plug, oil
+  filter can and battery locker. `Tools/vehicles/find_baked_copies.py` finds each by the line of Dead Iron's
+  source that drew it (the export's `--trace`) and lists it in `Data/Vehicles/baked_copies.json`;
+  `baked_parts.py` takes them out of the part meshes and the assembled file (keeping each mesh's old box as
+  `wholeBounds`, which running_gear.py and running_parts.py place by). Its `--check` fails if a listed copy
+  is back, or if any piece of a mesh that stays on stands inside one of our parts (`OVER_KEPT` lists the few
+  that belong there: a spring's eye in its shackle, the fan on the water pump, the rear oil seal behind the
+  clutch). Kept on purpose: the drums' backplates, the crank pulley, steering arms and track rod, swivel
+  balls, bellhousing, wheel studs (the nuts screw onto them), a shaft's far-end joint and the fuel pipes
+  from lift pump to injection pump (no part of ours for those).
 
 Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
 `hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and

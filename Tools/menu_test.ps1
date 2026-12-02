@@ -33,6 +33,10 @@ $Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash")
 
 $Run1 = @(
 	"wipe", "still",
+	# Make a Map while baking (bake.py's lines fed in, no Python): the bars drawn apart and inside the panel,
+	# never remade (0.9.0 flickered and drew every row on top of each other), and moving on.
+	"makemap", "bakestart", "wait:1", "bakecheck", "bakefeed", "wait:1", "bakecheck", "bakefeed", "wait:1", "bakecheck",
+	"bakedone", "wait:1", "expect:page=MAKE_A_MAP", "back",
 	"settings", "expect:page=SETTINGS", "still",
 	"graphics", "still", "sweep",
 	"set:Draw_distance=-4", "expect:cvar=di.FoliageCull/0.80", "expect:cvar=di.TreeNearScale/0.80", "expect:cvar=r.ViewDistanceScale/0.80",

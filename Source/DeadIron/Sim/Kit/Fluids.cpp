@@ -637,7 +637,7 @@ void TorusShape(double Big, double Small, int Around, int Round, Geo& Out)
 		}
 }
 
-void NeckShape(double Inner, double Outer, double Height, int Sides, Geo& Rim, Geo& Throat)
+void NeckShape(double Inner, double Outer, double Height, double Skirt, int Sides, Geo& Rim, Geo& Throat, Geo& Floor)
 {
 	const double Tau = 6.283185307179586;
 	Sides = std::max(8, Sides);
@@ -662,21 +662,22 @@ void NeckShape(double Inner, double Outer, double Height, int Sides, Geo& Rim, G
 			G.Tri(A, A + 3, A + 1);
 		}
 	};
-	// The rim: its outside (a little below the floor, into whatever it stands on), its top, the chamfer in.
-	Band(Rim, Outer, -0.5, Outer, Height - Lip, false);
+	// The rim: its outside (Skirt below the floor, into whatever it stands on), its top, the chamfer in.
+	Band(Rim, Outer, -std::max(0.0, Skirt), Outer, Height - Lip, false);
 	Band(Rim, Outer, Height - Lip, Outer - Lip, Height, false);
 	Band(Rim, Outer - Lip, Height, Inner + Lip, Height, false);
 	Band(Rim, Inner + Lip, Height, Inner, Height - Lip, false);
-	// The throat: the bore's wall down to the floor, facing in, and the floor.
+	// The throat: the bore's wall down to the floor, facing in; and the floor (its own mesh, so it can show her
+	// water while the wall stays dark).
 	Band(Throat, Inner, Height - Lip, Inner, 0.0, false);
 	const Vec Up{0, 0, 1};
-	const int Mid = Throat.Add({0, 0, 0}, Up, 0.5f, 0.5f);
-	const int First = int(Throat.P.size());
+	const int Mid = Floor.Add({0, 0, 0}, Up, 0.5f, 0.5f);
+	const int First = int(Floor.P.size());
 	for (int i = 0; i <= Sides; ++i)
 	{
 		const double A = Tau * i / Sides;
-		Throat.Add({Inner * std::cos(A), Inner * std::sin(A), 0}, Up, float(0.5 + 0.5 * std::cos(A)), float(0.5 + 0.5 * std::sin(A)));
+		Floor.Add({Inner * std::cos(A), Inner * std::sin(A), 0}, Up, float(0.5 + 0.5 * std::cos(A)), float(0.5 + 0.5 * std::sin(A)));
 	}
-	for (int i = 0; i < Sides; ++i) Throat.Tri(Mid, First + i, First + i + 1);
+	for (int i = 0; i < Sides; ++i) Floor.Tri(Mid, First + i, First + i + 1);
 }
 } // namespace DeadIronFluid

@@ -274,7 +274,9 @@ public:
 	// Hands-off tests (Fix/DIFixTest), on her driver's own machine: her switches and levers as the keys
 	// set them, and the pedals and wheel as if held (0..1, 0..1, -1..1).
 	FDITruckControls& TestControls() { return Want; }
-	void TestView(bool bCab) { ApplyView(bCab); }   // (Pad/DIPadTest: the chase camera's look)
+	// (Pad/DIPadTest, Dash/DIDashTest: the chase camera's look) The view, held: Settings' Driving view set
+	// to match (in memory), as V does, else her next tick puts the view Settings ask for straight back.
+	void TestView(bool bCab);
 	// (Vehicle/DISmoothTest, host) Her drawn pose taken off her sim and sent along a straight line from
 	// From at Vel (cm/s), facing Yaw, a tick at a time as her sim would; StopGlide gives her back to it.
 	void TestGlide(const FVector& From, const FVector& Vel, float Yaw);

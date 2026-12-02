@@ -26,8 +26,14 @@ const DeadIronFluid::Geo& CapOf(float Radius);
 // A mesh of G under Parent (at its origin, cm), drawn with Material, no collision.
 UProceduralMeshComponent* Make(AActor* Owner, USceneComponent* Parent, const DeadIronFluid::Geo& G, UMaterialInterface* Material, FName Name);
 
+// Its mesh made over as G (an empty G: nothing drawn), the material kept.
+void SetGeo(UProceduralMeshComponent* M, const DeadIronFluid::Geo& G);
+
 // /Game/Fix/<Name>, or null if it hasn't been built (said once in the log).
 UMaterialInterface* Master(const TCHAR* Name);
+// The void down an open filler: unlit black, no surface or shine to be seen even with a torch on it
+// (/Game/Fix/M_Void, Tools/ue_build_fix.py); a plain black until it's built.
+UMaterialInterface* Void(UObject* Outer);
 // A plain lit colour (the engine's basic shape material).
 UMaterialInstanceDynamic* Solid(UObject* Outer, const FLinearColor& Colour);
 // The see-through plastic in Tint (Opacity how milky), with its label in LabelColour; a solid colour
