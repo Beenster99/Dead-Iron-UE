@@ -1075,7 +1075,12 @@ def vehicle_surface_material():
     try_set(nw, "transform_type", enum("MaterialVectorCoordTransform", "TRANSFORM_WORLD"))
     mel.connect_material_expressions(wet.bend(nt), "", nw, "")
     mel.connect_material_property(nw, "", M.MP_NORMAL)
-    return finish(m)
+    finish(m)
+    if not compiles(m):
+        # (The game falls back to M_DIVehiclePaint when there is none, rather than draw the default checker.)
+        unreal.EditorAssetLibrary.delete_asset(m.get_path_name().split(".")[0])
+        raise RuntimeError("M_DIVehicleSurface doesn't compile: deleted, the rebuilt trucks wear M_DIVehiclePaint")
+    return m
 
 
 # --- part collision -------------------------------------------------------------------------------
