@@ -57,6 +57,8 @@ bool FDIMapBakeJob::Launch(EKind K, const FString& Args)
 	StepPercent = 0.f;
 	StepName.Reset();
 	Detail.Reset();
+	Progress.Reset();
+	bTestRun = false;
 	StartedAt = LastNewsAt = FPlatformTime::Seconds();
 	Result.Reset();
 	Pending.Reset();
@@ -88,6 +90,7 @@ bool FDIMapBakeJob::StartBake(const FBake& B)
 	FString Args = FString::Printf(TEXT("-I %s --name %s --find %s --size %d --shorten %g --out %s --cache %s"),
 		*Quote(ToolsDir() / TEXT("bake.py")), *Quote(B.Name), *Quote(B.Place), B.SizeM, B.Shorten, *Quote(FDIMaps::BakedRoot()), *Quote(Cache));
 	if (B.Seed > 0) Args += FString::Printf(TEXT(" --seed %d"), B.Seed);
+	Baking = B;
 	return Launch(EKind::Bake, Args);
 }
 
@@ -104,6 +107,12 @@ bool FDIMapBakeJob::StartImport(const FString& File)
 
 void FDIMapBakeJob::Cancel()
 {
+	if (bTestRun)
+	{
+		bTestRun = false;
+		bFailed = true;
+		Result = TEXT("stopped");
+	}
 	if (Proc.IsValid())
 	{
 		FPlatformProcess::TerminateProc(Proc, true);
@@ -121,41 +130,57 @@ void FDIMapBakeJob::Line(const FString& L)
 	Tail.Add(L);
 	if (Tail.Num() > 8) Tail.RemoveAt(0);
 	FString Rest;
-	if (L.Split(TEXT(" DONE "), nullptr, &Rest) && (L.StartsWith(TEXT("BAKE")) || L.StartsWith(TEXT("MAPFILE"))))
+	if (L.StartsWith(TEXT("MAPFILE")))
 	{
-		bDone = true;
-		Result = Rest.TrimStartAndEnd();
-		Percent = 100.f;
+		if (L.Split(TEXT(" DONE "), nullptr, &Rest)) bDone = true, Result = Rest.TrimStartAndEnd(), Percent = 100.f;
+		else if (L.Split(TEXT(" FAILED "), nullptr, &Rest)) bFailed = true, Result = Rest.TrimStartAndEnd();
+		return;
 	}
-	else if (L.Split(TEXT(" FAILED "), nullptr, &Rest) && (L.StartsWith(TEXT("BAKE")) || L.StartsWith(TEXT("MAPFILE"))))
-	{
-		bFailed = true;
-		Result = Rest.TrimStartAndEnd();
-	}
-	else if (L.StartsWith(TEXT("BAKE ")))
-	{
-		FString Pct, Words;
-		if (L.Mid(5).Split(TEXT(" "), &Pct, &Words) && Pct.IsNumeric())
-		{
-			Percent = FCString::Atof(*Pct);
-			What = Words;
-			// "[3/8 48] Heights: LiDAR tile 5 of 12"
-			FString In, After, A, B, N, D;
-			if (Words.StartsWith(TEXT("[")) && Words.Mid(1).Split(TEXT("] "), &In, &After) && In.Split(TEXT(" "), &A, &B) && A.Split(TEXT("/"), &N, &D))
-			{
-				Step = FCString::Atoi(*N);
-				Steps = FCString::Atoi(*D);
-				StepPercent = FCString::Atof(*B);
-				if (!After.Split(TEXT(": "), &StepName, &Detail)) StepName = After, Detail.Reset();
-				What = After;
-			}
-		}
-		LastNewsAt = FPlatformTime::Seconds();
-	}
+	// The baker's lines (Sim/Map/BakeProgress: the same reading SimTest checks against a real bake's).
+	if (!Progress.Line(TCHAR_TO_UTF8(*L))) return;
+	Percent = Progress.Percent;
+	What = UTF8_TO_TCHAR(Progress.What.c_str());
+	Step = Progress.Step;
+	Steps = Progress.Steps;
+	StepPercent = Progress.StepPercent;
+	StepName = UTF8_TO_TCHAR(Progress.StepName.c_str());
+	Detail = UTF8_TO_TCHAR(Progress.Detail.c_str());
+	if (Progress.bDone) bDone = true, Result = UTF8_TO_TCHAR(Progress.Result.c_str());
+	if (Progress.bFailed) bFailed = true, Result = UTF8_TO_TCHAR(Progress.Result.c_str());
+	LastNewsAt = FPlatformTime::Seconds();
+}
+
+void FDIMapBakeJob::StartTest(const FBake& B)
+{
+	Cancel();
+	Kind = EKind::Bake;
+	Percent = StepPercent = 0.f;
+	What.Reset();
+	Step = Steps = 0;
+	StepName.Reset();
+	Detail.Reset();
+	Progress.Reset();
+	Baking = B;
+	StartedAt = LastNewsAt = FPlatformTime::Seconds();
+	Result.Reset();
+	Tail.Reset();
+	bDone = bFailed = false;
+	bTestRun = true;
+}
+
+void FDIMapBakeJob::TestLine(const FString& L)
+{
+	if (bTestRun) Line(L);
 }
 
 bool FDIMapBakeJob::Poll()
 {
+	if (bTestRun)
+	{
+		if (!bDone && !bFailed) return true;
+		bTestRun = false;
+		return false;
+	}
 	if (!Proc.IsValid()) return false;
 	Pending += FPlatformProcess::ReadPipe(ReadPipe);
 	int32 At;

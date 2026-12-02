@@ -6,6 +6,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Sim/Map/BakeProgress.h"
 
 class FDIMapBakeJob
 {
@@ -30,7 +31,12 @@ public:
 
 	// Reads what the tool has printed since; true while it runs.
 	bool Poll();
-	bool IsRunning() const { return Proc.IsValid(); }
+	bool IsRunning() const { return Proc.IsValid() || bTestRun; }
+
+	// The bake screen's own check (UI/DIMenus "bakescreen"): a bake with no Python, its lines fed in by the
+	// check as bake.py would print them. Stop baking and Poll treat it as a real one.
+	void StartTest(const FBake& B);
+	void TestLine(const FString& L);
 
 	enum class EKind : uint8 { None, Bake, Export, Import };
 	EKind Kind = EKind::None;
@@ -40,6 +46,8 @@ public:
 	int32 Step = 0, Steps = 0;	   // 3 of 8 (0: not said)
 	float StepPercent = 0.f;	   // how far through this step
 	FString StepName, Detail;	   // "Heights", "LiDAR tile 5 of 12: 3.2 MB in (0:41)"
+	DeadIronSim::FBakeProgress Progress;	// every stage, for the bars (Sim/Map/BakeProgress)
+	FBake Baking;				// what's being baked (its name, for the screen)
 	double StartedAt = 0.0, LastNewsAt = 0.0;	 // FPlatformTime::Seconds: the start, and the last line from it
 	bool bDone = false, bFailed = false;
 	FString Result;		// the pack folder or file made, or why it failed
@@ -54,6 +62,7 @@ private:
 	bool Launch(EKind K, const FString& Args);
 	void Line(const FString& L);
 	FProcHandle Proc;
+	bool bTestRun = false;
 	void* ReadPipe = nullptr;
 	void* WritePipe = nullptr;
 	FString Pending;
