@@ -105,6 +105,11 @@ int main()
 			"coolant is green");
 		const Rgb& O = L.Of(EFluid::Oil).Colour;
 		SIMTEST_CHECK(O.R < 0.05 && O.G < 0.05 && O.B < 0.05, "oil is near black");
+		// Diesel on a shed floor (0.10.0 drew it as the checker): a dark wet stain, see-through, a rainbow film.
+		const FluidLook& D = L.Of(EFluid::Fuel);
+		SIMTEST_CHECK(D.Clear() && D.Opacity >= 0.4 && D.Colour.R < 0.15 && D.Colour.G < 0.15 && D.Colour.B < 0.15 && D.Sheen >= 0.6,
+			"diesel is a dark wet stain you can see the floor through, with a rainbow sheen");
+		SIMTEST_CHECK(L.Of(EFluid::Coolant).Sheen < 0.2 && L.Of(EFluid::Water).Sheen < 0.2, "coolant and water have no oily sheen");
 		EFluid F;
 		SIMTEST_CHECK(FluidFromName("coolant", F) && F == EFluid::Coolant && !FluidFromName("custard", F), "fluids by name");
 	}
