@@ -1,6 +1,7 @@
 #include "Lights/DIWorkLightTest.h"
 
 #include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -172,16 +173,20 @@ void ADIWorkLightTest::StandPlayer(const FVector& At, float Yaw)
 	if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-10.f, Yaw, 0.f));
 }
 
-// A truck's body's box in her own frame (her root's: not every component's, which a cable or a part off her stretches).
+// A truck's body's box in her own frame: her colliding parts within 15 m of her, never an instanced mesh (0.11.0's
+// ExhaustPuffs sit at the world's origin with their instances in world space: her whole box reached 2.8 km off).
 static FBox HerBox(const ADITruck* T)
 {
-	if (const UPrimitiveComponent* R = Cast<UPrimitiveComponent>(T->GetRootComponent()))
+	const FTransform ToHer = T->GetActorTransform().Inverse();
+	FBox Out(ForceInit);
+	TInlineComponentArray<UPrimitiveComponent*> Parts(T);
+	for (const UPrimitiveComponent* C : Parts)
 	{
-		const FBox Own = R->CalcBounds(FTransform::Identity).GetBox();
-		if (Own.IsValid && Own.GetExtent().X > 50.0 && Own.GetExtent().Y > 50.0)
-			return Own.TransformBy(FTransform(FQuat::Identity, FVector::ZeroVector, R->GetRelativeScale3D()));   // (the root: its frame is hers)
+		if (!C || !C->IsRegistered() || !C->IsCollisionEnabled() || C->IsA<UInstancedStaticMeshComponent>()) continue;
+		if (FVector::Dist(C->Bounds.Origin, T->GetActorLocation()) > 1500.0) continue;
+		Out += C->CalcBounds(C->GetComponentTransform() * ToHer).GetBox();
 	}
-	return T->CalculateComponentsBoundingBoxInLocalSpace(true);
+	return Out.IsValid ? Out : FBox(FVector(-200, -90, 0), FVector(200, 90, 200));
 }
 
 void ADIWorkLightTest::Tick(float DeltaSeconds)
@@ -867,8 +872,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (L->Pusher()) return Fail(TEXT("truck"), TEXT("still held once on her bed"));
 		if (L->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled)) return Fail(TEXT("truck"), TEXT("lifted onto her bed, its plug stayed in the generator"));
 		const FVector Local = T->GetActorTransform().InverseTransformPosition(L->GetActorLocation());
-		const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true);
-		if (!B.ExpandBy(5.f).IsInside(Local)) return Fail(TEXT("truck"), FString::Printf(TEXT("on her, but outside her box (%s)"), *Local.ToCompactString()));
+		const FBox B = HerBox(T);
+		if (!B.ExpandBy(10.f).IsInside(Local)) return Fail(TEXT("truck"), FString::Printf(TEXT("on her, but outside her box (%s)"), *Local.ToCompactString()));
 		Pass(TEXT("truck: on her bed"));
 		HoldWork(false);
 		// The generator put down on her bed too (the carrying rule's square onto her floor): it rides with her.
