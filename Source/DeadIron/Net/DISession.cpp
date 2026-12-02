@@ -377,6 +377,8 @@ bool UDISession::IsTestRun()
 	{
 		if (!Token.StartsWith(TEXT("-DI"))) continue;
 		if (Token.StartsWith(TEXT("-DIName")) || Token.StartsWith(TEXT("-DINetLog"))) continue;
+		// (The vehicle rebuild's playable looks: Docs/VehicleRebuild.md.)
+		if (Token.StartsWith(TEXT("-DIRebuild")) || Token.StartsWith(TEXT("-DISideBySide"))) continue;
 		return true;
 	}
 	return false;

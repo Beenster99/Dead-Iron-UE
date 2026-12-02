@@ -96,7 +96,20 @@ Set-Content -Path (Join-Path $Archive "README.txt") -Encoding UTF8 -Value @(
     "Dead Iron UE $Version (build $Round), commit $($Commit.Substring(0,7)), packaged $Built.",
     "Run Windows\$Name.exe. Press F1 in the game for help and the controls.",
     "Friends need this same build to join you in co-op.",
+    "Windows\Side by side.bat: today's and the rebuilt vehicles parked in pairs near the shed, in every condition.",
+    "Windows\Rebuilt trucks.bat: the game as usual, with the rebuilt vehicles ordered at the board.",
     "What's new: CHANGELOG.md in the repository, https://github.com/Beenster99/Dead-Iron-UE")
+
+# The vehicle rebuild's playable looks (Docs/VehicleRebuild.md): every kind with a rebuild in progress
+# (Data/VehiclesRebuild/<kind>/), else the pilot Scout. "Side by side" stands today's and the rebuilt one of
+# each in every condition near the shed; "Rebuilt trucks" plays as usual with the rebuilt ones ordered at the board.
+$RebuildDir = Join-Path $Repo "Data\VehiclesRebuild"
+$Rebuilt = @()
+if (Test-Path $RebuildDir) { $Rebuilt = @(Get-ChildItem $RebuildDir -Directory | Where-Object { Test-Path (Join-Path $_.FullName "vehicle.json") } | ForEach-Object { $_.Name }) }
+if ($Rebuilt.Count -eq 0) { $Rebuilt = @("scout") }
+$Kinds = $Rebuilt -join ","
+Set-Content -Path (Join-Path $Win "Side by side.bat") -Encoding ASCII -Value "@start `"`" `"%~dp0$Name.exe`" -DISideBySide=$Kinds"
+Set-Content -Path (Join-Path $Win "Rebuilt trucks.bat") -Encoding ASCII -Value "@start `"`" `"%~dp0$Name.exe`" -DIRebuild=$Kinds"
 
 Add-Content -Path $Log -Value "$Round $Version $($Commit.Substring(0,7)) $Built $Name"
 $GB = [Math]::Round(((Get-ChildItem $Archive -Recurse -File | Measure-Object Length -Sum).Sum / 1GB), 2)
