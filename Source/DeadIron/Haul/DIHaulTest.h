@@ -41,6 +41,8 @@ private:
 	// Where the Ranger was stood, and whether her handbrake has been let off for the winding.
 	FVector DeadAt = FVector::ZeroVector;
 	bool bDeadLetOff = false;
+	// Why the rails hadn't taken her as the winding started, and the deck's last refusal (haul:taken's line).
+	FString StartWhy, Refused;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Cam;
 	void Pass(const FString& What);
