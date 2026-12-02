@@ -377,8 +377,8 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 		{TEXT("front-left"), -1, -1}, {TEXT("front-right"), 1, -1}, {TEXT("rear-left"), -1, 1}, {TEXT("rear-right"), 1, 1}};
 	for (const auto& Qu : Quarters)
 	{
-		const FVector Dir = FVector(Qu.X, Qu.Y, 0.0).GetSafeNormal();
-		Add(Qu.Id, Mid + Dir * Q + FVector(0, 0, Q * 0.35), Aim, 45.f);
+		const FVector QDir = FVector(Qu.X, Qu.Y, 0.0).GetSafeNormal();
+		Add(Qu.Id, Mid + QDir * Q + FVector(0, 0, Q * 0.35), Aim, 45.f);
 	}
 	Add(TEXT("walk-up"), FVector(Mid.X, Mid.Y, Floor) + FVector(-1.0, -1.6, 0.0).GetSafeNormal() * (Diag * 0.5 + 300.0) + FVector(0, 0, 165.0), Aim + FVector(0, 0, 20.0), 60.f);
 	// Top: straight down, her length across the picture; under the roof in the shed.
