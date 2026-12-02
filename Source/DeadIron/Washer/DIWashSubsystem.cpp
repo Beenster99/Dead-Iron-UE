@@ -1,5 +1,6 @@
 #include "Washer/DIWashSubsystem.h"
 
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
@@ -150,7 +151,11 @@ void UDIWashSubsystem::Extent(const ADITruck* Truck, double& Z0, double& Z1, dou
 	{
 		if (!C || !C->IsVisible() || C->bHiddenInGame || !C->GetStaticMesh()) continue;
 		const FBox U = C->CalcBounds(C->GetComponentTransform().GetRelativeTransform(Design)).GetBox();
-		if (!U.IsValid || U.GetSize().GetMax() > 1500.0) continue;
+		// (Not her: anything bigger than a truck, or kept well off her, such as an instanced mesh left at the
+		// world's origin with its spare instances parked far off: 0.11.0 build 23's exhaust puffs stretched her
+		// "along" to 2.8 km, so every wash cell was kilometres long.)
+		if (!U.IsValid || U.GetSize().GetMax() > 1500.0 || U.ComputeSquaredDistanceToPoint(FVector::ZeroVector) > FMath::Square(1500.0)) continue;
+		if (C->IsA<UInstancedStaticMeshComponent>()) continue;
 		All += U;
 	}
 	if (!All.IsValid) All = FBox(FVector(-100, -250, 0), FVector(100, 250, 200));
