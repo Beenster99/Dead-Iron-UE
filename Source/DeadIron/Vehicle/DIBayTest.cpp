@@ -96,6 +96,8 @@ void ADIBayTest::Key(EDIKey K, bool bDown)
 
 void ADIBayTest::Tap(EDIKey K)
 {
+	if (const double* Was = LastTap.Find(K); Was && Age - *Was < 0.3) return;
+	LastTap.Add(K, Age);
 	Key(K, true);
 	Taps.Add(TPair<EDIKey, int32>(K, 4));
 }
@@ -565,7 +567,9 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (StepAge < 3.3)
 		{
 			const float Moved = float(FVector::Dist(Knob, KnobFrom));
-			if (RH->WinchBoxDir() != 1) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the wheel didn't push the lever back to wind in (it is at %d)"), RH->WinchBoxDir()));
+			if (RH->WinchBoxDir() != 1)
+				return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the wheel didn't push the lever back to wind in (it is at %d; %s; the lever: %s)"), RH->WinchBoxDir(),
+					RH->WinchBoxHeld() == T ? TEXT("still held") : TEXT("no longer held"), *RH->WinchBoxNote()));
 			if (L->WinchTilt() < 0.3f || Moved < 3.f) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("held at wind in, the drawn lever tilted %.2f rad and its knob moved %.1f cm"), L->WinchTilt(), Moved));
 			if (!W || W->Lever != 1) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the host has her winch lever at %d, not wind in"), W ? int32(W->Lever) : -9));
 			MostMove = Moved;
