@@ -398,7 +398,7 @@ int RecoveryWorld::AddTruck(TruckState* S, const TruckSim* Sim, const RecoverySp
 		for (int j = 0; j < 4; j++)
 		{
 			const auto It = Counts.find(Kinds[j]);
-			// (The game gives no planks or ropes at the start: the player adds them. KitTuning::NotGiven.)
+			// (The game gives no planks, shovels or ropes at the start: the player buys them. KitTuning::NotGiven.)
 			const int N = It == Counts.end() || !K.Given(Kinds[j]) ? 0 : It->second;
 			for (int n = 1; n <= N; n++)
 			{
