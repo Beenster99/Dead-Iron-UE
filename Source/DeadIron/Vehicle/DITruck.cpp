@@ -31,7 +31,9 @@
 #include "InputModifiers.h"
 #include "Dom/JsonObject.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "Serialization/JsonReader.h"
@@ -163,6 +165,7 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(ADITruck, Kind, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(ADITruck, ModelLook, COND_InitialOnly);
 	DOREPLIFETIME(ADITruck, Snap);
 }
 
@@ -252,6 +255,8 @@ void ADITruck::Build()
 		UDITruckLamps* Lamps = NewObject<UDITruckLamps>(this, TEXT("Lamps"));
 		Lamps->RegisterComponent();
 	}
+	// (The rebuilt look, if the host's command line asks for it on her kind: Docs/VehicleRebuild.md.)
+	if (HasAuthority() && ModelLook.IsNone() && RebuildAsked(Kind)) ModelLook = RebuildLook;
 	if (BuildModel())
 	{
 		Body->SetVisibility(false);
@@ -289,26 +294,56 @@ void ADITruck::Build()
 	if (!bCabView) Arm->TargetArmLength = ChaseLength;
 }
 
-UStaticMesh* ADITruck::PartMeshAsset(const FString& Title, const FString& Id)
+UStaticMesh* ADITruck::PartMeshAsset(const FString& Title, const FString& Id, const TCHAR* Root)
 {
 	// Where the importer puts it (Tools/vehicles/ue_import_vehicles.py)...
 	const FString Name = FString::Printf(TEXT("SM_%s_%s"), *Title, *Id);
-	const FString Asset = FString::Printf(TEXT("/Game/Vehicles/%s/%s.%s"), *Title, *Name, *Name);
+	const FString Folder = FString(Root) / Title;
+	const FString Asset = FString::Printf(TEXT("%s/%s.%s"), *Folder, *Name, *Name);
 	if (UStaticMesh* Mesh = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, *Asset, nullptr, LOAD_NoWarn | LOAD_Quiet))) return Mesh;
 	// ...or wherever under her folder it was filed (UE 5.8's Interchange makes a subfolder per file, and
 	// meshes imported by hand keep theirs): by its name, from the asset registry (cooked with the game).
 	static TMap<FString, TMap<FString, FSoftObjectPath>> Found;
-	TMap<FString, FSoftObjectPath>* Kind = Found.Find(Title);
+	TMap<FString, FSoftObjectPath>* Kind = Found.Find(Folder);
 	if (!Kind)
 	{
-		Kind = &Found.Add(Title);
+		Kind = &Found.Add(Folder);
 		TArray<FAssetData> List;
-		if (IAssetRegistry* Registry = IAssetRegistry::Get()) Registry->GetAssetsByPath(FName(*(TEXT("/Game/Vehicles/") + Title)), List, true);
+		if (IAssetRegistry* Registry = IAssetRegistry::Get()) Registry->GetAssetsByPath(FName(*Folder), List, true);
 		for (const FAssetData& A : List)
 			if (A.AssetClassPath == UStaticMesh::StaticClass()->GetClassPathName()) Kind->Add(A.AssetName.ToString(), A.GetSoftObjectPath());
 	}
 	const FSoftObjectPath* At = Kind->Find(Name);
 	return At ? Cast<UStaticMesh>(At->TryLoad()) : nullptr;
+}
+
+const FName ADITruck::RebuildLook(TEXT("rebuild"));
+
+bool ADITruck::RebuildAsked(FName InKind)
+{
+	FString Want;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("DIRebuild="), Want)) return false;
+	TArray<FString> Kinds;
+	Want.ParseIntoArray(Kinds, TEXT(","));
+	for (const FString& K : Kinds)
+		if (K == TEXT("all") || FName(*K) == InKind) return true;
+	return false;
+}
+
+UStaticMesh* ADITruck::LookMesh(const FString& Title, const FString& Id)
+{
+	if (ModelLook == RebuildLook)
+	{
+		if (UStaticMesh* New = PartMeshAsset(Title, Id, TEXT("/Game/VehiclesRebuild")))
+		{
+			++RebuiltCount;
+			return New;
+		}
+		UStaticMesh* Old = PartMeshAsset(Title, Id);
+		if (Old) StandIns.Add(Id);
+		return Old;
+	}
+	return PartMeshAsset(Title, Id);
 }
 
 bool ADITruck::BuildModel()
@@ -367,7 +402,7 @@ bool ADITruck::BuildModel()
 		if (bLeftOff) continue;
 		if (!bAddon) ComesWith.Add(FName(*Id));
 		ReadUpgradeKit(Id, P);
-		UStaticMesh* Mesh = PartMeshAsset(Title, Id);
+		UStaticMesh* Mesh = LookMesh(Title, Id);
 		if (!Mesh)
 		{
 			Missing.Add(Id);
@@ -446,6 +481,12 @@ bool ADITruck::BuildModel()
 		{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
 			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", "))); }
 	BuildLevers(Title);
+	if (ModelLook == RebuildLook)
+	{
+		if (StandIns.IsEmpty()) { UE_LOG(LogDITruckModel, Display, TEXT("%s: the rebuilt look, all %d part meshes rebuilt"), *Kind.ToString(), RebuiltCount); }
+		else { UE_LOG(LogDITruckModel, Warning, TEXT("%s: the rebuilt look, %d part meshes rebuilt; %d not under /Game/VehiclesRebuild/%s yet, today's drawn: %s"),
+			*Kind.ToString(), RebuiltCount, StandIns.Num(), *Title, *FString::Join(StandIns, TEXT(", "))); }
+	}
 	// Her wheels: the models where there are, else nothing drawn there (a kind with no wheel parts is tracked).
 	for (int32 i = 0; i < NW; i++)
 	{
@@ -468,7 +509,7 @@ bool ADITruck::BuildModel()
 			if (!WheelModels.IsValidIndex(W) || !WheelModels[W]) continue;
 			UStaticMeshComponent* C = nullptr;
 			if (k == 0) C = Own;
-			else if (UStaticMesh* Mesh = PartMeshAsset(Title, R.On[k].Value))
+			else if (UStaticMesh* Mesh = LookMesh(Title, R.On[k].Value))
 			{
 				// (Named by its place and wheel: copies of one mesh ride several wheels.)
 				C = NewObject<UStaticMeshComponent>(this, FName(*FString::Printf(TEXT("%s_on%d"), *R.Id.ToString(), W)));
@@ -1033,7 +1074,7 @@ void ADITruck::BuildLevers(const FString& Title)
 	for (const DeadIronDash::CabLever& L : List)
 	{
 		const FString Mesh = UTF8_TO_TCHAR(L.Mesh.c_str());
-		UStaticMesh* Asset = PartMeshAsset(Title, Mesh);
+		UStaticMesh* Asset = LookMesh(Title, Mesh);
 		if (!Asset)
 		{
 			Missing.Add(Mesh);
