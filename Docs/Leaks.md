@@ -47,8 +47,12 @@ Anything else spilt (a drained sump with no tub under it, a tub poured out on th
 
 `M_DILeakFluid` is translucent and lit per pixel, so a puddle shines like a wet floor and the floor shows
 through it. Each fluid's `colour`, `opacity`, `roughness` and `sheen` (Data/Leaks/leaks.json) are its
-parameters. `sheen` is a rainbow film over the fluid that turns with its thickness and the angle it is
-seen at: diesel 1 (a dark wet stain with a rainbow on it), oil 0.3, coolant and water none. On a
+parameters. `sheen` is a rainbow film that turns with its thickness and the angle it is seen at, drawn
+in the puddle's reflection in thin swirled bands, not painted over it: diesel 1 (a dark wet stain with
+rainbow bands where it catches the light), oil 0.3, coolant and water none. Its shine (specular, and the
+film's metallic tint) is faded with its opacity: lit per pixel, a translucent surface's specular isn't,
+and build 23's diesel pool showed as a milky white blob with a rainbow middle, glowing wider than the
+puddle. On a
 puddle (`Rim` 1) the disc fades out over its outer third at a wavy edge, so it soaks into the floor
 instead of sitting on it as a hard ellipse; drops are round beads (`Rim` 0).
 

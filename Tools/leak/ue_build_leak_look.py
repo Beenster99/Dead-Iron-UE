@@ -7,13 +7,15 @@ tracked in Git (/Content is ignored); this script is its source. Makes:
 
   /Game/Leak/M_DILeakFluid
         every fluid's puddles and drops (one instanced mesh per fluid for each): translucent, lit per
-        pixel so it shines like a wet floor, ALLOWED ON INSTANCED MESHES (without that a cooked game
+        pixel so it shines like a wet floor (its shine faded with its opacity, so it never glows white past
+        its edge), ALLOWED ON INSTANCED MESHES (without that a cooked game
         draws the engine's grey checker: 0.10.0's diesel pool in the shed). Parameters, set from
         Data/Leaks/leaks.json by the game:
           Color      the fluid's colour (linear)
           Opacity    how much of the floor it hides (oil near 1, water a little)
           Roughness  wet and glossy, low
-          Sheen      0..1 the rainbow film on top (diesel strongest, old oil some, coolant and water none)
+          Sheen      0..1 the rainbow film on top, seen in its reflection in thin swirled bands (diesel
+                     strongest, old oil some, coolant and water none)
           Rim        1 on a puddle: the disc fades out at a wavy edge, so it soaks into the floor rather
                      than sitting on it as a hard ellipse; 0 on a drop (a round bead)
 
@@ -101,14 +103,23 @@ float scales[2] = { 0.045, 0.16 };
 return res;
 """
 
-# The colour: the fluid's own, with a thin-film rainbow over it where there is sheen. The film's colour
-# turns with its thickness (the noise) and with the angle it is seen at, as diesel on a wet floor does.
-COLOUR = """
+# The colour: the fluid's own, barely changed. The film is drawn in its REFLECTION (Metallic below), not
+# as paint on top: build 23's diesel showed the film as a milky grey veil over the floor. A film's colour
+# turns with its thickness (fine swirled bands, the noise) and the angle it is seen at.
+FILM = """
 float facing = saturate(dot(normalize(N), normalize(V)));
-float t = Nz.x * 0.75 + Nz.y * 0.35 + (1.0 - facing) * 0.6;
-float3 film = 0.5 + 0.5 * cos(6.28318 * (t * 1.9 + float3(0.0, 0.33, 0.67)));
-float amount = saturate(Sheen) * (0.35 + 0.65 * smoothstep(0.25, 0.85, Nz.y));
-return lerp(C, C * 0.35 + film * 0.55, amount * 0.6);
+float t = Nz.x * 2.6 + Nz.y * 1.3 + (1.0 - facing) * 0.8;
+return 0.5 + 0.5 * cos(6.28318 * (t * 1.6 + float3(0.0, 0.33, 0.67)));
+"""
+
+# Where the film shows: only in thin bands and patches, never the whole pool (0..1, times Sheen).
+FILM_AMOUNT = """
+float bands = smoothstep(0.35, 0.75, Nz.y) * (0.5 + 0.5 * sin(Nz.x * 18.0));
+return saturate(Sheen) * bands;
+"""
+
+COLOUR = """
+return lerp(C, Film * 0.25, Amt * 0.35);
 """
 
 # How much floor it hides: its opacity, faded out over the last third of a puddle's disc to a wavy edge
@@ -119,6 +130,14 @@ float edge = 0.62 + 0.16 * (Nz.x - 0.5) + 0.08 * (Nz.y - 0.5);
 float keep = 1.0 - saturate(Rim) * smoothstep(edge, 1.0, r);
 float body = 0.85 + 0.15 * Nz.x;
 return saturate(Op * keep * lerp(1.0, body, saturate(Rim)));
+"""
+
+# Its shine, faded with its opacity. Lit per pixel, a translucent surface's specular is NOT faded by its
+# opacity, so build 23's pool showed a soft white glow wider than the puddle itself (the shed's bright
+# reflection over the whole disc, out past its faded edge). x: Specular, y: Metallic (the film's tint).
+SHINE = """
+float o = saturate(O);
+return float2(0.5 * o * o, saturate(Amt * 0.6) * o);
 """
 
 
@@ -148,12 +167,18 @@ def build():
     noise = custom(m, -1100, -500, NOISE, ["W"], unreal.CustomMaterialOutputType.CMOT_FLOAT2)
     mel.connect_material_expressions(world, "", noise, "W")
 
-    col = custom(m, -700, -300, COLOUR, ["C", "Sheen", "Nz", "N", "V"], unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    film = custom(m, -1000, -800, FILM, ["Nz", "N", "V"], unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    mel.connect_material_expressions(noise, "", film, "Nz")
+    mel.connect_material_expressions(normal, "", film, "N")
+    mel.connect_material_expressions(view, "", film, "V")
+    amt = custom(m, -1000, -650, FILM_AMOUNT, ["Sheen", "Nz"], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    mel.connect_material_expressions(sheen, "", amt, "Sheen")
+    mel.connect_material_expressions(noise, "", amt, "Nz")
+
+    col = custom(m, -700, -300, COLOUR, ["C", "Film", "Amt"], unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     mel.connect_material_expressions(colour, "", col, "C")
-    mel.connect_material_expressions(sheen, "", col, "Sheen")
-    mel.connect_material_expressions(noise, "", col, "Nz")
-    mel.connect_material_expressions(normal, "", col, "N")
-    mel.connect_material_expressions(view, "", col, "V")
+    mel.connect_material_expressions(film, "", col, "Film")
+    mel.connect_material_expressions(amt, "", col, "Amt")
     mel.connect_material_property(col, "", P.MP_BASE_COLOR)
 
     op = custom(m, -700, 200, OPACITY, ["Op", "Rim", "Nz", "L"], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
@@ -163,9 +188,16 @@ def build():
     mel.connect_material_expressions(local, "", op, "L")
     mel.connect_material_property(op, "", P.MP_OPACITY)
 
+    shine = custom(m, -500, 100, SHINE, ["O", "Amt"], unreal.CustomMaterialOutputType.CMOT_FLOAT2)
+    mel.connect_material_expressions(op, "", shine, "O")
+    mel.connect_material_expressions(amt, "", shine, "Amt")
+    spec = node(m, unreal.MaterialExpressionComponentMask, -300, 80, r=True, g=False, b=False, a=False)
+    metal = node(m, unreal.MaterialExpressionComponentMask, -300, 0, r=False, g=True, b=False, a=False)
+    mel.connect_material_expressions(shine, "", spec, "")
+    mel.connect_material_expressions(shine, "", metal, "")
     mel.connect_material_property(rough, "", P.MP_ROUGHNESS)
-    mel.connect_material_property(node(m, unreal.MaterialExpressionConstant, -700, 0, r=0.0), "", P.MP_METALLIC)
-    mel.connect_material_property(node(m, unreal.MaterialExpressionConstant, -700, 80, r=0.6), "", P.MP_SPECULAR)
+    mel.connect_material_property(metal, "", P.MP_METALLIC)
+    mel.connect_material_property(spec, "", P.MP_SPECULAR)
 
     mel.recompile_material(m)
     assets.save_loaded_asset(m)
