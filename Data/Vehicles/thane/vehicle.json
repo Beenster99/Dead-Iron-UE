@@ -68,7 +68,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.34,
  "mass": 55000,
- "triangles": 4114,
+ "triangles": 11606,
  "zFighting": {
   "found": 0,
   "foundArea": 0,
@@ -215,7 +215,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 892,
+   "triangles": 956,
    "pivot": [
     0,
     0,
@@ -322,6 +322,18 @@
      ],
      "metallic": 0,
      "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0273,
+      0.0319,
+      0.0296
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
     }
    ]
   },
@@ -6147,7 +6159,7 @@
    "group": "part",
    "label": "Stack exhaust",
    "file": "parts/upg_stackExhaust.glb",
-   "triangles": 48,
+   "triangles": 132,
    "pivot": [
     0.0,
     2.77,
