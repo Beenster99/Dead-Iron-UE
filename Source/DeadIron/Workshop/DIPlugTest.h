@@ -38,6 +38,7 @@ private:
 	bool bDone = false, bAll = true;
 	TWeakObjectPtr<ADITruck> Scout, Ranger;
 	TWeakObjectPtr<ADILoosePart> Part;
+	TWeakObjectPtr<ADILoosePart> Lead;   // (plug 1's lead, pulled off its plug first: Docs/EngineFaults.md)
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
 

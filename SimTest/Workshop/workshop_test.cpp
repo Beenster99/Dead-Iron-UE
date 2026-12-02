@@ -537,6 +537,34 @@ void TorqueTests()
 			("the Wayfarer's grille: " + Td.WhyBlocked("grille")).c_str());
 	}
 
+	SIMTEST_SECTION("A spark plug's lead comes off before the plug turns (Tools/plug_test.ps1's order)");
+	{
+		// (0.10.0 build 17's plug test turned plug 1 with its lead still on it: "Something's in the way".)
+		Register Sc;
+		Sc.LoadFile("Data/Vehicles/scout/vehicle.json");
+		Teardown Td;
+		Td.Start(Sc, 0.5);
+		for (const Place& P : Sc.Places)
+			if (P.bHinged) Td.SetOpen(P.Id, true);
+		SIMTEST_CHECK(Td.CanTurn("plug1", ETool::Spanner) == ERefusal::InTheWay, "plug 1 won't turn with its lead on it");
+		SIMTEST_CHECK(Td.WhyBlocked("plug1").find("lead") != std::string::npos, ("it says the lead: " + Td.WhyBlocked("plug1")).c_str());
+		SIMTEST_CHECK(Td.TakeOff("lead1") == ERefusal::None, "the lead pulls off by hand");
+		SIMTEST_CHECK(Td.CanTurn("plug1", ETool::Spanner) == ERefusal::None, "then plug 1 turns");
+		SIMTEST_CHECK(Td.TurnBolt("plug1", 0, true, ETool::Spanner) == ERefusal::None && Td.TakeOff("plug1") == ERefusal::None, "and comes out");
+		SIMTEST_CHECK(Td.CanFit("scout", "plug1") == ERefusal::None, "a plug goes back in its empty hole");
+		Td.Fit("scout", "plug1");
+		SIMTEST_CHECK(Td.TurnBolt("plug1", 0, false, ETool::Spanner) == ERefusal::None, "and screws down");
+		SIMTEST_CHECK(Td.CanFit("scout", "lead1") == ERefusal::None, "then its lead goes back on");
+		// (And the same test's Ranger: her bonnet halves open, nothing sits on glow plug 2.)
+		Register Rg;
+		Rg.LoadFile("Data/Vehicles/ranger/vehicle.json");
+		Teardown Tr;
+		Tr.Start(Rg, 0.5);
+		for (const char* B : {"bonnetL", "bonnetR"})
+			if (Rg.Find(B)) Tr.SetOpen(B, true);
+		SIMTEST_CHECK(Tr.CanTurn("glow2", ETool::Spanner) == ERefusal::None, ("the Ranger's glow plug 2 turns: " + Tr.WhyBlocked("glow2")).c_str());
+	}
+
 	SIMTEST_SECTION("Which part first: taking off and fitting say what to do first, by name");
 	{
 		// (The person, 2 Dec 2026: "a grey ring tells me that the headlights have to come off before the
