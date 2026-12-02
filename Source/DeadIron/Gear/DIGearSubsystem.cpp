@@ -512,12 +512,20 @@ void UDIGearSubsystem::ShowHeld(FPiece& P, bool bHeld, bool bPush, bool bRiding)
 {
 	AActor* A = P.Actor.Get();
 	const uint8 Look = bRiding ? 3 : (!bHeld ? 0 : (bPush ? 2 : 1));
-	if (!A || P.Look == Look) return;
+	if (!A) return;
+	const bool bCollides = Look != 1 && !A->IsHidden();
+	if (P.Look == Look)
+	{
+		// (Kept so: the upgrades' Apply turns every owned prop's collision back on whenever the upgrades change,
+		// which in 0.10.0 left a carried axle stand colliding in its holder's arms.)
+		if (A->GetActorEnableCollision() != bCollides) A->SetActorEnableCollision(bCollides);
+		return;
+	}
 	const bool bWasRiding = P.Look == 3;
 	P.Look = Look;
 	// Carried: no collision (it's in your arms); pushed: solid to everything but people (it goes in front
 	// of them); put down: solid again; riding on a truck: only looked at (the line a look traces).
-	A->SetActorEnableCollision(Look != 1 && !A->IsHidden());
+	A->SetActorEnableCollision(bCollides);
 	TArray<UPrimitiveComponent*> Prims;
 	A->GetComponents(Prims);
 	for (UPrimitiveComponent* C : Prims)
