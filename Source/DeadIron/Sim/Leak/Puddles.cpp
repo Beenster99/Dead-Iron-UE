@@ -40,14 +40,14 @@ bool FluidFromName(const std::string& Name, EFluid& Out)
 
 LeakSpec::LeakSpec()
 {
-	// Engine oil: near black, glossy, lies thick and stays (a stain on a floor for days).
-	Fluids[int(EFluid::Oil)] = {{0.012, 0.010, 0.008}, 1.0, 0.06, 2.5, 0.003, 0.0004, 0.30};
+	// Engine oil: near black, glossy, lies thick and stays (a stain on a floor for days); a little film on top.
+	Fluids[int(EFluid::Oil)] = {{0.012, 0.010, 0.008}, 1.0, 0.06, 2.5, 0.003, 0.0004, 0.30, 0.3};
 	// Coolant: water with green antifreeze, see-through, spreads thin and dries in the hour.
-	Fluids[int(EFluid::Coolant)] = {{0.22, 0.72, 0.20}, 0.55, 0.03, 3.0, 0.002, 0.0025, 0.45};
-	// Diesel: pale amber, see-through, a sheen; dries slowly.
-	Fluids[int(EFluid::Fuel)] = {{0.62, 0.48, 0.22}, 0.40, 0.03, 2.0, 0.0015, 0.0012, 0.60};
+	Fluids[int(EFluid::Coolant)] = {{0.14, 0.55, 0.12}, 0.50, 0.03, 3.0, 0.002, 0.0025, 0.45, 0.0};
+	// Diesel on a floor: a dark wet stain with a rainbow film over it; dries slowly.
+	Fluids[int(EFluid::Fuel)] = {{0.045, 0.036, 0.020}, 0.62, 0.025, 2.0, 0.0015, 0.0012, 0.60, 1.0};
 	// Plain water: barely there but for the wet shine.
-	Fluids[int(EFluid::Water)] = {{0.60, 0.64, 0.68}, 0.28, 0.02, 3.0, 0.002, 0.003, 0.75};
+	Fluids[int(EFluid::Water)] = {{0.30, 0.32, 0.34}, 0.30, 0.02, 3.0, 0.002, 0.003, 0.75, 0.0};
 }
 
 bool LeakSpec::FromJson(const DeadIronSim::Json& J)
@@ -66,6 +66,7 @@ bool LeakSpec::FromJson(const DeadIronSim::Json& J)
 				L.Depth = F->Num("depth", L.Depth);
 				L.Soak = F->Num("soak", L.Soak);
 				L.Lift = F->Num("liftCm", L.Lift);
+				L.Sheen = F->Num("sheen", L.Sheen);
 			}
 	if (const DeadIronSim::Json* D = J.Get("drops"))
 	{
@@ -85,7 +86,7 @@ bool LeakSpec::FromJson(const DeadIronSim::Json& J)
 	}
 	BowlLitres = J.Num("bowlLitres", BowlLitres);
 	for (const FluidLook& L : Fluids)
-		if (!(L.DropMl > 0 && L.Depth > 0 && L.Soak >= 0 && L.Opacity > 0 && L.Opacity <= 1)) return false;
+		if (!(L.DropMl > 0 && L.Depth > 0 && L.Soak >= 0 && L.Opacity > 0 && L.Opacity <= 1 && L.Sheen >= 0 && L.Sheen <= 1)) return false;
 	return MaxDrops > 0 && MaxPuddles > 0 && MaxRadius > 0 && Gravity > 0;
 }
 
