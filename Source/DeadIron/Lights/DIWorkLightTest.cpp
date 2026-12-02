@@ -575,7 +575,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		for (float D = 0.f; D <= Half - 20.f; D += 5.f)
 			if (FloorUnder(FVector(Mid.X, Mid.Y, Floor0.Z) + Side * D, In < 0.f && D == 0.f ? &What : nullptr)) { In = D; break; }
 		if (In < 0.f) return Fail(TEXT("under"), TEXT("no floor anywhere under her side to slide it onto (under her middle: ") + What + TEXT(")"));
-		if (!What.IsEmpty()) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] work light check: under her middle is %s; the under light goes %.0f cm from it"), *What, In);
+		if (!What.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] work light check: under her middle is %s; the under light goes %.0f cm from it"), *What, In); }
 		From = FVector(Half + 120.f - In, In, Half);
 		const float Yaw = float((-Side).Rotation().Yaw);
 		Stand.Z = Floor0.Z;
