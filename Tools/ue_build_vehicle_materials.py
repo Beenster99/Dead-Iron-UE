@@ -291,6 +291,42 @@ def glb_materials(path):
     return out
 
 
+# A rebuilt part's .glb (Blender, Tools/vehicles/rebuild/blender_kit.py) can carry a slot with Blender's own
+# default colour, 0.8 grey and opaque, rather than the tag's: 0.11.0's rebuilt Scout drew its lamps, running
+# board, spare wheel, steering wheel and door card flat white and its glass milky. Such a slot takes the old
+# part's colour for the tag, else the fleet's usual one (the commonest across Data/Vehicles).
+BLENDER_DEFAULT = (0.8, 0.8, 0.8, 1.0)
+FLEET_LOOK = {
+    "black_metal": ((0.01, 0.01, 0.01, 1.0), 0.6, 0.6),
+    "brass": ((0.39, 0.24, 0.05, 1.0), 1.0, 0.4),
+    "canvas": ((0.2, 0.18, 0.11, 1.0), 0.0, 0.95),
+    "glass": ((0.4, 0.55, 0.62, 0.35), 0.0, 0.05),
+    "lamp_amber": ((0.58, 0.23, 0.02, 1.0), 0.0, 0.1),
+    "lamp_lens": ((0.81, 0.77, 0.58, 1.0), 0.0, 0.1),
+    "lamp_red": ((0.27, 0.02, 0.02, 1.0), 0.0, 0.1),
+    "paint": ((0.12, 0.14, 0.07, 1.0), 0.0, 0.75),
+    "paint_engine": ((0.08, 0.11, 0.1, 1.0), 0.0, 0.6),
+    "paint_frame": ((0.03, 0.03, 0.03, 1.0), 0.0, 0.7),
+    "paint_trim": ((0.52, 0.32, 0.1, 1.0), 0.0, 0.6),
+    "raw_steel": ((0.26, 0.28, 0.3, 1.0), 1.0, 0.55),
+    "rubber": ((0.01, 0.01, 0.02, 1.0), 0.0, 0.9),
+    "wood": ((0.25, 0.23, 0.18, 1.0), 0.0, 0.85),
+}
+
+
+def rebuild_looks(glb, old_glb):
+    """A rebuilt part's slots, with any left at Blender's default colour given the old part's (or the fleet's)."""
+    looks = glb_materials(glb)
+    old = glb_materials(old_glb) if old_glb and os.path.exists(old_glb) else {}
+    for tag, (rgba, metal, rough) in list(looks.items()):
+        if all(abs(a - b) < 0.005 for a, b in zip(rgba, BLENDER_DEFAULT)):
+            if tag in old:
+                looks[tag] = old[tag]
+            elif tag in FLEET_LOOK:
+                looks[tag] = FLEET_LOOK[tag]
+    return looks
+
+
 PAINT_TAGS = ("paint", "paint_frame", "paint_engine", "paint_trim")
 PAINT = "/Game/Workshop/Materials/M_DIVehiclePaint"
 
@@ -335,7 +371,7 @@ def title(s):
     return s[:1].upper() + s[1:]
 
 
-def dress(mesh_path, glb, parents):
+def dress(mesh_path, glb, parents, old_glb=None):
     """Gives a part mesh's slots their instances; the number of slots it set. The paint slots get an
     instance of the workshop's M_DIVehiclePaint in the part's own colour (the workshop swaps in its own
     per part as it paints): Interchange's per-part paint materials don't survive the import's moves, and a
@@ -343,7 +379,7 @@ def dress(mesh_path, glb, parents):
     mesh = unreal.load_asset(mesh_path) if eal.does_asset_exist(mesh_path) else None
     if not isinstance(mesh, unreal.StaticMesh):
         return 0
-    looks = glb_materials(glb)
+    looks = rebuild_looks(glb, old_glb) if old_glb is not None else glb_materials(glb)
     done = 0
     for i, s in enumerate(mesh.get_editor_property("static_materials")):
         tag = str(s.get_editor_property("material_slot_name"))
@@ -387,7 +423,9 @@ def dress_all(parents):
             if not os.path.exists(glb):
                 continue
             try:
-                n = dress(path, glb, parents)
+                # (A rebuilt part: the old truck's same file stands behind any slot left at Blender's default.)
+                old_glb = os.path.join(DATA, kind, os.path.relpath(glb, folder)) if data != DATA else None
+                n = dress(path, glb, parents, old_glb)
             except Exception as e:
                 warn("%s: %s" % (path, e))
                 continue
