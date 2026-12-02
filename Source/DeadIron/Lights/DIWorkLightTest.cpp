@@ -1,6 +1,7 @@
 #include "Lights/DIWorkLightTest.h"
 
 #include "Components/CapsuleComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -169,6 +170,18 @@ void ADIWorkLightTest::StandPlayer(const FVector& At, float Yaw)
 	const float Half = P->GetCapsuleComponent() ? P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
 	P->SetActorLocationAndRotation(FVector(At.X, At.Y, At.Z + Half + 2.f), FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-10.f, Yaw, 0.f));
+}
+
+// A truck's body's box in her own frame (her root's: not every component's, which a cable or a part off her stretches).
+static FBox HerBox(const ADITruck* T)
+{
+	if (const UPrimitiveComponent* R = Cast<UPrimitiveComponent>(T->GetRootComponent()))
+	{
+		const FBox Own = R->CalcBounds(FTransform::Identity).GetBox();
+		if (Own.IsValid && Own.GetExtent().X > 50.0 && Own.GetExtent().Y > 50.0)
+			return Own.TransformBy(FTransform(FQuat::Identity, FVector::ZeroVector, R->GetRelativeScale3D()));   // (the root: its frame is hers)
+	}
+	return T->CalculateComponentsBoundingBoxInLocalSpace(true);
 }
 
 void ADIWorkLightTest::Tick(float DeltaSeconds)
@@ -511,74 +524,71 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 4.0) return;   // (she settles on her wheels)
 		ADITruck* T = Truck.Get();
 		ADIWorkLight* U = Light(TEXT("under"));
-		const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true);
-		// Beside her (one side, else the other: across her shorter axis), facing her middle, the light between. It
-		// goes in under her only as far as beside the shed's inspection pit, which runs down the bay's middle
-		// between her wheels (Data/Shed/layout.json "pit", 90 cm wide): 0.9.0 build 16 slid it out over the pit,
-		// with no floor under it.
-		const FVector Mid = T->GetActorTransform().TransformPosition(B.GetCenter());
+		// Her body's own box (her frame), not every component's (a cable or a part off her can stretch that).
+		const FBox B = HerBox(T);
+		const FTransform TT = T->GetActorTransform();
+		const FVector Mid = TT.TransformPosition(B.GetCenter());
 		const bool bAcrossY = B.GetExtent().X >= B.GetExtent().Y;
-		FVector Side = T->GetActorTransform().TransformVectorNoScale(bAcrossY ? FVector(0, 1, 0) : FVector(1, 0, 0));
+		FVector Side = TT.TransformVectorNoScale(bAcrossY ? FVector(0, 1, 0) : FVector(1, 0, 0));
 		Side.Z = 0;
 		Side.Normalize();
+		const FVector Along = FVector::CrossProduct(Side, FVector::UpVector);
 		const float Half = float(bAcrossY ? B.GetExtent().Y : B.GetExtent().X);
-		FVector Along = FVector::CrossProduct(Side, FVector::UpVector);
-		FVector Stand = FVector::ZeroVector;
-		for (int32 Try = 0; Try < 2; Try++)
+		const float Long = float(bAcrossY ? B.GetExtent().X : B.GetExtent().Y);
+		// The floor's height: where the light stood in the shed (its own floor).
+		const double FloorZ = U->GetActorLocation().Z - ADIWorkLight::FloorLift;
+		FCollisionQueryParams FQ(SCENE_QUERY_STAT(DIWorkLightTestUnderFloor), false, P);
+		FQ.AddIgnoredActor(U);
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+			for (ADITruck* Tr : Trucks->All()) FQ.AddIgnoredActor(Tr);
+		// Floor under the whole tray at C (its long side along hers): every one of five traces at the floor's height.
+		FString Said;
+		auto FloorUnder = [&](const FVector& C)
 		{
-			const FVector Dir = Try == 0 ? Side : -Side;
-			const FVector At = FVector(Mid.X, Mid.Y, U->GetActorLocation().Z) + Dir * (Half + 120.f);
-			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestRoom), false, P);
-			Q.AddIgnoredActor(U);
-			const bool bBlocked = GetWorld()->OverlapAnyTestByChannel(At + FVector(0, 0, 100), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, 90.f), Q);
-			if (!bBlocked)
-			{
-				Stand = At;
-				Side = Dir;
-				break;
-			}
-		}
-		if (Stand.IsZero()) return Fail(TEXT("under"), TEXT("no room beside the truck to stand"));
-		// How far in under her it goes: the deepest place (from her middle out to 20 cm in from her side) where the
-		// floor is there under the whole tray, at the floor's height by her side. (0.9.0 and 0.10.0 found no floor
-		// under it on the estate: the bay's inspection pit runs between her wheels, and she needn't stand square on it.)
-		FVector Floor0 = Stand;
-		{
-			FHitResult Hit;
-			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestUnderFloor), false, P);
-			Q.AddIgnoredActor(U);
-			Q.AddIgnoredActor(T);
-			if (GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 150), Stand - FVector(0, 0, 300), ECC_WorldStatic, Q)) Floor0.Z = Hit.ImpactPoint.Z;
-		}
-		auto FloorUnder = [&](const FVector& C, FString* Said)
-		{
-			FCollisionQueryParams LQ(SCENE_QUERY_STAT(DIWorkLightTestUnderFloor), false, P);
-			LQ.AddIgnoredActor(U);
-			if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
-				for (ADITruck* Tr : Trucks->All()) LQ.AddIgnoredActor(Tr);
 			for (const FVector& O : { FVector::ZeroVector, Along * 48.f, Along * -48.f, Side * 14.f, Side * -14.f })
 			{
-				const FVector LAt(C.X + O.X, C.Y + O.Y, Floor0.Z);
+				const FVector LAt(C.X + O.X, C.Y + O.Y, FloorZ);
 				FHitResult LHit;
-				const bool bHit = GetWorld()->LineTraceSingleByChannel(LHit, LAt + FVector(0, 0, 30), LAt - FVector(0, 0, 400), ECC_WorldStatic, LQ);
-				if (!bHit || FMath::Abs(LHit.ImpactPoint.Z - Floor0.Z) > 4.0)
+				const bool bHit = GetWorld()->LineTraceSingleByChannel(LHit, LAt + FVector(0, 0, 30), LAt - FVector(0, 0, 400), ECC_WorldStatic, FQ);
+				if (!bHit || FMath::Abs(LHit.ImpactPoint.Z - FloorZ) > 4.0)
 				{
-					if (Said) *Said = bHit ? FString::Printf(TEXT("%s (%s) %.0f cm under the floor by her side"), *GetNameSafe(LHit.GetActor()), *GetNameSafe(LHit.GetComponent()), Floor0.Z - LHit.ImpactPoint.Z)
-										   : TEXT("nothing within 4 m");
+					if (Said.IsEmpty())
+						Said = FString::Printf(TEXT("at %s: %s"), *LAt.ToCompactString(), bHit ? *FString::Printf(TEXT("%s's %s %.0f cm under the floor"), *GetNameSafe(LHit.GetActor()), *GetNameSafe(LHit.GetComponent()), FloorZ - LHit.ImpactPoint.Z) : TEXT("nothing within 4 m"));
 					return false;
 				}
 			}
 			return true;
 		};
+		// Beside her (either side, along her length from her middle out), the deepest place under her with floor under
+		// the whole tray, and room to stand opposite it. (The bay's inspection pit runs between her wheels: 0.9.0 to
+		// 0.11.0 found no floor under it on the estate.)
+		FVector Stand = FVector::ZeroVector;
 		float In = -1.f;
-		FString What;
-		for (float D = 0.f; D <= Half - 20.f; D += 5.f)
-			if (FloorUnder(FVector(Mid.X, Mid.Y, Floor0.Z) + Side * D, In < 0.f && D == 0.f ? &What : nullptr)) { In = D; break; }
-		if (In < 0.f) return Fail(TEXT("under"), TEXT("no floor anywhere under her side to slide it onto (under her middle: ") + What + TEXT(")"));
-		if (!What.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] work light check: under her middle is %s; the under light goes %.0f cm from it"), *What, In); }
+		for (float A : { 0.f, 60.f, -60.f, 120.f, -120.f, 180.f, -180.f })
+		{
+			if (FMath::Abs(A) > Long - 60.f || In >= 0.f) continue;
+			for (int32 Try = 0; Try < 2 && In < 0.f; Try++)
+			{
+				const FVector Dir = Try == 0 ? Side : -Side;
+				const FVector At = FVector(Mid.X, Mid.Y, FloorZ) + Along * A + Dir * (Half + 120.f);
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestRoom), false, P);
+				Q.AddIgnoredActor(U);
+				if (GetWorld()->OverlapAnyTestByChannel(At + FVector(0, 0, 100), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, 90.f), Q)) continue;
+				for (float D = 0.f; D <= Half - 20.f; D += 5.f)
+					if (FloorUnder(FVector(Mid.X, Mid.Y, FloorZ) + Along * A + Dir * D))
+					{
+						In = D;
+						Stand = At;
+						Side = Dir;
+						break;
+					}
+			}
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] work light check: under: her at %s, her box %s, floor %.0f; %s"), *TT.GetLocation().ToCompactString(), *B.ToString(), FloorZ,
+			In >= 0.f ? *FString::Printf(TEXT("the light goes %.0f cm in from her middle"), In) : TEXT("nowhere"));
+		if (In < 0.f) return Fail(TEXT("under"), TEXT("no floor anywhere under her to slide it onto (first missed ") + Said + TEXT(")"));
 		From = FVector(Half + 120.f - In, In, Half);
 		const float Yaw = float((-Side).Rotation().Yaw);
-		Stand.Z = Floor0.Z;
 		StandPlayer(Stand, Yaw);
 		U->HostLay(Stand - Side * 70.f + FVector(0, 0, ADIWorkLight::FloorLift), Yaw);
 		H->Push(U);
@@ -601,7 +611,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 3.0) return;
 		ADIWorkLight* U = Light(TEXT("under"));
 		ADITruck* T = Truck.Get();
-		const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true);
+		const FBox B = HerBox(T);
 		const FVector Local = T->GetActorTransform().InverseTransformPosition(U->GetActorLocation());
 		if (FMath::Abs(U->ReachCm() - From.X) > float(DeadIronLights::SlideStepCm))
 			return Fail(TEXT("under"), FString::Printf(TEXT("the wheel slid it to %.0f cm, not %.0f"), U->ReachCm(), From.X));
