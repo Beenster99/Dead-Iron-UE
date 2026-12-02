@@ -38,7 +38,8 @@ constexpr float ArmLength = 70.f;           // cm, a close-up's camera off her s
 TArray<FString> ListOf(const TCHAR* Switch, const TCHAR* Default)
 {
 	FString Want;
-	if (!FParse::Value(FCommandLine::Get(), Switch, Want)) Want = Default;
+	// (false: a list's commas don't end the value. 0.11.0's first pictures were New in the shed only.)
+	if (!FParse::Value(FCommandLine::Get(), Switch, Want, false)) Want = Default;
 	TArray<FString> Out;
 	Want.ParseIntoArray(Out, TEXT(","));
 	for (FString& S : Out) S = S.TrimStartAndEnd().ToLower();
@@ -101,7 +102,7 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	const TCHAR* Cmd = FCommandLine::Get();
 	FString Kinds;
-	if (FParse::Value(Cmd, TEXT("DISideBySide="), Kinds))
+	if (FParse::Value(Cmd, TEXT("DISideBySide="), Kinds, false))
 	{
 		TArray<FString> List;
 		Kinds.ParseIntoArray(List, TEXT(","));
@@ -112,7 +113,7 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (ADIVehicleShots::FindBay(&InWorld, Bay, Yaw)) SideBySideAt = InWorld.GetTimeSeconds() + SideBySideDelay;
 		else SideBySide.Reset();
 	}
-	if (!FParse::Value(Cmd, TEXT("DIVehicleShots="), Kinds)) return;
+	if (!FParse::Value(Cmd, TEXT("DIVehicleShots="), Kinds, false)) return;
 	for (TActorIterator<ADIVehicleShots> It(&InWorld); It; ++It) return;
 	FVector Bay;
 	float BayYaw = 0.f;
@@ -126,7 +127,7 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	TArray<FString> KindList;
 	Kinds.ParseIntoArray(KindList, TEXT(","));
 	FString LooksAsked;
-	const bool bLooksAsked = FParse::Value(Cmd, TEXT("DIShotLooks="), LooksAsked);
+	const bool bLooksAsked = FParse::Value(Cmd, TEXT("DIShotLooks="), LooksAsked, false);
 	for (const FString& KS : KindList)
 	{
 		const FName Kind(*KS.TrimStartAndEnd().ToLower());

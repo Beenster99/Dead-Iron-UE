@@ -229,6 +229,9 @@ def bare_material(kind):
     # Code can draw these on instanced meshes too (Vehicle/DIShapeLook; the leaks' puddles did until 0.10.1):
     # a cooked game can't add the instanced usage itself and draws the engine's grey checker instead (the person, 0.10.0: "the pool was a black and grey checkerboard").
     try_set(m, "used_with_instanced_static_meshes", True)
+    # The rebuilt trucks' opaque parts are Nanite (Docs/VehicleRebuild.md): a cooked game can't add the usage
+    # either ("MI_DIBare_... missing usage flag Nanite! Default Material will be used", 0.11.0).
+    try_set(m, "used_with_nanite", True)
 
     pos = expr(m, unreal.MaterialExpressionLocalPosition, -2200, 0)
     nws = expr(m, unreal.MaterialExpressionVertexNormalWS, -2400, 120)

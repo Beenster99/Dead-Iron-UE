@@ -322,7 +322,7 @@ const FName ADITruck::RebuildLook(TEXT("rebuild"));
 bool ADITruck::RebuildAsked(FName InKind)
 {
 	FString Want;
-	if (!FParse::Value(FCommandLine::Get(), TEXT("DIRebuild="), Want)) return false;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("DIRebuild="), Want, false)) return false;
 	TArray<FString> Kinds;
 	Want.ParseIntoArray(Kinds, TEXT(","));
 	for (const FString& K : Kinds)
