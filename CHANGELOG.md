@@ -5,7 +5,26 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.9.0 (next build)
+## 0.10.0 (next build)
+
+New since 0.9.0:
+- The shed is a metre taller, with its hanging dome lamps back; taller trucks go on the hoist whole.
+- Mud sits where it should: round the arches, behind the wheels, patchy on the sills, with runs and
+  spatter, not a band.
+- The pressure washer takes mud off where the jet hits, not her wheels all at once.
+- Open fillers look hollow; the dipstick lifts straight out, goes back in, shows wet oil and has one head.
+- Blast and paint: fine dust, the whole part painted, dust on the ground; colour keys off Z.
+- Make a Map shows real progress bars while it bakes; the baked ground holds its frame rate.
+- Old copies of our new parts are gone from the trucks' meshes.
+- Fixes from 0.9.0's checks: the hoist remote's left click, the torque wrench on a bolt, the hammer on a
+  dent at a panel's edge, misted glass only on windows, and a steadier chase camera.
+
+## 0.9.0 (1 December 2026)
+
+Build 16, from main a5562e4 plus one test compile fix (#365). Exe built 21:00 UK:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.9.0\Windows\DeadIronUE-0.9.0.exe`, 4.91 GB. Gate: props,
+start, sound, pit, pad, co-op, push, smooth and load passed; hoist, shop, bay and torque failed. Suite
+paused at 22:08 with 13 passed and 15 failed; fixes for all on main for 0.10.0.
 
 New since 0.8.0:
 - Blast, prime and paint a part anywhere in the shed: pick it up, hold it up and turn it. The blast

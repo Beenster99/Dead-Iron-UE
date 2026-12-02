@@ -10,6 +10,12 @@ The newest first. Each part of the game adds its own help as it lands.
 
 The version you are playing is at the foot of this screen and on the title, for example "Version 0.5.0 (build 9)". Friends need the same build to join you.
 
+## 0.10.0
+
+- **A taller shed**: the shed is a metre higher, the dome lamps hang from the roof again, and taller trucks go up on the hoist whole.
+- **Mud where it belongs**: round the arches, behind the wheels and in patches on the sills, with runs and spatter. The pressure washer takes it off where the jet hits.
+- **A real dipstick**: it lifts straight out, shows wet oil and goes back in. Open fillers look hollow.
+
 ## 0.9.0
 
 - **Blast and paint a part anywhere in the shed**: pick it up, hold it up and turn it as you blast, prime and paint it. The blast and paint rooms are gone. Grit and overspray pile up under the work ([[blast-and-paint]]).
