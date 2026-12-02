@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## Next
 
+- **Things stay on the shelves**: a thing you put on a shelf is set square to the rack and clear of its uprights. A can put down askew near an upright used to be thrown out onto the floor ([[carrying]]).
 - **Blasting, priming and painting look the part**: the spray is a fine misty stream, the work shows a millimetre at a time with real pitted rust, flaking old paint and bright peened steel coming up under it, the dust builds up softly on the floor, and a part held up is framed close with the shed blurred behind it ([[blast-and-paint]]).
 
 ## 0.9.0

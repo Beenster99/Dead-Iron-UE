@@ -36,7 +36,7 @@ An **axle stand** carried under a jacked-up or hoisted truck goes under the jack
 
 Look down at the floor near you and the square goes where you look. It stops short of walls. A **red** square means something is in the way there (a truck, another part, someone): move it with the wheel or look somewhere else.
 
-**On a shelf.** Look at a board of the steel racks in the shed (the delivery shelves by the parts book, or the Shelving upgrade's racks) and the square goes on that board. **Left mouse** puts the thing down there: a can, a tool, a small part. A red square means it is too tall for the gap or something is already there. Take it off again with one click, like anything else.
+**On a shelf.** Look at a board of the steel racks in the shed (the delivery shelves by the parts book, or the Shelving upgrade's racks) and the square goes on that board. **Left mouse** puts the thing down there: a can, a tool, a small part. The thing is set square to the rack and moved in from the uprights and edges, so it lies wholly on the board. A red square means it is too big for the rack, too tall for the gap, or something is already there. Take it off again with one click, like anything else.
 
 ## In a truck and on her roof
 

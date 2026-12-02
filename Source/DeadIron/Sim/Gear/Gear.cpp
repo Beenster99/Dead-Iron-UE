@@ -63,6 +63,24 @@ bool HostCanPutDown(double Dx, double Dy, double Dz, double HalfDepth)
 
 bool CanReachShelf(double Dx, double Dy, double Dz) { return std::sqrt(Dx * Dx + Dy * Dy) <= ShelfReach && Dz >= -5.0 && Dz <= ShelfTop; }
 
+ShelfSpot OnBoard(double Along, double Deep, double HalfWide, double HalfDeep, double HalfX, double HalfY, double YawToRack)
+{
+	ShelfSpot Out;
+	const double Room = HalfWide - ShelfUpright;
+	// The nearest quarter turn; lengthways along the rack (0, 180) its X runs along it.
+	int Quarter = static_cast<int>(std::lround(YawToRack / 90.0));
+	const auto HalfAlong = [&](int Q) { return (Q % 2 == 0) ? HalfX : HalfY; };
+	const auto HalfAcross = [&](int Q) { return (Q % 2 == 0) ? HalfY : HalfX; };
+	const auto Fits = [&](int Q) { return HalfAlong(Q) <= Room && HalfAcross(Q) <= HalfDeep + ShelfOverhang; };
+	if (!Fits(Quarter) && Fits(Quarter + 1)) ++Quarter;
+	Out.bFits = Fits(Quarter);
+	Out.YawToRack = Quarter * 90.0;
+	const double A = std::max(0.0, Room - HalfAlong(Quarter)), D = std::max(0.0, HalfDeep - HalfAcross(Quarter));
+	Out.Along = std::clamp(Along, -A, A);
+	Out.Deep = std::clamp(Deep, -D, D);
+	return Out;
+}
+
 double Wrap(double Deg)
 {
 	double D = std::fmod(Deg + 180.0, 360.0);

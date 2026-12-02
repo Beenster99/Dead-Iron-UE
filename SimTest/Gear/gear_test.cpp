@@ -46,6 +46,24 @@ int main()
 	SIMTEST_CHECK(!CanReachShelf(90, 0, 230), "the top of a tall rack is out of reach");
 	SIMTEST_CHECK(!CanReachShelf(400, 0, 64), "a rack 4 m off is out of reach");
 	SIMTEST_CHECK(HostCanPutDown(ShelfReach, 0, ShelfTop, 30), "the host allows whatever shelf is in reach");
+	// On a board: square to the rack, clear of the uprights, wholly on it (the shed's racks are 59 cm wide
+	// and 50 deep; 0.10.0's gate put a can 33 by 38 down 7 cm along and 10.6 forward, turned as she stood).
+	{
+		const double HW = 29.67, HD = 25.12;
+		ShelfSpot S = OnBoard(-7.0, 10.6, HW, HD, 16.6, 18.9, 23.0);
+		SIMTEST_CHECK(S.bFits && S.YawToRack == 0.0, "a can put down askew lies square to the rack");
+		SIMTEST_CHECK(std::fabs(S.Along) + 16.6 <= HW - ShelfUpright + 1e-9 && std::fabs(S.Deep) + 18.9 <= HD + 1e-9, "and is wholly on the board, clear of the uprights");
+		SIMTEST_NEAR(S.Along, -7.0, 1e-9, "where there is room it stays where you looked");
+		S = OnBoard(26.0, -20.0, HW, HD, 10.0, 6.0, 0.0);
+		SIMTEST_NEAR(S.Along, HW - ShelfUpright - 10.0, 1e-9, "looked at by an upright, it is moved in from it");
+		SIMTEST_NEAR(S.Deep, -(HD - 6.0), 1e-9, "and in from the back edge");
+		S = OnBoard(0.0, 0.0, HW, HD, 28.0, 12.0, 0.0);
+		SIMTEST_CHECK(S.bFits && std::fabs(S.YawToRack) == 90.0 && S.Along == 0.0, "a long thing that only goes across the board is turned across it");
+		S = OnBoard(0.0, 5.0, HW, HD, 20.0, 29.0, 0.0);
+		SIMTEST_CHECK(S.bFits && S.Deep == 0.0, "a thing a little deeper than the board sits on its middle, hanging over each edge alike");
+		SIMTEST_CHECK(!OnBoard(0.0, 0.0, HW, HD, 40.0, 40.0, 0.0).bFits, "a thing too big for the rack either way round does not go on it");
+		SIMTEST_CHECK(OnBoard(0.0, 0.0, HW, HD, 16.6, 18.9, 178.0).YawToRack == 180.0, "it keeps the way it faces, to the nearest quarter turn");
+	}
 
 	SIMTEST_SECTION("Axle stands: the pin's height");
 	SIMTEST_NEAR(StepStandRaise(0, 1), StandRaiseStep, 1e-9, "a notch up winds the pin up a notch");
