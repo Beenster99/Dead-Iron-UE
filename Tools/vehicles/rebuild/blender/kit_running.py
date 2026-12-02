@@ -62,7 +62,7 @@ def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=No
     hub_r = hub_r or 0.55 * rim_r
     c = Vector(centre)
     ax, u, v = _frame((side, 0, 0))
-    W = width / 2
+    W = width / 2 - 0.0105            # the carcass's walls: the sidewall ribs and lettering stand out to width / 2
     lug_h = max(0.018, 0.04 * tyre_r)
     R = tyre_r - lug_h                 # the carcass crown
     rb = rim_r + 0.012                 # the bead seat
