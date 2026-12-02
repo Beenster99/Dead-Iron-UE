@@ -178,7 +178,7 @@ def rust_light(n):
     b = spectral(S(k, 2), n, 0.9, lo=40)
     spots = smoothstep(0.62, 0.8, spectral(S(k, 3), n, 1.0, lo=25))
     t = np.clip(a * 0.6 + b * 0.25 + spots * 0.3, 0, 1)
-    col = mix(rgb("#9a5326"), rgb("#6a3216"), smoothstep(0.35, 0.8, t))
+    col = mix(rgb("#8a5030"), rgb("#5e3019"), smoothstep(0.35, 0.8, t))
     col = mix(col, rgb("#4a2412"), spots * 0.6) * (0.85 + 0.3 * (b[..., None] - 0.5) + 0.15)
     h = 0.02 * (b - 0.5) + 0.03 * spots + 0.01 * (a - 0.5)
     rough = np.clip(0.82 + 0.1 * b, 0.7, 0.97)
@@ -202,9 +202,9 @@ def rust_heavy(n):
     h = (0.35 * (base - 0.5) + 0.25 * (mid - 0.5) + 0.12 * (fine - 0.5) + 0.3 * lift + 0.25 * curl
          + 0.2 * blis - 0.35 * crack - 0.6 * pits)
     t = np.clip(base * 0.5 + mid * 0.35 + fine * 0.15, 0, 1)
-    col = mix(rgb("#8a4520"), rgb("#5a2810"), smoothstep(0.3, 0.6, t))
+    col = mix(rgb("#7c4122"), rgb("#4f2511"), smoothstep(0.3, 0.6, t))
     col = mix(col, rgb("#341709"), smoothstep(0.5, 0.8, t))
-    col = mix(col, rgb("#c27a3a"), smoothstep(0.7, 1.0, fine) * smoothstep(0.4, 0.9, lift) * 0.6)  # dry ochre on top
+    col = mix(col, rgb("#a8703f"), smoothstep(0.7, 1.0, fine) * smoothstep(0.4, 0.9, lift) * 0.6)  # dry ochre on top
     col = col * (0.62 + 0.55 * fine[..., None])
     col = mix(col, rgb("#150a05"), np.clip(crack * 0.8 + pits * 0.9, 0, 1))
     rough = np.clip(0.86 + 0.08 * fine - 0.08 * pits, 0.7, 0.98)
@@ -248,8 +248,8 @@ def weld_bead(n):
     plate = 0.01 * (noise - 0.5)
     h = np.maximum(bead, 0) + plate + 0.25 * sp
     # Heat tint: away from the bead edge, silver-grey -> straw -> brown -> purple -> blue -> scale.
-    d = np.clip((np.abs(v) - 1.0) / 2.2, 0.0, 1.0)
-    tint_cols = [rgb("#4a4440"), rgb("#2f3a55"), rgb("#4b3550"), rgb("#7a5630"), rgb("#b09a62"), rgb("#9a9894")]
+    d = np.clip((np.abs(v) - 1.0) / 1.4, 0.0, 1.0)
+    tint_cols = [rgb("#3e3a37"), rgb("#3a4050"), rgb("#4d4048"), rgb("#6e5a44"), rgb("#9c9278"), rgb("#9a9894")]
     stops = [0.0, 0.18, 0.32, 0.5, 0.72, 1.0]
     col = np.zeros((n, n, 3))
     for i in range(len(stops) - 1):
@@ -259,7 +259,7 @@ def weld_bead(n):
         else:
             col = mix(col, tint_cols[i + 1][None, None, :] + 0 * col, kk)
     on = prof > 0.02
-    beadcol = mix(rgb("#9a968f"), rgb("#bcb9b3"), rip * 0.6 + 0.4 * noise)
+    beadcol = mix(rgb("#8e8b85"), rgb("#bdbab4"), rip * 0.6 + 0.4 * noise)
     beadcol = mix(beadcol, rgb("#c8c5c0"), dressed)
     col = np.where(on[..., None], beadcol, col)
     col = mix(col, rgb("#2c2824"), sp)
@@ -313,26 +313,57 @@ def rubber_worn(n):
 
 
 def wood_weathered(n):
-    """Weathered planks (bed floors, dropsides): silver-grey where the sun has had it, brown in the
-    grain's hollows, the soft early wood worn down between the hard late-wood ridges. Grain runs along U."""
+    """Weathered planks (bed floors, dropsides): four planks across the 60 cm tile (15 cm each, grain along
+    U), each its own board: its own tone and its own flat-sawn grain (arched "cathedral" rings, the hard late
+    wood standing proud where the soft early wood has worn away), silvered by the sun, brown down in the
+    grain, checked along it, dark open seams between the boards, a pair of rusty nails at each board's end
+    with their stain bled into the wood."""
     k = "wood_weathered"
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float64)
-    wob = (spectral(S(k, 1), n, 1.8, lo=1, aniso=8.0) - 0.5) * 40.0
-    drift = (spectral(S(k, 6), n, 2.0, lo=1, hi=8, aniso=6.0, angle=0.0) - 0.5) * 0.7
-    rings = np.sin((yy + wob) / n * 2 * np.pi * 30.0 + drift * 2 * np.pi)
-    rings = rings + 0.35 * np.sin((yy + wob * 1.7) / n * 2 * np.pi * 71.0 + drift * 5.0)
-    late = smoothstep(0.55, 0.95, rings)
-    fibre = spectral(S(k, 2), n, 0.7, lo=30, aniso=30.0, angle=0.0)
-    knots = smoothstep(0.08, 0.0, worley(S(k, 3), n, 5)[0])
-    silver = smoothstep(0.3, 0.7, spectral(S(k, 4), n, 1.7, lo=2))
-    crack = smoothstep(0.82, 0.95, spectral(S(k, 5), n, 0.8, lo=10, aniso=40.0)) * 0.8
-    h = 0.25 * late + 0.06 * (fibre - 0.5) - 0.5 * crack - 0.15 * knots
-    brown = mix(rgb("#6b5238"), rgb("#3d2c1d"), 1 - late)
-    grey = mix(rgb("#8f8a82"), rgb("#5f5a53"), 1 - late)
-    col = mix(brown, grey, silver * (0.4 + 0.6 * late)) * (0.85 + 0.3 * fibre[..., None])
-    col = mix(col, rgb("#1c140d"), np.clip(crack + knots * 0.6, 0, 1))
-    rough = np.clip(0.82 + 0.1 * fibre, 0.7, 0.97)
-    return col, rough, 0.0, h
+    P = 4                                            # planks across the tile
+    pw = n / P
+    pid = np.floor(yy / pw).astype(int) % P
+    py = (yy % pw) / pw                              # 0..1 across this plank
+    rng = np.random.default_rng(S(k, 1))
+    tone = rng.random(P)
+    arch = rng.random(P) * 0.6 + 0.2                 # how strongly each board's rings arch
+    phase = rng.random(P) * 10.0
+    freq = rng.integers(9, 15, P)
+    wob = (spectral(S(k, 2), n, 1.9, lo=1, aniso=10.0) - 0.5) * 0.6
+    # Flat-sawn grain: ring "distance" across the board, arched along it (periodic in U, so it tiles).
+    arc = arch[pid] * (np.cos(2 * np.pi * xx / n * 1.0 + phase[pid]) * 0.5 + 0.5)
+    ring_d = (np.abs(py - 0.5) * 2.0 + arc + wob) * freq[pid] + phase[pid]
+    ring = ring_d - np.floor(ring_d)                 # 0 early wood .. 1 late wood, then a sharp step
+    late = smoothstep(0.62, 0.9, ring) * (1.0 - smoothstep(0.95, 1.0, ring))
+    fibre = spectral(S(k, 3), n, 0.7, lo=30, aniso=35.0, angle=0.0)
+    fine = spectral(S(k, 4), n, 0.5, lo=120, aniso=12.0, angle=0.0)
+    silver = smoothstep(0.25, 0.75, spectral(S(k, 5), n, 1.6, lo=2) * 0.7 + tone[pid] * 0.3)
+    check = smoothstep(0.86, 0.96, spectral(S(k, 6), n, 0.9, lo=8, aniso=45.0, angle=0.0)) * (0.3 + 0.7 * late)
+    seam = 1.0 - smoothstep(0.0, 0.012, np.minimum(py, 1.0 - py))      # the gap between boards (~2 mm)
+    edge_wear = smoothstep(0.06, 0.0, np.minimum(py, 1.0 - py)) * 0.5   # rounded, worn board edges
+    # Nails: two per board near the tile's start (a board's end over a bearer), with rust bled along the grain.
+    nail = np.zeros((n, n))
+    stain = np.zeros((n, n))
+    for p in range(P):
+        for f in (0.28, 0.72):
+            nx, ny = 0.035 * n, (p + f) * pw
+            dx = (xx - nx + n / 2) % n - n / 2
+            dy = yy - ny
+            r = np.sqrt(dx * dx + dy * dy)
+            nail = np.maximum(nail, smoothstep(5.0, 3.5, r))
+            stain = np.maximum(stain, np.exp(-np.square(dx / 30.0) - np.square(dy / 9.0)) * (0.6 + 0.4 * fibre))
+    h = (0.35 * late - 0.12 * (1 - late) + 0.06 * (fibre - 0.5) + 0.03 * (fine - 0.5) - 0.5 * check
+         - 1.2 * seam - 0.4 * edge_wear + 0.1 * nail)
+    brown = mix(rgb("#6e5236"), rgb("#3b2a1b"), 1 - late) * (0.8 + 0.4 * tone[pid])[..., None]
+    grey = mix(rgb("#9a958c"), rgb("#6a645b"), 1 - late)
+    col = mix(brown, grey, silver * (0.35 + 0.65 * late))
+    col = col * (0.82 + 0.25 * fibre[..., None] + 0.1 * (fine[..., None] - 0.5))
+    col = mix(col, rgb("#5a2e14"), np.clip(stain, 0, 1) * 0.55)
+    col = mix(col, rgb("#1a120b"), np.clip(check * 0.9 + seam, 0, 1))
+    col = mix(col, rgb("#3a3430"), nail)
+    rough = np.clip(0.8 + 0.1 * fibre - 0.15 * nail, 0.55, 0.97)
+    metal = nail * 0.6
+    return col, rough, metal, h
 
 
 def canvas_weave(n):
