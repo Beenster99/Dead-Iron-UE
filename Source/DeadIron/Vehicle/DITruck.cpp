@@ -728,6 +728,12 @@ void ADITruck::ShowHost(float Alpha)
 	FollowChase(Dt);
 }
 
+void ADITruck::TestView(bool bCab)
+{
+	FDISettings::Get().DrivingView = bCab ? 0 : 1;
+	ApplyView(bCab);
+}
+
 void ADITruck::TestGlide(const FVector& From, const FVector& Vel, float Yaw)
 {
 	bGlide = true;
