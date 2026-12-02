@@ -2,10 +2,10 @@
   "about": "Where each shed prop goes, by hand. Tools/shed/make_layout.py checks this and writes placed.json, which Tools/shed/ue_shed.py spawns (Docs/Shed.md). Unreal cm, x east, y north, z up; an item's 'at' is the middle of its footprint (or, with 'origin', where its own origin goes). Height: on the floor by default; 'on': '<label>@<height m of that prop's flat top>'; 'z' its bottom, 'zc' its middle or 'zo' its origin, in cm. 'yaw': 0 faces its front north (+y, the back wall), 180 south (out of the door), -90 east, 90 west. 'overlap_ok' for things that are meant to pass through others (the frame, things hanging from it), 'clear_ok' for one whose box spans a clear area but whose pieces don't (the frame: none of its columns stand in the truck bay). 'group': 'yard' for things outside the shed, 'structure' for the shed's own walls (checked against neither). 'tags': actor tags the game finds a prop by (DINoticeboard). A 'marker' item is a spot, not a prop: an actor tagged with its name, 'size' [across, along] cm kept clear like a floor prop's (DIShedSupplies, where the fix area lays the bench's things).",
   "sheds": {
     "yard": {
-      "about": "The Yard map's barn (Tools/ue_build_yard.py): 24 x 12 m inside, open to the south, the floor (the pad's top) at z 5, the roof's underside at z 604. The spawn thread's clear boxes: the truck bay (the Ranger at x 500, y 1300, nose south), the player starts, and the way out to the south. A lonely shed (the person, 2026-11-28): nothing stands in the yard outside it. The noticeboard on the east wall (tag DINoticeboard) is where a player orders a vehicle to start in; the fix area lays the bench's things at the supplies spot (a marker, tag DIShedSupplies).",
+      "about": "The Yard map's barn (Tools/ue_build_yard.py): 24 x 12 m inside, open to the south, the floor (the pad's top) at z 5, the roof's underside at z 704 (raised a metre, 2026-12-01: room for the hanging pendants over the hoist's bridge). The spawn thread's clear boxes: the truck bay (the Ranger at x 500, y 1300, nose south), the player starts, and the way out to the south. A lonely shed (the person, 2026-11-28): nothing stands in the yard outside it. The noticeboard on the east wall (tag DINoticeboard) is where a player orders a vehicle to start in; the fix area lays the bench's things at the supplies spot (a marker, tag DIShedSupplies).",
       "map": "/Game/Maps/Yard",
       "floor": 5.0,
-      "inside": [-1170, 700, 1170, 1870, 604],
+      "inside": [-1170, 700, 1170, 1870, 704],
       "clear": [
         {"name": "truck bay", "box": [0, 820, 1050, 1780], "top": 320},
         {"name": "player starts", "box": [-1100, 820, -350, 1200], "top": 300},
@@ -19,12 +19,12 @@
         "Field": "yard_grass"
       },
       "lights": [
-        {"at": [-730, 1000, 575], "kind": "lamp", "lumens": 10000},
-        {"at": [-730, 1600, 575], "kind": "lamp", "lumens": 10000},
-        {"at": [250, 1000, 575], "kind": "lamp", "lumens": 10000},
-        {"at": [250, 1600, 575], "kind": "lamp", "lumens": 10000},
-        {"at": [800, 1000, 575], "kind": "lamp", "lumens": 10000},
-        {"at": [800, 1600, 575], "kind": "lamp", "lumens": 10000}
+        {"at": [-730, 1000, 642], "kind": "lamp", "lumens": 12500},
+        {"at": [-730, 1600, 642], "kind": "lamp", "lumens": 12500},
+        {"at": [250, 1000, 642], "kind": "lamp", "lumens": 12500},
+        {"at": [250, 1600, 642], "kind": "lamp", "lumens": 12500},
+        {"at": [800, 1000, 642], "kind": "lamp", "lumens": 12500},
+        {"at": [800, 1600, 642], "kind": "lamp", "lumens": 12500}
       ],
       "bays": {
         "about": "Painted on the floor, not built (decals: Tools/shed/bays.py, Docs/Shed.md 'Painted bays and the pit'): yellow side lines at these x (cm) from 'front' to the stop line across the back at 'back' (on to x 'stop_to' if given), 'width' cm wide. Four bays 3 m wide (room for any truck but the Thane, 3.5 m, who stands over a line) (the person, 2026-11-30: \"number the bays in yellow paint on the floor (we should have 4 plus working space around the outside)\"), numbered 1 to 4 from east to west (left to right walking in: the frame is left-handed, +x on your left looking in; Tools/shed/bays.py figures_read_right checks it) in yellow paint at the front of each ('numbers': each figure 'height' by 'across' cm, its strokes 'stroke' wide, its middle 'y'). Bay 2 is the truck bay where an ordered truck stands, over the pit (x 500); the next ones stand in the bays beside it, 3 m apart (Sim/Shed/Orders SpotsRound). Working space is left round them: the workshop's floor (bench, presses, stands) to the west, a walkway along the east wall's kit, the shelves along the back, and the open front. The lines keep clear of everything standing on the floor (bought or not).",
@@ -37,16 +37,16 @@
       },
       "items": [
         {"label": "frame", "prop": "shed_frame_yard", "at": [0, 1300], "origin": true, "zo": 5, "overlap_ok": true, "clear_ok": true, "collide": "complex"},
-        {"label": "hoist runway west", "marker": "DIHoistWest", "at": [-1075, 1170], "zo": 537, "overlap_ok": true, "clear_ok": true},
-        {"label": "hoist runway east", "marker": "DIHoistEast", "at": [1075, 1170], "zo": 537, "overlap_ok": true, "clear_ok": true},
-        {"label": "hoist bridge south end", "marker": "DIHoistBridgeSouth", "at": [-1075, 755.5], "zo": 537, "overlap_ok": true, "clear_ok": true},
-        {"label": "hoist bridge north end", "marker": "DIHoistBridgeNorth", "at": [-1075, 1810], "zo": 537, "overlap_ok": true, "clear_ok": true},
-        {"label": "lamp 1", "prop": "shed_lamp", "at": [-730, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 2", "prop": "shed_lamp", "at": [-730, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 3", "prop": "shed_lamp", "at": [250, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 4", "prop": "shed_lamp", "at": [250, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 5", "prop": "shed_lamp", "at": [800, 1000], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
-        {"label": "lamp 6", "prop": "shed_lamp", "at": [800, 1600], "origin": true, "zo": 587, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "hoist runway west", "marker": "DIHoistWest", "at": [-1075, 1170], "zo": 587, "overlap_ok": true, "clear_ok": true},
+        {"label": "hoist runway east", "marker": "DIHoistEast", "at": [1075, 1170], "zo": 587, "overlap_ok": true, "clear_ok": true},
+        {"label": "hoist bridge south end", "marker": "DIHoistBridgeSouth", "at": [-1075, 755.5], "zo": 587, "overlap_ok": true, "clear_ok": true},
+        {"label": "hoist bridge north end", "marker": "DIHoistBridgeNorth", "at": [-1075, 1810], "zo": 587, "overlap_ok": true, "clear_ok": true},
+        {"label": "lamp 1", "prop": "shed_pendant", "at": [-730, 1000], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 2", "prop": "shed_pendant", "at": [-730, 1600], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 3", "prop": "shed_pendant", "at": [250, 1000], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 4", "prop": "shed_pendant", "at": [250, 1600], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 5", "prop": "shed_pendant", "at": [800, 1000], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
+        {"label": "lamp 6", "prop": "shed_pendant", "at": [800, 1600], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
 
         {"label": "bench", "prop": "shed_workbench", "at": [-650, 1809], "yaw": 180},
         {"label": "pegboard", "prop": "pegboard_tools", "same_as": "bench", "collide": "none"},
@@ -116,10 +116,10 @@
       "shell": [
         {"label": "Barn floor", "centre": [0, 1290, -7.5], "size": [2500, 1300, 25], "skin": "yard_concrete"},
         {"label": "Delivery pad", "centre": [-200, 495, -7.5], "size": [300, 290, 25], "skin": "yard_concrete"},
-        {"label": "Barn back", "centre": [0, 1885, 305], "size": [2404, 30, 600], "skin": "shed_wall"},
-        {"label": "Barn west", "centre": [-1185, 1286, 305], "size": [30, 1172, 600], "skin": "shed_wall"},
-        {"label": "Barn east", "centre": [1185, 1286, 305], "size": [30, 1172, 600], "skin": "shed_wall"},
-        {"label": "Barn roof", "centre": [0, 1300, 614], "size": [2460, 1260, 20], "skin": "shed_roof"}
+        {"label": "Barn back", "centre": [0, 1885, 355], "size": [2404, 30, 700], "skin": "shed_wall"},
+        {"label": "Barn west", "centre": [-1185, 1286, 355], "size": [30, 1172, 700], "skin": "shed_wall"},
+        {"label": "Barn east", "centre": [1185, 1286, 355], "size": [30, 1172, 700], "skin": "shed_wall"},
+        {"label": "Barn roof", "centre": [0, 1300, 714], "size": [2460, 1260, 20], "skin": "shed_roof"}
       ]
     },
     "baked": {

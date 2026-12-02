@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""The shed's roof lamps look lit and light the floor as well as 0.7.1's did (Docs/Shed.md "The light switch").
+"""The shed's roof lamps: hanging dome pendants that glow, light the floor as well as 0.7.1's did, and hang
+clear above the overhead hoist's travelling bridge wherever it runs (Docs/Shed.md "The roof lamps").
 
-0.8.0 (PR #322) swapped the hanging Poly Haven lamps (1.34 m drop, spots at 4.5 m) for high-bay fittings tight
-under the roof, clear of the hoist's travelling bridge. Their lens was clear glass, so from the floor they read
-as faint see-through discs, and the spots went up 1.25 m with the same 6,000 lm, so the floor under them got
-about 40% less light. The person, 2026-12-01: "what happened to the lovely roof lights?"
+0.8.0 (PR #322) swapped the hanging lamps for flat fittings tight under the roof, because the bridge's
+run sweeps the whole shed just under it. The person, 2026-12-01: "these were the ceiling lamps I wanted
+back!", then "lift the roof and walls a little to both accommodate the pendant lights and to allow for
+the big trucks to be lifted". So the barn went up a metre and the runway half a metre
+(Tools/shed/make_shed_models.py RAISE, HOIST_RAISE), and the pendants hang between the bridge and the
+purlins.
 
-For every shed in Data/Shed/placed.json (what Tools/shed/ue_shed.py builds), each "lamp" light up under the
-roof must:
-  - hang under a fitting tagged DIShedLampFitting (the switch lights and darkens its lens), centred on it,
-    0 to 3 cm under the fitting's lowest face (so the fitting doesn't swallow its own light);
-  - light the floor straight under it at least as brightly as 0.7.1's lamps did (6,000 lm at 4.45 m);
-and each fitting's lowest, downward-facing faces must be a glowing (emissive) material, with no glass in it.
+For every shed in Data/Shed/placed.json (what Tools/shed/ue_shed.py builds):
+  - each "lamp" light up under the roof hangs inside a fitting tagged DIShedLampFitting (the switch
+    lights and darkens its bulb), within 3 cm of the fitting's light point (make_shed_models.PENDANT_LIGHT),
+    and lights the floor under it at least as brightly as 0.7.1's lamps did (6,000 lm at 4.45 m);
+  - each fitting has no glass and has a glowing bulb (LAMP_LENS, an emissive material) seen from under it;
+  - every lamp of any kind (the fittings, the better-lamps fluorescents, the floodlights) that stands over
+    the bridge's run hangs at least CLEAR_CM above the bridge's top;
+and SimTest/Hoist's runway (RailY, which checks the trucks lift whole) is no higher than the shed's.
 
 Plain Python + numpy, no Unreal: run by CI (.github/workflows/shed.yml).
 
@@ -31,8 +36,11 @@ sys.path.insert(0, HERE)
 import make_shed_models  # noqa: E402
 
 FITTING_TAG = "DIShedLampFitting"
-GAP_MAX_CM = 3.0
-ROOF_ZONE_CM = 100.0   # a lamp within this of the shed's roof underside is a roof lamp
+LIGHT_TOL_CM = 3.0
+CLEAR_CM = 5.0
+ROOF_ZONE_CM = 100.0   # a light within this of the shed's roof underside is a roof lamp
+# Every lamp the bridge could meet: the roof lamps' fittings and the upgrades' lamps.
+LAMP_PROPS = ("shed_pendant", "mounted_fluorescent_lights", "security_light")
 # 0.7.1 (build 14): 6,000 lm spots 450 cm up, the floor at 5, the cone's outer half-angle 70 degrees.
 REF_LUMENS, REF_DROP_CM = 6000.0, 445.0
 
@@ -50,31 +58,43 @@ def floor_lux(lumens, drop_cm, half_angle):
     return candela / (drop_cm / 100.0) ** 2
 
 
-def lens_faces(pid, mats):
-    """(the fitting's lowest point in m, the slots of its downward faces at that height, glass slots)."""
+def bulb_seen_from_under(pid, mats):
+    """(the emissive LAMP_LENS faces looking down exist, the glass slots)."""
     m = make_shed_models.MODELS[pid]()
-    lowest, low_slots, glass = 1e9, set(), set()
+    glass, seen = set(), False
     for slot, (P, N, UV, I) in m.arrays().items():
         if mats.get(slot, {}).get("base") == "glass":
             glass.add(slot)
-        lowest = min(lowest, float(P[:, 1].min()))
-    for slot, (P, N, UV, I) in m.arrays().items():
-        tri = I.reshape(-1, 3)
-        down = (N[tri][:, :, 1] < -0.9).all(axis=1)
-        at_bottom = (np.abs(P[tri][:, :, 1] - lowest) < 0.002).all(axis=1)
-        if (down & at_bottom).any():
-            low_slots.add(slot)
-    return lowest, low_slots, glass
+        if slot == make_shed_models.LAMP_LENS and (N[:, 1] < -0.5).any():
+            seen = True
+    lens = mats.get(make_shed_models.LAMP_LENS, {})
+    return seen and lens.get("base") == "emissive" and lens.get("emissive", 0) > 0, glass
+
+
+def bridge_run(shed):
+    """The box the travelling bridge sweeps (x0, y0, x1, y1, its top z), or None (no bridge in this shed)."""
+    spots = {t: a for a in shed["actors"] for t in a.get("tags", [])}
+    need = ("DIHoistWest", "DIHoistEast", "DIHoistBridgeSouth", "DIHoistBridgeNorth")
+    if not all(t in spots for t in need):
+        return None
+    b = make_shed_models.MODELS["hoist_bridge"]().triangles().reshape(-1, 3)
+    half_len, half_depth, top = float(b[:, 0].max()) * 100, float(b[:, 2].max()) * 100, float(b[:, 1].max()) * 100
+    w, e = spots["DIHoistWest"]["loc"], spots["DIHoistEast"]["loc"]
+    mid = (w[0] + e[0]) / 2.0
+    ys = [spots[t]["loc"][1] for t in ("DIHoistBridgeSouth", "DIHoistBridgeNorth")]
+    z = max(spots[t]["loc"][2] for t in need)
+    return (mid - half_len, min(ys) - half_depth, mid + half_len, max(ys) + half_depth, z + top)
 
 
 def main():
     placed = json.load(open(os.path.join(ROOT, "Data", "Shed", "placed.json")))
+    meas = json.load(open(os.path.join(ROOT, "Data", "Shed", "measured.json")))["props"]
     mats = json.load(open(os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "materials.json")))["materials"]
     cone = outer_cone()
     ref = floor_lux(REF_LUMENS, REF_DROP_CM, cone)
-    bad, n = [], 0
+    light_at = make_shed_models.PENDANT_LIGHT * 100.0
+    bad, n, near = [], 0, None
     for name, shed in sorted(placed["sheds"].items()):
-        # The roof lamps.
         roof = shed["inside"][4] - ROOF_ZONE_CM
         lamps = [l for l in shed.get("lights", []) if l.get("kind") == "lamp" and l["at"][2] >= roof]
         fittings = [a for a in shed["actors"] if FITTING_TAG in a.get("tags", [])]
@@ -84,34 +104,64 @@ def main():
             if f["prop"] not in make_shed_models.MODELS:
                 bad.append("%s %s: %s isn't one of make_shed_models.py's" % (name, f["label"], f["prop"]))
                 continue
-            lowest, low, glass = lens_faces(f["prop"], mats)
+            glows, glass = bulb_seen_from_under(f["prop"], mats)
             if glass:
                 bad.append("%s %s: %s has glass (%s): it reads as a see-through disc" % (name, f["label"], f["prop"], ", ".join(sorted(glass))))
-            if not low or not all(mats.get(s, {}).get("base") == "emissive" and mats[s].get("emissive", 0) > 0 for s in low):
-                bad.append("%s %s: %s's underside (%s) doesn't glow" % (name, f["label"], f["prop"], ", ".join(sorted(low)) or "nothing"))
-            if make_shed_models.LAMP_LENS not in low:
-                bad.append("%s %s: its underside isn't the lens slot %s (the switch lights that slot)" % (name, f["label"], make_shed_models.LAMP_LENS))
-            f["_bottom"] = f["loc"][2] + lowest * 100.0
+            if not glows:
+                bad.append("%s %s: %s has no glowing %s seen from under it" % (name, f["label"], f["prop"], make_shed_models.LAMP_LENS))
         for l in lamps:
             n += 1
             x, y, z = l["at"]
-            under = [f for f in fittings if "_bottom" in f and math.hypot(f["loc"][0] - x, f["loc"][1] - y) < 1.0]
             where = "%s lamp at (%g, %g, %g)" % (name, x, y, z)
+            under = [f for f in fittings if math.hypot(f["loc"][0] - x, f["loc"][1] - y) < 1.0]
             if not under:
                 bad.append("%s: no fitting over it" % where)
-            else:
-                gap = under[0]["_bottom"] - z
-                if not 0.0 <= gap <= GAP_MAX_CM:
-                    bad.append("%s: %.1f cm under its fitting's lens (want 0 to %g)" % (where, gap, GAP_MAX_CM))
+            elif abs(under[0]["loc"][2] + light_at - z) > LIGHT_TOL_CM:
+                bad.append("%s: %.1f cm off its fitting's light point (z %.1f)" % (where, z - under[0]["loc"][2] - light_at, under[0]["loc"][2] + light_at))
             if "lumens" not in l:
                 bad.append("%s: no lumens in layout.json" % where)
                 continue
             lux = floor_lux(float(l["lumens"]), z - shed["floor"], cone)
             if lux < ref * 0.98:
                 bad.append("%s: %.0f lux on the floor under it, 0.7.1's lamps gave %.0f" % (where, lux, ref))
+        run = bridge_run(shed)
+        if run is None:
+            continue
+        x0, y0, x1, y1, top = run
+        for a in shed["actors"]:
+            if a["prop"] not in LAMP_PROPS or a["prop"] not in meas:
+                continue
+            lo, hi = meas[a["prop"]]["min"], meas[a["prop"]]["max"]
+            ax, ay, az = a["loc"]
+            # Its footprint: its own +x is Unreal +x at yaw 0, its front (+z) north (+y), turned by its yaw.
+            t = math.radians(a.get("yaw", 0.0))
+            rx, ry, fx, fy = math.cos(t), math.sin(t), -math.sin(t), math.cos(t)
+            xs, ys = [], []
+            for lx in (lo[0], hi[0]):
+                for lz in (lo[2], hi[2]):
+                    xs.append(ax + 100.0 * (lx * rx + lz * fx))
+                    ys.append(ay + 100.0 * (lx * ry + lz * fy))
+            if max(xs) < x0 or min(xs) > x1 or max(ys) < y0 or min(ys) > y1:
+                continue   # (not over the bridge's run)
+            bottom = az + lo[1] * 100.0
+            gap = bottom - top
+            near = gap if near is None else min(near, gap)
+            if gap < CLEAR_CM:
+                bad.append("%s %s (%s): its bottom %.0f cm is %.0f cm over the hoist bridge's top (%.0f): the bridge would hit it (want %g)"
+                           % (name, a["label"], a["prop"], bottom, gap, top, CLEAR_CM))
+    # SimTest/Hoist lifts the trucks whole from its own runway: never higher than the shed's.
+    sim = open(os.path.join(ROOT, "SimTest", "Hoist", "hoist_test.cpp")).read()
+    rail_y = float(re.search(r"RailY = ([0-9.]+)", sim).group(1))
+    yard = placed["sheds"]["yard"]
+    spot = [a for a in yard["actors"] if "DIHoistWest" in a.get("tags", [])]
+    if spot:
+        real = (spot[0]["loc"][2] - yard["floor"]) / 100.0
+        if rail_y > real + 0.05:
+            bad.append("SimTest/Hoist's runway (RailY %.2f m) is higher than the shed's (%.2f m over the floor)" % (rail_y, real))
     for b in bad:
         print(b)
-    print("shed lamps: %d lamps checked, 0.7.1's floor %.0f lux; %s" % (n, ref, "FAILED" if bad or not n else "PASS"))
+    print("shed lamps: %d lamps checked, 0.7.1's floor %.0f lux, nearest lamp %s over the hoist's bridge; %s"
+          % (n, ref, "none" if near is None else "%.0f cm" % near, "FAILED" if bad or not n else "PASS"))
     sys.exit(1 if bad or not n else 0)
 
 

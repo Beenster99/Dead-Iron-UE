@@ -89,7 +89,7 @@
   "gutter_and_butt": {
    "file": "Data/Upgrades/Models/gutter_and_butt.glb",
    "set": "upgrades",
-   "tris": 1432
+   "tris": 1444
   },
   "hardstanding": {
    "file": "Data/Upgrades/Models/hardstanding.glb",
@@ -228,10 +228,10 @@
    "set": "shed",
    "tris": 2932
   },
-  "shed_lamp": {
-   "file": "Data/Shed/Models/shed_lamp.glb",
+  "shed_pendant": {
+   "file": "Data/Shed/Models/shed_pendant.glb",
    "set": "shed",
-   "tris": 428
+   "tris": 1736
   },
   "shed_radio": {
    "file": "Data/Env/TorqueShed/Props/Blender/shed_radio.glb",
@@ -269,7 +269,7 @@
   "stove_flue": {
    "file": "Data/Upgrades/Models/stove_flue.glb",
    "set": "upgrades",
-   "tris": 284
+   "tris": 332
   },
   "timber_stack": {
    "file": "Data/Upgrades/Models/timber_stack.glb",
@@ -331,7 +331,7 @@
      "loc": [
       -1075.0,
       1170.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistWest",
      "on": "",
@@ -351,7 +351,7 @@
      "loc": [
       1075.0,
       1170.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistEast",
      "on": "",
@@ -371,7 +371,7 @@
      "loc": [
       -1075.0,
       755.5,
-      537.0
+      587.0
      ],
      "marker": "DIHoistBridgeSouth",
      "on": "",
@@ -391,7 +391,7 @@
      "loc": [
       -1075.0,
       1810.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistBridgeNorth",
      "on": "",
@@ -411,11 +411,11 @@
      "loc": [
       -730.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -430,11 +430,11 @@
      "loc": [
       -730.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -449,11 +449,11 @@
      "loc": [
       250.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -468,11 +468,11 @@
      "loc": [
       250.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -487,11 +487,11 @@
      "loc": [
       800.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -506,11 +506,11 @@
      "loc": [
       800.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -1492,7 +1492,7 @@
      "loc": [
       -240.0,
       1000.26,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -1511,7 +1511,7 @@
      "loc": [
       -240.0,
       1600.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -1530,7 +1530,7 @@
      "loc": [
       -960.0,
       1300.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -1549,7 +1549,7 @@
      "loc": [
       1000.0,
       1300.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -1567,8 +1567,8 @@
      "label": "floodlight west",
      "loc": [
       -600.04,
-      717.24,
-      540
+      699.74,
+      644
      ],
      "on": "",
      "overlap_ok": true,
@@ -1586,8 +1586,8 @@
      "label": "floodlight east",
      "loc": [
       599.96,
-      717.24,
-      540
+      699.74,
+      644
      ],
      "on": "",
      "overlap_ok": true,
@@ -2140,7 +2140,7 @@
      "loc": [
       1000.0,
       1834.4,
-      280.0
+      380.0
      ],
      "on": "",
      "overlap_ok": true,
@@ -2290,7 +2290,7 @@
     700,
     1170,
     1870,
-    604
+    704
    ],
    "items_from": "yard",
    "lights": [
@@ -2298,55 +2298,55 @@
      "at": [
       -730,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       -730,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       250,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       250,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       800,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       800,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     }
    ],
    "like": "estate",
@@ -3188,13 +3188,13 @@
      "centre": [
       0,
       1885,
-      305
+      355
      ],
      "label": "Barn back",
      "size": [
       2404,
       30,
-      600
+      700
      ],
      "skin": "shed_wall"
     },
@@ -3202,13 +3202,13 @@
      "centre": [
       -1185,
       1286,
-      305
+      355
      ],
      "label": "Barn west",
      "size": [
       30,
       1172,
-      600
+      700
      ],
      "skin": "shed_wall"
     },
@@ -3216,13 +3216,13 @@
      "centre": [
       1185,
       1286,
-      305
+      355
      ],
      "label": "Barn east",
      "size": [
       30,
       1172,
-      600
+      700
      ],
      "skin": "shed_wall"
     },
@@ -3230,7 +3230,7 @@
      "centre": [
       0,
       1300,
-      614
+      714
      ],
      "label": "Barn roof",
      "size": [
@@ -3269,7 +3269,7 @@
      "loc": [
       -1075.0,
       1170.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistWest",
      "on": "",
@@ -3289,7 +3289,7 @@
      "loc": [
       1075.0,
       1170.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistEast",
      "on": "",
@@ -3309,7 +3309,7 @@
      "loc": [
       -1075.0,
       755.5,
-      537.0
+      587.0
      ],
      "marker": "DIHoistBridgeSouth",
      "on": "",
@@ -3329,7 +3329,7 @@
      "loc": [
       -1075.0,
       1810.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistBridgeNorth",
      "on": "",
@@ -3349,11 +3349,11 @@
      "loc": [
       -730.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -3368,11 +3368,11 @@
      "loc": [
       -730.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -3387,11 +3387,11 @@
      "loc": [
       250.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -3406,11 +3406,11 @@
      "loc": [
       250.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -3425,11 +3425,11 @@
      "loc": [
       800.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -3444,11 +3444,11 @@
      "loc": [
       800.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -4430,7 +4430,7 @@
      "loc": [
       -240.0,
       1000.26,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -4449,7 +4449,7 @@
      "loc": [
       -240.0,
       1600.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -4468,7 +4468,7 @@
      "loc": [
       -960.0,
       1300.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -4487,7 +4487,7 @@
      "loc": [
       1000.0,
       1300.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -4505,8 +4505,8 @@
      "label": "floodlight west",
      "loc": [
       -600.04,
-      717.24,
-      540
+      699.74,
+      644
      ],
      "on": "",
      "overlap_ok": true,
@@ -4524,8 +4524,8 @@
      "label": "floodlight east",
      "loc": [
       599.96,
-      717.24,
-      540
+      699.74,
+      644
      ],
      "on": "",
      "overlap_ok": true,
@@ -5078,7 +5078,7 @@
      "loc": [
       1000.0,
       1834.4,
-      280.0
+      380.0
      ],
      "on": "",
      "overlap_ok": true,
@@ -5228,7 +5228,7 @@
     700,
     1170,
     1870,
-    604
+    704
    ],
    "items_from": "yard",
    "lights": [
@@ -5236,55 +5236,55 @@
      "at": [
       -730,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       -730,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       250,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       250,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       800,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       800,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     }
    ],
    "map": "/Game/Maps/Estate",
@@ -6124,13 +6124,13 @@
      "centre": [
       0,
       1885,
-      305
+      355
      ],
      "label": "Barn back",
      "size": [
       2404,
       30,
-      600
+      700
      ],
      "skin": "shed_wall"
     },
@@ -6138,13 +6138,13 @@
      "centre": [
       -1185,
       1286,
-      305
+      355
      ],
      "label": "Barn west",
      "size": [
       30,
       1172,
-      600
+      700
      ],
      "skin": "shed_wall"
     },
@@ -6152,13 +6152,13 @@
      "centre": [
       1185,
       1286,
-      305
+      355
      ],
      "label": "Barn east",
      "size": [
       30,
       1172,
-      600
+      700
      ],
      "skin": "shed_wall"
     },
@@ -6166,7 +6166,7 @@
      "centre": [
       0,
       1300,
-      614
+      714
      ],
      "label": "Barn roof",
      "size": [
@@ -6205,7 +6205,7 @@
      "loc": [
       -1075.0,
       1170.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistWest",
      "on": "",
@@ -6225,7 +6225,7 @@
      "loc": [
       1075.0,
       1170.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistEast",
      "on": "",
@@ -6245,7 +6245,7 @@
      "loc": [
       -1075.0,
       755.5,
-      537.0
+      587.0
      ],
      "marker": "DIHoistBridgeSouth",
      "on": "",
@@ -6265,7 +6265,7 @@
      "loc": [
       -1075.0,
       1810.0,
-      537.0
+      587.0
      ],
      "marker": "DIHoistBridgeNorth",
      "on": "",
@@ -6285,11 +6285,11 @@
      "loc": [
       -730.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -6304,11 +6304,11 @@
      "loc": [
       -730.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -6323,11 +6323,11 @@
      "loc": [
       250.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -6342,11 +6342,11 @@
      "loc": [
       250.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -6361,11 +6361,11 @@
      "loc": [
       800.0,
       1000.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -6380,11 +6380,11 @@
      "loc": [
       800.0,
       1600.0,
-      587
+      687
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "shed_lamp",
+     "prop": "shed_pendant",
      "set": "shed",
      "tags": [
       "DIShedLampFitting"
@@ -7366,7 +7366,7 @@
      "loc": [
       -240.0,
       1000.26,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -7385,7 +7385,7 @@
      "loc": [
       -240.0,
       1600.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -7404,7 +7404,7 @@
      "loc": [
       -960.0,
       1300.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -7423,7 +7423,7 @@
      "loc": [
       1000.0,
       1300.27,
-      603.5
+      703.5
      ],
      "on": "",
      "overlap_ok": true,
@@ -7441,8 +7441,8 @@
      "label": "floodlight west",
      "loc": [
       -600.04,
-      717.24,
-      540
+      699.74,
+      644
      ],
      "on": "",
      "overlap_ok": true,
@@ -7460,8 +7460,8 @@
      "label": "floodlight east",
      "loc": [
       599.96,
-      717.24,
-      540
+      699.74,
+      644
      ],
      "on": "",
      "overlap_ok": true,
@@ -8014,7 +8014,7 @@
      "loc": [
       1000.0,
       1834.4,
-      280.0
+      380.0
      ],
      "on": "",
      "overlap_ok": true,
@@ -8160,62 +8160,62 @@
     700,
     1170,
     1870,
-    604
+    704
    ],
    "lights": [
     {
      "at": [
       -730,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       -730,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       250,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       250,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       800,
       1000,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     },
     {
      "at": [
       800,
       1600,
-      575
+      642
      ],
      "kind": "lamp",
-     "lumens": 10000
+     "lumens": 12500
     }
    ],
    "map": "/Game/Maps/Yard",

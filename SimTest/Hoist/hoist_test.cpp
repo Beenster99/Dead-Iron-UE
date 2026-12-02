@@ -59,11 +59,15 @@ struct Shed
 	FlatGround Ground;
 	H::Spec Sp;
 	H::State St;
-	double RailX0 = -4.5, RailY = 5.35, RailZ = 0;
+	double RailX0 = -4.5, RailY = 5.85, RailZ = 0;   // (5.35 until the shed was raised, 2026-12-01)
 	const Kind* K = nullptr;
 	TruckState* S = nullptr;
 	H::Rig Rig;
 	double Tension = 0;
+
+	// The chain's bottom limit as the game sets it from the runway's height (ADIOverheadHoist::HostSetup:
+	// the hook's lowest a hand's breadth over the floor).
+	Shed() { Sp.ChainMax = RailY - Sp.BodyDrop - Sp.HookBelow - 0.15; }
 
 	V3 ToWorld(const V3& L) const { return V3(RailX0 + L.x, RailY + L.y, RailZ + L.z); }
 	V3 Hook() const { return ToWorld(H::HookLocal(Sp, St)); }
@@ -181,7 +185,7 @@ int main()
 		SIMTEST_CHECK(Bowl > 0.05 && Bowl < 0.4, ("at the bottom the hook is near the floor (" + Num(Bowl) + " m)").c_str());
 		Y.St.Chain = Y.Sp.ChainMin;
 		Y.St.Swing = 0;
-		SIMTEST_CHECK(Y.Hook().y > 4.0, ("at the top the hook clears 4 m (" + Num(Y.Hook().y) + " m)").c_str());
+		SIMTEST_CHECK(Y.Hook().y > 4.5, ("at the top the hook clears 4.5 m (" + Num(Y.Hook().y) + " m)").c_str());
 
 		SIMTEST_SECTION("The limiter");
 		Y.St.Chain = 2.0;
@@ -387,6 +391,40 @@ int main()
 		// A Ranger: her long nose, her engine's eye 1.73 m up at z 2.15, her front bumper's middle at z 3.5.
 		// The hoist test hooks her front bumper with the hook 40 cm back from it, a metre up.
 		SIMTEST_CHECK(!H::EyeBeforeBumper(V3(0, 1.73, 2.15), V3(0, 0.6, 3.5), V3(0, 1.6, 3.1)), "a Ranger, the hook 40 cm back from her front bumper: the bumper");
+	}
+
+	SIMTEST_SECTION("Every truck within the hoist's rating lifts whole, clear of the floor, in the raised shed");
+	// (The person, 2026-12-01: "lift the roof and walls a little ... to allow for the big trucks to be lifted".
+	// The tallest she can sling whole is the Surveyor (3.7 m to her roof, 9.8 t): about 0.5 m up at the top limit; heavier ones, the Drover, the Colossus
+	// and the Thane, are over its 10 t and stop at the limiter, so only an end of them lifts by a bumper.)
+	for (const char* Id : {"ranger", "drover", "carrier", "colossus", "scout", "surveyor", "thane", "wayfarer"})
+	{
+		Kind K;
+		if (!LoadKind(Id, W, K)) continue;
+		if (K.Spec.Mass > 0.98 * Shed().Sp.RatingKg) continue;
+		Shed Y;
+		Y.K = &K;
+		TruckState S = K.Sim->NewTruck(Id, 0, 0, 0, Y.Ground);
+		Y.S = &S;
+		Y.Run(H::Input(), 2.0);
+		double Top = K.Spec.Body.RubY;
+		for (const V3& P : K.Spec.Body.Points) Top = std::fmax(Top, P.y);
+		const double Roof = K.Sim->DesignToWorld(S, V3(0, Top, 0)).y;
+		Y.RailZ = S.Pos.z;
+		Y.St.Chain = 0.6;
+		Y.TrolleyTo(S.Pos.x);
+		Y.HookTo(Roof + 0.3);
+		const std::string Who = std::string(Id) + " (roof " + Num(Roof) + " m, hook " + Num(Y.Hook().y) + " m)";
+		SIMTEST_CHECK(H::RigNear(*K.Sim, S, Y.Hook()) == H::ERig::Whole, (Who + ": the sling goes on over her roof").c_str());
+		Y.Rig = H::MakeRig(*K.Sim, S, H::ERig::Whole, Y.Hook());
+		const double Was = S.Pos.y, Weight = K.Spec.Mass * 9.81;
+		H::Input Up;
+		Up.Lift = 1;
+		Y.Run(Up, 40.0);
+		Y.Run(H::Input(), 6.0);
+		SIMTEST_CHECK(Finite(S), (Who + ": she stays in one piece").c_str());
+		SIMTEST_CHECK(Y.WheelLoad(true) + Y.WheelLoad(false) < 0.01 * Weight, (Who + ": all her wheels leave the floor").c_str());
+		SIMTEST_CHECK(S.Pos.y - Was > 0.3, (Who + ": she comes up 30 cm or more (" + Num(S.Pos.y - Was) + " m)").c_str());
 	}
 
 	SIMTEST_SECTION("Every truck's bumpers within the hook's reach, parked roughly under the runway");

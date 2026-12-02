@@ -28,6 +28,9 @@ sys.path.insert(0, os.path.join(ROOT, "Tools", "shed"))
 from meshkit import Mesh, check_coplanar  # noqa: E402
 
 OUT = os.path.join(ROOT, "Data", "Upgrades", "Models")
+# The yard barn's roof, walls and frame went up a metre on 2026-12-01 (Tools/shed/make_shed_models.py RAISE):
+# what hangs off its eaves or roof (the gutter, the stove's flue, the fourth wall's header) goes up with it.
+RAISE = 1.0
 
 
 def ring(m, slot, c, r, w, y0, y1, segs=28):
@@ -37,7 +40,7 @@ def ring(m, slot, c, r, w, y0, y1, segs=28):
 
 def gutter_and_butt():
     """A half-round grey gutter along the barn's open front, on brackets on the eaves beam's front face
-    (the beam's front at z -5.97, its top 5.97 m), falling to a downpipe at the west end, and a 210 litre
+    (the beam's front at z -5.97, its top 5.97 m + RAISE), falling to a downpipe at the west end, and a 210 litre
     green water butt on a stand of three blocks outside the west wall's front corner, with a brass tap."""
     m = Mesh()
     front = -5.975                       # the eaves beam's front face, less half a centimetre
@@ -46,21 +49,21 @@ def gutter_and_butt():
     for k, x0 in enumerate(np.linspace(gx0, gx1, 9)[:-1]):
         x1 = x0 + (gx1 - gx0) / 8 - 0.002
         fall = 0.02 * (x0 - gx0) / (gx1 - gx0)
-        y = 5.80 + fall
+        y = 5.80 + RAISE + fall
         m.box("plastic_grey", (x0, y, front - 0.012), (x1, y + 0.10, front - 0.004))          # back
         m.box("plastic_grey", (x0, y - 0.009, front - 0.118), (x1, y - 0.001, front - 0.013))  # bottom
         m.box("plastic_grey", (x0, y, front - 0.126), (x1, y + 0.085, front - 0.119))         # front lip
     for x in np.linspace(gx0 + 0.3, gx1 - 0.3, 13):
-        m.box("steel_dark", (x - 0.012, 5.79, front - 0.003), (x + 0.012, 5.905, front - 0.0005))   # brackets
+        m.box("steel_dark", (x - 0.012, 5.79 + RAISE, front - 0.003), (x + 0.012, 5.905 + RAISE, front - 0.0005))   # brackets
     # End caps.
     for x in (gx0 - 0.006, gx1 + 0.001):
-        m.box("plastic_grey", (x, 5.79, front - 0.127), (x + 0.005, 5.89, front - 0.003))
+        m.box("plastic_grey", (x, 5.79 + RAISE, front - 0.127), (x + 0.005, 5.89 + RAISE, front - 0.003))
     # The downpipe: from under the gutter's west end down to the butt's lid, then a short bend in.
     px, pz = -11.40, front - 0.065
-    m.cylinder("plastic_grey", (px, 5.787, pz), (px, 1.32, pz), 0.034, segs=16)
-    for y in (4.6, 3.2, 1.8):
+    m.cylinder("plastic_grey", (px, 5.787 + RAISE, pz), (px, 1.32, pz), 0.034, segs=16)
+    for y in (5.6, 4.2, 2.8, 1.8):
         m.box("steel_dark", (px - 0.045, y, front - 0.002), (px + 0.045, y + 0.03, front - 0.0005))   # clips (on a post)
-    m.cylinder("steel_dark", (px, 1.5, front - 0.001), (px, 5.0, front - 0.001), 0.012, segs=8)    # its post (hidden behind)
+    m.cylinder("steel_dark", (px, 1.5, front - 0.001), (px, 5.0 + RAISE, front - 0.001), 0.012, segs=8)    # its post (hidden behind)
     # The butt: outside the corner, its middle 0.40 m in front of the eaves (to the south).
     bx, bz = px, front - 0.40
     for k, (x, z) in enumerate(((bx - 0.226, bz - 0.18), (bx + 0.226, bz - 0.18), (bx, bz + 0.20))):
@@ -204,13 +207,13 @@ def weather_glass():
 
 def stove_flue():
     """The barrel stove's flue: a black steel pipe up from its top (0.856 m) with a damper, through a
-    flashing plate under the roof (the roof's underside 5.99 m above the floor). Origin at the stove's."""
+    flashing plate under the roof (the roof's underside 5.99 m + RAISE above the floor). Origin at the stove's."""
     m = Mesh()
-    m.cylinder("paint_black", (0.0, 0.857, 0.0), (0.0, 5.97, 0.0), 0.065, segs=24)
+    m.cylinder("paint_black", (0.0, 0.857, 0.0), (0.0, 5.97 + RAISE, 0.0), 0.065, segs=24)
     m.cylinder("paint_black", (0.0, 1.20, 0.0), (0.0, 1.23, 0.0), 0.072, segs=24, caps=False)     # collar
     m.cylinder("steel", (-0.09, 1.45, 0.0), (0.09, 1.45, 0.0), 0.006, segs=8)                     # damper spindle
-    m.box("galvanised", (-0.25, 5.975, -0.25), (0.25, 5.985, 0.25))                              # flashing
-    for y in (2.6, 4.2):
+    m.box("galvanised", (-0.25, 5.975 + RAISE, -0.25), (0.25, 5.985 + RAISE, 0.25))              # flashing
+    for y in (2.6, 4.2, 5.8):
         m.cylinder("steel_dark", (0.0, y, 0.0), (0.0, y + 0.03, 0.0), 0.07, segs=24, caps=False)  # bands
     return m
 
@@ -441,9 +444,9 @@ def fourth_wall():
     z0, z1 = -6.11, -6.005
     for x0, x1 in ((-11.76, -n["PierX"]), (n["PierX"], 11.76)):
         m.box("garage_clad", (x0, 0.0, z0), (x1, 4.62, z1))                                             # piers
-    m.box("garage_clad", (-11.76, 4.62, z0), (11.76, 5.74, z1))                                          # header
+    m.box("garage_clad", (-11.76, 4.62, z0), (11.76, 5.74 + RAISE, z1))                                  # header (to the eaves)
     for x in np.linspace(-11.4, 11.4, 20):
-        m.box("garage_clad", (x - 0.02, 4.64, z0 - 0.02), (x + 0.02, 5.72, z0 - 0.0005))                # its ribs
+        m.box("garage_clad", (x - 0.02, 4.64, z0 - 0.02), (x + 0.02, 5.72 + RAISE, z0 - 0.0005))        # its ribs
     pz, cw, cd = n["PlaneZ"], n["ChannelW"], n["ChannelD"]
     c0, c1 = pz - cd / 2.0, pz + cd / 2.0
     clear = n["Clear"]
