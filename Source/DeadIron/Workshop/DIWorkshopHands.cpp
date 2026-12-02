@@ -362,6 +362,29 @@ void UDIWorkshopHands::LookAlong()
 				Aim.Part = P;
 			}
 		}
+	// With the torque wrench or screwdriver: a fixing's ring on the line (8 cm, as BoltNear) at the surface
+	// looked at, or just behind it, is what is aimed at, though her body or the next panel's skin catches the
+	// line first. A bolt at a panel's edge sits against her body: 0.9.0's torque check held the right mouse
+	// on the Ranger's bed side's bottom bolt while the look flickered onto her body ("The body: nothing to
+	// undo there") and the bolt never went in.
+	if (InHand == EDIWorkTool::Spanner || InHand == EDIWorkTool::Screwdriver)
+		if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
+		{
+			const DeadIronWorkshop::ETool Tool = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
+			double Best = FMath::Min(double(Reach), Aim.Dist + RingBehind);
+			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+			{
+				UDITeardownComponent* T = WT.Get();
+				if (!T || !T->GetOwner() || FVector::DistSquared(T->GetOwner()->GetActorLocation(), Aim.Eye) > FMath::Square(1500.0)) continue;
+				double D = 0;
+				const FName P = T->RingAt(Aim.Eye, Aim.Dir, Best, 8.0, Tool, D);
+				if (P.IsNone() || D >= Best) continue;
+				Best = D;
+				Aim.Truck = T;
+				Aim.Part = P;
+				Aim.Dist = FMath::Min(Aim.Dist, D);
+			}
+		}
 	// Loose parts and the crane: the world's own collision.
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIHandsAim), false);
 	Q.AddIgnoredActor(GetOwner());

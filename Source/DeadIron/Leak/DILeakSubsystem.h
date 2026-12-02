@@ -133,6 +133,7 @@ private:
 	// ---- the check (-DILeakTest) ----
 	bool bTest = false, bTestDone = false, bTestOk = true;
 	double TestAge = 0, TestDealtAt = -1;
+	FVector TestFuelAt = FVector::ZeroVector;
 	TWeakObjectPtr<ADITruck> TestTruck;
 	TArray<float> TestTimes;
 	int32 TestMostDrops = 0;

@@ -72,8 +72,9 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	const FVector Mid = Box.GetCenter();
 	const double Face = PC->GetControlRotation().Yaw;
 	Yaw = float(FRotator::NormalizeAxis(Face + KeepYaw));
-	const FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
+	FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
 	const FVector Flat = FRotator(0.0, Face, 0.0).Vector();
+	bool bTooBigForShelf = false;
 	// How deep it is along the way you face.
 	const double K = FMath::DegreesToRadians(double(KeepYaw));
 	FaceYaw = float(Face);
@@ -127,6 +128,26 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 			{
 				At = On;
 				bOnShelf = true;
+				// Square to the rack and wholly on the board, clear of its uprights (Sim/Gear OnBoard: put
+				// down askew by an upright, a can was thrown out onto the floor as it settled).
+				const FBox RackBox = LocalBox(Rack);
+				const FTransform RT = Rack->GetActorTransform();
+				const FVector RS = RT.GetScale3D().GetAbs();
+				const FVector RExt = RackBox.GetExtent() * RS;
+				const bool bAlongX = RExt.X >= RExt.Y;
+				const FVector AlongDir = RT.GetRotation().RotateVector(bAlongX ? FVector::ForwardVector : FVector::RightVector).GetSafeNormal2D();
+				if (!AlongDir.IsNearlyZero())
+				{
+					const FVector DeepDir(-AlongDir.Y, AlongDir.X, 0.0);
+					const FVector RMid = RT.TransformPosition(RackBox.GetCenter());
+					const double AlongYaw = FMath::RadiansToDegrees(FMath::Atan2(AlongDir.Y, AlongDir.X));
+					const DeadIronGear::ShelfSpot Spot = DeadIronGear::OnBoard(FVector::DotProduct(On - RMid, AlongDir), FVector::DotProduct(On - RMid, DeepDir),
+						bAlongX ? RExt.X : RExt.Y, bAlongX ? RExt.Y : RExt.X, Ext.X, Ext.Y, FRotator::NormalizeAxis(Yaw - AlongYaw));
+					bTooBigForShelf = !Spot.bFits;
+					Yaw = float(FRotator::NormalizeAxis(AlongYaw + Spot.YawToRack));
+					Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
+					At = FVector(RMid.X + AlongDir.X * Spot.Along + DeepDir.X * Spot.Deep, RMid.Y + AlongDir.Y * Spot.Along + DeepDir.Y * Spot.Deep, On.Z);
+				}
 			}
 		}
 		if (!bOnShelf && bHit && Look.Z < -0.05 && Aim.ImpactNormal.Z > 0.7 && Aim.ImpactPoint.Z < Feet.Z + 60.0)
@@ -153,7 +174,7 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	// Room for it there: nothing it would be put down into (her body, another part, someone).
 	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
 	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
-	bOk = !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
+	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
 	bShown = true;
 }
 

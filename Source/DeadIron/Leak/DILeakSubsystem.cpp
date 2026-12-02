@@ -20,10 +20,12 @@
 #include "Leak/DILeakState.h"
 #include "Leak/DIOilHands.h"
 #include "Leak/DIOilLook.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
+#include "RHI.h"
 #include "Sim/Fix/FixSpec.h"
 #include "Sim/Leak/OilRuns.h"
 #include "Sim/Vehicle/RunningGear.h"
@@ -49,8 +51,11 @@ constexpr int32 DropCullCm = 4500, PuddleCullCm = 9000;
 constexpr int32 DropPool = 48;
 // A puddle's disc is this thick (cm); the engine's cylinder is 100 cm across and 100 tall about its middle.
 constexpr float Thick = 0.2f;
-// A see-through fluid's colour is drawn this many times its own through the glass material (it shows a
-// tenth of its tint: Tools/vehicle_look/bare.hlsl).
+// The leaks' own material (Tools/leak/ue_build_leak_look.py): translucent, wet, a rainbow film where the
+// fluid has sheen, allowed on instanced meshes. 0.10.0 drew them with the vehicle materials, which weren't
+// allowed on instanced meshes, so the packaged game drew the engine's grey checker under a leaking truck.
+const TCHAR* const LeakLookPath = TEXT("/Game/Leak/M_DILeakFluid.M_DILeakFluid");
+// Only if that's missing: the glass vehicle material, its tint shown a tenth (Tools/vehicle_look/bare.hlsl).
 constexpr float ClearTint = 4.f;
 
 inline uint32 Mix(uint32 X)
@@ -64,9 +69,21 @@ inline uint32 Mix(uint32 X)
 }
 inline float Unit(uint32 Seed, uint32 Salt) { return float(Mix(Seed * 2654435761U + Salt) & 0xffffff) / float(0xffffff); }
 
-UMaterialInterface* FluidMaterial(UObject* Outer, const FluidLook& L)
+// One fluid's material: bPuddle fades a puddle's disc out at a wavy edge; a drop stays a round bead.
+UMaterialInterface* FluidMaterial(UObject* Outer, const FluidLook& L, bool bPuddle)
 {
 	const FLinearColor C(float(L.Colour.R), float(L.Colour.G), float(L.Colour.B));
+	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, LeakLookPath))
+	{
+		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, Outer);
+		M->SetVectorParameterValue(TEXT("Color"), C);
+		M->SetScalarParameterValue(TEXT("Opacity"), float(L.Opacity));
+		M->SetScalarParameterValue(TEXT("Roughness"), float(L.Roughness));
+		M->SetScalarParameterValue(TEXT("Sheen"), float(L.Sheen));
+		M->SetScalarParameterValue(TEXT("Rim"), bPuddle ? 1.f : 0.f);
+		return M;
+	}
+	UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] leaks: no %s (run Tools/leak/ue_build_leak_look.py): drawn with the vehicle materials"), LeakLookPath);
 	UMaterialInstanceDynamic* M = L.Clear() ? DIShapeLook::Make(Outer, C * ClearTint, TEXT("Glass"), 0.f, float(L.Roughness))
 											: DIShapeLook::Make(Outer, C, TEXT("BlackMetal"), 0.f, float(L.Roughness));
 	if (M)
@@ -75,6 +92,36 @@ UMaterialInterface* FluidMaterial(UObject* Outer, const FluidLook& L)
 		if (L.Clear()) M->SetScalarParameterValue(TEXT("Opacity"), float(L.Opacity));
 	}
 	return M;
+}
+
+// Whether a material failed to compile (UE 5.8 asks by shader platform, older by feature level).
+template <typename T>
+bool CompileFailed(T* Mat, UWorld* World)
+{
+	if constexpr (requires(T* X, EShaderPlatform P) { X->IsCompilingOrHadCompileError(P); })
+		return Mat->IsCompilingOrHadCompileError(GShaderPlatformForFeatureLevel[World->GetFeatureLevel()]);
+	else if constexpr (requires(T* X, ERHIFeatureLevel::Type F) { X->IsCompilingOrHadCompileError(F); })
+		return Mat->IsCompilingOrHadCompileError(World->GetFeatureLevel());
+	else
+		return false;
+}
+
+// Why a fluid's mesh would draw as the engine's grey checker (or not as the leaks' own look), or "" if it
+// draws as itself. Not allowed on instanced meshes is what 0.10.0 did: a cooked game can't allow it, and
+// draws the checker instead.
+FString CheckerWhy(UInstancedStaticMeshComponent* C, UWorld* World)
+{
+	if (!C) return TEXT("no mesh");
+	UMaterialInterface* M = C->GetMaterial(0);
+	if (!M) return TEXT("no material");
+	UMaterial* Base = M->GetMaterial();
+	if (!Base || Base == UMaterial::GetDefaultMaterial(MD_Surface)) return TEXT("the engine's checker material");
+	if (!Base->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes))
+		return FString::Printf(TEXT("%s isn't allowed on instanced meshes (the packaged game draws the checker)"), *Base->GetName());
+	if (!Base->GetName().Contains(TEXT("M_DILeakFluid")))
+		return FString::Printf(TEXT("drawn with %s, not the leaks' own M_DILeakFluid (not built or not cooked: Tools/leak/ue_build_leak_look.py)"), *Base->GetName());
+	if (World && CompileFailed(Base, World)) return TEXT("M_DILeakFluid didn't compile (no shaders, or an error)");
+	return FString();
 }
 
 UInstancedStaticMeshComponent* MakeMesh(AActor* Holder, const TCHAR* Name, UStaticMesh* Mesh, UMaterialInterface* Mat, int32 Cull)
@@ -613,9 +660,8 @@ void UDILeakSubsystem::MakeMeshes()
 	const LeakSpec& L = Spec();
 	for (int32 I = 0; I < FluidCount; ++I)
 	{
-		UMaterialInterface* M = FluidMaterial(Drawn, L.Fluids[I]);
-		PuddleMeshes.Add(MakeMesh(Drawn, *FString::Printf(TEXT("LeakPuddles_%s"), UTF8_TO_TCHAR(FluidName(EFluid(I)))), Disc, M, PuddleCullCm));
-		UInstancedStaticMeshComponent* D = MakeMesh(Drawn, *FString::Printf(TEXT("LeakDrops_%s"), UTF8_TO_TCHAR(FluidName(EFluid(I)))), Ball, M, DropCullCm);
+		PuddleMeshes.Add(MakeMesh(Drawn, *FString::Printf(TEXT("LeakPuddles_%s"), UTF8_TO_TCHAR(FluidName(EFluid(I)))), Disc, FluidMaterial(Drawn, L.Fluids[I], true), PuddleCullCm));
+		UInstancedStaticMeshComponent* D = MakeMesh(Drawn, *FString::Printf(TEXT("LeakDrops_%s"), UTF8_TO_TCHAR(FluidName(EFluid(I)))), Ball, FluidMaterial(Drawn, L.Fluids[I], false), DropCullCm);
 		TArray<FTransform> Hidden;
 		Hidden.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), DropPool);
 		D->AddInstances(Hidden, false, true);
@@ -886,6 +932,13 @@ void UDILeakSubsystem::TestStep(float Dt)
 		S->Systems.Coolant = 1;
 		S->SetFault("engine", "leak", 1);
 		S->SetFault("radiator", "leak", 1);
+		// And a cup of diesel let out under her fuel filter, as a fuel leak lays it on the shed floor (0.10.0
+		// drew that pool as the engine's grey checker), and a little water beside her front wheel.
+		FVector FuelAt;
+		if (!LeakFrom(T, EFluid::Fuel, FuelAt)) FuelAt = T->GetActorLocation() + T->GetActorRightVector() * 60.f;
+		TestFuelAt = FuelAt;
+		HostSpill(this, FuelAt, 0.25f, EFluid::Fuel, T);
+		HostSpill(this, T->GetActorLocation() + T->GetActorForwardVector() * 150.f + T->GetActorRightVector() * 120.f, 0.15f, EFluid::Water, T);
 		TestDealtAt = TestAge;
 		const double Without = TestTimes.Num() ? [this]() { double A = 0; for (float X : TestTimes) A += X; return A / TestTimes.Num(); }() : 0.0;
 		TestTimes.Reset();
@@ -914,6 +967,29 @@ void UDILeakSubsystem::TestStep(float Dt)
 	else Fail(TEXT("leak:oil"), FString::Printf(TEXT("%.3f l of oil under her engine (%s)"), OilL, bOil ? TEXT("leaks from her sump") : TEXT("NO SUMP OR ENGINE DRAWN")));
 	if (WaterL > 0.01f) Pass(TEXT("leak:coolant"), FString::Printf(TEXT("%.2f l of coolant under her nose"), WaterL));
 	else Fail(TEXT("leak:coolant"), FString::Printf(TEXT("%.3f l of coolant under her nose (%s)"), WaterL, bWater ? TEXT("leaks from her radiator") : TEXT("NO RADIATOR DRAWN")));
+	const float FuelL = LitresNear(TestFuelAt, 80.f, EFluid::Fuel);
+	if (FuelL > 0.01f) Pass(TEXT("leak:diesel"), FString::Printf(TEXT("%.2f l of diesel under her fuel filter"), FuelL));
+	else Fail(TEXT("leak:diesel"), FString::Printf(TEXT("%.3f l of diesel under her fuel filter"), FuelL));
+	// How every fluid is drawn: the leaks' own wet look on every puddle and drop, never the checker.
+	if (World->GetNetMode() != NM_DedicatedServer)
+	{
+		for (int32 I = 0; I < FluidCount; ++I)
+		{
+			const FString Name = UTF8_TO_TCHAR(FluidName(EFluid(I)));
+			const FString Pud = CheckerWhy(PuddleMeshes.IsValidIndex(I) ? PuddleMeshes[I].Get() : nullptr, World);
+			const FString Drop = CheckerWhy(DropMeshes.IsValidIndex(I) ? DropMeshes[I].Get() : nullptr, World);
+			if (Pud.IsEmpty() && Drop.IsEmpty())
+			{
+				UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(PuddleMeshes[I]->GetMaterial(0));
+				Pass(*FString::Printf(TEXT("leak:look:%s"), *Name), FString::Printf(TEXT("puddles and drops drawn wet (M_DILeakFluid, sheen %.2f, %d puddle discs)"),
+					D ? D->K2_GetScalarParameterValue(TEXT("Sheen")) : -1.f, PuddleMeshes[I]->GetInstanceCount()));
+			}
+			else Fail(*FString::Printf(TEXT("leak:look:%s"), *Name), FString::Printf(TEXT("puddles: %s; drops: %s"), Pud.IsEmpty() ? TEXT("ok") : *Pud, Drop.IsEmpty() ? TEXT("ok") : *Drop));
+		}
+		if (PuddleMeshes.IsValidIndex(int32(EFluid::Fuel)) && PuddleMeshes[int32(EFluid::Fuel)]->GetInstanceCount() > 0)
+			Pass(TEXT("leak:look:pool"), FString::Printf(TEXT("the diesel pool is drawn (%d discs)"), PuddleMeshes[int32(EFluid::Fuel)]->GetInstanceCount()));
+		else Fail(TEXT("leak:look:pool"), TEXT("no diesel pool drawn"));
+	}
 	if (bOil && bWater && FVector::Dist2D(OilAt, WaterAt) > 20.f) Pass(TEXT("leak:apart"), FString::Printf(TEXT("the oil and the coolant drip %.0f cm apart (a clue to which is which)"), FVector::Dist2D(OilAt, WaterAt)));
 	else Fail(TEXT("leak:apart"), TEXT("the oil and the coolant drip in the same place"));
 	// What it costs: the frame time with her dripping against before (under a millisecond).

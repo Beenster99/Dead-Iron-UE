@@ -237,13 +237,15 @@ On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `W
 on the estate: first "DI TEST PASS water:clear": a plain burn near the yard, 15 to 60 cm deep, seen
 from 2.5 m above at a dry midday with its water hidden and then shown (`water_burn_bed.png`,
 `water_burn_clear.png`); it passes when the bed's pattern shows through the water (their brightness
-correlates 0.45 or more) and the water tints it (the pixels are the screenshot's own, taken with the capture
+correlates 0.45 or more, compared in 12 x 12 pixel squares, since real water bends the bed's picture by
+a few pixels through its waves: build 17 read 0.33 pixel by pixel) and the water tints it (the pixels are the screenshot's own, taken with the capture
 hooked, not the viewport's read-back, which is black on some machines). From the same two pictures,
 "DI TEST PASS water:surface": what the water adds over the bed, less its broad changes, has small waves
 in it (the mean size of its Laplacian 0.6 of 255 or more: a flat sheet fails) and doesn't repeat (its
 autocorrelation at shifts of 12 to 60 pixels stays under 0.8: the old diamonds would fail). Then
 `water_burn_look.png`: the same burn from 9 m upstream at a player's height, for the record. Then a Ranger is made healthy, started 18 m short of the yard's ford and driven through it in
-first, steered along the way (it bends at the ford; held up 20 s, she takes low range, 4WD and the diff
+first, steered along the way (it bends nearly a right angle at the ford, so how far past the ford she is
+goes by whichever leg she is nearer: build 17 steered for the far side from the start and skirted it; held up 20 s, she takes low range, 4WD and the diff
 lock), saying every 5 s what she is doing; the player watches from the bank. "DI TEST PASS water:ripples" when the ripples were on and a bow wave
 (1.5 cm or more) stood at her wheels; "DI TEST PASS water:spray" when 40 or more drops flew at once; "DI TEST PASS water:sound" when the ford's burn was heard and the wash rose round her wheels; screenshots `Saved/Screenshots/.../water_ford_mid.png` and
 `water_ford_wake.png`; "DI TEST PASS water:perf" when the 1% low (the slowest 1% of frames, from

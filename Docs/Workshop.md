@@ -220,7 +220,7 @@ soft-edged strokes.
   (0.9.0 drew coin-sized domes full of holes; SimTest/Jet now checks the speck size. Only a jet on the work (the
   job's own hit, or a trace that meets a part or a truck) drops anything, and it lands on the world's
   static ground under the hit (`GroundUnder`: facing up, never a pawn, part or truck), so nothing is left
-  hanging when the truck drives off and nothing is strewn over the bays (0.9.0 did both). DIBlasterTest checks
+  hanging when the truck drives off and nothing is strewn over the bays (0.9.0 did both). Each landing lies on the ground at its own square (`Pile::GroundAt`), so grit scattered under a bench or past a step lies on the floor there; a probe that starts inside a bench or shelf over the spot doesn't count as ground (0.10.0's check failed on that). DIBlasterTest checks
   every heap lies on the ground within 1.5 m of the part.) They're cosmetic: every
   machine heaps its own and nothing is saved. SimTest/Jet tests it, and DIBlasterTest checks that a blast
   leaves a drawn pile.
@@ -368,7 +368,14 @@ never went in. Another area's hands can claim the look (`UDIKitComponent::ClaimA
 30 cm ahead of itself so a lever beats the panel around it), and the workshop's hands then stood aside. Now,
 with the torque wrench or screwdriver in hand and the line within 8 cm of a fixing's ring on the part it
 turns, the fixing wins over any claim no more than 45 cm nearer than the part (`UDIWorkshopHands::FixingWins`).
-A claim at 0 (hands busy with something) still wins. When torque_test fails at doing a bolt up, it now
+A claim at 0 (hands busy with something) still wins.
+
+That wasn't all of it: 0.10.0's check, which writes what the player had, showed the look on her body ("The
+body: nothing to undo there"), not the bed side. The bed side's bottom bolt sits at its edge, against her
+body, and the line looked along it caught her body's skin first on most frames. With the wrench or
+screwdriver in hand, a fixing's ring on the line (within 8 cm) at the surface looked at or up to 12 cm
+behind it is what is pointed at (`UDITeardownComponent::RingAt`, `UDIWorkshopHands::RingBehind`), so the
+ring you see is the one you turn. When torque_test fails at doing a bolt up, it now
 writes what the player had: the fixing pointed at, which hands claimed the look and at what distance, and
 the line on screen.
 

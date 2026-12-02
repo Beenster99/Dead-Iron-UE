@@ -77,6 +77,9 @@ public:
 	FName PartAt(const FVector& Start, const FVector& Dir, double MaxDist, double& OutDist, FVector* OutNormal = nullptr) const;
 	// The bolt of Part nearest the line (within Within cm of it): -1 if none.
 	int32 BoltNear(FName Part, const FVector& Start, const FVector& Dir, double Within) const;
+	// The part with a fixing for that tool nearest along the line (its ring within Within cm of it, no further
+	// than MaxDist): None if none. OutDist: how far along. Parts off her and hidden ones are passed over.
+	FName RingAt(const FVector& Start, const FVector& Dir, double MaxDist, double Within, DeadIronWorkshop::ETool Tool, double& OutDist) const;
 	// Every bolt or screw on her that Tool can turn now, in or out (the spanner's highlights).
 	std::vector<DeadIronWorkshop::BoltMark> Workable(DeadIronWorkshop::ETool Tool) const { return Rules.Workable(Tool); }
 	// Those Tool would turn but can't yet, and why (Sim Teardown::Blocked, WhyBlocked: shown grey).

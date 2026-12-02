@@ -154,7 +154,11 @@ void UDIRepairHands::LookAlong(bool bWantDents, bool bWantBends, bool bWantPress
 				{
 					FVector Rod;
 					double Along = 0;
-					if (R->TrackRod() > 0.f && R->RodAt(Rod) && RayGap(Eye, Dir, Rod, Along) < 45.0 && Along > 0 && Along < Best + 60.0)
+					const bool bRodAt = R->TrackRod() > 0.f && R->RodAt(Rod);
+					const double Gap = bRodAt ? RayGap(Eye, Dir, Rod, Along) : 0.0;
+					if (bRodAt && (Gap >= 45.0 || Along <= 0 || Along >= Best + 60.0))
+						LookNote = FString::Printf(TEXT("her bent track rod is %.0f cm off the look, %.0f cm along it"), Gap, Along);
+					if (bRodAt && Gap < 45.0 && Along > 0 && Along < Best + 60.0)
 					{
 						Best = FMath::Min(Best, FMath::Max(1.0, Along - 40.0));
 						At = EAt::Rod;
@@ -164,12 +168,20 @@ void UDIRepairHands::LookAlong(bool bWantDents, bool bWantBends, bool bWantPress
 						HitWorld = Rod;
 					}
 				}
+			// (Her rod is under her, behind her bumper and grille from in front: looking at it past them is
+			// looking at it. Only a bent part of hers in the way comes first. Build 17: her grille hid it.)
+			const bool bAtRod = At == EAt::Rod && Target.Truck.Get() == T;
 			double D = 0;
 			FName P = T->PartAt(Eye, Dir, Best, D);
 			if (P.IsNone() || D >= Best) continue;
 			const FDIPartFinish* F = T->FinishOf(P);
 			bool bDent = bWantDents && HasDents(F);
 			bool bBend = bWantBends && F && F->Bend > 0.f && DeadIronRepair::Bendable(Std(P));
+			if (bAtRod && !bDent && !bBend)
+			{
+				LookNote = FString::Printf(TEXT("looked past her %s at %.0f cm to her track rod"), *P.ToString(), D);
+				continue;
+			}
 			// (A small part just in front of a dented or bent panel, a handle, a mirror, its glass or trim,
 			// doesn't hide it: the panel within ThinFront cm behind it is the one you mean.)
 			if (!bDent && !bBend)
@@ -212,12 +224,14 @@ void UDIRepairHands::LookAlong(bool bWantDents, bool bWantBends, bool bWantPress
 	Q.AddIgnoredActors(Trucks);
 	if (const UDIWorkshopHands* WH = GetOwner()->FindComponentByClass<UDIWorkshopHands>())
 		if (WH->Carrying()) Q.AddIgnoredActor(WH->Carrying());
-	// (Nor anything riding on a truck: her lamps, levers, hook and the like are hers.)
+	// (Nor anything riding on a truck: her lamps, levers, hook and the like are hers. A press riding in
+	// her, a trailer fit-out's field press, is looked at like the shed's.)
 	for (const AActor* Tr : Trucks)
 	{
 		TArray<AActor*> On;
 		Tr->GetAttachedActors(On, true, true);
-		for (const AActor* A : On) Q.AddIgnoredActor(A);
+		for (const AActor* A : On)
+			if (!UDIRepairSubsystem::IsPress(A)) Q.AddIgnoredActor(A);
 	}
 	FHitResult Hit;
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Dir * Best, ECC_Visibility, Q))

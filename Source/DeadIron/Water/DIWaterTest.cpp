@@ -52,10 +52,20 @@ void ADIWaterTest::Quit()
 // along the way out of it on the far side (the way bends at the ford).
 double ADIWaterTest::PastFord(const FVector& At) const
 {
+	// How far along the way she is from the ford's middle, cm: - on the way in, + on the way out. Measured
+	// along whichever leg she is nearer: the yard's way turns nearly a right angle at the ford, and judged
+	// by the way out alone her start was already "past" it (build 17: she was steered straight for the
+	// far side from the first second, skirted the ford on the bank, and her mid-ford look came 18.6 m short).
+	auto SegDist = [](const FVector& P, const FVector& A, const FVector& B) {
+		const FVector2D Ab(B.X - A.X, B.Y - A.Y), Ap(P.X - A.X, P.Y - A.Y);
+		const double L2 = Ab.SizeSquared();
+		const double T = L2 > 1.0 ? FMath::Clamp(FVector2D::DotProduct(Ap, Ab) / L2, 0.0, 1.0) : 0.0;
+		return (Ap - Ab * T).Size();
+	};
 	const FVector Out = (To - FordAt).GetSafeNormal2D(), Into = (FordAt - From).GetSafeNormal2D();
-	const FVector R = At - FordAt;
-	const double Beyond = FVector::DotProduct(FVector(R.X, R.Y, 0.0), Out);
-	return Beyond > 0.0 ? Beyond : FVector::DotProduct(FVector(R.X, R.Y, 0.0), Into);
+	const FVector R(At.X - FordAt.X, At.Y - FordAt.Y, 0.0);
+	if (SegDist(At, From, FordAt) <= SegDist(At, FordAt, To)) return FMath::Min(0.0, FVector::DotProduct(R, Into));
+	return FMath::Max(0.0, FVector::DotProduct(R, Out));
 }
 
 bool ADIWaterTest::FindWay()
@@ -207,7 +217,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			// Steered along the way: to the ford, then on along the far side (the way bends at the ford).
 			const FVector Here = T->GetActorLocation();
 			const FVector On = (To - FordAt).GetSafeNormal2D();
-			const FVector Aim = PastFord(Here) < -300.0 ? FordAt : To + On * 2000.0;
+			const FVector Aim = PastFord(Here) < -100.0 ? FordAt : To + On * 2000.0;   // (into the ford's middle, then turn)
 			const FVector Nose = (-T->GetActorQuat().GetAxisY()).GetSafeNormal2D();   // (her nose is her actor's -Y: Vehicle/DITruckFrame.h)
 			const FVector D = (Aim - Here).GetSafeNormal2D();
 			const double Turn = FMath::Atan2(Nose.X * D.Y - Nose.Y * D.X, FVector::DotProduct(Nose, D));   // rad, + to her right
@@ -380,10 +390,10 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (In < 1.0) return;
 		if (!bAsked) return Capture();
 		if (!bGot && In < 10.0) return;
-		double R = 0, Change = 0, BedLum = 0, WetLum = 0;
-		const bool bHave = bGot && Compare(BedShot, Got, R, Change, BedLum, WetLum);
+		double R = 0, Change = 0, BedLum = 0, WetLum = 0, PixelR = 0;
+		const bool bHave = bGot && Compare(BedShot, Got, R, Change, BedLum, WetLum, PixelR);
 		bAsked = bGot = false;
-		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: %d x %d captured; bed and water agree r = %.2f (how much of the bed shows through), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
+		UE_LOG(LogDeadIron, Display, TEXT("water test: clear water: %d x %d captured; bed and water agree r = %.2f in 12 px squares (how much of the bed shows through; %.2f pixel by pixel), they differ by %.1f of 255, brightness %.0f bare, %.0f under water"),
 			ShotSize.X, ShotSize.Y, R, Change, BedLum, WetLum);
 		if (!bHave) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: no picture captured to compare")); }
 		else if (BedLum < 5.0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST FAILED water:clear: the picture is black (brightness %.0f)"), BedLum); }
@@ -469,13 +479,21 @@ void ADIWaterTest::Captured(int32 Width, int32 Height, const TArray<FColor>& Col
 }
 
 // The middle of the view (a third each way), bare bed against the water over it: how alike their
-// patterns are (the correlation of their brightness: 1 the bed seen plainly, 0 nothing of it), how
-// much the water changes it (mean difference, of 255), and each one's mean brightness.
-bool ADIWaterTest::Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB) const
+// patterns are (the correlation of their brightness, 1 the bed seen plainly, 0 nothing of it), how
+// much the water changes it (mean difference, of 255), and each one's mean brightness. The pattern is
+// compared in 12 x 12 pixel squares: real water bends the bed's picture by a few pixels (refraction
+// through its waves) and glints, which alone took pixel-by-pixel agreement down to 0.33 over a bed
+// that plainly showed (build 17); a solid surface still shows none of the bed's stones at that size.
+// OutPixelR: the pixel-by-pixel figure, for the log.
+bool ADIWaterTest::Compare(const TArray<FColor>& A, const TArray<FColor>& B, double& OutR, double& OutChange, double& OutA, double& OutB, double& OutPixelR) const
 {
 	const int32 Wd = ShotSize.X, Ht = ShotSize.Y;
 	if (Wd <= 0 || A.Num() != Wd * Ht || B.Num() != A.Num()) return false;
 	auto Lum = [](const FColor& C) { return 0.2126 * C.R + 0.7152 * C.G + 0.0722 * C.B; };
+	auto Corr = [](double Sa, double Sb, double Saa, double Sbb, double Sab, int32 N) {
+		const double Ma = Sa / N, Mb = Sb / N, Va = Saa / N - Ma * Ma, Vb = Sbb / N - Mb * Mb;
+		return Va > 1e-6 && Vb > 1e-6 ? (Sab / N - Ma * Mb) / FMath::Sqrt(Va * Vb) : 0.0;
+	};
 	double Sa = 0, Sb = 0, Saa = 0, Sbb = 0, Sab = 0, Sd = 0;
 	int32 N = 0;
 	for (int32 Y = Ht / 3; Y < Ht * 2 / 3; Y += 3)
@@ -488,9 +506,23 @@ bool ADIWaterTest::Compare(const TArray<FColor>& A, const TArray<FColor>& B, dou
 	if (N < 100) return false;
 	OutA = Sa / N;
 	OutB = Sb / N;
-	const double Va = Saa / N - OutA * OutA, Vb = Sbb / N - OutB * OutB;
-	OutR = Va > 1e-6 && Vb > 1e-6 ? (Sab / N - OutA * OutB) / FMath::Sqrt(Va * Vb) : 0.0;
+	OutPixelR = Corr(Sa, Sb, Saa, Sbb, Sab, N);
 	OutChange = Sd / N;
+	constexpr int32 Blk = 12;
+	double Ba = 0, Bb = 0, Baa = 0, Bbb = 0, Bab = 0;
+	int32 NB = 0;
+	for (int32 Y0 = Ht / 3; Y0 + Blk <= Ht * 2 / 3; Y0 += Blk)
+		for (int32 X0 = Wd / 3; X0 + Blk <= Wd * 2 / 3; X0 += Blk)
+		{
+			double Ma = 0, Mb = 0;
+			for (int32 Y = Y0; Y < Y0 + Blk; Y += 2)
+				for (int32 X = X0; X < X0 + Blk; X += 2)
+					Ma += Lum(A[Y * Wd + X]), Mb += Lum(B[Y * Wd + X]);
+			Ba += Ma, Bb += Mb, Baa += Ma * Ma, Bbb += Mb * Mb, Bab += Ma * Mb;
+			++NB;
+		}
+	if (NB < 30) return false;
+	OutR = Corr(Ba, Bb, Baa, Bbb, Bab, NB);
 	return true;
 }
 

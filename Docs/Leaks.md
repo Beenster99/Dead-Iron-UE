@@ -34,14 +34,29 @@ Anything else spilt (a drained sump with no tub under it, a tub poured out on th
   4 Hz, a puddle re-sent as it dries only once it changes by a few per cent). Every machine draws from
   that: puddles as flattened discs (with a lobe so they aren't perfect ellipses), drops and beads as
   small spheres, one instanced mesh per fluid for each (8 draws in all, no shadows, drops only within
-  40 m, puddles culled at 90 m). Materials: `M_DIVehicle_BlackMetal` for oil and `M_DIVehicle_Glass`
-  for the see-through fluids (DIShapeLook), so no new assets.
+  40 m, puddles culled at 90 m). Material: `/Game/Leak/M_DILeakFluid` (`Tools/leak/ue_build_leak_look.py`),
+  one instance per fluid for its puddles and one for its drops; see "How it looks".
 - **No z-fighting:** each fluid is drawn at its own height above the ground (`liftCm`: 0.30, 0.45, 0.60,
   0.75 cm, discs 0.2 cm thick), so overlapping puddles of different fluids never share a plane; two of
   the same fluid share a material and colour, so where they overlap nothing flickers. SimTest/Leak checks
   the heights stay apart.
 - **Saved:** section `leaks` of the save (one puddle a line).
 - **Log:** "DI LEAK:" every 30 s while there are puddles.
+
+## How it looks
+
+`M_DILeakFluid` is translucent and lit per pixel, so a puddle shines like a wet floor and the floor shows
+through it. Each fluid's `colour`, `opacity`, `roughness` and `sheen` (Data/Leaks/leaks.json) are its
+parameters. `sheen` is a rainbow film over the fluid that turns with its thickness and the angle it is
+seen at: diesel 1 (a dark wet stain with a rainbow on it), oil 0.3, coolant and water none. On a
+puddle (`Rim` 1) the disc fades out over its outer third at a wavy edge, so it soaks into the floor
+instead of sitting on it as a hard ellipse; drops are round beads (`Rim` 0).
+
+It must be allowed on instanced meshes (`used_with_instanced_static_meshes`): a cooked game can't
+allow it itself and draws the engine's grey checker instead. 0.10.0 drew the puddles with the vehicle
+materials, which weren't, so a diesel pool in the shed was a black and grey checkerboard. The vehicle
+materials are now allowed too (Tools/ue_build_vehicle_materials.py), as the fallback when
+`M_DILeakFluid` hasn't been built.
 
 ## Tests
 
@@ -50,7 +65,10 @@ Anything else spilt (a drained sump with no tub under it, a tub poured out on th
   the shed making one puddle under her engine.
 - `-DILeakTest` (`Tools/leak_test.ps1`, PC): a Ranger stood in front of the player, her sump plug and
   radiator set leaking; after 25 s: `leak:rates`, `leak:drops`, `leak:oil` (puddle under her engine),
-  `leak:coolant` (under her nose), `leak:apart`, `leak:perf` (under 1 ms a frame against before), then
-  "DI TEST PASS leak" and it quits.
+  `leak:coolant` (under her nose), `leak:diesel` (a cup of diesel spilt under her fuel filter),
+  `leak:look:<fluid>` for all four (every puddle and drop drawn with `M_DILeakFluid`, allowed on
+  instanced meshes and compiled: never the checker), `leak:look:pool` (the diesel pool drawn),
+  `leak:apart`, `leak:perf` (under 1 ms a frame against before), then "DI TEST PASS leak" and it quits.
+  It runs on every package (`Tools/release/package.ps1`).
 
 Help topic: `Data/Help/Topics/leaks.md`.

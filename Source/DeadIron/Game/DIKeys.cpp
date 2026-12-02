@@ -67,12 +67,12 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("ColourNext"), TEXT("Spray gun: next colour"), F, Workshop, {EKeys::Period, FKey()}, {LB_(Gamepad_DPad_Right), NO_}},
 	{TEXT("Finish"), TEXT("Spray gun: next finish"), F, Workshop, {EKeys::B, FKey()}, {NO_, NO_}},
 	{TEXT("Coat"), TEXT("Spray gun: next coat (primer, colour, lacquer)"), F, Workshop, {EKeys::N, FKey()}, {NO_, NO_}},
-	{TEXT("HoistUp"), TEXT("Hoist remote: hook up (hold)"), F, Workshop, {EKeys::Up, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
-	{TEXT("HoistDown"), TEXT("Hoist remote: hook down (hold)"), F, Workshop, {EKeys::Down, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
+	{TEXT("HoistUp"), TEXT("Hoist remote: hook up (each wheel notch; a key, held)"), F, Workshop, {EKeys::MouseScrollUp, FKey()}, {PAD_(Gamepad_RightTrigger), NO_}},
+	{TEXT("HoistDown"), TEXT("Hoist remote: hook down (each wheel notch; a key, held)"), F, Workshop, {EKeys::MouseScrollDown, FKey()}, {PAD_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("HoistLeft"), TEXT("Hoist remote: trolley to your left (hold); a truck crane: turn it to your left"), F, Workshop, {EKeys::Left, FKey()}, {LB_(Gamepad_LeftTrigger), NO_}},
 	{TEXT("HoistRight"), TEXT("Hoist remote: trolley to your right (hold); a truck crane: turn it to your right"), F, Workshop, {EKeys::Right, FKey()}, {LB_(Gamepad_RightTrigger), NO_}},
-	{TEXT("CraneOut"), TEXT("Hoist remote: bridge away from you (hold); a truck crane: boom out"), F, Workshop, {EKeys::PageUp, FKey()}, {LB_(Gamepad_DPad_Down), NO_}},
-	{TEXT("CraneIn"), TEXT("Hoist remote: bridge toward you (hold); a truck crane: boom in"), F, Workshop, {EKeys::PageDown, FKey()}, {LB_(Gamepad_LeftThumbstick), NO_}},
+	{TEXT("CraneOut"), TEXT("Hoist remote: bridge forward, away from you (hold); a truck crane: boom out"), F, Workshop, {EKeys::Up, FKey()}, {LB_(Gamepad_DPad_Down), NO_}},
+	{TEXT("CraneIn"), TEXT("Hoist remote: bridge back, toward you (hold); a truck crane: boom in"), F, Workshop, {EKeys::Down, FKey()}, {LB_(Gamepad_LeftThumbstick), NO_}},
 	{TEXT("HotNext"), TEXT("Hot bar: next thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_RightShoulder), NO_}},
 	{TEXT("HotPrev"), TEXT("Hot bar: last thing"), F, HotBar, {FKey(), FKey()}, {PAD_(Gamepad_LeftShoulder), NO_}},
 	{TEXT("Lie"), TEXT("Lie down on your back (on the creeper you look at or stand over), again to get up"), F, Walk, {EKeys::Z, EKeys::L}, {LB_(Gamepad_RightThumbstick), NO_}},
@@ -310,7 +310,10 @@ FString FDIKeys::Clash(EDIKey A)
 	// And the winch's control box shares the triggers with the hoist remote in hand (never both in use).
 	// And the left click opens and picks up as it sprays the pressure washer (the gun in hand: it sprays).
 	// And the D-pad up: the range in the cab, the view from behind her nearer outside (the person, 30 Nov 2026).
-	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser", "Spray|WinchIn", "Spray|HoistUp", "Work|Spray", "Interact|Spray"};
+	// And the wheel: the hoist's hook with its remote in hand, a tool's setting otherwise (the person, 2 Dec
+	// 2026: "lower and raise the hook on wheelmouse"; the remote carried puts down at a fixed reach).
+	static const std::vector<std::string> Allowed = {"Work|Interact", "HoistUp|WinchIn", "HoistDown|WinchOut", "Range|CamCloser", "Spray|WinchIn", "Spray|HoistUp", "Work|Spray", "Interact|Spray",
+		"HoistUp|AdjustUp", "HoistDown|AdjustDown"};
 	const std::string Other = DeadIronFront::Clash(All, (size_t)A, Allowed);
 	if (Other.empty()) return FString();
 	for (int32 I = 0; I < (int32)EDIKey::Count; ++I)

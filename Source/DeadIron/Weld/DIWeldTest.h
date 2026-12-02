@@ -66,6 +66,10 @@ private:
 	bool PlugInto(AActor* Gen, FString& Why);
 	// The door's biggest hole not under a plate: a world point on it and its face's way out. False if none.
 	bool BiggestHole(FVector& At, FVector& Out) const;
+	// Places to stick a plate from, biggest hole first: a few spots of each hole still open, on her outside.
+	TArray<TPair<FVector, FVector>> HoleSpots() const;
+	// A plate in hand stuck from the first of those it will go on from (tried from two distances). False and why if none.
+	bool StickNext(FString& Why);
 	// Every run of plate Ix welded through the hands (as held left mouse sends them). False and why if not.
 	bool WeldAll(int32 Ix, FString& Why);
 };
