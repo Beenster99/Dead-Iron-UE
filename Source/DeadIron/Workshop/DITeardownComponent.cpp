@@ -561,6 +561,8 @@ FString UDITeardownComponent::HostTurnBolt(FName Part, int32 Bolt, bool bOut, De
 		return Why(R, {}, Kind(), Rules);
 	}
 	HostPublish(false);
+	// (The sim reads a fixing out as open: her sump plug undone runs her oil out, Docs/OilChange.md.)
+	HostToSim();
 	return FString();
 }
 
