@@ -72,6 +72,9 @@ private:
 	TWeakObjectPtr<ADITruck> Her, Other;
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
+	// When each key was last tapped: a step's tap in a 0.1 s window is asked for every frame of it, but is ONE
+	// press (0.11.0: two quick clicks at her winch box took its lever and let it go again).
+	TMap<EDIKey, double> LastTap;
 	FVector Look = FVector::ZeroVector;   // re-aimed every frame from the eyes as they are (they lean)
 	bool bLooking = false;
 	float StartGap = 0.f;
