@@ -138,6 +138,15 @@ The recordings are `Data/Sounds/Faults` (credits there), read loose like the cha
 isn't read. SimTest `fault_sound_test` checks each is heard at its level, adds nothing without the files or on a sound
 truck, and that a dead cylinder bangs now and then, not every cycle.
 
+## The Scout's petrol engine
+
+The Scout is petrol but played the diesel recordings. The soundscape gave her steady petrol loops of her own
+(`Data/Sounds/Petrol`: idle at 820 rpm, 2,100 and 3,150, generated with ElevenLabs; the idle looped from its most even
+stretch so a sound engine idles solid). `Fix/DIEngineAudio` plays them on any petrol engine (`SetPetrol`, from her spec
+each frame, so a diesel conversion swaps back), crossfaded by revs as the diesel's four are; the starter, its clunk and
+the load layer are the same recordings every truck has (the start sounds stay as they are). Imported by
+`Tools/ue_build_fix.py`; without them imported she falls back to the diesel loops. The sound check requires them.
+
 ## Not done yet
 
 - Footsteps (Dead Iron has none).

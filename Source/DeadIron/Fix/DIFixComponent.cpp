@@ -756,6 +756,7 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	// (The revs as the truck draws her: the host's own, a client's newest snapshot, 30 a second.)
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
+	if (Audio && K->Spec.Truck) Audio->SetPetrol(K->Spec.Truck->Engine.Petrol);   // (her own running loops; a conversion swaps them)
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
 	if (Sound) Sound->Feed(T, Seen, Audio, DeltaTime);
 	// Her driver's own machine: what the start hint goes by.

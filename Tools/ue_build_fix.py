@@ -8,7 +8,8 @@ Safe to run again. Nothing it makes is tracked in Git (/Content is ignored); thi
 
   /Game/Fix/Sounds
         Dead Iron's engine recordings (Data/Sounds/DeadIron/Engine: idle, low, mid, high, load and
-        starter as loops; starterOff and gear1..4 once), and a few of its tool sounds the fixing uses
+        starter as loops; starterOff and gear1..4 once), the Scout's petrol loops (Data/Sounds/Petrol:
+        petrol_idle, petrol_mid, petrol_high, the soundscape's), and a few of its tool sounds the fixing uses
         (hit-A for a knock, spray-B for air at the bleed screw), named with _ for -. UDIEngineAudio
         plays the loops at the engine model's revs and fuel (Dead Iron's engineVoice.ts).
   /Game/Fix/M_FluidShell, /Game/Fix/M_FluidLiquid
@@ -40,7 +41,7 @@ asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
 M = unreal.MaterialProperty
 
-LOOPS = ("idle", "low", "mid", "high", "load", "starter")
+LOOPS = ("idle", "low", "mid", "high", "load", "starter", "petrol_idle", "petrol_mid", "petrol_high")
 TOOLS = ("hit-A_*", "spray-B")
 
 
@@ -67,6 +68,7 @@ def enum(cls_name, *names):
 
 def sounds():
     files = sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "DeadIron", "Engine", "*.wav")))
+    files += sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "Petrol", "*.wav")))
     for pat in TOOLS:
         files += sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "DeadIron", "Tools", pat + ".wav")))
     tasks = []

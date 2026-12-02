@@ -407,7 +407,7 @@ const TArray<FString>& ADISoundCheck::Required()
 	static TArray<FString> R;
 	if (R.Num()) return R;
 	// The engine (Fix/DIEngineAudio.cpp): her loops, the starter, the gear lever, a knock, the primer.
-	for (const TCHAR* N : {TEXT("idle"), TEXT("low"), TEXT("mid"), TEXT("high"), TEXT("load"), TEXT("starter"), TEXT("starterOff"), TEXT("gear1"), TEXT("gear2"),
+	for (const TCHAR* N : {TEXT("idle"), TEXT("low"), TEXT("mid"), TEXT("high"), TEXT("load"), TEXT("starter"), TEXT("petrol_idle"), TEXT("petrol_mid"), TEXT("petrol_high"), TEXT("starterOff"), TEXT("gear1"), TEXT("gear2"),
 			 TEXT("gear3"), TEXT("gear4"), TEXT("spray_B")})
 		R.Add(FString::Printf(TEXT("Fix/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Fix/hit_A_%02d"), I));
