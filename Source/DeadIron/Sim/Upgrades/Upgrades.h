@@ -88,6 +88,14 @@ public:
 	// The best multiple the owned upgrades give a rate (1 when none boosts it), and the reach (cm) it
 	// holds within (the Unreal side checks the distance to that upgrade's props).
 	double Boost(const FCatalogue& C, const std::string& What, double* Reach = nullptr, std::string* By = nullptr) const;
+	// Every owned upgrade that boosts What, best first: the game takes the first whose props are in its
+	// reach, so a far-off impact wrench doesn't take away the tool board's own x2 at the bench.
+	struct FBoost
+	{
+		double X = 1.0, Reach = 0.0;
+		std::string By;
+	};
+	std::vector<FBoost> Boosts(const FCatalogue& C, const std::string& What) const;
 	// Every kit kind the owned upgrades keep to hand, with the upgrade that keeps it.
 	std::vector<std::pair<std::string, std::string>> Taps(const FCatalogue& C) const;
 
