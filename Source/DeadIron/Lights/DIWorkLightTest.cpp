@@ -115,7 +115,10 @@ bool ADIWorkLightTest::Upright(const ADIWorkLight* L, FString& Why) const
 	const FVector At = L->GetActorLocation();
 	if (!GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 30), At - FVector(0, 0, 100), ECC_WorldStatic, Q))
 	{
-		Why = FString::Printf(TEXT("no floor under the %s"), *L->Label());
+		// (What is under it, further down, and where it is: for the log.)
+		const bool bDeep = GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 30), At - FVector(0, 0, 600), ECC_WorldStatic, Q);
+		Why = FString::Printf(TEXT("no floor under the %s at %s (%s)"), *L->Label(), *At.ToCompactString(),
+			bDeep ? *FString::Printf(TEXT("%s's %s %.0f cm down"), *GetNameSafe(Hit.GetActor()), *GetNameSafe(Hit.GetComponent()), At.Z - Hit.ImpactPoint.Z) : TEXT("nothing within 6 m"));
 		return false;
 	}
 	if (FMath::Abs(Hit.ImpactPoint.Z - At.Z) > 3.0)
@@ -519,8 +522,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		Side.Z = 0;
 		Side.Normalize();
 		const float Half = float(bAcrossY ? B.GetExtent().Y : B.GetExtent().X);
-		const float In = FMath::Max(62.f, Half - 35.f);   // from her middle: clear of the pit's edge (45) by the tray's half
-		From = FVector(Half + 120.f - In, In, Half);
+		FVector Along = FVector::CrossProduct(Side, FVector::UpVector);
 		FVector Stand = FVector::ZeroVector;
 		for (int32 Try = 0; Try < 2; Try++)
 		{
@@ -537,15 +539,46 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			}
 		}
 		if (Stand.IsZero()) return Fail(TEXT("under"), TEXT("no room beside the truck to stand"));
-		const float Yaw = float((-Side).Rotation().Yaw);
-		// (On the floor there, traced: past her.)
+		// How far in under her it goes: the deepest place (from her middle out to 20 cm in from her side) where the
+		// floor is there under the whole tray, at the floor's height by her side. (0.9.0 and 0.10.0 found no floor
+		// under it on the estate: the bay's inspection pit runs between her wheels, and she needn't stand square on it.)
+		FVector Floor0 = Stand;
 		{
 			FHitResult Hit;
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightTestUnderFloor), false, P);
 			Q.AddIgnoredActor(U);
 			Q.AddIgnoredActor(T);
-			if (GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 150), Stand - FVector(0, 0, 300), ECC_WorldStatic, Q)) Stand.Z = Hit.ImpactPoint.Z;
+			if (GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 150), Stand - FVector(0, 0, 300), ECC_WorldStatic, Q)) Floor0.Z = Hit.ImpactPoint.Z;
 		}
+		auto FloorUnder = [&](const FVector& C, FString* Said)
+		{
+			FCollisionQueryParams LQ(SCENE_QUERY_STAT(DIWorkLightTestUnderFloor), false, P);
+			LQ.AddIgnoredActor(U);
+			if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+				for (ADITruck* Tr : Trucks->All()) LQ.AddIgnoredActor(Tr);
+			for (const FVector& O : { FVector::ZeroVector, Along * 48.f, Along * -48.f, Side * 14.f, Side * -14.f })
+			{
+				const FVector LAt(C.X + O.X, C.Y + O.Y, Floor0.Z);
+				FHitResult LHit;
+				const bool bHit = GetWorld()->LineTraceSingleByChannel(LHit, LAt + FVector(0, 0, 30), LAt - FVector(0, 0, 400), ECC_WorldStatic, LQ);
+				if (!bHit || FMath::Abs(LHit.ImpactPoint.Z - Floor0.Z) > 4.0)
+				{
+					if (Said) *Said = bHit ? FString::Printf(TEXT("%s (%s) %.0f cm under the floor by her side"), *GetNameSafe(LHit.GetActor()), *GetNameSafe(LHit.GetComponent()), Floor0.Z - LHit.ImpactPoint.Z)
+										   : TEXT("nothing within 4 m");
+					return false;
+				}
+			}
+			return true;
+		};
+		float In = -1.f;
+		FString What;
+		for (float D = 0.f; D <= Half - 20.f; D += 5.f)
+			if (FloorUnder(FVector(Mid.X, Mid.Y, Floor0.Z) + Side * D, In < 0.f && D == 0.f ? &What : nullptr)) { In = D; break; }
+		if (In < 0.f) return Fail(TEXT("under"), TEXT("no floor anywhere under her side to slide it onto (under her middle: ") + What + TEXT(")"));
+		if (!What.IsEmpty()) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] work light check: under her middle is %s; the under light goes %.0f cm from it"), *What, In);
+		From = FVector(Half + 120.f - In, In, Half);
+		const float Yaw = float((-Side).Rotation().Yaw);
+		Stand.Z = Floor0.Z;
 		StandPlayer(Stand, Yaw);
 		U->HostLay(Stand - Side * 70.f + FVector(0, 0, ADIWorkLight::FloorLift), Yaw);
 		H->Push(U);
