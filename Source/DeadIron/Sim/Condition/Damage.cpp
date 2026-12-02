@@ -223,6 +223,33 @@ double Stream::operator()()
 	return double(S - 1) / 2147483646.0;
 }
 
+Crease CreaseOf(const V3& At, const V3& Into0, double R, double Depth, int Seed)
+{
+	const DamageTuning& L = Damage();
+	const V3 Into = Into0.Normalized();
+	const V3 t1 = Into.Cross(std::fabs(Into.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0)).Normalized();
+	const V3 t2 = Into.Cross(t1);
+	// (Its own stream: the crumple's hollows stay as they were drawn before it had one.)
+	Stream r(Seed * 7 + 13);
+	const double a = r() * 3.14159265358979323846;
+	const V3 Along = t1 * std::cos(a) + t2 * std::sin(a);
+	const V3 Across = Into.Cross(Along);
+	const double Half = R * (L.CreaseLenLo + (L.CreaseLenHi - L.CreaseLenLo) * r());
+	// (Through or just beside the middle, the kink a little to one side, somewhere along its middle third.)
+	V3 Mid = At;
+	Mid.AddScaled(Across, (r() - 0.5) * 0.3 * R);
+	Mid.AddScaled(Along, (r() - 0.5) * 0.3 * R);
+	const double KinkAt = (r() - 0.5) * 0.6 * Half;
+	const double KinkOff = (r() < 0.5 ? -1 : 1) * (0.08 + 0.12 * r()) * Half;
+	Crease C;
+	C.A = Mid + Along * -Half;
+	C.B = Mid + Along * Half;
+	C.K = Mid + Along * KinkAt + Across * KinkOff;
+	C.Wide = std::min(L.CreaseWideHi, std::max(L.CreaseWideLo, R * L.CreaseWide));
+	C.Depth = Depth > 0 ? Depth * L.CreaseDeep : 0.0;
+	return C;
+}
+
 void Crumple(const V3& At, const V3& Into0, double R, double Depth, int Seed, std::vector<Dent>& Out)
 {
 	const DamageTuning& L = Damage();
@@ -245,6 +272,33 @@ void Crumple(const V3& At, const V3& Into0, double R, double Depth, int Seed, st
 		P.AddScaled(t2, std::sin(a) * d);
 		Out.push_back({P, Into, Sub, r() < L.Bulge ? -0.6 * Deep : Deep, 0});
 	}
+	// Its crease: the metal folded sharp along a line, deepest at its kink, fading out to its ends.
+	const Crease C = CreaseOf(At, Into, R, Depth, Seed);
+	if (C.Depth <= 0) return;
+	const int G = int(Out.size()) + 1;
+	auto Run = [&](const V3& From, const V3& To, double Ta, double Tb) {
+		Dent D;
+		D.At = (From + To) * 0.5;
+		D.Into = Into;
+		D.R = (To - From).Length() * 0.5 + C.Wide;
+		D.Depth = C.Depth;
+		D.CrA = From, D.CrB = To;
+		D.Wide = C.Wide, D.TaperA = Ta, D.TaperB = Tb;
+		D.Group = G;
+		Out.push_back(D);
+	};
+	Run(C.A, C.K, 0.0, 1.0);
+	Run(C.K, C.B, 1.0, 0.0);
+}
+
+// How far P is from the run From..To (any units), and where along it (0..1).
+double ToRun(const V3& P, const V3& From, const V3& To, double* At)
+{
+	const V3 Ab = To - From;
+	const double L2 = Ab.LengthSq();
+	const double t = L2 > 0 ? std::min(1.0, std::max(0.0, (P - From).Dot(Ab) / L2)) : 0.0;
+	if (At) *At = t;
+	return (P - (From + Ab * t)).Length();
 }
 
 // ---------------------------------------------------------------- pressing a mesh
@@ -283,11 +337,18 @@ void Split(Ctx& C, std::vector<float>& A, std::vector<float>& B, std::vector<flo
 		const Dent& d = (*C.Dents)[k];
 		const double r = d.R * C.Scale;
 		const V3 dd(cx - d.At.x * C.Scale, cy - d.At.y * C.Scale, cz - d.At.z * C.Scale);
-		if (dd.LengthSq() < (r + Rad) * (r + Rad) && std::fabs(n.Dot(d.Into) / nl) >= 0.4)
+		if (dd.LengthSq() >= (r + Rad) * (r + Rad) || std::fabs(n.Dot(d.Into) / nl) < 0.4) continue;
+		if (d.Wide > 0)
 		{
+			// (A crease's run: only the triangles its fold reaches, cut fine enough to show it sharp.)
+			const V3 c(cx, cy, cz);
+			if (ToRun(c, d.CrA * C.Scale, d.CrB * C.Scale, nullptr) >= Rad + d.Wide * C.Scale) continue;
 			Ds.push_back(k);
-			Want = std::min(Want, std::min(L.EdgeHi, std::max(L.EdgeLo, d.R / 3)) * C.Scale);
+			Want = std::min(Want, std::max(L.CreaseEdgeFine, d.Wide * L.CreaseEdge) * C.Scale);
+			continue;
 		}
+		Ds.push_back(k);
+		Want = std::min(Want, std::min(L.EdgeHi, std::max(L.EdgeLo, d.R / 3)) * C.Scale);
 	}
 	const double ab = Len(A.data(), B.data(), P), bc = Len(B.data(), Cc.data(), P), ca = Len(Cc.data(), A.data(), P);
 	const double Most = std::max({ab, bc, ca});
@@ -344,8 +405,44 @@ int Press(Mesh& M, const std::vector<Dent>& Dents, double Scale, size_t MostCorn
 		const V3 n = bN ? V3(v[M.Nrm], v[M.Nrm + 1], v[M.Nrm + 2]) : V3();
 		V3 Shift, Tilt;
 		bool bMoved = false;
+		// (A crease's runs: the deepest of them here counts, so its kink is not pressed twice.)
+		int Group = 0;
+		double GroupS = 0;
+		V3 GroupG, GroupIn;
+		auto Fold = [&]() {
+			if (GroupS <= 0) return;
+			Shift.AddScaled(GroupIn, GroupS);
+			bMoved = true;
+			if (bN) Tilt.AddScaled(GroupG - n * GroupG.Dot(n), GroupIn.Dot(n));
+			GroupS = 0;
+		};
 		for (const Dent& d : Dents)
 		{
+			if (d.Wide > 0)
+			{
+				if (d.Group != Group) Fold(), Group = d.Group;
+				// The way along the run and the place, both flat on the panel (across the way in).
+				const V3 Ab0 = d.CrB - d.CrA;
+				const V3 Ab = Ab0 - d.Into * Ab0.Dot(d.Into);
+				const V3 Rel0 = q0 - d.CrA;
+				const V3 Rel = Rel0 - d.Into * Rel0.Dot(d.Into);
+				const double L2 = Ab.LengthSq();
+				if (L2 <= 0) continue;
+				const double Raw = Rel.Dot(Ab) / L2;
+				const double t = std::min(1.0, std::max(0.0, Raw));
+				const V3 Perp = Rel - Ab * t;
+				const double Dist = Perp.Length();
+				if (Dist >= d.Wide) continue;
+				const double Taper = d.TaperA + (d.TaperB - d.TaperA) * t;
+				const double V = 1 - Dist / d.Wide;
+				const double Here = d.Depth * Taper * V;
+				if (Here <= GroupS) continue;
+				// ds/dp: the fold's sides (sharp: the same slope all the way to its line), and its taper.
+				V3 G = Dist > 1e-9 ? Perp * (-d.Depth * Taper / d.Wide / Dist) : V3();
+				if (Raw > 0 && Raw < 1) G.AddScaled(Ab, d.Depth * V * (d.TaperB - d.TaperA) / L2);
+				GroupS = Here, GroupG = G, GroupIn = d.Into;
+				continue;
+			}
 			const V3 rel = q0 - d.At;
 			const double q = rel.LengthSq() / (d.R * d.R);
 			if (q >= 1) continue;
@@ -360,6 +457,7 @@ int Press(Mesh& M, const std::vector<Dent>& Dents, double Scale, size_t MostCorn
 			const V3 g = rel * (d.Depth * -2 * (1 - u) / (1 - f) * 2 / (d.R * d.R));
 			Tilt.AddScaled(g - n * g.Dot(n), d.Into.Dot(n));
 		}
+		Fold();
 		if (!bMoved) continue;
 		Moved++;
 		v[P] = float(v[P] + Shift.x * Scale);

@@ -599,8 +599,19 @@ float c0 = R.ChipAt(P, Dent0, ChipA.x, fine);
 float c1 = R.ChipAt(P, Dent1, ChipA.y, fine);
 float c2 = R.ChipAt(P, Dent2, ChipA.z, fine);
 float c3 = R.ChipAt(P, Dent3, ChipA.w, fine);
+// And cracked open along each dent's crease (CreaseAt), its rust bleeding out into the paint round it.
+float2 k0 = R.CreaseAt(P, CreaseA0, CreaseK0, CreaseB0, ChipA.x, fine);
+float2 k1 = R.CreaseAt(P, CreaseA1, CreaseK1, CreaseB1, ChipA.y, fine);
+float2 k2 = R.CreaseAt(P, CreaseA2, CreaseK2, CreaseB2, ChipA.z, fine);
+float2 k3 = R.CreaseAt(P, CreaseA3, CreaseK3, CreaseB3, ChipA.w, fine);
+c0 = max(c0, k0.x);
+c1 = max(c1, k1.x);
+c2 = max(c2, k2.x);
+c3 = max(c3, k3.x);
 chip = max(max(c0, c1), max(c2, c3));
 chipRust = saturate((c0 * ChipRustA.x + c1 * ChipRustA.y + c2 * ChipRustA.z + c3 * ChipRustA.w) / max(c0 + c1 + c2 + c3, 0.001));
+float stain = saturate(k0.y * ChipRustA.x + k1.y * ChipRustA.y + k2.y * ChipRustA.z + k3.y * ChipRustA.w) * oldHere;
+col = lerp(col, lerp(col, rustC, 0.55), stain * (1.0 - chip));
 float3 chipC = lerp(float3(0.56, 0.56, 0.55) * (0.9 + 0.2 * fine), rustC, chipRust);
 col = lerp(col, chipC, chip);
 float r = saturate(max(bloom, thick) + chip * chipRust);
@@ -658,7 +669,8 @@ def condition_inputs(m, num):
     sets them): its rust boxes (UV1, UV2: where rust starts), its pivot on her and the importer's axis
     swap (so the field is in her design frame), the rust field's cuts, whether this surface rusts
     through, and up to four dents' chips (centre and radius in the mesh frame, cm; how much paint came
-    off; how rusty the bare metal has gone)."""
+    off; how rusty the bare metal has gone) and their creases (CreaseA/K/B: the fold's ends and kink in
+    the mesh frame, cm, A's w its width), where the paint cracked open."""
     def vec(name, y, rgba):
         return expr(m, unreal.MaterialExpressionVectorParameter, -1600, y, parameter_name=name,
                     default_value=unreal.LinearColor(*rgba))
@@ -675,7 +687,8 @@ def condition_inputs(m, num):
         ("Dent0", vec("Dent0", 1800, (0, 0, 0, 0)), "RGBA"), ("Dent1", vec("Dent1", 1900, (0, 0, 0, 0)), "RGBA"),
         ("Dent2", vec("Dent2", 2000, (0, 0, 0, 0)), "RGBA"), ("Dent3", vec("Dent3", 2100, (0, 0, 0, 0)), "RGBA"),
         ("ChipA", vec("ChipA", 2200, (0, 0, 0, 0)), "RGBA"), ("ChipRustA", vec("ChipRustA", 2300, (0, 0, 0, 0)), "RGBA"),
-    ]
+    ] + [(f"Crease{e}{i}", vec(f"Crease{e}{i}", 2400 + 100 * (3 * i + j), (0, 0, 0, 0)), "RGBA")
+         for i in range(4) for j, e in enumerate("AKB")]
 
 
 SURF_DIR = "/Game/Workshop/Surfaces"

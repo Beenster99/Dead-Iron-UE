@@ -355,6 +355,64 @@ int main()
 		SIMTEST_CHECK(Tilt > 0.05, "the hollow's sides face in toward its middle (lit as a dent)");
 	}
 
+	SIMTEST_SECTION("A dent's crease: a sharp kinked fold, the paint cracked open along it");
+	{
+		const V3 At(0.5, 0.5, 0), Into(0, 0, -1);
+		const Crease C = CreaseOf(At, Into, 0.3, 0.06, 41);
+		const Crease C2 = CreaseOf(At, Into, 0.3, 0.06, 41);
+		SIMTEST_CHECK(C.A.x == C2.A.x && C.K.y == C2.K.y && C.B.z == C2.B.z, "the same crease from the same dent (every machine draws the same)");
+		SIMTEST_CHECK(std::fabs(C.A.z) < 1e-9 && std::fabs(C.K.z) < 1e-9 && std::fabs(C.B.z) < 1e-9, "on the panel, across the way in");
+		const double Long = (C.K - C.A).Length() + (C.B - C.K).Length();
+		SIMTEST_CHECK(Long > 0.3 && Long < 0.55, "1.2 to 1.6 of the radius long");
+		SIMTEST_CHECK((C.A - At).Length() < 0.3 && (C.B - At).Length() < 0.3, "within the dent");
+		SIMTEST_NEAR(C.Wide, 0.024, 1e-9, "its fold 8% of the radius either side");
+		SIMTEST_NEAR(C.Depth, 0.03, 1e-9, "half as deep again as the dent");
+		const Crease Flat = CreaseOf(At, Into, 0.3, 0.0, 41);
+		SIMTEST_CHECK(Flat.Depth == 0 && Flat.A.x == C.A.x && Flat.K.y == C.K.y, "tapped out: flat, its line where it was (the cracked paint stays)");
+		std::vector<Dent> All, Runs;
+		Crumple(At, Into, 0.3, 0.06, 41, All);
+		for (const Dent& D : All)
+			if (D.Wide > 0) Runs.push_back(D);
+		SIMTEST_CHECK(Runs.size() == 2 && Runs[0].Group == Runs[1].Group && Runs[0].Group > 0, "crumpled with its crease: two runs, one fold");
+		std::vector<Dent> NoCrease;
+		Crumple(At, Into, 0.3, 0.0, 41, NoCrease);
+		bool bAny = false;
+		for (const Dent& D : NoCrease) bAny = bAny || D.Wide > 0;
+		SIMTEST_CHECK(!bAny, "a dent tapped flat has no fold to press");
+		// Only the fold pressed into a flat metre (cm): deepest on its line, nothing a fold's width off it.
+		Mesh M;
+		M.Stride = 6, M.Pos = 0, M.Nrm = 3;
+		auto Corner = [&](double x, double y) { M.V.insert(M.V.end(), {float(x), float(y), 0.f, 0.f, 0.f, 1.f}); };
+		Corner(0, 0), Corner(100, 0), Corner(100, 100);
+		Corner(0, 0), Corner(100, 100), Corner(0, 100);
+		Press(M, Runs, 100.0);
+		double Deepest = 0, Off = 0, Steep = 0;
+		for (size_t i = 0; i < M.Corners(); i++)
+		{
+			const float* v = &M.V[i * 6];
+			const V3 P(v[0] / 100.0, v[1] / 100.0, 0);
+			const double Dist = std::min(ToRun(P, C.A, C.K, nullptr), ToRun(P, C.K, C.B, nullptr));
+			Deepest = std::min(Deepest, double(v[2]));
+			if (Dist > C.Wide * 1.05) Off = std::max(Off, std::fabs(double(v[2])));
+			if (Dist > C.Wide * 0.2 && Dist < C.Wide * 0.8 && (P - C.K).Length() < 0.05) Steep = std::max(Steep, 1.0 - double(v[5]));
+		}
+		SIMTEST_CHECK(M.Corners() < 20000, "cut fine only along the fold");
+		SIMTEST_NEAR(Deepest, -3, 0.5, "3 cm deep at its kink");
+		SIMTEST_NEAR(Off, 0, 1e-6, "nothing a fold's width off its line");
+		SIMTEST_CHECK(Steep > 0.3, "its sides steep (a sharp fold, lit as a crease)");
+		// The paint material's crack along it (Tools/vehicle_look/rust.hlsl CreaseAt, cm).
+		HlslShim::FDIRust Paint;
+		const HlslShim::float4 A4(C.A.x * 100, C.A.y * 100, C.A.z * 100, C.Wide * 100), K4(C.K.x * 100, C.K.y * 100, 0, 0), B4(C.B.x * 100, C.B.y * 100, 0, 0);
+		const V3 Mid = C.K + (C.A - C.K) * 0.1;
+		const HlslShim::float3 OnLine(Mid.x * 100, Mid.y * 100, 0);
+		const V3 Away = Mid + (C.K - C.A).Cross(V3(0, 0, 1)).Normalized() * 0.06;
+		const HlslShim::float3 Off6(Away.x * 100, Away.y * 100, 0);
+		SIMTEST_CHECK(Paint.CreaseAt(OnLine, A4, K4, B4, 0.8f, 0.5f).x > 0.9f, "the paint cracked open on its line");
+		SIMTEST_CHECK(Paint.CreaseAt(Off6, A4, K4, B4, 0.8f, 0.5f).x == 0.0f, "and whole 6 cm off it");
+		SIMTEST_CHECK(Paint.CreaseAt(OnLine, A4, K4, B4, 0.0f, 0.5f).x == 0.0f, "none once it is painted over (no chip)");
+		SIMTEST_CHECK(Paint.CreaseAt(OnLine, A4, K4, B4, 0.8f, 0.5f).y > 0.5f, "its rust free to bleed out round it");
+	}
+
 	SIMTEST_SECTION("A knock on the Ranger's door: dented, chipped, rusting; primer covers; blasting keeps dents and holes");
 	{
 		FPart Door;
