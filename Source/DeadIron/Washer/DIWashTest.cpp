@@ -365,7 +365,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			{
 				DeadIronSim::FBodyWet Body;
 				Wet->HostBody(Truck.Get(), Body);
-				for (int32 B = 0; B < DeadIronSim::WetBands; ++B) BandsAtStart[B] = Body.Dirt[size_t(B)];
+				for (int32 Band = 0; Band < DeadIronSim::WetBands; ++Band) BandsAtStart[Band] = Body.Dirt[size_t(Band)];
 			}
 			AimThick0 = Mud->ThickAt(Truck.Get(), AimAt, AimN);
 			LowThick0 = Mud->ThickAt(Truck.Get(), LowAt, LowN);
