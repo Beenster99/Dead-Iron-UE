@@ -427,9 +427,9 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (const UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>())
 			if (const UBoxComponent* B = Reach->BodyBox())
 			{
-				const FBox Box = B->Bounds.GetBox();
+				const FBox BodyB = B->Bounds.GetBox();
 				const FVector Local = T->GetActorTransform().InverseTransformPosition(Lever);
-				const FBox L = Box.InverseTransformBy(T->GetActorTransform());
+				const FBox L = BodyB.InverseTransformBy(T->GetActorTransform());
 				Old = float(FMath::Max(0.0, Local.X - L.Min.X)) + Radius;
 			}
 		const float Want = FMath::Max(StandInCm, Old - 10.f);
