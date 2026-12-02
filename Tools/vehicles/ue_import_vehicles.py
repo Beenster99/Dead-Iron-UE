@@ -270,6 +270,10 @@ REBUILD = False
 def same_as_old(kind, f):
     """A rebuild part whose mesh is still the old truck's (finish_vehicle.py copies those across)."""
     a, b = os.path.join(DATA, kind, f), os.path.join(ROOT, "Data", "Vehicles", kind, f)
+    if not os.path.exists(a):
+        # (Named in the rebuild's vehicle.json but not in its parts folder: today's mesh stands in.)
+        warn("rebuild %s: %s missing from Data/VehiclesRebuild/%s, today's mesh kept" % (kind, f, kind))
+        return True
     return os.path.exists(b) and open(a, "rb").read() == open(b, "rb").read()
 
 
