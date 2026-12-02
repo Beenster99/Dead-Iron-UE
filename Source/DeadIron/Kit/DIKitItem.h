@@ -44,6 +44,10 @@ public:
 	// Put down where it is now (it falls and settles), or laid at a place.
 	void HostDrop();
 	void HostLay(const FTransform& At);
+	// Lying on a shelf's board (a shed prop tagged DIShelf just under it): there it lies at rest, not
+	// simulated. AtRest: the host's, lying and not simulated.
+	bool OnShelf() const;
+	bool AtRest() const;
 	// Fitted to a thing (a truck) at one of its places, shown at World; held there until taken.
 	void HostFit(AActor* To, FName Spot, const FTransform& World);
 	void HostSetAmount(float A);

@@ -272,8 +272,33 @@ void ADIKitItem::HostLay(const FTransform& At)
 	FitSpot = NAME_None;
 	SetActorTransform(At, false, nullptr, ETeleportType::TeleportPhysics);
 	SetLying(true);
+	// On a shelf's board it lies at rest where it was put, not simulated (0.10.0 and 0.11.0's gates: a can
+	// laid on a rack's bottom board was 57 cm out in front of the rack half a second on and ended on the
+	// floor, whatever its turn or place on the board). It is solid still, and taken again as ever. However
+	// it comes to lie there (carried, delivered, loaded from a save), this is where that is decided.
+	if (Mesh && OnShelf())
+	{
+		Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
+		Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+		Mesh->SetSimulatePhysics(false);
+	}
 	OnLaid(At);
 }
+
+bool ADIKitItem::OnShelf() const
+{
+	const UWorld* W = GetWorld();
+	if (!W) return false;
+	// What is just under it: a shed prop tagged DIShelf (the carry rule's FDICarryPlace::ShelfTag).
+	static const FName ShelfTag(TEXT("DIShelf"));
+	const FBox Box = GetComponentsBoundingBox();
+	const FVector Mid = Box.GetCenter();
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIKitOnShelf), false, this);
+	return W->LineTraceSingleByChannel(Hit, Mid, FVector(Mid.X, Mid.Y, Box.Min.Z - 8.0), ECC_Visibility, Q) && Hit.GetActor() && Hit.GetActor()->ActorHasTag(ShelfTag);
+}
+
+bool ADIKitItem::AtRest() const { return Mesh && !HeldBy && !FitTo && !Mesh->IsSimulatingPhysics(); }
 
 void ADIKitItem::HostFit(AActor* To, FName Spot, const FTransform& World)
 {
