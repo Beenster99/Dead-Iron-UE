@@ -4,7 +4,8 @@
 // "DI TEST PASS drain" and quits.
 //
 //   models    her sump plug is drawn, her radiator's tap is drawn shut, the dipstick's oil says change it
-//   tub       a drain tub (as the parts book delivers it: empty) laid on the ground under her sump plug
+//   tub       a drain tub (as the parts book delivers it: empty) carried and put down at the orange square
+//             on the floor under her sump plug, as a player does; it settles where it was put
 //   undo      the sump plug undone with the torque wrench: her oil runs out, a stream is drawn
 //   caught    she drains dry into the tub, every litre caught, nothing spilt
 //   refill    the plug done up, fresh oil poured in: her oil is clean
@@ -36,7 +37,9 @@ public:
 private:
 	int32 Step = 0;
 	double StepAge = 0.0;
-	bool bDone = false, bAll = true, bSawStream = false;
+	bool bDone = false, bAll = true, bSawStream = false, bLaid = false;
+	int32 Tries = 0;
+	FVector TubLaidAt = FVector::ZeroVector;
 	float OilWas = 0.f, TubHad = 0.f;
 	TWeakObjectPtr<ADITruck> Ranger;
 	TWeakObjectPtr<ADIDrainTub> Tub, Drum;
