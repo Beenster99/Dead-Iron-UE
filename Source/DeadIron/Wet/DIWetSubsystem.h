@@ -113,7 +113,7 @@ private:
 	void SetCollection();
 	double DryRate() const;
 	double ClockHour() const;
-	double WaterAt(const FVector& Foot, FVector2D* Current = nullptr) const;
+	double WaterAt(const FVector& Foot, FVector2D* Current = nullptr, double* Clean = nullptr) const;
 
 	UPROPERTY() TObjectPtr<ADIWetState> State;
 	UPROPERTY() TObjectPtr<UTexture2D> TrackTex;
