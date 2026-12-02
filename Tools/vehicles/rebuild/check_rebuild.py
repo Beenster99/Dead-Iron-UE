@@ -265,6 +265,7 @@ def check_kind(kind, do_floating=True):
         if not L:
             continue
         c = contract(p)
+        all_tags = list(c["tags"])
         c["tags"] = [t for t in c["tags"] if t in L["contract"].get("tags", []) or not allow.added_tag(pid, t)]
         old = L["contract"]
         for k in sorted(set(old) | set(c)):
@@ -297,8 +298,8 @@ def check_kind(kind, do_floating=True):
             clear_parts.append(pid)
             fail(pid, "budget", "%d glass/lens triangles (limit %d: not Nanite)" % (clear, BUDGET_CLEAR))
         mats = set(t for t in m.materials)
-        if mats != set(c["tags"]):
-            fail(pid, "tags", "mesh materials %s are not the part's surface tags %s" % (sorted(mats), c["tags"]))
+        if mats != set(all_tags):
+            fail(pid, "tags", "mesh materials %s are not the part's surface tags %s" % (sorted(mats), all_tags))
         if nb and not (p.get("instances") or p.get("onPlates")):
             pv = np.array(p["pivot"])
             mlo, mhi = m.V.min(0) + pv, m.V.max(0) + pv
