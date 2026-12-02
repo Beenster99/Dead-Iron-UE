@@ -297,7 +297,7 @@ def check_kind(kind, do_floating=True):
             clear_parts.append(pid)
             fail(pid, "budget", "%d glass/lens triangles (limit %d: not Nanite)" % (clear, BUDGET_CLEAR))
         mats = set(t for t in m.materials)
-        if mats != set(c["tags"]):
+        if mats != {s["tag"] for s in p.get("surfaces", [])}:
             fail(pid, "tags", "mesh materials %s are not the part's surface tags %s" % (sorted(mats), c["tags"]))
         if nb and not (p.get("instances") or p.get("onPlates")):
             pv = np.array(p["pivot"])
