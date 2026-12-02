@@ -1,0 +1,247 @@
+{
+ "armh": "R ambient occlusion, G roughness, B metallic, A height (0..1 over height_mm)",
+ "masks": {
+  "masks_age": {
+   "files": {
+    "mask": "masks_age_M.png"
+   },
+   "tile_cm": 60,
+   "what": "R chalking, G crazing, B pits, A perforation (low first)"
+  },
+  "masks_wear": {
+   "files": {
+    "mask": "masks_wear_M.png"
+   },
+   "tile_cm": 60,
+   "what": "R paint loss, G scratches, B streaks (down V), A blisters"
+  }
+ },
+ "normal": "DirectX (Unreal): green points down the texture",
+ "sets": {
+  "canvas_weave": {
+   "files": {
+    "armh": "canvas_weave_ARMH.png",
+    "color": "canvas_weave_C.png",
+    "normal": "canvas_weave_N.png"
+   },
+   "height_mm": [
+    -0.2849,
+    0.7102
+   ],
+   "tile_cm": 20,
+   "tint": true,
+   "what": "cotton duck canvas, plain weave"
+  },
+  "glass_dirt": {
+   "files": {
+    "armh": "glass_dirt_ARMH.png",
+    "color": "glass_dirt_C.png",
+    "normal": "glass_dirt_N.png"
+   },
+   "height_mm": [
+    -0.003,
+    0.01
+   ],
+   "tile_cm": 50,
+   "tint": false,
+   "what": "road film and scratches laid over glass"
+  },
+  "grime": {
+   "files": {
+    "armh": "grime_ARMH.png",
+    "color": "grime_C.png",
+    "normal": "grime_N.png"
+   },
+   "height_mm": [
+    -0.0246,
+    0.0238
+   ],
+   "tile_cm": 50,
+   "tint": false,
+   "what": "road grime and old oil"
+  },
+  "mud_dust": {
+   "files": {
+    "armh": "mud_dust_ARMH.png",
+    "color": "mud_dust_C.png",
+    "normal": "mud_dust_N.png"
+   },
+   "height_mm": [
+    -0.025,
+    0.4397
+   ],
+   "tile_cm": 40,
+   "tint": false,
+   "what": "dried mud and dust"
+  },
+  "paint_gloss": {
+   "files": {
+    "armh": "paint_gloss_ARMH.png",
+    "color": "paint_gloss_C.png",
+    "normal": "paint_gloss_N.png"
+   },
+   "height_mm": [
+    -0.0279,
+    0.0349
+   ],
+   "tile_cm": 40,
+   "tint": true,
+   "what": "fresh or well-kept enamel topcoat"
+  },
+  "paint_old": {
+   "files": {
+    "armh": "paint_old_ARMH.png",
+    "color": "paint_old_C.png",
+    "normal": "paint_old_N.png"
+   },
+   "height_mm": [
+    -0.0152,
+    0.0046
+   ],
+   "tile_cm": 40,
+   "tint": true,
+   "what": "years-old enamel: chalky, crazed, scratched"
+  },
+  "primer": {
+   "files": {
+    "armh": "primer_ARMH.png",
+    "color": "primer_C.png",
+    "normal": "primer_N.png"
+   },
+   "height_mm": [
+    -0.0143,
+    0.0113
+   ],
+   "tile_cm": 30,
+   "tint": true,
+   "what": "spray primer, red oxide or grey etch"
+  },
+  "rubber_worn": {
+   "files": {
+    "armh": "rubber_worn_ARMH.png",
+    "color": "rubber_worn_C.png",
+    "normal": "rubber_worn_N.png"
+   },
+   "height_mm": [
+    -0.0268,
+    0.0152
+   ],
+   "tile_cm": 20,
+   "tint": false,
+   "what": "old rubber: tyres, pedals, seals"
+  },
+  "rust_heavy": {
+   "files": {
+    "armh": "rust_heavy_ARMH.png",
+    "color": "rust_heavy_C.png",
+    "normal": "rust_heavy_N.png"
+   },
+   "height_mm": [
+    -0.9175,
+    0.8219
+   ],
+   "tile_cm": 30,
+   "tint": false,
+   "what": "thick laminated rust scale with pits"
+  },
+  "rust_light": {
+   "files": {
+    "armh": "rust_light_ARMH.png",
+    "color": "rust_light_C.png",
+    "normal": "rust_light_N.png"
+   },
+   "height_mm": [
+    -0.0133,
+    0.0363
+   ],
+   "tile_cm": 25,
+   "tint": false,
+   "what": "flash rust and surface bloom"
+  },
+  "steel_bare": {
+   "files": {
+    "armh": "steel_bare_ARMH.png",
+    "color": "steel_bare_C.png",
+    "normal": "steel_bare_N.png"
+   },
+   "height_mm": [
+    -0.0113,
+    0.002
+   ],
+   "tile_cm": 30,
+   "tint": false,
+   "what": "steel rubbed bright by wear"
+  },
+  "steel_blasted": {
+   "files": {
+    "armh": "steel_blasted_ARMH.png",
+    "color": "steel_blasted_C.png",
+    "normal": "steel_blasted_N.png"
+   },
+   "height_mm": [
+    -0.0128,
+    0.0138
+   ],
+   "tile_cm": 12,
+   "tint": false,
+   "what": "freshly blasted bare steel"
+  },
+  "steel_millscale": {
+   "files": {
+    "armh": "steel_millscale_ARMH.png",
+    "color": "steel_millscale_C.png",
+    "normal": "steel_millscale_N.png"
+   },
+   "height_mm": [
+    -0.042,
+    0.0101
+   ],
+   "tile_cm": 40,
+   "tint": false,
+   "what": "hot-rolled steel with its mill scale (frames, brackets)"
+  },
+  "steel_pitted": {
+   "files": {
+    "armh": "steel_pitted_ARMH.png",
+    "color": "steel_pitted_C.png",
+    "normal": "steel_pitted_N.png"
+   },
+   "height_mm": [
+    -0.3614,
+    0.0138
+   ],
+   "tile_cm": 20,
+   "tint": false,
+   "what": "steel blasted out of heavy rust, pitted"
+  },
+  "weld_bead": {
+   "files": {
+    "armh": "weld_bead_ARMH.png",
+    "color": "weld_bead_C.png",
+    "normal": "weld_bead_N.png"
+   },
+   "height_mm": [
+    -0.005,
+    1.8801
+   ],
+   "tile_cm": 10,
+   "tint": false,
+   "what": "a weld run along U with heat tint and spatter (tiles end to end)"
+  },
+  "wood_weathered": {
+   "files": {
+    "armh": "wood_weathered_ARMH.png",
+    "color": "wood_weathered_C.png",
+    "normal": "wood_weathered_N.png"
+   },
+   "height_mm": [
+    -0.4088,
+    0.2751
+   ],
+   "tile_cm": 60,
+   "tint": false,
+   "what": "weathered planks, grain along U"
+  }
+ },
+ "size": 1024
+}

@@ -1,0 +1,142 @@
+// The surface library's ageing recipe (Docs/Surfaces.md): the body of the custom nodes in M_DISurface
+// (Tools/surfaces/ue_build_surfaces.py). Line for line the same as Tools/surfaces/compose.py's age(), which
+// draws the previews, so what the person judged there is what the game draws. Change both together.
+//
+// Inputs (each set sampled at UV0 * 100 / its tile in cm; UV0 is in metres on a rebuilt part):
+//   SBc SBa SBn   steel_blasted: colour (rgb), ARMH (ao, rough, metal, height 0..1), normal (tangent)
+//   SPc SPa SPn   steel_pitted        RLc RLa RLn   rust_light        RHc RHa RHn   rust_heavy
+//   PRc PRa PRn   primer              PGc PGa PGn   paint_gloss       POc POa PON   paint_old
+//   GRc GRa GRn   grime               MDc MDa MDn   mud_dust
+//   Hs   each set's height range (mm), packed: see ue_build_surfaces.py HEIGHT_PACK
+//   MW   masks_wear (chip, scratch, streak, blister)    MA   masks_age (chalk, craze, pits, lace)
+//   Wear the part's own bake on UV1 (edge, cavity, low, dent)
+//   Cond 0 New .. 1 Wreck   Paint, Primer   colours (linear)
+//   Work the workshop's own work on this spot (blasted, primed, painted; 0..1 each)
+//   UV   UV0 (for the coat edges' relief)    Relief  how strongly the coat edges stand out (0..1)
+//   Mode 0: (base colour, roughness)   1: (normal, tangent space; metallic)   2: (opacity mask, ao, height mm, 0)
+struct FDISurface
+{
+    float SS(float a, float b, float x) { return smoothstep(a, b, x); }
+    float H(float4 armh, float lo, float hi) { return lo + armh.w * (hi - lo); }
+
+    float4 Run(float3 SBc, float4 SBa, float3 SBn, float3 SPc, float4 SPa, float3 SPn,
+               float3 RLc, float4 RLa, float3 RLn, float3 RHc, float4 RHa, float3 RHn,
+               float3 PRc, float4 PRa, float3 PRn, float3 PGc, float4 PGa, float3 PGn,
+               float3 POc, float4 POa, float3 PON, float3 GRc, float4 GRa, float3 GRn,
+               float3 MDc, float4 MDa, float3 MDn, float4 Hs0, float4 Hs1, float4 Hs2, float4 Hs3, float2 Hs4,
+               float4 MW, float4 MA, float4 Wear, float Cond, float3 Paint, float3 Primer, float4 Work,
+               float2 UV, float Relief, int Mode)
+    {
+        float c = Cond;
+        float wear_r = MW.x, scr = MW.y, streak = MW.z, blis = MW.w;
+        float chalk = MA.x, craze = MA.y, pits = MA.z, lace = MA.w;
+        float edge = Wear.x, cavity = Wear.y, low = Wear.z, dent = Wear.w;
+
+        // Heights in mm (each set's 0..1 over its own range).
+        float sb_h = H(SBa, Hs0.x, Hs0.y), sp_h = H(SPa, Hs0.z, Hs0.w);
+        float rl_h = H(RLa, Hs1.x, Hs1.y), rh_h = H(RHa, Hs1.z, Hs1.w);
+        float pr_h = H(PRa, Hs2.x, Hs2.y), pg_h = H(PGa, Hs2.z, Hs2.w);
+        float po_h = H(POa, Hs3.x, Hs3.y), gr_h = H(GRa, Hs3.z, Hs3.w);
+        float md_h = H(MDa, Hs4.x, Hs4.y);
+
+        // How far wear has cut down through the coats (compose.py).
+        edge = edge * (0.35 + 1.1 * chalk);
+        float cut = c * 0.42 + edge * (0.15 + 0.75 * c) * sqrt(c) + low * 0.45 * c + dent * (0.2 + 0.6 * c) - cavity * 0.25 * c;
+        float d = cut - wear_r;
+        float scr_on = scr * SS(0.15, 0.7, c);
+        d = max(d, (scr_on - 0.55) * (0.04 + 0.15 * c));
+        float top_gone = SS(0.0, 0.012, d);
+        float primer_gone = SS(0.022, 0.034, d);
+        float rust_l = primer_gone * SS(0.15, 0.5, c + (pits - 0.5) * 0.6 + low * 0.3 + (d - 0.05) * 2.0);
+        float rust_h = SS(0.12, 0.2, d + low * 0.12 * c + cavity * 0.05 * c) * SS(0.35, 0.7, c + low * 0.2);
+        float under = SS(-0.04, 0.0, d) * (1.0 - top_gone) * SS(0.4, 0.8, c);
+        float bl = SS(0.3, 0.7, blis * (0.3 + low * 0.8 + edge * 0.4 + c * 0.4)) * SS(0.35, 0.6, c) * (1.0 - top_gone);
+        float burst = bl * SS(0.7, 0.85, c + blis * 0.2);
+        float hole_lv = SS(0.75, 1.0, c) * (low * 0.9 + edge * 0.15 + dent * 0.3) * 0.75;
+        float hole = SS(0.0, 0.01, hole_lv - lace);
+        float rim = SS(0.0, 0.08, hole_lv + 0.12 - lace) * SS(0.7, 0.9, c);
+        rust_h = max(rust_h, rim);
+        top_gone = max(top_gone, rim);
+        primer_gone = max(primer_gone, rim);
+        const float PRIMER_MM = 0.05, PAINT_MM = 0.09;
+
+        // ---- As it arrives.
+        float pitted = max(rust_h, SS(0.5, 0.9, c) * pits * primer_gone);
+        float3 col = lerp(SBc, SPc, pitted);
+        float rough = lerp(SBa.y, SPa.y, pitted);
+        float metal = lerp(SBa.z, SPa.z, pitted);
+        float h = lerp(sb_h, sp_h, pitted);
+        float3 n = lerp(SBn, SPn, pitted);
+        col = lerp(col, RLc, rust_l); rough = lerp(rough, RLa.y, rust_l); metal = lerp(metal, RLa.z, rust_l);
+        h = h + rust_l * (rl_h + 0.02); n = lerp(n, RLn, rust_l);
+        col = lerp(col, RHc, rust_h); rough = lerp(rough, RHa.y, rust_h); metal = lerp(metal, RHa.z, rust_h);
+        h = h + rust_h * (rh_h + 0.25 + 0.3 * c); n = lerp(n, RHn, rust_h);
+        float keep_pr = 1.0 - primer_gone;
+        col = lerp(col, Primer * PRc, keep_pr); rough = lerp(rough, PRa.y, keep_pr); metal = lerp(metal, PRa.z, keep_pr);
+        h = h + keep_pr * (pr_h + PRIMER_MM); n = lerp(n, PRn, keep_pr);
+        float keep = 1.0 - top_gone;
+        float oldness = SS(0.05, 0.55, c);
+        float3 pc = lerp(Paint * PGc, Paint * POc, oldness);
+        float fade = SS(0.15, 0.8, c) * (0.25 + 0.6 * chalk);
+        float mean = (pc.x + pc.y + pc.z) / 3.0;
+        float3 chalky = lerp(pc, (pc * 0.6 + mean * 0.4) * 1.35 + 0.035, fade * 0.8);
+        pc = lerp(pc, chalky, fade);
+        pc = pc * (1.0 - 0.35 * craze * oldness);
+        float pcr = lerp(PGa.y, POa.y, oldness) + fade * 0.2;
+        float ph = lerp(pg_h, po_h, oldness) - 0.01 * craze * oldness;
+        pc = lerp(pc, RLc * 0.8, under * 0.55);
+        col = lerp(col, pc, keep); rough = lerp(rough, clamp(pcr, 0.05, 0.95), keep); metal = lerp(metal, 0.0, keep);
+        h = h + keep * (ph + PAINT_MM + under * 0.04 + bl * (0.35 + 0.2 * blis));
+        n = lerp(n, lerp(PGn, PON, oldness), keep);
+        col = lerp(col, RHc, burst * 0.85); rough = lerp(rough, RHa.y, burst);
+        float runs = SS(0.55, 0.85, streak) * SS(0.35, 0.8, c) * (0.35 + 0.65 * low);
+        col = lerp(col, RLc * 0.7, runs * 0.45 * keep); rough = lerp(rough, 0.8, runs * 0.4 * keep);
+        // Grime and mud (the workshop's fresh work is clean: they go with blasting).
+        float g = saturate(SS(0.25, 0.9, cavity * 0.9 + low * 0.5 + streak * 0.25 - 0.15) * (0.2 + 0.8 * c) + c * 0.12);
+        float mud = SS(0.55, 0.8, low * 0.75 + (1.0 - wear_r) * 0.45 + streak * 0.35 - 0.3) * SS(0.2, 0.6, c) * 0.85 * (1.0 - 0.6 * rust_h);
+
+        // ---- The workshop's work over it (compose.py's "blasted", "primed", "painted").
+        float had_rust = saturate(max(rust_h, rust_l * 0.5) + burst);
+        float3 wc = lerp(SBc, SPc, had_rust);
+        float wr = lerp(SBa.y, SPa.y, had_rust);
+        float wm = lerp(SBa.z, SPa.z, had_rust);
+        float wh = lerp(sb_h, sp_h, had_rust);
+        float3 wn = lerp(SBn, SPn, had_rust);
+        float P = Work.y, Q = Work.z;
+        wc = lerp(wc, Primer * PRc, P); wr = lerp(wr, PRa.y, P); wm = lerp(wm, 0.0, P);
+        wh = lerp(wh, wh * 0.7 + pr_h + PRIMER_MM, P); wn = lerp(wn, PRn, P * 0.8);
+        wc = lerp(wc, Paint * PGc, Q); wr = lerp(wr, PGa.y, Q);
+        wh = lerp(wh, wh * 0.85 + pg_h + PAINT_MM, Q); wn = lerp(wn, PGn, Q * 0.8);
+        float B = saturate(max(Work.x, max(P, Q)));
+        g = g * (1.0 - B);
+        mud = mud * (1.0 - B);
+        col = lerp(col, wc, B); rough = lerp(rough, wr, B); metal = lerp(metal, wm, B); h = lerp(h, wh, B);
+        n = lerp(n, wn, B);
+        hole = lerp(hole, step(0.5, hole), B);
+
+        col = lerp(col, GRc, g * 0.85); rough = lerp(rough, GRa.y, g * 0.7); metal = lerp(metal, 0.0, g * 0.8);
+        h = h + g * gr_h * 0.5; n = lerp(n, GRn, g * 0.5);
+        col = lerp(col, MDc, mud * 0.8); rough = lerp(rough, MDa.y, mud); metal = lerp(metal, 0.0, mud);
+        h = h + mud * md_h * 0.6; n = lerp(n, MDn, mud);
+
+        if (Mode == 0)
+            return float4(col, clamp(rough, 0.02, 1.0));
+        if (Mode == 1)
+        {
+            // The coat edges' relief: the slope of the summed height across the screen, brought into the
+            // part's UV (tangent) frame. UV0 is in metres, the heights in mm.
+            float2 dx = ddx(UV), dy = ddy(UV);
+            float hx = ddx(h) * 0.001, hy = ddy(h) * 0.001;
+            float det = dx.x * dy.y - dx.y * dy.x;
+            float2 grad = abs(det) > 1e-12 ? float2(hx * dy.y - hy * dx.y, hy * dx.x - hx * dy.x) / det : float2(0.0, 0.0);
+            n.xy = n.xy - clamp(grad, -2.0, 2.0) * Relief;
+            return float4(normalize(n), saturate(metal));
+        }
+        float ao = lerp(1.0, SBa.x, 0.5) * lerp(1.0, RHa.x, rust_h * 0.8) * (1.0 - 0.5 * cavity);
+        return float4(1.0 - hole, ao, h, 0.0);
+    }
+};
+FDISurface S;
+return S.Run(SBc, SBa, SBn, SPc, SPa, SPn, RLc, RLa, RLn, RHc, RHa, RHn, PRc, PRa, PRn, PGc, PGa, PGn,
+             POc, POa, PON, GRc, GRa, GRn, MDc, MDa, MDn, Hs0, Hs1, Hs2, Hs3, Hs4, MW, MA, Wear, Cond,
+             Paint, Primer, Work, UV, Relief, Mode);
