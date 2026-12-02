@@ -3,16 +3,16 @@ id: overhead-hoist
 title: The overhead hoist
 section: The workshop
 order: 11
-keys: Up, Down, Left, Right, Page Up, Page Down, Left mouse, E, G, RT, LT, LB
+keys: Up, Down, Left, Right, Wheel, Left mouse, E, G, RT, LT, LB
 keywords: hoist, overhead, crane, chain, hook, remote, pendant, radio, cradle, trolley, beam, bridge, gantry, travelling, 3 axes, rail, runway, lift, engine, gearbox, bumper, frame, sling, bridle, lift her, whole, limiter, overload, 10 t
 covers: Docs/Hoist.md
 ---
 The hoist is an upgrade: it is in the shed once bought on the Upgrades page ([[upgrades]]). A 10 t electric chain hoist runs on a trolley along a beam that spans the shed from wall to wall. The beam is a travelling bridge: it runs along the shed on rails on the side walls, from the open front to the back, so the hook can be brought over any truck in any bay without moving her. Its yellow radio remote hangs in a cradle on the shed's east wall, under the HOIST sign.
 
 - With empty hands, **Left mouse** at the remote takes it from its cradle. It works from anywhere in the shed.
-- **Up** / **Down** arrows, held, run the hook up and down (**RT** / **LT** on a controller).
-- **Left** / **Right** arrows, held, run the trolley along the beam to your left or right as you look (hold **LB** with **LT** / **RT** on a controller).
-- **Page Up** / **Page Down**, held, run the bridge along the shed, away from you or toward you as you look (hold **LB** with **D-pad down** / **left stick click** on a controller).
+- **Up** / **Down** arrows, held, run the bridge along the shed, forward (away from you) or back (toward you) as you look (hold **LB** with **D-pad down** / **left stick click** on a controller).
+- **Left** / **Right** arrows, held, run the trolley along the bridge to your left or right as you look (hold **LB** with **LT** / **RT** on a controller).
+- The **mouse wheel** raises and lowers the hook: each notch runs it a little, and scrolling on keeps it going (**RT** / **LT** on a controller). While you hold the remote the wheel is the hook's, so the remote goes down at a fixed reach.
 - **Left mouse** does what the hook can do where it is. Walk to within 9 m of the hook first. The prompt over the hot bar says what it will do, and how much is on the hook against its 10 t.
 - **Left mouse**, looking at the cradle, hangs the remote back. Anywhere else, **G** puts it down where the orange square shows ([[carrying]]); so does **Left mouse** when the hook has nothing to do (when it has, Left mouse is the hook's).
 

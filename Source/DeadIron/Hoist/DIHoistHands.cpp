@@ -94,7 +94,7 @@ void UDIHoistHands::Local(float Dt)
 	const int8 Toward = Side >= 0.0 ? 1 : -1;
 	const int8 Sideways = int8((DI_DOWN(HoistRight) ? Toward : 0) - (DI_DOWN(HoistLeft) ? Toward : 0));
 	const int8 Travel = bCrane ? int8((DI_DOWN(CraneOut) ? 1 : 0) - (DI_DOWN(CraneIn) ? 1 : 0)) : Sideways;
-	// (The shed's bridge: Page Up runs it away from you along the shed, Page Down back toward you; the same
+	// (The shed's bridge: Up runs it forward along the shed, away from you, Down back toward you; the same
 	// buttons as a truck crane's boom out and in.)
 	const bool bBridge = !bCrane && H->HasBridge();
 	const int8 Away = FVector::DotProduct(View.Vector().GetSafeNormal2D(), H->BridgeDir()) >= 0.0 ? 1 : -1;
@@ -102,10 +102,21 @@ void UDIHoistHands::Local(float Dt)
 	// (On a pad the trolley is LB + a trigger: while LB is held the triggers run the trolley, not the hook.
 	// A trigger is never a combo by itself, so the plain one is left out here.)
 	const bool bPadTravel = FDIKeys::PadDown(PC, EDIKey::HoistRight) || FDIKeys::PadDown(PC, EDIKey::HoistLeft);
+	// (The wheel has no "held": each notch runs the hook a moment, and scrolled steadily it runs on.)
+	auto IsWheel = [](const FKey& K) { return K == EKeys::MouseScrollUp || K == EKeys::MouseScrollDown; };
 	auto LiftDown = [&](EDIKey A) {
-		return FDIKeys::Any(A, [this](const FKey& InKey) { return Down(InKey); }) || (!bPadTravel && FDIKeys::PadDown(PC, A));
+		return FDIKeys::Any(A, [this, &IsWheel](const FKey& InKey) { return !IsWheel(InKey) && Down(InKey); }) || (!bPadTravel && FDIKeys::PadDown(PC, A));
 	};
-	const int8 Lift = int8((LiftDown(EDIKey::HoistUp) ? 1 : 0) - (LiftDown(EDIKey::HoistDown) ? 1 : 0));
+	auto Notch = [&](EDIKey A) { return FDIKeys::Any(A, [this, &IsWheel](const FKey& InKey) { return IsWheel(InKey) && Pressed(InKey); }); };
+	const int32 Notches = (Notch(EDIKey::HoistUp) ? 1 : 0) - (Notch(EDIKey::HoistDown) ? 1 : 0);
+	if (Notches != 0)
+	{
+		if (Notches * WheelLift < 0.0) WheelLift = 0.0;
+		WheelLift = FMath::Clamp(WheelLift + Notches * NotchRun, -NotchMost, NotchMost);
+	}
+	else WheelLift = WheelLift > 0.0 ? FMath::Max(0.0, WheelLift - Dt) : FMath::Min(0.0, WheelLift + Dt);
+	int8 Lift = int8((LiftDown(EDIKey::HoistUp) ? 1 : 0) - (LiftDown(EDIKey::HoistDown) ? 1 : 0));
+	if (Lift == 0 && WheelLift != 0.0) Lift = WheelLift > 0.0 ? 1 : -1;
 	if (Travel != SentTravel || Lift != SentLift || Turn != SentTurn || ((Travel || Lift || Turn) && SendAge >= Resend))
 	{
 		ServerControl(H, Travel, Lift, Turn);
@@ -158,9 +169,10 @@ void UDIHoistHands::Local(float Dt)
 	}
 	else
 	{
-		FString Keys = FString::Printf(TEXT("Hoist remote   %s / %s: hook up / down   %s / %s: trolley left / right"), *FDIPrompts::Key(EDIKey::HoistUp),
-			*FDIPrompts::Key(EDIKey::HoistDown), *FDIPrompts::Key(EDIKey::HoistLeft), *FDIPrompts::Key(EDIKey::HoistRight));
+		FString Keys = TEXT("Hoist remote");
 		if (bBridge) Keys += FString::Printf(TEXT("   %s / %s: bridge away / toward you"), *FDIPrompts::Key(EDIKey::CraneOut), *FDIPrompts::Key(EDIKey::CraneIn));
+		Keys += FString::Printf(TEXT("   %s / %s: trolley left / right   %s / %s: hook up / down"), *FDIPrompts::Key(EDIKey::HoistLeft), *FDIPrompts::Key(EDIKey::HoistRight),
+			*FDIPrompts::Key(EDIKey::HoistUp), *FDIPrompts::Key(EDIKey::HoistDown));
 		Lines.Add(Keys);
 		Load = Kg >= 1000.f ? FString::Printf(TEXT("On the hook: %.1f t of its %.0f t"), Kg / 1000.f, H->RatingKg() / 1000.f)
 							: (Kg > 1.f ? FString::Printf(TEXT("On the hook: %.0f kg"), Kg) : FString());
@@ -192,9 +204,10 @@ void UDIHoistHands::Local(float Dt)
 	if (bAtCradle)
 		Lines.Add(bCrane ? FString::Printf(TEXT("%s: put the crane's controls back in their rest (her legs come up)"), *FDIPrompts::Key(EDIKey::Work))
 						 : FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
-	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s or %s: put the remote down at the square   Wheel: further / nearer"), *FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Drop)));
+	// (The wheel works the hook, so the remote goes down at a fixed reach.)
+	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s or %s: put the remote down at the square"), *FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Drop)));
 	// (Left mouse works the hook here, so only the drop key puts the remote down: one meaning a button.)
-	else Lines.Add(FString::Printf(TEXT("%s: put the remote down at the square   Wheel: further / nearer"), *FDIPrompts::Key(EDIKey::Drop)));
+	else Lines.Add(FString::Printf(TEXT("%s: put the remote down at the square"), *FDIPrompts::Key(EDIKey::Drop)));
 	Prompt = FString::Join(Lines, TEXT("\n"));
 	FDIPrompts::Add(Prompt);
 	if (SaidAge < 3.0 && !Said.IsEmpty()) FDIPrompts::Said(Said);

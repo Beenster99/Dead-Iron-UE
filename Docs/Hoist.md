@@ -15,9 +15,9 @@ open front to the back, so the hook goes over any truck in any of the four bays 
 | Key (keyboard / pad) | With the remote in hand |
 |---|---|
 | Left mouse with empty hands, looking at the remote | take it from its cradle (the kit's, Docs/Kit.md) |
-| Up / Down arrows (RT / LT), held | the hook up / down |
-| Left / Right arrows (LB + LT / LB + RT), held | the trolley along the beam, to your left / right as you look |
-| Page Up / Page Down (LB + D-pad down / LB + left stick click), held | the bridge along the shed, away from you / toward you as you look (a truck crane's boom out / in) |
+| Up / Down arrows (LB + D-pad down / LB + left stick click), held | the bridge along the shed, forward (away from you) / back (toward you) as you look (a truck crane's boom out / in) |
+| Left / Right arrows (LB + LT / LB + RT), held | the trolley along the bridge, to your left / right as you look |
+| Mouse wheel up / down (RT / LT, held) | the hook up / down: each notch runs it 0.3 s, scrolled steadily it runs on (`UDIHoistHands` NotchRun, NotchMost); the person, 2026-12-02: "map defaults as forward, back, left and right on the cursor keys and lower and raise the hook on wheelmouse". Carried, the remote takes no wheel for its put-down reach |
 | Left mouse (A), within 9 m of the hook | what the hook can do where it is (the prompt says) |
 | Left mouse (A) or E, looking at the cradle | hang the remote back (the person, 2026-11-29: "put it back in its housing with a left click") |
 | G, or Left mouse when the hook has nothing to do | put the remote down where the orange square shows (Docs/Gear.md); carried, the remote says its own keys (`ADIKitItem::OwnsCarryPrompt`), so Left mouse never shows two meanings |
@@ -99,10 +99,10 @@ OVERLOAD. A load of 2.5 times the rating tears the hook off.
 
 `Tools/hoist_test.ps1` (`-DIHoistTest`, `Hoist/DIHoistTest.h`) plays the Yard and the estate as a player
 would, with the real keys: takes the remote from its cradle, then for her back bumper, her front bumper
-and her engine's lifting eye in turn leaves the Ranger where she stands, runs the bridge to her with Page
-Up / Page Down (the hook's line left 40 cm off each bumper, to try the reach), runs the trolley over
-the point, lets the hook down to a little way over it and hooks it with Left mouse. Each bumper: her wheels at that end come off the
-floor, she hangs still under 10 t, Down lets her down and Left mouse unhooks her. Her engine, bolted in as
+and her engine's lifting eye in turn leaves the Ranger where she stands, runs the bridge to her with the
+Up / Down arrows (the hook's line left 40 cm off each bumper, to try the reach), runs the trolley over
+the point, lets the hook down with the mouse wheel to a little way over it and hooks it with Left mouse. Each bumper: her wheels at that end come off the
+floor, she hangs still under 10 t, the wheel lets her down and Left mouse unhooks her. Her engine, bolted in as
 she comes: the hook meeting its eye says what still holds it (unbolted, it lifts it out); all the way
 down from a sling's length over the eye it must never offer her bumper. Then the same for a Wayfarer,
 ordered into a bay as a player would. Then it hangs the remote back. `SimTest/Hoist` checks the reach, and every truck's bumpers with the runway 0.7 m off
