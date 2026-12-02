@@ -265,7 +265,17 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 		// her side, outside her: the way into her middle.)
 		const FVector Into = DIRepair::WorldDir(T->Kind, Mesh, D.Into);
 		const FVector In = FVector(Into.X, Into.Y, 0.0).Size() >= 0.5 ? Into.GetSafeNormal2D() : (T->GetActorLocation() - At).GetSafeNormal2D();
-		if (StepAge < 0.05 || FVector::Dist2D(Me->GetActorLocation(), At - In * 110.f) > 60.f) StandAt(Me, At - In * 110.f, At);
+		// Where to stand: off it the way it goes in, else (that spot in her bed or behind a part: build 20's
+		// eye was in her headboard) from her side or a little round, a step further back, as a player moves
+		// until they can see it. The next spot after 0.5 s with the door not the first thing seen.
+		const FVector Side = (T->GetActorLocation() - At).GetSafeNormal2D();
+		const struct { FVector Dir; float Off; } Spots[] = {{In, 110.f}, {Side, 110.f}, {In.RotateAngleAxis(35.f, FVector::UpVector), 110.f},
+			{In.RotateAngleAxis(-35.f, FVector::UpVector), 110.f}, {Side, 150.f}, {Side.RotateAngleAxis(30.f, FVector::UpVector), 130.f},
+			{Side.RotateAngleAxis(-30.f, FVector::UpVector), 130.f}, {In, 150.f}};
+		constexpr int32 NumSpots = UE_ARRAY_COUNT(Spots);
+		if (Worst != StandFor) StandFor = Worst, StandTry = 0, Blind = 0.0;
+		const FVector Stand = At - Spots[StandTry % NumSpots].Dir * Spots[StandTry % NumSpots].Off;
+		if (StepAge < 0.05 || Blind == 0.0 || FVector::Dist2D(Me->GetActorLocation(), Stand) > 60.f) StandAt(Me, Stand, At);
 		// Looking at the dent where it is on the door: its middle, or (a dent on her door's very edge, where
 		// the look would slip past the metal) a little in from it towards the door's middle, as a player does.
 		// (Build 16: a dent 52 cm across on the top of her door frame; the look at its middle met her roof.)
@@ -273,6 +283,7 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			const FVector Eye = Me->GetPawnViewLocation();
 			const FVector Mid = Mesh->Bounds.Origin;
 			FVector Aim = At;
+			bool bSees = false;
 			for (const float Share : {0.f, 0.15f, 0.3f, 0.45f, 0.6f})
 			{
 				const FVector Try = At + (Mid - At).GetSafeNormal() * FMath::Min(double(D.R) * 100.0 * Share, FVector::Dist(Mid, At));
@@ -280,10 +291,18 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 				if (Tear->PartAt(Eye, (Try - Eye).GetSafeNormal(), 400.0, Met) == Door)
 				{
 					Aim = Try;
+					bSees = true;
 					break;
 				}
 			}
 			LookAt(Me, Aim);
+			Blind = bSees ? 0.001 : Blind + Dt;
+			if (Blind > 0.5 && StandTry < NumSpots * 2)
+			{
+				UE_LOG(LogDeadIron, Log, TEXT("repair: from %s her door is not the first thing seen; standing round it"), *Eye.ToCompactString());
+				StandTry++, Blind = 0.0, NoHint = 0.0;
+				return;
+			}
 		}
 		if (StepAge < 1.0) return;
 		// (Only once the hammer says it's at the dent: a click at nothing would open her door.)
