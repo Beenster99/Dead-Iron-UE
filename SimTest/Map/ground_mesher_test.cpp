@@ -127,7 +127,7 @@ int main()
 	S.Skirt = 3;
 	BuildGroundChunk(G, S, M);
 	SIMTEST_CHECK(M.Vertices() == 33 * 33 + 4 * 33, "a skirt under each of four edges");
-	SIMTEST_CHECK(std::abs(M.Pos[size_t(33 * 33) * 3 + 1] - (M.Pos[1] - 3.0f)) < 1e-3, "the skirt hangs 3 m under its edge");
+	SIMTEST_CHECK(M.Pos[size_t(33 * 33) * 3 + 1] <= M.Pos[1] - 3.0f + 1e-3, "the skirt hangs at least 3 m under its edge");
 	S.I0 = G.Nx - 10;
 	S.Step = 2;
 	S.Skirt = 0;
@@ -137,6 +137,49 @@ int main()
 	S.I0 = G.Nx + 5;
 	BuildGroundChunk(G, S, M);
 	SIMTEST_CHECK(M.Vertices() == 0, "a chunk off the field is empty");
+
+	SIMTEST_SECTION("No crack between chunks at any two steps (holes in the hills)");
+	{
+		// The old skirt (a fixed depth, here 1.5 x the finer step at its deepest) left gaps on burn banks and crags.
+		GroundChunkSpec Old;
+		Old.Skirt = 3.0;
+		Old.SkirtReach = 0;
+		long long OldN = 0;
+		const double OldGap = GroundSkirtGap(G, 125, 1, 4, Old, &OldN);
+		SIMTEST_CHECK(OldGap > 1.0 && OldN > 0, ("a fixed 3 m skirt leaves gaps (" + std::to_string(OldN) + " points, worst " + std::to_string(OldGap) + " m)").c_str());
+		GroundChunkSpec Now;   // (BuildGroundChunk's defaults, as ADIBakedGround uses them)
+		Now.Skirt = 1.0;
+		const int Steps[] = {1, 2, 4, 8, 16};
+		double Worst2 = 0;
+		long long N = 0;
+		for (int A : Steps)
+			for (int B : Steps)
+				if (A < B)
+				{
+					long long Nab = 0;
+					Worst2 = std::max(Worst2, GroundSkirtGap(G, 125, A, B, Now, &Nab));
+					N += Nab;
+				}
+		SIMTEST_CHECK(Worst2 <= 0.0 && N == 0, ("every pair of steps 1..16: no gap stands out of the skirts (" + std::to_string(N) + " points, worst " + std::to_string(Worst2) + " m)").c_str());
+		// And BuildGroundChunk hangs exactly those skirts.
+		GroundChunkSpec C = S;
+		C.I0 = I0;
+		C.Step = 8;
+		C.Skirt = 1.0;
+		BuildGroundChunk(G, C, M);
+		const int Cols = int(M.Pos.size() / 3) - 4 * 17;   // (125 cells at 8: 16 points and the last, square)
+		SIMTEST_CHECK(Cols == 17 * 17, "a step 8 chunk: 17 x 17 points and four skirts");
+		std::vector<double> Line;
+		for (int K = I0 - 16; K <= I0 + 125 + 16; ++K) Line.push_back(G.At(K, J0));
+		bool Same = true;
+		for (int Q = 0; Q < 17; ++Q)
+		{
+			const int I = std::min(I0 + Q * 8, I0 + 125);
+			const double Want = GroundSkirtBottom(Line, I - I0 + 16, G.At(I, J0), 1.0, 16);
+			Same = Same && std::abs(M.Pos[size_t(17 * 17 + Q) * 3 + 1] - Want) < 1e-3;
+		}
+		SIMTEST_CHECK(Same, "the north skirt reaches the lowest survey point within 16 along its edge");
+	}
 
 	SIMTEST_SECTION("Detail by distance");
 	SIMTEST_CHECK(GroundStepFor(0) == 1 && GroundStepFor(399) == 1, "full detail within 400 m");

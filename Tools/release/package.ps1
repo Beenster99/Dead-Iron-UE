@@ -206,6 +206,14 @@ if (-not $NoLaunch) {
     if ($LASTEXITCODE -ne 0) { $Failed.Add("the pressure washer fails in the package ($(Why $Wash))") }
 }
 if (-not $NoLaunch) {
+    # The ground as drawn (Tools/ground_view_test.ps1, Map/DIGroundViewTest.h, Docs/Map.md "The ground view check"):
+    # looking round the yard on the estate and on the baked level, nothing seen through the ground and the ground
+    # a real ground's colours. 0.9.0 showed holes in the hills and a near black hillside opposite the shed.
+    $GroundView = & (Join-Path $Repo "Tools\ground_view_test.ps1") -Game $Exe *>&1
+    $GroundView | ForEach-Object { Write-Output $_ }
+    if ($LASTEXITCODE -ne 0) { $Failed.Add("the ground has holes or the wrong colours in the package ($(Why $GroundView))") }
+}
+if (-not $NoLaunch) {
     # Make a Map while baking (Tools/bake_screen_test.ps1, UI/DIMenus, Docs/MapBaker.md "Baking"): real bars, laid
     # out apart inside the panel, never remade, moving on. 0.9.0's bake page flickered and drew its rows on top of each other.
     $BakeScreen = & (Join-Path $Repo "Tools\bake_screen_test.ps1") -Game $Exe *>&1

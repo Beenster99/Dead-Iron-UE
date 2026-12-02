@@ -1,5 +1,5 @@
 {
- "about": "Scanned CC0 ground textures for the estate's terrain (ambientCG, ambientcg.com, CC0). Tools/map/fetch_textures.py downloads them into build/map/textures/<id>/ (not committed); Tools/map/ue_build_estate.py builds M_EstateGround from them. 'layer' is the terrain layer the role paints (Tools/map/make_terrain.py: 0 grass, 1 moor, 2 peat and mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 burn stones and shore); 'tile_m' the metres one repeat covers; 'tint' multiplies the scan's colour (the moor's olive-khaki and the bog's brown-olive, both on the dry-grass scan: 0.3.0's purple-grey moor and bare black peat read as concrete and slag). A 'ue' block names Megascans textures already in the project on the PC (from Fab, never committed), used first when they exist; 'ue_find' a Megascans folder name to look for. Roles with layer -1 are not ground layers: 'far' paints the far hills; 'bridge_wall', 'bridge_deck' and 'bridge_mud' the bridges (old weathered concrete, and the mud along their feet).",
+ "about": "Scanned CC0 ground textures for the estate's terrain (ambientCG, ambientcg.com, CC0). Tools/map/fetch_textures.py downloads them into build/map/textures/<id>/ (not committed); Tools/map/ue_build_estate.py builds M_EstateGround from them. 'layer' is the terrain layer the role paints (Tools/map/make_terrain.py: 0 grass, 1 moor, 2 peat and mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 burn stones and shore); 'tile_m' the metres one repeat covers; 'albedo' is the layer's mean colour on screen (linear RGB, the ground's own colour before light): the material divides each scan by its own average (its smallest mip) and multiplies by this, so a layer is the same brightness and hue whichever scan or Megascans surface paints it (0.9.0's moor and bog drew at 5% and 3%, near black, a dark hillside, and the forest floor a bright orange soil; Tools/map/check_ground_look.py keeps every albedo in a real ground's range, 6% to 30%). 'tint' (bridge_mud only) multiplies the scan's colour. A 'ue' block names Megascans textures already in the project on the PC (from Fab, never committed), used first when they exist; 'ue_find' a Megascans folder name to look for. Roles with layer -1 are not ground layers: 'far' paints the far hills; 'bridge_wall', 'bridge_deck' and 'bridge_mud' the bridges (old weathered concrete, and the mud along their feet).",
  "roles": {
   "grass": {
    "id": "Grass004",
@@ -9,38 +9,53 @@
     "color": "/Game/Fab/Megascans/Surfaces/Wet_Grass_Ground_sjzkdjba/Wet_Grass_Ground_sjzkdjba_2K_BaseColor",
     "normal": "/Game/Fab/Megascans/Surfaces/Wet_Grass_Ground_sjzkdjba/Wet_Grass_Ground_sjzkdjba_2K_Normal",
     "rough": "/Game/Fab/Megascans/Surfaces/Wet_Grass_Ground_sjzkdjba/Wet_Grass_Ground_sjzkdjba_2K_Roughness"
-   }
+   },
+   "albedo": [
+    0.105,
+    0.14,
+    0.045
+   ]
   },
   "moor": {
    "id": "Grass003",
    "tile_m": 4.0,
    "layer": 1,
-   "tint": [
-    0.9,
-    0.8,
-    0.55
+   "albedo": [
+    0.12,
+    0.105,
+    0.06
    ]
   },
   "peat": {
    "id": "Grass003",
    "tile_m": 3.5,
    "layer": 2,
-   "tint": [
-    0.62,
-    0.5,
-    0.34
+   "albedo": [
+    0.09,
+    0.078,
+    0.048
    ]
   },
   "forest": {
    "id": "Ground078",
    "tile_m": 3.0,
-   "layer": 3
+   "layer": 3,
+   "albedo": [
+    0.095,
+    0.075,
+    0.05
+   ]
   },
   "gravel": {
    "id": "Gravel040",
    "tile_m": 1.6,
    "layer": 4,
-   "ue_find": "Ground_Gravel"
+   "ue_find": "Ground_Gravel",
+   "albedo": [
+    0.16,
+    0.155,
+    0.135
+   ]
   },
   "rock": {
    "id": "Rock051",
@@ -50,7 +65,12 @@
     "color": "/Game/Fab/Megascans/Surfaces/Layered_Rock_vl0fdhdo/Layered_Rock_vl0fdhdo_2K_BaseColor",
     "normal": "/Game/Fab/Megascans/Surfaces/Layered_Rock_vl0fdhdo/Layered_Rock_vl0fdhdo_2K_Normal",
     "rough": "/Game/Fab/Megascans/Surfaces/Layered_Rock_vl0fdhdo/Layered_Rock_vl0fdhdo_2K_Roughness"
-   }
+   },
+   "albedo": [
+    0.17,
+    0.165,
+    0.15
+   ]
   },
   "asphalt": {
    "id": "Asphalt015",
@@ -60,17 +80,32 @@
     "color": "/Game/Fab/Megascans/Surfaces/Asphalt_Road_tigkfb3o/Asphalt_Road_tigkfb3o_2K_BaseColor",
     "normal": "/Game/Fab/Megascans/Surfaces/Asphalt_Road_tigkfb3o/Asphalt_Road_tigkfb3o_2K_Normal",
     "rough": "/Game/Fab/Megascans/Surfaces/Asphalt_Road_tigkfb3o/Asphalt_Road_tigkfb3o_2K_Roughness"
-   }
+   },
+   "albedo": [
+    0.075,
+    0.075,
+    0.075
+   ]
   },
   "stones": {
    "id": "Gravel021",
    "tile_m": 2.0,
-   "layer": 7
+   "layer": 7,
+   "albedo": [
+    0.11,
+    0.105,
+    0.09
+   ]
   },
   "far": {
    "id": "Grass003",
    "tile_m": 40.0,
-   "layer": -1
+   "layer": -1,
+   "albedo": [
+    0.105,
+    0.14,
+    0.045
+   ]
   },
   "bridge_wall": {
    "id": "Concrete032",

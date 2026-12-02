@@ -8,6 +8,7 @@
 #include "Foliage/EstateTrees.h"
 #include "Foliage/GroundCover.h"
 #include "Map/EstateGround.h"
+#include "Map/GroundMesher.h"
 #include "Map/MapPack.h"
 #include "simtest.h"
 
@@ -48,6 +49,18 @@ int main(int argc, char** argv)
 	FEstateSurvey Survey(G);
 	const double X = G.X0 + 1000 * 2.0, Z = G.Z0 + 1000 * 2.0;
 	SIMTEST_NEAR(Survey.Height(X, Z), G.At(1000, 1000), 1e-9, "the survey is the ground (the ground contract)");
+
+	// Drawn in the game in chunks of mixed detail (Sim/Map/GroundMesher): no crack between any two (holes in the hills).
+	{
+		GroundChunkSpec Sk;
+		Sk.Skirt = 1.0;
+		const int Steps[] = {1, 2, 4, 8, 16};
+		double Worst = 0;
+		for (int A : Steps)
+			for (int B : Steps)
+				if (A < B) Worst = std::max(Worst, GroundSkirtGap(G, 125, A, B, Sk));
+		SIMTEST_CHECK(Worst <= 0.0, ("no gap between chunks at any two steps (worst " + std::to_string(Worst) + " m out of the skirts)").c_str());
+	}
 
 	// The made map's places (Tools/mapbaker/make_places.py): the trucks meet their walls (obstacles_places.json).
 	{

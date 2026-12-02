@@ -100,19 +100,26 @@ void BuildGroundChunk(const FEstateGround& G, const GroundChunkSpec& S, GroundCh
 			Out.Tri.insert(Out.Tri.end(), {A, Cc, B, B, Cc, D});
 		}
 	if (S.Skirt <= 0) return;
-	// The skirt: each edge's points again, Skirt m lower, joined to the edge both ways round (so it shows
-	// from either side: which side faces out differs per edge).
-	auto Edge = [&](const std::vector<int32_t>& Top) {
+	// The skirt: each edge's points again, down to under anything a neighbour's edge can be there (the
+	// lowest survey point within SkirtReach points along the edge, less 0.5 m, and at least Skirt m), joined
+	// to the edge both ways round (so it shows from either side: which side faces out differs per edge).
+	// EdgeLine: the survey's points along the edge, from index Lo to Hi of the other axis.
+	auto Edge = [&](const std::vector<int32_t>& Top, bool bAlongI, int Fixed, int Lo, int Hi, const std::vector<int>& At) {
+		std::vector<double> Line;
+		Line.reserve(size_t(Hi - Lo + 1 + 2 * S.SkirtReach));
+		for (int K = Lo - S.SkirtReach; K <= Hi + S.SkirtReach; ++K) Line.push_back(bAlongI ? G.At(K, Fixed) : G.At(Fixed, K));
 		const int32_t Base = int32_t(Out.Vertices());
-		for (int32_t V : Top)
+		for (size_t K = 0; K < Top.size(); ++K)
 		{
+			const int32_t V = Top[K];
 			const float* P = &Out.Pos[size_t(V) * 3];
-			Add(P[0], P[1] - S.Skirt, P[2], Out.Nrm[size_t(V) * 3], Out.Nrm[size_t(V) * 3 + 1], Out.Nrm[size_t(V) * 3 + 2]);
+			const double Bottom = GroundSkirtBottom(Line, At[K] - Lo + S.SkirtReach, P[1], S.Skirt, S.SkirtReach);
+			Add(P[0], Bottom, P[2], Out.Nrm[size_t(V) * 3], Out.Nrm[size_t(V) * 3 + 1], Out.Nrm[size_t(V) * 3 + 2]);
 		}
 		for (size_t K = 0; K + 1 < Top.size(); ++K)
 		{
-			const int32_t A = Top[K], B = Top[K + 1], Lo = Base + int32_t(K), Lo1 = Lo + 1;
-			Out.Tri.insert(Out.Tri.end(), {A, Lo, B, B, Lo, Lo1, A, B, Lo, B, Lo1, Lo});
+			const int32_t A = Top[K], B = Top[K + 1], Lo1 = Base + int32_t(K), Lo2 = Lo1 + 1;
+			Out.Tri.insert(Out.Tri.end(), {A, Lo1, B, B, Lo1, Lo2, A, B, Lo1, B, Lo2, Lo1});
 		}
 	};
 	std::vector<int32_t> North, South, West, East;
@@ -126,10 +133,65 @@ void BuildGroundChunk(const FEstateGround& G, const GroundChunkSpec& S, GroundCh
 		West.push_back(R * Cols);
 		East.push_back(R * Cols + Cols - 1);
 	}
-	Edge(North);
-	Edge(South);
-	Edge(West);
-	Edge(East);
+	Edge(North, true, Js.front(), Is.front(), Is.back(), Is);
+	Edge(South, true, Js.back(), Is.front(), Is.back(), Is);
+	Edge(West, false, Is.front(), Js.front(), Js.back(), Js);
+	Edge(East, false, Is.back(), Js.front(), Js.back(), Js);
+}
+
+double GroundSkirtBottom(const std::vector<double>& Line, int Index, double Top, double Skirt, int Reach)
+{
+	double Low = Top;
+	const int N = int(Line.size());
+	for (int K = std::max(0, Index - Reach); K <= std::min(N - 1, Index + Reach); ++K) Low = std::min(Low, Line[size_t(K)]);
+	return std::min(Top - Skirt, Low - 0.5);
+}
+
+double GroundSkirtGap(const FEstateGround& G, int Cells, int StepA, int StepB, const GroundChunkSpec& Sk, long long* Uncovered)
+{
+	if (!G.IsLoaded() || Cells < 1 || StepA < 1 || StepB < 1) return 0.0;
+	double Worst = 0.0;
+	long long Count = 0;
+	// Along one shared edge (a line of survey points Lo..Hi), the two chunks' edges and their skirts.
+	auto Check = [&](bool bAlongI, int Fixed, int Lo, int Hi) {
+		std::vector<double> Line;
+		for (int K = Lo - Sk.SkirtReach; K <= Hi + Sk.SkirtReach; ++K) Line.push_back(bAlongI ? G.At(K, Fixed) : G.At(Fixed, K));
+		auto Poly = [&](int Step, std::vector<double>& H, std::vector<double>& Bot) {
+			std::vector<int> P;
+			for (int K = Lo; K < Hi; K += Step) P.push_back(K);
+			P.push_back(Hi);
+			H.assign(size_t(Hi - Lo + 1), 0.0);
+			Bot.assign(H.size(), 0.0);
+			for (size_t Q = 0; Q + 1 < P.size(); ++Q)
+			{
+				const double H0 = Line[size_t(P[Q] - Lo + Sk.SkirtReach)], H1 = Line[size_t(P[Q + 1] - Lo + Sk.SkirtReach)];
+				const double B0 = GroundSkirtBottom(Line, P[Q] - Lo + Sk.SkirtReach, H0, Sk.Skirt, Sk.SkirtReach);
+				const double B1 = GroundSkirtBottom(Line, P[Q + 1] - Lo + Sk.SkirtReach, H1, Sk.Skirt, Sk.SkirtReach);
+				for (int K = P[Q]; K <= P[Q + 1]; ++K)
+				{
+					const double T = double(K - P[Q]) / double(P[Q + 1] - P[Q]);
+					H[size_t(K - Lo)] = H0 + (H1 - H0) * T;
+					Bot[size_t(K - Lo)] = B0 + (B1 - B0) * T;
+				}
+			}
+		};
+		std::vector<double> Ha, Ba, Hb, Bb;
+		Poly(StepA, Ha, Ba);
+		Poly(StepB, Hb, Bb);
+		for (size_t K = 0; K < Ha.size(); ++K)
+		{
+			// The gap runs from the lower edge up to the higher; the higher one's skirt must reach the lower edge.
+			const double Out = Ha[K] >= Hb[K] ? Ba[K] - Hb[K] : Bb[K] - Ha[K];
+			if (Out > 1e-6) ++Count;
+			Worst = std::max(Worst, Out);
+		}
+	};
+	for (int C = Cells; C < G.Nx - 1; C += Cells)
+		for (int J0 = 0; J0 < G.Nz - 1; J0 += Cells) Check(false, C, J0, std::min(J0 + Cells, G.Nz - 1));
+	for (int C = Cells; C < G.Nz - 1; C += Cells)
+		for (int I0 = 0; I0 < G.Nx - 1; I0 += Cells) Check(true, C, I0, std::min(I0 + Cells, G.Nx - 1));
+	if (Uncovered) *Uncovered = Count;
+	return Worst;
 }
 
 void BuildGroundWeights(const FEstateGround& G, int Px, std::vector<uint8_t>& A, std::vector<uint8_t>& B)
