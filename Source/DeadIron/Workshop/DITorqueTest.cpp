@@ -392,7 +392,7 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		if (!bWheelClicked)
 		{
 			if (!Said.Contains(TEXT("Jack that corner up first")))
-				return Fail(TEXT("wheel-stays"), FString::Printf(TEXT("all her nuts out, on the floor, and the line doesn't say to jack her: %s"), *Said));
+				return Fail(TEXT("wheel-stays"), FString::Printf(TEXT("all her nuts out, on the floor, and the line doesn't say to jack her: %s"), *Said.Replace(TEXT("\n"), TEXT(" / "))));
 			bWheelClicked = true;
 			Tap(EDIKey::Work);
 			return;
@@ -417,14 +417,28 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 			bTapped = true;
 			return;
 		}
-		Td->HostPumpJack(Pl->Wheel, 1.f, DeltaSeconds);
-		if (!Td->WheelClear(Pl->Wheel))
+		// (Pumped to the jack's top, as a player does: just clear, 0.11.0's wheel touched again as she settled
+		// on her springs and the wrench's line said to pump higher. Then she settles, and it must stay clear.)
+		const float Lift = Td->JackLift(Pl->Wheel);
+		if (JackSettle < 0.0)
 		{
-			if (StepAge < 30.0) return;
-			return Fail(TEXT("wheel-jack"), FString::Printf(TEXT("jacked %.2f m and her wheel still takes her weight"), Td->JackLift(Pl->Wheel)));
+			Td->HostPumpJack(Pl->Wheel, 1.f, DeltaSeconds);
+			JackStill = Lift > JackWas + 0.0005f ? 0.0 : JackStill + DeltaSeconds;
+			JackWas = FMath::Max(JackWas, Lift);
+			if (JackStill < 0.5)
+			{
+				if (StepAge < 30.0) return;
+				return Fail(TEXT("wheel-jack"), FString::Printf(TEXT("pumped 30 s and the jack still rises (%.2f m)"), Lift));
+			}
+			JackSettle = 0.0;
+			return;
 		}
-		if (StepAge < 1.0) return;   // (a little higher, and she settles)
-		Pass(FString::Printf(TEXT("wheel-jack (%.2f m)"), Td->JackLift(Pl->Wheel)));
+		JackSettle += DeltaSeconds;
+		if (JackSettle < 1.5) return;
+		if (!Td->WheelClear(Pl->Wheel))
+			return Fail(TEXT("wheel-jack"), FString::Printf(TEXT("jacked to its top (%.2f m) and her wheel still takes her weight: %s"), Lift,
+				*Td->TakeOffRefusal(Part, false)));
+		Pass(FString::Printf(TEXT("wheel-jack (%.2f m)"), Lift));
 		Next();
 		return;
 	}
@@ -447,7 +461,8 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 			if (H->Tool() != EDIWorkTool::Spanner) return Fail(TEXT("wheel-off"), TEXT("the torque wrench isn't in hand"));
 			const FString Said = H->PromptNow();
 			if (!Said.Contains(TEXT("Left mouse: take off the")))
-				return Fail(TEXT("wheel-off"), FString::Printf(TEXT("jacked clear with every nut out, and the line doesn't offer to take it off: %s"), *Said));
+				return Fail(TEXT("wheel-off"), FString::Printf(TEXT("jacked clear with every nut out, and the line doesn't offer to take it off (the rules say: %s): %s"),
+					*Td->TakeOffRefusal(Part, false), *Said.Replace(TEXT("\n"), TEXT(" / "))));
 			bTapped = true;
 			StepAge = 1.2;
 			Tap(EDIKey::Work);
@@ -473,7 +488,7 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		{
 			if (H->Tool() != EDIWorkTool::Hands) return Fail(TEXT("wheel-on"), TEXT("carrying her wheel, the hands aren't free of the wrench"));
 			if (!H->PromptNow().Contains(TEXT("(its place glows)")))
-				return Fail(TEXT("wheel-on"), FString::Printf(TEXT("stood at her with the wheel, its place doesn't offer it: %s"), *H->PromptNow()));
+				return Fail(TEXT("wheel-on"), FString::Printf(TEXT("stood at her with the wheel, its place doesn't offer it: %s"), *H->PromptNow().Replace(TEXT("\n"), TEXT(" / "))));
 			bTapped = true;
 			StepAge = 1.0;
 			Tap(EDIKey::Work);
