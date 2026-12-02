@@ -7,6 +7,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIKitTable.h"
 
 namespace DIKitSubsystemDetail
 {
@@ -18,6 +19,13 @@ FAutoConsoleCommandWithWorldAndArgs GiveCommand(TEXT("DI.Give"), TEXT("DI.Give <
 		UDIKitComponent* K = UDIKitComponent::Of(P);
 		if (!K) return;
 		const FName Kind(*Args[0]);
+		// A tool goes in your hand from the hot bar, as the help says (spawned and carried, it was held
+		// as a thing, out of the light test's view: the tool shots measured the bench instead).
+		if (DIKit::IsTool(Kind))
+		{
+			K->HostSetTool(Kind);
+			return;
+		}
 		if (ADIKitItem* I = ADIKitItem::SpawnKind(World, Kind, P->GetActorTransform(), Args.Num() > 1 ? FCString::Atof(*Args[1]) : -1.f)) K->HostTake(I);
 		else K->HostSetTool(Kind);
 	}));
