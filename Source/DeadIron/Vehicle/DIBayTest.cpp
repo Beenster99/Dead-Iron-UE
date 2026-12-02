@@ -555,7 +555,9 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		if (StepAge < 2.0) return;
 		if (StepAge < 2.1)
 		{
-			if (RH->WinchBoxHeld() != T) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s at her winch box's lever didn't take it"), *FDIKeys::Text(EDIKey::Work)));
+			if (RH->WinchBoxHeld() != T)
+				return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s at her winch box's lever didn't take it (%s)"), *FDIKeys::Text(EDIKey::Work),
+					RH->WinchBoxNote().IsEmpty() ? TEXT("the recovery hands never saw the click") : *RH->WinchBoxNote()));
 			Tap(EDIKey::AdjustUp);
 			return;
 		}

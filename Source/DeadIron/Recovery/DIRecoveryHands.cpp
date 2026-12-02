@@ -301,6 +301,7 @@ void UDIRecoveryHands::LetGoBox()
 {
 	if (ADITruck* T = BoxHeld.Get())
 		if (UDIHandLevers* L = T->FindComponentByClass<UDIHandLevers>()) L->SetLocalWinch(false, 0);
+	if (BoxHeld.IsValid()) BoxNote += TEXT(", then let go");
 	BoxHeld = nullptr;
 	BoxDir = 0;
 }
@@ -313,6 +314,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	UDIKitComponent* K = UDIKitComponent::Of(P);
 	if (!S || !K || K->PanelOpen())
 	{
+		if (BoxHeld.IsValid()) BoxNote += !S ? TEXT(" (no recovery state)") : !K ? TEXT(" (no kit)") : TEXT(" (a panel opened)");
 		LetGoBox();
 		SetLever(nullptr, 0);
 		return;
@@ -361,12 +363,19 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 	{
 		FVector HeldKnob;
 		const UDIHandLevers* L = BoxHeld->FindComponentByClass<UDIHandLevers>();
-		if (!L || !L->WinchKnob(HeldKnob) || FVector::Dist(Eye, HeldKnob) > 260.f || !S->WinchOf(BoxHeld.Get())) LetGoBox();
+		if (!L || !L->WinchKnob(HeldKnob) || FVector::Dist(Eye, HeldKnob) > 260.f || !S->WinchOf(BoxHeld.Get()))
+		{
+			BoxNote += !L || !L->WinchKnob(HeldKnob) ? TEXT(" (its knob went)") : !S->WinchOf(BoxHeld.Get()) ? TEXT(" (her winch went)")
+				: *FString::Printf(TEXT(" (%.0f cm from the eye)"), float(FVector::Dist(Eye, HeldKnob)));
+			LetGoBox();
+		}
 	}
 	// (The look must be right on its knob, so it wins over a hook or point a little nearer.)
 	const bool bBoxLook = BoxLook && (Aim.What == EAim::None || KnobAlong <= Aim.Dist + 40.f);
 	if (bBoxLook || BoxHeld.IsValid()) Aim = FAim();
-	if (bBoxLook) K->ClaimAim(KnobAlong, By);
+	// (Claimed a little nearer than it is, as the fix hands and the ramps' box claim theirs: a small knob
+	// right on the look wins over a kit thing or a part's skin a few centimetres in front of it.)
+	if (bBoxLook) K->ClaimAim(FMath::Max(1.f, KnobAlong - 40.f), By);
 	if (BoxHeld.IsValid())
 	{
 		const int32 Step = DI_PRESSED(AdjustUp) ? 1 : (DI_PRESSED(AdjustDown) ? -1 : 0);
@@ -374,6 +383,7 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		if (DI_PRESSED(Work) && !K->WorkPressTaken())
 		{
 			K->TakeWorkPress(By);
+			BoxNote = TEXT("clicked again");
 			LetGoBox();
 		}
 		else K->ClaimAim(0.f, By);
@@ -383,7 +393,11 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		K->TakeWorkPress(By);
 		BoxHeld = BoxLook;
 		BoxDir = 0;
+		BoxNote = TEXT("taken");
 	}
+	else if (DI_PRESSED(Work) && (bBoxLook || BoxLook))
+		BoxNote = K->WorkPressTaken() ? FString::Printf(TEXT("the click was taken first by the %s hands"), *K->WorkPressTakenBy().ToString())
+			: FString::Printf(TEXT("clicked with the look %.0f cm along to its knob, but a %s %.0f cm along had it"), KnobAlong, Aim.What == EAim::None ? TEXT("nothing") : TEXT("hook or point"), Aim.Dist);
 	if (ADITruck* BH = BoxHeld.Get())
 	{
 		if (UDIHandLevers* L = BH->FindComponentByClass<UDIHandLevers>()) L->SetLocalWinch(true, BoxDir);

@@ -63,6 +63,9 @@ public:
 	// click lets go): which truck's, and which way it is held (-1 out, 0 middle, 1 in).
 	ADITruck* WinchBoxHeld() const;
 	int32 WinchBoxDir() const { return BoxDir; }
+	// What became of the last click at a winch box's lever (taken, let go and why, or another area had it):
+	// for the bay test to say why the lever wasn't taken.
+	const FString& WinchBoxNote() const { return BoxNote; }
 
 private:
 	APlayerController* PC() const;
@@ -110,6 +113,7 @@ private:
 	int32 LeverSent = 0;
 	TWeakObjectPtr<ADITruck> BoxHeld;
 	int32 BoxDir = 0;
+	FString BoxNote;
 	// A winch box's lever looked at now (null for none), and where its knob is.
 	ADITruck* BoxAimed(APawn* P, FVector& Knob, float& Along) const;
 	void LetGoBox();
