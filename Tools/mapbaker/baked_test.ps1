@@ -19,6 +19,7 @@ param(
 	[int]$TimeoutMin = 8
 )
 
+. (Join-Path $PSScriptRoot "..\release\failfast.ps1")
 $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
@@ -34,7 +35,7 @@ $RunArgs = $Pre + @("/Game/Maps/Baked", "-DIBakedTest=$Map", "-ABSLOG=`"$Log`"",
 Write-Host "The baked level, drawing the $Map pack at run time (leave the window alone)"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)
-while (-not $P.HasExited -and (Get-Date) -lt $Deadline) { Start-Sleep -Seconds 5 }
+while (-not $P.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 5 }
 if (-not $P.HasExited) { Write-Warning "Killing it after $TimeoutMin min"; Stop-Process -Id $P.Id -Force }
 
 if (-not (Test-Path $Log)) { Write-Host "BAKED TEST: NO LOG ($Log)"; exit 1 }
