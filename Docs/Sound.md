@@ -112,6 +112,57 @@ Checked automatically: `Tools/sound/check_reach.py` (the Sound workflow) fails o
 attenuation, and SimTest's `truck_sound_test` checks the ranges (every kind silent 200 yards off, a cab's sounds
 by 20 m, a hand's by 25 m, a tool's by 40 m, each never louder further off).
 
+## Engine fault hints (the soundscape)
+
+The soundscape work (thread "Soundscape", 2 December 2026; plan: the project's "Dead Iron UE: Soundscape plan" doc). The
+person's rules: subtle, not obvious; never a sound a real engine wouldn't make (no coughs, no gurgles you couldn't hear
+over her, no footsteps); a fault mostly shows as what her engine *does*. So:
+
+- **Her rhythm is the engine model's.** A fault that misses (air in the fuel, a dribbling injector, a weak coil, a dead
+  lead, a blown gasket) drops beats in `Vehicle/Engine.cpp` already: her recorded voice dips (`Fix/DIEngineAudio`), her
+  pipes lose that firing (TruckSound/DITruckSound `Fire`) and her revs hunt as the governor chases them. Nothing here
+  changes that, or any recording.
+- **Recorded hints are mechanical noises only**, laid over her in `Sim/TruckSound/FaultLayers` (after the D3 layers),
+  timed to her firings, each a little different every time (pitch and level), silent on a sound truck:
+
+| Hint | Her fault (`FaultNoises`, Fix/EngineTests) | What is heard | Level against her pipes at tick-over |
+|---|---|---|---|
+| nail | a dribbling injector | a hard metallic knock on that cylinder's firing, once a cycle | about -20 dB |
+| gasket | a head gasket blown between two cylinders | a faint tick of escaping gas on both their firings | about -29 dB (sample "Subtle C") |
+| spark | a weak coil, failed condenser, burnt points, tracking cap, bad lead | a bang in the exhaust after about half her misses, never two within 0.6 s | bangs stand out ("Clearer") |
+| lean | a blocked carb jet | now and then a pop back through the carb, mostly as she's revved | short pops |
+| rich | a clogged air filter, a flooding carb | a low woolly burble under her; the odd bang on the overrun | about -20 dB |
+
+The recordings are `Data/Sounds/Faults` (credits there), read loose like the chassis pieces
+(`UDITruckSound::FaultGrains`), kept by `Tools/sound/check_sounds_kept.py`, and the packaged sound check fails if any
+isn't read. SimTest `fault_sound_test` checks each is heard at its level, adds nothing without the files or on a sound
+truck, and that a dead cylinder bangs now and then, not every cycle.
+
+## The Scout's petrol engine
+
+The Scout is petrol but played the diesel recordings. The soundscape gave her steady petrol loops of her own
+(`Data/Sounds/Petrol`: idle at 820 rpm, 2,100 and 3,150, generated with ElevenLabs; the idle looped from its most even
+stretch so a sound engine idles solid). `Fix/DIEngineAudio` plays them on any petrol engine (`SetPetrol`, from her spec
+each frame, so a diesel conversion swaps back), crossfaded by revs as the diesel's four are; the starter, its clunk and
+the load layer are the same recordings every truck has (the start sounds stay as they are). Imported by
+`Tools/ue_build_fix.py`; without them imported she falls back to the diesel loops. The sound check requires them.
+
+## Tool sounds (the soundscape)
+
+Generated with ElevenLabs from the soundscape's first sample pack, in `Data/Sounds/Workshop` (imported with the
+rest by `Tools/ue_build_workshop.py`, credited in its CREDITS.md):
+
+- **A rusted-in fixing cracks free.** Undoing a fixing for the first time can crack before the ratchet, more
+  likely the rustier its part (none at rust 0.2 or under, at most 85 %). A fixing done up again and undone
+  later comes undone quietly. `UDITeardownComponent::HostCrackedFree`, played by the hands as `ESound::Crack`
+  (`bolt_crack_0`/`_1`).
+- **A can glugs as it pours.** While a fluid can is tipped over a filler with something in it, it plays one
+  gulp after another (`pour_glug_0` .. `_3`, pitch varied), at the spout, on every machine
+  (`ADIFluidCan::Tick`).
+
+No footsteps (the person, 2 Dec 2026). Only sounds for things the game does are added: the compression
+tester and body filler from the sample pack wait for those jobs.
+
 ## Not done yet
 
 - Footsteps (Dead Iron has none).

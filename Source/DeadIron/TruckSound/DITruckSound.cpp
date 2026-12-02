@@ -73,6 +73,7 @@ void UDITruckEngineVoice::Setup(int32 Cylinders, double MaxRpm, const FString& K
 	Pipes = MakeUnique<DeadIronSim::FPipesVoice>(double(Rate), Cylinders, MaxRpm, DeadIronSim::PipesSize(K), DeadIronSim::ExhaustVoice(K), Seed | 1u);
 	Layers = MakeUnique<DeadIronSim::FTruckLayers>(double(Rate), (Seed * 2654435761u) | 1u);
 	Faults = MakeUnique<DeadIronSim::FFaultLayers>(double(Rate), (Seed * 40503u) | 1u);
+	Faults->SetGrains(UDITruckSound::FaultGrains());
 }
 
 void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, const DeadIronSim::FLayerFeed& F, float Dt)
@@ -82,10 +83,16 @@ void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, c
 	if (Layers) Layers->Set(F, Dt);
 }
 
-void UDITruckEngineVoice::FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt)
+void UDITruckEngineVoice::FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt, int32 Cylinders)
 {
 	FScopeLock L(&Lock);
-	if (Faults) Faults->Set(Noise, Rpm, Load, bRunning, Temp, Dt);
+	if (Faults) Faults->Set(Noise, Rpm, Load, bRunning, Temp, Dt, Cylinders);
+}
+
+void UDITruckEngineVoice::FaultMissed()
+{
+	FScopeLock L(&Lock);
+	if (Faults) Faults->Missed();
 }
 
 void UDITruckEngineVoice::Shot(DeadIronSim::EShot Kind, float Mag)
@@ -206,6 +213,23 @@ const DeadIronSim::FChassisPieces* UDITruckSound::Pieces()
 	return Loaded.Get();
 }
 
+const DeadIronSim::FFaultGrains* UDITruckSound::FaultGrains()
+{
+	static TUniquePtr<DeadIronSim::FFaultGrains> Loaded;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		Loaded = MakeUnique<DeadIronSim::FFaultGrains>();
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Faults"));
+		std::string Why;
+		if (DeadIronSim::LoadFaultGrains(TCHAR_TO_UTF8(*Dir), *Loaded, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: fault hints read from %s"), *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the fault hints are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
+		if (!Loaded->Any()) Loaded.Reset();
+	}
+	return Loaded.Get();
+}
+
 UAudioComponent* UDITruckSound::Place(USoundWaveProcedural* Wave, FName Name, DeadIronSim::EReach Reach)
 {
 	if (!Wave || !GetOwner()) return nullptr;
@@ -291,6 +315,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		if (St) bMiss = !St->Engine.Hit;
 		else if (Seen.Rough > 0.01f && FMath::FRand() < Seen.Rough * 0.5f) bMiss = true;
 		Fire = bMiss ? Miss : 1.f;
+		if (bMiss) EngineV->FaultMissed();
 	}
 	float Boost = 0.f;
 	if (St) Boost = float(St->Engine.Turbo * St->Engine.Turbo);
@@ -356,7 +381,8 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		DeadIronSim::FFaultNoise N;
 		N.Knock = Seen.NoiseKnock, N.Tap = Seen.NoiseTap, N.Whine = Seen.NoiseWhine;
 		N.Slip = Seen.NoiseSlip, N.Hiss = Seen.NoiseHiss, N.Puff = Seen.NoisePuff;
-		EngineV->FeedFaults(N, Rpm, bRunning ? Seen.Rack : 0.f, bRunning, Seen.Temp, Dt);
+		N.Nail = Seen.NoiseNail, N.Gasket = Seen.NoiseGasket, N.Spark = Seen.NoiseSpark, N.Lean = Seen.NoiseLean, N.Rich = Seen.NoiseRich;
+		EngineV->FeedFaults(N, Rpm, bRunning ? Seen.Rack : 0.f, bRunning, Seen.Temp, Dt, Sp.Engine.Cylinders);
 	}
 
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----

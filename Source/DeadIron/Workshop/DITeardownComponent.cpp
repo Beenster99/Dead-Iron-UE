@@ -566,6 +566,17 @@ FString UDITeardownComponent::HostTurnBolt(FName Part, int32 Bolt, bool bOut, De
 	return FString();
 }
 
+bool UDITeardownComponent::HostCrackedFree(FName Part, int32 Bolt)
+{
+	bool bAgain = false;
+	HostUndoneOnce.Add(FString::Printf(TEXT("%s#%d"), *Part.ToString(), Bolt), &bAgain);
+	if (bAgain) return false;
+	// (Rust 0.2 and under: they come undone quietly; most of a badly rusted part's crack.)
+	const DeadIronWorkshop::PartFinish* F = HostFinish.Find(Part);
+	const double Chance = FMath::Clamp(((F ? F->Rust : 0.0) - 0.2) / 0.5, 0.0, 0.85);
+	return FMath::FRand() < Chance;
+}
+
 FString UDITeardownComponent::HostTighten(FName Part, int32 Bolt, double Nm)
 {
 	if (!bStarted) return TEXT("Not ready");

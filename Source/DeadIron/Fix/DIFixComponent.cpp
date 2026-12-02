@@ -407,6 +407,7 @@ void UDIFixComponent::HostPublish()
 		auto Q = [](double X) { return FMath::RoundToFloat(float(X) * 20.f) / 20.f; };
 		V.NoiseKnock = Q(N.Knock), V.NoiseTap = Q(N.Tap), V.NoiseWhine = Q(N.Whine);
 		V.NoiseSlip = Q(N.Slip), V.NoiseHiss = Q(N.Hiss), V.NoisePuff = Q(N.Puff);
+		V.NoiseNail = Q(N.Nail), V.NoiseGasket = Q(N.Gasket), V.NoiseSpark = Q(N.Spark), V.NoiseLean = Q(N.Lean), V.NoiseRich = Q(N.Rich);
 	}
 	const DeadIronFix::Smoke Sm = DeadIronFix::ExhaustSmoke(K->Spec, *S);
 	V.SmokeWhite = FMath::RoundToFloat(float(Sm.White) * 50.f) / 50.f;
@@ -755,6 +756,7 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	// (The revs as the truck draws her: the host's own, a client's newest snapshot, 30 a second.)
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
+	if (Audio && K->Spec.Truck) Audio->SetPetrol(K->Spec.Truck->Engine.Petrol);   // (her own running loops; a conversion swaps them)
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
 	if (Sound) Sound->Feed(T, Seen, Audio, DeltaTime);
 	// Her driver's own machine: what the start hint goes by.
