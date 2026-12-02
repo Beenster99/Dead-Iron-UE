@@ -470,7 +470,7 @@ void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt)
 	CC.bMaster = C.bMaster;
 	CC.bStarter = C.bStarter;
 	CC.bStop = C.bStop;
-	const std::string KindId = TCHAR_TO_UTF8(*T->Kind.ToString().ToLower());
+	const std::string KindId = T->SeatId();   // ("scout@rebuild" in the rebuilt Scout: its own floor and cushion)
 	Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), KindId);
 	Hands.CushionBelowEye = DeadIronAvatar::SeatCushion(Cushions(), KindId);   // (he sits on it: 0.4.0 sat through it)
 	Hands.Step(S, CC, Dt, In);

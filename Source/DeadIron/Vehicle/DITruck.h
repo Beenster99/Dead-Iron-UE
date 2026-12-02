@@ -305,6 +305,9 @@ public:
 	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none), with
 	// the controls her upgrades bring.
 	const DeadIronSim::CabSeat* Seat() const;
+	// Her seat's key in Data/Avatar/seats.json: her kind, or "<kind>@<look>" when her model look has a seat of
+	// its own (the rebuilt Scout's "scout@rebuild": Docs/ScoutRebuild.md).
+	std::string SeatId() const;
 	// (V4) The lamps and cab controls her upgrade parts carry, read with her model (whether each is on her
 	// is her teardown's). Every machine.
 	const TArray<FDIUpgradeBeam>& UpgradeBeams() const { return UpBeams; }
