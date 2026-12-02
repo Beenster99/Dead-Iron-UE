@@ -69,6 +69,8 @@ private:
 	FVector OnHer(double X, double Y, double Z) const;
 	// Looking at At, whether the washer's hands offer W's gun (bWantGun) or its plug; empty if so, else why not.
 	FString Finds(ADIPressureWasher* W, const FVector& At, bool bWantGun);
+	// Why the jet from From along Dir doesn't meet her: what the washer's look-up has of her (for the word on a miss).
+	FString MissWhy(ADIPressureWasher* W, const FVector& From, const FVector& Dir) const;
 	double CoatNow() const;
 	// One frame of the sweep: the player stood off her side, the look on the next point of a zigzag down her, the
 	// trigger's word sent as held left mouse sends it. False when the side is done.

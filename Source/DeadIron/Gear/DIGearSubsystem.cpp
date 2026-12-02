@@ -845,6 +845,8 @@ bool UDIGearSubsystem::HostRaise(APawn* Who, AActor* A, int32 Notches, FString& 
 	if (FMath::IsNearlyEqual(Now, Was))
 	{
 		Why = Notches > 0 ? TEXT("It's wound up as far as it goes") : TEXT("It's wound right down");
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: %s: %d notches from %.2f cm come to %.2f cm (max %.1f): %s"), *A->GetName(), Notches, Was, Now,
+			DeadIronGear::StandRaiseMax, *Why);
 		return false;
 	}
 	// Under one of her points: not while she rests on it, and never wound up into her (a stand holds; the jack lifts).
@@ -875,7 +877,8 @@ bool UDIGearSubsystem::HostRaise(APawn* Who, AActor* A, int32 Notches, FString& 
 	}
 	S.Raise = Now;
 	St->HostChanged();
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s wound to %.1f cm (its head %.0f cm up)"), *Label(A), Now, StandLowest(A) + Now);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s (%s) wound %d notches from %.1f to %.1f cm (its head %.0f cm up)"), *Label(A), *A->GetName(), Notches, Was, Now,
+		StandLowest(A) + Now);
 	return true;
 }
 

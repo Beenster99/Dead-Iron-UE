@@ -46,7 +46,7 @@
    "needs": [],
    "built": true,
    "light": {
-    "on": "flood_lights",
+    "on": "security_light",
     "lumens": 9000,
     "cone": 55,
     "pitch": -25,

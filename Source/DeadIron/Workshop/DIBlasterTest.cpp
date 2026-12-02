@@ -358,6 +358,7 @@ void ADIBlasterTest::Drive()
 			ShotMidway(TEXT("blasting_half"), L->WorkShare(DeadIronWorkshop::EAct::Blast) * 1.8);
 		}
 		if (!Work(1.f / 60.f, TEXT("blast-all"), [L]() { return L && L->Finish().bBlasted && L->Finish().Rust < 0.01f && L->WorkShare(DeadIronWorkshop::EAct::Blast) >= 0.99; }, WorkMostSeconds)) return;
+		if (!Still(TEXT("blasted"))) return;
 		const double Fps = WorkTime > 0.0 ? WorkFrames / WorkTime : 0.0;
 		if (Fps < 59.0 && Mode == EMode::Solo && ShotDir.IsEmpty()) return Fail(TEXT("blast-all"), FString::Printf(TEXT("%.0f fps while blasting a part held up (60 wanted)"), Fps));
 		Pass(FString::Printf(TEXT("blast-all (%.0f s, %d turns, %.0f%% bare on the map, %.0f fps)"), WorkTime, Turns, L->WorkShare(DeadIronWorkshop::EAct::Blast) * 100.0, Fps));
@@ -388,9 +389,9 @@ void ADIBlasterTest::Drive()
 		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::Primer || !H->WorkHolding())) return Fail(TEXT("prime"), TEXT("the 9 key with the wing held up didn't bring the primer gun out with it still held up"));
 		ADILoosePart* L = Target.Get();
 		if (!FineAllOver(0, TEXT("fine-blast"))) return;
-		Shot(TEXT("blasted"));
 		if (L) ShotMidway(TEXT("priming"), L->WorkShare(DeadIronWorkshop::EAct::Prime) * 2.0);
 		if (!Work(1.f / 60.f, TEXT("prime"), [L]() { return L && L->Finish().bPrimerTop && L->WorkShare(DeadIronWorkshop::EAct::Prime) >= 0.99; }, WorkMostSeconds)) return;
+		if (!Still(TEXT("primed"))) return;
 		Pass(FString::Printf(TEXT("prime (%.0f s, %.0f%% on the map)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Prime) * 100.0));
 		Tap(EDIKey::Hot10);
 		Next();
@@ -402,9 +403,9 @@ void ADIBlasterTest::Drive()
 		if (StepAge < 1.3 && (H->Tool() != EDIWorkTool::SprayGun || !H->WorkHolding())) return Fail(TEXT("paint"), TEXT("the 0 key with the wing held up didn't bring the spray gun out with it still held up"));
 		ADILoosePart* L = Target.Get();
 		if (!FineAllOver(1, TEXT("fine-prime"))) return;
-		Shot(TEXT("primed"));
 		if (L) ShotMidway(TEXT("painting"), L->WorkShare(DeadIronWorkshop::EAct::Paint) * 2.0);
 		if (!Work(1.f / 60.f, TEXT("paint"), [L]() { return L && L->Finish().Colour >= 0 && !L->Finish().Finish.IsNone() && L->WorkShare(DeadIronWorkshop::EAct::Paint) >= 0.99; }, WorkMostSeconds)) return;
+		if (!Still(TEXT("painted"))) return;
 		Pass(FString::Printf(TEXT("paint (%.0f s, %.0f%% on the map, quality %.2f)"), WorkTime, L->WorkShare(DeadIronWorkshop::EAct::Paint) * 100.0, L->Finish().PaintQ));
 		Tap(EDIKey::Hot1);
 		Next();
@@ -413,7 +414,6 @@ void ADIBlasterTest::Drive()
 	case 14:   // tool-away: carried again
 		if (StepAge < 1.2) return;
 		if (!FineAllOver(2, TEXT("fine-paint"))) return;
-		Shot(TEXT("painted"));
 		if (H->Tool() != EDIWorkTool::Hands) return Fail(TEXT("tool-away"), TEXT("the 1 key didn't put the spray gun away"));
 		if (H->Carrying() != Target.Get()) return Fail(TEXT("tool-away"), TEXT("the 1 key with a gun out dropped the wing (it should put the gun away first)"));
 		if (H->WorkHolding()) return Fail(TEXT("tool-away"), TEXT("the gun away, the wing is still held up"));
@@ -480,13 +480,42 @@ bool ADIBlasterTest::FineAllOver(int32 Act, const TCHAR* StepName)
 	return true;
 }
 
-void ADIBlasterTest::Shot(const TCHAR* Name)
+bool ADIBlasterTest::Shot(const TCHAR* Name, bool bAim)
 {
-	if (ShotDir.IsEmpty() || ShotsTaken.Contains(Name)) return;
+	if (ShotDir.IsEmpty() || ShotsTaken.Contains(Name)) return true;
+	// (A still of the finished wing: the view turned square on to its middle first. 0.11.0's primed shot
+	// faced the shelf, its painted one the wall with the wing along the bottom.)
+	if (bAim && Target.IsValid())
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			FVector Mid, Half, Eye;
+			FRotator Was;
+			Target->GetActorBounds(false, Mid, Half);
+			PC->GetPlayerViewPoint(Eye, Was);
+			PC->SetControlRotation((Mid - Eye).Rotation());
+			if (!Aimed.Contains(Name))
+			{
+				// (Taken a few frames on, once the view has turned.)
+				Aimed.Add(Name, 0);
+				return false;
+			}
+			if (++Aimed[Name] < 4) return false;
+		}
 	ShotsTaken.Add(Name);
 	const FString Path = FPaths::Combine(ShotDir, FString::Printf(TEXT("%02d_%s.png"), ShotsTaken.Num(), Name));
 	FScreenshotRequest::RequestScreenshot(Path, false, false);
 	UE_LOG(LogDeadIron, Display, TEXT("DI TEST shot blaster:%s -> %s"), Name, *Path);
+	return true;
+}
+
+bool ADIBlasterTest::Still(const TCHAR* Name)
+{
+	// (The job just finished: a moment for the whole layer to show all over, then the view on the wing.)
+	if (ShotDir.IsEmpty() || ShotsTaken.Contains(Name)) return true;
+	StillWait += GetWorld()->GetDeltaSeconds();
+	if (StillWait < 1.2 || !Shot(Name, true)) return false;
+	StillWait = 0.0;
+	return true;
 }
 
 void ADIBlasterTest::ShotMidway(const TCHAR* Name, double Share)

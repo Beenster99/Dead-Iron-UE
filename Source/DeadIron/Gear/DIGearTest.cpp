@@ -146,6 +146,56 @@ FString ADIGearTest::LookMeets(const AActor* A) const
 		K ? *K->ClaimedBy().ToString() : TEXT("-"), H && H->At() ? *H->At()->GetName() : TEXT("nothing"), A ? *A->GetName() : TEXT("-"));
 }
 
+// The way to face for open floor: of twelve ways round, the first with nothing in a strip 0.6 to 2.4 m ahead
+// as wide as the carried thing (its own box, on the floor's plane); else the way they face.
+float ADIGearTest::OpenYaw(const AActor* Thing) const
+{
+	ADICharacter* P = Player();
+	const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+	if (!P || !G || !Thing) return 0.f;
+	const FBox B = G->BoxOf(Thing);
+	const FVector S = Thing->GetActorScale3D().GetAbs();
+	const double Half = FMath::Max(B.GetExtent().X * S.X, B.GetExtent().Y * S.Y) + 10.0;
+	const double Tall = B.GetExtent().Z * S.Z;
+	const FVector Feet = P->GetActorLocation() - FVector(0.0, 0.0, P->GetSimpleCollisionHalfHeight());
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearTestOpen), false, P);
+	Q.AddIgnoredActor(Thing);
+	const float Was = float(P->GetActorRotation().Yaw);
+	for (int32 i = 0; i < 12; ++i)
+	{
+		const float Yaw = Was + 180.f + 30.f * float((i % 2) ? (i + 1) / 2 : -(i / 2));
+		const FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
+		const FVector Ahead = Turn.GetForwardVector();
+		const FVector Centre = Feet + Ahead * 150.0 + FVector(0.0, 0.0, Tall + 5.0);
+		if (GetWorld()->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(FVector(90.0 + Half, Half, Tall)), Q)) continue;
+		return Yaw;
+	}
+	return Was + 180.f;
+}
+
+// What the square's box meets (for the failure line).
+FString ADIGearTest::InTheSquare(const AActor* Thing) const
+{
+	ADICharacter* P = Player();
+	const UDICarryHands* H = P ? P->FindComponentByClass<UDICarryHands>() : nullptr;
+	const UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+	if (!H || !G || !Thing) return TEXT("-");
+	const FDICarryPlace& Sq = H->Square();
+	const FBox B = G->BoxOf(Thing);
+	const FVector S = Thing->GetActorScale3D().GetAbs();
+	const FVector Ext = B.GetExtent() * S;
+	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
+	const FVector Centre = Sq.ActorAt.GetLocation() + Sq.ActorAt.GetRotation().RotateVector(B.GetCenter() * S) + FVector(0.0, 0.0, 3.0);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearTestSquare), false, P);
+	Q.AddIgnoredActor(Thing);
+	TArray<FOverlapResult> In;
+	GetWorld()->OverlapMultiByChannel(In, Centre, Sq.ActorAt.GetRotation(), ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
+	FString Out;
+	for (const FOverlapResult& O : In)
+		if (O.bBlockingHit && O.GetActor()) Out += (Out.IsEmpty() ? TEXT("") : TEXT(", ")) + O.GetActor()->GetName();
+	return FString::Printf(TEXT("at %s, foot %s, in it: %s"), *Sq.ActorAt.GetLocation().ToCompactString(), *Sq.Foot.ToCompactString(), Out.IsEmpty() ? TEXT("nothing") : *Out);
+}
+
 bool ADIGearTest::OnFloor(const AActor* A, FString& Why) const
 {
 	const FRotator R = A->GetActorRotation();
@@ -244,9 +294,10 @@ void ADIGearTest::Tick(float DeltaSeconds)
 		const float Gap = float(FVector::Dist2D(Carried->GetActorLocation(), P->GetActorLocation()));
 		if (Gap > 250.f) return Fail(TEXT("pickup"), FString::Printf(TEXT("it's %.0f cm from them, not in their hands"), Gap));
 		Pass(TEXT("pickup"));
-		// Turn round, to the open floor behind, looking down a little.
-		if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-25.f, P->GetActorRotation().Yaw + 180.f, 0.f));
-		P->SetActorRotation(FRotator(0.f, P->GetActorRotation().Yaw + 180.f, 0.f));
+		// Turn to open floor, looking down a little (0.11.0: turned round, the square fell on the other axle stands).
+		const float Open = OpenYaw(Carried.Get());
+		if (AController* C = P->GetController()) C->SetControlRotation(FRotator(-25.f, Open, 0.f));
+		P->SetActorRotation(FRotator(0.f, Open, 0.f));
 		Next();
 		return;
 	}
@@ -265,7 +316,7 @@ void ADIGearTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		if (H->Square().Reach < ReachWas + float(DeadIronGear::ReachStep) - 0.5f && ReachWas < float(DeadIronGear::ReachMax))
 			return Fail(TEXT("square"), FString::Printf(TEXT("the wheel didn't move it further (%.0f to %.0f cm)"), ReachWas, H->Square().Reach));
-		if (!H->Square().bOk) return Fail(TEXT("square"), TEXT("the square is red on the open floor"));
+		if (!H->Square().bOk) return Fail(TEXT("square"), FString::Printf(TEXT("the square is red on the open floor (%s)"), *InTheSquare(Carried.Get())));
 		Pass(FString::Printf(TEXT("square (reach %.0f cm)"), H->Square().Reach));
 		Want = H->Square().ActorAt;
 		Tap(EDIKey::Work);

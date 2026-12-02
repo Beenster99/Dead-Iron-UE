@@ -287,6 +287,27 @@ void ADIFixTest::HostPlace()
 	};
 	Put(HostPawn(), FVector(-210.f, -120.f, 0.f));
 	Put(GuestPawn(), FVector(210.f, -60.f, 0.f));
+	// The bench's things the guest takes, brought within its reach (a player walks over to them). In the
+	// Yard the bench is laid at the shed's supplies spot, metres off, and the guest's take is a server call
+	// that only works within UDIKitComponent::HostNear: build 20 failed "take booster: not done in 5 s".
+	APawn* G = GuestPawn();
+	if (!G) return;
+	int32 N = 0;
+	for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
+	{
+		const FName K = It->Kind();
+		if ((K != TEXT("booster") && K != TEXT("jerry")) || It->Holder() || It->FittedTo()) continue;
+		if (FVector::Dist(It->GetActorLocation(), G->GetActorLocation()) < UDIKitComponent::HostNear * 0.75f) continue;
+		// (In a row out from its right, along her.)
+		FVector At = Frame.TransformPosition(FVector(320.f, -60.f + (N++ - 1) * 70.f, 0.f));
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestBench), false);
+		Q.AddIgnoredActor(T);
+		Q.AddIgnoredActor(*It);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 25);
+		It->HostLay(FTransform(FRotator(0.f, Her.Yaw, 0.f), At));
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST bench: %s brought to the guest, %.0f cm off"), *K.ToString(), FVector::Dist(At, G->GetActorLocation()));
+	}
 }
 
 void ADIFixTest::MeterOnBatteries(const FString& Tag)

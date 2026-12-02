@@ -4,6 +4,7 @@
 #include "Upgrades/Upgrades.h"
 #include "Vehicle/SimJson.h"
 
+#include <map>
 #include <set>
 #include <string>
 
@@ -52,6 +53,7 @@ int main()
 		std::string Err;
 		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Upgrades/layout_upgrades.json", L, &Err), "Data/Upgrades/layout_upgrades.json reads");
 		std::set<std::string> WithProps;
+		std::map<std::string, std::set<std::string>> PropModels;
 		bool bKnown = true;
 		if (const DeadIronSim::Json* S = L.Get("sheds"))
 			for (const auto& Shed : S->O)
@@ -71,9 +73,20 @@ int main()
 						const std::string Up = bInstead ? E.Str("instead_of") : E.Str("upgrade");
 						bKnown = bKnown && C.Find(Up);
 						if (E.Get("prop")) WithProps.insert(Up);
+						if (E.Get("prop")) PropModels[Up].insert(E.Str("prop"));
 					}
 			}
 		SIMTEST_CHECK(bKnown, "every upgrade the layout names is in the catalogue");
+		// A light hangs on a prop of its own upgrade's, by that prop's model (UDIUpgradeSubsystem::LightUp):
+		// 0.11.0's floodlights never lit, their light named "flood_lights" and their prop security_light.
+		bool bLightsOn = true;
+		for (const FUpgrade& U : C.All())
+			if (U.bHasLight && !PropModels[U.Id].count(U.Light.On))
+			{
+				std::printf("    %s's light is on a %s, which isn't one of its props\n", U.Id.c_str(), U.Light.On.c_str());
+				bLightsOn = false;
+			}
+		SIMTEST_CHECK(bLightsOn, "every upgrade's light hangs on one of its own props");
 		bool bAll = true;
 		for (const FUpgrade& U : C.All())
 			// (The work lights are stood by Lights/DIWorkLightSubsystem when bought, not laid out as props.)
