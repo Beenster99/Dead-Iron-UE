@@ -5,7 +5,31 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.10.0 (next build)
+## 0.11.0 (next build)
+
+New since 0.10.0:
+- The Lochaber Scout rebuilt in Blender (the vehicle rebuild's pilot), its roof back at its old height
+  and the player a little smaller to fit; today's Scout stays the one ordered. `Side by side.bat` parks
+  today's and the rebuilt one in pairs in every condition; `Rebuilt trucks.bat` orders the rebuilt one.
+- Dents crumple with a sharp crease that cracks the paint open and rusts.
+- The ground has no holes and a real ground's colours, on the estate and every baked map.
+- Hoist: the arrow keys move it, the mouse wheel works the hook.
+- Leak puddles have their own wet look (diesel's rainbow sheen), never the grey checker.
+- Tooltips say which part comes off or goes on first.
+- Things put on a shelf lie square to the rack, clear of its uprights.
+- An undone sump plug opens the sump; the wrench and screwdriver go to the ring pointed at; the ram and
+  jack see a bent track rod behind the grille; a field press in a trailer can be worked; a carried
+  piece no longer bumps things; a call back's narrower wedge and pay show at once.
+- Fixes from 0.10.0's checks across the haul, washer, bay, blaster, weld, water, stand, worklight,
+  diesel, drain, fix, plug, recce, recovery, upgrades and light tests; tests stop soon after a failure,
+  and a quick test run on each build with the full suite every 3 days.
+
+## 0.10.0 (2 December 2026)
+
+Build 17, from main 5e9312c7 plus #392's compile fixes. Exe:
+`G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-0.10.0\Windows\DeadIronUE-0.10.0.exe`, 4.92 GB. Gate: props, start,
+hoist, sound, pit, pad, co-op, push, smooth and load passed; shop, bay, torque and wash failed. Suite:
+32 passed, 23 failed; fixes for them on main for 0.11.0.
 
 New since 0.9.0:
 - The shed is a metre taller, with its hanging dome lamps back; taller trucks go on the hoist whole.
