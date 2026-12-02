@@ -45,6 +45,7 @@ struct FKindData
 	int32 Map = 0;
 	bool bMapChecked = false;
 	TMap<FName, TSharedPtr<FDIPartShape>> Shapes;
+	TMap<FName, TSharedPtr<FDIPartShape>> RebuiltShapes;   // (the rebuilt look's: GlbPath)
 };
 
 TMap<FName, TSharedPtr<FKindData>>& Kinds()
@@ -113,13 +114,30 @@ V3 DirFromMesh(FName Kind, const FVector& M)
 	return L > 1e-12 ? V3(G.x / L, G.y / L, G.z / L) : G;
 }
 
+bool IsRebuilt(const UStaticMesh* Mesh)
+{
+	return Mesh && Mesh->GetPathName().StartsWith(TEXT("/Game/VehiclesRebuild/"));
+}
+
+FString GlbPath(FName Kind, FName Part, const UStaticMesh* Mesh)
+{
+	const FString File = Kind.ToString() / TEXT("parts") / (Part.ToString() + TEXT(".glb"));
+	if (IsRebuilt(Mesh))
+	{
+		const FString New = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/VehiclesRebuild") / File);
+		if (FPaths::FileExists(New)) return New;
+	}
+	return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / File);
+}
+
 const FDIPartShape* ShapeOf(FName Kind, FName Part, const UStaticMesh* Mesh)
 {
 	FKindData& D = DataOf(Kind);
-	if (TSharedPtr<FDIPartShape>* Found = D.Shapes.Find(Part)) return (*Found)->bValid ? Found->Get() : nullptr;
+	TMap<FName, TSharedPtr<FDIPartShape>>& Cache = IsRebuilt(Mesh) ? D.RebuiltShapes : D.Shapes;
+	if (TSharedPtr<FDIPartShape>* Found = Cache.Find(Part)) return (*Found)->bValid ? Found->Get() : nullptr;
 	TSharedPtr<FDIPartShape> S = MakeShared<FDIPartShape>();
-	D.Shapes.Add(Part, S);
-	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / Kind.ToString() / TEXT("parts") / (Part.ToString() + TEXT(".glb")));
+	Cache.Add(Part, S);
+	const FString Path = GlbPath(Kind, Part, Mesh);
 	std::vector<DeadIronWorkshop::GlbPrimitive> Prims;
 	std::string Err;
 	if (!DeadIronWorkshop::ReadGlb(std::string(TCHAR_TO_UTF8(*Path)), Prims, &Err))

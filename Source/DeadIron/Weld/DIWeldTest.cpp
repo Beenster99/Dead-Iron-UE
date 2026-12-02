@@ -313,11 +313,11 @@ bool ADIWeldTest::StickNext(FString& Why)
 	{
 		const FVector N = S.Value;
 		const FVector U = FVector::VectorPlaneProject(Ctr - S.Key, N).GetSafeNormal();
-		for (const double Step : {0.0, 0.5, 1.0})
+		for (const double Along : {0.0, 0.5, 1.0})
 			for (const double Slant : {0.0, 0.6})
 				for (const float Off : {45.f, 25.f})
 				{
-					const FVector Aim = S.Key + U * (In * Step);
+					const FVector Aim = S.Key + U * (In * Along);
 					const FVector Out = (N + U * Slant).GetSafeNormal();
 					const FVector Eye = Aim + Out * Off;
 					double D = 0;
