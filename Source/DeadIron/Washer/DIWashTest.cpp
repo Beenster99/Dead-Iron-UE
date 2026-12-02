@@ -25,6 +25,9 @@
 #include "Washer/DIPressureWasher.h"
 #include "Washer/DIWashSubsystem.h"
 #include "Washer/DIWasherHands.h"
+#include "Workshop/DIPartShapes.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkshopSubsystem.h"
 #include "Wet/DIWetSubsystem.h"
 
 namespace DIWashTestDetail
@@ -108,6 +111,63 @@ void ADIWashTest::LookAt(const FVector& At)
 	const FRotator R = (At - P->GetPawnViewLocation()).Rotation();
 	P->SetActorRotation(FRotator(0.f, R.Yaw, 0.f));
 	if (AController* C = P->GetController()) C->SetControlRotation(R);
+}
+
+FString ADIWashTest::MissWhy(ADIPressureWasher* W, const FVector& From, const FVector& Dir) const
+{
+	// Why the jet from From along Dir doesn't meet her: what the washer's look-up has of her (0.11.0 build 19).
+	if (!Truck.IsValid() || !W) return TEXT("no truck");
+	const UDITeardownComponent* Tear = Truck->FindComponentByClass<UDITeardownComponent>();
+	bool bListed = false;
+	int32 Listed = 0;
+	if (const UDIWorkshopSubsystem* WS = UDIWorkshopSubsystem::Get(this))
+		for (const TWeakObjectPtr<UDITeardownComponent>& T : WS->All())
+		{
+			++Listed;
+			bListed |= T.Get() == Tear;
+		}
+	const DeadIronWorkshop::Register* R = DIPartShapes::RegisterOf(Truck->Kind);
+	const FVector Across = Truck->DesignFrame().GetUnitAxis(EAxis::X);
+	FBox Drawn(ForceInit);
+	int32 Ids = 0, Meshes = 0, Shown = 0, Shaped = 0, SelfHits = 0, SelfTried = 0;
+	FString First;
+	auto Look = [&](const std::string& Id)
+	{
+		++Ids;
+		const FName N(UTF8_TO_TCHAR(Id.c_str()));
+		UStaticMeshComponent* C = Truck->PartMesh(N);
+		if (!C) return;
+		++Meshes;
+		if (!ADITruck::PartShown(C)) return;
+		++Shown;
+		Drawn += C->Bounds.GetBox();
+		const FDIPartShape* S = DIPartShapes::ShapeOf(Truck->Kind, N, C->GetStaticMesh());
+		if (!S) return;
+		++Shaped;
+		if (SelfTried >= 6 || C->Bounds.SphereRadius < 20.0) return;
+		// Its own shape, met from 3 m beside it toward its middle?
+		++SelfTried;
+		const FVector Mid = C->Bounds.Origin;
+		double D = 0;
+		if (DIPartShapes::Trace(*S, C, Mid - Across * 300.0, Across, 600.0, D)) ++SelfHits;
+		else if (First.IsEmpty())
+			First = FString::Printf(TEXT(" (%s missed: shape box %s, mesh box %s, scale %s)"), *N.ToString(), *S->Box.GetSize().ToString(),
+				C->GetStaticMesh() ? *C->GetStaticMesh()->GetBoundingBox().GetSize().ToString() : TEXT("-"), *C->GetComponentScale().ToString());
+	};
+	if (R)
+	{
+		for (const DeadIronWorkshop::Place& P : R->Places)
+			if (!P.bLeftOff) Look(P.Id);
+		for (const DeadIronWorkshop::Fixed& F : R->Shells) Look(F.Id);
+	}
+	double PD = 0;
+	const FName Met = Tear ? Tear->PartAt(From, Dir, 1000.0, PD) : NAME_None;
+	const FVector Mid = Drawn.IsValid ? Drawn.GetCenter() : Truck->GetActorLocation();
+	return FString::Printf(TEXT("kind %s, teardown %s%s (%d listed), register %s: %d ids, %d meshes, %d shown, %d shapes, own shape met from beside %d of %d%s;")
+		TEXT(" the ray starts %.1f m from her actor, %.1f m from where her parts are drawn (%.1f m from her design frame), %.0f deg off toward them; PartAt within 10 m: %s %.0f cm"),
+		*Truck->Kind.ToString(), Tear ? TEXT("yes") : TEXT("NO"), bListed ? TEXT("") : TEXT(" NOT LISTED"), Listed, R ? TEXT("yes") : TEXT("NO"), Ids, Meshes, Shown, Shaped, SelfHits, SelfTried, *First,
+		FVector::Dist(From, Truck->GetActorLocation()) / 100.0, FVector::Dist(From, Mid) / 100.0, FVector::Dist(Mid, Truck->DesignFrame().GetLocation()) / 100.0,
+		FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Dir, (Mid - From).GetSafeNormal()), -1.0, 1.0))), *Met.ToString(), PD);
 }
 
 FString ADIWashTest::Finds(ADIPressureWasher* W, const FVector& At, bool bWantGun)
@@ -349,47 +409,81 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			// doors, windows and kit vary (0.10.0 build 17: the one spot tried missed her).
 			FString Tried;
 			bool bFound = false;
+			// Places on her side to try (x across where her face is, z along, how high), found two ways: in from
+			// 3 m out along her design frame, and (0.11.0 build 19: every one of those met nothing) at each of her
+			// shown panels from 3 m out to its side, from where the truck really draws it.
+			struct FSpot { double S, Sx, Z, Up; FString Where; };
+			TArray<FSpot> Spots;
 			const double Alongs[] = {0.5, 0.4, 0.6, 0.3, 0.7};
-			const double Ups[] = {1.0, 0.85, 1.15};
-			for (int32 Si = 0; Si < 2 && !bFound; ++Si)
+			const FTransform Design = Truck->DesignFrame();
+			for (int32 Si = 0; Si < 2; ++Si)
 				for (const double Fa : Alongs)
 				{
-					if (bFound) break;
 					const double S = Si == 0 ? -1.0 : 1.0, Z = FMath::Lerp(Z0, Z1, Fa);
-					// Her side's face there: in from 3 m out, across her at 1 m up.
-					const FDIWasherHit Face = W->JetHit(OnHer(S * 3.0, 1.0, Z), (OnHer(0.0, 1.0, Z) - OnHer(S * 3.0, 1.0, Z)).GetSafeNormal());
-					if (!Face.bHit || Face.Truck.Get() != Truck.Get())
+					const FVector From = OnHer(S * 3.0, 1.0, Z);
+					const FDIWasherHit Face = W->JetHit(From, (OnHer(0.0, 1.0, Z) - From).GetSafeNormal());
+					const FString Where = FString::Printf(TEXT("%s side %.0f%% along"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0);
+					if (Face.bHit && Face.Truck.Get() == Truck.Get())
 					{
-						if (Tried.Len() < 300) Tried += FString::Printf(TEXT(" [%s side %.0f%% along: from 3 m out met %s]"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0,
-							!Face.bHit ? TEXT("nothing") : Face.Other.IsValid() ? *Face.Other->GetName() : TEXT("another truck"));
+						Spots.Add({S, DITruckFrame::FromUnreal(Design.InverseTransformPosition(Face.At)).x, Z, 1.0, Where});
 						continue;
 					}
-					const double Sx = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(Face.At)).x;
-					StandPlayer(OnHer(Sx + S * 1.0, 0.0, Z), 0.f);
-					for (const double Up : Ups)
+					if (Tried.Len() < 200) Tried += FString::Printf(TEXT(" [%s: from 3 m out met %s]"), *Where,
+						!Face.bHit ? TEXT("nothing") : Face.Other.IsValid() ? *Face.Other->GetName() : TEXT("another truck"));
+				}
+			if (Spots.Num() == 0)
+			{
+				Tried += TEXT(" {") + MissWhy(W, OnHer(-3.0, 1.0, (Z0 + Z1) * 0.5), (OnHer(0.0, 1.0, (Z0 + Z1) * 0.5) - OnHer(-3.0, 1.0, (Z0 + Z1) * 0.5)).GetSafeNormal()) + TEXT("}");
+				const FVector Across = Design.GetUnitAxis(EAxis::X);
+				TArray<UStaticMeshComponent*> Meshes;
+				Truck->GetComponents<UStaticMeshComponent>(Meshes);
+				int32 Panels = 0;
+				for (UStaticMeshComponent* C : Meshes)
+				{
+					if (!ADITruck::PartShown(C) || !C->GetStaticMesh() || C->Bounds.SphereRadius < 20.0 || C->Bounds.SphereRadius > 600.0) continue;
+					const FVector Mid = C->Bounds.Origin;
+					const DeadIronSim::V3 M = DITruckFrame::FromUnreal(Design.InverseTransformPosition(Mid));
+					if (M.y < 0.5 || M.y > 1.6) continue;
+					for (const double S : {-1.0, 1.0})
 					{
-						const FVector High = OnHer(Sx - S * 0.05, Up, Z), Low = OnHer(Sx - S * 0.05, 0.3, Z);
-						LookAt(Low);
-						const FDIWasherHit L = W->AimHit();
-						LookAt(High);
-						const FDIWasherHit B = W->AimHit();
-						const double Y = B.Truck.Get() == Truck.Get() ? DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(B.At)).y : -1.0;
-						if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - Up) > 0.2)
-						{
-							if (Tried.Len() < 300) Tried += FString::Printf(TEXT(" [%s side %.0f%% along, %.2f m up: the look met %s%s]"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0, Up,
-								B.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her %.2f m up"), Y) : !B.bHit ? TEXT("nothing") : B.Other.IsValid() ? *B.Other->GetName() : TEXT("another truck"),
-								L.Truck.Get() == Truck.Get() ? TEXT("") : TEXT(", low down not her"));
-							continue;
-						}
-						AimUp = Up;
-						bFound = true;
-						AimAt = B.At;
-						AimN = B.Normal;
-						LowAt = L.At;
-						LowN = L.Normal;
-						break;
+						const FDIWasherHit Face = W->JetHit(Mid + Across * (S * 300.0), -Across * S);
+						if (!Face.bHit || Face.Truck.Get() != Truck.Get()) continue;
+						const DeadIronSim::V3 F = DITruckFrame::FromUnreal(Design.InverseTransformPosition(Face.At));
+						if (F.x * S < 0.3) continue;   // (its outside, not in under her)
+						Spots.Add({S, F.x, F.z, F.y, FString::Printf(TEXT("%s's %s side"), *C->GetName(), S < 0 ? TEXT("left") : TEXT("right"))});
+						++Panels;
 					}
 				}
+				Tried += FString::Printf(TEXT(" {%d panel faces met from beside them}"), Panels);
+			}
+			for (const FSpot& Sp : Spots)
+			{
+				if (bFound) break;
+				StandPlayer(OnHer(Sp.Sx + Sp.S * 1.0, 0.0, Sp.Z), 0.f);
+				for (const double Up : {Sp.Up, Sp.Up - 0.15, Sp.Up + 0.15})
+				{
+					const FVector High = OnHer(Sp.Sx - Sp.S * 0.05, Up, Sp.Z), Low = OnHer(Sp.Sx - Sp.S * 0.05, 0.3, Sp.Z);
+					LookAt(Low);
+					const FDIWasherHit L = W->AimHit();
+					LookAt(High);
+					const FDIWasherHit B = W->AimHit();
+					const double Y = B.Truck.Get() == Truck.Get() ? DITruckFrame::FromUnreal(Design.InverseTransformPosition(B.At)).y : -1.0;
+					if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - Up) > 0.2 || Up - 0.3 < 0.4)
+					{
+						if (Tried.Len() < 600) Tried += FString::Printf(TEXT(" [%s, %.2f m up: the look met %s%s]"), *Sp.Where, Up,
+							B.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her %.2f m up"), Y) : !B.bHit ? TEXT("nothing") : B.Other.IsValid() ? *B.Other->GetName() : TEXT("another truck"),
+							L.Truck.Get() == Truck.Get() ? TEXT("") : TEXT(", low down not her"));
+						continue;
+					}
+					AimUp = Up;
+					bFound = true;
+					AimAt = B.At;
+					AimN = B.Normal;
+					LowAt = L.At;
+					LowN = L.Normal;
+					break;
+				}
+			}
 			if (!bFound) return Fail(TEXT("aim"), TEXT("looking at her side, the jet's aim doesn't meet her:") + Tried);
 			Mud->Daub(Truck.Get(), AimAt, AimN);
 			Mud->Daub(Truck.Get(), LowAt, LowN);
