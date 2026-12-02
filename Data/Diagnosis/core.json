@@ -70,9 +70,9 @@
      "answers": [
        {"id": "dry", "say": "Dry", "ok": true},
        {"id": "wet", "say": "Beads of water on them"}]},
-    {"id": "bar-turn", "ask": "Put a bar on the crank pulley and try to turn the engine by hand. Does it go round?", "short": "Turns by hand?",
+    {"id": "bar-turn", "ask": "Put the torque wrench on the crank pulley's nut (at the bottom of the fan belt) and try to turn the engine by hand. Does it go round?", "short": "Turns by hand?",
      "why": "This takes the starter out of it. If the engine turns by hand, the trouble is in the starter; if it won't budge, the engine itself is locked.",
-     "tool": "", "where": "engine", "order": 40, "needs": ["engine"],
+     "tool": "spanner", "where": "engine", "order": 40, "needs": ["engine"],
      "answers": [
        {"id": "turns", "say": "It turns, stiffly but steadily", "ok": true},
        {"id": "locked", "say": "It won't budge"}]},

@@ -36,6 +36,7 @@ const char* TestOnHer(const std::string& Check)
 		{"bowl", "Bonnet up: look at the glass bowl under her fuel filter a moment."},
 		{"starter-damp", "Bonnet up: a hand on her starter motor a moment."},
 		{"tyres-look", "The foot pump's gauge on every tyre of hers in turn."},
+		{"bar-turn", "Bonnet up: the torque wrench on the crank pulley's nut (where the fan belt goes round at the bottom) a moment."},
 		{"plug-look", "Take her spark plugs out (the torque wrench) and look at each in your hand."},
 		{"glow-test", "A burnt-out glow plug out of her says so; the meter across them is up to you."},
 		// (The engine's, stage D3: Docs/EngineFaults.md "The tests".)
@@ -89,7 +90,7 @@ std::vector<Recorded> ReadAt(const std::string& Place, const Bench& Now)
 			{"spark", "spark-coil"}, {"timing", "timing-light"}, {"oilgauge", "oil-gauge"}, {"compression", "compression"},
 			{"listen-bottom", "listen-bottom"}, {"listen-top", "listen-top"}, {"listen-pump", "listen-pump"}, {"exhaust", "listen-exhaust"},
 			{"thermometer", "hose-feel"}, {"radneck", "radiator-bubbles"}, {"belt", "belt-give"}, {"hoses", "hose-look"},
-			{"intake", "intake-look"}, {"crack", "crack-flow"}, {"feeler", "points-look"}, {"condenser", "condenser-test"},
+			{"intake", "intake-look"}, {"crack", "crack-flow"}, {"crankturn", "bar-turn"}, {"feeler", "points-look"}, {"condenser", "condenser-test"},
 		};
 		for (const auto& E : Engine)
 			if (Place == E.first) Observe(E.second, Now, Out);
@@ -124,6 +125,8 @@ const char* PartTest(const std::string& Tool, const std::string& Slot)
 	}
 	if (Same(Tool, "thermometer") && (Same(Slot, "hoseTop") || Same(Slot, "hoseBottom") || Same(Slot, "thermostat") || Same(Slot, "radiator"))) return "thermometer";
 	if (Same(Tool, "spanner") && Same(Slot, "fuelLine")) return "crack";
+	// (The torque wrench on the crank pulley's nut, where the fan belt goes round at the bottom: turned by hand.)
+	if (Same(Tool, "spanner") && Same(Slot, "fanBelt")) return "crankturn";
 	if (Same(Tool, "feelerGauges") && (Same(Slot, "points") || Same(Slot, "distributor"))) return "feeler";
 	if (Same(Tool, "multimeter") && Same(Slot, "condenser")) return "condenser";
 	if (Tool.empty())

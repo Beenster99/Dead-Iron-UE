@@ -15,6 +15,8 @@
 #include "Diagnosis/Chart.h"
 #include "Diagnosis/Observe.h"
 #include "Diagnosis/Recorder.h"
+#include "Prompts/PromptPick.h"
+#include <cctype>
 #include "Fix/Faults.h"
 #include "Fix/Service.h"
 #include "Vehicle/EngineModel.h"
@@ -252,7 +254,7 @@ int main()
 		int Missing = 0, Strays = 0;
 		std::set<std::string> Ids;
 		for (const Check& Ch : C.Checks) Ids.insert(Ch.Id);
-		for (const char* Id : {"volts-rest", "volts-crank", "crank", "smoke-crank", "tank", "bleed", "bowl", "starter-damp", "tyres-look", "plug-look", "glow-test",
+		for (const char* Id : {"volts-rest", "volts-crank", "crank", "smoke-crank", "tank", "bleed", "bowl", "starter-damp", "tyres-look", "plug-look", "glow-test", "bar-turn",
 							   // (the engine's, D3)
 							   "spark-coil", "timing-light", "oil-gauge", "compression", "listen-bottom", "listen-top", "listen-pump", "listen-exhaust",
 							   "hose-feel", "radiator-bubbles", "belt-give", "hose-look", "intake-look", "crack-flow", "points-look", "condenser-test",
@@ -271,6 +273,57 @@ int main()
 	SIMTEST_CHECK(PartTest("Multimeter", "Condenser") && std::string(PartTest("Multimeter", "Condenser")) == "condenser", "the meter on her condenser, spelt with capitals");
 	SIMTEST_CHECK(PartTest("SPARKTESTER", "Plug2") && std::string(PartTest("SPARKTESTER", "Plug2")) == "spark", "the spark tester on a plug, any case");
 	SIMTEST_CHECK(!PartTest("multimeterx", "condenser") && !PartTest("multimeter", "condenserx"), "but not another name");
+
+	SIMTEST_SECTION("The torque wrench on the crank pulley turns the engine by hand (no bar to buy)");
+	{
+		// (The person, 2 Dec 2026: "fault finder says put a bar on its crank - where is the bar and where is the crank".)
+		SIMTEST_CHECK(PartTest("spanner", "fanBelt") && std::string(PartTest("spanner", "fanBelt")) == "crankturn", "the torque wrench on the fan belt's pulley");
+		SIMTEST_CHECK(!PartTest("", "fanBelt") || std::string(PartTest("", "fanBelt")) != "crankturn", "a bare hand there feels the belt instead");
+		int Seen = 0;
+		for (const char* Kind : {"ranger", "scout", "colossus"})
+		{
+			BenchKind K;
+			std::string Why;
+			if (!K.Load(Kind, &Why)) continue;
+			Bench B = K.New();
+			std::vector<Recorded> R = ReadAt("crankturn", B);
+			SIMTEST_CHECK(R.size() == 1 && R[0].Check == "bar-turn" && R[0].Answer == "turns", (std::string(Kind) + ": a sound engine turns").c_str());
+			B.T.SetFault("engine", "seized", 1);
+			R = ReadAt("crankturn", B);
+			SIMTEST_CHECK(R.size() == 1 && R[0].Answer == "locked", (std::string(Kind) + ": a seized one won't budge").c_str());
+			++Seen;
+		}
+		SIMTEST_CHECK(Seen == 3, "three kinds tried");
+	}
+
+	SIMTEST_SECTION("The board's words say \"it\" for the truck, as the board draws them (never she or her)");
+	{
+		// (The person's rule: a vehicle is "it". The charts keep their words; the panel and the chart draw them
+		// through DeadIronPrompts::ItNotHer.)
+		std::vector<std::string> Lines;
+		for (const Symptom& S : C.Symptoms) Lines.insert(Lines.end(), {S.Title, S.Say});
+		for (const Check& Ch : C.Checks)
+		{
+			Lines.insert(Lines.end(), {Ch.Ask, Ch.Why});
+			if (const char* On = TestOnHer(Ch.Id)) Lines.push_back(On);
+			for (const Answer& A : Ch.Answers) Lines.insert(Lines.end(), {A.Say, A.Short});
+		}
+		for (const Suspect& S : C.Suspects) Lines.insert(Lines.end(), {S.Name, S.Part});
+		int Left = 0;
+		std::string First;
+		for (const std::string& L : Lines)
+		{
+			std::string W = " " + DeadIronPrompts::ItNotHer(L) + " ";
+			for (char& Ch : W) Ch = char(std::isalpha((unsigned char)Ch) || Ch == '\'' ? std::tolower((unsigned char)Ch) : ' ');
+			for (const char* Bad : {" she ", " her ", " hers ", " she's ", " herself "})
+				if (W.find(Bad) != std::string::npos)
+				{
+					if (First.empty()) First = L;
+					++Left;
+				}
+		}
+		SIMTEST_CHECK(Left == 0, ("no she or her left once drawn (first: " + First + ")").c_str());
+	}
 
 	SIMTEST_SECTION("A tap of the key says nothing");
 	{

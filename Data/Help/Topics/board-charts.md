@@ -121,7 +121,7 @@ Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?
 | Dry (a sound truck) | Flat batteries, Seized starter, Worn starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | Beads of water on them | Damp starter |
 
-Q: Put a bar on the crank pulley and try to turn the engine by hand. Does it go round?
+Q: Put the torque wrench on the crank pulley's nut (at the bottom of the fan belt) and try to turn the engine by hand. Does it go round?
 
 > Why we ask: This takes the starter out of it. If the engine turns by hand, the trouble is in the starter; if it won't budge, the engine itself is locked.
 
