@@ -469,13 +469,17 @@ void ADIFixTest::HostRound(int32 R)
 				Fail(Tag + TEXT(":dipstick-up"), FString::Printf(TEXT("drawn out, its handle is only %.0f cm over its tube"), Over));
 			else Pass(FString::Printf(TEXT("%s:dipstick-up (%.1f cm of oil on it: %s)"), *Tag, L->DipstickWetCm(), UTF8_TO_TCHAR(DeadIronFix::MarkWords(V.OilMark))));
 		}
-		// (The cap put down, so the hands are free for the dipstick.)
+	});
+	// The cap reaches the hand once it has unscrewed and lifted (ADIFillerCap::UnscrewTime + ToHandTime, 1.1 s:
+	// build 17 failed checking it at 1.0 s), then it is put down, so the hands are free for the dipstick.
+	Add(Tag + TEXT(":cap-to-hand"), [this](float) {
 		UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
 		const ADIFillerCap* Cp = K ? Cast<ADIFillerCap>(K->Carrying()) : nullptr;
-		if (Cp && Cp->Animating()) Fail(Tag + TEXT(":cap-to-hand"), TEXT("the cap was still on its way to the hand a second later"));
+		if (Cp && Cp->Animating()) return false;
 		if (K) K->HostDropCarried();
 		HostPawn()->FindComponentByClass<UDIFixHands>()->ServerCap_Implementation(Fix(), EDIServicePoint::Dipstick, false);
-	});
+		return true;
+	}, ADIFillerCap::UnscrewTime + ADIFillerCap::ToHandTime + 1.f);
 	Wait(1.2f);
 	Call(Tag + TEXT(":dipstick-home"), [this, Tag]() {
 		const UDIFillerLook* L = Fix()->FillerLook();
