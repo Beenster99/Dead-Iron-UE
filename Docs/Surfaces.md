@@ -1,0 +1,124 @@
+# The vehicle surface library
+
+Owner: the "Build AAA vehicle surface library" thread (stage B0b of the vehicle rebuild,
+`/mnt/project-files/vehicle-rebuild/brief.md`). Folder: `Tools/surfaces/`. Data: `Data/Surfaces/`.
+Shared with the workshop's blasting, priming and painting (`Docs/Workshop.md`): the surface the sandblaster
+reveals and the one a rebuilt truck arrives with come from the same textures and the same recipe.
+
+## Why
+
+The person, 2 Dec 2026: "The rust, paint wear, holes, welds, marks, dents should all be high fidelity. It has
+to look like a AAA game model - despite being industrial in style." The trucks being rebuilt in Blender (B1
+onward) need real surfaces under them, at a density that holds up with your face at the panel, across the
+whole range from New to Wreck. The judge is how it looks in the game's light, close up, not the checks.
+
+## What is in it
+
+`python3 Tools/surfaces/make_library.py` writes `Data/Surfaces/` (plain numpy, deterministic, about two
+minutes). Every set is three tileable 1024 maps: `_C` colour (sRGB; paint, primer and canvas near white,
+the colour is multiplied in), `_N` normal (DirectX, Unreal's convention, from the set's relief in real
+millimetres) and `_ARMH` (R ambient occlusion, G roughness, B metallic, A height over the set's
+`height_mm` range in `library.json`).
+
+| Set | Tile | What it is |
+|---|---|---|
+| `paint_gloss` | 40 cm | fresh enamel: orange peel, a rare dust nib, the long ripple of pressed steel |
+| `paint_old` | 40 cm | years-old enamel: chalky blotches, crazing, a haze of fine scratches |
+| `primer` | 30 cm | spray primer (grey etch or red oxide): dry stipple, flatted with 320 paper in places |
+| `steel_blasted` | 12 cm | freshly blasted "white metal": fine even peen, sparkle where the grit cut cleanest |
+| `steel_pitted` | 20 cm | steel blasted out of heavy rust: ragged clustered pits, a little brown left in the worst |
+| `steel_bare` | 30 cm | steel rubbed bright by wear: brushed one way, scored across |
+| `steel_millscale` | 40 cm | hot-rolled steel (frames, brackets): blue-black scale cracked off in places |
+| `rust_light` | 25 cm | flash rust and bloom |
+| `rust_heavy` | 30 cm | thick laminated scale lifting in plates with curled rims, cracks, pits |
+| `weld_bead` | 10 cm | a weld run along U (tiles end to end): ripples, heat tint, spatter, dressed flat in places |
+| `grime` | 50 cm | road grime and old oil, glossier where thick |
+| `mud_dust` | 40 cm | dried mud, cracked where thick |
+| `rubber_worn` | 20 cm | perished rubber with a brown bloom and crazing |
+| `wood_weathered` | 60 cm | silvered planks, grain along U, worn soft between the late-wood ridges, cracks, knots |
+| `canvas_weave` | 20 cm | cotton duck, plain weave of 3 mm threads with slubs |
+| `glass_dirt` | 50 cm | road film, spots and scratches to lay over glass |
+
+And two masks (RGBA, 60 cm tile): `masks_wear` (R paint loss, G scratches, B streaks down V, A blisters)
+and `masks_age` (R chalking, G crazing, B pits, A perforation lace). `none_M.png` is the black default for a
+part's wear and work maps. The pits, blisters, flakes and scale are thresholded warped noise, never round
+dots or regular cells: real corrosion is ragged, merged and clustered.
+
+## The recipe: New to Wreck
+
+`Tools/surfaces/compose.py` (numpy, draws the previews) and `Tools/surfaces/age.hlsl` (Unreal) are the
+same recipe; `check_library.py` fails if a number or a cut is in one and not the other. A painted steel
+panel is built the way a real one is, and decays the same way:
+
+steel (pitted where rust has eaten it) → rust (bloom, then heavy scale) → primer → topcoat → blisters and
+rust runs → grime and mud.
+
+Per texel it takes the condition (`Cond`: New 0, Rough runner 0.35, Non starter 0.6, Wreck 0.9) and the
+part's own **wear map** (below). Wear cuts down through the coats, compared with the chip noise so every cut
+has a ragged edge and the coats it passes through show as rings: paint, a thin band of primer, steel, rust.
+Deeper with age, on edges and where water lies; less in cavities. A dent is crumpled, not a bowl (the
+person, 2 Dec: "dents are crumpled, often have a crease which opens the paintwork up and help create
+rust"): its folds and crease read as sharp edges in the wear map's curvature, and inside a dent those
+crack the paint open in a ragged band (along the crazing) that rusts with condition, while its flat facets
+keep their paint. The test panel's dent (`panel.py` `dent_shape`) has the game's own crease (two straight
+runs, a linear V `clamp(0.08 R, 1.2, 4)` cm wide, half the dent's depth at the kink: `Sim/Condition`,
+PR #420) over faceted, lumpy hollows and a buckled rim. Exposed steel blooms with rust
+at once and scales up where it has been open longest and where water lies. Rust creeps under the paint at a
+chip's edge and stains it; blisters lift sound paint and burst on a Wreck. Only a Wreck rusts through, low
+down and on edges first, with a rim of heavy scale. Paint fades and chalks with age. Grime gathers in
+cavities and low down; mud low down. `check_recipe.py` holds those rules on the test panel.
+
+The workshop's work goes over it (`Work`: blasted, primed, painted, 0..1 each): blasting takes off paint,
+rust, grime and mud and leaves bright peened steel, pitted wherever rust had been; primer fills the pits
+only partly (they still read); paint goes on gloss. Holes stay holes until filled or plated (`Docs/Weld.md`,
+`Docs/Condition.md`).
+
+## In Unreal
+
+`Tools/surfaces/ue_build_surfaces.py` (editor script, last log line `DI SURFACES DONE`) imports the
+textures to `/Game/Vehicles/Surfaces` and builds:
+
+- **`M_DISurface`**: a painted steel part, three custom nodes running `age.hlsl` (colour and roughness;
+  normal and metallic; opacity mask and AO). Masked (rust-through), two sided, Nanite. Every texture sampler
+  uses the shared wrap sampler, so the 31 textures don't hit the sampler limit. Parameters: `Cond`,
+  `PaintColor`, `PrimerColor`, `WearMap`, `WorkMap`, `Relief` (how strongly coat edges stand out: the
+  summed height's slope from screen derivatives, so a chip's edge has its step).
+- `MI_DISurface_New`, `_RoughRunner`, `_NonStarter`, `_Wreck`: the four arrival looks in the Scout's green.
+- **`M_DISurfaceSet`** and `MI_DISurf_<set>`: any one set on its own, tinted: a rebuilt truck's bare
+  surfaces (rubber, wood, canvas, mill scale, bare steel, welds, glass film).
+- `SM_DISurfaceTestPanel`: the previews' door panel (`make_test_panel.py`, `Data/Surfaces/TestPanel`) with
+  its wear map, for the capture run to stand in the shed and outdoors beside the Blender previews.
+
+### What a rebuilt part must carry (the B1 recipe)
+
+- **UV0 in metres** (1 UV = 1 m of surface), unwrapped with even texel density, seams on hidden edges. Every
+  set then lands at its true size on every part, whatever its shape.
+- **UV1 0..1**, non-overlapping, for the part's own maps.
+- **A wear map** on UV1 (RGBA, linear, about 4 texels a cm): R convex edges (curvature, about 1 cm wide), G
+  cavities (folds, seams, recesses: ambient occlusion), B where water lies (low on the part as fitted, floors
+  facing up, the bottom lip of upright panels), A dents (pressed hollows). Baked in Blender from the model;
+  `Tools/surfaces/panel.py` works the same four out for the test panel.
+
+### What the workshop draws (the blasting and painting thread)
+
+`WorkMap` on UV1: R blasted, G primed, B painted (0..1 each). The work mask the workshop already paints
+(`Sim/Workshop/FinePaint`, UV 3 today) can feed it directly once the rebuilt parts carry UV1; until then the
+workshop's own `M_DIVehiclePaint` stays on the existing trucks and can read this library's textures
+(`steel_blasted`, `steel_pitted`, `rust_heavy`, `primer`, `paint_gloss`) in place of `Data/Workshop/Surfaces`.
+
+## Previews
+
+`python3 Tools/surfaces/blender_preview.py --out <folder> --board` (needs `pip install bpy==5.3.0`; CPU
+Cycles, about a minute a shot) renders the test panel at each condition in the shed's light (warm dome
+pendants, cool daylight from the roller door) and outdoors (sun and sky), whole and at arm's length; the
+workshop's blast, prime and paint over the wreck; and a board of every set. They are the look check before
+Unreal. The final judgement is Unreal renders in the game's own lighting (the B0c capture run).
+
+## Checks (CI: `.github/workflows/surfaces.yml`)
+
+- `check_library.py`: every map is there and the right size; every texture tiles (the wrap step is no
+  bigger than the steps inside); plausible values (non-metals 0.01..0.9 linear, metals 0.4..0.85, roughness
+  above 0.02, unit normals); at least 15 texels a cm; the test panel has both UVs; `age.hlsl` and
+  `compose.py` agree.
+- `make_library.py --check`: the textures are as the script writes them (give or take a level on a few texels).
+- `check_recipe.py`: the recipe's rules on the test panel, every condition and workshop step.

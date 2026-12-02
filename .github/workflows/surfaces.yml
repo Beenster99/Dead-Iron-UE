@@ -1,0 +1,22 @@
+name: Surfaces
+# The vehicle surface library (Docs/Surfaces.md): the textures are as Tools/surfaces/make_library.py writes
+# them, they tile, their values are physically plausible, they hold up close (texel density), the test
+# panel is there, and the Unreal recipe (age.hlsl) still matches the previews' (compose.py).
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet pillow numpy pyflakes
+      - name: Check the library
+        run: python3 Tools/surfaces/check_library.py
+      - name: The textures are as make_library.py writes them
+        run: python3 Tools/surfaces/make_library.py --check
+      - name: The recipe runs on the test panel (every condition and workshop step)
+        run: python3 Tools/surfaces/check_recipe.py
+      - name: Lint the scripts
+        run: python3 -m pyflakes Tools/surfaces/
