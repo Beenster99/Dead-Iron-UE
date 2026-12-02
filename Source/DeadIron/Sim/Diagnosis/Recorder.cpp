@@ -36,11 +36,47 @@ const char* TestOnHer(const std::string& Check)
 		{"bowl", "Bonnet up: look at the glass bowl under her fuel filter a moment."},
 		{"starter-damp", "Bonnet up: a hand on her starter motor a moment."},
 		{"tyres-look", "The foot pump's gauge on every tyre of hers in turn."},
+		// (Every other check, 2 Dec 2026: AimTests, DriveWatch, the crank watch, the tensioner.)
+		{"stop-lever", "Bonnet up: your hand on the stop lever on the side of her injection pump a moment, working it."},
+		{"cylinder-water", "Take one of her plugs or injectors out, then crank her a good few seconds: the hole is watched."},
+		{"drive", "At her wheel, running: handbrake off, first gear, and drive her off a moment."},
+		{"wheels-spin", "Jack a wheel clear, then your hand on that wheel a moment (empty-handed): it's turned by hand."},
+		{"wheel-turn", "Jack a wheel clear, then your hand on that wheel a moment (empty-handed): it's turned by hand."},
+		{"hubs-rock", "Jack a wheel clear, then your hand on that wheel a moment (empty-handed): it's rocked top and bottom."},
+		{"handbrake-hold", "At her wheel: pull her handbrake on."},
+		{"pump-hold", "The foot pump's gauge on a tyre of hers a moment."},
+		{"under", "The torch on her sump, gearbox or axles a moment: what's dripping under her."},
+		{"drip-where", "The torch on her sump, gearbox or axles a moment: where the drops fall from."},
+		{"highest-wet", "Run her a minute or two, then a rag in your hand on her engine a moment: wiped, the highest wet spot shows."},
+		{"cap-sludge", "Her radiator cap off, then a look in its neck a moment (empty-handed)."},
+		{"tensioner-holds", "The torque wrench on that track's tensioner: take it up."},
+		{"lamps-on", "A look at her headlamps a moment (empty-handed): they're tried on her master, engine off."},
+		{"volts-running", "Running: the multimeter's probes on her battery terminals a moment."},
+		{"dynamo-out", "Running: the multimeter on her dynamo a moment."},
+		{"earth-look", "The torch (or your eyes, empty-handed) on her earth strap a moment."},
+		{"in-gear", "At her wheel, running: handbrake on, foot on the brake, first gear, held a moment."},
+		{"stall-test", "At her wheel, running: handbrake and brake hard on, top gear, throttle right down a few seconds."},
+		{"overrun", "Drive her in third or higher, then lift right off the throttle."},
+		{"rear-jacked", "Jack her rear wheels clear, then at her wheel, running, first gear a moment."},
+		{"clutch-listen", "Running: the listening rod on her clutch housing or gearbox a moment."},
+		{"gearbox-level", "The torque wrench on her gearbox's level plug a moment."},
+		{"axle-level", "The torque wrench on her axle's filler plug a moment."},
+		{"shaft-twist", "Under her: your hand on each propeller shaft a moment, twisting it."},
+		{"spring-eyes", "Your hand on each spring's shackle a moment, watching it as she's lifted."},
+		{"brake-reservoir", "A look at her master cylinder's reservoir a moment (empty-handed)."},
+		{"pedal-feel", "At her wheel, stood still: push the brake pedal hard a moment."},
+		{"drums-look", "A wheel and its drum off, then a look at the brake shoes a moment (empty-handed)."},
+		{"backplates", "The torch on the inside of a rear wheel (its half shaft, hub or drum) a moment."},
+		{"wheel-play", "At her wheel, stood still: rock the steering wheel to and fro."},
+		{"rod-ends", "Your hand on each track rod end a moment, pushing it to and fro."},
+		{"drop-arm", "Your hand on the steering box's drop arm a moment, pushing it to and fro."},
+		{"arch-measure", "A look at each of her springs a moment (empty-handed): whether a corner sits low."},
+		{"bounce", "Your hand on each damper a moment: you lean on that corner and let go."},
 		{"bar-turn", "Bonnet up: the torque wrench on the crank pulley's nut (where the fan belt goes round at the bottom) a moment."},
 		{"plug-look", "Take her spark plugs out (the torque wrench) and look at each in your hand."},
-		{"glow-test", "A burnt-out glow plug out of her says so; the meter across them is up to you."},
+		{"glow-test", "The multimeter on each glow plug a moment (or a burnt-out one out of her says so)."},
 		// (The engine's, stage D3: Docs/EngineFaults.md "The tests".)
-		{"spark-coil", "Bonnet up: the spark tester on a plug lead (or her coil's) a moment while she's cranked."},
+		{"spark-coil", "Bonnet up: the spark tester on a plug lead (or her coil's) a moment."},
 		{"timing-light", "Bonnet up: the timing light on her distributor a moment, running."},
 		{"oil-gauge", "Bonnet up: the test oil gauge on her oil pump (or filter, or relief valve) a moment, running."},
 		{"compression", "Bonnet up: the compression tester on her cylinder head (a plug or injector out) a moment."},
@@ -53,7 +89,7 @@ const char* TestOnHer(const std::string& Check)
 		{"belt-give", "Bonnet up: a thumb on her fan belt a moment."},
 		{"hose-look", "Bonnet up: look along her hoses a moment."},
 		{"intake-look", "Bonnet up: look along her intake hose a moment."},
-		{"crack-flow", "Bonnet up: the spanner on her fuel line a moment, cranking."},
+		{"crack-flow", "Bonnet up: the torque wrench on her fuel line's nut a moment, cracking it."},
 		{"points-look", "Bonnet up: the feeler gauges in her points (cap and rotor off) a moment."},
 		{"condenser-test", "Bonnet up: the multimeter on her condenser a moment, or take it off and look at it."},
 		{"air-filter-look", "Take her air filter off and look at it in your hand."},
@@ -77,19 +113,39 @@ std::vector<Recorded> ReadAt(const std::string& Place, const Bench& Now)
 	if (!Now.Spec) return Out;
 	if (Place == "terminals")
 	{
-		if (Now.Spec->HasSlot("battery") && !Now.T.Starter) Out.push_back({"volts-rest", VoltsAnswer(DeadIronFix::MultimeterVolts(Now.T))});
+		if (Now.Spec->HasSlot("battery") && !Now.T.Starter && !Now.T.Engine.Running) Out.push_back({"volts-rest", VoltsAnswer(DeadIronFix::MultimeterVolts(Now.T))});
+		// (Running: what her dynamo puts back in, Docs/RunningGear.md.)
+		else if (Now.T.Engine.Running) Observe("volts-running", Now, Out);
 	}
 	else if (Place == "bowl") Observe("bowl", Now, Out);
 	else if (Place == "starter") Observe("starter-damp", Now, Out);
 	else if (Place == "tank") Observe("tank", Now, Out);
 	else if (Place == "tyres") Observe("tyres-look", Now, Out);
+	else if (Place.rfind("check:", 0) == 0)
+	{
+		// A test named by its checks (AimTests below): each one's observer on her as she is.
+		size_t At = 6;
+		while (At <= Place.size())
+		{
+			size_t End = Place.find(',', At);
+			if (End == std::string::npos) End = Place.size();
+			const std::string Id = Place.substr(At, End - At);
+			if (!Id.empty()) Observe(Id.c_str(), Now, Out);
+			At = End + 1;
+		}
+	}
+	else if (Place == "radneck")
+	{
+		Observe("radiator-bubbles", Now, Out);
+		Observe("cap-sludge", Now, Out);
+	}
 	else
 	{
 		// The engine's (D3): each place one check.
 		static const std::pair<const char*, const char*> Engine[] = {
 			{"spark", "spark-coil"}, {"timing", "timing-light"}, {"oilgauge", "oil-gauge"}, {"compression", "compression"},
 			{"listen-bottom", "listen-bottom"}, {"listen-top", "listen-top"}, {"listen-pump", "listen-pump"}, {"exhaust", "listen-exhaust"},
-			{"thermometer", "hose-feel"}, {"radneck", "radiator-bubbles"}, {"belt", "belt-give"}, {"hoses", "hose-look"},
+			{"thermometer", "hose-feel"}, {"belt", "belt-give"}, {"hoses", "hose-look"},
 			{"intake", "intake-look"}, {"crack", "crack-flow"}, {"crankturn", "bar-turn"}, {"feeler", "points-look"}, {"condenser", "condenser-test"},
 		};
 		for (const auto& E : Engine)
@@ -137,7 +193,48 @@ const char* PartTest(const std::string& Tool, const std::string& Slot)
 		if (Same(Slot, "hoseTop") || Same(Slot, "hoseBottom")) return "hoses";
 		if (Same(Slot, "intakeHose")) return "intake";
 	}
+	for (const AimTest& A : AimTests())
+	{
+		if (!Same(Tool, A.Tool)) continue;
+		for (const char* P : A.Parts)
+		{
+			const size_t N = std::strlen(P);
+			if (N && P[N - 1] == '*' ? Stem(std::string(P, N - 1).c_str()) : Same(Slot, P)) return A.Place;
+		}
+	}
 	return nullptr;
+}
+
+const std::vector<AimTest>& AimTests()
+{
+	// (The person, 2 Dec 2026: "there is no point in giving advice which cant then be enacted in the game ...
+	// make sure the steps can actually be followed in the game". Every check is done on her with the kit:
+	// a tool from the kit, or empty hands, held on the part a moment. Wheels only once jacked clear: the game
+	// asks that, Diagnosis/DIDiagnosisHands.)
+	static const std::vector<AimTest> T = {
+		{"", {"injection"}, "check:stop-lever"},
+		{"", {"wheel*"}, "check:wheels-spin,wheel-turn,hubs-rock"},
+		{"torch", {"sump", "sumpPlug", "rearSeal", "oilFilter", "gearbox", "axle*", "engine"}, "check:under,drip-where"},
+		{"rag", {"engine", "cylinderHead", "rockerCover", "sump", "oilFilter", "rearSeal"}, "check:highest-wet"},
+		{"", {"lampL", "lampR", "bulb*"}, "check:lamps-on"},
+		{"multimeter", {"charging"}, "check:dynamo-out"},
+		{"multimeter", {"glow*"}, "check:glow-test"},
+		{"torch", {"earthStrap"}, "check:earth-look"},
+		{"", {"earthStrap"}, "check:earth-look"},
+		{"listeningRod", {"clutch", "releaseBearing", "gearbox"}, "check:clutch-listen"},
+		{"spanner", {"gearbox"}, "check:gearbox-level"},
+		{"spanner", {"axle*"}, "check:axle-level"},
+		{"", {"shaft*", "joint*"}, "check:shaft-twist"},
+		{"", {"shackle*"}, "check:spring-eyes"},
+		{"", {"masterCylinder"}, "check:brake-reservoir"},
+		{"", {"shoes*"}, "check:drums-look"},
+		{"torch", {"halfShaft*", "drum*", "hub*"}, "check:backplates"},
+		{"", {"trackRodEnd*"}, "check:rod-ends"},
+		{"", {"steeringBox"}, "check:drop-arm"},
+		{"", {"spring*"}, "check:arch-measure"},
+		{"", {"damper*"}, "check:bounce"},
+	};
+	return T;
 }
 
 bool EnginePartWatch::Out(const VehicleSpec& Spec, const std::string& Slot, const std::function<double(const char*)>& FaultOf, std::vector<Recorded>& Out)
@@ -265,5 +362,61 @@ bool CrankWatch::Step(const VehicleSpec& Spec, const FixSpec& Fix, const TruckSt
 	Out.push_back({"smoke-crank", SmokeAnswer(C.MaxWhite, C.MaxBlack)});
 	if (bMeter && Spec.HasSlot("battery")) Out.push_back({"volts-crank", CrankVoltsAnswer(C.MinVolts)});
 	return true;
+}
+void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
+{
+	if (!Now.Spec) return;
+	const TruckState& T = Now.T;
+	const bool bRun = T.Engine.Running;
+	const int Top = std::max(1, int(Now.Spec->Gearbox.Gears.size()) - 2);
+	const bool bStill = std::fabs(T.Speed) < 0.3;
+	int Off = 0;
+	for (const auto& W : T.Wheels) Off += W.Contact ? 0 : 1;
+	// Steering rocked to and fro at a standstill: two turns of the wheel's way, each a fair swing.
+	const double dS = T.Steer - LastSteer;
+	LastSteer = T.Steer;
+	if (bStill && std::fabs(dS) > 1e-4)
+	{
+		const double Dir = dS > 0 ? 1 : -1;
+		if (Dir != SteerDir)
+		{
+			if (SteerSwing > 0.15) ++SteerTurns;
+			SteerDir = Dir;
+			SteerSwing = 0;
+		}
+		SteerSwing += std::fabs(dS);
+	}
+	if (!bStill) SteerTurns = 0;
+	const bool bPulled = T.Handbrake && !bWasHandbrake;
+	bWasHandbrake = T.Handbrake;
+	const bool bLetOff = bThrottleWasDown && T.Throttle < 0.05;
+	if (T.Throttle > 0.5) bThrottleWasDown = true;
+	else if (T.Throttle < 0.05) bThrottleWasDown = false;
+	// Each test: whether it's being done now, how long it must be held, its check.
+	const bool bStall = bRun && T.Handbrake && T.Brake > 0.8 && T.Gear >= Top && T.Throttle > 0.8;
+	const struct { bool bOn; double For; const char* Check; } Tests[8] = {
+		{bRun && T.Gear == 1 && !T.Handbrake && T.Throttle > 0.1 && Off == 0, 2.0, "drive"},
+		{bRun && T.Handbrake && T.Brake > 0.5 && T.Gear >= 1 && !bStall, 2.0, "in-gear"},
+		{bStall, 2.0, "stall-test"},
+		{bLetOff && T.Gear >= 3 && T.Speed > 3.0, 0.0, "overrun"},
+		{bRun && T.Gear >= 1 && Off >= 2, 2.0, "rear-jacked"},
+		{bPulled, 0.0, "handbrake-hold"},
+		{bStill && T.Brake > 0.9, 1.0, "pedal-feel"},
+		{SteerTurns >= 2, 0.0, "wheel-play"},
+	};
+	for (int i = 0; i < 8; i++)
+	{
+		if (!Tests[i].bOn)
+		{
+			Held[i] = 0;
+			Done[i] = false;
+			continue;
+		}
+		Held[i] += Dt;
+		if (Done[i] || Held[i] < Tests[i].For) continue;
+		Done[i] = true;
+		if (i == 7) SteerTurns = 0;
+		Observe(Tests[i].Check, Now, Out);
+	}
 }
 } // namespace DeadIronDiagnosis

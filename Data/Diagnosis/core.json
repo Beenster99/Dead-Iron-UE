@@ -27,7 +27,7 @@
      "answers": [
        {"id": "good", "say": "24 V or more", "ok": true},
        {"id": "low", "say": "Under 24 V"}]},
-    {"id": "volts-crank", "ask": "Keep the meter on her batteries while a mate presses the starter. What do the volts do?", "short": "Volts while cranking?",
+    {"id": "volts-crank", "ask": "Keep the multimeter on her battery terminals and press the starter for a few seconds. What do the volts do?", "short": "Volts while cranking?",
      "why": "A tired battery can read fine at rest and collapse the moment the starter pulls 500 amps from it. Good batteries dip a little and hold.",
      "tool": "multimeter", "where": "battery", "order": 21, "needs": ["engine", "slot:battery"],
      "answers": [
@@ -58,13 +58,13 @@
      "answers": [
        {"id": "clear", "say": "Just clean fuel", "ok": true},
        {"id": "water", "say": "A layer of water under the fuel"}]},
-    {"id": "stop-lever", "ask": "Have a mate push the cab's stop knob in and out while you watch the lever on the side of the injection pump. Does it move?", "short": "Stop lever moves?",
+    {"id": "stop-lever", "ask": "Bonnet open: put your hand on the stop lever on the side of the injection pump and work it. Does it move freely?", "short": "Stop lever moves?",
      "why": "The stop knob pulls a lever on the pump that shuts the fuel off. On a truck that has stood for years the lever can rust solid at stop, so no fuel is ever injected.",
      "tool": "", "where": "injection", "order": 34, "needs": ["slot:injection"],
      "answers": [
        {"id": "moves", "say": "The lever follows the knob", "ok": true},
        {"id": "stuck", "say": "The lever doesn't budge"}]},
-    {"id": "starter-damp", "ask": "Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?", "short": "Starter wet?",
+    {"id": "starter-damp", "ask": "Bonnet open: look at her starter motor and dynamo. Dry, or beads of water on them?", "short": "Starter wet?",
      "why": "After a ford, water on the starter and dynamo lets current leak away: the starter turns weakly and the batteries run down overnight.",
      "tool": "", "where": "starter", "order": 35, "needs": ["slot:starter"],
      "answers": [
@@ -76,7 +76,7 @@
      "answers": [
        {"id": "turns", "say": "It turns, stiffly but steadily", "ok": true},
        {"id": "locked", "say": "It won't budge"}]},
-    {"id": "cylinder-water", "ask": "Open her cylinders (crack the injector pipe nuts, or on a petrol engine take the plugs out) and turn her over. Does anything spurt out?", "short": "Water in the cylinders?",
+    {"id": "cylinder-water", "ask": "Take one spark plug or injector out with the torque wrench, then press the starter for a few seconds and watch the hole. Does anything spurt out?", "short": "Water in the cylinders?",
      "why": "Water can't be squashed. Drawn in through the air intake in deep water, it fills the cylinders and locks the engine. Opened up, the water has somewhere to go.",
      "tool": "spanner", "where": "engine", "order": 41, "needs": ["engine"],
      "answers": [
@@ -88,19 +88,19 @@
      "answers": [
        {"id": "clean", "say": "Tan and dry", "ok": true},
        {"id": "fouled", "say": "Black, wet and oily"}]},
-    {"id": "glow-test", "ask": "Put the multimeter across each glow plug in turn. Do they all show a reading?", "short": "Glow plugs read?",
+    {"id": "glow-test", "ask": "Bonnet open: put the multimeter on each glow plug in turn. Do they all show a reading?", "short": "Glow plugs read?",
      "why": "A glow plug is a little heater in each cylinder for cold starts. A burnt-out one is an open circuit: the meter reads nothing across it.",
      "tool": "multimeter", "where": "glowPlugs", "order": 43, "needs": ["slot:glowPlugs"],
      "answers": [
        {"id": "good", "say": "Every one reads", "ok": true},
        {"id": "dead", "say": "Some or all read nothing"}]},
-    {"id": "compression", "ask": "Screw the compression tester into a cylinder in place of its plug or injector and turn her over. Do the same for each. What does the worst one read?", "short": "Compression even?",
+    {"id": "compression", "ask": "Screw the compression tester into a cylinder in place of its plug or injector and press the starter. Do the same for each. What does the worst one read?", "short": "Compression even?",
      "why": "A diesel fires on the heat of squeezed air alone. Worn rings or valves let the squeeze leak away, so she spins freely and won't fire cold, and burns oil when she runs.",
      "tool": "compressionTester", "where": "engine", "order": 44, "needs": ["engine"],
      "answers": [
        {"id": "good", "say": "All about the same, near full", "ok": true},
        {"id": "low", "say": "Well down on one or all"}]},
-    {"id": "drive", "ask": "Start her, handbrake off, put her in first and let the clutch out gently. What happens?", "short": "Pull away in first",
+    {"id": "drive", "ask": "Start her, handbrake off, put her in first and drive off gently. What happens?", "short": "Pull away in first",
      "why": "This tests everything from the clutch to the wheels at once: whether drive gets through, and whether something is holding her back.",
      "tool": "", "where": "cab", "order": 50, "needs": ["engine"],
      "answers": [
@@ -108,7 +108,7 @@
        {"id": "revs-nothing", "say": "The engine revs but she doesn't move"},
        {"id": "drags", "say": "She moves, but drags and labours"},
        {"id": "stalls", "say": "She stalls"}]},
-    {"id": "wheels-spin", "ask": "Jack up each wheel in turn, handbrake off and out of gear, and spin it by hand. Do they all turn?", "short": "Wheels spin free?",
+    {"id": "wheels-spin", "ask": "Jack up a wheel, handbrake off and out of gear, and put your empty hand on it to spin it. Do they all turn?", "short": "Wheels spin free?",
      "why": "Brake shoes that have stood wet for years rust to their drums. A wheel that won't turn by hand is held by its brake.",
      "tool": "jack", "where": "wheel", "order": 51, "needs": ["wheels"],
      "answers": [
@@ -129,14 +129,14 @@
        {"id": "flat", "say": "One is flat"},
        {"id": "no-tyre", "say": "A wheel with no tyre, on the bare rim"},
        {"id": "cracked-rim", "say": "A cracked, buckled rim"}]},
-    {"id": "pump-hold", "ask": "Put the foot pump on the worst tyre, pump it up and give it a couple of minutes. Does it hold?", "short": "Tyre holds air?",
+    {"id": "pump-hold", "ask": "Pump the worst tyre up with the foot pump, wait a couple of minutes, then put the pump's gauge on it again. Does it hold?", "short": "Tyre holds air?",
      "why": "A tyre that was just let down holds once pumped. A perished one leaks out through its cracks; a broken rim or a missing tyre won't take air at all.",
      "tool": "pump", "where": "wheel", "order": 61, "needs": ["wheels"],
      "answers": [
        {"id": "holds", "say": "It holds", "ok": true},
        {"id": "leaks-down", "say": "It goes soft again"},
        {"id": "wont-take", "say": "It won't take air"}]},
-    {"id": "under", "ask": "Look under her after she has stood, and again after a run. What is dripping?", "short": "What drips?",
+    {"id": "under", "ask": "Shine the torch on her sump, gearbox and axles, after she has stood and again after a run. What is dripping?", "short": "What drips?",
      "why": "Oil is dark and slippery; coolant is thin and watery. Where it drips from, and what it is, points to the part leaking.",
      "tool": "torch", "where": "under", "order": 70, "needs": ["engine"],
      "answers": [

@@ -5,6 +5,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
+#include "Diagnosis/DIDiagnosisSubsystem.h"
 #include "Engine/World.h"
 #include "Game/DISoundReach.h"
 #include "Net/UnrealNetwork.h"
@@ -339,6 +340,9 @@ FString UDIMachineLook::HostTension(int32 Side, bool bTight)
 	ADITruck* T = Truck();
 	DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
 	if (!S) return FString();
+	// (Taking it up is the board's test of it: tensioner-holds, read before it's set, as she was.)
+	if (bTight)
+		if (UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this)) D->HostLookedAt(T, TEXT("check:tensioner-holds"), TEXT("someone"));
 	const std::string Why = M::SetTensioner(*S, Side, bTight);
 	HostPublish();
 	if (!Why.empty())

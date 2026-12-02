@@ -65,7 +65,7 @@ def chk(cid, ask, why, tool, where, order, needs, answers):
 
 CHECKS = [
     # ---- a petrol engine's ignition ----
-    chk("spark-coil", "Clip the spark tester on the coil's own (king) lead, batteries good, and have a mate crank her once she's hot. What spark does it show?",
+    chk("spark-coil", "Bonnet open, batteries good and her engine hot: put the spark tester on the coil's own (king) lead. What spark does it show?",
         "The coil turns 12 volts into the thousands that jump a plug's gap. A fat blue crack means the coil, points and condenser are working; a thin yellow thread or nothing points at them.",
         "sparkTester", "coil", 120, ["petrol"],
         [("strong", "A fat blue crack"), ("weak", "A thin yellow thread"), ("none", "Nothing")]),
@@ -103,7 +103,7 @@ CHECKS = [
         "listeningRod", "intakeHose", 131, ["engine", "slot:intakeHose"],
         [("sound", "Sound, no hiss"), ("split", "A split, hissing air in")]),
     # ---- fuel ----
-    chk("crack-flow", "With fuel in her tank, crack the fuel pipe's nut at the filter (a petrol engine: at the carburettor) and have a mate crank her. How does the fuel come?",
+    chk("crack-flow", "With fuel in her tank, put the torque wrench on the fuel pipe's nut at the filter (a petrol engine: at the carburettor) to crack it. How does the fuel come?",
         "The lift pump draws fuel from the tank through the gauze and the line. A strong flow means all of that is good; a dribble or froth points along it.",
         "spanner", "fuelLine", 140, ["engine", "slot:fuelLine"],
         [("strong", "A strong, steady flow"), ("weak", "Only a dribble"), ("froth", "Frothy, full of air"), ("none", "Nothing")]),
@@ -133,7 +133,7 @@ CHECKS = [
         "spanner", "oilPump", 153, ["engine", "slot:oilPump"],
         [("good", "Tight in their housing"), ("worn", "Scored, with daylight round them")]),
     # ---- the engine's health ----
-    chk("listen-bottom", "Put the listening rod low on her block while a mate blips the throttle. What do you hear?",
+    chk("listen-bottom", "Start her, then put the listening rod low on her block. What do you hear?",
         "The crank turns in big-end bearings on a film of oil. Worn, they knock with every turn, deep down and worse under load.",
         "listeningRod", "engine", 160, ["engine"],
         [("quiet", "An even whirr"), ("knock", "A deep knock with her revs")]),
@@ -162,7 +162,7 @@ CHECKS = [
         "The fan belt drives the fan, the water pump and the dynamo. Slack, it slips and squeals; snapped, nothing turns.",
         "", "fanBelt", 172, ["engine", "slot:fanBelt"],
         [("good", "About half an inch"), ("slack", "An inch and a half or more"), ("none", "There's no belt: it's snapped")]),
-    chk("hose-look", "Once she's been hot, look and feel along her radiator hoses. What do you find?",
+    chk("hose-look", "Once she's been hot, look along her radiator hoses. What do you find?",
         "The hoses carry her water between the engine and the radiator under pressure. Perished rubber weeps once she's hot.",
         "", "hoseTop", 173, ["engine", "slot:hoseTop"],
         [("dry", "Dry and firm"), ("wet", "One wet, soft and cracked")]),
