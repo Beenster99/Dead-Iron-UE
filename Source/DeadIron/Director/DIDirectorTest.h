@@ -6,7 +6,8 @@
 //                           (the wedge narrows, the pay drops) and takes it over the air; the host walks out to
 //                           her and she is found; the guest pencils a cross on the map and the host has it; a
 //                           chance encounter is dealt, come upon and taken by stopping by her on foot; the
-//                           director saves and loads the same.
+//                           director saves and loads the same; a rumoured wreck is dealt with its lie done to it,
+//                           surveyed until its range is known, walked up to and found (Docs/Wreck.md).
 //   -DIDirectorTest=guest   joined: does the CB's part with its own hands when asked, and checks it sees each
 //                           step on its own machine.
 //
@@ -48,6 +49,7 @@ private:
 	int32 Stage = 0, GuestDone = 0;
 	bool bFailed = false;
 	int32 FirstPay = 0;
+	int32 WreckDeal = 0;   // (host only: the rumoured wreck's deal)
 	float FirstArea = 0.f;
 	TWeakObjectPtr<APawn> Guest;
 	void Next()

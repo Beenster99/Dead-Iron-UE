@@ -302,6 +302,9 @@ public:
 	ERefusal CanTakeOff(const std::string& Id, bool bCrane = false, std::vector<std::string>* Blocking = nullptr) const;
 	// Takes it off: her place empty, its bolts' record gone. None if it came off.
 	ERefusal TakeOff(const std::string& Id, bool bCrane = false);
+	// A wreck that has come apart (Sim/Wreck, Docs/Wreck.md): the part off her whatever holds it, as if
+	// someone had had it off years ago. False if it was off already or she has no such place.
+	bool Strip(const std::string& Id);
 	// Whether a loose part of FromKind for place Id goes on her now (her place empty, reachable, what it
 	// hangs on there, a wheel's corner jacked).
 	ERefusal CanFit(const std::string& FromKind, const std::string& Id, std::vector<std::string>* Blocking = nullptr) const;

@@ -48,6 +48,18 @@ private:
 // A seed from a seed and a number (a deal's own luck from the game's seed and the deal's number).
 uint32_t Mix(uint32_t Seed, uint32_t N);
 
+// How a wreck lies where it's dealt (a type's "lies", Docs/Wreck.md): in a barn, in the trees, half buried,
+// in sections, burnt out or flooded. Only at its spots (and, with Setting, where the caller's setting is that:
+// "trees"); a Condition other than the type's for her engine and systems (a flooded one's "drowned").
+struct LieRule
+{
+	std::string Lie;
+	std::vector<Spot> Spots;
+	std::string Setting;
+	double Weight = 1;
+	std::string Condition;
+};
+
 // How a contract type is dealt (Data/Director/director.json "types").
 struct TypeRule
 {
@@ -60,6 +72,7 @@ struct TypeRule
 	std::string Job;                  // a recovery job she is: "", "bogged", "edge", "hill"
 	std::vector<std::string> Kinds;   // what she is (vehicle kinds); one is dealt
 	std::vector<std::string> Goals;   // what must be true of her: running, upright, stopped, at, home, found
+	std::vector<LieRule> Lies;        // a wreck's: how she may lie (one that fits her place is dealt)
 };
 
 struct DealTuning
@@ -94,6 +107,10 @@ struct Deal
 	Source From = Source::Board;
 	int Site = -1;           // into the pool
 	std::string Kind, Condition, Job;
+	std::string Lie;         // a wreck's lie (LieRule), "" for any other
+	// Where the call-in's wedge is from: the yard, or the cab it was taken in out on the estate (HeardFrom).
+	bool bHeardAway = false;
+	double FromX = 0, FromZ = 0;
 	double Dealt = 0;        // seconds of play
 	uint32_t Luck = 0;       // its own stream's seed
 	int Contract = 0;        // the contract's id once posted (a chance deal waits to be come upon)
@@ -121,6 +138,10 @@ public:
 	std::vector<int> Stale(double Now, const std::vector<Point>& Players) const;
 
 	void Posted(int N, int ContractId);
+	// A call-in taken in a cab out on the estate: its wedges are given from there from now on.
+	void HeardFrom(int N, Point At);
+	// Where a deal's call-in wedges are from (the yard, or where it was taken).
+	Point FromOf(const Deal& D) const { return D.bHeardAway ? Point{D.FromX, D.FromZ} : YardAt; }
 	// Its contract is over (done, expired, lost, withdrawn), or a chance deal went unseen.
 	void Ended(int N, double Now);
 

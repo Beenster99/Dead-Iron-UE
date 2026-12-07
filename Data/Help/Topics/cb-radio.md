@@ -36,7 +36,9 @@ A caller says what's wrong (in their words: they may be wrong about it) and roug
 | **Take a bearing** | Only from a cab (with the trucks' CB sets bought) out away from the yard: a line on her signal from where you are. Take two from different places and she is where they cross |
 | **We'll come (take it)** | Answer them and take the job for the team |
 
-Once anyone on the team comes within about 35 m of her, she's **found**, and the map marks her with a red ring.
+The job's line gives the **bearing** in degrees and the **distance**: "Bearing 315 (north-west), about a mile from the yard". If you take a job from a cab out on the estate, the caller gives it again **from where you are** (the bearing and distance from your truck, not the yard), and any call back after that is from there too.
+
+Once anyone on the team comes within about 35 m of her, she's **found**, and the map marks her with a red ring. Rumoured wrecks are harder: see [[wrecks]].
 
 ## Ordering parts
 

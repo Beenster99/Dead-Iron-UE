@@ -17,6 +17,7 @@
 #include "Vehicle/DITruck.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
+#include "Wreck/DISurveyHands.h"
 #include "Diagnosis/Recorder.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -118,6 +119,30 @@ void UDIDiagnosisHands::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 		if (Dist >= BoardD || Dist < 1.f || FVector::DotProduct(To / Dist, Dir) < 0.82f) continue;
 		BoardD = Dist;
 		Board = A.Get();
+	}
+	// With the clipboard, one of a wreck's parts looked at up close is surveyed (Docs/Wreck.md "Surveying"):
+	// looked at anywhere else by her, the clipboard opens her card as below.
+	if (!Board.IsValid() && bClip)
+	{
+		ADITruck* SurveyTruck = nullptr;
+		FName SurveyPart;
+		float SurveyDist = 0.f;
+		UDISurveyHands* SH = UDISurveyHands::Of(GetOwner());
+		if (SH && UDISurveyHands::Aimed(Me, PC, SurveyTruck, SurveyPart, SurveyDist))
+		{
+			if (K)
+			{
+				K->ClaimAim(SurveyDist, UDISurveyHands::Claim);
+				if (K->ClaimedBy() != UDISurveyHands::Claim) return;
+				K->SetPrompt(FString::Printf(TEXT("%s: survey %s"), *FDIPrompts::Key(EDIKey::Work), *UDISurveyHands::PartName(SurveyTruck, SurveyPart)));
+			}
+			if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+			{
+				if (K) K->TakeWorkPress(UDISurveyHands::Claim);
+				SH->Survey(SurveyTruck, SurveyPart);
+			}
+			return;
+		}
 	}
 	// Or, with the clipboard, the truck you stand by.
 	if (!Board.IsValid() && bClip) Field = D->TruckNear(Me->GetActorLocation(), FieldNear);

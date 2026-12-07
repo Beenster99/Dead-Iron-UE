@@ -1,0 +1,36 @@
+---
+id: wrecks
+title: Rumoured wrecks: finding them and surveying them
+section: The estate
+order: 6
+keys: Left mouse
+keywords: wreck, rumoured wreck, salvage, barn, shed, trees, wood, buried, bog, sunk, sections, pieces, missing, fire, burnt, flood, flooded, silt, survey, surveying, clipboard, value, worth, estimate, grade, do nothing, clean up, repair, rebuild, full restoration, strip, parts, whole
+covers: Docs/Wreck.md
+---
+Now and then someone on the CB knows of an old **wreck** lying out on the estate ([[cb-radio]]). It's the team's for the finding: find it, survey it, and take what's worth taking.
+
+## Finding it
+
+The call gives a **bearing and distance** from the yard (or from your cab, if you took the job out on the estate). Wrecks are harder to find than trucks in trouble, and each way one lies makes getting it out a job of its own:
+
+| How it lies | Finding it | Getting it out |
+|---|---|---|
+| **In an old shed** | Hidden under the roof: you only find it by walking in (about 9 m) | It comes out of the open front only: the walls are solid. Winch it out nose first |
+| **In the trees** | Only seen from close to (about 20 m) | Tight turns, but trees all round to winch from |
+| **Half buried** | About 30 m | Sunk to its axles in soft ground: dig it out, then winch. Rolling it out brings it up |
+| **In pieces** | About 35 m | Some parts lie round about (carry them home or leave them), some are gone altogether |
+| **Burnt out** | About 35 m | Every part rusty and black, the glass, rubber and canvas gone |
+| **Flooded** | About 30 m | Silted up and rusty low down, and its engine full of water |
+
+## Surveying it
+
+Take the **clipboard** from its hook beside the fault-finding board and go up to the wreck. Look at one of its parts up close and the prompt says **survey** it: **left click**. The surveyor's note says how the part is, from **Do nothing** (sound as it is) through Clean up, Repair and Rebuild to **Full restoration** (past saving as it is), and what it's worth in that state, low to high.
+
+Each part surveyed narrows the range for the **whole wreck**: parts not yet looked at count as anything from scrap to sound. Once about a third of its parts are surveyed it says whether to **take it home whole** or **strip it** for its best parts (the ones a person can carry), and the job is done. The CB's job list shows the survey so far.
+
+Only the bigger parts count (5 kg or more), so you don't have to look at every washer. Looked at anywhere but a part, the clipboard still opens the truck's job card ([[diagnose]]).
+
+## Good to know
+
+- Once its job is done the wreck stays where it lay while you fetch the kit to take it home or strip it. Moved away from where it lay, it's yours for good; left there, it goes an hour or so later.
+- A truck bought as a **wreck** from the parts book can be surveyed the same way.

@@ -619,6 +619,16 @@ ERefusal Teardown::TakeOff(const std::string& Id, bool bCrane)
 	return ERefusal::None;
 }
 
+bool Teardown::Strip(const std::string& Id)
+{
+	if (!Reg || !Reg->Find(Id) || IsGone(Id)) return false;
+	Gone.push_back(Id);
+	Unbolted.erase(Id);
+	Slack.erase(Id);
+	Opened.erase(Id);
+	return true;
+}
+
 ERefusal Teardown::CanFit(const std::string& FromKind, const std::string& Id, std::vector<std::string>* Blocking) const
 {
 	const Place* P = Reg ? Reg->Find(Id) : nullptr;

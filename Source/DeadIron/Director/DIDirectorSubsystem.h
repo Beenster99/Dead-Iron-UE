@@ -171,6 +171,12 @@ private:
 	void HearFirst(const DeadIronDirector::Deal& D);
 	void Publish();
 	FString PlaceName(const DeadIronDirector::Site& S) const;
+	// The call-in as heard from where it was taken (the yard, or a cab out on the estate: Director::FromOf).
+	DeadIronRadio::Call FirstCall(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S) const;
+	// How near someone must come to find her (a wreck's lie: Wreck/DIWreckSubsystem).
+	double FoundFor(const DeadIronDirector::Deal& D) const;
+	// From her place to the nearest point of its way (sim, a unit vector): a barn's open front faces it.
+	void WayOut(const DeadIronDirector::Site& S, double& OutX, double& OutZ) const;
 	FDIRadioCall ToRep(const DeadIronDirector::Deal& D, const DeadIronRadio::Call& C, int32 Contract) const;
 	APawn* NearestOnFoot(const FVector& At, float Within) const;
 	void Players(std::vector<DeadIronDirector::Point>& Out) const;

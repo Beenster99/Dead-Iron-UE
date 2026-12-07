@@ -55,6 +55,7 @@ struct FDIRadioJob
 	UPROPERTY() int32 CallBacks = 0;
 	UPROPERTY() int32 Bearings = 0;
 	UPROPERTY() int32 Pay = 0;
+	UPROPERTY() FString Survey;        // a wreck's survey so far ("12/48 surveyed, 600 to 1,900 pounds"), "" for none
 };
 
 USTRUCT()
