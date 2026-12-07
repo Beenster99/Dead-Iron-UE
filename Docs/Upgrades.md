@@ -30,7 +30,7 @@ On sale now (stage C0), with what each does in the game:
 | Battery charger | £200 | Workbench | A charger on the bench and a charged pair by it; its clamps and switch charge a flat pair (Docs/Fix.md) |
 | Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
 | Axle stands and engine stand | £150 | | All four axle stands and the engine stand (none stand in a new shed): a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
-| Creepers | £60 | | Two mechanic's creepers (`creeper`, Tools/upgrades/make_upgrade_models.py), tagged in `layout_upgrades.json`: carried as shed equipment (`Data/Gear/gear.json`) and lain on (`Lie/DICreeper`, Docs/Lie.md). Like the press and the lights, it has no tap, boost or use: it works in its own area |
+| Creepers | £60 | | Two mechanic's creepers (`creeper`, Tools/upgrades/blender_kit_models.py), tagged in `layout_upgrades.json`: carried as shed equipment (`Data/Gear/gear.json`) and lain on (`Lie/DICreeper`, Docs/Lie.md). Like the press and the lights, it has no tap, boost or use: it works in its own area |
 | Bench press | £350 | | The body press (tag `DIBodyPress`); hidden, `UDIRepairSubsystem::IsPress` refuses it |
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The small generator (our own model, `small_generator`; the Poly Haven scan before it was a static part): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md). The welder's arc trips it |
@@ -94,6 +94,20 @@ pump, the battery charger, the trolley jack, the timber stack, the weather glass
 are built like the shed's own models, real sizes with slots named by torque-shed's material keys, so
 `Tools/shed/ue_shed.py` gives them the same scanned surfaces as every other prop; the generator proves
 no two faces z-fight, and CI checks the committed models are what it makes.
+
+The workshop kit (7 Dec 2026, after the person's reference pictures) is modelled in Blender instead:
+`Tools/upgrades/blender_kit_models.py` (helpers in `blender_kit.py`: bevelled boxes, plates with holes,
+turned and swept shapes) builds the creeper, the modular workbench (drawer cabinets, pegboard, wall
+cabinets), the battery charger, the heavy lift jack, the air compressor (`air_compressor`, now the shed's
+compressor prop), the air impact wrench, and the parts washer (as placed, lid open; and `parts_washer_tank`
++ `parts_washer_lid`, its origin on the hinge, for an opening lid). Run it with pip `bpy` 5.3 in a
+Python 3.13 venv; `--preview` renders `Saved/KitPreviews/<id>.png`. It writes the same meshkit glbs
+(same frame, slots and UVs, so nothing changes in the import) and `Data/Upgrades/Models/kit_points.json`:
+each model's named points in cm (prop frame) for the gameplay still to come: the compressor's Switch,
+CouplerA/B and Plug, the wrench's Grip, Drive and Inlet (the hose's end), the washer's Tray, Switch and
+Hinge, the charger's points (as `Charger/DIBatteryCharger.cpp` has them). CI can't run bpy, so
+`make_upgrade_models.py --check` checks these as committed (there, materials.json slots, no z-fighting).
+Sizes the game uses were kept: FCreeper, the charger's points, the bench's 0.90 m top and back.
 
 ## Code
 

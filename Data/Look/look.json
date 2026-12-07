@@ -413,6 +413,10 @@
    "name": "Compressor",
    "about": "Compressed air for the workshop's tools"
   },
+  "prop:air_compressor": {
+   "name": "Compressor",
+   "about": "Compressed air for the workshop's tools"
+  },
   "prop:old_tyre": {
    "name": "Old tyre",
    "about": "A worn-out tyre"
