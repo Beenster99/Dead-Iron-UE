@@ -1332,6 +1332,14 @@ CARRIED_WHY = ("Running gear and engine pieces carried over unchanged from Dead 
 
 
 BUILT_ALL = set()   # every part id a full run built (empty on an --only run)
+BUILT = []          # the part ids the builders modelled anew
+REFINE_WHY = ("The person, 2 Dec 2026 17:49: \"more circular (not with edges)\": Dead Iron's mesh refined (kit_refine.py), "
+              "its round pieces turned truly round and its plates chamfered; nothing moves.")
+
+
+def refine_ids(built):
+    skip = built | {"fixed", "fixtures", "engine", "engineDiesel"}
+    return [p["id"] for p in T.v["parts"] if p.get("file") and p["id"] not in skip]
 
 
 def write_changes():
@@ -1346,6 +1354,8 @@ def write_changes():
         for pid in list(ADDED):
             if BUILT_ALL and pid not in BUILT_ALL:
                 del ADDED[pid]
+    for pid in refine_ids(set(BUILT)):
+        ALLOW.setdefault(pid, (BO, REFINE_WHY))
     ch = {"kind": "carrier",
           "allow": [{"part": pid, "fields": f, "why": w} for pid, (f, w) in sorted(ALLOW.items())],
           "addSurfaces": [{"part": pid, "tag": t, "why": DETAIL} for pid in sorted(ADDED) for t in sorted(ADDED[pid])],
@@ -1398,6 +1408,7 @@ def main():
     objs = {}
     for b in builders:
         for P in b():
+            BUILT.append(P.id)
             if only and P.id not in only:
                 continue
             objs[P.id] = P.build()
@@ -1408,6 +1419,19 @@ def main():
         objs["fixed"] = kv.join([fx, ex])
     if not only or "fixtures" in only:
         objs["fixtures"] = carry_fixtures()
+    # Every other part (running gear, engine parts, the add-ons not modelled anew): Dead Iron's mesh refined, its
+    # round pieces turned truly round and its plates chamfered (kit_refine.py). Nothing moves.
+    import kit_refine as kf
+    tally = {}
+    for pid in refine_ids(set(BUILT)):
+        if only and pid not in only and "refine" not in only:
+            continue
+        P = T.part(pid)
+        kf.refine(P, os.path.join(T.old_dir, T.parts[pid]["file"]), tally)
+        if P.pieces:
+            objs[pid] = P.build()
+    if tally:
+        print("refined: %s" % tally)
     T.write(objs)
     write_changes()
     finish()
