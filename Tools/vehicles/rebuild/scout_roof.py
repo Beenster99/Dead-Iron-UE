@@ -76,14 +76,27 @@ DETAIL = {
 }
 
 
+# Upgrades rebuilt in Blender with the shared kit (blender/scout.py build_upgrades, kit_upgrades.py): made there
+# (on the new roof where they stand on it), not moved here; their extra surface tags and why their box changed.
+DETAIL_WORDS = ("The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable "
+                "difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar "
+                "for strapping onto, winch with rolled up cable, chrome edges, headlight lenses).")
+BLENDER_UPGRADES = {
+    "upg_roofRack": ["raw_steel", "rubber"],
+    "upg_roofLampBar": ["chrome", "rubber"],
+    "upg_winchElectric": [], "upg_winchUprated": [], "upg_cableLong": [], "upg_ropeSynthetic": [],
+    "upg_capstan": [], "upg_spotLamps": ["chrome"], "upg_floodLamps": ["chrome"], "upg_workLamps": ["chrome"],
+    "upg_rearWinch": [], "upg_oilCooler": [],
+}
+
+
 # Not yet right, and said so: pieces that hung in the air on the old Scout too (the lock's floatingBefore) and
 # are carried over unchanged in this first round, the chassis, running gear, engine bay and upgrades being the
 # next round's. Each must come off this list as its part is rebuilt (Docs/ScoutRebuild.md "Round 2").
 ROUND2 = ("Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too "
           "(the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md.")
 FLOATING = [
-    {"parts": ["upg_cableLong", "upg_ropeSynthetic", "upg_winchElectric", "upg_winchUprated", "upg_capstan", "upg_oilCooler",
-               "upg_floodLamps", "upg_workLamps", "upg_rearWinch", "upg_rollCage"], "why": "Upgrades with no bracket to the truck. " + ROUND2},
+    {"parts": ["upg_rollCage"], "why": "Upgrades with no bracket to the truck. " + ROUND2},
 ]
 
 
@@ -143,6 +156,11 @@ def make():
         if not p.get("upgrade") and not pid.startswith("upg_"):
             continue
         path = os.path.join(OLD, p["file"])
+        if pid in BLENDER_UPGRADES:
+            allow.append({"part": pid, "fields": ["bounds", "outline"],
+                          "why": DETAIL_WORDS + " Rebuilt with the shared kit, standing on what it bolts to" +
+                          (" (and down on the new roof)." if lo >= ON_ROOF else ".")})
+            continue
         if lo >= ON_ROOF:
             down = round(lo - ROOF_TOP, 4)
             roof_drop = down if roof_drop is None else min(roof_drop, down)
@@ -162,7 +180,8 @@ def make():
     pts["source"] = "Tools/vehicles/rebuild/scout_roof.py, from Data/Vehicles/scout/points.json (Tools/vehicle_upgrades/upgrades.py)"
     out["points.json"] = (json.dumps(pts, indent=1) + "\n").encode()
     allow.append({"part": "_truck", "fields": ["points", "outline"], "why": ROOF_WORDS + " The roof's fitting point is on the new roof's top."})
-    out["changes.json"] = (json.dumps({"kind": "scout", "allow": allow, "floating": FLOATING}, indent=1) + "\n").encode()
+    adds = [{"part": pid, "tag": t, "why": DETAIL_WORDS} for pid, ts in BLENDER_UPGRADES.items() for t in ts]
+    out["changes.json"] = (json.dumps({"kind": "scout", "allow": allow, "addSurfaces": adds, "floating": FLOATING}, indent=1) + "\n").encode()
     return out
 
 
