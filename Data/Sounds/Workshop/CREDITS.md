@@ -60,3 +60,20 @@ spin-A, pump-C and clink-A recordings by Tools/washer/make_washer_sounds.py:
 | pour_glug_0.wav .. pour_glug_3.wav | a can glugging as it pours into a filler: generated with ElevenLabs sound effects, soundscape sample pack 1, cut into gulps |
 | cab_door_open_0/1.wav, cab_door_shut_0/1.wav | a cab door's latch and creak as it opens, its slam as it shuts: generated with ElevenLabs sound effects (paid plan, commercial use), 2 Dec 2026, trimmed |
 | bonnet_open_0.wav, bonnet_shut_0/1.wav | a bonnet's or lid's catch and creak up, its clang down: generated with ElevenLabs sound effects, 2 Dec 2026, trimmed |
+
+## The generators (gen_*.wav)
+
+The small and field generators' sounds (Lights/ADIWorkPower, Docs/Lights.md "Power"): made with ElevenLabs'
+sound effects on the project's own account (7 Dec 2026), from the prompts in Tools/lights/make_generator_sounds.py,
+then levelled by it. The raw takes are kept in the project's files (soundscape/generators/raw).
+
+| File | For |
+|---|---|
+| gen_small_run_0.wav | the small generator running (loops) |
+| gen_field_run_0.wav | the field generator running (loops) |
+| gen_rattle_0.wav | its frame rattling over the engine, louder under load (loops) |
+| gen_crank_0.wav | the electric starter turning it over |
+| gen_catch_0.wav | it catches and runs |
+| gen_nocatch_0.wav | it turns over and doesn't catch |
+| gen_stop_0.wav | switched off (or ran dry, cut out, tripped): it runs down |
+| gen_switch_0.wav | its engine switch turned |

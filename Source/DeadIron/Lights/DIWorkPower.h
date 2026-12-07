@@ -10,8 +10,13 @@
 // upgrade) and field_generator prop (the "field_generator" upgrade), our own models (Tools/upgrades/
 // make_upgrade_models.py), hidden till bought, carried about as any shed equipment (Gear/): out to the field
 // on a truck's bed. Each kind has its own rating and tank (lights.json "power"): the welder (Weld/ADIWelder)
-// plugs in as the lights do, and its arc trips the small one. Interact (E, the pad's A) at it starts or stops it; left mouse held with a jerry can in your hands
-// pours diesel into it. It burns its tank faster the more it powers and stops when it runs dry.
+// plugs in as the lights do, and its arc trips the small one. They work as real ones (the person, 2026-12-03: "they need
+// oil and petrol. They have a power button and an electric starter button. They tend to vibrate when they are
+// running, sometimes don't like to start first time. They have a couple of plugs on them"): left mouse on its
+// engine switch turns it on or off, on its start button turns it over (it may not catch: more often cold);
+// left mouse held with a can of petrol or engine oil in your hands fills its tank or its sump. Its controls and
+// outlets are points on its model (lights.json "power" points). It burns its tank faster the more it powers,
+// stops when it runs dry or its oil falls under the low-oil cut-out, and shakes on its feet while it runs.
 //
 // The host keeps each generator's state here (by its actor's name, as Gear does), gives each light its power
 // from where its plug is (Sim/Lights/Power.h Feed: a plug further than its lead reaches is pulled out), and
@@ -49,11 +54,45 @@ struct FDIGenerator
 	float Starting = 0.f;
 	UPROPERTY()
 	float FuelL = 0.f;
+	// Its sump (litres), its engine switch, how warm it is (0 cold to 1) and the starts that didn't catch since it last ran.
+	UPROPERTY()
+	float OilL = 0.f;
+	UPROPERTY()
+	bool bSwitchOn = false;
+	UPROPERTY()
+	float Warm = 0.f;
+	UPROPERTY()
+	uint8 Tries = 0;
+	// What it last did, for every machine's one-shot sounds: Beat counts up each time, BeatWhat says what
+	// (EDIGenBeat).
+	UPROPERTY()
+	uint8 Beat = 0;
+	UPROPERTY()
+	uint8 BeatWhat = 0;
 	// What it powers now (W) and how many lights are plugged into it.
 	UPROPERTY()
 	float LoadW = 0.f;
 	UPROPERTY()
 	uint8 Plugged = 0;
+};
+
+// What a generator last did (FDIGenerator::BeatWhat).
+enum class EDIGenBeat : uint8
+{
+	Caught = 0,     // the starter turned it over and it caught: it runs
+	NoCatch = 1,    // it turned over and didn't catch
+	Stopped = 2,    // switched off, ran dry, cut out or tripped: it runs down
+	Switch = 3,     // its engine switch was turned
+};
+
+// A control on a generator's model (lights.json "power" points).
+enum class EDIGenPart : uint8
+{
+	None,
+	Switch,
+	Start,
+	Fuel,
+	Oil,
 };
 
 UCLASS(NotPlaceable)
@@ -101,8 +140,15 @@ public:
 	// The socket looked at along Eye + Dir within Reach (-1: none), and how far.
 	int32 SocketLookedAt(const FVector& Eye, const FVector& Dir, float Reach, float& Dist) const;
 	UStaticMeshComponent* SocketMesh(int32 S) const;
-	// Where outlet Outlet on a generator is, and how a plug in it is turned (on its side, pins in).
+	// Where outlet Outlet on a generator is, and how a plug in it is turned (its face, pins in).
 	bool GenOutlet(const AActor* Gen, int32 Outlet, FVector& At, FRotator& Rot) const;
+	// How many outlets it has (its kind's).
+	static int32 OutletsOf(const AActor* Gen);
+	// Whether it has its controls on its model (not a trailer fit-out's generator, an invisible box).
+	static bool HasPoints(const AActor* Gen);
+	// Where one of its controls is (world), and which one is looked at along Eye + Dir (None: its body).
+	static bool PartAt(const AActor* Gen, EDIGenPart Part, FVector& At);
+	static EDIGenPart PartLookedAt(const AActor* Gen, const FVector& Eye, const FVector& Dir);
 	// Host: whether L's plug can go into wall socket S (Gen null) or Gen, and into which outlet; false and why if not.
 	bool CanPlug(const ADIWorkLight* L, int32 S, const AActor* Gen, int32& Outlet, FString& Why) const;
 	// The same for anything with a 3-pin lead: a work light, a welder (Weld/ADIWelder) or a pressure washer (Washer/ADIPressureWasher).
@@ -117,13 +163,19 @@ public:
 	FString Describe(const AActor* Gen) const;
 
 	// Host.
-	// Interact at it: start it (it is pulled over for a moment, then runs) or stop it. Say: what to tell them.
-	bool HostToggle(AActor* Gen, FString& Say);
-	// A jerry can's diesel poured in for Dt seconds; returns the litres moved. Say: when it's full or the can's empty.
+	// Its engine switch turned (on or off: off, a running one stops). Say: what to tell them.
+	bool HostSwitch(AActor* Gen, FString& Say);
+	// Its start button pressed: the starter turns it over for a moment and it catches, or doesn't. Say: what to tell them.
+	bool HostStart(AActor* Gen, FString& Say);
+	// Both at once: a running one switched off, a stopped one switched on and started (a trailer fit-out's
+	// generator, which has no model of its own to press, and the tests). bSure: it catches first time (the tests).
+	bool HostToggle(AActor* Gen, FString& Say, bool bSure = true);
+	// A can poured in for Dt seconds: petrol into its tank, engine oil into its sump (diesel refused); returns the
+	// litres moved. Say: when it's full, the can's empty or it's the wrong stuff.
 	float HostPour(AActor* Gen, ADIKitItem* Can, float Dt, FString& Say);
-	// The tests and a loaded game: its tank and whether it runs, set.
-	void HostSet(AActor* Gen, float FuelL, bool bRunning);
-	// The save (one line a generator: "<actor> <litres> <running>").
+	// The tests and a loaded game: its tank and whether it runs, set (OilL < 0: its sump full; its switch on if it runs).
+	void HostSet(AActor* Gen, float FuelL, bool bRunning, float OilL = -1.f);
+	// The save (one line a generator: "gen <actor> <litres> <running> <oil> <switch on>"; older lines without oil load full).
 	FString SaveText() const;
 	void HostLoad(const FString& Text);
 
@@ -140,9 +192,24 @@ private:
 	mutable double FoundAt = -1.0;
 	static constexpr double FindEvery = 5.0;
 	FString PendingLoad;
-	// (Every machine) each generator's engine, by its actor's name.
+	// (Every machine) each generator's sound layers, by its actor's name: its engine (Engines), the starter
+	// (Pulls), its frame's rattle (Rattles); its one-shots follow its Beat (BeatsHeard).
 	TMap<FName, TWeakObjectPtr<UAudioComponent>> Engines;
 	TMap<FName, TWeakObjectPtr<UAudioComponent>> Pulls;
+	TMap<FName, TWeakObjectPtr<UAudioComponent>> Rattles;
+	TMap<FName, uint8> BeatsHeard;
+	// (Every machine) how it sits shaking on its feet: the offset it was last given, and the load it last
+	// carried (a sudden load bogs it down a moment: Bog).
+	struct FShake
+	{
+		FVector Off = FVector::ZeroVector;
+		FRotator Turn = FRotator::ZeroRotator;
+		float LastLoad = 0.f;
+		float Bog = 0.f;
+	};
+	TMap<FName, FShake> Shakes;
+	// (Host) the generators the tests want to catch first time.
+	TSet<FName> SureStart;
 
 	// This level's shed walls, carried to a baked map's yard (read once), its floor found by a trace.
 	mutable DeadIronLights::ShedBox* ShedNow = nullptr;
@@ -160,6 +227,8 @@ private:
 	FDIGenerator& HostGen(const AActor* Gen);
 	const DeadIronLights::ShedBox* Shed() const;
 	void HostStep(float Dt);
-	void Sounds();
+	void Sounds(float Dt);
+	void Shake(AActor* Gen, const FDIGenerator* G, float Dt);
+	void HostBeat(FDIGenerator& G, EDIGenBeat What);
 	void Tell(const AActor* Gen, const FString& Say) const;
 };

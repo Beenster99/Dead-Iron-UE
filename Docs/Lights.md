@@ -65,10 +65,10 @@ The plug is in one of four places (`DeadIronLights::EPlugAt`, replicated on the 
 - **in a wall socket**: double switched sockets (`SM_DIWallSocket`, `socketOutlets` 2) on the shed's walls,
   `spots.json`'s `sockets` (four in the yard shed: two on the back wall, one on each side), carried to each
   level by `make_spots.py` into `placed.json`; mains power;
-- **in the generator**: one of its `outlets` (4), on its side; power while it runs.
+- **in the generator**: one of its `outlets` (2 on the small one, 4 on the field one), on its panel; power while it runs.
   A box trailer's workshop fit-out has its own generator (`ADIFitGenerator`, tagged `DIGenerator`, known by
   its replicated Key through `ADIWorkPower::KeyOf`); it works the same, its tank starting empty
-  (Docs/VehicleUpgrades.md, V5 part C).
+  and its oil in (Docs/VehicleUpgrades.md, V5 part C).
 
 A light **switches only with power** (`ADIWorkLight::HostSwitch` refuses with none, and the player is told
 "no power: plug it in"), and shines only while it has it (`IsLit`). Switched on and then unplugged (or the
@@ -89,29 +89,47 @@ PlugGrab`) takes the look, ahead of the light's own body. Taking a plug is the o
 in (or down). The kit counts your hands busy while you hold one (`PlugBusyName`). The prompt says how much
 of the lead is out.
 
-The small generator is the shed's `small_generator` prop (our own model, `Tools/upgrades/make_upgrade_models.py`;
-the Poly Haven `portable_generator` scan it replaced was only a static part), the **Generator** upgrade
-(`Data/Upgrades/upgrades.json`, £240; tagged in `layout_upgrades.json`, so a new shed doesn't have it until
-it's bought, as the person's empty-shed rule wants). A bigger **field generator** (`field_generator`, 6 kW, a
-20 litre tank, the **Field generator** upgrade, £900) carries the welder too; each generator is a kind of
-`lights.json`'s `power` (the flat numbers are the small one's, `generators` the rest). The welder plugs in as a
-light does, and its arc (3.5 kW) trips the small one (Docs/Weld.md). It is shed equipment (`Data/Gear/gear.json`: carried),
-so it is picked up and put down as everything else (Docs/Gear.md). The numbers are `lights.json`'s
-`power` block: 2,000 W, a 6 litre diesel tank (the jerry cans are diesel), 0.3 litres an hour idling to 0.9
-at its full load, so all three lights (175 W) run about 17 hours on a tank. `Sim/Lights/Power.*` has the
-rules (tested in SimTest `lights_test`).
+The small generator is the shed's `small_generator` prop (our own model, `Tools/upgrades/make_upgrade_models.py`),
+the **Generator** upgrade (`Data/Upgrades/upgrades.json`, £240; tagged in `layout_upgrades.json`, so a new shed
+doesn't have it until it's bought, as the person's empty-shed rule wants). A bigger **field generator**
+(`field_generator`, 6 kW, on two wheels, the **Field generator** upgrade, £900) carries the welder too; each
+generator is a kind of `lights.json`'s `power` (the flat numbers are the small one's, `generators` the rest). The
+welder plugs in as a light does, and its arc (3.5 kW) trips the small one (Docs/Weld.md). It is shed equipment
+(`Data/Gear/gear.json`: carried), so it is picked up and put down as everything else (Docs/Gear.md).
+
+They work as real ones (the person, 2026-12-03: "they need oil and petrol. They have a power button and an
+electric starter button. They tend to vibrate when they are running, sometimes don't like to start first time.
+They have a couple of plugs on them which can be plugged in to"):
+
+- **Petrol and oil.** Petrol (the kit's `petrol` can) goes in its tank, engine oil (`engineOil`) in its sump;
+  diesel is refused. A new one is delivered dry (tank and sump empty, switched off). It burns petrol by its load
+  (small: 0.35 to 1.0 l an hour, a 6 l tank; field: 0.8 to 2.6, 25 l) and a little oil; under `oilMinL` its
+  low-oil cut-out stops it, and it won't turn over until the sump is topped up.
+- **Engine switch and start button.** Points on its model (`power` `points`, which the model generator reads, so
+  they can't drift apart): left mouse on the switch turns it on or off (off stops it); on the start button the
+  starter turns it over for `startSeconds`, and it catches with `catchCold` (cold) to `catchWarm` (warm: run in the
+  last `coolSeconds`) chance, plus `catchTry` for each try before that didn't, so it always goes in a few. Dry, it
+  turns over and never catches.
+- **Sockets.** Its 3-pin outlets are on the panel by the switch (two on the small one, four on the field one);
+  a plug goes into the next free one, at its face (`ADIWorkPower::GenOutlet`).
+- **It shakes** on its feet while it runs (`ADIWorkPower::Shake`, every machine, a fraction of a millimetre and a
+  degree, harder while the starter turns it over or a load comes on; what it gave last frame is taken off first,
+  so it never walks), and its engine **bogs** (dips in pitch) for a moment when a load comes on.
+- **Sounds**, in layers (`Data/Sounds/Workshop/gen_*.wav`, `Tools/lights/make_generator_sounds.py`): its engine's
+  run (the small one's and the field one's), the frame's rattle over it, louder under load, the electric starter,
+  and one-shots when it catches, doesn't, runs down and when its switch turns. Before they are imported it plays
+  Dead Iron's engine loop and starter, pitched up.
 
 | At the generator (keyboard, pad) | What |
 |---|---|
-| Interact (E; A tapped) | Start it: it is pulled over (`startSeconds`, the engine's starter sound) and then runs; again, stop it |
-| Left mouse held with a jerry can in hand (A held) | Pour diesel in, `pourLps` a second, until the tank is full or the can is empty |
-| Left mouse (A held), empty hands | Pick it up (the carry hands, Docs/Gear.md) |
+| Left mouse (A) on its engine switch | Turn it on or off |
+| Left mouse (A) on its start button | Turn it over: it catches, or doesn't |
+| Left mouse (A) held with a can of petrol or engine oil in hand | Pour it in, `pourLps` a second, until full or the can is empty |
+| Left mouse (A), empty hands, on its frame | Pick it up (the carry hands, Docs/Gear.md) |
 
-On the pad, A is Work and Interact both: tapped at the generator it starts or stops it, held a third of
-a second it picks it up. It won't start dry; it splutters and stops when the tank runs dry, and trips if
-more is plugged in than it gives; everyone within 12 m is told. While it runs every machine plays Dead
-Iron's engine loop on it, pitched up to a small engine's (heard to about 35 m). Its prompt says how full it
-is and what it powers.
+A trailer fit-out's generator (no model of its own) starts or stops with a left click anywhere on it. Everyone
+within 12 m is told when it catches, doesn't, runs dry, cuts out for low oil or trips. Its prompt says whether
+it's switched on and running, its petrol, whether its oil is OK, and what it powers.
 
 ### Taking them out on a truck
 
@@ -130,8 +148,8 @@ is and what it powers.
 
 Saved with the game (section `worklights`): each light's kind, place, yaw, tilt, whether it's on,
 whether it rides on a truck (put back on her if she is under it) and where its plug is (wall socket and
-outlet, or the generator by name; one in a hand is saved coiled), and each generator's tank and whether
-it runs. Older saves load with the plugs coiled.
+outlet, or the generator by name; one in a hand is saved coiled), and each generator's tank, sump, engine switch and whether
+it runs. Older saves load with the plugs coiled (and older generator lines with their sumps full).
 
 ## How it's built
 

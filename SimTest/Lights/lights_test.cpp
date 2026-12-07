@@ -164,7 +164,7 @@ int main()
 		SIMTEST_CHECK(BurnLph(Field, 0) == Field.IdleLph && BurnLph(Field, Field.RatedW) == Field.FullLph, "it burns by its own numbers");
 	}
 	SIMTEST_CHECK(Tripod->Watts + Under->Watts <= Pw.RatedW, "the generator runs both lights");
-	SIMTEST_CHECK(Pw.Outlets >= 3, "with an outlet for each");
+	SIMTEST_CHECK(Pw.Outlets >= 2 && Pw.Kind(0).Outlets == Pw.Outlets, "with an outlet for each (a couple of plugs on it: the person, 2026-12-03)");
 	SIMTEST_NEAR(BurnLph(Pw, 0), Pw.IdleLph, 1e-9, "idling burns the idle rate");
 	SIMTEST_NEAR(BurnLph(Pw, Pw.RatedW * 4), Pw.FullLph, 1e-9, "never more than the full rate");
 	SIMTEST_CHECK(BurnLph(Pw, 175) > BurnLph(Pw, 0), "more for more load");
@@ -176,7 +176,7 @@ int main()
 	{
 		Generator G;
 		std::string Why;
-		SIMTEST_CHECK(!CanStart(G, &Why) && Why.find("jerry") != std::string::npos, "it won't start dry, and says to fill it from a jerry can");
+		SIMTEST_CHECK(!CanStart(Pw, G, &Why) && Why.find("petrol") != std::string::npos, "it won't start dry, and says to fill it with petrol");
 		const double Moved = Pour(Pw, G, 20.0, 2.0);
 		SIMTEST_NEAR(Moved, Pw.PourLps * 2.0, 1e-9, "pouring: its rate a second");
 		SIMTEST_NEAR(Pour(Pw, G, 0.3, 10.0), 0.3, 1e-9, "no more than the can holds");
@@ -195,6 +195,60 @@ int main()
 		for (int I = 0; I < 200000 && E == EGenEvent::None; ++I) E = Run(Pw, G, 175, 10.0);
 		SIMTEST_CHECK(E == EGenEvent::RanDry && !G.bRunning && G.FuelL <= 0, "it runs dry and stops");
 		SIMTEST_CHECK(Run(Pw, G, 175, 10.0) == EGenEvent::None, "stopped, nothing more happens");
+	}
+	SIMTEST_SECTION("Like a real one: petrol, oil, its switch and starter (the person, 2026-12-03)");
+	SIMTEST_CHECK(Pw.Fuel == "petrol" && Pw.OilKind == "engineOil", "petrol in its tank, engine oil in its sump");
+	for (const GenKind& K : Pw.Kinds)
+	{
+		const std::string N = " (" + K.Id + ")";
+		SIMTEST_CHECK(int(K.Points.Outlets.size()) == K.Outlets && K.Outlets >= 2, (std::string("a point on its model for each outlet") + N).c_str());
+		SIMTEST_CHECK(K.Points.Start.Z > 0 && K.Points.Switch.Z > 0 && K.Points.Fuel.Y > K.Points.Start.Y, (std::string("its switch and button on its front, its filler on top") + N).c_str());
+		Generator G;
+		G.Kind = int(&K - &Pw.Kinds[0]);
+		G.OilL = 0;
+		G.FuelL = K.TankL;
+		std::string Why;
+		SIMTEST_CHECK(!CanCrank(Pw, G, &Why) && Why.find("oil") != std::string::npos, (std::string("with no oil it won't turn over: the low-oil light") + N).c_str());
+		SIMTEST_NEAR(PourOil(Pw, G, 5.0, 100.0), K.OilL, 1e-9, (std::string("its sump fills to its own size") + N).c_str());
+		G.bSwitchOn = false;
+		SIMTEST_CHECK(!CanCrank(Pw, G, &Why) && Why.find("switch") != std::string::npos, (std::string("its engine switch off: the button does nothing") + N).c_str());
+		G.bSwitchOn = true;
+		SIMTEST_CHECK(CanStart(Pw, G), (std::string("switched on, oil and petrol in: it can be started") + N).c_str());
+		SIMTEST_NEAR(CatchChance(Pw, G), K.CatchCold, 1e-9, (std::string("cold, it catches at its cold chance") + N).c_str());
+		SIMTEST_CHECK(K.CatchCold < 1.0, (std::string("so it sometimes doesn't start first time") + N).c_str());
+		SIMTEST_CHECK(!Crank(Pw, G, 0.999) && !G.bRunning && G.Tries == 1, (std::string("a turn that doesn't catch: still stopped, one try counted") + N).c_str());
+		SIMTEST_CHECK(CatchChance(Pw, G) > K.CatchCold, (std::string("the next try is likelier") + N).c_str());
+		int Presses = 1;
+		while (!G.bRunning && Presses < 20)
+		{
+			Crank(Pw, G, 0.999);
+			++Presses;
+		}
+		SIMTEST_CHECK(G.bRunning && Presses <= 4, (std::string("it always goes in a few tries") + N).c_str());
+		for (int I = 0; I < 60; ++I) Run(Pw, G, 100, 5.0);
+		SIMTEST_NEAR(G.Warm, 1.0, 1e-9, (std::string("run a few minutes, it is warm") + N).c_str());
+		SIMTEST_CHECK(G.OilL < K.OilL, (std::string("and burns a little oil") + N).c_str());
+		G.bSwitchOn = false;
+		SIMTEST_CHECK(Run(Pw, G, 100, 0.2) == EGenEvent::None && !G.bRunning, (std::string("switched off, it stops") + N).c_str());
+		G.bSwitchOn = true;
+		SIMTEST_CHECK(CatchChance(Pw, G) >= K.CatchWarm - 1e-9, (std::string("warm, it catches at its warm chance") + N).c_str());
+		for (int I = 0; I < 200; ++I) Run(Pw, G, 0, 10.0);
+		SIMTEST_CHECK(G.Warm == 0.0, (std::string("stopped a while, it is cold again") + N).c_str());
+		G.FuelL = 0;
+		SIMTEST_CHECK(CatchChance(Pw, G) == 0.0 && !Crank(Pw, G, 0.0) && G.Tries == 0, (std::string("dry, it turns over but never catches") + N).c_str());
+		G.FuelL = K.TankL;
+		SIMTEST_CHECK(Crank(Pw, G, 0.0), (std::string("and goes again with petrol") + N).c_str());
+		G.OilL = K.OilMinL + 0.0005;
+		EGenEvent E = EGenEvent::None;
+		for (int I = 0; I < 100000 && E == EGenEvent::None; ++I) E = Run(Pw, G, 0, 10.0);
+		SIMTEST_CHECK(E == EGenEvent::LowOil && !G.bRunning, (std::string("its oil burnt under the cut-out's level, it stops") + N).c_str());
+	}
+	{
+		// Each kind's outlets: the field generator has more than the small one.
+		std::vector<Lamp> Three(3, Lamp{6100, 0, 0, 10, true, Plug{EPlugAt::Generator, 0}});
+		Three.back().P = Plug{EPlugAt::Coiled, -1};
+		SIMTEST_CHECK(!CanPlug(Pw, Three, 2, EPlugAt::Generator, 0, 6000, 0, 0, nullptr, Pw.Kind(0).Outlets), "a third plug: the small one's two outlets are in use");
+		SIMTEST_CHECK(CanPlug(Pw, Three, 2, EPlugAt::Generator, 0, 6000, 0, 0, nullptr, Pw.Kind(1).Outlets), "the field generator takes it");
 	}
 	SIMTEST_SECTION("Plugs: wall sockets and the generator's outlets");
 	SIMTEST_CHECK(Pw.SocketOutlets == 2, "a wall socket is a double socket");
