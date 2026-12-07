@@ -6,7 +6,7 @@
 //              its plug coiled, its torch hung on it; the cart carried (picked up and put down, the gear's way)
 //              to beside a ranger
 //   door       her left door rusted through (Holes 0.9) and blasted back to bare metal: its open spots found
-//   small      the small generator carried over, filled from a jerry can and started; the welder's plug taken and
+//   small      the small generator carried over, filled with petrol and engine oil and started; the welder's plug taken and
 //              put into it: power. The torch taken; a run of weld tried: the arc trips the small generator, the
 //              welder has no power, and no run is laid
 //   stick      a steel plate bought (in hand) and stuck over the door's biggest hole: on the door, cut to it (no
@@ -42,6 +42,9 @@ public:
 private:
 	int32 Step = 0;
 	double StepAge = 0.0;
+	// (A door whose last holes no look from outside meets is opened, and the plates go on with it open.)
+	bool bDoorOpening = false;
+	double DoorWaitUntil = 0.0;
 	bool bDone = false, bAll = true;
 	TWeakObjectPtr<ADITruck> Truck;
 	TWeakObjectPtr<ADIWelder> Welder;

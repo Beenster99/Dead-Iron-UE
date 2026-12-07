@@ -10,6 +10,7 @@
   "portable_welding_cart": {"name": "welder", "move": "carry"},
   "pressure_washer": {"name": "pressure washer", "move": "push"},
   "old_military_compressor": {"name": "compressor", "move": "push"},
+  "air_compressor": {"name": "compressor", "move": "push"},
   "small_generator": {"name": "small generator", "move": "carry"},
   "field_generator": {"name": "field generator", "move": "carry"},
   "propane_tank": {"name": "gas bottle", "move": "carry"},
@@ -20,6 +21,9 @@
   "Barrel_01": {"name": "oil drum", "move": "push"},
   "Barrel_02": {"name": "oil drum", "move": "push"},
   "barrel_03": {"name": "oil drum", "move": "push"},
-  "ladder_sectioned_01": {"name": "ladder", "move": "carry"}
+  "ladder_sectioned_01": {"name": "ladder", "move": "carry"},
+  "parts_washer": {"name": "parts washer", "move": "push"},
+  "fuel_tank": {"name": "diesel bund", "move": "push"},
+  "petrol_bund": {"name": "petrol bund", "move": "push"}
  }
 }

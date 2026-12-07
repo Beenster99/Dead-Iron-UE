@@ -20,7 +20,7 @@ Look at the thing with empty hands (press **1** to put a tool away). The line ab
 | **Mouse wheel** while pushing | Push it further out or bring it nearer |
 | **Left mouse** or **G** while pushing | Let go of it |
 
-Carried: axle stands, the creepers (click the frame to take one; a click on the pad lies you on it: [[lying-down]]), the bench press, the small and field generators, the welder ([[welding]]), the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the compressor, the pressure washer, the oil drums and the work lights ([[work-lights]]).
+Carried: axle stands, the creepers (click the frame to take one; a click on the pad lies you on it: [[lying-down]]), the bench press, the small and field generators, the welder ([[welding]]), the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the compressor, the pressure washer, the oil drum, the parts washer, the diesel and petrol bunds and the work lights ([[work-lights]]). Racks, the bench and the buildings (the fourth wall, the lean-to, the sheds) stay put.
 
 ## Putting down
 

@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, impact wrench, welder, parts washer, wash, racking, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, clock, time, date, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, wash bay, hose, pressure washer
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, clock, time, date, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, radio, music, stations, SomaFM, forecast, store shed, test plate shed, test panel, straps, tree strap, kinetic rope, shovel, petrol, bund, aerial, CB, direction finding, loop, wall map, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, wash bay, hose, pressure washer
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -29,30 +29,33 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Creepers** | £60 | Two padded boards on castors to lie on and roll about under a truck ([[lying-down]]) |
 | **Bench press** | £350 | The 30 ton press that straightens bent parts off the truck ([[dent-and-bend-repair]]) |
 | **Work lights** | £160 | Two portable lights for working late: a tall folding tripod and a low one for underneath ([[work-lights]]) |
-| **Generator** | £240 | A small 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]). Too small for the welder |
-| **Field generator** | £900 | A 6 kW diesel set on two wheels: big enough for the welder and the work lights out on a job ([[welding]]) |
+| **Generator** | £240 | A small 2 kW petrol generator in a tube frame, with two sockets, an engine switch and an electric start, to carry out with the work lights and plug them into in the field at night ([[work-lights]]). Comes dry: it needs petrol and engine oil. Too small for the welder |
+| **Field generator** | £900 | A 6 kW petrol set on two wheels with four sockets and an electric start: big enough for the welder and the work lights out on a job ([[welding]]). Comes dry: it needs petrol and engine oil |
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
-| **Shelving** | £160 | Empty steel racks along the walls to put your own things on ([[carrying]]); deliveries go on them when the delivery shelves are full ([[shop]]). A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
-| **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |
+| **Shelving grade 1** | £160 | Empty steel racks along the west and back walls to put your own things on ([[carrying]]); deliveries go on them when the delivery shelves are full ([[shop]]) |
+| **Shelving grade 2** | £220 | Two narrow racks by the fault board and two along the east wall (needs grade 1) |
+| **Shelving grade 3** | £400 | Pallet racking by the front, three decks deep, for stripped parts and deliveries (needs grade 2) |
+| **Straps and ropes** | £180 | A recovery rack on the west wall with a tree strap and block, a kinetic rope and a shovel always to hand under it ([[recovery-kit]]) |
+| **Store shed** | £900 | A walk-in timber shed in the yard by the west wall: the planks, the strap, the rope and the shovel are laid in there instead, ready to load on a truck |
+| **Test plate shed** | £250 | A little steel shed on the west wall outside with a bench: a steel plate to try the welder on, and a rusty scrap wing to try the blaster, primer and paint on. Take them and others are laid |
+| **Oil drum** | £140 | One drum of engine oil on the back wall, a can of oil always to hand on it |
 | **Roof gutters and water butt** | £120 | A gutter on the roof's front edge and a downpipe to a water butt against the west wall, round the corner from the front; a can of water always under its tap |
-| **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |
+| **Diesel bund and hand pump** | £450 | A bunded diesel tank outside under the east eaves; a full jerry can always stands on the ground beside it. Push the bund wherever you like ([[carrying]]) |
+| **Petrol bund** | £450 | A red bunded petrol locker by the diesel, a full can of petrol always beside it |
 | **Timber stack** | £100 | Planks and blocks stacked outside against the west wall, a plank always to hand on it. Planks stack: put one down on another and it lies on top |
-| **Weather glass and wireless** | £180 | Look at the wireless and click it (or **E**) for the forecast |
+| **Workshop radio** | £180 | A radio on the west wall playing real internet stations (SomaFM). Look at it and press **Left mouse** to switch it on (it reads the forecast first) or off, **E** for the next station. Its volume is **Radio** in Settings, Sound. It needs the internet |
 | **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out twice as much of a dent in the shed (needs the tool board; [[dent-and-bend-repair]]) |
 | **Impact wrench** | £450 | An air gun on a hose reel over the compressor: bolts come out and go in four times as fast in the shed (needs the compressor) |
 | **Welder** | £700 | A welder on its cart, to weld steel plates over rust holes ([[welding]]). Plug it into a wall socket or the field generator (needs the workbench) |
 | **Parts washer** | £350 | Lay dirty parts by it, look at it and click (or **E**): they come out clean, so their rust and paint show and the parts book pays more (needs the workbench) |
-| **Parts racking** | £400 | Pallet racking by the front: three more shelves for stripped parts and deliveries (needs the shelving) |
 | **Fourth wall and doors** | £1500 | The open front closed in with two roller doors that open and close ([[roller-doors]]): bare steel in the shed takes four times as long to flash-rust |
-| **Lean-to** | £2500 | A roof on posts against the east wall: a dry place for another truck, where bare steel rusts four times slower |
-| **Hardstanding** | £1800 | A strip of concrete across the whole front of the shed, 4 m deep and flush with the yard: firm in any weather, it never ruts or bogs |
+| **Lean-to** | £2500 | A tall timber roof on posts against the east wall, 9 m by 5.4 m and high enough to walk and drive under: a dry place for another truck, where bare steel rusts four times slower |
+| **Hardstanding** | £1800 | A strip of concrete across the whole front of the shed, 4 m deep, its edges bevelled into the yard: firm in any weather, it never ruts or bogs, and the ruts there go when it's laid |
 | **Overhead travelling hoist** | £2500 | The hoist on its bridge, which runs the length of the shed, and its remote ([[overhead-hoist]]). Until it is bought the remote's cradle is empty |
 | **Inspection pit** | £3000 | The pit in the truck bay opened up ([[shed]]). Until then it is covered in chequer plate |
 | **Base CB with a tall aerial** | £500 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
-| **Direction-finding loop** | £800 | Call-ins' wedges and the cabs' bearings half as wide (needs the base CB) |
+| **Direction-finding loop** | £800 | A loop aerial on a mast on the shed roof: call-ins' wedges and the cabs' bearings half as wide (needs the base CB) |
 | **Wall map** | £150 | Every job not yet found is plotted on your map in green, where its call-in and bearings agree |
-| **Job blackboard** | £400 | Two more jobs on offer on the noticeboard at once |
-| **Telephone line and bell** | £600 | New jobs come to the noticeboard twice as often |
 | **CB set for each truck** | £300 | A set under every truck's dash: the CB, calling back, ordering by radio and bearings from the cab (needs the base CB). Until then only the shed's set works |
 | **Wash-down bay** | £2500 | A pressure washer by the back wall: plug it in, take its gun and jet the mud off a truck; at 80% clean the rest comes off ([[pressure-washer]]) |
 

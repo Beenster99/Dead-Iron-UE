@@ -27,18 +27,73 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 	Out.SocketOutlets = int(J->Num("socketOutlets", Out.SocketOutlets));
 	Out.PourLps = J->Num("pourLps", Out.PourLps);
 	Out.StartSeconds = J->Num("startSeconds", Out.StartSeconds);
+	Out.Fuel = J->Str("fuel", Out.Fuel);
+	Out.OilKind = J->Str("oilKind", Out.OilKind);
+	Out.WarmSeconds = J->Num("warmSeconds", Out.WarmSeconds);
+	Out.CoolSeconds = J->Num("coolSeconds", Out.CoolSeconds);
 	// The kinds: the small one from the numbers above, then each of "generators".
 	Out.Kinds.clear();
-	Out.Kinds.push_back(GenKind{"small", Out.GeneratorProp, Out.GeneratorName, Out.RatedW, Out.TankL, Out.IdleLph, Out.FullLph});
 	std::string Bad;
+	const auto KindFrom = [&Bad](const DeadIronSim::Json& G, const std::string& Id, GenKind K) {
+		K.Id = Id;
+		K.Prop = G.Str(K.Prop.empty() ? "prop" : "generatorProp", K.Prop);
+		K.Name = G.Str(K.Name.empty() ? "name" : "generatorName", K.Name.empty() ? Id + " generator" : K.Name);
+		K.RatedW = G.Num("ratedW", K.RatedW);
+		K.TankL = G.Num("tankL", K.TankL);
+		K.IdleLph = G.Num("idleLph", K.IdleLph);
+		K.FullLph = G.Num("fullLph", K.FullLph);
+		K.Outlets = int(G.Num("outlets", K.Outlets));
+		K.OilL = G.Num("oilL", K.OilL);
+		K.OilMinL = G.Num("oilMinL", K.OilMinL);
+		K.OilLph = G.Num("oilLph", K.OilLph);
+		K.CatchCold = G.Num("catchCold", K.CatchCold);
+		K.CatchWarm = G.Num("catchWarm", K.CatchWarm);
+		K.CatchTry = G.Num("catchTry", K.CatchTry);
+		if (const DeadIronSim::Json* Pts = G.Get("points"); Pts && Pts->IsObject())
+		{
+			const auto Pt = [](const DeadIronSim::Json* A, GenPoint& To) {
+				if (A && A->IsArray() && A->A.size() == 3) To = GenPoint{A->A[0].N, A->A[1].N, A->A[2].N};
+				return A && A->IsArray() && A->A.size() == 3;
+			};
+			bool bAll = Pt(Pts->Get("switch"), K.Points.Switch) && Pt(Pts->Get("start"), K.Points.Start) && Pt(Pts->Get("fuel"), K.Points.Fuel)
+				&& Pt(Pts->Get("oil"), K.Points.Oil);
+			K.Points.Outlets.clear();
+			if (const DeadIronSim::Json* Os = Pts->Get("outlets"); Os && Os->IsArray())
+				for (const DeadIronSim::Json& O : Os->A)
+				{
+					GenPoint X;
+					bAll = Pt(&O, X) && bAll;
+					K.Points.Outlets.push_back(X);
+				}
+			if (Bad.empty() && (!bAll || int(K.Points.Outlets.size()) != K.Outlets))
+				Bad = "generator " + Id + ": points need switch, start, fuel and oil, and one outlet point for each of its outlets";
+		}
+		if (Bad.empty() && !(K.RatedW > 0 && K.TankL > 0 && K.IdleLph > 0 && K.IdleLph <= K.FullLph))
+			Bad = "generator " + Id + ": ratedW, tankL and burn (0 < idleLph <= fullLph) must be set";
+		if (Bad.empty() && !(K.Outlets >= 1 && K.OilL > 0 && K.OilMinL > 0 && K.OilMinL < K.OilL && K.OilLph >= 0))
+			Bad = "generator " + Id + ": outlets, oilL and oilMinL (0 < oilMinL < oilL) must be set";
+		if (Bad.empty() && !(K.CatchCold > 0 && K.CatchCold <= K.CatchWarm && K.CatchWarm <= 1 && K.CatchTry > 0))
+			Bad = "generator " + Id + ": catch chances out of order (0 < catchCold <= catchWarm <= 1, catchTry > 0)";
+		return K;
+	};
+	{
+		GenKind Small;
+		Small.Prop = Out.GeneratorProp;
+		Small.Name = Out.GeneratorName;
+		Small.Outlets = int(J->Num("outlets", Out.Outlets));
+		Small = KindFrom(*J, "small", Small);
+		Out.Outlets = Small.Outlets;
+		Out.Kinds.push_back(Small);
+	}
 	if (const DeadIronSim::Json* Gs = J->Get("generators"); Gs && Gs->IsObject())
 		for (const auto& [Id, G] : Gs->O)
 		{
 			if (!G.IsObject()) continue;
-			GenKind K{Id, G.Str("prop"), G.Str("name", Id + " generator"), G.Num("ratedW"), G.Num("tankL"), G.Num("idleLph"), G.Num("fullLph")};
-			if (Bad.empty() && !(K.RatedW > 0 && K.TankL > 0 && K.IdleLph > 0 && K.IdleLph <= K.FullLph))
-				Bad = "generators." + Id + ": ratedW, tankL and burn (0 < idleLph <= fullLph) must be set";
-			Out.Kinds.push_back(K);
+			GenKind K;
+			K.Prop.clear();
+			K.Name.clear();
+			K.RatedW = K.TankL = K.IdleLph = K.FullLph = 0;
+			Out.Kinds.push_back(KindFrom(G, Id, K));
 		}
 	if (!Bad.empty())
 	{
@@ -53,6 +108,8 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 	else if (Out.SocketOutlets < 1) Bad = "no socketOutlets";
 	else if (Out.PourLps <= 0) Bad = "pourLps not above 0";
 	else if (Out.StartSeconds < 0) Bad = "startSeconds below 0";
+	else if (Out.Fuel.empty() || Out.OilKind.empty()) Bad = "no fuel or oilKind";
+	else if (Out.WarmSeconds <= 0 || Out.CoolSeconds <= 0) Bad = "warmSeconds and coolSeconds must be above 0";
 	if (!Bad.empty())
 	{
 		if (Why) *Why = "power: " + Bad;
@@ -80,7 +137,15 @@ const GenKind& Power::Kind(int I) const
 	if (I >= 0 && size_t(I) < Kinds.size()) return Kinds[size_t(I)];
 	if (!Kinds.empty()) return Kinds[0];
 	static GenKind Small;
-	Small = GenKind{"small", GeneratorProp, GeneratorName, RatedW, TankL, IdleLph, FullLph};
+	Small = GenKind{};
+	Small.Id = "small";
+	Small.Prop = GeneratorProp;
+	Small.Name = GeneratorName;
+	Small.RatedW = RatedW;
+	Small.TankL = TankL;
+	Small.IdleLph = IdleLph;
+	Small.FullLph = FullLph;
+	Small.Outlets = Outlets;
 	return Small;
 }
 
@@ -94,35 +159,95 @@ double BurnLph(const Power& P, double LoadW) { return BurnLph(P.Kind(0), LoadW);
 
 EGenEvent Run(const Power& P, Generator& G, double LoadW, double Dt)
 {
-	if (!G.bRunning) return EGenEvent::None;
 	const GenKind& K = P.Kind(G.Kind);
+	if (!G.bRunning)
+	{
+		G.Warm = std::max(0.0, G.Warm - Dt / P.CoolSeconds);
+		return EGenEvent::None;
+	}
+	if (!G.bSwitchOn)
+	{
+		G.bRunning = false;
+		return EGenEvent::None;
+	}
 	if (LoadW > K.RatedW + 1e-6)
 	{
 		G.bRunning = false;
 		return EGenEvent::Overloaded;
 	}
+	G.Warm = std::min(1.0, G.Warm + Dt / P.WarmSeconds);
+	G.Tries = 0;
+	G.OilL = std::max(0.0, G.OilL - K.OilLph * Dt / 3600.0);
 	G.FuelL = std::max(0.0, G.FuelL - BurnLph(K, LoadW) * Dt / 3600.0);
 	if (G.FuelL <= 0)
 	{
 		G.bRunning = false;
 		return EGenEvent::RanDry;
 	}
+	if (G.OilL < K.OilMinL)
+	{
+		G.bRunning = false;
+		return EGenEvent::LowOil;
+	}
 	return EGenEvent::None;
 }
 
-bool CanStart(const Generator& G, std::string* Why)
+bool CanCrank(const Power& P, const Generator& G, std::string* Why)
 {
 	if (G.bRunning)
 	{
 		if (Why) *Why = "it's running";
 		return false;
 	}
-	if (G.FuelL <= 0.01)
+	if (!G.bSwitchOn)
 	{
-		if (Why) *Why = "its tank is empty: fill it from a jerry can";
+		if (Why) *Why = "its engine switch is off: turn it on first";
+		return false;
+	}
+	if (G.OilL < P.Kind(G.Kind).OilMinL)
+	{
+		if (Why) *Why = "the low-oil light comes on: top its sump up with engine oil";
 		return false;
 	}
 	return true;
+}
+
+bool CanStart(const Power& P, const Generator& G, std::string* Why)
+{
+	if (!CanCrank(P, G, Why)) return false;
+	if (G.FuelL <= 0.01)
+	{
+		if (Why) *Why = "its tank is empty: fill it with petrol";
+		return false;
+	}
+	return true;
+}
+
+bool CanStart(const Generator& G, std::string* Why)
+{
+	static const Power Default;
+	return CanStart(Default, G, Why);
+}
+
+double CatchChance(const Power& P, const Generator& G)
+{
+	if (G.FuelL <= 0.01 || !CanCrank(P, G)) return 0.0;
+	const GenKind& K = P.Kind(G.Kind);
+	const double W = std::clamp(G.Warm, 0.0, 1.0);
+	return std::min(1.0, K.CatchCold + (K.CatchWarm - K.CatchCold) * W + K.CatchTry * std::max(0, G.Tries));
+}
+
+bool Crank(const Power& P, Generator& G, double Roll)
+{
+	if (!CanCrank(P, G)) return false;
+	if (Roll < CatchChance(P, G))
+	{
+		G.bRunning = true;
+		G.Tries = 0;
+		return true;
+	}
+	if (G.FuelL > 0.01) ++G.Tries;
+	return false;
 }
 
 double Pour(const Power& P, Generator& G, double CanL, double Dt)
@@ -132,13 +257,20 @@ double Pour(const Power& P, Generator& G, double CanL, double Dt)
 	return Moved;
 }
 
+double PourOil(const Power& P, Generator& G, double CanL, double Dt)
+{
+	const double Moved = std::max(0.0, std::min({P.PourLps * Dt, CanL, P.Kind(G.Kind).OilL - G.OilL}));
+	G.OilL += Moved;
+	return Moved;
+}
+
 bool Reaches(const Power& P, double LX, double LY, double LZ, double TX, double TY, double TZ)
 {
 	const double D = std::sqrt((LX - TX) * (LX - TX) + (LY - TY) * (LY - TY) + (LZ - TZ) * (LZ - TZ));
 	return D <= P.CableCm;
 }
 
-bool CanPlug(const Power& P, const std::vector<Lamp>& Lights, size_t Which, EPlugAt At, int Index, double TX, double TY, double TZ, std::string* Why)
+bool CanPlug(const Power& P, const std::vector<Lamp>& Lights, size_t Which, EPlugAt At, int Index, double TX, double TY, double TZ, std::string* Why, int GenOutlets)
 {
 	if (Which >= Lights.size() || (At != EPlugAt::Wall && At != EPlugAt::Generator) || Index < 0)
 	{
@@ -154,7 +286,7 @@ bool CanPlug(const Power& P, const std::vector<Lamp>& Lights, size_t Which, EPlu
 	int Used = 0;
 	for (size_t I = 0; I < Lights.size(); ++I)
 		if (I != Which && Lights[I].P.At == At && Lights[I].P.Index == Index) ++Used;
-	const int Has = At == EPlugAt::Wall ? P.SocketOutlets : P.Outlets;
+	const int Has = At == EPlugAt::Wall ? P.SocketOutlets : (GenOutlets > 0 ? GenOutlets : P.Outlets);
 	if (Used >= Has)
 	{
 		if (Why) *Why = At == EPlugAt::Wall ? "both its sockets are in use" : "every outlet on it is in use";

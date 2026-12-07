@@ -82,7 +82,7 @@ FVector FDICreeper::HeadDir(const AActor* A)
 	const FBox B = G->BoxOf(A);
 	if (!B.IsValid) return FVector::ForwardVector;
 	// Its long way across the floor; its origin sits behind the middle of it (towards the feet), so the
-	// box's middle is on the head's side (Tools/upgrades/make_upgrade_models.py creeper, FCreeper::HeadBias).
+	// box's middle is on the head's side (Tools/upgrades/blender_kit_models.py creeper, FCreeper::HeadBias).
 	const FVector C = B.GetCenter(), E = B.GetExtent();
 	if (E.X >= E.Y) return FVector(C.X >= 0.0 ? 1.0 : -1.0, 0.0, 0.0);
 	return FVector(0.0, C.Y >= 0.0 ? 1.0 : -1.0, 0.0);

@@ -238,7 +238,8 @@ def resolve(shed, index, meas, errors):
 
 def check_flush(name, shed, actors, errors):
     """An item with "flush" lies in the ground, not on it (the yard's hardstanding, the person 2026-12-01:
-    "cover the whole frontage of the shed and be flush with the ground - not raised"): its top within 1 cm
+    "cover the whole frontage of the shed and be flush with the ground - not raised"): its top within 2.5 cm
+    (2 cm since 2026-12-07, its front and ends bevelled: at 6 mm the ground drew over it and "nothing happened")
     over the shed's ground ("ground", cm), and it spans "spans" [x0, x1] edge to edge and reaches back to
     "front_edge" (the floor slab's front, y), so nothing in front of the shed is left off it and no step or
     lip is there for a wheel or a boot to catch."""
@@ -252,8 +253,8 @@ def check_flush(name, shed, actors, errors):
             continue
         x0, y0, z0, x1, y1, z1 = a["box"]
         up = z1 - f["ground"]
-        if not (0.0 < up <= 1.0):
-            errors.append("%s/%s: its top is %.2f cm over the ground, not flush (0..1 cm)" % (name, it["label"], up))
+        if not (0.0 < up <= 2.5):
+            errors.append("%s/%s: its top is %.2f cm over the ground, not flush (0..2.5 cm)" % (name, it["label"], up))
         if x0 > f["spans"][0] + 0.5 or x1 < f["spans"][1] - 0.5:
             errors.append("%s/%s: x %.0f..%.0f doesn't span the frontage %s" % (name, it["label"], x0, x1, f["spans"]))
         if y1 < f["front_edge"] - 0.5:

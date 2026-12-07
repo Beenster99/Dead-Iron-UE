@@ -63,6 +63,8 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 		Up.bHolds = E.Bool("holds");
 		Up.bFirm = E.Bool("firm");
 		Up.Unlocks = E.Str("unlocks");
+		Up.Stores = Strings(E.Get("stores"));
+		Up.bTapBeside = E.Bool("tapBeside");
 		if (const DeadIronSim::Json* B = E.Get("boost"))
 		{
 			Up.BoostWhat = B->Str("what");
@@ -184,6 +186,8 @@ int FOwned::Load(const FCatalogue& C, const std::string& Text)
 	while (std::getline(In, Line))
 	{
 		while (!Line.empty() && (Line.back() == '\r' || Line.back() == ' ')) Line.pop_back();
+		for (const auto& R : Renamed())
+			if (Line == R.first) Line = R.second;
 		if (!Line.empty() && C.Find(Line)) Set.insert(Line);
 	}
 	return int(Set.size());
@@ -222,6 +226,20 @@ std::vector<std::pair<std::string, std::string>> FOwned::Taps(const FCatalogue& 
 		if (Has(U.Id))
 			for (const std::string& K : U.Taps) Out.emplace_back(K, U.Id);
 	return Out;
+}
+
+std::string FOwned::TapPlace(const FCatalogue& C, const std::string& Kind, const std::string& Upgrade) const
+{
+	for (const FUpgrade& U : C.All())
+		if (Has(U.Id) && std::find(U.Stores.begin(), U.Stores.end(), Kind) != U.Stores.end()) return U.Id;
+	return Upgrade;
+}
+
+const std::vector<std::pair<std::string, std::string>>& Renamed()
+{
+	static const std::vector<std::pair<std::string, std::string>> L = {
+		{"weather_glass", "radio"}, {"parts_racking", "shelving_3"}};
+	return L;
 }
 
 std::string Money(int Pounds)

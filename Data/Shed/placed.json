@@ -7,27 +7,20 @@
    "set": "polyhaven",
    "tris": 2682
   },
-  "Barrel_02": {
-   "file": "build/shed/Barrel_02/Barrel_02.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 2688
+  "air_compressor": {
+   "file": "Data/Upgrades/Models/air_compressor.glb",
+   "set": "upgrades",
+   "tris": 9372
   },
   "axle_stand": {
    "file": "Data/Shed/Models/axle_stand.glb",
    "set": "shed",
    "tris": 264
   },
-  "barrel_03": {
-   "file": "build/shed/barrel_03/barrel_03.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 1473
-  },
   "battery_charger": {
    "file": "Data/Upgrades/Models/battery_charger.glb",
    "set": "upgrades",
-   "tris": 1232
+   "tris": 6624
   },
   "body_press": {
    "file": "Data/Shed/Models/body_press.glb",
@@ -42,12 +35,12 @@
   "creeper": {
    "file": "Data/Upgrades/Models/creeper.glb",
    "set": "upgrades",
-   "tris": 2508
+   "tris": 12612
   },
   "df_loop": {
    "file": "Data/Upgrades/Models/df_loop.glb",
    "set": "upgrades",
-   "tris": 640
+   "tris": 1388
   },
   "engine_stand": {
    "file": "Data/Env/TorqueShed/Props/Blender/engine_stand.glb",
@@ -62,17 +55,17 @@
   "field_generator": {
    "file": "Data/Upgrades/Models/field_generator.glb",
    "set": "upgrades",
-   "tris": 2436
+   "tris": 4428
   },
   "fourth_wall": {
    "file": "Data/Upgrades/Models/fourth_wall.glb",
    "set": "upgrades",
-   "tris": 1332
+   "tris": 2948
   },
   "fuel_tank": {
    "file": "Data/Upgrades/Models/fuel_tank.glb",
    "set": "upgrades",
-   "tris": 936
+   "tris": 3344
   },
   "gutter_and_butt": {
    "file": "Data/Upgrades/Models/gutter_and_butt.glb",
@@ -82,7 +75,7 @@
   "hardstanding": {
    "file": "Data/Upgrades/Models/hardstanding.glb",
    "set": "upgrades",
-   "tris": 72
+   "tris": 78
   },
   "hoist_cradle": {
    "file": "Data/Shed/Models/hoist_cradle.glb",
@@ -94,15 +87,10 @@
    "set": "upgrades",
    "tris": 2324
   },
-  "job_blackboard": {
-   "file": "Data/Upgrades/Models/job_blackboard.glb",
-   "set": "upgrades",
-   "tris": 144
-  },
   "lean_to": {
    "file": "Data/Upgrades/Models/lean_to.glb",
    "set": "upgrades",
-   "tris": 312
+   "tris": 1032
   },
   "light_switch": {
    "file": "Data/Shed/Models/light_switch.glb",
@@ -130,12 +118,6 @@
    "set": "polyhaven",
    "tris": 2834
   },
-  "old_military_compressor": {
-   "file": "build/shed/old_military_compressor/old_military_compressor.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 79042
-  },
   "order_book": {
    "file": "Data/Shed/Models/order_book.glb",
    "set": "shed",
@@ -159,17 +141,17 @@
   "parts_washer": {
    "file": "Data/Upgrades/Models/parts_washer.glb",
    "set": "upgrades",
-   "tris": 668
+   "tris": 7720
   },
   "pegboard_tools": {
    "file": "Data/Env/TorqueShed/Props/Blender/pegboard_tools.glb",
    "set": "torqueshed",
    "tris": 66676
   },
-  "phone_bell": {
-   "file": "Data/Upgrades/Models/phone_bell.glb",
+  "petrol_bund": {
+   "file": "Data/Upgrades/Models/petrol_bund.glb",
    "set": "upgrades",
-   "tris": 408
+   "tris": 456
   },
   "pit_cover": {
    "file": "Data/Upgrades/Models/pit_cover.glb",
@@ -186,6 +168,11 @@
    "file": "Data/Washer/Models/pressure_washer.glb",
    "set": "washer",
    "tris": 8216
+  },
+  "recovery_rack": {
+   "file": "Data/Upgrades/Models/recovery_rack.glb",
+   "set": "upgrades",
+   "tris": 348
   },
   "shed_frame_yard": {
    "file": "Data/Shed/Models/shed_frame_yard.glb",
@@ -210,7 +197,7 @@
   "small_generator": {
    "file": "Data/Upgrades/Models/small_generator.glb",
    "set": "upgrades",
-   "tris": 1512
+   "tris": 3020
   },
   "spray_paint_bottles": {
    "file": "build/shed/spray_paint_bottles/spray_paint_bottles.gltf",
@@ -230,6 +217,16 @@
    "set": "polyhaven",
    "tris": 8396
   },
+  "store_shed": {
+   "file": "Data/Upgrades/Models/store_shed.glb",
+   "set": "upgrades",
+   "tris": 1128
+  },
+  "test_shed": {
+   "file": "Data/Upgrades/Models/test_shed.glb",
+   "set": "upgrades",
+   "tris": 484
+  },
   "timber_stack": {
    "file": "Data/Upgrades/Models/timber_stack.glb",
    "set": "upgrades",
@@ -238,7 +235,7 @@
   "trolley_jack": {
    "file": "Data/Upgrades/Models/trolley_jack.glb",
    "set": "upgrades",
-   "tris": 868
+   "tris": 8880
   },
   "wall_clock": {
    "file": "build/shed/wall_clock/wall_clock.gltf",
@@ -249,17 +246,12 @@
   "wall_map": {
    "file": "Data/Upgrades/Models/wall_map.glb",
    "set": "upgrades",
-   "tris": 408
-  },
-  "weather_glass": {
-   "file": "Data/Upgrades/Models/weather_glass.glb",
-   "set": "upgrades",
-   "tris": 1232
+   "tris": 84
   },
   "workbench_drawers": {
    "file": "Data/Upgrades/Models/workbench_drawers.glb",
    "set": "upgrades",
-   "tris": 732
+   "tris": 26268
   },
   "yard_floodlight": {
    "file": "Data/Upgrades/Models/yard_floodlight.glb",
@@ -488,7 +480,7 @@
      "label": "bench",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "",
@@ -509,7 +501,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "bench",
@@ -687,46 +679,6 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drum 2",
-     "loc": [
-      650.0,
-      1843.0,
-      4.74
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "Barrel_02",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_oil_drums",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drum 3",
-     "loc": [
-      530.0,
-      1836.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "barrel_03",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_oil_drums",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
      "collide": "complex",
      "cull": 0,
      "group": "inside",
@@ -743,7 +695,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 180.0
@@ -765,30 +717,30 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 180.0
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "compressor",
      "loc": [
-      1085.8,
-      538.12,
-      5.36
+      1128.0,
+      964.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "old_military_compressor",
-     "set": "polyhaven",
+     "prop": "air_compressor",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_compressor",
       "DIStands"
      ],
-     "yaw": 180.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -847,7 +799,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 90.0
@@ -869,7 +821,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 90.0
@@ -1586,7 +1538,7 @@
      "label": "battery charger",
      "loc": [
       -700.0,
-      1815.78,
+      1815.25,
       95.3
      ],
      "on": "bench",
@@ -1685,9 +1637,9 @@
      "group": "inside",
      "label": "trolley jack",
      "loc": [
-      -450.48,
+      -473.04,
       1300.0,
-      5.2
+      5.1
      ],
      "on": "",
      "overlap_ok": false,
@@ -1743,21 +1695,40 @@
      "collide": "none",
      "cull": 0,
      "group": "inside",
-     "label": "kit off the shelf",
+     "label": "straps and ropes",
      "loc": [
-      -1050.0,
-      1480.0,
+      -1130.0,
+      1035.0,
       5.2
      ],
-     "marker": "DIUpgradeTap_shelving",
+     "marker": "DIUpgradeTap_recovery_kit",
      "on": "",
      "overlap_ok": false,
      "prop": "",
      "set": "marker",
      "tags": [
-      "DIUpgradeTap_shelving"
+      "DIUpgradeTap_recovery_kit"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "recovery rack",
+     "loc": [
+      -1169.1,
+      1035.0,
+      175.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "recovery_rack",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_recovery_kit"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "complex",
@@ -1801,20 +1772,38 @@
     {
      "collide": "box",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "fuel tank",
      "loc": [
-      1111.2,
-      800.0,
-      5.2
+      1257.7,
+      1640.0,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "fuel_tank",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_fuel_tank",
-      "DIStands"
+      "DIUpgrade_fuel_tank"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "yard",
+     "label": "petrol bund",
+     "loc": [
+      1262.0,
+      1420.0,
+      0.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "petrol_bund",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_petrol_bund"
      ],
      "yaw": -90.0
     },
@@ -1838,29 +1827,88 @@
      "yaw": 90.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "weather glass",
+     "collide": "complex",
+     "cull": 0,
+     "group": "yard",
+     "label": "test plate shed",
      "loc": [
-      -1169.9,
-      990.0,
-      150.0
+      -1182.0,
+      1600.0,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "weather_glass",
+     "prop": "test_shed",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_weather_glass"
+      "DIUpgrade_test_shed"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "test plate",
+     "loc": [
+      -1215.0,
+      1600.0,
+      90.0
+     ],
+     "marker": "DIUpgradeTap_test_shed",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_test_shed"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "yard",
+     "label": "store shed",
+     "loc": [
+      -1520.0,
+      1720.0,
+      0.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "store_shed",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_store_shed"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "store shed floor",
+     "loc": [
+      -1520.0,
+      1740.0,
+      12.0
+     ],
+     "marker": "DIUpgradeTap_store_shed",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_store_shed"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "wireless",
+     "label": "workshop radio",
      "loc": [
       -1152.5,
       880.0,
@@ -1871,7 +1919,7 @@
      "prop": "shed_radio",
      "set": "torqueshed",
      "tags": [
-      "DIUpgrade_weather_glass"
+      "DIUpgrade_radio"
      ],
      "yaw": -90.0
     },
@@ -1915,12 +1963,12 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "parts washer",
      "loc": [
-      -60.0,
-      1818.5,
+      -64.3,
+      1823.37,
       5.2
      ],
      "on": "",
@@ -1950,7 +1998,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_parts_racking",
+      "DIUpgrade_shelving_3",
       "DIStands"
      ],
      "yaw": 180.0
@@ -2015,7 +2063,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "yard",
      "label": "lean-to",
@@ -2073,33 +2121,33 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
      "label": "DF loop",
      "loc": [
-      1170.0,
-      1270.0,
-      320.0
+      900.0,
+      1700.0,
+      724
      ],
      "on": "",
-     "overlap_ok": false,
+     "overlap_ok": true,
      "prop": "df_loop",
      "set": "upgrades",
      "tags": [
       "DIUpgrade_df_loop"
      ],
-     "yaw": 90.0
+     "yaw": 0.0
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
      "label": "wall map",
      "loc": [
       -1169.92,
       1230.0,
-      250.0
+      180.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -2114,47 +2162,9 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "job blackboard",
-     "loc": [
-      -1169.75,
-      1080.0,
-      170.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "job_blackboard",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgrade_second_board"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "phone bell",
-     "loc": [
-      1169.65,
-      1460.0,
-      250.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "phone_bell",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgrade_telephone"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "field generator",
      "loc": [
-      -156.5,
+      -156.3,
       1100.0,
       5.2
      ],
@@ -3383,7 +3393,7 @@
      "label": "bench",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "",
@@ -3404,7 +3414,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "bench",
@@ -3582,46 +3592,6 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drum 2",
-     "loc": [
-      650.0,
-      1843.0,
-      4.74
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "Barrel_02",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_oil_drums",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drum 3",
-     "loc": [
-      530.0,
-      1836.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "barrel_03",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_oil_drums",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
      "collide": "complex",
      "cull": 0,
      "group": "inside",
@@ -3638,7 +3608,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 180.0
@@ -3660,30 +3630,30 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 180.0
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "compressor",
      "loc": [
-      1085.8,
-      538.12,
-      5.36
+      1128.0,
+      964.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "old_military_compressor",
-     "set": "polyhaven",
+     "prop": "air_compressor",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_compressor",
       "DIStands"
      ],
-     "yaw": 180.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3742,7 +3712,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 90.0
@@ -3764,7 +3734,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 90.0
@@ -4481,7 +4451,7 @@
      "label": "battery charger",
      "loc": [
       -700.0,
-      1815.78,
+      1815.25,
       95.3
      ],
      "on": "bench",
@@ -4580,9 +4550,9 @@
      "group": "inside",
      "label": "trolley jack",
      "loc": [
-      -450.48,
+      -473.04,
       1300.0,
-      5.2
+      5.1
      ],
      "on": "",
      "overlap_ok": false,
@@ -4638,21 +4608,40 @@
      "collide": "none",
      "cull": 0,
      "group": "inside",
-     "label": "kit off the shelf",
+     "label": "straps and ropes",
      "loc": [
-      -1050.0,
-      1480.0,
+      -1130.0,
+      1035.0,
       5.2
      ],
-     "marker": "DIUpgradeTap_shelving",
+     "marker": "DIUpgradeTap_recovery_kit",
      "on": "",
      "overlap_ok": false,
      "prop": "",
      "set": "marker",
      "tags": [
-      "DIUpgradeTap_shelving"
+      "DIUpgradeTap_recovery_kit"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "recovery rack",
+     "loc": [
+      -1169.1,
+      1035.0,
+      175.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "recovery_rack",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_recovery_kit"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "complex",
@@ -4696,20 +4685,38 @@
     {
      "collide": "box",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "fuel tank",
      "loc": [
-      1111.2,
-      800.0,
-      5.2
+      1257.7,
+      1640.0,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "fuel_tank",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_fuel_tank",
-      "DIStands"
+      "DIUpgrade_fuel_tank"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "yard",
+     "label": "petrol bund",
+     "loc": [
+      1262.0,
+      1420.0,
+      0.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "petrol_bund",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_petrol_bund"
      ],
      "yaw": -90.0
     },
@@ -4733,29 +4740,88 @@
      "yaw": 90.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "weather glass",
+     "collide": "complex",
+     "cull": 0,
+     "group": "yard",
+     "label": "test plate shed",
      "loc": [
-      -1169.9,
-      990.0,
-      150.0
+      -1182.0,
+      1600.0,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "weather_glass",
+     "prop": "test_shed",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_weather_glass"
+      "DIUpgrade_test_shed"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "test plate",
+     "loc": [
+      -1215.0,
+      1600.0,
+      90.0
+     ],
+     "marker": "DIUpgradeTap_test_shed",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_test_shed"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "yard",
+     "label": "store shed",
+     "loc": [
+      -1520.0,
+      1720.0,
+      0.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "store_shed",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_store_shed"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "store shed floor",
+     "loc": [
+      -1520.0,
+      1740.0,
+      12.0
+     ],
+     "marker": "DIUpgradeTap_store_shed",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_store_shed"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "wireless",
+     "label": "workshop radio",
      "loc": [
       -1152.5,
       880.0,
@@ -4766,7 +4832,7 @@
      "prop": "shed_radio",
      "set": "torqueshed",
      "tags": [
-      "DIUpgrade_weather_glass"
+      "DIUpgrade_radio"
      ],
      "yaw": -90.0
     },
@@ -4810,12 +4876,12 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "parts washer",
      "loc": [
-      -60.0,
-      1818.5,
+      -64.3,
+      1823.37,
       5.2
      ],
      "on": "",
@@ -4845,7 +4911,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_parts_racking",
+      "DIUpgrade_shelving_3",
       "DIStands"
      ],
      "yaw": 180.0
@@ -4910,7 +4976,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "yard",
      "label": "lean-to",
@@ -4968,33 +5034,33 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
      "label": "DF loop",
      "loc": [
-      1170.0,
-      1270.0,
-      320.0
+      900.0,
+      1700.0,
+      724
      ],
      "on": "",
-     "overlap_ok": false,
+     "overlap_ok": true,
      "prop": "df_loop",
      "set": "upgrades",
      "tags": [
       "DIUpgrade_df_loop"
      ],
-     "yaw": 90.0
+     "yaw": 0.0
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
      "label": "wall map",
      "loc": [
       -1169.92,
       1230.0,
-      250.0
+      180.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -5009,47 +5075,9 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "job blackboard",
-     "loc": [
-      -1169.75,
-      1080.0,
-      170.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "job_blackboard",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgrade_second_board"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "phone bell",
-     "loc": [
-      1169.65,
-      1460.0,
-      250.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "phone_bell",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgrade_telephone"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "field generator",
      "loc": [
-      -156.5,
+      -156.3,
       1100.0,
       5.2
      ],
@@ -6276,7 +6304,7 @@
      "label": "bench",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "",
@@ -6297,7 +6325,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "bench",
@@ -6475,46 +6503,6 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drum 2",
-     "loc": [
-      650.0,
-      1843.0,
-      4.74
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "Barrel_02",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_oil_drums",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "drum 3",
-     "loc": [
-      530.0,
-      1836.0,
-      5.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "barrel_03",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_oil_drums",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
      "collide": "complex",
      "cull": 0,
      "group": "inside",
@@ -6531,7 +6519,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 180.0
@@ -6553,30 +6541,30 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 180.0
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "compressor",
      "loc": [
-      1085.8,
-      538.12,
-      5.36
+      1128.0,
+      964.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "old_military_compressor",
-     "set": "polyhaven",
+     "prop": "air_compressor",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_compressor",
       "DIStands"
      ],
-     "yaw": 180.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6635,7 +6623,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 90.0
@@ -6657,7 +6645,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_shelving",
+      "DIUpgrade_shelving_2",
       "DIStands"
      ],
      "yaw": 90.0
@@ -7374,7 +7362,7 @@
      "label": "battery charger",
      "loc": [
       -700.0,
-      1815.78,
+      1815.25,
       95.3
      ],
      "on": "bench",
@@ -7473,9 +7461,9 @@
      "group": "inside",
      "label": "trolley jack",
      "loc": [
-      -450.48,
+      -473.04,
       1300.0,
-      5.2
+      5.1
      ],
      "on": "",
      "overlap_ok": false,
@@ -7531,21 +7519,40 @@
      "collide": "none",
      "cull": 0,
      "group": "inside",
-     "label": "kit off the shelf",
+     "label": "straps and ropes",
      "loc": [
-      -1050.0,
-      1480.0,
+      -1130.0,
+      1035.0,
       5.2
      ],
-     "marker": "DIUpgradeTap_shelving",
+     "marker": "DIUpgradeTap_recovery_kit",
      "on": "",
      "overlap_ok": false,
      "prop": "",
      "set": "marker",
      "tags": [
-      "DIUpgradeTap_shelving"
+      "DIUpgradeTap_recovery_kit"
      ],
      "yaw": 0.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "recovery rack",
+     "loc": [
+      -1169.1,
+      1035.0,
+      175.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "recovery_rack",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_recovery_kit"
+     ],
+     "yaw": -90.0
     },
     {
      "collide": "complex",
@@ -7589,20 +7596,38 @@
     {
      "collide": "box",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "fuel tank",
      "loc": [
-      1111.2,
-      800.0,
-      5.2
+      1257.7,
+      1640.0,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "fuel_tank",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_fuel_tank",
-      "DIStands"
+      "DIUpgrade_fuel_tank"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "yard",
+     "label": "petrol bund",
+     "loc": [
+      1262.0,
+      1420.0,
+      0.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "petrol_bund",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_petrol_bund"
      ],
      "yaw": -90.0
     },
@@ -7626,29 +7651,88 @@
      "yaw": 90.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "weather glass",
+     "collide": "complex",
+     "cull": 0,
+     "group": "yard",
+     "label": "test plate shed",
      "loc": [
-      -1169.9,
-      990.0,
-      150.0
+      -1182.0,
+      1600.0,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "weather_glass",
+     "prop": "test_shed",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_weather_glass"
+      "DIUpgrade_test_shed"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "test plate",
+     "loc": [
+      -1215.0,
+      1600.0,
+      90.0
+     ],
+     "marker": "DIUpgradeTap_test_shed",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_test_shed"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "yard",
+     "label": "store shed",
+     "loc": [
+      -1520.0,
+      1720.0,
+      0.0
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "store_shed",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_store_shed"
+     ],
+     "yaw": 180.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "yard",
+     "label": "store shed floor",
+     "loc": [
+      -1520.0,
+      1740.0,
+      12.0
+     ],
+     "marker": "DIUpgradeTap_store_shed",
+     "on": "",
+     "overlap_ok": true,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DIUpgradeTap_store_shed"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "wireless",
+     "label": "workshop radio",
      "loc": [
       -1152.5,
       880.0,
@@ -7659,7 +7743,7 @@
      "prop": "shed_radio",
      "set": "torqueshed",
      "tags": [
-      "DIUpgrade_weather_glass"
+      "DIUpgrade_radio"
      ],
      "yaw": -90.0
     },
@@ -7703,12 +7787,12 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "parts washer",
      "loc": [
-      -60.0,
-      1818.5,
+      -64.3,
+      1823.37,
       5.2
      ],
      "on": "",
@@ -7738,7 +7822,7 @@
      "tags": [
       "DIShelf",
       "DIShopShelf",
-      "DIUpgrade_parts_racking",
+      "DIUpgrade_shelving_3",
       "DIStands"
      ],
      "yaw": 180.0
@@ -7803,7 +7887,7 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "yard",
      "label": "lean-to",
@@ -7861,33 +7945,33 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
+     "collide": "none",
+     "cull": 0,
+     "group": "structure",
      "label": "DF loop",
      "loc": [
-      1170.0,
-      1270.0,
-      320.0
+      900.0,
+      1700.0,
+      724
      ],
      "on": "",
-     "overlap_ok": false,
+     "overlap_ok": true,
      "prop": "df_loop",
      "set": "upgrades",
      "tags": [
       "DIUpgrade_df_loop"
      ],
-     "yaw": 90.0
+     "yaw": 0.0
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
      "label": "wall map",
      "loc": [
       -1169.92,
       1230.0,
-      250.0
+      180.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -7902,47 +7986,9 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "job blackboard",
-     "loc": [
-      -1169.75,
-      1080.0,
-      170.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "job_blackboard",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgrade_second_board"
-     ],
-     "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "phone bell",
-     "loc": [
-      1169.65,
-      1460.0,
-      250.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "phone_bell",
-     "set": "upgrades",
-     "tags": [
-      "DIUpgrade_telephone"
-     ],
-     "yaw": 90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "field generator",
      "loc": [
-      -156.5,
+      -156.3,
       1100.0,
       5.2
      ],

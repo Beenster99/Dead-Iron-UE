@@ -6,7 +6,7 @@
 //      back along the floor, nothing through the floor or floating, every bone its own length; shuffling
 //      along, his heels push in turn and stay on the floor; a tool held over his face is reached.
 //   4. Laid on a creeper: his back on its pad, his heels down on the floor past its foot end.
-//   5. The creeper's model (Data/Shed/measured.json, made by Tools/upgrades/make_upgrade_models.py) is the size
+//   5. The creeper's model (Data/Shed/measured.json, made by Tools/upgrades/blender_kit_models.py) is the size
 //      Sim/Lie says, its head end told by its bounds; it is an upgrade on sale, laid out in the shed (hidden
 //      until bought) and shed equipment carried as everything else.
 //   6. The key (Game/DIKeys.cpp: L, the pad's LB + right stick click) and the F1 topic.

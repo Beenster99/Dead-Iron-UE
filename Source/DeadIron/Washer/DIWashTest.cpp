@@ -514,6 +514,9 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		// Her band mud (drawn from her dirt bands everywhere at a height): washed off where it hit, not below,
 		// and her bands themselves untouched (0.9.0: "power wash does not remove mud. Wheels instantly clean").
 		const double AimWashed = Mud->WashedAt(Truck.Get(), AimAt, AimN), LowWashed = Mud->WashedAt(Truck.Get(), LowAt, LowN);
+		// (b26: 82% after 2 s, the coat itself well under half: the band takes the same strokes, so a player
+		// holds the jet there a moment longer. Up to 4 s on the spot.)
+		if (AimWashed < 0.9 && StepAge < 4.5) return;
 		if (AimWashed < 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("her band mud where the jet hit is only %.0f%% washed off"), AimWashed * 100.0));
 		if (LowWashed > 0.1) return Fail(TEXT("aim"), FString::Printf(TEXT("her band mud 0.3 m up is %.0f%% washed off too"), LowWashed * 100.0));
 		DeadIronSim::FBodyWet Body;

@@ -11,13 +11,11 @@
     "pegboard": "tool_board",
     "west shelves": "shelving",
     "back shelves": "shelving",
-    "narrow shelves 1": "shelving",
-    "narrow shelves 2": "shelving",
-    "east shelves 1": "shelving",
-    "east shelves 2": "shelving",
+    "narrow shelves 1": "shelving_2",
+    "narrow shelves 2": "shelving_2",
+    "east shelves 1": "shelving_2",
+    "east shelves 2": "shelving_2",
     "drum 1": "oil_drums",
-    "drum 2": "oil_drums",
-    "drum 3": "oil_drums",
     "generator": "generator",
     "compressor": "compressor",
     "welder": "welder",
@@ -278,18 +276,30 @@
      "yaw": -5
     },
     {
-     "upgrade": "shelving",
-     "label": "kit off the shelf",
-     "marker": "DIUpgradeTap_shelving",
+     "upgrade": "recovery_kit",
+     "label": "straps and ropes",
+     "marker": "DIUpgradeTap_recovery_kit",
      "at": [
-      -1050,
-      1480
+      -1130,
+      1035
      ],
      "size": [
       50,
-      180
+      120
      ],
      "height": 40
+    },
+    {
+     "upgrade": "recovery_kit",
+     "label": "recovery rack",
+     "prop": "recovery_rack",
+     "at": [
+      -1158.5,
+      1035
+     ],
+     "yaw": -90,
+     "z": 175,
+     "collide": "box"
     },
     {
      "upgrade": "water_butt",
@@ -326,10 +336,26 @@
      "label": "fuel tank",
      "prop": "fuel_tank",
      "at": [
-      1118,
-      800
+      1262,
+      1640
      ],
-     "yaw": -90
+     "yaw": -90,
+     "z": 0,
+     "group": "yard",
+     "clear_ok": true
+    },
+    {
+     "upgrade": "petrol_bund",
+     "label": "petrol bund",
+     "prop": "petrol_bund",
+     "at": [
+      1262,
+      1420
+     ],
+     "yaw": -90,
+     "z": 0,
+     "group": "yard",
+     "clear_ok": true
     },
     {
      "upgrade": "timber_stack",
@@ -345,20 +371,73 @@
      "clear_ok": true
     },
     {
-     "upgrade": "weather_glass",
-     "label": "weather glass",
-     "prop": "weather_glass",
+     "upgrade": "test_shed",
+     "label": "test plate shed",
+     "prop": "test_shed",
      "at": [
-      -1167.8,
-      990
+      -1182,
+      1600
      ],
-     "yaw": -90,
-     "z": 150,
-     "collide": "box"
+     "origin": true,
+     "yaw": 90,
+     "z": 0,
+     "group": "yard",
+     "clear_ok": true,
+     "collide": "complex"
     },
     {
-     "upgrade": "weather_glass",
-     "label": "wireless",
+     "upgrade": "test_shed",
+     "label": "test plate",
+     "marker": "DIUpgradeTap_test_shed",
+     "at": [
+      -1215,
+      1600
+     ],
+     "size": [
+      30,
+      60
+     ],
+     "height": 20,
+     "group": "yard",
+     "overlap_ok": true,
+     "zo": 90
+    },
+    {
+     "upgrade": "store_shed",
+     "label": "store shed",
+     "prop": "store_shed",
+     "at": [
+      -1520,
+      1720
+     ],
+     "origin": true,
+     "yaw": 180,
+     "z": 0,
+     "group": "yard",
+     "clear_ok": true,
+     "collide": "complex"
+    },
+    {
+     "upgrade": "store_shed",
+     "label": "store shed floor",
+     "marker": "DIUpgradeTap_store_shed",
+     "at": [
+      -1520,
+      1740
+     ],
+     "size": [
+      120,
+      200
+     ],
+     "height": 40,
+     "group": "yard",
+     "overlap_ok": true,
+     "zo": 12,
+     "yaw": 90
+    },
+    {
+     "upgrade": "radio",
+     "label": "workshop radio",
      "prop": "shed_radio",
      "at": [
       -1152.5,
@@ -403,7 +482,7 @@
      "yaw": 180
     },
     {
-     "upgrade": "parts_racking",
+     "upgrade": "shelving_3",
      "label": "parts racking",
      "prop": "parts_racking",
      "at": [
@@ -470,7 +549,7 @@
      "group": "yard",
      "overlap_ok": true,
      "clear_ok": true,
-     "collide": "box"
+     "collide": "complex"
     },
     {
      "upgrade": "hardstanding",
@@ -519,12 +598,15 @@
      "label": "DF loop",
      "prop": "df_loop",
      "at": [
-      1155,
-      1270
+      900,
+      1700
      ],
-     "yaw": 90,
-     "z": 300,
-     "collide": "box"
+     "origin": true,
+     "zo": 724,
+     "group": "structure",
+     "overlap_ok": true,
+     "clear_ok": true,
+     "collide": "none"
     },
     {
      "upgrade": "wall_map",
@@ -535,31 +617,7 @@
       1230
      ],
      "yaw": -90,
-     "z": 250,
-     "collide": "box"
-    },
-    {
-     "upgrade": "second_board",
-     "label": "job blackboard",
-     "prop": "job_blackboard",
-     "at": [
-      -1166.5,
-      1080
-     ],
-     "yaw": -90,
-     "z": 170,
-     "collide": "box"
-    },
-    {
-     "upgrade": "telephone",
-     "label": "phone bell",
-     "prop": "phone_bell",
-     "at": [
-      1165.0,
-      1460
-     ],
-     "yaw": 90,
-     "z": 250,
+     "z": 180,
      "collide": "box"
     },
     {

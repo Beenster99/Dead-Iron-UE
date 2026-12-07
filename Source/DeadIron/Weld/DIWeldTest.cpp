@@ -153,19 +153,23 @@ bool ADIWeldTest::FillAndStart(AActor* Gen, FString& Why)
 {
 	ADIWorkPower* Pw = ADIWorkPower::Find(this);
 	if (!Pw || !Gen) return false;
-	ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), FTransform(Gen->GetActorLocation() + FVector(0, 80, 30)));
-	if (!Can)
+	// (A new one comes dry: petrol in its tank and engine oil in its sump.)
+	ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("petrol"), FTransform(Gen->GetActorLocation() + FVector(0, 80, 30)));
+	ADIKitItem* Oil = ADIKitItem::SpawnKind(GetWorld(), TEXT("engineOil"), FTransform(Gen->GetActorLocation() + FVector(0, -80, 30)));
+	if (!Can || !Oil)
 	{
-		Why = TEXT("no jerry can of diesel");
+		Why = TEXT("no can of petrol or engine oil");
 		return false;
 	}
 	FString Say;
 	for (int32 I = 0; I < 12; ++I) Pw->HostPour(Gen, Can, 0.5f, Say);
+	for (int32 I = 0; I < 12; ++I) Pw->HostPour(Gen, Oil, 0.5f, Say);
 	Can->Destroy();
+	Oil->Destroy();
 	const FDIGenerator* S = Pw->StateOf(Gen);
-	if (!S || S->FuelL <= 0.f)
+	if (!S || S->FuelL <= 0.f || S->OilL <= 0.f)
 	{
-		Why = TEXT("no diesel went in");
+		Why = TEXT("no petrol or oil went in");
 		return false;
 	}
 	if (!S->bRunning && S->Starting <= 0.f && !Pw->HostToggle(Gen, Say))
@@ -309,12 +313,16 @@ bool ADIWeldTest::StickNext(FString& Why)
 	// (Build 23's plate 12: no look from the spot's own way out met the door at all. So the door's own way out, from her middle
 	// to its middle, is tried too, at points round the hole within the plate's reach, and from further off; and the parts the
 	// looks met instead are counted for the failing line.)
+	// (Build 26's plate 12: every look at the last holes, by the door's back edge, met her cab's back first. A player opens
+	// the door to get at its edge: so, with nothing met from outside, the door is opened and the holes tried again.)
+	int32 Tried = 0;
+	TMap<FString, int32> Met;
+	const TArray<TPair<FVector, FVector>>& Now = Spots;
+	{
 	const FVector Ctr = Teardown()->MeshOf(Door)->Bounds.Origin;
 	const FVector DoorOut = FVector(Ctr - Truck->GetActorLocation()).GetSafeNormal2D();
 	const double In = FMath::Max(0.0, UDIWeldSubsystem::Tune().ReachCm - 4.0);
-	int32 Tried = 0;
-	TMap<FString, int32> Met;
-	for (const TPair<FVector, FVector>& S : Spots)
+	for (const TPair<FVector, FVector>& S : Now)
 	{
 		const FVector N = S.Value;
 		const FVector U = FVector::VectorPlaneProject(Ctr - S.Key, N).GetSafeNormal();
@@ -338,6 +346,15 @@ bool ADIWeldTest::StickNext(FString& Why)
 					H->ServerStick(Teardown(), Door, nullptr, Eye, -Way);
 					if (Teardown()->FinishOf(Door)->Plates.Num() > Before) return true;
 				}
+	}
+	}
+	// (Left open while the rest go on and are welded: shut, the plates there are behind her cab's back again.)
+	if (Tried == 0 && !Teardown()->IsOpen(Door) && Teardown()->HostSetOpen(Door, true).IsEmpty())
+	{
+		UE_LOG(LogDeadIron, Log, TEXT("weld test: no look met the door's holes from outside; the door opened to get at its edge"));
+		EmptyHands();
+		bDoorOpening = true;
+		return false;
 	}
 	FString Others;
 	for (const TPair<FString, int32>& M : Met) Others += FString::Printf(TEXT("%s%s %d"), Others.IsEmpty() ? TEXT("") : TEXT(", "), *M.Key, M.Value);
@@ -569,7 +586,14 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (F->Plates.Num() >= UDIWeldSubsystem::Tune().MostPlates) return Fail(TEXT("sound"), FString::Printf(TEXT("%d plates on and still holes"), F->Plates.Num()));
 		// The torch hung up, a plate in hand, stuck on, the torch again, welded.
 		const int32 Before = F->Plates.Num();
-		if (!StickNext(Why)) return Fail(TEXT("sound"), Why);
+		if (StepAge < DoorWaitUntil) return;   // (the door swinging open)
+		if (!StickNext(Why))
+		{
+			if (!bDoorOpening) return Fail(TEXT("sound"), Why);
+			bDoorOpening = false;
+			DoorWaitUntil = StepAge + 2.0;
+			return;
+		}
 		EmptyHands();
 		H->ServerTakeTorch(Welder.Get());
 		if (!WeldAll(Before, Why)) return Fail(TEXT("sound"), Why);

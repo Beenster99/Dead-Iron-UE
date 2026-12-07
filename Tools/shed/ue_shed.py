@@ -684,6 +684,8 @@ def import_props(placed, force, mats):
         wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
     # The fourth wall's roller doors' slats: not placed, the game stacks them (Upgrades/DIRollerDoor).
     wanted.setdefault("roller_slat", {"set": "upgrades", "file": "Data/Upgrades/Models/roller_slat.glb"})
+    # ...and the round barrel they wind on (Upgrades/DIRollerDoor's Drum, turned as they run).
+    wanted.setdefault("roller_drum", {"set": "upgrades", "file": "Data/Upgrades/Models/roller_drum.glb"})
     # The notes pinned to the noticeboard and their pins: not placed, the game pins one for each live
     # contract (Contracts/DIContractPinboard, Docs/Contracts.md).
     for pid in ("note_sheet", "note_slip", "note_pin"):
@@ -892,8 +894,12 @@ return float4(col * lerp(0.8, 1.0, Wear), left);
 def paint_master():
     """M_FloorPaint: a deferred decal (paint on the floor, nothing standing proud of it)."""
     m = new_asset("M_FloorPaint", MATS, unreal.Material, unreal.MaterialFactoryNew())
-    try_set(m, "material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    # Blend mode first: each set recompiles, and a decal that is still opaque logs "Failed to compile"
+    # (build 26). The cook compiled it cleanly; this keeps the builder log clean too.
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    try_set(m, "material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    if m.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_TRANSLUCENT:
+        warn("M_FloorPaint: blend mode is %s, not translucent" % m.get_editor_property("blend_mode"))
     wpos = expr(m, unreal.MaterialExpressionWorldPosition, -1600, 0)
     white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
     lin = linear_white(white)

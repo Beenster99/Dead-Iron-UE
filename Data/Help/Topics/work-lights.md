@@ -4,7 +4,7 @@ title: Work lights
 section: The workshop
 order: 6
 keys: E, Left mouse, Mouse wheel, 1, Q, J
-keywords: pick up, boot, back of the scout, roof, roof rack, 3 pin plug, three pin plug, socket, wall socket, mains, no power, unplugged, pulled out, red switch, switch box, aim the lamps, column, mast, height, raise, lower, fold, fold up, pack away, packed, clamp knob, stand, work light, worklight, generator, power, plug, plug in, lead, cable, extension, diesel, fuel, jerry can, field, outside, night work, truck bed, load, lights, lamp, flood, floodlight, tripod, tall light, yellow light, under light, under-vehicle, underbody, inspection light, dark, night, late, see, push, move, slide, tilt, aim, switch, on, off
+keywords: pick up, boot, back of the scout, roof, roof rack, 3 pin plug, three pin plug, socket, wall socket, mains, no power, unplugged, pulled out, red switch, switch box, aim the lamps, column, mast, height, raise, lower, fold, fold up, pack away, packed, clamp knob, stand, work light, worklight, generator, power, plug, plug in, lead, cable, extension, petrol, engine oil, oil, low oil, fuel, engine switch, vibrate, sockets, outlets, field, outside, night work, truck bed, load, lights, lamp, flood, floodlight, tripod, tall light, yellow light, under light, under-vehicle, underbody, inspection light, dark, night, late, see, push, move, slide, tilt, aim, switch, on, off
 covers: Docs/Lights.md
 ---
 The shed's **Work lights** upgrade, bought on the noticeboard ([[upgrades]]), stands two portable work lights on the shed floor, switched off and unplugged, for working late: a tall yellow **tripod light** with two LED floods, and a low **under-vehicle light** you can slide under a truck. Plug them in, push them where you need them and switch them on.
@@ -77,21 +77,25 @@ The prompt says how much lead you have out. A double socket takes two plugs. If 
 
 ## Working in the field
 
-Out of the shed a light needs a **generator**: the small 2 kW diesel generator in a yellow cage, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]), or the bigger 6 kW **Field generator**, which runs the welder too ([[welding]]). Plug a light into one of its four outlets; it has power while the generator runs, and you see its orange lead lying across the ground to it.
+Out of the shed a light needs a **generator**: the small 2 kW petrol generator in a yellow tube frame, bought as the shed's **Generator** upgrade on the noticeboard ([[upgrades]]), or the bigger 6 kW **Field generator** on two wheels, which runs the welder too ([[welding]]). They work like real ones: petrol in the tank, engine oil in the sump, an engine switch and an electric start button on the panel at the front, and 3-pin sockets next to them (two on the small one, four on the field one). Plug a light into a socket; it has power while the generator runs, and you see its orange lead lying across the ground to it.
+
+A new generator comes dry, as a real one is delivered: fill its sump with engine oil and its tank with petrol before you start it.
 
 | At the generator | What |
 |---|---|
-| **Left mouse** tapped, or **E** (controller **A** tapped) | Start it (you pull it over and it runs a moment later), or stop it |
-| **Left mouse** held with a jerry can in your hands (controller **A** held) | Pour diesel into its tank |
-| **Left mouse** (controller **A**), empty hands | Pick it up and carry it, as any shed equipment ([[carrying]]) |
+| **Left mouse** on the red engine switch (controller **A**) | Turn it on, or off (off stops it) |
+| **Left mouse** on the green start button (controller **A**) | The starter turns it over. It may not catch first time, more often when it's cold: press again |
+| **Left mouse** held with a can of petrol in your hands (controller **A** held) | Fill its tank (it runs on petrol: diesel won't go in) |
+| **Left mouse** held with a can of engine oil in your hands (controller **A** held) | Fill its sump (the yellow cap low on the engine) |
+| **Left mouse** on its frame (controller **A**), empty hands | Pick it up and carry it, as any shed equipment ([[carrying]]) |
 
-The prompt says how much diesel is in its 6 litre tank and what it's powering. A full tank runs both lights for about 18 hours; it burns faster the more it powers. When the tank runs dry it splutters and stops, and the lights go out: fill it from a jerry can of diesel and start it again. It powers up to four lights at once.
+The prompt says whether it's switched on and running, how much petrol is in its tank, whether its oil is OK, and what it's powering. A full 6 litre tank runs both lights for about 15 hours; it burns faster the more it powers, and a little oil as it goes. It shakes on its feet while it runs, and dips for a moment when you switch a light on. When the tank runs dry it splutters and stops; when its oil runs low the low-oil cut-out stops it and it won't turn over again until you top the sump up.
 
 To take them out to a job:
 
 1. Carry the generator to a truck and look into her: the orange square shows on her floor (the boot of the Scout or the Wayfarer, a bed, a deck) or, climbed up on her, on her roof. **Left mouse** puts it there. It rides with her.
 2. Pick up each light, look into her and click to put it in the same way (or push it up to the bed and press **Q**, controller **B**, or **J**). Fold the tripod first to get it into a car's boot. It rides with the truck too.
 3. At the job, click a light in her: it comes down onto the ground in front of you. Pick up the generator and put it down near where you'll work.
-4. Plug each light into the generator, start it, switch the lights on, and aim them. (Lifting a light onto a truck pulls its plug out.)
+4. Plug each light into the generator, turn its engine switch on and press its start button, switch the lights on, and aim them. (Lifting a light onto a truck pulls its plug out.)
 
-In co-op anyone can switch or push a light, one person at a time on each, and anyone can plug a light in or start, stop or fill the generator. Where the lights and the generator are, where each plug is, and how much diesel is in its tank, are saved with the game.
+In co-op anyone can switch or push a light, one person at a time on each, and anyone can plug a light in or start, stop or fill the generator. Where the lights and the generator are, where each plug is, how much petrol and oil it has and whether it's switched on, are saved with the game.

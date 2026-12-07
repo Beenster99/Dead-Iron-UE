@@ -271,25 +271,58 @@ AActor* UDIWorkLightHands::LookedAtGenerator(const FVector& Eye, const FVector& 
 
 void UDIWorkLightHands::AtGenerator(AActor* Gen, float Dist, bool bInteractJust, bool bWorkJust, bool bWorkDown)
 {
-	// The carry hands (Gear/) own its pick-up (left mouse); these add starting, stopping and filling it. A
-	// nearer thing someone else claims (a part of a truck) has the look.
+	// The carry hands (Gear/) own its pick-up (left mouse on its body); these add its controls, as a real one's
+	// (the person, 2026-12-03): left mouse on its engine switch turns it on or off, on its start button turns it
+	// over; left mouse held with a can of petrol or engine oil in your hands fills its tank or its sump. A trailer
+	// fit-out's generator has no model of its own: left mouse anywhere starts or stops it. A nearer thing someone
+	// else claims (a part of a truck) has the look.
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	const ADIWorkPower* Pw = ADIWorkPower::Find(this);
-	if (!Pw) return;
+	APlayerController* PC = LocalPC();
+	if (!Pw || !PC) return;
 	if (K && K->ClaimedAim() < Dist - 10.f && K->ClaimedBy() != UDICarryHands::Claim) return;
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	const EDIGenPart Part = ADIWorkPower::PartLookedAt(Gen, Eye, Look.Vector());
 	const FDIGenerator* G = Pw->StateOf(Gen);
 	const bool bRunning = G && (G->bRunning || G->Starting > 0.f);
+	const bool bOn = G && G->bSwitchOn;
 	ADIKitItem* Can = K ? K->Carrying() : nullptr;
-	const bool bJerry = Can && Can->Kind() == FName(TEXT("jerry"));
+	const FName CanKind = Can ? Can->Kind() : NAME_None;
+	const DeadIronLights::Power& R = ADIWorkPower::Rules();
+	const bool bPetrol = CanKind == FName(UTF8_TO_TCHAR(R.Fuel.c_str()));
+	const bool bOil = CanKind == FName(UTF8_TO_TCHAR(R.OilKind.c_str()));
+	const bool bDiesel = CanKind == FName(TEXT("jerry"));
+	const bool bPoints = ADIWorkPower::HasPoints(Gen);
+	const FString Work = FDIPrompts::Key(EDIKey::Work);
 	if (K)
 	{
-		FString Line = FString::Printf(TEXT("%s   %s: %s it"), *Pw->Describe(Gen), *FDIPrompts::Key(EDIKey::Work), bRunning ? TEXT("stop") : TEXT("start"));
-		if (bJerry) Line += FString::Printf(TEXT("   Hold %s: pour the diesel in"), *FDIPrompts::Key(EDIKey::Work));
+		FString Line;
+		if (Part == EDIGenPart::Switch) Line = FString::Printf(TEXT("Engine switch: %s   %s: turn it %s"), bOn ? TEXT("ON") : TEXT("OFF"), *Work, bOn ? TEXT("off") : TEXT("on"));
+		else if (Part == EDIGenPart::Start)
+			Line = bRunning ? FString(TEXT("Start button (it's running)"))
+				: bOn ? FString::Printf(TEXT("Start button   %s: turn it over"), *Work) : FString(TEXT("Start button (turn its engine switch on first)"));
+		else Line = Pw->Describe(Gen);
+		if (bPetrol || bDiesel) Line += FString::Printf(TEXT("   Hold %s: fill its tank%s"), *Work, bDiesel ? TEXT(" (it runs on petrol)") : TEXT(""));
+		else if (bOil) Line += FString::Printf(TEXT("   Hold %s: fill its sump"), *Work);
+		else if (!bPoints) Line += FString::Printf(TEXT("   %s: %s it"), *Work, bRunning ? TEXT("stop") : TEXT("start"));
+		else if (Part == EDIGenPart::None)
+		{
+			// (Stopped and not ready: what it wants. Its body is otherwise the carry hands' to pick up.)
+			const bool bNoOil = !G || G->OilL < float(R.Kind(ADIWorkPower::KindOf(Gen)).OilMinL);
+			const bool bNoFuel = !G || G->FuelL <= 0.01f;
+			if (!bRunning && (bNoOil || bNoFuel))
+				Line += bNoOil && bNoFuel ? TEXT("   It needs engine oil and petrol") : bNoOil ? TEXT("   It needs engine oil") : TEXT("   It needs petrol");
+			Line += FString::Printf(TEXT("   %s: pick it up"), *Work);
+		}
+		else if (Part == EDIGenPart::Fuel) Line += TEXT("   (its petrol filler: bring a can of petrol)");
+		else if (Part == EDIGenPart::Oil) Line += TEXT("   (its oil filler: bring a can of engine oil)");
 		K->SetPrompt(Line);
 	}
 	const double Now = GetWorld()->GetRealTimeSeconds();
-	// With a jerry can: left mouse held pours (and isn't a put-down).
-	if (bJerry)
+	// With a can: left mouse held pours (and isn't a put-down), wherever it is looked at but its switch and button.
+	if ((bPetrol || bOil || bDiesel) && Part != EDIGenPart::Switch && Part != EDIGenPart::Start)
 	{
 		if (bWorkJust && K) K->TakeWorkPress(Claim);
 		if (bWorkDown && Now - LastPour >= PourEvery)
@@ -298,33 +331,22 @@ void UDIWorkLightHands::AtGenerator(AActor* Gen, float Dist, bool bInteractJust,
 			LastPour = Now;
 		}
 		if (!bWorkDown) LastPour = Now;
-		if (bInteractJust && !bWorkJust) ServerGenerator(Gen);
 		return;
 	}
-	// On a pad Work and Interact are both A: a tap starts or stops it, a hold picks it up (the carry hands').
-	if (bInteractJust && bWorkJust)
+	if (!bWorkJust || (K && K->WorkPressTaken())) return;
+	if (Part == EDIGenPart::Switch || Part == EDIGenPart::Start)
 	{
 		if (K) K->TakeWorkPress(Claim);
-		GenPressed = Gen;
-		GenPressedAt = Now;
+		if (Part == EDIGenPart::Switch) ServerGenSwitch(Gen);
+		else ServerGenStart(Gen);
 		return;
 	}
-	if (GenPressed.IsValid())
+	if (!bPoints)
 	{
-		if (GenPressed.Get() != Gen) GenPressed = nullptr;
-		else if (!bWorkDown)
-		{
-			GenPressed = nullptr;
-			ServerGenerator(Gen);
-		}
-		else if (Now - GenPressedAt >= DeadIronLights::HoldSeconds)
-		{
-			GenPressed = nullptr;
-			if (UDICarryHands* C = GetOwner()->FindComponentByClass<UDICarryHands>()) C->ServerTake(Gen);
-		}
-		return;
+		if (K) K->TakeWorkPress(Claim);
+		ServerGenerator(Gen);
 	}
-	if (bInteractJust) ServerGenerator(Gen);
+	// (Its body: the carry hands pick it up.)
 }
 
 void UDIWorkLightHands::Local()
@@ -654,7 +676,7 @@ void UDIWorkLightHands::ServerPlug_Implementation(ADIWorkLight* L, int32 Socket,
 		L->HostPlugGenerator(Gen, Outlet);
 		const FDIGenerator* G = Pw->StateOf(Gen);
 		ClientSay(G && G->bRunning ? FString::Printf(TEXT("The %s is plugged into the generator: it has power"), *L->Label())
-			: FString::Printf(TEXT("The %s is plugged into the generator: start it (%s) for power"), *L->Label(), *FDIPrompts::Key(EDIKey::Interact)));
+			: FString::Printf(TEXT("The %s is plugged into the generator: switch it on and press its start button for power"), *L->Label()));
 	}
 	else
 	{
@@ -742,7 +764,27 @@ void UDIWorkLightHands::ServerGenerator_Implementation(AActor* Gen)
 	const AActor* Me = GetOwner();
 	if (!Pw || !Me || !ADIWorkPower::IsGenerator(Gen) || FVector::Dist(Me->GetActorLocation(), Gen->GetActorLocation()) > HostNear) return;
 	FString Say;
-	Pw->HostToggle(Gen, Say);
+	Pw->HostToggle(Gen, Say, false);
+	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIWorkLightHands::ServerGenSwitch_Implementation(AActor* Gen)
+{
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	const AActor* Me = GetOwner();
+	if (!Pw || !Me || !ADIWorkPower::IsGenerator(Gen) || FVector::Dist(Me->GetActorLocation(), Gen->GetActorLocation()) > HostNear) return;
+	FString Say;
+	Pw->HostSwitch(Gen, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIWorkLightHands::ServerGenStart_Implementation(AActor* Gen)
+{
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	const AActor* Me = GetOwner();
+	if (!Pw || !Me || !ADIWorkPower::IsGenerator(Gen) || FVector::Dist(Me->GetActorLocation(), Gen->GetActorLocation()) > HostNear) return;
+	FString Say;
+	Pw->HostStart(Gen, Say);
 	if (!Say.IsEmpty()) ClientSay(Say);
 }
 
@@ -752,7 +794,7 @@ void UDIWorkLightHands::ServerPour_Implementation(AActor* Gen, float Seconds)
 	APawn* Me = Cast<APawn>(GetOwner());
 	UDIKitComponent* K = UDIKitComponent::Of(Me);
 	ADIKitItem* Can = K ? K->Carrying() : nullptr;
-	if (!Pw || !Me || !Can || Can->Kind() != FName(TEXT("jerry")) || !ADIWorkPower::IsGenerator(Gen)
+	if (!Pw || !Me || !Can || !ADIWorkPower::IsGenerator(Gen)
 		|| FVector::Dist(Me->GetActorLocation(), Gen->GetActorLocation()) > HostNear)
 		return;
 	FString Say;
