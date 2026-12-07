@@ -171,82 +171,6 @@ def fuel_tank():
     return m
 
 
-def battery_charger():
-    """A workshop battery charger (the person, 0.11.0: "the battery charger needs a new model"): a red steel case on
-    rubber feet with rubber corner guards and side louvres, a dark top cover with a carrying handle, and a front
-    panel with its display window, a red rocker switch under it, two dials, two lamps and the two glands its
-    leads leave by; a hook on each side where a clamp hangs. The game draws its leads, its clamps and the
-    display's reading (Source/DeadIron/Charger: the points at the top of DIBatteryCharger.cpp are this model's,
-    cm: the switch (0, 14.0, 7.5) as x across, out of its front, up; the display (0, 13.45, 16.5); the glands
-    (+-13, 14.5, 3.5); the hooks (+-19.5, 0, 10.5)). The same either side of its middle, so a mirrored import
-    changes nothing. 0.38 x 0.275 x 0.285 m; stands on the bench, its front +z."""
-    m = Mesh()
-    for x in (-0.13, 0.13):
-        for z in (-0.09, 0.09):
-            m.cylinder("rubber", (x, 0.0, z), (x, 0.014, z), 0.018, segs=14)                       # feet
-    m.box("paint_red", (-0.17, 0.012, -0.12), (0.17, 0.212, 0.12))                                # case
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            x0, x1 = sorted((sx * 0.160, sx * 0.176))
-            z0, z1 = sorted((sz * 0.108, sz * 0.127))
-            m.box("rubber", (x0, 0.008, z0), (x1, 0.216, z1))                                     # corner guards
-    m.box("steel_dark", (-0.175, 0.212, -0.125), (0.175, 0.220, 0.125))                           # top cover
-    m.box("label_yellow", (-0.05, 0.220, 0.04), (0.05, 0.2206, 0.10))                             # data plate
-    for x in (-0.10, 0.10):
-        m.cylinder("steel", (x, 0.22, 0.0), (x, 0.262, 0.0), 0.007, segs=10)                      # handle posts
-    m.cylinder("plastic_black", (-0.115, 0.262, 0.0), (0.115, 0.262, 0.0), 0.013, segs=14)        # handle grip
-    # The front panel.
-    m.box("steel_dark", (-0.155, 0.022, 0.12), (0.155, 0.202, 0.126))
-    m.box("plastic_black", (-0.07, 0.135, 0.126), (0.07, 0.195, 0.132))                           # display bezel
-    m.box("screen", (-0.06, 0.143, 0.132), (0.06, 0.187, 0.1335))                                 # display glass
-    m.box("label_yellow", (-0.07, 0.112, 0.126), (0.07, 0.127, 0.1266))                           # its legend
-    m.box("plastic_black", (-0.024, 0.048, 0.126), (0.024, 0.102, 0.131))                         # switch bezel
-    m.box("plastic_red", (-0.016, 0.055, 0.131), (0.016, 0.095, 0.140))                           # the rocker
-    for s in (-1, 1):
-        m.cylinder("plastic_black", (s * 0.10, 0.075, 0.126), (s * 0.10, 0.075, 0.150), 0.022, segs=18)   # dials
-        m.box("label_white", (s * 0.10 - 0.002, 0.080, 0.150), (s * 0.10 + 0.002, 0.095, 0.1506))         # pointers
-        m.cylinder("red_lens" if s > 0 else "lx_lens_green", (s * 0.10, 0.165, 0.126), (s * 0.10, 0.165, 0.133), 0.008, segs=12)  # lamps
-        m.cylinder("rubber", (s * 0.13, 0.035, 0.126), (s * 0.13, 0.035, 0.145), 0.011, segs=12)  # lead glands
-        for y in (0.032, 0.192):
-            m.cylinder("steel", (s * 0.145, y, 0.126), (s * 0.145, y, 0.129), 0.005, segs=8)      # panel screws
-        # Its side: louvres, and the hook a clamp hangs on.
-        for k in range(5):
-            y = 0.035 + 0.02 * k
-            x0, x1 = sorted((s * 0.17, s * 0.174))
-            m.box("steel_dark", (x0, y, -0.08), (x1, y + 0.010, 0.08))
-        x0, x1 = sorted((s * 0.17, s * 0.19))
-        m.box("steel", (x0, 0.150, -0.035), (x1, 0.156, 0.035))
-        x0, x1 = sorted((s * 0.186, s * 0.19))
-        m.box("steel", (x0, 0.156, -0.035), (x1, 0.172, 0.035))
-    # Its back: the mains lead's gland and the rating plate.
-    m.cylinder("rubber", (0.0, 0.05, -0.12), (0.0, 0.05, -0.135), 0.012, segs=12)
-    m.box("label_white", (-0.05, 0.10, -0.1206), (0.05, 0.15, -0.12))
-    return m
-
-
-def trolley_jack():
-    """A 3 tonne long-chassis trolley jack: two red side plates, front wheels, rear swivel castors, the
-    lift arm and its saddle, the pump and the long handle laid back. Its front (+z) is the saddle's end.
-    0.36 x 0.95 m, 1.3 m with its handle."""
-    m = Mesh()
-    for s in (-1, 1):
-        m.box("paint_red", (s * 0.15 - 0.004, 0.05, -0.42), (s * 0.15 + 0.004, 0.20, 0.42))       # side plates
-        m.cylinder("rubber", (s * 0.165, 0.055, 0.36), (s * 0.20, 0.055, 0.36), 0.055, segs=20)  # front wheels
-        m.cylinder("steel", (s * 0.162, 0.055, 0.36), (s * 0.203, 0.055, 0.36), 0.02, segs=10)
-        m.box("steel_dark", (s * 0.13 - 0.03, 0.09, -0.40), (s * 0.13 + 0.03, 0.10, -0.34))       # castor plates
-        m.cylinder("steel_dark", (s * 0.13, 0.09, -0.37), (s * 0.13, 0.06, -0.37), 0.008, segs=8)
-        m.cylinder("rubber", (s * 0.13 - 0.02, 0.036, -0.37), (s * 0.13 + 0.02, 0.036, -0.37), 0.035, segs=16)
-    m.box("paint_red", (-0.146, 0.063, -0.42), (0.146, 0.073, -0.30))                             # rear crossmember
-    m.box("steel_dark", (-0.07, 0.07, -0.30), (0.07, 0.16, -0.12))                               # the pump unit
-    m.cylinder("steel", (0.0, 0.10, -0.12), (0.0, 0.10, 0.25), 0.035, segs=16)                    # ram
-    m.box("paint_red", (-0.10, 0.12, 0.05), (0.10, 0.17, 0.40))                                   # lift arm
-    m.cylinder("steel", (0.0, 0.17, 0.36), (0.0, 0.20, 0.36), 0.065, segs=24)                     # saddle
-    m.cylinder("rubber", (0.0, 0.2, 0.36), (0.0, 0.212, 0.36), 0.058, segs=24)
-    m.cylinder("steel", (0.0, 0.14, -0.36), (0.0, 0.80, -0.95), 0.016, segs=12)                   # handle
-    m.cylinder("plastic_black", (0.0, 0.80, -0.95), (0.0, 0.86, -1.00), 0.02, segs=12)
-    return m
-
-
 def timber_stack():
     """Sawn planks (2.4 m x 225 x 50 mm) on two bearers, four wide and four high with a finger's gap
     between, and a short stack of 100 mm cribbing blocks at the end. 2.6 x 1.0 x 0.38 m."""
@@ -356,98 +280,6 @@ def wall_clock():
     return m
 
 
-def workbench_drawers():
-    """The shed's workbench (the person, 2026-12-03: a new model, a modern workbench with three drawers): a
-    2.4 m welded bench, 80 cm deep and 90 cm high: grey box-section legs on levelling feet, rails front, back
-    and sides, a steel lower shelf, a 4 cm beech top with a low steel upstand along the back, and a red
-    three-drawer unit hung under the top at the right with chrome pull handles. Its flat top takes whatever
-    is put down on it (Data/Shed/layout.json: tagged DIShelf). Origin on the floor; its front +z, its back
-    at z -0.47 (as the old bench's, so the tool board over it and the charger on it stay where they were)."""
-    m = Mesh()
-    W, z0, z1, top = 1.20, -0.47, 0.33, 0.90
-    leg = 0.05
-    for x in (-W + 0.03, W - 0.03 - leg):
-        for z in (z0 + 0.03, z1 - 0.03 - leg):
-            m.box("paint_grey", (x, 0.025, z), (x + leg, top - 0.04, z + leg))                 # legs
-            m.cylinder("steel_dark", (x + leg / 2, 0.0, z + leg / 2), (x + leg / 2, 0.025, z + leg / 2), 0.03, segs=12)   # feet
-        m.box("paint_grey", (x + 0.004, top - 0.10, z0 + 0.03 + leg), (x + leg - 0.004, top - 0.045, z1 - 0.03 - leg))   # side rails, top
-        m.box("paint_grey", (x + 0.004, 0.16, z0 + 0.03 + leg), (x + leg - 0.004, 0.21, z1 - 0.03 - leg))                # and low
-    for z in (z0 + 0.034, z1 - 0.03 - leg + 0.004):
-        m.box("paint_grey", (-W + 0.03 + leg, top - 0.10, z), (W - 0.03 - leg, top - 0.045, z + leg - 0.008))            # long rails, top
-        m.box("paint_grey", (-W + 0.03 + leg, 0.16, z), (W - 0.03 - leg, 0.21, z + leg - 0.008))                         # and low
-    m.box("galvanised", (-W + 0.035, 0.211, z0 + 0.035), (W - 0.035, 0.225, z1 - 0.035))       # the lower shelf
-    m.box("wood_top", (-W, top - 0.04, z0), (W, top, z1 + 0.02))                               # the top
-    m.box("paint_grey", (-W, top + 0.0005, z0), (W, top + 0.08, z0 + 0.012))                   # the upstand at the back
-    # The drawer unit under the top, at the right: a red carcass, three fronts, each with a chrome pull.
-    dx0, dx1, dy0, dy1 = W - 0.75, W - 0.10, top - 0.52, top - 0.041
-    m.box("paint_red", (dx0, dy0, z0 + 0.10), (dx1, dy1, z1 - 0.012))
-    fronts = [(dy0 + 0.012, dy0 + 0.20), (dy0 + 0.21, dy0 + 0.345), (dy0 + 0.355, dy1 - 0.012)]
-    for k, (y0, y1) in enumerate(fronts):
-        m.box("paint_red", (dx0 + 0.012, y0, z1 - 0.012), (dx1 - 0.012, y1, z1 + 0.006 + 0.0002 * k))
-        hy = y1 - 0.035
-        m.cylinder("chrome", (dx0 + 0.16, hy, z1 + 0.032), (dx1 - 0.16, hy, z1 + 0.032), 0.007, segs=10)
-        for x in (dx0 + 0.17, dx1 - 0.17):
-            m.cylinder("chrome", (x, hy, z1 + 0.006), (x, hy, z1 + 0.032), 0.005, segs=8)
-    return m
-
-
-def creeper():
-    """A mechanic's creeper to lie on and roll about under a truck (the person, 2026-11-30: "a floor trolley
-    for me to lay on and slide about"; 0.11.0: "more detailed model needed for the floor creeper", after a worn
-    moulded plastic one): a one-piece red plastic body with rounded ends, raised side rails, a ribbed lying
-    surface shaped for hips and shoulders, tool trays beside the legs, a hand hold at the foot, stiffening
-    ribs and castor bosses underneath, a black padded head rest, and six swivel castors with rubber wheels.
-    Its front (+z) is the head end. 1.0 x 0.44 m, the lying surface 0.135 m off the floor and the head rest
-    0.18 (Sim/Lie/Lie.h FCreeper). Its origin is on the floor 5 cm behind the middle of its length (towards the
-    feet: FCreeper::HeadBias), so the game can tell its head end from its bounds in any importer's frame."""
-    m = Mesh()
-    z0, z1 = -0.45, 0.55                      # foot end, head end (origin 5 cm behind the middle)
-    R = 0.19                                  # its ends are rounded to this
-    # The castors: a boss moulded under the body, a swivel plate, a fork, a 64 mm rubber wheel on a steel axle.
-    for (x, z) in ((-0.12, z0 + 0.09), (0.12, z0 + 0.09), (-0.165, 0.05), (0.165, 0.05), (-0.12, z1 - 0.09), (0.12, z1 - 0.09)):
-        m.cylinder("plastic_red", (x, 0.0775, z), (x, 0.092, z), 0.036, segs=16)                    # boss
-        m.box("steel_dark", (x - 0.028, 0.072, z - 0.028), (x + 0.028, 0.0775, z + 0.028))         # plate
-        m.cylinder("steel", (x, 0.072, z), (x, 0.062, z), 0.012, segs=10)                           # swivel
-        for s in (-1, 1):
-            m.box("steel_dark", (x + s * 0.016 - 0.0015, 0.030, z - 0.012), (x + s * 0.016 + 0.0015, 0.0615, z + 0.012))  # fork
-        m.cylinder("rubber", (x - 0.0135, 0.033, z - 0.004), (x + 0.0135, 0.033, z - 0.004), 0.0325, segs=18)          # wheel
-        m.cylinder("steel", (x - 0.0185, 0.033, z - 0.004), (x + 0.0185, 0.033, z - 0.004), 0.005, segs=8)             # axle
-    # The moulded body: a slab with rounded ends, two stiffening ribs under it.
-    m.box("plastic_red", (-R, 0.090, z0 + R), (R, 0.112, z1 - R))
-    m.cylinder("plastic_red", (0.0, 0.0905, z0 + R), (0.0, 0.1115, z0 + R), R, segs=32)
-    m.cylinder("plastic_red", (0.0, 0.0905, z1 - R), (0.0, 0.1115, z1 - R), R, segs=32)
-    for x in (-0.08, 0.08):
-        m.box("plastic_red", (x - 0.010, 0.070, z0 + 0.20), (x + 0.010, 0.0905, z1 - 0.20))
-    # Raised side rails, rounded over, a little wider at the middle.
-    for s in (-1, 1):
-        m.sweep("plastic_red", [(s * 0.185, 0.110, z0 + R - 0.03), (s * 0.200, 0.114, z0 + R + 0.06), (s * 0.206, 0.116, -0.02),
-                                (s * 0.206, 0.116, 0.12), (s * 0.200, 0.114, z1 - R - 0.06), (s * 0.185, 0.110, z1 - R + 0.03)],
-                [0.012, 0.014, 0.014, 0.014, 0.014, 0.012], segs=10)
-    # The lying surface: narrow at the feet, hips, then wide for the back and shoulders, with ribs across it.
-    parts = ((-0.12, z0 + 0.04, z0 + R), (-0.15, z0 + R, -0.05), (-0.17, -0.05, z1 - R))
-    for (hx, za, zb) in parts:
-        m.box("plastic_red", (hx, 0.112, za), (-hx, 0.131, zb))
-        n = int(round((zb - za) / 0.05))
-        for k in range(n):
-            zc = za + (k + 0.5) * (zb - za) / n
-            m.box("plastic_red", (hx + 0.012, 0.131, zc - 0.012), (-hx - 0.012, 0.135, zc + 0.012))  # ribs
-    # Tool trays beside the legs: dividers between the rail and the lying surface, a steel dish in one.
-    for s in (-1, 1):
-        for z in (z0 + R + 0.01, -0.16, -0.06):
-            x0, x1 = sorted((s * 0.15, s * 0.19))
-            m.box("plastic_red", (x0, 0.112, z - 0.004), (x1, 0.124, z + 0.004))
-    m.cylinder("steel", (0.170, 0.112, -0.11), (0.170, 0.116, -0.11), 0.017, segs=14)               # magnetic dish
-    # A hand hold moulded round the foot end.
-    m.sweep("plastic_red", [(-0.09, 0.104, z0 + 0.05), (-0.09, 0.118, z0 + 0.016), (0.09, 0.118, z0 + 0.016), (0.09, 0.104, z0 + 0.05)],
-            [0.009, 0.009, 0.009, 0.009], segs=10)
-    # The head rest: a black pad on a moulded riser, piping along its front and back edges.
-    m.box("plastic_red", (-0.12, 0.1118, z1 - 0.150), (0.12, 0.140, z1 - 0.045))
-    m.box("foam_black", (-0.13, 0.140, z1 - 0.160), (0.13, 0.180, z1 - 0.035))
-    for z in (z1 - 0.158, z1 - 0.037):
-        m.cylinder("plastic_black", (-0.128, 0.160, z), (0.128, 0.160, z), 0.004, segs=8)
-    return m
-
-
 def impact_reel():
     """The impact wrench's air line: a steel wall bracket with a reel of yellow air hose, the hose
     hanging down in a loop to a holster tray holding a half-inch air impact gun with a socket on.
@@ -499,37 +331,6 @@ def panel_kit():
     m.cylinder("steel_dark", (0.02, 0.036, 0.065), (0.02, 0.095, 0.065), 0.035, segs=20)
     m.box("steel", (0.14, 0.035, 0.045), (0.36, 0.05, 0.085))                                     # spoon
     m.box("wood_top", (0.30, 0.0505, 0.05), (0.40, 0.068, 0.08))                                   # its handle
-    return m
-
-
-def parts_washer():
-    """A solvent parts washer: a 205 litre drum (blue) with a steel tub on top, a hinged lid propped open
-    at the back, a basket in the tub, the pump's flexible spout and a brush on its hose.
-    Floor prop: 0.92 x 0.60 m, 1.02 m to the tub's rim."""
-    m = Mesh()
-    m.cylinder("drum_blue", (0.0, 0.0, 0.0), (0.0, 0.84, 0.0), 0.29, segs=40)
-    for y in (0.28, 0.56):
-        m.cylinder("drum_blue", (0.0, y, 0.0), (0.0, y + 0.02, 0.0), 0.297, segs=40, caps=False)    # rolling hoops
-    # The tub: a floor and four walls, open on top.
-    W, D, y0, y1, t = 0.46, 0.30, 0.845, 1.02, 0.012
-    m.box("galvanised", (-W, y0, -D), (W, y0 + t, D))
-    m.box("galvanised", (-W, y0 + t, -D), (W, y1, -D + t))
-    m.box("galvanised", (-W, y0 + t, D - t), (W, y1, D))
-    m.box("galvanised", (-W, y0 + t, -D + t), (-W + t, y1, D - t))
-    m.box("galvanised", (W - t, y0 + t, -D + t), (W, y1, D - t))
-    m.box("solvent", (-W + t, y0 + t, -D + t), (W - t, y0 + 0.07, D - t))                         # the solvent in it
-    # The basket in the tub (a grid of bars).
-    for x in np.linspace(-0.30, 0.30, 7):
-        m.box("steel", (x - 0.004, y0 + 0.08, -0.18), (x + 0.004, y0 + 0.088, 0.18))
-    # The lid, hinged at the back, propped up at an angle (three slices stepping back).
-    for k in range(4):
-        m.box("galvanised", (-W, y1 + 0.005 + 0.12 * k, -D - 0.02 - 0.03 * k), (W, y1 + 0.125 + 0.12 * k, -D - 0.01 - 0.03 * k))
-    # The spout: a flexible pipe from the back wall over the tub, and the brush on its own hose.
-    pts = [(0.30, y1 - 0.03, -D + t + 0.012), (0.30, y1 + 0.18, -D + 0.10), (0.24, y1 + 0.22, -0.05), (0.18, y1 + 0.12, 0.02)]
-    m.sweep("steel", pts, [0.01] * len(pts), segs=10)
-    m.cylinder("plastic_black", (-0.30, y0 + 0.13, 0.10), (-0.12, y0 + 0.11, 0.12), 0.014, segs=10)   # brush handle
-    m.box("plastic_yellow", (-0.12, y0 + 0.088, 0.09), (-0.05, y0 + 0.13, 0.15))                      # its bristles
-    m.box("label_yellow", (-0.12, 0.40, 0.2905), (0.12, 0.55, 0.292))                                # a label (on the drum's front)
     return m
 
 
@@ -1205,19 +1006,14 @@ def roller_drum():
 
 
 MODELS = {
-    "creeper": creeper,
     "gutter_and_butt": gutter_and_butt,
     "fuel_tank": fuel_tank,
-    "battery_charger": battery_charger,
-    "trolley_jack": trolley_jack,
     "timber_stack": timber_stack,
     "shed_tube": shed_tube,
     "yard_floodlight": yard_floodlight,
     "wall_clock": wall_clock,
-    "workbench_drawers": workbench_drawers,
     "impact_reel": impact_reel,
     "panel_kit": panel_kit,
-    "parts_washer": parts_washer,
     "parts_racking": parts_racking,
     "door_boards": door_boards,
     "pit_cover": pit_cover,
@@ -1252,6 +1048,33 @@ def same_glb(a, b):
     return bool(np.all(np.isclose(fa, fb, rtol=1e-5, atol=0.0, equal_nan=True)))
 
 
+def check_blender_models():
+    """The workshop kit's models are modelled in Blender (Tools/upgrades/blender_kit_models.py, bpy isn't on
+    the CI runner), so they're checked as committed: each one in kit_points.json is there, uses only
+    materials.json slots, and has no faces that z-fight."""
+    sys.path.insert(0, os.path.join(ROOT, "Tools", "shed"))
+    import json
+    import gltf_mesh as G
+    keys = set(json.load(open(os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "materials.json")))["materials"])
+    bad = 0
+    for name in sorted(json.load(open(os.path.join(OUT, "kit_points.json")))):
+        path = os.path.join(OUT, name + ".glb")
+        if not os.path.exists(path):
+            print("%s: Data/Upgrades/Models/%s.glb is missing: run Tools/upgrades/blender_kit_models.py" % (name, name))
+            bad += 1
+            continue
+        t, mats = G.triangles(path)
+        slots = set(mats)
+        if slots - keys:
+            print("%s: slots not in materials.json: %s" % (name, sorted(slots - keys)))
+            bad += 1
+        z = check_coplanar(np.asarray(t, float))
+        print("%-18s %6d triangles (Blender kit), %d coplanar pairs" % (name, len(t), z))
+        if z:
+            bad += 1
+    return bad
+
+
 def main():
     check = "--check" in sys.argv
     os.makedirs(OUT, exist_ok=True)
@@ -1280,6 +1103,7 @@ def main():
         print("%-16s %6d triangles, %s to %s m, %d coplanar pairs" % (name, len(tris), np.round(lo, 2), np.round(hi, 2), z))
         if z:
             bad += 1
+    bad += check_blender_models()
     if bad:
         print("make_upgrade_models: FAILED")
         sys.exit(1)

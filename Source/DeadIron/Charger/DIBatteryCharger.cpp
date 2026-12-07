@@ -22,7 +22,7 @@
 namespace DIChargerDetail
 {
 const TCHAR* UpgradeId = TEXT("battery_charger");
-// The model's own points (Tools/upgrades/make_upgrade_models.py battery_charger; cm: x across, y out of its
+// The model's own points (Tools/upgrades/blender_kit_models.py battery_charger; cm: x across, y out of its
 // front, z up from its base). Its panel and hooks are the same either side of its middle, so a mirrored import
 // changes nothing.
 const FVector SwitchOn(0.0, 14.0, 7.5);
