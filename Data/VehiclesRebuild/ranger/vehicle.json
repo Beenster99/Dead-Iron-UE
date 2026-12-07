@@ -28,7 +28,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 7000,
- "triangles": 249006,
+ "triangles": 397794,
  "zFighting": {
   "found": 24,
   "foundArea": 0.17845,
@@ -2061,7 +2061,7 @@
    "group": "part",
    "label": "Cylinder head",
    "file": "parts/cylinderHead.glb",
-   "triangles": 81,
+   "triangles": 801,
    "pivot": [
     -0.0189,
     1.4063,
@@ -2080,7 +2080,7 @@
     ],
     "max": [
      0.165,
-     1.6334,
+     1.643,
      2.72
     ]
    },
@@ -2562,7 +2562,7 @@
    "group": "part",
    "label": "Dynamo",
    "file": "parts/charging.glb",
-   "triangles": 80,
+   "triangles": 928,
    "pivot": [
     -0.2701,
     1.3041,
@@ -2580,9 +2580,9 @@
      2.45
     ],
     "max": [
-     -0.1751,
+     -0.17,
      1.3731,
-     2.745
+     2.753
     ]
    },
    "surfaces": [
@@ -2643,7 +2643,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 23396,
+   "triangles": 32880,
    "pivot": [
     0,
     0,
@@ -5919,7 +5919,7 @@
    "group": "part",
    "label": "Front left wheel",
    "file": "parts/wheel0.glb",
-   "triangles": 1512,
+   "triangles": 35772,
    "pivot": [
     0.95,
     0.4834,
@@ -5932,14 +5932,14 @@
    ],
    "bounds": {
     "min": [
-     0.764,
-     -0.1313,
-     1.3353
+     0.7725,
+     -0.1311,
+     1.3354
     ],
     "max": [
-     1.136,
-     1.0981,
-     2.5647
+     1.1275,
+     1.098,
+     2.5646
     ]
    },
    "surfaces": [
@@ -6048,7 +6048,7 @@
    "group": "part",
    "label": "Front right wheel",
    "file": "parts/wheel1.glb",
-   "triangles": 1512,
+   "triangles": 35788,
    "pivot": [
     -0.95,
     0.4834,
@@ -6061,14 +6061,14 @@
    ],
    "bounds": {
     "min": [
-     -1.136,
-     -0.1313,
-     1.3353
+     -1.1275,
+     -0.1311,
+     1.3354
     ],
     "max": [
-     -0.764,
-     1.0981,
-     2.5647
+     -0.7725,
+     1.098,
+     2.5646
     ]
    },
    "surfaces": [
@@ -6177,7 +6177,7 @@
    "group": "part",
    "label": "Rear left wheel",
    "file": "parts/wheel2.glb",
-   "triangles": 1512,
+   "triangles": 35772,
    "pivot": [
     0.95,
     0.5129,
@@ -6190,14 +6190,14 @@
    ],
    "bounds": {
     "min": [
-     0.764,
-     -0.1018,
-     -2.5647
+     0.7725,
+     -0.1017,
+     -2.5646
     ],
     "max": [
-     1.136,
-     1.1276,
-     -1.3353
+     1.1275,
+     1.1274,
+     -1.3354
     ]
    },
    "surfaces": [
@@ -6306,7 +6306,7 @@
    "group": "part",
    "label": "Rear right wheel",
    "file": "parts/wheel3.glb",
-   "triangles": 1512,
+   "triangles": 35772,
    "pivot": [
     -0.95,
     0.5129,
@@ -6319,14 +6319,14 @@
    ],
    "bounds": {
     "min": [
-     -1.136,
-     -0.1018,
-     -2.5647
+     -1.1275,
+     -0.1017,
+     -2.5646
     ],
     "max": [
-     -0.764,
-     1.1276,
-     -1.3353
+     -0.7725,
+     1.1274,
+     -1.3354
     ]
    },
    "surfaces": [
@@ -6917,7 +6917,7 @@
    "group": "part",
    "label": "Oil pressure relief valve",
    "file": "parts/reliefValve.glb",
-   "triangles": 168,
+   "triangles": 848,
    "pivot": [
     -0.326,
     1.1696,
@@ -6931,13 +6931,13 @@
    "bounds": {
     "min": [
      -0.368,
-     1.1511,
-     1.916
+     1.148,
+     1.91
     ],
     "max": [
-     -0.316,
-     1.1881,
-     1.948
+     -0.178,
+     1.192,
+     1.954
     ]
    },
    "surfaces": [

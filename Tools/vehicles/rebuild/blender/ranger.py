@@ -20,6 +20,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import kit_running as kr  # noqa: E402
 import kit_vehicle as kv  # noqa: E402
 from kit_vehicle import slab  # noqa: E402
 
@@ -868,6 +869,8 @@ def build_fixed():
         for k in range(24):
             z = 0.13 + 0.04 * k
             P.box((x0 + 0.02, 1.154, z), (x1 - 0.02, 1.158, z + 0.014), "rubber", 0.0008)
+    chassis_fixings(P)
+    damper_turrets(P)
     for s in (1, -1):
         step_tread(P, s, 1.11, 1.40, 0.725, 0.755, 0.18, 1.02)
         step_tread(P, s, 1.22, 1.38, 0.41, 0.43, 0.40, 0.80)
@@ -875,6 +878,94 @@ def build_fixed():
     so = P.build()
     so.location = (0, 0, 0)
     return kv.join([ob, so])
+
+
+def chassis_fixings(P):
+    """Brackets for the pieces of `fixed` that hung in the air on the old Ranger: the exhaust stack's clamp and
+    stay to the cab pillar, the engine mounts' brackets on the chassis rails, the air tank's hangers, the
+    rear tool box's hangers, the steering column's floor plate."""
+    # Exhaust: a reducer from the silencer into the stack, a clamp band round the stack, a stay to the pillar.
+    P.cyl((-1.16, 2.13, 1.44), (0, 1, 0), 0.06, 0.06, "raw_steel", n=48, r2=0.044, centred=False)
+    for y in (2.30, 2.62):
+        P.tube((-1.16, y, 1.44), (0, 1, 0), 0.050, 0.042, 0.03, "paint_frame", n=48)
+        P.box((-1.215, y - 0.015, 1.432), (-1.205, y + 0.015, 1.448), "paint_frame", 0.001)
+        P.bolt((-1.215, y, 1.44), (-1, 0, 0), "paint_frame", s=0.009, h=0.004, stud=0.004, washer=False)
+    P.box((-1.118, 2.285, 1.385), (-1.096, 2.315, 1.41), "paint_frame", 0.0012)
+    P.beam((-1.098, 2.30, 1.37), (-1.112, 2.30, 1.43), 0.03, 0.008, "paint_frame", up=(0, 1, 0))
+    P.box((-1.135, 2.60, 1.38), (-1.11, 2.64, 1.43), "paint_frame", 0.0012)     # top stay on the roof gutter
+    for s in (1, -1):
+        X = lambda x: s * x  # noqa: E731
+        # Engine mounts: a bracket from each rubber mount out onto the rail's top flange, with a gusset.
+        a0, a1 = sorted((X(0.29), X(0.455)))
+        P.box((a0, 1.045, 2.46), (a1, 1.06, 2.58), "paint_frame", 0.0015)
+        g0, g1 = sorted((X(0.33), X(0.345)))
+        P.hull([(g0, 1.045, 2.515), (g1, 1.045, 2.515), (g0, 1.045, 2.525), (g1, 1.045, 2.525),
+                (g1, 0.99, 2.515), (g1, 0.99, 2.525)], "paint_frame", 0.0)
+        for z in (2.48, 2.56):
+            P.bolt((X(0.40), 1.06, z), (0, 1, 0), "paint_frame", s=0.012, h=0.005, stud=0.004)
+    # Air tank (left, under the bed): two hangers from its straps up to the rail's web.
+    P.box((-0.80, 0.84, -1.24), (-0.455, 0.852, -1.20), "paint_frame", 0.0012)
+    P.box((-0.47, 0.84, -1.24), (-0.455, 1.0, -1.20), "paint_frame", 0.0012)
+    for y in (0.90, 0.97):
+        P.bolt((-0.47, y, -1.22), (-1, 0, 0), "paint_frame", s=0.010, h=0.004, stud=0.004)
+    # Rear tool box (right): two angle hangers from the rail's web out under the box.
+    for z in (-3.15, -2.83):
+        P.box((0.455, 0.95, z - 0.02), (0.47, 1.10, z + 0.02), "paint_frame", 0.0012)
+        P.box((0.455, 0.95, z - 0.02), (0.60, 0.962, z + 0.02), "paint_frame", 0.0012)
+        P.box((0.56, 0.74, z - 0.02), (0.572, 0.962, z + 0.02), "paint_frame", 0.0012)
+        P.bolt((0.47, 1.05, z), (1, 0, 0), "paint_frame", s=0.010, h=0.004, stud=0.004)
+    # Steering column: its rubber boot sits on a floor plate screwed to the toe board.
+    P.box((0.45, 1.30, 1.15), (0.59, 1.322, 1.25), "rubber", 0.002)
+
+
+def carry_with(pid, fn):
+    """The old part's mesh as it was, with new pieces fn(P) added (a boss, a bracket) so it stops hanging in
+    the air."""
+    ob = T.import_old(pid)
+    P = T.part(pid)
+    fn(P)
+    so = P.build()
+    so.location = (0, 0, 0)
+    return kv.join([ob, so])
+
+
+def head_bosses(P):
+    """Glow-plug bosses cast on the cylinder head's left side, under each of the six plugs."""
+    for g in ("glow0", "glow1", "glow2", "glow3", "glow4", "glow5"):
+        z = T.pivot(g)[2]
+        P.hull([(x, y, z + dz) for x in (-0.168, -0.205) for y in (1.60, 1.641) for dz in (-0.017, 0.017)]
+               + [(-0.168, 1.575, z + dz) for dz in (-0.012, 0.012)], "paint_engine", 0.002)
+        P.cyl((-0.1966, 1.641, z), (0, 1, 0), 0.011, 0.002, "raw_steel", n=6, centred=False, bevel=0.0004)
+
+
+def charging_lugs(P):
+    """The dynamo's two mounting lugs out to the block, at its bolts, and the adjusting strap."""
+    for b in T.bolts("charging"):
+        P.box((-0.25, b.y - 0.014, b.z - 0.012), (-0.17, b.y + 0.014, b.z + 0.012), "paint_engine", 0.002)
+        P.bolt((-0.25, b.y, b.z), (-1, 0, 0), "paint_frame", s=0.012, h=0.005, stud=0.006)
+    P.cyl((-0.30, 1.30, 2.66), (0, 0, 1), 0.012, 0.06, "paint_frame", n=16, centred=False)   # the shaft out to its pulley
+    P.cyl((-0.30, 1.30, 2.745), (0, 0, 1), 0.016, 0.008, "paint_frame", n=6, centred=False, bevel=0.001)   # pulley nut
+
+
+def relief_boss(P):
+    """The relief valve screws into a boss on the block's side."""
+    P.cyl((-0.316, 1.1696, 1.932), (1, 0, 0), 0.016, 0.03, "raw_steel", n=6, centred=False, bevel=0.001)
+    P.box((-0.29, 1.148, 1.91), (-0.178, 1.192, 1.954), "raw_steel", 0.003)     # the oil gallery's cast take-off
+    for dy, dz in ((-0.014, -0.014), (0.014, 0.014)):
+        P.bolt((-0.29, 1.1696 + dy, 1.932 + dz), (-1, 0, 0), "raw_steel", s=0.008, h=0.004)
+
+
+def damper_turrets(P):
+    """A turret on the chassis rail for each damper's top eye: two cheek plates and the pin through them."""
+    for s in (1, -1):
+        for z in (2.15, -1.75):
+            x0, x1 = sorted((s * 0.385, s * 0.43))
+            for dz in (-0.04, 0.03):
+                P.box((x0, 1.055, z + dz), (x1, 1.17, z + dz + 0.01), "paint_frame", 0.0015)
+            P.box((x0, 1.055, z - 0.04), (x1, 1.065, z + 0.04), "paint_frame", 0.0012)
+            P.cyl((s * 0.407, 1.131, z), (0, 0, 1), 0.007, 0.1, "raw_steel", n=16)
+            for dz in (-0.05, 0.05):
+                P.cyl((s * 0.407, 1.131, z + dz), (0, 0, 1 if dz > 0 else -1), 0.012, 0.007, "raw_steel", n=6, bevel=0.0005)
 
 
 def step_tread(P, s, xa, xb, y0, y1, z0, z1):
@@ -922,6 +1013,26 @@ def tail_lamps(P, s):
             P.box((c.x + k * r / 3 - r / 8, c.y - h, -3.3755), (c.x + k * r / 3 + r / 8, c.y + h, -3.374), tag, 0.0)
 
 
+def build_wheels():
+    """The shared round wheel and tyre (kit_running), each at its old centre, radius and width, its disc sat on
+    the brake drum's outer face."""
+    out = []
+    for i in range(4):
+        pid = "wheel%d" % i
+        P = T.part(pid)
+        b = T.parts[pid]["bounds"]
+        piv = T.pivot(pid)
+        r = (b["max"][1] - b["min"][1]) / 2
+        w = b["max"][0] - b["min"][0]
+        sd = 1 if piv[0] > 0 else -1
+        db = T.parts["drum%d" % i]["bounds"]
+        face = (db["max"][0] if sd > 0 else -db["min"][0]) - 0.003 - sd * piv[0]
+        kr.build_wheel(P, (piv[0], (b["max"][1] + b["min"][1]) / 2, piv[2]), sd, r, w - 0.004,
+                       studs=T.bolts(pid), hub_face=face)
+        out.append(P)
+    return out
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
@@ -947,9 +1058,14 @@ def main():
     parts += build_tailgate()
     parts += build_headboard()
     parts += T.pair("rearWingL", "rearWingR", build_rear_wing)
+    if not only or any(p.startswith("wheel") for p in only):
+        parts += build_wheels()
     objs = {P.id: P.build() for P in parts if not only or P.id in only}
     if not only or "fixed" in only:
         objs["fixed"] = build_fixed()
+    for pid, fn in (("cylinderHead", head_bosses), ("charging", charging_lugs), ("reliefValve", relief_boss)):
+        if not only or pid in only:
+            objs[pid] = carry_with(pid, fn)
     T.write(objs, only)
     if render:
         T.save_blend(objs, os.path.join(render, "ranger_rebuild.blend"))

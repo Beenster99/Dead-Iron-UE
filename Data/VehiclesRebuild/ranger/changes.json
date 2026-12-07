@@ -85,6 +85,62 @@
     "outline"
    ],
    "why": "detail (the person, 2 Dec 17:49): small detail (handles, seals, vents, steps, lamps) at the truck's edge"
+  },
+  {
+   "part": "cylinderHead",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): glow-plug bosses cast on the head, so the plugs no longer hang in the air"
+  },
+  {
+   "part": "charging",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the dynamo's mounting lugs to the block"
+  },
+  {
+   "part": "reliefValve",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the relief valve's boss on the block"
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
   }
  ],
  "addSurfaces": [
@@ -220,21 +276,9 @@
   },
   {
    "parts": [
-    "charging",
-    "damper1",
-    "fixed",
-    "fixtures",
-    "glow0",
-    "glow1",
-    "glow2",
-    "glow3",
-    "glow4",
-    "reliefValve",
-    "shell",
-    "wheel1",
-    "wheel3"
+    "fixtures"
    ],
-   "why": "Chassis, running gear, wheels and engine-bay pieces (glow plugs, relief valve, charging, engine mounts, steering column, the exhaust stack, fixtures' small pieces). Carried over unchanged from the old Ranger; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2 of the Ranger rebuild."
+   "why": "Fixtures' small pieces, carried over unchanged from the old Ranger; they hung in the air there too (the lock's floatingBefore)."
   }
  ]
 }
