@@ -87,22 +87,71 @@ def point_tri_dist2(P, A, B, C):
     return np.where(inside, np.minimum(di, dd), dd)
 
 
-def touches(Pa, Tb, tol):
-    """Whether any point of Pa is within tol of any triangle Tb (m,3,3)."""
+def touches(Pa, Tb, tol, boxes=None):
+    """Whether any point of Pa is within tol of any triangle Tb (m,3,3). boxes: Tb's triangles' (lo, hi)
+    already grown by tol, when the caller keeps them."""
     if len(Pa) == 0 or len(Tb) == 0:
         return False
-    lo = Tb.min(1) - tol
-    hi = Tb.max(1) + tol
-    # Only the points near Tb's box and the triangles near Pa's box can be within tol (same answer, far
-    # less work when a big, finely cut piece meets a small one).
-    near_p = ((Pa >= lo.min(0)) & (Pa <= hi.max(0))).all(1)
-    Pa = Pa[near_p]
-    if not len(Pa):
+    if boxes is None:
+        lo = Tb.min(1) - tol
+        hi = Tb.max(1) + tol
+    else:
+        lo, hi = boxes
+    # (Prune first: only triangles near Pa's box, and only points near what is left; same answer, much faster
+    # on long pieces such as a rope or a weld bead.)
+    near_t = ((lo <= Pa.max(0)) & (hi >= Pa.min(0))).all(1)
+    if not near_t.any():
         return False
-    near_t = ((hi >= Pa.min(0)) & (lo <= Pa.max(0))).all(1)
     Tb, lo, hi = Tb[near_t], lo[near_t], hi[near_t]
-    if not len(Tb):
+    Pa = Pa[((Pa >= lo.min(0)) & (Pa <= hi.max(0))).all(1)]
+    if len(Pa) == 0:
         return False
+    if len(Pa) * len(Tb) <= 2_000_000:
+        return _touches_brute(Pa, Tb, lo, hi, tol)
+    # Many points against many triangles (a long weld bead against a rope): bucket both in a grid of cells
+    # and test each point only against the triangles whose grown boxes share its cell.
+    cell = max(4 * tol, float(np.median((hi - lo).max(1))))
+    o = lo.min(0)
+    t0 = np.floor((lo - o) / cell).astype(np.int64)
+    t1 = np.floor((hi - o) / cell).astype(np.int64)
+    span = t1 - t0 + 1
+    n = span.prod(1)
+    if n.sum() > 20_000_000:
+        return _touches_brute(Pa, Tb, lo, hi, tol)
+    ti = np.repeat(np.arange(len(Tb)), n)
+    k = np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)
+    sx, sy = np.repeat(span[:, 0], n), np.repeat(span[:, 1], n)
+    cx = np.repeat(t0[:, 0], n) + k % sx
+    cy = np.repeat(t0[:, 1], n) + (k // sx) % sy
+    cz = np.repeat(t0[:, 2], n) + k // (sx * sy)
+    M = 1 << 20
+    tkey = (cx * M + cy) * M + cz
+    order = np.argsort(tkey, kind="stable")
+    tkey, ti = tkey[order], ti[order]
+    pc = np.floor((Pa - o) / cell).astype(np.int64)
+    pkey = (pc[:, 0] * M + pc[:, 1]) * M + pc[:, 2]
+    a = np.searchsorted(tkey, pkey, "left")
+    b = np.searchsorted(tkey, pkey, "right")
+    cnt = b - a
+    has = cnt > 0
+    if not has.any():
+        return False
+    pidx = np.repeat(np.nonzero(has)[0], cnt[has])
+    off = np.arange(cnt[has].sum()) - np.repeat(np.cumsum(cnt[has]) - cnt[has], cnt[has])
+    tidx = ti[np.repeat(a[has], cnt[has]) + off]
+    for s in range(0, len(pidx), 1_000_000):
+        P, Ti = Pa[pidx[s:s + 1_000_000]], tidx[s:s + 1_000_000]
+        m = ((P >= lo[Ti]) & (P <= hi[Ti])).all(1)
+        if not m.any():
+            continue
+        P, Ti = P[m], Ti[m]
+        d2 = point_tri_dist2(P, Tb[Ti, 0], Tb[Ti, 1], Tb[Ti, 2])
+        if (d2 <= tol * tol).any():
+            return True
+    return False
+
+
+def _touches_brute(Pa, Tb, lo, hi, tol):
     step = max(1, 2_000_000 // max(1, len(Tb)))
     for s in range(0, len(Pa), step):
         P = Pa[s:s + step]
@@ -170,6 +219,14 @@ def check(pm, tol=TOUCH, sample=SAMPLE):
     lo = np.array([T[t].reshape(-1, 3).min(0) for t in tri_of])
     hi = np.array([T[t].reshape(-1, 3).max(0) for t in tri_of])
     pts_cache = {}
+    tri_cache = {}
+
+    def tris(i):
+        """A piece's triangles and their boxes grown by tol (kept: big pieces are tried against many)."""
+        if i not in tri_cache:
+            Ti = T[tri_of[i]]
+            tri_cache[i] = (Ti, (Ti.min(1) - tol, Ti.max(1) + tol))
+        return tri_cache[i]
 
     def pts(i):
         if i not in pts_cache:
@@ -178,17 +235,6 @@ def check(pm, tol=TOUCH, sample=SAMPLE):
             Ps, _ = sample_triangles(V, F[t], sample)
             pts_cache[i] = np.vstack([Pv, Ps])
         return pts_cache[i]
-
-    def near(a, b):
-        """touches(pts(a), triangles of b), looking only at a's points inside b's box and b's triangles
-        whose own boxes reach a's box (the same answer, far fewer pairs on a truck of thousands of pieces)."""
-        P = pts(a)
-        P = P[((P >= lo[b] - tol) & (P <= hi[b] + tol)).all(1)]
-        if not len(P):
-            return False
-        Tb = T[tri_of[b]]
-        Tb = Tb[((Tb.max(1) >= lo[a] - tol) & (Tb.min(1) <= hi[a] + tol)).all(1)]
-        return touches(P, Tb, tol)
 
     parent = list(range(n))
     # Candidate pairs: boxes within tol.
@@ -201,16 +247,21 @@ def check(pm, tol=TOUCH, sample=SAMPLE):
         keep = i < j
         pairs.append(np.stack([i[keep], j[keep]], 1))
     pairs = np.vstack(pairs) if pairs else np.zeros((0, 2), dtype=int)
-    # Cheap first: smaller pieces first, so big panels' points are sampled least.
+    # Pairs with a big piece first, so the body forms early and the many small pieces on it (rivets, bolts, weld
+    # beads, tread) each join it in one test instead of being tried against all their small neighbours; within
+    # that, smaller pieces first, so big panels' points are sampled least. (Joining doesn't depend on order.)
     size = np.array([len(t) for t in tri_of])
-    pairs = pairs[np.argsort(np.minimum(size[pairs[:, 0]], size[pairs[:, 1]]), kind="stable")]
+    big = np.maximum(size[pairs[:, 0]], size[pairs[:, 1]])
+    small = np.minimum(size[pairs[:, 0]], size[pairs[:, 1]])
+    pairs = pairs[np.lexsort((small, -big))]
     for i, j in pairs:
         ri, rj = find(parent, i), find(parent, j)
         if ri == rj:
             continue
         a, b = (i, j) if size[i] <= size[j] else (j, i)
-        if near(a, b) or near(b, a) \
-                or inside(T[tri_of[a]][0, 0], T[tri_of[b]]) or inside(T[tri_of[b]][0, 0], T[tri_of[a]]):
+        Ta, Tb = tris(a), tris(b)
+        if touches(pts(a), Tb[0], tol, Tb[1]) or touches(pts(b), Ta[0], tol, Ta[1]) \
+                or inside(Ta[0][0, 0], Tb[0]) or inside(Tb[0][0, 0], Ta[0]):
             # (Touching, or the smaller piece set into the bigger: a boss in a casting, a pin in a bush.)
             parent[max(ri, rj)] = min(ri, rj)
     roots = np.array([find(parent, i) for i in range(n)])

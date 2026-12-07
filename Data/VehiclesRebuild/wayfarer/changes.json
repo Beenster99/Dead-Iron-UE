@@ -226,6 +226,14 @@
    "why": "Rectangular head (the person, 2 Dec 2026: rear view mirrors rectangular, rugged and industrial). Detail (the person, 2 Dec 17:49): seals, chrome bright work, handles, nozzles, wipers, steps and clamps may stand out of the old box."
   },
   {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on legs bolted to the bumper's top."
+  },
+  {
    "part": "upg_stackExhaust",
    "fields": [
     "bounds",
@@ -234,12 +242,84 @@
    "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (12.0 cm)."
   },
   {
+   "part": "upg_winchUprated",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on a plate bolted to the bumper."
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on a plate bolted to the bumper."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, a hank on a peg plate bolted to the bumper's face."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, a hank on a peg plate bolted to the bumper's face."
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on plates bolted to the bumper's face."
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on a plate bolted to the chassis's rear crossmember."
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on bracket plates bolted to the bumper's top."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on bracket plates bolted to the bumper's top."
+  },
+  {
    "part": "upg_roofLampBar",
    "fields": [
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (11.2 cm)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, clamped to the front roof hoop."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on stalks bolted to the rear cross-beam."
   },
   {
    "part": "upg_compressor",
@@ -311,7 +391,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (11.2 cm)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, clamped to the two middle roof hoops."
   },
   {
    "part": "_truck",
@@ -371,14 +451,9 @@
   },
   {
    "parts": [
-    "fixed",
-    "upg_winchElectric",
-    "upg_winchUprated",
-    "upg_cableLong",
-    "upg_ropeSynthetic",
-    "upg_bullbar"
+    "fixed"
    ],
-   "why": "The front of the old chassis (the dumb irons and a towing jaw) with the winches and bullbar on it. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
+   "why": "The front of the old chassis (the dumb irons and a towing jaw). Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
   },
   {
    "parts": [
@@ -391,16 +466,13 @@
    "parts": [
     "upg_wirelessSet",
     "upg_airHorns",
-    "upg_roofRack",
     "upg_sumpGuard",
     "upg_brakeServo",
-    "upg_oilCooler",
     "upg_jerryRack",
     "upg_breathers",
     "upg_rockSliders",
     "upg_towPack",
     "upg_turboKit",
-    "upg_workLamps",
     "upg_coldStart",
     "upg_waterTrap",
     "upg_winchBar"

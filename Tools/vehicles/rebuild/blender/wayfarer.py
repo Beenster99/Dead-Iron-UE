@@ -1055,6 +1055,110 @@ def carry_fixtures():
     ob = unraise(T.import_old("fixtures"), "fixtures")
     return T.drop_pieces(ob, "fixtures", lambda tag, pts: not (tag == "black_metal" and min(p.y for p in pts) > ROOF_TOP))
 
+# ---------------------------------------------------------------------------------------------------------
+# Upgrades rebuilt with the shared kit (kit_upgrades.py): each stands on what it bolts to (the person:
+# nothing hangs in the air; roof bars raised on clamps with posts for strapping to; winch with rolled up cable).
+# ---------------------------------------------------------------------------------------------------------
+BUMPER_FACE, BUMPER_PLATE, BUMPER_TOP = 2.13, 2.134, 0.645     # build_bumper: its face, the plate at its middle, its top
+REAR_FACE, REAR_TOP = -2.68, 0.60                              # the rear cross-beam (fixed): its back face and top
+REAR_MEMBER = -2.53                                            # the chassis's rear crossmember's back face (y 0.46..0.54)
+
+
+def old_box(pid, unraised=False):
+    b = T.parts[pid]["bounds"]
+    lo, hi = list(b["min"]), list(b["max"])
+    if unraised:
+        lo[1], hi[1] = lo[1] - UP, hi[1] - UP
+    return lo, hi
+
+
+def build_upgrades():
+    import kit_upgrades as ku
+    out = []
+    # Roof rack: clamped to the two middle roof hoops, its frame raised over them.
+    P = T.part("upg_roofRack")
+    lo, hi = old_box("upg_roofRack", True)
+    ku.roof_rack(P, (lo[0], HOOP_TOP, lo[2]), (hi[0], hi[1] + 0.03, HOOPS[1] + 0.09), HOOP_TOP,
+                 feet_x=(lo[0] + 0.06, hi[0] - 0.06), feet_z=(HOOPS[2], HOOPS[1]), pad="rubber")
+    out.append(P)
+    # Roof lamp bar: clamped to the front hoop.
+    P = T.part("upg_roofLampBar")
+    lo, hi = old_box("upg_roofLampBar", True)
+    ku.lamp_bar(P, (lo[0], HOOP_TOP, HOOPS[0] - 0.05), (hi[0], hi[1], HOOPS[0] + 0.11), HOOP_TOP, n_lamps=4)
+    out.append(P)
+    # Front winches: on a plate bolted to the bumper's middle plate, hung under it as Dead Iron's were.
+    for pid in ("upg_winchElectric", "upg_winchUprated"):
+        P = T.part(pid)
+        lo, hi = old_box(pid)
+        ku.winch(P, lo, hi, BUMPER_PLATE, (0.50, 0.60), direction=1)
+        out.append(P)
+    # The longer cable and the rope: a hank hung on a peg plate bolted to the bumper's face, beside the winch.
+    for pid in ("upg_cableLong", "upg_ropeSynthetic"):
+        P = T.part(pid)
+        dd = 0.009 if pid == "upg_cableLong" else 0.012
+        r, cx, cy = 0.075 - dd, -0.345, 0.545
+        zc = BUMPER_FACE + 0.006 + dd * 2.4
+        P.box((cx - 0.04, 0.50, BUMPER_FACE), (cx + 0.04, 0.63, BUMPER_FACE + 0.006), "paint_frame", 0.0015)
+        for y in (0.512, 0.618):
+            P.bolt((cx, y, BUMPER_FACE + 0.006), (0, 0, 1), "raw_steel", s=0.011, h=0.005, washer=False, stud=0.0)
+        P.cyl((cx, cy + r - dd * 0.2, BUMPER_FACE + 0.006 + dd * 2.6), (0, 0, 1), 0.009, dd * 5.2, "paint_frame", n=14)   # the peg
+        P.cyl((cx, cy + r - dd * 0.2, BUMPER_FACE + 0.006 + dd * 5.2), (0, 0, 1), 0.016, 0.004, "paint_frame", n=14)    # its keeper
+        ku.hank(P, (cx, cy, zc), (0, 0, 1), r, dd, loops=5, tag="raw_steel", tie=ku.pick(P, "black_metal", "rubber", "paint_frame"))
+        out.append(P)
+    # Spot and flood lamps: on bracket plates bolted to the bumper's top, standing out in front of the grille.
+    for pid in ("upg_spotLamps", "upg_floodLamps"):
+        P = T.part(pid)
+        lo, hi = old_box(pid)
+        r = min(0.075, (hi[1] - BUMPER_TOP) / 2.6)
+        for x in (lo[0] + r * 1.2, hi[0] - r * 1.2):
+            P.box((x - r, BUMPER_TOP, 2.06), (x + r, BUMPER_TOP + 0.006, 2.165), "paint_frame", 0.0015)
+            for dx in (-r * 0.6, r * 0.6):
+                P.bolt((x + dx, BUMPER_TOP + 0.006, 2.085), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.004)
+        ku.front_lamps(P, (lo[0], lo[1], 2.03), (hi[0], hi[1], 2.21), BUMPER_TOP + 0.006, 2.135, n=2)
+        out.append(P)
+    # Work lamps: each on a box-section stalk from a foot plate bolted to the rear cross-beam, facing back.
+    P = T.part("upg_workLamps")
+    lo, hi = old_box("upg_workLamps")
+    for x in (lo[0] + 0.07, hi[0] - 0.07):
+        P.box((x - 0.04, 0.48, REAR_FACE - 0.008), (x + 0.04, 0.58, REAR_FACE), "paint_frame", 0.002)
+        for y in (0.495, 0.565):
+            P.bolt((x, y, REAR_FACE - 0.008), (0, 0, -1), "raw_steel", s=0.012, h=0.006, washer=True, stud=0.004)
+        P.box((x - 0.015, 0.50, REAR_FACE - 0.13), (x + 0.015, 0.53, REAR_FACE - 0.008), "paint_frame", 0.002)       # arm back
+        P.box((x - 0.015, 0.50, REAR_FACE - 0.16), (x + 0.015, 0.86, REAR_FACE - 0.13), "paint_frame", 0.002)        # stalk up
+        P.hull([(x + dx, 0.53, REAR_FACE - 0.13) for dx in (-0.003, 0.003)] + [(x + dx, 0.53, REAR_FACE - 0.05) for dx in (-0.003, 0.003)]
+               + [(x + dx, 0.61, REAR_FACE - 0.13) for dx in (-0.003, 0.003)], "paint_frame", 0.0008)                # gusset
+        ku.round_lamp(P, (x, 0.955, REAR_FACE - 0.19), (0, 0, -1), 0.06, 0.06, "black_metal", "lamp_lens", "chrome",
+                      bracket=(x, 0.86, REAR_FACE - 0.145))
+    out.append(P)
+    # Rear winch: on a plate bolted to the chassis's rear crossmember, under the floor.
+    P = T.part("upg_rearWinch")
+    lo, hi = old_box("upg_rearWinch")
+    ku.winch(P, lo, (hi[0], hi[1], REAR_MEMBER), REAR_MEMBER, (0.46, 0.54), direction=-1)
+    out.append(P)
+    # Oil cooler: a finned core in a frame on two legs bolted to the bumper's top, hoses back to the grille.
+    P = T.part("upg_oilCooler")
+    lo, hi = old_box("upg_oilCooler")
+    z0, z1 = lo[2], hi[2]
+    P.box((lo[0], lo[1] + 0.05, z0), (hi[0], hi[1], z0 + 0.008), "paint_frame", 0.002)
+    P.box((lo[0] + 0.02, lo[1] + 0.07, z0 + 0.008), (hi[0] - 0.02, hi[1] - 0.02, z1 - 0.012), "raw_steel", 0.001)
+    for k in range(18):
+        y = lo[1] + 0.075 + k * (hi[1] - lo[1] - 0.10) / 17
+        P.box((lo[0] + 0.022, y, z1 - 0.012), (hi[0] - 0.022, y + 0.003, z1 - 0.004), "raw_steel", 0.0)
+    for x in (lo[0] + 0.02, hi[0] - 0.02):
+        P.box((x - 0.012, BUMPER_TOP, z0 - 0.07), (x + 0.012, lo[1] + 0.06, z0 + 0.008), "paint_frame", 0.002)
+        P.box((x - 0.025, BUMPER_TOP, z0 - 0.09), (x + 0.025, BUMPER_TOP + 0.006, z0 - 0.04), "paint_frame", 0.001)
+        P.bolt((x, BUMPER_TOP + 0.006, z0 - 0.075), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.004)
+    for x in (lo[0] + 0.06, hi[0] - 0.06):
+        P.cyl((x, hi[1] - 0.03, z0 - 0.035), (0, 0, 1), 0.012, 0.07, "rubber", n=14)
+        P.cyl((x, hi[1] - 0.03, z0 - 0.002), (0, 0, 1), 0.015, 0.008, "brass", n=14)
+    out.append(P)
+    # Bull bar: round tube on two plates bolted to the bumper's face, a gap at the middle for the winch.
+    P = T.part("upg_bullbar")
+    lo, hi = old_box("upg_bullbar")
+    ku.bullbar(P, lo, hi, BUMPER_FACE, [tuple(b) for b in T.bolts("upg_bullbar")])
+    out.append(P)
+    return out
+
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
@@ -1079,6 +1183,7 @@ def main():
     parts += T.pair("mirrorL", "mirrorR", build_mirror)
     parts += build_shell()
     parts += build_wheels()
+    parts += build_upgrades()
     for P in parts:
         add_detail(P)
     objs = {P.id: P.build() for P in parts}

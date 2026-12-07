@@ -193,6 +193,38 @@ trailer comes off), adds the new surface tags to `fixed` and `fixtures`, and loc
 On the PC both looks need importing again for the wheels: `ue_import_vehicles.py sixty` and
 `ue_import_vehicles.py rebuild sixty`.
 
+## The Thane (stage B3)
+
+`Tools/vehicles/rebuild/blender/thane.py` builds the Torridon Thane (a tank: no cab, an open driver's well)
+with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind thane` passes.
+
+- Shell: welded plate hull (plate edges show at the corners, weld beads at every joint), sponsons with tread
+  plate walkways, an open engine bay under the louvred lid, the faceted welded turret on its ring, mantlet,
+  gun with fume extractor and a blackened muzzle brake, cupola with glass vision blocks and its hatch open on
+  a stay, loader's hatch, smoke dischargers, lifting eyes, bustle rack with a rolled tarp, a steel tow rope
+  coiled on the right rear sponson, exhausts and tail lamps on the rear plate; sprockets, return rollers
+  (rubber tyred) and the idler axles.
+- Upgrade brackets in the shell: box-section rails on the turret roof with their tops at the roof fitting
+  height (2.77), a shelf over the dash for the hatch-console gauges, the rear fitting beam (its face at the rear
+  fitting point, z -3.83) and shelves for the rear work lamps.
+- `roadWheel` and `trackPlate` are one mesh each drawn at every copy (`instances`): twin rubber-tyred wheels
+  with their arm and housing to the hull side (local +x is inboard at every copy), cast track shoes with
+  grouser, horn, knuckles and pins.
+- `fixed` keeps Dead Iron's engine and fittings; its idlers, driver's seat, pedals and floor are rebuilt.
+- New surfaces (changes.json `addSurfaces`): chrome bezels and fluted lenses on the headlamps, steel, rubber,
+  glass, canvas and lamp lenses on the shell, rubber mud flaps, steel hasps and seals on the bins.
+- Nothing on the Thane itself hangs in the air (the old one had 171 groups): the track shoes' knuckles
+  interleave on the pin line (`TRACK_PITCH`), the fan has a bearing arm off the engine, the sump plug a boss,
+  the tool clips pedestals, the dozer blade push-arm mounts under the nose. `changes.json` `floating` lists
+  only carried-over upgrades whose own pieces don't meet (dozer blade, recovery spade, work lamps, jerry rack)
+  and the wide-track pads (drawn on the shoes by the game); they go when the upgrades are rebuilt.
+- The driver's seat is raised for head-out driving: its cushion (`SEAT_TOP` 1.62) is 76 cm under the eye in
+  Data/Vehicles/cabs.json. Data/Avatar/seats.json has no Thane cushion yet; measure "thane@rebuild" with
+  SimTest/Avatar on the PC.
+- `floating.py` is faster on dense trucks (same answers: checked on the Scout and Ranger): pairs with a big
+  piece first, triangles pruned to the points' box, a cell grid for big-against-big. The Thane's whole check
+  takes about 11 minutes.
+
 ## Shared kit pieces (B2)
 
 Use these from every truck's script rather than writing the piece again.
