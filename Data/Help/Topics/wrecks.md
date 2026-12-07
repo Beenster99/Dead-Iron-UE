@@ -4,7 +4,7 @@ title: Rumoured wrecks: finding them and surveying them
 section: The estate
 order: 6
 keys: Left mouse
-keywords: wreck, rumoured wreck, salvage, barn, shed, trees, wood, buried, bog, sunk, sections, pieces, missing, fire, burnt, flood, flooded, silt, survey, surveying, clipboard, value, worth, estimate, grade, do nothing, clean up, repair, rebuild, full restoration, strip, parts, whole
+keywords: wreck, fallen tree, tree across, log, rumoured wreck, salvage, barn, shed, trees, wood, buried, bog, sunk, sections, pieces, missing, fire, burnt, flood, flooded, silt, survey, surveying, clipboard, value, worth, estimate, grade, do nothing, clean up, repair, rebuild, full restoration, strip, parts, whole
 covers: Docs/Wreck.md
 ---
 Now and then someone on the CB knows of an old **wreck** lying out on the estate ([[cb-radio]]). It's the team's for the finding: find it, survey it, and take what's worth taking.
@@ -21,6 +21,13 @@ The call gives a **bearing and distance** from the yard (or from your cab, if yo
 | **In pieces** | About 35 m | Some parts lie round about (carry them home or leave them), some are gone altogether |
 | **Burnt out** | About 35 m | Every part rusty and black, the glass, rubber and canvas gone |
 | **Flooded** | About 30 m | Silted up and rusty low down, and its engine full of water |
+
+## A tree down across it
+
+Some wrecks have a **fallen tree** lying across them, most often in the woods. While it's there the wreck won't
+move. Put a winch hook (or a tree strap and its block) on the trunk near the root and wind in: once the pull is
+enough the tree drags off, its top trailing behind. Once its trunk is clear of the wreck, the wreck is free to
+winch or tow out.
 
 ## Surveying it
 
