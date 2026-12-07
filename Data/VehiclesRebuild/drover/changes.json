@@ -295,6 +295,366 @@
     "outline"
    ],
    "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_longBoom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_recoverySpade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_twinBoom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_sumpGuard",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_dozerBlade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_outriggers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_stabiliserLegs",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_underlift",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_counterweight",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_heaterDemister",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_oilTempGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_tiltGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_wadeGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "reliefValve",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "shaft0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
   }
  ],
  "addSurfaces": [
@@ -392,70 +752,22 @@
    "part": "upg_roofRack",
    "tag": "raw_steel",
    "why": "bright bolts on the roof bar clamps (the person, 2 Dec 17:49: \"roof bar mounting clamps\")"
-  }
- ],
- "floating": [
-  {
-   "parts": [
-    "upg_roofLampBar",
-    "upg_wirelessSet",
-    "upg_jerryRack",
-    "upg_longBoom",
-    "upg_recoverySpade",
-    "upg_twinBoom",
-    "upg_longRangeTank",
-    "upg_airHorns",
-    "upg_sumpGuard",
-    "upg_plankMounts",
-    "upg_dozerBlade",
-    "upg_secondBattery",
-    "upg_rearWinch",
-    "upg_floodLamps",
-    "upg_outriggers",
-    "upg_stabiliserLegs",
-    "upg_underlift",
-    "upg_workLamps",
-    "upg_partsDavit",
-    "upg_counterweight",
-    "upg_coldStart",
-    "upg_stackExhaust",
-    "upg_crawlerBox",
-    "upg_overdrive",
-    "upg_exhaustBrake",
-    "upg_heaterDemister",
-    "upg_oilTempGauge",
-    "upg_tiltGauge",
-    "upg_wadeGauge",
-    "upg_bullbar"
-   ],
-   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Drover in round 1 of its rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part gets a bracket in round 2."
   },
   {
-   "parts": [
-    "engine",
-    "glow0",
-    "glow1",
-    "glow2",
-    "glow3",
-    "glow4",
-    "glow5",
-    "damper1",
-    "damper2",
-    "damper3",
-    "damper4",
-    "damper5",
-    "injector0",
-    "injector1",
-    "injector2",
-    "injector3",
-    "injector4",
-    "injector5",
-    "reliefValve",
-    "shaft1",
-    "fixtures",
-    "fixed"
-   ],
-   "why": "Engine bay, running gear and cab pieces not yet rebuilt. Carried over unchanged from the old Drover in round 1 of its rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part gets a bracket in round 2."
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "bright chrome rims and trumpets (the person, 2 Dec 17:49: \"chrome edges\")"
+  },
+  {
+   "part": "upg_floodLamps",
+   "tag": "chrome",
+   "why": "bright chrome rims and trumpets (the person, 2 Dec 17:49: \"chrome edges\")"
+  },
+  {
+   "part": "upg_airHorns",
+   "tag": "chrome",
+   "why": "bright chrome rims and trumpets (the person, 2 Dec 17:49: \"chrome edges\")"
   }
- ]
+ ],
+ "floating": []
 }

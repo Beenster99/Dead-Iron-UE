@@ -14,6 +14,7 @@ Its roof was never raised (no cabRaised), so the seats stay where they were.
 Writes Data/VehiclesRebuild/drover/parts/<partId>.glb (origin at the part's pivot, glTF frame: x left, y up,
 z forward, one material per surface tag named as the tag).
 """
+import json
 import math
 import os
 import sys
@@ -26,6 +27,7 @@ sys.path.insert(0, HERE)
 import kit_vehicle as kv  # noqa: E402
 import kit_running as kr  # noqa: E402
 import kit_upgrades as ku  # noqa: E402
+import kit_refine as kf  # noqa: E402
 import kit_wheels as kw  # noqa: E402  (tread patterns and chains for the tyre upgrades)
 from kit_vehicle import slab  # noqa: E402
 
@@ -35,6 +37,7 @@ ADD = {
     "cabSideL": ["rubber"], "cabSideR": ["rubber"], "doorL": ["rubber", "chrome"], "doorR": ["rubber", "chrome"],
     "cabBack": ["rubber"], "screenFrame": ["rubber"], "lampL": ["chrome", "raw_steel", "rubber"], "lampR": ["chrome", "raw_steel", "rubber"],
     "grille": ["black_metal", "chrome"], "cabFront": ["chrome"], "roof": ["chrome"], "upg_roofRack": ["raw_steel"],
+    "upg_roofLampBar": ["chrome"], "upg_floodLamps": ["chrome"], "upg_airHorns": ["chrome"],
 }
 NEW_COLOURS = {"rubber": [0.0137, 0.0144, 0.0152], "chrome": [0.78, 0.78, 0.8], "raw_steel": [0.2582, 0.2789, 0.2961],
                "black_metal": [0.0256, 0.0279, 0.0237]}
@@ -835,7 +838,14 @@ def build_fixtures():
         door = tag == "paint" and min(xs) > 1.244 and max(xs) < 1.26 and all(1.55 < p.y < 2.13 and -2.31 < p.z < -0.09 for p in pts)
         handle = tag == "raw_steel" and min(xs) > 1.258 and max(xs) < 1.282 and all(1.80 < p.y < 1.85 for p in pts)
         return not (door or handle)
-    return T.drop_pieces(ob, "fixtures", keep)
+    ob = T.drop_pieces(ob, "fixtures", keep)
+    S = T.part("fixtures")
+    stays(S)
+    if not S.pieces:
+        return ob
+    so = S.build()
+    so.location = (0, 0, 0)
+    return kv.join([ob, so])
 
 
 def build_fixed():
@@ -846,6 +856,7 @@ def build_fixed():
         seat(S, x0, x1)
     build_steps(S)
     build_deck_winch(S)
+    stays(S)
     so = S.build()
     so.location = (0, 0, 0)
     return kv.join([ob, so])
@@ -1019,9 +1030,75 @@ def build_twin(P, s):
     kw.ring(P, piv, s, [(0.066, 0.086), (0.13, 0.086), (0.13, 0.42), (0.066, 0.42)], "black_metal", 64)
 
 
+# ---------------------------------------------------------------------------------------------------------
+# Round 2: nothing hangs in the air. The add-ons the kit has (kit_upgrades) are built with it; the other add-ons
+# and the engine bay and running gear pieces keep their refined old shape (kit_refine). Each then gets the stays
+# find_brackets.py found for it (drover_brackets.json: from each loose piece to the nearest of the truck): a round
+# stay with a hex flange at each end, or a spacer boss where the gap is under 35 mm.
+# ---------------------------------------------------------------------------------------------------------
+BRACKETS_FILE = os.path.join(HERE, "drover_brackets.json")
+BRACKETS = json.load(open(BRACKETS_FILE)) if os.path.exists(BRACKETS_FILE) else {}
+BUMPER_FACE, BUMPER_TOP, ROOF_PLATE, ROOF_PANEL = 3.42, 1.12, 3.08, 3.12
+
+
+def stays(P):
+    tag = ku.pick(P, "paint_frame", "black_metal", "raw_steel", "paint")
+    for a, b in BRACKETS.get(P.id, []):
+        a, b = Vector(a), Vector(b)
+        L = (b - a).length
+        if L < 1e-4:
+            continue
+        u = (b - a) / L
+        if L < 0.035:
+            P.cyl((a + b) / 2, u, 0.012, L + 0.01, tag, n=12)
+            continue
+        P.cyl((a + b) / 2, u, 0.011, L + 0.008, tag, n=12)
+        for (q, d) in ((a, u), (b, -u)):
+            P.cyl(q - d * 0.003, d, 0.024, 0.009, tag, n=6, centred=False)
+
+
+def _box(pid):
+    b = T.parts[pid]["bounds"]
+    return b["min"], b["max"]
+
+
+KIT = {
+    "upg_roofLampBar": lambda P, lo, hi: ku.lamp_bar(P, lo, hi, ROOF_PANEL, n_lamps=4),
+    "upg_airHorns": lambda P, lo, hi: (ku.air_horns(P, lo, hi, ROOF_PLATE),
+                                       P.box((lo[0] + 0.01, ROOF_PLATE, lo[2] + 0.02), (hi[0] - 0.01, ROOF_PLATE + 0.004, hi[2] - 0.02), "paint_frame", 0.001)),
+    "upg_floodLamps": lambda P, lo, hi: ku.front_lamps(P, lo, hi, BUMPER_TOP, 3.36, n=2),
+    "upg_oilCooler": lambda P, lo, hi: ku.oil_cooler(P, lo, hi, BUMPER_TOP),
+    "upg_bullbar": lambda P, lo, hi: ku.bullbar(P, lo, hi, BUMPER_FACE, [tuple(b) for b in T.bolts("upg_bullbar")]),
+    "upg_rearWinch": lambda P, lo, hi: ku.winch(P, lo, hi, hi[2], (lo[1], hi[1]), direction=-1),
+}
+ROUND2 = list(KIT) + [
+    "upg_wirelessSet", "upg_jerryRack", "upg_longBoom", "upg_recoverySpade", "upg_twinBoom", "upg_longRangeTank",
+    "upg_sumpGuard", "upg_plankMounts", "upg_dozerBlade", "upg_secondBattery", "upg_outriggers", "upg_stabiliserLegs",
+    "upg_underlift", "upg_workLamps", "upg_partsDavit", "upg_counterweight", "upg_coldStart", "upg_stackExhaust",
+    "upg_crawlerBox", "upg_overdrive", "upg_exhaustBrake", "upg_heaterDemister", "upg_oilTempGauge", "upg_tiltGauge",
+    "upg_wadeGauge", "engine", "reliefValve", "shaft0", "shaft1"] + ["glow%d" % i for i in range(6)] \
+    + ["injector%d" % i for i in range(6)] + ["damper%d" % i for i in range(6)]
+
+
+def build_round2(only):
+    out = []
+    for pid in ROUND2:
+        if only and pid not in only:
+            continue
+        P = T.part(pid)
+        if pid in KIT:
+            KIT[pid](P, *_box(pid))
+        else:
+            kf.refine(P, os.path.join(T.old_dir, T.parts[pid]["file"]))
+        stays(P)
+        out.append(P)
+    return out
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
+    only = kv.only_arg()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts = []
     parts += build_cab_front()
@@ -1063,18 +1140,22 @@ def main():
     P = T.part("upg_twinRears")
     build_twin(P, 1.0)
     parts.append(P)
-    objs = {P.id: P.build() for P in parts}
+    parts += build_round2(only)
+    objs = {P.id: P.build() for P in parts if not only or P.id in only}
     # The twin rears' mesh for the right-hand wheels (vehicle.json onWheels: upg_twinRears_w3), its frame at
     # wheel3's hub as the old one was.
     W3 = kv.Part("upg_twinRears", T.pivot("wheel3"), T.tags("upg_twinRears"))
     build_twin(W3, -1.0)
     w3 = W3.build()
     w3.location = (0, 0, 0)
-    kv.finish_mesh(w3, T.colours("upg_twinRears"))
-    kv.export(w3, "upg_twinRears_w3", os.path.join(T.out, "parts"))
-    objs["fixed"] = build_fixed()
-    objs["fixtures"] = build_fixtures()
-    T.write(objs)
+    if not only or "upg_twinRears" in only:
+        kv.finish_mesh(w3, T.colours("upg_twinRears"))
+        kv.export(w3, "upg_twinRears_w3", os.path.join(T.out, "parts"))
+    if not only or "fixed" in only:
+        objs["fixed"] = build_fixed()
+    if not only or "fixtures" in only:
+        objs["fixtures"] = build_fixtures()
+    T.write(objs, only)
     if render:
         T.save_blend(objs, os.path.join(render, "drover_rebuild.blend"))
 
