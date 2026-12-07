@@ -63,6 +63,9 @@ public:
 	const TorqueSky::Looks& GetLooks() const { return Looks; }
 	// For the log.
 	FString Describe() const;
+	// The ground mist of heavy rain or a blizzard (ADIWeatherFx::Mist, 0..1), a thin second layer of fog
+	// hugging the ground at GroundZ (cm), put on by the next Apply.
+	void SetGroundMist(float InMist, double InGroundZ) { GroundMist = FMath::Clamp(InMist, 0.0f, 1.0f); GroundMistZ = InGroundZ; }
 
 	// A place in the level (cm) on the Earth, and back: the estate's frame (the field's middle at the
 	// origin, X east, Y south, Z metres above Ordnance Datum x 100).
@@ -86,6 +89,8 @@ private:
 	TWeakObjectPtr<class APostProcessVolume> PpvPtr;
 	UPROPERTY(Transient) TObjectPtr<UMaterialParameterCollection> SkyMpc;
 	UPROPERTY(Transient) TObjectPtr<UMaterialParameterCollection> WeatherMpc;
+	float GroundMist = 0.0f, MistShown = -1.0f;
+	double GroundMistZ = 0.0, MistShownZ = 0.0;
 	float SunLux = 4700.f, SunAngle = 0.53f, SkyIntensity = 1.f, FogDensity = 0.0018f, Mie = 0.004f, Rayleigh = 0.045f;
 	FLinearColor FogInscatter = FLinearColor(0.45f, 0.46f, 0.47f), FogSunInscatter = FLinearColor(0.25f, 0.22f, 0.18f);
 	// ExposureMax was 11.5 (torque-shed's) until 0.2.0's white-out: looking into a bright haze the camera
