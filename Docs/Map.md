@@ -195,8 +195,14 @@ whichever scan or Megascans surface paints it: on the estate's tiles, its field 
 (`M_BakedGround`). 0.9.0 drew its moor at 5% and its bog at 3% from a dark grass scan (a near black hillside,
 navy through the haze) and the forest floor as a bright orange soil.
 
+The vegetated layers (grass, moor, peat, forest floor) are matt as well: each has a `rough` range [lo, hi] the
+scan's roughness is laid into (lo + (hi - lo) x scan; grass 0.82 to 0.96, moor 0.84 to 0.97, peat 0.72 to 0.92,
+forest floor 0.82 to 0.96), and the rain takes grass and moor down to 0.8 at most (bare ground to 0.35). Build 23's
+grass was painted from a wet grass Megascans scan at the scan's own roughness: it shone, mirrored the tree line,
+and the hills read pale as sand at a low angle.
+
 `Tools/map/check_ground_look.py` keeps every albedo in a real ground's range (6% to 30% bright, red at most
-1.35 x green) and every scan within 8 x of its albedo. CI's Map baker job runs it; the estate builder stops
+1.35 x green), every scan within 8 x of its albedo, and every vegetated layer's `rough` range at 0.7 or more. CI's Map baker job runs it; the estate builder stops
 ("GROUND LOOK FAILED") before it builds a material if it fails; every bake runs it.
 
 | Layer | Albedo (linear) | Bright |
