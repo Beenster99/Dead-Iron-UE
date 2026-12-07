@@ -108,35 +108,66 @@ def gutter_and_butt():
 
 
 def fuel_tank():
-    """A 1,000 litre bunded diesel tank: a green steel box on two skids, a manhole and vent on top, a red
-    rotary hand pump on the fill boss with a delivery hose looped to its nozzle in a holster on the side.
-    Its front (+z) is the pump's side. 1.40 x 0.86 x 1.10 m."""
+    """The diesel bund (the person, 2026-12-03: "new model for diesel bund - make diesel can sit on floor next
+    to bund rather than hovering in air"): a 1,000 litre horizontal steel tank on two cradles inside an open
+    steel bund tray (110 % of the tank, its walls 45 cm high, stiffened outside, a drain plug at one corner),
+    the tank's manhole, vent, contents gauge and a red rotary hand pump on its top with the delivery hose
+    coiled on a hook on the tray's front and the nozzle in its holster. Green, with DIESEL and NO SMOKING
+    plates. Floor prop, its front (+z) the pump's side; 1.80 x 1.10 m, 1.45 m to the pump's handle. Its can
+    is laid by the game on the floor beside it (the catalogue's tapBeside), not on it."""
     m = Mesh()
-    W, D, H = 0.70, 0.43, 1.10
-    for x in (-0.55, 0.55):
-        m.box("steel_dark", (x - 0.05, 0.0, -D + 0.02), (x + 0.05, 0.08, D - 0.02))               # skids
-    m.box("paint_green", (-W, 0.081, -D), (W, H, D))                                              # the bund
-    for x in (-0.36, 0.0, 0.36):
-        m.box("paint_green", (x - 0.02, 0.15, D), (x + 0.02, H - 0.08, D + 0.015))                # stiffeners
-    m.box("label_yellow", (-0.20, 0.70, D + 0.001), (0.12, 0.86, D + 0.006))                      # "DIESEL" plate
-    m.cylinder("paint_green", (-0.35, H, 0.0), (-0.35, H + 0.06, 0.0), 0.20, segs=32)             # manhole
-    m.cylinder("steel", (-0.35, H + 0.06, 0.0), (-0.35, H + 0.075, 0.0), 0.07, segs=16)
-    m.cylinder("steel", (0.50, H, -0.25), (0.50, H + 0.22, -0.25), 0.025, segs=12)                # vent
-    m.cylinder("steel", (0.50, H + 0.22, -0.25), (0.50, H + 0.235, -0.25), 0.045, segs=12)
-    # The pump on its boss at the front right.
-    px, pz = 0.35, 0.18
-    m.cylinder("steel", (px, H, pz), (px, H + 0.08, pz), 0.05, segs=16)
-    m.cylinder("paint_red", (px, H + 0.08, pz), (px, H + 0.33, pz), 0.09, segs=28)                # body
-    m.cylinder("paint_red", (px, H + 0.20, pz + 0.09), (px, H + 0.20, pz + 0.16), 0.03, segs=12)  # outlet
-    m.cylinder("steel", (px, H + 0.27, pz), (px + 0.28, H + 0.33, pz), 0.012, segs=10)            # handle
-    m.cylinder("plastic_black", (px + 0.28, H + 0.31, pz), (px + 0.28, H + 0.43, pz), 0.018, segs=10)
-    # The hose: from the outlet down the front in a loop to the nozzle, in short straight runs.
-    pts = [(px, H + 0.20, pz + 0.165), (px + 0.02, H - 0.05, D + 0.10), (px + 0.05, 0.55, D + 0.12),
-           (px + 0.12, 0.35, D + 0.09), (px + 0.22, 0.42, D + 0.06), (0.58, 0.72, D + 0.05)]
-    for a, b in zip(pts, pts[1:]):
-        m.cylinder("rubber", a, b, 0.016, segs=10)
-    m.box("steel_dark", (0.53, 0.66, D + 0.001), (0.65, 0.84, D + 0.035))                         # holster
-    m.cylinder("aluminium", (0.58, 0.74, D + 0.05), (0.58, 0.95, D + 0.05), 0.022, segs=12)       # nozzle
+    W, D, T = 0.90, 0.55, 0.45          # the tray's half width, half depth, wall height
+    t = 0.006
+    m.box("paint_green", (-W, 0.0, -D), (W, 0.012, D))                                              # the tray's floor
+    for z0, z1 in ((-D, -D + t), (D - t, D)):
+        m.box("paint_green", (-W, 0.0121, z0), (W, T, z1))                                         # front and back walls
+    for x0, x1 in ((-W, -W + t), (W - t, W)):
+        m.box("paint_green", (x0, 0.0121, -D + t + 0.0005), (x1, T, D - t - 0.0005))              # end walls
+    for z, out in ((D, 1.0), (-D, -1.0)):
+        for x in (-0.55, 0.0, 0.55):
+            z0, z1 = sorted((z + out * 0.0005, z + out * 0.04))
+            m.box("paint_green", (x - 0.03, 0.02, z0), (x + 0.03, T - 0.03, z1))                   # stiffeners
+        z0, z1 = sorted((z + out * 0.002, z + out * 0.05))
+        m.box("paint_green", (-W - 0.0005, T - 0.04, z0), (W + 0.0005, T, z1))                    # the lip
+    m.cylinder("steel_dark", (W - 0.12, 0.05, D), (W - 0.12, 0.05, D + 0.04), 0.022, segs=14)       # drain plug
+    # The tank: 1.50 m long, 0.94 m across, on two cradles, its axis along x.
+    R, L, ay = 0.47, 0.75, 0.62
+    for x in (-0.45, 0.45):
+        m.box("steel_dark", (x - 0.05, 0.0121, -0.32), (x + 0.05, ay - R + 0.06, 0.32))            # cradles
+    m.cylinder("paint_green", (-L, ay, 0.0), (L, ay, 0.0), R, segs=40)
+    for x in (-L, L):
+        m.cylinder("paint_green", (x, ay, 0.0), (x + (-0.04 if x < 0 else 0.04), ay, 0.0), R - 0.06, segs=40)   # dished ends
+    for x in (-0.60, 0.60):
+        m.torus("steel_dark", (x, ay, 0.0), (0, 1, 0), (0, 0, 1), R + 0.006, 0.012, segs=40, tube=6)          # hoops
+    top = ay + R
+    m.cylinder("paint_green", (-0.40, top - 0.02, 0.0), (-0.40, top + 0.06, 0.0), 0.20, segs=32)       # manhole
+    for k in range(8):
+        a = k * math.pi / 4
+        m.cylinder("steel", (-0.40 + 0.17 * math.cos(a), top + 0.06, 0.17 * math.sin(a)),
+                   (-0.40 + 0.17 * math.cos(a), top + 0.08, 0.17 * math.sin(a)), 0.012, segs=8)          # its bolts
+    m.cylinder("steel", (0.10, top - 0.02, -0.15), (0.10, top + 0.30, -0.15), 0.025, segs=12)         # vent pipe
+    m.cylinder("steel", (0.10, top + 0.30, -0.15), (0.10, top + 0.34, -0.15), 0.05, segs=16)          # its cap
+    m.cylinder("steel", (-0.05, top - 0.02, 0.18), (-0.05, top + 0.05, 0.18), 0.05, segs=16)          # contents gauge
+    m.cylinder("paint_white", (-0.05, top + 0.05, 0.18), (-0.05, top + 0.055, 0.18), 0.045, segs=20)
+    m.box("ink_black", (-0.052, top + 0.0552, 0.15), (-0.048, top + 0.057, 0.21))
+    # The pump on its boss.
+    px, pz = 0.45, 0.12
+    m.cylinder("steel", (px, top - 0.02, pz), (px, top + 0.08, pz), 0.05, segs=16)
+    m.cylinder("paint_red", (px, top + 0.08, pz), (px, top + 0.34, pz), 0.09, segs=28)               # body
+    m.cylinder("paint_red", (px, top + 0.21, pz + 0.09), (px, top + 0.21, pz + 0.16), 0.03, segs=12)  # outlet
+    m.cylinder("steel", (px, top + 0.28, pz), (px + 0.28, top + 0.34, pz), 0.012, segs=10)            # handle arm
+    m.cylinder("plastic_black", (px + 0.28, top + 0.32, pz), (px + 0.28, top + 0.44, pz), 0.018, segs=10)
+    # The hose: from the outlet down to a coil on a hook on the tray's front, and on to the nozzle.
+    pts = [(px, top + 0.21, pz + 0.165), (px + 0.02, top - 0.05, D + 0.06), (px + 0.03, T + 0.10, D + 0.08)]
+    m.sweep("rubber", pts, [0.016] * len(pts), segs=10)
+    m.box("steel_dark", (0.24, T - 0.12, D + 0.05), (0.30, T - 0.02, D + 0.09))                      # the hook
+    m.torus("rubber", (0.27, T - 0.20, D + 0.12), (1, 0, 0), (0, 1, 0), 0.13, 0.016, segs=28, tube=8)   # the coil
+    m.box("steel_dark", (0.62, T - 0.22, D + 0.05), (0.76, T - 0.02, D + 0.085))                     # holster
+    m.cylinder("aluminium", (0.69, T - 0.16, D + 0.10), (0.69, T + 0.04, D + 0.10), 0.022, segs=12)  # nozzle
+    m.box("label_yellow", (-0.70, T - 0.30, D + 0.0405), (-0.30, T - 0.12, D + 0.045))               # DIESEL plate
+    m.box("ink_black", (-0.66, T - 0.24, D + 0.0451), (-0.34, T - 0.18, D + 0.0465))
+    m.box("label_white", (-0.20, T - 0.28, D + 0.0405), (0.05, T - 0.12, D + 0.045))                 # NO SMOKING
+    m.cylinder("paint_red", (-0.075, T - 0.20, D + 0.0451), (-0.075, T - 0.20, D + 0.047), 0.06, segs=24)
     return m
 
 
@@ -237,25 +268,6 @@ def timber_stack():
                 m.box("crate_wood", (1.30, y0, z - 0.05), (1.75, y0 + 0.10 - 0.0004 * j, z + 0.05))
             else:
                 m.box("crate_wood", (1.35 + j * 0.2, y0, -0.25), (1.45 + j * 0.2, y0 + 0.10 - 0.0004 * j, 0.25))
-    return m
-
-
-def weather_glass():
-    """A banjo barometer: a mahogany back, a brass-bezelled dial with its hand and a set hand, and a
-    thermometer in the neck above. Hung on a wall: origin at the middle of its bottom, back on the wall."""
-    m = Mesh()
-    wood = "crate_wood_dark"
-    m.cylinder(wood, (0.0, 0.17, 0.0), (0.0, 0.17, 0.03), 0.17, segs=40)                        # the round
-    m.box(wood, (-0.055, 0.30, 0.001), (0.055, 0.86, 0.028))                                       # the neck
-    m.cylinder(wood, (0.0, 0.88, 0.002), (0.0, 0.88, 0.027), 0.07, segs=28)                        # the top
-    m.torus("brass", (0.0, 0.17, 0.034), (1, 0, 0), (0, 1, 0), 0.128, 0.008, segs=40, tube=8)  # bezel
-    m.cylinder("paint_cream", (0.0, 0.17, 0.030), (0.0, 0.17, 0.034), 0.124, segs=40)           # dial
-    m.box("ink_black", (-0.002, 0.17, 0.0345), (0.002, 0.27, 0.0365))                           # hand
-    m.box("brass", (-0.0015, 0.17, 0.0367), (0.0015, 0.25, 0.0385))                             # set hand
-    m.cylinder("brass", (0.0, 0.17, 0.0342), (0.0, 0.17, 0.041), 0.008, segs=12)
-    m.box("paint_cream", (-0.025, 0.42, 0.028), (0.025, 0.78, 0.031))                           # thermometer plate
-    m.cylinder("glass", (0.0, 0.45, 0.036), (0.0, 0.76, 0.036), 0.004, segs=8)
-    m.cylinder("paint_red", (0.0, 0.445, 0.036), (0.0, 0.55, 0.036), 0.0025, segs=8)
     return m
 
 
@@ -617,8 +629,8 @@ def fourth_wall():
     the top, and two roller doors that meet on the barn's own front column at x -3.0 (the person,
     2026-12-01: "make sure the two doors line up with the existing post (not the new centre line one you
     created for the doors)"): no pier of their own between them. Each door's steel channels (one on its
-    pier, one on the column's flange), its hood under the header that the curtain rolls up into, and its
-    switch boxes (up and down buttons) on its pier, inside and out. The curtains themselves move, so the
+    pier, one on the column's flange), the brackets its round roller turns in under the header, and its
+    switch stations (an up and a down button) on its pier, inside and out. The curtains themselves move, so the
     game draws them from roller_slat (Upgrades/DIRollerDoor). In the yard barn's own frame (like
     gutter_and_butt): its front at z -6.0, the barn's walls at x +-11.7."""
     n = door_numbers()
@@ -641,25 +653,52 @@ def fourth_wall():
         cx0, cx1 = (xa + 0.007, xb) if web_at_a else (xa, xb - 0.007)
         m.box("steel_dark", (cx0, 0.0, c0), (cx1, clear - 0.002, c0 + 0.006))                          # front cheek
         m.box("steel_dark", (cx0, 0.0, c1 - 0.006), (cx1, clear - 0.002, c1))                          # back cheek
-    # Each door's hood: a box under the header the length of its doorway, the curtain's roll inside.
+    # Each door's roller: no box hood (the person, 2026-12-03: "make the roller round at the top and animate when
+    # the door goes up and down"): the round barrel with the curtain wound on is the game's (roller_drum,
+    # turned and grown as the door runs, Upgrades/DIRollerDoor); here its two end brackets, a steel plate each
+    # side bolted to the header's frame, the axle's bearing on each, and a guide where the curtain leaves
+    # the channels.
+    ry, rz = n["RollY"], n["RollZ"]
     for xa, xb in ((-n["PierX"], post_lo - 0.002), (post_hi + 0.002, n["PierX"])):
-        m.box("garage_shutter", (xa + 0.001, clear, c0 - 0.02), (xb - 0.001, 4.60, pz + 0.40))
-        m.box("steel_dark", (xa + 0.003, clear - 0.012, c0 - 0.021), (xb - 0.003, clear + 0.03, c0 - 0.0205 + 0.001))   # its front lip
-    # The switch boxes: one on each pier's back face (inside) and front face (outside), a yellow box with a
-    # green up and a red down button and a black stop.
+        for x0, x1 in ((xa + 0.001, xa + 0.011), (xb - 0.011, xb - 0.001)):
+            m.box("steel_dark", (x0, clear, c0 - 0.01), (x1, 4.61, rz + n["RollMax"] + 0.06))            # bracket plates
+        for xin, sgn in ((xa + 0.011, 1.0), (xb - 0.011, -1.0)):
+            m.cylinder("steel", (xin, ry, rz), (xin + sgn * 0.035, ry, rz), 0.055, segs=20)                  # bearings
+        m.box("steel_dark", (xa + 0.012, clear - 0.015, c0 - 0.03), (xb - 0.012, clear, c0 - 0.012))         # guide lip
+        m.box("garage_clad", (xa + 0.012, 4.605, c0 - 0.02), (xb - 0.012, 4.6199, rz + n["RollMax"] + 0.06))  # a shelf over it
+    # The switch stations (the person, 2026-12-03: "make the switches better modelled, add clickspots for up and
+    # down"): one on each pier's back face (inside) and front face (outside), a grey steel control box on a
+    # back plate, its conduit down the pier, a hinged rain hood over its face, two big mushroom buttons (green
+    # UP over red DOWN, each with its arrow plate) and a key switch.
+    bdy = n["ButtonDY"]
     for door in (0, 1):
         sx = -n["PierX"] - n["SwitchIn"] if door == 0 else n["PierX"] + n["SwitchIn"]
         sy = n["SwitchY"]
         for face, out in ((z1, +1.0), (z0, -1.0)):
-            b0, b1 = sorted((face + out * 0.001, face + out * 0.081))
-            m.box("paint_yellow", (sx - 0.09, sy - 0.16, b0), (sx + 0.09, sy + 0.16, b1))
+            def zz(a, b):
+                return sorted((face + out * a, face + out * b))
+            p0, p1 = zz(0.001, 0.008)
+            m.box("steel_dark", (sx - 0.12, sy - 0.22, p0), (sx + 0.12, sy + 0.24, p1))                      # back plate
+            b0, b1 = zz(0.008, 0.088)
+            m.box("plastic_grey", (sx - 0.09, sy - 0.17, b0), (sx + 0.09, sy + 0.17, b1))                   # the box
+            h0, h1 = zz(0.008, 0.13)
+            m.box("plastic_grey", (sx - 0.10, sy + 0.17, h0), (sx + 0.10, sy + 0.19, h1))                   # rain hood
+            c0_, c1_ = zz(0.020, 0.045)
+            m.cylinder("steel_dark", (sx + 0.05, sy - 0.17, (c0_ + c1_) / 2), (sx + 0.05, 0.02, (c0_ + c1_) / 2), 0.012, segs=10)   # conduit
             f = b1 if out > 0 else b0
-            for k, (slot, dy) in enumerate((("paint_green", 0.08), ("plastic_black", 0.0), ("paint_red", -0.08))):
-                c = (sx, sy + dy, f)
-                tip = (sx, sy + dy, f + out * 0.018)
-                m.cylinder(slot, c, tip, 0.026, segs=16)                                                 # buttons
+            for slot, dy in (("paint_green", bdy), ("paint_red", -bdy)):
+                m.cylinder("steel_dark", (sx, sy + dy, f), (sx, sy + dy, f + out * 0.012), 0.034, segs=20)  # collar
+                m.cylinder(slot, (sx, sy + dy, f + out * 0.012), (sx, sy + dy, f + out * 0.030), 0.030, segs=20)   # mushroom
+                l0, l1 = sorted((f, f + out * 0.0008))
+                m.box("label_white", (sx + 0.045, sy + dy - 0.02, l0), (sx + 0.08, sy + dy + 0.02, l1))      # arrow plate
+                a0, a1 = sorted((f + out * 0.0008, f + out * 0.0016))
+                tip = 0.012 if dy > 0 else -0.012
+                m.box("ink_black", (sx + 0.058, sy + dy - 0.012, a0), (sx + 0.067, sy + dy + 0.012, a1))
+                h0, h1 = sorted((f + out * 0.0017, f + out * 0.0025))
+                m.box("ink_black", (sx + 0.052, sy + dy + tip - 0.003, h0), (sx + 0.073, sy + dy + tip + 0.003, h1))
+            m.cylinder("steel", (sx - 0.05, sy + 0.13, f), (sx - 0.05, sy + 0.13, f + out * 0.01), 0.012, segs=12)   # key switch
             l0, l1 = sorted((f, f + out * 0.0008))
-            m.box("label_white", (sx - 0.07, sy + 0.12, l0), (sx + 0.07, sy + 0.145, l1))               # its label
+            m.box("label_yellow", (sx - 0.08, sy - 0.155, l0), (sx + 0.08, sy - 0.13, l1))                   # its label
     return m
 
 
@@ -678,43 +717,74 @@ def roller_slat():
 
 
 def lean_to():
-    """A timber lean-to against the barn's east wall: a ledger on the wall, rafters falling to a beam on
-    three posts, corrugated galvanised sheets over. Its own frame: origin on the floor at the wall's foot
-    in the middle of its length, the wall at x 0, out to x 3.6, along z +-3.0."""
+    """A timber lean-to against the barn's east wall (the person, 2026-12-03: "needs better quality model, be
+    bigger and allow the player to walk under it"): 9 m along the wall and 5.5 m out, room for a truck and a
+    trailer; a ledger bolted on the wall at 4.9 m, rafters on joist hangers falling to a doubled beam at 3.6 m
+    (head room for anyone), four posts on concrete pads with knee braces, purlins, and box-profile galvanised
+    sheets over with a gutter along the low edge. Its own frame: origin on the ground at the wall's foot in the
+    middle of its length, the wall at x 0, out along +x, along z +-4.5. Nothing below the beam but the posts."""
     m = Mesh()
-    hi, lo, out = 4.20, 3.05, 3.40
-    m.box("crate_wood", (0.0, hi - 0.20, -3.0), (0.15, hi, 3.0))                                        # ledger
-    for z in (-2.85, 0.0, 2.85):
-        m.box("crate_wood", (out - 0.07, 0.061, z - 0.07), (out + 0.07, lo - 0.201, z + 0.07))         # posts (on their pads)
-        m.box("concrete", (out - 0.16, 0.0, z - 0.16), (out + 0.16, 0.06, z + 0.16))                   # pads
-    m.box("crate_wood", (out - 0.08, lo - 0.20, -3.0), (out + 0.08, lo, 3.0))                          # beam
-    for z in np.linspace(-2.9, 2.9, 7):
-        a, b = (0.15, hi + 0.06, z), (out + 0.30, lo + 0.06 - 0.05, z)
-        m.cylinder("crate_wood", a, b, 0.06, segs=6)                                                    # rafters
-    # The sheets: a slab along the slope, with ribs.
-    import numpy as _np
-    n = 12
+    hi, lo, out, half = 4.90, 3.60, 5.40, 4.50
+    wood, dark = "crate_wood", "crate_wood_dark"
+    m.box(wood, (0.0, hi - 0.25, -half), (0.10, hi, half))                                          # ledger
+    for z in np.linspace(-half + 0.3, half - 0.3, 7):
+        m.cylinder("steel_dark", (0.10, hi - 0.12, z), (0.13, hi - 0.12, z), 0.015, segs=8)        # its bolts
+    posts = (-half + 0.15, -1.45, 1.45, half - 0.15)
+    for z in posts:
+        m.box(wood, (out - 0.075, 0.18, z - 0.075), (out + 0.075, lo - 0.30, z + 0.075))             # posts
+        m.box("concrete", (out - 0.20, 0.0, z - 0.20), (out + 0.20, 0.10, z + 0.20))                 # pads
+        m.box("galvanised", (out - 0.085, 0.1001, z - 0.085), (out + 0.085, 0.1799, z + 0.085))      # post shoes
+        for s in (-1, 1):
+            if abs(z + s * 0.6) < half:
+                m.cylinder(dark, (out, lo - 0.85, z), (out, lo - 0.32, z + s * 0.55), 0.04, segs=6)   # knee braces
+    m.box(wood, (out - 0.10, lo - 0.30, -half), (out - 0.005, lo - 0.0501, half))                    # the doubled beam
+    m.box(wood, (out + 0.005, lo - 0.30, -half), (out + 0.10, lo - 0.0501, half))
+    m.box(dark, (out - 0.11, lo - 0.05, -half - 0.02), (out + 0.11, lo, half + 0.02))                # the beam's capping
+    # Rafters: from the ledger to past the beam.
+    for z in np.linspace(-half + 0.05, half - 0.05, 10):
+        a, b = (0.10, hi - 0.10, z), (out + 0.45, lo - 0.25 + 0.05 - (hi - lo) * 0.45 / out, z)
+        m.cylinder(wood, a, b, 0.07, segs=4)
+        m.box("galvanised", (0.10, hi - 0.24, z - 0.05), (0.16, hi - 0.06, z + 0.05))                 # hangers
+    slope = (hi - lo) / out
+    for x in (1.2, 2.5, 3.8, 5.0):
+        y = hi - slope * x + 0.04
+        m.box(dark, (x - 0.04, y - 0.02, -half - 0.10), (x + 0.04, y + 0.05, half + 0.10))           # purlins
+    # The sheets, box profile: a slope of strips, alternately raised.
+    n = 30
     for k in range(n):
-        z = -3.05 + k * (6.1 / n)
-        a = _np.array([0.05, hi + 0.13, z]); b = _np.array([out + 0.45, lo + 0.02, z])
-        m.quad("galvanised", tuple(a), tuple(b), tuple(b + [0, 0, 6.1 / n - 0.002]), tuple(a + [0, 0, 6.1 / n - 0.002]))
-        m.quad("galvanised", tuple(a + [0, -0.004, 0]), tuple(a + [0, -0.004, 6.1 / n - 0.002]), tuple(b + [0, -0.004, 6.1 / n - 0.002]), tuple(b + [0, -0.004, 0]))
+        z0 = -half - 0.20 + k * (2 * half + 0.40) / n
+        z1 = z0 + (2 * half + 0.40) / n - 0.001
+        lift = 0.03 if k % 3 == 0 else 0.0
+        a = np.array([0.02, hi + 0.12 + lift, z0]); b = np.array([out + 0.60, hi + 0.12 - slope * (out + 0.58) + lift, z0])
+        dz = np.array([0, 0, z1 - z0])
+        m.quad("galvanised", tuple(a), tuple(a + dz), tuple(b + dz), tuple(b))
+        m.quad("galvanised", tuple(a + [0, -0.004, 0]), tuple(b + [0, -0.004, 0]), tuple(b + dz + [0, -0.004, 0]), tuple(a + dz + [0, -0.004, 0]))
+    # The gutter along the low edge.
+    gy = hi + 0.12 - slope * (out + 0.58) - 0.12
+    m.box("plastic_grey", (out + 0.55, gy, -half - 0.20), (out + 0.70, gy + 0.01, half + 0.20))
+    m.box("plastic_grey", (out + 0.69, gy + 0.0101, -half - 0.20), (out + 0.70, gy + 0.10, half + 0.20))
     return m
 
 
 def hardstanding():
     """A concrete hardstanding across the shed's whole frontage (the person, 2026-12-01: "cover the whole
     frontage of the shed and be flush with the ground - not raised"; 2026-12-03: "too big - reduce by 50%",
-    so half as deep): 24.4 x 4 m, its broom-finished top
-    6 mm over the levelled yard (proud enough not to z-fight it, too little for a wheel or a boot to catch)
-    and 30 cm deep below it, so the ground's own small dips never show a side. Saw-cut joints every 4 m
-    across. Origin on the yard's ground at the middle of the slab; its back edge (+z) meets
-    the shed's floor slab."""
+    so half as deep, and "nothing happened when I upgraded hardstanding"): 24.4 x 4 m. Its broom-finished top
+    stands 2 cm over the levelled yard, its exposed edges bevelled over 12 cm so a wheel or a boot rolls on
+    without a lip: 0.11.0's slab was 6 mm proud, which the ground's own drawing (its 2 m cells and the ruts
+    over it) covered, so buying it showed nothing. 30 cm deep below the yard, so the ground's small dips
+    never show a side. Saw-cut joints every 4 m across. Origin on the yard's ground at the middle of the
+    slab; its back edge (+z) meets the shed's floor slab."""
     m = Mesh()
-    W, D, TOP = 12.2, 2.0, 0.006
-    m.box("yard_concrete", (-W, -0.30, -D), (W, TOP, D))
+    W, D, TOP, BEV = 12.2, 2.0, 0.02, 0.12
+    # The body under the top's flat (its sides and bottom), and the bevels out to the yard all round the front
+    # and ends.
+    m.box("yard_concrete", (-W + BEV, -0.30, -D + BEV), (W - BEV, TOP, D))
+    m.quad("yard_concrete", (-W + BEV, TOP, -D + BEV), (W - BEV, TOP, -D + BEV), (W, 0.0, -D), (-W, 0.0, -D))     # front bevel
+    m.quad("yard_concrete", (-W, 0.0, -D), (-W, 0.0, D), (-W + BEV, TOP, D), (-W + BEV, TOP, -D + BEV))         # west
+    m.quad("yard_concrete", (W, 0.0, D), (W, 0.0, -D), (W - BEV, TOP, -D + BEV), (W - BEV, TOP, D))            # east
     for x in (-8.0, -4.0, 0.0, 4.0, 8.0):
-        m.box("concrete_dark", (x - 0.004, TOP, -D + 0.02), (x + 0.004, TOP + 0.0006, D - 0.02))    # joints across
+        m.box("concrete_dark", (x - 0.004, TOP, -D + BEV + 0.02), (x + 0.004, TOP + 0.0006, D - 0.02))    # joints across
     return m
 
 
@@ -739,28 +809,54 @@ def cb_aerial():
 
 
 def df_loop():
-    """The direction-finding loop: a square loop of copper tube, 0.6 m across, on a turned mast over a
-    compass rose, on its own wall shelf over the CB set. Wall prop: origin at the middle of the shelf's
-    back edge underneath, back on the wall."""
+    """The direction-finding aerial on the roof (the person, 2026-12-03: "make the loop aeriel a proper
+    industrial unit for the roof (not wall mounted)"): a non-penetrating roof mount (a galvanised cross frame
+    weighed down by eight concrete ballast blocks on rubber pads), a 2.4 m galvanised lattice mast with three
+    guy wires to the frame's corners, a weatherproof grey rotator housing at its head with its cable run, and
+    on top a 1.0 m square loop of copper tube in a fibreglass frame with a balun box, and a short lightning
+    finial. Floor prop on the roof's top: origin at the frame's middle."""
     m = Mesh()
-    m.box("plywood", (-0.25, 0.0, 0.0), (0.25, 0.022, 0.30))                                    # the shelf
-    for x in (-0.20, 0.20):
-        m.box("steel_dark", (x - 0.012, -0.20, 0.0), (x + 0.012, -0.002, 0.025))                # bracket's upright
-        m.box("steel_dark", (x - 0.010, -0.024, 0.026), (x + 0.010, -0.001, 0.27))              # bracket's arm
-    m.cylinder("crate_wood_dark", (0.0, 0.022, 0.16), (0.0, 0.06, 0.16), 0.11, segs=32)         # the turntable
-    m.cylinder("paint_cream", (0.0, 0.06, 0.16), (0.0, 0.063, 0.16), 0.10, segs=32)             # its compass rose
-    m.box("ink_black", (-0.004, 0.063, 0.07), (0.004, 0.0645, 0.25))                           # north-south line
-    m.cylinder("brass", (0.0, 0.0648, 0.16), (0.0, 0.16, 0.16), 0.012, segs=12)                 # the mast
-    m.box("paint_red", (-0.003, 0.0646, 0.16), (0.003, 0.066, 0.25))                            # the pointer
-    c, h = 0.16 + 0.30, 0.16                                                                    # loop's corners: y 0.16 .. 0.76
-    e = 0.0106                                                                                  # (each side stops at its elbows)
-    for y in (0.16, 0.76):
-        m.cylinder("brass", (-0.30 + e, y, 0.16), (0.30 - e, y, 0.16), 0.008, segs=10, caps=False)
-    for x in (-0.30, 0.30):
-        m.cylinder("brass", (x, 0.16 + 0.013, 0.16), (x, 0.76 - 0.013, 0.16), 0.008, segs=10, caps=False)
-    for (x, y) in ((-0.30, 0.16), (0.30, 0.16), (0.30, 0.76), (-0.30, 0.76)):
-        m.cylinder("brass", (x, y - 0.012, 0.16), (x, y + 0.012, 0.16), 0.0105, segs=10)        # elbows
-    m.box("plastic_black", (-0.035, 0.12, 0.13), (0.035, 0.185, 0.19))                          # coupling box
+    S = 1.10
+    m.box("galvanised", (-S, 0.012, -0.05), (S, 0.10, 0.05))                                       # the cross frame
+    m.box("galvanised", (-0.05, 0.012, -S), (0.05, 0.0999, -0.0501))
+    m.box("galvanised", (-0.05, 0.012, 0.0501), (0.05, 0.0999, S))
+    for x, z in ((-S, 0), (S, 0), (0, -S), (0, S)):
+        m.box("rubber", (x - 0.12, 0.0, z - 0.12), (x + 0.12, 0.012, z + 0.12))                   # pads
+    for x, z in ((-0.85, 0), (0.85, 0), (0, -0.85), (0, 0.85)):
+        for k in (-1, 1):
+            if x == 0:
+                bx, bz = 0.11 * k, z
+            else:
+                bx, bz = x, 0.11 * k
+            m.box("concrete", (bx - 0.09 + (0.0 if x else 0.002), 0.1001, bz - 0.09), (bx + 0.09 - (0.0 if x else 0.002), 0.20, bz + 0.09))   # ballast
+    H = 2.50
+    r = 0.16
+    legs = [(r * math.cos(a), r * math.sin(a)) for a in (math.radians(90), math.radians(210), math.radians(330))]
+    for lx, lz in legs:
+        m.cylinder("galvanised", (lx, 0.1301, lz), (lx, H, lz), 0.016, segs=10)                    # mast legs
+    for k in range(11):
+        y0, y1 = 0.15 + k * 0.22, 0.15 + (k + 1) * 0.22
+        for (ax, az), (bx, bz) in zip(legs, legs[1:] + legs[:1]):
+            m.cylinder("galvanised", (ax, y0, az), (bx, min(y1, H - 0.02), bz), 0.006, segs=6, caps=False)   # lacing
+    m.box("galvanised", (-0.22, 0.10, -0.22), (0.22, 0.13, 0.22))                                  # base plate
+    for lx, lz in legs:
+        m.cylinder("steel", (lx * 1.0, H - 0.4, lz), (lx * 6.2, 0.11, lz * 6.2), 0.003, segs=6)    # guys
+    m.box("plastic_grey", (-0.14, H, -0.12), (0.14, H + 0.26, 0.12))                               # rotator
+    m.cylinder("plastic_grey", (0.0, H + 0.26, 0.0), (0.0, H + 0.30, 0.0), 0.09, segs=24)
+    m.cylinder("plastic_black", (0.10, H + 0.05, 0.12), (0.10, 0.14, 0.12 * 1.0 + 0.04), 0.008, segs=8)   # cable down
+    m.cylinder("steel", (0.0, H + 0.30, 0.0), (0.0, H + 0.45, 0.0), 0.03, segs=14)                 # stub mast
+    # The loop: 1.0 m square, standing on edge, in a fibreglass frame.
+    y0, y1, hx = H + 0.50, H + 1.50, 0.50
+    m.box("plastic_black", (-0.08, H + 0.42, -0.06), (0.08, H + 0.52, 0.06))                       # balun box
+    for y in (y0, y1):
+        m.cylinder("brass", (-hx + 0.012, y, 0.0), (hx - 0.012, y, 0.0), 0.012, segs=12, caps=False)
+    for x in (-hx, hx):
+        m.cylinder("brass", (x, y0 + 0.013, 0.0), (x, y1 - 0.013, 0.0), 0.012, segs=12, caps=False)
+    for x, y in ((-hx, y0), (hx, y0), (hx, y1), (-hx, y1)):
+        m.cylinder("brass", (x, y - 0.016, 0.0), (x, y + 0.016, 0.0), 0.015, segs=12)              # elbows
+    m.cylinder("plastic_white", (0.0, H + 0.52, 0.0), (0.0, y1 + 0.03, 0.0), 0.014, segs=10)       # the frame's spine
+    m.cylinder("plastic_white", (-hx + 0.02, (y0 + y1) / 2, 0.0), (hx - 0.02, (y0 + y1) / 2, 0.0), 0.010, segs=10)
+    m.cylinder("steel", (0.0, y1 + 0.03, 0.0), (0.0, y1 + 0.35, 0.0), 0.006, segs=8)               # finial
     return m
 
 
@@ -778,38 +874,6 @@ def wall_map():
         m.box(wood, (x0 + 0.001, 0.044, 0.001), (x0 + 0.043, H - 0.044, 0.034))
     m.box("paint_cream", (-W + 0.043, 0.043, 0.002), (W - 0.043, H - 0.043, 0.012))             # the sheet
     m.cylinder("wood_top", (W - 0.02, 0.10, 0.045), (W - 0.02, 0.26, 0.045), 0.0035, segs=6)     # the pencil
-    return m
-
-
-def job_blackboard():
-    """A blackboard for more jobs: slate black in a timber frame, 1.0 x 0.75 m, with chalked lines and a
-    chalk ledge. Wall prop: origin at the middle of its bottom edge, back on the wall."""
-    m = Mesh()
-    W, H = 0.50, 0.75
-    wood = "crate_wood"
-    m.box(wood, (-W, 0.04, 0.0), (W, 0.08, 0.03))
-    m.box(wood, (-W, H - 0.04, 0.0), (W, H, 0.03))
-    for x0 in (-W, W - 0.04):
-        m.box(wood, (x0 + 0.001, 0.081, 0.001), (x0 + 0.039, H - 0.041, 0.029))
-    m.box("paint_black", (-W + 0.039, 0.079, 0.002), (W - 0.039, H - 0.039, 0.010))             # the slate
-    m.box(wood, (-W + 0.02, 0.0, 0.0), (W - 0.02, 0.039, 0.065))                                # the chalk ledge
-    for k, y in enumerate((0.62, 0.52, 0.42, 0.32, 0.22)):
-        m.box("paint_white", (-0.40, y, 0.010), (0.40 - 0.09 * (k % 3), y + 0.008, 0.0106))      # chalked lines
-    m.box("paint_white", (-0.10, 0.039, 0.020), (-0.04, 0.050, 0.031))                          # a stick of chalk
-    return m
-
-
-def phone_bell():
-    """The telephone line's yard bell: a red steel box with two chromed gongs, on its junction box, the
-    line's wire up to it. Wall prop: origin at the middle of the junction box's bottom, back on the wall."""
-    m = Mesh()
-    m.box("plastic_grey", (-0.06, 0.0, 0.0), (0.06, 0.10, 0.045))                               # junction box
-    m.box("paint_red", (-0.11, 0.12, 0.0), (0.11, 0.30, 0.07))                                  # the bell's box
-    for x in (-0.055, 0.055):
-        m.cylinder("steel", (x, 0.21, 0.07), (x, 0.21, 0.085), 0.050, segs=28)                  # the gongs
-        m.cylinder("steel_dark", (x, 0.21, 0.085), (x, 0.21, 0.093), 0.008, segs=12)
-    m.cylinder("steel_dark", (0.0, 0.10, 0.02), (0.0, 0.12, 0.02), 0.006, segs=8)               # cable to the bell
-    m.cylinder("plastic_black", (0.0, 0.30, 0.02), (0.0, 0.70, 0.02), 0.003, segs=8)            # the line up
     return m
 
 
@@ -945,6 +1009,201 @@ def field_generator():
     return m
 
 
+def petrol_bund():
+    """A petrol store (the person, 2026-12-03: "add a petrol bund upgrade too"): a red steel cabinet for
+    flammables on its own galvanised spill tray, two doors with a three-point handle, louvred vents high and
+    low, a yellow "PETROL - HIGHLY FLAMMABLE" placard and the flame symbol. Floor prop, its doors' side the
+    front (+z); 1.00 x 0.66 m, 1.30 m tall. Its red can is laid by the game on the floor beside it."""
+    m = Mesh()
+    W, D, H = 0.50, 0.33, 1.30
+    m.box("galvanised", (-W, 0.0, -D), (W, 0.008, D))                                              # tray floor
+    for z0, z1 in ((-D, -D + 0.004), (D - 0.004, D)):
+        m.box("galvanised", (-W, 0.0081, z0), (W, 0.10, z1))
+    for x0, x1 in ((-W, -W + 0.004), (W - 0.004, W)):
+        m.box("galvanised", (x0, 0.0081, -D + 0.0045), (x1, 0.10, D - 0.0045))
+    cw, cd = 0.45, 0.27
+    for x in (-0.38, 0.38):
+        m.box("steel_dark", (x - 0.03, 0.0081, -0.2), (x + 0.03, 0.06, 0.2))                       # feet
+    m.box("paint_red", (-cw, 0.0601, -cd), (cw, H, cd))                                            # the cabinet
+    m.box("paint_red", (-cw - 0.01, H, -cd - 0.01), (cw + 0.01, H + 0.02, cd + 0.01))              # its top's lip
+    for x0, x1 in ((-cw + 0.02, -0.004), (0.004, cw - 0.02)):
+        m.box("paint_red", (x0, 0.10, cd), (x1, H - 0.04, cd + 0.012))                             # doors
+    m.box("steel_dark", (-0.004, 0.12, cd + 0.0005), (0.004, H - 0.06, cd + 0.01))                 # the gap
+    m.box("steel", (0.03, 0.62, cd + 0.012), (0.05, 0.82, cd + 0.03))                              # handle
+    m.cylinder("steel_dark", (0.04, 0.72, cd + 0.03), (0.04, 0.72, cd + 0.04), 0.02, segs=12)      # its lock
+    for y in (0.18, H - 0.16):
+        for k in range(4):
+            yy = y + 0.018 * k
+            for x0, x1 in ((-0.38, -0.12), (0.12, 0.38)):
+                m.box("steel_dark", (x0, yy, cd + 0.0121), (x1, yy + 0.008, cd + 0.016))          # louvres
+    m.box("label_yellow", (-0.36, 0.86, cd + 0.0121), (-0.06, 1.02, cd + 0.014))                   # placard
+    m.box("ink_black", (-0.34, 0.95, cd + 0.0141), (-0.08, 0.99, cd + 0.015))
+    m.box("ink_black", (-0.34, 0.89, cd + 0.0141), (-0.14, 0.92, cd + 0.015))
+    m.box("label_yellow", (0.10, 0.86, cd + 0.0121), (0.24, 1.00, cd + 0.014))                     # the flame sign
+    m.box("paint_red", (0.15, 0.88, cd + 0.0141), (0.19, 0.96, cd + 0.015))
+    return m
+
+
+def store_shed():
+    """The store shed in the yard (the person, 2026-12-03: "create a store shed where items which will be taken
+    into the field are spawned into"): a timber shed you walk into, 3.0 x 2.2 m, its pent roof falling to the
+    back, its two doors swung open against the front, a floor of boards on bearers (a step of 12 cm), a slatted
+    shelf along the back and two hooks on each side wall. Shiplap boards on a sawn frame, felt on the roof.
+    Floor prop, its doors' side the front (+z): origin on the ground at its middle."""
+    m = Mesh()
+    W, D = 1.50, 1.10
+    fl = 0.12                            # the floor's top
+    hf, hb = 2.30, 2.05                  # the eaves, front and back
+    wood, dark = "crate_wood", "crate_wood_dark"
+    for x in (-1.30, 0.0, 1.30):
+        m.box(dark, (x - 0.04, 0.0, -D + 0.05), (x + 0.04, 0.08, D - 0.05))                       # bearers
+    m.box(wood, (-W + 0.05, 0.0801, -D + 0.05), (W - 0.05, fl, D - 0.05))                         # the floor
+    t = 0.02
+    def wall_y(z):
+        return hb + (hf - hb) * (z + D) / (2 * D)
+    # The back wall and the two sides: boards in courses of 12.5 cm, each lapped a little out.
+    n = int(hb / 0.125)
+    for k in range(n):
+        y0, y1 = 0.02 + k * 0.125, 0.02 + (k + 1) * 0.125 - 0.002
+        lap = 0.006 * (k % 2)
+        m.box(wood, (-W, y0, -D), (W, y1, -D + t + lap))                                          # back
+        for x0, x1 in ((-W, -W + t + lap), (W - t - lap, W)):
+            top = min(y1, wall_y(-D) - 0.002)
+            m.box(wood, (x0, y0, -D + t + 0.009), (x1, top, D - 0.0005))                         # sides (to the back eaves' height)
+    for side, x0, x1 in ((-1, -W, -W + t), (1, W - t, W)):
+        # The gable above the side's courses, rising to the front: stepped boards.
+        for k in range(4):
+            za = -D + t + 0.009 + k * (2 * D - t - 0.01) / 4
+            zb = za + (2 * D - t - 0.01) / 4 - 0.002
+            m.box(wood, (x0, hb - 0.002 + 0.0005 * k, za), (x1, wall_y(zb) - 0.004, zb))
+    # The front: a board each side of the doorway (1.6 m wide, 1.95 m tall) and a header over it.
+    m.box(wood, (-W, 0.0, D - t), (-0.80, hf - 0.01, D))
+    m.box(wood, (0.80, 0.0, D - t), (W, hf - 0.01, D))
+    m.box(wood, (-0.7999, 1.95 + fl, D - t), (0.7999, hf - 0.01, D))
+    for x in (-0.80, 0.80):
+        m.box(dark, (x - 0.035 if x < 0 else x - 0.005, 0.0, D - t - 0.05), (x + 0.005 if x < 0 else x + 0.035, 1.95 + fl, D - t - 0.0005))   # door posts
+    # The doors swung right open against the front wall's outside.
+    for side in (-1, 1):
+        x0, x1 = sorted((side * 0.80, side * 1.58))
+        m.box(wood, (x0, fl, D + 0.004), (x1, 1.95 + fl - 0.01, D + 0.028))
+        for y in (0.30, 1.75):
+            m.box(dark, (x0 + 0.02, fl + y, D + 0.0281), (x1 - 0.02, fl + y + 0.09, D + 0.045))       # ledges
+        m.box("steel_dark", (x0 + 0.05, fl + 1.00, D + 0.0281), (x0 + 0.12, fl + 1.03, D + 0.05))  # hasp
+    # The roof: felted boards falling to the back, overhanging all round.
+    a = np.array([-W - 0.12, hb + 0.03, -D - 0.15]); b = np.array([W + 0.12, hb + 0.03, -D - 0.15])
+    up = hf - hb
+    rise = np.array([0.0, up * (2 * D + 0.35) / (2 * D), 2 * D + 0.35])
+    m.quad("canvas_green", tuple(a), tuple(a + rise), tuple(b + rise), tuple(b))
+    m.quad("canvas_green", tuple(a + [0, -0.03, 0]), tuple(b + [0, -0.03, 0]), tuple(b + rise + [0, -0.03, 0]), tuple(a + rise + [0, -0.03, 0]))
+    for x in np.linspace(-W + 0.05, W - 0.05, 5):
+        m.box(dark, (x - 0.025, hb - 0.08, -D - 0.10), (x + 0.025, hb + 0.0, D + 0.10))             # rafters (under the felt)
+    # Inside: a slatted shelf along the back at 1.2 m, and hooks on the side walls.
+    for k in range(3):
+        m.box(wood, (-W + 0.05, 1.20 + fl, -D + 0.05 + k * 0.10), (W - 0.05, 1.22 + fl, -D + 0.13 + k * 0.10))
+    for x in (-1.0, 1.0):
+        m.box(dark, (x - 0.02, 0.9 + fl, -D + 0.03), (x + 0.02, 1.199 + fl, -D + 0.33))              # shelf brackets
+    for x, s in ((-W + 0.03, 1), (W - 0.03, -1)):
+        for z in (-0.3, 0.3):
+            m.cylinder("steel_dark", (x, 1.7, z), (x + s * 0.12, 1.75, z), 0.008, segs=8)            # hooks
+    return m
+
+
+def test_shed():
+    """The test plate shed (the person, 2026-12-03: "add a mini shed for test plates so that I can test stuff
+    (west wall)"): a galvanised steel lean-to cabinet against the barn's west wall outside, open at the front,
+    with a steel test bench at 0.90 m across it, a bench vice, a rack of offcut plates on the back, a hanging
+    strip light and a sloping roof. Floor prop, its open side the front (+z), its back on the wall: origin on
+    the ground at the middle of its back edge. 1.40 wide, 0.80 deep, 2.15 m to the roof's front."""
+    m = Mesh()
+    W, D = 0.70, 0.80
+    hb, hf = 2.30, 2.10
+    t = 0.004
+    m.box("concrete", (-W, 0.0, 0.0), (W, 0.05, D))                                               # its slab
+    m.box("galvanised", (-W, 0.0501, 0.0), (W, hb, t))                                             # back
+    for x0, x1 in ((-W, -W + t), (W - t, W)):
+        for k in range(4):
+            z0, z1 = k * D / 4, (k + 1) * D / 4 - 0.002
+            top = hb + (hf - hb) * z1 / D - 0.003
+            m.box("galvanised", (x0, 0.0501, max(z0, t + 0.0005)), (x1, top, z1))                # sides
+    for x in np.linspace(-W + 0.1, W - 0.1, 7):
+        m.box("galvanised", (x - 0.008, 0.06, t), (x + 0.008, hb - 0.05, t + 0.012))              # the back's ribs
+    roof = [(-W - 0.05, hb + 0.02, -0.02), (W + 0.05, hb + 0.02, -0.02), (W + 0.05, hf + 0.0, D + 0.10), (-W - 0.05, hf + 0.0, D + 0.10)]
+    m.quad("galvanised", roof[0], roof[3], roof[2], roof[1])
+    m.quad("galvanised", tuple(np.add(roof[0], [0, -0.006, 0])), tuple(np.add(roof[1], [0, -0.006, 0])), tuple(np.add(roof[2], [0, -0.006, 0])), tuple(np.add(roof[3], [0, -0.006, 0])))
+    # The bench: a steel top on two legs and a shelf under it.
+    bt = 0.90
+    m.box("steel_dark", (-W + 0.01, bt - 0.04, 0.02), (W - 0.01, bt, 0.62))                         # top
+    for x in (-W + 0.05, W - 0.09):
+        for z in (0.06, 0.56):
+            m.box("steel_dark", (x, 0.0501, z - 0.02), (x + 0.04, bt - 0.0401, z + 0.02))       # legs
+    m.box("plywood", (-W + 0.05, 0.25, 0.04), (W - 0.05, 0.27, 0.58))                              # shelf under
+    # The vice at its right front.
+    vx = 0.42
+    m.box("vice_steel", (vx - 0.08, bt, 0.48), (vx + 0.08, bt + 0.10, 0.60))
+    m.box("vice_steel_dark", (vx - 0.07, bt + 0.0, 0.60), (vx + 0.07, bt + 0.10, 0.66))
+    m.cylinder("steel", (vx, bt + 0.05, 0.66), (vx, bt + 0.05, 0.80), 0.012, segs=10)
+    m.cylinder("steel", (vx - 0.10, bt + 0.05, 0.79), (vx + 0.10, bt + 0.05, 0.79), 0.008, segs=8)
+    # Offcuts on the back wall's rack: four plates leaning in a rail.
+    m.box("steel_dark", (-0.60, 1.30, t + 0.012), (0.20, 1.34, 0.10))
+    for k in range(4):
+        x = -0.55 + k * 0.18
+        m.box("rust", (x, 1.34, 0.03 + 0.012 * k), (x + 0.15, 1.70 - 0.04 * k, 0.034 + 0.012 * k))
+    # A strip light under the roof.
+    m.box("plastic_white", (-0.45, hb - 0.16, 0.38), (0.45, hb - 0.12, 0.46))
+    m.box(LENS, (-0.43, hb - 0.161, 0.39), (0.43, hb - 0.158, 0.45))
+    m.box("label_yellow", (-0.30, 1.85, t + 0.0005), (0.30, 1.98, t + 0.003))                      # TEST PLATES
+    m.box("ink_black", (-0.26, 1.89, t + 0.0031), (0.26, 1.94, t + 0.004))
+    return m
+
+
+def recovery_rack():
+    """The straps and ropes rack (the person, 2026-12-03: tree straps and kinetic ropes "should be part of a
+    separate upgrade and not in 'shelving'"): a painted board on the wall with three heavy steel hooks, a
+    stencilled RECOVERY sign and a shovel bracket, the kit itself laid on the floor under it by the game.
+    Wall prop: origin at the middle of its bottom edge, back on the wall. 1.20 m wide, 0.80 m tall."""
+    m = Mesh()
+    W, H = 0.60, 0.80
+    m.box("paint_green", (-W, 0.0, 0.0), (W, H, 0.025))                                            # board
+    for y in (0.05, H - 0.10):
+        m.box("crate_wood_dark", (-W + 0.02, y, 0.0251), (W - 0.02, y + 0.05, 0.045))              # battens
+    for x in (-0.40, 0.0, 0.40):
+        m.box("steel_dark", (x - 0.03, 0.40, 0.0251), (x + 0.03, 0.52, 0.035))                     # hook plates
+        m.sweep("steel_dark", [(x, 0.46, 0.035), (x, 0.46, 0.16), (x, 0.40, 0.20), (x, 0.34, 0.17)], [0.012] * 4, segs=10)
+    m.box("paint_white", (-0.30, 0.62, 0.0251), (0.30, 0.68, 0.028))                               # RECOVERY sign
+    m.box("label_yellow", (-0.52, 0.10, 0.0451), (-0.40, 0.14, 0.047))
+    m.box("label_yellow", (0.40, 0.10, 0.0451), (0.52, 0.14, 0.047))
+    return m
+
+
+def roller_drum():
+    """A roller door's barrel with its curtain wound on (Upgrades/DIRollerDoor, the person 2026-12-03: "make the
+    roller round at the top and animate when the door goes up and down"): a round coil 2 m long, 0.5 m in
+    radius at this size (the game scales it to the door's width and to how much curtain is wound on, and turns
+    it as the door runs), its face the curtain's slats wound round (24 laths, every other one stood a little
+    proud, so its turning shows), a steel end plate and the axle's stub at each end. Origin at its middle,
+    along x."""
+    m = Mesh()
+    L, R = 1.0, 0.5
+    n = 24
+    for k in range(n):
+        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+        rr = R * (1.02 if k % 2 else 1.0)
+        p0 = (math.cos(a0) * rr, math.sin(a0) * rr)
+        p1 = (math.cos(a1) * rr, math.sin(a1) * rr)
+        m.quad("garage_shutter", (-L + 0.03, p0[1], p0[0]), (-L + 0.03, p1[1], p1[0]), (L - 0.03, p1[1], p1[0]), (L - 0.03, p0[1], p0[0]))
+        if k % 2:
+            # The proud lath's two sides, down to the next ones.
+            for q, s_ in ((p0, 1), (p1, -1)):
+                lo_ = (q[0] / 1.02, q[1] / 1.02)
+                quad = [(-L + 0.03, lo_[1], lo_[0]), (L - 0.03, lo_[1], lo_[0]), (L - 0.03, q[1], q[0]), (-L + 0.03, q[1], q[0])]
+                m.quad("garage_shutter", *(quad if s_ > 0 else quad[::-1]))
+    for x0, x1 in ((-L, -L + 0.03), (L - 0.03, L)):
+        m.cylinder("steel_dark", (x0, 0.0, 0.0), (x1, 0.0, 0.0), R * 1.06, segs=32)                    # end plates
+    m.cylinder("steel", (-L - 0.12, 0.0, 0.0), (-L, 0.0, 0.0), 0.06, segs=16)                         # axle stubs
+    m.cylinder("steel", (L, 0.0, 0.0), (L + 0.12, 0.0, 0.0), 0.06, segs=16)
+    return m
+
+
 MODELS = {
     "creeper": creeper,
     "gutter_and_butt": gutter_and_butt,
@@ -952,7 +1211,6 @@ MODELS = {
     "battery_charger": battery_charger,
     "trolley_jack": trolley_jack,
     "timber_stack": timber_stack,
-    "weather_glass": weather_glass,
     "shed_tube": shed_tube,
     "yard_floodlight": yard_floodlight,
     "wall_clock": wall_clock,
@@ -970,10 +1228,13 @@ MODELS = {
     "cb_aerial": cb_aerial,
     "df_loop": df_loop,
     "wall_map": wall_map,
-    "job_blackboard": job_blackboard,
-    "phone_bell": phone_bell,
     "small_generator": small_generator,
     "field_generator": field_generator,
+    "petrol_bund": petrol_bund,
+    "store_shed": store_shed,
+    "test_shed": test_shed,
+    "recovery_rack": recovery_rack,
+    "roller_drum": roller_drum,
 }
 
 

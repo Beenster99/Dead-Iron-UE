@@ -98,5 +98,43 @@ int main()
 		SIMTEST_CHECK(bCovered, "shut, the circles overlap from one side of the doorway to the other");
 		SIMTEST_CHECK(bOnPlane, "along the curtain, inside its doorway");
 	}
+	SIMTEST_SECTION("The switch stations' UP and DOWN buttons (the person, 2026-12-03: click spots for up and down)");
+	{
+		State S;
+		SIMTEST_CHECK(PressUp(S) == EEvent::None && S.Dir == 0, "UP on an open door does nothing");
+		SIMTEST_CHECK(PressDown(S, true) == EEvent::Refused && S.Dir == 0, "DOWN with something in the doorway: it stays up");
+		SIMTEST_CHECK(PressDown(S, false) == EEvent::Started && S.Dir < 0, "DOWN brings it down");
+		SIMTEST_CHECK(PressDown(S, false) == EEvent::None && S.Dir < 0, "DOWN again on its way down changes nothing");
+		SIMTEST_CHECK(PressUp(S) == EEvent::Turned && S.Dir > 0, "UP on its way down sends it back up");
+		SIMTEST_CHECK(PressDown(S, false) == EEvent::Turned && S.Dir < 0, "DOWN on its way up brings it back down");
+		Run(S, RunSeconds + 1.0);
+		SIMTEST_CHECK(S.IsShut() && PressDown(S, false) == EEvent::None, "shut, DOWN does nothing");
+		SIMTEST_CHECK(PressUp(S) == EEvent::Started && S.Dir > 0, "UP opens it");
+		SIMTEST_CHECK(ButtonDY > 0.03 && ButtonDY < 0.15, "the buttons a hand's width apart");
+	}
+
+	SIMTEST_SECTION("The round roller (the person, 2026-12-03: \"make the roller round at the top and animate\")");
+	{
+		State Shut;
+		Shut.Up = 0.0;
+		State Half;
+		Half.Up = 0.5;
+		State Open;
+		SIMTEST_CHECK(std::fabs(RollRadius(Shut) - RollCore) < 1e-9 && RollAngle(Shut) == 0.0, "shut, the bare barrel, not turned");
+		SIMTEST_CHECK(RollRadius(Half) > RollRadius(Shut) && RollRadius(Open) > RollRadius(Half), "the coil grows as the curtain winds on");
+		SIMTEST_CHECK(RollRadius(Open) <= RollMax + 1e-12, "and fits its brackets fully up");
+		SIMTEST_CHECK(RollY - RollRadius(Open) > Clear, "the coil stays above the doorway's clear height");
+		SIMTEST_CHECK(RollAngle(Half) > 0.0 && RollAngle(Open) > RollAngle(Half), "it turns one way going up");
+		// The angle is the length over the radius it was wound at: between the bare barrel's and the full coil's turns.
+		const double L = Wound(Open);
+		SIMTEST_CHECK(RollAngle(Open) < L / RollCore && RollAngle(Open) > L / RollMax, "turned by the length wound over its radius");
+		// A small step turns it by that much length over the radius now.
+		State A;
+		A.Up = 0.6;
+		State B = A;
+		B.Up += 0.001;
+		const double dA = RollAngle(B) - RollAngle(A), dL = Wound(B) - Wound(A);
+		SIMTEST_CHECK(std::fabs(dA - dL / RollRadius(A)) < 0.02 * dA, "a step turns it by the step over its radius");
+	}
 	return SimTest::Finish("roller_door_test");
 }

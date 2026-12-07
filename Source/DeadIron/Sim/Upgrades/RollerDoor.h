@@ -41,6 +41,12 @@ constexpr double TruckClear = 3.2;
 // The switches: on each pier, on its back (inside) and front (outside) faces, this far from the doorway
 // (x, from the pier's inner face to the box's middle) and this high (the box's middle, m).
 constexpr double SwitchIn = 0.40, SwitchY = 1.35;
+// Each switch station's two buttons: UP this far above SwitchY, DOWN this far below (m).
+constexpr double ButtonDY = 0.075;
+// The round roller the curtain winds onto (the person, 2026-12-03: "make the roller round at the top and animate
+// when the door goes up and down"): its axle's height and its place behind the curtain's plane (m, the frame's z),
+// the bare barrel's radius, and the coil's radius fully wound (RollRadius at the top, kept under the header).
+constexpr double RollY = 4.40, RollZ = -5.72, RollCore = 0.08, RollMax = 0.17;
 
 // A door's curtain: from X0 to X1 (m, the fourth wall's frame), its edges in their channels.
 struct Span
@@ -82,12 +88,23 @@ bool TruckCanPass(const State& S);
 // A press: open → down, shut → up, stopped part way → up, moving → turned round. bBlocked: something is
 // in the doorway now (a door never starts down on it).
 EEvent Press(State& S, bool bBlocked);
+// The UP and DOWN buttons of a switch station: UP sends it up (from shut, part way or coming down); DOWN sends it
+// down (from open, part way or going up), unless something is in the doorway. A button that asks for what it's
+// doing already, or where it is already, does nothing (None).
+EEvent PressUp(State& S);
+EEvent PressDown(State& S, bool bBlocked);
 // One step of Dt s. bBlocked: something is under the curtain's bottom in the doorway this step; coming
 // down, the door goes back up at once.
 EEvent Step(State& S, double Dt, bool bBlocked);
 // The slats drawn now: the height of each one's underside (m), from the bottom rail up, only those whose
 // underside is below the hood (the rest are rolled up inside it).
 void Slats(const State& S, std::vector<double>& Out);
+// The roller: how much curtain is wound on (m: what has gone up past the hood's underside), the coil's
+// radius then (m: the barrel and the curtain's turns on it, RollCore .. RollMax), and how far it has turned
+// from shut (radians, + winding up): the length wound over the radius it was wound at, summed.
+double Wound(const State& S);
+double RollRadius(const State& S);
+double RollAngle(const State& S);
 // The truck sim's circles (x, z, r in the fourth wall's frame) along a door that's down far enough to stop
 // a truck (none while she can pass under it). Appended to Out.
 struct Circle
