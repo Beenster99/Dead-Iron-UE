@@ -201,6 +201,12 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<class UAudioComponent> HumPlayer;
 	uint8 WasFlags = 0;
+	// Its recorded layers (Tools/shed/make_shed_sounds.py; null until imported): the lifting motor and chain,
+	// the trolley's wheels on the beam.
+	UPROPERTY(Transient)
+	TObjectPtr<class UAudioComponent> LiftVoice;
+	UPROPERTY(Transient)
+	TObjectPtr<class UAudioComponent> TravelVoice;
 	TWeakObjectPtr<AActor> WasOn;
 	uint32 DrawnHash = 0;
 

@@ -641,6 +641,7 @@ void ADICharacter::ApplyRide()
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (RideTruck && RideSeat >= 0)
 	{
+		bRideApplied = true;
 		// Still: his walking off (and its moves never sent: the host's seat is where he is), and through her.
 		if (Move)
 		{
@@ -649,7 +650,8 @@ void ADICharacter::ApplyRide()
 			Move->SetComponentTickEnabled(false);
 		}
 		SetActorEnableCollision(false);
-		// His eye at the seat's (the camera is BaseEyeHeight over his middle), facing her nose.
+		// His eye at the seat's (the camera is BaseEyeHeight over his middle), facing her nose. (The host's
+		// attachment comes to the others too; each machine stands him there itself as well.)
 		const FVector Eye = RideTruck->RiderEyeWorld(RideSeat);
 		const FVector Nose = RideTruck->GetActorRotation().RotateVector(FVector(0.f, -1.f, 0.f));
 		if (GetAttachParentActor()) DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
@@ -657,18 +659,18 @@ void ADICharacter::ApplyRide()
 		AttachToActor(RideTruck, FAttachmentTransformRules::KeepWorldTransform);
 		if (IsLocallyControlled())
 			if (AController* C = GetController()) C->SetControlRotation(FRotator(-5.f, Nose.Rotation().Yaw, 0.f));
+		return;
 	}
-	else if (ADITruck* Was = Cast<ADITruck>(GetAttachParentActor()))
+	if (!bRideApplied) return;
+	bRideApplied = false;
+	// Out of a passenger seat: the host lets go of her (the others follow its attachment; it may be going
+	// straight into her driving seat, Board attaching him again).
+	if (HasAuthority() && Cast<ADITruck>(GetAttachParentActor())) DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	SetActorEnableCollision(true);
+	if (Move)
 	{
-		// (Out of a passenger seat; a driver's attachment is his truck's own: Board and Leave.)
-		if (Was->GetController() == GetController() && GetController()) return;
-		DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-		SetActorEnableCollision(true);
-		if (Move)
-		{
-			Move->SetComponentTickEnabled(true);
-			Move->SetMovementMode(MOVE_Walking);
-		}
+		Move->SetComponentTickEnabled(true);
+		Move->SetMovementMode(MOVE_Walking);
 	}
 }
 

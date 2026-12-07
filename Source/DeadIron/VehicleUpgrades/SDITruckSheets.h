@@ -9,6 +9,7 @@
 #include "Widgets/SCompoundWidget.h"
 
 class ADIPlayerController;
+class ADITruck;
 class SVerticalBox;
 
 class SDITruckSheets : public SCompoundWidget
@@ -34,6 +35,6 @@ private:
 	void Rebuild();
 	FReply Close();
 	// Send away: asked once (Asked), sent on the second click.
-	TWeakObjectPtr<class ADITruck> Asked;
-	FReply SendAway(TWeakObjectPtr<class ADITruck> Truck);
+	TWeakObjectPtr<ADITruck> Asked;
+	FReply SendAway(TWeakObjectPtr<ADITruck> Truck);
 };

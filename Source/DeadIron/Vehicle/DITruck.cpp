@@ -1410,7 +1410,7 @@ bool ADITruck::HostRide(APawn* Walker, int32 I)
 	if (!Ch) return false;
 	Riders[I] = Walker;
 	Ch->HostSitIn(this, I);
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck: %s rides in %s's passenger seat %d"), *Walker->GetName(), *GetName(), I + 1);
+	UE_LOG(LogDITruckModel, Display, TEXT("[DeadIron] truck: %s rides in %s's passenger seat %d"), *Walker->GetName(), *GetName(), I + 1);
 	return true;
 }
 

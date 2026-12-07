@@ -1885,6 +1885,8 @@ HOLDS = {
     "filler": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.056, "wide": 0.056, "round": 0.056},
     "blaster": GUN, "primerGun": GUN, "sprayGun": GUN,
     # (The meter in the palm, its leads along its sides: the fingers round its left side, the thumb its right.)
+    # (The compass flat in the palm, north ahead: the fingers round its far side, the thumb its near.)
+    "compass": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, -1.0, 0.0), "half": 0.029, "wide": 0.012, "round": 0.005, "loose": 0.014},
     "multimeter": {"mid": (0.01, 0.0, 0.0005), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.0205, "wide": 0.054, "round": 0.012,
                    "loose": 0.012},   # (its leads stand off its sides)
     "strap": {"mid": (0.0, -0.07, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.04, "wide": 0.0375, "round": 0.006},

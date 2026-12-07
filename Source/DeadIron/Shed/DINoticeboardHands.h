@@ -13,6 +13,7 @@
 #include "DINoticeboardHands.generated.h"
 
 class APlayerController;
+class ADITruck;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDINoticeboardHands : public UActorComponent
@@ -46,7 +47,7 @@ public:
 	// What the host said back last (the tests read it).
 	const FString& LastSaid() const { return Said; }
 	// The owner's machine: send a vehicle away for good (Your trucks, F2; UDIShedSubsystem::HostSendAway).
-	void SendAway(class ADITruck* T);
+	void SendAway(ADITruck* T);
 	// The owner's machine: the light switch you stand at, looking at it (null: none); flip it (as Interact does).
 	AActor* AtSwitch() const { return Switch.Get(); }
 	void FlipLights();
@@ -64,7 +65,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSwitch();
 	UFUNCTION(Server, Reliable)
-	void ServerSendAway(class ADITruck* T);
+	void ServerSendAway(ADITruck* T);
 	UFUNCTION(Server, Reliable)
 	void ServerTakeContract(int32 Id);
 	FString Said;

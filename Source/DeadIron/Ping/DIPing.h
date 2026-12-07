@@ -13,6 +13,7 @@
 #include "DIPing.generated.h"
 
 class APlayerController;
+class APlayerState;
 class UCanvas;
 class UFont;
 

@@ -12,6 +12,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "Recovery/DIRecoverySound.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DISoundReach.h"
 #include "TimerManager.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
@@ -201,6 +203,25 @@ void ADIOverheadHoist::BeginPlay()
 		Hum = UDIRecoverySound::NewWinch(this);
 		HumPlayer = UGameplayStatics::SpawnSoundAttached(Hum, Trolley, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, 1.f, 1.f, 0.f,
 			UDIRecoverySound::Outdoors(), nullptr, false);
+		// The recorded layers over it (the person, 3 Dec 2026: "hoist sound improvement"), on the trolley.
+		// (A truck's crane keeps the hum alone: its hydraulics are not a chain hoist.)
+		if (!IsCrane())
+		{
+			auto Voice = [this](const TCHAR* Name) -> UAudioComponent* {
+				USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name);
+				if (!S || !Trolley) return nullptr;
+				UAudioComponent* A = NewObject<UAudioComponent>(this);
+				A->bAutoActivate = false;
+				A->SetupAttachment(Trolley);
+				A->SetSound(S);
+				DISoundReach::Apply(A, DeadIronSim::EReach::Loud);
+				A->RegisterComponent();
+				return A;
+			};
+			LiftVoice = Voice(TEXT("hoist_lift_0"));
+			TravelVoice = Voice(TEXT("hoist_travel_0"));
+			if (!LiftVoice || !TravelVoice) { UE_LOG(LogDIHoist, Warning, TEXT("[DeadIron] hoist: its recorded sounds aren't imported (run Tools/ue_build_workshop.py)")); }
+		}
 	}
 }
 
@@ -754,8 +775,30 @@ void ADIOverheadHoist::Sounds()
 			Hz = FMath::Max(Hz, 140.f);
 			Level = FMath::Max(Level, 0.04f);
 		}
-		Hum->SetWinch(Hz > 0.f ? Hz : 95.f, Level);
+		const bool bRecorded = LiftVoice && TravelVoice;
+		Hum->SetWinch(Hz > 0.f ? Hz : 95.f, bRecorded ? Level * 0.3f : Level);
 		if (HumPlayer && !HumPlayer->IsPlaying()) HumPlayer->Play();
+		if (bRecorded)
+		{
+			// Lifting: the motor and the chain through it, lower and slower with the load; down, a touch higher.
+			if (bLift)
+			{
+				const bool bUp = (Snap.Flags & 2) != 0;
+				LiftVoice->SetPitchMultiplier((bUp ? 1.f - 0.12f * Strain : 1.05f));
+				if (!LiftVoice->IsPlaying()) LiftVoice->FadeIn(0.12f, 0.9f);
+			}
+			else if (LiftVoice->IsPlaying()) LiftVoice->FadeOut(0.2f, 0.f);
+			if (bTravel)
+			{
+				if (!TravelVoice->IsPlaying()) TravelVoice->FadeIn(0.2f, 0.8f);
+			}
+			else if (TravelVoice->IsPlaying()) TravelVoice->FadeOut(0.3f, 0.f);
+			// Its brake catching as it stops.
+			const bool bWasGoing = (WasFlags & 7) != 0, bGoing = (Snap.Flags & 7) != 0;
+			if (bWasGoing && !bGoing && Trolley)
+				if (USoundBase* B = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("hoist_brake_0")))
+					DISoundReach::PlayAt(this, B, Trolley->GetComponentLocation(), DeadIronSim::EReach::Loud, 0.8f);
+		}
 	}
 	// The overload limiter's buzz, the end stops' clunk; on clients, the hook going on or off.
 	const uint8 F = Snap.Flags;

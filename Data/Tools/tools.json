@@ -269,7 +269,28 @@
     ]
    },
    "grip": "flat in the palm",
-   "zFighting": 0
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.029,
+    "wide": 0.012,
+    "round": 0.005,
+    "loose": 0.014
+   }
   },
   "compressionTester": {
    "id": "compressionTester",
