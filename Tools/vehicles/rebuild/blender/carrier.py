@@ -1179,6 +1179,93 @@ def build_wheels():
     return out
 
 
+# ---------------------------------------------------------------------------------------------------------
+# Upgrades the shared kit covers (kit_upgrades.py): each stands on the face it bolts to.
+# ---------------------------------------------------------------------------------------------------------
+ROOF_TOP, BUMPER_FACE, BUMPER_TOP = 2.72, 3.37, 0.958
+UPG_BUILT = ["upg_roofRack", "upg_roofLampBar", "upg_winchUprated", "upg_winchHeavy", "upg_winchElectric", "upg_cableLong",
+             "upg_ropeSynthetic", "upg_spotLamps", "upg_floodLamps", "upg_workLamps", "upg_oilCooler", "upg_bullbar"]
+
+
+def old_box(pid):
+    b = T.parts[pid]["bounds"]
+    return list(b["min"]), list(b["max"])
+
+
+def build_upgrades():
+    import kit_upgrades as ku
+    out = []
+    # Roof rack: raised over the hatch on clamps, each clamp on a spacer block bolted to the roof.
+    P = part("upg_roofRack", "raw_steel", "rubber")
+    lo, hi = old_box("upg_roofRack")
+    bp = T.bolts("upg_roofRack")
+    fx, fz = sorted({round(b.x, 4) for b in bp}), sorted({round(b.z, 4) for b in bp})
+    ku.roof_rack(P, lo, hi, ROOF_TOP + 0.04, feet_x=fx, feet_z=fz, pad="rubber")
+    for x in fx:
+        for z in fz:
+            P.box((x - 0.03, ROOF_TOP - 0.002, z - 0.04), (x + 0.03, ROOF_TOP + 0.041, z + 0.04), "black_metal", 0.003)
+    out.append(P)
+    P = part("upg_roofLampBar", "chrome", "rubber")
+    lo, hi = old_box("upg_roofLampBar")
+    ku.lamp_bar(P, lo, hi, ROOF_TOP - 0.002, n_lamps=4)
+    out.append(P)
+    # Winches: on a plate bolted to the bumper's face, between the bumperettes.
+    for pid in ("upg_winchUprated", "upg_winchHeavy", "upg_winchElectric"):
+        P = part(pid)
+        lo, hi = old_box(pid)
+        ku.winch(P, lo, hi, BUMPER_FACE, (0.74, 0.94), direction=1)
+        out.append(P)
+    # The longer cable (or the rope): a hank coiled and tied, hung on a bracket bolted to the bumper's top plate.
+    for pid in ("upg_cableLong", "upg_ropeSynthetic"):
+        P = part(pid)
+        lo, hi = old_box(pid)
+        dd = 0.009 if pid == "upg_cableLong" else 0.012
+        r = (hi[1] - lo[1]) / 2 - dd
+        yc = (lo[1] + hi[1]) / 2
+        zc = hi[2] - dd * 2.2
+        ku.hank(P, (0.0, yc, zc), (0, 0, 1), r, dd, loops=5, tag="raw_steel", tie=ku.pick(P, "black_metal", "rubber", "paint_frame"))
+        P.box((-0.02, yc + r - dd, zc - 0.03), (0.02, yc + r - dd + 0.008, zc + 0.03), "paint_frame", 0.002)       # the hook plate under the hank's top
+        P.box((-0.02, yc + r - dd, 3.34), (0.02, BUMPER_TOP + 0.006, 3.352), "paint_frame", 0.002)                 # up to the bumper's top
+        P.box((-0.02, yc + r - dd, 3.34), (0.02, yc + r - dd + 0.008, zc + 0.03), "paint_frame", 0.002)            # out under the top plate
+        P.box((-0.03, BUMPER_TOP - 0.002, 3.30), (0.03, BUMPER_TOP + 0.006, 3.352), "paint_frame", 0.002)
+        P.bolt((0.0, BUMPER_TOP + 0.006, 3.32), (0, 1, 0), "raw_steel", s=0.012, h=0.006, washer=True, stud=0.0)
+        out.append(P)
+    for pid in ("upg_spotLamps", "upg_floodLamps"):
+        P = part(pid, "chrome")
+        lo, hi = old_box(pid)
+        ku.front_lamps(P, lo, hi, BUMPER_TOP - 0.002, 3.305, n=2)
+        out.append(P)
+    # Work lamps at the tail: brackets on the tail bar, the lamps facing back, their cable between.
+    P = part("upg_workLamps", "chrome")
+    lo, hi = old_box("upg_workLamps")
+    face = -7.343
+    for x in (lo[0] + 0.08, hi[0] - 0.08):
+        P.box((x - 0.04, 0.86, face - 0.008), (x + 0.04, 0.94, face + 0.006), "paint_frame", 0.002)
+        for y in (0.872, 0.928):
+            P.bolt((x, y, face - 0.008), (0, 0, -1), "raw_steel", s=0.011, h=0.005, washer=False, stud=0.0)
+        P.beam((x, 0.90, face - 0.006), (x, 0.90, lo[2] + 0.085), 0.03, 0.008, "paint_frame")
+        P.beam((x, 0.90, lo[2] + 0.1), (x, 1.03, lo[2] + 0.09), 0.03, 0.008, "paint_frame", up=(0, 0, 1))
+        ku.round_lamp(P, (x, 1.09, lo[2] + 0.07), (0, 0, -1), 0.06, 0.06, "black_metal", "lamp_lens", "chrome")
+    P.cyl((0.0, 0.87, face - 0.014), (1, 0, 0), 0.007, hi[0] - lo[0] - 0.16, "black_metal", n=10)
+    out.append(P)
+    # Oil cooler: on two legs to the grille guard's lower bar.
+    P = part("upg_oilCooler")
+    lo, hi = old_box("upg_oilCooler")
+    ku.oil_cooler(P, lo, hi, 0.893)
+    out.append(P)
+    # Bull bar: its plates on spacer blocks from the bumper's face (the bolt points stay where the game has them).
+    P = part("upg_bullbar")
+    lo, hi = old_box("upg_bullbar")
+    bp = [tuple(b) for b in T.bolts("upg_bullbar")]
+    ku.bullbar(P, lo, hi, bp[0][2] - 0.01, bp)
+    xm = sum(abs(b[0]) for b in bp) / len(bp)
+    ym = sum(b[1] for b in bp) / len(bp)
+    for sx in (1, -1):
+        P.box((sx * xm - 0.05, ym - 0.06, BUMPER_FACE - 0.002), (sx * xm + 0.05, ym + 0.06, bp[0][2] - 0.009), "paint_frame", 0.002)
+    out.append(P)
+    return out
+
+
 # Outline changes and pieces still in the air, each with its why (Data/VehiclesRebuild/carrier/changes.json).
 BO = ["bounds", "outline"]
 ALLOW = {
@@ -1217,9 +1304,25 @@ ALLOW = {
 for _i in range(6):
     ALLOW["wheel%d" % _i] = (BO, "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": "
                                  "the shared round wheel (kit_running), its lugs a few mm inside Dead Iron's box at the shoulders.")
+UPG_WHY = {
+    "upg_roofRack": "roof bar mounting clamps, the rack raised above the roof, upright posts for strapping onto",
+    "upg_roofLampBar": "a bar on clamp feet, round lamps with lenses and chrome rims",
+    "upg_winchUprated": "a drum winch with the cable wound on, roller fairlead and hook",
+    "upg_winchHeavy": "a drum winch with the cable wound on, roller fairlead and hook",
+    "upg_winchElectric": "a drum winch with the cable wound on, roller fairlead and hook",
+    "upg_cableLong": "the cable as a coiled, tied hank on a bracket bolted to the bumper",
+    "upg_ropeSynthetic": "the rope as a coiled, tied hank on a bracket bolted to the bumper",
+    "upg_spotLamps": "round lamps with lenses and chrome rims on feet bolted to the bumper",
+    "upg_floodLamps": "round lamps with lenses and chrome rims on feet bolted to the bumper",
+    "upg_workLamps": "round lamps with lenses and chrome rims on brackets bolted to the tail bar",
+    "upg_oilCooler": "a finned core in a frame on legs, its hoses",
+    "upg_bullbar": "round tube on plates bolted to the bumper's face",
+}
+for _pid, _w in UPG_WHY.items():
+    ALLOW[_pid] = (BO, DETAIL + " (shared kit_upgrades): " + _w + ".")
 UPGRADES_WHY = ("Upgrade meshes are rebuilt fleet-wide in the shared blender/kit_upgrades.py (Scout thread: roof bars on "
-                "clamps, the winch with its cable, lamps, bullbar, brackets); until it lands they are the old truck's and hang "
-                "as they did there (the lock's floatingBefore).")
+                "clamps, the winch with its cable, lamps, bullbar, brackets); the ones it does not cover yet are the old truck's "
+                "and hang as they did there (the lock's floatingBefore).")
 
 CARRIED = ["charging", "damper1", "damper2", "damper3", "damper4", "damper5", "glow0", "glow1", "glow2", "glow3", "glow4",
            "reliefValve"]
@@ -1228,11 +1331,21 @@ CARRIED_WHY = ("Running gear and engine pieces carried over unchanged from Dead 
                "To be seated on their brackets when the engine bay and running gear are rebuilt.")
 
 
+BUILT_ALL = set()   # every part id a full run built (empty on an --only run)
+
+
 def write_changes():
     import json
     v = T.v
-    upg = sorted(p["id"] for p in v["parts"] if p["id"].startswith("upg_"))
+    upg = sorted(p["id"] for p in v["parts"] if p["id"].startswith("upg_") and p["id"] not in UPG_BUILT)
     old_ch = os.path.join(T.out, "changes.json")
+    if os.path.exists(old_ch):   # a run with --only builds some parts: keep what the others added
+        for e in json.load(open(old_ch)).get("addSurfaces", []):
+            if e["part"] not in ADDED:
+                ADDED.setdefault(e["part"], set()).add(e["tag"])
+        for pid in list(ADDED):
+            if BUILT_ALL and pid not in BUILT_ALL:
+                del ADDED[pid]
     ch = {"kind": "carrier",
           "allow": [{"part": pid, "fields": f, "why": w} for pid, (f, w) in sorted(ALLOW.items())],
           "addSurfaces": [{"part": pid, "tag": t, "why": DETAIL} for pid in sorted(ADDED) for t in sorted(ADDED[pid])],
@@ -1280,6 +1393,7 @@ def main():
         lambda: pair("flapL", "flapR", build_flap),
         lambda: build_shell(),
         lambda: build_wheels(),
+        lambda: build_upgrades(),
     ]
     objs = {}
     for b in builders:
