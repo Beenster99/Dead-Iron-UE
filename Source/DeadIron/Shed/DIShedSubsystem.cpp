@@ -145,6 +145,8 @@ const std::vector<DeadIronShed::Offer>& UDIShedSubsystem::Offers()
 		return H && H->IsTrailer;
 	};
 	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer);
+	// (V3, Docs/V3.md) The pilot variants, each beside its base kind.
+	DeadIronShed::AddVariants(OfferList, ADITruck::Variants());
 	return OfferList;
 }
 
@@ -219,7 +221,7 @@ int32 UDIShedSubsystem::UsedPriceOf(FName Kind)
 	const DeadIronShed::Offer* O = Find(Kind);
 	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
 	if (!O || O->bCrane || O->bTrailer || !Con) return 0;
-	return DeadIronShop::SecondHandVehicle(Con->PriceOf(Kind, true), UDIShopSubsystem::TradeRules());
+	return DeadIronShop::SecondHandVehicle(Con->PriceOf(FName(UTF8_TO_TCHAR(O->Stands().c_str())), true), UDIShopSubsystem::TradeRules());
 }
 
 int32 UDIShedSubsystem::PriceIn(FName Kind, FName Condition)
@@ -228,7 +230,7 @@ int32 UDIShedSubsystem::PriceIn(FName Kind, FName Condition)
 	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
 	if (!O || !Con) return 0;
 	const bool bTruck = !O->bCrane && !O->bTrailer;
-	const int32 List = Con->PriceOf(Kind, bTruck);
+	const int32 List = Con->PriceOf(FName(UTF8_TO_TCHAR(O->Stands().c_str())), bTruck);
 	const DeadIronShop::VehicleCondition* In = bTruck ? DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), std::string(TCHAR_TO_UTF8(*Condition.ToString()))) : nullptr;
 	return In ? DeadIronShop::VehiclePriceIn(List, *In) : List;
 }
@@ -263,6 +265,11 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 		return false;
 	}
 	const FString Name = UTF8_TO_TCHAR(O->Name.c_str());
+	// (V3) The line's own id stays Kind for the purse and the log; the truck stands as Stands (its base kind
+	// for a variant's line) and carries the line's variant.
+	const FName OfferId = Kind;
+	const FName Variant = O->Variant.empty() ? NAME_None : FName(UTF8_TO_TCHAR(O->Variant.c_str()));
+	Kind = FName(UTF8_TO_TCHAR(O->Stands().c_str()));
 	// What she costs from the team's purse (Contracts/DIContractSubsystem: the first truck of a game is
 	// free; hands-off test runs are charged nothing), and the condition she was asked for.
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
@@ -363,6 +370,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 		if (!Trucks->ClearFor(Kind, At, Yaw)) continue;
 		ADITruck* T = Trucks->Spawn(Kind, At, Yaw);
 		if (!T) break;
+		if (!Variant.IsNone()) T->HostSetVariant(Variant);
 		if (In)
 		{
 			const FString InWords = FString(UTF8_TO_TCHAR(In->Name.c_str())).ToLower();
@@ -395,7 +403,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			T->bRightIfPlacedOver = true;
 			Ordered.Add(T);
 			LastOrdered = T;
-			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s (%s) for %d: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), *Condition.ToString(), Price, *At.ToString(), Yaw);
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s (%s) for %d: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *Condition.ToString(), Price, *At.ToString(), Yaw);
 			const bool bSound = In->Fix == "healthy";
 			const bool bRunner = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
 			Said = FString::Printf(TEXT("The %s stands out in the yard%s%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""),
@@ -407,7 +415,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 		if (!T->IsTrailer()) T->bRightIfPlacedOver = true;
 		Ordered.Add(T);
 		LastOrdered = T;
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *Kind.ToString(), *At.ToString(), Yaw);
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *At.ToString(), Yaw);
 		Said = FString::Printf(TEXT("The %s stands out in the yard%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
 		if (Con) Con->HostBought(Kind, bTruck, Name);
 		return true;

@@ -120,7 +120,7 @@ TSharedRef<SWidget> SDINoticeboard::Vehicles()
 		const FName Kind(UTF8_TO_TCHAR(O.Kind.c_str()));
 		const FString Title = UTF8_TO_TCHAR(O.Name.c_str());
 		const FString About = UTF8_TO_TCHAR(O.About.c_str());
-		const int32 Price = C ? C->PriceOf(Kind, !O.bCrane && !O.bTrailer) : 0;
+		const int32 Price = C ? C->PriceOf(FName(UTF8_TO_TCHAR(O.Stands().c_str())), !O.bCrane && !O.bTrailer) : 0; // (V3: a variant is priced as its base kind)
 		const bool bCan = Price <= Purse;
 		const FString What = O.bCrane ? TEXT("for the shed") : O.bTrailer ? TEXT("trailer") : TEXT("truck");
 		const FString Cost = Price <= 0 ? FString(TEXT("free")) : FString(UTF8_TO_TCHAR(DeadIronContracts::Pounds(Price).c_str()));

@@ -36,8 +36,10 @@
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/TrackRun.h"
+#include "Sim/V3/Pilot.h"
 #include <memory>
 #include <string>
+#include <vector>
 #include "DITruck.generated.h"
 
 class FJsonObject;
@@ -227,6 +229,15 @@ public:
 	// Look, or -DIRebuild=<kind,kind|all> on the host's command line for every one of those kinds).
 	UPROPERTY(EditAnywhere, Replicated, Category = "Truck")
 	FName ModelLook = NAME_None;
+	// (V3, Docs/V3.md) Her research-led pilot variant ("v3", Data/V3/pilot.json), or None: her kind's own
+	// truck. Set by the host as she is ordered (HostSetVariant); her meshes, sim and parts stay her kind's.
+	UPROPERTY(VisibleAnywhere, Replicated, Category = "Truck")
+	FName Variant = NAME_None;
+	void HostSetVariant(FName InVariant);
+	// Her variant's entry (its switches: mech, audio), or null.
+	const DeadIronV3::Variant* Pilot() const;
+	// Every pilot variant in Data/V3/pilot.json (read once).
+	static const std::vector<DeadIronV3::Variant>& Variants();
 	static const FName RebuildLook;
 	// Whether the host's command line asks for the rebuilt look on every truck of a kind (-DIRebuild=).
 	static bool RebuildAsked(FName InKind);

@@ -66,6 +66,24 @@ std::vector<Offer> ReadOffers(const DeadIronSim::Json& Index, const std::functio
 	return Out;
 }
 
+void AddVariants(std::vector<Offer>& Offers, const std::vector<DeadIronV3::Variant>& Variants)
+{
+	for (const DeadIronV3::Variant& V : Variants)
+	{
+		auto Base = std::find_if(Offers.begin(), Offers.end(), [&](const Offer& O) { return O.Base.empty() && O.Kind == V.Kind && !O.bCrane; });
+		if (Base == Offers.end()) continue;
+		if (std::any_of(Offers.begin(), Offers.end(), [&](const Offer& O) { return O.Kind == V.Offer; })) continue;
+		Offer O;
+		O.Kind = V.Offer;
+		O.Base = V.Kind;
+		O.Variant = V.Id;
+		O.bTrailer = Base->bTrailer;
+		SplitName(V.Name, O.Name, O.About);
+		if (O.Name.empty()) O.Name = V.Offer;
+		Offers.insert(Base + 1, O);
+	}
+}
+
 std::vector<Spot> SpotsRound(double Gap, double Row, int Beside, int Rows)
 {
 	std::vector<Spot> Out;
