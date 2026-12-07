@@ -218,6 +218,39 @@ class Part:
             bpy.data.meshes.remove(me)
         return self._add(bm, tag, 0.0)
 
+    def seam(self, a, b, tag, w=0.007, h=0.003, n=(0, 1, 0)):
+        """A weld bead from a to b as one solid (the ripples pressed into its crown), so the floating check
+        sees one piece, not one per ripple as weld() makes."""
+        a, b = V(a), V(b)
+        L = (b - a).length
+        if L < 1e-4:
+            return
+        d = (b - a).normalized()
+        nn = V(n)
+        nn = (nn - d * nn.dot(d)).normalized()
+        side = d.cross(nn).normalized()
+        step = w * 0.6
+        k = max(2, int(L / step) + 1)
+        bm = bmesh.new()
+        rings = []
+        for i in range(k + 1):
+            c = a + d * (L * i / k)
+            ripple = 0.82 + 0.18 * abs(math.cos(math.pi * i / 2))
+            end = min(1.0, 4.0 * min(i, k - i) / k + 0.35) if k < 8 else (0.55 if i in (0, k) else 1.0)
+            ring = []
+            for j in range(7):
+                t = math.pi * j / 6
+                ring.append(bm.verts.new(c + side * math.cos(t) * w / 2 * end + nn * (math.sin(t) * h * ripple * end - 0.0004)))
+            rings.append(ring)
+        for r0, r1 in zip(rings[:-1], rings[1:]):
+            for j in range(6):
+                bm.faces.new((r0[j], r0[j + 1], r1[j + 1], r1[j]))
+            bm.faces.new((r0[6], r0[0], r1[0], r1[6]))
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return self._add(bm, tag, 0.0)
+
     def mesh_grid(self, x0, x1, y0, y1, z, pitch, wire, tag, depth=0.0025):
         """Expanded / woven mesh in a plane square to z (design), x and y spans: crossing flat strips."""
         nx, ny = int((x1 - x0) / pitch), int((y1 - y0) / pitch)

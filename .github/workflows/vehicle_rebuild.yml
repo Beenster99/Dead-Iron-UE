@@ -17,5 +17,7 @@ jobs:
         run: python3 -m pyflakes Tools/vehicles/rebuild/meshes.py Tools/vehicles/rebuild/outline.py Tools/vehicles/rebuild/floating.py Tools/vehicles/rebuild/check_rebuild.py Tools/vehicles/rebuild/finish_vehicle.py Tools/vehicles/rebuild/test_check_rebuild.py
       - name: The checks catch what they should (self-test on the old Scout)
         run: python3 Tools/vehicles/rebuild/test_check_rebuild.py
+      - name: The Colossus's list of changes is as its script writes it
+        run: python3 Tools/vehicles/rebuild/colossus_finish.py --check
       - name: Every rebuilt truck is the same truck (names, pivots, outlines, weight, tags, fitting points, nothing in the air)
         run: python3 Tools/vehicles/rebuild/check_rebuild.py
