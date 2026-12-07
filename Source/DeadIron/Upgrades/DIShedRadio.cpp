@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DISettings.h"
+#include "Game/DISoundReach.h"
 #include "HAL/PlatformTime.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
@@ -28,15 +29,6 @@ constexpr int32 HissRate = 22050;
 constexpr float MusicGain = 0.7f, HissGain = 0.12f;
 const TCHAR* const Agent = TEXT("DeadIron/1.0");
 
-// How it carries round the shed (Torque Shed's: 7 m at full, gone by 70 m).
-void Carry(FSoundAttenuationSettings& A)
-{
-	A.bAttenuate = true;
-	A.bSpatialize = true;
-	A.AttenuationShape = EAttenuationShape::Sphere;
-	A.AttenuationShapeExtents = FVector(700.0, 0.0, 0.0);
-	A.FalloffDistance = 6300.0f;
-}
 } // namespace
 
 const TArray<DIShedRadio::FStation>& DIShedRadio::Stations()
@@ -114,8 +106,8 @@ void ADIShedRadio::BeginPlay()
 		A->bAutoActivate = false;
 		A->SetupAttachment(GetRootComponent());
 		A->bAllowSpatialization = true;
-		A->bOverrideAttenuation = true;
-		Carry(A->AttenuationOverrides);
+		// (Heard round the shed and the yard, as a small engine is: Docs/Sound.md "How far sounds carry".)
+		DISoundReach::Apply(A, DeadIronSim::EReach::Machine);
 		// (Its own volume, the Radio slider: the sound classes' keeper leaves it alone.)
 		A->SoundClassOverride = FDISettings::OwnVolumeClass();
 		A->RegisterComponent();
