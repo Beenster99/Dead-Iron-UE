@@ -50,6 +50,8 @@ struct FDISettings
 	// --- Sound, 0 .. 1 ---
 	// Everything; the trucks' engines; the tools, the workshop, the winch; the weather and the world round.
 	float Master = 1.0f, Engine = 1.0f, Sfx = 1.0f, Ambience = 1.0f;
+	// The workshop radio (the person, 2026-12-03: "add radio sound slider to settings"): it sets its own speaker's.
+	float Radio = 1.0f;
 
 	// --- Gameplay: time and weather (the host's in co-op) ---
 	// The date and hour a new game starts at: 0 for Dead Iron's own (7 September 2026, 10:00).

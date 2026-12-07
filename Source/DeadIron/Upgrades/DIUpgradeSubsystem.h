@@ -96,6 +96,8 @@ public:
 		bool bPlaced = false;
 		// How far under At what it stands on is (cm): the floor at a marked spot, the top of its prop.
 		float Drop = 40.f;
+		// Laid on the ground beside this prop, wherever it has been pushed (the bunds' cans: "tapBeside").
+		TWeakObjectPtr<AActor> Beside;
 	};
 	const TArray<FTap>& Taps() const { return TapList; }
 
@@ -145,7 +147,7 @@ private:
 		float Glow = -1.f;
 	};
 	static constexpr double MapFrameCm = 4.4, MapSheetOutCm = 1.3;
-	static constexpr int32 MapPixels = 1024;
+	static constexpr int32 MapPixels = 2048;   // (the sheet 2 m square since 2026-12-07: sharp at arm's length)
 	TArray<FMapFace> MapFaces;
 	TArray<TWeakObjectPtr<AActor>> MapsWanted;
 	void MakeMapFaces();
@@ -161,5 +163,13 @@ private:
 	void LightUp(const FString& Id, AActor* A, const DeadIronUpgrades::FUpgrade& U);
 	void TickTaps(float Dt);
 	void MakeTaps();
+	// The floor beside a prop's right-hand end (seen from its front), where a bund's can stands.
+	static FVector BesideOf(const AActor* A);
+	// The test plate shed's scrap panel (the person, 2026-12-03: "a mini shed for test plates so that I can
+	// test stuff"): a rusty wing off a Ranger laid on its bench, laid again when none is left (tag DITestPanel).
+	void TickTestPanel();
+public:
+	static const FName TestPanelTag;
+private:
 	bool IsHost() const;
 };

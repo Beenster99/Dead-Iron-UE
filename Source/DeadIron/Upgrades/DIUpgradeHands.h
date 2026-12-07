@@ -49,7 +49,7 @@ private:
 	void ServerUseOnTruck(ADITruck* Truck, FName Part);
 	// The fourth wall's roller doors (Upgrades/DIRollerDoor): a press at one's switch or curtain.
 	UFUNCTION(Server, Reliable)
-	void ServerDoor(ADIRollerDoor* Door);
+	void ServerDoor(ADIRollerDoor* Door, uint8 Button);
 	// The yard floodlights' own switch (UDIUpgradeSubsystem::YardSwitch): flipped.
 	UFUNCTION(Server, Reliable)
 	void ServerYardLights();

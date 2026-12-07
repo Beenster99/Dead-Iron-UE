@@ -47,6 +47,41 @@ EEvent Press(State& S, bool bBlocked)
 	return EEvent::Started;
 }
 
+EEvent PressUp(State& S)
+{
+	if (S.Dir > 0 || (S.Dir == 0 && S.Up >= 1.0)) return EEvent::None;
+	const bool bTurn = S.Dir < 0;
+	S.Dir = +1;
+	return bTurn ? EEvent::Turned : EEvent::Started;
+}
+
+EEvent PressDown(State& S, bool bBlocked)
+{
+	if (S.Dir < 0 || (S.Dir == 0 && S.Up <= 0.0)) return EEvent::None;
+	if (bBlocked) return EEvent::Refused;
+	const bool bTurn = S.Dir > 0;
+	S.Dir = -1;
+	return bTurn ? EEvent::Turned : EEvent::Started;
+}
+
+double Wound(const State& S) { return BottomY(S); }
+
+double RollRadius(const State& S)
+{
+	// A spiral of the curtain's thickness: each turn adds Thick to the radius, so the area wound on is the
+	// length times the thickness.
+	const double Pi = 3.14159265358979323846;
+	return std::min(RollMax, std::sqrt(RollCore * RollCore + Wound(S) * Thick / Pi));
+}
+
+double RollAngle(const State& S)
+{
+	// d(angle) = d(length) / r, with r^2 = core^2 + length * thick / pi: the angle is 2 pi (r - core) / thick.
+	const double Pi = 3.14159265358979323846;
+	const double R = std::sqrt(RollCore * RollCore + Wound(S) * Thick / Pi);
+	return 2.0 * Pi * (R - RollCore) / Thick;
+}
+
 EEvent Step(State& S, double Dt, bool bBlocked)
 {
 	if (S.Dir == 0 || Dt <= 0.0) return EEvent::None;

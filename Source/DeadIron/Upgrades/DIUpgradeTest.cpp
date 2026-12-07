@@ -1,4 +1,6 @@
 #include "Upgrades/DIUpgradeTest.h"
+#include "Upgrades/DIShedRadio.h"
+#include "Upgrades/DIUpgradeState.h"
 
 #include "Charger/DIBatteryCharger.h"
 #include "Components/LightComponent.h"
@@ -115,7 +117,7 @@ void ADIUpgradeTest::TickHost()
 		return;
 	case 1:
 	{
-		if (C.All().size() != 37) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 37"), int32(C.All().size()))); return; }
+		if (C.All().size() != 40) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 40"), int32(C.All().size()))); return; }
 		if (Sub->PropCount() == 0) { Fail(TEXT("props"), TEXT("no upgrade props in this level (run Tools/shed/ue_shed.py)")); return; }
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), false)) { Fail(TEXT("hidden"), S(U.Id) + TEXT(": its props aren't all there and hidden")); return; }
@@ -200,6 +202,21 @@ void ADIUpgradeTest::TickHost()
 		if (!Sub->YardSwitch()) { Fail(TEXT("yard switch"), TEXT("the floodlights have no switch of their own (a prop tagged DIYardSwitch)")); return; }
 		Sub->HostFlipYardLights();
 		if (ADIShedLights* Sw = ADIShedLights::Find(this)) Sw->HostSet(false);
+		// The hardstanding shows (the person, 2026-12-03: "nothing happened when I upgraded hardstanding"):
+		// looking straight down at its middle, the first thing met is its slab, not the yard's ground over it.
+		for (AActor* Slab : Sub->PropsOf(TEXT("hardstanding")))
+		{
+			FVector Mid, Half;
+			Slab->GetActorBounds(true, Mid, Half);
+			FHitResult Hit;
+			FCollisionQueryParams Q(TEXT("UpgradeTestSlab"), true);
+			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Mid + FVector(0, 0, 300), Mid - FVector(0, 0, 100), ECC_Visibility, Q);
+			if (!bHit || Hit.GetActor() != Slab)
+			{
+				Fail(TEXT("hardstanding"), FString::Printf(TEXT("looking down at its middle, the first thing met is %s"), bHit && Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing")));
+				return;
+			}
+		}
 		Pass(TEXT("shown and lit"));
 		Next();
 		return;
@@ -306,13 +323,24 @@ void ADIUpgradeTest::TickHost()
 	case 7:
 	{
 		APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
-		TArray<AActor*> Radio = Sub->PropsOf(TEXT("weather_glass")), Stove = Sub->PropsOf(TEXT("wall_clock"));
+		TArray<AActor*> Radio = Sub->PropsOf(TEXT("radio")), Stove = Sub->PropsOf(TEXT("wall_clock"));
 		ADIWeather* Wx = ADIWeather::Get(this);
-		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, wireless, wall clock or weather")); return; }
+		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, radio, wall clock or weather")); return; }
 		FString Say;
 		Me->SetActorLocation(Radio[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
-		if (!Sub->HostUse(TEXT("weather_glass"), Me, Say) || Say.IsEmpty()) { Fail(TEXT("forecast"), TEXT("no forecast: ") + Say); return; }
+		// The radio: on (the forecast first), the next station, off; its actor stands on the prop.
+		const ADIUpgradeState* RSt = ADIUpgradeState::Find(this);
+		if (!Sub->HostUse(TEXT("radio"), Me, Say) || Say.IsEmpty() || !RSt || !RSt->RadioOn()) { Fail(TEXT("forecast"), TEXT("the radio didn't come on with the forecast: ") + Say); return; }
 		Pass(TEXT("forecast: ") + Say.Left(80));
+		const int32 WasStation = RSt->RadioStation();
+		Say.Reset();
+		if (!Sub->HostUse(TEXT("radio:next"), Me, Say) || RSt->RadioStation() == WasStation) { Fail(TEXT("radio"), TEXT("E didn't tune to the next station: ") + Say); return; }
+		bool bRadioActor = false;
+		for (TActorIterator<ADIShedRadio> It(GetWorld()); It; ++It) bRadioActor = bRadioActor || It->Prop() == Radio[0];
+		Say.Reset();
+		Sub->HostUse(TEXT("radio"), Me, Say);
+		if (!bRadioActor || RSt->RadioOn()) { Fail(TEXT("radio"), bRadioActor ? TEXT("it didn't switch off") : TEXT("no radio stands on the shed_radio prop")); return; }
+		Pass(TEXT("radio: on, the next station, off"));
 		// The parts washer: a dirty part laid by it comes out clean.
 		if (TArray<AActor*> Washer = Sub->PropsOf(TEXT("parts_washer")); Washer.Num())
 		{

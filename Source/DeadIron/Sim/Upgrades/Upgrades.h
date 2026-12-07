@@ -45,6 +45,13 @@ struct FUpgrade
 	bool bHolds = false;                 // its props are shelves (tagged DIShelf, DIShopShelf): parts and deliveries go on them
 	bool bFirm = false;                  // its props are firm ground (tagged DIFirmGround): no ruts, no bog (Map/DIEstate)
 	std::string Unlocks;                 // another area's thing it opens up once bought: "pit", "hoist", "rooms"
+	// Kit kinds whose to-hand spots move into this one's props once it's bought (the store shed, the person
+	// 2026-12-03: "a store shed where items which will be taken into the field are spawned into"): the planks,
+	// the shovel, the strap and the rope are laid in there, not by their own upgrades' props.
+	std::vector<std::string> Stores;
+	// Its kit stands on the floor beside its first prop, not on top of it (the bunds' cans, the person
+	// 2026-12-03: "make diesel can sit on floor next to bund rather than hovering in air").
+	bool bTapBeside = false;
 	bool bHasLight = false;
 	FLight Light;
 };
@@ -83,7 +90,8 @@ public:
 	bool Add(const FCatalogue& C, const std::string& Id);
 	void Clear() { Set.clear(); }
 	// The save's bytes: one id a line. Load keeps only ids the catalogue knows (an upgrade taken out of a
-	// later build is dropped, not an error) and returns how many it kept.
+	// later build is dropped, not an error) and returns how many it kept. An upgrade that was renamed or
+	// replaced loads as what took its place (Renamed()).
 	std::string Save() const;
 	int Load(const FCatalogue& C, const std::string& Text);
 	// The best multiple the owned upgrades give a rate (1 when none boosts it), and the reach (cm) it
@@ -99,10 +107,17 @@ public:
 	std::vector<FBoost> Boosts(const FCatalogue& C, const std::string& What) const;
 	// Every kit kind the owned upgrades keep to hand, with the upgrade that keeps it.
 	std::vector<std::pair<std::string, std::string>> Taps(const FCatalogue& C) const;
+	// Where a kind kept to hand by Upgrade is laid: Upgrade's own spot, or an owned store's (the store shed)
+	// that takes that kind.
+	std::string TapPlace(const FCatalogue& C, const std::string& Kind, const std::string& Upgrade) const;
 
 private:
 	std::set<std::string> Set;
 };
+
+// Upgrades a later build replaced, and what an old save's id loads as (the weather glass and wireless became
+// the radio, the parts racking the third grade of shelving, 2026-12-07).
+const std::vector<std::pair<std::string, std::string>>& Renamed();
 
 // "£1,250".
 std::string Money(int Pounds);

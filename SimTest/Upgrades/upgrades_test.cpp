@@ -21,7 +21,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 37, "(less the tyre rack, 2026-12-03: \"tyres - do nothing - please remove\") the plan's forty, the press, the work lights, two generators and the creeper, less the five dropped (engine crane, winch cable and motor: sold elsewhere; concrete floor, second bay: the shed has them) and the blast and paint rooms (gone 1 Dec 2026: blasting and painting anywhere in the shed)");
+		SIMTEST_CHECK(C.All().size() == 40, "(2026-12-07, the person's 3 Dec list: the weather glass, the blackboard, the telephone and the parts racking out; the radio, shelving grades 2 and 3, straps and ropes, the store shed, the petrol bund and the test plate shed in) forty");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -159,12 +159,12 @@ int main()
 		O.Add(C, "axle_stands");
 		SIMTEST_NEAR(2.0 * O.Boost(C, "stands", &Reach), 4.0, 1e-9, "four with the extra axle stands");
 		O.Add(C, "workbench");
-		O.Add(C, "shelving");
+		O.Add(C, "recovery_kit");
 		O.Add(C, "fuel_tank");
 		auto T = O.Taps(C);
 		std::set<std::string> K;
 		for (auto& P : T) K.insert(P.first);
-		SIMTEST_CHECK(K.count("jerry") && K.count("shovel") && K.count("strap") && K.count("kineticRope"), "the fuel tank and the shelves keep their kit to hand");
+		SIMTEST_CHECK(K.count("jerry") && K.count("shovel") && K.count("strap") && K.count("kineticRope"), "the diesel bund and the straps and ropes keep their kit to hand");
 		SIMTEST_CHECK(K.count("booster"), "the workbench keeps a booster pack to hand");
 		SIMTEST_CHECK(!K.count("water"), "nothing from what isn't owned");
 		const FUpgrade* Lamps = C.Find("better_lamps");
@@ -172,6 +172,22 @@ int main()
 		const FUpgrade* WallClock = C.Find("wall_clock");
 		SIMTEST_CHECK(WallClock && WallClock->Use == "clock", "the wall clock: put the estate's clock on at it");
 		SIMTEST_CHECK(!C.Find("stove") && !C.Find("tyre_rack"), "the stove and the tyre rack are gone (the person, 2026-12-03)");
+		SIMTEST_CHECK(O.TapPlace(C, "strap", "recovery_kit") == "recovery_kit", "without the store shed, the strap is laid by its own rack");
+		O.Add(C, "store_shed");
+		SIMTEST_CHECK(O.TapPlace(C, "strap", "recovery_kit") == "store_shed" && O.TapPlace(C, "jerry", "fuel_tank") == "fuel_tank", "with it, the field kit is laid in the store shed (the cans stay by their bunds)");
+		const FUpgrade* Diesel = C.Find("fuel_tank");
+		const FUpgrade* Petrol = C.Find("petrol_bund");
+		SIMTEST_CHECK(Diesel && Diesel->bTapBeside && Petrol && Petrol->bTapBeside && Petrol->Taps.size() == 1 && Petrol->Taps[0] == "petrol", "both bunds stand their can on the floor beside them");
+		const FUpgrade* Shelf = C.Find("shelving");
+		const FUpgrade* Shelf2 = C.Find("shelving_2");
+		const FUpgrade* Shelf3 = C.Find("shelving_3");
+		SIMTEST_CHECK(Shelf && Shelf2 && Shelf3 && Shelf->Taps.empty() && Shelf2->Needs == std::vector<std::string>{"shelving"} && Shelf3->Needs == std::vector<std::string>{"shelving_2"},
+			"shelving in three grades, each needing the one before; no kit laid by the shelves");
+		const FUpgrade* Radio = C.Find("radio");
+		SIMTEST_CHECK(Radio && Radio->Use == "radio", "the workshop radio");
+		SIMTEST_CHECK(!C.Find("weather_glass") && !C.Find("second_board") && !C.Find("telephone") && !C.Find("parts_racking"), "the weather glass, blackboard, telephone and parts racking are gone (the person, 2026-12-03)");
+		const FUpgrade* Drum = C.Find("oil_drums");
+		SIMTEST_CHECK(Drum && Drum->Taps.size() == 1, "one oil drum");
 		const FUpgrade* Flood = C.Find("floodlight");
 		SIMTEST_CHECK(Flood && Flood->bHasLight && Flood->Light.Switch == "yard" && Lamps->Light.Switch.empty(), "the floodlights are on the yard's own switch, the tubes on the shed's");
 	}
@@ -186,6 +202,7 @@ int main()
 		SIMTEST_CHECK(P.Load(C, S + "gone_from_a_later_build\r\n") == 2, "loads what it saved, drops what the catalogue no longer has");
 		SIMTEST_CHECK(P.Has("workbench") && P.Has("wall_clock") && !P.Has("shelving"), "the same upgrades");
 		SIMTEST_CHECK(P.Load(C, "") == 0, "an empty save is a shed with none");
+		SIMTEST_CHECK(P.Load(C, "weather_glass\nparts_racking\n") == 2 && P.Has("radio") && P.Has("shelving_3"), "an old save's weather glass is the radio, its parts racking shelving grade 3");
 	}
 
 	SIMTEST_SECTION("A bad catalogue is refused");
