@@ -1,4 +1,5 @@
 #include "Hoist/DIOverheadHoist.h"
+#include "Game/DISoundBank.h"
 
 #include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -744,6 +745,9 @@ void ADIOverheadHoist::Thump(float Hz, float Gain, float Dur, const FVector& At)
 {
 	// (Heard by everyone: the host's, and each client's own when it sees the change: Sounds().)
 	if (GetNetMode() == NM_DedicatedServer) return;
+	// The soundscape's recordings (Game/DISoundBank): the high knock is the hook on or off, the low ones the load
+	// and the hoist stopping. Computed where they aren't there.
+	if (DISoundBank::Play(this, Hz > 1000.f ? TEXT("hook") : TEXT("heavy_clunk"), At, FMath::Clamp(Gain / 0.45f, 0.5f, 1.5f))) return;
 	const UDIRecoverySound::FThump T{Hz, Gain, Dur};
 	float Seconds = 0.f;
 	UDIRecoverySound* S = UDIRecoverySound::NewBurst(this, MakeArrayView(&T, 1), Seconds);

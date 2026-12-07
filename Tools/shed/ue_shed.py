@@ -44,6 +44,10 @@ GLASS_BODY = 0.25
 GLASS_SEE = 0.45
 TAG = "DIShed"
 CUBE = "/Engine/BasicShapes/Cube"
+# The Yard map's own concrete pad stands this proud of its field (Tools/ue_build_yard.py), over the whole
+# frontage: the hardstanding, laid flush with the estate's yard (z 0), was buried 3 cm under it there
+# (build 28: upgrades:hardstanding met the pad first). On the Yard it is laid flush with the pad instead.
+YARD_PAD_TOP = 5.0
 
 asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
@@ -1087,7 +1091,10 @@ def dress(name, shed, ready, frame, skins):
         if mesh is None:
             problem("%s: %s (%s) isn't imported" % (name, it["label"], it["prop"]))
             continue
-        a = actors_sub.spawn_actor_from_object(mesh, world(*it["loc"]), unreal.Rotator(0.0, 0.0, it["yaw"] + ayaw + extra_yaw))
+        loc = list(it["loc"])
+        if name == "yard" and it["prop"] == "hardstanding":
+            loc[2] += YARD_PAD_TOP
+        a = actors_sub.spawn_actor_from_object(mesh, world(*loc), unreal.Rotator(0.0, 0.0, it["yaw"] + ayaw + extra_yaw))
         if mirror:
             a.set_actor_scale3d(unreal.Vector(-1.0, 1.0, 1.0))
         a.set_actor_label("Shed " + it["label"])

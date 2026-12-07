@@ -24,6 +24,29 @@ USoundAttenuation* Of(DeadIronSim::EReach R)
 	S.FalloffDistance = float(F.Falloff * 100.0);
 	S.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
 	S.dBAttenuationAtMax = -60.f;
+	// Into the room's reverb (Game/DIAcoustics): a sound close by mostly dry, one across the shed mostly room.
+	S.bEnableReverbSend = true;
+	S.ReverbSendMethod = EReverbSendMethod::Linear;
+	S.ReverbWetLevelMin = 0.15f;
+	S.ReverbWetLevelMax = 0.8f;
+	S.ReverbDistanceMin = float(F.Inner * 100.0);
+	S.ReverbDistanceMax = float((F.Inner + F.Falloff) * 100.0);
+	// Air dulls a sound with distance: full brightness within its inner reach, down to a muffled 2.5 kHz at its edge.
+	S.bAttenuateWithLPF = true;
+	S.LPFRadiusMin = float(F.Inner * 100.0);
+	S.LPFRadiusMax = float((F.Inner + F.Falloff) * 100.0);
+	S.LPFFrequencyAtMin = 20000.f;
+	S.LPFFrequencyAtMax = 2500.f;
+	// Behind something solid (a wall of the shed, a parked truck, a bank of earth) it is muffled and quieter: a trace
+	// from the listener to the sound each so often, eased so it doesn't jump as a post goes by. Only for the sounds
+	// placed in the open (a tool, a machine, a bang); a hand's sound or her engine's is placed inside the part that
+	// makes it, where the trace would always find the part itself in the way.
+	const DeadIronSim::EReach K = DeadIronSim::EReach(I);
+	S.bEnableOcclusion = K == DeadIronSim::EReach::Tool || K == DeadIronSim::EReach::Machine || K == DeadIronSim::EReach::Loud;
+	S.OcclusionTraceChannel = ECC_Visibility;
+	S.OcclusionLowPassFilterFrequency = 1200.f;
+	S.OcclusionVolumeAttenuation = 0.45f;
+	S.OcclusionInterpolationTime = 0.25f;
 	Made[I] = A;
 	return A;
 }

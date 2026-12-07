@@ -54,6 +54,8 @@ private:
 	// The aim step: where the look met her up her side and low down, and the mud daubed there.
 	FVector AimAt = FVector::ZeroVector, AimN = FVector::ZeroVector, LowAt = FVector::ZeroVector, LowN = FVector::ZeroVector;
 	double AimThick0 = 0.0, LowThick0 = 0.0, AimUp = 1.0;
+	double SideX = 0.0;   // how far out her side is where the aim met it (m, her design frame); the sweep aims there
+	int32 JetTicks = 0, JetOnHer = 0;   // step 7: ticks swept, and how many the jet's aim really met her
 	double BandsAtStart[8] = {};
 
 	ADICharacter* Player() const;

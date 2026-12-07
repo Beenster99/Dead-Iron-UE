@@ -168,6 +168,81 @@ rest by `Tools/ue_build_workshop.py`, credited in its CREDITS.md):
 No footsteps (the person, 2 Dec 2026). Only sounds for things the game does are added: the compression
 tester and body filler from the sample pack wait for those jobs.
 
+## The soundscape's recordings
+
+The person, 7 December 2026: new ElevenLabs sounds across the game (not the engines), recorded sound first, computed
+sound only for shaping and as a fallback. Each sound is a few dry takes, `Data/Sounds/Workshop/sc_<name>_<n>.wav`
+(imported with the workshop's sounds), played by `Game/DISoundBank::Play` (a different take each time, its pitch varied
+a little). Each sound's level, reach and pitch spread are in `Data/Sounds/Workshop/soundscape.json`, read loose at
+the first play, so they can be tuned without a rebuild. Where a sound's takes aren't imported, the caller plays what it
+played before (the computed thump or Dead Iron's recording).
+
+Batch 1 (hand tools, the workshop and recovery): her cab levers, the winch slipping, a panel crumpling, hooks, a line
+or plank breaking, a spade, the ratchet (sliced into single clicks), a spanner's clink, a rusty thread's squeal, a
+bolt's ring, the oil can, the foot pump, a meter probe, the wire brush, a spray, the primer and the bleed screw's air,
+froth and fuel, a tool out of the roll, a part set down, the jack and the crane's pump, the hoist's clunks. Her
+starter's click and clunk, a stall and her cooling ticks stay computed (her engine's and starting sounds are not
+part of this). All are in the packaged sound check (`ADISoundCheck::Required`).
+
+### Workshop machines (batch 2)
+
+The machines' own files were made again with ElevenLabs, under the same names, so nothing that plays them changed:
+the sandblaster (`blast_*`), the spray gun, the airline hiss, the pressure washer (`washer_*`), the penetrating oil
+can (`oil_squirt_*`), the overhead hoist (`hoist_*`), the roller doors (`door_*`) and the generators (`gen_*`). Each
+was set to the loudness of the file it replaced, so the game's mix holds; the running ones are seamless loops. Their
+old makers (`Tools/workshop/make_oil_sounds.py`, `Tools/lights/make_generator_sounds.py`,
+`Tools/washer/make_washer_sounds.py`, `Tools/shed/make_shed_sounds.py`) now refuse to run without `--force`, so the
+recordings aren't overwritten by accident. The parts book's telephone stays as it was (its earpiece ring is made by
+`Tools/shop/make_shop_sounds.py`, kept in step by CI).
+
+### Her continuous layers (batch 3)
+
+A truck's continuous layers in `Sim/TruckSound/Layers` play the soundscape's recordings (`Data/Sounds/Truck`, read
+loose by `LoadRecordedLayers`, `UDITruckSound::RecordedLayers`) in place of the computed tones and noise: the gear
+whine, the brakes' squeal, the horn, the running gear's faults (a worn wheel bearing, a dry gearbox or axle, a worn
+release bearing, shoes worn to the metal), oil running out, fuel running into the bowl and pouring. Each loops; the
+sim still drives it (its speed follows what the computed note would have been, within 0.4 to 2.5 times, and its level
+the computed level, set so it is as loud as the computed layer was: SimTest `truck_sound_test`, "Recorded layers").
+Her engine's own layers (the fan, the idle rattle, cracked injectors) stay computed. Where a file is missing, its
+layer is computed as before.
+
+### The outdoors, recorded (batch 4)
+
+The wind, the trees, the rain and the birds (`Sim/Ambience/Nature`) play the soundscape's recordings
+(`Data/Sounds/Nature`, read loose by `LoadRecordedNature`, `DIRecordedNature()` in `Ambience/DIAmbience`). The sim
+still does the weather's work: the wind's strength and gusts crossfade a soft and a strong wind loop and swell them,
+the cover and the share of conifers bring in leaves or pine needles, the rain's strength crossfades light and heavy
+rain (on a roof, the cab's or the shed's, its own loop), and each bird call is one of three takes of the kind, chosen
+by the call's seed, through the place's echo. Levels are set so each is as loud as the computed voice was (SimTest
+`nature_sound_test`, "The recorded outdoors"). Thunder (`Weather/DISky.cpp`) plays one of two recorded rolls, low
+passed the further off it is and as loud as the computed roll for that distance. A recovery winch's motor
+(`Data/Sounds/Recovery/winch_motor.wav`) loops, sped up and slowed with the winch's computed pitch; the hoist's and
+the roller door's hums are unchanged. Anything missing falls back to the computed voice.
+
+### Tyres and water, recorded (batch 5)
+
+Her tyres on the ground (`Sim/TruckSound/Ground`) play the soundscape's recordings (`Data/Sounds/Ground`,
+`UDITruckSound::RecordedGround`) in place of the computed gravel crunches and grit, earth clods, grass blades and the
+mud's suck and churn: four loops, each at the level the computed stream had for the same surface share and speed
+(SimTest `truck_sound_test`, "Recorded ground"), a little faster the faster she goes. The stones' knocks, the lugs'
+hum, the rumble up her frame, the howl on a hard road, her joints' creaks and every blow stay as they were. The water
+(`Sim/Water/WaterVoice`) plays `Data/Sounds/Water`: a burn babbling and in spate, crossfaded by how swift and big it
+is and duller from far off; the wash round her wheels; and three plunges (SimTest `water_voice_test`, "Recorded
+water"). Missing files fall back to the computed voices.
+
+## Rooms, distance and occlusion
+
+- **Rooms.** `Game/DIAcoustics` (a world subsystem) switches Unreal's reverb with where the local player is: her cab
+  (seated, cab view: a short tight ring), the shed (inside the shed's box, `ADIWorkPower::InShed`: a long bright
+  tail off the steel walls) or outdoors (a faint wash). Each room's `UReverbEffect` is made in code; a room is switched
+  to after 0.3 s in it, faded over 0.5 s.
+- **Reverb send.** Every placed sound sends to the room's reverb by distance (`DISoundReach`): 15 % wet close by,
+  80 % at the edge of its reach. The recordings are made dry for this.
+- **Distance.** A sound is dulled with distance, full brightness within its inner reach down to 2.5 kHz at its edge.
+- **Occlusion.** A tool's, a machine's or a bang's sound behind something solid (a shed wall, a parked truck, a bank)
+  is muffled to 1.2 kHz and quieter (0.45), eased over 0.25 s. Not for a hand's sound or her engine's, which are
+  placed inside the part that makes them.
+
 ## Not done yet
 
 - Footsteps (Dead Iron has none).

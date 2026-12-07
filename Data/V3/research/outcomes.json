@@ -1,0 +1,735 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "outcomes": [
+  {
+   "test": "T001",
+   "fault": "F001",
+   "abnormal": "weak voltage under load",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G; S02 fig 32 (starter only)",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T001",
+   "fault": "F002",
+   "abnormal": "fails after charge",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T002",
+   "fault": "F003",
+   "abnormal": "corrosion and voltage loss",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T003",
+   "fault": "F004",
+   "abnormal": "no rotation despite supply",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 32; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T004",
+   "fault": "F005",
+   "abnormal": "continuity absent",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 ch 7 example; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T005",
+   "fault": "F006",
+   "abnormal": "intermittent continuity",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T006",
+   "fault": "F007",
+   "abnormal": "low output while running",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 31; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T007",
+   "fault": "F008",
+   "abnormal": "water or debris visible",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T008",
+   "fault": "F009",
+   "abnormal": "empty",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T009",
+   "fault": "F010",
+   "abnormal": "restriction visible",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T009",
+   "fault": "F011",
+   "abnormal": "visible fuel leak",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T009",
+   "fault": "F012",
+   "abnormal": "seepage at fitting",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T010",
+   "fault": "F013",
+   "abnormal": "wet seal",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T010",
+   "fault": "F014",
+   "abnormal": "visible crack",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 2; fig 8-5 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T011",
+   "fault": "F015",
+   "abnormal": "contaminated element",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T011",
+   "fault": "F016",
+   "abnormal": "contaminated final element",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T012",
+   "fault": "F017",
+   "abnormal": "no delivery despite inlet supply",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheets 5,7",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T013",
+   "fault": "F018",
+   "abnormal": "out of alignment",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 7; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T014",
+   "fault": "F019",
+   "abnormal": "irregular pattern",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheets 5-6; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T015",
+   "fault": "F020",
+   "abnormal": "speed response out of range",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T016",
+   "fault": "F021",
+   "abnormal": "dirty element",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 2; cold-only gameplay gate",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T017",
+   "fault": "F022",
+   "abnormal": "no delivery",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-1 sheet 3; cold-only gameplay gate",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T018",
+   "fault": "F023",
+   "abnormal": "blocked element",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T018",
+   "fault": "F024",
+   "abnormal": "hose split",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G; turbo configuration only",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T019",
+   "fault": "F025",
+   "abnormal": "low boost despite adequate air/fuel",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 25; G; LDT only",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T020",
+   "fault": "F026",
+   "abnormal": "soot at joint",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 19; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T021",
+   "fault": "F027",
+   "abnormal": "broken belt",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T021",
+   "fault": "F028",
+   "abnormal": "loose tension",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T022",
+   "fault": "F029",
+   "abnormal": "pump leak",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T022",
+   "fault": "F030",
+   "abnormal": "wet hose or loose clamp",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T022",
+   "fault": "F031",
+   "abnormal": "collapsed hose",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T022",
+   "fault": "F032",
+   "abnormal": "rust staining at plug",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheets 2-3",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T023",
+   "fault": "F033",
+   "abnormal": "fails to open",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheets 3-4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T024",
+   "fault": "F034",
+   "abnormal": "crack in block",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheets 2-3",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T025",
+   "fault": "F035",
+   "abnormal": "crack",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-3 sheet 4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T026",
+   "fault": "F036",
+   "abnormal": "mud obstructs fins",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T027",
+   "fault": "F037",
+   "abnormal": "wet filter housing",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-4 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T027",
+   "fault": "F038",
+   "abnormal": "wet drain plug",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-4 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T028",
+   "fault": "F039",
+   "abnormal": "restricted movement",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-4 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T029",
+   "fault": "F040",
+   "abnormal": "blocked pickup",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-4 sheet 3",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T030",
+   "fault": "F041",
+   "abnormal": "weak output after other checks",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S01 fig 8-4 sheet 5; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "test": "T031",
+   "fault": "F042",
+   "abnormal": "low compression; ring wear on inspection",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 7; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T031",
+   "fault": "F043",
+   "abnormal": "low compression; valve inspection fails",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 11; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T032",
+   "fault": "F044",
+   "abnormal": "wear",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 4; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T033",
+   "fault": "F045",
+   "abnormal": "leakage",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 3; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T034",
+   "fault": "F046",
+   "abnormal": "binding or damaged rod",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p121 malfunction 27",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121"
+  },
+  {
+   "test": "T035",
+   "fault": "F047",
+   "abnormal": "abnormal free travel",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p121 malfunction 26",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121"
+  },
+  {
+   "test": "T036",
+   "fault": "F048",
+   "abnormal": "slip",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 20 analogous; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "test": "T037",
+   "fault": "F049",
+   "abnormal": "low level",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p121; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121"
+  },
+  {
+   "test": "T038",
+   "fault": "F050",
+   "abnormal": "restricted",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p121 malfunction 24",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121"
+  },
+  {
+   "test": "T039",
+   "fault": "F051",
+   "abnormal": "damaged teeth",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p109 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=109"
+  },
+  {
+   "test": "T040",
+   "fault": "F052",
+   "abnormal": "restricted movement",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T041",
+   "fault": "F053",
+   "abnormal": "damage",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p122 malfunctions 29-30",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "test": "T042",
+   "fault": "F054",
+   "abnormal": "low level",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p122 malfunction 31",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "test": "T042",
+   "fault": "F055",
+   "abnormal": "metal debris; confirm internal damage",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p122 malfunction 31; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "test": "T043",
+   "fault": "F056",
+   "abnormal": "front axle receives no drive when commanded",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p122 front-drive reference; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "test": "T044",
+   "fault": "F057",
+   "abnormal": "visible deformation",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p122 malfunction 32",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "test": "T045",
+   "fault": "F058",
+   "abnormal": "play",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p122 malfunction 32",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "test": "T046",
+   "fault": "F059",
+   "abnormal": "bearing wear",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T046",
+   "fault": "F060",
+   "abnormal": "oil seepage",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T047",
+   "fault": "F061",
+   "abnormal": "low pressure or puncture",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T047",
+   "fault": "F062",
+   "abnormal": "sidewall cracks",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "G",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "test": "T048",
+   "fault": "F063",
+   "abnormal": "bearing play",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T049",
+   "fault": "F064",
+   "abnormal": "broken leaf",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T050",
+   "fault": "F065",
+   "abnormal": "repeated oscillation",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T051",
+   "fault": "F066",
+   "abnormal": "joint play",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T052",
+   "fault": "F067",
+   "abnormal": "resistance with linkage isolated in simulation",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "test": "T053",
+   "fault": "F068",
+   "abnormal": "poor compressor output with leaks ruled out",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S02 fig 34; S03 p137; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf\nhttps://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "test": "T054",
+   "fault": "F069",
+   "abnormal": "audible leak",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p137; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "test": "T055",
+   "fault": "F070",
+   "abnormal": "leak or crushed line",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p145-146; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=145"
+  },
+  {
+   "test": "T056",
+   "fault": "F071",
+   "abnormal": "drag despite brake release",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p137; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "test": "T057",
+   "fault": "F072",
+   "abnormal": "worn lining",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p137; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "test": "T058",
+   "fault": "F073",
+   "abnormal": "abnormal travel or release",
+   "normal": "Normal / within expected band if no applicable fault",
+   "inconclusive": "If upstream or prerequisite invalid, return inconclusive",
+   "persistence": "Evidence is persistent until related state changes",
+   "source": "S03 p139; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=139"
+  }
+ ]
+}

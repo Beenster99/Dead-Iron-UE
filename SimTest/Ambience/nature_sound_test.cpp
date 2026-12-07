@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 #include "Ambience/Nature.h"
@@ -42,27 +43,30 @@ double Brightness(const std::vector<float>& S, int Stride = 1)
 	return N ? X * double(Rate) / N : 0;
 }
 
-std::vector<float> Wind(double W, double Cover, double Needles, double Seconds = 4.0, uint32_t Seed = 7u)
+std::vector<float> Wind(double W, double Cover, double Needles, double Seconds = 4.0, uint32_t Seed = 7u, const FRecordedNature* Rec = nullptr)
 {
 	FWindVoice V(Rate, Seed);
+	V.SetRecorded(Rec);
 	V.Set(W, Cover, Needles);
 	std::vector<float> S(size_t(Seconds * Rate) * 2);
 	for (size_t f = 0; f < S.size() / 2; f += 480) V.Render(S.data() + 2 * f, int(std::min<size_t>(480, S.size() / 2 - f)));
 	return S;
 }
 
-std::vector<float> Rain(double R, bool bCab, double Seconds = 3.0)
+std::vector<float> Rain(double R, bool bCab, double Seconds = 3.0, const FRecordedNature* Rec = nullptr)
 {
 	FRainVoice V(Rate);
+	V.SetRecorded(Rec);
 	V.Set(R, bCab);
 	std::vector<float> S(size_t(Seconds * Rate) * 2, 0.f);
 	for (size_t f = 0; f < S.size() / 2; f += 480) V.Render(S.data() + 2 * f, int(std::min<size_t>(480, S.size() / 2 - f)));
 	return S;
 }
 
-std::vector<float> Bird(EBird B, uint32_t Seed, double& Length)
+std::vector<float> Bird(EBird B, uint32_t Seed, double& Length, const FRecordedNature* Rec = nullptr)
 {
 	FBirdSong S(Rate);
+	S.SetRecorded(Rec);
 	Length = S.Start(B, Seed, 0.09 * 2.5);
 	std::vector<float> Out(size_t((Length + 0.5) * Rate), 0.f);
 	for (size_t i = 0; i < Out.size(); i += 480) S.Render(Out.data() + i, int(std::min<size_t>(480, Out.size() - i)));
@@ -171,6 +175,53 @@ int main()
 		SIMTEST_CHECK(!S.Sounding(), "a call ends (its echo dies)");
 		const size_t Last = Tail.size() - Rate;
 		SIMTEST_CHECK(Rms(Tail, Last) < 1e-4, "and is silent after");
+	}
+
+	SIMTEST_SECTION("The recorded outdoors (Data/Sounds/Nature): the soundscape's recordings in place of the computed voices");
+	{
+		FRecordedNature Rec;
+		std::string Why;
+		SIMTEST_CHECK(LoadRecordedNature("Data/Sounds/Nature", Rec, &Why), (std::string("every recording is read") + (Why.empty() ? std::string() : ": " + Why)).c_str());
+		auto Db = [](double Now, double Was) { return 20 * std::log10(std::max(Now, 1e-12) / std::max(Was, 1e-12)); };
+		auto Pow = [](const std::vector<float>& S) { const double R = Rms(S); return R * R; };
+		// As loud as the computed voices were (each within 3 dB), so the mix is unchanged.
+		struct FCase { const char* Name; double Now, Was; };
+		const auto WOpen = Wind(0.6, 0, 0.5, 6.0, 7u, &Rec), WOpenC = Wind(0.6, 0, 0.5, 6.0);
+		const auto WGale = Wind(1.3, 0, 0.5, 6.0, 7u, &Rec), WGaleC = Wind(1.3, 0, 0.5, 6.0);
+		const auto WWood = Wind(0.8, 1, 0.3, 6.0, 7u, &Rec), WWoodC = Wind(0.8, 1, 0.3, 6.0);
+		const FCase Cases[] = {
+			{"a breeze", Rms(WOpen, Rate), Rms(WOpenC, Rate)},
+			{"a gale", Rms(WGale, Rate), Rms(WGaleC, Rate)},
+			{"in a wood", Rms(WWood, Rate), Rms(WWoodC, Rate)},
+			{"steady rain", Rms(Rain(0.6, false, 3.0, &Rec), Rate * 2), Rms(Rain(0.6, false), Rate * 2)},
+			{"heavy rain", Rms(Rain(1.0, false, 3.0, &Rec), Rate * 2), Rms(Rain(1.0, false), Rate * 2)},
+			{"rain on the cab", Rms(Rain(0.6, true, 3.0, &Rec), Rate * 2), Rms(Rain(0.6, true), Rate * 2)},
+		};
+		for (const FCase& C : Cases)
+		{
+			const double D = Db(C.Now, C.Was);
+			std::printf("  %s: recorded %.4f, computed %.4f (%+.1f dB)\n", C.Name, C.Now, C.Was, D);
+			SIMTEST_CHECK(std::fabs(D) < 3.0, (std::string(C.Name) + ": as loud as the computed voice, within 3 dB").c_str());
+		}
+		SIMTEST_NEAR(Rms(Rain(0.0, false, 3.0, &Rec)), 0.0, 1e-9, "the recorded rain is silent when dry");
+		for (EBird B : {EBird::Chaffinch, EBird::Blackbird, EBird::Pigeon, EBird::Cuckoo, EBird::Curlew, EBird::Oystercatcher, EBird::Owl})
+		{
+			double Now = 0, Was = 0;
+			for (uint32_t Seed : {3u, 11u, 29u, 41u, 57u, 73u})
+			{
+				double LenR = 0, LenC = 0;
+				const auto R = Bird(B, Seed, LenR, &Rec), C = Bird(B, Seed, LenC);
+				// Energy a call (its loudness heard as a whole), so a long take isn't made quieter than a short one.
+				Now += Pow(R) * double(R.size());
+				Was += Pow(C) * double(C.size());
+			}
+			const double D = 10 * std::log10(std::max(Now, 1e-20) / std::max(Was, 1e-20));
+			std::printf("  %s: %+.1f dB\n", BirdName(B), D);
+			double Len = 0;
+			const auto One = Bird(B, 5u, Len, &Rec);
+			SIMTEST_CHECK(std::fabs(D) < 3.0 && Finite(One) && Peak(One) < 1.2 && Len > 1.0 && Len < 15.0,
+				(std::string("a recorded ") + BirdName(B) + " call as loud as the computed one, within 3 dB").c_str());
+		}
 	}
 
 	SIMTEST_SECTION("Cheap enough to run all the time");

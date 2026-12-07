@@ -1,0 +1,232 @@
+// V3 mechanics core (Source/DeadIron/Sim/V3/Mechanics, Docs/V3.md M3): the workbook's Core faults against the game's
+// fault model on the real Surveyor sim, the output keys they derive, and the diagnostic cases they make playable.
+#include "simtest.h"
+
+#include "Fix/Faults.h"
+#include "Fix/FixSpec.h"
+#include "Fix/Service.h"
+#include "V3/Mechanics.h"
+#include "V3/Research.h"
+#include "Vehicle/SimJson.h"
+#include "Vehicle/Truck.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <memory>
+#include <random>
+#include <string>
+
+using namespace DeadIronSim;
+using namespace DeadIronFix;
+
+#define CHECKS(Cond, What) SIMTEST_CHECK(Cond, std::string(What).c_str())
+
+namespace V3MechTest
+{
+struct Flat : ITerrain
+{
+	double Height(double, double) const override { return 0; }
+	double Softness(double, double) const override { return 0.05; }
+	int Surface(double, double) const override { return SurfaceHard; }
+};
+
+struct Rig
+{
+	VehicleSpec Spec;
+	SimWorld World;
+	FixSpec Fix;
+	Flat Ground;
+	std::unique_ptr<TruckSim> Sim;
+	TruckState T;
+	FixState F;
+	std::mt19937 Rng{35};
+
+	bool Load()
+	{
+		std::string E;
+		const std::string Path = "Data/Sim/Vehicles/surveyor.json";
+		if (!VehicleSpec::LoadFile(Path, Spec, &E) || !SimWorld::LoadFile("Data/Sim/Vehicles/_world.json", World, &E) ||
+			!FixSpec::LoadFiles(Path, "Data/Fix/fix.json", Spec, Fix, nullptr, &E))
+		{
+			std::printf("  can't load the Surveyor: %s\n", E.c_str());
+			return false;
+		}
+		Sim = std::make_unique<TruckSim>(Spec, World);
+		return true;
+	}
+	Random Rand()
+	{
+		return [this]() { return std::uniform_real_distribution<double>(0, 1)(Rng); };
+	}
+	// A sound pilot (variant v3), then the game faults dealt.
+	void New(const std::vector<std::string>& GameFaults)
+	{
+		T = Sim->NewTruck("pilot", 0, 0, 0, Ground);
+		T.Variant = "v3";
+		DealCondition(T, F, Fix, "healthy", Rand());
+		for (const std::string& G : GameFaults)
+			if (const FaultDef* D = FaultById(G)) D->Deal(T, F, Fix, Rand());
+		Run(2);
+	}
+	void Run(double Seconds)
+	{
+		const int Ticks = int(Seconds * 60 + 0.5);
+		for (int k = 0; k < Ticks; k++)
+		{
+			for (int s = 0; s < 4; s++) Sim->Step(T, 1.0 / 240, Ground);
+			StepFix(Fix, T, F);
+		}
+	}
+	// Cranks up to 8 s; then whether she is still running 20 s later.
+	bool StartsAndRuns()
+	{
+		T.Master = true;
+		T.Stop = false;
+		T.Gear = 0;
+		T.Starter = true;
+		for (int k = 0; k < 8 * 60 && !T.Engine.Running; k++) Run(1.0 / 60);
+		T.Starter = false;
+		Run(20);
+		return T.Engine.Running;
+	}
+	// On the stop (no fuel), the starter held 3 s: the fastest she turns over (rpm).
+	double CrankRpm()
+	{
+		T.Master = true;
+		T.Stop = true;
+		T.Gear = 0;
+		T.Starter = true;
+		double Most = 0;
+		for (int k = 0; k < 3 * 60; k++)
+		{
+			Run(1.0 / 60);
+			Most = std::max(Most, T.Engine.Rpm);
+		}
+		T.Starter = false;
+		T.Stop = false;
+		Run(1);
+		return Most;
+	}
+	// Started, then off the handbrake in first, full throttle in second for 15 s: how far (m).
+	double Pull()
+	{
+		if (!StartsAndRuns()) return 0;
+		const V3 From = T.Pos;
+		T.Handbrake = false;
+		T.Gear = 2;
+		T.Throttle = 1;
+		Run(15);
+		T.Throttle = 0;
+		return (T.Pos - From).Length();
+	}
+	bool Has(const std::string& G) const
+	{
+		const std::vector<std::string> All = FaultsOf(T, F, Fix);
+		return std::find(All.begin(), All.end(), G) != All.end();
+	}
+};
+} // namespace V3MechTest
+
+int main()
+{
+	using namespace V3MechTest;
+	std::string Err;
+	DeadIronV3::Research R;
+	std::vector<std::string> Errs;
+	SIMTEST_CHECK(R.Load("", &Errs), "the research data loads");
+	Json J;
+	SIMTEST_CHECK(Json::ParseFile("Data/V3/fault_map.json", J, &Err), ("Data/V3/fault_map.json reads " + Err).c_str());
+	DeadIronV3::FaultMap M;
+	Errs.clear();
+	const bool bMap = M.Read(J, R, &Errs);
+	for (const std::string& E : Errs) std::printf("       %s\n", E.c_str());
+	SIMTEST_CHECK(bMap, "every Core fault is mapped, to a game fault or a new one, and nothing else is");
+
+	Rig G;
+	if (!G.Load()) return SimTest::Finish("v3_mech_test");
+
+	SIMTEST_SECTION("Each Core fault the game already has is dealt on the pilot as itself");
+	int Same = 0, Near = 0, New = 0;
+	for (const auto& [Id, L] : M.Links)
+	{
+		if (L.Game.empty())
+		{
+			++New;
+			CHECKS(!L.Plan.empty() && FaultById(L.New) == nullptr, Id + ": to build as " + L.New + ", with a plan");
+			continue;
+		}
+		(L.bNear ? Near : Same)++;
+		const FaultDef* D = FaultById(L.Game);
+		CHECKS(D != nullptr, Id + ": the game's " + L.Game + " exists");
+		if (!D) continue;
+		CHECKS(D->bModelled, Id + ": " + L.Game + " is modelled by the truck sim");
+		CHECKS(FaultApplies(*D, G.Spec), Id + ": the Surveyor can have " + L.Game);
+		G.New({L.Game});
+		CHECKS(G.Has(L.Game), Id + ": dealt, the pilot has " + L.Game);
+		const std::vector<std::string> Back = M.ResearchOf(FaultsOf(G.T, G.F, G.Fix));
+		CHECKS(std::find(Back.begin(), Back.end(), Id) != Back.end(), Id + ": and it reads back as " + Id);
+	}
+	std::printf("  Core faults: %d the game's own, %d played closely, %d to build (M3b, M7)\n", Same, Near, New);
+	SIMTEST_CHECK(Same + Near + New == 38, "all 38 Core faults accounted for");
+
+	SIMTEST_SECTION("Output keys: healthy, gated, MIN and MAX");
+	{
+		const DeadIronV3::Context Warm{false, false}, Worked{true, false}, Cold{false, true};
+		auto All = DeadIronV3::Outputs(R, {}, Warm);
+		bool bHealthy = All.size() == R.Outputs.size();
+		for (const auto& [K, V] : All) bHealthy &= V == R.Outputs.at(K).Healthy;
+		SIMTEST_CHECK(bHealthy, "D15: no faults, every key at its healthy value");
+		SIMTEST_CHECK(DeadIronV3::Outputs(R, {"F001"}, Warm)["CrankTorque"] == 0.55, "D01: a flat battery, CrankTorque 0.55");
+		SIMTEST_CHECK(DeadIronV3::Outputs(R, {"F001", "F004"}, Warm)["CrankTorque"] == 0.0, "two faults on one MIN key: the worse wins");
+		SIMTEST_CHECK(DeadIronV3::Outputs(R, {"F036"}, Warm)["HeatRejection"] == 1.0 && DeadIronV3::Outputs(R, {"F036"}, Worked)["HeatRejection"] == 0.55, "blocked fins only tell under load");
+		SIMTEST_CHECK(DeadIronV3::Outputs(R, {"F021"}, Warm)["ColdStartAssist"] == 1.0 && DeadIronV3::Outputs(R, {"F021"}, Cold)["ColdStartAssist"] == 0.55, "a dirty heater filter only tells when cold");
+		SIMTEST_CHECK(DeadIronV3::Outputs(R, {"F071"}, Warm)["RollingDrag"] == 0.8, "a seized brake raises the MAX key RollingDrag");
+		const auto Two = DeadIronV3::Outputs(R, {"F001", "F015"}, Warm);
+		SIMTEST_CHECK(Two.at("CrankTorque") == 0.55 && Two.at("FuelSupply") == 0.55, "two independent faults show on their own keys");
+	}
+
+	SIMTEST_SECTION("Diagnostic cases, played on the pilot's real sim");
+	{
+		G.New({});
+		SIMTEST_CHECK(G.StartsAndRuns(), "D15: a sound pilot starts and keeps running");
+		for (const auto& [Id, C] : R.Cases)
+		{
+			if (!C.bCore || C.Faults.empty()) continue;
+			std::vector<std::string> NotBuilt;
+			const std::vector<std::string> Game = M.GameOf(C.Faults, &NotBuilt);
+			if (!NotBuilt.empty())
+			{
+				std::string N;
+				for (const std::string& X : NotBuilt) N += " " + X;
+				std::printf("  %s %s: waits for%s\n", Id.c_str(), C.Scenario.c_str(), N.c_str());
+				continue;
+			}
+			G.New(Game);
+			bool bAll = true;
+			for (const std::string& X : Game) bAll &= G.Has(X);
+			CHECKS(bAll, Id + " " + C.Scenario + ": dealt");
+			const std::vector<std::string> Back = M.ResearchOf(FaultsOf(G.T, G.F, G.Fix));
+			bool bBack = true;
+			for (const std::string& X : C.Faults) bBack &= std::find(Back.begin(), Back.end(), X) != Back.end();
+			CHECKS(bBack, Id + ": reads back as its research faults");
+		}
+		// The cases as the player meets them: the sim, not a script, makes each clue.
+		G.New({});
+		const double Crank = G.CrankRpm();
+		G.New({});
+		const double Far = G.Pull();
+		G.New(M.GameOf({"F001"}));
+		const double FlatCrank = G.CrankRpm();
+		G.New(M.GameOf({"F001"}));
+		SIMTEST_CHECK(!G.StartsAndRuns(), "D01 no crank: a flat battery and she won't run");
+		G.New(M.GameOf({"F003"}));
+		const double EarthCrank = G.CrankRpm();
+		std::printf("  cranking on the stop: sound %.0f rpm, flat battery %.0f, corroded earth %.0f\n", Crank, FlatCrank, EarthCrank);
+		SIMTEST_CHECK(FlatCrank < Crank * 0.8 && EarthCrank < Crank * 0.95, "D01/D02: both crank slower than a sound truck: the same clue, two causes");
+		G.New(M.GameOf({"F015"}));
+		const double Starved = G.Pull();
+		std::printf("  a 15 s pull in second: sound %.1f m, blocked fuel filter %.1f m\n", Far, Starved);
+		SIMTEST_CHECK(Starved < Far * 0.9, "D03 fuel flow: a blocked filter costs her pull");
+	}
+	return SimTest::Finish("v3_mech_test");
+}

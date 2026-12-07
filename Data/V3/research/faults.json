@@ -1,0 +1,1757 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "faults": [
+  {
+   "id": "F001",
+   "component": "C001",
+   "system": "Starting",
+   "mode": "Discharged",
+   "severity": 2.0,
+   "symptom": [
+    "SYM001"
+   ],
+   "test": [
+    "T001"
+   ],
+   "repair": [
+    "R001"
+   ],
+   "output": "CrankTorque",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "G; S02 fig 32 (starter only)",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F002",
+   "component": "C001",
+   "system": "Starting",
+   "mode": "Failed battery",
+   "severity": 3.0,
+   "symptom": [
+    "SYM002"
+   ],
+   "test": [
+    "T001"
+   ],
+   "repair": [
+    "R002"
+   ],
+   "output": "CrankTorque",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": false
+  },
+  {
+   "id": "F003",
+   "component": "C002",
+   "system": "Starting",
+   "mode": "Corroded connections",
+   "severity": 2.0,
+   "symptom": [
+    "SYM003"
+   ],
+   "test": [
+    "T002"
+   ],
+   "repair": [
+    "R003"
+   ],
+   "output": "CrankTorque",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": true
+  },
+  {
+   "id": "F004",
+   "component": "C003",
+   "system": "Starting",
+   "mode": "Internal failure",
+   "severity": 3.0,
+   "symptom": [
+    "SYM004"
+   ],
+   "test": [
+    "T003"
+   ],
+   "repair": [
+    "R004"
+   ],
+   "output": "CrankTorque",
+   "value": 0.0,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 32; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F005",
+   "component": "C004",
+   "system": "Starting",
+   "mode": "Open connection",
+   "severity": 3.0,
+   "symptom": [
+    "SYM005"
+   ],
+   "test": [
+    "T004"
+   ],
+   "repair": [
+    "R005"
+   ],
+   "output": "CrankTorque",
+   "value": 0.0,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S01 ch 7 example; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F006",
+   "component": "C005",
+   "system": "Starting",
+   "mode": "Intermittent contact",
+   "severity": 2.0,
+   "symptom": [
+    "SYM006"
+   ],
+   "test": [
+    "T005"
+   ],
+   "repair": [
+    "R006"
+   ],
+   "output": "CrankTorque",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": false
+  },
+  {
+   "id": "F007",
+   "component": "C006",
+   "system": "Starting",
+   "mode": "Poor charging",
+   "severity": 2.0,
+   "symptom": [
+    "SYM007"
+   ],
+   "test": [
+    "T006"
+   ],
+   "repair": [
+    "R007"
+   ],
+   "output": "ChargeRate",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 31; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F008",
+   "component": "C007",
+   "system": "Fuel",
+   "mode": "Contaminated fuel",
+   "severity": 2.0,
+   "symptom": [
+    "SYM008"
+   ],
+   "test": [
+    "T007"
+   ],
+   "repair": [
+    "R008"
+   ],
+   "output": "FuelQuality",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": true
+  },
+  {
+   "id": "F009",
+   "component": "C007",
+   "system": "Fuel",
+   "mode": "Empty",
+   "severity": 3.0,
+   "symptom": [
+    "SYM009"
+   ],
+   "test": [
+    "T008"
+   ],
+   "repair": [
+    "R009"
+   ],
+   "output": "FuelSupply",
+   "value": 0.0,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": false
+  },
+  {
+   "id": "F010",
+   "component": "C008",
+   "system": "Fuel",
+   "mode": "Crushed line",
+   "severity": 3.0,
+   "symptom": [
+    "SYM010"
+   ],
+   "test": [
+    "T009"
+   ],
+   "repair": [
+    "R010"
+   ],
+   "output": "FuelSupply",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F011",
+   "component": "C008",
+   "system": "Fuel",
+   "mode": "Cracked line",
+   "severity": 2.0,
+   "symptom": [
+    "SYM011"
+   ],
+   "test": [
+    "T009"
+   ],
+   "repair": [
+    "R011"
+   ],
+   "output": "FuelSupply",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F012",
+   "component": "C009",
+   "system": "Fuel",
+   "mode": "Loose or leaking",
+   "severity": 2.0,
+   "symptom": [
+    "SYM012"
+   ],
+   "test": [
+    "T009"
+   ],
+   "repair": [
+    "R012"
+   ],
+   "output": "FuelSupply",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F013",
+   "component": "C010",
+   "system": "Fuel",
+   "mode": "Leaking gasket",
+   "severity": 2.0,
+   "symptom": [
+    "SYM013"
+   ],
+   "test": [
+    "T010"
+   ],
+   "repair": [
+    "R013"
+   ],
+   "output": "FuelSupply",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F014",
+   "component": "C011",
+   "system": "Fuel",
+   "mode": "Cracked housing",
+   "severity": 3.0,
+   "symptom": [
+    "SYM014"
+   ],
+   "test": [
+    "T010"
+   ],
+   "repair": [
+    "R014"
+   ],
+   "output": "FuelSupply",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheet 2; fig 8-5 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F015",
+   "component": "C012",
+   "system": "Fuel",
+   "mode": "Clogged element",
+   "severity": 2.0,
+   "symptom": [
+    "SYM015"
+   ],
+   "test": [
+    "T011"
+   ],
+   "repair": [
+    "R015"
+   ],
+   "output": "FuelSupply",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheet 4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F016",
+   "component": "C013",
+   "system": "Fuel",
+   "mode": "Clogged element",
+   "severity": 3.0,
+   "symptom": [
+    "SYM016"
+   ],
+   "test": [
+    "T011"
+   ],
+   "repair": [
+    "R016"
+   ],
+   "output": "FuelSupply",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheet 4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F017",
+   "component": "C014",
+   "system": "Fuel",
+   "mode": "Failed delivery",
+   "severity": 3.0,
+   "symptom": [
+    "SYM017"
+   ],
+   "test": [
+    "T012"
+   ],
+   "repair": [
+    "R017"
+   ],
+   "output": "FuelSupply",
+   "value": 0.0,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-1 sheets 5,7",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F018",
+   "component": "C014",
+   "system": "Fuel",
+   "mode": "Incorrect timing",
+   "severity": 2.0,
+   "symptom": [
+    "SYM018"
+   ],
+   "test": [
+    "T013"
+   ],
+   "repair": [
+    "R018"
+   ],
+   "output": "CombustionEfficiency",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S01 fig 8-1 sheet 7; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F019",
+   "component": "C015",
+   "system": "Fuel",
+   "mode": "Defective nozzle",
+   "severity": 2.0,
+   "symptom": [
+    "SYM019"
+   ],
+   "test": [
+    "T014"
+   ],
+   "repair": [
+    "R019"
+   ],
+   "output": "CylinderBalance",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S01 fig 8-1 sheets 5-6; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F020",
+   "component": "C016",
+   "system": "Fuel",
+   "mode": "Sticking or maladjusted",
+   "severity": 3.0,
+   "symptom": [
+    "SYM020"
+   ],
+   "test": [
+    "T015"
+   ],
+   "repair": [
+    "R020"
+   ],
+   "output": "RPMControl",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F021",
+   "component": "C017",
+   "system": "Fuel",
+   "mode": "Dirty filter",
+   "severity": 2.0,
+   "symptom": [
+    "SYM021"
+   ],
+   "test": [
+    "T016"
+   ],
+   "repair": [
+    "R021"
+   ],
+   "output": "ColdStartAssist",
+   "value": 0.55,
+   "gate": "cold",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S01 fig 8-1 sheet 2; cold-only gameplay gate",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F022",
+   "component": "C018",
+   "system": "Fuel",
+   "mode": "Failed delivery",
+   "severity": 2.0,
+   "symptom": [
+    "SYM022"
+   ],
+   "test": [
+    "T017"
+   ],
+   "repair": [
+    "R022"
+   ],
+   "output": "ColdStartAssist",
+   "value": 0.0,
+   "gate": "cold",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S01 fig 8-1 sheet 3; cold-only gameplay gate",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F023",
+   "component": "C019",
+   "system": "Air and exhaust",
+   "mode": "Restricted",
+   "severity": 2.0,
+   "symptom": [
+    "SYM023"
+   ],
+   "test": [
+    "T018"
+   ],
+   "repair": [
+    "R023"
+   ],
+   "output": "AirFlow",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": true
+  },
+  {
+   "id": "F024",
+   "component": "C020",
+   "system": "Air and exhaust",
+   "mode": "Split or detached",
+   "severity": 2.0,
+   "symptom": [
+    "SYM024"
+   ],
+   "test": [
+    "T018"
+   ],
+   "repair": [
+    "R024"
+   ],
+   "output": "BoostEfficiency",
+   "value": 0.55,
+   "gate": "load",
+   "priority": "Extension",
+   "evidence": "Design inference",
+   "source": "G; turbo configuration only",
+   "sourceFile": "G01 — design inference",
+   "enabled": false
+  },
+  {
+   "id": "F025",
+   "component": "C021",
+   "system": "Air and exhaust",
+   "mode": "Worn or seized",
+   "severity": 3.0,
+   "symptom": [
+    "SYM025"
+   ],
+   "test": [
+    "T019"
+   ],
+   "repair": [
+    "R025"
+   ],
+   "output": "BoostEfficiency",
+   "value": 0.15,
+   "gate": "load",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 25; G; LDT only",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F026",
+   "component": "C022",
+   "system": "Air and exhaust",
+   "mode": "Leaking joint",
+   "severity": 1.0,
+   "symptom": [
+    "SYM026"
+   ],
+   "test": [
+    "T020"
+   ],
+   "repair": [
+    "R026"
+   ],
+   "output": "ExhaustLeak",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 19; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F027",
+   "component": "C023",
+   "system": "Cooling",
+   "mode": "Broken belt",
+   "severity": 3.0,
+   "symptom": [
+    "SYM027"
+   ],
+   "test": [
+    "T021"
+   ],
+   "repair": [
+    "R027"
+   ],
+   "output": "CoolantFlow",
+   "value": 0.0,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F028",
+   "component": "C023",
+   "system": "Cooling",
+   "mode": "Loose belt",
+   "severity": 2.0,
+   "symptom": [
+    "SYM028"
+   ],
+   "test": [
+    "T021"
+   ],
+   "repair": [
+    "R028"
+   ],
+   "output": "CoolantFlow",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F029",
+   "component": "C024",
+   "system": "Cooling",
+   "mode": "Leaking pump",
+   "severity": 2.0,
+   "symptom": [
+    "SYM029"
+   ],
+   "test": [
+    "T022"
+   ],
+   "repair": [
+    "R029"
+   ],
+   "output": "CoolantRetention",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F030",
+   "component": "C025",
+   "system": "Cooling",
+   "mode": "Leaking hose or clamp",
+   "severity": 2.0,
+   "symptom": [
+    "SYM030"
+   ],
+   "test": [
+    "T022"
+   ],
+   "repair": [
+    "R030"
+   ],
+   "output": "CoolantRetention",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F031",
+   "component": "C025",
+   "system": "Cooling",
+   "mode": "Crushed hose",
+   "severity": 2.0,
+   "symptom": [
+    "SYM031"
+   ],
+   "test": [
+    "T022"
+   ],
+   "repair": [
+    "R031"
+   ],
+   "output": "CoolantFlow",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F032",
+   "component": "C026",
+   "system": "Cooling",
+   "mode": "Corroded or leaking",
+   "severity": 2.0,
+   "symptom": [
+    "SYM032"
+   ],
+   "test": [
+    "T022"
+   ],
+   "repair": [
+    "R032"
+   ],
+   "output": "CoolantRetention",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheets 2-3",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F033",
+   "component": "C027",
+   "system": "Cooling",
+   "mode": "Fails to open",
+   "severity": 3.0,
+   "symptom": [
+    "SYM033"
+   ],
+   "test": [
+    "T023"
+   ],
+   "repair": [
+    "R033"
+   ],
+   "output": "CoolantFlow",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheets 3-4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F034",
+   "component": "C028",
+   "system": "Cooling",
+   "mode": "Cracked block",
+   "severity": 3.0,
+   "symptom": [
+    "SYM034"
+   ],
+   "test": [
+    "T024"
+   ],
+   "repair": [
+    "R034"
+   ],
+   "output": "CoolantRetention",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheets 2-3",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F035",
+   "component": "C029",
+   "system": "Cooling",
+   "mode": "Cracked head",
+   "severity": 3.0,
+   "symptom": [
+    "SYM035"
+   ],
+   "test": [
+    "T025"
+   ],
+   "repair": [
+    "R035"
+   ],
+   "output": "CoolantRetention",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-3 sheet 4",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F036",
+   "component": "C030",
+   "system": "Cooling",
+   "mode": "Blocked fins",
+   "severity": 2.0,
+   "symptom": [
+    "SYM036"
+   ],
+   "test": [
+    "T026"
+   ],
+   "repair": [
+    "R036"
+   ],
+   "output": "HeatRejection",
+   "value": 0.55,
+   "gate": "load",
+   "priority": "Core",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": true
+  },
+  {
+   "id": "F037",
+   "component": "C031",
+   "system": "Lubrication",
+   "mode": "Leaking gasket",
+   "severity": 2.0,
+   "symptom": [
+    "SYM037"
+   ],
+   "test": [
+    "T027"
+   ],
+   "repair": [
+    "R037"
+   ],
+   "output": "OilRetention",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-4 sheet 1",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F038",
+   "component": "C032",
+   "system": "Lubrication",
+   "mode": "Loose or leaking",
+   "severity": 2.0,
+   "symptom": [
+    "SYM038"
+   ],
+   "test": [
+    "T027"
+   ],
+   "repair": [
+    "R038"
+   ],
+   "output": "OilRetention",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-4 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F039",
+   "component": "C033",
+   "system": "Lubrication",
+   "mode": "Sticking plunger",
+   "severity": 3.0,
+   "symptom": [
+    "SYM039"
+   ],
+   "test": [
+    "T028"
+   ],
+   "repair": [
+    "R039"
+   ],
+   "output": "OilPressure",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-4 sheet 2",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F040",
+   "component": "C034",
+   "system": "Lubrication",
+   "mode": "Clogged screen",
+   "severity": 3.0,
+   "symptom": [
+    "SYM040"
+   ],
+   "test": [
+    "T029"
+   ],
+   "repair": [
+    "R040"
+   ],
+   "output": "OilPressure",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S01 fig 8-4 sheet 3",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F041",
+   "component": "C035",
+   "system": "Lubrication",
+   "mode": "Failed or worn pump",
+   "severity": 3.0,
+   "symptom": [
+    "SYM041"
+   ],
+   "test": [
+    "T030"
+   ],
+   "repair": [
+    "R041"
+   ],
+   "output": "OilPressure",
+   "value": 0.0,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S01 fig 8-4 sheet 5; G",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F042",
+   "component": "C036",
+   "system": "Mechanical",
+   "mode": "Worn rings",
+   "severity": 3.0,
+   "symptom": [
+    "SYM042"
+   ],
+   "test": [
+    "T031"
+   ],
+   "repair": [
+    "R042"
+   ],
+   "output": "Compression",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 7; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F043",
+   "component": "C037",
+   "system": "Mechanical",
+   "mode": "Poor sealing",
+   "severity": 3.0,
+   "symptom": [
+    "SYM043"
+   ],
+   "test": [
+    "T031"
+   ],
+   "repair": [
+    "R043"
+   ],
+   "output": "Compression",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 11; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F044",
+   "component": "C038",
+   "system": "Mechanical",
+   "mode": "Worn bearings",
+   "severity": 3.0,
+   "symptom": [
+    "SYM044"
+   ],
+   "test": [
+    "T032"
+   ],
+   "repair": [
+    "R044"
+   ],
+   "output": "OilPressure",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 4; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F045",
+   "component": "C039",
+   "system": "Mechanical",
+   "mode": "Failed seal",
+   "severity": 3.0,
+   "symptom": [
+    "SYM045"
+   ],
+   "test": [
+    "T033"
+   ],
+   "repair": [
+    "R045"
+   ],
+   "output": "Compression",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 3; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": false
+  },
+  {
+   "id": "F046",
+   "component": "C040",
+   "system": "Drivetrain",
+   "mode": "Binding or damaged",
+   "severity": 2.0,
+   "symptom": [
+    "SYM046"
+   ],
+   "test": [
+    "T034"
+   ],
+   "repair": [
+    "R046"
+   ],
+   "output": "ClutchRelease",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S03 p121 malfunction 27",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121",
+   "enabled": true
+  },
+  {
+   "id": "F047",
+   "component": "C040",
+   "system": "Drivetrain",
+   "mode": "Out of adjustment",
+   "severity": 2.0,
+   "symptom": [
+    "SYM047"
+   ],
+   "test": [
+    "T035"
+   ],
+   "repair": [
+    "R047"
+   ],
+   "output": "ClutchRelease",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S03 p121 malfunction 26",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121",
+   "enabled": true
+  },
+  {
+   "id": "F048",
+   "component": "C041",
+   "system": "Drivetrain",
+   "mode": "Worn friction material",
+   "severity": 3.0,
+   "symptom": [
+    "SYM048"
+   ],
+   "test": [
+    "T036"
+   ],
+   "repair": [
+    "R048"
+   ],
+   "output": "ClutchCapacity",
+   "value": 0.15,
+   "gate": "load",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 20 analogous; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf",
+   "enabled": true
+  },
+  {
+   "id": "F049",
+   "component": "C042",
+   "system": "Drivetrain",
+   "mode": "Low level",
+   "severity": 2.0,
+   "symptom": [
+    "SYM049"
+   ],
+   "test": [
+    "T037"
+   ],
+   "repair": [
+    "R049"
+   ],
+   "output": "GearboxEfficiency",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p121; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121",
+   "enabled": false
+  },
+  {
+   "id": "F050",
+   "component": "C043",
+   "system": "Drivetrain",
+   "mode": "Blocked",
+   "severity": 1.0,
+   "symptom": [
+    "SYM050"
+   ],
+   "test": [
+    "T038"
+   ],
+   "repair": [
+    "R050"
+   ],
+   "output": "GearboxOilRetention",
+   "value": 0.85,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual fault",
+   "source": "S03 p121 malfunction 24",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121",
+   "enabled": false
+  },
+  {
+   "id": "F051",
+   "component": "C044",
+   "system": "Drivetrain",
+   "mode": "Worn or damaged gear",
+   "severity": 3.0,
+   "symptom": [
+    "SYM051"
+   ],
+   "test": [
+    "T039"
+   ],
+   "repair": [
+    "R051"
+   ],
+   "output": "GearAvailability",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p109 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=109",
+   "enabled": false
+  },
+  {
+   "id": "F052",
+   "component": "C045",
+   "system": "Drivetrain",
+   "mode": "Damaged linkage",
+   "severity": 2.0,
+   "symptom": [
+    "SYM052"
+   ],
+   "test": [
+    "T040"
+   ],
+   "repair": [
+    "R052"
+   ],
+   "output": "GearAvailability",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": false
+  },
+  {
+   "id": "F053",
+   "component": "C046",
+   "system": "Drivetrain",
+   "mode": "Bent or missing parts",
+   "severity": 2.0,
+   "symptom": [
+    "SYM053"
+   ],
+   "test": [
+    "T041"
+   ],
+   "repair": [
+    "R053"
+   ],
+   "output": "RangeAvailability",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S03 p122 malfunctions 29-30",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122",
+   "enabled": true
+  },
+  {
+   "id": "F054",
+   "component": "C047",
+   "system": "Drivetrain",
+   "mode": "Low level",
+   "severity": 2.0,
+   "symptom": [
+    "SYM054"
+   ],
+   "test": [
+    "T042"
+   ],
+   "repair": [
+    "R054"
+   ],
+   "output": "TransferEfficiency",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S03 p122 malfunction 31",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122",
+   "enabled": true
+  },
+  {
+   "id": "F055",
+   "component": "C048",
+   "system": "Drivetrain",
+   "mode": "Damaged gears",
+   "severity": 3.0,
+   "symptom": [
+    "SYM055"
+   ],
+   "test": [
+    "T042"
+   ],
+   "repair": [
+    "R055"
+   ],
+   "output": "RangeAvailability",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p122 malfunction 31; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122",
+   "enabled": false
+  },
+  {
+   "id": "F056",
+   "component": "C049",
+   "system": "Drivetrain",
+   "mode": "Engagement fault",
+   "severity": 3.0,
+   "symptom": [
+    "SYM056"
+   ],
+   "test": [
+    "T043"
+   ],
+   "repair": [
+    "R056"
+   ],
+   "output": "FrontDriveEnabled",
+   "value": 0.0,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p122 front-drive reference; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122",
+   "enabled": false
+  },
+  {
+   "id": "F057",
+   "component": "C050",
+   "system": "Drivetrain",
+   "mode": "Bent or damaged",
+   "severity": 2.0,
+   "symptom": [
+    "SYM057"
+   ],
+   "test": [
+    "T044"
+   ],
+   "repair": [
+    "R057"
+   ],
+   "output": "DrivelineEfficiency",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S03 p122 malfunction 32",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122",
+   "enabled": true
+  },
+  {
+   "id": "F058",
+   "component": "C051",
+   "system": "Drivetrain",
+   "mode": "Excessive play",
+   "severity": 2.0,
+   "symptom": [
+    "SYM058"
+   ],
+   "test": [
+    "T045"
+   ],
+   "repair": [
+    "R058"
+   ],
+   "output": "DrivelineEfficiency",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual fault",
+   "source": "S03 p122 malfunction 32",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122",
+   "enabled": true
+  },
+  {
+   "id": "F059",
+   "component": "C052",
+   "system": "Drivetrain",
+   "mode": "Worn internal bearings",
+   "severity": 3.0,
+   "symptom": [
+    "SYM059"
+   ],
+   "test": [
+    "T046"
+   ],
+   "repair": [
+    "R059"
+   ],
+   "output": "AxleEfficiency",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": false
+  },
+  {
+   "id": "F060",
+   "component": "C053",
+   "system": "Drivetrain",
+   "mode": "Leaking seal",
+   "severity": 2.0,
+   "symptom": [
+    "SYM060"
+   ],
+   "test": [
+    "T046"
+   ],
+   "repair": [
+    "R060"
+   ],
+   "output": "AxleOilRetention",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": false
+  },
+  {
+   "id": "F061",
+   "component": "C054",
+   "system": "Chassis",
+   "mode": "Puncture or flat",
+   "severity": 2.0,
+   "symptom": [
+    "SYM061"
+   ],
+   "test": [
+    "T047"
+   ],
+   "repair": [
+    "R061"
+   ],
+   "output": "WheelGrip",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": true
+  },
+  {
+   "id": "F062",
+   "component": "C054",
+   "system": "Chassis",
+   "mode": "Perished rubber",
+   "severity": 2.0,
+   "symptom": [
+    "SYM062"
+   ],
+   "test": [
+    "T047"
+   ],
+   "repair": [
+    "R062"
+   ],
+   "output": "WheelGrip",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Design inference",
+   "source": "G",
+   "sourceFile": "G01 — design inference",
+   "enabled": false
+  },
+  {
+   "id": "F063",
+   "component": "C055",
+   "system": "Chassis",
+   "mode": "Excessive play",
+   "severity": 2.0,
+   "symptom": [
+    "SYM063"
+   ],
+   "test": [
+    "T048"
+   ],
+   "repair": [
+    "R063"
+   ],
+   "output": "RollingDrag",
+   "value": 0.45,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": false
+  },
+  {
+   "id": "F064",
+   "component": "C056",
+   "system": "Chassis",
+   "mode": "Broken leaf",
+   "severity": 3.0,
+   "symptom": [
+    "SYM064"
+   ],
+   "test": [
+    "T049"
+   ],
+   "repair": [
+    "R064"
+   ],
+   "output": "SuspensionTravel",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": true
+  },
+  {
+   "id": "F065",
+   "component": "C057",
+   "system": "Chassis",
+   "mode": "Failed damping",
+   "severity": 2.0,
+   "symptom": [
+    "SYM065"
+   ],
+   "test": [
+    "T050"
+   ],
+   "repair": [
+    "R065"
+   ],
+   "output": "Damping",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": false
+  },
+  {
+   "id": "F066",
+   "component": "C058",
+   "system": "Chassis",
+   "mode": "Worn joint",
+   "severity": 2.0,
+   "symptom": [
+    "SYM066"
+   ],
+   "test": [
+    "T051"
+   ],
+   "repair": [
+    "R066"
+   ],
+   "output": "SteeringPrecision",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": true
+  },
+  {
+   "id": "F067",
+   "component": "C059",
+   "system": "Chassis",
+   "mode": "Binding gear",
+   "severity": 2.0,
+   "symptom": [
+    "SYM067"
+   ],
+   "test": [
+    "T052"
+   ],
+   "repair": [
+    "R067"
+   ],
+   "output": "SteeringPrecision",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p111 index; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111",
+   "enabled": false
+  },
+  {
+   "id": "F068",
+   "component": "C060",
+   "system": "Brakes",
+   "mode": "Low output",
+   "severity": 3.0,
+   "symptom": [
+    "SYM068"
+   ],
+   "test": [
+    "T053"
+   ],
+   "repair": [
+    "R068"
+   ],
+   "output": "BrakeAirSupply",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S02 fig 34; S03 p137; G",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf\nhttps://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137",
+   "enabled": true
+  },
+  {
+   "id": "F069",
+   "component": "C061",
+   "system": "Brakes",
+   "mode": "Leak",
+   "severity": 3.0,
+   "symptom": [
+    "SYM069"
+   ],
+   "test": [
+    "T054"
+   ],
+   "repair": [
+    "R069"
+   ],
+   "output": "BrakeAirSupply",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p137; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137",
+   "enabled": true
+  },
+  {
+   "id": "F070",
+   "component": "C062",
+   "system": "Brakes",
+   "mode": "Leak or restriction",
+   "severity": 3.0,
+   "symptom": [
+    "SYM070"
+   ],
+   "test": [
+    "T055"
+   ],
+   "repair": [
+    "R070"
+   ],
+   "output": "BrakeEfficiency",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p145-146; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=145",
+   "enabled": true
+  },
+  {
+   "id": "F071",
+   "component": "C063",
+   "system": "Brakes",
+   "mode": "Seized brake",
+   "severity": 3.0,
+   "symptom": [
+    "SYM071"
+   ],
+   "test": [
+    "T056"
+   ],
+   "repair": [
+    "R071"
+   ],
+   "output": "RollingDrag",
+   "value": 0.8,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p137; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137",
+   "enabled": true
+  },
+  {
+   "id": "F072",
+   "component": "C064",
+   "system": "Brakes",
+   "mode": "Worn friction material",
+   "severity": 3.0,
+   "symptom": [
+    "SYM072"
+   ],
+   "test": [
+    "T057"
+   ],
+   "repair": [
+    "R072"
+   ],
+   "output": "BrakeEfficiency",
+   "value": 0.15,
+   "gate": "always",
+   "priority": "Extension",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p137; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137",
+   "enabled": false
+  },
+  {
+   "id": "F073",
+   "component": "C065",
+   "system": "Brakes",
+   "mode": "Seized or misadjusted",
+   "severity": 2.0,
+   "symptom": [
+    "SYM073"
+   ],
+   "test": [
+    "T058"
+   ],
+   "repair": [
+    "R073"
+   ],
+   "output": "ParkingBrake",
+   "value": 0.55,
+   "gate": "always",
+   "priority": "Core",
+   "evidence": "Manual component / symptom + inference",
+   "source": "S03 p139; G",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=139",
+   "enabled": true
+  }
+ ]
+}

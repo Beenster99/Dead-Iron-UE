@@ -1,0 +1,527 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "tests": [
+  {
+   "id": "T001",
+   "action": "Battery load test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T002",
+   "action": "Connection inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T003",
+   "action": "Starter bench test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T004",
+   "action": "Circuit test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T005",
+   "action": "Switch test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T006",
+   "action": "Charging test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T007",
+   "action": "Fuel sample",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T008",
+   "action": "Fuel level check",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T009",
+   "action": "Line inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T010",
+   "action": "Filter housing inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T011",
+   "action": "Filter inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T012",
+   "action": "Simulated pump bench test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T013",
+   "action": "Simulated timing check",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T014",
+   "action": "Simulated injector bench test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T015",
+   "action": "Governor test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T016",
+   "action": "Heater inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T017",
+   "action": "Simulated heater test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T018",
+   "action": "Intake inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T019",
+   "action": "Simulated boost test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T020",
+   "action": "Exhaust inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T021",
+   "action": "Belt inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T022",
+   "action": "Cooling inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T023",
+   "action": "Simulated thermostat test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T024",
+   "action": "Workshop inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T025",
+   "action": "Workshop head inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T026",
+   "action": "Radiator inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T027",
+   "action": "Oil leak inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T028",
+   "action": "Simulated regulator test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T029",
+   "action": "Sump inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T030",
+   "action": "Simulated pump test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T031",
+   "action": "Simulated compression test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T032",
+   "action": "Workshop bearing inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T033",
+   "action": "Simulated head seal test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T034",
+   "action": "Linkage inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T035",
+   "action": "Pedal travel test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T036",
+   "action": "Simulated clutch load test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T037",
+   "action": "Gearbox oil check",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T038",
+   "action": "Breather inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T039",
+   "action": "Gearbox inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T040",
+   "action": "Shift inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T041",
+   "action": "Range linkage inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T042",
+   "action": "Transfer oil check",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T043",
+   "action": "Simulated drive test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T044",
+   "action": "Shaft inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T045",
+   "action": "Joint inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T046",
+   "action": "Axle inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T047",
+   "action": "Tyre inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T048",
+   "action": "Wheel inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T049",
+   "action": "Suspension inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T050",
+   "action": "Suspension test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T051",
+   "action": "Steering inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T052",
+   "action": "Steering test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T053",
+   "action": "Simulated air test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T054",
+   "action": "Air leak inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T055",
+   "action": "Brake circuit inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T056",
+   "action": "Wheel rotation test",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T057",
+   "action": "Brake inspection",
+   "availability": "Existing field or garage tools",
+   "seconds": 30.0,
+   "cost": 0.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  },
+  {
+   "id": "T058",
+   "action": "Parking brake check",
+   "availability": "Existing field or garage tools",
+   "seconds": 45.0,
+   "cost": 10.0,
+   "prerequisite": "Correct component accessible; state safe for test",
+   "behaviour": "Read Diagnostic outcomes by TestID; return all observable results, never fault IDs"
+  }
+ ]
+}

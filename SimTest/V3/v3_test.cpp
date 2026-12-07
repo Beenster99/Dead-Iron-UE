@@ -4,12 +4,14 @@
 
 #include "Shed/Orders.h"
 #include "V3/Pilot.h"
+#include "V3/Research.h"
 #include "Vehicle/GridTerrain.h"
 #include "Vehicle/SimJson.h"
 #include "Vehicle/Truck.h"
 
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 using namespace DeadIronSim;
@@ -99,6 +101,50 @@ int main()
 		SIMTEST_CHECK(Base.Pos.x == Pilot3.Pos.x && Base.Pos.z == Pilot3.Pos.z && Base.Pos.y == Pilot3.Pos.y && Base.Rot.w == Pilot3.Rot.w
 				&& Base.Engine.Rpm == Pilot3.Engine.Rpm && Base.Vel.x == Pilot3.Vel.x,
 			"surveyor3 (v3, layers off) ends bit for bit where the Surveyor does");
+	}
+	SIMTEST_SECTION("The research workbook as the game reads it (Data/V3/research, M2)");
+	{
+		DeadIronV3::Research R;
+		std::vector<std::string> Errs;
+		const bool bOk = R.Load("", &Errs);
+		for (const std::string& E : Errs) std::printf("       %s\n", E.c_str());
+		SIMTEST_CHECK(bOk, "every file reads and every reference names a row");
+		SIMTEST_CHECK(R.Components.size() == 65 && R.Faults.size() == 73 && R.Outputs.size() == 36, "65 components, 73 faults, 36 output keys (workbook v1.2)");
+		size_t Core = 0;
+		for (const auto& KV : R.Faults) Core += KV.second.bCore ? 1 : 0;
+		SIMTEST_CHECK(Core == 38, "38 Core faults on, the 35 Extension ones off");
+		const DeadIronV3::Fault* F1 = R.FindFault("F001");
+		SIMTEST_CHECK(F1 && F1->Output == "CrankTorque" && F1->Value == 0.55 && F1->bCore && F1->Gate == DeadIronV3::EGate::Always, "F001 a flat battery: CrankTorque 0.55, always");
+		const DeadIronV3::Fault* F21 = R.FindFault("F021");
+		SIMTEST_CHECK(F21 && F21->Gate == DeadIronV3::EGate::Cold, "F021 a dirty flame heater filter: cold only");
+		SIMTEST_CHECK(R.Outputs.count("ExhaustLeak") && R.Outputs.at("ExhaustLeak").bMax && R.Outputs.at("ExhaustLeak").Healthy == 0, "ExhaustLeak is a MAX key, healthy at 0");
+		SIMTEST_CHECK(R.Cases.size() == 15 && R.Cases.count("D15") && R.Cases.at("D15").Faults.empty(), "the 15 diagnostic cases, D15 the healthy control");
+		SIMTEST_CHECK(R.Wrecks.size() == 15 && R.Wrecks.count("W01") && !R.Wrecks.at("W01").Fixed.empty(), "the 15 wreck profiles with their fixed faults");
+		SIMTEST_CHECK(!R.OutcomesOf("T001").empty(), "a test has its outcomes");
+		for (const auto& KV : R.Faults)
+			if (KV.second.bCore) SIMTEST_CHECK(!KV.second.Tests.empty() && !KV.second.Repairs.empty(), ("Core fault " + KV.first + " can be found and put right").c_str());
+	}
+
+	SIMTEST_SECTION("A broken research file is refused");
+	{
+		const std::string Dir = (std::filesystem::temp_directory_path() / "di_v3_bad").string();
+		std::filesystem::create_directories(Dir + "/Data/V3/research");
+		for (const auto& E : std::filesystem::directory_iterator("Data/V3/research"))
+			std::filesystem::copy_file(E.path(), Dir + "/Data/V3/research/" + E.path().filename().string(), std::filesystem::copy_options::overwrite_existing);
+		{
+			std::ifstream In("Data/V3/research/cases.json");
+			std::string T((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+			const size_t At = T.find("\"F001\"");
+			if (At != std::string::npos) T.replace(At, 6, "\"F999\"");
+			std::ofstream(Dir + "/Data/V3/research/cases.json") << T;
+		}
+		DeadIronV3::Research R;
+		std::vector<std::string> Errs;
+		SIMTEST_CHECK(!R.Load(Dir, &Errs), "a case naming a fault that isn't there fails the load");
+		bool bNamed = false;
+		for (const std::string& E : Errs) bNamed |= E.find("F999") != std::string::npos;
+		SIMTEST_CHECK(bNamed, "and the error names it");
+		std::filesystem::remove_all(Dir);
 	}
 	return SimTest::Finish("v3_test");
 }

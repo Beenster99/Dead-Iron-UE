@@ -920,14 +920,24 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (H->Pushing() && H->Pushing() != L) H->LetGo();
 		HoldWork(true);
 		H->Push(L);
+		bPushAgain = false;
 		Next();
 		return;
 	}
 	case 31:
 	{
-		if (StepAge < 0.6) return;
 		ADIWorkLight* L = Light(TEXT("tripod"));
 		ADITruck* T = Truck.Get();
+		// (b28: refused with the hands emptied the same frame, though empty by the check. A moment on, the
+		// player takes hold again, as a player whose first click didn't take would.)
+		if (StepAge < 0.3) return;
+		if (!bPushAgain && L->Pusher() != P)
+		{
+			bPushAgain = true;
+			H->Push(L);
+			return;
+		}
+		if (StepAge < 0.9) return;
 		if (L->Pusher() != P)
 		{
 			const UDIKitComponent* K = UDIKitComponent::Of(P);

@@ -16,6 +16,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace DeadIronSim
@@ -62,6 +63,19 @@ struct FLayerFeed
 	double FaultRumble = 0, FaultGearWhine = 0, FaultAxleWhine = 0, FaultRelease = 0, FaultGrind = 0;
 };
 
+// The soundscape's recordings of her continuous layers (the person, 7 Dec 2026: recorded sound first, computed only
+// for shaping): Data/Sounds/Truck/*.wav, read loose. Where one is read, its layer plays the recording, looped, its
+// speed following what the computed note would have been and its level the computed level; where it isn't, the
+// computed layer plays as before. Her engine's own layers (the fan, the idle rattle, cracked injectors) stay computed.
+struct FRecordedLayers
+{
+	std::vector<float> GearWhine, BrakeSqueal, Horn, Rumble, GearWhineFault, AxleWhine, Release, Grind, OilRun, Trickle, Pour;
+	double Rate = 48000.0;
+	bool Any() const;
+};
+// Reads what is there (false and which are missing if not all).
+bool LoadRecordedLayers(const std::string& Dir, FRecordedLayers& Out, std::string* Why = nullptr);
+
 enum class EShot : uint8_t
 {
 	Click, Clunk, Lever, Stall, WinchSlip, Crunch, Hook, Crack, Dig, Tick,
@@ -78,6 +92,8 @@ public:
 	void Shot(EShot Kind, double Mag = 1.0);
 	// N mono samples ADDED to Out.
 	void Render(float* Out, int N);
+	// The recordings to play in place of the computed layers (null: all computed). Kept, not copied.
+	void SetRecorded(const FRecordedLayers* R) { Rec = R; }
 	// For the tests: shots under way, and the horn's level now.
 	int ShotsSounding() const;
 	double HornNow() const { return HornG; }
@@ -128,5 +144,10 @@ private:
 	// The running gear's fault layers.
 	FBiquad RumbleLp, GrindBp, ReleaseBp;
 	double RumbleG = 0, GearWhPh = 0, GearWhG = 0, AxleWhPh = 0, AxleWhG = 0, ReleasePh = 0, ReleaseG = 0, GrindG = 0;
+	// The recordings, and where each is in its loop.
+	const FRecordedLayers* Rec = nullptr;
+	double RecPos[11] = {};
+	// The next sample of a recorded loop, Speed times as fast as recorded (0 if it isn't there).
+	double Loop(const std::vector<float>& S, int Which, double Speed);
 };
 } // namespace DeadIronSim

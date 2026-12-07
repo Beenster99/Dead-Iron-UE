@@ -126,11 +126,55 @@ double FBurnVoice::Ring()
 	return Y;
 }
 
+namespace
+{
+// The recordings' levels: each loop (levelled to -14 dBFS rms) or plunge (-20 dBFS while it sounds) times its
+// level here is as loud as the computed voice was (SimTest water_voice_test, "Recorded water").
+namespace RecW
+{
+constexpr double Burn = 1.2, Wash = 1.93, Plunge = 0.272;
+}
+double LoopAt(const std::vector<float>& S, double& Pos, double Step)
+{
+	const size_t N = S.size();
+	if (N < 2) return 0;
+	const size_t I = size_t(Pos);
+	const double A = Pos - double(I);
+	const double Y = S[I % N] * (1 - A) + S[(I + 1) % N] * A;
+	Pos += Step;
+	if (Pos >= double(N)) Pos -= double(N);
+	return Y;
+}
+} // namespace
+
 void FBurnVoice::Render(float* Out, int N)
 {
 	if (!bOn)
 	{
 		std::fill(Out, Out + N, 0.f);
+		return;
+	}
+	if (Rec && Rec->AnyBurn())
+	{
+		// The recordings: babbling and in spate crossfaded (the swifter and the bigger, the more of the spate),
+		// duller and quieter from far off.
+		const double Big = std::clamp(0.75 * Spate + 0.25 * Swift, 0.0, 1.0);
+		const double Amp = RecW::Burn * (0.7 + 0.3 * Swift + 0.6 * Spate) * (1.0 - 0.1 * Far);
+		const double K = 1.0 - std::exp(-2.0 * Pi * (9000.0 / (1.0 + 2.0 * Far)) / Rate);
+		const double Step = Rec->Rate / Rate;
+		const size_t Len = std::min(Rec->BurnCalm.size(), Rec->BurnSpate.size());
+		for (int i = 0; i < N; i++)
+		{
+			double P = RPos;
+			const double A = LoopAt(Rec->BurnCalm, P, Step);
+			P = RPos;
+			const double B = LoopAt(Rec->BurnSpate, P, Step);
+			RPos = P >= double(Len) ? P - double(Len) : P;
+			const double X = Amp * (A * std::sqrt(1 - Big) + B * std::sqrt(Big));
+			RLp += (X - RLp) * K;
+			RLp2 += (RLp - RLp2) * K;
+			Out[i] = (float)RLp2;
+		}
 		return;
 	}
 	const double Near = 1.0 - 0.75 * Far;
@@ -175,6 +219,17 @@ void FWashVoice::Plunge(double Mag, double Level)
 {
 	Mag = std::clamp(Mag, 0.0, 1.0);
 	if (Mag <= 0.0) return;
+	if (Rec && !Rec->Plunges.empty())
+	{
+		// A recorded plunge: one of the takes, at the computed thump's level; the quieter (or finished) slot.
+		FTake* Slot = &Takes[0];
+		for (FTake& Tk : Takes)
+			if (!Tk.S || Tk.Level < Slot->Level) Slot = &Tk;
+		Slot->S = &Rec->Plunges[size_t(Noise.Rnd() * Rec->Plunges.size()) % Rec->Plunges.size()];
+		Slot->Pos = 0;
+		Slot->Level = RecW::Plunge * Level * Mag;
+		return;
+	}
 	struct FPart
 	{
 		bool bLow;
@@ -203,6 +258,8 @@ bool FWashVoice::Sounding() const
 	if (Gain > 1e-4 || WantGain > 1e-4) return true;
 	for (const FBurst& B : Bursts)
 		if (B.Left > 0) return true;
+	for (const FTake& Tk : Takes)
+		if (Tk.S) return true;
 	return false;
 }
 
@@ -227,8 +284,27 @@ void FWashVoice::Render(float* Out, int N)
 		const double Slosh = 0.75 + 0.25 * std::sin(T * 9.1) * std::sin(T * 3.7);
 		double Y = 0.0;
 		const double W = Noise.White();
-		if (Gain > 1e-5) Y += Band.Run(W) * Gain * Slosh;
+		if (Rec && !Rec->Wash.empty())
+		{
+			// The recorded wash, a little faster the harder she goes, sloshing as the computed one.
+			if (Gain > 1e-5) Y += LoopAt(Rec->Wash, WPos, Rec->Rate / Rate * (0.85 + 0.3 * std::min(1.0, (Hz - 600.0) / 900.0))) * Gain * Slosh * RecW::Wash;
+		}
+		else if (Gain > 1e-5) Y += Band.Run(W) * Gain * Slosh;
 		else Band.Run(W);
+		for (FTake& Tk : Takes)
+		{
+			if (!Tk.S) continue;
+			const size_t I = size_t(Tk.Pos);
+			if (I + 1 >= Tk.S->size())
+			{
+				Tk.S = nullptr;
+				Tk.Level = 0;
+				continue;
+			}
+			const double F = Tk.Pos - double(I);
+			Y += Tk.Level * ((*Tk.S)[I] * (1 - F) + (*Tk.S)[I + 1] * F);
+			Tk.Pos += (Rec ? Rec->Rate : Rate) / Rate;
+		}
 		for (FBurst& B : Bursts)
 		{
 			if (B.Left <= 0) continue;

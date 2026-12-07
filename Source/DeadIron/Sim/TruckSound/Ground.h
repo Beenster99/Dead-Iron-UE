@@ -101,6 +101,18 @@ struct FChassisPieces
 
 // ---------------------------------------------------------------- the sound (groundProcessor.js)
 
+// The soundscape's recordings of tyres on the ground (Data/Sounds/Ground, read loose by LoadRecordedGround in
+// Pieces.cpp): rolling over gravel, a dry earth track and rough grass, and churning mud. Where they are read they
+// play in place of the computed crunches, clods, blades and the mud's suck, their level and speed still the sim's;
+// the stones' knocks, the lugs, the rumble, her joints and the blows stay as they are.
+struct FRecordedGround
+{
+	std::vector<float> Gravel, Earth, Grass, Mud;
+	double Rate = 48000.0;
+	bool Any() const { return !Gravel.empty() || !Earth.empty() || !Grass.empty() || !Mud.empty(); }
+};
+bool LoadRecordedGround(const std::string& Dir, FRecordedGround& Out, std::string* Why = nullptr);
+
 class FGroundVoice
 {
 public:
@@ -118,6 +130,8 @@ public:
 	// For the tests: how many times the joints have let go, and the voices playing.
 	int Slips() const;
 	int Voices() const;
+	// The recordings to play in place of the computed surfaces (null: computed). Kept, not copied.
+	void SetRecorded(const FRecordedGround* R) { Rec = R; }
 
 private:
 	struct FMode
@@ -234,5 +248,7 @@ private:
 	double RelK = 0, CLive = 0, VAir = 0, VStr = 0, LooseWait = 0;
 	// The feel now (eased a block at a time) and as last set.
 	FFeel S, Want;
+	const FRecordedGround* Rec = nullptr;
+	double GPos[4] = {0, 0, 0, 0};
 };
 } // namespace DeadIronSim

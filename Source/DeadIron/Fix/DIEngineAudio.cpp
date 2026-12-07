@@ -1,4 +1,5 @@
 #include "Fix/DIEngineAudio.h"
+#include "Game/DISoundBank.h"
 #include "Game/DISoundReach.h"
 
 #include "Components/AudioComponent.h"
@@ -275,7 +276,15 @@ void UDIEngineAudio::PlayGear(float Mag)
 
 void UDIEngineAudio::PlayPrime(const FVector& At, EDIBleedSeen Out)
 {
-	// The primer's lever (the workshop's pump strokes, small), and, at an open screw, air hissing or fuel spitting.
+	// The primer's lever, and, at an open screw, air hissing or fuel spitting: the soundscape's recordings
+	// (Game/DISoundBank), or the workshop's pump strokes and a spray where they aren't there.
+	if (DISoundBank::Play(this, TEXT("prime"), At, Out == EDIBleedSeen::Hard ? 0.7f : 1.f))
+	{
+		if (Out == EDIBleedSeen::Air) DISoundBank::Play(this, TEXT("spit_air"), At);
+		else if (Out == EDIBleedSeen::Froth) DISoundBank::Play(this, TEXT("spit_froth"), At);
+		else if (Out == EDIBleedSeen::Fuel) DISoundBank::Play(this, TEXT("spit_fuel"), At);
+		return;
+	}
 	PlayShot(TEXT("Workshop"), FString::Printf(TEXT("pump_C_%02d"), FMath::RandRange(0, 9)), DeadIronSim::EReach::Hand, Out == EDIBleedSeen::Hard ? 0.35f : 0.55f, 1.5f, &At);
 	if (Out == EDIBleedSeen::Air || Out == EDIBleedSeen::Froth)
 		PlayShot(TEXT("Fix"), TEXT("spray_B"), DeadIronSim::EReach::Hand, Out == EDIBleedSeen::Air ? 0.35f : 0.25f, 1.8f, &At);

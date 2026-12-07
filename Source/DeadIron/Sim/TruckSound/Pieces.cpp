@@ -93,4 +93,22 @@ bool LoadChassisPieces(const std::string& Dir, FChassisPieces& Out, std::string*
 	}
 	return bAll;
 }
+bool LoadRecordedGround(const std::string& Dir, FRecordedGround& Out, std::string* Why)
+{
+	const std::pair<const char*, std::vector<float>*> Files[] = {{"gravel_roll", &Out.Gravel}, {"earth_roll", &Out.Earth}, {"grass_roll", &Out.Grass}, {"mud_churn", &Out.Mud}};
+	bool bAll = true;
+	for (const auto& F : Files)
+	{
+		double R = 0;
+		if (!ReadWav16(Dir + "/" + F.first + ".wav", *F.second, R) || F.second->size() < 2)
+		{
+			F.second->clear();
+			bAll = false;
+			if (Why) *Why += std::string(Why->empty() ? "" : ", ") + F.first + ".wav unreadable";
+			continue;
+		}
+		Out.Rate = R;
+	}
+	return bAll;
+}
 } // namespace DeadIronSim

@@ -648,6 +648,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			FVector Pt;
 			Rec->TowPoint(S, TowAt, Pt);
 			StandAt(Me, Pt + (Fair - Pt).GetSafeNormal2D() * 80.f, Pt);
+			HookedAt = -1.0;
 			Go(EStep::HookOn);
 		}
 		else if (StepAge > 3.0) Fail(TEXT("bay:take-hook"), FString::Printf(TEXT("%s at her hook didn't take it"), *FDIKeys::Text(EDIKey::Work)));
@@ -661,6 +662,10 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		const FDIWinchSnap* W = RS->WinchOf(T);
 		if (W && W->OnTruck == S)
 		{
+			// (b28: checked the same frame the hook went on, the drawn line still ended 57 cm back at the
+			// hand: the cable's end follows on its next tick. Half a second on, it must be at the hook.)
+			if (HookedAt < 0.0) HookedAt = StepAge;
+			if (StepAge - HookedAt < 0.5) return;
 			{
 				// Paid out to the Scout: the line ends at her hook and sags no further than its own length.
 				FVector Fair, HookAt;

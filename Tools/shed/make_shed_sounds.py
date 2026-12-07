@@ -78,6 +78,10 @@ def level(raw):
 
 
 if __name__ == "__main__":
+    # (Superseded 7 Dec 2026: these files are now the soundscape's ElevenLabs recordings, Docs/Sound.md "Workshop
+    # machines". Making them again here would put the old computed sounds back: only with --force.)
+    if "--force" not in sys.argv:
+        raise SystemExit("%s: its sounds are now the soundscape's recordings; run with --force to make the old ones again" % __file__)
     if len(sys.argv) == 3 and sys.argv[1] == "--fetch":
         fetch(sys.argv[2])
     elif len(sys.argv) == 2:

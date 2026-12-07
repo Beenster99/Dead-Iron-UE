@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Game/DISoundBank.h"
 #include "Bench/DIAirCompressor.h"
 #include "Cargo/DICargoComponent.h"
 #include "Gear/DILoadSpace.h"
@@ -996,6 +997,7 @@ void UDIWorkshopHands::RatchetTick(float Dt, const FVector& At)
 	const float Share = Torque.Target > 0.0 ? float(FMath::Clamp(Torque.Applied / Torque.Target, 0.0, 1.0)) : 0.f;
 	RatchetIn = FMath::Lerp(0.13f, 0.32f, Share) * FMath::FRandRange(0.9f, 1.1f);
 	++Clicks;
+	if (DISoundBank::Play(this, TEXT("ratchet"), At, FMath::Lerp(0.9f, 1.3f, Share))) return;
 	if (USoundBase* S = SoundOf(*FString::Printf(TEXT("ratchet_A_%02d"), FMath::RandRange(0, 9))))
 		DISoundReach::PlayAt(this, S, At, DeadIronSim::EReach::Hand, FMath::Lerp(0.9f, 1.3f, Share), FMath::Lerp(1.08f, 0.9f, Share));
 }
@@ -2353,6 +2355,23 @@ USoundBase* UDIWorkshopHands::SoundOf(const TCHAR* Name)
 
 void UDIWorkshopHands::MulticastSound_Implementation(uint8 Which, FVector_NetQuantize At)
 {
+	// The soundscape's recordings first (Game/DISoundBank); Dead Iron's and the earlier ones where those aren't there.
+	{
+		const TCHAR* New = nullptr;
+		switch (ESound(Which))
+		{
+		case ESound::Ratchet: New = TEXT("ratchet"); break;
+		case ESound::Clink: New = TEXT("clink"); break;
+		case ESound::Drop: New = TEXT("drop"); break;
+		case ESound::Pump: New = TEXT("jack_stroke"); break;   // the crane's hydraulic pump
+		case ESound::Hook: New = TEXT("hook"); break;
+		case ESound::JackStroke: New = TEXT("jack_stroke"); break;
+		case ESound::JackCreak: New = TEXT("jack_creak"); break;
+		case ESound::JackLower: New = TEXT("jack_lower"); break;
+		default: break;
+		}
+		if (New && DISoundBank::Play(this, New, At)) return;
+	}
 	FString Name;
 	switch (ESound(Which))
 	{

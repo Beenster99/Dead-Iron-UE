@@ -1,7 +1,7 @@
 // THE WATER'S SOUNDS, played (Docs/Water.md, W3): the burn you hear before you see it, the wash round a
 // truck's wheels as she goes through a ford, the thump and crash as she or a player runs into water
 // fast, and a player's legs sloshing as they wade. Computed as Dead Iron computes them
-// (Sim/Water/WaterVoice.h): no recordings.
+// (Sim/Water/WaterVoice.h), playing the soundscape's recordings (Data/Sounds/Water) where they are read.
 //
 // One ADIWaterSound per machine that plays sound, spawned by UDIWaterSubsystem, never replicated: each
 // machine hears its own from what it already draws of each wheel and player.
@@ -34,6 +34,8 @@ public:
 	UDIWaterVoice(const FObjectInitializer& ObjectInitializer);
 	static UDIWaterVoice* NewBurn(UObject* Outer);
 	static UDIWaterVoice* NewWash(UObject* Outer, uint32 Seed);
+	// The soundscape's recordings of the water (Data/Sounds/Water), read once; null if none read (computed).
+	static const DeadIronSim::FRecordedWater* Recorded();
 
 	// The burn (game thread): its level 0..1 and what kind of water.
 	void SetBurn(float InLevel, float Swift, float Spate, float Far)
