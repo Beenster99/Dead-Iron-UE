@@ -86,6 +86,13 @@ private:
 	DeadIronV3::HeadMix Mix[4];
 	DeadIronV3::Wander Wand;
 	DeadIronV3::Rand Rng;
+	// (M5) How long since she caught (the catch's recording playing; <0: none), and whether she was running.
+	float CatchAt = -1.f;
+	bool bWasRunning = false;
+	// (M5) Her run-down's recording has started (she is dying: well under her idle and falling, the catch over).
+	bool bDown = false;
+	float LastRpm = 0.f;
+	void PlayDown(bool bStall);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAudioComponent>> Voices; // idle, low, mid, high

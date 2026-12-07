@@ -35,16 +35,24 @@ struct Bed
 	double WanderDepth = 0.004;  // of the pitch, at most
 	double HeadMinS = 2.5, HeadMaxS = 6.0;  // how long a head crossfade holds before choosing again
 	double HeadTau = 1.2;        // s: how fast it slides
+	// (M5) One-shots, by sound name ("" where there is none): she catches and settles, she is shut off and runs
+	// down, she stalls. While the catch plays, the loops come up under its tail.
+	std::string Catch, Stop, Stall;
+	double CatchSeconds = 0;
 	bool Valid() const { return !Loops.empty(); }
 };
 
-// Data/V3/audio.json: {"loops": [{name, rpm, gain, seconds, two_heads}], "wander_from", "wander_depth"}.
+// Data/V3/audio.json: {"loops": [{name, rpm, gain, seconds, two_heads}], "wander_from", "wander_depth",
+// "shots": {catch, catch_seconds, stop, stall}}.
 // Loops must have names and rising rpm; a bad file reads as an empty bed (and says why in Errors).
 Bed ReadBed(const DeadIronSim::Json& J, std::vector<std::string>* Errors = nullptr);
 
 // Each loop's share at these revs: the two either side of them at equal power, on a scale of ratios; below the
 // first or above the last, that one alone. Out gets one weight per loop.
 void Weights(const Bed& B, double Rpm, std::vector<double>& Out);
+// (M5) How much of the loops is heard this far (s) into a catch: none at first, all by its end (the catch's
+// own recording fades out as they come up). 1 with no catch.
+double CatchShare(const Bed& B, double Elapsed);
 // The rate a loop plays at for these revs (Rpm / its own), clamped to Lo..Hi.
 double RateOf(const BedLoop& L, double Rpm, double Lo = 0.25, double Hi = 1.6);
 

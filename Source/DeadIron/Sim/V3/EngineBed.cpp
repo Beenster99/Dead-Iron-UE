@@ -30,6 +30,14 @@ Bed ReadBed(const DeadIronSim::Json& J, std::vector<std::string>* Errors)
 		if (L.bTwoHeads && L.Seconds <= 0) return Bad("audio.json: " + L.Name + " has two heads but no length");
 		B.Loops.push_back(L);
 	}
+	if (const DeadIronSim::Json* Shots = J.Get("shots"))
+	{
+		B.Catch = Shots->Str("catch", "");
+		B.Stop = Shots->Str("stop", "");
+		B.Stall = Shots->Str("stall", "");
+		B.CatchSeconds = Shots->Num("catch_seconds", 0);
+		if (!B.Catch.empty() && B.CatchSeconds <= 0) return Bad("audio.json: the catch has no length");
+	}
 	B.WanderFrom = J.Num("wander_from", B.WanderFrom);
 	B.WanderDepth = std::clamp(J.Num("wander_depth", B.WanderDepth), 0.0, 0.03);
 	return B;
@@ -56,6 +64,15 @@ void Weights(const Bed& B, double Rpm, std::vector<double>& Out)
 	const double HalfPi = 1.5707963267948966;
 	Out[I] = std::cos(U * HalfPi);
 	Out[I + 1] = std::sin(U * HalfPi);
+}
+
+double CatchShare(const Bed& B, double Elapsed)
+{
+	if (B.Catch.empty() || B.CatchSeconds <= 0) return 1;
+	// Silent through its first half (her first firings are the recording's), then up to full by its end.
+	const double From = 0.5 * B.CatchSeconds;
+	const double U = std::clamp((Elapsed - From) / (B.CatchSeconds - From), 0.0, 1.0);
+	return U * U * (3 - 2 * U);
 }
 
 double RateOf(const BedLoop& L, double Rpm, double Lo, double Hi)

@@ -282,7 +282,33 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		const float Beat = bMiss ? 1.f - MissDip : 1.f;
 		// How much of her voice there is: running, all of it and louder with the fuel; turning but
 		// not firing, what is left is compression and the gear train, fading with her speed.
-		const float Alive = (bRunning ? Light + (1.f - Light) * Rack : Motored * FMath::Min(1.f, Rpm / FMath::Max(IdleRpm, 100.f))) * Beat;
+		float Alive = (bRunning ? Light + (1.f - Light) * Rack : Motored * FMath::Min(1.f, Rpm / FMath::Max(IdleRpm, 100.f))) * Beat;
+		// (V3 M5) The pilot's start and stop are recordings: as she catches, its loops come up under the catch's
+		// tail; shut off or stalled, the run-down's recording carries her down and the loops go quiet at once
+		// (cranking, the loops still turn with her as every truck's do).
+		if (bBedOn)
+		{
+			const DeadIronV3::Bed& Plan = V3Bed();
+			if (bRunning && !bWasRunning && Rpm < 0.9f * IdleRpm && !Plan.Catch.empty())   // (not one already running as she is drawn)
+			{
+				CatchAt = 0.f;
+				PlayShot(TEXT("Fix"), UTF8_TO_TCHAR(Plan.Catch.c_str()), DeadIronSim::EReach::Engine, Volume);
+			}
+			if (CatchAt >= 0.f)
+			{
+				Alive *= float(DeadIronV3::CatchShare(Plan, CatchAt));
+				CatchAt = bRunning && CatchAt < float(Plan.CatchSeconds) ? CatchAt + Dt : -1.f;
+			}
+			// Dying: her fuel cut (the stop) or the load too much for her (a stall). A governed engine never sits
+			// this far under its idle, so it is her running down: the recording takes her from here.
+			const bool bFalling = Rpm < LastRpm - 0.5f;
+			if (bRunning && CatchAt < 0.f && !bDown && Rpm < 0.6f * IdleRpm && bFalling) PlayDown(Rack > 0.5f);
+			if (bRunning && bDown && Rpm > 0.85f * IdleRpm) bDown = false;   // (she pulled through: a deep lug, not a stall)
+			if (bDown || (!bRunning && !bCranking)) Alive = 0.f;
+			if (!bRunning && !bCranking && Rpm < 1.f) bDown = false;
+		}
+		bWasRunning = bRunning;
+		LastRpm = Rpm;
 		// The two loops recorded either side of her revs, crossfaded at equal power on a scale of ratios.
 		const int32 Top = NumLoops - 1;
 		float W[4] = {0, 0, 0, 0};
@@ -371,8 +397,18 @@ void UDIEngineAudio::OnTruckEvents(int32 Events)
 {
 	// (A knock of too much starting spray: the recorded hit, low. The solenoid's click and clunk are Dead Iron's computed
 	// ones now, TruckSound/DITruckSound; the gear clunks go with her gear lever, PlayGear.)
+	// (V3 M5) The pilot shut off or stalled before Feed heard her die (a sudden stop): its run-down now.
+	if (bBedOn && !bDown && (Events & (DeadIronSim::EvStall | DeadIronSim::EvStop))) PlayDown((Events & DeadIronSim::EvStall) != 0);
 	if (Events & DeadIronSim::EvKnock)
 		PlayShot(TEXT("Fix"), FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)), DeadIronSim::EReach::Loud, 0.8f, 0.7f);
+}
+
+void UDIEngineAudio::PlayDown(bool bStall)
+{
+	bDown = true;
+	const DeadIronV3::Bed& Plan = V3Bed();
+	const std::string& Down = bStall && !Plan.Stall.empty() ? Plan.Stall : Plan.Stop;
+	if (!Down.empty()) PlayShot(TEXT("Fix"), UTF8_TO_TCHAR(Down.c_str()), DeadIronSim::EReach::Engine, DIEngineAudioDetail::Volume);
 }
 
 void UDIEngineAudio::PlayGear(float Mag)

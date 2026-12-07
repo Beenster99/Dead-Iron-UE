@@ -37,6 +37,23 @@ int main()
 	SIMTEST_CHECK(560.0 / B.Loops.front().Rpm >= 0.6, "its idle at 560 rpm plays the idle loop no slower than 0.6x");
 	SIMTEST_CHECK(2400.0 / B.Loops.back().Rpm <= 1.5, "its governed 2,400 rpm plays the high loop no faster than 1.5x");
 
+	SIMTEST_SECTION("M5: she catches, is shut off, stalls: one-shots from the recordings");
+	for (const std::string* N : {&B.Catch, &B.Stop, &B.Stall})
+	{
+		std::vector<float> S;
+		double Rate = 0;
+		SIMTEST_CHECK(!N->empty() && ReadWav16("Data/Sounds/V3/" + *N + ".wav", S, Rate) && Rate == 48000.0 && !S.empty(), ("its recording is there: " + *N).c_str());
+		if (N == &B.Catch) SIMTEST_CHECK(std::fabs(S.size() / Rate - B.CatchSeconds) < 0.05, "the catch's length is the one written");
+	}
+	SIMTEST_CHECK(CatchShare(B, 0) == 0 && CatchShare(B, B.CatchSeconds * 0.4) == 0, "at the catch the loops are silent: her first firings are the recording's");
+	SIMTEST_CHECK(CatchShare(B, B.CatchSeconds * 0.75) > 0.2 && CatchShare(B, B.CatchSeconds * 0.75) < 0.8, "then come up under its tail");
+	SIMTEST_CHECK(CatchShare(B, B.CatchSeconds) == 1 && CatchShare(B, 99) == 1, "and are all there by its end");
+	{
+		Bed NoShots = B;
+		NoShots.Catch.clear();
+		SIMTEST_CHECK(CatchShare(NoShots, 0) == 1, "with no catch recording the loops play at once (the usual engine's way)");
+	}
+
 	SIMTEST_SECTION("The revs shared between loops at equal power");
 	std::vector<double> W;
 	for (double Rpm = 400; Rpm <= 2600; Rpm += 7)

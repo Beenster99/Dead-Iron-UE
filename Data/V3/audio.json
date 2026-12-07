@@ -1,10 +1,35 @@
 {
   "_about": "V3 pilot engine sound (Docs/V3.md, Sim/V3/EngineBed): recorded loops, each at the revs its firing was measured at (Hz x 20, six cylinders). Tools/v3/audio/prepare_loops.py cut them; Data/Sounds/V3 holds them.",
   "loops": [
-    {"name": "v3_idle", "rpm": 780, "gain": 1.0, "seconds": 9.872, "two_heads": false},
-    {"name": "v3_mid", "rpm": 1230, "gain": 0.95, "seconds": 2.890, "two_heads": true},
-    {"name": "v3_high", "rpm": 1640, "gain": 0.95, "seconds": 8.934, "two_heads": true}
+    {
+      "name": "v3_idle",
+      "rpm": 780,
+      "gain": 1.0,
+      "seconds": 9.872,
+      "two_heads": false
+    },
+    {
+      "name": "v3_mid",
+      "rpm": 1230,
+      "gain": 0.95,
+      "seconds": 2.89,
+      "two_heads": true
+    },
+    {
+      "name": "v3_high",
+      "rpm": 1640,
+      "gain": 0.95,
+      "seconds": 8.934,
+      "two_heads": true
+    }
   ],
   "wander_from": 1300,
-  "wander_depth": 0.004
+  "wander_depth": 0.004,
+  "shots": {
+    "catch": "v3_catch",
+    "catch_seconds": 1.9,
+    "stop": "v3_rundown",
+    "stall": "v3_stall"
+  },
+  "_shots": "M5: one-shots cut from the person's 'Realistic 1970s military' takes: catch (#2, 0.6-2.5 s: she fires and settles), stop (#2 from 12 s: shut off at idle, running down to silence), stall (#3 from 13 s: dies quicker). Levels matched to the idle loop."
 }
