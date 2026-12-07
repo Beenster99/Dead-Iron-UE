@@ -11,6 +11,7 @@
 #include "Vehicle/DITruck.h"
 #include "UI/DIPrompts.h"
 #include "Prompts/PromptPick.h"
+#include "Sound/SoundWaveProcedural.h"
 
 // How square on the set the look must be for its hint (the cosine: within about 30 degrees).
 static constexpr float LookingAtSet = 0.87f;
@@ -83,9 +84,17 @@ void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		FDIPrompts::Add(Toast, FColor(255, 214, 140), DeadIronPrompts::EKind::Said);
 	}
 	ADIPlayerController* DPC = Cast<ADIPlayerController>(PC);
+	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
+	// The despatcher: hold to talk at a set (not with a menu up).
+	if (D && D->IsReady())
+	{
+		if (!Despatch) Despatch = MakeUnique<FDIDespatcher>(this);
+		const bool bTalk = DPC && !DPC->IsMenuUp() && FDIKeys::Down(PC, EDIKey::Talk);
+		Despatch->Tick(DeltaTime, bTalk, AtSet());
+		if (!Despatch->Status().IsEmpty()) FDIPrompts::Add(Despatch->Status(), FColor(255, 214, 140), DeadIronPrompts::EKind::Said);
+	}
 	// (The panel itself takes the key while it's up: SDIChart closes on it.)
 	if (!DPC || DPC->IsMenuUp()) return;
-	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
 	if (!D || !D->IsReady()) return;
 	// By the shed's set on foot, looking at it: say so. A hint for where the player stands, so only with
 	// nothing in hand (UI/DIPrompts Place; the person, 1 Dec 2026: "they should only show the buttons for the
@@ -100,7 +109,7 @@ void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		if (FVector::DotProduct(Rot.Vector(), (Set - Eye).GetSafeNormal()) > LookingAtSet)
 		{
 			const FString Keys = FDIPrompts::Key(EDIKey::Map);   // (its key or pad button, as used: UI/DIPrompts)
-			FDIPrompts::Place(FString::Printf(TEXT("%s: the CB set and the map"), *Keys));
+			FDIPrompts::Place(FString::Printf(TEXT("%s: the CB set and the map    %s (hold): talk to Despatch"), *Keys, *FDIPrompts::Key(EDIKey::Talk)));
 		}
 	}
 	// The pad's map button is each place's own: D-pad down on foot, none in the seat unless one is set in
@@ -167,4 +176,29 @@ void UDIRadioHands::ClientSay_Implementation(const FString& S)
 		Toast = S;
 		ToastLeft = 5.f;
 	}
+}
+
+void UDIRadioHands::Show(const FString& Line, float Seconds)
+{
+	Toast = Line;
+	ToastLeft = Seconds;
+}
+
+void UDIRadioHands::KeepVoice(USoundWaveProcedural* Voice)
+{
+	Voices.Add(Voice);
+	while (Voices.Num() > 3) Voices.RemoveAt(0);
+}
+
+void UDIRadioHands::ServerAsk_Implementation(const FString& Question)
+{
+	FString Turn, SheetText, Scripted;
+	float Weak = 0.f;
+	if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this)) D->HostDespatch(Pawn(), Question.Left(400), Turn, SheetText, Scripted, Weak);
+	ClientDespatch(Question.Left(400), Turn, SheetText, Scripted, Weak);
+}
+
+void UDIRadioHands::ClientDespatch_Implementation(const FString& Question, const FString& Turn, const FString& SheetText, const FString& Scripted, float Weak)
+{
+	if (Despatch) Despatch->Answer(Question, Turn, SheetText, Scripted, Weak);
 }

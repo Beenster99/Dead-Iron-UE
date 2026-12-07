@@ -30,7 +30,9 @@ public class DeadIron : ModuleRules
 			// Mud/DIMudSubsystem (ENQUEUE_RENDER_COMMAND) and Ground/DIGroundLookTest (FlushRenderingCommands).
 			"RenderCore",
 			// UI/DILoadingScreen: the splash during a map's load (the movie player) and while it warms up.
-			"MoviePlayer" });
+			"MoviePlayer",
+			// Radio/DIDespatcher: the microphone for the CB's talk key (the AudioCapture plugin).
+			"AudioCaptureCore" });
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{

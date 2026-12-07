@@ -39,7 +39,7 @@ enum class EDIKey : uint8
 	Master, Starter, Stop, HandThrottleUp, HandThrottleDown, View, Leave, SeatWork, SeatWorkBack, Horn, Lights,
 	CamCloser, CamFurther,
 	// Both.
-	Help, Menu, RightTruck, Map, Trucks, ChangeSeat, Ping,
+	Help, Menu, RightTruck, Map, Trucks, ChangeSeat, Ping, Talk,
 	Count
 };
 
