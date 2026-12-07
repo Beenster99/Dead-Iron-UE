@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 523004,
+ "triangles": 465596,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -14152,7 +14152,7 @@
    "group": "part",
    "label": "Uprated winch drum",
    "file": "parts/upg_winchUprated.glb",
-   "triangles": 28668,
+   "triangles": 12220,
    "pivot": [
     0.0,
     0.55,
@@ -14250,7 +14250,7 @@
    "group": "part",
    "label": "Electric winch",
    "file": "parts/upg_winchElectric.glb",
-   "triangles": 33260,
+   "triangles": 13228,
    "pivot": [
     0.0,
     0.55,
@@ -15040,7 +15040,7 @@
    "group": "part",
    "label": "Rear winch",
    "file": "parts/upg_rearWinch.glb",
-   "triangles": 34444,
+   "triangles": 13516,
    "pivot": [
     0.0,
     0.67,

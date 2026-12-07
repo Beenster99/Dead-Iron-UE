@@ -857,7 +857,7 @@ def body_detail(P):
                 P.bolt((x, y, 1.734), (0, 0, 1), "paint", s=0.009, h=0.0035, stud=0, washer=False)
     elif pid == "bumper":
         # Chrome over-riders bolted to the bumper's face.
-        for x in (-0.53, 0.53):
+        for x in (-0.49, 0.49):
             P.hull([(x - 0.028, 0.485, 1.895), (x + 0.028, 0.485, 1.895), (x - 0.028, 0.615, 1.895), (x + 0.028, 0.615, 1.895),
                     (x - 0.02, 0.50, 1.921), (x + 0.02, 0.50, 1.921), (x - 0.02, 0.60, 1.921), (x + 0.02, 0.60, 1.921)], "chrome", 0.002)
             for y in (0.52, 0.58):
@@ -975,19 +975,7 @@ def build_upgrades():
     # Oil cooler: a finned core in a frame, standing on two legs bolted to the bumper's top, hoses back.
     P = Part("upg_oilCooler", pivot("upg_oilCooler"), tags("upg_oilCooler"))
     lo, hi = old_box("upg_oilCooler")
-    z0, z1 = lo[2], hi[2]
-    P.box((lo[0], lo[1] + 0.02, z0), (hi[0], hi[1], z0 + 0.008), "paint_frame", 0.002)
-    P.box((lo[0] + 0.02, lo[1] + 0.04, z0 + 0.008), (hi[0] - 0.02, hi[1] - 0.02, z1 - 0.012), "raw_steel", 0.001)
-    for k in range(18):
-        y = lo[1] + 0.045 + k * (hi[1] - lo[1] - 0.07) / 17
-        P.box((lo[0] + 0.022, y, z1 - 0.012), (hi[0] - 0.022, y + 0.003, z1 - 0.004), "raw_steel", 0.0)
-    for x in (lo[0] + 0.02, hi[0] - 0.02):
-        P.box((x - 0.012, BUMPER_TOP, z0 - 0.06), (x + 0.012, lo[1] + 0.03, z0 + 0.008), "paint_frame", 0.002)
-        P.box((x - 0.025, BUMPER_TOP, z0 - 0.07), (x + 0.025, BUMPER_TOP + 0.006, z0 - 0.02), "paint_frame", 0.001)
-        P.bolt((x, BUMPER_TOP + 0.006, z0 - 0.045), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.004)
-    for x in (lo[0] + 0.06, hi[0] - 0.06):
-        P.cyl((x, hi[1] - 0.03, z0 - 0.02), (0, 0, 1), 0.012, 0.04, "rubber", n=14)
-        P.cyl((x, hi[1] - 0.03, z0 - 0.002), (0, 0, 1), 0.015, 0.008, "brass", n=14)
+    ku.oil_cooler(P, lo, hi, BUMPER_TOP)
     out.append(P)
     # Bull bar: round tube on two plates bolted to the bumper's face.
     P = Part("upg_bullbar", pivot("upg_bullbar"), tags("upg_bullbar"))
