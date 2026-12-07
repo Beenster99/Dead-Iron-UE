@@ -195,6 +195,17 @@ old makers (`Tools/workshop/make_oil_sounds.py`, `Tools/lights/make_generator_so
 recordings aren't overwritten by accident. The parts book's telephone stays as it was (its earpiece ring is made by
 `Tools/shop/make_shop_sounds.py`, kept in step by CI).
 
+### Her continuous layers (batch 3)
+
+A truck's continuous layers in `Sim/TruckSound/Layers` play the soundscape's recordings (`Data/Sounds/Truck`, read
+loose by `LoadRecordedLayers`, `UDITruckSound::RecordedLayers`) in place of the computed tones and noise: the gear
+whine, the brakes' squeal, the horn, the running gear's faults (a worn wheel bearing, a dry gearbox or axle, a worn
+release bearing, shoes worn to the metal), oil running out, fuel running into the bowl and pouring. Each loops; the
+sim still drives it (its speed follows what the computed note would have been, within 0.4 to 2.5 times, and its level
+the computed level, set so it is as loud as the computed layer was: SimTest `truck_sound_test`, "Recorded layers").
+Her engine's own layers (the fan, the idle rattle, cracked injectors) stay computed. Where a file is missing, its
+layer is computed as before.
+
 ## Rooms, distance and occlusion
 
 - **Rooms.** `Game/DIAcoustics` (a world subsystem) switches Unreal's reverb with where the local player is: her cab

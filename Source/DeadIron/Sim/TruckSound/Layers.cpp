@@ -1,4 +1,5 @@
 #include "TruckSound/Layers.h"
+#include "TruckSound/Pieces.h"
 
 #include <algorithm>
 #include <cmath>
@@ -395,6 +396,60 @@ double FTruckLayers::One(FOne& O)
 	return Y;
 }
 
+namespace
+{
+// The recordings' notes against the computed ones', and their levels: each recording (levelled to -14 dBFS rms,
+// Tools/sound/soundscape) times its level here sounds as loud as the computed layer did (SimTest truck_sound_test,
+// "recorded layers").
+namespace RecL
+{
+const double WhineRef = 250, SquealRef = L::SquealPitch, HornRef = L::HornHz, GearWhRef = 575, AxleWhRef = 210;
+const double Whine = 7.1, Squeal = 2.12, Horn = 2.53, Rumble = 0.31, GearWh = 4.23, AxleWh = 2.89, Release = 2.5, Grind = 2.5, Oil = 1.35, Trickle = 1.33, Pour = 1.03;
+}
+double Speed(double Hz, double Ref) { return std::min(2.5, std::max(0.4, Hz / Ref)); }
+} // namespace
+
+bool FRecordedLayers::Any() const
+{
+	return !GearWhine.empty() || !BrakeSqueal.empty() || !Horn.empty() || !Rumble.empty() || !GearWhineFault.empty() || !AxleWhine.empty() ||
+		   !Release.empty() || !Grind.empty() || !OilRun.empty() || !Trickle.empty() || !Pour.empty();
+}
+
+bool LoadRecordedLayers(const std::string& Dir, FRecordedLayers& Out, std::string* Why)
+{
+	const std::pair<const char*, std::vector<float>*> Files[] = {
+		{"gear_whine", &Out.GearWhine}, {"brake_squeal", &Out.BrakeSqueal}, {"horn", &Out.Horn}, {"bearing_rumble", &Out.Rumble},
+		{"gear_whine_fault", &Out.GearWhineFault}, {"axle_whine", &Out.AxleWhine}, {"release_squeal", &Out.Release}, {"brake_grind", &Out.Grind},
+		{"oil_run", &Out.OilRun}, {"trickle", &Out.Trickle}, {"pour", &Out.Pour}};
+	bool bAll = true;
+	for (const auto& F : Files)
+	{
+		double R = 0;
+		if (!ReadWav16(Dir + "/" + F.first + ".wav", *F.second, R) || F.second->empty())
+		{
+			F.second->clear();
+			bAll = false;
+			if (Why) *Why += std::string(Why->empty() ? "" : ", ") + F.first + ".wav unreadable";
+			continue;
+		}
+		Out.Rate = R;
+	}
+	return bAll;
+}
+
+double FTruckLayers::Loop(const std::vector<float>& S, int Which, double Speed)
+{
+	const size_t N = S.size();
+	if (N < 2) return 0;
+	double& P = RecPos[Which];
+	const size_t I = size_t(P);
+	const double A = P - double(I);
+	const double Y = S[I % N] * (1 - A) + S[(I + 1) % N] * A;
+	P += Speed * (Rec ? Rec->Rate : Rate) / Rate;
+	if (P >= double(N)) P -= double(N);
+	return Y;
+}
+
 void FTruckLayers::Render(float* Out, int N)
 {
 	const FLayerFeed& F = Feed;
@@ -441,7 +496,7 @@ void FTruckLayers::Render(float* Out, int N)
 			// Gear whine.
 			WhineHz += (WhineHzT - WhineHz) * KWhineHz;
 			WhineG += (WhineGT - WhineG) * KWhine;
-			if (WhineG > 1e-6) Y += WhineLp.Run(Wave(WhinePh, WhineHz, EWave::Triangle)) * WhineG;
+			if (WhineG > 1e-6) Y += (Rec && !Rec->GearWhine.empty() ? Loop(Rec->GearWhine, 0, Speed(WhineHz, RecL::WhineRef)) * RecL::Whine : WhineLp.Run(Wave(WhinePh, WhineHz, EWave::Triangle))) * WhineG;
 			// The fan's roar.
 			FanHz += (FanHzT - FanHz) * KFanHz;
 			FanG += (FanGT - FanG) * KFan;
@@ -455,44 +510,45 @@ void FTruckLayers::Render(float* Out, int N)
 			// The brakes' squeal: two notes that beat, through a narrow band.
 			SqHz += (Note - SqHz) * KSqHz;
 			SqG += (SqGT - SqG) * KSq;
-			if (SqG > 1e-6) Y += SquealBp.Run(Wave(SqPh[0], SqHz, EWave::Saw) + Wave(SqPh[1], SqHz * 1.013, EWave::Saw)) * SqG;
+			if (SqG > 1e-6) Y += (Rec && !Rec->BrakeSqueal.empty() ? Loop(Rec->BrakeSqueal, 1, Speed(SqHz, RecL::SquealRef)) * RecL::Squeal : SquealBp.Run(Wave(SqPh[0], SqHz, EWave::Saw) + Wave(SqPh[1], SqHz * 1.013, EWave::Saw))) * SqG;
 			// The horn: its buzz through the trumpet's ring and a little of its own body.
 			HornG += (HornGT - HornG) * KHorn;
 			HornHz += (HornHzT - HornHz) * KHornHz;
-			if (HornG > 1e-6)
+			if (HornG > 1e-6 && Rec && !Rec->Horn.empty()) Y += Loop(Rec->Horn, 2, Speed(HornHz, RecL::HornRef)) * RecL::Horn * HornG;
+			else if (HornG > 1e-6)
 			{
 				const double Sq = Wave(HornPh, HornHz, EWave::Square);
 				Y += (HornRing.Run(Sq) + 0.5 * HornBody.Run(Sq)) * HornG;
 			}
 			// The fuel bowl's trickle, cracked injectors' spurts, old oil running out, a can pouring.
 			TrickleG += (TrickleWant - TrickleG) * KTrickle;
-			if (TrickleG > 1e-6) Y += TrickleBp.Run(White()) * TrickleG;
+			if (TrickleG > 1e-6) Y += (Rec && !Rec->Trickle.empty() ? Loop(Rec->Trickle, 9, 1.0) * RecL::Trickle : TrickleBp.Run(White())) * TrickleG;
 			const double SpurtT = bSpurt ? L::Spurt * std::min(1.0, Rpm / 200) * (0.5 + 0.5 * std::max(0.0, std::sin(Now * 2 * Pi * Beat))) : 0;
 			SpurtG += (SpurtT - SpurtG) * KSpurt;
 			if (SpurtG > 1e-6) Y += SpurtBp.Run(White()) * SpurtG;
 			const double OilT = F.bOilRun ? L::Oil * (0.4 + 0.6 * std::min(1.0, F.OilLevel)) * (0.6 + 0.4 * std::sin(Now * 11) * std::sin(Now * 4.7)) : 0;
 			OilG += (OilT - OilG) * KOil;
-			if (OilG > 1e-6) Y += OilBp.Run(White()) * OilG;
+			if (OilG > 1e-6) Y += (Rec && !Rec->OilRun.empty() ? Loop(Rec->OilRun, 8, 1.0) * RecL::Oil : OilBp.Run(White())) * OilG;
 			const double PourT = F.bPouring ? L::Pour * (0.6 + 0.4 * std::sin(Now * 19) * std::sin(Now * 7.3)) : 0;
 			PourG += (PourT - PourG) * KPour;
-			if (PourG > 1e-6) Y += PourLp.Run(White()) * PourG;
+			if (PourG > 1e-6) Y += (Rec && !Rec->Pour.empty() ? Loop(Rec->Pour, 10, 1.0) * RecL::Pour : PourLp.Run(White())) * PourG;
 		}
 		if (!bFaultQuiet)
 		{
 			// A worn wheel bearing: a low rumble, rising and falling once a turn of the wheel.
 			RumbleG += (RumbleGT - RumbleG) * KFault;
-			if (RumbleG > 1e-6) Y += RumbleLp.Run(White()) * RumbleG * (0.7 + 0.3 * std::sin(Now * 2 * Pi * Wheel / 2.4));
+			if (RumbleG > 1e-6) Y += (Rec && !Rec->Rumble.empty() ? Loop(Rec->Rumble, 3, 0.7 + 0.6 * std::min(1.0, Wheel / 10)) * RecL::Rumble : RumbleLp.Run(White())) * RumbleG * (0.7 + 0.3 * std::sin(Now * 2 * Pi * Wheel / 2.4));
 			// A gearbox or axle short of oil: a thin whine at the gears' tooth rate, the axle's lower.
 			GearWhG += (GearWhGT - GearWhG) * KFault;
-			if (GearWhG > 1e-6) Y += Wave(GearWhPh, std::max(60.0, Shaft * L::WhineTeeth * 2.3), EWave::Sine) * GearWhG;
+			if (GearWhG > 1e-6) Y += (Rec && !Rec->GearWhineFault.empty() ? Loop(Rec->GearWhineFault, 4, Speed(std::max(60.0, Shaft * L::WhineTeeth * 2.3), RecL::GearWhRef)) * RecL::GearWh : Wave(GearWhPh, std::max(60.0, Shaft * L::WhineTeeth * 2.3), EWave::Sine)) * GearWhG;
 			AxleWhG += (AxleWhGT - AxleWhG) * KFault;
-			if (AxleWhG > 1e-6) Y += Wave(AxleWhPh, std::max(50.0, Shaft * L::WhineTeeth * 0.85), EWave::Triangle) * AxleWhG;
+			if (AxleWhG > 1e-6) Y += (Rec && !Rec->AxleWhine.empty() ? Loop(Rec->AxleWhine, 5, Speed(std::max(50.0, Shaft * L::WhineTeeth * 0.85), RecL::AxleWhRef)) * RecL::AxleWh : Wave(AxleWhPh, std::max(50.0, Shaft * L::WhineTeeth * 0.85), EWave::Triangle)) * AxleWhG;
 			// A worn release bearing: a dry, wavering squeal.
 			ReleaseG += (ReleaseGT - ReleaseG) * KFault;
-			if (ReleaseG > 1e-6) Y += ReleaseBp.Run(Wave(ReleasePh, 2700 + 120 * std::sin(Now * 9), EWave::Saw)) * ReleaseG;
+			if (ReleaseG > 1e-6) Y += (Rec && !Rec->Release.empty() ? Loop(Rec->Release, 6, 1.0) * RecL::Release : ReleaseBp.Run(Wave(ReleasePh, 2700 + 120 * std::sin(Now * 9), EWave::Saw))) * ReleaseG;
 			// Worn shoes: metal grinding on the drum.
 			GrindG += (GrindGT - GrindG) * KFault;
-			if (GrindG > 1e-6) Y += GrindBp.Run(White()) * GrindG * (0.6 + 0.4 * std::fabs(std::sin(Now * 2 * Pi * Wheel / 2.0)));
+			if (GrindG > 1e-6) Y += (Rec && !Rec->Grind.empty() ? Loop(Rec->Grind, 7, 0.8 + 0.4 * std::min(1.0, Wheel / 10)) * RecL::Grind : GrindBp.Run(White())) * GrindG * (0.6 + 0.4 * std::fabs(std::sin(Now * 2 * Pi * Wheel / 2.0)));
 		}
 		for (FOne& O : Ones)
 			if (O.bOn) Y += One(O);

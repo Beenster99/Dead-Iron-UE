@@ -537,6 +537,10 @@ void ADISoundCheck::Run()
 		const DeadIronSim::FFaultGrains* G = UDITruckSound::FaultGrains();
 		if (!G || G->Nail.empty() || G->Tick.empty() || G->Pop.empty() || G->Spit.empty() || G->Burble.empty())
 			Bad.Add(TEXT("the recorded engine fault hints (Data/Sounds/Faults) were not all read"));
+		const DeadIronSim::FRecordedLayers* L = UDITruckSound::RecordedLayers();
+		if (!L || L->GearWhine.empty() || L->BrakeSqueal.empty() || L->Horn.empty() || L->Rumble.empty() || L->GearWhineFault.empty() || L->AxleWhine.empty() ||
+			L->Release.empty() || L->Grind.empty() || L->OilRun.empty() || L->Trickle.empty() || L->Pour.empty())
+			Bad.Add(TEXT("the soundscape's recorded truck layers (Data/Sounds/Truck) were not all read"));
 	}
 	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
 	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's computed pipes made nothing"));

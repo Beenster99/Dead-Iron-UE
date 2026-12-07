@@ -75,6 +75,7 @@ void UDITruckEngineVoice::Setup(int32 Cylinders, double MaxRpm, const FString& K
 	Layers = MakeUnique<DeadIronSim::FTruckLayers>(double(Rate), (Seed * 2654435761u) | 1u);
 	Faults = MakeUnique<DeadIronSim::FFaultLayers>(double(Rate), (Seed * 40503u) | 1u);
 	Faults->SetGrains(UDITruckSound::FaultGrains());
+	Layers->SetRecorded(UDITruckSound::RecordedLayers());
 }
 
 void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, const DeadIronSim::FLayerFeed& F, float Dt)
@@ -210,6 +211,23 @@ const DeadIronSim::FChassisPieces* UDITruckSound::Pieces()
 		if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: %d recorded creak and hit pieces read from %s"), N, *Dir); }
 		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded creaks and hits are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
 		if (N == 0) Loaded.Reset();
+	}
+	return Loaded.Get();
+}
+
+const DeadIronSim::FRecordedLayers* UDITruckSound::RecordedLayers()
+{
+	static TUniquePtr<DeadIronSim::FRecordedLayers> Loaded;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		Loaded = MakeUnique<DeadIronSim::FRecordedLayers>();
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Truck"));
+		std::string Why;
+		if (DeadIronSim::LoadRecordedLayers(TCHAR_TO_UTF8(*Dir), *Loaded, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: recorded layers read from %s"), *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded layers are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
+		if (!Loaded->Any()) Loaded.Reset();
 	}
 	return Loaded.Get();
 }
