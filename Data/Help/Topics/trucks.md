@@ -3,8 +3,8 @@ id: trucks
 title: The trucks
 section: Driving
 order: 10
-keywords: tyres, tires, flat, pressure, squash, materials, ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, thane, kinds, vehicles, lorry, wrecker, tank, fleet
-covers: Docs/VEHICLES.md, Docs/VehicleLook.md, Docs/NewTruck.md, Docs/VehicleRebuild.md, Docs/ScoutRebuild.md, Docs/WayfarerRebuild.md, Docs/ColossusRebuild.md
+keywords: surveyor iii, v3, pilot, tyres, tires, flat, pressure, squash, materials, ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, thane, kinds, vehicles, lorry, wrecker, tank, fleet
+covers: Docs/VEHICLES.md, Docs/VehicleLook.md, Docs/NewTruck.md, Docs/VehicleRebuild.md, Docs/ScoutRebuild.md, Docs/WayfarerRebuild.md, Docs/ColossusRebuild.md, Docs/V3.md
 ---
 Every truck is made of real parts that come off: doors, wings, bonnet, wheels, the engine. A truck ordered from the parts book comes whole: every part on her but her add-ons (the snorkel), roof and glass included. Each has her own engine, gearbox and weight, and her own winch where she has one.
 
@@ -12,6 +12,7 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 |---|---|
 | **Ranger** | Ex-army 4x4 cargo truck. The first truck. |
 | **Surveyor** | Six-wheeler with the Ranger's front and a jib |
+| **Surveyor III** | The V3 pilot: a Surveyor that will get research-led mechanics and sound. For now it drives and sounds just like the Surveyor |
 | **Lomond Carrier** | Six-wheeled lorry with a deck and ramps |
 | **Wetherby Drover** | Forward-control wrecker with a crane; her cab tips forward |
 | **Lochaber Scout** | Short-wheelbase utility 4x4 |
