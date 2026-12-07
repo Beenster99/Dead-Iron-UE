@@ -122,6 +122,15 @@ each gets the bracket it needs. A rebuilt truck must have none.
   a moved pivot, a changed tag, a heavier part, a lost part and a reshaped door fail; a rectangular mirror
   passes; a box 3 cm off a plate hangs in the air, 2 mm off or set inside does not.
 - `.github/workflows/vehicle_rebuild.yml`: runs both on every pull request.
+- `Tools/vehicles/rebuild/blender/kit_vehicle.py`: the truck helpers every `blender/<kind>.py` shares (old parts,
+  pivots, tags with `addSurfaces`, mirrored builds, carrying an old mesh over, finishing and export, `--only`).
+- `Tools/vehicles/rebuild/blender/ranger.py`: the Tarbert Ranger. Body and cab (roof with its crew hatch, cab
+  sides, back, doors, windscreen and panes, scuttle with flap vents and washer jets, bonnet top and louvred
+  sides, grille, headlamps, wings, inner wings, bumper, mirrors, drop-sides, tailgate, headboard, rear
+  wings) and, in `fixed`, the seats, ribbed mats, chequer-plate steps and tail lamps. Chrome bezels, handles
+  and badge, rubber seals on every pane. `python3 .../ranger.py [--only a,b] && python3 .../finish_vehicle.py
+  ranger`; its changes.json says what grew and why. Still the old meshes: chassis, wheels, running gear,
+  engine bay, upgrades (round 2).
 
 # Looks, pictures and the side-by-side game (stage B0c)
 
@@ -167,6 +176,32 @@ today's-beside-rebuilt pictures under `ready\`. The script stops at once if the 
 Each round goes to `/mnt/project-files/vehicle-rebuild/captures/<round>/` and into the plan doc. Passing
 checks is not done: the person judges the pictures.
 
+## The Cromarty Sixty (B3)
+
+`Tools/vehicles/rebuild/blender/sixty.py` builds every part of the low trailer: a 10 mm deck plate in welded
+sheets with grip bars, edge channels with stake pockets, D-rings and amber marker lamps, two I-beams with
+stiffeners, fish-bellied channel crossmembers, an end sill with tail lamp clusters (red and amber lenses),
+triangle reflectors and the number plate and its lamp, ribbed mud flaps, a coupling jaw, climbing steps with
+serrated grating treads, the turntable, spring hangers and carrier rails, the deck winch with its rope wound
+on and a roller fairlead; the kerb rails and a framed, riveted headboard; the ramps (channel rails, recessed
+plate, round-bar rungs, hinge knuckles); the box-section drawbar with its round towing eye and the air and
+lamp hoses parked along it; axles with drums, air brake chambers, slack adjusters and U-bolts; leaf springs;
+and the seven upgrades, each with the bracket that holds it on.
+
+Dead Iron drew **no wheels** for the Sixty. `sixty.py` makes six twin wheels (round tyres with four ribs and
+notched shoulders, red steel discs with hand holes, ten studs and nuts, valves) and
+`Tools/vehicles/rebuild/sixty_wheels.py` adds them to today's truck as `wheel0`..`wheel5` (group `wheels`:
+drawn and spun on the sim's wheels in either look, not workshop parts or shop lines, since nothing on the
+trailer comes off), adds the new surface tags to `fixed` and `fixtures`, and locks the Sixty again.
+
+    python3 Tools/vehicles/rebuild/blender/sixty.py
+    python3 Tools/vehicles/rebuild/sixty_wheels.py
+    python3 Tools/vehicles/rebuild/finish_vehicle.py sixty
+    python3 Tools/vehicles/rebuild/check_rebuild.py --kind sixty
+
+On the PC both looks need importing again for the wheels: `ue_import_vehicles.py sixty` and
+`ue_import_vehicles.py rebuild sixty`.
+
 ## The Thane (stage B3)
 
 `Tools/vehicles/rebuild/blender/thane.py` builds the Torridon Thane (a tank: no cab, an open driver's well)
@@ -211,4 +246,5 @@ with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind 
 Use these from every truck's script rather than writing the piece again.
 
 - `blender/kit_running.py`: `build_wheel(P, centre, side, tyre_r, width, ...)`, a truly round 96-segment wheel and tyre (chevron lugs, sidewall ribs, flanged rim, dished disc with hand holes, studs, hub cap, valve). Pass `studs=` the wheel's bolt points.
-- `blender/kit_upgrades.py`: `roof_rack` (raised on clamp feet, with tie-down posts), `lamp_bar`, `front_lamps`, `round_lamp` (fluted lens, chrome rim, bracket), `winch` (plate bolted to a face, drum with cable wound on, motor, gearbox, open roller fairlead, hook; front or rear), `roll_cage` (round tube on bolted foot plates), `bullbar` (round tube on plates bolted to the bumper), `cable_coil`, `hank`, `rope_loop`, `hook`, `clamp_foot`, `square_tube`. A piece uses a tag only if the part has it (`pick`); give a part new tags with `addSurfaces` in `changes.json`.
+- `blender/kit_upgrades.py`: `roof_rack` (raised on clamp feet, with tie-down posts), `lamp_bar`, `front_lamps`, `round_lamp` (fluted lens, chrome rim, bracket), `winch` (plate bolted to a face, drum with cable wound on, motor, gearbox, open roller fairlead, hook; front or rear), `oil_cooler`, `roll_cage` (round tube on bolted foot plates), `bullbar` (round tube on plates bolted to the bumper), `cable_coil`, `hank`, `rope_loop`, `hook`, `clamp_foot`, `square_tube`. A piece uses a tag only if the part has it (`pick`); give a part new tags with `addSurfaces` in `changes.json`.
+- `blender/kit_refine.py`: `refine(P, old_glb_path)` for every part a truck's script does not model anew (axles, brakes, drive, engine parts, add-ons). It takes the old mesh piece by piece: a piece that is a solid of revolution (8 sides or more) is turned again through 24 to 64 segments, a convex plate or block gets a small chamfer, anything else stays. Nothing moves, so fixings and fits hold. See the loop at the end of `scout.py` `main()`; `scout_roof.py` lists the refined parts in `changes.json`.

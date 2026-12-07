@@ -1109,12 +1109,7 @@ def build_upgrades():
     for pid in ("upg_spotLamps", "upg_floodLamps"):
         P = T.part(pid)
         lo, hi = old_box(pid)
-        r = min(0.075, (hi[1] - BUMPER_TOP) / 2.6)
-        for x in (lo[0] + r * 1.2, hi[0] - r * 1.2):
-            P.box((x - r, BUMPER_TOP, 2.06), (x + r, BUMPER_TOP + 0.006, 2.165), "paint_frame", 0.0015)
-            for dx in (-r * 0.6, r * 0.6):
-                P.bolt((x + dx, BUMPER_TOP + 0.006, 2.085), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.004)
-        ku.front_lamps(P, (lo[0], lo[1], 2.03), (hi[0], hi[1], 2.21), BUMPER_TOP + 0.006, 2.135, n=2)
+        ku.front_lamps(P, (lo[0], lo[1], 2.03), (hi[0], hi[1], 2.30), BUMPER_TOP, 2.095, n=2, reach=0.04)
         out.append(P)
     # Work lamps: each on a box-section stalk from a foot plate bolted to the rear cross-beam, facing back.
     P = T.part("upg_workLamps")
@@ -1138,19 +1133,7 @@ def build_upgrades():
     # Oil cooler: a finned core in a frame on two legs bolted to the bumper's top, hoses back to the grille.
     P = T.part("upg_oilCooler")
     lo, hi = old_box("upg_oilCooler")
-    z0, z1 = lo[2], hi[2]
-    P.box((lo[0], lo[1] + 0.05, z0), (hi[0], hi[1], z0 + 0.008), "paint_frame", 0.002)
-    P.box((lo[0] + 0.02, lo[1] + 0.07, z0 + 0.008), (hi[0] - 0.02, hi[1] - 0.02, z1 - 0.012), "raw_steel", 0.001)
-    for k in range(18):
-        y = lo[1] + 0.075 + k * (hi[1] - lo[1] - 0.10) / 17
-        P.box((lo[0] + 0.022, y, z1 - 0.012), (hi[0] - 0.022, y + 0.003, z1 - 0.004), "raw_steel", 0.0)
-    for x in (lo[0] + 0.02, hi[0] - 0.02):
-        P.box((x - 0.012, BUMPER_TOP, z0 - 0.07), (x + 0.012, lo[1] + 0.06, z0 + 0.008), "paint_frame", 0.002)
-        P.box((x - 0.025, BUMPER_TOP, z0 - 0.09), (x + 0.025, BUMPER_TOP + 0.006, z0 - 0.04), "paint_frame", 0.001)
-        P.bolt((x, BUMPER_TOP + 0.006, z0 - 0.075), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.004)
-    for x in (lo[0] + 0.06, hi[0] - 0.06):
-        P.cyl((x, hi[1] - 0.03, z0 - 0.035), (0, 0, 1), 0.012, 0.07, "rubber", n=14)
-        P.cyl((x, hi[1] - 0.03, z0 - 0.002), (0, 0, 1), 0.015, 0.008, "brass", n=14)
+    ku.oil_cooler(P, lo, hi, BUMPER_TOP)
     out.append(P)
     # Bull bar: round tube on two plates bolted to the bumper's face, a gap at the middle for the winch.
     P = T.part("upg_bullbar")

@@ -1,0 +1,2109 @@
+{
+ "kind": "sixty",
+ "name": "Cromarty Sixty",
+ "source": "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from tartanski-cpu/Dead-Iron @ 64766a9, src/view/truck (drawn in code), exported by Tools/vehicles",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
+ "wheels": [
+  [
+   1.2,
+   0.6977,
+   3.6
+  ],
+  [
+   -1.2,
+   0.6977,
+   3.6
+  ],
+  [
+   1.2,
+   0.7047,
+   -2.9
+  ],
+  [
+   -1.2,
+   0.7047,
+   -2.9
+  ],
+  [
+   1.2,
+   0.7047,
+   -4.1
+  ],
+  [
+   -1.2,
+   0.7047,
+   -4.1
+  ]
+ ],
+ "wheelRadius": 0.5,
+ "wheelWidth": 0.8,
+ "mass": 14000,
+ "triangles": 609440,
+ "zFighting": {
+  "found": 293,
+  "foundArea": 0.10729,
+  "afterFix": 0,
+  "afterFixArea": 0
+ },
+ "parts": [
+  {
+   "id": "fixed",
+   "group": "fixed",
+   "label": "Frame and fixed fittings",
+   "file": "parts/fixed.glb",
+   "triangles": 177324,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1.735,
+     0.45,
+     -5.08
+    ],
+    "max": [
+     1.735,
+     1.73,
+     4.7
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ]
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ]
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1
+    }
+   ]
+  },
+  {
+   "id": "fixtures",
+   "group": "fixtures",
+   "label": "Cab controls, dials and small fittings",
+   "file": "parts/fixtures.glb",
+   "triangles": 21640,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1.65,
+     0.705,
+     -5.6929
+    ],
+    "max": [
+     1.756,
+     4.5008,
+     6.086
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0782,
+      0.0931,
+      0.0529
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.488,
+      0.489,
+      0.4899
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
+    }
+   ]
+  },
+  {
+   "id": "axle0",
+   "group": "running",
+   "label": "axle0",
+   "file": "parts/axle0.glb",
+   "triangles": 18400,
+   "pivot": [
+    0,
+    0.5,
+    3.6
+   ],
+   "pivotUE": [
+    360,
+    0,
+    50
+   ],
+   "bounds": {
+    "min": [
+     -0.968,
+     0.2024,
+     3.3024
+    ],
+    "max": [
+     0.9655,
+     0.7976,
+     3.8976
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0317,
+      0.0344,
+      0.036
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2468,
+      0.2667,
+      0.2831
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "axle1",
+   "group": "running",
+   "label": "axle1",
+   "file": "parts/axle1.glb",
+   "triangles": 14388,
+   "pivot": [
+    0,
+    0.5,
+    -2.9
+   ],
+   "pivotUE": [
+    -290,
+    0,
+    50
+   ],
+   "bounds": {
+    "min": [
+     -0.968,
+     0.2024,
+     -3.1976
+    ],
+    "max": [
+     0.9655,
+     0.7976,
+     -2.6024
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0317,
+      0.0344,
+      0.036
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2386,
+      0.2578,
+      0.2737
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "axle2",
+   "group": "running",
+   "label": "axle2",
+   "file": "parts/axle2.glb",
+   "triangles": 14388,
+   "pivot": [
+    0,
+    0.5,
+    -4.1
+   ],
+   "pivotUE": [
+    -410,
+    0,
+    50
+   ],
+   "bounds": {
+    "min": [
+     -0.968,
+     0.2024,
+     -4.3976
+    ],
+    "max": [
+     0.9655,
+     0.7976,
+     -3.8024
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0595,
+      0.0648,
+      0.0685
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0317,
+      0.0344,
+      0.036
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2386,
+      0.2578,
+      0.2737
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ]
+  },
+  {
+   "id": "spring0",
+   "group": "running",
+   "label": "spring0",
+   "file": "parts/spring0.glb",
+   "triangles": 6932,
+   "pivot": [
+    0.9,
+    0.7453,
+    3.6
+   ],
+   "pivotUE": [
+    360,
+    -90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     0.861,
+     0.578,
+     3.0762
+    ],
+    "max": [
+     0.939,
+     0.8968,
+     4.1238
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring1",
+   "group": "running",
+   "label": "spring1",
+   "file": "parts/spring1.glb",
+   "triangles": 6932,
+   "pivot": [
+    -0.9,
+    0.7453,
+    3.6
+   ],
+   "pivotUE": [
+    360,
+    90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     -0.939,
+     0.578,
+     3.0762
+    ],
+    "max": [
+     -0.861,
+     0.8968,
+     4.1238
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring2",
+   "group": "running",
+   "label": "spring2",
+   "file": "parts/spring2.glb",
+   "triangles": 6932,
+   "pivot": [
+    0.9,
+    0.7453,
+    -2.9
+   ],
+   "pivotUE": [
+    -290,
+    -90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     0.861,
+     0.578,
+     -3.4238
+    ],
+    "max": [
+     0.939,
+     0.8968,
+     -2.3762
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring3",
+   "group": "running",
+   "label": "spring3",
+   "file": "parts/spring3.glb",
+   "triangles": 6932,
+   "pivot": [
+    -0.9,
+    0.7453,
+    -2.9
+   ],
+   "pivotUE": [
+    -290,
+    90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     -0.939,
+     0.578,
+     -3.4238
+    ],
+    "max": [
+     -0.861,
+     0.8968,
+     -2.3762
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0312,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring4",
+   "group": "running",
+   "label": "spring4",
+   "file": "parts/spring4.glb",
+   "triangles": 6932,
+   "pivot": [
+    0.9,
+    0.7453,
+    -4.1
+   ],
+   "pivotUE": [
+    -410,
+    -90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     0.861,
+     0.578,
+     -4.6238
+    ],
+    "max": [
+     0.939,
+     0.8968,
+     -3.5762
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0311,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "spring5",
+   "group": "running",
+   "label": "spring5",
+   "file": "parts/spring5.glb",
+   "triangles": 6932,
+   "pivot": [
+    -0.9,
+    0.7453,
+    -4.1
+   ],
+   "pivotUE": [
+    -410,
+    90,
+    74.5324
+   ],
+   "bounds": {
+    "min": [
+     -0.939,
+     0.578,
+     -4.6238
+    ],
+    "max": [
+     -0.861,
+     0.8968,
+     -3.5762
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0287,
+      0.0311,
+      0.0325
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    }
+   ]
+  },
+  {
+   "id": "shell",
+   "group": "shell",
+   "label": "Shell (painted body that stays on)",
+   "file": "parts/shell.glb",
+   "triangles": 37248,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -1.7035,
+     1.1475,
+     -4.9991
+    ],
+    "max": [
+     1.703,
+     1.85,
+     4.705
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.147,
+      0.1683,
+      0.0844
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ]
+  },
+  {
+   "id": "wheel0",
+   "group": "wheels",
+   "label": "Front left twin wheels",
+   "file": "parts/wheel0.glb",
+   "triangles": 42304,
+   "pivot": [
+    1.2,
+    0.5,
+    3.6
+   ],
+   "pivotUE": [
+    360.0,
+    -120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     3.1015
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     4.0985
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 0,
+   "side": "left"
+  },
+  {
+   "id": "wheel1",
+   "group": "wheels",
+   "label": "Front right twin wheels",
+   "file": "parts/wheel1.glb",
+   "triangles": 42304,
+   "pivot": [
+    -1.2,
+    0.5,
+    3.6
+   ],
+   "pivotUE": [
+    360.0,
+    120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     3.1015
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     4.0985
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 1,
+   "side": "right"
+  },
+  {
+   "id": "wheel2",
+   "group": "wheels",
+   "label": "Bogie front left twin wheels",
+   "file": "parts/wheel2.glb",
+   "triangles": 42304,
+   "pivot": [
+    1.2,
+    0.5,
+    -2.9
+   ],
+   "pivotUE": [
+    -290.0,
+    -120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     -3.3985
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     -2.4015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 2,
+   "side": "left"
+  },
+  {
+   "id": "wheel3",
+   "group": "wheels",
+   "label": "Bogie front right twin wheels",
+   "file": "parts/wheel3.glb",
+   "triangles": 42304,
+   "pivot": [
+    -1.2,
+    0.5,
+    -2.9
+   ],
+   "pivotUE": [
+    -290.0,
+    120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     -3.3985
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     -2.4015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 3,
+   "side": "right"
+  },
+  {
+   "id": "wheel4",
+   "group": "wheels",
+   "label": "Bogie rear left twin wheels",
+   "file": "parts/wheel4.glb",
+   "triangles": 42304,
+   "pivot": [
+    1.2,
+    0.5,
+    -4.1
+   ],
+   "pivotUE": [
+    -410.0,
+    -120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     -4.5985
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     -3.6015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 4,
+   "side": "left"
+  },
+  {
+   "id": "wheel5",
+   "group": "wheels",
+   "label": "Bogie rear right twin wheels",
+   "file": "parts/wheel5.glb",
+   "triangles": 42304,
+   "pivot": [
+    -1.2,
+    0.5,
+    -4.1
+   ],
+   "pivotUE": [
+    -410.0,
+    120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     -4.5985
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     -3.6015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 5,
+   "side": "right"
+  },
+  {
+   "id": "upg_liftBlocks",
+   "group": "part",
+   "label": "Lift blocks",
+   "file": "parts/upg_liftBlocks.glb",
+   "triangles": 5424,
+   "pivot": [
+    0.0,
+    0.8,
+    3.6
+   ],
+   "pivotUE": [
+    360.0,
+    0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.9641,
+     0.465,
+     -4.2091
+    ],
+    "max": [
+     0.9641,
+     0.924,
+     3.7091
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 28,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.846,
+     0.119,
+     -0.1
+    ],
+    [
+     0.954,
+     0.119,
+     -0.1
+    ],
+    [
+     0.846,
+     0.119,
+     0.1
+    ],
+    [
+     0.954,
+     0.119,
+     0.1
+    ],
+    [
+     -0.954,
+     0.119,
+     -0.1
+    ],
+    [
+     -0.846,
+     0.119,
+     -0.1
+    ],
+    [
+     -0.954,
+     0.119,
+     0.1
+    ],
+    [
+     -0.846,
+     0.119,
+     0.1
+    ],
+    [
+     0.846,
+     0.119,
+     -6.6
+    ],
+    [
+     0.954,
+     0.119,
+     -6.6
+    ],
+    [
+     0.846,
+     0.119,
+     -6.4
+    ],
+    [
+     0.954,
+     0.119,
+     -6.4
+    ],
+    [
+     -0.954,
+     0.119,
+     -6.6
+    ],
+    [
+     -0.846,
+     0.119,
+     -6.6
+    ],
+    [
+     -0.954,
+     0.119,
+     -6.4
+    ],
+    [
+     -0.846,
+     0.119,
+     -6.4
+    ],
+    [
+     0.846,
+     0.119,
+     -7.8
+    ],
+    [
+     0.954,
+     0.119,
+     -7.8
+    ],
+    [
+     0.846,
+     0.119,
+     -7.6
+    ],
+    [
+     0.954,
+     0.119,
+     -7.6
+    ],
+    [
+     -0.954,
+     0.119,
+     -7.8
+    ],
+    [
+     -0.846,
+     0.119,
+     -7.8
+    ],
+    [
+     -0.954,
+     0.119,
+     -7.6
+    ],
+    [
+     -0.846,
+     0.119,
+     -7.6
+    ]
+   ],
+   "on": [
+    "spring0",
+    "spring1",
+    "spring2",
+    "spring3",
+    "spring4",
+    "spring5"
+   ],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "liftBlocks",
+   "point": "axle0",
+   "pointLabel": "front axle",
+   "price": 160,
+   "tier": 1,
+   "family": "running",
+   "familyName": "Wheels and running gear",
+   "about": "Steel blocks between each spring and her axles, on longer U-bolts: she stands 8 cm higher and clears rocks and ruts that would ground her. Higher, she rolls more."
+  },
+  {
+   "id": "upg_plankMounts",
+   "group": "part",
+   "label": "Plank mounts",
+   "file": "parts/upg_plankMounts.glb",
+   "triangles": 3444,
+   "pivot": [
+    0.0,
+    0.8,
+    -5.08
+   ],
+   "pivotUE": [
+    -508.0,
+    0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.66,
+     0.75,
+     -5.215
+    ],
+    "max": [
+     0.66,
+     1.142,
+     -5.0
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 15,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     -0.628,
+     0.18,
+     -0.069
+    ],
+    [
+     0.628,
+     0.0,
+     -0.069
+    ],
+    [
+     0.628,
+     0.18,
+     -0.069
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "plankMounts",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 150,
+   "tier": 1,
+   "family": "recovery",
+   "familyName": "Recovery gear",
+   "about": "Brackets at her tail that carry two more recovery planks, for a longer run over soft ground."
+  },
+  {
+   "id": "upg_workLamps",
+   "group": "part",
+   "label": "Rear work lamps",
+   "file": "parts/upg_workLamps.glb",
+   "triangles": 3340,
+   "pivot": [
+    0.0,
+    0.8,
+    -5.23
+   ],
+   "pivotUE": [
+    -523.0,
+    0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.635,
+     0.89,
+     -5.3765
+    ],
+    "max": [
+     0.635,
+     1.1651,
+     -5.0
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.33,
+     0.12,
+     -0.01
+    ],
+    [
+     0.33,
+     0.12,
+     -0.01
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "workLamps",
+   "point": "rear",
+   "pointLabel": "chassis rear",
+   "price": 70,
+   "tier": 1,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "Two square work lamps on a bar across her chassis rear, tipped down, on her work lamps switch: the ground behind her lit for hitching, winching and recovery in the dark. A trailer's follow her tug's switch.",
+   "beams": [
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      -0.55,
+      1.07,
+      -5.324
+     ]
+    },
+    {
+     "switch": "work",
+     "yaw": 180,
+     "dip": 40,
+     "lumens": 2000,
+     "reach": 30,
+     "inner": 40,
+     "outer": 65,
+     "at": [
+      0.55,
+      1.07,
+      -5.324
+     ]
+    }
+   ]
+  },
+  {
+   "id": "upg_lockers",
+   "group": "part",
+   "label": "Kit locker",
+   "file": "parts/upg_lockers.glb",
+   "triangles": 664,
+   "pivot": [
+    1.43,
+    1.152,
+    4.26
+   ],
+   "pivotUE": [
+    426.0,
+    -143.0,
+    115.2
+   ],
+   "bounds": {
+    "min": [
+     1.2625,
+     1.154,
+     3.985
+    ],
+    "max": [
+     1.592,
+     1.47,
+     4.535
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 30,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.10999999999999999,
+     0.004,
+     -0.2
+    ],
+    [
+     -0.10999999999999999,
+     0.004,
+     0.2
+    ],
+    [
+     0.10999999999999999,
+     0.004,
+     -0.2
+    ],
+    [
+     0.10999999999999999,
+     0.004,
+     0.2
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "lockers",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 110,
+   "tier": 1,
+   "family": "cab",
+   "familyName": "Cab, lights and air",
+   "about": "A steel locker standing at the front of her bed (or her load space) on her left. She carries two more straps and a shovel in it, ready for a recovery.",
+   "slot": "bedFitting"
+  },
+  {
+   "id": "upg_extraAxle",
+   "group": "part",
+   "label": "Extra bogie axle",
+   "file": "parts/upg_extraAxle.glb",
+   "triangles": 13116,
+   "pivot": [
+    0.0,
+    1.15,
+    -0.175
+   ],
+   "pivotUE": [
+    -17.5,
+    0.0,
+    115.0
+   ],
+   "bounds": {
+    "min": [
+     -1.592,
+     0.18,
+     -2.175
+    ],
+    "max": [
+     1.592,
+     1.1357,
+     -1.225
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.017,
+      0.017
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 900,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.55,
+     -0.024,
+     -1.615
+    ],
+    [
+     -0.55,
+     -0.024,
+     -1.435
+    ],
+    [
+     0.55,
+     -0.024,
+     -1.615
+    ],
+    [
+     0.55,
+     -0.024,
+     -1.435
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "extraAxle",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 2600,
+   "tier": 4,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A third axle on air bags ahead of her bogie, with its own twin wheels, let down when she is laden. It carries a share of the load: her deck takes fifteen tonnes more, and her tail sinks less in soft ground."
+  },
+  {
+   "id": "upg_steeringDolly",
+   "group": "part",
+   "label": "Steering dolly",
+   "file": "parts/upg_steeringDolly.glb",
+   "triangles": 2032,
+   "pivot": [
+    0.0,
+    0.8,
+    -4.1
+   ],
+   "pivotUE": [
+    -410.0,
+    0.0,
+    80.0
+   ],
+   "bounds": {
+    "min": [
+     -0.85,
+     0.675,
+     -4.46
+    ],
+    "max": [
+     0.85,
+     0.9437,
+     -3.89
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 260,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.15,
+     0.136,
+     -0.08
+    ],
+    [
+     -0.15,
+     0.136,
+     0.08
+    ],
+    [
+     0.15,
+     0.136,
+     -0.08
+    ],
+    [
+     0.15,
+     0.136,
+     0.08
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "steeringDolly",
+   "point": "axle2",
+   "pointLabel": "rear axle",
+   "price": 2400,
+   "tier": 4,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "Steering arms and a track rod on her last axle, worked by a ram from her turntable: her back wheels turn against her front ones, so her tail follows the truck round a bend instead of cutting the corner.",
+   "slot": "steering"
+  },
+  {
+   "id": "upg_loadingWinch",
+   "group": "part",
+   "label": "Loading winch",
+   "file": "parts/upg_loadingWinch.glb",
+   "triangles": 2616,
+   "pivot": [
+    0.0,
+    1.15,
+    -0.175
+   ],
+   "pivotUE": [
+    -17.5,
+    0.0,
+    115.0
+   ],
+   "bounds": {
+    "min": [
+     -0.58,
+     0.46,
+     2.02
+    ],
+    "max": [
+     0.58,
+     0.9937,
+     2.78
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.078,
+      0.093,
+      0.053
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 280,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.5,
+     -0.164,
+     2.245
+    ],
+    [
+     -0.5,
+     -0.164,
+     2.905
+    ],
+    [
+     0.5,
+     -0.164,
+     2.245
+    ],
+    [
+     0.5,
+     -0.164,
+     2.905
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "upgrade": "loadingWinch",
+   "point": "bed",
+   "pointLabel": "deck",
+   "price": 1600,
+   "tier": 3,
+   "family": "role",
+   "familyName": "Role kits",
+   "about": "A small petrol engine of her own on her deck winch, under the front of her deck. She winches a truck up her ramps standing alone, with no truck coupled to drive it.",
+   "slot": "winchDrum"
+  }
+ ],
+ "levers": [],
+ "upgradeAllowanceKg": 3500,
+ "rebuild": {
+  "newMeshes": 25,
+  "oldMeshes": 0
+ }
+}

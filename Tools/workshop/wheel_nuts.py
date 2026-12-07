@@ -27,8 +27,9 @@ REGISTER_H = os.path.join(ROOT, 'Source', 'DeadIron', 'Sim', 'Workshop', 'PartsR
 WRENCH_H = os.path.join(ROOT, 'Source', 'DeadIron', 'Sim', 'Workshop', 'TorqueWrench.h')
 NUT_PY = os.path.join(ROOT, 'Tools', 'workshop', 'make_wheel_nut.py')
 # Kinds that have no road wheels of their own to take off: the Thane runs on tracks (its road wheels are
-# copies along the track frame) and the Sixty's wheels are drawn by nothing yet (no wheel parts exported).
-NO_WHEELS = {'thane': 'tracks', 'sixty': 'no wheel models exported yet'}
+# copies along the track frame) and the Sixty's twin wheels are drawn (group `wheels`, made in the vehicle
+# rebuild: Tools/vehicles/rebuild/sixty_wheels.py) but don't come off: nothing on the trailer does.
+NO_WHEELS = {'thane': 'tracks', 'sixty': 'a trailer: its wheels are drawn, none of its parts come off'}
 SLACK = 0.0005   # m: the nut's corners may fall this short of the stud's own edge
 STUD_NEAR = 0.019   # m: the wheel model's points this near a stud's line are its stud (a heavy truck's is 17 mm across)
 

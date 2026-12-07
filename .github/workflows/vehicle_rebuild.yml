@@ -9,7 +9,7 @@ on:
 jobs:
   rebuild:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m pip install --quiet numpy pyflakes
@@ -20,4 +20,4 @@ jobs:
       - name: The Colossus's list of changes is as its script writes it
         run: python3 Tools/vehicles/rebuild/colossus_finish.py --check
       - name: Every rebuilt truck is the same truck (names, pivots, outlines, weight, tags, fitting points, nothing in the air)
-        run: python3 Tools/vehicles/rebuild/check_rebuild.py
+        run: python3 Tools/vehicles/rebuild/check_rebuild.py --jobs 4
