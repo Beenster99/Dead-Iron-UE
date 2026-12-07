@@ -15,7 +15,7 @@
     "walls": [[-9, -4, 9, -4], [-9, -4, -9, 3.8], [9, -4, 9, 3.8], [0, -4, 0, 4], [4.5, -4, 4.5, 4], [-4.5, -4, -4.5, -3.8]]
   },
   "sectionParts": ["door*", "bonnet*", "wing*", "rearWing*", "tailgate", "bedSide*", "bumper", "lamp*", "mirror*", "radiator", "starter", "headboard", "hoops", "roof", "screen*"],
-  "burnParts": ["screen*", "hose*", "fanBelt", "fuelLine", "intakeHose", "fuse*", "seat*", "hoops"],
+  "burnParts": ["screen*", "wiper*", "hose*", "fanBelt", "fuelLine", "intakeHose", "fuse*", "seat*", "hoops"],
   "survey": {
     "cuts": [0.12, 0.32, 0.55, 0.8],
     "bands": [[0.40, 0.55], [0.28, 0.42], [0.16, 0.30], [0.07, 0.18], [0.02, 0.08]],
