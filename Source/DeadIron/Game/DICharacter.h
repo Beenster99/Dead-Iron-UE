@@ -122,6 +122,27 @@ private:
 
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
+	bool bLookHeld = false;
+	FVector2D LookHeld = FVector2D::ZeroVector;
+
+public:
+	// Something aimed with the mouse while left mouse is held on it (a work light's lamps, Lights/): the look goes
+	// to it and the view stays still. TakeHeldLook: what the mouse (or the pad's stick) moved since it was last
+	// taken, right and up positive.
+	void HoldLook(bool bHold)
+	{
+		bLookHeld = bHold;
+		LookHeld = FVector2D::ZeroVector;
+	}
+	bool LookIsHeld() const { return bLookHeld; }
+	FVector2D TakeHeldLook()
+	{
+		const FVector2D V = LookHeld;
+		LookHeld = FVector2D::ZeroVector;
+		return V;
+	}
+
+private:
 	void PadButtons();   // each frame on the owner's machine
 	// Leaning in, on the owner's machine: looking down, the eyes go forward and down along the look as far
 	// as nothing is in the way (an open engine bay, over a wheel; Sim/Vehicle/BodyReach FLean).

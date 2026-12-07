@@ -2,6 +2,7 @@
 
 #include "Vehicle/SimJson.h"
 
+#include <algorithm>
 #include <map>
 #include <sstream>
 
@@ -76,6 +77,7 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 			Up.Light.Cone = L->Num("cone", 60.0);
 			Up.Light.Pitch = L->Num("pitch", -90.0);
 			Up.Light.bSwitched = L->Bool("switched", true);
+			Up.Light.Switch = L->Str("switch");
 			Up.Light.bFlicker = L->Bool("flicker", false);
 			if (const DeadIronSim::Json* O = L->Get("offset"))
 				for (size_t i = 0; i < 3; i++) Up.Light.Offset[i] = O->At(i);
@@ -199,6 +201,18 @@ double FOwned::Boost(const FCatalogue& C, const std::string& What, double* Reach
 		if (By) *By = U->Id;
 	}
 	return Best;
+}
+
+std::vector<FOwned::FBoost> FOwned::Boosts(const FCatalogue& C, const std::string& What) const
+{
+	std::vector<FBoost> Out;
+	for (const std::string& Id : Set)
+	{
+		const FUpgrade* U = C.Find(Id);
+		if (U && U->BoostWhat == What && U->BoostX > 1.0) Out.push_back({U->BoostX, U->BoostReach, U->Id});
+	}
+	std::stable_sort(Out.begin(), Out.end(), [](const FBoost& A, const FBoost& B) { return A.X > B.X; });
+	return Out;
 }
 
 std::vector<std::pair<std::string, std::string>> FOwned::Taps(const FCatalogue& C) const

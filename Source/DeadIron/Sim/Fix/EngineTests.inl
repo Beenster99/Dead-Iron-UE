@@ -213,7 +213,16 @@ DeadIronSim::FFaultNoise FaultNoises(const DeadIronSim::VehicleSpec& Spec, const
 	N.Slip = BeltGiveMm(T) < 0 ? 0.0 : On("fanBelt", "slack");
 	N.Hiss = On("intakeHose", "split");
 	for (int c = 0; c < std::max(1, Spec.Engine.Cylinders); c++)
+	{
 		N.Puff = std::max(N.Puff, On("cylinderHead", ("valve" + std::to_string(c)).c_str()));
+		// (The soundscape's hints, Sim/TruckSound/FaultLayers.h.)
+		N.Nail = std::max(N.Nail, On(DeadIronSim::InjectorPlace(c).c_str(), "dribble"));
+		N.Gasket = std::max(N.Gasket, On("cylinderHead", ("gasket" + std::to_string(c)).c_str()));
+		N.Spark = std::max(N.Spark, On(DeadIronSim::LeadPlace(c).c_str(), "bad"));
+	}
+	N.Spark = std::max({N.Spark, On("coil", "weak"), On("condenser", "failed"), On("points", "burnt"), C01(DeadIronSim::CapTracks(T))});
+	N.Lean = On("carburettor", "jet");
+	N.Rich = std::max(On("airFilter", "clogged"), On("carburettor", "float"));
 	return N;
 }
 

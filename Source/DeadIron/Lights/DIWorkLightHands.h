@@ -36,6 +36,11 @@ class AHUD;
 class APlayerController;
 class UCanvas;
 
+namespace DeadIronLights
+{
+enum class EZone;
+}
+
 UCLASS(ClassGroup = (DeadIron))
 class UDIWorkLightHands : public UActorComponent
 {
@@ -72,6 +77,18 @@ public:
 	void ServerPlug(ADIWorkLight* L, int32 Socket, AActor* Gen);
 	UFUNCTION(Server, Reliable)
 	void ServerCoil(ADIWorkLight* L);
+	// A mast light (the tall tripod): its lamps turned and tilted by the mouse while left mouse is held on them
+	// (counts right and up), wound up or down its mast, folded up or stood up again.
+	UFUNCTION(Server, Unreliable)
+	void ServerAim(ADIWorkLight* L, float Dx, float Dy);
+	UFUNCTION(Server, Reliable)
+	void ServerMast(ADIWorkLight* L, int32 Notches);
+	UFUNCTION(Server, Reliable)
+	void ServerPack(ADIWorkLight* L, bool bFold);
+	// What a look from Eye along Dir (meeting L Dist away) is on: its lamps, red switch, clamp knob, column or stand.
+	static DeadIronLights::EZone ZoneOf(const ADIWorkLight* L, const FVector& Eye, const FVector& Dir, float Dist);
+	// How near the look must pass to a plug kept on a light's mast (cm).
+	static constexpr float HungPlugGrab = 11.f;
 	// The light whose plug this player holds (null: none).
 	ADIWorkLight* PlugInHand() const;
 
@@ -113,6 +130,10 @@ private:
 	double GenPressedAt = 0.0;
 	double LastPour = 0.0;
 	TWeakObjectPtr<ADIWorkLight> Aim;
+	// The light whose lamps are being aimed (left mouse held on them).
+	TWeakObjectPtr<ADIWorkLight> Aiming;
+	bool bAiming = false;
+	void StopAiming();
 	bool bBound = false;   // (host: bound to the kit's BusyLetGo)
 	FDICarryPlace Place;
 	FDelegateHandle HudHandle;

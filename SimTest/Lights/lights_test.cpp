@@ -19,14 +19,13 @@ int main()
 	Table T;
 	SIMTEST_CHECK(ReadTable(J, T, &Err), "lights.json reads (every kind in range)");
 	if (!Err.empty()) std::printf("       %s\n", Err.c_str());
-	SIMTEST_CHECK(T.Kinds.size() == 3, "three kinds of light");
+	SIMTEST_CHECK(T.Kinds.size() == 2, "two kinds of light (the wheeled flood went: the tripod does its job; the person, 2026-12-03)");
 	const Kind* Tripod = T.Find("tripod");
-	const Kind* Trolley = T.Find("trolley");
 	const Kind* Under = T.Find("under");
-	SIMTEST_CHECK(Tripod && Trolley && Under, "the tripod, the trolley and the under-vehicle light");
-	if (!Tripod || !Trolley || !Under) return SimTest::Finish("lights_test");
+	SIMTEST_CHECK(Tripod && Under && !T.Find("trolley"), "the tripod and the under-vehicle light");
+	if (!Tripod || !Under) return SimTest::Finish("lights_test");
 	// (An FName can hand a kind back as "Trolley": 0.4.0's trolley never stood.)
-	SIMTEST_CHECK(T.Find("Trolley") == Trolley && T.Find("UNDER") == Under && !T.Find("trolleys"), "a kind is found whatever its case");
+	SIMTEST_CHECK(T.Find("Tripod") == Tripod && T.Find("UNDER") == Under && !T.Find("tripods"), "a kind is found whatever its case");
 
 	SIMTEST_SECTION("60 fps budget");
 	const std::vector<std::string> Over = Budget(T);
@@ -35,16 +34,16 @@ int main()
 	Table Greedy = T;
 	Greedy.Kinds.push_back(*Tripod);
 	Greedy.Kinds.back().Id = "fourth";
-	SIMTEST_CHECK(!Budget(Greedy).empty(), "a fourth shadow-casting light breaks the budget");
+	SIMTEST_CHECK(!Budget(Greedy).empty(), "more shadow-casting lamps break the budget (a tripod has two)");
 	Greedy = T;
 	Greedy.Kinds[0].RadiusCm = 5000;
 	SIMTEST_CHECK(!Budget(Greedy).empty(), "a light reaching 50 m breaks the budget");
 
 	SIMTEST_SECTION("Pushing");
 	const Pose Me{100, 200, 90};
-	const Pose Want = HeldAt(Me, Trolley->HoldCm);
+	const Pose Want = HeldAt(Me, Tripod->HoldCm);
 	SIMTEST_NEAR(Want.X, 100, 1e-6, "held straight ahead (x)");
-	SIMTEST_NEAR(Want.Y, 200 + Trolley->HoldCm, 1e-6, "held straight ahead (y)");
+	SIMTEST_NEAR(Want.Y, 200 + Tripod->HoldCm, 1e-6, "held straight ahead (y)");
 	Pose L{0, 0, -170};
 	for (int i = 0; i < 60; i++) L = Follow(L, Want, 1.0 / 60.0);
 	SIMTEST_NEAR(L.X, Want.X, 1.0, "within 1 cm after a second (x)");
@@ -61,11 +60,37 @@ int main()
 	SIMTEST_NEAR(Tilt(*Tripod, Tripod->TiltStart, -100), Tripod->TiltMin, 1e-9, "kept to its lowest");
 	SIMTEST_NEAR(Tilt(*Tripod, Tripod->TiltStart, 100), Tripod->TiltMax, 1e-9, "kept to its highest");
 	SIMTEST_CHECK(Under->TiltMax >= 90, "the under light can shine straight up");
-	SIMTEST_CHECK(Tripod->Slides() && Trolley->Slides(), "the wheel pushes the stands nearer or further too (every held thing: Docs/Gear.md)");
+	SIMTEST_CHECK(Tripod->Slides(), "the wheel pushes the stands nearer or further too (every held thing: Docs/Gear.md)");
 	SIMTEST_CHECK(Under->Slides(), "the under light slides");
 	SIMTEST_NEAR(Slide(*Under, Under->HoldCm, 2), Under->HoldCm + 2 * SlideStepCm, 1e-9, "two notches slide it 40 cm further");
 	SIMTEST_NEAR(Slide(*Under, Under->HoldCm, 100), Under->SlideMaxCm, 1e-9, "no further than its reach");
 	SIMTEST_CHECK(Under->SlideMaxCm >= 200, "slides 2 m out: past a truck's middle from her side");
+
+	SIMTEST_SECTION("The tall tripod: mast, aim, switch, fold");
+	SIMTEST_CHECK(Tripod->HasMast() && Tripod->bSwitchBox && Tripod->bPacks && Tripod->LampCount() == 2, "the tripod has a mast, a switch box, folds up, and two lamps");
+	SIMTEST_CHECK(!Under->HasMast() && !Under->bPacks && Under->LampCount() == 1, "the under light has none of that");
+	SIMTEST_NEAR(Mast(*Tripod, 0, 1), Tripod->MastStepCm, 1e-9, "a wheel notch on the column raises the lamps a step");
+	SIMTEST_NEAR(Mast(*Tripod, 0, 100), Tripod->MastMaxCm, 1e-9, "no higher than its top");
+	SIMTEST_NEAR(Mast(*Tripod, 0, -100), Tripod->MastMinCm, 1e-9, "no lower than its bottom");
+	SIMTEST_CHECK(Tripod->MastMaxCm - Tripod->MastMinCm >= 60, "the lamps travel 60 cm or more");
+	{
+		Aim A{0, Tripod->TiltStart};
+		A = Drag(*Tripod, A, 100, 0);
+		SIMTEST_NEAR(A.Pan, 100 * Tripod->AimDegPerCount, 1e-9, "the mouse moved right turns the lamps right");
+		SIMTEST_NEAR(A.Tilt, Tripod->TiltStart, 1e-9, "and leaves their tilt");
+		A = Drag(*Tripod, A, 0, 50);
+		SIMTEST_NEAR(A.Tilt, Tripod->TiltStart + 50 * Tripod->AimDegPerCount, 1e-9, "the mouse moved up tilts them up");
+		A = Drag(*Tripod, A, 1e6, -1e6);
+		SIMTEST_CHECK(A.Pan == Tripod->PanMax && A.Tilt == Tripod->TiltMin, "kept to their ranges");
+	}
+	SIMTEST_CHECK(ZoneAt(*Tripod, true, 0, 0, 190) == EZone::Lamps, "a look at the lamps aims them");
+	SIMTEST_CHECK(ZoneAt(*Tripod, false, 4, 30, 112) == EZone::Switch, "a look at the red switch switches it");
+	SIMTEST_CHECK(ZoneAt(*Tripod, false, 30, 4, 136) == EZone::Knob, "a look at the clamp knob folds it");
+	SIMTEST_CHECK(ZoneAt(*Tripod, false, 40, 40, 160) == EZone::Mast, "a look at the column is for the wheel");
+	SIMTEST_CHECK(ZoneAt(*Tripod, false, 90, 90, 30) == EZone::Stand, "a look at its legs picks it up");
+	SIMTEST_CHECK(ZoneAt(*Under, true, 0, 0, 5) == EZone::Lamps && ZoneAt(*Under, false, 0, 0, 100) == EZone::Stand, "a light with no mast has only lamps and stand");
+	SIMTEST_CHECK(Tripod->Hook[2] >= 50, "its plug hangs on the mast, well off the floor");
+	SIMTEST_CHECK(Tripod->OuterCone - Tripod->InnerCone >= 40, "a soft edge to its beams (the person: a diffused arc, not a clear line)");
 
 	SIMTEST_SECTION("Under a truck");
 	SIMTEST_CHECK(FitsUnder(*Under, 30), "the under light goes under 30 cm of clearance");
@@ -74,8 +99,8 @@ int main()
 	SIMTEST_CHECK(!ClickSwitches(*Under, false, true), "the under light, unplugged: a click picks it up");
 	SIMTEST_CHECK(!ClickSwitches(*Under, true, true), "the under light, plugged in: a click still picks it up (E switches it)");
 	SIMTEST_CHECK(!ClickSwitches(*Tripod, false, true), "a tripod's lamp head with no power: a click picks it up");
-	SIMTEST_CHECK(ClickSwitches(*Tripod, true, true), "a tripod's lamp head with power: a click switches it");
-	SIMTEST_CHECK(!ClickSwitches(*Trolley, true, false), "a light's stand: a click picks it up");
+	SIMTEST_CHECK(!ClickSwitches(*Tripod, true, true), "a tripod's lamps never switch it: its red switch does");
+	SIMTEST_CHECK(!ClickSwitches(*Tripod, true, false), "a light's stand: a click picks it up");
 	SIMTEST_CHECK(!FitsUnder(*Under, 12), "but not under 12 cm");
 	SIMTEST_CHECK(!FitsUnder(*Tripod, 300), "the tripod never goes under a truck");
 	// The Ranger's lowest point: her axles' diff housings, taken as half her wheel's radius off the ground
@@ -95,7 +120,7 @@ int main()
 	{
 		const std::vector<Spot>* S = P.Of(Map);
 		const std::string M(Map);
-		SIMTEST_CHECK(S && S->size() == 3, (M + ": three lights stand in its shed").c_str());
+		SIMTEST_CHECK(S && S->size() == 2, (M + ": two lights stand in its shed").c_str());
 		if (!S) continue;
 		int Shadowed = 0;
 		for (const Spot& Sp : *S)
@@ -138,14 +163,14 @@ int main()
 		SIMTEST_CHECK(Run(Pw, G, Field.RatedW + 1, 1.0) == EGenEvent::Overloaded, "and trips past its own");
 		SIMTEST_CHECK(BurnLph(Field, 0) == Field.IdleLph && BurnLph(Field, Field.RatedW) == Field.FullLph, "it burns by its own numbers");
 	}
-	SIMTEST_CHECK(Tripod->Watts + Trolley->Watts + Under->Watts <= Pw.RatedW, "the generator runs all three lights");
+	SIMTEST_CHECK(Tripod->Watts + Under->Watts <= Pw.RatedW, "the generator runs both lights");
 	SIMTEST_CHECK(Pw.Outlets >= 3, "with an outlet for each");
 	SIMTEST_NEAR(BurnLph(Pw, 0), Pw.IdleLph, 1e-9, "idling burns the idle rate");
 	SIMTEST_NEAR(BurnLph(Pw, Pw.RatedW * 4), Pw.FullLph, 1e-9, "never more than the full rate");
 	SIMTEST_CHECK(BurnLph(Pw, 175) > BurnLph(Pw, 0), "more for more load");
 	{
-		const double Hours = Pw.TankL / BurnLph(Pw, Tripod->Watts + Trolley->Watts + Under->Watts);
-		std::printf("       a full tank runs all three lights %.1f hours\n", Hours);
+		const double Hours = Pw.TankL / BurnLph(Pw, Tripod->Watts + Under->Watts + 100.0);
+		std::printf("       a full tank runs both lights and 100 W more %.1f hours\n", Hours);
 		SIMTEST_CHECK(Hours >= 6.0 && Hours <= 30.0, "a full tank sees a night's work through, but not a week's");
 	}
 	{
@@ -181,7 +206,7 @@ int main()
 		Gens[0] = Generator{6000, 0, 0, true, 3};
 		std::vector<Lamp> Ls(5);
 		Ls[0] = Lamp{500, 0, 0, Tripod->Watts, true, Plug{EPlugAt::Wall, 0}};
-		Ls[1] = Lamp{5000, 0, 0, Trolley->Watts, true, Plug{EPlugAt::Generator, 0}};
+		Ls[1] = Lamp{5000, 0, 0, Tripod->Watts, true, Plug{EPlugAt::Generator, 0}};
 		Ls[2] = Lamp{1000, 1000, 0, Under->Watts, true, Plug{EPlugAt::Coiled, -1}};
 		Ls[3] = Lamp{200, 0, 0, Under->Watts, false, Plug{EPlugAt::Hand, -1}};
 		Ls[4] = Lamp{5500, 0, 0, Under->Watts, false, Plug{EPlugAt::Generator, 0}};
@@ -191,7 +216,7 @@ int main()
 		SIMTEST_CHECK(!F[2].bPowered && !F[2].bPulledOut, "its plug coiled at its foot: no power");
 		SIMTEST_CHECK(!F[3].bPowered, "its plug in someone's hand: no power");
 		std::vector<double> Ld = Loads(Ls, F, Gens.size());
-		SIMTEST_NEAR(Ld[0], Trolley->Watts, 1e-9, "the generator powers only the lights switched on in it");
+		SIMTEST_NEAR(Ld[0], Tripod->Watts, 1e-9, "the generator powers only the lights switched on in it");
 		SIMTEST_CHECK(Plugged(F, Gens.size())[0] == 2, "two plugs in its outlets");
 		Gens[0].bRunning = false;
 		F = Feed(Pw, Ls, Sockets, Gens);

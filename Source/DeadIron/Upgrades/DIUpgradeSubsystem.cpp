@@ -11,12 +11,16 @@
 #include "Game/DICharacter.h"
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
+#include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Sim/Kit/Items.h"
 #include "Map/DIEstate.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/DIShedLights.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Sim/Front/FrontRules.h"
 #include "Sim/Map/EstateGround.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
@@ -53,6 +57,8 @@ FString ModelOf(const AActor* A)
 	return FString();
 }
 } // namespace
+
+const FName UDIUpgradeSubsystem::YardSwitchTag(TEXT("DIYardSwitch"));
 
 UDIUpgradeSubsystem* UDIUpgradeSubsystem::Get(const UObject* WorldContext)
 {
@@ -140,6 +146,7 @@ void UDIUpgradeSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 void UDIUpgradeSubsystem::Deinitialize()
 {
 	Lights.Reset();
+	Clocks.Reset();
 	Super::Deinitialize();
 }
 
@@ -286,6 +293,7 @@ void UDIUpgradeSubsystem::Apply()
 			const UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(A->GetRootComponent());
 			A->SetActorEnableCollision(bShow || (Root && Root->IsSimulatingPhysics()));
 			if (bShow && U && U->bHasLight) LightUp(KV.Key, A, *U);
+			if (bShow && U && U->Use == "clock") MakeClockHands(A);
 		}
 	}
 	// What stands in an upgrade's place until it is bought (the pit's cover plates, the boards over the
@@ -300,8 +308,7 @@ void UDIUpgradeSubsystem::Apply()
 				A->SetActorEnableCollision(bShow);
 			}
 	}
-	for (FLit& L : Lights)
-		if (ULightComponent* C = L.Light.Get()) C->SetVisibility(Owns(L.Upgrade) && (!L.bSwitched || bSwitchOn));
+	ShowLights();
 	if (IsHost()) MakeTaps();
 	OnChanged.Broadcast();
 }
@@ -376,6 +383,125 @@ void UDIUpgradeSubsystem::LightUp(const FString& Id, AActor* A, const DeadIronUp
 	// Shadows only from the floodlights (60 fps: the shed's own six lamps already cast them).
 	L->SetCastShadows(D.Lumens > 6000);
 	Lights.Add({L, Id, D.bSwitched, D.bFlicker, float(D.Lumens)});
+	Lights.Last().bYard = D.Switch == "yard";
+}
+
+void UDIUpgradeSubsystem::ShowLights()
+{
+	for (FLit& L : Lights)
+	{
+		ULightComponent* C = L.Light.Get();
+		if (!C || !C->GetOwner()) continue;
+		const bool bOn = Owns(L.Upgrade) && (L.bYard ? bYardOn : (!L.bSwitched || bSwitchOn));
+		C->SetVisibility(bOn);
+		// Its tubes or its face glow while it is lit (the slot the shed's own pendants' bulbs use): 0.11.0's
+		// tubes hung there dark ("turn them on", the person, 2026-12-03).
+		TArray<UStaticMeshComponent*> Meshes;
+		C->GetOwner()->GetComponents<UStaticMeshComponent>(Meshes);
+		for (UStaticMeshComponent* M : Meshes)
+		{
+			const int32 Slot = M->GetMaterialIndex(ADIShedLights::LensSlot);
+			if (Slot == INDEX_NONE) continue;
+			if (UMaterialInstanceDynamic* Mid = M->CreateDynamicMaterialInstance(Slot))
+				Mid->SetScalarParameterValue(TEXT("Glow"), bOn ? ADIShedLights::LensGlowOn : ADIShedLights::LensGlowOff);
+		}
+	}
+}
+
+AActor* UDIUpgradeSubsystem::YardSwitch()
+{
+	for (const DeadIronUpgrades::FUpgrade& U : Catalogue().All())
+	{
+		if (!U.bHasLight || U.Light.Switch != "yard" || !Owns(S(U.Id))) continue;
+		for (AActor* A : PropsOf(S(U.Id)))
+			if (A->ActorHasTag(YardSwitchTag)) return A;
+	}
+	return nullptr;
+}
+
+void UDIUpgradeSubsystem::HostFlipYardLights()
+{
+	if (!IsHost()) return;
+	if (ADIUpgradeState* St = ADIUpgradeState::Find(this))
+	{
+		St->HostSetYardLights(!St->YardLightsOn());
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: the yard floodlights %s"), St->YardLightsOn() ? TEXT("on") : TEXT("off"));
+	}
+}
+
+FString UDIUpgradeSubsystem::ClockText() const
+{
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	if (!Wx) return TEXT("--:--");
+	const DeadIronSim::FEstateCalendar& Cal = DeadIronSim::EstateCalendar();
+	const DeadIronSim::FEstateClock Now = Wx->GetClock();
+	return S(DeadIronFront::DateText(Now.Year(Cal), Now.DayOfYear(Cal))) + TEXT(", ") + S(DeadIronFront::ClockText(Wx->ClockHour()));
+}
+
+void UDIUpgradeSubsystem::MakeClockHands(AActor* A)
+{
+	for (const FClockHands& H : Clocks)
+		if (H.On.Get() == A) return;
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (!A || !Cube || !A->GetRootComponent()) return;
+	FClockHands H;
+	H.On = A;
+	// Its dial: the middle of its case, and the way it stands out from the wall it hangs on (its origin is
+	// on the wall, at the foot of its back).
+	FVector Half;
+	A->GetActorBounds(true, H.Mid, Half);
+	FVector Out = H.Mid - A->GetActorLocation();
+	Out.Z = 0.0;
+	H.Out = Out.Size() > 0.5 ? Out.GetSafeNormal() : A->GetActorForwardVector().GetSafeNormal2D();
+	H.Mid += H.Out * (FMath::Abs(Half.X * H.Out.X) + FMath::Abs(Half.Y * H.Out.Y) + 0.3);
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	auto Hand = [&](const TCHAR* Name) {
+		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(A, Name);
+		M->SetStaticMesh(Cube);
+		M->SetMobility(EComponentMobility::Movable);
+		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		M->SetCastShadow(false);
+		M->SetupAttachment(A->GetRootComponent());
+		M->RegisterComponent();
+		A->AddInstanceComponent(M);
+		if (UMaterialInstanceDynamic* Mid = Base ? UMaterialInstanceDynamic::Create(Base, M) : nullptr)
+		{
+			Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.01f, 0.01f, 0.012f));
+			M->SetMaterial(0, Mid);
+		}
+		return M;
+	};
+	H.Hour = Hand(TEXT("ClockHourHand"));
+	H.Minute = Hand(TEXT("ClockMinuteHand"));
+	Clocks.Add(H);
+	HandsTurnedAt = -10.0;
+}
+
+void UDIUpgradeSubsystem::TurnClockHands()
+{
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	const double Hours = Wx ? Wx->ClockHour() : 10.0;
+	for (int32 i = Clocks.Num() - 1; i >= 0; --i)
+	{
+		const FClockHands& H = Clocks[i];
+		if (!H.On.IsValid())
+		{
+			Clocks.RemoveAt(i);
+			continue;
+		}
+		// Seen from in front: 12 is up, 3 to the viewer's right (the viewer looks along -Out).
+		const FVector Right = FVector::CrossProduct(FVector::UpVector, -H.Out);
+		auto Turn = [&](UStaticMeshComponent* M, double Turns, double LenCm, double WideCm, double OutCm) {
+			if (!M) return;
+			const double A = Turns * 2.0 * PI;
+			const FVector Dir = FVector::UpVector * FMath::Cos(A) + Right * FMath::Sin(A);
+			// (The cube is a metre: its x through the dial, its z along the hand, pivoted 2 cm from its tail.)
+			M->SetWorldLocationAndRotation(H.Mid + H.Out * OutCm + Dir * (LenCm * 0.5 - 2.0), FRotationMatrix::MakeFromXZ(H.Out, Dir).Rotator());
+			M->SetWorldScale3D(FVector(0.004, WideCm / 100.0, LenCm / 100.0));
+		};
+		Turn(H.Hour.Get(), FMath::Fmod(Hours, 12.0) / 12.0, 12.0, 1.8, 0.3);
+		Turn(H.Minute.Get(), FMath::Frac(Hours), 18.0, 1.0, 0.8);
+	}
 }
 
 void UDIUpgradeSubsystem::MakeTaps()
@@ -407,6 +533,7 @@ void UDIUpgradeSubsystem::MakeTaps()
 			FVector Mid, Half;
 			L[0]->GetActorBounds(true, Mid, Half);
 			T.At = Mid + FVector(0, 0, Half.Z + 25.0);
+			T.Drop = 25.f;
 			T.Rot = FRotator(0.f, L[0]->GetActorRotation().Yaw, 0.f);
 		}
 		for (const FTap& O : Old)
@@ -424,15 +551,31 @@ void UDIUpgradeSubsystem::TickTaps(float Dt)
 	UWorld* W = GetWorld();
 	for (FTap& T : TapList)
 	{
+		// One of each is the upgrade's (the person, 2026-12-03: "When you click on an object to move it about the game
+		// creates a new booster pack", "Tree straps randomly spawn in": 0.11.0 laid another whenever the first was more
+		// than 1.5 m from its spot). Another is laid only when there is none of its kind left anywhere: lying, in
+		// someone's hands or pack, fitted or riding on a truck. A can brought back to its spot is filled again there.
 		bool bThere = false;
-		for (TActorIterator<ADIKitItem> It(W); It && !bThere; ++It)
-			bThere = It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0;
+		for (TActorIterator<ADIKitItem> It(W); It; ++It)
+		{
+			if (It->Kind() != T.Kind) continue;
+			bThere = true;
+			const DeadIronKit::ItemKind* Info = It->Info();
+			if (Info && Info->Capacity > 0 && !It->Holder() && !It->FittedTo() && It->Amount() < float(Info->Capacity) - 0.01f
+				&& FVector::Dist(It->GetActorLocation(), T.At) < 150.0)
+				It->HostSetAmount(float(Info->Capacity));
+		}
+		for (TActorIterator<ADICharacter> It(W); It && !bThere; ++It)
+			if (const UDIKitComponent* Kit = UDIKitComponent::Of(*It)) bThere = Kit->HasPackedOrCarried(T.Kind);
 		if (bThere) { T.Missing = 0.0; continue; }
 		// The first time at once; after that, 5 s after it was taken away.
 		T.Missing += Step;
 		if (T.bPlaced && T.Missing < 5.0) continue;
-		if (ADIKitItem::SpawnKind(W, T.Kind, FTransform(T.Rot, T.At)))
+		if (ADIKitItem* Laid = ADIKitItem::SpawnKind(W, T.Kind, FTransform(T.Rot, T.At)))
 		{
+			// Stood on its spot, at rest (the person, 2026-12-03: the booster pack and new batteries weren't on their
+			// spots: let fall from 40 cm they rolled off).
+			Laid->HostStandAt(T.At - FVector(0.0, 0.0, T.Drop), float(T.Rot.Yaw));
 			T.bPlaced = true;
 			T.Missing = 0.0;
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: laid a %s to hand (%s)"), *T.Kind.ToString(), *T.Upgrade);
@@ -444,20 +587,22 @@ float UDIUpgradeSubsystem::Boost(const UObject* WorldContext, const FString& Wha
 {
 	UDIUpgradeSubsystem* Sub = Get(WorldContext);
 	if (!Sub) return 1.f;
-	double Reach = 0.0;
-	std::string By;
-	const double X = Sub->Mine.Boost(Catalogue(), U8(What), &Reach, &By);
-	if (X <= 1.0) return 1.f;
-	for (AActor* A : Sub->PropsOf(S(By)))
-		if (FVector::Dist(A->GetActorLocation(), At) <= Reach) return float(X);
+	// The best owned upgrade boosting it whose props are within its reach (not just the best one owned:
+	// 0.11.0's impact wrench, on the east wall, took the tool board's x2 away from the bench in the west).
+	for (const DeadIronUpgrades::FOwned::FBoost& B : Sub->Mine.Boosts(Catalogue(), U8(What)))
+		for (AActor* A : Sub->PropsOf(S(B.By)))
+			if (FVector::Dist(A->GetActorLocation(), At) <= B.Reach) return float(B.X);
 	return 1.f;
 }
 
 bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 {
-	const DeadIronUpgrades::FUpgrade* U = Catalogue().Find(U8(Id));
-	if (!IsHost() || !U || !Owns(Id) || !By) return false;
-	TArray<AActor*> L = PropsOf(Id);
+	// ("<id>:<what>": the wall clock's "day".)
+	FString Base = Id, Arg;
+	Id.Split(TEXT(":"), &Base, &Arg);
+	const DeadIronUpgrades::FUpgrade* U = Catalogue().Find(U8(Base));
+	if (!IsHost() || !U || !Owns(Base) || !By) return false;
+	TArray<AActor*> L = PropsOf(Base);
 	bool bNear = false;
 	for (AActor* A : L) bNear = bNear || FVector::Dist(A->GetActorLocation(), By->GetActorLocation()) < 600.0;
 	if (!bNear) return false;
@@ -486,11 +631,33 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 		                 : TEXT("Lay a dirty part by the parts washer to wash it.");
 		return Washed > 0;
 	}
-	if (U->Use == "morning")
+	if (U->Use == "clock")
 	{
-		TArray<FVector> At;
-		for (AActor* A : L) At.Add(A->GetActorLocation());
-		return HostWaitForMorning(this, At, Say);
+		// The wall clock (the person, 2026-12-03: "a wall mounted clock which any player can interact with to
+		// change the date time"): on to the next whole hour (the weather runs on through it), or on a day at
+		// the same hour (the weather as it is: only the calendar moves).
+		if (!Wx)
+		{
+			Say = TEXT("The clock has stopped: there's no time here.");
+			return false;
+		}
+		const double Was = Wx->ClockHour();
+		if (Arg == TEXT("day"))
+		{
+			const DeadIronSim::FEstateCalendar& Cal = DeadIronSim::EstateCalendar();
+			int32 Year = Wx->GetClock().Year(Cal), Day = Wx->GetClock().DayOfYear(Cal) + 1;
+			if (Day > (DeadIronFront::IsLeap(Year) ? 366 : 365))
+			{
+				Day = 1;
+				++Year;
+			}
+			Wx->SetDateTime(Year, Day, Was);
+		}
+		else Wx->SetClockHour(FMath::Fmod(FMath::FloorToDouble(Was + 1e-6) + 1.0, 24.0));
+		HandsTurnedAt = -10.0;
+		Say = TEXT("The clock goes on: ") + ClockText() + TEXT(".");
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: the wall clock put on %s from %.2f: %s"), Arg == TEXT("day") ? TEXT("a day") : TEXT("an hour"), Was, *ClockText());
+		return true;
 	}
 	return false;
 }
@@ -539,14 +706,21 @@ void UDIUpgradeSubsystem::Tick(float DeltaTime)
 		if (PropCount() != Before) Apply();
 	}
 	FirmGround();
-	// The shed's switch: the lights that are on it follow it.
+	// The shed's switch and the yard lights' own: the lights that are on each follow it.
 	const ADIShedLights* Sw = ADIShedLights::Find(this);
-	const bool bOn = !Sw || Sw->IsOn();
-	if (bOn != bSwitchOn)
+	const ADIUpgradeState* St = ADIUpgradeState::Find(this);
+	const bool bOn = !Sw || Sw->IsOn(), bYard = !St || St->YardLightsOn();
+	if (bOn != bSwitchOn || bYard != bYardOn)
 	{
 		bSwitchOn = bOn;
-		for (FLit& L : Lights)
-			if (ULightComponent* C = L.Light.Get()) C->SetVisibility(Owns(L.Upgrade) && (!L.bSwitched || bSwitchOn));
+		bYardOn = bYard;
+		ShowLights();
+	}
+	// The wall clock's hands, twice a second.
+	if (Clocks.Num() > 0 && Clock - HandsTurnedAt > 0.5)
+	{
+		HandsTurnedAt = Clock;
+		TurnClockHands();
 	}
 	// A fire's flicker.
 	for (FLit& L : Lights)

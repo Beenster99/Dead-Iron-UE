@@ -52,11 +52,15 @@ WHY = {
     "screenFrame": ROOF_WORDS + " Back at the original height.",
     "fixtures": ROOF_WORDS + " Lowered with the roof; the six loose bars that hung in the air over the roof taken off (the person: nothing should hang in the air).",
     "fixed": ROOF_WORDS + " Dead Iron's flat seats replaced by modelled seats, the cushion 6 cm lower (0.98 m), so the player sits under the roof.",
+    "engine": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing).",
+    "engineDiesel": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing).",
     "shell": ROOF_WORDS + " The front seat boxes 6 cm lower (0.88 m) under the new seats.",
 }
 
 # Rebuilt at the old size, but the new detail (rivet heads, rolled edges, rims, hinges) changes the outline by a
 # few square centimetres.
+from scout_adds import BODY_ADDS, BODY_GROWS  # noqa: E402
+
 DETAIL = {
     "bumper": "Rebuilt from flat plate with chamfered ends: 2 cm² less from the top.",
     "innerWingL": "Rebuilt with folded return flanges at the front and back: 4 cm² more from the side.",
@@ -67,6 +71,24 @@ DETAIL = {
     "scuttle": "Rebuilt with louvred vents and a rain lip: a few cm² different from the side.",
     "wingL": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm² more from the side.",
     "wingR": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm² more from the side and 2 cm² from the front.",
+    "damper0": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
+    "damper1": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
+    "damper2": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
+    "damper3": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm² more from the front.",
+}
+
+
+# Upgrades rebuilt in Blender with the shared kit (blender/scout.py build_upgrades, kit_upgrades.py): made there
+# (on the new roof where they stand on it), not moved here; their extra surface tags and why their box changed.
+DETAIL_WORDS = ("The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable "
+                "difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar "
+                "for strapping onto, winch with rolled up cable, chrome edges, headlight lenses).")
+BLENDER_UPGRADES = {
+    "upg_roofRack": ["raw_steel", "rubber"],
+    "upg_roofLampBar": ["chrome", "rubber"],
+    "upg_winchElectric": [], "upg_winchUprated": [], "upg_cableLong": [], "upg_ropeSynthetic": [],
+    "upg_capstan": [], "upg_spotLamps": ["chrome"], "upg_floodLamps": ["chrome"], "upg_workLamps": ["chrome"],
+    "upg_rearWinch": [], "upg_oilCooler": [], "upg_rollCage": ["raw_steel"], "upg_bullbar": [],
 }
 
 
@@ -75,12 +97,7 @@ DETAIL = {
 # next round's. Each must come off this list as its part is rebuilt (Docs/ScoutRebuild.md "Round 2").
 ROUND2 = ("Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too "
           "(the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md.")
-FLOATING = [
-    {"parts": ["bumper", "fixed", "fixtures", "upg_bullbar", "upg_spotLamps"], "why": "The front of the chassis (fixed's dumb irons) with the bumper bolted to it does not meet the rest of the frame. " + ROUND2},
-    {"parts": ["wheel1", "wheel3", "damper1", "damper2", "damper3", "oilPump", "reliefValve", "distributor"], "why": "Running gear and engine pieces. " + ROUND2},
-    {"parts": ["upg_cableLong", "upg_ropeSynthetic", "upg_winchElectric", "upg_winchUprated", "upg_capstan", "upg_oilCooler",
-               "upg_floodLamps", "upg_workLamps", "upg_rearWinch", "upg_rollCage"], "why": "Upgrades with no bracket to the truck. " + ROUND2},
-]
+FLOATING = []                 # nothing on the Scout hangs in the air
 
 
 def read_glb(path):
@@ -139,6 +156,11 @@ def make():
         if not p.get("upgrade") and not pid.startswith("upg_"):
             continue
         path = os.path.join(OLD, p["file"])
+        if pid in BLENDER_UPGRADES:
+            allow.append({"part": pid, "fields": ["bounds", "outline"],
+                          "why": DETAIL_WORDS + " Rebuilt with the shared kit, standing on what it bolts to" +
+                          (" (and down on the new roof)." if lo >= ON_ROOF else ".")})
+            continue
         if lo >= ON_ROOF:
             down = round(lo - ROOF_TOP, 4)
             roof_drop = down if roof_drop is None else min(roof_drop, down)
@@ -158,7 +180,19 @@ def make():
     pts["source"] = "Tools/vehicles/rebuild/scout_roof.py, from Data/Vehicles/scout/points.json (Tools/vehicle_upgrades/upgrades.py)"
     out["points.json"] = (json.dumps(pts, indent=1) + "\n").encode()
     allow.append({"part": "_truck", "fields": ["points", "outline"], "why": ROOF_WORDS + " The roof's fitting point is on the new roof's top."})
-    out["changes.json"] = (json.dumps({"kind": "scout", "allow": allow, "floating": FLOATING}, indent=1) + "\n").encode()
+    adds = [{"part": pid, "tag": t, "why": DETAIL_WORDS} for pid, ts in list(BLENDER_UPGRADES.items()) + list(BODY_ADDS.items()) for t in ts]
+    allow += [{"part": pid, "fields": ["bounds", "outline"], "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."} for pid in BODY_GROWS]
+    # Parts carried over with their old mesh refined (blender/kit_refine.py): round pieces turned truly round,
+    # plates chamfered. Their boxes and outlines move by millimetres.
+    named = {e["part"] for e in allow}
+    for p in v["parts"]:
+        f = p.get("file")
+        new = os.path.join(NEW, f) if f else None
+        if f and p["id"] not in named and "parts/%s.glb" % p["id"] not in out and os.path.exists(new) \
+                and open(new, "rb").read() != open(os.path.join(OLD, f), "rb").read():
+            allow.append({"part": p["id"], "fields": ["bounds", "outline"],
+                          "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."})
+    out["changes.json"] = (json.dumps({"kind": "scout", "allow": allow, "addSurfaces": adds, "floating": FLOATING}, indent=1) + "\n").encode()
     return out
 
 

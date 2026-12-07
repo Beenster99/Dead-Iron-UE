@@ -205,7 +205,7 @@ void UDIHoistHands::Local(float Dt)
 		Lines.Add(bCrane ? FString::Printf(TEXT("%s: put the crane's controls back in their rest (her legs come up)"), *FDIPrompts::Key(EDIKey::Work))
 						 : FString::Printf(TEXT("%s: hang the remote back in its cradle"), *FDIPrompts::Key(EDIKey::Work)));
 	// (The wheel works the hook, so the remote goes down at a fixed reach.)
-	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s or %s: put the remote down at the square"), *FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Drop)));
+	else if (!bCan) Lines.Add(FString::Printf(TEXT("%s: put the remote down at the square"), *FDIPrompts::Key(EDIKey::Work)));
 	// (Left mouse works the hook here, so only the drop key puts the remote down: one meaning a button.)
 	else Lines.Add(FString::Printf(TEXT("%s: put the remote down at the square"), *FDIPrompts::Key(EDIKey::Drop)));
 	Prompt = FString::Join(Lines, TEXT("\n"));

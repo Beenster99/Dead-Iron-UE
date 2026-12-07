@@ -87,6 +87,30 @@ std::vector<JackPlace> JackPlaces(const VehicleSpec& S, const TruckKit& K)
 				Out.push_back(J);
 			}
 		}
+		// Her crossmembers (the person, 2026-12-03: "under the engine ... and the specific jack points on the chassis
+		// behind the axles"): the middle of her chassis ahead of her front axle, under her engine's front, and behind
+		// her back axle. Each takes that end's two wheels up. (Added last: the places before keep their numbers.)
+		unsigned FrontPair = 0, BackPair = 0;
+		for (int i = 0; i < N; i++)
+		{
+			const double Z = K.Mounts[size_t(i)].P.z + K.Com.z;
+			if (std::fabs(Z - FrontZ) < 0.05) FrontPair |= 1u << unsigned(i);
+			if (std::fabs(Z - BackZ) < 0.05) BackPair |= 1u << unsigned(i);
+		}
+		const double Out2 = S.Wheel.Radius * 0.6 + 0.2;
+		const struct { const char* Name; double Z, Dir; unsigned Lifts; } Cross[2] = {
+			{"her front crossmember, under her engine", FrontZ - Out2, 1.0, FrontPair},
+			{"her back crossmember, behind her back axle", BackZ + Out2, -1.0, BackPair}};
+		for (const auto& C : Cross)
+		{
+			JackPlace J;
+			J.Name = C.Name;
+			J.P = V3(0, Rail, C.Z) - K.Com;
+			J.Lifts = C.Lifts;
+			// (Slid in from her end, along her: its handle out past her bumper.)
+			J.Along = V3(0, 0, C.Dir);
+			Out.push_back(J);
+		}
 	}
 	return Out;
 }

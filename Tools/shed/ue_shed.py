@@ -874,7 +874,7 @@ def build_shell(name, shed, world, ayaw, ground_z, skins, blocks=None, folder="S
 
 PAINT_YELLOW = (0.80, 0.55, 0.04)   # (linear) traffic yellow, a little dulled by the floor's grime
 HATCH_PERIOD = 20.0                 # cm: a yellow and a black stripe
-PAINT_DEPTH = 2.0                   # cm the decal reaches above and below the floor (bays.PAINT_DEPTH)
+PAINT_DEPTH = 1.0                   # cm the decal reaches above and below the floor (bays.PAINT_DEPTH)
 # The paint's colour, worn by the floor's own scan, and for the pit's edge yellow and black stripes at 45
 # degrees to the shed's walls, all from the floor's world position (so nothing stretches whatever a decal's
 # size). Yaw is the shed's yaw on its map. RGB the colour, A how much paint is left.

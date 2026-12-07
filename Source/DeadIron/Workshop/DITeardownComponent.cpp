@@ -13,6 +13,8 @@
 #include "Condition/DIConditionSubsystem.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DISoundReach.h"
 #include "EngineUtils.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Gear/Gear.h"
@@ -566,6 +568,17 @@ FString UDITeardownComponent::HostTurnBolt(FName Part, int32 Bolt, bool bOut, De
 	return FString();
 }
 
+bool UDITeardownComponent::HostCrackedFree(FName Part, int32 Bolt)
+{
+	bool bAgain = false;
+	HostUndoneOnce.Add(FString::Printf(TEXT("%s#%d"), *Part.ToString(), Bolt), &bAgain);
+	if (bAgain) return false;
+	// (Rust 0.2 and under: they come undone quietly; most of a badly rusted part's crack.)
+	const DeadIronWorkshop::PartFinish* F = HostFinish.Find(Part);
+	const double Chance = FMath::Clamp(((F ? F->Rust : 0.0) - 0.2) / 0.5, 0.0, 0.85);
+	return FMath::FRand() < Chance;
+}
+
 FString UDITeardownComponent::HostTighten(FName Part, int32 Bolt, double Nm)
 {
 	if (!bStarted) return TEXT("Not ready");
@@ -803,9 +816,28 @@ FString UDITeardownComponent::HostSetOpen(FName Part, bool bOpen)
 	if (!P || !P->bHinged) return TEXT("That doesn't open");
 	if (Rules.IsGone(P->Id)) return TEXT("It's off");
 	if (P->bCab && Rules.bCabUp) return Why(ERefusal::CabTipped, {}, Kind(), Rules);
+	const bool bWas = Rules.IsOpen(Std(Part));
 	Rules.SetOpen(Std(Part), bOpen);
 	HostPublish(false);
+	if (bWas != bOpen) MulticastSwung(Part, bOpen);
 	return FString();
+}
+
+void UDITeardownComponent::MulticastSwung_Implementation(FName Part, bool bOpen)
+{
+	if (GetNetMode() == NM_DedicatedServer) return;
+	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
+	const DeadIronWorkshop::Place* P = R ? R->Find(Std(Part)) : nullptr;
+	const UStaticMeshComponent* C = MeshOf(Part);
+	if (!P || !C) return;
+	// A cab door has its latch and slam; a bonnet or a lid its catch, its creak up and its clang down.
+	const bool bDoor = P->Drawn == DeadIronWorkshop::EDrawn::Door;
+	const FString Name = bDoor ? FString::Printf(TEXT("cab_door_%s_%d"), bOpen ? TEXT("open") : TEXT("shut"), FMath::RandRange(0, 1))
+							   : (bOpen ? FString(TEXT("bonnet_open_0")) : FString::Printf(TEXT("bonnet_shut_%d"), FMath::RandRange(0, 1)));
+	// (Shutting carries as far as a tool's knock; opening is a hand's sound.)
+	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
+		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bOpen ? DeadIronSim::EReach::Hand : DeadIronSim::EReach::Tool, bOpen ? 0.7f : 0.8f,
+							 FMath::FRandRange(0.94f, 1.06f));
 }
 
 FString UDITeardownComponent::HostSetCabUp(bool bUp)
@@ -1535,7 +1567,14 @@ void UDITeardownComponent::ShowJacks()
 		// The floor under her there.
 		float Floor = float(At.Z) - 60.f;
 		FHitResult Hit;
+		// (The floor itself: not an axle stand, a creeper or a drain tub under her there. 0.11.0 stood the jack on a
+		// stand's head, up in the air at her sill: the person, 2026-12-03, "the jack should place on the floor".)
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIJackFloor), false, T);
+		if (const UDIGearSubsystem* Gear = UDIGearSubsystem::Get(this))
+			for (AActor* G : Gear->All())
+				if (G) Q.AddIgnoredActor(G);
+		if (W)
+			for (TActorIterator<ADIKitItem> It(W); It; ++It) Q.AddIgnoredActor(*It);
 		if (W && W->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 20), At - FVector(0, 0, 300), ECC_Visibility, Q)) Floor = float(Hit.ImpactPoint.Z);
 		// The ram's top: under an axle end, where the sim's prop stands (the axle's underside at full droop,
 		// from the floor, and the lift); under her frame, the point itself (it is set just touching).

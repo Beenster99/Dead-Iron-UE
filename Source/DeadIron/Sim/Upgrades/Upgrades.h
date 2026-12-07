@@ -28,6 +28,7 @@ struct FLight
 	double Offset[3] = {0, 0, 0};   // cm in the prop's own frame (x right, y front, z up)
 	double Colour[3] = {1, 1, 1};
 	bool bSwitched = true;   // on the shed's light switch
+	std::string Switch;      // "yard": on the yard lights' own switch instead (the floodlights)
 	bool bFlicker = false;   // a fire's
 };
 
@@ -40,7 +41,7 @@ struct FUpgrade
 	std::vector<std::string> Taps;       // kit kinds always to hand by its props (Data/Kit/items.json)
 	std::string BoostWhat;               // "jack", "tyrePump"...
 	double BoostX = 1.0, BoostReach = 0.0;   // the rate's multiple within BoostReach cm of its props
-	std::string Use;                     // "morning", "forecast", "wash": what Interact at its props does
+	std::string Use;                     // "clock", "forecast", "wash": what Interact at its props does
 	bool bHolds = false;                 // its props are shelves (tagged DIShelf, DIShopShelf): parts and deliveries go on them
 	bool bFirm = false;                  // its props are firm ground (tagged DIFirmGround): no ruts, no bog (Map/DIEstate)
 	std::string Unlocks;                 // another area's thing it opens up once bought: "pit", "hoist", "rooms"
@@ -88,6 +89,14 @@ public:
 	// The best multiple the owned upgrades give a rate (1 when none boosts it), and the reach (cm) it
 	// holds within (the Unreal side checks the distance to that upgrade's props).
 	double Boost(const FCatalogue& C, const std::string& What, double* Reach = nullptr, std::string* By = nullptr) const;
+	// Every owned upgrade that boosts What, best first: the game takes the first whose props are in its
+	// reach, so a far-off impact wrench doesn't take away the tool board's own x2 at the bench.
+	struct FBoost
+	{
+		double X = 1.0, Reach = 0.0;
+		std::string By;
+	};
+	std::vector<FBoost> Boosts(const FCatalogue& C, const std::string& What) const;
 	// Every kit kind the owned upgrades keep to hand, with the upgrade that keeps it.
 	std::vector<std::pair<std::string, std::string>> Taps(const FCatalogue& C) const;
 

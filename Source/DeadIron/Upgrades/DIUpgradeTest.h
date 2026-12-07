@@ -44,6 +44,12 @@ private:
 	void Pass(const FString& What);
 	void Fail(const FString& What, const FString& Why);
 	void Next() { ++Step; StepAt = Age; }
+	// The battery charger's step (after laid-again): its phase, when that began, and the pair it charges.
+	int32 ChargerPhase = 0;
+	double ChargerAt = 0.0;
+	TWeakObjectPtr<class ADIKitItem> ChargerPair;
+	// True once it has passed (or failed).
+	bool ChargerStep();
 	void Quit();
 	void TickHost();
 	void TickGuest();

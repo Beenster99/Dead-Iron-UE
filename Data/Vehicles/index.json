@@ -83,8 +83,8 @@
    "name": "Cromarty Sixty: drawbar low trailer",
    "manifest": "sixty/vehicle.json",
    "assembled": "sixty/sixty_assembled.glb",
-   "parts": 15,
-   "triangles": 8368,
+   "parts": 18,
+   "triangles": 263504,
    "zFighting": {
     "found": 293,
     "foundArea": 0.10729,
@@ -181,6 +181,13 @@
    "paintable": false,
    "metallic": 1,
    "roughness": 0.4
+  },
+  "chrome": {
+   "tag": "chrome",
+   "finish": "chrome",
+   "paintable": false,
+   "metallic": 1,
+   "roughness": 0.12
   },
   "rubber": {
    "tag": "rubber",

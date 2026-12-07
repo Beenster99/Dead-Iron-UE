@@ -1,0 +1,511 @@
+{
+ "kind": "ranger",
+ "allow": [
+  {
+   "part": "bonnetL",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): pressed louvre hoods with ducts behind them, in place of Dead Iron's flat louvre boxes"
+  },
+  {
+   "part": "bonnetR",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): pressed louvre hoods with ducts behind them, in place of Dead Iron's flat louvre boxes"
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): folded sheet edges, the front stay's bolt and the side lamp's chrome housing"
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): folded sheet edges, the front stay's bolt and the side lamp's chrome housing"
+  },
+  {
+   "part": "scuttle",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): flap vents propped open on stays and the washer jets"
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): door handle with escutcheon and lock barrel, inside handle, rubber seals"
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): door handle with escutcheon and lock barrel, inside handle, rubber seals"
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel, reflector and rubber seal on the headlamps"
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel, reflector and rubber seal on the headlamps"
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): gripped chequer-plate steps, pleated seats, ribbed mats, tail lamps in chrome housings"
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): small detail (handles, seals, vents, steps, lamps) at the truck's edge"
+  },
+  {
+   "part": "cylinderHead",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): glow-plug bosses cast on the head, so the plugs no longer hang in the air"
+  },
+  {
+   "part": "charging",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the dynamo's mounting lugs to the block"
+  },
+  {
+   "part": "reliefValve",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the relief valve's boss on the block"
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): roof bars raised on clamps and stanchions, with upright tie-down posts"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): lamp bar on clamps standing on the roof sheet, round lamps with chrome rims"
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_winchUprated",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_winchHeavy",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): round lamps with chrome rims standing on the bumper's top"
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): round lamps with chrome rims standing on the bumper's top"
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): bull bar of round tube on plates bolted to the bumper beam (shared kit)"
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_stabiliserLegs",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_spotlightRing",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): chrome trumpets on saddles, on a foot plate bolted to the roof sheet (shared kit)"
+  },
+  {
+   "part": "upg_twinRears",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel on a spacer drum from the inner wheel's hub"
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): hooks from the side chains over the round tyre's shoulder; the old mesh refined"
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a small spacer seats each dash switch, clip and lamp base on the surface behind it, so nothing hangs in the air"
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel rings and reflector bowls on the headlamps"
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome bezel rings and reflector bowls on the headlamps"
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber seal under each headlamp bezel"
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber seal under each headlamp bezel"
+  },
+  {
+   "part": "doorL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome door handle escutcheon, pull and lock barrel"
+  },
+  {
+   "part": "doorR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome door handle escutcheon, pull and lock barrel"
+  },
+  {
+   "part": "doorL",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49): the handle's recess and the keyhole"
+  },
+  {
+   "part": "doorR",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49): the handle's recess and the keyhole"
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber window run channels and door seals"
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber window run channels and door seals"
+  },
+  {
+   "part": "screenFrame",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber glazing seals round both windscreen panes"
+  },
+  {
+   "part": "cabBack",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): rubber seal round the rear window"
+  },
+  {
+   "part": "scuttle",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): windscreen washer jets"
+  },
+  {
+   "part": "scuttle",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): washer jets' rubber pads"
+  },
+  {
+   "part": "scuttle",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49): washer jet nozzles and the mesh behind the flap vents"
+  },
+  {
+   "part": "wingL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome housing on the side lamps"
+  },
+  {
+   "part": "wingR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome housing on the side lamps"
+  },
+  {
+   "part": "grille",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome badge"
+  },
+  {
+   "part": "fixed",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): chrome tail lamp housings"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_spotLamps",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_floodLamps",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_airHorns",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): bright trumpets"
+  }
+ ],
+ "floating": []
+}

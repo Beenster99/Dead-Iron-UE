@@ -43,6 +43,8 @@ The slots are the vehicles' surface tags (`paint`, `paint_frame`, `paint_trim`, 
 `black_metal`, `rubber`, `wood`, `lamp_red`, `lamp_amber`), so the vehicle paint material, blasting,
 priming and spraying act on her as on every truck, and the teardown strips her part by part.
 
+The rebuilt look (Docs/VehicleRebuild.md) is in `Data/VehiclesRebuild/boxtrailer`, made by `Tools/vehicles/rebuild/blender/boxtrailer.py` from these meshes: same parts, pivots and fixings, with round wheels, lamp lenses with chrome rims, marker lamps, rivets and mud flaps.
+
 ## Towing (the sim)
 
 `Sim/Vehicle/Hitch.h` is Dead Iron's drawbar trailer (vehicle.ts `DRAWBAR`, simulation.ts's `TRAILERS`

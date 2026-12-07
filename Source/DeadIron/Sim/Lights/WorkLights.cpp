@@ -67,6 +67,24 @@ bool ReadTable(const DeadIronSim::Json& J, Table& Out, std::string* Why)
 		K.bUnderTrucks = R.Bool("underTrucks", false);
 		K.HeightCm = R.Num("heightCm", 0);
 		K.Watts = R.Num("watts", 0);
+		K.MastMinCm = R.Num("mastMinCm", 0);
+		K.MastMaxCm = R.Num("mastMaxCm", 0);
+		K.MastStepCm = R.Num("mastStepCm", 5);
+		K.PanMax = R.Num("panMax", 0);
+		K.AimDegPerCount = R.Num("aimDegPerCount", 0.2);
+		K.bPacks = R.Bool("packs", false);
+		const auto Point = [&R](const char* Key, double* Out) {
+			const DeadIronSim::Json* P = R.Get(Key);
+			if (!P || !P->IsArray() || P->Size() != 3) return false;
+			for (size_t i = 0; i < 3; i++) Out[i] = P->At(i);
+			return true;
+		};
+		K.bSwitchBox = Point("switchCm", K.Switch);
+		Point("hookCm", K.Hook);
+		Point("knobCm", K.Knob);
+		if (const DeadIronSim::Json* L = R.Get("lamps"); L && L->IsArray())
+			for (const DeadIronSim::Json& P : L->A)
+				if (P.IsArray() && P.Size() == 3) K.Lamps.push_back({P.At(0), P.At(1), P.At(2)});
 		std::string Bad;
 		if (K.Lumens <= 0) Bad = "no lumens";
 		else if (!(K.InnerCone > 0 && K.InnerCone < K.OuterCone && K.OuterCone <= 89)) Bad = "cones out of order (0 < inner < outer <= 89)";
@@ -76,6 +94,9 @@ bool ReadTable(const DeadIronSim::Json& J, Table& Out, std::string* Why)
 		else if (K.HeightCm <= 0) Bad = "no heightCm";
 		else if (K.Watts <= 0) Bad = "no watts";
 		else if (K.TemperatureK < 1700 || K.TemperatureK > 12000) Bad = "temperatureK out of range";
+		else if (K.MastMinCm > 0 || K.MastMaxCm < 0 || K.MastStepCm <= 0) Bad = "mast range must straddle 0, with a step above 0";
+		else if (K.PanMax < 0 || K.PanMax > 180 || K.AimDegPerCount <= 0) Bad = "panMax or aimDegPerCount out of range";
+		else if (K.HasMast() && !K.bSwitchBox) Bad = "a mast light needs its switchCm";
 		if (!Bad.empty())
 		{
 			if (Why) *Why = K.Id + ": " + Bad;
@@ -92,7 +113,7 @@ std::vector<std::string> Budget(const Table& T)
 	int Shadowed = 0;
 	for (const Kind& K : T.Kinds)
 	{
-		if (K.bShadows) ++Shadowed;
+		if (K.bShadows) Shadowed += K.LampCount();
 		if (K.RadiusCm > MostRadiusCm) Out.push_back(K.Id + " reaches " + std::to_string(int(K.RadiusCm)) + " cm (most " + std::to_string(int(MostRadiusCm)) + ")");
 		if (K.Lumens > MostLumens) Out.push_back(K.Id + " is " + std::to_string(int(K.Lumens)) + " lm (most " + std::to_string(int(MostLumens)) + ")");
 		if (K.RadiusCm < 100) Out.push_back(K.Id + " reaches under a metre");
@@ -116,11 +137,27 @@ Pose Follow(const Pose& Now, const Pose& Want, double Dt)
 
 double Tilt(const Kind& K, double Now, int Notches) { return std::clamp(Now + Notches * K.TiltStep, K.TiltMin, K.TiltMax); }
 
+double Mast(const Kind& K, double Now, int Notches) { return std::clamp(Now + Notches * K.MastStepCm, K.MastMinCm, K.MastMaxCm); }
+
+Aim Drag(const Kind& K, const Aim& Now, double Dx, double Dy)
+{
+	return Aim{std::clamp(Now.Pan + Dx * K.AimDegPerCount, -K.PanMax, K.PanMax), std::clamp(Now.Tilt + Dy * K.AimDegPerCount, K.TiltMin, K.TiltMax)};
+}
+
+EZone ZoneAt(const Kind& K, bool bOnHead, double SwitchCm, double KnobCm, double UpCm)
+{
+	if (!K.HasMast()) return bOnHead ? EZone::Lamps : EZone::Stand;
+	if (bOnHead) return EZone::Lamps;
+	if (K.bSwitchBox && SwitchCm <= SwitchNearCm) return EZone::Switch;
+	if (K.bPacks && KnobCm <= KnobNearCm) return EZone::Knob;
+	return UpCm >= MastFromCm ? EZone::Mast : EZone::Stand;
+}
+
 double Slide(const Kind& K, double Now, int Notches) { return std::clamp(Now + Notches * SlideStepCm, K.SlideMinCm, K.SlideMaxCm); }
 
 bool FitsUnder(const Kind& K, double ClearanceCm) { return K.bUnderTrucks && K.HeightCm + 2.0 <= ClearanceCm; }
 
-bool ClickSwitches(const Kind& K, bool bPower, bool bOnHead) { return bPower && bOnHead && !K.bUnderTrucks; }
+bool ClickSwitches(const Kind& K, bool bPower, bool bOnHead) { return bPower && bOnHead && !K.bUnderTrucks && !K.bSwitchBox; }
 
 const std::vector<Spot>* Placed::Of(const std::string& Map) const
 {

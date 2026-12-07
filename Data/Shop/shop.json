@@ -48,6 +48,17 @@
    "for": "The fuel tank"
   },
   {
+   "id": "petrol",
+   "name": "Petrol",
+   "pack": "20 litre jerry can (red)",
+   "unit": "litre",
+   "amount": 20,
+   "kg": 19,
+   "price": 6,
+   "kit": "petrol",
+   "for": "A petrol engine's fuel tank (the Scout's)"
+  },
+  {
    "id": "dieselDrum",
    "name": "Diesel, drum",
    "pack": "200 litre drum for the shed",

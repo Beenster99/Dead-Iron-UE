@@ -48,7 +48,7 @@
         {"label": "lamp 5", "prop": "shed_pendant", "at": [800, 1000], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
         {"label": "lamp 6", "prop": "shed_pendant", "at": [800, 1600], "origin": true, "zo": 687, "overlap_ok": true, "collide": "none", "tags": ["DIShedLampFitting"]},
 
-        {"label": "bench", "prop": "shed_workbench", "at": [-650, 1809], "yaw": 180},
+        {"label": "bench", "prop": "workbench_drawers", "at": [-650, 1809], "yaw": 180, "collide": "complex", "tags": ["DIShelf"]},
         {"label": "pegboard", "prop": "pegboard_tools", "same_as": "bench", "collide": "none"},
         {"label": "body press", "prop": "body_press", "at": [-560, 1500], "yaw": 90, "collide": "box", "tags": ["DIBodyPress"]},
 
@@ -59,17 +59,12 @@
         {"label": "axle stand 2", "prop": "axle_stand", "at": [-720, 1300], "yaw": -15},
 
         {"label": "back shelves", "prop": "steel_frame_shelves_03", "at": [130, 1832], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-        {"label": "tyres", "prop": "tyre_stack", "at": [300, 1828]},
         {"label": "drum 1", "prop": "Barrel_01", "at": [387, 1839]},
         {"label": "washer", "prop": "pressure_washer", "at": [740, 1841], "yaw": 180},
         {"label": "drum 2", "prop": "Barrel_02", "at": [650, 1843]},
         {"label": "drum 3", "prop": "barrel_03", "at": [530, 1836]},
         {"label": "narrow shelves 1", "prop": "steel_frame_shelves_02", "at": [820, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
         {"label": "narrow shelves 2", "prop": "steel_frame_shelves_02", "at": [885, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
-        {"label": "hose", "prop": "garden_hose_wall_mounted_01", "at": [990, 1856], "yaw": 180, "zc": 150},
-        {"label": "old tyre 1", "prop": "old_tyre", "at": [980, 1855], "yaw": 180, "z": 5.2},
-        {"label": "old tyre 2", "prop": "old_tyre", "at": [1050, 1855], "yaw": 186, "z": 5.2},
-        {"label": "wheel rim", "prop": "rusted_wheel_rim_01", "at": [1115, 1858], "yaw": 180, "z": 5.2},
 
         {"label": "compressor", "prop": "old_military_compressor", "at": [1128, 960], "yaw": 180},
         {"label": "welder", "prop": "portable_welding_cart", "at": [1133, 1150], "yaw": 90},

@@ -79,10 +79,17 @@ double TankLitres(const FixSpec& S, const TruckState& T)
 	return T.Spec && T.Spec->FuelSystem.Capacity > 0 ? T.Spec->FuelSystem.Capacity : S.Capacity;
 }
 
+bool RightFuel(const TruckState& T, const std::string& Kind)
+{
+	const bool bPetrol = T.Spec && T.Spec->Engine.Petrol;
+	return Kind == "petrol" ? bPetrol : Kind == "jerry" ? !bPetrol : true;
+}
+
 double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const std::string& Kind)
 {
 	const DeadIronSim::SystemsState& s = T.Systems;
-	if (Kind == "jerry" && F.bFuelCap) return std::max(0.0, TankLitres(S, T) - s.Tank);
+	// (Each engine takes its own fuel: diesel from the green can, petrol from the red. The wrong one won't go in.)
+	if ((Kind == "jerry" || Kind == "petrol") && F.bFuelCap && RightFuel(T, Kind)) return std::max(0.0, TankLitres(S, T) - s.Tank);
 	if (Kind == "water" && F.bRadCap && ServiceDetail::HasRadiator(T)) return std::max(0.0, (1 - s.Coolant) * S.Tools.Radiator);
 	if (Kind == "engineOil" && F.bOilCap && !T.IsGone("engine")) return std::max(0.0, (1 - s.OilLevel) * S.Tools.Sump);
 	// (The running gear's fillers, Docs/RunningGear.md "Topping up and bleeding": gear oil into the gearbox's level
@@ -104,7 +111,7 @@ double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kin
 	if (Kind == "gearOil" && F.bGearPlug && !T.IsGone("gearbox")) DeadIronSim::RunningGear::TopUpGearbox(*T.Spec, T, Poured);
 	else if (Kind == "gearOil") DeadIronSim::RunningGear::TopUpAxle(*T.Spec, T, 1, Poured);
 	else if (Kind == "brakeFluid") DeadIronSim::RunningGear::TopUpBrakeFluid(*T.Spec, T, Poured);
-	else if (Kind == "jerry") s.Tank += Poured;
+	else if (Kind == "jerry" || Kind == "petrol") s.Tank += Poured;
 	else if (Kind == "water")
 	{
 		// Fresh water mixed with what is left in her: her coolant is as worn as the mix (Sim/Fix/Drain.h).

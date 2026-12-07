@@ -1,4 +1,5 @@
 #include "Fix/DIFixComponent.h"
+#include "Fix/Charger.h"
 #include "UI/DIPrompts.h"
 #include "Game/DIKeys.h"
 
@@ -407,6 +408,7 @@ void UDIFixComponent::HostPublish()
 		auto Q = [](double X) { return FMath::RoundToFloat(float(X) * 20.f) / 20.f; };
 		V.NoiseKnock = Q(N.Knock), V.NoiseTap = Q(N.Tap), V.NoiseWhine = Q(N.Whine);
 		V.NoiseSlip = Q(N.Slip), V.NoiseHiss = Q(N.Hiss), V.NoisePuff = Q(N.Puff);
+		V.NoiseNail = Q(N.Nail), V.NoiseGasket = Q(N.Gasket), V.NoiseSpark = Q(N.Spark), V.NoiseLean = Q(N.Lean), V.NoiseRich = Q(N.Rich);
 	}
 	const DeadIronFix::Smoke Sm = DeadIronFix::ExhaustSmoke(K->Spec, *S);
 	V.SmokeWhite = FMath::RoundToFloat(float(Sm.White) * 50.f) / 50.f;
@@ -525,7 +527,7 @@ float UDIFixComponent::HostPour(ADIKitItem* Can, float Seconds)
 	if (!S || !F || !K || !Can) return 0.f;
 	const FName Kind = Can->Kind();
 	const auto& Tl = K->Spec.Tools;
-	const double Rate = Kind == TEXT("jerry") ? Tl.PourJerry : Kind == TEXT("water") ? Tl.PourWater : Kind == TEXT("engineOil") ? Tl.PourOil
+	const double Rate = Kind == TEXT("jerry") || Kind == TEXT("petrol") ? Tl.PourJerry : Kind == TEXT("water") ? Tl.PourWater : Kind == TEXT("engineOil") ? Tl.PourOil
 		: Kind == TEXT("gearOil") ? Tl.PourGearOil : Kind == TEXT("brakeFluid") ? Tl.PourBrakeFluid : 0.0;
 	const double Litres = FMath::Min(double(Can->Amount()), Rate * FMath::Clamp(double(Seconds), 0.0, 0.5));
 	const double In = DeadIronFix::Pour(K->Spec, *S, *F, std::string(TCHAR_TO_UTF8(*Kind.ToString())), Litres);
@@ -579,11 +581,17 @@ FString UDIFixComponent::HostFitBatteries(ADIKitItem* Pair)
 	if (!S || !F || !Pair) return FString();
 	const FString Why = Reachable(EDIServicePoint::Terminals);
 	if (!Why.IsEmpty()) return Why;
+	// A pair worth fitting (the battery charger on the bench brings a flat one back: Sim/Fix/Charger.h).
+	const double Have = DeadIronFix::PairCharge(Pair->Amount());
+	if (Have < DeadIronFix::FitChargeMin)
+		return FString::Printf(TEXT("This pair is only %.0f%% charged: charge it on the battery charger first"), Have);
+	const double Old = FMath::Clamp(double(S->Systems.Charge), 0.0, 1.0) * 100.0;
 	if (!DeadIronFix::FitBatteries(*S, *F)) return FString();
-	// (The old pair out and the charged one in: it is hers now.)
-	Pair->Destroy();
+	// The charged pair is in; what is in their hands now is the pair that came out, as flat as it was
+	// (0.11.0 and before: it vanished, and the charger had nothing to charge).
+	Pair->HostSetAmount(float(DeadIronFix::PairAmount(Old)));
 	HostPublish();
-	return TEXT("The old pair out, the charged pair in, the leads on");
+	return FString::Printf(TEXT("The charged pair is in, the leads on. The old pair is in your hands, %.0f%% charged: the battery charger on the bench brings it back"), Old);
 }
 
 FString UDIFixComponent::HostSetInjectors(bool bOpen)
@@ -755,6 +763,7 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	// (The revs as the truck draws her: the host's own, a client's newest snapshot, 30 a second.)
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);
+	if (Audio && K->Spec.Truck) Audio->SetPetrol(K->Spec.Truck->Engine.Petrol);   // (her own running loops; a conversion swaps them)
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
 	if (Sound) Sound->Feed(T, Seen, Audio, DeltaTime);
 	// Her driver's own machine: what the start hint goes by.

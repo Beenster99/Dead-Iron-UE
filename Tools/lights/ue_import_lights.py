@@ -4,7 +4,8 @@ import (it shares their material, /Game/Tools/M_DITool, and their glTF axis prob
 
     UnrealEditor-Cmd <full path>/DeadIron.uproject -ExecutePythonScript="<full path>/Tools/lights/ue_import_lights.py"
 
-Per light <Id> (Tripod, Trolley, Under) it makes:
+Per light <Id> (Tripod, Under) it makes (and for a mast light SM_<Id>Mast, what goes up and down, with no
+collision, and SM_<Id>Packed, the whole light folded up, with a box):
   * SM_<Id>Body: the part that stands on the floor, MI_<Id>Body (its baked maps), LODs 1 and 2, convex
     hulls for collision (what a push sweeps), and a "Pivot" socket where the head turns: its X along the
     beam at tilt 0, its Z up (Lights/DIWorkLight.cpp builds the light on it);
@@ -45,7 +46,7 @@ TEMP = DEST + "/_Import"
 LENS = DEST + "/M_DIWorkLens"
 LEAD = DEST + "/M_DILead"
 BEAM = DEST + "/M_DIWorkBeam"
-HULLS = {"tripod": 8, "trolley": 8, "under": 4}
+HULLS = {"tripod": 8, "under": 4}
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -132,9 +133,14 @@ def beam_master():
     T.link(sat, "", along, "A")
     T.link(sat, "", along, "B")
     # Edges: the faces seen side-on fade out (1 - Fresnel).
-    fres = T.expr(m, unreal.MaterialExpressionFresnel, -800, 400, exponent=1.6)
-    edge = T.expr(m, unreal.MaterialExpressionOneMinus, -650, 400)
-    T.link(fres, "", edge, "")
+    # Squared, from a gentler Fresnel: a wide soft fall-off with no line where the cone ends (the person, 0.11.0:
+    # "a diffused arc rather than a clear line to the edge of the light").
+    fres = T.expr(m, unreal.MaterialExpressionFresnel, -800, 400, exponent=0.9)
+    edge1 = T.expr(m, unreal.MaterialExpressionOneMinus, -650, 400)
+    T.link(fres, "", edge1, "")
+    edge = T.expr(m, unreal.MaterialExpressionMultiply, -500, 400)
+    T.link(edge1, "", edge, "A")
+    T.link(edge1, "", edge, "B")
     a = T.expr(m, unreal.MaterialExpressionMultiply, -800, -100)
     T.link(col, "", a, "A")
     T.link(stren, "", a, "B")
@@ -229,8 +235,10 @@ def main(argv):
     for lid in ids:
         rec = index[lid]
         pivot = rec["pivot_m"]
-        for piece in ("body", "head"):
-            pr = rec["pieces"][piece]
+        for piece in ("body", "head", "mast", "packed"):
+            pr = rec["pieces"].get(piece)
+            if not pr:
+                continue
             name = "SM_%s%s" % (cap(lid), cap(piece))
             mesh = T.import_mesh(os.path.join(DATA, pr["lod0"]), DEST, name)
             T.no_nanite(mesh)
@@ -241,9 +249,17 @@ def main(argv):
                 if "lead_m" not in rec:
                     raise RuntimeError("%s has no lead_m in models.json (re-run blender_work_lights.py)" % lid)
                 socket(mesh, "LeadOut", rec["lead_m"], frame)
-            else:
+            elif piece == "head":
                 n = collide(mesh, "box")
                 socket(mesh, "Beam", rec["beam_m"], frame)
+            elif piece == "packed":
+                n = collide(mesh, "box")
+            else:
+                n = 0
+                try:
+                    sme.remove_collisions(mesh)
+                except Exception:
+                    pass
             # Its own maps: the generator names its images light<Id><Piece>_colour etc.
             mi, colour = T.tool_material(pr["images"], os.path.join(DATA, pr["lod0"]), parent)
             T.wear(mesh, pr["images"], mi, colour)

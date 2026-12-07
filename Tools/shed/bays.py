@@ -26,7 +26,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
-PAINT_DEPTH = 2.0      # cm the paint's decal reaches above and below the floor (thin: a tyre on a line barely takes it)
+PAINT_DEPTH = 1.0      # cm the paint's decal reaches above and below the floor (thin: a tyre on a line barely takes it)
 CAPSULE_R = 34.0       # cm, the player's capsule (Game/DICharacter.cpp)
 STEP_MOST = 20.0       # cm a step may rise (the character steps up 40: comfortable, not a scramble)
 TREAD_LEAST = 24.0     # cm

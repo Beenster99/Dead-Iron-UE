@@ -2,7 +2,7 @@
 // lights which can be moved about to help with working late, also one which can be slid under the
 // vehicle. These can be pushed about the shed and turned on and off").
 //
-// Its kind is a row of Data/Lights/lights.json (tripod, trolley, under). It is drawn from three meshes
+// Its kind is a row of Data/Lights/lights.json (tripod, under). It is drawn from three meshes
 // made in Blender (Tools/lights/blender_work_lights.py, imported by Tools/lights/ue_import_lights.py to
 // /Game/Lights): the body that stands on the floor (it collides, and is what a push sweeps), the head
 // that tilts about the body's Pivot socket, and the lens that glows when it's on. The light itself is a
@@ -19,6 +19,12 @@
 // It switches, and shines, only with power. Pushed (or the generator carried) out of its lead's reach, the
 // plug pulls out. Pushed up to a truck's bed or deck it can be lifted on (Pack: Q, the pad's B) and rides
 // with her (unplugged); taken hold of there, it comes down to the ground in front of you.
+//
+// The tall tripod is a mast light (the person, 0.11.0): its lamps go up and down the mast (the wheel on the column),
+// turn and tilt (left mouse held on them, the mouse moved), each lamp shines from its own LED panel with a soft
+// edge, it is switched at the red switch on its box, its plug is kept in a dummy socket on the mast, its lead
+// lies on the floor (the cable collides), and it folds up (bPacked: one small mesh, carried in the arms and put
+// in the back of a car).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -67,6 +73,14 @@ public:
 	FString Label() const;   // "tripod work light"
 	bool IsOn() const { return bOn; }
 	float TiltDeg() const { return Tilt; }
+	float PanDeg() const { return Pan; }
+	float MastCm() const { return MastUp; }
+	bool IsPacked() const { return bPacked; }
+	// A mast light's red switch, its mast clamp's knob and its lamps' middle, in the world.
+	FVector SwitchAt() const;
+	FVector KnobAt() const;
+	USpotLightComponent* Lamp2() const { return Spot2; }
+	UStaticMeshComponent* MastMesh() const { return Mast; }
 	float ReachCm() const { return Reach; }
 	APawn* Pusher() const { return PushedBy; }
 	// Power: whether it has any (shining when on), and the generator it is plugged into (null: none, or a wall socket).
@@ -104,6 +118,12 @@ public:
 	bool HostSwitch(bool bNewOn, bool bEvenUnpowered = false);
 	void HostAdjust(int32 Notches);   // the mouse wheel: tilts the head (slides the under light while pushed)
 	void HostSetTilt(float Deg);      // (a loaded game) kept to its kind's range
+	// A mast light. The lamps turned and tilted by the mouse (counts right and up); the lamps wound up or down the
+	// mast; folded up or stood up again (false: it can't, or is as asked); a loaded game's pan and mast.
+	void HostAim(float Dx, float Dy);
+	void HostMast(int32 Notches);
+	bool HostPack(bool bFold);
+	void HostSetMast(float InPan, float InUpCm);
 	bool HostPush(APawn* Who);
 	void HostLetGo();
 	// Laid at a place (the tests; also how a stuck one is let go of where it is).
@@ -136,6 +156,8 @@ public:
 	static constexpr float BeamMostCm = 520.f;
 	// How near a truck's load floor a pushed light must be to be lifted on (cm).
 	static constexpr float LoadNear = 160.f;
+	// How high a folded light is carried in the arms (cm over the floor).
+	static constexpr float PackedCarryCm = 80.f;
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -156,6 +178,26 @@ private:
 	TObjectPtr<UStaticMeshComponent> Beam;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BeamLook;
+	// A mast light: what goes up and down; its second lamp and beam; its stood and folded body meshes.
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Mast;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USpotLightComponent> Spot2;
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Beam2;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMesh> StoodMesh;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMesh> PackedMesh;
+	UPROPERTY(ReplicatedUsing = OnRep_Look)
+	float Pan = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_Look)
+	float MastUp = 0.f;
+	UPROPERTY(ReplicatedUsing = OnRep_Packed)
+	bool bPacked = false;
+	FVector PivotBase = FVector::ZeroVector;
+	// (Host) how far over the floor it is carried now.
+	float LiftNow = 0.f;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Kind)
 	FName KindId;
@@ -202,6 +244,10 @@ private:
 	void OnRep_Feed();
 	UFUNCTION()
 	void OnRep_Riding();
+	UFUNCTION()
+	void OnRep_Packed();
+	// Stood or folded shown (every machine).
+	void ApplyPacked();
 	// The lead drawn from the light to its plug, the plug placed (every machine, every frame).
 	void ApplyPlug();
 	void ApplyFeed();

@@ -452,6 +452,24 @@ void UDIKitComponent::HideInHand(bool bHide)
 	if (Shown && Shown->bHiddenInGame != bHide) Shown->SetHiddenInGame(bHide);
 }
 
+FTransform UDIKitComponent::ViewPlace(FName K) const
+{
+	FTransform T = ADIKitItem::ViewOf(K, true);
+	T.SetRotation((ViewTurn * T.GetRotation()).GetNormalized());
+	T.AddToTranslation(ViewNudge);
+	return T;
+}
+
+void UDIKitComponent::SetViewPose(const FQuat& Turn, const FVector& Nudge)
+{
+	if (Turn.Equals(ViewTurn, 1e-4) && Nudge.Equals(ViewNudge, 0.01)) return;
+	ViewTurn = Turn;
+	ViewNudge = Nudge;
+	// (Only the real model, seen from your own eyes: on the camera.)
+	if (!Shown || ShownKind.IsNone() || !Cast<UCameraComponent>(Shown->GetAttachParent())) return;
+	if (UStaticMesh* Model = ADIKitItem::ModelOf(ShownKind)) Shown->SetRelativeTransform(ADIKitItem::GripAt(Model, ViewPlace(ShownKind)));
+}
+
 void UDIKitComponent::ShowHands()
 {
 	if (!Shown) return;
@@ -473,7 +491,7 @@ void UDIKitComponent::ShowHands()
 		Shown->SetStaticMesh(Model);
 		Shown->EmptyOverrideMaterials();
 		Shown->AttachToComponent(Cam ? (USceneComponent*)Cam : Parent, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-		Shown->SetRelativeTransform(ADIKitItem::GripAt(Model, ADIKitItem::ViewOf(K, Cam != nullptr)));
+		Shown->SetRelativeTransform(ADIKitItem::GripAt(Model, Cam ? ViewPlace(K) : ADIKitItem::ViewOf(K, false)));
 		Shown->SetVisibility(true);
 		return;
 	}
@@ -609,7 +627,7 @@ void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 	Row(FString::Printf(TEXT("Pack  %.1f / %.0f kg"), PackKg(), DIKit::Table().PackKg()), Y, PackTiles);
 	if (Carried)
 		Shadowed(Canvas, Small, FDIPrompts::Resolve(FString::Printf(TEXT("In your hands: %s   (%s puts it down, %s packs it)"), *Carried->Label(),
-			*FDIPrompts::Key(EDIKey::Drop), *FDIPrompts::Key(EDIKey::Pack))), X0 + 16.f, Y, FColor(220, 220, 220));
+			*FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Pack))), X0 + 16.f, Y, FColor(220, 220, 220));
 }
 
 // ---- host ----

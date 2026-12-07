@@ -193,3 +193,22 @@ over the point), and square to a top sloping more than 10 degrees (the Wayfarer'
 58 degrees over). Re-run it when a kind's model or its filler points change (`--check` says if it is out of date).
 The cap sits square to the same way. SimTest `fluids_test` checks the shape faces the right ways and its floor
 fills the bore; `fix_test` step `neck-open` checks it is drawn with her radiator's cap off, its floor over the point.
+
+## Battery charger (0.12.0)
+
+The person, 0.11.0: the charger had no interaction points; they wanted to pick up the cable ends, put them on a
+battery, switch it on, and see the state of charge on its display.
+
+- Rules: `Sim/Fix/Charger.h` (SimTest `locker_test`). A pair of batteries' kit amount is how flat it is (0 charged,
+  so bought and laid-out pairs need no change; 100 dead flat). `Charged` raises it only with the switch on and the
+  clamps on; `ChargerLcd` is the display ("OFF", "- -", "37%", "FULL"); `PairName` names the pair by its charge.
+- Fitting (`UDIFixComponent::HostFitBatteries`): needs a pair 80% charged or more; the pair that comes out stays in
+  the player's hands at the truck's old charge (it used to vanish).
+- Unreal: `Charger/DIBatteryCharger` (`ADIBatteryCharger` on the upgrade's prop: two clamps on cable leads, the
+  display as a text render; `UDIChargerHands` on every player, added beside the work lights' hands). Left click
+  on the red switch, on the hanging clamps (taken in hand, kit hands busy "charger clamps"), on a pair within the
+  2.5 m leads (clamped on), on the clamps on a pair (hung back). The model's points (switch, display, hooks,
+  glands) are constants at the top of the .cpp and must match `make_upgrade_models.py battery_charger`.
+- The upgrade's tap still lays one charged pair by the bench, once (a tap re-lays only when none of its kind is
+  left anywhere).
+- Not saved: the switch and where the clamps are (they start hung up, off). The pair's charge is saved as its amount.

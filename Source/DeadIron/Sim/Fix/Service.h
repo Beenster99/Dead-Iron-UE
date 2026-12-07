@@ -81,7 +81,9 @@ bool OilStopLever(FixState& F);
 // True on the stroke it comes free.
 bool WorkStopLever(const FixSpec& S, TruckState& T, FixState& F, double Amount);
 
-// A can of `Kind` ("jerry" diesel, "water", "engineOil") poured into its own filler, if it is open:
+// Whether a can of fuel is the kind her engine burns ("jerry" is diesel, "petrol" petrol; anything else: true).
+bool RightFuel(const TruckState& T, const std::string& Kind);
+// A can of `Kind` ("jerry" diesel, "petrol", "water", "engineOil") poured into its own filler, if it is open:
 // at most `Litres`, and no more than there is room for. Returns the litres that went in.
 double Pour(const FixSpec& S, TruckState& T, FixState& F, const std::string& Kind, double Litres);
 // Room left for a can's contents at its filler (litres), 0 if the cap is on or there is no filler.

@@ -15,10 +15,13 @@ and stay in /Game/Rooms so a PC that has them keeps them. Run in the editor (any
                             churning a little, faded where it meets the work (depth fade); colour and
                             opacity from the parameters Color and Opacity
   /Game/Rooms/M_JetDust     the film of the finest dust under the specks (the same discs a little wider):
-                            translucent, soft to its rim, mottled, as thick as the heap's cover
+                            translucent, soft to its rim, mottled, as thick as the heap's cover (the
+                            rim worked out in the world from custom data 4..6, the disc's middle and
+                            radius in cm)
   /Game/Rooms/M_JetPile     what comes off the work and lands under it (Workshop/DISprayFx, Sim/Jet/Pile:
                             one flat disc a heap): a fine speckle of 2 mm specks (masked), as many as
-                            custom data 3 says, thinning to the disc's rim; colour from custom data 0..2
+                            custom data 3 says, thinning to the disc's rim (custom data 4..6: its
+                            middle and radius); colour from custom data 0..2
 
 Ends "[DeadIron] rooms assets PASS" or "[DeadIron] rooms assets FAILED: ...".
 """
@@ -140,7 +143,9 @@ PILE = "\n".join([
     "float2 c = q + 0.3 + 0.4 * j;",
     "float dot2 = length(w - c);",
     "float rad = 0.22 + 0.16 * h;",
-    "float rim = saturate(length(UV - 0.5) * 2.0);",
+    # (The rim from the disc's middle and radius in the world, custom data 4..6: the plane's UVs drew build
+    # 21's dust as hard squares.)
+    "float rim = saturate(length(P.xy - float2(CX, CY)) / max(Rad, 1.0));",
     "float cover = saturate(A) * (1.0 - rim * rim) * (1.0 - rim);",
     "float keep = step(h, cover) * step(dot2, rad);",
     "float shade = 0.8 + 0.4 * frac(h * 7.31);",
@@ -156,14 +161,12 @@ def pile_material():
     m = asset_tools.create_asset(name, ROOMS_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_MASKED)
     try_set(m, "used_with_instanced_static_meshes", True)
-    cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(4)]
-    wp = expr(m, unreal.MaterialExpressionWorldPosition, -1100, 520)
-    uv = expr(m, unreal.MaterialExpressionTextureCoordinate, -1100, 620)
-    c = custom(m, -650, 200, PILE, ["R", "G", "B", "A", "P", "UV"])
-    for k, n in enumerate(("R", "G", "B", "A")):
+    cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(7)]
+    wp = expr(m, unreal.MaterialExpressionWorldPosition, -1100, 880)
+    c = custom(m, -650, 200, PILE, ["R", "G", "B", "A", "CX", "CY", "Rad", "P"])
+    for k, n in enumerate(("R", "G", "B", "A", "CX", "CY", "Rad")):
         mel.connect_material_expressions(cd[k], "", c, n)
     mel.connect_material_expressions(wp, "", c, "P")
-    mel.connect_material_expressions(uv, "", c, "UV")
     rgb = expr(m, unreal.MaterialExpressionComponentMask, -350, 100, r=True, g=True, b=True, a=False)
     mel.connect_material_expressions(c, "", rgb, "")
     a = expr(m, unreal.MaterialExpressionComponentMask, -350, 300, r=False, g=False, b=False, a=True)
@@ -192,7 +195,7 @@ CONE = "\n".join([
 DUST = "\n".join([
     # A film, not a sheet: soft to the disc's rim, mottled (in the world's frame, so neighbours mottle
     # as one), never thicker than about half.
-    "float rim = saturate(length(UV - 0.5) * 2.0);",
+    "float rim = saturate(length(P.xy - float2(CX, CY)) / max(Rad, 1.0));",
     "float edge = 1.0 - rim * rim * (3.0 - 2.0 * rim);",
     "float m = 0.65 + 0.35 * sin(P.x * 0.9 + sin(P.y * 0.7)) * sin(P.y * 1.1 + sin(P.x * 0.5));",
     "return float4(float3(R, G, B), saturate(A) * 0.5 * edge * m);",
@@ -207,14 +210,12 @@ def dust_material():
     m = asset_tools.create_asset(name, ROOMS_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     try_set(m, "used_with_instanced_static_meshes", True)
-    cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(4)]
-    wp = expr(m, unreal.MaterialExpressionWorldPosition, -1100, 520)
-    uv = expr(m, unreal.MaterialExpressionTextureCoordinate, -1100, 620)
-    c = custom(m, -650, 200, DUST, ["R", "G", "B", "A", "P", "UV"])
-    for k, n in enumerate(("R", "G", "B", "A")):
+    cd = [expr(m, unreal.MaterialExpressionPerInstanceCustomData, -1100, 120 * k, data_index=k) for k in range(7)]
+    wp = expr(m, unreal.MaterialExpressionWorldPosition, -1100, 880)
+    c = custom(m, -650, 200, DUST, ["R", "G", "B", "A", "CX", "CY", "Rad", "P"])
+    for k, n in enumerate(("R", "G", "B", "A", "CX", "CY", "Rad")):
         mel.connect_material_expressions(cd[k], "", c, n)
     mel.connect_material_expressions(wp, "", c, "P")
-    mel.connect_material_expressions(uv, "", c, "UV")
     rgb = expr(m, unreal.MaterialExpressionComponentMask, -350, 100, r=True, g=True, b=True, a=False)
     mel.connect_material_expressions(c, "", rgb, "")
     a = expr(m, unreal.MaterialExpressionComponentMask, -350, 300, r=False, g=False, b=False, a=True)

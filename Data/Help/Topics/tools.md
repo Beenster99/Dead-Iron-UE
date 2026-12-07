@@ -25,7 +25,7 @@ The jack and the foot pump are carried low in front of you, on your right; the r
 
 ## Test tools
 
-For finding what's wrong with an engine ([[board]]) the shop's kit page sells seven test tools. Each goes in your backpack (**I**); put one on a key with **Tab**. Hold one on a part of her engine, bonnet up, for a moment and what it shows goes on her job card by itself.
+For finding what's wrong with an engine ([[board]]) the shop's kit page sells seven test tools. Each goes in your backpack (**Tab**); point at one there and press **2** to **0** to put it on that key. Hold one on a part of her engine, bonnet up, for a moment and what it shows goes on her job card by itself.
 
 | Tool | What it is | Hold it on | What it tells you |
 |---|---|---|---|

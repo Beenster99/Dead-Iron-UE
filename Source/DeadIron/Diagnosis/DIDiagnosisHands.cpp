@@ -18,6 +18,10 @@
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
 #include "Diagnosis/Recorder.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 
 namespace DIDiagnosisHandsDetail
 {
@@ -27,12 +31,21 @@ const FName DiagFieldClaim(TEXT("diagnosisfield"));
 // The test a place on her makes with what's in your hands, as the recorder names it (Sim/Diagnosis/Recorder.h
 // ReadAt), or empty: none.
 // The engine's (D3): the test a tool (none: empty hands) on a part of her makes, as the recorder names it, or empty.
-FString DiagPartTest(FName Tool, bool bHandsEmpty, FName Part)
+FString DiagPartTest(FName Tool, bool bHandsEmpty, FName Part, const UDITeardownComponent* On)
 {
 	if (Part.IsNone()) return FString();
 	const std::string T = bHandsEmpty ? std::string() : std::string(TCHAR_TO_UTF8(*Tool.ToString()));
 	const char* P = DeadIronDiagnosis::PartTest(T, DIPartIds::Std(Part));
-	return P ? FString(UTF8_TO_TCHAR(P)) : FString();
+	if (!P) return FString();
+	const FString Place(UTF8_TO_TCHAR(P));
+	// (A wheel turned or rocked by hand: only once it's jacked clear of the ground.)
+	if (Place.Contains(TEXT("wheels-spin")))
+	{
+		const FString W = Part.ToString();
+		const int32 N = FCString::Atoi(*W.Mid(5));
+		if (!On || !W.StartsWith(TEXT("wheel")) || !On->WheelClear(N)) return FString();
+	}
+	return Place;
 }
 
 FString DiagPlaceTest(EDIServicePoint P, FName Tool, bool bHandsEmpty, const FDIFixView& V)
@@ -76,6 +89,7 @@ bool UDIDiagnosisHands::HoldsClipboard() const
 void UDIDiagnosisHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	TickSpark(DeltaTime);
 	Board = nullptr;
 	Field = nullptr;
 	APlayerController* PC = LocalPC();
@@ -195,7 +209,7 @@ void UDIDiagnosisHands::WatchPartTests(float Dt)
 	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	UDITeardownComponent* T = WH ? WH->AimedTruck() : nullptr;
 	const FName Part = WH ? WH->AimedPart() : NAME_None;
-	const bool bTest = T && K && !K->Carrying() && !DiagPartTest(K->InHand(), K->HandsEmpty(), Part).IsEmpty();
+	const bool bTest = T && K && !K->Carrying() && !DiagPartTest(K->InHand(), K->HandsEmpty(), Part, T).IsEmpty();
 	if (!bTest || PartOn.Get() != T || PartAt != Part)
 	{
 		PartOn = bTest ? T : nullptr;
@@ -216,9 +230,91 @@ void UDIDiagnosisHands::ServerLookedPart_Implementation(UDITeardownComponent* T,
 	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	ADITruck* Truck = T ? T->Truck() : nullptr;
 	if (!Who || !D || !K || !Truck || K->Carrying() || FVector::Dist(Who->GetActorLocation(), Truck->GetActorLocation()) > HostNear) return;
-	const FString Place = DiagPartTest(K->InHand(), K->HandsEmpty(), Part);
+	const FString Place = DiagPartTest(K->InHand(), K->HandsEmpty(), Part, T);
 	if (Place.IsEmpty()) return;
 	D->HostLookedAt(Truck, Place, Who->GetPlayerState() ? Who->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
+	// The spark tester: its spark is seen in its gap, at the part it is held on.
+	if (Place == TEXT("spark"))
+	{
+		const int32 Seen = D->HostSparkSeen(Truck);
+		const UStaticMeshComponent* PM = T->MeshOf(Part);
+		if (Seen >= 0) ClientSpark(PM ? PM->Bounds.Origin : Truck->GetActorLocation(), uint8(Seen));
+	}
+}
+
+void UDIDiagnosisHands::ClientSpark_Implementation(FVector_NetQuantize At, uint8 Strength)
+{
+	SparkAt = At;
+	SparkStrength = Strength;
+	SparkLeft = SparkSeconds;
+	SparkClock = 0.f;
+	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner()))
+		K->Say(Strength >= 2 ? TEXT("The tester's gap cracks with a fat blue spark") : Strength == 1 ? TEXT("A thin yellow thread of a spark in the tester's gap")
+			: TEXT("Nothing in the tester's gap: no spark"), 4.f);
+}
+
+void UDIDiagnosisHands::TickSpark(float Dt)
+{
+	if (SparkLeft <= 0.f)
+	{
+		if (SparkLight && SparkLight->IsVisible()) SparkLight->SetVisibility(false);
+		if (SparkBead && SparkBead->IsVisible()) SparkBead->SetVisibility(false);
+		return;
+	}
+	SparkLeft -= Dt;
+	SparkClock += Dt;
+	const APlayerController* PC = LocalPC();
+	if (!PC || SparkStrength == 0) return;
+	if (!SparkLight)
+	{
+		SparkLight = NewObject<UPointLightComponent>(GetOwner());
+		SparkLight->SetupAttachment(GetOwner()->GetRootComponent());
+		SparkLight->SetUsingAbsoluteLocation(true);
+		SparkLight->SetMobility(EComponentMobility::Movable);
+		SparkLight->SetCastShadows(false);
+		SparkLight->SetAttenuationRadius(140.f);
+		SparkLight->SetIntensityUnits(ELightUnits::Lumens);
+		SparkLight->RegisterComponent();
+		SparkBead = NewObject<UStaticMeshComponent>(GetOwner());
+		SparkBead->SetupAttachment(GetOwner()->GetRootComponent());
+		SparkBead->SetUsingAbsoluteLocation(true);
+		SparkBead->SetUsingAbsoluteRotation(true);
+		SparkBead->SetUsingAbsoluteScale(true);
+		SparkBead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		SparkBead->SetCastShadow(false);
+		SparkBead->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+		SparkBead->RegisterComponent();
+		// (The work lights' lens: an emissive that shows whatever the exposure. Lights/DIWorkLight.h GlowOn.)
+		if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DIWorkLens.M_DIWorkLens"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			SparkLook = UMaterialInstanceDynamic::Create(M, this);
+			SparkBead->SetMaterial(0, SparkLook);
+		}
+	}
+	// In the tester's gap: a hand's breadth out from the part towards your eye. It jumps as she turns over: a crack
+	// some eight times a second, each a frame or two long, the weak one thinner, yellower and missing beats.
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	const FVector At = SparkAt + (Eye - SparkAt).GetSafeNormal() * 9.0;
+	const bool bStrong = SparkStrength >= 2;
+	const float Beat = FMath::Frac(SparkClock * 8.f);
+	const int32 Nth = FMath::FloorToInt(SparkClock * 8.f);
+	const bool bOn = Beat < 0.3f && (bStrong || (Nth * 7 + 3) % 5 < 3);
+	const FLinearColor Colour = bStrong ? FLinearColor(0.55f, 0.75f, 1.f) : FLinearColor(1.f, 0.72f, 0.25f);
+	SparkLight->SetWorldLocation(At);
+	SparkLight->SetLightColor(Colour);
+	SparkLight->SetIntensity(bStrong ? 260.f : 70.f);
+	SparkLight->SetVisibility(bOn);
+	const float Size = (bStrong ? 1.5f : 0.8f) * (0.8f + 0.4f * FMath::Frac(float(Nth) * 0.618f));
+	SparkBead->SetWorldLocation(At + FVector(0.0, 0.0, 0.6 * FMath::Sin(float(Nth) * 2.4f)));
+	SparkBead->SetWorldScale3D(FVector(Size * 0.4f, Size * 0.4f, Size) / 100.f);
+	SparkBead->SetVisibility(bOn);
+	if (SparkLook)
+	{
+		SparkLook->SetScalarParameterValue(TEXT("Glow"), bStrong ? 9.f : 4.f);
+		SparkLook->SetVectorParameterValue(TEXT("Colour"), Colour);
+	}
 }
 
 void UDIDiagnosisHands::ServerLooked_Implementation(UDIFixComponent* F, EDIServicePoint P)
