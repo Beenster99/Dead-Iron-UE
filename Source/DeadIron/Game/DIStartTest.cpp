@@ -670,11 +670,26 @@ void ADIStartTest::Tick(float DeltaSeconds)
 	{
 		UDITeardownComponent* TD = Teardown();
 		if (StepAge < 1.0) return;
-		if (StepAge < 1.1)
+		// (b26 and b27: the hands offered her far sill here, so Right mouse let nothing down. The look goes to the
+		// jack's own head until the prompt is the jack's; then the button.)
+		if (!bLowering)
 		{
-			// (Once: every frame of the window would be another press.)
-			if (!Once(1)) return;
-			Key(EDIKey::AltWork, true);
+			if (HintSays(TEXT("The jack under")))
+			{
+				Key(EDIKey::AltWork, true);
+				bLowering = true;
+				StepAge = 1.1;
+				return;
+			}
+			const UStaticMeshComponent* J = TD->JackMeshAt(JackPlace);
+			if (J && Me)
+			{
+				const FVector Head = J->Bounds.Origin + FVector(0, 0, J->Bounds.BoxExtent.Z * 0.8);
+				if (AController* C = Me->GetController()) C->SetControlRotation((Head - Me->GetPawnViewLocation()).Rotation());
+			}
+			if (StepAge > 3.0)
+				Fail(TEXT("stand:holds"), FString::Printf(TEXT("looking at the jack under her left sill, the prompt is not the jack's (%s; the jack %s, %.0f cm from the eye)"), *Hints(),
+					J ? TEXT("drawn") : TEXT("not drawn"), J && Me ? float(FVector::Dist(J->Bounds.Origin, Me->GetPawnViewLocation())) : -1.f));
 			return;
 		}
 		if (TD->JackLift(JackPlace) <= 0.005f)

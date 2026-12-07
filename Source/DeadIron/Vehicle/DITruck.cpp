@@ -36,6 +36,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "DeadIron.h"
+#include "Sim/Vehicle/SimJson.h"
 #include "Net/UnrealNetwork.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -168,6 +170,7 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	// (Always told, even when it's the default kind: the client builds her on it, OnRep_Kind.)
 	DOREPLIFETIME_CONDITION_NOTIFY(ADITruck, Kind, COND_InitialOnly, REPNOTIFY_Always);
+	DOREPLIFETIME(ADITruck, Variant);
 	DOREPLIFETIME(ADITruck, Snap);
 	DOREPLIFETIME(ADITruck, Riders);
 }
@@ -187,6 +190,7 @@ void ADITruck::BeginPlay()
 	const V3 At = DITruckFrame::FromUnreal(GetActorLocation());
 	const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(At.y);
 	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Ground));
+	if (!Variant.IsNone()) State->Variant = TCHAR_TO_UTF8(*Variant.ToString());
 	// (No ground found under her placing: stand her where she was put, to fall onto whatever is there.)
 	if (Ground.Height(At.x, At.z) <= FDITraceGround::NoGround) State->Pos.y = At.y + SimPtr->Kit().Com.y;
 	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
@@ -1837,6 +1841,49 @@ FVector ADITruck::PartLocal(const DeadIronSim::V3& Gltf) const
 }
 
 FQuat ADITruck::PartTurn() { return HalfRound; }
+
+const std::vector<DeadIronV3::Variant>& ADITruck::Variants()
+{
+	static std::vector<DeadIronV3::Variant> All;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/V3/pilot.json"));
+		DeadIronSim::Json J;
+		std::string Err;
+		if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err))
+		{
+			std::vector<std::string> Bad;
+			All = DeadIronV3::ReadVariants(J, &Bad);
+			for (const std::string& B : Bad)
+			{
+				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] v3: variant %s has no kind or offer: left out"), UTF8_TO_TCHAR(B.c_str()));
+			}
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: %d pilot variant(s) read"), int32(All.size()));
+		}
+		else
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: no %s (%s): no pilot variants"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+		}
+	}
+	return All;
+}
+
+const DeadIronV3::Variant* ADITruck::Pilot() const
+{
+	return Variant.IsNone() ? nullptr : DeadIronV3::FindById(Variants(), TCHAR_TO_UTF8(*Variant.ToString()));
+}
+
+void ADITruck::HostSetVariant(FName InVariant)
+{
+	if (!HasAuthority()) return;
+	Variant = InVariant;
+	if (State) State->Variant = InVariant.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*InVariant.ToString()));
+	const DeadIronV3::Variant* V = Pilot();
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: %s is variant %s (mech %s, audio %s)"), *GetName(), *Variant.ToString(),
+		V && V->bMech ? TEXT("on") : TEXT("off"), V && V->bAudio ? TEXT("on") : TEXT("off"));
+}
 
 FString ADITruck::KindTitle() const
 {

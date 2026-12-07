@@ -910,6 +910,14 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		// Folded up first (the person, 0.11.0: "packed away so that it can be thrown in the back of a car").
 		H->ServerPack(L, true);
 		From.Z = Ground;
+		// (Empty hands first: b27 couldn't take hold here, the hands still busy from the generator's step.)
+		if (UDIKitComponent* K = UDIKitComponent::Of(P))
+		{
+			if (K->Carrying()) K->HostDropCarried();
+			if (!K->InHand().IsNone()) K->HostSetTool(NAME_None);
+			if (!K->HandsBusyWith().IsNone()) K->ClearHandsBusy(K->HandsBusyWith());
+		}
+		if (H->Pushing() && H->Pushing() != L) H->LetGo();
 		HoldWork(true);
 		H->Push(L);
 		Next();
@@ -920,7 +928,13 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.6) return;
 		ADIWorkLight* L = Light(TEXT("tripod"));
 		ADITruck* T = Truck.Get();
-		if (L->Pusher() != P) return Fail(TEXT("truck"), TEXT("couldn't take hold of the tripod by her bed"));
+		if (L->Pusher() != P)
+		{
+			const UDIKitComponent* K = UDIKitComponent::Of(P);
+			return Fail(TEXT("truck"), FString::Printf(TEXT("couldn't take hold of the tripod by her bed (held by %s; %.0f cm from them; hands: tool %s, carrying %s, busy with %s)"),
+				L->Pusher() ? *L->Pusher()->GetName() : TEXT("nobody"), float(FVector::Dist(P->GetActorLocation(), L->GetActorLocation())),
+				K ? *K->InHand().ToString() : TEXT("-"), K && K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"), K ? *K->HandsBusyWith().ToString() : TEXT("-")));
+		}
 		if (!L->IsPacked() || L->HeadMesh()->IsVisible() || L->IsOn()) return Fail(TEXT("fold"), TEXT("the tripod didn't fold up (its head put away, off)"));
 		if (L->GetActorLocation().Z < From.Z + 40.0) return Fail(TEXT("fold"), FString::Printf(TEXT("folded and held, it is %.0f cm over the ground, not carried in the arms"), L->GetActorLocation().Z - From.Z));
 		ADITruck* OnTo = nullptr;

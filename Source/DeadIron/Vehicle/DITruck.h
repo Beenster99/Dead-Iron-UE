@@ -36,8 +36,10 @@
 #include "Sim/Vehicle/Hitch.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/TrackRun.h"
+#include "Sim/V3/Pilot.h"
 #include <memory>
 #include <string>
+#include <vector>
 #include "DITruck.generated.h"
 
 class FJsonObject;
@@ -221,6 +223,15 @@ public:
 	// Which kind she is: Data/Sim/Vehicles/<Kind>.json (ranger, surveyor, carrier, drover, scout, wayfarer, colossus).
 	UPROPERTY(EditAnywhere, ReplicatedUsing = OnRep_Kind, Category = "Truck")
 	FName Kind = TEXT("ranger");
+	// (V3, Docs/V3.md) Her research-led pilot variant ("v3", Data/V3/pilot.json), or None: her kind's own
+	// truck. Set by the host as she is ordered (HostSetVariant); her meshes, sim and parts stay her kind's.
+	UPROPERTY(VisibleAnywhere, Replicated, Category = "Truck")
+	FName Variant = NAME_None;
+	void HostSetVariant(FName InVariant);
+	// Her variant's entry (its switches: mech, audio), or null.
+	const DeadIronV3::Variant* Pilot() const;
+	// Every pilot variant in Data/V3/pilot.json (read once).
+	static const std::vector<DeadIronV3::Variant>& Variants();
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;

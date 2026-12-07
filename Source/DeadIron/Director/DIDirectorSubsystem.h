@@ -27,6 +27,7 @@
 #include "Director/Director.h"
 #include "Director/Sites.h"
 #include "Radio/CallIn.h"
+#include "Radio/Despatcher.h"
 #include "Radio/DIRadioState.h"   // (FDIRadioCall: held by value in SavedCalls)
 #include "Chart/PaperMap.h"
 #include "Sim/Vehicle/VecMath.h"
@@ -91,6 +92,15 @@ public:
 	bool HostBearing(APawn* By, int32 Deal, FString& Said);
 	bool HostTake(APawn* By, int32 Deal, FString& Said);
 	void HostPencil(APawn* By, float X, float Z);
+	// The despatcher (Docs/Despatcher.md): a question asked on the CB by a player at a set. Picks the job
+	// (their newest taken one, else the newest call-in), and says back what the AI is given (Turn: the
+	// sheet, where they are, the question), the sheet alone (for the reply's checks), her scripted answer
+	// (no AI), and how weak the signal is (0 the shed's set, 1 the far end of the estate). False: not at a
+	// set (Scripted says so).
+	// bCaller: put through to the caller (their rules, what they can hear). System: the AI's rules for whoever
+	// answers; Caller: who rang ("Donald from the forestry"), for their voice.
+	bool HostDespatch(APawn* By, const FString& Question, bool bCaller, FString& System, FString& Turn, FString& SheetText, FString& Scripted, FString& Caller, float& Weak);
+	const DeadIronRadio::Despatcher& GetDespatcher() const { return Despatch; }
 
 	// ---- host: for the hands-off check ----
 	// Deals one of a type from a source now (Type "" any), stands and posts it. Returns the deal's number (0: none fits).
@@ -119,6 +129,7 @@ private:
 	TUniquePtr<DeadIronDirector::FEstateDirectorGround> GroundView;
 	DeadIronDirector::Director Dir;
 	DeadIronRadio::Radio Radio;
+	DeadIronRadio::Despatcher Despatch;
 	FVector ShedSet = FVector::ZeroVector, ShedFront = FVector::ForwardVector;
 	bool bHaveSet = false, bWarnedCabSet = false;
 	TWeakObjectPtr<AActor> ShedSetActor;
@@ -150,6 +161,7 @@ private:
 		bool bFound = false;
 		bool bEnded = false;
 		int32 BasePay = 0;
+		double LastAskDist = -1;   // the despatcher: how far the last asker was (closer or further)
 	};
 	TMap<int32, FLive> Lives;
 	// Deals waiting to be stood (one a tick; Fitting is the last stood, until her fixing has her).
