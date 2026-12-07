@@ -19,6 +19,7 @@
 #include "Components/SceneComponent.h"
 #include "Fix/DIFixTypes.h"
 #include "Sim/TruckSound/Reach.h"
+#include "Sim/V3/EngineBed.h"
 #include "DIEngineAudio.generated.h"
 
 class UAudioComponent;
@@ -51,6 +52,13 @@ public:
 	// imported; her starter, its clunk and the load layer stay the recorded ones every truck has. Changing it (a
 	// diesel conversion) swaps the loops at the next frame.
 	void SetPetrol(bool bOn);
+	// The V3 pilot's engine (Docs/V3.md, M4b): its own recorded loops (Data/V3/audio.json, Data/Sounds/V3) where all
+	// are imported, each two-headed where the file says, with the governor's wander at speed; its computed pipes then
+	// stay quiet (IsSampleLed). Not imported, or off: the usual loops. Starter, clunk and load layer are every truck's.
+	void SetV3(bool bOn);
+	bool IsSampleLed() const { return bBedOn; }
+	// Data/V3/audio.json, read once (an empty bed if missing or bad).
+	static const DeadIronV3::Bed& V3Bed();
 
 	// A sound of /Game/Fix/Sounds or /Game/Workshop/Sounds by name (null if not imported).
 	static USoundBase* SoundOf(const TCHAR* Folder, const FString& Name);
@@ -58,7 +66,7 @@ public:
 private:
 	struct FLoop
 	{
-		const TCHAR* Name;
+		FString Name;
 		float Rpm;  // the speed it was recorded at
 		float Gain;
 	};
@@ -68,6 +76,16 @@ private:
 	const FLoop* LoopSet = Loops;
 	int32 NumLoops = 4;
 	bool bPetrol = false;
+	// The V3 pilot's loops: wanted, and in use (all imported).
+	bool bV3 = false;
+	bool bBedOn = false;
+	FLoop BedLoops[4];
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> HeadsB; // a loop's second head, half a loop on (null where it has one head)
+	float VolB[4] = {0, 0, 0, 0};
+	DeadIronV3::HeadMix Mix[4];
+	DeadIronV3::Wander Wand;
+	DeadIronV3::Rand Rng;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAudioComponent>> Voices; // idle, low, mid, high
@@ -91,6 +109,7 @@ private:
 
 	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);
 	void Build();
+	void Teardown();
 	void BuildLoops();
 	void PlayShot(const FString& Folder, const FString& Name, DeadIronSim::EReach Reach, float Volume, float Pitch = 1.f, const FVector* At = nullptr);
 };

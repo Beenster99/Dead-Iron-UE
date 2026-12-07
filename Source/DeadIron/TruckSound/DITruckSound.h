@@ -47,6 +47,9 @@ public:
 	// She just missed a firing (what a real engine may add to it: a bang in the exhaust; FaultLayers).
 	void FaultMissed();
 	void Shot(DeadIronSim::EShot Kind, float Mag);
+	// The V3 pilot's engine is its recordings alone (Sim/V3/EngineBed, Docs/V3.md): its computed pipes off, the
+	// smaller noises and the faults' layers still over them.
+	void SetPipesOn(bool bOn) { bPipesOn.store(bOn); }
 	int64 FramesMade() const { return Frames.load(); }
 	float LastRms() const { return Rms.load(); }
 	virtual int32 OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSamples) override;
@@ -59,6 +62,7 @@ private:
 	TArray<float> Buf;
 	std::atomic<int64> Frames{0};
 	std::atomic<float> Rms{0.f};
+	std::atomic<bool> bPipesOn{true};
 };
 
 // The ground, her springs and body: what comes through the air and through her frame, mixed for where you are.

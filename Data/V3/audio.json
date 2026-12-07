@@ -1,0 +1,10 @@
+{
+  "_about": "V3 pilot engine sound (Docs/V3.md, Sim/V3/EngineBed): recorded loops, each at the revs its firing was measured at (Hz x 20, six cylinders). Tools/v3/audio/prepare_loops.py cut them; Data/Sounds/V3 holds them.",
+  "loops": [
+    {"name": "v3_idle", "rpm": 780, "gain": 1.0, "seconds": 9.872, "two_heads": false},
+    {"name": "v3_mid", "rpm": 1230, "gain": 0.95, "seconds": 2.890, "two_heads": true},
+    {"name": "v3_high", "rpm": 1640, "gain": 0.95, "seconds": 8.934, "two_heads": true}
+  ],
+  "wander_from": 1300,
+  "wander_depth": 0.004
+}
