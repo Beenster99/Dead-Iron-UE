@@ -1,0 +1,467 @@
+{
+ "kind": "carrier",
+ "allow": [
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): marker lamps, mirrors' arms, steps and handles add to the outline; the silhouette and proportions are Dead Iron's."
+  },
+  {
+   "part": "bonnetL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): a thin skin with pressed louvres and top hinge knuckles (Dead Iron's was a 2 cm slab, so less from above)."
+  },
+  {
+   "part": "bonnetR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): a thin skin with pressed louvres and top hinge knuckles (Dead Iron's was a 2 cm slab, so less from above)."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): bolt heads on the bumperettes, anti-slip bars on the top plate."
+  },
+  {
+   "part": "cabBack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): rubber window gasket, pressed stiffeners, work lamps with lenses on bolted arms."
+  },
+  {
+   "part": "cabSideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the door opening's rubber seal, hinge leaves on the pillar, the grab handle on stand-offs."
+  },
+  {
+   "part": "cabSideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the door opening's rubber seal, hinge leaves on the pillar, the grab handle on stand-offs."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): chrome handle, escutcheon and lock, hinge knuckles, window rubbers, the inside lever."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): chrome handle, escutcheon and lock, hinge knuckles, window rubbers, the inside lever."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the deck winch rebuilt with its drum and the cable wound on, grip-strut cab steps, the deck in plate with anti-slip bars and bearers, the beavertail's bearers, the exhaust stack clamped to the cab, chrome lamp rims."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Chocks set down onto the deck, switches back against the dash, loose fittings over the right kerb rail taken off."
+  },
+  {
+   "part": "flapL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): ribs on the rubber, the clamp bar's bolt heads."
+  },
+  {
+   "part": "flapR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): ribs on the rubber, the clamp bar's bolt heads."
+  },
+  {
+   "part": "grille",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): real slats and woven mesh with depth, a chrome maker's badge, bolt heads."
+  },
+  {
+   "part": "headboard",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): pressed ribs on the guard sheet, welds, bolt heads."
+  },
+  {
+   "part": "innerWingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the infill between the bonnet side and the wing as a box of plate with ribs (Dead Iron's was a wedge)."
+  },
+  {
+   "part": "innerWingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the infill between the bonnet side and the wing as a box of plate with ribs (Dead Iron's was a wedge)."
+  },
+  {
+   "part": "kerbL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): lashing rings on welded staples, stake pocket plates, bolt heads."
+  },
+  {
+   "part": "kerbR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): lashing rings on welded staples, stake pocket plates, bolt heads."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): a round bucket, chrome bezel and reflector, rubber seal, fluted lens, the guard and its arms."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): a round bucket, chrome bezel and reflector, rubber seal, fluted lens, the guard and its arms."
+  },
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): three amber marker lamps on the front skirt, the drip rails' bolts, the hatch's bolted ring."
+  },
+  {
+   "part": "screenFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): rubber gaskets round the panes, wipers with their blades and springs."
+  },
+  {
+   "part": "screenL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The glass sits in the frame's new rubber gasket (a few mm further back)."
+  },
+  {
+   "part": "screenR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The glass sits in the frame's new rubber gasket (a few mm further back)."
+  },
+  {
+   "part": "scuttle",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the vents under the windscreen are flaps on hinges propped open on stays (the person: \"under window vents that flap\"), brass washer nozzles on the cowl."
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the fuel tank's straps and saddles to the frame, air tanks on brackets, the beavertail skirts as box section."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": the shared round wheel (kit_running), its lugs a few mm inside Dead Iron's box at the shoulders."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": the shared round wheel (kit_running), its lugs a few mm inside Dead Iron's box at the shoulders."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": the shared round wheel (kit_running), its lugs a few mm inside Dead Iron's box at the shoulders."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": the shared round wheel (kit_running), its lugs a few mm inside Dead Iron's box at the shoulders."
+  },
+  {
+   "part": "wheel4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": the shared round wheel (kit_running), its lugs a few mm inside Dead Iron's box at the shoulders."
+  },
+  {
+   "part": "wheel5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": the shared round wheel (kit_running), its lugs a few mm inside Dead Iron's box at the shoulders."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the side marker in a chrome rim, the lip turned down, the stay's turned ends."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the side marker in a chrome rim, the lip turned down, the stay's turned ends."
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "cabBack",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "cabSideL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "cabSideR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "doorL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "doorR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "fixed",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "grille",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "roof",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "roof",
+   "tag": "lamp_amber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "screenFrame",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "scuttle",
+   "tag": "brass",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "scuttle",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "wingL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "wingR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  }
+ ],
+ "floating": [
+  {
+   "parts": [
+    "upg_airHorns",
+    "upg_allTerrainTyres",
+    "upg_auxRadiator",
+    "upg_bigDynamo",
+    "upg_brakeServo",
+    "upg_breathers",
+    "upg_bullbar",
+    "upg_cableLong",
+    "upg_coldStart",
+    "upg_compressor",
+    "upg_crawlerBox",
+    "upg_deckExtensions",
+    "upg_deckWinch",
+    "upg_exhaustBrake",
+    "upg_floodLamps",
+    "upg_frontLocker",
+    "upg_heaterDemister",
+    "upg_heavyCrane",
+    "upg_heavySprings",
+    "upg_helperSprings",
+    "upg_hydraulicRamps",
+    "upg_jerryRack",
+    "upg_lashingPoints",
+    "upg_liftBlocks",
+    "upg_loadingCrane",
+    "upg_lockers",
+    "upg_longRangeTank",
+    "upg_mudTyres",
+    "upg_oilCooler",
+    "upg_oilTempGauge",
+    "upg_overdrive",
+    "upg_partsDavit",
+    "upg_plankMounts",
+    "upg_ptoDrive",
+    "upg_pumpTune",
+    "upg_roadTyres",
+    "upg_rockSliders",
+    "upg_roofLampBar",
+    "upg_roofRack",
+    "upg_ropeSynthetic",
+    "upg_secondBattery",
+    "upg_spotLamps",
+    "upg_stabiliserLegs",
+    "upg_stackExhaust",
+    "upg_sumpGuard",
+    "upg_tiltBed",
+    "upg_tiltGauge",
+    "upg_turboKit",
+    "upg_twinRears",
+    "upg_tyreChains",
+    "upg_wadeGauge",
+    "upg_waterTrap",
+    "upg_winchElectric",
+    "upg_winchHeavy",
+    "upg_winchUprated",
+    "upg_wirelessSet",
+    "upg_workLamps"
+   ],
+   "why": "Upgrade meshes are rebuilt fleet-wide in the shared blender/kit_upgrades.py (Scout thread: roof bars on clamps, the winch with its cable, lamps, bullbar, brackets); until it lands they are the old truck's and hang as they did there (the lock's floatingBefore)."
+  },
+  {
+   "parts": [
+    "charging",
+    "damper1",
+    "damper2",
+    "damper3",
+    "damper4",
+    "damper5",
+    "glow0",
+    "glow1",
+    "glow2",
+    "glow3",
+    "glow4",
+    "reliefValve"
+   ],
+   "why": "Running gear and engine pieces carried over unchanged from Dead Iron's Carrier in this round (they are working parts with their own sim, not body); they hung in the air there too (the lock's floatingBefore). To be seated on their brackets when the engine bay and running gear are rebuilt."
+  }
+ ]
+}
