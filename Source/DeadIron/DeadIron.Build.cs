@@ -36,6 +36,20 @@ public class DeadIron : ModuleRules
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{
+			// Radio/DIDespatcher: AudioCaptureCore is only the interface; the microphone itself is a platform
+			// module that registers itself when loaded. Build 28 logged "No Audio Capture implementations
+			// found": link Windows' one in (whichever this engine has) and FDIDespatcher loads it.
+			foreach (string Impl in new string[] { "AudioCaptureWasapi", "AudioCaptureRtAudio" })
+			{
+				if (Directory.Exists(Path.Combine(EngineDirectory, "Source", "Runtime", "AudioCaptureImplementations", "Windows", Impl)) ||
+					Directory.Exists(Path.Combine(EngineDirectory, "Source", "Runtime", "AudioCaptureImplementations", Impl)) ||
+					Directory.Exists(Path.Combine(EngineDirectory, "Plugins", "Runtime", "AudioCapture", "Source", Impl)))
+				{
+					PrivateDependencyModuleNames.Add(Impl);
+					PublicDefinitions.Add("DI_AUDIO_CAPTURE_MODULE=TEXT(\"" + Impl + "\")");
+					break;
+				}
+			}
 			PublicSystemLibraries.AddRange(new string[] { "hid.lib", "setupapi.lib" });
 		}
 		// Subfolders include each other as "Net/X.h", "Sim/Vehicle/X.h" from the module root.

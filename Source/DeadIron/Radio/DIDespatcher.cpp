@@ -9,6 +9,7 @@
 #include "Interfaces/IHttpResponse.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
+#include "Modules/ModuleManager.h"
 #include "Misc/Paths.h"
 #include "Radio/CBVoice.h"
 #include "Radio/DIRadioHands.h"
@@ -129,6 +130,18 @@ void FDIDespatcher::Tick(float Dt, bool bTalkHeld, bool bAtSet)
 
 bool FDIDespatcher::StartMic()
 {
+#ifdef DI_AUDIO_CAPTURE_MODULE
+	// (The platform's capture module registers itself only once loaded: build 28's microphone was silent.)
+	static bool bCaptureLoaded = false;
+	if (!bCaptureLoaded)
+	{
+		bCaptureLoaded = true;
+		if (!FModuleManager::Get().LoadModule(DI_AUDIO_CAPTURE_MODULE))
+		{
+			UE_LOG(LogDIDespatcher, Warning, TEXT("The microphone module %s did not load"), DI_AUDIO_CAPTURE_MODULE);
+		}
+	}
+#endif
 	if (!Mic) Mic = MakeUnique<Audio::FAudioCapture>();
 	Audio::FCaptureDeviceInfo Info;
 	if (!Mic->GetCaptureDeviceInfo(Info))
