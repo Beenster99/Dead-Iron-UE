@@ -20951,7 +20951,7 @@
  ],
  "upgradeAllowanceKg": 1301,
  "rebuild": {
-  "newMeshes": 202,
-  "oldMeshes": 0
+  "newMeshes": 42,
+  "oldMeshes": 160
  }
 }
