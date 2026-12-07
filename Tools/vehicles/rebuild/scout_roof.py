@@ -59,6 +59,8 @@ WHY = {
 
 # Rebuilt at the old size, but the new detail (rivet heads, rolled edges, rims, hinges) changes the outline by a
 # few square centimetres.
+from scout_adds import BODY_ADDS, BODY_GROWS  # noqa: E402
+
 DETAIL = {
     "bumper": "Rebuilt from flat plate with chamfered ends: 2 cm² less from the top.",
     "innerWingL": "Rebuilt with folded return flanges at the front and back: 4 cm² more from the side.",
@@ -178,7 +180,8 @@ def make():
     pts["source"] = "Tools/vehicles/rebuild/scout_roof.py, from Data/Vehicles/scout/points.json (Tools/vehicle_upgrades/upgrades.py)"
     out["points.json"] = (json.dumps(pts, indent=1) + "\n").encode()
     allow.append({"part": "_truck", "fields": ["points", "outline"], "why": ROOF_WORDS + " The roof's fitting point is on the new roof's top."})
-    adds = [{"part": pid, "tag": t, "why": DETAIL_WORDS} for pid, ts in BLENDER_UPGRADES.items() for t in ts]
+    adds = [{"part": pid, "tag": t, "why": DETAIL_WORDS} for pid, ts in list(BLENDER_UPGRADES.items()) + list(BODY_ADDS.items()) for t in ts]
+    allow += [{"part": pid, "fields": ["bounds", "outline"], "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."} for pid in BODY_GROWS]
     out["changes.json"] = (json.dumps({"kind": "scout", "allow": allow, "addSurfaces": adds, "floating": FLOATING}, indent=1) + "\n").encode()
     return out
 

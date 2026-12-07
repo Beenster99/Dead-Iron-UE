@@ -88,15 +88,18 @@ def round_lamp(P, c, axis, r, depth, body="black_metal", lens="lamp_lens", rim="
 
 
 def cable_coil(P, c, axis, r_core, length, d, layers, tag="raw_steel", n=32):
-    """Cable wound on a drum: `layers` layers of turns (each turn a ring of the cable's diameter d)."""
-    c, ax = Vector(c), Vector(axis).normalized()
+    """Cable wound on a drum, `layers` deep: one turned solid whose outside is the top layer's turns (a
+    scallop for each turn of cable of diameter d), so it is a few thousand triangles, not one ring a turn."""
     turns = max(1, int(length / d))
-    for L in range(layers):
-        r = r_core + d * (0.5 + L * 0.87)
-        shift = (d / 2) * (L % 2)
-        for t in range(turns - (L % 2)):
-            x = -length / 2 + d * (t + 0.5) + shift
-            P.tube(tuple(c + ax * x), tuple(ax), r + d / 2, r - d / 2, d * 0.96, tag, n=n, bevel=0.0)
+    R = r_core + d * (0.5 + (layers - 1) * 0.87)        # the top layer's centre line
+    x0 = -turns * d / 2
+    prof = [(r_core * 0.98, x0), (R - d * 0.1, x0)]
+    for t in range(turns):
+        x = x0 + d * t
+        prof += [(R + d * 0.36, x + d * 0.2), (R + d * 0.5, x + d * 0.5), (R + d * 0.36, x + d * 0.8), (R + d * 0.05, x + d)]
+    prof[-1] = (R - d * 0.1, x0 + turns * d)
+    prof.append((r_core * 0.98, x0 + turns * d))
+    P.sweep_ring(c, axis, prof, tag, n=n)
 
 
 def rope_loop(P, c, axis, r, d, tag="raw_steel", n=48, m=8):
@@ -208,17 +211,36 @@ def lamp_bar(P, lo, hi, roof_y, n_lamps=4, frame="paint_frame", body="black_meta
     P.cyl(((x0 + x1) / 2, bar_y, zc - 0.026), (1, 0, 0), 0.006, x1 - x0 - 0.1, pick(P, "black_metal", "rubber", frame), n=8)
 
 
-def front_lamps(P, lo, hi, base_y, base_z, n=2, body="black_metal", lens="lamp_lens", rim="chrome", bolt="raw_steel", frame="paint_frame"):
+def front_lamps(P, lo, hi, base_y, base_z, n=2, body="black_metal", lens="lamp_lens", rim="chrome", bolt="raw_steel", frame="paint_frame", reach=0.0):
     """A pair (or n) of round spot or flood lamps standing on the bumper's top (base_y at base_z), one near
-    each end of the old box, facing forward."""
+    each end of the old box, facing forward. `reach` carries each lamp forward on a longer foot plate, for a
+    truck whose grille is flush behind its bumper."""
     x0, x1, y1, z1 = lo[0], hi[0], hi[1], hi[2]
     r = min(0.075, (y1 - base_y) / 2.6, (z1 - lo[2]) / 1.4)
     xs = [x0 + r * 1.2, x1 - r * 1.2] if n == 2 else [x0 + r * 1.2 + (x1 - x0 - 2.4 * r) * i / (n - 1) for i in range(n)]
     for x in xs:
-        c = (x, base_y + 0.008 + r * 1.35, min(z1 - r * 0.25, base_z + r * 0.6))
-        round_lamp(P, c, (0, 0, 1), r, r * 0.9, body, lens, rim, bracket=(x, base_y, base_z), bolt=bolt)
+        c = (x, base_y + 0.008 + r * 1.35, min(z1 - r * 0.25, base_z + r * 0.6) + reach)
+        round_lamp(P, c, (0, 0, 1), r, r * 0.9, body, lens, rim, bracket=(x, base_y, base_z + reach), bolt=bolt)
         if frame in P.tags:
-            P.box((x - r * 0.7, base_y - 0.002, base_z - r * 0.45), (x + r * 0.7, base_y + 0.004, base_z + r * 0.45), frame, 0.0015)
+            P.box((x - r * 0.7, base_y - 0.002, base_z - r * 0.45), (x + r * 0.7, base_y + 0.004, base_z + reach + r * 0.45), frame, 0.0015)
+
+
+def oil_cooler(P, lo, hi, base_y, frame="paint_frame", core="raw_steel", hose="rubber", union="brass"):
+    """An oil cooler: a finned core in a frame, standing on two legs bolted to a top face at base_y (the
+    bumper's top), with its two hoses back."""
+    z0, z1 = lo[2], hi[2]
+    P.box((lo[0], lo[1] + 0.02, z0), (hi[0], hi[1], z0 + 0.008), frame, 0.002)
+    P.box((lo[0] + 0.02, lo[1] + 0.04, z0 + 0.008), (hi[0] - 0.02, hi[1] - 0.02, z1 - 0.012), core, 0.001)
+    for k in range(18):
+        y = lo[1] + 0.045 + k * (hi[1] - lo[1] - 0.07) / 17
+        P.box((lo[0] + 0.022, y, z1 - 0.012), (hi[0] - 0.022, y + 0.003, z1 - 0.004), core, 0.0)
+    for x in (lo[0] + 0.02, hi[0] - 0.02):
+        P.box((x - 0.012, base_y, z0 - 0.06), (x + 0.012, lo[1] + 0.03, z0 + 0.008), frame, 0.002)
+        P.box((x - 0.025, base_y, z0 - 0.07), (x + 0.025, base_y + 0.006, z0 - 0.02), frame, 0.001)
+        P.bolt((x, base_y + 0.006, z0 - 0.045), (0, 1, 0), core, s=0.011, h=0.005, washer=True, stud=0.004)
+    for x in (lo[0] + 0.06, hi[0] - 0.06):
+        P.cyl((x, hi[1] - 0.03, z0 - 0.02), (0, 0, 1), 0.012, 0.04, pick(P, hose, frame), n=14)
+        P.cyl((x, hi[1] - 0.03, z0 - 0.002), (0, 0, 1), 0.015, 0.008, pick(P, union, core), n=14)
 
 
 def winch(P, lo, hi, face_z, plate_y, cable="raw_steel", frame="paint_frame", steel="raw_steel", direction=1, coil=True, hook_out=True):
