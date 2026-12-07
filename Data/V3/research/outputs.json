@@ -1,0 +1,329 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "outputs": [
+  {
+   "id": "AirFlow",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "AxleEfficiency",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "AxleOilRetention",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "BoostEfficiency",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "BrakeAirSupply",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "BrakeEfficiency",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "ChargeRate",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "ClutchCapacity",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "ClutchRelease",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "ColdStartAssist",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "CombustionEfficiency",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "Compression",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "CoolantFlow",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "CoolantRetention",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "CrankTorque",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "CylinderBalance",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "Damping",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "DrivelineEfficiency",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "ExhaustLeak",
+   "healthy": 0.0,
+   "combine": "MAX",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "FrontDriveEnabled",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Boolean gate at 0",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "FuelQuality",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "FuelSupply",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "GearAvailability",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "GearboxEfficiency",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "GearboxOilRetention",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "HeatRejection",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "OilPressure",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "OilRetention",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "ParkingBrake",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "RPMControl",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing engine state / gauges / audio / VFX",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "RangeAvailability",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "RollingDrag",
+   "healthy": 0.0,
+   "combine": "MAX",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "SteeringPrecision",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "SuspensionTravel",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "TransferEfficiency",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  },
+  {
+   "id": "WheelGrip",
+   "healthy": 1.0,
+   "combine": "MIN",
+   "domain": "0–1; normalized",
+   "consumer": "Existing driving/physics adapter",
+   "contract": "Clamp to 0–1; tune mapping with existing system",
+   "rule": "State derived from active faults by instance and applicable gate; use healthy when none"
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "events": [
+  {
+   "id": "E01",
+   "name": "Winch strain",
+   "trigger": "Normalized tension above capacity for sustained interval",
+   "choices": "Stop; reposition; choose stronger existing equipment",
+   "outcome": "Progress stalls; wear or release if ignored",
+   "guard": "Visible/audible warning before failure; no real rigging instruction"
+  },
+  {
+   "id": "E02",
+   "name": "Mud saturation",
+   "trigger": "Rain increases local wetness on soft surface",
+   "choices": "Reroute, pause, use existing traction tools",
+   "outcome": "Wheel slip and tow resistance increase",
+   "guard": "Route remains possible; avoid arbitrary instant failure"
+  },
+  {
+   "id": "E03",
+   "name": "Seized wheel",
+   "trigger": "RollingDrag high on wreck during tow",
+   "choices": "Inspect wheel; use existing transport option",
+   "outcome": "Higher resistance; optional repair reduces drag",
+   "guard": "Do not force towing unsafe wreck"
+  },
+  {
+   "id": "E04",
+   "name": "Recovery vehicle heat",
+   "trigger": "Load high and HeatRejection/CoolantFlow low",
+   "choices": "Reduce load, stop, change route",
+   "outcome": "Temperature rises; degradation only after warning",
+   "guard": "Use existing temperature state; no duplicate damage loop"
+  },
+  {
+   "id": "E05",
+   "name": "Unstable wreck",
+   "trigger": "High slope plus poor wheel/suspension condition",
+   "choices": "Reposition or use alternative recovery method",
+   "outcome": "Movement restricted; avoid runaway physics",
+   "guard": "No forced collision; use existing recovery physics"
+  },
+  {
+   "id": "E06",
+   "name": "Unexpected axle damage",
+   "trigger": "Rock impact exceeds tuned normalized threshold",
+   "choices": "Stop, inspect, recover on transporter",
+   "outcome": "Add one compatible shaft/axle fault",
+   "guard": "Deterministic event; no repeated fault on same impact"
+  },
+  {
+   "id": "E07",
+   "name": "Donor discovery",
+   "trigger": "Optional exploration near wreck",
+   "choices": "Inspect compatible component or leave",
+   "outcome": "Adds inventory item after compatibility check",
+   "guard": "No new vehicle roster required"
+  },
+  {
+   "id": "E08",
+   "name": "Engine catches briefly",
+   "trigger": "FuelSupply improves but another fault persists",
+   "choices": "Inspect new symptom or stop",
+   "outcome": "Transitions crank → catches → stalls",
+   "guard": "Never falsely mark restored"
+  },
+  {
+   "id": "E09",
+   "name": "Brake validation fails",
+   "trigger": "BrakeAirSupply or BrakeEfficiency below gate",
+   "choices": "Repair or transport; no road test",
+   "outcome": "Blocks certification, not inventory",
+   "guard": "Do not reward unsafe vehicle as runner"
+  },
+  {
+   "id": "E10",
+   "name": "Hidden damage surprise",
+   "trigger": "First safe inspection reveals deeper active fault",
+   "choices": "Repair, salvage, defer",
+   "outcome": "Estimate updates, profit forecast changes",
+   "guard": "Damage exists before discovery; not spawned to punish player"
+  },
+  {
+   "id": "E11",
+   "name": "Nightfall/weather",
+   "trigger": "Existing world time changes visibility or traction",
+   "choices": "Return later or choose alternate route",
+   "outcome": "Existing systems adjust driving difficulty",
+   "guard": "No separate progression system"
+  },
+  {
+   "id": "E12",
+   "name": "First successful idle",
+   "trigger": "Engine starts and stabilizes, after repair",
+   "choices": "Listen, inspect gauges, then test drivetrain",
+   "outcome": "Audio/VFX transition and milestone",
+   "guard": "No sale certification until roadworthiness checks"
+  }
+ ]
+}

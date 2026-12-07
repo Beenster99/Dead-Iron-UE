@@ -2,6 +2,7 @@
 # line on the shed's board, and the A/B baseline: a variant with its layers off drives bit for bit as its base kind.
 di_sim_test(v3_test v3_test.cpp
   ${DI_SIM}/V3/Pilot.cpp
+  ${DI_SIM}/V3/Research.cpp
   ${DI_SIM}/Shed/Orders.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp
   ${DI_SIM}/Vehicle/VehicleSpec.cpp

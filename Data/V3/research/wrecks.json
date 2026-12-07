@@ -1,0 +1,283 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "wrecks": [
+  {
+   "id": "W01",
+   "name": "Barn find",
+   "history": "Long dry storage",
+   "terrain": "Dry farm track",
+   "fixed": [
+    "F001",
+    "F008"
+   ],
+   "pool": [
+    "F003",
+    "F015",
+    "F016",
+    "F062"
+   ],
+   "risk": "Low",
+   "hook": "Can be cheap; weak battery and stale fuel"
+  },
+  {
+   "id": "W02",
+   "name": "Forest abandonment",
+   "history": "Rain and vegetation",
+   "terrain": "Wet ruts",
+   "fixed": [
+    "F003",
+    "F015",
+    "F071"
+   ],
+   "pool": [
+    "F011",
+    "F030",
+    "F032",
+    "F036",
+    "F062"
+   ],
+   "risk": "Medium",
+   "hook": "Seized wheel adds drag; recover with alternate route"
+  },
+  {
+   "id": "W03",
+   "name": "Flooded valley",
+   "history": "Partial immersion",
+   "terrain": "Silt and standing water",
+   "fixed": [
+    "F008",
+    "F003",
+    "F040",
+    "F071"
+   ],
+   "pool": [
+    "F016",
+    "F042",
+    "F062",
+    "F069"
+   ],
+   "risk": "High",
+   "hook": "Inspect water damage before any start attempt"
+  },
+  {
+   "id": "W04",
+   "name": "Mountain rollover",
+   "history": "Mechanical impact",
+   "terrain": "Steep cross-slope",
+   "fixed": [
+    "F057",
+    "F061",
+    "F064"
+   ],
+   "pool": [
+    "F030",
+    "F034",
+    "F063",
+    "F066"
+   ],
+   "risk": "High",
+   "hook": "Engine may be healthy; running gear prevents driving"
+  },
+  {
+   "id": "W05",
+   "name": "Roadside breakdown",
+   "history": "Failed cooling",
+   "terrain": "Firm gravel",
+   "fixed": [
+    "F027",
+    "F029"
+   ],
+   "pool": [
+    "F030",
+    "F033",
+    "F036"
+   ],
+   "risk": "Low",
+   "hook": "Cheap rescue if correctly diagnosed"
+  },
+  {
+   "id": "W06",
+   "name": "Winter storage",
+   "history": "Freeze and neglect",
+   "terrain": "Snow or ice",
+   "fixed": [
+    "F001",
+    "F021",
+    "F032"
+   ],
+   "pool": [
+    "F022",
+    "F030",
+    "F034",
+    "F035"
+   ],
+   "risk": "Medium",
+   "hook": "Cold-specific heater cues; warmer weather changes symptom"
+  },
+  {
+   "id": "W07",
+   "name": "Desert storage",
+   "history": "Dust and heat",
+   "terrain": "Loose sand",
+   "fixed": [
+    "F023",
+    "F036",
+    "F062"
+   ],
+   "pool": [
+    "F015",
+    "F016",
+    "F027",
+    "F061"
+   ],
+   "risk": "Medium",
+   "hook": "High temperature and low traction interact"
+  },
+  {
+   "id": "W08",
+   "name": "Donor stripped",
+   "history": "Prior scavenging",
+   "terrain": "Firm ground",
+   "fixed": [
+    "F004",
+    "F009",
+    "F022"
+   ],
+   "pool": [
+    "F017",
+    "F026",
+    "F052",
+    "F061"
+   ],
+   "risk": "Low",
+   "hook": "Use existing missing-part state if available; seed faults are not literal missing parts."
+  },
+  {
+   "id": "W09",
+   "name": "Logging track",
+   "history": "Overworked drivetrain",
+   "terrain": "Mud and roots",
+   "fixed": [
+    "F048",
+    "F053",
+    "F057"
+   ],
+   "pool": [
+    "F051",
+    "F054",
+    "F058",
+    "F060"
+   ],
+   "risk": "High",
+   "hook": "Starts but fails under towing load"
+  },
+  {
+   "id": "W10",
+   "name": "Neglected fleet",
+   "history": "Overdue servicing",
+   "terrain": "Yard",
+   "fixed": [
+    "F015",
+    "F037",
+    "F040"
+   ],
+   "pool": [
+    "F014",
+    "F016",
+    "F039",
+    "F041",
+    "F049"
+   ],
+   "risk": "Low",
+   "hook": "Multiple cheap faults plus possible hidden wear"
+  },
+  {
+   "id": "W11",
+   "name": "Oil-starved runner",
+   "history": "Prior leak",
+   "terrain": "Uneven hillside",
+   "fixed": [
+    "F038",
+    "F044"
+   ],
+   "pool": [
+    "F039",
+    "F040",
+    "F041"
+   ],
+   "risk": "Medium",
+   "hook": "Pressure recovery is not proof bearings are healthy"
+  },
+  {
+   "id": "W12",
+   "name": "Misdiagnosed truck",
+   "history": "Failed prior repair",
+   "terrain": "Gravel clearing",
+   "fixed": [
+    "F017",
+    "F019"
+   ],
+   "pool": [
+    "F001",
+    "F015",
+    "F018",
+    "F020"
+   ],
+   "risk": "Low",
+   "hook": "One repair exposes a second cause"
+  },
+  {
+   "id": "W13",
+   "name": "Rock strike",
+   "history": "Underbody impact",
+   "terrain": "Rocky track",
+   "fixed": [
+    "F038",
+    "F057",
+    "F060"
+   ],
+   "pool": [
+    "F030",
+    "F054",
+    "F058",
+    "F063"
+   ],
+   "risk": "High",
+   "hook": "Potential oil loss and damaged shaft"
+  },
+  {
+   "id": "W14",
+   "name": "Wet brakes",
+   "history": "Weather and standing",
+   "terrain": "Slippery trail",
+   "fixed": [
+    "F069",
+    "F071"
+   ],
+   "pool": [
+    "F061",
+    "F068",
+    "F070",
+    "F073"
+   ],
+   "risk": "Medium",
+   "hook": "Towing risk remains after engine runs"
+  },
+  {
+   "id": "W15",
+   "name": "Near-pristine rarity",
+   "history": "Protected storage",
+   "terrain": "Easy track",
+   "fixed": [
+    "F001"
+   ],
+   "pool": [
+    "F008",
+    "F015",
+    "F062"
+   ],
+   "risk": "Low",
+   "hook": "Fast satisfying win; do not force hidden catastrophe"
+  }
+ ]
+}

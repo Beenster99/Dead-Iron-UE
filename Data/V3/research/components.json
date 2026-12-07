@@ -1,0 +1,655 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "components": [
+  {
+   "id": "C001",
+   "system": "Starting",
+   "name": "Battery pack",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G; S02 fig 32 (starter only)",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C002",
+   "system": "Starting",
+   "name": "Battery terminals",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "id": "C003",
+   "system": "Starting",
+   "name": "Starter motor",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 32; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C004",
+   "system": "Starting",
+   "name": "Starter wiring",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 ch 7 example; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C005",
+   "system": "Starting",
+   "name": "Starter switch",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "id": "C006",
+   "system": "Starting",
+   "name": "Alternator",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 31; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C007",
+   "system": "Fuel",
+   "name": "Fuel tank",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "id": "C008",
+   "system": "Fuel",
+   "name": "Fuel supply lines",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 1",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C009",
+   "system": "Fuel",
+   "name": "Fuel line fittings",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 1",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C010",
+   "system": "Fuel",
+   "name": "Secondary filter housing",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 2",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C011",
+   "system": "Fuel",
+   "name": "Final filter housing",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 2; fig 8-5 sheet 1",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C012",
+   "system": "Fuel",
+   "name": "Secondary fuel filter",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 4",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C013",
+   "system": "Fuel",
+   "name": "Final fuel filter",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 4",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C014",
+   "system": "Fuel",
+   "name": "Injection pump",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheets 5,7",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C015",
+   "system": "Fuel",
+   "name": "Injector nozzle",
+   "vehicle": "V001",
+   "instance": "Per cylinder (6)",
+   "source": "S01 fig 8-1 sheets 5-6; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C016",
+   "system": "Fuel",
+   "name": "Auxiliary governor",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-2",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C017",
+   "system": "Fuel",
+   "name": "Flame heater filter",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 2; cold-only gameplay gate",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C018",
+   "system": "Fuel",
+   "name": "Flame heater nozzle",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-1 sheet 3; cold-only gameplay gate",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C019",
+   "system": "Air and exhaust",
+   "name": "Air cleaner",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "id": "C020",
+   "system": "Air and exhaust",
+   "name": "Intake hose",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G; turbo configuration only",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "id": "C021",
+   "system": "Air and exhaust",
+   "name": "Turbocharger",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 25; G; LDT only",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C022",
+   "system": "Air and exhaust",
+   "name": "Exhaust manifold",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 19; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C023",
+   "system": "Cooling",
+   "name": "Water pump drive belts",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-3 sheet 1",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C024",
+   "system": "Cooling",
+   "name": "Water pump",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-3 sheet 2",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C025",
+   "system": "Cooling",
+   "name": "Coolant hoses",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-3 sheet 2",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C026",
+   "system": "Cooling",
+   "name": "Expansion plugs",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-3 sheets 2-3",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C027",
+   "system": "Cooling",
+   "name": "Thermostat",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-3 sheets 3-4",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C028",
+   "system": "Cooling",
+   "name": "Engine block",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-3 sheets 2-3",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C029",
+   "system": "Cooling",
+   "name": "Cylinder head",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-3 sheet 4",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C030",
+   "system": "Cooling",
+   "name": "Radiator",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "id": "C031",
+   "system": "Lubrication",
+   "name": "Oil filter housing",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-4 sheet 1",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C032",
+   "system": "Lubrication",
+   "name": "Oil pan drain plug",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-4 sheet 2",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C033",
+   "system": "Lubrication",
+   "name": "Oil pressure regulator",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-4 sheet 2",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C034",
+   "system": "Lubrication",
+   "name": "Oil pump pickup screen",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-4 sheet 3",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C035",
+   "system": "Lubrication",
+   "name": "Oil pump",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S01 fig 8-4 sheet 5; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: LD-465Maint.Man.TM9-2815-210-34-1.pdf"
+  },
+  {
+   "id": "C036",
+   "system": "Mechanical",
+   "name": "Piston rings",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 7; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C037",
+   "system": "Mechanical",
+   "name": "Valves",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 11; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C038",
+   "system": "Mechanical",
+   "name": "Crankshaft bearings",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 4; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C039",
+   "system": "Mechanical",
+   "name": "Head gasket",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 3; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C040",
+   "system": "Drivetrain",
+   "name": "Clutch linkage",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p121 malfunction 27",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121"
+  },
+  {
+   "id": "C041",
+   "system": "Drivetrain",
+   "name": "Clutch friction plate",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 20 analogous; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf"
+  },
+  {
+   "id": "C042",
+   "system": "Drivetrain",
+   "name": "Transmission lubricant",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p121; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121"
+  },
+  {
+   "id": "C043",
+   "system": "Drivetrain",
+   "name": "Transmission breather",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p121 malfunction 24",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=121"
+  },
+  {
+   "id": "C044",
+   "system": "Drivetrain",
+   "name": "Transmission gears",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p109 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=109"
+  },
+  {
+   "id": "C045",
+   "system": "Drivetrain",
+   "name": "Shift linkage",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "G01 — design inference"
+  },
+  {
+   "id": "C046",
+   "system": "Drivetrain",
+   "name": "Transfer case linkage",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p122 malfunctions 29-30",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "id": "C047",
+   "system": "Drivetrain",
+   "name": "Transfer case lubricant",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p122 malfunction 31",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "id": "C048",
+   "system": "Drivetrain",
+   "name": "Transfer case gears",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p122 malfunction 31; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "id": "C049",
+   "system": "Drivetrain",
+   "name": "Front-drive engagement",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p122 front-drive reference; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "id": "C050",
+   "system": "Drivetrain",
+   "name": "Propeller shaft",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p122 malfunction 32",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "id": "C051",
+   "system": "Drivetrain",
+   "name": "Universal joint",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p122 malfunction 32",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=122"
+  },
+  {
+   "id": "C052",
+   "system": "Drivetrain",
+   "name": "Differential",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C053",
+   "system": "Drivetrain",
+   "name": "Axle seal",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C054",
+   "system": "Chassis",
+   "name": "Tyre",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C055",
+   "system": "Chassis",
+   "name": "Wheel bearing",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C056",
+   "system": "Chassis",
+   "name": "Leaf spring",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C057",
+   "system": "Chassis",
+   "name": "Shock absorber",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C058",
+   "system": "Chassis",
+   "name": "Steering linkage",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C059",
+   "system": "Chassis",
+   "name": "Steering gear",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p111 index; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=111"
+  },
+  {
+   "id": "C060",
+   "system": "Brakes",
+   "name": "Air compressor",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S02 fig 34; S03 p137; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "Uploaded PDF: TM 9-2815-210-34P.pdf\nhttps://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "id": "C061",
+   "system": "Brakes",
+   "name": "Air line",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p137; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "id": "C062",
+   "system": "Brakes",
+   "name": "Hydraulic brake line",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p145-146; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=145"
+  },
+  {
+   "id": "C063",
+   "system": "Brakes",
+   "name": "Brake assembly",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p137; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "id": "C064",
+   "system": "Brakes",
+   "name": "Brake shoes",
+   "vehicle": "V001",
+   "instance": "Per wheel/axle instance; map asset",
+   "source": "S03 p137; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=137"
+  },
+  {
+   "id": "C065",
+   "system": "Brakes",
+   "name": "Parking brake linkage",
+   "vehicle": "V001",
+   "instance": "One logical group; verify count",
+   "source": "S03 p139; G",
+   "compat": "Validate fit against pilot; not an exact parts catalogue",
+   "sourceFile": "https://www.nsndepot.com/Library/TM/TM-9-2320-361-20?PageNumber=139"
+  }
+ ]
+}

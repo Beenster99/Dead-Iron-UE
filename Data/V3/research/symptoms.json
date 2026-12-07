@@ -1,0 +1,589 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "symptoms": [
+  {
+   "id": "SYM001",
+   "fault": "F001",
+   "clue": "Slow crank or click",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM002",
+   "fault": "F002",
+   "clue": "Slow crank despite charging",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM003",
+   "fault": "F003",
+   "clue": "Intermittent or weak crank",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM004",
+   "fault": "F004",
+   "clue": "Click but no crank",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM005",
+   "fault": "F005",
+   "clue": "No crank and no starter response",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM006",
+   "fault": "F006",
+   "clue": "Starter works intermittently",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM007",
+   "fault": "F007",
+   "clue": "Battery drains after running",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM008",
+   "fault": "F008",
+   "clue": "Coughs, stalls or rough idle",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM009",
+   "fault": "F009",
+   "clue": "Cranks without firing",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM010",
+   "fault": "F010",
+   "clue": "Cranks without firing or weak power",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM011",
+   "fault": "F011",
+   "clue": "Fuel smell, damp line, difficult starting",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM012",
+   "fault": "F012",
+   "clue": "Intermittent firing",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM013",
+   "fault": "F013",
+   "clue": "Fuel seepage; difficult start",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM014",
+   "fault": "F014",
+   "clue": "Fuel leak and reduced power",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM015",
+   "fault": "F015",
+   "clue": "Starts then stalls; low power",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM016",
+   "fault": "F016",
+   "clue": "Cranks or starves under load",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM017",
+   "fault": "F017",
+   "clue": "Cranks with no firing",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM018",
+   "fault": "F018",
+   "clue": "Hard start and rough running",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM019",
+   "fault": "F019",
+   "clue": "Rough idle; weak cylinder",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM020",
+   "fault": "F020",
+   "clue": "Engine speed abnormally high",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM021",
+   "fault": "F021",
+   "clue": "Cold start difficult",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM022",
+   "fault": "F022",
+   "clue": "Cold start difficult",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM023",
+   "fault": "F023",
+   "clue": "Black smoke under load, weak power",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM024",
+   "fault": "F024",
+   "clue": "Hiss and weak power",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM025",
+   "fault": "F025",
+   "clue": "Poor acceleration under load",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM026",
+   "fault": "F026",
+   "clue": "Sharp exhaust ticking",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM027",
+   "fault": "F027",
+   "clue": "Temperature rises quickly when running",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM028",
+   "fault": "F028",
+   "clue": "Squeal; heats under load",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM029",
+   "fault": "F029",
+   "clue": "Coolant puddle and overheating",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM030",
+   "fault": "F030",
+   "clue": "Steam or coolant loss",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM031",
+   "fault": "F031",
+   "clue": "Overheating under load",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM032",
+   "fault": "F032",
+   "clue": "Coolant loss",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM033",
+   "fault": "F033",
+   "clue": "Temperature climbs despite adequate coolant",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM034",
+   "fault": "F034",
+   "clue": "Rapid coolant loss",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM035",
+   "fault": "F035",
+   "clue": "Overheating and unexplained coolant loss",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM036",
+   "fault": "F036",
+   "clue": "Overheating during slow climb",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM037",
+   "fault": "F037",
+   "clue": "Oil leak and low pressure",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM038",
+   "fault": "F038",
+   "clue": "Oil puddle; pressure drops",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM039",
+   "fault": "F039",
+   "clue": "Low oil pressure",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM040",
+   "fault": "F040",
+   "clue": "Low oil pressure despite sufficient oil",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM041",
+   "fault": "F041",
+   "clue": "Low pressure persists",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM042",
+   "fault": "F042",
+   "clue": "Blue smoke and poor starting",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM043",
+   "fault": "F043",
+   "clue": "Rough idle and hard starting",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM044",
+   "fault": "F044",
+   "clue": "Deep knocking; possible low oil pressure",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM045",
+   "fault": "F045",
+   "clue": "Coolant loss and uneven compression",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM046",
+   "fault": "F046",
+   "clue": "Pedal stiff; clutch fails to disengage",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM047",
+   "fault": "F047",
+   "clue": "Vehicle creeps with pedal depressed",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM048",
+   "fault": "F048",
+   "clue": "Revs increase without matching road speed",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM049",
+   "fault": "F049",
+   "clue": "Gearbox whine or difficult shift",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM050",
+   "fault": "F050",
+   "clue": "Gearbox oil seepage",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM051",
+   "fault": "F051",
+   "clue": "Grinding or loss of selected gear",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM052",
+   "fault": "F052",
+   "clue": "Cannot select expected gear",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM053",
+   "fault": "F053",
+   "clue": "Range difficult to select or pops out",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM054",
+   "fault": "F054",
+   "clue": "Transfer case noise",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM055",
+   "fault": "F055",
+   "clue": "Grinding and loss of drive range",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM056",
+   "fault": "F056",
+   "clue": "Reduced traction in mud",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM057",
+   "fault": "F057",
+   "clue": "Speed-dependent vibration",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM058",
+   "fault": "F058",
+   "clue": "Clunk on takeoff; vibration",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM059",
+   "fault": "F059",
+   "clue": "Axle whine",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM060",
+   "fault": "F060",
+   "clue": "Oil at axle housing",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM061",
+   "fault": "F061",
+   "clue": "Pulling, visible flat, poor grip",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM062",
+   "fault": "F062",
+   "clue": "Reduced traction and cracking",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM063",
+   "fault": "F063",
+   "clue": "Wobble and rumble",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM064",
+   "fault": "F064",
+   "clue": "Vehicle sits unevenly",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM065",
+   "fault": "F065",
+   "clue": "Bouncing after obstacle",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM066",
+   "fault": "F066",
+   "clue": "Excessive steering play",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM067",
+   "fault": "F067",
+   "clue": "Steering stiff",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM068",
+   "fault": "F068",
+   "clue": "Air pressure builds slowly",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM069",
+   "fault": "F069",
+   "clue": "Hiss and slow pressure buildup",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM070",
+   "fault": "F070",
+   "clue": "Weak or uneven braking",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM071",
+   "fault": "F071",
+   "clue": "Wheel drag and hot hub",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM072",
+   "fault": "F072",
+   "clue": "Long stopping distance",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  },
+  {
+   "id": "SYM073",
+   "fault": "F073",
+   "clue": "Truck resists towing or fails to hold",
+   "channel": "Audio / visual / gauge / driving (map to existing cues)",
+   "visibility": "Available only if operating context permits",
+   "ambiguity": "Not unique to a fault"
+  }
+ ]
+}
