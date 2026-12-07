@@ -183,6 +183,30 @@ def vec(m, name, x, y, rgba):
                 default_value=unreal.LinearColor(*rgba))
 
 
+# Rain on a windscreen (Tools/vehicle_look/screen_rain.hlsl): what Vehicle/DITruckCab sets on each pane's instance.
+SCREEN_DROP_OPACITY = 0.12
+SCREEN_WIPERS = 2
+
+
+def screen_rain(m, pos, nloc):
+    """The drops on a pane and where its wipers last went: a custom node out of the pane's position and normal
+    (its own frame) and the ScreenRain, ScreenFill and Wipe<n>P/D/S/C parameters. Out: (normal tilt, cover)."""
+    def vec4(name, y):
+        p = vec(m, name, -2400, y, (0, 0, 0, 0))
+        ap = expr(m, unreal.MaterialExpressionAppendVector, -2200, y)
+        mel.connect_material_expressions(mask(m, -2300, y, p, True, True, True, False), "", ap, "A")
+        # (Its alpha by the parameter's own A pin: in UE 5.8 its default output is RGB only.)
+        mel.connect_material_expressions(p, "A", ap, "B")
+        return ap
+    ins = [("P", pos), ("N", nloc), ("Rain", num(m, "ScreenRain", -2400, 3000, 0.0)), ("Fill", num(m, "ScreenFill", -2400, 3080, 6.0))]
+    y = 3160
+    for w in range(SCREEN_WIPERS):
+        for part in "PDSC":
+            ins.append(("W%d%s" % (w, part), vec4("Wipe%d%s" % (w, part), y)))
+            y += 90
+    return custom(m, -1300, 3000, read("screen_rain.hlsl"), ins, unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+
+
 def tyre_squash(m):
     """Rubber's World Position Offset: tyre_squash.hlsl in the mesh's own frame (the wheel's hub is its
     pivot, so LocalPosition is the vertex less the hub), its down and axle brought in from the world and
@@ -254,6 +278,8 @@ def bare_material(kind):
         mk = expr(m, unreal.MaterialExpressionConstant, -1600, 1000 + mode * 100, r=float(mode))
         outs.append(custom(m, -1300, mode * 450, code, shared + [("Mode", mk)], unreal.CustomMaterialOutputType.CMOT_FLOAT4))
     look, bent, glow = outs
+    # Glass: rain on a windscreen and the wipers clearing it (Tools/vehicle_look/screen_rain.hlsl, Docs/CabLightsWipers.md).
+    rain = screen_rain(m, pos, nloc) if glass else None
     # The water's marks over the look (wet line, rain, caked mud), before it goes to the pins.
     look, metal = wet.apply(look, mask(m, -1000, 550, bent, False, False, False, True), wet_nodes.POROUS.get(kind, 0.5))
     if not glass:
@@ -261,13 +287,30 @@ def bare_material(kind):
     mel.connect_material_property(mask(m, -900, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -900, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
     # The mud's relief and its flat face over the surface's own detail (Tools/mud/mud_look.hlsl), then to the world.
-    n = transform(m, -700, 450, wet.bend(mask(m, -900, 450, bent, True, True, True, False)), "LOCAL", "WORLD")
+    bent3 = mask(m, -900, 450, bent, True, True, True, False)
+    if rain is not None:
+        # (The drops tilt the glass's normal where they sit: the sky and the lamps catch on them.)
+        tilted = expr(m, unreal.MaterialExpressionAdd, -820, 400)
+        mel.connect_material_expressions(bent3, "", tilted, "A")
+        mel.connect_material_expressions(mask(m, -900, 3150, rain, True, True, True, False), "", tilted, "B")
+        bent3 = expr(m, unreal.MaterialExpressionNormalize, -760, 400)
+        mel.connect_material_expressions(tilted, "", bent3, "")
+    n = transform(m, -700, 450, wet.bend(bent3), "LOCAL", "WORLD")
     mel.connect_material_property(n, "", M.MP_NORMAL)
     mel.connect_material_property(metal, "", M.MP_METALLIC)
     if kind in ("Lens", "Glass"):
         mel.connect_material_property(mask(m, -900, 900, glow, True, True, True, False), "", M.MP_EMISSIVE_COLOR)
     if glass:
-        mel.connect_material_property(mask(m, -900, 1000, glow, False, False, False, True), "", M.MP_OPACITY)
+        opacity = mask(m, -900, 1000, glow, False, False, False, True)
+        if rain is not None:
+            # (A drop is a little more solid than the clean glass round it, never milky: Docs/Glass.)
+            more = expr(m, unreal.MaterialExpressionMultiply, -820, 1100, const_b=SCREEN_DROP_OPACITY)
+            mel.connect_material_expressions(mask(m, -900, 3250, rain, False, False, False, True), "", more, "A")
+            summed = expr(m, unreal.MaterialExpressionAdd, -760, 1000)
+            mel.connect_material_expressions(opacity, "", summed, "A")
+            mel.connect_material_expressions(more, "", summed, "B")
+            opacity = summed
+        mel.connect_material_property(opacity, "", M.MP_OPACITY)
     if kind == "Rubber":
         tyre_squash(m)
     mel.recompile_material(m)

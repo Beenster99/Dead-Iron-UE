@@ -5050,7 +5050,7 @@
    "group": "part",
    "label": "Windscreen frame",
    "file": "parts/screenFrame.glb",
-   "triangles": 220,
+   "triangles": 108,
    "pivot": [
     0,
     2.35,
@@ -5070,22 +5070,10 @@
     "max": [
      1.096,
      2.64,
-     1.4075
+     1.3929
     ]
    },
    "surfaces": [
-    {
-     "tag": "black_metal",
-     "finish": "cat_black_metal",
-     "paintable": false,
-     "color": [
-      0.0075,
-      0.008,
-      0.0086
-     ],
-     "metallic": 0.6,
-     "roughness": 0.6
-    },
     {
      "tag": "paint",
      "finish": "paint",
@@ -5097,18 +5085,6 @@
      ],
      "metallic": 0,
      "roughness": 0.75
-    },
-    {
-     "tag": "paint_frame",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.0252,
-      0.0273,
-      0.0284
-     ],
-     "metallic": 0,
-     "roughness": 0.7
     }
    ],
    "fixing": "bolts",
@@ -6528,6 +6504,242 @@
    "under": [],
    "open": false,
    "addon": false
+  },
+  {
+   "id": "wiperL",
+   "group": "part",
+   "label": "Left wiper arm and blade",
+   "file": "parts/wiperL.glb",
+   "triangles": 616,
+   "pivot": [
+    0.16,
+    2.1,
+    1.396
+   ],
+   "pivotUE": [
+    139.6,
+    -16.0,
+    210.0
+   ],
+   "bounds": {
+    "min": [
+     0.1384,
+     2.0784,
+     1.3498
+    ],
+    "max": [
+     0.84,
+     2.1628,
+     1.4226
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ],
+     "metallic": 1,
+     "roughness": 0.12
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.8,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0036,
+     0.0218
+    ]
+   ],
+   "boltOut": [
+    0.0,
+    0.1629,
+    0.9866
+   ],
+   "on": [
+    "screenL"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "wipers"
+  },
+  {
+   "id": "wiperR",
+   "group": "part",
+   "label": "Right wiper arm and blade",
+   "file": "parts/wiperR.glb",
+   "triangles": 616,
+   "pivot": [
+    -0.16,
+    2.1,
+    1.396
+   ],
+   "pivotUE": [
+    139.6,
+    16.0,
+    210.0
+   ],
+   "bounds": {
+    "min": [
+     -0.84,
+     2.0784,
+     1.3498
+    ],
+    "max": [
+     -0.1384,
+     2.1628,
+     1.4226
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ],
+     "metallic": 1,
+     "roughness": 0.12
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.8,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0036,
+     0.0218
+    ]
+   ],
+   "boltOut": [
+    0.0,
+    0.1629,
+    0.9866
+   ],
+   "on": [
+    "screenR"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "wipers"
   },
   {
    "id": "airFilter",

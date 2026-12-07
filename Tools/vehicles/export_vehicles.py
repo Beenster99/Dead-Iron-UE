@@ -99,6 +99,10 @@ def main():
     subprocess.run([sys.executable, os.path.join(HERE, 'baked_parts.py'), '--out', out], check=True)
     # Her mirrors: Blender models of their own, bolted on (Tools/vehicles/blender/mirrors.py, mirrors.py).
     subprocess.run([sys.executable, os.path.join(HERE, 'mirrors.py'), '--out', out], check=True)
+    # Its windscreen wipers: parts of their own, out of its screen frame (Tools/vehicles/wipers.py, Docs/CabLightsWipers.md;
+    # it works on Data/Vehicles and Data/VehiclesRebuild themselves).
+    if os.path.abspath(out) == os.path.abspath(os.path.join(HERE, '..', '..', 'Data', 'Vehicles')):
+        subprocess.run([sys.executable, os.path.join(HERE, 'wipers.py')], check=True)
     # (Before the upgrades: her allowance counts it.) The Scout's spare wheel a part of its own that goes on as a road wheel (the person, 7 Dec 2026).
     subprocess.run([sys.executable, os.path.join(HERE, 'spare_wheel.py'), '--out', out], check=True)
     # Each kind's fitting points, and the vehicle upgrades her points take as add-on places (Docs/VehicleUpgrades.md).

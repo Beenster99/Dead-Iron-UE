@@ -1,0 +1,163 @@
+{
+ "_note": "Where each truck's cab light hangs (the person, 7 Dec 2026: \"Please add internal cabin lights and a switch for each vehicle\"; Docs/CabLightsWipers.md): under her cab roof, over the middle of the two seats, found by looking straight up from between the driver's and the passenger's eyes (Data/Vehicles/cabs.json) through every part of her as modelled, today's look (Data/Vehicles) and the rebuilt one (Data/VehiclesRebuild) each.",
+ "carrier": {
+  "today": {
+   "at": [
+    0.0,
+    2.598,
+    -0.42
+   ],
+   "face": 2.62,
+   "on": "roof"
+  },
+  "rebuild": {
+   "at": [
+    0.0,
+    2.695,
+    -0.42
+   ],
+   "face": 2.717,
+   "on": "roof"
+  }
+ },
+ "colossus": {
+  "today": {
+   "at": [
+    0.0,
+    2.978,
+    -0.32
+   ],
+   "face": 3.0,
+   "on": "roof"
+  },
+  "rebuild": {
+   "at": [
+    0.0,
+    2.978,
+    -0.32
+   ],
+   "face": 3.0,
+   "on": "roof"
+  }
+ },
+ "drover": {
+  "today": {
+   "at": [
+    0.025,
+    3.038,
+    -2.25
+   ],
+   "face": 3.06,
+   "on": "roof"
+  },
+  "rebuild": {
+   "at": [
+    0.025,
+    3.037,
+    -2.25
+   ],
+   "face": 3.059,
+   "on": "roof"
+  }
+ },
+ "ranger": {
+  "today": {
+   "at": [
+    0.0,
+    2.598,
+    -0.42
+   ],
+   "face": 2.62,
+   "on": "roof"
+  },
+  "rebuild": {
+   "at": [
+    0.0,
+    2.598,
+    -0.42
+   ],
+   "face": 2.62,
+   "on": "roof"
+  }
+ },
+ "scout": {
+  "today": {
+   "at": [
+    0.0,
+    1.958,
+    0.3
+   ],
+   "face": 1.98,
+   "on": "roof"
+  },
+  "rebuild": {
+   "at": [
+    0.0,
+    1.9255,
+    0.3
+   ],
+   "face": 1.9475,
+   "on": "roof"
+  }
+ },
+ "surveyor": {
+  "today": {
+   "at": [
+    0.0,
+    2.598,
+    -0.42
+   ],
+   "face": 2.62,
+   "on": "roof"
+  },
+  "rebuild": {
+   "at": [
+    0.0,
+    2.598,
+    -0.42
+   ],
+   "face": 2.62,
+   "on": "roof"
+  }
+ },
+ "thane": {
+  "today": {
+   "at": [
+    0.275,
+    2.5451,
+    -1.25
+   ],
+   "face": 2.5671,
+   "on": "plate"
+  },
+  "rebuild": {
+   "at": [
+    0.275,
+    2.5451,
+    -1.25
+   ],
+   "face": 2.5671,
+   "on": "plate"
+  }
+ },
+ "wayfarer": {
+  "today": {
+   "at": [
+    0.0,
+    1.848,
+    0.34
+   ],
+   "face": 1.87,
+   "on": "roof"
+  },
+  "rebuild": {
+   "at": [
+    0.0,
+    1.7955,
+    0.34
+   ],
+   "face": 1.8175,
+   "on": "roof"
+  }
+ }
+}

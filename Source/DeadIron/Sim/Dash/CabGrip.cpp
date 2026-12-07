@@ -9,7 +9,7 @@ namespace DeadIronDash
 {
 EGrip GripOf(const std::string& Id)
 {
-	if (Id == "master" || Id == "stop" || Id == "lamps" || Id == "workLights" || Id == "heater" || Id == "blade" || Id == "spade") return EGrip::Click;
+	if (Id == "master" || Id == "stop" || Id == "lamps" || Id == "workLights" || Id == "heater" || Id == "blade" || Id == "spade" || Id == "cabLight" || Id == "wipers") return EGrip::Click;
 	if (Id == "starter") return EGrip::Held;
 	if (Id == "gear" || Id == "range" || Id == "fourWD" || Id == "diffLock" || Id == "handbrake" || Id == "handThrottle" || Id == "winch" ||
 		Id == "ctis" || Id == "leverL" || Id == "leverR")

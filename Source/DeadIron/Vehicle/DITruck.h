@@ -85,13 +85,15 @@ struct FDITruckControls
 	UPROPERTY() bool bHeater = false;     // (V4) a heater and demister's switch, on its panel on her console
 	UPROPERTY() bool bBlade = false;      // (V5) her dozer blade's switch: down (Sim/VehicleUpgrades/GroundKit)
 	UPROPERTY() bool bSpade = false;      // (V5) her recovery spade's switch: down
+	UPROPERTY() bool bCabLight = false;   // her cab light's switch (lit with her master switch on: Vehicle/DITruckCab)
+	UPROPERTY() bool bWipers = false;     // her windscreen wipers' switch (they run with her master switch on)
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && LeverL == O.LeverL && LeverR == O.LeverR && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
 			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
-			   bBlade == O.bBlade && bSpade == O.bSpade;
+			   bBlade == O.bBlade && bSpade == O.bSpade && bCabLight == O.bCabLight && bWipers == O.bWipers;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
