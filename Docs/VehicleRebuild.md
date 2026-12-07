@@ -236,7 +236,8 @@ with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind 
   no square lamp or tank role kit yet). Each stands on the shell's steel: roof rails, rear beam (now to the
   hull sides, for the spade), lamp shelves, push-arm mounts. The commander's hatch is a low ring under the
   rails' height so the rack, stack and horns clear it. Still Dead Iron's meshes: the engine-bay and underside
-  upgrades, the gauges, locker, compressor, wireless set, davit and A-frame, and the wide-track pads.
+  upgrades, the gauges, locker, compressor, wireless set, davit and A-frame, refined with `kit_refine.py`
+  (round pieces truly round, plates chamfered; `--only refined`), and the wide-track pads as they were.
 - `floating.py` is faster on dense trucks (same answers: checked on the Scout and Ranger): pairs with a big
   piece first, triangles pruned to the points' box, a cell grid for big-against-big. The Thane's whole check
   takes about 11 minutes.

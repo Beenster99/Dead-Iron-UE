@@ -68,7 +68,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.34,
  "mass": 55000,
- "triangles": 957292,
+ "triangles": 965140,
  "zFighting": {
   "found": 0,
   "foundArea": 0,
@@ -390,7 +390,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 1218,
+   "triangles": 2902,
    "pivot": [
     0,
     0,
@@ -404,7 +404,7 @@
    "bounds": {
     "min": [
      -1.907,
-     0.9,
+     0.9013,
      -3.77
     ],
     "max": [
@@ -5216,7 +5216,7 @@
    "group": "part",
    "label": "Sump plug",
    "file": "parts/sumpPlug.glb",
-   "triangles": 1504,
+   "triangles": 1424,
    "pivot": [
     0.15,
     0.55,
@@ -5291,7 +5291,7 @@
    "group": "part",
    "label": "Injection pump tune",
    "file": "parts/upg_pumpTune.glb",
-   "triangles": 72,
+   "triangles": 264,
    "pivot": [
     0.6,
     1.2,
@@ -5412,7 +5412,7 @@
    "group": "part",
    "label": "Turbo kit",
    "file": "parts/upg_turboKit.glb",
-   "triangles": 72,
+   "triangles": 264,
    "pivot": [
     0.6,
     1.2,
@@ -5533,7 +5533,7 @@
    "group": "part",
    "label": "Auxiliary radiator",
    "file": "parts/upg_auxRadiator.glb",
-   "triangles": 84,
+   "triangles": 308,
    "pivot": [
     0.6,
     1.2,
@@ -5654,7 +5654,7 @@
    "group": "part",
    "label": "Long-range tanks",
    "file": "parts/upg_longRangeTank.glb",
-   "triangles": 204,
+   "triangles": 748,
    "pivot": [
     0.0,
     0.4885,
@@ -5906,7 +5906,7 @@
    "group": "part",
    "label": "Second battery",
    "file": "parts/upg_secondBattery.glb",
-   "triangles": 120,
+   "triangles": 280,
    "pivot": [
     0.0,
     0.4885,
@@ -6039,7 +6039,7 @@
    "group": "part",
    "label": "Heavy-duty dynamo",
    "file": "parts/upg_bigDynamo.glb",
-   "triangles": 60,
+   "triangles": 220,
    "pivot": [
     0.6,
     1.2,
@@ -6148,7 +6148,7 @@
    "group": "part",
    "label": "Cold-start heater",
    "file": "parts/upg_coldStart.glb",
-   "triangles": 48,
+   "triangles": 176,
    "pivot": [
     0.6,
     1.2,
@@ -6269,7 +6269,7 @@
    "group": "part",
    "label": "Fuel water trap",
    "file": "parts/upg_waterTrap.glb",
-   "triangles": 48,
+   "triangles": 176,
    "pivot": [
     0.6,
     1.2,
@@ -6380,7 +6380,7 @@
    "group": "part",
    "label": "Raised breathers",
    "file": "parts/upg_breathers.glb",
-   "triangles": 84,
+   "triangles": 308,
    "pivot": [
     0.6,
     1.2,
@@ -6588,7 +6588,7 @@
    "group": "part",
    "label": "Crawler box",
    "file": "parts/upg_crawlerBox.glb",
-   "triangles": 48,
+   "triangles": 176,
    "pivot": [
     0.0,
     0.4885,
@@ -6697,7 +6697,7 @@
    "group": "part",
    "label": "Overdrive",
    "file": "parts/upg_overdrive.glb",
-   "triangles": 48,
+   "triangles": 176,
    "pivot": [
     0.0,
     0.4885,
@@ -6806,7 +6806,7 @@
    "group": "part",
    "label": "Brake servo",
    "file": "parts/upg_brakeServo.glb",
-   "triangles": 120,
+   "triangles": 472,
    "pivot": [
     0.6,
     1.2,
@@ -6825,7 +6825,7 @@
     ],
     "max": [
      0.688,
-     1.403,
+     1.4022,
      -2.255
     ]
    },
@@ -6905,7 +6905,7 @@
    "group": "part",
    "label": "Exhaust brake",
    "file": "parts/upg_exhaustBrake.glb",
-   "triangles": 48,
+   "triangles": 176,
    "pivot": [
     0.0,
     0.7385,
@@ -7651,7 +7651,7 @@
    "group": "part",
    "label": "Onboard compressor",
    "file": "parts/upg_compressor.glb",
-   "triangles": 388,
+   "triangles": 1000,
    "pivot": [
     -1.19,
     1.552,
@@ -7882,7 +7882,7 @@
    "group": "part",
    "label": "Tilt gauge",
    "file": "parts/upg_tiltGauge.glb",
-   "triangles": 276,
+   "triangles": 516,
    "pivot": [
     -0.035,
     2.58,
@@ -7987,7 +7987,7 @@
    "group": "part",
    "label": "Oil temperature gauge",
    "file": "parts/upg_oilTempGauge.glb",
-   "triangles": 276,
+   "triangles": 516,
    "pivot": [
     -0.09,
     2.58,
@@ -8092,7 +8092,7 @@
    "group": "part",
    "label": "Wading depth gauge",
    "file": "parts/upg_wadeGauge.glb",
-   "triangles": 276,
+   "triangles": 516,
    "pivot": [
     -0.145,
     2.58,
@@ -8197,7 +8197,7 @@
    "group": "part",
    "label": "Heater and demister",
    "file": "parts/upg_heaterDemister.glb",
-   "triangles": 256,
+   "triangles": 672,
    "pivot": [
     -0.21,
     2.58,
@@ -8329,7 +8329,7 @@
    "group": "part",
    "label": "Wireless set",
    "file": "parts/upg_wirelessSet.glb",
-   "triangles": 588,
+   "triangles": 1700,
    "pivot": [
     0.55,
     2.77,
@@ -8348,8 +8348,8 @@
     ],
     "max": [
      0.65,
-     3.3436,
-     0.0696
+     3.3425,
+     0.0685
     ]
    },
    "surfaces": [
@@ -8450,7 +8450,7 @@
    "group": "part",
    "label": "Kit locker",
    "file": "parts/upg_lockers.glb",
-   "triangles": 100,
+   "triangles": 284,
    "pivot": [
     1.23,
     1.552,
@@ -8463,7 +8463,7 @@
    ],
    "bounds": {
     "min": [
-     1.062,
+     1.0621,
      1.554,
      2.235
     ],
@@ -8669,7 +8669,7 @@
    "group": "part",
    "label": "Parts davit",
    "file": "parts/upg_partsDavit.glb",
-   "triangles": 96,
+   "triangles": 352,
    "pivot": [
     0.6,
     0.6405,
@@ -8954,7 +8954,7 @@
    "group": "part",
    "label": "A-frame",
    "file": "parts/upg_aFrame.glb",
-   "triangles": 96,
+   "triangles": 352,
    "pivot": [
     0.0,
     0.6305,

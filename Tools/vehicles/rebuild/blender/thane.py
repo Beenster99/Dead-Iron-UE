@@ -1487,6 +1487,24 @@ def main():
             objs[pid] = fn().build()
     if not only or "fixed" in only:
         objs["fixed"] = build_fixed()
+    # Every other part (the mechanical parts and the upgrades not modelled anew): the old mesh refined, its
+    # round pieces turned truly round and its plates chamfered (kit_refine.py). Nothing moves.
+    import kit_refine as kf
+    modelled = set(UPGRADES) | {"fixed", "shell", "lid", "radiator", "fan", "starter", "roadWheel", "trackPlate"} | \
+        {k + side for k in ("skirt", "bin", "guard", "lamp") for side in "LR"}
+    tally = {}
+    for p in T.v["parts"]:
+        pid = p["id"]
+        if pid in modelled or not p.get("file") or p.get("onPlates") or p.get("instances"):
+            continue
+        if only and pid not in only and "refined" not in only:
+            continue
+        P = T.part(pid)
+        kf.refine(P, os.path.join(T.old_dir, p["file"]), tally)
+        if P.pieces:
+            objs[pid] = P.build()
+    if tally:
+        print("refined: %s" % tally)
     T.write(objs)
     if render:
         T.save_blend(objs, os.path.join(render, "thane_rebuild.blend"))

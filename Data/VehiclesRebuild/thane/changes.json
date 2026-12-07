@@ -354,6 +354,198 @@
     "outline"
    ],
    "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. A hollow stack on a flanged foot with a perforated heat guard, a clamp and a rain flap tipped open."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "sumpPlug",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_pumpTune",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_turboKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_auxRadiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_bigDynamo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_waterTrap",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_breathers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_brakeServo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_compressor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_tiltGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_oilTempGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_wadeGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_heaterDemister",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_aFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
   }
  ],
  "floating": [
