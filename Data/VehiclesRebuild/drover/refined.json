@@ -1,17 +1,7 @@
 {
  "kind": "drover",
- "keep": [
-  "shaft0",
-  "upg_oilCooler"
- ],
- "floating": [
-  {
-   "parts": [
-    "shaft0"
-   ],
-   "why": "The front prop shaft hangs in the air on the old Drover too: it is 50 mm clear of the gearbox and 80 mm clear of its joint, with no transfer box output modelled. The old check passed it by chance (its inside test took a neighbour's corner to be within the shaft's open tube); refining the neighbours showed it. Carried over unchanged; to be joined when the Drover's drive line is modelled."
-  }
- ],
+ "keep": [],
+ "floating": [],
  "allow": [
   {
    "part": "_truck",
