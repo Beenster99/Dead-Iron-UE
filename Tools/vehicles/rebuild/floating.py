@@ -93,6 +93,16 @@ def touches(Pa, Tb, tol):
         return False
     lo = Tb.min(1) - tol
     hi = Tb.max(1) + tol
+    # Only the points near Tb's box and the triangles near Pa's box can be within tol (same answer, far
+    # less work when a big, finely cut piece meets a small one).
+    near_p = ((Pa >= lo.min(0)) & (Pa <= hi.max(0))).all(1)
+    Pa = Pa[near_p]
+    if not len(Pa):
+        return False
+    near_t = ((hi >= Pa.min(0)) & (lo <= Pa.max(0))).all(1)
+    Tb, lo, hi = Tb[near_t], lo[near_t], hi[near_t]
+    if not len(Tb):
+        return False
     step = max(1, 2_000_000 // max(1, len(Tb)))
     for s in range(0, len(Pa), step):
         P = Pa[s:s + step]
