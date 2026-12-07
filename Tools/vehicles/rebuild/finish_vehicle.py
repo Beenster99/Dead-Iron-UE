@@ -69,6 +69,15 @@ def same_materials(path, mine, any_):
 # a mesh slot with no old material for its tag takes this, then the tag's colour from Data/Vehicles/index.json.
 NEW_LOOKS = {
     "chrome": {"name": "chrome", "pbrMetallicRoughness": {"baseColorFactor": [0.78, 0.78, 0.8, 1], "metallicFactor": 1, "roughnessFactor": 0.12}},
+    # The 1970s cab interiors (Docs/CabInteriors.md): black bakelite knobs and wheel rims, a red master key,
+    # riveted aluminium data plates, the white INOP stickers.
+    "bakelite": {"name": "bakelite", "pbrMetallicRoughness": {"baseColorFactor": [0.012, 0.011, 0.01, 1], "metallicFactor": 0, "roughnessFactor": 0.35}},
+    "knob_red": {"name": "knob_red", "pbrMetallicRoughness": {"baseColorFactor": [0.42, 0.02, 0.015, 1], "metallicFactor": 0, "roughnessFactor": 0.35}},
+    "alu_plate": {"name": "alu_plate", "pbrMetallicRoughness": {"baseColorFactor": [0.6, 0.61, 0.62, 1], "metallicFactor": 1, "roughnessFactor": 0.45}},
+    "label_white": {"name": "label_white", "pbrMetallicRoughness": {"baseColorFactor": [0.82, 0.8, 0.7, 1], "metallicFactor": 0, "roughnessFactor": 0.7}},
+    # Hand wear: bakelite polished brown-grey where it is held; stickers yellowed with age.
+    "bakelite_worn": {"name": "bakelite_worn", "pbrMetallicRoughness": {"baseColorFactor": [0.045, 0.036, 0.03, 1], "metallicFactor": 0, "roughnessFactor": 0.18}},
+    "label_faded": {"name": "label_faded", "pbrMetallicRoughness": {"baseColorFactor": [0.66, 0.6, 0.45, 1], "metallicFactor": 0, "roughnessFactor": 0.8}},
 }
 
 

@@ -48,7 +48,12 @@ TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass",
             # The rebuild's bright work (Data/Vehicles/index.json chrome): the steel's material, polished.
             "chrome": "Steel",
             # A spark plug's porcelain (Tools/vehicles/plugs.py): the rubber's material in its own white.
-            "ceramic": "Rubber"}
+            "ceramic": "Rubber",
+            # The 1970s cab interiors (Docs/CabInteriors.md): bakelite knobs and rims, the red master key and
+            # the white INOP stickers in the rubber's material in their own colours; aluminium plates the steel's.
+            "bakelite": "Rubber", "knob_red": "Rubber", "label_white": "Rubber", "alu_plate": "Steel",
+            # (hand wear: polished bakelite where it is held, yellowed stickers)
+            "bakelite_worn": "Rubber", "label_faded": "Rubber"}
 # Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
 # glass is two sided, so you look through two faces of it). 0.35 x 0.3 = about 0.1 a face.
 GLASS_ALPHA = 0.3
@@ -356,6 +361,12 @@ FLEET_LOOK = {
     "raw_steel": ((0.26, 0.28, 0.3, 1.0), 1.0, 0.55),
     "rubber": ((0.01, 0.01, 0.02, 1.0), 0.0, 0.9),
     "wood": ((0.25, 0.23, 0.18, 1.0), 0.0, 0.85),
+    "bakelite": ((0.012, 0.011, 0.01, 1.0), 0.0, 0.35),
+    "knob_red": ((0.42, 0.02, 0.015, 1.0), 0.0, 0.35),
+    "alu_plate": ((0.6, 0.61, 0.62, 1.0), 1.0, 0.45),
+    "label_white": ((0.82, 0.8, 0.7, 1.0), 0.0, 0.7),
+    "bakelite_worn": ((0.045, 0.036, 0.03, 1.0), 0.0, 0.18),
+    "label_faded": ((0.66, 0.6, 0.45, 1.0), 0.0, 0.8),
 }
 
 

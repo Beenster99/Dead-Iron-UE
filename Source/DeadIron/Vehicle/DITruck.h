@@ -517,6 +517,7 @@ private:
 		DeadIronDash::CabLever Def;
 		UStaticMeshComponent* Mesh = nullptr; // (kept alive by LeverMeshes)
 		DeadIronDash::LeverPose Pose;
+		FVector Rest = FVector::ZeroVector; // its place on her (Unreal, cm), a pull knob slid out from it
 		bool bPosed = false;
 	};
 	TArray<FLeverDraw> LeverDraws;
@@ -525,6 +526,10 @@ private:
 	void BuildLevers(const FString& Title);
 	void DrawLevers(float Dt);
 	double LeverValue(const DeadIronDash::CabLever& L) const;
+public:
+	// (Tests) how far (cm) a pull knob's mesh stands slid from its rest place.
+	bool LeverSlideNow(const FString& Id, float& OutCm) const;
+private:
 	FVector FanRest = FVector::ZeroVector;
 	float FanAngle = 0.f;
 	// Hangs her models (false if her kind's meshes are not imported).

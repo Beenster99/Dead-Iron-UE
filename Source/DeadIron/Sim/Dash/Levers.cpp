@@ -29,7 +29,7 @@ bool ReadLevers(const Json& Vehicle, std::vector<CabLever>& Out)
 		L.Id = J.Str("id");
 		L.Mesh = J.Str("mesh", "lever_" + L.Id);
 		const std::string C = J.Str("control");
-		L.Control = C == "stick" ? ELever::Stick : C == "carHandbrake" ? ELever::CarHandbrake : C == "steer" ? ELever::Steer : ELever::Notch;
+		L.Control = C == "stick" ? ELever::Stick : C == "carHandbrake" ? ELever::CarHandbrake : C == "steer" ? ELever::Steer : C == "pull" ? ELever::Pull : ELever::Notch;
 		L.Pivot = LeverDesignOfGltf(J.Get("pivot"), V3());
 		if (const Json* Ax = J.Get("axes"))
 		{
@@ -47,6 +47,8 @@ bool ReadLevers(const Json& Vehicle, std::vector<CabLever>& Out)
 		L.Top = J.Num("top", 0.0);
 		L.Back = J.Num("back", 0.0);
 		L.Side = int(J.Num("side", 0));
+		L.Travel = J.Num("travel", 0.0);
+		L.bSwitch = J.Bool("switch", L.Control == ELever::Pull);
 		if (L.Id.empty()) continue;
 		Out.push_back(L);
 	}
@@ -101,6 +103,9 @@ LeverPose PoseFor(const CabLever& L, double Value)
 	case ELever::Steer:
 		P.Angle = L.Rest + (L.Back - L.Rest) * std::clamp(Value, 0.0, 1.0);
 		break;
+	case ELever::Pull:
+		P.Slide = L.Travel * std::clamp(Value, 0.0, 1.0);
+		break;
 	case ELever::Notch:
 	{
 		if (L.Notches.empty()) break;
@@ -139,6 +144,7 @@ LeverPose StepPose(const CabLever& L, const LeverPose& Now, const LeverPose& Wan
 	if (L.Control != ELever::Stick)
 	{
 		P.Angle = LeverToward(Now.Angle, Want.Angle, T.Turn * Dt);
+		P.Slide = LeverToward(Now.Slide, Want.Slide, T.Slide * Dt);
 		return P;
 	}
 	// Through the gate: out of its slot to the crossway, across, then into the slot it is going to.
@@ -176,8 +182,14 @@ static Quat LeverFromUnitVectors(const V3& From, const V3& To)
 	return Q.Normalized();
 }
 
+V3 LeverSlide(const CabLever& L, const LeverPose& Pose)
+{
+	return L.Control == ELever::Pull ? L.Y * Pose.Slide : V3();
+}
+
 Quat LeverTurn(const CabLever& L, const LeverPose& Pose)
 {
+	if (L.Control == ELever::Pull) return Quat();
 	if (L.Control != ELever::Stick) return Quat::FromAxisAngle(L.X, Pose.Angle);
 	// Dead Iron's GearStick.dir, in its own axes: across leans it toward +x, forward toward -z.
 	const double Ax = Pose.Plane * L.PlaneAngle;
@@ -194,7 +206,7 @@ double TurnAngle(const Quat& Q)
 
 void LiveLever(DeadIronSim::CabControl& C, const V3& RestAt, const CabLever& L, const LeverPose& Pose)
 {
-	if (L.Control != ELever::Notch && L.Control != ELever::Stick) return;
+	if ((L.Control != ELever::Notch && L.Control != ELever::Stick) || L.bSwitch) return;
 	C.Base = L.Pivot;
 	C.At = L.Pivot + (RestAt - L.Pivot).Rotated(LeverTurn(L, Pose));
 	C.Reach = KnobReach;

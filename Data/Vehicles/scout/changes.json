@@ -1731,5 +1731,12 @@
    "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The door's own rubber seal and the carrier's steel studs."
   }
  ],
- "floating": []
+ "floating": [
+  {
+   "parts": [
+    "upg_lockers"
+   ],
+   "why": "The lockers upgrade was held up only by touching Dead Iron's old steering wheel rim; the 1970s cab's new wheel (Docs/CabInteriors.md) is round and clears it by 3 cm. A proper mounting for the lockers is the Scout's upgrade work, not the wheel's."
+  }
+ ]
 }
