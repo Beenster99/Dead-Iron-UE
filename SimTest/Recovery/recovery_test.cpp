@@ -346,15 +346,15 @@ void Rules(Kinds& Ks, const KitTuning& Kit, const GridTerrain& Ground, const Jso
 	const int b = W.AddTruck(&B, &Sim, &Rec, true);
 	SIMTEST_CHECK(W.Kit.size() == 14, "each Ranger carries 4 planks, a shovel, a strap and a rope");
 	{
-		// In the game no truck starts with planks or a kinetic rope (kit.json notGiven; the person, 2026-12-01).
+		// In the game no truck starts with planks, a shovel or a kinetic rope (kit.json notGiven; the person, 2026-12-01 and 12-02).
 		KitTuning Game = Kit;
 		Game.DropNotGiven = true;
 		RecoveryWorld G(Game, Ground);
 		TruckState C = Sim.NewTruck("truck-3", 0, 40, 0, Ground);
 		G.AddTruck(&C, &Sim, &Rec, true);
 		bool bNone = true;
-		for (const KitPiece& P : G.Kit) bNone = bNone && P.Kind != EKit::Plank && P.Kind != EKit::Rope;
-		SIMTEST_CHECK(bNone && G.Kit.size() == 2, "in the game a Ranger starts with no planks and no kinetic rope (her shovel and strap only)");
+		for (const KitPiece& P : G.Kit) bNone = bNone && P.Kind != EKit::Plank && P.Kind != EKit::Shovel && P.Kind != EKit::Rope;
+		SIMTEST_CHECK(bNone && G.Kit.size() == 1, "in the game a Ranger starts with no planks, no shovel and no kinetic rope (her strap only)");
 	}
 	// The hook: taken, too far from what it is put on, then on; never on her own tow hook.
 	SIMTEST_CHECK(W.TakeHook(a, "p1"), "the hook is taken off her bumper");
