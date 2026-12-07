@@ -991,6 +991,65 @@ def build_upgrades():
     return out
 
 
+def engine_detail(P):
+    """Detail on the engine bay's plain parts (the person, 2 Dec 2026 17:49: "more details in everything"), added
+    to the old mesh where it is: the radiator's finned core, tank seams and side straps; the block's webs, core
+    plugs and timing cover bolts; the head's port bosses; the rocker cover's ribs and flange; the sump's fins and
+    drain plug; the air cleaner's bands and wing nut."""
+    pid = P.id
+    if pid == "radiator":
+        for (z, n) in ((1.66, 1), (1.60, -1)):
+            for k in range(41):
+                y = 0.61 + k * 0.0095
+                P.box((-0.292, y, z), (0.292, y + 0.003, z + n * 0.0025), "black_metal", 0.0)
+            for k in range(15):
+                x = -0.28 + k * 0.04
+                P.box((x - 0.004, 0.603, z), (x + 0.004, 0.997, z + n * 0.0035), "black_metal", 0.0)
+        for y in (0.994, 0.597):
+            P.box((-0.323, y, 1.582), (0.323, y + 0.007, 1.678), "paint_engine", 0.001)
+        for s in (-1, 1):
+            x0, x1 = sorted((s * 0.299, s * 0.3185))
+            P.box((x0, 0.6, 1.59), (x1, 1.0, 1.67), "paint_engine", 0.0015)
+            for y in (0.65, 0.8, 0.95):
+                P.bolt((s * 0.3185, y, 1.63), (s, 0, 0), "paint_engine", s=0.011, h=0.005, washer=True, stud=0)
+        # Overflow pipe from the filler neck down the right side strap.
+        P.cyl((-0.16, 1.049, 1.60), (1, 0, 0), 0.004, 0.32, "black_metal", n=10)
+        P.cyl((-0.322, 0.85, 1.60), (0, 1, 0), 0.004, 0.4, "black_metal", n=10)
+    elif pid == "engine":
+        for s in (-1, 1):
+            if s > 0:           # (the left side carries the pad for the oil pump and distributor)
+                for z in (0.84, 1.01, 1.18, 1.35):
+                    P.box((0.129, 0.655, z - 0.006), (0.136, 0.885, z + 0.006), "paint_engine", 0.001)
+                for z in (0.925, 1.095, 1.265):
+                    P.cyl((0.131, 0.83, z), (1, 0, 0), 0.017, 0.006, "raw_steel", n=24, bevel=0.001)
+            x0, x1 = sorted((s * 0.129, s * 0.137))
+            P.box((x0, 0.64, 0.745), (x1, 0.652, 1.415), "paint_engine", 0.001)       # the sump flange
+        for (x, y) in ((-0.135, 0.62), (-0.135, 0.74), (-0.135, 0.86), (0.135, 0.62), (0.135, 0.74), (0.135, 0.86), (-0.05, 0.615), (0.05, 0.615), (-0.05, 0.865), (0.05, 0.865)):
+            P.bolt((x, y, 1.46), (0, 0, 1), "raw_steel", s=0.011, h=0.005, washer=False, stud=0)
+    elif pid == "cylinderHead":
+        for s in (-1, 1):
+            for z in (0.84, 1.0, 1.16, 1.32):
+                x0, x1 = sorted((s * 0.119, s * 0.128))
+                P.box((x0, 0.912, z - 0.032), (x1, 0.968, z + 0.032), "paint_engine", 0.002)
+    elif pid == "rockerCover":
+        P.box((-0.095, 0.98, 0.765), (0.095, 0.989, 1.395), "paint_engine", 0.0015)
+        for x in (-0.05, -0.025, 0.025, 0.05):
+            P.box((x - 0.004, 1.039, 0.81), (x + 0.004, 1.0435, 1.35), "paint_engine", 0.0015)
+    elif pid == "sump":
+        for s in (-1, 1):
+            for k in range(6):
+                z = 0.775 + k * 0.038
+                x0, x1 = sorted((s * 0.109, s * 0.116))
+                P.box((x0, 0.48, z - 0.004), (x1, 0.625, z + 0.004), "paint_engine", 0.001)
+        P.bolt((0.0, 0.46, 0.87), (0, -1, 0), "paint_engine", s=0.022, h=0.01, washer=True, stud=0)
+    elif pid == "carburettor":
+        for z in (1.15, 1.25):
+            P.tube((0.22, 0.8, z), (0, 0, 1), 0.068, 0.0645, 0.012, "raw_steel", n=32)
+            P.bolt((0.22, 0.868, z), (0, 1, 0), "raw_steel", s=0.008, h=0.006, washer=False, stud=0)
+        P.cyl((0.22, 0.8, 1.29), (0, 0, 1), 0.012, 0.006, "raw_steel", n=16, centred=False, bevel=0.001)
+        P.box((0.2, 0.797, 1.296), (0.24, 0.803, 1.302), "raw_steel", 0.001)
+
+
 def carry_engine(pid):
     """Dead Iron's engine block with a pad cast on its left side for the oil pump, relief valve and distributor
     (they were bolted to nothing: the block's side is 5 cm in from them)."""
@@ -999,6 +1058,7 @@ def carry_engine(pid):
     P.box((-0.181, 0.595, 1.045), (-0.128, 0.895, 1.215), "paint_engine", 0.004)
     for (y, z) in ((0.61, 1.06), (0.61, 1.20), (0.88, 1.06), (0.88, 1.20)):
         P.bolt((-0.181, y, z), (-1, 0, 0), "raw_steel", s=0.010, h=0.004, washer=False, stud=0)
+    engine_detail(P)
     pad = P.build()
     pad.location = (0, 0, 0)
     for o in bpy.context.scene.objects:
@@ -1287,6 +1347,7 @@ def main():
             continue        # stands on or under the roof: scout_roof.py moves it with the roof
         P = Part(pid, pivot(pid), tags(pid))
         kf.refine(P, os.path.join(ROOT, "Data", "Vehicles", "scout", p["file"]), tally)
+        engine_detail(P)
         if P.pieces:
             objs[pid] = P.build()
     if tally:
