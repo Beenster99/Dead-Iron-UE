@@ -89,7 +89,7 @@ void UDIWreckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] wreck: %s"), *Un(Err));
 	}
-	Walls = MakeUnique<FWalls>(*this);
+	Walls = MakeShared<FWalls>(*this);
 	// The surveys of the director's wrecks, in the host's save (section "wreck").
 	static bool bSection = false;
 	if (!bSection)

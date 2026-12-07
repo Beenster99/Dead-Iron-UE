@@ -118,7 +118,7 @@ private:
 	};
 	TArray<FBarn> Barns;
 	class FWalls;
-	TUniquePtr<FWalls> Walls;
+	TSharedPtr<FWalls> Walls;   // (Shared, not unique: UHT's generated code must destroy it where FWalls is incomplete.)
 	bool bWallsHooked = false;
 	void HookWalls();
 

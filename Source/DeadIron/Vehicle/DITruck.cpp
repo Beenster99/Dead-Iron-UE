@@ -1057,7 +1057,7 @@ void ADITruck::DrawTrackGear(TArrayView<const V3> Centres, TArrayView<const floa
 		if (N && Loop > 0) TrackTravel[S] = FMath::Fmod(TrackTravel[S] + Sum / N * Radius * Dt, Loop);
 	}
 	// (What rides the plates, while it is on her: the right track's turned round about the plate's own y.)
-	UInstancedStaticMeshComponent* Riders[2] = {PlateRiderL, PlateRiderR};
+	UInstancedStaticMeshComponent* PlateRiders[2] = {PlateRiderL, PlateRiderR};
 	const bool bRiders = PlateRiderL && PlateRiderL->GetVisibleFlag();
 	RiderScratch[0].Reset();
 	RiderScratch[1].Reset();
@@ -1077,7 +1077,7 @@ void ADITruck::DrawTrackGear(TArrayView<const V3> Centres, TArrayView<const floa
 	PlateCopies->BatchUpdateInstancesTransforms(0, CopyScratch, false, true, false);
 	for (int32 S = 0; bRiders && S < 2; S++)
 	{
-		UInstancedStaticMeshComponent* R = Riders[S];
+		UInstancedStaticMeshComponent* R = PlateRiders[S];
 		if (!R) continue;
 		// (Made as many as her plates on that track the first time it is drawn; laid at her root, as hers are.)
 		if (R->GetInstanceCount() != RiderScratch[S].Num())
