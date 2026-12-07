@@ -620,13 +620,24 @@ def ground_layers(g, tex, spec):
         col = g.calibrated(col, mean, r.get("albedo"), r.get("tint"))
         nrm = g.sample(maps["normal"], uv, "normal") if "normal" in maps else g.const((0.0, 0.0, 1.0))
         rough = g.sample(maps["rough"], uv, "rough") if "rough" in maps else g.const(0.85)
-        out[k] = (col, nrm, rough, "R" if "rough" in maps else "")
+        rough_out = "R" if "rough" in maps else ""
+        if r.get("rough"):
+            # A vegetated layer: the scan's roughness laid into its range (textures.json 'rough'), matt
+            # whatever the scan (build 23's grass, a wet grass scan, shone and mirrored the tree line).
+            lo, hi = r["rough"]
+            e = g.custom("return Lo + (Hi - Lo) * saturate(S);", ["S", "Lo", "Hi"], F1, "Roughness into its range")
+            g.link(rough, e, "S", rough_out)
+            g.link(g.const(float(lo)), e, "Lo")
+            g.link(g.const(float(hi)), e, "Hi")
+            rough, rough_out = e, ""
+        out[k] = (col, nrm, rough, rough_out)
+    matt = {r["layer"]: 0.5 * (r["rough"][0] + r["rough"][1]) for r in spec.values() if r.get("layer", -1) >= 0 and r.get("rough")}
     layers = []
     for k in range(8):
         if k in out:
             layers.append(out[k])
         else:
-            layers.append((g.const(plain[k]), g.const((0.0, 0.0, 1.0)), g.const(0.85), ""))
+            layers.append((g.const(plain[k]), g.const((0.0, 0.0, 1.0)), g.const(matt.get(k, 0.85)), ""))
     return layers
 
 
@@ -762,10 +773,11 @@ def ground_look(g, tex, spec, w, mpc, mpc_names):
         wet_bare = g.mul(wet, bare)
         dark = g.lerp(g.const(1.0), g.const(0.62), g.mul(wet, g.lerp(g.const(0.75), g.const(1.0), bare)))
         base = g.mul(base, dark, a_out=base_out); base_out = ""
-        # Bare ground shines (down to 0.35); grass and moor keep their roughness, at most down to 0.7.
+        # Bare ground shines (down to 0.35); grass and moor keep their roughness, at most down to 0.8 (wet
+        # grass darkens, it doesn't mirror: build 23's grass reflected the tree line).
         r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.35), a_out=r_out), wet_bare, a_out=r_out); r_out = ""
         sheen = g.mul(wet, g.lerp(g.const(1.0), g.const(0.0), bare))
-        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.7)), sheen)
+        r_ = g.lerp(r_, g.op(unreal.MaterialExpressionMin, r_, g.const(0.8)), sheen)
     return base, base_out, r_, r_out, normal_ts, colour, rough1
 
 

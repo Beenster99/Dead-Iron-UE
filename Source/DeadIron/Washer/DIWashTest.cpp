@@ -1,6 +1,7 @@
 #include "Washer/DIWashTest.h"
 
 #include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -440,7 +441,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 				int32 Panels = 0;
 				for (UStaticMeshComponent* C : Meshes)
 				{
-					if (!ADITruck::PartShown(C) || !C->GetStaticMesh() || C->Bounds.SphereRadius < 20.0 || C->Bounds.SphereRadius > 600.0) continue;
+					if (!ADITruck::PartShown(C) || !C->GetStaticMesh() || C->IsA<UInstancedStaticMeshComponent>() || C->Bounds.SphereRadius < 20.0 || C->Bounds.SphereRadius > 600.0) continue;
 					const FVector Mid = C->Bounds.Origin;
 					const DeadIronSim::V3 M = DITruckFrame::FromUnreal(Design.InverseTransformPosition(Mid));
 					if (M.y < 0.5 || M.y > 1.6) continue;

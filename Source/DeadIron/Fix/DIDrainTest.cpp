@@ -1,5 +1,6 @@
 #include "Fix/DIDrainTest.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
@@ -9,6 +10,8 @@
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIFixSubsystem.h"
+#include "Gear/DICarryHands.h"
+#include "Gear/DICarryPlace.h"
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -152,26 +155,68 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 2:   // tub: an empty drain tub under her sump plug
+	case 2:   // tub: an empty drain tub, carried and put down under her sump plug at the orange square
 	{
-		if (StepAge < 0.5) return;
+		// As a player does it (0.11.0: the tub couldn't be put down under a car, and was thrown about when
+		// it was put down; laid straight under her by the test, this step never saw either): in their hands,
+		// stood beside her looking at the floor under the plug, the square worked out by the hands' own
+		// FDICarryPlace, put down by the put-down's own call, then left to settle.
+		UDIKitComponent* K = UDIKitComponent::Of(P);
+		UDICarryHands* C = P->FindComponentByClass<UDICarryHands>();
+		APlayerController* PC = Cast<APlayerController>(P->GetController());
+		if (!K || !C || !PC || !PC->PlayerCameraManager) return Fail(TEXT("tub"), TEXT("no hands, no controller or no camera"));
+		FVector From;
+		if (!F->DrainAt(true, From)) return Fail(TEXT("tub"), TEXT("her sump plug's hole isn't found"));
+		const FVector Floor = Ground(From);
+		auto Aim = [&]() { PC->SetControlRotation((Floor - PC->PlayerCameraManager->GetCameraLocation()).Rotation()); };
 		if (!Tub.IsValid())
 		{
-			FVector From;
-			F->DrainAt(true, From);
-			const FVector Floor = Ground(From);
-			Tub = Cast<ADIDrainTub>(ADIKitItem::SpawnKind(GetWorld(), ADIDrainTub::TubKind, FTransform(T->GetActorRotation(), Floor + FVector(0, 0, 10)), -1.f));
+			Tub = Cast<ADIDrainTub>(ADIKitItem::SpawnKind(GetWorld(), ADIDrainTub::TubKind, FTransform(P->GetActorLocation() + FVector(0, 0, 50)), -1.f));
 			if (!Tub.IsValid()) return Fail(TEXT("tub"), TEXT("no drain tub made (Data/Kit/items.json drainTub, actor DIDrainTub)"));
 			if (Tub->Amount() > 0.f) return Fail(TEXT("tub"), FString::Printf(TEXT("a new tub comes with %.1f l in it"), Tub->Amount()));
+			if (!K->HostTake(Tub.Get())) return Fail(TEXT("tub"), TEXT("the tub wouldn't go into their hands"));
+			// Beside her, a long pace out from her side, level with the plug.
+			const FVector Side = T->GetActorRightVector().GetSafeNormal2D();
+			P->SetActorLocation(FVector(From.X, From.Y, P->GetActorLocation().Z) + Side * 140.0, false, nullptr, ETeleportType::TeleportPhysics);
+			Aim();
+			Tries = 0;
+			bLaid = false;
+			return;
+		}
+		if (!bLaid)
+		{
+			if (StepAge < 0.3) return;   // (their eye where they now stand, looking at the floor under the plug)
+			StepAge = 0.0;
+			FDICarryPlace Place;
+			Place.Update(P, PC, Tub.Get(), FDICarryPlace::KitBox(Tub.Get()), Tub->GetActorScale3D(), 0.f, 0, {Tub.Get()});
+			if (!Place.bShown) return Fail(TEXT("tub"), TEXT("no square shown, looking at the floor under her with the tub in hand"));
+			// (Short of the plug or past it: they step that much nearer or further, as a player would.)
+			const FVector Off = FVector(Place.Foot.X - Floor.X, Place.Foot.Y - Floor.Y, 0.0);
+			if (Off.Size() > 6.0 && ++Tries < 10)
+			{
+				P->SetActorLocation(P->GetActorLocation() - Off, false, nullptr, ETeleportType::TeleportPhysics);
+				Aim();
+				return;
+			}
+			if (Off.Size() > 12.0) return Fail(TEXT("tub"), FString::Printf(TEXT("the square won't come under her plug: %.0f cm off it"), Off.Size()));
+			if (!Place.bOk)
+				return Fail(TEXT("tub"), FString::Printf(TEXT("the square under her plug is red (foot %s, %.0f cm below the hole)"), *Place.Foot.ToCompactString(), From.Z - Place.Foot.Z));
+			if (FMath::Abs(Place.Foot.Z - Floor.Z) > 3.0)
+				return Fail(TEXT("tub"), FString::Printf(TEXT("the square is %.0f cm above the floor under her, on something of hers"), Place.Foot.Z - Floor.Z));
+			C->ServerLayKit(Place.ActorAt.GetLocation(), Place.Yaw);
+			if (K->Carrying()) return Fail(TEXT("tub"), TEXT("put down at the square, it stayed in their hands"));
+			TubLaidAt = Tub->GetActorLocation();
+			bLaid = true;
 			return;
 		}
 		if (StepAge < 3.0) return;   // (it settles)
-		FVector From;
-		F->DrainAt(true, From);
+		const double Moved = FVector::Dist(Tub->GetActorLocation(), TubLaidAt);
+		if (Moved > 4.0) return Fail(TEXT("tub"), FString::Printf(TEXT("put down, it was thrown %.0f cm"), Moved));
+		if (Tub->GetActorUpVector().Z < 0.97) return Fail(TEXT("tub"), TEXT("put down, it didn't stay upright"));
 		if (ADIDrainTub::UnderPoint(GetWorld(), From) != Tub.Get())
 			return Fail(TEXT("tub"), FString::Printf(TEXT("the tub isn't found under her plug (hole %s, tub's mouth %s, %.0f cm across)"), *From.ToString(), *Tub->MouthWorld().ToString(),
 				2.f * Tub->MouthRadius()));
-		Pass(TEXT("tub"));
+		Pass(FString::Printf(TEXT("tub (put down at the square under her, %.0f cm under the hole; settled within %.1f cm)"), From.Z - Tub->MouthWorld().Z, Moved));
 		Next();
 		return;
 	}

@@ -160,6 +160,11 @@ rest by `Tools/ue_build_workshop.py`, credited in its CREDITS.md):
   gulp after another (`pour_glug_0` .. `_3`, pitch varied), at the spout, on every machine
   (`ADIFluidCan::Tick`).
 
+- **Doors and bonnets.** A cab door opening has its latch and creak, and slams shut; a bonnet or lid creaks up
+  and clangs down (`cab_door_open/shut_0/1`, `bonnet_open_0`, `bonnet_shut_0/1`). The host says when one
+  swings (`UDITeardownComponent::MulticastSwung`, from `HostSetOpen`), so every machine hears it where it is;
+  shutting carries as far as a tool's knock.
+
 No footsteps (the person, 2 Dec 2026). Only sounds for things the game does are added: the compression
 tester and body filler from the sample pack wait for those jobs.
 

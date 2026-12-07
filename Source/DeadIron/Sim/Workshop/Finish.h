@@ -58,7 +58,9 @@ inline Rgb BareSteel() { return {0.56, 0.56, 0.55}; }
 // checked by SimTest/Workshop) and in LookOf.
 namespace BareLook
 {
-constexpr double Metallic = 0.7;
+// (Mostly scattered light, like the clip's blasted casting: a light matt grey. 0.7 drew it a dark
+// grey-brown in the shed, build 21.)
+constexpr double Metallic = 0.4;
 constexpr double Roughness = 0.6;
 // What it shows however little there is to reflect: its colour's scattered share. Never near-black.
 inline double DiffuseFloor() { return Palette::BareSteel().R * (1.0 - Metallic); }

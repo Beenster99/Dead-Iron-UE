@@ -19,7 +19,9 @@
 //      Wet    the water's wet on her here (the wet marks' state x)
 //      Whl    1 on a wheel (35)
 //      Arch   her wheels along her coat box: front, middle (or -1), rear (0..1), and their radius cm (0-3, free on every part but a wheel)
-//      Box    her coat box: length cm, width cm, hub height cm above her ground line, 0 (4-7)
+//      Box    her coat box: length cm, width cm, hub height cm above her ground line (4-6); and (7) where on her
+//             the part is, 1000 x (0 outside, 1 her cab, 2 her engine bay), plus her wheels' outside: cm across
+//             from her coat box's middle (0 unknown: her box's own side)
 //      Mode   0: (cover 0..1, wet 0..1, thick 0..1, tone 0..1); 1: (bent normal xyz, cover)
 struct FMudLook
 {
@@ -37,6 +39,10 @@ struct FMudLook
 	float archF, archM, archR, rad, hubY;
 	float px;         // cm a pixel covers here
 	float spray;      // how much she has been throwing (0..1)
+	float expo;       // how much of the thrown mud can reach this pixel (0 in her cab .. 1 her outside: "Where it can reach")
+	float hgt;        // the pixel's height above her ground line, cm
+	float flat;       // 1 on a face looking up or down (its v is across the face, not up it)
+	float ends;       // 1 on her ends (her front and back): fine spray only, no globs
 
 	float H(float3 p) { return frac(sin(dot(p, float3(12.9898, 78.233, 37.719))) * 43758.5453); }
 	float N(float3 x)
@@ -86,7 +92,8 @@ struct FMudLook
 	// was going there (y, z): out from the nearest wheel on her sides, up elsewhere.
 	float4 Chance(float u, float v)
 	{
-		float c = spray * 0.45 * saturate(1.0 - v / 160.0) * saturate(1.0 - v / 160.0);
+		float vh = flat > 0.5 ? hgt : v;
+		float c = spray * expo * 0.45 * saturate(1.0 - vh / 160.0) * saturate(1.0 - vh / 160.0);
 		if (side > 0.5 && alongCm > 1.0 && rad > 1.0)
 		{
 			float best = 1e9;
@@ -117,7 +124,7 @@ struct FMudLook
 			float trail = du > 0.0 ? smoothstep(0.0, rad * 2.2, du) * (1.0 - smoothstep(hubY * 0.6, hubY * 2.2 + 20.0, v)) : 0.0;
 			ring = max(ring * behind, trail * (1.0 - smoothstep(2.0, 4.2, r)) * 0.6);
 			// (And a fine scatter all along her lower panels: the spray of everything she drove through.)
-			c = max(max(c * smoothstep(0.95, 1.1, r) * behind, c * 0.55), spray * (0.25 + 0.75 * ring) * ring * 1.7);
+			c = max(max(c * smoothstep(0.95, 1.1, r) * behind, c * 0.55), spray * expo * (0.25 + 0.75 * ring) * ring * 1.7);
 			float l = max(best, 0.001);
 			return float4(saturate(c), du / l, dv / l, 0.0);
 		}
@@ -146,11 +153,14 @@ struct FMudLook
 				float cyy = (gv + 0.15 + 0.7 * R2(gu, gv, 2.0)) * cell;
 				// (A drop's whole reach is under 1.15 cells: from any pixel, only the 3 x 3 cells round it can reach.)
 				float4 ch = Chance(cx, cyy);
-				if (R2(gu, gv, 3.0) > ch.x) continue;
+				// (Globs come as she gets muddier, the fine spray first: 0.11, the person: "the back splashes
+				// finer and slowly building up". Her ends get the fine spray only.)
+				if (R2(gu, gv, 3.0) > ch.x * (1.0 - ends) * (0.25 + 0.75 * spray)) continue;
 				float s = R2(gu, gv, 4.0);
 				// A glob: a lump of its own shape (never a circle), mostly small, a few big, struck going the
 				// way the tread threw it and smeared on that way in a ragged flick that splits into fingers.
-				float rr = 0.25 + 1.35 * s * s * s;
+				// (2 to 12 mm across; up to 3 cm until 0.11, which read as large globs.)
+				float rr = 0.2 + 1.0 * s * s * s;
 				float tl = R2(gu, gv, 6.0);
 				float tail = rr * (1.2 + 3.5 * tl) + 1.2 * tl;
 				// (Each glob well inside the cells looked at: none cut off at a cell's edge.)
@@ -217,7 +227,7 @@ struct FMudLook
 						// Behind the wheel (along her length, +) and up the panel behind the arch; little ahead,
 						// none down into the ground.
 						float bias = (0.06 + 0.94 * smoothstep(-0.15, 0.75, ca)) * smoothstep(-0.75, -0.2, sa);
-						if (R2(idw, sd, 22.0) > spray * bias * 0.85) continue;
+						if (R2(idw, sd, 22.0) > spray * expo * bias * 0.85) continue;
 						float h3 = R2(idw, sd, 23.0);
 						float h4 = R2(idw, sd, 24.0);
 						float h5 = R2(idw, sd, 25.0);
@@ -248,19 +258,23 @@ struct FMudLook
 				}
 			}
 		}
+		// Her ends: under the specks a fine film of spray, building up with them (dulling the paint, never a blotch).
+		if (ends > 0.5) o.x = max(o.x, Chance(u, v).x * 0.18);
 		// Fine specks of spray, each well inside its own little cell.
 		{
 			float fc = 1.4;
 			float fu = floor(u / fc);
 			float fv = floor(v / fc);
 			float p = Chance((fu + 0.5) * fc, (fv + 0.5) * fc).x;
-			p = p * p * 0.55;
+			// (Linear in how much she has thrown, so the fine specks come first and build up; 0.10 had them
+			// squared, so the bigger drops came first.) Her ends: a fine spray of them, many and small.
+			p = p * (0.22 + 0.33 * p) * (1.0 + 2.0 * ends);
 			if (R2(fu, fv, 8.0) < p)
 			{
 				float sx = (fu + 0.22 + 0.56 * R2(fu, fv, 9.0)) * fc;
 				float sy = (fv + 0.22 + 0.56 * R2(fu, fv, 10.0)) * fc;
 				float k = R2(fu, fv, 11.0);
-				float sr = 0.05 + 0.24 * k * k;
+				float sr = ends > 0.5 ? 0.04 + 0.11 * k * k : 0.05 + 0.2 * k * k;
 				float d = sqrt((u - sx) * (u - sx) + (v - sy) * (v - sy)) - sr;
 				float c = 1.0 - smoothstep(-aa, aa, d);
 				if (c > o.x) o.x = c;
@@ -268,6 +282,39 @@ struct FMudLook
 			}
 		}
 		return o;
+	}
+	// Where it can reach: how much of the mud her wheels throw can get to a pixel (1 her outside .. 0 inside her
+	// cab). Worked from her own shape: which way the face looks and how far in from her outside it is. The thrown
+	// mud strikes her outside: a face looking in toward her middle is inside her (her cab's walls and seats, her
+	// bed's sides), as is one deep in from her outside; a face looking up is only reached on her very edge, low
+	// down (a sill, a step), so her cab floor isn't. Round her wheels, low down, mud packs in whichever way a face
+	// looks (the front of a mudguard, the back of a wing, the inner wing) and the arch's roof looking down.
+	// (0.10 drew flicks on every face of every part: her seats, dash and cab walls were splattered.)
+	float Exposure(float3 p, float3 cxv, float cxW, float wideCm, float halfOut)
+	{
+		float ax = dot(cxv, p) - cxW;
+		float az = dot(cy, p) - cyW;
+		float nx = dot(normalize(cxv), n);
+		float nz = dot(normalize(cy), n);
+		float ny = dot(up, n);
+		float h = dot(up, p) - upW;
+		float halfW = halfOut > 1.0 ? halfOut : wideCm * 0.5;
+		// cm in from her outside: across her (to her wheels' outsides), along her (to her ends)
+		float inX = halfW - abs((ax - 0.5) * wideCm);
+		float inZ = (0.5 - abs(az - 0.5)) * alongCm;
+		float e = 1.0;
+		if (abs(nx) >= abs(ny) && abs(nx) >= abs(nz)) e = nx * (ax - 0.5) > 0.0 ? 1.0 - smoothstep(20.0, 40.0, inX) : 0.0;
+		else if (abs(nz) >= abs(ny)) e = nz * (az - 0.5) > 0.0 ? 1.0 - smoothstep(60.0, 110.0, inZ) : 0.0;
+		else if (ny > 0.0) e = (1.0 - smoothstep(8.0, 20.0, min(inX, inZ))) * (1.0 - smoothstep(hubY + rad * 0.2, hubY + rad * 0.5, h));
+		if (rad > 1.0)
+		{
+			float4 hb = Hub(az * alongCm, h);
+			float r = hb.z / rad;
+			float low = ny < -0.5 ? 1.0 : 1.0 - smoothstep(hubY + rad * 0.2, hubY + rad * 0.5, h);
+			float outer = 1.0 - smoothstep(55.0, 75.0, inX);
+			e = max(e, (1.0 - smoothstep(1.5, 1.9, r)) * low * outer);
+		}
+		return e;
 	}
 	// The mud at p: (cover, thick, height cm, flick share).
 	float4 At(float3 p)
@@ -279,13 +326,19 @@ struct FMudLook
 		// arches are known), else across the face.
 		float u = 0.0;
 		float v = h;
+		hgt = h;
+		flat = 0.0;
 		if (alongCm > 1.0 && side > 0.5) u = (dot(cy, p) - cyW) * alongCm;
 		else
 		{
 			float3 t = cross(up, n);
 			if (dot(t, t) < 0.01) t = cross(float3(1.0, 0.0, 0.0), n);
 			u = dot(normalize(t), p);
-			if (abs(dot(up, n)) > 0.7) v = dot(normalize(cross(n, t)), p);
+			if (abs(dot(up, n)) > 0.7)
+			{
+				v = dot(normalize(cross(n, t)), p);
+				flat = 1.0;
+			}
 		}
 		// Her body mud (0.9: no band). How much mud she carries at this height comes from her replicated dirt
 		// bands; where on her it sits is shaped by her wheels, as on a real truck off a muddy track: packed
@@ -293,12 +346,12 @@ struct FMudLook
 		// thinning up her panels in patches, smears and runs, never as a level line. Washed off where the
 		// pressure washer's jet hit (the coat's A).
 		float keep = 1.0 - washed;
-		float amount = saturate((wheel > 0.5 ? b0 : Band(h)) * keep);
-		float muddy = saturate(max(b0, b1) * 1.2) * keep;
+		float amount = saturate((wheel > 0.5 ? b0 : Band(h)) * keep) * expo;
+		float muddy = saturate(max(b0, b1) * 1.2) * keep * expo;
 		float shape = 1.0;
 		if (wheel < 0.5)
 		{
-			float sill = (1.0 - smoothstep(0.0, 22.0, h)) * 0.32;
+			float sill = (1.0 - smoothstep(0.0, 24.0, h)) * 0.36;
 			if (side > 0.5 && alongCm > 1.0 && rad > 1.0)
 			{
 				float4 hb = Hub(u, v);
@@ -311,13 +364,15 @@ struct FMudLook
 				float back = hb.x > 0.0 ? (1.0 - smoothstep(0.0, rad * 3.2, hb.x)) * (1.0 - smoothstep(hubY * 0.5, hubY + rad * 1.5, v)) : 0.0;
 				shape = max(arch, max(back * 0.75, sill));
 			}
-			else shape = (1.0 - smoothstep(3.0, 60.0, h)) * 0.8;
+			else shape = (1.0 - smoothstep(3.0, 35.0, h)) * 0.6;   // (her ends: low down only; to 60 cm until 0.11)
 		}
 		// Patches over half a metre or so, so even her sills are muddier in places than others.
 		float3 w = float3(N(p * 0.021 + float3(1.3, 1.3, 1.3)), N(p * 0.021 + float3(7.9, 7.9, 7.9)), N(p * 0.021 + float3(4.1, 4.1, 4.1)));
 		float3 q = p + (w - float3(0.5, 0.5, 0.5)) * 28.0;
 		float patches = 0.2 + 1.1 * N(q * 0.016 + float3(6.2, 6.2, 6.2)) + 0.4 * N(q * 0.05 + float3(2.6, 2.6, 2.6));
-		float Q = saturate(max(amount * (0.06 + 0.94 * shape), muddy * shape) * patches * patches);
+		// (0.10 drew a little everywhere, 0.06 of her band's mud, which on her back came out as big camouflage
+		// blotches: now only where her shape says, and on her ends low down.)
+		float Q = saturate(max(amount * (0.015 + 0.985 * shape), muddy * shape) * patches * patches);
 		// A wheel turns through it all: caked all round, tread and rim, thinner in places.
 		if (wheel > 0.5) Q = saturate(max(amount, muddy) * (0.8 + 0.5 * patches));
 		// Its edge: domain-warped noise, run through with streaks down the panel (runs and smears where wet
@@ -382,6 +437,31 @@ if (upLen < 0.25 || (anyDirt <= 0.0 && M.ct <= 0.0))
 }
 M.up = M.up / sqrt(upLen);
 M.upW = M.upW / sqrt(upLen);
+M.hgt = 0.0;
+M.flat = 0.0;
+// Where it can reach (Box.w: 1000 x where on her, plus her wheels' outside).
+M.expo = 1.0;
+M.ends = 0.0;
+if (Whl < 0.5)
+{
+	float shelter = floor(Box.w / 1000.0 + 0.001);
+	float halfOut = Box.w - shelter * 1000.0;
+	if (shelter > 1.5) M.expo = 0.3;
+	else if (shelter > 0.5) M.expo = 0.0;
+	else if (dot(cx, cx) > 1e-14 && dot(M.cy, M.cy) > 1e-14 && M.alongCm > 1.0) M.expo = M.Exposure(P, cx, Cx.w, Box.y, halfOut);
+	if (dot(M.cy, M.cy) > 1e-14)
+	{
+		float nzE = abs(dot(normalize(M.cy), M.n));
+		M.ends = smoothstep(0.6, 0.75, nzE);
+	}
+	if (M.expo <= 0.0)
+	{
+		if (Mode < 0.5) return float4(0.0, 0.0, 0.0, 0.0);
+		return float4(Bent.x, Bent.y, Bent.z, 0.0);
+	}
+}
+// (The flung coat too: it is laid by her outside's faces, and read back by every face that looks the same way.)
+M.ct = M.ct * M.expo;
 float4 m0 = M.At(P);
 if (Mode < 0.5)
 {

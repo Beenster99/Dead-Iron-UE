@@ -1,5 +1,7 @@
 #include "Workshop/DISprayFx.h"
 
+#include "Sim/Workshop/HoldPose.h"
+
 #include "CollisionQueryParams.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -50,11 +52,15 @@ bool UDISprayFxSubsystem::NozzleOf(const UDIWorkshopHands* H, FVector& OutNozzle
 	if (!H->LocalAim(Eye, OutDir))
 	{
 		Eye = P->GetPawnViewLocation();
-		OutDir = P->GetBaseAimRotation().Vector();
+		// (Held up to work on, the jet goes where its holder's cursor is, off their view's middle.)
+		OutDir = (P->GetBaseAimRotation().Quaternion() * H->CursorTurn().Quaternion()).Vector();
 	}
-	// (The gun in the right hand, low and ahead of the eye.)
+	// (The gun in the right hand, low and ahead of the eye; lower and further right while working a part
+	// held up, HoldPose::GunAside, the nozzle with it.)
+	namespace HP = DeadIronWorkshop::HoldPose;
+	const bool bAside = H->WorkHolding();
 	const FVector Right = FVector::CrossProduct(FVector::UpVector, OutDir).GetSafeNormal();
-	OutNozzle = Eye + OutDir * 42.0 + Right * 13.0 - FVector(0, 0, 14.0);
+	OutNozzle = Eye + OutDir * 42.0 + Right * (13.0 + (bAside ? HP::GunAside : 0.0)) - FVector(0, 0, 14.0 + (bAside ? HP::GunDown : 0.0));
 	return true;
 }
 
@@ -194,7 +200,7 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 			C->SetMobility(EComponentMobility::Movable);
 			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			C->SetCastShadow(false);
-			C->NumCustomDataFloats = 4;
+			C->NumCustomDataFloats = 7;   // colour, cover, and the disc's middle and radius (cm)
 			C->ComponentTags.Add(TEXT("DINotGround"));
 			C->SetStaticMesh(Mesh);
 			C->SetMaterial(0, M);
@@ -227,16 +233,20 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 		const double Z = H.At.z + DeadIronJet::Pile::DrawLift + 0.002 * (I % 25);
 		Xf.Add(FTransform(FQuat::Identity, FVector(H.At.x, H.At.y, Z), FVector(D, D, 1.0)));
 	}
-	PileMesh->ClearInstances();
-	if (Xf.Num() > 0) PileMesh->AddInstances(Xf, false, true);
-	for (int32 I = 0; I < Xf.Num(); ++I)
-	{
-		const DeadIronJet::Heap& H = Heaps[size_t(I)];
-		PileMesh->SetCustomDataValue(I, 0, float(H.R), false);
-		PileMesh->SetCustomDataValue(I, 1, float(H.G), false);
-		PileMesh->SetCustomDataValue(I, 2, float(H.B), false);
-		PileMesh->SetCustomDataValue(I, 3, float(H.Cover()), I + 1 == Xf.Num());
-	}
+	// (Each disc's colour and cover, and its middle and radius in the world: the materials work out the
+	// soft rim from those, not from the plane's UVs, which drew build 21's dust as hard squares.)
+	auto Fill = [&Heaps](UInstancedStaticMeshComponent* C, const TArray<FTransform>& At) {
+		C->ClearInstances();
+		if (At.Num() > 0) C->AddInstances(At, false, true);
+		for (int32 I = 0; I < At.Num(); ++I)
+		{
+			const DeadIronJet::Heap& H = Heaps[size_t(I)];
+			const FVector Mid = At[I].GetLocation();
+			const float Data[7] = {float(H.R), float(H.G), float(H.B), float(H.Cover()), float(Mid.X), float(Mid.Y), float(At[I].GetScale3D().X * 50.0)};
+			C->SetCustomData(I, MakeArrayView(Data, 7), I + 1 == At.Num());
+		}
+	};
+	Fill(PileMesh, Xf);
 	PileMesh->SetVisibility(Xf.Num() > 0);
 	Drawn = Xf.Num();
 	if (DustMesh)
@@ -247,16 +257,7 @@ void UDISprayFxSubsystem::DrawPile(float Dt)
 			T.SetScale3D(T.GetScale3D() * FVector(1.25, 1.25, 1.0));
 			T.AddToTranslation(FVector(0, 0, -0.03));
 		}
-		DustMesh->ClearInstances();
-		if (Xf.Num() > 0) DustMesh->AddInstances(Xf, false, true);
-		for (int32 I = 0; I < Xf.Num(); ++I)
-		{
-			const DeadIronJet::Heap& H = Heaps[size_t(I)];
-			DustMesh->SetCustomDataValue(I, 0, float(H.R), false);
-			DustMesh->SetCustomDataValue(I, 1, float(H.G), false);
-			DustMesh->SetCustomDataValue(I, 2, float(H.B), false);
-			DustMesh->SetCustomDataValue(I, 3, float(H.Cover()), I + 1 == Xf.Num());
-		}
+		Fill(DustMesh, Xf);
 		DustMesh->SetVisibility(Xf.Num() > 0);
 	}
 }

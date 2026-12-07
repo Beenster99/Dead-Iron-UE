@@ -441,6 +441,16 @@ bool ADITruck::BuildModel()
 			PlateRiderR->RegisterComponent();
 		}
 		if (bAddon) C->SetVisibility(false, true);
+		// (The mud's (Docs/Mud.md, "Where it can reach"): her cab's controls, dials and fittings get none; what is
+		// reached with her bonnet open, her engine bay, only a little.)
+		{
+			FString Group;
+			bool bOpen = false;
+			P->TryGetStringField(TEXT("group"), Group);
+			P->TryGetBoolField(TEXT("open"), bOpen);
+			if (Group == TEXT("fixtures")) C->ComponentTags.Add(FName(TEXT("DIMudCab")));
+			else if (bOpen) C->ComponentTags.Add(FName(TEXT("DIMudBay")));
+		}
 		Parts.Add(FName(*Id), C);
 		bAny = true;
 		int32 Wheel = -1;
@@ -1085,6 +1095,7 @@ void ADITruck::BuildLevers(const FString& Title)
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetupAttachment(Root);
 		C->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(L.Pivot - Com), HalfRound);
+		C->ComponentTags.Add(FName(TEXT("DIMudCab")));   // (the mud's: none in her cab, Docs/Mud.md)
 		C->RegisterComponent();
 		LeverMeshes.Add(C);
 		FLeverDraw D;

@@ -129,7 +129,7 @@ foreach ($S in @($Shots | Where-Object { $_.light -or $_.tint }))
 	{
 		$Bx = $S.tint.box
 		$M = [DILight]::Measure($Png, $Bx[0], $Bx[1], $Bx[2], $Bx[3], $S.tint.hue[0], $S.tint.hue[1], $S.tint.sat_min)
-		$Line = ("{0}: {1:P1} of the box is {2} (needs {3:P0}), mean {4:N2}" -f $S.id, $M[2], $S.tint.name, $S.tint.share_min, $M[0])
+		$Line = ("{0}: {1:P1} of the box is {2} (needs {3:P1}), mean {4:N2}" -f $S.id, $M[2], $S.tint.name, $S.tint.share_min, $M[0])
 		if ($M[2] -ge $S.tint.share_min) { Write-Host "  LIGHT PASS $Line" } else { Write-Host "  LIGHT FAILED $Line"; $Ok = $false }
 	}
 }

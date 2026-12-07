@@ -345,6 +345,8 @@ void UDIDiagnosisSubsystem::HostLookedAt(ADITruck* Truck, const FString& Place, 
 		// The gauge on every wheel of hers in turn, then the worst of them.
 		FTruckTests& Te = Tests.FindOrAdd(Truck);
 		Te.Tyres.Add(FCString::Atoi(*Place.Mid(4)));
+		// (The pump's gauge on a tyre a moment: whether it holds what it's pumped to.)
+		HostWrite(Truck, ReadAt("check:pump-hold", B), Who);
 		if (B.T.Wheels.empty() || Te.Tyres.Num() < int32(B.T.Wheels.size())) return;
 		Te.Tyres.Reset();
 		HostWrite(Truck, ReadAt("tyres", B), Who);
@@ -414,9 +416,35 @@ void UDIDiagnosisSubsystem::HostWatchCranks(float Dt)
 		if (!KF) continue;
 		// (The meter counts as on her terminals while someone looked at it within the last second and a half.)
 		std::vector<Recorded> R;
-		if (!Te->Crank.Step(T->Sim()->Spec(), KF->Spec, *S, S->Starter, Now - Te->MeterAt < 1.5, Dt, R)) continue;
 		const APlayerState* PS = T->GetPlayerState();
-		if (CardOf(T)) HostWrite(T, R, PS ? PS->GetPlayerName() : FString(TEXT("the driver")));
+		const FString Driver = PS ? PS->GetPlayerName() : FString(TEXT("the driver"));
+		// Her driving tests, done for real at her wheel (Recorder.h DriveWatch): only while she has a card.
+		if (CardOf(T))
+		{
+			Bench B;
+			if (DiagBench(T, B))
+			{
+				std::vector<Recorded> Dr;
+				Te->Drive.Step(B, Dt, Dr);
+				if (!Dr.empty()) HostWrite(T, Dr, Driver);
+			}
+		}
+		if (!Te->Crank.Step(T->Sim()->Spec(), KF->Spec, *S, S->Starter, Now - Te->MeterAt < 1.5, Dt, R)) continue;
+		// Cranked with a plug or injector out of her: what came out of the hole (cylinder-water).
+		bool bOpen = false;
+		for (int32 c = 0; c < 16 && !bOpen; c++)
+			for (const char* Stem : {"plug", "glow", "injector"})
+				bOpen = bOpen || S->IsGone((std::string(Stem) + std::to_string(c)).c_str());
+		if (bOpen)
+		{
+			Bench B;
+			if (DiagBench(T, B))
+			{
+				const std::vector<Recorded> W = ReadAt("check:cylinder-water", B);
+				R.insert(R.end(), W.begin(), W.end());
+			}
+		}
+		if (CardOf(T)) HostWrite(T, R, Driver);
 	}
 	for (auto It = Tests.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();

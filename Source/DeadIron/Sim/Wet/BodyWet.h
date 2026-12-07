@@ -31,12 +31,18 @@ struct FBodyWetConfig
 	double SplashMost = 0.5;     // m the bow wave can carry the wet line above the water
 	double DryHours = 1.2;       // game hours from soaked to dry in ordinary weather
 	double RainWetHours = 0.15;  // game hours to be wet all over in full rain
-	double MudWash = 0.35;       // fresh mud washed off a second by still water (and as much again per m/s of flow)
+	double MudWash = 0.08;       // fresh mud washed off a second by still water (and as much again per m/s of flow)
+	                             // (0.35 until 0.11: a ford took a caked truck clean in three seconds)
 	double GrimeWash = 0.012;    // the paint's own grime washed off a second, likewise
 	double MostClean = 0.7;      // the most of a part's own grime a ford takes off
 	double RainWash = 0.25;      // fresh mud full rain takes off a game hour (from the upper bands most)
-	double Cake = 0.06;          // fresh mud caked a second per (m/s of slip x softness) at the wheels' height
-	double CakeDrive = 0.004;    // and per (m/s of speed x softness), from the tread throwing it
+	// Mud builds up slowly, so how muddy she is says how long she has been in it (the person, 0.11: "it should
+	// build and build with time so that you can almost tell how long the vehicle has been in the mud"). Until
+	// 0.11 these were 0.06 and 0.004: two seconds spinning caked her, so the mud was just "there".
+	double Cake = 0.0008;        // fresh mud caked a second per (m/s of slip x softness) at the wheels' height:
+	                             //   all four spinning hard in a bog, caked in about six minutes
+	double CakeDrive = 0.00025;  // and per (m/s of speed x softness), from the tread throwing it: a soft field at
+	                             //   a steady 30 km/h, half muddy in about ten minutes and caked in twenty
 	double CakeTop = 1.1;        // m: above this the wheels throw nothing
 	double Settle = 0.03;        // a game hour: washed-clean paint dulls back toward its own grime
 };
@@ -44,7 +50,9 @@ const FBodyWetConfig& BodyWetConfig();
 
 struct FBodyWetIn
 {
-	double WaterNow = 0;   // m above her ground line the water stands now (0 or less: out of it)
+	double WaterNow = 0;   // m above her ground line the water stands now (0 or less: out of it): a burn, a loch
+	double Puddle = 0;     // m above her ground line a rut's puddle stands at a wheel: muddy water, which wets
+	                       //   her but washes nothing off (0.10: a waterlogged rut took her mud off as it went on)
 	double Bow = 0;        // m: her bow wave's height over the water (Sim/Vehicle TruckState.Bow)
 	double Flow = 0;       // m/s: the water going past her (the stream's flow less her own speed)
 	double Rain = 0;       // 0..1 now

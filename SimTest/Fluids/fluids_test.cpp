@@ -214,6 +214,20 @@ int main()
 		for (const Ring& R : Tub.Body) TubWide = std::max(TubWide, 2.0 * R.A);
 		std::printf("    the tub is %.0f cm across and %.0f cm tall\n", TubWide, Tub.Body.back().Z);
 		SIMTEST_CHECK(Tub.Body.back().Z <= 18.0, "the tub is low enough to slide under a sump");
+		// Looked into from above, its own floor (facing up, a few millimetres off the ground, under its middle),
+		// not its underside in the floor's plane (0.11.0: the ground z-fought through an open tub).
+		bool bFloor = false;
+		for (size_t t = 0; t + 2 < Tub.Shell.T.size(); t += 3)
+		{
+			const Vec& A = Tub.Shell.P[size_t(Tub.Shell.T[t])];
+			const Vec& B = Tub.Shell.P[size_t(Tub.Shell.T[t + 1])];
+			const Vec& C = Tub.Shell.P[size_t(Tub.Shell.T[t + 2])];
+			const double Z = (A.Z + B.Z + C.Z) / 3.0;
+			// (Unreal's front face: -(B-A)x(C-A).)
+			const double Up = -((B.X - A.X) * (C.Y - A.Y) - (B.Y - A.Y) * (C.X - A.X));
+			if (Z > 0.1 && Z < 0.6 && Up > 0.0 && std::hypot(A.X, A.Y) < 1.0) bFloor = true;
+		}
+		SIMTEST_CHECK(bFloor, "the tub has its own floor inside, facing up, just off the ground");
 		SIMTEST_CHECK(TubWide >= 40.0, "the tub is wide enough to catch what falls from a plug hole");
 		SIMTEST_CHECK(Drum.Spout.Z > Tub.Body.back().Z * 2.0, "the drum stands tall: a tub is tipped into its funnel from above");
 	}

@@ -33,6 +33,9 @@ public:
 	// For the hands-off checks: the box of a part (null: none), and the cut body box.
 	UBoxComponent* BoxOf(FName Part) const;
 	UBoxComponent* BodyBox() const { return Body; }
+	// Her parts' boxes as they are now (those of parts on her, with collision on): what a thing put down
+	// under or beside her must keep clear of (Gear/DICarryPlace).
+	void PartBoxes(TArray<const UBoxComponent*>& Out) const;
 	bool IsCut() const { return bCut; }
 
 private:
