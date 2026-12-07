@@ -13,6 +13,7 @@ Run with any Python 3 with numpy:  python Tools/washer/make_washer_sounds.py
 Seeded, so the files come out the same every time. Tools/ue_build_workshop.py imports them with the rest
 (and loops the three loops).
 """
+import sys
 import os
 import wave
 
@@ -171,4 +172,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # (Superseded 7 Dec 2026: these files are now the soundscape's ElevenLabs recordings, Docs/Sound.md "Workshop
+    # machines". Making them again here would put the old computed sounds back: only with --force.)
+    if "--force" not in sys.argv:
+        raise SystemExit("%s: its sounds are now the soundscape's recordings; run with --force to make the old ones again" % __file__)
     main()

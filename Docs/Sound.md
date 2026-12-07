@@ -184,6 +184,17 @@ froth and fuel, a tool out of the roll, a part set down, the jack and the crane'
 starter's click and clunk, a stall and her cooling ticks stay computed (her engine's and starting sounds are not
 part of this). All are in the packaged sound check (`ADISoundCheck::Required`).
 
+### Workshop machines (batch 2)
+
+The machines' own files were made again with ElevenLabs, under the same names, so nothing that plays them changed:
+the sandblaster (`blast_*`), the spray gun, the airline hiss, the pressure washer (`washer_*`), the penetrating oil
+can (`oil_squirt_*`), the overhead hoist (`hoist_*`), the roller doors (`door_*`) and the generators (`gen_*`). Each
+was set to the loudness of the file it replaced, so the game's mix holds; the running ones are seamless loops. Their
+old makers (`Tools/workshop/make_oil_sounds.py`, `Tools/lights/make_generator_sounds.py`,
+`Tools/washer/make_washer_sounds.py`, `Tools/shed/make_shed_sounds.py`) now refuse to run without `--force`, so the
+recordings aren't overwritten by accident. The parts book's telephone stays as it was (its earpiece ring is made by
+`Tools/shop/make_shop_sounds.py`, kept in step by CI).
+
 ## Rooms, distance and occlusion
 
 - **Rooms.** `Game/DIAcoustics` (a world subsystem) switches Unreal's reverb with where the local player is: her cab
