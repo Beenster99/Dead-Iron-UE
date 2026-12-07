@@ -54,7 +54,7 @@ public:
 	// The despatcher's (the owner's machine): a line on the prompt band for a while, a question heard to
 	// send to the host, and her voice kept until it has played.
 	void Show(const FString& Line, float Seconds);
-	void Ask(const FString& Question) { ServerAsk(Question); }
+	void Ask(const FString& Question, bool bCaller) { ServerAsk(Question, bCaller); }
 	void KeepVoice(USoundWaveProcedural* Voice);
 
 private:
@@ -74,6 +74,6 @@ private:
 	UFUNCTION(Server, Reliable) void ServerTake(int32 Deal);
 	UFUNCTION(Server, Reliable) void ServerPencil(float X, float Z);
 	UFUNCTION(Client, Reliable) void ClientSay(const FString& S);
-	UFUNCTION(Server, Reliable) void ServerAsk(const FString& Question);
-	UFUNCTION(Client, Reliable) void ClientDespatch(const FString& Question, const FString& Turn, const FString& SheetText, const FString& Scripted, float Weak);
+	UFUNCTION(Server, Reliable) void ServerAsk(const FString& Question, bool bCaller);
+	UFUNCTION(Client, Reliable) void ClientDespatch(const FString& Question, bool bCaller, const FString& System, const FString& Turn, const FString& SheetText, const FString& Scripted, const FString& Caller, float Weak);
 };

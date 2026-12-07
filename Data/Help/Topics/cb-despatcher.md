@@ -4,7 +4,7 @@ title: The CB despatcher
 section: The estate
 order: 6
 keys: Caps Lock
-keywords: despatcher, despatch, dispatcher, talk, speak, microphone, mic, voice, ask, question, am i close, how far, shona, push to talk, caps lock
+keywords: caller, put through, put me through, back to despatch, despatcher, despatch, dispatcher, talk, speak, microphone, mic, voice, ask, question, am i close, how far, shona, push to talk, caps lock
 covers: Docs/Despatcher.md
 ---
 At any CB set (the shed's, or a cab's once the trucks have theirs, see [[cb-radio]]) you can talk to **Despatch**: Shona at the depot, who passes the jobs on.
@@ -19,7 +19,11 @@ Ask her about the job your team has taken, or the latest call-in if none is take
 
 She only knows what the caller told her. She never knows what's actually wrong with a truck: finding that out is your job. If the caller didn't say, she'll tell you so.
 
-She doesn't chat: the radio speaks only when you call, or when a new job is rung in.
+## Talking to the caller
+
+Callers have their own voices: when a job is rung in while you're at a set, you hear them. Say **"put me through to the caller"** and Shona puts you through: ask them yourself. They only know what they told her, they can't see you (they'll hear your engine once you're close), and money is for Despatch. Say **"back to Despatch"** to return to her.
+
+The radio doesn't chat: it speaks only when you call, or when a job is rung in.
 
 ## Setting her up
 

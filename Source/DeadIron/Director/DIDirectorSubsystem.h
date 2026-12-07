@@ -96,7 +96,9 @@ public:
 	// sheet, where they are, the question), the sheet alone (for the reply's checks), her scripted answer
 	// (no AI), and how weak the signal is (0 the shed's set, 1 the far end of the estate). False: not at a
 	// set (Scripted says so).
-	bool HostDespatch(APawn* By, const FString& Question, FString& Turn, FString& SheetText, FString& Scripted, float& Weak);
+	// bCaller: put through to the caller (their rules, what they can hear). System: the AI's rules for whoever
+	// answers; Caller: who rang ("Donald from the forestry"), for their voice.
+	bool HostDespatch(APawn* By, const FString& Question, bool bCaller, FString& System, FString& Turn, FString& SheetText, FString& Scripted, FString& Caller, float& Weak);
 	const DeadIronRadio::Despatcher& GetDespatcher() const { return Despatch; }
 
 	// ---- host: for the hands-off check ----

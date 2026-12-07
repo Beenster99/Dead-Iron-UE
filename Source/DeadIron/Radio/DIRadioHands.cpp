@@ -65,6 +65,8 @@ void UDIRadioHands::Heard(const FDIRadioCall& C)
 	else if (C.Clue > 0) Toast = FString::Printf(TEXT("CB: %s calls back. %s: the map"), *C.Caller, *Key);
 	else Toast = FString::Printf(TEXT("CB: a bearing on %s: %s"), *C.Caller, *C.Title);
 	ToastLeft = 7.f;
+	// A call-in or a call back's answer, spoken in the caller's own voice (Docs/Despatcher.md).
+	if (C.Clue >= 0 && Despatch) Despatch->SpeakCall(C.Caller, C.Text, InCabAway() ? 0.5f : 0.f);
 }
 
 void UDIRadioHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -190,15 +192,15 @@ void UDIRadioHands::KeepVoice(USoundWaveProcedural* Voice)
 	while (Voices.Num() > 3) Voices.RemoveAt(0);
 }
 
-void UDIRadioHands::ServerAsk_Implementation(const FString& Question)
+void UDIRadioHands::ServerAsk_Implementation(const FString& Question, bool bCaller)
 {
-	FString Turn, SheetText, Scripted;
+	FString System, Turn, SheetText, Scripted, Caller;
 	float Weak = 0.f;
-	if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this)) D->HostDespatch(Pawn(), Question.Left(400), Turn, SheetText, Scripted, Weak);
-	ClientDespatch(Question.Left(400), Turn, SheetText, Scripted, Weak);
+	if (UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this)) D->HostDespatch(Pawn(), Question.Left(400), bCaller, System, Turn, SheetText, Scripted, Caller, Weak);
+	ClientDespatch(Question.Left(400), bCaller, System, Turn, SheetText, Scripted, Caller, Weak);
 }
 
-void UDIRadioHands::ClientDespatch_Implementation(const FString& Question, const FString& Turn, const FString& SheetText, const FString& Scripted, float Weak)
+void UDIRadioHands::ClientDespatch_Implementation(const FString& Question, bool bCaller, const FString& System, const FString& Turn, const FString& SheetText, const FString& Scripted, const FString& Caller, float Weak)
 {
-	if (Despatch) Despatch->Answer(Question, Turn, SheetText, Scripted, Weak);
+	if (Despatch) Despatch->Answer(Question, bCaller, System, Turn, SheetText, Scripted, Caller, Weak);
 }

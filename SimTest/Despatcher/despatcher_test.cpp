@@ -171,6 +171,47 @@ int main()
 		SIMTEST_CHECK(int(Des.Tidy(std::string(1000, 'a')).size()) == Des.Limits().QuestionChars, "a question cut to the limit");
 	}
 
+	SIMTEST_SECTION("Callers with their own voices, and put through to them");
+	{
+		bool bVoices = true;
+		for (const Caller& Cl : R.Said().Callers)
+		{
+			const std::string Who = Cl.From.empty() ? Cl.Name : Cl.Name + " " + Cl.From;
+			const std::string& V = Des.CallerVoice(Who);
+			if (V.empty() || V == Des.VoiceId())
+			{
+				bVoices = false;
+				std::printf("       no voice of their own for %s\n", Who.c_str());
+			}
+		}
+		SIMTEST_CHECK(bVoices, "every caller in lines.json has a voice, and none is Despatch's");
+		SIMTEST_CHECK(Des.CallerVoice("Donaldson from the bank").empty(), "a name that only starts like a caller's isn't theirs");
+		SIMTEST_CHECK(Des.WhatKind("Can you put me through to the caller?") == Ask::PutThrough, "\"put me through\"");
+		SIMTEST_CHECK(Des.WhatKind("Let me talk to them") == Ask::PutThrough, "\"let me talk to them\"");
+		SIMTEST_CHECK(Des.WhatKind("Back to Despatch please") == Ask::Back, "\"back to Despatch\"");
+		SIMTEST_CHECK(Des.WhatKind("Am I close?") == Ask::Question, "a plain question");
+		const Sheet Sh = Des.SheetFor(R, D, S, F, F.Yard, 0, 1, 450);
+		SIMTEST_CHECK(Sh.Get("the caller's mood") != nullptr, "the caller's mood is on the sheet");
+		const std::string Sys = Des.CallerSystem(Sh);
+		SIMTEST_CHECK(Sys.find(Sh.Caller) != std::string::npos && Sys.find(*Sh.Get("the caller's mood")) != std::string::npos && Sys.find("'it'") != std::string::npos,
+			"the caller's rules name them, their mood, and say vehicles are 'it'");
+		const Position Far = Des.Fix(D, S, F, {400, -500}, 300, 0, -1), Near = Des.Fix(D, S, F, {800, -1100}, 300, 0, -1);
+		const std::string T = Des.Turn(Sh, Far, "Can you see me?", true);
+		SIMTEST_CHECK(T.find("WHAT YOU CAN HEAR: nothing yet") != std::string::npos && T.find("distance") == std::string::npos, "the caller can't see you, and gets no distances");
+		SIMTEST_CHECK(Des.Turn(Sh, Near, "Can you hear me?", true).find("an engine close by") != std::string::npos, "near, they hear your engine");
+		auto Ask2 = [&](const Position& P, const std::string& Q) {
+			const std::string A = Des.Scripted(&Sh, P, Q, true);
+			std::printf("       to the caller: \"%s\" -> \"%s\"\n", Q.c_str(), A.c_str());
+			return A;
+		};
+		SIMTEST_CHECK(Contains(Ask2(Far, "Can you see me?"), "can't see"), "far off: they can't see you");
+		SIMTEST_CHECK(Contains(Ask2(Near, "Am I close?"), "hear your engine"), "near: they hear your engine");
+		SIMTEST_CHECK(Contains(Ask2(Far, "How much does it pay?"), "despatch"), "money: ask Despatch");
+		SIMTEST_CHECK(Contains(Ask2(Far, "What colour is it?"), "couldn't tell"), "not on the sheet: they don't know");
+		SIMTEST_CHECK(Contains(Des.Scripted(&Sh, Far, "Put me through to the caller"), Sh.Caller), "Despatch puts you through by name");
+		SIMTEST_CHECK(Contains(Des.Scripted(&Sh, Far, "Back to despatch", true), "despatch here"), "and comes back on");
+	}
+
 	SIMTEST_SECTION("An AI's reply is checked before it is spoken");
 	{
 		const Sheet Sh = Des.SheetFor(R, D, S, F, F.Yard, 0, 0, 450);

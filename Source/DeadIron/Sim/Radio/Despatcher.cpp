@@ -154,6 +154,12 @@ bool Despatcher::Read(const DeadIronSim::Json& J, std::string* Error)
 	Banned.clear();
 	if (const DeadIronSim::Json* R = J.Get("rules"))
 		for (const auto& L : R->A) Rules.push_back(L.S);
+	CallerRules.clear();
+	if (const DeadIronSim::Json* R = J.Get("callerRules"))
+		for (const auto& L : R->A) CallerRules.push_back(L.S);
+	Callers.clear();
+	if (const DeadIronSim::Json* C = J.Get("callers"))
+		for (const auto& KV : C->O) Callers[KV.first] = {KV.second.Str("voice"), KV.second.Str("who")};
 	if (const DeadIronSim::Json* B = J.Get("banned"))
 		for (const auto& L : B->A) Banned.push_back(Plain(L.S));
 	Jobs.clear();
@@ -208,6 +214,7 @@ Sheet Despatcher::SheetFor(const Radio& R, const Deal& D, const Site& S, const F
 	Put("what the caller said when they rang", R.First(D, S, F, From, YardY, D.bHeardAway).Text);
 	const auto K = Kinds.find(D.Kind);
 	Put("the vehicle", K != Kinds.end() ? K->second : std::string("a four-by-four, they didn't say what"));
+	Put("the caller's mood", JobSays("mood"));
 	Put("does it roll", JobSays("rolls"));
 	Put("does it run", JobSays("runs"));
 	const auto Sp = Spots.find(SpotName(S.Kind));
@@ -254,9 +261,10 @@ Position Despatcher::Fix(const Deal& D, const Site& S, const Features& F, Point 
 	return P;
 }
 
-std::string Despatcher::Line(const std::string& Key, const std::vector<std::pair<std::string, std::string>>& Fills) const
+std::string Despatcher::Line(const std::string& Key, const std::vector<std::pair<std::string, std::string>>& Fills, bool bCaller) const
 {
-	const auto L = Lines.find(Key);
+	auto L = bCaller ? Lines.find("caller." + Key) : Lines.end();
+	if (L == Lines.end()) L = Lines.find(Key);
 	if (L == Lines.end()) return std::string();
 	std::string S = L->second;
 	for (const auto& KV : Fills) Fill(S, KV.first, KV.second);
@@ -274,11 +282,68 @@ std::string Despatcher::System() const
 	return Out;
 }
 
-std::string Despatcher::Turn(const Sheet& S, const Position& P, const std::string& Question) const
+namespace
 {
+// "Donald from the forestry" -> "Donald"; "a walker" stays.
+std::string NameOf(const std::string& Caller, const std::map<std::string, std::pair<std::string, std::string>>& Callers)
+{
+	for (const auto& KV : Callers)
+		if (Caller.compare(0, KV.first.size(), KV.first) == 0 && (Caller.size() == KV.first.size() || Caller[KV.first.size()] == ' ')) return KV.first;
+	return std::string();
+}
+} // namespace
+
+std::string Despatcher::CallerSystem(const Sheet& S) const
+{
+	const std::string Name = NameOf(S.Caller, Callers);
+	const auto C = Callers.find(Name);
+	const std::string* Mood = S.Get("the caller's mood");
+	std::string Out;
+	for (std::string R : CallerRules)
+	{
+		Fill(R, "caller", S.Caller.empty() ? std::string("the caller") : S.Caller);
+		Fill(R, "who", C != Callers.end() && !C->second.second.empty() ? C->second.second : std::string("someone local"));
+		Fill(R, "mood", Mood ? *Mood : std::string("matter-of-fact"));
+		Out += "- " + R + "\n";
+	}
+	return Out;
+}
+
+const std::string& Despatcher::CallerVoice(const std::string& Caller) const
+{
+	static const std::string None;
+	const auto C = Callers.find(NameOf(Caller, Callers));
+	return C == Callers.end() ? None : C->second.first;
+}
+
+std::string Despatcher::Turn(const Sheet& S, const Position& P, const std::string& Question, bool bCaller) const
+{
+	if (bCaller)
+	{
+		const std::string Hear = P.bKnown && P.Dist < CallerHears ? "an engine close by: the driver is near you" : "nothing yet: you can't see or hear the driver";
+		return "FACT SHEET (what you told Despatch)\n" + S.Text() + "\nWHAT YOU CAN HEAR: " + Hear + "\n\nTHE DRIVER SAYS ON THE CB: \"" + Question +
+			"\"\n\nReply as " + (S.Caller.empty() ? std::string("the caller") : S.Caller) + ", one or two short sentences.";
+	}
 	return "FACT SHEET\n" + S.Text() + "\nPOSITION (worked out by the yard's map; use exactly as given)\n" + P.Text() + "\nTHE DRIVER SAYS ON THE CB: \"" + Question +
 		"\"\n\nReply as " + HerName + " (" + CallSign + "), one or two short sentences.";
 }
+
+Ask Despatcher::WhatKind(const std::string& Question) const
+{
+	const std::string Q = Plain(Question);
+	if (Any(Q, {" put me through", " put us through", " patch me", " patch us", " talk to the caller", " speak to the caller", " talk to them", " speak to them", " talk to him", " talk to her", " speak to him", " speak to her", " connect me", " through to the caller", " through to them"}))
+		return Ask::PutThrough;
+	if (Any(Q, {" back to despatch", " despatch please", " get me despatch", " give me despatch", " dispatch please", " back to dispatch", " over and out", " thanks bye", " cheerio"}))
+		return Ask::Back;
+	return Ask::Question;
+}
+
+std::string Despatcher::PutThroughLine(const Sheet* S) const
+{
+	return S ? Line("putThrough", {{"caller", S->Caller}}) : Line("noJob", {});
+}
+
+std::string Despatcher::BackLine() const { return Line("back", {}); }
 
 std::string Despatcher::Tidy(const std::string& Heard) const
 {
@@ -287,18 +352,26 @@ std::string Despatcher::Tidy(const std::string& Heard) const
 	return Plain(Q).empty() ? std::string() : Q;
 }
 
-std::string Despatcher::Scripted(const Sheet* S, const Position& P, const std::string& Question) const
+std::string Despatcher::Scripted(const Sheet* S, const Position& P, const std::string& Question, bool bCaller) const
 {
 	const std::string Q = Plain(Question);
-	if (Q.empty()) return Line("heard", {});
+	const bool C = bCaller && S;
+	if (Q.empty()) return Line("heard", {}, C);
+	switch (WhatKind(Question))
+	{
+	case Ask::PutThrough: return PutThroughLine(S);
+	case Ask::Back: return BackLine();
+	default: break;
+	}
 	if (!S) return Line("noJob", {});
 	auto Fact = [S](const char* K) {
 		const std::string* V = S->Get(K);
 		return V ? *V : std::string();
 	};
 	// Where am I against it.
-	if (P.bKnown && Any(Q, {" close", " near", " far", " how far", " nearly", " getting", " where am i", " am i", " which way", " direction", " right way", " wrong way", " heading", " miles", " yards"}))
+	if (P.bKnown && Any(Q, {" close", " near", " far", " how far", " nearly", " getting", " where am i", " am i", " which way", " direction", " right way", " wrong way", " heading", " miles", " yards", " see me", " hear me"}))
 	{
+		if (C) return Line(P.Dist < CallerHears ? "onTop" : "close", {}, true);
 		if (P.Dist < 120) return Line("onTop", {});
 		std::string Out = Line("close", {{"dist", Roughly(P.Dist)}, {"dir", Compass(P.Bearing)}});
 		if (P.Trend < 0) Out = Line("closer", {}) + " " + Out;
@@ -309,37 +382,37 @@ std::string Despatcher::Scripted(const Sheet* S, const Position& P, const std::s
 	if (Any(Q, {" pay", " money", " worth", " pounds", " quid", " cash"}))
 	{
 		const std::string Pay = Fact("the pay");
-		return Pay.empty() ? Line("unknown", {}) : Line("pay", {{"pay", StripStop(Pay.substr(0, Pay.find(' ')))}});
+		return Pay.empty() ? Line("unknown", {}, C) : Line("pay", {{"pay", StripStop(Pay.substr(0, Pay.find(' ')))}}, C);
 	}
-	if (Any(Q, {" who", " name", " caller", " calling", " rang"})) return Line("who", {{"caller", S->Caller}});
+	if (Any(Q, {" who", " name", " caller", " calling", " rang"})) return Line("who", {{"caller", S->Caller}}, C);
 	if (Any(Q, {" tow", " roll", " push", " pull it", " winch"}))
 	{
 		const std::string V = Fact("does it roll");
-		return V.empty() ? Line("unknown", {}) : Line("rolls", {{"rolls", Cap(StripStop(V))}});
+		return V.empty() ? Line("unknown", {}, C) : Line("rolls", {{"rolls", Cap(StripStop(V))}}, C);
 	}
 	if (Any(Q, {" run", " start", " going", " engine", " drive", " drivable"}))
 	{
 		const std::string V = Fact("does it run");
-		return V.empty() ? Line("unknown", {}) : Line("runs", {{"runs", Cap(StripStop(V))}});
+		return V.empty() ? Line("unknown", {}, C) : Line("runs", {{"runs", Cap(StripStop(V))}}, C);
 	}
 	if (Any(Q, {" make", " kind", " type", " what is it", " what's it", " truck", " vehicle", " model", " lorry", " motor", " car", " landy"}))
-		return Line("vehicle", {{"kind", StripStop(Fact("the vehicle"))}});
+		return Line("vehicle", {{"kind", StripStop(Fact("the vehicle"))}}, C);
 	if (Any(Q, {" see", " landmark", " anything", " near what", " clue"}))
 	{
 		const std::string V = Fact("what else the caller has said");
-		return V.empty() ? Line("unknown", {}) : Line("seen", {{"seen", V}});
+		return V.empty() ? Line("unknown", {}, C) : Line("seen", {{"seen", V}}, C);
 	}
 	if (Any(Q, {" where", " location", " ground", " track", " field", " road", " stuck", " trees", " lying", " sitting", " barn", " wreck"}))
 	{
 		std::string Out = Cap(Fact("how it sits"));
 		if (!Out.empty()) Out = StripStop(Out) + ".";
 		const std::string Lie = Fact("how the wreck lies");
-		if (!Lie.empty()) Out += (Out.empty() ? "" : " ") + Line("lie", {{"lie", Cap(StripStop(Lie))}});
-		return Out.empty() ? Line("unknown", {}) : Out;
+		if (!Lie.empty()) Out += (Out.empty() ? "" : " ") + Line("lie", {{"lie", Cap(StripStop(Lie))}}, C);
+		return Out.empty() ? Line("unknown", {}, C) : Out;
 	}
 	if (Any(Q, {" wrong", " problem", " happened", " fault", " matter", " broke", " trouble", " issue", " the job", " what's up", " what happened"}))
-		return Line("what", {{"what", StripStop(Fact("the job"))}});
-	return Line("unknown", {});
+		return Line("what", {{"what", StripStop(Fact("the job"))}}, C);
+	return Line("unknown", {}, C);
 }
 
 bool Despatcher::Check(const std::string& Reply, const Sheet& S, std::string& Out) const

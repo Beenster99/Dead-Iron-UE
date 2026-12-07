@@ -55,15 +55,27 @@ session at `sessionCredits` (3,000 by default: roughly 80 to 100 questions). The
 `ai.model` and `ai.effort` in Data/Radio/despatcher.json (Claude Opus 5.5 at low effort; a cheaper model,
 such as `claude-haiku-5-5`, is one line to change).
 
+## Callers
+
+Each caller in Data/Radio/lines.json has an ElevenLabs voice of their own and a line on who they are
+(despatcher.json `callers`; eight voices shared by twelve callers, none of them Despatch's). A call-in, and a
+call back's answer, is spoken in the caller's voice to whoever is at a set when it comes in (about 35 credits
+a call-in), if the set is free and there are credits; it is never spoken unasked otherwise.
+
+Say "put me through to the caller" (or "let me talk to them"): Despatch says she's putting you through, and
+from then on the caller answers, in their own voice, from the same fact sheet in the first person
+(`callerRules`, `CallerSystem`), in the mood the job gives them (`jobs.*.mood`). They can't see you: they
+only hear your engine once you're within `Despatcher::CallerHears` (400 m), and get no distances. Money is
+for Despatch. "Back to Despatch" (or 90 s with nothing said) returns you to her.
+
 ## Not yet
 
-From the plan: callers with their own voices, put through on the set (A3); guests hearing the host's calls,
-and replies kept and reused to save credits (A4). Today each player asks and hears on their own machine,
-with their own keys.
+Co-op hearing (A4): guests hearing the host's calls, and replies kept and reused to save credits. Today each
+player asks and hears on their own machine, with their own keys.
 
 ## Checks
 
 SimTest/Despatcher (`despatcher_test`): despatcher.json has words for every job type, truck, spot, lie and
 condition; every sheet, and none holds the fault; "am I close?" is true to within the stated rounding and
 tracks closer and further; scripted answers to typed questions (in place of the microphone); the checks on
-an AI reply; the session limit; the CB filter, the microphone's conversion and the .wav.
+an AI reply; the session limit; every caller's voice, put through and back, what a caller can hear; the CB filter, the microphone's conversion and the .wav.

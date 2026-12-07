@@ -96,14 +96,15 @@ void FDIDespatcher::Tick(float Dt, bool bTalkHeld, bool bAtSet)
 		BusyTime += Dt;
 		if (BusyTime > float(Des.AiTimeout()) + 20.f) bBusy = false;   // (a lost request never holds the set)
 	}
+	if (bCallerMode && !bBusy && !bTalking && (CallerIdle += Dt) > CallerHangUp) bCallerMode = false;
 	if (bTalking)
 	{
 		TalkTime += Dt;
-		StatusLine = TEXT("CB: talking... let go to finish");
+		StatusLine = bCallerMode ? FString::Printf(TEXT("CB: talking to %s... let go to finish (\"back to Despatch\" to return)"), *CallerName) : FString(TEXT("CB: talking... let go to finish"));
 		if (!bTalkHeld || !bAtSet || TalkTime > float(Des.Limits().TalkSeconds)) StopMic(bAtSet);
 		return;
 	}
-	StatusLine = bBusy ? TEXT("CB: waiting for Despatch...") : FString();
+	StatusLine = bBusy ? (bCallerMode ? FString::Printf(TEXT("CB: waiting for %s..."), *CallerName) : FString(TEXT("CB: waiting for Despatch..."))) : FString();
 	if (!bTalkHeld || !bAtSet || bBusy) return;
 	if (!bLoaded) return;
 	if (!HasVoice())
@@ -221,29 +222,62 @@ void FDIDespatcher::Hear(const TArray<uint8>& WavBytes, double Seconds)
 			return;
 		}
 		Say(FString::Printf(TEXT("You: \"%s\""), *Text), 5.f);
-		if (Hands) Hands->Ask(Text);
+		if (Des.WhatKind(Std(Text)) == DeadIronRadio::Ask::Back)
+		{
+			bCallerMode = false;
+			Speak(Un(Des.BackLine()), 0.f);
+			return;
+		}
+		// (Put through: Despatch answers that herself; anything else goes to whoever is on the line.)
+		const bool bToCaller = bCallerMode && Des.WhatKind(Std(Text)) == DeadIronRadio::Ask::Question;
+		if (Hands) Hands->Ask(Text, bToCaller);
 	});
 	Req->ProcessRequest();
 }
 
-void FDIDespatcher::Answer(const FString& Question, const FString& Turn, const FString& SheetText, const FString& Scripted, float Weak)
+void FDIDespatcher::Answer(const FString& Question, bool bCaller, const FString& System, const FString& Turn, const FString& SheetText, const FString& Scripted, const FString& Caller, float Weak)
 {
 	bBusy = true;
 	BusyTime = 0.f;
-	if (Turn.IsEmpty() || !HasAi())
+	CallerIdle = 0.f;
+	// "Put me through": Despatch says so, and from now on the caller answers.
+	if (!bCaller && Des.WhatKind(Std(Question)) == DeadIronRadio::Ask::PutThrough)
 	{
+		if (!Turn.IsEmpty())
+		{
+			bCallerMode = true;
+			int32 Space;
+			CallerName = Caller.FindChar(TCHAR(' '), Space) && !Caller.StartsWith(TEXT("a ")) ? Caller.Left(Space) : Caller;
+		}
 		Speak(Scripted, Weak);
 		return;
 	}
-	Think(Question, Turn, SheetText, Scripted, Weak);
+	const FString Voice = bCaller ? Un(Des.CallerVoice(Std(Caller))) : FString();
+	const FString Label = bCaller ? CallerName : FString(TEXT("Despatch"));
+	if (Turn.IsEmpty() || !HasAi())
+	{
+		Speak(Scripted, Weak, Voice, Label);
+		return;
+	}
+	Think(System, Turn, SheetText, Scripted, Voice, Label, Weak);
 }
 
-void FDIDespatcher::Think(const FString& Question, const FString& Turn, const FString& SheetText, const FString& Scripted, float Weak)
+void FDIDespatcher::SpeakCall(const FString& Caller, const FString& Text, float Weak)
+{
+	if (!bLoaded || bBusy || bTalking || !HasVoice()) return;
+	const FString Voice = Un(Des.CallerVoice(Std(Caller)));
+	if (Voice.IsEmpty() || Text.IsEmpty()) return;
+	bBusy = true;
+	BusyTime = 0.f;
+	Speak(Text, Weak, Voice, FString());
+}
+
+void FDIDespatcher::Think(const FString& System, const FString& Turn, const FString& SheetText, const FString& Scripted, const FString& Voice, const FString& Label, float Weak)
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 	O->SetStringField(TEXT("model"), Un(Des.AiModel()));
 	O->SetNumberField(TEXT("max_tokens"), Des.AiMaxTokens());
-	O->SetStringField(TEXT("system"), Un(Des.System()));
+	O->SetStringField(TEXT("system"), System.IsEmpty() ? Un(Des.System()) : System);
 	const TSharedRef<FJsonObject> Msg = MakeShared<FJsonObject>();
 	Msg->SetStringField(TEXT("role"), TEXT("user"));
 	Msg->SetStringField(TEXT("content"), Turn);
@@ -265,7 +299,7 @@ void FDIDespatcher::Think(const FString& Question, const FString& Turn, const FS
 	Req->SetContentAsString(JsonText(O));
 	Req->SetTimeout(float(Des.AiTimeout()));
 	TWeakPtr<bool> Live = Alive;
-	Req->OnProcessRequestComplete().BindLambda([this, Live, SheetText, Scripted, Weak](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk) {
+	Req->OnProcessRequestComplete().BindLambda([this, Live, SheetText, Scripted, Voice, Label, Weak](FHttpRequestPtr, FHttpResponsePtr Resp, bool bOk) {
 		if (!Live.IsValid() || !*Live.Pin()) return;
 		FString Reply;
 		TSharedPtr<FJsonObject> R;
@@ -287,24 +321,25 @@ void FDIDespatcher::Think(const FString& Question, const FString& Turn, const FS
 		DeadIronRadio::Sheet Sh;
 		Sh.Facts.push_back({"sheet", Std(SheetText)});
 		std::string Checked;
-		if (!Reply.IsEmpty() && Des.Check(Std(Reply), Sh, Checked)) Speak(Un(Checked), Weak);
+		if (!Reply.IsEmpty() && Des.Check(Std(Reply), Sh, Checked)) Speak(Un(Checked), Weak, Voice, Label);
 		else
 		{
 			if (!Reply.IsEmpty())
 			{
 				UE_LOG(LogDIDespatcher, Log, TEXT("An AI reply was turned down: \"%s\""), *Reply);
 			}
-			Speak(Scripted, Weak);
+			Speak(Scripted, Weak, Voice, Label);
 		}
 	});
 	Req->ProcessRequest();
 }
 
-void FDIDespatcher::Speak(const FString& Reply, float Weak)
+void FDIDespatcher::Speak(const FString& Reply, float Weak, const FString& Voice, const FString& Label)
 {
-	Say(FString::Printf(TEXT("Despatch: \"%s\""), *Reply), 8.f);
+	if (!Label.IsEmpty()) Say(FString::Printf(TEXT("%s: \"%s\""), *Label, *Reply), 8.f);
 	const std::string R = Std(Reply);
-	if (!HasVoice() || Des.VoiceId().empty() || !Credits.Afford(Des.SpeakCost(R)))
+	const FString VoiceId = Voice.IsEmpty() ? Un(Des.VoiceId()) : Voice;
+	if (!HasVoice() || VoiceId.IsEmpty() || !Credits.Afford(Des.SpeakCost(R)))
 	{
 		bBusy = false;
 		return;
@@ -313,7 +348,7 @@ void FDIDespatcher::Speak(const FString& Reply, float Weak)
 	O->SetStringField(TEXT("text"), Reply);
 	O->SetStringField(TEXT("model_id"), Un(Des.VoiceModel()));
 	const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Req = FHttpModule::Get().CreateRequest();
-	Req->SetURL(FString::Printf(TEXT("https://api.elevenlabs.io/v1/text-to-speech/%s?output_format=pcm_16000"), *Un(Des.VoiceId())));
+	Req->SetURL(FString::Printf(TEXT("https://api.elevenlabs.io/v1/text-to-speech/%s?output_format=pcm_16000"), *VoiceId));
 	Req->SetVerb(TEXT("POST"));
 	Req->SetHeader(TEXT("xi-api-key"), ElevenKey);
 	Req->SetHeader(TEXT("Content-Type"), TEXT("application/json"));

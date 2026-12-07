@@ -926,8 +926,10 @@ void UDIDirectorSubsystem::Publish()
 	State->HostSetJobs(Jobs);
 }
 
-bool UDIDirectorSubsystem::HostDespatch(APawn* By, const FString& Question, FString& Turn, FString& SheetText, FString& Scripted, float& Weak)
+bool UDIDirectorSubsystem::HostDespatch(APawn* By, const FString& Question, bool bCaller, FString& System, FString& Turn, FString& SheetText, FString& Scripted, FString& Caller, float& Weak)
 {
+	System.Reset();
+	Caller.Reset();
 	Turn.Reset();
 	SheetText.Reset();
 	Weak = 0.f;
@@ -971,9 +973,11 @@ bool UDIDirectorSubsystem::HostDespatch(APawn* By, const FString& Question, FStr
 	// (The plan, 7 Dec 2026: "am I close?" gets a true answer from where they are, rounded less with each
 	// call back as the call-ins' wedges narrow.)
 	if (L) L->LastAskDist = DeadIronDirector::DistanceTo(At.X, At.Z, S.X, S.Z);
-	Turn = Un(Despatch.Turn(Sh, P, Q));
+	System = Un(bCaller ? Despatch.CallerSystem(Sh) : Despatch.System());
+	Turn = Un(Despatch.Turn(Sh, P, Q, bCaller));
 	SheetText = Un(Sh.Text());
-	Scripted = Un(Despatch.Scripted(&Sh, P, Q));
+	Scripted = Un(Despatch.Scripted(&Sh, P, Q, bCaller));
+	Caller = Un(Sh.Caller);
 	return true;
 }
 

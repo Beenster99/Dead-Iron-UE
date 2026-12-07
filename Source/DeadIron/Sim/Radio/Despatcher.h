@@ -11,6 +11,9 @@
 //   Scripted:  her answer without the AI: a few plain lines picked by the question's words. Used when there
 //              is no key, no connection or the spend limit is reached, and when the AI's reply fails Check.
 //   Check:     an AI reply is kept only if it is short, stays in the world and names no fault the sheet doesn't.
+//   Callers:   each caller's own voice (a call-in is spoken in it), and "put me through to the caller": the
+//              caller answers from the same sheet, in the first person (CallerSystem, bCaller). They can't
+//              see you; they hear your engine once you're near (CallerHears).
 //
 // Everything here is the same on every machine for the same deal; places are sim metres, bearings degrees
 // from north (-z) clockwise.
@@ -48,6 +51,14 @@ struct Position
 	double MarkDist = 0;
 	int Trend = 0;            // -1 closer than last asked, 1 further, 0 first time or about the same
 	std::string Text() const; // lines for the prompt and the sheet
+};
+
+// What a question asks of the set: an ordinary question, to be put through to the caller, or back to Despatch.
+enum class Ask
+{
+	Question,
+	PutThrough,
+	Back
 };
 
 struct DespatchLimits
@@ -100,10 +111,21 @@ public:
 		DeadIronDirector::Point Asker, double YardNear, int CallBacks, double LastDist) const;
 
 	// The AI's instructions (the rules, her name filled in), and the turn: sheet, position, the question.
+	// bCaller: the caller's rules and what the caller can hear in place of the position.
 	std::string System() const;
-	std::string Turn(const Sheet& S, const Position& P, const std::string& Question) const;
-	// Her answer without the AI.
-	std::string Scripted(const Sheet* S, const Position& P, const std::string& Question) const;
+	std::string CallerSystem(const Sheet& S) const;
+	std::string Turn(const Sheet& S, const Position& P, const std::string& Question, bool bCaller = false) const;
+	// Her answer (or, bCaller, the caller's) without the AI.
+	std::string Scripted(const Sheet* S, const Position& P, const std::string& Question, bool bCaller = false) const;
+	// What a question asks: put through to the caller, back to Despatch, or a question.
+	Ask WhatKind(const std::string& Question) const;
+	// Despatch's line putting you through, and coming back on.
+	std::string PutThroughLine(const Sheet* S) const;
+	std::string BackLine() const;
+	// A caller's voice by who they are ("Donald from the forestry"; "" none: Despatch's), and whether a
+	// caller near the asker hears their engine (within this many metres).
+	const std::string& CallerVoice(const std::string& Caller) const;
+	static constexpr double CallerHears = 400;
 	// Whether an AI reply may be spoken: not empty, short enough, in the world, and naming no fault (of any
 	// condition, Data/Radio/despatcher.json "faultWords") that the sheet doesn't. Out: the reply tidied.
 	bool Check(const std::string& Reply, const Sheet& S, std::string& Out) const;
@@ -122,11 +144,12 @@ private:
 	int MaxTokens = 1024;
 	double Timeout = 12;
 	DespatchLimits Lim;
-	std::vector<std::string> Rules, Banned;
+	std::vector<std::string> Rules, CallerRules, Banned;
+	std::map<std::string, std::pair<std::string, std::string>> Callers;   // name: voice, who they are
 	std::map<std::string, std::map<std::string, std::string>> Jobs;
 	std::map<std::string, std::string> Kinds, Spots, Settings, Lies, Lines;
 	std::map<std::string, std::vector<std::string>> Faults;
-	std::string Line(const std::string& Key, const std::vector<std::pair<std::string, std::string>>& Fill) const;
+	std::string Line(const std::string& Key, const std::vector<std::pair<std::string, std::string>>& Fill, bool bCaller = false) const;
 };
 
 // Lower case, letters, digits and spaces only (what the matching and the checks read).
