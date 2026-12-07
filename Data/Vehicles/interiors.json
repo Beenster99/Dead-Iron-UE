@@ -1,0 +1,1846 @@
+{
+ "_note": "Each cab's 1970s interior style (the person, 7 Dec 2026: \"more realistic to this 1970s era of military vehicles\", and \"allow for some variety ... the inside of a Land Rover is very different from the inside of a Bedford or US vehicle or Ural\"). Built by Tools/vehicles/rebuild/blender/interiors.py from kit_cab.py; Docs/CabInteriors.md has the reference notes. styles: wheel (spokes, style flat/rod/dish, rim, spokes_tag, hub), bezel (ring/flange/deep and its surface), lamps (warning lamp lenses), switches (per cabs.json id: toggle, tumbler, guarded, rotary, rotary_lock, rotary_round, key, pull, tee, button), knobs (gear, transfer, throttle: ball, pear, mushroom, tee), inop (switches the game doesn't work, with an INOP sticker), plates (data plates' lines), labels (a plate under each working switch). _placed: where the last run put its fittings (so a run again finds and replaces them).",
+ "styles": {
+  "landrover": {
+   "inspired": "British light utility 4x4 of the 1970s (Land Rover Series III military, 88/109): flat body-colour dash, central black instrument panel, toggle switches with chrome bats, square warning lamps, a centre panel of convoy/blackout switches, red and yellow transfer knobs, black ball gear knob.",
+   "wheel": {
+    "spokes": 4,
+    "style": "flat",
+    "rim": "bakelite",
+    "spokes_tag": "black_metal",
+    "hub": "bakelite"
+   },
+   "bezel": {
+    "style": "ring",
+    "tag": "chrome"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_amber",
+    "lamp_lens"
+   ],
+   "squareLamps": true,
+   "lampBody": "black_metal",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "toggle",
+    "master": "key",
+    "lamps": "rotary",
+    "stop": "pull",
+    "starter": "button"
+   },
+   "knobs": {
+    "gear": "ball",
+    "transfer": "ball",
+    "throttle": "tee"
+   },
+   "inop": [
+    "CONVOY",
+    "PANEL"
+   ],
+   "plates": [
+    [
+     "24V",
+     "NEG EARTH"
+    ],
+    [
+     "TYRES",
+     "FRONT 25 PSI",
+     "REAR 30 PSI"
+    ]
+   ],
+   "labels": true
+  },
+  "bedford": {
+   "inspired": "British 4-ton 4x4 lorry of the 1970s (Bedford MK/RL): painted steel panel with round black-faced dials in chrome rims, pull-push and toggle switches, a big thin-rimmed four-spoke wheel, riveted aluminium data plates, NATO slave socket.",
+   "wheel": {
+    "spokes": 4,
+    "style": "rod",
+    "rim": "bakelite",
+    "spokes_tag": "raw_steel",
+    "hub": "bakelite"
+   },
+   "bezel": {
+    "style": "ring",
+    "tag": "chrome"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_lens"
+   ],
+   "lampBody": "chrome",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "toggle",
+    "master": "key",
+    "lamps": "pull",
+    "stop": "tee",
+    "starter": "button",
+    "wipers": "pull"
+   },
+   "knobs": {
+    "gear": "ball",
+    "transfer": "ball",
+    "throttle": "tee"
+   },
+   "inop": [
+    "PANEL",
+    "INSP LAMP"
+   ],
+   "plates": [
+    [
+     "MAX SPEED",
+     "30 MPH"
+    ],
+    [
+     "DIFF LOCK",
+     "LOW RANGE",
+     "ONLY"
+    ],
+    [
+     "SLAVE",
+     "24V"
+    ]
+   ],
+   "labels": true
+  },
+  "us": {
+   "inspired": "US 2.5-ton 6x6 of the 1970s (M35A2 family): olive flat panel, dials in square screwed flanges, chrome toggles, a rotary light switch with its lock lever, a T-handle engine stop, mushroom knobs, riveted caution and shift plates.",
+   "wheel": {
+    "spokes": 3,
+    "style": "rod",
+    "rim": "bakelite",
+    "spokes_tag": "raw_steel",
+    "hub": "bakelite"
+   },
+   "bezel": {
+    "style": "flange",
+    "tag": "black_metal"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_red"
+   ],
+   "lampBody": "black_metal",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "toggle",
+    "master": "toggle",
+    "lamps": "rotary_lock",
+    "stop": "tee",
+    "starter": "button",
+    "workLights": "guarded"
+   },
+   "knobs": {
+    "gear": "mushroom",
+    "transfer": "mushroom",
+    "throttle": "tee"
+   },
+   "rubberButton": true,
+   "inop": [
+    "PANEL",
+    "FORD VALVE"
+   ],
+   "plates": [
+    [
+     "CAUTION",
+     "ENGAGE FRONT DRIVE",
+     "ON SOFT GROUND"
+    ],
+    [
+     "RANGE",
+     "HIGH  LOW"
+    ],
+    [
+     "24 VOLT",
+     "NEG GROUND"
+    ]
+   ],
+   "labels": true,
+   "extraGauges": [
+    {
+     "name": "AIR",
+     "r": 0.045,
+     "at": [
+      0.45,
+      0.0
+     ]
+    }
+   ]
+  },
+  "us_light": {
+   "inspired": "US light 4x4 wagon of the 1970s (Dodge M880-style): a flat instrument binnacle with small dials, pull-out light switch, push-button starter, chrome toggles, two-spoke wheel.",
+   "wheel": {
+    "spokes": 2,
+    "style": "dish",
+    "rim": "bakelite",
+    "spokes_tag": "black_metal",
+    "hub": "chrome"
+   },
+   "bezel": {
+    "style": "ring",
+    "tag": "black_metal"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_amber"
+   ],
+   "lampBody": "black_metal",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "toggle",
+    "master": "toggle",
+    "lamps": "pull",
+    "stop": "pull",
+    "starter": "button"
+   },
+   "knobs": {
+    "gear": "mushroom",
+    "transfer": "ball",
+    "throttle": "tee"
+   },
+   "inop": [
+    "HAZARD",
+    "PANEL"
+   ],
+   "plates": [
+    [
+     "24 VOLT",
+     "NEG GROUND"
+    ]
+   ],
+   "labels": true
+  },
+  "soviet": {
+   "inspired": "Soviet 6x6 lorry of the 1970s (Ural-375/ZIL-131 family): grey-green painted panel full of small dials in deep pots with chrome rings, long black tumbler switches, a push-pull light switch, a big four-spoke wheel, tall pear gear knob.",
+   "wheel": {
+    "spokes": 4,
+    "style": "flat",
+    "rim": "bakelite",
+    "spokes_tag": "black_metal",
+    "hub": "bakelite"
+   },
+   "bezel": {
+    "style": "deep",
+    "tag": "chrome"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_lens",
+    "lamp_amber",
+    "lamp_red"
+   ],
+   "lampBody": "chrome",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "tumbler",
+    "master": "rotary_round",
+    "lamps": "pull",
+    "stop": "pull",
+    "starter": "button"
+   },
+   "knobs": {
+    "gear": "pear",
+    "transfer": "pear",
+    "throttle": "tee"
+   },
+   "stopTag": "bakelite",
+   "inop": [
+    "PREHEAT",
+    "PANEL",
+    "FAN"
+   ],
+   "plates": [
+    [
+     "TYRE AIR",
+     "2.5-3.2 BAR"
+    ],
+    [
+     "24V"
+    ]
+   ],
+   "labels": true
+  },
+  "british_heavy": {
+   "inspired": "British heavy recovery tractor of the 1970s (Scammell/Foden 6x6): a wide black steel panel, chrome-rimmed dials, guarded toggles, a rotary light switch, an air-gauge style panel, a big rod-spoked wheel.",
+   "wheel": {
+    "spokes": 4,
+    "style": "rod",
+    "rim": "bakelite",
+    "spokes_tag": "raw_steel",
+    "hub": "bakelite"
+   },
+   "bezel": {
+    "style": "ring",
+    "tag": "chrome"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_amber",
+    "lamp_lens"
+   ],
+   "lampBody": "chrome",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "guarded",
+    "master": "key",
+    "lamps": "rotary",
+    "stop": "tee",
+    "starter": "button"
+   },
+   "knobs": {
+    "gear": "ball",
+    "transfer": "ball",
+    "throttle": "tee"
+   },
+   "inop": [
+    "EXH BRAKE",
+    "BEACON",
+    "PANEL"
+   ],
+   "plates": [
+    [
+     "CRANE",
+     "SWL 3 TON",
+     "LEGS DOWN"
+    ],
+    [
+     "MAX SPEED",
+     "30 MPH"
+    ],
+    [
+     "SLAVE",
+     "24V"
+    ]
+   ],
+   "labels": true
+  },
+  "soviet_heavy": {
+   "inspired": "Soviet heavy ballast tractor of the 1970s (MAZ-537 family): two panels of small dials in deep pots, rows of tumbler switches, push-pull knobs, a big flat-spoked wheel, pear knobs.",
+   "wheel": {
+    "spokes": 3,
+    "style": "flat",
+    "rim": "bakelite",
+    "spokes_tag": "black_metal",
+    "hub": "bakelite"
+   },
+   "bezel": {
+    "style": "deep",
+    "tag": "chrome"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_amber",
+    "lamp_lens",
+    "lamp_red",
+    "lamp_amber"
+   ],
+   "lampBody": "chrome",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "tumbler",
+    "master": "rotary_round",
+    "lamps": "pull",
+    "stop": "pull",
+    "starter": "button",
+    "wipers": "rotary_round"
+   },
+   "knobs": {
+    "gear": "pear",
+    "transfer": "pear",
+    "throttle": "tee"
+   },
+   "stopTag": "bakelite",
+   "inop": [
+    "PREHEAT",
+    "COOLANT",
+    "PANEL",
+    "FAN"
+   ],
+   "plates": [
+    [
+     "BALLAST",
+     "MAX 50 T"
+    ],
+    [
+     "24V"
+    ],
+    [
+     "AIR",
+     "6.5 BAR"
+    ]
+   ],
+   "labels": true
+  },
+  "afv": {
+   "inspired": "British tracked carrier of the 1970s (FV432 family): a steel driver's box of guarded toggles and warning lamps, tiller bars, a rotary light switch, a red master key, stencilled plates.",
+   "wheel": null,
+   "bezel": {
+    "style": "ring",
+    "tag": "black_metal"
+   },
+   "lamps": [
+    "lamp_red",
+    "lamp_amber",
+    "lamp_red",
+    "lamp_lens"
+   ],
+   "lampBody": "black_metal",
+   "toggleTag": "chrome",
+   "switches": {
+    "default": "guarded",
+    "master": "key",
+    "lamps": "rotary_lock",
+    "stop": "tee",
+    "starter": "button"
+   },
+   "knobs": {
+    "gear": "ball",
+    "transfer": "ball",
+    "throttle": "tee"
+   },
+   "inop": [
+    "BILGE PUMP",
+    "NBC FAN",
+    "PANEL"
+   ],
+   "plates": [
+    [
+     "HATCH",
+     "LOCK OPEN"
+    ],
+    [
+     "24V"
+    ]
+   ],
+   "labels": true
+  }
+ },
+ "kinds": {
+  "scout": {
+   "style": "landrover"
+  },
+  "ranger": {
+   "style": "bedford"
+  },
+  "wayfarer": {
+   "style": "us_light"
+  },
+  "carrier": {
+   "style": "soviet"
+  },
+  "colossus": {
+   "style": "soviet_heavy"
+  },
+  "drover": {
+   "style": "british_heavy"
+  },
+  "thane": {
+   "style": "afv"
+  },
+  "surveyor": {
+   "style": "us"
+  }
+ },
+ "_placed": {
+  "scout": [
+   {
+    "at": [
+     0.38,
+     1.2,
+     0.1
+    ],
+    "size": 0.46
+   },
+   {
+    "at": [
+     0.005,
+     1.1604,
+     0.4001
+    ],
+    "size": 0.14
+   },
+   {
+    "at": [
+     -0.1,
+     1.1506,
+     0.3981
+    ],
+    "size": 0.102
+   },
+   {
+    "at": [
+     -0.185,
+     1.1506,
+     0.3981
+    ],
+    "size": 0.102
+   },
+   {
+    "at": [
+     -0.27,
+     1.1506,
+     0.3981
+    ],
+    "size": 0.102
+   },
+   {
+    "at": [
+     -0.355,
+     1.1506,
+     0.3981
+    ],
+    "size": 0.102
+   },
+   {
+    "at": [
+     -0.151,
+     1.0339,
+     0.42
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.211,
+     1.0339,
+     0.42
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.271,
+     1.0339,
+     0.42
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     0.71,
+     1.2126,
+     0.3943
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.1,
+     1.0754,
+     0.3665
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.0,
+     1.0754,
+     0.3665
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.355,
+     1.0754,
+     0.3665
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.26,
+     1.0754,
+     0.3665
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.13,
+     1.0754,
+     0.3665
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.7675,
+     1.0986,
+     0.3697
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.5765,
+     1.0986,
+     0.3697
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.421,
+     1.2343,
+     0.4181
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.511,
+     1.2053,
+     0.42
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     -0.6725,
+     1.0986,
+     0.3697
+    ],
+    "size": 0.106
+   }
+  ],
+  "ranger": [
+   {
+    "at": [
+     0.5,
+     1.98,
+     0.9
+    ],
+    "size": 0.54
+   },
+   {
+    "at": [
+     -0.37,
+     1.9177,
+     1.2168
+    ],
+    "size": 0.2
+   },
+   {
+    "at": [
+     0.11,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     0.0,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.11,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.22,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.148,
+     1.8231,
+     1.1844
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.148,
+     1.7685,
+     1.1706
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     0.98,
+     1.9326,
+     1.2052
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.98,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.02,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.09,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.28,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.15,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.1653,
+     1.8157,
+     1.161
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.2373,
+     1.8157,
+     1.161
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.238,
+     1.7685,
+     1.1706
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.508,
+     1.9526,
+     1.2378
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     -0.538,
+     1.8474,
+     1.1994
+    ],
+    "size": 0.106
+   },
+   {
+    "at": [
+     -0.658,
+     1.9546,
+     1.2324
+    ],
+    "size": 0.087
+   }
+  ],
+  "wayfarer": [
+   {
+    "at": [
+     0.42,
+     1.27,
+     0.12
+    ],
+    "size": 0.46
+   },
+   {
+    "at": [
+     0.42,
+     1.2204,
+     0.4205
+    ],
+    "size": 0.15
+   },
+   {
+    "at": [
+     0.26,
+     1.2253,
+     0.4216
+    ],
+    "size": 0.094
+   },
+   {
+    "at": [
+     0.0,
+     1.2253,
+     0.4216
+    ],
+    "size": 0.094
+   },
+   {
+    "at": [
+     -0.075,
+     1.2253,
+     0.4216
+    ],
+    "size": 0.094
+   },
+   {
+    "at": [
+     -0.15,
+     1.2253,
+     0.4216
+    ],
+    "size": 0.094
+   },
+   {
+    "at": [
+     0.091,
+     1.2506,
+     0.4323
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.059,
+     1.0866,
+     0.3957
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     0.8,
+     1.2532,
+     0.4114
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.1,
+     1.1361,
+     0.3852
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.0,
+     1.1361,
+     0.3852
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.8,
+     1.1361,
+     0.3852
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.28,
+     1.1361,
+     0.3852
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.15,
+     1.1361,
+     0.3852
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.8737,
+     1.1559,
+     0.3881
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.4343,
+     1.1559,
+     0.3881
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.239,
+     1.2779,
+     0.4384
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.329,
+     1.2779,
+     0.4384
+    ],
+    "size": 0.087
+   }
+  ],
+  "carrier": [
+   {
+    "at": [
+     0.5,
+     1.98,
+     0.9
+    ],
+    "size": 0.54
+   },
+   {
+    "at": [
+     -0.37,
+     1.9177,
+     1.2168
+    ],
+    "size": 0.2
+   },
+   {
+    "at": [
+     0.11,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     0.0,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.11,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.22,
+     1.8989,
+     1.21
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.148,
+     1.8231,
+     1.1844
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.148,
+     1.7685,
+     1.1706
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.268,
+     1.8231,
+     1.1844
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.298,
+     1.7685,
+     1.1706
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     0.98,
+     1.9326,
+     1.2052
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.98,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.02,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.09,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.28,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.15,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.22,
+     1.7729,
+     1.1469
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.288,
+     1.8097,
+     1.1587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.36,
+     1.8097,
+     1.1587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.432,
+     1.8097,
+     1.1587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.388,
+     1.7685,
+     1.1706
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.508,
+     1.9526,
+     1.2378
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     -0.538,
+     1.8737,
+     1.209
+    ],
+    "size": 0.087
+   }
+  ],
+  "colossus": [
+   {
+    "at": [
+     0.5,
+     2.2,
+     0.8
+    ],
+    "size": 0.54
+   },
+   {
+    "at": [
+     -0.37,
+     2.1622,
+     1.0497
+    ],
+    "size": 0.2
+   },
+   {
+    "at": [
+     0.11,
+     2.1434,
+     1.0429
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.0,
+     2.1434,
+     1.0429
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.11,
+     2.1434,
+     1.0429
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.22,
+     2.1434,
+     1.0429
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.058,
+     2.0632,
+     1.048
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.148,
+     2.0632,
+     1.048
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.178,
+     2.0352,
+     1.048
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.268,
+     2.0632,
+     1.048
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.298,
+     2.0352,
+     1.048
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     0.98,
+     2.1526,
+     1.1052
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.98,
+     2.0117,
+     1.0538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.02,
+     2.0117,
+     1.0538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.09,
+     2.0117,
+     1.0538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.28,
+     2.0117,
+     1.0538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.15,
+     2.0117,
+     1.0538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.22,
+     1.9929,
+     1.0469
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.288,
+     2.0291,
+     1.0587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.36,
+     2.0291,
+     1.0587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.432,
+     2.0291,
+     1.0587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     1.056,
+     2.0291,
+     1.0587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.358,
+     1.9792,
+     1.048
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.508,
+     2.2032,
+     1.048
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     -0.598,
+     2.2032,
+     1.048
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     -0.538,
+     2.1192,
+     1.048
+    ],
+    "size": 0.087
+   }
+  ],
+  "drover": [
+   {
+    "at": [
+     0.55,
+     2.4,
+     2.72
+    ],
+    "size": 0.58
+   },
+   {
+    "at": [
+     0.145,
+     2.3608,
+     3.0064
+    ],
+    "size": 0.2
+   },
+   {
+    "at": [
+     -0.0,
+     2.3417,
+     3.0005
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.11,
+     2.3417,
+     3.0005
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.22,
+     2.3417,
+     3.0005
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.33,
+     2.3417,
+     3.0005
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.013,
+     2.2335,
+     2.9847
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.133,
+     2.2335,
+     2.9847
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.253,
+     2.2335,
+     2.9847
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     1.06,
+     2.3728,
+     3.0016
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     1.06,
+     2.2295,
+     2.9573
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.06,
+     2.2104,
+     2.9513
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.07,
+     2.2104,
+     2.9513
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.32,
+     2.2104,
+     2.9513
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.19,
+     2.2104,
+     2.9513
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.2,
+     2.2104,
+     2.9513
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.2783,
+     2.2368,
+     2.9579
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.3503,
+     2.2368,
+     2.9579
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.4223,
+     2.2368,
+     2.9579
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.313,
+     2.18,
+     2.9681
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.523,
+     2.4208,
+     3.0426
+    ],
+    "size": 0.106
+   },
+   {
+    "at": [
+     -0.493,
+     2.3138,
+     3.0095
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     -0.583,
+     2.3405,
+     3.0178
+    ],
+    "size": 0.087
+   }
+  ],
+  "thane": [
+   {
+    "at": [
+     0.32,
+     1.6539,
+     3.0085
+    ],
+    "size": 0.146
+   },
+   {
+    "at": [
+     -0.27,
+     1.6495,
+     3.0061
+    ],
+    "size": 0.106
+   },
+   {
+    "at": [
+     -0.36,
+     1.6495,
+     3.0061
+    ],
+    "size": 0.106
+   },
+   {
+    "at": [
+     -0.45,
+     1.6495,
+     3.0061
+    ],
+    "size": 0.106
+   },
+   {
+    "at": [
+     -0.54,
+     1.6495,
+     3.0061
+    ],
+    "size": 0.106
+   },
+   {
+    "at": [
+     -0.29,
+     1.5787,
+     2.9627
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.32,
+     1.5541,
+     2.9492
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.35,
+     1.5787,
+     2.9627
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.38,
+     1.5541,
+     2.9492
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     0.57,
+     1.6791,
+     3.004
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.57,
+     1.5782,
+     2.9489
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.45,
+     1.5782,
+     2.9489
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.585,
+     1.5738,
+     2.9465
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.45,
+     1.5738,
+     2.9465
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.111,
+     1.5973,
+     2.9576
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     0.039,
+     1.5973,
+     2.9576
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     0.183,
+     1.5973,
+     2.9576
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     0.43,
+     1.7014,
+     3.0299
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.59,
+     1.726,
+     3.0434
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     0.31,
+     1.5541,
+     2.9492
+    ],
+    "size": 0.087
+   }
+  ],
+  "surveyor": [
+   {
+    "at": [
+     0.5,
+     1.98,
+     0.9
+    ],
+    "size": 0.54
+   },
+   {
+    "at": [
+     -0.37,
+     1.9205,
+     1.2091
+    ],
+    "size": 0.2
+   },
+   {
+    "at": [
+     0.11,
+     1.9017,
+     1.2023
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.0,
+     1.9017,
+     1.2023
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.11,
+     1.9017,
+     1.2023
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.22,
+     1.9017,
+     1.2023
+    ],
+    "size": 0.13
+   },
+   {
+    "at": [
+     -0.148,
+     1.8231,
+     1.1844
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.148,
+     1.7685,
+     1.1706
+    ],
+    "size": 0.03
+   },
+   {
+    "at": [
+     -0.658,
+     1.902,
+     1.2132
+    ],
+    "size": 0.12,
+    "gauge": "AIR",
+    "normal": [
+     0.0,
+     0.3429,
+     -0.9394
+    ],
+    "radius": 0.045
+   },
+   {
+    "at": [
+     0.98,
+     1.9326,
+     1.2052
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.98,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.02,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.09,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.28,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     0.15,
+     1.7917,
+     1.1538
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.22,
+     1.7729,
+     1.1469
+    ],
+    "size": 0.07
+   },
+   {
+    "at": [
+     -0.288,
+     1.8097,
+     1.1587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.36,
+     1.8097,
+     1.1587
+    ],
+    "size": 0.08
+   },
+   {
+    "at": [
+     -0.328,
+     1.7685,
+     1.1706
+    ],
+    "size": 0.09
+   },
+   {
+    "at": [
+     -0.538,
+     1.9789,
+     1.2474
+    ],
+    "size": 0.106
+   },
+   {
+    "at": [
+     -0.508,
+     1.8737,
+     1.209
+    ],
+    "size": 0.087
+   },
+   {
+    "at": [
+     -0.538,
+     1.7948,
+     1.1802
+    ],
+    "size": 0.087
+   }
+  ]
+ }
+}

@@ -32,6 +32,8 @@ enum class ELever : unsigned char
 	Stick,        // the gear stick: a ball joint, leaned across the gate a plane at a time and fore and aft
 	CarHandbrake, // the Scout's: lies along the tunnel, lifted about its X axis from Rest (off) to Top (on)
 	Steer,        // a tank's steering lever: from Rest (forward) to Back as it is pulled
+	Pull,         // a dash knob or button (Docs/CabInteriors.md): slides along its Y axis by Travel times its value
+	              // (an engine stop pulled out, a starter button pressed in: Travel < 0)
 };
 
 struct CabLever
@@ -48,6 +50,8 @@ struct CabLever
 	double Rest = 0.0, Top = 0.0;               // a car handbrake's angles off and on; a steering lever's forward...
 	double Back = 0.0;                          // ...and pulled right back
 	int Side = 0;                               // a steering lever's side (0 left, 1 right)
+	double Travel = 0.0;                        // a pull knob's slide out of the dash at value 1 (m; < 0 presses in)
+	bool bSwitch = false;                       // a dash switch, knob or button (clicked, not dragged: its pick stays cabs.json's)
 };
 
 // Her levers from her vehicle.json (its `levers`; none for a kind without). False if there is no list.
@@ -60,7 +64,8 @@ struct LeverPose
 {
 	double Angle = 0.0;
 	double Plane = 0.0, Depth = 0.0; // the stick: planes across (R's is -1), and -1 back .. 1 forward
-	bool operator==(const LeverPose& O) const { return Angle == O.Angle && Plane == O.Plane && Depth == O.Depth; }
+	double Slide = 0.0;              // a pull knob: metres out along its Y axis
+	bool operator==(const LeverPose& O) const { return Angle == O.Angle && Plane == O.Plane && Depth == O.Depth && Slide == O.Slide; }
 };
 
 // Where a lever stands for a value: a notched lever's value (range 1 HIGH, front axle / diff lock / handbrake
@@ -75,12 +80,15 @@ struct LeverTuning
 {
 	double Turn = 7.0;
 	double Gate = 9.0;
+	double Slide = 0.25; // m/s, a pull knob
 };
 // A lever's pose Dt s on toward Want. The stick goes through the gate: back to the crossway before it goes across.
 LeverPose StepPose(const CabLever& L, const LeverPose& Now, const LeverPose& Want, double Dt, const LeverTuning& T = LeverTuning());
 
 // The turn (design frame, about its pivot) that stands the upright lever as Pose has it.
 Quat LeverTurn(const CabLever& L, const LeverPose& Pose);
+// How far (design frame) a pull knob stands out of its rest place as Pose has it (zero for the rest).
+V3 LeverSlide(const CabLever& L, const LeverPose& Pose);
 // How far (rad) a lever stands from upright as Pose has it.
 double TurnAngle(const Quat& Q);
 
