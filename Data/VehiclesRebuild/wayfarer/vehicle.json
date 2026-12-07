@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.21,
  "mass": 1950,
- "triangles": 302788,
+ "triangles": 432196,
  "zFighting": {
   "found": 18,
   "foundArea": 0.09465,
@@ -5234,7 +5234,7 @@
    "group": "part",
    "label": "Front left wheel",
    "file": "parts/wheel0.glb",
-   "triangles": 1380,
+   "triangles": 33732,
    "pivot": [
     0.735,
     0.2945,
@@ -5247,14 +5247,14 @@
    ],
    "bounds": {
     "min": [
-     0.624,
-     -0.1048,
-     0.9657
+     0.6313,
+     -0.1042,
+     0.9661
     ],
     "max": [
-     0.846,
-     0.6938,
-     1.7643
+     0.8387,
+     0.6933,
+     1.7639
     ]
    },
    "surfaces": [
@@ -5356,7 +5356,7 @@
    "group": "part",
    "label": "Front right wheel",
    "file": "parts/wheel1.glb",
-   "triangles": 1380,
+   "triangles": 33732,
    "pivot": [
     -0.735,
     0.2945,
@@ -5369,14 +5369,14 @@
    ],
    "bounds": {
     "min": [
-     -0.846,
-     -0.1048,
-     0.9657
+     -0.8387,
+     -0.1042,
+     0.9661
     ],
     "max": [
-     -0.624,
-     0.6938,
-     1.7643
+     -0.6313,
+     0.6933,
+     1.7639
     ]
    },
    "surfaces": [
@@ -5478,7 +5478,7 @@
    "group": "part",
    "label": "Rear left wheel",
    "file": "parts/wheel2.glb",
-   "triangles": 1380,
+   "triangles": 33732,
    "pivot": [
     0.735,
     0.3021,
@@ -5491,14 +5491,14 @@
    ],
    "bounds": {
     "min": [
-     0.624,
-     -0.0972,
-     -1.7643
+     0.6313,
+     -0.0966,
+     -1.7639
     ],
     "max": [
-     0.846,
-     0.7014,
-     -0.9657
+     0.8387,
+     0.7009,
+     -0.9661
     ]
    },
    "surfaces": [
@@ -5600,7 +5600,7 @@
    "group": "part",
    "label": "Rear right wheel",
    "file": "parts/wheel3.glb",
-   "triangles": 1380,
+   "triangles": 33732,
    "pivot": [
     -0.735,
     0.3021,
@@ -5613,14 +5613,14 @@
    ],
    "bounds": {
     "min": [
-     -0.846,
-     -0.0972,
-     -1.7643
+     -0.8387,
+     -0.0966,
+     -1.7639
     ],
     "max": [
-     -0.624,
-     0.7014,
-     -0.9657
+     -0.6313,
+     0.7009,
+     -0.9661
     ]
    },
    "surfaces": [
@@ -15620,12 +15620,12 @@
    "bounds": {
     "min": [
      -0.66,
-     1.004,
+     0.95,
      -0.59
     ],
     "max": [
      -0.32,
-     1.4,
+     1.346,
      -0.09
     ]
    },
@@ -18001,7 +18001,7 @@
  "cabRaised": 0.11,
  "cabRaisedOver": 1.5,
  "rebuild": {
-  "newMeshes": 34,
-  "oldMeshes": 147
+  "newMeshes": 39,
+  "oldMeshes": 142
  }
 }

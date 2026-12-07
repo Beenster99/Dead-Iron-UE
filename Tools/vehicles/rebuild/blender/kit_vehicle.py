@@ -38,9 +38,16 @@ class Truck:
         self.out = os.path.join(ROOT, "Data", "VehiclesRebuild", kind)
         self.v = json.load(open(os.path.join(self.old_dir, "vehicle.json")))
         self.parts = {p["id"]: p for p in self.v["parts"]}
+        ch = os.path.join(self.out, "changes.json")
+        self.add = json.load(open(ch)).get("addSurfaces", []) if os.path.exists(ch) else []
 
     def tags(self, pid):
-        return [s["tag"] for s in self.parts[pid]["surfaces"]]
+        """The old part's surface tags, and any changes.json `addSurfaces` gives it (#476: e.g. chrome)."""
+        out = [s["tag"] for s in self.parts[pid]["surfaces"]]
+        for a in self.add:
+            if a.get("part") in (pid, "*") and a["tag"] not in out:
+                out.append(a["tag"])
+        return out
 
     def pivot(self, pid):
         """Pivots never change (the lock): a part's mesh is reshaped inside its pivot's frame."""

@@ -178,6 +178,38 @@
    "why": "Rebuilt with pressed panels, a capping rail, strap hinges and the grab bar. Detail (the person, 2 Dec 17:49): seals, chrome bright work, handles, nozzles, wipers, steps and clamps may stand out of the old box."
   },
   {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel. Detail (the person, 2 Dec 17:49): seals, chrome bright work, handles, nozzles, wipers, steps and clamps may stand out of the old box."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel. Detail (the person, 2 Dec 17:49): seals, chrome bright work, handles, nozzles, wipers, steps and clamps may stand out of the old box."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel. Detail (the person, 2 Dec 17:49): seals, chrome bright work, handles, nozzles, wipers, steps and clamps may stand out of the old box."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel. Detail (the person, 2 Dec 17:49): seals, chrome bright work, handles, nozzles, wipers, steps and clamps may stand out of the old box."
+  },
+  {
    "part": "mirrorL",
    "fields": [
     "bounds",
@@ -208,6 +240,14 @@
     "outline"
    ],
    "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (11.2 cm)."
+  },
+  {
+   "part": "upg_compressor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "It stands on the passenger seat, so it comes down with the lowered cushion (5.4 cm). The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm)."
   },
   {
    "part": "upg_airHorns",
@@ -314,5 +354,58 @@
    "why": "The person, 2 Dec 17:49: \"a more noticeable difference in materials\" (chrome edges, rubber round windows, trim lights): a rebuilt part may carry lamp_red where the real part has it."
   }
  ],
- "floating": []
+ "floating": [
+  {
+   "parts": [
+    "damper0",
+    "damper1",
+    "reliefValve"
+   ],
+   "why": "Running gear and engine pieces. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
+  },
+  {
+   "parts": [
+    "engine"
+   ],
+   "why": "Pieces of the engine that stood up into Dead Iron's 9 cm bonnet slab (the rebuilt bonnet is a sheet, so it shows they were never fixed to the block below), and its front pad. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
+  },
+  {
+   "parts": [
+    "fixed",
+    "upg_winchElectric",
+    "upg_winchUprated",
+    "upg_cableLong",
+    "upg_ropeSynthetic",
+    "upg_bullbar"
+   ],
+   "why": "The front of the old chassis (the dumb irons and a towing jaw) with the winches and bullbar on it. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
+  },
+  {
+   "parts": [
+    "fixtures",
+    "fixed"
+   ],
+   "why": "Dash switches, the accelerator pedal and the rear grab handles carried over from Dead Iron's fixtures. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
+  },
+  {
+   "parts": [
+    "upg_wirelessSet",
+    "upg_airHorns",
+    "upg_roofRack",
+    "upg_sumpGuard",
+    "upg_brakeServo",
+    "upg_oilCooler",
+    "upg_jerryRack",
+    "upg_breathers",
+    "upg_rockSliders",
+    "upg_towPack",
+    "upg_turboKit",
+    "upg_workLamps",
+    "upg_coldStart",
+    "upg_waterTrap",
+    "upg_winchBar"
+   ],
+   "why": "Upgrades with no bracket to the truck (the roof ones brought down with the roof as they were). Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
+  }
+ ]
 }

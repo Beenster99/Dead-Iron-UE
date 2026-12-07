@@ -35,6 +35,7 @@ NEW = os.path.join(ROOT, "Data", "VehiclesRebuild", "wayfarer")
 CUT, UP = 1.50, 0.11
 HOOP_TOP = 1.873              # the rebuilt roof hoops' top (blender/wayfarer.py HOOP_TOP)
 ROOF_INSIDE = 1.8175          # the rebuilt roof's underside (top 1.82, its skin 2.5 mm)
+CUSHION_TOP = 0.95            # the rebuilt front seats' cushion (blender/wayfarer.py CUSHION_TOP)
 ON_ROOF = 1.95                # an upgrade whose lowest point was over this stood on the raised roof
 
 ROOF_WORDS = ("The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar "
@@ -64,6 +65,10 @@ DETAIL = {
     "lampR": "Rebuilt with a stepped steel bezel and a fluted lens.",
     "scuttle": "Rebuilt with louvred vents and folded edges.",
     "tailgate": "Rebuilt with pressed panels, a capping rail, strap hinges and the grab bar.",
+    "wheel0": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel.",
+    "wheel1": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel.",
+    "wheel2": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel.",
+    "wheel3": "Rebuilt truly round (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the shared kit_running wheel.",
     "mirrorL": "Rectangular head (the person, 2 Dec 2026: rear view mirrors rectangular, rugged and industrial).",
     "mirrorR": "Rectangular head (the person, 2 Dec 2026: rear view mirrors rectangular, rugged and industrial).",
 }
@@ -75,7 +80,17 @@ ADD = [{"part": "*", "tag": t, "why": "The person, 2 Dec 17:49: \"a more noticea
 
 LATER = ("Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). "
          "Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md.")
-FLOATING = []   # filled from check_rebuild.py's report (see Docs/WayfarerRebuild.md)
+FLOATING = [
+    {"parts": ["damper0", "damper1", "reliefValve"], "why": "Running gear and engine pieces. " + LATER},
+    {"parts": ["engine"], "why": "Pieces of the engine that stood up into Dead Iron's 9 cm bonnet slab (the rebuilt bonnet is a sheet, so it shows they were never "
+     "fixed to the block below), and its front pad. " + LATER},
+    {"parts": ["fixed", "upg_winchElectric", "upg_winchUprated", "upg_cableLong", "upg_ropeSynthetic", "upg_bullbar"],
+     "why": "The front of the old chassis (the dumb irons and a towing jaw) with the winches and bullbar on it. " + LATER},
+    {"parts": ["fixtures", "fixed"], "why": "Dash switches, the accelerator pedal and the rear grab handles carried over from Dead Iron's fixtures. " + LATER},
+    {"parts": ["upg_wirelessSet", "upg_airHorns", "upg_roofRack", "upg_sumpGuard", "upg_brakeServo", "upg_oilCooler", "upg_jerryRack", "upg_breathers",
+               "upg_rockSliders", "upg_towPack", "upg_turboKit", "upg_workLamps", "upg_coldStart", "upg_waterTrap", "upg_winchBar"],
+     "why": "Upgrades with no bracket to the truck (the roof ones brought down with the roof as they were). " + LATER},
+]
 
 
 def make():
@@ -89,7 +104,12 @@ def make():
         if not pid.startswith("upg_"):
             continue
         path = os.path.join(OLD, p["file"])
-        if lo >= ON_ROOF:
+        if pid == "upg_compressor":
+            # It stood on Dead Iron's passenger seat block (top 1.0); the rebuilt seat's cushion is at 0.95.
+            down = round(lo - CUSHION_TOP, 4)
+            out["parts/%s.glb" % pid] = move_mesh(path, p["pivot"][1], down)
+            allow.append({"part": pid, "fields": ["bounds", "outline"], "why": "It stands on the passenger seat, so it comes down with the lowered cushion (%.1f cm). " % (down * 100) + ROOF_WORDS})
+        elif lo >= ON_ROOF:
             down = round(lo - HOOP_TOP, 4)
             out["parts/%s.glb" % pid] = move_mesh(path, p["pivot"][1], down)
             allow.append({"part": pid, "fields": ["bounds", "outline"], "why": ROOF_WORDS + " It stands on the roof hoops, so it comes down with them (%.1f cm)." % (down * 100)})

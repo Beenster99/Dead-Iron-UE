@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_shapes as kit  # noqa: E402
 import kit_vehicle as kv  # noqa: E402
+import kit_running as kr  # noqa: E402
 from kit_vehicle import slab  # noqa: E402
 
 T = kv.Truck("wayfarer")
@@ -660,14 +661,14 @@ def build_shell():
         P.box((min(xi, xi + s * 0.004), 0.742, -1.803), (max(xi, xi + s * 0.004), 0.996, -0.927), "paint", 0.001)
         P.rivets((xi - s * 0.0003, 0.76, -1.78), (xi - s * 0.0003, 0.76, -0.95), 0.07, (-s, 0, 0), "paint", r=0.0035)
         P.rivets((s * 0.58, 1.0003, -1.78), (s * 0.58, 1.0003, -0.95), 0.07, (0, 1, 0), "paint", r=0.0035)
-        # Front seat boxes: a lidded box, the lid's lip, louvres on the riser.
+        # Front seat boxes: a lidded box (deep enough to carry the seat back), the lid's lip, louvres on the riser.
         sx0, sx1 = sorted((s * 0.18, s * 0.66))
         top = SEAT_BOX_TOP
-        P.box((sx0, FLOOR, -0.58), (sx1, top, -0.576), "paint", 0.001)
+        P.box((sx0, FLOOR, -0.80), (sx1, top, -0.796), "paint", 0.001)
         P.box((sx0, FLOOR, -0.124), (sx1, top, -0.12), "paint", 0.001)
-        P.box((sx0, FLOOR, -0.576), (sx0 + 0.004, top, -0.124), "paint", 0.001)
-        P.box((sx1 - 0.004, FLOOR, -0.576), (sx1, top, -0.124), "paint", 0.001)
-        P.box((sx0 - 0.004, top - 0.004, -0.584), (sx1 + 0.004, top, -0.116), "paint", 0.0012)
+        P.box((sx0, FLOOR, -0.796), (sx0 + 0.004, top, -0.124), "paint", 0.001)
+        P.box((sx1 - 0.004, FLOOR, -0.796), (sx1, top, -0.124), "paint", 0.001)
+        P.box((sx0 - 0.004, top - 0.004, -0.804), (sx1 + 0.004, top, -0.116), "paint", 0.0012)
         for k in range(2):
             y = FLOOR + 0.02 + 0.035 * k
             P.hull([(sx0 + 0.05, y, -0.12), (sx1 - 0.05, y, -0.12), (sx0 + 0.05, y + 0.012, -0.112), (sx1 - 0.05, y + 0.012, -0.112),
@@ -716,7 +717,7 @@ def seat(P, x0, x1, z0, z1, ytop, back=True, back_z=None, back_top=None):
 def build_seats(P):
     for s in (1, -1):
         x0, x1 = sorted((s * 0.18, s * 0.66))
-        seat(P, x0, x1, -0.56, -0.12, CUSHION_TOP, back=True, back_z=-0.665, back_top=1.52)
+        seat(P, x0, x1, -0.67, -0.13, CUSHION_TOP, back=True, back_z=-0.785, back_top=1.52)
     seat(P, -0.818, 0.818, -1.43, -0.95, 1.03, back=True, back_z=-1.588, back_top=1.50)
     for s in (1, -1):   # the bench's frame feet on the wheel boxes
         P.box((s * 0.75 - 0.02, 1.0, -1.40), (s * 0.75 + 0.02, 1.03 - 0.085, -1.36), "paint_frame", 0.001)
@@ -1011,6 +1012,27 @@ def add_detail(P):
 
 
 # ---------------------------------------------------------------------------------------------------------
+# Wheels: truly round (the person, 2 Dec 17:49), the shared kit_running wheel: a turned tyre with chunky lugs
+# and sidewall ribs, a steel disc with hand holes, studs where vehicle.json has the nuts, a brass valve.
+# ---------------------------------------------------------------------------------------------------------
+def build_wheels():
+    out = []
+    for i in range(4):
+        pid = "wheel%d" % i
+        P = T.part(pid)
+        b = T.parts[pid]["bounds"]
+        piv = T.pivot(pid)
+        r = (b["max"][1] - b["min"][1]) / 2
+        w = b["max"][0] - b["min"][0]
+        d = T.parts["drum%d" % i]["bounds"]
+        face = max(abs(d["min"][0]), abs(d["max"][0])) - abs(piv[0])      # the brake drum's face, from the wheel's centre
+        kr.build_wheel(P, (piv[0], (b["max"][1] + b["min"][1]) / 2, piv[2]), 1 if piv[0] > 0 else -1, r, w - 0.004, studs=T.bolts(pid),
+                       hub_face=face, rim_tag="raw_steel")   # (its rims are bare steel, as Dead Iron had them)
+        out.append(P)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------
 # Parts carried over and changed: `fixed` without Dead Iron's seat blocks (the new seats in), and `fixtures`
 # brought back under the cut and without the six loose bars that hung in the air over the roof.
 # ---------------------------------------------------------------------------------------------------------
@@ -1056,6 +1078,7 @@ def main():
     parts += build_bumper()
     parts += T.pair("mirrorL", "mirrorR", build_mirror)
     parts += build_shell()
+    parts += build_wheels()
     for P in parts:
         add_detail(P)
     objs = {P.id: P.build() for P in parts}
