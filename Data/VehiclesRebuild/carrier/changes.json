@@ -217,6 +217,102 @@
    "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\"): the fuel tank's straps and saddles to the frame, air tanks on brackets, the beavertail skirts as box section."
   },
   {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): round tube on plates bolted to the bumper's face."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): the cable as a coiled, tied hank on a bracket bolted to the bumper."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): round lamps with lenses and chrome rims on feet bolted to the bumper."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): a finned core in a frame on legs, its hoses."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): a bar on clamp feet, round lamps with lenses and chrome rims."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): roof bar mounting clamps, the rack raised above the roof, upright posts for strapping onto."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): the rope as a coiled, tied hank on a bracket bolted to the bumper."
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): round lamps with lenses and chrome rims on feet bolted to the bumper."
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): a drum winch with the cable wound on, roller fairlead and hook."
+  },
+  {
+   "part": "upg_winchHeavy",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): a drum winch with the cable wound on, roller fairlead and hook."
+  },
+  {
+   "part": "upg_winchUprated",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): a drum winch with the cable wound on, roller fairlead and hook."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\") (shared kit_upgrades): round lamps with lenses and chrome rims on brackets bolted to the tail bar."
+  },
+  {
    "part": "wheel0",
    "fields": [
     "bounds",
@@ -373,6 +469,41 @@
    "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
   },
   {
+   "part": "upg_floodLamps",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "upg_spotLamps",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
+   "part": "upg_workLamps",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
+  },
+  {
    "part": "wingL",
    "tag": "chrome",
    "why": "detail (the person, 2 Dec 2026 17:49: \"more details in everything and a more noticeable difference in materials\")"
@@ -392,15 +523,12 @@
     "upg_bigDynamo",
     "upg_brakeServo",
     "upg_breathers",
-    "upg_bullbar",
-    "upg_cableLong",
     "upg_coldStart",
     "upg_compressor",
     "upg_crawlerBox",
     "upg_deckExtensions",
     "upg_deckWinch",
     "upg_exhaustBrake",
-    "upg_floodLamps",
     "upg_frontLocker",
     "upg_heaterDemister",
     "upg_heavyCrane",
@@ -414,7 +542,6 @@
     "upg_lockers",
     "upg_longRangeTank",
     "upg_mudTyres",
-    "upg_oilCooler",
     "upg_oilTempGauge",
     "upg_overdrive",
     "upg_partsDavit",
@@ -423,11 +550,7 @@
     "upg_pumpTune",
     "upg_roadTyres",
     "upg_rockSliders",
-    "upg_roofLampBar",
-    "upg_roofRack",
-    "upg_ropeSynthetic",
     "upg_secondBattery",
-    "upg_spotLamps",
     "upg_stabiliserLegs",
     "upg_stackExhaust",
     "upg_sumpGuard",
@@ -438,13 +561,9 @@
     "upg_tyreChains",
     "upg_wadeGauge",
     "upg_waterTrap",
-    "upg_winchElectric",
-    "upg_winchHeavy",
-    "upg_winchUprated",
-    "upg_wirelessSet",
-    "upg_workLamps"
+    "upg_wirelessSet"
    ],
-   "why": "Upgrade meshes are rebuilt fleet-wide in the shared blender/kit_upgrades.py (Scout thread: roof bars on clamps, the winch with its cable, lamps, bullbar, brackets); until it lands they are the old truck's and hang as they did there (the lock's floatingBefore)."
+   "why": "Upgrade meshes are rebuilt fleet-wide in the shared blender/kit_upgrades.py (Scout thread: roof bars on clamps, the winch with its cable, lamps, bullbar, brackets); the ones it does not cover yet are the old truck's and hang as they did there (the lock's floatingBefore)."
   },
   {
    "parts": [
