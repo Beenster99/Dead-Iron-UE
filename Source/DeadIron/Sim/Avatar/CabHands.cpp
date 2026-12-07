@@ -157,7 +157,13 @@ bool ReadSeatEyeForwards(const std::string& Path, std::map<std::string, double>&
 void RaiseSeatEyes(std::map<std::string, CabSeat>& Seats, const std::map<std::string, double>& Ups)
 {
 	for (auto& [Kind, Seat] : Seats)
-		if (auto It = Ups.find(Kind); It != Ups.end()) Seat.Eye.y += It->second / 100.0;
+		if (auto It = Ups.find(Kind); It != Ups.end())
+		{
+			// (Her passengers sit as high as her driver: Docs/Passengers.md.)
+			Seat.Eye.y += It->second / 100.0;
+			Seat.PassengerEye.y += It->second / 100.0;
+			for (DeadIronSim::V3& R : Seat.Riders) R.y += It->second / 100.0;
+		}
 }
 
 void AddLookSeats(std::map<std::string, CabSeat>& Seats, const std::map<std::string, double>& Ups)

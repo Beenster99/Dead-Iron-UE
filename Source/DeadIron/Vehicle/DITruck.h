@@ -259,6 +259,27 @@ public:
 	// Host: her driver's player is leaving the game; puts them back on foot first, so the truck stays.
 	void DriverLeavesGame() { Leave(); }
 
+	// ---- Passengers (Docs/Passengers.md; the person, 3 Dec 2026: "We need to be able to all ride in the
+	// Scout and the Kintail and have two players in all other trucks ... allowing a passenger option for
+	// shortcut - or change seat option when inside") ----
+	// How many passenger seats she has (her seat's Riders: 0 for a kind with none, a trailer).
+	int32 RiderSeats() const;
+	// Who sits in passenger seat I (null: free), every machine.
+	APawn* RiderIn(int32 I) const { return Riders.IsValidIndex(I) ? Riders[I].Get() : nullptr; }
+	bool HasRiders() const;
+	// Which passenger seat a pawn sits in (-1: none of hers).
+	int32 RiderSeatOf(const APawn* P) const;
+	// Where passenger seat I's eye is in the world, now (every machine).
+	FVector RiderEyeWorld(int32 I) const;
+	// Host: a walker into her first free passenger seat (I < 0) or seat I. False if none is free.
+	bool HostRide(APawn* Walker, int32 I = -1);
+	// Host: a passenger out of her: stood at her nearer door (bOut), or only out of the seat (to sit in another).
+	void HostUnride(APawn* Walker, bool bOut = true);
+	// Host: her driver moved over to a free passenger seat (X in the cab). False if none is free.
+	bool HostDriverToPassenger();
+	// The passenger's door: her driver's door's place on her other side (both sides).
+	bool NearPassengerDoor(const FVector& At) const;
+
 	// In water, every machine, as drawn this frame (Docs/VehicleSim.md "Water"; per wheel: Wheels()[i].WaterDepth).
 	// WaterLine: how high the water stands up her body, m up her design frame (above her own ground line),
 	// 0 dry. Wading: her intake under the water or her bow wave, m (> 0: her engine is drinking it).
@@ -627,6 +648,12 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerLeave();
 	void Leave();
+	// Her passengers, a slot a seat (null: free). Host-owned, replicated.
+	UPROPERTY(Replicated)
+	TArray<TObjectPtr<APawn>> Riders;
+	UFUNCTION(Server, Reliable)
+	void ServerChangeSeat();
+	void OnChangeSeat();
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastEvents(int32 Events);
 

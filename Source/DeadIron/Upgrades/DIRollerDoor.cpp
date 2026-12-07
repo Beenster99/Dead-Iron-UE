@@ -14,6 +14,8 @@
 #include "Map/DIEstate.h"
 #include "Net/UnrealNetwork.h"
 #include "Recovery/DIRecoverySound.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DISoundReach.h"
 #include "TimerManager.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 
@@ -116,6 +118,24 @@ void ADIRollerDoor::BeginPlay()
 		Hum = UDIRecoverySound::NewWinch(this);
 		HumPlayer = UGameplayStatics::SpawnSoundAttached(Hum, Root, NAME_None, FVector(Sp.Mid() * 100.0, RD::PlaneZ * 100.0, RD::Clear * 100.0 + 20.0),
 			EAttachLocation::KeepRelativeOffset, false, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, false);
+		// The recorded layers over it (the person, 3 Dec 2026: "roller door sound need improving"): the motor
+		// at the barrel's end, the curtain's rattle along the barrel.
+		auto Voice = [this](const TCHAR* Name, const FVector& Rel) -> UAudioComponent* {
+			USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name);
+			if (!S) return nullptr;
+			UAudioComponent* A = NewObject<UAudioComponent>(this);
+			A->bAutoActivate = false;
+			A->SetupAttachment(Root);
+			A->SetRelativeLocation(Rel);
+			A->SetSound(S);
+			DISoundReach::Apply(A, DeadIronSim::EReach::Machine);
+			A->RegisterComponent();
+			return A;
+		};
+		const FVector Barrel(Sp.Mid() * 100.0, RD::PlaneZ * 100.0, RD::Clear * 100.0 + 20.0);
+		MotorVoice = Voice(TEXT("door_motor_0"), Barrel + FVector(Sp.Width() * 50.0, 0.0, 0.0));
+		RattleVoice = Voice(TEXT("door_rattle_0"), Barrel);
+		if (!MotorVoice || !RattleVoice) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] roller door: its recorded sounds aren't imported (run Tools/ue_build_workshop.py)")); }
 	}
 	Draw();
 }
@@ -446,17 +466,40 @@ void ADIRollerDoor::Sounds()
 {
 	if (GetNetMode() == NM_DedicatedServer) return;
 	// The motor: the hoist's winch voice, a little higher going up, while it runs.
+	const bool bRun = St.Moving() && Working();
+	const bool bRecorded = MotorVoice && RattleVoice;
 	if (Hum)
 	{
-		const bool bRun = St.Moving() && Working();
-		Hum->SetWinch(St.Dir > 0 ? 118.f : 104.f, bRun ? 0.05f : 0.f);
+		// (Under the recorded layers, quieter.)
+		Hum->SetWinch(St.Dir > 0 ? 118.f : 104.f, bRun ? (bRecorded ? 0.015f : 0.05f) : 0.f);
 		if (bRun && HumPlayer && !HumPlayer->IsPlaying()) HumPlayer->Play();
+	}
+	if (bRecorded)
+	{
+		// The motor works harder lifting (a touch higher); the rattle louder going up, the slats winding on.
+		if (bRun)
+		{
+			MotorVoice->SetPitchMultiplier(St.Dir > 0 ? 1.04f : 0.96f);
+			RattleVoice->SetVolumeMultiplier(St.Dir > 0 ? 0.85f : 0.65f);
+			if (!MotorVoice->IsPlaying()) MotorVoice->FadeIn(0.15f, 0.9f);
+			if (!RattleVoice->IsPlaying()) RattleVoice->FadeIn(0.25f, St.Dir > 0 ? 0.85f : 0.65f);
+		}
+		else
+		{
+			if (MotorVoice->IsPlaying()) MotorVoice->FadeOut(0.25f, 0.f);
+			if (RattleVoice->IsPlaying()) RattleVoice->FadeOut(0.15f, 0.f);
+		}
 	}
 	// The clunks: the brake letting go as it starts, the bottom rail on the floor, the stop at the top.
 	if (St.Dir != WasDir && Working())
 	{
 		if (WasDir == 0) Thump(260.f, 0.35f, 0.12f);
-		else if (St.Dir == 0 && St.Up <= 0.0) Thump(150.f, 0.7f, 0.30f);
+		else if (St.Dir == 0 && St.Up <= 0.0)
+		{
+			Thump(150.f, bRecorded ? 0.35f : 0.7f, 0.30f);
+			if (USoundBase* Stop = UDIEngineAudio::SoundOf(TEXT("Workshop"), TEXT("door_stop_0")))
+				DISoundReach::PlayAt(this, Stop, Local(Sp.Mid(), RD::BottomY(St), RD::PlaneZ), DeadIronSim::EReach::Loud);
+		}
 		else if (St.Dir == 0) Thump(320.f, 0.4f, 0.15f);
 		else Thump(220.f, 0.3f, 0.10f);   // turned round
 	}

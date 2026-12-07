@@ -110,6 +110,8 @@ void ADICharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME_CONDITION(ADICharacter, bRunning, COND_SkipOwner);
 	DOREPLIFETIME(ADICharacter, bLying);
 	DOREPLIFETIME(ADICharacter, Creeper);
+	DOREPLIFETIME(ADICharacter, RideTruck);
+	DOREPLIFETIME(ADICharacter, RideSeat);
 }
 
 void ADICharacter::BeginPlay()
@@ -170,6 +172,12 @@ void ADICharacter::Tick(float DeltaSeconds)
 	if (bLying && (HasAuthority() || IsLocallyControlled()) && GetWorld()->GetTimeSeconds() - TrucksCheckedAt > 1.f) IgnoreTrucks(true);
 	if (IsLocallyControlled())
 	{
+		if (RideTruck)
+		{
+			RidePrompt();
+			if (const APlayerController* RPC = Cast<APlayerController>(GetController()))
+				if (FDIKeys::Just(RPC, EDIKey::ChangeSeat)) ServerChangeSeat();
+		}
 		PadButtons();
 		Lean(DeltaSeconds);
 		LiePrompt();
@@ -567,20 +575,132 @@ void ADICharacter::Board(const FInputActionValue&)
 void ADICharacter::ServerBoard_Implementation()
 {
 	if (bLying) return;   // (get up first)
-	// The truck whose driver's door is nearest, if you stand by one.
+	// Riding: the same key gets out.
+	if (RideTruck)
+	{
+		RideTruck->HostUnride(this);
+		return;
+	}
+	// The truck whose driver's or passenger's door is nearest, if you stand by one: the seat by that door,
+	// else the other (the driver's taken: a passenger seat; the passenger seats taken: the driver's).
 	ADITruck* Best = nullptr;
+	bool bPassengerSide = false;
 	double BestDist = TNumericLimits<double>::Max();
 	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It)
 	{
-		if (!It->NearDoor(GetActorLocation())) continue;
+		const bool bDriver = It->NearDoor(GetActorLocation());
+		const bool bPassenger = !bDriver && It->NearPassengerDoor(GetActorLocation());
+		if (!bDriver && !bPassenger) continue;
 		const double D = FVector::DistSquared(It->GetActorLocation(), GetActorLocation());
 		if (D < BestDist)
 		{
 			Best = *It;
 			BestDist = D;
+			bPassengerSide = bPassenger;
 		}
 	}
-	if (Best) Best->Board(this);
+	if (!Best) return;
+	if (bPassengerSide) { if (!Best->HostRide(this)) Best->Board(this); }
+	else if (!Best->Board(this)) Best->HostRide(this);
+}
+
+// ---- Riding as a passenger (Docs/Passengers.md) ----
+
+void ADICharacter::HostSitIn(ADITruck* T, int32 Seat)
+{
+	if (!HasAuthority() || !T) return;
+	RideTruck = T;
+	RideSeat = Seat;
+	ApplyRide();
+}
+
+void ADICharacter::HostStandUpFrom(ADITruck* T, bool bOut, const FVector& At)
+{
+	if (!HasAuthority() || RideTruck != T) return;
+	RideTruck = nullptr;
+	RideSeat = -1;
+	ApplyRide();
+	if (bOut)
+	{
+		SetActorLocationAndRotation(At, FRotator(0.f, GetActorRotation().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		if (AController* C = GetController())
+		{
+			const FRotator Look = C->GetControlRotation();
+			C->SetControlRotation(FRotator(FMath::ClampAngle(Look.Pitch, -60.f, 60.f), Look.Yaw, 0.f));
+		}
+	}
+}
+
+void ADICharacter::OnRep_Ride()
+{
+	ApplyRide();
+}
+
+void ADICharacter::ApplyRide()
+{
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (RideTruck && RideSeat >= 0)
+	{
+		bRideApplied = true;
+		// Still: his walking off (and its moves never sent: the host's seat is where he is), and through her.
+		if (Move)
+		{
+			Move->StopMovementImmediately();
+			Move->DisableMovement();
+			Move->SetComponentTickEnabled(false);
+		}
+		SetActorEnableCollision(false);
+		// His eye at the seat's (the camera is BaseEyeHeight over his middle), facing her nose. (The host's
+		// attachment comes to the others too; each machine stands him there itself as well.)
+		const FVector Eye = RideTruck->RiderEyeWorld(RideSeat);
+		const FVector Nose = RideTruck->GetActorRotation().RotateVector(FVector(0.f, -1.f, 0.f));
+		if (GetAttachParentActor()) DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+		SetActorLocationAndRotation(Eye - FVector(0.f, 0.f, BaseEyeHeight), FRotator(0.f, Nose.Rotation().Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		AttachToActor(RideTruck, FAttachmentTransformRules::KeepWorldTransform);
+		if (IsLocallyControlled())
+			if (AController* C = GetController()) C->SetControlRotation(FRotator(-5.f, Nose.Rotation().Yaw, 0.f));
+		return;
+	}
+	if (!bRideApplied) return;
+	bRideApplied = false;
+	// Out of a passenger seat: the host lets go of her (the others follow its attachment; it may be going
+	// straight into her driving seat, Board attaching him again).
+	if (HasAuthority() && Cast<ADITruck>(GetAttachParentActor())) DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	SetActorEnableCollision(true);
+	if (Move)
+	{
+		Move->SetComponentTickEnabled(true);
+		Move->SetMovementMode(MOVE_Walking);
+	}
+}
+
+void ADICharacter::ServerChangeSeat_Implementation()
+{
+	ADITruck* T = RideTruck;
+	if (!T) return;
+	// Her driving seat when it's free, else her next free passenger seat round from his.
+	if (!T->GetController())
+	{
+		T->HostUnride(this, false);
+		if (!T->Board(this)) T->HostRide(this);
+		return;
+	}
+	const int32 N = T->RiderSeats();
+	for (int32 K = 1; K < N; ++K)
+	{
+		const int32 Next = (RideSeat + K) % N;
+		if (T->RiderIn(Next)) continue;
+		T->HostUnride(this, false);
+		T->HostRide(this, Next);
+		return;
+	}
+}
+
+void ADICharacter::RidePrompt()
+{
+	if (!RideTruck) return;
+	if (UDIKitComponent* Kit = UDIKitComponent::Of(this))
+		Kit->Say(FDIPrompts::Resolve(FString::Printf(TEXT("A passenger in the %s.   {Board}: get out   {ChangeSeat}: change seat"), *RideTruck->KindTitle())), 0.2f);
 }
 
 // ---- Lying on your back (Docs/Lie.md) ----

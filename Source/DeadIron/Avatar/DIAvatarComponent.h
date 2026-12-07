@@ -108,7 +108,8 @@ private:
 	bool Setup();
 	bool FindFrame();
 	void Gather(float Dt);
-	void GatherSeated(ADITruck* T, float Dt);
+	// Seat: her driver's (-1) or a passenger seat's (ADITruck::Riders).
+	void GatherSeated(ADITruck* T, float Dt, int32 Seat = -1);
 	void HandToTool();
 	// Leaning on a vehicle to push her (Push/DIPushHands): the lean, both palms on her.
 	void HandsToPush();

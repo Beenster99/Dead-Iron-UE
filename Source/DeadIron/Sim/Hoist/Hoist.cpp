@@ -47,6 +47,7 @@ void Step(const Spec& S, State& St, const Input& In, double Dt, bool bFree)
 	const double Ax = (St.Vx - OldVx) / Dt;
 
 	// The bridge: the same along the shed, held at its end stops (none on a fixed runway).
+	const double OldVz = St.Vz;
 	if (S.BridgeMax > S.BridgeMin)
 	{
 		St.Vz = Toward(St.Vz, double(std::clamp(In.Bridge, -1, 1)) * S.BridgeSpeed, S.BridgeAccel * Dt);
@@ -69,6 +70,7 @@ void Step(const Spec& S, State& St, const Input& In, double Dt, bool bFree)
 		St.Z = S.BridgeMin;
 		St.Vz = 0;
 	}
+	const double Az = (St.Vz - OldVz) / Dt;
 
 	// The chain: the limiter refuses to lift over its rating (lowering is always allowed).
 	const int Lift = std::clamp(In.Lift, -1, 1);
@@ -90,33 +92,49 @@ void Step(const Spec& S, State& St, const Input& In, double Dt, bool bFree)
 		St.AtBottom = Lift < 0;
 	}
 
-	// The hook's swing along the beam: a pendulum from the chain's exit, kicked by the trolley's starts
-	// and stops, damped. Rigged to a truck, the legs hold it: it settles straight.
+	// The hook's swing: a pendulum from the chain's exit in both axes, along the beam kicked by the
+	// trolley's starts and stops, across it by the bridge's, damped. Rigged to a truck, the legs hold it:
+	// it settles straight.
 	if (bFree)
 	{
 		const double L = SwingLength(S, St);
 		const double W = std::sqrt(G / L);
-		const double Acc = -(G / L) * std::sin(St.Swing) - (Ax / L) * std::cos(St.Swing) - 2.0 * S.SwingDamping * W * St.SwingV;
-		St.SwingV += Acc * Dt;
-		St.Swing += St.SwingV * Dt;
-		St.Swing = std::clamp(St.Swing, -0.6, 0.6);
+		auto Pend = [&](double& A, double& V, double Acc0) {
+			const double Acc = -(G / L) * std::sin(A) - (Acc0 / L) * std::cos(A) - 2.0 * S.SwingDamping * W * V;
+			V += Acc * Dt;
+			A += V * Dt;
+			A = std::clamp(A, -0.6, 0.6);
+		};
+		Pend(St.Swing, St.SwingV, Ax);
+		Pend(St.SwingZ, St.SwingZV, Az);
 	}
 	else
 	{
-		St.SwingV = 0;
+		St.SwingV = St.SwingZV = 0;
 		St.Swing *= std::max(0.0, 1.0 - 4.0 * Dt);
+		St.SwingZ *= std::max(0.0, 1.0 - 4.0 * Dt);
 	}
 }
 
+namespace
+{
+// Where a point Len below the chain's exit hangs with the swing in both axes.
+V3 Hung(const Spec& S, const State& St, double Len)
+{
+	const double Sx = std::sin(St.Swing), Sz = std::sin(St.SwingZ);
+	const double Down = std::sqrt(std::max(0.0, 1.0 - Sx * Sx - Sz * Sz));
+	return V3(St.X + Len * Sx, -S.BodyDrop - Len * Down, St.Z + Len * Sz);
+}
+} // namespace
+
 V3 ChainEndLocal(const Spec& S, const State& St)
 {
-	return V3(St.X + St.Chain * std::sin(St.Swing), -S.BodyDrop - St.Chain * std::cos(St.Swing), St.Z);
+	return Hung(S, St, St.Chain);
 }
 
 V3 HookLocal(const Spec& S, const State& St)
 {
-	const double L = St.Chain + S.HookBelow;
-	return V3(St.X + L * std::sin(St.Swing), -S.BodyDrop - L * std::cos(St.Swing), St.Z);
+	return Hung(S, St, St.Chain + S.HookBelow);
 }
 
 V3 HookVelLocal(const State& St) { return V3(St.Vx, -St.Vc, St.Vz); }

@@ -331,6 +331,11 @@ bool Teardown::Loose(const Place& P) const
 	return P.Fixing == EFixing::Hand || (!P.Bolts.empty() && BoltsOut(P.Id) == AllOut(P));
 }
 
+bool Teardown::LiftsOffHinges(const Place& P) const
+{
+	return (P.Drawn == EDrawn::Bonnet || P.Drawn == EDrawn::Lid) && P.bHinged && IsOpen(P.Id);
+}
+
 bool Teardown::BonnetOpen() const
 {
 	if (!Reg) return false;
@@ -597,7 +602,7 @@ ERefusal Teardown::CanTakeOff(const std::string& Id, bool bCrane, std::vector<st
 	if (IsGone(Id)) return ERefusal::AlreadyOff;
 	const ERefusal R = Reach(*P, Blocking);
 	if (R != ERefusal::None) return R;
-	if (!Loose(*P)) return ERefusal::BoltsIn;
+	if (!Loose(*P) && !LiftsOffHinges(*P)) return ERefusal::BoltsIn;
 	if (!WheelFree(*P)) return ERefusal::NotJacked;
 	if (!bCrane && P->Mass > Tune.HandMost) return ERefusal::TooHeavy;
 	return ERefusal::None;
@@ -669,7 +674,10 @@ ERefusal Teardown::Fit(const std::string& FromKind, const std::string& Id)
 	if (R != ERefusal::None) return R;
 	Gone.erase(std::remove(Gone.begin(), Gone.end(), Id), Gone.end());
 	const Place* P = Reg->Find(Id);
-	if (P->Fixing != EFixing::Hand && !P->Bolts.empty()) Unbolted[Id] = AllOut(*P);
+	// (A bonnet or lid drops back onto its hinges, their bolts in, as it lifted off: LiftsOffHinges.)
+	const bool bHinges = P->bHinged && (P->Drawn == EDrawn::Bonnet || P->Drawn == EDrawn::Lid);
+	if (bHinges) Unbolted.erase(Id);
+	else if (P->Fixing != EFixing::Hand && !P->Bolts.empty()) Unbolted[Id] = AllOut(*P);
 	Slack.erase(Id);
 	return ERefusal::None;
 }

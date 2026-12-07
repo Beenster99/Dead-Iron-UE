@@ -146,6 +146,11 @@ private:
 	UDIRecoverySound* Hum = nullptr;
 	UPROPERTY(Transient)
 	UAudioComponent* HumPlayer = nullptr;
+	// Its recorded layers (Tools/shed/make_shed_sounds.py; null until imported): the motor and the curtain's rattle.
+	UPROPERTY(Transient)
+	UAudioComponent* MotorVoice = nullptr;
+	UPROPERTY(Transient)
+	UAudioComponent* RattleVoice = nullptr;
 
 	void Setup(int32 InIndex);
 	void LoadSlat();

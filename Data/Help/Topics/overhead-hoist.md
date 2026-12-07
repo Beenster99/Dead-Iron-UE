@@ -30,3 +30,5 @@ What the hook can take:
 Over 11 t the limiter stops it lifting and the prompt says OVERLOAD. It will still let the load down.
 
 The hand crane on castors does the same for parts ([[engine-crane]]).
+
+The hook swings as a real one does, both ways: along the beam when the trolley starts and stops, and across it when the bridge does. It settles in a few swings; hooked to a truck it hangs straight.

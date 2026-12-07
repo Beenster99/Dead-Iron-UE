@@ -212,7 +212,7 @@ int main()
 			SIMTEST_CHECK(B.St.Vz > 0 && B.St.Vz < B.Sp.BridgeSpeed * 0.1, "the bridge soft-starts");
 			B.Run(Away, 3.0);
 			SIMTEST_NEAR(B.St.Vz, B.Sp.BridgeSpeed, 1e-6, "and runs at its travel speed");
-			SIMTEST_NEAR(B.Hook().z, B.RailZ + B.St.Z, 1e-9, "the hook goes with it");
+			SIMTEST_NEAR(B.Hook().z, B.RailZ + B.St.Z, 0.05, "the hook goes with it (swinging a little behind)");
 			B.Run(Away, 60.0);
 			SIMTEST_NEAR(B.St.Z, B.Sp.BridgeMax, 1e-9, "it stops at its far end stop");
 			SIMTEST_CHECK(B.St.AtEnd && B.St.Vz == 0, "and says so");
@@ -238,6 +238,24 @@ int main()
 		SIMTEST_CHECK(Z.St.Swing > 0, "the way it was going");
 		Z.Run(H::Input(), 20.0);
 		SIMTEST_CHECK(std::fabs(Z.St.Swing) < 0.002, "and hangs still again");
+
+		SIMTEST_SECTION("It swings across the beam too when the bridge stops (both axes)");
+		Shed X;
+		X.Sp.BridgeMin = -4.0;
+		X.Sp.BridgeMax = 6.5;
+		X.St.Chain = 3.0;
+		H::Input Along;
+		Along.Bridge = 1;
+		X.Run(Along, 4.0);
+		X.Run(H::Input(), 0.6);
+		const double KickZ = std::fabs(X.St.SwingZ);
+		SIMTEST_CHECK(KickZ > 0.01, ("it swings on across (" + Num(KickZ * 57.3, 1) + " deg)").c_str());
+		SIMTEST_CHECK(X.St.SwingZ > 0, "the way the bridge was going");
+		SIMTEST_CHECK(std::fabs(X.St.Swing) < 1e-9, "not along the beam");
+		const H::V3 Hk = H::HookLocal(X.Sp, X.St);
+		SIMTEST_CHECK(Hk.z > X.St.Z, "the hook hangs out past the trolley");
+		X.Run(H::Input(), 20.0);
+		SIMTEST_CHECK(std::fabs(X.St.SwingZ) < 0.002, "and hangs still again");
 	}
 
 	std::string Err;

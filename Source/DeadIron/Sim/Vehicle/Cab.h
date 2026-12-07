@@ -49,6 +49,10 @@ struct CabSeat
 {
 	V3 Eye;           // her driver's eye
 	V3 PassengerEye;
+	// Every passenger's eye, the front passenger's first (PassengerEye), then any back seats' (cabs.json
+	// "rearSeats": the Scout and the Wayfarer carry the whole crew; the person, 3 Dec 2026: "We need to be
+	// able to all ride in the Scout and the Kintail and have two players in all other trucks").
+	std::vector<V3> Riders;
 	CabWheel Wheel;   // (the player's hands hold it: Sim/Avatar/CabHands)
 	std::vector<CabControl> Controls;
 	const CabControl* Find(const std::string& Id) const;

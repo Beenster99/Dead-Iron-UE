@@ -1192,6 +1192,45 @@ def build_torch(M):
     return [body, bezel, lens, led, switch, loop], {"name": "Torch", "grip": "round its middle", "lying": "on its side"}
 
 
+def compass_card(d):
+    """The compass's card (the person, 3 Dec 2026: "Add a compass to the players tool set"): a ring of
+    degrees, the four cardinal letters and the four between, north in red. u along +x, v along +y."""
+    wht, blk, red, grey = (0.93, 0.92, 0.86), (0.04, 0.04, 0.04), (0.78, 0.08, 0.05), (0.45, 0.45, 0.44)
+    c = (d / 2, d / 2)
+    items = [("rect", (0, 0, d, d), wht)]
+    for k in range(0, 72):
+        a = -k * 5
+        major = k % 6 == 0
+        items.append(("tick", c, d * (0.38 if major else 0.42), d * 0.47, a, d * (0.010 if major else 0.005), blk))
+    for name, deg, size in (("N", 0, 0.13), ("E", 90, 0.11), ("S", 180, 0.11), ("W", 270, 0.11),
+                            ("NE", 45, 0.06), ("SE", 135, 0.06), ("SW", 225, 0.06), ("NW", 315, 0.06)):
+        a = math.radians(-deg)   # (north along the tool's +x, east to its right, -y)
+        r = d * 0.28
+        items.append(("text", name, (c[0] + r * math.cos(a), c[1] + r * math.sin(a)), d * size, red if name == "N" else blk, True))
+    items.append(("ring", c, d * 0.47, d * 0.48, grey))
+    return items
+
+
+def build_compass(M):
+    """A pocket compass, 58 mm across: a brass case with a bail to hang it by, a printed card under the
+    bezel (no glass drawn: the baked look has no see-through), a red and white needle on a jewel, a knurled bezel. Lies flat in the palm, north (+x) ahead."""
+    R = 0.029
+    case = K.lathe("case", [(0, -0.006), (R - 0.002, -0.006), (R, -0.004), (R, 0.004), (R - 0.0015, 0.0055),
+                            (R - 0.0035, 0.0055), (R - 0.0035, 0.002), (0, 0.002)], 96, M["brass"])
+    bezel = K.tube_ring("bezel", R + 0.0008, R - 0.003, 0.003, 96, M["brass"], at=(0, 0, 0.0066))
+    img = K.label_image("compass_card", 768, 768, 0.048, 0.048, (0.93, 0.92, 0.86), compass_card(0.048), os.path.join(LABELS, "compass_card.png"))
+    cmat = K.m_image("ccard", img, "Label", rough=0.4)
+    card = K.cyl("card", R - 0.0036, 0.001, 96, M["white"], at=(0, 0, 0.0027))
+    K.paint_faces(card, cmat, lambda c: c.z > 0.003)
+    K.uv_planar(card, "Label", (-0.024, -0.024, 0), (1, 0, 0), (0, 1, 0), 0.048, 0.048, lambda c: c.z > 0.003)
+    north = K.extrude_outline("needleN", [(0.0, -0.0022), (0.019, 0.0), (0.0, 0.0022)], 0.0006, M["redplastic"], at=(0, 0, 0.0042))
+    south = K.extrude_outline("needleS", [(-0.0005, -0.0021), (-0.019, 0.0), (-0.0005, 0.0021)], 0.0006, M["white"], at=(0, 0, 0.0041))
+    hub = K.cyl("jewel", 0.0018, 0.0014, 24, M["chrome"], at=(0, 0, 0.0048))
+    lug = K.cyl("lug", 0.0035, 0.006, 24, M["brass"], axis="X", at=(-(R + 0.002), 0, 0.0))
+    bail = K.tube_ring("bail", 0.0065, 0.0045, 0.0018, 32, M["brass"], axis="Y", at=(-(R + 0.008), 0, 0.0))
+    return [case, bezel, card, north, south, hub, lug, bail], {"name": "Compass", "grip": "flat in the palm", "lying": "flat"}
+
+
 def booster_label():
     w, h = 0.15, 0.05
     blk, yel, wht = (0.03, 0.03, 0.03), (0.85, 0.6, 0.04), (0.9, 0.9, 0.88)
@@ -1785,6 +1824,7 @@ TOOLS = {
     "kineticRope": (build_kinetic_rope, 1024, 9.0),
     "dispersant": (build_dispersant, 1024, 0.4),
     "torch": (build_torch, 1024, 0.3),
+    "compass": (build_compass, 1024, 0.1),
     "booster": (build_booster, 2048, 9.0),
     "batteries": (build_batteries, 2048, 50.0),
     "plate": (build_plate, 1024, 1.1),
@@ -1845,6 +1885,8 @@ HOLDS = {
     "filler": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.056, "wide": 0.056, "round": 0.056},
     "blaster": GUN, "primerGun": GUN, "sprayGun": GUN,
     # (The meter in the palm, its leads along its sides: the fingers round its left side, the thumb its right.)
+    # (The compass flat in the palm, north ahead: the fingers round its far side, the thumb its near.)
+    "compass": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, -1.0, 0.0), "half": 0.029, "wide": 0.012, "round": 0.005, "loose": 0.014},
     "multimeter": {"mid": (0.01, 0.0, 0.0005), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.0205, "wide": 0.054, "round": 0.012,
                    "loose": 0.012},   # (its leads stand off its sides)
     "strap": {"mid": (0.0, -0.07, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.04, "wide": 0.0375, "round": 0.006},
