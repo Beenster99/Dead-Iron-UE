@@ -316,6 +316,19 @@ if (Scan > 0.001)
 // The flash as the coat's done.
 glow += CoatColor.rgb * Flash * cover * 0.8 + Flash * cover * 0.15;
 
+// The parts washer (Bench/DIPartsWasher; the person, 3 Dec 2026: "we need to see grime being removed"): the
+// other way round. The overlay is the grime still on it, oily and dark, and the brush's strokes take it off in
+// specks, then whole, where it has been scrubbed; the part's own look under it is drawn clean.
+if (Wash > 0.5)
+{
+    float left = 1.0 - cover;
+    float clot = F.Noise(m * 1.6) * 0.5 + F.Noise(m * 5.0) * 0.5;
+    float dirt = saturate(WashGrime * 1.6) * smoothstep(0.15, 0.55, clot + 0.35) * left;
+    float3 grime = lerp(float3(0.10, 0.08, 0.05), float3(0.22, 0.18, 0.12), F.Noise(m * 9.0));
+    if (Mode < 0.5) return float4(grime, saturate(dirt * 0.95));
+    if (Mode < 1.5) return float4(0, 0, 0, lerp(0.95, 0.45, clot));
+    return float4(0, 0, 0, 0);
+}
 if (Mode < 0.5) return float4(base, shown);
 if (Mode < 1.5) return float4(glow, saturate(r2));
 float metal = lerp(CoatMetal * (1.0 - dry * 0.6), 0.0, ClearLayer);
@@ -388,6 +401,7 @@ def coat_material():
         ("UpInModel", vec("UpInModel", -1800, 2150, (0, 0, 1, 0)), ""), ("Wet", num("Wet", -1800, 2250, 1.0), ""),
         ("Scan", num("Scan", -1800, 2350, 0.0), ""), ("ScanT", num("ScanT", -1800, 2450, 0.0), ""),
         ("Flash", num("Flash", -1800, 2550, 0.0), ""), ("Begun", num("Begun", -1800, 2650, 0.0), ""),
+        ("Wash", num("Wash", -1800, 2750, 0.0), ""), ("WashGrime", num("WashGrime", -1800, 2850, 0.0), ""),
     ]
     outs = []
     for mode in range(3):
@@ -852,9 +866,12 @@ float3 nl0 = normalize(Nl);
 // The work done where it was done (as M_DIVehiclePaint reads it): blasted, primed, painted, 0 .. 1.
 float3 lay = float3(0, 0, 0);
 float wOn = 0.0;
+// (A millimetre grain, so the work comes up in specks with a ragged edge, never as an even wash: build 26.)
+float3 gq = floor(p * 8.0);
+float grn = frac(sin(dot(gq, float3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5;
 if (FineOn > 0.5)
 {
-    lay = FineMask.SampleLevel(FineMaskSampler, UV3, 0).rgb;
+    lay = FineMask.SampleLevel(FineMaskSampler, UV3, 0).rgb + grn * 0.22;
     wOn = 1.0;
 }
 else if (WorkOn > 0.5)
@@ -864,12 +881,12 @@ else if (WorkOn > 0.5)
     float wz0 = floor(wz);
     float4 w = lerp(V.WTap(WorkMask, WorkMaskSampler, WorkDims, WorkAtlas.xy, wv.xy, wz0),
                     V.WTap(WorkMask, WorkMaskSampler, WorkDims, WorkAtlas.xy, wv.xy, wz0 + 1.0), wz - wz0);
-    lay = w.rgb / max(w.a, 0.05);
+    lay = w.rgb / max(w.a, 0.05) + grn * 0.3;
     wOn = step(0.02, w.a);
 }
-float bareHere = smoothstep(0.2, 0.75, lay.r) * wOn;
-float primedHere = smoothstep(0.2, 0.75, lay.g) * wOn;
-float paintedHere = smoothstep(0.2, 0.75, lay.b) * wOn;
+float bareHere = smoothstep(0.3, 0.6, lay.r) * wOn;
+float primedHere = smoothstep(0.3, 0.6, lay.g) * wOn;
+float paintedHere = smoothstep(0.3, 0.6, lay.b) * wOn;
 bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
 primedHere = max(primedHere, Primed * (1.0 - paintedHere));
 // The rules' rust field in her design frame (as M_DIVehiclePaint).
@@ -1069,7 +1086,12 @@ def vehicle_surface_material():
     mel.connect_material_property(mask(m, -400, 1200, rest, True, False, False, False), "", M.MP_OPACITY_MASK)
     mel.connect_material_property(mask(m, -400, 1300, aorest, False, True, False, False), "", M.MP_AMBIENT_OCCLUSION)
     # Then the water, mud and oil's marks over it, as on every truck material.
-    look, metal = wet.apply(look, mask(m, -900, 600, bent, False, False, False, True), wet_nodes.POROUS["Paint"])
+    # Blasted steel at metal 0.4, as M_DIVehiclePaint's (PR #470): fully metal, the library's matte grey steel
+    # took the shed's colours and read as a beige haze in build 26 ("the surface isn't changing at all").
+    bare_metal = custom(m, -1100, 600, "float bare = saturate(Work.x - max(Work.y, Work.z));\nreturn min(Metal, lerp(1.0, 0.4, bare));",
+                        [("Metal", mask(m, -1300, 600, bent, False, False, False, True), ""), ("Work", work4, "")],
+                        out=unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    look, metal = wet.apply(look, bare_metal, wet_nodes.POROUS["Paint"])
     look, metal = oil_nodes.apply(m, -700, 2400, look, metal)
     mel.connect_material_property(mask(m, -400, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
     mel.connect_material_property(mask(m, -400, 100, look, False, False, False, True), "", M.MP_ROUGHNESS)
@@ -1131,7 +1153,7 @@ if (Mode > 0.5) return saturate(at);
 float3 d = pn.xyz - Nozzle.xyz;
 float along = dot(d, Dir.xyz);
 float facing = -dot(normalize(nn), Dir.xyz);
-if (along <= 1.0 || along > 180.0 || facing <= 0.05) return prev;
+if (along <= 1.0 || along > 280.0 || facing <= 0.05) return prev;
 float3 across = d - Dir.xyz * along;
 float sigma = max(0.5, along * Tan);
 float r2 = dot(across, across) / (sigma * sigma);

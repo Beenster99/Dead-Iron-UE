@@ -45,6 +45,10 @@ struct RepairTuning
 	double Fastest = 0.12;       // clicks closer than this are not taps
 	double TakeShare = 0.16;     // a tap takes this share of what is left of the dent
 	double TakeLeast = 0.004;    // and at least this (m)
+	// The hammer on its own takes this share of a tap's work (the person, 2026-12-03: "slow down panel beating
+	// with the hammer in order to make the panel beating kit worth the upgrade"); the kit's dollies multiply it
+	// back up (its boost "dent", x3: a little quicker than the hammer used to be).
+	double HammerAlone = 0.4;
 	double InTime = 1.5;         // an in-time tap takes this many times as much
 	double StreakAdd = 0.15;     // and this much more again for each in-time tap in a row before it
 	int StreakMost = 4;
@@ -103,7 +107,9 @@ struct TapResult
 };
 // A tap of strength Strength at At (the part's own frame, m) on a finish. Never deepens anything,
 // never touches the chips.
-TapResult Tap(DeadIronWorkshop::PartFinish& F, const V3& At, double Strength);
+// Kit: what the tools at hand make of it (Tune().HammerAlone times the panel beating kit's boost; 1 the
+// plain sums).
+TapResult Tap(DeadIronWorkshop::PartFinish& F, const V3& At, double Strength, double Kit = 1.0);
 // The dent nearest At that a tap there meets (-1 none).
 int DentAt(const DeadIronWorkshop::PartFinish& F, const V3& At);
 // What is left in all its dents (m), and how many are still in.

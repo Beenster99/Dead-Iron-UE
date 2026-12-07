@@ -55,7 +55,7 @@ struct Jet
 {
 	V3 Nozzle, Dir;      // Dir unit
 	double Tan = 0.1;    // the cone's half-width over distance
-	double Reach = 180;  // cm: nothing past this
+	double Reach = 280;  // cm: nothing past this (M_WorkBrush's "along > 280.0"; parts go 2.4 m off: 0.11.0)
 	double Rate = 1.0;   // how fast it builds, a share a second at the spot's middle
 };
 

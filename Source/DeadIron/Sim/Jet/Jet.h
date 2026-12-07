@@ -26,7 +26,10 @@ namespace DeadIronJet
 using DeadIronSim::V3;
 
 enum class EJet : uint8_t { Grit, Paint, Oil, Water };
-enum class EBit : uint8_t { Streak, Dust, Mist };
+// Haze: the blaster's cloud (the person, 0.11.0: "there is no dust or air pushing dust (as per the movie)"):
+// fine dust the air blast drives out along the surface from where the grit lands, that billows, hangs and
+// drifts, and is pushed again by the air wherever the stream passes through it.
+enum class EBit : uint8_t { Streak, Dust, Mist, Haze };
 
 struct JetTuning
 {
@@ -45,6 +48,10 @@ struct JetTuning
 	int MaxStreaks = 0, MaxPuffs = 0;
 	double Gravity = 49;      // cm/s^2 on a streak in flight (grit and paint: barely, they're fast)
 	double TrailMist = 0;     // water: mist puffs shed along the stream, per streak per second
+	// Grit's haze (EBit::Haze): a hit's chance of a cloud, blown out along the surface at HazeSpeed, its size
+	// at birth and growth, how long it hangs; and the air in the stream pushing dust and haze it passes (cm/s^2).
+	double HazeChance = 0, HazeSpeed = 0, HazeSize = 0, HazeGrow = 0, HazeLife = 0, HazeDrag = 1.0;
+	double AirPush = 0;
 	static JetTuning Grit();
 	static JetTuning Paint();
 	static JetTuning Oil();

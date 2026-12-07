@@ -28,14 +28,13 @@ On sale now (stage C0), with what each does in the game:
 | Workbench | £250 | | The bench to lay things on (the charger and tool board go on it); a booster pack always to hand by it |
 | Tool board | £120 | Workbench | The pegboard of hand tools over the bench: bolts turn twice as fast within 15 m (`boost` "bolt") |
 | Battery charger | £200 | Workbench | A charger on the bench and a charged pair by it; its clamps and switch charge a flat pair (Docs/Fix.md) |
-| Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
+| Heavy lift trolley jack | £300 | | `jackTonnes` 20 within 18 m (the hand jack is 4 t: Sim/Vehicle/JackPlaces JackLoadTonnes, HandJackTonnes) |
 | Axle stands and engine stand | £150 | | All four axle stands and the engine stand (none stand in a new shed): a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
 | Creepers | £60 | | Two mechanic's creepers (`creeper`, Tools/upgrades/blender_kit_models.py), tagged in `layout_upgrades.json`: carried as shed equipment (`Data/Gear/gear.json`) and lain on (`Lie/DICreeper`, Docs/Lie.md). Like the press and the lights, it has no tap, boost or use: it works in its own area |
-| Bench press | £350 | | The body press (tag `DIBodyPress`); hidden, `UDIRepairSubsystem::IsPress` refuses it |
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The small generator (our own model, `small_generator`; the Poly Haven scan before it was a static part): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md). The welder's arc trips it |
 | Field generator | £900 | | An ex-army 6 kW set (`field_generator`): carries the welder and the lights out on a job (Docs/Weld.md) |
-| Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
+| Compressor and air line | £600 | | Bench/ADIAirCompressor: 3-pin plug (DIWorkPower), red switch, tank 0..8 bar (Sim/Bench/Air). With 4 bar or more the `air` boosts work: tyre pump x4 within 18 m |
 | Shelving grade 1 | £160 | | The west and back racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"); `holds`. No kit is laid by them any more (the person, 2026-12-03: straps and ropes are their own upgrade) |
 | Shelving grade 2 | £220 | Shelving grade 1 | The two narrow racks by the fault board and two along the east wall, `holds` |
 | Shelving grade 3 | £400 | Shelving grade 2 | The pallet racking by the front (`parts_racking`), three decks deep, `holds`. An old save's `parts_racking` loads as this (`Renamed`) |
@@ -49,9 +48,9 @@ On sale now (stage C0), with what each does in the game:
 | Timber stack | £100 | | Planks and blocks; a plank always to hand on the stack |
 | Workshop radio | £180 | | The `shed_radio` on the west wall plays SomaFM's internet stations (`Upgrades/ADIShedRadio`, ported from Torque Shed: `Sim/Radio/RadioStream` with minimp3, each machine streaming it). `use` "radio": Work switches it on (reading the forecast) or off, Interact the next station; on/off and the station replicate on `ADIUpgradeState`. Its volume: Settings, Sound, Radio. An old save's `weather_glass` loads as this |
 | Panel beating kit | £250 | Tool board | Hammers and dollies on a board by the bench (`panel_kit`): every body hammer tap within 15 m takes twice as much (`boost` "dent", `Repair/DIRepairHands::ServerTap`) |
-| Impact wrench | £450 | Compressor | An air gun on a hose reel over the compressor (`impact_reel`): bolts turn four times as fast within 18 m (`boost` "bolt"; the best owned boost wins) |
+| Impact wrench | £450 | Compressor | An air gun on a hose reel over the compressor (`impact_reel`): its hose in one of the compressor's couplers and air in the tank, bolts come undone four times as fast within 12 m (`boost` "boltOut", `air`) |
 | Welder | £700 | Workbench | The welding cart (the shed's own, tagged), a machine of its own: plugged in, it welds steel plates over rust holes (`Weld/ADIWelder`, Docs/Weld.md). Carried out on a truck |
-| Parts washer | £350 | Workbench | A solvent tub on a drum (`parts_washer`): `use` "wash" takes the grime off every loose part within 2.5 m (the parts book's trade reads grime) |
+| Parts washer | £350 | Workbench | Bench/ADIPartsWasher: a part laid in its tray, its pump on, scrubbed with the brush (FDISprayJob wash mode, M_SprayCoat `Wash`): the grime comes off where scrubbed, all of it at 80 % (the parts book's trade reads grime) |
 | Fourth wall and doors | £1500 | | Clad piers and a header across the open front and two working roller doors meeting on the barn's own front column (`fourth_wall`, a barn-frame model; the doors are `Upgrades/DIRollerDoor`, Docs/RollerDoors.md): bare steel within 15 m flash-rusts four times slower (`boost` "dry", `Workshop/DITeardownComponent`'s weathering wait) |
 | Lean-to | £2500 | | A tall timber lean-to on posts against the east wall (`lean_to`), 9 m long and 5.4 m out, its beam at 3.6 m to walk and drive under (complex collision): `boost` "dry" x4 within 4.5 m |
 | Hardstanding | £1800 | | Concrete across the shed's whole frontage, 24.4 x 4 m, its top 2 cm over the levelled yard with bevelled front and ends (`make_layout.py` checks the item's `flush`: top within 2.5 cm, spans the frontage). 0.11.0's 6 mm slab was drawn over by the ground ("nothing happened"): now the host also levels the dig's ruts under it when it's laid (`FirmGround`), and `upgrade_test` checks a look down at its middle meets the slab. `firm`: no softness under it |

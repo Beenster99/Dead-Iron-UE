@@ -25,4 +25,13 @@ struct JackPlace
 };
 
 std::vector<JackPlace> JackPlaces(const VehicleSpec& S, const TruckKit& K);
+
+// What a jack has to lift at a place (the person, 2026-12-03: "remove the speed of jacking (as an upgrade)
+// but have it based on a weight capacity"): her weight shared over her wheels, the share on the wheels the
+// place lifts clear (one wheel at an axle end, both at an axle's middle, a whole side at a sill). Tonnes.
+double JackLoadTonnes(double MassKg, unsigned Lifts, int Wheels);
+// The jacks: the kit's hand trolley jack takes HandJackTonnes at a place; the shed's heavy lift trolley jack
+// (the "trolley_jack" upgrade, its boost "jackTonnes") its own rating near it.
+constexpr double HandJackTonnes = 4.0;
+inline bool JackTakes(double RatedTonnes, double LoadTonnes) { return LoadTonnes <= RatedTonnes + 1e-6; }
 } // namespace DeadIronSim

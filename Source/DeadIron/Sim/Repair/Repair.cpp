@@ -112,7 +112,7 @@ double DentLeft(const PartFinish& F)
 	return Sum;
 }
 
-TapResult Tap(PartFinish& F, const V3& At, double Strength)
+TapResult Tap(PartFinish& F, const V3& At, double Strength, double Kit)
 {
 	const RepairTuning& T = Tune();
 	TapResult R;
@@ -127,7 +127,7 @@ TapResult Tap(PartFinish& F, const V3& At, double Strength)
 	R.Dent = i;
 	R.Tone = ToneOf(D.Depth);
 	// (Never more than what is left: it comes out to flat and no further.)
-	const double Take = std::min(std::max(0.0, D.Depth), (T.TakeShare * D.Depth + T.TakeLeast) * std::min(3.0, Strength));
+	const double Take = std::min(std::max(0.0, D.Depth), (T.TakeShare * D.Depth + T.TakeLeast) * std::min(3.0, Strength) * std::max(0.0, Kit));
 	D.Depth -= Take;
 	R.Took = Take;
 	if (D.Depth < T.Done)

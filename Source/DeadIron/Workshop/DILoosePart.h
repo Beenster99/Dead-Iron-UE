@@ -79,6 +79,8 @@ public:
 	// On a truck's or trailer's load floor (Cargo/DICargoComponent), or null.
 	AActor* StowedOn() const { return OnLoad; }
 	const FDIPartFinish& Finish() const { return PartFinish; }
+	// Every machine: its look drawn again from its finish and work map (after a local overlay changed it).
+	void RedrawLook() { OnRep_Finish(); }
 	UStaticMeshComponent* MeshComponent() const { return Mesh; }
 	FString Label() const;
 

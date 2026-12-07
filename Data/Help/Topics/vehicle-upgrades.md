@@ -245,7 +245,7 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
 - **Workshop fit-out** (box trailer): a bench and vice, shelving, a **generator** and a **field press**.
   Park the trailer wherever the job is and open her doors. Carry a bent part that's off a truck (up to
   45 kg) in and left click the press to lay it in, then left click the press to pump its handle until
-  the part is straight, the same as the shed's bench press ([[dent-and-bend-repair]]). The generator
+  the part is straight ([[dent-and-bend-repair]]). The generator
   comes with an empty tank (its oil is in): fill it with petrol, left click it to start it, and plug work
   lights into it just like the shed's generator.
 - **Tea stove** (Wayfarer): a small stove in her load space. At night, with everyone gathered at it,

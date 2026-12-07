@@ -146,7 +146,15 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 			Puffs->SetCustomDataValue(NP, 0, Dust.R, false);
 			Puffs->SetCustomDataValue(NP, 1, Dust.G, false);
 			Puffs->SetCustomDataValue(NP, 2, Dust.B, false);
-			Puffs->SetCustomDataValue(NP, 3, Alpha * (bGrit ? 0.45f : bWater ? 0.2f : bOil ? 0.25f : 0.35f), false);
+			// (The blaster's haze: a thin brown-grey cloud, the rust it took off in it; Sim/Jet EBit::Haze.)
+			const bool bHaze = B.Kind == DeadIronJet::EBit::Haze;
+			if (bHaze)
+			{
+				Puffs->SetCustomDataValue(NP, 0, Dust.R * 0.85f, false);
+				Puffs->SetCustomDataValue(NP, 1, Dust.G * 0.8f, false);
+				Puffs->SetCustomDataValue(NP, 2, Dust.B * 0.75f, false);
+			}
+			Puffs->SetCustomDataValue(NP, 3, Alpha * (bHaze ? 0.16f : bGrit ? 0.45f : bWater ? 0.2f : bOil ? 0.25f : 0.35f), false);
 			++NP;
 		}
 	}

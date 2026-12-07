@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Charger/DIBatteryCharger.h"
+#include "Bench/DIAirCompressor.h"
 #include "Game/DICharacter.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
@@ -126,6 +127,13 @@ void UDIWorkLightSubsystem::Tick(float)
 			UDIChargerHands* Ch = NewObject<UDIChargerHands>(P, TEXT("ChargerHands"));
 			P->AddInstanceComponent(Ch);
 			Ch->RegisterComponent();
+		}
+		// (And the compressor's: its plug, switch and the impact wrench's hose, Bench/.)
+		if (!P->FindComponentByClass<UDIBenchHands>())
+		{
+			UDIBenchHands* Bh = NewObject<UDIBenchHands>(P, TEXT("BenchHands"));
+			P->AddInstanceComponent(Bh);
+			Bh->RegisterComponent();
 		}
 		if (P->FindComponentByClass<UDIWorkLightHands>()) continue;
 		UDIWorkLightHands* H = NewObject<UDIWorkLightHands>(P, TEXT("WorkLightHands"));

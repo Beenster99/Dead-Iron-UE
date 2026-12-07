@@ -8,6 +8,7 @@
 #include "TextureResource.h"
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DIWorkMaps.h"
+#include "Workshop/DIWorkPaint.h"
 
 namespace DISprayJobDetail
 {
@@ -98,9 +99,10 @@ FCoatLook CoatLookOf(const Job& J)
 		Wet.Finish = J.Finish.empty() ? std::string("gloss") : J.Finish;
 		Wet.PaintQ = 1;
 		const Look K = LookOf(Wet, Factory());
-		L.Colour = Lin(K.Colour);
+		// (sRGB palette into linear, as the part's own paint: DIWorkMaps PaintColor.)
+		L.Colour = FLinearColor::FromSRGBColor(Lin(K.Colour).ToFColor(false));
 		L.Rough = float(K.Roughness);
-		L.Metal = float(K.Metallic);
+		L.Metal = Wet.Finish == "metallic" ? 0.35f : float(K.Metallic);
 		break;
 	}
 	}
@@ -214,6 +216,18 @@ bool FDISprayJob::Begin(UWorld* World, UStaticMeshComponent* C, FName InKind, FN
 	return true;
 }
 
+void FDISprayJob::SetWash(float Grime)
+{
+	bWash = true;
+	WashGrime = FMath::Clamp(Grime, 0.f, 1.f);
+	// (Its own look drawn clean under the grime the overlay draws.)
+	if (UStaticMeshComponent* C = Shown.Get())
+		for (int32 I = 0; I < C->GetNumMaterials(); ++I)
+			if (UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(C->GetMaterial(I)))
+				if (D != Mid.Get()) D->SetScalarParameterValue(TEXT("Grime"), 0.f);
+	ApplyParams();
+}
+
 void FDISprayJob::End()
 {
 	if (UStaticMeshComponent* C = Shown.Get())
@@ -223,6 +237,7 @@ void FDISprayJob::End()
 	TexA.Reset();
 	TexB.Reset();
 	bLive = false;
+	bWash = false;
 	bHit = false;
 }
 
@@ -328,4 +343,13 @@ void FDISprayJob::ApplyParams()
 	M->SetScalarParameterValue(TEXT("ScanT"), 0.f);
 	M->SetScalarParameterValue(TEXT("Flash"), 0.f);
 	M->SetScalarParameterValue(TEXT("Begun"), bBegun ? 1.f : 0.f);
+	// Blasting a part whose fine mask is showing: the mask is the surface coming up, a millimetre at a time,
+	// and the coarse coat over it only a pale haze across the panel (build 26's rebuilt wing: "the surface
+	// isn't changing at all"). The coat stays for primer and paint (wet film, runs) and for a part with no mask.
+	M->SetScalarParameterValue(TEXT("Wash"), bWash ? 1.f : 0.f);
+	M->SetScalarParameterValue(TEXT("WashGrime"), WashGrime);
+	const UDIWorkPaintSubsystem* Fine = UDIWorkPaintSubsystem::Get(C);
+	const bool bHide = !bWash && JobAsked.Act == EAct::Blast && Fine && Fine->HasMask(C) && !Fine->IsBroken(C);
+	UMaterialInterface* Want = bHide ? nullptr : static_cast<UMaterialInterface*>(M);
+	if (C->GetOverlayMaterial() != Want && (C->GetOverlayMaterial() == M || C->GetOverlayMaterial() == nullptr)) C->SetOverlayMaterial(Want);
 }

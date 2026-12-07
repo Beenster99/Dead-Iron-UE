@@ -23,10 +23,26 @@ struct FDISurface
     float H(float4 armh, float lo, float hi) { return lo + armh.w * (hi - lo); }
     // Metal flake: tiny flakes in the coat, about a third of a millimetre each, some catching the light.
     // (Game only: the previews draw the library's own paint, so compose.py has no twin of this.)
+    // Metal flake paint: a pigment under a clear coat with bright metal flakes in it, about a millimetre
+    // each (UV0 is in metres), one in seven catching the light. Build 26's purple flake was the whole coat
+    // at metal 0.8: the sky's own colour off it, flat pink, no sparkle. Now the coat is mostly pigment
+    // (metal 0.3, a deeper colour) and only the flakes are metal, glossier.
+    float FlakeCell(float2 uv)
+    {
+        return frac(sin(dot(floor(uv * 900.0), float2(12.9898, 78.233))) * 43758.5453);
+    }
     float Flake(float2 uv, float amt)
     {
-        float s = frac(sin(dot(floor(uv * 3000.0), float2(12.9898, 78.233))) * 43758.5453);
-        return 1.0 + (s - 0.5) * 0.5 * amt + step(0.9, s) * 0.6 * amt;
+        float s = FlakeCell(uv);
+        return 1.0 + ((s - 0.5) * 0.3 - 0.25 + step(0.86, s) * 1.1) * amt;
+    }
+    float FlakeMetal(float2 uv, float metal, float amt)
+    {
+        return lerp(metal, lerp(0.3, 1.0, step(0.86, FlakeCell(uv))), amt);
+    }
+    float FlakeRough(float2 uv, float rough, float amt)
+    {
+        return lerp(rough, lerp(0.22, 0.1, step(0.86, FlakeCell(uv))), amt);
     }
 
     float4 Run(float3 SBc, float4 SBa, float3 SBn, float3 SPc, float4 SPa, float3 SPn,
@@ -101,7 +117,7 @@ struct FDISurface
         // A part the workshop has painted all over wears its finish (matte, gloss, metal flake), not the
         // library's enamel.
         float kf = keep * Fin.w;
-        col = lerp(col, col * Flake(UV, Fin.z), kf); rough = lerp(rough, Fin.x, kf); metal = lerp(metal, Fin.y, kf);
+        col = lerp(col, col * Flake(UV, Fin.z), kf); rough = lerp(rough, FlakeRough(UV, Fin.x, Fin.z), kf); metal = lerp(metal, FlakeMetal(UV, Fin.y, Fin.z), kf);
         h = h + keep * (ph + PAINT_MM + under * 0.04 + bl * (0.35 + 0.2 * blis));
         n = lerp(n, lerp(PGn, PON, oldness), keep);
         col = lerp(col, RHc, burst * 0.85); rough = lerp(rough, RHa.y, burst);
@@ -124,7 +140,7 @@ struct FDISurface
         // (The paint laid here in its own colour and finish; paint over bare steel is no longer metal.)
         float3 wp = lerp(Paint, WPaint, WFin.w) * PGc;
         wp = lerp(wp, wp * Flake(UV, WFin.z), WFin.w);
-        wc = lerp(wc, wp, Q); wr = lerp(wr, lerp(PGa.y, WFin.x, WFin.w), Q); wm = lerp(wm, WFin.y * WFin.w, Q);
+        wc = lerp(wc, wp, Q); wr = lerp(wr, lerp(PGa.y, FlakeRough(UV, WFin.x, WFin.z), WFin.w), Q); wm = lerp(wm, FlakeMetal(UV, WFin.y, WFin.z) * WFin.w, Q);
         wh = lerp(wh, wh * 0.85 + pg_h + PAINT_MM, Q); wn = lerp(wn, PGn, Q * 0.8);
         float B = saturate(max(Work.x, max(P, Q)));
         g = g * (1.0 - B);

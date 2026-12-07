@@ -110,7 +110,7 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIJetAim), false);
 			Q.AddIgnoredActor(*It);
 			FHitResult Hit;
-			if (W->LineTraceSingleByChannel(Hit, Nozzle, Nozzle + Dir * 220.0, ECC_Visibility, Q))
+			if (W->LineTraceSingleByChannel(Hit, Nozzle, Nozzle + Dir * 300.0, ECC_Visibility, Q))
 			{
 				A.bHit = true;
 				A.At = Hit.ImpactPoint;

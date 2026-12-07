@@ -282,6 +282,31 @@ FString UDITeardownComponent::JackPlaceName(int32 Place) const
 	return Place >= 0 && Place < int32(P.size()) ? FString(UTF8_TO_TCHAR(P[size_t(Place)].Name.c_str())) : FString();
 }
 
+float UDITeardownComponent::JackLoadTonnes(int32 Place) const
+{
+	const ADITruck* T = Truck();
+	const auto& P = JackPlaces();
+	if (!T || !T->Sim() || Place < 0 || Place >= int32(P.size())) return 0.f;
+	return float(DeadIronSim::JackLoadTonnes(T->Sim()->Spec().Mass, P[size_t(Place)].Lifts, int32(T->Sim()->Kit().Mounts.size())));
+}
+
+float UDITeardownComponent::JackRatedHere() const
+{
+	// (The heavy lift trolley jack's boost is its rating, 20 t, within its reach; 1 with none: the hand jack's.)
+	const AActor* O = GetOwner();
+	const float Heavy = UDIUpgradeSubsystem::Boost(this, TEXT("jackTonnes"), O ? O->GetActorLocation() : FVector::ZeroVector);
+	return FMath::Max(float(DeadIronSim::HandJackTonnes), Heavy);
+}
+
+FString UDITeardownComponent::JackTooHeavy(int32 Place) const
+{
+	const float Load = JackLoadTonnes(Place), Rated = JackRatedHere();
+	if (DeadIronSim::JackTakes(Rated, Load)) return FString();
+	if (Rated <= float(DeadIronSim::HandJackTonnes) + 0.01f)
+		return FString::Printf(TEXT("Too heavy for the hand jack here: %.1f t on this point, it lifts %.0f t. Jack an axle end, or use the heavy lift trolley jack in the shed (the order book's Upgrades page)"), Load, Rated);
+	return FString::Printf(TEXT("Too heavy even for the heavy lift jack: %.1f t on this point, it lifts %.0f t. Jack an axle end"), Load, Rated);
+}
+
 bool UDITeardownComponent::JackPlaceAt(int32 Place, FVector& OutAt, FVector& OutAlong) const
 {
 	const ADITruck* T = Truck();
@@ -904,6 +929,8 @@ FString UDITeardownComponent::HostJack(int32 Wheel, bool bOn)
 	if (bOn)
 	{
 		if (HasJack(Wheel)) return TEXT("There's a jack under it already");
+		// (Each jack has its rating: the person, 2026-12-03, "based on a weight capacity".)
+		if (const FString Heavy = JackTooHeavy(Wheel); !Heavy.IsEmpty()) return Heavy;
 		// Held up at two places at once, or four with the shed's extra axle stands near (Upgrades/,
 		// Docs/Upgrades.md: the "stands" boost).
 		const int32 Most = StandsHere();
@@ -946,6 +973,8 @@ void UDITeardownComponent::HostPumpJack(int32 Wheel, float Rate, float Dt)
 	for (FDIJackAt& A : Jacks)
 		if (A.Wheel == Wheel)
 		{
+			// (Too heavy for the jacks here now, say the heavy one taken out of reach: it comes down, never up.)
+			if (Rate > 0 && !JackTooHeavy(Wheel).IsEmpty()) continue;
 			const double Speed = Rate > 0 ? J.Lift : J.Lower;
 			A.Lift = float(FMath::Clamp(A.Lift + Rate * Speed * Dt, 0.0, J.Most));
 		}

@@ -559,7 +559,7 @@
   },
   "prop:parts_washer": {
    "name": "Parts washer",
-   "about": "A tub of solvent on a drum: wash the dirt off parts laid by it"
+   "about": "Lay a part in its tray, turn its pump on and scrub the grime off"
   },
   "prop:door_boards": {
    "name": "Boarded doorway",
@@ -608,6 +608,10 @@
   "prop:workbench_drawers": {
    "name": "Workbench",
    "about": "Lay parts and tools out on its top"
+  },
+  "prop:tyre_changer": {
+   "name": "Truck tyre changer",
+   "about": "Takes the old tyre off a truck's wheel and a new one on"
   },
   "prop:petrol_bund": {
    "name": "Petrol bund",

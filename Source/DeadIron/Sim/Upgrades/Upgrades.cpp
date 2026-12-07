@@ -70,6 +70,7 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 			Up.BoostWhat = B->Str("what");
 			Up.BoostX = B->Num("x", 1.0);
 			Up.BoostReach = B->Num("reach", 0.0);
+			Up.bBoostAir = B->Bool("air", false);
 		}
 		if (const DeadIronSim::Json* L = E.Get("light"))
 		{
@@ -213,7 +214,7 @@ std::vector<FOwned::FBoost> FOwned::Boosts(const FCatalogue& C, const std::strin
 	for (const std::string& Id : Set)
 	{
 		const FUpgrade* U = C.Find(Id);
-		if (U && U->BoostWhat == What && U->BoostX > 1.0) Out.push_back({U->BoostX, U->BoostReach, U->Id});
+		if (U && U->BoostWhat == What && U->BoostX > 1.0) Out.push_back({U->BoostX, U->BoostReach, U->Id, U->bBoostAir});
 	}
 	std::stable_sort(Out.begin(), Out.end(), [](const FBoost& A, const FBoost& B) { return A.X > B.X; });
 	return Out;
