@@ -13,6 +13,7 @@ Writes Data/VehiclesRebuild/wayfarer/parts/<partId>.glb (origin at the part's pi
 z forward, one material per surface tag named as the tag). The shared helpers are kit_vehicle.py's.
 """
 import math
+import json
 import os
 import sys
 
@@ -1178,7 +1179,44 @@ def build_upgrades():
         xs = sorted((sgn * 0.42, sgn * hi[0]))
         ku.rock_slider(P, (xs[0], lo[1], lo[2]), (xs[1], hi[1], hi[2]), sgn * 0.42)
     out.append(P)
+    # Winch bar: the towing A-frame lying on the load floor (Dead Iron's sat 90 cm under it, below the ground):
+    # two box-tube legs from the towing eye to the two pins, a cross tube, and its safety chain coiled beside it.
+    P = T.part("upg_winchBar")
+    lo, hi = old_box("upg_winchBar")
+    y0, ze, zp = FLOOR, lo[2] + 0.07, hi[2] - 0.03
+    for sgn in (1, -1):
+        P.beam((sgn * 0.05, y0 + 0.025, ze), (sgn * 0.50, y0 + 0.025, zp - 0.02), 0.05, 0.05, "paint_frame", up=(0, 1, 0))
+        P.box((sgn * 0.53 - 0.03, y0, zp - 0.03), (sgn * 0.53 + 0.03, y0 + 0.07, zp + 0.03), "raw_steel", 0.003)
+        P.cyl((sgn * 0.53, y0 + 0.07, zp), (0, 1, 0), 0.012, 0.03, "raw_steel", n=16, centred=False)
+    P.box((-0.09, y0, ze - 0.03), (0.09, y0 + 0.05, ze + 0.04), "paint_frame", 0.003)
+    P.tube((0.0, y0 + 0.02, ze - 0.065), (0, 1, 0), 0.045, 0.022, 0.03, "raw_steel", n=32)
+    zx = (ze + zp) / 2 + 0.1
+    P.box((-0.34, y0 + 0.005, zx - 0.02), (0.34, y0 + 0.045, zx + 0.02), "paint_frame", 0.003)
+    ku.hank(P, (0.47, y0 + 0.018, lo[2] + 0.35), (0, 1, 0), 0.07, 0.012, loops=3, tag="raw_steel", tie="raw_steel")
+    out.append(P)
     return out
+
+
+# Small pieces that stood a little off the truck (Tools/vehicles/rebuild/find_brackets.py wayfarer ...): each
+# gets a spacer or a stay to what is nearest, (on the piece, on the truck).
+BRACKETS = json.load(open(os.path.join(HERE, "wayfarer_brackets.json")))
+
+
+def stays(P):
+    old = [x["tag"] for x in T.parts[P.id]["surfaces"]]
+    tag = next((t for t in ("paint_frame", "black_metal", "raw_steel", "paint") if t in old), old[0])
+    for a, b in BRACKETS.get(P.id, []):
+        a, b = Vector(a), Vector(b)
+        L = (b - a).length
+        if L < 1e-4:
+            continue
+        u = (b - a) / L
+        if L < 0.035:
+            P.cyl((a + b) / 2, u, 0.008, L + 0.008, tag, n=12)
+            continue
+        P.cyl((a + b) / 2, u, 0.009, L + 0.008, tag, n=12)
+        for (q, d) in ((a, u), (b, -u)):
+            P.cyl(q - d * 0.003, d, 0.02, 0.008, tag, n=6, centred=False)
 
 
 def main():
@@ -1211,10 +1249,15 @@ def main():
     seats = T.part("fixed")
     build_seats(seats)
     detail_fixed(seats)
+    stays(seats)
     so = seats.build()
     so.location = (0, 0, 0)
     objs["fixed"] = kv.join([carry_fixed(), so])
-    objs["fixtures"] = carry_fixtures()
+    fs = T.part("fixtures")
+    stays(fs)
+    fo = fs.build()
+    fo.location = (0, 0, 0)
+    objs["fixtures"] = kv.join([carry_fixtures(), fo])
     # Every other part (the mechanical parts and the add-ons not modelled anew): the old mesh refined, its
     # round pieces turned truly round and its plates chamfered (kit_refine.py). Nothing moves.
     tally = {}
@@ -1225,6 +1268,7 @@ def main():
             continue        # stands on or under the roof, or on the seat: wayfarer_roof.py moves it
         P = T.part(pid)
         kf.refine(P, os.path.join(T.old_dir, p["file"]), tally)
+        stays(P)
         if P.pieces:
             objs[pid] = P.build()
     if tally:

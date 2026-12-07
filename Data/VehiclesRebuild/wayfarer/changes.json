@@ -426,6 +426,14 @@
    "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, bolted to the rear cross-beam."
   },
   {
+   "part": "upg_winchBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, lying on the load floor (Dead Iron's sat 90 cm under it, below the ground)."
+  },
+  {
    "part": "engine",
    "fields": [
     "bounds",
@@ -1378,14 +1386,6 @@
    "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
   },
   {
-   "part": "upg_winchBar",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
    "part": "upg_teaStove",
    "fields": [
     "bounds",
@@ -1434,44 +1434,5 @@
    "why": "The person, 2 Dec 17:49: \"a more noticeable difference in materials\" (chrome edges, rubber round windows, trim lights): a rebuilt part may carry lamp_red where the real part has it."
   }
  ],
- "floating": [
-  {
-   "parts": [
-    "damper0",
-    "damper1",
-    "reliefValve"
-   ],
-   "why": "Running gear and engine pieces. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
-  },
-  {
-   "parts": [
-    "engine"
-   ],
-   "why": "Pieces of the engine that stood up into Dead Iron's 9 cm bonnet slab (the rebuilt bonnet is a sheet, so it shows they were never fixed to the block below), and its front pad. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
-  },
-  {
-   "parts": [
-    "fixed"
-   ],
-   "why": "The front of the old chassis (the dumb irons and a towing jaw). Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
-  },
-  {
-   "parts": [
-    "fixtures",
-    "fixed"
-   ],
-   "why": "Dash switches, the accelerator pedal and the rear grab handles carried over from Dead Iron's fixtures. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
-  },
-  {
-   "parts": [
-    "upg_brakeServo",
-    "upg_breathers",
-    "upg_turboKit",
-    "upg_coldStart",
-    "upg_waterTrap",
-    "upg_winchBar"
-   ],
-   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
-  }
- ]
+ "floating": []
 }

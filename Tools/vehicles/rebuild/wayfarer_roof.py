@@ -93,20 +93,11 @@ BLENDER_UPGRADES = {
     "upg_oilCooler": "on legs bolted to the bumper's top", "upg_bullbar": "on plates bolted to the bumper's face",
     "upg_wirelessSet": "on rubber feet on the roof, the aerial on its top", "upg_airHorns": "on a foot plate bolted to the roof",
     "upg_jerryRack": "bolted to the rear cross-beam", "upg_towPack": "bolted to the rear cross-beam",
+    "upg_winchBar": "lying on the load floor (Dead Iron's sat 90 cm under it, below the ground)",
     "upg_sumpGuard": "hung on straps bolted under the chassis rails", "upg_rockSliders": "on outriggers bolted to the chassis rails",
 }
 
-LATER = ("Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). "
-         "Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md.")
-FLOATING = [
-    {"parts": ["damper0", "damper1", "reliefValve"], "why": "Running gear and engine pieces. " + LATER},
-    {"parts": ["engine"], "why": "Pieces of the engine that stood up into Dead Iron's 9 cm bonnet slab (the rebuilt bonnet is a sheet, so it shows they were never "
-     "fixed to the block below), and its front pad. " + LATER},
-    {"parts": ["fixed"], "why": "The front of the old chassis (the dumb irons and a towing jaw). " + LATER},
-    {"parts": ["fixtures", "fixed"], "why": "Dash switches, the accelerator pedal and the rear grab handles carried over from Dead Iron's fixtures. " + LATER},
-    {"parts": ["upg_brakeServo", "upg_breathers", "upg_turboKit", "upg_coldStart", "upg_waterTrap", "upg_winchBar"],
-     "why": "Upgrades with no bracket to the truck. " + LATER},
-]
+FLOATING = []                 # nothing on the Wayfarer hangs in the air
 
 
 def make():
