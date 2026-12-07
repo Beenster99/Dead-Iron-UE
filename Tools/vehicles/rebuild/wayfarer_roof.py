@@ -78,18 +78,34 @@ EXTRA_TAGS = ("chrome", "rubber", "black_metal", "raw_steel", "lamp_amber", "lam
 ADD = [{"part": "*", "tag": t, "why": "The person, 2 Dec 17:49: \"a more noticeable difference in materials\" (chrome edges, rubber round windows, "
         "trim lights): a rebuilt part may carry %s where the real part has it." % t} for t in EXTRA_TAGS]
 
+# Upgrades rebuilt in Blender with the shared kit (blender/wayfarer.py build_upgrades, kit_upgrades.py): made
+# there, standing on what they bolt to, not moved here.
+DETAIL_WORDS = ("The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable "
+                "difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar "
+                "for strapping onto, winch with rolled up cable, chrome edges, headlight lenses).")
+BLENDER_UPGRADES = {
+    "upg_roofRack": "clamped to the two middle roof hoops",
+    "upg_roofLampBar": "clamped to the front roof hoop",
+    "upg_winchElectric": "on a plate bolted to the bumper", "upg_winchUprated": "on a plate bolted to the bumper",
+    "upg_cableLong": "a hank on a peg plate bolted to the bumper's face", "upg_ropeSynthetic": "a hank on a peg plate bolted to the bumper's face",
+    "upg_spotLamps": "on bracket plates bolted to the bumper's top", "upg_floodLamps": "on bracket plates bolted to the bumper's top",
+    "upg_workLamps": "on stalks bolted to the rear cross-beam", "upg_rearWinch": "on a plate bolted to the chassis's rear crossmember",
+    "upg_oilCooler": "on legs bolted to the bumper's top", "upg_bullbar": "on plates bolted to the bumper's face",
+    "upg_wirelessSet": "on rubber feet on the roof, the aerial on its top", "upg_airHorns": "on a foot plate bolted to the roof",
+    "upg_jerryRack": "bolted to the rear cross-beam", "upg_towPack": "bolted to the rear cross-beam",
+    "upg_sumpGuard": "hung on straps bolted under the chassis rails", "upg_rockSliders": "on outriggers bolted to the chassis rails",
+}
+
 LATER = ("Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). "
          "Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md.")
 FLOATING = [
     {"parts": ["damper0", "damper1", "reliefValve"], "why": "Running gear and engine pieces. " + LATER},
     {"parts": ["engine"], "why": "Pieces of the engine that stood up into Dead Iron's 9 cm bonnet slab (the rebuilt bonnet is a sheet, so it shows they were never "
      "fixed to the block below), and its front pad. " + LATER},
-    {"parts": ["fixed", "upg_winchElectric", "upg_winchUprated", "upg_cableLong", "upg_ropeSynthetic", "upg_bullbar"],
-     "why": "The front of the old chassis (the dumb irons and a towing jaw) with the winches and bullbar on it. " + LATER},
+    {"parts": ["fixed"], "why": "The front of the old chassis (the dumb irons and a towing jaw). " + LATER},
     {"parts": ["fixtures", "fixed"], "why": "Dash switches, the accelerator pedal and the rear grab handles carried over from Dead Iron's fixtures. " + LATER},
-    {"parts": ["upg_wirelessSet", "upg_airHorns", "upg_roofRack", "upg_sumpGuard", "upg_brakeServo", "upg_oilCooler", "upg_jerryRack", "upg_breathers",
-               "upg_rockSliders", "upg_towPack", "upg_turboKit", "upg_workLamps", "upg_coldStart", "upg_waterTrap", "upg_winchBar"],
-     "why": "Upgrades with no bracket to the truck (the roof ones brought down with the roof as they were). " + LATER},
+    {"parts": ["upg_brakeServo", "upg_breathers", "upg_turboKit", "upg_coldStart", "upg_waterTrap", "upg_winchBar"],
+     "why": "Upgrades with no bracket to the truck. " + LATER},
 ]
 
 
@@ -104,6 +120,9 @@ def make():
         if not pid.startswith("upg_"):
             continue
         path = os.path.join(OLD, p["file"])
+        if pid in BLENDER_UPGRADES:
+            allow.append({"part": pid, "fields": ["bounds", "outline"], "why": DETAIL_WORDS + " Rebuilt with the shared kit, %s." % BLENDER_UPGRADES[pid]})
+            continue
         if pid == "upg_compressor":
             # It stood on Dead Iron's passenger seat block (top 1.0); the rebuilt seat's cushion is at 0.95.
             down = round(lo - CUSHION_TOP, 4)
@@ -118,6 +137,16 @@ def make():
             cab_down = max(cab_down, down)
             out["parts/%s.glb" % pid] = move_mesh(path, p["pivot"][1], down)
             allow.append({"part": pid, "fields": ["bounds", "outline"], "why": ROOF_WORDS + " It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (%.1f cm lower)." % (down * 100)})
+    # Parts carried over with their old mesh refined (blender/kit_refine.py): round pieces turned truly round,
+    # plates chamfered. Their boxes and outlines move by millimetres.
+    named = {e["part"] for e in allow}
+    for p in v["parts"]:
+        f = p.get("file")
+        new = os.path.join(NEW, f) if f else None
+        if f and p["id"] not in named and "parts/%s.glb" % p["id"] not in out and os.path.exists(new) \
+                and open(new, "rb").read() != open(os.path.join(OLD, f), "rb").read():
+            allow.append({"part": p["id"], "fields": ["bounds", "outline"],
+                          "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."})
     pts = json.load(open(os.path.join(OLD, "points.json")))
     for q in pts["points"]:
         if q["type"] == "roof":

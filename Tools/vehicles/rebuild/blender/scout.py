@@ -27,6 +27,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_shapes as kit  # noqa: E402
 import kit_running as kr  # noqa: E402
+import kit_refine as kf  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from scout_adds import BODY_ADDS  # noqa: E402
 from kit_shapes import Part  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
@@ -40,7 +43,8 @@ PARTS = {p["id"]: p for p in OLDV["parts"]}
 
 
 def tags(pid):
-    return [s["tag"] for s in PARTS[pid]["surfaces"]]
+    base = [s["tag"] for s in PARTS[pid]["surfaces"]]
+    return base + [t for t in BODY_ADDS.get(pid, []) if t not in base]
 
 
 def pivot(pid):
@@ -184,6 +188,8 @@ def build_side(P, s):
     P.box((X(0.774), 1.307, -1.105), (X(0.786), 1.72, -1.075), "paint")
     for (z0, z1) in ((-1.68, -1.105), (-1.075, -0.50)):
         P.box((X(0.778), 1.307, z0), (X(0.782), 1.72, z1), "glass", 0.0005)
+        for (q0, q1) in (((1.307, z0), (1.314, z1)), ((1.713, z0), (1.72, z1)), ((1.314, z0), (1.713, z0 + 0.007)), ((1.314, z1 - 0.007), (1.713, z1))):
+            P.box((X(0.776), q0[0], q0[1]), (X(0.7915), q1[0], q1[1]), "rubber", 0.0008)        # the seal round the pane
     # Rivet lines: pillar seams and the corners.
     for z in (-1.79, -1.70, -0.49, -0.43):
         P.rivets((X(sk1 + 0.0003), 0.63, z), (X(sk1 + 0.0003), 1.21, z), 0.065, (s, 0, 0), "paint")
@@ -196,7 +202,8 @@ def build_side(P, s):
     for y in (0.915, 1.145):
         P.bolt((X(0.815), y, -1.810), (0, 0, -1), "paint", s=0.011, h=0.005, stud=0)
     for (y, t) in ((0.98, "lamp_red"), (1.08, "lamp_amber")):
-        P.cyl((X(0.70), y, -1.8135), (0, 0, -1), 0.034, 0.008, "paint", n=24, bevel=0.0015)
+        P.cyl((X(0.70), y, -1.811), (0, 0, -1), 0.038, 0.003, "rubber", n=32, bevel=0.0008)                    # gasket
+        P.cyl((X(0.70), y, -1.8135), (0, 0, -1), 0.034, 0.008, "chrome", n=32, bevel=0.0015)
         P.cyl((X(0.70), y, -1.8215), (0, 0, -1), 0.030, 0.0055, t, n=24, bevel=0.0012)
         for k in range(5):
             P.box((X(0.70) - 0.022, y - 0.022 + k * 0.011, -1.8272), (X(0.70) + 0.022, y - 0.019 + k * 0.011, -1.8268), t, 0.0)
@@ -249,12 +256,24 @@ def build_door(P, s):
         for y in (y0 + 0.015, y1 - 0.015):
             P.bolt((X(0.836), y, 0.42), (s, 0, 0), "raw_steel", s=0.010, h=0.004, stud=0, washer=False)
             P.bolt((X(0.836), y, 0.45), (s, 0, 0), "raw_steel", s=0.010, h=0.004, stud=0, washer=False)
-    # Outside handle: escutcheon plate, pull, lock barrel.
-    P.box((X(0.833), 1.10, -0.362), (X(0.836), 1.13, -0.252), "raw_steel", 0.001)
-    P.beam((X(0.838), 1.115, -0.350), (X(0.838), 1.115, -0.270), 0.012, 0.004, "raw_steel", up=(s, 0, 0))
+    # Outside handle: the escutcheon plate with its four screws, the chrome pull on two feet, and the lock
+    # barrel (chrome, its keyhole slot) in its own round plate.
+    P.box((X(0.833), 1.095, -0.368), (X(0.836), 1.135, -0.246), "raw_steel", 0.001)
+    for (y, z) in ((1.101, -0.362), (1.129, -0.362), (1.101, -0.252), (1.129, -0.252)):
+        P.cyl((X(0.8365), y, z), (s, 0, 0), 0.0032, 0.0014, "raw_steel", n=10, bevel=0.0004)
+    P.beam((X(0.8475), 1.115, -0.352), (X(0.8475), 1.115, -0.268), 0.014, 0.006, "chrome", up=(s, 0, 0))
     for z in (-0.350, -0.270):
-        P.box((X(0.834), 1.109, z - 0.005), (X(0.840), 1.121, z + 0.005), "raw_steel", 0.001)
-    P.cyl((X(0.835), 1.115, -0.24), (s, 0, 0), 0.008, 0.006, "raw_steel", n=12)
+        P.box((X(0.835), 1.108, z - 0.006), (X(0.8485), 1.122, z + 0.006), "chrome", 0.0015)
+    P.cyl((X(0.8345), 1.115, -0.225), (s, 0, 0), 0.014, 0.003, "raw_steel", n=20, bevel=0.0006)
+    P.cyl((X(0.8375), 1.115, -0.225), (s, 0, 0), 0.009, 0.005, "chrome", n=20, bevel=0.001)
+    P.box((X(0.8398), 1.110, -0.2258), (X(0.8405), 1.120, -0.2242), "paint_frame", 0.0)                       # keyhole
+    # Rubber round the window: the seal in each opening against the panes, and the draught strip along the waist.
+    for (zz0, zz1) in ((-0.372, 0.005), (0.035, 0.412)):
+        for (q0, q1) in (((1.258, zz0), (1.264, zz1)), ((1.663, zz0), (1.669, zz1)), ((1.264, zz0), (1.663, zz0 + 0.006)), ((1.264, zz1 - 0.006), (1.663, zz1))):
+            P.box((X(0.782), q0[0], q0[1]), (X(0.7945), q1[0], q1[1]), "rubber", 0.0008)
+    P.box((X(0.793), 1.252, -0.41), (X(0.797), 1.262, 0.45), "rubber", 0.001)
+    # Rubber door seal on the shut face (seen with the door open).
+    P.box((X(0.775), 0.62, z0 - 0.003), (X(0.785), 1.225, z0), "rubber", 0.001)
     # Inside pull bar on two posts.
     P.box((X(0.721), 1.091, -0.125), (X(0.739), 1.109, 0.159), "paint_frame", 0.002)
     for z in (-0.107, 0.141):
@@ -285,9 +304,9 @@ def build_tailgate():
         P.box((s * 0.56, 1.31, zo), (s * 0.786, 1.72, zi), "paint")
     P.box((-0.56, 1.31, -1.792), (0.56, 1.72, -1.788), "glass", 0.0005)
     for (a, b) in (((-0.565, 1.305), (0.565, 1.305)), ((-0.565, 1.725), (0.565, 1.725))):
-        P.box((a[0], a[1] - 0.006, -1.803), (b[0], b[1] + 0.006, -1.799), "paint_frame", 0.0008)
+        P.box((a[0], a[1] - 0.007, -1.804), (b[0], b[1] + 0.007, -1.7875), "rubber", 0.0008)
     for x in (-0.565, 0.565):
-        P.box((x - 0.006, 1.305, -1.803), (x + 0.006, 1.725, -1.799), "paint_frame", 0.0008)
+        P.box((x - 0.007, 1.305, -1.804), (x + 0.007, 1.725, -1.7875), "rubber", 0.0008)
     # Pressed panels in the lower door and a centre seam.
     P.box((-0.012, 0.60, -1.808), (0.012, 1.24, zo), "paint", 0.001)
     for s in (1, -1):
@@ -368,8 +387,9 @@ def build_wing(P, s):
     # Front plate with the lamp holes' bezels.
     P.box((X(0.502), 0.62, 1.70), (X(0.836), 0.994, 1.72), "paint", 0.0015)
     for (y, t) in ((0.78, "lamp_amber"), (0.90, "lamp_lens")):
-        P.cyl((X(0.67), y, 1.722), (0, 0, 1), 0.040, 0.006, "raw_steel", n=24, bevel=0.0012, centred=False)
-        P.cyl((X(0.67), y, 1.727), (0, 0, 1), 0.031, 0.008, "raw_steel", n=24, bevel=0.0008, centred=False)
+        P.cyl((X(0.67), y, 1.7195), (0, 0, 1), 0.043, 0.003, "rubber", n=32, bevel=0.0008, centred=False)      # gasket
+        P.cyl((X(0.67), y, 1.722), (0, 0, 1), 0.040, 0.006, "chrome", n=32, bevel=0.0012, centred=False)
+        P.cyl((X(0.67), y, 1.727), (0, 0, 1), 0.031, 0.008, "chrome", n=32, bevel=0.0008, centred=False)
         P.cyl((X(0.67), y, 1.728), (0, 0, 1), 0.029, 0.0185, t, n=24, bevel=0.002, centred=False)
         for k in range(4):
             P.box((X(0.67) - 0.02, y - 0.012 + k * 0.008, 1.7465), (X(0.67) + 0.02, y - 0.010 + k * 0.008, 1.7475), t, 0.0)
@@ -484,7 +504,7 @@ def build_lamp(P, s):
     c = Vector(pivot(P.id))
     zb = 1.726
     # Steel bezel: a stepped ring (round: the lamp is round), the lens with flat flutes, three screws.
-    P.sweep_ring(Vector((c.x, c.y, zb)), (0, 0, 1), [(0.111, 0.0), (0.111, 0.014), (0.104, 0.030), (0.086, 0.030), (0.086, 0.024), (0.097, 0.012), (0.097, 0.0)], "raw_steel", n=40)
+    P.sweep_ring(Vector((c.x, c.y, zb)), (0, 0, 1), [(0.111, 0.0), (0.111, 0.014), (0.104, 0.030), (0.086, 0.030), (0.086, 0.024), (0.097, 0.012), (0.097, 0.0)], "chrome", n=48)
     P.cyl(Vector((c.x, c.y, zb + 0.004)), (0, 0, 1), 0.088, 0.008, "lamp_lens", n=40, bevel=0.0015, centred=False)
     for k in range(9):
         x = -0.072 + 0.018 * k
@@ -531,20 +551,32 @@ def build_screen_frame():
     P.box((-0.025, 1.298, 0.43), (0.025, 1.782, 0.52), "paint")
     P.box((-0.778, 1.27, 0.478), (0.778, 1.33, 0.522), "paint")
     P.box((-0.778, 1.75, 0.428), (0.778, 1.80, 0.472), "paint")
-    # Glazing beads (black) round each pane, front and back.
+    # Rubber glazing seals round each pane, front and back.
     for s in (1, -1):
         xa, xb = (0.025, 0.72) if s > 0 else (-0.72, -0.025)
         for z in (0.448, 0.498):
-            P.box((xa, 1.33, z), (xb, 1.338, z + 0.006), "paint_frame", 0.0008)
-            P.box((xa, 1.742, z), (xb, 1.75, z + 0.006), "paint_frame", 0.0008)
-            P.box((xa, 1.338, z), (xa + 0.008, 1.742, z + 0.006), "paint_frame", 0.0008)
-            P.box((xb - 0.008, 1.338, z), (xb, 1.742, z + 0.006), "paint_frame", 0.0008)
-        # Wiper motor on the top rail, the arm and blade down the glass.
+            P.box((xa, 1.33, z), (xb, 1.338, z + 0.006), "rubber", 0.0008)
+            P.box((xa, 1.742, z), (xb, 1.75, z + 0.006), "rubber", 0.0008)
+            P.box((xa, 1.338, z), (xa + 0.008, 1.742, z + 0.006), "rubber", 0.0008)
+            P.box((xb - 0.008, 1.338, z), (xb, 1.742, z + 0.006), "rubber", 0.0008)
+        # The inner lip of the seal, down onto the glass (4 mm round the pane's edge).
+        for (p0, p1) in (((xa, 1.338), (xb, 1.342)), ((xa, 1.738), (xb, 1.742)), ((xa, 1.342), (xa + 0.004, 1.738)), ((xb - 0.004, 1.342), (xb, 1.738))):
+            P.box((p0[0], p0[1], 0.4772), (p1[0], p1[1], 0.4985), "rubber", 0.0)
+        # Wiper: the motor on the top rail, its chrome spindle and nut, the sprung arm cranked down to the
+        # glass, the blade's steel holder on its pivot clip and the rubber blade on the glass.
         P.box((s * 0.58, 1.802, 0.43), (s * 0.66, 1.84, 0.48), "paint_frame", 0.003)
-        P.cyl((s * 0.62, 1.80, 0.493), (0, 0, 1), 0.008, 0.034, "paint_frame", n=12)
-        P.beam((s * 0.62, 1.80, 0.506), (s * 0.645, 1.50, 0.506), 0.008, 0.005, "paint_frame", up=(0, 0, 1))
-        P.box((s * 0.637, 1.439, 0.500), (s * 0.652, 1.741, 0.506), "paint_frame", 0.001)
-        P.box((s * 0.614, 1.44, 0.506), (s * 0.666, 1.452, 0.511), "paint_frame", 0.001)
+        for y in (1.812, 1.83):
+            P.bolt((s * 0.62 + 0.03, y, 0.48), (0, 0, 1), "paint_frame", s=0.008, h=0.003, stud=0, washer=False)
+            P.bolt((s * 0.62 - 0.03, y, 0.48), (0, 0, 1), "paint_frame", s=0.008, h=0.003, stud=0, washer=False)
+        P.cyl((s * 0.62, 1.80, 0.493), (0, 0, 1), 0.007, 0.034, "chrome", n=16)
+        P.cyl((s * 0.62, 1.80, 0.511), (0, 0, 1), 0.011, 0.005, "chrome", n=6, bevel=0.0008)
+        P.box((s * 0.62 - 0.009, 1.775, 0.503), (s * 0.62 + 0.009, 1.808, 0.509), "chrome", 0.0015)           # the arm's head
+        P.beam((s * 0.62, 1.778, 0.506), (s * 0.644, 1.60, 0.4965), 0.008, 0.004, "chrome", up=(0, 0, 1))
+        P.box((s * 0.644 - 0.007, 1.588, 0.492), (s * 0.644 + 0.007, 1.606, 0.4995), "chrome", 0.001)         # pivot clip
+        P.box((s * 0.644 - 0.0045, 1.45, 0.4865), (s * 0.644 + 0.0045, 1.736, 0.4925), "paint_frame", 0.001)  # blade holder
+        for y in (1.47, 1.716):
+            P.box((s * 0.644 - 0.006, y - 0.006, 0.485), (s * 0.644 + 0.006, y + 0.006, 0.4935), "paint_frame", 0.0008)   # claws
+        P.box((s * 0.644 - 0.0015, 1.445, 0.4772), (s * 0.644 + 0.0015, 1.741, 0.4868), "rubber", 0.0)        # the blade
         # Hinge brackets at the foot of each post, bolted.
         P.box((s * 0.725, 1.27, 0.524), (s * 0.775, 1.30, 0.530), "paint", 0.001)
         for y in (1.279, 1.292):
@@ -785,6 +817,72 @@ def build_wheel(P, s):
     P.cyl(((xa + xb) / 2, cy, cz), (1, 0, 0), 0.062, xb - xa, "black_metal", n=48)
 
 
+# ---------------------------------------------------------------------------------------------------------
+# More detail on the body (the person, 2 Dec 2026 17:49: "headlight lenses, chrome edhes, trim lights, rubber
+# around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail,
+# rivets ... under window vents that flap, side steps with grippers"). Added to the parts the builders above
+# made; each piece sits on (or in) the part it belongs to.
+# ---------------------------------------------------------------------------------------------------------
+def body_detail(P):
+    pid = P.id
+    s = -1 if pid.endswith("R") else 1
+    if pid in ("lampL", "lampR"):
+        # Headlamp: the rubber seal under the chrome bezel, the reflector bowl and bulb behind the fluted lens.
+        c = Vector(pivot(pid))
+        P.tube((c.x, c.y, 1.7275), (0, 0, 1), 0.1145, 0.108, 0.003, "rubber", n=48)
+        P.cyl((c.x, c.y, 1.706), (0, 0, 1), 0.03, 0.0235, "chrome", n=40, bevel=0.0, r2=0.086, centred=False)
+    elif pid == "scuttle":
+        # Washer jets on the scuttle (a chrome base and a twin-jet head), and three hinge knuckles on each flap.
+        for x in (-0.30, 0.30):
+            P.cyl((x, 1.28, 0.538), (0, 1, 0), 0.009, 0.004, "chrome", n=16, bevel=0.001, centred=False)
+            P.cyl((x, 1.284, 0.538), (0, 1, 0), 0.006, 0.006, "chrome", n=12, bevel=0.0015, centred=False)
+            for dx in (-0.003, 0.003):
+                P.cyl((x + dx, 1.2875, 0.5335), (0, 0.4, -1), 0.0012, 0.004, "black_metal", n=6, bevel=0.0)
+        for sx in (1, -1):
+            for x in (sx * 0.16, sx * 0.30, sx * 0.44):
+                P.cyl((x, 1.275, 0.5665), (1, 0, 0), 0.0055, 0.03, "black_metal", n=10)
+    elif pid == "grille":
+        # Louvre slats behind the mesh (depth in the opening), a chrome maker's plate riveted to the top bar,
+        # and the surround's fixing screws.
+        for k in range(9):
+            y = 0.70 + k * 0.039
+            P.hull([(-0.208, y, 1.703), (0.208, y, 1.703), (-0.208, y + 0.004, 1.703), (0.208, y + 0.004, 1.703),
+                    (-0.208, y + 0.018, 1.719), (0.208, y + 0.018, 1.719), (-0.208, y + 0.022, 1.719), (0.208, y + 0.022, 1.719)], "black_metal", 0.0)
+        P.box((-0.06, 1.052, 1.72), (0.06, 1.076, 1.7225), "chrome", 0.0006)
+        for x in (-0.052, 0.052):
+            P.cyl((x, 1.064, 1.7225), (0, 0, 1), 0.0028, 0.0012, "chrome", n=8, bevel=0.0003, centred=False)
+        for k in range(5):
+            P.box((-0.04 + k * 0.018, 1.058, 1.7225), (-0.032 + k * 0.018, 1.070, 1.7232), "chrome", 0.0)      # raised letters (blocks)
+        for x in (-0.2275, 0.2275):
+            for y in (0.75, 0.855, 0.96):
+                P.bolt((x, y, 1.734), (0, 0, 1), "paint", s=0.009, h=0.0035, stud=0, washer=False)
+    elif pid == "bumper":
+        # Chrome over-riders bolted to the bumper's face.
+        for x in (-0.49, 0.49):
+            P.hull([(x - 0.028, 0.485, 1.895), (x + 0.028, 0.485, 1.895), (x - 0.028, 0.615, 1.895), (x + 0.028, 0.615, 1.895),
+                    (x - 0.02, 0.50, 1.921), (x + 0.02, 0.50, 1.921), (x - 0.02, 0.60, 1.921), (x + 0.02, 0.60, 1.921)], "chrome", 0.002)
+            for y in (0.52, 0.58):
+                P.bolt((x, y, 1.921), (0, 0, 1), "chrome", s=0.012, h=0.005, stud=0, washer=True)
+    elif pid in ("sideL", "sideR"):
+        X = lambda x: s * x  # noqa: E731
+        # Side step: a grip-tread plate bolted on top of the running board under the door (the board on its
+        # two outriggers is in `fixed`, top at 0.53): rows of raised grip teeth, a folded front lip with a
+        # rubber edge strip, and its fixing bolts.
+        z0, z1, yt = -0.415, 0.555, 0.534
+        P.box((X(0.705), 0.5295, z0), (X(0.903), yt, z1), "black_metal", 0.001)
+        P.box((X(0.9), 0.497, z0), (X(0.904), 0.5295, z1), "black_metal", 0.001)                               # folded lip
+        P.box((X(0.904), 0.50, z0 + 0.01), (X(0.908), 0.53, z1 - 0.01), "rubber", 0.001)
+        for i in range(7):
+            x = 0.725 + i * 0.026
+            for k in range(30):
+                z = z0 + 0.022 + k * 0.0314 + (0.0157 if i % 2 else 0.0)
+                P.hull([(X(x - 0.006), yt, z - 0.006), (X(x + 0.006), yt, z - 0.006), (X(x - 0.006), yt, z + 0.006), (X(x + 0.006), yt, z + 0.006),
+                        (X(x - 0.002), yt + 0.004, z - 0.002), (X(x + 0.002), yt + 0.004, z - 0.002), (X(x - 0.002), yt + 0.004, z + 0.002), (X(x + 0.002), yt + 0.004, z + 0.002)], "raw_steel", 0.0)
+        for z in (-0.30, 0.30):
+            for x in (0.738, 0.868):
+                P.bolt((X(x), yt, z), (0, 1, 0), "raw_steel", s=0.012, h=0.005, washer=True, stud=0)
+
+
 ROOF_TOP = 1.951        # the rebuilt roof's top skin (build_roof)
 BUMPER_FACE, BUMPER_TOP = 1.90, 0.6024
 
@@ -878,19 +976,7 @@ def build_upgrades():
     # Oil cooler: a finned core in a frame, standing on two legs bolted to the bumper's top, hoses back.
     P = Part("upg_oilCooler", pivot("upg_oilCooler"), tags("upg_oilCooler"))
     lo, hi = old_box("upg_oilCooler")
-    z0, z1 = lo[2], hi[2]
-    P.box((lo[0], lo[1] + 0.02, z0), (hi[0], hi[1], z0 + 0.008), "paint_frame", 0.002)
-    P.box((lo[0] + 0.02, lo[1] + 0.04, z0 + 0.008), (hi[0] - 0.02, hi[1] - 0.02, z1 - 0.012), "raw_steel", 0.001)
-    for k in range(18):
-        y = lo[1] + 0.045 + k * (hi[1] - lo[1] - 0.07) / 17
-        P.box((lo[0] + 0.022, y, z1 - 0.012), (hi[0] - 0.022, y + 0.003, z1 - 0.004), "raw_steel", 0.0)
-    for x in (lo[0] + 0.02, hi[0] - 0.02):
-        P.box((x - 0.012, BUMPER_TOP, z0 - 0.06), (x + 0.012, lo[1] + 0.03, z0 + 0.008), "paint_frame", 0.002)
-        P.box((x - 0.025, BUMPER_TOP, z0 - 0.07), (x + 0.025, BUMPER_TOP + 0.006, z0 - 0.02), "paint_frame", 0.001)
-        P.bolt((x, BUMPER_TOP + 0.006, z0 - 0.045), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.004)
-    for x in (lo[0] + 0.06, hi[0] - 0.06):
-        P.cyl((x, hi[1] - 0.03, z0 - 0.02), (0, 0, 1), 0.012, 0.04, "rubber", n=14)
-        P.cyl((x, hi[1] - 0.03, z0 - 0.002), (0, 0, 1), 0.015, 0.008, "brass", n=14)
+    ku.oil_cooler(P, lo, hi, BUMPER_TOP)
     out.append(P)
     # Bull bar: round tube on two plates bolted to the bumper's face.
     P = Part("upg_bullbar", pivot("upg_bullbar"), tags("upg_bullbar"))
@@ -905,6 +991,65 @@ def build_upgrades():
     return out
 
 
+def engine_detail(P):
+    """Detail on the engine bay's plain parts (the person, 2 Dec 2026 17:49: "more details in everything"), added
+    to the old mesh where it is: the radiator's finned core, tank seams and side straps; the block's webs, core
+    plugs and timing cover bolts; the head's port bosses; the rocker cover's ribs and flange; the sump's fins and
+    drain plug; the air cleaner's bands and wing nut."""
+    pid = P.id
+    if pid == "radiator":
+        for (z, n) in ((1.66, 1), (1.60, -1)):
+            for k in range(41):
+                y = 0.61 + k * 0.0095
+                P.box((-0.292, y, z), (0.292, y + 0.003, z + n * 0.0025), "black_metal", 0.0)
+            for k in range(15):
+                x = -0.28 + k * 0.04
+                P.box((x - 0.004, 0.603, z), (x + 0.004, 0.997, z + n * 0.0035), "black_metal", 0.0)
+        for y in (0.994, 0.597):
+            P.box((-0.323, y, 1.582), (0.323, y + 0.007, 1.678), "paint_engine", 0.001)
+        for s in (-1, 1):
+            x0, x1 = sorted((s * 0.299, s * 0.3185))
+            P.box((x0, 0.6, 1.59), (x1, 1.0, 1.67), "paint_engine", 0.0015)
+            for y in (0.65, 0.8, 0.95):
+                P.bolt((s * 0.3185, y, 1.63), (s, 0, 0), "paint_engine", s=0.011, h=0.005, washer=True, stud=0)
+        # Overflow pipe from the filler neck down the right side strap.
+        P.cyl((-0.16, 1.049, 1.60), (1, 0, 0), 0.004, 0.32, "black_metal", n=10)
+        P.cyl((-0.322, 0.85, 1.60), (0, 1, 0), 0.004, 0.4, "black_metal", n=10)
+    elif pid == "engine":
+        for s in (-1, 1):
+            if s > 0:           # (the left side carries the pad for the oil pump and distributor)
+                for z in (0.84, 1.01, 1.18, 1.35):
+                    P.box((0.129, 0.655, z - 0.006), (0.136, 0.885, z + 0.006), "paint_engine", 0.001)
+                for z in (0.925, 1.095, 1.265):
+                    P.cyl((0.131, 0.83, z), (1, 0, 0), 0.017, 0.006, "raw_steel", n=24, bevel=0.001)
+            x0, x1 = sorted((s * 0.129, s * 0.137))
+            P.box((x0, 0.64, 0.745), (x1, 0.652, 1.415), "paint_engine", 0.001)       # the sump flange
+        for (x, y) in ((-0.135, 0.62), (-0.135, 0.74), (-0.135, 0.86), (0.135, 0.62), (0.135, 0.74), (0.135, 0.86), (-0.05, 0.615), (0.05, 0.615), (-0.05, 0.865), (0.05, 0.865)):
+            P.bolt((x, y, 1.46), (0, 0, 1), "raw_steel", s=0.011, h=0.005, washer=False, stud=0)
+    elif pid == "cylinderHead":
+        for s in (-1, 1):
+            for z in (0.84, 1.0, 1.16, 1.32):
+                x0, x1 = sorted((s * 0.119, s * 0.128))
+                P.box((x0, 0.912, z - 0.032), (x1, 0.968, z + 0.032), "paint_engine", 0.002)
+    elif pid == "rockerCover":
+        P.box((-0.095, 0.98, 0.765), (0.095, 0.989, 1.395), "paint_engine", 0.0015)
+        for x in (-0.05, -0.025, 0.025, 0.05):
+            P.box((x - 0.004, 1.039, 0.81), (x + 0.004, 1.0435, 1.35), "paint_engine", 0.0015)
+    elif pid == "sump":
+        for s in (-1, 1):
+            for k in range(6):
+                z = 0.775 + k * 0.038
+                x0, x1 = sorted((s * 0.109, s * 0.116))
+                P.box((x0, 0.48, z - 0.004), (x1, 0.625, z + 0.004), "paint_engine", 0.001)
+        P.bolt((0.0, 0.46, 0.87), (0, -1, 0), "paint_engine", s=0.022, h=0.01, washer=True, stud=0)
+    elif pid == "carburettor":
+        for z in (1.15, 1.25):
+            P.tube((0.22, 0.8, z), (0, 0, 1), 0.068, 0.0645, 0.012, "raw_steel", n=32)
+            P.bolt((0.22, 0.868, z), (0, 1, 0), "raw_steel", s=0.008, h=0.006, washer=False, stud=0)
+        P.cyl((0.22, 0.8, 1.29), (0, 0, 1), 0.012, 0.006, "raw_steel", n=16, centred=False, bevel=0.001)
+        P.box((0.2, 0.797, 1.296), (0.24, 0.803, 1.302), "raw_steel", 0.001)
+
+
 def carry_engine(pid):
     """Dead Iron's engine block with a pad cast on its left side for the oil pump, relief valve and distributor
     (they were bolted to nothing: the block's side is 5 cm in from them)."""
@@ -913,6 +1058,7 @@ def carry_engine(pid):
     P.box((-0.181, 0.595, 1.045), (-0.128, 0.895, 1.215), "paint_engine", 0.004)
     for (y, z) in ((0.61, 1.06), (0.61, 1.20), (0.88, 1.06), (0.88, 1.20)):
         P.bolt((-0.181, y, z), (-1, 0, 0), "raw_steel", s=0.010, h=0.004, washer=False, stud=0)
+    engine_detail(P)
     pad = P.build()
     pad.location = (0, 0, 0)
     for o in bpy.context.scene.objects:
@@ -1166,6 +1312,7 @@ def main():
     objs = {}
     for P in parts:
         if only is None or P.id in only:
+            body_detail(P)
             objs[P.id] = P.build()
     # fixed: Dead Iron's, without its flat seats and mats, joined with the new seats and mats.
     for pid in ("engine", "engineDiesel"):
@@ -1188,6 +1335,23 @@ def main():
         objs["fixed"] = fx
     if only is None or "fixtures" in only:
         objs["fixtures"] = carry_fixtures()
+    # Every other part (the mechanical parts and the add-ons not modelled anew): the old mesh refined, its
+    # round pieces turned truly round and its plates chamfered (kit_refine.py). Nothing moves.
+    modelled = {P.id for P in parts} | {"engine", "engineDiesel", "fixed", "fixtures"}
+    tally = {}
+    for p in OLDV["parts"]:
+        pid = p["id"]
+        if pid in modelled or not p.get("file") or (only is not None and pid not in only):
+            continue
+        if pid.startswith("upg_") and p["bounds"]["min"][1] >= 1.5:
+            continue        # stands on or under the roof: scout_roof.py moves it with the roof
+        P = Part(pid, pivot(pid), tags(pid))
+        kf.refine(P, os.path.join(ROOT, "Data", "Vehicles", "scout", p["file"]), tally)
+        engine_detail(P)
+        if P.pieces:
+            objs[pid] = P.build()
+    if tally:
+        print("refined: %s" % tally)
     os.makedirs(os.path.join(OUT, "parts"), exist_ok=True)
     for pid, ob in objs.items():
         ob.location = (0, 0, 0)

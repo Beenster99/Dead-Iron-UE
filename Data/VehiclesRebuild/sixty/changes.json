@@ -1,0 +1,197 @@
+{
+ "kind": "sixty",
+ "allow": [
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Dead Iron's frame was plain boxes; rebuilt as a plated deck on I-beams and fish-bellied channel crossmembers with stake pockets, D-rings, marker and tail lamps, mud flaps on a hanger, climbing steps, a turntable, spring hangers that reach the springs, and a winch on bearing frames with a fairlead."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Ramps as channel rails with rungs, stiffeners and hinge knuckles; a box-section drawbar hinged on the front axle's pin with air hoses along it; the coupling panel on a bracket to the deck's edge (it hung 11 cm off); the plate under the deck welded up to it."
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Kerbs as folded angle with gussets, rope hooks and rivets; the headboard a framed, swaged panel."
+  },
+  {
+   "part": "axle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). A box beam with drums, back plates, air brake chambers, slack adjusters, spring seats and U-bolts, and the drawbar's hinge lugs and pin."
+  },
+  {
+   "part": "axle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). As axle0: drums, brake chambers, spring seats, U-bolts."
+  },
+  {
+   "part": "axle2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). As axle0: drums, brake chambers, spring seats, U-bolts."
+  },
+  {
+   "part": "spring0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Nine stacked leaves with rolled eyes and rebound clips; the eyes are 2.6 cm lower so the frame's hangers pin them (the springs hung 2.6 to 16.6 cm under the frame)."
+  },
+  {
+   "part": "spring1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Nine stacked leaves with rolled eyes and rebound clips; the eyes are 2.6 cm lower so the frame's hangers pin them (the springs hung 2.6 to 16.6 cm under the frame)."
+  },
+  {
+   "part": "spring2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Nine stacked leaves with rolled eyes and rebound clips; the eyes are 2.6 cm lower so the frame's hangers pin them (the springs hung 2.6 to 16.6 cm under the frame)."
+  },
+  {
+   "part": "spring3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Nine stacked leaves with rolled eyes and rebound clips; the eyes are 2.6 cm lower so the frame's hangers pin them (the springs hung 2.6 to 16.6 cm under the frame)."
+  },
+  {
+   "part": "spring4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Nine stacked leaves with rolled eyes and rebound clips; the eyes are 2.6 cm lower so the frame's hangers pin them (the springs hung 2.6 to 16.6 cm under the frame)."
+  },
+  {
+   "part": "spring5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Nine stacked leaves with rolled eyes and rebound clips; the eyes are 2.6 cm lower so the frame's hangers pin them (the springs hung 2.6 to 16.6 cm under the frame)."
+  },
+  {
+   "part": "upg_liftBlocks",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Ribbed blocks and longer U-bolts with nuts and top bars."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Feet bolted to the end sill (it hung 6.5 cm behind the truck)."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Arms bolted to the end sill (the bar hung 13.5 cm behind the truck); lamps with hoods on yokes."
+  },
+  {
+   "part": "upg_lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Pressed ribs, lid lip, feet bolted down."
+  },
+  {
+   "part": "upg_extraAxle",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Round twin tyres and wheels in place of square blocks; bags on plates under a bolted hanger."
+  },
+  {
+   "part": "upg_steeringDolly",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Brackets out to the spring carriers (it hung 7 cm clear); arms, track rod and ram."
+  },
+  {
+   "part": "upg_loadingWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). Engine with fins, chain case and a cradle bolted under the deck."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). The parts above, and six twin wheels where Dead Iron drew none (Tools/vehicles/rebuild/sixty_wheels.py)."
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "fixed",
+   "tag": "black_metal",
+   "why": "Lamp housings."
+  },
+  {
+   "part": "fixed",
+   "tag": "lamp_red",
+   "why": "Tail and stop lamp lenses, triangle reflectors (the person, 2 Dec 17:49: trim lights with real lenses)."
+  },
+  {
+   "part": "fixed",
+   "tag": "lamp_amber",
+   "why": "Indicator and side marker lenses."
+  },
+  {
+   "part": "fixed",
+   "tag": "lamp_lens",
+   "why": "Number plate lamp."
+  },
+  {
+   "part": "fixtures",
+   "tag": "black_metal",
+   "why": "Hose heads and clips on the drawbar."
+  },
+  {
+   "part": "fixtures",
+   "tag": "rubber",
+   "why": "Air hoses and the lamp lead along the drawbar."
+  }
+ ],
+ "floating": []
+}

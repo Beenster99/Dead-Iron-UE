@@ -36,7 +36,7 @@ and bangs, hand tools) come across as WAVs ready for MetaSounds.
 | `scout` | Lochaber Scout, short-wheelbase utility 4x4 | 29 |
 | `wayfarer` | Kintail Wayfarer, four-door wagon | 30 |
 | `colossus` | Strathmore Colossus, ballast tractor | 27 |
-| `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none yet (shell and running gear only) |
+| `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none (shell and running gear only); its six twin wheels are drawn (`wheels` group, from the vehicle rebuild: Tools/vehicles/rebuild/sixty_wheels.py) but don't come off |
 | `boxtrailer` | Kilbrannan box trailer, for the cars: made here in Blender, not Dead Iron's (Docs/Trailer.md) | 18 |
 | `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
 
