@@ -51,9 +51,14 @@ difference from the old truck with its reason (`--check` fails if the file is ou
 `raw_steel` on the screen; `lamp_amber` on the roof, cab sides, wings and shell; and so on. The exact list
 is `ADD` in both scripts.
 
-## Not yet rebuilt
+## Round 2: nothing hangs in the air
 
-These are carried over from the old truck: the chassis, axles, springs and running gear, the engine bay,
-the fixtures (dash instruments, steering wheel, box handles) and the other upgrades. Whatever of these hung
-in the air on the old truck is listed in `changes.json` `floating` with the reason. Each one comes off that
-list when its part is rebuilt.
+Every other part keeps its old shape with its round pieces turned true (`blender/refine_rest.py colossus`,
+listed in `refined.json`). Each piece that hung in the air is joined to the truck by a round stay with a hex
+flange at each end, or a spacer boss where the gap is under 35 mm: 41 parts, among them the front and middle
+spring shackles (to the chassis), the radiator, fan, starter, air and fuel filters, the dash fittings and the
+add-ons. `find_brackets.py colossus <parts>` found the shortest stay for each (on the truck built without
+stays); they are kept in `blender/colossus_brackets.json`. The air horns and the roof lamp bar are the shared
+kit's (`kit_upgrades.py`), standing on the roof on their own feet. `changes.json` `floating` is empty.
+
+After `colossus.py` rebuilds the truck from nothing, run `refine_rest.py colossus` before `colossus_finish.py`.

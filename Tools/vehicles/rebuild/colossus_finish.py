@@ -6,8 +6,8 @@ Docs/VehicleRebuild.md, project files vehicle-rebuild/truck-brief.md).
 
 changes.json says every way the rebuilt Colossus differs from the old one, each with its reason: the surfaces
 the person's detail list adds (lenses, chrome, rubber seals, marker lamps), the outlines and boxes that detail
-grows, the upgrades given brackets so they no longer hang in the air, and (`floating`) what still hangs in the
-air because its part is not rebuilt yet. --check fails if changes.json is not as this writes it.
+grows, the upgrades given brackets so they no longer hang in the air, and the stays that join every other loose piece to the truck
+(`floating` is empty: nothing hangs in the air). --check fails if changes.json is not as this writes it.
 """
 import json
 import os
@@ -79,28 +79,12 @@ BRACKETS = {
     "upg_rearWinch": "A drum with its wire rope wound on, a roller fairlead, and brackets out to the chassis rails' ends (it hung 5 cm off them).",
 }
 
-NEXT = ("Carried over unchanged from the old Colossus in this round of the rebuild; it hung in the air there too (the "
-        "lock's floatingBefore). Fixed when its part is rebuilt (engine bay, running gear, upgrade brackets: the next round).")
-FLOATING = [
-    {"parts": ["damper0", "damper1", "damper5", "brakeHose0", "brakeHose1", "fan", "radiator", "starter", "fuelFilter"],
-     "why": "Running gear and engine pieces. " + NEXT + " (damper5 rested inside Dead Iron's solid box rail, now a hollow section.)"},
-    {"parts": ["airFilter", "intakeHose"], "why": "The air filter and its hose, in the engine bay. " + NEXT},
-    {"parts": ["fixed", "fixtures", "fuelFilter"], "why": "Pieces of the chassis, engine bay and dash fittings (fixed, fixtures). " + NEXT},
-    {"parts": ["axle0", "axle1", "drum0", "drum1", "drum2", "drum3", "hub0", "hub1", "hub2", "hub3", "joint0", "joint1",
-               "halfShaft2", "halfShaft3", "shackle0", "shackle1", "shackle2", "shackle3", "shoes0", "shoes1", "shoes2", "shoes3",
-               "spring0", "spring1", "spring2", "spring3", "steeringBox", "trackRodEnd0", "trackRodEnd1",
-               "wheel0", "wheel1", "wheel2", "wheel3", "upg_heavySprings", "upg_liftBlocks", "upg_allTerrainTyres",
-               "upg_mudTyres", "upg_roadTyres", "upg_tyreChains"],
-     "why": "The front and middle axles with their springs, brakes and steering: Dead Iron's spring shackles stop short of the chassis. "
-            "The rebuilt wheels now sit on their brake drums (they stood 2 to 4 cm off them), so they hang with their axle. " + NEXT},
-    {"parts": ["upg_cableLong", "upg_ropeSynthetic", "upg_winchElectric", "upg_winchUprated", "upg_twinWinch", "upg_winchHeavy",
-               "upg_tyrePressureKit", "upg_jerryRack", "upg_longBoom", "upg_tyreChains", "upg_recoverySpade", "upg_airHorns",
-               "upg_plankMounts", "upg_dozerBlade", "upg_secondBattery", "upg_brakeServo", "upg_oilCooler", "upg_heavyDrawbar",
-               "upg_outriggers", "upg_stabiliserLegs", "upg_breathers", "upg_turboKit", "upg_workLamps", "upg_coldStart",
-               "upg_stackExhaust", "upg_crawlerBox", "upg_overdrive", "upg_trailerAirBrakes", "upg_roofLampBar", "upg_wirelessSet",
-               "upg_twinRears", "upg_rearWinch"],
-     "why": "Upgrades with no bracket to the truck yet. " + NEXT + " (The turbo kit sat inside Dead Iron's solid bonnet block; the tyre pressure kit touched its solid roof slab.)"},
-]
+# Round 2: every piece that hung in the air gets a stay or a spacer to the truck (blender/colossus_brackets.json,
+# found by find_brackets.py), and the air horns and roof lamp bar are the shared kit's, on their own feet.
+ROUND2 = sorted(json.load(open(os.path.join(HERE, "blender", "colossus_brackets.json"))))
+STAY = ("The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a "
+        "spacer boss (round pieces turned true as well), so its box and outline grow by the stay.")
+FLOATING = []
 
 
 def changes():
@@ -109,6 +93,9 @@ def changes():
         allow.append({"part": pid, "fields": ["bounds", "outline"], "why": DETAIL + why})
     for pid, why in BRACKETS.items():
         allow.append({"part": pid, "fields": ["bounds", "outline"], "why": "The person, 2 Dec 2026: nothing should hang in the air; " + WORDS + ". " + why})
+    for pid in ROUND2:
+        if pid not in ALLOW and pid not in BRACKETS:
+            allow.append({"part": pid, "fields": ["bounds", "outline"], "why": STAY})
     allow.append({"part": "_truck", "fields": ["outline"], "why": DETAIL + "the wheels' round tyres and lugs, lamps, seals, wipers and vent flaps change the truck's silhouette by a few cm² at its edges; " + WORDS})
     adds = []
     for pid, tags in ADD.items():
