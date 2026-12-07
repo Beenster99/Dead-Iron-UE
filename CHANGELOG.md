@@ -16,6 +16,8 @@ New since 0.10.0:
 - Hoist: the arrow keys move it, the mouse wheel works the hook.
 - Leak puddles have their own wet look (diesel's rainbow sheen), never the grey checker.
 - Tooltips say which part comes off or goes on first.
+- Mud builds up slowly, so how muddy a truck is shows how long it has been in the mud; a fine spray, not big
+  globs, up its back and sides; rut puddles no longer wash it off; none inside the cab, a little in the engine bay.
 - Things put on a shelf lie square to the rack, clear of its uprights.
 - An undone sump plug opens the sump; the wrench and screwdriver go to the ring pointed at; the ram and
   jack see a bent track rod behind the grille; a field press in a trailer can be worked; a carried

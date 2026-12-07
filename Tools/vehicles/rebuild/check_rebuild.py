@@ -184,9 +184,11 @@ class Allow:
         fleet = load(FLEET) if os.path.exists(FLEET) else {}
         self.entries = [e for e in fleet.get("allow", []) if not e.get("only")] + d.get("allow", [])
         self.floating = fleet.get("floating", []) + d.get("floating", [])
+        # Surface tags a rebuilt part may gain (finish_vehicle.py adds them to its surfaces): {(part or "*", tag)}.
+        self.added = {(e.get("part"), e.get("tag")) for e in fleet.get("addSurfaces", []) + d.get("addSurfaces", [])}
         # Parts left out of the whole truck's outline (their own outline is allowed to change).
         self.outline_skip = {x for e in fleet.get("allow", []) + d.get("allow", []) for x in e.get("only", [])}
-        for e in self.entries + self.floating:
+        for e in self.entries + self.floating + fleet.get("addSurfaces", []) + d.get("addSurfaces", []):
             if not str(e.get("why", "")).strip():
                 raise SystemExit("%s: every allowed change needs a why: %s" % (os.path.relpath(p, ROOT), e))
         self.used = set()
@@ -197,6 +199,9 @@ class Allow:
                 self.used.add(i)
                 return True
         return False
+
+    def added_tag(self, part, tag):
+        return (part, tag) in self.added or ("*", tag) in self.added
 
     def floating_ok(self, parts):
         for i, e in enumerate(self.floating):
@@ -260,6 +265,8 @@ def check_kind(kind, do_floating=True):
         if not L:
             continue
         c = contract(p)
+        all_tags = list(c["tags"])
+        c["tags"] = [t for t in c["tags"] if t in L["contract"].get("tags", []) or not allow.added_tag(pid, t)]
         old = L["contract"]
         for k in sorted(set(old) | set(c)):
             diffs = []
@@ -291,8 +298,8 @@ def check_kind(kind, do_floating=True):
             clear_parts.append(pid)
             fail(pid, "budget", "%d glass/lens triangles (limit %d: not Nanite)" % (clear, BUDGET_CLEAR))
         mats = set(t for t in m.materials)
-        if mats != set(c["tags"]):
-            fail(pid, "tags", "mesh materials %s are not the part's surface tags %s" % (sorted(mats), c["tags"]))
+        if mats != set(all_tags):
+            fail(pid, "tags", "mesh materials %s are not the part's surface tags %s" % (sorted(mats), all_tags))
         if nb and not (p.get("instances") or p.get("onPlates")):
             pv = np.array(p["pivot"])
             mlo, mhi = m.V.min(0) + pv, m.V.max(0) + pv

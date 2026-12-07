@@ -150,6 +150,11 @@ int main()
 		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 1.0, 1e-9, "bolts at their own pace without the tool board");
 		O.Add(C, "tool_board");
 		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 2.0, 1e-9, "the tool board: bolts twice as fast");
+		O.Add(C, "impact_wrench");
+		const auto Bolts = O.Boosts(C, "bolt");
+		SIMTEST_CHECK(Bolts.size() == 2 && Bolts[0].By == "impact_wrench" && Bolts[0].X > Bolts[1].X && Bolts[1].By == "tool_board",
+			"bolts: the impact wrench first, then the tool board (where the wrench is out of reach)");
+		SIMTEST_CHECK(O.Boosts(C, "nothing").empty(), "nothing boosts what nothing boosts");
 		SIMTEST_NEAR(O.Boost(C, "stands", &Reach), 1.0, 1e-9, "two places held up without more stands");
 		O.Add(C, "axle_stands");
 		SIMTEST_NEAR(2.0 * O.Boost(C, "stands", &Reach), 4.0, 1e-9, "four with the extra axle stands");

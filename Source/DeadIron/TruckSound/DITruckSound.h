@@ -43,7 +43,9 @@ public:
 	void Setup(int32 Cylinders, double MaxRpm, const FString& Kind, uint32 Seed);
 	void Feed(float Rpm, float Load, float Boost, float Fire, const DeadIronSim::FLayerFeed& Layers, float Dt);
 	// Her engine's faults as heard (D3), laid over the rest: silent, adding nothing, on a sound truck.
-	void FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt);
+	void FeedFaults(const DeadIronSim::FFaultNoise& Noise, float Rpm, float Load, bool bRunning, float Temp, float Dt, int32 Cylinders = 6);
+	// She just missed a firing (what a real engine may add to it: a bang in the exhaust; FaultLayers).
+	void FaultMissed();
 	void Shot(DeadIronSim::EShot Kind, float Mag);
 	int64 FramesMade() const { return Frames.load(); }
 	float LastRms() const { return Rms.load(); }
@@ -106,6 +108,8 @@ public:
 
 	// The recorded creaks and hits (Data/Sounds/DeadIron/Chassis), read once for the game; null if they could not be.
 	static const DeadIronSim::FChassisPieces* Pieces();
+	// The soundscape's recorded fault hints (Data/Sounds/Faults, read loose like the pieces); null if none read.
+	static const DeadIronSim::FFaultGrains* FaultGrains();
 	// For the sound check (Ambience/ADISoundCheck) and the tests.
 	const UDITruckEngineVoice* EngineVoice() const { return EngineV; }
 	const UDITruckGroundVoice* GroundVoice() const { return GroundV; }

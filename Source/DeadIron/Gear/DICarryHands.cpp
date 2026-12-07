@@ -128,10 +128,7 @@ void UDICarryHands::Local()
 		const bool bOthers = OthersUseTheClick(K->ClaimedBy());
 		Holding = EHolding::Kit;
 		// Its mesh's own box (held, it may be drawn in the hand instead of where it is).
-		const UStaticMeshComponent* M = I->MeshComponent();
-		const FBox Box = M && M->GetStaticMesh()
-			? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
-			: FDICarryPlace::LocalBox(I);
+		const FBox Box = FDICarryPlace::KitBox(I);
 		Place.Update(P, PC, I, Box, I->GetActorScale3D(), 0.f, bOthers || I->OwnsCarryPrompt() ? 0 : Wheel, {I});
 		// (On a truck's floor or roof: where it goes, or why not.)
 		if (!bOthers && Place.bShown && Place.Truck.IsValid() && !I->OwnsCarryPrompt())
@@ -398,10 +395,7 @@ void UDICarryHands::ServerLayKitOn_Implementation(FVector_NetQuantize10 Loc, flo
 	FDILoadSpace Space;
 	if (!I || !Truck || !FDILoadSpace::Find(Truck, bRoof, Space)) return;
 	// Its foot on her space (the box it was put down by), and they can reach it there.
-	const UStaticMeshComponent* M = I->MeshComponent();
-	const FBox Box = M && M->GetStaticMesh()
-		? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
-		: FDICarryPlace::LocalBox(I);
+	const FBox Box = FDICarryPlace::KitBox(I);
 	const FQuat Turn = FRotator(0.f, Yaw, 0.f).Quaternion();
 	const FVector S = I->GetActorScale3D();
 	const FVector Foot = FVector(Loc) + Turn.RotateVector(FVector(Box.GetCenter().X * S.X, Box.GetCenter().Y * S.Y, Box.Min.Z * S.Z));

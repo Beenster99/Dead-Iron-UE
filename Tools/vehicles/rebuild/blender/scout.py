@@ -725,6 +725,122 @@ def build_fixed_extra(P):
 
 
 # ---------------------------------------------------------------------------------------------------------
+# Round 2 (Docs/ScoutRebuild.md): the running gear and what hung in the air on Dead Iron's Scout.
+# ---------------------------------------------------------------------------------------------------------
+def build_chassis_extra(P):
+    """In `fixed`: the chassis rails run on to the bumper's back (they stopped 15 mm short, so the front end hung
+    in the air), and a damper turret on each rail for each damper's top eye (it hung free over the rail)."""
+    for s in (1, -1):
+        x0, x1 = sorted((s * 0.265, s * 0.335))
+        P.box((x0, 0.42, 1.832), (x1, 0.54, 1.857), "paint_frame", 0.0015)
+        # Dumb-iron gusset under the bumper's back, out to its bracket.
+        xa, xb = sorted((s * 0.335, s * 0.445))
+        P.box((xa, 0.50, 1.80), (xb, 0.54, 1.857), "paint_frame", 0.0015)
+        for zc in (1.29, -0.99):
+            xa, xb = sorted((s * 0.2915, s * 0.2995))
+            # Turret: a folded plate up from the rail's top, a stiffening flange, and the eye's pin.
+            P.box((xa, 0.538, zc - 0.032), (xb, 0.812, zc + 0.032), "paint_frame", 0.0012)
+            xc, xd = sorted((s * 0.2995, s * 0.335))
+            P.box((xc, 0.538, zc - 0.032), (xd, 0.546, zc + 0.032), "paint_frame", 0.0012)
+            P.hull([(s * 0.2995, 0.546, zc - 0.006), (s * 0.2995, 0.546, zc + 0.006), (s * 0.333, 0.546, zc - 0.006), (s * 0.333, 0.546, zc + 0.006),
+                    (s * 0.2995, 0.70, zc - 0.006), (s * 0.2995, 0.70, zc + 0.006)], "paint_frame", 0.0)
+            P.cyl((s * 0.268, 0.7857, zc), (1, 0, 0), 0.0055, 0.07, "raw_steel", n=10)
+            P.bolt((s * 0.2995, 0.7857, zc), (s, 0, 0), "raw_steel", s=0.013, h=0.006, washer=True, stud=0.0)
+            for y in (0.60, 0.66):
+                P.weld((s * 0.2995, y, zc - 0.032), (s * 0.2995, y + 0.05, zc - 0.032), "paint_frame", w=0.005, h=0.002, n=(0, 0, -1))
+
+
+def build_damper(P, s):
+    """A telescopic damper: lower body, dust shroud over the rod, rubber-bushed eyes at its two fixings."""
+    piv = Vector(P.pivot)
+    x, z = piv.x, piv.z
+    y0, y1 = piv.y, piv.y + 0.315          # its two eyes (vehicle.json bolts)
+    for y in (y0, y1):
+        P.tube((x, y, z), (1, 0, 0), 0.0205, 0.0115, 0.034, "raw_steel", n=14)
+        P.tube((x, y, z), (1, 0, 0), 0.0115, 0.006, 0.040, "rubber", n=12)
+        P.cyl((x, y, z), (1, 0, 0), 0.006, 0.050, "raw_steel", n=8)
+    P.cyl((x, y0 + 0.016, z), (0, 1, 0), 0.0215, 0.20, "black_metal", n=16, centred=False)        # body
+    P.cyl((x, y0 + 0.012, z), (0, 1, 0), 0.016, 0.012, "black_metal", n=12, centred=False)        # its neck to the eye
+    P.cyl((x, y0 + 0.205, z), (0, 1, 0), 0.0235, 0.008, "black_metal", n=16, centred=False)       # seal cap
+    P.cyl((x, y0 + 0.20, z), (0, 1, 0), 0.0075, 0.10, "raw_steel", n=10, centred=False)           # rod
+    P.cyl((x, y0 + 0.17, z), (0, 1, 0), 0.0265, 0.13, "black_metal", n=16, centred=False)         # shroud
+    P.cyl((x, y1 - 0.016 - 0.012, z), (0, 1, 0), 0.016, 0.012, "black_metal", n=12, centred=False)  # its neck to the eye
+    for y in (y0 + 0.03, y0 + 0.19):
+        P.weld((x - 0.0215, y, z - 0.012), (x - 0.0215, y, z + 0.012), "black_metal", w=0.004, h=0.0015, n=(-1, 0, 0))
+
+
+def build_wheel(P, s):
+    """A steel disc wheel on a cross-ply tyre: chunky offset tread blocks, a faceted carcass (round, as a tyre
+    is), the rim with its flanges, the pressed disc with its centre boss, studs and nuts on the hub's fixings,
+    the hub spigot back to the brake drum, and the valve."""
+    piv = Vector(P.pivot)
+    cx, cy, cz = piv
+    def X(d):
+        return cx + s * d
+    def ring_pts(x, r, a0, a1):
+        out = []
+        for a in (a0, a1):
+            out.append((x, cy + r * math.cos(a), cz + r * math.sin(a)))
+        return out
+    n = 40
+    # Carcass: n segments, the tread face flat, the shoulders chamfered down to the sidewalls.
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        pts = []
+        for (dx, r) in ((-0.128, 0.27), (-0.128, 0.345), (-0.108, 0.372), (0.108, 0.372), (0.128, 0.345), (0.128, 0.27)):
+            pts += ring_pts(X(dx), r, a0, a1)
+        P.hull(pts, "rubber", 0.0)
+    # Tread: two rows of 18 blocks, offset half a pitch, each a tapered lug angled across the face.
+    m = 18
+    for row, (dlo, dhi) in enumerate(((-0.132, 0.012), (-0.012, 0.132))):
+        for k in range(m):
+            a = 2 * math.pi * (k + 0.5 * row) / m
+            w = 2 * math.pi / m * 0.42
+            skew = 0.05 * (1 if row == 0 else -1)
+            pts = []
+            for (d, sk) in ((dlo, -skew), (dhi, skew)):
+                for (r, shrink) in ((0.366, 0.0), (0.400, 0.12)):
+                    for aa in (a - w * (1 - shrink) + sk * 0.5, a + w * (1 - shrink) + sk * 0.5):
+                        pts.append((X(d), cy + r * math.cos(aa), cz + r * math.sin(aa)))
+            P.hull(pts, "rubber", 0.002)
+    # Rim: the well and its two flanges (steel), painted.
+    P.tube((X(0.0), cy, cz), (1, 0, 0), 0.272, 0.258, 0.236, "paint", n=40)
+    for dx in (-0.121, 0.121):
+        P.tube((X(dx), cy, cz), (1, 0, 0), 0.290, 0.262, 0.010, "paint", n=40)
+    # Disc: pressed plate near the outer side, a raised ring of stiffening, the centre boss.
+    P.cyl((X(0.075), cy, cz), (1, 0, 0), 0.259, 0.008, "paint", n=40)
+    P.tube((X(0.081), cy, cz), (1, 0, 0), 0.20, 0.17, 0.006, "paint", n=40)
+    P.cyl((X(0.085), cy, cz), (1, 0, 0), 0.105, 0.012, "paint", n=24)
+    # Studs and nuts at the hub's fixings.
+    for b in PARTS[P.id]["bolts"]:
+        c = piv + Vector(b)
+        P.bolt((c.x, c.y, c.z), (s, 0, 0), "raw_steel", s=0.022, h=0.012, washer=False, stud=0.006)
+    # Hub cap and the spigot back to the brake drum's face (the wheel bears on it).
+    P.cyl((X(0.101), cy, cz), (1, 0, 0), 0.045, 0.014, "black_metal", n=18)
+    xa, xb = sorted((0.5965 * s, X(0.075)))
+    P.cyl(((xa + xb) / 2, cy, cz), (1, 0, 0), 0.062, xb - xa, "black_metal", n=20)
+    # Valve through the rim, by the disc.
+    P.cyl((X(0.04), cy + 0.262, cz), (0, 1, 0), 0.004, 0.03, "brass", n=8)
+
+
+def carry_engine(pid):
+    """Dead Iron's engine block with a pad cast on its left side for the oil pump, relief valve and distributor
+    (they were bolted to nothing: the block's side is 5 cm in from them)."""
+    ob = import_old(pid)
+    P = Part(pid, pivot(pid), tags(pid))
+    P.box((-0.181, 0.595, 1.045), (-0.128, 0.895, 1.215), "paint_engine", 0.004)
+    for (y, z) in ((0.61, 1.06), (0.61, 1.20), (0.88, 1.06), (0.88, 1.20)):
+        P.bolt((-0.181, y, z), (-1, 0, 0), "raw_steel", s=0.010, h=0.004, washer=False, stud=0)
+    pad = P.build()
+    pad.location = (0, 0, 0)
+    for o in bpy.context.scene.objects:
+        o.select_set(o in (ob, pad))
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.join()
+    return ob
+
+
+# ---------------------------------------------------------------------------------------------------------
 # Parts carried over and changed (not modelled anew this round): `fixed` without Dead Iron's flat seats (the
 # new seats added), `fixtures` with its roof-height pieces lowered with the roof and the six loose bars that
 # floated over the roof taken off. Read from Data/Vehicles/scout and rewritten here so the rebuilt look is whole.
@@ -942,6 +1058,7 @@ def stats(ob):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
+    only = set(argv[argv.index("--only") + 1].split(",")) if "--only" in argv else None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     parts = []
     parts += build_roof()
@@ -959,22 +1076,35 @@ def main():
     parts += build_bumper()
     parts += mirror_x(build_mirror)("mirrorL", "mirrorR")
     parts += build_shell()
+    parts += mirror_x(build_damper)("damper0", "damper1")
+    parts += mirror_x(build_damper)("damper2", "damper3")
+    parts += mirror_x(build_wheel)("wheel0", "wheel1")
+    parts += mirror_x(build_wheel)("wheel2", "wheel3")
     objs = {}
     for P in parts:
-        objs[P.id] = P.build()
+        if only is None or P.id in only:
+            objs[P.id] = P.build()
     # fixed: Dead Iron's, without its flat seats and mats, joined with the new seats and mats.
-    fx, _ = carry_fixed()
+    for pid in ("engine", "engineDiesel"):
+        if only is None or pid in only:
+            objs[pid] = carry_engine(pid)
+    if only is not None and "fixed" not in only:
+        fx = None
+    else:
+        fx, _ = carry_fixed()
     seats = Part("fixed", pivot("fixed"), tags("fixed"))
     build_fixed_extra(seats)
-    so = seats.build()
-    so.location = (0, 0, 0)
-    fx.select_set(True)
-    for o in bpy.context.scene.objects:
-        o.select_set(o in (fx, so))
-    bpy.context.view_layer.objects.active = fx
-    bpy.ops.object.join()
-    objs["fixed"] = fx
-    objs["fixtures"] = carry_fixtures()
+    build_chassis_extra(seats)
+    if fx is not None:
+        so = seats.build()
+        so.location = (0, 0, 0)
+        for o in bpy.context.scene.objects:
+            o.select_set(o in (fx, so))
+        bpy.context.view_layer.objects.active = fx
+        bpy.ops.object.join()
+        objs["fixed"] = fx
+    if only is None or "fixtures" in only:
+        objs["fixtures"] = carry_fixtures()
     os.makedirs(os.path.join(OUT, "parts"), exist_ok=True)
     for pid, ob in objs.items():
         ob.location = (0, 0, 0)

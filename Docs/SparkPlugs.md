@@ -56,7 +56,7 @@ her wheels.
 - A loose part's record isn't saved with the game: a fouled plug lying loose comes back clean after a load.
 - The engine must have its plugs out before the crane lifts it (they hang on it, like its fittings).
 - The Scout's coil, distributor and gummed carburettor are in the sim but not dealt (no parts or fixes yet).
-- The Scout still sounds like her diesel (Dead Iron's petrol loops are not imported).
+- The Scout runs on her own petrol loops (Docs/Sound.md "The Scout's petrol engine").
 
 ## Checks
 

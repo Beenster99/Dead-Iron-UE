@@ -100,6 +100,9 @@ public:
 	// Host only: each returns "" when done, else why not (for the hands' prompt).
 	// Nm: what the torque wrench was set to when a bolt was done up (below 0: done up right).
 	FString HostTurnBolt(FName Part, int32 Bolt, bool bOut, DeadIronWorkshop::ETool Tool, double Nm = -1.0);
+	// Host: a fixing just undone; true if it cracked free (rusted in: the part's rust, its first undoing
+	// only, a fixing done up again since is clean). For the hands' sound (the soundscape's bolt_crack).
+	bool HostCrackedFree(FName Part, int32 Bolt);
 	// A slack bolt pulled up to Nm with the torque wrench.
 	FString HostTighten(FName Part, int32 Bolt, double Nm);
 	// Takes a part off her as a loose part (in the world, where it was on her). bCrane: lifted by a hook.
@@ -139,6 +142,13 @@ public:
 	// A part's (or her shell's) finish to change in place (Condition/: a knock's dent), then
 	// HostFinishChanged to send it. Null if she has none for it.
 	DeadIronWorkshop::PartFinish* HostFinishFor(FName Part) { return HostFinish.Find(Part); }
+	// Every part (and her shell) that has a finish (host).
+	TArray<FName> HostFinishedParts() const
+	{
+		TArray<FName> K;
+		HostFinish.GetKeys(K);
+		return K;
+	}
 	void HostFinishChanged() { HostPublish(true); }
 
 	// Her age, 0 sound .. 1 a wreck: her starting rust and how long her bolts take. Set before she starts.
@@ -188,6 +198,8 @@ private:
 	DeadIronWorkshop::Teardown Rules;
 	void MirrorRules();
 	TMap<FName, DeadIronWorkshop::PartFinish> HostFinish;
+	// Fixings undone once already (part#bolt): only the first undoing can crack free.
+	TSet<FString> HostUndoneOnce;
 	bool bStarted = false;
 	TArray<FName> OnAtStart;
 	double WeatherWait = 0;

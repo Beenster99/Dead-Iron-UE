@@ -182,6 +182,13 @@
    "metallic": 1,
    "roughness": 0.4
   },
+  "chrome": {
+   "tag": "chrome",
+   "finish": "chrome",
+   "paintable": false,
+   "metallic": 1,
+   "roughness": 0.12
+  },
   "rubber": {
    "tag": "rubber",
    "finish": "cat_rubber",
