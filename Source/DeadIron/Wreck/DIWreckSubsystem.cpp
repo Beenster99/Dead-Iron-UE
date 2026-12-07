@@ -1,0 +1,479 @@
+#include "Wreck/DIWreckSubsystem.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "Components/StaticMeshComponent.h"
+#include "Contracts/DIContractSubsystem.h"
+#include "DeadIron.h"
+#include "Diagnosis/DIDiagnosisSubsystem.h"
+#include "Director/DIDirectorSubsystem.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Game/DICharacter.h"
+#include "Game/DISaveGames.h"
+#include "Kit/DIKitComponent.h"
+#include "Kit/DIKitItem.h"
+#include "Map/DIEstate.h"
+#include "Misc/Paths.h"
+#include "Shop/DIShopSubsystem.h"
+#include "Sim/Condition/Condition.h"
+#include "Sim/Contracts/Contracts.h"
+#include "Sim/Map/EstateGround.h"
+#include "Sim/Vehicle/SimJson.h"
+#include "Sim/Vehicle/Truck.h"
+#include "Sim/Workshop/Finish.h"
+#include "Sim/Workshop/PartsRegister.h"
+#include "Vehicle/DIPartIds.h"
+#include "Vehicle/DITruck.h"
+#include "Workshop/DILoosePart.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Wreck/DISurveyHands.h"
+
+const FName UDIWreckSubsystem::SurveyedKey(TEXT("surveyed"));
+
+namespace
+{
+FString Un(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
+std::string Std(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
+// How near (cm) a surveyor must be to the part they survey.
+constexpr float SurveyNear = 450.f;
+} // namespace
+
+// The barns' walls, as the estate's ground hands them to the trucks.
+class UDIWreckSubsystem::FWalls final : public DeadIronSim::IObstacleSource
+{
+public:
+	explicit FWalls(const UDIWreckSubsystem& In) : Owner(In) {}
+	virtual void ObstaclesNear(double X, double Z, double R, std::vector<DeadIronSim::Obstacle>& Out) const override
+	{
+		for (const FBarn& B : Owner.Barns)
+			for (const DeadIronWreck::Circle& C : B.Walls)
+				if (std::fabs(C.X - X) < R + C.R && std::fabs(C.Z - Z) < R + C.R) Out.push_back({C.X, C.Z, C.R});
+	}
+
+private:
+	const UDIWreckSubsystem& Owner;
+};
+
+UDIWreckSubsystem::~UDIWreckSubsystem() = default;
+
+UDIWreckSubsystem* UDIWreckSubsystem::Get(const UObject* WorldContext)
+{
+	const UWorld* W = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return W ? W->GetSubsystem<UDIWreckSubsystem>() : nullptr;
+}
+
+bool UDIWreckSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
+
+TStatId UDIWreckSubsystem::GetStatId() const { RETURN_QUICK_DECLARE_CYCLE_STAT(UDIWreckSubsystem, STATGROUP_Tickables); }
+
+void UDIWreckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	std::string Err;
+	const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Wreck/wreck.json"));
+	DeadIronSim::Json J;
+	if (DeadIronSim::Json::ParseFile(Std(Path), J, &Err))
+	{
+		Tu.Read(J);
+		if (const DeadIronSim::Json* S = J.Get("survey")) St.Read(*S);
+	}
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] wreck: %s"), *Un(Err));
+	}
+	Walls = MakeUnique<FWalls>(*this);
+	// The surveys of the director's wrecks, in the host's save (section "wreck").
+	static bool bSection = false;
+	if (!bSection)
+	{
+		bSection = true;
+		UDISaveGames::RegisterSection(TEXT("wreck"),
+			[](UWorld* W, TArray<uint8>& Out) { if (UDIWreckSubsystem* S = Get(W)) S->SaveTo(Out); },
+			[](UWorld* W, const TArray<uint8>& In) { if (UDIWreckSubsystem* S = Get(W)) S->LoadFrom(In); });
+	}
+}
+
+void UDIWreckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
+	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
+	if (InWorld.GetNetMode() != NM_Client)
+		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(&InWorld))
+		{
+			// The rumoured wreck's goal (Data/Director "rumouredWreck"): enough of it surveyed.
+			TWeakObjectPtr<UDIWreckSubsystem> Self(this);
+			TWeakObjectPtr<UDIContractSubsystem> ConW(Con);
+			Con->SetCustomFacts(SurveyedKey, [Self, ConW](const DeadIronContracts::Contract&, const DeadIronContracts::Goal& G) {
+				const ADITruck* T = ConW.IsValid() ? ConW->HostTruckOf(Un(G.Who)) : nullptr;
+				return Self.IsValid() && T && Self->HostSurveyed(T);
+			});
+		}
+}
+
+void UDIWreckSubsystem::Deinitialize()
+{
+	if (UWorld* W = GetWorld())
+	{
+		if (SpawnedHandle.IsValid()) W->RemoveOnActorSpawnedHandler(SpawnedHandle);
+		if (bWallsHooked)
+			if (ADIEstate* E = ADIEstate::Find(W))
+				if (DeadIronSim::FEstateGround* G = E->MutableGround()) G->RemoveObstacleSource(Walls.Get());
+	}
+	bWallsHooked = false;
+	Super::Deinitialize();
+}
+
+void UDIWreckSubsystem::FitOut(AActor* A)
+{
+	if (ADICharacter* P = Cast<ADICharacter>(A))
+	{
+		if (P->FindComponentByClass<UDISurveyHands>()) return;
+		UDISurveyHands* H = NewObject<UDISurveyHands>(P, TEXT("SurveyHands"));
+		P->AddInstanceComponent(H);
+		H->RegisterComponent();
+	}
+}
+
+void UDIWreckSubsystem::Tick(float DeltaTime)
+{
+	if (Arrived.Num() > 0)
+	{
+		TArray<TWeakObjectPtr<AActor>> Now = MoveTemp(Arrived);
+		Arrived.Reset();
+		for (const TWeakObjectPtr<AActor>& A : Now)
+			if (A.IsValid()) FitOut(A.Get());
+	}
+	UWorld* W = GetWorld();
+	if (!W || W->GetNetMode() == NM_Client) return;
+	for (FMade& M : Made)
+		if (!M.bDone && M.Truck.IsValid()) HostApply(M);
+	Made.RemoveAll([](const FMade& M) { return !M.Truck.IsValid(); });
+}
+
+double UDIWreckSubsystem::FoundWithin(const FString& Lie) const
+{
+	DeadIronWreck::Lie L;
+	DeadIronWreck::LieByName(Std(Lie), L);
+	return Tu.Of(L).FoundWithin;
+}
+
+void UDIWreckSubsystem::HookWalls()
+{
+	if (bWallsHooked) return;
+	if (ADIEstate* E = ADIEstate::Find(this))
+		if (DeadIronSim::FEstateGround* G = E->MutableGround())
+		{
+			G->AddObstacleSource(Walls.Get());
+			bWallsHooked = true;
+		}
+	if (!bWallsHooked)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] wreck: no estate ground here; a barn's walls won't stop a truck."));
+	}
+}
+
+void UDIWreckSubsystem::HostMake(ADITruck* Truck, int32 Deal, const FString& Lie, uint32 Seed, double OutX, double OutZ)
+{
+	if (!Truck) return;
+	FMade M;
+	M.Truck = Truck;
+	M.Deal = Deal;
+	M.Seed = Seed;
+	DeadIronWreck::LieByName(Std(Lie), M.Lie);
+	// Old, whatever its lie (before her teardown starts: her rust, and how long her bolts take).
+	if (UDITeardownComponent* T = Truck->FindComponentByClass<UDITeardownComponent>())
+		if (!T->HasStarted()) T->Age = float(Tu.Age);
+	// A barn over it, its open front to the track (she was stood facing out of it: the director's Stand).
+	if (M.Lie == DeadIronWreck::Lie::Barn && !BarnOf(Deal))
+	{
+		const FVector At = Truck->GetActorLocation();
+		const DeadIronWreck::Barn B = DeadIronWreck::BarnFor(At.X / 100.0, At.Y / 100.0, OutX, OutZ, Tu.Barn);
+		FBarn Bn;
+		Bn.Deal = Deal;
+		Bn.Walls = B.Walls;
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *Un(Tu.Barn.Asset), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		const UDIDirectorSubsystem* Dir = UDIDirectorSubsystem::Get(this);
+		const double GroundZ = Dir ? Dir->GroundAt(B.X, B.Z).Z : At.Z;
+		if (Mesh)
+		{
+			FActorSpawnParameters SP;
+			SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			const FTransform Where(FRotator(0.0, B.Yaw, 0.0), FVector(B.X * 100.0, B.Z * 100.0, GroundZ - Tu.Barn.Sink * 100.0));
+			if (AStaticMeshActor* A = GetWorld()->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Where, SP))
+			{
+				UStaticMeshComponent* C = A->GetStaticMeshComponent();
+				C->SetMobility(EComponentMobility::Movable);
+				C->SetStaticMesh(Mesh);
+				C->SetCollisionProfileName(TEXT("BlockAll"));
+				C->SetIsReplicated(true);
+				A->SetReplicates(true);
+				A->Tags.Add(FName(TEXT("DIWreckBarn")));
+				Bn.Actor = A;
+			}
+		}
+		else
+		{
+			UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] wreck: %s is missing (Tools/env/ue_import_env.py farm.lean_to): no shed over deal %d's wreck."), *Un(Tu.Barn.Asset), Deal);
+		}
+		Barns.Add(Bn);
+		HookWalls();
+	}
+	Made.Add(M);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] wreck: deal %d lies %s."), Deal, *Lie);
+}
+
+bool UDIWreckSubsystem::HostIsDone(const ADITruck* Truck) const
+{
+	for (const FMade& M : Made)
+		if (M.Truck.Get() == Truck) return M.bDone;
+	return false;
+}
+
+AActor* UDIWreckSubsystem::BarnOf(int32 Deal) const
+{
+	for (const FBarn& B : Barns)
+		if (B.Deal == Deal) return B.Actor.Get();
+	return nullptr;
+}
+
+void UDIWreckSubsystem::HostForget(int32 Deal)
+{
+	Surveys.erase("dir-" + std::to_string(Deal));
+	Made.RemoveAll([Deal](const FMade& M) { return M.Deal == Deal; });
+}
+
+void UDIWreckSubsystem::HostApply(FMade& M)
+{
+	ADITruck* Truck = M.Truck.Get();
+	UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+	if (!T || !R || !T->HasStarted() || !Truck->SimState()) return;
+	M.bDone = true;
+	using DeadIronWreck::Lie;
+	const FVector At = Truck->GetActorLocation();
+	const double X = At.X / 100.0, Z = At.Y / 100.0;
+	std::vector<std::string> Gone;
+	for (const DeadIronWorkshop::Place& P : R->Places)
+		if (T->IsGone(FName(Un(P.Id)))) Gone.push_back(P.Id);
+	auto Counted = [this, R](const std::string& Id) {
+		const DeadIronWorkshop::Place* P = R->Find(Id);
+		return P && P->Mass >= St.MinKg;
+	};
+	// In sections: some parts lying round about, some gone.
+	if (M.Lie == Lie::Sections)
+	{
+		const UDIDirectorSubsystem* Dir = UDIDirectorSubsystem::Get(this);
+		for (const DeadIronWreck::Piece& P : DeadIronWreck::Sections(*R, Gone, M.Seed, Tu.Of(Lie::Sections), Tu, X, Z))
+		{
+			ADILoosePart* L = nullptr;
+			if (!T->HostStrip(FName(Un(P.Id)), P.bLying, L).IsEmpty()) continue;
+			if (Counted(P.Id)) ++M.Off;
+			if (L)
+			{
+				const FVector Ground = Dir ? Dir->GroundAt(P.X, P.Z) : FVector(P.X * 100.0, P.Z * 100.0, At.Z);
+				L->HostPutDown(FTransform(FRotator(0.0, P.Yaw, 0.0), Ground));
+			}
+		}
+	}
+	// Burnt out: the glass, rubber and canvas gone.
+	if (M.Lie == Lie::Fire)
+		for (const std::string& Id : DeadIronWreck::BurntAway(*R, Gone, Tu))
+		{
+			ADILoosePart* L = nullptr;
+			if (T->HostStrip(FName(Un(Id)), false, L).IsEmpty() && Counted(Id)) ++M.Off;
+		}
+	// Every part's finish as it lay.
+	if (M.Lie == Lie::Fire || M.Lie == Lie::Flood || M.Lie == Lie::Buried)
+	{
+		for (const FName Part : T->HostFinishedParts())
+			if (DeadIronWorkshop::PartFinish* F = T->HostFinishFor(Part))
+			{
+				const std::string Id = DIPartIds::Std(Part);
+				const double U = DeadIronWreck::PartLuck(M.Seed, Id);
+				if (M.Lie == Lie::Fire) DeadIronWreck::Burn(*F, U, DeadIronCondition::Holey(Id, "paint"));
+				else if (M.Lie == Lie::Flood) DeadIronWreck::Silt(*F, U, DeadIronWreck::Low(Id));
+				else DeadIronWreck::Bury(*F, U, DeadIronWreck::Low(Id));
+			}
+		T->HostFinishChanged();
+	}
+	// Buried: sunk to her axles (rolling her out brings her up: the truck sim's own sinking).
+	if (M.Lie == Lie::Buried)
+		for (DeadIronSim::WheelState& Wh : Truck->SimState()->Wheels) Wh.Sink = std::max(Wh.Sink, Tu.Of(Lie::Buried).Sink);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] wreck: deal %d is %s (%d parts off it)."), M.Deal, *Un(DeadIronWreck::LieWords(M.Lie)), M.Off);
+}
+
+// ---- surveying ----
+
+std::string UDIWreckSubsystem::KeyOf(const ADITruck* Truck) const
+{
+	for (const FMade& M : Made)
+		if (M.Truck.Get() == Truck) return "dir-" + std::to_string(M.Deal);
+	return Truck ? Std(Truck->GetName()) : std::string();
+}
+
+int32 UDIWreckSubsystem::OffOf(const ADITruck* Truck) const
+{
+	for (const FMade& M : Made)
+		if (M.Truck.Get() == Truck) return M.Off;
+	return 0;
+}
+
+bool UDIWreckSubsystem::Counts(const ADITruck* Truck, FName Part) const
+{
+	const UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+	const DeadIronWorkshop::Place* P = R ? R->Find(DIPartIds::Std(Part)) : nullptr;
+	return P && !T->IsGone(Part) && P->Upgrade.empty() && !P->bLeftOff && P->Mass >= St.MinKg;
+}
+
+bool UDIWreckSubsystem::LookOf(ADITruck* Truck, FName Part, DeadIronSurvey::PartLook& Out) const
+{
+	UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+	const std::string Id = DIPartIds::Std(Part);
+	const DeadIronWorkshop::Place* P = R ? R->Find(Id) : nullptr;
+	if (!P || !Counts(Truck, Part)) return false;
+	Out = DeadIronSurvey::PartLook();
+	Out.Id = Id;
+	Out.Label = P->Label.empty() ? Id : P->Label;
+	Out.Mass = P->Mass;
+	if (const DeadIronWorkshop::PartFinish* F = T->HostFinishFor(Part))
+	{
+		Out.Rust = F->Rust;
+		Out.Holes = F->Holes;
+		Out.Bend = F->Bend;
+		Out.Grime = F->Grime;
+		for (const DeadIronCondition::PartDent& D : F->Dents) Out.DentDepth += D.Depth;
+	}
+	if (const DeadIronSim::TruckState* S = Truck->SimState())
+		if (const DeadIronSim::FittedPart* Fp = S->FitIn(R->SimSlot(Id).c_str()))
+		{
+			Out.Wear = Fp->Wear;
+			for (const auto& Fa : Fp->Faults)
+				if (Fa.Amount > 0) ++Out.Faults;
+		}
+	const DeadIronShop::Item* It = UDIShopSubsystem::Catalogue().ForPlace(Std(T->Kind().ToString().ToLower()), Id);
+	Out.New = It ? It->Price : std::max(2, int(std::lround(P->Mass * 0.5)));
+	return true;
+}
+
+void UDIWreckSubsystem::LooksOf(ADITruck* Truck, std::vector<DeadIronSurvey::PartLook>& Out) const
+{
+	Out.clear();
+	const UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+	if (!R) return;
+	for (const DeadIronWorkshop::Place& P : R->Places)
+	{
+		DeadIronSurvey::PartLook L;
+		if (LookOf(Truck, FName(Un(P.Id)), L)) Out.push_back(L);
+	}
+}
+
+DeadIronSurvey::Summary UDIWreckSubsystem::HostSummary(ADITruck* Truck) const
+{
+	std::vector<DeadIronSurvey::PartLook> Parts;
+	LooksOf(Truck, Parts);
+	const auto It = Surveys.find(KeyOf(Truck));
+	static const std::map<std::string, DeadIronSurvey::Grade> None;
+	return DeadIronSurvey::Sum(Parts, It != Surveys.end() ? It->second : None, OffOf(Truck), St);
+}
+
+FString UDIWreckSubsystem::HostShortLine(ADITruck* Truck) const
+{
+	const auto It = Surveys.find(KeyOf(Truck));
+	if (It == Surveys.end() || It->second.empty()) return FString();
+	return Un(DeadIronSurvey::ShortLine(HostSummary(Truck)));
+}
+
+bool UDIWreckSubsystem::HostSurveyed(const ADITruck* Truck) const
+{
+	const auto It = Surveys.find(KeyOf(Truck));
+	if (It == Surveys.end() || It->second.empty()) return false;
+	return HostSummary(const_cast<ADITruck*>(Truck)).bAdvice;
+}
+
+bool UDIWreckSubsystem::HostGradeOf(const ADITruck* Truck, FName Part, DeadIronSurvey::Grade& Out) const
+{
+	const auto It = Surveys.find(KeyOf(Truck));
+	if (It == Surveys.end()) return false;
+	const auto G = It->second.find(DIPartIds::Std(Part));
+	if (G == It->second.end()) return false;
+	Out = G->second;
+	return true;
+}
+
+TArray<FName> UDIWreckSubsystem::HostSurveyParts(ADITruck* Truck) const
+{
+	std::vector<DeadIronSurvey::PartLook> Parts;
+	LooksOf(Truck, Parts);
+	TArray<FName> Out;
+	for (const DeadIronSurvey::PartLook& P : Parts) Out.Add(FName(Un(P.Id)));
+	return Out;
+}
+
+bool UDIWreckSubsystem::HostSurvey(APawn* By, ADITruck* Truck, FName Part, FString& Said, bool bHandsOff)
+{
+	const UDIKitComponent* K = UDIKitComponent::Of(By);
+	const ADIKitItem* Held = K ? K->Carrying() : nullptr;
+	if (!bHandsOff && (!Held || Held->Kind() != UDIDiagnosisSubsystem::ClipboardKind))
+	{
+		Said = TEXT("Take the clipboard from beside the fault-finding board to survey a wreck.");
+		return false;
+	}
+	UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const UStaticMeshComponent* C = T ? T->MeshOf(Part) : nullptr;
+	if (!C || (!bHandsOff && (!By || FVector::Dist(By->GetActorLocation(), C->Bounds.Origin) > SurveyNear + C->Bounds.SphereRadius)))
+	{
+		Said = TEXT("Get up close to it to survey it.");
+		return false;
+	}
+	DeadIronSurvey::PartLook L;
+	if (!LookOf(Truck, Part, L))
+	{
+		Said = TEXT("Too small to bother with on the survey: look at the bigger parts.");
+		return false;
+	}
+	const DeadIronSurvey::Grade G = DeadIronSurvey::GradeOf(L, St);
+	Surveys[KeyOf(Truck)][L.Id] = G;
+	Said = Un(DeadIronSurvey::PartLine(L, G, St) + " " + DeadIronSurvey::SummaryLine(HostSummary(Truck)));
+	return true;
+}
+
+// ---- the save ----
+
+void UDIWreckSubsystem::SaveTo(TArray<uint8>& Out) const
+{
+	// One line a part: key, part, grade (only the director's wrecks: another truck's name means nothing after a load).
+	std::string S;
+	for (const auto& KV : Surveys)
+	{
+		if (KV.first.rfind("dir-", 0) != 0) continue;
+		for (const auto& P : KV.second) S += KV.first + "\t" + P.first + "\t" + std::to_string(int(P.second)) + "\n";
+	}
+	Out.Append(reinterpret_cast<const uint8*>(S.data()), int32(S.size()));
+}
+
+void UDIWreckSubsystem::LoadFrom(const TArray<uint8>& In)
+{
+	Surveys.clear();
+	const std::string S(reinterpret_cast<const char*>(In.GetData()), size_t(In.Num()));
+	size_t At = 0;
+	while (At < S.size())
+	{
+		size_t End = S.find('\n', At);
+		if (End == std::string::npos) End = S.size();
+		const std::string Line = S.substr(At, End - At);
+		At = End + 1;
+		const size_t A = Line.find('\t'), B = A == std::string::npos ? A : Line.find('\t', A + 1);
+		if (B == std::string::npos) continue;
+		const int G = std::atoi(Line.c_str() + B + 1);
+		if (G < 0 || G >= int(DeadIronSurvey::Grade::Count)) continue;
+		Surveys[Line.substr(0, A)][Line.substr(A + 1, B - A - 1)] = DeadIronSurvey::Grade(G);
+	}
+}

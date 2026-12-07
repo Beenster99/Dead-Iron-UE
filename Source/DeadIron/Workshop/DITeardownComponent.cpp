@@ -639,6 +639,45 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 	return FString();
 }
 
+FString UDITeardownComponent::HostStrip(FName Part, bool bLoose, ADILoosePart*& OutLoose)
+{
+	OutLoose = nullptr;
+	ADITruck* T = Truck();
+	if (!bStarted || !T || !Rules.Reg) return TEXT("Not ready");
+	const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part));
+	if (!P || Rules.IsGone(P->Id)) return TEXT("Not on her");
+	UStaticMeshComponent* C = MeshOf(Part);
+	DeadIronWorkshop::PartFinish F;
+	if (const DeadIronWorkshop::PartFinish* Had = HostFinish.Find(Part)) F = *Had;
+	ADILoosePart* L = nullptr;
+	if (bLoose && C && C->GetStaticMesh())
+	{
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		L = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(C->GetComponentQuat(), C->GetComponentLocation()), SP);
+		if (L) L->HostInit(Kind(), Part, C->GetStaticMesh(), float(P->Mass), FDIPartFinish::FromSim(NAME_None, F));
+	}
+	Rules.Strip(P->Id);
+	HostFinish.Remove(Part);
+	if (DeadIronSim::TruckState* S = T->SimState())
+	{
+		const DeadIronSim::FittedPart Rec = S->TakePart(Rules.Reg->SimSlot(P->Id).c_str());
+		if (L)
+		{
+			TArray<FDIPartFault> Faults;
+			for (const auto& Fa : Rec.Faults)
+				if (Fa.Amount > 0) Faults.Add({FName(UTF8_TO_TCHAR(Fa.Name.c_str())), float(Fa.Amount)});
+			L->HostSetRecord(float(Rec.Wear), Faults);
+		}
+	}
+	Maps.Remove(Part);
+	if (L) L->HostDrop();
+	OutLoose = L;
+	HostPublish(true);
+	HostToSim();
+	return FString();
+}
+
 FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 {
 	if (!bStarted || !Loose) return TEXT("Not ready");

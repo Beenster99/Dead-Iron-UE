@@ -36,6 +36,15 @@
     { "type": "rightHer", "tier": 2, "weight": 2, "spots": ["edge"], "from": ["board", "cb", "chance"], "job": "edge", "kinds": ["ranger", "scout"], "goals": ["upright", "stopped"] },
     { "type": "deadOnHill", "tier": 2, "weight": 1, "spots": ["slope"], "from": ["board", "cb"], "job": "hill", "kinds": ["ranger"], "goals": ["upright", "at", "stopped"] },
     { "type": "fordRescue", "tier": 2, "weight": 1, "spots": ["ford"], "from": ["cb", "chance"], "conditions": ["forded"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running", "at"] },
+    { "type": "rumouredWreck", "tier": 2, "weight": 2, "spots": ["track", "soft", "ford"], "from": ["cb"], "conditions": ["abandoned"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["custom:surveyed"],
+      "lies": [
+        { "lie": "barn", "spots": ["track"], "weight": 2 },
+        { "lie": "trees", "spots": ["track", "soft"], "setting": "trees", "weight": 5 },
+        { "lie": "buried", "spots": ["soft"], "weight": 3 },
+        { "lie": "sections", "spots": ["track", "soft"], "weight": 2 },
+        { "lie": "fire", "spots": ["track"], "weight": 1 },
+        { "lie": "flood", "spots": ["ford", "soft"], "weight": 3, "condition": "drowned" }
+      ] },
     { "type": "dieselConversion", "tier": 3, "weight": 1, "spots": ["track"], "from": ["board"], "kinds": ["scout"], "goals": ["custom:dieselConverted", "home"] }
   ]
 }

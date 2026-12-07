@@ -111,10 +111,12 @@ public:
 
 	// Who is calling for a deal (the same every time for the deal).
 	std::string CallerOf(const DeadIronDirector::Deal& D) const;
-	// The call-in. Yard: where the yard is (the wedge is from there). Y: the ground's height at the yard.
-	Call First(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, const DeadIronDirector::Features& F, Point Yard, double YardY) const;
-	// The N-th call back (1 ..): another clue, and a narrower wedge from the yard.
-	Call Back(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, const DeadIronDirector::Features& F, Point Yard, int N) const;
+	// The call-in. Yard: where the wedge is from (the yard, or bAway: the cab it was taken in out on the
+	// estate, Director::FromOf). Y: the ground's height there. The title gives the bearing in degrees and
+	// the distance ("Bearing 315 (north-west), about a mile from the yard").
+	Call First(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, const DeadIronDirector::Features& F, Point Yard, double YardY, bool bAway = false) const;
+	// The N-th call back (1 ..): another clue, and a narrower wedge from the same place.
+	Call Back(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, const DeadIronDirector::Features& F, Point Yard, int N, bool bAway = false) const;
 	// A bearing on her signal taken from a cab at At (the K-th bearing taken on this deal: its own skew).
 	// (Sharp: the cab's set; a wireless set upgrade's direction-finding aerial narrows the wedge and its
 	// skew, VehicleSpec::RadioBearing. 1 as Dead Iron's. Range: a long-range wireless's, VehicleSpec::RadioRange:

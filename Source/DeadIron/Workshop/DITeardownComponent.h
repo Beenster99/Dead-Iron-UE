@@ -107,6 +107,9 @@ public:
 	FString HostTighten(FName Part, int32 Bolt, double Nm);
 	// Takes a part off her as a loose part (in the world, where it was on her). bCrane: lifted by a hook.
 	FString HostTakeOff(FName Part, bool bCrane, ADILoosePart*& OutLoose);
+	// A wreck that has come apart (Wreck/DIWreckSubsystem, Docs/Wreck.md): the part off her whatever holds it.
+	// bLoose: as a loose part where it was on her (to be put down elsewhere), else gone altogether.
+	FString HostStrip(FName Part, bool bLoose, ADILoosePart*& OutLoose);
 	// Puts a loose part on her at its place (it goes on loose: its bolts to be turned in). The actor is destroyed.
 	// Into: the place for a plug (FitPlace); NAME_None, its own (or, for a plug, the first empty hole).
 	// What the loose part carries (its wear, its faults) goes into her slot.

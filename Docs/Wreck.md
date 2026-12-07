@@ -1,0 +1,74 @@
+# Rumoured wrecks: hard to find, and surveyed
+
+The person's ask (7 Dec 2026): a radio job gives an area to search, as a bearing and distance from the shed
+(or from the truck if the job is taken on the road); wrecks are harder to find (in a barn, under trees,
+partly buried, in sections with parts missing, fire or flood damaged), each with its own extraction
+challenge; and a wreck is surveyed by clicking through its parts, each graded from "do nothing" to "full
+restoration", giving a low-to-high value for the whole wreck and whether to take it whole or just parts.
+
+Player help: `Data/Help/Topics/wrecks.md`. Numbers: `Data/Wreck/wreck.json`. Plain rules: `Source/DeadIron/Sim/Wreck`
+(`Wreck.h` the lies, `Survey.h` the survey), checked by `SimTest/Wreck`. Game side: `Source/DeadIron/Wreck`
+(`UDIWreckSubsystem`, `UDISurveyHands`).
+
+## Dealing
+
+The director (Docs/Director.md) deals `rumouredWreck` over the CB (tier 2; `Data/Contracts/types.json`), with
+`lies` in `Data/Director/director.json`: each lie lists the spots it fits (and for trees, the place's
+setting), a weight and, for a flood, its own condition (`drowned`). The deal keeps its lie (`Deal::Lie`, saved).
+Every wreck's body is `age` old (0.97) and its engine `abandoned` unless the lie says otherwise. The caller
+says how it lies (`Data/Radio/lines.json` `rumouredWreck.<lie>`; vehicles are "it").
+
+Its goals are `found` (within the lie's `foundWithin`, not the usual 35 m) and `custom:surveyed`
+(`UDIWreckSubsystem::SurveyedKey`). Once its contract is over the wreck stays: moved more than 40 m from where it
+lay, it is the team's for good (the director forgets it); left there, it goes an hour of play after, once
+nobody is within 150 m.
+
+## The bearing and distance
+
+`DeadIronRadio::Radio::First` and `Back` take where the wedge is from. A call-in's title is "Bearing 315
+(north-west), about a mile from the yard". Taking a CB job in a cab away from the yard (`InCabAway`) calls
+`Director::HeardFrom`: the caller gives it again from the cab (the card's wedge amended, the call heard
+again), and call backs after are from there (`Director::FromOf`, saved).
+
+## The lies
+
+| Lie | Spots | Found within | What `UDIWreckSubsystem::HostApply` does |
+|---|---|---|---|
+| barn | track | 9 m | FredDibnah's open-fronted lean-to (`SM_context_farm_lean_to`, 18.7 x 9 m) stood over it, open front to the way (`Director` `WayOut`), the wreck in its wide bay facing out. Its walls are circles the trucks hit (an `IObstacleSource` on the estate ground) and the mesh blocks people |
+| trees | track, soft (setting trees) | 20 m | Nothing more: the trees are the estate's |
+| buried | soft | 30 m | Every wheel sunk 0.45 m (`WheelState::Sink`: rolling brings it back up); low parts rustier |
+| sections | track, soft | 35 m | 2-4 parts put down 5-16 m round it (`ADILoosePart`), 1-3 gone (`UDITeardownComponent::HostStrip`, `Teardown::Strip`). Only body parts (`sectionParts`), never one another still hangs on, never a wheel |
+| fire | track | 35 m | Every finish rust and soot, paint gone, sheet holed; glass, rubber, canvas and `burnParts` gone |
+| flood | ford, soft | 30 m | Silt in every finish, low parts rustier; engine `drowned` |
+
+## Surveying
+
+With the clipboard in hand (Docs/Diagnosis.md), `UDIDiagnosisHands` first asks `UDISurveyHands::Aimed`: one of
+a wreck's parts (a truck whose teardown `Age` is 0.95 or more, nobody driving it) within 3 m of the eye. Then
+the prompt is "survey the bonnet" and a left click sends `ServerSurvey`; anywhere else the clipboard opens the
+truck's card as before. The host (`HostSurvey`) checks the clipboard and that the surveyor is near the part,
+grades it (`DeadIronSurvey::GradeOf`: rust, holes, bends, dents, grime, and the truck sim's wear and faults on
+that part) and says back the part's line and the wreck's summary.
+
+Grades: Do nothing, Clean up, Repair, Rebuild, Full restoration (`cuts` on a 0..1 score). Each is worth a band of
+the part's price new in the parts book (`bands`); a part not yet surveyed counts as `unknown` (0.02 to 0.55 of
+new), so the whole wreck's range narrows with each part. Only parts of 5 kg or more count. Once 35% are surveyed
+it advises: strip it when its three best carryable parts (under 150 kg) are 55% of the surveyed worth, else take
+it whole; the contract's `surveyed` goal is met then too. The CB's job list shows `ShortLine`. Surveys of the
+director's wrecks are saved by deal (section "wreck").
+
+## Checks
+
+- `SimTest/Wreck`: lies fit their places and all six come up, a flood is drowned, saves keep the lie and where
+  the call was taken; every wedge holds the wreck from the yard or the cab and a call back narrows it; titles give
+  the bearing and distance; the barn's walls clear the wreck, open to the front and shut at the back, whichever
+  way it faces; sections, burning, silt and burying; grades, ranges, narrowing and the advice.
+- `-DIDirectorTest=host` (`Tools/director_test.ps1`): after the chance encounter, a rumoured wreck is dealt and
+  stood with its lie done (a barn has its shed, a buried one is sunk, one in sections has parts off), its card
+  gives a bearing, it is surveyed part by part until its range is known (narrowing each time), and walked up to:
+  the contract is done. Not in it yet: taking a job from a cab (the Sim checks cover the wedge from the cab).
+
+## Not done yet
+
+- A wreck re-stood from a save is stood afresh where it lay (as every director truck is).
+- The lying parts of a wreck in sections aren't surveyed (they can be carried home and sold as any loose part).

@@ -66,7 +66,7 @@ void ADIRadioState::HostSetJobs(const TArray<FDIRadioJob>& Jobs)
 	{
 		const FDIRadioJob &A = Jobs[I], &B = JobList[I];
 		bSame = A.Deal == B.Deal && A.Contract == B.Contract && A.bTaken == B.bTaken && A.bPlaceKnown == B.bPlaceKnown && A.CallBacks == B.CallBacks &&
-			A.Bearings == B.Bearings && A.Pay == B.Pay && A.Title == B.Title;
+			A.Bearings == B.Bearings && A.Pay == B.Pay && A.Title == B.Title && A.Survey == B.Survey;
 	}
 	if (bSame) return;
 	JobList = Jobs;

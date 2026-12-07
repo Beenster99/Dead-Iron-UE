@@ -15,7 +15,10 @@
 #include "Radio/DIRadioState.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Sim/Radio/CallIn.h"
+#include "Sim/Vehicle/Truck.h"
 #include "Vehicle/DITruck.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Wreck/DIWreckSubsystem.h"
 
 namespace DIDirectorTestDetail
 {
@@ -112,7 +115,7 @@ void ADIDirectorTest::TickHost()
 	if (!D || !Con) return Fail(TEXT("director:setup"), TEXT("no director or contract subsystem on the host"));
 	APlayerController* MyPC = W->GetFirstPlayerController();
 	APawn* Me = MyPC ? MyPC->GetPawn() : nullptr;
-	if (StageAge > DirStageTimeout && Stage < 9) return Fail(FString::Printf(TEXT("director:stage-%d"), Stage), TEXT("nothing happened for two minutes"));
+	if (StageAge > DirStageTimeout && Stage < 19) return Fail(FString::Printf(TEXT("director:stage-%d"), Stage), TEXT("nothing happened for two minutes"));
 
 	switch (Stage)
 	{
@@ -247,12 +250,67 @@ void ADIDirectorTest::TickHost()
 		Next();
 		return;
 	}
-	case 7: // What every machine sees is written; then the guest checks its own.
+	case 7: // A rumoured wreck (Docs/Wreck.md): dealt with a lie, done to it, surveyed until the range is known, found.
+	{
+		UDIWreckSubsystem* Wr = UDIWreckSubsystem::Get(this);
+		if (!Wr) return Fail(TEXT("director:wreck-dealt"), TEXT("no wreck subsystem"));
+		if (WreckDeal == 0)
+		{
+			WreckDeal = D->HostDealNow(DeadIronDirector::Source::CB, TEXT("rumouredWreck"));
+			if (WreckDeal == 0 && StageAge > 30.0) return Fail(TEXT("director:wreck-dealt"), TEXT("no rumoured wreck could be dealt"));
+			return;
+		}
+		ADITruck* T = D->TruckOf(WreckDeal);
+		const DeadIronDirector::Deal* Dl = D->GetDirector().Find(WreckDeal);
+		if (!T || !Dl || !Wr->HostIsDone(T) || D->ContractOf(WreckDeal) == 0) return;
+		const UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+		const FDIContractView* V = Con->Find(D->ContractOf(WreckDeal));
+		if (Dl->Lie.empty() || !Td || Td->Age < 0.95f) return Fail(TEXT("director:wreck-dealt"), TEXT("the wreck has no lie, or isn't old"));
+		if (!V || !V->Title.Contains(TEXT("Bearing "))) return Fail(TEXT("director:wreck-dealt"), FString::Printf(TEXT("its card doesn't give a bearing: %s"), V ? *V->Title : TEXT("(no card)")));
+		const FString Lie(UTF8_TO_TCHAR(Dl->Lie.c_str()));
+		if (Lie == TEXT("barn") && !Wr->BarnOf(WreckDeal)) return Fail(TEXT("director:wreck-lie"), TEXT("no shed stood over a wreck in a barn (is SM_context_farm_lean_to imported?)"));
+		if (Lie == TEXT("buried") && T->SimState() && T->SimState()->Wheels.size() > 0 && T->SimState()->Wheels[0].Sink < 0.3)
+			return Fail(TEXT("director:wreck-lie"), TEXT("a buried wreck isn't sunk"));
+		if (Lie == TEXT("sections") && Td->GoneCount() == 0) return Fail(TEXT("director:wreck-lie"), TEXT("a wreck in sections has nothing off it"));
+		Pass(FString::Printf(TEXT("director:wreck-lie (%s)"), *Lie));
+		Pass(TEXT("director:wreck-dealt"));
+		// Surveyed part by part: the range narrows, and once enough is known it says what to do and the goal is met.
+		int32 Spread = MAX_int32;
+		FString Said;
+		for (const FName P : Wr->HostSurveyParts(T))
+		{
+			if (!Wr->HostSurvey(Me, T, P, Said, true)) return Fail(TEXT("director:survey"), Said);
+			const DeadIronSurvey::Summary Sm = Wr->HostSummary(T);
+			if (Sm.Total.High - Sm.Total.Low > Spread || Sm.Total.Low > Sm.Total.High) return Fail(TEXT("director:survey"), TEXT("the wreck's range didn't narrow"));
+			Spread = Sm.Total.High - Sm.Total.Low;
+			if (Sm.bAdvice) break;
+		}
+		if (!Wr->HostSurveyed(T) || !Said.Contains(TEXT("pounds"))) return Fail(TEXT("director:survey"), FString::Printf(TEXT("not surveyed after every part: %s"), *Said));
+		Pass(TEXT("director:survey"));
+		FString Why;
+		if (!Con->HostTake(D->ContractOf(WreckDeal), Me, &Why)) return Fail(TEXT("director:wreck-found"), Why);
+		if (Me) Me->TeleportTo(BesideHer(D, T, 3.0), Me->GetActorRotation(), false, true);
+		Next();
+		return;
+	}
+	case 8: // Walked up to it: found, and with its survey done the contract is.
+	{
+		const FDIContractView* V = Con->Find(D->ContractOf(WreckDeal));
+		if (!V || V->Stage != uint8(DeadIronContracts::Stage::Done))
+		{
+			if (StageAge > 60.0) return Fail(TEXT("director:wreck-found"), TEXT("walked up to it with its survey done, but the contract isn't"));
+			return;
+		}
+		Pass(TEXT("director:wreck-found"));
+		Next();
+		return;
+	}
+	case 9: // What every machine sees is written; then the guest checks its own.
 	{
 		const FDIRadioJob* J = S->Job(ChanceDeal);
 		if (!J || !J->bTaken || StageAge < 3.0) return;
 		Phase = 9;
-		Stage = 9;
+		Stage = 19;
 		StageAge = 0.0;
 		Pass(TEXT("director:host-done"));
 		return;

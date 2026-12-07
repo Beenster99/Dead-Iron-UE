@@ -35,6 +35,8 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Wreck/DIWreckSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDIDirector, Log, All);
 
@@ -50,6 +52,9 @@ constexpr double FoundWithin = 35.0;
 constexpr double GoneWhenAway = 150.0;
 // Someone on foot this near a chance truck has stopped to help (m).
 constexpr double StoppedBy = 12.0;
+// A wreck moved this far (m) from where it lay is the team's; one left there goes this long (s) after its contract.
+constexpr double WreckMoved = 40.0;
+constexpr double WreckKept = 3600.0;
 // The tag a deal's truck answers to in the contract's goals, and the offer's seed.
 FString TagOf(int32 N) { return FString::Printf(TEXT("dir-%d"), N); }
 FString SeedOf(int32 N) { return FString::Printf(TEXT("dir:%d"), N); }
@@ -574,6 +579,47 @@ void UDIDirectorSubsystem::HostBegin()
 	UE_LOG(LogDIDirector, Log, TEXT("The director begins: seed %u, %d places, %d deals%s."), Seed, int32(NPool), int32(Dir.All().size()), bSaved ? TEXT(" (a loaded game)") : TEXT(""));
 }
 
+DeadIronRadio::Call UDIDirectorSubsystem::FirstCall(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S) const
+{
+	const DeadIronDirector::Point From = Dir.FromOf(D);
+	return Radio.First(D, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, D.bHeardAway);
+}
+
+double UDIDirectorSubsystem::FoundFor(const DeadIronDirector::Deal& D) const
+{
+	if (D.Lie.empty()) return FoundWithin;
+	const UDIWreckSubsystem* Wr = UDIWreckSubsystem::Get(this);
+	return Wr ? Wr->FoundWithin(Un(D.Lie)) : FoundWithin;
+}
+
+void UDIDirectorSubsystem::WayOut(const DeadIronDirector::Site& S, double& OutX, double& OutZ) const
+{
+	// From her to the nearest point of the way she is by.
+	OutX = 0;
+	OutZ = -1;
+	if (S.Way < 0 || S.Way >= int32(Feat.Ways.size())) return;
+	const std::vector<DeadIronDirector::Point>& Pts = Feat.Ways[size_t(S.Way)].Pts;
+	double Best = 1e18, Bx = S.X, Bz = S.Z;
+	for (size_t I = 1; I < Pts.size(); ++I)
+	{
+		const double Ax = Pts[I - 1].X, Az = Pts[I - 1].Z, Dx = Pts[I].X - Ax, Dz = Pts[I].Z - Az;
+		const double L2 = Dx * Dx + Dz * Dz;
+		const double F = L2 > 0 ? FMath::Clamp(((S.X - Ax) * Dx + (S.Z - Az) * Dz) / L2, 0.0, 1.0) : 0.0;
+		const double Px = Ax + Dx * F, Pz = Az + Dz * F;
+		const double Dd = (Px - S.X) * (Px - S.X) + (Pz - S.Z) * (Pz - S.Z);
+		if (Dd < Best)
+		{
+			Best = Dd;
+			Bx = Px;
+			Bz = Pz;
+		}
+	}
+	const double Len = FMath::Sqrt((Bx - S.X) * (Bx - S.X) + (Bz - S.Z) * (Bz - S.Z));
+	if (Len < 0.5) return;
+	OutX = (Bx - S.X) / Len;
+	OutZ = (Bz - S.Z) / Len;
+}
+
 FString UDIDirectorSubsystem::PlaceName(const DeadIronDirector::Site& S) const
 {
 	// The nearest named thing, and which way she is from it: "south-west of the quarry".
@@ -621,7 +667,11 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this);
 	if (!S || !Trucks || !GroundView) return;
 	auto OnGround = [this](double X, double Z) { return DITruckFrame::ToUnreal(DeadIronSim::V3(X, GroundView->Height(X, Z), Z)); };
-	ADITruck* T = Trucks->Spawn(FName(Un(D.Kind)), OnGround(S->X, S->Z), UDIRecoverySubsystem::UnrealYaw(S->Yaw));
+	// A wreck in a barn faces out of it, toward the track (its way out: Docs/Wreck.md).
+	double OutX = 0, OutZ = -1;
+	WayOut(*S, OutX, OutZ);
+	const float Yaw = D.Lie == "barn" ? float(FMath::RadiansToDegrees(FMath::Atan2(OutZ, OutX))) : UDIRecoverySubsystem::UnrealYaw(S->Yaw);
+	ADITruck* T = Trucks->Spawn(FName(Un(D.Kind)), OnGround(S->X, S->Z), Yaw);
 	if (!T)
 	{
 		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s): her truck could not be stood at %.0f, %.0f."), D.N, *Un(D.Type), S->X, S->Z);
@@ -633,6 +683,9 @@ void UDIDirectorSubsystem::Stand(const DeadIronDirector::Deal& D)
 	// faults, the 0.6.0 start check's "waterInFilter" on a new game's Ranger.)
 	if (Fix) Fix->HostFitOutAs(T, D.Condition.empty() ? FString(TEXT("healthy")) : Un(D.Condition));
 	Fitting = T;
+	// A rumoured wreck: old, and lying as dealt (a barn over it, in sections, burnt, flooded, buried).
+	if (!D.Lie.empty())
+		if (UDIWreckSubsystem* Wr = UDIWreckSubsystem::Get(this)) Wr->HostMake(T, D.N, Un(D.Lie), D.Luck, OutX, OutZ);
 	// Her CB set at once, not on the next second's round (the director check looks for it as soon as she's heard).
 	HangCabSets();
 	if (!D.Job.empty())
@@ -669,7 +722,7 @@ void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
 	O.Z = S->Z;
 	O.Seed = Std(SeedOf(D.N));
 	const std::string Who = Std(TagOf(D.N));
-	if (D.From == DeadIronDirector::Source::CB) O.Goals.push_back({"found", Who, 0, 0, FoundWithin, ""});
+	if (D.From == DeadIronDirector::Source::CB) O.Goals.push_back({"found", Who, 0, 0, FoundFor(D), ""});
 	for (const std::string& G : R->Goals)
 	{
 		DeadIronContracts::Goal Gl;
@@ -693,7 +746,7 @@ void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
 	const DeadIronContracts::Offer Base = O;
 	if (D.From == DeadIronDirector::Source::CB)
 	{
-		const DeadIronRadio::Call Call = Radio.First(D, *S, Feat, Feat.Yard, GroundView->Height(Feat.Yard.X, Feat.Yard.Z));
+		const DeadIronRadio::Call Call = FirstCall(D, *S);
 		O.bHasWedge = true;
 		O.Where = ToContracts(Call.W);
 		O.Brief = Call.Text;
@@ -706,7 +759,8 @@ void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
 		O.Brief = "\"" + Radio.Clues(D, *S, Feat).front() + "\" " + O.Caller + ", " + O.PlaceName + ".";
 		if (D.From == DeadIronDirector::Source::Chance) O.Title = "Come upon: " + (O.Title.empty() ? D.Type : O.Title);
 	}
-	const int32 Id = C->HostPost(O);
+	// (The hands-off check deals what it needs whatever the team's reputation has opened.)
+	const int32 Id = C->HostPost(O, !TestRole().IsEmpty());
 	if (Id <= 0)
 	{
 		UE_LOG(LogDIDirector, Warning, TEXT("Deal %d (%s) was refused by the contracts (its tier is shut?)."), D.N, *Un(D.Type));
@@ -726,7 +780,7 @@ void UDIDirectorSubsystem::HearFirst(const DeadIronDirector::Deal& D)
 	const DeadIronDirector::Site* S = Dir.SiteOf(D);
 	if (!S || !State.IsValid()) return;
 	const DeadIronDirector::Deal* Now_ = Dir.Find(D.N);
-	const DeadIronRadio::Call C = Radio.First(D, *S, Feat, Feat.Yard, GroundView->Height(Feat.Yard.X, Feat.Yard.Z));
+	const DeadIronRadio::Call C = FirstCall(Now_ ? *Now_ : D, *S);
 	State->HostHear(ToRep(D, C, Now_ ? Now_->Contract : 0));
 }
 
@@ -770,7 +824,7 @@ void UDIDirectorSubsystem::HostStep()
 		// Found: someone has come to her.
 		if (L.Truck.IsValid() && !L.bFound)
 			for (const DeadIronDirector::Point& P : Ps)
-				if (DeadIronDirector::DistanceTo(P.X, P.Z, At.X / 100.0, At.Y / 100.0) < FoundWithin) L.bFound = true;
+				if (DeadIronDirector::DistanceTo(P.X, P.Z, At.X / 100.0, At.Y / 100.0) < FoundFor(*D)) L.bFound = true;
 		// A chance one: whoever stops by her on foot takes it for the team.
 		DeadIronContracts::Stage St;
 		if (C && D->From == DeadIronDirector::Source::Chance && D->Contract > 0 && StageOf(C, D->Contract, St) && St == DeadIronContracts::Stage::Offered && L.Truck.IsValid())
@@ -804,6 +858,19 @@ void UDIDirectorSubsystem::HostStep()
 		}
 		const DeadIronDirector::Point Her = ToSim(L.Truck->GetActorLocation());
 		bool bNear = L.Truck->GetController() != nullptr;
+		// A wreck is the team's salvage once its contract is over: it stays while they fetch the kit to take
+		// it home or strip it. Moved off its place it is theirs for good (no longer the director's); left where
+		// it lay it goes only an hour of play after, once nobody is near.
+		if (const DeadIronDirector::Deal* WD = Dir.Find(KV.Key); WD && !WD->Lie.empty())
+		{
+			const DeadIronDirector::Site* WS = Dir.SiteOf(*WD);
+			if (WS && DeadIronDirector::DistanceTo(WS->X, WS->Z, Her.X, Her.Z) > WreckMoved)
+			{
+				Gone.Add(KV.Key);
+				continue;
+			}
+			if (T - WD->EndedAt < WreckKept) bNear = true;
+		}
 		for (const DeadIronDirector::Point& P : Ps)
 			if (DeadIronDirector::DistanceTo(P.X, P.Z, Her.X, Her.Z) < GoneWhenAway) bNear = true;
 		if (bNear) continue;
@@ -812,6 +879,7 @@ void UDIDirectorSubsystem::HostStep()
 	}
 	for (const int32 N : Gone)
 	{
+		if (UDIWreckSubsystem* Wr = UDIWreckSubsystem::Get(this)) Wr->HostForget(N);
 		Lives.Remove(N);
 		if (State.IsValid()) State->HostForget(N);
 	}
@@ -847,6 +915,8 @@ void UDIDirectorSubsystem::Publish()
 		J.CallBacks = L ? L->CallBacks : 0;
 		J.Bearings = L ? L->Bearings.Num() : 0;
 		J.Pay = L ? Radio.PayAfter(L->BasePay, L->CallBacks) : 0;
+		if (!D.Lie.empty() && L && L->Truck.IsValid())
+			if (UDIWreckSubsystem* Wr = UDIWreckSubsystem::Get(this)) J.Survey = Wr->HostShortLine(L->Truck.Get());
 		Jobs.Add(J);
 	}
 	State->HostSetJobs(Jobs);
@@ -880,7 +950,7 @@ bool UDIDirectorSubsystem::HostCallBack(APawn* By, int32 N, FString& Said)
 	}
 	L->CallBacks++;
 	L->LastCallBack = T;
-	const DeadIronRadio::Call C = Radio.Back(*D, *S, Feat, Feat.Yard, L->CallBacks);
+	const DeadIronRadio::Call C = Radio.Back(*D, *S, Feat, Dir.FromOf(*D), L->CallBacks, D->bHeardAway);
 	if (UDIContractSubsystem* Cs = UDIContractSubsystem::Get(this)) Cs->HostAmend(D->Contract, ToContracts(C.W), Radio.PayAfter(L->BasePay, L->CallBacks));
 	if (State.IsValid()) State->HostHear(ToRep(*D, C, D->Contract));
 	Publish();
@@ -943,6 +1013,22 @@ bool UDIDirectorSubsystem::HostTake(APawn* By, int32 N, FString& Said)
 		return false;
 	}
 	Said = D->From == DeadIronDirector::Source::CB ? FString::Printf(TEXT("\"We're on our way.\" %s is waiting."), *Un(Radio.CallerOf(*D))) : FString(TEXT("Taken."));
+	// Taken in a cab out on the estate: the caller gives it again from where you are (a bearing and distance
+	// from the cab, not the yard), and any call back after is from there too.
+	if (D->From == DeadIronDirector::Source::CB && !D->bHeardAway && InCabAway(By))
+	{
+		FLive* L = Lives.Find(N);
+		const DeadIronDirector::Site* S = Dir.SiteOf(*D);
+		if (L && S && !L->bFound)
+		{
+			Dir.HeardFrom(N, ToSim(By->GetActorLocation()));
+			const DeadIronDirector::Deal* Now_ = Dir.Find(N);
+			const DeadIronRadio::Call Again = FirstCall(*Now_, *S);
+			C->HostAmend(Now_->Contract, ToContracts(Again.W), Radio.PayAfter(L->BasePay, L->CallBacks));
+			if (State.IsValid()) State->HostHear(ToRep(*Now_, Again, Now_->Contract));
+			Said += TEXT(" ") + Un(Again.Title) + TEXT(".");
+		}
+	}
 	Publish();
 	return true;
 }
