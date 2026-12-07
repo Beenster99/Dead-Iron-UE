@@ -26,15 +26,38 @@
 #include "Washer/DIPressureWasher.h"
 #include "Bench/DIAirCompressor.h"
 #include "Weld/DIWelder.h"
+#include "Gear/DIGearSubsystem.h"
 #include "Sim/Weld/Plate.h"
 
 namespace DIWorkPowerDetail
 {
 // Who hears what a generator says (it ran dry, it tripped): everyone this near it (cm).
 constexpr float TellNear = 1200.f;
-// Its engine: Dead Iron's own engine loop, pitched up to a small one's (heard as far as a machine: Game/DISoundReach).
+// Its engine: Dead Iron's own engine loop, pitched up to a small one's (heard as far as a machine: Game/DISoundReach),
+// where its own sounds (Data/Sounds/Workshop/gen_*.wav, Tools/lights/make_generator_sounds.py) aren't imported yet.
 constexpr float EnginePitch = 1.75f;
 constexpr float EngineVolume = 0.55f;
+// How near the look must pass a control on its model to be on it (cm).
+constexpr float PartNear = 6.f;
+// How it shakes on its feet running (cm and degrees; the field generator, on its wheels, a little less), harder
+// while the starter turns it over and when a load comes on.
+constexpr float ShakeCm = 0.12f;
+constexpr float ShakeDeg = 0.35f;
+
+// A point on a generator's model (metres: x its right, y up, z out of its front) in the actor's frame (cm: x, y
+// out of its front, z up), turned with the actor (its scale left out: a mirrored import is put right by its
+// scale, so the model's frame is the actor's turned one).
+FVector ModelToWorld(const AActor* Gen, const DeadIronLights::GenPoint& P)
+{
+	const FVector Local(P.X * 100.0, P.Z * 100.0, P.Y * 100.0);
+	return Gen->GetActorLocation() + Gen->GetActorQuat().RotateVector(Local);
+}
+
+// A generator's own sound (/Game/Workshop/Sounds, Tools/ue_build_workshop.py), or null before it is imported.
+USoundBase* GenSound(const FString& Name)
+{
+	return UDIEngineAudio::SoundOf(TEXT("Workshop"), Name);
+}
 
 const DeadIronLights::Placed& PlacedSpots()
 {
@@ -52,9 +75,9 @@ const DeadIronLights::Placed& PlacedSpots()
 	return P;
 }
 
-UAudioComponent* Voice(AActor* On, const FString& Sound, float Pitch, float Volume)
+UAudioComponent* Voice(AActor* On, const FString& Sound, float Pitch, float Volume, const TCHAR* Folder = TEXT("Fix"))
 {
-	USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Fix"), Sound);
+	USoundBase* S = UDIEngineAudio::SoundOf(Folder, Sound);
 	if (!S || !On || !On->GetRootComponent()) return nullptr;
 	UAudioComponent* A = NewObject<UAudioComponent>(On);
 	A->SetupAttachment(On->GetRootComponent());
@@ -230,10 +253,12 @@ FDIGenerator& ADIWorkPower::HostGen(const AActor* Gen)
 {
 	const FName Id = KeyOf(Gen);
 	if (FDIGenerator* G = Gens.FindByPredicate([Id](const FDIGenerator& X) { return X.Id == Id; })) return *G;
-	// A new one comes with a full tank (bought, it's delivered filled); a trailer fit-out's comes empty.
+	// A new one is delivered as a real one is: dry, its tank and its sump empty, switched off (the person,
+	// 2026-12-03: "they need oil and petrol"). A trailer fit-out's has its oil in (part of the fit-out) and no petrol.
 	FDIGenerator& G = Gens.AddDefaulted_GetRef();
 	G.Id = Id;
-	G.FuelL = Cast<ADIFitGenerator>(Gen) ? 0.f : float(Rules().Kind(KindOf(Gen)).TankL);
+	G.FuelL = 0.f;
+	G.OilL = Cast<ADIFitGenerator>(Gen) ? float(Rules().Kind(KindOf(Gen)).OilL) : 0.f;
 	return G;
 }
 
@@ -412,11 +437,22 @@ int32 ADIWorkPower::SocketLookedAt(const FVector& Eye, const FVector& Dir, float
 bool ADIWorkPower::GenOutlet(const AActor* Gen, int32 Outlet, FVector& At, FRotator& Rot) const
 {
 	if (!IsValid(Gen)) return false;
-	// Its outlets in a row along the middle of its long side (its own +y), two thirds up.
+	// Its outlets' faces on its model, pins in (its front, the model's +z, is the actor's +y).
+	if (HasPoints(Gen))
+	{
+		const DeadIronLights::GenKind& K = Rules().Kind(KindOf(Gen));
+		const int32 O = FMath::Clamp(Outlet, 0, int32(K.Points.Outlets.size()) - 1);
+		At = DIWorkPowerDetail::ModelToWorld(Gen, K.Points.Outlets[size_t(O)]);
+		Rot = (-Gen->GetActorRightVector()).Rotation();
+		Rot.Pitch = 0.f;
+		return true;
+	}
+	// (No model points: a trailer fit-out's generator.) Its outlets in a row along the middle of its long side
+	// (its own +y), two thirds up.
 	const FBox B = Gen->CalculateComponentsBoundingBoxInLocalSpace(true);
 	if (!B.IsValid) return false;
 	const FVector Lo = B.Min, Hi = B.Max;
-	const int32 N = FMath::Max(1, Rules().Outlets);
+	const int32 N = FMath::Max(1, OutletsOf(Gen));
 	const double Along = (Lo.X + Hi.X) / 2.0 + (double(Outlet) - (N - 1) / 2.0) * 7.0;
 	const FVector Local(Along, Hi.Y + 0.5, Lo.Z + (Hi.Z - Lo.Z) * 0.62);
 	const FTransform T = Gen->GetActorTransform();
@@ -435,7 +471,7 @@ bool ADIWorkPower::CanPlugThing(const AActor* Thing, int32 S, const AActor* Gen,
 {
 	if (!Thing) return false;
 	const DeadIronLights::EPlugAt At = Gen ? DeadIronLights::EPlugAt::Generator : DeadIronLights::EPlugAt::Wall;
-	const int32 Has = Gen ? Rules().Outlets : Rules().SocketOutlets;
+	const int32 Has = Gen ? OutletsOf(Gen) : Rules().SocketOutlets;
 	if (Gen ? !IsGenerator(Gen) : !SocketAt.IsValidIndex(S))
 	{
 		Why = TEXT("Nothing to plug it into there");
@@ -466,7 +502,7 @@ bool ADIWorkPower::CanPlugThing(const AActor* Thing, int32 S, const AActor* Gen,
 	if (Gen) GenOutlet(Gen, 0, To, Rot);
 	else SocketOutlet(S, 0, To, Rot);
 	std::string Err;
-	if (!DeadIronLights::CanPlug(Rules(), Lamps, Which, At, Index, To.X, To.Y, To.Z, &Err))
+	if (!DeadIronLights::CanPlug(Rules(), Lamps, Which, At, Index, To.X, To.Y, To.Z, &Err, Gen ? OutletsOf(Gen) : -1))
 	{
 		Why = FString(UTF8_TO_TCHAR(Err.c_str()));
 		Why = FString::Printf(TEXT("%s%s"), *Why.Left(1).ToUpper(), *Why.Mid(1));
@@ -491,68 +527,186 @@ FVector ADIWorkPower::OutOfShed() const
 	return FVector(FMath::Sin(A), -FMath::Cos(A), 0.0);
 }
 
+int32 ADIWorkPower::OutletsOf(const AActor* Gen)
+{
+	return FMath::Max(1, Rules().Kind(KindOf(Gen)).Outlets);
+}
+
+bool ADIWorkPower::HasPoints(const AActor* Gen)
+{
+	return IsValid(Gen) && !Gen->ActorHasTag(FitTag()) && !Rules().Kind(KindOf(Gen)).Points.Outlets.empty();
+}
+
+bool ADIWorkPower::PartAt(const AActor* Gen, EDIGenPart Part, FVector& At)
+{
+	if (!HasPoints(Gen)) return false;
+	const DeadIronLights::GenPoints& P = Rules().Kind(KindOf(Gen)).Points;
+	const DeadIronLights::GenPoint* Pt = Part == EDIGenPart::Switch ? &P.Switch : Part == EDIGenPart::Start ? &P.Start
+		: Part == EDIGenPart::Fuel ? &P.Fuel : Part == EDIGenPart::Oil ? &P.Oil : nullptr;
+	if (!Pt) return false;
+	At = DIWorkPowerDetail::ModelToWorld(Gen, *Pt);
+	return true;
+}
+
+EDIGenPart ADIWorkPower::PartLookedAt(const AActor* Gen, const FVector& Eye, const FVector& Dir)
+{
+	EDIGenPart Best = EDIGenPart::None;
+	float BestD = DIWorkPowerDetail::PartNear;
+	for (EDIGenPart Part : {EDIGenPart::Switch, EDIGenPart::Start, EDIGenPart::Fuel, EDIGenPart::Oil})
+	{
+		FVector At;
+		if (!PartAt(Gen, Part, At)) continue;
+		const float Along = float(FVector::DotProduct(At - Eye, Dir));
+		if (Along <= 0.f) continue;
+		// (The caps are bigger than the switch and the button: a little more room.)
+		const float D = float(FVector::Dist(Eye + Dir * Along, At)) - (Part == EDIGenPart::Fuel || Part == EDIGenPart::Oil ? 2.f : 0.f);
+		if (D < BestD)
+		{
+			BestD = D;
+			Best = Part;
+		}
+	}
+	return Best;
+}
+
 FString ADIWorkPower::Describe(const AActor* Gen) const
 {
 	const FDIGenerator* G = StateOf(Gen);
 	const DeadIronLights::GenKind& K = Rules().Kind(KindOf(Gen));
-	const float Fuel = G ? G->FuelL : float(K.TankL);
+	const float Fuel = G ? G->FuelL : 0.f;
+	const float Oil = G ? G->OilL : 0.f;
 	const FString Name = NameOf(Gen);
-	FString S = FString::Printf(TEXT("The %s (%.0f kW): %s, %.1f l of %.0f"), *Name, K.RatedW / 1000.0,
-		!G ? TEXT("stopped") : (G->Starting > 0.f ? TEXT("starting") : (G->bRunning ? TEXT("running") : TEXT("stopped"))), Fuel, K.TankL);
+	const TCHAR* Doing = !G ? TEXT("switched off") : (G->Starting > 0.f ? TEXT("turning over") : (G->bRunning ? TEXT("running") : (G->bSwitchOn ? TEXT("switched on") : TEXT("switched off"))));
+	const TCHAR* Sump = Oil < float(K.OilMinL) ? (Oil < 0.02f ? TEXT("no oil") : TEXT("oil low")) : TEXT("oil OK");
+	FString S = FString::Printf(TEXT("The %s (%.0f kW): %s, petrol %.1f of %.0f l, %s"), *Name, K.RatedW / 1000.0, Doing, Fuel, K.TankL, Sump);
 	if (G && G->bRunning) S += FString::Printf(TEXT(" (%d plugged in, %.0f W)"), int32(G->Plugged), G->LoadW);
 	return S;
 }
 
-bool ADIWorkPower::HostToggle(AActor* Gen, FString& Say)
+void ADIWorkPower::HostBeat(FDIGenerator& G, EDIGenBeat What)
+{
+	G.BeatWhat = uint8(What);
+	++G.Beat;
+	ForceNetUpdate();
+}
+
+namespace DIWorkPowerDetail
+{
+DeadIronLights::Generator SimOf(const FDIGenerator& G, int32 Kind)
+{
+	DeadIronLights::Generator S;
+	S.bRunning = G.bRunning;
+	S.FuelL = G.FuelL;
+	S.Kind = Kind;
+	S.OilL = G.OilL;
+	S.bSwitchOn = G.bSwitchOn;
+	S.Warm = G.Warm;
+	S.Tries = G.Tries;
+	return S;
+}
+}
+
+bool ADIWorkPower::HostSwitch(AActor* Gen, FString& Say)
+{
+	if (!HasAuthority() || !IsGenerator(Gen)) return false;
+	FDIGenerator& G = HostGen(Gen);
+	G.bSwitchOn = !G.bSwitchOn;
+	HostBeat(G, EDIGenBeat::Switch);
+	if (!G.bSwitchOn && (G.bRunning || G.Starting > 0.f))
+	{
+		G.bRunning = false;
+		G.Starting = 0.f;
+		HostBeat(G, EDIGenBeat::Stopped);
+		Say = FString::Printf(TEXT("You switch the %s off: it runs down and stops"), *NameOf(Gen));
+	}
+	else Say = G.bSwitchOn ? FString::Printf(TEXT("Engine switch on: press its start button")) : FString(TEXT("Engine switch off"));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s switched %s"), *Gen->GetName(), G.bSwitchOn ? TEXT("on") : TEXT("off"));
+	return true;
+}
+
+bool ADIWorkPower::HostStart(AActor* Gen, FString& Say)
+{
+	if (!HasAuthority() || !IsGenerator(Gen)) return false;
+	FDIGenerator& G = HostGen(Gen);
+	if (G.Starting > 0.f) return false;
+	const DeadIronLights::Generator Sim = DIWorkPowerDetail::SimOf(G, KindOf(Gen));
+	std::string Why;
+	if (!DeadIronLights::CanCrank(Rules(), Sim, &Why))
+	{
+		Say = G.bRunning ? FString(TEXT("It's already running")) : FString(TEXT("Nothing happens: ")) + UTF8_TO_TCHAR(Why.c_str());
+		return false;
+	}
+	G.Starting = FMath::Max(0.05f, float(Rules().StartSeconds));
+	Say = TEXT("The starter turns it over...");
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s turning over (%.2f l, oil %.2f l, warm %.2f, try %d)"), *Gen->GetName(), G.FuelL, G.OilL, G.Warm, int32(G.Tries) + 1);
+	ForceNetUpdate();
+	return true;
+}
+
+bool ADIWorkPower::HostToggle(AActor* Gen, FString& Say, bool bSure)
 {
 	if (!HasAuthority() || !IsGenerator(Gen)) return false;
 	FDIGenerator& G = HostGen(Gen);
 	if (G.bRunning || G.Starting > 0.f)
 	{
-		G.bRunning = false;
-		G.Starting = 0.f;
+		G.bSwitchOn = true;
+		HostSwitch(Gen, Say);
 		Say = FString::Printf(TEXT("The %s stops"), *NameOf(Gen));
+		return true;
 	}
-	else
+	const bool bWasOn = G.bSwitchOn;
+	G.bSwitchOn = true;
+	if (!DeadIronLights::CanStart(Rules(), DIWorkPowerDetail::SimOf(G, KindOf(Gen))))
 	{
-		DeadIronLights::Generator Sim{0, 0, 0, false, double(G.FuelL), KindOf(Gen)};
 		std::string Why;
-		if (!DeadIronLights::CanStart(Sim, &Why))
-		{
-			Say = FString(TEXT("It won't start: ")) + UTF8_TO_TCHAR(Why.c_str());
-			return false;
-		}
-		G.Starting = FMath::Max(0.05f, float(Rules().StartSeconds));
-		Say = TEXT("You pull it over...");
+		DeadIronLights::CanStart(Rules(), DIWorkPowerDetail::SimOf(G, KindOf(Gen)), &Why);
+		G.bSwitchOn = bWasOn;
+		Say = FString(TEXT("It won't start: ")) + UTF8_TO_TCHAR(Why.c_str());
+		return false;
 	}
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s %s (%.2f l)"), *Gen->GetName(), G.Starting > 0.f ? TEXT("starting") : TEXT("stopped"), G.FuelL);
-	ForceNetUpdate();
-	return true;
+	if (bSure) SureStart.Add(KeyOf(Gen));
+	return HostStart(Gen, Say);
 }
 
 float ADIWorkPower::HostPour(AActor* Gen, ADIKitItem* Can, float Dt, FString& Say)
 {
 	if (!HasAuthority() || !IsGenerator(Gen) || !Can) return 0.f;
 	FDIGenerator& G = HostGen(Gen);
-	DeadIronLights::Generator Sim{0, 0, 0, G.bRunning, double(G.FuelL), KindOf(Gen)};
-	const float Moved = float(DeadIronLights::Pour(Rules(), Sim, double(Can->Amount()), double(Dt)));
+	const DeadIronLights::Power& P = Rules();
+	const DeadIronLights::GenKind& K = P.Kind(KindOf(Gen));
+	const FString Kind = Can->Kind().ToString();
+	const bool bFuel = Kind == UTF8_TO_TCHAR(P.Fuel.c_str());
+	const bool bOil = Kind == UTF8_TO_TCHAR(P.OilKind.c_str());
+	if (!bFuel && !bOil)
+	{
+		Say = Kind == TEXT("jerry") ? FString::Printf(TEXT("The %s runs on petrol, not diesel"), *NameOf(Gen))
+									: FString::Printf(TEXT("That doesn't go in the %s: petrol in its tank, engine oil in its sump"), *NameOf(Gen));
+		return 0.f;
+	}
+	DeadIronLights::Generator Sim = DIWorkPowerDetail::SimOf(G, KindOf(Gen));
+	const float Moved = float(bFuel ? DeadIronLights::Pour(P, Sim, double(Can->Amount()), double(Dt)) : DeadIronLights::PourOil(P, Sim, double(Can->Amount()), double(Dt)));
+	const FString Full = bFuel ? FString::Printf(TEXT("The %s's tank is full"), *NameOf(Gen)) : FString::Printf(TEXT("The %s's sump is full (up to the filler's neck)"), *NameOf(Gen));
 	if (Moved <= 0.f)
 	{
-		Say = Can->Amount() <= 0.01f ? FString(TEXT("The can's empty")) : FString::Printf(TEXT("The %s's tank is full"), *NameOf(Gen));
+		Say = Can->Amount() <= 0.01f ? FString(TEXT("The can's empty")) : Full;
 		return 0.f;
 	}
 	G.FuelL = float(Sim.FuelL);
+	G.OilL = float(Sim.OilL);
 	Can->HostSetAmount(Can->Amount() - Moved);
-	if (G.FuelL >= float(Rules().Kind(KindOf(Gen)).TankL) - 0.01f) Say = FString::Printf(TEXT("The %s's tank is full"), *NameOf(Gen));
+	if (bFuel ? G.FuelL >= float(K.TankL) - 0.01f : G.OilL >= float(K.OilL) - 0.005f) Say = Full;
 	return Moved;
 }
 
-void ADIWorkPower::HostSet(AActor* Gen, float FuelL, bool bRunning)
+void ADIWorkPower::HostSet(AActor* Gen, float FuelL, bool bRunning, float OilL)
 {
 	if (!HasAuthority() || !Gen) return;
 	FDIGenerator& G = HostGen(Gen);
-	G.FuelL = FMath::Clamp(FuelL, 0.f, float(Rules().Kind(KindOf(Gen)).TankL));
-	G.bRunning = bRunning && G.FuelL > 0.f;
+	const DeadIronLights::GenKind& K = Rules().Kind(KindOf(Gen));
+	G.FuelL = FMath::Clamp(FuelL, 0.f, float(K.TankL));
+	G.OilL = OilL < 0.f ? float(K.OilL) : FMath::Clamp(OilL, 0.f, float(K.OilL));
+	G.bRunning = bRunning && G.FuelL > 0.f && G.OilL >= float(K.OilMinL);
+	G.bSwitchOn = G.bSwitchOn || G.bRunning;
 	G.Starting = 0.f;
 	ForceNetUpdate();
 }
@@ -585,7 +739,7 @@ void ADIWorkPower::Tick(float DeltaSeconds)
 			SinceStep = 0.f;
 		}
 	}
-	Sounds();
+	Sounds(DeltaSeconds);
 }
 
 void ADIWorkPower::HostStep(float Dt)
@@ -597,18 +751,32 @@ void ADIWorkPower::HostStep(float Dt)
 	for (AActor* A : GenActors)
 	{
 		FDIGenerator& G = HostGen(A);
-		// Pulled over: it runs once the pull is done.
+		// Turned over by the starter: once it has turned, it catches or it doesn't (more often cold; the person,
+		// 2026-12-03: "sometimes don't like to start first time").
 		if (G.Starting > 0.f)
 		{
 			G.Starting = FMath::Max(0.f, G.Starting - Dt);
 			if (G.Starting <= 0.f)
 			{
-				G.bRunning = G.FuelL > 0.f;
-				Tell(A, G.bRunning ? FString::Printf(TEXT("The %s runs"), *NameOf(A)) : FString(TEXT("It coughs and dies: no diesel")));
+				DeadIronLights::Generator S = DIWorkPowerDetail::SimOf(G, KindOf(A));
+				const bool bSure = SureStart.Remove(KeyOf(A)) > 0;
+				const bool bDry = S.FuelL <= 0.01;
+				const bool bRuns = DeadIronLights::Crank(P, S, bSure ? 0.0 : double(FMath::FRand()));
+				G.bRunning = S.bRunning;
+				G.Tries = uint8(FMath::Min(S.Tries, 255));
+				HostBeat(G, bRuns ? EDIGenBeat::Caught : EDIGenBeat::NoCatch);
+				Tell(A, bRuns ? FString::Printf(TEXT("The %s catches and runs"), *NameOf(A))
+					: bDry ? FString(TEXT("It turns over but won't catch: there's no petrol in its tank"))
+						   : FString(TEXT("It turns over but doesn't catch. Press the start button again")));
+				UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s %s"), *A->GetName(), bRuns ? TEXT("caught") : TEXT("didn't catch"));
 			}
 		}
 		const FVector L = A->GetActorLocation();
-		Sim.push_back(DeadIronLights::Generator{L.X, L.Y, L.Z, G.bRunning, double(G.FuelL), KindOf(A)});
+		DeadIronLights::Generator S = DIWorkPowerDetail::SimOf(G, KindOf(A));
+		S.X = L.X;
+		S.Y = L.Y;
+		S.Z = L.Z;
+		Sim.push_back(S);
 	}
 	// The lights and welders: their power from where their plugs are (a plug its lead no longer reaches is pulled out).
 	TArray<FPlugged> Things = AllPlugged(GetWorld());
@@ -679,10 +847,15 @@ void ADIWorkPower::HostStep(float Dt)
 		G.Plugged = uint8(InGen[size_t(I)]);
 		DeadIronLights::Generator& S = Sim[size_t(I)];
 		const DeadIronLights::EGenEvent E = DeadIronLights::Run(P, S, Loads[size_t(I)], double(Dt));
+		const bool bWasRunning = G.bRunning;
 		G.FuelL = float(S.FuelL);
+		G.OilL = float(S.OilL);
+		G.Warm = float(S.Warm);
 		G.bRunning = S.bRunning;
+		if (bWasRunning && !G.bRunning) HostBeat(G, EDIGenBeat::Stopped);
 		const FString Name = NameOf(GenActors[I]);
-		if (E == DeadIronLights::EGenEvent::RanDry) Tell(GenActors[I], FString::Printf(TEXT("The %s splutters and stops: its tank is dry (fill it from a jerry can)"), *Name));
+		if (E == DeadIronLights::EGenEvent::RanDry) Tell(GenActors[I], FString::Printf(TEXT("The %s splutters and stops: its tank is dry (fill it with petrol)"), *Name));
+		if (E == DeadIronLights::EGenEvent::LowOil) Tell(GenActors[I], FString::Printf(TEXT("The %s's low-oil light comes on and it cuts out: top its sump up with engine oil"), *Name));
 		if (E == DeadIronLights::EGenEvent::Overloaded)
 		{
 			// (The welder's arc on the small one: the person, 2026-11-30, "it shorts out the small generator".)
@@ -694,33 +867,114 @@ void ADIWorkPower::HostStep(float Dt)
 		}
 		if (E != DeadIronLights::EGenEvent::None)
 			{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: generator %s stopped (%s)"), *GenActors[I]->GetName(),
-				E == DeadIronLights::EGenEvent::RanDry ? TEXT("dry") : TEXT("overloaded")); }
+				E == DeadIronLights::EGenEvent::RanDry ? TEXT("dry") : E == DeadIronLights::EGenEvent::LowOil ? TEXT("low oil") : TEXT("overloaded")); }
 	}
 }
 
-void ADIWorkPower::Sounds()
+void ADIWorkPower::Sounds(float Dt)
 {
+	// Its own layers (Tools/lights/make_generator_sounds.py; the person, 2026-12-03: "Generator sounds when
+	// running are very poor - they just whirr"): the engine's firing (a single cylinder's thump and its exhaust,
+	// the small one's and the field one's), its frame's rattle over it, the electric starter turning it over, and
+	// one-shots when it catches, doesn't, or runs down. The engine bogs (its pitch dips) when a load comes on
+	// and the governor brings it back. Before they are imported: Dead Iron's engine loop and starter, pitched up.
+	using namespace DIWorkPowerDetail;
+	const bool bOwn = GenSound(TEXT("gen_small_run_0")) != nullptr;
 	for (AActor* A : Generators())
 	{
 		const FDIGenerator* G = StateOf(A);
 		const FName Id = KeyOf(A);
 		const bool bRun = G && G->bRunning;
 		const bool bPull = G && G->Starting > 0.f;
+		const bool bField = KindOf(A) > 0;
+		const float Rated = float(Rules().Kind(KindOf(A)).RatedW);
+		FShake& Sh = Shakes.FindOrAdd(Id);
+		// A load coming on bogs it down a moment.
+		const float Load = G ? G->LoadW : 0.f;
+		if (Load > Sh.LastLoad + 50.f) Sh.Bog = FMath::Min(1.f, Sh.Bog + (Load - Sh.LastLoad) / FMath::Max(1.f, Rated) * 2.5f);
+		Sh.LastLoad = Load;
+		Sh.Bog = FMath::Max(0.f, Sh.Bog - Dt * 1.6f);
+		const float LoadFrac = FMath::Clamp(Load / FMath::Max(1.f, Rated), 0.f, 1.f);
+		const float Pitch = 1.f - 0.035f * LoadFrac - 0.07f * Sh.Bog;
 		TWeakObjectPtr<UAudioComponent>& E = Engines.FindOrAdd(Id);
-		if (bRun && !E.IsValid()) E = Voice(A, TEXT("mid"), EnginePitch, EngineVolume);
+		if (bRun && !E.IsValid())
+			E = bOwn ? Voice(A, bField ? TEXT("gen_field_run_0") : TEXT("gen_small_run_0"), 1.f, 0.8f, TEXT("Workshop")) : Voice(A, TEXT("mid"), EnginePitch, EngineVolume);
 		if (E.IsValid())
 		{
-			if (bRun && !E->IsPlaying()) E->Play(FMath::FRandRange(0.f, 4.f));
-			if (!bRun && E->IsPlaying()) E->Stop();
+			if (bRun && !E->IsPlaying()) E->FadeIn(0.25f, bOwn ? 0.8f : EngineVolume, FMath::FRandRange(0.f, 4.f));
+			if (!bRun && E->IsPlaying()) E->Stop();   // (its run-down is gen_stop_0's)
+			if (bRun) E->SetPitchMultiplier((bOwn ? 1.f : EnginePitch) * Pitch);
+			if (bRun && bOwn) E->SetVolumeMultiplier(0.75f + 0.25f * LoadFrac);
+		}
+		TWeakObjectPtr<UAudioComponent>& Rt = Rattles.FindOrAdd(Id);
+		if (bOwn && bRun && !Rt.IsValid()) Rt = Voice(A, TEXT("gen_rattle_0"), bField ? 0.85f : 1.f, 0.35f, TEXT("Workshop"));
+		if (Rt.IsValid())
+		{
+			if (bRun && !Rt->IsPlaying()) Rt->FadeIn(0.4f, 0.35f, FMath::FRandRange(0.f, 2.f));
+			if (!bRun && Rt->IsPlaying()) Rt->Stop();
+			if (bRun) Rt->SetVolumeMultiplier(0.25f + 0.2f * LoadFrac + 0.3f * Sh.Bog);
 		}
 		TWeakObjectPtr<UAudioComponent>& Pl = Pulls.FindOrAdd(Id);
-		if (bPull && !Pl.IsValid()) Pl = Voice(A, TEXT("starter"), 1.6f, 0.5f);
+		if (bPull && !Pl.IsValid()) Pl = bOwn ? Voice(A, TEXT("gen_crank_0"), bField ? 0.9f : 1.f, 0.7f, TEXT("Workshop")) : Voice(A, TEXT("starter"), 1.6f, 0.5f);
 		if (Pl.IsValid())
 		{
 			if (bPull && !Pl->IsPlaying()) Pl->Play();
 			if (!bPull && Pl->IsPlaying()) Pl->Stop();
 		}
+		// Its one-shots, once each time it does something (BeatsHeard starts at what it had when first seen).
+		if (G)
+		{
+			uint8* Heard = BeatsHeard.Find(Id);
+			if (!Heard) BeatsHeard.Add(Id, G->Beat);
+			else if (*Heard != G->Beat)
+			{
+				*Heard = G->Beat;
+				const EDIGenBeat W = EDIGenBeat(G->BeatWhat);
+				const TCHAR* Shot = W == EDIGenBeat::Caught ? TEXT("gen_catch_0") : W == EDIGenBeat::NoCatch ? TEXT("gen_nocatch_0")
+					: W == EDIGenBeat::Stopped ? TEXT("gen_stop_0") : TEXT("gen_switch_0");
+				// (On it, heard as far as a machine is, and gone when it's done.)
+				const bool bBig = bField && W != EDIGenBeat::Switch;
+				if (UAudioComponent* One = Voice(A, Shot, bBig ? 0.88f : 1.f, bBig ? 0.9f : 1.f, TEXT("Workshop")))
+				{
+					One->bAutoDestroy = true;
+					One->Play();
+				}
+			}
+		}
+		Shake(A, G, Dt);
 	}
+}
+
+void ADIWorkPower::Shake(AActor* Gen, const FDIGenerator* G, float Dt)
+{
+	// It shakes on its feet while it runs (the person, 2026-12-03: "They tend to vibrate when they are running"):
+	// every machine nudges it a fraction of a millimetre and a fraction of a degree each frame, harder while the
+	// starter turns it over or a load bogs it. What it was given last frame is taken off first, so it never
+	// walks; in someone's arms (the carry hands place it) it is left alone. A trailer fit-out's is an invisible box.
+	using namespace DIWorkPowerDetail;
+	FShake& Sh = Shakes.FindOrAdd(KeyOf(Gen));
+	USceneComponent* Root = Gen->GetRootComponent();
+	const bool bCan = HasPoints(Gen) && Root && Root->Mobility == EComponentMobility::Movable;
+	const UDIGearSubsystem* Gear = UDIGearSubsystem::Get(this);
+	const bool bHeld = Gear && Gear->HolderOf(Gen);
+	const bool bShake = bCan && !bHeld && G && (G->bRunning || G->Starting > 0.f);
+	if (!bShake && Sh.Off.IsZero() && Sh.Turn.IsZero()) return;
+	const FVector Base = Gen->GetActorLocation() - Sh.Off;
+	const FRotator BaseRot = (Gen->GetActorQuat() * Sh.Turn.Quaternion().Inverse()).Rotator();
+	if (!bShake || bHeld)
+	{
+		Sh.Off = FVector::ZeroVector;
+		Sh.Turn = FRotator::ZeroRotator;
+		if (!bHeld) Gen->SetActorLocationAndRotation(Base, BaseRot, false, nullptr, ETeleportType::TeleportPhysics);
+		return;
+	}
+	const float Scale = (KindOf(Gen) > 0 ? 0.8f : 1.f) * (G->Starting > 0.f ? 1.8f : 1.f + 1.5f * Sh.Bog);
+	const double T = GetWorld()->GetTimeSeconds();
+	// (A firing beat under the frame rate, and noise: it buzzes, not wobbles.)
+	const float Beat = float(FMath::Sin(T * 2.0 * PI * 7.3)) * 0.5f;
+	Sh.Off = FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(0.f, 1.f) + Beat) * ShakeCm * Scale;
+	Sh.Turn = FRotator(FMath::FRandRange(-1.f, 1.f) * ShakeDeg * Scale, FMath::FRandRange(-0.3f, 0.3f) * ShakeDeg * Scale, (FMath::FRandRange(-1.f, 1.f) + Beat) * ShakeDeg * Scale);
+	Gen->SetActorLocationAndRotation(Base + Sh.Off, (BaseRot.Quaternion() * Sh.Turn.Quaternion()).Rotator(), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 void ADIWorkPower::EndPlay(const EEndPlayReason::Type Reason)
@@ -729,15 +983,19 @@ void ADIWorkPower::EndPlay(const EEndPlayReason::Type Reason)
 		if (It.Value.IsValid()) It.Value->DestroyComponent();
 	for (auto& It : Pulls)
 		if (It.Value.IsValid()) It.Value->DestroyComponent();
+	for (auto& It : Rattles)
+		if (It.Value.IsValid()) It.Value->DestroyComponent();
 	Engines.Reset();
 	Pulls.Reset();
+	Rattles.Reset();
 	Super::EndPlay(Reason);
 }
 
 FString ADIWorkPower::SaveText() const
 {
 	FString Out;
-	for (const FDIGenerator& G : Gens) Out += FString::Printf(TEXT("gen %s %.3f %d\n"), *G.Id.ToString(), G.FuelL, G.bRunning ? 1 : 0);
+	for (const FDIGenerator& G : Gens)
+		Out += FString::Printf(TEXT("gen %s %.3f %d %.3f %d\n"), *G.Id.ToString(), G.FuelL, G.bRunning ? 1 : 0, G.OilL, G.bSwitchOn ? 1 : 0);
 	return Out;
 }
 
@@ -756,12 +1014,14 @@ void ADIWorkPower::HostLoad(const FString& Text)
 	{
 		TArray<FString> F;
 		Line.ParseIntoArrayWS(F);
-		if (F.Num() != 4 || F[0] != TEXT("gen")) continue;
+		// (Older lines, before oil and the switch: "gen <actor> <litres> <running>", their sump full.)
+		if ((F.Num() != 4 && F.Num() != 6) || F[0] != TEXT("gen")) continue;
 		bool bFound = false;
 		for (AActor* A : Generators())
 			if (KeyOf(A) == FName(*F[1]))
 			{
-				HostSet(A, FCString::Atof(*F[2]), FCString::Atoi(*F[3]) != 0);
+				HostSet(A, FCString::Atof(*F[2]), FCString::Atoi(*F[3]) != 0, F.Num() == 6 ? FCString::Atof(*F[4]) : -1.f);
+				HostGen(A).bSwitchOn = F.Num() == 6 ? FCString::Atoi(*F[5]) != 0 : HostGen(A).bRunning;
 				bFound = true;
 			}
 		if (!bFound && F[1].StartsWith(TEXT("fitgen_"))) Later += Line + TEXT("\n");

@@ -622,127 +622,253 @@ def _outlet(m, x, y, z, face=1):
     m.box("plastic_grey", (x - 0.03, y + 0.019, z + 0.0125 * face), (x + 0.03, y + 0.031, z + 0.03 * face))   # the flap, propped up
 
 
+def _gen_points(kind):
+    """A generator's control points (Data/Lights/lights.json "power" points: metres, x its right, y up, z out of
+    its front): the game finds its switch, start button, fillers and outlets there, so the model puts them there."""
+    import json
+    pw = json.load(open(os.path.join(ROOT, "Data", "Lights", "lights.json")))["power"]
+    return (pw if kind == "small" else pw["generators"][kind])["points"]
+
+
+def _gen_controls(m, pts, face, plate_slot):
+    """A generator's panel controls on a panel whose face is at z = face: its 3-pin outlets, the engine switch
+    (a red rotary lever in a black bezel, ON/OFF marks) and the green start button in its guard ring, each where
+    lights.json says. An outlet's point is the face its plug's pins go into (_outlet's black face)."""
+    for x, y, z in pts["outlets"]:
+        _outlet(m, x, y + 0.006, face + 0.0001)
+        assert abs(face + 0.0001 + 0.016 - z) < 0.002, "outlet face off its point"
+    sx, sy, sz = pts["switch"]
+    m.cylinder("plastic_black", (sx, sy, face + 0.0001), (sx, sy, sz - 0.0095), 0.024, segs=20)
+    m.box("plastic_red", (sx - 0.006, sy - 0.02, sz - 0.009), (sx + 0.006, sy + 0.02, sz))           # its lever
+    m.box("paint_white", (sx + 0.028, sy + 0.012, face + 0.0001), (sx + 0.034, sy + 0.018, face + 0.0012))   # ON
+    m.box("paint_white", (sx + 0.028, sy - 0.018, face + 0.0001), (sx + 0.034, sy - 0.012, face + 0.0012))   # OFF
+    bx, by, bz = pts["start"]
+    m.cylinder("plastic_black", (bx, by, face + 0.0001), (bx, by, bz - 0.014), 0.019, segs=20)       # its guard ring
+    m.cylinder("pump_green", (bx, by, bz - 0.0145), (bx, by, bz), 0.012, segs=18)
+    m.box("plastic_black", (bx - 0.028, by - 0.016, face + 0.0001), (bx - 0.022, by + 0.016, face + 0.004))   # a key mark
+    return sx, sy, bx, by
+
+
+def _gen_filler(m, at, axis, neck_r, cap_r, cap_slot, neck=0.015):
+    """A filler on a generator: a steel neck and its knurled cap, whose top (or front) is at `at` (lights.json's
+    fuel or oil point), standing out along axis ("y" up or "z" out of its front)."""
+    x, y, z = at
+    cap = 0.016
+    if axis == "y":
+        m.cylinder("steel_dark", (x, y - cap - neck, z), (x, y - cap + 0.0005, z), neck_r, segs=18)
+        m.cylinder(cap_slot, (x, y - cap, z), (x, y, z), cap_r, segs=20)
+        m.box(cap_slot, (x - cap_r * 0.9, y - 0.002, z - 0.004), (x + cap_r * 0.9, y + 0.006, z + 0.004))   # its grip
+    else:
+        m.cylinder("steel_dark", (x, y, z - cap - neck), (x, y, z - cap + 0.0005), neck_r, segs=18)
+        m.cylinder(cap_slot, (x, y, z - cap), (x, y, z), cap_r, segs=20)
+        m.box(cap_slot, (x - cap_r * 0.9, y - 0.004, z - 0.002), (x + cap_r * 0.9, y + 0.004, z + 0.006))
+
+
 def small_generator():
-    """The small generator (the person, 2026-11-30: "it may be that we need to make our own generators as the
-    one from fab is just a static part"), after Dead Iron's small one (change set 283): a compact 2 kW diesel
-    set in a yellow tube cage, carried by the cage's two top rails. Inside: the single-cylinder air-cooled
-    engine with its finned barrel and recoil housing, the alternator, the red fuel tank across the top with
-    its cap, the exhaust and silencer; on its front (+z) the panel with its two 3-pin outlets, its breaker,
-    its start button and hour meter. 0.62 x 0.46 x 0.52 m; rubber feet on its skids. Its outlets are where
-    the work lights' and the welder's plugs go (Lights/ADIWorkPower GenOutlet: the middle of its front)."""
+    """The small generator, the "generator" upgrade (2 kW). The person (2026-12-03): "small generator - needs a new
+    model" (after a 3 kW open-frame petrol set: reference only), and "The generators should work like they do in
+    real life - they need oil and petrol. They have a power button and an electric starter button ... They have a
+    couple of plugs on them". A petrol set in a yellow tube frame, carried by the frame's two top rails: the
+    single-cylinder air-cooled engine (crankcase, slanted finned barrel, plug lead, air filter box, recoil starter
+    kept for the look), the alternator drum with its vented end cap, the red tank across the top with its filler
+    cap and gauge, the silencer behind a slotted heat shield at the back, the starter battery in its strap; on its
+    front (+z) the steel panel with two 3-pin outlets, the engine switch, the green start button, the oil
+    warning lamp, the hour meter, the breaker and its plate; the yellow oil filler low on the crankcase. Its
+    controls stand where Data/Lights/lights.json "power" points says (the game finds them there). 0.63 x 0.46 x
+    0.51 m; rubber feet."""
+    pts = _gen_points("small")
     m = Mesh()
     Y = "paint_yellow"
-    hx, hz, top = 0.30, 0.21, 0.50
-    r = 0.014
-    # The cage: two skids along it, four posts, the top rails (its handles) and cross bars, all one tube.
+    hx, hz, top, r = 0.30, 0.215, 0.50, 0.0145
+    # The frame: two skids along it, four bent posts, the top rails (its handles) and cross bars.
     for z in (-hz, hz):
         m.cylinder(Y, (-hx, 0.04, z), (hx, 0.04, z), r, segs=12, caps=False)                     # skid
         m.cylinder(Y, (-hx + 0.03, top, z), (hx - 0.03, top, z), r, segs=12, caps=False)          # top rail
+        m.cylinder("rubber", (-0.08, top, z), (0.08, top, z), r + 0.004, segs=14)                 # its grip
         for x in (-hx, hx):
             m.sweep(Y, [(x, 0.04, z), (x, top - 0.03, z), (x - 0.03 * (1 if x > 0 else -1), top, z)], [r] * 3, segs=12, caps=False)
-        m.box("rubber", (-hx + 0.02, 0.0, z - 0.02), (-hx + 0.08, 0.028, z + 0.02))               # feet
-        m.box("rubber", (hx - 0.08, 0.0, z - 0.02), (hx - 0.02, 0.028, z + 0.02))
+        for x0 in (-hx + 0.02, hx - 0.08):
+            m.box("rubber", (x0, 0.0, z - 0.02), (x0 + 0.06, 0.0255, z + 0.02))                    # feet
     for x in (-hx, hx):
         m.cylinder(Y, (x, 0.04, -hz + r), (x, 0.04, hz - r), r, segs=12, caps=False)              # bottom cross bars
         m.cylinder(Y, (x + 0.03 * (-1 if x > 0 else 1), top, -hz), (x + 0.03 * (-1 if x > 0 else 1), top, hz), r * 0.9, segs=12, caps=False)
-    m.box("steel_dark", (-hx + 0.02, 0.055, -0.15), (hx - 0.02, 0.075, 0.15))                    # base plate on its mounts
-    # The engine (the -x half): crankcase, finned barrel leaning back, the recoil housing at the end.
-    m.box("steel_dark", (-0.25, 0.076, -0.12), (-0.02, 0.24, 0.11))
+    for x in (-0.20, 0.16):
+        m.box("steel_dark", (x - 0.025, 0.046, -hz + 0.012), (x + 0.025, 0.056, hz - 0.012))       # cross plates
+        for z in (-0.12, 0.12):
+            m.cylinder("rubber", (x, 0.057, z), (x, 0.074, z), 0.016, segs=12)                     # anti-vibration mounts
+    m.box("steel_dark", (-0.27, 0.075, -0.15), (0.25, 0.085, 0.13))                                # engine bed
+    # The engine (the -x half): crankcase, the slanted finned barrel and head, its plug and lead.
+    m.box("cast_iron", (-0.255, 0.086, -0.12), (-0.03, 0.235, 0.10))
+    m.box("steel_dark", (-0.25, 0.236, -0.11), (-0.04, 0.248, 0.09))                               # the crankcase's lid
     for k in range(7):
-        y = 0.25 + k * 0.018
-        m.box("cast_iron", (-0.20 + 0.003 * k, y, -0.085), (-0.07 - 0.003 * k, y + 0.01, 0.085))  # fins
-    m.cylinder("cast_iron", (-0.135, 0.24, 0.0), (-0.135, 0.38, 0.0), 0.05, segs=18)              # barrel
-    m.cylinder("paint_black", (-0.27, 0.16, -0.01), (-0.25, 0.16, -0.01), 0.085, segs=24)          # recoil housing
-    m.cylinder("plastic_black", (-0.285, 0.16, -0.01), (-0.2705, 0.16, -0.01), 0.022, segs=12)
+        y = 0.252 + k * 0.017
+        m.box("cast_iron", (-0.205 + 0.004 * k, y, -0.085), (-0.075 - 0.004 * k, y + 0.009, 0.075))  # fins
+    m.cylinder("cast_iron", (-0.14, 0.248, 0.0), (-0.14, 0.375, 0.0), 0.048, segs=18)             # barrel
+    m.box("steel_dark", (-0.185, 0.376, -0.045), (-0.095, 0.392, 0.045))                           # head
+    m.cylinder("steel", (-0.17, 0.355, 0.045), (-0.17, 0.355, 0.07), 0.006, segs=8)                # spark plug
+    m.cylinder("plastic_black", (-0.17, 0.355, 0.07), (-0.17, 0.355, 0.09), 0.01, segs=10)         # its cap
+    m.sweep("plastic_black", [(-0.17, 0.355, 0.09), (-0.12, 0.33, 0.11), (-0.04, 0.30, 0.12), (0.0, 0.28, 0.125)], [0.0035] * 4, segs=6)
+    m.box("plastic_black", (-0.285, 0.25, 0.02), (-0.215, 0.34, 0.12))                             # air filter box
+    m.box("steel", (-0.282, 0.275, 0.1201), (-0.272, 0.315, 0.126))                               # its clip
+    m.cylinder("paint_black", (-0.275, 0.16, -0.01), (-0.256, 0.16, -0.01), 0.08, segs=24)          # recoil housing
+    m.cylinder("plastic_black", (-0.29, 0.16, -0.01), (-0.2755, 0.16, -0.01), 0.02, segs=12)
+    # The oil filler, low on the crankcase's front, its yellow cap at its point.
+    _gen_filler(m, pts["oil"], "z", 0.013, 0.018, "plastic_yellow", neck=0.026)
     # The alternator (the +x half): a grey drum with its vented end cap.
-    m.cylinder("paint_grey", (-0.019, 0.17, 0.0), (0.22, 0.17, 0.0), 0.095, segs=28)
-    m.cylinder("steel_dark", (0.221, 0.17, 0.0), (0.245, 0.17, 0.0), 0.08, segs=28)
+    m.cylinder("paint_grey", (-0.029, 0.17, -0.01), (0.215, 0.17, -0.01), 0.09, segs=28)
+    m.cylinder("steel_dark", (0.216, 0.17, -0.01), (0.24, 0.17, -0.01), 0.076, segs=28)
     for k in range(6):
         a = k * math.pi / 3
-        m.box("plastic_black", (0.2455, 0.17 + 0.05 * math.sin(a) - 0.008, 0.05 * math.cos(a) - 0.008),
-              (0.25, 0.17 + 0.05 * math.sin(a) + 0.008, 0.05 * math.cos(a) + 0.008))           # vents
-    # The fuel tank across the top, its cap and gauge.
-    m.box("paint_red", (-0.24, 0.395, -0.16), (0.24, 0.475, 0.16))
-    m.cylinder("plastic_black", (0.12, 0.476, 0.05), (0.12, 0.50, 0.05), 0.03, segs=16)
-    m.cylinder("glass", (-0.10, 0.476, 0.05), (-0.10, 0.481, 0.05), 0.022, segs=16)
-    # The exhaust and its silencer at the back (-z).
-    m.cylinder("steel_dark", (-0.13, 0.33, -0.086), (-0.13, 0.33, -0.15), 0.012, segs=10)
-    m.cylinder("steel_dark", (-0.21, 0.33, -0.17), (0.02, 0.33, -0.17), 0.035, segs=18)
-    # The panel on its front (+z): two outlets, the breaker, the start button and the hour meter.
-    m.box("steel_dark", (0.0, 0.08, 0.13), (0.27, 0.36, 0.145))
-    _outlet(m, 0.07, 0.17, 0.1451)
-    _outlet(m, 0.17, 0.17, 0.1451)
-    m.box("plastic_black", (0.04, 0.27, 0.1451), (0.09, 0.32, 0.17))                              # breaker
-    m.box("plastic_white", (0.05, 0.285, 0.1701), (0.08, 0.30, 0.18))
-    m.cylinder("plastic_red", (0.15, 0.295, 0.1451), (0.15, 0.295, 0.172), 0.016, segs=16)         # start
-    m.box("plastic_black", (0.19, 0.27, 0.1451), (0.25, 0.32, 0.152))                             # hour meter
-    m.box("display_green", (0.198, 0.282, 0.1521), (0.242, 0.307, 0.155))
-    m.box("label_yellow", (0.02, 0.095, 0.1451), (0.25, 0.125, 0.147))                             # its plate
+        m.box("plastic_black", (0.2405, 0.17 + 0.048 * math.sin(a) - 0.008, -0.01 + 0.048 * math.cos(a) - 0.008),
+              (0.245, 0.17 + 0.048 * math.sin(a) + 0.008, -0.01 + 0.048 * math.cos(a) + 0.008))   # vents
+    # The tank across the top: its seam, its straps, the filler cap at its point and the gauge.
+    m.box("paint_red", (-0.25, 0.372, -0.17), (0.25, 0.45, 0.15))
+    m.box("steel_dark", (-0.253, 0.404, -0.173), (0.253, 0.41, 0.153))                             # seam
+    for x in (-0.20, 0.20):
+        m.box("steel_dark", (x - 0.015, 0.357, -0.175), (x + 0.015, 0.371, 0.155))                 # strap
+    _gen_filler(m, pts["fuel"], "y", 0.026, 0.033, "plastic_black", neck=0.012)
+    m.cylinder("steel_dark", (-0.12, 0.4505, 0.04), (-0.12, 0.454, 0.04), 0.024, segs=16)          # gauge
+    m.cylinder("glass", (-0.12, 0.4545, 0.04), (-0.12, 0.457, 0.04), 0.019, segs=16)
+    # The silencer at the back, behind its slotted heat shield; the exhaust pipe from the head.
+    m.sweep("steel_dark", [(-0.14, 0.33, -0.05), (-0.14, 0.33, -0.12), (-0.12, 0.31, -0.15)], [0.011] * 3, segs=10)
+    m.cylinder("steel_dark", (-0.23, 0.29, -0.16), (0.0, 0.29, -0.16), 0.042, segs=18)
+    m.cylinder("steel", (0.0, 0.29, -0.16), (0.03, 0.29, -0.16), 0.012, segs=10)                    # its tailpipe
+    for k in range(5):
+        y = 0.25 + k * 0.018
+        m.box("galvanised", (-0.235, y, -0.208), (0.005, y + 0.011, -0.203))                        # shield slats
+    m.box("galvanised", (-0.235, 0.24, -0.203), (-0.225, 0.345, -0.19))                             # its brackets
+    m.box("galvanised", (-0.005, 0.24, -0.203), (0.005, 0.345, -0.19))
+    # The starter battery at the back right, in its strap, its leads off its posts.
+    m.box("plastic_black", (0.05, 0.086, -0.18), (0.20, 0.21, -0.10))
+    m.box("steel_dark", (0.045, 0.165, -0.1835), (0.205, 0.18, -0.0965))                           # strap
+    m.cylinder("plastic_red", (0.075, 0.21, -0.14), (0.075, 0.225, -0.14), 0.008, segs=10)
+    m.cylinder("plastic_black", (0.175, 0.21, -0.14), (0.175, 0.225, -0.14), 0.008, segs=10)
+    m.sweep("plastic_red", [(0.075, 0.225, -0.14), (0.08, 0.25, -0.10), (0.06, 0.25, 0.0), (0.05, 0.20, 0.12)], [0.004] * 4, segs=6)
+    # The panel on its front (+z): outlets, switch, button (where lights.json says), lamp, meter, breaker, plate.
+    face = 0.145
+    m.box("steel_dark", (0.0, 0.088, 0.12), (0.27, 0.35, face))
+    for x in (0.004, 0.266):
+        m.box("steel_dark", (x - 0.004, 0.088, 0.10), (x + 0.004, 0.35, 0.1199))                  # its side cheeks
+    _gen_controls(m, pts, face, "steel_dark")
+    m.cylinder("plastic_black", (0.18, 0.30, face + 0.0001), (0.18, 0.30, face + 0.006), 0.011, segs=14)   # oil lamp
+    m.cylinder("amber_lens", (0.18, 0.30, face + 0.0061), (0.18, 0.30, face + 0.011), 0.008, segs=14)
+    m.box("plastic_black", (0.205, 0.265, face + 0.0001), (0.255, 0.31, face + 0.007))             # hour meter
+    m.box("display_green", (0.211, 0.277, face + 0.0071), (0.249, 0.298, face + 0.009))
+    m.box("plastic_black", (0.215, 0.195, face + 0.0001), (0.25, 0.235, face + 0.02))              # breaker
+    m.box("plastic_white", (0.226, 0.205, face + 0.0201), (0.239, 0.225, face + 0.028))
+    m.box("label_yellow", (0.012, 0.08, face + 0.0001), (0.258, 0.098, face + 0.0015))             # its plate
     return m
 
 
 def field_generator():
-    """The field generator: Dead Iron's big one (GENERATOR_PLAN GE1), an ex-army 6 kW welder-set: a
-    single-cylinder air-cooled diesel driving a big alternator, in olive drab on a channel-steel frame with
-    two small wheels at one end (-x) and lifting handles at the other, its feet under the handle end.
-    The engine's finned barrel, flywheel cowl, decompression lever and pull handle; the fuel tank over the
-    alternator; the exhaust stack with its rain flap; a lifting eye on top; on its front (+z) the control
-    box with four 3-pin outlets, the breaker, a voltmeter and the stop lever, and its data plate.
-    About 1.1 x 0.70 x 0.82 m. Its outlets are where the welder's and the lights' plugs go."""
+    """The field generator, the "field_generator" upgrade (6 kW, carries the welder). The person (2026-12-03):
+    "large field generator - needs a new model" (after a wheeled portable set: reference only), and real
+    workings: oil and petrol, an engine switch and an electric starter, a few plugs. A big petrol set in a black
+    tube frame on two puncture-proof wheels at one end (-x) with a fold-out handle at the other (+x) and its
+    rubber feet under it: the air-cooled single (crankcase, finned barrel, head, air filter, recoil housing), the
+    long grey alternator, the orange tank over it all with its filler cap and gauge, the big silencer behind a
+    heat shield at the back, the battery box, a lifting eye on the top bar; on its front (+z) the control box with
+    four 3-pin outlets, the engine switch, the green start button, the oil lamp, a voltmeter, the hour meter and
+    the breaker; the yellow oil filler low on the crankcase. Its controls stand where Data/Lights/lights.json
+    "power" points says. About 1.1 x 0.80 x 0.79 m."""
+    pts = _gen_points("field")
     m = Mesh()
-    G = "paint_green"
-    # The frame: two channels along it, cross members, feet at the handle end, the axle at the other.
-    for z in (-0.25, 0.25):
-        m.box(G, (-0.46, 0.13, z - 0.03), (0.46, 0.19, z + 0.03))
-        m.box(G, (0.36, 0.0125, z - 0.035), (0.42, 0.129, z + 0.035))                             # feet
-        m.box("rubber", (0.355, 0.0, z - 0.04), (0.425, 0.012, z + 0.04))
-        m.cylinder(G, (0.461, 0.40, z), (0.62, 0.40, z), 0.017, segs=12)                          # handles
-        m.cylinder("rubber", (0.52, 0.40, z), (0.64, 0.40, z), 0.022, segs=14)
-        m.cylinder(G, (0.40, 0.191, z), (0.461, 0.40, z), 0.016, segs=12, caps=False)             # handle stays
-    for x in (-0.40, 0.0, 0.40):
-        m.box(G, (x - 0.03, 0.135, -0.219), (x + 0.03, 0.185, 0.219))
-    m.cylinder("steel_dark", (-0.38, 0.13, -0.36), (-0.38, 0.13, 0.36), 0.02, segs=12)            # axle
-    for z in (-0.32, 0.32):
-        m.box(G, (-0.41, 0.131, z - 0.012), (-0.35, 0.20, z + 0.012))                            # axle brackets
-    for z in (-0.39, 0.39):
-        m.cylinder("rubber", (-0.38, 0.13, z - 0.04), (-0.38, 0.13, z + 0.04), 0.13, segs=28)      # wheels
-        m.cylinder(G, (-0.38, 0.13, z - 0.041), (-0.38, 0.13, z + 0.041), 0.07, segs=20)
-    # The engine (the -x end): crankcase, finned barrel, head, the flywheel cowl and pull handle.
-    m.box("steel_dark", (-0.40, 0.191, -0.17), (-0.08, 0.42, 0.15))
+    F = "paint_black"
+    x0, x1, z0, z1, yb, yt, r = -0.44, 0.44, -0.28, 0.28, 0.12, 0.76, 0.02
+    # The frame: bottom rails, top rails, corner posts, cross bars; a lifting eye on the middle top bar.
+    for z in (z0, z1):
+        m.cylinder(F, (x0, yb, z), (x1, yb, z), r, segs=12, caps=False)
+        m.cylinder(F, (x0 + 0.04, yt, z), (x1 - 0.04, yt, z), r, segs=12, caps=False)
+        for x in (x0, x1):
+            m.sweep(F, [(x, yb, z), (x, yt - 0.04, z), (x - 0.04 * (1 if x > 0 else -1), yt, z)], [r] * 3, segs=12, caps=False)
+    for x in (x0, x1):
+        m.cylinder(F, (x, yb, z0 + r), (x, yb, z1 - r), r, segs=12, caps=False)
+        xi = x + 0.04 * (-1 if x > 0 else 1)
+        m.cylinder(F, (xi, yt, z0), (xi, yt, z1), r, segs=12, caps=False)
+    m.cylinder(F, (0.0, yt, z0), (0.0, yt, z1), r, segs=12, caps=False)
+    m.torus("steel", (0.0, yt + 0.05, 0.0), (1, 0, 0), (0, 1, 0), 0.035, 0.008, segs=20, tube=8)
+    m.box("steel", (-0.03, yt + 0.0, -0.025), (0.03, yt + 0.02, 0.025))
+    for x in (-0.25, 0.10):
+        m.box("steel_dark", (x - 0.03, yb + 0.012, z0 + 0.015), (x + 0.03, yb + 0.026, z1 - 0.015))   # cross plates
+        for z in (-0.16, 0.16):
+            m.cylinder("rubber", (x, yb + 0.027, z), (x, yb + 0.045, z), 0.02, segs=12)
+    m.box("steel_dark", (-0.43, yb + 0.046, -0.20), (0.40, yb + 0.058, 0.17))                       # engine bed
+    # The wheels and axle at the -x end; the feet at the +x end.
+    m.cylinder("steel_dark", (-0.38, 0.13, -0.37), (-0.38, 0.13, 0.37), 0.016, segs=12)
+    for z in (z0, z1):
+        m.box(F, (-0.40, 0.121, z - 0.012), (-0.36, 0.15, z + 0.012))                               # axle brackets
+    for z in (-0.355, 0.355):
+        m.cylinder("rubber", (-0.38, 0.13, z - 0.04), (-0.38, 0.13, z + 0.04), 0.13, segs=28)
+        m.cylinder("paint_grey", (-0.38, 0.13, z - 0.0405), (-0.38, 0.13, z + 0.0405), 0.065, segs=20)
+        for k in range(10):
+            a = k * math.pi / 5
+            c, s_ = math.cos(a), math.sin(a)
+            m.box("rubber", (-0.38 + 0.124 * c - 0.012, 0.13 + 0.124 * s_ - 0.012, z - 0.041), (-0.38 + 0.124 * c + 0.012, 0.13 + 0.124 * s_ + 0.012, z + 0.041))   # tread blocks
+    for z in (z0, z1):
+        m.box(F, (0.35, 0.02, z - 0.02), (0.41, 0.101, z + 0.02))                                   # feet posts
+        m.box("rubber", (0.345, 0.0, z - 0.03), (0.415, 0.0195, z + 0.03))
+    # The handle at the +x end, folded out: two arms from the top corners and a rubber grip across.
+    for z in (z0 + 0.04, z1 - 0.04):
+        m.sweep(F, [(x1 - 0.04, yt - 0.06, z), (0.55, yt - 0.08, z), (0.62, yt - 0.08, z)], [0.016] * 3, segs=12, caps=False)
+    m.cylinder(F, (0.62, yt - 0.08, z0 + 0.04), (0.62, yt - 0.08, z1 - 0.04), 0.016, segs=12, caps=False)
+    m.cylinder("rubber", (0.62, yt - 0.08, -0.16), (0.62, yt - 0.08, 0.16), 0.022, segs=14)
+    # The engine (the -x half): crankcase, finned barrel and head, air filter, recoil housing.
+    m.box("cast_iron", (-0.42, 0.18, -0.18), (-0.10, 0.40, 0.15))
+    m.box("steel_dark", (-0.41, 0.401, -0.17), (-0.11, 0.415, 0.14))
     for k in range(9):
-        y = 0.43 + k * 0.022
-        m.box("cast_iron", (-0.33 + 0.004 * k, y, -0.11), (-0.15 - 0.004 * k, y + 0.012, 0.11))
-    m.cylinder("cast_iron", (-0.24, 0.42, 0.0), (-0.24, 0.64, 0.0), 0.065, segs=20)               # barrel
-    m.box("steel_dark", (-0.30, 0.64, -0.08), (-0.18, 0.69, 0.08))                               # head
-    m.cylinder(G, (-0.44, 0.31, -0.02), (-0.401, 0.31, -0.02), 0.17, segs=32)                     # flywheel cowl
-    m.box("plastic_black", (-0.475, 0.29, -0.06), (-0.445, 0.33, 0.02))                           # pull handle
-    m.cylinder("steel", (-0.28, 0.691, 0.03), (-0.28, 0.76, 0.06), 0.006, segs=8)                # decompression lever
-    m.box("paint_red", (-0.29, 0.755, 0.05), (-0.27, 0.775, 0.09))
-    # The alternator (the +x end) and the fuel tank over it.
-    m.cylinder(G, (-0.079, 0.36, 0.0), (0.36, 0.36, 0.0), 0.17, segs=36)
-    m.cylinder("steel_dark", (0.361, 0.36, 0.0), (0.39, 0.36, 0.0), 0.15, segs=36)
-    m.box(G, (-0.05, 0.55, -0.20), (0.40, 0.70, 0.18))                                            # tank
-    m.cylinder("steel_dark", (0.30, 0.701, -0.10), (0.30, 0.73, -0.10), 0.04, segs=16)            # filler cap
-    m.box("glass", (0.02, 0.60, -0.2008), (0.12, 0.64, -0.2001))                                  # sight glass
-    m.box(G, (0.0, 0.531, -0.15), (0.05, 0.549, 0.15))                                            # tank straps
-    m.box(G, (0.30, 0.531, -0.15), (0.35, 0.549, 0.15))
-    # The exhaust stack with its rain flap, and the lifting eye.
-    m.cylinder("steel_dark", (-0.24, 0.55, -0.15), (-0.24, 0.80, -0.15), 0.025, segs=14)
-    m.box("steel_dark", (-0.27, 0.801, -0.18), (-0.21, 0.806, -0.12))
-    m.torus("steel", (0.18, 0.76, 0.0), (1, 0, 0), (0, 1, 0), 0.045, 0.01, segs=20, tube=8)
-    m.box("steel", (0.12, 0.701, -0.02), (0.24, 0.72, 0.02))
-    # The control box on its front (+z): four outlets, breaker, voltmeter, stop lever, data plate.
-    m.box(G, (-0.06, 0.20, 0.20), (0.40, 0.52, 0.30))
-    for x in (-0.01, 0.07, 0.15, 0.23):
-        _outlet(m, x, 0.28, 0.3001)
-    m.box("plastic_black", (0.32, 0.25, 0.3001), (0.38, 0.32, 0.33))                              # breaker
-    m.box("plastic_white", (0.335, 0.27, 0.3301), (0.365, 0.29, 0.34))
-    m.cylinder("plastic_black", (0.08, 0.43, 0.3001), (0.08, 0.43, 0.32), 0.045, segs=24)         # voltmeter
-    m.cylinder("glass", (0.08, 0.43, 0.3201), (0.08, 0.43, 0.323), 0.038, segs=24)
-    m.box("paint_white", (0.077, 0.43, 0.3195), (0.083, 0.465, 0.3199))
-    m.box("steel", (0.20, 0.40, 0.3001), (0.215, 0.48, 0.315))                                   # stop lever
-    m.box("paint_red", (0.195, 0.47, 0.3151), (0.22, 0.50, 0.33))
-    m.box("label_yellow", (-0.04, 0.475, 0.3001), (0.03, 0.51, 0.302))                           # data plate
+        y = 0.42 + k * 0.02
+        m.box("cast_iron", (-0.33 + 0.004 * k, y, -0.11), (-0.17 - 0.004 * k, y + 0.011, 0.11))
+    m.cylinder("cast_iron", (-0.25, 0.415, 0.0), (-0.25, 0.60, 0.0), 0.062, segs=20)
+    m.box("steel_dark", (-0.31, 0.60, -0.07), (-0.19, 0.625, 0.07))
+    m.cylinder("steel", (-0.28, 0.57, 0.07), (-0.28, 0.57, 0.10), 0.007, segs=8)                    # spark plug
+    m.cylinder("plastic_black", (-0.28, 0.57, 0.10), (-0.28, 0.57, 0.125), 0.012, segs=10)
+    m.box("plastic_black", (-0.43, 0.42, 0.02), (-0.34, 0.54, 0.15))                                # air filter
+    m.cylinder("paint_black", (-0.44, 0.29, -0.02), (-0.421, 0.29, -0.02), 0.11, segs=28)           # recoil housing
+    m.cylinder("plastic_black", (-0.455, 0.29, -0.02), (-0.4405, 0.29, -0.02), 0.025, segs=12)
+    _gen_filler(m, pts["oil"], "z", 0.015, 0.022, "plastic_yellow", neck=0.021)
+    # The alternator and its vented end cap.
+    m.cylinder("paint_grey", (-0.099, 0.33, -0.02), (0.30, 0.33, -0.02), 0.15, segs=36)
+    m.cylinder("steel_dark", (0.301, 0.33, -0.02), (0.33, 0.33, -0.02), 0.13, segs=36)
+    for k in range(8):
+        a = k * math.pi / 4
+        m.box("plastic_black", (0.3305, 0.33 + 0.085 * math.sin(a) - 0.01, -0.02 + 0.085 * math.cos(a) - 0.01),
+              (0.336, 0.33 + 0.085 * math.sin(a) + 0.01, -0.02 + 0.085 * math.cos(a) + 0.01))
+    # The tank over it all: seam, straps, filler cap at its point, gauge.
+    m.box("paint_orange", (-0.36, 0.585, -0.24), (0.38, 0.70, 0.19))
+    m.box("steel_dark", (-0.363, 0.635, -0.243), (0.383, 0.642, 0.193))
+    for x in (-0.30, 0.0, 0.32):
+        m.box("steel_dark", (x - 0.018, 0.57, -0.245), (x + 0.018, 0.584, 0.195))
+    _gen_filler(m, pts["fuel"], "y", 0.03, 0.04, "plastic_black", neck=0.014)
+    m.cylinder("steel_dark", (0.05, 0.7005, -0.08), (0.05, 0.705, -0.08), 0.03, segs=16)
+    m.cylinder("glass", (0.05, 0.7055, -0.08), (0.05, 0.708, -0.08), 0.024, segs=16)
+    # The silencer at the back behind its heat shield, the exhaust from the head, the tailpipe out the side.
+    m.sweep("steel_dark", [(-0.25, 0.56, -0.07), (-0.25, 0.53, -0.16), (-0.22, 0.48, -0.20)], [0.015] * 3, segs=10)
+    m.cylinder("steel_dark", (-0.34, 0.45, -0.215), (0.10, 0.45, -0.215), 0.055, segs=20)
+    m.cylinder("steel", (0.10, 0.45, -0.215), (0.15, 0.45, -0.215), 0.018, segs=10)
+    for k in range(6):
+        y = 0.39 + k * 0.02
+        m.box("galvanised", (-0.345, y, -0.278), (0.105, y + 0.012, -0.2725))
+    for x in (-0.345, 0.095):
+        m.box("galvanised", (x, 0.38, -0.2725), (x + 0.01, 0.51, -0.27))
+    # The battery box at the +x end.
+    m.box("plastic_black", (0.20, 0.19, -0.25), (0.40, 0.33, -0.12))
+    m.box("plastic_grey", (0.198, 0.29, -0.252), (0.402, 0.30, -0.118))
+    m.sweep("plastic_red", [(0.24, 0.33, -0.18), (0.25, 0.36, -0.12), (0.22, 0.40, 0.05), (0.08, 0.42, 0.20)], [0.005] * 4, segs=6)
+    # The control box on its front (+z): outlets, switch and button where lights.json says, lamp, meters, breaker.
+    face = 0.26
+    m.box(F, (-0.04, 0.20, 0.17), (0.40, 0.52, face))
+    m.box("steel_dark", (-0.045, 0.515, 0.165), (0.405, 0.525, face + 0.02))                         # its rain hood
+    _gen_controls(m, pts, face, F)
+    m.cylinder("plastic_black", (0.20, 0.45, face + 0.0001), (0.20, 0.45, face + 0.006), 0.012, segs=14)   # oil lamp
+    m.cylinder("amber_lens", (0.20, 0.45, face + 0.0061), (0.20, 0.45, face + 0.011), 0.009, segs=14)
+    m.cylinder("plastic_black", (0.29, 0.44, face + 0.0001), (0.29, 0.44, face + 0.016), 0.04, segs=24)    # voltmeter
+    m.cylinder("glass", (0.29, 0.44, face + 0.0161), (0.29, 0.44, face + 0.019), 0.034, segs=24)
+    m.box("paint_white", (0.288, 0.44, face + 0.0145), (0.292, 0.47, face + 0.0155))
+    m.box("plastic_black", (0.34, 0.27, face + 0.0001), (0.38, 0.32, face + 0.022))                       # breaker
+    m.box("plastic_white", (0.352, 0.285, face + 0.0221), (0.368, 0.305, face + 0.03))
+    m.box("plastic_black", (0.34, 0.37, face + 0.0001), (0.39, 0.40, face + 0.007))                       # hour meter
+    m.box("display_green", (0.345, 0.375, face + 0.0071), (0.385, 0.395, face + 0.009))
+    m.box("label_yellow", (-0.03, 0.21, face + 0.0001), (0.30, 0.232, face + 0.0015))                     # its plate
     return m
 
 

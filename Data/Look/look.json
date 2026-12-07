@@ -455,11 +455,11 @@
   },
   "prop:small_generator": {
    "name": "Small generator",
-   "about": "2 kW for the work lights away from the shed; the welder trips it"
+   "about": "2 kW petrol, two sockets, for the work lights away from the shed; the welder trips it"
   },
   "prop:field_generator": {
    "name": "Field generator",
-   "about": "6 kW out on a job: the welder and the work lights together"
+   "about": "6 kW petrol on two wheels, four sockets: the welder and the work lights together"
   },
   "prop:portable_welding_cart": {
    "name": "Welder",

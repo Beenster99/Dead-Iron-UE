@@ -1042,7 +1042,7 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 	// The jacking point nearest where you point (an axle end, an axle's middle, a sill), on a truck near enough.
 	UDITeardownComponent* Best = nullptr;
 	int32 BestW = -1;
-	double BestOff = 70.0;
+	double BestOff = 70.0, BestScore = 1e9;
 	bool bTruckNear = false;
 	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
 		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
@@ -1057,9 +1057,13 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 				if (!T->JackPlaceAt(i, At, Along)) continue;
 				double Ahead = 0;
 				const double Off = OffLine(At, Aim.Eye, Aim.Dir, Ahead);
-				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < BestOff)
+				// (The nearer of two points on the line you look along: from her side, her near sill and her far
+				// one are in line, and with her rocked on the jack the far one could come out a few cm nearer the
+				// line: b26's stand:holds let down nothing, the far sill offered instead.)
+				const double Score = Off + 0.1 * Ahead;
+				if (Ahead > 0 && Ahead < Reach + 60.0 && Off < BestOff && Score < BestScore)
 				{
-					BestOff = Off;
+					BestScore = Score;
 					Best = T;
 					BestW = i;
 				}

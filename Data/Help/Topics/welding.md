@@ -38,5 +38,5 @@ The other way to close a rust hole, besides body filler ([[rust-and-dents]]): st
 - Pin holes (4 cm or less) don't need a plate: the panel counts as sound with them.
 - Primer and paint wait until every plate on the panel is welded all round. Paint it afterwards and the plates take the paint with the rest of it.
 - The torch's lead is 4 m. Walk further from the welder and the torch is pulled back onto the cart. Carry the welder nearer (click it to pick it up, as any shed equipment: [[carrying]]).
-- Out on a job: put the welder and the field generator on a truck's bed or deck, take them out, fill the generator from a jerry can, start it and plug the welder into it.
+- Out on a job: put the welder and the field generator on a truck's bed or deck, take them out, fill the generator with petrol (and engine oil, if it's new), switch it on, press its start button and plug the welder into it.
 - In co-op anyone can stick a plate or weld. One person holds the torch at a time.

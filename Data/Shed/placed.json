@@ -62,7 +62,7 @@
   "field_generator": {
    "file": "Data/Upgrades/Models/field_generator.glb",
    "set": "upgrades",
-   "tris": 2436
+   "tris": 4428
   },
   "fourth_wall": {
    "file": "Data/Upgrades/Models/fourth_wall.glb",
@@ -204,7 +204,7 @@
   "small_generator": {
    "file": "Data/Upgrades/Models/small_generator.glb",
    "set": "upgrades",
-   "tris": 1512
+   "tris": 3020
   },
   "spray_paint_bottles": {
    "file": "build/shed/spray_paint_bottles/spray_paint_bottles.gltf",
@@ -2152,7 +2152,7 @@
      "group": "inside",
      "label": "field generator",
      "loc": [
-      -156.5,
+      -156.3,
       1100.0,
       5.2
      ],
@@ -5046,7 +5046,7 @@
      "group": "inside",
      "label": "field generator",
      "loc": [
-      -156.5,
+      -156.3,
       1100.0,
       5.2
      ],
@@ -7938,7 +7938,7 @@
      "group": "inside",
      "label": "field generator",
      "loc": [
-      -156.5,
+      -156.3,
       1100.0,
       5.2
      ],
