@@ -7,7 +7,7 @@ keys: H, Mouse wheel
 keywords: plank, planks, shovel, dig, strap, tree strap, snatch block, block, pulley, kinetic rope, snatch, rope, kit, double line, sand ladders
 covers: Docs/Recovery.md
 ---
-Each truck carries recovery kit at her tail: her shovel and strap come with her. **Planks and kinetic ropes don't**: buy them from the parts book's shop ([[shop]]) and put them on her, or fit an upgrade that brings them (a roof rack, extra planks). With empty hands at her tail, the **Mouse wheel** chooses plank, shovel, strap or rope, and **Left mouse** takes it.
+Each truck carries recovery kit at its tail: its strap comes with it. **Planks, the shovel and kinetic ropes don't**: buy them from the parts book's shop ([[shop]]) and put them on it, or fit an upgrade that brings them (a roof rack, extra planks). With empty hands at its tail, the **Mouse wheel** chooses plank, shovel, strap or rope, and **Left mouse** takes it.
 
 ![ranger-tail] Her recovery kit rides at her tail.
 

@@ -299,16 +299,25 @@ int main()
 		M.Book = "Tarbert Ranger";
 		M.Page = 142;
 		M.Heading = "Fuel lift pump: testing and renewal";
-		for (const Symptom* S : C.SymptomsFor(V))
+		// Every vehicle's symptoms (the Scout's petrol charts too: 2 Dec playtest, words cut on the board).
+		static const char* const Kinds[] = {"ranger", "scout", "drover", "surveyor", "carrier", "colossus", "sixty", "thane", "wayfarer"};
+		for (const char* KindName : Kinds)
+		{
+		BenchKind KK;
+		if (!KK.Load(KindName)) continue;
+		Vehicle VV;
+		VV.Kind = KindName;
+		VV.Spec = &KK.Spec;
+		for (const Symptom* S : C.SymptomsFor(VV))
 			for (int Way = 0; Way < 2; Way++)
 			{
 				Card Kd;
 				Kd.Symptom = S->Id;
 				for (int Step = 0; Step < 10; Step++)
 				{
-					const CardView View = Evaluate(C, Kd, V);
+					const CardView View = Evaluate(C, Kd, VV);
 					const bool bEnd = View.State != ECardState::Asking || !View.Next;
-					const Flow F = BuildFlow(C, Kd, V, bEnd ? &M : nullptr);
+					const Flow F = BuildFlow(C, Kd, VV, bEnd ? &M : nullptr);
 					std::string Why;
 					Cards++;
 					if (!Sound(F, Why))
@@ -330,6 +339,7 @@ int main()
 					Kd.Give(G);
 				}
 			}
+		}
 		std::printf("  %d flow charts laid out (%d boxes in the panel leave the words under their title to the panel)\n", Cards, LeftOut);
 		SIMTEST_CHECK(Bad == 0 && Cards > 20, "every one is sound");
 		SIMTEST_CHECK(Spills == 0, "every box's words fit it, on the board and in the panel, none cut short");
