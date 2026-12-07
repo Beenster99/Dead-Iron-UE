@@ -96,7 +96,7 @@ bool Research::Load(const std::string& Dir, std::vector<std::string>* ErrorsOut)
 		for (const Json& E : R->A) Put(Cases, Case{E.Str("id"), E.Str("scenario"), Ids(E, "faults"), E.Str("priority") == "Core"}, "case", Errors);
 
 	// Every reference names a row.
-	auto Need = [&](bool bHave, const std::string& What) { if (!bHave) Errors.push_back(What); };
+	auto Need = [&](std::size_t Have, const std::string& What) { if (Have == 0) Errors.push_back(What); };
 	for (const auto& [Id, X] : Faults)
 	{
 		Need(Components.count(X.Component), "fault " + Id + ": component " + X.Component);
