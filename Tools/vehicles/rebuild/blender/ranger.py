@@ -12,6 +12,7 @@ every part keeps its silhouette within a centimetre.
 
 Frame (design, glTF): metres, x the truck's left, y up, z forward; the origin on the ground between the axles.
 """
+import math
 import os
 import sys
 
@@ -20,6 +21,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import kit_refine as kf  # noqa: E402
 import kit_running as kr  # noqa: E402
 import kit_upgrades as ku  # noqa: E402
 import kit_vehicle as kv  # noqa: E402
@@ -91,7 +93,6 @@ def build_roof():
     c = V3(-0.40, 2.72, 0.62)
     P.tube(c + V3(0, 0.0105, 0), (0, 1, 0), 0.325, 0.285, 0.021, "paint", n=24)
     for k in range(12):
-        import math
         a = 2 * math.pi * (k + 0.5) / 12
         P.bolt(c + V3(0.305 * math.cos(a), 0.021, 0.305 * math.sin(a)), (0, 1, 0), "paint", s=0.011, h=0.004, stud=0)
     P.cyl(c + V3(0, 0.022, 0), (0, 1, 0), 0.292, 0.012, "paint", n=24, bevel=0.0015, centred=False)
@@ -1103,6 +1104,160 @@ def build_upgrades():
     return out
 
 
+def refined_with(pid, fn):
+    """The old add-on, refined (kit_refine: round pieces round, plates chamfered, nothing moved), with the
+    bracket fn(P) that bolts it to the truck, so it no longer hangs in the air."""
+    P = T.part(pid)
+    kf.refine(P, os.path.join(T.old_dir, T.parts[pid]["file"]))
+    fn(P)
+    return P
+
+
+def both(P, lo, hi, tag, bevel=0.0015):
+    """A box and its mirror across the truck."""
+    P.box(lo, hi, tag, bevel)
+    P.box((-hi[0], lo[1], lo[2]), (-lo[0], hi[1], hi[2]), tag, bevel)
+
+
+# The chassis: rails x 0.415..0.455, y 0.842..1.058, their bottom flange in to x 0.345; they end at z -3.298.
+# The rear cross-member's back face is z -3.30 (x to 0.42, y 0.844..1.056).
+def br_crawler(P):
+    for z in (0.30, 0.55):
+        P.box((-0.396, 0.45, z), (-0.35, 0.845, z + 0.01), "black_metal", 0.0015)
+        P.bolt((-0.373, 0.80, z + (0.01 if z > 0.4 else 0)), (0, 0, 1 if z > 0.4 else -1), "raw_steel", s=0.012, h=0.006)
+
+
+def br_overdrive(P):
+    P.box((-0.42, 0.80, 0.40), (0.42, 0.845, 0.45), "black_metal", 0.002)        # a bearer between the rails
+    for x in (-0.16, 0.03):
+        P.box((x, 0.45, 0.40), (x + 0.01, 0.80, 0.45), "black_metal", 0.0015)
+    for x in (-0.38, 0.38):
+        P.bolt((x, 0.80, 0.425), (0, -1, 0), "raw_steel", s=0.012, h=0.006)
+
+
+def br_battery(P):
+    for z in (0.32, 0.55):
+        P.box((0.35, 0.45, z), (0.385, 0.845, z + 0.01), "paint_frame", 0.0015)
+        P.bolt((0.368, 0.80, z + (0.01 if z > 0.4 else 0)), (0, 0, 1 if z > 0.4 else -1), "raw_steel", s=0.012, h=0.006)
+
+
+def br_tank(P):
+    for z in (-0.50, 0.15):
+        both(P, (0.35, 0.45, z), (0.396, 0.845, z + 0.012), "paint_frame")
+        for sx in (1, -1):
+            P.bolt((sx * 0.373, 0.80, z + 0.012), (0, 0, 1), "raw_steel", s=0.012, h=0.006)
+
+
+def br_exhaust_brake(P):
+    P.box((0.44, 0.55, -3.33), (0.60, 0.86, -3.292), "black_metal", 0.002)
+    for y in (0.60, 0.80):
+        P.bolt((0.48, y, -3.33), (0, 0, -1), "raw_steel", s=0.012, h=0.006)
+
+
+def br_jerry(P):
+    both(P, (0.345, 0.87, -3.56), (0.37, 0.90, -3.295), "paint_frame")
+    for sx in (1, -1):
+        P.bolt((sx * 0.37, 0.885, -3.33), (sx, 0, 0), "raw_steel", s=0.012, h=0.006)
+    P.box((-0.02, 0.515, -3.686), (0.02, 0.61, -3.646), "paint_frame", 0.0015)      # the strap post's foot on the tray
+
+
+def br_planks(P):
+    both(P, (0.425, 0.88, -3.535), (0.60, 0.92, -3.515), "paint_frame")
+    both(P, (0.425, 0.88, -3.535), (0.45, 0.92, -3.292), "paint_frame")
+    for sx in (1, -1):
+        P.bolt((sx * 0.45, 0.90, -3.33), (sx, 0, 0), "raw_steel", s=0.012, h=0.006)
+
+
+def br_work_lamps(P):
+    both(P, (0.425, 0.96, -3.70), (0.45, 0.99, -3.292), "paint_frame")
+    both(P, (0.535, 0.99, -3.725), (0.565, 1.09, -3.69), "paint_frame")           # each lamp's stem on the bar
+    for sx in (1, -1):
+        P.bolt((sx * 0.45, 0.975, -3.33), (sx, 0, 0), "raw_steel", s=0.012, h=0.006)
+
+
+def br_davit(P):
+    P.box((0.425, 0.80, -3.90), (0.455, 0.86, -3.292), "paint_frame", 0.002)      # an outrigger off the rail's end
+    P.box((0.425, 0.68, -3.90), (0.60, 0.86, -3.87), "paint_frame", 0.002)
+    for z in (-3.33, -3.40):
+        P.bolt((0.455, 0.83, z), (1, 0, 0), "raw_steel", s=0.012, h=0.006)
+
+
+def br_legs(P):
+    both(P, (0.44, 0.78, -0.22), (0.50, 0.845, 0.02), "paint_frame", 0.002)
+
+
+def br_stack(P):
+    P.box((-0.75, ROOF_TOP, 0.01), (-0.65, 2.812, 0.11), "paint_frame", 0.002)
+    P.box((-0.765, ROOF_TOP, -0.005), (-0.635, ROOF_TOP + 0.006, 0.125), "paint_frame", 0.001)
+
+
+def br_wireless(P):
+    P.box((0.47, ROOF_TOP, 0.34), (0.63, 2.806, 0.66), "paint_frame", 0.003)
+    for x in (0.49, 0.61):
+        for z in (0.36, 0.64):
+            P.bolt((x, ROOF_TOP + 0.02, z), (0, 0, 1 if z > 0.5 else -1), "raw_steel", s=0.010, h=0.004)
+
+
+def br_ring(P):
+    for z in (-0.14, 1.31):
+        both(P, (1.03, 2.68, z), (1.08, 2.80, z + 0.05), "black_metal", 0.002)
+
+
+def br_cooler(P):
+    both(P, (0.17, 0.925, 3.37), (0.20, 0.945, 3.48), "paint_frame", 0.002)
+    both(P, (0.17, 0.94, 3.45), (0.20, 1.05, 3.476), "paint_frame", 0.0015)
+
+
+def br_chains(P):
+    """Hooks from each side chain over the tyre's shoulder to the cross chains (the round tyre's walls curve in
+    from where the old faceted one's were)."""
+    c = Vector(T.pivot("wheel0"))
+    for k in range(12):
+        a = 2 * math.pi * (k + 0.5) / 12
+        d = Vector((0, math.sin(a), math.cos(a)))
+        for x0, x1 in ((0.758, 0.80), (1.142, 1.10)):
+            P.beam((x0, c.y + d.y * 0.555, c.z + d.z * 0.555), (x1, c.y + d.y * 0.60, c.z + d.z * 0.60), 0.014, 0.008, "raw_steel")
+
+
+BRACKETS = (("upg_tyreChains", br_chains), ("upg_crawlerBox", br_crawler), ("upg_overdrive", br_overdrive), ("upg_secondBattery", br_battery),
+            ("upg_longRangeTank", br_tank), ("upg_exhaustBrake", br_exhaust_brake), ("upg_jerryRack", br_jerry),
+            ("upg_plankMounts", br_planks), ("upg_workLamps", br_work_lamps), ("upg_partsDavit", br_davit),
+            ("upg_stabiliserLegs", br_legs), ("upg_stackExhaust", br_stack), ("upg_wirelessSet", br_wireless),
+            ("upg_spotlightRing", br_ring), ("upg_oilCooler", br_cooler))
+
+
+def build_twin(P, s):
+    """The outboard twin rear wheel: the shared round wheel on a spacer drum from the inner wheel's hub."""
+    piv = Vector(T.pivot("wheel2"))
+    piv.x *= s
+    b = T.parts["wheel2"]["bounds"]
+    r = (b["max"][1] - b["min"][1]) / 2
+    kr.build_wheel(P, tuple(piv + Vector((s * 0.386, 0, 0))), s, r, 0.376, hub_face=-0.06, valve_tag="raw_steel")
+    P.cyl(piv + Vector((s * 0.08, 0, 0)), (s, 0, 0), 0.11, 0.26, "black_metal", n=48, centred=False, bevel=0.003)
+
+
+def build_brackets(only):
+    out = [refined_with(pid, fn) for pid, fn in BRACKETS if not only or pid in only]
+    if not only or "upg_airHorns" in only:
+        P = T.part("upg_airHorns")
+        lo, hi = old_box("upg_airHorns")
+        ku.air_horns(P, lo, hi, ROOF_TOP)
+        P.box((lo[0], ROOF_TOP, 0.78), (hi[0], ROOF_TOP + 0.002, 1.09), "paint_frame", 0.0005)     # a painted pad under the foot
+        out.append(P)
+    if not only or "upg_twinRears" in only:
+        P = T.part("upg_twinRears")
+        build_twin(P, 1.0)
+        out.append(P)
+        # The right-hand twin's mesh (vehicle.json onWheels: upg_twinRears_w3), its frame at wheel3's hub.
+        W3 = kv.Part("upg_twinRears", T.pivot("wheel3"), T.tags("upg_twinRears"))
+        build_twin(W3, -1.0)
+        w3 = W3.build()
+        w3.location = (0, 0, 0)
+        kv.finish_mesh(w3, T.colours("upg_twinRears"))
+        kv.export(w3, "upg_twinRears_w3", os.path.join(T.out, "parts"))
+    return out
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
@@ -1132,6 +1287,7 @@ def main():
         parts += build_wheels()
     if not only or any(p.startswith("upg_") for p in only):
         parts += build_upgrades()
+        parts += build_brackets(only)
     objs = {P.id: P.build() for P in parts if not only or P.id in only}
     if not only or "fixed" in only:
         objs["fixed"] = build_fixed()
