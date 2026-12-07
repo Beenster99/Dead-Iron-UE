@@ -316,6 +316,19 @@ if (Scan > 0.001)
 // The flash as the coat's done.
 glow += CoatColor.rgb * Flash * cover * 0.8 + Flash * cover * 0.15;
 
+// The parts washer (Bench/DIPartsWasher; the person, 3 Dec 2026: "we need to see grime being removed"): the
+// other way round. The overlay is the grime still on it, oily and dark, and the brush's strokes take it off in
+// specks, then whole, where it has been scrubbed; the part's own look under it is drawn clean.
+if (Wash > 0.5)
+{
+    float left = 1.0 - cover;
+    float clot = F.Noise(m * 1.6) * 0.5 + F.Noise(m * 5.0) * 0.5;
+    float dirt = saturate(WashGrime * 1.6) * smoothstep(0.15, 0.55, clot + 0.35) * left;
+    float3 grime = lerp(float3(0.10, 0.08, 0.05), float3(0.22, 0.18, 0.12), F.Noise(m * 9.0));
+    if (Mode < 0.5) return float4(grime, saturate(dirt * 0.95));
+    if (Mode < 1.5) return float4(0, 0, 0, lerp(0.95, 0.45, clot));
+    return float4(0, 0, 0, 0);
+}
 if (Mode < 0.5) return float4(base, shown);
 if (Mode < 1.5) return float4(glow, saturate(r2));
 float metal = lerp(CoatMetal * (1.0 - dry * 0.6), 0.0, ClearLayer);
@@ -388,6 +401,7 @@ def coat_material():
         ("UpInModel", vec("UpInModel", -1800, 2150, (0, 0, 1, 0)), ""), ("Wet", num("Wet", -1800, 2250, 1.0), ""),
         ("Scan", num("Scan", -1800, 2350, 0.0), ""), ("ScanT", num("ScanT", -1800, 2450, 0.0), ""),
         ("Flash", num("Flash", -1800, 2550, 0.0), ""), ("Begun", num("Begun", -1800, 2650, 0.0), ""),
+        ("Wash", num("Wash", -1800, 2750, 0.0), ""), ("WashGrime", num("WashGrime", -1800, 2850, 0.0), ""),
     ]
     outs = []
     for mode in range(3):

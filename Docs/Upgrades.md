@@ -34,7 +34,7 @@ On sale now (stage C0), with what each does in the game:
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The small generator (our own model, `small_generator`; the Poly Haven scan before it was a static part): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md). The welder's arc trips it |
 | Field generator | £900 | | An ex-army 6 kW set (`field_generator`): carries the welder and the lights out on a job (Docs/Weld.md) |
-| Compressor and air line | £600 | | The tyre pump fills four times as fast within 18 m of it |
+| Compressor and air line | £600 | | Bench/ADIAirCompressor: 3-pin plug (DIWorkPower), red switch, tank 0..8 bar (Sim/Bench/Air). With 4 bar or more the `air` boosts work: tyre pump x4 within 18 m |
 | Shelving | £160 | | The racks, empty (the person, 2026-11-30: "delivered empty (not with objects on it)"; things are put on them by the carry rule, and deliveries go on them when the delivery shelves are full: Docs/Shop.md); a shovel, a tree strap and block and a kinetic rope always to hand in front of the left-hand shelves |
 | Oil and grease drums | £140 | | The three drums; a can of engine oil always to hand on one |
 | Roof gutters and water butt | £120 | | A gutter along the front, a downpipe and a butt at the corner; a can of water always under its tap |
@@ -42,9 +42,9 @@ On sale now (stage C0), with what each does in the game:
 | Timber stack | £100 | | Planks and blocks; a plank always to hand on the stack |
 | Weather glass and wireless | £180 | | A barometer and a wireless on the left wall; Interact at the wireless reads the forecast |
 | Panel beating kit | £250 | Tool board | Hammers and dollies on a board by the bench (`panel_kit`): every body hammer tap within 15 m takes twice as much (`boost` "dent", `Repair/DIRepairHands::ServerTap`) |
-| Impact wrench | £450 | Compressor | An air gun on a hose reel over the compressor (`impact_reel`): bolts turn four times as fast within 18 m (`boost` "bolt"; the best owned boost wins) |
+| Impact wrench | £450 | Compressor | An air gun on a hose reel over the compressor (`impact_reel`): its hose in one of the compressor's couplers and air in the tank, bolts come undone four times as fast within 12 m (`boost` "boltOut", `air`) |
 | Welder | £700 | Workbench | The welding cart (the shed's own, tagged), a machine of its own: plugged in, it welds steel plates over rust holes (`Weld/ADIWelder`, Docs/Weld.md). Carried out on a truck |
-| Parts washer | £350 | Workbench | A solvent tub on a drum (`parts_washer`): `use` "wash" takes the grime off every loose part within 2.5 m (the parts book's trade reads grime) |
+| Parts washer | £350 | Workbench | Bench/ADIPartsWasher: a part laid in its tray, its pump on, scrubbed with the brush (FDISprayJob wash mode, M_SprayCoat `Wash`): the grime comes off where scrubbed, all of it at 80 % (the parts book's trade reads grime) |
 | Parts racking | £400 | Shelving | Pallet racking by the front (`parts_racking`), `holds`: tagged `DIShelf`, `DIShopShelf` with complex collision, so carried parts and deliveries go on its decks |
 | Fourth wall and doors | £1500 | | Clad piers and a header across the open front and two working roller doors meeting on the barn's own front column (`fourth_wall`, a barn-frame model; the doors are `Upgrades/DIRollerDoor`, Docs/RollerDoors.md): bare steel within 15 m flash-rusts four times slower (`boost` "dry", `Workshop/DITeardownComponent`'s weathering wait) |
 | Lean-to | £2500 | | A timber lean-to on posts against the east wall (`lean_to`): `boost` "dry" x4 within 4.5 m |

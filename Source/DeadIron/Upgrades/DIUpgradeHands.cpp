@@ -139,7 +139,6 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		if (BestUse == TEXT("clock"))
 			K->SetPrompt(FString::Printf(TEXT("%s. %s: on an hour. %s: on a day"), *Sub->ClockText(), *Keys, *FDIPrompts::Key(EDIKey::Interact)));
 		else if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
-		else if (BestUse == TEXT("wash")) K->SetPrompt(FString::Printf(TEXT("%s: the parts washer: wash the parts laid by it"), *Keys));
 		else
 		{
 			const ADIWeather* Wx = ADIWeather::Get(this);

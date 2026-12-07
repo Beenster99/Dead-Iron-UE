@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "Bench/DIAirCompressor.h"
 #include "Cargo/DICargoComponent.h"
 #include "Gear/DILoadSpace.h"
 #include "Vehicle/DIPartIds.h"
@@ -916,7 +917,17 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bUse, bool bOutHeld, bool bInHeld
 	if (Pl->Wheel >= 0)
 		Faster = FMath::Max(Faster, UDIUpgradeSubsystem::Boost(this, TEXT("wheelNut"), GetOwner()->GetActorLocation()));
 	// The impact wrench undoes them (3 Dec: "the speed is 4x for bolt removal"); the torque wrench does them up.
-	if (bBoltOut) Faster = FMath::Max(Faster, UDIUpgradeSubsystem::Boost(this, TEXT("boltOut"), GetOwner()->GetActorLocation()));
+	if (bBoltOut)
+	{
+		const float Gun = UDIUpgradeSubsystem::Boost(this, TEXT("boltOut"), GetOwner()->GetActorLocation());
+		if (Gun > Faster)
+		{
+			Faster = Gun;
+			// (The impact wrench takes air while it works.)
+			if (GetOwner()->HasAuthority())
+				if (ADIAirCompressor* Air = ADIAirCompressor::Find(this)) Air->HostUseAir();
+		}
+	}
 	BoltHeld += Dt * Faster;
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));

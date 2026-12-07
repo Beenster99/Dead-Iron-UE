@@ -1,4 +1,5 @@
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Bench/DIAirCompressor.h"
 #include "Components/WidgetComponent.h"
 #include "Director/DIDirectorSubsystem.h"
 #include "Widgets/Images/SImage.h"
@@ -666,8 +667,13 @@ float UDIUpgradeSubsystem::Boost(const UObject* WorldContext, const FString& Wha
 	// The best owned upgrade boosting it whose props are within its reach (not just the best one owned:
 	// 0.11.0's impact wrench, on the east wall, took the tool board's x2 away from the bench in the west).
 	for (const DeadIronUpgrades::FOwned::FBoost& B : Sub->Mine.Boosts(Catalogue(), U8(What)))
+	{
+		// (An air tool works only with air in the compressor's tank, the impact wrench only with its hose in a
+		// coupler: Bench/DIAirCompressor. 3 Dec 2026: "needs to be plugged in".)
+		if (B.bAir && !ADIAirCompressor::AirFor(WorldContext, S(B.By))) continue;
 		for (AActor* A : Sub->PropsOf(S(B.By)))
 			if (FVector::Dist(A->GetActorLocation(), At) <= B.Reach) return float(B.X);
+	}
 	return 1.f;
 }
 
@@ -687,25 +693,6 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 	{
 		Say = Wx ? Wx->ForecastText() : TEXT("The wireless hisses: no forecast today.");
 		return true;
-	}
-	if (U->Use == "wash")
-	{
-		// The parts washer: every loose part laid by it (within 2.5 m of its tank) comes out clean, its dirt
-		// gone, so what is left to see is its rust and its paint (and the parts book pays for that).
-		int32 Washed = 0;
-		for (TActorIterator<ADILoosePart> It(GetWorld()); It; ++It)
-		{
-			bool bBy = false;
-			for (AActor* A : L) bBy = bBy || FVector::Dist(A->GetActorLocation(), It->GetActorLocation()) < 250.0;
-			if (!bBy || It->Finish().Grime <= 0.01f) continue;
-			FDIPartFinish F = It->Finish();
-			F.Grime = 0.f;
-			It->HostSetFinish(F);
-			++Washed;
-		}
-		Say = Washed > 0 ? FString::Printf(TEXT("Washed %d part%s in the parts washer: clean metal, every mark showing."), Washed, Washed == 1 ? TEXT("") : TEXT("s"))
-		                 : TEXT("Lay a dirty part by the parts washer to wash it.");
-		return Washed > 0;
 	}
 	if (U->Use == "clock")
 	{

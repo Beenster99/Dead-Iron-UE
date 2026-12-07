@@ -132,9 +132,9 @@ int main()
 		for (const FUpgrade& U : C.All())
 			// (The work lights and the generator are Lights' own: they work there;
 			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md; the welder and the field generator are Weld's: Docs/Weld.md;
-			// the wash bay's pressure washer is Washer's: Docs/Washer.md.)
+			// the wash bay's pressure washer is Washer's: Docs/Washer.md; the parts washer is Bench's: Bench/ADIPartsWasher.)
 			if (U.bBuilt && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper" && U.Id != "welder" &&
-				U.Id != "field_generator" && U.Id != "wash_bay")
+				U.Id != "field_generator" && U.Id != "wash_bay" && U.Id != "parts_washer")
 				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds || U.bFirm || !U.Unlocks.empty(), (U.Id + " does something").c_str());
 	}
 	{
