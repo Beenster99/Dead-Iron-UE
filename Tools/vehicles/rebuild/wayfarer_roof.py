@@ -135,6 +135,16 @@ def make():
             cab_down = max(cab_down, down)
             out["parts/%s.glb" % pid] = move_mesh(path, p["pivot"][1], down)
             allow.append({"part": pid, "fields": ["bounds", "outline"], "why": ROOF_WORDS + " It hangs under the roof at the front of the cab, so it comes up under the new roof's inside (%.1f cm lower)." % (down * 100)})
+    # Parts carried over with their old mesh refined (blender/kit_refine.py): round pieces turned truly round,
+    # plates chamfered. Their boxes and outlines move by millimetres.
+    named = {e["part"] for e in allow}
+    for p in v["parts"]:
+        f = p.get("file")
+        new = os.path.join(NEW, f) if f else None
+        if f and p["id"] not in named and "parts/%s.glb" % p["id"] not in out and os.path.exists(new) \
+                and open(new, "rb").read() != open(os.path.join(OLD, f), "rb").read():
+            allow.append({"part": p["id"], "fields": ["bounds", "outline"],
+                          "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."})
     pts = json.load(open(os.path.join(OLD, "points.json")))
     for q in pts["points"]:
         if q["type"] == "roof":

@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 import kit_shapes as kit  # noqa: E402
 import kit_vehicle as kv  # noqa: E402
 import kit_running as kr  # noqa: E402
+import kit_refine as kf  # noqa: E402
 from kit_vehicle import slab  # noqa: E402
 
 T = kv.Truck("wayfarer")
@@ -1177,6 +1178,20 @@ def main():
     so.location = (0, 0, 0)
     objs["fixed"] = kv.join([carry_fixed(), so])
     objs["fixtures"] = carry_fixtures()
+    # Every other part (the mechanical parts and the add-ons not modelled anew): the old mesh refined, its
+    # round pieces turned truly round and its plates chamfered (kit_refine.py). Nothing moves.
+    tally = {}
+    for pid, p in T.parts.items():
+        if pid in objs or not p.get("file") or (only is not None and pid not in only):
+            continue
+        if pid.startswith("upg_") and (p["bounds"]["min"][1] >= CUT or pid == "upg_compressor"):
+            continue        # stands on or under the roof, or on the seat: wayfarer_roof.py moves it
+        P = T.part(pid)
+        kf.refine(P, os.path.join(T.old_dir, p["file"]), tally)
+        if P.pieces:
+            objs[pid] = P.build()
+    if tally:
+        print("refined: %s" % tally)
     T.write(objs, only)
     if render:
         T.save_blend(objs, os.path.join(render, "wayfarer_rebuild.blend"))
