@@ -12,6 +12,7 @@
 #pragma once
 
 #include <atomic>
+#include <vector>
 
 #include "CoreMinimal.h"
 #include "Sound/SoundWaveProcedural.h"
@@ -27,8 +28,11 @@ class UDIRecoverySound : public USoundWaveProcedural
 public:
 	UDIRecoverySound(const FObjectInitializer& ObjectInitializer);
 
-	// A winch's voice (loops until stopped).
-	static UDIRecoverySound* NewWinch(UObject* Outer);
+	// A winch's voice (loops until stopped). bMotor: a recovery winch's motor, played from the soundscape's
+	// recording (Data/Sounds/Recovery/winch_motor.wav, sped up and slowed with the computed pitch) where it is read.
+	static UDIRecoverySound* NewWinch(UObject* Outer, bool bMotor = false);
+	// The recorded winch motor (null when it couldn't be read: the computed hum plays).
+	static const std::vector<float>* MotorRecording();
 	// A one-off of thumps; Seconds is how long it lasts.
 	struct FThump
 	{
@@ -56,6 +60,8 @@ private:
 	// Winch.
 	std::atomic<float> WantHz{120.f}, WantLevel{0.f};
 	float Phase = 0.f, Lp = 0.f, Level = 0.f;
+	const std::vector<float>* Motor = nullptr;
+	double MotorPos = 0;
 	// Burst.
 	TArray<FThump> Parts;
 	TArray<float> PartLp, PartLp2;

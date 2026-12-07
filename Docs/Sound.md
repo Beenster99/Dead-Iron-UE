@@ -206,6 +206,19 @@ the computed level, set so it is as loud as the computed layer was: SimTest `tru
 Her engine's own layers (the fan, the idle rattle, cracked injectors) stay computed. Where a file is missing, its
 layer is computed as before.
 
+### The outdoors, recorded (batch 4)
+
+The wind, the trees, the rain and the birds (`Sim/Ambience/Nature`) play the soundscape's recordings
+(`Data/Sounds/Nature`, read loose by `LoadRecordedNature`, `DIRecordedNature()` in `Ambience/DIAmbience`). The sim
+still does the weather's work: the wind's strength and gusts crossfade a soft and a strong wind loop and swell them,
+the cover and the share of conifers bring in leaves or pine needles, the rain's strength crossfades light and heavy
+rain (on a roof, the cab's or the shed's, its own loop), and each bird call is one of three takes of the kind, chosen
+by the call's seed, through the place's echo. Levels are set so each is as loud as the computed voice was (SimTest
+`nature_sound_test`, "The recorded outdoors"). Thunder (`Weather/DISky.cpp`) plays one of two recorded rolls, low
+passed the further off it is and as loud as the computed roll for that distance. A recovery winch's motor
+(`Data/Sounds/Recovery/winch_motor.wav`) loops, sped up and slowed with the winch's computed pitch; the hoist's and
+the roller door's hums are unchanged. Anything missing falls back to the computed voice.
+
 ## Rooms, distance and occlusion
 
 - **Rooms.** `Game/DIAcoustics` (a world subsystem) switches Unreal's reverb with where the local player is: her cab

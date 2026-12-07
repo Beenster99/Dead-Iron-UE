@@ -270,7 +270,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			N.Cable = NewCable(1.1f, Wire);
 			N.Second = NewCable(1.1f, Wire);
 			N.Hook = NewHook();
-			N.Voice = UDIRecoverySound::NewWinch(this);
+			N.Voice = UDIRecoverySound::NewWinch(this, true);
 			Made.Add(N.Voice);
 			N.Whine = UGameplayStatics::SpawnSoundAttached(N.Voice, T->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, false);
 			if (N.Whine) Made.Add(N.Whine);

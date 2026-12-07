@@ -16,10 +16,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIFoliage.h"
+#include "Recovery/DIRecoverySound.h"
 #include "Containers/Ticker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 #include "Misc/Parse.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundSubmix.h"
@@ -56,6 +58,22 @@ using namespace DIAmbienceDetail;
 
 // ---------------------------------------------------------------- the world's voice
 
+const DeadIronSim::FRecordedNature* DIRecordedNature()
+{
+	static const TUniquePtr<DeadIronSim::FRecordedNature> Loaded = []() {
+		TUniquePtr<DeadIronSim::FRecordedNature> R = MakeUnique<DeadIronSim::FRecordedNature>();
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Nature"));
+		std::string Why;
+		if (DeadIronSim::LoadRecordedNature(TCHAR_TO_UTF8(*Dir), *R, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] ambience: recorded outdoors read from %s"), *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] ambience: the recorded outdoors are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
+		bool bAnyBird = false;
+		for (const auto& B : R->Birds) bAnyBird |= !B.empty();
+		if (!R->AnyWind() && !R->AnyRain() && !bAnyBird) R.Reset();
+		return R;
+	}();
+	return Loaded.Get();
+}
+
 UDIAmbienceVoice::UDIAmbienceVoice(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	SetSampleRate(Rate);
@@ -72,6 +90,12 @@ int32 UDIAmbienceVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSam
 	int16* Out = reinterpret_cast<int16*>(OutAudio.GetData());
 	Buf.SetNumUninitialized(FramesN * 2);
 	const int32 Under = Roof.load();
+	if (!bRecordedSet)
+	{
+		bRecordedSet = true;
+		WindV.SetRecorded(DIRecordedNature());
+		RainV.SetRecorded(DIRecordedNature());
+	}
 	WindV.Set(Wind.load(), Cover.load(), Needles.load());
 	WindV.Render(Buf.GetData(), FramesN);
 	// The wind under a roof or in a cab: less of it and no top.
@@ -139,6 +163,11 @@ int32 UDIBirdVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSamples
 		if (bPending)
 		{
 			bPending = false;
+			if (!bRecordedSet)
+			{
+				bRecordedSet = true;
+				Song.SetRecorded(DIRecordedNature());
+			}
 			Song.Start(PendingKind, PendingSeed, PendingLevel);
 		}
 	}
@@ -541,6 +570,13 @@ void ADISoundCheck::Run()
 		if (!L || L->GearWhine.empty() || L->BrakeSqueal.empty() || L->Horn.empty() || L->Rumble.empty() || L->GearWhineFault.empty() || L->AxleWhine.empty() ||
 			L->Release.empty() || L->Grind.empty() || L->OilRun.empty() || L->Trickle.empty() || L->Pour.empty())
 			Bad.Add(TEXT("the soundscape's recorded truck layers (Data/Sounds/Truck) were not all read"));
+		const DeadIronSim::FRecordedNature* N = DIRecordedNature();
+		bool bBirds = N != nullptr;
+		if (N)
+			for (const auto& B : N->Birds) bBirds &= !B.empty();
+		if (!N || !N->AnyWind() || !N->AnyRain() || N->Leaves.empty() || N->Needles.empty() || !bBirds)
+			Bad.Add(TEXT("the soundscape's recorded outdoors (Data/Sounds/Nature) were not all read"));
+		if (!UDIRecoverySound::MotorRecording()) Bad.Add(TEXT("the recorded winch motor (Data/Sounds/Recovery) was not read"));
 	}
 	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
 	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's computed pipes made nothing"));

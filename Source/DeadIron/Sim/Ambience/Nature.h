@@ -70,6 +70,21 @@ struct FPinkState
 
 // ---------------------------------------------------------------- the wind and the trees (natureProcessor.js)
 
+// The soundscape's recordings of the outdoors (the person, 7 Dec 2026: recorded sound first, computed only for
+// shaping): Data/Sounds/Nature/*.wav, read loose (NatureRecorded.cpp). Where they are read, the wind, the trees, the
+// rain and each bird's call play them, the wind's gusts, the trees' share and the rain's strength still computed here;
+// where they aren't, the computed voices play as before.
+struct FRecordedNature
+{
+	std::vector<float> WindSoft, WindStrong, Leaves, Needles, RainLight, RainHeavy, RainRoof;
+	std::vector<std::vector<float>> Birds[7];   // each kind's takes (EBird order)
+	std::vector<std::vector<float>> Thunder;    // rolls of thunder (Weather/DISky.cpp plays them, filtered by distance)
+	double Rate = 48000.0;
+	bool AnyWind() const { return !WindSoft.empty() && !WindStrong.empty(); }
+	bool AnyRain() const { return !RainLight.empty() && !RainHeavy.empty() && !RainRoof.empty(); }
+};
+bool LoadRecordedNature(const std::string& Dir, FRecordedNature& Out, std::string* Why = nullptr);
+
 class FWindVoice
 {
 public:
@@ -78,6 +93,8 @@ public:
 	void Set(double Wind, double Cover, double Needles);
 	// N stereo frames, interleaved L R, written (not added) to Out; about -1..1.
 	void Render(float* Out, int N);
+	// The recordings to play in place of the computed wind and trees (null: computed). Kept, not copied.
+	void SetRecorded(const FRecordedNature* R) { Rec = R; }
 
 private:
 	struct FDrift
@@ -103,6 +120,8 @@ private:
 	FChan Ch[2];
 	double SWind = 0.3, SCover = 0, SNeedles = 0.5;
 	double TWind = 0.3, TCover = 0, TNeedles = 0.5;
+	const FRecordedNature* Rec = nullptr;
+	double RPos[2] = {0, 0};   // each ear's place in the loops (half a loop apart, for width)
 };
 
 // ---------------------------------------------------------------- the rain (rainSound.ts)
@@ -117,10 +136,15 @@ public:
 	static double LevelFor(double Rain, bool bInCab);
 	// N stereo frames, interleaved, ADDED to Out.
 	void Render(float* Out, int N);
+	// The recordings to play in place of the computed patter (null: computed). Kept, not copied.
+	void SetRecorded(const FRecordedNature* R) { Rec = R; }
 
 private:
 	double Rate;
 	FAmbNoise Noise;
+	const FRecordedNature* Rec = nullptr;
+	double RainNow = 0, RPos[2] = {0, 0};
+	bool bCab = false;
 	double Flick[2] = {1, 1};
 	int FlickAt = 0;
 	double HsL[4] = {}, HsR[4] = {}, LsL[4] = {}, LsR[4] = {};   // each ear's filters (x1 x2 y1 y2)
@@ -139,6 +163,8 @@ public:
 	// N mono samples ADDED to Out. True while there is anything left to hear.
 	bool Render(float* Out, int N);
 	bool Sounding() const { return bSounding; }
+	// The recorded calls to play in place of the computed ones (null: computed). Kept, not copied.
+	void SetRecorded(const FRecordedNature* R) { Rec = R; }
 	// How far off the perch should be for this kind (m): near .. far, and how high (m).
 	static void PerchFor(EBird Kind, double& Near, double& Far, double& High);
 
@@ -159,6 +185,10 @@ private:
 	std::vector<float> Delay;
 	int DelayAt = 0;
 	double EchoLp = 0, Echo = 0.5;
+	// A recorded call, when one is playing: its take, where it is, and its level.
+	const FRecordedNature* Rec = nullptr;
+	const std::vector<float>* Take = nullptr;
+	double TakePos = 0, TakeLevel = 0;
 };
 
 // The birds' rate, as Dead Iron's Poisson clock: seconds to the next call (R 0..1).

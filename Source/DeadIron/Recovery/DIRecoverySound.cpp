@@ -1,5 +1,8 @@
 #include "Recovery/DIRecoverySound.h"
 
+#include "DeadIron.h"
+#include "Misc/Paths.h"
+#include "Sim/TruckSound/Pieces.h"
 #include "Sound/SoundAttenuation.h"
 
 namespace DIRecoverySoundDetail
@@ -22,10 +25,39 @@ UDIRecoverySound::UDIRecoverySound(const FObjectInitializer& ObjectInitializer) 
 	SoundGroup = SOUNDGROUP_Default;
 }
 
-UDIRecoverySound* UDIRecoverySound::NewWinch(UObject* Outer)
+const std::vector<float>* UDIRecoverySound::MotorRecording()
+{
+	static const TUniquePtr<std::vector<float>> Loaded = []() {
+		TUniquePtr<std::vector<float>> S = MakeUnique<std::vector<float>>();
+		const FString F = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Recovery/winch_motor.wav"));
+		double R = 0;
+		if (!DeadIronSim::ReadWav16(TCHAR_TO_UTF8(*F), *S, R) || S->size() < 2 || R <= 0)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] recovery: the winch motor recording (%s) wasn't read; the computed hum plays"), *F);
+			S.Reset();
+		}
+		else if (R != double(Rate))
+		{
+			// (To this voice's rate, once: linear is plenty for a motor's hum.)
+			std::vector<float> To(size_t(double(S->size()) * Rate / R));
+			for (size_t i = 0; i < To.size(); i++)
+			{
+				const double P = double(i) * R / Rate;
+				const size_t I = FMath::Min(size_t(P), S->size() - 2);
+				To[i] = float((*S)[I] + ((*S)[I + 1] - (*S)[I]) * (P - double(I)));
+			}
+			*S = MoveTemp(To);
+		}
+		return S;
+	}();
+	return Loaded.Get();
+}
+
+UDIRecoverySound* UDIRecoverySound::NewWinch(UObject* Outer, bool bMotor)
 {
 	UDIRecoverySound* S = NewObject<UDIRecoverySound>(Outer);
 	S->bWinch = true;
+	S->Motor = bMotor ? MotorRecording() : nullptr;
 	S->Duration = INDEFINITELY_LOOPING_DURATION;
 	S->bLooping = true;
 	return S;
@@ -98,6 +130,25 @@ int32 UDIRecoverySound::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSam
 		const float Pole = PoleFor(800.f, Rate);
 		// (The level eases as Dead Iron's setTargetAtTime does: a 0.08 s time constant.)
 		const float Ease = 1.f - FMath::Exp(-1.f / (0.08f * float(Rate)));
+		if (Motor)
+		{
+			// The recording, sped up and slowed by the pitch (recorded about 150 Hz's worth), as loud as the hum was
+			// (its 0.16 rms to the hum's 0.53).
+			const std::vector<float>& M = *Motor;
+			const double Speed = FMath::Clamp(double(Hz) / 150.0, 0.6, 1.7);
+			const double N = double(M.size());
+			for (int32 i = 0; i < NumSamples; i++)
+			{
+				const size_t I = size_t(MotorPos);
+				const double F = MotorPos - double(I);
+				const float Y = float(M[I % M.size()] * (1.0 - F) + M[(I + 1) % M.size()] * F);
+				MotorPos += Speed;
+				if (MotorPos >= N) MotorPos -= N;
+				Level += (Want - Level) * Ease;
+				Out[i] = int16(FMath::Clamp(Y * 3.3f * Level * Loudness, -1.f, 1.f) * 32767.f);
+			}
+			return NumSamples;
+		}
 		for (int32 i = 0; i < NumSamples; i++)
 		{
 			Phase += Hz / float(Rate);
