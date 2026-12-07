@@ -672,6 +672,14 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		// (b26 and b27: the hands offered her far sill here, so Right mouse let nothing down. The look goes to the
 		// jack's own head until the prompt is the jack's; then the button.)
+		// (b28: the look was set once, so as the jack came down the look slid off it onto her far sill, and Right
+		// mouse held there let nothing more down: 6 cm left. The look follows the jack's head all the way down.)
+		const UStaticMeshComponent* J = TD->JackMeshAt(JackPlace);
+		if (J && Me)
+		{
+			const FVector Head = J->Bounds.Origin + FVector(0, 0, J->Bounds.BoxExtent.Z * 0.8);
+			if (AController* C = Me->GetController()) C->SetControlRotation((Head - Me->GetPawnViewLocation()).Rotation());
+		}
 		if (!bLowering)
 		{
 			if (HintSays(TEXT("The jack under")))
@@ -680,12 +688,6 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				bLowering = true;
 				StepAge = 1.1;
 				return;
-			}
-			const UStaticMeshComponent* J = TD->JackMeshAt(JackPlace);
-			if (J && Me)
-			{
-				const FVector Head = J->Bounds.Origin + FVector(0, 0, J->Bounds.BoxExtent.Z * 0.8);
-				if (AController* C = Me->GetController()) C->SetControlRotation((Head - Me->GetPawnViewLocation()).Rotation());
 			}
 			if (StepAge > 3.0)
 				Fail(TEXT("stand:holds"), FString::Printf(TEXT("looking at the jack under her left sill, the prompt is not the jack's (%s; the jack %s, %.0f cm from the eye)"), *Hints(),

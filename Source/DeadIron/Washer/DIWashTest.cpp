@@ -212,7 +212,8 @@ bool ADIWashTest::SweepStep(float Dt)
 	const double Along = FMath::Fmod(Sweep, Len);
 	const double Z = Pass % 2 == 0 ? Z0 + Along : Z1 - Along;
 	const double S = Side == 0 ? -1.0 : 1.0;
-	const FVector Aim = OnHer(S * HalfX * 0.8, Heights[Pass], Z);
+	// (Just inside her side where the aim step met it: b28's HalfX * 0.8 sweep took none of her coat off.)
+	const FVector Aim = OnHer(S * (SideX > 0.2 ? SideX - 0.05 : HalfX * 0.8), Heights[Pass], Z);
 	const FVector Stand = OnHer(S * (HalfX + StandOff), 0.0, Z);
 	ADICharacter* P = Player();
 	if (P && FVector::Dist2D(P->GetActorLocation(), Stand) > 40.0) StandPlayer(Stand, float((Aim - Stand).Rotation().Yaw));
@@ -486,6 +487,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 				}
 			}
 			if (!bFound) return Fail(TEXT("aim"), TEXT("looking at her side, the jet's aim doesn't meet her:") + Tried);
+			SideX = FMath::Abs(DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(AimAt)).x);
 			Mud->Daub(Truck.Get(), AimAt, AimN);
 			Mud->Daub(Truck.Get(), LowAt, LowN);
 			{
@@ -542,7 +544,13 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		bSawMud = bSawMud || (Mud->Fling().Globs().size() + Mud->Fling().Specks().size() > 0);
 		bSawCoatOff = bSawCoatOff || CoatNow() < CoatAtStart * 0.97;
 		// (Met at any moment of the sweep: b27 asked only at 3-6 s, while the low first pass ran along her tail.)
-		bSawHer = bSawHer || W->Washing() == Truck.Get();
+		{
+			// (Where the aim really meets now: Washing() stays set from the aim step.)
+			const bool bOnHer = W->AimHit().Truck.Get() == Truck.Get();
+			++JetTicks;
+			JetOnHer += bOnHer ? 1 : 0;
+			bSawHer = bSawHer || bOnHer;
+		}
 		if (StepAge < 3.0) return;
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
 		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
@@ -557,8 +565,8 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (!bSawMist || !bSawMud || !bSawCoatOff)
 		{
 			if (StepAge < 8.0) return;
-			return Fail(TEXT("jet"), FString::Printf(TEXT("%s mist, %s mud thrown off her, %s coat off (%.4f of %.4f m3 left)"), bSawMist ? TEXT("its") : TEXT("no"),
-				bSawMud ? TEXT("") : TEXT("no"), bSawCoatOff ? TEXT("her") : TEXT("none of her"), CoatNow(), CoatAtStart));
+			return Fail(TEXT("jet"), FString::Printf(TEXT("%s mist, %s mud thrown off her, %s coat off (%.4f of %.4f m3 left; the aim met her %d of %d frames, her side at %.2f m)"), bSawMist ? TEXT("its") : TEXT("no"),
+				bSawMud ? TEXT("") : TEXT("no"), bSawCoatOff ? TEXT("her") : TEXT("none of her"), CoatNow(), CoatAtStart, JetOnHer, JetTicks, SideX));
 		}
 		Pass(FString::Printf(TEXT("jet (%d streaks, %d puffs of mist, mud thrown off, her coat %.0f%% off where it's been, %d%% clean)"), Fx->StreaksShown(), Fx->PuffsShown(),
 			100.0 * (1.0 - CoatNow() / CoatAtStart), W->CleanPct()));

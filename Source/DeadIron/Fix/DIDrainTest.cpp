@@ -180,6 +180,8 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 			P->SetActorLocation(FVector(From.X, From.Y, P->GetActorLocation().Z) + Side * 140.0, false, nullptr, ETeleportType::TeleportPhysics);
 			Aim();
 			Tries = 0;
+			bStepped = false;
+			BestOff = 1e9;
 			bLaid = false;
 			return;
 		}
@@ -190,17 +192,34 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 			FDICarryPlace Place;
 			Place.Update(P, PC, Tub.Get(), FDICarryPlace::KitBox(Tub.Get()), Tub->GetActorScale3D(), 0.f, 0, {Tub.Get()});
 			if (!Place.bShown) return Fail(TEXT("tub"), TEXT("no square shown, looking at the floor under her with the tub in hand"));
-			// (Short of the plug or past it: they step that much nearer or further, as a player would.)
+			// (Short of the plug or past it: they step that much nearer or further once, as a player would. Still off,
+			// they try another spot: either side of her, nearer or further out. Build 28 stepped ten times from
+			// one spot and the square ran away to 336 cm off.)
 			const FVector Off = FVector(Place.Foot.X - Floor.X, Place.Foot.Y - Floor.Y, 0.0);
-			if (Off.Size() > 6.0 && ++Tries < 10)
+			if (Off.Size() < BestOff)
 			{
+				BestOff = Off.Size();
+				BestFrom = FString::Printf(TEXT("square at %s from %s, %.0f cm from the plug"), *Place.Foot.ToCompactString(), *P->GetActorLocation().ToCompactString(), FVector::Dist2D(P->GetActorLocation(), Floor));
+			}
+			if (Off.Size() > 6.0 && Off.Size() < 80.0 && !bStepped)
+			{
+				bStepped = true;
 				P->SetActorLocation(P->GetActorLocation() - Off, false, nullptr, ETeleportType::TeleportPhysics);
 				Aim();
 				return;
 			}
+			if (Off.Size() > 12.0 && ++Tries < 8)
+			{
+				static const double Outs[] = {140.0, 110.0, 170.0, 90.0};
+				const FVector Side = T->GetActorRightVector().GetSafeNormal2D() * (Tries < 4 ? 1.0 : -1.0);
+				P->SetActorLocation(FVector(From.X, From.Y, P->GetActorLocation().Z) + Side * Outs[Tries % 4], false, nullptr, ETeleportType::TeleportPhysics);
+				bStepped = false;
+				Aim();
+				return;
+			}
 			if (Off.Size() > 12.0)
-				return Fail(TEXT("tub"), FString::Printf(TEXT("the square won't come under her plug: %.0f cm off it (square at %s, the floor under the plug %s, they stand %.0f cm from it, %.0f cm from her middle)"),
-					Off.Size(), *Place.Foot.ToCompactString(), *Floor.ToCompactString(), FVector::Dist2D(P->GetActorLocation(), Floor), FVector::Dist2D(P->GetActorLocation(), T->GetActorLocation())));
+				return Fail(TEXT("tub"), FString::Printf(TEXT("the square won't come under her plug from 8 spots either side of her: nearest %.0f cm off (%s; the floor under the plug %s)"),
+					BestOff, *BestFrom, *Floor.ToCompactString()));
 			if (!Place.bOk)
 				return Fail(TEXT("tub"), FString::Printf(TEXT("the square under her plug is red (foot %s, %.0f cm below the hole)"), *Place.Foot.ToCompactString(), From.Z - Place.Foot.Z));
 			if (FMath::Abs(Place.Foot.Z - Floor.Z) > 3.0)
