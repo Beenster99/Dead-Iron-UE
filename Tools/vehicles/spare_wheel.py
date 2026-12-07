@@ -136,8 +136,15 @@ def work(out):
     n = strip_old_spare(os.path.join(folder, tg['file']), tg['pivot'])
     if n:
         tg['triangles'] = max(0, tg.get('triangles', 0) - n)
-        tg['bounds']['min'][2] = round(max(tg['bounds']['min'][2], BEHIND - 0.03), 4)
         lines.append('tailgate: the old spare taken out of its mesh (%d triangles)' % n)
+    # (Its box and surfaces as its mesh now has them: the importer re-imports by box.)
+    if os.path.exists(os.path.join(folder, tg['file'])):
+        tg_g, tg_b = read(os.path.join(folder, tg['file']))
+        P = np.vstack([q['POSITION'] for q in prims_of(tg_g, tg_b)]).astype(np.float64) + np.array(tg['pivot'])
+        box = {'min': [round(float(x), 4) for x in P.min(0)], 'max': [round(float(x), 4) for x in P.max(0)]}
+        if any(abs(a - b) > 1e-4 for k in ('min', 'max') for a, b in zip(box[k], tg['bounds'][k])):
+            tg['bounds'] = box
+            lines.append('tailgate: bounds as its mesh has them')
     # (Its surfaces as its mesh now has them: the old spare's rubber and steel went with it.)
     if os.path.exists(os.path.join(folder, tg['file'])):
         tg_g, _ = read(os.path.join(folder, tg['file']))

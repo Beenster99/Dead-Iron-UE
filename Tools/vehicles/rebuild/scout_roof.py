@@ -187,7 +187,7 @@ def make():
     allow.append({"part": "spareWheel", "fields": ["added"], "why": SPARE + " Taken out of the tail door as a part of its own, on the door's carrier."})
     allow.append({"part": "_truck", "fields": ["upgradeAllowanceKg"], "why": SPARE + " The spare is a part of its own now, so what it may carry in upgrades is counted afresh (304 to 320 kg)."})
     allow += [{"part": w, "fields": ["swap"], "why": SPARE + " The four road wheels and the spare go in one another's places."} for w in ("wheel0", "wheel1", "wheel2", "wheel3")]
-    allow += [{"part": w, "fields": ["outline"], "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."} for w in ("wheel0", "wheel1", "wheel2", "wheel3")]
+    allow += [{"part": w, "fields": ["outline"], "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."} for w in ("wheel0", "wheel1", "wheel2", "wheel3", "spareWheel")]
     # Parts carried over with their old mesh refined (blender/kit_refine.py): round pieces turned truly round,
     # plates chamfered. Their boxes and outlines move by millimetres.
     named = {e["part"] for e in allow}
