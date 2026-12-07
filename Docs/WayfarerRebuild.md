@@ -49,6 +49,11 @@ cable and the rope as a hank on a peg plate on the bumper's face, spot and flood
 bumper's top, the oil cooler on legs on the bumper, the bullbar on plates bolted to the bumper's face, the rear
 winch on the chassis's rear crossmember, and the work lamps on stalks bolted to the rear cross-beam.
 
+## Carried-over parts refined
+
+Every part the script does not model anew (axles, brakes, drive, engine parts, the other add-ons) has its old
+mesh refined by `kit_refine.py`: round pieces turned truly round, plates chamfered, nothing moved.
+
 ## Not yet
 
 Pieces that hung in the air on the old Wayfarer and are carried over unchanged are listed in `changes.json`
