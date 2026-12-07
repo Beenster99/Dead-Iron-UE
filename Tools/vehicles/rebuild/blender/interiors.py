@@ -44,9 +44,10 @@ DATA = os.path.join(ROOT, "Data")
 STYLE_FILE = os.path.join(DATA, "Vehicles", "interiors.json")
 
 # The new surfaces (Data/Vehicles/index.json; Tools/ue_build_vehicle_materials.py draws them):
-NEW_TAGS = ("bakelite", "alu_plate", "label_white", "knob_red")
+NEW_TAGS = ("bakelite", "alu_plate", "label_white", "knob_red", "bakelite_worn", "label_faded")
 # Every tag a fitted cab may use, in slot order.
 CAB_TAGS = ["black_metal", "raw_steel", "chrome", "rubber", "paint", "bakelite", "alu_plate", "label_white", "knob_red",
+            "bakelite_worn", "label_faded",
             "lamp_red", "lamp_amber", "lamp_lens", "glass", "paint_trim", "brass"]
 # Dash switches that get a moving mesh of their own (cabs.json ids).
 SWITCHES = ("master", "lamps", "cabLight", "wipers", "workLights", "stop", "starter")
@@ -232,6 +233,17 @@ class Dash:
 
 # ---- the style's fittings -----------------------------------------------------------------------------------
 
+def cap(P, c, r, ang, tag, n=12, squash=1.0):
+    """The top of a sphere (to `ang` rad from its pole) as a thin shell of its own surface."""
+    pts = [Vector(c) + Vector((0, r * squash, 0))]
+    for i in (1, 2, 3):
+        ph = ang * i / 3
+        for j in range(n):
+            th = 2 * math.pi * j / n
+            pts.append(Vector(c) + Vector((math.cos(th) * r * math.sin(ph), r * squash * math.cos(ph), math.sin(th) * r * math.sin(ph))))
+    P.hull(pts, tag, 0.0)
+
+
 def sphere(P, c, r, tag, n=12, squash=1.0, axis=(0, 1, 0)):
     ax = Vector(axis).normalized()
     u, v = K.frame(ax, Vector((1, 0, 0)) if abs(ax.x) < 0.9 else Vector((0, 0, 1)))[:2]
@@ -250,17 +262,24 @@ def lever_knob(P, top, kind_of, colour_tag, st):
     top = Vector(top)
     up = Vector((0, 1, 0))
     shape = st["knobs"].get(kind_of, "ball")
+    worn = "bakelite_worn" if colour_tag == "bakelite" else None
     if shape == "ball":
         r = 0.021 if kind_of == "gear" else 0.016
         sphere(P, top - up * r, r, colour_tag)
+        if worn:    # (its top polished by the palm)
+            cap(P, top - up * r, r * 1.004, 0.75, worn)
     elif shape == "pear":          # a tall turned knob (Soviet)
         r = 0.019 if kind_of == "gear" else 0.015
         P.cyl(top - up * (2.4 * r), up, r * 0.55, 1.1 * r, colour_tag, n=14, r2=r, centred=False)
         sphere(P, top - up * r, r, colour_tag, squash=0.9)
+        if worn:
+            cap(P, top - up * r, r * 1.004, 0.7, worn, squash=0.9)
     elif shape == "mushroom":      # a flat-topped mushroom (US)
         r = 0.02 if kind_of == "gear" else 0.016
         P.cyl(top - up * 0.03, up, 0.008, 0.016, colour_tag, n=12, r2=r * 0.8, centred=False)
         P.cyl(top - up * 0.014, up, r, 0.014, colour_tag, n=18, r2=r * 0.9, centred=False)
+        if worn:
+            P.cyl(top - up * 0.0002, up, r * 0.75, 0.0006, worn, n=18, centred=False)
     elif shape == "tee":
         P.obox(top - up * 0.011, Vector((1, 0, 0)), up, Vector((0, 0, 1)), (0.03, 0.01, 0.011), colour_tag, 0.003)
     elif shape == "grip":          # a handbrake's rubber grip with its ratchet button
@@ -277,7 +296,7 @@ def build_lever(kind, entry, st, old_len):
     colour = next((t for t in tags if t not in ("raw_steel",)), "black_metal")
     kind_of = {"gear": "gear", "handbrake": "handbrake", "handThrottle": "throttle", "leverL": "tiller", "leverR": "tiller"}.get(lid, "transfer")
     use_tag = "bakelite" if kind_of in ("gear", "throttle") and st["knobs"].get(kind_of) not in ("grip",) else colour
-    P = Part(entry["mesh"], entry["pivot"], list(dict.fromkeys(tags + ["bakelite", "rubber", "chrome", "raw_steel"])))
+    P = Part(entry["mesh"], entry["pivot"], list(dict.fromkeys(tags + ["bakelite", "bakelite_worn", "rubber", "chrome", "raw_steel"])))
     piv = Vector(entry["pivot"])
     top = piv + Vector((0, old_len, 0))
     shape = st["knobs"].get(kind_of, "ball")
@@ -349,7 +368,8 @@ def fit(kind, dry=False):
         face = Vector((0, -math.sin(t), -math.cos(t)))
         twelve = Vector((0, math.cos(t), -math.sin(t)))
         w = st["wheel"]
-        K.wheel(P, wc, face, wheel["radius"], w["spokes"], w["rim"], w["spokes_tag"], w["hub"], style=w["style"], twelve=twelve)
+        K.wheel(P, wc, face, wheel["radius"], w["spokes"], w["rim"], w["spokes_tag"], w["hub"], style=w["style"], twelve=twelve,
+                worn_tag="bakelite_worn" if w["rim"] == "bakelite" else None)
         mark(wc, wheel["radius"] * 2 + 0.06)
         wheel_disc = (wc, wheel["radius"])
 
@@ -445,7 +465,7 @@ def fit(kind, dry=False):
         how = st["switches"].get(sid, st["switches"].get("default", "toggle"))
         x, y, z = bat_axes(n, across)
         mesh = "lever_" + sid
-        Lp = Part(mesh, list(c), ["chrome", "bakelite", "raw_steel", "knob_red", "label_white", "rubber", "black_metal"])
+        Lp = Part(mesh, list(c), ["chrome", "bakelite", "bakelite_worn", "raw_steel", "knob_red", "label_white", "rubber", "black_metal"])
         entry = {"id": sid, "switch": True, "mesh": mesh, "file": "parts/%s.glb" % mesh, "pivot": [round(q, 4) for q in c],
                  "pivotUE": ue(c), "axes": {"x": [round(q, 4) for q in x], "y": [round(q, 4) for q in y], "z": [round(q, 4) for q in z]}}
         turn = {"x": [round(q, 4) for q in y], "y": [round(q, 4) for q in x], "z": [round(q, 4) for q in y.cross(x)]}
@@ -470,6 +490,12 @@ def fit(kind, dry=False):
             K.pull_knob(Lp, c + n * 0.004, n, across, 0.009, "rubber" if st.get("rubberButton") else "bakelite", style="button")
             entry.update(control="pull", travel=-0.005)
         mark(c, 0.07)
+        if dep is not None:
+            # Wear and tear (the person, 7 Dec): the panel's paint rubbed to the steel round the switch by
+            # fingers, and chipped on its edges.
+            seed = hash_seed(kind, sid)
+            K.worn_patch(P, c + n * 0.0015, n, across, 0.016, "raw_steel", seed=seed)
+            K.chips(P, c - D.up * 0.008 + n * 0.0015, n, across, 0.06, 0.07, "raw_steel", seed=seed + 1)
         sw_parts[mesh] = Lp
         new_levers.append(entry)
         if st.get("labels") and dep is not None:
@@ -508,7 +534,8 @@ def fit(kind, dry=False):
         tumbler = st["switches"].get("default") == "tumbler"
         K.toggle_bat(P, sw, n_dash, across, tag="bakelite" if tumbler else st["toggleTag"], style="tumbler" if tumbler else "bat")
         K.plate(P, c + D.up * 0.03, n_dash, across, 0.046, 0.009, "alu_plate", [name], rivets=False, t=0.0008)
-        K.plate(P, c - D.up * 0.024, n_dash, across, 0.03, 0.012, "label_white", ["INOP"], rivets=False, t=0.0005)
+        K.sticker(P, c - D.up * 0.024, n_dash, across, 0.03, 0.012, "label_faded", "INOP", seed=hash_seed(kind, name))
+        K.chips(P, c, n_dash, across, 0.058, 0.08, "raw_steel", seed=hash_seed(kind, name) + 1, k=3)
         mark(c, 0.08)
 
     # 6. The shift plate and data plates: on her dash where it is free and flat, else on the switch row.
@@ -576,6 +603,11 @@ def fit(kind, dry=False):
         f.write("\n")
     print("%s: %s cab fitted: %d switch levers, %d levers, %d fittings" % (kind, styles["kinds"][kind]["style"], len(new_levers), len(v["levers"]) - len(new_levers), len(placed)))
     return placed
+
+
+def hash_seed(*words):
+    """A steady seed from words (Python's hash() changes from run to run)."""
+    return sum((i + 1) * ord(ch) for i, ch in enumerate("/".join(words)))
 
 
 def mesh_tags(ob):

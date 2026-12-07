@@ -293,6 +293,30 @@
     0.8,
     0.7
    ]
+  },
+  "bakelite_worn": {
+   "tag": "bakelite_worn",
+   "finish": "bakelite",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.18,
+   "color": [
+    0.045,
+    0.036,
+    0.03
+   ]
+  },
+  "label_faded": {
+   "tag": "label_faded",
+   "finish": "label",
+   "paintable": false,
+   "metallic": 0,
+   "roughness": 0.8,
+   "color": [
+    0.66,
+    0.6,
+    0.45
+   ]
   }
  }
 }

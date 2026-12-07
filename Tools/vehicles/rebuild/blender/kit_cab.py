@@ -10,7 +10,9 @@ its letter height. Nothing here copies a real maker's mark, wording or layout: p
 stickers carry the game's own short words.
 """
 import math
+import random
 
+import bmesh
 from mathutils import Vector
 
 # 3x5 block letters: rows top to bottom, "1" a raised cell.
@@ -237,7 +239,78 @@ def key_isolator(P, c, n, a, tag="knob_red"):
     P.obox(c + n * 0.021, ax, up, n, (0.006, 0.019, 0.009), tag, 0.0015)
 
 
-def wheel(P, centre, face, radius, spokes, rim_tag, spoke_tag, hub_tag, style="flat", rim_t=0.014, twelve=None):
+def arc(P, c, u, v, prof, t0, t1, tag, step=math.radians(9)):
+    """A closed (r, along) profile turned about c from angle t0 to t1 in the plane of unit u, v (along = u x v),
+    capped at both ends: one solid."""
+    c, u, v = Vector(c), Vector(u), Vector(v)
+    ax = u.cross(v).normalized()
+    n = max(1, int(math.ceil((t1 - t0) / step)))
+    bm = bmesh.new()
+    rings = []
+    for i in range(n + 1):
+        t = t0 + (t1 - t0) * i / n
+        d = u * math.cos(t) + v * math.sin(t)
+        rings.append([bm.verts.new(c + d * r + ax * a) for (r, a) in prof])
+    m = len(prof)
+    for i in range(n):
+        A, B = rings[i], rings[i + 1]
+        for k in range(m):
+            bm.faces.new((A[k], A[(k + 1) % m], B[(k + 1) % m], B[k]))
+    bm.faces.new(rings[0])
+    bm.faces.new(list(reversed(rings[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return P._add(bm, tag, 0.0)
+
+
+def worn_patch(P, c, n, a, r, tag="raw_steel", seed=0, t=0.0003):
+    """Paint rubbed through to the steel by fingers round a switch: an irregular flat patch on the face."""
+    rnd = random.Random(seed)
+    ax, up, n = frame(n, a)
+    pts = []
+    for k in range(11):
+        th = 2 * math.pi * k / 11
+        rr = r * (0.7 + 0.45 * rnd.random())
+        q = Vector(c) + (ax * math.cos(th) + up * math.sin(th) * 0.8) * rr
+        pts += [q - n * 0.0002, q + n * t]
+    P.hull(pts, tag, 0.0)
+
+
+def chips(P, c, n, a, w, h, tag="raw_steel", seed=0, k=4):
+    """Chipped paint on a panel's front edges: small slivers of bare steel along them."""
+    rnd = random.Random(seed)
+    ax, up, n = frame(n, a)
+    c = Vector(c)
+    for _ in range(k):
+        side = rnd.choice(((1, 0), (-1, 0), (0, 1), (0, -1)))
+        L = 0.004 + 0.01 * rnd.random()
+        along = (rnd.random() - 0.5) * (h if side[0] else w) * 0.8
+        if side[0]:
+            q = c + ax * side[0] * (w / 2 - 0.0012) + up * along
+            P.obox(q + n * 0.0002, ax, up, n, (0.0014, L / 2, 0.0004), tag, 0.0)
+        else:
+            q = c + up * side[1] * (h / 2 - 0.0012) + ax * along
+            P.obox(q + n * 0.0002, ax, up, n, (L / 2, 0.0014, 0.0004), tag, 0.0)
+
+
+def sticker(P, c, n, a, w, h, tag, word, seed=0, ink="black_metal"):
+    """An INOP sticker, a little skew and lifting at one corner, its print in ink."""
+    rnd = random.Random(seed)
+    ax, up, n = frame(n, a)
+    tilt = math.radians(rnd.uniform(-5, 5))
+    ax, up = ax * math.cos(tilt) + up * math.sin(tilt), up * math.cos(tilt) - ax * math.sin(tilt)
+    c = Vector(c)
+    lift = rnd.choice(((1, 1), (-1, 1), (1, -1), (-1, -1)))
+    pts = []
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            q = c + ax * sx * w / 2 + up * sy * h / 2
+            up_off = 0.0012 if (sx, sy) == lift else 0.0
+            pts += [q - n * 0.0002, q + n * (0.0004 + up_off)]
+    P.hull(pts, tag, 0.0)
+    text(P, c + n * 0.0004, n, ax, word, h * 0.55, ink, depth=0.0003)
+
+
+def wheel(P, centre, face, radius, spokes, rim_tag, spoke_tag, hub_tag, style="flat", rim_t=0.014, twelve=None, worn_tag=None):
     """A steering wheel round `centre`, facing the driver along `face`: a faceted round rim (a real round
     thing), spokes and a hub with its horn push. style: 'flat' (pressed steel spokes), 'rod' (triple spring
     rods per spoke), 'dish' (spokes stepped back to the hub)."""
@@ -247,7 +320,13 @@ def wheel(P, centre, face, radius, spokes, rim_tag, spoke_tag, hub_tag, style="f
     ac = up.cross(f).normalized()
     h = rim_t / 2
     prof = [(radius + h * math.cos(math.pi * (k + 0.5) / 4), h * 1.08 * math.sin(math.pi * (k + 0.5) / 4)) for k in range(8)]
-    P.sweep_ring(c, f, prof, rim_tag, n=40)
+    if worn_tag:
+        # Hand wear (the person, 7 Dec: "wear and tear?"): the rim polished where hands hold it, at ten to two
+        # and a quarter to three, in its own worn surface; the rest as made.
+        for (a0, a1, is_worn) in ((40, 140, False), (140, 205, True), (205, 335, False), (335, 400, True)):
+            arc(P, c, ac, up, prof, math.radians(a0), math.radians(a1), worn_tag if is_worn else rim_tag)
+    else:
+        P.sweep_ring(c, f, prof, rim_tag, n=40)
     dish = 0.035 if style == "dish" else 0.012
     hub = c - f * dish
     P.cyl(hub - f * 0.03, f, 0.03, 0.05, spoke_tag, n=16, centred=False)                  # hub boss onto the column

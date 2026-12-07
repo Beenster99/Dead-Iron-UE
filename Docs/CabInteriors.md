@@ -44,7 +44,14 @@ differently; wipers.py puts them back):
   sets them from the controls; a switch keeps cabs.json's click point (LiveLever leaves it alone).
 - Running it again finds its own fittings by `_placed` in interiors.json and replaces them.
 
-New surfaces (Data/Vehicles/index.json): `bakelite`, `knob_red`, `label_white` (the rubber's material in their own
+Wear and tear (the person, 7 Dec: "wear and tear?"): on top of the surface library's rust, paint wear and grime
+by condition, each cab has hand wear in its geometry and surfaces: the wheel rim polished brown-grey where hands
+hold it (`bakelite_worn`, ten to two and quarter to three), bakelite knob tops polished by the palm, the switch
+panels' paint rubbed to bare steel round each working switch and chipped on their edges, and the INOP stickers
+yellowed (`label_faded`), a little skew and lifting at a corner. Seeded by kind and switch, so a run again gives
+the same wear.
+
+New surfaces (Data/Vehicles/index.json): `bakelite`, `bakelite_worn`, `knob_red`, `label_white`, `label_faded` (the rubber's material in their own
 colours) and `alu_plate` (the steel's), in finish_vehicle.py NEW_LOOKS and ue_build_vehicle_materials.py.
 
 Checks: check_rebuild.py (fleet_changes.json allows fixtures' outline/bounds/tags and the new levers), SimTest Dash

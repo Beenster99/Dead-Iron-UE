@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 562820,
+ "triangles": 563478,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -1860,7 +1860,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 16682,
+   "triangles": 17270,
    "pivot": [
     0,
     0,
@@ -1969,16 +1969,28 @@
      "roughness": 0.45
     },
     {
-     "tag": "label_white",
+     "tag": "bakelite_worn",
+     "finish": "bakelite",
+     "paintable": false,
+     "color": [
+      0.045,
+      0.036,
+      0.03
+     ],
+     "metallic": 0,
+     "roughness": 0.18
+    },
+    {
+     "tag": "label_faded",
      "finish": "label",
      "paintable": false,
      "color": [
-      0.82,
-      0.8,
-      0.7
+      0.66,
+      0.6,
+      0.45
      ],
      "metallic": 0,
-     "roughness": 0.7
+     "roughness": 0.8
     },
     {
      "tag": "lamp_amber",
@@ -18109,7 +18121,7 @@
    "forward": 5,
    "mesh": "lever_gear",
    "file": "parts/lever_gear.glb",
-   "triangles": 236,
+   "triangles": 306,
    "pivot": [
     0.08,
     0.72,
@@ -18128,7 +18140,7 @@
     ],
     "max": [
      0.101,
-     1.0441,
+     1.0442,
      0.191
     ]
    },
@@ -18156,6 +18168,18 @@
      ],
      "metallic": 0,
      "roughness": 0.35
+    },
+    {
+     "tag": "bakelite_worn",
+     "finish": "bakelite",
+     "paintable": false,
+     "color": [
+      0.045,
+      0.036,
+      0.03
+     ],
+     "metallic": 0,
+     "roughness": 0.18
     }
    ]
   },

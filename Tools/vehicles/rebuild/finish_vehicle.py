@@ -75,6 +75,9 @@ NEW_LOOKS = {
     "knob_red": {"name": "knob_red", "pbrMetallicRoughness": {"baseColorFactor": [0.42, 0.02, 0.015, 1], "metallicFactor": 0, "roughnessFactor": 0.35}},
     "alu_plate": {"name": "alu_plate", "pbrMetallicRoughness": {"baseColorFactor": [0.6, 0.61, 0.62, 1], "metallicFactor": 1, "roughnessFactor": 0.45}},
     "label_white": {"name": "label_white", "pbrMetallicRoughness": {"baseColorFactor": [0.82, 0.8, 0.7, 1], "metallicFactor": 0, "roughnessFactor": 0.7}},
+    # Hand wear: bakelite polished brown-grey where it is held; stickers yellowed with age.
+    "bakelite_worn": {"name": "bakelite_worn", "pbrMetallicRoughness": {"baseColorFactor": [0.045, 0.036, 0.03, 1], "metallicFactor": 0, "roughnessFactor": 0.18}},
+    "label_faded": {"name": "label_faded", "pbrMetallicRoughness": {"baseColorFactor": [0.66, 0.6, 0.45, 1], "metallicFactor": 0, "roughnessFactor": 0.8}},
 }
 
 
