@@ -1,0 +1,49 @@
+# The Kintail Wayfarer rebuilt (vehicle rebuild, stage B3)
+
+Built the Scout pilot's way (Docs/ScoutRebuild.md, Docs/VehicleRebuild.md), to the bar the person raised on
+2 Dec 2026 17:49 UK: more detail everywhere and clearly different materials, in the same raw industrial style
+(flat plate, hard edges, round only where the real part is round, nothing hanging in the air, rectangular mirrors).
+
+    python3 Tools/vehicles/rebuild/blender/wayfarer.py [--only a,b]   # pip bpy 5.3: Data/VehiclesRebuild/wayfarer/parts
+    python3 Tools/vehicles/rebuild/wayfarer_roof.py [--check]         # roof upgrades, points, changes.json, vehicle.json
+    python3 Tools/vehicles/rebuild/check_rebuild.py --kind wayfarer
+
+`blender/wayfarer.py` uses the shared kits: `kit_shapes.py` (solids), `kit_vehicle.py` (truck helpers, #471),
+`kit_running.py` (the round wheel, Carrier thread). New surface tags on rebuilt parts (chrome, rubber, black
+metal, bare steel, amber and red lenses) come in through changes.json `addSurfaces` (#476).
+
+## The roof and the driver
+
+`raise_cab.py` (#271) had lifted everything over 1.50 m by 11 cm. The rebuilt Wayfarer is back at Dead Iron's
+height: a pressed roof (top 1.82 m) with its four hoops and two rails (top 1.873 m, the roof fitting point) on
+saddles bolted to the top and clamps over the gutters, with tie-down posts at every hoop. The roof upgrades come
+down onto the hoops; the gauges and heater hang under the new roof's inside.
+
+The player is the smaller one (BodyScale 0.93). The front seats are new: canvas pleated cushions on tube frames,
+the cushion top at 0.95 m (Dead Iron's about 1.01), on seat boxes deep enough to carry the backs. Its seat is
+`"wayfarer@rebuild"` in `Data/Avatar/seats.json` (eye 2 cm under Dead Iron's, 16 cm forward, cushion 67 cm and
+floor 88 cm under the eye). SimTest/Avatar checks it on this model: hat 8.4 cm under the roof, sat on the
+cushion, back 10 cm clear of the seat back, heels on the floor, legs clear of the wheel.
+
+## What is rebuilt
+
+Roof, sides (rear passenger door cut round the arch, arch flare, swage line, belt capping, sills, pillars, two-pane
+rear quarter, rear lamp clusters in chrome rings), front doors (box doors, wind-down glass, hinges, chrome handle
+with lock barrel and keyhole, inside lever, window winder, rubber seals), tail door and tail window (rubber seal,
+rear wiper and washer jet), wings (bolted flares, side repeaters), inner wings (arch cut out), bonnet (ribs,
+hinges, catches, chrome badge bar), front panel (deep grille with angled slats, mesh and shroud, chrome surround,
+framed indicators), headlamps (chrome bezel, rubber seal, reflector bowl, fluted lens, bulb), scuttle (two flap
+vents propped on stays, washer jets), windscreen (raked frame in two panes, rubber seals, wipers with rubber
+blades), bumper (C-channel, brackets to the dumb irons, chrome over-riders, towing eyes), rectangular mirrors,
+cab shell, seats and mats, side steps (chequer plate on outriggers bolted to the chassis), and the four wheels.
+
+Carried over and changed: `fixed` (Dead Iron's seat blocks out; seats, mats and steps in; unraised) and
+`fixtures` (unraised; the six loose bars over the roof taken off).
+
+## Not yet
+
+Pieces that hung in the air on the old Wayfarer and are carried over unchanged are listed in `changes.json`
+`floating`: some running gear and engine pieces, the old front chassis with the winches and bullbar, dash
+switches and the rear grab handles, and upgrades with no bracket. They come off as the engine bay, running gear
+and upgrades are rebuilt (the shared `kit_upgrades.py` for roof bars, winch with coiled cable, lamps and bullbar).
+The upgrade tyres (road, all-terrain, mud, chains, twin rears) are still the old meshes.

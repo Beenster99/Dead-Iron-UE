@@ -35,6 +35,8 @@ jobs:
           python3 Tools/vehicles/ancillaries.py --check
       - name: No filler cap or removable part also baked into a mesh that stays on (Tools/vehicles/baked_parts.py)
         run: python3 Tools/vehicles/baked_parts.py --check
+      - name: Every exhaust ends in an open pipe (Tools/vehicles/hollow_exhausts.py)
+        run: python3 Tools/vehicles/hollow_exhausts.py --check && python3 Tools/vehicles/hollow_exhausts.py --out Data/VehiclesRebuild --check
       - name: Spark and glow plugs in every engine
         run: python3 Tools/vehicles/plugs.py --check
       - name: Every kind has her sump plug and drain points (Tools/vehicles/drains.py)

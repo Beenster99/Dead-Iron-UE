@@ -58,3 +58,5 @@ spin-A, pump-C and clink-A recordings by Tools/washer/make_washer_sounds.py:
 | washer_stop_0.wav | the trigger let go: the motor winding down, the pressure let off |
 | bolt_crack_0.wav, bolt_crack_1.wav | a rusted-in fixing cracking free under the spanner (its first undoing, by the part's rust): generated with ElevenLabs sound effects (paid plan, commercial use), soundscape sample pack 1, trimmed |
 | pour_glug_0.wav .. pour_glug_3.wav | a can glugging as it pours into a filler: generated with ElevenLabs sound effects, soundscape sample pack 1, cut into gulps |
+| cab_door_open_0/1.wav, cab_door_shut_0/1.wav | a cab door's latch and creak as it opens, its slam as it shuts: generated with ElevenLabs sound effects (paid plan, commercial use), 2 Dec 2026, trimmed |
+| bonnet_open_0.wav, bonnet_shut_0/1.wav | a bonnet's or lid's catch and creak up, its clang down: generated with ElevenLabs sound effects, 2 Dec 2026, trimmed |
