@@ -383,7 +383,12 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		if (DI_PRESSED(Work) && !K->WorkPressTaken())
 		{
 			K->TakeWorkPress(By);
-			BoxNote = TEXT("clicked again");
+			{
+				const APlayerController* PCk = LocalPC();
+				const bool bPad = FDIKeys::PadJust(PCk, EDIKey::Work);
+				BoxNote = FString::Printf(TEXT("clicked again (by the %s, %.2f s after it was taken, frame %llu)"), bPad ? TEXT("pad") : TEXT("left button"),
+					GetWorld() ? GetWorld()->GetRealTimeSeconds() - BoxTakenAt : -1.0, (unsigned long long)GFrameCounter);
+			}
 			LetGoBox();
 		}
 		else K->ClaimAim(0.f, By);
@@ -393,7 +398,8 @@ void UDIRecoveryHands::Foot(APawn* P, float Dt)
 		K->TakeWorkPress(By);
 		BoxHeld = BoxLook;
 		BoxDir = 0;
-		BoxNote = TEXT("taken");
+		BoxNote = FString::Printf(TEXT("taken (frame %llu)"), (unsigned long long)GFrameCounter);
+		BoxTakenAt = GetWorld() ? GetWorld()->GetRealTimeSeconds() : 0.0;
 	}
 	else if (DI_PRESSED(Work) && (bBoxLook || BoxLook))
 		BoxNote = K->WorkPressTaken() ? FString::Printf(TEXT("the press was taken first by the %s hands"), *K->WorkPressTakenBy().ToString())
