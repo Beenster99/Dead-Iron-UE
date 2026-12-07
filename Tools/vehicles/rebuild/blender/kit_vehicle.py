@@ -7,6 +7,10 @@ exporting each part's .glb.
     T = kv.Truck("ranger")             # reads Data/Vehicles/ranger/vehicle.json
     P = T.part("roof")                 # a kit_shapes.Part at the old pivot, with the old part's tags
     T.write({"roof": P.build()})       # finish + export to Data/VehiclesRebuild/ranger/parts/
+
+Materials: finish_vehicle.py gives every rebuilt slot the old truck's material for its tag (#438), so a truck
+script needn't set colours; the slots only need naming by tag (done here). Blender's export is not byte-stable:
+pass `only` (e.g. from `--only a,b` via only_arg()) so a run rewrites just the parts it changed.
 """
 import json
 import math
@@ -34,9 +38,16 @@ class Truck:
         self.out = os.path.join(ROOT, "Data", "VehiclesRebuild", kind)
         self.v = json.load(open(os.path.join(self.old_dir, "vehicle.json")))
         self.parts = {p["id"]: p for p in self.v["parts"]}
+        ch = os.path.join(self.out, "changes.json")
+        self.add = json.load(open(ch)).get("addSurfaces", []) if os.path.exists(ch) else []
 
     def tags(self, pid):
-        return [s["tag"] for s in self.parts[pid]["surfaces"]]
+        """The old part's surface tags, and any changes.json `addSurfaces` gives it (#476: e.g. chrome)."""
+        out = [s["tag"] for s in self.parts[pid]["surfaces"]]
+        for a in self.add:
+            if a.get("part") in (pid, "*") and a["tag"] not in out:
+                out.append(a["tag"])
+        return out
 
     def pivot(self, pid):
         """Pivots never change (the lock): a part's mesh is reshaped inside its pivot's frame."""
@@ -100,10 +111,13 @@ class Truck:
         return ob
 
     # -- finishing and export ---------------------------------------------------------------------------
-    def write(self, objs):
-        """Finish and export {part id: object} to <out>/parts/<id>.glb; prints triangles per part."""
+    def write(self, objs, only=None):
+        """Finish and export {part id: object} to <out>/parts/<id>.glb (just the ids in `only`, if given);
+        prints triangles per part."""
         os.makedirs(os.path.join(self.out, "parts"), exist_ok=True)
         for pid, ob in objs.items():
+            if only and pid not in only:
+                continue
             ob.location = (0, 0, 0)
             finish_mesh(ob, self.colours(pid))
             export(ob, pid, os.path.join(self.out, "parts"))
@@ -113,6 +127,15 @@ class Truck:
         for pid, ob in objs.items():
             ob.location = kit.D(*self.pivot(pid))
         bpy.ops.wm.save_as_mainfile(filepath=path)
+
+
+def only_arg(argv=None):
+    """The part ids after `--only` (comma-separated) in the script's arguments, or None for all."""
+    argv = sys.argv if argv is None else argv
+    argv = argv[argv.index("--") + 1:] if "--" in argv else argv[1:]
+    if "--only" in argv:
+        return set(argv[argv.index("--only") + 1].split(","))
+    return None
 
 
 def slab(P, quad, n, t, tag, bevel=0.0):
