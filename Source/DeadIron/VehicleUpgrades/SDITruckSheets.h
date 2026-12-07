@@ -1,6 +1,7 @@
 // Your trucks (Docs/VehicleUpgrades.md "Balance and paths (V6)"): a screen of its own on Tab (the person's
 // ask, 30 Nov 2026), on a pad LB + View. Each truck in the world with her build sheet: the weight of her
-// upgrades against what her engine can carry, then each upgrade, what it does and its state. The game
+// upgrades against what her engine can carry, then each upgrade, what it does and its state; and by each
+// truck's name, Send away (twice: it goes for good) to clear room in the shed. The game
 // carries on behind it (ADIPlayerController::OpenPanel); Tab, B or Esc shuts it.
 #pragma once
 
@@ -32,4 +33,7 @@ private:
 	double BuiltAt = -1e9;
 	void Rebuild();
 	FReply Close();
+	// Send away: asked once (Asked), sent on the second click.
+	TWeakObjectPtr<class ADITruck> Asked;
+	FReply SendAway(TWeakObjectPtr<class ADITruck> Truck);
 };

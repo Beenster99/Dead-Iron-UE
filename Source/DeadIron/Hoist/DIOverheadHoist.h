@@ -36,7 +36,8 @@ struct FDIHoistSnap
 	UPROPERTY() float X = 0.f;        // trolley along the runway (cm from the west stop)
 	UPROPERTY() float Z = 0.f;        // the bridge across it (cm from where it was set up, + its right)
 	UPROPERTY() float Chain = 100.f;  // chain paid out (cm)
-	UPROPERTY() float Swing = 0.f;    // the hook's swing (rad)
+	UPROPERTY() float Swing = 0.f;    // the hook's swing along the runway (rad)
+	UPROPERTY() float SwingZ = 0.f;   // and across it, the way the bridge runs (rad)
 	UPROPERTY() float Kg = 0.f;       // what the hook carries
 	UPROPERTY() uint8 Flags = 0;      // 1 moving, 2 lifting, 4 lowering, 8 overloaded, 16 at a limit
 };

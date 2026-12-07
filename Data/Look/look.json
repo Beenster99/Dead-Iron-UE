@@ -185,6 +185,10 @@
    "name": "Torch",
    "about": "Lights up what you look at in the dark"
   },
+  "kit:compass": {
+   "name": "Compass",
+   "about": "In hand, shows the way you face across the top of the view"
+  },
   "kit:oilGauge": {
    "name": "Test oil gauge",
    "about": "Reads her real oil pressure, held on her oil pump, filter or relief valve"

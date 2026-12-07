@@ -687,7 +687,22 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 		// are out, a click lifts it off into your hands, as every part (one click takes it, the next puts
 		// it down: the person, 2026-11-30, no holding the button to take one off).
 		const FString Why = T->TakeOffRefusal(P, false);
-		if (Why.IsEmpty())
+		// (An open bonnet or lid with its hinge bolts in lifts off its hinges: a click still shuts it, so
+		// looking in and shutting it never takes it off by mistake; E lifts it off.)
+		const bool bOffHinges = Why.IsEmpty() && T->IsOpen(P) && !Pl->Bolts.empty() && uint32(T->BoltsOut(P)) != DeadIronWorkshop::Teardown::AllOut(*Pl)
+			&& (Pl->Drawn == DeadIronWorkshop::EDrawn::Bonnet || Pl->Drawn == DeadIronWorkshop::EDrawn::Lid);
+		if (bOffHinges)
+		{
+			if (const UStaticMeshComponent* PM = T->MeshOf(P)) WantGlow(EGlow::OnPart, PM->GetStaticMesh(), PM->GetComponentTransform());
+			Lines.Add(FString::Printf(TEXT("Left mouse: shut the %s   E: lift it off its hinges (%.0f kg)"), *Label, Pl->Mass));
+			if (bUse)
+			{
+				bWorkUsed = true;
+				ServerSetOpen(T, P, false);
+			}
+			else if (bE) ServerTakeOff(T, P);
+		}
+		else if (Why.IsEmpty())
 		{
 			if (const UStaticMeshComponent* PM = T->MeshOf(P)) WantGlow(EGlow::OnPart, PM->GetStaticMesh(), PM->GetComponentTransform());
 			Lines.Add(FString::Printf(TEXT("Left mouse: lift off the %s (%.0f kg)   E: %s it"), *Label, Pl->Mass, T->IsOpen(P) ? TEXT("shut") : TEXT("open")));

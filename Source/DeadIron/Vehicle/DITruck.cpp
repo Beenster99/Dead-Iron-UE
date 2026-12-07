@@ -1,4 +1,5 @@
 #include "Vehicle/DITruck.h"
+#include "Game/DICharacter.h"
 
 #include "Avatar/CabHands.h"
 #include "UI/DIPrompts.h"
@@ -168,6 +169,7 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 	DOREPLIFETIME_CONDITION_NOTIFY(ADITruck, Kind, COND_InitialOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION(ADITruck, ModelLook, COND_InitialOnly);
 	DOREPLIFETIME(ADITruck, Snap);
+	DOREPLIFETIME(ADITruck, Riders);
 }
 
 void ADITruck::BeginPlay()
@@ -199,6 +201,10 @@ void ADITruck::BeginPlay()
 
 void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
 {
+	// (Her passengers stood down at her door first: sent away, or the level going.)
+	if (HasAuthority())
+		for (int32 I = 0; I < Riders.Num(); ++I)
+			if (APawn* P = Riders[I]) HostUnride(P);
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) Trucks->Unregister(this);
 	RemoveMapping();
 	Super::EndPlay(Reason);
@@ -1352,6 +1358,115 @@ void ADITruck::Leave()
 	if (C) C->Possess(Walker);
 }
 
+// ---- passengers (host; Docs/Passengers.md) ----
+
+int32 ADITruck::RiderSeats() const
+{
+	const DeadIronSim::CabSeat* S = IsTrailer() ? nullptr : Seat();
+	return S ? int32(S->Riders.size()) : 0;
+}
+
+bool ADITruck::HasRiders() const
+{
+	for (const TObjectPtr<APawn>& P : Riders)
+		if (IsValid(P)) return true;
+	return false;
+}
+
+int32 ADITruck::RiderSeatOf(const APawn* P) const
+{
+	if (!P) return -1;
+	for (int32 I = 0; I < Riders.Num(); ++I)
+		if (Riders[I] == P) return I;
+	return -1;
+}
+
+FVector ADITruck::RiderEyeWorld(int32 I) const
+{
+	const DeadIronSim::CabSeat* S = Seat();
+	if (!S || I < 0 || I >= int32(S->Riders.size())) return GetActorLocation();
+	return DesignFrame().TransformPosition(DITruckFrame::ToUnreal(S->Riders[size_t(I)]));
+}
+
+bool ADITruck::NearPassengerDoor(const FVector& At) const
+{
+	if (!SimPtr || IsTrailer() || RiderSeats() == 0) return false;
+	const V3 Door = DoorDesign() - SimPtr->Kit().Com;
+	const FVector DoorAt = GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(V3(-Door.x, 0.0, Door.z)));
+	return FVector::Dist2D(DoorAt, At) < DoorReach * 100.0 && FMath::Abs(DoorAt.Z - At.Z) < 300.0;
+}
+
+bool ADITruck::HostRide(APawn* Walker, int32 I)
+{
+	if (!HasAuthority() || !IsValid(Walker) || Walker == DriverOnFoot || RiderSeatOf(Walker) >= 0) return false;
+	const int32 N = RiderSeats();
+	if (N == 0) return false;
+	if (Riders.Num() != N) Riders.SetNum(N);
+	if (I < 0)
+		for (int32 K = 0; K < N && I < 0; ++K)
+			if (!IsValid(Riders[K])) I = K;
+	if (I < 0 || I >= N || IsValid(Riders[I])) return false;
+	ADICharacter* Ch = Cast<ADICharacter>(Walker);
+	if (!Ch) return false;
+	Riders[I] = Walker;
+	Ch->HostSitIn(this, I);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck: %s rides in %s's passenger seat %d"), *Walker->GetName(), *GetName(), I + 1);
+	return true;
+}
+
+void ADITruck::HostUnride(APawn* Walker, bool bOut)
+{
+	if (!HasAuthority()) return;
+	const int32 I = RiderSeatOf(Walker);
+	if (I < 0) return;
+	Riders[I] = nullptr;
+	ADICharacter* Ch = Cast<ADICharacter>(Walker);
+	if (!Ch) return;
+	FVector At = FVector::ZeroVector;
+	if (bOut)
+	{
+		// Out at the door on her side the seat is (a back seat's by its front one's), on the ground.
+		const DeadIronSim::CabSeat* S = Seat();
+		const bool bLeft = S && I < int32(S->Riders.size()) && S->Riders[size_t(I)].x < 0.0;
+		V3 Door = State && SimPtr ? SimPtr->DesignToWorld(*State, DoorDesign()) : DITruckFrame::FromUnreal(GetActorLocation());
+		if (!bLeft && State && SimPtr)
+		{
+			const V3 D = DoorDesign();
+			Door = SimPtr->DesignToWorld(*State, V3(-D.x, D.y, D.z));
+		}
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		{
+			const double H = Trucks->GroundAround(Door.y).Height(Door.x, Door.z);
+			if (H > FDITraceGround::NoGround) Door.y = H;
+		}
+		At = DITruckFrame::ToUnreal(Door) + FVector(0.f, 0.f, 100.f);
+	}
+	Ch->HostStandUpFrom(this, bOut, At);
+}
+
+bool ADITruck::HostDriverToPassenger()
+{
+	if (!HasAuthority()) return false;
+	APawn* Walker = DriverOnFoot;
+	if (!IsValid(Walker) || RiderSeats() == 0) return false;
+	bool bFree = false;
+	for (int32 K = 0; K < RiderSeats(); ++K) bFree = bFree || !IsValid(RiderIn(K));
+	if (!bFree) return false;
+	Leave();
+	return HostRide(Walker);
+}
+
+void ADITruck::ServerChangeSeat_Implementation()
+{
+	HostDriverToPassenger();
+}
+
+void ADITruck::OnChangeSeat()
+{
+	if (HasAuthority()) HostDriverToPassenger();
+	else ServerChangeSeat();
+}
+
 void ADITruck::UnPossessed()
 {
 	Super::UnPossessed();
@@ -1437,6 +1552,7 @@ void ADITruck::MapKeys()
 	Keys(TEXT("HandDown"), EDIKey::HandThrottleDown);
 	Keys(TEXT("View"), EDIKey::View);
 	Keys(TEXT("Leave"), EDIKey::Leave);
+	Keys(TEXT("Seat"), EDIKey::ChangeSeat);
 	Keys(TEXT("Right"), EDIKey::RightTruck);
 	Keys(TEXT("Lights"), EDIKey::Lights);
 }
@@ -1561,7 +1677,8 @@ void ADITruck::PadControls()
 	bPadStarterHeld = bPadStarter;
 	// The horn, held (H, or LB + RB): Dead Iron's.
 	Want.bHorn = FDIKeys::Down(PC, EDIKey::Horn) || FDIKeys::PadDown(PC, EDIKey::Horn, true);
-	if (Just(EDIKey::Leave)) OnLeave();   // (last: getting out hands the pawn back)
+	if (Just(EDIKey::ChangeSeat)) OnChangeSeat();   // (moves over to a passenger seat: hands the pawn back too)
+	else if (Just(EDIKey::Leave)) OnLeave();   // (last: getting out hands the pawn back)
 }
 
 void ADITruck::OnPadLook(const FInputActionValue& V)

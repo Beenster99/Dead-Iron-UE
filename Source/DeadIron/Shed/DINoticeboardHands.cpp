@@ -14,6 +14,7 @@
 #include "Shed/DIBoardPages.h"
 #include "Shed/SDINoticeboard.h"
 #include "Shop/DIShopHands.h"
+#include "Vehicle/DITruck.h"
 
 namespace
 {
@@ -212,6 +213,21 @@ void UDINoticeboardHands::ServerOrder_Implementation(FName Kind, bool bSecondHan
 	}
 	FString Reply;
 	Shed->HostOrderAny(Kind, Who, Reply, bSecondHand);
+	if (!Reply.IsEmpty()) ClientSay(Reply);
+}
+
+void UDINoticeboardHands::SendAway(ADITruck* T)
+{
+	if (T) ServerSendAway(T);
+}
+
+void UDINoticeboardHands::ServerSendAway_Implementation(ADITruck* T)
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+	if (!Who || !Shed) return;
+	FString Reply;
+	Shed->HostSendAway(T, Who, Reply);
 	if (!Reply.IsEmpty()) ClientSay(Reply);
 }
 

@@ -296,6 +296,7 @@ FVector ADIOverheadHoist::HookWorld() const
 	S.Z = Snap.Z / 100.0;
 	S.Chain = Snap.Chain / 100.0;
 	S.Swing = Snap.Swing;
+	S.SwingZ = Snap.SwingZ;
 	return LocalToWorld(DeadIronHoist::HookLocal(Sp, S));
 }
 
@@ -403,6 +404,7 @@ void ADIOverheadHoist::Tick(float DeltaSeconds)
 		Snap.Z = float(St.Z * 100.0);
 		Snap.Chain = float(St.Chain * 100.0);
 		Snap.Swing = float(St.Swing);
+		Snap.SwingZ = float(St.SwingZ);
 		Snap.Kg = FMath::RoundToFloat(LoadKg() / 10.f) * 10.f;
 		uint8 F = 0;
 		if (FMath::Abs(St.Vx) > 0.005 || FMath::Abs(St.Vz) > 0.005) F |= 1;
@@ -426,11 +428,12 @@ void ADIOverheadHoist::Place()
 	S.Z = Snap.Z / 100.0;
 	S.Chain = Snap.Chain / 100.0;
 	S.Swing = RigKind() == ERig::None ? Snap.Swing : 0.0;
+	S.SwingZ = RigKind() == ERig::None ? Snap.SwingZ : 0.0;
 	Trolley->SetRelativeTransform(Fix * FTransform(FVector(Snap.X, Snap.Z, 0)));
 	// (The bridge's model has its origin on the beam's underside at its middle, between the trolley's stops.)
 	if (BridgeMesh && BridgeMesh->IsVisible()) BridgeMesh->SetRelativeTransform(Fix * FTransform(FVector(Length * 0.5f, Snap.Z, 0)));
 	const V3 End = DeadIronHoist::ChainEndLocal(Sp, S);
-	Block->SetRelativeLocationAndRotation(FVector(End.x, End.z, End.y) * 100.0, FQuat(FVector::YAxisVector, -S.Swing));
+	Block->SetRelativeLocationAndRotation(FVector(End.x, End.z, End.y) * 100.0, FQuat(FVector::XAxisVector, S.SwingZ) * FQuat(FVector::YAxisVector, -S.Swing));
 	DrawLinks();
 }
 

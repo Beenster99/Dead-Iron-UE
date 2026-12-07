@@ -5,6 +5,8 @@
 #include "Game/DIKeys.h"
 #include "Game/DIPlayerController.h"
 #include "Shed/DIBoardPages.h"
+#include "Shed/DINoticeboardHands.h"
+#include "Kit/DIKitComponent.h"
 #include "Sim/VehicleUpgrades/BuildSheet.h"
 #include "Styling/CoreStyle.h"
 #include "Vehicle/DITruck.h"
@@ -20,10 +22,18 @@ namespace DITruckSheetsDetail
 {
 FString SheetStr(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
 
-// Every truck's sheet as rows: (text, 0 a truck's name, 1 her heading, 2 an upgrade, 3 what it does).
-TArray<TPair<FString, int32>> Rows(UWorld* W)
+// Every truck's sheet as rows: (text, 0 a truck's name, 1 her heading, 2 an upgrade, 3 what it does), and
+// the truck a name row is for (its Send away button).
+struct FSheetRow
 {
-	TArray<TPair<FString, int32>> Out;
+	FString Key;
+	int32 Value = 0;
+	TWeakObjectPtr<ADITruck> Truck;
+	FSheetRow(const FString& K, int32 V, ADITruck* T = nullptr) : Key(K), Value(V), Truck(T) {}
+};
+TArray<FSheetRow> Rows(UWorld* W)
+{
+	TArray<FSheetRow> Out;
 	UDIVehicleUpgradeSubsystem* Up = W ? UDIVehicleUpgradeSubsystem::Get(W) : nullptr;
 	TArray<ADITruck*> Trucks;
 	if (W && Up)
@@ -32,11 +42,11 @@ TArray<TPair<FString, int32>> Rows(UWorld* W)
 	Trucks.Sort([](const ADITruck& A, const ADITruck& B) { return A.KindTitle() == B.KindTitle() ? A.GetName() < B.GetName() : A.KindTitle() < B.KindTitle(); });
 	if (Trucks.IsEmpty()) Out.Emplace(TEXT("No trucks yet: order one from the noticeboard in the shed."), 1);
 	TMap<FString, int32> Seen;
-	for (const ADITruck* T : Trucks)
+	for (ADITruck* T : Trucks)
 	{
 		const FString Kind = T->KindTitle();
 		const int32 N = ++Seen.FindOrAdd(Kind);
-		Out.Emplace(N > 1 ? FString::Printf(TEXT("%s %d"), *Kind, N) : Kind, 0);
+		Out.Emplace(N > 1 ? FString::Printf(TEXT("%s %d"), *Kind, N) : Kind, 0, T);
 		const DeadIronVehicleUpgrades::Sheet Sh = Up->SheetOf(T);
 		Out.Emplace(SheetStr(Sh.Heading()), 1);
 		for (const DeadIronVehicleUpgrades::SheetLine& L : Sh.Lines)
@@ -102,7 +112,7 @@ TArray<FString> SDITruckSheets::Lines() const
 {
 	TArray<FString> Out;
 	const ADIPlayerController* PC = Owner.Get();
-	for (const TPair<FString, int32>& R : Rows(PC ? PC->GetWorld() : nullptr)) Out.Add(R.Key);
+	for (const FSheetRow& R : Rows(PC ? PC->GetWorld() : nullptr)) Out.Add(R.Key);
 	return Out;
 }
 
@@ -121,24 +131,58 @@ void SDITruckSheets::Rebuild()
 {
 	if (!List.IsValid()) return;
 	const ADIPlayerController* PC = Owner.Get();
-	const TArray<TPair<FString, int32>> R = Rows(PC ? PC->GetWorld() : nullptr);
-	FString Now;
-	for (const TPair<FString, int32>& Row : R) Now += Row.Key + TEXT("\n");
+	const TArray<FSheetRow> R = Rows(PC ? PC->GetWorld() : nullptr);
+	FString Now = Asked.IsValid() ? Asked->GetName() : FString();
+	for (const FSheetRow& Row : R) Now += Row.Key + TEXT("\n");
 	if (Now == Shown) return;
 	Shown = Now;
 	List->ClearChildren();
-	for (const TPair<FString, int32>& Row : R)
+	for (const FSheetRow& Row : R)
 	{
 		const int32 K = Row.Value;
-		List->AddSlot().AutoHeight().Padding(K == 3 ? 18.f : 0.f, K == 0 ? 12.f : K == 2 ? 5.f : 1.f, 0.f, 0.f)
-		[
-			SNew(STextBlock)
+		TSharedRef<SWidget> Text = SNew(STextBlock)
 			.Text(FText::FromString(K == 0 ? Row.Key.ToUpper() : Row.Key))
 			.Font(DIBoardPages::Font(K == 0 ? 15 : K == 3 ? 11 : 12, K == 0 || K == 2))
 			.ColorAndOpacity(K == 1 || K == 3 ? DIBoardPages::Faint : DIBoardPages::Ink)
-			.AutoWrapText(true)
-		];
+			.AutoWrapText(true);
+		if (K == 0 && Row.Truck.IsValid())
+		{
+			// Send away (the person, 3 Dec 2026: "Add the ability to unspawn vehicles (to clear room in the
+			// shed)"): a first click asks, a second sends it for good (Shed/DIShedSubsystem HostSendAway).
+			const TWeakObjectPtr<ADITruck> Truck = Row.Truck;
+			const bool bAsking = Asked == Truck;
+			Text = SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Text]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).OnClicked_Lambda([this, Truck]() { return SendAway(Truck); })
+					[SNew(STextBlock).Text(FText::FromString(bAsking ? TEXT("Click again: it goes for good") : TEXT("Send away"))).Font(DIBoardPages::Font(11, bAsking))]
+				];
+		}
+		List->AddSlot().AutoHeight().Padding(K == 3 ? 18.f : 0.f, K == 0 ? 12.f : K == 2 ? 5.f : 1.f, 0.f, 0.f)[Text];
 	}
+}
+
+FReply SDITruckSheets::SendAway(TWeakObjectPtr<ADITruck> Truck)
+{
+	if (Asked != Truck)
+	{
+		Asked = Truck;
+		Shown.Reset();
+		Rebuild();
+		return FReply::Handled();
+	}
+	Asked.Reset();
+	Shown.Reset();
+	const ADIPlayerController* PC = Owner.Get();
+	APawn* P = PC ? PC->GetPawn() : nullptr;
+	// (On foot: the hands that speak to the host are his. In a seat, he is told to get out first.)
+	UDINoticeboardHands* H = P ? P->FindComponentByClass<UDINoticeboardHands>() : nullptr;
+	if (H && Truck.IsValid()) H->SendAway(Truck.Get());
+	else if (P)
+		if (UDIKitComponent* K = UDIKitComponent::Of(P)) K->Say(TEXT("Get out of the truck first, then send it away"), 4.f);
+	Rebuild();
+	return FReply::Handled();
 }
 
 FReply SDITruckSheets::Close()

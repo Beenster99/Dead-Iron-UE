@@ -243,6 +243,34 @@
     "round": 0.0072
    }
   },
+  "compass": {
+   "id": "compass",
+   "name": "Compass",
+   "kg": 0.1,
+   "texture": 1024,
+   "lod0": "compass/compass_LOD0.glb",
+   "lod1": "compass/compass_LOD1.glb",
+   "lod2": "compass/compass_LOD2.glb",
+   "triangles": [
+    2768,
+    1384,
+    550
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0435,
+     -0.0298,
+     -0.0065
+    ],
+    "max": [
+     0.0298,
+     0.0298,
+     0.0081
+    ]
+   },
+   "grip": "flat in the palm",
+   "zFighting": 0
+  },
   "compressionTester": {
    "id": "compressionTester",
    "name": "Compression tester",

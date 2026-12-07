@@ -58,6 +58,10 @@ public:
 	// The truck the help's "What's wrong with her?" is about: the one you're in, else the nearest within 8 m.
 	const UDIFixComponent* HelpTruckFix() const;
 
+	// Ping (Ping/DIPing.h): the host marks a spot for everyone.
+	UFUNCTION(Server, Reliable)
+	void ServerPing(FVector_NetQuantize At);
+
 private:
 	// The ground's ruts to and from the host (Ground/GroundSyncComponent.h).
 	UPROPERTY()
@@ -79,6 +83,7 @@ private:
 	void ApplyView();
 	FDelegateHandle KeysChanged;
 	float SoundVolumesIn = 0.f;
+	double LastPingAt = -10.0;
 	void TakeDown();
 	void ChooseMenu();
 };

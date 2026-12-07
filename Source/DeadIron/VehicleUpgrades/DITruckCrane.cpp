@@ -203,7 +203,7 @@ void ADITruckCrane::HostTestSet(float InReachM, float InSlewDeg, float InChainM)
 	if (!HasAuthority()) return;
 	St.X = FMath::Clamp<double>(InReachM, Sp.RailMin, Sp.RailMax);
 	St.Chain = FMath::Clamp<double>(InChainM, Sp.ChainMin, Sp.ChainMax);
-	St.Vx = St.Vc = St.Swing = St.SwingV = 0.0;
+	St.Vx = St.Vc = St.Swing = St.SwingV = St.SwingZ = St.SwingZV = 0.0;
 	Slew = float(DeadIronVehicleUpgrades::ClampSlew(Crane, InSlewDeg));
 	SlewV = 0.0;
 	if (MountTruck) SetActorRelativeTransform(RestOnHer(Slew));

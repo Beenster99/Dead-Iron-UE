@@ -168,6 +168,33 @@ int main()
 			Kind.c_str(), Eye.x, Eye.y, Eye.z, Near * 100, NearPart.c_str(), EyeClear * 100);
 		SIMTEST_CHECK(Near > EyeClear, What);
 
+		// 2b. Every passenger's eye clear too (the person, 3 Dec 2026: the whole crew rides in the Scout and
+		// the Wayfarer, two in every other truck).
+		const size_t WantRiders = (Kind == "scout" || Kind == "wayfarer") ? 3 : 1;
+		std::snprintf(What, sizeof What, "%s: %zu passenger seats (want %zu)", Kind.c_str(), Seat.Riders.size(), WantRiders);
+		SIMTEST_CHECK(Seat.Riders.size() == WantRiders, What);
+		for (size_t R = 0; R < Seat.Riders.size(); ++R)
+		{
+			const V3 Re = Seat.Riders[R];
+			double RNear = 1e9;
+			std::string RPart;
+			for (const FTri& T : Tris)
+			{
+				const double d = TriDistance(Re, T);
+				if (d < RNear) RNear = d, RPart = T.Part;
+			}
+			std::snprintf(What, sizeof What, "%s: passenger %zu's eye (%.2f, %.2f, %.2f) is %.0f cm from her nearest surface (%s)",
+				Kind.c_str(), R + 1, Re.x, Re.y, Re.z, RNear * 100, RPart.c_str());
+			SIMTEST_CHECK(RNear > EyeClear, What);
+			// (Under her roof, if she has one: a ray straight up meets something.)
+			if (R > 0)
+			{
+				const FHit Up = FirstHit(Tris, Re, V3(0, 1, 0));
+				std::snprintf(What, sizeof What, "%s: passenger %zu sits under her roof (%s)", Kind.c_str(), R + 1, Up.Tri ? Up.Tri->Part.c_str() : "nothing over them");
+				SIMTEST_CHECK(Up.Tri && Up.T < 0.8, What);
+			}
+		}
+
 		// 3. Inside her cab.
 		struct FLook { const char* Name; V3 Dir; double Reach; bool bNeeded; };
 		const FLook Looks[] = {
