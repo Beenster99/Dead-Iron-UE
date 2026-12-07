@@ -74,6 +74,13 @@ bool UDITruckReach::Build(const FVector& BodyLoM, const FVector& BodyHiM)
 	return true;
 }
 
+void UDITruckReach::PartBoxes(TArray<const UBoxComponent*>& Out) const
+{
+	for (const FPartBox& B : Boxes)
+		if (const UBoxComponent* Box = B.Box.Get())
+			if (Box->IsRegistered() && Box->IsCollisionEnabled()) Out.Add(Box);
+}
+
 UBoxComponent* UDITruckReach::BoxOf(FName Part) const
 {
 	for (const FPartBox& B : Boxes)

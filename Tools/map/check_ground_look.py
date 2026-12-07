@@ -8,7 +8,9 @@ Every ground layer in Tools/map/textures.json (and the far hills') must give its
 ground_layers: the scan over its own smallest mip, times the albedo), and that albedo must be what real
 ground is: 6% to 30% bright, not orange (red over green at most 1.35), not darker than the bog.
 0.9.0 drew its moor at 5% and its bog at 3% (a dark navy hillside through the haze) and the forest floor
-as a bright orange soil (red 1.8 x green): that is what this stops.
+as a bright orange soil (red 1.8 x green): that is what this stops. The vegetated layers (grass, moor, peat,
+forest floor) must also be matt: a 'rough' range whose low end is 0.7 or more (build 23's grass, painted
+from a wet grass scan, shone and mirrored the tree line, and the far hills read pale at a low angle).
 
 With the scans downloaded (Tools/map/fetch_textures.py) it also prints each scan's own mean and the factor
 the material puts on it, and fails a scan that would need more than 8 x or less than 1/8 (one that can't
@@ -27,6 +29,8 @@ LUM = (0.2126, 0.7152, 0.0722)
 MIN_LUM, MAX_LUM = 0.06, 0.30
 MAX_RED_OVER_GREEN = 1.35
 MAX_FACTOR = 8.0
+MIN_MATT = 0.7          # the vegetated layers' least roughness: grass and heather never mirror the sky
+VEGETATED = (0, 1, 2, 3)   # grass, moor, peat, forest floor
 
 
 def lum(c):
@@ -75,6 +79,13 @@ def check(spec_path=None, textures=None, out=print):
             line += "; scan %s %.3f %.3f %.3f, x %.2f %.2f %.2f" % (r["id"], m[0], m[1], m[2], f[0], f[1], f[2])
             if max(f) > MAX_FACTOR or min(f) < 1.0 / MAX_FACTOR:
                 bad.append("%s: the scan %s is too far from its albedo to scale (x %.2f..%.2f)" % (role, r["id"], min(f), max(f)))
+        if r.get("layer", -1) in VEGETATED:
+            rr = r.get("rough")
+            if not (isinstance(rr, list) and len(rr) == 2 and MIN_MATT <= rr[0] <= rr[1] <= 1.0):
+                bad.append("%s: no matt 'rough' range [lo, hi] with lo at least %.1f (a vegetated layer shines: build 23's"
+                           " grass mirrored the tree line)" % (role, MIN_MATT))
+            else:
+                line += ", rough %.2f..%.2f" % (rr[0], rr[1])
         out("  " + line)
     return bad
 

@@ -6,6 +6,7 @@
 #include "Vehicle/DITruckFrame.h"
 #include "Shop/DIShopSubsystem.h"
 #include "Workshop/DIWorkshopSubsystem.h"
+#include "Workshop/DITeardownComponent.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/CameraActor.h"
@@ -146,10 +147,12 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			for (const FString& Place : Places)
 				for (const FString& Con : Conditions)
 				{
-					const DeadIronShop::VehicleCondition* In = DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), TCHAR_TO_UTF8(*Con));
+					// (The workshop's work over a wreck: the surfaces' blasted, primed and painted looks.)
+					const int32 Work = Con == TEXT("blasted") ? 1 : Con == TEXT("primed") ? 2 : Con == TEXT("painted") ? 3 : 0;
+					const DeadIronShop::VehicleCondition* In = DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), Work ? "wreck" : TCHAR_TO_UTF8(*Con));
 					if (!In)
 					{
-						UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED vehicleshot:%s: no condition \"%s\" (new, rough, dead, wreck)"), *Kind.ToString(), *Con);
+						UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED vehicleshot:%s: no condition \"%s\" (new, rough, dead, wreck, blasted, primed, painted)"), *Kind.ToString(), *Con);
 						continue;
 					}
 					ADIVehicleShots::FSetup Su;
@@ -158,6 +161,7 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 					Su.Place = Place;
 					Su.Condition = FName(*Con);
 					Su.Age = float(In->Age);
+					Su.Work = Work;
 					S->Setups.Add(Su);
 				}
 		UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: vehicle shots of the %s, looks %s"), *Kind.ToString(),
@@ -295,6 +299,33 @@ ADITruck* ADIVehicleShots::Stand(UWorld* World, FName Kind, FName Look, FName Co
 	if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(World)) Work->HostFitOutAged(T, In ? float(In->Age) : 0.f);
 	T->bRightIfPlacedOver = true;
 	return T;
+}
+
+int32 ADIVehicleShots::DoWork(ADITruck* T, int32 Work)
+{
+	UDITeardownComponent* C = T ? T->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	if (!C) return 0;
+	int32 Done = 0;
+	for (const FName& Part : C->HostFinishedParts())
+	{
+		bool bAll = true;
+		for (int32 Step = 1; Step <= Work; ++Step)
+		{
+			DeadIronWorkshop::Job J;
+			J.Act = Step == 1 ? DeadIronWorkshop::EAct::Blast : Step == 2 ? DeadIronWorkshop::EAct::Prime : DeadIronWorkshop::EAct::Paint;
+			J.Quality = 1.0;
+			if (Step == 3)
+			{
+				J.Colour = 3;   // green (Sim/Workshop Palette)
+				J.Finish = "gloss";
+			}
+			FString Why;
+			bAll = C->HostApplyJob(Part, J, Why) && bAll;
+		}
+		Done += bAll ? 1 : 0;
+	}
+	C->HostFinishChanged();
+	return Done;
 }
 
 // ---- taking them ----
@@ -492,7 +523,8 @@ void ADIVehicleShots::Tick(float DeltaSeconds)
 		float Yaw = 0.f;
 		const bool bPlace = Su.Place == TEXT("shed") ? FindBay(W, At, Yaw) : FindOpenRow(W, Su.Kind, 1, 0.f, At, Yaw);
 		const FString Name = FString::Printf(TEXT("%s/%s/%s-%s"), *Su.Kind.ToString(), *LookName(Su.Look), *Su.Place, *Su.Condition.ToString());
-		if (bPlace) Truck = Stand(W, Su.Kind, Su.Look, Su.Condition, At, Yaw);
+		if (bPlace) Truck = Stand(W, Su.Kind, Su.Look, Su.Work ? FName(TEXT("wreck")) : Su.Condition, At, Yaw);
+		bWorked = Su.Work == 0;
 		if (!Truck)
 		{
 			UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED vehicleshot:%s: %s"), *Name, bPlace ? TEXT("she couldn't be stood there") : TEXT("no such place (the truck bay, or open ground within 80 m of it)"));
@@ -509,6 +541,24 @@ void ADIVehicleShots::Tick(float DeltaSeconds)
 	{
 		if (Age - PhaseAt < StandSeconds) return;
 		const FSetup& Su = Setups[NextSetup];
+		if (!bWorked)
+		{
+			// The work on her once she has settled (her parts' finishes are made as she starts), then she
+			// settles again so the new look is drawn.
+			bWorked = true;
+			const int32 N = IsValid(Truck) ? DoWork(Truck, Su.Work) : 0;
+			UE_LOG(LogDeadIron, Display, TEXT("vehicleshot: %s/%s %s on %d parts"), *Su.Kind.ToString(), *LookName(Su.Look), *Su.Condition.ToString(), N);
+			if (N == 0)
+			{
+				UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED vehicleshot:%s/%s/%s-%s: no part of hers took the work"), *Su.Kind.ToString(), *LookName(Su.Look), *Su.Place, *Su.Condition.ToString());
+				++Failed;
+				++NextSetup;
+				Phase = EPhase::Stand;
+				return;
+			}
+			PhaseAt = Age;
+			return;
+		}
 		if (!IsValid(Truck) || !MakeViews(Truck, Su.Place))
 		{
 			UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED vehicleshot:%s/%s: she has no parts drawn"), *Su.Kind.ToString(), *LookName(Su.Look));

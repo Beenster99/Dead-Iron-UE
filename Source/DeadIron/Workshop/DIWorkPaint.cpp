@@ -321,12 +321,11 @@ void UDIWorkPaintSubsystem::Pass(FFine& F, int32 Mode, const FVector& NozzleL, c
 void UDIWorkPaintSubsystem::Show(FFine& F, bool bOn) const
 {
 	UStaticMeshComponent* C = F.C.Get();
-	UMaterialInterface* Base = DIWorkshopLook::PaintMaterial();
-	if (!C || !Base) return;
+	if (!C) return;
 	for (int32 I = 0; I < C->GetNumMaterials(); ++I)
 	{
 		UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(C->GetMaterial(I));
-		if (!M || M->Parent != Base) continue;
+		if (!M || !DIWorkshopLook::IsLookBase(M->Parent)) continue;
 		M->SetScalarParameterValue(TEXT("FineOn"), bOn && F.bReady ? 1.f : 0.f);
 		if (bOn && F.bReady) M->SetTextureParameterValue(TEXT("FineMask"), F.RT[F.Cur].Get());
 	}

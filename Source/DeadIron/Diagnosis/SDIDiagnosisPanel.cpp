@@ -1,5 +1,6 @@
 #include "Diagnosis/SDIDiagnosisPanel.h"
 #include "Sim/Diagnosis/Recorder.h"
+#include "Sim/Prompts/PromptPick.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Diagnosis/DIDiagnosisHands.h"
@@ -73,6 +74,8 @@ FLinearColor PanelLettering(EDIPanelButton Look)
 }
 
 FString PanelUtf(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
+// A truck is "it" on the board, never "she" or "her" (the person's rule): every line and label as drawn.
+FString PanelIt(const FString& S) { return FString(UTF8_TO_TCHAR(DeadIronPrompts::ItNotHer(std::string(TCHAR_TO_UTF8(*S))).c_str())); }
 std::string PanelU8(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)); }
 } // namespace DIDiagnosisPanelDetail
 using namespace DIDiagnosisPanelDetail;
@@ -152,7 +155,7 @@ void SDIDiagnosisPanel::Redraw()
 
 TSharedRef<SWidget> SDIDiagnosisPanel::Words(const FString& S, int32 Size, bool bBold, const FLinearColor* Colour)
 {
-	return SNew(STextBlock).Text(FText::FromString(S)).Font(DIBoardPages::Font(Size, bBold)).ColorAndOpacity(Colour ? *Colour : DIBoardPages::Ink).AutoWrapText(true);
+	return SNew(STextBlock).Text(FText::FromString(PanelIt(S))).Font(DIBoardPages::Font(Size, bBold)).ColorAndOpacity(Colour ? *Colour : DIBoardPages::Ink).AutoWrapText(true);
 }
 
 TSharedRef<SWidget> SDIDiagnosisPanel::Button(const FString& Label, TFunction<void()> Do, EDIPanelButton Look, bool bFirst)
@@ -166,7 +169,7 @@ TSharedRef<SWidget> SDIDiagnosisPanel::Button(const FString& Label, TFunction<vo
 			Do();
 			return FReply::Handled();
 		})
-		[SNew(STextBlock).Text(FText::FromString(Label)).Font(DIBoardPages::Font(13, bBold)).ColorAndOpacity(PanelLettering(Look))];
+		[SNew(STextBlock).Text(FText::FromString(PanelIt(Label))).Font(DIBoardPages::Font(13, bBold)).ColorAndOpacity(PanelLettering(Look))];
 	if (bFirst && !FirstInBody.IsValid()) FirstInBody = B;
 	return B;
 }
@@ -191,7 +194,7 @@ TSharedRef<SWidget> SDIDiagnosisPanel::MakeTop()
 				Do();
 				return FReply::Handled();
 			})
-			[SNew(STextBlock).Text(FText::FromString(Label)).Font(DIBoardPages::Font(13, true)).ColorAndOpacity(PanelNavy)];
+			[SNew(STextBlock).Text(FText::FromString(PanelIt(Label))).Font(DIBoardPages::Font(13, true)).ColorAndOpacity(PanelNavy)];
 		if (!First.IsValid()) First = B;
 		return B;
 	};

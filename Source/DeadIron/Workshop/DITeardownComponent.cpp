@@ -13,6 +13,8 @@
 #include "Condition/DIConditionSubsystem.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Fix/DIEngineAudio.h"
+#include "Game/DISoundReach.h"
 #include "EngineUtils.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Gear/Gear.h"
@@ -814,9 +816,28 @@ FString UDITeardownComponent::HostSetOpen(FName Part, bool bOpen)
 	if (!P || !P->bHinged) return TEXT("That doesn't open");
 	if (Rules.IsGone(P->Id)) return TEXT("It's off");
 	if (P->bCab && Rules.bCabUp) return Why(ERefusal::CabTipped, {}, Kind(), Rules);
+	const bool bWas = Rules.IsOpen(Std(Part));
 	Rules.SetOpen(Std(Part), bOpen);
 	HostPublish(false);
+	if (bWas != bOpen) MulticastSwung(Part, bOpen);
 	return FString();
+}
+
+void UDITeardownComponent::MulticastSwung_Implementation(FName Part, bool bOpen)
+{
+	if (GetNetMode() == NM_DedicatedServer) return;
+	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
+	const DeadIronWorkshop::Place* P = R ? R->Find(Std(Part)) : nullptr;
+	const UStaticMeshComponent* C = MeshOf(Part);
+	if (!P || !C) return;
+	// A cab door has its latch and slam; a bonnet or a lid its catch, its creak up and its clang down.
+	const bool bDoor = P->Drawn == DeadIronWorkshop::EDrawn::Door;
+	const FString Name = bDoor ? FString::Printf(TEXT("cab_door_%s_%d"), bOpen ? TEXT("open") : TEXT("shut"), FMath::RandRange(0, 1))
+							   : (bOpen ? FString(TEXT("bonnet_open_0")) : FString::Printf(TEXT("bonnet_shut_%d"), FMath::RandRange(0, 1)));
+	// (Shutting carries as far as a tool's knock; opening is a hand's sound.)
+	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
+		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bOpen ? DeadIronSim::EReach::Hand : DeadIronSim::EReach::Tool, bOpen ? 0.7f : 0.8f,
+							 FMath::FRandRange(0.94f, 1.06f));
 }
 
 FString UDITeardownComponent::HostSetCabUp(bool bUp)

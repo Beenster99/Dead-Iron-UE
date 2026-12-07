@@ -45,6 +45,7 @@ public:
 	static const FName Claim;
 	// How far your eyes reach to a piece of equipment (cm).
 	static constexpr float Reach = 260.f;
+	double TookAt = -1.0;   // (real time of the click that last took a piece: that click never also lets it go)
 
 	// The owner's machine: the equipment looked at this frame, the square shown.
 	AActor* At() const { return Aim.Get(); }

@@ -124,7 +124,7 @@ void ADIFluidCan::BuildShape()
 	}
 	else if (K == TEXT("drainTub"))
 	{
-		// (The drain tub: black plastic, a little see-through at its thin walls; open, so what's in it shows from above.)
+		// (The drain tub: black plastic, solid; open, so what's in it shows from above.)
 		Tint = FLinearColor(0.035f, 0.035f, 0.04f);
 		LabelColour = Tint;
 		Opacity = 0.82f;
@@ -132,7 +132,7 @@ void ADIFluidCan::BuildShape()
 	}
 	else if (K == TEXT("wasteDrum"))
 	{
-		// (The waste oil drum: dark green plastic, the level just showing through it.)
+		// (The waste oil drum: dark green plastic, solid.)
 		Tint = FLinearColor(0.05f, 0.14f, 0.07f);
 		LabelColour = Tint;
 		Opacity = 0.7f;
@@ -140,11 +140,14 @@ void ADIFluidCan::BuildShape()
 	}
 	else CapColour = LabelColour;
 	bool bSeeThrough = false;
-	UMaterialInterface* Plastic = DIFluidDraw::Plastic(this, Tint, LabelColour, Opacity, Roughness, bSeeThrough);
+	// (The drain tub and waste drum are opaque plastic: a see-through shell sorted against the floor under
+	// it z-fought, 0.11.0. The tub is open, so what's in it is still drawn and seen from above.)
+	const bool bOpaque = K == TEXT("drainTub") || K == TEXT("wasteDrum");
+	UMaterialInterface* Plastic = bOpaque ? DIFluidDraw::Solid(this, Tint) : DIFluidDraw::Plastic(this, Tint, LabelColour, Opacity, Roughness, bSeeThrough);
 	Shell = DIFluidDraw::Make(this, Body, Vessel->Shell, Plastic, TEXT("CanShell"));
 	CapMesh = DIFluidDraw::Make(this, Body, Vessel->Cap, DIFluidDraw::Solid(this, CapColour), TEXT("CanCap"));
 	if (Shell) Shell->SetCastShadow(!bSeeThrough);
-	if (bSeeThrough) DIFluidDraw::MakeLiquid(this, Body, *Vessel, K, Liquid);
+	if (bSeeThrough || K == TEXT("drainTub")) DIFluidDraw::MakeLiquid(this, Body, *Vessel, K, Liquid);
 	// The stream poured from its neck (a thin rod of the fluid's colour, shown while it pours).
 	Stream = NewObject<UStaticMeshComponent>(this, TEXT("PourStream"));
 	Stream->SetupAttachment(Mesh);
