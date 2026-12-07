@@ -443,6 +443,7 @@ void ADIWeather::ApplySky()
 		if (const APlayerController* PC = World->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
 			ViewAsl = PC->PlayerCameraManager->GetCameraLocation().Z / 100.0;
 	const float Open = FxActor ? FxActor->OpenToSky() : 1.0f;
+	SkyActor->SetGroundMist(FxActor ? FxActor->Mist() : 0.0f, (ViewAsl - 1.7) * 100.0);
 	SkyActor->Apply(Sky, SunE, TorqueWeather::HazeAt(Sky, ViewAsl), ViewAsl - 1.7, Open, ViewAsl);
 }
 

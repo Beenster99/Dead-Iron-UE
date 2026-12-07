@@ -15,7 +15,8 @@ It makes, in /Game/Weather:
   M_DIRainbow    the rainbow, fogbow and glory opposite the sun
   M_DIRainShaft  a curtain of rain under a far shower
   M_DIBolt       a lightning fork
-  M_DIRainSprite the falling rain's streaks and splashes (ADIWeatherFx)
+  M_DIRainSprite the rain's splashes, drips off roofs (ADIWeatherFx)
+  M_DIRainField  the falling rain and snow, moved on the graphics card (Tools/weather/rain_field.hlsl)
 and the textures from Data/Sky (cloud noise sheets, the star map, the cirrus).
 
 The levels need nothing of this: ADISky finds the level's sun, sky light, atmosphere, fog, cloud and
@@ -1400,13 +1401,121 @@ def rain_material():
     return m
 
 
+# --- M_DIRainField: the falling rain and snow on the graphics card (Tools/weather/rain_field.hlsl) -------------
+BLACK = "/Engine/EngineResources/Black.Black"
+
+
+def _hlsl_parts(file_name):
+    """The //== sections of a .hlsl file in Tools/weather, by name (the comments above the first dropped)."""
+    path = os.path.join(os.path.abspath(unreal.Paths.project_dir()), "Tools", "weather", file_name)
+    parts, name = {}, None
+    for line in open(path).read().splitlines():
+        if line.startswith("//=="):
+            name = line[4:].strip()
+            parts[name] = []
+        elif name is not None:
+            parts[name].append(line)
+    return {k: "\n".join(v) + "\n" for k, v in parts.items()}
+
+
+def rain_field_material():
+    """M_DIRainField: one quad per drop, placed, stretched and kept out from under cover in the vertex
+    shader; lit by the lights round it through the translucency volume (headlamps, floodlights, the work
+    lights, lightning's flash); soft where it meets things. ADIWeatherFx sets its parameters per layer."""
+    M = unreal.MaterialProperty
+    code = _hlsl_parts("rain_field.hlsl")
+    m = new_material("M_DIRainField")
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mode = enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_PER_VERTEX_NON_DIRECTIONAL", "TLM_VOLUMETRIC_NON_DIRECTIONAL")
+    if mode is not None:
+        try_set(m, "translucency_lighting_mode", mode)
+    try_set(m, "two_sided", True)
+    velocity_off = try_set(m, "output_translucent_velocity", False)
+    g = Graph(m)
+
+    def vec(name, default, x=-1700):
+        return g.node(unreal.MaterialExpressionVectorParameter, x, parameter_name=name,
+                      default_value=unreal.LinearColor(default[0], default[1], default[2], default[3] if len(default) > 3 else 0.0))
+
+    def vec4(name, default):
+        p = vec(name, default)
+        a = g.node(unreal.MaterialExpressionAppendVector, -1500)
+        g.link(p, a, "A", "")
+        g.link(p, a, "B", "A")
+        return a
+
+    def scalar(name, default):
+        return g.node(unreal.MaterialExpressionScalarParameter, -1700, parameter_name=name, default_value=default)
+
+    wp_pre = g.node(unreal.MaterialExpressionWorldPosition)
+    off = enum("WorldPositionIncludedOffsets", "WPT_EXCLUDE_ALL_SHADER_OFFSETS")
+    if off is not None:
+        try_set(wp_pre, "world_position_shader_offset", off)
+    wp_pix = g.node(unreal.MaterialExpressionWorldPosition)
+    uv0 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)
+    uv1 = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=1)
+    vc = g.node(unreal.MaterialExpressionVertexColor)
+    col = g.node(unreal.MaterialExpressionAppendVector, -1500)
+    g.link(vc, col, "A", "")
+    g.link(vc, col, "B", "A")
+    eye = vec("Eye", (0.0, 0.0, 0.0))
+    box = vec4("Box", (1300.0, 1300.0, 400.0, 1000.0))
+    drift = vec("Drift", (0.0, 0.0, 0.0))
+    vel = vec("Vel", (0.0, 0.0, 900.0))
+    eye_vel = vec("EyeVel", (0.0, 0.0, 0.0))
+    shape = vec4("Shape", (0.25, 0.0012, 0.035, 150.0))
+    look = vec4("Look", (0.0, 0.0, 0.0, 0.0))
+    cover = vec("Cover", (50.0, 128.0, 0.0))
+    fade = vec4("Fade", (150.0, 300.0, 1100.0, 1300.0))
+    gust = vec4("Gust", (0.0, 0.71, -0.71, 0.0))
+    alpha = scalar("Alpha", 0.0)
+    tex = g.node(unreal.MaterialExpressionTextureObjectParameter, -1700, parameter_name="CoverTex")
+    try_set(tex, "texture", unreal.load_asset(BLACK))
+    linear = enum("MaterialSamplerType", "SAMPLERTYPE_LINEAR_COLOR")
+    if linear is not None:
+        try_set(tex, "sampler_type", linear)
+
+    wpo = _custom(g, code["WPO"], unreal.CustomMaterialOutputType.CMOT_FLOAT3,
+                  ["WP", "UV", "Seed", "Col", "Eye", "Box", "Drift", "Vel", "EyeVel", "Shape", "Look", "Cover", "CoverTex"])
+    for name, src in (("WP", wp_pre), ("UV", uv0), ("Seed", uv1), ("Col", col), ("Eye", eye), ("Box", box), ("Drift", drift),
+                      ("Vel", vel), ("EyeVel", eye_vel), ("Shape", shape), ("Look", look), ("Cover", cover), ("CoverTex", tex)):
+        g.link(src, wpo, name)
+    mel.connect_material_property(wpo, "", M.MP_WORLD_POSITION_OFFSET)
+
+    op = _custom(g, code["OPACITY"], unreal.CustomMaterialOutputType.CMOT_FLOAT1,
+                 ["UV", "Col", "WP", "Eye", "Fade", "Look", "Alpha", "Gust"])
+    for name, src in (("UV", uv0), ("Col", col), ("WP", wp_pix), ("Eye", eye), ("Fade", fade), ("Look", look), ("Alpha", alpha), ("Gust", gust)):
+        g.link(src, op, name)
+    # The drops' colour (grey water, white snow), a touch of their own light so they read in the dark,
+    # lit otherwise by the translucency volume (every light near them, lightning's flash too).
+    tint = vec("Tint", (0.52, 0.56, 0.62))
+    glow = scalar("Glow", 0.12)
+    mel.connect_material_property(tint, "", M.MP_BASE_COLOR)
+    em = g.node(unreal.MaterialExpressionMultiply)
+    g.link(tint, em, "A")
+    g.link(glow, em, "B")
+    mel.connect_material_property(em, "", M.MP_EMISSIVE_COLOR)
+    if velocity_off:
+        soft = g.node(unreal.MaterialExpressionDepthFade)
+        g.link(op, soft, "Opacity")
+        g.link(scalar("Soft", 4.0), soft, "FadeDistance")
+        mel.connect_material_property(soft, "", M.MP_OPACITY)
+    else:
+        mel.connect_material_property(op, "", M.MP_OPACITY)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("M_DIRainField made (depth fade %s)" % ("on" if velocity_off else "off"))
+    return m
+
+
 def build():
     made = {}
     made["MPC_Weather"] = weather_mpc() is not None
     made["MPC_Sky"] = sky_mpc() is not None
     for name, fn in (("M_DICloud", cloud_material_v2), ("M_DIHighCloud", high_cloud_material),
                      ("M_DIRainShaft", rain_shaft_material), ("M_DIRainbow", rainbow_material),
-                     ("M_DIStars", stars_material), ("M_DIBolt", bolt_material), ("M_DIRainSprite", rain_material)):
+                     ("M_DIStars", stars_material), ("M_DIBolt", bolt_material), ("M_DIRainSprite", rain_material),
+                     ("M_DIRainField", rain_field_material)):
         try:
             m = fn()
             made[name] = m is not None and compiles(m, name)

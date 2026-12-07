@@ -1,17 +1,33 @@
-// The rain you see round you (Docs/Weather.md), one per machine, spawned by ADIWeather: torque-shed-ue's
-// ATorqueWeatherFx (Source/TorqueShedProto/Weather/TorqueWeatherFx.h at 456b80e), moved to Dead Iron UE
-// without its bikes' tyre spray. Falling rain round the camera, slanting with the wind and streaking past
-// as you drive, and drops splashing on the ground; under a roof (the shed, a bridge) it stops.
+// The rain and snow you see round you (Docs/Weather.md "Rain and snow"), one per machine, spawned by
+// ADIWeather. Never sent: every machine draws the same weather from the same replicated state.
 //
-// Camera-facing sprites on two instanced meshes wearing /Game/Weather/M_DIRainSprite (each sprite's
-// colour, opacity, softness and seed in its custom data). How many streaks: -DIRainDrops=<n> (2000).
+//  - The falling rain and snow: tens of thousands of quads moved entirely on the graphics card
+//    (/Game/Weather/M_DIRainField, Tools/weather/rain_field.hlsl), in a near layer of streaks round the
+//    camera and a far layer of soft sheets out to 60 m; drizzle, steady rain, a downpour, sleet and snow
+//    each their own (Sim/Weather/Precip.h PrecipLook). Lit by the lights round them (headlamps, the shed's
+//    floodlights, work lights, lightning) through the translucency volume. Gusts drive curtains of rain
+//    across the yard.
+//  - The cover picture (FCoverGrid): the height rain stops at in each 50 cm cell over 64 m round the
+//    camera, from line traces straight down (a few hundred a frame, off the game thread), sent to the
+//    material as a texture: rain stops at the roof's edge, stays out of the shed, the cabs and from under
+//    the trucks, and you can stand in the shed and watch it fall outside the door.
+//  - Splashes where drops land (on the ground, roofs, bonnets), drips and runs of water off roof edges,
+//    gutters, truck sills and mirrors, and spray lifting off in heavy rain: short-lived droplets on an
+//    instanced mesh wearing /Game/Weather/M_DIRainSprite.
+//
+// How many drops: -DIRainDrops=<n> (the near layer, 16000 by default), times the quality setting.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Weather/Precip.h"
+#include "WorldCollision.h"
 #include "DIWeatherFx.generated.h"
 
 class UInstancedStaticMeshComponent;
+class UProceduralMeshComponent;
+class UMaterialInstanceDynamic;
+class UTexture2D;
 
 UCLASS(NotPlaceable, Transient)
 class ADIWeatherFx : public AActor
@@ -23,35 +39,76 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void BeginPlay() override;
 
-	// For the log and the tests: drops falling now, splashes in the air.
+	// For the log and the tests: drops drawn now (both layers), splashes and drips in the air.
 	int32 DropsShown() const { return Shown; }
 	int32 BitsShown() const { return Bits.Num(); }
 	// 0 under a roof .. 1 out under the sky (eased).
 	float OpenToSky() const { return Open; }
+	// 0..1 the ground mist and spray in heavy rain or a blizzard (ADISky thickens the fog near the ground).
+	float Mist() const { return (float)Look.Mist; }
+	// The look now (how much falls, rain or snow), for the tests and the HUD.
+	const DeadIronSim::FPrecipLook& GetLook() const { return Look; }
+	// The cover picture, for anything else that wants to know what is under cover (the lying snow's look).
+	const DeadIronSim::FCoverGrid& Cover() const { return Grid; }
+	UTexture2D* CoverTexture() const { return CoverTex; }
+	// Whether rain or snow could fall on this point now (in the cover picture's window and not under cover).
+	bool OpenAt(const FVector& At) const;
+
+	// The quality setting (Settings > Graphics > Rain and snow): the share of drops drawn, 0.25 .. 1.
+	static void SetQuality(float Share);
+	static float GetQuality();
 
 private:
-	// Rain: a fixed pool of streaks in a box round the camera, each wrapping round as it leaves the box.
-	struct FDrop
+	// --- The falling rain and snow ---
+	struct FLayer
 	{
-		FVector Pos = FVector::ZeroVector;
-		float Fall = 900.0f;   // cm/s
-		float Seed = 0.0f;
+		UProceduralMeshComponent* Mesh = nullptr;
+		UMaterialInstanceDynamic* Mid = nullptr;
+		int32 Count = 0;
+		double Half = 1300.0, Below = 400.0, Above = 1000.0, Nearest = 120.0;
+		FVector4 Fade = FVector4(100.0, 250.0, 1000.0, 1300.0);
+		bool bShown = false;
 	};
-	TArray<FDrop> Drops;
-	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Streaks = nullptr;
+	FLayer NearLayer, FarLayer;
+	UPROPERTY(Transient) TArray<TObjectPtr<UObject>> Keep;   // the layers' meshes and materials, kept from the GC
+	DeadIronSim::FPrecipLook Look;
+	FVector3d Drift = FVector3d::ZeroVector;   // cm the wind has carried the drops and they have fallen, all told
+	double CurtainPhase = 0.0;
 	int32 Shown = 0;
-	bool bStreaksHidden = true;
+	bool MakeLayer(FLayer& L, const TCHAR* Name, int32 Count, double Half, double Below, double Above, UMaterialInterface* Mat);
+	void DrawLayer(FLayer& L, bool bFar, const FVector& Wind, double Gust, double WindDirX, double WindDirY, double Seconds);
 
-	// Splashes: short-lived droplets, simulated here, drawn back to front.
+	// --- The cover picture ---
+	DeadIronSim::FCoverGrid Grid;
+	UPROPERTY(Transient) TObjectPtr<UTexture2D> CoverTex = nullptr;
+	int32 TracesOut = 0;
+	double SendIn = 0.0;
+	void TickCover(float Dt);
+	void SendCover();
+	void OnCoverTrace(const FTraceHandle& Handle, FTraceDatum& Datum, int32 Cx, int32 Cy, float EyeZ);
+
+	// --- Splashes, drips and spray: short-lived droplets, simulated here, drawn back to front ---
 	struct FBit
 	{
 		FVector Pos = FVector::ZeroVector, Vel = FVector::ZeroVector;
-		float Age = 0.0f, Life = 0.5f, Size0 = 5.0f, Size1 = 10.0f, Alpha = 0.2f, Seed = 0.0f, Gravity = 980.0f;
+		float Age = 0.0f, Life = 0.5f, Size0 = 5.0f, Size1 = 10.0f, Alpha = 0.2f, Seed = 0.0f, Gravity = 980.0f, Soft = 0.1f;
+		float StopZ = -1.0e7f;   // a drip ends (with a splash) when it reaches this height
+		bool bStreak = false;    // drawn as a streak along its way (a drip), else a round droplet or puff
 	};
 	TArray<FBit> Bits;
 	UPROPERTY(Transient) TObjectPtr<UInstancedStaticMeshComponent> Puffs = nullptr;
 	int32 PuffPool = 0, PuffsDrawn = 0;
-	double SplashDebt = 0.0;
+	double SplashDebt = 0.0, DripDebt = 0.0, SprayDebt = 0.0;
+	// The roofs and sills dripping round the camera (from the cover picture, looked for twice a second),
+	// and how wet they still are once the rain stops (they drip on for a few minutes).
+	TArray<DeadIronSim::FCoverGrid::FEdge> Eaves;
+	double EavesIn = 0.0;
+	float RoofWet = 0.0f;
+	void TickSplashes(float Dt);
+	void TickDrips(float Dt);
+	void Splash(const FVector& At, float Strength);
+	void SimulateBits(float Dt);
+	void DrawBits();
 
 	// Where the camera is and how it's moving; and how open to the sky it is.
 	FVector Eye = FVector::ZeroVector, EyeVel = FVector::ZeroVector, LastEye = FVector::ZeroVector;
@@ -61,9 +118,4 @@ private:
 
 	void Make();
 	bool bMade = false;
-	void TickRain(float Dt, double Show, const FVector& Wind);
-	void TickSplashes(float Dt, double Show);
-	void SimulateBits(float Dt);
-	void DrawBits();
-	bool GroundBelow(const FVector& At, FVector& Hit) const;
 };

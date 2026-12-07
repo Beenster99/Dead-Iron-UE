@@ -13,7 +13,9 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
 | `SimTest/Weather/` | `estate_weather_test` (golden traces from the original `weather.ts`), torque's `sky_test` and `weather_test` |
 | `Source/DeadIron/Weather/DIWeather.*` | `ADIWeather`: the replicated weather and clock, the sun, the ground, `MPC_Weather` |
 | `Source/DeadIron/Weather/DISky.*` | `ADISky`: the sky (sun light, sky light, atmosphere, fog, clouds, stars, moon, rainbow, valley mist, rain shafts, lightning and thunder) |
-| `Source/DeadIron/Weather/DIWeatherFx.*` | `ADIWeatherFx`: the rain round the camera and its splashes |
+| `Source/DeadIron/Weather/DIWeatherFx.*` | `ADIWeatherFx`: the rain and snow round the camera (on the graphics card), the cover picture, splashes, drips off roofs and spray |
+| `Source/DeadIron/Sim/Weather/Precip.*` | Plain C++ for it: the cover picture (`FCoverGrid`), the looks from drizzle to a blizzard (`PrecipLook`), gusts |
+| `Tools/weather/rain_field.hlsl` | `M_DIRainField`'s vertex and pixel code (built into the material by `ue_build_weather.py`) |
 | `Source/DeadIron/Weather/DICloudGuard.*` | Puts `M_DICloud` on the level's volumetric cloud before the first frame (or the engine's cloud if ours won't do) |
 | `Tools/ue_build_weather.py` | Editor Python: makes everything in `/Game/Weather` |
 | `Tools/weather/` | The golden-trace maker for the tests; `SOURCES.md` |
@@ -40,6 +42,34 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
   thunderstorm (about a third of heavy spells), their lightning and thunder.
 - Every game minute the estate's ground takes the weather's wetness:
   `ADIEstate::Find(World)->MutableGround()->SetWetness({Open, Forest})` on every machine.
+
+## Rain and snow
+
+Rebuilt for the rain and snow plan (7 Dec 2026). `ADIWeatherFx`, one per machine, never sent:
+
+- **Falling drops on the graphics card.** Two fixed meshes of quads (a `UProceduralMeshComponent` each, one quad
+  a drop, made at start): a near layer (16,000 by default, a 26 m box round the camera, 4 m below to 10 m above)
+  and a far layer of soft, wide, faint sheets (three eighths as many, out to 60 m, from 9 m away). The material
+  `M_DIRainField` (`Tools/weather/rain_field.hlsl`) places every drop in the vertex shader: its fixed place in a
+  box that wraps round the camera, carried by the wind's and the fall's travel so far (`Drift`, summed in C++
+  and wrapped at whole boxes; fall speeds are in sixteenths so nothing jumps), facing the camera and stretched
+  along the way it moves against it. Snow is the same quads drawn round, slow and wandering. Lit through the
+  translucency volume (`Volumetric PerVertex NonDirectional`): headlamps, floodlights, work lights and the
+  lightning's flash light it. `PrecipLook` (Sim/Weather/Precip) sets how many, how fast, long and faint from
+  the sky's rain (mm/h), snow (cm/h) and air; gusts (`GustAt`, from the server's clock) drive curtains of rain
+  25 m apart across the wind.
+- **The cover picture** (`FCoverGrid`): 128 x 128 cells of 50 cm (64 m) round the camera, fixed to the world,
+  each the height rain stops at there, from line traces straight down (384 a frame, asynchronous; first the
+  cells not yet known, nearest first, then the 12 m round the camera again and again for moving trucks, then
+  the rest). Sent to the material as a float texture (`CoverTex`, cell = `floor(xy / 50) mod 128`): a drop
+  below the height is not drawn. The pawn is ignored; everything else that blocks Visibility is cover.
+  `OpenToSky` (the exposure's, the sound's) is still one trace up from the eye.
+- **Splashes** land on what the picture says (ground, roofs, bonnets); **drips** fall off every edge the
+  picture shows dropping 60 cm or more (roof edges, gutters, sills), splashing where they land, for about
+  four minutes after the rain; **spray** puffs lift off in heavy rain, and `Mist()` thickens the fog's second
+  layer near the ground (`ADISky::SetGroundMist`).
+- Rain rings on puddles and burns, and beads on the trucks, were already there (Docs/Wet.md, Docs/Water.md).
+- `-DIRainDrops=<n>`: the near layer's drops (default 16,000, up to 40,000); `ADIWeatherFx::SetQuality` scales both.
 
 ## Frames and clock
 
@@ -76,7 +106,7 @@ Set every frame by `ADIWeather`. Builders that make the collection first keep th
 - Command line (host): `-DIWeather=dry|showers|steady|heavy|fog|storm` (that spell now, for six game
   hours), `-DIClock=<hour>`, `-DITimeScale=<x>` (1 = Dead Iron's 30 minute day),
   `-DIDifficulty=settled|changeable|wet`, `-DIWeatherSeed=<n>`.
-  Any machine: `-DIExposure=<stops>` (trim), `-DIRainDrops=<n>` (streaks, default 2000), `-DIEngineCloud`.
+  Any machine: `-DIExposure=<stops>` (trim), `-DIRainDrops=<n>` (near drops, default 16000), `-DIEngineCloud`.
 - Console (host): `di.Weather <kind> [hours]`, `di.Clock <hour>`, `di.TimeScale <x>`, `di.Forecast`.
 
 ## Building the assets
