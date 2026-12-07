@@ -77,6 +77,7 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 			Up.Light.Cone = L->Num("cone", 60.0);
 			Up.Light.Pitch = L->Num("pitch", -90.0);
 			Up.Light.bSwitched = L->Bool("switched", true);
+			Up.Light.Switch = L->Str("switch");
 			Up.Light.bFlicker = L->Bool("flicker", false);
 			if (const DeadIronSim::Json* O = L->Get("offset"))
 				for (size_t i = 0; i < 3; i++) Up.Light.Offset[i] = O->At(i);

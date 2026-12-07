@@ -19,6 +19,9 @@ public:
 	const TArray<FString>& Owned() const { return Ids; }
 	// Host: the whole owned list (sorted ids).
 	void HostSet(const TArray<FString>& InIds);
+	// The yard floodlights' own switch (beside the shed's light switch): on when a game starts.
+	bool YardLightsOn() const { return bYardLights; }
+	void HostSetYardLights(bool bOn);
 
 	virtual void BeginPlay() override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -28,4 +31,6 @@ private:
 	TArray<FString> Ids;
 	UFUNCTION()
 	void OnRep_Ids();
+	UPROPERTY(Replicated)
+	bool bYardLights = true;
 };

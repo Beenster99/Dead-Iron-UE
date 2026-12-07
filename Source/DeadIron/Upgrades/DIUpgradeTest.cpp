@@ -191,11 +191,14 @@ void ADIUpgradeTest::TickHost()
 			}
 			return N;
 		};
-		if (LitOf(TEXT("better_lamps")) < 4 || LitOf(TEXT("floodlight")) < 2 || LitOf(TEXT("stove")) < 1)
+		if (LitOf(TEXT("better_lamps")) < 8 || LitOf(TEXT("floodlight")) < 2)
 		{
-			Fail(TEXT("lit"), FString::Printf(TEXT("lamps %d, floodlights %d, stove %d lit"), LitOf(TEXT("better_lamps")), LitOf(TEXT("floodlight")), LitOf(TEXT("stove"))));
+			Fail(TEXT("lit"), FString::Printf(TEXT("tubes %d of 8, floodlights %d of 2 lit"), LitOf(TEXT("better_lamps")), LitOf(TEXT("floodlight"))));
 			return;
 		}
+		// The yard floodlights are on their own switch, beside the shed's: off with it, the tubes still on.
+		if (!Sub->YardSwitch()) { Fail(TEXT("yard switch"), TEXT("the floodlights have no switch of their own (a prop tagged DIYardSwitch)")); return; }
+		Sub->HostFlipYardLights();
 		if (ADIShedLights* Sw = ADIShedLights::Find(this)) Sw->HostSet(false);
 		Pass(TEXT("shown and lit"));
 		Next();
@@ -214,6 +217,15 @@ void ADIUpgradeTest::TickHost()
 				for (ULightComponent* Lc : L) On += Lc->IsVisible() ? 1 : 0;
 			}
 			if (On > 0) { Fail(TEXT("switch"), TEXT("the better lamps stayed on with the switch off")); return; }
+			int32 Flood = 0;
+			for (AActor* A : Sub->PropsOf(TEXT("floodlight")))
+			{
+				TArray<ULightComponent*> L;
+				A->GetComponents<ULightComponent>(L);
+				for (ULightComponent* Lc : L) Flood += Lc->IsVisible() ? 1 : 0;
+			}
+			if (Flood > 0 || Sub->YardLightsOn()) { Fail(TEXT("yard switch"), TEXT("the floodlights stayed on with their own switch off")); return; }
+			Sub->HostFlipYardLights();
 			ADIShedLights::Find(this)->HostSet(true);
 			Pass(TEXT("on the switch"));
 		}
@@ -238,14 +250,14 @@ void ADIUpgradeTest::TickHost()
 			Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f at the tool board (2 or more), x%.2f by the impact wrench (4), stands x%.2f"), B, BGun, St));
 			return;
 		}
-		// The shed tools: the panel beating kit's dents, the tyre rack's wheel nuts. (The welder is a machine of its
-		// own now, plates welded over holes: Weld/, Docs/Weld.md.)
+		// The shed tools: the panel beating kit's dents. (The welder is a machine of its own now, plates welded
+		// over holes: Weld/, Docs/Weld.md. The tyre rack went on 2026-12-03: "tyres - do nothing - please remove".)
 		auto By = [&](const TCHAR* Id, const TCHAR* What) {
 			TArray<AActor*> P = Sub->PropsOf(Id);
 			return P.Num() ? UDIUpgradeSubsystem::Boost(this, What, P[0]->GetActorLocation() + FVector(0, -300, 0)) : 0.f;
 		};
-		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
-		if (Dent < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, wheel nuts x%.2f"), Dent, Nut)); return; }
+		const float Dent = By(TEXT("panel_kit"), TEXT("dent"));
+		if (Dent < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f"), Dent)); return; }
 		// Out of the weather: the fourth wall's shed and the lean-to keep bare steel from flash-rusting.
 		const float Wall = By(TEXT("fourth_wall"), TEXT("dry")), Lean = By(TEXT("lean_to"), TEXT("dry"));
 		if (Wall < 3.99f || Lean < 3.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dry: the fourth wall x%.2f, the lean-to x%.2f"), Wall, Lean)); return; }
@@ -294,9 +306,9 @@ void ADIUpgradeTest::TickHost()
 	case 7:
 	{
 		APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
-		TArray<AActor*> Radio = Sub->PropsOf(TEXT("weather_glass")), Stove = Sub->PropsOf(TEXT("stove"));
+		TArray<AActor*> Radio = Sub->PropsOf(TEXT("weather_glass")), Stove = Sub->PropsOf(TEXT("wall_clock"));
 		ADIWeather* Wx = ADIWeather::Get(this);
-		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, wireless, stove or weather")); return; }
+		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, wireless, wall clock or weather")); return; }
 		FString Say;
 		Me->SetActorLocation(Radio[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
 		if (!Sub->HostUse(TEXT("weather_glass"), Me, Say) || Say.IsEmpty()) { Fail(TEXT("forecast"), TEXT("no forecast: ") + Say); return; }
@@ -331,33 +343,28 @@ void ADIUpgradeTest::TickHost()
 			Pass(TEXT("washer: the wash bay's pressure washer is ready to plug in"));
 		}
 		else { Fail(TEXT("washer"), TEXT("no wash-down bay")); return; }
+		// The wall clock: anyone at it puts the estate's clock on an hour, or on a day at the same hour.
 		Say.Reset();
 		Wx->SetClockHour(22.0);
-		const FVector At = Stove[0]->GetActorLocation();
-		int32 K = 0;
-		if (Role == TEXT("host"))
+		Me->SetActorLocation(Stove[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
+		if (!Sub->HostUse(TEXT("wall_clock"), Me, Say) || FMath::Abs(Wx->ClockHour() - 23.0) > 0.05)
 		{
-			// The guest away out in the yard: refused.
-			for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
-				if (*It != Me && It->GetController()) It->SetActorLocation(At + FVector(0, -3000, 100), false, nullptr, ETeleportType::TeleportPhysics);
-			Me->SetActorLocation(At + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
-			if (Sub->HostUse(TEXT("stove"), Me, Say)) { Fail(TEXT("morning"), TEXT("waited for morning with the guest away")); return; }
-			Pass(TEXT("stove refuses with someone away"));
+			Fail(TEXT("clock"), FString::Printf(TEXT("on an hour from 22:00, the clock reads %.2f: %s"), Wx->ClockHour(), *Say));
+			return;
 		}
-		for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
-			if (It->GetController()) It->SetActorLocation(At + FVector(150, -120 + 120 * (K++), 60), false, nullptr, ETeleportType::TeleportPhysics);
+		const int32 DayWas = Wx->GetClock().DayOfYear(DeadIronSim::EstateCalendar());
+		if (!Sub->HostUse(TEXT("wall_clock:day"), Me, Say) || Wx->GetClock().DayOfYear(DeadIronSim::EstateCalendar()) == DayWas || FMath::Abs(Wx->ClockHour() - 23.0) > 0.05)
+		{
+			Fail(TEXT("clock"), FString::Printf(TEXT("on a day from day %d at 23:00, it is day %d at %.2f: %s"), DayWas, Wx->GetClock().DayOfYear(DeadIronSim::EstateCalendar()), Wx->ClockHour(), *Say));
+			return;
+		}
+		Pass(TEXT("clock: ") + Say.Left(80));
 		Next();
 		return;
 	}
 	case 8:
 	{
 		if (In < 1.0) return;
-		APawn* Me = GetWorld()->GetFirstPlayerController()->GetPawn();
-		ADIWeather* Wx = ADIWeather::Get(this);
-		FString Say;
-		if (!Sub->HostUse(TEXT("stove"), Me, Say)) { Fail(TEXT("morning"), TEXT("refused: ") + Say); return; }
-		if (FMath::Abs(Wx->ClockHour() - 7.0) > 0.1) { Fail(TEXT("morning"), FString::Printf(TEXT("the clock is %.2f, not 7"), Wx->ClockHour())); return; }
-		Pass(TEXT("morning"));
 		// The save.
 		const FString Text = Sub->SaveText();
 		DeadIronUpgrades::FOwned Back;

@@ -309,10 +309,6 @@
    "name": "Axle stand",
    "about": "Holds a raised truck up safely: set it under her, then let her down"
   },
-  "prop:barrel_stove": {
-   "name": "Barrel stove",
-   "about": "Wood burner made from an old drum: keeps the shed warm"
-  },
   "prop:battery_charger": {
    "name": "Battery charger",
    "about": "Charges flat batteries back up"
@@ -349,13 +345,9 @@
    "name": "Fuel tank",
    "about": "The shed's own diesel"
   },
-  "prop:garden_hose_wall_mounted_01": {
-   "name": "Hose",
-   "about": "Water for washing down trucks"
-  },
   "prop:gutter_and_butt": {
    "name": "Water butt",
-   "about": "Rainwater off the roof"
+   "about": "Rainwater off the roof, down the gutter and the downpipe"
   },
   "prop:hanging_industrial_lamp": {
    "name": "Shed lamp",
@@ -396,10 +388,6 @@
   "prop:metal_toolbox": {
    "name": "Toolbox",
    "about": "A box of hand tools"
-  },
-  "prop:mounted_fluorescent_lights": {
-   "name": "Strip lights",
-   "about": "Fluorescent lights under the roof; the light switch works them"
   },
   "prop:multi_cleaner_5_litre": {
    "name": "Cleaner",
@@ -497,10 +485,6 @@
    "name": "Wheel rim",
    "about": "An old rusted rim"
   },
-  "prop:security_light": {
-   "name": "Security light",
-   "about": "Lights the yard at night"
-  },
   "prop:shed_frame_yard": {
    "name": "Shed",
    "about": "Your shed: where the trucks are fixed"
@@ -508,10 +492,6 @@
   "prop:shed_radio": {
    "name": "CB base set",
    "about": "The shed's CB radio: call-ins for work come in over it"
-  },
-  "prop:shed_workbench": {
-   "name": "Workbench",
-   "about": "Lay parts and tools out here"
   },
   "prop:sledgehammer_01": {
    "name": "Sledgehammer",
@@ -533,10 +513,6 @@
    "name": "Shelves",
    "about": "Steel shelving for supplies"
   },
-  "prop:stove_flue": {
-   "name": "Stove flue",
-   "about": "The barrel stove's chimney"
-  },
   "prop:timber_stack": {
    "name": "Timber",
    "about": "Planks and blocks for cribbing and recoveries"
@@ -549,13 +525,9 @@
    "name": "Tyres",
    "about": "A stack of spare tyres"
   },
-  "prop:vintage_electric_kettle": {
-   "name": "Kettle",
-   "about": "Tea for the workshop"
-  },
   "prop:wall_clock": {
-   "name": "Clock",
-   "about": "The time of day"
+   "name": "Wall clock",
+   "about": "The estate's time. Put it on an hour, or on a day, here"
   },
   "prop:weather_glass": {
    "name": "Weather glass",
@@ -636,6 +608,18 @@
   "prop:parts_racking": {
    "name": "Parts racking",
    "about": "Steel racking: shelves for stripped parts and deliveries"
+  },
+  "prop:shed_tube": {
+   "name": "Strip light",
+   "about": "Twin fluorescent tubes under the roof; the shed's light switch works them"
+  },
+  "prop:yard_floodlight": {
+   "name": "Yard floodlight",
+   "about": "Lights the yard at night; its own switch is beside the shed light switch"
+  },
+  "prop:workbench_drawers": {
+   "name": "Workbench",
+   "about": "Lay parts and tools out on its top"
   }
  }
 }

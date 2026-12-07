@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, impact wrench, welder, parts washer, wash, racking, tyre rack, wheel nuts, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, stove, kettle, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, wash bay, hose, pressure washer
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, clock, time, date, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, wash bay, hose, pressure washer
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -18,10 +18,10 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 
 | Upgrade | Price | What it gives you |
 |---|---|---|
-| **Better lamps** | £180 | Four fluorescent lights under the roof: the shed twice as bright at night (on the light switch) |
-| **Yard floodlight** | £150 | Floodlights over the open front, lighting the yard (on the light switch) |
-| **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, a click (**Left mouse** or **E**) waits for morning |
-| **Workbench** | £250 | The bench to lay parts and tools on, and a booster pack always to hand by it |
+| **Better lamps** | £180 | Eight twin fluorescent tubes spread evenly under the roof: the shed twice as bright at night (they glow and light with the light switch) |
+| **Yard floodlights** | £150 | Two LED floodlights over the open front, lighting the yard. They have their own switch, beside the shed's light switch |
+| **Wall clock** | £40 | A clock on the west wall showing the estate's time. Anyone can look at it and press **Left mouse** to put the clock on an hour, or **E** to go on a day |
+| **Workbench** | £250 | A steel bench with a beech top and three drawers: put parts and tools down on its top, and a booster pack is always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
 | **Battery charger** | £200 | A charger on the bench and a charged pair of batteries by it. Clamp its leads on a flat pair and switch it on to charge them ([[diagnose-electrics]]; needs the workbench) |
 | **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
@@ -34,19 +34,18 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
 | **Shelving** | £160 | Empty steel racks along the walls to put your own things on ([[carrying]]); deliveries go on them when the delivery shelves are full ([[shop]]). A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
 | **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |
-| **Roof gutters and water butt** | £120 | A can of water always under the butt's tap, outside the front corner |
+| **Roof gutters and water butt** | £120 | A gutter on the roof's front edge and a downpipe to a water butt against the west wall, round the corner from the front; a can of water always under its tap |
 | **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |
-| **Timber stack** | £100 | A plank always to hand on the stack |
+| **Timber stack** | £100 | Planks and blocks stacked outside against the west wall, a plank always to hand on it. Planks stack: put one down on another and it lies on top |
 | **Weather glass and wireless** | £180 | Look at the wireless and click it (or **E**) for the forecast |
 | **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out twice as much of a dent in the shed (needs the tool board; [[dent-and-bend-repair]]) |
 | **Impact wrench** | £450 | An air gun on a hose reel over the compressor: bolts come out and go in four times as fast in the shed (needs the compressor) |
 | **Welder** | £700 | A welder on its cart, to weld steel plates over rust holes ([[welding]]). Plug it into a wall socket or the field generator (needs the workbench) |
 | **Parts washer** | £350 | Lay dirty parts by it, look at it and click (or **E**): they come out clean, so their rust and paint show and the parts book pays more (needs the workbench) |
 | **Parts racking** | £400 | Pallet racking by the front: three more shelves for stripped parts and deliveries (needs the shelving) |
-| **Tyre rack** | £600 | Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed (needs the compressor) |
 | **Fourth wall and doors** | £1500 | The open front closed in with two roller doors that open and close ([[roller-doors]]): bare steel in the shed takes four times as long to flash-rust |
 | **Lean-to** | £2500 | A roof on posts against the east wall: a dry place for another truck, where bare steel rusts four times slower |
-| **Hardstanding** | £1800 | Concrete across the whole front of the shed, flush with the yard: firm in any weather, it never ruts or bogs |
+| **Hardstanding** | £1800 | A strip of concrete across the whole front of the shed, 4 m deep and flush with the yard: firm in any weather, it never ruts or bogs |
 | **Overhead travelling hoist** | £2500 | The hoist on its bridge, which runs the length of the shed, and its remote ([[overhead-hoist]]). Until it is bought the remote's cradle is empty |
 | **Inspection pit** | £3000 | The pit in the truck bay opened up ([[shed]]). Until then it is covered in chequer plate |
 | **Base CB with a tall aerial** | £500 | An aerial up the back wall: call-ins from up to 40% further off, and their wedges a fifth narrower ([[cb-radio]]) |
@@ -55,7 +54,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Job blackboard** | £400 | Two more jobs on offer on the noticeboard at once |
 | **Telephone line and bell** | £600 | New jobs come to the noticeboard twice as often |
 | **CB set for each truck** | £300 | A set under every truck's dash: the CB, calling back, ordering by radio and bearings from the cab (needs the base CB). Until then only the shed's set works |
-| **Wash-down bay** | £2500 | A pressure washer by the back wall, fed by the wall hose: plug it in, take its gun and jet the mud off a truck; at 80% clean the rest comes off ([[pressure-washer]]) |
+| **Wash-down bay** | £2500 | A pressure washer by the back wall: plug it in, take its gun and jet the mud off a truck; at 80% clean the rest comes off ([[pressure-washer]]) |
 
 "Always to hand": take it away and another is put there a few seconds later, free.
 

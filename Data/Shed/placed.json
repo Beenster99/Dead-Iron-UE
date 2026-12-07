@@ -24,12 +24,6 @@
    "set": "polyhaven",
    "tris": 1473
   },
-  "barrel_stove": {
-   "file": "build/shed/barrel_stove/barrel_stove.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 9216
-  },
   "battery_charger": {
    "file": "Data/Upgrades/Models/battery_charger.glb",
    "set": "upgrades",
@@ -80,21 +74,15 @@
    "set": "upgrades",
    "tris": 936
   },
-  "garden_hose_wall_mounted_01": {
-   "file": "build/shed/garden_hose_wall_mounted_01/garden_hose_wall_mounted_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 11684
-  },
   "gutter_and_butt": {
    "file": "Data/Upgrades/Models/gutter_and_butt.glb",
    "set": "upgrades",
-   "tris": 1444
+   "tris": 6352
   },
   "hardstanding": {
    "file": "Data/Upgrades/Models/hardstanding.glb",
    "set": "upgrades",
-   "tris": 84
+   "tris": 72
   },
   "hoist_cradle": {
    "file": "Data/Shed/Models/hoist_cradle.glb",
@@ -131,12 +119,6 @@
    "set": "shed",
    "tris": 120
   },
-  "mounted_fluorescent_lights": {
-   "file": "build/shed/mounted_fluorescent_lights/mounted_fluorescent_lights.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 17820
-  },
   "noticeboard": {
    "file": "Data/Shed/Models/noticeboard.glb",
    "set": "shed",
@@ -153,12 +135,6 @@
    "res": "2k",
    "set": "polyhaven",
    "tris": 79042
-  },
-  "old_tyre": {
-   "file": "build/shed/old_tyre/old_tyre.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 2880
   },
   "order_book": {
    "file": "Data/Shed/Models/order_book.glb",
@@ -211,18 +187,6 @@
    "set": "washer",
    "tris": 8216
   },
-  "rusted_wheel_rim_01": {
-   "file": "build/shed/rusted_wheel_rim_01/rusted_wheel_rim_01.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 16440
-  },
-  "security_light": {
-   "file": "build/shed/security_light/security_light.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 4668
-  },
   "shed_frame_yard": {
    "file": "Data/Shed/Models/shed_frame_yard.glb",
    "set": "shed",
@@ -238,10 +202,10 @@
    "set": "torqueshed",
    "tris": 2240
   },
-  "shed_workbench": {
-   "file": "Data/Env/TorqueShed/Props/Blender/shed_workbench.glb",
-   "set": "torqueshed",
-   "tris": 16060
+  "shed_tube": {
+   "file": "Data/Upgrades/Models/shed_tube.glb",
+   "set": "upgrades",
+   "tris": 416
   },
   "small_generator": {
    "file": "Data/Upgrades/Models/small_generator.glb",
@@ -266,11 +230,6 @@
    "set": "polyhaven",
    "tris": 8396
   },
-  "stove_flue": {
-   "file": "Data/Upgrades/Models/stove_flue.glb",
-   "set": "upgrades",
-   "tris": 332
-  },
   "timber_stack": {
    "file": "Data/Upgrades/Models/timber_stack.glb",
    "set": "upgrades",
@@ -281,16 +240,11 @@
    "set": "upgrades",
    "tris": 868
   },
-  "tyre_stack": {
-   "file": "Data/Env/TorqueShed/Props/Blender/tyre_stack.glb",
-   "set": "torqueshed",
-   "tris": 17500
-  },
-  "vintage_electric_kettle": {
-   "file": "build/shed/vintage_electric_kettle/vintage_electric_kettle.gltf",
+  "wall_clock": {
+   "file": "build/shed/wall_clock/wall_clock.gltf",
    "res": "1k",
    "set": "polyhaven",
-   "tris": 14838
+   "tris": 3658
   },
   "wall_map": {
    "file": "Data/Upgrades/Models/wall_map.glb",
@@ -301,6 +255,16 @@
    "file": "Data/Upgrades/Models/weather_glass.glb",
    "set": "upgrades",
    "tris": 1232
+  },
+  "workbench_drawers": {
+   "file": "Data/Upgrades/Models/workbench_drawers.glb",
+   "set": "upgrades",
+   "tris": 732
+  },
+  "yard_floodlight": {
+   "file": "Data/Upgrades/Models/yard_floodlight.glb",
+   "set": "upgrades",
+   "tris": 284
   }
  },
  "sheds": {
@@ -518,20 +482,21 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "bench",
      "loc": [
       -650.0,
-      1820.57,
+      1803.95,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "shed_workbench",
-     "set": "torqueshed",
+     "prop": "workbench_drawers",
+     "set": "upgrades",
      "tags": [
+      "DIShelf",
       "DIUpgrade_workbench",
       "DIStands"
      ],
@@ -544,7 +509,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1820.57,
+      1803.95,
       5.2
      ],
      "on": "bench",
@@ -685,26 +650,6 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "tyres",
-     "loc": [
-      300.01,
-      1827.98,
-      4.9
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "tyre_stack",
-     "set": "torqueshed",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "drum 1",
      "loc": [
       387.0,
@@ -821,85 +766,6 @@
       "DIShelf",
       "DIShopShelf",
       "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "hose",
-     "loc": [
-      989.9,
-      1867.93,
-      152.32
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "garden_hose_wall_mounted_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_wash_bay"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "old tyre 1",
-     "loc": [
-      980.0,
-      1854.97,
-      35.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_tyre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "old tyre 2",
-     "loc": [
-      1050.0,
-      1854.97,
-      35.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_tyre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 186.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "wheel rim",
-     "loc": [
-      1115.0,
-      1858.0,
-      25.45
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rusted_wheel_rim_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -1486,18 +1352,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 1",
+     "label": "tube 1",
      "loc": [
-      -240.0,
-      1000.26,
-      703.5
+      -880.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -1505,18 +1371,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 2",
+     "label": "tube 2",
      "loc": [
-      -240.0,
-      1600.27,
-      703.5
+      -295.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -1524,18 +1390,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 3",
+     "label": "tube 3",
      "loc": [
-      -960.0,
-      1300.27,
-      703.5
+      295.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -1543,18 +1409,94 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 4",
+     "label": "tube 4",
      "loc": [
-      1000.0,
-      1300.27,
-      703.5
+      880.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 5",
+     "loc": [
+      -880.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 6",
+     "loc": [
+      -295.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 7",
+     "loc": [
+      295.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 8",
+     "loc": [
+      880.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -1566,14 +1508,14 @@
      "group": "structure",
      "label": "floodlight west",
      "loc": [
-      -600.04,
-      699.74,
-      644
+      -600.0,
+      702.0,
+      680
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "security_light",
-     "set": "polyhaven",
+     "prop": "yard_floodlight",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_floodlight"
      ],
@@ -1585,14 +1527,14 @@
      "group": "structure",
      "label": "floodlight east",
      "loc": [
-      599.96,
-      699.74,
-      644
+      600.0,
+      702.0,
+      680
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "security_light",
-     "set": "polyhaven",
+     "prop": "yard_floodlight",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_floodlight"
      ],
@@ -1602,60 +1544,40 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "stove",
+     "label": "yard light switch",
      "loc": [
-      -980.0,
-      1330.0,
-      5.2
+      -1169.7,
+      770.0,
+      125.0
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "barrel_stove",
-     "set": "polyhaven",
+     "prop": "light_switch",
+     "set": "shed",
      "tags": [
-      "DIUpgrade_stove",
-      "DIStands"
+      "DIYardSwitch",
+      "DIUpgrade_floodlight"
      ],
-     "yaw": 0.0
+     "yaw": -90.0
     },
     {
-     "collide": "none",
+     "collide": "box",
      "cull": 3000,
      "group": "inside",
-     "label": "kettle",
+     "label": "wall clock",
      "loc": [
-      -979.55,
-      1318.0,
-      90.8
-     ],
-     "on": "stove",
-     "overlap_ok": false,
-     "prop": "vintage_electric_kettle",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_stove",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "inside",
-     "label": "stove flue",
-     "loc": [
-      -980.0,
-      1348.0,
-      5
+      -1169.86,
+      940.0,
+      231.02
      ],
      "on": "",
-     "overlap_ok": true,
-     "prop": "stove_flue",
-     "set": "upgrades",
+     "overlap_ok": false,
+     "prop": "wall_clock",
+     "set": "polyhaven",
      "tags": [
-      "DIUpgrade_stove"
+      "DIUpgrade_wall_clock"
      ],
-     "yaw": 0.0
+     "yaw": -90.0
     },
     {
      "collide": "box",
@@ -1663,9 +1585,9 @@
      "group": "inside",
      "label": "battery charger",
      "loc": [
-      -648.0,
-      1812.78,
-      99.8
+      -700.0,
+      1815.78,
+      95.3
      ],
      "on": "bench",
      "overlap_ok": false,
@@ -1862,8 +1784,8 @@
      "group": "yard",
      "label": "under the tap",
      "loc": [
-      -1140.0,
-      600.0,
+      -1240.0,
+      690.0,
       5.2
      ],
      "marker": "DIUpgradeTap_water_butt",
@@ -1899,22 +1821,21 @@
     {
      "collide": "box",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "timber stack",
      "loc": [
-      -295.0,
-      1357.5,
-      5.2
+      -1256.0,
+      1272.5,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "timber_stack",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_timber_stack",
-      "DIStands"
+      "DIUpgrade_timber_stack"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -2119,7 +2040,7 @@
      "label": "hardstanding",
      "loc": [
       0.0,
-      240.0,
+      440.0,
       0
      ],
      "on": "",
@@ -3456,20 +3377,21 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "bench",
      "loc": [
       -650.0,
-      1820.57,
+      1803.95,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "shed_workbench",
-     "set": "torqueshed",
+     "prop": "workbench_drawers",
+     "set": "upgrades",
      "tags": [
+      "DIShelf",
       "DIUpgrade_workbench",
       "DIStands"
      ],
@@ -3482,7 +3404,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1820.57,
+      1803.95,
       5.2
      ],
      "on": "bench",
@@ -3623,26 +3545,6 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "tyres",
-     "loc": [
-      300.01,
-      1827.98,
-      4.9
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "tyre_stack",
-     "set": "torqueshed",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "drum 1",
      "loc": [
       387.0,
@@ -3759,85 +3661,6 @@
       "DIShelf",
       "DIShopShelf",
       "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "hose",
-     "loc": [
-      989.9,
-      1867.93,
-      152.32
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "garden_hose_wall_mounted_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_wash_bay"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "old tyre 1",
-     "loc": [
-      980.0,
-      1854.97,
-      35.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_tyre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "old tyre 2",
-     "loc": [
-      1050.0,
-      1854.97,
-      35.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_tyre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 186.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "wheel rim",
-     "loc": [
-      1115.0,
-      1858.0,
-      25.45
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rusted_wheel_rim_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -4424,18 +4247,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 1",
+     "label": "tube 1",
      "loc": [
-      -240.0,
-      1000.26,
-      703.5
+      -880.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -4443,18 +4266,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 2",
+     "label": "tube 2",
      "loc": [
-      -240.0,
-      1600.27,
-      703.5
+      -295.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -4462,18 +4285,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 3",
+     "label": "tube 3",
      "loc": [
-      -960.0,
-      1300.27,
-      703.5
+      295.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -4481,18 +4304,94 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 4",
+     "label": "tube 4",
      "loc": [
-      1000.0,
-      1300.27,
-      703.5
+      880.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 5",
+     "loc": [
+      -880.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 6",
+     "loc": [
+      -295.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 7",
+     "loc": [
+      295.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 8",
+     "loc": [
+      880.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -4504,14 +4403,14 @@
      "group": "structure",
      "label": "floodlight west",
      "loc": [
-      -600.04,
-      699.74,
-      644
+      -600.0,
+      702.0,
+      680
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "security_light",
-     "set": "polyhaven",
+     "prop": "yard_floodlight",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_floodlight"
      ],
@@ -4523,14 +4422,14 @@
      "group": "structure",
      "label": "floodlight east",
      "loc": [
-      599.96,
-      699.74,
-      644
+      600.0,
+      702.0,
+      680
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "security_light",
-     "set": "polyhaven",
+     "prop": "yard_floodlight",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_floodlight"
      ],
@@ -4540,60 +4439,40 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "stove",
+     "label": "yard light switch",
      "loc": [
-      -980.0,
-      1330.0,
-      5.2
+      -1169.7,
+      770.0,
+      125.0
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "barrel_stove",
-     "set": "polyhaven",
+     "prop": "light_switch",
+     "set": "shed",
      "tags": [
-      "DIUpgrade_stove",
-      "DIStands"
+      "DIYardSwitch",
+      "DIUpgrade_floodlight"
      ],
-     "yaw": 0.0
+     "yaw": -90.0
     },
     {
-     "collide": "none",
+     "collide": "box",
      "cull": 3000,
      "group": "inside",
-     "label": "kettle",
+     "label": "wall clock",
      "loc": [
-      -979.55,
-      1318.0,
-      90.8
-     ],
-     "on": "stove",
-     "overlap_ok": false,
-     "prop": "vintage_electric_kettle",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_stove",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "inside",
-     "label": "stove flue",
-     "loc": [
-      -980.0,
-      1348.0,
-      5
+      -1169.86,
+      940.0,
+      231.02
      ],
      "on": "",
-     "overlap_ok": true,
-     "prop": "stove_flue",
-     "set": "upgrades",
+     "overlap_ok": false,
+     "prop": "wall_clock",
+     "set": "polyhaven",
      "tags": [
-      "DIUpgrade_stove"
+      "DIUpgrade_wall_clock"
      ],
-     "yaw": 0.0
+     "yaw": -90.0
     },
     {
      "collide": "box",
@@ -4601,9 +4480,9 @@
      "group": "inside",
      "label": "battery charger",
      "loc": [
-      -648.0,
-      1812.78,
-      99.8
+      -700.0,
+      1815.78,
+      95.3
      ],
      "on": "bench",
      "overlap_ok": false,
@@ -4800,8 +4679,8 @@
      "group": "yard",
      "label": "under the tap",
      "loc": [
-      -1140.0,
-      600.0,
+      -1240.0,
+      690.0,
       5.2
      ],
      "marker": "DIUpgradeTap_water_butt",
@@ -4837,22 +4716,21 @@
     {
      "collide": "box",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "timber stack",
      "loc": [
-      -295.0,
-      1357.5,
-      5.2
+      -1256.0,
+      1272.5,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "timber_stack",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_timber_stack",
-      "DIStands"
+      "DIUpgrade_timber_stack"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -5057,7 +4935,7 @@
      "label": "hardstanding",
      "loc": [
       0.0,
-      240.0,
+      440.0,
       0
      ],
      "on": "",
@@ -6392,20 +6270,21 @@
      "yaw": 0.0
     },
     {
-     "collide": "box",
+     "collide": "complex",
      "cull": 0,
      "group": "inside",
      "label": "bench",
      "loc": [
       -650.0,
-      1820.57,
+      1803.95,
       5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "shed_workbench",
-     "set": "torqueshed",
+     "prop": "workbench_drawers",
+     "set": "upgrades",
      "tags": [
+      "DIShelf",
       "DIUpgrade_workbench",
       "DIStands"
      ],
@@ -6418,7 +6297,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1820.57,
+      1803.95,
       5.2
      ],
      "on": "bench",
@@ -6559,26 +6438,6 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "tyres",
-     "loc": [
-      300.01,
-      1827.98,
-      4.9
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "tyre_stack",
-     "set": "torqueshed",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
      "label": "drum 1",
      "loc": [
       387.0,
@@ -6695,85 +6554,6 @@
       "DIShelf",
       "DIShopShelf",
       "DIUpgrade_shelving",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "hose",
-     "loc": [
-      989.9,
-      1867.93,
-      152.32
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "garden_hose_wall_mounted_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_wash_bay"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "old tyre 1",
-     "loc": [
-      980.0,
-      1854.97,
-      35.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_tyre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "old tyre 2",
-     "loc": [
-      1050.0,
-      1854.97,
-      35.2
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "old_tyre",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
-      "DIStands"
-     ],
-     "yaw": 186.0
-    },
-    {
-     "collide": "box",
-     "cull": 3000,
-     "group": "inside",
-     "label": "wheel rim",
-     "loc": [
-      1115.0,
-      1858.0,
-      25.45
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "rusted_wheel_rim_01",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_tyre_rack",
       "DIStands"
      ],
      "yaw": 180.0
@@ -7360,18 +7140,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 1",
+     "label": "tube 1",
      "loc": [
-      -240.0,
-      1000.26,
-      703.5
+      -880.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -7379,18 +7159,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 2",
+     "label": "tube 2",
      "loc": [
-      -240.0,
-      1600.27,
-      703.5
+      -295.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -7398,18 +7178,18 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 3",
+     "label": "tube 3",
      "loc": [
-      -960.0,
-      1300.27,
-      703.5
+      295.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -7417,18 +7197,94 @@
     },
     {
      "collide": "none",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
-     "label": "fluorescent 4",
+     "label": "tube 4",
      "loc": [
-      1000.0,
-      1300.27,
-      703.5
+      880.0,
+      1150.0,
+      703.9
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "mounted_fluorescent_lights",
-     "set": "polyhaven",
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 5",
+     "loc": [
+      -880.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 6",
+     "loc": [
+      -295.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 7",
+     "loc": [
+      295.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_better_lamps"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "tube 8",
+     "loc": [
+      880.0,
+      1500.0,
+      703.9
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "shed_tube",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_better_lamps"
      ],
@@ -7440,14 +7296,14 @@
      "group": "structure",
      "label": "floodlight west",
      "loc": [
-      -600.04,
-      699.74,
-      644
+      -600.0,
+      702.0,
+      680
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "security_light",
-     "set": "polyhaven",
+     "prop": "yard_floodlight",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_floodlight"
      ],
@@ -7459,14 +7315,14 @@
      "group": "structure",
      "label": "floodlight east",
      "loc": [
-      599.96,
-      699.74,
-      644
+      600.0,
+      702.0,
+      680
      ],
      "on": "",
      "overlap_ok": true,
-     "prop": "security_light",
-     "set": "polyhaven",
+     "prop": "yard_floodlight",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_floodlight"
      ],
@@ -7476,60 +7332,40 @@
      "collide": "box",
      "cull": 8000,
      "group": "inside",
-     "label": "stove",
+     "label": "yard light switch",
      "loc": [
-      -980.0,
-      1330.0,
-      5.2
+      -1169.7,
+      770.0,
+      125.0
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "barrel_stove",
-     "set": "polyhaven",
+     "prop": "light_switch",
+     "set": "shed",
      "tags": [
-      "DIUpgrade_stove",
-      "DIStands"
+      "DIYardSwitch",
+      "DIUpgrade_floodlight"
      ],
-     "yaw": 0.0
+     "yaw": -90.0
     },
     {
-     "collide": "none",
+     "collide": "box",
      "cull": 3000,
      "group": "inside",
-     "label": "kettle",
+     "label": "wall clock",
      "loc": [
-      -979.55,
-      1318.0,
-      90.8
-     ],
-     "on": "stove",
-     "overlap_ok": false,
-     "prop": "vintage_electric_kettle",
-     "set": "polyhaven",
-     "tags": [
-      "DIUpgrade_stove",
-      "DIStands"
-     ],
-     "yaw": 0.0
-    },
-    {
-     "collide": "none",
-     "cull": 0,
-     "group": "inside",
-     "label": "stove flue",
-     "loc": [
-      -980.0,
-      1348.0,
-      5
+      -1169.86,
+      940.0,
+      231.02
      ],
      "on": "",
-     "overlap_ok": true,
-     "prop": "stove_flue",
-     "set": "upgrades",
+     "overlap_ok": false,
+     "prop": "wall_clock",
+     "set": "polyhaven",
      "tags": [
-      "DIUpgrade_stove"
+      "DIUpgrade_wall_clock"
      ],
-     "yaw": 0.0
+     "yaw": -90.0
     },
     {
      "collide": "box",
@@ -7537,9 +7373,9 @@
      "group": "inside",
      "label": "battery charger",
      "loc": [
-      -648.0,
-      1812.78,
-      99.8
+      -700.0,
+      1815.78,
+      95.3
      ],
      "on": "bench",
      "overlap_ok": false,
@@ -7736,8 +7572,8 @@
      "group": "yard",
      "label": "under the tap",
      "loc": [
-      -1140.0,
-      600.0,
+      -1240.0,
+      690.0,
       5.2
      ],
      "marker": "DIUpgradeTap_water_butt",
@@ -7773,22 +7609,21 @@
     {
      "collide": "box",
      "cull": 0,
-     "group": "inside",
+     "group": "yard",
      "label": "timber stack",
      "loc": [
-      -295.0,
-      1357.5,
-      5.2
+      -1256.0,
+      1272.5,
+      0.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "timber_stack",
      "set": "upgrades",
      "tags": [
-      "DIUpgrade_timber_stack",
-      "DIStands"
+      "DIUpgrade_timber_stack"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -7993,7 +7828,7 @@
      "label": "hardstanding",
      "loc": [
       0.0,
-      240.0,
+      440.0,
       0
      ],
      "on": "",

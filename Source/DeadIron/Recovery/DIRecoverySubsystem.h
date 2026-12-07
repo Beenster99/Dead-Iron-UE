@@ -190,6 +190,11 @@ private:
 	TUniquePtr<DeadIronSim::RecoveryWorld> RWorld;
 	TArray<TWeakObjectPtr<ADITruck>> Slots; // by slot
 	TMap<int32, TWeakObjectPtr<ADIRecoveryPiece>> Pieces; // kit index to its actor while in the world
+	// Planks stack (the person, 2026-12-03: "they need to be stackable"): one put down on another lies square
+	// on it. The order they were laid in (kit index to a count), and how many lie under one.
+	TMap<int32, int32> LaidOrder;
+	int32 LaidCount = 0;
+	int32 PlanksUnder(int32 Index) const;
 	TMap<FString, TWeakObjectPtr<APawn>> Players;         // sim id to pawn
 	TSet<TWeakObjectPtr<UDIKitComponent>> Bound;          // kits whose BusyLetGo drops the hook
 	struct FLever

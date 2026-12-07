@@ -1,4 +1,6 @@
 #include "Diagnosis/DIDiagnosisBoardView.h"
+#include "Shed/DIShedLights.h"
+#include "Weather/DIWeather.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -96,6 +98,20 @@ void ADIDiagnosisBoardView::Tick(float DeltaSeconds)
 	const ADITruck* T = D->TruckInBay(D->Board().Bay);
 	const FString Key = FString::Printf(TEXT("%u|%d|%s"), D->Revision(), D->Board().Bay, T ? *T->GetName() : TEXT("-"));
 	if (Key != DrawnKey || Since > 5.f) Draw();
+	// A white board, not a dark grey one (the person, 2026-12-03): the face is a widget, which glows rather
+	// than takes the shed's light, and at the game's daylight exposure its white enamel showed dark grey.
+	// So it glows as bright as a white board would be lit: by the day, and by the shed's lamps when they are on.
+	if (Face)
+	{
+		const ADIWeather* Wx = ADIWeather::Get(this);
+		const ADIShedLights* Sw = ADIShedLights::Find(this);
+		const float Want = FaceGlowNight + FaceGlowDay * (Wx ? Wx->GetDayLight() : 1.f) + ((!Sw || Sw->IsOn()) ? FaceGlowLamps : 0.f);
+		if (FMath::Abs(Want - FaceGlow) > 0.05f * FMath::Max(FaceGlow, 0.1f))
+		{
+			FaceGlow = Want;
+			Face->SetTintColorAndOpacity(FLinearColor(Want, Want, Want, 1.f));
+		}
+	}
 }
 
 void ADIDiagnosisBoardView::Draw()

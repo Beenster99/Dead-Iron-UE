@@ -468,25 +468,10 @@ void UDIDiagnosisSubsystem::HostLoad(const FString& Text)
 
 void UDIDiagnosisSubsystem::HostHangClipboard()
 {
-	if (ClipboardActor.IsValid()) return;
-	UWorld* W = GetWorld();
-	for (TActorIterator<ADIClipboard> It(W); It; ++It)
-	{
-		ClipboardActor = *It;
-		return;
-	}
-	for (const TWeakObjectPtr<AActor>& B : Boards())
-	{
-		FTransform Hook;
-		if (!B.IsValid() || !ADIClipboard::HookOn(B.Get(), Hook)) continue;
-		if (ADIClipboard* C = Cast<ADIClipboard>(ADIKitItem::SpawnKind(W, ClipboardKind, Hook)))
-		{
-			C->HostHangOn(B.Get());
-			ClipboardActor = C;
-			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] diagnosis: the clipboard hangs on the board's hook at %s"), *Hook.GetLocation().ToCompactString());
-		}
-		return;
-	}
+	// No clipboard hangs by the board any more (the person, 2026-12-03: "remove the clipboard called job
+	// card on the wall next to the fault finder"): none is hung, and one from an older saved game goes.
+	for (TActorIterator<ADIClipboard> It(GetWorld()); It; ++It)
+		if (!It->Holder()) It->Destroy();
 }
 
 bool UDIDiagnosisSubsystem::BayCentre(int32 Bay, FVector& At, FVector& Along) const

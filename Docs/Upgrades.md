@@ -24,7 +24,7 @@ On sale now (stage C0), with what each does in the game:
 |---|---|---|---|
 | Better lamps | £180 | | Four fluorescent fittings under the roof with their own light, on the shed's switch |
 | Yard floodlight | £150 | | Two floodlights over the open front lighting the yard, on the shed's switch |
-| Stove and kettle | £220 | | A barrel stove's glow; with every player at the stove at night, Interact waits for 7 in the morning |
+| Wall clock | £40 | | `use` "clock": looked at, Work puts the estate's clock on to the next whole hour and Interact on a day (`UDIUpgradeSubsystem::HostUse`, "<id>:day"); its two hands are made and turned by the subsystem |
 | Workbench | £250 | | The bench to lay things on (the charger and tool board go on it); a booster pack always to hand by it |
 | Tool board | £120 | Workbench | The pegboard of hand tools over the bench: bolts turn twice as fast within 15 m (`boost` "bolt") |
 | Battery charger | £200 | Workbench | A charger on the bench and a charged pair by it; its clamps and switch charge a flat pair (Docs/Fix.md) |
@@ -47,7 +47,6 @@ On sale now (stage C0), with what each does in the game:
 | Welder | £700 | Workbench | The welding cart (the shed's own, tagged), a machine of its own: plugged in, it welds steel plates over rust holes (`Weld/ADIWelder`, Docs/Weld.md). Carried out on a truck |
 | Parts washer | £350 | Workbench | A solvent tub on a drum (`parts_washer`): `use` "wash" takes the grime off every loose part within 2.5 m (the parts book's trade reads grime) |
 | Parts racking | £400 | Shelving | Pallet racking by the front (`parts_racking`), `holds`: tagged `DIShelf`, `DIShopShelf` with complex collision, so carried parts and deliveries go on its decks |
-| Tyre rack | £600 | Compressor | The shed's tyres, old tyres and wheel rim, tagged: a road wheel's nuts turn three times as fast within 15 m (`boost` "wheelNut") |
 | Fourth wall and doors | £1500 | | Clad piers and a header across the open front and two working roller doors meeting on the barn's own front column (`fourth_wall`, a barn-frame model; the doors are `Upgrades/DIRollerDoor`, Docs/RollerDoors.md): bare steel within 15 m flash-rusts four times slower (`boost` "dry", `Workshop/DITeardownComponent`'s weathering wait) |
 | Lean-to | £2500 | | A timber lean-to on posts against the east wall (`lean_to`): `boost` "dry" x4 within 4.5 m |
 | Hardstanding | £1800 | | Concrete across the shed's whole frontage, 24.4 x 8 m, its top 6 mm over the levelled yard and 30 cm deep (`hardstanding`; `make_layout.py` checks it with the item's `flush`: top within 1 cm of the ground, spanning the front edge to edge, meeting the floor slab; on the Yard test map it lies under the pad), `firm`: the estate's ground has no softness under it in any weather (`FEstateGround::SetFirm`, laid by `UDIUpgradeSubsystem::FirmGround` on every machine) |
@@ -144,3 +143,15 @@ The save's `upgrades` section: the owned ids, one a line. An id a later build no
 
 After `Tools/shed/ue_shed.py` (which places the upgrades' props with the shed's, tagged), nothing more:
 the game hides and shows them. `Tools/upgrades_test.ps1 -Editor ...` or `-Game <exe>`.
+
+## 2026-12-03 playtest changes
+
+The person's shed and yard list from 0.11.0: the tyre rack and the wall hose are gone ("do nothing"); the
+stove and kettle became the wall clock; the Better lamps are eight `shed_tube` battens spread under the
+roof, their tubes (slot `led_white`) glowing with their lights (`UDIUpgradeSubsystem::ShowLights`); the
+yard floodlights are `yard_floodlight` on their own switch (a light's `"switch": "yard"`, the prop tagged
+`DIYardSwitch` beside the shed's switch, `ADIUpgradeState::YardLightsOn`, on when a game starts, not
+saved); the gutter hangs on the roof's front edge with a downpipe round the corner to a new butt against
+the west wall; the timber stack stands outside the west wall; the hardstanding is half as deep (4 m); the
+workbench is `workbench_drawers`, tagged `DIShelf` so things are put down on its top. Planks lie on built
+floors and stack (`UDIRecoverySubsystem::PieceSettled`, `PlanksUnder`).
