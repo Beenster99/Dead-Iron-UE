@@ -50,7 +50,7 @@ private:
 	double Sweep = 0.0, SinceSent = 0.0, WashedFor = 0.0;
 	double CoatAtStart = 0.0;
 	int32 LastPct = 0;
-	bool bSawMist = false, bSawMud = false, bSawCoatOff = false;
+	bool bSawMist = false, bSawMud = false, bSawCoatOff = false, bSawHer = false;
 	// The aim step: where the look met her up her side and low down, and the mud daubed there.
 	FVector AimAt = FVector::ZeroVector, AimN = FVector::ZeroVector, LowAt = FVector::ZeroVector, LowN = FVector::ZeroVector;
 	double AimThick0 = 0.0, LowThick0 = 0.0, AimUp = 1.0;

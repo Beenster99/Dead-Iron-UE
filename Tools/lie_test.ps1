@@ -42,7 +42,7 @@ foreach ($Map in $Maps)
 	if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
 	if (-not (Test-Path $Log)) { Write-Host "$Map : NO LOG ($Log)"; $Ok = $false; continue }
 	$Lines = Select-String -Path $Log -Pattern "DI TEST|\] gear:|\] lying" | ForEach-Object { $_.Line }
-	if ($Game -ne "" -and ($Lines | Where-Object { $_ -match "Failed to load map|couldn't find" })) { Write-Host "$Map : not in this build, skipped"; continue }
+	if ($Game -ne "" -and ($Lines | Where-Object { $_ -match "Failed to load map|couldn't find|Failed to enter /Game/Maps|could not be found" })) { Write-Host "$Map : not in this build, skipped"; continue }
 	$Ran++
 	Write-Host "== $Map ($Log)"
 	$Lines | ForEach-Object { Write-Host "  $_" }

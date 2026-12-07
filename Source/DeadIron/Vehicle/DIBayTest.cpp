@@ -552,6 +552,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		{
 			if (!HintSays(TEXT("winch lever"))) return Fail(TEXT("bay:winch-box"), TEXT("looking at her winch box's lever, nothing offers it (") + Hints() + TEXT(")"));
 			Tap(EDIKey::Work);
+			StepAge = 1.3;   // (once: a second tap in the window would let it go again)
 			return;
 		}
 		if (StepAge < 2.0) return;
@@ -561,6 +562,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 				return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("%s at her winch box's lever didn't take it (%s)"), *FDIKeys::Text(EDIKey::Work),
 					RH->WinchBoxNote().IsEmpty() ? TEXT("the recovery hands never saw the click") : *RH->WinchBoxNote()));
 			Tap(EDIKey::AdjustUp);
+			StepAge = 2.1;   // (once)
 			return;
 		}
 		if (StepAge < 3.2) return;
@@ -583,6 +585,9 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			if (!W || W->Lever != 1) return Fail(TEXT("bay:winch-box"), FString::Printf(TEXT("the host has her winch lever at %d, not wind in"), W ? int32(W->Lever) : -9));
 			MostMove = Moved;
 			Tap(EDIKey::Work);
+			// (Once: b26 and b27 came back through this window on the next frames, found the lever let go by
+			// this very press and called it a stray one, so the take was tried again and failed.)
+			StepAge = 3.3;
 			return;
 		}
 		if (StepAge < 4.4) return;
