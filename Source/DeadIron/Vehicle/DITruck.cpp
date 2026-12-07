@@ -1894,10 +1894,16 @@ const std::vector<DeadIronV3::Variant>& ADITruck::Variants()
 		{
 			std::vector<std::string> Bad;
 			All = DeadIronV3::ReadVariants(J, &Bad);
-			for (const std::string& B : Bad) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] v3: variant %s has no kind or offer: left out"), UTF8_TO_TCHAR(B.c_str()));
+			for (const std::string& B : Bad)
+			{
+				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] v3: variant %s has no kind or offer: left out"), UTF8_TO_TCHAR(B.c_str()));
+			}
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: %d pilot variant(s) read"), int32(All.size()));
 		}
-		else UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: no %s (%s): no pilot variants"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+		else
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: no %s (%s): no pilot variants"), *Path, UTF8_TO_TCHAR(Err.c_str()));
+		}
 	}
 	return All;
 }
