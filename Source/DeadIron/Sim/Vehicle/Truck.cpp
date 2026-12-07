@@ -11,6 +11,7 @@
 
 #include "EngineModel.h"
 #include "RunningGear.h"
+#include "Bench/Tyres.h"
 
 namespace DeadIronSim
 {
@@ -497,7 +498,14 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			const double Perished = t.FaultIn(Slot, "perished");
 			if (Perished > 0) w.Pressure = std::fmax(0.0, w.Pressure - Perished * RG.PerishedLeak * dt);
 			if (t.FaultIn(Slot, "noTyre") > 0.5 || t.FaultIn(Slot, "broken") > 0.5) w.Pressure = 0;
+			// (Its tread wears as it rolls on the ground and spins: Sim/Bench/Tyres.h.)
+			else if (w.Contact && (std::fabs(w.Omega) > 0.5 || std::fabs(w.Slip) > 0.5))
+			{
+				const double Was = t.FaultIn(Slot, "tread");
+				if (Was < 1) t.SetFault(Slot, "tread", std::fmin(1.0, Was + DeadIronBench::Tyres::Wear(std::fabs(w.Omega) * R * dt, std::fabs(w.Slip) * dt)));
+			}
 		}
+		const double Tread = !Off && *Slot ? t.FaultIn(Slot, "tread") : 0.0;
 		c.On = false;
 		c.Tyre = nullptr;
 		w.Steer = m.Front ? (i == 0 ? SteerL : SteerR) : 0;
@@ -622,8 +630,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// (A road wheel whose track is off stands on the ground itself: no spread at all.)
 		const double Spread = Tracked ? (TrackOff[i & 1] ? 1.0 : TR.Spread) : (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (m.Front ? 1.0 : TY.RearSpread);
 		const double OnRim = 1 - TY.FlatGripLoss * Clamp((TY.Rim - w.Pressure) / TY.Rim, 0, 1);
-		const double Hard = TY.HardGrip != 1 && Ground.Surface(c.Point.x, c.Point.z) == SurfaceHard ? TY.HardGrip : 1.0;
-		c.Mu = Off ? RG.DrumGrip : std::fmax(0.05, TY.Mu * Hard - (M.MuLoss * TY.SoftLoss * c.Soft) / Spread) * OnRim;
+		const double Hard = (Ground.Surface(c.Point.x, c.Point.z) == SurfaceHard ? TY.HardGrip * DeadIronBench::Tyres::HardGrip(Tread) : 1.0);
+		c.Mu = Off ? RG.DrumGrip : std::fmax(0.05, TY.Mu * Hard - (M.MuLoss * TY.SoftLoss * DeadIronBench::Tyres::SoftLossMul(Tread) * c.Soft) / Spread) * OnRim;
 		c.SlipPeak = Lerp(TY.SlipPeak, M.SlipPeakSoft, c.Soft);
 		c.AnglePeak = Lerp(TY.AnglePeak, M.AnglePeakSoft, c.Soft);
 		// A hole spun out of grass: how far she is down in it, below the rut ahead and below what the

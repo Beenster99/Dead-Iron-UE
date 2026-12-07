@@ -16,6 +16,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 - **Metal flake paint sparkles**: a deep colour with bright flakes in it, not a flat pastel.
 - **Jacks are rated by weight**: your hand jack lifts 4 tonnes; the **Heavy lift trolley jack** upgrade takes 20 ([[tools]], [[upgrades]]).
 - **The bench press is gone**, and panel beating with the hammer alone is slower: the **Panel beating kit** makes it three times as quick ([[dent-and-bend-repair]]).
+- **Tyres wear**: tread goes with the miles and faster with wheelspin, and a worn tyre grips less, worst in mud. The foot pump's gauge shows a tyre's tread. The **Truck tyre changer** upgrade puts a new tyre on a wheel off a truck (£60 a tyre), and tyre upgrades are fitted only with one in the shed ([[upgrades]]).
 
 ## 0.11.0
 
