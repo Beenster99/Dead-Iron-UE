@@ -107,8 +107,8 @@ showed it z-fighting across its whole square.
 
 ### Two layers, one texture
 
-- **The change texture**: a 1024 x 1024 `RGBA16F` texture (8 MB; G the gap mask, B and A the mud look, below) of `HeightAt`'s change (berm less
-  depth, metres) on the dig grid, covering 128 m round the local player's view. It never shifts: a
+- **The change texture**: a 2048 x 2048 `RGBA16F` texture (32 MB; G the gap mask, B and A the mud look, below) of `HeightAt`'s change (berm less
+  depth, metres) on the dig grid, covering 256 m round the local player's view. It never shifts: a
   point on the ground always uses the same texel (its grid index wrapped), as Dead Iron's `RutMap`.
   Rows and columns that come into the window are filled from the map (`FDigMap::SampleChange`, tile by
   tile); wherever `Touched` says the map changed, a small region is refilled; `bWiped` refills it all.
@@ -192,7 +192,7 @@ Dead Iron's rut shading, ported. For each point of the rut picture the CPU works
 `MF_GroundRuts` (made by `Tools/ue_build_ground.py`) lays them over any ground's colour and roughness:
 torn turf toward earth, darker by up to 60 %, wet mud glossier, standing water dark and mirror smooth,
 and the wet tyre tracks (`WetTex`, `Docs/Wet.md`).
-Its picture fades out between 0.42 and 0.48 of its 128 m span from its middle (`MPC_Ground.RutWindow`).
+Its picture fades out between 0.42 and 0.48 of its 256 m span from its middle (`MPC_Ground.RutWindow`).
 
 - **The base ground** (the map's terrain material) puts its own BaseColor and Roughness through
   `MF_GroundRuts` with a texture parameter `RutTex` and Painted 1 (the flat ground's rut walls are
@@ -220,6 +220,32 @@ i.e. whether the terrain's material really drops out of the patch's way. Picture
 own (the window shows the same camera): 0.4.0's read-back of the borderless packaged window came out
 plain black, and every check compared black with black. A nearly black picture now fails
 `ground:capture` at once.
+
+### Worked ground and tread marks (7 Dec 2026)
+
+The person's ask: more tread marks, and ground that trucks chew up, so working one area hard (worse in
+long rain) makes it harder to drive and trucks bog down.
+
+- **Worked ground** (`FDigMap::Work`, `Worked`, `Settle`; `FDigConfig::bWork`, on in the game, off for
+  Dead Iron's golden tests): how churned the ground is, 0..1, on 1 m cells kept inside the dig tiles.
+  Each wheel marking the ground adds to it by how far it rolls at full bearing (`dig.workPerM`) and how
+  fast it spins (`dig.workSpin`), times (softness / `workWet`) squared, so wet ground works up fast and
+  firm ground hardly at all. The truck sim softens the ground by it: `soft += (1 - soft) x workSoften x
+  worked x min(1, soft / workWet)`. Past the dig's churn threshold the ruts stop firming up and only
+  stir, so a lane driven over and over gets softer, deeper and slower each time (vehicle_test: on lane
+  A's soft section the 12th trip gets 14 m, against 24 m on ground never worked).
+- **Shared like the ruts**: `Work` ops (a cell's new level, sent only when it changes) and `Settle` ops
+  (every cell down by n steps) in the same ordered stream; a joiner's snapshot carries each tile's work
+  cells (wire version 2).
+- **Drying**: the host settles worked ground over about 8 game hours of dry weather
+  (`UGroundMemorySubsystem::SettleWorkedGround`), faster by day, not at all in rain. Not saved in save
+  games (nor are the ruts).
+- **Look**: worked ruts shade as wetter, darker mud (`RutPatch`, softness raised as above). **Tread marks**:
+  every tyre in contact writes the way it rolled into the wet tracks' grid (`FWetTracks::Head`, WetTex B
+  and A, now RGBA16F); `MF_GroundRuts` draws staggered 9 cm tread blocks across the pressed ruts in that
+  direction (snapped to 10 degrees so a track's cells line up). Where a block is under ~3 pixels across they fade
+  to a plain darker track (no shimmer). Range (person, 7 Dec): the rut picture is 2048 texels (256 m, ruts drawn
+  to ~110-120 m) and the wet tracks' grid 1024 cells (256 m), about 40 MB more video memory, no extra drawing.
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 

@@ -2,7 +2,7 @@
 // (Docs/Ground.md, "Drawing the ruts"). One per machine that draws (not a dedicated server), spawned by
 // UGroundMemorySubsystem, following the local view. Never replicated: every machine draws its own map.
 //
-//   - ChangeTex (RGBA16F, 1024 square, 12.5 cm texels: 128 m; THE RUT PICTURE): R the dig map's change of
+//   - ChangeTex (RGBA16F, 2048 square, 12.5 cm texels: 256 m; THE RUT PICTURE): R the dig map's change of
 //     height, berm less depth (m); G 1 + how well the ground holds water where the base ground is drawn
 //     (IGroundSurvey::Drawn; the patch clips where 0); B the rut's shade (Sim/Ground/RutShade.h) and A
 //     the hollow, the deepest press within two texels (m), which puddles fill (Sim/Wet/Puddle.h), read by
@@ -44,7 +44,7 @@ public:
 	/** The change is faded to nothing over this far in from the rim (m), so the rim is the survey's own line. */
 	static constexpr double FadeM = 3.0;
 	/** Texels a side of the two textures. */
-	static constexpr int32 TexSize = 1024;
+	static constexpr int32 TexSize = 2048; // 256 m: ruts drawn out to about 110-120 m (7 Dec 2026, was 1024)
 
 	/** What the patch is drawn with (null when M_GroundPatch is missing and the patch is never shown): the
 	 *  pit test (Shed/DIPitTest.h) checks it can leave holes, as it must over the shed's pit. */

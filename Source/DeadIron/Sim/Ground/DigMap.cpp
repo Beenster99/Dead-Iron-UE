@@ -25,7 +25,10 @@ inline int FloorDiv(int A, int B)
 
 } // namespace
 
-FDigMap::FDigMap(const FDigConfig& InConfig) : Cfg(InConfig) {}
+FDigMap::FDigMap(const FDigConfig& InConfig) : Cfg(InConfig)
+{
+	WorkN = std::max(1, JsRound(N * Cfg.Cell / Cfg.WorkCell));
+}
 
 int64_t FDigMap::KeyOf(int TileI, int TileJ) { return (TileI + KeyBias) * 65536 + (TileJ + KeyBias); }
 
@@ -237,6 +240,8 @@ bool FDigMap::ApplyOp(const FDigOp& Op)
 	case FDigOp::EKind::Dig: return ApplySpade(Op.Xc, Op.Zc, Op.Code, false);
 	case FDigOp::EKind::Fill: return ApplySpade(Op.Xc, Op.Zc, Op.Code, true);
 	case FDigOp::EKind::Level: return ApplyLevel(Op.Xc, Op.Zc, Op.Code);
+	case FDigOp::EKind::Work: return ApplyWork(Op.Xc, Op.Zc, Op.Code);
+	case FDigOp::EKind::Settle: return ApplySettle(Op.Code);
 	case FDigOp::EKind::Forget:
 	{
 		const bool bHad = Tiles.count(Op.Key) != 0;
@@ -435,5 +440,130 @@ void FDigMap::LoadTile(int64_t Key, const uint8_t* Data8192)
 	LastKey = INT64_MIN;
 	LastTile = nullptr;
 	bWiped = true;
+}
+
+// ---- Worked ground (not Dead Iron's) ---------------------------------------------------------------
+// Work cells are WorkCell m squares, WorkN x WorkN to a dig tile, kept in the tile (so a tile that
+// weathers away takes its work with it). The level (0..255) is what every machine shares; the host keeps
+// a finer count behind it so small amounts add up, and sends a cell only when its level changes.
+
+FDigMap::FTile* FDigMap::WorkTile(int Wi, int Wj, int& K, bool bMake)
+{
+	const int Ti = FloorDiv(Wi, WorkN), Tj = FloorDiv(Wj, WorkN);
+	FTile* T = bMake ? &Make(Ti, Tj) : Find(Ti, Tj);
+	if (!T) return nullptr;
+	if (T->Work.empty())
+	{
+		T->Work.assign(size_t(WorkN) * WorkN, 0);
+		T->WorkHost.assign(size_t(WorkN) * WorkN, 0.0f);
+	}
+	K = (Wj - Tj * WorkN) * WorkN + (Wi - Ti * WorkN);
+	return T;
+}
+
+int FDigMap::WorkLevel(int Wi, int Wj) const
+{
+	const FTile* T = Find(FloorDiv(Wi, WorkN), FloorDiv(Wj, WorkN));
+	if (!T || T->Work.empty()) return 0;
+	return T->Work[size_t((Wj - FloorDiv(Wj, WorkN) * WorkN) * WorkN + (Wi - FloorDiv(Wi, WorkN) * WorkN))];
+}
+
+double FDigMap::Worked(double X, double Z) const
+{
+	if (!Cfg.bWork || Tiles.empty()) return 0;
+	// Blended between the cells' middles.
+	const double Fx = X / Cfg.WorkCell - 0.5, Fz = Z / Cfg.WorkCell - 0.5;
+	const int I = static_cast<int>(std::floor(Fx)), J = static_cast<int>(std::floor(Fz));
+	const double U = Fx - I, V = Fz - J;
+	const double A = WorkLevel(I, J), B = WorkLevel(I + 1, J), C = WorkLevel(I, J + 1), D = WorkLevel(I + 1, J + 1);
+	return ((A * (1 - U) + B * U) * (1 - V) + (C * (1 - U) + D * U) * V) / 255.0;
+}
+
+void FDigMap::Work(double X, double Z, double Amount)
+{
+	if (!Cfg.bWork || !(Amount > 0)) return;
+	const int Wi = static_cast<int>(std::floor(X / Cfg.WorkCell)), Wj = static_cast<int>(std::floor(Z / Cfg.WorkCell));
+	int K = 0;
+	FTile* T = WorkTile(Wi, Wj, K, true);
+	float& Host = T->WorkHost[size_t(K)];
+	Host = static_cast<float>(std::min(1.0, Host + Amount));
+	const int Level = std::min(255, static_cast<int>(Host * 255.0f));
+	if (Level == T->Work[size_t(K)]) return;
+	T->Work[size_t(K)] = static_cast<uint8_t>(Level);
+	FDigOp Op;
+	Op.Kind = FDigOp::EKind::Work;
+	Op.Xc = JsRound((Wi + 0.5) * Cfg.WorkCell * 100);
+	Op.Zc = JsRound((Wj + 0.5) * Cfg.WorkCell * 100);
+	Op.Code = static_cast<uint16_t>(Level);
+	Emit(Op);
+	TouchWork(Op.Xc, Op.Zc);
+	Weather();
+}
+
+void FDigMap::TouchWork(int32_t Xc, int32_t Zc)
+{
+	// (The drawing shades worked ground a little darker: its look round the cell is read again.)
+	const double X = Xc / 100.0, Z = Zc / 100.0, O = Cfg.WorkCell * 0.5;
+	const double Pts[10] = {X, Z, X - O, Z - O, X + O, Z - O, X - O, Z + O, X + O, Z + O};
+	Touched.insert(Touched.end(), Pts, Pts + 10);
+}
+
+bool FDigMap::ApplyWork(int32_t Xc, int32_t Zc, int Level)
+{
+	const int Wi = static_cast<int>(std::floor(Xc / (Cfg.WorkCell * 100))), Wj = static_cast<int>(std::floor(Zc / (Cfg.WorkCell * 100)));
+	int K = 0;
+	FTile* T = WorkTile(Wi, Wj, K, true);
+	const uint8_t L = static_cast<uint8_t>(std::clamp(Level, 0, 255));
+	T->WorkHost[size_t(K)] = L / 255.0f;
+	if (T->Work[size_t(K)] == L) return false;
+	T->Work[size_t(K)] = L;
+	TouchWork(Xc, Zc);
+	return true;
+}
+
+void FDigMap::Settle(int Steps)
+{
+	if (!Cfg.bWork || Steps <= 0) return;
+	Steps = std::min(Steps, 255);
+	if (!ApplySettle(Steps)) return;
+	FDigOp Op;
+	Op.Kind = FDigOp::EKind::Settle;
+	Op.Code = static_cast<uint16_t>(Steps);
+	Emit(Op);
+}
+
+bool FDigMap::ApplySettle(int Steps)
+{
+	bool bAny = false;
+	for (auto& KV : Tiles)
+	{
+		FTile& T = *KV.second;
+		for (size_t K = 0; K < T.Work.size(); ++K)
+		{
+			if (!T.Work[K]) continue;
+			bAny = true;
+			T.Work[K] = static_cast<uint8_t>(std::max(0, T.Work[K] - Steps));
+			// (The host's finer count drops with it: the same level on every machine.)
+			T.WorkHost[K] = T.Work[K] / 255.0f;
+		}
+	}
+	return bAny;
+}
+
+const uint8_t* FDigMap::WorkData(int64_t Key) const
+{
+	const auto It = Tiles.find(Key);
+	return It == Tiles.end() || It->second->Work.empty() ? nullptr : It->second->Work.data();
+}
+
+void FDigMap::LoadWork(int64_t Key, const uint8_t* Data)
+{
+	auto& Slot = Tiles[Key];
+	if (!Slot) Slot = std::make_unique<FTile>();
+	Slot->Work.assign(Data, Data + size_t(WorkN) * WorkN);
+	Slot->WorkHost.resize(Slot->Work.size());
+	for (size_t K = 0; K < Slot->Work.size(); ++K) Slot->WorkHost[K] = Slot->Work[K] / 255.0f;
+	LastKey = INT64_MIN;
+	LastTile = nullptr;
 }
 } // namespace DeadIronSim

@@ -72,6 +72,11 @@ public:
 	// (Vehicle upgrades, V5) A dozer blade's pass: the ground within Radius m of (x, z) back to the survey's
 	// (ruts filled, berms cut). Whether anything changed; a ground that remembers nothing does nothing.
 	virtual bool Level(double X, double Z, double Radius) { (void)X, (void)Z, (void)Radius; return false; }
+	// (Worked ground, Docs/Ground.md) How churned the ground at (x, z) is by wheels going over it, 0..1.
+	// The sim softens the ground by it. A ground that remembers nothing is never worked.
+	virtual double Worked(double X, double Z) const { (void)X, (void)Z; return 0; }
+	// A wheel working the ground at (x, z) by `Amount` (added to Worked, which stops at 1).
+	virtual void Work(double X, double Z, double Amount) { (void)X, (void)Z, (void)Amount; }
 };
 
 class IBoards

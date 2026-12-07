@@ -457,6 +457,64 @@ void Shade()
 	SIMTEST_CHECK(F.Softness(3, 4) == 0, "a survey with no softness is firm");
 }
 
+void WorkedGround()
+{
+	SIMTEST_SECTION("Worked ground: churned by wheels, shared, settles");
+	{
+		FDigMap Off;
+		Off.Press(1, 1, 0.05);
+		const size_t Ops = Off.Outbox.size();
+		Off.Work(1, 1, 0.5);
+		SIMTEST_CHECK(Off.Worked(1, 1) == 0 && Off.Outbox.size() == Ops, "off (Dead Iron's own map): no work kept, nothing sent");
+	}
+	FDigConfig C;
+	C.bWork = true;
+	FDigMap Host(C), Copy(C);
+	FDigReceiver Rx(Copy);
+	SIMTEST_CHECK(Rx.OnSnapshot(DigWire::EncodeSnapshot(Host)[0]), "an empty map loads");
+	// Wheels pass over (10.5, 4.5) again and again: little by little.
+	for (int K = 0; K < 400; ++K) Host.Work(10.5, 4.5, 0.001);
+	SIMTEST_NEAR(Host.Worked(10.5, 4.5), 0.4, 0.01, "small amounts add up (400 x 0.001)");
+	SIMTEST_CHECK(Host.Worked(14.5, 4.5) == 0, "ground nobody worked is not");
+	SIMTEST_CHECK(Host.Worked(11.0, 4.5) > 0 && Host.Worked(11.0, 4.5) < Host.Worked(10.5, 4.5), "blended toward the next cell");
+	const size_t Ops = Host.Outbox.size();
+	SIMTEST_CHECK(Ops > 50 && Ops <= 103, "sent only when the shared level changes");
+	for (int K = 0; K < 2000; ++K) Host.Work(10.5, 4.5, 0.01);
+	SIMTEST_NEAR(Host.Worked(10.5, 4.5), 1, 1e-12, "it stops at 1");
+	SIMTEST_CHECK(Rx.OnDelta(DigWire::TakeDelta(Host)), "the deltas replay");
+	SIMTEST_NEAR(Copy.Worked(10.5, 4.5), Host.Worked(10.5, 4.5), 1e-12, "a client's copy is the host's");
+	SIMTEST_NEAR(Copy.Worked(11.2, 4.1), Host.Worked(11.2, 4.1), 1e-12, "blended alike");
+	// A joiner gets it in the snapshot.
+	Host.Press(-3.2, 7.7, 0.08);
+	Host.Work(-3.2, 7.7, 0.3);
+	FDigMap Joiner(C);
+	FDigReceiver Jx(Joiner);
+	bool bOk = true;
+	for (const auto& Chunk : DigWire::EncodeSnapshot(Host)) bOk = Jx.OnSnapshot(Chunk) && bOk;
+	SIMTEST_CHECK(bOk && Jx.Ready(), "the snapshot loads");
+	SIMTEST_NEAR(Joiner.Worked(10.5, 4.5), 1, 1e-12, "a joiner gets the worked ground");
+	SIMTEST_NEAR(Joiner.Worked(-3.2, 7.7), Host.Worked(-3.2, 7.7), 1e-12, "everywhere");
+	SIMTEST_CHECK(Joiner.DepthAt(-3.2, 7.7) == Host.DepthAt(-3.2, 7.7), "and the ruts as before");
+	// Dry weather: it settles, on every machine alike.
+	Host.Settle(100);
+	SIMTEST_NEAR(Host.Worked(10.5, 4.5), 155 / 255.0, 1e-12, "it settles");
+	SIMTEST_CHECK(Rx.OnDelta(DigWire::TakeDelta(Host)), "the settling replays");
+	SIMTEST_NEAR(Copy.Worked(10.5, 4.5), Host.Worked(10.5, 4.5), 1e-12, "settled alike");
+	Host.Work(10.5, 4.5, 0.5 / 255);
+	SIMTEST_NEAR(Host.Worked(10.5, 4.5), 155 / 255.0, 1e-12, "after settling, the host's count starts from the shared level");
+	Host.Settle(255);
+	SIMTEST_CHECK(Host.Worked(10.5, 4.5) == 0, "and firms up entirely");
+	const size_t Before = Host.Outbox.size();
+	Host.Settle(10);
+	SIMTEST_CHECK(Host.Outbox.size() == Before, "nothing worked: nothing sent");
+	// A malformed op kind is refused.
+	std::vector<uint8_t> Bad = {'D', DigWire::Version, 0, 0, 1, 7, 0, 0, 0};
+	FDigMap Other(C);
+	FDigReceiver Ox(Other);
+	Ox.OnSnapshot(DigWire::EncodeSnapshot(Other)[0]);
+	SIMTEST_CHECK(!Ox.OnDelta(Bad), "an unknown op is refused");
+}
+
 int main()
 {
 	GoldenAgainstDeadIron();
@@ -469,6 +527,7 @@ int main()
 	Survey();
 	Window();
 	Shade();
+	WorkedGround();
 	Speed();
 	return SimTest::Finish("ground_test");
 }

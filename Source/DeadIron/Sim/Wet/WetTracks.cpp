@@ -27,6 +27,7 @@ FWetTracks::FWetTracks(const FWetTracksConfig& C) : Cfg(C)
 {
 	Amount.assign(size_t(Cfg.Size) * Cfg.Size, 0.0f);
 	Laid.assign(size_t(Cfg.Size) * Cfg.Size, 0.0f);
+	Heading.assign(2 * size_t(Cfg.Size) * Cfg.Size, 0.0f);
 }
 
 void FWetTracks::Dirty(int Tx, int Ty)
@@ -49,10 +50,11 @@ void FWetTracks::Wipe(int I0, int J0, int I1, int J1)
 		for (int I = I0; I < I1; ++I)
 		{
 			const int Tx = Tex(I), Ty = Tex(J);
-			float& A = Amount[size_t(Ty) * Cfg.Size + Tx];
-			if (A != 0.0f)
+			const size_t K = size_t(Ty) * Cfg.Size + Tx;
+			if (Amount[K] != 0.0f || Heading[2 * K] != 0.0f || Heading[2 * K + 1] != 0.0f)
 			{
-				A = 0.0f;
+				Amount[K] = 0.0f;
+				Heading[2 * K] = Heading[2 * K + 1] = 0.0f;
 				Dirty(Tx, Ty);
 			}
 		}
@@ -78,6 +80,7 @@ void FWetTracks::Follow(double X, double Z)
 	if (std::abs(Ni - Oi) >= N || std::abs(Nj - Oj) >= N)
 	{
 		std::fill(Amount.begin(), Amount.end(), 0.0f);
+		std::fill(Heading.begin(), Heading.end(), 0.0f);
 		Dx0 = 0, Dy0 = 0, Dx1 = N - 1, Dy1 = N - 1;
 	}
 	else
@@ -146,6 +149,16 @@ void FWetTracks::Roll(FTyreWet& T, double X, double Z, double Width, double Wate
 		return;
 	}
 	if (Dist < 0.5 * Cfg.Cell) return;
+	{
+		// Tread marks (Docs/Ground.md): wet or dry, the way this tyre rolled over each cell it crossed.
+		const int Steps = std::max(1, int(std::ceil(Dist / (0.5 * Cfg.Cell))));
+		const double Half = std::max(0.5 * Cfg.Cell, 0.5 * Width);
+		for (int S = 1; S <= Steps; ++S)
+		{
+			const double F = double(S) / Steps;
+			Head(T.X + Dx * F, T.Z + Dz * F, Half, Dx / Dist, Dz / Dist);
+		}
+	}
 	if (T.Wet > 0.0)
 	{
 		const int Steps = std::max(1, int(std::ceil(Dist / (0.5 * Cfg.Cell))));
@@ -161,6 +174,24 @@ void FWetTracks::Roll(FTyreWet& T, double X, double Z, double Width, double Wate
 	}
 	T.X = X;
 	T.Z = Z;
+}
+
+void FWetTracks::Head(double X, double Z, double Half, double Hx, double Hz)
+{
+	const int I0 = int(std::floor((X - Half) / Cfg.Cell)), I1 = int(std::floor((X + Half) / Cfg.Cell));
+	const int J0 = int(std::floor((Z - Half) / Cfg.Cell)), J1 = int(std::floor((Z + Half) / Cfg.Cell));
+	for (int J = J0; J <= J1; ++J)
+		for (int I = I0; I <= I1; ++I)
+		{
+			if (!Inside(I, J)) continue;
+			const int Tx = Tex(I), Ty = Tex(J);
+			const size_t K = size_t(Ty) * Cfg.Size + Tx;
+			// (Kept to a few bits' change, so a truck crawling along doesn't re-upload its cells every frame.)
+			if (std::fabs(Heading[2 * K] - Hx) < 0.02 && std::fabs(Heading[2 * K + 1] - Hz) < 0.02) continue;
+			Heading[2 * K] = float(Hx);
+			Heading[2 * K + 1] = float(Hz);
+			Dirty(Tx, Ty);
+		}
 }
 
 bool FWetTracks::TakeDirty(int& X0, int& Y0, int& X1, int& Y1)

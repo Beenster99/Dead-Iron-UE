@@ -53,7 +53,9 @@ struct FDigOp
 		Dig = 1,   // a spadeful out at (Xc, Zc); `Code` its depth in steps
 		Fill = 2,  // a spadeful in at (Xc, Zc); `Code` its depth in steps
 		Forget = 3, // tile `Key` went back to surveyed ground
-		Level = 4   // a dozer blade's pass at (Xc, Zc): ruts filled and berms cut to the surveyed ground within `Code` cm
+		Level = 4,  // a dozer blade's pass at (Xc, Zc): ruts filled and berms cut to the surveyed ground within `Code` cm
+		Work = 5,   // worked ground: the work cell holding (Xc, Zc) cm is now `Code` (0..255) churned
+		Settle = 6  // worked ground: every work cell settles by `Code` steps (dry weather)
 	};
 	EKind Kind = EKind::Press;
 	int32_t Xc = 0;
@@ -120,6 +122,21 @@ public:
 	 */
 	bool Level(double X, double Z, double Radius) override;
 
+	// ---- Worked ground (Config().bWork; Docs/Ground.md) -----------------------------------------
+
+	/** How churned the ground at (x, z) is, 0..1, blended between work cells. 0 everywhere while bWork is off. */
+	double Worked(double X, double Z) const override;
+	/** A wheel works the ground at (x, z) by `Amount` (host). Recorded in `Outbox` when its cell's level (0..255) changes. */
+	void Work(double X, double Z, double Amount) override;
+	/** Dry weather: every work cell settles by `Steps` (of 255). Recorded in `Outbox` if anything was worked. */
+	void Settle(int Steps);
+	/** A tile's work cells (WorkSide x WorkSide, 0..255), or null if there is no tile. */
+	const uint8_t* WorkData(int64_t Key) const;
+	/** Puts a tile's work cells in (a joining player's copy), making the tile if need be. */
+	void LoadWork(int64_t Key, const uint8_t* Data);
+	/** Work cells along a tile's side (8 m tile / WorkCell). */
+	int WorkSide() const { return WorkN; }
+
 	// ---- Replaying (client) --------------------------------------------------------------------
 
 	/** Replays one op from the host's `Outbox`. Returns whether the map changed. */
@@ -166,6 +183,9 @@ private:
 	{
 		std::array<uint8_t, 2 * DigTilePoints> Data{}; // depths, then berms
 		uint64_t LastPressed = 0;
+		// Worked ground: the level every machine shares, and the host's own finer count behind it.
+		std::vector<uint8_t> Work;
+		std::vector<float> WorkHost;
 	};
 
 	FTile* Find(int TileI, int TileJ) const;
@@ -174,6 +194,11 @@ private:
 	bool ApplyPress(int32_t Xc, int32_t Zc, int Units);
 	bool ApplySpade(int32_t Xc, int32_t Zc, int Units, bool bFill);
 	bool ApplyLevel(int32_t Xc, int32_t Zc, int RadiusCm);
+	bool ApplyWork(int32_t Xc, int32_t Zc, int Level);
+	bool ApplySettle(int Steps);
+	void TouchWork(int32_t Xc, int32_t Zc);
+	int WorkLevel(int Wi, int Wj) const;
+	FTile* WorkTile(int Wi, int Wj, int& K, bool bMake);
 	void Weather();
 	void Emit(const FDigOp& Op);
 
@@ -182,5 +207,6 @@ private:
 	mutable int64_t LastKey = INT64_MIN;
 	mutable FTile* LastTile = nullptr;
 	uint64_t Presses = 0;
+	int WorkN = 8;
 };
 } // namespace DeadIronSim
