@@ -65,6 +65,7 @@ private:
 	TWeakObjectPtr<class ADIKitItem> TestCan;
 	TWeakObjectPtr<AActor> Generator;
 	FVector From = FVector::ZeroVector;
+	FTransform AtBed;   // step 32: where they stood at her bed, to walk back to with the generator
 	int32 SocketIx = -1;
 	int32 Sub = 0;   // (a step's own stage, back to 0 at each new step)
 	float FloorZ = 0.f;

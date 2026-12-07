@@ -1,5 +1,7 @@
-// torque-shed-ue's ATorqueWeatherFx (Source/TorqueShedProto/Weather/TorqueWeatherFx.cpp at 456b80e), moved
-// to Dead Iron UE: the weather from ADIWeather, the material from Tools/ue_build_weather.py, no tyre spray.
+// The rain and snow round the camera (DIWeatherFx.h). Rebuilt for the rain and snow plan (7 Dec 2026):
+// the falling drops on the graphics card with a cover picture, in place of torque-shed-ue's 2,000
+// CPU-moved streaks and the one look upward from the eye. Splashes are still torque-shed-ue's
+// (ATorqueWeatherFx at 456b80e), now landing on what the rain falls on, with drips and spray added.
 #include "Weather/DIWeatherFx.h"
 
 #include "DeadIron.h"
@@ -9,35 +11,54 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
+#include "ProceduralMeshComponent.h"
 #include "RHI.h"
 
 namespace DIWeatherFxImpl
 {
 constexpr int32 DataFloats = 6;          // per sprite (M_DIRainSprite): colour (3), alpha, softness, seed
-constexpr double BoxHalf = 1300.0;       // the rain's box round the camera: 26 m across
-constexpr double BoxBelow = 400.0, BoxAbove = 1000.0;
-constexpr int32 MaxBits = 1500;          // splash droplets in the air at once
+constexpr int32 MaxBits = 2500;          // splash droplets, drips and spray in the air at once
+constexpr int32 CoverCells = 128;        // the cover picture: 128 cells of 50 cm, 64 m across
+constexpr double CoverCell = 50.0;
+constexpr int32 TraceBudget = 384;       // cover traces started a frame (off the game thread)
+constexpr int32 TracesInFlight = 1200;
+constexpr int32 NearRefresh = 24;        // cells either side looked at again and again (12 m: trucks move)
+constexpr double TraceUp = 3000.0, TraceDown = 3000.0;
 const FLinearColor Rain(0.52f, 0.56f, 0.62f);
+const FLinearColor SnowTint(0.88f, 0.9f, 0.94f);
 const FTransform Hidden(FQuat::Identity, FVector(0.0, 0.0, -100000.0), FVector(1e-4));
+float Quality = 1.0f;
 
-int32 DropPool()
+int32 NearPool()
 {
-	int32 N = 2000;
+	int32 N = 16000;
 	FParse::Value(FCommandLine::Get(), TEXT("DIRainDrops="), N);
-	return FMath::Clamp(N, 0, 8000);
+	return FMath::Clamp(N, 0, 40000);
+}
+
+// Wraps travel so far into [0, Span) without a jump for any drop (the shader's fall speeds are in sixteenths).
+double WrapTo(double V, double Span)
+{
+	return Span > 1.0 ? FMath::Fmod(FMath::Fmod(V, Span) + Span, Span) : 0.0;
 }
 } // namespace DIWeatherFxImpl
 
 namespace DWX = DIWeatherFxImpl;
 
+void ADIWeatherFx::SetQuality(float Share) { DWX::Quality = FMath::Clamp(Share, 0.25f, 1.0f); }
+float ADIWeatherFx::GetQuality() { return DWX::Quality; }
+
 ADIWeatherFx::ADIWeatherFx()
+	: Grid(DWX::CoverCells, DWX::CoverCell)
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PostUpdateWork;   // after the camera has moved
@@ -51,27 +72,127 @@ void ADIWeatherFx::BeginPlay()
 	Make();
 }
 
+static UMaterialInterface* LoadWeatherMaterial(UWorld* World, const TCHAR* Name)
+{
+	const FString Package = FString::Printf(TEXT("/Game/Weather/%s"), Name);
+	if (!FPackageName::DoesPackageExist(Package)) return nullptr;
+	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("%s.%s"), *Package, Name));
+	if (Mat && World)
+		if (UMaterial* Base = Mat->GetMaterial(); Base && Base->IsCompilingOrHadCompileError(GShaderPlatformForFeatureLevel[World->GetFeatureLevel()]))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: %s didn't compile"), Name);
+			return nullptr;
+		}
+	return Mat;
+}
+
+bool ADIWeatherFx::MakeLayer(FLayer& L, const TCHAR* Name, int32 Count, double Half, double Below, double Above, UMaterialInterface* Mat)
+{
+	L.Count = Count;
+	L.Half = Half;
+	L.Below = Below;
+	L.Above = Above;
+	if (Count <= 0 || !Mat) return false;
+	UProceduralMeshComponent* C = NewObject<UProceduralMeshComponent>(this, Name);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetGenerateOverlapEvents(false);
+	C->SetCastShadow(false);
+	C->SetCanEverAffectNavigation(false);
+	C->bAffectDistanceFieldLighting = false;
+	C->bAffectDynamicIndirectLighting = false;
+	C->bVisibleInRayTracing = false;
+	C->bVisibleInReflectionCaptures = false;
+	C->bVisibleInRealTimeSkyCaptures = false;
+	C->bReceivesDecals = false;
+	C->bUseAsyncCooking = true;
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetUsingAbsoluteScale(true);
+	C->SetupAttachment(GetRootComponent());
+	C->RegisterComponent();
+	// One quad a drop: its four corners at the drop's own place in the box (so the bounds are the box's),
+	// corners in UV0, its random place across in UV1, its height, brightness, fall speed and its place in
+	// the count in the colour. The material does the rest.
+	TArray<FVector> V;
+	TArray<int32> Tri;
+	TArray<FVector> Nrm;
+	TArray<FVector2D> Uv0, Uv1;
+	TArray<FLinearColor> Col;
+	V.Reserve(Count * 4);
+	Tri.Reserve(Count * 6);
+	Nrm.Reserve(Count * 4);
+	Uv0.Reserve(Count * 4);
+	Uv1.Reserve(Count * 4);
+	Col.Reserve(Count * 4);
+	FRandomStream R(Count * 7 + (int32)Half);
+	static const FVector2D Corner[4] = {FVector2D(0, 0), FVector2D(1, 0), FVector2D(1, 1), FVector2D(0, 1)};
+	for (int32 I = 0; I < Count; ++I)
+	{
+		const FVector2D Across(R.FRand(), R.FRand());
+		// (The count is taken in a shuffled order so a thinner rain thins evenly: the colour's alpha.)
+		const FLinearColor C4(R.FRand(), R.FRand(), R.FRand(), (I + 0.5f) / Count);
+		const FVector At((Across.X - 0.5) * 2.0 * Half, (Across.Y - 0.5) * 2.0 * Half, C4.R * (Below + Above) - Below);
+		const int32 B = V.Num();
+		for (int32 K = 0; K < 4; ++K)
+		{
+			V.Add(At);
+			Nrm.Add(FVector::UpVector);
+			Uv0.Add(Corner[K]);
+			Uv1.Add(Across);
+			Col.Add(C4);
+		}
+		Tri.Append({B, B + 1, B + 2, B, B + 2, B + 3});
+	}
+	C->CreateMeshSection_LinearColor(0, V, Tri, Nrm, Uv0, Uv1, TArray<FVector2D>(), TArray<FVector2D>(), Col, TArray<FProcMeshTangent>(), false, false);
+	UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Mat, this);
+	C->SetMaterial(0, Mid);
+	// (Its drops are moved anywhere in the box round the camera by the material: never culled as a whole.)
+	C->SetBoundsScale(2.0f);
+	C->SetVisibility(false);
+	L.Mesh = C;
+	L.Mid = Mid;
+	Keep.Add(C);
+	Keep.Add(Mid);
+	return true;
+}
+
 void ADIWeatherFx::Make()
 {
 	bMade = true;
-	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
-	UMaterialInterface* Mat = FPackageName::DoesPackageExist(TEXT("/Game/Weather/M_DIRainSprite"))
-		? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Weather/M_DIRainSprite.M_DIRainSprite")) : nullptr;
-	if (Mat && GetWorld())
-		if (UMaterial* Base = Mat->GetMaterial(); Base && Base->IsCompilingOrHadCompileError(GShaderPlatformForFeatureLevel[GetWorld()->GetFeatureLevel()]))
-		{
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: M_DIRainSprite didn't compile: no rain drawn"));
-			Mat = nullptr;
-		}
-	if (!Plane || !Mat)
+	UWorld* World = GetWorld();
+	// The cover picture's texture: one float a cell, the height (cm) rain stops at.
+	CoverTex = UTexture2D::CreateTransient(DWX::CoverCells, DWX::CoverCells, PF_R32_FLOAT, TEXT("DIRainCover"));
+	if (CoverTex)
 	{
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: no %s: no rain drawn"), Plane ? TEXT("M_DIRainSprite (run Tools/ue_build_weather.py)") : TEXT("plane mesh"));
-		return;
+		CoverTex->SRGB = false;
+		CoverTex->Filter = TF_Nearest;
+		CoverTex->AddressX = TA_Wrap;
+		CoverTex->AddressY = TA_Wrap;
+		CoverTex->CompressionSettings = TC_HDR;
+		CoverTex->NeverStream = true;
+		CoverTex->UpdateResource();
 	}
-	auto MakeIsm = [this, Plane, Mat](const TCHAR* Name, int32 Count) {
-		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, Name);
+	UMaterialInterface* Field = LoadWeatherMaterial(World, TEXT("M_DIRainField"));
+	if (!Field)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: no M_DIRainField (run Tools/ue_build_weather.py): no rain or snow falling"));
+	}
+	const int32 NearN = DWX::NearPool();
+	const bool bNear = MakeLayer(NearLayer, TEXT("RainNear"), NearN, 1300.0, 400.0, 1000.0, Field);
+	const bool bFar = MakeLayer(FarLayer, TEXT("RainFar"), FMath::Max(NearN * 3 / 8, 0), 6000.0, 800.0, 2500.0, Field);
+	NearLayer.Nearest = 120.0;
+	NearLayer.Fade = FVector4(100.0, 250.0, 1000.0, 1300.0);
+	FarLayer.Nearest = 900.0;
+	FarLayer.Fade = FVector4(900.0, 1700.0, 4500.0, 6000.0);
+
+	// The splashes, drips and spray.
+	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
+	UMaterialInterface* Sprite = LoadWeatherMaterial(World, TEXT("M_DIRainSprite"));
+	if (Plane && Sprite)
+	{
+		UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this, TEXT("RainSplashes"));
 		C->SetStaticMesh(Plane);
-		C->SetMaterial(0, Mat);
+		C->SetMaterial(0, Sprite);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetGenerateOverlapEvents(false);
 		C->SetCastShadow(false);
@@ -89,49 +210,90 @@ void ADIWeatherFx::Make()
 		C->SetupAttachment(GetRootComponent());
 		C->RegisterComponent();
 		C->SetWorldTransform(FTransform::Identity);
-		// (Never culled as a whole: its instances move with the camera.)
 		C->SetBoundsScale(1000.0f);
+		PuffPool = DWX::MaxBits;
 		TArray<FTransform> All;
-		All.Init(DWX::Hidden, Count);
+		All.Init(DWX::Hidden, PuffPool);
 		C->AddInstances(All, false, true);
 		C->SetVisibility(false);
-		return C;
-	};
-	// The rain: each streak's look is fixed (a little fainter or brighter by its seed); only where it is changes.
-	const int32 Pool = DWX::DropPool();
-	Streaks = MakeIsm(TEXT("RainStreaks"), Pool);
-	Drops.SetNum(Pool);
-	TArray<float> Data;
-	Data.SetNumZeroed(DWX::DataFloats);
-	for (int32 I = 0; I < Pool; ++I)
-	{
-		FDrop& D = Drops[I];
-		D.Seed = FMath::FRand();
-		D.Fall = FMath::FRandRange(750.0f, 950.0f);
-		D.Pos = FVector(FMath::FRandRange(-DWX::BoxHalf, DWX::BoxHalf), FMath::FRandRange(-DWX::BoxHalf, DWX::BoxHalf),
-			FMath::FRandRange(-DWX::BoxBelow, DWX::BoxAbove));   // (round the camera once it's known)
-		Data[0] = DWX::Rain.R;
-		Data[1] = DWX::Rain.G;
-		Data[2] = DWX::Rain.B;
-		Data[3] = FMath::Lerp(0.30f, 0.55f, D.Seed);
-		Data[4] = 2.0f;   // (M_DIRainSprite: a thin tapered streak)
-		Data[5] = D.Seed;
-		Streaks->SetCustomData(I, Data, false);
+		Puffs = C;
 	}
-	Streaks->MarkRenderStateDirty();
-	PuffPool = DWX::MaxBits;
-	Puffs = MakeIsm(TEXT("RainSplashes"), PuffPool);
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] rain: %d streaks, %d splash droplets, drawn with %s"), Pool, PuffPool, *Mat->GetName());
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] rain: %d near drops, %d far (%s), %d splash droplets, cover picture %dx%d of %.0f cm"),
+		bNear ? NearLayer.Count : 0, bFar ? FarLayer.Count : 0, Field ? TEXT("M_DIRainField") : TEXT("none"), PuffPool,
+		DWX::CoverCells, DWX::CoverCells, DWX::CoverCell);
 }
 
-bool ADIWeatherFx::GroundBelow(const FVector& At, FVector& Hit) const
+// --- The cover picture ---------------------------------------------------------------------------------------
+
+void ADIWeatherFx::OnCoverTrace(const FTraceHandle& Handle, FTraceDatum& Datum, int32 Cx, int32 Cy, float EyeZ)
 {
-	FHitResult H;
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(DIRainSplash), false);
-	if (!GetWorld()->LineTraceSingleByChannel(H, At, At - FVector(0.0, 0.0, 3000.0), ECC_Visibility, Params)) return false;
-	Hit = H.ImpactPoint;
-	return true;
+	(void)Handle;
+	TracesOut = FMath::Max(0, TracesOut - 1);
+	// The first thing it meets coming down; nothing at all: far below (open).
+	float Z = EyeZ - (float)DWX::TraceDown;
+	for (const FHitResult& H : Datum.OutHits)
+		if (H.bBlockingHit)
+		{
+			Z = (float)H.ImpactPoint.Z;
+			break;
+		}
+	Grid.Set(Cx, Cy, Z);
 }
+
+void ADIWeatherFx::TickCover(float Dt)
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+	Grid.Centre(DeadIronSim::FCoverGrid::CellOf(Eye.X, DWX::CoverCell), DeadIronSim::FCoverGrid::CellOf(Eye.Y, DWX::CoverCell));
+	// Looked for only while anything falls or drips, or might soon (the first fill takes about half a second).
+	const bool bWanted = Look.Near > 0.0 || RoofWet > 0.01f || Look.Splash > 0.0;
+	if (bWanted && TracesOut < DWX::TracesInFlight)
+	{
+		std::vector<std::pair<int, int>> Cells;
+		Grid.Next(FMath::Min(DWX::TraceBudget, DWX::TracesInFlight - TracesOut), DWX::NearRefresh, Cells);
+		const APlayerController* PC = World->GetFirstPlayerController();
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DIRainCover), false);
+		if (PC && PC->GetPawn()) Params.AddIgnoredActor(PC->GetPawn());
+		Params.AddIgnoredActor(this);
+		for (const std::pair<int, int>& C : Cells)
+		{
+			const FVector At((C.first + 0.5) * DWX::CoverCell, (C.second + 0.5) * DWX::CoverCell, Eye.Z);
+			const FTraceDelegate Done = FTraceDelegate::CreateUObject(this, &ADIWeatherFx::OnCoverTrace, (int32)C.first, (int32)C.second, (float)Eye.Z);
+			World->AsyncLineTraceByChannel(EAsyncTraceType::Single, At + FVector(0.0, 0.0, DWX::TraceUp), At - FVector(0.0, 0.0, DWX::TraceDown),
+				ECC_Visibility, Params, FCollisionResponseParams::DefaultResponseParam, &Done);
+			++TracesOut;
+		}
+	}
+	// To the texture at most ten times a second, and only when it changed.
+	if ((SendIn -= Dt) <= 0.0 && Grid.Dirty())
+	{
+		SendIn = 0.1;
+		SendCover();
+	}
+}
+
+void ADIWeatherFx::SendCover()
+{
+	if (!CoverTex) return;
+	const int32 N = Grid.Cells();
+	float* Data = new float[N * N];
+	FMemory::Memcpy(Data, Grid.Texels().data(), sizeof(float) * N * N);
+	Grid.Taken();
+	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
+	CoverTex->UpdateTextureRegions(0, 1, Region, N * sizeof(float), sizeof(float), reinterpret_cast<uint8*>(Data),
+		[](uint8* Src, const FUpdateTextureRegion2D* Regions) {
+			delete[] reinterpret_cast<float*>(Src);
+			delete Regions;
+		});
+}
+
+bool ADIWeatherFx::OpenAt(const FVector& At) const
+{
+	const float Stop = Grid.StopZ(At.X, At.Y);
+	return Stop == DeadIronSim::FCoverGrid::Open || At.Z >= Stop - 5.0f;
+}
+
+// --- The frame ----------------------------------------------------------------------------------------------
 
 void ADIWeatherFx::Tick(float DeltaSeconds)
 {
@@ -139,7 +301,7 @@ void ADIWeatherFx::Tick(float DeltaSeconds)
 	UWorld* World = GetWorld();
 	const ADIWeather* Weather = Cast<ADIWeather>(GetOwner());
 	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
-	if (!Weather || !PC || !PC->PlayerCameraManager || !bMade || !Streaks || !Puffs) return;
+	if (!Weather || !PC || !PC->PlayerCameraManager || !bMade) return;
 	const float Dt = FMath::Min(DeltaSeconds, 0.1f);
 	// The camera, and how fast it's going (so the rain streaks past as you drive).
 	Eye = PC->PlayerCameraManager->GetCameraLocation();
@@ -148,14 +310,11 @@ void ADIWeatherFx::Tick(float DeltaSeconds)
 		const FVector V = (Eye - LastEye) / Dt;
 		EyeVel = V.SizeSquared() > FMath::Square(8000.0) ? EyeVel : FMath::Lerp(EyeVel, V, FMath::Min(Dt * 10.0f, 1.0f));   // (not across a teleport)
 	}
-	if (!bHaveEye)
-	{
-		for (FDrop& D : Drops) D.Pos += Eye;
-		bHaveEye = true;
-	}
+	bHaveEye = true;
 	LastEye = Eye;
 
-	// Under a roof (the shed, a bridge, a barn door): no rain where you are. Looked for a few times a second.
+	// Under a roof (the shed, a bridge, a cab): looked for a few times a second, straight up from the eye
+	// (the sky's exposure and the rain's sound read it). The rain itself goes by the cover picture.
 	if ((ShelterCheckIn -= Dt) <= 0.0)
 	{
 		ShelterCheckIn = 0.3;
@@ -166,114 +325,176 @@ void ADIWeatherFx::Tick(float DeltaSeconds)
 	Open = FMath::FInterpConstantTo(Open, OpenTarget, Dt, 1.5f);
 
 	const TorqueWeather::State& W = Weather->GetSkyWeather();
-	const double Show = TorqueWeather::RainShow(W) * Open;
-	// The wind drives the rain: a share of it, in cm/s, the way it blows (x east, y south).
+	Look = DeadIronSim::PrecipLook(W.Rain, W.Snow, W.Air);
+	// Roofs and sills stay wet a few minutes after the rain, dripping on.
+	const float Falling = (float)FMath::Clamp(W.Rain / 3.0, 0.0, 1.0) * (1.0f - (float)Look.Snow);
+	RoofWet = Falling > RoofWet ? FMath::FInterpTo(RoofWet, Falling, Dt, 0.5f) : FMath::Max(Falling, RoofWet - Dt / 240.0f);
+	TickCover(Dt);
+
+	// The wind drives what falls: a share of it, in cm/s, the way it blows (x east, y south), gusting.
+	const double Seconds = Weather->ServerSeconds();
+	const double Gust = DeadIronSim::GustAt(Seconds, W.Wind, W.Gust);
 	const double To = FMath::DegreesToRadians(W.WindFrom + 180.0);
-	const FVector Wind(FMath::Sin(To) * W.Wind * 100.0 * 0.6, -FMath::Cos(To) * W.Wind * 100.0 * 0.6, 0.0);
-	TickRain(Dt, Show, Wind);
-	TickSplashes(Dt, Show);
+	const double DirX = FMath::Sin(To), DirY = -FMath::Cos(To);
+	const double Speed = W.Wind * (1.0 + 0.8 * Gust) * FMath::Lerp(0.6, 0.9, Look.Snow);   // m/s (snow rides the wind more)
+	const FVector Wind(DirX * Speed * 100.0, DirY * Speed * 100.0, 0.0);
+	Drift += FVector3d(Wind.X, Wind.Y, Look.Fall) * Dt;
+	// (Kept small: whole multiples of every layer's box come off, so no drop moves.)
+	const double Span = 2.0 * NearLayer.Half * 2.0 * FarLayer.Half;
+	Drift.X = DWX::WrapTo(Drift.X, Span);
+	Drift.Y = DWX::WrapTo(Drift.Y, Span);
+	Drift.Z = DWX::WrapTo(Drift.Z, 16.0 * (NearLayer.Below + NearLayer.Above) * (FarLayer.Below + FarLayer.Above));
+	CurtainPhase = FMath::Fmod(CurtainPhase + Dt * UE_DOUBLE_TWO_PI * Speed / 25.0, UE_DOUBLE_TWO_PI * 1000.0);
+	Shown = 0;
+	DrawLayer(NearLayer, false, Wind, Gust, DirX, DirY, Seconds);
+	DrawLayer(FarLayer, true, Wind, Gust, DirX, DirY, Seconds);
+
+	TickSplashes(Dt);
+	TickDrips(Dt);
 	SimulateBits(Dt);
 	DrawBits();
 }
 
-void ADIWeatherFx::TickRain(float Dt, double Show, const FVector& Wind)
+void ADIWeatherFx::DrawLayer(FLayer& L, bool bFar, const FVector& Wind, double Gust, double WindDirX, double WindDirY, double Seconds)
 {
-	const int32 Want = FMath::Clamp(FMath::RoundToInt(Drops.Num() * Show), 0, Drops.Num());
-	if (Want == 0)
+	if (!L.Mesh || !L.Mid) return;
+	const double Share = (bFar ? Look.Far : Look.Near) * DWX::Quality;
+	const bool bShow = Share > 0.001;
+	if (bShow != L.bShown)
 	{
-		if (!bStreaksHidden)
-		{
-			Streaks->SetVisibility(false);
-			bStreaksHidden = true;
-		}
-		Shown = 0;
-		return;
+		L.Mesh->SetVisibility(bShow);
+		L.bShown = bShow;
 	}
-	if (bStreaksHidden)
-	{
-		Streaks->SetVisibility(true);
-		bStreaksHidden = false;
-	}
-	const double H = DWX::BoxBelow + DWX::BoxAbove;
-	TArray<FTransform> Xfs;
-	Xfs.SetNumUninitialized(FMath::Max(Want, Shown));
-	for (int32 I = 0; I < Want; ++I)
-	{
-		FDrop& D = Drops[I];
-		const FVector Vel(Wind.X, Wind.Y, -D.Fall);
-		D.Pos += Vel * Dt;
-		// Round the box: out one side, in the other (and a new spot each time it comes in from the top).
-		FVector Rel = D.Pos - Eye;
-		if (Rel.X > DWX::BoxHalf) D.Pos.X -= 2.0 * DWX::BoxHalf; else if (Rel.X < -DWX::BoxHalf) D.Pos.X += 2.0 * DWX::BoxHalf;
-		if (Rel.Y > DWX::BoxHalf) D.Pos.Y -= 2.0 * DWX::BoxHalf; else if (Rel.Y < -DWX::BoxHalf) D.Pos.Y += 2.0 * DWX::BoxHalf;
-		if (Rel.Z < -DWX::BoxBelow)
-		{
-			D.Pos.Z += H;
-			D.Pos.X = Eye.X + FMath::FRandRange(-DWX::BoxHalf, DWX::BoxHalf);
-			D.Pos.Y = Eye.Y + FMath::FRandRange(-DWX::BoxHalf, DWX::BoxHalf);
-		}
-		else if (Rel.Z > DWX::BoxAbove) D.Pos.Z -= H;
-		// Far outside (a teleport): back in the box.
-		Rel = D.Pos - Eye;
-		if (FMath::Abs(Rel.X) > 2.0 * DWX::BoxHalf || FMath::Abs(Rel.Y) > 2.0 * DWX::BoxHalf || FMath::Abs(Rel.Z) > H)
-		{
-			D.Pos = Eye + FVector(FMath::FRandRange(-DWX::BoxHalf, DWX::BoxHalf), FMath::FRandRange(-DWX::BoxHalf, DWX::BoxHalf),
-				FMath::FRandRange(-DWX::BoxBelow, DWX::BoxAbove));
-			Rel = D.Pos - Eye;
-		}
-		// A streak: as long as the drop moves (against the camera) in about a 40th of a second, facing the
-		// camera, about a pixel wide wherever it is. Too near the eye it's left out (no bars across the screen).
-		const double Dist = Rel.Size();
-		if (Dist < 150.0)
-		{
-			Xfs[I] = DWX::Hidden;
-			continue;
-		}
-		const FVector ToEye = -Rel / Dist;
-		const FVector Rv = Vel - EyeVel;
-		FVector Along = Rv - ToEye * FVector::DotProduct(Rv, ToEye);
-		const double Moving = Along.Size();
-		Along = Moving > 1.0 ? Along / Moving : FVector::UpVector;
-		const double Len = FMath::Clamp(Moving * 0.035, 15.0, FMath::Min(150.0, Dist * 0.25));
-		const double Width = 0.25 + Dist * 0.0012;
-		const FMatrix M = FRotationMatrix::MakeFromZX(ToEye, Along);
-		Xfs[I] = FTransform(M.ToQuat(), D.Pos, FVector(Len / 100.0, Width / 100.0, 1.0));
-	}
-	for (int32 I = Want; I < Shown; ++I) Xfs[I] = DWX::Hidden;   // (those no longer falling)
-	Streaks->BatchUpdateInstancesTransforms(0, Xfs, true, true, true);
-	Shown = Want;
+	if (!bShow) return;
+	Shown += FMath::RoundToInt(L.Count * Share);
+	L.Mesh->SetWorldLocation(Eye);
+	UMaterialInstanceDynamic* M = L.Mid;
+	const double SizeXY = 2.0 * L.Half, SizeZ = L.Below + L.Above;
+	M->SetVectorParameterValue(TEXT("Eye"), FLinearColor((float)Eye.X, (float)Eye.Y, (float)Eye.Z, 0.0f));
+	M->SetVectorParameterValue(TEXT("Box"), FLinearColor((float)L.Half, (float)L.Below, (float)L.Above, (float)L.Nearest));
+	M->SetVectorParameterValue(TEXT("Drift"), FLinearColor((float)DWX::WrapTo(Drift.X, SizeXY), (float)DWX::WrapTo(Drift.Y, SizeXY), (float)DWX::WrapTo(Drift.Z, 16.0 * SizeZ), 0.0f));
+	M->SetVectorParameterValue(TEXT("Vel"), FLinearColor((float)Wind.X, (float)Wind.Y, (float)Look.Fall, 0.0f));
+	M->SetVectorParameterValue(TEXT("EyeVel"), FLinearColor((float)EyeVel.X, (float)EyeVel.Y, (float)EyeVel.Z, 0.0f));
+	// The far layer: soft sheets, wider and fainter, longer drawn.
+	const double Wide = bFar ? 4.0 : 1.0;
+	M->SetVectorParameterValue(TEXT("Shape"), FLinearColor((float)(Look.Width * Wide), (float)(Look.WidthPerCm * (bFar ? 2.5 : 1.0)), (float)(Look.Stretch * (bFar ? 1.6 : 1.0)), bFar ? 400.0f : 150.0f));
+	M->SetVectorParameterValue(TEXT("Look"), FLinearColor((float)Share, (float)Look.Snow, (float)(Look.Swirl * (bFar ? 2.0 : 1.0)), (float)FMath::Fmod(Seconds, 3600.0)));
+	M->SetVectorParameterValue(TEXT("Cover"), FLinearColor((float)Grid.CellSize(), (float)Grid.Cells(), CoverTex ? 1.0f : 0.0f, 0.0f));
+	M->SetVectorParameterValue(TEXT("Fade"), FLinearColor((float)L.Fade.X, (float)L.Fade.Y, (float)L.Fade.Z, (float)L.Fade.W));
+	M->SetVectorParameterValue(TEXT("Gust"), FLinearColor((float)Gust, (float)WindDirX, (float)WindDirY, (float)CurtainPhase));
+	M->SetScalarParameterValue(TEXT("Alpha"), (float)(bFar ? Look.FarAlpha : Look.Alpha));
+	M->SetScalarParameterValue(TEXT("Soft"), bFar ? 60.0f : 4.0f);
+	const FLinearColor Tint = FMath::Lerp(DWX::Rain, DWX::SnowTint, (float)Look.Snow);
+	M->SetVectorParameterValue(TEXT("Tint"), Tint);
+	M->SetScalarParameterValue(TEXT("Glow"), FMath::Lerp(0.12f, 0.2f, (float)Look.Snow));
+	if (CoverTex) M->SetTextureParameterValue(TEXT("CoverTex"), CoverTex);
 }
 
-void ADIWeatherFx::TickSplashes(float Dt, double Show)
+// --- Splashes, drips and spray ---------------------------------------------------------------------------------
+
+void ADIWeatherFx::Splash(const FVector& At, float Strength)
 {
-	if (Show <= 0.0) return;
-	// Drops landing on the ground round you, more the harder it rains, most of them near: each a tiny
-	// crown of a few droplets of a millimetre or two jumping a few centimetres and falling back.
-	SplashDebt += Dt * Show * 420.0;
+	// A tiny crown of a few droplets of a millimetre or two jumping a few centimetres and falling back.
+	const int32 Count = FMath::RandRange(2, 4);
+	for (int32 K = 0; K < Count && Bits.Num() < PuffPool; ++K)
+	{
+		FBit B;
+		const double Out = FMath::FRand() * UE_DOUBLE_TWO_PI;
+		const double Spread = FMath::FRandRange(25.0, 70.0) * Strength;
+		B.Pos = At + FVector(0.0, 0.0, 0.5);
+		B.Vel = FVector(FMath::Cos(Out) * Spread, FMath::Sin(Out) * Spread, FMath::FRandRange(70.0, 150.0) * Strength);
+		B.Life = FMath::FRandRange(0.12f, 0.24f);
+		B.Size0 = FMath::FRandRange(0.25f, 0.45f);
+		B.Size1 = B.Size0 * 0.8f;
+		B.Alpha = FMath::FRandRange(0.5f, 0.8f);
+		B.Seed = FMath::FRand();
+		Bits.Add(B);
+	}
+}
+
+void ADIWeatherFx::TickSplashes(float Dt)
+{
+	if (Look.Splash <= 0.0 || !Puffs) return;
+	// Drops landing round you, more the harder it rains, most of them near: on whatever they land on
+	// (the ground, the shed roof, a bonnet), as the cover picture has it.
+	SplashDebt += Dt * Look.Splash * DWX::Quality;
 	while (SplashDebt >= 1.0 && Bits.Num() + 4 <= PuffPool)
 	{
 		SplashDebt -= 1.0;
 		const double R = 700.0 * FMath::Sqrt(FMath::FRand()) + 60.0;
 		const double A = FMath::FRand() * UE_DOUBLE_TWO_PI;
-		FVector Ground;
-		if (!GroundBelow(Eye + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 300.0), Ground)) continue;
-		const int32 Count = FMath::RandRange(2, 4);
-		for (int32 K = 0; K < Count; ++K)
-		{
-			FBit B;
-			const double Out = FMath::FRand() * UE_DOUBLE_TWO_PI;
-			const double Spread = FMath::FRandRange(25.0, 70.0);
-			B.Pos = Ground + FVector(0.0, 0.0, 0.5);
-			B.Vel = FVector(FMath::Cos(Out) * Spread, FMath::Sin(Out) * Spread, FMath::FRandRange(70.0, 150.0));
-			B.Life = FMath::FRandRange(0.12f, 0.24f);
-			B.Size0 = FMath::FRandRange(0.25f, 0.45f);
-			B.Size1 = B.Size0 * 0.8f;
-			B.Alpha = FMath::FRandRange(0.5f, 0.8f);
-			B.Seed = FMath::FRand();
-			Bits.Add(B);
-		}
+		const FVector At = Eye + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 0.0);
+		const float Stop = Grid.StopZ(At.X, At.Y);
+		if (Stop == DeadIronSim::FCoverGrid::Open || Stop < Eye.Z - 1500.0f) continue;
+		Splash(FVector(At.X, At.Y, Stop), 1.0f);
 	}
 	SplashDebt = FMath::Min(SplashDebt, 4.0);
+	// In heavy rain a fine spray lifts off what it hammers: soft drifting puffs low over the ground.
+	if (Look.Mist <= 0.0) return;
+	SprayDebt += Dt * Look.Mist * 60.0 * DWX::Quality;
+	while (SprayDebt >= 1.0 && Bits.Num() < PuffPool)
+	{
+		SprayDebt -= 1.0;
+		const double R = 1200.0 * FMath::Sqrt(FMath::FRand()) + 200.0;
+		const double A = FMath::FRand() * UE_DOUBLE_TWO_PI;
+		const FVector At = Eye + FVector(FMath::Cos(A) * R, FMath::Sin(A) * R, 0.0);
+		const float Stop = Grid.StopZ(At.X, At.Y);
+		if (Stop == DeadIronSim::FCoverGrid::Open) continue;
+		FBit B;
+		B.Pos = FVector(At.X, At.Y, Stop + FMath::FRandRange(5.0f, 25.0f));
+		B.Vel = FVector(FMath::FRandRange(-30.0f, 30.0f), FMath::FRandRange(-30.0f, 30.0f), FMath::FRandRange(5.0f, 20.0f));
+		B.Gravity = 0.0f;
+		B.Life = FMath::FRandRange(1.0f, 2.0f);
+		B.Size0 = FMath::FRandRange(40.0f, 80.0f);
+		B.Size1 = B.Size0 * 1.8f;
+		B.Alpha = 0.05f;
+		B.Soft = 1.0f;
+		B.Seed = FMath::FRand();
+		Bits.Add(B);
+	}
+	SprayDebt = FMath::Min(SprayDebt, 4.0);
+}
+
+void ADIWeatherFx::TickDrips(float Dt)
+{
+	if (!Puffs) return;
+	// The roofs' and sills' edges near you, from the cover picture: water running off the shed roof and
+	// its gutters in sheets, dripping off a truck's sills, mirrors and bumpers.
+	if ((EavesIn -= Dt) <= 0.0)
+	{
+		EavesIn = 0.5;
+		std::vector<DeadIronSim::FCoverGrid::FEdge> E;
+		if (RoofWet > 0.01f) Grid.Edges(60.0f, 20, E);
+		Eaves.Reset();
+		for (const DeadIronSim::FCoverGrid::FEdge& Ed : E) Eaves.Add(Ed);
+	}
+	if (RoofWet <= 0.01f || Eaves.Num() == 0) return;
+	// About three drips a second off each half metre of edge in steady rain, a running sheet in a downpour.
+	DripDebt += Dt * Eaves.Num() * 3.0 * RoofWet * DWX::Quality;
+	static const int32 Dx[4] = {1, -1, 0, 0}, Dy[4] = {0, 0, 1, -1};
+	while (DripDebt >= 1.0 && Bits.Num() < PuffPool)
+	{
+		DripDebt -= 1.0;
+		const DeadIronSim::FCoverGrid::FEdge& Ed = Eaves[FMath::RandRange(0, Eaves.Num() - 1)];
+		const double C = DWX::CoverCell;
+		// On the edge between the cell and its lower neighbour, somewhere along it.
+		const double Along = FMath::FRandRange(-0.5f, 0.5f) * C;
+		const double Cx = (Ed.Cx + 0.5) * C + Dx[Ed.Dir] * 0.5 * C + (Dx[Ed.Dir] == 0 ? Along : 0.0);
+		const double Cy = (Ed.Cy + 0.5) * C + Dy[Ed.Dir] * 0.5 * C + (Dy[Ed.Dir] == 0 ? Along : 0.0);
+		if (FVector::DistSquared(FVector(Cx, Cy, Ed.Top), Eye) > FMath::Square(1400.0)) continue;
+		FBit B;
+		B.Pos = FVector(Cx, Cy, Ed.Top - 2.0f);
+		B.Vel = FVector(Dx[Ed.Dir] * 15.0f, Dy[Ed.Dir] * 15.0f, 0.0f);
+		B.StopZ = Ed.Top - Ed.Fall;
+		B.Life = 3.0f;
+		B.Size0 = B.Size1 = FMath::FRandRange(0.3f, 0.5f);
+		B.Alpha = FMath::FRandRange(0.35f, 0.6f);
+		B.Seed = FMath::FRand();
+		B.Soft = 2.0f;
+		B.bStreak = true;
+		Bits.Add(B);
+	}
+	DripDebt = FMath::Min(DripDebt, 8.0);
 }
 
 void ADIWeatherFx::SimulateBits(float Dt)
@@ -282,18 +503,23 @@ void ADIWeatherFx::SimulateBits(float Dt)
 	{
 		FBit& B = Bits[I];
 		B.Age += Dt;
-		if (B.Age >= B.Life)
-		{
-			Bits.RemoveAtSwap(I);
-			continue;
-		}
 		B.Vel.Z -= B.Gravity * Dt;
 		B.Pos += B.Vel * Dt;
+		if (B.bStreak && B.Pos.Z <= B.StopZ)
+		{
+			// A drip lands: a splash where it hits.
+			const FVector At(B.Pos.X, B.Pos.Y, B.StopZ);
+			Bits.RemoveAtSwap(I);
+			Splash(At, 0.8f);
+			continue;
+		}
+		if (B.Age >= B.Life) Bits.RemoveAtSwap(I);
 	}
 }
 
 void ADIWeatherFx::DrawBits()
 {
+	if (!Puffs) return;
 	if (Bits.Num() == 0)
 	{
 		if (Puffs->IsVisible()) Puffs->SetVisibility(false);
@@ -334,10 +560,6 @@ void ADIWeatherFx::DrawBits()
 		const FBit& B = Bits[Order[Slot]];
 		const float F = B.Age / FMath::Max(B.Life, 0.001f);
 		const FVector ToEye = (Eye - B.Pos).GetSafeNormal();
-		FVector U, V;
-		ToEye.FindBestAxisVectors(U, V);
-		const float Turn = B.Seed * 6.283f;
-		const FVector Along = U * FMath::Cos(Turn) + V * FMath::Sin(Turn);
 		float Size = FMath::Lerp(B.Size0, B.Size1, F);
 		// A droplet smaller than about a pixel is drawn a pixel wide and fainter, so it doesn't flicker.
 		float Fade = 1.0f;
@@ -347,13 +569,31 @@ void ADIWeatherFx::DrawBits()
 			Fade = FMath::Square(Size / Least);
 			Size = Least;
 		}
+		FVector Along;
+		float Length = Size;
+		if (B.bStreak)
+		{
+			// A drip: a streak along its fall, as long as it moves in about a 30th of a second.
+			const FVector V = B.Vel - EyeVel;
+			Along = V - ToEye * FVector::DotProduct(V, ToEye);
+			const float Moving = (float)Along.Size();
+			Along = Moving > 1.0f ? Along / Moving : FVector::UpVector;
+			Length = FMath::Clamp(Moving * 0.033f, Size * 2.0f, 60.0f);
+		}
+		else
+		{
+			FVector U, V;
+			ToEye.FindBestAxisVectors(U, V);
+			const float Turn = B.Seed * 6.283f;
+			Along = U * FMath::Cos(Turn) + V * FMath::Sin(Turn);
+		}
 		const FMatrix M = FRotationMatrix::MakeFromZX(ToEye, Along);
-		Xfs[Slot] = FTransform(M.ToQuat(), B.Pos, FVector(Size / 100.0f, Size / 100.0f, 1.0f));
+		Xfs[Slot] = FTransform(M.ToQuat(), B.Pos, FVector(Length / 100.0f, Size / 100.0f, 1.0f));
 		Data[0] = DWX::Rain.R;
 		Data[1] = DWX::Rain.G;
 		Data[2] = DWX::Rain.B;
-		Data[3] = FMath::Clamp(B.Alpha * Fade * (1.0f - FMath::Square(F)), 0.0f, 1.0f);
-		Data[4] = 0.1f;
+		Data[3] = FMath::Clamp(B.Alpha * Fade * (B.bStreak ? 1.0f : 1.0f - FMath::Square(F)), 0.0f, 1.0f);
+		Data[4] = B.Soft;
 		Data[5] = B.Seed;
 		Puffs->SetCustomData(Slot, Data, false);
 	}

@@ -64,6 +64,11 @@ private:
 	// -DIStandTest: the axle stand under her after start:jack-up, instead of the rest.
 	bool bStandMode = false;
 	int32 StandPlace = -1;
+	// Which of her axle ends the stand goes under, and so which sill the jack goes under: one with the floor
+	// under it (build 29: the ordered truck stands in the bay over the pit, and the front left end's stand went
+	// into it, its head 96 cm under her point). "left"/"right", "front"/"back".
+	FString Side = TEXT("left"), End = TEXT("front");
+	bool FloorUnder(const FVector& At) const;
 	TWeakObjectPtr<AActor> StandActor;
 	float StandRaiseWas = 0.f;
 	// The last of a step's one-off windows done (0 at its start): a window's press is sent once, not every frame of it.

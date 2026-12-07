@@ -139,8 +139,8 @@ bool FDIDespatcher::StartMic()
 		for (const TCHAR* Name : {TEXT("AudioCapture"), TEXT("AudioCaptureWasapi"), TEXT("AudioCaptureRtAudio")})
 		{
 			// (LoadModule, not ModuleExists first: in a packaged game the modules are linked in, not files.)
-			const bool bLoaded = FModuleManager::Get().LoadModule(Name) != nullptr;
-			UE_LOG(LogDIDespatcher, Log, TEXT("Microphone module %s: %s"), Name, bLoaded ? TEXT("loaded") : TEXT("not in this build"));
+			const bool bModuleLoaded = FModuleManager::Get().LoadModule(Name) != nullptr;
+			UE_LOG(LogDIDespatcher, Log, TEXT("Microphone module %s: %s"), Name, bModuleLoaded ? TEXT("loaded") : TEXT("not in this build"));
 		}
 	}
 	if (!Mic) Mic = MakeUnique<Audio::FAudioCapture>();

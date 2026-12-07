@@ -745,11 +745,12 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		const FVector Out = (FVector::DotProduct(Mid - T->GetActorLocation(), Right) >= 0.f ? Right : -Right);
 		if (StepAge < 0.1)
 		{
-			// (Its depth out from her side, not its diagonal: build 29's long V2 wing put them 175 cm off.)
-			const FVector WE = Wing->GetScaledBoxExtent();
-			const FQuat WR = Wing->GetComponentQuat();
-			const float Side = float(FMath::Abs(FVector::DotProduct(WR.GetAxisX(), Out)) * WE.X + FMath::Abs(FVector::DotProduct(WR.GetAxisY(), Out)) * WE.Y + FMath::Abs(FVector::DotProduct(WR.GetAxisZ(), Out)) * WE.Z);
-			StandAt(Me, Mid + Out * (Side + 45.f), Mid, false);
+			// (Its half-width across her, out along Out, then 45 cm: build 29's rebuilt wing box is long, and its whole
+			// diagonal stood them 175 cm off, past where Jump finds a hold.)
+			const FVector E = Wing->GetScaledBoxExtent();
+			const FQuat Q = Wing->GetComponentQuat();
+			const float Across = float(FMath::Abs(FVector::DotProduct(Q.GetAxisX(), Out)) * E.X + FMath::Abs(FVector::DotProduct(Q.GetAxisY(), Out)) * E.Y + FMath::Abs(FVector::DotProduct(Q.GetAxisZ(), Out)) * E.Z);
+			StandAt(Me, Mid + Out * (Across + 45.f), Mid, false);
 			return;
 		}
 		if (StepAge < 1.0) return;

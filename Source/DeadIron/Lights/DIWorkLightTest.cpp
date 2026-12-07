@@ -972,6 +972,18 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		UDIGearSubsystem* Gear = UDIGearSubsystem::Get(this);
 		AActor* G = Generator.Get();
 		FString Why;
+		// (b29: "Too far away": it stands where the lights were worked, further off than a reach. They walk
+		// over to it, pick it up, and walk back to her bed.)
+		AtBed = P->GetActorTransform();
+		if (G)
+		{
+			FVector Toward = P->GetActorLocation() - G->GetActorLocation();
+			Toward.Z = 0.0;
+			Toward = Toward.GetSafeNormal();
+			if (Toward.IsNearlyZero()) Toward = FVector(1, 0, 0);
+			const FVector Stand = G->GetActorLocation() + Toward * 110.f;
+			StandPlayer(FVector(Stand.X, Stand.Y, From.Z), float((-Toward).Rotation().Yaw));
+		}
 		if (!Gear || !Gear->HostTake(P, G, Why)) return Fail(TEXT("truck"), TEXT("couldn't pick up the generator: ") + Why);
 		Next();
 		return;
@@ -982,6 +994,12 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		UDIGearSubsystem* Gear = UDIGearSubsystem::Get(this);
 		AActor* G = Generator.Get();
 		ADITruck* T = Truck.Get();
+		if (StepAge < 0.5)
+		{
+			P->SetActorLocationAndRotation(AtBed.GetLocation(), AtBed.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+			if (AController* Ctl = P->GetController()) Ctl->SetControlRotation(FRotator(-10.f, AtBed.Rotator().Yaw, 0.f));
+			return;
+		}
 		UDICargoComponent* C = UDICargoComponent::Of(T);
 		double D = 0.0;
 		const FVector Edge = C->LoadPoint(P->GetActorLocation(), D);

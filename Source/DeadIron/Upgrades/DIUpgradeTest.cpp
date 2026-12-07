@@ -303,16 +303,24 @@ void ADIUpgradeTest::TickHost()
 	}
 	case 5:
 	{
-		// Every kit kept to hand is there.
+		// Every kit kept to hand is there: at its spot, or (one of each, the person 2026-12-03: "creates a new
+		// booster pack") already somewhere in the world, as the shed's own supplies lay a jerry, oil and water
+		// before any upgrade (build 29 failed on those five: none was laid as one already lay elsewhere).
 		int32 Missing = 0;
-		FString Which;
+		FString Which, Elsewhere;
 		for (const UDIUpgradeSubsystem::FTap& T : Sub->Taps())
 		{
-			bool bThere = false;
+			bool bThere = false, bAny = false;
 			for (TActorIterator<ADIKitItem> It(GetWorld()); It && !bThere; ++It)
-				bThere = It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0;
-			if (!bThere) { ++Missing; Which += T.Kind.ToString() + TEXT(" "); }
+			{
+				if (It->Kind() != T.Kind) continue;
+				bAny = true;
+				bThere = FVector::Dist(It->GetActorLocation(), T.At) < 150.0;
+			}
+			if (!bThere && bAny) Elsewhere += T.Kind.ToString() + TEXT(" ");
+			else if (!bThere) { ++Missing; Which += T.Kind.ToString() + TEXT(" "); }
 		}
+		if (Missing == 0 && !Elsewhere.IsEmpty()) { UE_LOG(LogDeadIron, Log, TEXT("upgrade test: to hand already, elsewhere: %s"), *Elsewhere); }
 		if (Missing > 0) { if (In > 25.0) Fail(TEXT("to-hand"), TEXT("not laid: ") + Which); return; }
 		if (Sub->Taps().Num() < 8) { Fail(TEXT("to-hand"), FString::Printf(TEXT("only %d spots"), Sub->Taps().Num())); return; }
 		// Every jerry can gone (lost out on a job): only then is another laid. (Carried off, none is: one of each.)

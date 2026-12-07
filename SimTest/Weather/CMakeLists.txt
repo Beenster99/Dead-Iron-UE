@@ -14,3 +14,5 @@ di_sim_test(estate_weather_test estate_weather_test.cpp ${DI_SIM}/Weather/Estate
   ${DI_TORQUE}/SkyModel.cpp ${DI_TORQUE}/StormSky.cpp ${DI_TORQUE}/NightSky.cpp ${DI_TORQUE}/WeatherModel.cpp ${DI_TORQUE}/FitJson.cpp
   ${DI_SIM}/Map/EstateGround.cpp ${DI_SIM}/Vehicle/SimJson.cpp ${DI_SIM}/Vehicle/VehicleSpec.cpp ${DI_SIM}/Vehicle/Driveline.cpp
   ${DI_SIM}/Vehicle/Engine.cpp ${DI_SIM}/Vehicle/Truck.cpp)
+#   precip_test   the falling rain and snow's cover picture, looks and gusts (Sim/Weather/Precip)
+di_sim_test(precip_test precip_test.cpp ${DI_SIM}/Weather/Precip.cpp)

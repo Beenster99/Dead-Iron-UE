@@ -545,6 +545,18 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	if (Fog)
 	{
 		Fog->SetFogDensity(FogDensity * (float)S.FogScale);
+		// The rain's ground mist (heavy rain, a blizzard): the fog's second layer, thick low down and gone a
+		// few metres up (falloff 2: a tenth as thick about 11 m up), set only when it changes.
+		const float MistNow = FogDensity * 8.0f * GroundMist;
+		if (FMath::Abs(MistNow - MistShown) > FogDensity * 0.05f || (MistNow > 0.0f && FMath::Abs(GroundMistZ - MistShownZ) > 200.0))
+		{
+			MistShown = MistNow;
+			MistShownZ = GroundMistZ;
+			Fog->SecondFogData.FogDensity = MistNow;
+			Fog->SecondFogData.FogHeightFalloff = 2.0f;
+			Fog->SecondFogData.FogHeightOffset = (float)(GroundMistZ - Fog->GetComponentLocation().Z);
+			Fog->MarkRenderStateDirty();
+		}
 		// The haze's glow goes down with the sun (a trace stays for moonlight and the towns' glow), and
 		// with a dull sky's dimmer light.
 		Fog->SetFogInscatteringColor(FogInscatter * (FMath::Lerp((float)Looks.FogNightGlow, 1.0f, DayLight) * (float)S.FogLight));
