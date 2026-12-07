@@ -21,6 +21,9 @@
   "Barrel_01": {"name": "oil drum", "move": "push"},
   "Barrel_02": {"name": "oil drum", "move": "push"},
   "barrel_03": {"name": "oil drum", "move": "push"},
-  "ladder_sectioned_01": {"name": "ladder", "move": "carry"}
+  "ladder_sectioned_01": {"name": "ladder", "move": "carry"},
+  "parts_washer": {"name": "parts washer", "move": "push"},
+  "fuel_tank": {"name": "diesel bund", "move": "push"},
+  "petrol_bund": {"name": "petrol bund", "move": "push"}
  }
 }

@@ -1,4 +1,5 @@
 #include "Game/DIPlayerController.h"
+#include "Ping/DIPing.h"
 #include "DeadIron.h"
 #include "Vehicle/DITruck.h"
 
@@ -79,6 +80,12 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 		else if (FDIKeys::Just(this, EDIKey::Menu) || FDIKeys::PadJust(this, EDIKey::Menu, bDriving)) TogglePause();
 		// Your trucks (Tab, LB + View): every truck's build sheet; the page shuts itself on the same key.
 		else if (FDIKeys::Just(this, EDIKey::Trucks) || FDIKeys::PadJust(this, EDIKey::Trucks, bDriving)) OpenTrucks();
+		// Ping (the middle mouse): the spot you look at, marked for everyone.
+		else if (FDIKeys::Just(this, EDIKey::Ping))
+		{
+			FVector At;
+			if (ADIPing::LookedAt(this, At)) ServerPing(At);
+		}
 	}
 	// The sound settings onto every sound loaded, twice a second (DISettings.h).
 	SoundVolumesIn -= DeltaTime;
@@ -87,6 +94,15 @@ void ADIPlayerController::PlayerTick(float DeltaTime)
 		SoundVolumesIn = 0.5f;
 		FDISettings::KeepSoundVolumes(GetWorld());
 	}
+}
+
+void ADIPlayerController::ServerPing_Implementation(FVector_NetQuantize At)
+{
+	// (Not more than one every half second, from anyone.)
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (Now - LastPingAt < 0.5) return;
+	LastPingAt = Now;
+	ADIPing::HostPing(this, At);
 }
 
 void ADIPlayerController::ApplyView()

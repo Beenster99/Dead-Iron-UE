@@ -257,3 +257,7 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
 The Thane drives on her tracks ([[thane]]), so her blade and spade work as on any other vehicle.
 
 Crew benches come later, once a second player can ride in the back of a truck.
+
+## Sending a truck away
+
+To clear room in the shed, open **Your trucks** (**F2**) and press **Send away** by a truck's name, then again to be sure: it goes for good. Not while someone sits in it, while it hangs on the hoist, or while it is hitched to another (get out, unhook or unhitch first).

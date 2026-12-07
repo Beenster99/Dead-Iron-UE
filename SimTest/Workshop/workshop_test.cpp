@@ -540,6 +540,34 @@ void TorqueTests()
 			("the Wayfarer's grille: " + Td.WhyBlocked("grille")).c_str());
 	}
 
+	SIMTEST_SECTION("A bonnet comes off with nothing else off her first: open, it lifts off its hinges");
+	{
+		// (The person, 3 Dec 2026: "A bonnet should be removable without the need to remove anything else".)
+		int Bonnets = 0;
+		for (const char* Root : {"Data/Vehicles/", "Data/VehiclesRebuild/"})
+			for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer", "thane", "sixty"})
+			{
+				Register K;
+				if (!K.LoadFile(std::string(Root) + Kind + "/vehicle.json")) continue;
+				for (const Place& P : K.Places)
+				{
+					if (!P.bHinged || (P.Drawn != EDrawn::Bonnet && P.Drawn != EDrawn::Lid)) continue;
+					++Bonnets;
+					const std::string Of = std::string(Root) + Kind + " " + P.Id;
+					Teardown Td;
+					Td.Start(K, 0.5);
+					SIMTEST_CHECK(Td.CanTakeOff(P.Id, false) == ERefusal::BoltsIn, (Of + ": shut, it stays on").c_str());
+					SIMTEST_CHECK(Td.SetOpen(P.Id, true), (Of + ": it opens").c_str());
+					const size_t Was = Td.Gone.size();
+					SIMTEST_CHECK(Td.TakeOff(P.Id, false) == ERefusal::None, (Of + ": open, it lifts off by hand, nothing else off").c_str());
+					SIMTEST_CHECK(Td.Gone.size() == Was + 1, (Of + ": and nothing else came off").c_str());
+					const ERefusal Back = Td.Fit(Kind, P.Id);
+					SIMTEST_CHECK(Back == ERefusal::None && Td.BoltsOut(P.Id) == 0, (Of + ": it goes back on, its hinge bolts in (" + RefusalText(Back) + ")").c_str());
+				}
+			}
+		SIMTEST_CHECK(Bonnets >= 20, ("hinged bonnets and lids found: " + std::to_string(Bonnets)).c_str());
+	}
+
 	SIMTEST_SECTION("A spark plug's lead comes off before the plug turns (Tools/plug_test.ps1's order)");
 	{
 		// (0.10.0 build 17's plug test turned plug 1 with its lead still on it: "Something's in the way".)

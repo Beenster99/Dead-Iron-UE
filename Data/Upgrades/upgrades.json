@@ -1,5 +1,5 @@
 {
- "about": "The shed's upgrades (thread 'Build shed upgrades', Docs/Upgrades.md): bought from the team's money at the noticeboard's Upgrades page, shared by the whole team, saved. 'built': on sale now; the rest are listed as coming with their stage of the contract plan. 'needs': other upgrades that must be owned first. Its props in the shed are tagged DIUpgrade_<id> (Data/Upgrades/layout_upgrades.json) and stand hidden until it is bought. 'taps': kit (Data/Kit/items.json) always to hand by its props: one laid by them, and another when that one is taken away. 'boost': a work rate multiplied within 'reach' cm of its props (with 'air': only while the compressor is running with air in its tank, Bench/ADIAirCompressor; 'jackTonnes' is the jacks' rating there, not a multiple). 'use': what Interact at its props does. 'light': a light on each of its props that are this prop id.",
+ "about": "The shed's upgrades (thread 'Build shed upgrades', Docs/Upgrades.md): bought from the team's money at the noticeboard's Upgrades page, shared by the whole team, saved. 'built': on sale now; the rest are listed as coming with their stage of the contract plan. 'needs': other upgrades that must be owned first. Its props in the shed are tagged DIUpgrade_<id> (Data/Upgrades/layout_upgrades.json) and stand hidden until it is bought. 'taps': kit (Data/Kit/items.json) always to hand by its props: one laid by them, and another when that one is taken away. 'boost': a work rate multiplied within 'reach' cm of its props (with 'air': only while the compressor is running with air in its tank, Bench/ADIAirCompressor; 'jackTonnes' is the jacks' rating there, not a multiple). 'use': what Interact at its props does. 'light': a light on each of its props that are this prop id. 'stores': kit kinds whose to-hand spots move into this one's props once it is bought (the store shed). 'tapBeside': its kit stands on the floor beside its first prop rather than on top (the bunds' cans).",
  "stages": {
   "c0": "now",
   "c1": "with the CB radio",
@@ -208,25 +208,66 @@
   },
   {
    "id": "shelving",
-   "name": "Shelving",
+   "name": "Shelving grade 1",
    "group": "Stores",
    "price": 160,
-   "gives": "Empty steel shelves along the walls, to put your own things on. The recovery kit comes with them: a shovel, a tree strap and block and a kinetic rope are always to hand.",
+   "gives": "Steel shelves along the west and back walls, to put your own things on.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "holds": true
+  },
+  {
+   "id": "shelving_2",
+   "name": "Shelving grade 2",
+   "group": "Stores",
+   "price": 220,
+   "gives": "Two narrow racks by the fault board and two along the east wall: more shelves for parts, tins and tools.",
+   "stage": "c0",
+   "needs": [
+    "shelving"
+   ],
+   "built": true,
+   "holds": true
+  },
+  {
+   "id": "recovery_kit",
+   "name": "Straps and ropes",
+   "group": "Stores",
+   "price": 180,
+   "gives": "A rack of recovery kit on the west wall: a tree strap and block, a kinetic rope and a shovel, one of each always to hand. Take them out to a job; another is laid only when none is left anywhere. With the store shed they are kept in there.",
    "stage": "c0",
    "needs": [],
    "built": true,
    "taps": [
-    "shovel",
     "strap",
-    "kineticRope"
+    "kineticRope",
+    "shovel"
    ]
   },
   {
+   "id": "store_shed",
+   "name": "Store shed",
+   "group": "Stores",
+   "price": 900,
+   "gives": "A timber store shed in the yard beside the west wall, its doors open, for everything that goes out to a job: the planks, the strap and the rope and the shovel are laid in there, ready to load on a truck.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "stores": [
+    "plank",
+    "strap",
+    "kineticRope",
+    "shovel"
+   ],
+   "unlocks": "storeShed"
+  },
+  {
    "id": "oil_drums",
-   "name": "Oil and grease drums",
+   "name": "Oil drum",
    "group": "Stores",
    "price": 140,
-   "gives": "Drums of engine oil and grease. A can of engine oil is always to hand by them.",
+   "gives": "A 205 litre drum of engine oil on the back wall. A can of engine oil is always to hand by it.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -249,16 +290,31 @@
   },
   {
    "id": "fuel_tank",
-   "name": "Fuel tank and hand pump",
+   "name": "Diesel bund and hand pump",
    "group": "Stores",
    "price": 450,
-   "gives": "A bunded diesel tank with a hand pump. A full jerry can is always to hand.",
+   "gives": "A 1,000 litre bunded diesel tank with a hand pump, outside under the east wall's eaves. Push it wherever you like. A full jerry can of diesel always stands on the floor beside it.",
    "stage": "c0",
    "needs": [],
    "built": true,
    "taps": [
     "jerry"
-   ]
+   ],
+   "tapBeside": true
+  },
+  {
+   "id": "petrol_bund",
+   "name": "Petrol bund",
+   "group": "Stores",
+   "price": 450,
+   "gives": "A red bunded petrol store, a steel cabinet with a spill tray, for the petrol engines and the generators, outside by the diesel. A full red can of petrol always stands on the floor beside it.",
+   "stage": "c0",
+   "needs": [],
+   "built": true,
+   "taps": [
+    "petrol"
+   ],
+   "tapBeside": true
   },
   {
    "id": "timber_stack",
@@ -274,15 +330,15 @@
    ]
   },
   {
-   "id": "weather_glass",
-   "name": "Weather glass and wireless",
-   "group": "Finding work",
+   "id": "radio",
+   "name": "Workshop radio",
+   "group": "Comfort and light",
    "price": 180,
-   "gives": "A barometer on the wall and a wireless on the shelf: the forecast for the next hours, read at the wireless.",
+   "gives": "A workshop radio on the west wall, playing real internet radio stations (SomaFM: twelve of them, from Groove Salad to Metal Detector). Left click switches it on or off; E tunes to the next station. Switched on, it reads the weather forecast first. Its volume has its own slider in Settings > Sound.",
    "stage": "c0",
    "needs": [],
    "built": true,
-   "use": "forecast"
+   "use": "radio"
   },
   {
    "id": "fourth_wall",
@@ -394,14 +450,14 @@
    "unlocks": "pit"
   },
   {
-   "id": "parts_racking",
-   "name": "Parts racking",
+   "id": "shelving_3",
+   "name": "Shelving grade 3",
    "group": "Stores",
    "price": 400,
-   "gives": "Pallet racking by the front: three more shelves for parts stripped from donors and for deliveries.",
-   "stage": "c3",
+   "gives": "Steel pallet racking by the front, three decks deep: room for whole parts stripped from donors and for deliveries.",
+   "stage": "c0",
    "needs": [
-    "shelving"
+    "shelving_2"
    ],
    "built": true,
    "holds": true
@@ -422,7 +478,7 @@
    "name": "Direction-finding loop",
    "group": "Finding work",
    "price": 800,
-   "gives": "A loop aerial on a turntable over the shed's set: call-ins' wedges on the map are half as wide, and so are the bearings the trucks' sets take.",
+   "gives": "A loop aerial on a rotator, on a ballasted mast on the shed roof: call-ins' wedges on the map are half as wide, and so are the bearings the trucks' sets take.",
    "stage": "c1",
    "needs": [
     "base_cb"
@@ -442,26 +498,18 @@
    "unlocks": "plot"
   },
   {
-   "id": "second_board",
-   "name": "Job blackboard",
-   "group": "Finding work",
-   "price": 400,
-   "gives": "A blackboard on the west wall to chalk up more work: two more jobs on offer on the noticeboard at once.",
-   "stage": "c1",
+   "id": "test_shed",
+   "name": "Test plate shed",
+   "group": "Tools and bench",
+   "price": 250,
+   "gives": "A small steel cabinet on the west wall outside with a test bench: a rusty scrap panel to try the blaster, the primer gun and the spray gun on, and a steel plate to try the welder on. Another is laid when you've taken the last one away.",
+   "stage": "c0",
    "needs": [],
    "built": true,
-   "unlocks": "moreBoard"
-  },
-  {
-   "id": "telephone",
-   "name": "Telephone line and bell",
-   "group": "Finding work",
-   "price": 600,
-   "gives": "A line from the estate office and a bell by the parts book: new jobs come to the noticeboard twice as often.",
-   "stage": "c1",
-   "needs": [],
-   "built": true,
-   "unlocks": "phoneLine"
+   "taps": [
+    "plate"
+   ],
+   "unlocks": "testPanel"
   },
   {
    "id": "truck_cb",
@@ -481,7 +529,7 @@
    "name": "Lean-to for a second truck",
    "group": "Fleet",
    "price": 2500,
-   "gives": "A timber lean-to with a galvanised roof against the east wall: a dry place for another truck or trailer, where bare steel takes four times as long to flash-rust.",
+   "gives": "A tall timber lean-to with a galvanised roof against the east wall, 9 m long and 5.4 m out, high enough to walk and drive under: a dry place for another truck or trailer, where bare steel takes four times as long to flash-rust.",
    "stage": "c3",
    "needs": [],
    "built": true,

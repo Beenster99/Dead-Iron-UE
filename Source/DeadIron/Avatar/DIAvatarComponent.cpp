@@ -285,7 +285,9 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	// Whose eyes: his own view (on his machine, looking from his eyes or from her cab).
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	const AActor* Viewing = PC ? PC->GetViewTarget() : nullptr;
-	bFirstPerson = Now ? (Now->IsLocallyControlled() && Now->InCabView() && Viewing == Now)
+	// (A passenger: attached to her too, but still his own pawn, seeing from his own eyes in her seat.)
+	const int32 RideSeat = Now ? Now->RiderSeatOf(Pawn) : -1;
+	bFirstPerson = Now && RideSeat < 0 ? (Now->IsLocallyControlled() && Now->InCabView() && Viewing == Now)
 					   : (Pawn && Pawn->IsLocallyControlled() && Viewing == Pawn);
 
 	// Far from the camera: posed 20 times a second.
@@ -296,7 +298,7 @@ void UDIAvatarComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	const float Dt = FMath::Min(Skipped, 0.1f);
 	Skipped = 0.f;
 
-	if (Now) GatherSeated(Now, Dt);
+	if (Now) GatherSeated(Now, Dt, RideSeat);
 	else Gather(Dt);
 	Poser_->Step(In, Posed);
 	// (Lying, he reaches 1.6 m back from where he stands: his bounds grown so his legs aren't culled.)
@@ -446,11 +448,43 @@ void UDIAvatarComponent::HandToTool()
 	T.Grip = 0.9;
 }
 
-void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt)
+void UDIAvatarComponent::GatherSeated(ADITruck* T, float Dt, int32 Seat)
 {
 	In = DeadIronAvatar::FAvatarIn();
 	In.Dt = Dt;
-	const DeadIronSim::CabSeat& S = *T->Seat();
+	const DeadIronSim::CabSeat& Driver = *T->Seat();
+	if (Seat >= 0 && Seat < int32(Driver.Riders.size()))
+	{
+		// A passenger (Docs/Passengers.md): sat as her driver sits, at his own seat's eye, his hands in his
+		// lap and his feet where the driver's rest with nothing pressed, looking where he looks.
+		DeadIronSim::CabSeat S = Driver;
+		S.Eye = Driver.Riders[size_t(Seat)];
+		const FTransform D = T->DesignFrame();
+		const FQuat Rot = D.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();
+		Frame = FTransform(Rot, D.TransformPosition(DITruckFrame::ToUnreal(S.Eye)));
+		const std::string KindId = T->SeatId();
+		Hands.FloorBelowEye = DeadIronAvatar::SeatFloor(Floors(), KindId);
+		Hands.CushionBelowEye = DeadIronAvatar::SeatCushion(Cushions(), KindId);
+		DeadIronAvatar::FCabControls Rest;
+		Rest.bHandbrake = true;
+		Hands.Step(Driver, Rest, Dt, In);   // (his feet as hers rest: relative to the eye, so they come with him)
+		for (int32 H = 0; H < 2; ++H)
+		{
+			In.Hand[H] = DeadIronAvatar::FHandTarget();
+			In.Hand[H].bOn = true;
+			In.Hand[H].At = DeadIronAvatar::V3(30.0, H == 0 ? -14.0 : 14.0, -58.0);
+			In.Hand[H].Fingers = DeadIronAvatar::V3(1, 0, 0);
+			In.Hand[H].Palm = DeadIronAvatar::V3(0, 0, -1);
+			In.Hand[H].Grip = 0.3;
+		}
+		const AController* Ctl = Cast<APawn>(GetOwner()) ? Cast<APawn>(GetOwner())->GetController() : nullptr;
+		const FRotator Look = Ctl ? Ctl->GetControlRotation() : Cast<APawn>(GetOwner())->GetBaseAimRotation();
+		const FVector Dir = Rot.UnrotateVector(Look.Vector());
+		In.LookPitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Dir.Z, -1.0, 1.0))), -60.0, 60.0);
+		In.LookYaw = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Dir.Y, Dir.X)), -75.0, 75.0);
+		return;
+	}
+	const DeadIronSim::CabSeat& S = Driver;
 	// His body frame in her cab: his nose her nose (her design frame's local -Y), his right her +X.
 	const FTransform D = T->DesignFrame();
 	const FQuat Rot = D.GetRotation() * FRotator(0.f, -90.f, 0.f).Quaternion();

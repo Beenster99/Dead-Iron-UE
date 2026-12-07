@@ -1036,6 +1036,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		SettingF(TEXT("Engines"), Pct(S.Engine), TEXT("Your truck's engine and everyone else's: the idle, the load, the starter"), S.Engine, 0.0f, 1.0f, 0.05f);
 		SettingF(TEXT("Sound effects"), Pct(S.Sfx), TEXT("Tools, knocks, the blaster and spray gun, the winch, doors and parts"), S.Sfx, 0.0f, 1.0f, 0.05f);
 		SettingF(TEXT("World"), Pct(S.Ambience), TEXT("The weather and the world round you: rain, wind, thunder"), S.Ambience, 0.0f, 1.0f, 0.05f);
+		SettingF(TEXT("Radio"), Pct(S.Radio), TEXT("The workshop radio's music and the forecast"), S.Radio, 0.0f, 1.0f, 0.05f);
 		Back();
 		break;
 	case EPage::Gameplay:

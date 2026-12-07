@@ -1,4 +1,5 @@
 #include "Shed/DIShedSubsystem.h"
+#include "Hoist/DIOverheadHoist.h"
 
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
@@ -414,3 +415,50 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 	Said = FString::Printf(TEXT("No clear place in the yard for the %s: drive one of the others off first"), *Name);
 	return false;
 }
+
+bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
+{
+	if (!IsValid(T))
+	{
+		Said = TEXT("That vehicle has gone already");
+		return false;
+	}
+	const FString Name = T->KindTitle();
+	if (T->GetController())
+	{
+		Said = FString::Printf(TEXT("Someone is driving the %s: get out of it first"), *Name);
+		return false;
+	}
+	if (T->HasRiders())
+	{
+		Said = FString::Printf(TEXT("Someone is riding in the %s: get out of it first"), *Name);
+		return false;
+	}
+	UWorld* W = GetWorld();
+	for (TActorIterator<ADIOverheadHoist> It(W); It; ++It)
+		if (It->RiggedTruck() == T)
+		{
+			Said = FString::Printf(TEXT("The %s hangs on the hoist: unhook it first"), *Name);
+			return false;
+		}
+	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+	{
+		if (Trucks->TugOf(T))
+		{
+			Said = FString::Printf(TEXT("The %s is hitched up: unhitch it first"), *Name);
+			return false;
+		}
+		for (const TObjectPtr<ADITruck>& O : Trucks->AllTrucks())
+			if (IsValid(O) && O != T && Trucks->TugOf(O) == T)
+			{
+				Said = FString::Printf(TEXT("The %s has something hitched to it: unhitch it first"), *Name);
+				return false;
+			}
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s sent the %s (%s) away."), For ? *For->GetName() : TEXT("someone"), *Name, *T->GetName());
+	Ordered.Remove(T);
+	T->Destroy();
+	Said = FString::Printf(TEXT("The %s has gone: there's room for another"), *Name);
+	return true;
+}
+

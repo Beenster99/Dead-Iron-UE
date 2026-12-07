@@ -185,6 +185,10 @@
    "name": "Torch",
    "about": "Lights up what you look at in the dark"
   },
+  "kit:compass": {
+   "name": "Compass",
+   "about": "In hand, shows the way you face across the top of the view"
+  },
   "kit:oilGauge": {
    "name": "Test oil gauge",
    "about": "Reads her real oil pressure, held on her oil pump, filter or relief valve"
@@ -293,14 +297,6 @@
    "name": "Oil drum",
    "about": "A steel drum of oil"
   },
-  "prop:Barrel_02": {
-   "name": "Oil drum",
-   "about": "A steel drum of oil"
-  },
-  "prop:barrel_03": {
-   "name": "Oil drum",
-   "about": "A steel drum of oil"
-  },
   "prop:creeper": {
    "name": "Creeper",
    "about": "A low board on castors: lie on it and slide about under a truck"
@@ -342,8 +338,8 @@
    "about": "Holds an engine off the floor while you work on it: push it about"
   },
   "prop:fuel_tank": {
-   "name": "Fuel tank",
-   "about": "The shed's own diesel"
+   "name": "Diesel bund",
+   "about": "The shed's own diesel in a bunded tank: a can of it stands by"
   },
   "prop:gutter_and_butt": {
    "name": "Water butt",
@@ -494,8 +490,8 @@
    "about": "Your shed: where the trucks are fixed"
   },
   "prop:shed_radio": {
-   "name": "CB base set",
-   "about": "The shed's CB radio: call-ins for work come in over it"
+   "name": "Workshop radio",
+   "about": "Music streamed from the internet, and the weather forecast on the hour"
   },
   "prop:sledgehammer_01": {
    "name": "Sledgehammer",
@@ -532,10 +528,6 @@
   "prop:wall_clock": {
    "name": "Wall clock",
    "about": "The estate's time. Put it on an hour, or on a day, here"
-  },
-  "prop:weather_glass": {
-   "name": "Weather glass",
-   "about": "Tells you what the weather is going to do"
   },
   "prop:wooden_crate_01": {
    "name": "Wooden crate",
@@ -583,7 +575,7 @@
   },
   "prop:lean_to": {
    "name": "Lean-to",
-   "about": "A roof on posts by the shed: anything under it stays dry"
+   "about": "A tall roof on posts by the shed: walk or drive under it, out of the rain"
   },
   "prop:cb_aerial": {
    "name": "CB aerial",
@@ -591,27 +583,19 @@
   },
   "prop:df_loop": {
    "name": "Direction-finding loop",
-   "about": "A loop aerial on a turntable: the call-ins' wedges come narrower"
+   "about": "A loop aerial on a roof mast: the call-ins' wedges come narrower"
   },
   "prop:wall_map": {
    "name": "Wall map",
    "about": "The estate under glass, pins in it: jobs not yet found are plotted on your map"
   },
-  "prop:job_blackboard": {
-   "name": "Job blackboard",
-   "about": "Chalked up with work: two more jobs on offer at once"
-  },
-  "prop:phone_bell": {
-   "name": "Telephone bell",
-   "about": "The line from the estate office: new jobs come in twice as often"
-  },
   "prop:hardstanding": {
    "name": "Hardstanding",
-   "about": "Concrete across the shed's front, flush with the yard: firm in any weather"
+   "about": "Concrete across the shed's front: firm in any weather"
   },
   "prop:parts_racking": {
-   "name": "Parts racking",
-   "about": "Steel racking: shelves for stripped parts and deliveries"
+   "name": "Pallet racking",
+   "about": "Heavy steel racking: shelving grade 3"
   },
   "prop:shed_tube": {
    "name": "Strip light",
@@ -628,6 +612,30 @@
   "prop:tyre_changer": {
    "name": "Truck tyre changer",
    "about": "Takes the old tyre off a truck's wheel and a new one on"
+  },
+  "prop:petrol_bund": {
+   "name": "Petrol bund",
+   "about": "Petrol in a bunded locker: a can of it stands by"
+  },
+  "prop:store_shed": {
+   "name": "Store shed",
+   "about": "Field kit is laid in here when you buy it"
+  },
+  "prop:test_shed": {
+   "name": "Test plate shed",
+   "about": "A bench and a scrap panel to try welding, blasting and paint on"
+  },
+  "prop:recovery_rack": {
+   "name": "Straps and ropes",
+   "about": "Tree straps, kinetic ropes and a shovel for recoveries"
+  },
+  "prop:Barrel_02": {
+   "name": "Oil drum",
+   "about": "A steel drum of oil"
+  },
+  "prop:barrel_03": {
+   "name": "Oil drum",
+   "about": "A steel drum of oil"
   }
  }
 }

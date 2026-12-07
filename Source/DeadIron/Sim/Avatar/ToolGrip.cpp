@@ -110,6 +110,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "clipboard") return V(-10, -10, 0, 46, 18, -32);   // (by its carry handle, low ahead, its card up)
 	if (K == "plate") return V(-15, -20, 70, 32, 18, -20);
 	if (K == "torch") return V(-4, -8, 0, 34, 16, -17);
+	if (K == "compass") return V(0, -10, 0, 30, 12, -20);   // (flat in the palm, low ahead: its card read from above)
 	if (K == "dispersant") return V(0, -10, 0, 36, 17, -15);
 	// (The engine's test tools, fault-finding stage D3: held like the torch, round a ribbed grip, what you read
 	// at the back toward your eye; the feeler gauges like the torch too, round their flat holder.)

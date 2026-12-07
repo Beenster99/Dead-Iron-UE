@@ -12,7 +12,8 @@
 //   the trolley travels along the beam between its end stops, soft-starting and stopping;
 //   the hook goes up and down on two falls of load chain, between its top and bottom limits;
 //   an overload limiter stops it lifting more than its rating (it will still lower);
-//   the hook block swings along the beam when the trolley starts and stops (a damped pendulum);
+//   the hook block swings along the beam when the trolley starts and stops, and across it when the bridge
+//   does (a damped pendulum in both axes; the person, 3 Dec: "a nice momentum swing but only in one axis");
 //   a rig hooked to a truck (a two-leg bridle to her front or back bumper, or a four-leg sling round her
 //   frame) pulls on her as chains do: only when taut, stiff, a little damped, into the truck sim's
 //   OutsideForce list, so she tips on her other axle or comes off the ground as her own physics says.
@@ -66,6 +67,7 @@ struct State
 	double Z = 0.0, Vz = 0.0;          // the bridge across it (m), its speed (m/s)
 	double Chain = 1.0, Vc = 0.0;      // chain paid out (m), its rate (m/s, + down)
 	double Swing = 0.0, SwingV = 0.0;  // the hook's swing along the runway (rad, + toward +x), its rate
+	double SwingZ = 0.0, SwingZV = 0.0; // its swing across the beam, the way the bridge runs (rad, + toward +z)
 	double LoadN = 0.0;                // what the hook carries now (N), for the limiter
 	bool Overloaded = false;           // the limiter tripped this step (lift asked, refused)
 	bool AtTop = false, AtBottom = false, AtEnd = false;

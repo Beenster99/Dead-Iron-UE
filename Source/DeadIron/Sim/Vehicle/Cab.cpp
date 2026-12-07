@@ -25,6 +25,9 @@ bool ReadCabs(const Json& File, std::map<std::string, CabSeat>& Out)
 		CabSeat S;
 		S.Eye = Vec(K.Get("eye"));
 		S.PassengerEye = Vec(K.Get("passengerEye"), V3(-S.Eye.x, S.Eye.y, S.Eye.z));
+		S.Riders.push_back(S.PassengerEye);
+		if (const Json* R = K.Get("rearSeats"); R && R->IsArray())
+			for (const Json& E : R->A) S.Riders.push_back(Vec(&E));
 		if (const Json* W = K.Get("steering"); W && W->IsObject())
 		{
 			S.Wheel.bHas = true;

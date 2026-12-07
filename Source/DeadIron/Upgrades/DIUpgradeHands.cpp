@@ -8,7 +8,10 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Shed/DIShedSubsystem.h"
+#include "EngineUtils.h"
 #include "Upgrades/DIRollerDoor.h"
+#include "Upgrades/DIShedRadio.h"
+#include "Upgrades/DIUpgradeState.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
@@ -83,13 +86,16 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 	// (The fourth wall's roller doors: their switches inside and out, or the curtain where it hangs low.)
 	ADIRollerDoor* AtDoor = nullptr;
+	uint8 AtButton = ADIRollerDoor::BtnToggle;
 	for (ADIRollerDoor* D : ADIRollerDoor::All(this))
 	{
 		float Cm = Best;
-		if (D->LookedAt(Eye, Dir, Best, Cm) && Cm < Best)
+		uint8 Button = ADIRollerDoor::BtnToggle;
+		if (D->LookedAt(Eye, Dir, Best, Cm, &Button) && Cm < Best)
 		{
 			Best = Cm;
 			AtDoor = D;
+			AtButton = Button;
 		}
 	}
 	if (AtDoor)
@@ -98,13 +104,13 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		{
 			K->ClaimAim(Best, UseClaim);
 			if (K->ClaimedBy() != UseClaim) return;
-			K->SetPrompt(FString::Printf(TEXT("%s: the roller door: %s"), *FDIPrompts::Key(EDIKey::Work), *AtDoor->PressWords()));
+			K->SetPrompt(FString::Printf(TEXT("%s: the roller door: %s"), *FDIPrompts::Key(EDIKey::Work), *AtDoor->PressWords(AtButton)));
 		}
 		Looking = TEXT("roller_door");
 		if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work) || FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
 		{
 			if (K) K->TakeWorkPress(UseClaim);
-			ServerDoor(AtDoor);
+			ServerDoor(AtDoor, AtButton);
 		}
 		return;
 	}
@@ -138,7 +144,15 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
 		if (BestUse == TEXT("clock"))
 			K->SetPrompt(FString::Printf(TEXT("%s. %s: on an hour. %s: on a day"), *Sub->ClockText(), *Keys, *FDIPrompts::Key(EDIKey::Interact)));
-		else if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
+		else if (BestUse == TEXT("radio"))
+		{
+			const ADIUpgradeState* St = ADIUpgradeState::Find(this);
+			const bool bOn = St && St->RadioOn();
+			FString Now = TEXT("Off");
+			for (TActorIterator<ADIShedRadio> It(GetWorld()); It; ++It) Now = It->NowPlaying();
+			K->SetPrompt(bOn ? FString::Printf(TEXT("The radio: %s. %s: switch it off. %s: the next station"), *Now, *Keys, *FDIPrompts::Key(EDIKey::Interact))
+			                 : FString::Printf(TEXT("%s: the radio: switch it on (the forecast first)"), *Keys));
+		}
 		else
 		{
 			const ADIWeather* Wx = ADIWeather::Get(this);
@@ -148,6 +162,17 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 	}
 	Looking = BestId;
+	if (BestUse == TEXT("radio") && !OnTruck.IsValid())
+	{
+		// The radio: left click switches it on or off, Interact (E) tunes to the next station.
+		if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work))
+		{
+			if (K) K->TakeWorkPress(UseClaim);
+			Use(BestId);
+		}
+		else if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) Use(BestId + TEXT(":next"));
+		return;
+	}
 	if (BestUse == TEXT("clock") && !OnTruck.IsValid())
 	{
 		// The wall clock: left click puts it on an hour, Interact on a day.
@@ -230,7 +255,7 @@ void UDIUpgradeHands::ClientSay_Implementation(const FString& S)
 	if (UDIKitComponent* K = UDIKitComponent::Of(GetOwner())) K->Say(S, 6.f);
 }
 
-void UDIUpgradeHands::ServerDoor_Implementation(ADIRollerDoor* Door)
+void UDIUpgradeHands::ServerDoor_Implementation(ADIRollerDoor* Door, uint8 Button)
 {
 	APawn* Who = Cast<APawn>(GetOwner());
 	if (!Who || !IsValid(Door)) return;
@@ -243,6 +268,6 @@ void UDIUpgradeHands::ServerDoor_Implementation(ADIRollerDoor* Door)
 		return;
 	}
 	FString Say;
-	Door->HostPress(Who, Say);
+	Door->HostPress(Who, Say, Button);
 	if (!Say.IsEmpty()) ClientSay(Say);
 }

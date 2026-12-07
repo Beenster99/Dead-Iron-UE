@@ -253,6 +253,10 @@ public:
 	static uint32_t AllOut(const Place& P) { return P.Bolts.empty() ? 0u : (P.Bolts.size() >= 32 ? 0xFFFFFFFFu : ((1u << P.Bolts.size()) - 1u)); }
 	// Free to lift off: by hand, or every bolt out.
 	bool Loose(const Place& P) const;
+	// A bonnet or lid held open lifts off its hinges, its hinge bolts left in it, with nothing else off her
+	// first (the person, 3 Dec 2026: "A bonnet should be removable without the need to remove anything
+	// else"; an old Land Rover's does just that).
+	bool LiftsOffHinges(const Place& P) const;
 	// Her bonnet open (a side panel or a one-piece lid open or gone; with neither, her cab tipped up).
 	bool BonnetOpen() const;
 	bool IsOpen(const std::string& Id) const { return Opened.count(Id) > 0 || IsGone(Id); }
