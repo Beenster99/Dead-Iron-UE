@@ -24,7 +24,9 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_vehicle as kv  # noqa: E402
-import kit_wheels as kw  # noqa: E402
+import kit_running as kr  # noqa: E402
+import kit_upgrades as ku  # noqa: E402
+import kit_wheels as kw  # noqa: E402  (tread patterns and chains for the tyre upgrades)
 from kit_vehicle import slab  # noqa: E402
 
 # Surfaces a rebuilt part gains (changes.json addSurfaces; the person, 2 Dec 17:49: "rubber around windows",
@@ -32,7 +34,7 @@ from kit_vehicle import slab  # noqa: E402
 ADD = {
     "cabSideL": ["rubber"], "cabSideR": ["rubber"], "doorL": ["rubber", "chrome"], "doorR": ["rubber", "chrome"],
     "cabBack": ["rubber"], "screenFrame": ["rubber"], "lampL": ["chrome", "raw_steel", "rubber"], "lampR": ["chrome", "raw_steel", "rubber"],
-    "grille": ["black_metal", "chrome"], "cabFront": ["chrome"], "roof": ["chrome"],
+    "grille": ["black_metal", "chrome"], "cabFront": ["chrome"], "roof": ["chrome"], "upg_roofRack": ["raw_steel"],
 }
 NEW_COLOURS = {"rubber": [0.0137, 0.0144, 0.0152], "chrome": [0.78, 0.78, 0.8], "raw_steel": [0.2582, 0.2789, 0.2961],
                "black_metal": [0.0256, 0.0279, 0.0237]}
@@ -858,32 +860,10 @@ TYRE_R, TYRE_W, RIM_R = 0.628, 0.412, 0.33
 
 
 def build_wheel(P, s=None):
+    """The shared round wheel (kit_running), on the brake drum's face (x 0.822)."""
     c = Vector(T.pivot(P.id))
     s = 1.0 if c.x > 0 else -1.0
-    kw.tyre_carcass(P, c, s, TYRE_R - 0.018, TYRE_W, RIM_R)
-    kw.tread(P, c, s, TYRE_R - 0.018, TYRE_W, "mud", depth=0.034)
-    kw.disc_rim(P, c, s, RIM_R, TYRE_W, 0.07)
-    # Lock ring on the outer bead seat, with its sixteen clamp bolts.
-    kw.ring(P, c, s, [(RIM_R - 0.012, 0.166), (RIM_R + 0.012, 0.166), (RIM_R + 0.012, 0.178), (RIM_R - 0.012, 0.178)], "paint")
-    for k in range(16):
-        t = 2 * math.pi * (k + 0.5) / 16
-        P.bolt(kw._pt(c, s, RIM_R - 0.022, t, 0.178), (s, 0, 0), "raw_steel", s=0.014, h=0.007, stud=0.006)
-    # Hub flange: from the disc back to the brake drum's face (x 0.824), where the wheel is bolted on.
-    a0 = 0.822 - abs(c.x)
-    kw.ring(P, c, s, [(0.075, a0), (0.13, a0), (0.13, 0.063), (0.075, 0.063)], "raw_steel", 48)
-    # Hub: a raised boss through the disc, the bearing cap and its six screws.
-    kw.ring(P, c, s, [(0.0, 0.05), (0.125, 0.05), (0.125, 0.078), (0.10, 0.09), (0.0, 0.09)], "raw_steel", 48)
-    kw.ring(P, c, s, [(0.0, 0.09), (0.075, 0.09), (0.07, 0.20), (0.06, 0.23), (0.0, 0.23)], "raw_steel", 48)
-    kw.ring(P, c, s, [(0.0, 0.23), (0.052, 0.23), (0.045, 0.248), (0.0, 0.248)], "black_metal", 48)
-    for k in range(6):
-        t = 2 * math.pi * k / 6
-        P.bolt(kw._pt(c, s, 0.064, t, 0.20), (s, 0, 0), "raw_steel", s=0.010, h=0.005, stud=0, washer=False)
-    for b in T.bolts(P.id):
-        kw.nut(P, Vector((b.x, b.y, b.z)) - Vector((s * 0.02, 0, 0)), (s, 0, 0), "raw_steel", s=0.030, h=0.02, stud=0.01)
-    kw.valve(P, c, s, RIM_R, 0.1, 0.9)
-    for t in (2.2, 5.3):
-        p = kw._pt(c, s, RIM_R + 0.008, t, -0.16)
-        P.hull([kw._pt(c, s, r, tt, a) for r in (RIM_R + 0.002, RIM_R + 0.014) for tt in (t - 0.06, t + 0.06) for a in (-0.18, -0.165)], "black_metal", 0.001)
+    kr.build_wheel(P, tuple(c), s, TYRE_R, TYRE_W, rim_r=RIM_R, studs=[tuple(b) for b in T.bolts(P.id)], hub_face=0.822 - abs(c.x))
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -906,73 +886,22 @@ def wind(P, c, x0, x1, r_core, d, layers, tag, n=40):
 # end and the clutch lever on the other, the drum with its flanges and the wire rope wound on it in layers, the
 # rope's tail out to the front, tie rods, and the front tie plates carrying the fitting bolts.
 # ---------------------------------------------------------------------------------------------------------
-def build_winch(P, w, electric=False):
-    c = Vector((0.0, 0.795, 3.505))
-    P.box((-w, 0.685, 3.424), (w, 0.697, 3.59), "paint_frame", 0.002)
-    for sx in (1, -1):
-        xa, xb = sorted((sx * (w - 0.055), sx * w))
-        # End frame: a flanged plate (its edges folded round) with the bearing boss.
-        P.box((sx * (w - 0.012) if sx > 0 else -w, 0.697, 3.432), (w if sx > 0 else -(w - 0.012), 0.885, 3.582), "paint_frame", 0.002)
-        for (y0, y1, z0, z1) in ((0.697, 0.885, 3.432, 3.438), (0.697, 0.885, 3.576, 3.582), (0.879, 0.885, 3.432, 3.582)):
-            P.box((xa, y0, z0), (xb, y1, z1), "paint_frame", 0.001)
-        P.cyl((sx * (w - 0.012), c.y, c.z), (sx, 0, 0), 0.03, 0.01, "raw_steel", n=24, centred=False)
-        for k in range(4):
-            t = 2 * math.pi * (k + 0.5) / 4
-            P.bolt((sx * (w - 0.002), c.y + 0.045 * math.sin(t), c.z + 0.045 * math.cos(t)), (sx, 0, 0), "raw_steel", s=0.010, h=0.004, stud=0.004, washer=False)
-    # Gearbox housing inside the left end frame, its cover and bolts.
-    gx0, gx1 = w - 0.055, w - 0.012
-    P.box((gx0, 0.70, 3.44), (gx1, 0.875, 3.574), "paint_frame", 0.004)
-    P.box((gx0 - 0.004, 0.71, 3.45), (gx0, 0.865, 3.564), "paint_frame", 0.002)
-    for (y, z) in ((0.72, 3.46), (0.855, 3.46), (0.72, 3.554), (0.855, 3.554)):
-        P.bolt((gx0 - 0.004, y, z), (-1, 0, 0), "raw_steel", s=0.009, h=0.004, stud=0, washer=False)
-    # Clutch lever on the right end: a boss, the flat lever up and a ball knob.
-    P.cyl((-w + 0.02, 0.86, 3.47), (1, 0, 0), 0.012, 0.016, "raw_steel", n=12)
-    P.beam((-w + 0.03, 0.86, 3.47), (-w + 0.03, 0.882, 3.43), 0.008, 0.005, "raw_steel", up=(1, 0, 0))
-    # The drum: flanges and the wire rope in two layers.
-    x0, x1 = -w + 0.06, w - 0.06
-    for x in (x0, x1):
-        P.cyl((x, c.y, c.z), (1, 0, 0), 0.068, 0.008, "raw_steel", n=40)
-    P.cyl((0, c.y, c.z), (1, 0, 0), 0.046, x1 - x0, "raw_steel", n=40)
-    wind(P, c, x0 + 0.004, x1 - 0.004, 0.046, 0.0095, 2, "raw_steel")
-    # The rope's tail off the bottom of the drum, out to the fairlead.
-    P.cyl((0.04, 0.737, 3.555), (0, 0, 1), 0.0048, 0.07, "raw_steel", n=10)
-    # Tie rods between the end frames.
-    for (y, z) in ((0.87, 3.445), (0.712, 3.445)):
-        P.cyl((0, y, z), (1, 0, 0), 0.007, 2 * w - 0.02, "raw_steel", n=12)
-    # Front tie plates with the fitting bolts (vehicle.json's).
-    for y in (0.745, 0.845):
-        P.box((-w + 0.01, y - 0.014, 3.576), (w - 0.01, y + 0.014, 3.586), "paint_frame", 0.0015)
-    for b in T.bolts(P.id):
-        P.bolt((b.x, b.y, 3.586), (0, 0, 1), "raw_steel", s=0.013, h=0.004, stud=0.003)
-    if electric:
-        # The motor on the right-hand end (its own end frame outboard), terminals and the cable to them.
-        P.cyl((0.258, c.y, c.z), (1, 0, 0), 0.042, 0.13, "paint_frame", n=40, centred=False)
-        for k in range(10):
-            t = 2 * math.pi * k / 10
-            P.box((0.27, c.y + 0.043 * math.sin(t) - 0.002, c.z + 0.043 * math.cos(t) - 0.002), (0.38, c.y + 0.043 * math.sin(t) + 0.002, c.z + 0.043 * math.cos(t) + 0.002), "paint_frame", 0.0)
-        P.cyl((0.388, c.y, c.z), (1, 0, 0), 0.03, 0.024, "paint_frame", n=24, centred=False)
-        for dy in (-0.012, 0.012):
-            P.cyl((0.412, c.y + dy, c.z), (1, 0, 0), 0.004, 0.018, "raw_steel", n=8, centred=False)
+def build_winch(P):
+    """The shared winch (kit_upgrades): wound drum, motor, gearbox, roller fairlead and hook, on a plate bolted
+    to the bumper's face."""
+    b = T.parts[P.id]["bounds"]
+    ku.winch(P, b["min"], b["max"], 3.42, (0.82, 0.90), direction=1)
 
 
 def build_fairlead(P, roller):
-    """The line's fairlead on the winch's front: a mounting plate bolted on, and either a hawse block (for rope:
-    a smooth slot) or four rollers (for wire rope)."""
-    P.box((-0.17, 0.72 if roller else 0.72, 3.594), (0.17, 0.87, 3.602), "paint_frame", 0.002)
-    if roller:
-        for x in (-0.07, 0.07):
-            P.cyl((x, 0.795, 3.608), (0, 1, 0), 0.016, 0.124, "raw_steel", n=20)
-        for y in (0.745, 0.845):
-            P.cyl((0.0, y, 3.608), (1, 0, 0), 0.014, 0.10, "raw_steel", n=20)
-        for x in (-0.086, 0.086):
-            P.box((x - 0.006, 0.731, 3.602), (x + 0.006, 0.859, 3.612), "raw_steel", 0.001)
-    else:
-        P.box((-0.15, 0.735, 3.604), (-0.05, 0.855, 3.62), "raw_steel", 0.004)
-        P.box((0.05, 0.735, 3.604), (0.15, 0.855, 3.62), "raw_steel", 0.004)
-        P.box((-0.05, 0.735, 3.604), (0.05, 0.773, 3.62), "raw_steel", 0.004)
-        P.box((-0.05, 0.817, 3.604), (0.05, 0.855, 3.62), "raw_steel", 0.004)
-    for b in T.bolts(P.id):
-        P.bolt((b.x, b.y, 3.62 if not roller else 3.602), (0, 0, 1), "raw_steel", s=0.012, h=0.004, stud=0)
+    """The longer cable (or the rope) as a hank coiled and tied, hung on a bracket on the winch (as the Scout's)."""
+    b = T.parts[P.id]["bounds"]
+    lo, hi = b["min"], b["max"]
+    yc = (lo[1] + hi[1]) / 2 + 0.006
+    dd = 0.009 if roller else 0.012
+    r = (hi[1] - lo[1]) / 2 - dd
+    ku.hank(P, (0.0, yc, lo[2] + 0.004 + dd * 2.2), (0, 0, 1), r, dd, loops=5, tag="raw_steel", tie="paint_frame")
+    P.box((-0.025, lo[1] + 0.002, lo[2]), (0.025, lo[1] + 0.014, hi[2] - 0.002), "paint_frame", 0.002)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -980,48 +909,21 @@ def build_fairlead(P, roller):
 # vehicle.json has them), box-section rails, slats, and upright posts with strap loops for tying loads down.
 # ---------------------------------------------------------------------------------------------------------
 def build_roof_rack():
+    """The shared rack (kit_upgrades) held well clear of the roof: four legs bolted to the roof panel carry its
+    clamps, so the rails sit where vehicle.json has the fitting bolts (y 3.2785)."""
     P = T.part("upg_roofRack")
-    zs = (1.729, 2.609)
-    for sx in (1, -1):
-        for zc in zs:
-            xc = sx * 0.40
-            # Foot plate on the roof (narrow on the beacon's side), four bolts, the leg, two gussets.
-            P.box((xc - 0.03, 3.12, zc - 0.045), (xc + 0.025 * (1 if sx < 0 else 1), 3.128, zc + 0.045), "black_metal", 0.0015)
-            for (dx, dz) in ((-0.018, -0.032), (0.014, -0.032), (-0.018, 0.032), (0.014, 0.032)):
-                P.bolt((xc + dx, 3.128, zc + dz), (0, 1, 0), "black_metal", s=0.009, h=0.004, stud=0.003)
-            P.box((xc - 0.0175, 3.128, zc - 0.0175), (xc + 0.0175, 3.268, zc + 0.0175), "black_metal", 0.002)
-            for dz in (-1, 1):
-                P.hull([(xc - 0.003, 3.128, zc + dz * 0.0175), (xc + 0.003, 3.128, zc + dz * 0.0175), (xc - 0.003, 3.128, zc + dz * 0.042),
-                        (xc + 0.003, 3.128, zc + dz * 0.042), (xc - 0.003, 3.18, zc + dz * 0.0175), (xc + 0.003, 3.18, zc + dz * 0.0175)], "black_metal", 0.0)
-            # The clamp: the leg's flange and the rack's flange, the fitting bolt through both.
-            P.box((xc - 0.03, 3.268, zc - 0.05), (xc + 0.03, 3.273, zc + 0.05), "black_metal", 0.001)
-            P.box((xc - 0.03, 3.273, zc - 0.05), (xc + 0.03, 3.2785, zc + 0.05), "black_metal", 0.001)
-            P.bolt((xc, 3.2785, zc), (0, 1, 0), "black_metal", s=0.016, h=0.007, stud=0.006)
-            for dz in (-0.036, 0.036):
-                P.bolt((xc, 3.2785, zc + dz), (0, 1, 0), "black_metal", s=0.010, h=0.004, stud=0.004, washer=False)
-            # The rack's post up from its flange (beside the bolt) to the rail.
-            zp = zc + (0.03 if zc < 2.2 else -0.03)
-            P.box((xc - 0.0125, 3.2785, zp - 0.0125), (xc + 0.0125, 3.369, zp + 0.0125), "black_metal", 0.002)
-    # Rails: box section round the edge, a centre spine, the slats bolted across.
-    for sx in (1, -1):
-        P.box((sx * 0.387 if sx > 0 else -0.412, 3.369, 1.669), (0.412 if sx > 0 else -0.387, 3.394, 2.669), "black_metal", 0.003)
-    for z in (1.669, 2.644):
-        P.box((-0.387, 3.369, z), (0.387, 3.394, z + 0.025), "black_metal", 0.003)
-    for z in (1.869, 2.069, 2.269, 2.469):
-        P.box((-0.386, 3.373, z - 0.03), (0.386, 3.39, z + 0.03), "paint_trim", 0.003)
-        for x in (-0.37, 0.37):
-            P.bolt((x, 3.39, z), (0, 1, 0), "black_metal", s=0.009, h=0.003, stud=0, washer=False)
-    # Upright posts at the corners and mid sides, each with a strap loop on top and a tie ring low down.
-    for sx in (1, -1):
-        for z in (1.69, 2.169, 2.649):
-            x = sx * 0.40
-            P.box((x - 0.01, 3.394, z - 0.01), (x + 0.01, 3.50, z + 0.01), "black_metal", 0.002)
-            P.weld((x - 0.01, 3.3945, z - 0.012), (x + 0.01, 3.3945, z - 0.012), "black_metal", w=0.005, h=0.002)
-            # The strap loop: a flat hoop across the post's top.
-            P.box((x - 0.006, 3.50, z - 0.03), (x + 0.006, 3.506, z + 0.03), "black_metal", 0.0015)
-            for dz in (-0.03, 0.03):
-                P.box((x - 0.006, 3.468, z + dz - 0.003), (x + 0.006, 3.506, z + dz + 0.003), "black_metal", 0.001)
-            P.tube(Vector((x - sx * 0.0135, 3.42, z)), (1, 0, 0), 0.014, 0.009, 0.006, "black_metal", n=12)
+    b = T.parts["upg_roofRack"]["bounds"]
+    bp = T.bolts("upg_roofRack")
+    fx, fz = sorted({round(q.x, 4) for q in bp}), sorted({round(q.z, 4) for q in bp})
+    base = bp[0].y - 0.055
+    for x in fx:
+        for z in fz:
+            P.box((x - 0.03, 3.12, z - 0.045), (x + 0.03, 3.128, z + 0.045), "black_metal", 0.0015)
+            for (dx, dz) in ((-0.02, -0.034), (0.02, -0.034), (-0.02, 0.034), (0.02, 0.034)):
+                P.bolt((x + dx, 3.128, z + dz), (0, 1, 0), "raw_steel", s=0.009, h=0.004, stud=0.003)
+            P.box((x - 0.0175, 3.128, z - 0.0175), (x + 0.0175, base + 0.002, z + 0.0175), "black_metal", 0.002)
+            P.box((x - 0.03, base - 0.004, z - 0.04), (x + 0.03, base + 0.001, z + 0.04), "black_metal", 0.001)
+    ku.roof_rack(P, b["min"], b["max"], base, feet_x=fx, feet_z=fz, pad=None)
     return [P]
 
 
@@ -1108,22 +1010,13 @@ def build_chains(P):
 
 
 def build_twin(P, s):
-    """The outboard twin: its own tyre and disc wheel at 0.468 m out, the spacer ring and the nuts."""
+    """The outboard twin: the shared wheel at 0.468 m out, on a spacer drum from the inner wheel's centre."""
     piv = Vector(T.pivot("wheel2"))
     piv.x *= s
     c = piv + Vector((s * 0.468, 0, 0))
-    kw.tyre_carcass(P, c, s, TYRE_R - 0.018, 0.40, RIM_R)
-    kw.tread(P, c, s, TYRE_R - 0.018, 0.40, "mud", depth=0.034)
-    kw.disc_rim(P, c, s, RIM_R, 0.40, 0.07)
-    kw.ring(P, piv, s, [(0.066, 0.205), (0.13, 0.205), (0.13, 0.468), (0.066, 0.468)], "black_metal", 64)
-    kw.ring(P, piv, s, [(0.0, 0.468), (0.14, 0.468), (0.14, 0.532), (0.0, 0.532)], "black_metal", 48)
-    for k in range(16):
-        t = 2 * math.pi * (k + 0.5) / 16
-        P.bolt(kw._pt(c, s, RIM_R - 0.022, t, 0.178), (s, 0, 0), "raw_steel", s=0.014, h=0.007, stud=0.006)
-    for b in T.parts["upg_twinRears"]["bolts"]:
-        p = Vector((piv.x + s * b[0], piv.y + b[1], piv.z + (b[2] if s > 0 else -b[2])))
-        kw.nut(P, p - Vector((s * 0.02, 0, 0)), (s, 0, 0), "raw_steel", s=0.030, h=0.02, stud=0.01)
-    kw.valve(P, c, s, RIM_R, 0.1, 0.9, tag="raw_steel")
+    studs = [(piv.x + s * b[0], piv.y + b[1], piv.z + (b[2] if s > 0 else -b[2])) for b in T.parts["upg_twinRears"]["bolts"]]
+    kr.build_wheel(P, tuple(c), s, TYRE_R, 0.40, rim_r=RIM_R, studs=studs, hub_face=-0.06, valve_tag="raw_steel")
+    kw.ring(P, piv, s, [(0.066, 0.086), (0.13, 0.086), (0.13, 0.42), (0.066, 0.42)], "black_metal", 64)
 
 
 def main():
@@ -1147,9 +1040,9 @@ def main():
     parts += T.pair("flapL", "flapR", build_flap)
     parts += build_snorkel()
     parts += build_roof_rack()
-    for pid, w, el in (("upg_winchUprated", 0.28, False), ("upg_winchHeavy", 0.34, False), ("upg_winchElectric", 0.25, True)):
+    for pid in ("upg_winchUprated", "upg_winchHeavy", "upg_winchElectric"):
         P = T.part(pid)
-        build_winch(P, w, el)
+        build_winch(P)
         parts.append(P)
     for pid, roller in (("upg_ropeSynthetic", False), ("upg_cableLong", True)):
         P = T.part(pid)

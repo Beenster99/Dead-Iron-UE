@@ -17,7 +17,8 @@
   "colossus": 70.0,
   "scout": 77.0,
   "wayfarer": 66.9,
-  "scout@rebuild": 74.0
+  "scout@rebuild": 74.0,
+  "wayfarer@rebuild": 67.0
  },
  "eyeUp": {
   "ranger": 9,
@@ -27,13 +28,16 @@
   "colossus": 7,
   "wayfarer": 4,
   "scout": 23,
-  "scout@rebuild": 14
+  "scout@rebuild": 14,
+  "wayfarer@rebuild": -2
  },
  "eyeForward": {
   "wayfarer": 16,
   "scout": 2,
   "scout@rebuild": 6,
-  "colossus": 3
+  "colossus": 3,
+  "wayfarer@rebuild": 16
  },
- "scout@rebuild": 105.5
+ "scout@rebuild": 105.5,
+ "wayfarer@rebuild": 88.0
 }

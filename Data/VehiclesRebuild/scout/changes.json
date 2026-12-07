@@ -197,6 +197,14 @@
    "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
   },
   {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
    "part": "upg_stackExhaust",
    "fields": [
     "bounds",
@@ -205,12 +213,92 @@
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 6 cm over the old one)."
   },
   {
+   "part": "upg_winchUprated",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_capstan",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
    "part": "upg_roofLampBar",
    "fields": [
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to (and down on the new roof)."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
   },
   {
    "part": "upg_airHorns",
@@ -274,7 +362,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to (and down on the new roof)."
   },
   {
    "part": "upg_searchlight",
@@ -290,7 +378,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Its top 4 cm lower, under the new roof's bows."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
   },
   {
    "part": "upg_longRangeWireless",
@@ -309,21 +397,47 @@
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). The roof's fitting point is on the new roof's top."
   }
  ],
- "floating": [
+ "addSurfaces": [
   {
-   "parts": [
-    "upg_cableLong",
-    "upg_ropeSynthetic",
-    "upg_winchElectric",
-    "upg_winchUprated",
-    "upg_capstan",
-    "upg_oilCooler",
-    "upg_floodLamps",
-    "upg_workLamps",
-    "upg_rearWinch",
-    "upg_rollCage"
-   ],
-   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_spotLamps",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_floodLamps",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_workLamps",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_rollCage",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
   }
- ]
+ ],
+ "floating": []
 }

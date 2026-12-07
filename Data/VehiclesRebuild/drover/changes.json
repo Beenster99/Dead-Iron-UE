@@ -387,6 +387,11 @@
    "part": "roof",
    "tag": "chrome",
    "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "bright bolts on the roof bar clamps (the person, 2 Dec 17:49: \"roof bar mounting clamps\")"
   }
  ],
  "floating": [
