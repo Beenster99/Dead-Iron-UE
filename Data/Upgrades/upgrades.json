@@ -431,7 +431,7 @@
    "name": "Wall map of the estate",
    "group": "Finding work",
    "price": 150,
-   "gives": "The estate's map on the wall, to plot on: every job not yet found is pinned on your map in green where its call-in and bearings agree.",
+   "gives": "The whole map on the wall, printed from the ground itself: contours, hill shading, woods, water and tracks. And to plot on: every job not yet found is pinned on your map in green where its call-in and bearings agree.",
    "stage": "c1",
    "needs": [],
    "built": true,

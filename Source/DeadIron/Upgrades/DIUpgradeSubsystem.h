@@ -134,6 +134,21 @@ private:
 		FVector Mid = FVector::ZeroVector, Out = FVector::ForwardVector;
 	};
 	TArray<FClockHands> Clocks;
+	// The wall map's face: the current map's printed sheet (UDIDirectorSubsystem::SheetTexture: the whole baked
+	// tile, tinted by height, hill-shaded, with its contours, woods, water and ways) on the sheet in its frame.
+	// (A placeholder of green squares until 3 Dec: the person asked for the real map.)
+	struct FMapFace
+	{
+		TWeakObjectPtr<AActor> On;
+		TWeakObjectPtr<class UWidgetComponent> Face;
+		TSharedPtr<struct FSlateBrush> Brush;
+		float Glow = -1.f;
+	};
+	static constexpr double MapFrameCm = 4.4, MapSheetOutCm = 1.3;
+	static constexpr int32 MapPixels = 1024;
+	TArray<FMapFace> MapFaces;
+	TArray<TWeakObjectPtr<AActor>> MapsWanted;
+	void MakeMapFaces();
 	double HandsTurnedAt = -10.0;
 	void MakeClockHands(AActor* A);
 	void TurnClockHands();

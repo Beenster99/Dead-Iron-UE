@@ -1249,9 +1249,10 @@ const TArray<FSeat>* SeatsOf(FName Kind, const DeadIronWorkshop::Place& P, const
 {
 	// (Each kept where it is made: the map growing never moves one a caller holds.)
 	static TMap<FString, TUniquePtr<TArray<FSeat>>> Cache;
-	const FString Key = Kind.ToString() + TEXT("|") + UTF8_TO_TCHAR(P.Id.c_str());
-	if (const TUniquePtr<TArray<FSeat>>* Found = Cache.Find(Key)) return Found->Get();
 	if (!C || !C->GetStaticMesh()) return nullptr;
+	// (By mesh too: a rebuilt truck and Dead Iron's own draw the same part differently.)
+	const FString Key = Kind.ToString() + TEXT("|") + UTF8_TO_TCHAR(P.Id.c_str()) + TEXT("|") + C->GetStaticMesh()->GetPathName();
+	if (const TUniquePtr<TArray<FSeat>>* Found = Cache.Find(Key)) return Found->Get();
 	const FDIPartShape* Shape = DIPartShapes::ShapeOf(Kind, FName(UTF8_TO_TCHAR(P.Id.c_str())), C->GetStaticMesh());
 	TArray<FSeat>& Seats = *Cache.Add(Key, MakeUnique<TArray<FSeat>>());
 	// The way out: the shape's thinnest side (mesh frame); up if that side is up.
@@ -1262,6 +1263,7 @@ const TArray<FSeat>* SeatsOf(FName Kind, const DeadIronWorkshop::Place& P, const
 		Ax = E.X <= E.Y && E.X <= E.Z ? 0 : (E.Y <= E.Z ? 1 : 2);
 	}
 	const FTransform& T = C->GetComponentTransform();
+	const bool bRebuilt = C->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/VehiclesRebuild/"));
 	for (const DeadIronSim::V3& B : P.Bolts)
 	{
 		FSeat S;
@@ -1274,20 +1276,46 @@ const TArray<FSeat>* SeatsOf(FName Kind, const DeadIronWorkshop::Place& P, const
 		S.Out = Face;
 		if (Shape && Shape->bValid)
 		{
-			// Onto the face from 6 cm off it, each way in turn: the metal within 2.5 cm of the bolt's own point.
+			// Onto the face from Reach off it, each way: the nearest metal along the line through the bolt's own
+			// point. (The rebuilt trucks keep Dead Iron's bolt points but not always its panels: the Scout's roof
+			// is a thin pressing where Dead Iron's was a 15 cm slab, its wings reshaped, so their heads hung in
+			// the air, 3 Dec playtest. They look further for their metal.)
+			const double Reach = bRebuilt ? 18.0 : 2.5;
+			const FVector Bolt = S.At;
+			double Best = Reach + 0.001;
 			for (const double Sign : {1.0, -1.0})
 			{
-				const FVector Off = S.At + Face * (6.0 * Sign);
+				const FVector Off = Bolt + Face * ((Reach + 3.5) * Sign);
 				const FVector Start = T.TransformPosition(Off);
 				const FVector Dir = T.TransformVectorNoScale(-Face * Sign).GetSafeNormal();
 				double D = 0;
 				FVector N;
-				if (!DIPartShapes::Trace(*Shape, C, Start, Dir, 12.0, D, &N)) continue;
+				if (!DIPartShapes::Trace(*Shape, C, Start, Dir, 2.0 * Reach + 6.0, D, &N)) continue;
 				const FVector Hit = T.InverseTransformPosition(Start + Dir * D);
-				if (FVector::Dist(Hit, S.At) > 2.5) continue;
+				const double Away = FVector::Dist(Hit, Bolt);
+				if (Away >= Best) continue;
+				Best = Away;
 				S.At = Hit;
 				S.Out = T.InverseTransformVectorNoScale(N).GetSafeNormal();
-				break;
+			}
+			// (Off the edge of a rebuilt panel: the nearest point of its metal, facing the way it was to face.)
+			if (bRebuilt && Best > Reach)
+			{
+				for (int32 I = 0; I + 2 < Shape->Tris.Num(); I += 3)
+				{
+					const FVector& A = Shape->Pos[Shape->Tris[I]];
+					const FVector& B2 = Shape->Pos[Shape->Tris[I + 1]];
+					const FVector& C2 = Shape->Pos[Shape->Tris[I + 2]];
+					const FVector Q = FMath::ClosestPointOnTriangleToPoint(Bolt, A, B2, C2);
+					const double Away = FVector::Dist(Q, Bolt);
+					if (Away >= Best) continue;
+					FVector N = FVector::CrossProduct(B2 - A, C2 - A).GetSafeNormal();
+					if (N.IsNearlyZero()) continue;
+					if (FVector::DotProduct(N, Face) < 0.0) N = -N;
+					Best = Away;
+					S.At = Q;
+					S.Out = N;
+				}
 			}
 		}
 		Seats.Add(S);

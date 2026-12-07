@@ -164,7 +164,8 @@ ADITruck::ADITruck()
 void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME_CONDITION(ADITruck, Kind, COND_InitialOnly);
+	// (Always told, even when it's the default kind: the client builds her on it, OnRep_Kind.)
+	DOREPLIFETIME_CONDITION_NOTIFY(ADITruck, Kind, COND_InitialOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION(ADITruck, ModelLook, COND_InitialOnly);
 	DOREPLIFETIME(ADITruck, Snap);
 }
@@ -176,7 +177,7 @@ void ADITruck::BeginPlay()
 	if (Arm) Arm->AddTickPrerequisiteActor(this);
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!Trucks) return;
-	Build();
+	if (KindKnown(0.f)) Build();
 	// (Listed on both sides, so whatever follows the trucks finds them; only the host steps them.)
 	Trucks->Register(this);
 	if (!HasAuthority() || !SimPtr) return;
@@ -1168,6 +1169,25 @@ bool ADITruck::LeverTurnNow(const FString& Id, FQuat& Out) const
 	return false;
 }
 
+void ADITruck::OnRep_Kind()
+{
+	bKindArrived = true;
+	if (bBuilt && SimPtr && UDITruckSubsystem::Get(this) && UDITruckSubsystem::Get(this)->SimOf(Kind) != SimPtr)
+	{
+		UE_LOG(LogDITruckModel, Warning, TEXT("%s: its kind (%s) came after it was built: drawn as the wrong kind"), *GetName(), *Kind.ToString());
+	}
+	if (!bBuilt && HasActorBegunPlay()) Build();
+}
+
+bool ADITruck::KindKnown(float DeltaSeconds)
+{
+	// (A truck placed in the level is the same on every machine; and if the host's word never comes, after
+	// a few seconds she is built as she is rather than not at all.)
+	if (HasAuthority() || bKindArrived || IsNetStartupActor()) return true;
+	KindWait += DeltaSeconds;
+	return KindWait > 5.f;
+}
+
 void ADITruck::OnRep_Snap()
 {
 	// Kept in tick order; a late one older than the oldest kept is dropped.
@@ -1227,7 +1247,7 @@ void ADITruck::DrawBetween(const FDITruckSnap& Sa, const FDITruckSnap& Sb, float
 void ADITruck::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (!bBuilt) Build(); // (a client, once her kind has arrived)
+	if (!bBuilt && KindKnown(DeltaSeconds)) Build(); // (a client, once her kind has arrived)
 	if (HasAuthority() && bRightIfPlacedOver && !bSpawnChecked)
 	{
 		// Stood on something as she was placed and tipped over in her first seconds: up she gets.

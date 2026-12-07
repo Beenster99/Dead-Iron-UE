@@ -1004,10 +1004,11 @@ def vehicle_surface_material():
         ("UV3", expr(m, unreal.MaterialExpressionTextureCoordinate, -3900, 310, coordinate_index=3), ""),
     ] + condition_inputs(m, num)
     # (Parameters the game sets that this look takes from the library instead: kept so nothing warns.)
+    # (Finish and WorkFinish carry the finish's roughness and metal: DIWorkshopLook::Apply.)
     for k, (name, v) in enumerate((("Metallic", 0.0), ("Roughness", 0.7), ("Grime", 0.0), ("Patchy", 0.0),
                                    ("PaintRough", 0.2), ("PaintMetal", 0.0))):
         num(name, -4200, -600 + k * 100, v)
-    vec("PaintColor", -4200, 0, (0.6, 0.1, 0.1, 1))
+    wpaint = vec("PaintColor", -4200, 0, (0.6, 0.1, 0.1, 1))
     vec("BareColor", -4200, 100, (0.55, 0.55, 0.56, 1))
     outs = []
     for mode in range(3):
@@ -1042,6 +1043,11 @@ def vehicle_surface_material():
             ("Cond", mask(m, -2400, 3300, work4, False, False, False, True), ""),
             ("Paint", mask(m, -2400, 3400, color, True, True, True, False), ""),
             ("Primer", mask(m, -2400, 3500, primer, True, True, True, False), ""),
+            # The finish (matte, gloss, metal flake..: DIWorkshopLook::Apply) of a part painted all over, and
+            # of the paint the workshop has laid on it (its colour too, PaintColor), so matte reads matte.
+            ("Fin", vec("Finish", -2400, 3520, (0.3, 0.0, 0.0, 0.0)), "RGBA"),
+            ("WFin", vec("WorkFinish", -2400, 3540, (0.3, 0.0, 0.0, 0.0)), "RGBA"),
+            ("WPaint", mask(m, -2400, 3560, wpaint, True, True, True, False), ""),
             ("Work", work4, ""),
             ("UV", expr(m, unreal.MaterialExpressionTextureCoordinate, -2400, 3600, coordinate_index=0), ""),
             ("Relief", num("Relief", -2400, 3700, 1.0), "")]

@@ -104,6 +104,15 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		M->SetScalarParameterValue(TEXT("Grime"), float(L.Grime));
 		M->SetScalarParameterValue(TEXT("Bare"), float(L.Bare));
 		M->SetScalarParameterValue(TEXT("Patchy"), float(FMath::Clamp(L.Patchy, 0.0, 1.0)));
+		// The finish as M_DIVehicleSurface (the rebuilt trucks) reads it: roughness, metallic, metal flake, and
+		// whether the workshop has painted the whole part (else the library's own paint shows). The 3 Dec
+		// playtest: matte and metal flake wings looked the same, both flake once on the truck.
+		const bool bRefinished = !Sim.bBlasted && !Sim.bPrimerTop && Sim.Repainted();
+		M->SetVectorParameterValue(TEXT("Finish"), FLinearColor(float(L.Roughness), float(L.Metallic),
+			bRefinished && Sim.Finish == "metallic" ? 1.f : 0.f, bRefinished ? 1.f : 0.f));
+		const bool bWorkPaint = Work && Work->Tex && Work->bPaint;
+		M->SetVectorParameterValue(TEXT("WorkFinish"), bWorkPaint ? FLinearColor(Work->PaintRough, Work->PaintMetal, Work->PaintFlake, 1.f)
+			: FLinearColor(0.3f, 0.f, 0.f, 0.f));
 		// (Primer reads as flat grey: the material dulls its sheen when Primed is set.)
 		M->SetScalarParameterValue(TEXT("Primed"), F.bPrimerTop ? 1.f : 0.f);
 		// Where it was blasted, primed and painted (its work map, in the mesh's own frame, cm).

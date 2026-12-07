@@ -765,28 +765,18 @@ def df_loop():
 
 
 def wall_map():
-    """The estate's map on the wall: a 1.2 x 0.85 m sheet behind glass in a timber frame, woods and burns
-    and tracks on it, a few pins in, and a pencil on a string. Wall prop: origin at the middle of its
-    bottom edge, back on the wall."""
+    """The map on the wall: a 1 m square sheet in a timber frame, and a pencil on a string. The sheet is the
+    current map's own printed sheet, the whole baked tile (contours, hill shading, woods, water, ways): the game
+    lays it on the plain sheet here (UDIUpgradeSubsystem::MakeMapFaces: 4.4 cm frame, the face 13 mm off the
+    wall). Wall prop: origin at the middle of its bottom edge, back on the wall."""
     m = Mesh()
-    W, H = 0.60, 0.85
+    W, H = 0.50, 1.00
     wood = "crate_wood_dark"
-    m.box(wood, (-W, 0.0, 0.0), (W, 0.045, 0.035))
-    m.box(wood, (-W, H - 0.045, 0.0), (W, H, 0.035))
-    for x0 in (-W, W - 0.045):
-        m.box(wood, (x0 + 0.001, 0.045, 0.001), (x0 + 0.044, H - 0.045, 0.034))
-    m.box("paint_cream", (-W + 0.044, 0.044, 0.002), (W - 0.044, H - 0.044, 0.012))             # the sheet
-    # Woods (green), the burns (blue), the tracks and the road (ink), the grid (faint ink).
-    for (x0, y0, x1, y1) in ((-0.48, 0.52, -0.22, 0.74), (0.10, 0.10, 0.36, 0.30), (0.30, 0.55, 0.50, 0.76)):
-        m.box("paint_green", (x0, y0, 0.012), (x1, y1, 0.0128))
-    for k, (x0, y0, x1, y1) in enumerate(((-0.55, 0.40, 0.05, 0.415), (0.04, 0.40, 0.055, 0.80), (0.20, 0.06, 0.212, 0.45))):
-        m.box("paint_blue", (x0, y0, 0.0129 + 0.001 * k), (x1, y1, 0.0135 + 0.001 * k))         # (each a hair proud of the last)
-    for k, (x0, y0, x1, y1) in enumerate(((-0.55, 0.20, 0.55, 0.208), (-0.10, 0.06, -0.093, 0.80))):
-        m.box("ink_black", (x0, y0, 0.0160 + 0.001 * k), (x1, y1, 0.0165 + 0.001 * k))
-    for (x, y) in ((-0.30, 0.62), (0.22, 0.20), (0.40, 0.66)):
-        m.cylinder("paint_red", (x, y, 0.0128), (x, y, 0.030), 0.0012, segs=6)                  # pin shank
-        m.cylinder("paint_red", (x, y, 0.030), (x, y, 0.040), 0.006, segs=12)                    # pin head
-    m.box("glass", (-W + 0.046, 0.046, 0.0185), (W - 0.046, H - 0.046, 0.0195))                 # the glass
+    m.box(wood, (-W, 0.0, 0.0), (W, 0.044, 0.035))
+    m.box(wood, (-W, H - 0.044, 0.0), (W, H, 0.035))
+    for x0 in (-W, W - 0.044):
+        m.box(wood, (x0 + 0.001, 0.044, 0.001), (x0 + 0.043, H - 0.044, 0.034))
+    m.box("paint_cream", (-W + 0.043, 0.043, 0.002), (W - 0.043, H - 0.043, 0.012))             # the sheet
     m.cylinder("wood_top", (W - 0.02, 0.10, 0.045), (W - 0.02, 0.26, 0.045), 0.0035, segs=6)     # the pencil
     return m
 
