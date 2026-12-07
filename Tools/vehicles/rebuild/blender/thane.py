@@ -40,6 +40,7 @@ EXTRA_TAGS = {
     "guardL": ["rubber", "raw_steel"], "guardR": ["rubber", "raw_steel"],
     "skirtL": ["raw_steel"], "skirtR": ["raw_steel"],
     "starter": ["brass", "raw_steel"],
+    "upg_roofRack": ["raw_steel"], "upg_roofLampBar": ["chrome"], "upg_workLamps": ["chrome"],
 }
 for _pid, _tags in EXTRA_TAGS.items():
     for _t in _tags:
@@ -169,7 +170,7 @@ TURRET = {
 }
 GUN_Y = 2.14
 ROOF_Y = 2.77          # the turret-top upgrades' fitting height (points.json "roof")
-CUPOLA = (-0.55, -0.35)
+CUPOLA = (-0.42, -0.27)
 GLACIS_A, GLACIS_B = (1.55, 2.9), (1.08, 3.75)    # (y, z) of the upper glacis' top and nose edges
 
 
@@ -389,38 +390,28 @@ def build_turret(P):
     P.cyl((0.2, 2.05, 1.95), (0, 0, 1), 0.026, 0.07, "paint", n=12, centred=False)
     P.cyl((0.2, 2.05, 2.02), (0, 0, 1), 0.014, 0.03, "paint", n=10, centred=False)
     P.box((-0.25, 2.24, 1.95), (-0.17, 2.30, 1.975), "paint", 0.002)
-    # Cupola: a round ring of vision blocks, its open hatch tipped back on its hinge and stay.
+    # Commander's hatch: a low round ring with three periscopes and a flat lid, all under the roof rails'
+    # height (the roof rack, the stack and the horns fit over and beside it: it was a tall cupola with its
+    # lid open, which stood in the rack and under the stack's foot).
     cx, cz = CUPOLA
-    P.cyl((cx, 2.66, cz), (0, 1, 0), 0.36, 0.06, "paint", n=N_ROUND, centred=False)
-    P.cyl((cx, 2.72, cz), (0, 1, 0), 0.33, 0.12, "paint", n=N_ROUND, centred=False)
-    P.cyl((cx, 2.84, cz), (0, 1, 0), 0.30, 0.04, "paint", n=N_ROUND, centred=False)
-    for i in range(6):
-        a = 2 * math.pi * (i + 0.5) / 6
+    yb = turret_top_y(cx, cz) - 0.015
+    P.cyl((cx, yb, cz), (0, 1, 0), 0.31, 2.70 - yb, "paint", n=N_ROUND, centred=False)
+    P.cyl((cx, 2.70, cz), (0, 1, 0), 0.285, 0.03, "paint", n=N_ROUND, centred=False)
+    P.tube((cx, 2.701, cz), (0, 1, 0), 0.292, 0.28, 0.006, "rubber", n=N_ROUND)
+    for i in (-1, 0, 1):
+        a = math.radians(90 + i * 42)
         d = Vector((math.cos(a), 0, math.sin(a)))
-        if d.z < -0.6:
-            continue      # (the hinge side)
-        c = Vector((cx, 2.78, cz)) + d * 0.333
-        P.obox(c, Vector((-d.z, 0, d.x)), (0, 1, 0), d, (0.05, 0.03, 0.012), "paint", 0.002)
-        P.obox(c + d * 0.0125, Vector((-d.z, 0, d.x)), (0, 1, 0), d, (0.04, 0.02, 0.001), "glass", 0.0)
-        P.obox(c + d * 0.012 + Vector((0, 0.035, 0)), Vector((-d.z, 0, d.x)), (0, 1, 0), d, (0.06, 0.006, 0.03), "paint", 0.001)
-    hinge = Vector((cx, 2.89, cz - 0.29))
-    ang = math.radians(25)
-    dl = Vector((0, math.sin(ang), -math.cos(ang)))
-    nl = Vector((0, math.cos(ang), math.sin(ang)))
-    for dx in (-0.12, 0.12):
-        P.cyl(hinge + Vector((dx, 0, 0)), (1, 0, 0), 0.016, 0.07, "paint", n=12)
-        P.box((cx + dx - 0.03, 2.86, cz - 0.31), (cx + dx + 0.03, 2.89, cz - 0.27), "paint", 0.001)
-    P.cyl(hinge, (1, 0, 0), 0.008, 0.32, "paint", n=8)
-    lc = hinge + dl * 0.29 + nl * 0.0
-    P.cyl(lc, nl, 0.28, 0.025, "paint", n=N_ROUND)
-    P.cyl(lc - nl * 0.0145, nl, 0.262, 0.006, "rubber", n=N_ROUND)
-    P.tube((cx, 2.88, cz), (0, 1, 0), 0.30, 0.27, 0.006, "rubber", n=N_ROUND)
-    for dx in (-0.1, 0.1):
-        a = lc + Vector((dx, 0, 0)) + nl * 0.0125 - dl * 0.25
-        b = lc + Vector((dx, 0, 0)) + nl * 0.0125 + dl * 0.25
-        P.beam(a, b, 0.012, 0.03, "paint", up=nl)
-    # Stay from the cupola ring to the lid's underside.
-    P.beam((cx + 0.22, 2.80, cz - 0.20), lc + Vector((0.2, 0, 0)) - nl * 0.0125 + dl * 0.05, 0.014, 0.014, "paint")
+        c = Vector((cx, 2.745, cz)) + d * 0.215
+        P.obox(c, Vector((-d.z, 0, d.x)), (0, 1, 0), d, (0.055, 0.017, 0.022), "paint", 0.002)
+        P.obox(c + d * 0.0225, Vector((-d.z, 0, d.x)), (0, 1, 0), d, (0.045, 0.011, 0.001), "glass", 0.0)
+    for dx in (-0.09, 0.09):
+        P.box((cx + dx - 0.006, 2.73, cz - 0.24), (cx + dx + 0.006, 2.738, cz + 0.12), "paint", 0.0)
+        P.box((cx + dx - 0.03, 2.70, cz - 0.31), (cx + dx + 0.03, 2.735, cz - 0.27), "paint", 0.001)
+        P.cyl((cx + dx, 2.735, cz - 0.29), (1, 0, 0), 0.015, 0.07, "paint", n=12)
+    P.cyl((cx, 2.735, cz - 0.29), (1, 0, 0), 0.008, 0.26, "paint", n=8)
+    for dx in (-0.05, 0.05):
+        P.box((cx + dx - 0.005, 2.73, cz - 0.11), (cx + dx + 0.005, 2.758, cz - 0.10), "paint", 0.0)
+    P.cyl((cx, 2.756, cz - 0.105), (1, 0, 0), 0.006, 0.11, "raw_steel", n=8)
     # Loader's hatch: an octagonal lid on a ring, two stiffeners, a hinge and a grab handle.
     hx, hz = 0.55, -0.4
     P.cyl((hx, 2.672, hz), (0, 1, 0), 0.31, 0.03, "paint", n=8, centred=False)
@@ -534,7 +525,7 @@ def build_pedestals(P):
 def build_rear_beam(P):
     """The rear fitting beam: a box-section beam on two welded brackets off the hull's rear plate, its back face
     at the rear fitting point (points.json "rear", z -3.83), so the rear upgrades bolt to it."""
-    P.box((-0.78, 0.59, -3.83), (0.78, 0.88, -3.70), "paint", 0.004)
+    P.box((-0.99, 0.59, -3.83), (0.99, 0.88, -3.70), "paint", 0.004)     # (to the hull sides: the spade's arms bolt to its ends)
     for x in (-0.6, 0.6):
         P.box((x - 0.12, 0.62, -3.70), (x + 0.12, 0.86, -3.56), "paint", 0.003)
         bead(P, (x - 0.12, 0.86, -3.565), (x + 0.12, 0.86, -3.565), "paint", w=0.008, h=0.003, n=(0, 1, -1))
@@ -1129,11 +1120,348 @@ def build_fixed():
     P.cyl((0.72, 1.26, -3.288), (0, 0, 1), 0.032, 0.05, "paint_engine", n=24, centred=False)
     P.box((0.49, 1.20, -3.28), (0.74, 1.245, -3.245), "paint_engine", 0.003)
     P.box((0.40, 1.20, -1.94), (0.475, 1.29, -1.86), "paint_engine", 0.003)      # manifold flange (the turbo kit bolts on)
+    P.cyl((0.43, 1.303, -1.90), (0, 1, 0), 0.022, 0.03, "black_metal", n=20)             # its blackened outlet stub
     for x in (0.52, 0.58):
         P.bolt((x, 1.245, -3.262), (0, 1, 0), "raw_steel", s=0.012, h=0.004, stud=0)
     new = P.build()
     new.location = (0, 0, 0)
     return kv.join([ob, new])
+
+# ---------------------------------------------------------------------------------------------------------
+# Upgrades (round 2): rebuilt with the shared kit (kit_upgrades.py) where it has the piece, each standing on
+# the steel the shell gives it (roof rails, rear beam, lamp shelves, push-arm mounts).
+# ---------------------------------------------------------------------------------------------------------
+
+
+def old_box(pid):
+    b = T.parts[pid]["bounds"]
+    return list(b["min"]), list(b["max"])
+
+
+def square_lamp(P, at, axis, w, h, depth, foot_y, body="black_metal", lens="lamp_lens", rim="chrome", bolt="raw_steel"):
+    """A square work or flood lamp, its lens centred on `at` and facing along `axis`: a pressed box body with
+    cooling fins behind, a bright bezel, a fluted lens, on a U-bracket standing at foot_y. (The kit has only
+    the round lamp: asked for there.)"""
+    at, ax = Vector(at), Vector(axis).normalized()
+    side = Vector((0, 1, 0)).cross(ax).normalized()
+    up = ax.cross(side).normalized()
+    c = at - ax * (depth / 2)
+    P.obox(c, side, up, ax, (w / 2, h / 2, depth / 2), body, 0.004)
+    for k in (-1, 0, 1):
+        P.obox(c - ax * (depth / 2 + 0.006) + up * (k * h * 0.28), side, up, ax, (w * 0.42, 0.004, 0.008), body, 0.0)
+    rim = rim if rim in P.tags else bolt
+    b = 0.008
+    for sgn in (-1, 1):
+        P.obox(at + up * (sgn * (h / 2 - b / 2)) + ax * 0.002, side, up, ax, (w / 2 + 0.003, b / 2, 0.005), rim, 0.001)
+        P.obox(at + side * (sgn * (w / 2 - b / 2)) + ax * 0.002, side, up, ax, (b / 2, h / 2 + 0.003, 0.005), rim, 0.001)
+    P.obox(at + ax * 0.001, side, up, ax, (w / 2 - b + 0.001, h / 2 - b + 0.001, 0.003), lens, 0.0)
+    for k in range(-3, 4):
+        P.obox(at + ax * 0.004 + side * (k * (w - 2 * b) / 7.5), side, up, ax, (0.003, h / 2 - b - 0.002, 0.002), lens, 0.0)
+    # U-bracket: a strap each side from the trunnion bolt down to a base strap at foot_y.
+    hz = Vector((ax.x, 0, ax.z))
+    hz = hz.normalized() if hz.length > 1e-6 else Vector((0, 0, 1))
+    feet = []
+    for sgn in (-1, 1):
+        p = c + side * (sgn * (w / 2 + 0.004))
+        P.beam((p.x, foot_y, p.z), (p.x, p.y + 0.014, p.z), 0.026, 0.006, body, up=tuple(side))
+        P.cyl(tuple(p + side * (sgn * 0.004)), tuple(side), 0.009, 0.012, bolt, n=10)
+        feet.append(p)
+    P.beam((feet[0].x, foot_y + 0.003, feet[0].z), (feet[1].x, foot_y + 0.003, feet[1].z), 0.03, 0.006, body)
+    m = (feet[0] + feet[1]) / 2
+    P.bolt((m.x, foot_y + 0.006, m.z), (0, 1, 0), bolt, s=0.013, h=0.006, washer=True, stud=0.004)
+
+
+def upg_roof_rack():
+    import kit_upgrades as ku
+    P = T.part("upg_roofRack")
+    lo, hi = old_box("upg_roofRack")
+    hi[2] = 0.04     # (16 cm shorter than Dead Iron's: it shared its front corner with the air horns)
+    ku.roof_rack(P, lo, hi, ROOF_Y, feet_x=(-0.4, 0.4), feet_z=(-0.74, 0.0))
+    return P
+
+
+def upg_lamp_bar():
+    """Four lamps on a flat bar clamped to the roof's front rail: two round long-range lamps in the middle,
+    a square flood lamp at each end turned 30 degrees out (the lamps' beams in vehicle.json)."""
+    import kit_upgrades as ku
+    P = T.part("upg_roofLampBar")
+    y0, y1 = ROOF_Y + 0.05, ROOF_Y + 0.09
+    for x in (-0.36, 0.36):
+        ku.clamp_foot(P, x, 0.56, ROOF_Y, y0, "paint_frame", None, w=0.05, d=0.08)
+    P.box((-0.61, y0, 0.52), (0.61, y1, 0.60), "paint_frame", 0.003)
+    for b in T.parts["upg_roofLampBar"]["beams"]:
+        at = Vector(b["at"])
+        if abs(b["yaw"]) < 1:
+            c = (at.x, at.y, at.z - 0.012)
+            ku.round_lamp(P, c, (0, 0, 1), 0.068, 0.07, "black_metal", "lamp_lens", "chrome", bracket=(at.x, y1, at.z - 0.047))
+        else:
+            sx = 1.0 if at.x > 0 else -1.0
+            a = math.radians(30)
+            ax = Vector((sx * math.sin(a), 0, math.cos(a)))
+            square_lamp(P, at - ax * 0.012 - Vector((0, 0, 0.012)), ax, 0.12, 0.085, 0.07, y1)
+    P.cyl((0.0, y0 + 0.02, 0.516), (1, 0, 0), 0.006, 1.12, "black_metal", n=8)     # the loom along the bar's back
+    return P
+
+
+def upg_rear_winch():
+    """Slung under the rear beam on a plate bolted to the hull's rear plate; the hook hangs from the fairlead
+    (the can rack's tray is straight behind it)."""
+    import kit_upgrades as ku
+    P = T.part("upg_rearWinch")
+    lo, hi = old_box("upg_rearWinch")
+    hi[1] = 0.585
+    ku.winch(P, lo, hi, -3.56, (0.50, 0.58), direction=-1, hook_out=False)
+    yc = (lo[1] + hi[1]) / 2
+    depth = abs(lo[2] + 3.56)
+    r_drum = min((hi[1] - lo[1]) * 0.22, depth * 0.22)
+    zl = -3.56 - (0.012 + depth * 0.45) - r_drum * 2.2
+    P.cyl((0.0, yc - 0.035, zl - 0.02), (0, 1, 0), 0.0055, 0.07, "raw_steel", n=10)
+    ku.hook(P, (0.0, yc - 0.066, zl - 0.02), (0, 1, 0), "raw_steel", size=0.045)
+    return P
+
+
+def upg_work_lamps():
+    """Two square work lamps tipped 40 degrees down, on a bar across the two lamp shelves."""
+    P = T.part("upg_workLamps")
+    P.box((-0.63, 0.9385, -4.034), (0.63, 0.979, -3.986), "paint_frame", 0.003)
+    for b in T.bolts("upg_workLamps"):
+        P.bolt((b.x, 0.979, -4.01), (0, 1, 0), "raw_steel", s=0.014, h=0.006, washer=True, stud=0.004)
+    for x in (-0.55, 0.55):
+        for dx in (-0.06, 0.06):
+            P.bolt((x + dx, 0.9585, -3.986), (0, 0, 1), "raw_steel", s=0.012, h=0.005, washer=False, stud=0)
+    for bm_ in T.parts["upg_workLamps"]["beams"]:
+        at = Vector(bm_["at"])
+        d = math.radians(bm_["dip"])
+        ax = Vector((0, -math.sin(d), -math.cos(d)))
+        square_lamp(P, at + ax * 0.004 + Vector((0, -0.012, 0.012)), ax, 0.13, 0.10, 0.075, 0.979)
+    P.cyl((0.0, 0.982, -3.992), (1, 0, 0), 0.005, 1.0, "black_metal", n=8)
+    return P
+
+
+def jerry_can(P, x0, x1, y0, y1, z0, z1, tag, steel):
+    """A 20-litre can: pressed body with the X pressing on its face, sloped shoulders, three-bar handle, a
+    cam-lever cap on its spout."""
+    ys = y1 - 0.055
+    P.box((x0, y0, z0), (x1, ys, z1), tag, 0.01)
+    P.hull([(x0 + 0.004, ys - 0.01, z0 + 0.004), (x1 - 0.004, ys - 0.01, z0 + 0.004), (x0 + 0.004, ys - 0.01, z1 - 0.004), (x1 - 0.004, ys - 0.01, z1 - 0.004),
+            (x0 + 0.03, ys + 0.022, z0 + 0.02), (x1 - 0.03, ys + 0.022, z0 + 0.02), (x0 + 0.03, ys + 0.022, z1 - 0.02), (x1 - 0.03, ys + 0.022, z1 - 0.02)], tag, 0.003)
+    zf = z0
+    P.box((x0 + 0.02, y0 + 0.02, zf - 0.003), (x1 - 0.02, y0 + 0.03, zf + 0.002), tag, 0.0)
+    P.box((x0 + 0.02, ys - 0.03, zf - 0.003), (x1 - 0.02, ys - 0.02, zf + 0.002), tag, 0.0)
+    for (a, b) in (((x0 + 0.025, y0 + 0.03), (x1 - 0.025, ys - 0.03)), ((x0 + 0.025, ys - 0.03), (x1 - 0.025, y0 + 0.03))):
+        P.beam((a[0], a[1], zf - 0.0005), (b[0], b[1], zf - 0.0005), 0.014, 0.005, tag, up=(0, 0, 1), bevel=0.0)
+    zc = (z0 + z1) / 2
+    xa, xb = x0 + 0.04, x0 + 0.15
+    for dz in (-0.03, 0.0, 0.03):
+        P.box((xa, y1 - 0.016, zc + dz - 0.006), (xb, y1 - 0.004, zc + dz + 0.006), tag, 0.002)
+    for x in (xa, xb - 0.012):
+        P.box((x, ys + 0.015, zc - 0.04), (x + 0.012, y1 - 0.01, zc + 0.04), tag, 0.002)
+    xs = x1 - 0.06
+    P.cyl((xs, ys + 0.03, zc), (0, 1, 0), 0.022, 0.03, tag, n=20)
+    P.cyl((xs, ys + 0.05, zc), (0, 1, 0), 0.026, 0.012, steel, n=20)
+    P.box((xs - 0.03, ys + 0.054, zc - 0.006), (xs + 0.03, ys + 0.06, zc + 0.006), steel, 0.001)
+
+
+def upg_jerry_rack():
+    """Two cans in an angle-iron rack on a back plate bolted to the rear beam, a retaining bar across them,
+    the hand pump standing between with its hose."""
+    P = T.part("upg_jerryRack")
+    lo, hi = old_box("upg_jerryRack")
+    fr = "paint_frame"
+    P.box((-0.37, 0.60, -3.842), (0.37, 0.86, -3.83), fr, 0.002)
+    for x in (-0.3, 0.3):
+        for y in (0.63, 0.83):
+            P.bolt((x, y, -3.842), (0, 0, -1), "raw_steel", s=0.016, h=0.007, washer=True, stud=0.004)
+    for s in (1, -1):
+        P.box((s * 0.33, 0.60, -3.868), (s * 0.37, 0.86, -3.842), fr, 0.002)
+    P.box((-0.37, 0.493, -4.095), (0.37, 0.513, -3.865), fr, 0.002)
+    P.box((-0.37, 0.513, -4.095), (0.37, 0.545, -4.089), fr, 0.001)
+    for s in (1, -1):
+        for z in (-3.865 - 0.01, -4.095 + 0.01):
+            P.box((s * 0.37 - s * 0.02, 0.513, z - 0.01), (s * 0.37, 0.941, z + 0.01), fr, 0.002)
+        P.box((s * 0.37 - s * 0.02, 0.921, -4.095), (s * 0.37, 0.941, -3.865), fr, 0.002)
+        P.box((s * 0.37 - s * 0.006, 0.70, -4.085), (s * 0.37, 0.72, -3.875), fr, 0.001)
+    P.box((-0.37, 0.941, -3.885), (0.37, 0.961, -3.865), fr, 0.002)
+    for s in (1, -1):
+        jerry_can(P, s * 0.19 - 0.14, s * 0.19 + 0.14, 0.513, 0.905, -4.055, -3.895, "paint", "raw_steel")
+    # Retaining bar across the cans' faces, on a hinge at one post and a wing nut at the other.
+    P.box((-0.35, 0.74, -4.072), (0.35, 0.765, -4.064), "raw_steel", 0.001)
+    for s in (1, -1):
+        P.box((s * 0.35 - 0.012, 0.735, -4.085), (s * 0.35 + 0.012, 0.77, -4.064), "raw_steel", 0.001)
+    P.bolt((0.35, 0.7525, -4.085), (0, 0, -1), "raw_steel", s=0.018, h=0.008, washer=True, stud=0.006)
+    # Hand pump between the cans: barrel on the tray, T-handle, spout and the hose looped to the top rail.
+    P.cyl((0.0, 0.685, -3.975), (0, 1, 0), 0.019, 0.345, "raw_steel", n=20)
+    P.cyl((0.0, 0.52, -3.975), (0, 1, 0), 0.028, 0.014, "raw_steel", n=20)
+    P.cyl((0.0, 0.875, -3.975), (0, 1, 0), 0.006, 0.04, "raw_steel", n=8)
+    P.cyl((0.0, 0.897, -3.975), (0, 0, 1), 0.008, 0.07, "rubber", n=10)
+    P.cyl((0.0, 0.80, -3.948), (0, 0, 1), 0.008, 0.02, "raw_steel", n=10)
+    sweep_tube(P, [(0.0, 0.80, -3.94), (0.0, 0.80, -3.915), (0.0, 0.84, -3.895), (0.0, 0.90, -3.885), (0.0, 0.945, -3.878)], 0.007, "rubber", n=8)
+    return P
+
+
+def upg_plank_mounts():
+    """Two uprights bolted to the rear beam (each passes the work-lamp shelf: split at it), a cross bar and a
+    cradle on each with its clamp screw."""
+    P = T.part("upg_plankMounts")
+    fr = "paint_frame"
+    for s in (1, -1):
+        x0, x1 = sorted((s * 0.58, s * 0.62))
+        P.box((x0, 0.688, -3.95), (x1, 0.925, -3.83), fr, 0.003)
+        P.box((x0, 0.9385, -3.95), (x1, 1.012, -3.84), fr, 0.003)
+        P.box((s * 0.55, 1.051, -3.965), (s * 0.65, 1.065, -3.84), fr, 0.002)
+        for z in (-3.965, -3.846):
+            P.box((s * 0.55, 1.065, z), (s * 0.65, 1.081, z + 0.006), fr, 0.001)
+        P.cyl((s * 0.60, 1.072, -3.895), (0, 1, 0), 0.008, 0.018, "raw_steel", n=10)
+        P.box((s * 0.60 - 0.03, 1.076, -3.899), (s * 0.60 + 0.03, 1.081, -3.891), "raw_steel", 0.001)
+    for b in T.bolts("upg_plankMounts"):
+        s = 1.0 if b.x > 0 else -1.0
+        P.bolt((s * 0.62, b.y, b.z), (s, 0, 0), "raw_steel", s=0.016, h=0.007, washer=True, stud=0.004)
+    P.box((-0.66, 1.011, -3.935), (0.66, 1.051, -3.905), fr, 0.003)
+    return P
+
+
+def blade_profile():
+    """The moldboard's face, (y, z) from its foot up: flat plates along the curve a real blade is rolled to."""
+    return [(0.378, 4.310), (0.46, 4.278), (0.56, 4.256), (0.66, 4.247), (0.76, 4.250), (0.835, 4.262), (0.882, 4.278)]
+
+
+def upg_dozer_blade():
+    """A push blade: mount plates bolted to the push-arm mounts under the nose, box arms forward to a push
+    beam, the moldboard in flat plates on five ribs, end plates, a bolted cutting edge, and a lift ram a side."""
+    P = T.part("upg_dozerBlade")
+    fr = "paint_frame"
+    prof = blade_profile()
+    t = 0.014
+    X = 1.536
+    for (a, b) in zip(prof[:-1], prof[1:]):
+        P.hull([(sx * X, y, z - dz) for sx in (1, -1) for (y, z) in (a, b) for dz in (0, t)], fr, 0.0)
+    for (y, z) in prof[1:-1]:
+        bead(P, (-X + 0.01, y, z + 0.001), (X - 0.01, y, z + 0.001), fr, w=0.007, h=0.0025, n=(0, 0, 1))
+    back = [(z - t + 0.002, y) for (y, z) in prof if 0.40 < y < 0.86]
+    rib = [(4.12, 0.42), (4.12, 0.80)] + [(z, y) for (z, y) in reversed(back)]
+    for x in (-1.336, -0.668, 0.0, 0.668, 1.336):
+        P.prism(rib, "x", x - 0.012, x + 0.012, fr, 0.0)
+    P.box((-X, 0.41, 4.13), (X, 0.50, 4.215), fr, 0.004)                 # the push beam
+    P.box((-X, 0.79, 4.14), (X, 0.84, 4.20), fr, 0.003)                  # the top stiffener
+    end = [(4.12, 0.36), (4.19, 0.303), (4.346, 0.303), (4.346, 0.42), (4.30, 0.888), (4.16, 0.888), (4.12, 0.80)]
+    for s in (1, -1):
+        a, b = sorted((s * 1.538, s * 1.57))
+        P.prism(end, "x", a, b, fr, 0.002, convex=True)
+    # Cutting edge: a bright wear bar bolted along the foot.
+    P.box((-X, 0.298, 4.308), (X, 0.40, 4.326), "raw_steel", 0.002)
+    for i in range(12):
+        x = -X + 0.13 + i * (2 * X - 0.26) / 11
+        P.bolt((x, 0.355, 4.326), (0, 0, 1), "black_metal", s=0.022, h=0.006, washer=False, stud=0)
+    for s in (1, -1):
+        x0, x1 = sorted((s * 0.852, s * 1.032))
+        P.box((x0, 0.358, 3.822), (x1, 0.619, 3.848), fr, 0.003)
+        a0, a1 = sorted((s * 0.882, s * 1.002))
+        P.box((a0, 0.389, 3.848), (a1, 0.508, 4.14), fr, 0.004)
+        bead(P, (a0, 0.508, 3.851), (a1, 0.508, 3.851), fr, w=0.009, h=0.0035, n=(0, 1, 1))
+        xr = s * 0.942
+        P.box((xr - 0.03, 0.528, 3.848), (xr + 0.03, 0.60, 3.872), fr, 0.002)
+        P.cyl((xr, 0.564, 3.965), (0, 0, 1), 0.034, 0.19, "black_metal", n=28)
+        P.cyl((xr, 0.564, 4.065), (0, 0, 1), 0.038, 0.016, "black_metal", n=28)
+        P.cyl((xr, 0.564, 4.125), (0, 0, 1), 0.017, 0.12, "raw_steel", n=20)
+        P.box((xr - 0.03, 0.50, 4.165), (xr + 0.03, 0.605, 4.21), fr, 0.003)
+        P.cyl((xr, 0.564, 4.188), (1, 0, 0), 0.012, 0.075, "raw_steel", n=12)
+    for b in T.bolts("upg_dozerBlade"):
+        P.bolt((b.x, b.y, 3.848), (0, 0, 1), "raw_steel", s=0.022, h=0.009, washer=True, stud=0.006)
+    return P
+
+
+def upg_recovery_spade():
+    """A spade behind the tail: mount plates bolted to the rear beam's ends, box arms back to the spade plate
+    with its ribs and six bolted teeth, a cross bar, and a ram a side."""
+    P = T.part("upg_recoverySpade")
+    fr = "paint_frame"
+    P.box((-0.97, 0.398, -4.70), (0.97, 0.70, -4.675), fr, 0.003)
+    P.hull([(sx * 0.97, y, z) for sx in (1, -1) for (y, z) in ((0.695, -4.70), (0.695, -4.675), (0.849, -4.665), (0.849, -4.64))], fr, 0.002)
+    P.box((-0.97, 0.815, -4.64), (0.97, 0.849, -4.60), fr, 0.003)
+    bead(P, (-0.96, 0.70, -4.701), (0.96, 0.70, -4.701), fr, w=0.008, h=0.003, n=(0, 0, -1))
+    for x in (-0.80, -0.267, 0.267, 0.80):
+        P.prism([(-4.676, 0.419), (-4.57, 0.50), (-4.57, 0.60), (-4.676, 0.70)], "x", x - 0.02, x + 0.02, fr, 0.0)
+    for x in (-0.85, -0.51, -0.17, 0.17, 0.51, 0.85):
+        P.hull([(x + sx * 0.05, 0.44, z) for sx in (1, -1) for z in (-4.708, -4.70)] +
+               [(x + sx * 0.03, 0.268, z) for sx in (1, -1) for z in (-4.704, -4.696)], "raw_steel", 0.002)
+        for dx in (-0.025, 0.025):
+            P.bolt((x + dx, 0.415, -4.708), (0, 0, -1), "black_metal", s=0.018, h=0.006, washer=False, stud=0)
+    P.cyl((0.0, 0.508, -4.53), (1, 0, 0), 0.03, 1.66, "raw_steel", n=24)
+    for s in (1, -1):
+        x0, x1 = sorted((s * 0.78, s * 0.98))
+        P.box((x0, 0.419, -3.858), (x1, 0.719, -3.83), fr, 0.003)
+        a0, a1 = sorted((s * 0.81, s * 0.95))
+        P.box((a0, 0.448, -4.676), (a1, 0.568, -3.858), fr, 0.004)
+        bead(P, (a0, 0.568, -3.861), (a1, 0.568, -3.861), fr, w=0.009, h=0.0035, n=(0, 1, -1))
+        xr = s * 0.88
+        P.box((xr - 0.03, 0.61, -3.885), (xr + 0.03, 0.69, -3.858), fr, 0.002)
+        P.cyl((xr, 0.648, -4.05), (0, 0, 1), 0.036, 0.33, "black_metal", n=28)
+        P.cyl((xr, 0.648, -4.22), (0, 0, 1), 0.04, 0.016, "black_metal", n=28)
+        P.cyl((xr, 0.648, -4.36), (0, 0, 1), 0.018, 0.27, "raw_steel", n=20)
+        P.box((xr - 0.03, 0.568, -4.53), (xr + 0.03, 0.69, -4.485), fr, 0.003)
+        P.cyl((xr, 0.648, -4.508), (1, 0, 0), 0.012, 0.075, "raw_steel", n=12)
+    for b in T.bolts("upg_recoverySpade"):
+        P.bolt((b.x, b.y, -3.858), (0, 0, -1), "raw_steel", s=0.022, h=0.009, washer=True, stud=0.006)
+    return P
+
+
+def upg_air_horns():
+    """Two trumpets (a long and a short note) on a base plate off the roof rail, each with its diaphragm
+    housing and a black air line to the valve."""
+    P = T.part("upg_airHorns")
+    P.box((-0.49, ROOF_Y, 0.045), (-0.31, ROOF_Y + 0.012, 0.40), "paint_frame", 0.002)
+    yt = turret_top_y(-0.40, 0.37)
+    P.box((-0.42, yt - 0.01, 0.35), (-0.38, ROOF_Y, 0.39), "paint_frame", 0.002)
+    for (x, z1) in ((-0.445, 0.48), (-0.355, 0.38)):
+        y = ROOF_Y + 0.062
+        z0 = 0.10
+        L = z1 - z0
+        prof = [(0.010, 0.0), (0.013, 0.0), (0.016, L * 0.55), (0.026, L * 0.82), (0.048, L), (0.045, L),
+                (0.022, L * 0.82), (0.012, L * 0.55)]
+        P.sweep_ring((x, y, z0), (0, 0, 1), prof, "raw_steel", n=28)
+        P.cyl((x, y, z0 - 0.012), (0, 0, 1), 0.03, 0.03, "raw_steel", n=28)
+        P.cyl((x, y, z0 - 0.03), (0, 0, 1), 0.034, 0.008, "black_metal", n=28)
+        for z in (z0 + 0.0, z0 + L * 0.6):
+            P.box((x - 0.012, ROOF_Y + 0.012, z - 0.008), (x + 0.012, y - 0.008, z + 0.008), "black_metal", 0.001)
+        P.cyl((x, y - 0.02, z0 - 0.02), (0, 1, 0), 0.006, 0.05, "black_metal", n=8)
+    P.box((-0.43, ROOF_Y + 0.012, 0.05), (-0.37, ROOF_Y + 0.05, 0.085), "black_metal", 0.003)       # the air valve
+    P.cyl((-0.40, ROOF_Y + 0.026, 0.075), (1, 0, 0), 0.006, 0.10, "black_metal", n=8)
+    return P
+
+
+def upg_stack_exhaust():
+    """A stack off the turret top: a flanged foot on a stub from the roof, the pipe (open at the top) with a
+    clamp, a perforated heat guard round its lower half and a rain flap on its hinge."""
+    P = T.part("upg_stackExhaust")
+    x, z = -0.70, -0.55
+    yt = turret_top_y(x, z)
+    P.cyl((x, (yt + 2.78) / 2 - 0.004, z), (0, 1, 0), 0.04, 2.78 - yt + 0.012, "black_metal", n=28)
+    P.box((x - 0.065, 2.78, z - 0.065), (x + 0.065, 2.792, z + 0.065), "paint_frame", 0.002)
+    for b in T.bolts("upg_stackExhaust"):
+        P.bolt((b.x, 2.792, b.z), (0, 1, 0), "raw_steel", s=0.012, h=0.005, washer=True, stud=0.003)
+    P.tube((x, 2.916, z), (0, 1, 0), 0.035, 0.030, 0.248, "black_metal", n=28)
+    P.tube((x, 2.87, z), (0, 1, 0), 0.041, 0.034, 0.02, "raw_steel", n=28)
+    P.box((x + 0.036, 2.862, z - 0.008), (x + 0.055, 2.878, z + 0.008), "raw_steel", 0.001)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        cx, cz = x + 0.043 * math.cos(a), z + 0.043 * math.sin(a)
+        P.obox((cx, 2.94, cz), (-math.sin(a), 0, math.cos(a)), (0, 1, 0), (math.cos(a), 0, math.sin(a)), (0.012, 0.05, 0.0015), "black_metal", 0.0)
+    for y in (2.895, 2.985):
+        P.tube((x, y, z), (0, 1, 0), 0.046, 0.034, 0.008, "black_metal", n=28)
+    # Rain flap: a disc tipped open on its hinge, a counterweight behind.
+    P.box((x - 0.047, 3.02, z - 0.008), (x - 0.033, 3.046, z + 0.008), "raw_steel", 0.001)
+    P.cyl((x - 0.04, 3.046, z), (0, 0, 1), 0.005, 0.03, "raw_steel", n=8)
+    n = Vector((0.26, 0.966, 0)).normalized()
+    P.cyl((x + 0.002, 3.050, z), tuple(n), 0.043, 0.004, "raw_steel", n=28)
+    return P
+
+
+UPGRADES = {
+    "upg_roofRack": upg_roof_rack, "upg_roofLampBar": upg_lamp_bar, "upg_rearWinch": upg_rear_winch,
+    "upg_workLamps": upg_work_lamps, "upg_jerryRack": upg_jerry_rack, "upg_plankMounts": upg_plank_mounts,
+    "upg_dozerBlade": upg_dozer_blade, "upg_recoverySpade": upg_recovery_spade, "upg_airHorns": upg_air_horns,
+    "upg_stackExhaust": upg_stack_exhaust,
+}
 
 
 def main():
@@ -1154,8 +1482,29 @@ def main():
             continue
         for P in fn():
             objs[P.id] = P.build()
+    for pid, fn in UPGRADES.items():
+        if not only or pid in only or "upgrades" in only:
+            objs[pid] = fn().build()
     if not only or "fixed" in only:
         objs["fixed"] = build_fixed()
+    # Every other part (the mechanical parts and the upgrades not modelled anew): the old mesh refined, its
+    # round pieces turned truly round and its plates chamfered (kit_refine.py). Nothing moves.
+    import kit_refine as kf
+    modelled = set(UPGRADES) | {"fixed", "shell", "lid", "radiator", "fan", "starter", "roadWheel", "trackPlate"} | \
+        {k + side for k in ("skirt", "bin", "guard", "lamp") for side in "LR"}
+    tally = {}
+    for p in T.v["parts"]:
+        pid = p["id"]
+        if pid in modelled or not p.get("file") or p.get("onPlates") or p.get("instances"):
+            continue
+        if only and pid not in only and "refined" not in only:
+            continue
+        P = T.part(pid)
+        kf.refine(P, os.path.join(T.old_dir, p["file"]), tally)
+        if P.pieces:
+            objs[pid] = P.build()
+    if tally:
+        print("refined: %s" % tally)
     T.write(objs)
     if render:
         T.save_blend(objs, os.path.join(render, "thane_rebuild.blend"))

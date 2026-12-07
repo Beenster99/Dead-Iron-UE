@@ -209,7 +209,7 @@ with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind 
 
 - Shell: welded plate hull (plate edges show at the corners, weld beads at every joint), sponsons with tread
   plate walkways, an open engine bay under the louvred lid, the faceted welded turret on its ring, mantlet,
-  gun with fume extractor and a blackened muzzle brake, cupola with glass vision blocks and its hatch open on
+  gun with fume extractor and a blackened muzzle brake, low commander's hatch with glass periscopes (under the roof rails, so the roof upgrades clear it) and its lid on
   a stay, loader's hatch, smoke dischargers, lifting eyes, bustle rack with a rolled tarp, a steel tow rope
   coiled on the right rear sponson, exhausts and tail lamps on the rear plate; sprockets, return rollers
   (rubber tyred) and the idler axles.
@@ -230,6 +230,14 @@ with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind 
 - The driver's seat is raised for head-out driving: its cushion (`SEAT_TOP` 1.62) is 76 cm under the eye in
   Data/Vehicles/cabs.json. Data/Avatar/seats.json has no Thane cushion yet; measure "thane@rebuild" with
   SimTest/Avatar on the PC.
+- Round 2 (upgrades): ten of the Thane's upgrades are rebuilt in `thane.py` (`UPGRADES`; `--only upgrades`
+  rewrites them): the roof rack, roof lamp bar and rear winch from `kit_upgrades.py`; the square work lamps,
+  can rack, plank mounts, dozer blade, recovery spade, air horns and stack exhaust built there (the kit has
+  no square lamp or tank role kit yet). Each stands on the shell's steel: roof rails, rear beam (now to the
+  hull sides, for the spade), lamp shelves, push-arm mounts. The commander's hatch is a low ring under the
+  rails' height so the rack, stack and horns clear it. Still Dead Iron's meshes: the engine-bay and underside
+  upgrades, the gauges, locker, compressor, wireless set, davit and A-frame, refined with `kit_refine.py`
+  (round pieces truly round, plates chamfered; `--only refined`), and the wide-track pads as they were.
 - `floating.py` is faster on dense trucks (same answers: checked on the Scout and Ranger): pairs with a big
   piece first, triangles pruned to the points' box, a cell grid for big-against-big. The Thane's whole check
   takes about 11 minutes.

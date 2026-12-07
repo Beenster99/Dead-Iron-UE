@@ -135,6 +135,26 @@
    "part": "starter",
    "tag": "raw_steel",
    "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"I was expecting more details in everything and a more noticeable difference in materials\" (lenses, chrome edges, rivets, steps with grippers...). steel through-bolts."
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"a more noticeable difference in materials. Like headlight lenses, chrome edhes ...\". Bright bolts on the rack's roof clamps."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"a more noticeable difference in materials. Like headlight lenses, chrome edhes ...\". Chrome bezels round the lamps."
+  },
+  {
+   "part": "upg_workLamps",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026, on the rebuilt trucks: \"a more noticeable difference in materials. Like headlight lenses, chrome edhes ...\". Chrome bezels round the lamps."
+  },
+  {
+   "part": "fixed",
+   "tag": "black_metal",
+   "why": "Dead Iron's Thane gained blackened steel inside its tailpipes (open pipe ends, PR 477) after the Thane's lock was written. The rebuilt truck's tailpipes are on the shell; the fixed part keeps the tag on the manifold's blackened outlet stub."
   }
  ],
  "allow": [
@@ -144,7 +164,7 @@
     "bounds",
     "outline"
    ],
-   "why": "Rebuilt as welded armour plate with the detail the person asked for (weld beads, smoke dischargers, lifting eyes, grab handles, tread plate, tow rope, bustle tarp, exhausts and tail lamps), and steel brackets so upgrades stop hanging in the air (the person: \"Nothing should 'hang in the air'\"): box-section rails on the turret roof at the roof fitting height, the hatch-console shelf over the dash, the rear fitting beam at the rear fitting point and shelves for the rear work lamps (z -3.98)."
+   "why": "Rebuilt as welded armour plate with the detail the person asked for (weld beads, smoke dischargers, lifting eyes, grab handles, tread plate, tow rope, bustle tarp, exhausts and tail lamps), and steel brackets so upgrades stop hanging in the air (the person: \"Nothing should 'hang in the air'\"): box-section rails on the turret roof at the roof fitting height, the hatch-console shelf over the dash, the rear fitting beam at the rear fitting point and shelves for the rear work lamps (z -3.98). Round 2: the rear beam runs to the hull sides (the recovery spade bolts to its ends) and the commander's hatch is a low ring under the roof rails' height, so the roof rack, stack exhaust and horns no longer stand in it."
   },
   {
    "part": "guardL",
@@ -254,33 +274,281 @@
     "outline"
    ],
    "why": "The whole truck's silhouette changes where the parts above add the detail and upgrade brackets the person asked for."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. Raised on four clamp feet on the roof rails with tie-down posts; 16 cm shorter at the front, where Dead Iron's rack shared its corner with the air horns."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. A flat bar clamped to the front roof rail; the two round lamps and the two square flood lamps sit at their beams' points, the end ones turned 30 degrees out."
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. Slung under the rear beam on a plate bolted to the hull's rear plate, drum wound with cable, the hook hung from the fairlead."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. Two square lamps tipped 40 degrees down on U-brackets, on a bar across the two lamp shelves."
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. An angle-iron rack on a back plate bolted to the rear beam (so its box reaches the beam's face), two pressed cans, a retaining bar and the hand pump."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. Uprights bolted to the rear beam, split where they pass the work-lamp shelf, with cradles and clamp screws."
+  },
+  {
+   "part": "upg_dozerBlade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. The moldboard in flat plates along a real blade's curve on five ribs and a push beam, bolted cutting edge, box arms and a lift ram a side."
+  },
+  {
+   "part": "upg_recoverySpade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. Spade plate with a folded top, ribs, six bolted teeth, box arms to the rear beam's ends and a ram a side."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. Two flared trumpets with diaphragm housings on a base plate off the roof rail, moved 4.5 cm forward clear of the roof rack's foot."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the shared upgrades kit to the detail the person asked for (2 Dec 2026: \"lenses, chrome edges ... roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto ... winch with rolled up cable\"), standing on steel so nothing hangs in the air. A hollow stack on a flanged foot with a perforated heat guard, a clamp and a rain flap tipped open."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "sumpPlug",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_pumpTune",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_turboKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_auxRadiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_bigDynamo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_waterTrap",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_breathers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_brakeServo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_compressor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_tiltGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_oilTempGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_wadeGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_heaterDemister",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_aFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined (blender/kit_refine.py), its round pieces truly round and its plates chamfered."
   }
  ],
  "floating": [
-  {
-   "parts": [
-    "upg_dozerBlade"
-   ],
-   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
-  },
-  {
-   "parts": [
-    "upg_recoverySpade"
-   ],
-   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
-  },
-  {
-   "parts": [
-    "upg_workLamps"
-   ],
-   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
-  },
-  {
-   "parts": [
-    "upg_jerryRack"
-   ],
-   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
-  },
   {
    "parts": [
     "upg_wideTracks"
