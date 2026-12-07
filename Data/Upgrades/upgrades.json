@@ -14,19 +14,19 @@
    "name": "Better lamps",
    "group": "Comfort and light",
    "price": 180,
-   "gives": "Four fluorescent fittings under the roof: the shed twice as bright at night. The light switch works them too.",
+   "gives": "Eight twin fluorescent tubes spread evenly under the roof: the shed twice as bright at night. They glow and light with the shed's light switch.",
    "stage": "c0",
    "needs": [],
    "built": true,
    "light": {
-    "on": "mounted_fluorescent_lights",
-    "lumens": 5200,
-    "cone": 75,
+    "on": "shed_tube",
+    "lumens": 2600,
+    "cone": 150,
     "pitch": -90,
     "offset": [
      0,
      0,
-     -8
+     -12
     ],
     "colour": [
      1.0,
@@ -38,66 +38,49 @@
   },
   {
    "id": "floodlight",
-   "name": "Yard floodlight",
+   "name": "Yard floodlights",
    "group": "Comfort and light",
    "price": 150,
-   "gives": "A floodlight over the open front, lighting the yard for loading and coupling up in the dark. On the shed's light switch.",
+   "gives": "Two LED floodlights over the open front, throwing their light out across the yard for loading and coupling up in the dark. They have their own switch, beside the shed's light switch.",
    "stage": "c0",
    "needs": [],
    "built": true,
    "light": {
-    "on": "security_light",
-    "lumens": 9000,
-    "cone": 55,
+    "on": "yard_floodlight",
+    "lumens": 24000,
+    "cone": 110,
     "pitch": -25,
     "offset": [
      0,
-     0,
-     0
+     25,
+     -5
     ],
     "colour": [
      1.0,
-     0.95,
-     0.85
+     0.97,
+     0.92
     ],
-    "switched": true
+    "switched": false,
+    "switch": "yard"
    }
   },
   {
-   "id": "stove",
-   "name": "Stove and kettle",
+   "id": "wall_clock",
+   "name": "Wall clock",
    "group": "Comfort and light",
-   "price": 220,
-   "gives": "A barrel stove with a kettle. Warmth, and with the whole team at the stove you can wait for morning.",
+   "price": 40,
+   "gives": "A station clock on the west wall, showing the estate's time. Anyone can put the clock on an hour at it, or on a day: wait out the night, or pick the hour you want to work in.",
    "stage": "c0",
    "needs": [],
    "built": true,
-   "use": "morning",
-   "light": {
-    "on": "barrel_stove",
-    "lumens": 350,
-    "cone": 180,
-    "pitch": 0,
-    "offset": [
-     0,
-     0,
-     45
-    ],
-    "colour": [
-     1.0,
-     0.55,
-     0.25
-    ],
-    "switched": false,
-    "flicker": true
-   }
+   "use": "clock"
   },
   {
    "id": "workbench",
    "name": "Workbench",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "A proper bench to lay parts and tools on, with a booster pack always to hand by it for a flat battery. The battery charger and tool board go on it.",
+   "gives": "A steel bench with a beech top and three drawers to lay parts and tools on, with a booster pack always to hand by it for a flat battery. The battery charger and tool board go on it.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -265,7 +248,7 @@
    "name": "Roof gutters and water butt",
    "group": "Stores",
    "price": 120,
-   "gives": "A gutter along the front and a water butt. A can of water for a radiator is always to hand.",
+   "gives": "A gutter along the roof's front edge and a downpipe round the corner to a water butt against the west wall. A can of water for a radiator is always to hand under its tap.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -291,7 +274,7 @@
    "name": "Timber stack",
    "group": "Stores",
    "price": 100,
-   "gives": "Planks and blocks stacked by the wall. A plank is always to hand for soft ground.",
+   "gives": "Planks and blocks stacked outside against the west wall. A plank is always to hand on it for soft ground; planks stack on one another wherever you put them down.",
    "stage": "c0",
    "needs": [],
    "built": true,
@@ -420,23 +403,6 @@
    "holds": true
   },
   {
-   "id": "tyre_rack",
-   "name": "Tyre rack and tyre machine",
-   "group": "Stores",
-   "price": 600,
-   "gives": "Spare tyres and a wheel brace by the back wall: a road wheel's nuts come off and go on three times as fast in the shed.",
-   "stage": "c3",
-   "needs": [
-    "compressor"
-   ],
-   "built": true,
-   "boost": {
-    "what": "wheelNut",
-    "x": 3,
-    "reach": 1500
-   }
-  },
-  {
    "id": "base_cb",
    "name": "Base CB with a tall aerial",
    "group": "Finding work",
@@ -526,7 +492,7 @@
    "name": "Hardstanding in the yard",
    "group": "Fleet",
    "price": 1800,
-   "gives": "Concrete across the whole front of the shed, laid flush with the yard: firm ground that never ruts or bogs, for parking trailers and wrecks.",
+   "gives": "A strip of concrete across the whole front of the shed, 4 m deep and laid flush with the yard: firm ground that never ruts or bogs, for parking trailers and wrecks.",
    "stage": "c3",
    "needs": [],
    "built": true,
@@ -537,7 +503,7 @@
    "name": "Wash-down bay",
    "group": "Rooms behind",
    "price": 2500,
-   "gives": "The pressure washer by the back wall, fed by the wall hose: plug it in, take its gun and jet the mud off a truck (Docs/Washer.md). At 80% clean the rest comes off.",
+   "gives": "The pressure washer by the back wall: plug it in, take its gun and jet the mud off a truck (Docs/Washer.md). At 80% clean the rest comes off.",
    "stage": "c5",
    "needs": [],
    "built": true

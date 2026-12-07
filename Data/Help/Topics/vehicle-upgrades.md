@@ -249,7 +249,7 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
   comes with an empty tank: fill it from a jerry can of diesel, start it, and plug work lights into it
   just like the shed's generator.
 - **Tea stove** (Wayfarer): a small stove in her load space. At night, with everyone gathered at it,
-  press **E** (Interact) at it to wait for morning, like the shed's stove.
+  press **E** (Interact) at it to wait for morning.
 - **Long-range wireless** (Scout): a tall whip aerial that goes with her **wireless set** (fit that
   first). A job heard on her set also says roughly how far off it is from the signal's strength, so
   the area to search is much smaller.

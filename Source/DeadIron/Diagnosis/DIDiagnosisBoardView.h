@@ -43,6 +43,9 @@ private:
 	TSharedPtr<SDIFlowChart> Chart;
 	FString DrawnKey;
 	float Since = 0.f;
+	// How bright the face glows (a tint on its widget): a white board by day, under the lamps, and at night.
+	static constexpr float FaceGlowNight = 0.6f, FaceGlowDay = 8.f, FaceGlowLamps = 4.f;
+	float FaceGlow = 1.f;
 
 	void Draw();
 };

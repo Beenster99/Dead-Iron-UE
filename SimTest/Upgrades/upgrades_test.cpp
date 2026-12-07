@@ -21,7 +21,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 38, "the plan's forty, the press, the work lights, two generators and the creeper, less the five dropped (engine crane, winch cable and motor: sold elsewhere; concrete floor, second bay: the shed has them) and the blast and paint rooms (gone 1 Dec 2026: blasting and painting anywhere in the shed)");
+		SIMTEST_CHECK(C.All().size() == 37, "(less the tyre rack, 2026-12-03: \"tyres - do nothing - please remove\") the plan's forty, the press, the work lights, two generators and the creeper, less the five dropped (engine crane, winch cable and motor: sold elsewhere; concrete floor, second bay: the shed has them) and the blast and paint rooms (gone 1 Dec 2026: blasting and painting anywhere in the shed)");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -169,19 +169,22 @@ int main()
 		SIMTEST_CHECK(!K.count("water"), "nothing from what isn't owned");
 		const FUpgrade* Lamps = C.Find("better_lamps");
 		SIMTEST_CHECK(Lamps && Lamps->bHasLight && Lamps->Light.Lumens > 1000 && Lamps->Light.bSwitched, "the better lamps light, on the switch");
-		const FUpgrade* Stove = C.Find("stove");
-		SIMTEST_CHECK(Stove && Stove->Use == "morning" && Stove->bHasLight && !Stove->Light.bSwitched, "the stove: wait for morning; its fire isn't on the switch");
+		const FUpgrade* WallClock = C.Find("wall_clock");
+		SIMTEST_CHECK(WallClock && WallClock->Use == "clock", "the wall clock: put the estate's clock on at it");
+		SIMTEST_CHECK(!C.Find("stove") && !C.Find("tyre_rack"), "the stove and the tyre rack are gone (the person, 2026-12-03)");
+		const FUpgrade* Flood = C.Find("floodlight");
+		SIMTEST_CHECK(Flood && Flood->bHasLight && Flood->Light.Switch == "yard" && Lamps->Light.Switch.empty(), "the floodlights are on the yard's own switch, the tubes on the shed's");
 	}
 
 	SIMTEST_SECTION("The save");
 	{
 		FOwned O;
 		O.Add(C, "workbench");
-		O.Add(C, "stove");
+		O.Add(C, "wall_clock");
 		const std::string S = O.Save();
 		FOwned P;
 		SIMTEST_CHECK(P.Load(C, S + "gone_from_a_later_build\r\n") == 2, "loads what it saved, drops what the catalogue no longer has");
-		SIMTEST_CHECK(P.Has("workbench") && P.Has("stove") && !P.Has("shelving"), "the same upgrades");
+		SIMTEST_CHECK(P.Has("workbench") && P.Has("wall_clock") && !P.Has("shelving"), "the same upgrades");
 		SIMTEST_CHECK(P.Load(C, "") == 0, "an empty save is a shed with none");
 	}
 
