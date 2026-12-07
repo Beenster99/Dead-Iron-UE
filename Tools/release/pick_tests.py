@@ -6,7 +6,8 @@ Two tiers:
          full_every_hours (72: the person, 2 Dec 2026, "full suite every 3 days"), when there is no record
          yet, or with --full.
   quick  the core tests (props, start, sound, co-op, loading), anything that failed or never passed on
-         this PC, and every test whose areas changed since the commit it last passed on.
+         this PC, and up to quick_changed_max (tests.json, 8) of the tests whose areas changed since the
+         commit they last passed on, most-changed first.
 
   python -I Tools\\release\\pick_tests.py pick --record G:\\Dev\\Dead-Iron-UE-Builds\\test-record.json ^
       --exe G:\\Dev\\Dead-Iron-UE-Builds\\DeadIronUE-0.10.1\\Windows\\DeadIronUE-0.10.1.exe ^
@@ -172,6 +173,7 @@ def cmd_pick(a):
         except OSError:
             scripts[t["script"]] = ""
     picked = []
+    changed = []
     for t in cat["tests"]:
         r = rec["tests"].get(t["name"], {})
         if tier == "full":
@@ -195,7 +197,14 @@ def cmd_pick(a):
         why = reasons_for(cat, t, files, known, scripts)
         if why:
             more = f" and {len(why) - 3} more" if len(why) > 3 else ""
-            picked.append((t, "changed: " + ", ".join(why[:3]) + more))
+            changed.append((len(why), t, "changed: " + ", ".join(why[:3]) + more))
+    # (A quick run takes at most quick_changed_max of the tests brought in only by changed files, those with the
+    # most changed files first; the rest wait for a later quick run or the next full one. 7 Dec: a busy merge day
+    # made the quick run pick 54 of 55 tests, about 2 hours, when the person wants it short.)
+    cap = cat.get("quick_changed_max", 8)
+    changed.sort(key=lambda c: -c[0])
+    picked.extend((t, w) for _, t, w in changed[:cap])
+    deferred = [t["name"] for _, t, _ in changed[cap:]]
 
     ver = a.version or version()
     exe = a.exe or f"{a.builds}\\DeadIronUE-{ver}\\Windows\\DeadIronUE-{ver}.exe"
@@ -229,7 +238,9 @@ def cmd_pick(a):
     print(f"TESTS: package.ps1 -Checks {','.join(checks) or 'none'}")
     for t, w in picked:
         print(f"  {t['name']}: {w}")
-    skipped = [t["name"] for t in cat["tests"] if t["name"] not in pick["tests"]]
+    if deferred:
+        print(f"TESTS: changed but left for a later run (quick_changed_max {cap}): {', '.join(deferred)}")
+    skipped = [t["name"] for t in cat["tests"] if t["name"] not in pick["tests"] and t["name"] not in deferred]
     if skipped:
         print(f"TESTS: skipped (nothing they check changed since they passed): {', '.join(skipped)}")
     return 0

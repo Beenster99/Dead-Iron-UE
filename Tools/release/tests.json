@@ -1,6 +1,7 @@
 {
   "_doc": "Every hands-off test, what it runs on and which parts of the repo it checks (Docs/Releases.md 'Test time'). Tools/release/pick_tests.py reads it. 'package': a check package.ps1 runs (its -Checks name). 'core': runs on every build. 'run': 'game' (the packaged exe), 'editor' (Yard/Proving tests: the editor as a game), 'exe' (the script takes -Exe). 'areas': repo paths (prefixes, or globs with *) whose change since the test last passed brings it into a quick run; group names in 'groups' stand for their paths. Source/DeadIron/Sim/<Area>/ (the engine-free sim code) counts as Source/DeadIron/<Area>/. A new *_test.ps1 must be added here (the Releases CI check fails otherwise).",
   "full_every_hours": 72,
+  "quick_changed_max": 8,
   "always_all": ["Config/", "DeadIron.uproject", "Source/DeadIron/DeadIron.", "Source/DeadIron/Net/", "Source/DeadIron/Game/", "Tools/release/failfast.ps1"],
   "ignore": ["Docs/", "SimTest/", ".github/", "reference/", "Data/Help/", "Tools/ci/", "Tools/help/check_help.py", "CHANGELOG.md", "VERSION", "README.md", "*.md", ".gitignore", ".gitattributes", "Tools/release/tests.json", "Tools/release/pick_tests.py"],
   "groups": {
