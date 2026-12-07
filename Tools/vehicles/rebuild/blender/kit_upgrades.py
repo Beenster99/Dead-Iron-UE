@@ -324,3 +324,42 @@ def roll_cage(P, lo, hi, foot_y, top_y, tube="paint", foot="black_metal", r=0.02
         for dx in (-0.03, 0.03):
             for dy in (-0.03, 0.03):
                 P.bolt((dx, (ya + yb) / 2 + dy, z0 - 0.004), (0, 0, -1), bolt_tag, s=0.011, h=0.005, washer=False, stud=0.0)
+
+
+def bullbar(P, lo, hi, face_z, bolts, frame="paint_frame", steel="raw_steel", r=0.024, inner_x=0.38, gap_x=0.2):
+    """A bull bar of round tube on two mounting plates bolted to the bumper's face (z = face_z; `bolts` are
+    the fixing points, design frame): from each plate an arm with a gusset runs forward to an upright; a top
+    hoop joins the uprights across the truck, with two inner uprights down to the lower bars, which stop
+    either side of the middle (gap_x) so a winch can sit between them."""
+    y0, y1 = lo[1], hi[1]
+    zt = hi[2] - r                                  # the tubes' centre plane
+    yt, yb = y1 - r, y0 + r + 0.006
+    xs = sorted({round(abs(b[0]), 3) for b in bolts})
+    xm = sum(xs) / len(xs) if xs else hi[0] - 0.07  # the mounting plate's centre
+    ym = sum(b[1] for b in bolts) / len(bolts) if bolts else (y0 + 0.07)
+    for sx in (1, -1):
+        x = sx * xm
+        P.box((x - 0.055, ym - 0.065, face_z), (x + 0.055, ym + 0.065, face_z + 0.01), frame, 0.002)
+        for b in bolts:
+            if b[0] * sx > 0:
+                P.bolt((b[0], b[1], face_z + 0.01), (0, 0, 1), steel, s=0.019, h=0.01, washer=True, stud=0.006)
+        # The arm (a box section, flat plate welded up) and its gusset up to the upright.
+        P.box((x - 0.02, ym - 0.03, face_z + 0.01), (x + 0.02, ym + 0.03, zt), frame, 0.002)
+        P.hull([(x - 0.004, ym + 0.03, face_z + 0.012), (x + 0.004, ym + 0.03, face_z + 0.012),
+                (x - 0.004, ym + 0.03, zt - r), (x + 0.004, ym + 0.03, zt - r),
+                (x - 0.004, ym + 0.16, zt - r), (x + 0.004, ym + 0.16, zt - r)], frame, 0.001)
+        for xx in (x - 0.02, x + 0.02):
+            P.weld((xx, ym - 0.03, face_z + 0.012), (xx, ym + 0.03, face_z + 0.012), frame, w=0.006, h=0.002, n=(0, 0, 1))
+        # Outer upright, the corner into the top hoop, the inner upright.
+        P.cyl((x, (yb + yt) / 2, zt), (0, 1, 0), r, yt - yb, frame, n=24, bevel=0.0)
+        P.cyl((x, yt, zt), (0, 1, 0), r, 2 * r * 0.98, frame, n=24, bevel=0.006)
+        P.cyl((sx * inner_x, (yb + yt) / 2, zt), (0, 1, 0), r * 0.8, yt - yb, frame, n=20, bevel=0.0)
+        # Lower bar from the truck's side to the gap, capped at both ends.
+        xa, xb = sorted((sx * gap_x, sx * (hi[0] - 0.004)))
+        P.cyl(((xa + xb) / 2, yb, zt), (1, 0, 0), r, xb - xa, frame, n=24, bevel=0.004)
+        for xe in (xa, xb):
+            P.cyl((xe, yb, zt), (1, 0, 0), r * 0.55, 0.006, pick(P, "black_metal", "rubber", steel), n=16)
+        # Lamp tab on the upright (a drilled plate, for the spot lamps or a number plate).
+        P.box((x - 0.03, yt - 0.14, zt + r - 0.002), (x + 0.03, yt - 0.08, zt + r + 0.004), frame, 0.0015)
+        P.bolt((x, yt - 0.11, zt + r + 0.004), (0, 0, 1), steel, s=0.011, h=0.005, washer=True, stud=0.0)
+    P.cyl((0.0, yt, zt), (1, 0, 0), r, 2 * xm, frame, n=24, bevel=0.0)       # the top hoop
