@@ -1258,6 +1258,33 @@ def build_brackets(only):
     return out
 
 
+# Where `fixtures`' small pieces (dash switches, bed clips, a lamp base) stood a few millimetres off the
+# surface behind them (Tools/vehicles/rebuild/find_brackets.py ranger fixtures): (on the piece, on the truck).
+FIXTURE_SEATS = (
+    ((-1.16, 3.016, 1.4033), (-1.16, 3.01, 1.4018)),
+    ((-1.213, 1.769, -1.67), (-1.205, 1.7689, -1.6728)),
+    ((-1.213, 1.769, -1.1433), (-1.205, 1.7689, -1.1436)),
+    ((-1.213, 1.831, -1.67), (-1.205, 1.8299, -1.6728)),
+    ((-1.213, 1.831, -1.1433), (-1.205, 1.8299, -1.1436)),
+    ((-1.172, 1.085, -0.57), (-1.17, 1.1, -0.5718)),
+    ((-1.033, 1.88, -0.6), (-1.025, 1.8805, -0.5968)),
+    ((-0.3176, 1.8884, 1.2002), (-0.3191, 1.8848, 1.2069)),
+    ((-0.2252, 1.9045, 1.2061), (-0.2249, 1.9009, 1.2128)),
+    ((-0.092, 1.8885, 1.2003), (-0.0929, 1.8848, 1.2069)),
+    ((0.0203, 1.8921, 1.2016), (0.0203, 1.8902, 1.2089)),
+    ((0.1164, 1.8965, 1.2032), (0.1146, 1.8956, 1.2109)),
+    ((1.033, 1.88, -0.76), (1.025, 1.8805, -0.7632)),
+)
+
+
+def fixture_seats(P):
+    """A small round spacer seats each loose piece on the surface behind it."""
+    for a, b in FIXTURE_SEATS:
+        a, b = Vector(a), Vector(b)
+        L = (b - a).length
+        P.cyl((a + b) / 2, (b - a) / L, 0.008, L + 0.008, "black_metal", n=12, bevel=0.0008)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
@@ -1291,7 +1318,8 @@ def main():
     objs = {P.id: P.build() for P in parts if not only or P.id in only}
     if not only or "fixed" in only:
         objs["fixed"] = build_fixed()
-    for pid, fn in (("cylinderHead", head_bosses), ("charging", charging_lugs), ("reliefValve", relief_boss)):
+    for pid, fn in (("cylinderHead", head_bosses), ("charging", charging_lugs), ("reliefValve", relief_boss),
+                    ("fixtures", fixture_seats)):
         if not only or pid in only:
             objs[pid] = carry_with(pid, fn)
     T.write(objs, only)
