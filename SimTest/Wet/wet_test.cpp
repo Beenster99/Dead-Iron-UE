@@ -64,20 +64,60 @@ void WetLine()
 
 void Washing()
 {
-	SIMTEST_SECTION("Washing: a ford takes fresh mud off fast and the old grime slowly, by height");
-	FBodyWet S;
-	FBodyWetIn Bog;
-	Bog.Slip = 3.0;       // spinning in soft ground
-	Bog.SoftSpeed = 1.5;
-	for (int I = 0; I < 100; ++I) StepBodyWet(S, Bog, 0.1, 0.1 / 75.0);
-	SIMTEST_CHECK(S.Dirt[0] > 0.8, "ten seconds spinning in a bog cakes her sills");
+	SIMTEST_SECTION("Mud builds up slowly: how muddy she is says how long she has been in it (0.11)");
+	auto Bogged = [](double Seconds) {
+		FBodyWet T;
+		FBodyWetIn Bog;
+		Bog.Slip = 3.0;       // spinning in soft ground
+		Bog.SoftSpeed = 1.5;
+		for (int I = 0; I < int(Seconds * 10); ++I) StepBodyWet(T, Bog, 0.1, 0.1 / 75.0);
+		return T;
+	};
+	auto Field = [](double Seconds) {
+		FBodyWet T;
+		FBodyWetIn In;
+		In.SoftSpeed = 8.0 * 0.5;   // 30 km/h over a soft field, no spinning
+		for (int I = 0; I < int(Seconds); ++I) StepBodyWet(T, In, 1.0, 1.0 / 75.0);
+		return T;
+	};
+	{
+		const FBodyWet Ten = Bogged(10), Min = Bogged(60), Three = Bogged(180), Eight = Bogged(480);
+		std::printf("       spinning in a bog, her sills: 10 s %.3f, 1 min %.2f, 3 min %.2f, 8 min %.2f\n", Ten.Dirt[0], Min.Dirt[0], Three.Dirt[0], Eight.Dirt[0]);
+		SIMTEST_CHECK(Ten.Dirt[0] > 0.0 && Ten.Dirt[0] < 0.05, "ten seconds spinning: hardly a mark (0.10 caked her in two)");
+		SIMTEST_CHECK(Min.Dirt[0] > 2 * Ten.Dirt[0] && Min.Dirt[0] < 0.3, "a minute: some");
+		SIMTEST_CHECK(Three.Dirt[0] > Min.Dirt[0] + 0.15 && Three.Dirt[0] < 0.85, "three minutes: more again");
+		SIMTEST_CHECK(Eight.Dirt[0] > 0.95, "eight minutes: caked");
+		const FBodyWet F5 = Field(300), F10 = Field(600), F20 = Field(1200);
+		std::printf("       a soft field at 30 km/h, her sills: 5 min %.2f, 10 min %.2f, 20 min %.2f\n", F5.Dirt[0], F10.Dirt[0], F20.Dirt[0]);
+		SIMTEST_CHECK(F5.Dirt[0] > 0.15 && F5.Dirt[0] < 0.45, "driving a soft field: a little after five minutes");
+		SIMTEST_CHECK(F10.Dirt[0] > F5.Dirt[0] + 0.2 && F10.Dirt[0] < 0.8, "more after ten");
+		SIMTEST_CHECK(F20.Dirt[0] > 0.95, "caked after twenty");
+	}
+
+	SIMTEST_SECTION("Washing: a ford takes fresh mud off and the old grime slowly, by height; a rut's puddle doesn't wash");
+	FBodyWet S = Bogged(600);
+	SIMTEST_CHECK(S.Dirt[0] > 0.8, "ten minutes spinning in a bog cakes her sills");
 	SIMTEST_CHECK(S.Dirt[2] > 0.8, "and up to the wheel arches");
 	SIMTEST_NEAR(S.Dirt[5], 0.0, 1e-12, "but not her cab roof's height");
 	SIMTEST_CHECK(S.Dirt[3] < S.Dirt[2], "less toward the top of the wheels' reach");
 	const double Above = S.Dirt[3];
+	{
+		// Sitting in a waterlogged rut, still spinning: muddy water, which wets her and takes nothing off.
+		FBodyWet P = Bogged(120);
+		const double Was = P.Dirt[0];
+		FBodyWetIn Rut;
+		Rut.Puddle = 0.3;
+		Rut.Slip = 3.0;
+		Rut.SoftSpeed = 1.5;
+		for (int I = 0; I < 300; ++I) StepBodyWet(P, Rut, 0.1, 0.1 / 75.0);
+		SIMTEST_CHECK(P.Dirt[0] > Was, "half a minute in a rut's puddle: the mud still builds (0.10 washed it off as it went on)");
+		SIMTEST_CHECK(P.Wet > 0.99 && P.WetLine >= 0.3, "and the puddle wets her");
+	}
 
 	Ford(S, 0.7, 5, 1.2);
-	SIMTEST_CHECK(S.Dirt[0] <= 0.0 && S.Dirt[1] <= 0.0, "five seconds in a running ford: the mud is off below the water");
+	SIMTEST_CHECK(S.Dirt[0] > 0.0 && S.Dirt[0] < 0.4, "five seconds in a running ford: much of the mud off below the water, not all");
+	Ford(S, 0.7, 10, 1.2);
+	SIMTEST_CHECK(S.Dirt[0] <= 0.0 && S.Dirt[1] <= 0.0, "fifteen seconds: the mud is off below the water");
 	SIMTEST_NEAR(S.Dirt[3], Above, 1e-12, "above the water the mud stays");
 	Ford(S, 0.7, 60, 1.2);
 	SIMTEST_NEAR(S.Dirt[0], -BodyWetConfig().MostClean, 1e-9, "a minute more: cleaner than her own grime, as far as it goes");

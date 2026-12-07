@@ -44,6 +44,28 @@ Player's side: help topic `mud`.
 
 Other trucks' wheels throw mud at her too: every truck's coat takes every truck's mud.
 
+**It builds up slowly** (0.11; the person: "it should build and build with time so that you can almost tell how
+long the vehicle has been in the mud"). Her dirt bands rise over minutes, not seconds (`Docs/Wet.md`: all four
+wheels spinning in a bog, caked in about six minutes; a soft field at 30 km/h, half in ten and caked in twenty),
+and a rut's puddle, being muddy water, no longer washes it off as it goes on (0.10's did, so it kept
+disappearing; only a burn, a loch or the sea washes). The look shows every step: first a few streaks and fine
+specks round the arches, then more spray and small globs, the arches and sills caking last. The flung coat builds
+glob on glob too (a glob adds 0.22, not 0.55, and lands as a splat under twice its size, not 3.5 times), and
+mostly as spray (the glob share 0.08 + 0.3 x softness, was 0.25 + 0.55; globs 1 to 4.5 cm, were 1.5 to 7).
+
+**Where it can reach** (0.11; the person: "there should not be mud splatters inside the vehicle and only some in
+the engine bay"). Thrown mud reaches her outside. `mud_look.hlsl`'s `Exposure` works it from her own shape for each
+pixel: a face looking in toward her middle is inside her (her cab's walls, her bed's sides) and gets none; one
+looking out gets it only near her outside (within 20 to 40 cm of her wheels' outsides across her, 60 to 110 cm of
+her ends); a face looking up only on her very edge and low down (a sill, a step: never her cab floor). Round her
+wheels, low down, mud packs in whichever way a face looks (a mudguard's front, a wing's back, the arch's roof).
+Her cab's controls, dials and fittings (`fixtures`, her levers: tag `DIMudCab`) get none, and what is reached with
+her bonnet open (vehicle.json `open`: tag `DIMudBay`) a third. The flung coat is read through it too.
+
+**Her ends** (her front and back; 0.11, "the back splashes finer"): a fine spray of small specks, denser low down
+and thinning upward, over a faint film that builds with it; no globs, and body mud only low (under 35 cm). Until
+0.11 a little of her band mud was drawn on every face, which came out on her back as big camouflage blotches.
+
 ## How it works
 
 ### The fling (`Sim/Mud/MudFling.h`)
@@ -58,7 +80,7 @@ softness and water at the foot):
 | Picking up | (0.35 x tread speed + 0.6 x slip) x softness a second, toward 1 |
 | Letting go | 2.5 x (w²r/g over the hold - 1) of the load a second, at most 6; hold 2.6 g sticky, 1.2 g wet |
 | Torn from the ground | 0.1 a second per m/s of slip over 0.3, x softness (spinning) |
-| Into bits | 90 globs and 700 flecks a load, shared by the glob share 0.25 + 0.55 x softness (less 0.35 in water) |
+| Into bits | 90 globs and 700 flecks a load, shared by the glob share 0.08 + 0.3 x softness (less 0.2 in water; 0.25 + 0.55 until 0.11) |
 | Where | an angle round the tread from the ground: 0.15 rad plus an exponential, mean 1.3 rad for globs and 0.9 for spray, shorter the harder the pull; torn mud 0.1 to 0.6 rad |
 | Flight | gravity, quadratic drag 0.0022 x speed² / size; at most 3 s |
 | Splash | landing over 3 m/s on mud: two flecks a glob, one in three a fleck, low and wide |
@@ -156,7 +178,7 @@ Custom primitive data for it, set by `UDIMudSubsystem::PlaceParts` on every part
 |---|---|---|
 | 35 | `WetWheel` | (the wet marks', `UDIWetSubsystem`) 1 on a wheel: mud all round it (its lowest band), no flicks |
 | 0-3 | `MudArch` | her wheels along her coat box: front, middle (-1 none), rear (0..1), radius cm |
-| 4-7 | `MudBox` | her coat box's length and width (cm), her hubs' height above her ground line (cm) |
+| 4-7 | `MudBox` | her coat box's length and width (cm), her hubs' height above her ground line (cm); and where on her the part is: 1000 x (0 outside, 1 her cab, 2 her engine bay) + her wheels' outside, cm across from her coat box's middle |
 
 (0-7 are the tyre squash's on a wheel; on her other parts they are free, and the squash moves nothing while
 its 8-9 read 0. Unreal draws custom primitive data 0-35 only: 0.8.0 had these at 36-43, which read
@@ -175,9 +197,12 @@ the wheels covered over half, and twice the worst mid-door row), at least three 
 hub (0.8 or better); the normal bent over mud (over 3 degrees on average) and not over paint; fresh mud
 wet nearly all over, drying mud wet in patches and dry in others, dry mud none wet, and wet mud darker;
 far off (3 cm a pixel) no single-pixel speckle; a wheel out of a puddle wet all round (over 97%), drying
-in patches, dry when dry, wet all round in rain, and any other part left to the level wet line. It writes
-`build/mud_look/side_fresh.png`, `side_drying.png`, `side_dry.png` and `side_far.png` (the workflow keeps
-them as the `mud-look` artifact).
+in patches, dry when dry, wet all round in rain, and any other part left to the level wet line. Building up (0.11):
+five steps of her dirt, each muddier than the last, the first under 1% of her side and fine spray; her back a
+fine spray (no piece over 0.6 cm², thinning upward); none on her cab's wall, floor, dash, a seat or her fittings,
+a little in her engine bay, a mudguard's face by a wheel and a sill's top muddy. It writes
+`build/mud_look/side_fresh.png`, `side_drying.png`, `side_dry.png`, `side_far.png`, `build_1..5.png` and
+`back_fresh.png` (the workflow keeps them as the `mud-look` artifact).
 
 **The flying mud** (`ADIFlungMud`): four instanced meshes. Globs come in three shapes (`SM_MudGlob0..2`,
 320 triangles each, an icosphere pushed into broad bulges and small knobs by smooth noise, sagged, with

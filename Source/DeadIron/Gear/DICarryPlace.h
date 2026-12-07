@@ -20,6 +20,7 @@
 #include "CoreMinimal.h"
 
 class AActor;
+class ADIKitItem;
 class ADITruck;
 class APawn;
 class APlayerController;
@@ -73,6 +74,11 @@ struct FDICarryPlace
 
 	// A thing's bounds in its own frame (every primitive with collision or a mesh), unscaled.
 	static FBox LocalBox(const AActor* A);
+	// A thing of the kit's box in its own frame, unscaled (the hands' square is worked from this). Its mesh's
+	// box; when its mesh is its root, not turned, moved or scaled by where it hangs (a fluid can's root is a
+	// box scaled to the can: its actor's scale is that already, and counting it twice made the square a
+	// fifth of a drain tub's height, so it was laid sunk in the floor and thrown about, 0.11.0).
+	static FBox KitBox(const ADIKitItem* I);
 	// The wheel this frame on the owner's machine: notches further (+) or nearer (-).
 	static int32 Wheel(const APlayerController* PC);
 	// Left mouse or G pressed this frame (the put-down keys), the pad's too.
@@ -82,6 +88,11 @@ private:
 	// The square onto the load space looked at, if one is (Box already set, scaled): true if it is.
 	bool OntoLoadSpace(APawn* P, APlayerController* PC, const FVector& Scale, float KeepYaw, const FCollisionQueryParams& Q);
 	void SetBox(const FBox& InBox, const FVector& Scale);
+	// Under trucks: their one box round all of them left out of the query (each truck drawn with her model
+	// has her parts' own boxes), so the square goes down on the floor under her where there's room.
+	static void UnderTrucks(const UWorld* World, FCollisionQueryParams& Q);
+	// Whether a box there would go into a part of a truck (her parts' boxes: Vehicle/DITruckReach).
+	static bool IntoTruckPart(const UWorld* World, const FVector& Centre, const FQuat& Turn, const FVector& Half);
 	FBox Box = FBox(ForceInit);
 	float FaceYaw = 0.f;
 	double HalfDepth = 0.0;

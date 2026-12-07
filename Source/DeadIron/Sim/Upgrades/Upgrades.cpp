@@ -2,6 +2,7 @@
 
 #include "Vehicle/SimJson.h"
 
+#include <algorithm>
 #include <map>
 #include <sstream>
 
@@ -199,6 +200,18 @@ double FOwned::Boost(const FCatalogue& C, const std::string& What, double* Reach
 		if (By) *By = U->Id;
 	}
 	return Best;
+}
+
+std::vector<FOwned::FBoost> FOwned::Boosts(const FCatalogue& C, const std::string& What) const
+{
+	std::vector<FBoost> Out;
+	for (const std::string& Id : Set)
+	{
+		const FUpgrade* U = C.Find(Id);
+		if (U && U->BoostWhat == What && U->BoostX > 1.0) Out.push_back({U->BoostX, U->BoostReach, U->Id});
+	}
+	std::stable_sort(Out.begin(), Out.end(), [](const FBoost& A, const FBoost& B) { return A.X > B.X; });
+	return Out;
 }
 
 std::vector<std::pair<std::string, std::string>> FOwned::Taps(const FCatalogue& C) const

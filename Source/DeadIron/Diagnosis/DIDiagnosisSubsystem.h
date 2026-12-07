@@ -132,6 +132,7 @@ private:
 		DeadIronDiagnosis::CrankWatch Crank;
 		DeadIronDiagnosis::PlugWatch Plugs;
 		DeadIronDiagnosis::EnginePartWatch EngineParts;
+		DeadIronDiagnosis::DriveWatch Drive;
 		double MeterAt = -100.0;
 		TSet<int32> Tyres;
 	};

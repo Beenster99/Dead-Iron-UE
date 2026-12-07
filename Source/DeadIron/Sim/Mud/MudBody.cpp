@@ -332,7 +332,8 @@ void FMudCoat::Strike(const V3& At, const V3& Normal, const V3& Vel, double Size
 		return;
 	}
 	// A glob flattens as it lands, the harder the wider; mud goes on along the face the way it was going.
-	const double R = std::min(3.5 * Size, Size * (0.9 + 0.08 * Vn));
+	// (Up to 3.5 times its size until 0.11: big blots. Now a glob lands as a splat not much wider than itself.)
+	const double R = std::min(1.8 * Size, Size * (0.7 + 0.05 * Vn));
 	const double Add = Cfg.GlobAdd * std::min(2.0, std::max(0.3, Size / 0.05));
 	const double Smear = std::min(3.0 * R, Ts * 0.015);
 	const double K = Ts > 1e-6 ? Smear / Ts : 0;

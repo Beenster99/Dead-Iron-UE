@@ -89,6 +89,30 @@ textures to `/Game/Vehicles/Surfaces` and builds:
 - `SM_DISurfaceTestPanel`: the previews' door panel (`make_test_panel.py`, `Data/Surfaces/TestPanel`) with
   its wear map, for the capture run to stand in the shed and outdoors beside the Blender previews.
 
+### On the rebuilt trucks in the game: `M_DIVehicleSurface`
+
+The rebuilt trucks wear the library in the game (2 Dec 2026: the person saw the rebuilt Scout still in the old
+procedural rust and asked for far more detail). `Tools/ue_build_workshop.py` builds
+`/Game/Workshop/Materials/M_DIVehicleSurface` from these textures and `age.hlsl`, with every parameter
+`M_DIVehiclePaint` has, and `DIWorkshopLook::MaterialFor` gives it to any part whose mesh is under
+`/Game/VehiclesRebuild` (the old trucks keep `M_DIVehiclePaint`). The game's rules still say where: one custom
+node (`VSURF_GAME_HLSL`, with Dead Iron's rust field from `Tools/vehicle_look/rust.hlsl`) works out what
+`age.hlsl` reads, so no wear map has to be baked:
+
+- **Wear**: edge from the piece's rust box (within 1.5 cm of its edges), a dent's crease and chips; cavity a
+  little along a lying piece's edges; low on an upright piece's lower lip, a floor facing up, low on the
+  truck, and wherever the rules' rust field has surface rust or scale; dent inside a dent's radius.
+- **Cond** from the part's rust as its age (the board's New, Rough, Won't run and Wreck land on the library's
+  0, 0.35, 0.6 and 0.9); a part that had rusted through stays 0.9 underneath once blasted.
+- **Work**: blasted, primed, painted from the part's fine mask (UV 3) or its work map, as `M_DIVehiclePaint`.
+- **Holes** are the rules' rust-through only (what the welder finds), with body filler where they are filled;
+  `age.hlsl`'s own holes are not drawn. The water, mud and oil marks go over it as on every truck material.
+
+The PC build runs `Tools/surfaces/ue_build_surfaces.py` (builder `surfaces`) before the workshop builder.
+`Tools/capture/vehicle_shots.ps1 -Kinds scout -Looks rebuild -Conditions new,rough,dead,wreck,blasted,primed,painted`
+takes the pictures: `blasted`, `primed` and `painted` are a wreck with every part blasted, then primed, then
+painted green, as the workshop does it.
+
 ### What a rebuilt part must carry (the B1 recipe)
 
 - **UV0 in metres** (1 UV = 1 m of surface), unwrapped with even texel density, seams on hidden edges. Every
