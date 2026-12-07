@@ -28,10 +28,9 @@ On sale now (stage C0), with what each does in the game:
 | Workbench | £250 | | The bench to lay things on (the charger and tool board go on it); a booster pack always to hand by it |
 | Tool board | £120 | Workbench | The pegboard of hand tools over the bench: bolts turn twice as fast within 15 m (`boost` "bolt") |
 | Battery charger | £200 | Workbench | A charger on the bench and a charged pair by it; its clamps and switch charge a flat pair (Docs/Fix.md) |
-| Trolley jack | £300 | | Jacking within 15 m of it goes twice as fast |
+| Heavy lift trolley jack | £300 | | `jackTonnes` 20 within 18 m (the hand jack is 4 t: Sim/Vehicle/JackPlaces JackLoadTonnes, HandJackTonnes) |
 | Axle stands and engine stand | £150 | | All four axle stands and the engine stand (none stand in a new shed): a truck within 15 m can be held up at four places at once, not two (`boost` "stands") |
 | Creepers | £60 | | Two mechanic's creepers (`creeper`, Tools/upgrades/blender_kit_models.py), tagged in `layout_upgrades.json`: carried as shed equipment (`Data/Gear/gear.json`) and lain on (`Lie/DICreeper`, Docs/Lie.md). Like the press and the lights, it has no tap, boost or use: it works in its own area |
-| Bench press | £350 | | The body press (tag `DIBodyPress`); hidden, `UDIRepairSubsystem::IsPress` refuses it |
 | Work lights | £160 | | The three portable lights: no prop in the layout, `UDIWorkLightSubsystem` stands them from `Data/Lights/placed.json` once owned (test runs have them from the start) |
 | Generator | £240 | | The small generator (our own model, `small_generator`; the Poly Haven scan before it was a static part): carried out with the work lights to power them in the field (`ADIWorkPower`, Docs/Lights.md). The welder's arc trips it |
 | Field generator | £900 | | An ex-army 6 kW set (`field_generator`): carries the welder and the lights out on a job (Docs/Weld.md) |

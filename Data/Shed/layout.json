@@ -50,7 +50,6 @@
 
         {"label": "bench", "prop": "workbench_drawers", "at": [-650, 1809], "yaw": 180, "collide": "complex", "tags": ["DIShelf"]},
         {"label": "pegboard", "prop": "pegboard_tools", "same_as": "bench", "collide": "none"},
-        {"label": "body press", "prop": "body_press", "at": [-560, 1500], "yaw": 90, "collide": "box", "tags": ["DIBodyPress"]},
 
         {"label": "west shelves", "prop": "steel_frame_shelves_03", "at": [-1132, 1480], "yaw": -90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
 

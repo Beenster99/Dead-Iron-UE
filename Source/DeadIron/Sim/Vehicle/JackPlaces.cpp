@@ -114,4 +114,12 @@ std::vector<JackPlace> JackPlaces(const VehicleSpec& S, const TruckKit& K)
 	}
 	return Out;
 }
+
+double JackLoadTonnes(double MassKg, unsigned Lifts, int Wheels)
+{
+	if (Wheels <= 0 || MassKg <= 0) return 0.0;
+	int N = 0;
+	for (unsigned L = Lifts; L; L &= L - 1) ++N;
+	return MassKg * double(std::min(N, Wheels)) / double(Wheels) / 1000.0;
+}
 } // namespace DeadIronSim

@@ -502,6 +502,26 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(Lifted("her left sill, behind her front wheel", 0) < 200, "under her left sill behind the front wheel, her front left wheel comes clear");
 		}
 
+		SIMTEST_SECTION("Jacks by weight: the hand jack's 4 t, the heavy lift trolley jack's 20 t (Dead Iron UE, 2026-12-03)");
+		{
+			const std::vector<JackPlace> Places = JackPlaces(Spec, Sim.Kit());
+			const int N = int(Sim.Kit().Mounts.size());
+			bool EndsByHand = true;
+			double Most = 0;
+			for (const JackPlace& P : Places)
+			{
+				const double T = JackLoadTonnes(Spec.Mass, P.Lifts, N);
+				if (P.Wheel >= 0) EndsByHand &= JackTakes(HandJackTonnes, T);
+				Most = std::max(Most, T);
+			}
+			SIMTEST_CHECK(EndsByHand, "the Ranger: the hand jack lifts any of her axle ends");
+			SIMTEST_CHECK(JackTakes(20.0, Most), "and the heavy lift jack any of her places");
+			SIMTEST_NEAR(JackLoadTonnes(17500, 0x3, 6), 17500.0 * 2 / 6 / 1000, 1e-9, "a Drover's axle middle: two of her six wheels' share");
+			SIMTEST_CHECK(!JackTakes(HandJackTonnes, JackLoadTonnes(17500, 0x3, 6)), "too much for the hand jack");
+			SIMTEST_CHECK(JackTakes(HandJackTonnes, JackLoadTonnes(17500, 0x1, 6)), "but one of her wheels is not");
+			SIMTEST_NEAR(JackLoadTonnes(1000, 0x1, 0), 0.0, 1e-12, "no wheels: nothing");
+		}
+
 		SIMTEST_SECTION("An axle stand under her: jacked up, the stand set under her, let down onto it (Dead Iron UE)");
 		{
 			const std::vector<JackPlace> Places = JackPlaces(Spec, Sim.Kit());

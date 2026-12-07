@@ -34,11 +34,6 @@
    "set": "upgrades",
    "tris": 6624
   },
-  "body_press": {
-   "file": "Data/Shed/Models/body_press.glb",
-   "set": "shed",
-   "tris": 1716
-  },
   "cb_aerial": {
    "file": "Data/Upgrades/Models/cb_aerial.glb",
    "set": "upgrades",
@@ -238,6 +233,11 @@
    "file": "Data/Upgrades/Models/trolley_jack.glb",
    "set": "upgrades",
    "tris": 8880
+  },
+  "tyre_changer": {
+   "file": "Data/Upgrades/Models/tyre_changer.glb",
+   "set": "upgrades",
+   "tris": 6468
   },
   "wall_clock": {
    "file": "build/shed/wall_clock/wall_clock.gltf",
@@ -519,27 +519,6 @@
       "DIUpgrade_tool_board"
      ],
      "yaw": 180.0
-    },
-    {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "body press",
-     "loc": [
-      -560.0,
-      1469.29,
-      5.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "body_press",
-     "set": "shed",
-     "tags": [
-      "DIBodyPress",
-      "DIUpgrade_body_press",
-      "DIStands"
-     ],
-     "yaw": 90.0
     },
     {
      "collide": "complex",
@@ -1931,6 +1910,26 @@
       "DIStands"
      ],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "tyre changer",
+     "loc": [
+      -561.75,
+      1499.3,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "tyre_changer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_tyre_changer",
+      "DIStands"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "complex",
@@ -3416,27 +3415,6 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "body press",
-     "loc": [
-      -560.0,
-      1469.29,
-      5.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "body_press",
-     "set": "shed",
-     "tags": [
-      "DIBodyPress",
-      "DIUpgrade_body_press",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
      "collide": "complex",
      "cull": 0,
      "group": "inside",
@@ -4826,6 +4804,26 @@
       "DIStands"
      ],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "tyre changer",
+     "loc": [
+      -561.75,
+      1499.3,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "tyre_changer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_tyre_changer",
+      "DIStands"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "complex",
@@ -6309,27 +6307,6 @@
      "yaw": 180.0
     },
     {
-     "collide": "box",
-     "cull": 0,
-     "group": "inside",
-     "label": "body press",
-     "loc": [
-      -560.0,
-      1469.29,
-      5.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "body_press",
-     "set": "shed",
-     "tags": [
-      "DIBodyPress",
-      "DIUpgrade_body_press",
-      "DIStands"
-     ],
-     "yaw": 90.0
-    },
-    {
      "collide": "complex",
      "cull": 0,
      "group": "inside",
@@ -7719,6 +7696,26 @@
       "DIStands"
      ],
      "yaw": 180.0
+    },
+    {
+     "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "tyre changer",
+     "loc": [
+      -561.75,
+      1499.3,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "tyre_changer",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_tyre_changer",
+      "DIStands"
+     ],
+     "yaw": 90.0
     },
     {
      "collide": "complex",

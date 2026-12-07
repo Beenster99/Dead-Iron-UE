@@ -30,7 +30,16 @@ JetTuning JetTuning::Grit()
 	T.PuffDrag = 2.2;
 	T.PuffFall = 9;
 	T.MaxStreaks = 1100;
-	T.MaxPuffs = 600;
+	T.MaxPuffs = 760;
+	// The cloud the clip has: the air blast drives fine dust out along the surface, where it billows up to
+	// about a metre across, hangs a few seconds and drifts off; the stream pushes it about as it goes through.
+	T.HazeChance = 0.035;
+	T.HazeSpeed = 380;
+	T.HazeSize = 6;
+	T.HazeGrow = 34;
+	T.HazeLife = 4.2;
+	T.HazeDrag = 1.3;
+	T.AirPush = 1400;
 	return T;
 }
 
@@ -113,6 +122,7 @@ double Bit::Alpha() const
 	{
 	case EBit::Streak: return 1.0 - U * U;
 	case EBit::Dust: return std::fmin(1.0, U * 8.0) * (1.0 - U) * (1.0 - U);
+	case EBit::Haze: return std::fmin(1.0, U * 4.0) * (1.0 - U);
 	default: return std::fmin(1.0, U * 6.0) * (1.0 - U);
 	}
 }
@@ -202,6 +212,21 @@ void Jet::Step(double Dt, const V3& Nozzle, const V3& Dir, bool bFiring, const J
 						++Hits;
 						const V3 In = B.V.Normalized();
 						if (Rand() < T.PuffChance && Puffs() + int(Born.size()) < T.MaxPuffs) Puff(Born, At, S.N, In);
+						if (T.HazeChance > 0 && Rand() < T.HazeChance && Puffs() + int(Born.size()) < T.MaxPuffs)
+						{
+							// Blown out along the surface, away from where the stream lands, lifting a little off it.
+							V3 Along = (At - S.At) - S.N * (At - S.At).Dot(S.N);
+							if (Along.Length() < 1.0) Along = (In - S.N * In.Dot(S.N)) + V3(Rand() - 0.5, Rand() - 0.5, Rand() - 0.5) * 0.6;
+							Along = Along - S.N * Along.Dot(S.N);
+							if (Along.Length() < 1e-6) Along = V3(1, 0, 0) - S.N * S.N.x;
+							Bit H;
+							H.Kind = EBit::Haze;
+							H.P = At + S.N * 3.0;
+							H.V = (Along.Normalized() + S.N * (0.25 + 0.3 * Rand())).Normalized() * (T.HazeSpeed * (0.6 + 0.8 * Rand()));
+							H.Life = T.HazeLife * (0.7 + 0.6 * Rand());
+							H.Size = T.HazeSize * (0.7 + 0.6 * Rand());
+							Born.push_back(H);
+						}
 						if (Type != EJet::Paint && T.Restitution > 0)
 						{
 							// Ricochet: what's left of it off the surface, scattered, short lived.
@@ -229,12 +254,33 @@ void Jet::Step(double Dt, const V3& Nozzle, const V3& Dir, bool bFiring, const J
 		}
 		else
 		{
-			// Puffs: slowed by the air, grow, sink (dust) or lift (mist).
-			const double K = std::exp(-T.PuffDrag * Dt);
+			// Puffs: slowed by the air, grow, sink (dust) or lift (mist). The haze hangs and swells.
+			const bool bHaze = B.Kind == EBit::Haze;
+			const double K = std::exp(-(bHaze ? T.HazeDrag : T.PuffDrag) * Dt);
 			B.V = B.V * K;
-			B.V.z -= T.PuffFall * Dt;
+			B.V.z -= (bHaze ? T.PuffFall * 0.15 : T.PuffFall) * Dt;
+			// The air in the stream: what it passes through is pushed on along it and out from its middle.
+			if (bFiring && T.AirPush > 0)
+			{
+				const V3 Off = B.P - Nozzle;
+				const double Along = Off.Dot(Dir);
+				if (Along > 0 && Along < T.Reach)
+				{
+					const V3 Across = Off - Dir * Along;
+					const double R = Across.Length(), Width = 12.0 + Along * 0.18;
+					if (R < Width)
+					{
+						const double W = 1.0 - R / Width;
+						const V3 Out = R > 1e-6 ? Across * (1.0 / R) : V3();
+						V3 Push = Dir * 0.65 + Out * 0.35;
+						// (At the surface the air turns along it: never pushed through it.)
+						if (S.bHit && Push.Dot(S.N) < 0) Push = Push - S.N * Push.Dot(S.N);
+						B.V.AddScaled(Push, T.AirPush * W * Dt);
+					}
+				}
+			}
 			B.P.AddScaled(B.V, Dt);
-			B.Size += T.PuffGrow * Dt * (1.0 - std::fmin(1.0, B.Age / B.Life));
+			B.Size += (bHaze ? T.HazeGrow : T.PuffGrow) * Dt * (1.0 - std::fmin(1.0, B.Age / B.Life));
 			if (B.P.z < FloorZ + B.Size * 0.3)
 			{
 				B.P.z = FloorZ + B.Size * 0.3;

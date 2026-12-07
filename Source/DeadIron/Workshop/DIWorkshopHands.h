@@ -116,6 +116,7 @@ public:
 
 	// How far a hand or tool reaches (cm), and how near the host wants you to what you work (cm).
 	static constexpr float Reach = 220.f;
+	static constexpr float HeldReach = 300.f;   // (aiming over a part held up: HoldPose::MaxDist 240 to its middle)
 	// How far off the spanner's highlights show bolts (cm).
 	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;

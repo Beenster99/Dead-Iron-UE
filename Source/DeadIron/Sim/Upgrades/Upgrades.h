@@ -41,6 +41,7 @@ struct FUpgrade
 	std::vector<std::string> Taps;       // kit kinds always to hand by its props (Data/Kit/items.json)
 	std::string BoostWhat;               // "jack", "tyrePump"...
 	double BoostX = 1.0, BoostReach = 0.0;   // the rate's multiple within BoostReach cm of its props
+	bool bBoostAir = false;              // only while the compressor gives it air (Bench/ADIAirCompressor)
 	std::string Use;                     // "clock", "forecast", "wash": what Interact at its props does
 	bool bHolds = false;                 // its props are shelves (tagged DIShelf, DIShopShelf): parts and deliveries go on them
 	bool bFirm = false;                  // its props are firm ground (tagged DIFirmGround): no ruts, no bog (Map/DIEstate)
@@ -95,6 +96,7 @@ public:
 	{
 		double X = 1.0, Reach = 0.0;
 		std::string By;
+		bool bAir = false;   // only with air from the compressor
 	};
 	std::vector<FBoost> Boosts(const FCatalogue& C, const std::string& What) const;
 	// Every kit kind the owned upgrades keep to hand, with the upgrade that keeps it.

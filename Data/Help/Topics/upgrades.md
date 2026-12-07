@@ -3,7 +3,7 @@ id: upgrades
 title: Shed upgrades
 section: The workshop
 order: 6
-keywords: upgrades, impact wrench, welder, parts washer, wash, racking, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, clock, time, date, morning, workbench, vice, tool board, battery charger, trolley jack, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, wash bay, hose, pressure washer
+keywords: upgrades, impact wrench, welder, parts washer, wash, racking, panel beating, dolly, booster, bolts, jacking places, upgrade, buy, money, purse, pounds, shed, lamps, floodlight, clock, time, date, morning, workbench, vice, tool board, battery charger, trolley jack, heavy lift, tonnes, weight, axle stands, compressor, air line, shelving, oil drums, water butt, gutter, fuel tank, diesel, timber, planks, weather glass, barometer, wireless, forecast, aerial, CB, direction finding, loop, wall map, blackboard, telephone, cab set, fourth wall, doors, roller doors, lean-to, hardstanding, hoist, pit, wash bay, hose, pressure washer
 covers: Docs/Upgrades.md
 ---
 The money the team earns from contracts is for the shed. The shed starts nearly bare: three walls, the
@@ -24,24 +24,23 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Workbench** | £250 | A steel bench with a beech top and three drawers: put parts and tools down on its top, and a booster pack is always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
 | **Battery charger** | £200 | A charger on the bench and a charged pair of batteries by it. Clamp its leads on a flat pair and switch it on to charge them ([[diagnose-electrics]]; needs the workbench) |
-| **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
+| **Heavy lift trolley jack** | £300 | Rated at 20 tonnes. The hand jack in your kit lifts 4 tonnes at a jacking point: a light truck's corner, not a heavy truck's axle middle, sill or crossmember. With this one, every jacking point in and around the shed takes up to 20 tonnes |
 | **Axle stands and engine stand** | £150 | Four axle stands and an engine stand. Without them a truck in the shed can be held up at only two places at once; with them, four |
 | **Creepers** | £60 | Two padded boards on castors to lie on and roll about under a truck ([[lying-down]]) |
-| **Bench press** | £350 | The 30 ton press that straightens bent parts off the truck ([[dent-and-bend-repair]]) |
 | **Work lights** | £160 | Two portable lights for working late: a tall folding tripod and a low one for underneath ([[work-lights]]) |
 | **Generator** | £240 | A small 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]). Too small for the welder |
 | **Field generator** | £900 | A 6 kW diesel set on two wheels: big enough for the welder and the work lights out on a job ([[welding]]) |
-| **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |
+| **Compressor and air line** | £600 | Plug it in and switch it on: with air in its tank the tyre pump fills four times as fast in the shed and just outside, and the impact wrench works |
 | **Shelving** | £160 | Empty steel racks along the walls to put your own things on ([[carrying]]); deliveries go on them when the delivery shelves are full ([[shop]]). A shovel, a tree strap and block and a kinetic rope always to hand by the left-hand shelves |
 | **Oil and grease drums** | £140 | A can of engine oil always to hand on the drums |
 | **Roof gutters and water butt** | £120 | A gutter on the roof's front edge and a downpipe to a water butt against the west wall, round the corner from the front; a can of water always under its tap |
 | **Fuel tank and hand pump** | £450 | A full jerry can of diesel always to hand on the tank |
 | **Timber stack** | £100 | Planks and blocks stacked outside against the west wall, a plank always to hand on it. Planks stack: put one down on another and it lies on top |
 | **Weather glass and wireless** | £180 | Look at the wireless and click it (or **E**) for the forecast |
-| **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out twice as much of a dent in the shed (needs the tool board; [[dent-and-bend-repair]]) |
-| **Impact wrench** | £450 | An air gun on a hose reel over the compressor: bolts come out and go in four times as fast in the shed (needs the compressor) |
+| **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out three times as much of a dent in the shed (the hammer alone is slow) (needs the tool board; [[dent-and-bend-repair]]) |
+| **Impact wrench** | £450 | An air gun on a hose reel over the compressor: plug its hose into the compressor and bolts and wheel nuts come undone four times as fast (the torque wrench still does them up; needs the compressor) |
 | **Welder** | £700 | A welder on its cart, to weld steel plates over rust holes ([[welding]]). Plug it into a wall socket or the field generator (needs the workbench) |
-| **Parts washer** | £350 | Lay dirty parts by it, look at it and click (or **E**): they come out clean, so their rust and paint show and the parts book pays more (needs the workbench) |
+| **Parts washer** | £350 | Lay a dirty part in its tray, switch the pump on and scrub it with the brush: the grime comes off where you brush, and at 80% the rest. A clean part shows its rust and paint, and the parts book pays more (needs the workbench) |
 | **Parts racking** | £400 | Pallet racking by the front: three more shelves for stripped parts and deliveries (needs the shelving) |
 | **Fourth wall and doors** | £1500 | The open front closed in with two roller doors that open and close ([[roller-doors]]): bare steel in the shed takes four times as long to flash-rust |
 | **Lean-to** | £2500 | A roof on posts against the east wall: a dry place for another truck, where bare steel rusts four times slower |

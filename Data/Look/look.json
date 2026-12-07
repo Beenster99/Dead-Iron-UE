@@ -624,6 +624,10 @@
   "prop:workbench_drawers": {
    "name": "Workbench",
    "about": "Lay parts and tools out on its top"
+  },
+  "prop:tyre_changer": {
+   "name": "Truck tyre changer",
+   "about": "Takes the old tyre off a truck's wheel and a new one on"
   }
  }
 }

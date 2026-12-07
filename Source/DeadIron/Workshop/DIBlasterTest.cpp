@@ -358,6 +358,21 @@ void ADIBlasterTest::Drive()
 			if (StepAge < 0.5) Shot(TEXT("rust"));
 			ShotMidway(TEXT("blasting"), L->WorkShare(DeadIronWorkshop::EAct::Blast) * 4.0);
 			ShotMidway(TEXT("blasting_half"), L->WorkShare(DeadIronWorkshop::EAct::Blast) * 1.8);
+			// Midway, the steel must be showing where it's bare, not only counted (build 26's rebuilt wing
+			// said 32 % bare and looked the same as before).
+			if (!bLiveChecked && L->WorkShare(DeadIronWorkshop::EAct::Blast) >= 0.25)
+			{
+				bLiveChecked = true;
+				const UDIWorkPaintSubsystem* Fine = UDIWorkPaintSubsystem::Get(this);
+				UStaticMeshComponent* C = L->MeshComponent();
+				const double Map = L->WorkShare(DeadIronWorkshop::EAct::Blast);
+				if (Fine && C && Fine->IsBroken(C))
+					return Fail(TEXT("fine-live"), FString::Printf(TEXT("%.0f%% bare on the map, but the wing's fine mask didn't take the jet (see the Workshop warning)"), Map * 100.0));
+				const double Shown = Fine && C ? Fine->ShareNow(C, 0, 0.4f) : -1.0;
+				if (Shown >= 0.0 && Shown < Map * 0.25)
+					return Fail(TEXT("fine-live"), FString::Printf(TEXT("%.0f%% bare on the map, but bare steel shows on only %.1f%% of the wing"), Map * 100.0, Shown * 100.0));
+				Pass(FString::Printf(TEXT("fine-live (%.0f%% bare on the map, %.0f%% of the wing shows steel)"), Map * 100.0, FMath::Max(Shown, 0.0) * 100.0));
+			}
 		}
 		if (!Work(1.f / 60.f, TEXT("blast-all"), [L]() { return L && L->Finish().bBlasted && L->Finish().Rust < 0.01f && L->WorkShare(DeadIronWorkshop::EAct::Blast) >= 0.99; }, WorkMostSeconds)) return;
 		if (!Still(TEXT("blasted"))) return;

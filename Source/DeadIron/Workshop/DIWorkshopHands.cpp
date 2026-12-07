@@ -230,8 +230,8 @@ void UDIWorkshopHands::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		UDITeardownComponent* T = PumpOn.Get();
 		if (T && PumpRate != 0.f && HostNearTruck(T, NAME_None))
 		{
-			// (A trolley jack in the shed: twice as fast near it. Upgrades/, Docs/Upgrades.md.)
-			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime * UDIUpgradeSubsystem::Boost(this, TEXT("jack"), GetOwner()->GetActorLocation()));
+			// (The jacks go at their own pace: the heavy lift trolley jack lifts more, not faster. Docs/Upgrades.md.)
+			T->HostPumpJack(PumpWheel, PumpRate, DeltaTime);
 			// At the jack: a stroke of its handle going up (her weight groaning onto it now and then), the
 			// release valve's hiss coming down (Tools/workshop/make_jack_sounds.py).
 			FVector At = GetOwner()->GetActorLocation(), Along;
@@ -349,7 +349,9 @@ void UDIWorkshopHands::LookAlong()
 	Aim.Dir = Rot.Vector();
 	// (The work cursor: where the reticle is, off the view's middle.)
 	if (bCursor) Aim.Dir = Rot.RotateVector(FRotator(CursorPitch, CursorYaw, 0.f).Vector());
-	Aim.Dist = Reach;
+	// (A part held up can be pushed out to 2.4 m to spray: the aim reaches past it.)
+	const float ReachNow = WorkHolding() ? HeldReach : Reach;
+	Aim.Dist = ReachNow;
 	// Her parts (picked against their own triangles: the truck's meshes have no collision).
 	TArray<const AActor*> Trucks;
 	if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
@@ -377,7 +379,7 @@ void UDIWorkshopHands::LookAlong()
 		if (const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this))
 		{
 			const DeadIronWorkshop::ETool Tool = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
-			double Best = FMath::Min(double(Reach), Aim.Dist + RingBehind);
+			double Best = FMath::Min(double(ReachNow), Aim.Dist + RingBehind);
 			for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 			{
 				UDITeardownComponent* T = WT.Get();
@@ -484,6 +486,12 @@ void UDIWorkshopHands::LocalBody(float Dt)
 		Carry.Hide();
 		if (Wheel != 0.f) HoldDist = float(DeadIronWorkshop::HoldPose::Nearer(HoldDist, Wheel > 0.f ? -1 : 1));
 		TurnWithLook(bAltHeld);
+		// The arrow keys turn it too, steadily, while the mouse aims (0.11.0: "I could not ... rotate it
+		// conveniently"): left and right about the up, up and down tip it over.
+		const float KeyYaw = (DI_DOWN(HoistRight) ? 1.f : 0.f) - (DI_DOWN(HoistLeft) ? 1.f : 0.f);
+		const float KeyPitch = (DI_DOWN(CraneOut) ? 1.f : 0.f) - (DI_DOWN(CraneIn) ? 1.f : 0.f);
+		if (KeyYaw != 0.f || KeyPitch != 0.f)
+			TurnHeld(KeyYaw * float(DeadIronWorkshop::HoldPose::KeyTurn) * Dt, KeyPitch * float(DeadIronWorkshop::HoldPose::KeyTurn) * Dt);
 		WorkCursor(true, Dt);
 	}
 	else if (Held && !Crane)
@@ -907,6 +915,8 @@ void UDIWorkshopHands::UseBolts(float Dt, bool bUse, bool bOutHeld, bool bInHeld
 	float Faster = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), GetOwner()->GetActorLocation());
 	if (Pl->Wheel >= 0)
 		Faster = FMath::Max(Faster, UDIUpgradeSubsystem::Boost(this, TEXT("wheelNut"), GetOwner()->GetActorLocation()));
+	// The impact wrench undoes them (3 Dec: "the speed is 4x for bolt removal"); the torque wrench does them up.
+	if (bBoltOut) Faster = FMath::Max(Faster, UDIUpgradeSubsystem::Boost(this, TEXT("boltOut"), GetOwner()->GetActorLocation()));
 	BoltHeld += Dt * Faster;
 	const float Need = T->BoltTime();
 	Prompt += FString::Printf(TEXT("   %.0f%%"), 100.f * FMath::Min(1.f, BoltHeld / Need));
@@ -1051,7 +1061,10 @@ void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bSh
 		const FString Where = Best->JackPlaceName(BestW);
 		if (Lift < 0.f)
 		{
-			Prompt = FString::Printf(TEXT("Under %s   Left mouse: set the jack there"), *Where);
+			// (Its weight on this point against what the jack here lifts: the person, 2026-12-03.)
+			const FString Heavy = Best->JackTooHeavy(BestW);
+			Prompt = Heavy.IsEmpty() ? FString::Printf(TEXT("Under %s (%.1f t; the jack lifts %.0f t)   Left mouse: set the jack there"), *Where, Best->JackLoadTonnes(BestW), Best->JackRatedHere())
+									 : FString::Printf(TEXT("Under %s: %s"), *Where, *Heavy);
 			if (bE) ServerJack(Best, BestW, true);
 			JackClickHeld = -1.f;   // (the same press, held on, pumps it: not a click to take it away)
 		}

@@ -261,7 +261,9 @@ const FDIWorkDraw* FDIWorkMaps::Draw(FName Part)
 				Wet.Finish = E.Map.PaintFinish.empty() ? std::string("gloss") : E.Map.PaintFinish;
 				Wet.PaintQ = 1;
 				const DIWorkSim::Look K = DIWorkSim::LookOf(Wet, DIWorkSim::Factory());
-				E.D.PaintColor = DIWorkMapsDetail::Lin(K.Colour);
+				// (The palette's colours are as you'd pick them on screen (sRGB): into linear for the material.
+				// Build 26's purple flake, taken as linear, showed light pink.)
+				E.D.PaintColor = FLinearColor::FromSRGBColor(DIWorkMapsDetail::Lin(K.Colour).ToFColor(false));
 				E.D.PaintRough = float(K.Roughness);
 				E.D.PaintMetal = float(K.Metallic);
 				E.D.PaintFlake = Wet.Finish == "metallic" ? 1.f : 0.f;

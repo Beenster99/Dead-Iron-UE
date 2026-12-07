@@ -57,6 +57,12 @@ public:
 	bool HasJack(int32 Place) const;
 	int32 JackPlaceCount() const;
 	FString JackPlaceName(int32 Place) const;
+	// What a jack lifts at a place (t: her weight's share on the wheels it lifts clear, Sim JackLoadTonnes), and
+	// what the jacks here are rated for (t: the hand jack's 4, or the heavy lift trolley jack's near it).
+	float JackLoadTonnes(int32 Place) const;
+	float JackRatedHere() const;
+	// "" if a jack here takes it; else why not, in words.
+	FString JackTooHeavy(int32 Place) const;
 	// Where the jack's saddle meets her (world), and the way the jack lies there (world, level).
 	bool JackPlaceAt(int32 Place, FVector& OutAt, FVector& OutAlong) const;
 	// The jack drawn at a place (null if none there), and whether it is the real model (the tests).
