@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_shapes as kit  # noqa: E402
 import kit_running as kr  # noqa: E402
+import kit_refine as kf  # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from scout_adds import BODY_ADDS  # noqa: E402
 from kit_shapes import Part  # noqa: E402
@@ -1274,6 +1275,22 @@ def main():
         objs["fixed"] = fx
     if only is None or "fixtures" in only:
         objs["fixtures"] = carry_fixtures()
+    # Every other part (the mechanical parts and the add-ons not modelled anew): the old mesh refined, its
+    # round pieces turned truly round and its plates chamfered (kit_refine.py). Nothing moves.
+    modelled = {P.id for P in parts} | {"engine", "engineDiesel", "fixed", "fixtures"}
+    tally = {}
+    for p in OLDV["parts"]:
+        pid = p["id"]
+        if pid in modelled or not p.get("file") or (only is not None and pid not in only):
+            continue
+        if pid.startswith("upg_") and p["bounds"]["min"][1] >= 1.5:
+            continue        # stands on or under the roof: scout_roof.py moves it with the roof
+        P = Part(pid, pivot(pid), tags(pid))
+        kf.refine(P, os.path.join(ROOT, "Data", "Vehicles", "scout", p["file"]), tally)
+        if P.pieces:
+            objs[pid] = P.build()
+    if tally:
+        print("refined: %s" % tally)
     os.makedirs(os.path.join(OUT, "parts"), exist_ok=True)
     for pid, ob in objs.items():
         ob.location = (0, 0, 0)
