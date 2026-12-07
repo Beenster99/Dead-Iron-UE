@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9500,
- "triangles": 561106,
+ "triangles": 561138,
  "zFighting": {
   "found": 14,
   "foundArea": 0.09019,
@@ -2497,7 +2497,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 126292,
+   "triangles": 126324,
    "pivot": [
     0,
     0,
@@ -21270,7 +21270,7 @@
  ],
  "upgradeAllowanceKg": 1012,
  "rebuild": {
-  "newMeshes": 37,
-  "oldMeshes": 170
+  "newMeshes": 38,
+  "oldMeshes": 169
  }
 }
