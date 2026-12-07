@@ -153,7 +153,6 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 			K->SetPrompt(bOn ? FString::Printf(TEXT("The radio: %s. %s: switch it off. %s: the next station"), *Now, *Keys, *FDIPrompts::Key(EDIKey::Interact))
 			                 : FString::Printf(TEXT("%s: the radio: switch it on (the forecast first)"), *Keys));
 		}
-		else if (BestUse == TEXT("wash")) K->SetPrompt(FString::Printf(TEXT("%s: the parts washer: wash the parts laid by it"), *Keys));
 		else
 		{
 			const ADIWeather* Wx = ADIWeather::Get(this);

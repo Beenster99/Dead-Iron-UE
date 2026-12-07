@@ -86,6 +86,10 @@ private:
 	bool bFades = false;
 	FString SmokeProblem;
 	float RecheckIn = 2.f;
+	// A roof over the stack (a shed's): its height (cm, world) or below -1e8 for open sky, looked for now and then.
+	float RoofIn = 0.f;
+	double RoofZ = -1e9;
+	void LookForRoof(const FVector& Stack, float Dt);
 	int32 FogShown = 0;
 	float HazeNow = 0.f;
 	float FogUnitCm = 0.f; // a fog volume's radius at scale 1 (read off its bounds)

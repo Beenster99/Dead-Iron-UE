@@ -76,6 +76,10 @@ public:
 	static ADITruck* LastStood(const UObject* WorldContext);
 	// Every machine: what a second-hand one of a kind costs now (0: none offered).
 	int32 UsedPriceOf(FName Kind);
+	// Host: a vehicle sent away for good, to clear room in the shed (the person, 3 Dec 2026: "Add the
+	// ability to unspawn vehicles (to clear room in the shed)"; Your trucks, F2: Send away). Refused, with
+	// Said saying why, while someone sits in it, it hangs on the hoist, or it is hitched to another.
+	bool HostSendAway(class ADITruck* T, APawn* For, FString& Said);
 
 private:
 	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList, BookList;

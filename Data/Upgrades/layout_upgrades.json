@@ -3,7 +3,6 @@
  "sheds": {
   "yard": {
    "tag": {
-    "body press": "body_press",
     "engine stand": "axle_stands",
     "axle stand 1": "axle_stands",
     "axle stand 2": "axle_stands",
@@ -480,6 +479,16 @@
       1824
      ],
      "yaw": 180
+    },
+    {
+     "upgrade": "tyre_changer",
+     "label": "tyre changer",
+     "prop": "tyre_changer",
+     "at": [
+      -560,
+      1500
+     ],
+     "yaw": 90
     },
     {
      "upgrade": "shelving_3",

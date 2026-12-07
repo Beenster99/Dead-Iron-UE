@@ -219,6 +219,14 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 		for (const DeadIronCondition::PartDent& D : F->Dents) Chipped += D.Chip > 0 ? 1 : 0;
 		UE_LOG(LogDeadIron, Log, TEXT("repair: her left door given %d dents, %.3f m in all"), int32(F->Dents.size()), LeftWas);
 		Kit->HostSetTool(TEXT("hammer"));
+		// (The hammer alone is slow since 2026-12-03: the team has the panel beating kit, as one that bought it.)
+		if (UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this))
+			if (!Up->Owns(TEXT("panel_kit")))
+			{
+				FString Said;
+				if (!Up->Owns(TEXT("tool_board"))) Up->HostGrant(TEXT("tool_board"), Said);
+				Up->HostGrant(TEXT("panel_kit"), Said);
+			}
 		Go(EStep::Hammer);
 		return;
 	}
@@ -483,18 +491,13 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 	case EStep::Press:
 	{
 		UDIRepairSubsystem* Sub = UDIRepairSubsystem::Get(this);
-		// The press is the shed's "Bench press" upgrade: given here, as a team that bought it has it.
-		if (UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(this))
-			if (!Up->Owns(TEXT("body_press")))
-			{
-				FString Said;
-				Up->HostGrant(TEXT("body_press"), Said);
-			}
+		// (The shed's bench press went on 2026-12-03, "remove bench press": a press is a trailer fit-out's field
+		// press now, VehicleUpgrades/DIFieldPress. A level with one has it checked here.)
 		const TArray<TWeakObjectPtr<AActor>>& Presses = Sub ? Sub->Presses() : TArray<TWeakObjectPtr<AActor>>();
 		AActor* Press = Presses.Num() > 0 ? Presses[0].Get() : nullptr;
 		if (!Press)
 		{
-			UE_LOG(LogDeadIron, Display, TEXT("DI TEST SKIP repair:press (no bench press in this level)"));
+			UE_LOG(LogDeadIron, Display, TEXT("DI TEST SKIP repair:press (no press in this level: the shed's went on 2026-12-03)"));
 			Go(EStep::Done);
 			return;
 		}

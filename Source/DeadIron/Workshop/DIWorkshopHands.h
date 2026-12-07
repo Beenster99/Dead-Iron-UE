@@ -116,6 +116,7 @@ public:
 
 	// How far a hand or tool reaches (cm), and how near the host wants you to what you work (cm).
 	static constexpr float Reach = 220.f;
+	static constexpr float HeldReach = 300.f;   // (aiming over a part held up: HoldPose::MaxDist 240 to its middle)
 	// How far off the spanner's highlights show bolts (cm).
 	static constexpr float LightReach = 350.f;
 	static constexpr float HostNear = 450.f;
@@ -239,9 +240,16 @@ private:
 		bool bOut = false;
 		bool bSlack = false;
 		bool bBlocked = false;   // its tool's, but something comes off first (grey: Teardown::Blocked)
+		bool bSeen = false;      // (a candidate's: in sight when last looked at)
 	};
 	TArray<FBoltLight> Lights;
 	float LightsWait = 0.f;
+	// (The person, build 26: a stutter while holding the spanner. Every fixing within reach was traced against
+	// every part's triangles in one frame, 8 times a second. Now the list of fixings is made twice a second and
+	// a few of them are looked at each frame, in turn; the rest keep what was last seen.)
+	TArray<FBoltLight> LightCands;
+	int32 LightNext = 0;
+	static constexpr int32 LightTracesPerFrame = 6;
 	FBoltLight Aimed;   // (Bolt -1: none)
 	void FindBoltLights(float Dt);
 	void DrawBoltLights(UCanvas* Canvas);

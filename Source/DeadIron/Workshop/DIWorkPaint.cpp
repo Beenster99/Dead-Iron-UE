@@ -148,6 +148,8 @@ void UDIWorkPaintSubsystem::Tick(float DeltaTime)
 	}
 	for (auto It = LastWork.CreateIterator(); It; ++It)
 		if (!It->Key.IsValid()) It.RemoveCurrent();
+	for (auto It = Broken.CreateIterator(); It; ++It)
+		if (!It->IsValid()) It.RemoveCurrent();
 }
 
 UDIWorkPaintSubsystem::FFine* UDIWorkPaintSubsystem::Find(const UStaticMeshComponent* C) const
@@ -155,6 +157,11 @@ UDIWorkPaintSubsystem::FFine* UDIWorkPaintSubsystem::Find(const UStaticMeshCompo
 	for (const TSharedPtr<FFine>& F : Fines)
 		if (F->C.Get() == C) return F.Get();
 	return nullptr;
+}
+
+bool UDIWorkPaintSubsystem::IsBroken(const UStaticMeshComponent* C) const
+{
+	return C && Broken.Contains(TWeakObjectPtr<UStaticMeshComponent>(const_cast<UStaticMeshComponent*>(C)));
 }
 
 bool UDIWorkPaintSubsystem::HasMask(const UStaticMeshComponent* C, int32* OutRes) const
@@ -343,11 +350,38 @@ void UDIWorkPaintSubsystem::Brush(UStaticMeshComponent* C, const FVector& Nozzle
 	namespace FP = DeadIronWorkshop::FinePaint;
 	const int32 Act = DIWorkPaintDetail::ActOf(Firing);
 	if (!C || Act < 0 || Dt <= 0.f || !GetWorld()) return;
+	if (Broken.Contains(TWeakObjectPtr<UStaticMeshComponent>(C))) return;
 	FFine* F = Find(C);
 	if (!F) F = Start(C);
-	if (!F) return;
+	if (!F)
+	{
+		// (No UV 3 or CPU copy: said once, and it stays on its work map.)
+		Broken.Add(TWeakObjectPtr<UStaticMeshComponent>(C));
+		return;
+	}
 	F->LastUsed = GetWorld()->GetTimeSeconds();
 	if (!F->bReady) return;
+	// Once, after a few seconds of jet close on it: is it showing? If not (its unwrap or its material not
+	// taking the brush), it goes back to the 2 cm work map, which follows the rules' coverage, rather than
+	// show nothing at all.
+	if (!F->bProven && C->Bounds.GetBox().ComputeSquaredDistanceToPoint(Nozzle) < FMath::Square(ProofReach))
+	{
+		F->Brushed += FMath::Min(Dt, 0.05f);
+		if (F->Brushed >= BrushProof)
+		{
+			const double Share = ShareNow(C, Act, 0.25f);
+			if (Share >= 0.0 && Share < 0.001)
+			{
+				UE_LOG(LogDIWorkshop, Warning, TEXT("Workshop: %s's fine mask isn't taking the jet (%.2f%% after %.0f s close): drawn from its work map instead"),
+					*GetNameSafe(C->GetStaticMesh()), Share * 100.0, F->Brushed);
+				Broken.Add(TWeakObjectPtr<UStaticMeshComponent>(C));
+				Drop(Fines.IndexOfByPredicate([F](const TSharedPtr<FFine>& X) { return X.Get() == F; }));
+				return;
+			}
+			F->bProven = true;
+			UE_LOG(LogDIWorkshop, Log, TEXT("Workshop: %s's fine mask takes the jet (%.2f%% after %.0f s)"), *GetNameSafe(C->GetStaticMesh()), Share * 100.0, F->Brushed);
+		}
+	}
 	// (In the part's own frame, as its raster is.)
 	const FTransform& X = C->GetComponentTransform();
 	const FVector NL = X.InverseTransformPosition(Nozzle);
@@ -361,6 +395,7 @@ void UDIWorkPaintSubsystem::Bind(UStaticMeshComponent* C, const FDIWorkDraw* Wor
 {
 	UDIWorkPaintSubsystem* S = C ? Get(C) : nullptr;
 	if (!S) return;
+	if (S->Broken.Contains(TWeakObjectPtr<UStaticMeshComponent>(C))) return;
 	if (Work && Work->Tex)
 	{
 		FLastWork& L = S->LastWork.FindOrAdd(C);

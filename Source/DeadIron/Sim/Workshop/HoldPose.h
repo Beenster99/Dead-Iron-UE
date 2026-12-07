@@ -22,11 +22,14 @@ using DeadIronSim::V3;
 namespace HoldPose
 {
 constexpr double Pi = 3.14159265358979323846;
+// (0.11.0, the person: "I could not move the object far away from me to spray". It went out to 1.5 m; now
+// 2.4 m, the blaster and guns reaching 2.8 m; the wheel moves it twice as far a notch.)
 constexpr double MinDist = 55.0;     // cm from the eye to the part's middle, at the least
-constexpr double MaxDist = 150.0;    // and at the most (well inside the blaster's and guns' reach)
+constexpr double MaxDist = 240.0;    // and at the most (inside the blaster's and guns' reach)
 constexpr double Gap = 38.0;         // its near face this far in front of the eye
 constexpr double Below = 10.0;       // its middle this far under the eye, so it sits just under the line of sight
-constexpr double WheelStep = 8.0;    // a notch of the mouse wheel, nearer or further
+constexpr double WheelStep = 15.0;   // a notch of the mouse wheel, nearer or further
+constexpr double KeyTurn = 120.0;    // degrees a second an arrow key turns it
 constexpr double MaxPitch = 360.0;   // (no limit: it turns right over)
 
 // How far off it is held to start with: its near face a short way in front of the eye, a big part further.

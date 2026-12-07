@@ -103,7 +103,7 @@
   },
   "kind:boxtrailer": {
    "name": "Box trailer",
-   "about": "Small two-wheeled trailer: hitch it to a truck's tow ball"
+   "about": "Four-wheeled box trailer: hitch it to a truck's tow ball, open its rear doors to load it"
   },
   "kit:spanner": {
    "name": "Torque wrench",
@@ -184,6 +184,10 @@
   "kit:torch": {
    "name": "Torch",
    "about": "Lights up what you look at in the dark"
+  },
+  "kit:compass": {
+   "name": "Compass",
+   "about": "In hand, shows the way you face across the top of the view"
   },
   "kit:oilGauge": {
    "name": "Test oil gauge",
@@ -555,7 +559,7 @@
   },
   "prop:parts_washer": {
    "name": "Parts washer",
-   "about": "A tub of solvent on a drum: wash the dirt off parts laid by it"
+   "about": "Lay a part in its tray, turn its pump on and scrub the grime off"
   },
   "prop:door_boards": {
    "name": "Boarded doorway",
@@ -604,6 +608,10 @@
   "prop:workbench_drawers": {
    "name": "Workbench",
    "about": "Lay parts and tools out on its top"
+  },
+  "prop:tyre_changer": {
+   "name": "Truck tyre changer",
+   "about": "Takes the old tyre off a truck's wheel and a new one on"
   },
   "prop:petrol_bund": {
    "name": "Petrol bund",

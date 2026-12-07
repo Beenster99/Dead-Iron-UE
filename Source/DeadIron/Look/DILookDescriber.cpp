@@ -15,6 +15,7 @@
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
+#include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopHands.h"
 
 namespace DILookDetail
@@ -186,7 +187,18 @@ void FDILookDescriber::Say(const APlayerController* PC)
 	// A fixing pointed at with the torque wrench or screwdriver is named over its ring
 	// (Workshop/DIWorkshopHands::DrawBoltLights): not again down here.
 	if (const UDIWorkshopHands* Hands = Me->FindComponentByClass<UDIWorkshopHands>())
+	{
 		if (Hands->AimedBolt() >= 0) return;
+		// The part the hands are at is the one named (her body's box can stand a little proud of a lamp's
+		// glass: the person, 0.11.0, saw the truck described over its headlamp's line).
+		if (const UDITeardownComponent* AT = Hands->AimedTruck())
+			if (!Hands->AimedPart().IsNone() && AT->GetOwner())
+			{
+				Seen = AT->GetOwner();
+				Part = Hands->AimedPart();
+				GLastSeen = Seen;
+			}
+	}
 	const FString Line = LineFor(Seen, Part);
 	if (!Line.IsEmpty()) FDIPrompts::Describe(Line);
 }

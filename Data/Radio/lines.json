@@ -74,6 +74,34 @@
       "I'm sat in the burn. She drank a lot of water and now she's not going anywhere.",
       "The ford was deeper than I thought. She's stalled in the water."
     ],
+    "rumouredWreck": [
+      "There's an old wreck lying out my way. Been there years. Somebody might want it for parts.",
+      "I came on an old truck, abandoned. It's not mine. You'd be welcome to it if you can get it out."
+    ],
+    "rumouredWreck.barn": [
+      "There's an old truck shut away in a tumbledown shed out my way. You'll only see it if you go right in.",
+      "Old fellow had a truck laid up in a shed and never came back for it. It's in there yet, under the roof."
+    ],
+    "rumouredWreck.trees": [
+      "There's a wreck in the trees out here. They've grown up all round it, you'll not see it from the track.",
+      "Old truck, left in the wood years back. You'll be on top of it before you see it."
+    ],
+    "rumouredWreck.buried": [
+      "There's an old truck sunk in the bog out here, down to its axles and more. It'll need digging out.",
+      "Wreck in the soft ground, half under. You'll want shovels and a good winch."
+    ],
+    "rumouredWreck.sections": [
+      "Somebody's had a go at an old truck out here and left it in bits. Pieces lying all about, some gone altogether.",
+      "There's a wreck here that's been half stripped. Bits of it scattered round about."
+    ],
+    "rumouredWreck.fire": [
+      "There's a burnt-out truck out my way. Went up years ago. Not much left that'd burn.",
+      "Old wreck, burnt out. Black all over, the glass and seats long gone."
+    ],
+    "rumouredWreck.flood": [
+      "There's an old truck down by the water. The burn's been over it more than once, full of silt it is.",
+      "Wreck sat in the wet. Flooded, the engine'll be full of water and muck."
+    ],
     "dieselConversion": [
       "I've a petrol Scout here that drinks like a fish. I want her on diesel. I'll leave her by the track for you.",
       "Can you put a diesel in my Scout? She's parked up by the track, keys in her.",

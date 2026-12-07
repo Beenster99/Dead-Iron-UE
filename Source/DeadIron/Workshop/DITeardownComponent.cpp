@@ -29,6 +29,7 @@
 #include "Workshop/DIPartShapes.h"
 #include "Workshop/DIWorkshopLook.h"
 #include "Workshop/DIWorkshopSubsystem.h"
+#include <algorithm>
 
 namespace DITeardownDetail
 {
@@ -91,6 +92,16 @@ FQuat SwingInMesh(FName Kind, const DeadIronWorkshop::Place& P, double Deg)
 	// The signed angle from From to To about Axis.
 	const double Ang = FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(From, To), Axis), FVector::DotProduct(From, To));
 	return FQuat(Axis, Ang);
+}
+
+// A loose road wheel's tyre air gone (1 - its pressure), kept in its record while it is off her.
+const FName AirLostFault(TEXT("airLost"));
+
+// The wheel a sim slot is (wheel0..wheel5), or -1.
+int32 WheelOfSlot(const std::string& Slot)
+{
+	if (Slot.size() != 6 || Slot.compare(0, 5, "wheel") != 0 || Slot[5] < '0' || Slot[5] > '5') return -1;
+	return Slot[5] - '0';
 }
 } // namespace DITeardownDetail
 using namespace DITeardownDetail;
@@ -271,6 +282,31 @@ FString UDITeardownComponent::JackPlaceName(int32 Place) const
 	return Place >= 0 && Place < int32(P.size()) ? FString(UTF8_TO_TCHAR(P[size_t(Place)].Name.c_str())) : FString();
 }
 
+float UDITeardownComponent::JackLoadTonnes(int32 Place) const
+{
+	const ADITruck* T = Truck();
+	const auto& P = JackPlaces();
+	if (!T || !T->Sim() || Place < 0 || Place >= int32(P.size())) return 0.f;
+	return float(DeadIronSim::JackLoadTonnes(T->Sim()->Spec().Mass, P[size_t(Place)].Lifts, int32(T->Sim()->Kit().Mounts.size())));
+}
+
+float UDITeardownComponent::JackRatedHere() const
+{
+	// (The heavy lift trolley jack's boost is its rating, 20 t, within its reach; 1 with none: the hand jack's.)
+	const AActor* O = GetOwner();
+	const float Heavy = UDIUpgradeSubsystem::Boost(this, TEXT("jackTonnes"), O ? O->GetActorLocation() : FVector::ZeroVector);
+	return FMath::Max(float(DeadIronSim::HandJackTonnes), Heavy);
+}
+
+FString UDITeardownComponent::JackTooHeavy(int32 Place) const
+{
+	const float Load = JackLoadTonnes(Place), Rated = JackRatedHere();
+	if (DeadIronSim::JackTakes(Rated, Load)) return FString();
+	if (Rated <= float(DeadIronSim::HandJackTonnes) + 0.01f)
+		return FString::Printf(TEXT("Too heavy for the hand jack here: %.1f t on this point, it lifts %.0f t. Jack an axle end, or use the heavy lift trolley jack in the shed (the order book's Upgrades page)"), Load, Rated);
+	return FString::Printf(TEXT("Too heavy even for the heavy lift jack: %.1f t on this point, it lifts %.0f t. Jack an axle end"), Load, Rated);
+}
+
 bool UDITeardownComponent::JackPlaceAt(int32 Place, FVector& OutAt, FVector& OutAlong) const
 {
 	const ADITruck* T = Truck();
@@ -347,6 +383,20 @@ FString UDITeardownComponent::TakeOffRefusal(FName Part, bool bCrane) const
 		if (const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part)))
 			if (P->Wheel >= 0 && Rules.Jacked.count(P->Wheel)) return TEXT("Pump the jack higher: her wheel still takes her weight");
 	return R == ERefusal::None ? FString() : Why(R, Blocking, Kind(), Rules);
+}
+
+FName UDITeardownComponent::HandFirst(FName Part) const
+{
+	if (!Rules.Reg) return NAME_None;
+	std::vector<std::string> Blocking;
+	if (Rules.CanTakeOff(Std(Part), false, &Blocking) == ERefusal::None) return NAME_None;
+	for (const std::string& B : Blocking)
+	{
+		const DeadIronWorkshop::Place* Q = Rules.Reg->Find(B);
+		if (!Q || !Q->Bolts.empty() || Q->bHinged || IsGone(Un(B))) continue;
+		if (Rules.CanTakeOff(B, false) == ERefusal::None) return Un(B);
+	}
+	return NAME_None;
 }
 
 FString UDITeardownComponent::FitRefusal(FName FromKind, FName Part) const
@@ -426,7 +476,7 @@ FName UDITeardownComponent::RingAt(const FVector& Start, const FVector& Dir, dou
 		if ((ToMid - Dir * Mid).SizeSquared() > FMath::Square(B.SphereRadius + Within)) continue;
 		for (int32 i = 0; i < int32(P.Bolts.size()); i++)
 		{
-			const FVector At = DIPartShapes::BoltWorld(Kind(), P, i, C);
+			const FVector At = BoltAt(N, i);
 			const double Along = FVector::DotProduct(At - Start, Dir);
 			if (Along <= 0.0 || Along >= OutDist) continue;
 			if (FVector::Dist(At, Start + Dir * Along) > Within) continue;
@@ -446,7 +496,7 @@ int32 UDITeardownComponent::BoltNear(FName Part, const FVector& Start, const FVe
 	double BestD = Within;
 	for (int32 i = 0; i < int32(P->Bolts.size()); i++)
 	{
-		const FVector At = DIPartShapes::BoltWorld(Kind(), *P, i, C);
+		const FVector At = BoltAt(Part, i);
 		const double Along = FVector::DotProduct(At - Start, Dir);
 		if (Along < 0) continue;
 		const double D = FVector::Dist(At, Start + Dir * Along);
@@ -623,16 +673,61 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 	// What the sim knew of it (its wear, its faults: a fouled plug, a seized starter) goes with it.
 	if (DeadIronSim::TruckState* S = T->SimState())
 	{
-		const DeadIronSim::FittedPart Rec = S->TakePart(Rules.Reg->SimSlot(Std(Part)).c_str());
+		const std::string Slot = Rules.Reg->SimSlot(Std(Part));
+		const DeadIronSim::FittedPart Rec = S->TakePart(Slot.c_str());
 		TArray<FDIPartFault> Faults;
 		for (const auto& Fa : Rec.Faults)
 			if (Fa.Amount > 0) Faults.Add({FName(UTF8_TO_TCHAR(Fa.Name.c_str())), float(Fa.Amount)});
+		// (A road wheel takes its tyre's air with it: a punctured one stays flat wherever it goes, the spare
+		// off the back door comes up full. The person, 7 Dec 2026.)
+		const int32 W = WheelOfSlot(Slot);
+		if (W >= 0 && size_t(W) < S->Wheels.size() && S->Wheels[size_t(W)].Pressure < 1)
+			Faults.Add({AirLostFault, float(1 - S->Wheels[size_t(W)].Pressure)});
 		L->HostSetRecord(float(Rec.Wear), Faults);
 	}
 	// Its work map goes with it.
 	L->HostTakeWork(Part, Work, WorkPaint);
 	Maps.Remove(Part);
 	if (!bCrane) L->HostDrop();
+	OutLoose = L;
+	HostPublish(true);
+	HostToSim();
+	return FString();
+}
+
+FString UDITeardownComponent::HostStrip(FName Part, bool bLoose, ADILoosePart*& OutLoose)
+{
+	OutLoose = nullptr;
+	ADITruck* T = Truck();
+	if (!bStarted || !T || !Rules.Reg) return TEXT("Not ready");
+	const DeadIronWorkshop::Place* P = Rules.Reg->Find(Std(Part));
+	if (!P || Rules.IsGone(P->Id)) return TEXT("Not on her");
+	UStaticMeshComponent* C = MeshOf(Part);
+	DeadIronWorkshop::PartFinish F;
+	if (const DeadIronWorkshop::PartFinish* Had = HostFinish.Find(Part)) F = *Had;
+	ADILoosePart* L = nullptr;
+	if (bLoose && C && C->GetStaticMesh())
+	{
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		L = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(C->GetComponentQuat(), C->GetComponentLocation()), SP);
+		if (L) L->HostInit(Kind(), Part, C->GetStaticMesh(), float(P->Mass), FDIPartFinish::FromSim(NAME_None, F));
+	}
+	Rules.Strip(P->Id);
+	HostFinish.Remove(Part);
+	if (DeadIronSim::TruckState* S = T->SimState())
+	{
+		const DeadIronSim::FittedPart Rec = S->TakePart(Rules.Reg->SimSlot(P->Id).c_str());
+		if (L)
+		{
+			TArray<FDIPartFault> Faults;
+			for (const auto& Fa : Rec.Faults)
+				if (Fa.Amount > 0) Faults.Add({FName(UTF8_TO_TCHAR(Fa.Name.c_str())), float(Fa.Amount)});
+			L->HostSetRecord(float(Rec.Wear), Faults);
+		}
+	}
+	Maps.Remove(Part);
+	if (L) L->HostDrop();
 	OutLoose = L;
 	HostPublish(true);
 	HostToSim();
@@ -676,8 +771,20 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 			DeadIronSim::FittedPart Rec;
 			Rec.Slot = Rules.Reg->SimSlot(Std(Part));
 			Rec.Wear = Loose->Wear();
-			for (const FDIPartFault& Fa : Loose->Faults()) Rec.Faults.push_back({Std(Fa.Name), double(Fa.Amount)});
+			double AirLost = 0;
+			for (const FDIPartFault& Fa : Loose->Faults())
+			{
+				if (Fa.Name == AirLostFault)
+				{
+					AirLost = Fa.Amount;
+					continue;
+				}
+				Rec.Faults.push_back({Std(Fa.Name), double(Fa.Amount)});
+			}
 			S->PutPart(Rec);
+			// (Its tyre as it came: the spare full, a flat one flat.)
+			const int32 W = WheelOfSlot(Rec.Slot);
+			if (W >= 0 && size_t(W) < S->Wheels.size()) S->Wheels[size_t(W)].Pressure = FMath::Clamp(1.0 - AirLost, 0.0, 1.0);
 			// (Docs/OilLeaks.md: a loose plug or filter is done up by putting it back; a leaking seal is
 			// mended when the fitter has its kit (a copper washer, a gasket) in their pack or hands.)
 			const char* KitId = DeadIronSim::OilLeaks::SealKitFor(Rec.Slot.c_str());
@@ -861,6 +968,8 @@ FString UDITeardownComponent::HostJack(int32 Wheel, bool bOn)
 	if (bOn)
 	{
 		if (HasJack(Wheel)) return TEXT("There's a jack under it already");
+		// (Each jack has its rating: the person, 2026-12-03, "based on a weight capacity".)
+		if (const FString Heavy = JackTooHeavy(Wheel); !Heavy.IsEmpty()) return Heavy;
 		// Held up at two places at once, or four with the shed's extra axle stands near (Upgrades/,
 		// Docs/Upgrades.md: the "stands" boost).
 		const int32 Most = StandsHere();
@@ -903,6 +1012,8 @@ void UDITeardownComponent::HostPumpJack(int32 Wheel, float Rate, float Dt)
 	for (FDIJackAt& A : Jacks)
 		if (A.Wheel == Wheel)
 		{
+			// (Too heavy for the jacks here now, say the heavy one taken out of reach: it comes down, never up.)
+			if (Rate > 0 && !JackTooHeavy(Wheel).IsEmpty()) continue;
 			const double Speed = Rate > 0 ? J.Lift : J.Lower;
 			A.Lift = float(FMath::Clamp(A.Lift + Rate * Speed * Dt, 0.0, J.Most));
 		}
@@ -1340,6 +1451,32 @@ FVector UDITeardownComponent::MidInMesh(const UStaticMeshComponent* C) const
 	return C->GetComponentTransform().InverseTransformPosition(Mid);
 }
 
+FVector UDITeardownComponent::BoltAt(FName Part, int32 Bolt) const
+{
+	const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind(), Part);
+	const UStaticMeshComponent* C = MeshOf(Part);
+	if (!P || !C || Bolt < 0 || Bolt >= int32(P->Bolts.size())) return FVector::ZeroVector;
+	// (Wheel nuts sit on their own points; a part with no fixings to turn has no heads.)
+	if (P->Drawn == DeadIronWorkshop::EDrawn::Wheel || P->Fixing == DeadIronWorkshop::EFixing::Hand || !C->GetStaticMesh())
+		return DIPartShapes::BoltWorld(Kind(), *P, Bolt, C);
+	FSeatsSeen* Seen = SeatsSeen.Find(Part);
+	if (!Seen || Seen->Mesh != C->GetStaticMesh())
+	{
+		Seen = &SeatsSeen.Add(Part);
+		Seen->Mesh = C->GetStaticMesh();
+		if (const TArray<DITeardownBolts::FSeat>* Seats = DITeardownBolts::SeatsOf(Kind(), *P, C, MidInMesh(C)))
+			for (const DITeardownBolts::FSeat& S : *Seats)
+			{
+				Seen->At.Add(S.At);
+				Seen->Out.Add(S.Out);
+			}
+	}
+	if (!Seen->At.IsValidIndex(Bolt)) return DIPartShapes::BoltWorld(Kind(), *P, Bolt, C);
+	const FTransform& T = C->GetComponentTransform();
+	// (Just out of its hole: the head's top, as BoltSeat draws it.)
+	return T.TransformPosition(Seen->At[Bolt]) + T.TransformVectorNoScale(Seen->Out[Bolt]).GetSafeNormal() * (0.6 - DITeardownBolts::Sink);
+}
+
 bool UDITeardownComponent::BoltSeat(FName Part, int32 Bolt, FTransform& OutSeat, uint8& OutHeadModel, uint8& OutLooseModel) const
 {
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
@@ -1529,16 +1666,28 @@ void UDITeardownComponent::ShowHinges(float Dt)
 		// Eased, as a panel on its hinges swings.
 		const float E = FMath::InterpEaseInOut(0.f, 1.f, *Shown, 2.f);
 		const FQuat Turn = HalfRound * SwingInMesh(Kind(), P, P.OpenDeg * E);
-		if (P.HingeAt.x == 0.0 && P.HingeAt.y == 0.0 && P.HingeAt.z == 0.0)
-		{
-			C->SetRelativeRotation(Turn);
-			continue;
-		}
-		// Hinged away from its pivot (Docs/CabDoors.md): turned about its hinge line, which stays put.
 		const FVector* Base = HingeBase.Find(N);
 		if (!Base) Base = &HingeBase.Add(N, C->GetRelativeLocation());   // (first swung from shut: where it is placed)
-		const FVector H = DIPartShapes::ToMesh(Kind(), P.HingeAt);
-		C->SetRelativeLocationAndRotation(*Base + HalfRound.RotateVector(H) - Turn.RotateVector(H), Turn);
+		if (P.HingeAt.x == 0.0 && P.HingeAt.y == 0.0 && P.HingeAt.z == 0.0) C->SetRelativeRotation(Turn);
+		else
+		{
+			// Hinged away from its pivot (Docs/CabDoors.md): turned about its hinge line, which stays put.
+			const FVector H = DIPartShapes::ToMesh(Kind(), P.HingeAt);
+			C->SetRelativeLocationAndRotation(*Base + HalfRound.RotateVector(H) - Turn.RotateVector(H), Turn);
+		}
+		// What hangs on it swings with it (the Scout's spare wheel on its back door).
+		const FTransform Shut(HalfRound, *Base);
+		const FTransform Now = C->GetRelativeTransform();
+		for (const DeadIronWorkshop::Place& Q : R->Places)
+		{
+			if (Q.bHinged || std::find(Q.On.begin(), Q.On.end(), P.Id) == Q.On.end()) continue;
+			const FName QN = Un(Q.Id);
+			UStaticMeshComponent* QC = IsGone(QN) ? nullptr : T->PartMesh(QN);
+			if (!QC) continue;
+			const FTransform* QB = RiderBase.Find(QN);
+			if (!QB) QB = &RiderBase.Add(QN, QC->GetRelativeTransform());
+			QC->SetRelativeTransform(*QB * Shut.Inverse() * Now);
+		}
 	}
 }
 

@@ -477,6 +477,7 @@ void SDIChart::Rebuild()
 		for (const FDIRadioCall* C : Calls)
 			Card->AddSlot().AutoHeight().Padding(0.f, 3.f)[SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("%s"), *C->Text))).Font(Font(11)).ColorAndOpacity(Ink).AutoWrapText(true)];
 		if (J.bPlaceKnown && J.Source == 1) Card->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("Found: she's marked on the map."))).Font(Font(11, true)).ColorAndOpacity(Ink)];
+		if (!J.Survey.IsEmpty()) Card->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(FString(TEXT("Survey: ")) + J.Survey)).Font(Font(11, true)).ColorAndOpacity(Ink).AutoWrapText(true)];
 		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 		const int32 Deal = J.Deal;
 		TWeakObjectPtr<UDIRadioHands> Hw = Hands;

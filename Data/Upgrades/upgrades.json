@@ -1,5 +1,5 @@
 {
- "about": "The shed's upgrades (thread 'Build shed upgrades', Docs/Upgrades.md): bought from the team's money at the noticeboard's Upgrades page, shared by the whole team, saved. 'built': on sale now; the rest are listed as coming with their stage of the contract plan. 'needs': other upgrades that must be owned first. Its props in the shed are tagged DIUpgrade_<id> (Data/Upgrades/layout_upgrades.json) and stand hidden until it is bought. 'taps': kit (Data/Kit/items.json) always to hand by its props: one laid by them, and another when that one is taken away. 'boost': a work rate multiplied within 'reach' cm of its props. 'use': what Interact at its props does. 'light': a light on each of its props that are this prop id. 'stores': kit kinds whose to-hand spots move into this one's props once it is bought (the store shed). 'tapBeside': its kit stands on the floor beside its first prop rather than on top (the bunds' cans).",
+ "about": "The shed's upgrades (thread 'Build shed upgrades', Docs/Upgrades.md): bought from the team's money at the noticeboard's Upgrades page, shared by the whole team, saved. 'built': on sale now; the rest are listed as coming with their stage of the contract plan. 'needs': other upgrades that must be owned first. Its props in the shed are tagged DIUpgrade_<id> (Data/Upgrades/layout_upgrades.json) and stand hidden until it is bought. 'taps': kit (Data/Kit/items.json) always to hand by its props: one laid by them, and another when that one is taken away. 'boost': a work rate multiplied within 'reach' cm of its props (with 'air': only while the compressor is running with air in its tank, Bench/ADIAirCompressor; 'jackTonnes' is the jacks' rating there, not a multiple). 'use': what Interact at its props does. 'light': a light on each of its props that are this prop id. 'stores': kit kinds whose to-hand spots move into this one's props once it is bought (the store shed). 'tapBeside': its kit stands on the floor beside its first prop rather than on top (the bunds' cans).",
  "stages": {
   "c0": "now",
   "c1": "with the CB radio",
@@ -122,17 +122,17 @@
   },
   {
    "id": "trolley_jack",
-   "name": "Trolley jack",
+   "name": "Heavy lift trolley jack",
    "group": "Tools and bench",
    "price": 300,
-   "gives": "A long-reach trolley jack. Jacking in the shed goes twice as fast.",
+   "gives": "A long-reach trolley jack rated at 20 tonnes. The hand jack in your kit lifts 4 tonnes at a jacking point: any corner of a light truck, but not the middle of a heavy truck's axle, its sill or its crossmember. With this one in the shed, every jacking point there and in the yard just outside takes up to 20 tonnes.",
    "stage": "c0",
    "needs": [],
    "built": true,
    "boost": {
-    "what": "jack",
-    "x": 2.0,
-    "reach": 1500
+    "what": "jackTonnes",
+    "x": 20.0,
+    "reach": 1800
    }
   },
   {
@@ -159,16 +159,6 @@
     "x": 2,
     "reach": 1500
    }
-  },
-  {
-   "id": "body_press",
-   "name": "Bench press",
-   "group": "Tools and bench",
-   "price": 350,
-   "gives": "A 30 ton press with V-blocks: bent parts that are off the truck are pumped straight in it.",
-   "stage": "c0",
-   "needs": [],
-   "built": true
   },
   {
    "id": "work_lights",
@@ -205,14 +195,15 @@
    "name": "Compressor and air line",
    "group": "Tools and bench",
    "price": 600,
-   "gives": "A compressor with an air line. The tyre pump fills a tyre four times as fast anywhere in the shed and the yard just outside.",
+   "gives": "An air compressor on the east wall. Plug it into a wall socket or a generator and switch it on: it pumps its tank up to 8 bar, and with air in its tank the tyre pump fills a tyre four times as fast anywhere in the shed and the yard just outside. The impact wrench's hose plugs into its couplers.",
    "stage": "c0",
    "needs": [],
    "built": true,
    "boost": {
     "what": "tyrePump",
     "x": 4.0,
-    "reach": 1800
+    "reach": 1800,
+    "air": true
    }
   },
   {
@@ -369,7 +360,7 @@
    "name": "Panel beating kit",
    "group": "Tools and bench",
    "price": 250,
-   "gives": "Planishing hammers and dollies on a board by the bench: every tap of the body hammer takes out twice as much of a dent in the shed.",
+   "gives": "Planishing hammers and dollies on a board by the bench: every tap of the body hammer takes out three times as much of a dent in the shed. Without them a dent takes a lot of tapping.",
    "stage": "c3",
    "needs": [
     "tool_board"
@@ -377,7 +368,7 @@
    "built": true,
    "boost": {
     "what": "dent",
-    "x": 2,
+    "x": 3,
     "reach": 1500
    }
   },
@@ -386,16 +377,17 @@
    "name": "Air impact wrench",
    "group": "Tools and bench",
    "price": 450,
-   "gives": "An air impact gun on a hose reel by the compressor: bolts come undone and go in four times as fast anywhere in the shed.",
+   "gives": "An air impact gun on a hose reel over the compressor. Plug its hose into one of the compressor's couplers: with the compressor running, bolts and wheel nuts come undone four times as fast anywhere the hose reaches in the shed (the torque wrench still does them up).",
    "stage": "c3",
    "needs": [
     "compressor"
    ],
    "built": true,
    "boost": {
-    "what": "bolt",
+    "what": "boltOut",
     "x": 4,
-    "reach": 1800
+    "reach": 1200,
+    "air": true
    }
   },
   {
@@ -415,13 +407,25 @@
    "name": "Parts washer",
    "group": "Tools and bench",
    "price": 350,
-   "gives": "A solvent parts washer on a drum: lay dirty parts by it and wash them clean, so their rust and paint show, and the parts book pays more for a clean part.",
+   "gives": "A solvent parts washer by the bench. Lay a dirty part in its tray, switch its pump on and scrub the part with its flow-through brush: the grime comes off where you brush it, and at 80% clean the rest comes off. A clean part shows its rust and paint, and the parts book pays more for it.",
    "stage": "c3",
    "needs": [
     "workbench"
    ],
-   "built": true,
-   "use": "wash"
+   "built": true
+  },
+  {
+   "id": "tyre_changer",
+   "name": "Truck tyre changer",
+   "group": "Tools and bench",
+   "price": 900,
+   "gives": "A heavy truck tyre changer (the wheel tool). Lay a wheel off a truck on its turntable, clamp it, break the bead, turn the old tyre off and a new one on, then blow it up: a perished tyre or a bare rim comes off as a good wheel, without buying a whole new one. Each new tyre is £60 from the purse.",
+   "stage": "c3",
+   "needs": [
+    "compressor"
+   ],
+   "built": false,
+   "use": "tyres"
   },
   {
    "id": "overhead_hoist",

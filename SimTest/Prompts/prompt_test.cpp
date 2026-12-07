@@ -213,8 +213,12 @@ int main()
 		FPickState Hands;
 		Hands.bHolding = true;
 		SAYS(Texts(Pick(L, Hands, 6)), "The jack under its left sill   {Work}: pump it up | Done", "a tool in hand: no hints for where you stand");
-		SAYS(Texts(Pick(L, FPickState(), 6)), "{Board}: get in the driving seat | The jack under its left sill   {Work}: pump it up | {Map}: the CB set and the map | Done",
-			"empty hands on foot: the place hints too, in order");
+		SAYS(Texts(Pick(L, FPickState(), 6)), "{Board}: get in the driving seat | The jack under its left sill   {Work}: pump it up | Done",
+			"empty hands on foot at work: only a place hint that is a key to press here");
+		const std::vector<FPickLine> Idle = {L[0], L[2], L[3]};
+		std::string IdleSaid;
+		for (size_t i : Pick(Idle, FPickState(), 6)) IdleSaid += (IdleSaid.empty() ? "" : " | ") + Idle[i].Text;
+		SAYS(IdleSaid, "{Board}: get in the driving seat | {Map}: the CB set and the map | Done", "nothing to do with the hands: the place hints, in order");
 		FPickState Seat;
 		Seat.bDriving = true;
 		SAYS(Texts(Pick(L, Seat, 6)), "The jack under its left sill   {Work}: pump it up | Done", "in the seat: no hints for where you'd stand");

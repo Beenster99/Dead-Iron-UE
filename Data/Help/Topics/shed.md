@@ -19,7 +19,7 @@ hanging from the purlins. It is lit day and night.
 |---|---|
 | **Back wall, left** | The long workbench (an upgrade) with its pegboard of spanners, sockets, pliers and hammers (another) |
 | **Left wall** | Steel shelving to put things on (an upgrade), the workshop radio and the straps and ropes rack |
-| **Left of the floor** | The bench press, an engine stand, axle stands and the work lights, each bought (blasting has its own room) |
+| **Left of the floor** | An engine stand, axle stands and the work lights, each bought (blasting, priming and painting work anywhere in the shed) |
 | **Over the truck bay** | The overhead hoist on its beam, over her engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
 | **Behind the truck** | Shelving, spare tyres, an oil drum and the pressure washer |
 | **Right wall** | The compressor, the welder and gas, the generator (once bought: [[work-lights]]), the noticeboard, more shelves and the metal bin |

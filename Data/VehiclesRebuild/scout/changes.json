@@ -501,6 +501,83 @@
    "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
   },
   {
+   "part": "spareWheel",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". Taken out of the tail door as a part of its own, on the door's carrier."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "upgradeAllowanceKg"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The spare is a part of its own now, so what it may carry in upgrades is counted afresh (304 to 320 kg)."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The four road wheels and the spare go in one another's places."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The four road wheels and the spare go in one another's places."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The four road wheels and the spare go in one another's places."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "swap"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The four road wheels and the spare go in one another's places."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "outline"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "outline"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "outline"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "outline"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."
+  },
+  {
+   "part": "spareWheel",
+   "fields": [
+    "outline"
+   ],
+   "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."
+  },
+  {
    "part": "plug0",
    "fields": [
     "bounds",
@@ -726,38 +803,6 @@
   },
   {
    "part": "starter",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
-   "part": "wheel0",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
-   "part": "wheel1",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
-   "part": "wheel2",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
-   "part": "wheel3",
    "fields": [
     "bounds",
     "outline"
@@ -1674,6 +1719,16 @@
    "part": "bumper",
    "tag": "chrome",
    "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "tailgate",
+   "tag": "raw_steel",
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The door's own rubber seal and the carrier's steel studs."
+  },
+  {
+   "part": "tailgate",
+   "tag": "rubber",
+   "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The door's own rubber seal and the carrier's steel studs."
   }
  ],
  "floating": []

@@ -17,6 +17,7 @@
     { "id": "pump",        "name": "Foot pump",          "category": "tool", "size": "medium", "kg": 2.2, "owner": "fix" },
     { "id": "dispersant",  "name": "Water dispersant",   "category": "tool", "size": "small",  "kg": 0.4, "owner": "fix" },
     { "id": "torch",       "name": "Torch",              "category": "tool", "size": "small",  "kg": 0.3, "owner": "fix" },
+    { "id": "compass",     "name": "Compass",            "category": "tool", "size": "small",  "kg": 0.1, "owner": "hud" },
     { "id": "oilGauge",    "name": "Test oil gauge",     "category": "tool", "size": "small",  "kg": 0.6, "owner": "fix" },
     { "id": "sparkTester", "name": "Spark tester",       "category": "tool", "size": "small",  "kg": 0.15, "owner": "fix" },
     { "id": "timingLight", "name": "Timing light",       "category": "tool", "size": "small",  "kg": 0.9, "owner": "fix" },

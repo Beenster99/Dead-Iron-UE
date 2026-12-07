@@ -253,6 +253,10 @@ public:
 	static uint32_t AllOut(const Place& P) { return P.Bolts.empty() ? 0u : (P.Bolts.size() >= 32 ? 0xFFFFFFFFu : ((1u << P.Bolts.size()) - 1u)); }
 	// Free to lift off: by hand, or every bolt out.
 	bool Loose(const Place& P) const;
+	// A bonnet or lid held open lifts off its hinges, its hinge bolts left in it, with nothing else off her
+	// first (the person, 3 Dec 2026: "A bonnet should be removable without the need to remove anything
+	// else"; an old Land Rover's does just that).
+	bool LiftsOffHinges(const Place& P) const;
 	// Her bonnet open (a side panel or a one-piece lid open or gone; with neither, her cab tipped up).
 	bool BonnetOpen() const;
 	bool IsOpen(const std::string& Id) const { return Opened.count(Id) > 0 || IsGone(Id); }
@@ -298,6 +302,9 @@ public:
 	ERefusal CanTakeOff(const std::string& Id, bool bCrane = false, std::vector<std::string>* Blocking = nullptr) const;
 	// Takes it off: her place empty, its bolts' record gone. None if it came off.
 	ERefusal TakeOff(const std::string& Id, bool bCrane = false);
+	// A wreck that has come apart (Sim/Wreck, Docs/Wreck.md): the part off her whatever holds it, as if
+	// someone had had it off years ago. False if it was off already or she has no such place.
+	bool Strip(const std::string& Id);
 	// Whether a loose part of FromKind for place Id goes on her now (her place empty, reachable, what it
 	// hangs on there, a wheel's corner jacked).
 	ERefusal CanFit(const std::string& FromKind, const std::string& Id, std::vector<std::string>* Blocking = nullptr) const;

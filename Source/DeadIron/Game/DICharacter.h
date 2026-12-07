@@ -18,6 +18,7 @@
 #include "GameFramework/Character.h"
 #include "DICharacter.generated.h"
 
+class ADITruck;
 class UCameraComponent;
 class UDIAvatarComponent;
 class UDIWadeComponent;
@@ -70,6 +71,14 @@ public:
 	// Whether there is room to stand up where they are (not under a truck).
 	bool RoomToStand() const;
 	virtual void OnRep_IsCrouched() override;
+
+	// Riding in a truck's passenger seat (Docs/Passengers.md): the truck (null: not riding) and the seat.
+	ADITruck* RidingIn() const { return RideTruck; }
+	int32 RideSeatIndex() const { return RideSeat; }
+	// Host (ADITruck::HostRide / HostUnride): sat in a passenger seat, or stood up out of it (bOut: at At,
+	// on the ground by her door; else only out of the seat, to sit in another).
+	void HostSitIn(ADITruck* T, int32 Seat);
+	void HostStandUpFrom(ADITruck* T, bool bOut, const FVector& At);
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -163,6 +172,19 @@ private:
 	void Board(const FInputActionValue& Value);
 	UFUNCTION(Server, Reliable)
 	void ServerBoard();
+	// Riding (every machine): no walking, no collision, attached to her with his eye at the seat's.
+	UPROPERTY(ReplicatedUsing = OnRep_Ride)
+	TObjectPtr<ADITruck> RideTruck;
+	bool bRideApplied = false;
+	UPROPERTY(ReplicatedUsing = OnRep_Ride)
+	int32 RideSeat = -1;
+	UFUNCTION()
+	void OnRep_Ride();
+	void ApplyRide();
+	// The change-seat key while riding: her driving seat if free, else her next free passenger seat.
+	UFUNCTION(Server, Reliable)
+	void ServerChangeSeat();
+	void RidePrompt();
 	UFUNCTION(Server, Reliable)
 	void ServerClimb(FVector_NetQuantize To);
 	bool RoomAt(const FVector& At) const;

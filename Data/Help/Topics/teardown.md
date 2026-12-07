@@ -21,6 +21,7 @@ Every truck strips down to her frame and goes back together. Parts come off in t
 | **4** | Jack | Pump her corner up | Let it down |
 
 - A **Left mouse** click opens or shuts a panel (bonnet, doors, a boot lid), tips a cab forward (the Drover), and sets a jack under her or takes it away. Once a door's or panel's bolts are out, a **Left mouse** click lifts it off into your hands instead, and the next click puts it down at the orange square ([[carrying]]); **E** still opens and shuts it. **E** opens, shuts, tips and sets too.
+- A **bonnet** (or the bonnet lid) comes off with nothing else taken off first: open it, then press **E** to lift it off its hinges (its hinge bolts stay in it; a **Left mouse** click still shuts it). Offered back up, it drops onto its hinges again.
 - **Left mouse** puts down the part you carry at the orange square (**LB + A** on a controller).
 
 **Mirrors.** Every cab's mirrors are bolted on: two bolts through each foot plate (a lorry's mirror has two feet, top and bottom arm; the Scout's sits on her screen pillar, the Wayfarer's on her front wing). Undo them with the torque wrench (**2**) and the mirror lifts off; the cab side, pillar or wing it stands on comes off only once it is off. New ones are in the parts book under doors and glass.

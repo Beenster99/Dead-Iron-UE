@@ -13,7 +13,7 @@ Every player carries the same nine tools. Take one in hand with its hot bar key;
 |---|---|---|---|
 | **2** | Torque wrench | A digital torque wrench: a ratchet with a screen and lights that beeps at the torque it's set to | Undoing bolts, and doing them up to the right torque: wheels, panels, injectors ([[torque-wrench]], [[teardown]], [[fix-at-her]]) |
 | **3** | Screwdriver | A flat-blade screwdriver | Screws, clips and prising ([[teardown]]) |
-| **4** | Jack | A 2-tonne trolley jack, carried by its handle | Lifting a corner to take a wheel off ([[teardown]]) |
+| **4** | Jack | A 4-tonne hand jack, carried by its handle (too light for a heavy truck's axle middle, sills or crossmember: the **Heavy lift trolley jack** upgrade takes 20 tonnes, [[upgrades]]) | Lifting a corner to take a wheel off ([[teardown]]) |
 | **5** | Multimeter | A digital meter, its leads plugged in | Reading the batteries' volts ([[fix-at-her]]) |
 | **6** | Penetrating oil | An aerosol can with a straw | Freeing a seized part, such as the stop lever ([[wont-start]]) |
 | **7** | Foot pump | A pump with a gauge and a brass chuck | Blowing up a soft tyre ([[fix-at-her]]) |

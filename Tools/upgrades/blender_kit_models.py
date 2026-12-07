@@ -625,6 +625,87 @@ def _place(dst, src, at, pitch_deg):
 
 
 # ------------------------------------------------------------------------------------------------------------
+def tyre_changer():
+    """The truck tyre changer, the "wheel tool" (the person, 3 Dec: "a bigger more industrial version of the one
+    in torque shed"): Torque Shed's car changer is a turntable on a pedestal; a truck's wheel is too big and heavy
+    for that, so this one holds the wheel upright on a four-jaw chuck turned by a geared motor, as the heavy
+    commercial machines do. A yellow box base on skids, the chuck's housing and shaft at the left, the tool
+    carriage running across on its rails with the bead breaker disc and the mount/demount hook, the control
+    pendant with its rocker switches on a swing arm, the hydraulic power pack at the back, the inflation line
+    and gauge on the right. About 1.6 m wide, 1.3 m tall, 1.2 m deep. Its front (+z) is where you stand; the wheel hangs on the chuck over the low deck.
+    Points (cm): Chuck (the wheel's middle when clamped, its axle along x), Clamp, Bead, Turn, Inflate
+    (the pendant's switches and the air valve), Tool (the carriage's head at rest)."""
+    m = Model("tyre_changer")
+    Y, D = "paint_yellow", "steel_dark"
+    # The base: a box on two skids with a tread-plate top.
+    m.box(D, (-0.80, 0.0, -0.55), (0.80, 0.06, -0.45), bevel=0.004)
+    m.box(D, (-0.80, 0.0, 0.40), (0.80, 0.06, 0.50), bevel=0.004)
+    m.box(Y, (-0.76, 0.06, -0.52), (0.76, 0.12, 0.47), bevel=0.006)
+    m.box("galvanised", (-0.74, 0.12, -0.50), (0.74, 0.128, 0.45), bevel=0.002)
+    for x in (-0.6, -0.2, 0.2, 0.6):
+        m.box("label_yellow", (x - 0.12, 0.075, 0.471), (x + 0.12, 0.105, 0.475))   # hazard band
+        m.box("ink_black", (x - 0.04, 0.075, 0.4752), (x + 0.04, 0.105, 0.4762))
+    # The chuck's housing at the left: a tall box with the gear motor on its back, the shaft out along +x.
+    m.box(Y, (-0.76, 0.128, -0.30), (-0.42, 1.08, 0.30), bevel=0.02, segs=3)
+    m.cyl("cast_iron", (-0.70, 0.95, -0.29), (-0.70, 0.95, -0.46), 0.11, segs=24, bevel=0.01)    # motor
+    m.box("cast_iron", (-0.755, 0.80, -0.36), (-0.60, 1.06, -0.285), bevel=0.01)                    # gearbox
+    cy, cx = 0.80, -0.42
+    m.cyl("steel", (cx, cy, 0), (cx + 0.10, cy, 0), 0.07, segs=32, bevel=0.004)                 # shaft
+    m.cyl("cast_iron", (cx + 0.10, cy, 0), (cx + 0.16, cy, 0), 0.26, segs=48, bevel=0.006)      # chuck plate
+    m.cyl("steel", (cx + 0.16, cy, 0), (cx + 0.20, cy, 0), 0.05, segs=24, bevel=0.003)          # centre boss
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        r0, r1 = 0.08, 0.24
+        mid = (cx + 0.18, cy + math.sin(a) * (r0 + r1) / 2, math.cos(a) * (r0 + r1) / 2)
+        m.obox("paint_red", mid, (0.03, (r1 - r0) / 2, 0.028), rot_deg=(-math.degrees(a) + 90, 0, 0), bevel=0.004)
+        tip = (cx + 0.22, cy + math.sin(a) * r1 * 0.9, math.cos(a) * r1 * 0.9)
+        m.obox("steel", tip, (0.025, 0.02, 0.02), rot_deg=(-math.degrees(a) + 90, 0, 0), bevel=0.003)
+    m.point("Chuck", (cx + 0.24, cy, 0.0))
+    # The tool carriage: two round rails across the back, the carriage block, its arm reaching forward over the
+    # wheel with the bead breaker disc and the demount hook.
+    for z in (-0.40, -0.28):
+        m.cyl("chrome", (-0.40, 1.16, z), (0.74, 1.16, z), 0.028, segs=20)
+    m.box(Y, (-0.42, 0.128, -0.46), (-0.36, 1.20, -0.22), bevel=0.01)
+    m.box(Y, (0.68, 0.128, -0.46), (0.76, 1.20, -0.22), bevel=0.01)
+    tx = 0.30
+    m.box(Y, (tx - 0.12, 1.08, -0.46), (tx + 0.12, 1.26, -0.22), bevel=0.015)                  # carriage
+    m.box(D, (tx - 0.05, 1.10, -0.22), (tx + 0.05, 1.18, 0.30), bevel=0.01)                     # arm
+    m.box(D, (tx - 0.045, 0.86, 0.222), (tx + 0.045, 1.175, 0.295), bevel=0.01)                  # drop
+    m.cyl("steel", (tx - 0.05, 0.86, 0.26), (tx - 0.12, 0.86, 0.26), 0.02, segs=12)
+    m.lathe("steel", (tx - 0.12, 0.86, 0.26), (tx - 0.16, 0.86, 0.26),
+            [(0, 0.02), (0.3, 0.09), (0.7, 0.10), (1.0, 0.04), (1.0, 0.0)], segs=32)             # bead breaker
+    m.tube("chrome", [(tx + 0.05, 0.92, 0.26), (tx + 0.10, 0.92, 0.26), (tx + 0.12, 0.80, 0.24), (tx + 0.08, 0.74, 0.22)], 0.014,
+           segs=10, round_corners=0.03)                                                             # demount hook
+    m.cyl("cast_iron", (tx, 1.26, -0.34), (tx, 1.34, -0.34), 0.05, segs=16)                    # carriage ram
+    m.point("Tool", (tx - 0.16, 0.86, 0.26))
+    # The hydraulic power pack at the back right, its tank and motor and the hoses up to the carriage.
+    m.box("paint_navy", (0.20, 0.128, -0.52), (0.66, 0.72, -0.30), bevel=0.01)
+    m.cyl("cast_iron", (0.30, 0.72, -0.41), (0.30, 0.86, -0.41), 0.06, segs=20, bevel=0.004)
+    m.tube("rubber", [(0.45, 0.72, -0.36), (0.45, 0.95, -0.36), (0.35, 1.08, -0.38)], 0.012, segs=8, round_corners=0.06)
+    m.tube("rubber", [(0.55, 0.72, -0.36), (0.55, 1.00, -0.36), (0.40, 1.10, -0.42)], 0.012, segs=8, round_corners=0.06)
+    # The control pendant on its swing arm at the right front: a grey box with four rocker switches.
+    m.cyl(D, (0.70, 0.128, 0.36), (0.70, 1.05, 0.36), 0.025, segs=12)
+    m.tube(D, [(0.70, 1.05, 0.36), (0.70, 1.10, 0.40), (0.62, 1.10, 0.46)], 0.02, segs=10, round_corners=0.04)
+    px, py, pz = 0.55, 1.00, 0.46
+    m.box("plastic_grey", (px - 0.10, py - 0.12, pz - 0.04), (px + 0.10, py + 0.12, pz + 0.04), bevel=0.012)
+    names = ("Clamp", "Bead", "Turn", "Inflate")
+    cols = ("plastic_black", "plastic_red", "plastic_black", "pump_green")
+    for k in range(4):
+        y = py + 0.075 - k * 0.05
+        m.box(cols[k], (px - 0.035, y - 0.015, pz + 0.04), (px + 0.035, y + 0.015, pz + 0.055), bevel=0.004)
+        m.box("label_white", (px + 0.045, y - 0.008, pz + 0.0405), (px + 0.085, y + 0.008, pz + 0.0415))
+        m.point(names[k], (px, y, pz + 0.055))
+    # The inflation line: a gauge and a coiled red hose hung on the right end.
+    m.box(D, (0.76, 0.60, 0.10), (0.79, 0.90, 0.30), bevel=0.004)
+    m.lathe("chrome", (0.79, 0.82, 0.20), (0.82, 0.82, 0.20), [(0, 0), (0, 0.05), (0.6, 0.052), (1.0, 0.05), (1.0, 0.0)], segs=24)
+    m.cyl("label_white", (0.82, 0.82, 0.20), (0.8204, 0.82, 0.20), 0.044, segs=24)
+    for k in range(3):
+        m.lathe("plastic_red", (0.79 + k * 0.012, 0.66, 0.20), (0.80 + k * 0.012, 0.66, 0.20),
+                [(0, 0.06), (0.5, 0.075), (1, 0.06)], segs=20)
+    return m
+
+
+# ------------------------------------------------------------------------------------------------------------
 MODELS = {
     "creeper": creeper,
     "workbench_drawers": workbench_drawers,
@@ -635,6 +716,7 @@ MODELS = {
     "parts_washer": parts_washer,
     "parts_washer_tank": parts_washer_tank,
     "parts_washer_lid": parts_washer_lid,
+    "tyre_changer": tyre_changer,
 }
 
 

@@ -1,5 +1,7 @@
 #include "Ground/GroundMemorySubsystem.h"
 
+#include "Weather/DIWeather.h"
+
 #include "Ground/GroundSyncComponent.h"
 #include "Ground/DIGroundLookTest.h"
 #include "Ground/RutPatch.h"
@@ -99,6 +101,31 @@ void UGroundMemorySubsystem::SetRutTexture(UTexture* Tex)
 		if (UMaterialInstanceDynamic* Mid = M.Get()) Mid->SetTextureParameterValue(TEXT("RutTex"), Tex);
 }
 
+void UGroundMemorySubsystem::SettleWorkedGround()
+{
+	// Churned ground firms up again as it dries: a fully worked patch takes about WorkDryHours game hours
+	// of ordinary weather (faster in sun and wind), and none while it rains. Sent as whole steps, a few at a time.
+	static constexpr double WorkDryHours = 8.0;
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	if (!Wx) return;
+	const double Hour = Wx->ClockHour();
+	if (SettleClock < 0.0)
+	{
+		SettleClock = Hour;
+		return;
+	}
+	const double Hours = FMath::Fmod(Hour - SettleClock + 48.0, 24.0);
+	SettleClock = Hour;
+	if (Hours > 1.0) return; // a jump of the clock (a save loaded, the time set): not weather
+	const DeadIronSim::FWeatherNow Now = Wx->GetNow();
+	const double Dry = FMath::Clamp(1.0 - 2.5 * Now.Rain, 0.0, 1.0) * (0.6 + 0.4 * FMath::Clamp((double)Wx->GetDayLight(), 0.0, 1.0));
+	SettleOwed += Hours * Dry * 255.0 / WorkDryHours;
+	if (SettleOwed < 4.0) return;
+	const int32 Steps = FMath::Min(255, FMath::FloorToInt(SettleOwed));
+	SettleOwed -= Steps;
+	DigMap.Settle(Steps);
+}
+
 bool UGroundMemorySubsystem::IsHost() const
 {
 	const UWorld* World = GetWorld();
@@ -141,6 +168,7 @@ bool UGroundMemorySubsystem::ReceiveDelta(const TArray<uint8>& Bytes)
 void UGroundMemorySubsystem::Tick(float DeltaTime)
 {
 	if (!IsHost()) return;
+	SettleWorkedGround();
 	SendClock += DeltaTime;
 	const float Hz = FMath::Max(1.f, CVarGroundSendHz.GetValueOnGameThread());
 	if (SendClock < 1.0 / Hz) return;

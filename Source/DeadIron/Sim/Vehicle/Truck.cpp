@@ -582,6 +582,13 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		c.On = true;
 		// (As the weather has left it.)
 		w.Soft = Ground.Softness(c.Point.x, c.Point.z);
+		// (Worked ground, Docs/Ground.md: churned by wheels going over and over it, softer still; the
+		// wetter it already is, the more. Nothing where the dig map keeps no work: Dead Iron's own.)
+		if (Dig && DG.WorkSoften > 0)
+		{
+			const double Wk = Dig->Worked(c.Point.x, c.Point.z);
+			if (Wk > 0) w.Soft += (1 - w.Soft) * DG.WorkSoften * Wk * Clamp(w.Soft / DG.WorkWet, 0, 1);
+		}
 		// What the ground remembers (the dig map). Just AHEAD of the wheel, the way it is rolling:
 		// ground this wheel has not yet pressed itself. (Standing still it keeps what it last read.)
 		c.Rut = 0;
@@ -1136,6 +1143,16 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double Mark = std::fmax(w.Sink, Grass && c.Load > 0 ? TF.Press : 0);
 		if (Dig && Mark >= DG.From)
 		{
+			// Worked ground: the more she weighs on it, the further she rolls over it and the faster she
+			// spins on it, the more churned it gets; soft (wet) ground works up fastest, firm hardly at all.
+			if (DG.WorkPerM > 0 || DG.WorkSpin > 0)
+			{
+				const double Bear = Clamp(c.Load / ((Bare ? K.Bearing * BareWheel : K.Bearing) * Spread), 0, 1.5);
+				const double Spun = std::fmin(3.0, std::fabs(w.Omega * R - c.Vx));
+				const double Give = Clamp(w.Soft / DG.WorkWet, 0, 1);
+				const double Amount = (DG.WorkPerM * std::fabs(c.Vx) * Bear + DG.WorkSpin * Spun) * Give * Give * dt;
+				if (Amount > 0) Dig->Work(c.Point.x, c.Point.z, Amount);
+			}
 			const double Churn = Clamp((w.Soft - DG.ChurnFrom) / (DG.ChurnFull - DG.ChurnFrom), 0, 1);
 			const double Deep = Mark * (1 - DG.Slump * Churn);
 			if (Tracked)

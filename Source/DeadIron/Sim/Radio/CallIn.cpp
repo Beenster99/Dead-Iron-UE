@@ -272,7 +272,19 @@ std::vector<std::string> Radio::Clues(const Deal& D, const Site& S, const Featur
 	return Out;
 }
 
-Call Radio::First(const Deal& D, const Site& S, const Features& F, Point Yard, double YardY) const
+namespace
+{
+// "Bearing 315 (north-west), about a mile from the yard": the list's line for a wedge's middle.
+std::string BearingTitle(double Deg, double Dist, bool bAway)
+{
+	const int Whole = int(std::lround(std::fmod(Deg + 360.0, 360.0))) % 360;
+	char Num[8];
+	std::snprintf(Num, sizeof(Num), "%03d", Whole);
+	return std::string("Bearing ") + Num + " (" + Compass(Deg) + "), " + Roughly(Dist) + (bAway ? " from where you took it" : " from the yard");
+}
+} // namespace
+
+Call Radio::First(const Deal& D, const Site& S, const Features& F, Point Yard, double YardY, bool bAway) const
 {
 	Stream R(Mix(D.Luck, 2));
 	Call C;
@@ -280,19 +292,21 @@ Call Radio::First(const Deal& D, const Site& S, const Features& F, Point Yard, d
 	double Deg = 0, Dist = 0;
 	C.W = Around(D, S.X, S.Z, Yard, 0, Deg, Dist);
 	C.Clue = 0;
-	const auto Tr = L.Trouble.find(D.Type);
+	// (A wreck's lie has words of its own: "rumouredWreck.barn".)
+	auto Tr = D.Lie.empty() ? L.Trouble.end() : L.Trouble.find(D.Type + "." + D.Lie);
+	if (Tr == L.Trouble.end()) Tr = L.Trouble.find(D.Type);
 	const std::string Trouble = Tr != L.Trouble.end() ? PickOf(Tr->second, R) : std::string("I've a truck in trouble.");
 	const double Up = S.Y - YardY;
-	const std::string Height = Up > 60 ? ", well up the hill" : Up < -30 ? ", down below your yard" : "";
+	const std::string Height = Up > 60 ? ", well up the hill" : Up < -30 ? (bAway ? ", down below you" : ", down below your yard") : "";
 	const std::vector<std::string> Clue = Clues(D, S, F);
 	const std::string Opening = PickOf(L.Opening, R);
-	C.Text = (Opening.empty() ? "" : Opening + " ") + "It's " + C.Caller + ". " + Trouble + " I'm " + Roughly(Dist) + " " + Compass(Deg) + " of your yard" + Height + ", I'd say." +
+	C.Text = (Opening.empty() ? "" : Opening + " ") + "It's " + C.Caller + ". " + Trouble + " I'm " + Roughly(Dist) + " " + Compass(Deg) + (bAway ? " of where you are" : " of your yard") + Height + ", I'd say." +
 		(Clue.empty() ? "" : " " + Clue[0]);
-	C.Title = Cap(Compass(Deg)) + ", " + Roughly(Dist);
+	C.Title = BearingTitle(Deg, Dist, bAway);
 	return C;
 }
 
-Call Radio::Back(const Deal& D, const Site& S, const Features& F, Point Yard, int N) const
+Call Radio::Back(const Deal& D, const Site& S, const Features& F, Point Yard, int N, bool bAway) const
 {
 	Stream R(Mix(D.Luck, 100u + uint32_t(N)));
 	Call C;
@@ -303,8 +317,8 @@ Call Radio::Back(const Deal& D, const Site& S, const Features& F, Point Yard, in
 	const std::vector<std::string> Clue = Clues(D, S, F);
 	const std::string Next = size_t(N) < Clue.size() ? Clue[size_t(N)] : "That's all I can tell you, I'm afraid.";
 	const std::string Again = PickOf(L.Again, R);
-	C.Text = (Again.empty() ? "" : Again + " ") + Next + " Thinking about it, I'd say " + Roughly(Dist) + " " + Compass(Deg) + " of the yard, near enough.";
-	C.Title = Cap(Compass(Deg)) + ", " + Roughly(Dist);
+	C.Text = (Again.empty() ? "" : Again + " ") + Next + " Thinking about it, I'd say " + Roughly(Dist) + " " + Compass(Deg) + (bAway ? " of where you are, near enough." : " of the yard, near enough.");
+	C.Title = BearingTitle(Deg, Dist, bAway);
 	return C;
 }
 

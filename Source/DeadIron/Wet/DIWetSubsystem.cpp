@@ -598,7 +598,7 @@ void UDIWetSubsystem::Tracks(float Dt)
 	{
 		WetTracks = MakeUnique<FWetTracks>();
 		const int32 N = WetTracks->Size();
-		TrackTex = UTexture2D::CreateTransient(N, N, PF_G16R16F, TEXT("WetTracks"));
+		TrackTex = UTexture2D::CreateTransient(N, N, PF_FloatRGBA, TEXT("WetTracks"));
 		TrackTex->AddressX = TA_Wrap;
 		TrackTex->AddressY = TA_Wrap;
 		TrackTex->Filter = TF_Bilinear;
@@ -639,16 +639,20 @@ void UDIWetSubsystem::Tracks(float Dt)
 	int32 X0, Y0, X1, Y1;
 	if (!WetTracks->TakeDirty(X0, Y0, X1, Y1)) return;
 	const int32 W = X1 - X0 + 1, H = Y1 - Y0 + 1;
-	FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(W * H * 2 * sizeof(FFloat16)));
+	FFloat16* Half = static_cast<FFloat16*>(FMemory::Malloc(W * H * 4 * sizeof(FFloat16)));
 	for (int32 Y = 0; Y < H; ++Y)
 		for (int32 X = 0; X < W; ++X)
 		{
-			// PF_G16R16F: the first half is R (how dark), the second G (when, the game clock).
-			Half[2 * (Y * W + X)] = FFloat16(WetTracks->AmountAt(X0 + X, Y0 + Y));
-			Half[2 * (Y * W + X) + 1] = FFloat16(WetTracks->LaidAt(X0 + X, Y0 + Y));
+			// PF_FloatRGBA: R how dark, G when (the game clock), B and A the way the last tyre rolled
+			// (tread marks, Docs/Ground.md).
+			FFloat16* P = Half + 4 * (Y * W + X);
+			P[0] = FFloat16(WetTracks->AmountAt(X0 + X, Y0 + Y));
+			P[1] = FFloat16(WetTracks->LaidAt(X0 + X, Y0 + Y));
+			P[2] = FFloat16(WetTracks->HeadXAt(X0 + X, Y0 + Y));
+			P[3] = FFloat16(WetTracks->HeadZAt(X0 + X, Y0 + Y));
 		}
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(X0, Y0, 0, 0, W, H);
-	TrackTex->UpdateTextureRegions(0, 1, Region, W * 2 * sizeof(FFloat16), 2 * sizeof(FFloat16), reinterpret_cast<uint8*>(Half),
+	TrackTex->UpdateTextureRegions(0, 1, Region, W * 4 * sizeof(FFloat16), 4 * sizeof(FFloat16), reinterpret_cast<uint8*>(Half),
 		[](uint8* Data, const FUpdateTextureRegion2D* Regions) {
 			FMemory::Free(Data);
 			delete Regions;

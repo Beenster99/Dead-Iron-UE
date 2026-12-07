@@ -59,11 +59,11 @@ def wall_along(R, rb, W, r, outer=True):
 
 def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=None, nuts=8, holes=5, lugs=None,
                 hub_face=None, tyre_tag="rubber", rim_tag="paint", nut_tag="raw_steel", hole_tag="black_metal", valve_tag="brass",
-                ring_tag="raw_steel", hole_r=0.034):
+                ring_tag="raw_steel", hole_r=0.034, axis=None):
     rim_r = rim_r or 0.52 * tyre_r
     hub_r = hub_r or 0.55 * rim_r
     c = Vector(centre)
-    ax, u, v = _frame((side, 0, 0))
+    ax, u, v = _frame(axis or (side, 0, 0))     # (axis: the outer face's way when it isn't along x: a spare on a door)
     W = width / 2 - 0.0105            # the carcass's walls: the sidewall ribs and lettering stand out to width / 2
     lug_h = max(0.018, 0.04 * tyre_r)
     R = tyre_r - lug_h                 # the carcass crown

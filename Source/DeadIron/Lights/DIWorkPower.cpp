@@ -24,6 +24,7 @@
 #include "Vehicle/SimJson.h"
 #include "VehicleUpgrades/DIFitGenerator.h"
 #include "Washer/DIPressureWasher.h"
+#include "Bench/DIAirCompressor.h"
 #include "Weld/DIWelder.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Sim/Weld/Plate.h"
@@ -97,9 +98,13 @@ struct FPlugged
 	ADIWorkLight* Light = nullptr;
 	ADIWelder* Welder = nullptr;
 	ADIPressureWasher* Washer = nullptr;
+	ADIAirCompressor* Compressor = nullptr;   // (3 Dec 2026: "needs to be plugged in")
 // (The same call on whichever it is.)
-#define DI_PLUGGED(Call) (Light ? Light->Call : Welder ? Welder->Call : Washer->Call)
-	AActor* Actor() const { return Light ? static_cast<AActor*>(Light) : Welder ? static_cast<AActor*>(Welder) : static_cast<AActor*>(Washer); }
+#define DI_PLUGGED(Call) (Light ? Light->Call : Welder ? Welder->Call : Washer ? Washer->Call : Compressor->Call)
+	AActor* Actor() const
+	{
+		return Light ? static_cast<AActor*>(Light) : Welder ? static_cast<AActor*>(Welder) : Washer ? static_cast<AActor*>(Washer) : static_cast<AActor*>(Compressor);
+	}
 	FVector LeadOut() const { return DI_PLUGGED(LeadOut()); }
 	uint8 PlugAt() const { return DI_PLUGGED(PlugAt()); }
 	int32 PlugSocket() const { return DI_PLUGGED(PlugSocket()); }
@@ -113,6 +118,7 @@ struct FPlugged
 	{
 		if (Welder) return Welder->DrawW();
 		if (Washer) return Washer->DrawW();
+		if (Compressor) return Compressor->DrawW();
 		const DeadIronLights::Kind* K = Light->Info();
 		return K ? K->Watts : 0.0;
 	}
@@ -122,7 +128,7 @@ struct FPlugged
 #undef DI_PLUGGED
 	void Tell(const FString& Say) const
 	{
-		APawn* By = Light ? Light->Pusher() : Welder ? Welder->TorchHolder() : Washer->GunHolder();
+		APawn* By = Light ? Light->Pusher() : Welder ? Welder->TorchHolder() : Washer ? Washer->GunHolder() : Compressor->PlugHolder();
 		if (By)
 			if (UDIKitComponent* K = UDIKitComponent::Of(By)) K->ClientSay(Say);
 	}
@@ -132,11 +138,13 @@ TArray<FPlugged> AllPlugged(UWorld* W)
 {
 	TArray<FPlugged> Out;
 	if (!W) return Out;
-	for (TActorIterator<ADIWorkLight> It(W); It; ++It) Out.Add(FPlugged{*It, nullptr, nullptr});
+	for (TActorIterator<ADIWorkLight> It(W); It; ++It) Out.Add(FPlugged{*It, nullptr, nullptr, nullptr});
 	for (TActorIterator<ADIWelder> It(W); It; ++It)
-		if (It->IsInUse()) Out.Add(FPlugged{nullptr, *It, nullptr});
+		if (It->IsInUse()) Out.Add(FPlugged{nullptr, *It, nullptr, nullptr});
 	for (TActorIterator<ADIPressureWasher> It(W); It; ++It)
-		if (It->IsInUse()) Out.Add(FPlugged{nullptr, nullptr, *It});
+		if (It->IsInUse()) Out.Add(FPlugged{nullptr, nullptr, *It, nullptr});
+	for (TActorIterator<ADIAirCompressor> It(W); It; ++It)
+		if (It->IsInUse()) Out.Add(FPlugged{nullptr, nullptr, nullptr, *It});
 	return Out;
 }
 } // namespace DIWorkPowerDetail

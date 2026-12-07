@@ -20,7 +20,7 @@ namespace DeadIronSim
 struct FWetTracksConfig
 {
 	double Cell = 0.25;        // m
-	int Size = 512;            // cells a side (128 m)
+	int Size = 1024;           // cells a side (256 m: tread marks as far as the ruts are drawn)
 	double TyreDryM = 30.0;    // m a tyre rolls on dry ground before its prints are a third as dark
 	double Print = 0.85;       // a soaked tyre's print, 0..1
 	double Least = 0.03;       // fainter than this is not laid
@@ -72,6 +72,11 @@ public:
 	// The raw texel (Amount, Laid) for the upload.
 	float AmountAt(int Tx, int Ty) const { return Amount[Ty * Cfg.Size + Tx]; }
 	float LaidAt(int Tx, int Ty) const { return Laid[Ty * Cfg.Size + Tx]; }
+	// Tread marks (Docs/Ground.md): the way (unit x, z) the last tyre rolled over a texel; 0, 0 if none has.
+	// Laid by every tyre in contact, wet or dry; the ground's material draws its lugs where the rut is pressed.
+	float HeadXAt(int Tx, int Ty) const { return Heading[2 * (size_t(Ty) * Cfg.Size + Tx)]; }
+	float HeadZAt(int Tx, int Ty) const { return Heading[2 * (size_t(Ty) * Cfg.Size + Tx) + 1]; }
+	void Head(double X, double Z, double Half, double Hx, double Hz);
 
 private:
 	bool Inside(int I, int J) const { return I >= Oi && I < Oi + Cfg.Size && J >= Oj && J < Oj + Cfg.Size; }
@@ -82,7 +87,7 @@ private:
 	FWetTracksConfig Cfg;
 	int Oi = 0, Oj = 0;
 	bool bPlaced = false;
-	std::vector<float> Amount, Laid;
+	std::vector<float> Amount, Laid, Heading;
 	int Dx0 = 1, Dy0 = 1, Dx1 = 0, Dy1 = 0;
 };
 } // namespace DeadIronSim

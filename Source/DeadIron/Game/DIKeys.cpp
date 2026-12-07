@@ -108,6 +108,10 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Map"), TEXT("The paper map and the CB radio"), FD, Anywhere, {EKeys::M, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	// (The person, 30 Nov 2026: the build sheets on a screen of their own on Tab. LB + View: free in both places.)
 	{TEXT("Trucks"), TEXT("Your trucks: each one's upgrades and their wear"), FD, Anywhere, {EKeys::F2, FKey()}, {LB_(Gamepad_Special_Left), LB_(Gamepad_Special_Left)}},
+	// (The person, 3 Dec 2026: a passenger seat, and "change seat option when inside". Docs/Passengers.md.)
+	{TEXT("ChangeSeat"), TEXT("Change seat: driver's to passenger's, or a passenger to the free seat"), FD, Cab, {EKeys::X, FKey()}, {NO_, NO_}},
+	// (The person, 3 Dec 2026: "Add ping in the same way as torque shed". Docs/Ping.md.)
+	{TEXT("Ping"), TEXT("Ping: mark the spot you look at for everyone"), FD, Anywhere, {EKeys::MiddleMouseButton, FKey()}, {NO_, NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;

@@ -6,6 +6,7 @@
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/Material.h"
@@ -292,8 +293,22 @@ FVector UDIExhaustComponent::WindNow(float& Rain) const
 				I->GetScalarParameterValue(TEXT("Rain"), Rain);
 			}
 	const FVector2D D = FVector2D(X, Y).GetSafeNormal();
-	const float Speed = 0.4f + 7.f * FMath::Clamp(Strength, 0.f, 1.f);
+	// (The person, build 26: smoke was blown sideways on a still, sunny day. A calm day is calm: the wind's
+	// own strength, from nothing, and under a roof next to none.)
+	const float Speed = 7.f * FMath::Clamp(Strength, 0.f, 1.f) * (RoofZ > -1e8 ? 0.04f : 1.f);
 	return FVector(D.X * Speed, D.Y * Speed, 0.f);
+}
+
+void UDIExhaustComponent::LookForRoof(const FVector& At, float Dt)
+{
+	if ((RoofIn -= Dt) > 0.f) return;
+	RoofIn = 0.5f;
+	UWorld* W = GetWorld();
+	if (!W) return;
+	// Straight up from the mouth, past her own model: anything over it within 15 m is a roof.
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIExhaustRoof), false, GetOwner());
+	FHitResult Hit;
+	RoofZ = W->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 20), At + FVector(0, 0, 1500), ECC_Visibility, Q) ? Hit.ImpactPoint.Z : -1e9;
 }
 
 void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
@@ -315,6 +330,7 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	}
 	const DeadIronExhaust::LookSpec& L = Spec();
 	float Rain = 0.f;
+	LookForRoof(F.Stack, Dt);
 	const FVector Wind = WindNow(Rain);
 	DeadIronExhaust::ExhaustIn In = bPreview ? PreviewIn : F.In;
 	In.Rain = FMath::Max<double>(In.Rain, Rain);
@@ -326,6 +342,9 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	const float Scale = Dist < Near ? 1.f : (Dist < Far ? FMath::Lerp(1.f, 0.25f, (Dist - Near) / (Far - Near)) : (Dist < Gone ? 0.25f : 0.f));
 
 	const DeadIronExhaust::P3 V = ToM(F.Velocity), Wm(Wind.X, Wind.Y, 0);
+	const double Ceil = RoofZ > -1e8 ? RoofZ / 100.0 : DeadIronExhaust::Plume::NoCeiling;
+	Stack->SetCeiling(Ceil);
+	Steam->SetCeiling(Ceil);
 	Stack->Step(Dt, ToM(F.Stack), V, DeadIronExhaust::P3(F.Out.X, F.Out.Y, F.Out.Z), Look, Wm, Scale);
 	const DeadIronExhaust::ExhaustLook SteamL = SteamLook(L, F.bRadiator ? Look.Steam : 0.0);
 	Steam->Step(Dt, ToM(F.Radiator), V, DeadIronExhaust::P3(0, 0, 1), SteamL, Wm, Scale);
@@ -338,8 +357,9 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	HazeNow = float(FMath::Max(Look.HazeStack, Look.HazeRadiator)) * Fade;
 	if (HazeMids.Num() == 2)
 	{
-		ShowHaze(HazeStack, HazeMids[0], F.Stack, float(Look.HazeStack) * Fade, 90.f * Size, Eye);
-		ShowHaze(HazeRadiator, HazeMids[1], F.Radiator, F.bRadiator ? float(Look.HazeRadiator) * Fade : 0.f, 70.f * FMath::Max(1.f, Size), Eye);
+		// (Build 26: the haze was a wide, strong warp over the bonnet. Smaller and fainter now, as a real one is.)
+		ShowHaze(HazeStack, HazeMids[0], F.Stack, float(Look.HazeStack) * Fade * 0.7f, 55.f * Size, Eye);
+		ShowHaze(HazeRadiator, HazeMids[1], F.Radiator, F.bRadiator ? float(Look.HazeRadiator) * Fade * 0.5f : 0.f, 40.f * FMath::Max(1.f, Size), Eye);
 	}
 }
 
@@ -447,7 +467,7 @@ void UDIExhaustComponent::ShowHaze(UStaticMeshComponent* Pane, UMaterialInstance
 	Face.Z = 0.0;
 	if (!Face.Normalize()) Face = FVector::ForwardVector;
 	const FRotator Rot = FRotationMatrix::MakeFromZX(Face, FVector::UpVector).Rotator();
-	const float Width = Height * 0.8f;
+	const float Width = Height * 0.55f;   // (a narrow column over the outlet, not a wide sheet)
 	Pane->SetWorldLocationAndRotation(At + FVector(0, 0, Height * 0.5f + 5.f), Rot);
 	Pane->SetWorldScale3D(FVector(Height / 100.f, Width / 100.f, 1.f));
 	Mid->SetScalarParameterValue(TEXT("Strength"), Strength);

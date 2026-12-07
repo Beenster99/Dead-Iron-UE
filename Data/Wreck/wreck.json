@@ -1,0 +1,26 @@
+{
+  "_note": "Rumoured wrecks that are hard to find, and surveying them (Docs/Wreck.md; Source/DeadIron/Sim/Wreck). How a wreck may lie is dealt by the director (Data/Director/director.json, rumouredWreck's `lies`); this says what each lie does. age: every wreck's body age (0 sound .. 1 a wreck). lies: foundWithin (m: someone this near has found it), sink (m every wheel starts sunk), apart and missing (parts lying round it and parts gone, at least and at most), scatter (m from it the lying parts are). barn: the open-fronted lean-to stood over a wreck in a barn (its glb frame: x along it, z out of its open front, m): where the wreck stands in it, how far it is sunk at its middle, and its solid walls as lines of the truck sim's circles (postR, step). sectionParts: the parts a wreck in sections may have off (a * ends a prefix); burnParts: the parts a fire burns away (and any made only of glass, rubber, canvas, wood or lenses). survey: a part's score (0 sound .. 1 past saving) from what is wrong with it (weights), cut into five grades (cuts) from Do nothing to Full restoration, and what each grade is worth as a share of its price new (bands, low and high); a part not yet surveyed counts as unknown. The advice names the best `best` parts under handMost kg, says strip it when they are stripShare of the surveyed worth, and waits until enoughShare of its parts are surveyed (the contract's goal too). Only parts of minKg or more are surveyed.",
+  "age": 0.97,
+  "lies": {
+    "barn":     { "foundWithin": 9 },
+    "trees":    { "foundWithin": 20 },
+    "buried":   { "foundWithin": 30, "sink": 0.45 },
+    "sections": { "foundWithin": 35, "apart": [2, 4], "missing": [1, 3], "scatter": [5, 16] },
+    "fire":     { "foundWithin": 35 },
+    "flood":    { "foundWithin": 30 }
+  },
+  "barn": {
+    "asset": "/Game/Env/FredDibnah/context/SM_context_farm_lean_to.SM_context_farm_lean_to",
+    "truckX": -2.3, "truckZ": 0.4, "sink": 0.2, "postR": 0.3, "step": 0.45,
+    "walls": [[-9, -4, 9, -4], [-9, -4, -9, 3.8], [9, -4, 9, 3.8], [0, -4, 0, 4], [4.5, -4, 4.5, 4], [-4.5, -4, -4.5, -3.8]]
+  },
+  "sectionParts": ["door*", "bonnet*", "wing*", "rearWing*", "tailgate", "bedSide*", "bumper", "lamp*", "mirror*", "radiator", "starter", "headboard", "hoops", "roof", "screen*"],
+  "burnParts": ["screen*", "hose*", "fanBelt", "fuelLine", "intakeHose", "fuse*", "seat*", "hoops"],
+  "survey": {
+    "cuts": [0.12, 0.32, 0.55, 0.8],
+    "bands": [[0.40, 0.55], [0.28, 0.42], [0.16, 0.30], [0.07, 0.18], [0.02, 0.08]],
+    "unknown": [0.02, 0.55],
+    "weights": { "rust": 0.5, "holes": 0.9, "bend": 0.8, "dent": 0.5, "dentsFull": 0.3, "grime": 0.08, "wear": 0.85, "fault": 0.35 },
+    "handMost": 150, "best": 3, "stripShare": 0.55, "enoughShare": 0.35, "minKg": 5
+  }
+}

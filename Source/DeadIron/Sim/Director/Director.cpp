@@ -111,6 +111,23 @@ bool Director::Read(const DeadIronSim::Json& J, std::string* Error)
 				if (SourceByName(S, K)) R.From[int(K)] = true;
 				else if (Error) *Error += "director: " + R.Type + ": no source \"" + S + "\"; ";
 			}
+			if (const DeadIronSim::Json* L = Q.Get("lies"))
+				for (const DeadIronSim::Json& LJ : L->A)
+				{
+					LieRule Lr;
+					Lr.Lie = LJ.Str("lie");
+					Lr.Setting = LJ.Str("setting");
+					Lr.Weight = LJ.Num("weight", 1);
+					Lr.Condition = LJ.Str("condition");
+					if (const DeadIronSim::Json* LS = LJ.Get("spots"))
+						for (const DeadIronSim::Json& V : LS->A)
+						{
+							Spot K;
+							if (SpotByName(V.S, K)) Lr.Spots.push_back(K);
+							else if (Error) *Error += "director: " + R.Type + ": lie " + Lr.Lie + ": no spot \"" + V.S + "\"; ";
+						}
+					if (!Lr.Lie.empty() && !Lr.Spots.empty()) R.Lies.push_back(std::move(Lr));
+				}
 			if (R.Kinds.empty()) R.Kinds.push_back("ranger");
 			if (R.Type.empty() || R.Spots.empty()) continue;
 			Types.push_back(std::move(R));
@@ -251,6 +268,38 @@ bool Director::DealNow(Source From, double Now, const std::vector<Point>& Player
 		D.Kind = T.Kinds[size_t(R.Pick(int(T.Kinds.size())))];
 		D.Condition = T.Conditions.empty() ? std::string() : T.Conditions[size_t(R.Pick(int(T.Conditions.size())))];
 		D.Job = T.Job;
+		// A wreck: how she lies, of those that fit her place (none fit: another place or type).
+		if (!T.Lies.empty())
+		{
+			const DeadIronDirector::Site& At = Sites[size_t(Site)];
+			std::vector<const LieRule*> Fit;
+			double LSum = 0;
+			for (const LieRule& L : T.Lies)
+				if (std::find(L.Spots.begin(), L.Spots.end(), At.Kind) != L.Spots.end() && (L.Setting.empty() || L.Setting == At.Setting) && L.Weight > 0)
+				{
+					Fit.push_back(&L);
+					LSum += L.Weight;
+				}
+			if (Fit.empty())
+			{
+				--Dealt;
+				Can.erase(Can.begin() + long(I));
+				continue;
+			}
+			double LPick = R.Next() * LSum;
+			const LieRule* Got = Fit.back();
+			for (const LieRule* L : Fit)
+			{
+				LPick -= L->Weight;
+				if (LPick < 0)
+				{
+					Got = L;
+					break;
+				}
+			}
+			D.Lie = Got->Lie;
+			if (!Got->Condition.empty()) D.Condition = Got->Condition;
+		}
 		D.Dealt = Now;
 		D.Luck = Mix(Luck, 7919u);
 		Deals.push_back(D);
@@ -335,6 +384,17 @@ void Director::Posted(int N, int ContractId)
 		if (D.N == N) D.Contract = ContractId;
 }
 
+void Director::HeardFrom(int N, Point At)
+{
+	for (Deal& D : Deals)
+		if (D.N == N)
+		{
+			D.bHeardAway = true;
+			D.FromX = At.X;
+			D.FromZ = At.Z;
+		}
+}
+
 void Director::Ended(int N, double Now)
 {
 	for (Deal& D : Deals)
@@ -388,7 +448,8 @@ std::string Director::Save() const
 		const Deal& D = Deals[I];
 		S += std::string(I ? "," : "") + "{\"n\":" + Num(D.N) + ",\"type\":" + Quote(D.Type) + ",\"from\":" + Quote(SourceName(D.From)) + ",\"site\":" + Num(D.Site) +
 			",\"kind\":" + Quote(D.Kind) + ",\"condition\":" + Quote(D.Condition) + ",\"job\":" + Quote(D.Job) + ",\"dealt\":" + Num(D.Dealt) +
-			",\"luck\":" + Num(D.Luck) + ",\"contract\":" + Num(D.Contract) + ",\"ended\":" + (D.bEnded ? "true" : "false") + ",\"endedAt\":" + Num(D.EndedAt) + "}";
+			",\"luck\":" + Num(D.Luck) + ",\"contract\":" + Num(D.Contract) + ",\"ended\":" + (D.bEnded ? "true" : "false") + ",\"endedAt\":" + Num(D.EndedAt) +
+			",\"lie\":" + Quote(D.Lie) + ",\"away\":" + (D.bHeardAway ? "true" : "false") + ",\"fromX\":" + Num(D.FromX) + ",\"fromZ\":" + Num(D.FromZ) + "}";
 	}
 	return S + "]}";
 }
@@ -423,6 +484,10 @@ bool Director::Restore(const std::string& Text)
 			D.Contract = int(Q.Num("contract"));
 			D.bEnded = Q.Bool("ended");
 			D.EndedAt = Q.Num("endedAt");
+			D.Lie = Q.Str("lie");
+			D.bHeardAway = Q.Bool("away");
+			D.FromX = Q.Num("fromX");
+			D.FromZ = Q.Num("fromZ");
 			Deals.push_back(D);
 		}
 	return true;

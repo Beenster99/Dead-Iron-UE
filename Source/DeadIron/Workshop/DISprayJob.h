@@ -39,6 +39,10 @@ public:
 	void Step(float Dt, const FVector& Eye, const FVector& Dir, bool bFiring);
 	// Takes the overlay off (the host's finish is drawn from here on).
 	void End();
+	// The parts washer's scrubbing (Bench/DIPartsWasher): the overlay is the grime still on it (Grime, 0 .. 1),
+	// coming off where the brush has been; the part's own paint under it is drawn clean.
+	void SetWash(float Grime);
+	bool IsWash() const { return bWash; }
 
 	bool Live() const { return bLive; }
 	UStaticMeshComponent* Mesh() const { return Shown.Get(); }
@@ -69,6 +73,8 @@ private:
 	FName PartKind, PartId;
 	bool bLive = false;
 	bool bBegun = false;
+	bool bWash = false;
+	float WashGrime = 0.f;
 	bool bHit = false;
 	FVector HitAt = FVector::ZeroVector;
 	double Wet = 1.0;

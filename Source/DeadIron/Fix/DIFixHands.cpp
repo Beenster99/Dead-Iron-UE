@@ -24,6 +24,7 @@
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Sim/Fix/Locker.h"
+#include "Sim/Fix/Charger.h"
 #include "Fix/DIFixComponent.h"
 #include "EngineUtils.h"
 #include "Fix/DIFixSubsystem.h"
@@ -525,7 +526,7 @@ void UDIFixHands::Describe()
 	{
 		const FName Kd = Carried->Kind();
 		if (Kd == TEXT("booster")) Line += TEXT("   Left mouse: clamp the booster's leads on");
-		else if (Kd == TEXT("batteries")) Line += TEXT("   Left mouse: take her pair out and fit the charged one");
+		else if (Kd == TEXT("batteries")) Line += V.bBatteriesOut ? TEXT("   Left mouse: put the pair in") : TEXT("   Left mouse: take her pair out and fit the charged one");
 		else if (const ADIFillerCap* Cp = Cast<ADIFillerCap>(Carried))
 		{
 			if (Cp->Truck() != F->GetOwner()) Line += TEXT(": that cap is another truck's");
@@ -636,7 +637,9 @@ void UDIFixHands::Describe()
 	else if (P == EDIServicePoint::Starter)
 		Line += V.StarterDamp > 0.05f ? TEXT(": wet; water dispersant dries them") : TEXT(": dry");
 	else if (P == EDIServicePoint::Terminals)
-		Line += V.bBooster ? TEXT(": the booster's on   Left mouse: take its leads off") : TEXT(": the multimeter reads them; the booster or the charged pair go on them");
+		Line += V.bBooster ? TEXT(": the booster's on   Left mouse: take its leads off")
+			: V.bBatteriesOut ? TEXT(": the locker's empty; carry a pair of batteries to it")
+			: TEXT("   Left mouse: lift the batteries out (to charge them on the bench)");
 	// After a ford: the glass bowl (water lies under the fuel), what spurts at cracked injectors, a wet starter.
 	if (P == EDIServicePoint::DrainTap)
 	{
@@ -759,7 +762,7 @@ void UDIFixHands::Use(float Dt)
 				SendClock = 0.f;
 			}
 		}
-		else if (P == EDIServicePoint::Terminals && V.bBooster && bClick) ServerTerminals(F);
+		else if (P == EDIServicePoint::Terminals && (V.bBooster || (Tool.IsNone() && !V.bBatteriesOut)) && bClick) ServerTerminals(F);
 		else if (P == EDIServicePoint::DrainTap && (bClick || DI_PRESSED(Interact))) ServerDrain(F, !V.bDrainOpen);
 		else if (P == EDIServicePoint::RadTap && (bClick || DI_PRESSED(Interact)))
 		{
@@ -1082,6 +1085,18 @@ void UDIFixHands::ServerTerminals_Implementation(UDIFixComponent* F)
 		if (ADIKitItem* B = F->HostBoosterOff())
 			if (!K->HostTake(B)) B->HostDrop();
 		HostSay(TEXT("The booster's clamps off her terminals"));
+	}
+	else if (!C && K->HandsEmpty())
+	{
+		// (Lifted out with empty hands, to charge on the bench: the person, 0.11.0, "How do you remove a battery?")
+		FString Why;
+		ADIKitItem* Pair = F->HostTakeBatteries(Why);
+		if (!Pair) HostSay(Why);
+		else
+		{
+			if (!K->HostTake(Pair)) Pair->HostDrop();
+			HostSay(FString::Printf(TEXT("Her batteries are out, %.0f%% charged: the battery charger on the bench charges them"), DeadIronFix::PairCharge(Pair->Amount())));
+		}
 	}
 }
 

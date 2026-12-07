@@ -51,6 +51,27 @@ int main()
 		}
 		SIMTEST_CHECK(!bPast, "no grit goes through the panel");
 		SIMTEST_CHECK(bDustFront, "the dust stays on the near side and above the floor");
+		// (The person, 0.11.0: "no dust or air pushing dust (as per the movie)".)
+		int Haze = 0, Blown = 0;
+		bool bHazeFront = true;
+		for (const Bit& B : G.Bits())
+			if (B.Kind == EBit::Haze)
+			{
+				++Haze;
+				if (std::hypot(B.P.x, B.P.z - 120) > 40) ++Blown;
+				if (B.P.y > 61) bHazeFront = false;
+			}
+		SIMTEST_CHECK(Haze > 15, "the blast raises a haze of dust");
+		SIMTEST_CHECK(Blown > 5, "blown out along the panel by the air, past where the grit lands");
+		SIMTEST_CHECK(bHazeFront, "and never through it");
+		{
+			Jet A(EJet::Grit, 5);
+			A.FloorZ = 0;
+			JetSurface None;
+			// A dust puff hanging in the stream's way is pushed on by the air.
+			for (int I = 0; I < 30; ++I) A.Step(1.0 / 60, V3(0, 0, 120), V3(0, 1, 0), true, None);
+			SIMTEST_CHECK(A.T.AirPush > 500 && A.T.HazeLife > 2.5, "the air pushes what's in its stream, and the haze hangs a few seconds");
+		}
 		// Off the trigger: it all comes down and fades.
 		for (int I = 0; I < 60 * 6; ++I) G.Step(1.0 / 60, V3(0, 0, 120), V3(0, 1, 0), false, S);
 		SIMTEST_CHECK(G.Idle(), "six seconds after the trigger's let go, nothing's left in the air");

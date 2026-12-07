@@ -51,6 +51,9 @@ public:
 
 	// For the checks: whether C has a mask now, ready, and its size.
 	bool HasMask(const UStaticMeshComponent* C, int32* OutRes = nullptr) const;
+	// True once C's mask was found not taking the jet (BrushProof s brushed close to, nothing on it: build 26's
+	// rebuilt wing said 32 % bare and showed nothing). Its look falls back to the 2 cm work map.
+	bool IsBroken(const UStaticMeshComponent* C) const;
 	int32 MasksNow() const { return Fines.Num(); }
 	// For the checks: the share of C's surface texels Act (0 blast, 1 prime, 2 paint) reaches at least
 	// Least on (read back from the GPU: slow, checks only). -1 if it has no ready mask.
@@ -58,6 +61,8 @@ public:
 
 	static constexpr int32 MaxParts = 3;
 	static constexpr double IdleGone = 300.0;   // s a mask is kept after its part was last brushed
+	static constexpr double BrushProof = 4.0;   // s of jet close on a part before its mask is checked once
+	static constexpr double ProofReach = 150.0; // cm: the nozzle this near the part counts towards it
 
 private:
 	struct FRaster
@@ -79,6 +84,8 @@ private:
 		double LastUsed = 0;
 		bool bFull[3] = {false, false, false};
 		bool bReady = false;
+		double Brushed = 0;      // s of jet close on it, until it was checked
+		bool bProven = false;    // checked once: the brush shows on it
 		TBitArray<> On;   // the texels on its surface (raster grown past the charts included)
 		TFuture<TSharedPtr<FRaster>> Pending;
 	};
@@ -95,6 +102,8 @@ private:
 		bool bFull[3] = {false, false, false};
 	};
 	TMap<TWeakObjectPtr<UStaticMeshComponent>, FLastWork> LastWork;
+	// Parts whose mask didn't take the jet (left on the 2 cm work map from then on).
+	TSet<TWeakObjectPtr<UStaticMeshComponent>> Broken;
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> BrushBase;
 	bool bBaseTried = false;

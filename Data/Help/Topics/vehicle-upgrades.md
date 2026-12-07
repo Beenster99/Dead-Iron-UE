@@ -245,7 +245,7 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
 - **Workshop fit-out** (box trailer): a bench and vice, shelving, a **generator** and a **field press**.
   Park the trailer wherever the job is and open her doors. Carry a bent part that's off a truck (up to
   45 kg) in and left click the press to lay it in, then left click the press to pump its handle until
-  the part is straight, the same as the shed's bench press ([[dent-and-bend-repair]]). The generator
+  the part is straight ([[dent-and-bend-repair]]). The generator
   comes with an empty tank (its oil is in): fill it with petrol, left click it to start it, and plug work
   lights into it just like the shed's generator.
 - **Tea stove** (Wayfarer): a small stove in her load space. At night, with everyone gathered at it,
@@ -257,3 +257,7 @@ truck too small for it has nowhere to bolt it ("she has no blade mounts to bolt 
 The Thane drives on her tracks ([[thane]]), so her blade and spade work as on any other vehicle.
 
 Crew benches come later, once a second player can ride in the back of a truck.
+
+## Sending a truck away
+
+To clear room in the shed, open **Your trucks** (**F2**) and press **Send away** by a truck's name, then again to be sure: it goes for good. Not while someone sits in it, while it hangs on the hoist, or while it is hitched to another (get out, unhook or unhitch first).

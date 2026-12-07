@@ -21,7 +21,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 40, "(2026-12-07, the person's 3 Dec list: the weather glass, the blackboard, the telephone and the parts racking out; the radio, shelving grades 2 and 3, straps and ropes, the store shed, the petrol bund and the test plate shed in) forty");
+		SIMTEST_CHECK(C.All().size() == 40, "(2026-12-07, the person's 3 Dec list: the weather glass, the blackboard, the telephone and the parts racking out; the radio, shelving grades 2 and 3, straps and ropes, the store shed, the petrol bund and the test plate shed in; the bench press out and the tyre changer in) forty");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -130,30 +130,38 @@ int main()
 	{
 		// Nothing on sale is only for looks: each keeps kit to hand, speeds a job, has a use or lights the shed.
 		for (const FUpgrade& U : C.All())
-			// (The press is Repair's own machine; the work lights and the generator are Lights' own: they work there;
+			// (The work lights and the generator are Lights' own: they work there;
 			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md; the welder and the field generator are Weld's: Docs/Weld.md;
-			// the wash bay's pressure washer is Washer's: Docs/Washer.md.)
-			if (U.bBuilt && U.Id != "body_press" && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper" && U.Id != "welder" &&
-				U.Id != "field_generator" && U.Id != "wash_bay")
+			// the wash bay's pressure washer is Washer's: Docs/Washer.md; the parts washer is Bench's: Bench/ADIPartsWasher.)
+			if (U.bBuilt && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper" && U.Id != "welder" &&
+				U.Id != "field_generator" && U.Id != "wash_bay" && U.Id != "parts_washer")
 				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds || U.bFirm || !U.Unlocks.empty(), (U.Id + " does something").c_str());
 	}
 	{
 		FOwned O;
 		double Reach = 0;
-		SIMTEST_NEAR(O.Boost(C, "jack", &Reach), 1.0, 1e-9, "no boost with nothing owned");
+		SIMTEST_NEAR(O.Boost(C, "jackTonnes", &Reach), 1.0, 1e-9, "no heavy jack with nothing owned");
 		O.Add(C, "trolley_jack");
-		SIMTEST_NEAR(O.Boost(C, "jack", &Reach), 2.0, 1e-9, "the trolley jack doubles jacking");
+		SIMTEST_NEAR(O.Boost(C, "jackTonnes", &Reach), 20.0, 1e-9, "the heavy lift trolley jack takes 20 tonnes");
 		SIMTEST_CHECK(Reach > 500.0, "within the shed");
+		SIMTEST_NEAR(O.Boost(C, "jack", &Reach), 1.0, 1e-9, "and jacking goes no faster (the person, 2026-12-03: weight, not speed)");
 		SIMTEST_NEAR(O.Boost(C, "tyrePump", &Reach), 1.0, 1e-9, "nothing for the pump yet");
 		O.Add(C, "compressor");
 		SIMTEST_NEAR(O.Boost(C, "tyrePump", &Reach), 4.0, 1e-9, "the compressor: four times");
+		SIMTEST_CHECK(O.Boosts(C, "tyrePump").size() == 1 && O.Boosts(C, "tyrePump")[0].bAir, "only with air in its tank");
 		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 1.0, 1e-9, "bolts at their own pace without the tool board");
 		O.Add(C, "tool_board");
 		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 2.0, 1e-9, "the tool board: bolts twice as fast");
 		O.Add(C, "impact_wrench");
-		const auto Bolts = O.Boosts(C, "bolt");
-		SIMTEST_CHECK(Bolts.size() == 2 && Bolts[0].By == "impact_wrench" && Bolts[0].X > Bolts[1].X && Bolts[1].By == "tool_board",
-			"bolts: the impact wrench first, then the tool board (where the wrench is out of reach)");
+		const auto Out = O.Boosts(C, "boltOut");
+		SIMTEST_CHECK(Out.size() == 1 && Out[0].By == "impact_wrench" && Out[0].X >= 4.0 && Out[0].bAir,
+			"the impact wrench: undoing four times as fast, on the compressor's air");
+		SIMTEST_CHECK(O.Boosts(C, "bolt").size() == 1, "and it doesn't do bolts up (the torque wrench does)");
+		const FUpgrade* Kit = C.Find("panel_kit");
+		SIMTEST_CHECK(Kit && Kit->BoostWhat == "dent" && Kit->BoostX >= 3.0, "the panel beating kit: three times the hammer's own");
+		SIMTEST_CHECK(!C.Find("body_press"), "the bench press is gone (the person, 2026-12-03)");
+		const FUpgrade* Tyres = C.Find("tyre_changer");
+		SIMTEST_CHECK(Tyres && Tyres->Use == "tyres", "the tyre changer: a wheel tool to re-tyre wheels");
 		SIMTEST_CHECK(O.Boosts(C, "nothing").empty(), "nothing boosts what nothing boosts");
 		SIMTEST_NEAR(O.Boost(C, "stands", &Reach), 1.0, 1e-9, "two places held up without more stands");
 		O.Add(C, "axle_stands");

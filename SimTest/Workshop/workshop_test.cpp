@@ -548,6 +548,34 @@ void TorqueTests()
 			("the Wayfarer's grille: " + Td.WhyBlocked("grille")).c_str());
 	}
 
+	SIMTEST_SECTION("A bonnet comes off with nothing else off her first: open, it lifts off its hinges");
+	{
+		// (The person, 3 Dec 2026: "A bonnet should be removable without the need to remove anything else".)
+		int Bonnets = 0;
+		for (const char* Root : {"Data/Vehicles/", "Data/VehiclesRebuild/"})
+			for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer", "thane", "sixty"})
+			{
+				Register K;
+				if (!K.LoadFile(std::string(Root) + Kind + "/vehicle.json")) continue;
+				for (const Place& P : K.Places)
+				{
+					if (!P.bHinged || (P.Drawn != EDrawn::Bonnet && P.Drawn != EDrawn::Lid)) continue;
+					++Bonnets;
+					const std::string Of = std::string(Root) + Kind + " " + P.Id;
+					Teardown Td;
+					Td.Start(K, 0.5);
+					SIMTEST_CHECK(Td.CanTakeOff(P.Id, false) == ERefusal::BoltsIn, (Of + ": shut, it stays on").c_str());
+					SIMTEST_CHECK(Td.SetOpen(P.Id, true), (Of + ": it opens").c_str());
+					const size_t Was = Td.Gone.size();
+					SIMTEST_CHECK(Td.TakeOff(P.Id, false) == ERefusal::None, (Of + ": open, it lifts off by hand, nothing else off").c_str());
+					SIMTEST_CHECK(Td.Gone.size() == Was + 1, (Of + ": and nothing else came off").c_str());
+					const ERefusal Back = Td.Fit(Kind, P.Id);
+					SIMTEST_CHECK(Back == ERefusal::None && Td.BoltsOut(P.Id) == 0, (Of + ": it goes back on, its hinge bolts in (" + RefusalText(Back) + ")").c_str());
+				}
+			}
+		SIMTEST_CHECK(Bonnets >= 20, ("hinged bonnets and lids found: " + std::to_string(Bonnets)).c_str());
+	}
+
 	SIMTEST_SECTION("A spark plug's lead comes off before the plug turns (Tools/plug_test.ps1's order)");
 	{
 		// (0.10.0 build 17's plug test turned plug 1 with its lead still on it: "Something's in the way".)
@@ -836,7 +864,9 @@ void CoverageTests()
 	// (The person, 1 Dec 2026: "sandblaster should work from further away".)
 	SIMTEST_CHECK(B.FanAt(150).Zone == EZone::Good && B.FanAt(150).Flow == B.FanAt(60).Flow, "it cuts just the same from a metre and a half");
 	SIMTEST_CHECK(B.FanAt(170).Flow > 0.9 * B.FanAt(60).Flow, "and from 1.7 m");
-	SIMTEST_CHECK(B.FanAt(260).Zone == EZone::Out && B.FanAt(260).Flow == 0.0, "past its reach (about 1.8 m) it doesn't get there");
+	// (0.11.0: parts held up to 2.4 m off: "I could not move the object far away from me to spray".)
+	SIMTEST_CHECK(B.FanAt(240).Flow > 0.9 * B.FanAt(60).Flow, "and from 2.4 m, as far as a part is held");
+	SIMTEST_CHECK(B.FanAt(320).Zone == EZone::Out && B.FanAt(320).Flow == 0.0, "past its reach (about 2.8 m) it doesn't get there");
 	S = Sweep(B, 35, 40, 6, 1);
 	SIMTEST_NEAR(S.Covered, 0.5, 0.08, "steady passes strip the side facing you");
 	SIMTEST_CHECK(S.Runs < 0.05f, "without pitting");
@@ -859,7 +889,7 @@ void CoverageTests()
 	SIMTEST_CHECK(G.FanAt(15).Zone == EZone::Good && G.FanAt(60).Zone == EZone::Good && G.FanAt(150).Zone == EZone::Good, "no too close or too far within its reach");
 	SIMTEST_CHECK(G.FanAt(15).Dry == 0.0 && G.FanAt(150).Dry == 0.0, "nothing lands dry");
 	SIMTEST_NEAR(G.FanAt(20).Flow, G.FanAt(100).Flow, 1e-9, "it lays the same close in as further off");
-	SIMTEST_CHECK(G.FanAt(260).Flow == 0.0, "past its reach it doesn't get there");
+	SIMTEST_CHECK(G.FanAt(240).Flow > 0.9 * G.FanAt(60).Flow && G.FanAt(320).Flow == 0.0, "as far as a part is held, and no further");
 	SIMTEST_CHECK(G.FanAt(60).Radius > B.FanAt(60).Radius, "a fan a little wider than the blaster's");
 	S = Sweep(G, 40, 40, 6, 1);
 	SIMTEST_CHECK(S.Covered > 0.35f && S.Runs < 0.01f, "a pass covers the side facing you, without runs");
@@ -985,6 +1015,11 @@ void FinePaintTests()
 		SIMTEST_CHECK(Py.find("float sigma = max(0.5, along * Tan);") != std::string::npos && Py.find("if (r2 > 9.0) return prev;") != std::string::npos &&
 						  Py.find("float edge = min(1.0, r2 / 4.0);") != std::string::npos,
 			"the same soft spot");
+		{
+			char R[64];
+			std::snprintf(R, sizeof(R), "along > %.1f ||", Blaster(V3(), V3(1, 0, 0)).Reach);
+			SIMTEST_CHECK(Py.find(R) != std::string::npos, "the same reach");
+		}
 		SIMTEST_CHECK(Py.find("FineMask.SampleLevel(FineMaskSampler, UV3, 0)") != std::string::npos, "the part's material draws the fine mask by its UV 3");
 		std::ifstream InV("Tools/vehicles/ue_import_vehicles.py");
 		const std::string Vi((std::istreambuf_iterator<char>(InV)), std::istreambuf_iterator<char>());
@@ -1014,7 +1049,9 @@ void HoldTests()
 	SIMTEST_CHECK(DistFor(V3(10, 10, 10)) == MinDist, "a small part comes up close");
 	SIMTEST_CHECK(DistFor(Door) > MinDist && DistFor(Door) < MaxDist, "a door a little further off");
 	SIMTEST_CHECK(DistFor(V3(400, 200, 150)) == MaxDist, "never out of reach");
-	SIMTEST_CHECK(MaxDist < 150.0 * 1.3, "held well inside the guns' reach");
+	SIMTEST_CHECK(MaxDist >= 220.0, "it goes well away from you to spray (0.11.0: \"I could not move the object far away from me\")");
+	SIMTEST_CHECK(MaxDist + 30.0 < DeadIronWorkshop::FinePaint::Blaster(V3(), V3(1, 0, 0)).Reach, "held inside the blaster's reach");
+	SIMTEST_CHECK(KeyTurn >= 60.0 && KeyTurn <= 180.0, "the arrow keys turn it at a steady pace");
 	SIMTEST_CHECK(Nearer(MinDist, -3) == MinDist && Nearer(MaxDist, 2) == MaxDist && Nearer(80, 1) == 80 + WheelStep, "the wheel brings it nearer or further, within reach");
 	// Its middle where it is held, however it is turned.
 	const V3 Mid(12, -3, 40);

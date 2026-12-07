@@ -8,6 +8,11 @@ can still be told apart. The player's side of this list is the F1 help's "What's
 ## 0.11.0 (next build)
 
 New since 0.10.0:
+- Rumoured wrecks on the CB: the call gives a bearing in degrees and a distance (from your cab if you take
+  it out on the road). Wrecks are harder to find: in an old shed (walk in to find it; it comes out the front
+  only), in the trees, half buried, in pieces with parts lying round or gone, burnt out, or flooded. Survey
+  one with the clipboard (left click a part): each part graded from Do nothing to Full restoration with its
+  worth, and the whole wreck's range narrowing as you go, then whether to take it whole or strip it.
 - Shed and yard (the 3 Dec playtest list): a new workbench with three drawers that things can be put down on;
   a wall clock in place of the stove and kettle (left click: on an hour, E: on a day); eight fluorescent
   tubes spread under the roof that glow on the light switch; real yard floodlights on their own switch; a

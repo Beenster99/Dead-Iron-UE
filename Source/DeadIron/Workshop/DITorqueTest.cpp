@@ -123,11 +123,10 @@ bool ADITorqueTest::FindBolt(FString& Why)
 		const FName N = Pl.Wheel >= 0 ? FName(*FString::Printf(TEXT("Wheel%d"), Pl.Wheel)) : FName(UTF8_TO_TCHAR(Pl.Id.c_str()));
 		const double Want = DeadIronWorkshop::SpecTorque(Pl);
 		if (Want <= 0.0 || (Pl.Wheel >= 0) != bWheel || Td->IsGone(N) || !Td->MeshOf(N)) continue;
-		UStaticMeshComponent* M = Td->MeshOf(N);
 		for (int32 B = 0; B < int32(Pl.Bolts.size()); ++B)
 		{
 			if (!Td->HostTurnBolt(N, B, true, DeadIronWorkshop::ETool::Spanner).IsEmpty()) continue;
-			const FVector At = DIPartShapes::BoltWorld(Td->Kind(), Pl, B, M);
+			const FVector At = Td->BoltAt(N, B);
 			FVector Out = At - T->GetActorLocation();
 			Out.Z = 0.f;
 			Out = Out.GetSafeNormal();
@@ -183,7 +182,7 @@ bool ADITorqueTest::ReAim(FString& Why)
 	FVector Eye;
 	FRotator Rot;
 	PC->GetPlayerViewPoint(Eye, Rot);
-	const FVector Dir = (DIPartShapes::BoltWorld(Td->Kind(), *Pl, Bolt, M) - Eye).GetSafeNormal();
+	const FVector Dir = (Td->BoltAt(Part, Bolt) - Eye).GetSafeNormal();
 	PC->SetControlRotation(Dir.Rotation());
 	double D = 0;
 	const FName Hit = Td->PartAt(Eye, Dir, UDIWorkshopHands::Reach, D);

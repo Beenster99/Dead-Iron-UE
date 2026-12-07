@@ -21,6 +21,7 @@ class ADITruck;
 class ADILoosePart;
 class UDIKitComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDITeardownComponent : public UActorComponent
@@ -57,6 +58,12 @@ public:
 	bool HasJack(int32 Place) const;
 	int32 JackPlaceCount() const;
 	FString JackPlaceName(int32 Place) const;
+	// What a jack lifts at a place (t: her weight's share on the wheels it lifts clear, Sim JackLoadTonnes), and
+	// what the jacks here are rated for (t: the hand jack's 4, or the heavy lift trolley jack's near it).
+	float JackLoadTonnes(int32 Place) const;
+	float JackRatedHere() const;
+	// "" if a jack here takes it; else why not, in words.
+	FString JackTooHeavy(int32 Place) const;
 	// Where the jack's saddle meets her (world), and the way the jack lies there (world, level).
 	bool JackPlaceAt(int32 Place, FVector& OutAt, FVector& OutAlong) const;
 	// The jack drawn at a place (null if none there), and whether it is the real model (the tests).
@@ -89,6 +96,9 @@ public:
 	float BoltTime() const;
 	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.
 	FString TakeOffRefusal(FName Part, bool bCrane) const;
+	// What in the way of taking Part off comes off by hand now (a headlamp's bulb, in the lamp behind its
+	// glass where the pointer can't reach it): a click on the part takes that off first. None if nothing.
+	FName HandFirst(FName Part) const;
 	FString FitRefusal(FName FromKind, FName Part) const;
 	// The place a loose part of FromKind's Part goes into on her: Part itself, except a spark or glow plug,
 	// which goes in whichever of her holes for one is empty, the nearest to Near (world) or the first
@@ -107,6 +117,9 @@ public:
 	FString HostTighten(FName Part, int32 Bolt, double Nm);
 	// Takes a part off her as a loose part (in the world, where it was on her). bCrane: lifted by a hook.
 	FString HostTakeOff(FName Part, bool bCrane, ADILoosePart*& OutLoose);
+	// A wreck that has come apart (Wreck/DIWreckSubsystem, Docs/Wreck.md): the part off her whatever holds it.
+	// bLoose: as a loose part where it was on her (to be put down elsewhere), else gone altogether.
+	FString HostStrip(FName Part, bool bLoose, ADILoosePart*& OutLoose);
 	// Puts a loose part on her at its place (it goes on loose: its bolts to be turned in). The actor is destroyed.
 	// Into: the place for a plug (FitPlace); NAME_None, its own (or, for a plug, the first empty hole).
 	// What the loose part carries (its wear, its faults) goes into her slot.
@@ -217,6 +230,9 @@ private:
 	TMap<FName, float> HingeShown;
 	// A part hinged away from its pivot: where it is placed shut (relative to her), to turn it about its hinge.
 	TMap<FName, FVector> HingeBase;
+	// Where each part hung on a hinged panel sits when the panel is shut (the Scout's spare wheel on its back
+	// door), in the truck's frame.
+	TMap<FName, FTransform> RiderBase;
 	TMap<FName, FDIPartFinish> LookShown;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> JackMeshes;
@@ -277,6 +293,20 @@ public:
 	// its scale the model's; and which models draw it in its hole and once out. False if she has no such
 	// bolt or its part isn't drawn.
 	bool BoltSeat(FName Part, int32 Bolt, FTransform& OutSeat, uint8& OutHeadModel, uint8& OutLooseModel) const;
+	// Where bolt Bolt of Part is seen (world): on its drawn head (BoltSeat) when it has one, else its point in
+	// vehicle.json. What its highlight ring, aiming at it and the tests use, so the ring is on the head you see
+	// (the person, build 26: the Scout bonnet's rings went out as you came near, their points being under the
+	// rebuilt bonnet's skin, where its head is not).
+	FVector BoltAt(FName Part, int32 Bolt) const;
+private:
+	// BoltAt's seats in each part mesh's own frame (found once a mesh: finding them traces the mesh).
+	struct FSeatsSeen
+	{
+		const UStaticMesh* Mesh = nullptr;
+		TArray<FVector> At, Out;
+	};
+	mutable TMap<FName, FSeatsSeen> SeatsSeen;
+public:
 	// Someone's hands are turning this bolt (bTurning) or have stopped: it's left out of the heads meanwhile
 	// (this machine).
 	void SetTurning(FName Part, int32 Bolt, bool bTurning);

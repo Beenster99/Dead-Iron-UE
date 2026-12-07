@@ -77,3 +77,16 @@ then levelled by it. The raw takes are kept in the project's files (soundscape/g
 | gen_nocatch_0.wav | it turns over and doesn't catch |
 | gen_stop_0.wav | switched off (or ran dry, cut out, tripped): it runs down |
 | gen_switch_0.wav | its engine switch turned |
+
+The roller doors' and the overhead hoist's recorded layers (the person, 3 Dec 2026: "roller door sound need
+improving. hoist sound improvement."): generated with ElevenLabs sound effects (paid plan, commercial use),
+7 Dec 2026, levelled by Tools/shed/make_shed_sounds.py (raw takes in the project files, soundscape/shed-sounds/raw):
+
+| File | For |
+|---|---|
+| door_motor_0.wav | a roller door's geared motor running (loops) |
+| door_rattle_0.wav | its steel curtain's slats rattling over the barrel (loops) |
+| door_stop_0.wav | its bottom rail landing on the floor |
+| hoist_lift_0.wav | the chain hoist lifting or lowering: motor whine, the chain through it (loops) |
+| hoist_travel_0.wav | the hoist's trolley rolling on the beam (loops) |
+| hoist_brake_0.wav | the hoist's brake catching as it stops |

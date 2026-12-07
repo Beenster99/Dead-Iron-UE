@@ -1,4 +1,6 @@
 #include "Upgrades/DIUpgradeTest.h"
+#include "Bench/DIAirCompressor.h"
+#include "Bench/DIPartsWasher.h"
 #include "Upgrades/DIShedRadio.h"
 #include "Upgrades/DIUpgradeState.h"
 
@@ -250,9 +252,16 @@ void ADIUpgradeTest::TickHost()
 		TArray<AActor*> Jack = Sub->PropsOf(TEXT("trolley_jack")), Comp = Sub->PropsOf(TEXT("compressor"));
 		if (Jack.Num() == 0 || Comp.Num() == 0) { Fail(TEXT("boost"), TEXT("no trolley jack or compressor")); return; }
 		const FVector JAt = Jack[0]->GetActorLocation() + FVector(300, 0, 0), CAt = Comp[0]->GetActorLocation() + FVector(0, -400, 0);
-		const float J = UDIUpgradeSubsystem::Boost(this, TEXT("jack"), JAt), P = UDIUpgradeSubsystem::Boost(this, TEXT("tyrePump"), CAt);
-		const float JFar = UDIUpgradeSubsystem::Boost(this, TEXT("jack"), JAt + FVector(10000, 0, 0));
-		if (J < 1.99f || P < 3.99f || JFar > 1.01f) { Fail(TEXT("boost"), FString::Printf(TEXT("jack x%.2f, pump x%.2f, jack 100 m off x%.2f"), J, P, JFar)); return; }
+		// The air tools want air: none until the compressor is on and full (3 Dec: "needs to be plugged in").
+		ADIAirCompressor* Air = ADIAirCompressor::HostEnsure(GetWorld());
+		if (!Air) { Fail(TEXT("boost"), TEXT("no compressor actor on the compressor's prop")); return; }
+		if (!Air->HasAir() && UDIUpgradeSubsystem::Boost(this, TEXT("tyrePump"), Comp[0]->GetActorLocation()) > 1.01f)
+			{ Fail(TEXT("boost"), TEXT("the tyre pump is faster with no air in the compressor")); return; }
+		Air->HostTestFill();
+		// (The trolley jack is rated by weight now, 20 t, not a faster pump: 3 Dec.)
+		const float J = UDIUpgradeSubsystem::Boost(this, TEXT("jackTonnes"), JAt), P = UDIUpgradeSubsystem::Boost(this, TEXT("tyrePump"), CAt);
+		const float JFar = UDIUpgradeSubsystem::Boost(this, TEXT("jackTonnes"), JAt + FVector(10000, 0, 0));
+		if (J < 19.9f || P < 3.99f || JFar > 1.01f) { Fail(TEXT("boost"), FString::Printf(TEXT("jack %.1f t, pump x%.2f, jack 100 m off %.1f"), J, P, JFar)); return; }
 		// The tool board's bolts and the axle stands' four places.
 		TArray<AActor*> Board = Sub->PropsOf(TEXT("tool_board")), Stands = Sub->PropsOf(TEXT("axle_stands"));
 		if (Board.Num() == 0 || Stands.Num() == 0) { Fail(TEXT("boost"), TEXT("no tool board or axle stands")); return; }
@@ -260,7 +269,7 @@ void ADIUpgradeTest::TickHost()
 		TArray<AActor*> Gun = Sub->PropsOf(TEXT("impact_wrench"));
 		if (Gun.Num() == 0) { Fail(TEXT("boost"), TEXT("no impact wrench")); return; }
 		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -300, 0));
-		const float BGun = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Gun[0]->GetActorLocation() + FVector(-300, 0, 0));
+		const float BGun = UDIUpgradeSubsystem::Boost(this, TEXT("boltOut"), Gun[0]->GetActorLocation() + FVector(-300, 0, 0));
 		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
 		if (B < 1.99f || BGun < 3.99f || St < 1.99f)
 		{
@@ -274,7 +283,7 @@ void ADIUpgradeTest::TickHost()
 			return P.Num() ? UDIUpgradeSubsystem::Boost(this, What, P[0]->GetActorLocation() + FVector(0, -300, 0)) : 0.f;
 		};
 		const float Dent = By(TEXT("panel_kit"), TEXT("dent"));
-		if (Dent < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f"), Dent)); return; }
+		if (Dent < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f"), Dent)); return; }
 		// Out of the weather: the fourth wall's shed and the lean-to keep bare steel from flash-rusting.
 		const float Wall = By(TEXT("fourth_wall"), TEXT("dry")), Lean = By(TEXT("lean_to"), TEXT("dry"));
 		if (Wall < 3.99f || Lean < 3.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dry: the fourth wall x%.2f, the lean-to x%.2f"), Wall, Lean)); return; }
@@ -352,11 +361,22 @@ void ADIUpgradeTest::TickHost()
 			Dirty.Grime = 0.6f;
 			if (Part) Part->HostInit(TEXT("ranger"), TEXT("upgrades_test_part"), LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")), 10.f, Dirty);
 			Me->SetActorLocation(Washer[0]->GetActorLocation() + FVector(0, -200, 60), false, nullptr, ETeleportType::TeleportPhysics);
-			Say.Reset();
-			const bool bWashed = Part && Sub->HostUse(TEXT("parts_washer"), Me, Say) && Part->Finish().Grime <= 0.01f;
+			// (Laid in its tray, its pump on and scrubbed past 80 %: the rest comes off. 3 Dec 2026: "parts need to
+			// be placed in the tray".)
+			ADIPartsWasher* Wa = ADIPartsWasher::HostEnsure(GetWorld());
+			FString Why;
+			const bool bLaid = Wa && Part && Wa->HostLay(Part, Why) && Wa->InTray() == Part;
+			if (Wa && !Wa->PumpOn()) Wa->HostSwitch();
+			if (bLaid) Wa->HostScrubbed(Part, 0.5f);
+			const bool bHalf = Part && Part->Finish().Grime > 0.5f;
+			if (bLaid) Wa->HostScrubbed(Part, 0.85f);
+			const bool bWashed = bLaid && bHalf && Part->Finish().Grime <= 0.01f;
+			if (Wa && Wa->PumpOn()) Wa->HostSwitch();
 			if (Part) Part->Destroy();
-			if (!bWashed) { Fail(TEXT("wash"), TEXT("the parts washer didn't clean a part by it: ") + Say); return; }
-			Pass(TEXT("wash: ") + Say.Left(80));
+			if (!Wa) { Fail(TEXT("wash"), TEXT("no parts washer actor on its prop")); return; }
+			if (!bLaid) { Fail(TEXT("wash"), TEXT("a part wouldn't go in the parts washer's tray: ") + Why); return; }
+			if (!bWashed) { Fail(TEXT("wash"), TEXT("scrubbed past 80% in the parts washer's tray, the part is still dirty (or came clean at 50%)")); return; }
+			Pass(TEXT("wash (laid in the tray, clean at 80%)"));
 		}
 		else { Fail(TEXT("wash"), TEXT("no parts washer")); return; }
 		// The wash-down bay: its pressure washer works (Washer/: plugged in, its gun taken, the jet held on a truck;
