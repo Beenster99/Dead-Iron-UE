@@ -691,7 +691,9 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 	case EStep::Order:
 	{
 		// Her engine let down, the hook back up, and a Wayfarer stood in a bay: the same again at her engine.
-		if (StepAge < 0.1)
+		// (Once: b26 ordered two in the first 0.1 s, the second stood 3 m from the first and they shoved each
+		// other about, the trolley chasing her engine's eye to the end of the beam.)
+		if (!bWayfarer)
 		{
 			if (H->Hung() || H->RiggedTruck()) H->HostLetGo();
 			FString Said;

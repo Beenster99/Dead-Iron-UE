@@ -42,6 +42,9 @@ public:
 private:
 	int32 Step = 0;
 	double StepAge = 0.0;
+	// (A door whose last holes no look from outside meets is opened, and the plates go on with it open.)
+	bool bDoorOpening = false;
+	double DoorWaitUntil = 0.0;
 	bool bDone = false, bAll = true;
 	TWeakObjectPtr<ADITruck> Truck;
 	TWeakObjectPtr<ADIWelder> Welder;

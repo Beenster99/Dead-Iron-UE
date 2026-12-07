@@ -13,7 +13,7 @@ param(
 	[string]$Game = "",
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
-	[string[]]$Maps = @("Yard", "Estate"),
+	[string[]]$Maps = @("Estate"),
 	[int]$TimeoutMin = 6
 )
 

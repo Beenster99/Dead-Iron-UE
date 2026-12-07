@@ -294,7 +294,11 @@ void ADIBoltTest::Tick(float DeltaSeconds)
 	if (GetWorld()->GetTimeSeconds() > MostSeconds + (Mode == EMode::Host ? GuestWaitSeconds : 0.0))
 	{
 		if (Mode == EMode::Guest)
-			return Fail(TEXT("time"), FString::Printf(TEXT("not all seen in %.0f s (heads %d, turn %d, fall %d, doup %d)"), MostSeconds, bSeenHeads, bSeenTurn, bSeenFall, bSeenDoUp));
+		{
+			const UDITeardownComponent* Td = Teardown();
+			return Fail(TEXT("time"), FString::Printf(TEXT("not all seen in %.0f s (heads %d: %d drawn here of %d wanted; turn %d, fall %d, doup %d)"), MostSeconds, bSeenHeads,
+				Td ? Td->BoltHeadsDrawn() : -1, HeadsWanted(), bSeenTurn, bSeenFall, bSeenDoUp));
+		}
 		if (Step >= 9) return Quit();   // (done; the guest never left)
 		return Fail(TEXT("time"), FString::Printf(TEXT("not done in %.0f s (at step %d)"), MostSeconds, Step));
 	}
@@ -321,7 +325,9 @@ void ADIBoltTest::HostSteps()
 	}
 	case 1:   // heads: one on every bolt and screw of hers that is in
 	{
-		if (StepAge < 6.0) return;   // (she settles; her model is built)
+		// (She settles; her model is built. With a guest, long enough for her to reach the guest too: in b26
+		// the guest's copy of her came 5 s after she stood, as the host's bolt was already turning.)
+		if (StepAge < (Mode == EMode::Host ? 12.0 : 6.0)) return;
 		if (!Td) return Fail(TEXT("heads"), TEXT("she has no teardown"));
 		if (!DIBoltLook::Model(DIBoltLook::EModel::BoltHead) || !DIBoltLook::Model(DIBoltLook::EModel::Bolt))
 			return Fail(TEXT("heads"), TEXT("SM_BoltHead / SM_Bolt not under /Game/Workshop (Tools/ue_build_workshop.py: bolts)"));
@@ -535,6 +541,10 @@ void ADIBoltTest::GuestWatch()
 	{
 		bSeenHeads = true;
 		Pass(FString::Printf(TEXT("heads (%d drawn here)"), Td->BoltHeadsDrawn()));
+	}
+	else if (!bSeenHeads && FMath::Fmod(StepAge, 20.0) < GetWorld()->GetDeltaSeconds())
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("bolts guest: %d heads drawn here, %d wanted"), Td->BoltHeadsDrawn(), HeadsWanted());
 	}
 	// The host's player's bolt, turning, as drawn here.
 	for (TActorIterator<ADICharacter> It(GetWorld()); It && !bSeenTurn; ++It)

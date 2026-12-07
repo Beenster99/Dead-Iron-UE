@@ -642,8 +642,17 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		ADIWorkLight* U = Light(TEXT("under"));
 		if (U->Pusher() != P) return Fail(TEXT("under"), TEXT("couldn't take hold of the under light"));
 		// Slid out with the wheel to beside the pit under her (From.X: how far in front of them that is).
-		const int32 Notches = FMath::RoundToInt((From.X - U->ReachCm()) / float(DeadIronLights::SlideStepCm));
-		if (Notches != 0) H->Adjust(U, Notches);
+		// (Five notches a call at most, as a wheel turns: the host takes no more at once. b26 asked for ten and
+		// it came 100 cm.)
+		const DeadIronLights::Kind* UK = U->Info();
+		const float Target = UK ? FMath::Clamp(From.X, float(UK->SlideMinCm), float(UK->SlideMaxCm)) : From.X;
+		const int32 Notches = FMath::RoundToInt((Target - U->ReachCm()) / float(DeadIronLights::SlideStepCm));
+		if (Notches != 0 && FMath::Abs(Target - U->ReachCm()) >= float(DeadIronLights::SlideStepCm))
+		{
+			H->Adjust(U, FMath::Clamp(Notches, -5, 5));
+			StepAge = 0.3;   // (again next time round, once it has come)
+			return;
+		}
 		Next();
 		return;
 	}
