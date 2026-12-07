@@ -12,6 +12,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 
 ## 0.11.0
 
+- **Ground that gets chewed up**: tyres leave tread marks in the ruts, and driving the same soft patch over and over churns it into bog that gets harder to get through each time, worst after long rain. It firms up again as it dries.
 - **The view stays on the part you're blasting**: hold a part up with a gun out and the mouse moves a ring over it, the stream going where the ring is, while the view stays on the part. The gun sits lower in the corner, out of the way ([[blast-and-paint]]).
 - **The rebuilt Lochaber Scout, side by side**: the first vehicle rebuilt with new models and surfaces, its roof back at its old height. Try it with **Side by side.bat** or **Rebuilt trucks.bat** in the build's Windows folder ([[rebuilt-vehicles]]).
 - **Dents look like dents**: crumpled with a sharp crease that cracks the paint open and starts to rust.

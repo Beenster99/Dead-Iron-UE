@@ -137,6 +137,12 @@ std::vector<std::vector<uint8_t>> EncodeSnapshot(const FDigMap& Host, size_t Max
 		FWriter T;
 		T.Zig(Key);
 		WriteTile(T, Host.TileData(Key));
+		// Its work cells (worked ground): 0 if none, else their count and the levels.
+		const uint8_t* Work = Host.WorkData(Key);
+		const int WorkCount = Host.WorkSide() * Host.WorkSide();
+		const bool bWorked = Work && std::any_of(Work, Work + WorkCount, [](uint8_t V) { return V != 0; });
+		T.Var(bWorked ? uint64_t(WorkCount) : 0);
+		if (bWorked) T.Bytes(Work, size_t(WorkCount));
 		if (Count && Body.B.size() + T.B.size() > MaxChunkBytes)
 		{
 			Bodies.push_back(std::move(Body.B));
@@ -208,6 +214,14 @@ bool FDigReceiver::OnSnapshot(const uint8_t* Data, size_t Size)
 		const int64_t Key = R.Zig();
 		if (!R.bOk || !ReadTile(R, Tile.data())) return false;
 		Map.LoadTile(Key, Tile.data());
+		const uint64_t WorkCount = R.Var();
+		if (!R.bOk) return false;
+		if (WorkCount)
+		{
+			if (WorkCount != uint64_t(Map.WorkSide()) * Map.WorkSide() || size_t(R.End - R.P) < WorkCount) return false;
+			Map.LoadWork(Key, R.P);
+			R.P += WorkCount;
+		}
 	}
 	if (!R.bOk || R.P != R.End) return false;
 	if (--ChunksLeft == 0)
@@ -262,7 +276,7 @@ bool FDigReceiver::ApplyDelta(const uint8_t* Data, size_t Size)
 	{
 		FDigOp Op;
 		const uint8_t Kind = R.U8();
-		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Level)) return false;
+		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Settle)) return false;
 		Op.Kind = static_cast<FDigOp::EKind>(Kind);
 		if (Op.Kind == FDigOp::EKind::Forget)
 			Op.Key = R.Zig();

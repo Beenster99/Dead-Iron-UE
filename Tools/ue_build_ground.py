@@ -209,6 +209,27 @@ if (wfade > 0.002)
     float age = fmod(WetWindow.w - laid + 48.0, 24.0);
     track = saturate(amount * exp(-age * max(0.05, WetDry.x) / max(0.01, WetDry.y)) * wfade * (1.0 - 0.7 * saturate(Puddles.w)));
 }
+// Tread marks (Docs/Ground.md): the way the last tyre rolled over this 25 cm cell (WetTex B, A), drawn as
+// the grooves between a tread's lugs pressed into the rut. Headings are snapped to 10 degrees and the lugs
+// measured from the world's origin, so neighbouring cells of one track line up without seams.
+float tread = 0.0;
+if (wfade > 0.002 && rut > 0.01)
+{
+    float wn = WetDry.w, wc = WetDry.z;
+    int2 ht = int2(fmod(fmod(floor(WorldPos.xy / wc), wn) + wn, wn));
+    float2 hd = WetTex.Load(int3(ht, 0)).ba;
+    if (dot(hd, hd) > 0.25)
+    {
+        float ang = round(atan2(hd.y, hd.x) / 0.174533) * 0.174533;
+        float2 fw = float2(cos(ang), sin(ang));
+        float along = dot(WorldPos.xy, fw);
+        float across = dot(WorldPos.xy, float2(-fw.y, fw.x));
+        // Blocks 9 cm long, the two halves of the tread staggered by half a block.
+        float lug = frac(along / 9.0 + 0.5 * step(0.5, frac(across / 18.0)));
+        float groove = smoothstep(0.05, 0.12, lug) * (1.0 - smoothstep(0.38, 0.45, lug));
+        tread = groove * smoothstep(0.01, 0.12, rut) * wfade * (1.0 - puddle);
+    }
+}
 """
 
 RUT_COLOUR = RUT_COMMON + """
@@ -224,6 +245,8 @@ if (fade > 0.002)
 }
 // A wet print darkens the ground as wet earth does.
 col *= 1.0 - 0.38 * track;
+// Tread grooves: pressed deeper and wetter, darker.
+col *= 1.0 - 0.35 * tread;
 // Water standing in the ruts: dark peaty water, the sky in it by reflection.
 col = lerp(col, float3(0.03, 0.026, 0.018), puddle * 0.9);
 return col;
@@ -233,6 +256,7 @@ RUT_ROUGH = RUT_COMMON + """
 // Mud pressed wet is glossier; a wet print shines; standing water is a mirror (rain roughens it a little).
 float r = Roughness * (1.0 - 0.4 * saturate(rut));
 r = lerp(r, min(r, 0.32), track);
+r *= 1.0 - 0.25 * tread;
 return lerp(r, 0.06 + 0.1 * saturate(Puddles.y), puddle);
 """
 

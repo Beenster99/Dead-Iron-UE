@@ -174,7 +174,9 @@ void ARutPatch::Upload(const TArray<DeadIronSim::FRutRegion>& Regions)
 				// The mud look (Sim/Ground/RutShade.h): softness is asked only where a wheel has pressed.
 				const double Depth = bDrawn ? Map.DepthSteps(R.I0 + I, R.J0 + J) * Unit : 0.0;
 				const float HollowM = bDrawn ? Hollow[K] : 0.0f;
-				const double Soft = (Depth > 0 || HollowM > 0) ? Survey.Softness(Px, Pz) : 0.0;
+				double Soft = (Depth > 0 || HollowM > 0) ? Survey.Softness(Px, Pz) : 0.0;
+				// Worked ground (Docs/Ground.md): churned over and over, it shows as wetter, darker mud.
+				if (Depth > 0) Soft += (1.0 - Soft) * 0.6 * Map.Worked(Px, Pz);
 				const double Shade = DeadIronSim::RutShade::Shade(Depth, Soft);
 				Half[4 * K] = FFloat16(bDrawn ? Change[K] : 0.0f);
 				// G: 1 + how well the ground holds water where drawn (so still above the mask's cut), 0 where not.

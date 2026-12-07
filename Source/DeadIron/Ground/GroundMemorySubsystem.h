@@ -76,7 +76,18 @@ public:
 	bool ReceiveDelta(const TArray<uint8>& Bytes);
 
 private:
-	DeadIronSim::FDigMap DigMap;
+	// The game's map keeps worked ground (Docs/Ground.md), on every machine alike.
+	static DeadIronSim::FDigConfig GameDigConfig()
+	{
+		DeadIronSim::FDigConfig C;
+		C.bWork = true;
+		return C;
+	}
+	DeadIronSim::FDigMap DigMap{GameDigConfig()};
+	// Worked ground settling in dry weather (host): steps owed, sent a few at a time.
+	double SettleOwed = 0.0;
+	double SettleClock = -1.0;
+	void SettleWorkedGround();
 	TUniquePtr<DeadIronSim::FDigReceiver> Receiver;
 	TSharedPtr<DeadIronSim::IGroundSurvey> SurveyPtr;
 	bool bLevelSurvey = false;

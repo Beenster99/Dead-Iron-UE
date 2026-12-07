@@ -380,7 +380,8 @@ bool SimWorld::FromJson(const Json& J, std::string* Error)
 	Mud.Turf = {Tf.Num("press"), Tf.Num("tear"), Tf.Num("rate"), Obj(So, "rate").At(0), Obj(So, "rate").At(1), So.Num("spinFrom"), So.Num("spinMost"), So.Num("wet", 1),
 				Obj(So, "mud").At(0), Obj(So, "mud").At(1, 1), Obj(So, "deep").At(0), Obj(So, "deep").At(1), So.Num("wall"), So.Num("wallMost")};
 	const Json& D = Obj(J, "dig");
-	Dig = {D.Num("ahead"), D.Num("tread"), D.Num("churnFrom"), D.Num("churnFull", 1), D.Num("compact"), D.Num("compactDepth", 1), D.Num("hold"), D.Num("holdMax"), D.Num("from"), D.Num("slump")};
+	Dig = {D.Num("ahead"), D.Num("tread"), D.Num("churnFrom"), D.Num("churnFull", 1), D.Num("compact"), D.Num("compactDepth", 1), D.Num("hold"), D.Num("holdMax"), D.Num("from"), D.Num("slump"),
+		   D.Num("workPerM"), D.Num("workSpin"), D.Num("workSoften"), D.Num("workWet", 1)};
 	const Json& B = Obj(J, "bearingRef");
 	BearingRefMass = B.Num("mass");
 	BearingRefWheelWidth = B.Num("wheelWidth", 1);

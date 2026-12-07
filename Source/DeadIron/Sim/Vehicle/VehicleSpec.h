@@ -251,6 +251,10 @@ struct SimWorld
 	struct
 	{
 		double Ahead = 0, Tread = 0, ChurnFrom = 0, ChurnFull = 1, Compact = 0, CompactDepth = 1, Hold = 0, HoldMax = 0, From = 0, Slump = 0;
+		// Worked ground (not Dead Iron's; Docs/Ground.md): how much a wheel churns the ground for each metre
+		// it rolls at full bearing and each second it spins at 1 m/s; how much fully worked ground softens
+		// (toward bog); and the softness from which ground takes the full effect (wetter works up faster).
+		double WorkPerM = 0, WorkSpin = 0, WorkSoften = 0, WorkWet = 1;
 	} Dig;
 	double BearingRefMass = 0, BearingRefWheelWidth = 1, BearingRefWheelRadius = 1;
 	double StarterWorn = 0;

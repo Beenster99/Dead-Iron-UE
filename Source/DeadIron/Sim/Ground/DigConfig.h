@@ -27,5 +27,14 @@ struct FDigConfig
 	/** The shovel's stroke: a rounded patch `ShovelRadius` m across its middle, `ShovelDepth` m deep there. */
 	double ShovelDepth = 0.08;
 	double ShovelRadius = 0.38;
+
+	/**
+	 * WORKED GROUND (not Dead Iron's; Docs/Ground.md "Worked ground"): how churned the ground is, 0..1 on
+	 * a coarser grid of `WorkCell` m, from wheels passing and spinning over it. The truck sim softens the
+	 * ground by it, so a patch worked over and over (worse in rain) bogs trucks down. Off by default, so
+	 * the map is Dead Iron's exactly (its golden tests); the game turns it on.
+	 */
+	bool bWork = false;
+	double WorkCell = 1.0;
 };
 } // namespace DeadIronSim

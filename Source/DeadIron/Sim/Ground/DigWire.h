@@ -34,7 +34,7 @@ namespace DeadIronSim
 {
 namespace DigWire
 {
-constexpr uint8_t Version = 1;
+constexpr uint8_t Version = 2; // 2: worked ground (Work/Settle ops, a tile's work cells in the snapshot)
 
 /** Encodes the host's Outbox as one delta and empties it. Empty result: nothing to send. */
 std::vector<uint8_t> TakeDelta(FDigMap& Host);

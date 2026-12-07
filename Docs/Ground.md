@@ -221,6 +221,30 @@ own (the window shows the same camera): 0.4.0's read-back of the borderless pack
 plain black, and every check compared black with black. A nearly black picture now fails
 `ground:capture` at once.
 
+### Worked ground and tread marks (7 Dec 2026)
+
+The person's ask: more tread marks, and ground that trucks chew up, so working one area hard (worse in
+long rain) makes it harder to drive and trucks bog down.
+
+- **Worked ground** (`FDigMap::Work`, `Worked`, `Settle`; `FDigConfig::bWork`, on in the game, off for
+  Dead Iron's golden tests): how churned the ground is, 0..1, on 1 m cells kept inside the dig tiles.
+  Each wheel marking the ground adds to it by how far it rolls at full bearing (`dig.workPerM`) and how
+  fast it spins (`dig.workSpin`), times (softness / `workWet`) squared, so wet ground works up fast and
+  firm ground hardly at all. The truck sim softens the ground by it: `soft += (1 - soft) x workSoften x
+  worked x min(1, soft / workWet)`. Past the dig's churn threshold the ruts stop firming up and only
+  stir, so a lane driven over and over gets softer, deeper and slower each time (vehicle_test: on lane
+  A's soft section the 12th trip gets 14 m, against 24 m on ground never worked).
+- **Shared like the ruts**: `Work` ops (a cell's new level, sent only when it changes) and `Settle` ops
+  (every cell down by n steps) in the same ordered stream; a joiner's snapshot carries each tile's work
+  cells (wire version 2).
+- **Drying**: the host settles worked ground over about 8 game hours of dry weather
+  (`UGroundMemorySubsystem::SettleWorkedGround`), faster by day, not at all in rain. Not saved in save
+  games (nor are the ruts).
+- **Look**: worked ruts shade as wetter, darker mud (`RutPatch`, softness raised as above). **Tread marks**:
+  every tyre in contact writes the way it rolled into the wet tracks' grid (`FWetTracks::Head`, WetTex B
+  and A, now RGBA16F); `MF_GroundRuts` draws staggered 9 cm tread blocks across the pressed ruts in that
+  direction (snapped to 10 degrees so a track's cells line up), within the wet tracks' 128 m window.
+
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 
 | Item | Budget |

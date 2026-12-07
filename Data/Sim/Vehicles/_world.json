@@ -49,7 +49,12 @@
   "hold": 0.6,
   "holdMax": 0.22,
   "from": 0.008,
-  "slump": 0.6
+  "slump": 0.6,
+  "_work": "Worked ground (Docs/Ground.md): per metre rolled at full bearing, per second spun at 1 m/s (up to 3), how far fully worked ground goes toward bog, and the softness from which it works up fully. Only where the dig map keeps work (the game turns it on).",
+  "workPerM": 0.03,
+  "workSpin": 0.05,
+  "workSoften": 0.6,
+  "workWet": 0.45
  },
  "bearingRef": {
   "mass": 7000,

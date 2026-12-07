@@ -380,6 +380,54 @@ int main(int argc, char** argv)
 		// A 60 fps frame has 16.7 ms; the trucks' sim should take a small corner of it on the host.
 		SIMTEST_CHECK(Us < 60, "a small step costs under 60 us");
 
+		SIMTEST_SECTION("Worked ground (Docs/Ground.md): the same soft lane driven over and over bogs her down");
+		{
+			// Trip after trip down lane A's soft section, a fresh truck each time on the same dig map. With
+			// worked ground on, the churned lane gets softer and she gets less far each time; without it the
+			// pressed ruts firm up and carry her better.
+			auto Trips = [&](bool bWork, double& LastSink, double& Worked) {
+				FDigConfig Dc;
+				Dc.bWork = bWork;
+				FDigMap Map(Dc);
+				std::vector<double> Far;
+				for (int Trip = 0; Trip < 12; ++Trip)
+				{
+					TruckState T = Sim.NewTruck("w", 0, 17, 0, Ground);
+					double Sink = 0;
+					for (int Tick = 0; Tick < 900; Tick++)
+					{
+						T.Master = true;
+						T.Starter = !T.Engine.Running && Tick < 240;
+						if (Tick > 200)
+						{
+							T.Handbrake = false;
+							T.Gear = 2;
+							T.Throttle = 1;
+						}
+						for (int k = 0; k < 4; k++) Sim.Step(T, 1.0 / 240, Ground, &Map);
+						if (Tick > 600) for (const auto& W : T.Wheels) Sink = std::max(Sink, W.Sink);
+					}
+					Far.push_back(17 - T.Pos.z);
+					LastSink = Sink;
+				}
+				// (The most worked along the lane, either wheel line.)
+				Worked = 0;
+				for (double Z = 17; Z > -40; Z -= 0.5)
+					for (double X = -1.5; X <= 1.5; X += 0.25) Worked = std::max(Worked, Map.Worked(X, Z));
+				if (Verbose) for (double Z = 16; Z > -40; Z -= 6) std::printf("       z %.0f soft %.2f worked %.2f\n", Z, Ground.Softness(0.8, Z), Map.Worked(0.8, Z));
+				if (Verbose) for (double F : Far) std::printf("       %s trip: %.2f m\n", bWork ? "worked" : "plain", F);
+				return Far;
+			};
+			double SinkOff = 0, SinkOn = 0, WorkedOff = 0, WorkedOn = 0;
+			const std::vector<double> Off = Trips(false, SinkOff, WorkedOff), On = Trips(true, SinkOn, WorkedOn);
+			std::printf("       12th trip: %.1f m sinking %.3f m plain, %.1f m sinking %.3f m worked (lane worked %.2f)\n", Off.back(), SinkOff, On.back(), SinkOn, WorkedOn);
+			SIMTEST_CHECK(WorkedOff == 0 && WorkedOn > 0.2, "the lane is worked up only with worked ground on");
+			SIMTEST_CHECK(std::fabs(On.front() - Off.front()) < 0.05 * Off.front(), "the first trip is much the same");
+			SIMTEST_CHECK(Off.back() >= Off[2], "plain: the pressed ruts carry her as well or better each time");
+			SIMTEST_CHECK(On.back() < On[2] * 0.85, "worked: each trip gets her less far than the last few");
+			SIMTEST_CHECK(On.back() < Off.back() * 0.75, "and far less far than on ground that is never worked");
+		}
+
 		SIMTEST_SECTION("A propeller shaft off her drives nothing at its end (Dead Iron UE: Workshop running gear)");
 		{
 			// Started, then first gear and full throttle for five seconds: how far she gets.
