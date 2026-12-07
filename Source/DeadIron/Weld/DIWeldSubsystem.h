@@ -14,6 +14,7 @@
 #include "DIWeldSubsystem.generated.h"
 
 class ADIWelder;
+class UStaticMesh;
 
 UCLASS()
 class UDIWeldSubsystem : public UTickableWorldSubsystem
@@ -26,7 +27,8 @@ public:
 	static const DeadIronWeld::WeldTuning& Tune();
 	// The open spots of a part with this finish (its own frame, glTF axes, m): worked out once for each part and
 	// how open its holes are, then kept.
-	static const std::vector<DeadIronWeld::Spot>& SpotsOf(FName Kind, FName Part, const DeadIronWorkshop::PartFinish& F);
+	// (Mesh: the part as drawn, so a rebuilt truck's holes are found on its rebuilt shape, where the paint draws them.)
+	static const std::vector<DeadIronWeld::Spot>& SpotsOf(FName Kind, FName Part, const DeadIronWorkshop::PartFinish& F, const UStaticMesh* Mesh = nullptr);
 	// How near spots are joined into one hole (m): a little over twice the step they're found at (as Plate.cpp's Fit).
 	static double LinkM() { return Tune().SampleCm / 100.0 * 2.2; }
 

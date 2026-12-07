@@ -12,8 +12,8 @@ on and off."
 
 | Kind | What | Light | Reach |
 |---|---|---|---|
-| `tripod` | Twin 30 W LED floods on a T-bar, on a yellow telescopic tripod; a rocker switch box on the mast, the cable off across the floor to a site plug | 5,000 lm, 5000 K, cones 32/58 degrees | 15 m |
-| `under` | A 1 m LED bar in an aluminium extrusion with an opal diffuser, tilting between end brackets on a low tray on four swivel castors (12 cm tall at most) | 1,200 lm, 5500 K, cones 55/80, an 86 cm long source | 4.5 m |
+| `tripod` | Twin 30 W LED floods on a T-bar, on a yellow telescopic tripod; a rocker switch box on the mast, the cable off across the floor to a site plug | 12,000 lm (6,000 a lamp), 6000 K white, cones 26/70 degrees | 15 m |
+| `under` | A 1 m LED bar in an aluminium extrusion with an opal diffuser, tilting between end brackets on a low tray on four swivel castors (12 cm tall at most) | 2,400 lm, 6000 K, cones 55/80, an 86 cm long source | 4.5 m |
 
 The numbers live in `Data/Lights/lights.json` (hand-edited): lumens, colour temperature, cones, reach,
 the source's size (soft shadows; the bar's length), the head's tilt range and start, how far in front of
