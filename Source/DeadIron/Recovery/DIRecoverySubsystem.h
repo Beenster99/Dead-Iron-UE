@@ -79,6 +79,12 @@ public:
 	// order. Returns how many were read, or -1 if it did not load.
 	int32 AddAnchorsFrom(const FString& Path, TFunctionRef<double(double, double)> GroundY);
 	int32 FindAnchor(FName Id) const;
+	// Spare trees that others put down and move (a fallen tree across a wreck: Wreck/DIWreckSubsystem): the
+	// first SpareAnchors anchors on every machine ("spare<n>"), parked far underground until placed. Each
+	// machine places them itself (from what it sees replicated). At: where its hook goes (sim m).
+	static constexpr int32 SpareAnchors = 6;
+	void PlaceAnchor(int32 I, double SimX, double SimZ, double AtY);
+	void ParkAnchor(int32 I) { PlaceAnchor(I, 0.0, 0.0, -10000.0); }
 	ADIRecoveryState* State() const { return StateActor.Get(); }
 
 	// Where a point of a truck's design frame is drawn now (Unreal's, cm): her fairlead, a tow point.

@@ -400,8 +400,8 @@ void ADIWorkLight::ApplyLook()
 		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? GlowOn : 0.f);
 		if (const DeadIronLights::Kind* K = Info())
 		{
-			// The glow's colour from the lamp's temperature (Unreal's own sum).
-			const FLinearColor C = FLinearColor::MakeFromColorTemperature(float(K->TemperatureK));
+			// The glow's colour: white, a touch of the lamp's temperature (build 26: the panels looked dark and beige).
+			const FLinearColor C = FMath::Lerp(FLinearColor::White, FLinearColor::MakeFromColorTemperature(float(K->TemperatureK)), 0.3f);
 			LensLook->SetVectorParameterValue(TEXT("Colour"), C);
 		}
 	}

@@ -86,7 +86,7 @@ def lens_master():
         mel.delete_all_material_expressions(m)
     else:
         m = T.asset_tools.create_asset("M_DIWorkLens", DEST, unreal.Material, unreal.MaterialFactoryNew())
-    base = T.expr(m, unreal.MaterialExpressionConstant3Vector, -500, -200, constant=unreal.LinearColor(0.80, 0.78, 0.62, 1.0))
+    base = T.expr(m, unreal.MaterialExpressionConstant3Vector, -500, -200, constant=unreal.LinearColor(0.92, 0.93, 0.95, 1.0))  # a white LED panel (build 26: beige)
     rough = T.expr(m, unreal.MaterialExpressionConstant, -500, 0, r=0.22)
     col = T.expr(m, unreal.MaterialExpressionVectorParameter, -900, 200, parameter_name="Colour", default_value=unreal.LinearColor(1.0, 0.95, 0.88, 1.0))
     glow = T.expr(m, unreal.MaterialExpressionScalarParameter, -900, 400, parameter_name="Glow", default_value=0.0)

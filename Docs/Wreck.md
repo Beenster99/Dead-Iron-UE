@@ -41,6 +41,26 @@ again), and call backs after are from there (`Director::FromOf`, saved).
 | fire | track | 35 m | Every finish rust and soot, paint gone, sheet holed; glass, rubber, canvas and `burnParts` gone |
 | flood | ford, soft | 30 m | Silt in every finish, low parts rustier; engine `drowned` |
 
+## A fallen tree
+
+Some wrecks have a tree down across them (`fallenTree` in wreck.json: chance by lie, most often one in the
+trees, never one in a barn). `HostDropLog` lays the estate's bare ash (`SM_Tree_ash_0_bare`, 13.4 m) with its
+root 3.5 m to one side and its trunk resting on the wreck (`DeadIronWreck::LogOver`, from the deal's seed). It
+is an `ADIWreckLog` (replicated) whose hook is one of the recovery world's spare anchors
+(`UDIRecoverySubsystem::SpareAnchors`, the first six anchors on every machine, parked underground until placed;
+each machine places its own from the log's replicated `HookAt`), so a winch hook or a tree strap goes on it as on
+any tree, 1.5 m up the trunk from the root.
+
+While it lies across, `HostTickLogs` holds the wreck where it is (its sim position across the ground; it still
+settles up and down). Each tick a winch anchored on its hook (or through a strap's block on it) drags it toward
+the fairlead (or block) once the cable's tension passes `drag` (14 kN): `DeadIronWreck::Drag`, `give` m per N
+over that, at most 0.5 m/s, its top trailing behind the hook. Once no part of its stout 9 m of trunk is within
+1.6 m of the wreck's middle the wreck is free. The survey says so while it's on. The tree goes once its wreck
+does (or once it's off a wreck the director has finished with), freeing its anchor.
+
+Room for a chainsaw: `Log::Cut` (m from the root where the trunk is cut through; `LogGap` already reads it). No
+chainsaw sets it yet.
+
 ## Surveying
 
 With the clipboard in hand (Docs/Diagnosis.md), `UDIDiagnosisHands` first asks `UDISurveyHands::Aimed`: one of
@@ -59,16 +79,20 @@ director's wrecks are saved by deal (section "wreck").
 
 ## Checks
 
-- `SimTest/Wreck`: lies fit their places and all six come up, a flood is drowned, saves keep the lie and where
+- `SimTest/Wreck`: fallen trees (how often, across the wreck, the same from a seed, held under its drag,
+  dragged off no faster than it slides, a cut trunk no longer pins); lies fit their places and all six come up, a flood is drowned, saves keep the lie and where
   the call was taken; every wedge holds the wreck from the yard or the cab and a call back narrows it; titles give
   the bearing and distance; the barn's walls clear the wreck, open to the front and shut at the back, whichever
   way it faces; sections, burning, silt and burying; grades, ranges, narrowing and the advice.
 - `-DIDirectorTest=host` (`Tools/director_test.ps1`): after the chance encounter, a rumoured wreck is dealt and
   stood with its lie done (a barn has its shed, a buried one is sunk, one in sections has parts off), its card
   gives a bearing, it is surveyed part by part until its range is known (narrowing each time), and walked up to:
-  the contract is done. Not in it yet: taking a job from a cab (the Sim checks cover the wedge from the cab).
+  the contract is done. A fallen tree is put across it (if its lie didn't): it holds the wreck, a pull under its
+  drag doesn't move it, and winching drags it off, its hook going with it. Not in it yet: taking a job from a cab (the Sim checks cover the wedge from the cab).
 
 ## Not done yet
 
+- No chainsaw: a fallen tree only comes off by winching. People walk through it (the tree mesh has no
+  collision), and it can't be carried or stood back up.
 - A wreck re-stood from a save is stood afresh where it lay (as every director truck is).
 - The lying parts of a wreck in sections aren't surveyed (they can be carried home and sold as any loose part).

@@ -220,7 +220,7 @@ bool ADIWeldTest::BiggestHole(FVector& At, FVector& Out) const
 	const UStaticMeshComponent* C = T ? T->MeshOf(Door) : nullptr;
 	if (!FF || !C) return false;
 	const DeadIronWorkshop::PartFinish F = FF->ToSim();
-	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, F);
+	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, F, C->GetStaticMesh());
 	const std::vector<DeadIronWeld::OpenHole> Holes = DeadIronWeld::HolesLeft(Open, F.Plates, false, UDIWeldSubsystem::Tune());
 	const std::vector<bool> Under = DeadIronWeld::UnderPlates(Open, F.Plates, false, UDIWeldSubsystem::LinkM());
 	const FVector Mid = Truck->GetActorLocation();
@@ -258,7 +258,7 @@ TArray<TPair<FVector, FVector>> ADIWeldTest::HoleSpots() const
 	const UStaticMeshComponent* C = T ? T->MeshOf(Door) : nullptr;
 	if (!FF || !C) return Got;
 	const DeadIronWorkshop::PartFinish F = FF->ToSim();
-	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, F);
+	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, F, C->GetStaticMesh());
 	const std::vector<DeadIronWeld::OpenHole> Holes = DeadIronWeld::HolesLeft(Open, F.Plates, false, UDIWeldSubsystem::Tune());
 	const std::vector<bool> Under = DeadIronWeld::UnderPlates(Open, F.Plates, false, UDIWeldSubsystem::LinkM());
 	const FVector Mid = Truck->GetActorLocation();
@@ -462,7 +462,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		F->BlastQ = 1.0;
 		F->Bare = 1.0;
 		T->HostFinishChanged();
-		const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, *F);
+		const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(T->Kind(), Door, *F, T->MeshOf(Door)->GetStaticMesh());
 		FVector At, Out;
 		if (Open.empty() || !BiggestHole(At, Out)) return Fail(TEXT("door"), FString::Printf(TEXT("%d open spots found on it, and no hole on its outside"), int32(Open.size())));
 		Pass(FString::Printf(TEXT("door (%d open spots)"), int32(Open.size())));
