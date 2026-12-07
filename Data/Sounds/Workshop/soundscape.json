@@ -1,0 +1,128 @@
+{
+ "_about": "The soundscape's recordings (Game/DISoundBank, Docs/Sound.md). gain: level (1 = as recorded, about -20 dBFS while it sounds); reach: how far it carries (Sim/TruckSound/Reach: cab, hand, tool, machine, ground, loud, engine); pitch: each play's pitch, 1 give or take this. Read loose at the first play: tune and restart, no rebuild.",
+ "lever": {
+  "gain": 0.7,
+  "reach": "cab",
+  "pitch": 0.04
+ },
+ "winch_slip": {
+  "gain": 1.0,
+  "reach": "loud",
+  "pitch": 0.06
+ },
+ "crunch": {
+  "gain": 1.0,
+  "reach": "loud",
+  "pitch": 0.08
+ },
+ "hook": {
+  "gain": 0.9,
+  "reach": "loud",
+  "pitch": 0.06
+ },
+ "crack": {
+  "gain": 1.0,
+  "reach": "loud",
+  "pitch": 0.05
+ },
+ "dig": {
+  "gain": 0.8,
+  "reach": "tool",
+  "pitch": 0.08
+ },
+ "ratchet": {
+  "gain": 0.7,
+  "reach": "hand",
+  "pitch": 0.05
+ },
+ "clink": {
+  "gain": 0.8,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "squeal": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.08
+ },
+ "tink": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.08
+ },
+ "squirt": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "wheeze": {
+  "gain": 0.7,
+  "reach": "hand",
+  "pitch": 0.05
+ },
+ "probe": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.08
+ },
+ "scrub": {
+  "gain": 0.6,
+  "reach": "hand",
+  "pitch": 0.08
+ },
+ "spray": {
+  "gain": 0.5,
+  "reach": "hand",
+  "pitch": 0.04
+ },
+ "prime": {
+  "gain": 0.7,
+  "reach": "hand",
+  "pitch": 0.05
+ },
+ "take": {
+  "gain": 0.5,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "spit_air": {
+  "gain": 0.45,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "spit_froth": {
+  "gain": 0.5,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "spit_fuel": {
+  "gain": 0.45,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "drop": {
+  "gain": 0.9,
+  "reach": "hand",
+  "pitch": 0.06
+ },
+ "jack_stroke": {
+  "gain": 0.8,
+  "reach": "tool",
+  "pitch": 0.04
+ },
+ "jack_creak": {
+  "gain": 0.7,
+  "reach": "tool",
+  "pitch": 0.06
+ },
+ "jack_lower": {
+  "gain": 0.8,
+  "reach": "tool",
+  "pitch": 0.03
+ },
+ "heavy_clunk": {
+  "gain": 1.0,
+  "reach": "loud",
+  "pitch": 0.05
+ }
+}

@@ -168,6 +168,35 @@ rest by `Tools/ue_build_workshop.py`, credited in its CREDITS.md):
 No footsteps (the person, 2 Dec 2026). Only sounds for things the game does are added: the compression
 tester and body filler from the sample pack wait for those jobs.
 
+## The soundscape's recordings
+
+The person, 7 December 2026: new ElevenLabs sounds across the game (not the engines), recorded sound first, computed
+sound only for shaping and as a fallback. Each sound is a few dry takes, `Data/Sounds/Workshop/sc_<name>_<n>.wav`
+(imported with the workshop's sounds), played by `Game/DISoundBank::Play` (a different take each time, its pitch varied
+a little). Each sound's level, reach and pitch spread are in `Data/Sounds/Workshop/soundscape.json`, read loose at
+the first play, so they can be tuned without a rebuild. Where a sound's takes aren't imported, the caller plays what it
+played before (the computed thump or Dead Iron's recording).
+
+Batch 1 (hand tools, the workshop and recovery): her cab levers, the winch slipping, a panel crumpling, hooks, a line
+or plank breaking, a spade, the ratchet (sliced into single clicks), a spanner's clink, a rusty thread's squeal, a
+bolt's ring, the oil can, the foot pump, a meter probe, the wire brush, a spray, the primer and the bleed screw's air,
+froth and fuel, a tool out of the roll, a part set down, the jack and the crane's pump, the hoist's clunks. Her
+starter's click and clunk, a stall and her cooling ticks stay computed (her engine's and starting sounds are not
+part of this). All are in the packaged sound check (`ADISoundCheck::Required`).
+
+## Rooms, distance and occlusion
+
+- **Rooms.** `Game/DIAcoustics` (a world subsystem) switches Unreal's reverb with where the local player is: her cab
+  (seated, cab view: a short tight ring), the shed (inside the shed's box, `ADIWorkPower::InShed`: a long bright
+  tail off the steel walls) or outdoors (a faint wash). Each room's `UReverbEffect` is made in code; a room is switched
+  to after 0.3 s in it, faded over 0.5 s.
+- **Reverb send.** Every placed sound sends to the room's reverb by distance (`DISoundReach`): 15 % wet close by,
+  80 % at the edge of its reach. The recordings are made dry for this.
+- **Distance.** A sound is dulled with distance, full brightness within its inner reach down to 2.5 kHz at its edge.
+- **Occlusion.** A tool's, a machine's or a bang's sound behind something solid (a shed wall, a parked truck, a bank)
+  is muffled to 1.2 kHz and quieter (0.45), eased over 0.25 s. Not for a hand's sound or her engine's, which are
+  placed inside the part that makes them.
+
 ## Not done yet
 
 - Footsteps (Dead Iron has none).

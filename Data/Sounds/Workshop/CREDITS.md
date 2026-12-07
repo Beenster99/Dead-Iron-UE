@@ -90,3 +90,4 @@ improving. hoist sound improvement."): generated with ElevenLabs sound effects (
 | hoist_lift_0.wav | the chain hoist lifting or lowering: motor whine, the chain through it (loops) |
 | hoist_travel_0.wav | the hoist's trolley rolling on the beam (loops) |
 | hoist_brake_0.wav | the hoist's brake catching as it stops |
+| sc_*.wav | the soundscape's recordings (Game/DISoundBank, levels in soundscape.json): a cab lever, the winch slipping, a panel crumpling, a hook, a line or plank breaking, a spade, the ratchet, a spanner's clink, a rusty thread's squeal, a bolt's ring, the oil can, the foot pump, a meter probe, the wire brush, a spray, the primer, a tool out of the roll, the bleed screw's air, froth and fuel, a part set down, the jack's stroke, creak and letting down, a hoist's heavy clunk: generated with ElevenLabs sound effects (paid plan, commercial use), 7 Dec 2026, dry, three takes each (the ratchet sliced into single clicks), trimmed and levelled |

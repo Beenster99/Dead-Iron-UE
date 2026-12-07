@@ -424,6 +424,12 @@ const TArray<FString>& ADISoundCheck::Required()
 	for (int32 I = 0; I <= 7; ++I) R.Add(FString::Printf(TEXT("Workshop/clink_A_%02d"), I));
 	for (int32 I = 0; I <= 4; ++I) R.Add(FString::Printf(TEXT("Workshop/hit_D_%02d"), I));
 	for (int32 I = 0; I <= 3; ++I) R.Add(FString::Printf(TEXT("Workshop/metal_drop_%d"), I));
+	// The soundscape's recordings (Game/DISoundBank): every take of every sound in Data/Sounds/Workshop/soundscape.json.
+	for (const TCHAR* N : {TEXT("lever"), TEXT("winch_slip"), TEXT("crunch"), TEXT("hook"), TEXT("crack"), TEXT("dig"), TEXT("clink"), TEXT("squeal"), TEXT("tink"),
+			 TEXT("squirt"), TEXT("wheeze"), TEXT("probe"), TEXT("scrub"), TEXT("spray"), TEXT("prime"), TEXT("take"), TEXT("spit_air"), TEXT("spit_froth"),
+			 TEXT("spit_fuel"), TEXT("drop"), TEXT("jack_stroke"), TEXT("jack_creak"), TEXT("jack_lower"), TEXT("heavy_clunk")})
+		for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_%s_%d"), N, I));
+	for (int32 I = 0; I <= 17; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_ratchet_%d"), I));
 	return R;
 }
 

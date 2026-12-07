@@ -1,4 +1,5 @@
 #include "TruckSound/DITruckSound.h"
+#include "Game/DISoundBank.h"
 
 #include "Sim/Vehicle/RunningGear.h"
 #include "Game/DISoundReach.h"
@@ -271,6 +272,37 @@ void UDITruckSound::OnUnregister()
 
 void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 {
+	// The soundscape's recording of it where there is one (Game/DISoundBank), placed at her; the computed one if not.
+	// Her starter's click and clunk, a stall and her cooling ticks stay as they are (the person: her engine's and
+	// starting sounds are not part of this).
+	using DeadIronSim::EShot;
+	const TCHAR* Name = nullptr;
+	switch (Kind)
+	{
+	case EShot::Lever: Name = TEXT("lever"); break;
+	case EShot::WinchSlip: Name = TEXT("winch_slip"); break;
+	case EShot::Crunch: Name = TEXT("crunch"); break;
+	case EShot::Hook: Name = TEXT("hook"); break;
+	case EShot::Crack: Name = TEXT("crack"); break;
+	case EShot::Dig: Name = TEXT("dig"); break;
+	case EShot::Ratchet: Name = TEXT("ratchet"); break;
+	case EShot::Clink: Name = TEXT("clink"); break;
+	case EShot::Squeal: Name = TEXT("squeal"); break;
+	case EShot::Tink: Name = TEXT("tink"); break;
+	case EShot::Squirt: Name = TEXT("squirt"); break;
+	case EShot::Wheeze: Name = TEXT("wheeze"); break;
+	case EShot::Probe: Name = TEXT("probe"); break;
+	case EShot::Scrub: Name = TEXT("scrub"); break;
+	case EShot::Spray: Name = TEXT("spray"); break;
+	case EShot::Prime: Name = TEXT("prime"); break;
+	case EShot::Take: Name = TEXT("take"); break;
+	case EShot::SpitAir: Name = TEXT("spit_air"); break;
+	case EShot::SpitFroth: Name = TEXT("spit_froth"); break;
+	case EShot::SpitFuel: Name = TEXT("spit_fuel"); break;
+	default: break;
+	}
+	const FVector At = EngineComp ? EngineComp->GetComponentLocation() : (GetOwner() ? GetOwner()->GetActorLocation() : FVector::ZeroVector);
+	if (Name && DISoundBank::Play(this, Name, At, FMath::Clamp(Mag, 0.3f, 2.f))) return;
 	if (EngineV) EngineV->Shot(Kind, Mag);
 }
 
