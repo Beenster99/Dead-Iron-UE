@@ -1,8 +1,8 @@
 // (Vehicle upgrades V5, Docs/VehicleUpgrades.md) The generator in the box trailer's workshop fit-out. Its
 // model is the fit-out's own (upg_workshopFitOut); this is what the work lights' power (Lights/ADIWorkPower)
 // takes as a generator: an invisible box round it, tagged DIGenerator, so it is started and stopped with
-// Interact, filled from a jerry can and has work lights plugged into it, as the shed's portable generator.
-// Its tank comes empty (no free diesel).
+// a left click, filled with petrol and has work lights plugged into it, as the shed's portable generator.
+// Its tank comes empty (no free petrol); its oil is in.
 //
 // The host makes one for each fit-out that works on a trailer (UDIVehicleUpgradeSubsystem), riding on her,
 // and takes it away when the fit-out comes off or wears out. Replicated; its Key (the same on every machine,
