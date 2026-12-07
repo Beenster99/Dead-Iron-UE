@@ -37,8 +37,16 @@ its `--check` fails if the barn's column isn't at `PostX`.
   less 4 cm at each end) for pawns, trucks, physics bodies and dynamic things every step while a door
   comes down.
 - **Working it**: `UDIUpgradeHands` looks for a door's switch boxes (on each pier's back and front face,
-  1.35 m up) and, while a door hangs low enough to reach, its curtain. The Work key (left mouse) or
-  Interact asks the host (`ServerDoor`, checked for reach).
+  1.35 m up) and, while a door hangs low enough to reach, its curtain. Each box has a green UP button over
+  a red DOWN one, 7.5 cm either side of its middle (`ButtonDY`; the person, 2026-12-03: "add clickspots for
+  up and down"): looking within 5 cm of one, the Work key (left mouse) or Interact sends it that way
+  (`PressUp`, `PressDown`; DOWN still refuses with something in the doorway); the rest of the box or the
+  curtain turns it round as before (`Press`). The host is asked through `ServerDoor(Door, Button)`,
+  checked for reach.
+- **The roller**: the curtain winds on a round barrel under the header (`roller_drum`, a component of the
+  door), at `RollY`/`RollZ` in the wall's frame. Its radius grows with what has wound on (`RollRadius`:
+  the core's area plus the curtain's length times its thickness, kept under the header) and it turns by the
+  length wound over its radius (`RollAngle`), so it rolls as the door runs.
 - **Not saved**: the doors start up on every load.
 
 ## Tests

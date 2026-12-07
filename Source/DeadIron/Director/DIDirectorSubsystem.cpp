@@ -298,8 +298,8 @@ void UDIDirectorSubsystem::ApplyUpgrades()
 	UpgradesSeen = V;
 	auto Has = [U](const TCHAR* Id) { return U && U->Owns(Id); };
 	DeadIronDirector::DealExtras X;
-	if (Has(TEXT("second_board"))) X.Open[int(DeadIronDirector::Source::Board)] += 2;
-	if (Has(TEXT("telephone"))) X.EveryTimes[int(DeadIronDirector::Source::Board)] = 0.5;
+	// (The job blackboard's two more cards and the telephone's twice as often went with them, 2026-12-07: the
+	// person, 2026-12-03, "Remove the blackboard upgrade", "Remove telephone line and bell upgrade".)
 	if (Has(TEXT("base_cb"))) X.CBFar = 1.4;
 	Dir.SetExtras(X);
 	const bool bLoop = Has(TEXT("df_loop"));

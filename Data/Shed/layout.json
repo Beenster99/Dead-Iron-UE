@@ -61,8 +61,6 @@
         {"label": "back shelves", "prop": "steel_frame_shelves_03", "at": [130, 1832], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
         {"label": "drum 1", "prop": "Barrel_01", "at": [387, 1839]},
         {"label": "washer", "prop": "pressure_washer", "at": [740, 1841], "yaw": 180},
-        {"label": "drum 2", "prop": "Barrel_02", "at": [650, 1843]},
-        {"label": "drum 3", "prop": "barrel_03", "at": [530, 1836]},
         {"label": "narrow shelves 1", "prop": "steel_frame_shelves_02", "at": [820, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
         {"label": "narrow shelves 2", "prop": "steel_frame_shelves_02", "at": [885, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
 

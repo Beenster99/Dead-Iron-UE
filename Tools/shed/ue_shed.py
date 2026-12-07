@@ -684,6 +684,8 @@ def import_props(placed, force, mats):
         wanted.setdefault(pid, {"set": "shed", "file": "Data/Shed/Models/%s.glb" % pid})
     # The fourth wall's roller doors' slats: not placed, the game stacks them (Upgrades/DIRollerDoor).
     wanted.setdefault("roller_slat", {"set": "upgrades", "file": "Data/Upgrades/Models/roller_slat.glb"})
+    # ...and the round barrel they wind on (Upgrades/DIRollerDoor's Drum, turned as they run).
+    wanted.setdefault("roller_drum", {"set": "upgrades", "file": "Data/Upgrades/Models/roller_drum.glb"})
     # The notes pinned to the noticeboard and their pins: not placed, the game pins one for each live
     # contract (Contracts/DIContractPinboard, Docs/Contracts.md).
     for pid in ("note_sheet", "note_slip", "note_pin"):

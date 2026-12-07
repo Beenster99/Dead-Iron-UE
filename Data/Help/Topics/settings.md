@@ -22,7 +22,7 @@ Pick a row with **Up** / **Down** or the mouse, change it with **Left** / **Righ
 
 ## Sound
 
-**Master**, **Engines** (every truck's), **Sound effects** (tools, the blaster, the winch, parts) and **World** (wind, trees, rain, birds, thunder, the burns; [[sound]]).
+**Master**, **Engines** (every truck's), **Sound effects** (tools, the blaster, the winch, parts), **World** (wind, trees, rain, birds, thunder, the burns; [[sound]]) and **Radio** (the workshop radio, [[upgrades]]).
 
 ## Gameplay
 

@@ -13,8 +13,11 @@
 // while it's too low for a truck to pass (the estate's ground's obstacle sources). Coming down, anything
 // under it in the doorway (a player, a truck, a part, a light) sends it straight back up.
 //
-// A player works it from either switch on its pier (inside and out) or from the curtain itself, with the
-// Work key (left mouse; the pad's A): UDIUpgradeHands looks for it and asks the host (ServerDoor).
+// A player works it from either switch box on its pier (inside and out): its green UP and red DOWN buttons
+// (the person, 2026-12-03: "add clickspots for up and down"), or the box or the curtain itself, which turn it
+// round; with the Work key (left mouse; the pad's A): UDIUpgradeHands looks for it and asks the host
+// (ServerDoor). The curtain winds on a round barrel under the header that turns as it runs (roller_drum).
+
 #pragma once
 
 #include "CoreMinimal.h"
@@ -28,6 +31,7 @@ class UBoxComponent;
 class UDIRecoverySound;
 class UInstancedStaticMeshComponent;
 class UStaticMesh;
+class UStaticMeshComponent;
 
 // A door's circles for the trucks' sim (sim metres: x, z), handed to the estate's ground while it's down.
 class FDIRollerDoorCircles final : public DeadIronSim::IObstacleSource
@@ -67,18 +71,22 @@ public:
 	// The fourth wall is bought: the door is there and works.
 	bool Working() const;
 
-	// Where a player can work it from: its switches (inside and out) and, while it's down far enough to
-	// reach, the curtain. True and how far along the look (cm) if Dir from Eye meets one within MaxCm.
-	bool LookedAt(const FVector& Eye, const FVector& Dir, float MaxCm, float& OutCm) const;
-	// What a press would do, in words (the prompt line): "close it", "open it"...
-	FString PressWords() const;
-	// Its switches, in the world (inside first).
+	// Which part of it a press is on: the switch box or the curtain (turn it round), or a button.
+	enum EButton : uint8 { BtnToggle = 0, BtnUp = 1, BtnDown = 2 };
+	// Where a player can work it from: its switches' buttons and boxes (inside and out) and, while it's down
+	// far enough to reach, the curtain. True and how far along the look (cm) if Dir from Eye meets one within
+	// MaxCm, and which (OutButton).
+	bool LookedAt(const FVector& Eye, const FVector& Dir, float MaxCm, float& OutCm, uint8* OutButton = nullptr) const;
+	// What a press would do, in words (the prompt line): "bring it down", "put it up"...
+	FString PressWords(uint8 Button = BtnToggle) const;
+	// Its switch boxes, in the world (inside first), and their buttons.
 	FVector SwitchAt(bool bInside) const;
+	FVector ButtonAt(bool bInside, bool bUp) const;
 	// The middle of its doorway at waist height.
 	FVector DoorwayMid() const;
 
 	// Host: a press by By (within reach of it: checked by the hands). Say what happened.
-	bool HostPress(APawn* By, FString& Say);
+	bool HostPress(APawn* By, FString& Say, uint8 Button = BtnToggle);
 	// Host: something in the doorway under the curtain now (what a door coming down must not meet).
 	bool HostBlocked(FString* What = nullptr) const;
 	// Host, for the tests: set where it is at once.
@@ -97,6 +105,14 @@ private:
 	UInstancedStaticMeshComponent* Curtain;
 	UPROPERTY(VisibleAnywhere)
 	UBoxComponent* Block;
+	// The barrel the curtain winds on (roller_drum), turned and fattened as it winds.
+	UPROPERTY(VisibleAnywhere)
+	UStaticMeshComponent* Drum;
+	FQuat DrumFix = FQuat::Identity;   // the mesh's own axis along the door
+	FVector DrumScale = FVector::OneVector;   // per mesh axis: along (per m of door), across (per m of radius)
+	int32 DrumAlong = 0;
+	void LoadDrum();
+	void DrawDrum();
 
 	UPROPERTY(Replicated)
 	uint8 DoorIndex = 0;

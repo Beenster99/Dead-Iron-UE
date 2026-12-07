@@ -3,6 +3,7 @@
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
@@ -49,6 +50,11 @@ ADIRollerDoor::ADIRollerDoor()
 	Block->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Block->SetCanEverAffectNavigation(false);
 	Block->SetHiddenInGame(true);
+	Drum = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Drum"));
+	Drum->SetupAttachment(Root);
+	Drum->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Drum->SetMobility(EComponentMobility::Movable);
+	Drum->SetCanEverAffectNavigation(false);
 }
 
 void ADIRollerDoor::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -102,6 +108,7 @@ void ADIRollerDoor::BeginPlay()
 	Super::BeginPlay();
 	Setup(DoorIndex);
 	LoadSlat();
+	LoadDrum();
 	// The fourth wall's: hidden and without collision until it's bought.
 	if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this)) U->Adopt(this, UpgradeId);
 	if (GetNetMode() != NM_DedicatedServer)
@@ -178,6 +185,45 @@ void ADIRollerDoor::LoadSlat()
 	// Its bottom middle, in its own frame.
 	SlatBase = (Lo + Hi) * 0.5;
 	SlatBase[U] = Up[U] > 0.0 ? Lo[U] : Hi[U];
+}
+
+void ADIRollerDoor::LoadDrum()
+{
+	// roller_drum (Tools/upgrades/make_upgrade_models.py), imported by Tools/shed/ue_shed.py: 2 m of coil
+	// along its own axis (the longest), 0.5 m in radius. Else the engine's cylinder (1 m along z, 0.5 m radius).
+	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Shed/Props/roller_drum/SM_roller_drum.SM_roller_drum"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	double PerAlong = 0.5;   // mesh scale per metre of door
+	if (!M)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] roller doors: roller_drum isn't in /Game/Shed/Props (run Tools/shed/ue_shed.py): a plain cylinder"));
+		M = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+		PerAlong = 1.0;
+	}
+	if (!M) return;
+	Drum->SetStaticMesh(M);
+	const FVector Ext = M->GetBoundingBox().GetSize();
+	DrumAlong = 0;
+	for (int32 k = 1; k < 3; k++)
+		if (Ext[k] > Ext[DrumAlong]) DrumAlong = k;
+	if (PerAlong == 1.0) DrumAlong = 2;   // (the cylinder is 1 m tall and 1 m across: its axis is z)
+	// Its axis onto the door's x.
+	DrumFix = DrumAlong == 0 ? FQuat::Identity
+	        : DrumAlong == 1 ? FQuat(FVector::ZAxisVector, -UE_HALF_PI)
+	                         : FQuat(FVector::YAxisVector, UE_HALF_PI);
+	DrumScale = FVector(2.0);   // across: per metre of radius (0.5 m at 1)
+	DrumScale[DrumAlong] = PerAlong;
+}
+
+void ADIRollerDoor::DrawDrum()
+{
+	if (!Drum || !Drum->GetStaticMesh()) return;
+	const double R = RD::RollRadius(St);
+	FVector Sc = DrumScale * R;
+	Sc[DrumAlong] = DrumScale[DrumAlong] * (Sp.Width() - 0.02);
+	Drum->SetRelativeLocation(FVector(Sp.Mid() * 100.0, RD::RollZ * 100.0, RD::RollY * 100.0));
+	// Turned about the door's x by as much as has wound on (going up, its front face rolls up and back).
+	Drum->SetRelativeRotation(FQuat(FVector::XAxisVector, -RD::RollAngle(St)) * DrumFix);
+	Drum->SetRelativeScale3D(Sc);
 }
 
 bool ADIRollerDoor::Working() const
@@ -269,7 +315,7 @@ bool ADIRollerDoor::HostBlocked(FString* What) const
 	return false;
 }
 
-bool ADIRollerDoor::HostPress(APawn* By, FString& Say)
+bool ADIRollerDoor::HostPress(APawn* By, FString& Say, uint8 Button)
 {
 	if (!HasAuthority()) return false;
 	if (!Working())
@@ -280,10 +326,14 @@ bool ADIRollerDoor::HostPress(APawn* By, FString& Say)
 	FString What;
 	const bool bBlocked = HostBlocked(&What);
 	const int32 Was = St.Dir;
-	const RD::EEvent E = RD::Press(St, bBlocked);
+	const RD::EEvent E = Button == BtnUp ? RD::PressUp(St) : Button == BtnDown ? RD::PressDown(St, bBlocked) : RD::Press(St, bBlocked);
 	HostPush();
 	switch (E)
 	{
+	case RD::EEvent::None:
+		Say = Button == BtnUp ? (St.Dir > 0 ? TEXT("The door's already going up.") : TEXT("The door's up."))
+		                   : (St.Dir < 0 ? TEXT("The door's already coming down.") : TEXT("The door's down."));
+		return false;
 	case RD::EEvent::Refused:
 		Say = TEXT("Something's in the doorway: the door won't come down on it.");
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] roller doors: door %d won't come down on %s"), DoorIndex, *What);
@@ -337,6 +387,7 @@ void ADIRollerDoor::Draw()
 	Curtain->ClearInstances();
 	Curtain->AddInstances(Xf, false, false);
 	Drawn = Xf.Num();
+	DrawDrum();
 	// The solid part: from the bottom rail up to the hood, while it's down at all.
 	const double Bottom = RD::BottomY(St);
 	if (St.Up >= 1.0 || !Working())
@@ -430,27 +481,55 @@ void ADIRollerDoor::Thump(float Hz, float Gain, float Dur)
 
 FVector ADIRollerDoor::SwitchAt(bool bInside) const
 {
-	// On the pier's back (inside) or front (outside) face, 4 cm proud of it (Tools/upgrades/make_upgrade_models.py).
-	return Local(RD::SwitchX(DoorIndex), RD::SwitchY, bInside ? -6.005 + 0.04 : -6.11 - 0.04);
+	// The box on the pier's back (inside) or front (outside) face, its middle 5 cm proud of it (Tools/upgrades/
+	// make_upgrade_models.py fourth_wall: the box stands 8.8 cm out).
+	return Local(RD::SwitchX(DoorIndex), RD::SwitchY, bInside ? -6.005 + 0.05 : -6.11 - 0.05);
+}
+
+FVector ADIRollerDoor::ButtonAt(bool bInside, bool bUp) const
+{
+	// The mushroom heads: green UP over red DOWN, ButtonDY either side of the box's middle, 10 cm proud.
+	return Local(RD::SwitchX(DoorIndex), RD::SwitchY + (bUp ? RD::ButtonDY : -RD::ButtonDY), bInside ? -6.005 + 0.10 : -6.11 - 0.10);
 }
 
 FVector ADIRollerDoor::DoorwayMid() const { return Local(Sp.Mid(), 1.0, RD::PlaneZ); }
 
-bool ADIRollerDoor::LookedAt(const FVector& Eye, const FVector& Dir, float MaxCm, float& OutCm) const
+bool ADIRollerDoor::LookedAt(const FVector& Eye, const FVector& Dir, float MaxCm, float& OutCm, uint8* OutButton) const
 {
 	if (!Working()) return false;
 	bool bHit = false;
 	OutCm = MaxCm;
+	uint8 Which = BtnToggle;
+	// A button: the look passes within 5 cm of its head (they are 15 cm apart); the nearest wins.
+	double BestMiss = 5.0;
 	for (const bool bIn : {true, false})
-	{
-		const FVector To = SwitchAt(bIn) - Eye;
-		const float D = float(To.Size());
-		if (D < OutCm && D > 1.f && FVector::DotProduct(To / D, Dir) > 0.97f)
+		for (const bool bUp : {true, false})
 		{
-			OutCm = D;
-			bHit = true;
+			const FVector To = ButtonAt(bIn, bUp) - Eye;
+			const double Along = FVector::DotProduct(To, Dir);
+			if (Along < 1.0 || Along >= MaxCm) continue;
+			const double Miss = (To - Dir * Along).Size();
+			if (Miss < BestMiss)
+			{
+				BestMiss = Miss;
+				OutCm = float(Along);
+				Which = bUp ? BtnUp : BtnDown;
+				bHit = true;
+			}
 		}
-	}
+	if (!bHit)
+		for (const bool bIn : {true, false})
+		{
+			const FVector To = SwitchAt(bIn) - Eye;
+			const float D = float(To.Size());
+			if (D < OutCm && D > 1.f && FVector::DotProduct(To / D, Dir) > 0.97f)
+			{
+				OutCm = D;
+				bHit = true;
+			}
+		}
+	if (OutButton) *OutButton = Which;
+	if (Which != BtnToggle) return true;
 	// The curtain, where it hangs low enough to reach.
 	const double Bottom = RD::BottomY(St);
 	if (Bottom < ReachUpM)
@@ -476,8 +555,10 @@ bool ADIRollerDoor::LookedAt(const FVector& Eye, const FVector& Dir, float MaxCm
 	return bHit;
 }
 
-FString ADIRollerDoor::PressWords() const
+FString ADIRollerDoor::PressWords(uint8 Button) const
 {
+	if (Button == BtnUp) return St.Dir > 0 ? TEXT("UP (it's going up)") : (St.Up >= 1.0 && St.Dir == 0) ? TEXT("UP (it's up)") : TEXT("UP: put it up");
+	if (Button == BtnDown) return St.Dir < 0 ? TEXT("DOWN (it's coming down)") : (St.Up <= 0.0 && St.Dir == 0) ? TEXT("DOWN (it's down)") : TEXT("DOWN: bring it down");
 	if (St.Dir < 0) return TEXT("send it back up");
 	if (St.Dir > 0) return TEXT("bring it back down");
 	if (St.Up >= 1.0) return TEXT("bring it down");

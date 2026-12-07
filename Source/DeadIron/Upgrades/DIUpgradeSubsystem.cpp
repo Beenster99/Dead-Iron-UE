@@ -25,16 +25,19 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Sim/Front/FrontRules.h"
 #include "Sim/Map/EstateGround.h"
+#include "Sim/Vehicle/Ground.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Upgrades/DIRollerDoor.h"
+#include "Upgrades/DIShedRadio.h"
 #include "Upgrades/DIUpgradeHands.h"
 #include "Upgrades/DIUpgradeState.h"
 #include "Upgrades/DIUpgradeTest.h"
 #include "Upgrades/SDIUpgradesPage.h"
 #include "Weather/DIWeather.h"
 #include "Workshop/DILoosePart.h"
+#include "Workshop/DIWorkshopLook.h"
 
 namespace
 {
@@ -298,6 +301,7 @@ void UDIUpgradeSubsystem::Apply()
 			if (bShow && U && U->bHasLight) LightUp(KV.Key, A, *U);
 			if (bShow && U && U->Use == "clock") MakeClockHands(A);
 			if (bShow && KV.Key == TEXT("wall_map")) MapsWanted.AddUnique(A);
+			if (bShow && U && U->Use == "radio" && ModelOf(A) == TEXT("shed_radio")) ADIShedRadio::MakeOn(A);
 		}
 	}
 	// What stands in an upgrade's place until it is bought (the pit's cover plates, the boards over the
@@ -337,6 +341,20 @@ void UDIUpgradeSubsystem::FirmGround()
 		}
 	}
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: %d firm patch%s on the estate's ground"), int32(Firm.size()), Firm.size() == 1 ? TEXT("") : TEXT("es"));
+	// The ruts already pressed where it's laid go (the person, 2026-12-03: "nothing happened when I upgraded
+	// hardstanding": 0.11.0's slab, 6 mm proud, was drawn over by the yard's ruts): the host levels the dig
+	// back to the survey under it, a 1.5 m patch every 2 m, and the levelling goes to everyone with the dig.
+	if (IsHost())
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+			if (DeadIronSim::IDig* Dig = Trucks->GetDig())
+			{
+				int32 Levelled = 0;
+				for (const std::array<double, 4>& F : Firm)
+					for (double X = F[0] + 0.5; X <= F[2] - 0.5 + 1e-6; X += 2.0)
+						for (double Z = F[1] + 0.5; Z <= F[3] - 0.5 + 1e-6; Z += 2.0)
+							Levelled += Dig->Level(X, Z, 1.5) ? 1 : 0;
+				UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: ruts levelled under the hardstanding at %d spots"), Levelled);
+			}
 	G->SetFirm(MoveTemp(Firm));
 }
 
@@ -584,38 +602,98 @@ void UDIUpgradeSubsystem::MakeTaps()
 {
 	TArray<FTap> Old = MoveTemp(TapList);
 	TapList.Reset();
-	for (const auto& P : Mine.Taps(Catalogue()))
+	const auto All = Mine.Taps(Catalogue());
+	// Where each is laid: its own upgrade's spot, or the store shed's when that takes its kind.
+	auto PlaceOf = [this](const std::pair<std::string, std::string>& P) { return S(Mine.TapPlace(Catalogue(), P.first, P.second)); };
+	for (const auto& P : All)
 	{
-		const FString Id = S(P.second);
+		const FString Id = S(P.second), Place = PlaceOf(P);
+		const DeadIronUpgrades::FUpgrade* U = Catalogue().Find(P.second);
 		int32 Nth = 0;
-		for (const FTap& T : TapList) Nth += T.Upgrade == Id ? 1 : 0;
+		for (const FTap& T : TapList) Nth += TapSpots.Contains(Place) && PlaceOf({U8(T.Kind.ToString()), U8(T.Upgrade)}) == Place ? 1 : 0;
 		FTap T;
 		T.Upgrade = Id;
 		T.Kind = FName(S(P.first));
-		if (const TWeakObjectPtr<AActor>* Spot = TapSpots.Find(Id); Spot && Spot->IsValid())
+		if (const TWeakObjectPtr<AActor>* Spot = TapSpots.Find(Place); Spot && Spot->IsValid())
 		{
 			// A spot: things laid along its +y, 60 cm apart, centred.
 			const AActor* A = Spot->Get();
 			int32 Count = 0;
-			for (const auto& Q : Mine.Taps(Catalogue())) Count += S(Q.second) == Id ? 1 : 0;
+			for (const auto& Q : All) Count += PlaceOf(Q) == Place ? 1 : 0;
 			T.Rot = FRotator(0.f, A->GetActorRotation().Yaw, 0.f);
 			T.At = A->GetActorLocation() + T.Rot.RotateVector(FVector(0.f, 1.f, 0.f)) * ((Nth - (Count - 1) * 0.5f) * 60.f) + FVector(0, 0, 40);
 		}
 		else
 		{
-			// No spot: on top of its first prop.
 			TArray<AActor*> L = PropsOf(Id);
 			if (L.Num() == 0) continue;
-			FVector Mid, Half;
-			L[0]->GetActorBounds(true, Mid, Half);
-			T.At = Mid + FVector(0, 0, Half.Z + 25.0);
-			T.Drop = 25.f;
-			T.Rot = FRotator(0.f, L[0]->GetActorRotation().Yaw, 0.f);
+			if (U && U->bTapBeside)
+			{
+				// On the ground beside it (the person, 2026-12-03: the diesel can "hovering in air").
+				T.Beside = L[0];
+				T.At = BesideOf(L[0]);
+				T.Rot = FRotator(0.f, L[0]->GetActorRotation().Yaw, 0.f);
+			}
+			else
+			{
+				// No spot: on top of its first prop.
+				FVector Mid, Half;
+				L[0]->GetActorBounds(true, Mid, Half);
+				T.At = Mid + FVector(0, 0, Half.Z + 25.0);
+				T.Drop = 25.f;
+				T.Rot = FRotator(0.f, L[0]->GetActorRotation().Yaw, 0.f);
+			}
 		}
 		for (const FTap& O : Old)
 			if (O.Upgrade == T.Upgrade && O.Kind == T.Kind) T.Missing = O.Missing;
 		TapList.Add(T);
 	}
+}
+
+FVector UDIUpgradeSubsystem::BesideOf(const AActor* A)
+{
+	FVector Mid, Half;
+	A->GetActorBounds(true, Mid, Half);
+	// Its right, seen from in front (its forward), 30 cm clear of its side; At is 40 cm over the ground under it.
+	const FVector Fwd = A->GetActorForwardVector().GetSafeNormal2D();
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal();
+	const double Reach = FMath::Abs(Half.X * Right.X) + FMath::Abs(Half.Y * Right.Y);
+	FVector At = Mid + Right * (Reach + 30.0);
+	At.Z = Mid.Z - Half.Z;   // the floor it stands on
+	if (const UWorld* W = A->GetWorld())
+	{
+		FHitResult Hit;
+		FCollisionQueryParams Q(TEXT("UpgradeBeside"), false, A);
+		if (W->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 150), At - FVector(0, 0, 200), ECC_Visibility, Q)) At.Z = Hit.ImpactPoint.Z;
+	}
+	return At + FVector(0, 0, 40);
+}
+
+const FName UDIUpgradeSubsystem::TestPanelTag(TEXT("DITestPanel"));
+
+void UDIUpgradeSubsystem::TickTestPanel()
+{
+	// Every second, on the host, while the test plate shed is the team's: a rusty scrap wing on its bench to
+	// try the blaster, the primer and the paint on (they work anywhere in the shed and its yard), and another
+	// once it has gone (taken away and sold, or welded on).
+	UWorld* W = GetWorld();
+	const TWeakObjectPtr<AActor>* Spot = TapSpots.Find(TEXT("test_shed"));
+	if (!W || !Owns(TEXT("test_shed")) || !Spot || !Spot->IsValid()) return;
+	for (TActorIterator<ADILoosePart> It(W); It; ++It)
+		if (It->ActorHasTag(TestPanelTag)) return;
+	UStaticMesh* Mesh = ADITruck::PartMeshOf(TEXT("Ranger"), TEXT("rearWingL"));
+	if (!Mesh) return;
+	const AActor* A = Spot->Get();
+	// Beside the plate, 45 cm along the bench, dropped from a little over it.
+	const FRotator Yaw(0.f, A->GetActorRotation().Yaw, 0.f);
+	const FVector At = A->GetActorLocation() + Yaw.RotateVector(FVector(0.f, -45.f, 0.f)) + FVector(0, 0, 25);
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADILoosePart* L = W->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(Yaw, At), P);
+	if (!L) return;
+	L->Tags.Add(TestPanelTag);
+	L->HostInit(FName(TEXT("ranger")), FName(TEXT("rearWingL")), Mesh, 12.f, DIWorkshopLook::Starting(FName(TEXT("rearWingL")), 1.f));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: a scrap wing laid on the test plate shed's bench"));
 }
 
 void UDIUpgradeSubsystem::TickTaps(float Dt)
@@ -625,8 +703,10 @@ void UDIUpgradeSubsystem::TickTaps(float Dt)
 	const double Step = TapClock;
 	TapClock = 0.0;
 	UWorld* W = GetWorld();
+	TickTestPanel();
 	for (FTap& T : TapList)
 	{
+		if (T.Beside.IsValid()) T.At = BesideOf(T.Beside.Get());
 		// One of each is the upgrade's (the person, 2026-12-03: "When you click on an object to move it about the game
 		// creates a new booster pack", "Tree straps randomly spawn in": 0.11.0 laid another whenever the first was more
 		// than 1.5 m from its spot). Another is laid only when there is none of its kind left anywhere: lying, in
@@ -683,9 +763,34 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 	for (AActor* A : L) bNear = bNear || FVector::Dist(A->GetActorLocation(), By->GetActorLocation()) < 600.0;
 	if (!bNear) return false;
 	ADIWeather* Wx = ADIWeather::Get(this);
-	if (U->Use == "forecast")
+	if (U->Use == "radio")
 	{
-		Say = Wx ? Wx->ForecastText() : TEXT("The wireless hisses: no forecast today.");
+		// The workshop radio (Upgrades/DIShedRadio): Id alone switches it on or off (on, it reads the forecast
+		// first), "<id>:next" tunes to the next station. Everyone hears the same (ADIUpgradeState).
+		ADIUpgradeState* St = ADIUpgradeState::Find(this);
+		const int32 N = DIShedRadio::Stations().Num();
+		if (!St || N == 0) return false;
+		if (Arg == TEXT("next"))
+		{
+			if (!St->RadioOn())
+			{
+				Say = TEXT("The radio's off: left click to switch it on.");
+				return false;
+			}
+			const int32 Next = (St->RadioStation() + 1) % N;
+			St->HostSetRadio(true, Next);
+			Say = FString::Printf(TEXT("The radio: %s (%s)."), *DIShedRadio::Stations()[Next].Name, *DIShedRadio::Stations()[Next].Genre);
+			return true;
+		}
+		const bool bOn = !St->RadioOn();
+		St->HostSetRadio(bOn, St->RadioStation());
+		if (bOn)
+		{
+			const DIShedRadio::FStation& At = DIShedRadio::Stations()[FMath::Clamp(St->RadioStation(), 0, N - 1)];
+			Say = FString::Printf(TEXT("The radio: %s. %s"), *At.Name, Wx ? *Wx->ForecastText() : TEXT("No forecast today."));
+		}
+		else Say = TEXT("The radio's off.");
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: the radio %s by %s"), bOn ? TEXT("on") : TEXT("off"), *By->GetName());
 		return true;
 	}
 	if (U->Use == "wash")

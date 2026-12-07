@@ -1107,6 +1107,29 @@ def spawn(cls, loc=(0, 0, 0), rot=(0, 0, 0), label=None, folder=None):
     return a
 
 
+# The tiles within this far of the yard (m, the nearest point of the tile) stay loaded, not streamed: the hills
+# seen from the yard are always the tiles themselves. (The person, 2026-12-07, a screenshot from the yard: "the
+# ground opposite the yard continues to look strange with a straight edge, like its a tile". With World
+# Partition's default 256 m loading range only the yard's own tiles were loaded; the hillside opposite, about a
+# kilometre off, was the tile next to a far copy drawn another way, a straight line between them.)
+NEAR_YARD_M = 1600.0
+
+
+def near_yard(feats):
+    """entry -> whether a tile (its 'at' its corner, sim x and z in cm; 'size' m) is within NEAR_YARD_M of the yard."""
+    yard = ((feats.get("sites") or {}).get("yard")) if feats else None
+    if not yard:
+        return lambda e: False
+
+    def keep(e):
+        size = float(e.get("size", 500.0))
+        x0, z0 = e["at"][0] / 100.0, e["at"][1] / 100.0
+        dx = max(x0 - yard["x"], 0.0, yard["x"] - (x0 + size))
+        dz = max(z0 - yard["z"], 0.0, yard["z"] - (z0 + size))
+        return math.hypot(dx, dz) <= NEAR_YARD_M
+    return keep
+
+
 def always_loaded(a):
     try_set(a, "is_spatially_loaded", False)
 
@@ -1128,7 +1151,8 @@ def hlod_layer():
 
 
 def place_meshes(entries, meshes, frame, folder, material, tag=None, collision=True, streamed=True,
-                 hlod=None, rvt=None, shadows=True):
+                 hlod=None, rvt=None, shadows=True, keep=None):
+    """keep: entry -> True for one that stays loaded in a streamed set (the tiles round the yard, near_yard)."""
     yaw, mirror, scale = frame
     rot = unreal.Rotator(0.0, 0.0, float(yaw))
     n = 0
@@ -1160,7 +1184,7 @@ def place_meshes(entries, meshes, frame, folder, material, tag=None, collision=T
             try_set(c, "cast_shadow", False)
         if rvt is not None:
             try_set(c, "runtime_virtual_textures", [rvt])
-        if not streamed:
+        if not streamed or (keep is not None and keep(e)):
             always_loaded(a)
         elif hlod is not None:
             try_set(a, "hlod_layer", hlod)
@@ -1358,8 +1382,10 @@ def build():
         must_compile(m_)
 
     partitioned = new_level()
+    keep = near_yard(feats)
     place_meshes(man["tiles"], tiles, frame, "Terrain", ground, tag=TERRAIN_TAG, collision=True,
-                 streamed=partitioned, hlod=hlod, rvt=rvt)
+                 streamed=partitioned, hlod=hlod, rvt=rvt, keep=keep)
+    log("tiles always loaded round the yard: %d (within %.0f m)" % (sum(1 for e in man["tiles"] if keep(e)), NEAR_YARD_M))
     ring = [e for e in man["far"] if not e["name"].startswith("Far_Field")]
     field = [e for e in man["far"] if e["name"].startswith("Far_Field")]
     place_meshes(ring, far, frame, "Far", farm, collision=False, streamed=False)
