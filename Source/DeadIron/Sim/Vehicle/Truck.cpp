@@ -632,6 +632,20 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double OnRim = 1 - TY.FlatGripLoss * Clamp((TY.Rim - w.Pressure) / TY.Rim, 0, 1);
 		const double Hard = (Ground.Surface(c.Point.x, c.Point.z) == SurfaceHard ? TY.HardGrip * DeadIronBench::Tyres::HardGrip(Tread) : 1.0);
 		c.Mu = Off ? RG.DrumGrip : std::fmax(0.05, TY.Mu * Hard - (M.MuLoss * TY.SoftLoss * DeadIronBench::Tyres::SoftLossMul(Tread) * c.Soft) / Spread) * OnRim;
+		// (Snow, Docs/Weather.md "Snow": less grip, worse packed or on ice, set by the difficulty; a mud
+		// tread or tracks lose less. Deep snow drags like soft ground. None where no snow lies: Dead Iron's own.)
+		{
+			SnowPatch Sn;
+			if (Ground.SnowAt(c.Point.x, c.Point.z, Sn))
+			{
+				const double Packed = Dig ? Clamp(std::fmax(Dig->Worked(c.Point.x, c.Point.z), w.Dug / 0.04), 0, 1) : 0.0;
+				const double Help = Tracked ? 0.5 : Clamp(0.6 + 0.4 * TY.SoftLoss, 0.4, 1.2);
+				c.Mu = std::fmax(0.05, c.Mu * SnowMu(Sn, Packed, Help));
+				const double Drag = SnowSoft(Sn, Packed);
+				c.Soft += (1 - c.Soft) * Drag;
+				w.Soft += (1 - w.Soft) * Drag;
+			}
+		}
 		c.SlipPeak = Lerp(TY.SlipPeak, M.SlipPeakSoft, c.Soft);
 		c.AnglePeak = Lerp(TY.AnglePeak, M.AnglePeakSoft, c.Soft);
 		// A hole spun out of grass: how far she is down in it, below the rut ahead and below what the

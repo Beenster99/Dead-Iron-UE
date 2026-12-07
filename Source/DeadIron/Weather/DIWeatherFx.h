@@ -11,6 +11,9 @@
 //    camera, from line traces straight down (a few hundred a frame, off the game thread), sent to the
 //    material as a texture: rain stops at the roof's edge, stays out of the shed, the cabs and from under
 //    the trucks, and you can stand in the shed and watch it fall outside the door.
+//  - The lying snow (M_DISnowCover, Tools/weather/snow_cover.hlsl): a post-process over the lit scene,
+//    whitening what faces the sky by MPC_Weather's depths, drifted, kept out from under cover by the same
+//    cover picture, packed and grey in the wheels' tracks (the ground's rut picture), slush in a thaw.
 //  - Splashes where drops land (on the ground, roofs, bonnets), drips and runs of water off roof edges,
 //    gutters, truck sills and mirrors, and spray lifting off in heavy rain: short-lived droplets on an
 //    instanced mesh wearing /Game/Weather/M_DIRainSprite.
@@ -28,6 +31,8 @@ class UInstancedStaticMeshComponent;
 class UProceduralMeshComponent;
 class UMaterialInstanceDynamic;
 class UTexture2D;
+class UPostProcessComponent;
+class UMaterialParameterCollection;
 
 UCLASS(NotPlaceable, Transient)
 class ADIWeatherFx : public AActor
@@ -115,6 +120,13 @@ private:
 	bool bHaveEye = false;
 	float Open = 1.0f, OpenTarget = 1.0f;
 	double ShelterCheckIn = 0.0;
+
+	// --- The lying snow's look (M_DISnowCover, a post-process over everything, on while snow lies) ---
+	UPROPERTY(Transient) TObjectPtr<UPostProcessComponent> SnowPost = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> SnowMid = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UMaterialParameterCollection> GroundMpc = nullptr;
+	bool bSnowShown = false;
+	void TickSnowCover(const class ADIWeather* Weather);
 
 	void Make();
 	bool bMade = false;

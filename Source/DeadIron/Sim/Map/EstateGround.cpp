@@ -224,6 +224,18 @@ double FEstateGround::Softness(double X, double Z) const
 	return WetSoftness(S0, IsForest(X, Z) ? Wet.Forest : Wet.Open, Surface(X, Z));
 }
 
+bool FEstateGround::SnowAt(double X, double Z, SnowPatch& Out) const
+{
+	if (!Snow.Any() || DeckAt(X, Z)) return false;
+	const double H = Height(X, Z);
+	if (H <= NoGround + 1.0) return false;
+	Out.Depth = Snow.At(H) * DriftAt(X, Z) * (IsForest(X, Z) ? 0.6 : 1.0);
+	Out.Slush = Snow.Slush;
+	Out.Ice = Snow.Ice;
+	Out.Severity = Snow.Severity;
+	return Out.Depth > 0.002 || Out.Ice > 0.01;
+}
+
 void FEstateGround::AddObstacle(const Obstacle& O)
 {
 	const long long SX = (long long)std::floor(O.X / Square), SZ = (long long)std::floor(O.Z / Square);

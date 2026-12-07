@@ -86,6 +86,11 @@ struct FWeatherState
 	std::vector<FSpell> Spells;    // from now on (the first is the one now)
 	double Open = 0.35, Forest = 0.35;   // wetness, 0 bone dry .. 1 waterlogged
 	double Flood = 0.0;            // 0 as designed .. 1 full spate
+	// (Dead Iron UE, Sim/Weather/Snow.h: never read by Dead Iron's own rules) the lying snow at 0, 120, 240,
+	// 360 and 480 m above OD (m), thawing to slush and refrozen to ice (0..1), and a held chill (C, a
+	// preset's or a test's cold, added to the air).
+	double Snow[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
+	double Slush = 0.0, Ice = 0.0, Chill = 0.0;
 };
 
 // The weather as it lies over everything now (weather.ts weatherNow).

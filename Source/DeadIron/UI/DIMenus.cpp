@@ -14,6 +14,7 @@
 #include "Net/DINetVersion.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
+#include "Weather/Snow.h"
 
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -1098,6 +1099,25 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Slide(InGame() ? TEXT("Time of day") : TEXT("Start time"), Utf8(ClockText(Hour)), TEXT("Drag for any hour; Left / Right, half an hour a step"), (float)(Hour / 24.0),
 				[SetWhen, Year, Month, Day, Hour](int32 D) { SetWhen(Year, Month, Day, FMath::Fmod(FMath::RoundToDouble(Hour * 2.0) / 2.0 + 0.5 * D + 24.0, 24.0)); },
 				[SetWhen, Year, Month, Day](float F) { SetWhen(Year, Month, Day, FMath::Clamp(FMath::RoundToDouble(F * 96.0), 0.0, 95.0) / 4.0); });
+			if (bClient) Disable(HostOnly);
+		}
+		{
+			// [snow] The season: a start date for each (the date row above, set for you), or your own.
+			const std::vector<DeadIronSim::FSeason>& Ss = DeadIronSim::Seasons();
+			int32 At = INDEX_NONE;
+			for (int32 I = 0; I < (int32)Ss.size(); ++I)
+			{
+				const int32 Sm = Ss[I].Month > 0 ? Ss[I].Month : 9, Sd = Ss[I].Month > 0 ? Ss[I].Day : 7;
+				if (Sm == Month && Sd == Day) At = I;
+			}
+			Setting(TEXT("Season"), At == INDEX_NONE ? FString(TEXT("Your own date")) : FString(UTF8_TO_TCHAR(Ss[At].Label)),
+				TEXT("Start in autumn (Dead Iron's own), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
+				[this, SetWhen, Year, Hour, At](int32 D) {
+					const std::vector<DeadIronSim::FSeason>& S2 = DeadIronSim::Seasons();
+					const DeadIronSim::FSeason& Pick = S2[Wrap((At == INDEX_NONE ? 0 : At) + D, (int32)S2.size())];
+					SetWhen(Year, Pick.Month > 0 ? Pick.Month : 9, Pick.Month > 0 ? Pick.Day : 7, Hour);
+					Changed();
+				});
 			if (bClient) Disable(HostOnly);
 		}
 		Toggle(TEXT("Day/night cycle"), S.bDayNight, TEXT("The clock runs, the sun crosses the sky and night falls. Off: the sun stays where it is"),

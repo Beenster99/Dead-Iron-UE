@@ -5,6 +5,7 @@
 #include "DeadIron.h"
 #include "Weather/DISky.h"
 #include "Weather/DIWeatherFx.h"
+#include "Weather/Snow.h"
 #include "Weather/Torque/SkyModel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -181,6 +182,10 @@ void ADIWeather::ReadCommandLine()
 	EWeatherKind Kind = EWeatherKind::Dry;
 	bool bStorm = false;
 	if (FParse::Value(Cmd, TEXT("DIWeather="), Text) && KindFromText(Text, Kind, bStorm)) SetWeatherNow(Kind, 6.0, bStorm);
+	// [snow] -DICold=<C>: that much colder (a test's snow); -DISnow=<cm>: snow lying from the start.
+	double Cold = 0.0, SnowCm = 0.0;
+	if (FParse::Value(Cmd, TEXT("DICold="), Cold)) SetChill(-FMath::Abs(Cold));
+	if (FParse::Value(Cmd, TEXT("DISnow="), SnowCm)) LaySnow(SnowCm / 100.0);
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: seed %d, %s, clock %.2f, time x%.2f"), Seed,
 		UTF8_TO_TCHAR(DifficultyKey(W.Difficulty)), ClockHour(), TimeScale);
 }
@@ -257,6 +262,7 @@ void ADIWeather::SetClockHour(double Hour)
 	{
 		const double Step = FMath::Min(Ahead, 1.0 / 60.0);
 		StepWeather(W, Step);
+		StepSnow(W, EstateCalendar(), Step);
 		Ahead -= Step;
 	}
 	ToRep();
@@ -305,6 +311,26 @@ void ADIWeather::RestoreState(const FWeatherState& State, float Scale)
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: restored from a saved game, clock %.2f, time x%.2f, %s"), ClockHour(), TimeScale, *ForecastText());
 }
 
+void ADIWeather::SetChill(double Degrees)
+{
+	if (!HasAuthority()) return;
+	W.Chill = FMath::Clamp(Degrees, -30.0, 30.0);
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+}
+
+void ADIWeather::LaySnow(double Metres)
+{
+	if (!HasAuthority()) return;
+	for (double& D : W.Snow) D = FMath::Clamp(Metres, 0.0, SnowConfig().MostDepth);
+	GroundAtHours = -1.0;
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: %.0f cm of snow laid"), Metres * 100.0);
+}
+
 void ADIWeather::SetDifficulty(EWeatherDifficulty D)
 {
 	if (!HasAuthority()) return;
@@ -339,6 +365,10 @@ void ADIWeather::ToRep()
 	Rep.Forest = W.Forest;
 	Rep.Flood = W.Flood;
 	Rep.TimeScale = TimeScale;
+	for (int32 I = 0; I < 5; ++I) Rep.Snow[I] = (float)W.Snow[I];
+	Rep.Snow[5] = (float)W.Slush;
+	Rep.Snow[6] = (float)W.Ice;
+	Rep.Snow[7] = (float)W.Chill;
 }
 
 void ADIWeather::FromRep()
@@ -353,6 +383,10 @@ void ADIWeather::FromRep()
 	W.Forest = Rep.Forest;
 	W.Flood = Rep.Flood;
 	TimeScale = Rep.TimeScale;
+	for (int32 I = 0; I < 5; ++I) W.Snow[I] = Rep.Snow[I];
+	W.Slush = Rep.Snow[5];
+	W.Ice = Rep.Snow[6];
+	W.Chill = Rep.Snow[7];
 	bHaveState = !W.Spells.empty();
 }
 
@@ -372,7 +406,13 @@ void ADIWeather::Tick(float DeltaSeconds)
 	{
 		// The clock and the weather on by game hours (every machine steps; the host's is sent).
 		const double Dh = Dt * FEstateClock::Rate(EstateCalendar()) * TimeScale;
-		if (Dh > 0.0) StepWeather(W, Dh);
+		if (Dh > 0.0)
+		{
+			StepWeather(W, Dh);
+			StepSnow(W, EstateCalendar(), Dh);
+			// (The snow fallen in the last few hours here, for the tracks filling in.)
+			Fresh = Fresh * FMath::Exp(-Dh / 3.0) + FMath::Max(0.0, Sky.Snow) * 0.01 * Dh;
+		}
 	}
 	if (HasAuthority() && (SendIn -= Dt) <= 0.0)
 	{
@@ -436,12 +476,14 @@ void ADIWeather::ApplySky()
 {
 	const FEstateCalendar& C = EstateCalendar();
 	Sky = SkyWeather(W, GetClock(), C);
-	if (!SkyActor) return;
 	// The viewer: this machine's camera, metres above Ordnance Datum (UE Z 0).
 	double ViewAsl = 2.0;
 	if (const UWorld* World = GetWorld())
 		if (const APlayerController* PC = World->GetFirstPlayerController(); PC && PC->PlayerCameraManager)
 			ViewAsl = PC->PlayerCameraManager->GetCameraLocation().Z / 100.0;
+	// [snow] The air at the viewer's height, what falls there as snow and what lies (Sim/Weather/Snow.h).
+	ColdSky(Sky, W, C, ViewAsl - 1.7);
+	if (!SkyActor) return;
 	const float Open = FxActor ? FxActor->OpenToSky() : 1.0f;
 	SkyActor->SetGroundMist(FxActor ? FxActor->Mist() : 0.0f, (ViewAsl - 1.7) * 100.0);
 	SkyActor->Apply(Sky, SunE, TorqueWeather::HazeAt(Sky, ViewAsl), ViewAsl - 1.7, Open, ViewAsl);
@@ -470,7 +512,19 @@ void ADIWeather::ApplyMpc()
 	Set(TEXT("Night"), 1.0f - DayLight);
 	Set(TEXT("DayLight"), DayLight);
 	Set(TEXT("Fog"), (float)N.Fog);
-	Set(TEXT("Snow"), 0.0f);
+	// [snow] Lying snow's cover at the viewer (0..1, the trees' and the old materials'), and for the lying
+	// snow's look (Tools/weather/snow_cover.hlsl): the depth at each height, slush, ice, fresh fall, falling now.
+	Set(TEXT("Snow"), (float)TorqueWeather::SnowCover(Sky));
+	Set(TEXT("SnowB0"), (float)W.Snow[0]);
+	Set(TEXT("SnowB1"), (float)W.Snow[1]);
+	Set(TEXT("SnowB2"), (float)W.Snow[2]);
+	Set(TEXT("SnowB3"), (float)W.Snow[3]);
+	Set(TEXT("SnowB4"), (float)W.Snow[4]);
+	Set(TEXT("Slush"), (float)W.Slush);
+	Set(TEXT("Ice"), (float)W.Ice);
+	Set(TEXT("SnowFresh"), (float)Fresh);
+	Set(TEXT("SnowFall"), (float)FMath::Clamp(Sky.Snow / 3.0, 0.0, 1.0));
+	Set(TEXT("Air"), (float)Sky.Air);
 	const FLeafSeason Leaves = LeafSeason(GetClock().DayOfYear(EstateCalendar()));
 	Set(TEXT("LeafFresh"), (float)Leaves.Fresh);
 	Set(TEXT("LeafTurn"), (float)Leaves.Turn);
@@ -496,6 +550,7 @@ void ADIWeather::DriveGround()
 			Wet.Open = W.Open;
 			Wet.Forest = W.Forest;
 			Ground->SetWetness(Wet);
+			Ground->SetSnow(GroundSnowOf(W));
 		}
 #endif
 }

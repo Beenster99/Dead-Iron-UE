@@ -432,6 +432,7 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 	{
 		const FWeatherPreset& P = WeatherPresets()[WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))];
 		Wx->SetDifficulty(P.Difficulty);
+		Wx->SetChill(P.Chill);
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
 		else
 		{
