@@ -1,0 +1,662 @@
+{
+ "source": "reference/v3 workbook v1.2 (Tools/v3/import_workbook.py)",
+ "parts": [
+  {
+   "id": "P001",
+   "repair": "R001",
+   "component": "C001",
+   "name": "Recharge",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P002",
+   "repair": "R002",
+   "component": "C001",
+   "name": "Replace battery",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P003",
+   "repair": "R003",
+   "component": "C002",
+   "name": "Clean connections",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P004",
+   "repair": "R004",
+   "component": "C003",
+   "name": "Replace starter",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P005",
+   "repair": "R005",
+   "component": "C004",
+   "name": "Repair wiring",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P006",
+   "repair": "R006",
+   "component": "C005",
+   "name": "Replace switch",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P007",
+   "repair": "R007",
+   "component": "C006",
+   "name": "Replace alternator",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P008",
+   "repair": "R008",
+   "component": "C007",
+   "name": "Drain and refill",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P009",
+   "repair": "R009",
+   "component": "C007",
+   "name": "Refuel",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P010",
+   "repair": "R010",
+   "component": "C008",
+   "name": "Replace line",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P011",
+   "repair": "R011",
+   "component": "C008",
+   "name": "Replace line",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P012",
+   "repair": "R012",
+   "component": "C009",
+   "name": "Reseat fitting",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P013",
+   "repair": "R013",
+   "component": "C010",
+   "name": "Replace gasket",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P014",
+   "repair": "R014",
+   "component": "C011",
+   "name": "Replace housing",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P015",
+   "repair": "R015",
+   "component": "C012",
+   "name": "Replace element",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P016",
+   "repair": "R016",
+   "component": "C013",
+   "name": "Replace element",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P017",
+   "repair": "R017",
+   "component": "C014",
+   "name": "Replace pump",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P018",
+   "repair": "R018",
+   "component": "C014",
+   "name": "Adjust timing",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P019",
+   "repair": "R019",
+   "component": "C015",
+   "name": "Replace injector",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P020",
+   "repair": "R020",
+   "component": "C016",
+   "name": "Service governor",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P021",
+   "repair": "R021",
+   "component": "C017",
+   "name": "Replace heater filter",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P022",
+   "repair": "R022",
+   "component": "C018",
+   "name": "Replace heater nozzle",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P023",
+   "repair": "R023",
+   "component": "C019",
+   "name": "Service air cleaner",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P024",
+   "repair": "R024",
+   "component": "C020",
+   "name": "Replace hose",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P025",
+   "repair": "R025",
+   "component": "C021",
+   "name": "Replace turbo",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P026",
+   "repair": "R026",
+   "component": "C022",
+   "name": "Replace gasket",
+   "inventory": "Existing stock or service item",
+   "cost": 25.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P027",
+   "repair": "R027",
+   "component": "C023",
+   "name": "Replace belt",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P028",
+   "repair": "R028",
+   "component": "C023",
+   "name": "Adjust belt",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P029",
+   "repair": "R029",
+   "component": "C024",
+   "name": "Replace pump",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P030",
+   "repair": "R030",
+   "component": "C025",
+   "name": "Replace hose or seal joint",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P031",
+   "repair": "R031",
+   "component": "C025",
+   "name": "Replace hose",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P032",
+   "repair": "R032",
+   "component": "C026",
+   "name": "Replace plug",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P033",
+   "repair": "R033",
+   "component": "C027",
+   "name": "Replace thermostat",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P034",
+   "repair": "R034",
+   "component": "C028",
+   "name": "Replace block or donor engine",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P035",
+   "repair": "R035",
+   "component": "C029",
+   "name": "Replace head",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P036",
+   "repair": "R036",
+   "component": "C030",
+   "name": "Clean radiator",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P037",
+   "repair": "R037",
+   "component": "C031",
+   "name": "Replace gasket",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P038",
+   "repair": "R038",
+   "component": "C032",
+   "name": "Reseal plug and replenish oil",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P039",
+   "repair": "R039",
+   "component": "C033",
+   "name": "Service regulator",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P040",
+   "repair": "R040",
+   "component": "C034",
+   "name": "Clean pickup screen",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P041",
+   "repair": "R041",
+   "component": "C035",
+   "name": "Replace oil pump",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P042",
+   "repair": "R042",
+   "component": "C036",
+   "name": "Rebuild piston assembly",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P043",
+   "repair": "R043",
+   "component": "C037",
+   "name": "Service valves",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P044",
+   "repair": "R044",
+   "component": "C038",
+   "name": "Rebuild bottom end",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P045",
+   "repair": "R045",
+   "component": "C039",
+   "name": "Replace gasket",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P046",
+   "repair": "R046",
+   "component": "C040",
+   "name": "Repair linkage",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P047",
+   "repair": "R047",
+   "component": "C040",
+   "name": "Adjust linkage",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P048",
+   "repair": "R048",
+   "component": "C041",
+   "name": "Replace plate",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P049",
+   "repair": "R049",
+   "component": "C042",
+   "name": "Service lubricant",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P050",
+   "repair": "R050",
+   "component": "C043",
+   "name": "Clear breather",
+   "inventory": "Existing stock or service item",
+   "cost": 25.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P051",
+   "repair": "R051",
+   "component": "C044",
+   "name": "Rebuild gearbox",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P052",
+   "repair": "R052",
+   "component": "C045",
+   "name": "Repair linkage",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P053",
+   "repair": "R053",
+   "component": "C046",
+   "name": "Repair linkage",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P054",
+   "repair": "R054",
+   "component": "C047",
+   "name": "Service lubricant",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P055",
+   "repair": "R055",
+   "component": "C048",
+   "name": "Rebuild transfer case",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P056",
+   "repair": "R056",
+   "component": "C049",
+   "name": "Repair engagement assembly",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P057",
+   "repair": "R057",
+   "component": "C050",
+   "name": "Replace shaft",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P058",
+   "repair": "R058",
+   "component": "C051",
+   "name": "Replace joint",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P059",
+   "repair": "R059",
+   "component": "C052",
+   "name": "Rebuild differential",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P060",
+   "repair": "R060",
+   "component": "C053",
+   "name": "Replace seal",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P061",
+   "repair": "R061",
+   "component": "C054",
+   "name": "Replace tyre",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P062",
+   "repair": "R062",
+   "component": "C054",
+   "name": "Replace tyre",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P063",
+   "repair": "R063",
+   "component": "C055",
+   "name": "Replace bearing",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P064",
+   "repair": "R064",
+   "component": "C056",
+   "name": "Replace spring",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P065",
+   "repair": "R065",
+   "component": "C057",
+   "name": "Replace damper",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P066",
+   "repair": "R066",
+   "component": "C058",
+   "name": "Replace joint",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P067",
+   "repair": "R067",
+   "component": "C059",
+   "name": "Service steering gear",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P068",
+   "repair": "R068",
+   "component": "C060",
+   "name": "Replace compressor",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P069",
+   "repair": "R069",
+   "component": "C061",
+   "name": "Replace line",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P070",
+   "repair": "R070",
+   "component": "C062",
+   "name": "Replace line",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P071",
+   "repair": "R071",
+   "component": "C063",
+   "name": "Service brake assembly",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P072",
+   "repair": "R072",
+   "component": "C064",
+   "name": "Replace shoes",
+   "inventory": "Existing stock or service item",
+   "cost": 280.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  },
+  {
+   "id": "P073",
+   "repair": "R073",
+   "component": "C065",
+   "name": "Service linkage",
+   "inventory": "Existing stock or service item",
+   "cost": 85.0,
+   "caveat": "Check variant/asset before use; no asserted real interchange"
+  }
+ ]
+}
