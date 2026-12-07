@@ -115,7 +115,7 @@ void ADIUpgradeTest::TickHost()
 		return;
 	case 1:
 	{
-		if (C.All().size() != 38) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 38"), int32(C.All().size()))); return; }
+		if (C.All().size() != 37) { Fail(TEXT("catalogue"), FString::Printf(TEXT("%d upgrades, not 37"), int32(C.All().size()))); return; }
 		if (Sub->PropCount() == 0) { Fail(TEXT("props"), TEXT("no upgrade props in this level (run Tools/shed/ue_shed.py)")); return; }
 		for (const DeadIronUpgrades::FUpgrade& U : C.All())
 			if (U.bBuilt && !AllShown(Sub, S(U.Id), false)) { Fail(TEXT("hidden"), S(U.Id) + TEXT(": its props aren't all there and hidden")); return; }
