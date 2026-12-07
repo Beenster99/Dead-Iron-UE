@@ -264,7 +264,9 @@ const FDIWorkDraw* FDIWorkMaps::Draw(FName Part)
 				E.D.PaintColor = DIWorkMapsDetail::Lin(K.Colour);
 				E.D.PaintRough = float(K.Roughness);
 				E.D.PaintMetal = float(K.Metallic);
+				E.D.PaintFlake = Wet.Finish == "metallic" ? 1.f : 0.f;
 			}
+			E.D.bPaint = E.Map.PaintColour >= 0;
 		}
 	}
 	return E.bAny && E.D.Tex ? &E.D : nullptr;

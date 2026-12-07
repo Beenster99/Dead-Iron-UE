@@ -206,7 +206,7 @@ public:
 	ADITruck();
 
 	// Which kind she is: Data/Sim/Vehicles/<Kind>.json (ranger, surveyor, carrier, drover, scout, wayfarer, colossus).
-	UPROPERTY(EditAnywhere, Replicated, Category = "Truck")
+	UPROPERTY(EditAnywhere, ReplicatedUsing = OnRep_Kind, Category = "Truck")
 	FName Kind = TEXT("ranger");
 	// Which model she wears (the vehicle rebuild, Docs/VehicleRebuild.md): None, today's export under
 	// /Game/Vehicles/<Title>/; "rebuild", the Blender rebuild under /Game/VehiclesRebuild/<Title>/ (same part
@@ -530,6 +530,14 @@ private:
 	FDITruckSnap Snap;
 	UFUNCTION()
 	void OnRep_Snap();
+	// Client: her kind (and look) as the host sent them. She isn't built until they've come: built before,
+	// she drew as the default kind, a Ranger (a friend saw the box trailer as a truck, 3 Dec playtest).
+	UFUNCTION()
+	void OnRep_Kind();
+	bool bKindArrived = false;
+	float KindWait = 0.f;
+	// Whether this machine may build her now (the host always; a client once her kind is here).
+	bool KindKnown(float DeltaSeconds);
 	TArray<FDITruckSnap> Buffer;
 	double RenderTick = -1;
 	double LastFrameTime = 0;

@@ -11,6 +11,9 @@
 //   MW   masks_wear (chip, scratch, streak, blister)    MA   masks_age (chalk, craze, pits, lace)
 //   Wear the part's own bake on UV1 (edge, cavity, low, dent)
 //   Cond 0 New .. 1 Wreck   Paint, Primer   colours (linear)
+//   Fin  the part's own finish once the workshop has painted it all over (roughness, metallic, flake 0..1,
+//        on 0/1: off, the library's paint as it came); WFin the same for the paint the workshop has laid on
+//        this spot, WPaint that paint's colour (Sim/Workshop/Finish.cpp LookOf: matte, gloss, metal flake..)
 //   Work the workshop's own work on this spot (blasted, primed, painted; 0..1 each)
 //   UV   UV0 (for the coat edges' relief)    Relief  how strongly the coat edges stand out (0..1)
 //   Mode 0: (base colour, roughness)   1: (normal, tangent space; metallic)   2: (opacity mask, ao, height mm, 0)
@@ -18,13 +21,21 @@ struct FDISurface
 {
     float SS(float a, float b, float x) { return smoothstep(a, b, x); }
     float H(float4 armh, float lo, float hi) { return lo + armh.w * (hi - lo); }
+    // Metal flake: tiny flakes in the coat, about a third of a millimetre each, some catching the light.
+    // (Game only: the previews draw the library's own paint, so compose.py has no twin of this.)
+    float Flake(float2 uv, float amt)
+    {
+        float s = frac(sin(dot(floor(uv * 3000.0), float2(12.9898, 78.233))) * 43758.5453);
+        return 1.0 + (s - 0.5) * 0.5 * amt + step(0.9, s) * 0.6 * amt;
+    }
 
     float4 Run(float3 SBc, float4 SBa, float3 SBn, float3 SPc, float4 SPa, float3 SPn,
                float3 RLc, float4 RLa, float3 RLn, float3 RHc, float4 RHa, float3 RHn,
                float3 PRc, float4 PRa, float3 PRn, float3 PGc, float4 PGa, float3 PGn,
                float3 POc, float4 POa, float3 PON, float3 GRc, float4 GRa, float3 GRn,
                float3 MDc, float4 MDa, float3 MDn, float4 Hs0, float4 Hs1, float4 Hs2, float4 Hs3, float2 Hs4,
-               float4 MW, float4 MA, float4 Wear, float Cond, float3 Paint, float3 Primer, float4 Work,
+               float4 MW, float4 MA, float4 Wear, float Cond, float3 Paint, float3 Primer,
+               float4 Fin, float4 WFin, float3 WPaint, float4 Work,
                float2 UV, float Relief, int Mode)
     {
         float c = Cond;
@@ -87,6 +98,10 @@ struct FDISurface
         float ph = lerp(pg_h, po_h, oldness) - 0.01 * craze * oldness;
         pc = lerp(pc, RLc * 0.8, under * 0.55);
         col = lerp(col, pc, keep); rough = lerp(rough, clamp(pcr, 0.05, 0.95), keep); metal = lerp(metal, 0.0, keep);
+        // A part the workshop has painted all over wears its finish (matte, gloss, metal flake), not the
+        // library's enamel.
+        float kf = keep * Fin.w;
+        col = lerp(col, col * Flake(UV, Fin.z), kf); rough = lerp(rough, Fin.x, kf); metal = lerp(metal, Fin.y, kf);
         h = h + keep * (ph + PAINT_MM + under * 0.04 + bl * (0.35 + 0.2 * blis));
         n = lerp(n, lerp(PGn, PON, oldness), keep);
         col = lerp(col, RHc, burst * 0.85); rough = lerp(rough, RHa.y, burst);
@@ -106,7 +121,10 @@ struct FDISurface
         float P = Work.y, Q = Work.z;
         wc = lerp(wc, Primer * PRc, P); wr = lerp(wr, PRa.y, P); wm = lerp(wm, 0.0, P);
         wh = lerp(wh, wh * 0.7 + pr_h + PRIMER_MM, P); wn = lerp(wn, PRn, P * 0.8);
-        wc = lerp(wc, Paint * PGc, Q); wr = lerp(wr, PGa.y, Q);
+        // (The paint laid here in its own colour and finish; paint over bare steel is no longer metal.)
+        float3 wp = lerp(Paint, WPaint, WFin.w) * PGc;
+        wp = lerp(wp, wp * Flake(UV, WFin.z), WFin.w);
+        wc = lerp(wc, wp, Q); wr = lerp(wr, lerp(PGa.y, WFin.x, WFin.w), Q); wm = lerp(wm, WFin.y * WFin.w, Q);
         wh = lerp(wh, wh * 0.85 + pg_h + PAINT_MM, Q); wn = lerp(wn, PGn, Q * 0.8);
         float B = saturate(max(Work.x, max(P, Q)));
         g = g * (1.0 - B);
@@ -140,4 +158,4 @@ struct FDISurface
 FDISurface S;
 return S.Run(SBc, SBa, SBn, SPc, SPa, SPn, RLc, RLa, RLn, RHc, RHa, RHn, PRc, PRa, PRn, PGc, PGa, PGn,
              POc, POa, PON, GRc, GRa, GRn, MDc, MDa, MDn, Hs0, Hs1, Hs2, Hs3, Hs4, MW, MA, Wear, Cond,
-             Paint, Primer, Work, UV, Relief, Mode);
+             Paint, Primer, Fin, WFin, WPaint, Work, UV, Relief, Mode);

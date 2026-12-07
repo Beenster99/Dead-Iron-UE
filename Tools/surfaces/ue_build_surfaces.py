@@ -260,6 +260,10 @@ def surface_material(lib, tex):
                ("Cond", g.num("Cond", -2800, 3460, 0.0)),
                ("Paint", g.rgb(g.vec("PaintColor", -2800, 3560, SCOUT_GREEN + (1.0,)), -2500, 3560)),
                ("Primer", g.rgb(g.vec("PrimerColor", -2800, 3680, PRIMER_GREY + (1.0,)), -2500, 3680)),
+               # (The workshop's finishes are off here: the library's own paint, as the previews draw it.)
+               ("Fin", g.const4(-2500, 3740, (0.3, 0.0, 0.0, 0.0))),
+               ("WFin", g.const4(-2500, 3770, (0.3, 0.0, 0.0, 0.0))),
+               ("WPaint", g.rgb(g.const4(-2800, 3790, SCOUT_GREEN + (1.0,)), -2500, 3790)),
                ("Work", g.sample("WorkMap", tex["none"], uv1, "data", -2800, 3800)),
                ("UV", uv0), ("Relief", g.num("Relief", -2800, 3960, 1.0))]
     with open(os.path.join(HERE, "age.hlsl"), encoding="utf-8") as f:

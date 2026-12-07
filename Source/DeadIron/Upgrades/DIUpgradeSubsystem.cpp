@@ -1,4 +1,7 @@
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Components/WidgetComponent.h"
+#include "Director/DIDirectorSubsystem.h"
+#include "Widgets/Images/SImage.h"
 
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -294,6 +297,7 @@ void UDIUpgradeSubsystem::Apply()
 			A->SetActorEnableCollision(bShow || (Root && Root->IsSimulatingPhysics()));
 			if (bShow && U && U->bHasLight) LightUp(KV.Key, A, *U);
 			if (bShow && U && U->Use == "clock") MakeClockHands(A);
+			if (bShow && KV.Key == TEXT("wall_map")) MapsWanted.AddUnique(A);
 		}
 	}
 	// What stands in an upgrade's place until it is bought (the pit's cover plates, the boards over the
@@ -475,6 +479,78 @@ void UDIUpgradeSubsystem::MakeClockHands(AActor* A)
 	H.Minute = Hand(TEXT("ClockMinuteHand"));
 	Clocks.Add(H);
 	HandsTurnedAt = -10.0;
+}
+
+void UDIUpgradeSubsystem::MakeMapFaces()
+{
+	const UDIDirectorSubsystem* D = UDIDirectorSubsystem::Get(this);
+	UTexture2D* Sheet = D ? D->SheetTexture() : nullptr;
+	for (int32 i = MapsWanted.Num() - 1; Sheet && i >= 0; --i)
+	{
+		AActor* A = MapsWanted[i].Get();
+		MapsWanted.RemoveAt(i);
+		if (!A || !A->GetRootComponent() || MapFaces.ContainsByPredicate([A](const FMapFace& F) { return F.On.Get() == A; })) continue;
+		// The sheet in its frame: square, the frame's width less its two sides (Tools/upgrades/
+		// make_upgrade_models.py wall_map), 13 mm out from the wall, facing the way the frame stands out.
+		FVector Mid, Half;
+		A->GetActorBounds(true, Mid, Half);
+		FVector Out = Mid - A->GetActorLocation();
+		Out.Z = 0.0;
+		Out = Out.Size() > 0.5 ? Out.GetSafeNormal() : A->GetActorForwardVector().GetSafeNormal2D();
+		const FVector Across = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
+		const double Wide = 2.0 * FMath::Abs(Half | Across) - 2.0 * MapFrameCm;
+		const double Tall = 2.0 * Half.Z - 2.0 * MapFrameCm;
+		const double Side = FMath::Min(Wide, Tall);
+		if (Side < 10.0) continue;
+		const FVector At = Mid - Out * ((Mid - A->GetActorLocation()) | Out) + Out * MapSheetOutCm;
+		FMapFace F;
+		F.On = A;
+		F.Brush = MakeShared<FSlateBrush>();
+		F.Brush->SetResourceObject(Sheet);
+		F.Brush->ImageSize = FVector2D(MapPixels, MapPixels);
+		UWidgetComponent* W = NewObject<UWidgetComponent>(A, TEXT("WallMapFace"));
+		W->SetWidgetSpace(EWidgetSpace::World);
+		W->SetDrawSize(FVector2D(MapPixels, MapPixels));
+		W->SetPivot(FVector2D(0.5, 0.5));
+		W->SetManuallyRedraw(true);
+		W->SetTwoSided(false);
+		W->SetBlendMode(EWidgetBlendMode::Opaque);
+		W->SetCastShadow(false);
+		W->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		W->SetMobility(EComponentMobility::Movable);
+		W->SetupAttachment(A->GetRootComponent());
+		W->RegisterComponent();
+		A->AddInstanceComponent(W);
+		W->SetSlateWidget(SNew(SImage).Image(F.Brush.Get()));
+		// (A widget faces along its X: out of the wall.)
+		W->SetWorldLocationAndRotation(At, FRotationMatrix::MakeFromXZ(Out, FVector::UpVector).Rotator());
+		W->SetWorldScale3D(FVector(1.0, Side / MapPixels, Side / MapPixels));
+		W->RequestRedraw();
+		F.Face = W;
+		MapFaces.Add(F);
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: the wall map shows the map's printed sheet, %.0f cm square"), Side);
+	}
+	// (A widget glows rather than takes the shed's light: as bright as paper would be lit, by the day and by
+	// the shed's lamps, as the fault-finding board is.)
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	const ADIShedLights* Sw = ADIShedLights::Find(this);
+	const float Want = 0.6f + 8.f * (Wx ? Wx->GetDayLight() : 1.f) + ((!Sw || Sw->IsOn()) ? 4.f : 0.f);
+	for (int32 i = MapFaces.Num() - 1; i >= 0; --i)
+	{
+		FMapFace& F = MapFaces[i];
+		UWidgetComponent* W = F.Face.Get();
+		if (!F.On.IsValid() || !W)
+		{
+			MapFaces.RemoveAt(i);
+			continue;
+		}
+		W->SetVisibility(!F.On->IsHidden());
+		if (FMath::Abs(Want - F.Glow) > 0.05f * FMath::Max(F.Glow, 0.1f))
+		{
+			F.Glow = Want;
+			W->SetTintColorAndOpacity(FLinearColor(Want, Want, Want, 1.f));
+		}
+	}
 }
 
 void UDIUpgradeSubsystem::TurnClockHands()
@@ -722,6 +798,8 @@ void UDIUpgradeSubsystem::Tick(float DeltaTime)
 		HandsTurnedAt = Clock;
 		TurnClockHands();
 	}
+	// The wall map's face, once the map's sheet is printed; lit as the shed is.
+	if (MapsWanted.Num() > 0 || MapFaces.Num() > 0) MakeMapFaces();
 	// A fire's flicker.
 	for (FLit& L : Lights)
 		if (L.bFlicker)
