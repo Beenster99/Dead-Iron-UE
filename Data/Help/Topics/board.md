@@ -3,7 +3,7 @@ id: board
 title: The fault-finding board
 section: Diagnosing faults
 order: 3
-keywords: board, whiteboard, flow chart, flowchart, diagram, manual page, steps, fault-finding, fault finding, job card, card, bay, bay number, suspects, questions, test, chart, clipboard, casebook, why we ask, diagnose, diagnosis
+keywords: board, whiteboard, flow chart, flowchart, diagram, manual page, steps, fault-finding, fault finding, job card, card, bay, bay number, suspects, questions, test, chart, casebook, why we ask, diagnose, diagnosis
 covers: Docs/Diagnosis.md
 ---
 The big whiteboard on the shed's back wall, behind bay 2, walks the team through finding what is wrong with a vehicle. Pick her bay at the top, say what she does, and the board asks one question at a time, drawing the card as a flow chart as you go. Most questions are a test you do on the truck itself; as you answer, the suspects are struck off until one is left. Then it points you to the page in her workshop manual and says what to do.
@@ -51,10 +51,6 @@ You can always answer by hand too, and a test done again only changes the card i
 
 Everyone sees the same card, on the whiteboard and on the panel, and anyone can answer; each answer shows who gave it. The cards and the casebook go with the save.
 
-![board-clipboard] The clipboard on its hook beside the board.
-
-For a truck out on the estate, take the **clipboard** off its hook beside the board (**Left mouse**, like anything you carry). With it in your hands, stand by a truck and press **Left mouse** or **E**: her card opens, the same card the board keeps. Put the clipboard down by its hook and it hangs itself back up.
-
 ## Guided or the whole chart
 
 The board asks one question at a time, best first. **Whole chart** shows every question that could still help, with **why we ask** under each, if you'd rather choose. [[board-charts]] has every chart whole.
@@ -69,7 +65,7 @@ Some faults only show now and then. While one is still suspected the board says 
 
 ## Find what's wrong jobs
 
-Some callers only want to know what's wrong with their truck (**Find what's wrong** on the noticeboard or over the CB). Take the clipboard out to her, work her card until it finds the fault, and the job's done. Nobody asks you to mend her, and it only pays if the fault is really there.
+Some callers only want to know what's wrong with their truck (**Find what's wrong** on the noticeboard or over the CB). Bring her back to a bay in the shed and work her card on the board until it finds the fault, and the job's done. Nobody asks you to mend her, and it only pays if the fault is really there.
 
 ## The casebook
 

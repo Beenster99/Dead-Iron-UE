@@ -3,9 +3,9 @@
  "checks": [
   {
    "id": "drip-where",
-   "ask": "Look under her where the oil drops fall, standing and then with her running. Where do they come from?", "short": "Where do drops fall?",
+   "ask": "Shine the torch on her sump, gearbox and axles, standing and then with her running. Where do the drops come from?", "short": "Where do drops fall?",
    "why": "Oil runs down and drops off the lowest point it reaches. Straight under the sump plug, off the engine and sump's edges, or from the bellhousing behind the engine each point to different leaks.",
-   "tool": "",
+   "tool": "torch",
    "where": "under",
    "order": 205,
    "needs": [
@@ -33,9 +33,9 @@
   },
   {
    "id": "highest-wet",
-   "ask": "Clean her engine with the degreaser (or wipe the wet parts with a rag), run her a minute or two, then look. What is the highest part that is wet with fresh, shiny oil?", "short": "Highest wet place?",
+   "ask": "Run her a minute or two, then wipe her engine with a rag. What is the highest part that is wet with fresh, shiny oil?", "short": "Highest wet place?",
    "why": "Oil only runs down, so the top of the fresh oil is where it comes out. Cleaning first takes away the old grime and runs from before, so only the leak's own oil shows.",
-   "tool": "degreaser",
+   "tool": "rag",
    "where": "engine",
    "order": 210,
    "needs": [

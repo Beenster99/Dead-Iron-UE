@@ -1,0 +1,62 @@
+{
+ "kind": "sixty",
+ "keep": [],
+ "floating": [],
+ "allow": [
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "wheel4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "wheel5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  }
+ ]
+}

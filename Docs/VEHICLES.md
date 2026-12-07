@@ -36,7 +36,7 @@ and bangs, hand tools) come across as WAVs ready for MetaSounds.
 | `scout` | Lochaber Scout, short-wheelbase utility 4x4 | 29 |
 | `wayfarer` | Kintail Wayfarer, four-door wagon | 30 |
 | `colossus` | Strathmore Colossus, ballast tractor | 27 |
-| `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none yet (shell and running gear only) |
+| `sixty` | Cromarty Sixty, drawbar low trailer (towable with her deck since V5: Docs/Haul.md) | none (shell and running gear only); its six twin wheels are drawn (`wheels` group, from the vehicle rebuild: Tools/vehicles/rebuild/sixty_wheels.py) but don't come off |
 | `boxtrailer` | Kilbrannan box trailer, for the cars: made here in Blender, not Dead Iron's (Docs/Trailer.md) | 18 |
 | `thane` | Torridon Thane, tank; road wheels and track plates are one mesh each with their copies' places in `instances` | 11 |
 
@@ -96,6 +96,13 @@ Besides the parts, each kind has:
   clutch). Kept on purpose: the drums' backplates, the crank pulley, steering arms and track rod, swivel
   balls, bellhousing, wheel studs (the nuts screw onto them), a shaft's far-end joint and the fuel pipes
   from lift pump to injection pump (no part of ours for those).
+- Open exhausts (the person, 2 Dec 2026: "engine exhausts need to be hollow"). Dead Iron's cylinders shut
+  each end with a flat disc, so tailpipes and stacks looked solid. `Tools/vehicles/hollow_exhausts.py` (run
+  by the export after the upgrades) takes the disc out at each exhaust's mouth (Dead Iron's
+  `CONFIG.vehicles.<kind>.exhaust`, and the Thane's second pipe) and puts in a lip, a bore going down four
+  radii in `black_metal` and a black floor at its bottom. Its `--check` (CI) fails if a mouth is shut. The
+  Ranger's stack keeps its rain-cap flap lying on top, in `fixtures`. The stack-exhaust upgrade is a square
+  tube open at the top in its own model (`Tools/vehicle_upgrades/upgrades.py` `stack_exhaust`).
 
 Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
 `hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and

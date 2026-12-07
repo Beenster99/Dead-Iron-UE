@@ -1,5 +1,6 @@
 #include "Upgrades/DIUpgradeTest.h"
 
+#include "Charger/DIBatteryCharger.h"
 #include "Components/LightComponent.h"
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
@@ -190,11 +191,14 @@ void ADIUpgradeTest::TickHost()
 			}
 			return N;
 		};
-		if (LitOf(TEXT("better_lamps")) < 4 || LitOf(TEXT("floodlight")) < 2 || LitOf(TEXT("stove")) < 1)
+		if (LitOf(TEXT("better_lamps")) < 8 || LitOf(TEXT("floodlight")) < 2)
 		{
-			Fail(TEXT("lit"), FString::Printf(TEXT("lamps %d, floodlights %d, stove %d lit"), LitOf(TEXT("better_lamps")), LitOf(TEXT("floodlight")), LitOf(TEXT("stove"))));
+			Fail(TEXT("lit"), FString::Printf(TEXT("tubes %d of 8, floodlights %d of 2 lit"), LitOf(TEXT("better_lamps")), LitOf(TEXT("floodlight"))));
 			return;
 		}
+		// The yard floodlights are on their own switch, beside the shed's: off with it, the tubes still on.
+		if (!Sub->YardSwitch()) { Fail(TEXT("yard switch"), TEXT("the floodlights have no switch of their own (a prop tagged DIYardSwitch)")); return; }
+		Sub->HostFlipYardLights();
 		if (ADIShedLights* Sw = ADIShedLights::Find(this)) Sw->HostSet(false);
 		Pass(TEXT("shown and lit"));
 		Next();
@@ -213,6 +217,15 @@ void ADIUpgradeTest::TickHost()
 				for (ULightComponent* Lc : L) On += Lc->IsVisible() ? 1 : 0;
 			}
 			if (On > 0) { Fail(TEXT("switch"), TEXT("the better lamps stayed on with the switch off")); return; }
+			int32 Flood = 0;
+			for (AActor* A : Sub->PropsOf(TEXT("floodlight")))
+			{
+				TArray<ULightComponent*> L;
+				A->GetComponents<ULightComponent>(L);
+				for (ULightComponent* Lc : L) Flood += Lc->IsVisible() ? 1 : 0;
+			}
+			if (Flood > 0 || Sub->YardLightsOn()) { Fail(TEXT("yard switch"), TEXT("the floodlights stayed on with their own switch off")); return; }
+			Sub->HostFlipYardLights();
 			ADIShedLights::Find(this)->HostSet(true);
 			Pass(TEXT("on the switch"));
 		}
@@ -226,17 +239,25 @@ void ADIUpgradeTest::TickHost()
 		// The tool board's bolts and the axle stands' four places.
 		TArray<AActor*> Board = Sub->PropsOf(TEXT("tool_board")), Stands = Sub->PropsOf(TEXT("axle_stands"));
 		if (Board.Num() == 0 || Stands.Num() == 0) { Fail(TEXT("boost"), TEXT("no tool board or axle stands")); return; }
-		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -500, 0));
+		// (At the board, the tool board's x2 at least; by the impact wrench, its x4.)
+		TArray<AActor*> Gun = Sub->PropsOf(TEXT("impact_wrench"));
+		if (Gun.Num() == 0) { Fail(TEXT("boost"), TEXT("no impact wrench")); return; }
+		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -300, 0));
+		const float BGun = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Gun[0]->GetActorLocation() + FVector(-300, 0, 0));
 		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
-		if (B < 3.99f || St < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f (the impact wrench's 4), stands x%.2f"), B, St)); return; }
-		// The shed tools: the panel beating kit's dents, the tyre rack's wheel nuts. (The welder is a machine of its
-		// own now, plates welded over holes: Weld/, Docs/Weld.md.)
+		if (B < 1.99f || BGun < 3.99f || St < 1.99f)
+		{
+			Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f at the tool board (2 or more), x%.2f by the impact wrench (4), stands x%.2f"), B, BGun, St));
+			return;
+		}
+		// The shed tools: the panel beating kit's dents. (The welder is a machine of its own now, plates welded
+		// over holes: Weld/, Docs/Weld.md. The tyre rack went on 2026-12-03: "tyres - do nothing - please remove".)
 		auto By = [&](const TCHAR* Id, const TCHAR* What) {
 			TArray<AActor*> P = Sub->PropsOf(Id);
 			return P.Num() ? UDIUpgradeSubsystem::Boost(this, What, P[0]->GetActorLocation() + FVector(0, -300, 0)) : 0.f;
 		};
-		const float Dent = By(TEXT("panel_kit"), TEXT("dent")), Nut = By(TEXT("tyre_rack"), TEXT("wheelNut"));
-		if (Dent < 1.99f || Nut < 2.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f, wheel nuts x%.2f"), Dent, Nut)); return; }
+		const float Dent = By(TEXT("panel_kit"), TEXT("dent"));
+		if (Dent < 1.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dents x%.2f"), Dent)); return; }
 		// Out of the weather: the fourth wall's shed and the lean-to keep bare steel from flash-rusting.
 		const float Wall = By(TEXT("fourth_wall"), TEXT("dry")), Lean = By(TEXT("lean_to"), TEXT("dry"));
 		if (Wall < 3.99f || Lean < 3.99f) { Fail(TEXT("boost"), FString::Printf(TEXT("dry: the fourth wall x%.2f, the lean-to x%.2f"), Wall, Lean)); return; }
@@ -258,11 +279,9 @@ void ADIUpgradeTest::TickHost()
 		}
 		if (Missing > 0) { if (In > 25.0) Fail(TEXT("to-hand"), TEXT("not laid: ") + Which); return; }
 		if (Sub->Taps().Num() < 8) { Fail(TEXT("to-hand"), FString::Printf(TEXT("only %d spots"), Sub->Taps().Num())); return; }
-		// Take the jerry can away (as a player carrying it off would).
-		for (const UDIUpgradeSubsystem::FTap& T : Sub->Taps())
-			if (T.Kind == FName(TEXT("jerry")))
-				for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
-					if (It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0) It->Destroy();
+		// Every jerry can gone (lost out on a job): only then is another laid. (Carried off, none is: one of each.)
+		for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
+			if (It->Kind() == FName(TEXT("jerry"))) It->Destroy();
 		TakenKind = FName(TEXT("jerry"));
 		Pass(FString::Printf(TEXT("to-hand %d"), Sub->Taps().Num()));
 		Next();
@@ -276,8 +295,9 @@ void ADIUpgradeTest::TickHost()
 					if (It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0)
 					{
 						if (In < 4.0) { Fail(TEXT("laid-again"), TEXT("laid again before 5 s")); return; }
-						Pass(TEXT("laid-again"));
-						Next();
+						if (ChargerPhase == 0) Pass(TEXT("laid-again"));
+						// Then the battery charger: a flat pair clamped, switched on, charging on its display.
+						if (ChargerStep() && !bFailed) Next();
 						return;
 					}
 		if (In > 15.0) Fail(TEXT("laid-again"), TEXT("the jerry can wasn't laid again"));
@@ -286,9 +306,9 @@ void ADIUpgradeTest::TickHost()
 	case 7:
 	{
 		APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
-		TArray<AActor*> Radio = Sub->PropsOf(TEXT("weather_glass")), Stove = Sub->PropsOf(TEXT("stove"));
+		TArray<AActor*> Radio = Sub->PropsOf(TEXT("weather_glass")), Stove = Sub->PropsOf(TEXT("wall_clock"));
 		ADIWeather* Wx = ADIWeather::Get(this);
-		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, wireless, stove or weather")); return; }
+		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, wireless, wall clock or weather")); return; }
 		FString Say;
 		Me->SetActorLocation(Radio[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
 		if (!Sub->HostUse(TEXT("weather_glass"), Me, Say) || Say.IsEmpty()) { Fail(TEXT("forecast"), TEXT("no forecast: ") + Say); return; }
@@ -323,33 +343,28 @@ void ADIUpgradeTest::TickHost()
 			Pass(TEXT("washer: the wash bay's pressure washer is ready to plug in"));
 		}
 		else { Fail(TEXT("washer"), TEXT("no wash-down bay")); return; }
+		// The wall clock: anyone at it puts the estate's clock on an hour, or on a day at the same hour.
 		Say.Reset();
 		Wx->SetClockHour(22.0);
-		const FVector At = Stove[0]->GetActorLocation();
-		int32 K = 0;
-		if (Role == TEXT("host"))
+		Me->SetActorLocation(Stove[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
+		if (!Sub->HostUse(TEXT("wall_clock"), Me, Say) || FMath::Abs(Wx->ClockHour() - 23.0) > 0.05)
 		{
-			// The guest away out in the yard: refused.
-			for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
-				if (*It != Me && It->GetController()) It->SetActorLocation(At + FVector(0, -3000, 100), false, nullptr, ETeleportType::TeleportPhysics);
-			Me->SetActorLocation(At + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
-			if (Sub->HostUse(TEXT("stove"), Me, Say)) { Fail(TEXT("morning"), TEXT("waited for morning with the guest away")); return; }
-			Pass(TEXT("stove refuses with someone away"));
+			Fail(TEXT("clock"), FString::Printf(TEXT("on an hour from 22:00, the clock reads %.2f: %s"), Wx->ClockHour(), *Say));
+			return;
 		}
-		for (TActorIterator<ADICharacter> It(GetWorld()); It; ++It)
-			if (It->GetController()) It->SetActorLocation(At + FVector(150, -120 + 120 * (K++), 60), false, nullptr, ETeleportType::TeleportPhysics);
+		const int32 DayWas = Wx->GetClock().DayOfYear(DeadIronSim::EstateCalendar());
+		if (!Sub->HostUse(TEXT("wall_clock:day"), Me, Say) || Wx->GetClock().DayOfYear(DeadIronSim::EstateCalendar()) == DayWas || FMath::Abs(Wx->ClockHour() - 23.0) > 0.05)
+		{
+			Fail(TEXT("clock"), FString::Printf(TEXT("on a day from day %d at 23:00, it is day %d at %.2f: %s"), DayWas, Wx->GetClock().DayOfYear(DeadIronSim::EstateCalendar()), Wx->ClockHour(), *Say));
+			return;
+		}
+		Pass(TEXT("clock: ") + Say.Left(80));
 		Next();
 		return;
 	}
 	case 8:
 	{
 		if (In < 1.0) return;
-		APawn* Me = GetWorld()->GetFirstPlayerController()->GetPawn();
-		ADIWeather* Wx = ADIWeather::Get(this);
-		FString Say;
-		if (!Sub->HostUse(TEXT("stove"), Me, Say)) { Fail(TEXT("morning"), TEXT("refused: ") + Say); return; }
-		if (FMath::Abs(Wx->ClockHour() - 7.0) > 0.1) { Fail(TEXT("morning"), FString::Printf(TEXT("the clock is %.2f, not 7"), Wx->ClockHour())); return; }
-		Pass(TEXT("morning"));
 		// The save.
 		const FString Text = Sub->SaveText();
 		DeadIronUpgrades::FOwned Back;
@@ -445,6 +460,73 @@ void ADIUpgradeTest::TickHost()
 		return;
 	default:
 		return;
+	}
+}
+
+bool ADIUpgradeTest::ChargerStep()
+{
+	// (The person, 0.11.0: pick up the cable ends, put them on the battery, switch it on, the display shows the charge.)
+	APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+	UDIChargerHands* Hands = Me ? Me->FindComponentByClass<UDIChargerHands>() : nullptr;
+	ADIBatteryCharger* Ch = ADIBatteryCharger::HostEnsure(GetWorld());
+	const auto Bad = [this](const FString& Why) {
+		Fail(TEXT("charger"), Why);
+		return true;
+	};
+	if (!Me || !Hands) return Bad(TEXT("the player has no charger hands"));
+	if (!Ch || !Ch->Prop()) return Bad(TEXT("no battery charger on its prop once the upgrade is owned"));
+	switch (ChargerPhase)
+	{
+	case 0:
+	{
+		// A pair 40% charged on the floor a metre in front of the charger, the player beside it.
+		const FVector Front = Ch->Middle() + (Ch->SwitchAt() - Ch->Middle()).GetSafeNormal2D() * 110.0;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIUpgradeTestCharger), false, Me);
+		const double Floor = GetWorld()->LineTraceSingleByChannel(Hit, Front, Front - FVector(0, 0, 300), ECC_WorldStatic, Q) ? Hit.ImpactPoint.Z : Front.Z - 100.0;
+		ADIKitItem* Pair = ADIKitItem::SpawnKind(GetWorld(), TEXT("batteries"), FTransform(FVector(Front.X, Front.Y, Floor + 20.0)));
+		if (!Pair) return Bad(TEXT("couldn't lay a pair of batteries"));
+		ADIBatteryCharger::HostSetCharge(Pair, 40.f);
+		Pair->HostStandAt(FVector(Front.X, Front.Y, Floor), 0.f);
+		ChargerPair = Pair;
+		Me->SetActorLocation(FVector(Front.X, Front.Y, Me->GetActorLocation().Z) + (Front - Ch->Middle()).GetSafeNormal2D() * 80.0, false, nullptr, ETeleportType::TeleportPhysics);
+		if (Ch->Reading() != TEXT("OFF") && !Ch->IsOn()) return Bad(TEXT("off, its display doesn't read OFF"));
+		Hands->ServerTakeClamps();
+		ChargerPhase = 1;
+		ChargerAt = Age;
+		return false;
+	}
+	case 1:
+		if (Age - ChargerAt < 0.5) return false;
+		if (Ch->Clamps() != EDIChargerClamps::Hand || Ch->ClampHolder() != Me) return Bad(TEXT("the clamps weren't taken in hand (hands not empty?)"));
+		Hands->ServerClampOn(ChargerPair.Get());
+		ChargerPhase = 2;
+		ChargerAt = Age;
+		return false;
+	case 2:
+		if (Age - ChargerAt < 0.5) return false;
+		if (Ch->Clamps() != EDIChargerClamps::Battery || Ch->Charging() != ChargerPair.Get()) return Bad(TEXT("the clamps didn't go on the pair"));
+		if (FMath::Abs(ADIBatteryCharger::ChargeOf(ChargerPair.Get()) - 40.f) > 0.5f) return Bad(TEXT("the pair charged with the charger switched off"));
+		if (!Ch->IsOn()) Hands->ServerSwitch();
+		ChargerPhase = 3;
+		ChargerAt = Age;
+		return false;
+	case 3:
+	{
+		if (Age - ChargerAt < 6.0) return false;
+		const float Now = ADIBatteryCharger::ChargeOf(ChargerPair.Get());
+		if (!Ch->IsOn() || Now < 43.f) return Bad(FString::Printf(TEXT("switched on and clamped for 6 s, the pair is at %.1f%% (from 40)"), Now));
+		if (Ch->Reading() != FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Now)) && Ch->Reading() != FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Now) - 1) && Ch->Reading() != FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Now) + 1))
+			return Bad(FString::Printf(TEXT("its display reads %s with the pair at %.1f%%"), *Ch->Reading(), Now));
+		Hands->ServerPark();
+		Hands->ServerSwitch();
+		if (ChargerPair.IsValid()) ChargerPair->Destroy();
+		Pass(FString::Printf(TEXT("charger (a pair clamped and switched on went from 40%% to %.0f%% in 6 s, shown on its display)"), Now));
+		ChargerPhase = 4;
+		return true;
+	}
+	default:
+		return true;
 	}
 }
 

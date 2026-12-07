@@ -1,0 +1,776 @@
+{
+ "kind": "colossus",
+ "allow": [
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Clearance lamps on the visor, a headlining inside, the work lamps' yokes and guards."
+  },
+  {
+   "part": "cabSideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): The side repeater lamp, the closed front post beside the door hinges, the mirror bracket in box section."
+  },
+  {
+   "part": "cabSideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): The side repeater lamp, the closed front post beside the door hinges, the mirror bracket in box section."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Rubber seals round the glass, the shut-edge weather strip, hinge knuckles, the chromed handle."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Rubber seals round the glass, the shut-edge weather strip, hinge knuckles, the chromed handle."
+  },
+  {
+   "part": "cabBack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): The posts either side of the rear window (Dead Iron left the cab open there), rubber seals, stiffeners."
+  },
+  {
+   "part": "screen",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Wipers parked on the bottom rail, washer jets, rubber seals."
+  },
+  {
+   "part": "lid",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Pressed louvres open to the back, hinge knuckles, side catches."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Pressed beads, the marker lamp, a rubber beading on the outer edge."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Pressed beads, the marker lamp, a rubber beading on the outer edge."
+  },
+  {
+   "part": "innerWingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Turned flanges and stiffening ribs."
+  },
+  {
+   "part": "innerWingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Turned flanges and stiffening ribs."
+  },
+  {
+   "part": "grille",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Heavy flat bars, chrome trim round the opening, the mesh behind."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Fluted lens, chrome bezel, stone guard, the trunnion stand."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Fluted lens, chrome bezel, stone guard, the trunnion stand."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Chamfered capped ends, gussets, raised tread on the top."
+  },
+  {
+   "part": "mirrorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Rectangular head (fleet rule) on tube arms and clamp blocks."
+  },
+  {
+   "part": "mirrorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Rectangular head (fleet rule) on tube arms and clamp blocks."
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Vent flaps propped open under the screen, the ballast box's channel stiffeners, rub rail, corner posts and marker lamps."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Modelled seats for Dead Iron's solid blocks, grip-tread steps, the steering column the wheel hung from, the exhaust stack's clamps."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Round tyre (128 facets, smooth) with staggered chevron lugs for Dead Iron's 36-sided one; split rim, disc, nuts, hub cap."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Round tyre (128 facets, smooth) with staggered chevron lugs for Dead Iron's 36-sided one; split rim, disc, nuts, hub cap."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Round tyre (128 facets, smooth) with staggered chevron lugs for Dead Iron's 36-sided one; split rim, disc, nuts, hub cap."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Round tyre (128 facets, smooth) with staggered chevron lugs for Dead Iron's 36-sided one; split rim, disc, nuts, hub cap."
+  },
+  {
+   "part": "wheel4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Round tyre (128 facets, smooth) with staggered chevron lugs for Dead Iron's 36-sided one; split rim, disc, nuts, hub cap."
+  },
+  {
+   "part": "wheel5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): Round tyre (128 facets, smooth) with staggered chevron lugs for Dead Iron's 36-sided one; split rim, disc, nuts, hub cap."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\". Raised on clamped, bolted feet down to the roof (it stood 18 cm over the roof on nothing), with upright stakes and lashing eyes for straps."
+  },
+  {
+   "part": "upg_winchUprated",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\". A drum with its wire rope wound on, a roller fairlead, end frames and a mounting plate on the bumper's face (it hung 4 mm off it)."
+  },
+  {
+   "part": "upg_winchHeavy",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\". A drum with its wire rope wound on, a roller fairlead, end frames and a mounting plate on the bumper's face (it hung 4 mm off it)."
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\". A drum with its wire rope wound on, the motor, a roller fairlead, end frames and a mounting plate on the bumper's face (it hung 4 mm off it)."
+  },
+  {
+   "part": "upg_twinWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\". Two drums with their wire ropes wound on, roller fairleads, end frames and mounting plates on the bumper's face (it hung 4 mm off it)."
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\". A drum with its wire rope wound on, a roller fairlead, and brackets out to the chassis rails' ends (it hung 5 cm off them)."
+  },
+  {
+   "part": "airFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "brakeHose0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "brakeHose1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "damper0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "damper1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "fan",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "fuelFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "radiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "starter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_brakeServo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_breathers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_dozerBlade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_heavyDrawbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_longBoom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_outriggers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_recoverySpade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_stabiliserLegs",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_trailerAirBrakes",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_turboKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_twinRears",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 17:49): the wheels' round tyres and lugs, lamps, seals, wipers and vent flaps change the truck's silhouette by a few cm\u00b2 at its edges; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "lampL",
+   "tag": "lamp_lens",
+   "why": "Detail (the person, 2 Dec 17:49): a fluted glass lens in the headlamp; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "lampR",
+   "tag": "lamp_lens",
+   "why": "Detail (the person, 2 Dec 17:49): a fluted glass lens in the headlamp; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "doorL",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "doorL",
+   "tag": "black_metal",
+   "why": "Detail (the person, 2 Dec 17:49): black wiper arms, keyholes, vent mesh; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "doorR",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "doorR",
+   "tag": "black_metal",
+   "why": "Detail (the person, 2 Dec 17:49): black wiper arms, keyholes, vent mesh; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "screen",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "screen",
+   "tag": "black_metal",
+   "why": "Detail (the person, 2 Dec 17:49): black wiper arms, keyholes, vent mesh; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "screen",
+   "tag": "raw_steel",
+   "why": "Detail (the person, 2 Dec 17:49): bare steel fittings (washer jets, stays, bolts); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "cabBack",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "roof",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 17:49): amber marker and clearance lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "roof",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "cabSideL",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 17:49): amber marker and clearance lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "cabSideL",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "cabSideL",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "cabSideR",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 17:49): amber marker and clearance lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "cabSideR",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "cabSideR",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "shell",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 17:49): amber marker and clearance lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "shell",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "shell",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "shell",
+   "tag": "black_metal",
+   "why": "Detail (the person, 2 Dec 17:49): black wiper arms, keyholes, vent mesh; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "shell",
+   "tag": "raw_steel",
+   "why": "Detail (the person, 2 Dec 17:49): bare steel fittings (washer jets, stays, bolts); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "grille",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "grille",
+   "tag": "black_metal",
+   "why": "Detail (the person, 2 Dec 17:49): black wiper arms, keyholes, vent mesh; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "wingL",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 17:49): amber marker and clearance lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "wingL",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "wingL",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "wingR",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 17:49): amber marker and clearance lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "wingR",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 17:49): chrome bright work (bezels, handles, trim); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "wingR",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 17:49): rubber seals round the glass and lamps; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "Detail (the person, 2 Dec 17:49): bare steel fittings (washer jets, stays, bolts); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "fixed",
+   "tag": "black_metal",
+   "why": "The exhaust stack ends in an open pipe with a soot-black bore (the person, 2 Dec 2026: \"engine exhausts need to be hollow\"; #477 gave the old truck's part this surface after the lock was taken)"
+  }
+ ],
+ "floating": []
+}

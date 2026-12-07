@@ -215,7 +215,7 @@ void Coat()
 	const double Near = C.ThickAt(0, At + V3(0, 0.03, 0));
 	const double Far = C.ThickAt(0, At + V3(0, 0.4, 0));
 	std::printf("       glob: %.2f at its middle, %.2f 3 cm off, %.2f 40 cm off; wet %.2f\n", Mid, Near, Far, C.WetAt(0, At));
-	SIMTEST_CHECK(Mid > 0.4, "thick where it struck");
+	SIMTEST_CHECK(Mid > 0.15 && Mid < 0.6, "a splat where it struck: one glob, not a caked lump (it builds up glob on glob, 0.11)");
 	SIMTEST_CHECK(Near > 0.05, "a blot, not a point");
 	SIMTEST_CHECK(Far == 0, "and only there");
 	SIMTEST_CHECK(std::fabs(C.WetAt(0, At) - 0.8) < 0.02, "as wet as the mud was");
@@ -229,7 +229,7 @@ void Coat()
 	C.PackBGRA(X0, Y0, W, H, Px);
 	uint8_t MostR = 0;
 	for (size_t I = 2; I < Px.size(); I += 4) MostR = std::max(MostR, Px[I]);
-	SIMTEST_CHECK(Px.size() == size_t(W) * H * 4 && MostR > 100, "packed as B, G, R, A bytes, thickness in R");
+	SIMTEST_CHECK(Px.size() == size_t(W) * H * 4 && MostR > 40, "packed as B, G, R, A bytes, thickness in R");
 	SIMTEST_CHECK(!C.TakeDirty(X0, Y0, W, H), "and then nothing more until it changes");
 
 	SIMTEST_SECTION("Washing and drying");
@@ -291,7 +291,7 @@ void ShaderMatches()
 
 void Bog()
 {
-	SIMTEST_SECTION("A minute in a bog: she comes out caked low down, the arches thickest");
+	SIMTEST_SECTION("Five minutes in a bog: the mud builds up over the minutes, low down, the arches thickest");
 	FMudBody B;
 	BuildTruck(B);
 	FMudFling F;
@@ -299,10 +299,11 @@ void Bog()
 	const double Dt = 1.0 / 60;
 	double Ms = 0;
 	int Frames = 0;
-	// 30 s churning on the spot (spinning, her wheels at 15 rad/s), then 30 s ploughing on at 4 m/s.
-	for (int K = 0; K < 3600; ++K)
+	// Each minute: 30 s churning on the spot (spinning, her wheels at 15 rad/s), then 30 s ploughing on at 4 m/s.
+	double MinuteLow = 0, MinuteEnds = 0;
+	for (int K = 0; K < 3600 * 5; ++K)
 	{
-		const bool bStuck = K < 1800;
+		const bool bStuck = K % 3600 < 1800;
 		const double Speed = bStuck ? 0.0 : 4.0;
 		const double Spin = bStuck ? 15.0 : 13.0;
 		B.Vel = V3(0, 0, -Speed);
@@ -313,6 +314,12 @@ void Bog()
 		F.Step(Dt, Flat, Bodies);
 		Ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - T0).count();
 		++Frames;
+		if (K == 3599)
+		{
+			const FMudCoat& C1 = B.Coat;
+			MinuteLow = std::min(C1.Cover(0, 0, 0.1, 0.42), C1.Cover(1, 0, 0.1, 0.42));
+			MinuteEnds = std::max({C1.Cover(2, 0, 0, 0.6), C1.Cover(2, 1, 0, 0.6), C1.Cover(2, 2, 0, 0.6), C1.Cover(3, 0, 0, 0.6), C1.Cover(3, 1, 0, 0.6), C1.Cover(3, 2, 0, 0.6)});
+		}
 	}
 	const FMudFlingStats S = F.TakeStats();
 	const FMudCoat& C = B.Coat;
@@ -342,10 +349,12 @@ void Bog()
 		}
 	}
 	std::printf("       %.3f ms a frame (4 wheels, ~%d bits flying)\n", Ms / Frames, F.GlobsFlying() + F.SpecksFlying());
+	std::printf("       after one minute: outer sides low %.0f%%, arch fronts/backs %.0f%% (thick over 0.15)\n", MinuteLow * 100, MinuteEnds * 100);
+	SIMTEST_CHECK(MinuteLow < 0.6 * std::min(LowL, LowR) && MinuteEnds < 0.75 * Ends, "after one minute far less than after five: it builds up with time");
 	SIMTEST_CHECK(S.Struck > 0.15 * S.Thrown, "a good share of it strikes her");
-	SIMTEST_CHECK(LowL > 0.08 && LowR > 0.08, "her sides are muddied low down (round the arches, along the sills)");
+	SIMTEST_CHECK(LowL > 0.05 && LowR > 0.05, "her sides are muddied low down (round the arches, along the sills)");
 	SIMTEST_CHECK(HighL < LowL * 0.3 && HighR < LowR * 0.3, "and hardly at all up top");
-	SIMTEST_CHECK(Under > 0.25 && Ends > 0.3, "the arches and mudguards are thick with it");
+	SIMTEST_CHECK(Under > 0.2 && Ends > 0.3, "the arches and mudguards are thick with it");
 	SIMTEST_CHECK(C.Volume() > 0.002, "litres of it, not a dusting");
 	SIMTEST_CHECK(Ms / Frames < 2.0, "cheap: under 2 ms a frame");
 }

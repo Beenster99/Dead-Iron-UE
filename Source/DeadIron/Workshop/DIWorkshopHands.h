@@ -86,6 +86,17 @@ public:
 	// The owner's machine: turned by Yaw (across) and Pitch (up and down), degrees, as the right mouse held
 	// and the mouse moved do (the checks turn it the same way).
 	void TurnHeld(float Yaw, float Pitch);
+	// The work cursor (HoldPose: held up with a gun out, the mouse moves the spray over the part and the view
+	// stays on it). Whether it is on (the owner's machine), and where it points in the world for the HUD's
+	// reticle (false when off).
+	bool CursorOn() const { return bCursor; }
+	bool CursorPoint(FVector& OutWorld) const;
+	// The cursor's turn off the holder's view: the owner's own, everyone else's as the holder says (the jets).
+	FRotator CursorTurn() const;
+	// The checks: the cursor moved onto a point in the world, as the mouse would (past the screen's edge,
+	// the view turns), and the view settled back onto the part held up.
+	void AimCursorAt(const FVector& Point);
+	void SettleOnHeld();
 	// Where what's carried would go down now (the orange square), for the carry check (DIPartCarryTest).
 	const FDICarryPlace& CarrySquare() const { return Carry; }
 	ADIEngineCrane* Pushing() const { return Crane; }
@@ -351,6 +362,19 @@ private:
 	float FrameW = 0.f;
 	float FrameBaseFov = 0.f;
 	void TurnWithLook(bool bTurnHeld);
+	// The work cursor: on while held up to work on (the mouse's look moves it, not the view), off after.
+	void WorkCursor(bool bOn, float Dt);
+	void MoveCursorBy(float Yaw, float Pitch);
+	bool bCursor = false;
+	TWeakObjectPtr<APlayerController> CursorPC;
+	float CursorYaw = 0.f, CursorPitch = 0.f;
+	float SettleLeft = 0.f;
+	// Everyone else's: the holder's cursor, as last said (eased).
+	UPROPERTY(Replicated)
+	FVector2D HoldCursorRep = FVector2D::ZeroVector;
+	FVector2D CursorShown = FVector2D::ZeroVector;
+	// The gun in hand nudged out of the way and turned to the cursor (HoldPose::GunAside).
+	void PoseGun(float W);
 	// The spray job and what it's on.
 	TUniquePtr<FDISprayJob> Job;
 	TWeakObjectPtr<UDITeardownComponent> JobTruck;
@@ -429,12 +453,12 @@ private:
 	void ServerSetJetOn(AActor* On, FName Part);
 	// The part held up to work on: how it is turned and how far off, from its holder's machine.
 	UFUNCTION(Server, Unreliable)
-	void ServerHoldPose(FRotator InTurn, float InDist, float InYaw);
+	void ServerHoldPose(FRotator InTurn, float InDist, float InYaw, FVector2D InCursor);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 
 	// ---- sounds (every machine) ----
-	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower, Beep };
+	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower, Beep, Crack };
 	int32 JackStrokes = 0;
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastSound(uint8 Which, FVector_NetQuantize At);

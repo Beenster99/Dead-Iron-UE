@@ -1,0 +1,773 @@
+{
+ "kind": "drover",
+ "allow": [
+  {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): C-channel bumper with chamfered capped ends."
+  },
+  {
+   "part": "cabBack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rubber seal round the back window, ribs, rivets."
+  },
+  {
+   "part": "cabFront",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): flap vents under the screen propped open on stays (\"under window vents that flap\"), washer nozzles, indicator bezels, wiper spindles."
+  },
+  {
+   "part": "cabSideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): quarter glass in a rubber seal, gutter, grab handle on stand-offs; the corner is folded, not curved."
+  },
+  {
+   "part": "cabSideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): quarter glass in a rubber seal, gutter, grab handle on stand-offs; the corner is folded, not curved."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): chrome handle with escutcheon, lock and push button (\"door handle detail\"), hinges, rubber window channels."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): chrome handle with escutcheon, lock and push button (\"door handle detail\"), hinges, rubber window channels."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): pleated seats with headrests on steel pans, cab steps with grip treads (\"side steps with grippers\"), the deck winch with rope wound on (\"winch with rolled up cable\")."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The old locker doors and handles are taken out of fixtures: lockersL/R now carry their own drop-down doors with piano hinges, T-handles and hasps (the old ones showed through them). detail (the person, 2 Dec 17:49: \"more details in everything\")"
+  },
+  {
+   "part": "flapL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rubber flap with moulded ribs and a clamp strip."
+  },
+  {
+   "part": "flapR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rubber flap with moulded ribs and a clamp strip."
+  },
+  {
+   "part": "grille",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): framed louvres, black mesh and duct behind, chrome lamp rims (\"more detailed grills\", \"chrome edges\")."
+  },
+  {
+   "part": "lockersL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): drop-down doors with piano hinges, T-handles, hasps, the lid and a strap anchor."
+  },
+  {
+   "part": "lockersR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): drop-down doors with piano hinges, T-handles, hasps, the lid and a strap anchor."
+  },
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): raised centre panel, ribs, round escape hatch, beacon, marker lights with chrome trim (\"trim lights\"), roof bows and visors inside."
+  },
+  {
+   "part": "screenFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): sun peak, rubber seals round the panes (\"rubber around windows\"), parked wipers (\"windscreen wipers\")."
+  },
+  {
+   "part": "snorkel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): flanges, clamp bands and a mushroom head."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): faceted arch with turned lips, rib and stays (flat facets, no curves)."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): faceted arch with turned lips, rib and stays (flat facets, no curves)."
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): side chains and cross chains of real links on the round tyre."
+  },
+  {
+   "part": "upg_twinRears",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): a full outboard tyre and disc wheel on a spacer."
+  },
+  {
+   "part": "upg_winchUprated",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rope wound on the drum (\"winch with rolled up cable\"), frame, band brake, fairlead."
+  },
+  {
+   "part": "upg_winchHeavy",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rope wound on the drum (\"winch with rolled up cable\"), frame, band brake, fairlead."
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rope wound on the drum (\"winch with rolled up cable\"), motor, frame."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): hawse fairlead."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): roller fairlead."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto\". Rails raised on legs bolted to the roof with clamps at the old fitting points, upright tie-down posts with strap loops and tie rings."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "The whole truck outline grows and shrinks by the detail above (the person, 2 Dec 17:49): round tyres, flap vents, sun peak, raised roof bars, faceted wings."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "wheel4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "wheel5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "upg_roadTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "upg_allTerrainTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "upg_mudTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges)\". 96-sector tyres with mud lugs, disc wheels with hand holes, lock ring, hub, nuts and valve."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more details in everything\"): rebuilt with the shared upgrades kit, standing on the truck (the person, 2 Dec: \"Nothing should 'hang in the air'\")."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_longBoom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_recoverySpade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_twinBoom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_sumpGuard",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_dozerBlade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_outriggers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_stabiliserLegs",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_underlift",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_counterweight",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_heaterDemister",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_oilTempGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_tiltGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "upg_wadeGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "reliefValve",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "shaft0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "injector5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "damper5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "cabSideL",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "cabSideR",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "doorL",
+   "tag": "chrome",
+   "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "doorR",
+   "tag": "chrome",
+   "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "cabBack",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "screenFrame",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "lampL",
+   "tag": "raw_steel",
+   "why": "the headlamp's reflector and bulb holder (the person, 2 Dec 17:49: \"headlight lenses\")"
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "lampR",
+   "tag": "raw_steel",
+   "why": "the headlamp's reflector and bulb holder (the person, 2 Dec 17:49: \"headlight lenses\")"
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "rubber seals round the glass (the person, 2 Dec 17:49: \"rubber around windows\")"
+  },
+  {
+   "part": "grille",
+   "tag": "black_metal",
+   "why": "a black woven mesh behind the louvres (the person, 2 Dec 17:49: \"more detailed grills\")"
+  },
+  {
+   "part": "grille",
+   "tag": "chrome",
+   "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "cabFront",
+   "tag": "chrome",
+   "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "roof",
+   "tag": "chrome",
+   "why": "bright chrome bezels, trims and handles (the person, 2 Dec 17:49: \"chrome edhes\", \"door handle detail\", \"trim lights\")"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "bright bolts on the roof bar clamps (the person, 2 Dec 17:49: \"roof bar mounting clamps\")"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "bright chrome rims and trumpets (the person, 2 Dec 17:49: \"chrome edges\")"
+  },
+  {
+   "part": "upg_floodLamps",
+   "tag": "chrome",
+   "why": "bright chrome rims and trumpets (the person, 2 Dec 17:49: \"chrome edges\")"
+  },
+  {
+   "part": "upg_airHorns",
+   "tag": "chrome",
+   "why": "bright chrome rims and trumpets (the person, 2 Dec 17:49: \"chrome edges\")"
+  }
+ ],
+ "floating": []
+}

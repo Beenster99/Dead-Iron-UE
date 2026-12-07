@@ -82,6 +82,22 @@
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Dead Iron's flat seats replaced by modelled seats, the cushion 6 cm lower (0.98 m), so the player sits under the roof."
   },
   {
+   "part": "engine",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing)."
+  },
+  {
+   "part": "engineDiesel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing)."
+  },
+  {
    "part": "shell",
    "fields": [
     "bounds",
@@ -153,6 +169,42 @@
    "why": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm\u00b2 more from the side and 2 cm\u00b2 from the front."
   },
   {
+   "part": "damper0",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
+  },
+  {
+   "part": "damper1",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
+  },
+  {
+   "part": "damper2",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
+  },
+  {
+   "part": "damper3",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
    "part": "upg_stackExhaust",
    "fields": [
     "bounds",
@@ -161,12 +213,92 @@
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 6 cm over the old one)."
   },
   {
+   "part": "upg_winchUprated",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_capstan",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
    "part": "upg_roofLampBar",
    "fields": [
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to (and down on the new roof)."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
   },
   {
    "part": "upg_airHorns",
@@ -230,7 +362,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). It stands on the roof, so it comes down with it, onto the roof's top (it hung 5 cm over the old one)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to (and down on the new roof)."
   },
   {
    "part": "upg_searchlight",
@@ -246,7 +378,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Its top 4 cm lower, under the new roof's bows."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
   },
   {
    "part": "upg_longRangeWireless",
@@ -263,46 +395,1286 @@
     "outline"
    ],
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). The roof's fitting point is on the new roof's top."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "scuttle",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "screenFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "grille",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "tailgate",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "sideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "sideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."
+  },
+  {
+   "part": "plug0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "plug1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "plug2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "plug3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "sumpPlug",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "sump",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "oilFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "rearSeal",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "cylinderHead",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "rockerCover",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "carburettor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuelPump",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuelFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "charging",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "gearbox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "mirrorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "mirrorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "radiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "axle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "axle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fan",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shaft0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shaft1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "spring0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "spring1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "spring2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "spring3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "snorkel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "starter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "airFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "intakeHose",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "oilPump",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "reliefValve",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "tankGauze",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuelLine",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "thermostat",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "waterPump",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fanBelt",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "hoseTop",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "hoseBottom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "distributor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "condenser",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "points",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "rotor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "distCap",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "coil",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "lead0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "lead1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "lead2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "lead3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "regulator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuseBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuse0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuse1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "masterCylinder",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "bulbL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "bulbR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "earthStrap",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "clutch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "releaseBearing",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "joint0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "joint1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "drum0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "hub0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shoes0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "brakeHose0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shackle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "trackRodEnd0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "drum1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "hub1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shoes1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "brakeHose1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shackle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "trackRodEnd1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "drum2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "hub2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shoes2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "halfShaft2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "brakeHose2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shackle2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "drum3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "hub3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shoes3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "halfShaft3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "brakeHose3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "shackle3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "steeringBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "injection",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "glow0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "glow1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "glow2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "glow3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuelPumpDiesel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fuelFilterDiesel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_helperSprings",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_pumpTune",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_turboKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_auxRadiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_bigDynamo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_waterTrap",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_breathers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_roadTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_allTerrainTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_mudTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_liftBlocks",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_heavySprings",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_brakeServo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_sumpGuard",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_rockSliders",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_ptoDrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_compressor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
   }
  ],
- "floating": [
+ "addSurfaces": [
   {
-   "parts": [
-    "bumper",
-    "fixed",
-    "fixtures",
-    "upg_bullbar",
-    "upg_spotLamps"
-   ],
-   "why": "The front of the chassis (fixed's dumb irons) with the bumper bolted to it does not meet the rest of the frame. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
   },
   {
-   "parts": [
-    "wheel1",
-    "wheel3",
-    "damper1",
-    "damper2",
-    "damper3",
-    "oilPump",
-    "reliefValve",
-    "distributor"
-   ],
-   "why": "Running gear and engine pieces. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
+   "part": "upg_roofRack",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
   },
   {
-   "parts": [
-    "upg_cableLong",
-    "upg_ropeSynthetic",
-    "upg_winchElectric",
-    "upg_winchUprated",
-    "upg_capstan",
-    "upg_oilCooler",
-    "upg_floodLamps",
-    "upg_workLamps",
-    "upg_rearWinch",
-    "upg_rollCage"
-   ],
-   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_spotLamps",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_floodLamps",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_workLamps",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_rollCage",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "wingL",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "wingL",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "wingR",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "wingR",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideL",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideL",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideL",
+   "tag": "black_metal",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideL",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideR",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideR",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideR",
+   "tag": "black_metal",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "sideR",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "doorL",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "doorR",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "screenFrame",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "screenFrame",
+   "tag": "rubber",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "scuttle",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "grille",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "bumper",
+   "tag": "chrome",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
   }
- ]
+ ],
+ "floating": []
 }

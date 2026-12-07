@@ -1,6 +1,6 @@
 # The work lights' hands-off check (Lights/DIWorkLightTest.h, Docs/Lights.md): the packaged game (or the
 # editor as a game) alone on each map with a shed, -DIWorkLightTest: the three lights stood, switched on and
-# off, tilted, the trolley pushed 3 m, the under light slid under the truck in the bay, and the frame rate
+# off, tilted, the tripod's lamps aimed and wound up its mast, the tripod pushed 3 m, folded and put on a truck, the under light slid under the truck in the bay, and the frame rate
 # with all three on (60 fps or better). Each run logs "DI TEST PASS/FAILED worklights:..." lines. Exit code
 # 0 only if every map passed.
 #

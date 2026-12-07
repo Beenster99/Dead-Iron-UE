@@ -23,7 +23,7 @@ di_sim_test(drain_test drain_test.cpp ${DI_FIX} ${DI_SIM}/Fix/Drain.cpp)
 di_sim_test(gear_faults_test gear_faults_test.cpp ${DI_FIX})
 # The engine's faults as heard (D3, Docs/EngineFaults.md "Sounds"): layers over her own sounds, adding nothing on a
 # sound truck.
-di_sim_test(fault_sound_test fault_sound_test.cpp ${DI_FIX} ${DI_SIM}/TruckSound/FaultLayers.cpp)
+di_sim_test(fault_sound_test fault_sound_test.cpp ${DI_FIX} ${DI_SIM}/TruckSound/FaultLayers.cpp ${DI_SIM}/TruckSound/Pieces.cpp ${DI_SIM}/TruckSound/Ground.cpp ${DI_SIM}/TruckSound/Pipes.cpp)
 # Her dipstick as drawn (Fix/Dipstick): drawn out, held up to be read, the oil on it against its notches.
 di_sim_test(dipstick_test dipstick_test.cpp ${DI_SIM}/Fix/Dipstick.cpp ${DI_SIM}/Kit/Fluids.cpp)
 # Her battery locker as drawn (Fix/Locker): the batteries fit every kind's, the terminals in sight, the door

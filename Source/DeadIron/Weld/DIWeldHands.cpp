@@ -457,7 +457,7 @@ void UDIWeldHands::HoldingPlug(ADIWelder* W, APlayerController* PC, bool bWorkJu
 		const FString What = bGen ? FString::Printf(TEXT("%s: plug it into the %s"), *Key, *ADIWorkPower::NameOf(Gen))
 			: S >= 0 ? FString::Printf(TEXT("%s: plug it into the socket"), *Key)
 			: TEXT("Look at a wall socket or a generator to plug it in");
-		K->SetPrompt(FString::Printf(TEXT("The welder's plug in your hand (%.0f of its %.0f m lead out)   %s   {Drop}: let it go"), Out, Lead, *What));
+		K->SetPrompt(FString::Printf(TEXT("The welder's plug in your hand (%.0f of its %.0f m lead out)   %s   Left mouse anywhere else: let it go"), Out, Lead, *What));
 	}
 	if (bWorkJust && !(K && K->WorkPressTaken()))
 	{

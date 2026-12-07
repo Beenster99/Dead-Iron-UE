@@ -102,6 +102,9 @@ const ObserverTable& Observers();
 void AddCoreObservers(ObserverTable& T);
 void AddLeakObservers(ObserverTable& T);     // ObserveLeaks.cpp    (D3L)
 void AddEngineObservers(ObserverTable& T);   // ObserveEngine.cpp   (D3)
+// The spark the spark tester shows in its gap, as the "spark-coil" check reads it: -1 not a petrol engine, else
+// DeadIronFix::ESpark (0 none, 1 a thin yellow thread, 2 a fat blue crack). What the player sees at the tester.
+int SparkSeen(const Bench& B);
 void AddRunningObservers(ObserverTable& T);  // ObserveRunning.cpp  (D4)
 void AddMachineObservers(ObserverTable& T);  // ObserveMachines.cpp (D5)
 

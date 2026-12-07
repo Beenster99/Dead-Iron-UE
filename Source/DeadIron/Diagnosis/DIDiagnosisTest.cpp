@@ -168,15 +168,14 @@ void ADIDiagnosisTest::HostTick()
 	const BoardCard* Card = D->CardOf(T);
 	switch (Step)
 	{
-	case 0:   // the board, its writing, the charts, the clipboard on its hook
+	case 0:   // the board, its writing, the charts; no clipboard hangs by it (removed 2026-12-03)
 	{
 		const AActor* B = D->Boards().Num() > 0 ? D->Boards()[0].Get() : nullptr;
 		const ADIDiagnosisBoardView* V = B ? ADIDiagnosisBoardView::Of(B) : nullptr;
-		const ADIClipboard* Clip = Cast<ADIClipboard>(D->Clipboard());
-		if (!V || !Clip || StepAge < 3.0) return;
+		if (!V || StepAge < 3.0) return;
 		if (UDIDiagnosisSubsystem::Charts().Symptoms.empty()) return Fail(TEXT("board"), TEXT("no charts read from Data/Diagnosis"));
 		if (!V->Written().Contains(TEXT("FAULT FINDING"))) return Fail(TEXT("board"), TEXT("nothing written on the board"));
-		if (!Clip->OnHook()) return Fail(TEXT("board"), TEXT("the clipboard isn't on its hook"));
+		for (TActorIterator<ADIClipboard> It(GetWorld()); It; ++It) return Fail(TEXT("board"), TEXT("a job card clipboard still hangs by the board"));
 		Pass(TEXT("board"));
 		Next();
 		return;
@@ -262,56 +261,16 @@ void ADIDiagnosisTest::HostTick()
 		}
 		Next();
 		return;
-	case 7:   // the clipboard, out to the Ranger
-	{
-		ADIClipboard* Clip = Cast<ADIClipboard>(D->Clipboard());
-		UDIKitComponent* K = UDIKitComponent::Of(C);
-		if (!Clip || !K || !Truck.IsValid()) return Fail(TEXT("field"), TEXT("no clipboard or no Ranger"));
-		if (StepAge < 1.0) return;
-		if (StepAge < 1.5)
-		{
-			K->HostTake(Clip);
-			FVector Mid, Half;
-			Truck->GetActorBounds(true, Mid, Half);
-			const float CH = C->GetCapsuleComponent() ? C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
-			const FVector Side = Truck->GetActorRightVector();
-			C->SetActorLocation(FVector(Mid.X, Mid.Y, Mid.Z - Half.Z + CH + 5.f) + Side * 260.f, false, nullptr, ETeleportType::TeleportPhysics);
-			return;
-		}
-		if (!H->HoldsClipboard()) return Fail(TEXT("field"), TEXT("the clipboard didn't come into the hands"));
-		if (StepAge < 2.5)
-		{
-			H->Send(TestUtf(Command({"symptom", TestU8(D->KeyOf(Truck.Get())), "ranger", "wont-start"})));
-			StepAge = 2.5;
-			return;
-		}
-		if (!Card || Card->K.Symptom != "wont-start") return;
+	case 7:   // (the clipboard went out to the Ranger here; it is gone, 2026-12-03)
 		Pass(TEXT("field"));
 		Next();
 		return;
-	}
-	case 8:   // back on its hook
-	{
-		ADIClipboard* Clip = Cast<ADIClipboard>(D->Clipboard());
-		UDIKitComponent* K = UDIKitComponent::Of(C);
-		if (!Clip || !K) return Fail(TEXT("clipboard-back"), TEXT("no clipboard"));
+	case 8:   // back at the board
 		if (StepAge < 1.0) return;
-		if (StepAge < 1.5)
-		{
-			StandAtBoard(C, 0.f);
-			FTransform Hook;
-			if (D->Boards().Num() > 0 && ADIClipboard::HookOn(D->Boards()[0].Get(), Hook))
-			{
-				Hook.SetLocation(Hook.GetLocation() + FVector(0, 0, 20.f));
-				K->HostLayCarried(Hook);
-			}
-			return;
-		}
-		if (!Clip->OnHook()) return Fail(TEXT("clipboard-back"), TEXT("put down by the hook, it didn't hang on it"));
+		StandAtBoard(C, 0.f);
 		Pass(TEXT("clipboard-back"));
 		Next();
 		return;
-	}
 	case 9:   // D2: her batteries really flat now, and a new card for her
 	{
 		UDIFixComponent* F = Truck.IsValid() ? Truck->FindComponentByClass<UDIFixComponent>() : nullptr;

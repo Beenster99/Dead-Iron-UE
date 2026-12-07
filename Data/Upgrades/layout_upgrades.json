@@ -21,73 +21,125 @@
     "generator": "generator",
     "compressor": "compressor",
     "welder": "welder",
-    "tyres": "tyre_rack",
-    "old tyre 1": "tyre_rack",
-    "old tyre 2": "tyre_rack",
-    "wheel rim": "tyre_rack",
     "washer": "wash_bay",
-    "hose": "wash_bay",
     "hoist remote cradle": "overhead_hoist"
    },
    "items": [
     {
      "upgrade": "better_lamps",
-     "label": "fluorescent 1",
-     "prop": "mounted_fluorescent_lights",
+     "label": "tube 1",
+     "prop": "shed_tube",
      "at": [
-      -240,
-      1000
+      -880,
+      1150
      ],
-     "zo": 703.5,
+     "origin": true,
+     "zo": 703.9,
      "overlap_ok": true,
      "collide": "none"
     },
     {
      "upgrade": "better_lamps",
-     "label": "fluorescent 2",
-     "prop": "mounted_fluorescent_lights",
+     "label": "tube 2",
+     "prop": "shed_tube",
      "at": [
-      -240,
-      1600
+      -295,
+      1150
      ],
-     "zo": 703.5,
+     "origin": true,
+     "zo": 703.9,
      "overlap_ok": true,
      "collide": "none"
     },
     {
      "upgrade": "better_lamps",
-     "label": "fluorescent 3",
-     "prop": "mounted_fluorescent_lights",
+     "label": "tube 3",
+     "prop": "shed_tube",
      "at": [
-      -960,
-      1300
+      295,
+      1150
      ],
-     "zo": 703.5,
+     "origin": true,
+     "zo": 703.9,
      "overlap_ok": true,
      "collide": "none"
     },
     {
      "upgrade": "better_lamps",
-     "label": "fluorescent 4",
-     "prop": "mounted_fluorescent_lights",
+     "label": "tube 4",
+     "prop": "shed_tube",
      "at": [
-      1000,
-      1300
+      880,
+      1150
      ],
-     "zo": 703.5,
+     "origin": true,
+     "zo": 703.9,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "better_lamps",
+     "label": "tube 5",
+     "prop": "shed_tube",
+     "at": [
+      -880,
+      1500
+     ],
+     "origin": true,
+     "zo": 703.9,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "better_lamps",
+     "label": "tube 6",
+     "prop": "shed_tube",
+     "at": [
+      -295,
+      1500
+     ],
+     "origin": true,
+     "zo": 703.9,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "better_lamps",
+     "label": "tube 7",
+     "prop": "shed_tube",
+     "at": [
+      295,
+      1500
+     ],
+     "origin": true,
+     "zo": 703.9,
+     "overlap_ok": true,
+     "collide": "none"
+    },
+    {
+     "upgrade": "better_lamps",
+     "label": "tube 8",
+     "prop": "shed_tube",
+     "at": [
+      880,
+      1500
+     ],
+     "origin": true,
+     "zo": 703.9,
      "overlap_ok": true,
      "collide": "none"
     },
     {
      "upgrade": "floodlight",
      "label": "floodlight west",
-     "prop": "security_light",
+     "prop": "yard_floodlight",
      "at": [
       -600,
-      682
+      702
      ],
+     "origin": true,
      "yaw": 180,
-     "zo": 644,
+     "zo": 680,
      "group": "structure",
      "overlap_ok": true,
      "collide": "none"
@@ -95,59 +147,55 @@
     {
      "upgrade": "floodlight",
      "label": "floodlight east",
-     "prop": "security_light",
+     "prop": "yard_floodlight",
      "at": [
       600,
-      682
+      702
      ],
+     "origin": true,
      "yaw": 180,
-     "zo": 644,
+     "zo": 680,
      "group": "structure",
      "overlap_ok": true,
      "collide": "none"
     },
     {
-     "upgrade": "stove",
-     "label": "stove",
-     "prop": "barrel_stove",
+     "upgrade": "floodlight",
+     "label": "yard light switch",
+     "prop": "light_switch",
      "at": [
-      -980,
-      1330
+      -1166.5,
+      770
+     ],
+     "yaw": -90,
+     "z": 125,
+     "collide": "box",
+     "tags": [
+      "DIYardSwitch"
      ]
     },
     {
-     "upgrade": "stove",
-     "label": "kettle",
-     "prop": "vintage_electric_kettle",
+     "upgrade": "wall_clock",
+     "label": "wall clock",
+     "prop": "wall_clock",
      "at": [
-      -980,
-      1318
+      -1167.5,
+      940
      ],
-     "on": "stove@0.855"
-    },
-    {
-     "upgrade": "stove",
-     "label": "stove flue",
-     "prop": "stove_flue",
-     "at": [
-      -980,
-      1348
-     ],
-     "origin": true,
-     "zo": 5,
-     "overlap_ok": true,
-     "collide": "none"
+     "yaw": -90,
+     "z": 215,
+     "collide": "box"
     },
     {
      "upgrade": "battery_charger",
      "label": "battery charger",
      "prop": "battery_charger",
      "at": [
-      -648,
-      1770
+      -700,
+      1815
      ],
      "yaw": 180,
-     "on": "bench@0.945"
+     "on": "bench@0.9"
     },
     {
      "upgrade": "battery_charger",
@@ -263,8 +311,8 @@
      "label": "under the tap",
      "marker": "DIUpgradeTap_water_butt",
      "at": [
-      -1140,
-      600
+      -1240,
+      690
      ],
      "size": [
       30,
@@ -288,10 +336,13 @@
      "label": "timber stack",
      "prop": "timber_stack",
      "at": [
-      -295,
-      1330
+      -1256,
+      1300
      ],
-     "yaw": -90
+     "yaw": 90,
+     "z": 0,
+     "group": "yard",
+     "clear_ok": true
     },
     {
      "upgrade": "weather_glass",
@@ -427,7 +478,7 @@
      "prop": "hardstanding",
      "at": [
       0,
-      240
+      440
      ],
      "origin": true,
      "zo": 0,

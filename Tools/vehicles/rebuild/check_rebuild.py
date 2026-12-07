@@ -32,7 +32,7 @@ sys.path.insert(0, HERE)
 
 import floating  # noqa: E402
 import outline  # noqa: E402
-from meshes import KINDS, ROOT, VEH, load_mesh, on_truck, placed  # noqa: E402
+from meshes import KINDS, TRAILERS, ROOT, VEH, load_mesh, on_truck, placed  # noqa: E402
 
 NEW = os.environ.get("DI_REBUILD_DIR") or os.path.join(ROOT, "Data", "VehiclesRebuild")   # (the self-test points it elsewhere)
 LOCKS = os.path.join(ROOT, "Data", "VehiclesRebuild", "_lock")
@@ -182,11 +182,17 @@ class Allow:
         p = os.path.join(NEW, kind, "changes.json")
         d = load(p) if os.path.exists(p) else {}
         fleet = load(FLEET) if os.path.exists(FLEET) else {}
+        # Parts whose old mesh was only refined (blender/refine_rest.py lists them beside the truck's own changes).
+        r = os.path.join(NEW, kind, "refined.json")
+        rd = load(r) if os.path.exists(r) else {}
+        d = dict(d, allow=d.get("allow", []) + rd.get("allow", []), floating=d.get("floating", []) + rd.get("floating", []))
         self.entries = [e for e in fleet.get("allow", []) if not e.get("only")] + d.get("allow", [])
         self.floating = fleet.get("floating", []) + d.get("floating", [])
+        # Surface tags a rebuilt part may gain (finish_vehicle.py adds them to its surfaces): {(part or "*", tag)}.
+        self.added = {(e.get("part"), e.get("tag")) for e in fleet.get("addSurfaces", []) + d.get("addSurfaces", [])}
         # Parts left out of the whole truck's outline (their own outline is allowed to change).
         self.outline_skip = {x for e in fleet.get("allow", []) + d.get("allow", []) for x in e.get("only", [])}
-        for e in self.entries + self.floating:
+        for e in self.entries + self.floating + fleet.get("addSurfaces", []) + d.get("addSurfaces", []):
             if not str(e.get("why", "")).strip():
                 raise SystemExit("%s: every allowed change needs a why: %s" % (os.path.relpath(p, ROOT), e))
         self.used = set()
@@ -197,6 +203,9 @@ class Allow:
                 self.used.add(i)
                 return True
         return False
+
+    def added_tag(self, part, tag):
+        return (part, tag) in self.added or ("*", tag) in self.added
 
     def floating_ok(self, parts):
         for i, e in enumerate(self.floating):
@@ -260,6 +269,8 @@ def check_kind(kind, do_floating=True):
         if not L:
             continue
         c = contract(p)
+        all_tags = list(c["tags"])
+        c["tags"] = [t for t in c["tags"] if t in L["contract"].get("tags", []) or not allow.added_tag(pid, t)]
         old = L["contract"]
         for k in sorted(set(old) | set(c)):
             diffs = []
@@ -291,8 +302,8 @@ def check_kind(kind, do_floating=True):
             clear_parts.append(pid)
             fail(pid, "budget", "%d glass/lens triangles (limit %d: not Nanite)" % (clear, BUDGET_CLEAR))
         mats = set(t for t in m.materials)
-        if mats != set(c["tags"]):
-            fail(pid, "tags", "mesh materials %s are not the part's surface tags %s" % (sorted(mats), c["tags"]))
+        if mats != set(all_tags):
+            fail(pid, "tags", "mesh materials %s are not the part's surface tags %s" % (sorted(mats), all_tags))
         if nb and not (p.get("instances") or p.get("onPlates")):
             pv = np.array(p["pivot"])
             mlo, mhi = m.V.min(0) + pv, m.V.max(0) + pv
@@ -355,12 +366,21 @@ def rebuilt_kinds():
     return [k for k in sorted(os.listdir(NEW)) if os.path.exists(os.path.join(NEW, k, "vehicle.json"))]
 
 
+def _check_one(kf):
+    k, fl = kf
+    t = time.time()
+    b = check_kind(k, fl)
+    print("%s: %s (%.0f s)" % (k, "same as the old truck" if not b else "%d differences" % len(b), time.time() - t), flush=True)
+    return b
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--kind", action="append")
     ap.add_argument("--lock", nargs="*", help="write locks from Data/Vehicles (no names: all nine)")
     ap.add_argument("--floating", nargs="*", help="list what hangs in the air on the old trucks")
     ap.add_argument("--no-floating", action="store_true")
+    ap.add_argument("--jobs", type=int, default=1, help="trucks checked at once (the floating check is slow)")
     a = ap.parse_args()
     if a.lock is not None:
         for k in a.lock or KINDS:
@@ -381,13 +401,17 @@ def main():
             bad.append("%s: no lock in Data/VehiclesRebuild/_lock" % k)
     kinds = a.kind or rebuilt_kinds()
     for k in kinds:
-        if k not in KINDS:
-            bad.append("%s: not one of the nine trucks" % k)
-            continue
-        t = time.time()
-        b = check_kind(k, not a.no_floating)
-        print("%s: %s (%.0f s)" % (k, "same as the old truck" if not b else "%d differences" % len(b), time.time() - t))
-        bad += b
+        if k not in KINDS + TRAILERS:
+            bad.append("%s: not one of the nine trucks or the box trailer" % k)
+    known = [(k, not a.no_floating) for k in kinds if k in KINDS + TRAILERS]
+    if a.jobs > 1 and len(known) > 1:
+        import multiprocessing
+        with multiprocessing.Pool(min(a.jobs, len(known))) as pool:
+            for b in pool.imap_unordered(_check_one, known):
+                bad += b
+    else:
+        for kf in known:
+            bad += _check_one(kf)
     if not kinds:
         print("no rebuilt trucks yet (Data/VehiclesRebuild/<kind>/vehicle.json); locks checked")
     for b in bad:

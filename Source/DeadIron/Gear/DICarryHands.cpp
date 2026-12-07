@@ -119,7 +119,10 @@ void UDICarryHands::Local()
 	const int32 Wheel = FDICarryPlace::Wheel(PC);
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
 	const bool bDropJust = FDIKeys::Just(PC, EDIKey::Drop) || FDIKeys::PadJust(PC, EDIKey::Drop);
-	const bool bClickFree = bWorkJust && !(K && K->WorkPressTaken());
+	// (Not the click that took it a moment ago: a press can read as just pressed on two frames, and the second
+	// let a pushed piece go again at once: 0.11.0 build 23's gear:push.)
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	const bool bClickFree = bWorkJust && !(K && K->WorkPressTaken()) && Now - TookAt > 0.25;
 
 	// A thing of the kit in your hands (a jerry can, the hoist's remote...): the square, and the put-down.
 	if (K && K->Carrying())
@@ -128,14 +131,11 @@ void UDICarryHands::Local()
 		const bool bOthers = OthersUseTheClick(K->ClaimedBy());
 		Holding = EHolding::Kit;
 		// Its mesh's own box (held, it may be drawn in the hand instead of where it is).
-		const UStaticMeshComponent* M = I->MeshComponent();
-		const FBox Box = M && M->GetStaticMesh()
-			? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
-			: FDICarryPlace::LocalBox(I);
+		const FBox Box = FDICarryPlace::KitBox(I);
 		Place.Update(P, PC, I, Box, I->GetActorScale3D(), 0.f, bOthers || I->OwnsCarryPrompt() ? 0 : Wheel, {I});
 		// (On a truck's floor or roof: where it goes, or why not.)
 		if (!bOthers && Place.bShown && Place.Truck.IsValid() && !I->OwnsCarryPrompt())
-			K->SetPrompt(Place.bOk ? FString::Printf(TEXT("%s: %s   {Drop}: let it go"), *WorkKey(), *Place.PutWords()) : Place.Note);
+			K->SetPrompt(Place.bOk ? FString::Printf(TEXT("%s: %s"), *WorkKey(), *Place.PutWords()) : Place.Note);
 		if (bDropJust || (bClickFree && !bOthers))
 		{
 			K->TakeWorkPress(Claim);
@@ -165,10 +165,10 @@ void UDICarryHands::Local()
 			if (K)
 			{
 				if (bLift)
-					K->SetPrompt(Place.bOk ? FString::Printf(TEXT("Pushing the %s   %s: lift it in, %s   {Drop}: let go"), *Name, *WorkKey(), *Place.PutWords())
+					K->SetPrompt(Place.bOk ? FString::Printf(TEXT("Pushing the %s   %s: lift it in, %s"), *Name, *WorkKey(), *Place.PutWords())
 										   : FString::Printf(TEXT("Pushing the %s   %s"), *Name, *Place.Note));
 				else
-					K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s or {Drop}: let go, it stays here   Wheel: push it further / nearer   (look into a truck to lift it in)"),
+					K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s: let go, it stays here   Wheel: push it further / nearer   (look into a truck to lift it in)"),
 						*Name, *WorkKey()));
 			}
 			if (Wheel != 0) ServerPushReach(Wheel);
@@ -193,7 +193,7 @@ void UDICarryHands::Local()
 		{
 			if (!Under.IsEmpty()) K->SetPrompt(Under);
 			else if (Place.bShown && Place.Truck.IsValid() && !Place.bOk) K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s"), *Name, *Place.Note));
-			else K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s or {Drop}: %s   Wheel: further / nearer"), *Name, *WorkKey(), *Place.PutWords()));
+			else K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s: %s   Wheel: further / nearer"), *Name, *WorkKey(), *Place.PutWords()));
 		}
 		if (bDropJust || bClickFree)
 		{
@@ -265,6 +265,7 @@ void UDICarryHands::Local()
 	if (bClickFree && bFree && !bLyingDown)
 	{
 		if (K) K->TakeWorkPress(Claim);
+		TookAt = Now;
 		ServerTake(A);
 	}
 }
@@ -332,7 +333,7 @@ FString UDICarryHands::SnapStand(APawn* P, APlayerController* PC, AActor* Stand)
 	if (Raise < 0.0)
 		return FString::Printf(TEXT("No room for the stand under %s: jack her up %.0f cm more"), *Where, FMath::Max(1.0, Floor + Lowest + 0.5 - Point.Z));
 	Place.bOk = true;
-	return FString::Printf(TEXT("%s: set the stand under %s (wound up to %.0f cm)   {Drop}: put it down here"), *WorkKey(), *Where, Lowest + Raise);
+	return FString::Printf(TEXT("%s: set the stand under %s (wound up to %.0f cm)"), *WorkKey(), *Where, Lowest + Raise);
 }
 
 void UDICarryHands::ServerRaise_Implementation(AActor* Stand, int32 Notches)
@@ -398,10 +399,7 @@ void UDICarryHands::ServerLayKitOn_Implementation(FVector_NetQuantize10 Loc, flo
 	FDILoadSpace Space;
 	if (!I || !Truck || !FDILoadSpace::Find(Truck, bRoof, Space)) return;
 	// Its foot on her space (the box it was put down by), and they can reach it there.
-	const UStaticMeshComponent* M = I->MeshComponent();
-	const FBox Box = M && M->GetStaticMesh()
-		? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
-		: FDICarryPlace::LocalBox(I);
+	const FBox Box = FDICarryPlace::KitBox(I);
 	const FQuat Turn = FRotator(0.f, Yaw, 0.f).Quaternion();
 	const FVector S = I->GetActorScale3D();
 	const FVector Foot = FVector(Loc) + Turn.RotateVector(FVector(Box.GetCenter().X * S.X, Box.GetCenter().Y * S.Y, Box.Min.Z * S.Z));

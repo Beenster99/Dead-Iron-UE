@@ -133,6 +133,7 @@ FLinearColor FluidColour(FName Kind)
 	if (Kind == TEXT("gearOil")) return FLinearColor(0.42f, 0.24f, 0.05f);
 	if (Kind == TEXT("brakeFluid")) return FLinearColor(0.85f, 0.78f, 0.45f);
 	if (Kind == TEXT("jerry")) return FLinearColor(0.62f, 0.5f, 0.2f);
+	if (Kind == TEXT("petrol")) return FLinearColor(0.78f, 0.7f, 0.42f);
 	// (Used oil, as it comes out of a sump: Kit/DIDrainTub draws a tub's catch between this and coolant's.)
 	if (Kind == TEXT("drainTub") || Kind == TEXT("wasteDrum") || Kind == TEXT("usedOil")) return FLinearColor(0.1f, 0.065f, 0.03f);
 	if (Kind == TEXT("coolant")) return FLinearColor(0.25f, 0.62f, 0.3f);

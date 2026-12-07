@@ -446,6 +446,11 @@ void ADICharacter::Move(const FInputActionValue& Value)
 void ADICharacter::Look(const FInputActionValue& Value)
 {
 	const FVector2D V = Value.Get<FVector2D>();
+	if (bLookHeld)
+	{
+		LookHeld += V;
+		return;
+	}
 	AddControllerYawInput(V.X);
 	AddControllerPitchInput(-V.Y);
 }

@@ -223,4 +223,12 @@ void AddEngineObservers(ObserverTable& T)
 	T.Add("belt-give", &BeltGive);
 	T.Add("hose-look", &HoseLook);
 }
+
+int SparkSeen(const Bench& B)
+{
+	using namespace ObserveEngineDetail;
+	if (!Petrol(B)) return -1;
+	const TruckState T = Hot(B);
+	return int(SparkTesterCoil(*B.Fix, T, GoodVolts(B)));
+}
 } // namespace DeadIronDiagnosis

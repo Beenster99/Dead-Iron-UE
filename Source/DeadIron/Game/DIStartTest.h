@@ -66,6 +66,9 @@ private:
 	int32 StandPlace = -1;
 	TWeakObjectPtr<AActor> StandActor;
 	float StandRaiseWas = 0.f;
+	// The last of a step's one-off windows done (0 at its start): a window's press is sent once, not every frame of it.
+	int32 Done = 0;
+	bool Once(int32 Mark);
 	// Stands Me Dist cm from A's middle (a side with room, seen from), looking at it.
 	bool LookAtThing(APawn* Me, AActor* A, float Dist, FString* Why = nullptr);
 	EStep Step = EStep::Title;

@@ -190,7 +190,7 @@ void UDIWasherHands::HoldingPlug(ADIPressureWasher* W, APlayerController* PC, bo
 		const FString What = bGen ? FString::Printf(TEXT("%s: plug it into the %s"), *Key, *ADIWorkPower::NameOf(Gen))
 			: S >= 0 ? FString::Printf(TEXT("%s: plug it into the socket"), *Key)
 			: TEXT("Look at a wall socket or a generator to plug it in");
-		K->SetPrompt(FString::Printf(TEXT("The pressure washer's 3-pin plug in your hand (%.0f of its %.0f m lead out)   %s   {Drop}: hang it back on the washer"), Out, Lead, *What));
+		K->SetPrompt(FString::Printf(TEXT("The pressure washer's 3-pin plug in your hand (%.0f of its %.0f m lead out)   %s   Left mouse anywhere else: hang it back on the washer"), Out, Lead, *What));
 	}
 	if (bWorkJust && !(K && K->WorkPressTaken()))
 	{
