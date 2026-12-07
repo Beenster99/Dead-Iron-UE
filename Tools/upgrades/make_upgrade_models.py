@@ -977,6 +977,20 @@ MODELS = {
 }
 
 
+def same_glb(a, b):
+    """Whether two .glb files hold the same model. Byte for byte, or else the same layout with every 4-byte word
+    equal to within a float's last bits: the curved models' sines differ in their last bit from one CPU to
+    another (the creeper failed on a CI runner, passed on others). Read as float32 a word that holds an index
+    is a tiny denormal, so any index that differs still fails the relative tolerance."""
+    if hashlib.sha1(a).digest() == hashlib.sha1(b).digest():
+        return True
+    if len(a) != len(b) or len(a) % 4:
+        return False
+    fa = np.frombuffer(a, dtype="<f4")
+    fb = np.frombuffer(b, dtype="<f4")
+    return bool(np.all(np.isclose(fa, fb, rtol=1e-5, atol=0.0, equal_nan=True)))
+
+
 def main():
     check = "--check" in sys.argv
     os.makedirs(OUT, exist_ok=True)
@@ -995,7 +1009,7 @@ def main():
         if check:
             tmp = path + ".check"
             m.write_glb(tmp, name)
-            same = os.path.exists(path) and hashlib.sha1(open(path, "rb").read()).digest() == hashlib.sha1(open(tmp, "rb").read()).digest()
+            same = os.path.exists(path) and same_glb(open(path, "rb").read(), open(tmp, "rb").read())
             os.remove(tmp)
             if not same:
                 print("%s: Data/Upgrades/Models/%s.glb isn't what make_upgrade_models.py makes: run it and commit" % (name, name))
