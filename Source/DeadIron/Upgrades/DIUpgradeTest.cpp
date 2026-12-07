@@ -1,6 +1,8 @@
 #include "Upgrades/DIUpgradeTest.h"
 #include "Bench/DIAirCompressor.h"
 #include "Bench/DIPartsWasher.h"
+#include "Bench/DITyreChanger.h"
+#include "Sim/Bench/Tyres.h"
 #include "Upgrades/DIShedRadio.h"
 #include "Upgrades/DIUpgradeState.h"
 
@@ -379,6 +381,47 @@ void ADIUpgradeTest::TickHost()
 			Pass(TEXT("wash (laid in the tray, clean at 80%)"));
 		}
 		else { Fail(TEXT("wash"), TEXT("no parts washer")); return; }
+		// The tyre changer: a worn, perished wheel laid on it, clamped, beads broken, old off, new on, blown up, let go:
+		// a good wheel (the person, 7 Dec 2026: tyres wear and the changer puts new ones on).
+		if (TArray<AActor*> Changer = Sub->PropsOf(TEXT("tyre_changer")); Changer.Num())
+		{
+			FActorSpawnParameters SP;
+			SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			ADILoosePart* Wheel = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(Changer[0]->GetActorLocation() + FVector(0, -120, 40)), SP);
+			if (Wheel)
+			{
+				Wheel->HostInit(TEXT("ranger"), TEXT("wheel2"), LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")), 30.f, FDIPartFinish());
+				TArray<FDIPartFault> Worn;
+				FDIPartFault A, B;
+				A.Name = TEXT("tread"), A.Amount = 0.95f;
+				B.Name = TEXT("perished"), B.Amount = 0.5f;
+				Worn.Add(A), Worn.Add(B);
+				Wheel->HostSetRecord(0.f, Worn);
+			}
+			ADITyreChanger* Ch = ADITyreChanger::HostEnsure(GetWorld());
+			FString Why;
+			const bool bLaid = Ch && Wheel && Ch->HostLay(Wheel, Why) && Ch->OnTable() == Wheel;
+			const bool bEarly = bLaid && !Ch->HostButton(2, 1.f, Why);   // (Turn before it's clamped: nothing)
+			// Clamp; Bead 3 s; Turn 4 s (off); Turn 4 s (on); Inflate 3 s; Clamp.
+			const int32 Seq[6] = {0, 1, 2, 2, 3, 0};
+			bool bAll = bLaid;
+			for (int32 B = 0; B < 6 && bAll; ++B)
+				for (int32 Tick = 0; Tick < 20 && bAll; ++Tick)
+				{
+					const int32 Was = Ch->Step();
+					bAll = Ch->HostButton(Seq[B], 0.5f, Why);
+					if (Ch->Step() != Was) break;
+				}
+			const bool bGood = bAll && Wheel->FaultOf(TEXT("tread")) <= 0.f && Wheel->FaultOf(TEXT("perished")) <= 0.f && Wheel->FaultOf(TEXT("noTyre")) <= 0.f
+				&& Ch->Step() == int32(DeadIronBench::Tyres::EStep::Laid);
+			if (Wheel) Wheel->Destroy();
+			if (!Ch) { Fail(TEXT("tyres"), TEXT("no tyre changer actor on its prop")); return; }
+			if (!bLaid) { Fail(TEXT("tyres"), TEXT("a wheel wouldn't go on the tyre changer: ") + Why); return; }
+			if (!bEarly) { Fail(TEXT("tyres"), TEXT("Turn worked before the wheel was clamped")); return; }
+			if (!bGood) { Fail(TEXT("tyres"), TEXT("clamp, bead, turn, turn, inflate, clamp didn't leave a good wheel: ") + Why); return; }
+			Pass(TEXT("tyres (a bald, perished wheel through the changer: a good wheel)"));
+		}
+		else { Fail(TEXT("tyres"), TEXT("no tyre changer")); return; }
 		// The wash-down bay: its pressure washer works (Washer/: plugged in, its gun taken, the jet held on a truck;
 		// the whole of it is -DIWashTest's), standing with its machine.
 		if (TArray<AActor*> Bay = Sub->PropsOf(TEXT("wash_bay")); Bay.Num())

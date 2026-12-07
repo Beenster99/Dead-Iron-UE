@@ -1,4 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
+#include "Bench/DITyreChanger.h"
+#include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Vehicle/DIPartIds.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -404,7 +406,12 @@ FString UDITeardownComponent::FitRefusal(FName FromKind, FName Part) const
 	if (!Rules.Reg) return TEXT("No parts register for her");
 	std::vector<std::string> Blocking;
 	const ERefusal R = Rules.CanFit(Std(FromKind), Std(Part), &Blocking);
-	return R == ERefusal::None ? FString() : Why(R, Blocking, Kind(), Rules);
+	if (R != ERefusal::None) return Why(R, Blocking, Kind(), Rules);
+	// (Tyre upgrades go on with the shed's tyre changer: the person, 7 Dec 2026. Sim/Bench/Tyres.h.)
+	if (const DeadIronVehicleUpgrades::Upgrade* U = UDIVehicleUpgradeSubsystem::Upgrades().OfPlace(Std(Part)))
+		if (U->Slot == "tyres" && !ADITyreChanger::Owned(this))
+			return TEXT("New tyres go on with a tyre changer: buy one for the shed (Upgrades) first");
+	return FString();
 }
 
 FTransform UDITeardownComponent::PlaceTransform(FName Part) const

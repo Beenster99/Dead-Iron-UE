@@ -1,6 +1,7 @@
-// The air compressor (Sim/Bench/Air) and the tyre changer (Sim/Bench/TyreChanger).
+// The air compressor (Sim/Bench/Air) and the tyre changer (Sim/Bench/Tyres).
 #include "simtest.h"
 #include "Bench/Air.h"
+#include "Bench/Tyres.h"
 
 using namespace DeadIronBench;
 
@@ -42,10 +43,45 @@ void AirTests()
 	SIMTEST_CHECK(!Off.HasAir() && !Off.bMotor, "switched off, the tank leaks down and the tools stop");
 	SIMTEST_CHECK(Air::MotorW < 2000.0, "the small 2 kW generator can run it");
 }
+void TyreTests()
+{
+	using namespace Tyres;
+	SIMTEST_SECTION("Tyres wear: bald after a long way, sooner spinning, and a bald one grips less");
+	double T = 0;
+	for (int Km = 0; Km < 80; ++Km) T += Wear(1000.0, 0.0);
+	SIMTEST_CHECK(T > 0.45 && T < 0.55, "half worn after 80 km");
+	SIMTEST_CHECK(Wear(0.0, 200.0) > 0.005 && Wear(0.0, 200.0) < 0.02, "a 200 m burnout takes about 1 %");
+	SIMTEST_CHECK(HardGrip(1.0) < HardGrip(0.0) && HardGrip(1.0) > 0.8, "bald: a little less grip on tarmac");
+	SIMTEST_CHECK(SoftLossMul(1.0) > 1.5 && SoftLossMul(0.0) == 1.0 && HardGrip(0.2) == 1.0, "bald: much worse in mud; new, or a little worn: as her own");
+	SIMTEST_CHECK(std::string(Words(0.95)) == "bald" && std::string(Words(0.0)) == "good", "said in words");
+
+	SIMTEST_SECTION("The tyre changer: clamp, bead, old off, new on (charged), inflate, unclamp");
+	EStep S = EStep::Laid;
+	SIMTEST_CHECK(HoldFor(S, EButton::Bead) < 0 && HoldFor(S, EButton::Turn) < 0, "nothing before it is clamped");
+	SIMTEST_CHECK(HoldFor(S, EButton::Clamp) == 0, "Clamp is a click");
+	S = After(S, EButton::Clamp);
+	SIMTEST_CHECK(S == EStep::Clamped && HoldFor(S, EButton::Inflate) < 0, "clamped; can't inflate yet");
+	S = After(S, EButton::Bead);
+	SIMTEST_CHECK(S == EStep::BeadOff && !Buys(S, EButton::Turn), "beads broken; turning the old one off is free");
+	S = After(S, EButton::Turn);
+	SIMTEST_CHECK(S == EStep::OldOff && Buys(S, EButton::Turn), "a bare rim: the next turn buys a new tyre");
+	S = After(S, EButton::Turn);
+	SIMTEST_CHECK(S == EStep::NewOn && HoldFor(S, EButton::Clamp) < 0, "a new tyre on, flat: can't unclamp it yet");
+	S = After(S, EButton::Inflate);
+	SIMTEST_CHECK(S == EStep::Done, "blown up");
+	S = After(S, EButton::Clamp);
+	SIMTEST_CHECK(S == EStep::Laid, "unclamped: a good wheel to take off");
+	SIMTEST_CHECK(NewTyreClears("tread") && NewTyreClears("perished") && NewTyreClears("noTyre") && !NewTyreClears("broken"),
+		"a new tyre clears wear, perishing and a missing tyre, not a cracked rim");
+	for (int B = 0; B < 4; ++B)
+		for (int St = 0; St <= int(EStep::Done); ++St)
+			if (HoldFor(EStep(St), EButton(B)) >= 0) SIMTEST_CHECK(std::string(Next(EStep(St))).size() > 0, "every step says what next");
+}
 } // namespace
 
 int main()
 {
 	AirTests();
+	TyreTests();
 	return SimTest::Finish("bench_test");
 }

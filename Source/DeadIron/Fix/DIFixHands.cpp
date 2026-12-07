@@ -1,5 +1,6 @@
 #include "Fix/DIFixHands.h"
 
+#include "Sim/Bench/Tyres.h"
 #include "Sim/Fix/Dipstick.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot.
@@ -572,6 +573,10 @@ void UDIFixHands::Describe()
 		Line += TEXT("   Hold left mouse: pump it up");
 		InsetTitle = TEXT("TYRE GAUGE");
 		if (V.Tyres.IsValidIndex(W)) Inset.Add(FString::Printf(TEXT("%.0f psi (right: 80)"), V.Tyres[W] * 80.f));
+		// (Its tread, as you'd see it crouched by it: Sim/Bench/Tyres.h. A worn one wants the shed's tyre changer.)
+		if (V.Treads.IsValidIndex(W))
+			Inset.Add(FString::Printf(TEXT("Tread: %hs (%.0f%% worn)%s"), DeadIronBench::Tyres::Words(V.Treads[W]), V.Treads[W] * 100.f,
+				V.Treads[W] >= float(DeadIronBench::Tyres::WornFrom) ? TEXT(": new tyre on the tyre changer") : TEXT("")));
 	}
 	else if (IsCap(P))
 	{

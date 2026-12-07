@@ -119,6 +119,8 @@ struct FDIFixView
 	UPROPERTY() float Water = 0.f;
 	// Her tyres' pressures (0 flat .. 1 right).
 	UPROPERTY() TArray<float> Tyres;
+	// Each tyre's tread worn, 0 new .. 1 bald, in steps of 5 % (Sim/Bench/Tyres.h).
+	UPROPERTY() TArray<float> Treads;
 	// The bleed screw: what came out on the last stroke of the primer, and a count of strokes (each
 	// new one is a stroke to show and hear).
 	UPROPERTY() EDIBleedSeen Bleed = EDIBleedSeen::Hard;

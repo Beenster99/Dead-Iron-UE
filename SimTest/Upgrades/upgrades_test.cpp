@@ -134,7 +134,7 @@ int main()
 			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md; the welder and the field generator are Weld's: Docs/Weld.md;
 			// the wash bay's pressure washer is Washer's: Docs/Washer.md; the parts washer is Bench's: Bench/ADIPartsWasher.)
 			if (U.bBuilt && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper" && U.Id != "welder" &&
-				U.Id != "field_generator" && U.Id != "wash_bay" && U.Id != "parts_washer")
+				U.Id != "field_generator" && U.Id != "wash_bay" && U.Id != "parts_washer" && U.Id != "tyre_changer")
 				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds || U.bFirm || !U.Unlocks.empty(), (U.Id + " does something").c_str());
 	}
 	{
@@ -161,7 +161,7 @@ int main()
 		SIMTEST_CHECK(Kit && Kit->BoostWhat == "dent" && Kit->BoostX >= 3.0, "the panel beating kit: three times the hammer's own");
 		SIMTEST_CHECK(!C.Find("body_press"), "the bench press is gone (the person, 2026-12-03)");
 		const FUpgrade* Tyres = C.Find("tyre_changer");
-		SIMTEST_CHECK(Tyres && Tyres->Use == "tyres", "the tyre changer: a wheel tool to re-tyre wheels");
+		SIMTEST_CHECK(Tyres && Tyres->bBuilt && Tyres->Use.empty(), "the tyre changer: on sale, worked at its own column (Bench/ADITyreChanger)");
 		SIMTEST_CHECK(O.Boosts(C, "nothing").empty(), "nothing boosts what nothing boosts");
 		SIMTEST_NEAR(O.Boost(C, "stands", &Reach), 1.0, 1e-9, "two places held up without more stands");
 		O.Add(C, "axle_stands");

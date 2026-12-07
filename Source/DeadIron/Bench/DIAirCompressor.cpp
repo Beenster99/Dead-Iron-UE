@@ -2,6 +2,8 @@
 
 #include "Bench/Air.h"
 #include "Bench/DIPartsWasher.h"
+#include "Bench/DITyreChanger.h"
+#include "Sim/Bench/Tyres.h"
 #include "CableComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -521,6 +523,7 @@ void UDIBenchHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 			NextEnsure = Now + 2.0;
 			ADIAirCompressor::HostEnsure(GetWorld());
 			ADIPartsWasher::HostEnsure(GetWorld());
+			ADITyreChanger::HostEnsure(GetWorld());
 		}
 		UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 		if (K && !bBound)
@@ -681,6 +684,7 @@ void UDIBenchHands::Local()
 	ADIAirCompressor* C = ADIAirCompressor::Find(this);
 	if (!PC || !K || PC->bShowMouseCursor || K->PanelOpen()) return;
 	if (Washer(PC, LastDt)) return;
+	if (Changer(PC, LastDt)) return;
 	if (!C || !C->IsInUse()) return;
 	const bool bWorkJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
 	const bool bClick = bWorkJust && !K->WorkPressTaken();
@@ -933,6 +937,140 @@ void UDIBenchHands::ServerScrubbed_Implementation(ADILoosePart* L, float Share)
 	const bool bWasDirty = L->Finish().Grime > 0.01f;
 	Wa->HostScrubbed(L, Share);
 	if (bWasDirty && L->Finish().Grime <= 0.01f) ClientSay(FString::Printf(TEXT("The %s is clean: every mark of its rust and paint shows"), *L->Label()));
+}
+
+bool UDIBenchHands::Changer(APlayerController* PC, float Dt)
+{
+	ADITyreChanger* Ch = ADITyreChanger::Find(this);
+	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	if (!Ch || !Ch->IsInUse() || !K) return false;
+	const FString WorkKey = FDIPrompts::Key(EDIKey::Work);
+	const bool bJust = FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work);
+	const bool bHeld = FDIKeys::Down(PC, EDIKey::Work) || FDIKeys::PadDown(PC, EDIKey::Work);
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	const FVector Dir = Look.Vector();
+	const auto Passes = [&](const FVector& P, float& Along) {
+		Along = float(FVector::DotProduct(P - Eye, Dir));
+		return Along > 0.f && Along <= Reach ? float(FVector::Dist(Eye + Dir * Along, P)) : 1.0e6f;
+	};
+	float Along = 0.f;
+	const ADILoosePart* On = Ch->OnTable();
+	// Its four buttons, 5 cm apart up the column: the nearest the look within 2.5 cm.
+	int32 Button = -1;
+	float Best = 2.5f;
+	for (int32 B = 0; B < 4; ++B)
+	{
+		float A = 0.f;
+		const float D = Passes(Ch->ButtonAt(B), A);
+		if (D < Best)
+		{
+			Best = D;
+			Button = B;
+			Along = A;
+		}
+	}
+	if (Button >= 0)
+	{
+		K->ClaimAim(Along, Claim);
+		if (K->ClaimedBy() != Claim) return false;
+		const FString Name = ADITyreChanger::ButtonName(Button);
+		const double Need = On ? DeadIronBench::Tyres::HoldFor(DeadIronBench::Tyres::EStep(Ch->Step()), DeadIronBench::Tyres::EButton(Button)) : -1.0;
+		if (Need < 0) K->SetPrompt(FString::Printf(TEXT("%s: not now. %s"), *Name, *Ch->NextWords()));
+		else if (Need <= 0.0) K->SetPrompt(FString::Printf(TEXT("%s: press %s"), *WorkKey, *Name));
+		else K->SetPrompt(FString::Printf(TEXT("Hold %s on %s (%.0f%%)"), *WorkKey, *Name, Ch->Work() * 100.f));
+		if (bJust && !K->WorkPressTaken())
+		{
+			K->TakeWorkPress(Claim);
+			ChangerHeld = 0.f;
+			ChangerSendAt = GetWorld()->GetTimeSeconds() + 0.25;
+			ServerChangerButton(Button, 0.f);
+		}
+		else if (bHeld && Need > 0.0)
+		{
+			K->TakeWorkPress(Claim);
+			ChangerHeld += Dt;
+			const double Now = GetWorld()->GetTimeSeconds();
+			if (Now >= ChangerSendAt)
+			{
+				ChangerSendAt = Now + 0.25;
+				ServerChangerButton(Button, ChangerHeld);
+				ChangerHeld = 0.f;
+			}
+		}
+		return true;
+	}
+	// Carrying a wheel: the turntable takes it.
+	const UDIWorkshopHands* WH = GetOwner()->FindComponentByClass<UDIWorkshopHands>();
+	const ADILoosePart* Carried = WH ? WH->Carrying() : nullptr;
+	if (Carried && !(WH && WH->WorkHolding()) && Passes(Ch->ChuckAt(), Along) <= 50.f)
+	{
+		K->ClaimAim(Along, Claim);
+		const FString Why = ADITyreChanger::Refusal(Carried);
+		const float Tread = Carried->FaultOf(TEXT("tread"));
+		K->SetPrompt(!Why.IsEmpty() ? Why
+			: On ? FString::Printf(TEXT("The turntable has the %s on it: take it off first"), *On->Label())
+			: FString::Printf(TEXT("%s: lay the %s on the tyre changer (its tyre: %hs)"), *WorkKey, *Carried->Label(),
+				Carried->FaultOf(TEXT("noTyre")) > 0.5f ? "none" : Carried->FaultOf(TEXT("perished")) > 0.f ? "perished" : DeadIronBench::Tyres::Words(Tread)));
+		if (bJust && !K->WorkPressTaken() && Why.IsEmpty() && !On)
+		{
+			K->TakeWorkPress(Claim);
+			ServerLayOnChanger();
+		}
+		return true;
+	}
+	// A wheel clamped on it: the click isn't the workshop's (it can't be picked up until it's let go).
+	if (On && Ch->Step() != int32(DeadIronBench::Tyres::EStep::Laid) && Passes(Ch->ChuckAt(), Along) <= 60.f)
+	{
+		K->ClaimAim(FMath::Max(0.f, Along - 80.f), Claim);   // (nearer than the wheel's own face: the workshop's hands yield)
+		if (K->ClaimedBy() != Claim) return false;
+		K->SetPrompt(FString::Printf(TEXT("The %s is clamped on the tyre changer. %s"), *On->Label(), *Ch->NextWords()));
+		if (bJust && !K->WorkPressTaken()) K->TakeWorkPress(Claim);
+		return true;
+	}
+	return false;
+}
+
+void UDIBenchHands::ServerLayOnChanger_Implementation()
+{
+	ADITyreChanger* Ch = ADITyreChanger::Find(this);
+	UDIWorkshopHands* WH = GetOwner() ? GetOwner()->FindComponentByClass<UDIWorkshopHands>() : nullptr;
+	ADILoosePart* L = WH ? WH->Carrying() : nullptr;
+	if (!Ch || !Ch->IsInUse() || !L || FVector::Dist(GetOwner()->GetActorLocation(), Ch->ChuckAt()) > HostNear) return;
+	FString Why = ADITyreChanger::Refusal(L);
+	if (Why.IsEmpty())
+		if (const ADILoosePart* In = Ch->OnTable()) Why = FString::Printf(TEXT("The turntable has the %s on it: take it off first"), *In->Label());
+	if (!Why.IsEmpty())
+	{
+		ClientSay(Why);
+		return;
+	}
+	ADILoosePart* Let = WH->HostHandOver();
+	if (!Let) return;
+	if (!Ch->HostLay(Let, Why))
+	{
+		Let->HostDrop();
+		ClientSay(Why);
+		return;
+	}
+	ClientSay(FString::Printf(TEXT("The %s is on the turntable: %s"), *Let->Label(), *Ch->NextWords().ToLower()));
+}
+
+void UDIBenchHands::ServerChangerButton_Implementation(int32 Button, float Held)
+{
+	ADITyreChanger* Ch = ADITyreChanger::Find(this);
+	if (!Ch || !Ch->IsInUse() || !GetOwner() || FVector::Dist(GetOwner()->GetActorLocation(), Ch->ButtonAt(Button)) > HostNear) return;
+	const int32 Was = Ch->Step();
+	FString Why;
+	if (!Ch->HostButton(Button, FMath::Clamp(Held, 0.f, 0.5f), Why))
+	{
+		if (Held <= 0.f) ClientSay(Why);
+		return;
+	}
+	if (Ch->Step() != Was)
+		ClientSay(Ch->Step() == int32(DeadIronBench::Tyres::EStep::Laid) && Was == int32(DeadIronBench::Tyres::EStep::Done)
+			? FString(TEXT("A new tyre on it, blown up: left click the wheel to pick it up")) : Ch->NextWords());
 }
 
 void UDIBenchHands::ClientSay_Implementation(const FString& S)

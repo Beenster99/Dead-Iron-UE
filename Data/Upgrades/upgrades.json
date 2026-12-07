@@ -419,13 +419,12 @@
    "name": "Truck tyre changer",
    "group": "Tools and bench",
    "price": 900,
-   "gives": "A heavy truck tyre changer (the wheel tool). Lay a wheel off a truck on its turntable, clamp it, break the bead, turn the old tyre off and a new one on, then blow it up: a perished tyre or a bare rim comes off as a good wheel, without buying a whole new one. Each new tyre is £60 from the purse.",
+   "gives": "A heavy truck tyre changer (the wheel tool). Tyres wear down with the miles and grip less, worst in mud. Lay a wheel off a truck on its turntable, then at its column: Clamp, hold Bead, hold Turn to take the old tyre off and again to put a new one on (£60 from the purse), hold Inflate, Clamp to let it go. A worn, perished or missing tyre comes off as a good wheel. Tyre upgrades (road, all-terrain, mud tyres) can only be fitted with one in the shed.",
    "stage": "c3",
    "needs": [
     "compressor"
    ],
-   "built": false,
-   "use": "tyres"
+   "built": true
   },
   {
    "id": "overhead_hoist",
