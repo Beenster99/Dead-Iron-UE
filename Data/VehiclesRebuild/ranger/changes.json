@@ -365,6 +365,14 @@
     "bounds"
    ],
    "why": "detail (the person, 2 Dec 17:49): hooks from the side chains over the round tyre's shoulder; the old mesh refined"
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a small spacer seats each dash switch, clip and lamp base on the surface behind it, so nothing hangs in the air"
   }
  ],
  "addSurfaces": [
@@ -499,12 +507,5 @@
    "why": "detail (the person, 2 Dec 17:49): bright trumpets"
   }
  ],
- "floating": [
-  {
-   "parts": [
-    "fixtures"
-   ],
-   "why": "Fixtures' small pieces, carried over unchanged from the old Ranger; they hung in the air there too (the lock's floatingBefore)."
-  }
- ]
+ "floating": []
 }
