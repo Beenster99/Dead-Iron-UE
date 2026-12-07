@@ -38,7 +38,7 @@
  "wheelRadius": 0.5,
  "wheelWidth": 0.8,
  "mass": 14000,
- "triangles": 8368,
+ "triangles": 263504,
  "zFighting": {
   "found": 293,
   "foundArea": 0.10729,
@@ -1622,6 +1622,420 @@
    "familyName": "Role kits",
    "about": "A small petrol engine of her own on her deck winch, under the front of her deck. She winches a truck up her ramps standing alone, with no truck coupled to drive it.",
    "slot": "winchDrum"
+  },
+  {
+   "id": "wheel0",
+   "group": "wheels",
+   "label": "Front left twin wheels",
+   "file": "parts/wheel0.glb",
+   "triangles": 42304,
+   "pivot": [
+    1.2,
+    0.5,
+    3.6
+   ],
+   "pivotUE": [
+    360.0,
+    -120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     3.1015
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     4.0985
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 0,
+   "side": "left"
+  },
+  {
+   "id": "wheel1",
+   "group": "wheels",
+   "label": "Front right twin wheels",
+   "file": "parts/wheel1.glb",
+   "triangles": 42304,
+   "pivot": [
+    -1.2,
+    0.5,
+    3.6
+   ],
+   "pivotUE": [
+    360.0,
+    120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     3.1015
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     4.0985
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 1,
+   "side": "right"
+  },
+  {
+   "id": "wheel2",
+   "group": "wheels",
+   "label": "Bogie front left twin wheels",
+   "file": "parts/wheel2.glb",
+   "triangles": 42304,
+   "pivot": [
+    1.2,
+    0.5,
+    -2.9
+   ],
+   "pivotUE": [
+    -290.0,
+    -120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     -3.3985
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     -2.4015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 2,
+   "side": "left"
+  },
+  {
+   "id": "wheel3",
+   "group": "wheels",
+   "label": "Bogie front right twin wheels",
+   "file": "parts/wheel3.glb",
+   "triangles": 42304,
+   "pivot": [
+    -1.2,
+    0.5,
+    -2.9
+   ],
+   "pivotUE": [
+    -290.0,
+    120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     -3.3985
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     -2.4015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 3,
+   "side": "right"
+  },
+  {
+   "id": "wheel4",
+   "group": "wheels",
+   "label": "Bogie rear left twin wheels",
+   "file": "parts/wheel4.glb",
+   "triangles": 42304,
+   "pivot": [
+    1.2,
+    0.5,
+    -4.1
+   ],
+   "pivotUE": [
+    -410.0,
+    -120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     -4.5985
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     -3.6015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 4,
+   "side": "left"
+  },
+  {
+   "id": "wheel5",
+   "group": "wheels",
+   "label": "Bogie rear right twin wheels",
+   "file": "parts/wheel5.glb",
+   "triangles": 42304,
+   "pivot": [
+    -1.2,
+    0.5,
+    -4.1
+   ],
+   "pivotUE": [
+    -410.0,
+    120.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     -4.5985
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     -3.6015
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.4342,
+      0.0232,
+      0.0144
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "wheel": 5,
+   "side": "right"
   }
  ],
  "levers": [],

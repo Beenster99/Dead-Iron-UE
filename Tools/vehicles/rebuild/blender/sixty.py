@@ -30,8 +30,7 @@ from kit_shapes import Part  # noqa: E402
 
 T = kv.Truck("sixty")
 ROOT = kv.ROOT
-# Surfaces the rebuilt frame and fixtures add (lenses, black steel, rubber hoses); the same list is in
-# Tools/vehicles/rebuild/sixty_wheels.py, which writes them into today's vehicle.json.
+# Surfaces the rebuilt frame and fixtures add (lenses, black steel, rubber hoses): changes.json addSurfaces.
 EXTRA_TAGS = {"fixed": ["black_metal", "lamp_amber", "lamp_lens", "lamp_red"], "fixtures": ["black_metal", "rubber"]}
 for _pid, _tags in EXTRA_TAGS.items():
     _have = {x["tag"] for x in T.parts[_pid]["surfaces"]}
@@ -193,9 +192,9 @@ def build_wheel(P, s):
     rim(P, outer, xc + s * 0.002, s)
     # Hub barrel from the axle's hub face (x 0.788) out to the discs, its flange, studs and nuts.
     x_hub = s * 0.788
-    cyl_x(P, x_hub, xc - s * 0.03, HUB_Y, z, 0.112, "raw_steel", n=24)
-    P.cyl(Vector((xc - s * 0.03, HUB_Y, z)), (s, 0, 0), 0.175, 0.026, "raw_steel", n=32, centred=False)
-    P.cyl(Vector((xc + s * 0.016, HUB_Y, z)), (s, 0, 0), 0.078, 0.06, "raw_steel", n=24, centred=False)
+    cyl_x(P, x_hub, xc - s * 0.03, HUB_Y, z, 0.112, "raw_steel", n=48)
+    P.cyl(Vector((xc - s * 0.03, HUB_Y, z)), (s, 0, 0), 0.175, 0.026, "raw_steel", n=64, centred=False)
+    P.cyl(Vector((xc - s * 0.006, HUB_Y, z)), (s, 0, 0), 0.078, 0.082, "raw_steel", n=48, centred=False)
     P.cyl(Vector((xc + s * 0.074, HUB_Y, z)), (s, 0, 0), 0.06, 0.03, "raw_steel", n=8, bevel=0.003, centred=False)   # hub cap's hex
     for i in range(10):
         a = 2 * math.pi * (i + 0.5) / 10
@@ -203,7 +202,7 @@ def build_wheel(P, s):
         P.bolt(p, (s, 0, 0), "raw_steel", s=0.032, h=0.022, washer=True, stud=0.014)
     # Valve stems, one each wheel, through the disc's hand hole.
     for xx in (inner + s * 0.03, outer - s * 0.03):
-        P.cyl(Vector((xx, HUB_Y + 0.236, z + 0.02)), (s, 0.3, 0), 0.006, 0.05, "raw_steel", n=8)
+        P.cyl(Vector((xx, HUB_Y + 0.256, z + 0.02)), (s, 0.3, 0), 0.006, 0.05, "raw_steel", n=10)
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -266,11 +265,11 @@ def build_axle(P, front):
     weld(P, (-0.6, y - 0.1, zc), (0.6, y - 0.1, zc), "paint_engine", w=0.008, h=0.003, n=(0, -1, 0))
     for s in (1, -1):
         # Stub axle out to the hub face, the drum's back plate, the drum (round) with cooling bands.
-        cyl_x(P, s * 0.74, s * 0.787, y, zc, 0.09, "raw_steel", n=20)
-        cyl_x(P, s * 0.672, s * 0.69, y, zc, 0.298, "paint_engine", n=40, bevel=0.002)
-        cyl_x(P, s * 0.69, s * 0.785, y, zc, 0.282, "paint_frame", n=40, bevel=0.002)
+        cyl_x(P, s * 0.74, s * 0.787, y, zc, 0.09, "raw_steel", n=48)
+        cyl_x(P, s * 0.672, s * 0.69, y, zc, 0.298, "paint_engine", n=64, bevel=0.002)
+        cyl_x(P, s * 0.69, s * 0.785, y, zc, 0.282, "paint_frame", n=64, bevel=0.002)
         for xb in (0.705, 0.73, 0.755):
-            cyl_x(P, s * xb, s * (xb + 0.01), y, zc, 0.29, "paint_frame", n=40, bevel=0.001)
+            cyl_x(P, s * xb, s * (xb + 0.01), y, zc, 0.29, "paint_frame", n=64, bevel=0.001)
         cyl_x(P, s * 0.785, s * 0.787, y, zc, 0.2, "paint_frame", n=32)
         # Back plate's bolts.
         for i in range(8):
@@ -474,10 +473,10 @@ def build_fixed():
                     P.box((s * 1.48, yt - 0.03, zs + dz - (0.004 if dz < 0 else 0)), (s * 1.665, yt, zs + dz + (0.004 if dz > 0 else 0)), "paint_frame", 0.001)
     # Turntable at the front axle: upper ring bolted to the beams, ball race, lower ring on the subframe.
     tz = 3.6
-    P.tube((0, 1.0, tz), (0, 1, 0), 0.585, 0.44, 0.02, "paint_frame", n=40)
-    P.tube((0, 0.9, tz), (0, 1, 0), 0.585, 0.44, 0.02, "paint_frame", n=40)
-    P.tube((0, 0.95, tz), (0, 1, 0), 0.52, 0.505, 0.08, "raw_steel", n=40)
-    P.tube((0, 0.95, tz), (0, 1, 0), 0.56, 0.546, 0.06, "paint_frame", n=40)
+    P.tube((0, 1.0, tz), (0, 1, 0), 0.585, 0.44, 0.02, "paint_frame", n=64)
+    P.tube((0, 0.9, tz), (0, 1, 0), 0.585, 0.44, 0.02, "paint_frame", n=64)
+    P.tube((0, 0.95, tz), (0, 1, 0), 0.52, 0.505, 0.08, "raw_steel", n=64)
+    P.tube((0, 0.95, tz), (0, 1, 0), 0.56, 0.546, 0.06, "paint_frame", n=64)
     for i in range(24):
         a = 2 * math.pi * (i + 0.5) / 24
         P.bolt((0.565 * math.sin(a), 1.01, tz + 0.565 * math.cos(a)), (0, 1, 0), "raw_steel", s=0.017, h=0.008, stud=0.005)
@@ -530,18 +529,18 @@ def build_fixed():
             P.bolt((s * 0.505, 1.45 + 0.055 * math.sin(a), 4.4 + 0.055 * math.cos(a)), (s, 0, 0), "raw_steel", s=0.014, h=0.007, washer=False, stud=0.004)
         weld(P, (xa, DECK, 4.15), (xa, DECK, 4.63), "paint_frame", w=0.006, h=0.003, n=(-s, 1, 0))
     cyl_x(P, -0.505, 0.505, 1.45, 4.4, 0.03, "raw_steel", n=16)
-    cyl_x(P, -0.4, -0.37, 1.45, 4.4, 0.2, "paint_engine", n=40, bevel=0.002)
-    cyl_x(P, 0.37, 0.4, 1.45, 4.4, 0.2, "paint_engine", n=40, bevel=0.002)
-    cyl_x(P, -0.37, 0.37, 1.45, 4.4, 0.115, "paint_engine", n=32)
+    cyl_x(P, -0.4, -0.37, 1.45, 4.4, 0.2, "paint_engine", n=64, bevel=0.002)
+    cyl_x(P, 0.37, 0.4, 1.45, 4.4, 0.2, "paint_engine", n=64, bevel=0.002)
+    cyl_x(P, -0.37, 0.37, 1.45, 4.4, 0.115, "paint_engine", n=48)
     rope_r = 0.0095
     for layer in range(2):
         rr = 0.115 + rope_r + layer * rope_r * 1.8
         x = -0.37 + rope_r + (rope_r if layer else 0)
         while x < 0.37 - rope_r:
-            P.sweep_ring(Vector((x, 1.45, 4.4)), (1, 0, 0), [(rr + rope_r * math.cos(2 * math.pi * k / 6), rope_r * math.sin(2 * math.pi * k / 6)) for k in range(6)], "raw_steel", n=28)
+            P.sweep_ring(Vector((x, 1.45, 4.4)), (1, 0, 0), [(rr + rope_r * math.cos(2 * math.pi * k / 6), rope_r * math.sin(2 * math.pi * k / 6)) for k in range(6)], "raw_steel", n=48)
             x += rope_r * 2.02
     # Band brake round the left flange and its lever.
-    P.tube((-0.36, 1.45, 4.4), (1, 0, 0), 0.212, 0.202, 0.03, "raw_steel", n=40)
+    P.tube((-0.36, 1.45, 4.4), (1, 0, 0), 0.212, 0.202, 0.03, "raw_steel", n=64)
     P.beam((-0.36, 1.45 - 0.205, 4.4), (-0.36, DECK + 0.01, 4.3), 0.03, 0.012, "paint_frame", up=(1, 0, 0))
     # Roller fairlead ahead of the drum on the deck: two upright rollers and two lying ones in a frame.
     for s in (1, -1):
@@ -729,11 +728,8 @@ def build_fixtures():
         xa = 0.45 + (0.05 - 0.45) * t + 0.04
         P.box((xa - 0.01, 0.795, zc - 0.015), (xa + 0.13 * (1 - t) + 0.05, 0.802, zc + 0.015), "black_metal", 0.001)
     P.box((0.06, 0.78, 5.6), (0.14, 0.795, 5.69), "black_metal", 0.002)
-    # The raw steel hatch in the deck (Dead Iron's plate), flush with countersunk bolts round it.
-    P.box((-1.17, 1.1, -0.91), (-0.55, 1.12, -0.29), "raw_steel", 0.002)
-    for i in range(8):
-        for (xa, za) in ((-1.15 + 0.58 * i / 7, -0.89), (-1.15 + 0.58 * i / 7, -0.31)):
-            P.cyl((xa, 1.12, za), (0, 1, 0), 0.006, 0.002, "raw_steel", n=8, centred=False)
+    # Dead Iron's raw steel plate under the deck: a doubler plate welded up to the deck plate.
+    P.box((-1.17, 1.1, -0.91), (-0.55, 1.1395, -0.29), "raw_steel", 0.002)
     return P
 
 
@@ -829,9 +825,9 @@ def build_extra_axle():
     P.box((-0.8, 0.6, zc - 0.06), (0.8, 0.72, zc + 0.06), "black_metal", 0.006)
     for s in (1, -1):
         for xc in (s * 1.015, s * 1.385):
-            P.sweep_ring(Vector((xc, 0.655, zc)), (1, 0, 0), [(0.25, -0.17), (0.4, -0.18), (0.45, -0.165), (0.475, -0.12), (0.475, 0.12), (0.45, 0.165), (0.4, 0.18), (0.25, 0.17)], "rubber", n=48)
-            P.sweep_ring(Vector((xc, 0.655, zc)), (1, 0, 0), [(0.2, -0.15), (0.26, -0.16), (0.26, 0.16), (0.2, 0.15)], "black_metal", n=32)
-            P.cyl((xc, 0.655, zc), (1, 0, 0), 0.2, 0.012, "black_metal", n=32)
+            P.sweep_ring(Vector((xc, 0.655, zc)), (1, 0, 0), [(0.25, -0.17), (0.4, -0.18), (0.45, -0.165), (0.475, -0.12), (0.475, 0.12), (0.45, 0.165), (0.4, 0.18), (0.25, 0.17)], "rubber", n=96)
+            P.sweep_ring(Vector((xc, 0.655, zc)), (1, 0, 0), [(0.2, -0.15), (0.26, -0.16), (0.26, 0.16), (0.2, 0.15)], "black_metal", n=64)
+            P.cyl((xc, 0.655, zc), (1, 0, 0), 0.2, 0.012, "black_metal", n=64)
         P.cyl((s * 0.81, 0.655, zc), (1, 0, 0), 0.08, 0.03, "raw_steel", n=16)
         cyl_x(P, s * 0.8, s * 1.592, 0.655, zc, 0.05, "raw_steel", n=16)
         # Air bag on a column from the beam to the hanger plate.
@@ -859,7 +855,7 @@ def build_steering_dolly():
         for dz in (-0.07, 0.07):
             P.bolt((s * 0.15, 0.93, zc + dz), (0, 1, 0), "raw_steel", s=0.019, h=0.008)
     P.cyl((0.08, 0.84, zc - 0.17), (0, 0, 1), 0.04, 0.34, "black_metal", n=16)
-    P.cyl((0.08, 0.84, zc + 0.11), (0, 0, 1), 0.015, 0.2, "raw_steel", n=10)
+    P.cyl((0.08, 0.84, zc + 0.09), (0, 0, 1), 0.015, 0.24, "raw_steel", n=16)
     P.box((0.06, 0.88, zc - 0.03), (0.1, 0.9, zc + 0.03), "black_metal", 0.002)
     P.box((0.04, 0.8, zc - 0.36), (0.12, 0.88, zc - 0.33), "black_metal", 0.002)
     return P
