@@ -325,6 +325,24 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 	}
 	const float Map = float(DIConditionShapes::AxisSwap(Kind));
 	const TArray<FName> Slots = C->GetMaterialSlotNames();
+	// (Build 26: no rust holes seen on the rebuilt trucks. Said once a part, so the log shows what the paint is given.)
+	if (F.Holes > 0.f && DIPartShapes::IsRebuilt(C->GetStaticMesh()))
+	{
+		static TSet<FString> Said;
+		const FString Key = Kind.ToString() / Part.ToString();
+		if (!Said.Contains(Key))
+		{
+			Said.Add(Key);
+			FString Tags;
+			for (const FName& Slot : Slots)
+			{
+				const UMaterialInterface* Mi = C->GetMaterial(C->GetMaterialIndex(Slot));
+				Tags += FString::Printf(TEXT(" %s=%s"), *Slot.ToString(), Mi ? *Mi->GetName() : TEXT("none"));
+			}
+			UE_LOG(LogTemp, Log, TEXT("[DeadIron] condition: rebuilt %s rusted through %.2f (hole cut %.3f, open cut %.3f):%s"),
+				*Key, F.Holes, Cut.Hole, DeadIronCondition::OpenCut(Cut.Hole, F.Filled), *Tags);
+		}
+	}
 	for (const FName& Slot : Slots)
 	{
 		if (!DIPartShapes::IsPaintTag(Slot)) continue;

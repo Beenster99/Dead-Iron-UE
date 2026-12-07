@@ -9,6 +9,7 @@
 #include "Misc/Paths.h"
 #include "Vehicle/SimJson.h"
 #include "Weld/DIWeldHands.h"
+#include "Workshop/DIPartShapes.h"
 #include "Weld/DIWeldTest.h"
 #include "Weld/DIWelder.h"
 #include "Workshop/DIPartShapes.h"
@@ -60,17 +61,19 @@ const DeadIronWeld::WeldTuning& UDIWeldSubsystem::Tune()
 	return T;
 }
 
-const std::vector<DeadIronWeld::Spot>& UDIWeldSubsystem::SpotsOf(FName Kind, FName Part, const DeadIronWorkshop::PartFinish& F)
+const std::vector<DeadIronWeld::Spot>& UDIWeldSubsystem::SpotsOf(FName Kind, FName Part, const DeadIronWorkshop::PartFinish& F, const UStaticMesh* Mesh)
 {
 	// (Kept for each part and how open its holes are, in steps of a thousandth: a panel's spots take a moment to find.)
+	// (Build 26: a rebuilt truck's holes were sought on the old truck's shape, not where they are drawn.)
 	static std::map<std::tuple<std::string, std::string, int>, std::vector<DeadIronWeld::Spot>> Kept;
 	static const std::vector<DeadIronWeld::Spot> None;
 	const double Cut = DeadIronWeld::OpenCutOf(F);
 	if (Cut <= 0.0) return None;
-	const auto Key = std::make_tuple(DIPartIds::Std(Kind), DIPartIds::Std(Part), int(FMath::RoundToInt(Cut * 1000.0)));
+	const bool bRebuilt = DIPartShapes::IsRebuilt(Mesh);
+	const auto Key = std::make_tuple(DIPartIds::Std(Kind) + (bRebuilt ? "@rebuild" : ""), DIPartIds::Std(Part), int(FMath::RoundToInt(Cut * 1000.0)));
 	auto It = Kept.find(Key);
 	if (It != Kept.end()) return It->second;
-	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part);
+	const FDIConditionShape* S = DIConditionShapes::ShapeOf(Kind, Part, Mesh);
 	DeadIronSim::V3 Pivot;
 	if (const DeadIronWorkshop::Place* P = DIPartShapes::PlaceOf(Kind, Part)) Pivot = P->Pivot;
 	std::vector<DeadIronWeld::Spot> Open;

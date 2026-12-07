@@ -211,7 +211,7 @@ bool UDIWeldHands::PlateFor(const FDIWeldPanel& P, DeadIronWeld::PartPlate& Out,
 		Why = UTF8_TO_TCHAR(No.c_str());
 		return false;
 	}
-	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(P.Kind, P.Part, S);
+	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(P.Kind, P.Part, S, C->GetStaticMesh());
 	std::string FitWhy;
 	if (!DeadIronWeld::Fit(Open, S.Plates, ToPart(P.Kind, C, P.Hit), DirToPart(P.Kind, C, -P.Dir), T, Out, &FitWhy))
 	{
@@ -697,7 +697,7 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 	}
 	DeadIronWeld::PartPlate Cut;
 	std::string Why;
-	if (!DeadIronWeld::Fit(UDIWeldSubsystem::SpotsOf(P.Kind, Part, *F), F->Plates, ToPart(P.Kind, C, P.Hit), DirToPart(P.Kind, C, -P.Dir), Tn, Cut, &Why))
+	if (!DeadIronWeld::Fit(UDIWeldSubsystem::SpotsOf(P.Kind, Part, *F, C->GetStaticMesh()), F->Plates, ToPart(P.Kind, C, P.Hit), DirToPart(P.Kind, C, -P.Dir), Tn, Cut, &Why))
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %hs"), Why.c_str());
 		ClientSay(UTF8_TO_TCHAR(Why.c_str()));
@@ -751,7 +751,7 @@ void UDIWeldHands::ServerWeld_Implementation(UDITeardownComponent* T, FName Part
 	const bool bPlateDone = P.IsWelded();
 	bool bSound = false;
 	if (bPlateDone)
-		bSound = DeadIronWeld::Settle(*F, UDIWeldSubsystem::SpotsOf(Kind, Part, *F), UDIWeldSubsystem::Tune());
+		bSound = DeadIronWeld::Settle(*F, UDIWeldSubsystem::SpotsOf(Kind, Part, *F, C->GetStaticMesh()), UDIWeldSubsystem::Tune());
 	HostPublish(T, Part, L, *F);
 	if (bPlateDone)
 	{

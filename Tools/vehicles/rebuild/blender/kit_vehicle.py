@@ -224,8 +224,10 @@ def finish_mesh(ob, cols):
                 loA, hiA, loB, hiB = p[A] - mn[A], mx[A] - p[A], p[B] - mn[B], mx[B] - p[B]
                 if lying:
                     loB = -1.0 - loB
-                lo[uv1].uv = (loA, hiA)
-                lo[uv2].uv = (loB, hiB)
+                # (Blender's glTF exporter writes 1 - v: 1 - hi here lands hi in the .glb, as the game
+                # reads it. Build 26's parts had it upside down: Tools/vehicles/rebuild/rust_boxes.py.)
+                lo[uv1].uv = (loA, 1.0 - hiA)
+                lo[uv2].uv = (loB, 1.0 - hiB)
                 lo[col] = (c[0], c[1], c[2], 1.0)
     bm.to_mesh(me)
     bm.free()

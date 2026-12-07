@@ -150,7 +150,7 @@ public:
 	static constexpr float FloorLift = 0.5f;
 	// How bright the lens glows when on: times the screen's white whatever the exposure (M_DIWorkLens divides by
 	// the eye's adaptation; 0.6.0's 24 emissive units were black against the shed's exposure).
-	static constexpr float GlowOn = 4.f;
+	static constexpr float GlowOn = 7.f;
 	// How bright the beam's cone is at the lamp (times the screen's white, fading out along it), and how far it shows.
 	static constexpr float BeamOn = 0.09f;
 	static constexpr float BeamMostCm = 520.f;
