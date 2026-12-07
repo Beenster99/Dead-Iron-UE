@@ -63,6 +63,10 @@ jobs:
         run: python3 Tools/vehicle_upgrades/upgrades.py --check
       - name: Every cab's mirrors bolted on, each its Blender model (Tools/vehicles/mirrors.py)
         run: python3 Tools/vehicles/mirrors.py --check
+      - name: Every windscreen's wipers are parts of their own, none baked into a frame (Tools/vehicles/wipers.py)
+        run: python3 -m pip install --quiet numpy && python3 Tools/vehicles/wipers.py --check
+      - name: Every cab light hangs under what is over the seats (Tools/vehicles/cab_lights.py)
+        run: python3 Tools/vehicles/cab_lights.py --check
       - name: The rebuilt Scout's manifest is as its script writes it (Tools/vehicles/rebuild/scout_roof.py)
         run: python3 Tools/vehicles/rebuild/scout_roof.py --check
       - name: Wheel nuts on every road wheel, drawn and done up (Tools/workshop/wheel_nuts.py)

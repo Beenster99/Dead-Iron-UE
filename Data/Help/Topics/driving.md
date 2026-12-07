@@ -4,8 +4,8 @@ title: Driving a truck
 section: Driving
 order: 1
 keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button, Mouse Wheel Up, Mouse Wheel Down
-keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back, door, open door, shut door, close door
-covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md
+keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back, door, open door, shut door, close door, cab light, interior light, inside light, wipers, windscreen wipers, wiper, rain, windscreen, screen
+covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md, Docs/CabLightsWipers.md
 ---
 Walk to her driver's door (her left, beside the cab) and press **F** to get into the seat. **F** again gets out.
 
@@ -18,6 +18,7 @@ From behind her, the **mouse wheel** (the controller's **D-pad up / down**) move
 Her switches and levers work by hand, with the mouse, as in Dead Iron. Put the dot on one and its name shows at the top of the screen, with what to do:
 
 - **Left click** throws a switch: the master switch, the stop knob, the **LAMPS** switch (as **L** does).
+- **CAB LIGHT** on her dash lights the lamp under her cab roof, and **WIPERS** sets her windscreen wipers going: a left click on each, with the master switch on. Switched off, the wipers finish their sweep and park. Out in the rain her windscreen gets wet and drops land on it; each wiper sweeps a clean fan that fills again, faster the harder it rains and the faster she goes. The wipers are parts: one nut on each spindle, bought in the parts book under Doors and glass. A wiper taken off clears nothing.
 - **Hold left click** on the starter to turn her over; let go to stop.
 - **Hold left click** on a lever (the gear knob, range, front axle, diff lock, handbrake, hand throttle, AIR, the winch lever) and **drag the mouse** forward or back to move it notch by notch. While you hold it the mouse works the lever, not your head. Forward is a higher gear, HIGH range, front axle out, diff open, handbrake off and fewer revs; back is the other way. A quick **left click** moves it a notch forward (or over, if it has two places), **right click** a notch back.
 - The winch lever is sprung: hold it back to wind in, forward to pay out; let go and it goes back to the middle.

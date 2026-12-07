@@ -3,7 +3,12 @@
  "allow": [
   {"part": "mirrorL", "fields": ["outline", "bounds"], "why": "The person, 2026-12-02 09:13 UK: \"please make rear view mirrors rectangular again (remember rugged and industrial)\". Flat glass, plain steel frame, bolted arm; the pivot and bolts stay where they were."},
   {"part": "mirrorR", "fields": ["outline", "bounds"], "why": "As mirrorL: rectangular rear-view mirrors on every truck (the person, 2026-12-02)."},
-  {"part": "_truck", "fields": ["outline"], "only": ["mirrorL", "mirrorR"], "why": "The whole truck's outline changes where the mirrors are reshaped; checked with the mirrors left out."}
+  {"part": "_truck", "fields": ["outline"], "only": ["mirrorL", "mirrorR"], "why": "The whole truck's outline changes where the mirrors are reshaped; checked with the mirrors left out."},
+  {"part": "wiperL", "fields": ["added"], "why": "The person, 2026-12-07: \"working windscreen wipers (add them as a new part to the catalog for each vehicle)\". Tools/vehicles/wipers.py takes each wiper the Blender script parked on the screen out of the frame's mesh and makes it a part of its own (wiperL, wiperR): the same pieces in the same place."},
+  {"part": "wiperR", "fields": ["added"], "why": "The person, 2026-12-07: \"working windscreen wipers (add them as a new part to the catalog for each vehicle)\". Tools/vehicles/wipers.py takes each wiper the Blender script parked on the screen out of the frame's mesh and makes it a part of its own (wiperL, wiperR): the same pieces in the same place."},
+  {"part": "screenFrame", "fields": ["outline", "bounds", "tags", "paintable"], "why": "The wipers are out of the frame's mesh, parts of their own now (wiperL, wiperR); the wiper arm and blade surfaces went with them."},
+  {"part": "screen", "fields": ["outline", "bounds"], "why": "On the Colossus the wipers were in the screen's mesh: parts of their own now (wiperL, wiperR)."},
+  {"part": "_truck", "fields": ["outline"], "only": ["wiperL", "wiperR", "screenFrame", "screen"], "why": "The whole truck's outline, checked with the wipers and the parts they came out of left out (the wipers sweep the glass)."}
  ],
  "floating": []
 }

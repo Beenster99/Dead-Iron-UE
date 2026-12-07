@@ -48,6 +48,7 @@
 #include "Vehicle/DIPartIds.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Vehicle/DITruckCab.h"
 #include "Vehicle/DITruckLamps.h"
 #include "Vehicle/DITruckReach.h"
 
@@ -261,6 +262,12 @@ void ADITruck::Build()
 	{
 		UDITruckLamps* Lamps = NewObject<UDITruckLamps>(this, TEXT("Lamps"));
 		Lamps->RegisterComponent();
+	}
+	// Her cab light, its switch and her wipers' (every machine draws them from her controls: Vehicle/DITruckCab).
+	if (!FindComponentByClass<UDITruckCab>())
+	{
+		UDITruckCab* Cab = NewObject<UDITruckCab>(this, TEXT("CabKit"));
+		Cab->RegisterComponent();
 	}
 	// (The rebuilt look, if the host's command line asks for it on her kind: Docs/VehicleRebuild.md.)
 	if (HasAuthority() && ModelLook.IsNone() && RebuildAsked(Kind)) ModelLook = RebuildLook;
@@ -1050,7 +1057,7 @@ void ADITruck::DrawTrackGear(TArrayView<const V3> Centres, TArrayView<const floa
 		if (N && Loop > 0) TrackTravel[S] = FMath::Fmod(TrackTravel[S] + Sum / N * Radius * Dt, Loop);
 	}
 	// (What rides the plates, while it is on her: the right track's turned round about the plate's own y.)
-	UInstancedStaticMeshComponent* Riders[2] = {PlateRiderL, PlateRiderR};
+	UInstancedStaticMeshComponent* PlateRiders[2] = {PlateRiderL, PlateRiderR};
 	const bool bRiders = PlateRiderL && PlateRiderL->GetVisibleFlag();
 	RiderScratch[0].Reset();
 	RiderScratch[1].Reset();
@@ -1070,7 +1077,7 @@ void ADITruck::DrawTrackGear(TArrayView<const V3> Centres, TArrayView<const floa
 	PlateCopies->BatchUpdateInstancesTransforms(0, CopyScratch, false, true, false);
 	for (int32 S = 0; bRiders && S < 2; S++)
 	{
-		UInstancedStaticMeshComponent* R = Riders[S];
+		UInstancedStaticMeshComponent* R = PlateRiders[S];
 		if (!R) continue;
 		// (Made as many as her plates on that track the first time it is drawn; laid at her root, as hers are.)
 		if (R->GetInstanceCount() != RiderScratch[S].Num())
@@ -2029,6 +2036,12 @@ void ADITruck::CabFrame()
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s"), *Label, Want.bBlade ? TEXT("down") : TEXT("up"), *Click, Want.bBlade ? TEXT("raise it to drive") : TEXT("lower it to level the ground ahead"));
 		else if (Id == TEXT("spade"))
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s"), *Label, Want.bSpade ? TEXT("dug in") : TEXT("up"), *Click, Want.bSpade ? TEXT("lift it") : TEXT("let it down to hold her against a winch's pull"));
+		else if (Id == TEXT("cabLight"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bCabLight ? TEXT("on") : TEXT("off"), *Click, Want.bCabLight ? TEXT("off") : TEXT("on"),
+				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for it to light)"));
+		else if (Id == TEXT("wipers"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bWipers ? TEXT("on") : TEXT("off"), *Click, Want.bWipers ? TEXT("off (they finish their sweep and park)") : TEXT("on"),
+				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for them to run)"));
 		else if (G == DeadIronDash::EGrip::Wheel) Line = FString::Printf(TEXT("%s   hold %s and drag left / right to steer"), *Label, *Click);
 		else if (G == DeadIronDash::EGrip::Lever)
 		{
@@ -2297,6 +2310,8 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("heater")) Want.bHeater = !Want.bHeater;   // (V4: a heater and demister's switch)
 	else if (Id == TEXT("blade")) Want.bBlade = !Want.bBlade;   // (V5: the dozer blade, up or down)
 	else if (Id == TEXT("spade")) Want.bSpade = !Want.bSpade;   // (V5: the recovery spade, up or down)
+	else if (Id == TEXT("cabLight")) Want.bCabLight = !Want.bCabLight;   // (her cab light: Vehicle/DITruckCab)
+	else if (Id == TEXT("wipers")) Want.bWipers = !Want.bWipers;         // (her windscreen wipers)
 	else return false;   // (the winch lever: not in the port yet)
 	return true;
 }

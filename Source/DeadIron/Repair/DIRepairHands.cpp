@@ -592,9 +592,9 @@ void UDIRepairHands::ServerTap_Implementation(UDITeardownComponent* T, FName Par
 	DeadIronRepair::TapResult R;
 	// (The hammer alone is slow; the shed's panel beating kit's dollies take three times as much near it.
 	// Upgrades/, Docs/Upgrades.md.)
-	const double Kit = DeadIronRepair::Tune().HammerAlone * UDIUpgradeSubsystem::Boost(this, TEXT("dent"), Mesh->Bounds.Origin);
+	const double HammerRate = DeadIronRepair::Tune().HammerAlone * UDIUpgradeSubsystem::Boost(this, TEXT("dent"), Mesh->Bounds.Origin);
 	DIRepair::HostEdit(Tg, [&](DeadIronWorkshop::PartFinish& F) {
-		R = DeadIronRepair::Tap(F, P, FMath::Clamp(double(Strength), 0.0, Most), Kit);
+		R = DeadIronRepair::Tap(F, P, FMath::Clamp(double(Strength), 0.0, Most), HammerRate);
 		return R.Took > 0;
 	});
 	const FVector Where = DIRepair::WorldOf(Tg.Kind(), Mesh, P);

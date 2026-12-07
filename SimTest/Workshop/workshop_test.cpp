@@ -109,7 +109,15 @@ void RegisterTests()
 	int Small = 0;
 	for (const Place& P : R.Places) Small += P.Maker == "engine_parts";
 	SIMTEST_CHECK(Running == 41, "41 places of the running gear's parts");
-	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running - Small == 65, "65 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs, her sump plug and the five pieces of her engine that seal oil among them)");
+	SIMTEST_CHECK(R.Places.size() - Upgrades.size() - Running - Small == 67, "67 places that come off (her running gear, her engine's four fittings, her fan, six glow plugs, her sump plug, the five pieces of her engine that seal oil and her two wipers among them)");
+	// Her wipers (Docs/CabLightsWipers.md): one nut on each spindle, and each on the pane it wipes.
+	for (const char* W : {"wiperL", "wiperR"})
+	{
+		const Place* P = nullptr;
+		for (const Place& Q : R.Places)
+			if (Q.Id == W) P = &Q;
+		SIMTEST_CHECK(P && P->Bolts.size() == 1 && P->On.size() == 1 && P->On[0] == (std::string(W) == "wiperL" ? "screenL" : "screenR"), "her wiper on its spindle's one nut, on the pane it wipes");
+	}
 	SIMTEST_CHECK(Small == 17, "and her engine's 17 smaller parts (Docs/EngineFaults.md): air filter, hoses, belt, pumps, six injectors");
 	const std::vector<std::string> Start = R.GoneAtStart();
 	SIMTEST_CHECK(Has(Start, "snorkel") && Has(Start, "hoops") && Has(Start, "load") && Start.size() == 3 + Upgrades.size(), "snorkel (add-on), hoops and load (left off), and her upgrades");
