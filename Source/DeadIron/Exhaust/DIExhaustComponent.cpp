@@ -143,7 +143,10 @@ void UDIExhaustComponent::MakeParts()
 	Puffs->CastShadow = false;
 	Puffs->bCastDynamicShadow = false;
 	Puffs->SetCanEverAffectNavigation(false);
-	Puffs->SetUsingAbsoluteLocation(true);
+	// (It rides on its holder, at the holder's origin; the puffs themselves are set in world space. Left at
+	// the world's origin, with spare puffs parked 10 km down, it stretched the truck's bounds by kilometres:
+	// the vehicle shots, the work light's and the washer's checks all took her box from them, 0.11.0.)
+	Puffs->SetupAttachment(Holder->GetRootComponent());
 	Puffs->SetUsingAbsoluteRotation(true);
 	Puffs->SetUsingAbsoluteScale(true);
 	Puffs->NumCustomDataFloats = 5; // opacity, red, green, blue, seed
@@ -162,7 +165,8 @@ void UDIExhaustComponent::MakeParts()
 		Puffs->SetVisibility(false);
 	}
 	Puffs->RegisterComponent();
-	Puffs->SetWorldTransform(FTransform::Identity);
+	Puffs->SetRelativeLocation(FVector::ZeroVector);
+	Puffs->SetWorldRotation(FQuat::Identity);
 
 	// The plume's body: the engine's Local Fog Volumes, lit and shadowed by its volumetric fog.
 	UClass* FogClass = FindObject<UClass>(nullptr, TEXT("/Script/Engine.LocalFogVolumeComponent"));
@@ -346,11 +350,13 @@ void UDIExhaustComponent::ShowPuffs(const FVector& Eye)
 	const std::vector<DeadIronExhaust::Puff>& B = Steam->All();
 	const int32 Want = int32(A.size() + B.size());
 	// Grown or shrunk to the puffs alive now (a few at a time, so it never rebuilds every frame).
+	// (Spare puffs wait unseen at the holder, not far off: they count in its bounds.)
+	const FTransform Parked(FQuat::Identity, Puffs->GetComponentLocation(), FVector(0.001f));
 	const int32 Have = Puffs->GetInstanceCount();
 	if (Have < Want)
 	{
 		TArray<FTransform> More;
-		More.Init(FTransform(FQuat::Identity, FVector(0, 0, -1e6f), FVector(0.001f)), Want - Have);
+		More.Init(Parked, Want - Have);
 		Puffs->AddInstances(More, false, true);
 	}
 	else if (Have > Want + 16 || (Want == 0 && Have > 0))
@@ -359,7 +365,7 @@ void UDIExhaustComponent::ShowPuffs(const FVector& Eye)
 		if (Want)
 		{
 			TArray<FTransform> All;
-			All.Init(FTransform(FQuat::Identity, FVector(0, 0, -1e6f), FVector(0.001f)), Want);
+			All.Init(Parked, Want);
 			Puffs->AddInstances(All, false, true);
 		}
 	}
@@ -371,7 +377,7 @@ void UDIExhaustComponent::ShowPuffs(const FVector& Eye)
 	{
 		if (I >= Want)
 		{
-			Xf[I] = FTransform(FQuat::Identity, FVector(0, 0, -1e6f), FVector(0.001f));
+			Xf[I] = Parked;
 			if (bFades) Puffs->SetCustomDataValue(I, 0, 0.f, false);
 			continue;
 		}
