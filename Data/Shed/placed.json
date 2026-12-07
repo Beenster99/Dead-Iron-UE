@@ -13,6 +13,11 @@
    "set": "polyhaven",
    "tris": 2688
   },
+  "air_compressor": {
+   "file": "Data/Upgrades/Models/air_compressor.glb",
+   "set": "upgrades",
+   "tris": 9372
+  },
   "axle_stand": {
    "file": "Data/Shed/Models/axle_stand.glb",
    "set": "shed",
@@ -27,7 +32,7 @@
   "battery_charger": {
    "file": "Data/Upgrades/Models/battery_charger.glb",
    "set": "upgrades",
-   "tris": 1232
+   "tris": 6624
   },
   "body_press": {
    "file": "Data/Shed/Models/body_press.glb",
@@ -42,7 +47,7 @@
   "creeper": {
    "file": "Data/Upgrades/Models/creeper.glb",
    "set": "upgrades",
-   "tris": 2508
+   "tris": 12612
   },
   "df_loop": {
    "file": "Data/Upgrades/Models/df_loop.glb",
@@ -130,12 +135,6 @@
    "set": "polyhaven",
    "tris": 2834
   },
-  "old_military_compressor": {
-   "file": "build/shed/old_military_compressor/old_military_compressor.gltf",
-   "res": "2k",
-   "set": "polyhaven",
-   "tris": 79042
-  },
   "order_book": {
    "file": "Data/Shed/Models/order_book.glb",
    "set": "shed",
@@ -159,7 +158,7 @@
   "parts_washer": {
    "file": "Data/Upgrades/Models/parts_washer.glb",
    "set": "upgrades",
-   "tris": 668
+   "tris": 7720
   },
   "pegboard_tools": {
    "file": "Data/Env/TorqueShed/Props/Blender/pegboard_tools.glb",
@@ -238,7 +237,7 @@
   "trolley_jack": {
    "file": "Data/Upgrades/Models/trolley_jack.glb",
    "set": "upgrades",
-   "tris": 868
+   "tris": 8880
   },
   "wall_clock": {
    "file": "build/shed/wall_clock/wall_clock.gltf",
@@ -249,7 +248,7 @@
   "wall_map": {
    "file": "Data/Upgrades/Models/wall_map.glb",
    "set": "upgrades",
-   "tris": 408
+   "tris": 84
   },
   "weather_glass": {
    "file": "Data/Upgrades/Models/weather_glass.glb",
@@ -259,7 +258,7 @@
   "workbench_drawers": {
    "file": "Data/Upgrades/Models/workbench_drawers.glb",
    "set": "upgrades",
-   "tris": 732
+   "tris": 26268
   },
   "yard_floodlight": {
    "file": "Data/Upgrades/Models/yard_floodlight.glb",
@@ -488,7 +487,7 @@
      "label": "bench",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "",
@@ -509,7 +508,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "bench",
@@ -772,23 +771,23 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "compressor",
      "loc": [
-      1085.8,
-      538.12,
-      5.36
+      1128.0,
+      964.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "old_military_compressor",
-     "set": "polyhaven",
+     "prop": "air_compressor",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_compressor",
       "DIStands"
      ],
-     "yaw": 180.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1586,7 +1585,7 @@
      "label": "battery charger",
      "loc": [
       -700.0,
-      1815.78,
+      1815.25,
       95.3
      ],
      "on": "bench",
@@ -1685,9 +1684,9 @@
      "group": "inside",
      "label": "trolley jack",
      "loc": [
-      -450.48,
+      -473.04,
       1300.0,
-      5.2
+      5.1
      ],
      "on": "",
      "overlap_ok": false,
@@ -1915,12 +1914,12 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "parts washer",
      "loc": [
-      -60.0,
-      1818.5,
+      -64.3,
+      1823.37,
       5.2
      ],
      "on": "",
@@ -3383,7 +3382,7 @@
      "label": "bench",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "",
@@ -3404,7 +3403,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "bench",
@@ -3667,23 +3666,23 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "compressor",
      "loc": [
-      1085.8,
-      538.12,
-      5.36
+      1128.0,
+      964.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "old_military_compressor",
-     "set": "polyhaven",
+     "prop": "air_compressor",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_compressor",
       "DIStands"
      ],
-     "yaw": 180.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -4481,7 +4480,7 @@
      "label": "battery charger",
      "loc": [
       -700.0,
-      1815.78,
+      1815.25,
       95.3
      ],
      "on": "bench",
@@ -4580,9 +4579,9 @@
      "group": "inside",
      "label": "trolley jack",
      "loc": [
-      -450.48,
+      -473.04,
       1300.0,
-      5.2
+      5.1
      ],
      "on": "",
      "overlap_ok": false,
@@ -4810,12 +4809,12 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "parts washer",
      "loc": [
-      -60.0,
-      1818.5,
+      -64.3,
+      1823.37,
       5.2
      ],
      "on": "",
@@ -6276,7 +6275,7 @@
      "label": "bench",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "",
@@ -6297,7 +6296,7 @@
      "label": "pegboard",
      "loc": [
       -650.0,
-      1803.95,
+      1802.45,
       5.2
      ],
      "on": "bench",
@@ -6560,23 +6559,23 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "compressor",
      "loc": [
-      1085.8,
-      538.12,
-      5.36
+      1128.0,
+      964.0,
+      5.2
      ],
      "on": "",
      "overlap_ok": false,
-     "prop": "old_military_compressor",
-     "set": "polyhaven",
+     "prop": "air_compressor",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_compressor",
       "DIStands"
      ],
-     "yaw": 180.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -7374,7 +7373,7 @@
      "label": "battery charger",
      "loc": [
       -700.0,
-      1815.78,
+      1815.25,
       95.3
      ],
      "on": "bench",
@@ -7473,9 +7472,9 @@
      "group": "inside",
      "label": "trolley jack",
      "loc": [
-      -450.48,
+      -473.04,
       1300.0,
-      5.2
+      5.1
      ],
      "on": "",
      "overlap_ok": false,
@@ -7703,12 +7702,12 @@
     },
     {
      "collide": "box",
-     "cull": 0,
+     "cull": 8000,
      "group": "inside",
      "label": "parts washer",
      "loc": [
-      -60.0,
-      1818.5,
+      -64.3,
+      1823.37,
       5.2
      ],
      "on": "",

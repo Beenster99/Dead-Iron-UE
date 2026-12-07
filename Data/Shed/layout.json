@@ -66,7 +66,7 @@
         {"label": "narrow shelves 1", "prop": "steel_frame_shelves_02", "at": [820, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
         {"label": "narrow shelves 2", "prop": "steel_frame_shelves_02", "at": [885, 1843], "yaw": 180, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
 
-        {"label": "compressor", "prop": "old_military_compressor", "at": [1128, 960], "yaw": 180},
+        {"label": "compressor", "prop": "air_compressor", "at": [1128, 960], "yaw": 90},
         {"label": "welder", "prop": "portable_welding_cart", "at": [1133, 1150], "yaw": 90},
         {"label": "generator", "prop": "small_generator", "at": [1137, 1310], "yaw": 90},
         {"label": "east shelves 1", "prop": "steel_frame_shelves_02", "at": [1143, 1520], "yaw": 90, "collide": "complex", "tags": ["DIShelf", "DIShopShelf"]},
