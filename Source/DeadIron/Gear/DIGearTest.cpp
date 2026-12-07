@@ -350,10 +350,16 @@ void ADIGearTest::Tick(float DeltaSeconds)
 			return;
 		}
 		if (StepAge < 1.0) return;
-		if (!G->IsPushed(Pushed.Get())) return Fail(TEXT("push"), TEXT("one left click didn't take hold of it (or the same click let it go)"));
-		P->AddMovementInput(-P->GetActorForwardVector(), 1.f);
-		if (StepAge < 3.5) return;
 		const float Moved = float(FVector::Dist2D(Pushed->GetActorLocation(), From));
+		if (!G->IsPushed(Pushed.Get()))
+			return Fail(TEXT("push"), Moved < 20.f ? FString(TEXT("one left click didn't take hold of it (or the same click let it go)"))
+				: FString::Printf(TEXT("it came %.0f cm, then caught on something and was let go"), Moved));
+		// (Walked back only as far as the check needs: b26 walked on 2.5 s and it caught on the shed's things.)
+		if (Moved < 110.f)
+		{
+			P->AddMovementInput(-P->GetActorForwardVector(), 1.f);
+			if (StepAge < 4.0) return;
+		}
 		if (Moved < 100.f) return Fail(TEXT("push"), FString::Printf(TEXT("it came only %.0f cm"), Moved));
 		FString Why;
 		if (!OnFloor(Pushed.Get(), Why)) return Fail(TEXT("push"), Why);

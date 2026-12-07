@@ -198,7 +198,9 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 				Aim();
 				return;
 			}
-			if (Off.Size() > 12.0) return Fail(TEXT("tub"), FString::Printf(TEXT("the square won't come under her plug: %.0f cm off it"), Off.Size()));
+			if (Off.Size() > 12.0)
+				return Fail(TEXT("tub"), FString::Printf(TEXT("the square won't come under her plug: %.0f cm off it (square at %s, the floor under the plug %s, they stand %.0f cm from it, %.0f cm from her middle)"),
+					Off.Size(), *Place.Foot.ToCompactString(), *Floor.ToCompactString(), FVector::Dist2D(P->GetActorLocation(), Floor), FVector::Dist2D(P->GetActorLocation(), T->GetActorLocation())));
 			if (!Place.bOk)
 				return Fail(TEXT("tub"), FString::Printf(TEXT("the square under her plug is red (foot %s, %.0f cm below the hole)"), *Place.Foot.ToCompactString(), From.Z - Place.Foot.Z));
 			if (FMath::Abs(Place.Foot.Z - Floor.Z) > 3.0)
