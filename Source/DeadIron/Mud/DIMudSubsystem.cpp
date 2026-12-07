@@ -37,6 +37,9 @@ constexpr int32 CpdWetPlane = 10, CpdCoatX = 25, CpdCoatZ = 29, CpdTile = 33, Cp
 // In 0-7, which only her wheels use otherwise (the tyre squash, never set here): Unreal draws 0-35 only, and
 // 36-43 (0.8.0) read nothing, so no flicks. Tools/ci/cpd_lint.py checks every index.
 constexpr int32 CpdArch = 0, CpdBox = 4;
+// Her part meshes' tags (ADITruck::BuildModel): her cab's fittings and levers, and what is reached with her bonnet open.
+const TCHAR* MudCabTag = TEXT("DIMudCab");
+const TCHAR* MudBayTag = TEXT("DIMudBay");
 
 // Each truck's wheels have ids of their own in the fling: her object's id and the wheel's number.
 int64 WheelId(const ADITruck* Truck, int32 I) { return (int64(Truck->GetUniqueID()) << 8) | int64(I); }
@@ -418,6 +421,10 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 	// Her wheels for the flicks (thrown out round each arch): front, rear and a middle axle along her coat box
 	// (0..1, -1 none), their radius and their hubs' height above her ground line, cm.
 	double Front = 2, Rear = -1, Mid = -1, Radius = 0, HubY = 0;
+	// And how far her wheels' outsides are from the middle of her coat box across her (m): the look's "her
+	// outside", which her mirrors and steps don't widen as they do her box (Docs/Mud.md, "Where it can reach").
+	double HalfOut = 0;
+	const double MiddleX = 0.5 * (C.BoxLo().x + C.BoxHi().x);
 	int32 NHub = 0;
 	TArray<double, TInlineAllocator<8>> Alongs;
 	for (const FDIDrawnWheel& W : Truck->Wheels())
@@ -429,6 +436,7 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 		Front = FMath::Min(Front, A);
 		Rear = FMath::Max(Rear, A);
 		Radius = FMath::Max(Radius, double(W.Radius));
+		HalfOut = FMath::Max(HalfOut, FMath::Abs(L.x - MiddleX) + 0.5 * double(W.Width));
 		HubY += L.y;
 		++NHub;
 	}
@@ -467,7 +475,11 @@ void UDIMudSubsystem::PlaceParts(ADITruck* Truck, FTruckMud& M)
 		P->SetCustomPrimitiveDataFloat(CpdTile, float(M.Tile));
 		P->SetCustomPrimitiveDataFloat(CpdHeight, float(C.BoxHi().y * 100.0));
 		P->SetCustomPrimitiveDataVector4(CpdArch, Arch);
-		P->SetCustomPrimitiveDataVector4(CpdBox, Box);
+		// Box.w: where on her the part is, for how much mud can reach it (Tools/mud/mud_look.hlsl): 1000 x 0 outside
+		// (her own shape says), 1 in her cab (none: her controls, dials and fittings; the person, 0.11: "there should
+		// not be mud splatters inside the vehicle"), 2 her engine bay ("only some"), plus her wheels' outside in cm.
+		const double Shelter = P->ComponentHasTag(FName(MudCabTag)) ? 1.0 : (P->ComponentHasTag(FName(MudBayTag)) ? 2.0 : 0.0);
+		P->SetCustomPrimitiveDataVector4(CpdBox, FVector4(Box.X, Box.Y, Box.Z, Shelter * 1000.0 + FMath::Min(999.0, HalfOut * 100.0)));
 	}
 	M.bPlaceAll = false;
 }

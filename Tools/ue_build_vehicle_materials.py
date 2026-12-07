@@ -46,6 +46,8 @@ INST_DIR = MAT_DIR + "/Bare"
 KINDS = ["Steel", "BlackMetal", "Brass", "Rubber", "Canvas", "Wood", "Glass", "Lens"]
 TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass", "rubber": "Rubber",
             "canvas": "Canvas", "wood": "Wood", "glass": "Glass",
+            # The rebuild's bright work (Data/Vehicles/index.json chrome): the steel's material, polished.
+            "chrome": "Steel",
             # A spark plug's porcelain (Tools/vehicles/plugs.py): the rubber's material in its own white.
             "ceramic": "Rubber"}
 # Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
@@ -300,6 +302,7 @@ FLEET_LOOK = {
     "black_metal": ((0.01, 0.01, 0.01, 1.0), 0.6, 0.6),
     "brass": ((0.39, 0.24, 0.05, 1.0), 1.0, 0.4),
     "canvas": ((0.2, 0.18, 0.11, 1.0), 0.0, 0.95),
+    "chrome": ((0.78, 0.78, 0.8, 1.0), 1.0, 0.12),
     "glass": ((0.4, 0.55, 0.62, 0.35), 0.0, 0.05),
     "lamp_amber": ((0.58, 0.23, 0.02, 1.0), 0.0, 0.1),
     "lamp_lens": ((0.81, 0.77, 0.58, 1.0), 0.0, 0.1),

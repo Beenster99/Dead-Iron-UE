@@ -987,10 +987,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		const FVector Me = Floor.Frame().InverseTransformPosition(P->GetActorLocation());
 		const DeadIronGear::LoadRect& R = Floor.Rect;
 		const FVector Spot = Floor.ToWorld(FMath::Clamp(Me.X, R.X0 + 25.0, R.X1 - 25.0), FMath::Clamp(Me.Y, R.Y0 + 25.0, R.Y1 - 25.0));
-		const UStaticMeshComponent* M = Can->MeshComponent();
-		const FBox Box = M && M->GetStaticMesh()
-			? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D()))
-			: FBox(FVector(-10.0), FVector(10.0));
+		const FBox Box = FDICarryPlace::KitBox(Can);
 		const float Yaw = float(T->GetActorRotation().Yaw);
 		const FVector Sc = Can->GetActorScale3D();
 		const FVector Loc = Spot - FRotator(0.f, Yaw, 0.f).RotateVector(FVector(Box.GetCenter().X * Sc.X, Box.GetCenter().Y * Sc.Y, Box.Min.Z * Sc.Z)) + FVector(0, 0, 0.3f);

@@ -88,5 +88,45 @@ constexpr double FrameEase = 3.0;        // W a second
 inline double FrameFov(double BaseFov, double W) { return BaseFov * (1.0 + (FrameFovScale - 1.0) * DeadIronSim::Clamp(W, 0.0, 1.0)); }
 // The focus: the part's near face, a little in from its middle (the eye to its middle is Dist).
 inline double FocusAt(double Dist) { return std::fmax(Gap, Dist - 6.0); }
+
+// The work cursor (the clip's: the view stays on the part and the mouse moves the spray over it, the
+// person, 2 Dec 2026, after build 21's pictures wandered off the wing onto the floor and the wall). Held up
+// with a gun in hand, the mouse moves a reticle about the screen instead of turning the view; the jet goes
+// where it points. Pushed past the screen's edge, what goes past turns the view (and, turned far enough,
+// the part with it: DragYaw), so you can still look round. Yaw and Pitch are degrees off the view's middle.
+constexpr double CursorRate = 0.12;    // degrees a count of the mouse
+constexpr double CursorStick = 70.0;   // degrees a second, the pad's right stick at full
+constexpr double CursorEdge = 0.8;     // as far as this share of the way to the screen's edge
+constexpr double SettleRate = 8.0;     // the view eased onto the part when it comes up (a second's worth)
+constexpr double SettleFor = 0.6;      // s
+
+// How far off the middle the cursor goes, from the view's horizontal field of view (degrees) and the
+// screen's aspect (width over height).
+inline void CursorLimits(double HFovDeg, double Aspect, double& OutYaw, double& OutPitch)
+{
+	const double T = std::tan(DeadIronSim::Clamp(HFovDeg, 10.0, 170.0) * 0.5 * Pi / 180.0);
+	OutYaw = std::atan(T * CursorEdge) * 180.0 / Pi;
+	OutPitch = std::atan(T / std::fmax(Aspect, 0.2) * CursorEdge) * 180.0 / Pi;
+}
+
+// Moved by DYaw and DPitch and kept within the limits; what went past them comes back in OverYaw and
+// OverPitch, for the view to turn by.
+inline void MoveCursor(double& Yaw, double& Pitch, double DYaw, double DPitch, double LimYaw, double LimPitch, double& OverYaw, double& OverPitch)
+{
+	const double Y = Yaw + DYaw, P = Pitch + DPitch;
+	Yaw = DeadIronSim::Clamp(Y, -LimYaw, LimYaw);
+	Pitch = DeadIronSim::Clamp(P, -LimPitch, LimPitch);
+	OverYaw = Y - Yaw;
+	OverPitch = P - Pitch;
+}
+
+// The view's pitch onto the held part's middle (Below the eye, Dist ahead): where the view settles.
+inline double ViewPitch(double Dist) { return -std::atan2(Below, std::fmax(Dist, 1.0)) * 180.0 / Pi; }
+
+// The gun in hand while framed: nudged down and right, out of the middle of the view (build 21's blaster
+// filled a quarter of the screen), in the view's own frame (cm: +x ahead, +y right, +z up), and turned
+// this share of the cursor's way, so it points where the jet goes.
+constexpr double GunAside = 7.0, GunDown = 7.0, GunBack = -3.0;
+constexpr double GunFollow = 0.8;
 } // namespace HoldPose
 } // namespace DeadIronWorkshop

@@ -131,8 +131,9 @@ double UDIWetSubsystem::DryRate() const
 	return FMath::Clamp(Wind * Sun * Air * (1.0 - 0.6 * N.Fog) * (1.0 - 0.5 * N.Rain), 0.15, 3.0);
 }
 
-double UDIWetSubsystem::WaterAt(const FVector& Foot, FVector2D* Current) const
+double UDIWetSubsystem::WaterAt(const FVector& Foot, FVector2D* Current, double* Clean) const
 {
+	if (Clean) *Clean = 0.0;
 	const double X = SimX(Foot), Z = SimZ(Foot);
 	double Deep = PuddleDepth(X, Z);
 	if (const IWater* W = UDIWaterSubsystem::WaterOf(this))
@@ -142,6 +143,8 @@ double UDIWetSubsystem::WaterAt(const FVector& Foot, FVector2D* Current) const
 		{
 			// The water over where the tyre meets the ground (in a rut that is below the survey).
 			const double Over = H.Surface - Foot.Z / 100.0;
+			// (A burn, a loch or the sea: clean water, which washes. A rut's puddle is muddy and doesn't.)
+			if (Clean) *Clean = FMath::Max(0.0, Over);
 			if (Over > Deep)
 			{
 				Deep = Over;
@@ -291,23 +294,27 @@ void UDIWetSubsystem::HostTruck(ADITruck* Truck, FHostTruck& H, float Dt, double
 	// at any wheel if that stands higher (the sim doesn't wade in puddles), measured along her up.
 	In.WaterNow = Truck->WaterLine();
 	FVector2D Current(0, 0);
-	double Deepest = 0.0;
+	double Deepest = 0.0, Muddy = 0.0;
 	for (const FDIDrawnWheel& W : Truck->Wheels())
 	{
 		FVector2D C(0, 0);
-		const double Deep = WaterAt(W.Foot, &C);
+		double CleanDeep = 0.0;
+		const double Deep = WaterAt(W.Foot, &C, &CleanDeep);
 		if (Deep <= 0.0) continue;
-		const double Surface = W.Foot.Z / 100.0 + Deep;
-		const double Over = (Surface - Line.Z / 100.0) * FMath::Max(0.5, Up.Z);
-		if (Over > Deepest)
+		auto OverLine = [&](double D) { return (W.Foot.Z / 100.0 + D - Line.Z / 100.0) * FMath::Max(0.5, Up.Z); };
+		Muddy = FMath::Max(Muddy, OverLine(Deep));
+		if (CleanDeep > 0.0 && OverLine(CleanDeep) > Deepest)
 		{
-			Deepest = Over;
+			Deepest = OverLine(CleanDeep);
 			Current = C;   // (the stream's current where she is deepest)
 		}
 	}
 	In.WaterNow = FMath::Max(In.WaterNow, Deepest);
+	// (A rut's puddle is muddy water: it wets her but doesn't wash her. Only clean water, the sim's own water
+	// line, a burn, a loch, the sea, washes. 0.10's puddles took her mud off as fast as her wheels threw it on.)
+	In.Puddle = Muddy;
 	const double Speed = FVector2D(Vel.X, Vel.Y).Size();
-	if (In.WaterNow > 0.0)
+	if (FMath::Max(In.WaterNow, In.Puddle) > 0.0)
 	{
 		// Her bow wave (the truck sim's own).
 		In.Bow = Truck->BowWave();

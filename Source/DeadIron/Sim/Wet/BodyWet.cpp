@@ -30,13 +30,16 @@ void StepBodyWet(FBodyWet& S, const FBodyWetIn& In, double Dt, double Dh, const 
 	Dt = std::max(0.0, Dt);
 	Dh = std::max(0.0, Dh);
 	const bool bIn = In.WaterNow > 0.0;
+	// (Muddy water in the ruts wets her like any water, but only clean water washes.)
+	const double WetNow = std::max(In.WaterNow, In.Puddle);
+	const bool bWetIn = WetNow > 0.0;
 	const double Rain = In.bCovered ? 0.0 : Clamp(In.Rain, 0.0, 1.0);
 
 	// The wet line: up to the water and its bow wave while she's in it; it stays where it got to as
 	// she dries, and goes when she's dry.
-	if (bIn)
+	if (bWetIn)
 	{
-		S.WetLine = std::max(S.WetLine, In.WaterNow + Clamp(In.Bow, 0.0, C.SplashMost));
+		S.WetLine = std::max(S.WetLine, WetNow + Clamp(In.Bow, 0.0, C.SplashMost));
 		S.Wet = 1.0;
 	}
 	else

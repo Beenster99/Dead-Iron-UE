@@ -46,7 +46,7 @@ struct FMudFlingConfig
 	double Tear = 0.10;         // load torn straight from the ground a second per m/s of slip (spinning in the bog)
 	double GlobsPerLoad = 90;   // globs in a whole load of mud
 	double SpecksPerLoad = 700; // and flecks of spray
-	double GlobMin = 0.015, GlobMax = 0.07;   // m
+	double GlobMin = 0.01, GlobMax = 0.045;   // m (0.015 to 0.07 until 0.11: "large globs, not fine spray")
 	double SpeckMin = 0.003, SpeckMax = 0.012; // m
 	double Drag = 0.0022;       // quadratic air drag: dv/dt = -Drag |v| v / size
 	double WashDepth = 0.15;    // m of water over the foot that washes the tread (and throws only spray)

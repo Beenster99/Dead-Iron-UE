@@ -62,6 +62,29 @@ def same_materials(path, mine, any_):
         fh.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + len(rest)) + struct.pack("<I4s", len(js), b"JSON") + js + rest)
 
 
+# Surfaces Dead Iron's trucks never had, for the rebuild's detail (the person, 2 Dec 2026: "chrome edges"...):
+# a mesh slot with no old material for its tag takes this, then the tag's colour from Data/Vehicles/index.json.
+NEW_LOOKS = {
+    "chrome": {"name": "chrome", "pbrMetallicRoughness": {"baseColorFactor": [0.78, 0.78, 0.8, 1], "metallicFactor": 1, "roughnessFactor": 0.12}},
+}
+
+
+def added_surfaces(kind):
+    """changes.json "addSurfaces": [{"part": id or "*", "tag": t, "why": ...}]: tags a rebuilt part's mesh may
+    carry that the old part didn't (a chrome rim, a rubber seal); the part's surfaces gain them here, from
+    Data/Vehicles/index.json, and check_rebuild.py accepts them."""
+    out = []
+    for p in (os.path.join(NEW, kind, "changes.json"), os.path.join(NEW, "fleet_changes.json")):
+        if os.path.exists(p):
+            out += json.load(open(p)).get("addSurfaces", [])
+    return out
+
+
+def mesh_tags(path):
+    j, _ = glb_json(path)
+    return [m.get("name") for m in j.get("materials", []) if m.get("name")]
+
+
 def main(kind):
     old_d = os.path.join(VEH, kind)
     new_d = os.path.join(NEW, kind)
@@ -70,6 +93,10 @@ def main(kind):
     made = kept = 0
     total = 0
     mats, any_mats = old_materials(old_d, v)
+    for t, m in NEW_LOOKS.items():
+        any_mats.setdefault(t, m)
+    adds = added_surfaces(kind)
+    index = json.load(open(os.path.join(VEH, "index.json")))["surfaces"]
     for p in v["parts"] + v.get("levers", []):
         f = p.get("file")
         if not f:
@@ -81,6 +108,15 @@ def main(kind):
         else:
             made += 1
             same_materials(dst, mats.get(p["id"], {}), any_mats)
+            have = {x["tag"] for x in p.get("surfaces", [])}
+            for t in mesh_tags(dst):
+                if t not in have and t in index and any(a.get("tag") == t and a.get("part") in (p["id"], "*") for a in adds):
+                    surf = dict(index[t])
+                    col = (any_mats.get(t) or {}).get("pbrMetallicRoughness", {}).get("baseColorFactor")
+                    if col:
+                        surf["color"] = [round(c, 4) for c in col[:3]]
+                    p.setdefault("surfaces", []).append(surf)
+                    have.add(t)
         m = load_mesh(dst)
         p["triangles"] = m.triangles
         total += m.triangles * max(1, len((p.get("instances") or {}).get("matrices", [])))

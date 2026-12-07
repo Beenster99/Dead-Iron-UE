@@ -152,6 +152,11 @@ std::string ItNotHer(const std::string& Line)
 		else
 		{
 			if (bCap) R[0] = char(std::toupper((unsigned char)R[0]));
+			// (A heading in capitals stays in capitals: "WHAT DOES SHE DO?" -> "WHAT DOES IT DO?".)
+			bool bShout = Word.size() > 1;
+			for (char Ch : Word) bShout = bShout && !std::islower((unsigned char)Ch);
+			if (bShout)
+				for (char& Ch : R) Ch = char(std::toupper((unsigned char)Ch));
 			Out += R;
 		}
 		i = E;
