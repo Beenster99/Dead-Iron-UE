@@ -38,7 +38,7 @@
  "wheelRadius": 0.7,
  "wheelWidth": 0.42,
  "mass": 20000,
- "triangles": 108784,
+ "triangles": 112174,
  "zFighting": {
   "found": 35,
   "foundArea": 0.12185,
@@ -1967,7 +1967,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 2106,
+   "triangles": 5496,
    "pivot": [
     0,
     0,
@@ -13006,7 +13006,7 @@
    "group": "part",
    "label": "Stack exhaust",
    "file": "parts/upg_stackExhaust.glb",
-   "triangles": 132,
+   "triangles": 908,
    "pivot": [
     0.0,
     3.2324,

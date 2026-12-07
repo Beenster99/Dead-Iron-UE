@@ -37,6 +37,10 @@ jobs:
         run: python3 Tools/vehicles/baked_parts.py --check
       - name: Every exhaust ends in an open pipe (Tools/vehicles/hollow_exhausts.py)
         run: python3 Tools/vehicles/hollow_exhausts.py --check && python3 Tools/vehicles/hollow_exhausts.py --out Data/VehiclesRebuild --check
+      - name: Every exhaust is round (Tools/vehicles/round_exhausts.py)
+        run: python3 Tools/vehicles/round_exhausts.py --check
+      - name: Every truck's mirror glass is found (Tools/vehicles/mirror_glass.py)
+        run: python3 Tools/vehicles/mirror_glass.py --check
       - name: Spark and glow plugs in every engine
         run: python3 Tools/vehicles/plugs.py --check
       - name: Every kind has her sump plug and drain points (Tools/vehicles/drains.py)

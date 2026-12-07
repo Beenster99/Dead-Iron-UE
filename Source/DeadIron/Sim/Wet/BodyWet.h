@@ -39,10 +39,11 @@ struct FBodyWetConfig
 	// Mud builds up slowly, so how muddy she is says how long she has been in it (the person, 0.11: "it should
 	// build and build with time so that you can almost tell how long the vehicle has been in the mud"). Until
 	// 0.11 these were 0.06 and 0.004: two seconds spinning caked her, so the mud was just "there".
-	double Cake = 0.0008;        // fresh mud caked a second per (m/s of slip x softness) at the wheels' height:
-	                             //   all four spinning hard in a bog, caked in about six minutes
-	double CakeDrive = 0.00025;  // and per (m/s of speed x softness), from the tread throwing it: a soft field at
-	                             //   a steady 30 km/h, half muddy in about ten minutes and caked in twenty
+	// (0.0008 and 0.00025 in 0.11: after a lot of mud "hardly any splattering", the person, 7 Dec 2026.)
+	double Cake = 0.0013;        // fresh mud caked a second per (m/s of slip x softness) at the wheels' height:
+	                             //   all four spinning hard in a bog, caked in about four minutes
+	double CakeDrive = 0.0004;   // and per (m/s of speed x softness), from the tread throwing it: a soft field at
+	                             //   a steady 30 km/h, half muddy in about six minutes and caked in twelve
 	double CakeTop = 1.1;        // m: above this the wheels throw nothing
 	double Settle = 0.03;        // a game hour: washed-clean paint dulls back toward its own grime
 };

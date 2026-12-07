@@ -103,7 +103,7 @@
   },
   "kind:boxtrailer": {
    "name": "Box trailer",
-   "about": "Small two-wheeled trailer: hitch it to a truck's tow ball"
+   "about": "Four-wheeled box trailer: hitch it to a truck's tow ball, open its rear doors to load it"
   },
   "kit:spanner": {
    "name": "Torque wrench",

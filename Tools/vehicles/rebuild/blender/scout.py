@@ -324,47 +324,20 @@ def build_tailgate():
     P.box((-0.75, 1.10, -1.803), (-0.70, 1.18, zo), "raw_steel", 0.001)
     P.beam((-0.725, 1.115, -1.812), (-0.725, 1.165, -1.812), 0.014, 0.005, "raw_steel", up=(0, 0, -1))
     P.cyl((-0.725, 1.195, -1.803), (0, 0, -1), 0.008, 0.008, "raw_steel", n=12, centred=False)
-    # Spare wheel carrier: a channel bracket bolted through the door, the three-stud hub plate, the clamp.
-    wc = Vector((-0.30, 1.00, -1.97))
+    # Spare wheel carrier: a channel bracket bolted through the door, the hub plate and its five studs. The spare
+    # itself is a part of its own (spareWheel, Tools/vehicles/spare_wheel.py: the person, 7 Dec 2026, it comes off
+    # and goes on as a road wheel), bolted on these studs.
+    wc = Vector(PARTS["spareWheel"]["pivot"])
     P.box((-0.51, 0.79, -1.837), (-0.09, 0.83, zo), "paint", 0.002)
     P.box((-0.51, 1.17, -1.837), (-0.09, 1.21, zo), "paint", 0.002)
     P.box((-0.34, 0.66, -1.84), (-0.26, 1.00, zo), "paint_frame", 0.002)
     for x in (-0.48, -0.12):
         for y in (0.81, 1.19):
             P.bolt((x, y, -1.837), (0, 0, -1), "raw_steel", s=0.012, h=0.005)
-    P.cyl((wc.x, wc.y, -1.845), (0, 0, -1), 0.07, 0.012, "paint", n=24, centred=False)
-    # The wheel: rim (dished disc, flat faces), tyre with tread blocks.
-    zb = -1.84
-    P.sweep_ring(Vector((wc.x, wc.y, zb)), (0, 0, -1), [(0.215, 0.025), (0.235, 0.03), (0.235, 0.235), (0.215, 0.24), (0.205, 0.235), (0.205, 0.03)], "paint", n=32)
-    P.cyl((wc.x, wc.y, -1.97), (0, 0, -1), 0.208, 0.006, "paint", n=32)
-    P.cyl((wc.x, wc.y, -2.0), (0, 0, -1), 0.09, 0.06, "paint", n=24)          # the rim's centre boss
-    P.cyl((wc.x, wc.y, -1.845), (0, 0, -1), 0.035, 0.245, "raw_steel", n=16, centred=False)   # the carrier's stud
-    P.cyl((wc.x, wc.y, -2.03), (0, 0, -1), 0.09, 0.012, "paint", n=24)
-    for k in range(5):
-        t = 2 * math.pi * k / 5 + 0.3
-        P.cyl((wc.x + 0.075 * math.cos(t), wc.y + 0.075 * math.sin(t), -2.048), (0, 0, -1), 0.007, 0.026, "raw_steel", n=8)
-    # Clamp: a T handle and boss on the centre stud.
-    P.cyl((wc.x, wc.y, -2.09), (0, 0, -1), 0.02, 0.03, "raw_steel", n=12, centred=False)
-    P.box((wc.x - 0.05, wc.y - 0.008, -2.12), (wc.x + 0.05, wc.y + 0.008, -2.105), "raw_steel", 0.002)
-    tyre = [(0.235, 0.0), (0.33, -0.005), (0.385, 0.01), (0.385, 0.25), (0.33, 0.265), (0.235, 0.26), (0.235, 0.235), (0.235, 0.025)]
-    P.sweep_ring(Vector((wc.x, wc.y, zb)), (0, 0, -1), [(r, a) for (r, a) in tyre], "rubber", n=36)
-    # Tread blocks, staggered, square-shouldered.
-    nb = 24
-    for k in range(nb):
-        t = 2 * math.pi * k / nb
-        d = Vector((math.cos(t), math.sin(t), 0))
-        sd = Vector((-math.sin(t), math.cos(t), 0))
-        for (a0, a1, off) in ((0.02, 0.115, 0.0), (0.145, 0.24, 0.5)):
-            tt = t + off * 2 * math.pi / nb
-            d = Vector((math.cos(tt), math.sin(tt), 0))
-            sd = Vector((-math.sin(tt), math.cos(tt), 0))
-            c = wc + d * 0.397
-            pts = []
-            for (r, w) in ((-0.014, 0.034), (0.012, 0.028)):
-                for a in (a0, a1):
-                    for sw in (-1, 1):
-                        pts.append(Vector((c.x, c.y, zb)) + d * r + sd * sw * w / 2 + Vector((0, 0, -a)))
-            P.hull(pts, "rubber", 0.002)
+    P.cyl((wc.x, wc.y, -1.845), (0, 0, -1), 0.105, 0.012, "paint", n=48, centred=False)
+    for b in PARTS["spareWheel"]["bolts"]:
+        st = wc + Vector(b)
+        P.cyl((st.x, st.y, -1.857), (0, 0, -1), 0.0075, (-1.857 - st.z) + 0.012, "raw_steel", n=16, centred=False)
     return [P]
 
 
@@ -802,6 +775,23 @@ def build_damper(P, s):
         P.weld((x - 0.0215, y, z - 0.012), (x - 0.0215, y, z + 0.012), "black_metal", w=0.004, h=0.0015, n=(-1, 0, 0))
 
 
+SCOUT_RIM = 0.21
+
+
+def build_spare():
+    """The spare wheel on the tail door's carrier: the same wheel as the road wheels, its outer face looking back,
+    its inner face on the carrier's hub plate."""
+    P = Part("spareWheel", pivot("spareWheel"), tags("spareWheel"))
+    piv = Vector(P.pivot)
+    lo, hi = PARTS["wheel1"]["bounds"]["min"], PARTS["wheel1"]["bounds"]["max"]
+    tyre_r = (hi[1] - lo[1]) / 2
+    width = hi[0] - lo[0] + 0.006
+    studs = [tuple(piv + Vector(b)) for b in PARTS["spareWheel"]["bolts"]]
+    # (hub_face: the carrier's hub plate, 13.5 cm in from its middle: the wheel's centre sits on it.)
+    kr.build_wheel(P, tuple(piv), -1, tyre_r, width, rim_r=SCOUT_RIM, studs=studs, axis=(0, 0, -1), hub_face=-0.135)
+    return [P]
+
+
 def build_wheel(P, s):
     """The shared wheel (kit_running: a truly round 96-segment tyre with chevron lugs, sidewall ribs and lettering,
     the flanged rim with its lock ring, the dished disc with hand holes, studs at the hub's fixings, hub cap and
@@ -811,7 +801,9 @@ def build_wheel(P, s):
     tyre_r = (hi[1] - lo[1]) / 2
     width = hi[0] - lo[0] + 0.006          # the locked box is 4 mm wider each side than the listed bounds
     studs = [tuple(piv + Vector(b)) for b in PARTS[P.id]["bolts"]]
-    kr.build_wheel(P, tuple(piv), s, tyre_r, width, rim_r=0.255, studs=studs)
+    # (Rim 0.21 m, Dead Iron's own for the Scout: the person, build 26, "make the wheels smaller again as they
+    # were previously": the 0.255 rim of the first rebuild made a thin tyre on a big wheel, like a street car.)
+    kr.build_wheel(P, tuple(piv), s, tyre_r, width, rim_r=SCOUT_RIM, studs=studs)
     cx, cy, cz = piv
     xa, xb = sorted((0.5965 * s, cx + s * 0.075))
     P.cyl(((xa + xb) / 2, cy, cz), (1, 0, 0), 0.062, xb - xa, "black_metal", n=48)
@@ -1293,6 +1285,7 @@ def main():
     parts += mirror_x(build_side)("sideL", "sideR")
     parts += mirror_x(build_door)("doorL", "doorR")
     parts += build_tailgate()
+    parts += build_spare()
     parts += mirror_x(build_wing)("wingL", "wingR")
     parts += mirror_x(build_inner_wing)("innerWingL", "innerWingR")
     parts += build_lid()

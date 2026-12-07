@@ -163,14 +163,19 @@ def smoke_material():
 
 
 HAZE_HLSL = ("""
-// Rippling noise drifting along the pane (its X runs up from the hot metal), two fields for the two
+// Fine, quick shimmer rising off the hot metal (the person, build 26: "not very subtle"; their reference, a
+// jet's exhaust, is a fine fast ripple close behind the outlet that fades out quickly). Small ripples moving
+// fast up the pane (its X runs up from the hot metal), a finer octave over them, two fields for the two
 // directions of the bend.
-""" + noise("float3(UV.y * 6.0, UV.x * 4.0 - T * 2.2, Seed + T * 0.3)", "nx")
-    + noise("float3(UV.y * 6.0 + 7.3, UV.x * 4.0 - T * 2.2 + 3.1, Seed * 1.3 + T * 0.3)", "ny") + """
-// Strongest in the middle, nothing at the pane's edges (so it never shows as a rectangle).
-float mask = sin(3.14159 * saturate(UV.x)) * sin(3.14159 * saturate(UV.y));
-float amount = 0.6 * saturate(Strength) * mask * mask;
-return float3((nx - 0.5) * amount, (ny - 0.5) * amount, 1.0);
+""" + noise("float3(UV.y * 22.0, UV.x * 14.0 - T * 6.5, Seed + T * 0.9)", "nx")
+    + noise("float3(UV.y * 22.0 + 7.3, UV.x * 14.0 - T * 6.5 + 3.1, Seed * 1.3 + T * 0.9)", "ny")
+    + noise("float3(UV.y * 47.0 + 2.1, UV.x * 31.0 - T * 9.0, Seed * 0.7 + T * 1.7)", "fx")
+    + noise("float3(UV.y * 47.0 + 5.9, UV.x * 31.0 - T * 9.0 + 1.7, Seed * 0.9 + T * 1.7)", "fy") + """
+// Nothing at the pane's sides; strongest just over the metal and gone well before its top.
+float side = sin(3.14159 * saturate(UV.y));
+float rise = saturate(UV.x * 8.0) * pow(saturate(1.0 - UV.x), 2.5);
+float amount = 0.16 * saturate(Strength) * side * side * rise;
+return float3(((nx - 0.5) + 0.6 * (fx - 0.5)) * amount, ((ny - 0.5) + 0.6 * (fy - 0.5)) * amount, 1.0);
 """)
 
 
@@ -199,7 +204,7 @@ def haze_material():
     mel.connect_material_property(norm, "", M.MP_NORMAL)
     # Refraction strength: 1 bends nothing.
     refr = expr(m, unreal.MaterialExpressionAdd, -500, 400, const_a=1.0)
-    k = expr(m, unreal.MaterialExpressionMultiply, -700, 400, const_b=0.35)
+    k = expr(m, unreal.MaterialExpressionMultiply, -700, 400, const_b=0.12)
     mel.connect_material_expressions(strength, "", k, "A")
     mel.connect_material_expressions(k, "", refr, "B")
     mel.connect_material_property(refr, "", M.MP_REFRACTION)

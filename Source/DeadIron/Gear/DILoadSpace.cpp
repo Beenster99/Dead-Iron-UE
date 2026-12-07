@@ -10,6 +10,7 @@
 #include "Gear/DIGearSubsystem.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitItem.h"
+#include "Trailer/DITrailerComponent.h"
 #include "UI/DIPrompts.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
@@ -42,7 +43,15 @@ using namespace DILoadSpaceDetail;
 
 void FDILoadSpace::Of(ADITruck* T, TArray<FDILoadSpace>& Out)
 {
-	if (!IsValid(T) || !T->Sim() || T->IsTrailer() || T->IsOver()) return;
+	if (!IsValid(T) || !T->Sim() || T->IsOver()) return;
+	// The box trailer: its floor while a rear door is open, nothing on its roof (the person, 0.11.0: "when I
+	// try to put things in the trailer they fall through the floor - this should be a place where I put
+	// stuff - any movable stuff").
+	if (T->IsTrailer())
+	{
+		const UDITrailerComponent* Tr = UDITrailerComponent::Of(T);
+		if (!Tr || !Tr->DoorsOpen()) return;
+	}
 	UDICargoSubsystem* Sub = UDICargoSubsystem::Get(T);
 	if (!Sub) return;
 	const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
@@ -60,7 +69,7 @@ void FDILoadSpace::Of(ADITruck* T, TArray<FDILoadSpace>& Out)
 	}
 	// Her roof: her roof rack's top if one is fitted, else her roof's own (its model: a raised roof is higher),
 	// else her JSON's. None if her roof is off.
-	if (const FDIRoofLoad* R = Sub->RoofOf(T->Kind))
+	if (const FDIRoofLoad* R = T->IsTrailer() ? nullptr : Sub->RoofOf(T->Kind))
 	{
 		FDILoadSpace S;
 		S.Truck = T;

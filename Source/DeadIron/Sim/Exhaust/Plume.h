@@ -54,6 +54,11 @@ public:
 	// for distance (the game's level of detail).
 	void Step(double Dt, const P3& At, const P3& Vel, const P3& Out, const ExhaustLook& L, const P3& Wind, double Scale = 1);
 	void Clear() { Puffs.clear(); Owed = 0; }
+	// A roof over the mouth (a shed's, metres up in the same frame as At): puffs rise to it and spread out
+	// under it instead of going through. NoCeiling: open sky.
+	static constexpr double NoCeiling = 1e9;
+	void SetCeiling(double Z) { Ceiling = Z; }
+	double CeilingNow() const { return Ceiling; }
 
 	const std::vector<Puff>& All() const { return Puffs; }
 	int MaxPuffs() const { return Max; }
@@ -65,7 +70,7 @@ public:
 private:
 	int Max;
 	uint32_t Rng;
-	double Owed = 0, Time = 0;
+	double Owed = 0, Time = 0, Ceiling = NoCeiling;
 	std::vector<Puff> Puffs;
 	double Rand();
 };

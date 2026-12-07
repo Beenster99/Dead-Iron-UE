@@ -200,7 +200,7 @@ bool ADIBoltTest::FindBolt(FString& Why)
 		const DeadIronWorkshop::Place* Pl = Td->Reg()->Find(M.Place);
 		UStaticMeshComponent* Mesh = Td->MeshOf(N);
 		if (!Pl || !Mesh || Pl->Wheel >= 0 || DeadIronWorkshop::SpecTorque(*Pl) <= 0.0) continue;
-		const FVector At = DIPartShapes::BoltWorld(Td->Kind(), *Pl, M.Bolt, Mesh);
+		const FVector At = Td->BoltAt(N, M.Bolt);
 		for (const float Dist : {70.f, 100.f, 140.f})
 		{
 			if (!StandOff(At, Dist)) continue;
@@ -233,7 +233,7 @@ bool ADIBoltTest::ReAim(FString& Why)
 	FVector Eye;
 	FRotator Rot;
 	PC->GetPlayerViewPoint(Eye, Rot);
-	const FVector Dir = (DIPartShapes::BoltWorld(Td->Kind(), *Pl, Bolt, M) - Eye).GetSafeNormal();
+	const FVector Dir = (Td->BoltAt(Part, Bolt) - Eye).GetSafeNormal();
 	PC->SetControlRotation(Dir.Rotation());
 	double D = 0;
 	const FName Hit = Td->PartAt(Eye, Dir, UDIWorkshopHands::Reach, D);
