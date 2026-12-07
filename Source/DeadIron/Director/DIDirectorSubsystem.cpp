@@ -537,6 +537,10 @@ void UDIDirectorSubsystem::HostBegin()
 		UE_LOG(LogDIDirector, Error, TEXT("The director's data did not load: %s"), *Un(Err));
 		return;
 	}
+	if (!Despatch.Load(Std(Path(TEXT("Data/Radio/despatcher.json"))), &Err))
+	{
+		UE_LOG(LogDIDirector, Warning, TEXT("The despatcher's words did not load: %s. The CB's talk key says nothing back."), *Un(Err));
+	}
 	std::vector<DeadIronDirector::Site> Pool = DeadIronDirector::FindSites(*GroundView, Feat, Dir.PlaceTuning());
 	// The game's seed: the save's, else -DISeed= (a run replayed), else new.
 	uint32 Seed = 0;
@@ -920,6 +924,61 @@ void UDIDirectorSubsystem::Publish()
 		Jobs.Add(J);
 	}
 	State->HostSetJobs(Jobs);
+}
+
+bool UDIDirectorSubsystem::HostDespatch(APawn* By, const FString& Question, bool bCaller, FString& System, FString& Turn, FString& SheetText, FString& Scripted, FString& Caller, float& Weak)
+{
+	System.Reset();
+	Caller.Reset();
+	Turn.Reset();
+	SheetText.Reset();
+	Weak = 0.f;
+	if (!AtSet(By) || !By)
+	{
+		Scripted = TEXT("The CB is in the shed, and in every cab.");
+		return false;
+	}
+	const std::string Q = Despatch.Tidy(Std(Question));
+	// Their newest taken job, else the newest call-in still live.
+	UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+	const DeadIronDirector::Deal* Pick = nullptr;
+	for (int32 Pass = 0; Pass < 2 && !Pick; ++Pass)
+		for (auto It = Dir.All().rbegin(); It != Dir.All().rend(); ++It)
+		{
+			if (It->bEnded || It->Contract == 0 || !Dir.SiteOf(*It)) continue;
+			DeadIronContracts::Stage St;
+			const bool bTaken = StageOf(C, It->Contract, St) && St != DeadIronContracts::Stage::Offered;
+			if (Pass == 0 ? bTaken : It->From == DeadIronDirector::Source::CB)
+			{
+				Pick = &*It;
+				break;
+			}
+		}
+	const DeadIronDirector::Point At = ToSim(By->GetActorLocation());
+	const double FromYard = DeadIronDirector::DistanceTo(At.X, At.Z, Feat.Yard.X, Feat.Yard.Z);
+	Weak = float(FMath::Clamp((FromYard - Radio.Tune().FromYardNear) / 6000.0, 0.0, 1.0));
+	DeadIronRadio::Position P;
+	if (!Pick)
+	{
+		Scripted = Un(Despatch.Scripted(nullptr, P, Q));
+		return true;
+	}
+	const DeadIronDirector::Site& S = *Dir.SiteOf(*Pick);
+	FLive* L = Lives.Find(Pick->N);
+	const int32 CallBacks = L ? L->CallBacks : 0;
+	const DeadIronDirector::Point From = Dir.FromOf(*Pick);
+	const DeadIronRadio::Sheet Sh = Despatch.SheetFor(Radio, *Pick, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, CallBacks,
+		L ? Radio.PayAfter(L->BasePay, CallBacks) : 0);
+	P = Despatch.Fix(*Pick, S, Feat, At, Radio.Tune().FromYardNear, CallBacks, L ? L->LastAskDist : -1.0);
+	// (The plan, 7 Dec 2026: "am I close?" gets a true answer from where they are, rounded less with each
+	// call back as the call-ins' wedges narrow.)
+	if (L) L->LastAskDist = DeadIronDirector::DistanceTo(At.X, At.Z, S.X, S.Z);
+	System = Un(bCaller ? Despatch.CallerSystem(Sh) : Despatch.System());
+	Turn = Un(Despatch.Turn(Sh, P, Q, bCaller));
+	SheetText = Un(Sh.Text());
+	Scripted = Un(Despatch.Scripted(&Sh, P, Q, bCaller));
+	Caller = Un(Sh.Caller);
+	return true;
 }
 
 bool UDIDirectorSubsystem::HostCallBack(APawn* By, int32 N, FString& Said)

@@ -112,6 +112,10 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("ChangeSeat"), TEXT("Change seat: driver's to passenger's, or a passenger to the free seat"), FD, Cab, {EKeys::X, FKey()}, {NO_, NO_}},
 	// (The person, 3 Dec 2026: "Add ping in the same way as torque shed". Docs/Ping.md.)
 	{TEXT("Ping"), TEXT("Ping: mark the spot you look at for everyone"), FD, Anywhere, {EKeys::MiddleMouseButton, FKey()}, {NO_, NO_}},
+	// (The person, 7 Dec 2026: the despatcher's talk key "mappable - T can be default if it isnt used". T is
+	// four-wheel drive in the seat, and J and the keys round T are taken, so Caps Lock: under the left hand
+	// as T is, free on foot and driving. Docs/Despatcher.md.)
+	{TEXT("Talk"), TEXT("CB: hold to talk to the despatcher (at the shed's set or in a cab)"), FD, Anywhere, {EKeys::CapsLock, FKey()}, {NO_, NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;

@@ -7,13 +7,17 @@
 // A call heard while at a set comes up on the prompt band for a few seconds.
 // What is picked on the panel goes to the host (call back, take a bearing, answer and take the job, a
 // pencil mark), which checks it and says back what happened.
+// Holding the talk key (Caps Lock) at a set talks to the despatcher (Radio/DIDespatcher, Docs/Despatcher.md):
+// the question goes to the host, which says back the job's fact sheet for her answer.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Radio/DIDespatcher.h"
 #include "DIRadioHands.generated.h"
 
 class APlayerController;
+class USoundWaveProcedural;
 class APawn;
 class ADIRadioState;
 struct FDIRadioCall;
@@ -47,6 +51,11 @@ public:
 	void Pencil(float X, float Z) { ServerPencil(X, Z); }
 	// The last thing the host said back (the panel shows it).
 	const FString& LastSaid() const { return Said; }
+	// The despatcher's (the owner's machine): a line on the prompt band for a while, a question heard to
+	// send to the host, and her voice kept until it has played.
+	void Show(const FString& Line, float Seconds);
+	void Ask(const FString& Question, bool bCaller) { ServerAsk(Question, bCaller); }
+	void KeepVoice(USoundWaveProcedural* Voice);
 
 private:
 	APlayerController* LocalPC() const;
@@ -56,6 +65,8 @@ private:
 	float ToastLeft = 0.f;
 	FString Said;
 	TSharedPtr<class SDIChart> Panel;
+	TUniquePtr<FDIDespatcher> Despatch;
+	UPROPERTY(Transient) TArray<TObjectPtr<USoundWaveProcedural>> Voices;
 	void Heard(const FDIRadioCall& C);
 
 	UFUNCTION(Server, Reliable) void ServerCallBack(int32 Deal);
@@ -63,4 +74,6 @@ private:
 	UFUNCTION(Server, Reliable) void ServerTake(int32 Deal);
 	UFUNCTION(Server, Reliable) void ServerPencil(float X, float Z);
 	UFUNCTION(Client, Reliable) void ClientSay(const FString& S);
+	UFUNCTION(Server, Reliable) void ServerAsk(const FString& Question, bool bCaller);
+	UFUNCTION(Client, Reliable) void ClientDespatch(const FString& Question, bool bCaller, const FString& System, const FString& Turn, const FString& SheetText, const FString& Scripted, const FString& Caller, float Weak);
 };
