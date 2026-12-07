@@ -8,6 +8,9 @@
 //   - once its teardown has started: parts stripped (in sections: some put down round about, some gone; a
 //     fire: the glass, rubber and canvas gone), every part's finish burnt, silted or buried, its wheels sunk.
 // How near someone must come to find it is the lie's FoundWithin (the director's "found" goal).
+// A fallen tree may lie across it (wreck.json fallenTree, by lie): an ADIWreckLog whose hook is one of the
+// recovery world's spare anchors. While it lies across, the wreck is held where it is; a winch's hook (or a
+// strap's block) on the tree drags it off, and once it's off the wreck is free. (No chainsaw yet.)
 //
 // Surveying: with the clipboard in hand, a left click on one of a truck's parts (Wreck/DISurveyHands) asks
 // HostSurvey, which grades it (Sim/Wreck/Survey.h), keeps it and says the part's grade and worth, and the
@@ -26,6 +29,7 @@
 #include "DIWreckSubsystem.generated.h"
 
 class ADITruck;
+class ADIWreckLog;
 class APawn;
 class AActor;
 
@@ -61,6 +65,16 @@ public:
 	AActor* BarnOf(int32 Deal) const;
 	// A deal's wreck is over and gone: its barn and walls stay (it's a building), its survey is forgotten.
 	void HostForget(int32 Deal);
+
+	// A fallen tree across her (deal Deal's wreck), from her seed: false if none could be put down (no spare
+	// anchor, or the mesh is missing). HostMake does it when the lie's chance comes up.
+	bool HostDropLog(ADITruck* Truck, int32 Deal, uint32 Seed);
+	// Whether a fallen tree lies across her now (she can't be moved), and its actor (null: none on her).
+	bool HostPinned(const ADITruck* Truck) const;
+	ADIWreckLog* LogOn(const ADITruck* Truck) const;
+	// A pull of Tension (N) on the tree across her from (FromX, FromZ) (sim m) for Dt s, as a winch's hook on it
+	// pulls each tick (the hands-off check's way to winch it). Returns how far it moved (m).
+	double HostPullLog(const ADITruck* Truck, double FromX, double FromZ, double Tension, double Dt);
 
 	// Surveys one of her parts for By (who must hold the clipboard and be by her). Said: what the surveyor
 	// writes down (the part, and the whole wreck so far). False if it can't be surveyed (Said: why).
@@ -107,6 +121,25 @@ private:
 	TUniquePtr<FWalls> Walls;
 	bool bWallsHooked = false;
 	void HookWalls();
+
+	// Fallen trees.
+	struct FLog
+	{
+		int32 Deal = 0;
+		TWeakObjectPtr<ADITruck> Truck;
+		TWeakObjectPtr<ADIWreckLog> Actor;
+		DeadIronWreck::Log G;
+		double WreckX = 0, WreckZ = 0; // where she lay when it fell (sim m)
+		bool bAcross = true;
+		bool bPinSet = false;
+		double PinX = 0, PinZ = 0;
+		bool bForgotten = false;
+	};
+	TArray<FLog> Logs;
+	void HostTickLogs(float Dt);
+	void HostPutLog(FLog& L);
+	FLog* LogOf(const ADITruck* Truck);
+	const FLog* LogOf(const ADITruck* Truck) const;
 
 	// Surveys, by key (the deal's tag "dir-<n>", or the truck's own name).
 	std::map<std::string, std::map<std::string, DeadIronSurvey::Grade>> Surveys;

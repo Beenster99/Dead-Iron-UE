@@ -19,6 +19,8 @@
 #include "Vehicle/DITruck.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Wreck/DIWreckSubsystem.h"
+#include "Wreck/DIWreckLog.h"
+#include "Recovery/DIRecoverySubsystem.h"
 
 namespace DIDirectorTestDetail
 {
@@ -287,6 +289,23 @@ void ADIDirectorTest::TickHost()
 		}
 		if (!Wr->HostSurveyed(T) || !Said.Contains(TEXT("pounds"))) return Fail(TEXT("director:survey"), FString::Printf(TEXT("not surveyed after every part: %s"), *Said));
 		Pass(TEXT("director:survey"));
+		// A fallen tree across it (put one there if its lie didn't): it holds the wreck, takes a hook as a tree
+		// does, and a winch's pull drags it off.
+		if (!Wr->LogOn(T) && !Wr->HostDropLog(T, WreckDeal, 7u)) return Fail(TEXT("director:fallen-tree"), TEXT("no tree could be put across it (is /Game/Map/Trees/SM_Tree_ash_0_bare imported?)"));
+		{
+			const ADIWreckLog* Lg = Wr->LogOn(T);
+			UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
+			if (!Lg || !Rec || !Rec->Anchors().IsValidIndex(Lg->Anchor) || !Wr->HostPinned(T)) return Fail(TEXT("director:fallen-tree"), TEXT("the tree doesn't hold the wreck, or takes no hook"));
+			const FVector Was = Rec->Anchors()[Lg->Anchor].At;
+			if (FVector::Dist2D(Was, T->GetActorLocation()) > 800.0) return Fail(TEXT("director:fallen-tree"), TEXT("its hook isn't by the wreck"));
+			const FVector From = Was + (Was - T->GetActorLocation()).GetSafeNormal2D() * 2500.0;
+			Wr->HostPullLog(T, From.X / 100.0, From.Y / 100.0, 5000.0, 1.0);
+			if (!Wr->HostPinned(T) || FVector::Dist2D(Rec->Anchors()[Lg->Anchor].At, Was) > 1.0) return Fail(TEXT("director:fallen-tree"), TEXT("a pull short of its drag moved it"));
+			for (int32 I = 0; I < 60 * 120 && Wr->HostPinned(T); I++) Wr->HostPullLog(T, From.X / 100.0, From.Y / 100.0, 40000.0, 1.0 / 60.0);
+			if (Wr->HostPinned(T)) return Fail(TEXT("director:fallen-tree"), TEXT("two minutes of winching didn't drag it off"));
+			if (FVector::Dist2D(Rec->Anchors()[Lg->Anchor].At, Was) < 100.0) return Fail(TEXT("director:fallen-tree"), TEXT("its hook didn't move with it"));
+			Pass(TEXT("director:fallen-tree"));
+		}
 		FString Why;
 		if (!Con->HostTake(D->ContractOf(WreckDeal), Me, &Why)) return Fail(TEXT("director:wreck-found"), Why);
 		if (Me) Me->TeleportTo(BesideHer(D, T, 3.0), Me->GetActorRotation(), false, true);

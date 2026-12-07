@@ -12,6 +12,12 @@
 //   - FLOOD:    left in the wet: silt in and over everything, rust low down; its engine full of water (the
 //               director's "drowned" condition).
 // Every wreck is old (Age) whatever its lie. Numbers: Data/Wreck/wreck.json.
+//
+// A FALLEN TREE may lie across a wreck (most often one in the trees): its root on the ground to one side,
+// its trunk over the wreck. While it lies across, the wreck can't be moved; a winch's hook on its trunk
+// drags it off (it slides once the pull passes its Drag, its top trailing behind the hook), and once no
+// part of its trunk is over the wreck the wreck is free. (A chainsaw may come later: it would cut the trunk
+// where it crosses, which is Log::Cut; nothing sets it yet.)
 #pragma once
 
 #include <cstdint>
@@ -72,11 +78,30 @@ struct BarnTuning
 	std::vector<Wall> Walls = {{-9.0, -4.0, 9.0, -4.0}, {-9.0, -4.0, -9.0, 3.8}, {9.0, -4.0, 9.0, 3.8}, {0.0, -4.0, 0.0, 4.0}, {4.5, -4.0, 4.5, 4.0}, {-4.5, -4.0, -4.5, -3.8}};
 };
 
+// A fallen tree across a wreck (wreck.json "fallenTree").
+struct LogTuning
+{
+	double Chance[int(Lie::Count)] = {0, 0, 0.6, 0.15, 0.15, 0.1, 0.2}; // by lie
+	std::string Asset = "/Game/Map/Trees/SM_Tree_ash_0_bare.SM_Tree_ash_0_bare";
+	double Length = 13.4;      // m, root to top (the mesh's height)
+	double Trunk = 9;          // m of it, from the root, that is stout enough to pin a wreck
+	double Root = 3.5;         // m from the wreck's middle to the root, across it
+	double Hook = 1.5;         // m from the root along the trunk: where a hook or strap goes on it
+	double HookHeight = 0.6;   // m above the ground there
+	double Rest = 1.6;         // m above the ground where the trunk lies on the wreck
+	double WreckR = 1.6;       // m: the wreck's own radius (the trunk is off it once further than this)
+	double Drag = 14000;       // N: the pull it takes to slide it
+	double Give = 2.0e-6;      // m it slides for each N over Drag (one tick: about a winch cable's stretch)
+	double MaxSpeed = 0.5;     // m/s it slides at most
+	double Skew = 25;          // degrees either side of straight across the wreck it may lie
+};
+
 struct Tuning
 {
 	double Age = 0.97;          // every wreck's body age (the workshop's 0 sound .. 1 a wreck)
 	LieTuning Lies[int(Lie::Count)];
 	BarnTuning Barn;
+	LogTuning Log;
 	// Parts that may come off a wreck in sections (place-id patterns, a `*` ends a prefix), and the ones
 	// a fire burns away (and patterns: any part made only of glass, rubber, canvas, wood or lenses burns too).
 	std::vector<std::string> SectionParts = {"door*", "bonnet*", "wing*", "rearWing*", "tailgate", "bedSide*", "bumper", "lamp*", "mirror*", "radiator", "starter", "headboard", "hoops", "roof", "screen*"};
@@ -125,6 +150,33 @@ std::vector<std::string> BurntAway(const DeadIronWorkshop::Register& R, const st
 void Burn(DeadIronWorkshop::PartFinish& F, double U, bool bHoley);
 void Silt(DeadIronWorkshop::PartFinish& F, double U, bool bLow);
 void Bury(DeadIronWorkshop::PartFinish& F, double U, bool bLow);
+// A fallen tree (sim m; Yaw: the way from its root to its top, radians, atan2(z, x)).
+struct Log
+{
+	double X = 0, Z = 0;     // its root
+	double Yaw = 0;
+	double Cut = -1;         // (room for a chainsaw: m from the root where it is cut through, -1 whole)
+	double HookX() const;    // where a hook goes on it
+	double HookZ() const;
+	double Hook = 1.5;
+	double TopX(double L) const;
+	double TopZ(double L) const;
+};
+// Whether a wreck of this lie (from its seed) has a tree across it.
+bool HasLog(Lie L, uint32_t Seed, const LogTuning& T);
+// The tree across a wreck at (X, Z) facing Heading (radians, atan2(z, x) of its nose), from Seed.
+Log LogOver(double X, double Z, double Heading, uint32_t Seed, const LogTuning& T);
+// How near (m) the stout part of its trunk comes to (X, Z).
+double LogGap(const Log& G, double X, double Z, const LogTuning& T);
+// Whether it still lies across the wreck at (X, Z).
+bool Across(const Log& G, double X, double Z, const LogTuning& T);
+// A pull of Tension (N) on its hook from (FromX, FromZ) for Dt s: slides it toward the pull (its top
+// trailing) once the pull passes its Drag. Returns how far (m) the hook moved.
+double Drag(Log& G, double FromX, double FromZ, double Tension, double Dt, const LogTuning& T);
+// How high (m above the ground at its root) the trunk is raised toward its top: resting on the wreck while
+// across it (its pitch, radians), else lying flat.
+double LogPitch(const Log& G, double WreckX, double WreckZ, const LogTuning& T);
+
 // A part low on a wreck (wheels, axles, springs, shafts, bumpers, sills, the sump).
 bool Low(const std::string& Id);
 // A part's own luck from the wreck's seed (0..1).

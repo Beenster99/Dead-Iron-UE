@@ -8,6 +8,8 @@ can still be told apart. The player's side of this list is the F1 help's "What's
 ## 0.11.0 (next build)
 
 New since 0.10.0:
+- Fallen trees lie across some rumoured wrecks (most often in the woods): the wreck won't move until you winch
+  the tree off it.
 - Rumoured wrecks on the CB: the call gives a bearing in degrees and a distance (from your cab if you take
   it out on the road). Wrecks are harder to find: in an old shed (walk in to find it; it comes out the front
   only), in the trees, half buried, in pieces with parts lying round or gone, burnt out, or flooded. Survey

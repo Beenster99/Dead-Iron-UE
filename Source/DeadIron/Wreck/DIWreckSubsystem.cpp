@@ -31,6 +31,10 @@
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Wreck/DISurveyHands.h"
+#include "Wreck/DIWreckLog.h"
+#include "Recovery/DIRecoverySubsystem.h"
+#include "Sim/Recovery/Recovery.h"
+#include "Vehicle/DITruckSubsystem.h"
 
 const FName UDIWreckSubsystem::SurveyedKey(TEXT("surveyed"));
 
@@ -153,6 +157,7 @@ void UDIWreckSubsystem::Tick(float DeltaTime)
 	for (FMade& M : Made)
 		if (!M.bDone && M.Truck.IsValid()) HostApply(M);
 	Made.RemoveAll([](const FMade& M) { return !M.Truck.IsValid(); });
+	HostTickLogs(DeltaTime);
 }
 
 double UDIWreckSubsystem::FoundWithin(const FString& Lie) const
@@ -225,6 +230,8 @@ void UDIWreckSubsystem::HostMake(ADITruck* Truck, int32 Deal, const FString& Lie
 	}
 	Made.Add(M);
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] wreck: deal %d lies %s."), Deal, *Lie);
+	// A fallen tree across it, on some (by its lie's chance).
+	if (DeadIronWreck::HasLog(M.Lie, Seed, Tu.Log)) HostDropLog(Truck, Deal, Seed);
 }
 
 bool UDIWreckSubsystem::HostIsDone(const ADITruck* Truck) const
@@ -243,6 +250,8 @@ AActor* UDIWreckSubsystem::BarnOf(int32 Deal) const
 
 void UDIWreckSubsystem::HostForget(int32 Deal)
 {
+	for (FLog& L : Logs)
+		if (L.Deal == Deal) L.bForgotten = true;
 	Surveys.erase("dir-" + std::to_string(Deal));
 	Made.RemoveAll([Deal](const FMade& M) { return M.Deal == Deal; });
 }
@@ -305,6 +314,160 @@ void UDIWreckSubsystem::HostApply(FMade& M)
 	if (M.Lie == Lie::Buried)
 		for (DeadIronSim::WheelState& Wh : Truck->SimState()->Wheels) Wh.Sink = std::max(Wh.Sink, Tu.Of(Lie::Buried).Sink);
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] wreck: deal %d is %s (%d parts off it)."), M.Deal, *Un(DeadIronWreck::LieWords(M.Lie)), M.Off);
+}
+
+// ---- a fallen tree ----
+
+bool UDIWreckSubsystem::HostDropLog(ADITruck* Truck, int32 Deal, uint32 Seed)
+{
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	if (!Truck || !R || LogOf(Truck)) return false;
+	// A spare anchor nobody's tree has.
+	int32 Free = -1;
+	for (int32 I = 0; I < UDIRecoverySubsystem::SpareAnchors && Free < 0; I++)
+	{
+		bool bUsed = false;
+		for (const FLog& L : Logs)
+			if (L.Actor.IsValid() && L.Actor->Anchor == I) bUsed = true;
+		if (!bUsed) Free = I;
+	}
+	if (Free < 0)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] wreck: no spare anchor left for a fallen tree on deal %d's wreck."), Deal);
+		return false;
+	}
+	const FString Asset = Un(Tu.Log.Asset);
+	if (!LoadObject<UStaticMesh>(nullptr, *Asset, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] wreck: %s is missing (Tools/map/ue_foliage.py): no fallen tree on deal %d's wreck."), *Asset, Deal);
+		return false;
+	}
+	const FVector At = Truck->GetActorLocation();
+	FLog L;
+	L.Deal = Deal;
+	L.Truck = Truck;
+	L.WreckX = At.X / 100.0;
+	L.WreckZ = At.Y / 100.0;
+	L.G = DeadIronWreck::LogOver(L.WreckX, L.WreckZ, FMath::DegreesToRadians(Truck->GetActorRotation().Yaw), Seed, Tu.Log);
+	FActorSpawnParameters SP;
+	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADIWreckLog* A = GetWorld()->SpawnActor<ADIWreckLog>(ADIWreckLog::StaticClass(), FTransform(At), SP);
+	if (!A) return false;
+	A->HostSet(Free, Asset);
+	L.Actor = A;
+	HostPutLog(L);
+	Logs.Add(L);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] wreck: a fallen tree lies across deal %d's wreck (anchor %d)."), Deal, Free);
+	return true;
+}
+
+void UDIWreckSubsystem::HostPutLog(FLog& L)
+{
+	ADIWreckLog* A = L.Actor.Get();
+	if (!A) return;
+	const DeadIronWreck::LogTuning& T = Tu.Log;
+	const UDIDirectorSubsystem* Dir = UDIDirectorSubsystem::Get(this);
+	auto GroundZ = [Dir](double X, double Z, double Else) { return Dir ? Dir->GroundAt(X, Z).Z : Else; };
+	const double RootZ = GroundZ(L.G.X, L.G.Z, L.Truck.IsValid() ? L.Truck->GetActorLocation().Z : A->GetActorLocation().Z);
+	const double Pitch = DeadIronWreck::LogPitch(L.G, L.WreckX, L.WreckZ, T);
+	// The tree's mesh stands up its +Z from its root: laid down along its yaw, raised by its pitch.
+	A->SetActorLocationAndRotation(FVector(L.G.X * 100.0, L.G.Z * 100.0, RootZ - 10.0),
+		FRotator(-90.0 + FMath::RadiansToDegrees(Pitch), FMath::RadiansToDegrees(L.G.Yaw), 0.0));
+	const double HookY = (RootZ / 100.0) + T.HookHeight + L.G.Hook * std::tan(Pitch);
+	A->HookAt = FVector(L.G.HookX(), HookY, L.G.HookZ());
+	if (UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this)) R->PlaceAnchor(A->Anchor, A->HookAt.X, A->HookAt.Z, A->HookAt.Y);
+}
+
+UDIWreckSubsystem::FLog* UDIWreckSubsystem::LogOf(const ADITruck* Truck)
+{
+	for (FLog& L : Logs)
+		if (L.Truck.Get() == Truck && L.Actor.IsValid()) return &L;
+	return nullptr;
+}
+
+const UDIWreckSubsystem::FLog* UDIWreckSubsystem::LogOf(const ADITruck* Truck) const
+{
+	for (const FLog& L : Logs)
+		if (L.Truck.Get() == Truck && L.Actor.IsValid()) return &L;
+	return nullptr;
+}
+
+bool UDIWreckSubsystem::HostPinned(const ADITruck* Truck) const
+{
+	const FLog* L = Truck ? LogOf(Truck) : nullptr;
+	return L && L->bAcross;
+}
+
+ADIWreckLog* UDIWreckSubsystem::LogOn(const ADITruck* Truck) const
+{
+	const FLog* L = Truck ? LogOf(Truck) : nullptr;
+	return L ? L->Actor.Get() : nullptr;
+}
+
+double UDIWreckSubsystem::HostPullLog(const ADITruck* Truck, double FromX, double FromZ, double Tension, double Dt)
+{
+	FLog* L = LogOf(Truck);
+	if (!L) return 0;
+	const double Moved = DeadIronWreck::Drag(L->G, FromX, FromZ, Tension, Dt, Tu.Log);
+	if (Moved > 0)
+	{
+		const bool bWas = L->bAcross;
+		L->bAcross = DeadIronWreck::Across(L->G, L->WreckX, L->WreckZ, Tu.Log);
+		HostPutLog(*L);
+		if (bWas && !L->bAcross) { UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] wreck: the fallen tree is off deal %d's wreck."), L->Deal); }
+	}
+	return Moved;
+}
+
+void UDIWreckSubsystem::HostTickLogs(float Dt)
+{
+	if (Logs.Num() == 0) return;
+	UDIRecoverySubsystem* R = UDIRecoverySubsystem::Get(this);
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	DeadIronSim::RecoveryWorld* RW = R ? R->World() : nullptr;
+	for (FLog& L : Logs)
+	{
+		ADITruck* Wreck = L.Truck.Get();
+		ADIWreckLog* A = L.Actor.Get();
+		if (!A) continue;
+		// A winch's hook on it (or the block of a strap round it) drags it toward her fairlead.
+		if (RW && Trucks)
+			for (ADITruck* T : Trucks->All())
+				for (int32 Which = 0; IsValid(T) && Which < 2; Which++)
+				{
+					const int32 Slot = R->WinchSlot(T, Which);
+					const DeadIronSim::WinchState* W = Slot >= 0 ? RW->Winch(Slot) : nullptr;
+					if (!W || W->Hook != DeadIronSim::EHook::Anchored || W->On.Anchor != A->Anchor || W->Tension <= 0) continue;
+					FVector F;
+					if (W->Via >= 0) F = FVector(W->ViaAt.x * 100.0, W->ViaAt.z * 100.0, 0.0);
+					else if (!R->Fairlead(T, F, Which)) continue;
+					HostPullLog(Wreck, F.X / 100.0, F.Y / 100.0, W->Tension, Dt);
+				}
+		// While it lies across her, she stays where she is (up and down she still settles).
+		DeadIronSim::TruckState* S = Wreck ? Wreck->SimState() : nullptr;
+		if (S && L.bAcross)
+		{
+			if (!L.bPinSet)
+			{
+				L.bPinSet = true;
+				L.PinX = S->Pos.x;
+				L.PinZ = S->Pos.z;
+			}
+			S->Pos.x = L.PinX;
+			S->Pos.z = L.PinZ;
+			S->Vel.x = 0;
+			S->Vel.z = 0;
+			S->AngVel.y = 0;
+		}
+	}
+	// A tree whose wreck is gone, or that's off a wreck the director has finished with, goes (its anchor freed).
+	for (int32 I = Logs.Num() - 1; I >= 0; I--)
+	{
+		FLog& L = Logs[I];
+		if (L.Actor.IsValid() && L.Truck.IsValid() && !(L.bForgotten && !L.bAcross)) continue;
+		if (ADIWreckLog* A = L.Actor.Get()) A->Destroy();
+		Logs.RemoveAt(I);
+	}
 }
 
 // ---- surveying ----
@@ -442,6 +605,7 @@ bool UDIWreckSubsystem::HostSurvey(APawn* By, ADITruck* Truck, FName Part, FStri
 	const DeadIronSurvey::Grade G = DeadIronSurvey::GradeOf(L, St);
 	Surveys[KeyOf(Truck)][L.Id] = G;
 	Said = Un(DeadIronSurvey::PartLine(L, G, St) + " " + DeadIronSurvey::SummaryLine(HostSummary(Truck)));
+	if (HostPinned(Truck)) Said += TEXT(" A fallen tree lies across it: winch the tree off before you move it.");
 	return true;
 }
 

@@ -181,7 +181,9 @@ isn't placed in the level: the recovery subsystem stands one on every machine wh
 Placing jobs on any other map:
 
 1. On every machine, call `UDIRecoverySubsystem::AddAnchor` for each post and tree, or
-   `AddAnchorsFrom` with a file.
+   `AddAnchorsFrom` with a file. (The first `SpareAnchors` (6) anchors are spare trees, "spare0".., parked
+   underground: something that moves, such as a fallen tree across a wreck (Docs/Wreck.md), takes one and
+   places it with `PlaceAnchor` on every machine, and `ParkAnchor` gives it back.)
 2. Hand the trucks the map's ground with `UDITruckSubsystem::SetTerrain`.
 3. On the host, call `StandJobsFrom(JobsFile, GroundY)`, or stand each truck and call
    `MakeJob(Truck, Job, Goal, Radius, Name)`.

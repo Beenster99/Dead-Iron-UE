@@ -304,5 +304,49 @@ int main()
 		SIMTEST_CHECK(Pounds(1900) == "1,900" && Pounds(1234567) == "1,234,567" && Pounds(40) == "40", "pounds with commas");
 		SIMTEST_CHECK(PartLine(Parts[0], Grade::Repair, St).find("part 0: Repair (") == 0, "a part's line");
 	}
+	// A fallen tree across a wreck: it pins the wreck until a winch drags it off.
+	{
+		DeadIronWreck::Tuning Tl;
+		SIMTEST_CHECK(Tl.LoadFile("Data/Wreck/wreck.json"), "wreck.json loads (fallenTree)");
+		const LogTuning& T = Tl.Log;
+		int Trees = 0, Barns = 0;
+		for (uint32_t S = 1; S <= 400; ++S)
+		{
+			Trees += HasLog(Lie::Trees, S, T) ? 1 : 0;
+			Barns += HasLog(Lie::Barn, S, T) ? 1 : 0;
+		}
+		SIMTEST_CHECK(Trees > 160 && Trees < 320 && Barns == 0, "most wrecks in the trees have a tree across them, none in a barn");
+		bool bAcross = true, bSame = true;
+		for (uint32_t S = 1; S <= 50; ++S)
+		{
+			const Log G = LogOver(100, 200, 0.3 * S, S, T);
+			bAcross = bAcross && Across(G, 100, 200, T) && std::hypot(G.X - 100, G.Z - 200) > T.WreckR;
+			const Log G2 = LogOver(100, 200, 0.3 * S, S, T);
+			bSame = bSame && G.X == G2.X && G.Yaw == G2.Yaw;
+		}
+		SIMTEST_CHECK(bAcross, "the tree lies across the wreck, its root off to one side");
+		SIMTEST_CHECK(bSame, "the same tree from the same seed on every machine");
+		Log G = LogOver(0, 0, 0, 7, T);
+		SIMTEST_CHECK(LogPitch(G, 0, 0, T) > 0.1, "it rests on the wreck, raised toward its top");
+		// A pull under its drag does nothing; a winch 25 m off on the root's side drags it clear.
+		const double Fx = G.X - 25 * std::cos(G.Yaw + 0.4), Fz = G.Z - 25 * std::sin(G.Yaw + 0.4);
+		Log Held = G;
+		for (int I = 0; I < 600; ++I) Drag(Held, Fx, Fz, T.Drag * 0.9, 1.0 / 60, T);
+		SIMTEST_CHECK(Held.X == G.X && Held.Z == G.Z, "a pull short of its drag doesn't move it");
+		double Moved = 0;
+		int Ticks = 0;
+		while (Across(G, 0, 0, T) && Ticks < 60 * 120)
+		{
+			Moved += Drag(G, Fx, Fz, T.Drag * 3, 1.0 / 60, T);
+			++Ticks;
+		}
+		SIMTEST_CHECK(!Across(G, 0, 0, T), "a winch drags it off the wreck");
+		SIMTEST_CHECK(Moved / (Ticks / 60.0) <= T.MaxSpeed + 1e-9, "no faster than it slides");
+		SIMTEST_CHECK(LogPitch(G, 0, 0, T) == 0, "off it, it lies flat");
+		SIMTEST_CHECK(std::hypot(G.HookX() - Fx, G.HookZ() - Fz) < 25, "it came toward the winch");
+		Log Cut = LogOver(0, 0, 0, 7, T);
+		Cut.Cut = 1.0;
+		SIMTEST_CHECK(!Across(Cut, 0, 0, T), "(room for a chainsaw) cut through short of the wreck, it no longer pins it");
+	}
 	return SimTest::Finish("wreck_test");
 }

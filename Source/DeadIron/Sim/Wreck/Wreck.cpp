@@ -116,6 +116,23 @@ void Tuning::Read(const DeadIronSim::Json& J)
 	};
 	Strings("sectionParts", SectionParts);
 	Strings("burnParts", BurnParts);
+	if (const DeadIronSim::Json* F = J.Get("fallenTree"))
+	{
+		if (const DeadIronSim::Json* C = F->Get("chance"))
+			for (int I = 1; I < int(Lie::Count); ++I) Log.Chance[I] = C->Num(kNames[I], Log.Chance[I]);
+		Log.Asset = F->Str("asset", Log.Asset);
+		Log.Length = F->Num("length", Log.Length);
+		Log.Trunk = F->Num("trunk", Log.Trunk);
+		Log.Root = F->Num("root", Log.Root);
+		Log.Hook = F->Num("hook", Log.Hook);
+		Log.HookHeight = F->Num("hookHeight", Log.HookHeight);
+		Log.Rest = F->Num("rest", Log.Rest);
+		Log.WreckR = F->Num("wreckR", Log.WreckR);
+		Log.Drag = F->Num("drag", Log.Drag);
+		Log.Give = F->Num("give", Log.Give);
+		Log.MaxSpeed = F->Num("maxSpeed", Log.MaxSpeed);
+		Log.Skew = F->Num("skew", Log.Skew);
+	}
 	if (const DeadIronSim::Json* B = J.Get("barn"))
 	{
 		Barn.Asset = B->Str("asset", Barn.Asset);
@@ -284,4 +301,69 @@ bool Low(const std::string& Id)
 }
 
 double PartLuck(uint32_t Seed, const std::string& Id) { return double(Hash(Id, Seed) % 10007u) / 10006.0; }
+
+// ---- a fallen tree ----
+
+double Log::HookX() const { return X + Hook * std::cos(Yaw); }
+double Log::HookZ() const { return Z + Hook * std::sin(Yaw); }
+double Log::TopX(double L) const { return X + L * std::cos(Yaw); }
+double Log::TopZ(double L) const { return Z + L * std::sin(Yaw); }
+
+bool HasLog(Lie L, uint32_t Seed, const LogTuning& T)
+{
+	if (int(L) <= 0 || int(L) >= int(Lie::Count)) return false;
+	return PartLuck(Seed, "fallenTree") < T.Chance[int(L)];
+}
+
+Log LogOver(double X, double Z, double Heading, uint32_t Seed, const LogTuning& T)
+{
+	Stream R(Hash("fallenTreeLie", Seed));
+	// Across her, from one side or the other, a little skewed; its root Root from her middle.
+	const double Side = R.Next() < 0.5 ? 1.0 : -1.0;
+	const double Skew = (R.Next() * 2 - 1) * T.Skew * Pi / 180.0;
+	const double Yaw = Heading + Side * Pi / 2 + Skew;
+	Log G;
+	G.Yaw = Yaw;
+	G.Hook = T.Hook;
+	G.X = X - T.Root * std::cos(Yaw);
+	G.Z = Z - T.Root * std::sin(Yaw);
+	// (Along the trunk her middle is Root from the root, so the trunk crosses her whatever the skew.)
+	return G;
+}
+
+double LogGap(const Log& G, double X, double Z, const LogTuning& T)
+{
+	const double L = G.Cut >= 0 ? std::min(G.Cut, T.Trunk) : T.Trunk;
+	const double Dx = std::cos(G.Yaw), Dz = std::sin(G.Yaw);
+	const double Along = std::clamp((X - G.X) * Dx + (Z - G.Z) * Dz, 0.0, std::max(0.0, L));
+	return std::hypot(X - (G.X + Along * Dx), Z - (G.Z + Along * Dz));
+}
+
+bool Across(const Log& G, double X, double Z, const LogTuning& T) { return LogGap(G, X, Z, T) < T.WreckR; }
+
+double Drag(Log& G, double FromX, double FromZ, double Tension, double Dt, const LogTuning& T)
+{
+	if (Tension <= T.Drag || Dt <= 0) return 0;
+	const double Hx = G.HookX(), Hz = G.HookZ();
+	const double Dx = FromX - Hx, Dz = FromZ - Hz;
+	const double D = std::hypot(Dx, Dz);
+	if (D < 0.05) return 0;
+	const double Step = std::min({(Tension - T.Drag) * T.Give, T.MaxSpeed * Dt, D - 0.05});
+	if (Step <= 0) return 0;
+	const double Nx = Hx + Dx / D * Step, Nz = Hz + Dz / D * Step;
+	// Its top trails behind the hook: the trunk turns toward where its top was.
+	const double TopX = G.TopX(T.Length), TopZ = G.TopZ(T.Length);
+	const double Ty = std::atan2(TopZ - Nz, TopX - Nx);
+	G.Yaw = Ty;
+	G.X = Nx - G.Hook * std::cos(Ty);
+	G.Z = Nz - G.Hook * std::sin(Ty);
+	return Step;
+}
+
+double LogPitch(const Log& G, double WreckX, double WreckZ, const LogTuning& T)
+{
+	if (!Across(G, WreckX, WreckZ, T)) return 0;
+	const double Along = (WreckX - G.X) * std::cos(G.Yaw) + (WreckZ - G.Z) * std::sin(G.Yaw);
+	return std::atan2(T.Rest, std::max(1.0, Along));
+}
 } // namespace DeadIronWreck

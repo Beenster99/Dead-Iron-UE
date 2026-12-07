@@ -113,6 +113,12 @@ void UDIRecoverySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	// No planks, shovels or kinetic ropes laid on any truck at the start (kit.json notGiven): the player buys them.
 	Kit.DropNotGiven = true;
 	if (!bKitLoaded) { UE_LOG(LogDIRecovery, Error, TEXT("The recovery kit's numbers did not load from %s: %s"), *Path, UTF8_TO_TCHAR(Err.c_str())); }
+	// The spare trees first, so they are the same anchors on every machine.
+	for (int32 I = 0; I < SpareAnchors; I++)
+	{
+		AddAnchor(FName(*FString::Printf(TEXT("spare%d"), I)), true, 0.0, 0.0, -10000.0);
+		ParkAnchor(I);
+	}
 }
 
 void UDIRecoverySubsystem::Deinitialize()
@@ -139,6 +145,11 @@ void UDIRecoverySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	RWorld = MakeUnique<DeadIronSim::RecoveryWorld>(Kit, Ground);
 	// (Anchors added before play began are put into the world now.)
 	for (const FDIAnchor& A : AnchorList) RWorld->AddAnchor(TCHAR_TO_UTF8(*A.Id.ToString()), A.bTree, A.X, A.Z);
+	for (int32 I = 0; I < SpareAnchors && I < AnchorList.Num(); I++)
+	{
+		const DeadIronSim::V3 At = DITruckFrame::FromUnreal(AnchorList[I].At);
+		PlaceAnchor(I, AnchorList[I].X, AnchorList[I].Z, At.y);
+	}
 	if (Ground.Trucks)
 	{
 		Ground.Trucks->SetStepHooks(this);
@@ -230,6 +241,23 @@ int32 UDIRecoverySubsystem::AddAnchor(FName Id, bool bTree, double SimX, double 
 		AnchorList[I].At = DITruckFrame::ToUnreal(RWorld->Anchors.back().At);
 	}
 	return I;
+}
+
+void UDIRecoverySubsystem::PlaceAnchor(int32 I, double SimX, double SimZ, double AtY)
+{
+	if (!AnchorList.IsValidIndex(I)) return;
+	FDIAnchor& A = AnchorList[I];
+	A.X = SimX;
+	A.Z = SimZ;
+	A.At = DITruckFrame::ToUnreal(DeadIronSim::V3(SimX, AtY, SimZ));
+	A.Foot = DITruckFrame::ToUnreal(DeadIronSim::V3(SimX, AtY - Kit.PostHeight, SimZ));
+	if (RWorld && I < int32(RWorld->Anchors.size()))
+	{
+		DeadIronSim::Anchor& R = RWorld->Anchors[size_t(I)];
+		R.X = SimX;
+		R.Z = SimZ;
+		R.At = DeadIronSim::V3(SimX, AtY, SimZ);
+	}
 }
 
 int32 UDIRecoverySubsystem::FindAnchor(FName Id) const
