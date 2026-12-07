@@ -229,6 +229,142 @@
     "bounds"
    ],
    "why": "detail (the person, 2 Dec 17:49): bull bar of round tube on plates bolted to the bumper beam (shared kit)"
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_stabiliserLegs",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_spotlightRing",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): a bracket bolts it to the chassis, bumper or roof, so it no longer hangs in the air; the old mesh refined"
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): chrome trumpets on saddles, on a foot plate bolted to the roof sheet (shared kit)"
+  },
+  {
+   "part": "upg_twinRears",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the shared round wheel on a spacer drum from the inner wheel's hub"
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): hooks from the side chains over the round tyre's shoulder; the old mesh refined"
   }
  ],
  "addSurfaces": [
@@ -356,31 +492,14 @@
    "part": "upg_floodLamps",
    "tag": "chrome",
    "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_airHorns",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): bright trumpets"
   }
  ],
  "floating": [
-  {
-   "parts": [
-    "upg_airHorns",
-    "upg_crawlerBox",
-    "upg_exhaustBrake",
-    "upg_jerryRack",
-    "upg_longRangeTank",
-    "upg_oilCooler",
-    "upg_overdrive",
-    "upg_partsDavit",
-    "upg_plankMounts",
-    "upg_secondBattery",
-    "upg_spotlightRing",
-    "upg_stabiliserLegs",
-    "upg_stackExhaust",
-    "upg_twinRears",
-    "upg_tyreChains",
-    "upg_wirelessSet",
-    "upg_workLamps"
-   ],
-   "why": "Upgrades with no bracket yet (roof bars, winches, lamps, racks and kits). Carried over unchanged from the old Ranger; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2 of the Ranger rebuild. The shared kit_upgrades.py brackets go on in round 2."
-  },
   {
    "parts": [
     "fixtures"
