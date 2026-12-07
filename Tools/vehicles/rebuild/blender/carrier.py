@@ -39,9 +39,11 @@ ADDED = {}
 def part(pid, *extra):
     """T.part with extra surface tags this part did not have (chrome bezels, rubber seals, lenses)."""
     P = T.part(pid)
+    old = [x["tag"] for x in T.parts[pid]["surfaces"]]
     for t in extra:
         if t not in P.tags:
             P.tags.append(t)
+        if t not in old:
             ADDED.setdefault(pid, set()).add(t)
     return P
 

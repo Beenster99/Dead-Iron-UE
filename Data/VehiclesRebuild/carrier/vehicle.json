@@ -820,18 +820,6 @@
      "roughness": 0.55
     },
     {
-     "tag": "rubber",
-     "finish": "cat_rubber",
-     "paintable": false,
-     "metallic": 0,
-     "roughness": 0.9,
-     "color": [
-      0.0137,
-      0.0144,
-      0.0152
-     ]
-    },
-    {
      "tag": "chrome",
      "finish": "chrome",
      "paintable": false,
@@ -841,6 +829,18 @@
       0.78,
       0.78,
       0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
      ]
     }
    ],
@@ -980,18 +980,6 @@
      "roughness": 0.55
     },
     {
-     "tag": "rubber",
-     "finish": "cat_rubber",
-     "paintable": false,
-     "metallic": 0,
-     "roughness": 0.9,
-     "color": [
-      0.0137,
-      0.0144,
-      0.0152
-     ]
-    },
-    {
      "tag": "chrome",
      "finish": "chrome",
      "paintable": false,
@@ -1001,6 +989,18 @@
       0.78,
       0.78,
       0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
      ]
     }
    ],
@@ -4136,18 +4136,6 @@
      "roughness": 0.7
     },
     {
-     "tag": "lamp_amber",
-     "finish": "lens_amber",
-     "paintable": false,
-     "metallic": 0,
-     "roughness": 0.1,
-     "color": [
-      0.5841,
-      0.2346,
-      0.016
-     ]
-    },
-    {
      "tag": "chrome",
      "finish": "chrome",
      "paintable": false,
@@ -4157,6 +4145,18 @@
       0.78,
       0.78,
       0.8
+     ]
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
      ]
     }
    ],
