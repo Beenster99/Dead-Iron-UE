@@ -219,6 +219,17 @@ passed the further off it is and as loud as the computed roll for that distance.
 (`Data/Sounds/Recovery/winch_motor.wav`) loops, sped up and slowed with the winch's computed pitch; the hoist's and
 the roller door's hums are unchanged. Anything missing falls back to the computed voice.
 
+### Tyres and water, recorded (batch 5)
+
+Her tyres on the ground (`Sim/TruckSound/Ground`) play the soundscape's recordings (`Data/Sounds/Ground`,
+`UDITruckSound::RecordedGround`) in place of the computed gravel crunches and grit, earth clods, grass blades and the
+mud's suck and churn: four loops, each at the level the computed stream had for the same surface share and speed
+(SimTest `truck_sound_test`, "Recorded ground"), a little faster the faster she goes. The stones' knocks, the lugs'
+hum, the rumble up her frame, the howl on a hard road, her joints' creaks and every blow stay as they were. The water
+(`Sim/Water/WaterVoice`) plays `Data/Sounds/Water`: a burn babbling and in spate, crossfaded by how swift and big it
+is and duller from far off; the wash round her wheels; and three plunges (SimTest `water_voice_test`, "Recorded
+water"). Missing files fall back to the computed voices.
+
 ## Rooms, distance and occlusion
 
 - **Rooms.** `Game/DIAcoustics` (a world subsystem) switches Unreal's reverb with where the local player is: her cab

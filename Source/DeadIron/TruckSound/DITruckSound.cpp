@@ -138,6 +138,7 @@ void UDITruckGroundVoice::Setup(double Size, double CreakSize, uint32 Seed)
 {
 	FScopeLock L(&Lock);
 	Ground = MakeUnique<DeadIronSim::FGroundVoice>(double(Rate), Size, CreakSize, UDITruckSound::Pieces(), Seed | 1u);
+	Ground->SetRecorded(UDITruckSound::RecordedGround());
 }
 
 void UDITruckGroundVoice::Feed(const DeadIronSim::FFeel& F, float Inside)
@@ -227,6 +228,23 @@ const DeadIronSim::FRecordedLayers* UDITruckSound::RecordedLayers()
 		std::string Why;
 		if (DeadIronSim::LoadRecordedLayers(TCHAR_TO_UTF8(*Dir), *Loaded, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: recorded layers read from %s"), *Dir); }
 		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded layers are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
+		if (!Loaded->Any()) Loaded.Reset();
+	}
+	return Loaded.Get();
+}
+
+const DeadIronSim::FRecordedGround* UDITruckSound::RecordedGround()
+{
+	static TUniquePtr<DeadIronSim::FRecordedGround> Loaded;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		Loaded = MakeUnique<DeadIronSim::FRecordedGround>();
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Ground"));
+		std::string Why;
+		if (DeadIronSim::LoadRecordedGround(TCHAR_TO_UTF8(*Dir), *Loaded, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: recorded ground read from %s"), *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded ground is not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
 		if (!Loaded->Any()) Loaded.Reset();
 	}
 	return Loaded.Get();

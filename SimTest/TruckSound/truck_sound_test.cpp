@@ -534,5 +534,51 @@ int main()
 		SIMTEST_CHECK(Rest == 0.0, "at rest with nothing on, the recorded layers are silent");
 	}
 
+	SIMTEST_SECTION("Recorded ground (Data/Sounds/Ground): tyres on each surface from the soundscape's recordings");
+	{
+		FRecordedGround Rec;
+		std::string Why;
+		SIMTEST_CHECK(LoadRecordedGround("Data/Sounds/Ground", Rec, &Why), (std::string("every surface is read") + (Why.empty() ? std::string() : ": " + Why)).c_str());
+		auto Power = [](const FRecordedGround* R, const FFeel& F) {
+			FGroundVoice V(Rate, 1.1, 1, nullptr, 9u);
+			V.SetRecorded(R);
+			std::vector<float> Air, Str;
+			Ground(V, F, 3.0, Air, Str);
+			const double X = Rms(Air, 9600);
+			return X * X;
+		};
+		struct FCase { const char* Name; std::vector<float> FRecordedGround::*Loop; double Speed, Gravel, Earth, Grass, Squelch, Slide; };
+		const FCase Cases[] = {
+			{"gravel", &FRecordedGround::Gravel, 8, 1, 0, 0, 0, 0},
+			{"a dry earth track", &FRecordedGround::Earth, 8, 0, 1, 0, 0, 0},
+			{"rough grass", &FRecordedGround::Grass, 8, 0, 0, 1, 0, 0},
+			{"spinning in mud", &FRecordedGround::Mud, 2, 0, 1, 0, 1, 0.8},
+		};
+		for (const FCase& C : Cases)
+		{
+			FFeel F;
+			F.On = 1;
+			F.Speed = C.Speed;
+			F.Gravel = C.Gravel;
+			F.Earth = C.Earth;
+			F.Grass = C.Grass;
+			F.Squelch = C.Squelch;
+			F.Slide = C.Slide;
+			// What the recording replaces: the computed voice less what both share (the knocks, lugs and rumble),
+			// against the recorded voice less the same.
+			FRecordedGround None;
+			None.Gravel.assign(2, 0.f);   // (read, but silent: only what both share plays)
+			const double Base = Power(&None, F), Was = Power(nullptr, F) - Base, Now = Power(&Rec, F) - Base;
+			const double Db = 10 * std::log10(std::max(Now, 1e-20) / std::max(Was, 1e-20));
+			std::printf("       %s: %+.1f dB against the computed\n", C.Name, Db);
+			SIMTEST_CHECK(std::fabs(Db) < 3.0, (std::string(C.Name) + ": the recording as loud as the computed sound it replaces, within 3 dB").c_str());
+		}
+		FGroundVoice Still(Rate, 1.1, 1, nullptr, 1u);
+		Still.SetRecorded(&Rec);
+		std::vector<float> Air, Str;
+		Ground(Still, FFeel(), 0.5, Air, Str);
+		SIMTEST_CHECK(Peak(Air) == 0, "standing still, silent");
+	}
+
 	return SimTest::Finish("truck_sound_test");
 }

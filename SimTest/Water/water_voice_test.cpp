@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 #include "Water/WaterVoice.h"
@@ -121,6 +122,58 @@ int main()
 		SIMTEST_CHECK(SoftFirst.Rms < First.Rms * 0.4, "a gentle one quieter");
 		SIMTEST_CHECK(Later.Rms < 1e-6 && !V.Sounding(), "gone in 0.6 s");
 		SIMTEST_CHECK(First.Peak < 1.5, "no runaway filter");
+	}
+
+	SIMTEST_SECTION("Recorded water (Data/Sounds/Water): the soundscape's recordings in place of the computed voices");
+	{
+		FRecordedWater Rec;
+		std::string Why;
+		SIMTEST_CHECK(LoadRecordedWater("Data/Sounds/Water", Rec, &Why), (std::string("every recording is read") + (Why.empty() ? std::string() : ": " + Why)).c_str());
+		auto BurnRms = [](const FRecordedWater* R, double Swift, double Spate, double Far) {
+			FBurnVoice V(Rate);
+			V.SetRecorded(R);
+			V.Set(true, Swift, Spate, Far);
+			std::vector<float> S(size_t(Rate) * 3);
+			for (size_t i = 0; i < S.size(); i += 512) V.Render(S.data() + i, int(std::min<size_t>(512, S.size() - i)));
+			return Measure(S, Rate / 2).Rms;
+		};
+		auto WashRms = [](const FRecordedWater* R, double Swash) {
+			FWashVoice V(Rate);
+			V.SetRecorded(R);
+			V.Set(Swash);
+			std::vector<float> S(size_t(Rate) * 3);
+			for (size_t i = 0; i < S.size(); i += 512) V.Render(S.data() + i, int(std::min<size_t>(512, S.size() - i)));
+			return Measure(S, Rate / 2).Rms;
+		};
+		auto PlungeEnergy = [](const FRecordedWater* R, double Mag, bool& bEnds) {
+			FWashVoice V(Rate);
+			V.SetRecorded(R);
+			V.Plunge(Mag);
+			std::vector<float> S(size_t(Rate) * 3);
+			V.Render(S.data(), int(S.size()));
+			bEnds = !V.Sounding();
+			double E = 0;
+			for (float X : S) E += double(X) * X;
+			return E;
+		};
+		struct FCase { const char* Name; double Now, Was; };
+		bool bEnds = false, bEndsC = false;
+		const double PNow = PlungeEnergy(&Rec, 1.0, bEnds), PWas = PlungeEnergy(nullptr, 1.0, bEndsC);
+		const FCase Cases[] = {
+			{"a burn", BurnRms(&Rec, 0.5, 0, 0), BurnRms(nullptr, 0.5, 0, 0)},
+			{"a burn in spate", BurnRms(&Rec, 1, 1, 0), BurnRms(nullptr, 1, 1, 0)},
+			{"a burn far off", BurnRms(&Rec, 0.5, 0, 1), BurnRms(nullptr, 0.5, 0, 1)},
+			{"a wash", WashRms(&Rec, 0.5), WashRms(nullptr, 0.5)},
+			{"a plunge (its energy)", std::sqrt(PNow), std::sqrt(PWas)},
+		};
+		for (const FCase& C : Cases)
+		{
+			const double Db = 20 * std::log10(std::max(C.Now, 1e-12) / std::max(C.Was, 1e-12));
+			std::printf("  %s: %+.1f dB against the computed\n", C.Name, Db);
+			SIMTEST_CHECK(std::fabs(Db) < 3.5, (std::string(C.Name) + ": as loud as the computed voice, within 3.5 dB").c_str());
+		}
+		SIMTEST_CHECK(WashRms(&Rec, 0) < 1e-4, "out of the water, the recorded wash is silent");
+		SIMTEST_CHECK(bEnds, "a recorded plunge ends");
 	}
 
 	SIMTEST_SECTION("Cheap enough");

@@ -17,6 +17,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Map/DIFoliage.h"
 #include "Recovery/DIRecoverySound.h"
+#include "Water/DIWaterSound.h"
 #include "Containers/Ticker.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -576,6 +577,12 @@ void ADISoundCheck::Run()
 			for (const auto& B : N->Birds) bBirds &= !B.empty();
 		if (!N || !N->AnyWind() || !N->AnyRain() || N->Leaves.empty() || N->Needles.empty() || !bBirds)
 			Bad.Add(TEXT("the soundscape's recorded outdoors (Data/Sounds/Nature) were not all read"));
+		const DeadIronSim::FRecordedGround* Gr = UDITruckSound::RecordedGround();
+		if (!Gr || Gr->Gravel.empty() || Gr->Earth.empty() || Gr->Grass.empty() || Gr->Mud.empty())
+			Bad.Add(TEXT("the soundscape's recorded ground (Data/Sounds/Ground) was not all read"));
+		const DeadIronSim::FRecordedWater* Wa = UDIWaterVoice::Recorded();
+		if (!Wa || !Wa->AnyBurn() || Wa->Wash.empty() || Wa->Plunges.empty())
+			Bad.Add(TEXT("the soundscape's recorded water (Data/Sounds/Water) was not all read"));
 		if (!UDIRecoverySound::MotorRecording()) Bad.Add(TEXT("the recorded winch motor (Data/Sounds/Recovery) was not read"));
 	}
 	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
