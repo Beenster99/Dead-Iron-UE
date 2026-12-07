@@ -26,6 +26,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_shapes as kit  # noqa: E402
+import kit_running as kr  # noqa: E402
 from kit_shapes import Part  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
@@ -770,57 +771,138 @@ def build_damper(P, s):
 
 
 def build_wheel(P, s):
-    """A steel disc wheel on a cross-ply tyre: chunky offset tread blocks, a faceted carcass (round, as a tyre
-    is), the rim with its flanges, the pressed disc with its centre boss, studs and nuts on the hub's fixings,
-    the hub spigot back to the brake drum, and the valve."""
+    """The shared wheel (kit_running: a truly round 96-segment tyre with chevron lugs, sidewall ribs and lettering,
+    the flanged rim with its lock ring, the dished disc with hand holes, studs at the hub's fixings, hub cap and
+    brass valve), plus the Scout's spigot back to the brake drum's face, so the wheel bears on it."""
     piv = Vector(P.pivot)
+    lo, hi = PARTS[P.id]["bounds"]["min"], PARTS[P.id]["bounds"]["max"]
+    tyre_r = (hi[1] - lo[1]) / 2
+    width = hi[0] - lo[0] + 0.006          # the locked box is 4 mm wider each side than the listed bounds
+    studs = [tuple(piv + Vector(b)) for b in PARTS[P.id]["bolts"]]
+    kr.build_wheel(P, tuple(piv), s, tyre_r, width, rim_r=0.255, studs=studs)
     cx, cy, cz = piv
-    def X(d):
-        return cx + s * d
-    def ring_pts(x, r, a0, a1):
-        out = []
-        for a in (a0, a1):
-            out.append((x, cy + r * math.cos(a), cz + r * math.sin(a)))
-        return out
-    n = 40
-    # Carcass: n segments, the tread face flat, the shoulders chamfered down to the sidewalls.
-    for i in range(n):
-        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
-        pts = []
-        for (dx, r) in ((-0.128, 0.27), (-0.128, 0.345), (-0.108, 0.372), (0.108, 0.372), (0.128, 0.345), (0.128, 0.27)):
-            pts += ring_pts(X(dx), r, a0, a1)
-        P.hull(pts, "rubber", 0.0)
-    # Tread: two rows of 18 blocks, offset half a pitch, each a tapered lug angled across the face.
-    m = 18
-    for row, (dlo, dhi) in enumerate(((-0.132, 0.012), (-0.012, 0.132))):
-        for k in range(m):
-            a = 2 * math.pi * (k + 0.5 * row) / m
-            w = 2 * math.pi / m * 0.42
-            skew = 0.05 * (1 if row == 0 else -1)
-            pts = []
-            for (d, sk) in ((dlo, -skew), (dhi, skew)):
-                for (r, shrink) in ((0.366, 0.0), (0.400, 0.12)):
-                    for aa in (a - w * (1 - shrink) + sk * 0.5, a + w * (1 - shrink) + sk * 0.5):
-                        pts.append((X(d), cy + r * math.cos(aa), cz + r * math.sin(aa)))
-            P.hull(pts, "rubber", 0.002)
-    # Rim: the well and its two flanges (steel), painted.
-    P.tube((X(0.0), cy, cz), (1, 0, 0), 0.272, 0.258, 0.236, "paint", n=40)
-    for dx in (-0.121, 0.121):
-        P.tube((X(dx), cy, cz), (1, 0, 0), 0.290, 0.262, 0.010, "paint", n=40)
-    # Disc: pressed plate near the outer side, a raised ring of stiffening, the centre boss.
-    P.cyl((X(0.075), cy, cz), (1, 0, 0), 0.259, 0.008, "paint", n=40)
-    P.tube((X(0.081), cy, cz), (1, 0, 0), 0.20, 0.17, 0.006, "paint", n=40)
-    P.cyl((X(0.085), cy, cz), (1, 0, 0), 0.105, 0.012, "paint", n=24)
-    # Studs and nuts at the hub's fixings.
-    for b in PARTS[P.id]["bolts"]:
-        c = piv + Vector(b)
-        P.bolt((c.x, c.y, c.z), (s, 0, 0), "raw_steel", s=0.022, h=0.012, washer=False, stud=0.006)
-    # Hub cap and the spigot back to the brake drum's face (the wheel bears on it).
-    P.cyl((X(0.101), cy, cz), (1, 0, 0), 0.045, 0.014, "black_metal", n=18)
-    xa, xb = sorted((0.5965 * s, X(0.075)))
-    P.cyl(((xa + xb) / 2, cy, cz), (1, 0, 0), 0.062, xb - xa, "black_metal", n=20)
-    # Valve through the rim, by the disc.
-    P.cyl((X(0.04), cy + 0.262, cz), (0, 1, 0), 0.004, 0.03, "brass", n=8)
+    xa, xb = sorted((0.5965 * s, cx + s * 0.075))
+    P.cyl(((xa + xb) / 2, cy, cz), (1, 0, 0), 0.062, xb - xa, "black_metal", n=48)
+
+
+ROOF_TOP = 1.951        # the rebuilt roof's top skin (build_roof)
+BUMPER_FACE, BUMPER_TOP = 1.90, 0.6024
+
+
+def old_box(pid):
+    """The old upgrade's box; one that stood on the raised roof comes down to stand on the new roof."""
+    b = PARTS[pid]["bounds"]
+    lo, hi = list(b["min"]), list(b["max"])
+    if lo[1] >= 2.10:
+        drop = lo[1] - ROOF_TOP
+        lo[1] -= drop
+        hi[1] -= drop
+    return lo, hi
+
+
+def bolt_points(pid):
+    piv = Vector(pivot(pid))
+    drop = 0.0
+    if PARTS[pid]["bounds"]["min"][1] >= 2.10:
+        drop = PARTS[pid]["bounds"]["min"][1] - ROOF_TOP
+    return [piv + Vector(b) - Vector((0, drop, 0)) for b in PARTS[pid].get("bolts", [])]
+
+
+def build_upgrades():
+    """The Scout's add-ons rebuilt with the shared kit (kit_upgrades.py): the roof rack raised on clamps with
+    tie-down posts, the roof lamp bar, the winches with cable wound on, the lamps, the oil cooler, the bullbar.
+    Each stands on what it bolts to (the person: nothing hangs in the air)."""
+    import kit_upgrades as ku
+    out = []
+    P = Part("upg_roofRack", pivot("upg_roofRack"), tags("upg_roofRack") + ["raw_steel", "rubber"])
+    lo, hi = old_box("upg_roofRack")
+    bp = bolt_points("upg_roofRack")
+    ku.roof_rack(P, lo, hi, ROOF_TOP, feet_x=sorted({round(b.x, 4) for b in bp}), feet_z=sorted({round(b.z, 4) for b in bp}), pad="rubber")
+    out.append(P)
+    P = Part("upg_roofLampBar", pivot("upg_roofLampBar"), tags("upg_roofLampBar") + ["chrome", "rubber"])
+    lo, hi = old_box("upg_roofLampBar")
+    ku.lamp_bar(P, lo, hi, ROOF_TOP, n_lamps=4)
+    out.append(P)
+    for pid in ("upg_winchElectric", "upg_winchUprated"):
+        P = Part(pid, pivot(pid), tags(pid))
+        lo, hi = old_box(pid)
+        ku.winch(P, lo, hi, BUMPER_FACE, (0.50, 0.60), direction=1)
+        out.append(P)
+    for pid in ("upg_cableLong", "upg_ropeSynthetic"):
+        # The longer cable (or the rope) as a hank coiled loosely and tied, hung on a bracket on the winch frame.
+        P = Part(pid, pivot(pid), tags(pid))
+        lo, hi = old_box(pid)
+        yc = (lo[1] + hi[1]) / 2 + 0.006
+        dd = 0.009 if pid == "upg_cableLong" else 0.012
+        r = (hi[1] - lo[1]) / 2 - dd
+        ku.hank(P, (0.0, yc, lo[2] + 0.004 + dd * 2.2), (0, 0, 1), r, dd, loops=5,
+                tag="raw_steel", tie=ku.pick(P, "black_metal", "rubber", "paint_frame"))
+        P.box((-0.025, lo[1] + 0.002, lo[2]), (0.025, lo[1] + 0.014, hi[2] - 0.002), "paint_frame", 0.002)
+        out.append(P)
+    P = Part("upg_capstan", pivot("upg_capstan"), tags("upg_capstan"))
+    lo, hi = old_box("upg_capstan")
+    P.box((lo[0] + 0.02, 0.50, BUMPER_FACE), (hi[0] - 0.02, 0.60, BUMPER_FACE + 0.012), "paint_frame", 0.002)
+    P.box((lo[0] + 0.02, lo[1], BUMPER_FACE), (hi[0] - 0.02, lo[1] + 0.012, hi[2] - 0.01), "paint_frame", 0.002)
+    for x in (lo[0] + 0.02, hi[0] - 0.032):
+        P.box((x, lo[1], BUMPER_FACE), (x + 0.012, 0.60, BUMPER_FACE + 0.06), "paint_frame", 0.002)
+    zc = (BUMPER_FACE + hi[2]) / 2 + 0.02
+    P.cyl((0.0, lo[1] + 0.012 + 0.11, zc), (0, 1, 0), 0.055, 0.22, "raw_steel", n=40, r2=0.065)
+    for k in range(4):
+        P.cyl((0.0, lo[1] + 0.03 + k * 0.05, zc), (0, 1, 0), 0.062 + 0.003 * k, 0.006, "raw_steel", n=40)
+    P.cyl((0.0, lo[1] + 0.012 + 0.225, zc), (0, 1, 0), 0.08, 0.012, "raw_steel", n=40)
+    for x in (lo[0] + 0.05, hi[0] - 0.05):
+        P.bolt((x, 0.55, BUMPER_FACE + 0.012), (0, 0, 1), "raw_steel", s=0.016, h=0.008, washer=True, stud=0.006)
+    out.append(P)
+    for pid, n in (("upg_spotLamps", 2), ("upg_floodLamps", 2)):
+        P = Part(pid, pivot(pid), tags(pid) + ["chrome"])
+        lo, hi = old_box(pid)
+        ku.front_lamps(P, lo, hi, BUMPER_TOP, 1.878, n=n)
+        out.append(P)
+    # Work lamps on the tail door: wall brackets on its face, the lamps facing back.
+    P = Part("upg_workLamps", pivot("upg_workLamps"), tags("upg_workLamps") + ["chrome"])
+    lo, hi = old_box("upg_workLamps")
+    face = -2.104        # the tail door's panel (its frame stands out to -2.12)
+    for x in (lo[0] + 0.08, hi[0] - 0.08):
+        P.box((x - 0.04, 0.84, face - 0.008), (x + 0.04, 0.94, face + 0.004), "paint_frame", 0.002)   # into the door skin
+        for y in (0.855, 0.925):
+            P.bolt((x, y, face - 0.008), (0, 0, -1), "raw_steel", s=0.011, h=0.005, washer=False, stud=0.0)
+        P.beam((x, 0.89, face - 0.008), (x, 0.89, face - 0.06), 0.03, 0.008, "paint_frame")
+        ku.round_lamp(P, (x, 0.95, face - 0.11), (0, 0, -1), 0.06, 0.06, "black_metal", "lamp_lens", "chrome")
+        P.beam((x, 0.89, face - 0.06), (x, 0.95 - 0.055, face - 0.08), 0.02, 0.006, "black_metal")
+    P.cyl((0.0, 0.84, face - 0.012), (1, 0, 0), 0.007, hi[0] - lo[0] - 0.16, "black_metal", n=10)
+    out.append(P)
+    P = Part("upg_rearWinch", pivot("upg_rearWinch"), tags("upg_rearWinch"))
+    lo, hi = old_box("upg_rearWinch")
+    ku.winch(P, lo, hi, hi[2], (0.42, 0.54), direction=-1)
+    out.append(P)
+    # Oil cooler: a finned core in a frame, standing on two legs bolted to the bumper's top, hoses back.
+    P = Part("upg_oilCooler", pivot("upg_oilCooler"), tags("upg_oilCooler"))
+    lo, hi = old_box("upg_oilCooler")
+    z0, z1 = lo[2], hi[2]
+    P.box((lo[0], lo[1] + 0.02, z0), (hi[0], hi[1], z0 + 0.008), "paint_frame", 0.002)
+    P.box((lo[0] + 0.02, lo[1] + 0.04, z0 + 0.008), (hi[0] - 0.02, hi[1] - 0.02, z1 - 0.012), "raw_steel", 0.001)
+    for k in range(18):
+        y = lo[1] + 0.045 + k * (hi[1] - lo[1] - 0.07) / 17
+        P.box((lo[0] + 0.022, y, z1 - 0.012), (hi[0] - 0.022, y + 0.003, z1 - 0.004), "raw_steel", 0.0)
+    for x in (lo[0] + 0.02, hi[0] - 0.02):
+        P.box((x - 0.012, BUMPER_TOP, z0 - 0.06), (x + 0.012, lo[1] + 0.03, z0 + 0.008), "paint_frame", 0.002)
+        P.box((x - 0.025, BUMPER_TOP, z0 - 0.07), (x + 0.025, BUMPER_TOP + 0.006, z0 - 0.02), "paint_frame", 0.001)
+        P.bolt((x, BUMPER_TOP + 0.006, z0 - 0.045), (0, 1, 0), "raw_steel", s=0.011, h=0.005, washer=True, stud=0.004)
+    for x in (lo[0] + 0.06, hi[0] - 0.06):
+        P.cyl((x, hi[1] - 0.03, z0 - 0.02), (0, 0, 1), 0.012, 0.04, "rubber", n=14)
+        P.cyl((x, hi[1] - 0.03, z0 - 0.002), (0, 0, 1), 0.015, 0.008, "brass", n=14)
+    out.append(P)
+    # Bull bar: round tube on two plates bolted to the bumper's face.
+    P = Part("upg_bullbar", pivot("upg_bullbar"), tags("upg_bullbar"))
+    lo, hi = old_box("upg_bullbar")
+    ku.bullbar(P, lo, hi, BUMPER_FACE, [tuple(b) for b in bolt_points("upg_bullbar")])
+    out.append(P)
+    # Roll cage: round tube on four foot plates bolted to the body, its top under the new roof's bows.
+    P = Part("upg_rollCage", pivot("upg_rollCage"), tags("upg_rollCage") + ["raw_steel"])
+    lo, hi = old_box("upg_rollCage")
+    ku.roll_cage(P, lo, hi, (0.99, 1.027), hi[1] - 0.04)
+    out.append(P)
+    return out
 
 
 def carry_engine(pid):
@@ -1080,6 +1162,7 @@ def main():
     parts += mirror_x(build_damper)("damper2", "damper3")
     parts += mirror_x(build_wheel)("wheel0", "wheel1")
     parts += mirror_x(build_wheel)("wheel2", "wheel3")
+    parts += build_upgrades()
     objs = {}
     for P in parts:
         if only is None or P.id in only:

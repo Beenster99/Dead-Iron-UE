@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 250428,
+ "triangles": 501648,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -1676,7 +1676,7 @@
     "min": [
      -0.9,
      0.32,
-     -1.8736
+     -1.8737
     ],
     "max": [
      0.9,
@@ -4548,7 +4548,7 @@
    "group": "part",
    "label": "Front left wheel",
    "file": "parts/wheel0.glb",
-   "triangles": 11116,
+   "triangles": 32568,
    "pivot": [
     0.71,
     0.295,
@@ -4561,14 +4561,14 @@
    ],
    "bounds": {
     "min": [
-     0.578,
-     -0.1046,
-     0.7404
+     0.576,
+     -0.1048,
+     0.7401
     ],
     "max": [
-     0.842,
-     0.6946,
-     1.5396
+     0.844,
+     0.6948,
+     1.5399
     ]
    },
    "surfaces": [
@@ -4682,7 +4682,7 @@
    "group": "part",
    "label": "Front right wheel",
    "file": "parts/wheel1.glb",
-   "triangles": 11116,
+   "triangles": 32584,
    "pivot": [
     -0.71,
     0.295,
@@ -4695,14 +4695,14 @@
    ],
    "bounds": {
     "min": [
-     -0.842,
-     -0.1046,
-     0.7404
+     -0.844,
+     -0.1048,
+     0.7401
     ],
     "max": [
-     -0.578,
-     0.6946,
-     1.5396
+     -0.576,
+     0.6948,
+     1.5399
     ]
    },
    "surfaces": [
@@ -4816,7 +4816,7 @@
    "group": "part",
    "label": "Rear left wheel",
    "file": "parts/wheel2.glb",
-   "triangles": 11116,
+   "triangles": 32584,
    "pivot": [
     0.71,
     0.304,
@@ -4829,14 +4829,14 @@
    ],
    "bounds": {
     "min": [
-     0.578,
-     -0.0956,
-     -1.5396
+     0.576,
+     -0.0958,
+     -1.5399
     ],
     "max": [
-     0.842,
-     0.7036,
-     -0.7404
+     0.844,
+     0.7038,
+     -0.7401
     ]
    },
    "surfaces": [
@@ -4950,7 +4950,7 @@
    "group": "part",
    "label": "Rear right wheel",
    "file": "parts/wheel3.glb",
-   "triangles": 11116,
+   "triangles": 32568,
    "pivot": [
     -0.71,
     0.304,
@@ -4963,14 +4963,14 @@
    ],
    "bounds": {
     "min": [
-     -0.842,
-     -0.0956,
-     -1.5396
+     -0.844,
+     -0.0958,
+     -1.5399
     ],
     "max": [
-     -0.578,
-     0.7036,
-     -0.7404
+     -0.576,
+     0.7038,
+     -0.7401
     ]
    },
    "surfaces": [
@@ -11620,7 +11620,7 @@
    "group": "part",
    "label": "Oil cooler",
    "file": "parts/upg_oilCooler.glb",
-   "triangles": 108,
+   "triangles": 1448,
    "pivot": [
     0.0,
     0.55,
@@ -11633,14 +11633,14 @@
    ],
    "bounds": {
     "min": [
-     -0.24,
-     0.612,
-     1.93
+     -0.245,
+     0.6024,
+     1.86
     ],
     "max": [
-     0.24,
+     0.245,
      0.89,
-     1.986
+     1.982
     ]
    },
    "surfaces": [
@@ -13852,7 +13852,7 @@
    "group": "part",
    "label": "Uprated winch drum",
    "file": "parts/upg_winchUprated.glb",
-   "triangles": 108,
+   "triangles": 28668,
    "pivot": [
     0.0,
     0.55,
@@ -13865,14 +13865,14 @@
    ],
    "bounds": {
     "min": [
-     -0.28,
+     -0.27,
      0.265,
-     1.904
+     1.9
     ],
     "max": [
-     0.28,
-     0.465,
-     2.074
+     0.275,
+     0.6,
+     2.1343
     ]
    },
    "surfaces": [
@@ -13950,7 +13950,7 @@
    "group": "part",
    "label": "Electric winch",
    "file": "parts/upg_winchElectric.glb",
-   "triangles": 132,
+   "triangles": 33260,
    "pivot": [
     0.0,
     0.55,
@@ -13963,14 +13963,14 @@
    ],
    "bounds": {
     "min": [
-     -0.25,
+     -0.24,
      0.265,
-     1.904
+     1.9
     ],
     "max": [
-     0.43,
-     0.465,
-     2.074
+     0.425,
+     0.6,
+     2.1343
     ]
    },
    "surfaces": [
@@ -14048,7 +14048,7 @@
    "group": "part",
    "label": "Capstan winch",
    "file": "parts/upg_capstan.glb",
-   "triangles": 96,
+   "triangles": 2608,
    "pivot": [
     0.0,
     0.55,
@@ -14061,14 +14061,14 @@
    ],
    "bounds": {
     "min": [
-     -0.18,
+     -0.16,
      0.265,
-     1.904
+     1.9
     ],
     "max": [
-     0.18,
-     0.543,
-     2.07
+     0.16,
+     0.6,
+     2.0848
     ]
    },
    "surfaces": [
@@ -14146,7 +14146,7 @@
    "group": "part",
    "label": "Synthetic winch rope",
    "file": "parts/upg_ropeSynthetic.glb",
-   "triangles": 84,
+   "triangles": 4132,
    "pivot": [
     0.0,
     0.55,
@@ -14159,14 +14159,14 @@
    ],
    "bounds": {
     "min": [
-     -0.17,
-     0.3,
+     -0.0759,
+     0.302,
      2.074
     ],
     "max": [
-     0.17,
-     0.45,
-     2.112
+     0.0759,
+     0.4511,
+     2.1302
     ]
    },
    "surfaces": [
@@ -14234,7 +14234,7 @@
    "group": "part",
    "label": "Long winch cable",
    "file": "parts/upg_cableLong.glb",
-   "triangles": 84,
+   "triangles": 4132,
    "pivot": [
     0.0,
     0.55,
@@ -14247,14 +14247,14 @@
    ],
    "bounds": {
     "min": [
-     -0.17,
-     0.295,
+     -0.0807,
+     0.297,
      2.074
     ],
     "max": [
-     0.17,
-     0.455,
-     2.094
+     0.0807,
+     0.4565,
+     2.1172
     ]
    },
    "surfaces": [
@@ -14322,7 +14322,7 @@
    "group": "part",
    "label": "Bullbar",
    "file": "parts/upg_bullbar.glb",
-   "triangles": 228,
+   "triangles": 6148,
    "pivot": [
     0.0,
     0.55,
@@ -14335,14 +14335,14 @@
    ],
    "bounds": {
     "min": [
-     -0.75,
-     0.48,
-     1.904
+     -0.749,
+     0.485,
+     1.9
     ],
     "max": [
-     0.75,
-     0.93,
-     2.15
+     0.749,
+     0.9298,
+     2.1607
     ]
    },
    "surfaces": [
@@ -14740,7 +14740,7 @@
    "group": "part",
    "label": "Rear winch",
    "file": "parts/upg_rearWinch.glb",
-   "triangles": 132,
+   "triangles": 34444,
    "pivot": [
     0.0,
     0.67,
@@ -14753,13 +14753,13 @@
    ],
    "bounds": {
     "min": [
-     -0.35,
+     -0.34,
      0.33,
-     -1.8676
+     -1.9507
     ],
     "max": [
-     0.35,
-     0.558,
+     0.345,
+     0.5911,
      -1.6296
     ]
    },
@@ -14935,7 +14935,7 @@
    "group": "part",
    "label": "Spot lamps",
    "file": "parts/upg_spotLamps.glb",
-   "triangles": 736,
+   "triangles": 6304,
    "pivot": [
     0.0,
     0.55,
@@ -14948,14 +14948,14 @@
    ],
    "bounds": {
     "min": [
-     -0.769,
-     0.602,
-     1.7925
+     -0.7613,
+     0.6004,
+     1.8252
     ],
     "max": [
-     0.769,
-     0.847,
-     1.9165
+     0.7613,
+     0.7866,
+     1.9117
     ]
    },
    "surfaces": [
@@ -15006,6 +15006,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -15089,7 +15101,7 @@
    "group": "part",
    "label": "Flood lamps",
    "file": "parts/upg_floodLamps.glb",
-   "triangles": 192,
+   "triangles": 6272,
    "pivot": [
     0.0,
     0.58,
@@ -15102,14 +15114,14 @@
    ],
    "bounds": {
     "min": [
-     -0.479,
-     0.632,
-     1.8275
+     -0.4712,
+     0.6004,
+     1.8442
     ],
     "max": [
-     0.479,
-     0.816,
-     1.9365
+     0.4712,
+     0.7866,
+     1.9238
     ]
    },
    "surfaces": [
@@ -15160,6 +15172,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -15243,7 +15267,7 @@
    "group": "part",
    "label": "Roof lamp bar",
    "file": "parts/upg_roofLampBar.glb",
-   "triangles": 940,
+   "triangles": 13936,
    "pivot": [
     0.0,
     2.1783,
@@ -15256,14 +15280,14 @@
    ],
    "bounds": {
     "min": [
-     -0.62,
+     -0.6,
      1.951,
-     0.2657
+     0.2717
     ],
     "max": [
-     0.62,
-     2.218,
-     0.43
+     0.6,
+     2.1914,
+     0.3814
     ]
    },
    "surfaces": [
@@ -15314,6 +15338,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -15424,7 +15472,7 @@
    "group": "part",
    "label": "Rear work lamps",
    "file": "parts/upg_workLamps.glb",
-   "triangles": 180,
+   "triangles": 5572,
    "pivot": [
     0.0,
     0.67,
@@ -15437,14 +15485,14 @@
    ],
    "bounds": {
     "min": [
-     -0.629,
-     0.77,
-     -2.3063
+     -0.6089,
+     0.8335,
+     -2.2194
     ],
     "max": [
-     0.629,
-     1.0336,
-     -2.161
+     0.6089,
+     1.0099,
+     -2.1
     ]
    },
    "surfaces": [
@@ -15495,6 +15543,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -16597,7 +16657,7 @@
    "group": "part",
    "label": "Roof rack",
    "file": "parts/upg_roofRack.glb",
-   "triangles": 144,
+   "triangles": 9380,
    "pivot": [
     0.0,
     2.1783,
@@ -16610,13 +16670,13 @@
    ],
    "bounds": {
     "min": [
-     -0.42,
+     -0.429,
      1.951,
      -1.24
     ],
     "max": [
-     0.42,
-     2.069,
+     0.429,
+     2.0747,
      -0.24
     ]
    },
@@ -16644,6 +16704,30 @@
      ],
      "metallic": 0,
      "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.3712,
+      0.3968,
+      0.402
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17116,7 +17200,7 @@
    "group": "part",
    "label": "Roll cage",
    "file": "parts/upg_rollCage.glb",
-   "triangles": 216,
+   "triangles": 11172,
    "pivot": [
     0.0,
     1.4794,
@@ -17130,12 +17214,12 @@
    "bounds": {
     "min": [
      -0.728,
-     0.9914,
+     0.99,
      -1.76
     ],
     "max": [
      0.728,
-     1.8994,
+     1.8992,
      0.48
     ]
    },
@@ -17163,6 +17247,18 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.3712,
+      0.3968,
+      0.402
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17892,7 +17988,7 @@
  "cabRaised": 0.18,
  "cabRaisedOver": 1.55,
  "rebuild": {
-  "newMeshes": 46,
-  "oldMeshes": 138
+  "newMeshes": 57,
+  "oldMeshes": 127
  }
 }
