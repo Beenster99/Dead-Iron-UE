@@ -1,7 +1,7 @@
 {
  "kind": "sixty",
  "name": "Cromarty Sixty",
- "source": "tartanski-cpu/Dead-Iron @ 64766a9, src/view/truck (drawn in code), exported by Tools/vehicles",
+ "source": "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from tartanski-cpu/Dead-Iron @ 64766a9, src/view/truck (drawn in code), exported by Tools/vehicles",
  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
  "wheels": [
   [
@@ -38,7 +38,7 @@
  "wheelRadius": 0.5,
  "wheelWidth": 0.8,
  "mass": 14000,
- "triangles": 263504,
+ "triangles": 684368,
  "zFighting": {
   "found": 293,
   "foundArea": 0.10729,
@@ -51,7 +51,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 648,
+   "triangles": 177324,
    "pivot": [
     0,
     0,
@@ -146,6 +146,44 @@
      ],
      "metallic": 0,
      "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ]
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ]
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1
     }
    ]
   },
@@ -154,7 +192,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 656,
+   "triangles": 21640,
    "pivot": [
     0,
     0,
@@ -167,14 +205,14 @@
    ],
    "bounds": {
     "min": [
-     -1.675,
-     0.7009,
-     -5.6948
+     -1.65,
+     0.705,
+     -5.6929
     ],
     "max": [
-     1.7558,
-     4.5011,
-     6.09
+     1.756,
+     4.5008,
+     6.086
     ]
    },
    "surfaces": [
@@ -213,6 +251,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.016,
+      0.018,
+      0.022
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ]
   },
@@ -221,7 +283,7 @@
    "group": "running",
    "label": "axle0",
    "file": "parts/axle0.glb",
-   "triangles": 1020,
+   "triangles": 18400,
    "pivot": [
     0,
     0.5,
@@ -234,14 +296,14 @@
    ],
    "bounds": {
     "min": [
-     -0.965,
-     0.2,
-     3.3
+     -0.968,
+     0.2024,
+     3.3024
     ],
     "max": [
-     0.965,
-     0.8,
-     3.9
+     0.9655,
+     0.7976,
+     3.8976
     ]
    },
    "surfaces": [
@@ -288,7 +350,7 @@
    "group": "running",
    "label": "axle1",
    "file": "parts/axle1.glb",
-   "triangles": 796,
+   "triangles": 14388,
    "pivot": [
     0,
     0.5,
@@ -301,14 +363,14 @@
    ],
    "bounds": {
     "min": [
-     -0.965,
-     0.2,
-     -3.2
+     -0.968,
+     0.2024,
+     -3.1976
     ],
     "max": [
-     0.965,
-     0.8,
-     -2.6
+     0.9655,
+     0.7976,
+     -2.6024
     ]
    },
    "surfaces": [
@@ -355,7 +417,7 @@
    "group": "running",
    "label": "axle2",
    "file": "parts/axle2.glb",
-   "triangles": 796,
+   "triangles": 14388,
    "pivot": [
     0,
     0.5,
@@ -368,14 +430,14 @@
    ],
    "bounds": {
     "min": [
-     -0.965,
-     0.2,
-     -4.4
+     -0.968,
+     0.2024,
+     -4.3976
     ],
     "max": [
-     0.965,
-     0.8,
-     -3.8
+     0.9655,
+     0.7976,
+     -3.8024
     ]
    },
    "surfaces": [
@@ -422,7 +484,7 @@
    "group": "running",
    "label": "spring0",
    "file": "parts/spring0.glb",
-   "triangles": 736,
+   "triangles": 6932,
    "pivot": [
     0.9,
     0.7453,
@@ -435,14 +497,14 @@
    ],
    "bounds": {
     "min": [
-     0.857,
-     0.5916,
-     3.074
+     0.861,
+     0.578,
+     3.0762
     ],
     "max": [
-     0.943,
-     0.899,
-     4.126
+     0.939,
+     0.8968,
+     4.1238
     ]
    },
    "surfaces": [
@@ -465,7 +527,7 @@
    "group": "running",
    "label": "spring1",
    "file": "parts/spring1.glb",
-   "triangles": 736,
+   "triangles": 6932,
    "pivot": [
     -0.9,
     0.7453,
@@ -478,14 +540,14 @@
    ],
    "bounds": {
     "min": [
-     -0.943,
-     0.5916,
-     3.074
+     -0.939,
+     0.578,
+     3.0762
     ],
     "max": [
-     -0.857,
-     0.899,
-     4.126
+     -0.861,
+     0.8968,
+     4.1238
     ]
    },
    "surfaces": [
@@ -508,7 +570,7 @@
    "group": "running",
    "label": "spring2",
    "file": "parts/spring2.glb",
-   "triangles": 736,
+   "triangles": 6932,
    "pivot": [
     0.9,
     0.7453,
@@ -521,14 +583,14 @@
    ],
    "bounds": {
     "min": [
-     0.857,
-     0.5916,
-     -3.426
+     0.861,
+     0.578,
+     -3.4238
     ],
     "max": [
-     0.943,
-     0.899,
-     -2.374
+     0.939,
+     0.8968,
+     -2.3762
     ]
    },
    "surfaces": [
@@ -551,7 +613,7 @@
    "group": "running",
    "label": "spring3",
    "file": "parts/spring3.glb",
-   "triangles": 736,
+   "triangles": 6932,
    "pivot": [
     -0.9,
     0.7453,
@@ -564,14 +626,14 @@
    ],
    "bounds": {
     "min": [
-     -0.943,
-     0.5916,
-     -3.426
+     -0.939,
+     0.578,
+     -3.4238
     ],
     "max": [
-     -0.857,
-     0.899,
-     -2.374
+     -0.861,
+     0.8968,
+     -2.3762
     ]
    },
    "surfaces": [
@@ -594,7 +656,7 @@
    "group": "running",
    "label": "spring4",
    "file": "parts/spring4.glb",
-   "triangles": 736,
+   "triangles": 6932,
    "pivot": [
     0.9,
     0.7453,
@@ -607,14 +669,14 @@
    ],
    "bounds": {
     "min": [
-     0.857,
-     0.5916,
-     -4.626
+     0.861,
+     0.578,
+     -4.6238
     ],
     "max": [
-     0.943,
-     0.899,
-     -3.574
+     0.939,
+     0.8968,
+     -3.5762
     ]
    },
    "surfaces": [
@@ -637,7 +699,7 @@
    "group": "running",
    "label": "spring5",
    "file": "parts/spring5.glb",
-   "triangles": 736,
+   "triangles": 6932,
    "pivot": [
     -0.9,
     0.7453,
@@ -650,14 +712,14 @@
    ],
    "bounds": {
     "min": [
-     -0.943,
-     0.5916,
-     -4.626
+     -0.939,
+     0.578,
+     -4.6238
     ],
     "max": [
-     -0.857,
-     0.899,
-     -3.574
+     -0.861,
+     0.8968,
+     -3.5762
     ]
    },
    "surfaces": [
@@ -680,7 +742,7 @@
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 36,
+   "triangles": 37248,
    "pivot": [
     0,
     0,
@@ -693,14 +755,14 @@
    ],
    "bounds": {
     "min": [
-     -1.7,
-     1.15,
-     -5
+     -1.7035,
+     1.1475,
+     -4.9991
     ],
     "max": [
-     1.7,
+     1.703,
      1.85,
-     4.7
+     4.705
     ]
    },
    "surfaces": [
@@ -723,7 +785,7 @@
    "group": "wheels",
    "label": "Front left twin wheels",
    "file": "parts/wheel0.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     1.2,
     0.5,
@@ -792,7 +854,7 @@
    "group": "wheels",
    "label": "Front right twin wheels",
    "file": "parts/wheel1.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     -1.2,
     0.5,
@@ -861,7 +923,7 @@
    "group": "wheels",
    "label": "Bogie front left twin wheels",
    "file": "parts/wheel2.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     1.2,
     0.5,
@@ -930,7 +992,7 @@
    "group": "wheels",
    "label": "Bogie front right twin wheels",
    "file": "parts/wheel3.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     -1.2,
     0.5,
@@ -999,7 +1061,7 @@
    "group": "wheels",
    "label": "Bogie rear left twin wheels",
    "file": "parts/wheel4.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     1.2,
     0.5,
@@ -1068,7 +1130,7 @@
    "group": "wheels",
    "label": "Bogie rear right twin wheels",
    "file": "parts/wheel5.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     -1.2,
     0.5,
@@ -1137,7 +1199,7 @@
    "group": "part",
    "label": "Lift blocks",
    "file": "parts/upg_liftBlocks.glb",
-   "triangles": 360,
+   "triangles": 5424,
    "pivot": [
     0.0,
     0.8,
@@ -1150,14 +1212,14 @@
    ],
    "bounds": {
     "min": [
-     -0.961,
-     0.4646,
-     -4.207
+     -0.9641,
+     0.465,
+     -4.2091
     ],
     "max": [
-     0.961,
+     0.9641,
      0.924,
-     3.707
+     3.7091
     ]
    },
    "surfaces": [
@@ -1341,7 +1403,7 @@
    "group": "part",
    "label": "Plank mounts",
    "file": "parts/upg_plankMounts.glb",
-   "triangles": 132,
+   "triangles": 3444,
    "pivot": [
     0.0,
     0.8,
@@ -1361,7 +1423,7 @@
     "max": [
      0.66,
      1.142,
-     -5.084
+     -5.0
     ]
    },
    "surfaces": [
@@ -1438,7 +1500,7 @@
    "group": "part",
    "label": "Rear work lamps",
    "file": "parts/upg_workLamps.glb",
-   "triangles": 180,
+   "triangles": 3340,
    "pivot": [
     0.0,
     0.8,
@@ -1451,14 +1513,14 @@
    ],
    "bounds": {
     "min": [
-     -0.629,
-     0.9,
-     -5.3626
+     -0.635,
+     0.89,
+     -5.3765
     ],
     "max": [
-     0.629,
-     1.1636,
-     -5.2174
+     0.635,
+     1.1651,
+     -5.0
     ]
    },
    "surfaces": [
@@ -1579,7 +1641,7 @@
    "group": "part",
    "label": "Kit locker",
    "file": "parts/upg_lockers.glb",
-   "triangles": 100,
+   "triangles": 664,
    "pivot": [
     1.43,
     1.152,
@@ -1592,7 +1654,7 @@
    ],
    "bounds": {
     "min": [
-     1.262,
+     1.2625,
      1.154,
      3.985
     ],
@@ -1689,7 +1751,7 @@
    "group": "part",
    "label": "Extra bogie axle",
    "file": "parts/upg_extraAxle.glb",
-   "triangles": 228,
+   "triangles": 13116,
    "pivot": [
     0.0,
     1.15,
@@ -1704,12 +1766,12 @@
     "min": [
      -1.592,
      0.18,
-     -2.18
+     -2.175
     ],
     "max": [
      1.592,
-     1.13,
-     -1.22
+     1.1357,
+     -1.225
     ]
    },
    "surfaces": [
@@ -1810,7 +1872,7 @@
    "group": "part",
    "label": "Steering dolly",
    "file": "parts/upg_steeringDolly.glb",
-   "triangles": 132,
+   "triangles": 2032,
    "pivot": [
     0.0,
     0.8,
@@ -1823,14 +1885,14 @@
    ],
    "bounds": {
     "min": [
-     -0.78,
-     0.68,
-     -4.38
+     -0.85,
+     0.675,
+     -4.46
     ],
     "max": [
-     0.78,
-     0.94,
-     -3.81
+     0.85,
+     0.9437,
+     -3.89
     ]
    },
    "surfaces": [
@@ -1920,7 +1982,7 @@
    "group": "part",
    "label": "Loading winch",
    "file": "parts/upg_loadingWinch.glb",
-   "triangles": 180,
+   "triangles": 2616,
    "pivot": [
     0.0,
     1.15,
@@ -1939,7 +2001,7 @@
     ],
     "max": [
      0.58,
-     0.99,
+     0.9937,
      2.78
     ]
    },
@@ -2039,5 +2101,9 @@
   }
  ],
  "levers": [],
- "upgradeAllowanceKg": 3500
+ "upgradeAllowanceKg": 3500,
+ "rebuild": {
+  "newMeshes": 25,
+  "oldMeshes": 0
+ }
 }

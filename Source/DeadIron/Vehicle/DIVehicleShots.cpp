@@ -33,7 +33,6 @@ namespace DIVehicleShotsDetail
 constexpr double SettleSeconds = 12.0;      // the level streamed in, shaders compiled, the sky settled
 constexpr double StandSeconds = 6.0;        // she settled on her springs, her wear put on
 constexpr double WriteTimeout = 15.0;
-constexpr double SideBySideDelay = 8.0;     // -DISideBySide: after the level's own start
 constexpr float ArmLength = 70.f;           // cm, a close-up's camera off her surface
 
 TArray<FString> ListOf(const TCHAR* Switch, const TCHAR* Default)
@@ -47,14 +46,7 @@ TArray<FString> ListOf(const TCHAR* Switch, const TCHAR* Default)
 	return Out;
 }
 
-FString TitleOf(FName Kind)
-{
-	FString T = Kind.ToString();
-	if (T.Len() > 0) T[0] = FChar::ToUpper(T[0]);
-	return T;
-}
-
-FString LookName(FName Look) { return Look.IsNone() ? FString(TEXT("old")) : Look.ToString(); }
+FString LookName(FName Look) { return Look.IsNone() ? FString(TEXT("rebuild")) : Look.ToString(); }
 
 // The ground under a place: traced down from 30 m over it to 30 m under. False if there is none.
 bool GroundAt(UWorld* W, const FVector& At, FVector& Out, FVector* Normal = nullptr)
@@ -103,17 +95,6 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (InWorld.GetNetMode() == NM_Client) return;
 	const TCHAR* Cmd = FCommandLine::Get();
 	FString Kinds;
-	if (FParse::Value(Cmd, TEXT("DISideBySide="), Kinds, false))
-	{
-		TArray<FString> List;
-		Kinds.ParseIntoArray(List, TEXT(","));
-		for (const FString& K : List) SideBySide.Add(FName(*K.TrimStartAndEnd().ToLower()));
-		// (Only a level with a truck bay: the shed's. The title screen's level has none.)
-		FVector Bay;
-		float Yaw = 0.f;
-		if (ADIVehicleShots::FindBay(&InWorld, Bay, Yaw)) SideBySideAt = InWorld.GetTimeSeconds() + SideBySideDelay;
-		else SideBySide.Reset();
-	}
 	if (!FParse::Value(Cmd, TEXT("DIVehicleShots="), Kinds, false)) return;
 	for (TActorIterator<ADIVehicleShots> It(&InWorld); It; ++It) return;
 	FVector Bay;
@@ -127,22 +108,12 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	const TArray<FString> Conditions = ListOf(TEXT("DIShotConditions="), TEXT("new,rough,dead,wreck"));
 	TArray<FString> KindList;
 	Kinds.ParseIntoArray(KindList, TEXT(","));
-	FString LooksAsked;
-	const bool bLooksAsked = FParse::Value(Cmd, TEXT("DIShotLooks="), LooksAsked, false);
 	for (const FString& KS : KindList)
 	{
 		const FName Kind(*KS.TrimStartAndEnd().ToLower());
+		// (One model now: every truck is the Blender rebuild. Its pictures go under "rebuild".)
 		TArray<FName> Looks;
-		if (bLooksAsked)
-		{
-			for (const FString& L : ListOf(TEXT("DIShotLooks="), TEXT("old")))
-				Looks.Add(L == TEXT("old") ? FName(NAME_None) : FName(*L));
-		}
-		else
-		{
-			Looks.Add(NAME_None);
-			if (ADIVehicleShots::HasRebuild(Kind)) Looks.Add(ADITruck::RebuildLook);
-		}
+		Looks.Add(NAME_None);
 		for (const FName Look : Looks)
 			for (const FString& Place : Places)
 				for (const FString& Con : Conditions)
@@ -164,67 +135,18 @@ void UDIVehicleShotsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 					Su.Work = Work;
 					S->Setups.Add(Su);
 				}
-		UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: vehicle shots of the %s, looks %s"), *Kind.ToString(),
-			Looks.Num() > 1 ? TEXT("old and rebuild") : *LookName(Looks.Num() ? Looks[0] : FName(NAME_None)));
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: vehicle shots of the %s"), *Kind.ToString());
 	}
 }
 
 void UDIVehicleShotsSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (SideBySide.IsEmpty() || SideBySideAt < 0.0) return;
-	UWorld* W = GetWorld();
-	if (!W || W->GetTimeSeconds() < SideBySideAt) return;
-	StandSideBySide();
-	SideBySide.Reset();
 }
 
 TStatId UDIVehicleShotsSubsystem::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UDIVehicleShotsSubsystem, STATGROUP_Tickables);
-}
-
-void UDIVehicleShotsSubsystem::StandSideBySide()
-{
-	UWorld* W = GetWorld();
-	const DeadIronShop::TradeTuning& Trade = UDIShopSubsystem::TradeRules();
-	for (const FName Kind : SideBySide)
-	{
-		float Length = 0.f, Width = 0.f;
-		if (!Footprint(W, Kind, Length, Width))
-		{
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] side by side: no kind \"%s\""), *Kind.ToString());
-			continue;
-		}
-		if (!ADIVehicleShots::HasRebuild(Kind))
-			{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] side by side: the %s has no rebuilt meshes in this build: both of each pair are today's"), *Kind.ToString()); }
-		// A pair a hand's breadth over a metre apart, the pairs 3 m apart, in a row along their right.
-		const float Pair = Width + 120.f, Gap = Width + 300.f;
-		const int32 Pairs = int32(Trade.Conditions.size());
-		FVector At;
-		float Yaw = 0.f;
-		const int32 Count = Pairs * 2;
-		if (!ADIVehicleShots::FindOpenRow(W, Kind, Count, (Pair + Gap) * 0.5f, At, Yaw))
-		{
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] side by side: no open ground near the shed for %d of the %s"), Count, *Kind.ToString());
-			continue;
-		}
-		const FVector Right = FRotator(0.f, Yaw, 0.f).RotateVector(FVector(0, 1, 0));
-		float Along = 0.f;
-		for (int32 i = 0; i < Pairs; ++i)
-		{
-			const FName Con(UTF8_TO_TCHAR(Trade.Conditions[size_t(i)].Id.c_str()));
-			for (int32 k = 0; k < 2; ++k)
-			{
-				FVector P = At + Right * Along, G;
-				if (GroundAt(W, P, G)) P.Z = G.Z;
-				ADITruck* T = ADIVehicleShots::Stand(W, Kind, k == 0 ? FName(NAME_None) : ADITruck::RebuildLook, Con, P, Yaw);
-				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] side by side: the %s %s (%s) %s at %s"), *Kind.ToString(), *Con.ToString(),
-					k == 0 ? TEXT("today's") : TEXT("rebuilt"), T ? TEXT("stands") : TEXT("couldn't stand"), *P.ToString());
-				Along += k == 0 ? Pair : Gap;
-			}
-		}
-	}
 }
 
 // ---- helpers ----
@@ -239,17 +161,6 @@ bool ADIVehicleShots::FindBay(UWorld* World, FVector& OutAt, float& OutYaw)
 			OutYaw = float(It->GetActorRotation().Yaw);
 			return true;
 		}
-	return false;
-}
-
-bool ADIVehicleShots::HasRebuild(FName Kind)
-{
-	IAssetRegistry* Registry = IAssetRegistry::Get();
-	if (!Registry) return false;
-	TArray<FAssetData> List;
-	Registry->GetAssetsByPath(FName(*(TEXT("/Game/VehiclesRebuild/") + TitleOf(Kind))), List, true);
-	for (const FAssetData& A : List)
-		if (A.AssetClassPath == UStaticMesh::StaticClass()->GetClassPathName()) return true;
 	return false;
 }
 
@@ -292,7 +203,7 @@ ADITruck* ADIVehicleShots::Stand(UWorld* World, FName Kind, FName Look, FName Co
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(World);
 	if (!Trucks) return nullptr;
-	ADITruck* T = Trucks->Spawn(Kind, At, Yaw, Look);
+	ADITruck* T = Trucks->Spawn(Kind, At, Yaw);
 	if (!T) return nullptr;
 	// Her body at the condition's age (rust, wear, a wreck's dents), as the board stands her.
 	const DeadIronShop::VehicleCondition* In = DeadIronShop::ConditionOf(UDIShopSubsystem::TradeRules(), TCHAR_TO_UTF8(*Condition.ToString()));
@@ -566,11 +477,6 @@ void ADIVehicleShots::Tick(float DeltaSeconds)
 			++NextSetup;
 			Phase = EPhase::Stand;
 			return;
-		}
-		if (Su.Look == ADITruck::RebuildLook)
-		{
-			UE_LOG(LogDeadIron, Display, TEXT("vehicleshot: the rebuilt %s, %d parts rebuilt, %d today's standing in%s%s"), *Su.Kind.ToString(), Truck->RebuiltParts(), Truck->StandInParts().Num(),
-				Truck->StandInParts().Num() ? TEXT(": ") : TEXT(""), *FString::Join(Truck->StandInParts(), TEXT(", ")));
 		}
 		NextView = 0;
 		Phase = EPhase::Shoot;

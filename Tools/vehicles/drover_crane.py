@@ -9,7 +9,7 @@ remote, as a crane upgrade's.
 The rope along the boom is left off: the hoist draws its own falls from the head.
 
 Run by export_vehicles.py after round_exhausts.py; CI runs --check (nothing of the crane left in fixtures,
-its meshes there). Both looks: Data/Vehicles and Data/VehiclesRebuild.
+its meshes there). Both looks: Data/Vehicles and Data/Vehicles.
   python3 Tools/vehicles/drover_crane.py [--check] [--out Data/Vehicles]
 """
 import argparse, json, math, os, sys
@@ -185,7 +185,7 @@ def main():
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--out', action='append')
     a = ap.parse_args()
-    folders = a.out or [os.path.join(ROOT, 'Data', 'Vehicles'), os.path.join(ROOT, 'Data', 'VehiclesRebuild')]
+    folders = a.out or [os.path.join(ROOT, 'Data', 'Vehicles')]
     problems = []
     for f in folders:
         problems += work(f, not a.check)

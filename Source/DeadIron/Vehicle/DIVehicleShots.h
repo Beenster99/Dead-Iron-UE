@@ -1,9 +1,8 @@
 // The vehicle rebuild's pictures and its side-by-side game (Docs/VehicleRebuild.md, stage B0c). The person
 // judges each rebuilt truck by how it looks in the game's own light and close up, not by checks, so this
-// takes the same pictures of a kind every time, before (today's model) and after (the rebuild):
+// takes the same pictures of a kind every time (every truck is the rebuild now; they land under "rebuild"):
 //
 //   -DIVehicleShots=scout[,ranger]   the kinds to take (Tools/capture/vehicle_shots.ps1 runs it)
-//   -DIShotLooks=old,rebuild         which models (default: today's, and the rebuild if any of it is imported)
 //   -DIShotConditions=new,rough,dead,wreck   as ordered at the board (default all four); also blasted,
 //                                    primed, painted: a wreck with every part blasted, then primed, then
 //                                    painted (green, gloss) as the workshop does it, for the surfaces
@@ -17,11 +16,7 @@
 // and four from her seats. Each is written to Saved/VehicleShots/<kind>/<look>/<place>-<condition>-<view>.png
 // and logs "DI TEST PASS vehicleshot:..." or "DI TEST FAILED vehicleshot:...: why". Then it quits.
 //
-//   -DISideBySide=scout[,ranger]     a playable game (not a test run): soon after the level opens, the host
-//                                    stands each kind in every condition, today's model on the left of each
-//                                    pair and the rebuild on its right, in a row on open ground near the shed.
-//
-// UDIVehicleShotsSubsystem starts either when the command line asks (in a game, not the editor).
+// UDIVehicleShotsSubsystem starts it when the command line asks (in a game, not the editor).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -59,8 +54,6 @@ public:
 	static bool FindBay(UWorld* World, FVector& OutAt, float& OutYaw);
 	// Stands a kind there in a condition of the board's, wearing a look (host). Null if it couldn't.
 	static ADITruck* Stand(UWorld* World, FName Kind, FName Look, FName Condition, const FVector& At, float Yaw);
-	// Whether any of a kind's rebuilt meshes are in the game (/Game/VehiclesRebuild/<Title>/).
-	static bool HasRebuild(FName Kind);
 
 private:
 	struct FView
@@ -100,10 +93,4 @@ public:
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
-
-private:
-	// -DISideBySide: the kinds still to stand, and when (the level's own trucks and shed settle first).
-	TArray<FName> SideBySide;
-	double SideBySideAt = -1.0;
-	void StandSideBySide();
 };

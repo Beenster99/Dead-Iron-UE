@@ -1,5 +1,9 @@
 # Vehicles and sounds from Dead Iron
 
+> **Since 7 Dec 2026 the trucks in `Data/Vehicles` are the Blender rebuilds** (Docs/VehicleRebuild.md, "The
+> swap"). The export from Dead Iron described below is history: its exporter is removed, and its patch tools
+> would overwrite the rebuilt meshes. Part ids, pivots, fixings and the sim data are still Dead Iron's.
+
 Owner: the "Vehicle models and sounds" thread. Folders: `Tools/vehicles/`, `Data/Vehicles/`, `Data/Sounds/`.
 
 Dead Iron draws every vehicle in code (boxes, drums and lofts in its `src/view/truck/`). We keep those

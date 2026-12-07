@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Write a rebuilt truck's vehicle.json from the old one and the new meshes (Docs/VehicleRebuild.md).
+"""Write a rebuilt truck's vehicle.json from its game data and its meshes (Docs/VehicleRebuild.md).
+
+The rebuilds are the game's only trucks now (Data/Vehicles/<kind>): this measures each part's mesh again in
+place after a Blender script has written it. (Below, "old" and "new" are the same folder.)
 
 Everything the game reads about a part (its name, pivot, hinge, fixings, weight, what it hangs on, its
 surfaces' tags and paintability, upgrade data) is copied from Data/Vehicles/<kind>/vehicle.json as it is,
 so the rebuild can't drift it by hand; only what belongs to the mesh is measured again from
-Data/VehiclesRebuild/<kind>/parts/<id>.glb: `triangles`, `bounds`, and `file`. Parts with no new mesh yet
+Data/Vehicles/<kind>/parts/<id>.glb: `triangles`, `bounds`, and `file`. Parts with no new mesh yet
 keep the old one (copied across), so a truck can be rebuilt part by part and stay whole.
 
     python3 Tools/vehicles/rebuild/finish_vehicle.py scout
@@ -20,7 +23,7 @@ sys.path.insert(0, HERE)
 
 from meshes import VEH, load_mesh  # noqa: E402
 
-NEW = os.environ.get("DI_REBUILD_DIR") or os.path.join(os.path.dirname(VEH), "VehiclesRebuild")
+NEW = os.environ.get("DI_REBUILD_DIR") or VEH
 
 
 def glb_json(path):
@@ -125,7 +128,8 @@ def main(kind):
             p["bounds"] = {"min": [round(float(m.V[:, k].min() + pv[k]), 4) for k in range(3)],
                            "max": [round(float(m.V[:, k].max() + pv[k]), 4) for k in range(3)]}
     v["triangles"] = total
-    v["source"] = "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from " + v.get("source", "")
+    if not v.get("source", "").startswith("Rebuilt in Blender"):
+        v["source"] = "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from " + v.get("source", "")
     # (A part's own meshes that move or ride with it, a davit's boom and column, a set of chains' copies for
     # each wheel (`moving`, `onWheels`: Docs/VehicleUpgrades.md), come across too while not rebuilt: the
     # importer loads every file vehicle.json names.)

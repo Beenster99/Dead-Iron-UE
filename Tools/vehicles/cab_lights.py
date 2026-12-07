@@ -3,11 +3,11 @@
 Where each truck's cab light hangs (the person, 7 Dec 2026: "Please add internal cabin lights and a switch for
 each vehicle"; Docs/CabLightsWipers.md): under her cab roof, over the middle of the two seats, found by looking
 straight up from between the driver's and the passenger's eyes (Data/Vehicles/cabs.json) through every part of
-her as modelled, today's look (Data/Vehicles) and the rebuilt one (Data/VehiclesRebuild) each.
+her as modelled (Data/Vehicles).
 
     python3 Tools/vehicles/cab_lights.py [--check]
 
-Writes Data/Vehicles/cab_lights.json: for each kind with a seat and each look, the lamp's place (cabs.json's
+Writes Data/Vehicles/cab_lights.json: for each kind with a seat, the lamp's place (cabs.json's
 design frame: metres, x right, y up, -z forward) on the face of what is over it, and that face's height. A cab
 with nothing over the seats close enough (the Thane's driver sits with his head out of the hatch) has it on the
 hull's roof plate over his knees, looked for from lower down. --check (CI) fails if the file is not as this
@@ -23,7 +23,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'Data', 'Vehicles', 'cab_lights.json')
-LOOKS = {'today': os.path.join(ROOT, 'Data', 'Vehicles'), 'rebuild': os.path.join(ROOT, 'Data', 'VehiclesRebuild')}
+VEH = os.path.join(ROOT, 'Data', 'Vehicles')
 REACH = 0.9          # m above the eyes a roof may be
 LAMP_DROP = 0.022    # the lamp's middle under the roof's face (its housing is 4 cm deep)
 sys.path.insert(0, HERE)
@@ -75,8 +75,8 @@ def plan():
         seat = cabs[kind]
         e, pe = np.array(seat['eye']), np.array(seat.get('passengerEye', [-seat['eye'][0]] + seat['eye'][1:]))
         mid = (e + pe) / 2
-        out[kind] = {}
-        for look, d in LOOKS.items():
+        for d in (VEH,):
+            look = 'model'
             vp = os.path.join(d, kind, 'vehicle.json')
             if not os.path.exists(vp):
                 continue
@@ -101,7 +101,7 @@ def plan():
             if roof is None:
                 raise SystemExit('cab_lights.py: %s %s: nothing over the seats to hang a lamp from' % (kind, look))
             at = [round(-o[0], 4) + 0.0, round(roof - LAMP_DROP, 4), round(-o[2], 4) + 0.0]
-            out[kind][look] = {'at': at, 'face': round(roof, 4), 'on': how}
+            out[kind] = {'at': at, 'face': round(roof, 4), 'on': how}
     return (json.dumps(out, indent=1) + '\n').encode()
 
 

@@ -1,12 +1,12 @@
 {
- "source": "tartanski-cpu/Dead-Iron @ 64766a9",
+ "source": "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from tartanski-cpu/Dead-Iron @ 64766a9",
  "kinds": {
   "boxtrailer": {
    "name": "Kilbrannan box trailer",
    "manifest": "boxtrailer/vehicle.json",
    "assembled": "boxtrailer/boxtrailer_assembled.glb",
-   "parts": 35,
-   "triangles": 13784,
+   "parts": 37,
+   "triangles": 209606,
    "zFighting": {
     "found": 0,
     "foundArea": 0,
@@ -18,8 +18,8 @@
    "name": "Lomond Carrier: six-wheeled lorry with a deck and ramps",
    "manifest": "carrier/vehicle.json",
    "assembled": "carrier/carrier_assembled.glb",
-   "parts": 99,
-   "triangles": 34486,
+   "parts": 201,
+   "triangles": 728927,
    "zFighting": {
     "found": 14,
     "foundArea": 0.09019,
@@ -31,8 +31,8 @@
    "name": "Strathmore Colossus: ballast tractor",
    "manifest": "colossus/vehicle.json",
    "assembled": "colossus/colossus_assembled.glb",
-   "parts": 87,
-   "triangles": 23358,
+   "parts": 196,
+   "triangles": 729632,
    "zFighting": {
     "found": 35,
     "foundArea": 0.12185,
@@ -44,8 +44,8 @@
    "name": "Wetherby Drover: six-wheeled forward-control wrecker with a crane",
    "manifest": "drover/vehicle.json",
    "assembled": "drover/drover_assembled.glb",
-   "parts": 93,
-   "triangles": 28458,
+   "parts": 196,
+   "triangles": 940454,
    "zFighting": {
     "found": 40,
     "foundArea": 0.18847,
@@ -57,8 +57,8 @@
    "name": "Ranger: ex-army 4x4 cargo truck (the first truck)",
    "manifest": "ranger/vehicle.json",
    "assembled": "ranger/ranger_assembled.glb",
-   "parts": 98,
-   "triangles": 29654,
+   "parts": 184,
+   "triangles": 696389,
    "zFighting": {
     "found": 24,
     "foundArea": 0.17845,
@@ -70,8 +70,8 @@
    "name": "Lochaber Scout: short-wheelbase utility 4x4",
    "manifest": "scout/vehicle.json",
    "assembled": "scout/scout_assembled.glb",
-   "parts": 85,
-   "triangles": 19698,
+   "parts": 180,
+   "triangles": 546500,
    "zFighting": {
     "found": 21,
     "foundArea": 0.1439,
@@ -83,8 +83,8 @@
    "name": "Cromarty Sixty: drawbar low trailer",
    "manifest": "sixty/vehicle.json",
    "assembled": "sixty/sixty_assembled.glb",
-   "parts": 18,
-   "triangles": 263504,
+   "parts": 25,
+   "triangles": 684368,
    "zFighting": {
     "found": 293,
     "foundArea": 0.10729,
@@ -96,8 +96,8 @@
    "name": "Surveyor: six-wheeled Ranger with a jib",
    "manifest": "surveyor/vehicle.json",
    "assembled": "surveyor/surveyor_assembled.glb",
-   "parts": 97,
-   "triangles": 30554,
+   "parts": 193,
+   "triangles": 608518,
    "zFighting": {
     "found": 22,
     "foundArea": 0.16273,
@@ -109,8 +109,8 @@
    "name": "Torridon Thane: tank (tracks as instanced road wheels and plates)",
    "manifest": "thane/vehicle.json",
    "assembled": "thane/thane_assembled.glb",
-   "parts": 37,
-   "triangles": 4114,
+   "parts": 51,
+   "triangles": 964556,
    "zFighting": {
     "found": 0,
     "foundArea": 0,
@@ -122,8 +122,8 @@
    "name": "Kintail Wayfarer: four-door wagon, V8 diesel",
    "manifest": "wayfarer/vehicle.json",
    "assembled": "wayfarer/wayfarer_assembled.glb",
-   "parts": 87,
-   "triangles": 18178,
+   "parts": 176,
+   "triangles": 610450,
    "zFighting": {
     "found": 18,
     "foundArea": 0.09465,

@@ -13,7 +13,7 @@ pipes, bolts).
     python3 Tools/vehicles/rebuild/finish_vehicle.py thane
     python3 Tools/vehicles/rebuild/check_rebuild.py --kind thane
 
-Writes Data/VehiclesRebuild/thane/parts/<partId>.glb. --render DIR also saves the truck as a .blend there.
+Writes Data/Vehicles/thane/parts/<partId>.glb. --render DIR also saves the truck as a .blend there.
 """
 import math
 import os
@@ -32,7 +32,7 @@ from kit_shapes import Part  # noqa: E402
 T = kv.Truck("thane")
 
 # Surfaces the rebuilt parts gain (real materials where Dead Iron painted everything): Docs/VehicleRebuild.md;
-# allowed in Data/VehiclesRebuild/thane/changes.json, written into vehicle.json by thane_finish.py.
+# allowed in Data/Vehicles/thane/changes.json, written into vehicle.json by thane_finish.py.
 EXTRA_TAGS = {
     "shell": ["raw_steel", "black_metal", "rubber", "glass", "canvas", "lamp_red", "lamp_amber"],
     "lampL": ["lamp_lens", "raw_steel", "rubber", "chrome"], "lampR": ["lamp_lens", "raw_steel", "rubber", "chrome"],

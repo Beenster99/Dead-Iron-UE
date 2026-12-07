@@ -1267,7 +1267,7 @@ def build_upgrades():
     return out
 
 
-# Outline changes and pieces still in the air, each with its why (Data/VehiclesRebuild/carrier/changes.json).
+# Outline changes and pieces still in the air, each with its why (Data/Vehicles/carrier/changes.json).
 BO = ["bounds", "outline"]
 ALLOW = {
     "roof": (BO, DETAIL + ": three amber marker lamps on the front skirt, the drip rails' bolts, the hatch's bolted ring."),

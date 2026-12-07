@@ -221,18 +221,6 @@ public:
 	// Which kind she is: Data/Sim/Vehicles/<Kind>.json (ranger, surveyor, carrier, drover, scout, wayfarer, colossus).
 	UPROPERTY(EditAnywhere, ReplicatedUsing = OnRep_Kind, Category = "Truck")
 	FName Kind = TEXT("ranger");
-	// Which model she wears (the vehicle rebuild, Docs/VehicleRebuild.md): None, today's export under
-	// /Game/Vehicles/<Title>/; "rebuild", the Blender rebuild under /Game/VehiclesRebuild/<Title>/ (same part
-	// ids), today's mesh standing in for any part not rebuilt yet. Set before she begins play (Spawn's
-	// Look, or -DIRebuild=<kind,kind|all> on the host's command line for every one of those kinds).
-	UPROPERTY(EditAnywhere, Replicated, Category = "Truck")
-	FName ModelLook = NAME_None;
-	static const FName RebuildLook;
-	// Whether the host's command line asks for the rebuilt look on every truck of a kind (-DIRebuild=).
-	static bool RebuildAsked(FName InKind);
-	// Of her parts drawn (rebuilt look): how many came from the rebuild, and which stood in from today's.
-	int32 RebuiltParts() const { return RebuiltCount; }
-	const TArray<FString>& StandInParts() const { return StandIns; }
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -534,10 +522,7 @@ private:
 	void ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& P);
 	// A part's mesh, SM_<Title>_<id>, at <Root>/<Title>/ or anywhere under it; null if not there.
 	static UStaticMesh* PartMeshAsset(const FString& Title, const FString& Id, const TCHAR* Root = TEXT("/Game/Vehicles"));
-	// Her look's mesh for a part (the rebuild's, else today's: counted in RebuiltCount / StandIns).
-	UStaticMesh* LookMesh(const FString& Title, const FString& Id);
-	int32 RebuiltCount = 0;
-	TArray<FString> StandIns;
+	UStaticMesh* LookMesh(const FString& Title, const FString& Id) { return PartMeshAsset(Title, Id); }
 
 	// Set up from her kind once it is known (both sides).
 	void Build();

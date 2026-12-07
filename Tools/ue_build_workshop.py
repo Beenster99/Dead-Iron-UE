@@ -826,7 +826,7 @@ def paint_material():
 
 
 # --- M_DIVehicleSurface: the surface library on the rebuilt trucks --------------------------------------
-# The rebuilt trucks (Docs/VehicleRebuild.md, /Game/VehiclesRebuild) wear the surface library
+# The trucks (all of them the Blender rebuild now: Docs/VehicleRebuild.md, /Game/Vehicles) wear the surface library
 # (Docs/Surfaces.md: Data/Surfaces, imported to /Game/Vehicles/Surfaces by Tools/surfaces/ue_build_surfaces.py)
 # aged by its own recipe (Tools/surfaces/age.hlsl, the one the person judged in the previews), in place of
 # M_DIVehiclePaint's procedural look. It takes every parameter M_DIVehiclePaint takes, so DIWorkshopLook,

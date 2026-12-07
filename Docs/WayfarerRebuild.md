@@ -4,7 +4,7 @@ Built the Scout pilot's way (Docs/ScoutRebuild.md, Docs/VehicleRebuild.md), to t
 2 Dec 2026 17:49 UK: more detail everywhere and clearly different materials, in the same raw industrial style
 (flat plate, hard edges, round only where the real part is round, nothing hanging in the air, rectangular mirrors).
 
-    python3 Tools/vehicles/rebuild/blender/wayfarer.py [--only a,b]   # pip bpy 5.3: Data/VehiclesRebuild/wayfarer/parts
+    python3 Tools/vehicles/rebuild/blender/wayfarer.py [--only a,b]   # pip bpy 5.3: Data/Vehicles/wayfarer/parts
     python3 Tools/vehicles/rebuild/wayfarer_roof.py [--check]         # roof upgrades, points, changes.json, vehicle.json
     python3 Tools/vehicles/rebuild/check_rebuild.py --kind wayfarer
 
@@ -21,7 +21,7 @@ down onto the hoops; the gauges and heater hang under the new roof's inside.
 
 The player is the smaller one (BodyScale 0.93). The front seats are new: canvas pleated cushions on tube frames,
 the cushion top at 0.95 m (Dead Iron's about 1.01), on seat boxes deep enough to carry the backs. Its seat is
-`"wayfarer@rebuild"` in `Data/Avatar/seats.json` (eye 2 cm under Dead Iron's, 16 cm forward, cushion 67 cm and
+`"wayfarer"` in `Data/Avatar/seats.json` (was "wayfarer@rebuild" until the swap) (eye 2 cm under Dead Iron's, 16 cm forward, cushion 67 cm and
 floor 88 cm under the eye). SimTest/Avatar checks it on this model: hat 8.4 cm under the roof, sat on the
 cushion, back 10 cm clear of the seat back, heels on the floor, legs clear of the wheel.
 

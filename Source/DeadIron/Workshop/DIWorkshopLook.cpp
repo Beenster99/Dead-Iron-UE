@@ -44,7 +44,7 @@ UMaterialInterface* SurfaceMaterial()
 UMaterialInterface* MaterialFor(const UStaticMeshComponent* C)
 {
 	const UStaticMesh* Mesh = C ? C->GetStaticMesh() : nullptr;
-	if (Mesh && Mesh->GetPathName().StartsWith(TEXT("/Game/VehiclesRebuild/")))
+	if (DIPartShapes::IsRebuilt(Mesh))
 		if (UMaterialInterface* S = SurfaceMaterial()) return S;
 	return PaintMaterial();
 }

@@ -15,7 +15,7 @@ on full.
 
 In the old look's tail door the spare's pieces (everything wholly behind the door's skin, z < -1.83) are taken out,
 and the spare's own mesh is the old right-hand road wheel turned to face back. The rebuilt look's
-(Data/VehiclesRebuild/scout) is modelled by Tools/vehicles/rebuild/blender/scout.py.
+(Data/Vehicles/scout) is modelled by Tools/vehicles/rebuild/blender/scout.py.
 
 Running it twice changes nothing. Frames as vehicle.json's (glTF: x her left, y up, z forward).
 """

@@ -51,7 +51,7 @@ def write_changes(v, floating):
              for p in v["parts"] if p.get("file")]
     allow.append({"part": "_truck", "fields": ["outline"], "why": WORDS + "Marker lamps, rivet heads and mud flaps stand a few millimetres proud."})
     adds = [{"part": pid, "tag": t, "why": WORDS + "Lenses, chrome rims, rubber gaskets and flaps."} for pid, ts in ADDS.items() for t in ts]
-    out = os.path.join(kv.ROOT, "Data", "VehiclesRebuild", KIND)
+    out = os.path.join(kv.ROOT, "Data", "Vehicles", KIND)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "changes.json"), "w") as f:
         f.write(json.dumps({"kind": KIND, "allow": allow, "addSurfaces": adds, "floating": floating}, indent=1) + "\n")
@@ -202,7 +202,7 @@ def main():
     only = kv.only_arg()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     old = json.load(open(os.path.join(kv.ROOT, "Data", "Vehicles", KIND, "vehicle.json")))
-    ch = os.path.join(kv.ROOT, "Data", "VehiclesRebuild", KIND, "changes.json")
+    ch = os.path.join(kv.ROOT, "Data", "Vehicles", KIND, "changes.json")
     floating = json.load(open(ch)).get("floating", []) if os.path.exists(ch) else []
     write_changes(old, floating)
     T = kv.Truck(KIND)

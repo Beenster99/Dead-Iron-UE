@@ -202,8 +202,11 @@ int main()
 			{"forward", V3(0, 0, -1), InsideReach, !HeadOut(Kind)},
 			// (Left at the belt line: her driver's window is open, as Dead Iron's, to lean out of.)
 			{"left and down", V3(-1, -0.6, 0).Normalized(), InsideReach, !HeadOut(Kind)},
-			{"right", V3(1, 0, 0), InsideReach + 0.6, !HeadOut(Kind)}, // (across her cab, past the passenger)
-			{"back", V3(0, 0, 1), InsideReach, !HeadOut(Kind)},
+			// (Across her cab, past the passenger, at the belt line like the left: the rebuilt Wayfarer's roof is back
+			// at its old height and her passenger's window is open, as her driver's, so a level look goes out of it.)
+			{"right and down", V3(1, -0.6, 0).Normalized(), InsideReach + 0.6, !HeadOut(Kind)},
+			// (A wagon's back view at head height goes over the rear seats to her tail window: the Wayfarer's 2.3 m.)
+			{"back", V3(0, 0, 1), Kind == "wayfarer" ? 2.4 : InsideReach, !HeadOut(Kind)},
 			{"up", V3(0, 1, 0), RoofReach, !HeadOut(Kind)},
 		};
 		for (const FLook& L : Looks)

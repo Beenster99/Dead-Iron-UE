@@ -19,14 +19,14 @@ int main()
 	if (!SIMTEST_CHECK(ReadCabsFile("Data/Vehicles/cabs.json", Cabs), "cabs.json reads")) return SimTest::Finish("cab_lights_test");
 	std::map<std::string, std::vector<WiperDef>> Wipers;
 	SIMTEST_CHECK(ReadWipersFile("Data/Vehicles/_wipers/wipers.json", Wipers), "Data/Vehicles/_wipers/wipers.json reads");
-	std::map<std::string, V3> Today, Rebuild;
-	SIMTEST_CHECK(ReadCabLightsFile("Data/Vehicles/cab_lights.json", Today, Rebuild), "Data/Vehicles/cab_lights.json reads");
+	std::map<std::string, V3> Today;
+	SIMTEST_CHECK(ReadCabLightsFile("Data/Vehicles/cab_lights.json", Today), "Data/Vehicles/cab_lights.json reads");
 	for (const auto& [Kind, Seat] : Cabs)
 	{
 		std::snprintf(What, sizeof What, "%s: a cab light switch in her cab", Kind.c_str());
 		SIMTEST_CHECK(Seat.Find("cabLight") != nullptr, What);
-		std::snprintf(What, sizeof What, "%s: a cab light hung over the seats, today's look and the rebuilt one", Kind.c_str());
-		SIMTEST_CHECK(Today.count(Kind) && Rebuild.count(Kind), What);
+		std::snprintf(What, sizeof What, "%s: a cab light hung over the seats", Kind.c_str());
+		SIMTEST_CHECK(Today.count(Kind) > 0, What);
 		if (Today.count(Kind))
 		{
 			std::snprintf(What, sizeof What, "%s: her cab light (%.2f m up) is over her eyes (%.2f)", Kind.c_str(), Today[Kind].y, Seat.Eye.y);

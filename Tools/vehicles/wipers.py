@@ -14,10 +14,10 @@ frame (each a separate connected piece of the .glb, picked by the boxes in SPEC)
   * Data/Vehicles/_wipers/wipers.json: each wiper's pivot, the spindle's axis, the way it lies parked and how
     far it sweeps (the game's Vehicle/DITruckCab reads it to work them, and the windscreen rain to clear the
     glass where they pass);
-  * parts/wiperL.glb and parts/wiperR.glb in Data/Vehicles/<kind> and Data/VehiclesRebuild/<kind>;
+  * parts/wiperL.glb and parts/wiperR.glb in Data/Vehicles/<kind> and Data/Vehicles/<kind>;
   * their places in Data/Vehicles/<kind>/vehicle.json ("maker": "wipers"): one nut on the spindle (the
     torque wrench), on the screen pane it wipes (so the pane comes out only with the wiper off it), and in
-    Data/VehiclesRebuild/<kind>/vehicle.json, with the frame's new bounds and triangles;
+    Data/Vehicles/<kind>/vehicle.json, with the frame's new bounds and triangles;
   * Data/Shop/prices.json: the parts book's "Wiper arm and blade" family and each kind's wiperL / wiperR
     slots. The parts book's "doors" group (Doors and glass) takes wiper* (Data/Shop/shop.json).
 
@@ -41,7 +41,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OLD = os.path.join(ROOT, 'Data', 'Vehicles')
-NEW = os.path.join(ROOT, 'Data', 'VehiclesRebuild')
+NEW = os.path.join(ROOT, 'Data', 'Vehicles')
 MODELS = os.path.join(OLD, '_wipers')
 MAKER = 'wipers'
 FAMILY = 'wiper'
@@ -453,36 +453,12 @@ def plan():
                 models[w['side']] = open(mpath, 'rb').read()
             else:
                 raise SystemExit('wipers.py: no wiper model %s and none baked in %s' % (os.path.relpath(mpath, ROOT), os.path.relpath(hpath, ROOT)))
-        ov = json.load(open(os.path.join(OLD, kind, 'vehicle.json')))
-        # Today's look (Dead Iron's export) drew wipers of its own, boxes in her screen frame: out of it too, so
-        # her wipers that come off and sweep are the only ones there.
-        old_host = next((p for p in ov['parts'] if p['id'] == 'screenFrame'), None)
-        if old_host:
-            regions = []
-            for w in spec['wipers']:
-                _, lo, hi, _, _ = model_stats(models[w['side']])
-                lo, hi = lo + np.array(w['pivot']) - 0.04, hi + np.array(w['pivot']) + 0.04
-                regions += [(lo, hi), (np.array([-hi[0], lo[1], lo[2]]), np.array([-lo[0], hi[1], hi[2]]))]
-            opath = os.path.join(OLD, kind, 'parts', 'screenFrame.glb')
-            cut = strip(opath, old_host['pivot'], regions)
-            if cut:
-                files[opath] = cut
-                baked.append('%s screenFrame (today\'s look)' % kind)
-            data_now = files.get(opath) or open(opath, 'rb').read()
-            _, lo, hi, tris, _ = model_stats(data_now)
-            old_host['triangles'] = tris
-            oj = json.loads(data_now[20:20 + struct.unpack('<I', data_now[12:16])[0]])
-            left = {m['name'].split('.')[0] for m in oj['materials']}
-            old_host['surfaces'] = [x for x in old_host['surfaces'] if x['tag'] in left]
-            old_host['bounds'] = {'min': r4([lo[k] + old_host['pivot'][k] for k in range(3)]), 'max': r4([hi[k] + old_host['pivot'][k] for k in range(3)])}
         for w in spec['wipers']:
             data = models[w['side']]
             style, e = place(kind, w, data, finish)
             styles[kind] = 'long' if 'long' in (styles.get(kind), style) else style
-            put_place(ov, e)
             put_place(nv, e)
             pid = e['id']
-            files[os.path.join(OLD, kind, 'parts', pid + '.glb')] = data
             files[os.path.join(NEW, kind, 'parts', pid + '.glb')] = data
             park, reach = park_dir(data, w['axis'])
             sense = sweep_sense(w, park)
@@ -502,7 +478,6 @@ def plan():
                 p['surfaces'] = [x for x in p['surfaces'] if x['tag'] in left]
                 p['triangles'] = tris
                 p['bounds'] = {'min': r4([lo[k] + p['pivot'][k] for k in range(3)]), 'max': r4([hi[k] + p['pivot'][k] for k in range(3)])}
-        files[os.path.join(OLD, kind, 'vehicle.json')] = (json.dumps(ov, indent=1) + '\n').encode()
         files[os.path.join(NEW, kind, 'vehicle.json')] = (json.dumps(nv, indent=1) + '\n').encode()
     files[os.path.join(MODELS, 'wipers.json')] = (json.dumps(dict(sorted(sheet.items())), indent=1) + '\n').encode()
     files.update(prices(styles))

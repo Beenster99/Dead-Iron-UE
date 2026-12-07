@@ -168,7 +168,6 @@ void ADITruck::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	// (Always told, even when it's the default kind: the client builds her on it, OnRep_Kind.)
 	DOREPLIFETIME_CONDITION_NOTIFY(ADITruck, Kind, COND_InitialOnly, REPNOTIFY_Always);
-	DOREPLIFETIME_CONDITION(ADITruck, ModelLook, COND_InitialOnly);
 	DOREPLIFETIME(ADITruck, Snap);
 	DOREPLIFETIME(ADITruck, Riders);
 }
@@ -269,8 +268,6 @@ void ADITruck::Build()
 		UDITruckCab* Cab = NewObject<UDITruckCab>(this, TEXT("CabKit"));
 		Cab->RegisterComponent();
 	}
-	// (The rebuilt look, if the host's command line asks for it on her kind: Docs/VehicleRebuild.md.)
-	if (HasAuthority() && ModelLook.IsNone() && RebuildAsked(Kind)) ModelLook = RebuildLook;
 	if (BuildModel())
 	{
 		Body->SetVisibility(false);
@@ -329,35 +326,6 @@ UStaticMesh* ADITruck::PartMeshAsset(const FString& Title, const FString& Id, co
 	}
 	const FSoftObjectPath* At = Kind->Find(Name);
 	return At ? Cast<UStaticMesh>(At->TryLoad()) : nullptr;
-}
-
-const FName ADITruck::RebuildLook(TEXT("rebuild"));
-
-bool ADITruck::RebuildAsked(FName InKind)
-{
-	FString Want;
-	if (!FParse::Value(FCommandLine::Get(), TEXT("DIRebuild="), Want, false)) return false;
-	TArray<FString> Kinds;
-	Want.ParseIntoArray(Kinds, TEXT(","));
-	for (const FString& K : Kinds)
-		if (K == TEXT("all") || FName(*K) == InKind) return true;
-	return false;
-}
-
-UStaticMesh* ADITruck::LookMesh(const FString& Title, const FString& Id)
-{
-	if (ModelLook == RebuildLook)
-	{
-		if (UStaticMesh* New = PartMeshAsset(Title, Id, TEXT("/Game/VehiclesRebuild")))
-		{
-			++RebuiltCount;
-			return New;
-		}
-		UStaticMesh* Old = PartMeshAsset(Title, Id);
-		if (Old) StandIns.Add(Id);
-		return Old;
-	}
-	return PartMeshAsset(Title, Id);
 }
 
 bool ADITruck::BuildModel()
@@ -505,12 +473,6 @@ bool ADITruck::BuildModel()
 		{ UE_LOG(LogDITruckModel, Warning, TEXT("%s: her model, %d part meshes; %d not found under /Game/Vehicles/%s: %s"), *Kind.ToString(), Parts.Num(),
 			Missing.Num(), *Title, *FString::Join(Missing, TEXT(", "))); }
 	BuildLevers(Title);
-	if (ModelLook == RebuildLook)
-	{
-		if (StandIns.IsEmpty()) { UE_LOG(LogDITruckModel, Display, TEXT("%s: the rebuilt look, all %d part meshes rebuilt"), *Kind.ToString(), RebuiltCount); }
-		else { UE_LOG(LogDITruckModel, Warning, TEXT("%s: the rebuilt look, %d part meshes rebuilt; %d not under /Game/VehiclesRebuild/%s yet, today's drawn: %s"),
-			*Kind.ToString(), RebuiltCount, StandIns.Num(), *Title, *FString::Join(StandIns, TEXT(", "))); }
-	}
 	// Her wheels: the models where there are, else nothing drawn there (a kind with no wheel parts is tracked).
 	for (int32 i = 0; i < NW; i++)
 	{
@@ -1893,8 +1855,7 @@ const DeadIronSim::CabSeat* ADITruck::Seat() const
 
 std::string ADITruck::SeatId() const
 {
-	return DeadIronAvatar::SeatKey(Cabs(), TCHAR_TO_UTF8(*Kind.ToString().ToLower()),
-		ModelLook.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*ModelLook.ToString().ToLower())));
+	return DeadIronAvatar::SeatKey(Cabs(), TCHAR_TO_UTF8(*Kind.ToString().ToLower()), std::string());
 }
 
 void ADITruck::SetUpgradeCab(const TArray<FName>& OnParts, const TMap<FString, FString>& Lacking)

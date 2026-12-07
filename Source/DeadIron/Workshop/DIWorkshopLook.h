@@ -3,7 +3,7 @@
 // Sim/Workshop's LookOf works out (Dead Iron's own colour as she came, bare blasted steel, primer, or a
 // Torque Shed colour and finish), and the rust, grime and patchiness laid over it in the material. The
 // bare slots (raw steel, rubber, glass) are left as imported. One material, one layer of geometry: no
-// z-fighting. A rebuilt truck's part (its mesh under /Game/VehiclesRebuild) gets M_DIVehicleSurface instead:
+// z-fighting. Every truck is the Blender rebuild now, so each part (/Game/Vehicles/<Title>/SM_...) gets M_DIVehicleSurface instead:
 // the surface library aged by its own recipe (Docs/Surfaces.md), with the same parameters.
 #pragma once
 

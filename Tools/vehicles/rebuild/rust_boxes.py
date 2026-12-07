@@ -11,7 +11,7 @@ see any holes to fix with my welder or filler").
 kit_vehicle.py now writes 1 - hi so the exporter's turn lands it right. This puts the parts already made
 right: a part whose triangles keep lo - v the same across each one (v = 1 - hi) has v turned back.
 
-    python3 Tools/vehicles/rebuild/rust_boxes.py           # fix every part under Data/VehiclesRebuild, Data/Vehicles
+    python3 Tools/vehicles/rebuild/rust_boxes.py           # fix every part under Data/Vehicles, Data/Vehicles
     python3 Tools/vehicles/rebuild/rust_boxes.py --check   # fail if any part's boxes are upside down
 """
 import glob
@@ -112,8 +112,7 @@ def turn(path):
 
 
 def parts():
-    return sorted(glob.glob(os.path.join(ROOT, "Data", "VehiclesRebuild", "*", "parts", "*.glb")) +
-                  glob.glob(os.path.join(ROOT, "Data", "Vehicles", "*", "parts", "*.glb")))
+    return sorted(glob.glob(os.path.join(ROOT, "Data", "Vehicles", "*", "parts", "*.glb")))
 
 
 def main():

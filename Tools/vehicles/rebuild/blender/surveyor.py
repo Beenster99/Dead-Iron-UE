@@ -10,7 +10,7 @@ inside to the outside's standard: bulkhead, dash, tunnels, floor and seats.
     python3 Tools/vehicles/rebuild/blender/surveyor.py [--render DIR]     (the `bpy` module from pip)
     python3 Tools/vehicles/rebuild/surveyor_finish.py    (then: roof kit settled, changes, vehicle.json)
 
-Writes Data/VehiclesRebuild/surveyor/parts/<partId>.glb (origin at the part's pivot, glTF frame: x its left,
+Writes Data/Vehicles/surveyor/parts/<partId>.glb (origin at the part's pivot, glTF frame: x its left,
 y up, z forward, one material per surface tag named as the tag). The chassis, running gear, engine bay, crane
 and upgrades are still the old meshes (round 2, as on the Scout).
 """

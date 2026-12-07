@@ -34,8 +34,8 @@ struct WiperDef
 bool ReadWipers(const Json& File, std::map<std::string, std::vector<WiperDef>>& Out);
 bool ReadWipersFile(const std::string& Path, std::map<std::string, std::vector<WiperDef>>& Out, std::string* Error = nullptr);
 
-// Each kind's cab light for a look ("today" or "rebuild"), in cabs.json's design frame (x right, y up, -z forward).
-bool ReadCabLightsFile(const std::string& Path, std::map<std::string, V3>& Today, std::map<std::string, V3>& Rebuild, std::string* Error = nullptr);
+// Each kind's cab light, in cabs.json's design frame (x right, y up, -z forward).
+bool ReadCabLightsFile(const std::string& Path, std::map<std::string, V3>& Out, std::string* Error = nullptr);
 
 namespace CabKit
 {

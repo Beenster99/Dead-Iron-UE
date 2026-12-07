@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The vehicle rebuild's "nothing changed" checks (Docs/VehicleRebuild.md).
 
-A rebuilt truck (Data/VehiclesRebuild/<kind>/, made in Blender) must come apart, drive, take upgrades and
+A rebuilt truck (Data/Vehicles/<kind>/, made in Blender) must come apart, drive, take upgrades and
 be diagnosed exactly as the truck it replaces (Data/Vehicles/<kind>/, exported from Dead Iron). Before any
-truck was rebuilt, the old one was written down in a lock, Data/VehiclesRebuild/_lock/<kind>.json: every
+truck was rebuilt, the old one was written down in a lock, Data/Vehicles/_lock/<kind>.json: every
 part's name, place, pivot, hinge, fixings, weight, what it hangs on, its surface tags and its outline; the
 truck's weight, centre of mass and axles (Data/Sim/Vehicles/<kind>.json) and its upgrade fitting points
 (points.json). This compares a rebuilt truck with its lock and fails on any difference that
-Data/VehiclesRebuild/<kind>/changes.json does not allow (with the reason, e.g. the person asking for the
+Data/Vehicles/<kind>/changes.json does not allow (with the reason, e.g. the person asking for the
 Scout's roof to go back to its original height). It also fails if any piece of the rebuilt truck hangs in
 the air (floating.py), or the truck is over its triangle budget.
 
@@ -34,9 +34,9 @@ import floating  # noqa: E402
 import outline  # noqa: E402
 from meshes import KINDS, TRAILERS, ROOT, VEH, load_mesh, on_truck, placed  # noqa: E402
 
-NEW = os.environ.get("DI_REBUILD_DIR") or os.path.join(ROOT, "Data", "VehiclesRebuild")   # (the self-test points it elsewhere)
-LOCKS = os.path.join(ROOT, "Data", "VehiclesRebuild", "_lock")
-FLEET = os.path.join(ROOT, "Data", "VehiclesRebuild", "fleet_changes.json")
+NEW = os.environ.get("DI_REBUILD_DIR") or os.path.join(ROOT, "Data", "Vehicles")   # (the self-test points it elsewhere)
+LOCKS = os.path.join(ROOT, "Data", "Vehicles", "_lock")
+FLEET = os.path.join(ROOT, "Data", "Vehicles", "fleet_changes.json")
 
 POS_TOL = 0.005        # metres: pivots, hinges, grips, bolts, eyes, wheels, fitting points ("a few mm")
 BOUNDS_TOL = 0.005     # metres: a part's box against the old one
@@ -398,7 +398,7 @@ def main():
     bad = []
     for k in KINDS:
         if not os.path.exists(os.path.join(LOCKS, "%s.json" % k)):
-            bad.append("%s: no lock in Data/VehiclesRebuild/_lock" % k)
+            bad.append("%s: no lock in Data/Vehicles/_lock" % k)
     kinds = a.kind or rebuilt_kinds()
     for k in kinds:
         if k not in KINDS + TRAILERS:
@@ -413,7 +413,7 @@ def main():
         for kf in known:
             bad += _check_one(kf)
     if not kinds:
-        print("no rebuilt trucks yet (Data/VehiclesRebuild/<kind>/vehicle.json); locks checked")
+        print("no rebuilt trucks yet (Data/Vehicles/<kind>/vehicle.json); locks checked")
     for b in bad:
         print("FAIL " + b)
     return 1 if bad else 0

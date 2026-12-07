@@ -116,17 +116,13 @@ V3 DirFromMesh(FName Kind, const FVector& M)
 
 bool IsRebuilt(const UStaticMesh* Mesh)
 {
-	return Mesh && Mesh->GetPathName().StartsWith(TEXT("/Game/VehiclesRebuild/"));
+	// (Every truck is the Blender rebuild now: any part mesh of a truck, /Game/Vehicles/<Title>/SM_<Title>_<id>.)
+	return Mesh && Mesh->GetPathName().StartsWith(TEXT("/Game/Vehicles/")) && Mesh->GetName().StartsWith(TEXT("SM_"));
 }
 
 FString GlbPath(FName Kind, FName Part, const UStaticMesh* Mesh)
 {
 	const FString File = Kind.ToString() / TEXT("parts") / (Part.ToString() + TEXT(".glb"));
-	if (IsRebuilt(Mesh))
-	{
-		const FString New = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/VehiclesRebuild") / File);
-		if (FPaths::FileExists(New)) return New;
-	}
 	return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles") / File);
 }
 
