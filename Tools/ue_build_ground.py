@@ -138,7 +138,7 @@ def keep_vectors(mpc, wanted):
 mpc = fresh("MPC_Ground", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
 keep_vectors(mpc, [
     ("PatchBox", (0, 0, 0, -1)),
-    ("PatchGrid", (12.5, 1024, 300, 150)),
+    ("PatchGrid", (12.5, 2048, 300, 150)),
     # The rut picture's middle (cm) and where it fades out (cm from the middle); 0 0 0 0: nothing yet.
     ("RutWindow", (0, 0, 0, 0)),
     # Wetness thread (Source/DeadIron/Wet, Docs/Wet.md), set by UDIWetSubsystem on every machine:
@@ -227,6 +227,10 @@ if (wfade > 0.002 && rut > 0.01)
         // Blocks 9 cm long, the two halves of the tread staggered by half a block.
         float lug = frac(along / 9.0 + 0.5 * step(0.5, frac(across / 18.0)));
         float groove = smoothstep(0.05, 0.12, lug) * (1.0 - smoothstep(0.38, 0.45, lug));
+        // Far off, where a block is only a pixel or two across, the blocks would shimmer: they fade into
+        // their average, a plain darker tyre track (cm of ground per pixel, from the screen's own steps).
+        float px = length(fwidth(WorldPos.xy));
+        groove = lerp(groove, 0.33, smoothstep(2.0, 4.5, px));
         tread = groove * smoothstep(0.01, 0.12, rut) * wfade * (1.0 - puddle);
     }
 }

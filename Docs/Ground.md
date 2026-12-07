@@ -107,8 +107,8 @@ showed it z-fighting across its whole square.
 
 ### Two layers, one texture
 
-- **The change texture**: a 1024 x 1024 `RGBA16F` texture (8 MB; G the gap mask, B and A the mud look, below) of `HeightAt`'s change (berm less
-  depth, metres) on the dig grid, covering 128 m round the local player's view. It never shifts: a
+- **The change texture**: a 2048 x 2048 `RGBA16F` texture (32 MB; G the gap mask, B and A the mud look, below) of `HeightAt`'s change (berm less
+  depth, metres) on the dig grid, covering 256 m round the local player's view. It never shifts: a
   point on the ground always uses the same texel (its grid index wrapped), as Dead Iron's `RutMap`.
   Rows and columns that come into the window are filled from the map (`FDigMap::SampleChange`, tile by
   tile); wherever `Touched` says the map changed, a small region is refilled; `bWiped` refills it all.
@@ -192,7 +192,7 @@ Dead Iron's rut shading, ported. For each point of the rut picture the CPU works
 `MF_GroundRuts` (made by `Tools/ue_build_ground.py`) lays them over any ground's colour and roughness:
 torn turf toward earth, darker by up to 60 %, wet mud glossier, standing water dark and mirror smooth,
 and the wet tyre tracks (`WetTex`, `Docs/Wet.md`).
-Its picture fades out between 0.42 and 0.48 of its 128 m span from its middle (`MPC_Ground.RutWindow`).
+Its picture fades out between 0.42 and 0.48 of its 256 m span from its middle (`MPC_Ground.RutWindow`).
 
 - **The base ground** (the map's terrain material) puts its own BaseColor and Roughness through
   `MF_GroundRuts` with a texture parameter `RutTex` and Painted 1 (the flat ground's rut walls are
@@ -243,7 +243,9 @@ long rain) makes it harder to drive and trucks bog down.
 - **Look**: worked ruts shade as wetter, darker mud (`RutPatch`, softness raised as above). **Tread marks**:
   every tyre in contact writes the way it rolled into the wet tracks' grid (`FWetTracks::Head`, WetTex B
   and A, now RGBA16F); `MF_GroundRuts` draws staggered 9 cm tread blocks across the pressed ruts in that
-  direction (snapped to 10 degrees so a track's cells line up), within the wet tracks' 128 m window.
+  direction (snapped to 10 degrees so a track's cells line up). Where a block is under ~3 pixels across they fade
+  to a plain darker track (no shimmer). Range (person, 7 Dec): the rut picture is 2048 texels (256 m, ruts drawn
+  to ~110-120 m) and the wet tracks' grid 1024 cells (256 m), about 40 MB more video memory, no extra drawing.
 
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 

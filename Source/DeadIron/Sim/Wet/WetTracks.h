@@ -20,7 +20,7 @@ namespace DeadIronSim
 struct FWetTracksConfig
 {
 	double Cell = 0.25;        // m
-	int Size = 512;            // cells a side (128 m)
+	int Size = 1024;           // cells a side (256 m: tread marks as far as the ruts are drawn)
 	double TyreDryM = 30.0;    // m a tyre rolls on dry ground before its prints are a third as dark
 	double Print = 0.85;       // a soaked tyre's print, 0..1
 	double Least = 0.03;       // fainter than this is not laid
