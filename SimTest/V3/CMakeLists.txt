@@ -1,0 +1,14 @@
+# V3 vehicles (Source/DeadIron/Sim/V3, Docs/V3.md): the pilot variants read from the real Data/V3/pilot.json, their
+# line on the shed's board, and the A/B baseline: a variant with its layers off drives bit for bit as its base kind.
+di_sim_test(v3_test v3_test.cpp
+  ${DI_SIM}/V3/Pilot.cpp
+  ${DI_SIM}/Shed/Orders.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Vehicle/JackPlaces.cpp
+  ${DI_SIM}/Vehicle/GridTerrain.cpp
+  ${DI_SIM}/Vehicle/TrackRun.cpp
+  ${DI_SIM}/Ground/DigMap.cpp)

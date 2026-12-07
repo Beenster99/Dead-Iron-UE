@@ -179,6 +179,9 @@ struct TruckState
 {
 	const VehicleSpec* Spec = nullptr;
 	std::string Id;
+	// (V3, Docs/V3.md) Her variant ("v3"), or empty: her kind's own truck. The drive never reads it, so a
+	// variant with its layers off drives bit for bit as her kind does.
+	std::string Variant;
 
 	V3 Pos, Vel, AngVel;
 	Quat Rot;

@@ -1,0 +1,12 @@
+{
+ "_comment": "V3 vehicles (Docs/V3.md): research-led pilot trucks. Each variant is an existing kind (same meshes, physics, prices and parts) with the V3 layers switched on by these flags. Both flags off: it drives and sounds exactly as its base kind.",
+ "variants": {
+  "v3": {
+   "kind": "surveyor",
+   "offer": "surveyor3",
+   "name": "Carrick Surveyor III: six-wheeled ex-army truck, research-led mechanics and sound (V3 pilot)",
+   "mech": false,
+   "audio": false
+  }
+ }
+}

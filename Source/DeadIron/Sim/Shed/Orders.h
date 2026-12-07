@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "V3/Pilot.h"
+
 namespace DeadIronSim
 {
 struct Json;
@@ -26,6 +28,12 @@ struct Offer
 	std::string About;   // "ex-army 4x4 cargo truck"
 	bool bTrailer = false;
 	bool bCrane = false;
+	// (V3, Docs/V3.md) A variant's line: Kind is the line's own id ("surveyor3"), Base the kind it stands
+	// as ("surveyor": its meshes, sim, prices) and Variant what it carries ("v3"). Empty for every other line.
+	std::string Base;
+	std::string Variant;
+	// The kind the truck that stands in the yard is: Base for a variant's line, else Kind.
+	const std::string& Stands() const { return Base.empty() ? Kind : Base; }
 };
 
 // The kind the engine crane goes by on the board.
@@ -37,6 +45,10 @@ inline const char* CraneKind() { return "crane"; }
 // truck) at the top, then trailers, then the crane.
 std::vector<Offer> ReadOffers(const DeadIronSim::Json& Index, const std::function<bool(const std::string&)>& Ported,
 	const std::function<bool(const std::string&)>& IsTrailer);
+
+// (V3) Adds a line for each variant (Data/V3/pilot.json, Sim/V3/Pilot) right after its base kind's
+// line; a variant whose base kind isn't on the board is left off.
+void AddVariants(std::vector<Offer>& Offers, const std::vector<DeadIronV3::Variant>& Variants);
 
 // "Ranger: ex-army 4x4 cargo truck (the first truck)" -> name "Ranger", about "ex-army 4x4 cargo truck";
 // a bracketed note at the end is dropped. No colon: all of it is the name.
