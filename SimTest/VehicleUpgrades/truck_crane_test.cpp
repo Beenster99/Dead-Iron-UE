@@ -157,7 +157,7 @@ int main()
 
 	// The Drover comes with her own crane (the person, 7 Dec 2026: "the drover crane should work out of the
 	// box"): Tools/vehicles/drover_crane.py writes it on her fixtures, as VehicleUpgrades/DITruckCrane reads it.
-	for (const char* Folder : {"Data/Vehicles/", "Data/VehiclesRebuild/"})
+	for (const char* Folder : {"Data/Vehicles/"})
 	{
 		Json V;
 		SIMTEST_CHECK(Json::ParseFile(std::string(Folder) + "drover/vehicle.json", V), "the Drover's vehicle.json reads");

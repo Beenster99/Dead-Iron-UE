@@ -7,7 +7,7 @@ Where each truck's rear-view mirror glass is, for the working mirrors (the perso
     python3 Tools/vehicles/mirror_glass.py --check    # fail if it is not as the meshes say (CI)
 
 For every mirrorL / mirrorR of every kind, in Dead Iron's look (Data/Vehicles) and the rebuilt look
-(Data/VehiclesRebuild): the glass is the biggest flat face of the mirror's mesh that looks back (glTF -z, the way
+(Data/Vehicles): the glass is the biggest flat face of the mirror's mesh that looks back (glTF -z, the way
 she doesn't face), the outermost of the big ones, and the faces in its plane beside it. Written in the part's own frame (vehicle.json's, about its
 pivot, metres): its middle, the way it looks (out of the glass), its two edges' directions and half lengths.
 """
@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 from baked_parts import read, prims_of  # noqa: E402
 
 OUT = os.path.join(ROOT, 'Data', 'Mirrors', 'glass.json')
-LOOKS = {'old': os.path.join(ROOT, 'Data', 'Vehicles'), 'rebuild': os.path.join(ROOT, 'Data', 'VehiclesRebuild')}
+LOOKS = {'rebuild': os.path.join(ROOT, 'Data', 'Vehicles')}   # (one look now: every truck is the rebuild, and the game asks for "rebuild")
 
 
 def glass_of(path):

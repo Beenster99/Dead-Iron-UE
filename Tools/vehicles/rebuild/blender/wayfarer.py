@@ -9,7 +9,7 @@ over a cut at 1.50 m); the front seats are lower and the player smaller (Docs/Av
     python3 Tools/vehicles/rebuild/blender/wayfarer.py [--only a,b] [--render DIR]   (pip bpy 5.3)
     python3 Tools/vehicles/rebuild/wayfarer_roof.py    (then: the roof's upgrades, points, changes, vehicle.json)
 
-Writes Data/VehiclesRebuild/wayfarer/parts/<partId>.glb (origin at the part's pivot, glTF frame: x left, y up,
+Writes Data/Vehicles/wayfarer/parts/<partId>.glb (origin at the part's pivot, glTF frame: x left, y up,
 z forward, one material per surface tag named as the tag). The shared helpers are kit_vehicle.py's.
 """
 import math

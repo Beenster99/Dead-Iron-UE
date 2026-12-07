@@ -15,7 +15,7 @@ instances that use it keep pointing at it). Nothing it makes is tracked in Git; 
   /Game/Vehicles/Materials/Bare/MI_DIBare_<tag>_<hash>
         an instance for each colour a surface has on some part (Dead Iron gives each part its own shade
         of steel, canvas or lens): Color, Metallic and Roughness from the part's .glb, Opacity for glass.
-  Every /Game/Vehicles/<Title>/SM_<Title>_<part> mesh, and every rebuilt one under /Game/VehiclesRebuild: its bare slots (raw_steel, black_metal, brass,
+  Every /Game/Vehicles/<Title>/SM_<Title>_<part> mesh (every truck is the Blender rebuild): its bare slots (raw_steel, black_metal, brass,
         rubber, canvas, wood, glass, lamp_*) given those instances. The paint slots are left alone (the
         workshop's M_DIVehiclePaint draws them, Tools/ue_build_workshop.py).
 
@@ -38,7 +38,6 @@ import wet_nodes  # noqa: E402
 sys.path.insert(0, os.path.join(PROJECT, "Tools", "oil"))
 import oil_nodes  # noqa: E402
 DATA = os.path.join(PROJECT, "Data", "Vehicles")
-REBUILD_DATA = os.path.join(PROJECT, "Data", "VehiclesRebuild")
 MAT_DIR = "/Game/Vehicles/Materials"
 INST_DIR = MAT_DIR + "/Bare"
 
@@ -425,7 +424,7 @@ def dress(mesh_path, glb, parents, old_glb=None):
     mesh = unreal.load_asset(mesh_path) if eal.does_asset_exist(mesh_path) else None
     if not isinstance(mesh, unreal.StaticMesh):
         return 0
-    looks = rebuild_looks(glb, old_glb) if old_glb is not None else glb_materials(glb)
+    looks = rebuild_looks(glb, old_glb)
     done = 0
     for i, s in enumerate(mesh.get_editor_property("static_materials")):
         tag = str(s.get_editor_property("material_slot_name"))
@@ -443,12 +442,8 @@ def dress(mesh_path, glb, parents, old_glb=None):
 
 def dress_all(parents):
     index = json.load(open(os.path.join(DATA, "index.json")))
-    # The rebuilt trucks too (Docs/VehicleRebuild.md: /Game/VehiclesRebuild/<Title>/, from
-    # Data/VehiclesRebuild/<kind>/), the same surfaces by the same tags: left undressed they kept the
-    # importer's flat glTF colours and its per-part paint materials.
+    # (Every truck is the Blender rebuild: Docs/VehicleRebuild.md.)
     jobs_from = [(DATA, "/Game/Vehicles", k) for k in sorted(index["kinds"])]
-    jobs_from += [(REBUILD_DATA, "/Game/VehiclesRebuild", k) for k in sorted(os.listdir(REBUILD_DATA))
-                  if os.path.exists(os.path.join(REBUILD_DATA, k, "vehicle.json"))] if os.path.isdir(REBUILD_DATA) else []
     slots = meshes = 0
     for data, root, kind in jobs_from:
         folder = os.path.join(data, kind)
@@ -469,9 +464,8 @@ def dress_all(parents):
             if not os.path.exists(glb):
                 continue
             try:
-                # (A rebuilt part: the old truck's same file stands behind any slot left at Blender's default.)
-                old_glb = os.path.join(DATA, kind, os.path.relpath(glb, folder)) if data != DATA else None
-                n = dress(path, glb, parents, old_glb)
+                # (A slot left at Blender's default takes the fleet's colour for its tag: rebuild_looks.)
+                n = dress(path, glb, parents)
             except Exception as e:
                 warn("%s: %s" % (path, e))
                 continue
@@ -500,8 +494,7 @@ def build():
         warn("no %s (run Tools/ue_build_workshop.py first): the paint slots are left as they were" % PAINT)
     meshes, slots = dress_all(parents)
     missing = 0
-    rebuilt = eal.list_assets("/Game/VehiclesRebuild", recursive=True, include_folder=False) if eal.does_directory_exist("/Game/VehiclesRebuild") else []
-    for path in list(eal.list_assets("/Game/Vehicles", recursive=True, include_folder=False)) + list(rebuilt):
+    for path in eal.list_assets("/Game/Vehicles", recursive=True, include_folder=False):
         if path.split("/")[-1].startswith("SM_"):
             m = unreal.load_asset(path)
             if isinstance(m, unreal.StaticMesh):

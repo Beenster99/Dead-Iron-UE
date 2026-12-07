@@ -3,7 +3,7 @@
 Every exhaust pipe truly round (the person, build 26 playtest, 7 Dec 2026: "Exhausts on all vehicles should be
 round not hexagonal!").
 
-    python3 Tools/vehicles/round_exhausts.py [--out Data/VehiclesRebuild] [--out Data/Vehicles]
+    python3 Tools/vehicles/round_exhausts.py [--out Data/Vehicles] [--out Data/Vehicles]
     python3 Tools/vehicles/round_exhausts.py --check      # fail if any exhaust piece is still 5 to 12-sided (CI)
 
 Dead Iron drew its exhausts as three.js cylinders and balls of 5 to 8 sides (src/view/truck: pipe(), rod(),
@@ -511,7 +511,7 @@ def main():
     ap.add_argument('--kind', action='append')
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
-    outs = a.out or [os.path.join(ROOT, 'Data', 'VehiclesRebuild'), os.path.join(ROOT, 'Data', 'Vehicles')]
+    outs = a.out or [os.path.join(ROOT, 'Data', 'Vehicles')]
     bad = []
     for out in outs:
         for kind in a.kind or sorted(MOUTHS):

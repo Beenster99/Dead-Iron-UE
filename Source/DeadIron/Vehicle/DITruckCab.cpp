@@ -39,22 +39,21 @@ const std::map<std::string, std::vector<DeadIronSim::WiperDef>>& AllWipers()
 	return W;
 }
 
-void CabLights(std::map<std::string, V3>*& Today, std::map<std::string, V3>*& Rebuild)
+const std::map<std::string, V3>& CabLights()
 {
-	static std::map<std::string, V3> T, R;
+	static std::map<std::string, V3> T;
 	static bool bRead = false;
 	if (!bRead)
 	{
 		bRead = true;
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/cab_lights.json"));
 		std::string Error;
-		if (!DeadIronSim::ReadCabLightsFile(TCHAR_TO_UTF8(*Path), T, R, &Error))
+		if (!DeadIronSim::ReadCabLightsFile(TCHAR_TO_UTF8(*Path), T, &Error))
 		{
 				UE_LOG(LogDeadIron, Warning, TEXT("%s: %s (no cab lights)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
 		}
 	}
-	Today = &T;
-	Rebuild = &R;
+	return T;
 }
 
 UStaticMesh* Shape(const TCHAR* Path)
@@ -116,12 +115,9 @@ bool UDITruckCab::Setup()
 	};
 	UStaticMesh* Cube = Shape(TEXT("/Engine/BasicShapes/Cube.Cube"));
 
-	// The lamp under her roof (today's look or the rebuilt one's: their roofs differ), a square housing in black
+	// The lamp under her roof, a square housing in black
 	// with its lens under it, and the light just under the lens.
-	std::map<std::string, V3>* Today = nullptr;
-	std::map<std::string, V3>* Rebuild = nullptr;
-	CabLights(Today, Rebuild);
-	const std::map<std::string, V3>& Places = T->ModelLook.IsNone() ? *Today : *Rebuild;
+	const std::map<std::string, V3>& Places = CabLights();
 	const auto It = Places.find(Kind);
 	if (Seat && It != Places.end() && Cube)
 	{

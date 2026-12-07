@@ -3,7 +3,7 @@
 A truck's own script models its body, wheels and add-ons anew; the parts it leaves (axles, brakes, drive, engine
 parts, small add-ons) are copied across from Data/Vehicles as they were. This takes each of those, part by
 part, through kit_refine (round pieces truly round, plates chamfered; nothing moves) and writes it to
-Data/VehiclesRebuild/<kind>/parts, then lists them in Data/VehiclesRebuild/<kind>/refined.json, which
+Data/Vehicles/<kind>/parts, then lists them in Data/Vehicles/<kind>/refined.json, which
 check_rebuild reads beside changes.json (their boxes and outlines move by millimetres). `fixed` and `fixtures`
 stay as they are (the exhaust mouths, the pieces a truck's script moves), and so does any part named in
 refined.json "keep": a part whose pieces only just touched (within the floating check's 6 mm) can come apart

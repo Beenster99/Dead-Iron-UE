@@ -95,7 +95,7 @@ The rebuilt trucks wear the library in the game (2 Dec 2026: the person saw the 
 procedural rust and asked for far more detail). `Tools/ue_build_workshop.py` builds
 `/Game/Workshop/Materials/M_DIVehicleSurface` from these textures and `age.hlsl`, with every parameter
 `M_DIVehiclePaint` has, and `DIWorkshopLook::MaterialFor` gives it to any part whose mesh is under
-`/Game/VehiclesRebuild` (the old trucks keep `M_DIVehiclePaint`). The game's rules still say where: one custom
+`/Game/Vehicles` (the old trucks keep `M_DIVehiclePaint`). The game's rules still say where: one custom
 node (`VSURF_GAME_HLSL`, with Dead Iron's rust field from `Tools/vehicle_look/rust.hlsl`) works out what
 `age.hlsl` reads, so no wear map has to be baked:
 

@@ -18,7 +18,7 @@ upgrades or is diagnosed. This page is how a truck is rebuilt and how the checks
 - **Nothing hangs in the air**: roof racks fitted properly (on small vehicles with gutter clamps or feet
   bolted through), external mounts and plates visibly attached by a bracket, weld or bolt. Checked.
 - **Rear-view mirrors rectangular** on every truck (the person, 2 Dec 09:13): flat glass, plain steel frame,
-  bolted arm. Allowed fleet-wide in `Data/VehiclesRebuild/fleet_changes.json`; pivot and bolts stay.
+  bolted arm. Allowed fleet-wide in `Data/Vehicles/fleet_changes.json`; pivot and bolts stay.
 - **Raised roofs go back down** (Scout, Wayfarer; they were raised by `Tools/vehicles/raise_cab.py`, #271):
   the avatar is made smaller with a proper seat position instead. List the parts this moves in that truck's
   `changes.json` with the person's words.
@@ -33,7 +33,7 @@ upgrades or is diagnosed. This page is how a truck is rebuilt and how the checks
 
 ## What must not change (the lock)
 
-`Data/VehiclesRebuild/_lock/<kind>.json` was written from each old truck before any rebuild
+`Data/Vehicles/_lock/<kind>.json` was written from each old truck before any rebuild
 (`check_rebuild.py --lock`; don't edit by hand, and don't re-lock a truck once its rebuild has started).
 It holds:
 
@@ -49,7 +49,7 @@ It holds:
 | Levers | the cab levers' pivots, axes and notches |
 | What hung in the air before | `floatingBefore`: a list to fix, not to keep (see below) |
 
-A change the person asks for goes in `Data/VehiclesRebuild/<kind>/changes.json`, each entry with its reason:
+A change the person asks for goes in `Data/Vehicles/<kind>/changes.json`, each entry with its reason:
 
 ```json
 {"allow": [{"part": "roof", "fields": ["bounds", "pivot", "outline"], "why": "The person, 2 Dec: put the roof back to its original height"}],
@@ -65,11 +65,11 @@ An entry without a `why` is refused. `floating` should stay empty.
 |---|---|
 | `Tools/vehicles/rebuild/blender/<kind>.py` | the truck's Blender script (one per truck; shared pieces in `Tools/vehicles/rebuild/blender/kit_*.py` from B2) |
 | `Tools/vehicles/rebuild/blender_kit.py` | Blender helpers: old parts as a guide, materials named by tag, export a part at its pivot |
-| `Data/VehiclesRebuild/<kind>/parts/<partId>.glb` | the new meshes, same file names as the old |
-| `Data/VehiclesRebuild/<kind>/vehicle.json` | written by `finish_vehicle.py`: the old entries with the new meshes' triangles and boxes |
-| `Data/VehiclesRebuild/<kind>/changes.json` | the changes the person asked for, with reasons |
-| `/Game/VehiclesRebuild/<Title>/SM_<Title>_<partId>` | where the PC imports them (Releases thread). `ADITruck` draws a rebuilt part from there when it exists, else the old one, so old and new can stand side by side |
-| `Data/Vehicles/<kind>/` | the old truck: untouched until the swap (B3/B4) |
+| `Data/Vehicles/<kind>/parts/<partId>.glb` | the new meshes, same file names as the old |
+| `Data/Vehicles/<kind>/vehicle.json` | written by `finish_vehicle.py`: the old entries with the new meshes' triangles and boxes |
+| `Data/Vehicles/<kind>/changes.json` | the changes the person asked for, with reasons |
+| `/Game/Vehicles/<Title>/SM_<Title>_<partId>` | where the PC imports them (`ue_import_vehicles.py`); `ADITruck` draws them. The only trucks since the swap (B4) |
+| `Data/Vehicles/_lock/<kind>.json` | the original truck as it was locked before its rebuild (the meshes themselves are gone since the swap, B4) |
 
 ## The recipe, per truck
 
@@ -94,7 +94,7 @@ An entry without a `why` is refused. `floating` should stay empty.
 6. **Write vehicle.json**: `python3 Tools/vehicles/rebuild/finish_vehicle.py <kind>`.
 7. **Check**: `python3 Tools/vehicles/rebuild/check_rebuild.py --kind <kind>`. Fix or, if the person asked
    for it, list the change in `changes.json`. CI runs the same on every pull request.
-8. **Import and look** on the PC (Releases thread): import to `/Game/VehiclesRebuild/<Title>/` with Nanite on
+8. **Import and look** on the PC (Releases thread): import to `/Game/Vehicles/<Title>/` with Nanite on
    for opaque parts (off for any part with glass or lamp slots), capture in game lighting both sides, top,
    front, back and arm's-length close-ups, in the shed and outdoors, beside the old truck. The person
    says yes before any other truck is swapped in (the gate after the Scout).
@@ -132,28 +132,30 @@ each gets the bracket it needs. A rebuilt truck must have none.
   ranger`; its changes.json says what grew and why. Still the old meshes: chassis, wheels, running gear,
   engine bay, upgrades (round 2).
 
-# Looks, pictures and the side-by-side game (stage B0c)
+# The swap (stage B4, 7 Dec 2026): the rebuilds are the only trucks
 
-## A truck's look
+The person, 7 Dec 2026: "please remove the original trucks from the game so that the basis is the V2 ones
+that we have just made in blender ... we should not need to run the rebuilt trucks.bat file to start".
 
-`ADITruck::ModelLook` (replicated, set before she begins play):
-
-- None: today's meshes from `/Game/Vehicles/<Title>/`.
-- `rebuild`: the rebuild's meshes; for a part not rebuilt yet, today's stands in (the log names them:
-  "the rebuilt look, N part meshes rebuilt; M not under /Game/VehiclesRebuild/... yet").
-
-Her pivots, positions, sim, parts and fixings still come from `Data/Vehicles/<kind>/vehicle.json`, so the
-rebuild must match them (the rebuild's own checks hold it to that).
-
-Ways to ask for it:
-
-- `UDITruckSubsystem::Spawn(Kind, At, Yaw, ADITruck::RebuildLook)`.
-- `-DIRebuild=scout[,ranger|all]` on the host's command line: every truck of those kinds wears it (the
-  packaged build's `Rebuilt trucks.bat`). Not a test run: the game plays as usual.
-- `-DISideBySide=scout[,...]`: the game as usual, and 8 s after the shed's level opens the host stands each
-  kind in every condition of the order sheet (New, Rough runner, Won't run, Wreck), in pairs, today's on
-  the left of each pair and the rebuilt one on its right, in a row on open ground near the shed (the
-  packaged build's `Side by side.bat`).
+- `Data/Vehicles/<kind>/` (vehicle.json, parts/, points.json) is the Blender rebuild for all nine trucks and
+  the box trailer. Its `changes.json` and `refined.json` sit beside it; the locks are `Data/Vehicles/_lock/`
+  and the fleet changes `Data/Vehicles/fleet_changes.json`. `Data/VehiclesRebuild` is gone.
+- The game draws `/Game/Vehicles/<Title>/SM_<Title>_<id>` (imported by `ue_import_vehicles.py`, run once with
+  `all` after the swap). `/Game/VehiclesRebuild`, `ADITruck::ModelLook`, `-DIRebuild`, `-DISideBySide` and the
+  packaged `Rebuilt trucks.bat` / `Side by side.bat` are gone. Every truck part mesh counts as rebuilt
+  (`DIPartShapes::IsRebuilt`): the surface library, bolt seats, holes and welds work as they did on the rebuilt look.
+- Seats: the rebuilt seats ("scout@rebuild", ...) are each kind's own seat in `Data/Avatar/seats.json`; the cab
+  lights (`Data/Vehicles/cab_lights.json`) and mirror glass (`Data/Mirrors/glass.json`) have one look.
+- The original export (`export_vehicles.py`, `Tools/vehicles/exporter`, `raise_cab.py`, `find_baked_copies.py`)
+  and the one-off rebuild steps (`scout_roof.py`, `wayfarer_roof.py`, `colossus_finish.py`, `surveyor_finish.py`,
+  `sixty_wheels.py`) are removed. The old export's patch tools (`running_gear.py`, `ancillaries.py`, `plugs.py`,
+  `drains.py`, `engine_parts.py`, `running_parts.py`, `vehicle_upgrades/upgrades.py`, `mirrors.py`) wrote
+  Dead Iron's meshes: their work is in the rebuilds, their CI checks are retired, and **running them would
+  overwrite rebuilt meshes**. Change a truck in its Blender script, then `finish_vehicle.py <kind>`.
+- The Blender scripts now take the truck in `Data/Vehicles` as their guide and write back over it; the lock
+  still holds them to the original truck's names, places, pivots and outlines.
+- The dash dials (`Data/Fix/works.json`) of the Colossus, Drover and Surveyor stand out to the rebuilt dash
+  faces (the Colossus's is 6 cm proud of Dead Iron's).
 
 ## The pictures
 
@@ -199,8 +201,7 @@ trailer comes off), adds the new surface tags to `fixed` and `fixtures`, and loc
     python3 Tools/vehicles/rebuild/finish_vehicle.py sixty
     python3 Tools/vehicles/rebuild/check_rebuild.py --kind sixty
 
-On the PC both looks need importing again for the wheels: `ue_import_vehicles.py sixty` and
-`ue_import_vehicles.py rebuild sixty`.
+On the PC import it again for the wheels: `ue_import_vehicles.py sixty`.
 
 ## The Thane (stage B3)
 
@@ -228,7 +229,7 @@ with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind 
   only carried-over upgrades whose own pieces don't meet (dozer blade, recovery spade, work lamps, jerry rack)
   and the wide-track pads (drawn on the shoes by the game); they go when the upgrades are rebuilt.
 - The driver's seat is raised for head-out driving: its cushion (`SEAT_TOP` 1.62) is 76 cm under the eye in
-  Data/Vehicles/cabs.json. Data/Avatar/seats.json has no Thane cushion yet; measure "thane@rebuild" with
+  Data/Vehicles/cabs.json. Data/Avatar/seats.json has no Thane cushion yet; measure "thane" with
   SimTest/Avatar on the PC.
 - Round 2 (upgrades): ten of the Thane's upgrades are rebuilt in `thane.py` (`UPGRADES`; `--only upgrades`
   rewrites them): the roof rack, roof lamp bar and rear winch from `kit_upgrades.py`; the square work lamps,
@@ -250,5 +251,5 @@ Use these from every truck's script rather than writing the piece again.
 - `blender/kit_upgrades.py`: `roof_rack` (raised on clamp feet, with tie-down posts), `lamp_bar`, `front_lamps`, `round_lamp` (fluted lens, chrome rim, bracket), `winch` (plate bolted to a face, drum with cable wound on, motor, gearbox, open roller fairlead, hook; front or rear), `oil_cooler`, `roll_cage` (round tube on bolted foot plates), `bullbar` (round tube on plates bolted to the bumper), `cable_coil`, `hank`, `rope_loop`, `hook`, `clamp_foot`, `square_tube`. A piece uses a tag only if the part has it (`pick`); give a part new tags with `addSurfaces` in `changes.json`.
 - More add-ons in `blender/kit_upgrades.py` (7 Dec): `square_lamp`, `air_horns`, `jerry_can` and `jerry_rack` (against a side or an end), `aerial`, `wireless_set`, `tow_hitch` (pintle jaw and ball on a bolted plate), `sump_guard` (on four hangers to the chassis rails) and `rock_slider` (on outriggers to a rail). Each takes the old part's box and the face it bolts to. `blender/test_kit_upgrades.py` builds each onto a plain block and fails if any piece of it hangs in the air; run it by hand after changing the kit.
 - `blender/kit_refine.py`: `refine(P, old_glb_path)` for every part a truck's script does not model anew (axles, brakes, drive, engine parts, add-ons). It takes the old mesh piece by piece: a piece that is a solid of revolution (8 sides or more) is turned again through 24 to 64 segments, a convex plate or block gets a small chamfer, anything else stays. Nothing moves, so fixings and fits hold. See the loop at the end of `scout.py` `main()`; `scout_roof.py` lists the refined parts in `changes.json`.
-- `blender/refine_rest.py <kind>` runs `kit_refine` over every part of a rebuilt truck that still carries the old mesh (all but `fixed` and `fixtures`), for a truck whose own script has no refine loop: the Ranger, Drover, Surveyor, Colossus and Sixty. It lists them in `Data/VehiclesRebuild/<kind>/refined.json`, which `check_rebuild.py` reads beside `changes.json`: `allow` (the refined parts), `keep` (parts left as the old mesh because refining pulled pieces that only just touched apart) and `floating` (kept by hand, with a why). Run it again after a truck's script rebuilds the truck from nothing; `--check` says whether anything is left.
+- `blender/refine_rest.py <kind>` runs `kit_refine` over every part of a rebuilt truck that still carries the old mesh (all but `fixed` and `fixtures`), for a truck whose own script has no refine loop: the Ranger, Drover, Surveyor, Colossus and Sixty. It lists them in `Data/Vehicles/<kind>/refined.json`, which `check_rebuild.py` reads beside `changes.json`: `allow` (the refined parts), `keep` (parts left as the old mesh because refining pulled pieces that only just touched apart) and `floating` (kept by hand, with a why). Run it again after a truck's script rebuilds the truck from nothing; `--check` says whether anything is left.
 - The box trailer (`blender/boxtrailer.py`, lock `_lock/boxtrailer.json`) is checked like the nine trucks (`meshes.TRAILERS`): every old mesh refined, the shared wheel, rear lamp clusters, marker lamps, rivets, mud flaps, and its axles, wheels and add-ons made to sit on the body (27 pieces hung in the air on the old one). `python3 Tools/vehicles/rebuild/blender/boxtrailer.py; python3 Tools/vehicles/rebuild/finish_vehicle.py boxtrailer`.

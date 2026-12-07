@@ -48,7 +48,7 @@ def points(V, F, spacing=0.02, cap=4000):
 
 
 def brackets(kind, pids, without=()):
-    d = os.path.join(ROOT, "Data", "VehiclesRebuild", kind)
+    d = os.path.join(ROOT, "Data", "Vehicles", kind)
     v = json.load(open(os.path.join(d, "vehicle.json")))
     geo = {}
     for p in v["parts"]:

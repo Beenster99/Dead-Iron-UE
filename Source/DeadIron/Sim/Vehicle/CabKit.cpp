@@ -60,17 +60,16 @@ bool ReadWipersFile(const std::string& Path, std::map<std::string, std::vector<W
 	return ReadWipers(J, Out);
 }
 
-bool ReadCabLightsFile(const std::string& Path, std::map<std::string, V3>& Today, std::map<std::string, V3>& Rebuild, std::string* Error)
+bool ReadCabLightsFile(const std::string& Path, std::map<std::string, V3>& Out, std::string* Error)
 {
 	Json J;
 	if (!Json::ParseFile(Path, J, Error) || !J.IsObject()) return false;
 	for (const auto& [Kind, K] : J.O)
 	{
 		if (!K.IsObject()) continue;
-		if (const Json* T = K.Get("today")) Today[Kind] = CabVec(T->Get("at"));
-		if (const Json* R = K.Get("rebuild")) Rebuild[Kind] = CabVec(R->Get("at"));
+		if (K.Get("at")) Out[Kind] = CabVec(K.Get("at"));
 	}
-	return !Today.empty();
+	return !Out.empty();
 }
 
 namespace CabKit

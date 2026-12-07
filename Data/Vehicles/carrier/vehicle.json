@@ -1,7 +1,7 @@
 {
  "kind": "carrier",
  "name": "Lomond Carrier",
- "source": "tartanski-cpu/Dead-Iron @ 64766a9, src/view/truck (drawn in code), exported by Tools/vehicles",
+ "source": "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from tartanski-cpu/Dead-Iron @ 64766a9, src/view/truck (drawn in code), exported by Tools/vehicles",
  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
  "wheels": [
   [
@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9500,
- "triangles": 117974,
+ "triangles": 728803,
  "zFighting": {
   "found": 14,
   "foundArea": 0.09019,
@@ -51,7 +51,7 @@
    "group": "part",
    "label": "Left bonnet side panel",
    "file": "parts/bonnetL.glb",
-   "triangles": 444,
+   "triangles": 1488,
    "pivot": [
     0.511,
     1.75,
@@ -69,8 +69,8 @@
      1.412
     ],
     "max": [
-     0.6547,
-     1.8055,
+     0.6509,
+     1.8107,
      2.948
     ]
    },
@@ -151,7 +151,7 @@
    "group": "part",
    "label": "Right bonnet side panel",
    "file": "parts/bonnetR.glb",
-   "triangles": 444,
+   "triangles": 1488,
    "pivot": [
     -0.511,
     1.75,
@@ -164,13 +164,13 @@
    ],
    "bounds": {
     "min": [
-     -0.6547,
+     -0.6509,
      1.31,
      1.412
     ],
     "max": [
      -0.501,
-     1.8055,
+     1.8107,
      2.948
     ]
    },
@@ -251,7 +251,7 @@
    "group": "part",
    "label": "Bonnet top",
    "file": "parts/bonnetTop.glb",
-   "triangles": 84,
+   "triangles": 5188,
    "pivot": [
     0,
     1.92,
@@ -264,14 +264,14 @@
    ],
    "bounds": {
     "min": [
-     -0.63,
+     -0.6333,
      1.725,
      1.4
     ],
     "max": [
-     0.63,
-     1.9276,
-     2.9602
+     0.6333,
+     1.9273,
+     2.96
     ]
    },
    "surfaces": [
@@ -331,7 +331,7 @@
    "group": "part",
    "label": "Front bumper",
    "file": "parts/bumper.glb",
-   "triangles": 56,
+   "triangles": 5492,
    "pivot": [
     0,
     0.9,
@@ -344,14 +344,14 @@
    ],
    "bounds": {
     "min": [
-     -1.17,
+     -1.171,
      0.66,
      3.24
     ],
     "max": [
-     1.17,
+     1.171,
      1.04,
-     3.42
+     3.4357
     ]
    },
    "surfaces": [
@@ -408,7 +408,7 @@
    "group": "part",
    "label": "Cab's back",
    "file": "parts/cabBack.glb",
-   "triangles": 244,
+   "triangles": 6124,
    "pivot": [
     0,
     2.5,
@@ -423,7 +423,7 @@
     "min": [
      -1.098,
      1.12,
-     -0.3794
+     -0.379
     ],
     "max": [
      1.098,
@@ -479,6 +479,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -521,7 +533,7 @@
    "group": "part",
    "label": "Cab's left side",
    "file": "parts/cabSideL.glb",
-   "triangles": 152,
+   "triangles": 5972,
    "pivot": [
     1.1,
     2.3,
@@ -539,7 +551,7 @@
      -0.138
     ],
     "max": [
-     1.1612,
+     1.1605,
      2.62,
      1.388
     ]
@@ -568,6 +580,18 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -610,7 +634,7 @@
    "group": "part",
    "label": "Cab's right side",
    "file": "parts/cabSideR.glb",
-   "triangles": 152,
+   "triangles": 5972,
    "pivot": [
     -1.1,
     2.3,
@@ -623,7 +647,7 @@
    ],
    "bounds": {
     "min": [
-     -1.1612,
+     -1.1605,
      1.09,
      -0.138
     ],
@@ -657,6 +681,18 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -699,7 +735,7 @@
    "group": "part",
    "label": "Driver's door",
    "file": "parts/doorL.glb",
-   "triangles": 308,
+   "triangles": 6792,
    "pivot": [
     1.114,
     0,
@@ -712,14 +748,14 @@
    ],
    "bounds": {
     "min": [
-     1.0098,
+     1.01,
      1.13,
      0.008
     ],
     "max": [
-     1.14,
+     1.134,
      2.56,
-     1.212
+     1.2117
     ]
    },
    "surfaces": [
@@ -782,6 +818,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -835,7 +895,7 @@
    "group": "part",
    "label": "Passenger's door",
    "file": "parts/doorR.glb",
-   "triangles": 308,
+   "triangles": 6792,
    "pivot": [
     -1.114,
     0,
@@ -848,14 +908,14 @@
    ],
    "bounds": {
     "min": [
-     -1.14,
+     -1.134,
      1.13,
      0.008
     ],
     "max": [
-     -1.0098,
+     -1.01,
      2.56,
-     1.212
+     1.2117
     ]
    },
    "surfaces": [
@@ -918,6 +978,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -1105,7 +1189,7 @@
    "group": "part",
    "label": "Glow plug 1",
    "file": "parts/glow0.glb",
-   "triangles": 1744,
+   "triangles": 1860,
    "pivot": [
     -0.1966,
     1.68,
@@ -1118,14 +1202,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.545
+     -0.2177,
+     1.623,
+     2.5295
     ],
     "max": [
-     -0.1898,
+     -0.1866,
      1.7225,
-     2.5598
+     2.5611
     ]
    },
    "surfaces": [
@@ -1171,7 +1255,7 @@
    "group": "part",
    "label": "Glow plug 2",
    "file": "parts/glow1.glb",
-   "triangles": 1744,
+   "triangles": 1860,
    "pivot": [
     -0.1966,
     1.68,
@@ -1184,14 +1268,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.376
+     -0.2166,
+     1.6243,
+     2.3715
     ],
     "max": [
-     -0.1898,
+     -0.1889,
      1.7225,
-     2.3908
+     2.3959
     ]
    },
    "surfaces": [
@@ -1237,7 +1321,7 @@
    "group": "part",
    "label": "Glow plug 3",
    "file": "parts/glow2.glb",
-   "triangles": 1744,
+   "triangles": 1868,
    "pivot": [
     -0.1966,
     1.68,
@@ -1250,14 +1334,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.2071
+     -0.217,
+     1.6235,
+     2.1964
     ],
     "max": [
-     -0.1898,
+     -0.1878,
      1.7225,
-     2.2219
+     2.2256
     ]
    },
    "surfaces": [
@@ -1303,7 +1387,7 @@
    "group": "part",
    "label": "Glow plug 4",
    "file": "parts/glow3.glb",
-   "triangles": 1744,
+   "triangles": 1852,
    "pivot": [
     -0.1966,
     1.68,
@@ -1316,14 +1400,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.0381
+     -0.217,
+     1.6234,
+     2.0351
     ],
     "max": [
-     -0.1898,
+     -0.1873,
      1.7225,
-     2.0529
+     2.0647
     ]
    },
    "surfaces": [
@@ -1369,7 +1453,7 @@
    "group": "part",
    "label": "Glow plug 5",
    "file": "parts/glow4.glb",
-   "triangles": 1744,
+   "triangles": 1868,
    "pivot": [
     -0.1966,
     1.68,
@@ -1382,14 +1466,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     1.8692
+     -0.2165,
+     1.6243,
+     1.8648
     ],
     "max": [
-     -0.1898,
+     -0.189,
      1.7225,
-     1.884
+     1.8888
     ]
    },
    "surfaces": [
@@ -1501,7 +1585,7 @@
    "group": "part",
    "label": "Sump plug",
    "file": "parts/sumpPlug.glb",
-   "triangles": 1504,
+   "triangles": 1424,
    "pivot": [
     -0.0859,
     0.8,
@@ -1578,7 +1662,7 @@
    "group": "part",
    "label": "Sump",
    "file": "parts/sump.glb",
-   "triangles": 16,
+   "triangles": 48,
    "pivot": [
     0.0,
     0.8,
@@ -1679,7 +1763,7 @@
    "group": "part",
    "label": "Oil filter",
    "file": "parts/oilFilter.glb",
-   "triangles": 1056,
+   "triangles": 1600,
    "pivot": [
     -0.28,
     1.23,
@@ -1831,7 +1915,7 @@
    "group": "part",
    "label": "Cylinder head",
    "file": "parts/cylinderHead.glb",
-   "triangles": 81,
+   "triangles": 476,
    "pivot": [
     -0.0189,
     1.4063,
@@ -1844,13 +1928,13 @@
    ],
    "bounds": {
     "min": [
-     -0.252,
-     1.4063,
+     -0.2509,
+     1.4079,
      1.58
     ],
     "max": [
      0.165,
-     1.6334,
+     1.632,
      2.72
     ]
    },
@@ -1971,7 +2055,7 @@
    "group": "part",
    "label": "Rocker cover",
    "file": "parts/rockerCover.glb",
-   "triangles": 128,
+   "triangles": 434,
    "pivot": [
     -0.0476,
     1.6,
@@ -1984,13 +2068,13 @@
    ],
    "bounds": {
     "min": [
-     -0.2052,
+     -0.2044,
      1.6,
      1.6
     ],
     "max": [
      0.11,
-     1.7463,
+     1.7446,
      2.7
     ]
    },
@@ -2084,7 +2168,7 @@
    "group": "part",
    "label": "Injection pump",
    "file": "parts/injection.glb",
-   "triangles": 272,
+   "triangles": 644,
    "pivot": [
     0.2823,
     1.2662,
@@ -2170,7 +2254,7 @@
    "group": "part",
    "label": "Fuel lift pump",
    "file": "parts/fuelPump.glb",
-   "triangles": 112,
+   "triangles": 208,
    "pivot": [
     0.24,
     1.11,
@@ -2251,7 +2335,7 @@
    "group": "part",
    "label": "Fuel filter",
    "file": "parts/fuelFilter.glb",
-   "triangles": 72,
+   "triangles": 428,
    "pivot": [
     0.36,
     1.51,
@@ -2332,7 +2416,7 @@
    "group": "part",
    "label": "Alternator",
    "file": "parts/charging.glb",
-   "triangles": 80,
+   "triangles": 608,
    "pivot": [
     -0.2701,
     1.3041,
@@ -2345,13 +2429,13 @@
    ],
    "bounds": {
     "min": [
-     -0.365,
-     1.235,
+     -0.3625,
+     1.2375,
      2.45
     ],
     "max": [
-     -0.1751,
-     1.3731,
+     -0.1761,
+     1.3719,
      2.745
     ]
    },
@@ -2413,7 +2497,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 7160,
+   "triangles": 128012,
    "pivot": [
     0,
     0,
@@ -2426,13 +2510,13 @@
    ],
    "bounds": {
     "min": [
-     -1.4,
-     0.4057,
+     -1.401,
+     0.4,
      -7.36
     ],
     "max": [
-     1.4,
-     3.01,
+     1.401,
+     3.0226,
      3.509
     ]
    },
@@ -2556,6 +2640,18 @@
      ],
      "metallic": 0,
      "roughness": 0.9
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ]
   },
@@ -2564,7 +2660,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 2442,
+   "triangles": 2346,
    "pivot": [
     0,
     0,
@@ -2691,7 +2787,7 @@
    "group": "part",
    "label": "Left mud flap",
    "file": "parts/flapL.glb",
-   "triangles": 12,
+   "triangles": 720,
    "pivot": [
     0.96,
     1.2,
@@ -2711,7 +2807,7 @@
     "max": [
      1.18,
      1.3,
-     -6.52
+     -6.5143
     ]
    },
    "surfaces": [
@@ -2758,7 +2854,7 @@
    "group": "part",
    "label": "Right mud flap",
    "file": "parts/flapR.glb",
-   "triangles": 12,
+   "triangles": 720,
    "pivot": [
     -0.96,
     1.2,
@@ -2778,7 +2874,7 @@
     "max": [
      -0.74,
      1.3,
-     -6.52
+     -6.5143
     ]
    },
    "surfaces": [
@@ -2825,7 +2921,7 @@
    "group": "part",
    "label": "Gearbox",
    "file": "parts/gearbox.glb",
-   "triangles": 588,
+   "triangles": 1092,
    "pivot": [
     0,
     1,
@@ -2838,13 +2934,13 @@
    ],
    "bounds": {
     "min": [
-     -0.2283,
-     0.78,
+     -0.2341,
+     0.7859,
      0.7
     ],
     "max": [
-     0.2283,
-     1.26,
+     0.2341,
+     1.2541,
      1.54
     ]
    },
@@ -2922,7 +3018,7 @@
    "group": "part",
    "label": "Radiator grille",
    "file": "parts/grille.glb",
-   "triangles": 196,
+   "triangles": 4608,
    "pivot": [
     0,
     1.5,
@@ -2969,6 +3065,18 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -3011,7 +3119,7 @@
    "group": "part",
    "label": "Headboard",
    "file": "parts/headboard.glb",
-   "triangles": 128,
+   "triangles": 5996,
    "pivot": [
     0,
     2.5,
@@ -3026,7 +3134,7 @@
     "min": [
      -1.198,
      1.35,
-     -0.4
+     -0.4087
     ],
     "max": [
      1.198,
@@ -3100,7 +3208,7 @@
    "group": "part",
    "label": "Left inner wing",
    "file": "parts/innerWingL.glb",
-   "triangles": 36,
+   "triangles": 656,
    "pivot": [
     0.5,
     1.3,
@@ -3119,7 +3227,7 @@
     ],
     "max": [
      0.71,
-     1.47,
+     1.474,
      2.96
     ]
    },
@@ -3172,7 +3280,7 @@
    "group": "part",
    "label": "Right inner wing",
    "file": "parts/innerWingR.glb",
-   "triangles": 36,
+   "triangles": 656,
    "pivot": [
     -0.5,
     1.3,
@@ -3191,7 +3299,7 @@
     ],
     "max": [
      -0.458,
-     1.47,
+     1.474,
      2.96
     ]
    },
@@ -3244,7 +3352,7 @@
    "group": "part",
    "label": "Left kerb rail",
    "file": "parts/kerbL.glb",
-   "triangles": 1944,
+   "triangles": 8420,
    "pivot": [
     1.17,
     1.44,
@@ -3259,12 +3367,12 @@
     "min": [
      1.13,
      1.13,
-     -6
+     -6.0
     ],
     "max": [
-     1.2314,
-     1.44,
-     -0.32
+     1.231,
+     1.4452,
+     -0.324
     ]
    },
    "surfaces": [
@@ -3328,7 +3436,7 @@
    "group": "part",
    "label": "Right kerb rail",
    "file": "parts/kerbR.glb",
-   "triangles": 1944,
+   "triangles": 8420,
    "pivot": [
     -1.17,
     1.44,
@@ -3341,14 +3449,14 @@
    ],
    "bounds": {
     "min": [
-     -1.2314,
+     -1.231,
      1.13,
-     -6
+     -6.0
     ],
     "max": [
      -1.13,
-     1.44,
-     -0.32
+     1.4452,
+     -0.324
     ]
    },
    "surfaces": [
@@ -3412,7 +3520,7 @@
    "group": "part",
    "label": "Left headlamp",
    "file": "parts/lampL.glb",
-   "triangles": 280,
+   "triangles": 3924,
    "pivot": [
     0.7,
     1.47,
@@ -3426,12 +3534,12 @@
    "bounds": {
     "min": [
      0.48,
-     1.2886,
-     2.8131
+     1.289,
+     2.813
     ],
     "max": [
      0.906,
-     1.645,
+     1.639,
      3.075
     ]
    },
@@ -3471,6 +3579,30 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "screws",
@@ -3505,7 +3637,7 @@
    "group": "part",
    "label": "Right headlamp",
    "file": "parts/lampR.glb",
-   "triangles": 280,
+   "triangles": 3924,
    "pivot": [
     -0.7,
     1.47,
@@ -3519,12 +3651,12 @@
    "bounds": {
     "min": [
      -0.906,
-     1.2886,
-     2.8131
+     1.289,
+     2.813
     ],
     "max": [
      -0.48,
-     1.645,
+     1.639,
      3.075
     ]
    },
@@ -3564,6 +3696,30 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "screws",
@@ -3598,7 +3754,7 @@
    "group": "part",
    "label": "Left door mirror",
    "file": "parts/mirrorL.glb",
-   "triangles": 708,
+   "triangles": 2028,
    "pivot": [
     1.42,
     2.27,
@@ -3611,13 +3767,13 @@
    ],
    "bounds": {
     "min": [
-     1.0976,
-     2.0563,
-     1.3245
+     1.098,
+     2.056,
+     1.325
     ],
     "max": [
      1.505,
-     2.4832,
+     2.483,
      1.375
     ]
    },
@@ -3707,7 +3863,7 @@
    "group": "part",
    "label": "Right door mirror",
    "file": "parts/mirrorR.glb",
-   "triangles": 708,
+   "triangles": 2028,
    "pivot": [
     -1.42,
     2.27,
@@ -3721,12 +3877,12 @@
    "bounds": {
     "min": [
      -1.505,
-     2.0563,
-     1.3245
+     2.056,
+     1.325
     ],
     "max": [
-     -1.0976,
-     2.4832,
+     -1.098,
+     2.483,
      1.375
     ]
    },
@@ -3816,7 +3972,7 @@
    "group": "part",
    "label": "Radiator",
    "file": "parts/radiator.glb",
-   "triangles": 84,
+   "triangles": 288,
    "pivot": [
     0,
     1.72,
@@ -3830,7 +3986,7 @@
    "bounds": {
     "min": [
      -0.44,
-     1,
+     1.0,
      2.962
     ],
     "max": [
@@ -3907,7 +4063,7 @@
    "group": "part",
    "label": "Cab roof",
    "file": "parts/roof.glb",
-   "triangles": 400,
+   "triangles": 14576,
    "pivot": [
     0,
     2.74,
@@ -3920,14 +4076,14 @@
    ],
    "bounds": {
     "min": [
-     -1.13,
-     2.5863,
-     -0.18
+     -1.1367,
+     2.59,
+     -0.1835
     ],
     "max": [
-     1.13,
-     2.8002,
-     1.4
+     1.1367,
+     2.8,
+     1.436
     ]
    },
    "surfaces": [
@@ -3978,6 +4134,30 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ]
     }
    ],
    "fixing": "bolts",
@@ -4025,7 +4205,7 @@
    "group": "part",
    "label": "Front axle",
    "file": "parts/axle0.glb",
-   "triangles": 940,
+   "triangles": 2200,
    "pivot": [
     0,
     0.61,
@@ -4039,13 +4219,13 @@
    "bounds": {
     "min": [
      -0.75,
-     0.36,
+     0.3643,
      1.57
     ],
     "max": [
      0.75,
-     0.86,
-     2.2
+     0.8557,
+     2.1957
     ]
    },
    "surfaces": [
@@ -4167,7 +4347,7 @@
    "group": "part",
    "label": "Middle axle",
    "file": "parts/axle1.glb",
-   "triangles": 716,
+   "triangles": 1976,
    "pivot": [
     0,
     0.61,
@@ -4181,12 +4361,12 @@
    "bounds": {
     "min": [
      -0.75,
-     0.36,
-     -4.75
+     0.3643,
+     -4.7457
     ],
     "max": [
      0.75,
-     0.86,
+     0.8557,
      -4.12
     ]
    },
@@ -4309,7 +4489,7 @@
    "group": "part",
    "label": "Rear axle",
    "file": "parts/axle2.glb",
-   "triangles": 716,
+   "triangles": 1976,
    "pivot": [
     0,
     0.61,
@@ -4323,12 +4503,12 @@
    "bounds": {
     "min": [
      -0.75,
-     0.36,
-     -6.05
+     0.3643,
+     -6.0457
     ],
     "max": [
      0.75,
-     0.86,
+     0.8557,
      -5.42
     ]
    },
@@ -4451,7 +4631,7 @@
    "group": "part",
    "label": "Cooling fan",
    "file": "parts/fan.glb",
-   "triangles": 80,
+   "triangles": 368,
    "pivot": [
     0,
     1.36,
@@ -4464,14 +4644,14 @@
    ],
    "bounds": {
     "min": [
-     -0.2586,
-     1.1014,
+     -0.2576,
+     1.1024,
      2.815
     ],
     "max": [
-     0.2586,
-     1.6186,
-     2.8728
+     0.2576,
+     1.6176,
+     2.8721
     ]
    },
    "surfaces": [
@@ -4542,7 +4722,7 @@
    "group": "part",
    "label": "Front propeller shaft",
    "file": "parts/shaft0.glb",
-   "triangles": 88,
+   "triangles": 272,
    "pivot": [
     -0.22,
     0.745,
@@ -4556,13 +4736,13 @@
    "bounds": {
     "min": [
      -0.275,
-     0.6227,
-     0.1568
+     0.6238,
+     0.1571
     ],
     "max": [
      -0.165,
-     0.9097,
-     1.379
+     0.9094,
+     1.3787
     ]
    },
    "surfaces": [
@@ -4669,7 +4849,7 @@
    "group": "part",
    "label": "Rear propeller shaft",
    "file": "parts/shaft1.glb",
-   "triangles": 112,
+   "triangles": 360,
    "pivot": [
     -0.22,
     0.745,
@@ -4683,13 +4863,13 @@
    "bounds": {
     "min": [
      -0.275,
-     0.5797,
-     -4.1213
+     0.5798,
+     -4.1211
     ],
     "max": [
      -0.165,
-     0.9103,
-     -0.4587
+     0.9102,
+     -0.4589
     ]
    },
    "surfaces": [
@@ -4786,7 +4966,7 @@
    "group": "part",
    "label": "Front spring, left",
    "file": "parts/spring0.glb",
-   "triangles": 520,
+   "triangles": 1856,
    "pivot": [
     0.52,
     0.8069,
@@ -4801,12 +4981,12 @@
     "min": [
      0.477,
      0.7112,
-     1.304
+     1.3049
     ],
     "max": [
      0.563,
-     0.9027,
-     2.596
+     0.902,
+     2.5951
     ]
    },
    "surfaces": [
@@ -4854,7 +5034,7 @@
    "group": "part",
    "label": "Front spring, right",
    "file": "parts/spring1.glb",
-   "triangles": 520,
+   "triangles": 1856,
    "pivot": [
     -0.52,
     0.8069,
@@ -4869,12 +5049,12 @@
     "min": [
      -0.563,
      0.7112,
-     1.304
+     1.3049
     ],
     "max": [
      -0.477,
-     0.9027,
-     2.596
+     0.902,
+     2.5951
     ]
    },
    "surfaces": [
@@ -4922,7 +5102,7 @@
    "group": "part",
    "label": "Middle spring, left",
    "file": "parts/spring2.glb",
-   "triangles": 520,
+   "triangles": 1856,
    "pivot": [
     0.52,
     0.8069,
@@ -4937,12 +5117,12 @@
     "min": [
      0.477,
      0.7112,
-     -5.146
+     -5.1451
     ],
     "max": [
      0.563,
-     0.9027,
-     -3.854
+     0.902,
+     -3.8549
     ]
    },
    "surfaces": [
@@ -4990,7 +5170,7 @@
    "group": "part",
    "label": "Middle spring, right",
    "file": "parts/spring3.glb",
-   "triangles": 520,
+   "triangles": 1856,
    "pivot": [
     -0.52,
     0.8069,
@@ -5005,12 +5185,12 @@
     "min": [
      -0.563,
      0.7112,
-     -5.146
+     -5.1451
     ],
     "max": [
      -0.477,
-     0.9027,
-     -3.854
+     0.902,
+     -3.8549
     ]
    },
    "surfaces": [
@@ -5058,7 +5238,7 @@
    "group": "part",
    "label": "Rear spring, left",
    "file": "parts/spring4.glb",
-   "triangles": 520,
+   "triangles": 1856,
    "pivot": [
     0.52,
     0.8069,
@@ -5073,12 +5253,12 @@
     "min": [
      0.477,
      0.7112,
-     -6.446
+     -6.4451
     ],
     "max": [
      0.563,
-     0.9027,
-     -5.154
+     0.902,
+     -5.1549
     ]
    },
    "surfaces": [
@@ -5126,7 +5306,7 @@
    "group": "part",
    "label": "Rear spring, right",
    "file": "parts/spring5.glb",
-   "triangles": 520,
+   "triangles": 1856,
    "pivot": [
     -0.52,
     0.8069,
@@ -5141,12 +5321,12 @@
     "min": [
      -0.563,
      0.7112,
-     -6.446
+     -6.4451
     ],
     "max": [
      -0.477,
-     0.9027,
-     -5.154
+     0.902,
+     -5.1549
     ]
    },
    "surfaces": [
@@ -5194,7 +5374,7 @@
    "group": "part",
    "label": "Windscreen frame",
    "file": "parts/screenFrame.glb",
-   "triangles": 108,
+   "triangles": 3088,
    "pivot": [
     0,
     2.35,
@@ -5208,13 +5388,13 @@
    "bounds": {
     "min": [
      -1.096,
-     2.0453,
-     1.2371
+     2.0445,
+     1.2348
     ],
     "max": [
      1.096,
      2.64,
-     1.3929
+     1.3996
     ]
    },
    "surfaces": [
@@ -5229,6 +5409,30 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -5273,7 +5477,7 @@
    "group": "part",
    "label": "Left windscreen half",
    "file": "parts/screenL.glb",
-   "triangles": 4,
+   "triangles": 44,
    "pivot": [
     0.52,
     2.35,
@@ -5288,12 +5492,12 @@
     "min": [
      0.03,
      2.115,
-     1.275
+     1.2635
     ],
     "max": [
      1.01,
      2.58,
-     1.3525
+     1.3453
     ]
    },
    "surfaces": [
@@ -5342,7 +5546,7 @@
    "group": "part",
    "label": "Right windscreen half",
    "file": "parts/screenR.glb",
-   "triangles": 4,
+   "triangles": 44,
    "pivot": [
     -0.52,
     2.35,
@@ -5357,12 +5561,12 @@
     "min": [
      -1.01,
      2.115,
-     1.275
+     1.2635
     ],
     "max": [
      -0.03,
      2.58,
-     1.3525
+     1.3453
     ]
    },
    "surfaces": [
@@ -5411,7 +5615,7 @@
    "group": "part",
    "label": "Scuttle",
    "file": "parts/scuttle.glb",
-   "triangles": 64,
+   "triangles": 6064,
    "pivot": [
     0,
     2.07,
@@ -5425,13 +5629,13 @@
    "bounds": {
     "min": [
      -1.094,
-     1.6,
+     1.6185,
      1.2
     ],
     "max": [
      1.094,
-     2.07,
-     1.44
+     2.0907,
+     1.4629
     ]
    },
    "surfaces": [
@@ -5458,6 +5662,30 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.4,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -5495,7 +5723,7 @@
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 432,
+   "triangles": 6472,
    "pivot": [
     0,
     0,
@@ -5508,12 +5736,12 @@
    ],
    "bounds": {
     "min": [
-     -1.198,
-     0.55,
+     -1.2013,
+     0.544,
      -7.3
     ],
     "max": [
-     1.198,
+     1.2013,
      2.05,
      1.39
     ]
@@ -5550,7 +5778,7 @@
    "group": "part",
    "label": "Snorkel",
    "file": "parts/snorkel.glb",
-   "triangles": 392,
+   "triangles": 624,
    "pivot": [
     0.98,
     1.86,
@@ -5617,7 +5845,7 @@
    "group": "part",
    "label": "Starter motor",
    "file": "parts/starter.glb",
-   "triangles": 56,
+   "triangles": 260,
    "pivot": [
     -0.27,
     1.06,
@@ -5630,13 +5858,13 @@
    ],
    "bounds": {
     "min": [
-     -0.34,
-     0.99,
+     -0.3373,
+     0.9927,
      1.59
     ],
     "max": [
-     -0.2,
-     1.185,
+     -0.2027,
+     1.184,
      1.89
     ]
    },
@@ -5684,7 +5912,7 @@
    "group": "part",
    "label": "Front left wheel",
    "file": "parts/wheel0.glb",
-   "triangles": 1512,
+   "triangles": 35772,
    "pivot": [
     0.95,
     0.4931,
@@ -5697,14 +5925,14 @@
    ],
    "bounds": {
     "min": [
-     0.764,
-     -0.1216,
-     1.3353
+     0.7725,
+     -0.1214,
+     1.3354
     ],
     "max": [
-     1.136,
-     1.1079,
-     2.5647
+     1.1275,
+     1.1077,
+     2.5646
     ]
    },
    "surfaces": [
@@ -5813,7 +6041,7 @@
    "group": "part",
    "label": "Front right wheel",
    "file": "parts/wheel1.glb",
-   "triangles": 1512,
+   "triangles": 35788,
    "pivot": [
     -0.95,
     0.4931,
@@ -5826,14 +6054,14 @@
    ],
    "bounds": {
     "min": [
-     -1.136,
-     -0.1216,
-     1.3353
+     -1.1275,
+     -0.1214,
+     1.3354
     ],
     "max": [
-     -0.764,
-     1.1079,
-     2.5647
+     -0.7725,
+     1.1077,
+     2.5646
     ]
    },
    "surfaces": [
@@ -5942,7 +6170,7 @@
    "group": "part",
    "label": "Rear left wheel",
    "file": "parts/wheel2.glb",
-   "triangles": 1512,
+   "triangles": 35756,
    "pivot": [
     0.95,
     0.5647,
@@ -5955,14 +6183,14 @@
    ],
    "bounds": {
     "min": [
-     0.764,
-     -0.05,
-     -5.1147
+     0.7725,
+     -0.0498,
+     -5.1145
     ],
     "max": [
-     1.136,
-     1.1794,
-     -3.8853
+     1.1275,
+     1.1792,
+     -3.8855
     ]
    },
    "surfaces": [
@@ -6071,7 +6299,7 @@
    "group": "part",
    "label": "Rear right wheel",
    "file": "parts/wheel3.glb",
-   "triangles": 1512,
+   "triangles": 35756,
    "pivot": [
     -0.95,
     0.5647,
@@ -6084,14 +6312,14 @@
    ],
    "bounds": {
     "min": [
-     -1.136,
-     -0.05,
-     -5.1147
+     -1.1275,
+     -0.0498,
+     -5.1145
     ],
     "max": [
-     -0.764,
-     1.1794,
-     -3.8853
+     -0.7725,
+     1.1792,
+     -3.8855
     ]
    },
    "surfaces": [
@@ -6200,7 +6428,7 @@
    "group": "part",
    "label": "Rearmost left wheel",
    "file": "parts/wheel4.glb",
-   "triangles": 1512,
+   "triangles": 35756,
    "pivot": [
     0.95,
     0.5647,
@@ -6213,14 +6441,14 @@
    ],
    "bounds": {
     "min": [
-     0.764,
-     -0.05,
-     -6.4147
+     0.7725,
+     -0.0498,
+     -6.4145
     ],
     "max": [
-     1.136,
-     1.1794,
-     -5.1853
+     1.1275,
+     1.1792,
+     -5.1855
     ]
    },
    "surfaces": [
@@ -6329,7 +6557,7 @@
    "group": "part",
    "label": "Rearmost right wheel",
    "file": "parts/wheel5.glb",
-   "triangles": 1512,
+   "triangles": 35756,
    "pivot": [
     -0.95,
     0.5647,
@@ -6342,14 +6570,14 @@
    ],
    "bounds": {
     "min": [
-     -1.136,
-     -0.05,
-     -6.4147
+     -1.1275,
+     -0.0498,
+     -6.4145
     ],
     "max": [
-     -0.764,
-     1.1794,
-     -5.1853
+     -0.7725,
+     1.1792,
+     -5.1855
     ]
    },
    "surfaces": [
@@ -6458,7 +6686,7 @@
    "group": "part",
    "label": "Left front wing",
    "file": "parts/wingL.glb",
-   "triangles": 196,
+   "triangles": 4000,
    "pivot": [
     0.95,
     1.4,
@@ -6471,14 +6699,14 @@
    ],
    "bounds": {
     "min": [
-     0.4517,
-     0.7069,
-     1.07
+     0.452,
+     0.707,
+     1.0687
     ],
     "max": [
-     1.232,
-     1.56,
-     3.1083
+     1.2353,
+     1.54,
+     3.108
     ]
    },
    "surfaces": [
@@ -6517,6 +6745,18 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -6556,7 +6796,7 @@
    "group": "part",
    "label": "Right front wing",
    "file": "parts/wingR.glb",
-   "triangles": 196,
+   "triangles": 4000,
    "pivot": [
     -0.95,
     1.4,
@@ -6569,14 +6809,14 @@
    ],
    "bounds": {
     "min": [
-     -1.232,
-     0.7069,
-     1.07
+     -1.2353,
+     0.707,
+     1.0687
     ],
     "max": [
-     -0.4517,
-     1.56,
-     3.1083
+     -0.452,
+     1.54,
+     3.108
     ]
    },
    "surfaces": [
@@ -6615,6 +6855,18 @@
      ],
      "metallic": 0,
      "roughness": 0.7
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -6842,7 +7094,7 @@
    "group": "part",
    "label": "Air filter",
    "file": "parts/airFilter.glb",
-   "triangles": 912,
+   "triangles": 1176,
    "pivot": [
     0.3123,
     1.43,
@@ -6855,7 +7107,7 @@
    ],
    "bounds": {
     "min": [
-     0.2075,
+     0.2074,
      1.43,
      1.8366
     ],
@@ -6919,7 +7171,7 @@
    "group": "part",
    "label": "Intake hose",
    "file": "parts/intakeHose.glb",
-   "triangles": 864,
+   "triangles": 928,
    "pivot": [
     0.2129,
     1.63,
@@ -7002,7 +7254,7 @@
    "group": "part",
    "label": "Oil pump",
    "file": "parts/oilPump.glb",
-   "triangles": 728,
+   "triangles": 1232,
    "pivot": [
     -0.355,
     0.9556,
@@ -7104,7 +7356,7 @@
    "group": "part",
    "label": "Oil pressure relief valve",
    "file": "parts/reliefValve.glb",
-   "triangles": 168,
+   "triangles": 420,
    "pivot": [
     -0.326,
     1.1696,
@@ -7118,11 +7370,11 @@
    "bounds": {
     "min": [
      -0.368,
-     1.1511,
-     1.916
+     1.1034,
+     1.872
     ],
     "max": [
-     -0.316,
+     -0.275,
      1.1881,
      1.948
     ]
@@ -7181,7 +7433,7 @@
    "group": "part",
    "label": "Tank gauze",
    "file": "parts/tankGauze.glb",
-   "triangles": 408,
+   "triangles": 612,
    "pivot": [
     0.5524,
     0.7922,
@@ -7363,7 +7615,7 @@
    "group": "part",
    "label": "Injector 1",
    "file": "parts/injector0.glb",
-   "triangles": 308,
+   "triangles": 324,
    "pivot": [
     -0.1062,
     1.68,
@@ -7376,7 +7628,7 @@
    ],
    "bounds": {
     "min": [
-     -0.12,
+     -0.1201,
      1.645,
      2.5704
     ],
@@ -7442,7 +7694,7 @@
    "group": "part",
    "label": "Injector 2",
    "file": "parts/injector1.glb",
-   "triangles": 308,
+   "triangles": 324,
    "pivot": [
     -0.1062,
     1.68,
@@ -7455,7 +7707,7 @@
    ],
    "bounds": {
     "min": [
-     -0.12,
+     -0.1201,
      1.645,
      2.4014
     ],
@@ -7521,7 +7773,7 @@
    "group": "part",
    "label": "Injector 3",
    "file": "parts/injector2.glb",
-   "triangles": 308,
+   "triangles": 324,
    "pivot": [
     -0.1062,
     1.68,
@@ -7534,7 +7786,7 @@
    ],
    "bounds": {
     "min": [
-     -0.12,
+     -0.1201,
      1.645,
      2.2325
     ],
@@ -7600,7 +7852,7 @@
    "group": "part",
    "label": "Injector 4",
    "file": "parts/injector3.glb",
-   "triangles": 308,
+   "triangles": 324,
    "pivot": [
     -0.1062,
     1.68,
@@ -7613,7 +7865,7 @@
    ],
    "bounds": {
     "min": [
-     -0.12,
+     -0.1201,
      1.645,
      2.0635
     ],
@@ -7679,7 +7931,7 @@
    "group": "part",
    "label": "Injector 5",
    "file": "parts/injector4.glb",
-   "triangles": 308,
+   "triangles": 324,
    "pivot": [
     -0.1062,
     1.68,
@@ -7692,7 +7944,7 @@
    ],
    "bounds": {
     "min": [
-     -0.12,
+     -0.1201,
      1.645,
      1.8946
     ],
@@ -7758,7 +8010,7 @@
    "group": "part",
    "label": "Injector 6",
    "file": "parts/injector5.glb",
-   "triangles": 308,
+   "triangles": 324,
    "pivot": [
     -0.1062,
     1.68,
@@ -7771,7 +8023,7 @@
    ],
    "bounds": {
     "min": [
-     -0.12,
+     -0.1201,
      1.645,
      1.7256
     ],
@@ -7837,7 +8089,7 @@
    "group": "part",
    "label": "Thermostat",
    "file": "parts/thermostat.glb",
-   "triangles": 600,
+   "triangles": 752,
    "pivot": [
     0.0309,
     1.68,
@@ -7919,7 +8171,7 @@
    "group": "part",
    "label": "Water pump",
    "file": "parts/waterPump.glb",
-   "triangles": 696,
+   "triangles": 864,
    "pivot": [
     0,
     1.36,
@@ -8081,7 +8333,7 @@
    "group": "part",
    "label": "Top hose",
    "file": "parts/hoseTop.glb",
-   "triangles": 864,
+   "triangles": 1832,
    "pivot": [
     0.0309,
     1.746,
@@ -8164,7 +8416,7 @@
    "group": "part",
    "label": "Bottom hose",
    "file": "parts/hoseBottom.glb",
-   "triangles": 1368,
+   "triangles": 1430,
    "pivot": [
     0.32,
     1.0644,
@@ -8247,7 +8499,7 @@
    "group": "part",
    "label": "Control box (voltage regulator)",
    "file": "parts/regulator.glb",
-   "triangles": 624,
+   "triangles": 828,
    "pivot": [
     0.45,
     1.32,
@@ -8340,7 +8592,7 @@
    "group": "part",
    "label": "Fuse box",
    "file": "parts/fuseBox.glb",
-   "triangles": 652,
+   "triangles": 796,
    "pivot": [
     0.456,
     1.32,
@@ -8421,7 +8673,7 @@
    "group": "part",
    "label": "Fuse, head and tail lamps",
    "file": "parts/fuse0.glb",
-   "triangles": 152,
+   "triangles": 264,
    "pivot": [
     0.426,
     1.338,
@@ -8434,13 +8686,13 @@
    ],
    "bounds": {
     "min": [
-     0.4218,
-     1.3338,
+     0.4219,
+     1.3339,
      1.903
     ],
     "max": [
-     0.4302,
-     1.3422,
+     0.4301,
+     1.3421,
      1.937
     ]
    },
@@ -8505,7 +8757,7 @@
    "group": "part",
    "label": "Fuse, work lamps",
    "file": "parts/fuse1.glb",
-   "triangles": 152,
+   "triangles": 264,
    "pivot": [
     0.426,
     1.302,
@@ -8518,13 +8770,13 @@
    ],
    "bounds": {
     "min": [
-     0.4218,
-     1.2978,
+     0.4219,
+     1.2979,
      1.903
     ],
     "max": [
-     0.4302,
-     1.3062,
+     0.4301,
+     1.3061,
      1.937
     ]
    },
@@ -8589,7 +8841,7 @@
    "group": "part",
    "label": "Brake master cylinder",
    "file": "parts/masterCylinder.glb",
-   "triangles": 752,
+   "triangles": 1048,
    "pivot": [
     -0.444,
     1.35,
@@ -8694,7 +8946,7 @@
    "group": "part",
    "label": "Headlamp bulb, left",
    "file": "parts/bulbL.glb",
-   "triangles": 600,
+   "triangles": 972,
    "pivot": [
     0.7,
     1.4668,
@@ -8709,7 +8961,7 @@
     "min": [
      0.678,
      1.4448,
-     2.984
+     2.9841
     ],
     "max": [
      0.722,
@@ -8778,7 +9030,7 @@
    "group": "part",
    "label": "Headlamp bulb, right",
    "file": "parts/bulbR.glb",
-   "triangles": 600,
+   "triangles": 972,
    "pivot": [
     -0.7,
     1.4668,
@@ -8793,7 +9045,7 @@
     "min": [
      -0.722,
      1.4448,
-     2.984
+     2.9841
     ],
     "max": [
      -0.678,
@@ -8862,7 +9114,7 @@
    "group": "part",
    "label": "Earth strap",
    "file": "parts/earthStrap.glb",
-   "triangles": 304,
+   "triangles": 568,
    "pivot": [
     -0.308,
     1.05,
@@ -8876,13 +9128,13 @@
    "bounds": {
     "min": [
      -0.314,
-     0.834,
-     1.534
+     0.8342,
+     1.5342
     ],
     "max": [
      -0.302,
-     1.066,
-     1.566
+     1.0658,
+     1.5658
     ]
    },
    "surfaces": [
@@ -8943,7 +9195,7 @@
    "group": "part",
    "label": "Clutch",
    "file": "parts/clutch.glb",
-   "triangles": 1032,
+   "triangles": 2344,
    "pivot": [
     0.0,
     1.0,
@@ -9036,7 +9288,7 @@
    "group": "part",
    "label": "Clutch release bearing",
    "file": "parts/releaseBearing.glb",
-   "triangles": 516,
+   "triangles": 620,
    "pivot": [
     0.0,
     1.0,
@@ -9108,7 +9360,7 @@
    "group": "part",
    "label": "Universal joint, front propeller shaft",
    "file": "parts/joint0.glb",
-   "triangles": 1168,
+   "triangles": 2160,
    "pivot": [
     -0.22,
     0.6353,
@@ -9199,7 +9451,7 @@
    "group": "part",
    "label": "Universal joint, rear propeller shaft",
    "file": "parts/joint1.glb",
-   "triangles": 1168,
+   "triangles": 2160,
    "pivot": [
     -0.22,
     0.6347,
@@ -9214,12 +9466,12 @@
     "min": [
      -0.272,
      0.5827,
-     -4.1163
+     -4.1164
     ],
     "max": [
      -0.168,
      0.6867,
-     -3.9863
+     -3.9864
     ]
    },
    "surfaces": [
@@ -9290,7 +9542,7 @@
    "group": "part",
    "label": "Brake drum, front left",
    "file": "parts/drum0.glb",
-   "triangles": 1312,
+   "triangles": 2428,
    "pivot": [
     0.689,
     0.4931,
@@ -9374,7 +9626,7 @@
    "group": "part",
    "label": "Wheel bearing, front left",
    "file": "parts/hub0.glb",
-   "triangles": 548,
+   "triangles": 700,
    "pivot": [
     0.679,
     0.4931,
@@ -9453,7 +9705,7 @@
    "group": "part",
    "label": "Brake shoes, front left",
    "file": "parts/shoes0.glb",
-   "triangles": 892,
+   "triangles": 1016,
    "pivot": [
     0.669,
     0.4931,
@@ -9538,7 +9790,7 @@
    "group": "part",
    "label": "Brake hose, front left",
    "file": "parts/brakeHose0.glb",
-   "triangles": 172,
+   "triangles": 424,
    "pivot": [
     0.437,
     1.0527,
@@ -9553,12 +9805,12 @@
     "min": [
      0.4257,
      0.7847,
-     1.787
+     1.7877
     ],
     "max": [
      0.4483,
      1.0607,
-     1.813
+     1.8123
     ]
    },
    "surfaces": [
@@ -9619,7 +9871,7 @@
    "group": "part",
    "label": "Damper, front left",
    "file": "parts/damper0.glb",
-   "triangles": 1500,
+   "triangles": 2336,
    "pivot": [
     0.407,
     0.7112,
@@ -9712,7 +9964,7 @@
    "group": "part",
    "label": "Spring shackle, front left",
    "file": "parts/shackle0.glb",
-   "triangles": 520,
+   "triangles": 872,
    "pivot": [
     0.52,
     0.8627,
@@ -9805,7 +10057,7 @@
    "group": "part",
    "label": "Track rod end, left",
    "file": "parts/trackRodEnd0.glb",
-   "triangles": 980,
+   "triangles": 1848,
    "pivot": [
     0.644,
     0.4731,
@@ -9824,7 +10076,7 @@
     ],
     "max": [
      0.676,
-     0.5051,
+     0.5052,
      1.812
     ]
    },
@@ -9894,7 +10146,7 @@
    "group": "part",
    "label": "Brake drum, front right",
    "file": "parts/drum1.glb",
-   "triangles": 1312,
+   "triangles": 2428,
    "pivot": [
     -0.689,
     0.4931,
@@ -9978,7 +10230,7 @@
    "group": "part",
    "label": "Wheel bearing, front right",
    "file": "parts/hub1.glb",
-   "triangles": 548,
+   "triangles": 700,
    "pivot": [
     -0.679,
     0.4931,
@@ -10057,7 +10309,7 @@
    "group": "part",
    "label": "Brake shoes, front right",
    "file": "parts/shoes1.glb",
-   "triangles": 892,
+   "triangles": 1016,
    "pivot": [
     -0.669,
     0.4931,
@@ -10142,7 +10394,7 @@
    "group": "part",
    "label": "Brake hose, front right",
    "file": "parts/brakeHose1.glb",
-   "triangles": 172,
+   "triangles": 424,
    "pivot": [
     -0.437,
     1.0527,
@@ -10157,12 +10409,12 @@
     "min": [
      -0.4483,
      0.7847,
-     1.787
+     1.7877
     ],
     "max": [
      -0.4257,
      1.0607,
-     1.813
+     1.8123
     ]
    },
    "surfaces": [
@@ -10223,7 +10475,7 @@
    "group": "part",
    "label": "Damper, front right",
    "file": "parts/damper1.glb",
-   "triangles": 1500,
+   "triangles": 2444,
    "pivot": [
     -0.407,
     0.7112,
@@ -10316,7 +10568,7 @@
    "group": "part",
    "label": "Spring shackle, front right",
    "file": "parts/shackle1.glb",
-   "triangles": 520,
+   "triangles": 872,
    "pivot": [
     -0.52,
     0.8627,
@@ -10409,7 +10661,7 @@
    "group": "part",
    "label": "Track rod end, right",
    "file": "parts/trackRodEnd1.glb",
-   "triangles": 980,
+   "triangles": 1848,
    "pivot": [
     -0.644,
     0.4731,
@@ -10428,7 +10680,7 @@
     ],
     "max": [
      -0.494,
-     0.5051,
+     0.5052,
      1.812
     ]
    },
@@ -10498,7 +10750,7 @@
    "group": "part",
    "label": "Brake drum, rear left",
    "file": "parts/drum2.glb",
-   "triangles": 1312,
+   "triangles": 2428,
    "pivot": [
     0.689,
     0.5647,
@@ -10582,7 +10834,7 @@
    "group": "part",
    "label": "Wheel bearing, rear left",
    "file": "parts/hub2.glb",
-   "triangles": 548,
+   "triangles": 700,
    "pivot": [
     0.679,
     0.5647,
@@ -10661,7 +10913,7 @@
    "group": "part",
    "label": "Brake shoes, rear left",
    "file": "parts/shoes2.glb",
-   "triangles": 892,
+   "triangles": 1016,
    "pivot": [
     0.669,
     0.5647,
@@ -10746,7 +10998,7 @@
    "group": "part",
    "label": "Half shaft, rear left",
    "file": "parts/halfShaft2.glb",
-   "triangles": 744,
+   "triangles": 1148,
    "pivot": [
     0.729,
     0.5647,
@@ -10823,7 +11075,7 @@
    "group": "part",
    "label": "Brake hose, rear left",
    "file": "parts/brakeHose2.glb",
-   "triangles": 172,
+   "triangles": 424,
    "pivot": [
     0.437,
     1.0527,
@@ -10838,12 +11090,12 @@
     "min": [
      0.4257,
      0.7847,
-     -4.663
+     -4.6623
     ],
     "max": [
      0.4483,
      1.0607,
-     -4.637
+     -4.6377
     ]
    },
    "surfaces": [
@@ -10904,7 +11156,7 @@
    "group": "part",
    "label": "Damper, rear left",
    "file": "parts/damper2.glb",
-   "triangles": 1500,
+   "triangles": 2444,
    "pivot": [
     0.407,
     0.7112,
@@ -10997,7 +11249,7 @@
    "group": "part",
    "label": "Spring shackle, rear left",
    "file": "parts/shackle2.glb",
-   "triangles": 520,
+   "triangles": 872,
    "pivot": [
     0.52,
     0.8627,
@@ -11090,7 +11342,7 @@
    "group": "part",
    "label": "Brake drum, rear right",
    "file": "parts/drum3.glb",
-   "triangles": 1312,
+   "triangles": 2428,
    "pivot": [
     -0.689,
     0.5647,
@@ -11174,7 +11426,7 @@
    "group": "part",
    "label": "Wheel bearing, rear right",
    "file": "parts/hub3.glb",
-   "triangles": 548,
+   "triangles": 700,
    "pivot": [
     -0.679,
     0.5647,
@@ -11253,7 +11505,7 @@
    "group": "part",
    "label": "Brake shoes, rear right",
    "file": "parts/shoes3.glb",
-   "triangles": 892,
+   "triangles": 1016,
    "pivot": [
     -0.669,
     0.5647,
@@ -11338,7 +11590,7 @@
    "group": "part",
    "label": "Half shaft, rear right",
    "file": "parts/halfShaft3.glb",
-   "triangles": 744,
+   "triangles": 1148,
    "pivot": [
     -0.729,
     0.5647,
@@ -11415,7 +11667,7 @@
    "group": "part",
    "label": "Brake hose, rear right",
    "file": "parts/brakeHose3.glb",
-   "triangles": 172,
+   "triangles": 424,
    "pivot": [
     -0.437,
     1.0527,
@@ -11430,12 +11682,12 @@
     "min": [
      -0.4483,
      0.7847,
-     -4.663
+     -4.6623
     ],
     "max": [
      -0.4257,
      1.0607,
-     -4.637
+     -4.6377
     ]
    },
    "surfaces": [
@@ -11496,7 +11748,7 @@
    "group": "part",
    "label": "Damper, rear right",
    "file": "parts/damper3.glb",
-   "triangles": 1500,
+   "triangles": 2444,
    "pivot": [
     -0.407,
     0.7112,
@@ -11589,7 +11841,7 @@
    "group": "part",
    "label": "Spring shackle, rear right",
    "file": "parts/shackle3.glb",
-   "triangles": 520,
+   "triangles": 872,
    "pivot": [
     -0.52,
     0.8627,
@@ -11682,7 +11934,7 @@
    "group": "part",
    "label": "Brake drum, rearmost left",
    "file": "parts/drum4.glb",
-   "triangles": 1312,
+   "triangles": 2428,
    "pivot": [
     0.689,
     0.5647,
@@ -11766,7 +12018,7 @@
    "group": "part",
    "label": "Wheel bearing, rearmost left",
    "file": "parts/hub4.glb",
-   "triangles": 548,
+   "triangles": 700,
    "pivot": [
     0.679,
     0.5647,
@@ -11845,7 +12097,7 @@
    "group": "part",
    "label": "Brake shoes, rearmost left",
    "file": "parts/shoes4.glb",
-   "triangles": 892,
+   "triangles": 1016,
    "pivot": [
     0.669,
     0.5647,
@@ -11930,7 +12182,7 @@
    "group": "part",
    "label": "Half shaft, rearmost left",
    "file": "parts/halfShaft4.glb",
-   "triangles": 744,
+   "triangles": 1148,
    "pivot": [
     0.729,
     0.5647,
@@ -12007,7 +12259,7 @@
    "group": "part",
    "label": "Brake hose, rearmost left",
    "file": "parts/brakeHose4.glb",
-   "triangles": 172,
+   "triangles": 424,
    "pivot": [
     0.437,
     1.0527,
@@ -12022,12 +12274,12 @@
     "min": [
      0.4257,
      0.7847,
-     -5.963
+     -5.9623
     ],
     "max": [
      0.4483,
      1.0607,
-     -5.937
+     -5.9377
     ]
    },
    "surfaces": [
@@ -12088,7 +12340,7 @@
    "group": "part",
    "label": "Damper, rearmost left",
    "file": "parts/damper4.glb",
-   "triangles": 1500,
+   "triangles": 2444,
    "pivot": [
     0.407,
     0.7112,
@@ -12181,7 +12433,7 @@
    "group": "part",
    "label": "Spring shackle, rearmost left",
    "file": "parts/shackle4.glb",
-   "triangles": 520,
+   "triangles": 872,
    "pivot": [
     0.52,
     0.8627,
@@ -12274,7 +12526,7 @@
    "group": "part",
    "label": "Brake drum, rearmost right",
    "file": "parts/drum5.glb",
-   "triangles": 1312,
+   "triangles": 2428,
    "pivot": [
     -0.689,
     0.5647,
@@ -12358,7 +12610,7 @@
    "group": "part",
    "label": "Wheel bearing, rearmost right",
    "file": "parts/hub5.glb",
-   "triangles": 548,
+   "triangles": 700,
    "pivot": [
     -0.679,
     0.5647,
@@ -12437,7 +12689,7 @@
    "group": "part",
    "label": "Brake shoes, rearmost right",
    "file": "parts/shoes5.glb",
-   "triangles": 892,
+   "triangles": 1016,
    "pivot": [
     -0.669,
     0.5647,
@@ -12522,7 +12774,7 @@
    "group": "part",
    "label": "Half shaft, rearmost right",
    "file": "parts/halfShaft5.glb",
-   "triangles": 744,
+   "triangles": 1148,
    "pivot": [
     -0.729,
     0.5647,
@@ -12599,7 +12851,7 @@
    "group": "part",
    "label": "Brake hose, rearmost right",
    "file": "parts/brakeHose5.glb",
-   "triangles": 172,
+   "triangles": 424,
    "pivot": [
     -0.437,
     1.0527,
@@ -12614,12 +12866,12 @@
     "min": [
      -0.4483,
      0.7847,
-     -5.963
+     -5.9623
     ],
     "max": [
      -0.4257,
      1.0607,
-     -5.937
+     -5.9377
     ]
    },
    "surfaces": [
@@ -12680,7 +12932,7 @@
    "group": "part",
    "label": "Damper, rearmost right",
    "file": "parts/damper5.glb",
-   "triangles": 1500,
+   "triangles": 2444,
    "pivot": [
     -0.407,
     0.7112,
@@ -12773,7 +13025,7 @@
    "group": "part",
    "label": "Spring shackle, rearmost right",
    "file": "parts/shackle5.glb",
-   "triangles": 520,
+   "triangles": 872,
    "pivot": [
     -0.52,
     0.8627,
@@ -12866,7 +13118,7 @@
    "group": "part",
    "label": "Steering box",
    "file": "parts/steeringBox.glb",
-   "triangles": 1028,
+   "triangles": 1688,
    "pivot": [
     -0.623,
     1.0527,
@@ -12880,12 +13132,12 @@
    "bounds": {
     "min": [
      -0.687,
-     0.8447,
-     2.209
+     0.8448,
+     2.2093
     ],
     "max": [
      -0.505,
-     1.2527,
+     1.2528,
      2.36
     ]
    },
@@ -12952,7 +13204,7 @@
    "group": "part",
    "label": "Helper springs",
    "file": "parts/upg_helperSprings.glb",
-   "triangles": 288,
+   "triangles": 1056,
    "pivot": [
     0.0,
     0.9027,
@@ -13073,7 +13325,7 @@
    "group": "part",
    "label": "Injection pump tune",
    "file": "parts/upg_pumpTune.glb",
-   "triangles": 72,
+   "triangles": 264,
    "pivot": [
     0.466,
     1.283,
@@ -13196,7 +13448,7 @@
    "group": "part",
    "label": "Turbo kit",
    "file": "parts/upg_turboKit.glb",
-   "triangles": 72,
+   "triangles": 264,
    "pivot": [
     0.466,
     1.283,
@@ -13319,7 +13571,7 @@
    "group": "part",
    "label": "Auxiliary radiator",
    "file": "parts/upg_auxRadiator.glb",
-   "triangles": 84,
+   "triangles": 308,
    "pivot": [
     0.466,
     1.283,
@@ -13440,7 +13692,7 @@
    "group": "part",
    "label": "Oil cooler",
    "file": "parts/upg_oilCooler.glb",
-   "triangles": 108,
+   "triangles": 1448,
    "pivot": [
     0.0,
     0.85,
@@ -13453,14 +13705,14 @@
    ],
    "bounds": {
     "min": [
-     -0.24,
-     0.912,
-     3.45
+     -0.245,
+     0.893,
+     3.38
     ],
     "max": [
-     0.24,
+     0.245,
      1.19,
-     3.506
+     3.502
     ]
    },
    "surfaces": [
@@ -13551,7 +13803,7 @@
    "group": "part",
    "label": "Long-range tanks",
    "file": "parts/upg_longRangeTank.glb",
-   "triangles": 204,
+   "triangles": 1000,
    "pivot": [
     0.0,
     0.5057,
@@ -13566,11 +13818,11 @@
     "min": [
      -0.394,
      0.3737,
-     -2.495
+     -2.5278
     ],
     "max": [
      0.394,
-     0.6447,
+     0.6997,
      -1.695
     ]
    },
@@ -13692,7 +13944,7 @@
    "group": "part",
    "label": "Reserve can rack",
    "file": "parts/upg_jerryRack.glb",
-   "triangles": 120,
+   "triangles": 824,
    "pivot": [
     0.0,
     0.7557,
@@ -13710,9 +13962,9 @@
      -7.625
     ],
     "max": [
-     0.37,
+     0.3786,
      0.9777,
-     -7.395
+     -7.3404
     ]
    },
    "surfaces": [
@@ -13803,7 +14055,7 @@
    "group": "part",
    "label": "Second battery",
    "file": "parts/upg_secondBattery.glb",
-   "triangles": 120,
+   "triangles": 540,
    "pivot": [
     0.0,
     0.5057,
@@ -13822,8 +14074,8 @@
     ],
     "max": [
      0.38,
-     0.6337,
-     -1.345
+     0.8463,
+     -1.3355
     ]
    },
    "surfaces": [
@@ -13936,7 +14188,7 @@
    "group": "part",
    "label": "Heavy-duty dynamo",
    "file": "parts/upg_bigDynamo.glb",
-   "triangles": 60,
+   "triangles": 220,
    "pivot": [
     0.466,
     1.283,
@@ -14047,7 +14299,7 @@
    "group": "part",
    "label": "Cold-start heater",
    "file": "parts/upg_coldStart.glb",
-   "triangles": 48,
+   "triangles": 176,
    "pivot": [
     0.466,
     1.283,
@@ -14170,7 +14422,7 @@
    "group": "part",
    "label": "Fuel water trap",
    "file": "parts/upg_waterTrap.glb",
-   "triangles": 48,
+   "triangles": 176,
    "pivot": [
     0.466,
     1.283,
@@ -14281,7 +14533,7 @@
    "group": "part",
    "label": "Raised breathers",
    "file": "parts/upg_breathers.glb",
-   "triangles": 84,
+   "triangles": 308,
    "pivot": [
     0.466,
     1.283,
@@ -14380,7 +14632,7 @@
    "group": "part",
    "label": "Stack exhaust",
    "file": "parts/upg_stackExhaust.glb",
-   "triangles": 908,
+   "triangles": 1200,
    "pivot": [
     0.0,
     2.8002,
@@ -14394,8 +14646,8 @@
    "bounds": {
     "min": [
      -0.765,
-     2.8102,
-     -0.005
+     2.7159,
+     -0.0102
     ],
     "max": [
      -0.635,
@@ -14608,7 +14860,7 @@
    "group": "part",
    "label": "All-terrain tyres",
    "file": "parts/upg_allTerrainTyres.glb",
-   "triangles": 520,
+   "triangles": 2254,
    "pivot": [
     0.95,
     0.4931,
@@ -14622,13 +14874,13 @@
    "bounds": {
     "min": [
      0.788,
-     -0.1337,
-     1.3232
+     -0.1335,
+     1.3234
     ],
     "max": [
      1.112,
-     1.1199,
-     2.5768
+     1.1197,
+     2.5766
     ]
    },
    "surfaces": [
@@ -14727,7 +14979,7 @@
    "group": "part",
    "label": "Mud tyres",
    "file": "parts/upg_mudTyres.glb",
-   "triangles": 640,
+   "triangles": 2714,
    "pivot": [
     0.95,
     0.4931,
@@ -14741,13 +14993,13 @@
    "bounds": {
     "min": [
      0.788,
-     -0.1477,
-     1.3093
+     -0.1476,
+     1.3094
     ],
     "max": [
      1.112,
-     1.1339,
-     2.5907
+     1.1337,
+     2.5906
     ]
    },
    "surfaces": [
@@ -14846,7 +15098,7 @@
    "group": "part",
    "label": "Tyre chains",
    "file": "parts/upg_tyreChains.glb",
-   "triangles": 484,
+   "triangles": 1688,
    "pivot": [
     0.95,
     0.4931,
@@ -14860,13 +15112,13 @@
    "bounds": {
     "min": [
      0.754,
-     -0.1337,
-     1.3491
+     -0.1336,
+     1.3497
     ],
     "max": [
      1.146,
-     1.1199,
-     2.5509
+     1.1198,
+     2.5503
     ]
    },
    "surfaces": [
@@ -14965,7 +15217,7 @@
    "group": "part",
    "label": "Twin rear wheels",
    "file": "parts/upg_twinRears.glb",
-   "triangles": 792,
+   "triangles": 2878,
    "pivot": [
     0.95,
     0.5647,
@@ -14979,13 +15231,13 @@
    "bounds": {
     "min": [
      1.116,
-     -0.064,
-     -5.1287
+     -0.0639,
+     -5.1286
     ],
     "max": [
      1.536,
-     1.1934,
-     -3.8713
+     1.1933,
+     -3.8714
     ]
    },
    "surfaces": [
@@ -15123,7 +15375,7 @@
    "group": "part",
    "label": "Front diff locker",
    "file": "parts/upg_frontLocker.glb",
-   "triangles": 24,
+   "triangles": 88,
    "pivot": [
     0.0,
     0.9027,
@@ -15222,7 +15474,7 @@
    "group": "part",
    "label": "Crawler box",
    "file": "parts/upg_crawlerBox.glb",
-   "triangles": 48,
+   "triangles": 436,
    "pivot": [
     0.0,
     0.5057,
@@ -15241,7 +15493,7 @@
     ],
     "max": [
      -0.19,
-     0.6357,
+     0.7425,
      -1.345
     ]
    },
@@ -15333,7 +15585,7 @@
    "group": "part",
    "label": "Overdrive",
    "file": "parts/upg_overdrive.glb",
-   "triangles": 48,
+   "triangles": 428,
    "pivot": [
     0.0,
     0.5057,
@@ -15346,13 +15598,13 @@
    ],
    "bounds": {
     "min": [
-     -0.16,
+     -0.2403,
      0.3957,
-     -1.645
+     -1.664
     ],
     "max": [
      0.04,
-     0.5857,
+     0.7474,
      -1.345
     ]
    },
@@ -15444,7 +15696,7 @@
    "group": "part",
    "label": "Lift blocks",
    "file": "parts/upg_liftBlocks.glb",
-   "triangles": 360,
+   "triangles": 1320,
    "pivot": [
     0.0,
     0.9027,
@@ -15648,7 +15900,7 @@
    "group": "part",
    "label": "Heavy-duty springs",
    "file": "parts/upg_heavySprings.glb",
-   "triangles": 648,
+   "triangles": 2376,
    "pivot": [
     0.0,
     0.9027,
@@ -15853,7 +16105,7 @@
    "group": "part",
    "label": "Brake servo",
    "file": "parts/upg_brakeServo.glb",
-   "triangles": 120,
+   "triangles": 472,
    "pivot": [
     0.466,
     1.283,
@@ -15872,7 +16124,7 @@
     ],
     "max": [
      0.554,
-     1.486,
+     1.4852,
      1.875
     ]
    },
@@ -15952,7 +16204,7 @@
    "group": "part",
    "label": "Exhaust brake",
    "file": "parts/upg_exhaustBrake.glb",
-   "triangles": 48,
+   "triangles": 292,
    "pivot": [
     0.0,
     0.7557,
@@ -16061,7 +16313,7 @@
    "group": "part",
    "label": "Uprated winch drum",
    "file": "parts/upg_winchUprated.glb",
-   "triangles": 108,
+   "triangles": 12220,
    "pivot": [
     0.0,
     0.85,
@@ -16074,14 +16326,14 @@
    ],
    "bounds": {
     "min": [
-     -0.28,
+     -0.27,
      0.565,
-     3.424
+     3.37
     ],
     "max": [
-     0.28,
-     0.765,
-     3.594
+     0.275,
+     0.94,
+     3.6394
     ]
    },
    "surfaces": [
@@ -16159,7 +16411,7 @@
    "group": "part",
    "label": "Heavy-duty winch",
    "file": "parts/upg_winchHeavy.glb",
-   "triangles": 108,
+   "triangles": 13308,
    "pivot": [
     0.0,
     0.85,
@@ -16172,14 +16424,14 @@
    ],
    "bounds": {
     "min": [
-     -0.34,
+     -0.33,
      0.565,
-     3.424
+     3.37
     ],
     "max": [
-     0.34,
-     0.765,
-     3.594
+     0.335,
+     0.94,
+     3.6394
     ]
    },
    "surfaces": [
@@ -16257,7 +16509,7 @@
    "group": "part",
    "label": "Electric winch",
    "file": "parts/upg_winchElectric.glb",
-   "triangles": 132,
+   "triangles": 13276,
    "pivot": [
     0.0,
     0.85,
@@ -16270,14 +16522,14 @@
    ],
    "bounds": {
     "min": [
-     -0.25,
+     -0.24,
      0.565,
-     3.424
+     3.37
     ],
     "max": [
-     0.43,
-     0.765,
-     3.594
+     0.425,
+     0.94,
+     3.6394
     ]
    },
    "surfaces": [
@@ -16355,7 +16607,7 @@
    "group": "part",
    "label": "Synthetic winch rope",
    "file": "parts/upg_ropeSynthetic.glb",
-   "triangles": 84,
+   "triangles": 4456,
    "pivot": [
     0.0,
     0.85,
@@ -16368,14 +16620,14 @@
    ],
    "bounds": {
     "min": [
-     -0.17,
-     0.6,
-     3.594
+     -0.0759,
+     0.6053,
+     3.3
     ],
     "max": [
-     0.17,
-     0.75,
-     3.632
+     0.0759,
+     0.9717,
+     3.6356
     ]
    },
    "surfaces": [
@@ -16443,7 +16695,7 @@
    "group": "part",
    "label": "Long winch cable",
    "file": "parts/upg_cableLong.glb",
-   "triangles": 84,
+   "triangles": 4456,
    "pivot": [
     0.0,
     0.85,
@@ -16456,14 +16708,14 @@
    ],
    "bounds": {
     "min": [
-     -0.17,
-     0.595,
-     3.594
+     -0.0807,
+     0.599,
+     3.3
     ],
     "max": [
-     0.17,
-     0.755,
-     3.614
+     0.0807,
+     0.9717,
+     3.6242
     ]
    },
    "surfaces": [
@@ -16531,7 +16783,7 @@
    "group": "part",
    "label": "Bullbar",
    "file": "parts/upg_bullbar.glb",
-   "triangles": 228,
+   "triangles": 6236,
    "pivot": [
     0.0,
     0.85,
@@ -16544,14 +16796,14 @@
    ],
    "bounds": {
     "min": [
-     -0.75,
-     0.64,
-     3.424
+     -0.749,
+     0.6462,
+     3.368
     ],
     "max": [
-     0.75,
-     1.245,
-     3.67
+     0.749,
+     1.2448,
+     3.6807
     ]
    },
    "surfaces": [
@@ -16648,7 +16900,7 @@
    "group": "part",
    "label": "Sump guard",
    "file": "parts/upg_sumpGuard.glb",
-   "triangles": 132,
+   "triangles": 484,
    "pivot": [
     0.0,
     0.72,
@@ -16745,7 +16997,7 @@
    "group": "part",
    "label": "Rock sliders",
    "file": "parts/upg_rockSliders.glb",
-   "triangles": 168,
+   "triangles": 616,
    "pivot": [
     0.0,
     1.03,
@@ -16852,7 +17104,7 @@
    "group": "part",
    "label": "Plank mounts",
    "file": "parts/upg_plankMounts.glb",
-   "triangles": 132,
+   "triangles": 608,
    "pivot": [
     0.0,
     0.7557,
@@ -16872,7 +17124,7 @@
     "max": [
      0.66,
      1.0977,
-     -7.364
+     -7.3375
     ]
    },
    "surfaces": [
@@ -16949,7 +17201,7 @@
    "group": "part",
    "label": "Power take-off winch drive",
    "file": "parts/upg_ptoDrive.glb",
-   "triangles": 72,
+   "triangles": 264,
    "pivot": [
     0.0,
     0.78,
@@ -17046,7 +17298,7 @@
    "group": "part",
    "label": "Spot lamps",
    "file": "parts/upg_spotLamps.glb",
-   "triangles": 736,
+   "triangles": 6304,
    "pivot": [
     0.0,
     0.85,
@@ -17059,14 +17311,14 @@
    ],
    "bounds": {
     "min": [
-     -1.079,
-     1.042,
-     3.275
+     -1.0713,
+     0.954,
+     3.2712
     ],
     "max": [
-     1.079,
-     1.287,
-     3.399
+     1.0713,
+     1.1402,
+     3.3561
     ]
    },
    "surfaces": [
@@ -17117,6 +17369,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17200,7 +17464,7 @@
    "group": "part",
    "label": "Flood lamps",
    "file": "parts/upg_floodLamps.glb",
-   "triangles": 192,
+   "triangles": 6304,
    "pivot": [
     0.0,
     0.85,
@@ -17213,14 +17477,14 @@
    ],
    "bounds": {
     "min": [
-     -0.789,
-     1.042,
-     3.28
+     -0.7812,
+     0.954,
+     3.2712
     ],
     "max": [
-     0.789,
-     1.226,
-     3.389
+     0.7812,
+     1.1402,
+     3.3561
     ]
    },
    "surfaces": [
@@ -17271,6 +17535,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17354,7 +17630,7 @@
    "group": "part",
    "label": "Roof lamp bar",
    "file": "parts/upg_roofLampBar.glb",
-   "triangles": 940,
+   "triangles": 13904,
    "pivot": [
     0.0,
     2.8002,
@@ -17367,14 +17643,14 @@
    ],
    "bounds": {
     "min": [
-     -0.62,
-     2.8022,
-     1.1357
+     -0.6,
+     2.718,
+     1.1417
     ],
     "max": [
-     0.62,
-     3.0692,
-     1.3
+     0.6,
+     2.9584,
+     1.2514
     ]
    },
    "surfaces": [
@@ -17425,6 +17701,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17535,7 +17835,7 @@
    "group": "part",
    "label": "Rear work lamps",
    "file": "parts/upg_workLamps.glb",
-   "triangles": 180,
+   "triangles": 5572,
    "pivot": [
     0.0,
     0.8557,
@@ -17548,14 +17848,14 @@
    ],
    "bounds": {
     "min": [
-     -0.629,
-     0.9557,
-     -7.6426
+     -0.6089,
+     0.86,
+     -7.578
     ],
     "max": [
-     0.629,
-     1.2193,
-     -7.4974
+     0.6089,
+     1.1499,
+     -7.337
     ]
    },
    "surfaces": [
@@ -17606,6 +17906,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17676,7 +17988,7 @@
    "group": "part",
    "label": "Onboard compressor",
    "file": "parts/upg_compressor.glb",
-   "triangles": 388,
+   "triangles": 1000,
    "pivot": [
     -0.89,
     1.352,
@@ -17797,7 +18109,7 @@
    "group": "part",
    "label": "Air horns",
    "file": "parts/upg_airHorns.glb",
-   "triangles": 256,
+   "triangles": 1188,
    "pivot": [
     0.0,
     2.8002,
@@ -17810,13 +18122,13 @@
    ],
    "bounds": {
     "min": [
-     -0.99,
-     2.8022,
+     -0.9893,
+     2.7259,
      0.7
     ],
     "max": [
-     -0.79,
-     2.9098,
+     -0.7907,
+     2.9105,
      1.18
     ]
    },
@@ -17909,7 +18221,7 @@
    "group": "part",
    "label": "Tilt gauge",
    "file": "parts/upg_tiltGauge.glb",
-   "triangles": 276,
+   "triangles": 768,
    "pivot": [
     0.065,
     2.49,
@@ -17922,13 +18234,13 @@
    ],
    "bounds": {
     "min": [
-     0.037,
+     0.0241,
      2.462,
      0.892
     ],
     "max": [
      0.093,
-     2.618,
+     2.7214,
      0.946
     ]
    },
@@ -18014,7 +18326,7 @@
    "group": "part",
    "label": "Oil temperature gauge",
    "file": "parts/upg_oilTempGauge.glb",
-   "triangles": 276,
+   "triangles": 768,
    "pivot": [
     0.01,
     2.49,
@@ -18032,8 +18344,8 @@
      0.892
     ],
     "max": [
-     0.038,
-     2.618,
+     0.0395,
+     2.7214,
      0.946
     ]
    },
@@ -18119,7 +18431,7 @@
    "group": "part",
    "label": "Wading depth gauge",
    "file": "parts/upg_wadeGauge.glb",
-   "triangles": 276,
+   "triangles": 768,
    "pivot": [
     -0.045,
     2.49,
@@ -18138,7 +18450,7 @@
     ],
     "max": [
      -0.017,
-     2.618,
+     2.7214,
      0.946
     ]
    },
@@ -18224,7 +18536,7 @@
    "group": "part",
    "label": "Heater and demister",
    "file": "parts/upg_heaterDemister.glb",
-   "triangles": 256,
+   "triangles": 924,
    "pivot": [
     -0.11,
     2.49,
@@ -18237,13 +18549,13 @@
    ],
    "bounds": {
     "min": [
-     -0.145,
+     -0.1549,
      2.44,
      0.86
     ],
     "max": [
      -0.075,
-     2.618,
+     2.7214,
      0.96
     ]
    },
@@ -18356,7 +18668,7 @@
    "group": "part",
    "label": "Wireless set",
    "file": "parts/upg_wirelessSet.glb",
-   "triangles": 588,
+   "triangles": 1952,
    "pivot": [
     0.55,
     2.8002,
@@ -18370,13 +18682,13 @@
    "bounds": {
     "min": [
      0.45,
-     2.8022,
+     2.716,
      0.32
     ],
     "max": [
-     0.65,
-     3.3738,
-     0.6796
+     0.6719,
+     3.3727,
+     0.6785
     ]
    },
    "surfaces": [
@@ -18477,7 +18789,7 @@
    "group": "part",
    "label": "Kit locker",
    "file": "parts/upg_lockers.glb",
-   "triangles": 100,
+   "triangles": 284,
    "pivot": [
     0.88,
     1.352,
@@ -18490,7 +18802,7 @@
    ],
    "bounds": {
     "min": [
-     0.712,
+     0.7121,
      1.354,
      -1.115
     ],
@@ -18587,7 +18899,7 @@
    "group": "part",
    "label": "Roof rack",
    "file": "parts/upg_roofRack.glb",
-   "triangles": 132,
+   "triangles": 9508,
    "pivot": [
     0.0,
     2.8002,
@@ -18600,13 +18912,13 @@
    ],
    "bounds": {
     "min": [
-     -0.42,
-     2.8022,
+     -0.43,
+     2.718,
      0.02
     ],
     "max": [
-     0.42,
-     2.9202,
+     0.43,
+     2.9259,
      1.0
     ]
    },
@@ -18634,6 +18946,30 @@
      ],
      "metallic": 0,
      "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.5259,
+      0.4916,
+      0.3411
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -18684,7 +19020,7 @@
    "group": "part",
    "label": "Two-speed deck winch",
    "file": "parts/upg_deckWinch.glb",
-   "triangles": 156,
+   "triangles": 572,
    "pivot": [
     0.0,
     1.35,
@@ -18806,7 +19142,7 @@
    "group": "part",
    "label": "Hydraulic ramps",
    "file": "parts/upg_hydraulicRamps.glb",
-   "triangles": 132,
+   "triangles": 484,
    "pivot": [
     0.0,
     0.7557,
@@ -18927,7 +19263,7 @@
    "group": "part",
    "label": "Tilt bed",
    "file": "parts/upg_tiltBed.glb",
-   "triangles": 204,
+   "triangles": 980,
    "pivot": [
     0.0,
     1.35,
@@ -19048,7 +19384,7 @@
    "group": "part",
    "label": "Deck extensions",
    "file": "parts/upg_deckExtensions.glb",
-   "triangles": 96,
+   "triangles": 352,
    "pivot": [
     0.0,
     1.35,
@@ -19157,7 +19493,7 @@
    "group": "part",
    "label": "Lashing points",
    "file": "parts/upg_lashingPoints.glb",
-   "triangles": 552,
+   "triangles": 2024,
    "pivot": [
     0.0,
     1.35,
@@ -19316,7 +19652,7 @@
    "group": "part",
    "label": "Loading crane",
    "file": "parts/upg_loadingCrane.glb",
-   "triangles": 72,
+   "triangles": 264,
    "pivot": [
     0.0,
     1.352,
@@ -19632,7 +19968,7 @@
    "group": "part",
    "label": "Parts davit",
    "file": "parts/upg_partsDavit.glb",
-   "triangles": 96,
+   "triangles": 352,
    "pivot": [
     0.6,
     0.6577,
@@ -19917,7 +20253,7 @@
    "group": "part",
    "label": "Heavy deck crane",
    "file": "parts/upg_heavyCrane.glb",
-   "triangles": 72,
+   "triangles": 264,
    "pivot": [
     0.0,
     1.352,
@@ -20264,7 +20600,7 @@
    "group": "part",
    "label": "Stabiliser legs",
    "file": "parts/upg_stabiliserLegs.glb",
-   "triangles": 96,
+   "triangles": 568,
    "pivot": [
     0.0,
     0.59,
@@ -20283,7 +20619,7 @@
     ],
     "max": [
      1.14,
-     0.7,
+     0.7209,
      -2.075
     ]
    },
@@ -21192,5 +21528,9 @@
    ]
   }
  ],
- "upgradeAllowanceKg": 1012
+ "upgradeAllowanceKg": 1012,
+ "rebuild": {
+  "newMeshes": 198,
+  "oldMeshes": 9
+ }
 }

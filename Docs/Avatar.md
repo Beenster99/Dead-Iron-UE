@@ -84,8 +84,8 @@ targets (elbow down, wrist within limits), the wheel through lock to lock, every
 each cab's floor, his seat on each cushion and clear of its back (rays down and back from his pelvis
 into her model), his thighs and shins clear of her wheel's rim, his hat under her roof (the wayfarer's
 and scout's roofs are raised for him: `Tools/vehicles/raise_cab.py`, Docs/VEHICLES.md; the rebuilt Scout's,
-"scout@rebuild", is back at Dead Iron's height with a lower seat: Docs/ScoutRebuild.md). A kind in another
-look is checked on that look's model (Data/VehiclesRebuild/<kind>), with its own seat in seats.json.
+now the only Scout, is back at Dead Iron's height with a lower seat: Docs/ScoutRebuild.md). Every kind is
+checked on its model in Data/Vehicles/<kind> (the Blender rebuild), with its seat in seats.json.
 
 ## In the game (`Avatar/DIAvatarComponent`)
 

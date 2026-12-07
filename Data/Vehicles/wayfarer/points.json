@@ -1,6 +1,6 @@
 {
  "kind": "wayfarer",
- "source": "Tools/vehicle_upgrades/upgrades.py",
+ "source": "Tools/vehicles/rebuild/wayfarer_roof.py, from Data/Vehicles/wayfarer/points.json (Tools/vehicle_upgrades/upgrades.py)",
  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
  "allowanceKg": 584,
  "points": [
@@ -26,7 +26,7 @@
    "label": "roof",
    "at": [
     0.0,
-    1.9833,
+    1.873,
     -1.135
    ],
    "size": [
@@ -42,7 +42,7 @@
    "label": "cab console",
    "at": [
     0.0,
-    1.76,
+    1.7095,
     0.16
    ],
    "size": [

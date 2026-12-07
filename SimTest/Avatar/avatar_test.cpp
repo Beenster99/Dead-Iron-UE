@@ -72,14 +72,13 @@ struct FTri
 {
 	DeadIronSim::V3 A, B, C;
 };
-// A look's seat ("scout@rebuild") is that look's model: Data/VehiclesRebuild/<kind>/vehicle.json, each part
-// from there where it was rebuilt, else the kind's own (as the game's look falls back part by part).
+// A kind's model: Data/Vehicles/<kind>/vehicle.json (a "<kind>@<look>" seat key reads its kind's model).
 bool LoadKind(const std::string& Key, std::vector<FTri>& Out)
 {
 	using DeadIronSim::Json;
 	const size_t At = Key.find('@');
 	const std::string Kind = Key.substr(0, At);
-	const std::string Dir = At == std::string::npos ? "Data/Vehicles/" + Kind + "/" : "Data/VehiclesRebuild/" + Kind + "/";
+	const std::string Dir = "Data/Vehicles/" + Kind + "/";
 	Json V;
 	if (!Json::ParseFile(Dir + "vehicle.json", V)) return false;
 	const Json* Parts = V.Get("parts");

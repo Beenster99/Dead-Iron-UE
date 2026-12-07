@@ -6,7 +6,7 @@ what the person judges (Docs/VehicleRebuild.md).
     python3 Tools/vehicles/rebuild/blender/render_truck.py <kind> --out DIR [--old] [--views side,front,...]
             [--samples 32] [--size 1600x1000] [--engine cycles|eevee] [--hide upg_]
 
---old draws Data/Vehicles/<kind> (today's truck); otherwise Data/VehiclesRebuild/<kind> (parts not rebuilt there
+--old draws Data/Vehicles/<kind> (today's truck); otherwise Data/Vehicles/<kind> (parts not rebuilt there
 are the old ones, as finish_vehicle.py copies them). Upgrades (upg_*) are hidden unless --upgrades.
 """
 import argparse
@@ -38,7 +38,7 @@ def D(p):
 
 
 def load(kind, old):
-    base = os.path.join(ROOT, "Data", "Vehicles" if old else "VehiclesRebuild", kind)
+    base = os.path.join(ROOT, "Data", "Vehicles", kind)
     v = json.load(open(os.path.join(base, "vehicle.json")))
     return base, v
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test of the rebuild checks (CI): a copy of the old Scout passes; the same copy with a part moved,
+"""Self-test of the rebuild checks (CI): a copy of the Scout (the Blender rebuild) passes; the same copy with a part moved,
 a surface tag changed, a panel reshaped or a part gone fails; a mirror made rectangular passes (the
 person's fleet-wide change); and the floating check finds a box 3 cm off another and not one touching.
 
@@ -108,7 +108,18 @@ d = fresh()
 scale_mesh(os.path.join(d, "parts", "doorL.glb"), (1.0, 1.06, 1.0))
 run("a door's mesh 6% taller (vehicle.json not told) fails", False, "box")
 
+def disallow(d, pid):
+    """The Scout is the rebuild now, with its own allowed changes: take a part's out, as if it never had them."""
+    for f in ("changes.json", "refined.json"):
+        fp = os.path.join(d, f)
+        if os.path.exists(fp):
+            c = json.load(open(fp))
+            c["allow"] = [a for a in c.get("allow", []) if a.get("part") != pid]
+            json.dump(c, open(fp, "w"))
+
+
 d = fresh()
+disallow(d, "doorL")
 scale_mesh(os.path.join(d, "parts", "doorL.glb"), (1.0, 1.06, 1.0))
 def grow(v):
     b = part(v, "doorL")["bounds"]

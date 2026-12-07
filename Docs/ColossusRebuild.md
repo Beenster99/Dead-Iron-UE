@@ -11,7 +11,7 @@ Docs/VehicleRebuild.md for the recipe and the checks, and project files `vehicle
     python3 Tools/vehicles/rebuild/check_rebuild.py --kind colossus
 
 `blender/colossus.py` uses the shared helpers in `blender/kit_vehicle.py` and the shapes in
-`blender/kit_shapes.py`. `colossus_finish.py` writes `Data/VehiclesRebuild/colossus/changes.json`: every
+`blender/kit_shapes.py`. `colossus_finish.py` writes `Data/Vehicles/colossus/changes.json`: every
 difference from the old truck with its reason (`--check` fails if the file is out of date).
 
 ## What is rebuilt

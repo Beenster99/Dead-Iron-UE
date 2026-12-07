@@ -78,6 +78,10 @@ OVER_SLACK, OVER_SHARE = 0.01, 0.3
 # judged by looking, 1 Dec 2026: the spring's eye that the shackle's pin goes through, the fan on the water
 # pump's pulley (it turns), the crankshaft's rear oil seal behind the clutch.
 OVER_KEPT = {('shackle', 'spring', 32), ('waterPump', 'fan', 32), ('clutch', 'rearSeal', 320)}
+# The Blender rebuild (7 Dec 2026) turned those pieces again with more sides (kit_refine: the spring's eye 92
+# triangles, the fan's hub 128), and its wheels (kit_running build_wheel) carry their own 8 mm centre disc, flat
+# against the brake drum's face where the wheel bolts on: the wheel's, and it comes off with it.
+OVER_KEPT |= {('shackle', 'spring', 92), ('waterPump', 'fan', 128), ('drum', 'wheel', 764), ('drum', 'wheel', 380)}
 COPY_SLACK = 0.004  # m: a listed copy's island is found by its triangle count and its box to this
 
 

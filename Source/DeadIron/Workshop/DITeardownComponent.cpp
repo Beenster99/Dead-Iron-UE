@@ -1381,7 +1381,7 @@ const TArray<FSeat>* SeatsOf(FName Kind, const DeadIronWorkshop::Place& P, const
 		Ax = E.X <= E.Y && E.X <= E.Z ? 0 : (E.Y <= E.Z ? 1 : 2);
 	}
 	const FTransform& T = C->GetComponentTransform();
-	const bool bRebuilt = C->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/VehiclesRebuild/"));
+	const bool bRebuilt = DIPartShapes::IsRebuilt(C->GetStaticMesh());
 	for (const DeadIronSim::V3& B : P.Bolts)
 	{
 		FSeat S;

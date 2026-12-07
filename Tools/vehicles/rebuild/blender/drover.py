@@ -11,7 +11,7 @@ Its roof was never raised (no cabRaised), so the seats stay where they were.
     python3 Tools/vehicles/rebuild/finish_vehicle.py drover
     python3 Tools/vehicles/rebuild/check_rebuild.py --kind drover
 
-Writes Data/VehiclesRebuild/drover/parts/<partId>.glb (origin at the part's pivot, glTF frame: x left, y up,
+Writes Data/Vehicles/drover/parts/<partId>.glb (origin at the part's pivot, glTF frame: x left, y up,
 z forward, one material per surface tag named as the tag).
 """
 import json

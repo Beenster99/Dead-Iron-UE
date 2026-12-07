@@ -552,7 +552,7 @@ void TorqueTests()
 	{
 		// (The person, 3 Dec 2026: "A bonnet should be removable without the need to remove anything else".)
 		int Bonnets = 0;
-		for (const char* Root : {"Data/Vehicles/", "Data/VehiclesRebuild/"})
+		for (const char* Root : {"Data/Vehicles/"})
 			for (const char* Kind : {"carrier", "colossus", "drover", "ranger", "scout", "surveyor", "wayfarer", "thane", "sixty"})
 			{
 				Register K;
@@ -573,7 +573,7 @@ void TorqueTests()
 					SIMTEST_CHECK(Back == ERefusal::None && Td.BoltsOut(P.Id) == 0, (Of + ": it goes back on, its hinge bolts in (" + RefusalText(Back) + ")").c_str());
 				}
 			}
-		SIMTEST_CHECK(Bonnets >= 20, ("hinged bonnets and lids found: " + std::to_string(Bonnets)).c_str());
+		SIMTEST_CHECK(Bonnets >= 10, ("hinged bonnets and lids found: " + std::to_string(Bonnets)).c_str());
 	}
 
 	SIMTEST_SECTION("A spark plug's lead comes off before the plug turns (Tools/plug_test.ps1's order)");

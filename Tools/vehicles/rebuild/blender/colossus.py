@@ -10,7 +10,7 @@ thing is round (lamp bowls, hinge knuckles, tube, bolt heads).
     python3 Tools/vehicles/rebuild/blender/colossus.py [--render DIR]   (pip bpy 5.3; or blender -b --python)
     python3 Tools/vehicles/rebuild/colossus_finish.py                   (changes.json, then vehicle.json)
 
-Writes Data/VehiclesRebuild/colossus/parts/<partId>.glb for the rebuilt parts; finish_vehicle.py copies the
+Writes Data/Vehicles/colossus/parts/<partId>.glb for the rebuilt parts; finish_vehicle.py copies the
 old mesh across for the rest (chassis, running gear, engine bay, wheels, upgrades: the next round).
 """
 import json

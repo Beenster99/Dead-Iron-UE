@@ -6,7 +6,7 @@ Use from a truck's script (Tools/vehicles/rebuild/blender/<kind>.py), Blender 4.
     import blender_kit as kit
     kit.reference("scout")                         # old parts, in place, in a hidden "Old" collection
     obj = ...build the new roof from flat plate, folded sheet, welds and rivets...
-    kit.export_part("scout", "roof", [obj])        # -> Data/VehiclesRebuild/scout/parts/roof.glb
+    kit.export_part("scout", "roof", [obj])        # -> Data/Vehicles/scout/parts/roof.glb
     ...then: python3 Tools/vehicles/rebuild/finish_vehicle.py scout && python3 Tools/vehicles/rebuild/check_rebuild.py --kind scout
 
 Frames. The game's data is glTF: metres, x the truck's left, y up, z forward. Blender's exporter (y up)
@@ -21,7 +21,7 @@ import bpy
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 OLD = os.path.join(ROOT, "Data", "Vehicles")
-NEW = os.path.join(ROOT, "Data", "VehiclesRebuild")
+NEW = os.path.join(ROOT, "Data", "Vehicles")
 
 
 def gl_to_blender(p):

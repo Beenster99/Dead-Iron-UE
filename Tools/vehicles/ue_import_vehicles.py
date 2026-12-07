@@ -1,18 +1,14 @@
-"""Dead Iron's vehicles in Unreal: imports every part mesh in Data/Vehicles (made by
-Tools/vehicles/export_vehicles.py) as a static mesh. Run in the editor on the PC:
+"""Dead Iron's vehicles in Unreal: imports every part mesh in Data/Vehicles (the Blender rebuilds,
+Tools/vehicles/rebuild, Docs/VehicleRebuild.md) as a static mesh. Run in the editor on the PC:
 
     UnrealEditor-Cmd <full path>/DeadIron.uproject -ExecutePythonScript="<full path>/Tools/vehicles/ue_import_vehicles.py"
     ... -ExecutePythonScript="<full path>/Tools/vehicles/ue_import_vehicles.py all"
     ... -ExecutePythonScript="<full path>/Tools/vehicles/ue_import_vehicles.py ranger scout"
-    ... -ExecutePythonScript="<full path>/Tools/vehicles/ue_import_vehicles.py rebuild scout"
 
 Give both paths in full: the editor resolves relative ones against its own folder, not the project's.
 With no words, only parts not yet in the project; 'all' re-imports everything; kinds re-import those.
-'rebuild' imports the vehicle rebuild's parts instead (Data/VehiclesRebuild/<kind>, Docs/VehicleRebuild.md)
-to /Game/VehiclesRebuild/<Kind>/SM_<Kind>_<part>, always afresh, only the parts rebuilt (a part whose mesh is
-still byte for byte the old one is left out: the game draws today's for it), with the same materials. It
-passes when it logs "[DeadIron] vehicles: rebuild <kind>: imported to /Game/VehiclesRebuild/<Kind>" (after
-"<kind>: N parts imported"); a failure logs a warning "rebuild <kind>: ..." instead.
+(The old export's look and its 'rebuild' mode are gone: the rebuilds are the only trucks. A project that
+still has /Game/VehiclesRebuild from before can delete that folder; run this once with 'all'.)
 The look-at <kind>_assembled.glb is not imported: Interchange splits it into a mesh per node, and the
 game doesn't use it (open it in any glTF viewer instead).
 
@@ -264,19 +260,6 @@ def collision(mesh, part):
         warn("%s: no collision (%s)" % (mesh.get_name(), e))
 
 
-REBUILD = False
-
-
-def same_as_old(kind, f):
-    """A rebuild part whose mesh is still the old truck's (finish_vehicle.py copies those across)."""
-    a, b = os.path.join(DATA, kind, f), os.path.join(ROOT, "Data", "Vehicles", kind, f)
-    if not os.path.exists(a):
-        # (Named in the rebuild's vehicle.json but not in its parts folder: today's mesh stands in.)
-        warn("rebuild %s: %s missing from Data/VehiclesRebuild/%s, today's mesh kept" % (kind, f, kind))
-        return True
-    return os.path.exists(b) and open(a, "rb").read() == open(b, "rb").read()
-
-
 def import_kind(kind, force):
     folder = os.path.join(DATA, kind)
     manifest = json.load(open(os.path.join(folder, "vehicle.json")))
@@ -296,8 +279,6 @@ def import_kind(kind, force):
                for p in manifest["parts"] for r in p.get("moving", [])]
     for part in manifest["parts"] + levers + riders:
         path = mesh_path(kind, part["id"])
-        if REBUILD and same_as_old(kind, part["file"]):
-            continue
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
         # (the Ranger's bed is steel now), is imported again: Docs/Condition.md. So is one reshaped since,
         # its box no longer the part's: same_box.)
@@ -346,18 +327,6 @@ def check_frame():
 
 
 def main(args):
-    global DATA, DEST, REBUILD
-    if "rebuild" in args:
-        # (The materials stay /Game/Vehicles/Materials: the rebuild uses the same surface tags.)
-        REBUILD, DATA, DEST = True, os.path.join(ROOT, "Data", "VehiclesRebuild"), "/Game/VehiclesRebuild"
-        have = sorted(k for k in os.listdir(DATA) if os.path.exists(os.path.join(DATA, k, "vehicle.json")))
-        for k in [a for a in args if a in have] or have:
-            try:
-                import_kind(k, True)
-                log("rebuild %s: imported to %s/%s" % (k, DEST, title(k)))
-            except Exception as e:
-                warn("rebuild %s: %s" % (k, e))
-        return
     force = "all" in args
     index = json.load(open(os.path.join(DATA, "index.json")))
     kinds = [a for a in args if a in index["kinds"]] or sorted(index["kinds"])

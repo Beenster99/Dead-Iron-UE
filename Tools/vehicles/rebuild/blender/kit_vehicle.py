@@ -6,7 +6,7 @@ exporting each part's .glb.
     import kit_vehicle as kv
     T = kv.Truck("ranger")             # reads Data/Vehicles/ranger/vehicle.json
     P = T.part("roof")                 # a kit_shapes.Part at the old pivot, with the old part's tags
-    T.write({"roof": P.build()})       # finish + export to Data/VehiclesRebuild/ranger/parts/
+    T.write({"roof": P.build()})       # finish + export to Data/Vehicles/ranger/parts/
 
 Materials: finish_vehicle.py gives every rebuilt slot the old truck's material for its tag (#438), so a truck
 script needn't set colours; the slots only need naming by tag (done here). Blender's export is not byte-stable:
@@ -35,7 +35,7 @@ class Truck:
     def __init__(self, kind):
         self.kind = kind
         self.old_dir = os.path.join(ROOT, "Data", "Vehicles", kind)
-        self.out = os.path.join(ROOT, "Data", "VehiclesRebuild", kind)
+        self.out = os.path.join(ROOT, "Data", "Vehicles", kind)
         self.v = json.load(open(os.path.join(self.old_dir, "vehicle.json")))
         self.parts = {p["id"]: p for p in self.v["parts"]}
         ch = os.path.join(self.out, "changes.json")

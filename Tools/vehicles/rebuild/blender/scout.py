@@ -10,7 +10,7 @@ seat is lowered and the player made smaller to fit under it (Docs/Avatar.md).
     blender -b --python Tools/vehicles/rebuild/blender/scout.py -- [--render DIR]
     python3 Tools/vehicles/rebuild/scout_roof.py     (then: the roof's upgrades, points, changes, vehicle.json)
 
-Writes Data/VehiclesRebuild/scout/parts/<partId>.glb (origin at the part's pivot, glTF frame: x left, y up,
+Writes Data/Vehicles/scout/parts/<partId>.glb (origin at the part's pivot, glTF frame: x left, y up,
 z forward, one material per surface tag named as the tag). --render DIR also saves the whole truck as a
 .blend there for pictures.
 """
@@ -34,7 +34,7 @@ from kit_shapes import Part  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".."))
 OLD = os.path.join(ROOT, "Data", "Vehicles", "scout", "vehicle.json")
-OUT = os.path.join(ROOT, "Data", "VehiclesRebuild", "scout")
+OUT = os.path.join(ROOT, "Data", "Vehicles", "scout")
 
 RAISE_CUT, RAISE_UP = 1.55, 0.18   # what raise_cab.py did to her (undone here)
 
