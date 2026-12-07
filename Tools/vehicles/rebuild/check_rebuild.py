@@ -362,12 +362,21 @@ def rebuilt_kinds():
     return [k for k in sorted(os.listdir(NEW)) if os.path.exists(os.path.join(NEW, k, "vehicle.json"))]
 
 
+def _check_one(kf):
+    k, fl = kf
+    t = time.time()
+    b = check_kind(k, fl)
+    print("%s: %s (%.0f s)" % (k, "same as the old truck" if not b else "%d differences" % len(b), time.time() - t), flush=True)
+    return b
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--kind", action="append")
     ap.add_argument("--lock", nargs="*", help="write locks from Data/Vehicles (no names: all nine)")
     ap.add_argument("--floating", nargs="*", help="list what hangs in the air on the old trucks")
     ap.add_argument("--no-floating", action="store_true")
+    ap.add_argument("--jobs", type=int, default=1, help="trucks checked at once (the floating check is slow)")
     a = ap.parse_args()
     if a.lock is not None:
         for k in a.lock or KINDS:
@@ -390,11 +399,15 @@ def main():
     for k in kinds:
         if k not in KINDS:
             bad.append("%s: not one of the nine trucks" % k)
-            continue
-        t = time.time()
-        b = check_kind(k, not a.no_floating)
-        print("%s: %s (%.0f s)" % (k, "same as the old truck" if not b else "%d differences" % len(b), time.time() - t))
-        bad += b
+    known = [(k, not a.no_floating) for k in kinds if k in KINDS]
+    if a.jobs > 1 and len(known) > 1:
+        import multiprocessing
+        with multiprocessing.Pool(min(a.jobs, len(known))) as pool:
+            for b in pool.imap_unordered(_check_one, known):
+                bad += b
+    else:
+        for kf in known:
+            bad += _check_one(kf)
     if not kinds:
         print("no rebuilt trucks yet (Data/VehiclesRebuild/<kind>/vehicle.json); locks checked")
     for b in bad:
