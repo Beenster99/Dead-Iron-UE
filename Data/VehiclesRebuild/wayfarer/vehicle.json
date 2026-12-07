@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.21,
  "mass": 1950,
- "triangles": 575628,
+ "triangles": 602556,
  "zFighting": {
   "found": 18,
   "foundArea": 0.09465,
@@ -11766,7 +11766,7 @@
    "group": "part",
    "label": "Reserve can rack",
    "file": "parts/upg_jerryRack.glb",
-   "triangles": 440,
+   "triangles": 3840,
    "pivot": [
     0.0,
     0.61,
@@ -11779,14 +11779,14 @@
    ],
    "bounds": {
     "min": [
-     -0.37,
-     0.365,
-     -2.945
+     -0.372,
+     0.47,
+     -2.9627
     ],
     "max": [
-     0.37,
-     0.832,
-     -2.715
+     0.372,
+     0.92,
+     -2.68
     ]
    },
    "surfaces": [
@@ -11837,6 +11837,18 @@
      ],
      "metallic": 0,
      "roughness": 0.9
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "metallic": 0.6,
+     "roughness": 0.6,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ]
     }
    ],
    "fixing": "bolts",
@@ -14540,7 +14552,7 @@
    "group": "part",
    "label": "Sump guard",
    "file": "parts/upg_sumpGuard.glb",
-   "triangles": 484,
+   "triangles": 3240,
    "pivot": [
     0.0,
     0.34,
@@ -14553,14 +14565,14 @@
    ],
    "bounds": {
     "min": [
-     -0.4,
-     0.328,
+     -0.405,
+     0.3163,
      1.5634
     ],
     "max": [
-     0.4,
-     0.46,
-     1.8634
+     0.405,
+     0.44,
+     1.8622
     ]
    },
    "surfaces": [
@@ -14637,7 +14649,7 @@
    "group": "part",
    "label": "Rock sliders",
    "file": "parts/upg_rockSliders.glb",
-   "triangles": 616,
+   "triangles": 4800,
    "pivot": [
     0.0,
     0.53,
@@ -14651,12 +14663,12 @@
    "bounds": {
     "min": [
      -1.005,
-     0.486,
+     0.476,
      -0.7092
     ],
     "max": [
      1.005,
-     0.55,
+     0.562,
      0.7092
     ]
    },
@@ -15859,7 +15871,7 @@
    "group": "part",
    "label": "Air horns",
    "file": "parts/upg_airHorns.glb",
-   "triangles": 256,
+   "triangles": 7496,
    "pivot": [
     0.0,
     2.0633,
@@ -15872,14 +15884,14 @@
    ],
    "bounds": {
     "min": [
-     -0.71,
-     1.873,
-     -0.345
+     -0.7099,
+     1.82,
+     -0.35
     ],
     "max": [
-     -0.51,
-     1.9806,
-     0.135
+     -0.5101,
+     1.9409,
+     0.132
     ]
    },
    "surfaces": [
@@ -15918,6 +15930,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -16539,7 +16563,7 @@
    "group": "part",
    "label": "Wireless set",
    "file": "parts/upg_wirelessSet.glb",
-   "triangles": 588,
+   "triangles": 7112,
    "pivot": [
     0.55,
     1.9833,
@@ -16553,12 +16577,12 @@
    "bounds": {
     "min": [
      0.45,
-     1.873,
-     -1.425
+     1.82,
+     -1.443
     ],
     "max": [
-     0.65,
-     2.4446,
+     0.652,
+     2.4469,
      -1.0654
     ]
    },
@@ -16610,6 +16634,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0238,
+      0.0257,
+      0.0268
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17285,7 +17321,7 @@
    "group": "part",
    "label": "Tow pack",
    "file": "parts/upg_towPack.glb",
-   "triangles": 308,
+   "triangles": 3132,
    "pivot": [
     0.0,
     0.61,
@@ -17298,14 +17334,14 @@
    ],
    "bounds": {
     "min": [
-     -0.3,
+     -0.11,
      0.265,
-     -2.975
+     -2.79
     ],
     "max": [
-     0.3,
-     0.342,
-     -2.725
+     0.11,
+     0.58,
+     -2.68
     ]
    },
    "surfaces": [

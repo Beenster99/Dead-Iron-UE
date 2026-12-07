@@ -91,6 +91,9 @@ BLENDER_UPGRADES = {
     "upg_spotLamps": "on bracket plates bolted to the bumper's top", "upg_floodLamps": "on bracket plates bolted to the bumper's top",
     "upg_workLamps": "on stalks bolted to the rear cross-beam", "upg_rearWinch": "on a plate bolted to the chassis's rear crossmember",
     "upg_oilCooler": "on legs bolted to the bumper's top", "upg_bullbar": "on plates bolted to the bumper's face",
+    "upg_wirelessSet": "on rubber feet on the roof, the aerial on its top", "upg_airHorns": "on a foot plate bolted to the roof",
+    "upg_jerryRack": "bolted to the rear cross-beam", "upg_towPack": "bolted to the rear cross-beam",
+    "upg_sumpGuard": "hung on straps bolted under the chassis rails", "upg_rockSliders": "on outriggers bolted to the chassis rails",
 }
 
 LATER = ("Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). "
@@ -101,9 +104,8 @@ FLOATING = [
      "fixed to the block below), and its front pad. " + LATER},
     {"parts": ["fixed"], "why": "The front of the old chassis (the dumb irons and a towing jaw). " + LATER},
     {"parts": ["fixtures", "fixed"], "why": "Dash switches, the accelerator pedal and the rear grab handles carried over from Dead Iron's fixtures. " + LATER},
-    {"parts": ["upg_wirelessSet", "upg_airHorns", "upg_sumpGuard", "upg_brakeServo", "upg_jerryRack", "upg_breathers",
-               "upg_rockSliders", "upg_towPack", "upg_turboKit", "upg_coldStart", "upg_waterTrap", "upg_winchBar"],
-     "why": "Upgrades with no bracket to the truck (the roof ones brought down with the roof as they were). " + LATER},
+    {"parts": ["upg_brakeServo", "upg_breathers", "upg_turboKit", "upg_coldStart", "upg_waterTrap", "upg_winchBar"],
+     "why": "Upgrades with no bracket to the truck. " + LATER},
 ]
 
 

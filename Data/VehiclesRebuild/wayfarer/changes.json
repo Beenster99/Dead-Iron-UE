@@ -234,6 +234,14 @@
    "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on legs bolted to the bumper's top."
   },
   {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, bolted to the rear cross-beam."
+  },
+  {
    "part": "upg_stackExhaust",
    "fields": [
     "bounds",
@@ -280,6 +288,22 @@
     "outline"
    ],
    "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on plates bolted to the bumper's face."
+  },
+  {
+   "part": "upg_sumpGuard",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, hung on straps bolted under the chassis rails."
+  },
+  {
+   "part": "upg_rockSliders",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on outriggers bolted to the chassis rails."
   },
   {
    "part": "upg_rearWinch",
@@ -335,7 +359,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (19.2 cm)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on a foot plate bolted to the roof."
   },
   {
    "part": "upg_tyrePressureKit",
@@ -383,7 +407,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). It stands on the roof hoops, so it comes down with them (11.2 cm)."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, on rubber feet on the roof, the aerial on its top."
   },
   {
    "part": "upg_roofRack",
@@ -392,6 +416,14 @@
     "outline"
    ],
    "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, clamped to the two middle roof hoops."
+  },
+  {
+   "part": "upg_towPack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, bolted to the rear cross-beam."
   },
   {
    "part": "engine",
@@ -1170,14 +1202,6 @@
    "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
   },
   {
-   "part": "upg_jerryRack",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
    "part": "upg_secondBattery",
    "fields": [
     "bounds",
@@ -1314,22 +1338,6 @@
    "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
   },
   {
-   "part": "upg_sumpGuard",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
-   "part": "upg_rockSliders",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
    "part": "upg_plankMounts",
    "fields": [
     "bounds",
@@ -1363,14 +1371,6 @@
   },
   {
    "part": "upg_partsStore",
-   "fields": [
-    "bounds",
-    "outline"
-   ],
-   "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
-  },
-  {
-   "part": "upg_towPack",
    "fields": [
     "bounds",
     "outline"
@@ -1464,20 +1464,14 @@
   },
   {
    "parts": [
-    "upg_wirelessSet",
-    "upg_airHorns",
-    "upg_sumpGuard",
     "upg_brakeServo",
-    "upg_jerryRack",
     "upg_breathers",
-    "upg_rockSliders",
-    "upg_towPack",
     "upg_turboKit",
     "upg_coldStart",
     "upg_waterTrap",
     "upg_winchBar"
    ],
-   "why": "Upgrades with no bracket to the truck (the roof ones brought down with the roof as they were). Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
+   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Wayfarer; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in the running gear, engine bay and upgrades round: Docs/WayfarerRebuild.md."
   }
  ]
 }

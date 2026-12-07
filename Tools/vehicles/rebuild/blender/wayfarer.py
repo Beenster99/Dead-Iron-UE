@@ -1141,6 +1141,43 @@ def build_upgrades():
     lo, hi = old_box("upg_bullbar")
     ku.bullbar(P, lo, hi, BUMPER_FACE, [tuple(b) for b in T.bolts("upg_bullbar")])
     out.append(P)
+    # Wireless set: its case on rubber feet on the roof beside the rack, the aerial on its top.
+    P = T.part("upg_wirelessSet")
+    lo, hi = old_box("upg_wirelessSet", True)
+    top = ROOF_TOP + 0.17
+    ku.wireless_set(P, (lo[0], ROOF_TOP, lo[2]), (hi[0], top, hi[2]), ROOF_TOP)
+    ku.aerial(P, ((lo[0] + hi[0]) / 2, top - 0.012, hi[2] - 0.07), hi[1], plate="paint_frame")
+    out.append(P)
+    # Air horns: on a foot plate bolted to the roof between the two front hoops, bells forward.
+    P = T.part("upg_airHorns")
+    lo, hi = old_box("upg_airHorns", True)
+    P.box((lo[0] + 0.01, ROOF_TOP, lo[2] + 0.05), (hi[0] - 0.01, ROOF_TOP + 0.003, hi[2] - 0.05), "paint_frame", 0.001)   # a doubler on the roof skin
+    ku.air_horns(P, (lo[0], ROOF_TOP + 0.003, lo[2]), hi, ROOF_TOP + 0.003, d=1)
+    out.append(P)
+    # Jerry can rack and tow pack: bolted to the rear cross-beam's back face.
+    P = T.part("upg_jerryRack")
+    lo, hi = old_box("upg_jerryRack")
+    ku.jerry_rack(P, (lo[0], REAR_TOP - 0.13, lo[2]), (hi[0], hi[1] + 0.1, REAR_FACE), REAR_FACE, axis="z")
+    P.box((lo[0] + 0.02, REAR_TOP - 0.126, lo[2] + 0.02), (hi[0] - 0.02, REAR_TOP - 0.122, REAR_FACE - 0.02), "rubber", 0.0)   # the tray's mat
+    out.append(P)
+    P = T.part("upg_towPack")
+    lo, hi = old_box("upg_towPack")
+    ku.tow_hitch(P, lo, (hi[0], REAR_TOP - 0.02, REAR_FACE), REAR_FACE, d=-1)
+    P.box((0.05, lo[1] + 0.02, REAR_FACE - 0.045), (0.10, lo[1] + 0.07, REAR_FACE - 0.011), "black_metal", 0.002)   # the trailer lamp socket
+    P.cyl((0.075, lo[1] + 0.045, REAR_FACE - 0.045), (0, 0, -1), 0.017, 0.006, "rubber", n=20, centred=False)             # its cap
+    out.append(P)
+    # Sump guard: hung on straps bolted under the chassis rails.
+    P = T.part("upg_sumpGuard")
+    lo, hi = old_box("upg_sumpGuard")
+    ku.sump_guard(P, lo, hi, 0.44, d=1, hang_x=0.38)
+    out.append(P)
+    # Rock sliders: a rail each side on outriggers bolted to the chassis rails' sides.
+    P = T.part("upg_rockSliders")
+    lo, hi = old_box("upg_rockSliders")
+    for sgn in (1, -1):
+        xs = sorted((sgn * 0.42, sgn * hi[0]))
+        ku.rock_slider(P, (xs[0], lo[1], lo[2]), (xs[1], hi[1], hi[2]), sgn * 0.42)
+    out.append(P)
     return out
 
 

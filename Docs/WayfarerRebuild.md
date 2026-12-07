@@ -47,7 +47,9 @@ the roof rack clamped to the two middle hoops (raised frame, tie-down posts), th
 front hoop, the front winches (wound drum, roller fairlead, hook) on a plate bolted to the bumper, the long
 cable and the rope as a hank on a peg plate on the bumper's face, spot and flood lamps on bracket plates on the
 bumper's top, the oil cooler on legs on the bumper, the bullbar on plates bolted to the bumper's face, the rear
-winch on the chassis's rear crossmember, and the work lamps on stalks bolted to the rear cross-beam.
+winch on the chassis's rear crossmember, and the work lamps on stalks bolted to the rear cross-beam. The wireless set
+(with its aerial) and the air horns stand on the roof, the jerry can rack and tow pack bolt to the rear cross-beam,
+the sump guard hangs under the chassis rails and the rock sliders stand on outriggers from them.
 
 ## Carried-over parts refined
 
@@ -58,6 +60,5 @@ mesh refined by `kit_refine.py`: round pieces turned truly round, plates chamfer
 
 Pieces that hung in the air on the old Wayfarer and are carried over unchanged are listed in `changes.json`
 `floating`: some running gear and engine pieces, the old front chassis, dash switches and the rear grab handles,
-and upgrades the kit has no model for yet (wireless set, air horns, jerry rack, tow pack, sump guard, rock
-sliders, winch bar, engine bay add-ons). They come off as the engine bay and running gear are rebuilt.
+the winch bar and the engine bay add-ons (turbo kit, brake servo, breathers, cold start, water trap). They come off as the engine bay and running gear are rebuilt.
 The upgrade tyres (road, all-terrain, mud, chains, twin rears) are still the old meshes.
