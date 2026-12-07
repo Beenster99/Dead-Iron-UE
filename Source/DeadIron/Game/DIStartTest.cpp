@@ -147,6 +147,21 @@ ADITruck* ADIStartTest::OrderTruck(APawn* Me)
 	return Best;
 }
 
+bool ADIStartTest::FloorUnder(const FVector& At) const
+{
+	// The floor under a stand's foot there: its middle and four corners 18 cm out all meet something within 70 cm
+	// below the point (a pit's edge or the pit itself is not that).
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStartTestFloor), false);
+	for (TActorIterator<ADITruck> It(GetWorld()); It; ++It) Q.AddIgnoredActor(*It);
+	for (const FVector2D O : {FVector2D(0, 0), FVector2D(18, 18), FVector2D(-18, 18), FVector2D(18, -18), FVector2D(-18, -18)})
+	{
+		FHitResult Hit;
+		const FVector From = At + FVector(O.X, O.Y, 10.0);
+		if (!GetWorld()->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 300), ECC_Visibility, Q) || Hit.ImpactPoint.Z < At.Z - 70.0) return false;
+	}
+	return true;
+}
+
 UDITeardownComponent* ADIStartTest::Teardown() const { return Her.IsValid() ? Her->FindComponentByClass<UDITeardownComponent>() : nullptr; }
 
 bool ADIStartTest::LookAtThing(APawn* Me, AActor* A, float Dist, FString* Why)
@@ -372,12 +387,29 @@ void ADIStartTest::Tick(float DeltaSeconds)
 						K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"))));
 			return;
 		}
+		if (bStandMode && TD)
+		{
+			// The stand's axle end: the first with the floor under it, and the jack under that side's sill.
+			bool bFound = false;
+			for (const TCHAR* S : {TEXT("left"), TEXT("right")})
+				for (const TCHAR* E : {TEXT("front"), TEXT("back")})
+					for (int32 i = 0; !bFound && i < TD->JackPlaceCount(); i++)
+					{
+						FVector P, A;
+						if (TD->JackPlaceName(i) == FString::Printf(TEXT("her %s axle's %s end"), E, S) && TD->JackPlaceAt(i, P, A) && FloorUnder(P))
+						{
+							Side = S, End = E;
+							bFound = true;
+						}
+					}
+			UE_LOG(LogDeadIron, Log, TEXT("stand: under her %s axle's %s end%s"), *End, *Side, bFound ? TEXT("") : TEXT(" (no end has the floor under it)"));
+		}
 		for (int32 i = 0; TD && i < TD->JackPlaceCount(); i++)
-			if (TD->JackPlaceName(i).Contains(TEXT("left sill, behind"))) JackPlace = i;
+			if (TD->JackPlaceName(i).Contains(Side + TEXT(" sill, behind"))) JackPlace = i;
 		FVector At, Along;
 		if (!TD || JackPlace < 0 || !TD->JackPlaceAt(JackPlace, At, Along))
 		{
-			Fail(TEXT("start:jack-set"), TEXT("no jacking point at her left sill"));
+			Fail(TEXT("start:jack-set"), TEXT("no jacking point at her ") + Side + TEXT(" sill"));
 			return;
 		}
 		UE_LOG(LogDeadIron, Log, TEXT("start: %d jacking places on her; %s at %s"), TD->JackPlaceCount(), *TD->JackPlaceName(JackPlace), *At.ToString());
@@ -394,9 +426,9 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		{
 			// (Once: every frame of the window would be another press.)
 			if (!Once(1)) return;
-			if (!HintSays(TEXT("left sill")))
+			if (!HintSays(Side + TEXT(" sill")))
 			{
-				Fail(TEXT("start:jack-set"), TEXT("looking at her left sill with the jack, nothing says so"));
+				Fail(TEXT("start:jack-set"), TEXT("looking at her ") + Side + TEXT(" sill with the jack, nothing says so"));
 				return;
 			}
 			// With the jack in hand the box says only what the jack does: no hint for where the player stands
@@ -556,15 +588,15 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		Pass(TEXT("stand:pickup"));
 		// Under her front axle's left end (her front left wheel off the floor on the sill's jack), from her left side.
 		for (int32 i = 0; i < TD->JackPlaceCount(); i++)
-			if (TD->JackPlaceName(i).Contains(TEXT("front axle's left end"))) StandPlace = i;
+			if (TD->JackPlaceName(i).Contains(End + TEXT(" axle's ") + Side + TEXT(" end"))) StandPlace = i;
 		FVector At, Along;
 		if (StandPlace < 0 || !TD->JackPlaceAt(StandPlace, At, Along))
 		{
-			Fail(TEXT("stand:set"), TEXT("no jacking point at her front axle's left end"));
+			Fail(TEXT("stand:set"), TEXT("no jacking point at her ") + End + TEXT(" axle's ") + Side + TEXT(" end"));
 			return;
 		}
 		// (Her right is her actor's +X: her left side, 1.5 m out from the point.)
-		const FVector Left = -FRotator(0.f, T->GetActorRotation().Yaw, 0.f).Vector();
+		const FVector Left = -FRotator(0.f, T->GetActorRotation().Yaw, 0.f).Vector() * (Side == TEXT("left") ? 1.f : -1.f);
 		StandAndLook(Me, At, At + Left * 150.f);
 		Go(EStep::StandSet);
 		return;
@@ -579,9 +611,9 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		{
 			// (Once: every frame of the window would be another press.)
 			if (!Once(1)) return;
-			if (!HintSays(TEXT("set the stand under its front axle's left end")))
+			if (!HintSays(TEXT("set the stand under its ") + End + TEXT(" axle's ") + Side + TEXT(" end")))
 			{
-				Fail(TEXT("stand:set"), TEXT("carrying the stand under her front axle's left end, nothing says it goes there"));
+				Fail(TEXT("stand:set"), TEXT("carrying the stand under her ") + End + TEXT(" axle's ") + Side + TEXT(" end, nothing says it goes there"));
 				return;
 			}
 			Tap(EDIKey::Work);
@@ -690,7 +722,7 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				return;
 			}
 			if (StepAge > 3.0)
-				Fail(TEXT("stand:holds"), FString::Printf(TEXT("looking at the jack under her left sill, the prompt is not the jack's (%s; the jack %s, %.0f cm from the eye)"), *Hints(),
+				Fail(TEXT("stand:holds"), FString::Printf(TEXT("looking at the jack under her %s sill, the prompt is not the jack's (%s; the jack %s, %.0f cm from the eye)"), *Side, *Hints(),
 					J ? TEXT("drawn") : TEXT("not drawn"), J && Me ? float(FVector::Dist(J->Bounds.Origin, Me->GetPawnViewLocation())) : -1.f));
 			return;
 		}
@@ -716,11 +748,11 @@ void ADIStartTest::Tick(float DeltaSeconds)
 		const DeadIronSim::TruckState* S = T->SimState();
 		const double Load = S && Wheel >= 0 && Wheel < int32(S->Wheels.size()) ? S->Wheels[size_t(Wheel)].Load : 1e9;
 		if (!TD->HasStand(StandPlace, &Head) || !TD->JackPlaceAt(StandPlace, At, Along))
-			Fail(TEXT("stand:holds"), TEXT("let down, there's no stand under her front axle's left end"));
+			Fail(TEXT("stand:holds"), TEXT("let down, there's no stand under her ") + End + TEXT(" axle's ") + Side + TEXT(" end"));
 		else if (FMath::Abs(At.Z - Head) > 3.0)
 			Fail(TEXT("stand:holds"), FString::Printf(TEXT("let down, her point is %.1f cm from the stand's head (she %s)"), float(At.Z - Head), At.Z > Head ? TEXT("didn't come down on it") : TEXT("went through it")));
 		else if (Load > 200.0)
-			Fail(TEXT("stand:holds"), FString::Printf(TEXT("let down onto the stand, her front left wheel carries %.0f N"), Load));
+			Fail(TEXT("stand:holds"), FString::Printf(TEXT("let down onto the stand, her %s %s wheel carries %.0f N"), *End, *Side, Load));
 		else
 		{
 			Pass(FString::Printf(TEXT("stand:holds (her point %.1f cm over its head, her wheel %.0f N)"), float(At.Z - Head), Load));

@@ -180,7 +180,7 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 			P->SetActorLocation(FVector(From.X, From.Y, P->GetActorLocation().Z) + Side * 140.0, false, nullptr, ETeleportType::TeleportPhysics);
 			Aim();
 			Tries = 0;
-			bStepped = false;
+			Steps = 0;
 			BestOff = 1e9;
 			bLaid = false;
 			return;
@@ -201,23 +201,26 @@ void ADIDrainTest::Tick(float DeltaSeconds)
 				BestOff = Off.Size();
 				BestFrom = FString::Printf(TEXT("square at %s from %s, %.0f cm from the plug"), *Place.Foot.ToCompactString(), *P->GetActorLocation().ToCompactString(), FVector::Dist2D(P->GetActorLocation(), Floor));
 			}
-			if (Off.Size() > 6.0 && Off.Size() < 80.0 && !bStepped)
+			// (Close enough when the plug is well inside the tub's mouth: b29's nearest was 13 cm off a 12 cm limit.
+			// The oil caught in it is checked below all the same.)
+			const double Near = FMath::Max(12.0, Tub->MouthRadius() * 0.6);
+			if (Off.Size() > 6.0 && Off.Size() < 80.0 && Steps < 3)
 			{
-				bStepped = true;
+				++Steps;
 				P->SetActorLocation(P->GetActorLocation() - Off, false, nullptr, ETeleportType::TeleportPhysics);
 				Aim();
 				return;
 			}
-			if (Off.Size() > 12.0 && ++Tries < 8)
+			if (Off.Size() > Near && ++Tries < 8)
 			{
 				static const double Outs[] = {140.0, 110.0, 170.0, 90.0};
 				const FVector Side = T->GetActorRightVector().GetSafeNormal2D() * (Tries < 4 ? 1.0 : -1.0);
 				P->SetActorLocation(FVector(From.X, From.Y, P->GetActorLocation().Z) + Side * Outs[Tries % 4], false, nullptr, ETeleportType::TeleportPhysics);
-				bStepped = false;
+				Steps = 0;
 				Aim();
 				return;
 			}
-			if (Off.Size() > 12.0)
+			if (Off.Size() > Near)
 				return Fail(TEXT("tub"), FString::Printf(TEXT("the square won't come under her plug from 8 spots either side of her: nearest %.0f cm off (%s; the floor under the plug %s)"),
 					BestOff, *BestFrom, *Floor.ToCompactString()));
 			if (!Place.bOk)

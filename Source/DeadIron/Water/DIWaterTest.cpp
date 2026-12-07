@@ -341,7 +341,19 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("water test: %d frames at the ford in heavy rain, %.1f fps average, 1%% low %.1f fps, worst frame %.1f ms, ripples %s"),
 				N, Avg, Low1, Worst, Ripples->IsOn() ? TEXT("on") : TEXT("off"));
 			if (N < 300) return Fail(TEXT("water:perf"), FString::Printf(TEXT("only %d frames measured"), N));
-			if (Low1 < 60.0) return Fail(TEXT("water:perf"), FString::Printf(TEXT("1%% low %.1f fps at the ford (want 60), average %.1f"), Low1, Avg));
+			if (Low1 < 60.0)
+			{
+				// (Where the slow frames fall: a hitch or two in a burst (loading, a shader) or slow all through.)
+				FString Slow;
+				int32 NSlow = 0;
+				double T = 0.0;
+				for (float F : FrameTimes)
+				{
+					T += F;
+					if (F > 1.0 / 60.0 && ++NSlow <= 12) Slow += FString::Printf(TEXT(" %.1fs:%.0fms"), T, F * 1000.0);
+				}
+				return Fail(TEXT("water:perf"), FString::Printf(TEXT("1%% low %.1f fps at the ford (want 60), average %.1f; %d frames over 16.7 ms, the first at%s"), Low1, Avg, NSlow, *Slow));
+			}
 			Pass(FString::Printf(TEXT("water:perf 1%% low %.1f fps, average %.1f, worst %.1f ms"), Low1, Avg, Worst));
 			Quit();
 		}

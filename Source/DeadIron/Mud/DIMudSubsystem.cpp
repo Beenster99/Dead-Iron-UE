@@ -167,6 +167,19 @@ bool UDIMudSubsystem::Plaster(const ADITruck* Truck, int32 Globs)
 				else if (Face < 8) { At = V3(Hi.x, Y, FMath::Lerp(Lo.z, Hi.z, R.FRand())); N = V3(1, 0, 0); }
 				else if (Face < 9) { At = V3(FMath::Lerp(Lo.x, Hi.x, R.FRand()), Y, Lo.z); N = V3(0, 0, -1); }
 				else { At = V3(FMath::Lerp(Lo.x, Hi.x, R.FRand()), Y, Hi.z); N = V3(0, 0, 1); }
+				// Thrown in from her bounds onto her real skin, the first solid cell along the way (build 29: struck at
+				// her bounds' face it went on the coat's outer layer, while her side panel, 0.68 m out of a wider box,
+				// draws and is washed from the inner one: the jet met her 453 frames and took none of it off).
+				const FMudShape& Sh = It.Value.Body->Shape;
+				for (double D = 0.0; D < 2.5; D += Sh.Cell * 0.5)
+				{
+					const V3 P = At - N * D;
+					if (Sh.IsSolid(P))
+					{
+						At = P + N * (Sh.Cell * 0.5);
+						break;
+					}
+				}
 				C.Strike(At, N, N * -4.0, 0.06, true, 0.8);
 			}
 			return true;
