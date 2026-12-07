@@ -4,7 +4,7 @@ title: Blasting, priming and painting
 section: The workshop
 order: 20
 keys: 8, 9, 0, 1, G, Left mouse, Right mouse, Mouse wheel, E, Comma, Period, B, N
-keywords: fine, millimetre, detail, surface, cone, close, focus, blur, grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
+keywords: ring, cursor, reticle, aim, fine, millimetre, detail, surface, cone, close, focus, blur, grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
 covers: Docs/Workshop.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Do it anywhere in the shed (or out of it): hold a part up in front of you and turn it in your hands, or work a big part where it stands.
@@ -13,10 +13,10 @@ Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, t
 
 1. Pick the part up (**Left mouse** on it with empty hands).
 2. Take out the **sandblaster (8)**, the **primer gun (9)** or the **spray gun (0)**. The part comes up in front of you at eye level, its broadest side to you.
-3. Hold **Left mouse** and sweep the stream over it. It works exactly where it lands, in soft-edged strokes.
+3. Move the mouse to put the ring over the part, then hold **Left mouse** and sweep the stream over it. It works exactly where it lands, in soft-edged strokes.
 4. Hold **Right mouse** and move the mouse to turn the part any way you like, to get at its back, edges and underneath. The **mouse wheel** brings it nearer or further.
 
-While you hold a part up the view closes in on it and the shed behind goes soft, as in a close-up. Look about to move the stream over the part: the part stays put. Turn right away and it comes round with you. Swap guns with 8, 9 and 0 while you hold it. **1** puts the gun away (you're carrying the part again; **1** again lets go), and **G** puts it down.
+While you hold a part up the view closes in on it and stays on it, and the shed behind goes soft, as in a close-up. The mouse (or the pad's right stick) moves a small ring over the part instead of turning your head, and the stream goes where the ring is. Push the ring past the edge of the screen and the view follows; turn right away and the part comes round with you. Swap guns with 8, 9 and 0 while you hold it. **1** puts the gun away (you're carrying the part again; **1** again lets go), and **G** puts it down.
 
 Everyone playing with you sees the part in your hands, turned the way you have it, and the stream on it.
 

@@ -64,10 +64,22 @@ struct FDIRust
     {
         return RustField(p) + 0.3 * (0.42 - RustProne(b0, b1, b2, b3, p.y, up));
     }
-    // As drawn: the fine edge broken up a little more (CONFIG.restore.field.ragged).
+    // Smooth value noise for the drawn detail. Dead Iron drew rust in pixels, so its detail was a raw hash
+    // per cell; drawn that way at Unreal's resolution every cell shows as a hard square (build 23: the rust
+    // on the doors and sills in big blocky pixels). Every bit of drawn-only detail goes through this.
+    // (Turned off the axes, so the noise's own lattice never lines up with a panel's edges.)
+    float Smooth(float3 p, float s, float o)
+    {
+        float x = 0.6651 * p.x + 0.4568 * p.y - 0.5907 * p.z;
+        float y = -0.3624 * p.x + 0.8893 * p.y + 0.2789 * p.z;
+        float z = 0.6527 * p.x + 0.0228 * p.y + 0.7573 * p.z;
+        return RustNoise(x * s + o, y * s + o * 0.7, z * s + o * 1.3);
+    }
+    // As drawn: the fine edge broken up a little more (CONFIG.restore.field.ragged), smoothly.
     float RustDrawn(float3 p, float b0, float b1, float b2, float b3, float up)
     {
-        return RustAt(p, b0, b1, b2, b3, up) + (RustHash(int(floor(p.x * 85.0)), int(floor(p.y * 85.0)), int(floor(p.z * 85.0))) - 0.5) * 0.03;
+        float rag = 0.65 * Smooth(p, 85.0, 0.0) + 0.35 * Smooth(p, 230.0, 3.7);
+        return RustAt(p, b0, b1, b2, b3, up) + (rag - 0.5) * 0.04;
     }
     // Surface rust's share at a point (0..1): the paint gone where the field is under the bloom cut,
     // its edge blistered by the fine grain.
@@ -84,9 +96,10 @@ struct FDIRust
     }
     float CrustShade(float3 p, float rf, float HoleCut)
     {
-        float sc = RustHash(int(floor(p.x * 70.0)), int(floor(p.y * 70.0)), int(floor(p.z * 70.0)));
-        float flake = RustHash(int(floor(p.x * 26.0)) + 7, int(floor(p.y * 26.0)) + 3, int(floor(p.z * 26.0)) + 1);
-        float s = lerp(0.42, 1.18, sc * sc) * (flake > 0.8 ? 0.6 : 1.0);
+        // (Value noise sits near its middle, so it is stretched back out to the old spread.)
+        float sc = saturate((0.5 * Smooth(p, 70.0, 1.1) + 0.3 * Smooth(p, 160.0, 5.3) + 0.2 * Smooth(p, 370.0, 2.9) - 0.5) * 2.0 + 0.5);
+        float flake = Smooth(p, 26.0, 7.3);
+        float s = lerp(0.42, 1.18, sc * sc) * lerp(1.0, 0.6, smoothstep(0.66, 0.74, flake));
         float nearHole = HoleCut > 0.0 ? smoothstep(HoleCut, HoleCut + 0.05, rf) : 1.0;
         return s * lerp(0.32, 1.0, nearHole);
     }
@@ -106,8 +119,8 @@ struct FDIRust
         float d = sqrt(dx * dx + dy * dy + dz * dz) / Dent.w;
         // (The paint cracks off where the metal bent most: round the middle, less to the edge.)
         // Flakes, not a disc: a coarse and a fine break-up, so only some of the paint comes away.
-        float spot = RustHash(int(floor(q.x * 0.45)), int(floor(q.y * 0.45)), int(floor(q.z * 0.45)));
-        float flake = RustHash(int(floor(q.x * 1.6)) + 11, int(floor(q.y * 1.6)) + 5, int(floor(q.z * 1.6)) + 2);
+        float spot = Smooth(q, 0.45, 0.0);
+        float flake = saturate((Smooth(q, 1.6, 11.0) - 0.5) * 1.8 + 0.5);
         float reach = 0.12 + 0.33 * Chip;
         float c = smoothstep(reach, reach - 0.06, d + (grain - 0.5) * 0.4 + (spot - 0.5) * 0.3);
         return c * smoothstep(0.35, 0.55, flake + (1.0 - d) * 0.35);
@@ -135,7 +148,7 @@ struct FDIRust
         float d = min(r1.x, r2.x);
         float along = r1.x < r2.x ? r1.y : 1.0 - r2.y;
         float open = smoothstep(0.0, 0.35, along);
-        float rag = RustHash(int(floor(q.x * 1.3)) + 3, int(floor(q.y * 1.3)) + 9, int(floor(q.z * 1.3)) + 4);
+        float rag = saturate((Smooth(q, 1.3, 3.0) - 0.5) * 1.8 + 0.5);
         float w = max(A.w * (0.15 + 0.35 * Chip) * open * (0.55 + 0.9 * rag), 0.001);
         float crack = smoothstep(w, w * 0.45, d + (grain - 0.5) * 0.25);
         float stain = smoothstep(w * 3.5 + 0.6, w, d) * open;
