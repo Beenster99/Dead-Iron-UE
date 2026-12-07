@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 102368,
+ "triangles": 106026,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -1661,7 +1661,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 2610,
+   "triangles": 4256,
    "pivot": [
     0,
     0,
@@ -4423,7 +4423,7 @@
    "group": "part",
    "label": "Tail door",
    "file": "parts/tailgate.glb",
-   "triangles": 232,
+   "triangles": 88,
    "pivot": [
     0.8,
     0,
@@ -4438,7 +4438,7 @@
     "min": [
      -0.796,
      0.6,
-     -2.12
+     -1.84
     ],
     "max": [
      0.796,
@@ -4482,30 +4482,6 @@
      ],
      "metallic": 0,
      "roughness": 0.7
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.3712,
-      0.3968,
-      0.402
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    },
-    {
-     "tag": "rubber",
-     "finish": "cat_rubber",
-     "paintable": false,
-     "color": [
-      0.0137,
-      0.0144,
-      0.0152
-     ],
-     "metallic": 0,
-     "roughness": 0.9
     }
    ],
    "fixing": "bolts",
@@ -4542,6 +4518,144 @@
     ],
     "openDeg": -68
    }
+  },
+  {
+   "id": "spareWheel",
+   "group": "part",
+   "label": "Spare wheel",
+   "file": "parts/spareWheel.glb",
+   "triangles": 1380,
+   "pivot": [
+    -0.3,
+    1.0,
+    -1.995
+   ],
+   "pivotUE": [
+    -199.5,
+    30.0,
+    100.0
+   ],
+   "bounds": {
+    "min": [
+     -0.7,
+     0.6,
+     -2.132
+    ],
+    "max": [
+     0.1,
+     1.4,
+     -1.858
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.6939,
+      0.6584,
+      0.5395
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.0877,
+      0.1024,
+      0.0675
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0158,
+      0.0166,
+      0.0174
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 25,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0756,
+     -0.09
+    ],
+    [
+     0.0719,
+     0.0234,
+     -0.09
+    ],
+    [
+     0.0444,
+     -0.0612,
+     -0.09
+    ],
+    [
+     -0.0444,
+     -0.0612,
+     -0.09
+    ],
+    [
+     -0.0719,
+     0.0234,
+     -0.09
+    ]
+   ],
+   "boltOut": [
+    0,
+    0,
+    -1
+   ],
+   "on": [
+    "tailgate"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "swap": "wheel_scout"
   },
   {
    "id": "wheel0",
@@ -4675,7 +4789,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 0
+   "wheel": 0,
+   "swap": "wheel_scout"
   },
   {
    "id": "wheel1",
@@ -4809,7 +4924,8 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 1
+   "wheel": 1,
+   "swap": "wheel_scout"
   },
   {
    "id": "wheel2",
@@ -4943,7 +5059,8 @@
    "open": false,
    "addon": false,
    "side": "left",
-   "wheel": 2
+   "wheel": 2,
+   "swap": "wheel_scout"
   },
   {
    "id": "wheel3",
@@ -5077,7 +5194,8 @@
    "open": false,
    "addon": false,
    "side": "right",
-   "wheel": 3
+   "wheel": 3,
+   "swap": "wheel_scout"
   },
   {
    "id": "wingL",
@@ -12560,7 +12678,7 @@
    "group": "part",
    "label": "Stack exhaust",
    "file": "parts/upg_stackExhaust.glb",
-   "triangles": 132,
+   "triangles": 908,
    "pivot": [
     0.0,
     2.1783,
@@ -17888,7 +18006,7 @@
    ]
   }
  ],
- "upgradeAllowanceKg": 304,
+ "upgradeAllowanceKg": 320,
  "cabRaised": 0.18,
  "cabRaisedOver": 1.55
 }

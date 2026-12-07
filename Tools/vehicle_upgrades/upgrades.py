@@ -342,6 +342,7 @@ class Model:
 
     def __init__(self):
         self.pieces = []   # (surface, [tri, ...]) with tri = 3 points
+        self.normals = {}  # piece number: its corners' own normals (round pieces, smooth), else each face's
 
     def box(self, surface, lo, hi):
         x0, y0, z0 = lo
@@ -357,26 +358,57 @@ class Model:
             tris += [(a, b, c), (a, c, d)]
         self.pieces.append((surface, tris))
 
+    def tube(self, surface, c, y0, y1, r_out, r_in, n=32):
+        """A round pipe standing up (y) about c = (x, z), from y0 to y1, its wall r_in to r_out; r_in 0 is a
+        solid rod. Walls smooth, ends flat (the person, 7 Dec 2026: "Exhausts on all vehicles should be round
+        not hexagonal!")."""
+        ring = [(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+        def at(r, y, k):
+            return (c[0] + r * ring[k % n][0], y, c[1] + r * ring[k % n][1])
+        walls = [(r_out, 1.0)] + ([(r_in, -1.0)] if r_in > 0 else [])
+        for r, s in walls:
+            tris, nrm = [], []
+            for k in range(n):
+                a, b = (k, k + 1) if s > 0 else (k + 1, k)
+                q = (at(r, y0, a), at(r, y0, b), at(r, y1, b), at(r, y1, a))
+                nq = [(s * ring[a % n][0], 0.0, s * ring[a % n][1]), (s * ring[b % n][0], 0.0, s * ring[b % n][1])]
+                tris += [(q[0], q[2], q[1]), (q[0], q[3], q[2])]
+                nrm += [(nq[0], nq[1], nq[1]), (nq[0], nq[0], nq[1])]
+            self.normals[len(self.pieces)] = nrm
+            self.pieces.append((surface, tris))
+        for y, up in ((y1, 1), (y0, -1)):
+            tris = []
+            for k in range(n):
+                a, b = (k, k + 1) if up > 0 else (k + 1, k)
+                if r_in > 0:
+                    q = (at(r_in, y, a), at(r_out, y, a), at(r_out, y, b), at(r_in, y, b))
+                    tris += [(q[0], q[2], q[1]), (q[0], q[3], q[2])]
+                else:
+                    tris.append(((c[0], y, c[1]), at(r_out, y, b), at(r_out, y, a)))
+            self.pieces.append((surface, tris))
+
     def triangles(self):
         return sum(len(t) for _, t in self.pieces)
 
     def write(self, path, kind, pid, colours):
         prims = {}
-        for surface, tris in self.pieces:
+        for pn, (surface, tris) in enumerate(self.pieces):
             P = np.array(tris, float)   # n x 3 x 3
+            own = self.normals.get(pn)
             lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
             size = hi - lo
             thin = 0 if size[0] <= size[1] and size[0] <= size[2] else 1 if size[1] <= size[2] else 2
             lying = thin == 1
             A, B = (0, 2) if lying else (1, 2 if thin == 0 else 0)
             pr = prims.setdefault(surface, {'P': [], 'N': [], 'U0': [], 'U1': [], 'U2': []})
-            for t in P:
+            for ti, t in enumerate(P):
                 n = np.cross(t[1] - t[0], t[2] - t[0])
                 n = n / max(np.linalg.norm(n), 1e-12)
                 main = int(np.abs(n).argmax())
-                for v in t:
+                for vi, v in enumerate(t):
                     pr['P'].append(v)
-                    pr['N'].append(n)
+                    pr['N'].append(np.array(own[ti][vi]) if own else n)
                     pr['U0'].append((v[2], v[1]) if main == 0 else (v[0], v[2]) if main == 1 else (v[0], v[1]))
                     bl = v[B] - lo[B]
                     pr['U1'].append((v[A] - lo[A], hi[A] - v[A]))
@@ -461,6 +493,10 @@ class At:
     def box(self, surface, lo, hi):
         o = self.o
         self.md.box(surface, tuple(a + b for a, b in zip(lo, o)), tuple(a + b for a, b in zip(hi, o)))
+
+    def tube(self, surface, x, z, y0, y1, r_out, r_in, n=32):
+        o = self.o
+        self.md.tube(surface, (x + o[0], z + o[2]), y0 + o[1], y1 + o[1], r_out, r_in, n)
 
     def bolt(self, x, y, z):
         self.bolts.append(r4((x + self.o[0], y + self.o[1], z + self.o[2])))
@@ -633,18 +669,13 @@ def stack_exhaust(m, u, p):
     md = Model()
     d = At(md, offset(u))
     d.box('paint_frame', (-0.065, -0.14, -0.065), (0.065, -0.128, 0.065))
-    # The pipe: a square tube, open at its top (the person, 2 Dec 2026: "engine exhausts need to be
-    # hollow"), its bore 56 mm across down to a sooty floor out of sight; a collar round its mouth.
-    d.box('black_metal', (-0.035, -0.126, -0.035), (-0.028, 0.12, 0.035))
-    d.box('black_metal', (0.028, -0.126, -0.035), (0.035, 0.12, 0.035))
-    d.box('black_metal', (-0.028, -0.126, -0.035), (0.028, 0.12, -0.028))
-    d.box('black_metal', (-0.028, -0.126, 0.028), (0.028, 0.12, 0.035))
-    d.box('black_metal', (-0.028, -0.03, -0.028), (0.028, -0.022, 0.028))
-    d.box('raw_steel', (-0.045, 0.122, -0.045), (-0.028, 0.138, 0.045))
-    d.box('raw_steel', (0.028, 0.122, -0.045), (0.045, 0.138, 0.045))
-    d.box('raw_steel', (-0.028, 0.122, -0.045), (0.028, 0.138, -0.028))
-    d.box('raw_steel', (-0.028, 0.122, 0.028), (0.028, 0.138, 0.045))
-    d.box('raw_steel', (-0.041, -0.06, -0.041), (0.041, -0.04, 0.041))
+    # The pipe: a round tube, open at its top (the person, 2 Dec 2026: "engine exhausts need to be hollow";
+    # 7 Dec: "Exhausts on all vehicles should be round not hexagonal!"), its bore 60 mm across down to a sooty
+    # floor out of sight; a collar round its mouth and a clamp band lower down.
+    d.tube('black_metal', 0, 0, -0.126, 0.12, 0.035, 0.03, 32)
+    d.tube('black_metal', 0, 0, -0.03, -0.022, 0.0302, 0, 32)
+    d.tube('raw_steel', 0, 0, 0.122, 0.138, 0.045, 0.0302, 32)
+    d.tube('raw_steel', 0, 0, -0.06, -0.04, 0.041, 0.0352, 32)
     corners(d, 0.052, -0.134, 0.052)
     return md, d.bolts, []
 

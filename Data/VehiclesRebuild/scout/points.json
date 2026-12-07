@@ -2,7 +2,7 @@
  "kind": "scout",
  "source": "Tools/vehicles/rebuild/scout_roof.py, from Data/Vehicles/scout/points.json (Tools/vehicle_upgrades/upgrades.py)",
  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
- "allowanceKg": 304,
+ "allowanceKg": 320,
  "points": [
   {
    "id": "front",

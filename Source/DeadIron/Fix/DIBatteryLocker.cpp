@@ -189,6 +189,8 @@ void UDIBatteryLocker::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		Door->SetRelativeTransform(ByGrip(Door->GetStaticMesh(), Want, DoorScale));
 		bDoorPlaced = true;
 	}
+	// Her pair lifted out: the locker stands empty.
+	if (Batteries && Batteries->IsVisible() == F->View().bBatteriesOut) Batteries->SetVisibility(!F->View().bBatteriesOut);
 	// The probes on her terminals while this machine's player reads them (and her door's open).
 	ProbedFor = FMath::Max(0.f, ProbedFor - DeltaTime);
 	const bool bProbes = ProbedFor > 0.f && Open > 0.9f;

@@ -100,6 +100,10 @@ public:
 	ADIKitItem* Booster() const { return BoosterItem; }
 	// The charged pair in place of hers: the carried item is used up (destroyed).
 	FString HostFitBatteries(ADIKitItem* Pair);
+	// Her pair lifted out of the open locker with empty hands, as a "batteries" thing at her charge (to charge
+	// on the bench); null and Why if it can't come out. A pair carried to her empty locker goes in at its own
+	// charge (HostFitBatteries).
+	ADIKitItem* HostTakeBatteries(FString& Why);
 	// After a ford: her injectors cracked or done up (the spanner), the bowl's drain tap (hands),
 	// water dispersant on her starter for Seconds.
 	FString HostSetInjectors(bool bOpen);

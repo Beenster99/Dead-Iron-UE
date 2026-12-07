@@ -349,6 +349,20 @@ int main()
 		for (int k = 0; k < 600; k++) Q.Step(1.0 / 60, Mouth, P3(), Up, O, Wind);
 		SIMTEST_CHECK(Q.All().size() == P.All().size() && std::fabs(Q.All()[0].At.X - P.All()[0].At.X) < 1e-12, "the same seed gives the same plume");
 
+		// Under a shed roof 2.5 m over the mouth, still air: it rises to the roof and spreads under it.
+		Plume Shed(80, 7);
+		Shed.SetCeiling(Mouth.Z + 2.5);
+		for (int k = 0; k < 600; k++) Shed.Step(1.0 / 60, Mouth, P3(), Up, O, P3());
+		double Top = -1e9, Wide = 0;
+		for (const Puff& Pf : Shed.All())
+		{
+			Top = std::max(Top, Pf.At.Z);
+			Wide = std::max(Wide, std::hypot(Pf.At.X, Pf.At.Y));
+		}
+		SIMTEST_CHECK(!Shed.All().empty() && Top <= Mouth.Z + 2.5 + 1e-9, "under a roof the smoke stays under it");
+		SIMTEST_CHECK(Top > Mouth.Z + 1.5, "it still rises up to the roof");
+		SIMTEST_CHECK(Wide > 0.4, "and spreads out along it");
+
 		// She stops: it clears.
 		ExhaustLook Off = O;
 		Off.Rate = 0;

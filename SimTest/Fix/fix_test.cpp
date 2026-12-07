@@ -183,6 +183,17 @@ int main()
 		SIMTEST_CHECK(MultimeterVolts(R.T) > 25, "the meter reads a full pair");
 		SIMTEST_CHECK(!R.Has("flatBatteries"), "fault gone");
 		SIMTEST_CHECK(R.TryStart(6), "and she starts");
+		// Lifted out with empty hands (to charge on the bench), and put back at its own charge.
+		R.New("batteries");
+		SetCap(R.T, R.F, "locker", false);
+		SIMTEST_CHECK(TakeBatteriesOut(R.T, R.F) < 0, "not out through a shut locker");
+		SetCap(R.T, R.F, "locker", true);
+		const double Out = TakeBatteriesOut(R.T, R.F);
+		SIMTEST_CHECK(Out >= 0 && Out < 0.5 && R.F.bBatteriesOut, "the flat pair lifted out");
+		SIMTEST_CHECK(!R.TryStart(4), "no batteries, no start");
+		SIMTEST_CHECK(TakeBatteriesOut(R.T, R.F) < 0 && !FitBatteries(R.T, R.F), "an empty locker: nothing to take, no swap");
+		SIMTEST_CHECK(PutBatteriesIn(R.T, R.F, 1.0) && !R.F.bBatteriesOut, "a charged pair put in");
+		SIMTEST_CHECK(MultimeterVolts(R.T) > 25, "the meter reads it full");
 	}
 
 	SIMTEST_SECTION("Fault 2: a dry tank and air in the fuel system");

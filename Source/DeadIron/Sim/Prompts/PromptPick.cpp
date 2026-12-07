@@ -9,6 +9,11 @@ namespace DeadIronPrompts
 {
 std::vector<size_t> Pick(const std::vector<FPickLine>& Lines, const FPickState& S, size_t Most)
 {
+	// (And while the hands have something to do with what is looked at, only a place hint that is itself a
+	// key to press here, "{Board}: get in the driving seat": the person, 0.11.0, saw "The driver's door is on
+	// its left..." under a headlamp's line.)
+	bool bWork = false;
+	for (const FPickLine& L : Lines) bWork |= L.Kind == EKind::Work;
 	const bool bPlaces = !S.bDriving && !S.bHolding;
 	// The newest Said lines (the last given).
 	std::vector<size_t> Said;
@@ -18,7 +23,8 @@ std::vector<size_t> Pick(const std::vector<FPickLine>& Lines, const FPickState& 
 	for (size_t i = 0; i < Lines.size(); ++i)
 	{
 		const EKind K = Lines[i].Kind;
-		if (K == EKind::Work || (K == EKind::Place && bPlaces) || (K == EKind::Said && std::find(Said.begin(), Said.end(), i) != Said.end()))
+		const bool bPlaceOk = bPlaces && (!bWork || Lines[i].Text.rfind("{Board}:", 0) == 0);
+		if (K == EKind::Work || (K == EKind::Place && bPlaceOk) || (K == EKind::Said && std::find(Said.begin(), Said.end(), i) != Said.end()))
 			Kept.push_back(i);
 	}
 	// Too many: the place hints first, then the oldest of what the hands say (what was said back stays).

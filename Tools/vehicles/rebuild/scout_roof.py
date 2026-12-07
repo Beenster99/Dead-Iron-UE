@@ -182,6 +182,12 @@ def make():
     allow.append({"part": "_truck", "fields": ["points", "outline"], "why": ROOF_WORDS + " The roof's fitting point is on the new roof's top."})
     adds = [{"part": pid, "tag": t, "why": DETAIL_WORDS} for pid, ts in list(BLENDER_UPGRADES.items()) + list(BODY_ADDS.items()) for t in ts]
     allow += [{"part": pid, "fields": ["bounds", "outline"], "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."} for pid in BODY_GROWS]
+    # The spare wheel (Tools/vehicles/spare_wheel.py): a part of its own that goes on as a road wheel.
+    SPARE = "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\"."
+    allow.append({"part": "spareWheel", "fields": ["added"], "why": SPARE + " Taken out of the tail door as a part of its own, on the door's carrier."})
+    allow.append({"part": "_truck", "fields": ["upgradeAllowanceKg"], "why": SPARE + " The spare is a part of its own now, so what it may carry in upgrades is counted afresh (304 to 320 kg)."})
+    allow += [{"part": w, "fields": ["swap"], "why": SPARE + " The four road wheels and the spare go in one another's places."} for w in ("wheel0", "wheel1", "wheel2", "wheel3")]
+    allow += [{"part": w, "fields": ["outline"], "why": "The person, 7 Dec 2026 (build 26): \"make the wheels smaller again as they were previously\": the rim back to Dead Iron's 0.21 m, a deeper tyre wall."} for w in ("wheel0", "wheel1", "wheel2", "wheel3", "spareWheel")]
     # Parts carried over with their old mesh refined (blender/kit_refine.py): round pieces turned truly round,
     # plates chamfered. Their boxes and outlines move by millimetres.
     named = {e["part"] for e in allow}
@@ -192,6 +198,9 @@ def make():
                 and open(new, "rb").read() != open(os.path.join(OLD, f), "rb").read():
             allow.append({"part": p["id"], "fields": ["bounds", "outline"],
                           "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."})
+    # (Today's tail door lost its spare's tyre and rim to the spare wheel part; the rebuilt door keeps its seal
+    # rubber and the carrier's steel studs.)
+    adds += [{"part": "tailgate", "tag": t, "why": SPARE + " The door's own rubber seal and the carrier's steel studs."} for t in ("raw_steel", "rubber")]
     out["changes.json"] = (json.dumps({"kind": "scout", "allow": allow, "addSurfaces": adds, "floating": FLOATING}, indent=1) + "\n").encode()
     return out
 

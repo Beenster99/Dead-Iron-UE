@@ -65,6 +65,7 @@ struct FDIFixView
 	UPROPERTY() bool bLocker = false;
 	UPROPERTY() bool bDipstick = false;
 	UPROPERTY() bool bBooster = false;
+	UPROPERTY() bool bBatteriesOut = false;   // her pair lifted out of the locker
 	UPROPERTY() bool bBleedOpen = false;
 	UPROPERTY() bool bStopWet = false;
 	UPROPERTY() bool bBonnetOpen = false;

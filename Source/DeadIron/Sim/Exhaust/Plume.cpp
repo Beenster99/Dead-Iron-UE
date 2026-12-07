@@ -85,6 +85,22 @@ void Plume::Step(double Dt, const P3& At, const P3& Vel, const P3& Out, const Ex
 		const P3 Air = Wind + P3(0, 0, Rise * P.Heat) + Swirl(P.At, Time, P.Seed) * std::min(1.0, P.Age * 2);
 		P.Vel = Air + (P.Vel - Air) * Slow;
 		P.At = P.At + P.Vel * Dt;
+		// Under a roof: it stops at the roof and rolls out along it (a hot puff spreads, slowly).
+		const double Top = Ceiling - P.RadiusNow() * 0.6;
+		if (P.At.Z > Top)
+		{
+			P.At.Z = Top;
+			if (P.Vel.Z > 0)
+			{
+				const double Up = P.Vel.Z;
+				P.Vel.Z = 0;
+				const double H = std::sqrt(P.Vel.X * P.Vel.X + P.Vel.Y * P.Vel.Y);
+				const double A = P.Seed * 6.2831853;
+				// (Its rise turned outward: along its own drift, else a way of its own.)
+				const P3 Away = H > 1e-3 ? P3(P.Vel.X / H, P.Vel.Y / H, 0) : P3(std::cos(A), std::sin(A), 0);
+				P.Vel = P.Vel + Away * (Up * 0.25);
+			}
+		}
 	}
 }
 

@@ -14,7 +14,7 @@ mouth this takes that disc out and puts in its place:
 - a black floor at the bottom of the bore, so the eye sees down a dark pipe and never through the model.
 
 Where an exhaust ends: Dead Iron's CONFIG.vehicles.<kind>.exhaust (design frame, the smoke's own point),
-and the Thane's second pipe at her other side. (The stack-exhaust upgrade is made open in its own model,
+and the Thane's second pipe at her other side. (The stack-exhaust upgrade is made open, and round, in its own model,
 Tools/vehicle_upgrades/upgrades.py stack_exhaust.) The disc taken is the cap fan nearest that point: triangles all facing one way, all round one middle
 point, all their other corners one radius from it.
 

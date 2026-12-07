@@ -101,8 +101,14 @@ Besides the parts, each kind has:
   by the export after the upgrades) takes the disc out at each exhaust's mouth (Dead Iron's
   `CONFIG.vehicles.<kind>.exhaust`, and the Thane's second pipe) and puts in a lip, a bore going down four
   radii in `black_metal` and a black floor at its bottom. Its `--check` (CI) fails if a mouth is shut. The
-  Ranger's stack keeps its rain-cap flap lying on top, in `fixtures`. The stack-exhaust upgrade is a square
-  tube open at the top in its own model (`Tools/vehicle_upgrades/upgrades.py` `stack_exhaust`).
+  Ranger's stack keeps its rain-cap flap lying on top, in `fixtures`. The stack-exhaust upgrade is a round
+  tube open at the top in its own model (`Tools/vehicle_upgrades/upgrades.py` `stack_exhaust`, `Model.tube`).
+- Round exhausts (the person, 7 Dec 2026: "Exhausts on all vehicles should be round not hexagonal!"):
+  `Tools/vehicles/round_exhausts.py` (run by the export after `hollow_exhausts.py`) follows each exhaust from
+  its mouth through every touching solid of revolution in `fixed` (pipes, bends' balls, silencers threaded on
+  the pipe) and lathes any of 12 sides or fewer anew with 32 to 64 sides, smooth normals, UV0 in metres and
+  the other attributes (the rebuilt trucks' too) from the old piece. It also swaps the rebuilt trucks'
+  square stack-exhaust pipes for the round one. Its `--check` (CI) fails on any faceted piece left.
 
 Pivots: a hinged part (door, bonnet panel, lid, tailgate) turns about its hinge (`hinge.axis`,
 `hinge.openDeg` from Dead Iron); a wheel is at its hub; any other part at its grip. `grip`, `bolts` and

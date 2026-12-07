@@ -140,9 +140,29 @@ bool SetBooster(TruckState& T, FixState& F, bool bOn)
 	return true;
 }
 
+double TakeBatteriesOut(TruckState& T, FixState& F)
+{
+	if (!F.bLocker || F.bBatteriesOut || F.bBooster) return -1;
+	const double Was = ServiceDetail::Clamp01(T.Systems.Charge);
+	F.bBatteriesOut = true;
+	T.Systems.Charge = 0;
+	if (!T.Engine.Running) T.Systems.Volts = 0;
+	return Was;
+}
+
+bool PutBatteriesIn(TruckState& T, FixState& F, double Charge)
+{
+	if (!F.bLocker || !F.bBatteriesOut) return false;
+	F.bBatteriesOut = false;
+	T.Systems.Health = 1;
+	T.Systems.Charge = ServiceDetail::Clamp01(Charge);
+	if (!T.Engine.Running) T.Systems.Volts = DeadIronSim::RestVolts(*T.Spec, T.Systems);
+	return true;
+}
+
 bool FitBatteries(TruckState& T, FixState& F)
 {
-	if (!F.bLocker) return false;
+	if (!F.bLocker || F.bBatteriesOut) return false;
 	T.Systems.Health = 1;
 	T.Systems.Charge = 1;
 	if (!T.Engine.Running) T.Systems.Volts = DeadIronSim::RestVolts(*T.Spec, T.Systems);

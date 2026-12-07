@@ -94,7 +94,7 @@ struct FMudCoatConfig
 	double Thick = 0.03;        // m of mud at 1
 	// (0.55 and 0.10 until 0.11: a minute in a bog caked her. Now it builds up over minutes, spray first.)
 	double GlobAdd = 0.22;      // thickness a glob of 5 cm adds at its middle (more for bigger, by volume over area)
-	double SpeckAdd = 0.09;     // and a fleck of spray
+	double SpeckAdd = 0.15;     // and a fleck of spray (0.09 in 0.11: "hardly any splattering", 7 Dec 2026)
 	double DryHalfLife = 900;   // s for the coat's wetness to halve (an ordinary day; DryRate scales it)
 };
 

@@ -914,13 +914,20 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 		const Quat Turn = Quat::FromAxisAngle(V3(0, 1, 0), Cd.Wheel < Steer.Num() ? -Steer[Cd.Wheel] : 0.f);
 		Cd.Mesh->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Centres[Cd.Wheel] + Cd.Offset.Rotated(Turn)), DITruckFrame::ToUnreal(Turn) * HalfRound);
 	}
-	// A beam axle: up and down by its wheels' mean rise from rest, rolled by the difference (about her length).
+	// A beam axle: a rigid beam from one wheel's hub to the other's, so its ends (the brake backing plates, the
+	// swivels) stay on the hubs the drums ride on. (The person, build 26: the drum hung well below its backing
+	// plate with the wheel off and that corner jacked: the beam had only been moved by its wheels' mean rise
+	// and rolled about its own pivot, which isn't on the hubs' line.) Worked in her own Unreal frame: the
+	// line between the hubs at rest turned and moved onto the line between them now.
 	for (const FAxleDraw& A : Axles)
 	{
 		if (A.L >= NW || A.R >= NW || !WheelRest.IsValidIndex(A.L) || !WheelRest.IsValidIndex(A.R)) continue;
-		const double UpL = Centres[A.L].y - WheelRest[A.L].y, UpR = Centres[A.R].y - WheelRest[A.R].y;
-		const double Roll = FMath::Atan2(UpR - UpL, FMath::Max(0.1, Centres[A.R].x - Centres[A.L].x));
-		A.Mesh->SetRelativeLocationAndRotation(A.Rest + FVector(0.0, 0.0, 50.0 * (UpL + UpR)), DITruckFrame::ToUnreal(Quat::FromAxisAngle(V3(0, 0, 1), Roll)) * HalfRound);
+		const FVector RestL = DITruckFrame::ToUnreal(WheelRest[A.L]), RestR = DITruckFrame::ToUnreal(WheelRest[A.R]);
+		const FVector NowL = DITruckFrame::ToUnreal(Centres[A.L]), NowR = DITruckFrame::ToUnreal(Centres[A.R]);
+		const FVector RestDir = (RestR - RestL).GetSafeNormal(), NowDir = (NowR - NowL).GetSafeNormal();
+		const FQuat Tilt = (RestDir.IsNearlyZero() || NowDir.IsNearlyZero()) ? FQuat::Identity : FQuat::FindBetweenNormals(RestDir, NowDir);
+		const FVector RestMid = (RestL + RestR) * 0.5, NowMid = (NowL + NowR) * 0.5;
+		A.Mesh->SetRelativeLocationAndRotation(NowMid + Tilt.RotateVector(A.Rest - RestMid), Tilt * HalfRound);
 	}
 	// Her fan on her crank's speed (about her length).
 	if (Fan)

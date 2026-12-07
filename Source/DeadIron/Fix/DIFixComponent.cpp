@@ -382,6 +382,7 @@ void UDIFixComponent::HostPublish()
 	V.bLocker = F->bLocker;
 	V.bDipstick = F->bDipstick;
 	V.bBooster = F->bBooster;
+	V.bBatteriesOut = F->bBatteriesOut;
 	V.bBleedOpen = S->Systems.BleedOpen;
 	V.bStopWet = F->bStopOiled;
 	V.bBonnetOpen = F->bBonnetOpen;
@@ -581,6 +582,15 @@ FString UDIFixComponent::HostFitBatteries(ADIKitItem* Pair)
 	if (!S || !F || !Pair) return FString();
 	const FString Why = Reachable(EDIServicePoint::Terminals);
 	if (!Why.IsEmpty()) return Why;
+	// Her locker empty: any pair goes in, at its own charge.
+	if (F->bBatteriesOut)
+	{
+		const double Charge = DeadIronFix::PairCharge(Pair->Amount());
+		if (!DeadIronFix::PutBatteriesIn(*S, *F, Charge / 100.0)) return FString();
+		Pair->Destroy();
+		HostPublish();
+		return FString::Printf(TEXT("The pair is in, the leads on: %.0f%% charged"), Charge);
+	}
 	// A pair worth fitting (the battery charger on the bench brings a flat one back: Sim/Fix/Charger.h).
 	const double Have = DeadIronFix::PairCharge(Pair->Amount());
 	if (Have < DeadIronFix::FitChargeMin)
@@ -592,6 +602,35 @@ FString UDIFixComponent::HostFitBatteries(ADIKitItem* Pair)
 	Pair->HostSetAmount(float(DeadIronFix::PairAmount(Old)));
 	HostPublish();
 	return FString::Printf(TEXT("The charged pair is in, the leads on. The old pair is in your hands, %.0f%% charged: the battery charger on the bench brings it back"), Old);
+}
+
+ADIKitItem* UDIFixComponent::HostTakeBatteries(FString& Why)
+{
+	DeadIronSim::TruckState* S = Truck() ? Truck()->SimState() : nullptr;
+	if (!S || !F) return nullptr;
+	Why = Reachable(EDIServicePoint::Terminals);
+	if (!Why.IsEmpty()) return nullptr;
+	if (F->bBooster)
+	{
+		Why = TEXT("Take the booster's clamps off first");
+		return nullptr;
+	}
+	if (F->bBatteriesOut)
+	{
+		Why = TEXT("Her battery locker is empty");
+		return nullptr;
+	}
+	const double Was = DeadIronFix::TakeBatteriesOut(*S, *F);
+	if (Was < 0) return nullptr;
+	const FTransform At(FRotator::ZeroRotator, GetOwner()->GetActorLocation() + FVector(0, 0, 100));
+	ADIKitItem* Pair = ADIKitItem::SpawnKind(GetWorld(), TEXT("batteries"), At, float(DeadIronFix::PairAmount(Was * 100.0)));
+	if (!Pair)
+	{
+		DeadIronFix::PutBatteriesIn(*S, *F, Was);
+		return nullptr;
+	}
+	HostPublish();
+	return Pair;
 }
 
 FString UDIFixComponent::HostSetInjectors(bool bOpen)
@@ -760,6 +799,9 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	const ADITruck* T = Truck();
 	const FDIKindFix* K = KindFix();
 	if (!T || !K) return;
+	// (Her batteries out: her dynamo has nothing to charge.)
+	if (F && F->bBatteriesOut)
+		if (DeadIronSim::TruckState* S = const_cast<ADITruck*>(T)->SimState()) S->Systems.Charge = 0;
 	// (The revs as the truck draws her: the host's own, a client's newest snapshot, 30 a second.)
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);

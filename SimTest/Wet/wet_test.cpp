@@ -89,8 +89,9 @@ void Washing()
 		SIMTEST_CHECK(Eight.Dirt[0] > 0.95, "eight minutes: caked");
 		const FBodyWet F5 = Field(300), F10 = Field(600), F20 = Field(1200);
 		std::printf("       a soft field at 30 km/h, her sills: 5 min %.2f, 10 min %.2f, 20 min %.2f\n", F5.Dirt[0], F10.Dirt[0], F20.Dirt[0]);
-		SIMTEST_CHECK(F5.Dirt[0] > 0.15 && F5.Dirt[0] < 0.45, "driving a soft field: a little after five minutes");
-		SIMTEST_CHECK(F10.Dirt[0] > F5.Dirt[0] + 0.2 && F10.Dirt[0] < 0.8, "more after ten");
+		// (7 Dec 2026, "hardly any splattering" after a lot of mud: half muddy in five minutes, caked in ten.)
+		SIMTEST_CHECK(F5.Dirt[0] > 0.3 && F5.Dirt[0] < 0.65, "driving a soft field: half muddy after five minutes");
+		SIMTEST_CHECK(F10.Dirt[0] > F5.Dirt[0] + 0.2, "more after ten");
 		SIMTEST_CHECK(F20.Dirt[0] > 0.95, "caked after twenty");
 	}
 
@@ -99,7 +100,10 @@ void Washing()
 	SIMTEST_CHECK(S.Dirt[0] > 0.8, "ten minutes spinning in a bog cakes her sills");
 	SIMTEST_CHECK(S.Dirt[2] > 0.8, "and up to the wheel arches");
 	SIMTEST_NEAR(S.Dirt[5], 0.0, 1e-12, "but not her cab roof's height");
-	SIMTEST_CHECK(S.Dirt[3] < S.Dirt[2], "less toward the top of the wheels' reach");
+	{
+		const FBodyWet Two = Bogged(120);
+		SIMTEST_CHECK(Two.Dirt[3] < Two.Dirt[2], "less toward the top of the wheels' reach");
+	}
 	const double Above = S.Dirt[3];
 	{
 		// Sitting in a waterlogged rut, still spinning: muddy water, which wets her and takes nothing off.

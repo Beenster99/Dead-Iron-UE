@@ -21,6 +21,7 @@ class ADITruck;
 class ADILoosePart;
 class UDIKitComponent;
 class UStaticMeshComponent;
+class UStaticMesh;
 
 UCLASS(ClassGroup = (DeadIron))
 class UDITeardownComponent : public UActorComponent
@@ -89,6 +90,9 @@ public:
 	float BoltTime() const;
 	// Why a part wouldn't come off (by hand, or on the crane) or go on now: "" if it would.
 	FString TakeOffRefusal(FName Part, bool bCrane) const;
+	// What in the way of taking Part off comes off by hand now (a headlamp's bulb, in the lamp behind its
+	// glass where the pointer can't reach it): a click on the part takes that off first. None if nothing.
+	FName HandFirst(FName Part) const;
 	FString FitRefusal(FName FromKind, FName Part) const;
 	// The place a loose part of FromKind's Part goes into on her: Part itself, except a spark or glow plug,
 	// which goes in whichever of her holes for one is empty, the nearest to Near (world) or the first
@@ -217,6 +221,9 @@ private:
 	TMap<FName, float> HingeShown;
 	// A part hinged away from its pivot: where it is placed shut (relative to her), to turn it about its hinge.
 	TMap<FName, FVector> HingeBase;
+	// Where each part hung on a hinged panel sits when the panel is shut (the Scout's spare wheel on its back
+	// door), in the truck's frame.
+	TMap<FName, FTransform> RiderBase;
 	TMap<FName, FDIPartFinish> LookShown;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> JackMeshes;
@@ -277,6 +284,20 @@ public:
 	// its scale the model's; and which models draw it in its hole and once out. False if she has no such
 	// bolt or its part isn't drawn.
 	bool BoltSeat(FName Part, int32 Bolt, FTransform& OutSeat, uint8& OutHeadModel, uint8& OutLooseModel) const;
+	// Where bolt Bolt of Part is seen (world): on its drawn head (BoltSeat) when it has one, else its point in
+	// vehicle.json. What its highlight ring, aiming at it and the tests use, so the ring is on the head you see
+	// (the person, build 26: the Scout bonnet's rings went out as you came near, their points being under the
+	// rebuilt bonnet's skin, where its head is not).
+	FVector BoltAt(FName Part, int32 Bolt) const;
+private:
+	// BoltAt's seats in each part mesh's own frame (found once a mesh: finding them traces the mesh).
+	struct FSeatsSeen
+	{
+		const UStaticMesh* Mesh = nullptr;
+		TArray<FVector> At, Out;
+	};
+	mutable TMap<FName, FSeatsSeen> SeatsSeen;
+public:
 	// Someone's hands are turning this bolt (bTurning) or have stopped: it's left out of the heads meanwhile
 	// (this machine).
 	void SetTurning(FName Part, int32 Bolt, bool bTurning);

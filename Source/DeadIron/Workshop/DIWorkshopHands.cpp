@@ -753,6 +753,20 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 				ServerTakeOff(T, P);
 			}
 		}
+		else if (const FName First = T->HandFirst(P); !First.IsNone())
+		{
+			// Something on it that comes off by hand, maybe out of the pointer's reach (a headlamp's bulb
+			// behind its glass: the person, 0.11.0, "it says to remove the lightbulb by hand but nothing
+			// happens"): a click here takes that off.
+			const DeadIronWorkshop::Place* FP = DIPartShapes::PlaceOf(T->Kind(), First);
+			if (const UStaticMeshComponent* FM = T->MeshOf(First)) WantGlow(EGlow::OnPart, FM->GetStaticMesh(), FM->GetComponentTransform());
+			Lines.Add(FString::Printf(TEXT("Left mouse: take out the %s by hand first (%.1f kg)"), *TruckLabel(T, First), FP ? FP->Mass : 0.0));
+			if (bUse)
+			{
+				bWorkUsed = true;
+				ServerTakeOff(T, First);
+			}
+		}
 		else Lines.Add(FString::Printf(TEXT("The %s: %s"), *Label, *Why));
 	}
 	Prompt = FString::Join(Lines, TEXT("\n"));
@@ -1419,55 +1433,83 @@ void UDIWorkshopHands::FindBoltLights(float Dt)
 	if (!bBolts || Crane || Held)
 	{
 		Lights.Reset();
+		LightCands.Reset();
 		LightsWait = 0.f;
 		return;
 	}
-	// (Looked for a few times a second: which ones can be turned only changes as people work.)
-	LightsWait -= Dt;
-	if (LightsWait > 0.f) return;
-	LightsWait = 0.12f;
-	Lights.Reset();
 	const DeadIronWorkshop::ETool Have = InHand == EDIWorkTool::Spanner ? DeadIronWorkshop::ETool::Spanner : DeadIronWorkshop::ETool::Screwdriver;
 	const UDIWorkshopSubsystem* W = UDIWorkshopSubsystem::Get(this);
 	if (!W) return;
+	// The fixings that could be lit (which can be turned only changes as people work): twice a second.
+	LightsWait -= Dt;
+	if (LightsWait <= 0.f)
+	{
+		LightsWait = 0.5f;
+		TMap<TTuple<const UDITeardownComponent*, FName, int32>, bool> WasSeen;
+		for (const FBoltLight& L : LightCands) WasSeen.Add(MakeTuple(L.Truck.Get(), L.Part, L.Bolt), L.bSeen);
+		LightCands.Reset();
+		for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+		{
+			UDITeardownComponent* T = WT.Get();
+			if (!T || !T->GetOwner() || FVector::DistSquared(T->GetOwner()->GetActorLocation(), Aim.Eye) > FMath::Square(LightReach + 800.0)) continue;
+			std::vector<DeadIronWorkshop::BoltMark> Marks = T->Workable(Have);
+			const size_t Turnable = Marks.size();
+			for (const DeadIronWorkshop::BoltMark& M : T->Blocked(Have)) Marks.push_back(M);
+			for (size_t MI = 0; MI < Marks.size(); ++MI)
+			{
+				const DeadIronWorkshop::BoltMark& M = Marks[MI];
+				FBoltLight L;
+				L.Truck = T;
+				L.Part = FName(UTF8_TO_TCHAR(M.Place.c_str()));
+				L.Bolt = M.Bolt;
+				L.bOut = M.bOut;
+				L.bSlack = M.bSlack && InHand == EDIWorkTool::Spanner;
+				L.bBlocked = MI >= Turnable;
+				if (const bool* Was = WasSeen.Find(MakeTuple((const UDITeardownComponent*)T, L.Part, L.Bolt))) L.bSeen = *Was;
+				LightCands.Add(L);
+			}
+		}
+		LightNext = 0;
+	}
+	// Every frame: those in reach and in front (cheap); a few of those looked at for what's in the way, in turn.
 	TArray<const AActor*> Trucks;
 	for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
 		if (const UDITeardownComponent* T = WT.Get()) Trucks.Add(T->GetOwner());
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBoltLights), false);
 	Q.AddIgnoredActor(GetOwner());
 	Q.AddIgnoredActors(Trucks);
-	for (const TWeakObjectPtr<UDITeardownComponent>& WT : W->All())
+	Lights.Reset();
+	int32 Traces = 0;
+	const int32 N = LightCands.Num();
+	for (int32 K = 0; K < N; ++K)
 	{
-		UDITeardownComponent* T = WT.Get();
-		if (!T || !T->GetOwner() || FVector::DistSquared(T->GetOwner()->GetActorLocation(), Aim.Eye) > FMath::Square(LightReach + 800.0)) continue;
-		std::vector<DeadIronWorkshop::BoltMark> Marks = T->Workable(Have);
-		const size_t Turnable = Marks.size();
-		for (const DeadIronWorkshop::BoltMark& M : T->Blocked(Have)) Marks.push_back(M);
-		for (size_t MI = 0; MI < Marks.size(); ++MI)
+		const int32 I = (LightNext + K) % N;
+		FBoltLight& L = LightCands[I];
+		UDITeardownComponent* T = L.Truck.Get();
+		const UStaticMeshComponent* C = T ? T->MeshOf(L.Part) : nullptr;
+		if (!T || !DIPartShapes::PlaceOf(T->Kind(), L.Part) || !ADITruck::PartShown(C))
 		{
-			const DeadIronWorkshop::BoltMark& M = Marks[MI];
-			const FName Part(UTF8_TO_TCHAR(M.Place.c_str()));
-			const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(T->Kind(), Part);
-			const UStaticMeshComponent* C = T->MeshOf(Part);
-			if (!Pl || !ADITruck::PartShown(C)) continue;
-			const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, M.Bolt, C);
-			const FVector To = At - Aim.Eye;
-			const double D = To.Size();
-			if (D > LightReach || D < 1.0 || FVector::DotProduct(To / D, Aim.Dir) < 0.2) continue;
+			L.bSeen = false;
+			continue;
+		}
+		const FVector At = T->BoltAt(L.Part, L.Bolt);
+		const FVector To = At - Aim.Eye;
+		const double D = To.Size();
+		if (D > LightReach || D < 1.0 || FVector::DotProduct(To / D, Aim.Dir) < 0.2)
+		{
+			L.bSeen = false;
+			continue;
+		}
+		if (Traces < LightTracesPerFrame)
+		{
+			++Traces;
+			LightNext = (I + 1) % N;
 			// In sight: no other part of hers in front of it (its own surface it sits on is allowed), no wall.
 			double HitD = 0;
 			const FName First = T->PartAt(Aim.Eye, To / D, D, HitD);
-			if (!First.IsNone() && HitD < D - (First == Part ? 8.0 : 4.0)) continue;
-			if (GetWorld()->LineTraceTestByChannel(Aim.Eye, At, ECC_Visibility, Q)) continue;
-			FBoltLight L;
-			L.Truck = T;
-			L.Part = Part;
-			L.Bolt = M.Bolt;
-			L.bOut = M.bOut;
-			L.bSlack = M.bSlack && InHand == EDIWorkTool::Spanner;
-			L.bBlocked = MI >= Turnable;
-			Lights.Add(L);
+			L.bSeen = !((!First.IsNone() && HitD < D - (First == L.Part ? 8.0 : 4.0)) || GetWorld()->LineTraceTestByChannel(Aim.Eye, At, ECC_Visibility, Q));
 		}
+		if (L.bSeen) Lights.Add(L);
 	}
 }
 
@@ -1527,7 +1569,7 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 		const DeadIronWorkshop::Place* Pl = T ? DIPartShapes::PlaceOf(T->Kind(), L.Part) : nullptr;
 		const UStaticMeshComponent* C = T ? T->MeshOf(L.Part) : nullptr;
 		if (!Pl || !C) continue;
-		const FVector At = DIPartShapes::BoltWorld(T->Kind(), *Pl, L.Bolt, C);
+		const FVector At = T->BoltAt(L.Part, L.Bolt);
 		const double D = FVector::Dist(At, Aim.Eye);
 		if (D < 1.0 || FVector::DotProduct((At - Aim.Eye) / D, Aim.Dir) < 0.1) continue;   // (behind the eye)
 		const FVector S = Canvas->Project(At);

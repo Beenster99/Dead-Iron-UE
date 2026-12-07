@@ -99,10 +99,14 @@ def main():
     subprocess.run([sys.executable, os.path.join(HERE, 'baked_parts.py'), '--out', out], check=True)
     # Her mirrors: Blender models of their own, bolted on (Tools/vehicles/blender/mirrors.py, mirrors.py).
     subprocess.run([sys.executable, os.path.join(HERE, 'mirrors.py'), '--out', out], check=True)
+    # (Before the upgrades: her allowance counts it.) The Scout's spare wheel a part of its own that goes on as a road wheel (the person, 7 Dec 2026).
+    subprocess.run([sys.executable, os.path.join(HERE, 'spare_wheel.py'), '--out', out], check=True)
     # Each kind's fitting points, and the vehicle upgrades her points take as add-on places (Docs/VehicleUpgrades.md).
     subprocess.run([sys.executable, os.path.join(HERE, '..', 'vehicle_upgrades', 'upgrades.py'), '--out', out], check=True)
     # Every exhaust ends in an open pipe, not Dead Iron's shut cylinder (the person, 2 Dec 2026).
     subprocess.run([sys.executable, os.path.join(HERE, 'hollow_exhausts.py'), '--out', out], check=True)
+    # And round, not Dead Iron's six- and eight-sided pipes (the person, 7 Dec 2026).
+    subprocess.run([sys.executable, os.path.join(HERE, 'round_exhausts.py'), '--out', out], check=True)
     # The index: every kind there is now (not only those just made), and the surface tags.
     SURFACES = json.load(open(os.path.join(out, 'surfaces.json')))
     os.remove(os.path.join(out, 'surfaces.json'))

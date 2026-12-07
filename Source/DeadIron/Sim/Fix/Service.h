@@ -37,6 +37,9 @@ struct FixState
 	bool bFuelCap = false, bRadCap = false, bOilCap = false, bLocker = false, bDipstick = false;
 	// The booster pack's leads on her batteries (TruckState::Systems.Boost follows this).
 	bool bBooster = false;
+	// (Dead Iron UE) Her batteries lifted out of the locker (the person, 0.11.0: "How do you remove a battery?"):
+	// nothing electrical works until a pair goes back in.
+	bool bBatteriesOut = false;
 	// Her bonnet open on either side (the teardown's hinged panels: the Unreal side sets this).
 	bool bBonnetOpen = false;
 	// (Dead Iron UE) The drain tap at the bottom of her radiator, open (Sim/Fix/Drain.h).
@@ -96,6 +99,11 @@ double RoomFor(const FixSpec& S, const TruckState& T, const FixState& F, const s
 bool SetBooster(TruckState& T, FixState& F, bool bOn);
 // The charged pair from the bench fitted in place of hers (the locker open). Dead Iron dropItem.
 bool FitBatteries(TruckState& T, FixState& F);
+// Her pair lifted out (locker open, booster off): her charge goes to nothing. Returns the pair's charge (0..1)
+// as it came out, or -1 if it can't come out.
+double TakeBatteriesOut(TruckState& T, FixState& F);
+// A pair put back in her empty locker at its own charge (0..1).
+bool PutBatteriesIn(TruckState& T, FixState& F, double Charge);
 // ---- after a ford (Dead Iron W2 and Dead Iron UE's water model: Sim/Vehicle/Wading.h) ----
 // A diesel's injector pipe nuts cracked open with the spanner, or done up (her bonnet open): cracked,
 // nothing holds compression and nothing fires, and each turn of the engine blows the water out of a
