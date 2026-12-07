@@ -1,0 +1,406 @@
+{
+ "kind": "boxtrailer",
+ "allow": [
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "axle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "axle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "spring0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "spring1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "spring2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "spring3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "floor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "sideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "sideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "front",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "drawbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "hitch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "jockey",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_helperSprings",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_roadTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_allTerrainTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_mudTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_twinRears",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_liftBlocks",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_heavySprings",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "upg_workshopFitOut",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Its old mesh refined (round pieces truly round, plates chamfered) and detailed; nothing moves."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Marker lamps, rivet heads and mud flaps stand a few millimetres proud."
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "sideL",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "sideL",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "sideL",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "sideR",
+   "tag": "lamp_amber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "sideR",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "sideR",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "front",
+   "tag": "lamp_lens",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "front",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "front",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "wingL",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "wingL",
+   "tag": "raw_steel",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "wingR",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "wingR",
+   "tag": "raw_steel",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"the wheels and tyres need to be more realistic, more circular (not with edges) ... more details in everything and a more noticeable difference in materials. Like headlight lenses, chrome edhes, trim lights ... rivets\"). Lenses, chrome rims, rubber gaskets and flaps."
+  }
+ ],
+ "floating": []
+}

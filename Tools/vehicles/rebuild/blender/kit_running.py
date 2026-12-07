@@ -59,7 +59,7 @@ def wall_along(R, rb, W, r, outer=True):
 
 def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=None, nuts=8, holes=5, lugs=None,
                 hub_face=None, tyre_tag="rubber", rim_tag="paint", nut_tag="raw_steel", hole_tag="black_metal", valve_tag="brass",
-                ring_tag="raw_steel"):
+                ring_tag="raw_steel", hole_r=0.034):
     rim_r = rim_r or 0.52 * tyre_r
     hub_r = hub_r or 0.55 * rim_r
     c = Vector(centre)
@@ -144,8 +144,8 @@ def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=No
         ah = ad + (rh - (rim_r - 0.012)) * slope
         nl_ = (ax - dr * slope).normalized()
         cc = c + ax * ah + dr * rh
-        P.cyl(cc + nl_ * 0.0012, nl_, 0.034, 0.0015, hole_tag, n=32, centred=False, bevel=0.0)
-        P.tube(cc + nl_ * 0.002, nl_, 0.042, 0.033, 0.005, rim_tag, n=32)
+        P.cyl(cc + nl_ * 0.0012, nl_, hole_r, 0.0015, hole_tag, n=32, centred=False, bevel=0.0)
+        P.tube(cc + nl_ * 0.002, nl_, hole_r + 0.008, hole_r - 0.001, 0.005, rim_tag, n=32)
     # Studs and nuts on the centre, the hub cap, a raised ring round them.
     face = c + ax * (ac + 0.002)
     if studs:
@@ -170,7 +170,8 @@ def build_wheel(P, centre, side, tyre_r, width, rim_r=None, hub_r=None, studs=No
     # Valve: through the disc by a hand hole, angled out, its cap.
     phi = 2 * math.pi * 0.0
     dr = u * math.cos(phi) + v * math.sin(phi)
-    base = c + ax * (ad + 0.012) + dr * (rim_r - 0.035)
+    rv = max(hub_r + 0.01, rim_r - 0.035)
+    base = c + ax * (ad + (rv - (rim_r - 0.012)) * slope - 0.003) + dr * rv      # on the dished disc where it is
     tip = base + (ax * 0.9 - dr * 0.25).normalized() * 0.05
     P.cyl((base + tip) / 2, tip - base, 0.0045, (tip - base).length, valve_tag, n=12)
     P.cyl(tip, tip - base, 0.006, 0.012, valve_tag, n=12, centred=False)

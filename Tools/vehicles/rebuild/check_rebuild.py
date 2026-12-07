@@ -32,7 +32,7 @@ sys.path.insert(0, HERE)
 
 import floating  # noqa: E402
 import outline  # noqa: E402
-from meshes import KINDS, ROOT, VEH, load_mesh, on_truck, placed  # noqa: E402
+from meshes import KINDS, TRAILERS, ROOT, VEH, load_mesh, on_truck, placed  # noqa: E402
 
 NEW = os.environ.get("DI_REBUILD_DIR") or os.path.join(ROOT, "Data", "VehiclesRebuild")   # (the self-test points it elsewhere)
 LOCKS = os.path.join(ROOT, "Data", "VehiclesRebuild", "_lock")
@@ -397,9 +397,9 @@ def main():
             bad.append("%s: no lock in Data/VehiclesRebuild/_lock" % k)
     kinds = a.kind or rebuilt_kinds()
     for k in kinds:
-        if k not in KINDS:
-            bad.append("%s: not one of the nine trucks" % k)
-    known = [(k, not a.no_floating) for k in kinds if k in KINDS]
+        if k not in KINDS + TRAILERS:
+            bad.append("%s: not one of the nine trucks or the box trailer" % k)
+    known = [(k, not a.no_floating) for k in kinds if k in KINDS + TRAILERS]
     if a.jobs > 1 and len(known) > 1:
         import multiprocessing
         with multiprocessing.Pool(min(a.jobs, len(known))) as pool:

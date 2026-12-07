@@ -15,8 +15,10 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 VEH = os.path.join(ROOT, "Data", "Vehicles")
 
 # The nine trucks of the rebuild (the brief: Data/Vehicles kinds drawn from Dead Iron). The box trailer
-# was made in Blender already and is not part of it.
+# was made in Blender already, in the old plain style; it is brought up to the same detail and checked the
+# same way (TRAILERS), but is not one of the nine.
 KINDS = ("ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane")
+TRAILERS = ("boxtrailer",)
 
 _CT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 _NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
