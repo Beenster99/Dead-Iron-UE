@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.21,
  "mass": 1950,
- "triangles": 588058,
+ "triangles": 528330,
  "zFighting": {
   "found": 18,
   "foundArea": 0.09465,
@@ -11528,8 +11528,8 @@
    "bounds": {
     "min": [
      -0.245,
-     0.645,
-     2.078
+     0.642,
+     2.098
     ],
     "max": [
      0.245,
@@ -13991,7 +13991,7 @@
    "group": "part",
    "label": "Uprated winch drum",
    "file": "parts/upg_winchUprated.glb",
-   "triangles": 28668,
+   "triangles": 12220,
    "pivot": [
     0.0,
     0.56,
@@ -14101,7 +14101,7 @@
    "group": "part",
    "label": "Electric winch",
    "file": "parts/upg_winchElectric.glb",
-   "triangles": 33260,
+   "triangles": 13228,
    "pivot": [
     0.0,
     0.56,
@@ -14841,7 +14841,7 @@
    "group": "part",
    "label": "Rear winch",
    "file": "parts/upg_rearWinch.glb",
-   "triangles": 34428,
+   "triangles": 13500,
    "pivot": [
     0.0,
     0.61,
@@ -15048,7 +15048,7 @@
    "group": "part",
    "label": "Spot lamps",
    "file": "parts/upg_spotLamps.glb",
-   "triangles": 7464,
+   "triangles": 6304,
    "pivot": [
     0.0,
     0.56,
@@ -15062,12 +15062,12 @@
    "bounds": {
     "min": [
      -0.7412,
-     0.645,
-     2.06
+     0.643,
+     2.0612
     ],
     "max": [
      0.7412,
-     0.8352,
+     0.8292,
      2.1861
     ]
    },
@@ -15214,7 +15214,7 @@
    "group": "part",
    "label": "Flood lamps",
    "file": "parts/upg_floodLamps.glb",
-   "triangles": 7464,
+   "triangles": 6304,
    "pivot": [
     0.0,
     0.56,
@@ -15227,14 +15227,14 @@
    ],
    "bounds": {
     "min": [
-     -0.6132,
-     0.645,
-     2.06
+     -0.6126,
+     0.643,
+     2.0637
     ],
     "max": [
-     0.6132,
-     0.8171,
-     2.1808
+     0.6126,
+     0.8165,
+     2.1824
     ]
    },
    "surfaces": [
