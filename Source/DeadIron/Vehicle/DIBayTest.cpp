@@ -11,6 +11,8 @@
 #include "Fix/DIFixComponent.h"
 #include "Fix/DIFixHands.h"
 #include "Fix/DIHandLevers.h"
+#include "Gear/DIGearSubsystem.h"
+#include "Gear/Gear.h"
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "InputKeyEventArgs.h"
@@ -26,6 +28,7 @@
 #include "Trailer/DITrailerHands.h"
 #include "Sim/Recovery/Recovery.h"
 #include "UI/DIPrompts.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckLamps.h"
 #include "Vehicle/DITruckReach.h"
@@ -742,7 +745,11 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		const FVector Out = (FVector::DotProduct(Mid - T->GetActorLocation(), Right) >= 0.f ? Right : -Right);
 		if (StepAge < 0.1)
 		{
-			StandAt(Me, Mid + Out * (Wing->Bounds.BoxExtent.Size2D() + 45.f), Mid, false);
+			// (Its depth out from her side, not its diagonal: build 29's long V2 wing put them 175 cm off.)
+			const FVector WE = Wing->GetScaledBoxExtent();
+			const FQuat WR = Wing->GetComponentQuat();
+			const float Side = float(FMath::Abs(FVector::DotProduct(WR.GetAxisX(), Out)) * WE.X + FMath::Abs(FVector::DotProduct(WR.GetAxisY(), Out)) * WE.Y + FMath::Abs(FVector::DotProduct(WR.GetAxisZ(), Out)) * WE.Z);
+			StandAt(Me, Mid + Out * (Side + 45.f), Mid, false);
 			return;
 		}
 		if (StepAge < 1.0) return;
@@ -807,8 +814,125 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("bay:climb-bonnet"), FString::Printf(TEXT("one press of %s in front of her: their feet are %.0f cm from her bonnet's top (on her %s, up %.0f cm)"),
 				*FDIKeys::Text(EDIKey::Jump), FeetZ - TopZ, *On, float(Me->GetActorLocation().Z - ClimbFrom.Z)));
 		Pass(FString::Printf(TEXT("bay:climb-bonnet (one press, up %.0f cm onto her %s)"), float(Me->GetActorLocation().Z - ClimbFrom.Z), *On));
-		Go(EStep::Trailer);
+		Go(EStep::Platform);
 		return;
+	}
+	case EStep::Platform:
+	{
+		// The person, 2026-12-07: climbing on top of a big truck to reach its engine "is a bit challenging, and
+		// daft". The shed's mechanic's platform (Docs/Gear.md, Data/Upgrades work_platform) is carried to her
+		// right wing and put down with its steps out; walked up, the stop lever is in the fix hands' reach.
+		UDIGearSubsystem* G = UDIGearSubsystem::Get(this);
+		UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>();
+		UBoxComponent* Wing = Reach ? Reach->BoxOf(TEXT("wingR")) : nullptr;
+		if (!G || !Wing) return Fail(TEXT("bay:platform"), !G ? TEXT("no gear subsystem") : TEXT("she has no right wing box"));
+		AActor* P = Platform.Get();
+		if (!P)
+		{
+			if (StepAge < 0.1)
+				if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this))
+				{
+					FString Say;
+					U->HostGrant(TEXT("work_platform"), Say);
+				}
+			for (AActor* A : G->All())
+				if (const DeadIronGear::Kind* K = G->KindOf(A))
+					if (K->Prop == "work_platform") Platform = P = A;
+			if (!P && StepAge > 5.0) return Fail(TEXT("bay:platform"), TEXT("the Mechanic's platform upgrade granted, but no work_platform in the shed (has the shed builder been run?)"));
+			if (!P) return;
+			PlatformAt = 0;
+			PlatformT = StepAge;
+		}
+		const FVector Mid = Wing->Bounds.Origin;
+		const FVector Right = FVector::CrossProduct(FVector::UpVector, Nose).GetSafeNormal2D();
+		const FVector Out = (FVector::DotProduct(Mid - T->GetActorLocation(), Right) >= 0.f ? Right : -Right);
+		const FVector WE = Wing->GetScaledBoxExtent();
+		const FQuat WR = Wing->GetComponentQuat();
+		const float Side = float(FMath::Abs(FVector::DotProduct(WR.GetAxisX(), Out)) * WE.X + FMath::Abs(FVector::DotProduct(WR.GetAxisY(), Out)) * WE.Y + FMath::Abs(FVector::DotProduct(WR.GetAxisZ(), Out)) * WE.Z);
+		const double Since = StepAge - PlatformT;
+		switch (PlatformAt)
+		{
+		case 0:   // find its steps' side, stand there in the shed, and pick it up
+		{
+			if (Since < 0.1)
+			{
+				// (Its steps are the lowest of its four sides 30 cm in from its middle: the first tread 25 cm
+				// up, its deck 75. Read off the level, whatever yaw the shed builder's importer frame added.)
+				float Lowest = 1e9f;
+				FVector Front = FVector::ForwardVector;
+				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayPlatformSteps), false, Me);
+				for (int32 k = 0; k < 4; ++k)
+				{
+					const FVector Dir = P->GetActorRotation().RotateVector(FRotator(0.f, 90.f * k, 0.f).Vector());
+					const FVector At = P->GetActorLocation() + Dir * 30.f;
+					FHitResult Hit;
+					if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 250.f), At - FVector(0.f, 0.f, 50.f), ECC_Pawn, Q) && Hit.GetActor() == P && Hit.ImpactPoint.Z < Lowest)
+					{
+						Lowest = float(Hit.ImpactPoint.Z);
+						Front = Dir;
+					}
+				}
+				if (Lowest > 1e8f) return Fail(TEXT("bay:platform"), TEXT("tracing down onto the platform in the shed met none of it (no collision?)"));
+				PlatformSteps = float(Front.Rotation().Yaw - P->GetActorRotation().Yaw);
+				StandAt(Me, P->GetActorLocation() + Front * 110.f, P->GetActorLocation(), true);
+				return;
+			}
+			if (Since < 1.0) return;
+			FString Why;
+			if (!G->HostTake(Me, P, Why)) return Fail(TEXT("bay:platform"), FString::Printf(TEXT("couldn't pick up the platform: %s"), *Why));
+			PlatformAt = 1;
+			PlatformT = StepAge;
+			return;
+		}
+		case 1:   // carried to her right wing, put down with its steps out
+		{
+			// (The ground by her wing, under its middle; the platform's back 4 cm off the wing's side.)
+			FVector Down = Mid + Out * (Side + 54.f);
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayPlatform), false, Me);
+			Q.AddIgnoredActor(P);
+			Q.AddIgnoredActor(T);
+			if (GetWorld()->LineTraceSingleByChannel(Hit, FVector(Down.X, Down.Y, Mid.Z + 200.f), FVector(Down.X, Down.Y, Mid.Z - 600.f), ECC_WorldStatic, Q)) Down.Z = Hit.ImpactPoint.Z;
+			else return Fail(TEXT("bay:platform"), TEXT("no ground beside her right wing"));
+			if (Since < 0.1)
+			{
+				StandAt(Me, Down + Out * 150.f, Down, true);
+				return;
+			}
+			if (Since < 1.5) return;
+			FString Why;
+			// (Turned so its steps face out from her: its actor yaw is where its steps point, less PlatformSteps.)
+			const float Yaw = float(Out.Rotation().Yaw) - PlatformSteps;
+			if (!G->HostPutDown(Me, Down, Yaw, Why)) return Fail(TEXT("bay:platform"), FString::Printf(TEXT("couldn't put it down beside her right wing: %s"), *Why));
+			ClimbFrom = Me->GetActorLocation();
+			PlatformAt = 2;
+			PlatformT = StepAge;
+			return;
+		}
+		case 2:   // walk up its steps toward her
+		{
+			if (Since < 1.0) return;
+			LookAt(Me->GetActorLocation() - Out * 300.f + FVector(0.f, 0.f, -150.f));
+			Key(EDIKey::WalkForward, Since < 4.0);
+			if (Since < 5.0) return;
+			const float Rise = float(Me->GetActorLocation().Z - ClimbFrom.Z);
+			if (Rise < 60.f)
+				return Fail(TEXT("bay:platform"), FString::Printf(TEXT("walked at its steps for 3 s: they rose %.0f cm (standing on %s, %.0f cm from her wing's middle)"), Rise, *StoodOn(T, Me), float(FVector::Dist2D(Me->GetActorLocation(), Mid))));
+			FVector Stop;
+			if (!Fix || !Fix->PointAt(EDIServicePoint::StopLever, Stop)) return Fail(TEXT("bay:platform"), TEXT("she has no stop lever"));
+			FVector Eye;
+			FRotator Rot;
+			PC()->GetPlayerViewPoint(Eye, Rot);
+			const float D = float(FVector::Dist(Eye, Stop));
+			if (D > UDIFixHands::Reach) return Fail(TEXT("bay:platform"), FString::Printf(TEXT("up %.0f cm on it, the eye is %.0f cm from her stop lever (the hands reach %.0f)"), Rise, D, UDIFixHands::Reach));
+			Pass(FString::Printf(TEXT("bay:platform (up %.0f cm on its deck, the eye %.0f cm from her stop lever)"), Rise, D));
+			ClimbFrom = FVector::ZeroVector;
+			Go(EStep::Trailer);
+			return;
+		}
+		default:
+			return;
+		}
 	}
 	case EStep::Trailer:
 	{

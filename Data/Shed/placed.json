@@ -248,6 +248,11 @@
    "set": "upgrades",
    "tris": 84
   },
+  "work_platform": {
+   "file": "Data/Upgrades/Models/work_platform.glb",
+   "set": "upgrades",
+   "tris": 864
+  },
   "workbench_drawers": {
    "file": "Data/Upgrades/Models/workbench_drawers.glb",
    "set": "upgrades",
@@ -1606,6 +1611,26 @@
      "set": "upgrades",
      "tags": [
       "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "work platform",
+     "loc": [
+      -760.0,
+      1560.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "work_platform",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_work_platform",
       "DIStands"
      ],
      "yaw": 0.0
@@ -4523,6 +4548,26 @@
      "yaw": 0.0
     },
     {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "work platform",
+     "loc": [
+      -760.0,
+      1560.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "work_platform",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_work_platform",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
      "collide": "box",
      "cull": 8000,
      "group": "inside",
@@ -7428,6 +7473,26 @@
      "set": "upgrades",
      "tags": [
       "DIUpgrade_creeper",
+      "DIStands"
+     ],
+     "yaw": 0.0
+    },
+    {
+     "collide": "complex",
+     "cull": 0,
+     "group": "inside",
+     "label": "work platform",
+     "loc": [
+      -760.0,
+      1560.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "work_platform",
+     "set": "upgrades",
+     "tags": [
+      "DIUpgrade_work_platform",
       "DIStands"
      ],
      "yaw": 0.0

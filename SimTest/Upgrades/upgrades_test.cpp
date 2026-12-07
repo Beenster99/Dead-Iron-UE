@@ -21,7 +21,7 @@ int main()
 		const bool bOk = C.Read(J, &Err);
 		if (!bOk) std::printf("    %s\n", Err.c_str());
 		SIMTEST_CHECK(bOk, "it holds together (ids, prices, needs, stages, no circles)");
-		SIMTEST_CHECK(C.All().size() == 40, "(2026-12-07, the person's 3 Dec list: the weather glass, the blackboard, the telephone and the parts racking out; the radio, shelving grades 2 and 3, straps and ropes, the store shed, the petrol bund and the test plate shed in; the bench press out and the tyre changer in) forty");
+		SIMTEST_CHECK(C.All().size() == 41, "(2026-12-07, the person's 3 Dec list: the weather glass, the blackboard, the telephone and the parts racking out; the radio, shelving grades 2 and 3, straps and ropes, the store shed, the petrol bund and the test plate shed in; the bench press out and the tyre changer in; then the mechanic's platform in) forty-one");
 		int Built = 0;
 		for (const FUpgrade& U : C.All()) Built += U.bBuilt ? 1 : 0;
 		SIMTEST_CHECK(Built >= 15, "at least fifteen on sale now");
@@ -131,9 +131,9 @@ int main()
 		// Nothing on sale is only for looks: each keeps kit to hand, speeds a job, has a use or lights the shed.
 		for (const FUpgrade& U : C.All())
 			// (The work lights and the generator are Lights' own: they work there;
-			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md; the welder and the field generator are Weld's: Docs/Weld.md;
+			// the creepers are lain on: Lie/DICreeper, Docs/Lie.md; the mechanic's platform is stood on: Docs/Gear.md; the welder and the field generator are Weld's: Docs/Weld.md;
 			// the wash bay's pressure washer is Washer's: Docs/Washer.md; the parts washer is Bench's: Bench/ADIPartsWasher.)
-			if (U.bBuilt && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper" && U.Id != "welder" &&
+			if (U.bBuilt && U.Id != "work_lights" && U.Id != "generator" && U.Id != "creeper" && U.Id != "work_platform" && U.Id != "welder" &&
 				U.Id != "field_generator" && U.Id != "wash_bay" && U.Id != "parts_washer" && U.Id != "tyre_changer")
 				SIMTEST_CHECK(!U.Taps.empty() || !U.BoostWhat.empty() || !U.Use.empty() || U.bHasLight || U.bHolds || U.bFirm || !U.Unlocks.empty(), (U.Id + " does something").c_str());
 	}

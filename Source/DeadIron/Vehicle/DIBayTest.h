@@ -24,6 +24,8 @@
 //   bay:hook-seen    in front of her bumper, looking at her winch's hook on its rest: the prompt offers it
 //   bay:take-hook    the Hook key takes it
 //   bay:hook-on      the Hook key puts it on the Scout's rear tow point
+//   bay:platform     the mechanic's platform carried from the shed and put down beside her right wing, steps
+//                    out: walked up (feet 60 cm or more up) and her stop lever is within the fix hands' reach
 //   bay:tow          her engine running and brakes on, the Scout's handbrake off: the WinchIn key held at
 //                    her control box draws the Scout at least a metre toward her
 // Each logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", then "DI TEST PASS bay" if all passed.
@@ -55,7 +57,7 @@ public:
 	static constexpr float StandInCm = 100.f;
 
 private:
-	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, PrimerMoves, StopMoves, WinchBox, HookSeen, TakeHook, HookOn, Tow, Climb, ClimbBonnet, Trailer, TrailerWalk, TrailerLet, Done };
+	enum class EStep : uint8 { Arrive, Order, Settle, Lamps, Brake, Boxes, Bay, Lean, Stop, Primer, PrimerMoves, StopMoves, WinchBox, HookSeen, TakeHook, HookOn, Tow, Climb, ClimbBonnet, Platform, Trailer, TrailerWalk, TrailerLet, Done };
 	EStep Step = EStep::Arrive;
 	bool bDone = false, bAll = true;
 	double Age = 0.0, StepAge = 0.0;
@@ -104,6 +106,11 @@ private:
 	TWeakObjectPtr<ADITruck> Box;   // the box trailer walked by hand
 	FVector BoxFrom = FVector::ZeroVector;
 	FVector ClimbFrom = FVector::ZeroVector;
+	// The mechanic's platform (bay:platform): the shed's, and the step it is at (0 find, 1 carried, 2 down, 3 up).
+	TWeakObjectPtr<AActor> Platform;
+	int32 PlatformAt = 0;
+	double PlatformT = 0.0;
+	float PlatformSteps = 0.f;   // its steps' way, degrees from its actor's yaw
 	int32 GoneBefore = 0;
 	// The hand levers' checks: where the knob started, the most it swung and moved.
 	FVector KnobFrom = FVector::ZeroVector;
