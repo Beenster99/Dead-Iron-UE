@@ -870,12 +870,12 @@ def store_shed():
         m.box(wood, (-W, y0, -D), (W, y1, -D + t + lap))                                          # back
         for x0, x1 in ((-W, -W + t + lap), (W - t - lap, W)):
             top = min(y1, wall_y(-D) - 0.002)
-            m.box(wood, (x0, y0, -D + t + 0.009), (x1, top, D - 0.0005))                         # sides (to the back eaves' height)
+            m.box(wood, (x0, y0, -D + t + 0.009), (x1, top, D - t - 0.001))                         # sides (to the back eaves' height)
     for side, x0, x1 in ((-1, -W, -W + t), (1, W - t, W)):
         # The gable above the side's courses, rising to the front: stepped boards.
         for k in range(4):
-            za = -D + t + 0.009 + k * (2 * D - t - 0.01) / 4
-            zb = za + (2 * D - t - 0.01) / 4 - 0.002
+            za = -D + t + 0.009 + k * (2 * D - 2 * t - 0.011) / 4
+            zb = za + (2 * D - 2 * t - 0.011) / 4 - 0.002
             m.box(wood, (x0, hb - 0.002 + 0.0005 * k, za), (x1, wall_y(zb) - 0.004, zb))
     # The front: a board each side of the doorway (1.6 m wide, 1.95 m tall) and a header over it.
     m.box(wood, (-W, 0.0, D - t), (-0.80, hf - 0.01, D))
@@ -937,7 +937,7 @@ def test_shed():
     for x in (-W + 0.05, W - 0.09):
         for z in (0.06, 0.56):
             m.box("steel_dark", (x, 0.0501, z - 0.02), (x + 0.04, bt - 0.0401, z + 0.02))       # legs
-    m.box("plywood", (-W + 0.05, 0.25, 0.04), (W - 0.05, 0.27, 0.58))                              # shelf under
+    m.box("plywood", (-W + 0.0905, 0.25, 0.045), (W - 0.0905, 0.27, 0.575))                              # shelf under
     # The vice at its right front.
     vx = 0.42
     m.box("vice_steel", (vx - 0.08, bt, 0.48), (vx + 0.08, bt + 0.10, 0.60))
