@@ -633,8 +633,17 @@ def stack_exhaust(m, u, p):
     md = Model()
     d = At(md, offset(u))
     d.box('paint_frame', (-0.065, -0.14, -0.065), (0.065, -0.128, 0.065))
-    d.box('black_metal', (-0.035, -0.126, -0.035), (0.035, 0.12, 0.035))
-    d.box('raw_steel', (-0.045, 0.122, -0.045), (0.045, 0.138, 0.045))
+    # The pipe: a square tube, open at its top (the person, 2 Dec 2026: "engine exhausts need to be
+    # hollow"), its bore 56 mm across down to a sooty floor out of sight; a collar round its mouth.
+    d.box('black_metal', (-0.035, -0.126, -0.035), (-0.028, 0.12, 0.035))
+    d.box('black_metal', (0.028, -0.126, -0.035), (0.035, 0.12, 0.035))
+    d.box('black_metal', (-0.028, -0.126, -0.035), (0.028, 0.12, -0.028))
+    d.box('black_metal', (-0.028, -0.126, 0.028), (0.028, 0.12, 0.035))
+    d.box('black_metal', (-0.028, -0.03, -0.028), (0.028, -0.022, 0.028))
+    d.box('raw_steel', (-0.045, 0.122, -0.045), (-0.028, 0.138, 0.045))
+    d.box('raw_steel', (0.028, 0.122, -0.045), (0.045, 0.138, 0.045))
+    d.box('raw_steel', (-0.028, 0.122, -0.045), (0.028, 0.138, -0.028))
+    d.box('raw_steel', (-0.028, 0.122, 0.028), (0.028, 0.138, 0.045))
     d.box('raw_steel', (-0.041, -0.06, -0.041), (0.041, -0.04, 0.041))
     corners(d, 0.052, -0.134, 0.052)
     return md, d.bolts, []
