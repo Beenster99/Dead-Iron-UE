@@ -38,7 +38,7 @@
  "wheelRadius": 0.7,
  "wheelWidth": 0.42,
  "mass": 20000,
- "triangles": 617498,
+ "triangles": 617532,
  "zFighting": {
   "found": 35,
   "foundArea": 0.12185,
@@ -550,9 +550,9 @@
      "metallic": 0.6,
      "roughness": 0.6,
      "color": [
-      0.0246,
-      0.0286,
-      0.0268
+      0.016,
+      0.018,
+      0.022
      ]
     }
    ],
@@ -698,9 +698,9 @@
      "metallic": 0.6,
      "roughness": 0.6,
      "color": [
-      0.0246,
-      0.0286,
-      0.0268
+      0.016,
+      0.018,
+      0.022
      ]
     }
    ],
@@ -2113,7 +2113,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 18904,
+   "triangles": 18938,
    "pivot": [
     0,
     0,
@@ -2196,6 +2196,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0246,
+      0.0286,
+      0.0268
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
     }
    ]
   },
@@ -2459,9 +2471,9 @@
      "metallic": 0.6,
      "roughness": 0.6,
      "color": [
-      0.0246,
-      0.0286,
-      0.0268
+      0.016,
+      0.018,
+      0.022
      ]
     }
    ],
@@ -4348,9 +4360,9 @@
      "metallic": 0.6,
      "roughness": 0.6,
      "color": [
-      0.0246,
-      0.0286,
-      0.0268
+      0.016,
+      0.018,
+      0.022
      ]
     },
     {
@@ -4470,9 +4482,9 @@
      "metallic": 0.6,
      "roughness": 0.6,
      "color": [
-      0.0246,
-      0.0286,
-      0.0268
+      0.016,
+      0.018,
+      0.022
      ]
     },
     {
