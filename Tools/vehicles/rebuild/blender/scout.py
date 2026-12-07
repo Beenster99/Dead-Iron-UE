@@ -892,6 +892,11 @@ def build_upgrades():
         P.cyl((x, hi[1] - 0.03, z0 - 0.02), (0, 0, 1), 0.012, 0.04, "rubber", n=14)
         P.cyl((x, hi[1] - 0.03, z0 - 0.002), (0, 0, 1), 0.015, 0.008, "brass", n=14)
     out.append(P)
+    # Roll cage: round tube on four foot plates bolted to the body, its top under the new roof's bows.
+    P = Part("upg_rollCage", pivot("upg_rollCage"), tags("upg_rollCage") + ["raw_steel"])
+    lo, hi = old_box("upg_rollCage")
+    ku.roll_cage(P, lo, hi, (0.99, 1.027), hi[1] - 0.04)
+    out.append(P)
     return out
 
 

@@ -288,3 +288,39 @@ def winch(P, lo, hi, face_z, plate_y, cable="raw_steel", frame="paint_frame", st
         # The cable on through the rollers to the hook's eye.
         P.cyl(((xa + xb) / 2, yc, zl + d * 0.0225), (0, 0, 1), 0.0055, 0.05, cable, n=10)
         hook(P, ((xa + xb) / 2, yc - 0.005, zl + d * 0.045), (0, 1, 0), steel, size=0.05)
+
+
+def roll_cage(P, lo, hi, foot_y, top_y, tube="paint", foot="black_metal", r=0.022, brace=True):
+    """A roll cage of round tube (a real cage is round tube): four posts on foot plates bolted down (the plates
+    from foot_y[0], sunk in the floor, to foot_y[1]), a hoop across at each end, side rails along the top,
+    corner braces, and a cross brace between the rear posts. Posts at the old box's corners."""
+    x0, x1 = lo[0] + 0.05, hi[0] - 0.05
+    z0, z1 = lo[2] + 0.05, hi[2] - 0.05
+    yt = top_y - r
+    bolt_tag = pick(P, "raw_steel", foot)
+    for x in (x0, x1):
+        sx = 1 if x > 0 else -1
+        for z in (z0, z1):
+            sz = 1 if z == z1 else -1
+            P.box((x - 0.05, foot_y[0], z - 0.05), (x + 0.05, foot_y[1], z + 0.05), foot, 0.002)
+            for dx in (-0.034, 0.034):
+                for dz in (-0.034, 0.034):
+                    P.bolt((x + dx, foot_y[1], z + dz), (0, 1, 0), bolt_tag, s=0.014, h=0.007, washer=True, stud=0.004)
+            P.cyl((x, (foot_y[1] + yt) / 2, z), (0, 1, 0), r, yt - foot_y[1] + 0.002, tube, n=24, bevel=0.0)
+            P.tube((x, foot_y[1] + 0.003, z), (0, 1, 0), r + 0.005, r - 0.002, 0.006, foot, n=24)      # the weld round its foot
+            P.cyl((x, yt, z), (0, 1, 0), r, 2 * r * 0.98, tube, n=24, bevel=0.004)                      # the corner node
+            # Corner braces: post to hoop, post to side rail.
+            P.cyl((x - sx * 0.09, yt - 0.09, z), (-sx, 1, 0), r * 0.6, 0.255, tube, n=14, bevel=0.0)
+            P.cyl((x, yt - 0.09, z - sz * 0.09), (0, 1, -sz), r * 0.6, 0.255, tube, n=14, bevel=0.0)
+        P.cyl((x, yt, (z0 + z1) / 2), (0, 0, 1), r, z1 - z0, tube, n=24, bevel=0.0)                     # side rail
+    for z in (z0, z1):
+        P.cyl((0.0, yt, z), (1, 0, 0), r, x1 - x0, tube, n=24, bevel=0.0)                               # hoop
+    if brace:
+        ya, yb = foot_y[1] + 0.06, yt - 0.06
+        L = math.hypot(x1 - x0, yb - ya)
+        for sgn in (1, -1):
+            P.cyl((0.0, (ya + yb) / 2, z0), (x1 - x0, sgn * (yb - ya), 0), r * 0.75, L, tube, n=18, bevel=0.0)
+        P.box((-0.05, (ya + yb) / 2 - 0.05, z0 - 0.004), (0.05, (ya + yb) / 2 + 0.05, z0 + 0.004), foot, 0.002)   # the plate where they cross
+        for dx in (-0.03, 0.03):
+            for dy in (-0.03, 0.03):
+                P.bolt((dx, (ya + yb) / 2 + dy, z0 - 0.004), (0, 0, -1), bolt_tag, s=0.011, h=0.005, washer=False, stud=0.0)

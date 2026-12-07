@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 484654,
+ "triangles": 495610,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -17200,7 +17200,7 @@
    "group": "part",
    "label": "Roll cage",
    "file": "parts/upg_rollCage.glb",
-   "triangles": 216,
+   "triangles": 11172,
    "pivot": [
     0.0,
     1.4794,
@@ -17214,12 +17214,12 @@
    "bounds": {
     "min": [
      -0.728,
-     0.9914,
+     0.99,
      -1.76
     ],
     "max": [
      0.728,
-     1.8994,
+     1.8992,
      0.48
     ]
    },
@@ -17247,6 +17247,18 @@
      ],
      "metallic": 0,
      "roughness": 0.75
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.3712,
+      0.3968,
+      0.402
+     ]
     }
    ],
    "fixing": "bolts",

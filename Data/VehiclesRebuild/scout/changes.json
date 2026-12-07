@@ -370,7 +370,7 @@
     "bounds",
     "outline"
    ],
-   "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Its top 4 cm lower, under the new roof's bows."
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
   },
   {
    "part": "upg_longRangeWireless",
@@ -424,14 +424,12 @@
    "part": "upg_workLamps",
    "tag": "chrome",
    "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
+  },
+  {
+   "part": "upg_rollCage",
+   "tag": "raw_steel",
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses)."
   }
  ],
- "floating": [
-  {
-   "parts": [
-    "upg_rollCage"
-   ],
-   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
-  }
- ]
+ "floating": []
 }

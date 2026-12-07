@@ -86,7 +86,7 @@ BLENDER_UPGRADES = {
     "upg_roofLampBar": ["chrome", "rubber"],
     "upg_winchElectric": [], "upg_winchUprated": [], "upg_cableLong": [], "upg_ropeSynthetic": [],
     "upg_capstan": [], "upg_spotLamps": ["chrome"], "upg_floodLamps": ["chrome"], "upg_workLamps": ["chrome"],
-    "upg_rearWinch": [], "upg_oilCooler": [],
+    "upg_rearWinch": [], "upg_oilCooler": [], "upg_rollCage": ["raw_steel"],
 }
 
 
@@ -95,9 +95,7 @@ BLENDER_UPGRADES = {
 # next round's. Each must come off this list as its part is rebuilt (Docs/ScoutRebuild.md "Round 2").
 ROUND2 = ("Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too "
           "(the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md.")
-FLOATING = [
-    {"parts": ["upg_rollCage"], "why": "Upgrades with no bracket to the truck. " + ROUND2},
-]
+FLOATING = []                 # nothing on the Scout hangs in the air
 
 
 def read_glb(path):
