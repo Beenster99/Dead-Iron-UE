@@ -11,7 +11,7 @@ Dents and bends only ever get better when you work on them. You can't overdo it,
 
 ## Tapping out dents
 
-1. Take the **Body hammer** in hand. It lives in your backpack: press **I** and put it on a key.
+1. Take the **Body hammer** in hand. It lives in your backpack: press **Tab** and put it on a key.
 2. With the hammer in hand, every dent near you is **outlined on the metal with contour lines**, like a map's: a **green** ring round its edge, an **orange** ring inside while there's a fair bit of dent left, and a **red** ring at the middle while it's deep. As you tap, the red ring goes, then the orange, and when the green one goes the dent is out. The dent you're aiming at is drawn bolder.
 3. Look at a marked dent and hold **Left mouse**. The hammer taps away at it steadily.
 

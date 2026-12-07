@@ -94,7 +94,14 @@ void ADIFluidCan::BuildShape()
 	// milky natural with its label and cap in oil-can gold.
 	FLinearColor Tint(0.86f, 0.85f, 0.8f), LabelColour(0.75f, 0.6f, 0.08f), CapColour(0.03f, 0.03f, 0.03f);
 	float Opacity = 0.3f, Roughness = 0.32f;
-	if (K == TEXT("jerry"))
+	if (K == TEXT("petrol"))
+	{
+		// (Petrol's can is red, as on every forecourt.)
+		Tint = FLinearColor(0.5f, 0.04f, 0.03f);
+		LabelColour = Tint;
+		Opacity = 0.55f;
+	}
+	else if (K == TEXT("jerry"))
 	{
 		Tint = FLinearColor(0.1f, 0.3f, 0.12f);
 		LabelColour = Tint;

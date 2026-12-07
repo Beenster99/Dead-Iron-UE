@@ -627,7 +627,7 @@ void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 	Row(FString::Printf(TEXT("Pack  %.1f / %.0f kg"), PackKg(), DIKit::Table().PackKg()), Y, PackTiles);
 	if (Carried)
 		Shadowed(Canvas, Small, FDIPrompts::Resolve(FString::Printf(TEXT("In your hands: %s   (%s puts it down, %s packs it)"), *Carried->Label(),
-			*FDIPrompts::Key(EDIKey::Drop), *FDIPrompts::Key(EDIKey::Pack))), X0 + 16.f, Y, FColor(220, 220, 220));
+			*FDIPrompts::Key(EDIKey::Work), *FDIPrompts::Key(EDIKey::Pack))), X0 + 16.f, Y, FColor(220, 220, 220));
 }
 
 // ---- host ----

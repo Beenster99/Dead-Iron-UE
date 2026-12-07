@@ -110,7 +110,7 @@
    "name": "Battery charger",
    "group": "Tools and bench",
    "price": 200,
-   "gives": "A charger on the bench. A charged pair of batteries is always ready on it: take them, and it charges the next.",
+   "gives": "A charger on the bench, with a charged pair of batteries by it. Put its clamps on a flat pair and switch it on: its display shows them charging.",
    "stage": "c0",
    "needs": [
     "workbench"
@@ -175,7 +175,7 @@
    "name": "Work lights",
    "group": "Comfort and light",
    "price": 160,
-   "gives": "Three portable lights for working late: a tripod light, a wheeled flood light and a low light for underneath. Each has its own switch.",
+   "gives": "Two portable lights for working late: a tall tripod light that folds up to go in a truck, and a low light for underneath. Each has its own switch.",
    "stage": "c0",
    "needs": [],
    "built": true

@@ -16,9 +16,9 @@
     0.2
    ],
    "lead_m": [
-    -0.14,
-    -0.075,
-    0.06
+    -0.05,
+    -0.02,
+    1.0
    ],
    "pieces": {
     "body": {
@@ -29,9 +29,9 @@
      "texture": 2048,
      "images": "lightTripodBody",
      "triangles": [
-      5456,
-      2728,
-      1090
+      4528,
+      2264,
+      904
      ],
      "bounds_m": {
       "min": [
@@ -42,7 +42,7 @@
       "max": [
        0.308,
        0.513,
-       1.935
+       1.385
       ]
      }
     },
@@ -71,6 +71,56 @@
       ]
      }
     },
+    "mast": {
+     "lod0": "tripod/tripod_mast_LOD0.glb",
+     "lod1": "tripod/tripod_mast_LOD1.glb",
+     "lod2": "tripod/tripod_mast_LOD2.glb",
+     "material": "MI_lightTripodMast",
+     "texture": 512,
+     "images": "lightTripodMast",
+     "triangles": [
+      1096,
+      548,
+      218
+     ],
+     "bounds_m": {
+      "min": [
+       -0.0345,
+       -0.0375,
+       0.85
+      ],
+      "max": [
+       0.025,
+       0.0543,
+       1.935
+      ]
+     }
+    },
+    "packed": {
+     "lod0": "tripod/tripod_packed_LOD0.glb",
+     "lod1": "tripod/tripod_packed_LOD1.glb",
+     "lod2": "tripod/tripod_packed_LOD2.glb",
+     "material": "MI_lightTripodPacked",
+     "texture": 1024,
+     "images": "lightTripodPacked",
+     "triangles": [
+      17788,
+      8894,
+      3556
+     ],
+     "bounds_m": {
+      "min": [
+       -0.5,
+       -0.2211,
+       0.003
+      ],
+      "max": [
+       0.61,
+       0.2377,
+       0.168
+      ]
+     }
+    },
     "lens": {
      "lod0": "tripod/tripod_lens.glb",
      "triangles": [
@@ -90,6 +140,23 @@
      }
     }
    },
+   "lamps_m": [
+    [
+     0.06,
+     -0.2,
+     0.2
+    ],
+    [
+     0.06,
+     0.2,
+     0.2
+    ]
+   ],
+   "hook_m": [
+    -0.066,
+    0.0,
+    0.78
+   ],
    "footprint_m": {
     "min": [
      -0.588,
@@ -98,108 +165,6 @@
     "max": [
      0.308,
      0.513
-    ]
-   },
-   "zFighting": 0
-  },
-  "trolley": {
-   "id": "trolley",
-   "name": "Wheeled flood light",
-   "about": "a 100 W LED flood on a two-wheeled stand with a cable reel",
-   "kg": 16.0,
-   "pivot_m": [
-    0.0,
-    0.0,
-    1.66
-   ],
-   "beam_m": [
-    0.05,
-    0.0,
-    0.0
-   ],
-   "lead_m": [
-    0.05,
-    0.08,
-    0.09
-   ],
-   "pieces": {
-    "body": {
-     "lod0": "trolley/trolley_body_LOD0.glb",
-     "lod1": "trolley/trolley_body_LOD1.glb",
-     "lod2": "trolley/trolley_body_LOD2.glb",
-     "material": "MI_lightTrolleyBody",
-     "texture": 2048,
-     "images": "lightTrolleyBody",
-     "triangles": [
-      31384,
-      15692,
-      6276
-     ],
-     "bounds_m": {
-      "min": [
-       -0.3185,
-       -0.31,
-       0.0
-      ],
-      "max": [
-       0.216,
-       0.31,
-       1.682
-      ]
-     }
-    },
-    "head": {
-     "lod0": "trolley/trolley_head_LOD0.glb",
-     "lod1": "trolley/trolley_head_LOD1.glb",
-     "lod2": "trolley/trolley_head_LOD2.glb",
-     "material": "MI_lightTrolleyHead",
-     "texture": 1024,
-     "images": "lightTrolleyHead",
-     "triangles": [
-      2640,
-      1320,
-      528
-     ],
-     "bounds_m": {
-      "min": [
-       -0.0355,
-       -0.221,
-       -0.167
-      ],
-      "max": [
-       0.048,
-       0.221,
-       0.1511
-      ]
-     }
-    },
-    "lens": {
-     "lod0": "trolley/trolley_lens.glb",
-     "triangles": [
-      12
-     ],
-     "bounds_m": {
-      "min": [
-       0.039,
-       -0.1855,
-       -0.1355
-      ],
-      "max": [
-       0.042,
-       0.1855,
-       0.1355
-      ]
-     }
-    }
-   },
-   "footprint_m": {
-    "min": [
-     -0.319,
-     -0.31
-    ],
-    "max": [
-     0.216,
-     0.31
     ]
    },
    "zFighting": 0

@@ -2,7 +2,7 @@
 """The work lights' models and data, checked without Unreal (CI: .github/workflows/lights.yml; Docs/Lights.md).
 For every light in Data/Lights/models.json: its body and head LOD0 .glb carry the three baked maps
 Tools/lights/ue_import_lights.py takes out of them, the colour isn't blank white, the tripod's legs read
-yellow and the trolley's frame orange; every LOD and the lens are there; the head and lens sit on their
+yellow; every LOD and the lens are there; the head and lens sit on their
 pivot (their origin) and the body stands on the floor; models.json and lights.json name the same kinds; each
 has a lead_m (where its lead leaves it) near its body; the plug and wall socket fittings are there with their
 maps, the plug about a 13 A plug's size with its cord point, the socket with two outlets on its face.
@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "Tools", "tools"))
 import check_tool_textures as C  # noqa: E402
 
 DATA = os.path.join(ROOT, "Data", "Lights")
-TINTS = {"tripod": ("yellow", (35, 65), 0.04), "trolley": ("orange", (10, 40), 0.04)}
+TINTS = {"tripod": ("yellow", (35, 65), 0.04)}
 
 
 def positions(path):
@@ -47,8 +47,25 @@ def main():
     if sorted(models) != sorted(kinds):
         errors.append("models.json has %s, lights.json %s" % (sorted(models), sorted(kinds)))
     for lid, rec in sorted(models.items()):
-        for piece in ("body", "head"):
-            pr = rec["pieces"][piece]
+        k = kinds.get(lid, {})
+        # A mast light: its mast and folded meshes are there, and lights.json's lamps, hook and switch are the model's.
+        if "mastMaxCm" in k:
+            for piece in ("mast", "packed"):
+                if piece not in rec["pieces"]:
+                    errors.append("%s: lights.json gives it a mast but models.json has no '%s' piece" % (lid, piece))
+            want = sorted([round(v * 100.0, 1) for v in p] for p in rec.get("lamps_m", []))
+            have = sorted([round(float(v), 1) for v in p] for p in k.get("lamps", []))
+            if want != have:
+                errors.append("%s: lights.json lamps %s are not the model's %s" % (lid, have, want))
+            hook = [round(v * 100.0, 1) for v in rec.get("hook_m", [])]
+            if hook != [round(float(v), 1) for v in k.get("hookCm", [])]:
+                errors.append("%s: lights.json hookCm %s is not the model's %s" % (lid, k.get("hookCm"), hook))
+            if rec.get("lead_m", [0, 0, 0])[2] < 0.5:
+                errors.append("%s: its lead leaves it %.2f m up: it would lie through the floor" % (lid, rec["lead_m"][2]))
+        for piece in ("body", "head", "mast", "packed"):
+            pr = rec["pieces"].get(piece)
+            if not pr:
+                continue
             for key in ("lod0", "lod1", "lod2"):
                 if not os.path.exists(os.path.join(DATA, pr[key])):
                     errors.append("%s %s: %s missing" % (lid, piece, pr[key]))
@@ -82,7 +99,7 @@ def main():
         if abs(blo[1]) > 0.002:
             errors.append("%s: its body's feet are at %.3f m, not on the floor (0)" % (lid, blo[1]))
         h = float(kinds.get(lid, {}).get("heightCm", 0)) / 100.0
-        if h and abs(bhi[1] - h) > 0.25 and lid != "trolley":
+        if h and abs(bhi[1] - h) > 0.25:
             print("  (%s: body %.2f m tall, lights.json heightCm %.2f m)" % (lid, bhi[1], h))
         for piece in ("head", "lens"):
             path = os.path.join(DATA, rec["pieces"][piece]["lod0"])

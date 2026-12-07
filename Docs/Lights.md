@@ -13,7 +13,6 @@ on and off."
 | Kind | What | Light | Reach |
 |---|---|---|---|
 | `tripod` | Twin 30 W LED floods on a T-bar, on a yellow telescopic tripod; a rocker switch box on the mast, the cable off across the floor to a site plug | 5,000 lm, 5000 K, cones 32/58 degrees | 15 m |
-| `trolley` | A 100 W LED flood in a yoke on a two-wheeled orange stand with rubber feet, a push handle and a red cable reel | 8,000 lm, 4800 K, cones 30/55 | 18 m |
 | `under` | A 1 m LED bar in an aluminium extrusion with an opal diffuser, tilting between end brackets on a low tray on four swivel castors (12 cm tall at most) | 1,200 lm, 5500 K, cones 55/80, an 86 cm long source | 4.5 m |
 
 The numbers live in `Data/Lights/lights.json` (hand-edited): lumens, colour temperature, cones, reach,
@@ -85,7 +84,7 @@ plug comes out. `Sim/Lights/Power.*` has the rules (`Feed`, `CanPlug`, `Reaches`
 | Holding it: left mouse anywhere else, G or 1 | Let it go: it coils back by the light's foot |
 
 A coiled plug lies on the floor just clear of the light's back (where you stand to push it), not under it
-(0.6.0 tucked the trolley's under its frame). Looking anywhere within 22 cm of it (`UDIWorkLightHands::
+(0.6.0 tucked one under its frame). Looking anywhere within 22 cm of it (`UDIWorkLightHands::
 PlugGrab`) takes the look, ahead of the light's own body. Taking a plug is the one-click rule (Docs/Gear.md, carrying.md): one click takes it, the next click puts it
 in (or down). The kit counts your hands busy while you hold one (`PlugBusyName`). The prompt says how much
 of the lead is out.
@@ -205,7 +204,7 @@ light stands 5 mm over the floor in the game (`ADIWorkLight::FloorLift`), so not
 or later, or with the `bpy` module from pip on Python 3.11, as the hand tools do:
 
     python3.11 -m venv .bpy && .bpy/bin/pip install bpy
-    .bpy/bin/python Tools/lights/blender_work_lights.py [tripod trolley under] [--quick] [--no-render]
+    .bpy/bin/python Tools/lights/blender_work_lights.py [tripod under] [--quick] [--no-render]
 
 Each light is three meshes in one frame (Blender's, metres; z up, the floor at 0, the beam along +x at
 tilt 0): the body (baked to one texture set), the head (baked to its own; origin on the tilt pivot) and
@@ -236,14 +235,14 @@ Then, on the built levels (editor) or the packaged game:
 It runs `-DIWorkLightTest` (`Lights/DIWorkLightTest.h`) on the Yard and the estate and ends
 `WORKLIGHT TEST: PASS` or `FAILED`. Steps: `stood` (three lights with real meshes, off, upright on the
 floor, plugs coiled, the wall sockets up), `floor` (each within 5 cm of the shed's own floor), `no power`
-(unplugged, a switch does nothing), `plug` (a click on the trolley's plug takes it, a click on a wall socket
+(unplugged, a switch does nothing), `plug` (a click on the tripod's plug takes it, a click on a wall socket
 plugs it in and it has power; the other two plugged in too), `switch` (on and off through the player's hands: the lamp and the lens's glow), `tilt` (a notch,
-and its stop), `push` (the trolley taken hold of and walked 3 m), `under` (the under light pushed at the
+and its stop), `push` (the tripod taken hold of and walked 3 m), `under` (the under light pushed at the
 truck's side and slid under her to beside the bay's inspection pit, then lit), `fps` (all on, 60 fps or better), `power` (the generator
-upgrade granted; in the shed the trolley light has wall power; 40 m out on open ground its plug pulls out and
+upgrade granted; in the shed the tripod has wall power; 40 m out on open ground its plug pulls out and
 it is dark and won't switch; the generator stood 6 m off and started, its plug put in: it draws its lead and
 shines, and the generator burns diesel), `generator` (stopped: dark and won't switch; it runs dry and stops; it won't start dry; a jerry can pours in litre
-for litre) and `truck` (the trolley light pushed to the truck's bed and lifted on rides with her, unplugged; the
+for litre) and `truck` (the tripod pushed to the truck's bed and lifted on rides with her, unplugged; the
 generator put down on her bed rides with her; the light taken hold of again comes down upright on the ground).
 
 ## Checks without Unreal (CI)
@@ -254,7 +253,33 @@ generator put down on her bed rides with her; the light taken hold of again come
   tripping; plugs in wall sockets and the generator, two to a double socket, the generator's outlets, the
   lead's reach, pulled out past it.
 - **Lights** workflow: `Tools/lights/check_lights.py` (each body and head carries its three baked maps, not
-  blank; the tripod reads yellow and the trolley orange; the heads and lenses sit on their pivot; the
+  blank; the tripod reads yellow; the heads and lenses sit on their pivot; the
   bodies stand on the floor; each lead leaves its body; the plug and wall socket are there, their size right) and `Tools/lights/make_spots.py --check` (no light in the truck bay, the
   starts or the way out, inside the walls, 5 cm clear of every prop on the floor, as `Data/Shed/layout.json`
   stands now; and `placed.json` up to date). A shed change that crowds the lights fails here.
+
+## The tall tripod, 0.12.0 (the person's 0.11.0 list)
+
+The wheeled flood (`trolley`) is gone: the tripod does its job. The tripod became a *mast light* (`lights.json`
+`mastMinCm`..`knobCm`, `Sim/Lights/WorkLights.h` `Mast`, `Drag`, `ZoneAt`):
+
+- **Where you look decides** (`UDIWorkLightHands::ZoneOf`): the red switch (within 10 cm of the look) switches it by a
+  click; the lamps are aimed by holding left mouse on them and moving the mouse (`ADICharacter::HoldLook` gives the
+  look to the hands while it is held; `ServerAim`, pan to 160 degrees each way, tilt as before); the wheel on the
+  column (70 cm up and over) winds the lamps up and down (`ServerMast`, 5 cm notches, 45 cm each way); the clamp knob
+  folds it (`ServerPack`); the legs, or the column, pick it up. A click on the lamps no longer switches it. E on its
+  own still switches any light.
+- **Two lamps**: each LED panel has its own spot light and beam cone (`lamps`, cm from the pivot), sharing the
+  lumens; cones 8/64 for a soft edge, and `M_DIWorkBeam` fades its sides sooner.
+- **The plug** is kept in a dummy socket on the mast (`hookCm`, the model's `hook_m`); the lead leaves the bottom
+  of the switch box (`lead_m`, a metre up). Every light's lead now collides with the still world (the cable
+  component's own collision, WorldStatic only), so it lies on the floor.
+- **Folded** (`bPacked`): the body mesh is swapped for `SM_TripodPacked` (one piece, 1.1 x 0.46 x 0.17 m), the mast,
+  head, lens, plug and lead hidden; off and unplugged. Held, it is carried `PackedCarryCm` over the floor and set
+  down on what is under it; the truck square and Pack put it in a truck as any light. E stands it up (not on a truck).
+- **Meshes**: `SM_TripodMast` (inner mast, knuckle, lamp cable: moved up and down with the pivot) and
+  `SM_TripodPacked`, from `blender_work_lights.py` (`info["mast"]`, `info["packed"]`), imported by
+  `ue_import_lights.py`. `check_lights.py` checks lights.json's lamps and hook against the model's.
+- **Save**: each light's line gains `pan mast packed` (older lines still load).
+- **PC**: re-run `Tools/lights/ue_import_lights.py` (new meshes, changed tripod body, softer beam material), then
+  `Tools/lights/worklight_test.ps1` (new steps `mast`, `fold`; `click` is now on the red switch).

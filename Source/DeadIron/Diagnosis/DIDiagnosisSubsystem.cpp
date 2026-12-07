@@ -330,6 +330,12 @@ bool DiagBench(ADITruck* Truck, Bench& Out)
 }
 } // namespace DIDiagnosisDetail
 
+int32 UDIDiagnosisSubsystem::HostSparkSeen(ADITruck* Truck)
+{
+	Bench B;
+	return IsHost() && DIDiagnosisDetail::DiagBench(Truck, B) ? int32(DeadIronDiagnosis::SparkSeen(B)) : -1;
+}
+
 void UDIDiagnosisSubsystem::HostWrite(ADITruck* Truck, const std::vector<Recorded>& R, const FString& Who)
 {
 	for (const Recorded& Rc : R) HostTestAnswer(Truck, DiagUtf(Rc.Check), DiagUtf(Rc.Answer), Who);

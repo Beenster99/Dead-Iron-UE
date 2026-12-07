@@ -1567,7 +1567,14 @@ void UDITeardownComponent::ShowJacks()
 		// The floor under her there.
 		float Floor = float(At.Z) - 60.f;
 		FHitResult Hit;
+		// (The floor itself: not an axle stand, a creeper or a drain tub under her there. 0.11.0 stood the jack on a
+		// stand's head, up in the air at her sill: the person, 2026-12-03, "the jack should place on the floor".)
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIJackFloor), false, T);
+		if (const UDIGearSubsystem* Gear = UDIGearSubsystem::Get(this))
+			for (AActor* G : Gear->All())
+				if (G) Q.AddIgnoredActor(G);
+		if (W)
+			for (TActorIterator<ADIKitItem> It(W); It; ++It) Q.AddIgnoredActor(*It);
 		if (W && W->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 20), At - FVector(0, 0, 300), ECC_Visibility, Q)) Floor = float(Hit.ImpactPoint.Z);
 		// The ram's top: under an axle end, where the sim's prop stands (the axle's underside at full droop,
 		// from the floor, and the lift); under her frame, the point itself (it is set just touching).

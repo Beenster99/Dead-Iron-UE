@@ -1,5 +1,6 @@
 #include "Upgrades/DIUpgradeTest.h"
 
+#include "Charger/DIBatteryCharger.h"
 #include "Components/LightComponent.h"
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
@@ -278,11 +279,9 @@ void ADIUpgradeTest::TickHost()
 		}
 		if (Missing > 0) { if (In > 25.0) Fail(TEXT("to-hand"), TEXT("not laid: ") + Which); return; }
 		if (Sub->Taps().Num() < 8) { Fail(TEXT("to-hand"), FString::Printf(TEXT("only %d spots"), Sub->Taps().Num())); return; }
-		// Take the jerry can away (as a player carrying it off would).
-		for (const UDIUpgradeSubsystem::FTap& T : Sub->Taps())
-			if (T.Kind == FName(TEXT("jerry")))
-				for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
-					if (It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0) It->Destroy();
+		// Every jerry can gone (lost out on a job): only then is another laid. (Carried off, none is: one of each.)
+		for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
+			if (It->Kind() == FName(TEXT("jerry"))) It->Destroy();
 		TakenKind = FName(TEXT("jerry"));
 		Pass(FString::Printf(TEXT("to-hand %d"), Sub->Taps().Num()));
 		Next();
@@ -296,8 +295,9 @@ void ADIUpgradeTest::TickHost()
 					if (It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0)
 					{
 						if (In < 4.0) { Fail(TEXT("laid-again"), TEXT("laid again before 5 s")); return; }
-						Pass(TEXT("laid-again"));
-						Next();
+						if (ChargerPhase == 0) Pass(TEXT("laid-again"));
+						// Then the battery charger: a flat pair clamped, switched on, charging on its display.
+						if (ChargerStep() && !bFailed) Next();
 						return;
 					}
 		if (In > 15.0) Fail(TEXT("laid-again"), TEXT("the jerry can wasn't laid again"));
@@ -460,6 +460,73 @@ void ADIUpgradeTest::TickHost()
 		return;
 	default:
 		return;
+	}
+}
+
+bool ADIUpgradeTest::ChargerStep()
+{
+	// (The person, 0.11.0: pick up the cable ends, put them on the battery, switch it on, the display shows the charge.)
+	APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
+	UDIChargerHands* Hands = Me ? Me->FindComponentByClass<UDIChargerHands>() : nullptr;
+	ADIBatteryCharger* Ch = ADIBatteryCharger::HostEnsure(GetWorld());
+	const auto Bad = [this](const FString& Why) {
+		Fail(TEXT("charger"), Why);
+		return true;
+	};
+	if (!Me || !Hands) return Bad(TEXT("the player has no charger hands"));
+	if (!Ch || !Ch->Prop()) return Bad(TEXT("no battery charger on its prop once the upgrade is owned"));
+	switch (ChargerPhase)
+	{
+	case 0:
+	{
+		// A pair 40% charged on the floor a metre in front of the charger, the player beside it.
+		const FVector Front = Ch->Middle() + (Ch->SwitchAt() - Ch->Middle()).GetSafeNormal2D() * 110.0;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIUpgradeTestCharger), false, Me);
+		const double Floor = GetWorld()->LineTraceSingleByChannel(Hit, Front, Front - FVector(0, 0, 300), ECC_WorldStatic, Q) ? Hit.ImpactPoint.Z : Front.Z - 100.0;
+		ADIKitItem* Pair = ADIKitItem::SpawnKind(GetWorld(), TEXT("batteries"), FTransform(FVector(Front.X, Front.Y, Floor + 20.0)));
+		if (!Pair) return Bad(TEXT("couldn't lay a pair of batteries"));
+		ADIBatteryCharger::HostSetCharge(Pair, 40.f);
+		Pair->HostStandAt(FVector(Front.X, Front.Y, Floor), 0.f);
+		ChargerPair = Pair;
+		Me->SetActorLocation(FVector(Front.X, Front.Y, Me->GetActorLocation().Z) + (Front - Ch->Middle()).GetSafeNormal2D() * 80.0, false, nullptr, ETeleportType::TeleportPhysics);
+		if (Ch->Reading() != TEXT("OFF") && !Ch->IsOn()) return Bad(TEXT("off, its display doesn't read OFF"));
+		Hands->ServerTakeClamps();
+		ChargerPhase = 1;
+		ChargerAt = Age;
+		return false;
+	}
+	case 1:
+		if (Age - ChargerAt < 0.5) return false;
+		if (Ch->Clamps() != EDIChargerClamps::Hand || Ch->ClampHolder() != Me) return Bad(TEXT("the clamps weren't taken in hand (hands not empty?)"));
+		Hands->ServerClampOn(ChargerPair.Get());
+		ChargerPhase = 2;
+		ChargerAt = Age;
+		return false;
+	case 2:
+		if (Age - ChargerAt < 0.5) return false;
+		if (Ch->Clamps() != EDIChargerClamps::Battery || Ch->Charging() != ChargerPair.Get()) return Bad(TEXT("the clamps didn't go on the pair"));
+		if (FMath::Abs(ADIBatteryCharger::ChargeOf(ChargerPair.Get()) - 40.f) > 0.5f) return Bad(TEXT("the pair charged with the charger switched off"));
+		if (!Ch->IsOn()) Hands->ServerSwitch();
+		ChargerPhase = 3;
+		ChargerAt = Age;
+		return false;
+	case 3:
+	{
+		if (Age - ChargerAt < 6.0) return false;
+		const float Now = ADIBatteryCharger::ChargeOf(ChargerPair.Get());
+		if (!Ch->IsOn() || Now < 43.f) return Bad(FString::Printf(TEXT("switched on and clamped for 6 s, the pair is at %.1f%% (from 40)"), Now));
+		if (Ch->Reading() != FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Now)) && Ch->Reading() != FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Now) - 1) && Ch->Reading() != FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Now) + 1))
+			return Bad(FString::Printf(TEXT("its display reads %s with the pair at %.1f%%"), *Ch->Reading(), Now));
+		Hands->ServerPark();
+		Hands->ServerSwitch();
+		if (ChargerPair.IsValid()) ChargerPair->Destroy();
+		Pass(FString::Printf(TEXT("charger (a pair clamped and switched on went from 40%% to %.0f%% in 6 s, shown on its display)"), Now));
+		ChargerPhase = 4;
+		return true;
+	}
+	default:
+		return true;
 	}
 }
 

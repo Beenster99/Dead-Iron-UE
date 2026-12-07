@@ -94,6 +94,8 @@ public:
 		FRotator Rot = FRotator::ZeroRotator;
 		double Missing = 0.0;
 		bool bPlaced = false;
+		// How far under At what it stands on is (cm): the floor at a marked spot, the top of its prop.
+		float Drop = 40.f;
 	};
 	const TArray<FTap>& Taps() const { return TapList; }
 

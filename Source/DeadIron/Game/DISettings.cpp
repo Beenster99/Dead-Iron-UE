@@ -365,6 +365,18 @@ float FDISettings::VolumeFor(int32 Group) const
 	}
 }
 
+USoundClass* FDISettings::OwnVolumeClass()
+{
+	static USoundClass* Own = nullptr;
+	if (!IsValid(Own))
+	{
+		Own = NewObject<USoundClass>(GetTransientPackage(), TEXT("DIOwnVolume"));
+		Own->AddToRoot();
+		Own->Properties.Volume = 1.0f;
+	}
+	return Own;
+}
+
 void FDISettings::KeepSoundVolumes(UWorld* InWorld)
 {
 	if (!InWorld || !AppliesThisRun()) return;

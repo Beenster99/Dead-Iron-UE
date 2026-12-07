@@ -79,6 +79,25 @@ ADIWorkLight::ADIWorkLight()
 	Beam->SetVisibility(false);
 	Beam->bVisibleInRayTracing = false;
 	Beam->bVisibleInReflectionCaptures = false;
+	// A mast light's second lamp and beam (hidden for the rest), and what goes up and down its mast.
+	Spot2 = CreateDefaultSubobject<USpotLightComponent>(TEXT("Lamp2"));
+	Spot2->SetupAttachment(Tilter);
+	Spot2->SetMobility(EComponentMobility::Movable);
+	Spot2->SetVisibility(false);
+	Beam2 = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Beam2"));
+	Beam2->SetupAttachment(Spot2);
+	Beam2->SetMobility(EComponentMobility::Movable);
+	Beam2->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Beam2->SetCastShadow(false);
+	Beam2->SetVisibility(false);
+	Beam2->bVisibleInRayTracing = false;
+	Beam2->bVisibleInReflectionCaptures = false;
+	Mast = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mast"));
+	Mast->SetupAttachment(Body);
+	Mast->SetMobility(EComponentMobility::Movable);
+	Mast->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Mast->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Mast->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	// Its 3-pin plug (Tools/lights/blender_work_lights.py's, /Game/Lights/SM_DIPlug), placed by the game each
 	// frame (by its foot, in a hand, in a socket): looked at to take it, never bumped into.
 	Plug = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plug"));
@@ -94,11 +113,18 @@ ADIWorkLight::ADIWorkLight()
 	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Body);
 	Lead->SetRelativeLocation(FVector(0, 0, 8));
-	Lead->NumSegments = 16;
+	Lead->NumSegments = 24;
 	Lead->CableWidth = 1.1f;
 	Lead->NumSides = 5;
-	Lead->bEnableCollision = false;
-	Lead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// It lies on the floor, not through it (the person, 0.11.0): the cable's own collision, against the still
+	// world only (floors, walls, benches). Nothing is stopped by it or looks at it.
+	Lead->bEnableCollision = true;
+	Lead->CollisionFriction = 0.4f;
+	Lead->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Lead->SetCollisionObjectType(ECC_WorldDynamic);
+	Lead->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Lead->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+	Lead->SetGenerateOverlapEvents(false);
 	Lead->SetCastShadow(false);
 	Lead->bAttachEnd = true;
 	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
@@ -121,6 +147,9 @@ void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADIWorkLight, PlugWall);
 	DOREPLIFETIME(ADIWorkLight, PlugGen);
 	DOREPLIFETIME(ADIWorkLight, PlugHole);
+	DOREPLIFETIME(ADIWorkLight, Pan);
+	DOREPLIFETIME(ADIWorkLight, MastUp);
+	DOREPLIFETIME(ADIWorkLight, bPacked);
 }
 
 const DeadIronLights::Table& ADIWorkLight::Kinds()
@@ -159,7 +188,7 @@ bool ADIWorkLight::Slides() const
 	return K && K->Slides();
 }
 
-bool ADIWorkLight::IsPart(const UPrimitiveComponent* C) const { return C && (C == Body || C == Head || C == Lens); }
+bool ADIWorkLight::IsPart(const UPrimitiveComponent* C) const { return C && (C == Body || C == Head || C == Lens || C == Mast); }
 
 ADIWorkLight* ADIWorkLight::SpawnKind(UWorld* World, FName Kind, const FVector& At, float Yaw, bool bStartOn)
 {
@@ -192,6 +221,34 @@ void ADIWorkLight::OnRep_Kind() { Build(); }
 void ADIWorkLight::OnRep_Look() { ApplyLook(); }
 void ADIWorkLight::OnRep_Feed() { ApplyFeed(); }
 void ADIWorkLight::OnRep_Riding() { ApplyRiding(); }
+void ADIWorkLight::OnRep_Packed() { ApplyPacked(); }
+
+FVector ADIWorkLight::SwitchAt() const
+{
+	const DeadIronLights::Kind* K = Info();
+	return GetActorTransform().TransformPosition(K ? FVector(K->Switch[0], K->Switch[1], K->Switch[2]) : FVector::ZeroVector);
+}
+
+FVector ADIWorkLight::KnobAt() const
+{
+	const DeadIronLights::Kind* K = Info();
+	return GetActorTransform().TransformPosition(K ? FVector(K->Knob[0], K->Knob[1], K->Knob[2]) : FVector::ZeroVector);
+}
+
+void ADIWorkLight::ApplyPacked()
+{
+	// Folded: one small mesh in place of the body (its own box to bump into and look at), the rest put away.
+	UStaticMesh* Want = bPacked && PackedMesh ? PackedMesh.Get() : StoodMesh.Get();
+	if (Want && Body->GetStaticMesh() != Want) Body->SetStaticMesh(Want);
+	for (UStaticMeshComponent* C : {Mast.Get(), Head.Get(), Lens.Get(), Plug.Get()})
+	{
+		if (!C) continue;
+		C->SetVisibility(!bPacked);
+		if (C != Lens) C->SetCollisionEnabled(bPacked ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
+	}
+	if (Lead) Lead->SetVisibility(!bPacked);
+	ApplyLook();
+}
 
 void ADIWorkLight::Build()
 {
@@ -205,6 +262,15 @@ void ADIWorkLight::Build()
 	if (!BodyM || !HeadM || !LensM)
 		{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s's meshes aren't imported (run Tools/lights/ue_import_lights.py): body %s, head %s, lens %s"),
 			*KindId.ToString(), BodyM ? TEXT("ok") : TEXT("missing"), HeadM ? TEXT("ok") : TEXT("missing"), LensM ? TEXT("ok") : TEXT("missing")); }
+	StoodMesh = BodyM;
+	PackedMesh = K->bPacks ? MeshOf(KindId, TEXT("Packed")) : nullptr;
+	if (K->HasMast())
+	{
+		UStaticMesh* MastM = MeshOf(KindId, TEXT("Mast"));
+		Mast->SetStaticMesh(MastM);
+		if (!MastM || (K->bPacks && !PackedMesh))
+			{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s's mast or folded mesh isn't imported (run Tools/lights/ue_import_lights.py)"), *KindId.ToString()); }
+	}
 	Body->SetStaticMesh(BodyM);
 	Head->SetStaticMesh(HeadM);
 	Lens->SetStaticMesh(LensM);
@@ -218,6 +284,7 @@ void ADIWorkLight::Build()
 	else if (BodyM)
 		{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: %s has no Pivot socket"), *BodyM->GetName()); }
 	Pivot->SetRelativeTransform(PivotT);
+	PivotBase = PivotT.GetLocation();
 	const FQuat Back = PivotT.GetRotation().Inverse();
 	Head->SetRelativeLocationAndRotation(FVector::ZeroVector, Back);
 	Lens->SetRelativeLocationAndRotation(FVector::ZeroVector, Back);
@@ -226,23 +293,38 @@ void ADIWorkLight::Build()
 	if (const UStaticMeshSocket* S = HeadM ? HeadM->FindSocket(TEXT("Beam")) : nullptr)
 		BeamT = FTransform(S->RelativeRotation, S->RelativeLocation) * FTransform(Back);
 	Spot->SetRelativeTransform(BeamT);
-	// The lamp: lumens, colour, cones, reach and shadows from the kind; kept cheap (Sim/Lights budget).
-	Spot->SetIntensityUnits(ELightUnits::Lumens);
-	Spot->SetIntensity(float(K->Lumens));
-	Spot->SetUseTemperature(true);
-	Spot->SetTemperature(float(K->TemperatureK));
-	Spot->SetInnerConeAngle(float(K->InnerCone));
-	Spot->SetOuterConeAngle(float(K->OuterCone));
-	Spot->SetAttenuationRadius(float(K->RadiusCm));
-	Spot->SetSourceRadius(float(K->SourceRadiusCm));
-	Spot->SetSourceLength(float(K->SourceLengthCm));
-	Spot->SetCastShadows(K->bShadows);
-	Spot->SetVolumetricScatteringIntensity(1.0f);   // (in volumetric fog too, where Settings has it)
-	Spot->bCastVolumetricShadow = false;
-	Spot->MaxDrawDistance = 6000.f;
-	Spot->MaxDistanceFadeRange = 1500.f;
-	Spot->bAffectTranslucentLighting = false;
-	Spot->MarkRenderStateDirty();
+	// The lamps: lumens (shared between them), colour, cones, reach and shadows from the kind; kept cheap
+	// (Sim/Lights budget). A kind with its lamps listed shines from each of them (the person, 0.11.0: "light beams
+	// need to emit from the actual LED lights"): cm from the pivot in the body's own axes, turning with the head.
+	const int32 Count = FMath::Clamp(K->LampCount(), 1, 2);
+	if (!K->Lamps.empty())
+	{
+		const auto LampT = [&](int32 i) {
+			const std::array<double, 3>& P = K->Lamps[size_t(i)];
+			return FTransform(Back, Back.RotateVector(FVector(P[0], P[1], P[2])));
+		};
+		Spot->SetRelativeTransform(LampT(0));
+		if (Count > 1) Spot2->SetRelativeTransform(LampT(1));
+	}
+	for (USpotLightComponent* S : {Spot.Get(), Spot2.Get()})
+	{
+		S->SetIntensityUnits(ELightUnits::Lumens);
+		S->SetIntensity(float(K->Lumens) / float(Count));
+		S->SetUseTemperature(true);
+		S->SetTemperature(float(K->TemperatureK));
+		S->SetInnerConeAngle(float(K->InnerCone));
+		S->SetOuterConeAngle(float(K->OuterCone));
+		S->SetAttenuationRadius(float(K->RadiusCm));
+		S->SetSourceRadius(float(K->SourceRadiusCm));
+		S->SetSourceLength(float(K->SourceLengthCm));
+		S->SetCastShadows(K->bShadows);
+		S->SetVolumetricScatteringIntensity(1.0f);   // (in volumetric fog too, where Settings has it)
+		S->bCastVolumetricShadow = false;
+		S->MaxDrawDistance = 6000.f;
+		S->MaxDistanceFadeRange = 1500.f;
+		S->bAffectTranslucentLighting = false;
+		S->MarkRenderStateDirty();
+	}
 	// The lens: the game's own glowing material (Tools/lights/ue_import_lights.py makes it).
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DIWorkLens.M_DIWorkLens"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
@@ -253,15 +335,20 @@ void ADIWorkLight::Build()
 	// along the beam, as wide as the outer cone, as long as the light's reach (to BeamMostCm).
 	if (UStaticMesh* ConeM = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cone.Cone"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
-		Beam->SetStaticMesh(ConeM);
-		const float L = FMath::Min(BeamMostCm, float(K->RadiusCm) * 0.35f);
+		// (A lamp among several: a shorter, fainter glow from each panel.)
+		const float L = FMath::Min(BeamMostCm, float(K->RadiusCm) * 0.35f) * (Count > 1 ? 0.6f : 1.f);
 		const float R = L * FMath::Tan(FMath::DegreesToRadians(float(K->OuterCone) * 0.5f)) * 0.85f;
-		Beam->SetRelativeLocationAndRotation(FVector(L * 0.5f + 2.f, 0.f, 0.f), FRotator(90.f, 0.f, 0.f));
-		Beam->SetRelativeScale3D(FVector(R / 50.f, R / 50.f, L / 100.f));
+		for (UStaticMeshComponent* B : {Beam.Get(), Beam2.Get()})
+		{
+			B->SetStaticMesh(ConeM);
+			B->SetRelativeLocationAndRotation(FVector(L * 0.5f + 2.f, 0.f, 0.f), FRotator(90.f, 0.f, 0.f));
+			B->SetRelativeScale3D(FVector(R / 50.f, R / 50.f, L / 100.f));
+		}
 		if (UMaterialInterface* BM = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DIWorkBeam.M_DIWorkBeam"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 		{
 			BeamLook = UMaterialInstanceDynamic::Create(BM, this);
-			for (int32 i = 0; i < Beam->GetNumMaterials(); i++) Beam->SetMaterial(i, BeamLook);
+			for (UStaticMeshComponent* B : {Beam.Get(), Beam2.Get()})
+				for (int32 i = 0; i < B->GetNumMaterials(); i++) B->SetMaterial(i, BeamLook);
 		}
 		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/M_DIWorkBeam isn't imported (run Tools/lights/ue_import_lights.py): no beam")); }
 	}
@@ -279,7 +366,7 @@ void ADIWorkLight::Build()
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 		Lead->SetMaterial(0, M);
-	ApplyLook();
+	ApplyPacked();
 	ApplyPlug();
 }
 
@@ -292,18 +379,25 @@ float ADIWorkLight::LensGlow() const
 
 void ADIWorkLight::ApplyLook()
 {
-	Tilter->SetRelativeRotation(FRotator(Tilt, 0.f, 0.f));
+	// Turned about the mast, then tilted; up the mast with what goes up and down it.
+	Tilter->SetRelativeRotation(FRotator(Tilt, Pan, 0.f));
+	Pivot->SetRelativeLocation(PivotBase + FVector(0.f, 0.f, MastUp));
+	Mast->SetRelativeLocation(FVector(0.f, 0.f, MastUp));
 	// (Switched on with no power: dark, its switch on; it lights as soon as it's plugged into a running generator.)
-	Spot->SetVisibility(IsLit());
-	Beam->SetVisibility(IsLit() && BeamLook != nullptr);
+	const bool bLit = IsLit() && !bPacked;
+	const bool bTwo = Info() && Info()->LampCount() > 1;
+	Spot->SetVisibility(bLit);
+	Spot2->SetVisibility(bLit && bTwo);
+	Beam->SetVisibility(bLit && BeamLook != nullptr);
+	Beam2->SetVisibility(bLit && bTwo && BeamLook != nullptr);
 	if (BeamLook)
 	{
-		BeamLook->SetScalarParameterValue(TEXT("Strength"), IsLit() ? BeamOn : 0.f);
+		BeamLook->SetScalarParameterValue(TEXT("Strength"), bLit ? BeamOn * (bTwo ? 0.6f : 1.f) : 0.f);
 		if (const DeadIronLights::Kind* K = Info()) BeamLook->SetVectorParameterValue(TEXT("Colour"), FLinearColor::MakeFromColorTemperature(float(K->TemperatureK)));
 	}
 	if (LensLook)
 	{
-		LensLook->SetScalarParameterValue(TEXT("Glow"), IsLit() ? GlowOn : 0.f);
+		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? GlowOn : 0.f);
 		if (const DeadIronLights::Kind* K = Info())
 		{
 			// The glow's colour from the lamp's temperature (Unreal's own sum).
@@ -318,6 +412,7 @@ bool ADIWorkLight::HostSwitch(bool bNewOn, bool bEvenUnpowered)
 	if (!HasAuthority()) return false;
 	// (No power, no switching: the person, 2026-11-30.)
 	if (!bPowered && !bEvenUnpowered) return false;
+	if (bPacked && bNewOn) return false;
 	bOn = bNewOn;
 	ApplyLook();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), bOn ? TEXT("on") : TEXT("off"));
@@ -339,6 +434,56 @@ void ADIWorkLight::HostSetTilt(float Deg)
 	if (!HasAuthority()) return;
 	if (const DeadIronLights::Kind* K = Info()) Tilt = float(DeadIronLights::Tilt(*K, Deg, 0));
 	ApplyLook();
+}
+
+void ADIWorkLight::HostAim(float Dx, float Dy)
+{
+	const DeadIronLights::Kind* K = Info();
+	if (!HasAuthority() || !K || bPacked) return;
+	const DeadIronLights::Aim A = DeadIronLights::Drag(*K, DeadIronLights::Aim{Pan, Tilt}, Dx, Dy);
+	Pan = float(A.Pan);
+	Tilt = float(A.Tilt);
+	ApplyLook();
+}
+
+void ADIWorkLight::HostMast(int32 Notches)
+{
+	const DeadIronLights::Kind* K = Info();
+	if (!HasAuthority() || !K || !K->HasMast() || bPacked || Notches == 0) return;
+	MastUp = float(DeadIronLights::Mast(*K, MastUp, Notches));
+	ApplyLook();
+}
+
+void ADIWorkLight::HostSetMast(float InPan, float InUpCm)
+{
+	const DeadIronLights::Kind* K = Info();
+	if (!HasAuthority() || !K) return;
+	Pan = float(FMath::Clamp(double(InPan), -K->PanMax, K->PanMax));
+	MastUp = K->HasMast() ? float(DeadIronLights::Mast(*K, InUpCm, 0)) : 0.f;
+	ApplyLook();
+}
+
+bool ADIWorkLight::HostPack(bool bFold)
+{
+	const DeadIronLights::Kind* K = Info();
+	if (!HasAuthority() || !K || !K->bPacks || bPacked == bFold) return false;
+	if (bFold)
+	{
+		// Folded: switched off, its plug pulled out and put away with it.
+		bOn = false;
+		HostCoil();
+	}
+	else
+	{
+		// Stood up again where it lies, on the ground only.
+		if (Riding) return false;
+		if (PushedBy) HostLetGo();
+	}
+	bPacked = bFold;
+	ApplyPacked();
+	ForceNetUpdate();
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] work lights: %s %s"), *GetName(), bPacked ? TEXT("folded up") : TEXT("stood up"));
+	return true;
 }
 
 void ADIWorkLight::IgnoreWhileMoving(AActor* Other, bool bIgnore)
@@ -381,6 +526,18 @@ void ADIWorkLight::HostLetGo()
 	if (!HasAuthority() || !PushedBy) return;
 	IgnoreWhileMoving(PushedBy, false);
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(PushedBy)) Kit->ClearHandsBusy(BusyName);
+	// A folded one carried in the arms: set down on what is under it (the floor, a bench).
+	if (LiftNow > 0.f)
+	{
+		FVector At = GetActorLocation();
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightSetDown), false, this);
+		Q.AddIgnoredActor(PushedBy);
+		FHitResult Hit;
+		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 5), At - FVector(0, 0, LiftNow + 60.f), ECC_WorldStatic, Q)) At.Z = Hit.ImpactPoint.Z + FloorLift;
+		else At.Z -= LiftNow;
+		SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
+		LiftNow = 0.f;
+	}
 	PushedBy = nullptr;
 	if (const DeadIronLights::Kind* K = Info()) Reach = float(K->HoldCm);
 }
@@ -426,7 +583,10 @@ void ADIWorkLight::Tick(float DeltaSeconds)
 	const FVector Now = GetActorLocation();
 	const DeadIronLights::Pose Want = DeadIronLights::HeldAt({Me.X, Me.Y, PushedBy->GetActorRotation().Yaw}, Reach);
 	const DeadIronLights::Pose Next = DeadIronLights::Follow({Now.X, Now.Y, GetActorRotation().Yaw}, Want, DeltaSeconds);
-	const float Z = FloorAt(FVector(Next.X, Next.Y, Now.Z), float(Now.Z));
+	// (A folded one is carried in the arms, PackedCarryCm over the floor.)
+	const float Carry = bPacked ? PackedCarryCm : 0.f;
+	const float Z = FloorAt(FVector(Next.X, Next.Y, Now.Z - LiftNow), float(Now.Z) - LiftNow) + Carry;
+	LiftNow = Carry;
 	// Swept against walls, props and trucks with its body's box lifted a few centimetres off the floor:
 	// a sweep along the floor that starts touching it never moves (0.3.0: "they rotate but do not move").
 	const FQuat Turn = FRotator(0.f, float(Next.Yaw), 0.f).Quaternion();
@@ -520,8 +680,16 @@ void ADIWorkLight::PlugPlace(FVector& At, FRotator& Rot) const
 	default:
 		break;
 	}
+	// A mast light keeps its plug in the dummy socket on its mast (the person, 0.11.0: "plug needs to hang on the
+	// side rather than clip through the floor"): pins into it, the way the light faces.
+	if (const DeadIronLights::Kind* K = Info(); K && K->bSwitchBox)
+	{
+		At = GetActorTransform().TransformPosition(FVector(K->Hook[0], K->Hook[1], K->Hook[2]));
+		Rot = GetActorRotation();
+		return;
+	}
 	// Coiled: lying on its side on the floor (or the truck's bed) just clear of the light's back, where you stand
-	// to push it, so it is seen and clicked (0.6.0 tucked the trolley's under its frame, hard to pick up).
+	// to push it, so it is seen and clicked (0.6.0 tucked one under its frame, hard to pick up).
 	double Back = -30.0;
 	if (const UStaticMesh* BM = Body->GetStaticMesh()) Back = FMath::Min(Back, double(BM->GetBoundingBox().Min.X));
 	At = GetActorLocation() + GetActorForwardVector() * (Back - 22.0) + GetActorRightVector() * 18.0 + FVector(0, 0, 2.7);
@@ -530,7 +698,7 @@ void ADIWorkLight::PlugPlace(FVector& At, FRotator& Rot) const
 
 void ADIWorkLight::ApplyPlug()
 {
-	if (!Plug || !Lead) return;
+	if (!Plug || !Lead || bPacked) return;
 	FVector At;
 	FRotator Rot;
 	PlugPlace(At, Rot);
@@ -545,7 +713,7 @@ void ADIWorkLight::ApplyPlug()
 
 void ADIWorkLight::HostTakePlug(APawn* Who)
 {
-	if (!HasAuthority() || !Who) return;
+	if (!HasAuthority() || !Who || bPacked) return;
 	HostCoil();
 	PlugState = uint8(DeadIronLights::EPlugAt::Hand);
 	PlugHand = Who;
@@ -642,7 +810,8 @@ bool ADIWorkLight::LoadSpot(const FVector& From, ADITruck*& OutTruck, FVector& O
 	}
 	// On her floor: in from its edge by the light's own half size, nearest where it stands.
 	const FBox B = Body->GetStaticMesh() ? Body->GetStaticMesh()->GetBoundingBox() : FBox(FVector(-20.0), FVector(20.0));
-	const double Half = FMath::Max(B.GetExtent().X, B.GetExtent().Y) + 5.0;
+	// (A folded one is long and narrow: its narrow half, so it goes in a car's boot; it may lie a little over an edge.)
+	const double Half = (bPacked ? FMath::Min(B.GetExtent().X, B.GetExtent().Y) : FMath::Max(B.GetExtent().X, B.GetExtent().Y)) + 5.0;
 	const DeadIronGear::LoadRect& R = Best->Rect;
 	if (R.X1 - R.X0 < 2.0 * Half || R.Y1 - R.Y0 < 2.0 * Half)
 	{
@@ -659,6 +828,7 @@ bool ADIWorkLight::HostLoadOn(ADITruck* Truck, const FVector& At, float Yaw)
 {
 	if (!HasAuthority() || !IsValid(Truck)) return false;
 	if (PushedBy) HostLetGo();
+	LiftNow = 0.f;
 	// (Its plug comes out and is coiled by its foot: it rides unplugged.)
 	HostCoil();
 	Riding = Truck;

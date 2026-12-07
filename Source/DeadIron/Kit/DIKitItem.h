@@ -54,6 +54,9 @@ public:
 
 	FName Kind() const { return KindId; }
 	float Amount() const { return ItemAmount; }
+	// Host: stood at rest with its foot at Foot (world), turned Yaw: not simulated, so it stays exactly there (a thing
+	// an upgrade lays to hand on its marked spot: dropped from a hand's height, 0.11.0's rolled off it).
+	void HostStandAt(const FVector& Foot, float Yaw);
 	APawn* Holder() const { return HeldBy; }
 	AActor* FittedTo() const { return FitTo; }
 	FName FittedSpot() const { return FitSpot; }

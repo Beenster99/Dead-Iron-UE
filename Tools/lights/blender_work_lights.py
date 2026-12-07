@@ -1,12 +1,12 @@
 """Dead Iron UE's portable work lights, made in Blender from a script (Docs/Lights.md).
 
-Three lights the players push about the shed and switch on and off:
+The lights the players push about the shed and switch on and off:
 
   tripod   a twin LED flood on a telescopic tripod: yellow steel legs and braces, a chrome inner mast
            with a clamp knob, a rocker switch box on the mast, two black die-cast floods with cooling
-           fins on a T-bar, the cable down the mast and off across the floor to a plug
-  trolley  a wheeled site flood: an orange tubular sack-truck frame on two 200 mm wheels, rubber feet
-           at the front, a push handle, a red cable reel, a 400 mm LED flood tilting in a yoke on top
+           fins on a T-bar, its lead out of the box's bottom to a plug kept in a dummy socket on the mast.
+           It has two more meshes: <id>_mast (the chrome inner mast, knuckle and lamp cable, which the game moves up
+           and down) and <id>_packed (the whole light folded up to be carried)
   under    an under-vehicle light: a 1 m LED bar in an aluminium extrusion with an opal diffuser, tilting
            between two end brackets on a low black tray on four swivel castors (12 cm tall at most), made
            to be slid under a truck
@@ -156,53 +156,9 @@ def lead_from(M, pts):
 # ---------------------------------------------------------------------------------------------
 # The tripod twin flood
 
-def build_tripod(M):
-    body, head, lens = [], [], []
-    hub_z, mast_top = 0.66, 1.86
-    pivot = Vector((0, 0, 1.92))
-    # The outer mast (yellow), the hub where the legs pivot, a collar for the braces.
-    body.append(K.cyl("mast", 0.022, 1.0, 40, M["yellow"], at=(0, 0, 0.36 + 0.5), chamfer=0.002))
-    body.append(K.tube_ring("hub", 0.036, 0.021, 0.07, 40, M["black"], at=(0, 0, hub_z)))
-    body.append(K.tube_ring("collar", 0.034, 0.021, 0.04, 40, M["black"], at=(0, 0, 0.40)))
-    body.append(K.tube_ring("topcollar", 0.03, 0.016, 0.05, 40, M["blackplastic"], at=(0, 0, 1.36)))
-    # Three legs: one straight back (-x, where you stand to push it), two forward.
-    for ang in (180, 60, 300):
-        a = math.radians(ang)
-        out = Vector((math.cos(a), math.sin(a), 0))
-        top = Vector((0, 0, hub_z)) + out * 0.03
-        foot = out * 0.56 + Vector((0, 0, 0.05))
-        leg = bar("leg", top, foot, 0.024, 0.024, M["yellow"], bev=0.002)
-        body.append(leg)
-        body.append(K.box("legpin", (0.012, 0.05, 0.012), at=tuple(top), mat=M["steel"], rot=(0, 0, ang + 90), bev=0.001))
-        pad = K.lathe("foot", [(0, 0.0), (0.026, 0.0), (0.028, 0.006), (0.022, 0.058), (0, 0.058)], 32, M["rubber"])
-        K.place(pad, loc=tuple(out * 0.56))
-        body.append(pad)
-        # A brace from the collar to the leg's middle.
-        mid = Vector((0, 0, hub_z)) + out * 0.03 + (foot - top) * 0.48
-        body.append(bar("brace", Vector((0, 0, 0.40)) + out * 0.03, mid, 0.008, 0.018, M["yellow"], bev=0.001))
-    # The chrome inner mast and its clamp knob.
-    body.append(K.cyl("inner", 0.0165, mast_top - 1.30, 40, M["chrome"], at=(0, 0, (mast_top + 1.30) / 2)))
-    body.append(K.cyl("clampboss", 0.010, 0.03, 24, M["blackplastic"], axis="X", at=(-0.04, 0, 1.36)))
-    knob = star_knob("clampknob", 0.022, 0.024, M["blackplastic"], axis="X")
-    K.place(knob, rot=(0, 0, 180))
-    K.place(knob, loc=(-0.054, 0, 1.36))
-    body.append(knob)
-    # The pivot's knuckle on the mast top (the head turns on it).
-    body.append(K.cyl("knuckle", 0.021, 0.05, 32, M["black"], at=(0, 0, mast_top + 0.02)))
-    body.append(K.cyl("knucklepin", 0.006, 0.075, 24, M["steel"], axis="Y", at=tuple(pivot)))
-    for s in (1, -1):
-        body.append(K.box("cheek", (0.05, 0.006, 0.07), at=(0, s * 0.0245, pivot.z - 0.02), mat=M["black"], bev=0.0012))
-    # The switch box on the mast, facing back (-x), its red rocker.
-    sw = Vector((-0.05, 0, 1.10))
-    body.append(K.box("switchbox", (0.06, 0.07, 0.11), at=tuple(sw), mat=M["abs"], bev=0.004))
-    body.append(K.box("switchclamp", (0.03, 0.05, 0.03), at=(-0.022, 0, 1.10), mat=M["black"], bev=0.002))
-    body.append(K.box("rocker", (0.008, 0.026, 0.034), at=(sw.x - 0.033, 0, sw.z + 0.02), mat=M["redplastic"], bev=0.002, rot=(0, 8, 0)))
-    body.append(K.box("rockerbezel", (0.004, 0.034, 0.042), at=(sw.x - 0.031, 0, sw.z + 0.02), mat=M["blackplastic"], bev=0.001))
-    # Cables: up from the box to the knuckle, and down the mast and away across the floor.
-    body.append(K.pipe("cableup", [(sw.x - 0.012, 0.022, sw.z + 0.055), (-0.03, 0.03, 1.4), (-0.024, 0.024, 1.75), (-0.026, 0.0, mast_top + 0.01)], 0.0045, M["cable"]))
-    lead = [(sw.x, -0.02, sw.z - 0.055), (-0.03, -0.03, 0.8), (-0.03, -0.03, 0.45), (-0.09, -0.055, 0.16), (-0.14, -0.075, 0.06)]
-    body += lead_from(M, lead)
-    # The head: a tongue between the cheeks on the pivot, a riser up to the T-bar, two floods on brackets.
+def tripod_head(M, pivot):
+    """The tripod's head about its pivot: a tongue between the cheeks, a riser up to the T-bar, two floods on brackets."""
+    head, lens = [], []
     tb = 0.36
     T = pivot + Vector((0, 0, 0.05))
     head.append(K.cyl("tongue", 0.017, 0.04, 32, M["black"], axis="Y", at=tuple(pivot)))
@@ -227,92 +183,114 @@ def build_tripod(M):
             head.append(kn)
         head.append(K.box("ubase", (0.026, 0.27, 0.008), at=(c.x - 0.03, y, T.z + 0.018), mat=M["black"], bev=0.0012))
         head.append(K.cyl("hcable", 0.0045, 0.06, 16, M["cable"], at=(c.x - 0.03, y + 0.078, T.z + 0.05)))
+    return head, lens
+
+
+def tripod_packed(M):
+    """The tripod folded up to be carried and thrown in the back of a car (the person, 2026-12-03): its legs up
+    against the mast, the mast wound right down, the lamps laid flat beside it, the lead coiled between them.
+    One piece, lying along x, its origin on the floor under its middle."""
+    out = []
+    my, mz = 0.17, 0.08
+    out.append(rod("pmast", (-0.50, my, mz), (0.50, my, mz), 0.022, M["yellow"], segs=32, chamfer=0.002))
+    out.append(rod("pinner", (0.49, my, mz), (0.57, my, mz), 0.0165, M["chrome"], segs=32))
+    out.append(rod("pknuckle", (0.56, my, mz), (0.61, my, mz), 0.021, M["black"], segs=32, chamfer=0.002))
+    out.append(rod("phub", (-0.485, my, mz), (-0.42, my, mz), 0.034, M["black"], segs=32, chamfer=0.002))
+    out.append(rod("ptopcollar", (0.44, my, mz), (0.495, my, mz), 0.03, M["blackplastic"], segs=32, chamfer=0.002))
+    for ang in (30, 150, 270):
+        a = math.radians(ang)
+        dy, dz = 0.047 * math.cos(a), 0.047 * math.sin(a)
+        out.append(bar("pleg", (-0.45, my + dy, mz + dz), (0.38, my + dy, mz + dz), 0.024, 0.024, M["yellow"], bev=0.002))
+        out.append(rod("pfoot", (0.375, my + dy, mz + dz), (0.438, my + dy, mz + dz), 0.027, M["rubber"], segs=24, chamfer=0.004))
+    for x in (-0.30, 0.27):
+        out.append(K.box("pstrap", (0.03, 0.132, 0.124), at=(x, my, mz), mat=M["blackplastic"], bev=0.003))
+    out.append(K.box("pswitchbox", (0.11, 0.07, 0.06), at=(0.0, my, mz + 0.052), mat=M["abs"], bev=0.004))
+    out.append(K.box("procker", (0.034, 0.026, 0.008), at=(0.02, my, mz + 0.084), mat=M["redplastic"], bev=0.002))
+    # The head laid flat beside the mast, its lamps looking up.
+    pv = Vector((0, 0, 1.92))
+    head, lens = tripod_head(M, pv)
+    lay = Matrix.Translation((0.0, 0.08, 0.02)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Rotation(math.radians(90), 4, "Z") @ Matrix.Translation(-pv)
+    lm = M["reflector"]
+    for o in lens:
+        K.set_mat(o, lm)
+    for o in head + lens:
+        K.transform_obj(o, lay)
+    out += head + lens
+    # The lead coiled between the lamps, its plug in the middle.
+    cy, cz = -0.12 + 0.08, 0.052
+    for k in range(3):
+        r = 0.052 - 0.002 * k
+        ring = [(r * math.cos(math.radians(t)), cy + r * math.sin(math.radians(t)), cz + 0.0095 * k) for t in range(0, 346, 15)]
+        out.append(K.pipe("pcoil", ring, 0.0045, M["cable"], res=8))
+    out.append(K.box("pplug", (0.05, 0.05, 0.028), at=(0.0, cy, cz + 0.005), mat=M["blackplastic"], bev=0.005))
+    return out
+
+
+def build_tripod(M):
+    body, mast = [], []
+    hub_z, mast_top = 0.66, 1.86
+    pivot = Vector((0, 0, 1.92))
+    # The outer mast (yellow), the hub where the legs pivot, a collar for the braces.
+    body.append(K.cyl("mast", 0.022, 1.0, 40, M["yellow"], at=(0, 0, 0.36 + 0.5), chamfer=0.002))
+    body.append(K.tube_ring("hub", 0.036, 0.021, 0.07, 40, M["black"], at=(0, 0, hub_z)))
+    body.append(K.tube_ring("collar", 0.034, 0.021, 0.04, 40, M["black"], at=(0, 0, 0.40)))
+    body.append(K.tube_ring("topcollar", 0.03, 0.016, 0.05, 40, M["blackplastic"], at=(0, 0, 1.36)))
+    # Three legs: one straight back (-x, where you stand to push it), two forward.
+    for ang in (180, 60, 300):
+        a = math.radians(ang)
+        out = Vector((math.cos(a), math.sin(a), 0))
+        top = Vector((0, 0, hub_z)) + out * 0.03
+        foot = out * 0.56 + Vector((0, 0, 0.05))
+        leg = bar("leg", top, foot, 0.024, 0.024, M["yellow"], bev=0.002)
+        body.append(leg)
+        body.append(K.box("legpin", (0.012, 0.05, 0.012), at=tuple(top), mat=M["steel"], rot=(0, 0, ang + 90), bev=0.001))
+        pad = K.lathe("foot", [(0, 0.0), (0.026, 0.0), (0.028, 0.006), (0.022, 0.058), (0, 0.058)], 32, M["rubber"])
+        K.place(pad, loc=tuple(out * 0.56))
+        body.append(pad)
+        # A brace from the collar to the leg's middle.
+        mid = Vector((0, 0, hub_z)) + out * 0.03 + (foot - top) * 0.48
+        body.append(bar("brace", Vector((0, 0, 0.40)) + out * 0.03, mid, 0.008, 0.018, M["yellow"], bev=0.001))
+    # The clamp knob on the outer mast's top collar (a click on it folds the light up).
+    body.append(K.cyl("clampboss", 0.010, 0.03, 24, M["blackplastic"], axis="X", at=(-0.04, 0, 1.36)))
+    knob = star_knob("clampknob", 0.022, 0.024, M["blackplastic"], axis="X")
+    K.place(knob, rot=(0, 0, 180))
+    K.place(knob, loc=(-0.054, 0, 1.36))
+    body.append(knob)
+    # The mast piece (it goes up and down in the game, lights.json mastMinCm..mastMaxCm; made at 0): the chrome
+    # inner mast, long enough to stay in the outer one at the top of its travel and inside it at the bottom, the
+    # pivot's knuckle on its top (the head turns on it), and the lamps' cable down beside the mast.
+    in_lo = 0.85
+    mast.append(K.cyl("inner", 0.0165, mast_top - in_lo, 40, M["chrome"], at=(0, 0, (mast_top + in_lo) / 2)))
+    mast.append(K.cyl("knuckle", 0.021, 0.05, 32, M["black"], at=(0, 0, mast_top + 0.02)))
+    mast.append(K.cyl("knucklepin", 0.006, 0.075, 24, M["steel"], axis="Y", at=tuple(pivot)))
+    for s in (1, -1):
+        mast.append(K.box("cheek", (0.05, 0.006, 0.07), at=(0, s * 0.0245, pivot.z - 0.02), mat=M["black"], bev=0.0012))
+    ca = math.radians(120)
+    cx, cy = 0.048 * math.cos(ca), 0.048 * math.sin(ca)
+    mast.append(K.pipe("cableup", [(cx, cy, 0.86), (cx, cy, 1.74), (-0.03, 0.022, 1.82), (-0.026, 0.0, mast_top + 0.01)], 0.0045, M["cable"]))
+    # The switch box on the mast, facing back (-x), its red rocker (a click on it switches the light).
+    sw = Vector((-0.05, 0, 1.10))
+    body.append(K.box("switchbox", (0.06, 0.07, 0.11), at=tuple(sw), mat=M["abs"], bev=0.004))
+    body.append(K.box("switchclamp", (0.03, 0.05, 0.03), at=(-0.022, 0, 1.10), mat=M["black"], bev=0.002))
+    body.append(K.box("rocker", (0.008, 0.026, 0.034), at=(sw.x - 0.033, 0, sw.z + 0.02), mat=M["redplastic"], bev=0.002, rot=(0, 8, 0)))
+    body.append(K.box("rockerbezel", (0.004, 0.034, 0.042), at=(sw.x - 0.031, 0, sw.z + 0.02), mat=M["blackplastic"], bev=0.001))
+    # A short cable from the box's top to the lamps' cable; the lead leaves the box's bottom (the person, 0.11.0:
+    # it lay through the floor) and the game draws it on to the plug.
+    body.append(K.pipe("cablestub", [(sw.x - 0.012, 0.022, sw.z + 0.055), (sw.x - 0.008, 0.03, sw.z + 0.09), (cx - 0.006, cy - 0.008, sw.z + 0.13)], 0.0045, M["cable"]))
+    lead = [(sw.x, -0.02, sw.z - 0.048), (sw.x, -0.02, sw.z - 0.10)]
+    body += lead_from(M, lead)
+    # Where the plug is kept: a dummy socket on the mast's back, the plug pushed into it (lights.json hookCm is
+    # its face).
+    body.append(K.box("plugpark", (0.043, 0.06, 0.06), at=(-0.0435, 0, 0.78), mat=M["abs"], bev=0.003))
+    body.append(K.box("plugparkclamp", (0.02, 0.05, 0.03), at=(-0.016, 0, 0.78), mat=M["black"], bev=0.002))
+    head, lens = tripod_head(M, pivot)
     info = {"name": "Tripod work light", "kg": 7.5, "pivot": list(pivot), "beam": [0.06, 0.0, 0.20], "lead": list(lead[-1]),
-            "about": "twin 30 W LED floods on a telescopic tripod"}
+            "about": "twin 30 W LED floods on a telescopic tripod", "mast": mast, "packed": tripod_packed,
+            "lamps": [[0.06, -0.20, 0.20], [0.06, 0.20, 0.20]], "hook": [-0.066, 0.0, 0.78]}
     return body, head, lens, info
 
 
 # ---------------------------------------------------------------------------------------------
-# The wheeled flood trolley
-
-def build_trolley(M):
-    body, head, lens = [], [], []
-    r_wheel, ax = 0.10, Vector((-0.20, 0, 0.10))
-    pivot = Vector((0.0, 0, 1.66))
-    # Two side rails from the axle up and back to the handle, the base rails forward to the feet.
-    for s in (1, -1):
-        y = s * 0.20
-        body.append(K.pipe("rail", [(ax.x + 0.01, y, 0.06), (-0.22, y, 0.5), (-0.26, y, 0.95), (-0.30, y, 1.12)], 0.0135, M["orange"], res=12))
-        body.append(K.pipe("base", [(ax.x - 0.02, y, 0.06), (0.0, y, 0.055), (0.20, y, 0.055)], 0.0125, M["orange"], res=12))
-        # Rubber feet at the front.
-        pad = K.lathe("foot", [(0, 0.0), (0.024, 0.0), (0.026, 0.008), (0.02, 0.045), (0, 0.045)], 32, M["rubber"])
-        K.place(pad, loc=(0.19, y, 0.0))
-        body.append(pad)
-        # Wheel: a ribbed tyre on a pressed steel hub.
-        tyre = K.lathe("tyre", [(0.055, -0.03), (0.088, -0.03), (0.097, -0.024), r_ok(r_wheel), (0.097, 0.024), (0.088, 0.03), (0.055, 0.03)], 64, M["rubber"], axis="Y",
-                       rfunc=lambda t, h, r: r * (1 - 0.02 * (0.5 + 0.5 * math.cos(40 * t))) if r > 0.099 else r, cap=False)
-        K.place(tyre, loc=(ax.x, s * 0.265, ax.z))
-        body.append(tyre)
-        hub = K.lathe("hub", [(0, -0.034), (0.03, -0.034), (0.057, -0.026), (0.057, 0.026), (0.03, 0.034), (0, 0.034)], 48, M["zinc"], axis="Y")
-        K.place(hub, loc=(ax.x, s * 0.265, ax.z))
-        body.append(hub)
-        body.append(K.cyl("cap", 0.016, 0.012, 24, M["steel"], axis="Y", at=(ax.x, s * 0.302, ax.z)))
-    body.append(K.cyl("axle", 0.009, 0.62, 24, M["steel"], axis="Y", at=tuple(ax)))
-    body.append(K.cyl("toe", 0.0125, 0.43, 24, M["orange"], axis="Y", at=(0.20, 0, 0.055)))
-    body.append(K.box("toeplate", (0.16, 0.38, 0.006), at=(0.09, 0, 0.072), mat=M["orange"], bev=0.002))
-    for z, x in ((0.35, -0.218), (0.80, -0.248)):
-        body.append(K.cyl("cross", 0.0115, 0.43, 24, M["orange"], axis="Y", at=(x, 0, z)))
-    # The handle across the top, rubber grip.
-    body.append(K.cyl("handle", 0.0135, 0.43, 32, M["orange"], axis="Y", at=(-0.30, 0, 1.12)))
-    body.append(K.lathe("grip", [(0, -0.15), (0.017, -0.15), (0.0185, -0.14), (0.0185, 0.14), (0.017, 0.15), (0, 0.15)], 40, M["rubber"], axis="Y",
-                        rfunc=lambda t, h, r: r * (1 - 0.05 * (0.5 + 0.5 * math.cos(h * 300.0))) if abs(h) < 0.138 else r))
-    body[-1].data.transform(Matrix.Translation((-0.30, 0, 1.12)))
-    # The mast: a square tube from the base's middle, stayed to the cross bar.
-    body.append(bar("mast", (0.0, 0, 0.06), (0.0, 0, 1.458), 0.04, 0.04, M["black"], bev=0.003))
-    body.append(K.box("mastfoot", (0.08, 0.40, 0.008), at=(0.0, 0, 0.066), mat=M["orange"], bev=0.002))
-    body.append(bar("stay", (-0.245, 0, 0.80), (-0.005, 0, 0.92), 0.02, 0.012, M["black"]))
-    # The cable reel between the rails: a red drum with the cable wound on it, a crank.
-    reel = Vector((-0.10, 0, 0.42))
-    body.append(K.lathe("drum", [(0.0, -0.13), (0.11, -0.13), (0.11, -0.12), (0.06, -0.115), (0.06, 0.115), (0.11, 0.12), (0.11, 0.13), (0.0, 0.13)], 64, M["redplastic"], axis="Y"))
-    body[-1].data.transform(Matrix.Translation(reel))
-    body.append(K.helix("wound", 0.072, 0.0055, 0.21, 19, M["cable"], at=tuple(reel), axis="Y", n=28))
-    body.append(K.cyl("reelaxle", 0.008, 0.40, 24, M["steel"], axis="Y", at=tuple(reel)))
-    crank = K.pipe("crank", [(reel.x, 0.14, reel.z), (reel.x, 0.15, reel.z + 0.01), (reel.x, 0.15, reel.z + 0.08)], 0.005, M["black"])
-    body.append(crank)
-    body.append(K.cyl("crankknob", 0.009, 0.03, 20, M["redplastic"], axis="Y", at=(reel.x, 0.17, reel.z + 0.08)))
-    body.append(K.box("socketbox", (0.06, 0.09, 0.08), at=(reel.x, 0, reel.z + 0.15), mat=M["plug"], bev=0.006))
-    lead = [(reel.x + 0.05, 0.05, reel.z - 0.05), (-0.01, 0.07, 0.28), (0.03, 0.08, 0.14), (0.05, 0.08, 0.09)]
-    body += lead_from(M, lead)
-    for s in (1, -1):
-        body.append(K.box("reelarm", (0.03, 0.006, 0.30), at=(-0.17, s * 0.185, 0.42), mat=M["orange"], bev=0.001, rot=(0, 25, 0)))
-    # The switch box on the mast, facing back, the cable from the reel up to it and on up to the head.
-    sw = Vector((-0.044, 0, 1.12))
-    body.append(K.box("switchbox", (0.05, 0.07, 0.11), at=tuple(sw), mat=M["abs"], bev=0.004))
-    body.append(K.box("rocker", (0.008, 0.026, 0.034), at=(sw.x - 0.028, 0, sw.z + 0.02), mat=M["redplastic"], bev=0.002, rot=(0, 8, 0)))
-    body.append(K.box("rockerbezel", (0.004, 0.034, 0.042), at=(sw.x - 0.026, 0, sw.z + 0.02), mat=M["blackplastic"], bev=0.001))
-    body.append(K.pipe("cablesw", [(reel.x + 0.02, 0.02, reel.z + 0.19), (-0.06, 0.03, 0.8), (sw.x, 0.02, sw.z - 0.055)], 0.0045, M["cable"]))
-    body.append(K.pipe("cablehead", [(sw.x, -0.02, sw.z + 0.055), (-0.03, -0.03, 1.40), (-0.06, -0.05, 1.58), (-0.05, -0.1, pivot.z - 0.06)], 0.0045, M["cable"]))
-    # The yoke on the mast top: a cross plate, two arms up to the pivot, a knob each side.
-    body.append(K.box("yokebase", (0.05, 0.448, 0.012), at=(0, 0, 1.46), mat=M["black"], bev=0.002))
-    for s in (1, -1):
-        body.append(K.box("yokearm", (0.05, 0.008, 0.22), at=(0, s * 0.226, 1.571), mat=M["black"], bev=0.0015))
-        kn = star_knob("yokeknob", 0.022, 0.022, M["blackplastic"], axis="Y")
-        if s < 0:
-            K.place(kn, rot=(180, 0, 0))
-        K.place(kn, loc=(0, s * 0.229, pivot.z))
-        body.append(kn)
-    # The head: one 400 x 300 mm flood, pivot bosses each side.
-    fl, ln = flood(M, 0.40, 0.30, 0.09, "flood", fins=13)
-    for o in fl + [ln]:
-        K.place(o, loc=(0.045, 0, pivot.z))
-    head += fl
-    lens.append(ln)
-    for s in (1, -1):
-        head.append(K.cyl("boss", 0.02, 0.02, 32, M["castblack"], axis="Y", at=(0.0, s * 0.211, pivot.z)))
-    info = {"name": "Wheeled flood light", "kg": 16.0, "pivot": list(pivot), "beam": [0.05, 0.0, 0.0], "lead": list(lead[-1]),
-            "about": "a 100 W LED flood on a two-wheeled stand with a cable reel"}
-    return body, head, lens, info
-
 
 def r_ok(r):
     return (r, 0.0)
@@ -378,7 +356,6 @@ def build_under(M):
 
 LIGHTS = {
     "tripod": (build_tripod, 2048, 1024),
-    "trolley": (build_trolley, 2048, 1024),
     "under": (build_under, 1024, 1024),
 }
 
@@ -430,7 +407,8 @@ def make(light_id, quick=False, render=True):
     lm = lens_material()
     for o in lens:
         K.set_mat(o, lm)
-    fights = K.z_fighting(body + head + lens)
+    mast = info.get("mast") or []
+    fights = K.z_fighting(body + mast + head + lens)
     for f in {(f[0], f[1]): f for f in fights}.values():
         print("%s: z-fighting between %s and %s, %.2f mm2 near %s" % (light_id, f[0], f[1], f[2] * 1e6, f[3]))
     if fights:
@@ -438,6 +416,21 @@ def make(light_id, quick=False, render=True):
     pivot = Vector(info["pivot"])
     id_cap = light_id[:1].upper() + light_id[1:]
     b = finish(body, "light%sBody" % id_cap, tex_body, light_id, "body", Vector((0, 0, 0)), quick)
+    # A mast light's extra pieces: its mast (the body's frame; the game moves it up and down) and the whole
+    # light folded up (one mesh, its own frame).
+    extra = []
+    if mast:
+        extra.append((finish(mast, "light%sMast" % id_cap, 512, light_id, "mast", Vector((0, 0, 0)), quick), "mast", 512))
+    if info.get("packed"):
+        pk = info["packed"](M)
+        pf = K.z_fighting(pk)
+        if pf:
+            for f in pf:
+                print("%s packed: z-fighting between %s and %s near %s" % (light_id, f[0], f[1], f[3]))
+            raise SystemExit("FAILED: %s packed has %d faces that would z-fight" % (light_id, len(pf)))
+        extra.append((finish(pk, "light%sPacked" % id_cap, 1024, light_id, "packed", Vector((0, 0, 0)), quick), "packed", 1024))
+        extra[-1][0].hide_render = True   # not in the preview
+
     h = finish(head, "light%sHead" % id_cap, tex_head, light_id, "head", pivot, quick)
     ln = K.join(lens, "%s_lens" % light_id)
     K.triangulate(ln)
@@ -458,12 +451,17 @@ def make(light_id, quick=False, render=True):
     if quick:
         if render:
             posed()
-            preview([b, h, ln], os.path.join(prev_dir, "quick_%s.png" % light_id), DEFAULT_TILT[light_id], pivot)
+            preview([b, h, ln] + [e[0] for e in extra if e[1] == "mast"], os.path.join(prev_dir, "quick_%s.png" % light_id), DEFAULT_TILT[light_id], pivot)
         return None
     folder = os.path.join(OUT, light_id)
     rec = {"id": light_id, "name": info["name"], "about": info["about"], "kg": info["kg"],
            "pivot_m": [round(v, 4) for v in pivot], "beam_m": info["beam"], "lead_m": [round(v, 4) for v in info["lead"]], "pieces": {}}
-    for ob, piece, mats in ((b, "body", True), (h, "head", True)):
+    for k in ("lamps", "hook"):
+        if info.get(k):
+            rec[k + "_m"] = info[k]
+    tex_of = {"body": tex_body, "head": tex_head}
+    tex_of.update({piece: tex for (_, piece, tex) in extra})
+    for ob, piece, mats in [(b, "body", True), (h, "head", True)] + [(e[0], e[1], True) for e in extra]:
         l1 = K.lod(ob, 0.5, ob.name + "_LOD1")
         l2 = K.lod(ob, 0.2, ob.name + "_LOD2")
         K.export_glb([ob], os.path.join(folder, "%s_%s_LOD0.glb" % (light_id, piece)), materials=True)
@@ -472,7 +470,7 @@ def make(light_id, quick=False, render=True):
         lo, hi = bounds([ob])
         rec["pieces"][piece] = {"lod0": "%s/%s_%s_LOD0.glb" % (light_id, light_id, piece), "lod1": "%s/%s_%s_LOD1.glb" % (light_id, light_id, piece),
                                 "lod2": "%s/%s_%s_LOD2.glb" % (light_id, light_id, piece), "material": ob.data.materials[0].name if ob.data.materials else "",
-                                "texture": tex_body if piece == "body" else tex_head, "images": "light%s%s" % (id_cap, piece.capitalize()),
+                                "texture": tex_of[piece], "images": "light%s%s" % (id_cap, piece.capitalize()),
                                 "triangles": [K.triangles(ob), K.triangles(l1), K.triangles(l2)],
                                 "bounds_m": {"min": [round(v, 4) for v in lo], "max": [round(v, 4) for v in hi]}}
         bpy.data.objects.remove(l1)
@@ -486,7 +484,7 @@ def make(light_id, quick=False, render=True):
     rec["zFighting"] = 0
     if render:
         posed()
-        preview([b, h, ln], os.path.join(prev_dir, "%s.png" % light_id), DEFAULT_TILT[light_id], pivot)
+        preview([b, h, ln] + [e[0] for e in extra if e[1] == "mast"], os.path.join(prev_dir, "%s.png" % light_id), DEFAULT_TILT[light_id], pivot)
     print("%s: done in %.1f s" % (light_id, time.time() - t0))
     return rec
 
@@ -603,7 +601,7 @@ def make_fitting(fid, quick=False, render=True):
 
 
 # Only for the previews: the game's default tilts are in Data/Lights/lights.json.
-DEFAULT_TILT = {"tripod": -15.0, "trolley": -10.0, "under": 80.0}
+DEFAULT_TILT = {"tripod": -15.0, "under": 80.0}
 
 
 def main(argv):

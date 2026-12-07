@@ -26,6 +26,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 # (a path that must exist, or a source file that holds the shape).
 SELF_DRAWN = {
     "jerry": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
+    "petrol": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "water": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "engineOil": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),
     "gearOil": ("DIFluidCan", "Source/DeadIron/Sim/Kit/Fluids.cpp"),

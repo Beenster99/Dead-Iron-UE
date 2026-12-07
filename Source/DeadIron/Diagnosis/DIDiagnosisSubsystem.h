@@ -87,6 +87,8 @@ public:
 	// pump), read from her as she is at that moment and written on her card under their name. The tyres
 	// answer once every wheel of hers has had the gauge on it.
 	void HostLookedAt(ADITruck* Truck, const FString& Place, const FString& Who);
+	// Host: the spark her spark tester shows (Sim/Diagnosis/Observe.h SparkSeen): -1 no petrol engine, 0 none, 1 weak, 2 strong.
+	int32 HostSparkSeen(ADITruck* Truck);
 	// A stroke of her primer with the bleed screw open: what came out (DeadIronFix::EBleed).
 	void HostBled(ADITruck* Truck, uint8 Bleed, const FString& Who);
 	// A part out of her (Workshop: her spark and glow plugs show what's wrong with them in the hand).

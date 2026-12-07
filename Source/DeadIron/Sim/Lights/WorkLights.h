@@ -4,6 +4,7 @@
 // Source/DeadIron/Lights (ADIWorkLight, UDIWorkLightHands, UDIWorkLightSubsystem); SimTest/Lights tests this.
 #pragma once
 
+#include <array>
 #include <map>
 #include <string>
 #include <vector>
@@ -28,8 +29,25 @@ struct Kind
 	bool bUnderTrucks = false;
 	double HeightCm = 0;
 	double Watts = 0;   // what it draws from the shed's sockets or a generator (Lights/Power.h)
+	// A light on a mast (the tall tripod; the person, 2026-12-03): its lamps go up and down the mast (the mouse wheel
+	// on the column), turn as well as tilt (left mouse held on the lamps, the mouse moved), are switched at the red
+	// switch on its box and not at the lamps, its plug hangs on a hook on the mast, and it folds up to be carried
+	// and put in the back of a car. All in cm in the light's own frame (x the beam at pan 0, z up, the floor at 0).
+	double MastMinCm = 0, MastMaxCm = 0, MastStepCm = 5;   // how far the lamps go down / up from where they are made
+	double PanMax = 0;                                     // degrees each way the lamps turn
+	double AimDegPerCount = 0.2;                           // degrees a count of the mouse turns them
+	bool bPacks = false;
+	bool bSwitchBox = false;
+	double Switch[3] = {0, 0, 0};                          // the red switch
+	double Hook[3] = {0, 0, 0};                            // where its plug's pin face hangs
+	double Knob[3] = {0, 0, 0};                            // the mast's clamp knob: a click folds it up
+	// Where each lamp shines from: cm from the pivot (along the beam, across, up), turning with the head. Empty: one
+	// lamp, at the head's Beam socket. Each takes an equal share of the lumens and casts its own shadows.
+	std::vector<std::array<double, 3>> Lamps;
 
 	bool Slides() const { return SlideMaxCm > SlideMinCm + 0.5; }
+	bool HasMast() const { return MastMaxCm > MastMinCm + 0.5; }
+	int LampCount() const { return Lamps.empty() ? 1 : int(Lamps.size()); }
 };
 
 struct Table
@@ -63,6 +81,26 @@ Pose HeldAt(const Pose& Pusher, double Reach);
 Pose Follow(const Pose& Now, const Pose& Want, double Dt);
 // The head's tilt after Notches of the mouse wheel (up positive), kept to the kind's range.
 double Tilt(const Kind& K, double Now, int Notches);
+// How far up its mast the lamps are after Notches of the mouse wheel (up positive), kept to its range.
+double Mast(const Kind& K, double Now, int Notches);
+// The lamps turned by the mouse: Dx counts to the right turn them right (pan, positive: to the light's right as
+// Unreal's yaw), Dy counts up tilt them up. Kept to the kind's ranges.
+struct Aim
+{
+	double Pan = 0, Tilt = 0;
+};
+Aim Drag(const Kind& K, const Aim& Now, double Dx, double Dy);
+// What a look at a mast light is on, and so what a click or the wheel does there:
+//   Lamps   left mouse held and the mouse moved aims them
+//   Switch  a click switches it (with power)
+//   Knob    a click folds it up
+//   Mast    the wheel raises and lowers the lamps; a click picks it up
+//   Stand   a click picks it up
+enum class EZone { Stand, Mast, Switch, Knob, Lamps };
+// bOnHead: the look meets its lamps. SwitchCm / KnobCm: how near the look passes to the switch and the knob.
+// UpCm: how high over the floor the look meets it.
+constexpr double SwitchNearCm = 10.0, KnobNearCm = 8.0, MastFromCm = 70.0;
+EZone ZoneAt(const Kind& K, bool bOnHead, double SwitchCm, double KnobCm, double UpCm);
 // How far out a sliding light goes after Notches (20 cm each), kept to its range.
 constexpr double SlideStepCm = 20.0;
 double Slide(const Kind& K, double Now, int Notches);

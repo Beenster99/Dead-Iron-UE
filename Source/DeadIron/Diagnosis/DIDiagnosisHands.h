@@ -74,4 +74,24 @@ private:
 	void ServerLookedPart(class UDITeardownComponent* T, FName Part);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
+	// The spark tester's spark, seen (the person, 2026-12-03: "Spark tester doesn't show a spark, but registers on the
+	// fault finder"): the host says what it shows (0 none, 1 a thin yellow thread, 2 a fat blue crack) and where, and
+	// it flickers there for a couple of seconds: a bead of light at the part and its glow on what's round it.
+	UFUNCTION(Client, Reliable)
+	void ClientSpark(FVector_NetQuantize At, uint8 Strength);
+	void TickSpark(float Dt);
+	UPROPERTY(Transient)
+	TObjectPtr<class UPointLightComponent> SparkLight;
+	UPROPERTY(Transient)
+	TObjectPtr<class UStaticMeshComponent> SparkBead;
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> SparkLook;
+	FVector SparkAt = FVector::ZeroVector;
+	uint8 SparkStrength = 0;
+	float SparkLeft = 0.f, SparkClock = 0.f;
+
+public:
+	// How long a spark shows after a reading (s), and whether one shows now (the tests).
+	static constexpr float SparkSeconds = 2.4f;
+	bool SparkShowing() const { return SparkLeft > 0.f && SparkStrength > 0; }
 };

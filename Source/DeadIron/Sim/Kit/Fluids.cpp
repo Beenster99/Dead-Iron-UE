@@ -463,7 +463,7 @@ EShape ShapeOf(const std::string& Kind)
 	// (Any case: an Unreal name keeps the case it was first made with, "Water" as like as "water".)
 	std::string K = Kind;
 	for (char& C : K) C = char(std::tolower(static_cast<unsigned char>(C)));
-	if (K == "jerry") return EShape::JerryCan;
+	if (K == "jerry" || K == "petrol") return EShape::JerryCan;
 	if (K == "water") return EShape::WaterBottle;
 	if (K == "engineoil") return EShape::OilBottle;
 	// (Gear oil and brake fluid come in smaller bottles of the same shape: Docs/RunningGear.md.)
