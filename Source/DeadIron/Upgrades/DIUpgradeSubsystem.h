@@ -23,6 +23,7 @@
 
 class APawn;
 class ULightComponent;
+class UStaticMeshComponent;
 
 UCLASS()
 class UDIUpgradeSubsystem : public UTickableWorldSubsystem
@@ -67,8 +68,18 @@ public:
 	// Host.
 	bool HostBuy(const FString& Id, APawn* By, FString& Say);
 	bool HostGrant(const FString& Id, FString& Say);
-	// Interact at an upgrade's prop (the stove, the wireless): false and Say why not.
+	// Interact at an upgrade's prop (the wall clock, the wireless): false and Say why not. The wall clock
+	// (use "clock"): Id alone puts the estate's clock on to the next whole hour, "<id>:day" on a day.
 	bool HostUse(const FString& Id, APawn* By, FString& Say);
+	// Every machine: what the estate's clock reads, as the wall clock's prompt says it ("7 Dec 2026, 14:00").
+	FString ClockText() const;
+	// The yard floodlights' own switch (the person, 2026-12-03: "wired to a new light switch next to the
+	// existing main switch"): the floodlight upgrade's prop tagged DIYardSwitch (null: not here or not
+	// bought), whether they are on (every machine, from ADIUpgradeState), and the host flipping it.
+	static const FName YardSwitchTag;
+	AActor* YardSwitch();
+	bool YardLightsOn() const { return bYardOn; }
+	void HostFlipYardLights();
 	// Host: everyone by a stove (any of Stoves, within 8 m) waits for first light: the clock to 7 o'clock.
 	// The shed's stove, and a truck's tea stove (Vehicle upgrades V5). False and Say why not (day, someone away).
 	static bool HostWaitForMorning(const UObject* WorldContext, const TArray<FVector>& Stoves, FString& Say);
@@ -107,9 +118,23 @@ private:
 		FString Upgrade;
 		bool bSwitched = true, bFlicker = false;
 		float Base = 0.f;
+		bool bYard = false;   // on the yard lights' switch, not the shed's
 	};
 	TArray<FLit> Lights;
-	bool bSwitchOn = true;
+	bool bSwitchOn = true, bYardOn = true;
+	// Each light on or off by its switch, and its tubes or face (the led_white slot) glowing with it.
+	void ShowLights();
+	// The wall clock's two hands (made here, on its prop), turned to the estate's clock.
+	struct FClockHands
+	{
+		TWeakObjectPtr<AActor> On;
+		TWeakObjectPtr<UStaticMeshComponent> Hour, Minute;
+		FVector Mid = FVector::ZeroVector, Out = FVector::ForwardVector;
+	};
+	TArray<FClockHands> Clocks;
+	double HandsTurnedAt = -10.0;
+	void MakeClockHands(AActor* A);
+	void TurnClockHands();
 	double TapClock = 0.0, Clock = 0.0, HandsClock = 0.0;
 	TArray<FTap> TapList;
 

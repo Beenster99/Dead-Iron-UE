@@ -659,10 +659,49 @@ void UDIRecoverySubsystem::PieceSettled(int32 Index)
 	auto Surface = [this, Mem](double X, double Z) { return Ground.Height(X, Z) + (Mem ? Mem->Map().HeightAt(X, Z) : 0.0); };
 	const double E0 = Surface(K.X - Ux * h, K.Z - Uz * h), E1 = Surface(K.X + Ux * h, K.Z + Uz * h);
 	const double Mid = FMath::Max((E0 + E1) / 2, Surface(K.X, K.Z));
-	const FVector At = DITruckFrame::ToUnreal(V3(K.X, Mid + P.Thick / 2 - K.Sink, K.Z));
+	FVector At = DITruckFrame::ToUnreal(V3(K.X, Mid + P.Thick / 2 - K.Sink, K.Z));
 	const double YawDeg = FMath::RadiansToDegrees(FMath::Atan2(-FMath::Cos(K.Yaw), -FMath::Sin(K.Yaw)));
-	const double PitchDeg = FMath::RadiansToDegrees(FMath::Atan2(E1 - E0, P.Length));
+	double PitchDeg = FMath::RadiansToDegrees(FMath::Atan2(E1 - E0, P.Length));
+	// On what is built there, not in the ground under it (the person, 2026-12-03: planks "need to sit on the
+	// shed floor not just below it"): the shed's slab, a hardstanding or a loading bank stands over the sim's
+	// ground, so the plank lies level on its top. (Not on a truck or another plank: those are not floors.)
+	if (UWorld* World = GetWorld())
+	{
+		const double GroundZ = At.Z - (P.Thick / 2 - K.Sink) * 100.0;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIPlankFloor), false);
+		for (const auto& KV : Pieces)
+			if (KV.Value.IsValid()) Q.AddIgnoredActor(KV.Value.Get());
+		for (const TWeakObjectPtr<ADITruck>& T : Slots)
+			if (T.IsValid()) Q.AddIgnoredActor(T.Get());
+		FHitResult Hit;
+		if (World->LineTraceSingleByObjectType(Hit, FVector(At.X, At.Y, GroundZ + 40.0), FVector(At.X, At.Y, GroundZ + 2.0), FCollisionObjectQueryParams(ECC_WorldStatic), Q)
+			&& Hit.ImpactNormal.Z > 0.9)
+		{
+			At.Z = Hit.ImpactPoint.Z + P.Thick * 50.0;
+			PitchDeg = 0.0;
+		}
+	}
+	// Stacked: each plank lying under it lifts it by a plank's thickness.
+	At.Z += PlanksUnder(Index) * P.Thick * 100.0;
 	A->HostHoldLaid(FTransform(FRotator(PitchDeg, YawDeg, 0.0), At));
+}
+
+int32 UDIRecoverySubsystem::PlanksUnder(int32 Index) const
+{
+	if (!RWorld || Index < 0 || Index >= int32(RWorld->Kit.size())) return 0;
+	const KitPiece& K = RWorld->Kit[size_t(Index)];
+	const int32 Mine = LaidOrder.FindRef(Index);
+	int32 Under = 0;
+	for (int32 n = 0; n < int32(RWorld->Kit.size()); n++)
+	{
+		const KitPiece& O = RWorld->Kit[size_t(n)];
+		if (n == Index || O.Kind != EKit::Plank || O.Place != EKitPlace::Laid || O.Health <= 0) continue;
+		if (FMath::Abs(O.X - K.X) > 0.05 || FMath::Abs(O.Z - K.Z) > 0.05) continue;
+		// (Laid before this one; ones from a saved game, which have no order, by their place in the kit.)
+		const int32 Theirs = LaidOrder.FindRef(n);
+		if (Theirs < Mine || (Theirs == Mine && n < Index)) ++Under;
+	}
+	return Under;
 }
 
 void UDIRecoverySubsystem::CheckJobs()
@@ -1266,6 +1305,18 @@ void UDIRecoverySubsystem::OnPieceLaid(ADIRecoveryPiece* Piece, APawn* By, const
 	Pieces.Add(i, Piece);
 	if (K.Kind == EKit::Plank && K.Health > 0)
 	{
+		// Put down on a plank that lies there already (its middle within 45 cm), it lies square on top of it.
+		for (int32 n = 0; n < int32(RWorld->Kit.size()); n++)
+		{
+			const KitPiece& O = RWorld->Kit[size_t(n)];
+			if (n == i || O.Kind != EKit::Plank || O.Place != EKitPlace::Laid || O.Health <= 0) continue;
+			if (FMath::Square(O.X - K.X) + FMath::Square(O.Z - K.Z) > FMath::Square(0.45)) continue;
+			K.X = O.X;
+			K.Z = O.Z;
+			K.Yaw = O.Yaw;
+			break;
+		}
+		LaidOrder.Add(i, ++LaidCount);
 		// A plank is the sim's from now on (its wheels stand on it): held where it lies.
 		Ground.Around = S.y;
 		PieceSettled(i);

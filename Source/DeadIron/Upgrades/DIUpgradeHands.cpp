@@ -108,13 +108,37 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 		return;
 	}
+	// (The yard floodlights' own switch, beside the shed's light switch: looked at closely, as it is small.)
+	if (AActor* Sw = Sub->YardSwitch())
+	{
+		const FVector To = Sw->GetActorLocation() + FVector(0, 0, 6) - Eye;
+		const float D = float(To.Size());
+		if (D < Best && D > 1.f && FVector::DotProduct(To / D, Dir) > 0.995f)
+		{
+			if (K)
+			{
+				K->ClaimAim(D, UseClaim);
+				if (K->ClaimedBy() != UseClaim) return;
+				K->SetPrompt(FString::Printf(TEXT("%s: the yard floodlights: switch them %s"), *FDIPrompts::Key(EDIKey::Work), Sub->YardLightsOn() ? TEXT("off") : TEXT("on")));
+			}
+			Looking = TEXT("yard_switch");
+			if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work) || FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
+			{
+				if (K) K->TakeWorkPress(UseClaim);
+				ServerYardLights();
+			}
+			return;
+		}
+	}
 	if (BestId.IsEmpty()) return;
 	if (K)
 	{
 		K->ClaimAim(Best, UseClaim);
 		if (K->ClaimedBy() != UseClaim) return;
 		const FString Keys = FDIPrompts::Key(EDIKey::Work);   // (its key or pad button, as used: UI/DIPrompts)
-		if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
+		if (BestUse == TEXT("clock"))
+			K->SetPrompt(FString::Printf(TEXT("%s. %s: on an hour. %s: on a day"), *Sub->ClockText(), *Keys, *FDIPrompts::Key(EDIKey::Interact)));
+		else if (BestUse == TEXT("forecast")) K->SetPrompt(FString::Printf(TEXT("%s: the wireless: the forecast"), *Keys));
 		else if (BestUse == TEXT("wash")) K->SetPrompt(FString::Printf(TEXT("%s: the parts washer: wash the parts laid by it"), *Keys));
 		else
 		{
@@ -125,6 +149,17 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		}
 	}
 	Looking = BestId;
+	if (BestUse == TEXT("clock") && !OnTruck.IsValid())
+	{
+		// The wall clock: left click puts it on an hour, Interact on a day.
+		if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work))
+		{
+			if (K) K->TakeWorkPress(UseClaim);
+			Use(BestId);
+		}
+		else if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact)) Use(BestId + TEXT(":day"));
+		return;
+	}
 	if (FDIKeys::Just(PC, EDIKey::Interact) || FDIKeys::PadJust(PC, EDIKey::Interact))
 	{
 		if (OnTruck.IsValid()) ServerUseOnTruck(OnTruck.Get(), OnPart);
@@ -178,6 +213,15 @@ void UDIUpgradeHands::ServerUseOnTruck_Implementation(ADITruck* Truck, FName Par
 	FString Say;
 	Sub->HostUse(Truck, Part, Who, Say);
 	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIUpgradeHands::ServerYardLights_Implementation()
+{
+	APawn* Who = Cast<APawn>(GetOwner());
+	UDIUpgradeSubsystem* Sub = UDIUpgradeSubsystem::Get(this);
+	AActor* Sw = Sub ? Sub->YardSwitch() : nullptr;
+	if (!Who || !Sw || FVector::Dist(Who->GetActorLocation(), Sw->GetActorLocation()) > HostNear) return;
+	Sub->HostFlipYardLights();
 }
 
 void UDIUpgradeHands::ClientSay_Implementation(const FString& S)

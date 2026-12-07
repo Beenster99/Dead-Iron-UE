@@ -50,6 +50,9 @@ private:
 	// The fourth wall's roller doors (Upgrades/DIRollerDoor): a press at one's switch or curtain.
 	UFUNCTION(Server, Reliable)
 	void ServerDoor(ADIRollerDoor* Door);
+	// The yard floodlights' own switch (UDIUpgradeSubsystem::YardSwitch): flipped.
+	UFUNCTION(Server, Reliable)
+	void ServerYardLights();
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 	bool NearBoard() const;

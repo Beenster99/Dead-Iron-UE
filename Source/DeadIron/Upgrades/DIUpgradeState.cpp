@@ -26,12 +26,20 @@ void ADIUpgradeState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADIUpgradeState, Ids);
+	DOREPLIFETIME(ADIUpgradeState, bYardLights);
 }
 
 void ADIUpgradeState::HostSet(const TArray<FString>& InIds)
 {
 	if (!HasAuthority()) return;
 	Ids = InIds;
+	ForceNetUpdate();
+}
+
+void ADIUpgradeState::HostSetYardLights(bool bOn)
+{
+	if (!HasAuthority() || bYardLights == bOn) return;
+	bYardLights = bOn;
 	ForceNetUpdate();
 }
 

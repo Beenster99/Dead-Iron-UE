@@ -18,6 +18,8 @@ ADIKitItem::ADIKitItem()
 	SetReplicatingMovement(true);
 	PrimaryActorTick.bCanEverTick = false;
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	// (The floor's painted bay lines are decals: they stay on the floor, not on a plank lying over one.)
+	Mesh->bReceivesDecals = false;
 	SetRootComponent(Mesh);
 	Mesh->SetCollisionProfileName(TEXT("PhysicsActor"));
 	Mesh->SetSimulatePhysics(false);

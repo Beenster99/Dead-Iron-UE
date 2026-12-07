@@ -40,7 +40,7 @@ LIGHT_TOL_CM = 3.0
 CLEAR_CM = 5.0
 ROOF_ZONE_CM = 100.0   # a light within this of the shed's roof underside is a roof lamp
 # Every lamp the bridge could meet: the roof lamps' fittings and the upgrades' lamps.
-LAMP_PROPS = ("shed_pendant", "mounted_fluorescent_lights", "security_light")
+LAMP_PROPS = ("shed_pendant", "shed_tube", "yard_floodlight")
 # 0.7.1 (build 14): 6,000 lm spots 450 cm up, the floor at 5, the cone's outer half-angle 70 degrees.
 REF_LUMENS, REF_DROP_CM = 6000.0, 445.0
 

@@ -8,6 +8,12 @@ can still be told apart. The player's side of this list is the F1 help's "What's
 ## 0.11.0 (next build)
 
 New since 0.10.0:
+- Shed and yard (the 3 Dec playtest list): a new workbench with three drawers that things can be put down on;
+  a wall clock in place of the stove and kettle (left click: on an hour, E: on a day); eight fluorescent
+  tubes spread under the roof that glow on the light switch; real yard floodlights on their own switch; a
+  gutter on the roof edge, a downpipe and a new water butt round the corner; the timber stack outside;
+  planks lie on the shed floor and stack; the hardstanding half as deep; the wall sockets all on top of the
+  blockwork; the fault-finding board white; the hose, the tyre rack and the job card clipboard removed.
 - The Lochaber Scout rebuilt in Blender (the vehicle rebuild's pilot), its roof back at its old height
   and the player a little smaller to fit; today's Scout stays the one ordered. `Side by side.bat` parks
   today's and the rebuilt one in pairs in every condition; `Rebuilt trucks.bat` orders the rebuilt one.
