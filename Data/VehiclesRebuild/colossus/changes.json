@@ -445,6 +445,11 @@
    "part": "upg_roofRack",
    "tag": "raw_steel",
    "why": "Detail (the person, 2 Dec 17:49): bare steel fittings (washer jets, stays, bolts); \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "fixed",
+   "tag": "black_metal",
+   "why": "The exhaust stack ends in an open pipe with a soot-black bore (the person, 2 Dec 2026: \"engine exhausts need to be hollow\"; #477 gave the old truck's part this surface after the lock was taken)"
   }
  ],
  "floating": [

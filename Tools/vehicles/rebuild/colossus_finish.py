@@ -114,6 +114,9 @@ def changes():
     for pid, tags in ADD.items():
         for t in tags:
             adds.append({"part": pid, "tag": t, "why": DETAIL + WHY_TAG[t] + "; " + WORDS})
+    adds.append({"part": "fixed", "tag": "black_metal",
+                 "why": "The exhaust stack ends in an open pipe with a soot-black bore (the person, 2 Dec 2026: "
+                        "\"engine exhausts need to be hollow\"; #477 gave the old truck's part this surface after the lock was taken)"})
     return {"kind": "colossus", "allow": allow, "addSurfaces": adds, "floating": FLOATING}
 
 
