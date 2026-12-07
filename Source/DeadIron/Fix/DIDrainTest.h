@@ -39,6 +39,9 @@ private:
 	double StepAge = 0.0;
 	bool bDone = false, bAll = true, bSawStream = false, bLaid = false;
 	int32 Tries = 0;
+	bool bStepped = false;   // drain:tub: this spot's one step nearer or further taken
+	double BestOff = 1e9;   // drain:tub: the nearest the square came to the plug, and from where
+	FString BestFrom;
 	FVector TubLaidAt = FVector::ZeroVector;
 	float OilWas = 0.f, TubHad = 0.f;
 	TWeakObjectPtr<ADITruck> Ranger;

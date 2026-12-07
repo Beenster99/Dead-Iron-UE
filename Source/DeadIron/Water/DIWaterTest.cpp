@@ -356,8 +356,11 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			bClearDone = true;
 			return Next(0);
 		}
-		GEngine->Exec(GetWorld(), TEXT("di.Weather dry 2"));
+		// The clock first, then the weather: moving the clock on steps the weather with it, so dry set
+		// before it had run out by 13:00 (builds 26 to 28 shot the burn under cloud and rain rings, the
+		// bed near black at 17 of 255, so the water's own glints were all the camera saw).
 		GEngine->Exec(GetWorld(), TEXT("di.Clock 13"));
+		GEngine->Exec(GetWorld(), TEXT("di.Weather dry 3"));
 		const FRotator Look(-80.f, Along.Rotation().Yaw, 0.f);
 		ACameraActor* Cam = GetWorld()->SpawnActor<ACameraActor>(At + FVector(0, 0, 250) - Along * 40.0, Look);
 		ClearCam = Cam;
