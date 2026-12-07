@@ -1095,6 +1095,11 @@ def build_upgrades():
         lo, hi = old_box(pid)
         ku.front_lamps(P, lo, hi, BUMPER_TOP, 3.305, n=2)
         out.append(P)
+    # Bull bar: round tube on two plates bolted to the bumper beam's face.
+    P = T.part("upg_bullbar")
+    lo, hi = old_box("upg_bullbar")
+    ku.bullbar(P, lo, hi, BUMPER_FACE, [tuple(b) for b in T.bolts("upg_bullbar")])
+    out.append(P)
     return out
 
 

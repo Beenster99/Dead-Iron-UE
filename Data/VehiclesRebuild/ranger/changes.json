@@ -221,6 +221,14 @@
     "bounds"
    ],
    "why": "detail (the person, 2 Dec 17:49): round lamps with chrome rims standing on the bumper's top"
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): bull bar of round tube on plates bolted to the bumper beam (shared kit)"
   }
  ],
  "addSurfaces": [
@@ -354,7 +362,6 @@
   {
    "parts": [
     "upg_airHorns",
-    "upg_bullbar",
     "upg_crawlerBox",
     "upg_exhaustBrake",
     "upg_jerryRack",
