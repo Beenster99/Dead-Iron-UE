@@ -2,7 +2,7 @@
  "kind": "sixty",
  "about": "What the rebuilt sixty must keep (Tools/vehicles/rebuild/check_rebuild.py). Written from Data/Vehicles/sixty before the rebuild; don't edit by hand.",
  "made": "2026-12-07",
- "sourceHash": "143900fa54dba0b00af0426660181ded1943ab83",
+ "sourceHash": "01b06fd33cb8b1bcb55c3a46365733b20b5f8652",
  "vehicle": {
   "kind": "sixty",
   "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
@@ -1064,6 +1064,456 @@
    },
    "triangles": 36
   },
+  "wheel0": {
+   "contract": {
+    "id": "wheel0",
+    "group": "wheels",
+    "label": "Front left twin wheels",
+    "pivot": [
+     1.2,
+     0.5,
+     3.6
+    ],
+    "pivotUE": [
+     360.0,
+     -120.0,
+     50.0
+    ],
+    "wheel": 0,
+    "side": "left",
+    "tags": [
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     3.1015
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     4.0985
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.462,
+     -0.5485,
+     -0.5485
+    ],
+    "hi": [
+     0.3835,
+     0.5485,
+     0.5485
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       111,
+       111
+      ],
+      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
+     },
+     "front": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrtk7ENwCAQA0EpKBkho2S0MBqjMAIlBcIRoPCmSBNFqXB3et5GMij1XhrIQttEBkhCFohCOxCEDsALnYATAkDHmmI3v5XbypDbwGQmskz1FkNl2HdPtkyK16JmClOcX3E9jilyW7VbHilB3x+GzPRkaR8DVne/xTF53ivt+3OV3+sCtQRSnw=="
+     },
+     "top": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrtk7ENgCAURD+xsGQER3E0HY1NZAQ6KQinYvAfhY2JVl73+NwdyQ8iz2WApNQ11ANRyQJBaQC80gg4pQmYlQDU8/1a0RpLeFUqlktzB6a+Ict0vOJSlhGcyZFR2BYMk2/q3F931jEF3taxWx6JSRUWL+wLYppIe1vw7+6zOibHvly+v47e0AboKVYZ"
+     }
+    }
+   },
+   "triangles": 42304
+  },
+  "wheel1": {
+   "contract": {
+    "id": "wheel1",
+    "group": "wheels",
+    "label": "Front right twin wheels",
+    "pivot": [
+     -1.2,
+     0.5,
+     3.6
+    ],
+    "pivotUE": [
+     360.0,
+     120.0,
+     50.0
+    ],
+    "wheel": 1,
+    "side": "right",
+    "tags": [
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     3.1015
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     4.0985
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.3835,
+     -0.5485,
+     -0.5485
+    ],
+    "hi": [
+     0.462,
+     0.5485,
+     0.5485
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       111,
+       111
+      ],
+      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
+     },
+     "front": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
+     },
+     "top": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
+     }
+    }
+   },
+   "triangles": 42304
+  },
+  "wheel2": {
+   "contract": {
+    "id": "wheel2",
+    "group": "wheels",
+    "label": "Bogie front left twin wheels",
+    "pivot": [
+     1.2,
+     0.5,
+     -2.9
+    ],
+    "pivotUE": [
+     -290.0,
+     -120.0,
+     50.0
+    ],
+    "wheel": 2,
+    "side": "left",
+    "tags": [
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     -3.3985
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     -2.4015
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.462,
+     -0.5485,
+     -0.5485
+    ],
+    "hi": [
+     0.3835,
+     0.5485,
+     0.5485
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       111,
+       111
+      ],
+      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
+     },
+     "front": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrtk7ENwCAQA0EpKBkho2S0MBqjMAIlBcIRoPCmSBNFqXB3et5GMij1XhrIQttEBkhCFohCOxCEDsALnYATAkDHmmI3v5XbypDbwGQmskz1FkNl2HdPtkyK16JmClOcX3E9jilyW7VbHilB3x+GzPRkaR8DVne/xTF53ivt+3OV3+sCtQRSnw=="
+     },
+     "top": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrtk7ENgCAURD+xsGQER3E0HY1NZAQ6KQinYvAfhY2JVl73+NwdyQ8iz2WApNQ11ANRyQJBaQC80gg4pQmYlQDU8/1a0RpLeFUqlktzB6a+Ict0vOJSlhGcyZFR2BYMk2/q3F931jEF3taxWx6JSRUWL+wLYppIe1vw7+6zOibHvly+v47e0AboKVYZ"
+     }
+    }
+   },
+   "triangles": 42304
+  },
+  "wheel3": {
+   "contract": {
+    "id": "wheel3",
+    "group": "wheels",
+    "label": "Bogie front right twin wheels",
+    "pivot": [
+     -1.2,
+     0.5,
+     -2.9
+    ],
+    "pivotUE": [
+     -290.0,
+     120.0,
+     50.0
+    ],
+    "wheel": 3,
+    "side": "right",
+    "tags": [
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     -3.3985
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     -2.4015
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.3835,
+     -0.5485,
+     -0.5485
+    ],
+    "hi": [
+     0.462,
+     0.5485,
+     0.5485
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       111,
+       111
+      ],
+      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
+     },
+     "front": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
+     },
+     "top": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
+     }
+    }
+   },
+   "triangles": 42304
+  },
+  "wheel4": {
+   "contract": {
+    "id": "wheel4",
+    "group": "wheels",
+    "label": "Bogie rear left twin wheels",
+    "pivot": [
+     1.2,
+     0.5,
+     -4.1
+    ],
+    "pivotUE": [
+     -410.0,
+     -120.0,
+     50.0
+    ],
+    "wheel": 4,
+    "side": "left",
+    "tags": [
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     0.788,
+     0.0015,
+     -4.5985
+    ],
+    "max": [
+     1.5335,
+     0.9985,
+     -3.6015
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.462,
+     -0.5485,
+     -0.5485
+    ],
+    "hi": [
+     0.3835,
+     0.5485,
+     0.5485
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       111,
+       111
+      ],
+      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
+     },
+     "front": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrtk7ENwCAQA0EpKBkho2S0MBqjMAIlBcIRoPCmSBNFqXB3et5GMij1XhrIQttEBkhCFohCOxCEDsALnYATAkDHmmI3v5XbypDbwGQmskz1FkNl2HdPtkyK16JmClOcX3E9jilyW7VbHilB3x+GzPRkaR8DVne/xTF53ivt+3OV3+sCtQRSnw=="
+     },
+     "top": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrtk7ENgCAURD+xsGQER3E0HY1NZAQ6KQinYvAfhY2JVl73+NwdyQ8iz2WApNQ11ANRyQJBaQC80gg4pQmYlQDU8/1a0RpLeFUqlktzB6a+Ict0vOJSlhGcyZFR2BYMk2/q3F931jEF3taxWx6JSRUWL+wLYppIe1vw7+6zOibHvly+v47e0AboKVYZ"
+     }
+    }
+   },
+   "triangles": 42304
+  },
+  "wheel5": {
+   "contract": {
+    "id": "wheel5",
+    "group": "wheels",
+    "label": "Bogie rear right twin wheels",
+    "pivot": [
+     -1.2,
+     0.5,
+     -4.1
+    ],
+    "pivotUE": [
+     -410.0,
+     120.0,
+     50.0
+    ],
+    "wheel": 5,
+    "side": "right",
+    "tags": [
+     "paint_trim",
+     "raw_steel",
+     "rubber"
+    ],
+    "paintable": [
+     "paint_trim"
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.5335,
+     0.0015,
+     -4.5985
+    ],
+    "max": [
+     -0.788,
+     0.9985,
+     -3.6015
+    ]
+   },
+   "outline": {
+    "lo": [
+     -0.3835,
+     -0.5485,
+     -0.5485
+    ],
+    "hi": [
+     0.462,
+     0.5485,
+     0.5485
+    ],
+    "views": {
+     "side": {
+      "shape": [
+       111,
+       111
+      ],
+      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
+     },
+     "front": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
+     },
+     "top": {
+      "shape": [
+       86,
+       111
+      ],
+      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
+     }
+    }
+   },
+   "triangles": 42304
+  },
   "upg_liftBlocks": {
    "contract": {
     "id": "upg_liftBlocks",
@@ -2000,456 +2450,6 @@
     }
    },
    "triangles": 180
-  },
-  "wheel0": {
-   "contract": {
-    "id": "wheel0",
-    "group": "wheels",
-    "label": "Front left twin wheels",
-    "pivot": [
-     1.2,
-     0.5,
-     3.6
-    ],
-    "pivotUE": [
-     360.0,
-     -120.0,
-     50.0
-    ],
-    "wheel": 0,
-    "side": "left",
-    "tags": [
-     "paint_trim",
-     "raw_steel",
-     "rubber"
-    ],
-    "paintable": [
-     "paint_trim"
-    ]
-   },
-   "bounds": {
-    "min": [
-     0.788,
-     0.0015,
-     3.1015
-    ],
-    "max": [
-     1.5335,
-     0.9985,
-     4.0985
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.462,
-     -0.5485,
-     -0.5485
-    ],
-    "hi": [
-     0.3835,
-     0.5485,
-     0.5485
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       111,
-       111
-      ],
-      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
-     },
-     "front": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrtk7ENwCAQA0EpKBkho2S0MBqjMAIlBcIRoPCmSBNFqXB3et5GMij1XhrIQttEBkhCFohCOxCEDsALnYATAkDHmmI3v5XbypDbwGQmskz1FkNl2HdPtkyK16JmClOcX3E9jilyW7VbHilB3x+GzPRkaR8DVne/xTF53ivt+3OV3+sCtQRSnw=="
-     },
-     "top": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrtk7ENgCAURD+xsGQER3E0HY1NZAQ6KQinYvAfhY2JVl73+NwdyQ8iz2WApNQ11ANRyQJBaQC80gg4pQmYlQDU8/1a0RpLeFUqlktzB6a+Ict0vOJSlhGcyZFR2BYMk2/q3F931jEF3taxWx6JSRUWL+wLYppIe1vw7+6zOibHvly+v47e0AboKVYZ"
-     }
-    }
-   },
-   "triangles": 42304
-  },
-  "wheel1": {
-   "contract": {
-    "id": "wheel1",
-    "group": "wheels",
-    "label": "Front right twin wheels",
-    "pivot": [
-     -1.2,
-     0.5,
-     3.6
-    ],
-    "pivotUE": [
-     360.0,
-     120.0,
-     50.0
-    ],
-    "wheel": 1,
-    "side": "right",
-    "tags": [
-     "paint_trim",
-     "raw_steel",
-     "rubber"
-    ],
-    "paintable": [
-     "paint_trim"
-    ]
-   },
-   "bounds": {
-    "min": [
-     -1.5335,
-     0.0015,
-     3.1015
-    ],
-    "max": [
-     -0.788,
-     0.9985,
-     4.0985
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.3835,
-     -0.5485,
-     -0.5485
-    ],
-    "hi": [
-     0.462,
-     0.5485,
-     0.5485
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       111,
-       111
-      ],
-      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
-     },
-     "front": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
-     },
-     "top": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
-     }
-    }
-   },
-   "triangles": 42304
-  },
-  "wheel2": {
-   "contract": {
-    "id": "wheel2",
-    "group": "wheels",
-    "label": "Bogie front left twin wheels",
-    "pivot": [
-     1.2,
-     0.5,
-     -2.9
-    ],
-    "pivotUE": [
-     -290.0,
-     -120.0,
-     50.0
-    ],
-    "wheel": 2,
-    "side": "left",
-    "tags": [
-     "paint_trim",
-     "raw_steel",
-     "rubber"
-    ],
-    "paintable": [
-     "paint_trim"
-    ]
-   },
-   "bounds": {
-    "min": [
-     0.788,
-     0.0015,
-     -3.3985
-    ],
-    "max": [
-     1.5335,
-     0.9985,
-     -2.4015
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.462,
-     -0.5485,
-     -0.5485
-    ],
-    "hi": [
-     0.3835,
-     0.5485,
-     0.5485
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       111,
-       111
-      ],
-      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
-     },
-     "front": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrtk7ENwCAQA0EpKBkho2S0MBqjMAIlBcIRoPCmSBNFqXB3et5GMij1XhrIQttEBkhCFohCOxCEDsALnYATAkDHmmI3v5XbypDbwGQmskz1FkNl2HdPtkyK16JmClOcX3E9jilyW7VbHilB3x+GzPRkaR8DVne/xTF53ivt+3OV3+sCtQRSnw=="
-     },
-     "top": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrtk7ENgCAURD+xsGQER3E0HY1NZAQ6KQinYvAfhY2JVl73+NwdyQ8iz2WApNQ11ANRyQJBaQC80gg4pQmYlQDU8/1a0RpLeFUqlktzB6a+Ict0vOJSlhGcyZFR2BYMk2/q3F931jEF3taxWx6JSRUWL+wLYppIe1vw7+6zOibHvly+v47e0AboKVYZ"
-     }
-    }
-   },
-   "triangles": 42304
-  },
-  "wheel3": {
-   "contract": {
-    "id": "wheel3",
-    "group": "wheels",
-    "label": "Bogie front right twin wheels",
-    "pivot": [
-     -1.2,
-     0.5,
-     -2.9
-    ],
-    "pivotUE": [
-     -290.0,
-     120.0,
-     50.0
-    ],
-    "wheel": 3,
-    "side": "right",
-    "tags": [
-     "paint_trim",
-     "raw_steel",
-     "rubber"
-    ],
-    "paintable": [
-     "paint_trim"
-    ]
-   },
-   "bounds": {
-    "min": [
-     -1.5335,
-     0.0015,
-     -3.3985
-    ],
-    "max": [
-     -0.788,
-     0.9985,
-     -2.4015
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.3835,
-     -0.5485,
-     -0.5485
-    ],
-    "hi": [
-     0.462,
-     0.5485,
-     0.5485
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       111,
-       111
-      ],
-      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
-     },
-     "front": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
-     },
-     "top": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
-     }
-    }
-   },
-   "triangles": 42304
-  },
-  "wheel4": {
-   "contract": {
-    "id": "wheel4",
-    "group": "wheels",
-    "label": "Bogie rear left twin wheels",
-    "pivot": [
-     1.2,
-     0.5,
-     -4.1
-    ],
-    "pivotUE": [
-     -410.0,
-     -120.0,
-     50.0
-    ],
-    "wheel": 4,
-    "side": "left",
-    "tags": [
-     "paint_trim",
-     "raw_steel",
-     "rubber"
-    ],
-    "paintable": [
-     "paint_trim"
-    ]
-   },
-   "bounds": {
-    "min": [
-     0.788,
-     0.0015,
-     -4.5985
-    ],
-    "max": [
-     1.5335,
-     0.9985,
-     -3.6015
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.462,
-     -0.5485,
-     -0.5485
-    ],
-    "hi": [
-     0.3835,
-     0.5485,
-     0.5485
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       111,
-       111
-      ],
-      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
-     },
-     "front": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrtk7ENwCAQA0EpKBkho2S0MBqjMAIlBcIRoPCmSBNFqXB3et5GMij1XhrIQttEBkhCFohCOxCEDsALnYATAkDHmmI3v5XbypDbwGQmskz1FkNl2HdPtkyK16JmClOcX3E9jilyW7VbHilB3x+GzPRkaR8DVne/xTF53ivt+3OV3+sCtQRSnw=="
-     },
-     "top": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrtk7ENgCAURD+xsGQER3E0HY1NZAQ6KQinYvAfhY2JVl73+NwdyQ8iz2WApNQ11ANRyQJBaQC80gg4pQmYlQDU8/1a0RpLeFUqlktzB6a+Ict0vOJSlhGcyZFR2BYMk2/q3F931jEF3taxWx6JSRUWL+wLYppIe1vw7+6zOibHvly+v47e0AboKVYZ"
-     }
-    }
-   },
-   "triangles": 42304
-  },
-  "wheel5": {
-   "contract": {
-    "id": "wheel5",
-    "group": "wheels",
-    "label": "Bogie rear right twin wheels",
-    "pivot": [
-     -1.2,
-     0.5,
-     -4.1
-    ],
-    "pivotUE": [
-     -410.0,
-     120.0,
-     50.0
-    ],
-    "wheel": 5,
-    "side": "right",
-    "tags": [
-     "paint_trim",
-     "raw_steel",
-     "rubber"
-    ],
-    "paintable": [
-     "paint_trim"
-    ]
-   },
-   "bounds": {
-    "min": [
-     -1.5335,
-     0.0015,
-     -4.5985
-    ],
-    "max": [
-     -0.788,
-     0.9985,
-     -3.6015
-    ]
-   },
-   "outline": {
-    "lo": [
-     -0.3835,
-     -0.5485,
-     -0.5485
-    ],
-    "hi": [
-     0.462,
-     0.5485,
-     0.5485
-    ],
-    "views": {
-     "side": {
-      "shape": [
-       111,
-       111
-      ],
-      "bits": "eNq1lEFOxDAMRafqgmWP0KPkaInEQeYqkViw5AhE4gDTWTGIEhPHafI/SIgFZJHqNY3/t5v4dPqzIbINWEVyh1nKCLAkksYuGRvvKt0auUq7wSRI9uEhsRJJG0O600LkiARpJlqIHFGHTNvyMNloJfKddgyiNBONIFqXlWg40QoK0gSULMirXPQRLZ2zPBppkN0Zhepr83JvpPOL2Jr5KiGeawrgq9hciMBlsenImKCxiWhGiiggAQWEBLIK5JqFV3Gdqo0qXqZ3pQ8Vn2oV2qsqd5H2qsppZvJ0yJ2V1kPOoxzk6ilXdLn9kF2g7KiY+dfFTJXeWoaxWkkiD+PfFVrswCldW5nscFx1p4acKSRSJGN0FjPeCj2LC53FFYMgha8XwWEQoI0ofrt3Hu/PoBtRIgpI1iw8busUqT1gMzr6j4P4PaOA1D5sdUnU4I7eN2G3s38UsIOOpfJb8unfxifBRNQn"
-     },
-     "front": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
-     },
-     "top": {
-      "shape": [
-       86,
-       111
-      ],
-      "bits": "eNrVkzEOgCAMRT9xYPQIHMWjwdE4ikdgdDBiUCmfAWOMDP7tQ+lrUwp8oSGKVsAWF52K7HTlRnYwZDZMkXNyygX8LFSAuQfONgHzwM4/x5km4La7b3Ac6UC8cAzT5gtwZICqUuom4PXs7rrrgPvJV3mM48it2kl/bqlJQaJJzq+hu+JSFSJ1pKNVX4vTqQrRmL9QD+1Uk0Yc"
-     }
-    }
-   },
-   "triangles": 42304
   }
  },
  "outline": {

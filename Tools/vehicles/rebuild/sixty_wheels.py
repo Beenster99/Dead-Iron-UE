@@ -60,7 +60,9 @@ def main():
         if pid in by:
             by[pid].update(e)
         else:
-            v["parts"].append(e)
+            # (Before its upgrades: Tools/vehicle_upgrades/upgrades.py keeps those last.)
+            at = next((k for k, q in enumerate(v["parts"]) if q.get("upgrade")), len(v["parts"]))
+            v["parts"].insert(at, e)
             by[pid] = e
     v["triangles"] = sum(p.get("triangles", 0) for p in v["parts"])
     with open(vp, "w") as f:
