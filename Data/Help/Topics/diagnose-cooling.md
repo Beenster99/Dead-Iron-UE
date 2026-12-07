@@ -45,6 +45,19 @@ Her **water pump**, driven by the **fan belt** with her fan and dynamo, pushes w
 1. Order a new water pump from the parts book.
 2. Let her cool. Take the fan off, then undo the pump with the torque wrench (2), fit the new one and put the fan back. Top up her water.
 
+## Weeping water pump
+
+**What she does:** Her water level keeps going down and there is a drip under the front of her engine while she runs; in time she runs hot.
+
+**Checklist**
+- Run her a while, then shine the torch on the water pump below its pulley: a wet streak and a drip.
+- The hoses are dry and firm.
+- The listening rod on the pump: a smooth hum (its bearing is good).
+
+**Fix**
+1. Order a new water pump from the parts book.
+2. Let her cool. Take the fan off, then undo the pump with the torque wrench (2), fit the new one and put the fan back. Top up her water.
+
 ## Slack fan belt
 
 **What she does:** A squeal when she is revved, a poor charge, and she gets hot when worked hard.
@@ -67,6 +80,18 @@ Her **water pump**, driven by the **fan belt** with her fan and dynamo, pushes w
 **Fix**
 1. Order a new hose from the parts book (top or bottom).
 2. Let her cool. Undo the hose's clips with the screwdriver (3), fit the new hose and top up her water.
+
+## Blocked radiator fins
+
+**What she does:** She is fine at tick-over but runs hot when worked hard, though her water is full.
+
+**Checklist**
+- Shine the torch through the radiator from the engine side: no light through the fins.
+- The fan belt is tight and the hoses both get hot.
+
+**Fix**
+1. Order a new radiator from the parts book.
+2. Let her cool and drain her water. Bonnet open: undo the hoses and the radiator with the torque wrench (2), fit the new one, and fill her water.
 
 ## Thermostat stuck open
 

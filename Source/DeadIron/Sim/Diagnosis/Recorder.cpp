@@ -101,6 +101,11 @@ const char* TestOnHer(const std::string& Check)
 		{"dist-look", "Take her distributor cap and rotor arm off and look at each in your hand."},
 		{"lead-look", "Take her plug leads off and look at each in your hand."},
 		{"injector-bench", "Take her injectors out and look at each in your hand."},
+		{"fuel-line-look", "Take her fuel line off and look along it in your hand."},
+		{"fuel-filter-look", "Take her fuel filter off and look at its element in your hand."},
+		{"sump-look", "Take her sump off and look at the oil pump's pickup screen in it, in your hand."},
+		{"pump-weep", "The torch on her water pump a moment."},
+		{"fins-look", "The torch on her radiator a moment."},
 	};
 	for (const auto& W : Ways)
 		if (Check == W.first) return W.second;
@@ -220,6 +225,8 @@ const std::vector<AimTest>& AimTests()
 		{"multimeter", {"charging"}, "check:dynamo-out"},
 		{"multimeter", {"glow*"}, "check:glow-test"},
 		{"torch", {"earthStrap"}, "check:earth-look"},
+		{"torch", {"waterPump"}, "check:pump-weep"},
+		{"torch", {"radiator"}, "check:fins-look"},
 		{"", {"earthStrap"}, "check:earth-look"},
 		{"listeningRod", {"clutch", "releaseBearing", "gearbox"}, "check:clutch-listen"},
 		{"spanner", {"gearbox"}, "check:gearbox-level"},
@@ -250,6 +257,14 @@ bool EnginePartWatch::Out(const VehicleSpec& Spec, const std::string& Slot, cons
 	if (Slot == "oilFilter") return Look("oil-filter-look", "blocked", "blocked", "clean");
 	if (Slot == "reliefValve") return Look("relief-look", "stuck", "stuck", "free");
 	if (Slot == "oilPump") return Look("oil-pump-look", "worn", "worn", "good");
+	// (V3, Docs/V3.md M3b.)
+	if (Slot == "fuelLine")
+	{
+		Out.push_back({"fuel-line-look", Has("crushed") ? "crushed" : Has("perished") ? "perished" : "sound"});
+		return true;
+	}
+	if (Slot == "fuelFilter") return Look("fuel-filter-look", "blocked", "blocked", "clean");
+	if (Slot == "sump" && Spec.HasSlot("oilPump")) return Look("sump-look", "pickup", "sludged", "clean");
 	if (Slot == "condenser") return Look("condenser-test", "failed", "failed", "good");
 	// (Not the points: dirty points are the distributor's fault, not the points' own; the feeler gauges in
 	// them on her say.)

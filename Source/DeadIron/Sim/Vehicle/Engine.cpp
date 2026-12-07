@@ -359,7 +359,7 @@ void StepSystems(const VehicleSpec& T, const SimWorld& Wd, TruckState& t, double
 	// Air through her core: the engine's fan (with her revs) and the road's (with her speed).
 	const double ram = std::fabs(t.Speed) / Kc.AirRamFull;
 	const double air = std::pow(std::sqrt(ra * ra + ram * ram), Kc.AirPower);
-	const double core = 1 - Kc.Clogged * t.PartWear("radiator");
+	const double core = (1 - Kc.Clogged * t.PartWear("radiator")) * FinsShare(t);
 	// (D3: her water pump moves her water through it.)
 	const double ua = e.Running ? KC.Ua * air * core * open * WaterFlow(T, t, rpm) * std::pow(Clamp(s.Coolant, 0, 1), Kc.LevelPower) + KC.StoppedUa * 0.5 : KC.StoppedUa;
 	// (V4) A cab heater, switched on: her hot water goes through its matrix too (thermostat or not), its

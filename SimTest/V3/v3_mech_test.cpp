@@ -119,6 +119,25 @@ struct Rig
 		T.Throttle = 0;
 		return (T.Pos - From).Length();
 	}
+	// Started, then worked hard for a while: full throttle in second (on the flat, so she keeps going), Seconds long.
+	void Work(double Seconds)
+	{
+		if (!StartsAndRuns()) return;
+		T.Handbrake = false;
+		T.Gear = 2;
+		T.Throttle = 1;
+		Run(Seconds);
+		T.Throttle = 0;
+	}
+	// Her water as after a good run (her thermostat fully open), for the tests of a hot engine.
+	void Hot() { T.Systems.Temp = Spec.Cooling.Thermostat1 + 2; }
+	// Started, then held at a fast idle in neutral, Seconds long.
+	void Idle(double Seconds, double Throttle = 0.4)
+	{
+		if (!StartsAndRuns()) return;
+		T.Throttle = Throttle;
+		Run(Seconds);
+	}
 	bool Has(const std::string& G) const
 	{
 		const std::vector<std::string> All = FaultsOf(T, F, Fix);
@@ -227,6 +246,51 @@ int main()
 		const double Starved = G.Pull();
 		std::printf("  a 15 s pull in second: sound %.1f m, blocked fuel filter %.1f m\n", Far, Starved);
 		SIMTEST_CHECK(Starved < Far * 0.9, "D03 fuel flow: a blocked filter costs her pull");
+
+		// M3b: the five built for the pilot, each a cause on a part the sim plays out.
+		G.New({"crushedFuelLine"});
+		const double Crushed = G.Pull();
+		G.New({"blockedFinalFilter"});
+		const double Final = G.Pull();
+		std::printf("  pull: crushed fuel line %.1f m, blocked final filter %.1f m (sound %.1f)\n", Crushed, Final, Far);
+		SIMTEST_CHECK(Crushed > 0 && Crushed < Far * 0.9, "F010: a crushed line starts her but costs her pull");
+		SIMTEST_CHECK(Final > 0 && Final < Far * 0.9, "F016: a choked final filter starts her but costs her pull");
+		G.New({});
+		G.Idle(240);
+		const double SoundWater = G.T.Systems.Coolant;
+		G.New({"leakingWaterPump"});
+		G.Idle(240);
+		const double WeepWater = G.T.Systems.Coolant;
+		std::printf("  water after 4 min running: sound %.3f, weeping pump %.3f\n", SoundWater, WeepWater);
+		SIMTEST_CHECK(WeepWater < SoundWater - 0.02, "F029: a weeping pump's water goes down while she runs");
+		G.New({});
+		G.Hot();
+		G.Idle(180, 0.0);
+		const double IdleSound = G.T.Systems.Temp;
+		G.New({"blockedRadiatorFins"});
+		G.Hot();
+		G.Idle(180, 0.0);
+		const double IdleFins = G.T.Systems.Temp;
+		G.New({});
+		G.Hot();
+		G.Work(120);
+		const double WorkSound = G.T.Systems.Temp;
+		G.New({"blockedRadiatorFins"});
+		G.Hot();
+		G.Work(120);
+		const double WorkFins = G.T.Systems.Temp;
+		std::printf("  water temp: tick-over sound %.0f / fins %.0f; worked sound %.0f / fins %.0f\n", IdleSound, IdleFins, WorkSound, WorkFins);
+		SIMTEST_CHECK(WorkFins - WorkSound > IdleFins - IdleSound && WorkFins > WorkSound + 2, "F036: packed fins tell working hard, more than at tick-over");
+		G.New({});
+		G.Hot();
+		G.Idle(240, 0.0);
+		const double OilSound = G.T.Systems.OilPressure;
+		G.New({"blockedPickupScreen"});
+		G.Hot();
+		G.Idle(240, 0.0);
+		const double OilPickup = G.T.Systems.OilPressure;
+		std::printf("  oil pressure hot at tick-over: sound %.2f, sludged pickup %.2f\n", OilSound, OilPickup);
+		SIMTEST_CHECK(OilPickup < OilSound * 0.8, "F040: a sludged pickup screen drops the oil pressure, hot");
 	}
 	return SimTest::Finish("v3_mech_test");
 }

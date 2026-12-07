@@ -55,6 +55,11 @@ SHORTS = {
     "listen-pump": "Water pump noise?",
     "belt-give": "Fan belt slack?",
     "hose-look": "Hoses wet or soft?",
+    "fuel-line-look": "Fuel line sound?",
+    "fuel-filter-look": "Final filter element?",
+    "sump-look": "Oil pickup screen?",
+    "pump-weep": "Water pump weeping?",
+    "fins-look": "Radiator fins clear?",
 }
 
 
@@ -115,6 +120,15 @@ CHECKS = [
         "An injector sprays a fine mist of diesel into its cylinder. One that dribbles makes that cylinder miss and smoke black.",
         "spanner", "injectors", 142, ["diesel", "slot:injectors"],
         [("good", "A crisp fine spray from each"), ("dribbles", "One dribbles instead of spraying")]),
+    # (V3, Docs/V3.md M3b: the research workbook's fuel faults)
+    chk("fuel-line-look", "Undo her fuel line at both ends and look along it in your hand. What's it like?",
+        "The fuel line runs from her tank to her lift pump, under her. Crushed flat by a jack or a rock, it starves her at load; perished, it lets air in.",
+        "spanner", "fuelLine", 143, ["engine", "slot:fuelLine"],
+        [("sound", "Round, supple and whole"), ("crushed", "Squashed flat in one place"), ("perished", "Cracked and perished")]),
+    chk("fuel-filter-look", "Undo her final fuel filter's bowl and look at the element. What's it like?",
+        "The final filter catches the finest dirt before her injection pump (a petrol engine's carburettor). Choked, a good flow reaches it but too little gets past: no power, and she dies when worked.",
+        "spanner", "fuelFilter", 144, ["engine", "slot:fuelFilter"],
+        [("clean", "Pale and clean"), ("blocked", "Dark brown and choked")]),
     # ---- oil pressure ----
     chk("oil-gauge", "Screw the test oil gauge into the gallery port and run her till she's hot. What does it read at tick-over, and revved?",
         "Her oil pump pushes oil round the bearings; the pressure shows how well it keeps up. Where it is low (tick-over or revved) says which part is letting it go.",
@@ -132,6 +146,10 @@ CHECKS = [
         "The oil pump's gears push the oil round. Worn, the oil slips past them, worst when it is hot and thin.",
         "spanner", "oilPump", 153, ["engine", "slot:oilPump"],
         [("good", "Tight in their housing"), ("worn", "Scored, with daylight round them")]),
+    chk("sump-look", "Drain her oil, drop the sump and look at the screen on the oil pump's pickup. What's it like?",
+        "The pickup draws her oil from the bottom of the sump through a mesh screen. Sludged over, the pump can't draw enough: low pressure hot, worse revved.",
+        "spanner", "sump", 154, ["engine", "slot:sump", "slot:oilPump"],
+        [("clean", "Clear mesh"), ("sludged", "Caked over with black sludge")]),
     # ---- the engine's health ----
     chk("listen-bottom", "Start her, then put the listening rod low on her block. What do you hear?",
         "The crank turns in big-end bearings on a film of oil. Worn, they knock with every turn, deep down and worse under load.",
@@ -166,6 +184,14 @@ CHECKS = [
         "The hoses carry her water between the engine and the radiator under pressure. Perished rubber weeps once she's hot.",
         "", "hoseTop", 173, ["engine", "slot:hoseTop"],
         [("dry", "Dry and firm"), ("wet", "One wet, soft and cracked")]),
+    chk("pump-weep", "Once she's run a while, shine the torch on the water pump's body, below its pulley. What do you see?",
+        "The water pump's seal keeps the water off its bearing. Worn, it weeps out of a small tell-tale hole: a wet streak and a drip while she runs.",
+        "torch", "waterPump", 174, ["engine", "slot:waterPump"],
+        [("dry", "Dry, an old stain at most"), ("weeping", "A wet streak and a drip from the tell-tale hole")]),
+    chk("fins-look", "Shine the torch through her radiator's core from the engine side. What do you see?",
+        "Air through the radiator's fins carries her heat away. Packed with mud and chaff, little gets through: fine at tick-over, hot working hard.",
+        "torch", "radiator", 175, ["engine", "slot:radiator"],
+        [("clear", "Light through the fins"), ("packed", "Packed solid with mud and chaff")]),
 ]
 
 # fault: (symptoms, the part's teaching line)
@@ -200,6 +226,11 @@ SUSPECTS = {
     "slackFanBelt": (["overheats", "noise", "flat-batteries"], "The fan belt drives her fan, water pump and dynamo. Slack, it slips and squeals: poor charge, hot under load."),
     "snappedFanBelt": (["overheats", "flat-batteries"], "The fan belt drives her fan, water pump and dynamo. Snapped, nothing turns: she boils and doesn't charge."),
     "perishedHose": (["overheats", "on-the-floor"], "Her top and bottom hoses join the engine to the radiator. Perished, they weep water once she's hot."),
+    "crushedFuelLine": (["runs-badly"], "The fuel line runs under her from the tank to the lift pump. Crushed flat, fuel squeezes past but not enough at load."),
+    "blockedFinalFilter": (["runs-badly"], "The final fuel filter cleans her fuel before the injection pump. Choked, too little gets past and she dies when worked."),
+    "leakingWaterPump": (["overheats", "on-the-floor"], "The water pump's seal keeps her water in. Weeping, she drips coolant while she runs and slowly runs low."),
+    "blockedRadiatorFins": (["overheats"], "The radiator's fins give her heat to the air. Packed with mud, little air gets through and she runs hot working hard."),
+    "blockedPickupScreen": (["oil-pressure"], "The oil pump draws through a screen on its pickup in the sump. Sludged, it can't draw enough and the pressure falls hot."),
 }
 
 
