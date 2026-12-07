@@ -147,7 +147,8 @@ def coat(m, x, y, pos, plane, parts=None):
 CPD_WHEEL, CPD_ARCH, CPD_BOX = 35, 0, 4
 # 35     WetWheel   1 on a wheel's mesh (UDIWetSubsystem): the whole wheel wet, mud all round it
 # 0-3    MudArch    her wheels along her coat box (front, middle or -1, rear; 0..1) and their radius, cm
-# 4-7    MudBox     her coat box's length and width (cm), her hubs' height above her ground line (cm), 0
+# 4-7    MudBox     her coat box's length and width (cm), her hubs' height above her ground line (cm), and where on
+#                   her the part is: 1000 x (0 outside, 1 her cab, 2 her engine bay) + her wheels' outside (cm)
 #        (UDIMudSubsystem::PlaceParts, on her parts but never her wheels, whose 0-9 are the tyre squash's:
 #        the squash moves nothing while its 8-9 read 0, as they do on every other part.)
 #        (Unreal draws custom primitive data 0-35 only: 0.8.0's 36-43 read nothing, so it had no streaks

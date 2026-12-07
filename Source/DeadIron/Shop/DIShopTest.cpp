@@ -750,8 +750,7 @@ void ADIShopTest::TickHost()
 		UDIKitComponent* Kit = UDIKitComponent::Of(Me);
 		UDICarryHands* Carry = Me ? Me->FindComponentByClass<UDICarryHands>() : nullptr;
 		if (!Can || !Kit || Kit->Carrying() != Can || !Carry || !PC) { Fail(TEXT("shelf-place"), TEXT("the can off the shelf is not in hand, or there are no carrying hands")); return; }
-		const UStaticMeshComponent* M = Can->MeshComponent();
-		const FBox Box = M && M->GetStaticMesh() ? M->GetStaticMesh()->GetBoundingBox().TransformBy(FTransform(M->GetRelativeRotation(), M->GetRelativeLocation(), M->GetRelativeScale3D())) : FDICarryPlace::LocalBox(Can);
+		const FBox Box = FDICarryPlace::KitBox(Can);
 		FDICarryPlace Place;
 		Place.Update(Me, PC, Can, Box, Can->GetActorScale3D(), 0.f, 0, {Can});
 		if (!Place.bShown || !Place.bShelf || !Place.bOk || FVector::Dist(Place.Foot, ShelfAim) > 30.0)

@@ -314,9 +314,13 @@ void DrainTub(double Litres, Vessel& V)
 		Lip.push_back({(R + 0.5) * std::cos(T), (R + 0.5) * std::sin(T), H});
 	}
 	Tube(V.Shell, Lip, 0.7, 8);
+	// Its inside: a wall facing in and a floor a few millimetres up from its bottom, so that looking into
+	// the open tub you see its own floor, never its underside in the floor's plane (0.11.0: the ground
+	// flickered through it). A little outside the fluid's own surface, so the two never meet.
+	Loft(V.Shell, Inset(V.Body, 0.25, 0.25, H), 64, true, true, false);
 	V.Spout = {R + 0.5, 0.0, H + 0.4};
 	V.SpoutRadius = 3.0;
-	V.Inner = Inset(V.Body, 0.3, 0.3, H - 1.5);
+	V.Inner = Inset(V.Body, 0.5, 0.5, H - 1.5);
 	Loft(V.Liquid, V.Inner, 64);
 }
 
