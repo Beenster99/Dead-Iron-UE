@@ -121,6 +121,14 @@ private:
 	bool bMounted = false;
 	bool bTestLegs = false;
 	float Run = 0.f;   // the stages run out (m), as drawn
+	// (Her own crane, the Drover's: no upgrade row, its numbers from her vehicle.json.) Its row as an
+	// upgrade's for her rig's sums, its rest's slew, its boom's rise (degrees), whether its meshes are drawn
+	// run out, and its falls' drop from the head as drawn.
+	DeadIronVehicleUpgrades::Upgrade OwnRow;
+	bool bOwn = false;
+	double Stow = 0.0, PitchDeg = 0.0;
+	bool bModelOut = false;
+	double DrawnDrop = 0.0;
 
 	void Mount();
 	FTransform RestOnHer(double SlewDeg) const;   // this actor's place on her (relative to her)

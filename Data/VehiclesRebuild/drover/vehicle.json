@@ -2439,7 +2439,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 5578,
+   "triangles": 5262,
    "pivot": [
     0,
     0,
@@ -2458,7 +2458,7 @@
     ],
     "max": [
      1.405,
-     3.4616,
+     2.534,
      3.0747
     ]
    },
@@ -2512,18 +2512,6 @@
      "roughness": 0.75
     },
     {
-     "tag": "paint_engine",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.0595,
-      0.0648,
-      0.0685
-     ],
-     "metallic": 0,
-     "roughness": 0.6
-    },
-    {
      "tag": "paint_frame",
      "finish": "paint",
      "paintable": true,
@@ -2571,6 +2559,204 @@
      3.4616,
      3.0747
     ]
+   },
+   "moving": [
+    {
+     "name": "column",
+     "mesh": "crane_column",
+     "file": "parts/crane_column.glb",
+     "triangles": 112,
+     "pivot": [
+      0.0,
+      1.76,
+      -3.5
+     ],
+     "pivotUE": [
+      -350.0,
+      -0.0,
+      176.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.1052,
+        0.1226,
+        0.0652
+       ],
+       "metallic": 0,
+       "roughness": 0.75
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.4105,
+        0.4166,
+        0.4211
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ]
+    },
+    {
+     "name": "boom",
+     "mesh": "crane_boom",
+     "file": "parts/crane_boom.glb",
+     "triangles": 112,
+     "pivot": [
+      0.0,
+      1.76,
+      -3.5
+     ],
+     "pivotUE": [
+      -350.0,
+      -0.0,
+      176.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.1052,
+        0.1226,
+        0.0652
+       ],
+       "metallic": 0,
+       "roughness": 0.75
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      },
+      {
+       "tag": "raw_steel",
+       "finish": "cat_raw_steel",
+       "paintable": false,
+       "color": [
+        0.4105,
+        0.4166,
+        0.4211
+       ],
+       "metallic": 1,
+       "roughness": 0.55
+      }
+     ]
+    },
+    {
+     "name": "stage1",
+     "mesh": "crane_stage1",
+     "file": "parts/crane_stage1.glb",
+     "triangles": 12,
+     "pivot": [
+      0.0,
+      1.76,
+      -3.5
+     ],
+     "pivotUE": [
+      -350.0,
+      -0.0,
+      176.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.1052,
+        0.1226,
+        0.0652
+       ],
+       "metallic": 0,
+       "roughness": 0.75
+      }
+     ]
+    },
+    {
+     "name": "head",
+     "mesh": "crane_head",
+     "file": "parts/crane_head.glb",
+     "triangles": 64,
+     "pivot": [
+      0.0,
+      1.76,
+      -3.5
+     ],
+     "pivotUE": [
+      -350.0,
+      -0.0,
+      176.0
+     ],
+     "surfaces": [
+      {
+       "tag": "paint_engine",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0595,
+        0.0648,
+        0.0685
+       ],
+       "metallic": 0,
+       "roughness": 0.6
+      },
+      {
+       "tag": "paint_frame",
+       "finish": "paint",
+       "paintable": true,
+       "color": [
+        0.0252,
+        0.0273,
+        0.0284
+       ],
+       "metallic": 0,
+       "roughness": 0.7
+      }
+     ]
+    }
+   ],
+   "crane": {
+    "pivot": [
+     0.0,
+     1.76,
+     -3.5
+    ],
+    "pinHeight": 1.49,
+    "drop": 0.08,
+    "reach": [
+     2.769,
+     4.255
+    ],
+    "pitch": 7.8,
+    "modelOut": true,
+    "own": {
+     "label": "Drover crane",
+     "slew": 180,
+     "stow": 180,
+     "stages": 1,
+     "momentKgm": 8000,
+     "maxKg": 2500,
+     "noLegs": 0.6,
+     "rigs": true
+    },
+    "travel": 1.486,
+    "post": 1.49,
+    "note": "stowed folded forward over her bed (stow 180); rises 0.137 m per m out"
    }
   },
   {

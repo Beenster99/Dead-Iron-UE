@@ -52,9 +52,11 @@ void ADITruckCrane::HostMount(ADITruck* InTruck, FName InPart)
 	MountTruck = InTruck;
 	MountPart = InPart;
 	Mount();
-	// (Stowed: straight back, boom in, hook up.)
-	St.X = Sp.RailMin;
+	// (Stowed: straight back, boom in, hook up; her own crane as she is drawn, folded forward, boom out.)
+	St.X = bModelOut ? Sp.RailMax : Sp.RailMin;
 	St.Chain = Sp.ChainMin;
+	Slew = float(Stow);
+	SetActorRelativeTransform(RestOnHer(Slew));
 	SpawnOwnRemote();
 }
 
@@ -76,8 +78,28 @@ void ADITruckCrane::Mount()
 {
 	ADITruck* T = MountTruck;
 	if (!T || MountPart.IsNone() || !T->Sim()) return;
-	const DeadIronVehicleUpgrades::Upgrade* U = UDIVehicleUpgradeSubsystem::Upgrades().OfPlace(U8(MountPart.ToString()));
 	const FDIUpgradeRig* R = T->UpgradeRig(MountPart);
+	if (R && R->bOwn)
+	{
+		// (Her own crane: its row made from her vehicle.json, Tools/vehicles/drover_crane.py.)
+		bOwn = true;
+		OwnRow.Id = "own";
+		OwnRow.Label = U8(R->OwnLabel.IsEmpty() ? FString(TEXT("crane")) : R->OwnLabel);
+		OwnRow.bCrane = true;
+		OwnRow.Crane.Post = R->Post;
+		OwnRow.Crane.ReachMin = R->OwnReach[0];
+		OwnRow.Crane.ReachMax = R->OwnReach[1];
+		OwnRow.Crane.Stages = FMath::Max(1, R->OwnStages);
+		OwnRow.Crane.Slew = R->OwnSlew;
+		OwnRow.Crane.MomentKgm = R->OwnMomentKgm;
+		OwnRow.Crane.MaxKg = R->OwnMaxKg;
+		OwnRow.Crane.NoLegs = R->OwnNoLegs;
+		OwnRow.Crane.Rigs = R->bOwnRigs;
+		Stow = R->Stow;
+		PitchDeg = R->Pitch;
+		bModelOut = R->bModelOut;
+	}
+	const DeadIronVehicleUpgrades::Upgrade* U = bOwn ? &OwnRow : UDIVehicleUpgradeSubsystem::Upgrades().OfPlace(U8(MountPart.ToString()));
 	if (!U || !U->bCrane || !R)
 	{
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck crane: %s has no crane at %s (Tools/vehicle_upgrades/upgrades.py)"), *T->GetName(), *MountPart.ToString());
@@ -89,6 +111,7 @@ void ADITruckCrane::Mount()
 	Sp.RailMin = Crane.ReachMin;
 	Sp.RailMax = Crane.ReachMax;
 	Sp.BodyDrop = R->Drop;
+	DrawnDrop = R->Drop;
 	Sp.HookBelow = 0.47;
 	Sp.ChainMin = 0.15;
 	Sp.ChainMax = FMath::Max(1.0, R->Pivot.y + R->PinHeight - R->Drop - Sp.HookBelow + 1.0);
@@ -102,7 +125,7 @@ void ADITruckCrane::Mount()
 	if (!bMounted)
 	{
 		bMounted = true;
-		const FTransform Here = RestOnHer(0.0);
+		const FTransform Here = RestOnHer(Stow);
 		const FString Title = T->KindTitle();
 		for (const FDIUpgradeMover& M : R->Moving)
 		{
@@ -235,6 +258,12 @@ void ADITruckCrane::HostRigNow()
 	if (!Ups || !MountTruck) return;
 	const DeadIronVehicleUpgrades::Fitted F = Ups->FittedOn(MountTruck);
 	Rig = DeadIronVehicleUpgrades::RigOf(UDIVehicleUpgradeSubsystem::Upgrades(), F);
+	// (Her own crane is hers whatever else is on her; legs and counterweights help it as any.)
+	if (bOwn)
+	{
+		Rig.Crane = &OwnRow;
+		Rig.Effect = 1.0;
+	}
 	LegsPart = Rig.Legs ? FName(UTF8_TO_TCHAR(Rig.Legs->PlaceId().c_str())) : NAME_None;
 	bHasLegs = Rig.Legs && Rig.LegsEffect > 0;
 	// What it lifts at the hook's reach now, legs down or not: the hoist's limiter holds to it.
@@ -339,6 +368,9 @@ void ADITruckCrane::Tick(float DeltaSeconds)
 
 void ADITruckCrane::Place()
 {
+	// (A boom that rises toward its head lifts its falls as it runs out: drawn from the head where it is.)
+	if (bMounted && PitchDeg != 0.0)
+		Sp.BodyDrop = DrawnDrop - (Snap.X / 100.0 - (bModelOut ? Crane.ReachMax : Crane.ReachMin)) * FMath::Tan(FMath::DegreesToRadians(PitchDeg));
 	Super::Place();
 	PlaceMovers();
 }
@@ -347,14 +379,16 @@ void ADITruckCrane::PlaceMovers()
 {
 	if (!bMounted) return;
 	// The stages run out together, each its share of the run; the head with the last.
-	Run = FMath::Max(0.f, float(Snap.X / 100.0 - Crane.ReachMin));
+	// (Drawn run out, her own crane's stages run back in from there: Run is then 0 or less.)
+	Run = bModelOut ? FMath::Min(0.f, float(Snap.X / 100.0 - Crane.ReachMax)) : FMath::Max(0.f, float(Snap.X / 100.0 - Crane.ReachMin));
 	const int32 N = FMath::Max(1, Crane.Stages);
+	const double Rise = FMath::Tan(FMath::DegreesToRadians(PitchDeg));
 	for (FMover& M : Movers)
 	{
 		if (!M.C) continue;
 		const int32 K = M.Stage < 0 ? N : M.Stage;
 		const double Along = K > 0 ? double(Run) * K / N : 0.0;
-		M.C->SetRelativeTransform(M.Rest * FTransform(FVector(Along * 100.0, 0.0, 0.0)));
+		M.C->SetRelativeTransform(M.Rest * FTransform(FVector(Along * 100.0, 0.0, Along * Rise * 100.0)));
 	}
 	// Her legs: made on her once she has them, run out from her, their feet let down to the ground.
 	ADITruck* T = MountTruck;

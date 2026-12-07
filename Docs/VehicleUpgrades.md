@@ -390,6 +390,17 @@ needs an engine), two sets of legs (slot `legs`) and a counterweight. Their work
 tuning: a crane row has a `crane` block, legs a `legs` block, the counterweight `craneMoment`
 (`Upgrade::bCrane`, `bLegs`, `CraneMoment`).
 
+**The Drover's own crane** (the person, 7 Dec 2026: "the drover crane should work out of the box"). Dead
+Iron bakes it into her `fixtures`: the turret over her tail, the boom folded forward over her bed.
+Tools/vehicles/drover_crane.py (export step after round_exhausts.py; CI `--check`) takes it out into
+`parts/crane_column|boom|stage1|head.glb` and writes them on `fixtures` as `moving`, with a `crane` block
+carrying `own` (its numbers: no upgrade row, nothing to buy), `stow` 180 (rests pointing forward),
+`pitch` (the boom rises 7.8 degrees toward its head: the stage and the falls follow it) and `modelOut`
+(drawn run out; the stage runs back in from there). `UDIVehicleUpgradeSubsystem::HostOwnCrane` mounts an
+`ADITruckCrane` on every Drover with its remote by the turret; a crane upgrade on her gets its own crane
+and remote beside it (`CraneOn` gives the upgrade's first). Its rope along the boom is left off: the hoist
+draws its falls from the head. Run upgrades.py before it (export order), so the upgrades still clear it.
+
 | Row | Point | On | Reach (m) | Stages | Slew (each way) | Moment (kg m) | Most (kg) | Share, no legs | Rigs a truck |
 |---|---|---|---|---|---|---|---|---|---|
 | loadingCrane | bed front | any with room: Ranger, Carrier, Colossus | 1.6 to 3.6 | 2 | 130 | 2200 | 900 | 0.5 | no |
