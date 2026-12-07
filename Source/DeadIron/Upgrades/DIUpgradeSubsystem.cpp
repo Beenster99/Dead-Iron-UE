@@ -11,7 +11,9 @@
 #include "Game/DICharacter.h"
 #include "Game/DISaveGames.h"
 #include "GameFramework/Pawn.h"
+#include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Sim/Kit/Items.h"
 #include "Map/DIEstate.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -407,6 +409,7 @@ void UDIUpgradeSubsystem::MakeTaps()
 			FVector Mid, Half;
 			L[0]->GetActorBounds(true, Mid, Half);
 			T.At = Mid + FVector(0, 0, Half.Z + 25.0);
+			T.Drop = 25.f;
 			T.Rot = FRotator(0.f, L[0]->GetActorRotation().Yaw, 0.f);
 		}
 		for (const FTap& O : Old)
@@ -424,15 +427,31 @@ void UDIUpgradeSubsystem::TickTaps(float Dt)
 	UWorld* W = GetWorld();
 	for (FTap& T : TapList)
 	{
+		// One of each is the upgrade's (the person, 2026-12-03: "When you click on an object to move it about the game
+		// creates a new booster pack", "Tree straps randomly spawn in": 0.11.0 laid another whenever the first was more
+		// than 1.5 m from its spot). Another is laid only when there is none of its kind left anywhere: lying, in
+		// someone's hands or pack, fitted or riding on a truck. A can brought back to its spot is filled again there.
 		bool bThere = false;
-		for (TActorIterator<ADIKitItem> It(W); It && !bThere; ++It)
-			bThere = It->Kind() == T.Kind && FVector::Dist(It->GetActorLocation(), T.At) < 150.0;
+		for (TActorIterator<ADIKitItem> It(W); It; ++It)
+		{
+			if (It->Kind() != T.Kind) continue;
+			bThere = true;
+			const DeadIronKit::ItemKind* Info = It->Info();
+			if (Info && Info->Capacity > 0 && !It->Holder() && !It->FittedTo() && It->Amount() < float(Info->Capacity) - 0.01f
+				&& FVector::Dist(It->GetActorLocation(), T.At) < 150.0)
+				It->HostSetAmount(float(Info->Capacity));
+		}
+		for (TActorIterator<ADICharacter> It(W); It && !bThere; ++It)
+			if (const UDIKitComponent* Kit = UDIKitComponent::Of(*It)) bThere = Kit->HasPackedOrCarried(T.Kind);
 		if (bThere) { T.Missing = 0.0; continue; }
 		// The first time at once; after that, 5 s after it was taken away.
 		T.Missing += Step;
 		if (T.bPlaced && T.Missing < 5.0) continue;
-		if (ADIKitItem::SpawnKind(W, T.Kind, FTransform(T.Rot, T.At)))
+		if (ADIKitItem* Laid = ADIKitItem::SpawnKind(W, T.Kind, FTransform(T.Rot, T.At)))
 		{
+			// Stood on its spot, at rest (the person, 2026-12-03: the booster pack and new batteries weren't on their
+			// spots: let fall from 40 cm they rolled off).
+			Laid->HostStandAt(T.At - FVector(0.0, 0.0, T.Drop), float(T.Rot.Yaw));
 			T.bPlaced = true;
 			T.Missing = 0.0;
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: laid a %s to hand (%s)"), *T.Kind.ToString(), *T.Upgrade);

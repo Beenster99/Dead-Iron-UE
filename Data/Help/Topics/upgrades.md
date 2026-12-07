@@ -23,12 +23,12 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Stove and kettle** | £220 | Warmth; at night, with everyone at the stove, a click (**Left mouse** or **E**) waits for morning |
 | **Workbench** | £250 | The bench to lay parts and tools on, and a booster pack always to hand by it |
 | **Tool board** | £120 | Every spanner and driver hung over the bench: bolts come out and go in twice as fast in the shed (needs the workbench) |
-| **Battery charger** | £200 | A charged pair of batteries always ready by the bench (needs the workbench) |
+| **Battery charger** | £200 | A charger on the bench and a charged pair of batteries by it. Clamp its leads on a flat pair and switch it on to charge them ([[diagnose-electrics]]; needs the workbench) |
 | **Trolley jack** | £300 | Jacking in and around the shed goes twice as fast |
 | **Axle stands and engine stand** | £150 | Four axle stands and an engine stand. Without them a truck in the shed can be held up at only two places at once; with them, four |
 | **Creepers** | £60 | Two padded boards on castors to lie on and roll about under a truck ([[lying-down]]) |
 | **Bench press** | £350 | The 30 ton press that straightens bent parts off the truck ([[dent-and-bend-repair]]) |
-| **Work lights** | £160 | Three portable lights for working late: tripod, wheeled flood and a low one for underneath ([[work-lights]]) |
+| **Work lights** | £160 | Two portable lights for working late: a tall folding tripod and a low one for underneath ([[work-lights]]) |
 | **Generator** | £240 | A small 2 kW diesel generator to carry out with the work lights and plug them into in the field at night ([[work-lights]]). Too small for the welder |
 | **Field generator** | £900 | A 6 kW diesel set on two wheels: big enough for the welder and the work lights out on a job ([[welding]]) |
 | **Compressor and air line** | £600 | The tyre pump fills four times as fast in the shed and just outside |

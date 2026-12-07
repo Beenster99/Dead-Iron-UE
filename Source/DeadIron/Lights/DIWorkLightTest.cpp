@@ -97,6 +97,7 @@ void ADIWorkLightTest::Quit()
 void ADIWorkLightTest::Next()
 {
 	Step++;
+	Sub = 0;
 	StepAge = 0.0;
 }
 
@@ -211,7 +212,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		return;
 	case 1:   // stood
 	{
-		if (Lights.Num() != 3) return Fail(TEXT("stood"), FString::Printf(TEXT("%d lights stood, not 3 (Data/Lights/placed.json for %s)"), Lights.Num(), *UDIWorkLightSubsystem::MapOf(GetWorld())));
+		if (Lights.Num() != 2) return Fail(TEXT("stood"), FString::Printf(TEXT("%d lights stood, not 2 (Data/Lights/placed.json for %s)"), Lights.Num(), *UDIWorkLightSubsystem::MapOf(GetWorld())));
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
 		{
 			ADIWorkLight* L = W.Get();
@@ -221,7 +222,17 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			FString Why;
 			if (!Upright(L, Why)) return Fail(TEXT("stood"), Why);
 		}
-		if (!Light(TEXT("tripod")) || !Light(TEXT("trolley")) || !Light(TEXT("under"))) return Fail(TEXT("stood"), TEXT("not one of each kind"));
+		if (!Light(TEXT("tripod")) || !Light(TEXT("under"))) return Fail(TEXT("stood"), TEXT("not one of each kind"));
+		{
+			// The tall tripod's own pieces: its mast, its second lamp, and its plug kept on the mast, off the floor.
+			const ADIWorkLight* Tp = Light(TEXT("tripod"));
+			if (!Tp->MastMesh() || !Tp->MastMesh()->GetStaticMesh()) return Fail(TEXT("stood"), TEXT("the tripod has no mast mesh (run Tools/lights/ue_import_lights.py)"));
+			FVector PlugAt;
+			FRotator PlugRot;
+			Tp->PlugPlace(PlugAt, PlugRot);
+			if (PlugAt.Z < Tp->GetActorLocation().Z + 50.0) return Fail(TEXT("stood"), FString::Printf(TEXT("the tripod's plug is %.0f cm up, not on its mast"), PlugAt.Z - Tp->GetActorLocation().Z));
+			if (Tp->LeadOut().Z < Tp->GetActorLocation().Z + 50.0) return Fail(TEXT("stood"), TEXT("the tripod's lead leaves it by the floor"));
+		}
 		// On the shed's own floor, not on anything over it (0.5.2: ordered lights stood in the air).
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		double Floor = 0.0;
@@ -260,9 +271,9 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 4:   // plug: the trolley's plug taken by a click on it, where it lies by its foot
+	case 4:   // plug: the tripod's plug taken by a click on it, where it lies by its foot
 	{
-		ADIWorkLight* Tr = Light(TEXT("trolley"));
+		ADIWorkLight* Tr = Light(TEXT("tripod"));
 		FVector At;
 		FRotator Rot;
 		Tr->PlugPlace(At, Rot);
@@ -286,9 +297,9 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
-		ADIWorkLight* Tr = Light(TEXT("trolley"));
+		ADIWorkLight* Tr = Light(TEXT("tripod"));
 		if (Tr->PlugHolder() != P || Tr->PlugAt() != uint8(DeadIronLights::EPlugAt::Hand))
-			return Fail(TEXT("plug"), Tr->Pusher() ? TEXT("a click on the plug took hold of the light instead") : TEXT("a click on the trolley's plug didn't take it in hand"));
+			return Fail(TEXT("plug"), Tr->Pusher() ? TEXT("a click on the plug took hold of the light instead") : TEXT("a click on the tripod's plug didn't take it in hand"));
 		UDIKitComponent* K = UDIKitComponent::Of(P);
 		if (K && K->HandsBusyWith() != ADIWorkLight::PlugBusyName) return Fail(TEXT("plug"), TEXT("the kit doesn't know their hand holds a plug"));
 		if (!Tr->LeadCable() || !Tr->LeadCable()->IsVisible()) return Fail(TEXT("plug"), TEXT("no lead drawn to the plug in hand"));
@@ -328,7 +339,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 1.0) return;   // (a power step or more)
-		ADIWorkLight* Tr = Light(TEXT("trolley"));
+		ADIWorkLight* Tr = Light(TEXT("tripod"));
 		if (Tr->PlugAt() != uint8(DeadIronLights::EPlugAt::Wall) || Tr->PlugSocket() != SocketIx)
 			return Fail(TEXT("plug"), FString::Printf(TEXT("a click on the wall socket didn't plug it in (its plug is at %d, socket %d)"), int32(Tr->PlugAt()), Tr->PlugSocket()));
 		if (!Tr->HasPower()) return Fail(TEXT("plug"), TEXT("plugged into the wall, it has no power"));
@@ -370,13 +381,13 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
 			if (!W->HasPower()) return Fail(TEXT("plug"), FString::Printf(TEXT("the %s, plugged into the wall, has no power"), *W->Label()));
-		Pass(TEXT("plug (all three in the shed's wall sockets)"));
+		Pass(TEXT("plug (both in the shed's wall sockets)"));
 		Next();
 		return;
-	case 9:   // switch: on through the hands (stand near each first: the host checks); the trolley with a real
+	case 9:   // switch: on through the hands (stand near each first: the host checks); the tripod with a real
 			  // click on its lamp head (the person's pick, 2026-11-30: the head switches, the stand takes)
 	{
-		ADIWorkLight* Tr = Light(TEXT("trolley"));
+		ADIWorkLight* Tr = Light(TEXT("tripod"));
 		if (StepAge == DeltaSeconds)
 		{
 			for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
@@ -389,12 +400,15 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			return;
 		}
 		if (StepAge < 0.3) return;
-		AimAt(HeadOf(Tr));
+		// (The person, 0.11.0: the red switch switches it, not the lamps.)
+		AimAt(Tr->SwitchAt());
 		FVector Eye;
 		FRotator Rot;
 		GetWorld()->GetFirstPlayerController()->GetPlayerViewPoint(Eye, Rot);
-		if (!UDIWorkLightHands::OnHead(Tr, Eye, (HeadOf(Tr) - Eye).GetSafeNormal(), float(FVector::Dist(Eye, HeadOf(Tr)))))
-			return Fail(TEXT("click"), TEXT("looking straight at the trolley's lamp doesn't count as on its head"));
+		if (UDIWorkLightHands::ZoneOf(Tr, Eye, (Tr->SwitchAt() - Eye).GetSafeNormal(), float(FVector::Dist(Eye, Tr->SwitchAt()))) != DeadIronLights::EZone::Switch)
+			return Fail(TEXT("click"), TEXT("looking straight at the tripod's red switch doesn't count as on it"));
+		if (UDIWorkLightHands::ZoneOf(Tr, Eye, (HeadOf(Tr) - Eye).GetSafeNormal(), float(FVector::Dist(Eye, HeadOf(Tr)))) != DeadIronLights::EZone::Lamps)
+			return Fail(TEXT("click"), TEXT("looking straight at the tripod's lamps doesn't count as on them"));
 		HoldWork(true);
 		Next();
 		return;
@@ -402,10 +416,12 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 10:
 		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
-		if (Light(TEXT("trolley"))->Pusher()) return Fail(TEXT("click"), TEXT("a click on the trolley's lamp head took hold of it instead of switching it"));
+		if (Light(TEXT("tripod"))->Pusher()) return Fail(TEXT("click"), TEXT("a click on the tripod's red switch took hold of it instead of switching it"));
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
 		{
-			if (!W->IsOn() || !W->Lamp()->IsVisible()) return Fail(W->Label() == Light(TEXT("trolley"))->Label() ? TEXT("click") : TEXT("switch"), FString::Printf(TEXT("the %s didn't come on"), *W->Label()));
+			if (!W->IsOn() || !W->Lamp()->IsVisible()) return Fail(W->Label() == Light(TEXT("tripod"))->Label() ? TEXT("click") : TEXT("switch"), FString::Printf(TEXT("the %s didn't come on"), *W->Label()));
+			if (W->Info()->LampCount() > 1 && (!W->Lamp2() || !W->Lamp2()->IsVisible() || FVector::Dist(W->Lamp()->GetComponentLocation(), W->Lamp2()->GetComponentLocation()) < 20.0))
+				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's second lamp doesn't shine from its own panel"), *W->Label()));
 			if (W->LensGlow() <= 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lens doesn't glow (/Game/Lights/M_DIWorkLens?)"), *W->Label()));
 			if (!W->BeamMesh() || !W->BeamMesh()->IsVisible() || !W->BeamMesh()->GetStaticMesh() || !W->BeamMesh()->GetMaterial(0) || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial() || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial()->GetName().Contains(TEXT("DIWorkBeam")))
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s shows no beam in the air (/Game/Lights/M_DIWorkBeam?)"), *W->Label()));
@@ -420,15 +436,17 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.5) return;
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
 			if (W->IsOn() || W->Lamp()->IsVisible() || W->LensGlow() > 0.f || W->BeamMesh()->IsVisible()) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s didn't go off"), *W->Label()));
-		Pass(TEXT("click (on the lamp head: switched, not taken)"));
+		Pass(TEXT("click (on the red switch: switched, not taken)"));
 		Pass(TEXT("switch"));
 		Next();
 		return;
-	case 12:   // tilt
+	case 12:   // tilt: the lamps turned and tilted as the mouse would (left mouse held on them)
 	{
 		ADIWorkLight* T = Light(TEXT("tripod"));
+		StandPlayer(T->GetActorLocation() - T->GetActorForwardVector() * 150.f, T->GetActorRotation().Yaw);
 		From.X = T->TiltDeg();
-		H->Adjust(T, 1);
+		From.Y = T->PanDeg();
+		H->ServerAim(T, 100.f, 50.f);
 		Next();
 		return;
 	}
@@ -437,8 +455,9 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.3) return;
 		ADIWorkLight* T = Light(TEXT("tripod"));
 		const DeadIronLights::Kind* K = T->Info();
-		if (FMath::Abs(T->TiltDeg() - float(From.X + K->TiltStep)) > 0.01f) return Fail(TEXT("tilt"), FString::Printf(TEXT("one notch went from %.0f to %.0f degrees"), From.X, T->TiltDeg()));
-		for (int32 i = 0; i < 6; i++) H->Adjust(T, 5);
+		if (FMath::Abs(T->PanDeg() - float(From.Y + 100.0 * K->AimDegPerCount)) > 0.01f || FMath::Abs(T->TiltDeg() - float(From.X + 50.0 * K->AimDegPerCount)) > 0.01f)
+			return Fail(TEXT("tilt"), FString::Printf(TEXT("the mouse moved 100 right and 50 up took the lamps from pan %.0f tilt %.0f to pan %.0f tilt %.0f"), From.Y, From.X, T->PanDeg(), T->TiltDeg()));
+		for (int32 i = 0; i < 6; i++) H->ServerAim(T, 400.f, 400.f);
 		Next();
 		return;
 	}
@@ -446,15 +465,32 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge < 0.3) return;
 		ADIWorkLight* T = Light(TEXT("tripod"));
-		if (FMath::Abs(T->TiltDeg() - float(T->Info()->TiltMax)) > 0.01f) return Fail(TEXT("tilt"), FString::Printf(TEXT("it went past its stop (%.0f degrees)"), T->TiltDeg()));
-		H->Adjust(T, -100);
-		Pass(TEXT("tilt"));
+		if (Sub == 0)
+		{
+			if (FMath::Abs(T->TiltDeg() - float(T->Info()->TiltMax)) > 0.01f || FMath::Abs(T->PanDeg() - float(T->Info()->PanMax)) > 0.01f)
+				return Fail(TEXT("tilt"), FString::Printf(TEXT("the lamps went past their stops (pan %.0f, tilt %.0f degrees)"), T->PanDeg(), T->TiltDeg()));
+			Pass(TEXT("tilt"));
+			// The wheel on the column: five notches up the mast.
+			From.Z = T->Lamp()->GetComponentLocation().Z;
+			H->ServerMast(T, 5);
+			Sub = 1;
+			StepAge = 0.0;
+			return;
+		}
+		const float Rose = float(T->Lamp()->GetComponentLocation().Z - From.Z);
+		const float Want = float(5.0 * T->Info()->MastStepCm);
+		if (FMath::Abs(T->MastCm() - Want) > 0.01f || FMath::Abs(Rose - Want) > 1.f)
+			return Fail(TEXT("mast"), FString::Printf(TEXT("five notches on the column: the mast at %.0f cm, the lamps %.0f cm higher (wanted %.0f)"), T->MastCm(), Rose, Want));
+		// (Back as it was made, for the steps after.)
+		T->HostSetMast(0.f, 0.f);
+		T->HostSetTilt(float(T->Info()->TiltStart));
+		Pass(TEXT("mast"));
 		Next();
 		return;
 	}
-	case 15:   // push: behind the trolley, one click on its stand takes hold, walk 3 m; the next click lets go
+	case 15:   // push: behind the tripod, one click on its stand takes hold, walk 3 m; the next click lets go
 	{
-		ADIWorkLight* T = Light(TEXT("trolley"));
+		ADIWorkLight* T = Light(TEXT("tripod"));
 		if (StepAge < 0.3)
 		{
 			StandPlayer(T->GetActorLocation() - T->GetActorForwardVector() * 110.f, T->GetActorRotation().Yaw);
@@ -468,14 +504,14 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	}
 	case 16:
 	{
-		ADIWorkLight* T = Light(TEXT("trolley"));
+		ADIWorkLight* T = Light(TEXT("tripod"));
 		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
-		if (T->Pusher() != P) return Fail(TEXT("push"), T->IsOn() ? TEXT("a click on the trolley's stand switched it on instead of taking hold") : TEXT("one click on the trolley's stand didn't take hold of it"));
+		if (T->Pusher() != P) return Fail(TEXT("push"), T->IsOn() ? TEXT("a click on the tripod's stand switched it on instead of taking hold") : TEXT("one click on the tripod's stand didn't take hold of it"));
 		if (StepAge < 0.6) Pass(TEXT("click (on the stand: taken, and still held with the button up)"));
 		UDIKitComponent* K = UDIKitComponent::Of(P);
 		if (K && K->HandsBusyWith() != ADIWorkLight::BusyName) return Fail(TEXT("push"), TEXT("the kit doesn't know their hands are on it"));
-		// Walk towards the shed's open front for 2 s (away from the bench; the trolley turns to follow), then stand
+		// Walk towards the shed's open front for 2 s (away from the bench; the tripod turns to follow), then stand
 		// while it catches up. (In the shed's own frame: 0.4.0's estate shed is turned, and 3 s along the level's -Y
 		// walked it across the truck bay into the side wall, 221 cm behind.)
 		if (StepAge < 2.5)
@@ -500,7 +536,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
-		ADIWorkLight* T = Light(TEXT("trolley"));
+		ADIWorkLight* T = Light(TEXT("tripod"));
 		UDIKitComponent* K = UDIKitComponent::Of(P);
 		if (T->Pusher()) return Fail(TEXT("push"), TEXT("the second click didn't let go of it"));
 		if (K && !K->HandsBusyWith().IsNone()) return Fail(TEXT("push"), TEXT("their hands are still busy after letting go"));
@@ -702,8 +738,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		TArray<AActor*> Gens = Pw->Generators();
 		if (Gens.Num() == 0) return Fail(TEXT("power"), TEXT("no generator shown once the upgrade is owned (is the shed's small_generator tagged DIUpgrade_generator?)"));
 		Generator = Gens[0];
-		ADIWorkLight* L = Light(TEXT("trolley"));
-		if (!L->HasPower()) return Fail(TEXT("power"), TEXT("in the shed the trolley light has no power (plugged into the wall)"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
+		if (!L->HasPower()) return Fail(TEXT("power"), TEXT("in the shed the tripod has no power (plugged into the wall)"));
 		// Out in the open, 36 to 44 m from where it stood (further than its lead reaches), on ground the light stands on.
 		FVector Out = FVector::ZeroVector;
 		const FVector Mid = L->GetActorLocation();
@@ -730,7 +766,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 26:
 	{
 		if (StepAge < 1.0) return;   // (a power step or more)
-		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		AActor* G = Generator.Get();
 		if (L->PlugAt() != uint8(DeadIronLights::EPlugAt::Coiled)) return Fail(TEXT("power"), TEXT("pushed past its lead's reach, its plug stayed in the wall"));
@@ -754,7 +790,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	}
 	case 27:
 	{
-		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		AActor* G = Generator.Get();
 		if (StepAge < 0.3) return;   // (the generator moved out to where it was put)
@@ -787,7 +823,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 28:
 	{
 		if (StepAge < 1.0) return;
-		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
 		ADIWorkPower* Pw = ADIWorkPower::Find(this);
 		AActor* G = Generator.Get();
 		if (L->Lamp()->IsVisible()) return Fail(TEXT("generator"), TEXT("the generator stopped, the light still shines"));
@@ -823,12 +859,12 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 30:   // truck: the trolley light pushed up to her bed, lifted on, and taken off again
+	case 30:   // truck: the tripod pushed up to her bed, lifted on, and taken off again
 	{
 		ADITruck* T = Truck.Get();
 		UDICargoComponent* C = T ? UDICargoComponent::Of(T) : nullptr;
 		if (!C || !C->Floor()) return Fail(TEXT("truck"), TEXT("the truck has no load floor"));
-		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
 		// At her floor's outline from behind her (or her side), where a player would push it.
 		const FVector Back = T->GetActorLocation() - T->GetActorForwardVector() * 800.f;
 		double D = 0.0;
@@ -844,6 +880,9 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		const float Ground = GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 200), Stand - FVector(0, 0, 400), ECC_WorldStatic, Q) ? float(Hit.ImpactPoint.Z) : float(Stand.Z) - 100.f;
 		StandPlayer(FVector(Stand.X, Stand.Y, Ground), Yaw);
 		L->HostLay(FVector(Edge.X, Edge.Y, Ground) + Away * 90.f, Yaw);
+		// Folded up first (the person, 0.11.0: "packed away so that it can be thrown in the back of a car").
+		H->ServerPack(L, true);
+		From.Z = Ground;
 		HoldWork(true);
 		H->Push(L);
 		Next();
@@ -852,9 +891,11 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 31:
 	{
 		if (StepAge < 0.6) return;
-		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
 		ADITruck* T = Truck.Get();
-		if (L->Pusher() != P) return Fail(TEXT("truck"), TEXT("couldn't take hold of the trolley light by her bed"));
+		if (L->Pusher() != P) return Fail(TEXT("truck"), TEXT("couldn't take hold of the tripod by her bed"));
+		if (!L->IsPacked() || L->HeadMesh()->IsVisible() || L->IsOn()) return Fail(TEXT("fold"), TEXT("the tripod didn't fold up (its head put away, off)"));
+		if (L->GetActorLocation().Z < From.Z + 40.0) return Fail(TEXT("fold"), FString::Printf(TEXT("folded and held, it is %.0f cm over the ground, not carried in the arms"), L->GetActorLocation().Z - From.Z));
 		ADITruck* OnTo = nullptr;
 		FVector At;
 		FString Why;
@@ -866,7 +907,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 32:
 	{
 		if (StepAge < 0.6) return;
-		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
 		ADITruck* T = Truck.Get();
 		if (L->RidesOn() != T || L->GetAttachParentActor() != T) return Fail(TEXT("truck"), TEXT("it isn't on her bed, riding with her"));
 		if (L->Pusher()) return Fail(TEXT("truck"), TEXT("still held once on her bed"));
@@ -918,7 +959,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (FVector::Dist(Want, G->GetActorLocation()) > 1.f) return Fail(TEXT("truck"), TEXT("the generator isn't where she carries it"));
 		Pass(TEXT("truck: the generator rides on her bed"));
 		// The light taken hold of on her bed comes down to the ground in front of you.
-		ADIWorkLight* L = Light(TEXT("trolley"));
+		ADIWorkLight* L = Light(TEXT("tripod"));
 		HoldWork(true);
 		H->Push(L);
 		Next();
@@ -927,12 +968,22 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 	case 35:
 	{
 		if (StepAge < 2.0) return;
-		ADIWorkLight* L = Light(TEXT("trolley"));
-		if (L->RidesOn() || L->GetAttachParentActor()) return Fail(TEXT("truck"), TEXT("taken hold of, it stays on her bed"));
-		HoldWork(false);
+		ADIWorkLight* L = Light(TEXT("tripod"));
+		if (Sub == 0)
+		{
+			if (L->RidesOn() || L->GetAttachParentActor()) return Fail(TEXT("truck"), TEXT("taken hold of, it stays on her bed"));
+			HoldWork(false);
+			// Stood up again where they hold it.
+			H->ServerPack(L, false);
+			Sub = 1;
+			StepAge = 1.4;
+			return;
+		}
 		FString Why;
+		if (L->IsPacked() || L->Pusher() || !L->HeadMesh()->IsVisible()) return Fail(TEXT("fold"), TEXT("the folded tripod didn't stand up again"));
 		if (!Upright(L, Why)) return Fail(TEXT("truck"), TEXT("off her bed: ") + Why);
 		Pass(TEXT("truck: taken off her bed, onto the ground"));
+		Pass(TEXT("fold (folded, carried, on her bed, stood up again)"));
 		Next();
 		return;
 	}

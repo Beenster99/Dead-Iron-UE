@@ -320,6 +320,19 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 		Why = TEXT("Too far away");
 		return false;
 	}
+	// An axle stand she rests on stays where it is (the person, 2026-12-03: taking a wheel off a truck on stands also
+	// picked the stand up, and "the vehicle then tips over"): the jack takes her weight first, as when winding it.
+	if (IsStand(A))
+	{
+		const FVector Head = A->GetActorTransform().TransformPosition(FVector(P->Box.GetCenter().X, P->Box.GetCenter().Y, P->Box.Max.Z)) + FVector(0, 0, RaiseOf(A));
+		int32 Place = -1;
+		FVector Point;
+		if (UDITeardownComponent::PlaceNear(GetWorld(), Head, float(DeadIronGear::StandHoldsCm), Place, Point) && Head.Z <= Point.Z + 10.0 && Point.Z - Head.Z < 1.5)
+		{
+			Why = TEXT("It is resting on that stand: take its weight with the jack first, then take the stand out");
+			return false;
+		}
+	}
 	FDIGearSpot& S = St->HostSpot(A->GetFName());
 	const bool bOffTruck = Cast<ADITruck>(S.On.Get()) != nullptr;
 	S.By = Who;

@@ -3,7 +3,8 @@
 // from her description, the same for every kind:
 //   each axle end, just inboard of the wheel (Dead Iron's own: the jack is WheelState::Jack, as before),
 //   each axle's middle (a beam axle: both its wheels come up),
-//   each sill, behind the front wheel and ahead of the back one (that side comes up).
+//   each sill, behind the front wheel and ahead of the back one (that side comes up),
+//   her front crossmember under her engine and her back crossmember behind her back axle (that end comes up).
 // The axle ends keep their wheel's number, so the workshop's places 0..wheels-1 are the wheels' own.
 #pragma once
 

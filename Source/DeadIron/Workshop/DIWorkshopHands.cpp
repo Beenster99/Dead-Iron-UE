@@ -533,6 +533,9 @@ void UDIWorkshopHands::LocalBody(float Dt)
 	}
 	// Carrying a part: left mouse (not used to fit or hang it) or G puts it down at the square.
 	// (Held up to work on, left mouse sprays: only G puts it down, in front of you.)
+	// A click the workshop used (a part taken off or picked up) is nobody else's this frame: 0.11.0 took the axle
+	// stand behind a wheel with the click that lifted the wheel off (Gear/DICarryHands ticks last).
+	if (bWorkUsed && Kit) Kit->TakeWorkPress(TEXT("workshop"));
 	if (Held && Held == HeldBefore && !Crane && WorkHolding() && DI_PRESSED(Drop))
 	{
 		TurnWithLook(false);
@@ -643,9 +646,9 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 			}
 		}
 		else if (Carry.bShown && Carry.Truck.IsValid())
-			Prompt = Carry.bOk ? FString::Printf(TEXT("Carrying the %s (%.0f kg)   Left mouse: %s   {Drop}: let it go"), *Held->Label(), Held->Mass(), *Carry.PutWords())
+			Prompt = Carry.bOk ? FString::Printf(TEXT("Carrying the %s (%.0f kg)   Left mouse: %s"), *Held->Label(), Held->Mass(), *Carry.PutWords())
 							   : FString::Printf(TEXT("Carrying the %s (%.0f kg)   %s"), *Held->Label(), Held->Mass(), *Carry.Note);
-		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse or {Drop}: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
+		else Prompt = FString::Printf(TEXT("Carrying the %s (%.0f kg)%s   Left mouse: put it down at the square   Wheel: further / nearer"), *Held->Label(), Held->Mass(),
 			Why.IsEmpty() ? TEXT("") : *FString::Printf(TEXT("   %s"), *Why));
 		return;
 	}
@@ -1114,7 +1117,7 @@ void UDIWorkshopHands::UseCrane(bool bHookKey, bool bClick, bool bPumpHeld, bool
 	}
 	const FVector Hook = C->HookPoint()->GetComponentLocation();
 	TArray<FString> Lines;
-	Lines.Add(TEXT("Pushing the engine crane   Walk: push it   Left mouse on the hook: hook on or off   Left mouse anywhere else (or G): let go"));
+	Lines.Add(TEXT("Pushing the engine crane   Walk: push it   Left mouse on the hook: hook on or off   Left mouse anywhere else: let go"));
 	const bool bOver = C->Rig().Overloaded(C->LoadKg());
 	FString Pumping = bReleaseHeld ? TEXT("Letting the boom down") : bPumpHeld ? (bOver ? TEXT("Too heavy: the pump won't lift it") : C->Rig().AtTop() ? TEXT("Right up") : TEXT("Pumping it up")) : FString();
 	Lines.Add(FString::Printf(TEXT("Mouse wheel up: pump the handle   Wheel down or right mouse: release button (let it down)   Hook %.2f m up%s%s"),

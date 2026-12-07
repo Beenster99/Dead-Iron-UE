@@ -466,15 +466,18 @@ int main(int argc, char** argv)
 		SIMTEST_SECTION("Jacking points beyond the axle ends: an axle's middle, a sill (Dead Iron UE)");
 		{
 			const std::vector<JackPlace> Places = JackPlaces(Spec, Sim.Kit());
-			int Ends = 0, Middles = 0, Sills = 0;
+			int Ends = 0, Middles = 0, Sills = 0, Cross = 0;
 			for (const JackPlace& P : Places)
 			{
 				if (P.Wheel >= 0) Ends++;
 				else if (P.Name.find("sill") != std::string::npos) Sills++;
+				else if (P.Name.find("crossmember") != std::string::npos) Cross++;
 				else Middles++;
 				if (Verbose) std::printf("  %-44s at %6.2f %6.2f %6.2f lifts %x\n", P.Name.c_str(), P.P.x, P.P.y, P.P.z, P.Lifts);
 			}
 			SIMTEST_CHECK(Ends == 4 && Middles == 2 && Sills == 4, "the Ranger: four axle ends, two axle middles, four sill points");
+			SIMTEST_CHECK(Cross == 2 && Places.back().Name.find("back crossmember") != std::string::npos && Places.back().Lifts == 0xc && Places[Places.size() - 2].Lifts == 0x3,
+				"and two crossmembers, last in the list: under her engine (her front pair) and behind her back axle (her back pair)");
 			bool Clear = true;
 			for (const JackPlace& P : Places)
 				if (P.Wheel >= 0) Clear &= std::fabs(std::fabs(P.P.x) - std::fabs(Sim.Kit().Mounts[size_t(P.Wheel)].P.x)) > Spec.Wheel.Width * 0.5;

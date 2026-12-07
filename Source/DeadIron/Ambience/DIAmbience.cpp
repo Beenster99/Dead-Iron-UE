@@ -10,6 +10,7 @@
 #include "EngineUtils.h"
 #include "Fix/DIEngineAudio.h"
 #include "Game/DISettings.h"
+#include "Sound/SoundClass.h"
 #include "GameFramework/PlayerController.h"
 #include "ISubmixBufferListener.h"
 #include "Kismet/GameplayStatics.h"
@@ -179,11 +180,14 @@ void ADIAmbience::BeginPlay()
 	Dice.Seed = uint32(FPlatformTime::Cycles()) | 1u;
 	// (Named for the settings: "DIWeather..." plays at the world's volume, Game/DISettings.cpp.)
 	WorldVoice = NewObject<UDIAmbienceVoice>(this, MakeUniqueObjectName(this, UDIAmbienceVoice::StaticClass(), TEXT("DIWeatherAmbienceWind")));
+	// (Its volume is the World setting's, set on its component every frame: Tick.)
+	WorldVoice->SoundClassObject = FDISettings::OwnVolumeClass();
 	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);   // sound-reach: 2D, the world round you
 	if (WorldComp) WorldComp->Play();
 	for (int32 I = 0; I < NumBirdVoices; ++I)
 	{
 		UDIBirdVoice* V = NewObject<UDIBirdVoice>(this, MakeUniqueObjectName(this, UDIBirdVoice::StaticClass(), TEXT("DIWeatherAmbienceBird")));
+		V->SoundClassObject = FDISettings::OwnVolumeClass();
 		UAudioComponent* C = UGameplayStatics::SpawnSoundAtLocation(this, V, GetActorLocation(), FRotator::ZeroRotator, 1.f, 1.f, 0.f, nullptr, nullptr, false);   // sound-reach: own, the voice falls with each bird's distance
 		if (C)
 		{
@@ -258,7 +262,7 @@ void ADIAmbience::CallNow(DeadIronSim::EBird Kind)
 	// Dead Iron's panner (inverse, 10 m, rolloff 0.8) and the air taking the top off with distance; a cab's or a roof's too.
 	const float Fall = float(10.0 / (10.0 + 0.8 * FMath::Max(0.0, D - 10.0)));
 	const float Shut = bInCab ? CabGain : (bRoofed ? RoofGain : 1.f);
-	C->SetVolumeMultiplier(FMath::Max(0.001f, Fall * Shut));
+	C->SetVolumeMultiplier(FMath::Max(0.001f, Fall * Shut * FDISettings::Get().VolumeFor(FDISettings::SoundWorld)));
 	C->SetLowPassFilterFrequency(FMath::Min(float(14000.0 / (1.0 + D / 120.0)), bInCab ? CabCut : (bRoofed ? RoofCut : 20000.f)));
 	BirdVoices[Free]->Call(Kind, uint32(Dice.Rnd() * 4294967295.0) | 1u, BirdGain * Loudness);
 	++CallCount;
@@ -271,6 +275,8 @@ void ADIAmbience::Tick(float DeltaSeconds)
 	UWorld* W = GetWorld();
 	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
 	if (!PC || !WorldVoice) return;
+	// The World slider (Settings, Sound): the wind, trees and rain at its volume, heard at once.
+	if (WorldComp) WorldComp->SetVolumeMultiplier(FMath::Max(0.0005f, FDISettings::Get().VolumeFor(FDISettings::SoundWorld)));
 	FVector Ear, Front, Right;
 	PC->GetAudioListenerPosition(Ear, Front, Right);
 	SetActorLocation(Ear);

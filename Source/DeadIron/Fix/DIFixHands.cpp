@@ -126,7 +126,7 @@ bool CapOpen(const FDIFixView& V, EDIServicePoint P)
 // Whether a can is poured into that filler (gear oil: the gearbox's level plug or the rear axle's filler).
 bool PoursInto(FName Kind, EDIServicePoint P)
 {
-	if (Kind == TEXT("jerry")) return P == EDIServicePoint::FuelCap;
+	if (Kind == TEXT("jerry") || Kind == TEXT("petrol")) return P == EDIServicePoint::FuelCap;
 	if (Kind == TEXT("water")) return P == EDIServicePoint::RadCap;
 	if (Kind == TEXT("engineOil")) return P == EDIServicePoint::OilCap;
 	if (Kind == TEXT("gearOil")) return P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug;
@@ -532,12 +532,15 @@ void UDIFixHands::Describe()
 			else if (!CapOpen(V, P)) Line += TEXT(": her cap's on already");
 			else Line += TEXT(" (cap off)   Left mouse: screw the cap back on");
 		}
+		// (Each engine takes its own fuel: the wrong can won't pour.)
+		else if ((Kd == TEXT("jerry") || Kd == TEXT("petrol")) && P == EDIServicePoint::FuelCap && F->KindFix() && F->KindFix()->Spec.Truck
+				 && F->KindFix()->Spec.Truck->Engine.Petrol != (Kd == TEXT("petrol")))
+			Line += Kd == TEXT("petrol") ? TEXT(": that can is petrol, and this is a diesel. It takes diesel (the green can)")
+										 : TEXT(": that can is diesel, and this is a petrol engine. It takes petrol (the red can)");
 		else if (!CapOpen(V, P) && (P == EDIServicePoint::GearPlug || P == EDIServicePoint::AxlePlug))
-			Line += FString::Printf(TEXT(": the plug's in. Put the bottle down first (%s or %s at the square), then take the plug out"), *FDIPrompts::Key(EDIKey::Work),
-				*FDIPrompts::Key(EDIKey::Drop));
+			Line += FString::Printf(TEXT(": the plug's in. Put the bottle down first (%s at the square), then take the plug out"), *FDIPrompts::Key(EDIKey::Work));
 		else if (!CapOpen(V, P))
-			Line += FString::Printf(TEXT(": the cap's on. Put the can down first (%s or %s at the square), then take the cap off"), *FDIPrompts::Key(EDIKey::Work),
-				*FDIPrompts::Key(EDIKey::Drop));
+			Line += FString::Printf(TEXT(": the cap's on. Put the can down first (%s at the square), then take the cap off"), *FDIPrompts::Key(EDIKey::Work));
 		else Line += FString::Printf(TEXT("   Hold left mouse: pour (%.1f l in the can)"), Carried->Amount());
 	}
 	else if (Tool == TEXT("multimeter"))

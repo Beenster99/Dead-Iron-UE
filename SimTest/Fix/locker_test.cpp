@@ -3,6 +3,7 @@
 // ("the meter seems to show 12.6 v all the time and doesnt respond"): on every kind the batteries fit her
 // locker, their free terminals can be seen from beside her with the door down, the door clears the ground,
 // and the Blender models (Tools/fix/blender_battery_locker.py, Data/Tools/tools.json) are the sizes laid out.
+#include "Fix/Charger.h"
 #include "simtest.h"
 #include "Fix/Locker.h"
 #include "Vehicle/SimJson.h"
@@ -177,5 +178,17 @@ int main()
 	const size_t A = Hand.find("def build_multimeter"), Bm = Hand.find("\ndef ", A + 5);
 	SIMTEST_CHECK(A != std::string::npos && Hand.substr(A, Bm - A).find("\"126\"") == std::string::npos,
 		"no reading is baked into the multimeter's glass (it read 12.6 whatever it was on)");
+	SIMTEST_SECTION("The battery charger (Sim/Fix/Charger.h)");
+	SIMTEST_CHECK(PairCharge(0) == 100 && PairCharge(100) == 0 && PairAmount(PairCharge(37)) == 37, "a pair's kit amount is how flat it is: 0 a charged pair");
+	SIMTEST_CHECK(Charged(20, false, true, 60) == 20, "switched off, nothing charges");
+	SIMTEST_CHECK(Charged(20, true, false, 60) == 20, "with its clamps on nothing, nothing charges");
+	SIMTEST_NEAR(Charged(20, true, true, 60), 20 + 100.0 * 60 / ChargerFullSeconds, 1e-9, "switched on and clamped, it charges at its rate");
+	SIMTEST_CHECK(Charged(95, true, true, 600) == 100, "and stops when full");
+	SIMTEST_CHECK(ChargerLcd(false, true, 50) == "OFF" && ChargerLcd(true, false, 50) == "- -", "its display: OFF, and - - with no battery on");
+	SIMTEST_CHECK(ChargerLcd(true, true, 36.6) == "37%" && ChargerLcd(true, true, 99.8) == "FULL", "its display shows the state of charge");
+	SIMTEST_CHECK(ChargerLcd(true, true, 10) != ChargerLcd(true, true, Charged(10, true, true, 30)), "and it moves as the pair charges");
+	SIMTEST_CHECK(PairName(100) == "Charged batteries" && PairName(5) == "Flat batteries" && PairName(50) == "Batteries (50% charged)", "a pair is named by its charge");
+	SIMTEST_CHECK(FitChargeMin > 50 && ChargerFullSeconds >= 60 && ChargerFullSeconds <= 300, "a flat pair takes one to five minutes, and a half-charged pair isn't worth fitting");
+
 	return SimTest::Finish("locker_test");
 }

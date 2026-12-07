@@ -33,7 +33,7 @@
   "battery_charger": {
    "file": "Data/Upgrades/Models/battery_charger.glb",
    "set": "upgrades",
-   "tris": 984
+   "tris": 1232
   },
   "body_press": {
    "file": "Data/Shed/Models/body_press.glb",
@@ -48,7 +48,7 @@
   "creeper": {
    "file": "Data/Upgrades/Models/creeper.glb",
    "set": "upgrades",
-   "tris": 1444
+   "tris": 2508
   },
   "df_loop": {
    "file": "Data/Upgrades/Models/df_loop.glb",
@@ -1663,8 +1663,8 @@
      "group": "inside",
      "label": "battery charger",
      "loc": [
-      -647.2,
-      1770.0,
+      -648.0,
+      1812.78,
       99.8
      ],
      "on": "bench",
@@ -4601,8 +4601,8 @@
      "group": "inside",
      "label": "battery charger",
      "loc": [
-      -647.2,
-      1770.0,
+      -648.0,
+      1812.78,
       99.8
      ],
      "on": "bench",
@@ -7537,8 +7537,8 @@
      "group": "inside",
      "label": "battery charger",
      "loc": [
-      -647.2,
-      1770.0,
+      -648.0,
+      1812.78,
       99.8
      ],
      "on": "bench",

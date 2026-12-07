@@ -1,4 +1,5 @@
 #include "Kit/DIKitItem.h"
+#include "Fix/Charger.h"
 
 #include "Avatar/ToolGrip.h"
 #include "Components/StaticMeshComponent.h"
@@ -68,6 +69,8 @@ float ADIKitItem::Mass() const
 FString ADIKitItem::Label() const
 {
 	const DeadIronKit::ItemKind* K = Info();
+	// (A pair of batteries is named by its charge: its amount is how flat it is, Sim/Fix/Charger.h.)
+	if (KindId == FName(TEXT("batteries"))) return UTF8_TO_TCHAR(DeadIronFix::PairName(DeadIronFix::PairCharge(ItemAmount)).c_str());
 	FString S = DIKit::Name(KindId);
 	if (K && K->Capacity > 0) S += FString::Printf(TEXT(" (%.0f l)"), FMath::Max(0.f, ItemAmount));
 	return S;
@@ -103,6 +106,7 @@ void ADIKitItem::ShapeOf(FName Kind, FString& OutMesh, FVector& OutSize, FLinear
 	const FString K = Kind.ToString();
 	// (Sizes are the real things', near enough; the colours as they'd be in a yard.)
 	if (K == TEXT("jerry")) { OutSize = FVector(46.f, 16.f, 34.f); OutColour = FLinearColor(0.08f, 0.12f, 0.05f); }
+	else if (K == TEXT("petrol")) { OutSize = FVector(46.f, 16.f, 34.f); OutColour = FLinearColor(0.5f, 0.04f, 0.03f); }
 	else if (K == TEXT("water")) { OutMesh = Cyl; OutSize = FVector(24.f, 24.f, 36.f); OutColour = FLinearColor(0.25f, 0.35f, 0.45f); }
 	else if (K == TEXT("engineOil")) { OutSize = FVector(20.f, 11.f, 28.f); OutColour = FLinearColor(0.75f, 0.6f, 0.08f); }
 	else if (K == TEXT("gearOil")) { OutSize = FVector(15.f, 9.f, 22.f); OutColour = FLinearColor(0.45f, 0.06f, 0.04f); }
@@ -283,6 +287,21 @@ void ADIKitItem::HostLay(const FTransform& At)
 		Mesh->SetSimulatePhysics(false);
 	}
 	OnLaid(At);
+}
+
+void ADIKitItem::HostStandAt(const FVector& Foot, float Yaw)
+{
+	if (!HasAuthority() || !Mesh) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	FitTo = nullptr;
+	FitSpot = NAME_None;
+	SetLying(true);
+	Mesh->SetSimulatePhysics(false);
+	SetActorLocationAndRotation(Foot, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	// Its own box's bottom middle on the foot, a few millimetres clear of the floor.
+	const FBox Box = GetComponentsBoundingBox();
+	if (Box.IsValid) AddActorWorldOffset(FVector(Foot.X - Box.GetCenter().X, Foot.Y - Box.GetCenter().Y, Foot.Z + 0.3 - Box.Min.Z), false, nullptr, ETeleportType::TeleportPhysics);
 }
 
 bool ADIKitItem::OnShelf() const

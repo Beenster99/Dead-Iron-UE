@@ -5,6 +5,7 @@
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Charger/DIBatteryCharger.h"
 #include "Game/DICharacter.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
@@ -118,7 +119,15 @@ void UDIWorkLightSubsystem::Tick(float)
 	for (const TWeakObjectPtr<AActor>& A : Now)
 	{
 		ADICharacter* P = Cast<ADICharacter>(A.Get());
-		if (!P || P->FindComponentByClass<UDIWorkLightHands>()) continue;
+		if (!P) continue;
+		// (The battery charger's hands ride along here: one more left-click area on every player, Charger/.)
+		if (!P->FindComponentByClass<UDIChargerHands>())
+		{
+			UDIChargerHands* Ch = NewObject<UDIChargerHands>(P, TEXT("ChargerHands"));
+			P->AddInstanceComponent(Ch);
+			Ch->RegisterComponent();
+		}
+		if (P->FindComponentByClass<UDIWorkLightHands>()) continue;
 		UDIWorkLightHands* H = NewObject<UDIWorkLightHands>(P, TEXT("WorkLightHands"));
 		P->AddInstanceComponent(H);
 		H->RegisterComponent();
@@ -266,7 +275,8 @@ FString UDIWorkLightSubsystem::SaveText() const
 {
 	// One light a line: "light <kind> x y z yaw tilt on riding plug socket outlet generator" (in the order they were
 	// stood; plug: DeadIronLights::EPlugAt, a plug in someone's hand saved coiled; generator: its actor's name, or
-	// "-"), then the generators. (Saves before 0.5.3 end at riding: their plugs coiled.)
+	// "-"; then, since 0.12.0, "pan mast packed": a mast light's lamps turned, wound up its mast, and whether it is
+	// folded up), then the generators. (Saves before 0.5.3 end at riding: their plugs coiled.)
 	FString Out;
 	for (const TWeakObjectPtr<ADIWorkLight>& W : Stood)
 	{
@@ -276,9 +286,9 @@ FString UDIWorkLightSubsystem::SaveText() const
 		uint8 Plug = L->PlugAt();
 		if (Plug == uint8(DeadIronLights::EPlugAt::Hand)) Plug = uint8(DeadIronLights::EPlugAt::Coiled);
 		const AActor* Gen = Plug == uint8(DeadIronLights::EPlugAt::Generator) ? L->PlugGenerator() : nullptr;
-		Out += FString::Printf(TEXT("light %s %.1f %.1f %.1f %.2f %.1f %d %d %d %d %d %s\n"), *L->Kind().ToString(), P.X, P.Y, P.Z,
+		Out += FString::Printf(TEXT("light %s %.1f %.1f %.1f %.2f %.1f %d %d %d %d %d %s %.1f %.1f %d\n"), *L->Kind().ToString(), P.X, P.Y, P.Z,
 			L->GetActorRotation().Yaw, L->TiltDeg(), L->IsOn() ? 1 : 0, L->RidesOn() ? 1 : 0,
-			int32(Plug), L->PlugSocket(), L->PlugOutlet(), Gen ? *Gen->GetName() : TEXT("-"));
+			int32(Plug), L->PlugSocket(), L->PlugOutlet(), Gen ? *Gen->GetName() : TEXT("-"), L->PanDeg(), L->MastCm(), L->IsPacked() ? 1 : 0);
 	}
 	if (const ADIWorkPower* Pw = ADIWorkPower::Find(GetWorld())) Out += Pw->SaveText();
 	return Out;
@@ -309,7 +319,7 @@ void UDIWorkLightSubsystem::HostLoad(const FString& Text)
 	{
 		TArray<FString> F;
 		Line.ParseIntoArrayWS(F);
-		if ((F.Num() != 9 && F.Num() != 13) || F[0] != TEXT("light")) continue;
+		if ((F.Num() != 9 && F.Num() != 13 && F.Num() != 16) || F[0] != TEXT("light")) continue;
 		const FName Kind(*F[1]);
 		ADIWorkLight** Hit = Free.FindByPredicate([Kind](const ADIWorkLight* L) { return L->Kind() == Kind; });
 		if (!Hit) continue;
@@ -318,6 +328,11 @@ void UDIWorkLightSubsystem::HostLoad(const FString& Text)
 		const FVector At(FCString::Atof(*F[2]), FCString::Atof(*F[3]), FCString::Atof(*F[4]));
 		const float Yaw = FCString::Atof(*F[5]);
 		L->HostSetTilt(FCString::Atof(*F[6]));
+		if (F.Num() == 16)
+		{
+			L->HostSetMast(FCString::Atof(*F[13]), FCString::Atof(*F[14]));
+			L->HostPack(FCString::Atoi(*F[15]) != 0);
+		}
 		L->HostSwitch(FCString::Atoi(*F[7]) != 0, true);
 		// On a truck when saved: back on her (she's back where she was saved), else on the ground there.
 		ADITruck* T = nullptr;
@@ -331,7 +346,7 @@ void UDIWorkLightSubsystem::HostLoad(const FString& Text)
 		else L->HostLay(At, Yaw);
 		// Its plug back where it was (ADIWorkPower's next step powers it, or pulls it out if it can't reach).
 		L->HostCoil();
-		const int32 Plug = F.Num() == 13 ? FCString::Atoi(*F[9]) : 0;
+		const int32 Plug = F.Num() >= 13 && !L->IsPacked() ? FCString::Atoi(*F[9]) : 0;
 		if (!T && Plug == int32(DeadIronLights::EPlugAt::Wall)) L->HostPlugWall(FCString::Atoi(*F[10]), FCString::Atoi(*F[11]));
 		else if (!T && Plug == int32(DeadIronLights::EPlugAt::Generator))
 			if (const ADIWorkPower* Pw = ADIWorkPower::Find(W))

@@ -96,6 +96,10 @@ struct FDISettings
 	// volume the setting's. Called by the local player controller twice a second: new sounds join as
 	// they load, and nobody else's code has to know.
 	static void KeepSoundVolumes(UWorld* InWorld);
+	// A sound class at full volume that KeepSoundVolumes leaves alone, for a sound that takes its setting's
+	// volume itself (the weather's and the world's voices set their own component's volume from VolumeFor(SoundWorld)
+	// every frame: 0.11.0's World slider did nothing to the rain and wind while Sound effects did).
+	static class USoundClass* OwnVolumeClass();
 
 	// The camera's field of view for one the game set at Base degrees (the walker's 90 is the setting).
 	float FovFor(float Base) const { return FMath::Clamp(Base + (Fov - 90.0f), 50.0f, 130.0f); }

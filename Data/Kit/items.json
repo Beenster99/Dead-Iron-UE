@@ -27,6 +27,7 @@
     { "id": "rag",         "name": "Rag",                "category": "tool", "size": "small",  "kg": 0.1, "owner": "leak" },
     { "id": "degreaser",   "name": "Engine degreaser",   "category": "tool", "size": "small",  "kg": 0.6, "owner": "leak" },
     { "id": "jerry",       "name": "Jerry can of diesel","category": "supply", "size": "large",  "kg": 4,   "density": 0.84, "capacity": 20, "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },
+    { "id": "petrol",      "name": "Jerry can of petrol","category": "supply", "size": "large",  "kg": 4,   "density": 0.74, "capacity": 20, "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },
     { "id": "water",       "name": "Big bottle of water","category": "supply", "size": "large",  "kg": 1.5, "density": 1.0,  "capacity": 10, "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },
     { "id": "engineOil",   "name": "Can of engine oil",  "category": "supply", "size": "medium", "kg": 0.5, "density": 0.9,  "capacity": 5,  "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },
     { "id": "gearOil",     "name": "Bottle of gear oil", "category": "supply", "size": "small",  "kg": 0.2, "density": 0.9,  "capacity": 2,  "owner": "fix", "actor": "/Script/DeadIron.DIFluidCan" },

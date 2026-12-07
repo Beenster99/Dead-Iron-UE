@@ -43,7 +43,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("Interact"), TEXT("Open or close, undo a cap, pick up a part, switch a work light (the left mouse does it too)"), F, Hands, {EKeys::E, EKeys::LeftMouseButton}, {PAD_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Drop"), TEXT("Put down what you're carrying where the square shows (as left mouse)"), F, Hands, {EKeys::G, FKey()}, {LB_(Gamepad_FaceButton_Bottom), NO_}},
 	{TEXT("Pack"), TEXT("Put what you're carrying in the backpack"), F, Hands, {EKeys::Q, FKey()}, {PAD_(Gamepad_FaceButton_Right), NO_}},
-	{TEXT("Backpack"), TEXT("Backpack open / closed"), F, Hands, {EKeys::I, FKey()}, {LB_(Gamepad_DPad_Up), NO_}},
+	{TEXT("Backpack"), TEXT("Backpack open / closed"), F, Hands, {EKeys::Tab, EKeys::I}, {LB_(Gamepad_DPad_Up), NO_}},
 	{TEXT("Hot1"), TEXT("Hot bar 1"), F, HotBar, {EKeys::One, FKey()}, {NO_, NO_}},
 	{TEXT("Hot2"), TEXT("Hot bar 2"), F, HotBar, {EKeys::Two, FKey()}, {NO_, NO_}},
 	{TEXT("Hot3"), TEXT("Hot bar 3"), F, HotBar, {EKeys::Three, FKey()}, {NO_, NO_}},
@@ -107,7 +107,7 @@ const FDIKeys::FAction* ActionList()
 	{TEXT("RightTruck"), TEXT("Stand a truck on her side or roof back on her wheels"), FD, Anywhere, {EKeys::BackSpace, FKey()}, {NO_, NO_}},
 	{TEXT("Map"), TEXT("The paper map and the CB radio"), FD, Anywhere, {EKeys::M, FKey()}, {PAD_(Gamepad_DPad_Down), NO_}},
 	// (The person, 30 Nov 2026: the build sheets on a screen of their own on Tab. LB + View: free in both places.)
-	{TEXT("Trucks"), TEXT("Your trucks: each one's upgrades and their wear"), FD, Anywhere, {EKeys::Tab, FKey()}, {LB_(Gamepad_Special_Left), LB_(Gamepad_Special_Left)}},
+	{TEXT("Trucks"), TEXT("Your trucks: each one's upgrades and their wear"), FD, Anywhere, {EKeys::F2, FKey()}, {LB_(Gamepad_Special_Left), LB_(Gamepad_Special_Left)}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;
@@ -163,6 +163,21 @@ void LoadKeys(TArray<FKey>& T, TArray<FDIPadKey>& Pads)
 			// (A line saved before the controller column keeps the pad's defaults.)
 			for (int32 S = 0; S < 2; ++S)
 				if (Names.IsValidIndex(FDIKeys::Slots + S)) Pads[I * 2 + S] = PadFromText(Names[FDIKeys::Slots + S]);
+		}
+	}
+	// Tab opens the backpack (the person, 2026-12-03: "Remove the tab menu and replace with the inventory"): keys
+	// saved before that had Tab on Your trucks. Moved here each start until the keys are next saved (Version 2).
+	int32 Ver = 0;
+	if (GConfig) GConfig->GetInt(KeysSection, TEXT("Version"), Ver, GGameUserSettingsIni);
+	if (Ver < 2)
+	{
+		const int32 Tr = (int32)EDIKey::Trucks * FDIKeys::Slots, Bp = (int32)EDIKey::Backpack * FDIKeys::Slots;
+		for (int32 S = 0; S < FDIKeys::Slots; ++S)
+			if (T[Tr + S] == EKeys::Tab) T[Tr + S] = S == 0 ? FKey(EKeys::F2) : FKey();
+		if (T[Bp] != EKeys::Tab && T[Bp + 1] != EKeys::Tab)
+		{
+			T[Bp + 1] = T[Bp];
+			T[Bp] = EKeys::Tab;
 		}
 	}
 }
@@ -224,6 +239,7 @@ void FDIKeys::Save()
 						*PadToText(PadNow[0]), *PadToText(PadNow[1])),
 					GGameUserSettingsIni);
 		}
+		GConfig->SetInt(KeysSection, TEXT("Version"), 2, GGameUserSettingsIni);
 		GConfig->Flush(false, GGameUserSettingsIni);
 	}
 	OnChanged().Broadcast();

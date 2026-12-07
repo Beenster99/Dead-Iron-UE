@@ -217,6 +217,10 @@
    "name": "Jerry can of diesel",
    "about": "Fuel to fill a truck's tank"
   },
+  "kit:petrol": {
+   "name": "Jerry can of petrol",
+   "about": "Fuel for a petrol engine's tank (the red can)"
+  },
   "kit:water": {
    "name": "Big bottle of water",
    "about": "Tops up a radiator"

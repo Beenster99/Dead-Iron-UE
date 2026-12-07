@@ -144,7 +144,7 @@
      "prop": "battery_charger",
      "at": [
       -648,
-      1770
+      1812
      ],
      "yaw": 180,
      "on": "bench@0.945"

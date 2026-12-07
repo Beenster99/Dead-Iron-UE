@@ -135,7 +135,7 @@ void UDICarryHands::Local()
 		Place.Update(P, PC, I, Box, I->GetActorScale3D(), 0.f, bOthers || I->OwnsCarryPrompt() ? 0 : Wheel, {I});
 		// (On a truck's floor or roof: where it goes, or why not.)
 		if (!bOthers && Place.bShown && Place.Truck.IsValid() && !I->OwnsCarryPrompt())
-			K->SetPrompt(Place.bOk ? FString::Printf(TEXT("%s: %s   {Drop}: let it go"), *WorkKey(), *Place.PutWords()) : Place.Note);
+			K->SetPrompt(Place.bOk ? FString::Printf(TEXT("%s: %s"), *WorkKey(), *Place.PutWords()) : Place.Note);
 		if (bDropJust || (bClickFree && !bOthers))
 		{
 			K->TakeWorkPress(Claim);
@@ -165,10 +165,10 @@ void UDICarryHands::Local()
 			if (K)
 			{
 				if (bLift)
-					K->SetPrompt(Place.bOk ? FString::Printf(TEXT("Pushing the %s   %s: lift it in, %s   {Drop}: let go"), *Name, *WorkKey(), *Place.PutWords())
+					K->SetPrompt(Place.bOk ? FString::Printf(TEXT("Pushing the %s   %s: lift it in, %s"), *Name, *WorkKey(), *Place.PutWords())
 										   : FString::Printf(TEXT("Pushing the %s   %s"), *Name, *Place.Note));
 				else
-					K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s or {Drop}: let go, it stays here   Wheel: push it further / nearer   (look into a truck to lift it in)"),
+					K->SetPrompt(FString::Printf(TEXT("Pushing the %s   %s: let go, it stays here   Wheel: push it further / nearer   (look into a truck to lift it in)"),
 						*Name, *WorkKey()));
 			}
 			if (Wheel != 0) ServerPushReach(Wheel);
@@ -193,7 +193,7 @@ void UDICarryHands::Local()
 		{
 			if (!Under.IsEmpty()) K->SetPrompt(Under);
 			else if (Place.bShown && Place.Truck.IsValid() && !Place.bOk) K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s"), *Name, *Place.Note));
-			else K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s or {Drop}: %s   Wheel: further / nearer"), *Name, *WorkKey(), *Place.PutWords()));
+			else K->SetPrompt(FString::Printf(TEXT("Carrying the %s   %s: %s   Wheel: further / nearer"), *Name, *WorkKey(), *Place.PutWords()));
 		}
 		if (bDropJust || bClickFree)
 		{
@@ -333,7 +333,7 @@ FString UDICarryHands::SnapStand(APawn* P, APlayerController* PC, AActor* Stand)
 	if (Raise < 0.0)
 		return FString::Printf(TEXT("No room for the stand under %s: jack her up %.0f cm more"), *Where, FMath::Max(1.0, Floor + Lowest + 0.5 - Point.Z));
 	Place.bOk = true;
-	return FString::Printf(TEXT("%s: set the stand under %s (wound up to %.0f cm)   {Drop}: put it down here"), *WorkKey(), *Where, Lowest + Raise);
+	return FString::Printf(TEXT("%s: set the stand under %s (wound up to %.0f cm)"), *WorkKey(), *Where, Lowest + Raise);
 }
 
 void UDICarryHands::ServerRaise_Implementation(AActor* Stand, int32 Notches)

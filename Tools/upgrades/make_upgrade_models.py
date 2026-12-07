@@ -115,27 +115,55 @@ def fuel_tank():
 
 
 def battery_charger():
-    """An old garage battery charger: a red steel case with louvres, a meter and a dial on its sloping
-    front, a carrying handle, and its red and black leads coiled on top with their clamps.
-    0.34 x 0.26 x 0.24 m; stands on the bench."""
+    """A workshop battery charger (the person, 0.11.0: "the battery charger needs a new model"): a red steel case on
+    rubber feet with rubber corner guards and side louvres, a dark top cover with a carrying handle, and a front
+    panel with its display window, a red rocker switch under it, two dials, two lamps and the two glands its
+    leads leave by; a hook on each side where a clamp hangs. The game draws its leads, its clamps and the
+    display's reading (Source/DeadIron/Charger: the points at the top of DIBatteryCharger.cpp are this model's,
+    cm: the switch (0, 14.0, 7.5) as x across, out of its front, up; the display (0, 13.45, 16.5); the glands
+    (+-13, 14.5, 3.5); the hooks (+-19.5, 0, 10.5)). The same either side of its middle, so a mirrored import
+    changes nothing. 0.38 x 0.275 x 0.285 m; stands on the bench, its front +z."""
     m = Mesh()
-    m.box("paint_red", (-0.17, 0.0, -0.12), (0.17, 0.22, 0.12))
-    m.box("steel_dark", (-0.16, 0.012, 0.12), (0.16, 0.20, 0.125))                                # front panel
-    m.box("display_green", (-0.12, 0.09, 0.126), (-0.02, 0.17, 0.13))                             # ammeter
-    m.box("glass", (-0.118, 0.092, 0.131), (-0.022, 0.168, 0.134))
-    m.cylinder("plastic_black", (0.07, 0.13, 0.126), (0.07, 0.13, 0.15), 0.025, segs=16)          # dial
-    m.cylinder("plastic_black", (0.07, 0.05, 0.126), (0.07, 0.05, 0.14), 0.012, segs=10)          # switch
-    for k in range(5):
-        y = 0.04 + 0.03 * k
-        for s in (-1, 1):
-            m.box("steel_dark", (s * 0.17 - (0.004 if s > 0 else 0.0) + (0 if s > 0 else -0.004), y, -0.08),
-                  (s * 0.17 + (0.004 if s > 0 else 0.0), y + 0.012, 0.08))                       # louvres
+    for x in (-0.13, 0.13):
+        for z in (-0.09, 0.09):
+            m.cylinder("rubber", (x, 0.0, z), (x, 0.014, z), 0.018, segs=14)                       # feet
+    m.box("paint_red", (-0.17, 0.012, -0.12), (0.17, 0.212, 0.12))                                # case
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            x0, x1 = sorted((sx * 0.160, sx * 0.176))
+            z0, z1 = sorted((sz * 0.108, sz * 0.127))
+            m.box("rubber", (x0, 0.008, z0), (x1, 0.216, z1))                                     # corner guards
+    m.box("steel_dark", (-0.175, 0.212, -0.125), (0.175, 0.220, 0.125))                           # top cover
+    m.box("label_yellow", (-0.05, 0.220, 0.04), (0.05, 0.2206, 0.10))                             # data plate
     for x in (-0.10, 0.10):
-        m.cylinder("steel", (x, 0.22, 0.0), (x, 0.26, 0.0), 0.008, segs=8)
-    m.cylinder("plastic_black", (-0.105, 0.262, 0.0), (0.105, 0.262, 0.0), 0.013, segs=12)        # handle
-    for k, (slot, z) in enumerate((("plastic_red", -0.06), ("plastic_black", 0.06))):
-        m.torus(slot, (0.0, 0.232 + 0.012 * k, z), (1, 0, 0), (0, 0, 1), 0.09, 0.0055, segs=24, tube=6)  # coiled lead
-        m.box(slot, (0.12, 0.226 + 0.012 * k, z - 0.012), (0.19, 0.243 + 0.012 * k, z + 0.012))        # clamp
+        m.cylinder("steel", (x, 0.22, 0.0), (x, 0.262, 0.0), 0.007, segs=10)                      # handle posts
+    m.cylinder("plastic_black", (-0.115, 0.262, 0.0), (0.115, 0.262, 0.0), 0.013, segs=14)        # handle grip
+    # The front panel.
+    m.box("steel_dark", (-0.155, 0.022, 0.12), (0.155, 0.202, 0.126))
+    m.box("plastic_black", (-0.07, 0.135, 0.126), (0.07, 0.195, 0.132))                           # display bezel
+    m.box("screen", (-0.06, 0.143, 0.132), (0.06, 0.187, 0.1335))                                 # display glass
+    m.box("label_yellow", (-0.07, 0.112, 0.126), (0.07, 0.127, 0.1266))                           # its legend
+    m.box("plastic_black", (-0.024, 0.048, 0.126), (0.024, 0.102, 0.131))                         # switch bezel
+    m.box("plastic_red", (-0.016, 0.055, 0.131), (0.016, 0.095, 0.140))                           # the rocker
+    for s in (-1, 1):
+        m.cylinder("plastic_black", (s * 0.10, 0.075, 0.126), (s * 0.10, 0.075, 0.150), 0.022, segs=18)   # dials
+        m.box("label_white", (s * 0.10 - 0.002, 0.080, 0.150), (s * 0.10 + 0.002, 0.095, 0.1506))         # pointers
+        m.cylinder("red_lens" if s > 0 else "lx_lens_green", (s * 0.10, 0.165, 0.126), (s * 0.10, 0.165, 0.133), 0.008, segs=12)  # lamps
+        m.cylinder("rubber", (s * 0.13, 0.035, 0.126), (s * 0.13, 0.035, 0.145), 0.011, segs=12)  # lead glands
+        for y in (0.032, 0.192):
+            m.cylinder("steel", (s * 0.145, y, 0.126), (s * 0.145, y, 0.129), 0.005, segs=8)      # panel screws
+        # Its side: louvres, and the hook a clamp hangs on.
+        for k in range(5):
+            y = 0.035 + 0.02 * k
+            x0, x1 = sorted((s * 0.17, s * 0.174))
+            m.box("steel_dark", (x0, y, -0.08), (x1, y + 0.010, 0.08))
+        x0, x1 = sorted((s * 0.17, s * 0.19))
+        m.box("steel", (x0, 0.150, -0.035), (x1, 0.156, 0.035))
+        x0, x1 = sorted((s * 0.186, s * 0.19))
+        m.box("steel", (x0, 0.156, -0.035), (x1, 0.172, 0.035))
+    # Its back: the mains lead's gland and the rating plate.
+    m.cylinder("rubber", (0.0, 0.05, -0.12), (0.0, 0.05, -0.135), 0.012, segs=12)
+    m.box("label_white", (-0.05, 0.10, -0.1206), (0.05, 0.15, -0.12))
     return m
 
 
@@ -220,37 +248,58 @@ def stove_flue():
 
 def creeper():
     """A mechanic's creeper to lie on and roll about under a truck (the person, 2026-11-30: "a floor trolley
-    for me to lay on and slide about"): a red vinyl pad over a plywood board, a padded head rest at the
-    head end, a black tubular steel frame under it and six swivel castors with rubber wheels. Its front
-    (+z) is the head end. 1.0 x 0.44 m, the pad's top 0.135 m off the floor (Sim/Lie/Lie.h FCreeper).
-    Its origin is on the floor 5 cm behind the middle of its length (towards the feet: FCreeper::HeadBias),
-    so the game can tell its head end from its bounds in any importer's frame."""
+    for me to lay on and slide about"; 0.11.0: "more detailed model needed for the floor creeper", after a worn
+    moulded plastic one): a one-piece red plastic body with rounded ends, raised side rails, a ribbed lying
+    surface shaped for hips and shoulders, tool trays beside the legs, a hand hold at the foot, stiffening
+    ribs and castor bosses underneath, a black padded head rest, and six swivel castors with rubber wheels.
+    Its front (+z) is the head end. 1.0 x 0.44 m, the lying surface 0.135 m off the floor and the head rest
+    0.18 (Sim/Lie/Lie.h FCreeper). Its origin is on the floor 5 cm behind the middle of its length (towards the
+    feet: FCreeper::HeadBias), so the game can tell its head end from its bounds in any importer's frame."""
     m = Mesh()
     z0, z1 = -0.45, 0.55                      # foot end, head end (origin 5 cm behind the middle)
-    hw = 0.22                                 # half its width
-    # The castors: a swivel plate under the frame, a fork, a 64 mm rubber wheel on a steel axle.
-    for x in (-0.17, 0.17):
-        for z in (z0 + 0.07, 0.05, z1 - 0.07):
-            m.box("steel_dark", (x - 0.028, 0.072, z - 0.028), (x + 0.028, 0.0775, z + 0.028))     # plate
-            m.cylinder("steel", (x, 0.072, z), (x, 0.062, z), 0.012, segs=10)                       # swivel
-            for s in (-1, 1):
-                m.box("steel_dark", (x + s * 0.016 - 0.0015, 0.030, z - 0.012), (x + s * 0.016 + 0.0015, 0.0615, z + 0.012))  # fork
-            m.cylinder("rubber", (x - 0.0135, 0.033, z - 0.004), (x + 0.0135, 0.033, z - 0.004), 0.0325, segs=18)          # wheel
-            m.cylinder("steel", (x - 0.0185, 0.033, z - 0.004), (x + 0.0185, 0.033, z - 0.004), 0.005, segs=8)             # axle
-    # The frame: two side tubes and three cross tubes under the board.
-    for x in (-0.17, 0.17):
-        m.cylinder("paint_black", (x, 0.0885, z0 + 0.02), (x, 0.0885, z1 - 0.02), 0.011, segs=12)
-    for z in (z0 + 0.07, 0.05, z1 - 0.07):
-        m.cylinder("paint_black", (-0.176, 0.0885, z + 0.016), (0.176, 0.0885, z + 0.016), 0.0105, segs=12)
-    # The board, rounded off at its ends by a step in, and the pad on it.
-    m.box("plywood", (-hw, 0.100, z0 + 0.02), (hw, 0.112, z1 - 0.02))
-    m.box("plywood", (-hw + 0.03, 0.1005, z0), (hw - 0.03, 0.1115, z0 + 0.025))
-    m.box("plywood", (-hw + 0.03, 0.1005, z1 - 0.025), (hw - 0.03, 0.1115, z1))
-    m.box("vinyl_red", (-hw + 0.012, 0.112, z0 + 0.03), (hw - 0.012, 0.135, z1 - 0.17))            # the body pad
-    m.box("vinyl_red", (-0.13, 0.1125, z1 - 0.155), (0.13, 0.180, z1 - 0.035))                    # the head rest
-    # Piping round the pad's edge, a hair proud of it.
-    for x in (-hw + 0.009, hw - 0.009):
-        m.cylinder("plastic_black", (x, 0.1235, z0 + 0.034), (x, 0.1235, z1 - 0.174), 0.006, segs=8)
+    R = 0.19                                  # its ends are rounded to this
+    # The castors: a boss moulded under the body, a swivel plate, a fork, a 64 mm rubber wheel on a steel axle.
+    for (x, z) in ((-0.12, z0 + 0.09), (0.12, z0 + 0.09), (-0.165, 0.05), (0.165, 0.05), (-0.12, z1 - 0.09), (0.12, z1 - 0.09)):
+        m.cylinder("plastic_red", (x, 0.0775, z), (x, 0.092, z), 0.036, segs=16)                    # boss
+        m.box("steel_dark", (x - 0.028, 0.072, z - 0.028), (x + 0.028, 0.0775, z + 0.028))         # plate
+        m.cylinder("steel", (x, 0.072, z), (x, 0.062, z), 0.012, segs=10)                           # swivel
+        for s in (-1, 1):
+            m.box("steel_dark", (x + s * 0.016 - 0.0015, 0.030, z - 0.012), (x + s * 0.016 + 0.0015, 0.0615, z + 0.012))  # fork
+        m.cylinder("rubber", (x - 0.0135, 0.033, z - 0.004), (x + 0.0135, 0.033, z - 0.004), 0.0325, segs=18)          # wheel
+        m.cylinder("steel", (x - 0.0185, 0.033, z - 0.004), (x + 0.0185, 0.033, z - 0.004), 0.005, segs=8)             # axle
+    # The moulded body: a slab with rounded ends, two stiffening ribs under it.
+    m.box("plastic_red", (-R, 0.090, z0 + R), (R, 0.112, z1 - R))
+    m.cylinder("plastic_red", (0.0, 0.0905, z0 + R), (0.0, 0.1115, z0 + R), R, segs=32)
+    m.cylinder("plastic_red", (0.0, 0.0905, z1 - R), (0.0, 0.1115, z1 - R), R, segs=32)
+    for x in (-0.08, 0.08):
+        m.box("plastic_red", (x - 0.010, 0.070, z0 + 0.20), (x + 0.010, 0.0905, z1 - 0.20))
+    # Raised side rails, rounded over, a little wider at the middle.
+    for s in (-1, 1):
+        m.sweep("plastic_red", [(s * 0.185, 0.110, z0 + R - 0.03), (s * 0.200, 0.114, z0 + R + 0.06), (s * 0.206, 0.116, -0.02),
+                                (s * 0.206, 0.116, 0.12), (s * 0.200, 0.114, z1 - R - 0.06), (s * 0.185, 0.110, z1 - R + 0.03)],
+                [0.012, 0.014, 0.014, 0.014, 0.014, 0.012], segs=10)
+    # The lying surface: narrow at the feet, hips, then wide for the back and shoulders, with ribs across it.
+    parts = ((-0.12, z0 + 0.04, z0 + R), (-0.15, z0 + R, -0.05), (-0.17, -0.05, z1 - R))
+    for (hx, za, zb) in parts:
+        m.box("plastic_red", (hx, 0.112, za), (-hx, 0.131, zb))
+        n = int(round((zb - za) / 0.05))
+        for k in range(n):
+            zc = za + (k + 0.5) * (zb - za) / n
+            m.box("plastic_red", (hx + 0.012, 0.131, zc - 0.012), (-hx - 0.012, 0.135, zc + 0.012))  # ribs
+    # Tool trays beside the legs: dividers between the rail and the lying surface, a steel dish in one.
+    for s in (-1, 1):
+        for z in (z0 + R + 0.01, -0.16, -0.06):
+            x0, x1 = sorted((s * 0.15, s * 0.19))
+            m.box("plastic_red", (x0, 0.112, z - 0.004), (x1, 0.124, z + 0.004))
+    m.cylinder("steel", (0.170, 0.112, -0.11), (0.170, 0.116, -0.11), 0.017, segs=14)               # magnetic dish
+    # A hand hold moulded round the foot end.
+    m.sweep("plastic_red", [(-0.09, 0.104, z0 + 0.05), (-0.09, 0.118, z0 + 0.016), (0.09, 0.118, z0 + 0.016), (0.09, 0.104, z0 + 0.05)],
+            [0.009, 0.009, 0.009, 0.009], segs=10)
+    # The head rest: a black pad on a moulded riser, piping along its front and back edges.
+    m.box("plastic_red", (-0.12, 0.1118, z1 - 0.150), (0.12, 0.140, z1 - 0.045))
+    m.box("foam_black", (-0.13, 0.140, z1 - 0.160), (0.13, 0.180, z1 - 0.035))
+    for z in (z1 - 0.158, z1 - 0.037):
+        m.cylinder("plastic_black", (-0.128, 0.160, z), (0.128, 0.160, z), 0.004, segs=8)
     return m
 
 
