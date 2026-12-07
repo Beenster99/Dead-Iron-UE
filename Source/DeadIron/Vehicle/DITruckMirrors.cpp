@@ -82,7 +82,10 @@ void UDITruckMirrors::OnWorldBeginPlay(UWorld& InWorld)
 		}
 	}
 	Material = LoadObject<UMaterialInterface>(nullptr, MaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-	if (!Material) UE_LOG(LogDIMirrors, Warning, TEXT("%s is missing (run Tools/vehicles/ue_build_mirror.py): the mirrors show nothing"), MaterialPath);
+	if (!Material)
+	{
+		UE_LOG(LogDIMirrors, Warning, TEXT("%s is missing (run Tools/vehicles/ue_build_mirror.py): the mirrors show nothing"), MaterialPath);
+	}
 }
 
 void UDITruckMirrors::Deinitialize()
@@ -246,7 +249,10 @@ void UDITruckMirrors::Tick(float DeltaTime)
 	}
 	if (!Material)
 	{
-		if (!bWarned) UE_LOG(LogDIMirrors, Warning, TEXT("no mirror material: the mirrors show nothing"));
+		if (!bWarned)
+		{
+			UE_LOG(LogDIMirrors, Warning, TEXT("no mirror material: the mirrors show nothing"));
+		}
 		bWarned = true;
 		return;
 	}
