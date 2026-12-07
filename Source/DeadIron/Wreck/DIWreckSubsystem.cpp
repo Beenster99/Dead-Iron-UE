@@ -30,6 +30,7 @@
 #include "Vehicle/DITruck.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DITeardownComponent.h"
+#include "Workshop/DIWorkshopSubsystem.h"
 #include "Wreck/DISurveyHands.h"
 #include "Wreck/DIWreckLog.h"
 #include "Recovery/DIRecoverySubsystem.h"
@@ -191,8 +192,14 @@ void UDIWreckSubsystem::HostMake(ADITruck* Truck, int32 Deal, const FString& Lie
 	M.Seed = Seed;
 	DeadIronWreck::LieByName(Std(Lie), M.Lie);
 	// Old, whatever its lie (before her teardown starts: her rust, and how long her bolts take).
+	// (Her teardown is fitted a tick after she's stood: build 29's director:wreck-dealt found her at the yard's
+	// new-truck age, as this found none to age yet. Fitted out now, aged, if she has none.)
 	if (UDITeardownComponent* T = Truck->FindComponentByClass<UDITeardownComponent>())
+	{
 		if (!T->HasStarted()) T->Age = float(Tu.Age);
+	}
+	else if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this))
+		Work->HostFitOutAged(Truck, float(Tu.Age));
 	// A barn over it, its open front to the track (she was stood facing out of it: the director's Stand).
 	if (M.Lie == DeadIronWreck::Lie::Barn && !BarnOf(Deal))
 	{
@@ -261,6 +268,7 @@ void UDIWreckSubsystem::HostApply(FMade& M)
 	ADITruck* Truck = M.Truck.Get();
 	UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
 	const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+	if (T && !T->HasStarted()) T->Age = float(Tu.Age);
 	if (!T || !R || !T->HasStarted() || !Truck->SimState()) return;
 	M.bDone = true;
 	using DeadIronWreck::Lie;
