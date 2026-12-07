@@ -1088,6 +1088,7 @@ void ADITruck::BuildLevers(const FString& Title)
 		FLeverDraw D;
 		D.Def = L;
 		D.Mesh = C;
+		D.Rest = DITruckFrame::ToUnreal(L.Pivot - Com);
 		LeverDraws.Add(D);
 	}
 	if (!Missing.IsEmpty())
@@ -1107,6 +1108,15 @@ double ADITruck::LeverValue(const DeadIronDash::CabLever& L) const
 	if (Id == "handThrottle") return C.HandThrottle;
 	if (Id == "ctis") return C.Ctis;
 	if (Id == "winch") return GripWinch;
+	// Her dash switches, knobs and buttons (Docs/CabInteriors.md): flicked, turned, pulled and pressed as set.
+	if (Id == "master") return C.bMaster ? 1.0 : 0.0;
+	if (Id == "lamps") return C.bLights ? 1.0 : 0.0;
+	if (Id == "cabLight") return C.bCabLight ? 1.0 : 0.0;
+	if (Id == "wipers") return C.bWipers ? 1.0 : 0.0;
+	if (Id == "workLights") return C.bWorkLights ? 1.0 : 0.0;
+	if (Id == "heater") return C.bHeater ? 1.0 : 0.0;
+	if (Id == "stop") return C.bStop ? 1.0 : 0.0;
+	if (Id == "starter") return C.bStarter ? 1.0 : 0.0;
 	// (A tank's steering levers: as held by hand, else as the steer moves them, Dead Iron's `steer` intent.)
 	if (Id == "leverL") return C.LeverL > 0.f || C.LeverR > 0.f ? C.LeverL : FMath::Max(0.f, -C.Steer);
 	if (Id == "leverR") return C.LeverL > 0.f || C.LeverR > 0.f ? C.LeverR : FMath::Max(0.f, C.Steer);
@@ -1122,7 +1132,20 @@ void ADITruck::DrawLevers(float Dt)
 		D.Pose = D.bPosed ? DeadIronDash::StepPose(D.Def, D.Pose, Set, Dt) : Set;
 		D.bPosed = true;
 		D.Mesh->SetRelativeRotation(DITruckFrame::ToUnreal(DeadIronDash::LeverTurn(D.Def, D.Pose)) * HalfRound);
+		if (D.Def.Control == DeadIronDash::ELever::Pull)
+			D.Mesh->SetRelativeLocation(D.Rest + DITruckFrame::ToUnreal(DeadIronDash::LeverSlide(D.Def, D.Pose)));
 	}
+}
+
+bool ADITruck::LeverSlideNow(const FString& Id, float& OutCm) const
+{
+	for (const FLeverDraw& D : LeverDraws)
+		if (D.Mesh && Id == UTF8_TO_TCHAR(D.Def.Id.c_str()))
+		{
+			OutCm = float(FVector::Dist(D.Mesh->GetRelativeLocation(), D.Rest));
+			return D.Def.Control == DeadIronDash::ELever::Pull;
+		}
+	return false;
 }
 
 bool ADITruck::CabControlNow(const std::string& Id, DeadIronSim::CabControl& Out) const

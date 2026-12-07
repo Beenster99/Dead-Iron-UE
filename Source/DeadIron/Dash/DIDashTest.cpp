@@ -335,6 +335,11 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			C.bHandbrake = !C.bHandbrake;
 			C.HandThrottle = 1.f;
 			C.Ctis = 1;
+			// (Her dash switches move too, Docs/CabInteriors.md: the ones that don't stop or start her.)
+			C.bLights = !C.bLights;
+			C.bCabLight = !C.bCabLight;
+			C.bWipers = !C.bWipers;
+			C.bWorkLights = !C.bWorkLights;
 			++Sub, StepAge = 0.0;
 			return;
 		case 1:
@@ -344,6 +349,16 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			for (const TPair<FString, FQuat>& B : LeverBefore)
 			{
 				if (B.Key == TEXT("winch") || B.Key.StartsWith(TEXT("lever"))) continue;
+				// (Not set here: the master switch, the engine stop and the starter, which would stop or start her;
+				// a pull knob slides rather than turns.)
+				if (B.Key == TEXT("master") || B.Key == TEXT("stop") || B.Key == TEXT("starter") || B.Key == TEXT("heater")) continue;
+				float Cm = 0.f;
+				if (T->LeverSlideNow(B.Key, Cm))
+				{
+					if (Cm < 0.3f) Still.Add(FString::Printf(TEXT("%s (slid %.1f cm)"), *B.Key, Cm));
+					else Moved.Add(FString::Printf(TEXT("%s %.1f cm"), *B.Key, Cm));
+					continue;
+				}
 				const float By = Swung(T, B.Key, B.Value);
 				if (By < 0.1f) Still.Add(FString::Printf(TEXT("%s (swung %.2f rad)"), *B.Key, By));
 				else Moved.Add(FString::Printf(TEXT("%s %.2f"), *B.Key, By));
@@ -355,6 +370,10 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			C.bHandbrake = !C.bHandbrake;
 			C.HandThrottle = 0.f;
 			C.Ctis = 0;
+			C.bLights = !C.bLights;
+			C.bCabLight = !C.bCabLight;
+			C.bWipers = !C.bWipers;
+			C.bWorkLights = !C.bWorkLights;
 			if (!Still.IsEmpty()) return Fail(TEXT("dash:levers"), TEXT("set, these levers' meshes didn't move: ") + FString::Join(Still, TEXT(", ")));
 			Pass(TEXT("dash:levers meshes turned as set: ") + FString::Join(Moved, TEXT(", ")));
 			if (!LeverBefore.Contains(TEXT("winch"))) return Next(EStep::Door);

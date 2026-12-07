@@ -375,7 +375,7 @@ def main(kind, out):
     # The parts manifest at the back: every part, its weight, size and what it is.
     FINISH = {'cat_raw_steel': 'bare steel', 'paint': 'painted', 'cat_black_metal': 'black metal', 'cat_rubber': 'rubber',
               'brass': 'brass', 'glass': 'glass', 'lens': 'clear lens', 'ceramic': 'ceramic', 'lens_red': 'red lens',
-              'lens_amber': 'amber lens', 'cat_fabric': 'fabric'}
+              'lens_amber': 'amber lens', 'cat_fabric': 'fabric', 'bakelite': 'bakelite', 'alu': 'aluminium', 'label': 'label'}
     chap_of = {jid: j['chapter'] for jid, j in jobs.items()}
     chap_title = {c['id']: c['title'] for c in chapters}
     slots = prices['kinds'][kind]['slots']

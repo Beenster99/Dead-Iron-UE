@@ -444,8 +444,12 @@ int main()
 			}
 			// The ones the mouse doesn't work (a tank's steering levers) are drawn as they are set too.
 			for (const CabLever& L : List)
-				SIMTEST_CHECK(TurnAngle(LeverTurn(L, PoseFor(L, 1.0))) > 0.05 || TurnAngle(LeverTurn(L, PoseFor(L, -1.0))) > 0.05,
-					(Kind + ": her " + L.Id + " turns as it is set").c_str());
+				if (L.Control == ELever::Pull)
+					SIMTEST_CHECK(LeverSlide(L, PoseFor(L, 1.0)).Length() > 0.003 && LeverSlide(L, PoseFor(L, 0.0)).Length() < 1e-9,
+						(Kind + ": her " + L.Id + " knob slides as it is set").c_str());
+				else
+					SIMTEST_CHECK(TurnAngle(LeverTurn(L, PoseFor(L, 1.0))) > 0.05 || TurnAngle(LeverTurn(L, PoseFor(L, -1.0))) > 0.05,
+						(Kind + ": her " + L.Id + " turns as it is set").c_str());
 		}
 		SIMTEST_CHECK(KindsSeen >= 8 && Levers >= 50, "every cab's levers are meshes of their own");
 
@@ -476,6 +480,15 @@ int main()
 		Hand.Notches = {{0, -0.4}, {0.25, -0.2}, {0.5, 0.0}, {0.75, 0.2}, {1, 0.4}};
 		SIMTEST_NEAR(PoseFor(Hand, 0.6).Angle, 0.08, 1e-9, "the hand throttle stands between its notches as the truck sets it");
 		SIMTEST_NEAR(TurnAngle(LeverTurn(Notch, High)), 0.35, 1e-9, "a notched lever turns by its angle");
+		// A dash knob pulled out and a button pressed in (Docs/CabInteriors.md), sliding at their own pace.
+		CabLever Knob;
+		Knob.Control = ELever::Pull;
+		Knob.Travel = 0.02;
+		Knob.Y = V3(0, 0, 1);
+		SIMTEST_NEAR(LeverSlide(Knob, PoseFor(Knob, 1.0)).z, 0.02, 1e-9, "a pull knob set stands out by its travel along its Y");
+		SIMTEST_NEAR(TurnAngle(LeverTurn(Knob, PoseFor(Knob, 1.0))), 0.0, 1e-9, "and doesn't turn");
+		const LeverPose Half = StepPose(Knob, PoseFor(Knob, 0.0), PoseFor(Knob, 1.0), 0.04);
+		SIMTEST_CHECK(Half.Slide > 0.0 && Half.Slide < 0.02, "it slides out, not jumps");
 	}
 	// ---- 9. each lever is taken where it stands ----
 	// The person (30 Nov 2026): "When trying to move the blue lever it always seems to move the red - please
@@ -496,7 +509,7 @@ int main()
 		};
 		std::vector<const CabLever*> Live;
 		for (const DeadIronSim::CabControl& C : Rest.Controls)
-			if (const CabLever* L = FindLever(List, C.Id); L && (L->Control == ELever::Notch || L->Control == ELever::Stick)) Live.push_back(L);
+			if (const CabLever* L = FindLever(List, C.Id); L && !L->bSwitch && (L->Control == ELever::Notch || L->Control == ELever::Stick)) Live.push_back(L);
 		int Looks = 0, Wrong = 0;
 		std::string FirstWrong;
 		for (const CabLever* L : Live)

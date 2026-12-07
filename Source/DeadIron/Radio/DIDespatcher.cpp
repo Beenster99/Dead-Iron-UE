@@ -9,6 +9,7 @@
 #include "Interfaces/IHttpResponse.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
+#include "Modules/ModuleManager.h"
 #include "Misc/Paths.h"
 #include "Radio/CBVoice.h"
 #include "Radio/DIRadioHands.h"
@@ -129,6 +130,19 @@ void FDIDespatcher::Tick(float Dt, bool bTalkHeld, bool bAtSet)
 
 bool FDIDespatcher::StartMic()
 {
+	// (The capture's platform side registers itself only once its module is loaded: build 28's microphone was
+	// silent. The plugin's module first, then Windows' own, whichever this engine has.)
+	static bool bCaptureLoaded = false;
+	if (!bCaptureLoaded)
+	{
+		bCaptureLoaded = true;
+		for (const TCHAR* Name : {TEXT("AudioCapture"), TEXT("AudioCaptureWasapi"), TEXT("AudioCaptureRtAudio")})
+		{
+			// (LoadModule, not ModuleExists first: in a packaged game the modules are linked in, not files.)
+			const bool bLoaded = FModuleManager::Get().LoadModule(Name) != nullptr;
+			UE_LOG(LogDIDespatcher, Log, TEXT("Microphone module %s: %s"), Name, bLoaded ? TEXT("loaded") : TEXT("not in this build"));
+		}
+	}
 	if (!Mic) Mic = MakeUnique<Audio::FAudioCapture>();
 	Audio::FCaptureDeviceInfo Info;
 	if (!Mic->GetCaptureDeviceInfo(Info))

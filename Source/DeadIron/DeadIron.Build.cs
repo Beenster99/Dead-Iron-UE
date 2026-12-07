@@ -31,8 +31,10 @@ public class DeadIron : ModuleRules
 			"RenderCore",
 			// UI/DILoadingScreen: the splash during a map's load (the movie player) and while it warms up.
 			"MoviePlayer",
-			// Radio/DIDespatcher: the microphone for the CB's talk key (the AudioCapture plugin).
-			"AudioCaptureCore" });
+			// Radio/DIDespatcher: the microphone for the CB's talk key (the AudioCapture plugin). AudioCaptureCore
+			// is only the interface; the plugin's AudioCapture module brings Windows' capture (WASAPI) with it,
+			// and FDIDespatcher loads them before opening the mic (build 28: "No Audio Capture implementations").
+			"AudioCaptureCore", "AudioCapture" });
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{

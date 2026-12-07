@@ -88,4 +88,5 @@ private:
 	static FVector HeadOf(const class ADIWorkLight* L);
 	static FVector StandOf(const class ADIWorkLight* L);
 	bool bWorkHeld = false;
+	bool bPushAgain = false;   // step 31: taken hold of again, the hands emptied a moment before
 };

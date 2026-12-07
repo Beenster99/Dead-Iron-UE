@@ -82,6 +82,7 @@ private:
 	bool bLooking = false;
 	float StartGap = 0.f;
 	int32 TowAt = -1;
+	double HookedAt = -1.0;   // when the hook was first seen on the Scout (its line drawn a moment later)
 
 	void Go(EStep Next);
 	void Pass(const FString& S);

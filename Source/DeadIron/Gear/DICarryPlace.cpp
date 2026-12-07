@@ -159,12 +159,27 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 		bool bHit = World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Q);
 		// Looking under a truck past her sill or a wheel (the drain tub under her sump plug: the person, 2026-12-02,
 		// and build 27's drain:tub, the square stuck 335 cm off): the floor beyond her parts is where you look.
-		if (bHit && Look.Z < -0.05 && Cast<ADITruck>(Aim.GetActor()))
+		// (Her wheels and fittings too, actors of their own riding on her: build 28's square still ran 336 cm off.)
+		auto OfTruck = [](const AActor* A) {
+			for (int32 Up = 0; A && Up < 4; ++Up, A = A->GetAttachParentActor() ? A->GetAttachParentActor() : A->GetOwner())
+				if (A->IsA<ADITruck>()) return true;
+			return false;
+		};
+		if (bHit && Look.Z < -0.05 && OfTruck(Aim.GetActor()))
 		{
 			FCollisionQueryParams Past = Q;
 			for (TActorIterator<ADITruck> It(World); It; ++It) Past.AddIgnoredActor(*It);
 			FHitResult Floor;
-			if (World->LineTraceSingleByChannel(Floor, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Past) && Floor.ImpactNormal.Z > 0.7) Aim = Floor;
+			for (int32 Tries = 0; Tries < 6; ++Tries)
+			{
+				if (!World->LineTraceSingleByChannel(Floor, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Past)) break;
+				if (!OfTruck(Floor.GetActor()))
+				{
+					if (Floor.ImpactNormal.Z > 0.7) Aim = Floor;
+					break;
+				}
+				Past.AddIgnoredActor(Floor.GetActor());
+			}
 		}
 		const AActor* Rack = bHit ? Aim.GetActor() : nullptr;
 		if (Rack && Rack->ActorHasTag(ShelfTag))
