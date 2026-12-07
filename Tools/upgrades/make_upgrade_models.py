@@ -662,12 +662,13 @@ def df_loop():
 
 
 def wall_map():
-    """The map on the wall: a 1 m square sheet in a timber frame, and a pencil on a string. The sheet is the
+    """The map on the wall: a 2 m square sheet in a timber frame (1 m until 2026-12-07: the person, "make the map
+    poster 4 times bigger"), and a pencil on a string. The sheet is the
     current map's own printed sheet, the whole baked tile (contours, hill shading, woods, water, ways): the game
     lays it on the plain sheet here (UDIUpgradeSubsystem::MakeMapFaces: 4.4 cm frame, the face 13 mm off the
     wall). Wall prop: origin at the middle of its bottom edge, back on the wall."""
     m = Mesh()
-    W, H = 0.50, 1.00
+    W, H = 1.00, 2.00
     wood = "crate_wood_dark"
     m.box(wood, (-W, 0.0, 0.0), (W, 0.044, 0.035))
     m.box(wood, (-W, H - 0.044, 0.0), (W, H, 0.035))

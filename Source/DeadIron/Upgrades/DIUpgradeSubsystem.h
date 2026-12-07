@@ -147,7 +147,7 @@ private:
 		float Glow = -1.f;
 	};
 	static constexpr double MapFrameCm = 4.4, MapSheetOutCm = 1.3;
-	static constexpr int32 MapPixels = 1024;
+	static constexpr int32 MapPixels = 2048;   // (the sheet 2 m square since 2026-12-07: sharp at arm's length)
 	TArray<FMapFace> MapFaces;
 	TArray<TWeakObjectPtr<AActor>> MapsWanted;
 	void MakeMapFaces();

@@ -2141,13 +2141,13 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
      "label": "wall map",
      "loc": [
       -1169.92,
       1230.0,
-      250.0
+      180.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -5054,13 +5054,13 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
      "label": "wall map",
      "loc": [
       -1169.92,
       1230.0,
-      250.0
+      180.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -7965,13 +7965,13 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 0,
      "group": "inside",
      "label": "wall map",
      "loc": [
       -1169.92,
       1230.0,
-      250.0
+      180.0
      ],
      "on": "",
      "overlap_ok": false,
