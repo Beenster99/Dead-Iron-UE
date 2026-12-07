@@ -15,6 +15,7 @@ The deck, its ramps (drawn by Haul/DITruckRamps from Data/Sim/Vehicles/carrier.j
 tail) are not meshes of this truck: they stay where they were, and the rebuilt deck, kerb rails and beavertail
 are at the same heights under them.
 """
+import json
 import math
 import os
 import sys
@@ -1337,6 +1338,30 @@ REFINE_WHY = ("The person, 2 Dec 2026 17:49: \"more circular (not with edges)\":
               "its round pieces turned truly round and its plates chamfered; nothing moves.")
 
 
+# Nothing hangs in the air: the stays find_brackets.py found (carrier_brackets.json), from each loose piece of a
+# refined part to the nearest of the truck: a round stay with a hex flange at each end, or a spacer boss where
+# the gap is under 35 mm (as the Drover's and the Colossus's).
+BRACKETS_FILE = os.path.join(HERE, "carrier_brackets.json")
+BRACKETS = json.load(open(BRACKETS_FILE)) if os.path.exists(BRACKETS_FILE) else {}
+
+
+def stays(P):
+    import kit_upgrades as ku
+    tag = ku.pick(P, "paint_frame", "black_metal", "raw_steel", "paint")
+    for a, b in BRACKETS.get(P.id, []):
+        a, b = Vector(a), Vector(b)
+        L = (b - a).length
+        if L < 1e-4:
+            continue
+        u = (b - a) / L
+        if L < 0.035:
+            P.cyl((a + b) / 2, u, 0.012, L + 0.01, tag, n=12)
+            continue
+        P.cyl((a + b) / 2, u, 0.011, L + 0.008, tag, n=12)
+        for (q, d) in ((a, u), (b, -u)):
+            P.cyl(q - d * 0.003, d, 0.024, 0.009, tag, n=6, centred=False)
+
+
 def refine_ids(built):
     skip = built | {"fixed", "fixtures", "engine", "engineDiesel"}
     return [p["id"] for p in T.v["parts"] if p.get("file") and p["id"] not in skip]
@@ -1359,8 +1384,7 @@ def write_changes():
     ch = {"kind": "carrier",
           "allow": [{"part": pid, "fields": f, "why": w} for pid, (f, w) in sorted(ALLOW.items())],
           "addSurfaces": [{"part": pid, "tag": t, "why": DETAIL} for pid in sorted(ADDED) for t in sorted(ADDED[pid])],
-          "floating": [{"parts": upg, "why": UPGRADES_WHY},
-                       {"parts": CARRIED, "why": CARRIED_WHY}]}
+          "floating": []}
     with open(old_ch, "w") as f:
         json.dump(ch, f, indent=1)
         f.write("\n")
@@ -1428,6 +1452,7 @@ def main():
             continue
         P = T.part(pid)
         kf.refine(P, os.path.join(T.old_dir, T.parts[pid]["file"]), tally)
+        stays(P)
         if P.pieces:
             objs[pid] = P.build()
     if tally:
