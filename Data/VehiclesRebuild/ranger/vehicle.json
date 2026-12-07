@@ -28,7 +28,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 7000,
- "triangles": 397794,
+ "triangles": 570710,
  "zFighting": {
   "found": 24,
   "foundArea": 0.17845,
@@ -14546,7 +14546,7 @@
    "group": "part",
    "label": "Uprated winch drum",
    "file": "parts/upg_winchUprated.glb",
-   "triangles": 108,
+   "triangles": 28668,
    "pivot": [
     0.0,
     0.85,
@@ -14559,14 +14559,14 @@
    ],
    "bounds": {
     "min": [
-     -0.28,
+     -0.27,
      0.565,
-     3.424
+     3.37
     ],
     "max": [
-     0.28,
-     0.765,
-     3.594
+     0.275,
+     0.93,
+     3.6394
     ]
    },
    "surfaces": [
@@ -14644,7 +14644,7 @@
    "group": "part",
    "label": "Heavy-duty winch",
    "file": "parts/upg_winchHeavy.glb",
-   "triangles": 108,
+   "triangles": 33340,
    "pivot": [
     0.0,
     0.85,
@@ -14657,14 +14657,14 @@
    ],
    "bounds": {
     "min": [
-     -0.34,
+     -0.33,
      0.565,
-     3.424
+     3.37
     ],
     "max": [
-     0.34,
-     0.765,
-     3.594
+     0.335,
+     0.93,
+     3.6394
     ]
    },
    "surfaces": [
@@ -14742,7 +14742,7 @@
    "group": "part",
    "label": "Electric winch",
    "file": "parts/upg_winchElectric.glb",
-   "triangles": 132,
+   "triangles": 33308,
    "pivot": [
     0.0,
     0.85,
@@ -14755,14 +14755,14 @@
    ],
    "bounds": {
     "min": [
-     -0.25,
+     -0.24,
      0.565,
-     3.424
+     3.37
     ],
     "max": [
-     0.43,
-     0.765,
-     3.594
+     0.425,
+     0.93,
+     3.6394
     ]
    },
    "surfaces": [
@@ -14840,7 +14840,7 @@
    "group": "part",
    "label": "Synthetic winch rope",
    "file": "parts/upg_ropeSynthetic.glb",
-   "triangles": 84,
+   "triangles": 4132,
    "pivot": [
     0.0,
     0.85,
@@ -14853,14 +14853,14 @@
    ],
    "bounds": {
     "min": [
-     -0.17,
-     0.6,
+     -0.0759,
+     0.602,
      3.594
     ],
     "max": [
-     0.17,
-     0.75,
-     3.632
+     0.0759,
+     0.7511,
+     3.6502
     ]
    },
    "surfaces": [
@@ -14928,7 +14928,7 @@
    "group": "part",
    "label": "Long winch cable",
    "file": "parts/upg_cableLong.glb",
-   "triangles": 84,
+   "triangles": 4132,
    "pivot": [
     0.0,
     0.85,
@@ -14941,14 +14941,14 @@
    ],
    "bounds": {
     "min": [
-     -0.17,
-     0.595,
+     -0.0807,
+     0.597,
      3.594
     ],
     "max": [
-     0.17,
-     0.755,
-     3.614
+     0.0807,
+     0.7565,
+     3.6371
     ]
    },
    "surfaces": [
@@ -15434,7 +15434,7 @@
    "group": "part",
    "label": "Rear winch",
    "file": "parts/upg_rearWinch.glb",
-   "triangles": 132,
+   "triangles": 35772,
    "pivot": [
     0.0,
     0.7557,
@@ -15447,13 +15447,13 @@
    ],
    "bounds": {
     "min": [
-     -0.35,
+     -0.34,
      0.4157,
-     -3.5103
+     -3.5934
     ],
     "max": [
-     0.35,
-     0.6437,
+     0.345,
+     0.95,
      -3.2723
     ]
    },
@@ -15629,7 +15629,7 @@
    "group": "part",
    "label": "Spot lamps",
    "file": "parts/upg_spotLamps.glb",
-   "triangles": 736,
+   "triangles": 6304,
    "pivot": [
     0.0,
     0.85,
@@ -15642,14 +15642,14 @@
    ],
    "bounds": {
     "min": [
-     -1.079,
-     1.042,
-     3.275
+     -1.0713,
+     0.963,
+     3.2712
     ],
     "max": [
-     1.079,
-     1.287,
-     3.399
+     1.0713,
+     1.1492,
+     3.3561
     ]
    },
    "surfaces": [
@@ -15700,6 +15700,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -15783,7 +15795,7 @@
    "group": "part",
    "label": "Flood lamps",
    "file": "parts/upg_floodLamps.glb",
-   "triangles": 192,
+   "triangles": 6304,
    "pivot": [
     0.0,
     0.85,
@@ -15796,14 +15808,14 @@
    ],
    "bounds": {
     "min": [
-     -0.789,
-     1.042,
-     3.28
+     -0.7812,
+     0.963,
+     3.2712
     ],
     "max": [
-     0.789,
-     1.226,
-     3.389
+     0.7812,
+     1.1492,
+     3.3561
     ]
    },
    "surfaces": [
@@ -15854,6 +15866,18 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
     }
    ],
    "fixing": "bolts",
@@ -15937,7 +15961,7 @@
    "group": "part",
    "label": "Roof lamp bar",
    "file": "parts/upg_roofLampBar.glb",
-   "triangles": 940,
+   "triangles": 13904,
    "pivot": [
     0.0,
     2.8002,
@@ -15950,14 +15974,14 @@
    ],
    "bounds": {
     "min": [
-     -0.62,
-     2.8022,
-     1.1357
+     -0.6,
+     2.72,
+     1.1417
     ],
     "max": [
-     0.62,
-     3.0692,
-     1.3
+     0.6,
+     2.9604,
+     1.2514
     ]
    },
    "surfaces": [
@@ -16008,6 +16032,30 @@
      ],
      "metallic": 1,
      "roughness": 0.55
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",
@@ -17291,7 +17339,7 @@
    "group": "part",
    "label": "Roof rack",
    "file": "parts/upg_roofRack.glb",
-   "triangles": 132,
+   "triangles": 9700,
    "pivot": [
     0.0,
     2.8002,
@@ -17304,14 +17352,14 @@
    ],
    "bounds": {
     "min": [
-     -0.42,
-     2.8022,
+     -0.43,
+     2.72,
      0.02
     ],
     "max": [
-     0.42,
-     2.9202,
-     1.0
+     0.43,
+     2.9259,
+     1.025
     ]
    },
    "surfaces": [
@@ -17338,6 +17386,30 @@
      ],
      "metallic": 0,
      "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.55,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ]
     }
    ],
    "fixing": "bolts",

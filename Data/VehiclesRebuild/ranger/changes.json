@@ -141,6 +141,86 @@
     "bounds"
    ],
    "why": "detail (the person, 2 Dec 17:49): the shared round wheel and tyre (kit_running); a rounded tyre section and round tread are a little inside the old faceted wheel's box"
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): roof bars raised on clamps and stanchions, with upright tie-down posts"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): lamp bar on clamps standing on the roof sheet, round lamps with chrome rims"
+  },
+  {
+   "part": "upg_winchElectric",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_winchUprated",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_winchHeavy",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_rearWinch",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): shared kit model (drum with wound cable, fairlead, hook; tied hank), bolted to the bumper or chassis"
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): round lamps with chrome rims standing on the bumper's top"
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "outline",
+    "bounds"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): round lamps with chrome rims standing on the bumper's top"
   }
  ],
  "addSurfaces": [
@@ -238,6 +318,36 @@
    "part": "fixed",
    "tag": "chrome",
    "why": "detail (the person, 2 Dec 17:49): chrome tail lamp housings"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_roofLampBar",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_spotLamps",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
+  },
+  {
+   "part": "upg_floodLamps",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49): clearly different materials side by side"
   }
  ],
  "floating": [
@@ -245,30 +355,20 @@
    "parts": [
     "upg_airHorns",
     "upg_bullbar",
-    "upg_cableLong",
     "upg_crawlerBox",
     "upg_exhaustBrake",
-    "upg_floodLamps",
     "upg_jerryRack",
     "upg_longRangeTank",
     "upg_oilCooler",
     "upg_overdrive",
     "upg_partsDavit",
     "upg_plankMounts",
-    "upg_rearWinch",
-    "upg_roofLampBar",
-    "upg_roofRack",
-    "upg_ropeSynthetic",
     "upg_secondBattery",
-    "upg_spotLamps",
     "upg_spotlightRing",
     "upg_stabiliserLegs",
     "upg_stackExhaust",
     "upg_twinRears",
     "upg_tyreChains",
-    "upg_winchElectric",
-    "upg_winchHeavy",
-    "upg_winchUprated",
     "upg_wirelessSet",
     "upg_workLamps"
    ],

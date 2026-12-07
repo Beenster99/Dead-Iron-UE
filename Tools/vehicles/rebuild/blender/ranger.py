@@ -21,6 +21,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_running as kr  # noqa: E402
+import kit_upgrades as ku  # noqa: E402
 import kit_vehicle as kv  # noqa: E402
 from kit_vehicle import slab  # noqa: E402
 
@@ -1033,6 +1034,70 @@ def build_wheels():
     return out
 
 
+ROOF_TOP = 2.72          # the roof's flat top sheet
+BUMPER_FACE = 3.37       # the bumper beam's front face
+BUMPER_TOP = 0.965       # its tread plate
+
+
+def old_box(pid):
+    b = T.parts[pid]["bounds"]
+    return list(b["min"]), list(b["max"])
+
+
+def build_upgrades():
+    """The Ranger's add-ons from the shared kit (kit_upgrades.py): the roof rack raised on clamps with tie-down
+    posts, the roof lamp bar, the winches with cable wound on, the spot and flood lamps, the spare cable and
+    rope as tied hanks. Each stands on what it bolts to."""
+    out = []
+    # Roof rack: on stanchions off the roof sheet so its frame clears the crew hatch's grab handle.
+    P = T.part("upg_roofRack")
+    lo, hi = old_box("upg_roofRack")
+    base = ROOF_TOP + 0.045
+    fx, fz = (-0.40, 0.40), (0.07, 0.985)
+    for x in fx:
+        for z in fz:
+            P.box((x - 0.03, ROOF_TOP, z - 0.04), (x + 0.03, ROOF_TOP + 0.006, z + 0.04), "raw_steel", 0.001)
+            P.box((x - 0.018, ROOF_TOP + 0.006, z - 0.022), (x + 0.018, base, z + 0.022), "black_metal", 0.002)
+    ku.roof_rack(P, lo, hi, base, feet_x=fx, feet_z=fz, pad="rubber")
+    out.append(P)
+    P = T.part("upg_roofLampBar")
+    lo, hi = old_box("upg_roofLampBar")
+    ku.lamp_bar(P, lo, hi, ROOF_TOP, n_lamps=4)
+    out.append(P)
+    for pid in ("upg_winchElectric", "upg_winchUprated", "upg_winchHeavy"):
+        P = T.part(pid)
+        lo, hi = old_box(pid)
+        ku.winch(P, lo, hi, BUMPER_FACE, (0.75, 0.93), direction=1)
+        out.append(P)
+    P = T.part("upg_rearWinch")
+    lo, hi = old_box("upg_rearWinch")
+    ku.winch(P, lo, hi, hi[2], (lo[1] + 0.02, hi[1] - 0.02), direction=-1)
+    for sx in (1, -1):        # hangers up to the chassis' rear cross-member, bolted on its back face
+        x0, x1 = sorted((sx * 0.26, sx * 0.32))
+        P.box((x0, 0.56, -3.312), (x1, 0.95, -3.284), "paint_frame", 0.002)
+        P.box((x0, 0.86, -3.312), (x1, 0.95, -3.30), "paint_frame", 0.002)
+        for y in (0.88, 0.93):
+            P.bolt((sx * 0.29, y, -3.312), (0, 0, -1), "raw_steel", s=0.014, h=0.007)
+    out.append(P)
+    for pid in ("upg_cableLong", "upg_ropeSynthetic"):
+        # The longer cable (or the rope) as a hank coiled loosely and tied, hung on a bracket on the winch frame.
+        P = T.part(pid)
+        lo, hi = old_box(pid)
+        yc = (lo[1] + hi[1]) / 2 + 0.006
+        dd = 0.009 if pid == "upg_cableLong" else 0.012
+        r = (hi[1] - lo[1]) / 2 - dd
+        ku.hank(P, (0.0, yc, lo[2] + 0.004 + dd * 2.2), (0, 0, 1), r, dd, loops=5,
+                tag="raw_steel", tie=ku.pick(P, "black_metal", "rubber", "paint_frame"))
+        P.box((-0.025, lo[1] + 0.002, lo[2]), (0.025, lo[1] + 0.014, hi[2] - 0.002), "paint_frame", 0.002)
+        out.append(P)
+    for pid in ("upg_spotLamps", "upg_floodLamps"):
+        P = T.part(pid)
+        lo, hi = old_box(pid)
+        ku.front_lamps(P, lo, hi, BUMPER_TOP, 3.305, n=2)
+        out.append(P)
+    return out
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
@@ -1060,6 +1125,8 @@ def main():
     parts += T.pair("rearWingL", "rearWingR", build_rear_wing)
     if not only or any(p.startswith("wheel") for p in only):
         parts += build_wheels()
+    if not only or any(p.startswith("upg_") for p in only):
+        parts += build_upgrades()
     objs = {P.id: P.build() for P in parts if not only or P.id in only}
     if not only or "fixed" in only:
         objs["fixed"] = build_fixed()
