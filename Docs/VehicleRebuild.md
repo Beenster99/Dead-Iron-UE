@@ -192,3 +192,10 @@ trailer comes off), adds the new surface tags to `fixed` and `fixtures`, and loc
 
 On the PC both looks need importing again for the wheels: `ue_import_vehicles.py sixty` and
 `ue_import_vehicles.py rebuild sixty`.
+
+## Shared kit pieces (B2)
+
+Use these from every truck's script rather than writing the piece again.
+
+- `blender/kit_running.py`: `build_wheel(P, centre, side, tyre_r, width, ...)`, a truly round 96-segment wheel and tyre (chevron lugs, sidewall ribs, flanged rim, dished disc with hand holes, studs, hub cap, valve). Pass `studs=` the wheel's bolt points.
+- `blender/kit_upgrades.py`: `roof_rack` (raised on clamp feet, with tie-down posts), `lamp_bar`, `front_lamps`, `round_lamp` (fluted lens, chrome rim, bracket), `winch` (plate bolted to a face, drum with cable wound on, motor, gearbox, open roller fairlead, hook; front or rear), `roll_cage` (round tube on bolted foot plates), `bullbar` (round tube on plates bolted to the bumper), `cable_coil`, `hank`, `rope_loop`, `hook`, `clamp_foot`, `square_tube`. A piece uses a tag only if the part has it (`pick`); give a part new tags with `addSurfaces` in `changes.json`.
