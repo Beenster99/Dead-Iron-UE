@@ -1,4 +1,5 @@
 #include "Upgrades/DIUpgradeTest.h"
+#include "Components/StaticMeshComponent.h"
 #include "Bench/DIAirCompressor.h"
 #include "Bench/DIPartsWasher.h"
 #include "Bench/DITyreChanger.h"
@@ -217,7 +218,14 @@ void ADIUpgradeTest::TickHost()
 			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Mid + FVector(0, 0, 300), Mid - FVector(0, 0, 100), ECC_Visibility, Q);
 			if (!bHit || Hit.GetActor() != Slab)
 			{
-				Fail(TEXT("hardstanding"), FString::Printf(TEXT("looking down at its middle, the first thing met is %s"), bHit && Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing")));
+				// (b27: "StaticMeshActor_1", nothing more to go on: what it is, and how far over the slab's top.)
+				const AActor* Met = bHit ? Hit.GetActor() : nullptr;
+				FString Tags;
+				if (Met) for (const FName& T : Met->Tags) Tags += (Tags.IsEmpty() ? TEXT("") : TEXT(" ")) + T.ToString();
+				const UStaticMeshComponent* MC = Met ? Met->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+				Fail(TEXT("hardstanding"), FString::Printf(TEXT("looking down at its middle (%s), the first thing met is %s (mesh %s, tags [%s], collision %s) at z %.1f, %.1f cm over the slab's top"),
+					*Mid.ToCompactString(), Met ? *Met->GetName() : TEXT("nothing"), MC && MC->GetStaticMesh() ? *MC->GetStaticMesh()->GetName() : TEXT("none"), *Tags,
+					MC ? *MC->GetCollisionProfileName().ToString() : TEXT("-"), bHit ? Hit.ImpactPoint.Z : 0.0, bHit ? Hit.ImpactPoint.Z - (Mid.Z + Half.Z) : 0.0));
 				return;
 			}
 		}

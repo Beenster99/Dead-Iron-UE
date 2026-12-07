@@ -156,7 +156,16 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 		const FVector Look = PC->PlayerCameraManager->GetCameraRotation().Vector();
 		FHitResult Aim;
 		const double Far = DeadIronGear::SquareAhead(HalfDepth, DeadIronGear::ReachMax);
-		const bool bHit = World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Q);
+		bool bHit = World->LineTraceSingleByChannel(Aim, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Q);
+		// Looking under a truck past her sill or a wheel (the drain tub under her sump plug: the person, 2026-12-02,
+		// and build 27's drain:tub, the square stuck 335 cm off): the floor beyond her parts is where you look.
+		if (bHit && Look.Z < -0.05 && Cast<ADITruck>(Aim.GetActor()))
+		{
+			FCollisionQueryParams Past = Q;
+			for (TActorIterator<ADITruck> It(World); It; ++It) Past.AddIgnoredActor(*It);
+			FHitResult Floor;
+			if (World->LineTraceSingleByChannel(Floor, Eye, Eye + Look * (Far + 150.0), ECC_Visibility, Past) && Floor.ImpactNormal.Z > 0.7) Aim = Floor;
+		}
 		const AActor* Rack = bHit ? Aim.GetActor() : nullptr;
 		if (Rack && Rack->ActorHasTag(ShelfTag))
 		{

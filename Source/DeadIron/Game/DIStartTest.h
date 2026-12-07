@@ -72,7 +72,7 @@ private:
 	// Stands Me Dist cm from A's middle (a side with room, seen from), looking at it.
 	bool LookAtThing(APawn* Me, AActor* A, float Dist, FString* Why = nullptr);
 	EStep Step = EStep::Title;
-	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false;
+	bool bTitle = false, bPressedPlay = false, bDone = false, bAll = true, bStarterHeld = false, bThrottleHeld = false, bOrdered = false, bLowering = false;
 	double Age = 0.0, StepAge = 0.0;
 	// At her door: the hint read for the keyboard, then as a PlayStation and an Xbox pad show it (UI/DIInputDevice).
 	uint8 PadPhase = 0;

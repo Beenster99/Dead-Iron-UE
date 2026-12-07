@@ -36,7 +36,7 @@ namespace DIWashTestDetail
 const TCHAR* TestTag = TEXT("wash");
 constexpr double MostSeconds = 480.0;
 // The sweep: passes at these heights up her side (m), at this speed (m/s), the player this far off her side (m).
-const double Heights[] = {0.3, 0.75, 1.2, 1.65};
+const double Heights[] = {0.75, 1.2, 1.65, 0.3};   // (her side first: 0.3 m up runs under her body by the wheels)
 constexpr int32 Passes = UE_ARRAY_COUNT(Heights);
 constexpr double SweepSpeed = 0.6;
 constexpr double StandOff = 1.5;
@@ -541,14 +541,18 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		bSawMist = bSawMist || (Fx && Fx->PuffsShown() > 0);
 		bSawMud = bSawMud || (Mud->Fling().Globs().size() + Mud->Fling().Specks().size() > 0);
 		bSawCoatOff = bSawCoatOff || CoatNow() < CoatAtStart * 0.97;
+		// (Met at any moment of the sweep: b27 asked only at 3-6 s, while the low first pass ran along her tail.)
+		bSawHer = bSawHer || W->Washing() == Truck.Get();
 		if (StepAge < 3.0) return;
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
 		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
 		if (!Fx || Fx->StreaksShown() <= 0) return Fail(TEXT("jet"), TEXT("no jet drawn (the jet's streaks: /Game/Rooms/M_JetStreak and M_JetPuff, Tools/jet/ue_jet.py)"));
-		if (W->Washing() != Truck.Get())
+		if (!bSawHer)
 		{
-			if (StepAge < 6.0) return;
-			return Fail(TEXT("jet"), TEXT("the jet doesn't meet her"));
+			if (StepAge < 12.0) return;
+			const FDIWasherHit A = W->AimHit();
+			return Fail(TEXT("jet"), FString::Printf(TEXT("the jet doesn't meet her in 12 s of sweeping (its aim meets %s)"),
+				A.Truck.IsValid() ? TEXT("a truck") : !A.bHit ? TEXT("nothing") : A.Other.IsValid() ? *A.Other->GetName() : TEXT("something")));
 		}
 		if (!bSawMist || !bSawMud || !bSawCoatOff)
 		{
