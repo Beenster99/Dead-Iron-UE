@@ -253,6 +253,14 @@
    "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
   },
   {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026 17:49: \"I was expecting more details in everything and a more noticeable difference in materials\" (roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto, winch with rolled up cable, chrome edges, headlight lenses). Rebuilt with the shared kit, standing on what it bolts to."
+  },
+  {
    "part": "upg_rearWinch",
    "fields": [
     "bounds",

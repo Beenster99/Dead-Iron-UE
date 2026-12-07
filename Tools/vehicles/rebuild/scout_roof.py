@@ -86,7 +86,7 @@ BLENDER_UPGRADES = {
     "upg_roofLampBar": ["chrome", "rubber"],
     "upg_winchElectric": [], "upg_winchUprated": [], "upg_cableLong": [], "upg_ropeSynthetic": [],
     "upg_capstan": [], "upg_spotLamps": ["chrome"], "upg_floodLamps": ["chrome"], "upg_workLamps": ["chrome"],
-    "upg_rearWinch": [], "upg_oilCooler": [], "upg_rollCage": ["raw_steel"],
+    "upg_rearWinch": [], "upg_oilCooler": [], "upg_rollCage": ["raw_steel"], "upg_bullbar": [],
 }
 
 

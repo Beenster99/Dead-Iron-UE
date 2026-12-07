@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 495728,
+ "triangles": 501648,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -14322,7 +14322,7 @@
    "group": "part",
    "label": "Bullbar",
    "file": "parts/upg_bullbar.glb",
-   "triangles": 228,
+   "triangles": 6148,
    "pivot": [
     0.0,
     0.55,
@@ -14335,14 +14335,14 @@
    ],
    "bounds": {
     "min": [
-     -0.75,
-     0.48,
-     1.904
+     -0.749,
+     0.485,
+     1.9
     ],
     "max": [
-     0.75,
-     0.93,
-     2.15
+     0.749,
+     0.9298,
+     2.1607
     ]
    },
    "surfaces": [
@@ -17988,7 +17988,7 @@
  "cabRaised": 0.18,
  "cabRaisedOver": 1.55,
  "rebuild": {
-  "newMeshes": 56,
-  "oldMeshes": 128
+  "newMeshes": 57,
+  "oldMeshes": 127
  }
 }
