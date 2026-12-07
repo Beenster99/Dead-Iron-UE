@@ -745,7 +745,7 @@ void UDIWorkshopHands::UseHands(float Dt, bool bUse, bool bUseHeld, bool bE, boo
 				bBonnet |= Q.Drawn == DeadIronWorkshop::EDrawn::Bonnet || Q.Drawn == DeadIronWorkshop::EDrawn::Lid;
 		if (!bBonnet)
 		{
-			Lines.Add(FString::Printf(TEXT("Left mouse: tip her cab %s"), T->CabUp() ? TEXT("down") : TEXT("up")));
+			Lines.Add(T->CabUp() ? FString(TEXT("Left mouse: lower the cab")) : FString(TEXT("Left mouse: pump the cab forward (tilt it to reach the engine)")));
 			if (bE) ServerSetCabUp(T, !T->CabUp());
 		}
 		else Lines.Add(FString::Printf(TEXT("Her %s"), *Label));

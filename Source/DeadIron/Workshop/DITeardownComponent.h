@@ -228,6 +228,12 @@ private:
 	// Drawing (every machine): what was last shown, so it's only redone on a change.
 	bool bShownOnce = false;
 	TMap<FName, float> HingeShown;
+	// The tilt cab (Register bTiltCab, the Drover's): how far over it is drawn (0 down .. 1 tipped), and where
+	// each piece riding on it sits with the cab down (relative to her), to turn it about the hinge.
+	float CabShown = 0.f;
+	TMap<FName, FTransform> CabBase;
+	// The cab's turn about its hinge now, in her frame (identity with the cab down or no tilt cab).
+	FTransform CabTilt() const;
 	// A part hinged away from its pivot: where it is placed shut (relative to her), to turn it about its hinge.
 	TMap<FName, FVector> HingeBase;
 	// Where each part hung on a hinged panel sits when the panel is shut (the Scout's spare wheel on its back

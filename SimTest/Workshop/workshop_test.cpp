@@ -57,10 +57,12 @@ std::vector<std::string> StripAll(Teardown& T)
 {
 	std::vector<std::string> Order;
 	T.WheelLoad.assign(16, 0.0);
-	T.bCabUp = true;
 	for (int W = 0; W < 16; ++W) T.Jacked.insert(W);
-	for (bool bAny = true; bAny;)
+	// (A tilt cab's own parts come off with it down, what is under it with it tipped: the Drover's.)
+	for (bool bAny = true, bLast = true; bAny || bLast;)
 	{
+		bLast = bAny;
+		T.bCabUp = !T.bCabUp;
 		bAny = false;
 		for (const Place& P : T.Reg->Places)
 		{
@@ -91,6 +93,29 @@ void RegisterTests()
 		for (const Place& P : R.Places)
 			for (const std::string& U : P.Under)
 				if (!R.Find(U)) SIMTEST_CHECK(false, (std::string(K) + "." + P.Id + " under names a place it has").c_str());
+	}
+
+	SIMTEST_SECTION("The Drover's tilt cab (the person, 2026-12-07: climbing on top \"is a bit challenging, and daft\")");
+	{
+		Register D;
+		SIMTEST_CHECK(D.LoadFile("Data/Vehicles/drover/vehicle.json"), "the Drover reads");
+		SIMTEST_CHECK(D.bTiltCab && D.TiltDeg > 30.0 && D.TiltDeg < 70.0, "her cab tilts forward 30 to 70 degrees (vehicle.json tiltCab)");
+		bool bCabPiece = false;
+		for (const Fixed& F : D.Shells) bCabPiece = bCabPiece || F.Id == "cab";
+		SIMTEST_CHECK(bCabPiece, "her cab floor, seats and dash are one piece of their own, `cab`, to turn with it");
+		for (const char* Id : {"cabBack", "cabFront", "cabSideL", "cabSideR", "doorL", "doorR", "roof", "screenFrame", "mirrorL", "wiperL"})
+			SIMTEST_CHECK(D.Find(Id) && D.Find(Id)->bCab, (std::string(Id) + " rides on her cab").c_str());
+		SIMTEST_CHECK(D.Find("engine") && !D.Find("engine")->bCab && D.Find("grille") && !D.Find("grille")->bCab, "her engine and grille stay on the chassis");
+		Teardown Tc;
+		Tc.Start(D, 0.5);
+		SIMTEST_CHECK(Tc.Reach(*D.Find("injection")) == ERefusal::BonnetShut, "cab down: her injection pump can't be got at");
+		SIMTEST_CHECK(Tc.Reach(*D.Find("doorL")) == ERefusal::None || Tc.Reach(*D.Find("doorL")) == ERefusal::InTheWay, "cab down: her door is worked as ever");
+		Tc.bCabUp = true;
+		SIMTEST_CHECK(Tc.Reach(*D.Find("injection")) == ERefusal::None, "cab tipped: her injection pump is in reach");
+		SIMTEST_CHECK(Tc.Reach(*D.Find("doorL")) == ERefusal::CabTipped, "cab tipped: her door waits till the cab is down");
+		Register Rg;
+		Rg.LoadFile("Data/Vehicles/ranger/vehicle.json");
+		SIMTEST_CHECK(!Rg.bTiltCab, "a bonneted truck has no tilt cab");
 	}
 
 	Register R;
@@ -314,7 +339,7 @@ void RegisterTests()
 		// Back on in the reverse order, bolts in.
 		size_t Back = 0;
 		for (auto It = Order.rbegin(); It != Order.rend(); ++It)
-			if (Tk.Fit(K, *It) == ERefusal::None)
+			if ((Tk.bCabUp = !Rk.Find(*It)->bCab, Tk.Fit(K, *It) == ERefusal::None))
 			{
 				++Back;
 				const Place* P = Rk.Find(*It);

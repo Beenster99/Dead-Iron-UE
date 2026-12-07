@@ -583,6 +583,20 @@
     "outline"
    ],
    "why": "Detail (the person, 2 Dec 17:49): the wheels' round tyres and lugs, lamps, seals, wipers and vent flaps change the truck's silhouette by a few cm\u00b2 at its edges; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\""
+  },
+  {
+   "part": "bonnetL",
+   "fields": [
+    "added"
+   ],
+   "why": "bonnet side panels (the person, 7 Dec: climbing on top of a big truck to reach its engine \"is a bit challenging, and daft\"): Tools/vehicles/rebuild/colossus_bonnet_sides.py moved the bonnet's two side skins (louvres, catches, foot) unchanged into new hinged parts bonnetL and bonnetR that swing up and out on their top fold, as the Ranger's do; the lid keeps its top and still lifts on its own."
+  },
+  {
+   "part": "bonnetR",
+   "fields": [
+    "added"
+   ],
+   "why": "bonnet side panels (the person, 7 Dec: climbing on top of a big truck to reach its engine \"is a bit challenging, and daft\"): Tools/vehicles/rebuild/colossus_bonnet_sides.py moved the bonnet's two side skins (louvres, catches, foot) unchanged into new hinged parts bonnetL and bonnetR that swing up and out on their top fold, as the Ranger's do; the lid keeps its top and still lifts on its own."
   }
  ],
  "addSurfaces": [

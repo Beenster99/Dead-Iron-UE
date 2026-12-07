@@ -100,7 +100,7 @@ bool UDITruckCab::Setup()
 	if (!T || !T->Sim() || T->ModelParts() == 0) return false;
 	const DeadIronSim::CabSeat* Seat = T->Seat();
 	const std::string Kind = TCHAR_TO_UTF8(*T->Kind.ToString().ToLower());
-	USceneComponent* Root = T->GetRootComponent();
+	USceneComponent* Root = T->CabFrame();   // (turns over with a tilt cab)
 	auto Make = [T, Root](UStaticMesh* M, const FVector& At, const FQuat& Q, const FVector& Scale, UMaterialInterface* Look) {
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(T);
 		C->SetStaticMesh(M);
@@ -185,7 +185,7 @@ void UDITruckCab::AddSwitch(const FString& Id, const V3& At, const V3& Eye)
 		C->SetStaticMesh(M);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);
-		C->SetupAttachment(T->GetRootComponent());
+		C->SetupAttachment(T->CabFrame());
 		C->SetRelativeLocationAndRotation(L, Q);
 		C->SetRelativeScale3D(S);
 		if (Look) C->SetMaterial(0, Look);

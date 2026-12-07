@@ -2929,7 +2929,7 @@
    "group": "part",
    "label": "Bonnet",
    "file": "parts/lid.glb",
-   "triangles": 6980,
+   "triangles": 1972,
    "pivot": [
     0,
     2.12,
@@ -2942,12 +2942,12 @@
    ],
    "bounds": {
     "min": [
-     -0.6115,
-     1.302,
+     -0.6,
+     2.07,
      1.2204
     ],
     "max": [
-     0.6115,
+     0.6,
      2.1452,
      3.7003
     ]
@@ -2997,6 +2997,158 @@
      0
     ],
     "openDeg": 63
+   }
+  },
+  {
+   "id": "bonnetL",
+   "group": "part",
+   "label": "Left bonnet side panel",
+   "file": "parts/bonnetL.glb",
+   "triangles": 2504,
+   "pivot": [
+    0.6,
+    2.104,
+    2.4615
+   ],
+   "pivotUE": [
+    246.15,
+    -60.0,
+    210.4
+   ],
+   "bounds": {
+    "min": [
+     0.57,
+     1.302,
+     1.226
+    ],
+    "max": [
+     0.6115,
+     2.104,
+     3.697
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1429,
+      0.1637,
+      0.0825
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "bonnet",
+   "mass": 14,
+   "grip": [
+    0.012,
+    -0.4,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     1.05
+    ],
+    [
+     0.0,
+     0.0,
+     -1.05
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "left",
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "openDeg": -120.0
+   }
+  },
+  {
+   "id": "bonnetR",
+   "group": "part",
+   "label": "Right bonnet side panel",
+   "file": "parts/bonnetR.glb",
+   "triangles": 2504,
+   "pivot": [
+    -0.6,
+    2.104,
+    2.4615
+   ],
+   "pivotUE": [
+    246.15,
+    60.0,
+    210.4
+   ],
+   "bounds": {
+    "min": [
+     -0.6115,
+     1.302,
+     1.226
+    ],
+    "max": [
+     -0.57,
+     2.104,
+     3.697
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1429,
+      0.1637,
+      0.0825
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "bonnet",
+   "mass": 14,
+   "grip": [
+    -0.012,
+    -0.4,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     1.05
+    ],
+    [
+     0.0,
+     0.0,
+     -1.05
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "right",
+   "hinge": {
+    "axis": [
+     0,
+     0,
+     -1
+    ],
+    "openDeg": 120.0
    }
   },
   {

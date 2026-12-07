@@ -222,7 +222,8 @@
    "on": [],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "cabFront",
@@ -335,7 +336,8 @@
    "on": [],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "cabSideL",
@@ -448,7 +450,8 @@
    "on": [],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "cabSideR",
@@ -561,7 +564,8 @@
    "on": [],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "doorL",
@@ -721,7 +725,8 @@
      0
     ],
     "openDeg": -68
-   }
+   },
+   "cab": true
   },
   {
    "id": "doorR",
@@ -881,7 +886,8 @@
      0
     ],
     "openDeg": 68
-   }
+   },
+   "cab": true
   },
   {
    "id": "engine",
@@ -2288,7 +2294,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 142348,
+   "triangles": 139128,
    "pivot": [
     0,
     0,
@@ -2335,18 +2341,6 @@
      ],
      "metallic": 1,
      "roughness": 0.4
-    },
-    {
-     "tag": "canvas",
-     "finish": "cat_fabric",
-     "paintable": false,
-     "color": [
-      0.2511,
-      0.2247,
-      0.1327
-     ],
-     "metallic": 0,
-     "roughness": 0.95
     },
     {
      "tag": "lamp_amber",
@@ -2439,7 +2433,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 23758,
+   "triangles": 2488,
    "pivot": [
     0,
     0,
@@ -2458,8 +2452,8 @@
     ],
     "max": [
      1.405,
-     2.5288,
-     3.0747
+     2.03,
+     1.755
     ]
    },
    "surfaces": [
@@ -2486,18 +2480,6 @@
      ],
      "metallic": 0,
      "roughness": 0.05
-    },
-    {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.3663,
-      0.0273,
-      0.0176
-     ],
-     "metallic": 0,
-     "roughness": 0.1
     },
     {
      "tag": "paint",
@@ -2534,90 +2516,6 @@
      ],
      "metallic": 1,
      "roughness": 0.55
-    },
-    {
-     "tag": "chrome",
-     "finish": "chrome",
-     "paintable": false,
-     "color": [
-      0.78,
-      0.78,
-      0.8
-     ],
-     "metallic": 1,
-     "roughness": 0.12
-    },
-    {
-     "tag": "bakelite",
-     "finish": "bakelite",
-     "paintable": false,
-     "color": [
-      0.012,
-      0.011,
-      0.01
-     ],
-     "metallic": 0,
-     "roughness": 0.35
-    },
-    {
-     "tag": "alu_plate",
-     "finish": "alu",
-     "paintable": false,
-     "color": [
-      0.6,
-      0.61,
-      0.62
-     ],
-     "metallic": 1,
-     "roughness": 0.45
-    },
-    {
-     "tag": "bakelite_worn",
-     "finish": "bakelite",
-     "paintable": false,
-     "color": [
-      0.045,
-      0.036,
-      0.03
-     ],
-     "metallic": 0,
-     "roughness": 0.18
-    },
-    {
-     "tag": "label_faded",
-     "finish": "label",
-     "paintable": false,
-     "color": [
-      0.66,
-      0.6,
-      0.45
-     ],
-     "metallic": 0,
-     "roughness": 0.8
-    },
-    {
-     "tag": "lamp_amber",
-     "finish": "lens_amber",
-     "paintable": false,
-     "color": [
-      0.5841,
-      0.2346,
-      0.016
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
-     "tag": "lamp_lens",
-     "finish": "lens",
-     "paintable": false,
-     "color": [
-      0.8148,
-      0.7682,
-      0.5841
-     ],
-     "metallic": 0,
-     "roughness": 0.1
     }
    ],
    "wholeBounds": {
@@ -2830,6 +2728,205 @@
     "post": 1.49,
     "note": "stowed folded forward over her bed (stow 180); rises 0.137 m per m out"
    }
+  },
+  {
+   "id": "cab",
+   "group": "fixed",
+   "label": "Cab floor, seats and dash",
+   "file": "parts/cab.glb",
+   "triangles": 24602,
+   "pivot": [
+    0.0,
+    1.52,
+    3.3
+   ],
+   "pivotUE": [
+    330.0,
+    -0.0,
+    152.0
+   ],
+   "bounds": {
+    "min": [
+     -1.19,
+     1.415,
+     1.452
+    ],
+    "max": [
+     1.19,
+     2.884,
+     3.18
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1048,
+      0.1222,
+      0.0651
+     ],
+     "metallic": 0,
+     "roughness": 0.75
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0256,
+      0.0279,
+      0.0237
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "canvas",
+     "finish": "cat_fabric",
+     "paintable": false,
+     "color": [
+      0.2511,
+      0.2247,
+      0.1327
+     ],
+     "metallic": 0,
+     "roughness": 0.95
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.0242,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.0944,
+      0.0807,
+      0.0746
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "color": [
+      0.78,
+      0.78,
+      0.8
+     ],
+     "metallic": 1,
+     "roughness": 0.12
+    },
+    {
+     "tag": "bakelite",
+     "finish": "bakelite",
+     "paintable": false,
+     "color": [
+      0.012,
+      0.011,
+      0.01
+     ],
+     "metallic": 0,
+     "roughness": 0.35
+    },
+    {
+     "tag": "alu_plate",
+     "finish": "alu",
+     "paintable": false,
+     "color": [
+      0.6,
+      0.61,
+      0.62
+     ],
+     "metallic": 1,
+     "roughness": 0.45
+    },
+    {
+     "tag": "bakelite_worn",
+     "finish": "bakelite",
+     "paintable": false,
+     "color": [
+      0.045,
+      0.036,
+      0.03
+     ],
+     "metallic": 0,
+     "roughness": 0.18
+    },
+    {
+     "tag": "label_faded",
+     "finish": "label",
+     "paintable": false,
+     "color": [
+      0.66,
+      0.6,
+      0.45
+     ],
+     "metallic": 0,
+     "roughness": 0.8
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_lens",
+     "finish": "lens",
+     "paintable": false,
+     "color": [
+      0.8148,
+      0.7682,
+      0.5841
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    }
+   ]
   },
   {
    "id": "flapL",
@@ -3730,7 +3827,8 @@
    "under": [],
    "open": false,
    "addon": false,
-   "maker": "mirrors"
+   "maker": "mirrors",
+   "cab": true
   },
   {
    "id": "mirrorR",
@@ -3839,7 +3937,8 @@
    "under": [],
    "open": false,
    "addon": false,
-   "maker": "mirrors"
+   "maker": "mirrors",
+   "cab": true
   },
   {
    "id": "radiator",
@@ -4082,7 +4181,8 @@
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "axle0",
@@ -5354,7 +5454,8 @@
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "screenL",
@@ -5423,7 +5524,8 @@
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "screenR",
@@ -5492,14 +5594,15 @@
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "cab": true
   },
   {
    "id": "shell",
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 1176,
+   "triangles": 1064,
    "pivot": [
     0,
     0,
@@ -5519,7 +5622,7 @@
     "max": [
      1.355,
      2.9861,
-     3.18
+     1.385
     ]
    },
    "surfaces": [
@@ -6723,7 +6826,8 @@
    "under": [],
    "open": false,
    "addon": false,
-   "maker": "wipers"
+   "maker": "wipers",
+   "cab": true
   },
   {
    "id": "wiperR",
@@ -6805,7 +6909,8 @@
    "under": [],
    "open": false,
    "addon": false,
-   "maker": "wipers"
+   "maker": "wipers",
+   "cab": true
   },
   {
    "id": "airFilter",
@@ -14452,7 +14557,8 @@
    "tier": 1,
    "family": "engine",
    "familyName": "Engine, fuel and electrics",
-   "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit."
+   "about": "Her exhaust run up to an outlet above her roof. Stopped or stalled in deep water, water can no longer run back up the pipe into her engine. A touch less pull from the longer pipe. Part of the wading kit.",
+   "cab": true
   },
   {
    "id": "upg_roadTyres",
@@ -17620,7 +17726,8 @@
       2.968
      ]
     }
-   ]
+   ],
+   "cab": true
   },
   {
    "id": "upg_workLamps",
@@ -18006,7 +18113,8 @@
    "family": "cab",
    "familyName": "Cab, lights and air",
    "about": "A pair of trumpets on her roof, blown by the compressor's air: twice as loud as her own horn and lower, heard by a mate out of sight. Needs the onboard compressor, and her engine running.",
-   "requires": "compressor"
+   "requires": "compressor",
+   "cab": true
   },
   {
    "id": "upg_tiltGauge",
@@ -18111,7 +18219,8 @@
      ],
      "radius": 0.021
     }
-   ]
+   ],
+   "cab": true
   },
   {
    "id": "upg_oilTempGauge",
@@ -18216,7 +18325,8 @@
      ],
      "radius": 0.021
     }
-   ]
+   ],
+   "cab": true
   },
   {
    "id": "upg_wadeGauge",
@@ -18321,7 +18431,8 @@
      ],
      "radius": 0.021
     }
-   ]
+   ],
+   "cab": true
   },
   {
    "id": "upg_heaterDemister",
@@ -18453,7 +18564,8 @@
       2.698
      ]
     }
-   ]
+   ],
+   "cab": true
   },
   {
    "id": "upg_wirelessSet",
@@ -18574,7 +18686,8 @@
    "tier": 2,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A better set with a direction-finding loop aerial on her roof. A bearing on a caller taken from her cab is about three times narrower, so two bearings pin them down."
+   "about": "A better set with a direction-finding loop aerial on her roof. A bearing on a caller taken from her cab is about three times narrower, so two bearings pin them down.",
+   "cab": true
   },
   {
    "id": "upg_lockers",
@@ -18793,7 +18906,8 @@
    "tier": 1,
    "family": "cab",
    "familyName": "Cab, lights and air",
-   "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load."
+   "about": "A rack of tube and slats on four feet across her roof. She carries two more planks and a rope up there, out of the way of her load.",
+   "cab": true
   },
   {
    "id": "upg_partsDavit",
@@ -21974,5 +22088,18 @@
  "rebuild": {
   "newMeshes": 211,
   "oldMeshes": 0
+ },
+ "tiltCab": {
+  "at": [
+   0.0,
+   1.52,
+   3.3
+  ],
+  "axis": [
+   1,
+   0,
+   0
+  ],
+  "deg": 50
  }
 }

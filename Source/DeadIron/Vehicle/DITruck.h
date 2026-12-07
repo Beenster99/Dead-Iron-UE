@@ -260,6 +260,10 @@ public:
 	UStaticMeshComponent* PartMesh(FName Id) const;
 	// Shows or hides a part (the teardown: off, it is hidden here and drawn loose elsewhere). Both sides.
 	void ShowPart(FName Id, bool bShown);
+	// What is drawn in her cab apart from her parts (the dash's dials and switches, the cab lamp: Vehicle/
+	// DITruckCab, Dash/DIDashSubsystem) hangs here, under her root: a tilt cab turns it over with the cab
+	// (Workshop/DITeardownComponent ShowHinges). Made on first asking. Both sides.
+	USceneComponent* CabFrame();
 
 	// Her wheels as drawn this frame, both sides (on a client from the host's snapshots: Slip is her
 	// spin times radius less her speed, contact a spring not at full stretch).
@@ -667,6 +671,9 @@ private:
 	// Her passengers, a slot a seat (null: free). Host-owned, replicated.
 	UPROPERTY(Replicated)
 	TArray<TObjectPtr<APawn>> Riders;
+	// (CabFrame: made on first asking.)
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> CabFrameComp;
 	UFUNCTION(Server, Reliable)
 	void ServerChangeSeat();
 	void OnChangeSeat();
