@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 505258,
+ "triangles": 513986,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -440,7 +440,7 @@
    "group": "part",
    "label": "Engine",
    "file": "parts/engine.glb",
-   "triangles": 902,
+   "triangles": 2410,
    "pivot": [
     0,
     0.8,
@@ -460,7 +460,7 @@
     "max": [
      0.1807,
      1.126,
-     1.46
+     1.4667
     ]
    },
    "surfaces": [
@@ -938,7 +938,7 @@
    "group": "part",
    "label": "Sump",
    "file": "parts/sump.glb",
-   "triangles": 90,
+   "triangles": 810,
    "pivot": [
     0.0,
     0.46,
@@ -951,12 +951,12 @@
    ],
    "bounds": {
     "min": [
-     -0.1117,
-     0.46,
+     -0.116,
+     0.4483,
      0.74
     ],
     "max": [
-     0.1117,
+     0.116,
      0.72,
      1.38
     ]
@@ -1194,7 +1194,7 @@
    "group": "part",
    "label": "Cylinder head",
    "file": "parts/cylinderHead.glb",
-   "triangles": 44,
+   "triangles": 396,
    "pivot": [
     0.0,
     0.9,
@@ -1207,12 +1207,12 @@
    ],
    "bounds": {
     "min": [
-     -0.12,
+     -0.128,
      0.9,
      0.75
     ],
     "max": [
-     0.12,
+     0.128,
      0.98,
      1.41
     ]
@@ -1311,7 +1311,7 @@
    "group": "part",
    "label": "Rocker cover",
    "file": "parts/rockerCover.glb",
-   "triangles": 204,
+   "triangles": 424,
    "pivot": [
     0.0,
     0.98,
@@ -1324,14 +1324,14 @@
    ],
    "bounds": {
     "min": [
-     -0.09,
+     -0.095,
      0.98,
-     0.77
+     0.765
     ],
     "max": [
-     0.09,
+     0.095,
      1.051,
-     1.39
+     1.395
     ]
    },
    "surfaces": [
@@ -1413,7 +1413,7 @@
    "group": "part",
    "label": "Carburettor",
    "file": "parts/carburettor.glb",
-   "triangles": 320,
+   "triangles": 3440,
    "pivot": [
     0.22,
     0.8,
@@ -1426,14 +1426,14 @@
    ],
    "bounds": {
     "min": [
-     0.1575,
-     0.7375,
+     0.1521,
+     0.7321,
      1.04
     ],
     "max": [
-     0.2825,
-     0.8625,
-     1.29
+     0.2879,
+     0.8757,
+     1.302
     ]
    },
    "surfaces": [
@@ -2814,7 +2814,7 @@
    "group": "part",
    "label": "Radiator",
    "file": "parts/radiator.glb",
-   "triangles": 200,
+   "triangles": 3008,
    "pivot": [
     0,
     1.02,
@@ -2827,14 +2827,14 @@
    ],
    "bounds": {
     "min": [
-     -0.32,
+     -0.3256,
      0.56,
      1.575
     ],
     "max": [
-     0.32,
+     0.3252,
      1.065,
-     1.675
+     1.678
     ]
    },
    "surfaces": [
