@@ -1146,8 +1146,8 @@ def carry_fixtures():
         if tag == "black_metal" and mx[0] < -1.0 and mn[1] > 1.45 and mx[1] < 1.76 and -5.0 < mn[2] and mx[2] < -1.3:
             return None
         # Chocks and guides on the deck stood 2 cm over it: down onto the deck plate.
-        if abs(mn[0]) < 1.12 and abs(mx[0]) < 1.12 and 1.355 < mn[1] < 1.40 and mx[1] < 1.5 and mn[2] > -6.0 and mx[2] < -0.32:
-            return (0.0, 1.351 - mn[1], 0.0)
+        if abs(mn[0]) < 1.12 and abs(mx[0]) < 1.12 and 1.355 < mn[1] < 1.47 and mx[1] < 1.5 and mn[2] > -6.0 and mx[2] < -0.32:
+            return (0.0, 1.351 - 1.368, 0.0)   # their feet were at 1.368; loose faces on top go with them
         # Switches and gauges stood off the dash's face: back against it.
         if -1.05 < mn[0] and mx[0] < 1.05 and 1.70 < mn[1] and mx[1] < 1.96 and 1.10 < mn[2] and mx[2] < 1.24:
             yc = (mn[1] + mx[1]) / 2
