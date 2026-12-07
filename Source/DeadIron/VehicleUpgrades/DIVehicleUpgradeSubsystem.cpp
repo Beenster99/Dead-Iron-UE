@@ -448,15 +448,15 @@ ADITruckCrane* UDIVehicleUpgradeSubsystem::CraneOn(const ADITruck* Truck) const
 {
 	if (!Truck || !GetWorld()) return nullptr;
 	// (An upgrade's first: her own crane, the Drover's, only if she has no other.)
-	ADITruckCrane* Own = nullptr;
+	ADITruckCrane* OwnCrane = nullptr;
 	const FDIUpgradeRig* OwnRig = Truck->OwnCraneRig();
 	for (TActorIterator<ADITruckCrane> It(GetWorld()); It; ++It)
 		if (It->Truck() == Truck)
 		{
-			if (OwnRig && It->Part() == OwnRig->Part) Own = *It;
+			if (OwnRig && It->Part() == OwnRig->Part) OwnCrane = *It;
 			else return *It;
 		}
-	return Own;
+	return OwnCrane;
 }
 
 void UDIVehicleUpgradeSubsystem::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out)

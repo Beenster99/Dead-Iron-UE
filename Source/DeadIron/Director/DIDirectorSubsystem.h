@@ -27,6 +27,7 @@
 #include "Director/Director.h"
 #include "Director/Sites.h"
 #include "Radio/CallIn.h"
+#include "Radio/DIRadioState.h"   // (FDIRadioCall: held by value in SavedCalls)
 #include "Chart/PaperMap.h"
 #include "Sim/Vehicle/VecMath.h"
 // (Whole: the generated code deletes GroundView, so its type must be complete here.)
