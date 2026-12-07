@@ -32,7 +32,9 @@ const std::map<std::string, std::vector<DeadIronSim::WiperDef>>& AllWipers()
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/_wipers/wipers.json"));
 		std::string Error;
 		if (!DeadIronSim::ReadWipersFile(TCHAR_TO_UTF8(*Path), W, &Error))
-			UE_LOG(LogDeadIron, Warning, TEXT("%s: %s (no wipers)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+		{
+				UE_LOG(LogDeadIron, Warning, TEXT("%s: %s (no wipers)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+		}
 	}
 	return W;
 }
@@ -47,7 +49,9 @@ void CabLights(std::map<std::string, V3>*& Today, std::map<std::string, V3>*& Re
 		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/cab_lights.json"));
 		std::string Error;
 		if (!DeadIronSim::ReadCabLightsFile(TCHAR_TO_UTF8(*Path), T, R, &Error))
-			UE_LOG(LogDeadIron, Warning, TEXT("%s: %s (no cab lights)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+		{
+				UE_LOG(LogDeadIron, Warning, TEXT("%s: %s (no cab lights)"), *Path, UTF8_TO_TCHAR(Error.c_str()));
+		}
 	}
 	Today = &T;
 	Rebuild = &R;
