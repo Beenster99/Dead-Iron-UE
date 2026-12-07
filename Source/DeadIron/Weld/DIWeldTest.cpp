@@ -306,29 +306,45 @@ bool ADIWeldTest::StickNext(FString& Why)
 	// (A hole by the door's edge can sit behind her cab's back or side from straight out: 0.11.0's plate 11. The plate goes to the
 	// nearest hole within the weld's reach of where the look meets the door, so the look may meet the door a little in from the
 	// hole, toward the door's middle, and come in slanted that way. Only looks that meet the door first are tried.)
+	// (Build 23's plate 12: no look from the spot's own way out met the door at all. So the door's own way out, from her middle
+	// to its middle, is tried too, at points round the hole within the plate's reach, and from further off; and the parts the
+	// looks met instead are counted for the failing line.)
 	const FVector Ctr = Teardown()->MeshOf(Door)->Bounds.Origin;
+	const FVector DoorOut = FVector(Ctr - Truck->GetActorLocation()).GetSafeNormal2D();
 	const double In = FMath::Max(0.0, UDIWeldSubsystem::Tune().ReachCm - 4.0);
 	int32 Tried = 0;
+	TMap<FString, int32> Met;
 	for (const TPair<FVector, FVector>& S : Spots)
 	{
 		const FVector N = S.Value;
 		const FVector U = FVector::VectorPlaneProject(Ctr - S.Key, N).GetSafeNormal();
-		for (const double Along : {0.0, 0.5, 1.0})
-			for (const double Slant : {0.0, 0.6})
-				for (const float Off : {45.f, 25.f})
+		const FVector V = FVector::CrossProduct(N, U).GetSafeNormal();
+		for (const FVector2D Across : {FVector2D(0.0, 0.0), FVector2D(0.5, 0.0), FVector2D(1.0, 0.0), FVector2D(0.5, 0.5), FVector2D(0.5, -0.5), FVector2D(0.0, 0.7), FVector2D(0.0, -0.7)})
+			for (const FVector& Way : {N, (N + U * 0.6).GetSafeNormal(), DoorOut, (DoorOut + U * 0.6).GetSafeNormal()})
+				for (const float Off : {45.f, 25.f, 90.f})
 				{
-					const FVector Aim = S.Key + U * (In * Along);
-					const FVector Out = (N + U * Slant).GetSafeNormal();
-					const FVector Eye = Aim + Out * Off;
+					if (FVector::DotProduct(Way, N) < 0.2) continue;
+					const FVector Aim = S.Key + (U * Across.X + V * Across.Y) * In;
+					const FVector Eye = Aim + Way * Off;
 					double D = 0;
-					if (Teardown()->PartAt(Eye, -Out, Off + 30.0, D) != Door) continue;
+					const FName Hit = Teardown()->PartAt(Eye, -Way, Off + 60.0, D);
+					if (Hit != Door)
+					{
+						++Met.FindOrAdd(Hit.IsNone() ? FString(TEXT("nothing")) : Hit.ToString());
+						continue;
+					}
 					++Tried;
-					StandPlayer(Aim + FVector(N.X, N.Y, 0.f).GetSafeNormal() * 110.f, float((-N).Rotation().Yaw));
-					H->ServerStick(Teardown(), Door, nullptr, Eye, -Out);
+					StandPlayer(Aim + FVector(Way.X, Way.Y, 0.f).GetSafeNormal() * 110.f, float((-Way).Rotation().Yaw));
+					H->ServerStick(Teardown(), Door, nullptr, Eye, -Way);
 					if (Teardown()->FinishOf(Door)->Plates.Num() > Before) return true;
 				}
 	}
-	Why = FString::Printf(TEXT("plate %d wouldn't stick from any of %d spots of the holes left (%d looks met the door first; the log's \"weld: stick refused\" lines say why)"), Before + 1, Spots.Num(), Tried);
+	FString Others;
+	for (const TPair<FString, int32>& M : Met) Others += FString::Printf(TEXT("%s%s %d"), Others.IsEmpty() ? TEXT("") : TEXT(", "), *M.Key, M.Value);
+	const FTransform& Xf = Teardown()->MeshOf(Door)->GetComponentTransform();
+	const FVector First = Xf.InverseTransformPosition(Spots[0].Key);
+	Why = FString::Printf(TEXT("plate %d wouldn't stick from any of %d spots of the holes left (%d looks met the door first; the others met: %s; the first spot is at %.0f, %.0f, %.0f in the door's mesh, facing %s; the log's \"weld: stick refused\" lines say why)"),
+		Before + 1, Spots.Num(), Tried, Others.IsEmpty() ? TEXT("none") : *Others, First.X, First.Y, First.Z, *Spots[0].Value.ToCompactString());
 	EmptyHands();
 	return false;
 }

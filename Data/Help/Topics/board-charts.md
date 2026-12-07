@@ -57,7 +57,7 @@ Q: Open the battery locker and put the multimeter on her terminals. What does it
 | 24 V or more (a sound truck) | Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | Under 24 V | Flat batteries, Damp starter |
 
-Q: Keep the meter on her batteries while a mate presses the starter. What do the volts do?
+Q: Keep the multimeter on her battery terminals and press the starter for a few seconds. What do the volts do?
 
 > Why we ask: A tired battery can read fine at rest and collapse the moment the starter pulls 500 amps from it. Good batteries dip a little and hold.
 
@@ -103,7 +103,7 @@ Q: Bonnet open: look at the fuel filter's glass bowl. What do you see?
 | Just clean fuel (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | A layer of water under the fuel | Water in the fuel filter |
 
-Q: Have a mate push the cab's stop knob in and out while you watch the lever on the side of the injection pump. Does it move?
+Q: Bonnet open: put your hand on the stop lever on the side of the injection pump and work it. Does it move freely?
 
 > Why we ask: The stop knob pulls a lever on the pump that shuts the fuel off. On a truck that has stood for years the lever can rust solid at stop, so no fuel is ever injected.
 
@@ -112,7 +112,7 @@ Q: Have a mate push the cab's stop knob in and out while you watch the lever on 
 | The lever follows the knob (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | The lever doesn't budge | Seized stop lever |
 
-Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?
+Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water on them?
 
 > Why we ask: After a ford, water on the starter and dynamo lets current leak away: the starter turns weakly and the batteries run down overnight.
 
@@ -121,7 +121,7 @@ Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?
 | Dry (a sound truck) | Flat batteries, Seized starter, Worn starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | Beads of water on them | Damp starter |
 
-Q: Put a bar on the crank pulley and try to turn the engine by hand. Does it go round?
+Q: Put the torque wrench on the crank pulley's nut (at the bottom of the fan belt) and try to turn the engine by hand. Does it go round?
 
 > Why we ask: This takes the starter out of it. If the engine turns by hand, the trouble is in the starter; if it won't budge, the engine itself is locked.
 
@@ -130,7 +130,7 @@ Q: Put a bar on the crank pulley and try to turn the engine by hand. Does it go 
 | It turns, stiffly but steadily (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | It won't budge | Seized engine, Drowned engine |
 
-Q: Open her cylinders (crack the injector pipe nuts, or on a petrol engine take the plugs out) and turn her over. Does anything spurt out?
+Q: Take one spark plug or injector out with the torque wrench, then press the starter for a few seconds and watch the hole. Does anything spurt out?
 
 > Why we ask: Water can't be squashed. Drawn in through the air intake in deep water, it fills the cylinders and locks the engine. Opened up, the water has somewhere to go.
 
@@ -148,7 +148,7 @@ Q: Screw a spark plug out with the torque wrench and look at its tip. What is it
 | Tan and dry (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | Black, wet and oily | Fouled spark plugs |
 
-Q: Put the multimeter across each glow plug in turn. Do they all show a reading?
+Q: Bonnet open: put the multimeter on each glow plug in turn. Do they all show a reading?
 
 > Why we ask: A glow plug is a little heater in each cylinder for cold starts. A burnt-out one is an open circuit: the meter reads nothing across it.
 
@@ -157,7 +157,7 @@ Q: Put the multimeter across each glow plug in turn. Do they all show a reading?
 | Every one reads (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | Some or all read nothing | Burnt-out glow plugs |
 
-Q: Screw the compression tester into a cylinder in place of its plug or injector and turn her over. Do the same for each. What does the worst one read?
+Q: Screw the compression tester into a cylinder in place of its plug or injector and press the starter. Do the same for each. What does the worst one read?
 
 > Why we ask: A diesel fires on the heat of squeezed air alone. Worn rings or valves let the squeeze leak away, so she spins freely and won't fire cold, and burns oil when she runs.
 
@@ -166,7 +166,7 @@ Q: Screw the compression tester into a cylinder in place of its plug or injector
 | All about the same, near full (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat, perishedFuelLine |
 | Well down on one or all | Worn engine |
 
-Q: Start her, handbrake off, put her in first and let the clutch out gently. What happens?
+Q: Start her, handbrake off, put her in first and drive off gently. What happens?
 
 > Why we ask: This tests everything from the clutch to the wheels at once: whether drive gets through, and whether something is holding her back.
 
@@ -177,7 +177,7 @@ Q: Start her, handbrake off, put her in first and let the clutch out gently. Wha
 | She moves, but drags and labours | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs |
 | She stalls | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs |
 
-Q: Look under her after she has stood, and again after a run. What is dripping?
+Q: Shine the torch on her sump, gearbox and axles, after she has stood and again after a run. What is dripping?
 
 > Why we ask: Oil is dark and slippery; coolant is thin and watery. Where it drips from, and what it is, points to the part leaking.
 
@@ -188,7 +188,7 @@ Q: Look under her after she has stood, and again after a run. What is dripping?
 | Water or coolant | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs |
 | Both | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs |
 
-Q: Clip the spark tester on the coil's own (king) lead, batteries good, and have a mate crank her once she's hot. What spark does it show?
+Q: Bonnet open, batteries good and her engine hot: put the spark tester on the coil's own (king) lead. What spark does it show?
 
 > Why we ask: The coil turns 12 volts into the thousands that jump a plug's gap. A fat blue crack means the coil, points and condenser are working; a thin yellow thread or nothing points at them.
 
@@ -246,7 +246,7 @@ Q: Take the carburettor's top off and look at the float, the main jet and the bo
 | The main jet blocked | none of these |
 | The float stuck down, the bowl brimming | stuckFloat |
 
-Q: With fuel in her tank, crack the fuel pipe's nut at the filter (a petrol engine: at the carburettor) and have a mate crank her. How does the fuel come?
+Q: With fuel in her tank, put the torque wrench on the fuel pipe's nut at the filter (a petrol engine: at the carburettor) to crack it. How does the fuel come?
 
 > Why we ask: The lift pump draws fuel from the tank through the gauze and the line. A strong flow means all of that is good; a dribble or froth points along it.
 
@@ -344,7 +344,7 @@ Q: Screw a spark plug out with the torque wrench and look at its tip. What is it
 | Tan and dry (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
 | Black, wet and oily | Fouled spark plugs |
 
-Q: Screw the compression tester into a cylinder in place of its plug or injector and turn her over. Do the same for each. What does the worst one read?
+Q: Screw the compression tester into a cylinder in place of its plug or injector and press the starter. Do the same for each. What does the worst one read?
 
 > Why we ask: A diesel fires on the heat of squeezed air alone. Worn rings or valves let the squeeze leak away, so she spins freely and won't fire cold, and burns oil when she runs.
 
@@ -353,7 +353,7 @@ Q: Screw the compression tester into a cylinder in place of its plug or injector
 | All about the same, near full (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, stickingValve |
 | Well down on one or all | Worn engine, burntValve, blownHeadGasket |
 
-Q: Start her, handbrake off, put her in first and let the clutch out gently. What happens?
+Q: Start her, handbrake off, put her in first and drive off gently. What happens?
 
 > Why we ask: This tests everything from the clutch to the wheels at once: whether drive gets through, and whether something is holding her back.
 
@@ -364,7 +364,7 @@ Q: Start her, handbrake off, put her in first and let the clutch out gently. Wha
 | She moves, but drags and labours | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 | She stalls | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 
-Q: Look under her after she has stood, and again after a run. What is dripping?
+Q: Shine the torch on her sump, gearbox and axles, after she has stood and again after a run. What is dripping?
 
 > Why we ask: Oil is dark and slippery; coolant is thin and watery. Where it drips from, and what it is, points to the part leaking.
 
@@ -375,7 +375,7 @@ Q: Look under her after she has stood, and again after a run. What is dripping?
 | Water or coolant | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 | Both | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 
-Q: Clip the spark tester on the coil's own (king) lead, batteries good, and have a mate crank her once she's hot. What spark does it show?
+Q: Bonnet open, batteries good and her engine hot: put the spark tester on the coil's own (king) lead. What spark does it show?
 
 > Why we ask: The coil turns 12 volts into the thousands that jump a plug's gap. A fat blue crack means the coil, points and condenser are working; a thin yellow thread or nothing points at them.
 
@@ -460,7 +460,7 @@ Q: With her running, listen along the hose from the air filter to her engine, an
 | Sound, no hiss (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
 | A split, hissing air in | splitIntakeHose |
 
-Q: With fuel in her tank, crack the fuel pipe's nut at the filter (a petrol engine: at the carburettor) and have a mate crank her. How does the fuel come?
+Q: With fuel in her tank, put the torque wrench on the fuel pipe's nut at the filter (a petrol engine: at the carburettor) to crack it. How does the fuel come?
 
 > Why we ask: The lift pump draws fuel from the tank through the gauze and the line. A strong flow means all of that is good; a dribble or froth points along it.
 
@@ -543,7 +543,7 @@ Q: Get in, master switch on, and press the starter. What does she do?
 | She fires, then dies or runs rough and stops | blownHeadGasket |
 | She starts and keeps running (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
 
-Q: Screw the compression tester into a cylinder in place of its plug or injector and turn her over. Do the same for each. What does the worst one read?
+Q: Screw the compression tester into a cylinder in place of its plug or injector and press the starter. Do the same for each. What does the worst one read?
 
 > Why we ask: A diesel fires on the heat of squeezed air alone. Worn rings or valves let the squeeze leak away, so she spins freely and won't fire cold, and burns oil when she runs.
 
@@ -552,7 +552,7 @@ Q: Screw the compression tester into a cylinder in place of its plug or injector
 | All about the same, near full (a sound truck) | Leaking radiator, timingOut, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
 | Well down on one or all | blownHeadGasket |
 
-Q: Look under her after she has stood, and again after a run. What is dripping?
+Q: Shine the torch on her sump, gearbox and axles, after she has stood and again after a run. What is dripping?
 
 > Why we ask: Oil is dark and slippery; coolant is thin and watery. Where it drips from, and what it is, points to the part leaking.
 
@@ -610,7 +610,7 @@ Q: Press the fan belt midway between its pulleys. How far does it give?
 | An inch and a half or more | slackFanBelt |
 | There's no belt: it's snapped | snappedFanBelt |
 
-Q: Once she's been hot, look and feel along her radiator hoses. What do you find?
+Q: Once she's been hot, look along her radiator hoses. What do you find?
 
 > Why we ask: The hoses carry her water between the engine and the radiator under pressure. Perished rubber weeps once she's hot.
 
@@ -619,7 +619,7 @@ Q: Once she's been hot, look and feel along her radiator hoses. What do you find
 | Dry and firm (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt |
 | One wet, soft and cracked | perishedHose |
 
-Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
+Q: Start her and put the multimeter on her battery terminals while she runs.
 
 > Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
 
@@ -642,7 +642,7 @@ The engine runs but she won't move, or drags and labours.
 | Missing tyre | A wheel is a steel rim with a tyre on it. Without the tyre she runs on the bare rim. | [[diagnose-running-gear]] |
 | Broken wheel | The steel rim holds the tyre's bead and its air. Cracked and buckled, it can't hold air at all. | [[diagnose-running-gear]] |
 
-Q: Start her, handbrake off, put her in first and let the clutch out gently. What happens?
+Q: Start her, handbrake off, put her in first and drive off gently. What happens?
 
 > Why we ask: This tests everything from the clutch to the wheels at once: whether drive gets through, and whether something is holding her back.
 
@@ -653,7 +653,7 @@ Q: Start her, handbrake off, put her in first and let the clutch out gently. Wha
 | She moves, but drags and labours | Brakes rusted on, Flat tyre, Missing tyre, Broken wheel |
 | She stalls | Brakes rusted on |
 
-Q: Jack up each wheel in turn, handbrake off and out of gear, and spin it by hand. Do they all turn?
+Q: Jack up a wheel, handbrake off and out of gear, and put your empty hand on it to spin it. Do they all turn?
 
 > Why we ask: Brake shoes that have stood wet for years rust to their drums. A wheel that won't turn by hand is held by its brake.
 
@@ -683,7 +683,7 @@ Q: Walk round her and look at every tyre and wheel. What is the worst you see?
 | A wheel with no tyre, on the bare rim | Missing tyre |
 | A cracked, buckled rim | Broken wheel |
 
-Q: Put the foot pump on the worst tyre, pump it up and give it a couple of minutes. Does it hold?
+Q: Pump the worst tyre up with the foot pump, wait a couple of minutes, then put the pump's gauge on it again. Does it hold?
 
 > Why we ask: A tyre that was just let down holds once pumped. A perished one leaks out through its cracks; a broken rim or a missing tyre won't take air at all.
 
@@ -733,7 +733,7 @@ Q: Walk round her and look at every tyre and wheel. What is the worst you see?
 | A wheel with no tyre, on the bare rim | Missing tyre |
 | A cracked, buckled rim | Broken wheel |
 
-Q: Put the foot pump on the worst tyre, pump it up and give it a couple of minutes. Does it hold?
+Q: Pump the worst tyre up with the foot pump, wait a couple of minutes, then put the pump's gauge on it again. Does it hold?
 
 > Why we ask: A tyre that was just let down holds once pumped. A perished one leaks out through its cracks; a broken rim or a missing tyre won't take air at all.
 
@@ -759,7 +759,7 @@ Drips or a puddle under her, or a level that keeps falling.
 | Rear crankshaft seal | The rear crankshaft seal keeps her oil in where the crankshaft comes out of the back of the engine to the flywheel and clutch. Oil past it soaks the clutch. | [[diagnose-oil-leaks]] |
 | Head gasket (oil side) | The head gasket seals the head to the block: her fire, her water and her oil each in their own passages. Gone on its oil side, oil gets out at the joint and into her water. | [[diagnose-oil-leaks]] |
 
-Q: Look under her after she has stood, and again after a run. What is dripping?
+Q: Shine the torch on her sump, gearbox and axles, after she has stood and again after a run. What is dripping?
 
 > Why we ask: Oil is dark and slippery; coolant is thin and watery. Where it drips from, and what it is, points to the part leaking.
 
@@ -770,7 +770,7 @@ Q: Look under her after she has stood, and again after a run. What is dripping?
 | Water or coolant | Leaking radiator |
 | Both | Leaking radiator, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
 
-Q: Once she's been hot, look and feel along her radiator hoses. What do you find?
+Q: Once she's been hot, look along her radiator hoses. What do you find?
 
 > Why we ask: The hoses carry her water between the engine and the radiator under pressure. Perished rubber weeps once she's hot.
 
@@ -779,7 +779,7 @@ Q: Once she's been hot, look and feel along her radiator hoses. What do you find
 | Dry and firm (a sound truck) | Leaking radiator, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
 | One wet, soft and cracked | perishedHose |
 
-Q: Look under her where the oil drops fall, standing and then with her running. Where do they come from?
+Q: Shine the torch on her sump, gearbox and axles, standing and then with her running. Where do the drops come from?
 
 > Why we ask: Oil runs down and drops off the lowest point it reaches. Straight under the sump plug, off the engine and sump's edges, or from the bellhousing behind the engine each point to different leaks.
 
@@ -790,7 +790,7 @@ Q: Look under her where the oil drops fall, standing and then with her running. 
 | Off the engine or the sump's edges | Oil leak, Oil filter weeping, Rocker cover gasket, Sump gasket, Head gasket (oil side) |
 | From the bellhousing, behind the engine | Rear crankshaft seal |
 
-Q: Clean her engine with the degreaser (or wipe the wet parts with a rag), run her a minute or two, then look. What is the highest part that is wet with fresh, shiny oil?
+Q: Run her a minute or two, then wipe her engine with a rag. What is the highest part that is wet with fresh, shiny oil?
 
 > Why we ask: Oil only runs down, so the top of the fresh oil is where it comes out. Cleaning first takes away the old grime and runs from before, so only the leak's own oil shows.
 
@@ -844,7 +844,7 @@ Q: Open the battery locker and put the multimeter on her terminals. What does it
 | 24 V or more (a sound truck) | Damp starter, slackFanBelt, snappedFanBelt |
 | Under 24 V | Flat batteries, Damp starter |
 
-Q: Keep the meter on her batteries while a mate presses the starter. What do the volts do?
+Q: Keep the multimeter on her battery terminals and press the starter for a few seconds. What do the volts do?
 
 > Why we ask: A tired battery can read fine at rest and collapse the moment the starter pulls 500 amps from it. Good batteries dip a little and hold.
 
@@ -862,7 +862,7 @@ Q: Watch her exhaust stack while she turns over. Any smoke?
 | Puffs of white or grey smoke (a sound truck) | Flat batteries, Damp starter, slackFanBelt, snappedFanBelt |
 | No smoke at all | Flat batteries, Damp starter |
 
-Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?
+Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water on them?
 
 > Why we ask: After a ford, water on the starter and dynamo lets current leak away: the starter turns weakly and the batteries run down overnight.
 
@@ -871,7 +871,7 @@ Q: Bonnet open: look at her starter motor and dynamo. Dry, or beads of water?
 | Dry (a sound truck) | Flat batteries, slackFanBelt, snappedFanBelt |
 | Beads of water on them | Damp starter |
 
-Q: Start her, handbrake off, put her in first and let the clutch out gently. What happens?
+Q: Start her, handbrake off, put her in first and drive off gently. What happens?
 
 > Why we ask: This tests everything from the clutch to the wheels at once: whether drive gets through, and whether something is holding her back.
 
@@ -882,7 +882,7 @@ Q: Start her, handbrake off, put her in first and let the clutch out gently. Wha
 | She moves, but drags and labours | Flat batteries, Damp starter |
 | She stalls | Flat batteries, Damp starter |
 
-Q: Look under her after she has stood, and again after a run. What is dripping?
+Q: Shine the torch on her sump, gearbox and axles, after she has stood and again after a run. What is dripping?
 
 > Why we ask: Oil is dark and slippery; coolant is thin and watery. Where it drips from, and what it is, points to the part leaking.
 
@@ -903,7 +903,7 @@ Q: Press the fan belt midway between its pulleys. How far does it give?
 | An inch and a half or more | slackFanBelt |
 | There's no belt: it's snapped | snappedFanBelt |
 
-Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
+Q: Start her and put the multimeter on her battery terminals while she runs.
 
 > Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
 
@@ -927,7 +927,7 @@ A knock, whine, squeal or rumble she didn't make before.
 | failedWaterPump | The water pump pushes her water round the engine and radiator. Failed, it whines and she runs hot. |  |
 | slackFanBelt | The fan belt drives her fan, water pump and dynamo. Slack, it slips and squeals: poor charge, hot under load. |  |
 
-Q: Screw the compression tester into a cylinder in place of its plug or injector and turn her over. Do the same for each. What does the worst one read?
+Q: Screw the compression tester into a cylinder in place of its plug or injector and press the starter. Do the same for each. What does the worst one read?
 
 > Why we ask: A diesel fires on the heat of squeezed air alone. Worn rings or valves let the squeeze leak away, so she spins freely and won't fire cold, and burns oil when she runs.
 
@@ -956,7 +956,7 @@ Q: Screw the test oil gauge into the gallery port and run her till she's hot. Wh
 | Fine at tick-over, never rising with revs | none of these |
 | Nothing | none of these |
 
-Q: Put the listening rod low on her block while a mate blips the throttle. What do you hear?
+Q: Start her, then put the listening rod low on her block. What do you hear?
 
 > Why we ask: The crank turns in big-end bearings on a film of oil. Worn, they knock with every turn, deep down and worse under load.
 
@@ -1051,7 +1051,7 @@ Q: Drain her oil, drop the sump and look at the oil pump's gears. What are they 
 | Tight in their housing (a sound truck) | wornBearings, stuckReliefValve, blockedOilFilter |
 | Scored, with daylight round them | wornOilPump |
 
-Q: Put the listening rod low on her block while a mate blips the throttle. What do you hear?
+Q: Start her, then put the listening rod low on her block. What do you hear?
 
 > Why we ask: The crank turns in big-end bearings on a film of oil. Worn, they knock with every turn, deep down and worse under load.
 
@@ -1088,7 +1088,7 @@ A headlamp is dark, both are, or they are dim and yellow.
 | deadBulb | Each headlamp's bulb sits in the lamp, its filament lit by her volts. |  |
 | badEarth | The earth strap is the way home for every current to her batteries. |  |
 
-Q: Switch her master and her lamps on, engine off, and look at the headlamps.
+Q: Master switch and lamps on, engine off: look at the headlamps. How bright are they?
 
 > Why we ask: A lamp needs its fuse, its bulb and a good earth: which lamps are out, and how bright the rest are, says which.
 
@@ -1099,7 +1099,7 @@ Q: Switch her master and her lamps on, engine off, and look at the headlamps.
 | One lit, one dark | deadBulb |
 | Both dark | blownFuse |
 
-Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
+Q: Start her and put the multimeter on her battery terminals while she runs.
 
 > Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
 
@@ -1110,7 +1110,7 @@ Q: Start her, pull the hand throttle out a little, and put the multimeter on her
 | No higher than at rest | none of these |
 | Well over her charging volts | none of these |
 
-Q: Look at the earth strap from the back of her engine to her frame.
+Q: Shine the torch on the earth strap from the back of her engine to her frame.
 
 > Why we ask: Every current goes home through her frame; the engine's way there is one braided strap, and a corroded one starves everything.
 
@@ -1130,7 +1130,7 @@ Running, the meter shows no charge, or too much and the batteries boil.
 | deadRegulator | The control box (regulator) passes the dynamo's charge to the batteries and holds the volts steady. |  |
 | overcharging | The control box's points cut the charge back once the batteries are full; stuck shut, they never do. |  |
 
-Q: Switch her master and her lamps on, engine off, and look at the headlamps.
+Q: Master switch and lamps on, engine off: look at the headlamps. How bright are they?
 
 > Why we ask: A lamp needs its fuse, its bulb and a good earth: which lamps are out, and how bright the rest are, says which.
 
@@ -1141,7 +1141,7 @@ Q: Switch her master and her lamps on, engine off, and look at the headlamps.
 | One lit, one dark | none of these |
 | Both dark | none of these |
 
-Q: Start her, pull the hand throttle out a little, and put the multimeter on her battery terminals.
+Q: Start her and put the multimeter on her battery terminals while she runs.
 
 > Why we ask: Running, the dynamo should lift her volts to its charging volts; at rest the meter only shows what the batteries hold.
 
@@ -1152,7 +1152,7 @@ Q: Start her, pull the hand throttle out a little, and put the multimeter on her
 | No higher than at rest | wornDynamo, deadRegulator |
 | Well over her charging volts | overcharging |
 
-Q: Running, put the multimeter on the dynamo's own output terminal and her frame.
+Q: Running: put the multimeter on the dynamo.
 
 > Why we ask: If the dynamo makes its volts there, the dynamo is good and the fault is between it and the batteries: the control box.
 
@@ -1161,7 +1161,7 @@ Q: Running, put the multimeter on the dynamo's own output terminal and her frame
 | It makes its volts (a sound truck) | badEarth, deadRegulator, overcharging |
 | Nothing | wornDynamo |
 
-Q: Look at the earth strap from the back of her engine to her frame.
+Q: Shine the torch on the earth strap from the back of her engine to her frame.
 
 > Why we ask: Every current goes home through her frame; the engine's way there is one braided strap, and a corroded one starves everything.
 
@@ -1181,7 +1181,7 @@ She slips, lurches off and stalls, jumps out of gear, or the engine pulls and th
 | wornSynchro | The gearbox's synchromesh matches speeds as a gear goes in and helps hold it there. |  |
 | brokenHalfShaft | A half shaft takes the drive from the differential out to each rear wheel. |  |
 
-Q: Running, handbrake on and your foot on the brake, put her in first with the clutch down. Does she stay running?
+Q: Running, handbrake on and your foot hard on the brake: put her in first. Does she stay running?
 
 > Why we ask: With the pedal down the clutch should part the engine from the gearbox; a plate rusted to the flywheel can't let go.
 
@@ -1190,7 +1190,7 @@ Q: Running, handbrake on and your foot on the brake, put her in first with the c
 | She idles on (a sound truck) | slippingClutch, wornSynchro, brokenHalfShaft |
 | She lurches and stalls | stuckClutch |
 
-Q: The stall test: running, both brakes hard on, top gear, clutch up and the throttle down for a few seconds.
+Q: The stall test: running, handbrake on and the brake hard down, top gear, then the throttle right down for a few seconds.
 
 > Why we ask: A sound clutch can't slip against the brakes, so it pulls the revs right down or stalls her; a worn one lets the engine race.
 
@@ -1199,7 +1199,7 @@ Q: The stall test: running, both brakes hard on, top gear, clutch up and the thr
 | The revs are pulled down (a sound truck) | stuckClutch, wornSynchro, brokenHalfShaft |
 | The revs rise and she doesn't stall | slippingClutch, brokenHalfShaft |
 
-Q: Drive her up through second into third, then lift right off the throttle. Does she stay in gear?
+Q: Drive her up into third, then lift right off the throttle. Does she stay in gear?
 
 > Why we ask: The synchromesh cones and the gears' dogs hold her in gear on the overrun; worn, they push the gear back out.
 
@@ -1230,7 +1230,7 @@ A squeal, whine, rumble or clunk from under her as she runs or drives.
 | rumblingBearing | Each wheel turns on its hub's bearings. |  |
 | wornShackle | A shackle hangs each spring's back eye from her frame and lets the spring flex. |  |
 
-Q: Running at a standstill, listen at the bellhousing with the clutch in and out.
+Q: Running at a standstill: put the listening rod on the clutch housing. What do you hear?
 
 > Why we ask: The release bearing turns against the clutch's springs; worn, it squeals or rumbles while it presses.
 
@@ -1239,7 +1239,7 @@ Q: Running at a standstill, listen at the bellhousing with the clutch in and out
 | Quiet (a sound truck) | lowGearboxOil, lowAxleOil, wornJoint, rumblingBearing, wornShackle |
 | A squeal or rumble | wornReleaseBearing |
 
-Q: Take out the gearbox's level plug with a spanner. Does oil come to the hole?
+Q: Put the torque wrench on the gearbox's level plug and take it out. Does oil come to the hole?
 
 > Why we ask: A gearbox full to its level plug runs quiet; low, its gears and bearings whine and wear.
 
@@ -1248,7 +1248,7 @@ Q: Take out the gearbox's level plug with a spanner. Does oil come to the hole?
 | Up to the plug (a sound truck) | wornReleaseBearing, lowAxleOil, wornJoint, rumblingBearing, wornShackle |
 | Low: nothing at the hole | lowGearboxOil |
 
-Q: Take out each rear axle's filler plug. Does oil come to the hole?
+Q: Put the torque wrench on each rear axle's filler plug and take it out. Does oil come to the hole?
 
 > Why we ask: The axle's crown wheel and pinion run in gear oil; low, they whine, worst off the throttle.
 
@@ -1257,7 +1257,7 @@ Q: Take out each rear axle's filler plug. Does oil come to the hole?
 | Up to the plug (a sound truck) | wornReleaseBearing, lowGearboxOil, wornJoint, rumblingBearing, wornShackle |
 | Low | lowAxleOil |
 
-Q: Under her, twist each propeller shaft by hand against its axle.
+Q: Under her: put your empty hand on each propeller shaft and twist it against its axle.
 
 > Why we ask: A universal joint lets the shaft bend as her axle moves; worn, it has slack that clunks as the drive takes up.
 
@@ -1266,7 +1266,7 @@ Q: Under her, twist each propeller shaft by hand against its axle.
 | No slack (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, rumblingBearing, wornShackle |
 | Slack that clunks | wornJoint |
 
-Q: Jack each wheel clear and rock it top and bottom.
+Q: Jack a wheel clear and put your empty hand on it to rock it top and bottom.
 
 > Why we ask: Her wheel turns on bearings in its hub; worn, they rumble with road speed, run hot and let the wheel rock.
 
@@ -1275,7 +1275,7 @@ Q: Jack each wheel clear and rock it top and bottom.
 | No movement (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, wornShackle |
 | One rocks on its hub | rumblingBearing |
 
-Q: Jack her frame and watch each spring's back eye and its shackle.
+Q: Jack her frame, then put your empty hand on each spring's shackle and watch the back eye.
 
 > Why we ask: The shackle lets the spring grow longer as it flattens; worn pins clunk over every bump.
 
@@ -1297,7 +1297,7 @@ Weak, spongy or sinking brakes, one that drags or pulls, or oil inside a wheel.
 | airInBrakes | The master cylinder pushes fluid down the pipes to each brake; fluid doesn't squash, air does. |  |
 | leakingAxleSeal | An oil seal at the end of each half shaft keeps the axle's oil in. |  |
 
-Q: Look at the brake fluid in the master cylinder's see-through reservoir.
+Q: Put your empty hand on the master cylinder and look at the brake fluid in its see-through reservoir.
 
 > Why we ask: The brakes are pushed by fluid; the reservoir drops only when it leaks out somewhere.
 
@@ -1306,7 +1306,7 @@ Q: Look at the brake fluid in the master cylinder's see-through reservoir.
 | Up to the line (a sound truck) | wornShoes, seizedShoe, oilyShoes, airInBrakes, leakingAxleSeal |
 | Below it | brakeFluidLeak |
 
-Q: Sitting in the cab, push the brake pedal hard.
+Q: Sitting in the cab and stood still, push the brake pedal right down.
 
 > Why we ask: Fluid doesn't squash, so the pedal should stop firm; air squashes and makes it spongy, and with too little fluid it goes towards the floor.
 
@@ -1316,7 +1316,7 @@ Q: Sitting in the cab, push the brake pedal hard.
 | Spongy | airInBrakes |
 | It sinks towards the floor | none of these |
 
-Q: Take a wheel and its brake drum off at each corner and look at the shoes.
+Q: Take a wheel and its brake drum off, then put your empty hand on the brake shoes to look at them.
 
 > Why we ask: The shoes' linings rub on the drum to stop her; worn thin they grind and barely bite, and oil on them makes them slide.
 
@@ -1326,7 +1326,7 @@ Q: Take a wheel and its brake drum off at each corner and look at the shoes.
 | Worn to the rivets | wornShoes |
 | Soaked in oil | oilyShoes, leakingAxleSeal |
 
-Q: Jack each wheel clear, out of gear and the handbrake off, and turn it by hand.
+Q: Jack a wheel clear, out of gear and the handbrake off, and put your empty hand on it to turn it.
 
 > Why we ask: A brake should let go when the pedal does; a shoe seized on its pivot drags all the time, heats its drum and pulls her to that side.
 
@@ -1335,7 +1335,7 @@ Q: Jack each wheel clear, out of gear and the handbrake off, and turn it by hand
 | They all turn freely (a sound truck) | wornShoes, oilyShoes, brakeFluidLeak, airInBrakes, leakingAxleSeal |
 | One drags | seizedShoe |
 
-Q: Shine a torch on the inside of each rear wheel, at the brake's backplate.
+Q: Shine the torch on the inside of each rear wheel, at the brake's backplate.
 
 > Why we ask: The half shaft's oil seal keeps the axle's oil in; past it, gear oil runs down the backplate, drips, and in time soaks that wheel's brake.
 
@@ -1356,7 +1356,7 @@ Play in the steering wheel, she wanders or knocks, a corner sits low, or she bou
 | brokenLeaf | Each leaf spring is a stack of steel leaves that carries her corner. |  |
 | leakingDamper | A telescopic damper at each wheel stops the spring bouncing. |  |
 
-Q: Jack her frame and watch each spring's back eye and its shackle.
+Q: Jack her frame, then put your empty hand on each spring's shackle and watch the back eye.
 
 > Why we ask: The shackle lets the spring grow longer as it flattens; worn pins clunk over every bump.
 
@@ -1365,7 +1365,7 @@ Q: Jack her frame and watch each spring's back eye and its shackle.
 | Tight (a sound truck) | wornTrackRodEnd, wornSteeringBox, brokenLeaf, leakingDamper |
 | A shackle moves on its pins | wornShackle |
 
-Q: Her wheels on the ground, rock the steering wheel to and fro. How far before the road wheels move?
+Q: Her wheels on the ground and stood still, rock the steering wheel to and fro a couple of times. How far before the road wheels move?
 
 > Why we ask: The steering wheel turns the box, the box the drop arm, the drag link and track rod the wheels; every worn joint adds slack.
 
@@ -1374,7 +1374,7 @@ Q: Her wheels on the ground, rock the steering wheel to and fro. How far before 
 | They move almost at once (a sound truck) | wornShackle, brokenLeaf, leakingDamper |
 | A lot of slack first | wornTrackRodEnd, wornSteeringBox |
 
-Q: Get a mate to rock the steering wheel while you watch the track rod ends.
+Q: Put your empty hand on each track rod end and push it to and fro.
 
 > Why we ask: Each track rod end is a ball joint; worn, the rod moves before the wheel does, and it knocks.
 
@@ -1383,7 +1383,7 @@ Q: Get a mate to rock the steering wheel while you watch the track rod ends.
 | They move together (a sound truck) | wornShackle, wornSteeringBox, brokenLeaf, leakingDamper |
 | One knocks and moves first | wornTrackRodEnd |
 
-Q: Get a mate to rock the steering wheel while you watch the steering box's drop arm.
+Q: Put your empty hand on the steering box's drop arm and push it to and fro.
 
 > Why we ask: If the drop arm lags the steering wheel, the slack is inside the box.
 
@@ -1392,7 +1392,7 @@ Q: Get a mate to rock the steering wheel while you watch the steering box's drop
 | It follows at once (a sound truck) | wornShackle, wornTrackRodEnd, brokenLeaf, leakingDamper |
 | It lags | wornSteeringBox |
 
-Q: On the flat, measure from the ground to each wheel arch with a tape.
+Q: Parked on the flat, put your empty hand on each road spring and look: does one corner sit low?
 
 > Why we ask: Her springs hold each corner up the same; a broken leaf lets its corner sit low.
 
@@ -1401,7 +1401,7 @@ Q: On the flat, measure from the ground to each wheel arch with a tape.
 | All the same (a sound truck) | wornShackle, wornTrackRodEnd, wornSteeringBox, leakingDamper |
 | One corner low | brokenLeaf |
 
-Q: Push each corner down hard and let go.
+Q: Put your empty hand on each damper: you lean on that corner and let go.
 
 > Why we ask: A damper stops the spring bouncing on; leaked out, the corner bounces two or three times.
 
@@ -1431,7 +1431,7 @@ Q: Walk round to the track that came off. Where is it?
 | Off the sprocket, in one piece | thrownTrack |
 | Lying off her, parted at a link | brokenTrack |
 
-Q: Lay a straight edge along the guard and look at the track's top run midway between the wheels. How much does it sag?
+Q: Look at the track's top run midway between the wheels. How much does it sag?
 
 > Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
 
@@ -1441,7 +1441,7 @@ Q: Lay a straight edge along the guard and look at the track's top run midway be
 | A hand's breadth or more | slackTrack |
 | Nothing to measure: it's off | thrownTrack, brokenTrack |
 
-Q: Take the torque wrench to that track's tensioner and take it up. Does it hold?
+Q: Put the torque wrench on that track's tensioner and take it up. Does it hold?
 
 > Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
 
@@ -1469,7 +1469,7 @@ A loud clack or a slapping from a track as she pulls.
 | slackTrack | The tensioner is a grease ram on the idler's arm that keeps the track tight. |  |
 | wornSprocket | The drive sprocket's teeth pull the track round by its links. |  |
 
-Q: Lay a straight edge along the guard and look at the track's top run midway between the wheels. How much does it sag?
+Q: Look at the track's top run midway between the wheels. How much does it sag?
 
 > Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
 
@@ -1479,7 +1479,7 @@ Q: Lay a straight edge along the guard and look at the track's top run midway be
 | A hand's breadth or more | slackTrack |
 | Nothing to measure: it's off | none of these |
 
-Q: Take the torque wrench to that track's tensioner and take it up. Does it hold?
+Q: Put the torque wrench on that track's tensioner and take it up. Does it hold?
 
 > Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
 
@@ -1518,7 +1518,7 @@ Q: Walk round to the track that came off. Where is it?
 | Off the sprocket, in one piece | thrownTrack |
 | Lying off her, parted at a link | brokenTrack |
 
-Q: Lay a straight edge along the guard and look at the track's top run midway between the wheels. How much does it sag?
+Q: Look at the track's top run midway between the wheels. How much does it sag?
 
 > Why we ask: A track is held tight by the tensioner on the idler's arm. Slack, it slaps, and on a hard turn it rides off the sprocket.
 
@@ -1528,7 +1528,7 @@ Q: Lay a straight edge along the guard and look at the track's top run midway be
 | A hand's breadth or more | none of these |
 | Nothing to measure: it's off | thrownTrack, brokenTrack |
 
-Q: Take the torque wrench to that track's tensioner and take it up. Does it hold?
+Q: Put the torque wrench on that track's tensioner and take it up. Does it hold?
 
 > Why we ask: The tensioner is a grease ram that pushes the idler out. If its seal leaks, the grease weeps out and the idler creeps back however often it's taken up.
 
@@ -1538,7 +1538,7 @@ Q: Take the torque wrench to that track's tensioner and take it up. Does it hold
 | Grease weeps out round the ram; it won't hold | none of these |
 | Can't: the track's off | thrownTrack, brokenTrack |
 
-Q: Drive her a short way, then feel the road wheels' hubs on each side.
+Q: Drive her a short way, then put your hand to the road wheels' hubs on each side.
 
 > Why we ask: A road wheel whose bearing has seized doesn't turn: the track is dragged over it, which pulls her that way and heats the hub.
 
@@ -1632,7 +1632,7 @@ Q: Hang a load on the hook, stop, and watch the hook for a minute.
 | It holds still (a sound truck) | wornCranePump, stuckLegValve |
 | It creeps down | leakingCraneRam |
 
-Q: Lift the rated load at the rating plate's reach, her legs down if she has them.
+Q: Hang the heaviest load the crane is meant for on the hook, the jib well out and her legs down if she has them. Does she lift it?
 
 > Why we ask: The pump makes the pressure that lifts. A worn pump whines and can't make enough; without her legs down she also lifts less.
 

@@ -82,6 +82,22 @@
    "why": "The person, 2 Dec 2026: put the Scout's roof back to its original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised it 18 cm). Dead Iron's flat seats replaced by modelled seats, the cushion 6 cm lower (0.98 m), so the player sits under the roof."
   },
   {
+   "part": "engine",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing)."
+  },
+  {
+   "part": "engineDiesel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. A pad cast on the block's left side, bolted, for the oil pump, relief valve and distributor (they were 5 cm off the block, bolted to nothing)."
+  },
+  {
    "part": "shell",
    "fields": [
     "bounds",
@@ -151,6 +167,34 @@
     "outline"
    ],
    "why": "Rebuilt from folded sheet with rivet heads along the edge: 12 cm\u00b2 more from the side and 2 cm\u00b2 from the front."
+  },
+  {
+   "part": "damper0",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
+  },
+  {
+   "part": "damper1",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
+  },
+  {
+   "part": "damper2",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
+  },
+  {
+   "part": "damper3",
+   "fields": [
+    "outline"
+   ],
+   "why": "Rebuilt as one telescopic damper (body, shroud, rubber-bushed eyes): a few cm\u00b2 more from the front."
   },
   {
    "part": "upg_stackExhaust",
@@ -266,29 +310,6 @@
   }
  ],
  "floating": [
-  {
-   "parts": [
-    "bumper",
-    "fixed",
-    "fixtures",
-    "upg_bullbar",
-    "upg_spotLamps"
-   ],
-   "why": "The front of the chassis (fixed's dumb irons) with the bumper bolted to it does not meet the rest of the frame. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
-  },
-  {
-   "parts": [
-    "wheel1",
-    "wheel3",
-    "damper1",
-    "damper2",
-    "damper3",
-    "oilPump",
-    "reliefValve",
-    "distributor"
-   ],
-   "why": "Running gear and engine pieces. Carried over unchanged from the old Scout in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2: Docs/ScoutRebuild.md."
-  },
   {
    "parts": [
     "upg_cableLong",

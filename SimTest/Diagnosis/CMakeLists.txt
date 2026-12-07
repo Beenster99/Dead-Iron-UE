@@ -26,6 +26,6 @@ set(DI_DIAG
 di_sim_test(solver_test solver_test.cpp ${DI_DIAG})
 di_sim_test(engine_chart_test engine_chart_test.cpp ${DI_DIAG})
 di_sim_test(board_test board_test.cpp ${DI_DIAG})
-di_sim_test(recorder_test recorder_test.cpp ${DI_DIAG})
+di_sim_test(recorder_test recorder_test.cpp ${DI_DIAG} ${DI_SIM}/Prompts/PromptPick.cpp)
 di_sim_test(several_test several_test.cpp ${DI_DIAG})
 di_sim_test(flow_test flow_test.cpp ${DI_DIAG})
