@@ -112,6 +112,30 @@ FChassisIn Standing(int Wheels = 4)
 	for (int i = 0; i < Wheels; i++) T.Wheels.push_back({0.35, 17000, 0, 0.1, true});
 	return T;
 }
+// A layer's power alone: with Set's feed against Base's (the rest of her as it is), 3 s after a second's settling.
+double LayerPower(const FRecordedLayers* R, void (*Base)(FLayerFeed&), void (*Set)(FLayerFeed&))
+{
+	auto Run = [R](void (*Fn)(FLayerFeed&)) {
+		FTruckLayers L(48000.0, 77u);
+		L.SetRecorded(R);
+		FLayerFeed F;
+		F.ShaftPerMetre = 1.9;
+		Fn(F);
+		std::vector<float> B(480);
+		double P = 0;
+		long n = 0;
+		for (int k = 0; k < 400; k++)
+		{
+			L.Set(F, 0.01);
+			std::fill(B.begin(), B.end(), 0.f);
+			L.Render(B.data(), 480);
+			if (k >= 100)
+				for (float v : B) P += double(v) * v, n++;
+		}
+		return P / double(n);
+	};
+	return Run(Set) - Run(Base);
+}
 } // namespace
 
 int main()
@@ -473,6 +497,87 @@ int main()
 						  ReachOf(EReach::Tool).Silent() < ReachOf(EReach::Engine).Silent(),
 			"levers, then hands, then tools, then her engine, each carries further");
 		SIMTEST_CHECK(ReachOf(EReach::Engine).Silent() <= 80.0, "her engine is silent by 80 m");
+	}
+
+	SIMTEST_SECTION("Recorded layers (Data/Sounds/Truck): the soundscape's recordings in place of the computed ones");
+	{
+		FRecordedLayers Rec;
+		std::string Why;
+		SIMTEST_CHECK(LoadRecordedLayers("Data/Sounds/Truck", Rec, &Why), (std::string("every recorded layer is read") + (Why.empty() ? std::string() : ": " + Why)).c_str());
+		struct FCase
+		{
+			const char* Name;
+			void (*Base)(FLayerFeed&);
+			void (*On)(FLayerFeed&);
+		};
+		const FCase Cases[] = {
+			{"gear whine", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }},
+			{"brake squeal", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.Squeal.Level = 1, F.Squeal.Effort = 0.5; }},
+			{"horn", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.Horn = 1; }},
+			{"fuel bowl trickle", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.bBowl = true; }},
+			{"oil running out", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.bOilRun = true, F.OilLevel = 1; }},
+			{"pouring", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.bPouring = true; }},
+			{"worn wheel bearing", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultRumble = 1; }},
+			{"dry gearbox", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultGearWhine = 1; }},
+			{"dry axle", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultAxleWhine = 1; }},
+			{"release bearing", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.FaultRelease = 1; }},
+			{"worn brake shoes", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultGrind = 1; }},
+		};
+		for (const FCase& C : Cases)
+		{
+			const double Was = LayerPower(nullptr, C.Base, C.On), Now = LayerPower(&Rec, C.Base, C.On);
+			const double Db = 10 * std::log10(std::max(Now, 1e-20) / std::max(Was, 1e-20));
+			SIMTEST_CHECK(std::fabs(Db) < 3.0, (std::string(C.Name) + ": the recording as loud as the computed layer was, within 3 dB (" + std::to_string(Db) + " dB)").c_str());
+		}
+		// Nothing at all on a truck at rest with nothing happening, recordings or not.
+		const double Rest = LayerPower(&Rec, [](FLayerFeed&) {}, [](FLayerFeed&) {});
+		SIMTEST_CHECK(Rest == 0.0, "at rest with nothing on, the recorded layers are silent");
+	}
+
+	SIMTEST_SECTION("Recorded ground (Data/Sounds/Ground): tyres on each surface from the soundscape's recordings");
+	{
+		FRecordedGround Rec;
+		std::string Why;
+		SIMTEST_CHECK(LoadRecordedGround("Data/Sounds/Ground", Rec, &Why), (std::string("every surface is read") + (Why.empty() ? std::string() : ": " + Why)).c_str());
+		auto Power = [](const FRecordedGround* R, const FFeel& F) {
+			FGroundVoice V(Rate, 1.1, 1, nullptr, 9u);
+			V.SetRecorded(R);
+			std::vector<float> Air, Str;
+			Ground(V, F, 3.0, Air, Str);
+			const double X = Rms(Air, 9600);
+			return X * X;
+		};
+		struct FCase { const char* Name; std::vector<float> FRecordedGround::*Loop; double Speed, Gravel, Earth, Grass, Squelch, Slide; };
+		const FCase Cases[] = {
+			{"gravel", &FRecordedGround::Gravel, 8, 1, 0, 0, 0, 0},
+			{"a dry earth track", &FRecordedGround::Earth, 8, 0, 1, 0, 0, 0},
+			{"rough grass", &FRecordedGround::Grass, 8, 0, 0, 1, 0, 0},
+			{"spinning in mud", &FRecordedGround::Mud, 2, 0, 1, 0, 1, 0.8},
+		};
+		for (const FCase& C : Cases)
+		{
+			FFeel F;
+			F.On = 1;
+			F.Speed = C.Speed;
+			F.Gravel = C.Gravel;
+			F.Earth = C.Earth;
+			F.Grass = C.Grass;
+			F.Squelch = C.Squelch;
+			F.Slide = C.Slide;
+			// What the recording replaces: the computed voice less what both share (the knocks, lugs and rumble),
+			// against the recorded voice less the same.
+			FRecordedGround None;
+			None.Gravel.assign(2, 0.f);   // (read, but silent: only what both share plays)
+			const double Base = Power(&None, F), Was = Power(nullptr, F) - Base, Now = Power(&Rec, F) - Base;
+			const double Db = 10 * std::log10(std::max(Now, 1e-20) / std::max(Was, 1e-20));
+			std::printf("       %s: %+.1f dB against the computed\n", C.Name, Db);
+			SIMTEST_CHECK(std::fabs(Db) < 3.0, (std::string(C.Name) + ": the recording as loud as the computed sound it replaces, within 3 dB").c_str());
+		}
+		FGroundVoice Still(Rate, 1.1, 1, nullptr, 1u);
+		Still.SetRecorded(&Rec);
+		std::vector<float> Air, Str;
+		Ground(Still, FFeel(), 0.5, Air, Str);
+		SIMTEST_CHECK(Peak(Air) == 0, "standing still, silent");
 	}
 
 	return SimTest::Finish("truck_sound_test");

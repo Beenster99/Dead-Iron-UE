@@ -1,4 +1,5 @@
 #include "TruckSound/DITruckSound.h"
+#include "Game/DISoundBank.h"
 
 #include "Sim/Vehicle/RunningGear.h"
 #include "Game/DISoundReach.h"
@@ -74,6 +75,7 @@ void UDITruckEngineVoice::Setup(int32 Cylinders, double MaxRpm, const FString& K
 	Layers = MakeUnique<DeadIronSim::FTruckLayers>(double(Rate), (Seed * 2654435761u) | 1u);
 	Faults = MakeUnique<DeadIronSim::FFaultLayers>(double(Rate), (Seed * 40503u) | 1u);
 	Faults->SetGrains(UDITruckSound::FaultGrains());
+	Layers->SetRecorded(UDITruckSound::RecordedLayers());
 }
 
 void UDITruckEngineVoice::Feed(float Rpm, float Load, float Boost, float Fire, const DeadIronSim::FLayerFeed& F, float Dt)
@@ -136,6 +138,7 @@ void UDITruckGroundVoice::Setup(double Size, double CreakSize, uint32 Seed)
 {
 	FScopeLock L(&Lock);
 	Ground = MakeUnique<DeadIronSim::FGroundVoice>(double(Rate), Size, CreakSize, UDITruckSound::Pieces(), Seed | 1u);
+	Ground->SetRecorded(UDITruckSound::RecordedGround());
 }
 
 void UDITruckGroundVoice::Feed(const DeadIronSim::FFeel& F, float Inside)
@@ -213,6 +216,40 @@ const DeadIronSim::FChassisPieces* UDITruckSound::Pieces()
 	return Loaded.Get();
 }
 
+const DeadIronSim::FRecordedLayers* UDITruckSound::RecordedLayers()
+{
+	static TUniquePtr<DeadIronSim::FRecordedLayers> Loaded;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		Loaded = MakeUnique<DeadIronSim::FRecordedLayers>();
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Truck"));
+		std::string Why;
+		if (DeadIronSim::LoadRecordedLayers(TCHAR_TO_UTF8(*Dir), *Loaded, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: recorded layers read from %s"), *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded layers are not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
+		if (!Loaded->Any()) Loaded.Reset();
+	}
+	return Loaded.Get();
+}
+
+const DeadIronSim::FRecordedGround* UDITruckSound::RecordedGround()
+{
+	static TUniquePtr<DeadIronSim::FRecordedGround> Loaded;
+	static bool bTried = false;
+	if (!bTried)
+	{
+		bTried = true;
+		Loaded = MakeUnique<DeadIronSim::FRecordedGround>();
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Ground"));
+		std::string Why;
+		if (DeadIronSim::LoadRecordedGround(TCHAR_TO_UTF8(*Dir), *Loaded, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] truck sound: recorded ground read from %s"), *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] truck sound: the recorded ground is not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
+		if (!Loaded->Any()) Loaded.Reset();
+	}
+	return Loaded.Get();
+}
+
 const DeadIronSim::FFaultGrains* UDITruckSound::FaultGrains()
 {
 	static TUniquePtr<DeadIronSim::FFaultGrains> Loaded;
@@ -271,6 +308,37 @@ void UDITruckSound::OnUnregister()
 
 void UDITruckSound::Shot(DeadIronSim::EShot Kind, float Mag)
 {
+	// The soundscape's recording of it where there is one (Game/DISoundBank), placed at her; the computed one if not.
+	// Her starter's click and clunk, a stall and her cooling ticks stay as they are (the person: her engine's and
+	// starting sounds are not part of this).
+	using DeadIronSim::EShot;
+	const TCHAR* Name = nullptr;
+	switch (Kind)
+	{
+	case EShot::Lever: Name = TEXT("lever"); break;
+	case EShot::WinchSlip: Name = TEXT("winch_slip"); break;
+	case EShot::Crunch: Name = TEXT("crunch"); break;
+	case EShot::Hook: Name = TEXT("hook"); break;
+	case EShot::Crack: Name = TEXT("crack"); break;
+	case EShot::Dig: Name = TEXT("dig"); break;
+	case EShot::Ratchet: Name = TEXT("ratchet"); break;
+	case EShot::Clink: Name = TEXT("clink"); break;
+	case EShot::Squeal: Name = TEXT("squeal"); break;
+	case EShot::Tink: Name = TEXT("tink"); break;
+	case EShot::Squirt: Name = TEXT("squirt"); break;
+	case EShot::Wheeze: Name = TEXT("wheeze"); break;
+	case EShot::Probe: Name = TEXT("probe"); break;
+	case EShot::Scrub: Name = TEXT("scrub"); break;
+	case EShot::Spray: Name = TEXT("spray"); break;
+	case EShot::Prime: Name = TEXT("prime"); break;
+	case EShot::Take: Name = TEXT("take"); break;
+	case EShot::SpitAir: Name = TEXT("spit_air"); break;
+	case EShot::SpitFroth: Name = TEXT("spit_froth"); break;
+	case EShot::SpitFuel: Name = TEXT("spit_fuel"); break;
+	default: break;
+	}
+	const FVector At = EngineComp ? EngineComp->GetComponentLocation() : (GetOwner() ? GetOwner()->GetActorLocation() : FVector::ZeroVector);
+	if (Name && DISoundBank::Play(this, Name, At, FMath::Clamp(Mag, 0.3f, 2.f))) return;
 	if (EngineV) EngineV->Shot(Kind, Mag);
 }
 

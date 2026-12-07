@@ -68,6 +68,8 @@ di_sim_test(cab_kit_test cab_kit_test.cpp
   ${DI_SIM}/VehicleUpgrades/Lamps.cpp
   ${DI_SIM}/Workshop/PartsRegister.cpp
   ${DI_SIM}/TruckSound/Layers.cpp
+  ${DI_SIM}/TruckSound/Pieces.cpp
+  ${DI_SIM}/TruckSound/Ground.cpp
   ${DI_SIM}/Vehicle/Cab.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp
   ${DI_SIM}/Vehicle/VehicleSpec.cpp

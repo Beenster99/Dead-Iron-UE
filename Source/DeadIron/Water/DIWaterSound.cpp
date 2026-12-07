@@ -7,7 +7,9 @@
 #include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
+#include "DeadIron.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/Paths.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sim/Water/EstateWater.h"
 #include "Vehicle/DITruck.h"
@@ -62,7 +64,22 @@ UDIWaterVoice* UDIWaterVoice::NewBurn(UObject* Outer)
 	// (Named for the settings: "DIWaterAmbience" plays at the world's volume, Game/DISettings.cpp.)
 	UDIWaterVoice* V = NewObject<UDIWaterVoice>(Outer, MakeUniqueObjectName(Outer, UDIWaterVoice::StaticClass(), TEXT("DIWaterAmbienceBurn")));
 	V->bBurn = true;
+	V->Burn.SetRecorded(Recorded());
 	return V;
+}
+
+const DeadIronSim::FRecordedWater* UDIWaterVoice::Recorded()
+{
+	static const TUniquePtr<DeadIronSim::FRecordedWater> Loaded = []() {
+		TUniquePtr<DeadIronSim::FRecordedWater> R = MakeUnique<DeadIronSim::FRecordedWater>();
+		const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Water"));
+		std::string Why;
+		if (DeadIronSim::LoadRecordedWater(TCHAR_TO_UTF8(*Dir), *R, &Why)) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] water: recorded water read from %s"), *Dir); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] water: the recorded water is not all there (%s): %s"), *Dir, UTF8_TO_TCHAR(Why.c_str())); }
+		if (!R->AnyBurn() && R->Wash.empty() && R->Plunges.empty()) R.Reset();
+		return R;
+	}();
+	return Loaded.Get();
 }
 
 UDIWaterVoice* UDIWaterVoice::NewWash(UObject* Outer, uint32 Seed)
@@ -70,6 +87,7 @@ UDIWaterVoice* UDIWaterVoice::NewWash(UObject* Outer, uint32 Seed)
 	UDIWaterVoice* V = NewObject<UDIWaterVoice>(Outer, MakeUniqueObjectName(Outer, UDIWaterVoice::StaticClass(), TEXT("DIWaterWash")));
 	V->bBurn = false;
 	V->Wash = DeadIronSim::FWashVoice(Rate, Seed);
+	V->Wash.SetRecorded(Recorded());
 	return V;
 }
 

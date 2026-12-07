@@ -1,6 +1,6 @@
 // THE WATER'S SOUNDS (water stage W3, Docs/Water.md): computed sample by sample as Dead Iron computes
 // them (src/audio/natureProcessor.js "the burn", src/audio/truckAudio.ts "water" and plunge, at 64766a9),
-// so no recordings. Plain C++17, mono floats; the Unreal side (Water/DIWaterSound.h) plays them.
+// with the soundscape's recordings (FRecordedWater) in their place where read. Plain C++17, mono floats; the Unreal side (Water/DIWaterSound.h) plays them.
 //
 //   Burn   running water's voice is BUBBLES: each bubble of air the water traps rings at a note set by
 //          its size (small high, big low) and dies in hundredths of a second, a good third rising as it
@@ -13,6 +13,8 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace DeadIronSim
 {
@@ -36,6 +38,19 @@ struct FBiquad
 	double Run(double X);
 };
 
+// The soundscape's recordings of the water (Data/Sounds/Water, read loose by LoadRecordedWater in
+// WaterRecorded.cpp): a burn babbling and one in spate (crossfaded), the wash round a truck's wheels, and
+// plunges. Where they are read they play in place of the computed bubbles, hiss and bursts; the sim still sets
+// how swift, how big, how far, how hard and when.
+struct FRecordedWater
+{
+	std::vector<float> BurnCalm, BurnSpate, Wash;
+	std::vector<std::vector<float>> Plunges;
+	double Rate = 48000.0;
+	bool AnyBurn() const { return !BurnCalm.empty() && !BurnSpate.empty(); }
+};
+bool LoadRecordedWater(const std::string& Dir, FRecordedWater& Out, std::string* Why = nullptr);
+
 class FBurnVoice
 {
 public:
@@ -45,6 +60,8 @@ public:
 	void Set(bool bOn, double Swift, double Spate, double Far);
 	// N samples, written (not added) to Out, about -1..1 at full level.
 	void Render(float* Out, int N);
+	// The recordings to play in place of the computed bubbles (null: computed). Kept, not copied.
+	void SetRecorded(const FRecordedWater* R) { Rec = R; }
 
 private:
 	struct FBubble
@@ -59,6 +76,8 @@ private:
 	double BedL = 0, BedB = 0, Roar = 0;
 	bool bOn = false;
 	double Swift = 0.5, Spate = 0, Far = 0;
+	const FRecordedWater* Rec = nullptr;
+	double RPos = 0, RLp = 0, RLp2 = 0;
 };
 
 class FWashVoice
@@ -74,6 +93,8 @@ public:
 	void Render(float* Out, int N);
 	// True while there is anything to hear (the caller can stop playing when it is not).
 	bool Sounding() const;
+	// The recordings to play in place of the computed wash and plunges (null: computed). Kept, not copied.
+	void SetRecorded(const FRecordedWater* R) { Rec = R; }
 
 private:
 	struct FBurst
@@ -88,5 +109,12 @@ private:
 	double WantGain = 0, Gain = 0, WantHz = 600, Hz = 600, T = 0;
 	int Retune = 0;
 	FBurst Bursts[6];
+	const FRecordedWater* Rec = nullptr;
+	double WPos = 0;
+	struct FTake
+	{
+		const std::vector<float>* S = nullptr;
+		double Pos = 0, Level = 0;
+	} Takes[2];
 };
 } // namespace DeadIronSim

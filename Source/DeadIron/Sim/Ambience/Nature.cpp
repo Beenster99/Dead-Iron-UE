@@ -211,8 +211,76 @@ void FWindVoice::TuneLeaf(FLeaf& L)
 	L.B = 1.0 - R;
 }
 
+namespace
+{
+// The recordings' levels: each loop (levelled to -14 dBFS rms) or call (-20 dBFS while it sounds) times its level
+// here is as loud as the computed voice was (SimTest nature_sound_test, "recorded outdoors").
+namespace RecN
+{
+const double Wind = 0.382, Trees = 0.3, Rain = 1.29, Roof = 0.81;
+const double Bird[7] = {1.40, 3.43, 6.84, 12.9, 4.84, 4.12, 6.03};   // EBird order
+}
+double LoopAt(const std::vector<float>& S, double& Pos, double Step)
+{
+	const size_t N = S.size();
+	if (N < 2) return 0;
+	const size_t I = size_t(Pos);
+	const double A = Pos - double(I);
+	const double Y = S[I % N] * (1 - A) + S[(I + 1) % N] * A;
+	Pos += Step;
+	if (Pos >= double(N)) Pos -= double(N);
+	return Y;
+}
+} // namespace
+
 void FWindVoice::Render(float* Out, int N)
 {
+	if (Rec && Rec->AnyWind())
+	{
+		// The recordings: soft and strong blowing crossfaded by how hard it blows, the leaves and the pines by the
+		// cover, each swelling with the gusts (the computed drifts).
+		constexpr int Block = 128;
+		const double Step = Rec->Rate / Rate;
+		if (RPos[1] == 0 && RPos[0] == 0) RPos[1] = double(Rec->WindSoft.size()) * 0.5;
+		for (int Start = 0; Start < N; Start += Block)
+		{
+			const int M = std::min(Block, N - Start);
+			SWind += (TWind - SWind) * 0.2;
+			SCover += (TCover - SCover) * 0.2;
+			SNeedles += (TNeedles - SNeedles) * 0.2;
+			const double SwellV = Drift(Swell, M);
+			Drift(Note, M);
+			float Y[2][Block];
+			for (int c = 0; c < 2; c++)
+			{
+				const double G = std::max(0.08, 1.0 + Swing * (0.55 * SwellV + 0.3 * Drift(Buffet[c], M) + 0.15 * Drift(Flutter[c], M)) * 1.6);
+				const double W = SWind * G;
+				const double Strong = std::min(1.0, std::max(0.0, (W - 0.3) / 0.9));
+				const double WindA = RecN::Wind * std::pow(W, 1.4);
+				const double Trees = SCover * std::pow(std::min(1.6, W), 1.6);
+				const double LeafA = RecN::Trees * Trees * (1.0 - 0.6 * SNeedles), PineA = RecN::Trees * Trees * SNeedles;
+				for (int i = 0; i < M; i++)
+				{
+					double P = RPos[c];
+					double Soft = LoopAt(Rec->WindSoft, P, Step);
+					P = RPos[c];
+					double Hard = LoopAt(Rec->WindStrong, P, Step);
+					double V = WindA * (Soft * std::sqrt(1 - Strong) + Hard * std::sqrt(Strong));
+					if (LeafA > 1e-5 && !Rec->Leaves.empty()) { P = RPos[c]; V += LeafA * LoopAt(Rec->Leaves, P, Step); }
+					if (PineA > 1e-5 && !Rec->Needles.empty()) { P = RPos[c]; V += PineA * LoopAt(Rec->Needles, P, Step); }
+					RPos[c] = P;
+					Y[c][i] = float(V);
+				}
+			}
+			for (int i = 0; i < M; i++)
+			{
+				const float A = Y[0][i], B = Y[1][i];
+				Out[2 * (Start + i)] = A + 0.35f * B;
+				Out[2 * (Start + i) + 1] = B + 0.35f * A;
+			}
+		}
+		return;
+	}
 	// In Web Audio's blocks of 128 (the drifts move once a block, as Dead Iron's).
 	constexpr int Block = 128;
 	for (int Start = 0; Start < N; Start += Block)
@@ -296,7 +364,9 @@ double FRainVoice::LevelFor(double Rain, bool bInCab) { return 0.16 * std::pow(s
 
 void FRainVoice::Set(double Rain, bool bInCab)
 {
-	WantGain = LevelFor(std::isfinite(Rain) ? Rain : 0.0, bInCab);
+	RainNow = std::isfinite(Rain) ? Clamp(Rain, 0.0, 1.0) : 0.0;
+	bCab = bInCab;
+	WantGain = LevelFor(RainNow, bInCab);
 	WantTone = bInCab ? 1400.0 : 6000.0;
 }
 
@@ -308,6 +378,32 @@ void FRainVoice::Render(float* Out, int N)
 		return;
 	}
 	const double GEase = 1.0 - std::exp(-1.0 / (0.4 * Rate)), TEase = 1.0 - std::exp(-1.0 / (0.2 * Rate));
+	if (Rec && Rec->AnyRain())
+	{
+		// The recordings: on the cab's roof under a roof, otherwise light and heavy rain crossfaded by how hard it
+		// rains; the computed level (0.16 x rain^0.7) still sets how loud, eased as before.
+		const double Step = Rec->Rate / Rate;
+		const double Heavy = Clamp((RainNow - 0.25) / 0.6, 0.0, 1.0);
+		if (RPos[0] == 0 && RPos[1] == 0) RPos[1] = double(Rec->RainLight.size()) * 0.5;
+		for (int i = 0; i < N; i++)
+		{
+			Gain += (WantGain - Gain) * GEase;
+			for (int c = 0; c < 2; c++)
+			{
+				double P = RPos[c], V;
+				if (bCab) V = LoopAt(Rec->RainRoof, P, Step);
+				else
+				{
+					const double A = LoopAt(Rec->RainLight, P, Step);
+					P = RPos[c];
+					V = A * std::sqrt(1 - Heavy) + LoopAt(Rec->RainHeavy, P, Step) * std::sqrt(Heavy);
+				}
+				RPos[c] = P;
+				Out[2 * i + c] += float(V * Gain * (bCab ? RecN::Roof : RecN::Rain));
+			}
+		}
+		return;
+	}
 	FBq High;
 	High.Set(false, 400.0, 0.7071, Rate);
 	// (The tone is re-set once a block: it eases slowly.)
@@ -402,6 +498,19 @@ double FBirdSong::Start(EBird Kind, uint32_t Seed, double Level)
 	EchoLp = 0;
 	Delay.assign(size_t(0.11 * Rate), 0.f);
 	DelayAt = 0;
+	Take = nullptr;
+	if (Rec && !Rec->Birds[int(Kind)].empty())
+	{
+		// A recorded call: one of the kind's takes, chosen by the seed, at the computed call's level.
+		const auto& Takes = Rec->Birds[int(Kind)];
+		Noise.Rnd();
+		Take = &Takes[size_t(Noise.Rnd() * Takes.size()) % Takes.size()];
+		TakePos = 0;
+		TakeLevel = Level * RecN::Bird[int(Kind)];
+		Length = double(Take->size()) / Rec->Rate + 1.3;
+		bSounding = !Take->empty();
+		return Length;
+	}
 	auto R = [this]() { return Noise.Rnd(); };
 	auto Curve = [](double Dur, auto F) {
 		const int Steps = std::max(8, std::min(96, int(std::lround(Dur * 220.0))));
@@ -544,6 +653,16 @@ bool FBirdSong::Render(float* Out, int N)
 			Phase += Hz * Dt;
 			Phase -= std::floor(Phase);
 			Y = Amp * Voice(No.bFlute, Phase);
+		}
+		if (Take)
+		{
+			const size_t I = size_t(TakePos);
+			if (I + 1 < Take->size())
+			{
+				const double F = TakePos - double(I);
+				Y = TakeLevel * ((*Take)[I] * (1 - F) + (*Take)[I + 1] * F);
+				TakePos += Rec->Rate / Rate;
+			}
 		}
 		// The place's echo: a feedback delay that darkens each time round (dies over about 1.3 s).
 		float& D = Delay[DelayAt];

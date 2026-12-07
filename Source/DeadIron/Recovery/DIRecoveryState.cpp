@@ -1,4 +1,5 @@
 #include "Recovery/DIRecoveryState.h"
+#include "Game/DISoundBank.h"
 
 #include "CableComponent.h"
 #include "Components/AudioComponent.h"
@@ -269,7 +270,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			N.Cable = NewCable(1.1f, Wire);
 			N.Second = NewCable(1.1f, Wire);
 			N.Hook = NewHook();
-			N.Voice = UDIRecoverySound::NewWinch(this);
+			N.Voice = UDIRecoverySound::NewWinch(this, true);
 			Made.Add(N.Voice);
 			N.Whine = UGameplayStatics::SpawnSoundAttached(N.Voice, T->GetRootComponent(), NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, false, 1.f, 1.f, 0.f, UDIRecoverySound::Outdoors(), nullptr, false);
 			if (N.Whine) Made.Add(N.Whine);
@@ -448,6 +449,10 @@ void ADIRecoveryState::MulticastEvents_Implementation(const TArray<FDIRecoveryNe
 	if (GetNetMode() == NM_DedicatedServer) return;
 	for (const FDIRecoveryNetEvent& E : Events)
 	{
+		// The soundscape's recordings (Game/DISoundBank): a hook on or off, a line or plank breaking, a spade, the
+		// winch's clutch slipping. Computed thumps where they aren't there.
+		static const TCHAR* const Recorded[] = {TEXT("hook"), TEXT("hook"), TEXT("crack"), TEXT("dig"), TEXT("winch_slip")};
+		if (E.Kind < UE_ARRAY_COUNT(Recorded) && DISoundBank::Play(this, Recorded[E.Kind], E.At, E.Kind <= 1 ? FMath::Clamp(E.Strength, 0.4f, 1.5f) : 1.f)) continue;
 		const TArray<UDIRecoverySound::FThump> T = UDIRecoverySound::ThumpsFor(E.Kind, E.Strength);
 		float Seconds = 0.f;
 		UDIRecoverySound* S = UDIRecoverySound::NewBurst(this, T, Seconds);

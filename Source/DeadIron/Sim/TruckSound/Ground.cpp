@@ -696,6 +696,13 @@ void FGroundVoice::Kick(std::vector<FMode>& Set, double Amp)
 	M.Y1 += Amp * M.K * (Rnd() < 0.5 ? -1 : 1);
 }
 
+// The recorded surfaces' levels: each loop (levelled to -14 dBFS rms) times its level here is as loud as the computed
+// stream it replaces (SimTest truck_sound_test, "Recorded ground").
+namespace RecG
+{
+constexpr double Gravel = 0.316, Earth = 0.0596, Grass = 0.0155, Mud = 0.0313;
+}
+
 void FGroundVoice::Render(float* AirOut, float* StrOut, int N)
 {
 	for (int At = 0; At < N; At += 128) Block(AirOut + At, StrOut ? StrOut + At : nullptr, std::min(128, N - At));
@@ -748,17 +755,29 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 	const double Loud = std::pow(std::min(1.0, Go / 12), 0.35);
 	const double PerS = 1 / Sr;
 	const double Gv = S.Gravel, Er = S.Earth, Gs = S.Grass;
-	const double PCrunch = Gv > 0.001 ? std::min(240.0, 3 + 13 * Go + 90 * Sl) * PerS : 0, ACrunch = 0.3 * Gv * Loud * (1 + 0.9 * Sl);
-	const double PGrit = Gv > 0.001 ? std::min(1400.0, 70 * Go + 250 * Sl) * PerS : 0, AGrit = 0.05 * Gv * Loud;
+	// The recorded surfaces (when read): each loop's level from the same shares the computed streams used, its speed
+	// with how fast she goes (0.75 to 1.4 times).
+	const bool bRec = Rec != nullptr && Rec->Any();
+	double RL[4] = {0, 0, 0, 0}, RStep = 0;
+	if (bRec)
+	{
+		RL[0] = Rec->Gravel.empty() ? 0 : RecG::Gravel * Gv * Loud * (1 + 0.9 * Sl);
+		RL[1] = Rec->Earth.empty() ? 0 : RecG::Earth * (Er + Gs * Sl) * Loud * (1 + Sl) * (1 - 0.8 * S.Squelch);
+		RL[2] = Rec->Grass.empty() ? 0 : RecG::Grass * Gs * Loud;
+		RL[3] = Rec->Mud.empty() ? 0 : RecG::Mud * S.Squelch * std::min(1.0, 0.15 + Go / 6 + Sl);
+		RStep = Rec->Rate / Sr * std::min(1.4, std::max(0.75, 0.75 + 0.065 * Go));
+	}
+	const double PCrunch = !bRec && Gv > 0.001 ? std::min(240.0, 3 + 13 * Go + 90 * Sl) * PerS : 0, ACrunch = 0.3 * Gv * Loud * (1 + 0.9 * Sl);
+	const double PGrit = !bRec && Gv > 0.001 ? std::min(1400.0, 70 * Go + 250 * Sl) * PerS : 0, AGrit = 0.05 * Gv * Loud;
 	const double PKnock = Gv > 0.001 ? std::min(40.0, 1 + 1.6 * Go + 14 * Sl) * PerS : 0, AKnock = 0.08 * Gv * Loud * (1 + Sl);
 	const double PPing = Gv * Sl > 0.02 ? 26 * Sl * PerS : 0, APing = 0.1 * Gv;
-	const double PClod = Er > 0.001 || Gs * Sl > 0.01 ? std::min(120.0, 1.5 + 6 * Go * Er + 50 * Sl) * PerS : 0,
+	const double PClod = !bRec && (Er > 0.001 || Gs * Sl > 0.01) ? std::min(120.0, 1.5 + 6 * Go * Er + 50 * Sl) * PerS : 0,
 				 AClod = 0.2 * (Er + Gs * Sl) * Loud * (1 + Sl) * (1 - 0.8 * S.Squelch);
-	const double PBlade = Gs > 0.001 ? std::min(1500.0, 140 * Go) * PerS : 0, ABlade = 0.03 * Gs * Loud;
+	const double PBlade = !bRec && Gs > 0.001 ? std::min(1500.0, 140 * Go) * PerS : 0, ABlade = 0.03 * Gs * Loud;
 	const double PRasp = S.Scrape > 0.005 ? (40 + 400 * S.Scrape) * PerS : 0, ARasp = S.Scrape * 0.05;
-	const double PSuck = S.Squelch > 0.01 ? std::min(9.0, 0.6 + 1.6 * Go) * S.Squelch * PerS : 0, ASuck = 0.05 * S.Squelch;
-	const double PSpat = S.Squelch * Sl > 0.01 ? 30 * S.Squelch * Sl * PerS : 0;
-	const double ChurnStep = S.Squelch * Sl > 0.01 ? (Sl * 6) / Lug / Sr : 0, AChurn = 0.035 * S.Squelch * Sl;
+	const double PSuck = !bRec && S.Squelch > 0.01 ? std::min(9.0, 0.6 + 1.6 * Go) * S.Squelch * PerS : 0, ASuck = 0.05 * S.Squelch;
+	const double PSpat = !bRec && S.Squelch * Sl > 0.01 ? 30 * S.Squelch * Sl * PerS : 0;
+	const double ChurnStep = !bRec && S.Squelch * Sl > 0.01 ? (Sl * 6) / Lug / Sr : 0, AChurn = 0.035 * S.Squelch * Sl;
 	const double LugStep = V / Lug / Sr;
 	const double Hard = S.Tarmac + 0.3 * S.Gravel + 0.25 * S.Earth + 0.1 * S.Grass;
 	const double LugAmp = Hard * std::min(1.0, V / 9) * 0.03;
@@ -816,6 +835,24 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			}
 		}
 		if (!Bursts.empty()) RunBursts();
+		if (bRec)
+		{
+			const std::vector<float>* L[4] = {&Rec->Gravel, &Rec->Earth, &Rec->Grass, &Rec->Mud};
+			for (int k = 0; k < 4; k++)
+			{
+				if (RL[k] < 1e-6) continue;
+				const std::vector<float>& X = *L[k];
+				const size_t Nx = X.size();
+				double& P = GPos[k];
+				const size_t I = size_t(P);
+				const double F = P - double(I);
+				const double Y = RL[k] * (X[I % Nx] * (1 - F) + X[(I + 1) % Nx] * F);
+				P += RStep;
+				if (P >= double(Nx)) P -= double(Nx);
+				A += Y;
+				if (k == 1 || k == 3) St += 0.3 * Y;
+			}
+		}
 		const double DryA = DrySample(GravelV, N0) + DrySample(GritV, Rnd() * 2 - 1) + DrySample(GrassV, Rnd() * 2 - 1) + DrySample(RaspV, Rnd() * 2 - 1);
 		const double LowA = DrySample(KnockV, Rnd() * 2 - 1) + DrySample(EarthV, Rnd() * 2 - 1);
 		A += DryA + LowA;

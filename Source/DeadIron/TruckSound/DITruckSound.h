@@ -110,6 +110,11 @@ public:
 	static const DeadIronSim::FChassisPieces* Pieces();
 	// The soundscape's recorded fault hints (Data/Sounds/Faults, read loose like the pieces); null if none read.
 	static const DeadIronSim::FFaultGrains* FaultGrains();
+	// The soundscape's recordings of her continuous layers (Data/Sounds/Truck, read loose: gear whine, brake squeal,
+	// horn, the running gear's faults, oil and fuel running); null if none read (the computed layers play).
+	static const DeadIronSim::FRecordedLayers* RecordedLayers();
+	// The soundscape's recordings of tyres on each surface (Data/Sounds/Ground), read once; null if none read.
+	static const DeadIronSim::FRecordedGround* RecordedGround();
 	// For the sound check (Ambience/ADISoundCheck) and the tests.
 	const UDITruckEngineVoice* EngineVoice() const { return EngineV; }
 	const UDITruckGroundVoice* GroundVoice() const { return GroundV; }

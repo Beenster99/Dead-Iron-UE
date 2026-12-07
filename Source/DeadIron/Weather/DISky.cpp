@@ -2,6 +2,8 @@
 // UE: see DISky.h for what changed.
 #include "Weather/DISky.h"
 
+#include "Ambience/DIAmbience.h"
+
 #include "DeadIron.h"
 #include "Weather/DICloudGuard.h"
 #include "Weather/DIWeather.h"
@@ -1374,9 +1376,35 @@ void ADISky::PlayThunder(const FThunderDue& Due)
 	if (!W || W->GetNetMode() == NM_DedicatedServer) return;
 	// (three rolling at once is a storm overhead already: a quiet fourth isn't missed)
 	if (ThunderOn.Num() >= 3 && Due.Loud < 0.4f) return;
-	const int32 Rate = 22050;
-	const std::vector<int16_t> Pcm = TorqueStorm::ThunderSound(Due.Dist, 1.0, Due.Seed, Rate);
+	int32 Rate = 22050;
+	std::vector<int16_t> Pcm = TorqueStorm::ThunderSound(Due.Dist, 1.0, Due.Seed, Rate);
 	if (Pcm.empty()) return;
+	// The soundscape's recorded thunder where it is read (Data/Sounds/Nature/thunder_*.wav): one of the rolls, duller
+	// the further off, as loud as the computed roll for this distance (its rms). The computed roll otherwise.
+	const DeadIronSim::FRecordedNature* Rec = DIRecordedNature();
+	if (Rec && !Rec->Thunder.empty())
+	{
+		double Want = 0;
+		for (int16_t V : Pcm) Want += double(V) * V;
+		Want = FMath::Sqrt(Want / double(Pcm.size())) / 32768.0;
+		const std::vector<float>& Take = Rec->Thunder[Due.Seed % uint32(Rec->Thunder.size())];
+		const double Hz = FMath::Clamp(6000.0 * FMath::Exp(-double(Due.Dist) / 2500.0), 300.0, 6000.0);
+		const double K = 1.0 - FMath::Exp(-2.0 * PI * Hz / Rec->Rate);
+		std::vector<float> Y(Take.size());
+		double L1 = 0, L2 = 0, Sum = 0;
+		for (size_t i = 0; i < Take.size(); i++)
+		{
+			L1 += (Take[i] - L1) * K;
+			L2 += (L1 - L2) * K;
+			Y[i] = float(L2);
+			Sum += L2 * L2;
+		}
+		const double Got = FMath::Sqrt(Sum / double(FMath::Max<size_t>(1, Y.size())));
+		const double G = Got > 1e-6 ? Want / Got : 0.0;
+		Rate = int32(Rec->Rate);
+		Pcm.resize(Y.size());
+		for (size_t i = 0; i < Y.size(); i++) Pcm[i] = int16_t(FMath::Clamp(double(Y[i]) * G, -1.0, 1.0) * 32767.0);
+	}
 	USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>(this);
 	Wave->SetSampleRate(Rate);
 	Wave->NumChannels = 1;

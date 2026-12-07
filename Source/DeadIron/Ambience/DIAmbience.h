@@ -29,6 +29,10 @@
 class UAudioComponent;
 class FDISubmixMeter;
 
+// The soundscape's recordings of the outdoors (Data/Sounds/Nature), read once on first use from any thread; null
+// when none could be read (the computed voices play instead).
+const DeadIronSim::FRecordedNature* DIRecordedNature();
+
 // The wind, the trees and the rain, round you (stereo), on the audio thread. The game thread sets it.
 UCLASS()
 class UDIAmbienceVoice : public USoundWaveProcedural
@@ -60,6 +64,7 @@ private:
 	std::atomic<float> Rms{0.f};
 	DeadIronSim::FWindVoice WindV{double(Rate), 0x5EEDu};
 	DeadIronSim::FRainVoice RainV{double(Rate), 0xA11Eu};
+	bool bRecordedSet = false;
 	TArray<float> Buf;
 	// Under a roof the wind is mostly shut out and loses its top (Dead Iron's cab: half, and a low pass at 1100 Hz).
 	float Gain = 1.f, Cut = 20000.f;
@@ -90,6 +95,7 @@ private:
 	float PendingLevel = 1.f;
 	std::atomic<bool> bBusy{false};
 	DeadIronSim::FBirdSong Song{double(Rate)};
+	bool bRecordedSet = false;
 	TArray<float> Buf;
 };
 
