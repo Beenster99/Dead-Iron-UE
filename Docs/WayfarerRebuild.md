@@ -56,9 +56,14 @@ the sump guard hangs under the chassis rails and the rock sliders stand on outri
 Every part the script does not model anew (axles, brakes, drive, engine parts, the other add-ons) has its old
 mesh refined by `kit_refine.py`: round pieces turned truly round, plates chamfered, nothing moved.
 
+## Nothing hangs in the air
+
+`changes.json` `floating` is empty. The small pieces that stood a little off the truck (dampers, relief valve,
+engine top pieces, the towing jaws, dash switches, pedal, grab handles, the engine bay add-ons) each have a
+spacer or stay to what is nearest: `blender/wayfarer_brackets.json`, written by
+`Tools/vehicles/rebuild/find_brackets.py wayfarer <parts>` and drawn by `stays()`. The winch bar is modelled
+anew lying on the load floor (Dead Iron's sat 90 cm under it, below the ground).
+
 ## Not yet
 
-Pieces that hung in the air on the old Wayfarer and are carried over unchanged are listed in `changes.json`
-`floating`: some running gear and engine pieces, the old front chassis, dash switches and the rear grab handles,
-the winch bar and the engine bay add-ons (turbo kit, brake servo, breathers, cold start, water trap). They come off as the engine bay and running gear are rebuilt.
-The upgrade tyres (road, all-terrain, mud, chains, twin rears) are still the old meshes.
+The upgrade tyres (road, all-terrain, mud, chains, twin rears) are still the old meshes, refined.
