@@ -153,19 +153,23 @@ bool ADIWeldTest::FillAndStart(AActor* Gen, FString& Why)
 {
 	ADIWorkPower* Pw = ADIWorkPower::Find(this);
 	if (!Pw || !Gen) return false;
-	ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), FTransform(Gen->GetActorLocation() + FVector(0, 80, 30)));
-	if (!Can)
+	// (A new one comes dry: petrol in its tank and engine oil in its sump.)
+	ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("petrol"), FTransform(Gen->GetActorLocation() + FVector(0, 80, 30)));
+	ADIKitItem* Oil = ADIKitItem::SpawnKind(GetWorld(), TEXT("engineOil"), FTransform(Gen->GetActorLocation() + FVector(0, -80, 30)));
+	if (!Can || !Oil)
 	{
-		Why = TEXT("no jerry can of diesel");
+		Why = TEXT("no can of petrol or engine oil");
 		return false;
 	}
 	FString Say;
 	for (int32 I = 0; I < 12; ++I) Pw->HostPour(Gen, Can, 0.5f, Say);
+	for (int32 I = 0; I < 12; ++I) Pw->HostPour(Gen, Oil, 0.5f, Say);
 	Can->Destroy();
+	Oil->Destroy();
 	const FDIGenerator* S = Pw->StateOf(Gen);
-	if (!S || S->FuelL <= 0.f)
+	if (!S || S->FuelL <= 0.f || S->OilL <= 0.f)
 	{
-		Why = TEXT("no diesel went in");
+		Why = TEXT("no petrol or oil went in");
 		return false;
 	}
 	if (!S->bRunning && S->Starting <= 0.f && !Pw->HostToggle(Gen, Say))

@@ -812,7 +812,7 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (!L->LeadCable() || !L->LeadCable()->IsVisible()) return Fail(TEXT("power"), TEXT("no lead drawn to the generator"));
 		if (GS->LoadW < float(L->Info()->Watts) - 0.5f) return Fail(TEXT("power"), FString::Printf(TEXT("the generator powers %.0f W, not the light's %.0f"), GS->LoadW, L->Info()->Watts));
 		if (StepAge < ADIWorkPower::Rules().StartSeconds + 4.0) return;
-		if (GS->FuelL >= 1.0f) return Fail(TEXT("power"), TEXT("it runs without burning diesel"));
+		if (GS->FuelL >= 1.0f) return Fail(TEXT("power"), TEXT("it runs without burning petrol"));
 		Pass(FString::Printf(TEXT("power (dark out of the shed; lit on the generator at %.0f W, %.3f l left)"), GS->LoadW, GS->FuelL));
 		// Stopped: dark again.
 		FString Say;
@@ -845,9 +845,16 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (!GS || GS->bRunning || GS->FuelL > 0.f) return Fail(TEXT("generator"), TEXT("it didn't run dry and stop"));
 		FString Say;
 		if (Pw->HostToggle(G, Say)) return Fail(TEXT("generator"), TEXT("it started with an empty tank"));
-		// Filled from a jerry can of diesel.
-		ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), FTransform(G->GetActorLocation() + FVector(0, 80, 30)));
-		if (!Can) return Fail(TEXT("generator"), TEXT("no jerry can to fill it from"));
+		// Filled from a can of petrol (it runs on petrol: a jerry can of diesel is refused; the person, 2026-12-03).
+		ADIKitItem* Diesel = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), FTransform(G->GetActorLocation() + FVector(0, 80, 30)));
+		if (Diesel)
+		{
+			const float D = Pw->HostPour(G, Diesel, 1.f, Say);
+			Diesel->Destroy();
+			if (D > 0.f) return Fail(TEXT("generator"), TEXT("diesel went into its tank: it runs on petrol"));
+		}
+		ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("petrol"), FTransform(G->GetActorLocation() + FVector(0, 80, 30)));
+		if (!Can) return Fail(TEXT("generator"), TEXT("no can of petrol to fill it from"));
 		const float Before = Can->Amount();
 		float Moved = 0.f;
 		for (int32 i = 0; i < 8; i++) Moved += Pw->HostPour(G, Can, 0.5f, Say);
@@ -855,7 +862,18 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (FMath::Abs(Moved - Want) > 0.01f || FMath::Abs(Pw->StateOf(G)->FuelL - Moved) > 0.01f || FMath::Abs(Before - Can->Amount() - Moved) > 0.01f)
 			return Fail(TEXT("generator"), FString::Printf(TEXT("poured %.2f l (wanted %.2f), tank %.2f, can %.2f -> %.2f"), Moved, Want, Pw->StateOf(G)->FuelL, Before, Can->Amount()));
 		Can->Destroy();
-		Pass(FString::Printf(TEXT("generator (ran dry and stopped; wouldn't start dry; %.1f l poured from a jerry can)"), Moved));
+		// Its sump drained: it won't turn over (the low-oil light); a can of engine oil fills it to its own size.
+		Pw->HostSet(G, Pw->StateOf(G)->FuelL, false, 0.f);
+		if (Pw->HostToggle(G, Say)) return Fail(TEXT("generator"), TEXT("it started with no oil in its sump"));
+		ADIKitItem* Oil = ADIKitItem::SpawnKind(GetWorld(), TEXT("engineOil"), FTransform(G->GetActorLocation() + FVector(0, 80, 30)));
+		if (!Oil) return Fail(TEXT("generator"), TEXT("no can of engine oil to fill its sump from"));
+		float OilIn = 0.f;
+		for (int32 i = 0; i < 12; i++) OilIn += Pw->HostPour(G, Oil, 0.5f, Say);
+		Oil->Destroy();
+		const float Sump = float(ADIWorkPower::Rules().Kind(ADIWorkPower::KindOf(G)).OilL);
+		if (FMath::Abs(Pw->StateOf(G)->OilL - Sump) > 0.01f || FMath::Abs(OilIn - Sump) > 0.01f)
+			return Fail(TEXT("generator"), FString::Printf(TEXT("its sump took %.2f l of engine oil (holds %.2f), now %.2f"), OilIn, Sump, Pw->StateOf(G)->OilL));
+		Pass(FString::Printf(TEXT("generator (ran dry and stopped; wouldn't start dry; diesel refused; %.1f l of petrol poured in; no start without oil; %.2f l of oil in)"), Moved, OilIn));
 		Next();
 		return;
 	}

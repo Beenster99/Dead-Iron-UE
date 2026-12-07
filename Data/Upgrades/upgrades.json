@@ -185,7 +185,7 @@
    "name": "Small generator",
    "group": "Comfort and light",
    "price": 240,
-   "gives": "A small 2 kW diesel generator in a tube cage, to carry out with the work lights: plug them in and work in the field at night. Fill it from a jerry can; a tank lasts a night. Too small for the welder: its arc trips it.",
+   "gives": "A small 2 kW petrol generator in a tube frame, to carry out with the work lights: plug them into its two sockets and work in the field at night. It comes dry: fill its sump with engine oil and its tank with petrol, turn its engine switch on and press its start button. A tank lasts a night. Too small for the welder: its arc trips it.",
    "stage": "c0",
    "needs": [],
    "built": true
@@ -195,7 +195,7 @@
    "name": "Field generator",
    "group": "Comfort and light",
    "price": 900,
-   "gives": "An ex-army 6 kW diesel welder-set on a frame with two wheels and lifting handles. Big enough for the welder and the work lights together out on a job. A 20 litre tank, filled from a jerry can.",
+   "gives": "A 6 kW petrol site generator in a tube frame on two wheels with a fold-out handle, four sockets and an electric start. Big enough for the welder and the work lights together out on a job. It comes dry: a 25 litre tank for petrol, and engine oil in its sump.",
    "stage": "c1",
    "needs": [],
    "built": true

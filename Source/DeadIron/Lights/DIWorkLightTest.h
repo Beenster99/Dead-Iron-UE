@@ -23,9 +23,10 @@
 //   power     the generator upgrade granted; in the shed the tripod has power from the wall; laid 40 m
 //             out on open ground (past its lead's reach) its plug pulls out and it is dark and won't switch;
 //             the generator stood 6 m off and started, its plug put into it: it runs after its pull, the
-//             light has power from it (its lead drawn), shines, and the generator burns diesel
-//   generator stopped, the light is dark and won't switch (still plugged in); nearly dry, it runs dry and stops; it won't start dry; a jerry
-//             can of diesel pours into it at its rate, litre for litre
+//             light has power from it (its lead drawn), shines, and the generator burns petrol
+//   generator stopped, the light is dark and won't switch (still plugged in); nearly dry, it runs dry and stops; it won't start dry; diesel
+//             is refused, a can of petrol pours into it at its rate, litre for litre; with its sump drained it won't
+//             start, and a can of engine oil fills its sump
 //   truck     the tripod pushed up to the truck's bed and lifted on (Pack): it rides with her, its plug
 //             out of the generator;
 //             the generator put down on her bed rides with her too; the light taken hold of again comes

@@ -18,8 +18,9 @@
 //   Pack (Q, the pad's B; or J), pushing  lift it onto the truck's bed or deck it's up against: it rides with her
 //
 // And at the generator (Lights/DIWorkPower; picked up and carried as any shed equipment, Gear/):
-//   Interact (E; the pad's A tapped)      start it, or stop it
-//   Left mouse held, a jerry can in hand  pour diesel into its tank
+//   Left mouse on its engine switch       turn it on or off
+//   Left mouse on its start button        turn it over (it may not catch first time)
+//   Left mouse held, a can in hand        petrol into its tank, engine oil into its sump
 //
 // The kit's ClaimAim decides between things looked at: a light nearer than the noticeboard, a part of a
 // truck or a thing of the kit has the look (claim "worklight").
@@ -93,8 +94,14 @@ public:
 	ADIWorkLight* PlugInHand() const;
 
 	// What the keys at the generator and at a truck's bed do, sent to the host (the tests call these too).
+	// ServerGenerator: start or stop it at once (a trailer fit-out's generator); ServerGenSwitch: its engine
+	// switch; ServerGenStart: its start button; ServerPour: a held can of petrol or engine oil poured in.
 	UFUNCTION(Server, Reliable)
 	void ServerGenerator(AActor* Gen);
+	UFUNCTION(Server, Reliable)
+	void ServerGenSwitch(AActor* Gen);
+	UFUNCTION(Server, Reliable)
+	void ServerGenStart(AActor* Gen);
 	UFUNCTION(Server, Reliable)
 	void ServerPour(AActor* Gen, float Seconds);
 	UFUNCTION(Server, Reliable)
@@ -110,7 +117,7 @@ public:
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 
-	// How often a held left mouse pours from a jerry can, as a message to the host (s).
+	// How often a held left mouse pours from a can, as a message to the host (s).
 	static constexpr double PourEvery = 0.25;
 
 private:
