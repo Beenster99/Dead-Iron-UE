@@ -1,0 +1,1190 @@
+{
+ "kind": "colossus",
+ "keep": [],
+ "floating": [],
+ "allow": [
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "airFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "axle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "axle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "axle2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "brakeHose0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "brakeHose1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "brakeHose2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "brakeHose3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "brakeHose4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "brakeHose5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "bulbL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "bulbR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "clutch",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "cylinderHead",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "damper0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "damper1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "damper2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "damper3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "damper4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "damper5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "drum0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "drum1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "drum2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "drum3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "drum4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "drum5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "earthStrap",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "engine",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "fan",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "fuelFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "fuse0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "fuse1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "fuseBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "gearbox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "halfShaft2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "halfShaft3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hoseBottom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hoseTop",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hub0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hub1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hub2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hub3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hub4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "hub5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injection",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector6",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "injector7",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "intakeHose",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "joint0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "joint1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "masterCylinder",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "oilFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "oilPump",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "radiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "regulator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "releaseBearing",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "reliefValve",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "rockerCover",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shackle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shackle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shackle2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shackle3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shackle4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shackle5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shaft0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shaft1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shoes0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shoes1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shoes2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shoes3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shoes4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "shoes5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "snorkel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "spring0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "spring1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "spring2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "spring3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "spring4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "spring5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "starter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "steeringBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "sump",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "tankGauze",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "thermostat",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "trackRodEnd0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "trackRodEnd1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_allTerrainTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_auxRadiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_ballastBlocks",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_bigDynamo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_brakeServo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_breathers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_bullbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_compressor",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_dozerBlade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_exhaustBrake",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_floodLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_frontLocker",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_heaterDemister",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_heavyCrane",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_heavyDrawbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_heavySprings",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_helperSprings",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_liftBlocks",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_loadingCrane",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_longBoom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_longRangeTank",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_mudTyres",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_oilTempGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_outriggers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_partsDavit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_ptoDrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_pumpTune",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_recoverySpade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_rockSliders",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_spotLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_stabiliserLegs",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_sumpGuard",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_tiltGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_trailerAirBrakes",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_turboKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_twinRears",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_tyrePressureKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_wadeGauge",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_waterTrap",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  },
+  {
+   "part": "waterPump",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Detail (the person, 2 Dec 2026 17:49: \"more circular (not with edges) ... more details in everything\"): the old mesh refined (kit_refine.py), its round pieces truly round and its plates chamfered. Nothing moves."
+  }
+ ]
+}

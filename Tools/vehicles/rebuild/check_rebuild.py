@@ -182,6 +182,10 @@ class Allow:
         p = os.path.join(NEW, kind, "changes.json")
         d = load(p) if os.path.exists(p) else {}
         fleet = load(FLEET) if os.path.exists(FLEET) else {}
+        # Parts whose old mesh was only refined (blender/refine_rest.py lists them beside the truck's own changes).
+        r = os.path.join(NEW, kind, "refined.json")
+        rd = load(r) if os.path.exists(r) else {}
+        d = dict(d, allow=d.get("allow", []) + rd.get("allow", []), floating=d.get("floating", []) + rd.get("floating", []))
         self.entries = [e for e in fleet.get("allow", []) if not e.get("only")] + d.get("allow", [])
         self.floating = fleet.get("floating", []) + d.get("floating", [])
         # Surface tags a rebuilt part may gain (finish_vehicle.py adds them to its surfaces): {(part or "*", tag)}.

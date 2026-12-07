@@ -38,7 +38,7 @@
  "wheelRadius": 0.5,
  "wheelWidth": 0.8,
  "mass": 14000,
- "triangles": 609440,
+ "triangles": 684368,
  "zFighting": {
   "found": 293,
   "foundArea": 0.10729,
@@ -785,7 +785,7 @@
    "group": "wheels",
    "label": "Front left twin wheels",
    "file": "parts/wheel0.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     1.2,
     0.5,
@@ -854,7 +854,7 @@
    "group": "wheels",
    "label": "Front right twin wheels",
    "file": "parts/wheel1.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     -1.2,
     0.5,
@@ -923,7 +923,7 @@
    "group": "wheels",
    "label": "Bogie front left twin wheels",
    "file": "parts/wheel2.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     1.2,
     0.5,
@@ -992,7 +992,7 @@
    "group": "wheels",
    "label": "Bogie front right twin wheels",
    "file": "parts/wheel3.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     -1.2,
     0.5,
@@ -1061,7 +1061,7 @@
    "group": "wheels",
    "label": "Bogie rear left twin wheels",
    "file": "parts/wheel4.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     1.2,
     0.5,
@@ -1130,7 +1130,7 @@
    "group": "wheels",
    "label": "Bogie rear right twin wheels",
    "file": "parts/wheel5.glb",
-   "triangles": 42304,
+   "triangles": 54792,
    "pivot": [
     -1.2,
     0.5,
