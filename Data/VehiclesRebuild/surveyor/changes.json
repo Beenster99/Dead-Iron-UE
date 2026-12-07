@@ -1,0 +1,496 @@
+{
+ "kind": "surveyor",
+ "allow": [
+  {
+   "part": "roof",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as pressed sheet with raised ribs, drip rails, riveted seams, a bolted crew hatch, amber clearance lamps, and welded mounting bosses under the roof kit's bolts (it hung 8 cm in the air over Dead Iron's roof); the dome lamp's bezel and the sun visor's hinge inside."
+  },
+  {
+   "part": "cabSideL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as folded box-section pillars with rivet heads, a ribbed sill, hinge leaves and bolted mirror brackets."
+  },
+  {
+   "part": "cabSideR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as folded box-section pillars with rivet heads, a ribbed sill, hinge leaves and bolted mirror brackets."
+  },
+  {
+   "part": "cabBack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with pressed ribs, a rubber-and-steel window frame, rivets and grab handles."
+  },
+  {
+   "part": "doorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as a box door with a pressed swage rib, strap hinges on the pin line, rivets, the pull handle and lock."
+  },
+  {
+   "part": "doorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as a box door with a pressed swage rib, strap hinges on the pin line, rivets, the pull handle and lock."
+  },
+  {
+   "part": "scuttle",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with end plates, a rivet line and louvred vent flaps on hinges with turn-button latches."
+  },
+  {
+   "part": "screenFrame",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with the posts raked along the glass, rubber glazing, rivets and the wipers parked along the foot."
+  },
+  {
+   "part": "screenL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The glass set in the plane of Dead Iron's raked screen."
+  },
+  {
+   "part": "screenR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The glass set in the plane of Dead Iron's raked screen."
+  },
+  {
+   "part": "bonnetTop",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as pressed facets with turned-down edges, a centre piano hinge and bolted hold-down straps."
+  },
+  {
+   "part": "bonnetL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with pressed louvre hoods, folded edges, rivets and the catches with their T handle."
+  },
+  {
+   "part": "bonnetR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with pressed louvre hoods, folded edges, rivets and the catches with their T handle."
+  },
+  {
+   "part": "grille",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt in flat plate and channel bars with welds, a woven mesh, the starting-handle ring and bolts."
+  },
+  {
+   "part": "wingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt from folded sheet with a turned-down skirt, a swage bead and rivet heads; the side lamp in a steel box."
+  },
+  {
+   "part": "wingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt from folded sheet with a turned-down skirt, a swage bead and rivet heads; the side lamp in a steel box."
+  },
+  {
+   "part": "innerWingL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with pressed ribs and rivet lines."
+  },
+  {
+   "part": "innerWingR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with pressed ribs and rivet lines."
+  },
+  {
+   "part": "lampL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as a faceted steel bowl with a bolted rim, a bolted stalk bracket and a welded guard cage."
+  },
+  {
+   "part": "lampR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as a faceted steel bowl with a bolted rim, a bolted stalk bracket and a welded guard cage."
+  },
+  {
+   "part": "bumper",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as 8 mm channel with capped ends, a treaded top plate, welded brackets and bolts."
+  },
+  {
+   "part": "mirrorL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rectangular head (the person, 2 Dec 2026: \"make rear view mirrors rectangular again (remember rugged and industrial)\") on flat-bar arms bolted to the A pillar's brackets, so it no longer hangs in the air."
+  },
+  {
+   "part": "mirrorR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rectangular head (the person, 2 Dec 2026: \"make rear view mirrors rectangular again (remember rugged and industrial)\") on flat-bar arms bolted to the A pillar's brackets, so it no longer hangs in the air."
+  },
+  {
+   "part": "guardL",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as folded sheet with pressed ribs, brackets bolted up to the bed and a clamped rubber mudflap."
+  },
+  {
+   "part": "guardR",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as folded sheet with pressed ribs, brackets bolted up to the bed and a clamped rubber mudflap."
+  },
+  {
+   "part": "lockers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt with a ribbed lid and drip edge, ribbed end walls, framed door openings, hinges, stays and hasps."
+  },
+  {
+   "part": "snorkel",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "Rebuilt as round tube with a mitred elbow, a square ram-air head with mesh, and stand-off clamps bolted to the cab front."
+  },
+  {
+   "part": "shell",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The cab front, dash and tunnels rebuilt (stiffened bulkhead, faceted crash roll, bolted engine cover with handles); the rest carried over."
+  },
+  {
+   "part": "wheel0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": a round tyre with a cross-country tread on a pressed steel disc wheel with hand holes, a lock ring and the hub cap."
+  },
+  {
+   "part": "wheel1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": a round tyre with a cross-country tread on a pressed steel disc wheel with hand holes, a lock ring and the hub cap."
+  },
+  {
+   "part": "wheel2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": a round tyre with a cross-country tread on a pressed steel disc wheel with hand holes, a lock ring and the hub cap."
+  },
+  {
+   "part": "wheel3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": a round tyre with a cross-country tread on a pressed steel disc wheel with hand holes, a lock ring and the hub cap."
+  },
+  {
+   "part": "wheel4",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": a round tyre with a cross-country tread on a pressed steel disc wheel with hand holes, a lock ring and the hub cap."
+  },
+  {
+   "part": "wheel5",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: \"the wheels and tyres need to be more realistic, more circular (not with edges)\": a round tyre with a cross-country tread on a pressed steel disc wheel with hand holes, a lock ring and the hub cap."
+  },
+  {
+   "part": "upg_roofRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026, asked for \"roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto\": the frame raised on legs with gussets and U-bolt clamps, timber slats, upright posts with lashing eyes."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The seats rebuilt (pleated canvas on tube frames, at Dead Iron's heights), the cab floor in chequer plate, the cab steps in grip strut and the crane's winch with its coiled rope, gears and brake (the person, 2 Dec 2026: \"side steps with grippers, winch with rolled up cable\"); the rest carried over."
+  },
+  {
+   "part": "_truck",
+   "fields": [
+    "outline"
+   ],
+   "why": "detail (the person, 2 Dec 17:49): the whole truck's outline grows by the rear guards' rubber mudflaps (the most, about 0.18 m\u00b2 from the side), the roof rack raised on its legs with upright lashing posts, the bonnet sides' louvre hoods, the wipers and washer jets; it loses a little where the wings, grille and tyres are now folded sheet, flat bars and a round tyre in place of Dead Iron's blocks (each part's own change is listed above)."
+  }
+ ],
+ "addSurfaces": [
+  {
+   "part": "cabBack",
+   "tag": "lamp_red",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "cabBack",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "doorL",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "doorL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "doorL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "doorR",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "doorR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "doorR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "fixed",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "grille",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "lampL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "lampL",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "lampR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "lampR",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "lockers",
+   "tag": "lamp_red",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "mirrorL",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "mirrorR",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "roof",
+   "tag": "lamp_amber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "roof",
+   "tag": "raw_steel",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "screenFrame",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "screenFrame",
+   "tag": "raw_steel",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "screenFrame",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "scuttle",
+   "tag": "black_metal",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "scuttle",
+   "tag": "chrome",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "scuttle",
+   "tag": "raw_steel",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "scuttle",
+   "tag": "rubber",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "upg_roofRack",
+   "tag": "raw_steel",
+   "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  }
+ ],
+ "floating": [
+  {
+   "parts": [
+    "upg_airHorns",
+    "upg_allTerrainTyres",
+    "upg_bullbar",
+    "upg_cableLong",
+    "upg_crawlerBox",
+    "upg_exhaustBrake",
+    "upg_floodLamps",
+    "upg_jerryRack",
+    "upg_longRangeTank",
+    "upg_mudTyres",
+    "upg_oilCooler",
+    "upg_overdrive",
+    "upg_partsDavit",
+    "upg_plankMounts",
+    "upg_roadTyres",
+    "upg_ropeSynthetic",
+    "upg_secondBattery",
+    "upg_spotLamps",
+    "upg_stabiliserLegs",
+    "upg_surveyorJib",
+    "upg_twinRears",
+    "upg_tyreChains",
+    "upg_winchElectric",
+    "upg_winchHeavy",
+    "upg_winchUprated",
+    "upg_workLamps"
+   ],
+   "why": "Upgrades with no bracket to the truck. Carried over unchanged from the old Surveyor in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2."
+  },
+  {
+   "parts": [
+    "glow0",
+    "glow1",
+    "glow2",
+    "glow3",
+    "glow4",
+    "damper1",
+    "damper2",
+    "damper3",
+    "damper4",
+    "damper5",
+    "reliefValve",
+    "charging",
+    "fixtures",
+    "shaft1"
+   ],
+   "why": "Dead Iron's running gear, gauges and fittings (glow plugs, dampers' ends, relief valve, charging point, fittings, prop shaft). Carried over unchanged from the old Surveyor in round 1 of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt in round 2."
+  },
+  {
+   "parts": [
+    "fixed",
+    "shell"
+   ],
+   "why": "Only the old pieces carried over inside fixed and shell: the battery box and its step, the engine and spring mounts, the accelerator pedal, the aerial and its base. Carried over unchanged from the old Surveyor in round 1 of the rebuild; they hung in the air there too (the lock's floatingBefore, same places and sizes). Everything rebuilt in fixed and shell (seats, floor, steps, winch, tail lamps, bulkhead, dash) touches the body. Fixed when the chassis and engine are rebuilt in round 2."
+  }
+ ]
+}
