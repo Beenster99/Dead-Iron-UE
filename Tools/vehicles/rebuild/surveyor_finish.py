@@ -47,7 +47,7 @@ DETAIL = {
     "innerWingR": "Rebuilt with pressed ribs and rivet lines.",
     "lampL": "Rebuilt as a faceted steel bowl with a bolted rim, a bolted stalk bracket and a welded guard cage.",
     "lampR": "Rebuilt as a faceted steel bowl with a bolted rim, a bolted stalk bracket and a welded guard cage.",
-    "bumper": "Rebuilt as 8 mm channel with capped ends, a treaded top plate, welded brackets and bolts.",
+    "bumper": "Rebuilt as 8 mm channel with capped ends, a treaded top plate, welded brackets and bolts, mounting plates onto the chassis rails and stand-off pads for the bull bar.",
     "mirrorL": "Rectangular head (the person, 2 Dec 2026: \"make rear view mirrors rectangular again (remember rugged and industrial)\") on flat-bar arms bolted to the A pillar's brackets, so it no longer hangs in the air.",
     "mirrorR": "Rectangular head (the person, 2 Dec 2026: \"make rear view mirrors rectangular again (remember rugged and industrial)\") on flat-bar arms bolted to the A pillar's brackets, so it no longer hangs in the air.",
     "guardL": "Rebuilt as folded sheet with pressed ribs, brackets bolted up to the bed and a clamped rubber mudflap.",
@@ -59,6 +59,14 @@ DETAIL = {
     "upg_roofRack": "The person, 2 Dec 2026, asked for \"roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto\": the frame raised on legs with gussets and U-bolt clamps, timber slats, upright posts with lashing eyes.",
     "fixed": "The seats rebuilt (pleated canvas on tube frames, at Dead Iron's heights), the cab floor in chequer plate, the cab steps in grip strut and the crane's winch with its coiled rope, gears and brake (the person, 2 Dec 2026: \"side steps with grippers, winch with rolled up cable\"); the rest carried over.",
 }
+ROUND2 = ("Round 2 (the person, 2 Dec 2026: \"Nothing should 'hang in the air'\"; 17:49: \"more details in everything\"): "
+          "it hung in the air on Dead Iron's truck, so it now stands on the truck by a spacer, a stay or a box-section "
+          "arm bolted at each end (find_brackets.py), its shape refined (kit_refine) or rebuilt from the shared kit "
+          "(kit_upgrades: the lamps, air horns and bull bar).")
+for _p in ['upg_floodLamps', 'upg_spotLamps', 'upg_airHorns', 'upg_bullbar', 'upg_cableLong', 'upg_ropeSynthetic', 'upg_winchElectric', 'upg_winchHeavy', 'upg_winchUprated', 'upg_oilCooler', 'upg_longRangeTank', 'upg_jerryRack', 'upg_surveyorJib', 'upg_plankMounts', 'upg_secondBattery', 'upg_workLamps', 'upg_partsDavit', 'upg_crawlerBox', 'upg_overdrive', 'upg_exhaustBrake', 'upg_stabiliserLegs', 'reliefValve', 'charging', 'glow0', 'glow1', 'glow2', 'glow3', 'glow4', 'damper1', 'damper2', 'damper3', 'damper4', 'damper5']:
+    DETAIL[_p] = ROUND2
+DETAIL["fixtures"] = ROUND2
+DETAIL["shaft1"] = ROUND2
 TRUCK = ("detail (the person, 2 Dec 17:49): the whole truck's outline grows by the rear guards' rubber mudflaps "
          "(the most, about 0.18 m² from the side), the roof rack raised on its legs with upright lashing posts, the bonnet "
          "sides' louvre hoods, the wipers and washer jets; it loses a little where the wings, grille and tyres are now "

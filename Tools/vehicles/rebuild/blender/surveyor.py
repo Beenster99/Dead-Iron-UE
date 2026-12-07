@@ -14,6 +14,7 @@ Writes Data/VehiclesRebuild/surveyor/parts/<partId>.glb (origin at the part's pi
 y up, z forward, one material per surface tag named as the tag). The chassis, running gear, engine bay, crane
 and upgrades are still the old meshes (round 2, as on the Scout).
 """
+import json
 import math
 import os
 import sys
@@ -24,6 +25,8 @@ from mathutils import Vector  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kit_vehicle as kv  # noqa: E402
+import kit_refine as kf  # noqa: E402
+import kit_upgrades as ku  # noqa: E402
 from kit_vehicle import slab  # noqa: E402
 
 T = kv.Truck("surveyor")
@@ -723,6 +726,11 @@ def build_bumper():
             for x in (x0 + 0.03, x1 - 0.03):
                 P.bolt((x, y, 3.25), (0, 0, 1), "paint", s=0.014, h=0.005, stud=0.004, washer=False)
         P.weld((x0, 0.95, 3.25), (x1, 0.95, 3.25), "paint", w=0.006, h=0.0025, n=(0, 1, 1))
+    # Stand-off pads welded to the face where the bull bar's plates bolt on (its bolts stand 6 cm off the face).
+    for s in (1, -1):
+        x0, x1 = sorted((s * 0.615, s * 0.745))
+        P.box((x0, 0.77, 3.376), (x1, 0.93, 3.43), "paint", 0.002)
+        P.weld((x0, 0.93, 3.378), (x1, 0.93, 3.378), "paint", w=0.006, h=0.0025, n=(0, 1, 1))
     # Bolts along the face.
     for x in (-0.95, -0.75, 0.75, 0.95):
         P.bolt((x, 0.84, 3.37), (0, 0, 1), "paint", s=0.016, h=0.005, stud=0, washer=False)
@@ -1299,6 +1307,85 @@ def build_tail_lamps(P):
                 P.bolt(c + Vector((math.cos(t) * (r + 0.006), math.sin(t) * (r + 0.006), -0.017)), ax, "chrome", s=0.005, h=0.002, stud=0, washer=False)
 
 
+# ---------------------------------------------------------------------------------------------------------
+# Round 2: nothing hangs in the air. The add-ons the kit has (kit_upgrades) are built with it; the other add-ons
+# and the engine bay and running gear pieces keep their refined old shape (kit_refine). Each then gets the stays
+# find_brackets.py found for it (surveyor_brackets.json: from each loose piece to the nearest of the truck): a
+# spacer boss where the gap is small, a round stay with a hex flange at each end, or, for the add-ons Dead Iron
+# hangs behind the bed, a box-section arm with a bolted plate at each end.
+# ---------------------------------------------------------------------------------------------------------
+BRACKETS_FILE = os.path.join(HERE, "surveyor_brackets.json")
+BRACKETS = json.load(open(BRACKETS_FILE)) if os.path.exists(BRACKETS_FILE) else {}
+BUMPER_TOP, BULLBAR_FACE = 0.962, 3.43
+
+
+def stays(P):
+    tag = ku.pick(P, "paint_frame", "black_metal", "raw_steel", "paint")
+    for a, b in BRACKETS.get(P.id, []):
+        a, b = Vector(a), Vector(b)
+        L = (b - a).length
+        if L < 1e-4:
+            continue
+        u = (b - a) / L
+        if L < 0.035:
+            P.cyl((a + b) / 2, u, 0.012, L + 0.01, tag, n=12)
+        elif L < 0.16:
+            P.cyl((a + b) / 2, u, 0.011, L + 0.008, tag, n=12)
+            for (q, d) in ((a, u), (b, -u)):
+                P.cyl(q - d * 0.003, d, 0.024, 0.009, tag, n=6, centred=False)
+        else:
+            up = Vector((0, 1, 0)) if abs(u.y) < 0.9 else Vector((1, 0, 0))
+            P.beam(a - u * 0.004, b + u * 0.004, 0.05, 0.05, tag, up=up)
+            for (q, d) in ((a, u), (b, -u)):
+                P.cyl(q - d * 0.004, d, 0.055, 0.010, tag, n=4, centred=False)
+
+
+def _box(pid):
+    b = T.parts[pid]["bounds"]
+    return b["min"], b["max"]
+
+
+KIT = {
+    "upg_floodLamps": lambda P, lo, hi: ku.front_lamps(P, lo, hi, BUMPER_TOP, 3.31, n=2),
+    "upg_spotLamps": lambda P, lo, hi: ku.front_lamps(P, lo, hi, BUMPER_TOP, 3.31, n=2),
+    "upg_airHorns": lambda P, lo, hi: (ku.air_horns(P, lo, hi, lo[1] + 0.004),
+                                       P.box((lo[0] + 0.01, lo[1], lo[2] + 0.02), (hi[0] - 0.01, lo[1] + 0.004, hi[2] - 0.02), "paint_frame", 0.001)),
+    "upg_bullbar": lambda P, lo, hi: ku.bullbar(P, lo, hi, BULLBAR_FACE, [tuple(b) for b in T.bolts("upg_bullbar")]),
+}
+KIT_TAGS = {"upg_floodLamps": ("chrome",), "upg_spotLamps": ("chrome",), "upg_airHorns": ("chrome",)}
+ROUND2 = list(KIT) + [
+    "upg_cableLong", "upg_ropeSynthetic", "upg_winchElectric", "upg_winchHeavy", "upg_winchUprated", "upg_oilCooler",
+    "upg_longRangeTank", "upg_jerryRack", "upg_surveyorJib", "upg_plankMounts", "upg_secondBattery", "upg_workLamps",
+    "upg_partsDavit", "upg_crawlerBox", "upg_overdrive", "upg_exhaustBrake", "upg_stabiliserLegs",
+    "reliefValve", "charging", "shaft1"] + ["glow%d" % i for i in range(5)] + ["damper%d" % i for i in range(1, 6)]
+
+
+def build_round2(only):
+    out = []
+    for pid in ROUND2:
+        if only and pid not in only:
+            continue
+        P = part(pid, *KIT_TAGS.get(pid, ()))
+        if pid in KIT:
+            KIT[pid](P, *_box(pid))
+        else:
+            kf.refine(P, os.path.join(T.old_dir, T.parts[pid]["file"]))
+        stays(P)
+        out.append(P)
+    return out
+
+
+def with_stays(ob, pid):
+    """An object carried over, with its part's stays joined on."""
+    if not BRACKETS.get(pid):
+        return ob
+    P = part(pid)
+    stays(P)
+    so = P.build()
+    so.location = (0, 0, 0)
+    return kv.join([ob, so])
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     render = argv[argv.index("--render") + 1] if "--render" in argv else None
@@ -1326,6 +1413,7 @@ def main():
     parts += build_roof_rack()
     for (left, right) in (("wheel0", "wheel1"), ("wheel2", "wheel3"), ("wheel4", "wheel5")):
         parts += pair(left, right, build_wheel)
+    parts += build_round2(only)
     objs = {}
     for P in parts:
         if only and P.id not in only:
@@ -1337,9 +1425,12 @@ def main():
         fx = carry_fixed()
         extra = part("fixed", "chrome")
         build_fixed_extra(extra)
+        stays(extra)
         eo = extra.build()
         eo.location = (0, 0, 0)
         objs["fixed"] = kv.join([fx, eo])
+    if (not only or "fixtures" in only) and BRACKETS.get("fixtures"):
+        objs["fixtures"] = with_stays(T.import_old("fixtures"), "fixtures")
     T.write(objs)
     if render:
         T.save_blend(objs, os.path.join(render, "surveyor_rebuild.blend"))
