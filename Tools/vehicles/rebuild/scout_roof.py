@@ -182,6 +182,16 @@ def make():
     allow.append({"part": "_truck", "fields": ["points", "outline"], "why": ROOF_WORDS + " The roof's fitting point is on the new roof's top."})
     adds = [{"part": pid, "tag": t, "why": DETAIL_WORDS} for pid, ts in list(BLENDER_UPGRADES.items()) + list(BODY_ADDS.items()) for t in ts]
     allow += [{"part": pid, "fields": ["bounds", "outline"], "why": "detail (the person, 2 Dec 17:49): seals, bezels, wipers, washer jets, handles, steps, over-riders."} for pid in BODY_GROWS]
+    # Parts carried over with their old mesh refined (blender/kit_refine.py): round pieces turned truly round,
+    # plates chamfered. Their boxes and outlines move by millimetres.
+    named = {e["part"] for e in allow}
+    for p in v["parts"]:
+        f = p.get("file")
+        new = os.path.join(NEW, f) if f else None
+        if f and p["id"] not in named and "parts/%s.glb" % p["id"] not in out and os.path.exists(new) \
+                and open(new, "rb").read() != open(os.path.join(OLD, f), "rb").read():
+            allow.append({"part": p["id"], "fields": ["bounds", "outline"],
+                          "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."})
     out["changes.json"] = (json.dumps({"kind": "scout", "allow": allow, "addSurfaces": adds, "floating": FLOATING}, indent=1) + "\n").encode()
     return out
 
