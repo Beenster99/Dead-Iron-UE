@@ -130,18 +130,19 @@ void FDIDespatcher::Tick(float Dt, bool bTalkHeld, bool bAtSet)
 
 bool FDIDespatcher::StartMic()
 {
-#ifdef DI_AUDIO_CAPTURE_MODULE
-	// (The platform's capture module registers itself only once loaded: build 28's microphone was silent.)
+	// (The capture's platform side registers itself only once its module is loaded: build 28's microphone was
+	// silent. The plugin's module first, then Windows' own, whichever this engine has.)
 	static bool bCaptureLoaded = false;
 	if (!bCaptureLoaded)
 	{
 		bCaptureLoaded = true;
-		if (!FModuleManager::Get().LoadModule(DI_AUDIO_CAPTURE_MODULE))
+		for (const TCHAR* Name : {TEXT("AudioCapture"), TEXT("AudioCaptureWasapi"), TEXT("AudioCaptureRtAudio")})
 		{
-			UE_LOG(LogDIDespatcher, Warning, TEXT("The microphone module %s did not load"), DI_AUDIO_CAPTURE_MODULE);
+			// (LoadModule, not ModuleExists first: in a packaged game the modules are linked in, not files.)
+			const bool bLoaded = FModuleManager::Get().LoadModule(Name) != nullptr;
+			UE_LOG(LogDIDespatcher, Log, TEXT("Microphone module %s: %s"), Name, bLoaded ? TEXT("loaded") : TEXT("not in this build"));
 		}
 	}
-#endif
 	if (!Mic) Mic = MakeUnique<Audio::FAudioCapture>();
 	Audio::FCaptureDeviceInfo Info;
 	if (!Mic->GetCaptureDeviceInfo(Info))
