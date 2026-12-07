@@ -34,6 +34,16 @@
     "at": [0.09, 1.7917, -1.1538],
     "reach": 0.045
    },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [-0.28, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "wipers",
+    "label": "Windscreen wipers",
+    "at": [-0.15, 1.7917, -1.1538],
+    "reach": 0.045
+   },
    {"id": "gear",
     "label": "Gear stick",
     "at": [-0.12, 1.8, -0.78],
@@ -103,6 +113,16 @@
    {"id": "lamps",
     "label": "Headlamps",
     "at": [0.09, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [-0.28, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "wipers",
+    "label": "Windscreen wipers",
+    "at": [-0.15, 1.7917, -1.1538],
     "reach": 0.045
    },
    {"id": "workLights",
@@ -186,6 +206,16 @@
     "at": [0.09, 1.7917, -1.1538],
     "reach": 0.045
    },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [-0.28, 1.7917, -1.1538],
+    "reach": 0.045
+   },
+   {"id": "wipers",
+    "label": "Windscreen wipers",
+    "at": [-0.15, 1.7917, -1.1538],
+    "reach": 0.045
+   },
    {"id": "workLights",
     "label": "Work lights (over her deck)",
     "at": [0.22, 1.7729, -1.1469],
@@ -265,6 +295,16 @@
    {"id": "lamps",
     "label": "Headlamps",
     "at": [0.07, 2.2104, -2.9513],
+    "reach": 0.045
+   },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [-0.32, 2.2104, -2.9513],
+    "reach": 0.045
+   },
+   {"id": "wipers",
+    "label": "Windscreen wipers",
+    "at": [-0.19, 2.2104, -2.9513],
     "reach": 0.045
    },
    {"id": "workLights",
@@ -348,6 +388,16 @@
     "at": [0.355, 1.0754, -0.3665],
     "reach": 0.045
    },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [-0.26, 1.0754, -0.3665],
+    "reach": 0.045
+   },
+   {"id": "wipers",
+    "label": "Windscreen wipers",
+    "at": [-0.13, 1.0754, -0.3665],
+    "reach": 0.045
+   },
    {"id": "gear",
     "label": "Gear stick",
     "at": [-0.08, 1.02, -0.17],
@@ -417,6 +467,16 @@
    {"id": "lamps",
     "label": "Headlamps",
     "at": [-0.8, 1.1361, -0.3852],
+    "reach": 0.045
+   },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [-0.28, 1.1361, -0.3852],
+    "reach": 0.045
+   },
+   {"id": "wipers",
+    "label": "Windscreen wipers",
+    "at": [-0.15, 1.1361, -0.3852],
     "reach": 0.045
    },
    {"id": "gear",
@@ -490,6 +550,16 @@
     "at": [0.09, 2.0117, -1.0538],
     "reach": 0.045
    },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [-0.28, 2.0117, -1.0538],
+    "reach": 0.045
+   },
+   {"id": "wipers",
+    "label": "Windscreen wipers",
+    "at": [-0.15, 2.0117, -1.0538],
+    "reach": 0.045
+   },
    {"id": "workLights",
     "label": "Work lights (over her deck)",
     "at": [0.22, 1.9929, -1.0469],
@@ -560,6 +630,11 @@
    {"id": "lamps",
     "label": "Headlamps",
     "at": [0.585, 1.5738, -2.9465],
+    "reach": 0.045
+   },
+   {"id": "cabLight",
+    "label": "Cab light",
+    "at": [0.45, 1.5738, -2.9465],
     "reach": 0.045
    },
    {"id": "gear",

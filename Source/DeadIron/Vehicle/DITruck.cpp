@@ -47,6 +47,7 @@
 #include "Vehicle/DIPartIds.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Vehicle/DITruckCab.h"
 #include "Vehicle/DITruckLamps.h"
 #include "Vehicle/DITruckReach.h"
 
@@ -255,6 +256,12 @@ void ADITruck::Build()
 	{
 		UDITruckLamps* Lamps = NewObject<UDITruckLamps>(this, TEXT("Lamps"));
 		Lamps->RegisterComponent();
+	}
+	// Her cab light, its switch and her wipers' (every machine draws them from her controls: Vehicle/DITruckCab).
+	if (!FindComponentByClass<UDITruckCab>())
+	{
+		UDITruckCab* Cab = NewObject<UDITruckCab>(this, TEXT("CabKit"));
+		Cab->RegisterComponent();
 	}
 	// (The rebuilt look, if the host's command line asks for it on her kind: Docs/VehicleRebuild.md.)
 	if (HasAuthority() && ModelLook.IsNone() && RebuildAsked(Kind)) ModelLook = RebuildLook;
@@ -1877,6 +1884,12 @@ void ADITruck::CabFrame()
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s"), *Label, Want.bBlade ? TEXT("down") : TEXT("up"), *Click, Want.bBlade ? TEXT("raise it to drive") : TEXT("lower it to level the ground ahead"));
 		else if (Id == TEXT("spade"))
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s"), *Label, Want.bSpade ? TEXT("dug in") : TEXT("up"), *Click, Want.bSpade ? TEXT("lift it") : TEXT("let it down to hold her against a winch's pull"));
+		else if (Id == TEXT("cabLight"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bCabLight ? TEXT("on") : TEXT("off"), *Click, Want.bCabLight ? TEXT("off") : TEXT("on"),
+				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for it to light)"));
+		else if (Id == TEXT("wipers"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bWipers ? TEXT("on") : TEXT("off"), *Click, Want.bWipers ? TEXT("off (they finish their sweep and park)") : TEXT("on"),
+				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for them to run)"));
 		else if (G == DeadIronDash::EGrip::Wheel) Line = FString::Printf(TEXT("%s   hold %s and drag left / right to steer"), *Label, *Click);
 		else if (G == DeadIronDash::EGrip::Lever)
 		{
@@ -2145,6 +2158,8 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("heater")) Want.bHeater = !Want.bHeater;   // (V4: a heater and demister's switch)
 	else if (Id == TEXT("blade")) Want.bBlade = !Want.bBlade;   // (V5: the dozer blade, up or down)
 	else if (Id == TEXT("spade")) Want.bSpade = !Want.bSpade;   // (V5: the recovery spade, up or down)
+	else if (Id == TEXT("cabLight")) Want.bCabLight = !Want.bCabLight;   // (her cab light: Vehicle/DITruckCab)
+	else if (Id == TEXT("wipers")) Want.bWipers = !Want.bWipers;         // (her windscreen wipers)
 	else return false;   // (the winch lever: not in the port yet)
 	return true;
 }
