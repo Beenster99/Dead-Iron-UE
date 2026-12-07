@@ -166,3 +166,29 @@ today's-beside-rebuilt pictures under `ready\`. The script stops at once if the 
 
 Each round goes to `/mnt/project-files/vehicle-rebuild/captures/<round>/` and into the plan doc. Passing
 checks is not done: the person judges the pictures.
+
+## The Cromarty Sixty (B3)
+
+`Tools/vehicles/rebuild/blender/sixty.py` builds every part of the low trailer: a 10 mm deck plate in welded
+sheets with grip bars, edge channels with stake pockets, D-rings and amber marker lamps, two I-beams with
+stiffeners, fish-bellied channel crossmembers, an end sill with tail lamp clusters (red and amber lenses),
+triangle reflectors and the number plate and its lamp, ribbed mud flaps, a coupling jaw, climbing steps with
+serrated grating treads, the turntable, spring hangers and carrier rails, the deck winch with its rope wound
+on and a roller fairlead; the kerb rails and a framed, riveted headboard; the ramps (channel rails, recessed
+plate, round-bar rungs, hinge knuckles); the box-section drawbar with its round towing eye and the air and
+lamp hoses parked along it; axles with drums, air brake chambers, slack adjusters and U-bolts; leaf springs;
+and the seven upgrades, each with the bracket that holds it on.
+
+Dead Iron drew **no wheels** for the Sixty. `sixty.py` makes six twin wheels (round tyres with four ribs and
+notched shoulders, red steel discs with hand holes, ten studs and nuts, valves) and
+`Tools/vehicles/rebuild/sixty_wheels.py` adds them to today's truck as `wheel0`..`wheel5` (group `wheels`:
+drawn and spun on the sim's wheels in either look, not workshop parts or shop lines, since nothing on the
+trailer comes off), adds the new surface tags to `fixed` and `fixtures`, and locks the Sixty again.
+
+    python3 Tools/vehicles/rebuild/blender/sixty.py
+    python3 Tools/vehicles/rebuild/sixty_wheels.py
+    python3 Tools/vehicles/rebuild/finish_vehicle.py sixty
+    python3 Tools/vehicles/rebuild/check_rebuild.py --kind sixty
+
+On the PC both looks need importing again for the wheels: `ue_import_vehicles.py sixty` and
+`ue_import_vehicles.py rebuild sixty`.

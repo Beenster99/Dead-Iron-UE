@@ -169,6 +169,17 @@ def check(pm, tol=TOUCH, sample=SAMPLE):
             pts_cache[i] = np.vstack([Pv, Ps])
         return pts_cache[i]
 
+    def near(a, b):
+        """touches(pts(a), triangles of b), looking only at a's points inside b's box and b's triangles
+        whose own boxes reach a's box (the same answer, far fewer pairs on a truck of thousands of pieces)."""
+        P = pts(a)
+        P = P[((P >= lo[b] - tol) & (P <= hi[b] + tol)).all(1)]
+        if not len(P):
+            return False
+        Tb = T[tri_of[b]]
+        Tb = Tb[((Tb.max(1) >= lo[a] - tol) & (Tb.min(1) <= hi[a] + tol)).all(1)]
+        return touches(P, Tb, tol)
+
     parent = list(range(n))
     # Candidate pairs: boxes within tol.
     pairs = []
@@ -188,7 +199,7 @@ def check(pm, tol=TOUCH, sample=SAMPLE):
         if ri == rj:
             continue
         a, b = (i, j) if size[i] <= size[j] else (j, i)
-        if touches(pts(a), T[tri_of[b]], tol) or touches(pts(b), T[tri_of[a]], tol) \
+        if near(a, b) or near(b, a) \
                 or inside(T[tri_of[a]][0, 0], T[tri_of[b]]) or inside(T[tri_of[b]][0, 0], T[tri_of[a]]):
             # (Touching, or the smaller piece set into the bigger: a boss in a casting, a pin in a bush.)
             parent[max(ri, rj)] = min(ri, rj)
