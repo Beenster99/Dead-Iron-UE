@@ -174,7 +174,8 @@ def work(folder, write=True):
                        'surfaces': [surf[t] for t in tags if t in surf]})
     part['moving'] = moving
     part['crane'] = crane_block()
-    json.dump(man, open(vj, 'w'), indent=1)
+    with open(vj, 'w') as fh:
+        fh.write(json.dumps(man, indent=1) + '\n')
     print('%s: crane out of %s (%s), %d triangles left' % (folder, PART, ', '.join('%s %d' % (m['name'], m['triangles']) for m in moving), part['triangles']))
     return []
 
