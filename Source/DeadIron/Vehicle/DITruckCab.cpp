@@ -16,6 +16,8 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Weather/DIWeather.h"
+#include "Sim/Weather/Snow.h"
+#include "Sim/Weather/Precip.h"
 #include "Workshop/DITeardownComponent.h"
 
 using DeadIronSim::V3;
@@ -293,12 +295,32 @@ void UDITruckCab::ShowRain(ADITruck* T, float Dt)
 		const FVector From = T->GetActorLocation() + FVector(0, 0, 350.0);
 		bCovered = W->LineTraceSingleByChannel(Hit, From, From + FVector(0, 0, 3000.0), ECC_WorldStatic, Q);
 	}
-	Wet = DeadIronSim::CabKit::StepScreenWet(Wet, Rain, bCovered, Dt);
+	// (Snow, Docs/Weather.md) The air round her (her engine reads it: cold starts), mist inside her glass and
+	// snow on it, kept off by her heater (fitted, on, the engine running) and her engine's warmth.
+	double SnowFall = 0.0, Air = 10.0;
+	if (Wx)
+	{
+		Air = DeadIronSim::AirAt(Wx->GetState(), DeadIronSim::EstateCalendar(), T->GetActorLocation().Z / 100.0);
+		const TorqueWeather::State& Sky = Wx->GetSkyWeather();
+		SnowFall = FMath::Clamp(Sky.Snow / 3.0, 0.0, 1.0);
+	}
+	if (DeadIronSim::TruckState* S = T->SimState())
+	{
+		S->Air = Air;
+		const bool bBlowing = S->Heater && S->Spec && S->Spec->Cooling.Heater > 0.0 && S->Engine.Running;
+		const double Warmth = DeadIronSim::CabKit::ScreenWarmth(bBlowing, S->Engine.Running ? S->Engine.Warm : S->Engine.Warm * 0.3);
+		Mist = DeadIronSim::CabKit::StepScreenMist(Mist, Air, Rain, Warmth, Dt);
+		ScreenSnow = DeadIronSim::CabKit::StepScreenSnow(ScreenSnow, SnowFall, bCovered, Air, Warmth, Dt);
+	}
+	// (What falls as rain: in snow, none.)
+	Wet = DeadIronSim::CabKit::StepScreenWet(Wet, Rain * (1.0 - DeadIronSim::SnowShare(Air)), bCovered, Dt);
 	// Only near the camera (and once dry, left dry).
 	const APlayerController* PC = W->GetFirstPlayerController();
 	if (PC && PC->PlayerCameraManager && FVector::DistSquared(PC->PlayerCameraManager->GetCameraLocation(), T->GetActorLocation()) > ShowWithinCm * ShowWithinCm) return;
-	if (Wet <= 0.001 && !bRainShown) return;
+	const bool bCold = Mist > 0.001 || ScreenSnow > 0.001;
+	if (Wet <= 0.001 && !bRainShown && !bCold && !bColdShown) return;
 	bRainShown = Wet > 0.001;
+	bColdShown = bCold;
 	const float Fill = float(DeadIronSim::CabKit::RefillSeconds(Rain, T->ShownSnap().Vel.Size() / 100.0));
 	const UDITeardownComponent* TD = T->FindComponentByClass<UDITeardownComponent>();
 	for (FPane& P : Panes)
@@ -315,6 +337,8 @@ void UDITruckCab::ShowRain(ADITruck* T, float Dt)
 			Looks.Add(Mid);
 		}
 		Mid->SetScalarParameterValue(TEXT("ScreenRain"), float(Wet));
+		Mid->SetScalarParameterValue(TEXT("ScreenSnow"), float(ScreenSnow));
+		Mid->SetScalarParameterValue(TEXT("ScreenMist"), float(Mist));
 		Mid->SetScalarParameterValue(TEXT("ScreenFill"), Fill);
 		// Each wiper over this pane, in the pane's own frame (cm): its spindle and reach, parked way and blade's
 		// start, the way it swings and how far, and where its motor is in the stroke.

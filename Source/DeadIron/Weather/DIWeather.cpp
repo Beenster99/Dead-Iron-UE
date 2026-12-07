@@ -6,6 +6,7 @@
 #include "Weather/DISky.h"
 #include "Weather/DIWeatherFx.h"
 #include "Weather/Snow.h"
+#include "Weather/DIWeatherTest.h"
 #include "Weather/Torque/SkyModel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -148,6 +149,7 @@ void ADIWeather::BeginPlay()
 		DI_WEATHER_HAS_ESTATE ? TEXT("in the build") : TEXT("not in this build"));
 	ApplySun();
 	ApplySky();
+	ADIWeatherTest::StartIfAsked(GetWorld());   // (-DIRainTest: the rain and snow's hands-off check)
 }
 
 void ADIWeather::EndPlay(const EEndPlayReason::Type Reason)

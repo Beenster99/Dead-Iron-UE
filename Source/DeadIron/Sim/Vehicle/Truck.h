@@ -196,6 +196,10 @@ struct TruckState
 	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
 	bool Lights = false, WorkLights = false; // her lamps and work lamps switches (V4: their load on her batteries)
 	bool Heater = false; // (V4) her cab heater's switch: with a heater fitted, her water's heat goes into her cab
+	// (Snow, Docs/Weather.md) The air round her, C, set by the game from the weather. Under 5 C a cold engine
+	// turns slower on its thick oil and needs to turn faster to fire: a weak battery may not do it. At 10
+	// (Dead Iron's: no weather) nothing changes.
+	double Air = 10;
 	bool Blade = false, Spade = false;       // (V5) her dozer blade and recovery spade switches: down (Sim/VehicleUpgrades/GroundKit)
 
 	// (A tracked vehicle, Dead Iron run 4.) Her two steering levers, left and right, 0..1 back: Steer is

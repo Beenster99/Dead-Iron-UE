@@ -20,5 +20,7 @@ The estate has its own clock and weather, the same for everyone in the game. A f
 - Driving on snow: less grip, worse where wheels have packed it and worst on ice after a thaw has frozen again; deep snow and drifts drag and can bog a truck. A mud tread or tracks grip better; carry a shovel and planks. How hard it is follows the Weather setting (settled, changeable or wet).
 - A thaw turns it to slush, then to wet ground and full burns.
 - Start a game in winter with **Settings > Gameplay > Season**, or hold it with **Weather > Always snowing** or **Always blizzard**.
+- In the cold a truck turns over slowly and is slow to catch until it warms up. The windscreen mists and gathers snow while parked: run the engine for the heater and use the wipers.
+- **Settings > Graphics > Rain and snow** sets how many drops and flakes fall, if the game runs slowly in a storm.
 - The yard radio has the forecast.
 - At night the moon lights the hill; bring a torch.

@@ -192,7 +192,7 @@ SCREEN_DROP_OPACITY = 0.12
 SCREEN_WIPERS = 2
 
 
-def screen_rain(m, pos, nloc):
+def screen_rain(m, pos, nloc, mode=0):
     """The drops on a pane and where its wipers last went: a custom node out of the pane's position and normal
     (its own frame) and the ScreenRain, ScreenFill and Wipe<n>P/D/S/C parameters. Out: (normal tilt, cover)."""
     def vec4(name, y):
@@ -202,13 +202,23 @@ def screen_rain(m, pos, nloc):
         # (Its alpha by the parameter's own A pin: in UE 5.8 its default output is RGB only.)
         mel.connect_material_expressions(p, "A", ap, "B")
         return ap
-    ins = [("P", pos), ("N", nloc), ("Rain", num(m, "ScreenRain", -2400, 3000, 0.0)), ("Fill", num(m, "ScreenFill", -2400, 3080, 6.0))]
+    ins = [("P", pos), ("N", nloc), ("Rain", num(m, "ScreenRain", -2400, 3000, 0.0)), ("Fill", num(m, "ScreenFill", -2400, 3080, 6.0)),
+           ("Mode", expr(m, unreal.MaterialExpressionConstant, -2400, 2840 + mode * 40, r=float(mode))),
+           ("Snow", num(m, "ScreenSnow", -2400, 2920, 0.0)), ("Mist", num(m, "ScreenMist", -2400, 2960, 0.0))]
     y = 3160
     for w in range(SCREEN_WIPERS):
         for part in "PDSC":
             ins.append(("W%d%s" % (w, part), vec4("Wipe%d%s" % (w, part), y)))
             y += 90
-    return custom(m, -1300, 3000, read("screen_rain.hlsl"), ins, unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    return custom(m, -1300, 3000 + mode * 300, read("screen_rain.hlsl"), ins, unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+
+
+# The cold on the glass (Docs/Weather.md "Snow"): snow white and matt where it lies, mist a milky grey.
+SCREEN_COLD_HLSL = """
+float3 col = lerp(Look.rgb, float3(0.72, 0.74, 0.76), saturate(Cold.y) * 0.55);
+col = lerp(col, float3(0.88, 0.9, 0.93), saturate(Cold.x));
+return float4(col, lerp(Look.a, 0.85, saturate(max(Cold.x, Cold.y * 0.5))));
+"""
 
 
 def tyre_squash(m):
@@ -284,8 +294,11 @@ def bare_material(kind):
     look, bent, glow = outs
     # Glass: rain on a windscreen and the wipers clearing it (Tools/vehicle_look/screen_rain.hlsl, Docs/CabLightsWipers.md).
     rain = screen_rain(m, pos, nloc) if glass else None
+    cold = screen_rain(m, pos, nloc, 1) if glass else None
     # The water's marks over the look (wet line, rain, caked mud), before it goes to the pins.
     look, metal = wet.apply(look, mask(m, -1000, 550, bent, False, False, False, True), wet_nodes.POROUS.get(kind, 0.5))
+    if cold is not None:
+        look = custom(m, -950, 650, SCREEN_COLD_HLSL, [("Look", look), ("Cold", cold)], unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     if not glass:
         look, metal = oil_nodes.apply(m, -1000, 2400, look, metal)
     mel.connect_material_property(mask(m, -900, 0, look, True, True, True, False), "", M.MP_BASE_COLOR)
@@ -314,6 +327,11 @@ def bare_material(kind):
             mel.connect_material_expressions(opacity, "", summed, "A")
             mel.connect_material_expressions(more, "", summed, "B")
             opacity = summed
+        if cold is not None:
+            # (Snow on it is near solid; mist a veil.)
+            veil = custom(m, -700, 1150, "return saturate(O + Cold.x * 0.9 + Cold.y * 0.35);", [("O", opacity), ("Cold", cold)],
+                          unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+            opacity = veil
         mel.connect_material_property(opacity, "", M.MP_OPACITY)
     if kind == "Rubber":
         tyre_squash(m)

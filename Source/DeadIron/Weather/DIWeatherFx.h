@@ -58,6 +58,8 @@ public:
 	UTexture2D* CoverTexture() const { return CoverTex; }
 	// Whether rain or snow could fall on this point now (in the cover picture's window and not under cover).
 	bool OpenAt(const FVector& At) const;
+	// Whether the lying snow's look is on (snow lies).
+	bool SnowShown() const { return bSnowShown; }
 
 	// The quality setting (Settings > Graphics > Rain and snow): the share of drops drawn, 0.25 .. 1.
 	static void SetQuality(float Share);

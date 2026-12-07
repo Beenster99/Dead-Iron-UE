@@ -106,6 +106,13 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
   summer); Gameplay > Weather has "Always snowing" and "Always blizzard" (cold held, -14 and -16 C).
 - **Command line** (host): `-DICold=<C>` colder by that much, `-DISnow=<cm>` snow lying from the start.
 
+### Cold trucks, screen and quality (R5)
+
+- `FTruckSim::Air` (C) is set by `UDITruckCab` from `AirAt` at the truck's height. Below 5 C a cold engine turns over slower (starter torque down to -33% at -10 C) and needs more revs to fire (up to +25%), both fading as `Warm` rises. Above 5 C nothing changes, so the drive goldens hold.
+- `CabKit::StepScreenMist` / `StepScreenSnow`: mist builds in cold damp air with no heater, snow settles on a parked screen; the heater (engine warmth) and wipers clear them. Glass reads `ScreenSnow` and `ScreenMist` (screen_rain.hlsl mode 1).
+- Settings > Graphics > "Rain and snow" (`RainSnow`, -1 follows the overall level) sets `ADIWeatherFx::SetQuality` to 25/50/75/100% of the drops and flakes.
+- Hands-off check: `-DIRainTest` runs storm, cover, fps, snow, fps, thaw and logs `DI TEST PASS rain` (or FAIL with the step) then quits. It needs 60 fps average in storm and snow.
+
 ## Frames and clock
 
 - UE Z 0 is Ordnance Datum, Z = metres x 100. X is east, Y is south. The field's middle is UE (0, 0), at

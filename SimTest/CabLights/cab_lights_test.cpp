@@ -84,5 +84,27 @@ int main()
 	SIMTEST_CHECK(Under < Wet && Under > 0.0, "under a roof it dries, slowly");
 	SIMTEST_CHECK(CabKit::RefillSeconds(1.0, 0.0) < CabKit::RefillSeconds(0.2, 0.0) && CabKit::RefillSeconds(0.5, 15.0) < CabKit::RefillSeconds(0.5, 0.0),
 		"drops come back faster in harder rain and at speed");
+
+	SIMTEST_SECTION("Mist and snow on the glass");
+	double Mist = 0.0;
+	for (int i = 0; i < 3000; i++) Mist = CabKit::StepScreenMist(Mist, -2.0, 1.0, CabKit::ScreenWarmth(false, 0.0), 0.1);
+	SIMTEST_CHECK(Mist > 0.9, "a cold wet morning mists the glass");
+	double Cleared = Mist;
+	for (int i = 0; i < 600; i++) Cleared = CabKit::StepScreenMist(Cleared, -2.0, 1.0, CabKit::ScreenWarmth(true, 1.0), 0.1);
+	SIMTEST_CHECK(Cleared < 0.05, "the heater clears it within a minute");
+	double Slow = Mist;
+	for (int i = 0; i < 600; i++) Slow = CabKit::StepScreenMist(Slow, -2.0, 1.0, CabKit::ScreenWarmth(false, 1.0), 0.1);
+	SIMTEST_CHECK(Slow > Cleared && Slow < Mist, "a warm engine alone clears it slowly");
+	double Warm = 0.0;
+	for (int i = 0; i < 3000; i++) Warm = CabKit::StepScreenMist(Warm, 15.0, 1.0, 0.0, 0.1);
+	SIMTEST_CHECK(Warm == 0.0, "never on a mild day");
+	double Snowed = 0.0;
+	for (int i = 0; i < 1200; i++) Snowed = CabKit::StepScreenSnow(Snowed, 1.0, false, -3.0, CabKit::ScreenWarmth(false, 0.0), 0.1);
+	SIMTEST_CHECK(Snowed > 0.99, "snow settles on a cold screen");
+	double Under2 = 0.0;
+	for (int i = 0; i < 1200; i++) Under2 = CabKit::StepScreenSnow(Under2, 1.0, true, -3.0, 0.0, 0.1);
+	SIMTEST_CHECK(Under2 == 0.0, "none under a roof");
+	for (int i = 0; i < 700; i++) Snowed = CabKit::StepScreenSnow(Snowed, 0.0, false, -3.0, CabKit::ScreenWarmth(true, 1.0), 0.1);
+	SIMTEST_CHECK(Snowed == 0.0, "the heater melts it off");
 	return SimTest::Finish("cab_lights_test");
 }

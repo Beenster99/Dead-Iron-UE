@@ -906,7 +906,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				[Ptr](int32 D) { *Ptr = FMath::Clamp(*Ptr + D, -1, 4); });
 		};
 		auto Times = [](float V) { return V < 0.005f ? FString(TEXT("Off")) : Pct(V); };
-		const bool bCustom = S.Shadows >= 0 || S.Textures >= 0 || S.GlobalIllumination >= 0 || S.Reflections >= 0 || S.Effects >= 0 || S.Foliage >= 0 ||
+		const bool bCustom = S.Shadows >= 0 || S.Textures >= 0 || S.GlobalIllumination >= 0 || S.Reflections >= 0 || S.Effects >= 0 || S.RainSnow >= 0 || S.Foliage >= 0 ||
 							 S.Fog >= 0 || S.Clouds >= 0 || S.PostProcess >= 0 || S.Shading >= 0 || S.Anisotropy >= 0 || !FMath::IsNearlyEqual(S.DrawDistance, 1.0f);
 		Heading(TEXT("DISPLAY"));
 		Setting(TEXT("Window mode"), Modes[S.WindowMode], TEXT("Borderless (the default) switches away from the game quickest; fullscreen takes the screen to itself"),
@@ -985,7 +985,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				const int32 At = FMath::Clamp((S.bPerformance ? 5 : S.Quality) + D, 0, 5);
 				S.bPerformance = At == 5;
 				S.Quality = At == 5 ? 2 : At;
-				S.Shadows = S.Textures = S.GlobalIllumination = S.Reflections = S.Effects = S.Foliage = S.Fog = S.Clouds = -1;
+				S.Shadows = S.Textures = S.GlobalIllumination = S.Reflections = S.Effects = S.RainSnow = S.Foliage = S.Fog = S.Clouds = -1;
 				S.PostProcess = S.Shading = S.Anisotropy = -1;
 				S.DrawDistance = 1.0f;
 			});
@@ -1004,6 +1004,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Level(TEXT("Reflections"), S.Reflections, TEXT("Lumen's reflections: paint, glass, puddles, the burns"));
 		Level(TEXT("Post-processing"), S.PostProcess, TEXT("Depth of field, bloom and motion blur quality"));
 		Level(TEXT("Effects"), S.Effects, TEXT("Rain, spray, mud, exhaust smoke and dust"));
+		Level(TEXT("Rain and snow"), S.RainSnow, TEXT("How many raindrops and snowflakes fall round you: Low draws a quarter of them, Epic all. Preset follows Effects"));
 		Level(TEXT("Foliage"), S.Foliage, TEXT("How thick the grass, bracken and heather are, and how far away"));
 		{
 			static const TCHAR* Fogs[] = {TEXT("Off"), TEXT("Low"), TEXT("High")};
