@@ -169,6 +169,9 @@ private:
 	TMap<TWeakObjectPtr<ADITruck>, std::string> CabSigs;
 	// (V5, host) Each truck's crane, made while a crane upgrade is on her.
 	TMap<TWeakObjectPtr<ADITruck>, TWeakObjectPtr<ADITruckCrane>> Cranes;
+	// (Her own crane, one she comes with: the Drover's. Kept apart from an upgrade's: she can have both.)
+	TMap<TWeakObjectPtr<ADITruck>, TWeakObjectPtr<ADITruckCrane>> OwnCranes;
+	void HostOwnCrane(ADITruck* Truck);
 	void HostCrane(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F);
 	void Recab(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F);
 	// Ones replaced, freed a little later (the recovery world swaps to the new one on its next tick).

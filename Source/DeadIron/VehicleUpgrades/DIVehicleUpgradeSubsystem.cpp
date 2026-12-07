@@ -264,6 +264,8 @@ void UDIVehicleUpgradeSubsystem::Tick(float DeltaTime)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (auto It = Cranes.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid() || !It.Value().IsValid()) It.RemoveCurrent();
+	for (auto It = OwnCranes.CreateIterator(); It; ++It)
+		if (!It.Key().IsValid() || !It.Value().IsValid()) It.RemoveCurrent();
 	for (auto It = KitStates.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 	for (auto It = Lowered.CreateIterator(); It; ++It)
@@ -401,8 +403,23 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s retuned for %s"), *Truck->GetName(), *S(Signature.empty() ? std::string("nothing") : Signature));
 }
 
+void UDIVehicleUpgradeSubsystem::HostOwnCrane(ADITruck* Truck)
+{
+	// Her own crane (the Drover's): on her from the start, with its remote, as an upgrade's.
+	const FDIUpgradeRig* R = Truck ? Truck->OwnCraneRig() : nullptr;
+	if (!R || !GetWorld()) return;
+	if (const TWeakObjectPtr<ADITruckCrane>* Have = OwnCranes.Find(Truck); Have && Have->IsValid()) return;
+	FActorSpawnParameters P;
+	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ADITruckCrane* New = GetWorld()->SpawnActor<ADITruckCrane>(ADITruckCrane::StaticClass(), Truck->GetActorTransform(), P);
+	if (!New) return;
+	New->HostMount(Truck, R->Part);
+	OwnCranes.Add(Truck, New);
+}
+
 void UDIVehicleUpgradeSubsystem::HostCrane(ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F)
 {
+	HostOwnCrane(Truck);
 	// The crane upgrade on her, if any (worn or not: a worn one lifts less, ADITruckCrane).
 	FName Want;
 	for (const auto& E : F)
@@ -430,9 +447,16 @@ void UDIVehicleUpgradeSubsystem::HostCrane(ADITruck* Truck, const DeadIronVehicl
 ADITruckCrane* UDIVehicleUpgradeSubsystem::CraneOn(const ADITruck* Truck) const
 {
 	if (!Truck || !GetWorld()) return nullptr;
+	// (An upgrade's first: her own crane, the Drover's, only if she has no other.)
+	ADITruckCrane* Own = nullptr;
+	const FDIUpgradeRig* OwnRig = Truck->OwnCraneRig();
 	for (TActorIterator<ADITruckCrane> It(GetWorld()); It; ++It)
-		if (It->Truck() == Truck) return *It;
-	return nullptr;
+		if (It->Truck() == Truck)
+		{
+			if (OwnRig && It->Part() == OwnRig->Part) Own = *It;
+			else return *It;
+		}
+	return Own;
 }
 
 void UDIVehicleUpgradeSubsystem::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out)

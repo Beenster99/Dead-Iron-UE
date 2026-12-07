@@ -566,6 +566,13 @@ def her_parts(m, kind, out_dir, skip=()):
             T = read_glb(f)
             if len(T):
                 out[p['id']] = T + np.array(p['pivot'], float)
+            # (Her own moving meshes, the Drover's crane (Tools/vehicles/drover_crane.py): where drawn, about their pivots.)
+            for r in p.get('moving', []):
+                g = os.path.join(out_dir, kind, r['file'])
+                if os.path.isfile(g):
+                    R = read_glb(g)
+                    if len(R):
+                        out[p['id'] + ':' + r['name']] = R + np.array(r['pivot'], float)
     return out
 
 
@@ -580,6 +587,12 @@ def her_triangles(m, kind, out_dir, skip=()):
             T = read_glb(f)
             if len(T):
                 tris.append(T + np.array(p['pivot'], float))
+            for r in p.get('moving', []):
+                g = os.path.join(out_dir, kind, r['file'])
+                if os.path.isfile(g):
+                    R = read_glb(g)
+                    if len(R):
+                        tris.append(R + np.array(r['pivot'], float))
     return np.concatenate(tris) if tris else np.zeros((0, 3, 3))
 
 

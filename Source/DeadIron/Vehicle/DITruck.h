@@ -190,6 +190,17 @@ struct FDIUpgradeRig
 	bool bLegs = false;    // legs, not a crane
 	DeadIronSim::V3 Pivot; // a crane's slewing ring's middle; legs' middle
 	double PinHeight = 0, Drop = 0, Travel = 0, Post = 0;
+	// (Her own crane, not an upgrade: the Drover's, Tools/vehicles/drover_crane.py) Its numbers (`crane.own`),
+	// its rest's slew (degrees from straight back), its boom's rise toward its head (degrees), and whether its
+	// meshes are drawn with the boom run out (its stages run back in from there).
+	bool bOwn = false;
+	FString OwnLabel;
+	double OwnReach[2] = {0, 0};
+	double OwnSlew = 0, OwnMomentKgm = 0, OwnMaxKg = 0, OwnNoLegs = 1;
+	int32 OwnStages = 1;
+	bool bOwnRigs = false;
+	double Stow = 0, Pitch = 0;
+	bool bModelOut = false;
 	TArray<FDIUpgradeMover> Moving;
 	TArray<DeadIronSim::V3> Feet;   // legs: each pad as stowed
 };
@@ -336,6 +347,8 @@ public:
 	// (V5) Her cranes' and legs' moving meshes and numbers (whether each is on her is her teardown's).
 	const TArray<FDIUpgradeRig>& UpgradeRigs() const { return UpRigs; }
 	const FDIUpgradeRig* UpgradeRig(FName Part) const;
+	// Her own crane, one she comes with (the Drover's), or null.
+	const FDIUpgradeRig* OwnCraneRig() const;
 	// Where a point of vehicle.json's frame is in her own (Unreal cm, about her centre of mass), and the
 	// turn every part's mesh is drawn with on her: as her parts are placed.
 	FVector PartLocal(const DeadIronSim::V3& Gltf) const;

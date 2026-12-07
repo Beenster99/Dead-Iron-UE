@@ -107,6 +107,8 @@ def main():
     subprocess.run([sys.executable, os.path.join(HERE, 'hollow_exhausts.py'), '--out', out], check=True)
     # And round, not Dead Iron's six- and eight-sided pipes (the person, 7 Dec 2026).
     subprocess.run([sys.executable, os.path.join(HERE, 'round_exhausts.py'), '--out', out], check=True)
+    # The Drover's own crane out of her fixtures into moving meshes, so it works from the start (the person, 7 Dec 2026).
+    subprocess.run([sys.executable, os.path.join(HERE, 'drover_crane.py'), '--out', out], check=True)
     # The index: every kind there is now (not only those just made), and the surface tags.
     SURFACES = json.load(open(os.path.join(out, 'surfaces.json')))
     os.remove(os.path.join(out, 'surfaces.json'))
