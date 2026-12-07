@@ -13,6 +13,7 @@ thing is round (lamp bowls, hinge knuckles, tube, bolt heads).
 Writes Data/VehiclesRebuild/colossus/parts/<partId>.glb for the rebuilt parts; finish_vehicle.py copies the
 old mesh across for the rest (chassis, running gear, engine bay, wheels, upgrades: the next round).
 """
+import json
 import math
 import os
 import sys
@@ -22,6 +23,8 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import kit_refine as kf  # noqa: E402
+import kit_upgrades as ku  # noqa: E402
 import kit_vehicle as kv  # noqa: E402
 from kit_vehicle import slab  # noqa: E402
 
@@ -993,9 +996,61 @@ def build_fixed():
         P.box((-1.14, y - 0.035, -0.807), (-1.06, y + 0.035, -0.801), "raw_steel", 0.001)
         for dy in (-0.022, 0.022):
             P.bolt((-1.125, y + dy, -0.807), (0, 0, -1), "raw_steel", s=0.009, h=0.0035, stud=0, washer=False)
+    stays(P)
     new = P.build()
     new.location = (0, 0, 0)
     return kv.join([old, new])
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Round 2: nothing hangs in the air. Every part this script does not model anew keeps its refined old shape
+# (kit_refine) and gets the stays find_brackets.py found for it (colossus_brackets.json: from each loose
+# piece to the nearest of the truck): a round stay with a hex flange at each end, or a spacer boss where
+# the gap is under 35 mm (as the Drover's).
+# ---------------------------------------------------------------------------------------------------------
+BRACKETS_FILE = os.path.join(HERE, "colossus_brackets.json")
+BRACKETS = json.load(open(BRACKETS_FILE)) if os.path.exists(BRACKETS_FILE) else {}
+ROUND2 = sorted(k for k in BRACKETS if k != "fixed")
+
+
+def stays(P):
+    tag = ku.pick(P, "paint_frame", "black_metal", "raw_steel", "paint")
+    for a, b in BRACKETS.get(P.id, []):
+        a, b = Vector(a), Vector(b)
+        L = (b - a).length
+        if L < 1e-4:
+            continue
+        u = (b - a) / L
+        if L < 0.035:
+            P.cyl((a + b) / 2, u, 0.012, L + 0.01, tag, n=12)
+            continue
+        P.cyl((a + b) / 2, u, 0.011, L + 0.008, tag, n=12)
+        for (q, d) in ((a, u), (b, -u)):
+            P.cyl(q - d * 0.003, d, 0.024, 0.009, tag, n=6, centred=False)
+
+
+ROOF_TOP = 3.05
+KIT = {     # (the add-ons the shared kit models: they stand on the roof on their own feet)
+    "upg_airHorns": lambda P, lo, hi: (ku.air_horns(P, lo, hi, ROOF_TOP),          # (and a painted pad under the foot)
+                                       P.box((lo[0] + 0.01, ROOF_TOP, lo[2] + 0.02), (hi[0] - 0.01, ROOF_TOP + 0.004, hi[2] - 0.02), "paint_frame", 0.001)),
+    "upg_roofLampBar": lambda P, lo, hi: ku.lamp_bar(P, lo, hi, ROOF_TOP, n_lamps=4),
+}
+
+
+def build_round2(only):
+    out = []
+    for pid in ROUND2:
+        if only and pid not in only:
+            continue
+        P = T.part(pid)
+        if pid in KIT:
+            b = T.parts[pid]["bounds"]
+            KIT[pid](P, b["min"], b["max"])
+        else:
+            kf.refine(P, os.path.join(T.old_dir, T.parts[pid]["file"]))
+        stays(P)
+        out.append(P)
+    return out
 
 
 def main():
@@ -1021,6 +1076,7 @@ def main():
     parts += build_shell()
     parts += build_roof_rack()
     parts += build_winches()
+    parts += build_round2(only)
     objs = {P.id: P.build() for P in parts if only is None or P.id in only}
     if only is None or "fixed" in only:
         objs["fixed"] = build_fixed()

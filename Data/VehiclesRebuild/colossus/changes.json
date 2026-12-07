@@ -258,6 +258,326 @@
    "why": "The person, 2 Dec 2026: nothing should hang in the air; \"the wheels and tyres need to be more realistic, more circular (not with edges) ... headlight lenses, chrome edges, trim lights, rubber around windows, windscreen wipers, more detailed grills, nozzles for windscreen cleaning, door handle detail, rivets, roof bar mounting clamps, roof bar raised above roof, vertical parts of roof bar for strapping onto. under window vents that flap, side steps with grippers, winch with rolled up cable\". A drum with its wire rope wound on, a roller fairlead, and brackets out to the chassis rails' ends (it hung 5 cm off them)."
   },
   {
+   "part": "airFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "brakeHose0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "brakeHose1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "damper0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "damper1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "fan",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "fuelFilter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "radiator",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle0",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle1",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle2",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "shackle3",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "starter",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_airHorns",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_brakeServo",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_breathers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_cableLong",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_coldStart",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_crawlerBox",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_dozerBlade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_heavyDrawbar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_jerryRack",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_longBoom",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_oilCooler",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_outriggers",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_overdrive",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_plankMounts",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_recoverySpade",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_roofLampBar",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_ropeSynthetic",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_secondBattery",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_stabiliserLegs",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_stackExhaust",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_trailerAirBrakes",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_turboKit",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_twinRears",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_tyreChains",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_wirelessSet",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
+   "part": "upg_workLamps",
+   "fields": [
+    "bounds",
+    "outline"
+   ],
+   "why": "The person, 2 Dec 2026: nothing should hang in the air. Its loose pieces are joined to the truck by a stay or a spacer boss (round pieces turned true as well), so its box and outline grow by the stay."
+  },
+  {
    "part": "_truck",
    "fields": [
     "outline"
@@ -452,116 +772,5 @@
    "why": "The exhaust stack ends in an open pipe with a soot-black bore (the person, 2 Dec 2026: \"engine exhausts need to be hollow\"; #477 gave the old truck's part this surface after the lock was taken)"
   }
  ],
- "floating": [
-  {
-   "parts": [
-    "damper0",
-    "damper1",
-    "damper5",
-    "brakeHose0",
-    "brakeHose1",
-    "fan",
-    "radiator",
-    "starter",
-    "fuelFilter"
-   ],
-   "why": "Running gear and engine pieces. Carried over unchanged from the old Colossus in this round of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt (engine bay, running gear, upgrade brackets: the next round). (damper5 rested inside Dead Iron's solid box rail, now a hollow section.)"
-  },
-  {
-   "parts": [
-    "airFilter",
-    "intakeHose"
-   ],
-   "why": "The air filter and its hose, in the engine bay. Carried over unchanged from the old Colossus in this round of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt (engine bay, running gear, upgrade brackets: the next round)."
-  },
-  {
-   "parts": [
-    "fixed",
-    "fixtures",
-    "fuelFilter"
-   ],
-   "why": "Pieces of the chassis, engine bay and dash fittings (fixed, fixtures). Carried over unchanged from the old Colossus in this round of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt (engine bay, running gear, upgrade brackets: the next round)."
-  },
-  {
-   "parts": [
-    "axle0",
-    "axle1",
-    "drum0",
-    "drum1",
-    "drum2",
-    "drum3",
-    "hub0",
-    "hub1",
-    "hub2",
-    "hub3",
-    "joint0",
-    "joint1",
-    "halfShaft2",
-    "halfShaft3",
-    "shackle0",
-    "shackle1",
-    "shackle2",
-    "shackle3",
-    "shoes0",
-    "shoes1",
-    "shoes2",
-    "shoes3",
-    "spring0",
-    "spring1",
-    "spring2",
-    "spring3",
-    "steeringBox",
-    "trackRodEnd0",
-    "trackRodEnd1",
-    "wheel0",
-    "wheel1",
-    "wheel2",
-    "wheel3",
-    "upg_heavySprings",
-    "upg_liftBlocks",
-    "upg_allTerrainTyres",
-    "upg_mudTyres",
-    "upg_roadTyres",
-    "upg_tyreChains"
-   ],
-   "why": "The front and middle axles with their springs, brakes and steering: Dead Iron's spring shackles stop short of the chassis. The rebuilt wheels now sit on their brake drums (they stood 2 to 4 cm off them), so they hang with their axle. Carried over unchanged from the old Colossus in this round of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt (engine bay, running gear, upgrade brackets: the next round)."
-  },
-  {
-   "parts": [
-    "upg_cableLong",
-    "upg_ropeSynthetic",
-    "upg_winchElectric",
-    "upg_winchUprated",
-    "upg_twinWinch",
-    "upg_winchHeavy",
-    "upg_tyrePressureKit",
-    "upg_jerryRack",
-    "upg_longBoom",
-    "upg_tyreChains",
-    "upg_recoverySpade",
-    "upg_airHorns",
-    "upg_plankMounts",
-    "upg_dozerBlade",
-    "upg_secondBattery",
-    "upg_brakeServo",
-    "upg_oilCooler",
-    "upg_heavyDrawbar",
-    "upg_outriggers",
-    "upg_stabiliserLegs",
-    "upg_breathers",
-    "upg_turboKit",
-    "upg_workLamps",
-    "upg_coldStart",
-    "upg_stackExhaust",
-    "upg_crawlerBox",
-    "upg_overdrive",
-    "upg_trailerAirBrakes",
-    "upg_roofLampBar",
-    "upg_wirelessSet",
-    "upg_twinRears",
-    "upg_rearWinch"
-   ],
-   "why": "Upgrades with no bracket to the truck yet. Carried over unchanged from the old Colossus in this round of the rebuild; it hung in the air there too (the lock's floatingBefore). Fixed when its part is rebuilt (engine bay, running gear, upgrade brackets: the next round). (The turbo kit sat inside Dead Iron's solid bonnet block; the tyre pressure kit touched its solid roof slab.)"
-  }
- ]
+ "floating": []
 }
