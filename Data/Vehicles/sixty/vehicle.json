@@ -38,7 +38,7 @@
  "wheelRadius": 0.5,
  "wheelWidth": 0.8,
  "mass": 14000,
- "triangles": 684368,
+ "triangles": 678112,
  "zFighting": {
   "found": 293,
   "foundArea": 0.10729,
@@ -192,7 +192,7 @@
    "group": "fixtures",
    "label": "Cab controls, dials and small fittings",
    "file": "parts/fixtures.glb",
-   "triangles": 21640,
+   "triangles": 15384,
    "pivot": [
     0,
     0,
@@ -216,18 +216,6 @@
     ]
    },
    "surfaces": [
-    {
-     "tag": "paint",
-     "finish": "paint",
-     "paintable": true,
-     "color": [
-      0.0782,
-      0.0931,
-      0.0529
-     ],
-     "metallic": 0,
-     "roughness": 0.75
-    },
     {
      "tag": "paint_frame",
      "finish": "paint",
@@ -276,7 +264,19 @@
       0.0152
      ]
     }
-   ]
+   ],
+   "wholeBounds": {
+    "min": [
+     -1.65,
+     0.705,
+     -5.6929
+    ],
+    "max": [
+     1.756,
+     4.5008,
+     6.086
+    ]
+   }
   },
   {
    "id": "axle0",

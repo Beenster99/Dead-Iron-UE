@@ -1,5 +1,5 @@
 {
- "about": "Old copies of parts drawn again as parts of their own, baked into the meshes that stay on: Tools/vehicles/find_baked_copies.py writes this, Tools/vehicles/baked_parts.py takes them out.",
+ "about": "Old copies of parts drawn again as parts of their own, baked into the meshes that stay on: Tools/vehicles/baked_parts.py takes them out (listed by hand since the swap to the Blender rebuilds; find_baked_copies.py, which read the original export, is gone).",
  "kinds": {
   "carrier": [
    {
@@ -2034,6 +2034,38 @@
      -0.24,
      1.9541,
      2.12
+    ]
+   },
+   {
+    "mesh": "lampL",
+    "of": "bulbL",
+    "what": "a bulb shape left in the rebuilt lamp, inside where its own bulb (part bulbL) goes",
+    "tris": 188,
+    "min": [
+     1.0841,
+     1.9341,
+     3.4565
+    ],
+    "max": [
+     1.1159,
+     1.9659,
+     3.4575
+    ]
+   },
+   {
+    "mesh": "lampR",
+    "of": "bulbR",
+    "what": "a bulb shape left in the rebuilt lamp, inside where its own bulb (part bulbR) goes",
+    "tris": 188,
+    "min": [
+     -1.1159,
+     1.9341,
+     3.4565
+    ],
+    "max": [
+     -1.0841,
+     1.9659,
+     3.4575
     ]
    }
   ],
@@ -6797,6 +6829,150 @@
      1.61,
      1.7694
     ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2509,
+     1.5499,
+     1.8152
+    ],
+    "max": [
+     -0.1391,
+     1.6401,
+     1.861
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2509,
+     1.5499,
+     2.1152
+    ],
+    "max": [
+     -0.1391,
+     1.6401,
+     2.161
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2509,
+     1.5499,
+     2.4152
+    ],
+    "max": [
+     -0.1391,
+     1.6401,
+     2.461
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2645,
+     1.4079,
+     1.6712
+    ],
+    "max": [
+     -0.1455,
+     1.5121,
+     1.7243
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2645,
+     1.4079,
+     1.8512
+    ],
+    "max": [
+     -0.1455,
+     1.5121,
+     1.9043
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2645,
+     1.4079,
+     2.0312
+    ],
+    "max": [
+     -0.1455,
+     1.5121,
+     2.0843
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2645,
+     1.4079,
+     2.2112
+    ],
+    "max": [
+     -0.1455,
+     1.5121,
+     2.2643
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2645,
+     1.4079,
+     2.3912
+    ],
+    "max": [
+     -0.1455,
+     1.5121,
+     2.4443
+    ]
+   },
+   {
+    "mesh": "engine",
+    "of": "cylinderHead",
+    "what": "the cylinder head's port blocks, also in the rebuilt engine mesh (they stayed on with the head off)",
+    "tris": 56,
+    "min": [
+     -0.2645,
+     1.4079,
+     2.5712
+    ],
+    "max": [
+     -0.1455,
+     1.5121,
+     2.6243
+    ]
    }
   ],
   "thane": [
@@ -7920,6 +8096,38 @@
      -0.105,
      0.4496,
      -0.9477
+    ]
+   },
+   {
+    "mesh": "lampL",
+    "of": "bulbL",
+    "what": "a bulb shape left in the rebuilt lamp, inside where its own bulb (part bulbL) goes",
+    "tris": 252,
+    "min": [
+     0.6081,
+     0.9081,
+     2.065
+    ],
+    "max": [
+     0.6319,
+     0.9319,
+     2.087
+    ]
+   },
+   {
+    "mesh": "lampR",
+    "of": "bulbR",
+    "what": "a bulb shape left in the rebuilt lamp, inside where its own bulb (part bulbR) goes",
+    "tris": 252,
+    "min": [
+     -0.6319,
+     0.9081,
+     2.065
+    ],
+    "max": [
+     -0.6081,
+     0.9319,
+     2.087
     ]
    }
   ]

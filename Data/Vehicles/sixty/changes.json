@@ -159,6 +159,14 @@
     "outline"
    ],
    "why": "Detail (the person, 2 Dec 2026 17:49: \"I was expecting more details in everything\"; nothing should hang in the air). The parts above, and six twin wheels where Dead Iron drew none (Tools/vehicles/rebuild/sixty_wheels.py)."
+  },
+  {
+   "part": "fixtures",
+   "fields": [
+    "tags",
+    "paintable"
+   ],
+   "why": "The person, 7 Dec 2026, made the V2 trucks the only trucks and asked for the baked-in pieces to be fixed: the Sixty's stowed ramps baked into its fixtures are gone (the game draws its working ramps itself, Haul/UDITruckRamps), and with them the only paint-tagged pieces in fixtures."
   }
  ],
  "addSurfaces": [

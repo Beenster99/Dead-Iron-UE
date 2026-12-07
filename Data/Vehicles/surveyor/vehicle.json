@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 608518,
+ "triangles": 608014,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -1055,7 +1055,7 @@
    "group": "part",
    "label": "Engine",
    "file": "parts/engine.glb",
-   "triangles": 2374,
+   "triangles": 1870,
    "pivot": [
     0,
     1.3,

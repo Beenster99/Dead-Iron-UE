@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.21,
  "mass": 1950,
- "triangles": 610450,
+ "triangles": 609946,
  "zFighting": {
   "found": 18,
   "foundArea": 0.09465,
@@ -2574,7 +2574,7 @@
    "group": "part",
    "label": "Left headlamp",
    "file": "parts/lampL.glb",
-   "triangles": 6788,
+   "triangles": 6536,
    "pivot": [
     0.62,
     0.92,
@@ -2589,7 +2589,7 @@
     "min": [
      0.52,
      0.82,
-     2.065
+     2.067
     ],
     "max": [
      0.72,
@@ -2672,14 +2672,26 @@
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "wholeBounds": {
+    "min": [
+     0.52,
+     0.82,
+     2.065
+    ],
+    "max": [
+     0.72,
+     1.02,
+     2.111
+    ]
+   }
   },
   {
    "id": "lampR",
    "group": "part",
    "label": "Right headlamp",
    "file": "parts/lampR.glb",
-   "triangles": 6788,
+   "triangles": 6536,
    "pivot": [
     -0.62,
     0.92,
@@ -2694,7 +2706,7 @@
     "min": [
      -0.72,
      0.82,
-     2.065
+     2.067
     ],
     "max": [
      -0.52,
@@ -2777,7 +2789,19 @@
    ],
    "under": [],
    "open": false,
-   "addon": false
+   "addon": false,
+   "wholeBounds": {
+    "min": [
+     -0.72,
+     0.82,
+     2.065
+    ],
+    "max": [
+     -0.52,
+     1.02,
+     2.111
+    ]
+   }
   },
   {
    "id": "lid",

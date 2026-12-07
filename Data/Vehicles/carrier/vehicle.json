@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9500,
- "triangles": 728927,
+ "triangles": 728803,
  "zFighting": {
   "found": 14,
   "foundArea": 0.09019,
@@ -5723,7 +5723,7 @@
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 6596,
+   "triangles": 6472,
    "pivot": [
     0,
     0,
