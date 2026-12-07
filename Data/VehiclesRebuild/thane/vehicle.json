@@ -68,7 +68,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.34,
  "mass": 55000,
- "triangles": 780554,
+ "triangles": 849198,
  "zFighting": {
   "found": 0,
   "foundArea": 0,
@@ -263,7 +263,7 @@
    "group": "fixed",
    "label": "Frame and fixed fittings",
    "file": "parts/fixed.glb",
-   "triangles": 20676,
+   "triangles": 21512,
    "pivot": [
     0,
     0,
@@ -881,7 +881,7 @@
    "group": "part",
    "label": "Engine deck lid",
    "file": "parts/lid.glb",
-   "triangles": 9208,
+   "triangles": 9384,
    "pivot": [
     0,
     1.44,
@@ -968,7 +968,7 @@
    "group": "part",
    "label": "Radiator",
    "file": "parts/radiator.glb",
-   "triangles": 3790,
+   "triangles": 3834,
    "pivot": [
     -0.71,
     1.36,
@@ -1389,7 +1389,7 @@
    "group": "running",
    "label": "trackPlate",
    "file": "parts/trackPlate.glb",
-   "triangles": 1144,
+   "triangles": 1496,
    "pivot": [
     0,
     0,
@@ -4822,7 +4822,7 @@
    "group": "shell",
    "label": "Shell (painted body that stays on)",
    "file": "parts/shell.glb",
-   "triangles": 339934,
+   "triangles": 341346,
    "pivot": [
     0,
     0,
@@ -4835,9 +4835,9 @@
    ],
    "bounds": {
     "min": [
-     -1.724,
-     0.3823,
-     -3.98
+     -1.734,
+     0.3792,
+     -4.04
     ],
     "max": [
      1.724,

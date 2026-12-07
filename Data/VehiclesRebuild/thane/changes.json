@@ -254,77 +254,38 @@
     "outline"
    ],
    "why": "The whole truck's silhouette changes where the parts above add the detail and upgrade brackets the person asked for."
-  },
-  {
-   "part": "binL",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "binR",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "guardL",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "guardR",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "lampL",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "lampR",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "shell",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "skirtL",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "skirtR",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
-  },
-  {
-   "part": "starter",
-   "fields": [
-    "tags"
-   ],
-   "why": "Its mesh carries the surfaces listed for it under addSurfaces (real materials for the detail the person asked for, 2 Dec 2026)."
   }
  ],
- "floating": []
+ "floating": [
+  {
+   "parts": [
+    "upg_dozerBlade"
+   ],
+   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
+  },
+  {
+   "parts": [
+    "upg_recoverySpade"
+   ],
+   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
+  },
+  {
+   "parts": [
+    "upg_workLamps"
+   ],
+   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
+  },
+  {
+   "parts": [
+    "upg_jerryRack"
+   ],
+   "why": "An upgrade's own mesh, carried over unchanged from the old Thane: its pieces don't meet each other (they hung in the air there too: the lock's floatingBefore). The truck now gives it steel to bolt to; the upgrade itself is rebuilt with the shared upgrades kit (blender/kit_upgrades.py) in the next round."
+  },
+  {
+   "parts": [
+    "upg_wideTracks"
+   ],
+   "why": "The wide-track pads are drawn on every track shoe by the game (`onPlates`); the one copy in the file is placed at its pivot beside the truck, not where it is drawn."
+  }
+ ]
 }

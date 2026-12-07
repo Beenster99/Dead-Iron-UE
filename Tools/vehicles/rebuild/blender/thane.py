@@ -45,6 +45,8 @@ for _pid, _tags in EXTRA_TAGS.items():
     for _t in _tags:
         if _t not in T.tags(_pid):
             T.parts[_pid]["surfaces"].append({"tag": _t})
+SEAT_TOP = 1.62        # the driver's cushion: 76 cm under the eye (cabs.json eye y 2.38), head out of the well
+TRACK_PITCH = 0.1645   # metres between track pins (the copies' spacing in vehicle.json `instances`)
 N_ROUND = 64        # sides on a big round thing (wheels, sprocket, idler, gun): reads as round up close
 PL = 0.025          # armour plate thickness shown at the edges (m)
 
@@ -263,6 +265,7 @@ def build_hull(P):
     for x in (-0.22, 0.0, 0.22):
         for z in (-0.88, -0.42):
             P.bolt((x, 0.488, z), (0, -1, 0), "paint", s=0.016, h=0.005, stud=0)
+    P.box((0.09, 0.52, -2.46), (0.21, 0.539, -2.34), "paint", 0.003)     # the sump's drain boss (the plug screws in)
     for z in (-2.9, -1.2, 1.6):
         P.cyl((0.0, 0.495, z), (0, -1, 0), 0.03, 0.012, "paint", n=12)
         P.cyl((0.0, 0.485, z), (0, -1, 0), 0.018, 0.012, "paint", n=6, bevel=0.0005)
@@ -270,6 +273,12 @@ def build_hull(P):
     for s in (1, -1):
         for dx in (-0.06, 0.06):
             P.prism([(3.5, 0.74), (3.62, 0.86), (3.66, 0.82), (3.56, 0.70)], "x", s * (0.6 + dx) - 0.012, s * (0.6 + dx) + 0.012, "paint", 0.002)
+    # Push-arm mounts under the nose (the dozer blade's arms pin to them): box beams off the lower front plate.
+    for s in (1, -1):
+        P.box((s * 0.90, 0.44, 3.12), (s * 0.985, 0.54, 3.822), "paint", 0.004)
+        P.box((s * 0.885, 0.425, 3.79), (s * 1.0, 0.555, 3.822), "paint", 0.003)
+        P.cyl((s * 0.9425, 0.49, 3.80), (1, 0, 0), 0.022, 0.13, "raw_steel", n=16)
+        bead(P, (s * 0.90, 0.54, 3.25), (s * 0.985, 0.54, 3.25), "paint", w=0.01, h=0.004, n=(0, 1, 1))
     # Access panel on the left of the well (bolted plate) and the hull top's lifting eyes.
     P.box((0.5, 1.546, 2.03), (1.0, 1.552, 2.82), "paint", 0.001)
     for i in range(6):
@@ -311,6 +320,8 @@ def build_sponsons(P):
         bead(P, (X(1.72), 1.12, -3.58), (X(1.72), 1.12, 2.88), "paint", w=0.011, h=0.004, n=(s, -1, 0))
         bead(P, (X(1.72), 1.13, 2.9), (X(1.72), 1.54, 2.9), "paint", w=0.011, h=0.004, n=(s, 0, 1))
         bead(P, (X(1.03), 1.12, 2.9), (X(1.71), 1.12, 2.9), "paint", w=0.011, h=0.004, n=(0, -1, 1))
+        if s < 0:      # the stowage well cover's catch plate on the sponson side
+            P.box((X(1.72), 1.50, 1.06), (X(1.734), 1.54, 1.14), "paint", 0.002)
         # Rivet line where the skirt hangers bear (the skirt bolts through it).
         P.rivets((X(1.7205), 1.20, -3.5), (X(1.7205), 1.20, 2.8), 0.16, (s, 0, 0), "paint", r=0.006)
         # Tie-down cleats on the sponson top (flat plate with a hard slot look).
@@ -450,6 +461,7 @@ def build_turret(P):
         bead(P, (x - 0.007, 2.187, -1.96), (x + 0.007, 2.187, -1.96), "paint", w=0.006, h=0.003, n=(0, 1, -1))
     # Aerial base pad (the aerial is in the fixed parts).
     P.box((0.86, turret_top_y(0.9, -1.3) - 0.01, -1.34), (0.94, turret_top_y(0.9, -1.3) + 0.012, -1.26), "paint", 0.002)
+    P.cyl((0.9, turret_top_y(0.9, -1.3), -1.3), (0, 1, 0), 0.035, 2.635 - turret_top_y(0.9, -1.3), "paint", n=24, centred=False)
 
 
 def build_roof_rails(P):
@@ -473,6 +485,9 @@ def build_roof_rails(P):
             if y is None or y > ROOF_Y - 0.06:
                 continue
             P.box((x - 0.02, y - 0.02, z - 0.02), (x + 0.02, ROOF_Y - 0.05, z + 0.02), "paint", 0.002)
+    P.box((0.44, ROOF_Y - 0.015, -0.30), (0.66, ROOF_Y, 0.04), "paint", 0.002)     # the wireless set's tray
+    for x in (0.45, 0.65):
+        P.box((x - 0.01, ROOF_Y - 0.04, -0.30), (x + 0.01, ROOF_Y - 0.015, 0.02), "paint", 0.001)
     for z in zs:
         for x in (-0.7, -0.35, 0.35, 0.7):
             P.bolt((x, ROOF_Y, z), (0, 1, 0), "paint", s=0.012, h=0.004, washer=False, stud=0)
@@ -487,6 +502,9 @@ def build_console(P):
     a0 -= up * 0.035
     b0 -= up * 0.035
     a1, b1 = Vector((0, 1.735, 3.109)), Vector((0, 1.759, 3.066))
+    back = Vector((0, 0.115, -0.21)).normalized() * 0.004     # (4 mm thicker toward the driver: the gauges sit in it)
+    b0 += back
+    b1 += back
     P.hull([Vector((sx * 0.65, 0, 0)) + p for sx in (1, -1) for p in (a0, b0, a1, b1)], "paint", 0.002)
     for s in (1, -1):
         x = s * 0.56
@@ -504,20 +522,25 @@ def build_console(P):
             P.bolt((x, 2.227, z), (0, 1, 0), "paint", s=0.01, h=0.003, washer=False, stud=0)
 
 
+def build_pedestals(P):
+    """Welded pedestals under the tool clips and brackets Dead Iron drew hanging over the decks (`fixtures`)."""
+    for (x, z, y0, y1, hx, hz) in ((0.33, -3.52, 1.42, 1.48, 0.02, 0.04), (0.67, -3.52, 1.42, 1.48, 0.02, 0.04),
+                                   (-1.69, -1.90, 1.42, 1.476, 0.03, 0.014), (-1.69, -1.0, 1.55, 1.601, 0.03, 0.014),
+                                   (1.40, -1.675, 1.42, 1.501, 0.03, 0.025), (1.40, -1.855, 1.42, 1.52, 0.03, 0.007)):
+        P.box((x - hx, y0 - 0.002, z - hz), (x + hx, y1, z + hz), "paint", 0.002)
+        P.box((x - hx - 0.012, y0 - 0.002, z - hz - 0.012), (x + hx + 0.012, y0 + 0.006, z + hz + 0.012), "paint", 0.001)
+
+
 def build_rear_beam(P):
     """The rear fitting beam: a box-section beam on two welded brackets off the hull's rear plate, its back face
     at the rear fitting point (points.json "rear", z -3.83), so the rear upgrades bolt to it."""
-    P.box((-0.78, 0.60, -3.83), (0.78, 0.88, -3.70), "paint", 0.004)
+    P.box((-0.78, 0.59, -3.83), (0.78, 0.88, -3.70), "paint", 0.004)
     for x in (-0.6, 0.6):
         P.box((x - 0.12, 0.62, -3.70), (x + 0.12, 0.86, -3.56), "paint", 0.003)
         bead(P, (x - 0.12, 0.86, -3.565), (x + 0.12, 0.86, -3.565), "paint", w=0.008, h=0.003, n=(0, 1, -1))
     for x in (-0.66, -0.33, 0.0, 0.33, 0.66):
         for y in (0.65, 0.83):
             P.bolt((x, y, -3.83), (0, 0, -1), "paint", s=0.016, h=0.006, stud=0)
-    # Towing pintle on the rear plate, under the beam.
-    P.box((-0.12, 0.52, -3.60), (0.12, 0.60, -3.56), "paint", 0.003)
-    P.cyl((0, 0.56, -3.66), (0, 1, 0), 0.03, 0.06, "paint", n=12)
-    P.box((-0.03, 0.54, -3.62), (0.03, 0.58, -3.60), "paint", 0.0)
 
 
 def build_running_shell(P):
@@ -531,7 +554,7 @@ def build_running_shell(P):
         P.cyl((X(1.03), cy, cz), (1, 0, 0), 0.21, 0.02, "paint", n=N_ROUND)
         # Sprocket: two toothed rings, the drum between, the hub cap with its bolts.
         for (a, b) in ((1.17, 1.21), (1.51, 1.55)):
-            toothed_disc(P, X(a), X(b), cy, cz, 0.268, 0.318, 13, "paint")
+            toothed_disc(P, X(a), X(b), cy, cz, 0.309, 0.326, 12, "paint")
         P.cyl((X(1.36), cy, cz), (1, 0, 0), 0.18, 0.30, "paint", n=N_ROUND)
         P.cyl((X(1.56), cy, cz), (1, 0, 0), 0.12, 0.02, "paint", n=48)
         bolt_ring(P, (X(1.57), cy, cz), "x", 0.09, 8, (s, 0, 0), "paint", s=0.014, h=-0.0, phase=0.0) if False else None
@@ -677,11 +700,11 @@ def build_rear_fittings(P):
             P.beam((lx + a, y, -3.59), (lx + a, y, -3.65), 0.008, 0.008, "paint")
         # work-lamp shelf
         wx = s * 0.55
-        P.box((wx - 0.09, 0.925, -3.98), (wx + 0.09, 0.9385, -3.585), "paint", 0.002)
+        P.box((wx - 0.09, 0.925, -4.04), (wx + 0.09, 0.9385, -3.585), "paint", 0.002)
         P.prism([(-3.585, 0.925), (-3.585, 0.80), (-3.70, 0.925)], "x", wx - 0.006, wx + 0.006, "paint", 0.0)
         P.box((wx - 0.09, 0.80, -3.585), (wx + 0.09, 0.94, -3.56), "paint", 0.002)
         for dx in (-0.06, 0.06):
-            P.bolt((wx + dx, 0.9385, -3.93), (0, 1, 0), "raw_steel", s=0.012, h=0.004, washer=False, stud=0)
+            P.bolt((wx + dx, 0.9385, -3.95), (0, 1, 0), "raw_steel", s=0.012, h=0.004, washer=False, stud=0)
 
 
 def build_bustle_tarp(P):
@@ -719,6 +742,7 @@ def build_shell():
     build_roof_rails(P)
     build_console(P)
     build_rear_beam(P)
+    build_pedestals(P)
     build_running_shell(P)
     build_walkways(P)
     build_tow_cable(P)
@@ -898,12 +922,12 @@ def build_lid():
         P.box((x - 0.03, y1, -1.70), (x + 0.03, 1.448, -1.566), "paint", 0.001)
         P.cyl((x, 1.438, -1.572), (1, 0, 0), 0.011, 0.07, "raw_steel", n=10)
     for b in T.bolts("lid"):
-        P.bolt((b.x, 1.455, b.z), (0, 1, 0), "raw_steel", s=0.016, h=0.005, washer=True, stud=0.003)
+        P.bolt((b.x, 1.44, b.z), (0, 1, 0), "raw_steel", s=0.016, h=0.007, washer=True, stud=0.003)
     # Lifting handles at the back edge (round bar on welded feet).
     for x in (-0.35, 0.35):
         for dx in (-0.08, 0.08):
             P.box((x + dx - 0.012, y1, -3.41), (x + dx + 0.012, 1.445, -3.37), "raw_steel", 0.001)
-            P.beam((x + dx, 1.445, -3.39), (x + dx, 1.495, -3.39), 0.012, 0.012, "raw_steel")
+            P.beam((x + dx, 1.445, -3.39), (x + dx, 1.495, -3.39), 0.012, 0.012, "raw_steel", up=(1, 0, 0))
         P.beam((x - 0.086, 1.489, -3.39), (x + 0.086, 1.489, -3.39), 0.012, 0.012, "raw_steel")
     return [P]
 
@@ -928,6 +952,7 @@ def build_radiator():
     P.cyl((-0.70, 1.37, -3.10), (0, 1, 0), 0.024, 0.03, "paint_engine", n=32)
     P.cyl((-0.70, 1.361, -3.10), (0, 1, 0), 0.034, 0.004, "paint_engine", n=32)
     P.cyl((-0.86, 1.25, -3.322), (0, 0, 1), 0.025, 0.004, "paint_engine", n=12)
+    P.box((x0, 1.34, -2.27), (x1, 1.36, -2.20), "paint_engine", 0.002)
     for b in T.bolts("radiator"):
         P.bolt((b.x, 1.36, b.z), (0, 1, 0), "paint_engine", s=0.013, h=0.004, stud=0)
     for x in (x0 + 0.03, x1 - 0.03):
@@ -992,7 +1017,7 @@ def build_road_wheel():
     P.cyl((-0.195, 0, 0), (1, 0, 0), 0.075, 0.03, "paint", n=48)
     for p in ring_pts((-0.21, 0, 0), 0.05, 6, "x"):
         P.bolt(p, (-1, 0, 0), "paint", s=0.012, h=0.004, washer=False, stud=0)
-    for p in ring_pts((-0.181, 0, 0), 0.13, 8, "x"):
+    for p in ring_pts((-0.125, 0, 0), 0.13, 8, "x"):
         P.bolt(p, (-1, 0, 0), "paint", s=0.014, h=0.004, washer=False, stud=0)
     # Arm and housing (paint_frame): boss on the axle, a plate arm, the housing against the hull side.
     P.cyl((0.215, 0, 0), (1, 0, 0), 0.07, 0.06, "paint_frame", n=48)
@@ -1011,11 +1036,15 @@ def build_track_plate():
     P.hull([(x, y, z) for x in (-0.305, 0.305) for (y, z) in ((-0.02, -0.055), (0.012, -0.06), (0.02, -0.05), (0.02, 0.05), (0.012, 0.06), (-0.02, 0.055))], "raw_steel", 0.003)
     P.prism([(-0.022, -0.02), (-0.012, -0.05), (0.012, -0.05), (0.022, -0.02)], "x", -0.30, 0.30, "raw_steel", 0.003)
     P.hull([(x, 0.02, z) for x in (-0.025, 0.025) for z in (-0.038, 0.038)] + [(x, 0.1, z) for x in (-0.012, 0.012) for z in (-0.02, 0.02)], "raw_steel", 0.003)
-    for (z, segs) in ((0.06, ((-0.30, -0.19), (-0.07, 0.07), (0.19, 0.30))), (-0.06, ((-0.185, -0.075), (0.075, 0.185)))):
+    hp = TRACK_PITCH / 2      # the pin line: this shoe's knuckles and the next one's interleave on it
+    for (z, segs) in ((hp, ((-0.30, -0.19), (-0.07, 0.07), (0.19, 0.30))), (-hp, ((-0.185, -0.075), (0.075, 0.185)))):
+        sg = 1 if z > 0 else -1
         for (a, b) in segs:
-            P.cyl(((a + b) / 2, 0.0, z), (1, 0, 0), 0.015, b - a, "raw_steel", n=10)
-    for z in (0.06, -0.06):
-        P.cyl((0, 0.0, z), (1, 0, 0), 0.007, 0.61, "raw_steel", n=6)
+            P.cyl(((a + b) / 2, 0.0, z), (1, 0, 0), 0.015, b - a, "raw_steel", n=12)
+            P.box((a, -0.012, sg * 0.05), (b, 0.012, z), "raw_steel", 0.002)
+    P.cyl((0, 0.0, hp), (1, 0, 0), 0.007, 0.612, "raw_steel", n=8)
+    for x in (-0.306, 0.306):
+        P.cyl((x, 0.0, hp), (1, 0, 0), 0.011, 0.006, "raw_steel", n=6)
     for x in (-0.25, 0.25):
         for z in (-0.025, 0.025):
             P.bolt((x, 0.02, z), (0, 1, 0), "raw_steel", s=0.014, h=0.006, washer=False, stud=0)
@@ -1043,20 +1072,26 @@ def build_idlers(P):
 def build_driver(P):
     """The driver's station in the open well: a tube-frame seat with a stitched canvas cushion and back, the
     pedals with rubber pads, tread plate on the floor, a foot rest bar."""
-    # seat frame (square tube) on two runners bolted to the floor
+    # The seat is raised for driving head-out (the driver's eye is over the hull top: Data/Vehicles/cabs.json), its
+    # cushion a sitting man's height under that eye: a square-tube frame on runners bolted to the floor, a
+    # cross-braced pedestal, a foot bar half way up.
+    U = SEAT_TOP - 1.36          # how far the cushion is raised over a floor-level seat
     for x in (-0.18, 0.18):
         P.box((x - 0.015, 1.14, 1.99), (x + 0.015, 1.16, 2.47), "paint_frame", 0.002)
         for z in (2.02, 2.42):
-            P.box((x - 0.012, 1.16, z - 0.012), (x + 0.012, 1.30, z + 0.012), "paint_frame", 0.002)
+            P.box((x - 0.012, 1.16, z - 0.012), (x + 0.012, 1.30 + U, z + 0.012), "paint_frame", 0.002)
             P.bolt((x, 1.16, z + 0.03 if z < 2.2 else z - 0.03), (0, 1, 0), "raw_steel", s=0.012, h=0.004, stud=0)
-        P.box((x - 0.012, 1.30, 1.99), (x + 0.012, 1.524, 2.02), "paint_frame", 0.002)
-    P.box((-0.21, 1.29, 2.0), (0.21, 1.305, 2.46), "paint_frame", 0.002)
-    P.box((-0.21, 1.30, 1.995), (0.21, 1.524, 2.01), "paint_frame", 0.002)
+        P.box((x - 0.012, 1.30 + U, 1.99), (x + 0.012, 1.524 + U, 2.02), "paint_frame", 0.002)
+        P.beam((x, 1.17, 2.03), (x, 1.29 + U, 2.41), 0.018, 0.006, "paint_frame", up=(1, 0, 0))
+    for z in (2.02, 2.42):
+        P.box((-0.18, 1.36, z - 0.01), (0.18, 1.38, z + 0.01), "paint_frame", 0.002)
+    P.box((-0.21, 1.29 + U, 2.0), (0.21, 1.305 + U, 2.46), "paint_frame", 0.002)
+    P.box((-0.21, 1.30 + U, 1.995), (0.21, 1.524 + U, 2.01), "paint_frame", 0.002)
     # cushion and back: canvas over padding, in stitched panels (flat, hard edged)
     for (x0, x1) in ((-0.20, -0.07), (-0.065, 0.065), (0.07, 0.20)):
-        P.box((x0, 1.305, 2.03), (x1, 1.36, 2.45), "canvas", 0.008)
-        P.box((x0, 1.33, 2.012), (x1, 1.52, 2.065), "canvas", 0.008)
-    P.box((-0.205, 1.30, 2.44), (0.205, 1.345, 2.462), "canvas", 0.006)
+        P.box((x0, 1.305 + U, 2.03), (x1, 1.36 + U, 2.45), "canvas", 0.008)
+        P.box((x0, 1.33 + U, 2.012), (x1, 1.52 + U, 2.065), "canvas", 0.008)
+    P.box((-0.205, 1.30 + U, 2.44), (0.205, 1.345 + U, 2.462), "canvas", 0.006)
     # pedals: arms from the front wall, rubber treads
     for x in (-0.07, 0.07):
         P.beam((x, 1.20, 2.84), (x, 1.30, 2.72), 0.02, 0.012, "paint_frame", up=(0, 1, 1))
@@ -1066,7 +1101,7 @@ def build_driver(P):
             zz = 2.708 + k * 0.012
             P.box((x - 0.036, 1.306, zz), (x + 0.036, 1.309, zz + 0.005), "rubber", 0.0)
         P.cyl((x, 1.20, 2.835), (1, 0, 0), 0.015, 0.04, "raw_steel", n=16)
-    P.beam((-0.40, 1.16, 2.62), (0.40, 1.16, 2.62), 0.02, 0.02, "paint_frame")
+    P.beam((-0.44, 1.16, 2.62), (0.44, 1.16, 2.62), 0.02, 0.02, "paint_frame")
     # floor tread plate (lozenges) and the drain plug
     tf = Part("tf", (0, 0, 0), ["paint_frame"])
     for s in (1, -1):
@@ -1090,6 +1125,12 @@ def build_fixed():
     P = T.part("fixed")
     build_idlers(P)
     build_driver(P)
+    # The fan's bearing housing on an arm off the engine's front cover (the fan hung in the air behind it).
+    P.cyl((0.72, 1.26, -3.288), (0, 0, 1), 0.032, 0.05, "paint_engine", n=24, centred=False)
+    P.box((0.49, 1.20, -3.28), (0.74, 1.245, -3.245), "paint_engine", 0.003)
+    P.box((0.40, 1.20, -1.94), (0.475, 1.29, -1.86), "paint_engine", 0.003)      # manifold flange (the turbo kit bolts on)
+    for x in (0.52, 0.58):
+        P.bolt((x, 1.245, -3.262), (0, 1, 0), "raw_steel", s=0.012, h=0.004, stud=0)
     new = P.build()
     new.location = (0, 0, 0)
     return kv.join([ob, new])
