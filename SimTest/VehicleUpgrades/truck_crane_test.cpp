@@ -155,6 +155,41 @@ int main()
 		}
 	}
 
+	// The Drover comes with her own crane (the person, 7 Dec 2026: "the drover crane should work out of the
+	// box"): Tools/vehicles/drover_crane.py writes it on her fixtures, as VehicleUpgrades/DITruckCrane reads it.
+	for (const char* Folder : {"Data/Vehicles/", "Data/VehiclesRebuild/"})
+	{
+		Json V;
+		SIMTEST_CHECK(Json::ParseFile(std::string(Folder) + "drover/vehicle.json", V), "the Drover's vehicle.json reads");
+		const Json* Fx = PlaceOf(V, "fixtures");
+		const Json* CB = Fx ? Fx->Get("crane") : nullptr;
+		const Json* Own = CB ? CB->Get("own") : nullptr;
+		const Json* Moving = Fx ? Fx->Get("moving") : nullptr;
+		SIMTEST_CHECK(CB && Own, (std::string(Folder) + "drover: her own crane on her fixtures").c_str());
+		SIMTEST_CHECK(Moving && Moving->A.size() == 4, "her crane's column, boom, stage and head move");
+		if (!CB || !Own) continue;
+		Upgrade Row;
+		Row.Id = "own";
+		Row.bCrane = true;
+		const Json* R = CB->Get("reach");
+		SIMTEST_CHECK(R && R->A.size() == 2 && R->A[0].N > 1.5 && R->A[1].N > R->A[0].N, "her crane's reach");
+		if (!R || R->A.size() != 2) continue;
+		Row.Crane.ReachMin = R->A[0].N;
+		Row.Crane.ReachMax = R->A[1].N;
+		Row.Crane.MomentKgm = Own->Num("momentKgm");
+		Row.Crane.MaxKg = Own->Num("maxKg");
+		Row.Crane.NoLegs = Own->Num("noLegs", 1.0);
+		Row.Crane.Slew = Own->Num("slew");
+		SIMTEST_CHECK(Row.Crane.Slew >= 180 && std::fabs(Own->Num("stow") - 180) < 1e-6, "it turns right round, and is stowed folded forward over her bed");
+		CraneRig Rig;
+		Rig.Crane = &Row;
+		Rig.Effect = 1.0;
+		// (Behind her at three metres: a Ranger's engine, 560 kg, on her own legs-less.)
+		std::printf("  Drover's own crane at 3 m: %.0f kg\n", Rated(Rig, 3.0, false));
+		SIMTEST_CHECK(Refuse(Rig, 560, 3.0, false).empty(), "the Drover's own crane lifts an engine at 3 m");
+		SIMTEST_CHECK(!Refuse(Rig, 6000, Row.Crane.ReachMax, false).empty(), "and not six tonnes at full reach (the long boom's work)");
+	}
+
 	// The proof: a Ranger with a loading crane lifts her own engine (560 kg) at three metres with her
 	// stabiliser legs down, and refuses it with them up, or with no legs on her at all.
 	{

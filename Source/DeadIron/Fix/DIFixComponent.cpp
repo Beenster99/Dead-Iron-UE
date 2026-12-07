@@ -440,6 +440,9 @@ void UDIFixComponent::HostPublish()
 	V.WaterDirt = FMath::RoundToFloat(float(DeadIronFix::CoolantDirt(*S)) * 20.f) / 20.f;
 	V.Tyres.SetNum(int32(S->Wheels.size()));
 	for (int32 i = 0; i < V.Tyres.Num(); i++) V.Tyres[i] = FMath::RoundToFloat(float(S->Wheels[size_t(i)].Pressure) * 100.f) / 100.f;
+	V.Treads.SetNum(V.Tyres.Num());
+	for (int32 i = 0; i < V.Treads.Num(); i++)
+		V.Treads[i] = FMath::RoundToFloat(float(S->FaultIn(TCHAR_TO_UTF8(*FString::Printf(TEXT("wheel%d"), i)), "tread")) * 20.f) / 20.f;
 	V.Faults.Reset();
 	for (const std::string& Id : DeadIronFix::FaultsOf(*S, *F, K->Spec)) V.Faults.Add(FName(UTF8_TO_TCHAR(Id.c_str())));
 	OnRep_Seen();

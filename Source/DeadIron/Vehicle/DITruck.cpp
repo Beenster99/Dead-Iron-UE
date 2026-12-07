@@ -1782,6 +1782,27 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			(*Block)->TryGetNumberField(TEXT("drop"), R.Drop);
 			(*Block)->TryGetNumberField(TEXT("travel"), R.Travel);
 			(*Block)->TryGetNumberField(TEXT("post"), R.Post);
+			(*Block)->TryGetNumberField(TEXT("pitch"), R.Pitch);
+			(*Block)->TryGetBoolField(TEXT("modelOut"), R.bModelOut);
+			const TSharedPtr<FJsonObject>* Own = nullptr;
+			if ((*Block)->TryGetObjectField(TEXT("own"), Own) && Own->IsValid())
+			{
+				R.bOwn = true;
+				const TArray<TSharedPtr<FJsonValue>>* Reach = nullptr;
+				if ((*Block)->TryGetArrayField(TEXT("reach"), Reach) && Reach->Num() == 2)
+				{
+					R.OwnReach[0] = (*Reach)[0]->AsNumber();
+					R.OwnReach[1] = (*Reach)[1]->AsNumber();
+				}
+				(*Own)->TryGetStringField(TEXT("label"), R.OwnLabel);
+				(*Own)->TryGetNumberField(TEXT("slew"), R.OwnSlew);
+				(*Own)->TryGetNumberField(TEXT("stow"), R.Stow);
+				(*Own)->TryGetNumberField(TEXT("stages"), R.OwnStages);
+				(*Own)->TryGetNumberField(TEXT("momentKgm"), R.OwnMomentKgm);
+				(*Own)->TryGetNumberField(TEXT("maxKg"), R.OwnMaxKg);
+				(*Own)->TryGetNumberField(TEXT("noLegs"), R.OwnNoLegs);
+				(*Own)->TryGetBoolField(TEXT("rigs"), R.bOwnRigs);
+			}
 		}
 		else if (P->TryGetObjectField(TEXT("legs"), Block) && Block->IsValid())
 		{
@@ -1831,6 +1852,13 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			G->TryGetNumberField(TEXT("radius"), K.Radius);
 			UpGauges.Add(K);
 		}
+}
+
+const FDIUpgradeRig* ADITruck::OwnCraneRig() const
+{
+	for (const FDIUpgradeRig& R : UpRigs)
+		if (R.bOwn && !R.bLegs) return &R;
+	return nullptr;
 }
 
 const FDIUpgradeRig* ADITruck::UpgradeRig(FName Part) const

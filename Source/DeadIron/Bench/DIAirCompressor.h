@@ -208,6 +208,12 @@ public:
 	void ServerPump();
 	UFUNCTION(Server, Reliable)
 	void ServerScrubbed(ADILoosePart* L, float Share);
+	// The tyre changer (Bench/ADITyreChanger): the carried wheel laid on its turntable; a button clicked (Held 0) or
+	// held a while longer (Held seconds, sent every quarter second while held).
+	UFUNCTION(Server, Reliable)
+	void ServerLayOnChanger();
+	UFUNCTION(Server, Reliable)
+	void ServerChangerButton(int32 Button, float Held);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 
@@ -219,6 +225,10 @@ private:
 	void Local();
 	// The parts washer's part of it; true if it took the look (and the click).
 	bool Washer(APlayerController* PC, float Dt);
+	// The tyre changer's; true if it took the look (and the click).
+	bool Changer(APlayerController* PC, float Dt);
+	float ChangerHeld = 0.f;
+	double ChangerSendAt = 0.0;
 	TSharedPtr<FDISprayJob> Scrub;
 	TWeakObjectPtr<ADILoosePart> Scrubbing;
 	float ShareSent = 0.f;

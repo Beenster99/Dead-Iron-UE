@@ -4,7 +4,7 @@ title: Your tools
 section: On foot
 order: 11
 keys: 2, 3, 4, 5, 6, 7, 8, 9, 0
-keywords: tools, spanner, wrench, torque wrench, screwdriver, jack, trolley jack, multimeter, meter, volts, penetrating oil, aerosol, foot pump, tyre pump, sandblaster, blaster, primer gun, spray gun, paint gun, test tools, oil gauge, test oil gauge, spark tester, timing light, feeler gauges, compression tester, listening rod, stethoscope, thermometer
+keywords: tools, tread, spanner, wrench, torque wrench, screwdriver, jack, trolley jack, multimeter, meter, volts, penetrating oil, aerosol, foot pump, tyre pump, sandblaster, blaster, primer gun, spray gun, paint gun, test tools, oil gauge, test oil gauge, spark tester, timing light, feeler gauges, compression tester, listening rod, stethoscope, thermometer
 covers: Docs/Tools.md
 ---
 Every player carries the same nine tools. Take one in hand with its hot bar key; what each one is for is below, and how to use it in the topic linked from it.
