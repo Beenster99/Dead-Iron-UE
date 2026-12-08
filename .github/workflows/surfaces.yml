@@ -18,5 +18,7 @@ jobs:
         run: python3 Tools/surfaces/make_library.py --check
       - name: The recipe runs on the test panel (every condition and workshop step)
         run: python3 Tools/surfaces/check_recipe.py
+      - name: The scanned sets' list (Tools/surfaces/scans.json)
+        run: python3 Tools/surfaces/check_scans.py
       - name: Lint the scripts
         run: python3 -m pyflakes Tools/surfaces/

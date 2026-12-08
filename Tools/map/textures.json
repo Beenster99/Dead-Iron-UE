@@ -133,6 +133,13 @@
    "tile_m": 3.0,
    "layer": -1
   },
+  "rut_mud": {
+   "_comment": "Deep mud (Docs/Ground.md 'Deep mud'): the wet churned mud in ruts and the mud pushed up beside them; its height map is the churned clods' relief in the ground's Nanite displacement. A Megascans wet mud (Fab) is used on the PC if one is downloaded under a folder starting Wet_Mud_, else this scan.",
+   "id": "Ground025",
+   "tile_m": 1.5,
+   "layer": -1,
+   "ue_find": "Wet_Mud"
+  },
   "bridge_mud": {
    "id": "Ground051",
    "tile_m": 1.5,

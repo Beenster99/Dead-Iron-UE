@@ -11,7 +11,7 @@
 #include "Kit/DIKitComponent.h"
 #include "Lights/DIWorkPower.h"
 #include "Lights/Power.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Look/DIFittings.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "Weld/DIWeldSubsystem.h"
@@ -21,9 +21,9 @@ const FName ADIWelder::TorchBusyName(TEXT("weld torch"));
 
 namespace DIWelderDetail
 {
-// The torch drawn: a basic cylinder (100 cm tall, its axis Z) made a handle 3 cm across and 24 cm long.
+// The torch (Tools/fittings migTorch): about 24 cm from its nozzle's mouth (its origin, the nozzle along its z) to
+// where its lead leaves its spring guard, the swan neck bending its handle 45 degrees off toward its x.
 constexpr float TorchLongCm = 24.f;
-constexpr float TorchAcrossCm = 3.f;
 }
 using namespace DIWelderDetail;
 
@@ -75,8 +75,8 @@ ADIWelder::ADIWelder()
 	TorchLead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	TorchLead->SetCastShadow(false);
 	TorchLead->bAttachEnd = true;
-	TorchLead->SetAttachEndToComponent(Torch);
-	TorchLead->EndLocation = FVector(0, 0, -50.f);   // (the handle's back end: the cylinder's own frame, before its scale)
+	TorchLead->SetAttachEndToComponent(Torch, TEXT("Lead"));   // (the back of its handle: the model's socket)
+	TorchLead->EndLocation = FVector::ZeroVector;
 	// The arc's glare: a small bright blue-white light at the torch's tip while it is struck.
 	Glare = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glare"));
 	Glare->SetupAttachment(Root);
@@ -129,14 +129,7 @@ void ADIWelder::BeginPlay()
 		Lead->SetMaterial(0, M);
 		TorchLead->SetMaterial(0, M);
 	}
-	if (UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"))) Torch->SetStaticMesh(Cyl);
-	Torch->SetWorldScale3D(FVector(TorchAcrossCm / 100.f, TorchAcrossCm / 100.f, TorchLongCm / 100.f));
-	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
-	{
-		TorchLook = UMaterialInstanceDynamic::Create(Base, this);
-		TorchLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.05f, 0.05f, 0.06f));
-		Torch->SetMaterial(0, TorchLook);
-	}
+	if (UStaticMesh* TorchM = DIFittings::Mesh(TEXT("MigTorch"))) Torch->SetStaticMesh(TorchM);
 	Follow();
 	ApplyLeads();
 }
@@ -362,18 +355,26 @@ void ADIWelder::ApplyLeads()
 	const FVector To = Plug->GetStaticMesh() && Plug->DoesSocketExist(TEXT("Cord")) ? Plug->GetSocketLocation(TEXT("Cord")) : At;
 	const float D = float(FVector::Dist(From, To));
 	Lead->CableLength = PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f;
-	// The torch: in a hand, pointing where they look; else hanging tip down from the cart.
+	// The torch: in a hand, its nozzle pointing where they look and its handle under it; else hung by the back of
+	// its handle from the cart's hook, its nozzle down.
 	const FVector Tip = TorchTip();
+	const FVector Hook = TorchHook();
+	const UStaticMesh* TorchM = Torch->GetStaticMesh();
 	FVector Along = FVector(0, 0, -1);
 	if (IsValid(TorchHand))
 	{
 		const FRotator View = TorchHand->IsLocallyControlled() && TorchHand->GetController() ? TorchHand->GetController()->GetControlRotation() : TorchHand->GetBaseAimRotation();
 		Along = View.Vector();
+		// (The model's nozzle along its z, its handle off toward its x: x down, or ahead of the cart looking straight down.)
+		const FVector Under = FMath::Abs(Along.Z) > 0.95 ? GetActorForwardVector() : FVector::DownVector;
+		Torch->SetWorldTransform(DIFittings::Put(TorchM, FTransform(FRotationMatrix::MakeFromZX(Along, Under).ToQuat(), Tip)));
 	}
-	// (The cylinder's axis is its Z: turned onto Along, its middle half its length back from the tip.)
-	const FQuat Turn = FQuat::FindBetweenNormals(FVector::UpVector, Along);
-	Torch->SetWorldLocationAndRotation(Tip - Along * (TorchLongCm * 0.5), Turn);
-	const FVector Hook = TorchHook();
+	else
+	{
+		const FVector Back = DIFittings::At(TorchM, TEXT("Lead"), FVector(0, 0, -TorchLongCm));
+		const FQuat Hang = FQuat(FRotator(0.f, GetActorRotation().Yaw, 0.f)) * FQuat::FindBetweenNormals(Back.GetSafeNormal(), FVector::UpVector);
+		Torch->SetWorldTransform(DIFittings::Put(TorchM, FTransform(Hang, Hook - Hang.RotateVector(Back))));
+	}
 	TorchLead->SetWorldLocation(FVector(Hook.X, Hook.Y, CartBox().Min.Z + 40.0));
 	const float TD = float(FVector::Dist(TorchLead->GetComponentLocation(), Tip));
 	TorchLead->CableLength = IsValid(TorchHand) ? TD * 1.08f + 40.f : TD + 30.f;

@@ -2,12 +2,14 @@
 #include "Ground/DigWire.h"
 
 #include <algorithm>
+#include <array>
 
 namespace DeadIronSim
 {
 namespace
 {
-constexpr int TileBytes = 2 * DigTilePoints;
+// A tile on the wire: its 8192 steps' low bytes, then their high bytes (all but deep mud's are zero), squeezed.
+constexpr int TileBytes = 4 * DigTilePoints;
 
 struct FWriter
 {
@@ -56,8 +58,15 @@ struct FReader
 	void Fail() { bOk = false; P = End; }
 };
 
-void WriteTile(FWriter& W, const uint8_t* D)
+void WriteTile(FWriter& W, const uint16_t* Steps)
 {
+	std::array<uint8_t, TileBytes> Buf;
+	for (int K = 0; K < 2 * DigTilePoints; ++K)
+	{
+		Buf[size_t(K)] = static_cast<uint8_t>(Steps[K] & 255);
+		Buf[size_t(K + 2 * DigTilePoints)] = static_cast<uint8_t>(Steps[K] >> 8);
+	}
+	const uint8_t* D = Buf.data();
 	int K = 0;
 	while (K < TileBytes)
 	{
@@ -74,7 +83,17 @@ void WriteTile(FWriter& W, const uint8_t* D)
 	}
 }
 
-bool ReadTile(FReader& R, uint8_t* D)
+bool ReadBytes(FReader& R, uint8_t* D);
+
+bool ReadTile(FReader& R, uint16_t* Steps)
+{
+	std::array<uint8_t, TileBytes> Buf;
+	if (!ReadBytes(R, Buf.data())) return false;
+	for (int K = 0; K < 2 * DigTilePoints; ++K) Steps[K] = static_cast<uint16_t>(Buf[size_t(K)] | (Buf[size_t(K + 2 * DigTilePoints)] << 8));
+	return true;
+}
+
+bool ReadBytes(FReader& R, uint8_t* D)
 {
 	int K = 0;
 	while (K < TileBytes && R.bOk)
@@ -113,9 +132,16 @@ std::vector<uint8_t> TakeDelta(FDigMap& Host)
 			W.Zig(Op.Key);
 			continue;
 		}
+		if (Op.Kind == FDigOp::EKind::Slump)
+		{
+			W.Zig(Op.Key);
+			W.Var(Op.Code);
+			continue;
+		}
 		W.Zig(Op.Xc - Px);
 		W.Zig(Op.Zc - Pz);
 		W.Var(Op.Code);
+		if (Op.Kind == FDigOp::EKind::Plough) W.Var(static_cast<uint64_t>(Op.Key));
 		Px = Op.Xc;
 		Pz = Op.Zc;
 	}
@@ -175,10 +201,10 @@ std::vector<std::vector<uint8_t>> EncodeSnapshot(const FDigMap& Host, size_t Max
 	return Out;
 }
 
-size_t SqueezedSize(const uint8_t* Data8192)
+size_t SqueezedSize(const uint16_t* Steps)
 {
 	FWriter W;
-	WriteTile(W, Data8192);
+	WriteTile(W, Steps);
 	return W.B.size();
 }
 } // namespace DigWire
@@ -208,7 +234,7 @@ bool FDigReceiver::OnSnapshot(const uint8_t* Data, size_t Size)
 	}
 	else if (!bLoading || Epoch != LoadingEpoch)
 		return false;
-	std::vector<uint8_t> Tile(TileBytes);
+	std::vector<uint16_t> Tile(2 * DigTilePoints);
 	for (uint64_t T = 0; T < Tiles; ++T)
 	{
 		const int64_t Key = R.Zig();
@@ -276,19 +302,32 @@ bool FDigReceiver::ApplyDelta(const uint8_t* Data, size_t Size)
 	{
 		FDigOp Op;
 		const uint8_t Kind = R.U8();
-		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Settle)) return false;
+		if (Kind > static_cast<uint8_t>(FDigOp::EKind::Slump)) return false;
 		Op.Kind = static_cast<FDigOp::EKind>(Kind);
 		if (Op.Kind == FDigOp::EKind::Forget)
 			Op.Key = R.Zig();
+		else if (Op.Kind == FDigOp::EKind::Slump)
+		{
+			Op.Key = R.Zig();
+			const uint64_t Code = R.Var();
+			if (Code > 65535) return false;
+			Op.Code = static_cast<uint16_t>(Code);
+		}
 		else
 		{
 			Px += R.Zig();
 			Pz += R.Zig();
 			const uint64_t Code = R.Var();
-			if (Code > 255) return false;
+			if (Code > 65535 || (Code > 255 && Op.Kind != FDigOp::EKind::Press && Op.Kind != FDigOp::EKind::Plough)) return false;
 			Op.Xc = static_cast<int32_t>(Px);
 			Op.Zc = static_cast<int32_t>(Pz);
 			Op.Code = static_cast<uint16_t>(Code);
+			if (Op.Kind == FDigOp::EKind::Plough)
+			{
+				const uint64_t Packed = R.Var();
+				if (Packed > 0xFFFFFFFFull) return false;
+				Op.Key = static_cast<int64_t>(Packed);
+			}
 		}
 		if (!R.bOk) return false;
 		// (Already in the snapshot it loaded: skipped.)

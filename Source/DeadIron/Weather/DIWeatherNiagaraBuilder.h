@@ -31,4 +31,8 @@ public:
 	// (0 .. 1 of FullCm) into Displacement, scaled FullCm from 0. False if it couldn't.
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Weather")
 	static bool SetSnowDisplacement(class UMaterial* Material, class UMaterialExpression* From, float FullCm);
+	// The ground's displacement (Tools/weather/snow_surfaces.py _displace): the lying snow up and the ruts (deep
+	// mud, Docs/Ground.md) down, so its middle is Center (0.5) and Magnitude the whole span (cm).
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Weather")
+	static bool SetGroundDisplacement(class UMaterial* Material, class UMaterialExpression* From, float MagnitudeCm, float Center);
 };

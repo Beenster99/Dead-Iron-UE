@@ -88,6 +88,16 @@ public:
 	virtual double Worked(double X, double Z) const { (void)X, (void)Z; return 0; }
 	// A wheel working the ground at (x, z) by `Amount` (added to Worked, which stops at 1).
 	virtual void Work(double X, double Z, double Amount) { (void)X, (void)Z, (void)Amount; }
+	// (Deep mud, Docs/Ground.md "Deep mud") Whether the ground keeps deep mud: wheels sink further in bog, the
+	// mud they plough out is kept beside and ahead of them, and it slumps. Off: Dead Iron's ground exactly.
+	virtual bool Deep() const { return false; }
+	// A tyre ploughing the ground at (x, z) to `Depth` m along unit heading (Fx, Fz); footprint HalfWid across,
+	// HalfLen along; Wet 0..1 (wet mud is pushed aside, dry is pressed firm). A ground without deep mud presses.
+	virtual void Plough(double X, double Z, double Depth, double Fx, double Fz, double HalfWid, double HalfLen, double Wet)
+	{
+		(void)Fx, (void)Fz, (void)HalfWid, (void)HalfLen, (void)Wet;
+		Press(X, Z, Depth);
+	}
 };
 
 class IBoards

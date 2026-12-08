@@ -428,6 +428,55 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(On.back() < Off.back() * 0.75, "and far less far than on ground that is never worked");
 		}
 
+		SIMTEST_SECTION("Deep mud (Docs/Ground.md): deeper in bog, mud pushed aside and ahead, harder going");
+		{
+			// The same soft lane, worked ground on, with and without deep mud: four trips each.
+			auto Trips = [&](bool bDeep, double& MostSink, double& MostBerm, double& Deepest) {
+				FDigConfig Dc;
+				Dc.bWork = true;
+				Dc.bDeep = bDeep;
+				Dc.MaxSteps = bDeep ? 600 : 255;
+				FDigMap Map(Dc);
+				std::vector<double> Far;
+				MostSink = 0;
+				for (int Trip = 0; Trip < 4; ++Trip)
+				{
+					TruckState T = Sim.NewTruck("d", 0, 17, 0, Ground);
+					for (int Tick = 0; Tick < 900; Tick++)
+					{
+						T.Master = true;
+						T.Starter = !T.Engine.Running && Tick < 240;
+						if (Tick > 200)
+						{
+							T.Handbrake = false;
+							T.Gear = 2;
+							T.Throttle = 1;
+						}
+						for (int k = 0; k < 4; k++) Sim.Step(T, 1.0 / 240, Ground, &Map);
+						if (Tick % 6 == 0) Map.Slump(Ground, 8);
+						for (const auto& W : T.Wheels) MostSink = std::max(MostSink, W.Sink);
+					}
+					Far.push_back(17 - T.Pos.z);
+				}
+				MostBerm = Deepest = 0;
+				for (double Z = 17; Z > -40; Z -= 0.25)
+					for (double X = -2.0; X <= 2.0; X += 0.125)
+					{
+						MostBerm = std::max(MostBerm, Map.HeightAt(X, Z));
+						Deepest = std::max(Deepest, Map.DepthAt(X, Z));
+					}
+				return Far;
+			};
+			double SinkOff = 0, BermOff = 0, DeepOff = 0, SinkOn = 0, BermOn = 0, DeepOn = 0;
+			const std::vector<double> Off = Trips(false, SinkOff, BermOff, DeepOff), On = Trips(true, SinkOn, BermOn, DeepOn);
+			std::printf("       4th trip: %.1f m (sink %.2f, rut %.2f, berm %.2f m) without deep mud, %.1f m (sink %.2f, rut %.2f, berm %.2f m) with\n",
+				Off.back(), SinkOff, DeepOff, BermOff, On.back(), SinkOn, DeepOn, BermOn);
+			SIMTEST_CHECK(SinkOn > SinkOff + 0.05, "her wheels sink deeper in deep mud");
+			SIMTEST_CHECK(BermOn > BermOff, "the mud they push out stands higher beside the ruts");
+			SIMTEST_CHECK(On.back() < Off.back(), "and she gets less far through it");
+			SIMTEST_CHECK(On.front() > 3, "but a first trip still moves her (not stuck where she stands)");
+		}
+
 		SIMTEST_SECTION("A propeller shaft off her drives nothing at its end (Dead Iron UE: Workshop running gear)");
 		{
 			// Started, then first gear and full throttle for five seconds: how far she gets.

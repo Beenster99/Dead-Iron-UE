@@ -34,7 +34,7 @@ namespace DeadIronSim
 {
 namespace DigWire
 {
-constexpr uint8_t Version = 2; // 2: worked ground (Work/Settle ops, a tile's work cells in the snapshot)
+constexpr uint8_t Version = 3; // 2: worked ground (Work/Settle ops, a tile's work cells in the snapshot); 3: deep mud (16-bit steps, Plough/Slump ops)
 
 /** Encodes the host's Outbox as one delta and empties it. Empty result: nothing to send. */
 std::vector<uint8_t> TakeDelta(FDigMap& Host);
@@ -43,7 +43,7 @@ std::vector<uint8_t> TakeDelta(FDigMap& Host);
 std::vector<std::vector<uint8_t>> EncodeSnapshot(const FDigMap& Host, size_t MaxChunkBytes = 32 * 1024);
 
 /** Byte size of a tile's data once squeezed (for tests and the budget). */
-size_t SqueezedSize(const uint8_t* Data8192);
+size_t SqueezedSize(const uint16_t* Steps);
 } // namespace DigWire
 
 /** A client's side: keeps its copy of the map in step with the host's messages. */

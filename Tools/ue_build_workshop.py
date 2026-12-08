@@ -954,7 +954,9 @@ return float4(col, rough);
 def vehicle_surface_material():
     """M_DIVehicleSurface (see above). Needs Tools/surfaces/ue_build_surfaces.py run first (its textures)."""
     import json
-    with open(os.path.join(PROJECT, "Data", "Surfaces", "library.json")) as f:
+    # (The scanned sets' library when Tools/surfaces/ue_build_surfaces.py made it: their tiles are the scans' own.)
+    merged = os.path.join(PROJECT, "build", "surfaces", "library.json")
+    with open(merged if os.path.exists(merged) else os.path.join(PROJECT, "Data", "Surfaces", "library.json")) as f:
         lib = json.load(f)
 
     def libtex(name):

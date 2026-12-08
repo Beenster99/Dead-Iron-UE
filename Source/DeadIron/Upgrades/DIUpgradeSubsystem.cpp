@@ -17,6 +17,7 @@
 #include "GameFramework/Pawn.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Look/DIFittings.h"
 #include "Sim/Kit/Items.h"
 #include "Map/DIEstate.h"
 #include "Misc/FileHelper.h"
@@ -465,8 +466,12 @@ void UDIUpgradeSubsystem::MakeClockHands(AActor* A)
 {
 	for (const FClockHands& H : Clocks)
 		if (H.On.Get() == A) return;
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (!A || !Cube || !A->GetRootComponent()) return;
+	if (!A || !A->GetRootComponent()) return;
+	// The modelled hands (Tools/fittings: blackened pressed steel, each pivoted on its arbor). If they aren't
+	// imported DIFittings::Mesh says so once and the clock simply shows no hands.
+	UStaticMesh* HourM = DIFittings::Mesh(TEXT("ClockHourHand"));
+	UStaticMesh* MinuteM = DIFittings::Mesh(TEXT("ClockMinuteHand"));
+	if (!HourM || !MinuteM) return;
 	FClockHands H;
 	H.On = A;
 	// Its dial: the middle of its case, and the way it stands out from the wall it hangs on (its origin is
@@ -477,25 +482,19 @@ void UDIUpgradeSubsystem::MakeClockHands(AActor* A)
 	Out.Z = 0.0;
 	H.Out = Out.Size() > 0.5 ? Out.GetSafeNormal() : A->GetActorForwardVector().GetSafeNormal2D();
 	H.Mid += H.Out * (FMath::Abs(Half.X * H.Out.X) + FMath::Abs(Half.Y * H.Out.Y) + 0.3);
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-	auto Hand = [&](const TCHAR* Name) {
+	auto Hand = [&](const TCHAR* Name, UStaticMesh* Mesh) {
 		UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(A, Name);
-		M->SetStaticMesh(Cube);
+		M->SetStaticMesh(Mesh);
 		M->SetMobility(EComponentMobility::Movable);
 		M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		M->SetCastShadow(false);
 		M->SetupAttachment(A->GetRootComponent());
 		M->RegisterComponent();
 		A->AddInstanceComponent(M);
-		if (UMaterialInstanceDynamic* Mid = Base ? UMaterialInstanceDynamic::Create(Base, M) : nullptr)
-		{
-			Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.01f, 0.01f, 0.012f));
-			M->SetMaterial(0, Mid);
-		}
 		return M;
 	};
-	H.Hour = Hand(TEXT("ClockHourHand"));
-	H.Minute = Hand(TEXT("ClockMinuteHand"));
+	H.Hour = Hand(TEXT("ClockHourHand"), HourM);
+	H.Minute = Hand(TEXT("ClockMinuteHand"), MinuteM);
 	Clocks.Add(H);
 	HandsTurnedAt = -10.0;
 }
@@ -586,16 +585,16 @@ void UDIUpgradeSubsystem::TurnClockHands()
 		}
 		// Seen from in front: 12 is up, 3 to the viewer's right (the viewer looks along -Out).
 		const FVector Right = FVector::CrossProduct(FVector::UpVector, -H.Out);
-		auto Turn = [&](UStaticMeshComponent* M, double Turns, double LenCm, double WideCm, double OutCm) {
+		auto Turn = [&](UStaticMeshComponent* M, double Turns, double OutCm) {
 			if (!M) return;
 			const double A = Turns * 2.0 * PI;
 			const FVector Dir = FVector::UpVector * FMath::Cos(A) + Right * FMath::Sin(A);
-			// (The cube is a metre: its x through the dial, its z along the hand, pivoted 2 cm from its tail.)
-			M->SetWorldLocationAndRotation(H.Mid + H.Out * OutCm + Dir * (LenCm * 0.5 - 2.0), FRotationMatrix::MakeFromXZ(H.Out, Dir).Rotator());
-			M->SetWorldScale3D(FVector(0.004, WideCm / 100.0, LenCm / 100.0));
+			// (Each hand is modelled at size, its frame on the arbor: x out of the dial, z along the hand to its
+			// tip, 10 cm for the hour and 16 cm for the minute, as the old 12 and 18 cm bars pivoted 2 cm in.)
+			M->SetWorldTransform(DIFittings::Put(M->GetStaticMesh(), FTransform(FRotationMatrix::MakeFromXZ(H.Out, Dir).Rotator(), H.Mid + H.Out * OutCm)));
 		};
-		Turn(H.Hour.Get(), FMath::Fmod(Hours, 12.0) / 12.0, 12.0, 1.8, 0.3);
-		Turn(H.Minute.Get(), FMath::Frac(Hours), 18.0, 1.0, 0.8);
+		Turn(H.Hour.Get(), FMath::Fmod(Hours, 12.0) / 12.0, 0.3);
+		Turn(H.Minute.Get(), FMath::Frac(Hours), 0.8);
 	}
 }
 

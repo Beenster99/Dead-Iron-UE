@@ -98,3 +98,40 @@ pump hang at your side); the other players see it at your hip. A tool lying in t
 mesh at its real size, with its collision, and falls and settles under physics on the host.
 
 The shed's props (`Tools/shed`) lay one of each on the bench and the pegboard as dressing.
+
+## Fittings
+
+The small working parts the game used to draw from the engine's basic shapes (they were stand-ins in
+`Data/Quality/standins.json`) are modelled the same way as the hand tools: real size, bevelled, period
+detail, procedural materials baked to one colour / ORM / normal set on `MI_<Id>` (a child of
+`M_DITool`), LOD0 to LOD2 at screen sizes 1.0 / 0.3 / 0.1, Nanite off, no collision.
+
+| Piece (`/Game/Fittings/SM_...`) | Drawn by |
+|---|---|
+| `CabLamp`, `CabLampLens` (the lens keeps the game's glowing lens material) | `Vehicle/DITruckCab` |
+| `PrimerLever`, `StopLever`, `WinchBox`, `WinchBoxLever` | `Fix/DIHandLevers` |
+| `RampRail`, `RampHinge`, `RampToe`, `RampToePlate`, `RampSlat`, `TiltBedSection`, `RampControl` | `Haul/DITruckRamps` |
+| `JackRam`, `JackSaddle` | `Workshop/DITeardownComponent` |
+| `StandPin` | `Gear/DIGearSubsystem` |
+| `MigTorch` | `Weld/DIWelder` |
+| `AirlinePlug` | `Bench/DIAirCompressor` |
+| `ClockHourHand`, `ClockMinuteHand` | `Upgrades/DIUpgradeSubsystem` |
+| `ChargerClampRed`, `ChargerClampBlack` | `Charger/DIBatteryCharger` |
+
+- **Making them:** `python3.11 Tools/fittings/blender_fittings.py [ids...] [--quick] [--previews DIR]`
+  (the `bpy` wheel, about a minute a piece for the bake). It writes `Data/Fittings/<id>/<id>_LOD0..2.glb`,
+  `Data/Fittings/fittings.json` (bounds, sockets, stretch axis, triangles) and a preview PNG per piece.
+  It refuses a piece with z-fighting faces. Each builder's notes give its origin and axes.
+- **Into Unreal (on the PC, after the hand tools' import):**
+  `UnrealEditor-Cmd <full path>/DeadIron.uproject -ExecutePythonScript="<full path>/Tools/fittings/ue_import_fittings.py"`
+  (the `fittings` builder in `Tools/release/builders.json` does this in a release). It adds a `Frame`
+  socket on each model's origin and the record's other sockets, checks each mesh's size against its
+  record, and ends `[DeadIron] fittings PASS: 22 pieces`. `/Game/Fittings` is cooked
+  (`Config/DefaultGame.ini`).
+- **In the game:** `Look/DIFittings` loads `SM_<Name>` by path and places a model by its `Frame` socket
+  (`Put`, with an optional stretch along the model's own axes for the ramp rails, slats, toe plates and
+  jack ram), so the glTF importer's axes never matter. A fitting that isn't imported is not drawn, and
+  the log says once which one and which script imports it. There is no basic-shape fallback.
+- **Checks:** `Tools/fittings/check_fittings.py` (CI, `tools.yml`): every LOD is there, the maps are
+  baked and not blank, each .glb is the size its record says, and every fitting the code loads (and
+  every socket it asks for) exists.
