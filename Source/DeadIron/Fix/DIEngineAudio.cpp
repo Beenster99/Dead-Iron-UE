@@ -3,7 +3,10 @@
 #include "Game/DISoundReach.h"
 
 #include "Components/AudioComponent.h"
+#include "DeadIron.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/Paths.h"
+#include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sound/SoundBase.h"
 
@@ -59,6 +62,53 @@ void UDIEngineAudio::SetPetrol(bool bOn)
 	BuildLoops();
 }
 
+const DeadIronV3::Bed& UDIEngineAudio::V3Bed()
+{
+	static DeadIronV3::Bed Plan;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		const FString Path = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/V3/audio.json"));
+		DeadIronSim::Json J;
+		std::string Err;
+		std::vector<std::string> Errors;
+		if (DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*Path), J, &Err)) Plan = DeadIronV3::ReadBed(J, &Errors);
+		else Errors.push_back(Err);
+		if (Plan.Loops.size() > 4)
+		{
+			Errors.push_back("more than four loops");
+			Plan = DeadIronV3::Bed();
+		}
+		for (const std::string& E : Errors)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] v3 audio: %s"), UTF8_TO_TCHAR(E.c_str()));
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3 audio: %d loop(s) in Data/V3/audio.json"), int32(Plan.Loops.size()));
+	}
+	return Plan;
+}
+
+void UDIEngineAudio::SetV3(bool bOn)
+{
+	if (bOn == bV3) return;
+	bV3 = bOn;
+	if (!bBuilt) return;
+	if (Meta)
+	{
+		// (A MetaSound engine plays for every other truck; the pilot is its recordings: build again at the next frame.)
+		Teardown();
+		return;
+	}
+	for (UAudioComponent* V : Voices)
+		if (V) V->DestroyComponent();
+	for (UAudioComponent* V : HeadsB)
+		if (V) V->DestroyComponent();
+	Voices.Reset();
+	HeadsB.Reset();
+	BuildLoops();
+}
+
 UDIEngineAudio::UDIEngineAudio()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -99,7 +149,8 @@ void UDIEngineAudio::Build()
 {
 	if (bBuilt) return;
 	bBuilt = true;
-	if (USoundBase* M = SoundOf(TEXT("Fix"), TEXT("MS_Engine")))
+	USoundBase* M = bV3 ? nullptr : SoundOf(TEXT("Fix"), TEXT("MS_Engine"));
+	if (M)
 	{
 		Meta = MakeVoice(M, TEXT("EngineMeta"));
 		if (Meta) Meta->Play();
@@ -120,7 +171,24 @@ void UDIEngineAudio::BuildLoops()
 {
 	// The petrol's own loops where all of them are imported (Tools/ue_build_fix.py), else the recorded diesel's.
 	LoopSet = Loops, NumLoops = 4;
-	if (bPetrol)
+	bBedOn = false;
+	const DeadIronV3::Bed& Plan = V3Bed();
+	if (bV3 && Plan.Valid())
+	{
+		bool bAll = true;
+		for (const DeadIronV3::BedLoop& L : Plan.Loops) bAll = bAll && SoundOf(TEXT("Fix"), UTF8_TO_TCHAR(L.Name.c_str())) != nullptr;
+		if (bAll)
+		{
+			for (int32 I = 0; I < int32(Plan.Loops.size()); ++I)
+				BedLoops[I] = {UTF8_TO_TCHAR(Plan.Loops[I].Name.c_str()), float(Plan.Loops[I].Rpm), float(Plan.Loops[I].Gain)};
+			LoopSet = BedLoops, NumLoops = int32(Plan.Loops.size()), bBedOn = true;
+		}
+		else
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3 audio: its loops aren't imported (run Tools/ue_build_fix.py): the usual engine plays"));
+		}
+	}
+	else if (bPetrol)
 	{
 		bool bAll = true;
 		for (const FLoop& L : PetrolLoops) bAll = bAll && SoundOf(TEXT("Fix"), L.Name) != nullptr;
@@ -131,27 +199,48 @@ void UDIEngineAudio::BuildLoops()
 	for (int32 I = 0; I < NumLoops; ++I)
 	{
 		const FLoop& L = LoopSet[I];
-		UAudioComponent* V = MakeVoice(SoundOf(TEXT("Fix"), L.Name), FName(*FString::Printf(TEXT("Engine_%s"), L.Name)));
+		UAudioComponent* V = MakeVoice(SoundOf(TEXT("Fix"), L.Name), FName(*FString::Printf(TEXT("Engine_%s"), *L.Name)));
 		Voices.Add(V);
+		// The V3 loop's second head: the same recording half a loop on, so the two never show the same seam at once.
+		const float Len = bBedOn ? float(Plan.Loops[I].Seconds) : 0.f;
+		const bool bTwo = bBedOn && Plan.Loops[I].bTwoHeads && Len > 0.f;
+		const float At = bTwo ? FMath::FRandRange(0.f, Len * 0.5f) : FMath::FRandRange(0.f, 4.f);
+		UAudioComponent* B = bTwo ? MakeVoice(SoundOf(TEXT("Fix"), L.Name), FName(*FString::Printf(TEXT("Engine_%s_b"), *L.Name))) : nullptr;
+		HeadsB.Add(B);
+		VolB[I] = 0.f;
 		if (V)
 		{
 			V->SetLowPassFilterEnabled(true);
-			V->Play(FMath::FRandRange(0.f, 4.f));
+			V->Play(At);
+		}
+		if (B)
+		{
+			B->SetLowPassFilterEnabled(true);
+			B->Play(At + Len * 0.5f);
 		}
 	}
 }
 
 void UDIEngineAudio::OnUnregister()
 {
+	Teardown();
+	Super::OnUnregister();
+}
+
+void UDIEngineAudio::Teardown()
+{
 	for (UAudioComponent* V : Voices)
 		if (V) V->DestroyComponent();
+	for (UAudioComponent* V : HeadsB)
+		if (V) V->DestroyComponent();
 	Voices.Reset();
+	HeadsB.Reset();
+	bBedOn = false;
 	if (Load) Load->DestroyComponent();
 	if (Starter) Starter->DestroyComponent();
 	if (Meta) Meta->DestroyComponent();
 	Load = Starter = Meta = nullptr;
 	bBuilt = false;
-	Super::OnUnregister();
 }
 
 void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, float Rough, float Temp, float IdleRpm, float Dt)
@@ -193,7 +282,33 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		const float Beat = bMiss ? 1.f - MissDip : 1.f;
 		// How much of her voice there is: running, all of it and louder with the fuel; turning but
 		// not firing, what is left is compression and the gear train, fading with her speed.
-		const float Alive = (bRunning ? Light + (1.f - Light) * Rack : Motored * FMath::Min(1.f, Rpm / FMath::Max(IdleRpm, 100.f))) * Beat;
+		float Alive = (bRunning ? Light + (1.f - Light) * Rack : Motored * FMath::Min(1.f, Rpm / FMath::Max(IdleRpm, 100.f))) * Beat;
+		// (V3 M5) The pilot's start and stop are recordings: as she catches, its loops come up under the catch's
+		// tail; shut off or stalled, the run-down's recording carries her down and the loops go quiet at once
+		// (cranking, the loops still turn with her as every truck's do).
+		if (bBedOn)
+		{
+			const DeadIronV3::Bed& Plan = V3Bed();
+			if (bRunning && !bWasRunning && Rpm < 0.9f * IdleRpm && !Plan.Catch.empty())   // (not one already running as she is drawn)
+			{
+				CatchAt = 0.f;
+				PlayShot(TEXT("Fix"), UTF8_TO_TCHAR(Plan.Catch.c_str()), DeadIronSim::EReach::Engine, Volume);
+			}
+			if (CatchAt >= 0.f)
+			{
+				Alive *= float(DeadIronV3::CatchShare(Plan, CatchAt));
+				CatchAt = bRunning && CatchAt < float(Plan.CatchSeconds) ? CatchAt + Dt : -1.f;
+			}
+			// Dying: her fuel cut (the stop) or the load too much for her (a stall). A governed engine never sits
+			// this far under its idle, so it is her running down: the recording takes her from here.
+			const bool bFalling = Rpm < LastRpm - 0.5f;
+			if (bRunning && CatchAt < 0.f && !bDown && Rpm < 0.6f * IdleRpm && bFalling) PlayDown(Rack > 0.5f);
+			if (bRunning && bDown && Rpm > 0.85f * IdleRpm) bDown = false;   // (she pulled through: a deep lug, not a stall)
+			if (bDown || (!bRunning && !bCranking)) Alive = 0.f;
+			if (!bRunning && !bCranking && Rpm < 1.f) bDown = false;
+		}
+		bWasRunning = bRunning;
+		LastRpm = Rpm;
 		// The two loops recorded either side of her revs, crossfaded at equal power on a scale of ratios.
 		const int32 Top = NumLoops - 1;
 		float W[4] = {0, 0, 0, 0};
@@ -209,7 +324,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		}
 		// Under the pipes: quieter, and fading out above the top loop's speed (the pipes carry her there).
 		float Share = 1.f, Roar = 1.f;
-		if (bPiped)
+		if (bPiped && !bBedOn)
 		{
 			const float Hi = FMath::Clamp((Rpm / LoopSet[Top].Rpm - FadeFrom) / (FadeTo - FadeFrom), 0.f, 1.f);
 			Share = PipedLoops * (1.f - Hi * (1.f - FadeKeep));
@@ -217,15 +332,33 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		}
 		Tone = Toward(Tone, ToneLight + (ToneFull - ToneLight) * (bRunning ? FMath::Clamp(Rack, 0.f, 1.f) : 0.f), 0.08f, Dt);
 		const float Tau = bMiss ? 0.012f : 0.04f;
+		// The V3 pilot's: the governor's small hunt at speed (nothing at idle), and each two-headed loop's slow mix.
+		float Hunt = 1.f;
+		if (bBedOn)
+		{
+			const DeadIronV3::Bed& Plan = V3Bed();
+			Wand.Step(Plan, Rpm, Dt, Rng);
+			Hunt = bRunning ? float(Wand.Factor(Plan, Rpm)) : 1.f;
+			for (int32 I = 0; I < NumLoops; ++I) Mix[I].Step(Plan, Dt, Rng);
+		}
 		for (int32 I = 0; I < NumLoops && I < Voices.Num(); ++I)
 		{
-			Vol[I] = Toward(Vol[I], Volume * Share * LoopSet[I].Gain * Alive * W[I], Tau, Dt);
+			const float Want = Volume * Share * LoopSet[I].Gain * Alive * W[I];
+			UAudioComponent* B = I < HeadsB.Num() ? HeadsB[I].Get() : nullptr;
+			Vol[I] = Toward(Vol[I], B ? Want * float(Mix[I].GainA()) : Want, Tau, Dt);
 			Rate[I] = Toward(Rate[I], FMath::Clamp(Rpm / LoopSet[I].Rpm, RateMin, RateMax), 0.03f, Dt);
 			if (UAudioComponent* V = Voices[I])
 			{
 				V->SetVolumeMultiplier(FMath::Max(Vol[I], 0.001f));
-				V->SetPitchMultiplier(Rate[I]);
+				V->SetPitchMultiplier(Rate[I] * Hunt);
 				V->SetLowPassFilterFrequency(Tone);
+			}
+			if (B)
+			{
+				VolB[I] = Toward(VolB[I], Want * float(Mix[I].GainB()), Tau, Dt);
+				B->SetVolumeMultiplier(FMath::Max(VolB[I], 0.001f));
+				B->SetPitchMultiplier(Rate[I] * Hunt);
+				B->SetLowPassFilterFrequency(Tone);
 			}
 		}
 		// Working hard: the roar that comes with the fuel; mostly noise, so its pitch follows the revs part of the way.
@@ -264,8 +397,18 @@ void UDIEngineAudio::OnTruckEvents(int32 Events)
 {
 	// (A knock of too much starting spray: the recorded hit, low. The solenoid's click and clunk are Dead Iron's computed
 	// ones now, TruckSound/DITruckSound; the gear clunks go with her gear lever, PlayGear.)
+	// (V3 M5) The pilot shut off or stalled before Feed heard her die (a sudden stop): its run-down now.
+	if (bBedOn && !bDown && (Events & (DeadIronSim::EvStall | DeadIronSim::EvStop))) PlayDown((Events & DeadIronSim::EvStall) != 0);
 	if (Events & DeadIronSim::EvKnock)
 		PlayShot(TEXT("Fix"), FString::Printf(TEXT("hit_A_%02d"), FMath::RandRange(0, 9)), DeadIronSim::EReach::Loud, 0.8f, 0.7f);
+}
+
+void UDIEngineAudio::PlayDown(bool bStall)
+{
+	bDown = true;
+	const DeadIronV3::Bed& Plan = V3Bed();
+	const std::string& Down = bStall && !Plan.Stall.empty() ? Plan.Stall : Plan.Stop;
+	if (!Down.empty()) PlayShot(TEXT("Fix"), UTF8_TO_TCHAR(Down.c_str()), DeadIronSim::EReach::Engine, DIEngineAudioDetail::Volume);
 }
 
 void UDIEngineAudio::PlayGear(float Mag)

@@ -45,3 +45,16 @@ Her oil pump pushes oil through the **oil filter** to her bearings; the **relief
 **Fix**
 1. Order a new oil filter from the parts book.
 2. Take the old filter off by hand and screw the new one on (a little oil may run out: the drain tub underneath).
+
+## Sludged oil pickup
+
+**What she does:** Her oil pressure is low once she is hot, and falls further when she is revved, though her oil looks clean.
+
+**Checklist**
+- The oil pressure gauge, hot: low.
+- The oil filter and relief valve are clean and free.
+- Drain her oil, drop the sump and look at the pickup: its screen caked over.
+
+**Fix**
+1. Order a new sump from the parts book (its pickup screen comes clean).
+2. Drain her oil into the drain tub, undo the sump with the torque wrench (2), fit the new one and fill her with oil.

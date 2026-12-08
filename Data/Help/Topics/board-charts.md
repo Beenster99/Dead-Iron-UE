@@ -257,6 +257,16 @@ Q: With fuel in her tank, put the torque wrench on the fuel pipe's nut at the fi
 | Frothy, full of air | perishedFuelLine |
 | Nothing | none of these |
 
+Q: Undo her fuel line at both ends and look along it in your hand. What's it like?
+
+> Why we ask: The fuel line runs from her tank to her lift pump, under her. Crushed flat by a jack or a rock, it starves her at load; perished, it lets air in.
+
+| Answer | Still suspected |
+|---|---|
+| Round, supple and whole (a sound truck) | Flat batteries, Seized starter, Worn starter, Damp starter, Dry tank, Air in the fuel line, Water in the fuel filter, Seized stop lever, Worn engine, Seized engine, Drowned engine, Fouled spark plugs, Burnt-out glow plugs, deadCoil, crackedRotor, crackedCap, dirtyPoints, failedCondenser, timingOut, gummedCarb, stuckFloat |
+| Squashed flat in one place | none of these |
+| Cracked and perished | perishedFuelLine |
+
 ## She runs badly
 
 She starts but misfires, smokes, lacks power or dies.
@@ -285,6 +295,8 @@ She starts but misfires, smokes, lacks power or dies.
 | burntValve | Each cylinder's exhaust valve seals it on the squeeze. Burnt, it leaks and the cylinder misses. |  |
 | stickingValve | Her valves slide in guides in the head. One sticking taps from the top and misses cold. |  |
 | blownHeadGasket | The head gasket seals the head to the block, between the cylinders and round the water passages. Blown, two cylinders lose their squeeze and gas gets in her water. |  |
+| crushedFuelLine | The fuel line runs under her from the tank to the lift pump. Crushed flat, fuel squeezes past but not enough at load. |  |
+| blockedFinalFilter | The final fuel filter cleans her fuel before the injection pump. Choked, too little gets past and she dies when worked. |  |
 
 Q: Get in, master switch on, and press the starter. What does she do?
 
@@ -296,7 +308,7 @@ Q: Get in, master switch on, and press the starter. What does she do?
 | She turns over slowly and won't fire | none of these |
 | She turns over well but never fires | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, dirtyPoints, timingOut, perishedFuelLine |
 | She fires, then dies or runs rough and stops | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, blownHeadGasket |
-| She starts and keeps running (a sound truck) | Dry tank, Worn engine, Fouled spark plugs, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| She starts and keeps running (a sound truck) | Dry tank, Worn engine, Fouled spark plugs, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 
 Q: Watch her exhaust stack while she turns over. Any smoke?
 
@@ -304,7 +316,7 @@ Q: Watch her exhaust stack while she turns over. Any smoke?
 
 | Answer | Still suspected |
 |---|---|
-| Puffs of white or grey smoke (a sound truck) | Dry tank, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Puffs of white or grey smoke (a sound truck) | Dry tank, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | No smoke at all | Dry tank, Air in the fuel line, Water in the fuel filter, perishedFuelLine |
 
 Q: Take the filler cap off her tank and look in (don't trust the gauge on an old truck). Is there fuel?
@@ -313,7 +325,7 @@ Q: Take the filler cap off her tank and look in (don't trust the gauge on an old
 
 | Answer | Still suspected |
 |---|---|
-| Fuel in the tank (a sound truck) | Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Fuel in the tank (a sound truck) | Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Dry, or only a splash in the bottom | Dry tank |
 
 Q: Bonnet open: crack the bleed screw on the fuel filter's head with the torque wrench and give the hand primer a few strokes. What comes out?
@@ -322,7 +334,7 @@ Q: Bonnet open: crack the bleed screw on the fuel filter's head with the torque 
 
 | Answer | Still suspected |
 |---|---|
-| Solid fuel, no bubbles (a sound truck) | Dry tank, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Solid fuel, no bubbles (a sound truck) | Dry tank, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Air hisses out, or froth | Dry tank, Air in the fuel line, perishedFuelLine |
 | Nothing: the primer sucks nothing up | Dry tank |
 
@@ -332,7 +344,7 @@ Q: Bonnet open: look at the fuel filter's glass bowl. What do you see?
 
 | Answer | Still suspected |
 |---|---|
-| Just clean fuel (a sound truck) | Dry tank, Air in the fuel line, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Just clean fuel (a sound truck) | Dry tank, Air in the fuel line, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | A layer of water under the fuel | Water in the fuel filter |
 
 Q: Screw a spark plug out with the torque wrench and look at its tip. What is it like?
@@ -341,7 +353,7 @@ Q: Screw a spark plug out with the torque wrench and look at its tip. What is it
 
 | Answer | Still suspected |
 |---|---|
-| Tan and dry (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Tan and dry (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Black, wet and oily | Fouled spark plugs |
 
 Q: Screw the compression tester into a cylinder in place of its plug or injector and press the starter. Do the same for each. What does the worst one read?
@@ -350,7 +362,7 @@ Q: Screw the compression tester into a cylinder in place of its plug or injector
 
 | Answer | Still suspected |
 |---|---|
-| All about the same, near full (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, stickingValve |
+| All about the same, near full (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, stickingValve, crushedFuelLine, blockedFinalFilter |
 | Well down on one or all | Worn engine, burntValve, blownHeadGasket |
 
 Q: Start her, handbrake off, put her in first and drive off gently. What happens?
@@ -359,7 +371,7 @@ Q: Start her, handbrake off, put her in first and drive off gently. What happens
 
 | Answer | Still suspected |
 |---|---|
-| She pulls away (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| She pulls away (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | The engine revs but she doesn't move | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 | She moves, but drags and labours | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 | She stalls | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
@@ -370,7 +382,7 @@ Q: Shine the torch on her sump, gearbox and axles, after she has stood and again
 
 | Answer | Still suspected |
 |---|---|
-| Nothing (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Nothing (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Dark oil | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 | Water or coolant | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
 | Both | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs |
@@ -381,7 +393,7 @@ Q: Bonnet open, batteries good and her engine hot: put the spark tester on the c
 
 | Answer | Still suspected |
 |---|---|
-| A fat blue crack (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, timingOut, blockedJet, stuckFloat, badLead, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| A fat blue crack (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, timingOut, blockedJet, stuckFloat, badLead, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | A thin yellow thread | dirtyPoints, failedCondenser, weakCoil |
 | Nothing | dirtyPoints |
 
@@ -391,7 +403,7 @@ Q: Unclip the distributor cap and lift it off. Look inside the cap and at the ro
 
 | Answer | Still suspected |
 |---|---|
-| Both clean and whole (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Both clean and whole (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | A fine crack in the cap, with a black track along it | crackedCap |
 | The rotor arm is cracked through | none of these |
 
@@ -401,7 +413,7 @@ Q: Run your eye and fingers along each plug lead from the cap to its plug. What 
 
 | Answer | Still suspected |
 |---|---|
-| All supple and whole (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| All supple and whole (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | One is cracked, perished or chafed through | badLead |
 
 Q: Cap and rotor off: turn her until the points open fully and slide the feeler gauges into the gap. What do you find?
@@ -410,7 +422,7 @@ Q: Cap and rotor off: turn her until the points open fully and slide the feeler 
 
 | Answer | Still suspected |
 |---|---|
-| About fifteen thou, clean faces (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| About fifteen thou, clean faces (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | The gap closed up, the faces burnt and pitted | dirtyPoints |
 
 Q: Take the condenser off the distributor and put the multimeter across it. What does it read?
@@ -419,7 +431,7 @@ Q: Take the condenser off the distributor and put the multimeter across it. What
 
 | Answer | Still suspected |
 |---|---|
-| A flick, then open (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| A flick, then open (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Dead short, or nothing at all | failedCondenser |
 
 Q: Start her, clip the timing light on the first plug lead and shine it on the crank pulley's marks. Where is the mark?
@@ -428,7 +440,7 @@ Q: Start her, clip the timing light on the first plug lead and shine it on the c
 
 | Answer | Still suspected |
 |---|---|
-| On the pointer (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| On the pointer (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Well past it: late | timingOut |
 
 Q: Take the carburettor's top off and look at the float, the main jet and the bowl. What do you find?
@@ -437,7 +449,7 @@ Q: Take the carburettor's top off and look at the float, the main jet and the bo
 
 | Answer | Still suspected |
 |---|---|
-| Clean and free (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Clean and free (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Varnished up with old petrol | none of these |
 | The main jet blocked | blockedJet |
 | The float stuck down, the bowl brimming | stuckFloat |
@@ -448,7 +460,7 @@ Q: Undo the wing nut and lift the air filter's lid. What's the element like?
 
 | Answer | Still suspected |
 |---|---|
-| Clean enough (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Clean enough (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Black and choked with dust | cloggedAirFilter |
 
 Q: With her running, listen along the hose from the air filter to her engine, and flex it. What do you find?
@@ -457,7 +469,7 @@ Q: With her running, listen along the hose from the air filter to her engine, an
 
 | Answer | Still suspected |
 |---|---|
-| Sound, no hiss (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Sound, no hiss (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | A split, hissing air in | splitIntakeHose |
 
 Q: With fuel in her tank, put the torque wrench on the fuel pipe's nut at the filter (a petrol engine: at the carburettor) to crack it. How does the fuel come?
@@ -466,8 +478,8 @@ Q: With fuel in her tank, put the torque wrench on the fuel pipe's nut at the fi
 
 | Answer | Still suspected |
 |---|---|
-| A strong, steady flow (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
-| Only a dribble | weakLiftPump, blockedGauze |
+| A strong, steady flow (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, dribblingInjector, burntValve, stickingValve, blownHeadGasket, blockedFinalFilter |
+| Only a dribble | weakLiftPump, blockedGauze, crushedFuelLine |
 | Frothy, full of air | perishedFuelLine |
 | Nothing | none of these |
 
@@ -477,7 +489,7 @@ Q: Under her tank: undo the gauze's glass bowl and look at the gauze. What's it 
 
 | Answer | Still suspected |
 |---|---|
-| Clean (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket |
+| Clean (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | Caked with rust and muck | blockedGauze |
 
 Q: Take her injectors out and pop each one on the hand tester. How do they spray?
@@ -486,8 +498,27 @@ Q: Take her injectors out and pop each one on the hand tester. How do they spray
 
 | Answer | Still suspected |
 |---|---|
-| A crisp fine spray from each (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, burntValve, stickingValve, blownHeadGasket |
+| A crisp fine spray from each (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, burntValve, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | One dribbles instead of spraying | dribblingInjector |
+
+Q: Undo her fuel line at both ends and look along it in your hand. What's it like?
+
+> Why we ask: The fuel line runs from her tank to her lift pump, under her. Crushed flat by a jack or a rock, it starves her at load; perished, it lets air in.
+
+| Answer | Still suspected |
+|---|---|
+| Round, supple and whole (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, dribblingInjector, burntValve, stickingValve, blownHeadGasket, blockedFinalFilter |
+| Squashed flat in one place | crushedFuelLine |
+| Cracked and perished | perishedFuelLine |
+
+Q: Undo her final fuel filter's bowl and look at the element. What's it like?
+
+> Why we ask: The final filter catches the finest dirt before her injection pump (a petrol engine's carburettor). Choked, a good flow reaches it but too little gets past: no power, and she dies when worked.
+
+| Answer | Still suspected |
+|---|---|
+| Pale and clean (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, blownHeadGasket, crushedFuelLine |
+| Dark brown and choked | blockedFinalFilter |
 
 Q: Put the listening rod on her rocker cover with her ticking over cold. What do you hear?
 
@@ -495,7 +526,7 @@ Q: Put the listening rod on her rocker cover with her ticking over cold. What do
 
 | Answer | Still suspected |
 |---|---|
-| An even tick (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, blownHeadGasket |
+| An even tick (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | A sharp light tapping | stickingValve |
 
 Q: With her ticking over, hold a hand near the exhaust's mouth. How does it come?
@@ -504,7 +535,7 @@ Q: With her ticking over, hold a hand near the exhaust's mouth. How does it come
 
 | Answer | Still suspected |
 |---|---|
-| An even beat (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, stickingValve, blownHeadGasket |
+| An even beat (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, stickingValve, blownHeadGasket, crushedFuelLine, blockedFinalFilter |
 | A soft puff on one beat, every turn | burntValve |
 
 Q: Cold, take the radiator cap off, start her and watch the water in the neck. What do you see?
@@ -513,7 +544,7 @@ Q: Cold, take the radiator cap off, start her and watch the water in the neck. W
 
 | Answer | Still suspected |
 |---|---|
-| Still water (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve |
+| Still water (a sound truck) | Dry tank, Air in the fuel line, Water in the fuel filter, Worn engine, Fouled spark plugs, crackedCap, dirtyPoints, failedCondenser, timingOut, blockedJet, stuckFloat, badLead, weakCoil, cloggedAirFilter, splitIntakeHose, weakLiftPump, blockedGauze, perishedFuelLine, dribblingInjector, burntValve, stickingValve, crushedFuelLine, blockedFinalFilter |
 | Bubbles rising steadily | blownHeadGasket |
 
 ## She runs hot
@@ -530,6 +561,8 @@ The water gauge climbs, she steams or loses water.
 | slackFanBelt | The fan belt drives her fan, water pump and dynamo. Slack, it slips and squeals: poor charge, hot under load. |  |
 | snappedFanBelt | The fan belt drives her fan, water pump and dynamo. Snapped, nothing turns: she boils and doesn't charge. |  |
 | perishedHose | Her top and bottom hoses join the engine to the radiator. Perished, they weep water once she's hot. |  |
+| leakingWaterPump | The water pump's seal keeps her water in. Weeping, she drips coolant while she runs and slowly runs low. |  |
+| blockedRadiatorFins | The radiator's fins give her heat to the air. Packed with mud, little air gets through and she runs hot working hard. |  |
 
 Q: Get in, master switch on, and press the starter. What does she do?
 
@@ -541,7 +574,7 @@ Q: Get in, master switch on, and press the starter. What does she do?
 | She turns over slowly and won't fire | none of these |
 | She turns over well but never fires | timingOut |
 | She fires, then dies or runs rough and stops | blownHeadGasket |
-| She starts and keeps running (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
+| She starts and keeps running (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 
 Q: Screw the compression tester into a cylinder in place of its plug or injector and press the starter. Do the same for each. What does the worst one read?
 
@@ -549,7 +582,7 @@ Q: Screw the compression tester into a cylinder in place of its plug or injector
 
 | Answer | Still suspected |
 |---|---|
-| All about the same, near full (a sound truck) | Leaking radiator, timingOut, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
+| All about the same, near full (a sound truck) | Leaking radiator, timingOut, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | Well down on one or all | blownHeadGasket |
 
 Q: Shine the torch on her sump, gearbox and axles, after she has stood and again after a run. What is dripping?
@@ -558,7 +591,7 @@ Q: Shine the torch on her sump, gearbox and axles, after she has stood and again
 
 | Answer | Still suspected |
 |---|---|
-| Nothing (a sound truck) | timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
+| Nothing (a sound truck) | timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | Dark oil | none of these |
 | Water or coolant | Leaking radiator |
 | Both | Leaking radiator |
@@ -569,7 +602,7 @@ Q: Start her, clip the timing light on the first plug lead and shine it on the c
 
 | Answer | Still suspected |
 |---|---|
-| On the pointer (a sound truck) | Leaking radiator, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
+| On the pointer (a sound truck) | Leaking radiator, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | Well past it: late | timingOut |
 
 Q: Cold, take the radiator cap off, start her and watch the water in the neck. What do you see?
@@ -578,7 +611,7 @@ Q: Cold, take the radiator cap off, start her and watch the water in the neck. W
 
 | Answer | Still suspected |
 |---|---|
-| Still water (a sound truck) | Leaking radiator, timingOut, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
+| Still water (a sound truck) | Leaking radiator, timingOut, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | Bubbles rising steadily | blownHeadGasket |
 
 Q: Put the thermometer on her top and bottom hoses as she warms, and once she's hot. What do they do?
@@ -587,7 +620,7 @@ Q: Put the thermometer on her top and bottom hoses as she warms, and once she's 
 
 | Answer | Still suspected |
 |---|---|
-| Both hot once she's warm, the bottom a little cooler (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose |
+| Both hot once she's warm, the bottom a little cooler (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | The top boiling hot, the bottom cold | thermostatShut |
 | Neither ever gets properly hot | none of these |
 
@@ -597,7 +630,7 @@ Q: Put the listening rod on the water pump's body with her running. What do you 
 
 | Answer | Still suspected |
 |---|---|
-| A smooth hum (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, slackFanBelt, snappedFanBelt, perishedHose |
+| A smooth hum (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | A whine and a grind | failedWaterPump |
 
 Q: Press the fan belt midway between its pulleys. How far does it give?
@@ -606,7 +639,7 @@ Q: Press the fan belt midway between its pulleys. How far does it give?
 
 | Answer | Still suspected |
 |---|---|
-| About half an inch (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, perishedHose |
+| About half an inch (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | An inch and a half or more | slackFanBelt |
 | There's no belt: it's snapped | snappedFanBelt |
 
@@ -616,8 +649,26 @@ Q: Once she's been hot, look along her radiator hoses. What do you find?
 
 | Answer | Still suspected |
 |---|---|
-| Dry and firm (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt |
+| Dry and firm (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, leakingWaterPump, blockedRadiatorFins |
 | One wet, soft and cracked | perishedHose |
+
+Q: Once she's run a while, shine the torch on the water pump's body, below its pulley. What do you see?
+
+> Why we ask: The water pump's seal keeps the water off its bearing. Worn, it weeps out of a small tell-tale hole: a wet streak and a drip while she runs.
+
+| Answer | Still suspected |
+|---|---|
+| Dry, an old stain at most (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, blockedRadiatorFins |
+| A wet streak and a drip from the tell-tale hole | leakingWaterPump |
+
+Q: Shine the torch through her radiator's core from the engine side. What do you see?
+
+> Why we ask: Air through the radiator's fins carries her heat away. Packed with mud and chaff, little gets through: fine at tick-over, hot working hard.
+
+| Answer | Still suspected |
+|---|---|
+| Light through the fins (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, snappedFanBelt, perishedHose, leakingWaterPump |
+| Packed solid with mud and chaff | blockedRadiatorFins |
 
 Q: Start her and put the multimeter on her battery terminals while she runs.
 
@@ -625,7 +676,7 @@ Q: Start her and put the multimeter on her battery terminals while she runs.
 
 | Answer | Still suspected |
 |---|---|
-| Up at her charging volts (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, perishedHose |
+| Up at her charging volts (a sound truck) | Leaking radiator, timingOut, blownHeadGasket, thermostatShut, failedWaterPump, slackFanBelt, perishedHose, leakingWaterPump, blockedRadiatorFins |
 | Up a little, not all the way | none of these |
 | No higher than at rest | snappedFanBelt |
 | Well over her charging volts | none of these |
@@ -751,6 +802,7 @@ Drips or a puddle under her, or a level that keeps falling.
 |---|---|---|
 | Leaking radiator | The radiator cools her water through thin tubes. A leak in them drips water under her nose, fast once she is hot. | [[diagnose-engine]] |
 | perishedHose | Her top and bottom hoses join the engine to the radiator. Perished, they weep water once she's hot. |  |
+| leakingWaterPump | The water pump's seal keeps her water in. Weeping, she drips coolant while she runs and slowly runs low. |  |
 | Oil leak | Her engine is one piece, its oil sealed in by gaskets all round. A weep anywhere on it drips oil under her and her level falls. | [[diagnose-engine]] |
 | Sump plug weeping | The sump plug lets the old oil out at an oil change. A copper washer under its head seals it; a loose plug or a flattened washer weeps. | [[diagnose-oil-leaks]] |
 | Oil filter weeping | The oil filter cleans her oil as the pump pushes it round. A rubber seal on its rim seals it to the block, under pressure only while she runs. | [[diagnose-oil-leaks]] |
@@ -765,7 +817,7 @@ Q: Shine the torch on her sump, gearbox and axles, after she has stood and again
 
 | Answer | Still suspected |
 |---|---|
-| Nothing (a sound truck) | perishedHose |
+| Nothing (a sound truck) | perishedHose, leakingWaterPump |
 | Dark oil | Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
 | Water or coolant | Leaking radiator |
 | Both | Leaking radiator, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
@@ -776,8 +828,17 @@ Q: Once she's been hot, look along her radiator hoses. What do you find?
 
 | Answer | Still suspected |
 |---|---|
-| Dry and firm (a sound truck) | Leaking radiator, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
+| Dry and firm (a sound truck) | Leaking radiator, leakingWaterPump, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
 | One wet, soft and cracked | perishedHose |
+
+Q: Once she's run a while, shine the torch on the water pump's body, below its pulley. What do you see?
+
+> Why we ask: The water pump's seal keeps the water off its bearing. Worn, it weeps out of a small tell-tale hole: a wet streak and a drip while she runs.
+
+| Answer | Still suspected |
+|---|---|
+| Dry, an old stain at most (a sound truck) | Leaking radiator, perishedHose, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal, Head gasket (oil side) |
+| A wet streak and a drip from the tell-tale hole | leakingWaterPump |
 
 Q: Shine the torch on her sump, gearbox and axles, standing and then with her running. Where do the drops come from?
 
@@ -785,7 +846,7 @@ Q: Shine the torch on her sump, gearbox and axles, standing and then with her ru
 
 | Answer | Still suspected |
 |---|---|
-| No oil drops (a sound truck) | Leaking radiator, perishedHose |
+| No oil drops (a sound truck) | Leaking radiator, perishedHose, leakingWaterPump |
 | Straight under the sump plug | Sump plug weeping |
 | Off the engine or the sump's edges | Oil leak, Oil filter weeping, Rocker cover gasket, Sump gasket, Head gasket (oil side) |
 | From the bellhousing, behind the engine | Rear crankshaft seal |
@@ -796,7 +857,7 @@ Q: Run her a minute or two, then wipe her engine with a rag. What is the highest
 
 | Answer | Still suspected |
 |---|---|
-| Nothing goes wet (a sound truck) | Leaking radiator, perishedHose, Oil leak |
+| Nothing goes wet (a sound truck) | Leaking radiator, perishedHose, leakingWaterPump, Oil leak |
 | The rocker cover's edge, on top | Rocker cover gasket |
 | The joint between head and block | Head gasket (oil side) |
 | The oil filter | Oil filter weeping |
@@ -809,7 +870,7 @@ Q: With her cold, take the radiator cap off and look in the neck. What is there?
 
 | Answer | Still suspected |
 |---|---|
-| Clean water (a sound truck) | Leaking radiator, perishedHose, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal |
+| Clean water (a sound truck) | Leaking radiator, perishedHose, leakingWaterPump, Oil leak, Sump plug weeping, Oil filter weeping, Rocker cover gasket, Sump gasket, Rear crankshaft seal |
 | Brown sludge, murky water | Head gasket (oil side) |
 
 ## Her batteries keep going flat
@@ -1012,6 +1073,7 @@ The oil gauge sits low, worst hot at tick-over, or the oil light flickers.
 | wornOilPump | The oil pump in her sump pushes oil round her bearings. Worn, its gears slip and the pressure falls. |  |
 | stuckReliefValve | The relief valve caps her oil pressure by letting oil back to the sump. Stuck open, it never rises. |  |
 | blockedOilFilter | The oil filter cleans her oil. Blocked, its bypass opens: pressure sags and dirt goes round. |  |
+| blockedPickupScreen | The oil pump draws through a screen on its pickup in the sump. Sludged, it can't draw enough and the pressure falls hot. |  |
 
 Q: Screw the test oil gauge into the gallery port and run her till she's hot. What does it read at tick-over, and revved?
 
@@ -1020,7 +1082,7 @@ Q: Screw the test oil gauge into the gallery port and run her till she's hot. Wh
 | Answer | Still suspected |
 |---|---|
 | Good at tick-over, rising well with revs (a sound truck) | blockedOilFilter |
-| Low hot at tick-over | wornBearings, wornOilPump, stuckReliefValve |
+| Low hot at tick-over | wornBearings, wornOilPump, stuckReliefValve, blockedPickupScreen |
 | Fine at tick-over, never rising with revs | blockedOilFilter |
 | Nothing | none of these |
 
@@ -1030,7 +1092,7 @@ Q: Spin the oil filter off and cut it open. What's inside?
 
 | Answer | Still suspected |
 |---|---|
-| Clean paper (a sound truck) | wornBearings, wornOilPump, stuckReliefValve |
+| Clean paper (a sound truck) | wornBearings, wornOilPump, stuckReliefValve, blockedPickupScreen |
 | Packed solid with sludge | blockedOilFilter |
 
 Q: Unscrew the relief valve's cap and draw out its plunger. Does it move freely?
@@ -1039,7 +1101,7 @@ Q: Unscrew the relief valve's cap and draw out its plunger. Does it move freely?
 
 | Answer | Still suspected |
 |---|---|
-| Slides freely and seats (a sound truck) | wornBearings, wornOilPump, blockedOilFilter |
+| Slides freely and seats (a sound truck) | wornBearings, wornOilPump, blockedOilFilter, blockedPickupScreen |
 | Stuck open with sludge | stuckReliefValve |
 
 Q: Drain her oil, drop the sump and look at the oil pump's gears. What are they like?
@@ -1048,8 +1110,17 @@ Q: Drain her oil, drop the sump and look at the oil pump's gears. What are they 
 
 | Answer | Still suspected |
 |---|---|
-| Tight in their housing (a sound truck) | wornBearings, stuckReliefValve, blockedOilFilter |
+| Tight in their housing (a sound truck) | wornBearings, stuckReliefValve, blockedOilFilter, blockedPickupScreen |
 | Scored, with daylight round them | wornOilPump |
+
+Q: Drain her oil, drop the sump and look at the screen on the oil pump's pickup. What's it like?
+
+> Why we ask: The pickup draws her oil from the bottom of the sump through a mesh screen. Sludged over, the pump can't draw enough: low pressure hot, worse revved.
+
+| Answer | Still suspected |
+|---|---|
+| Clear mesh (a sound truck) | wornBearings, wornOilPump, stuckReliefValve, blockedOilFilter |
+| Caked over with black sludge | blockedPickupScreen |
 
 Q: Start her, then put the listening rod low on her block. What do you hear?
 
@@ -1057,7 +1128,7 @@ Q: Start her, then put the listening rod low on her block. What do you hear?
 
 | Answer | Still suspected |
 |---|---|
-| An even whirr (a sound truck) | wornOilPump, stuckReliefValve, blockedOilFilter |
+| An even whirr (a sound truck) | wornOilPump, stuckReliefValve, blockedOilFilter, blockedPickupScreen |
 | A deep knock with her revs | wornBearings |
 
 ## She never warms up

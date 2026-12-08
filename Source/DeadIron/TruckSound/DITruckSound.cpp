@@ -108,7 +108,7 @@ int32 UDITruckEngineVoice::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 Num
 	Buf.SetNumUninitialized(NumSamples);
 	{
 		FScopeLock L(&Lock);
-		if (Pipes)
+		if (Pipes && bPipesOn.load())
 		{
 			Pipes->Render(Buf.GetData(), NumSamples);
 			for (int32 i = 0; i < NumSamples; i++) Buf[i] *= PipesGain;
@@ -374,6 +374,8 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 		RecordedV = Recorded;
 		Recorded->SetPiped(true);
 	}
+	// (Docs/V3.md) The V3 pilot's recorded loops carry its engine alone where they are imported.
+	EngineV->SetPipesOn(!(Recorded && Recorded->IsSampleLed()));
 
 	// ---- her pipes: revs, the fuel, the turbo's boost, how much of her fires ----
 	float Fire = 0.f;

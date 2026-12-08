@@ -150,6 +150,28 @@ void AddEngineFaults(std::vector<FaultDef>& L)
 		"One of her radiator hoses is perished: it weeps water once she is hot and under pressure, and she slowly boils dry. A new hose.", true, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault(R() < 0.5 ? "hoseTop" : "hoseBottom", "perished", 0.85 + 0.15 * R()); },
 		[](const T_& T, const F_&, const S_&) { return std::max(T.FaultIn("hoseTop", "perished"), T.FaultIn("hoseBottom", "perished")); }});
+	// ---- the V3 pilot's (Docs/V3.md M3b): the research workbook's faults the game didn't have. Dealt only by
+	// name (bEstate false), so no other truck is found with them; Data/V3/fault_map.json maps them. ----
+	L.push_back({"crushedFuelLine", ESystem::Fuel, "fuelLine", 2,
+		"Her fuel line is crushed flat where it runs under her: she starts and idles, but starves and dies away under load. A new fuel line.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("fuelLine", "crushed", 0.85 + 0.15 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("fuelLine") ? 0.0 : T.FaultIn("fuelLine", "crushed"); }});
+	L.push_back({"blockedFinalFilter", ESystem::Fuel, "fuelFilter", 1,
+		"Her final fuel filter's element is choked: a good flow reaches it, but too little gets past to her injection pump (or carburettor), so she has no power and dies when worked. A new element.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("fuelFilter", "blocked", 0.85 + 0.15 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("fuelFilter") ? 0.0 : T.FaultIn("fuelFilter", "blocked"); }});
+	L.push_back({"leakingWaterPump", ESystem::Cooling, "waterPump", 2,
+		"Her water pump's seal weeps: coolant drips from its tell-tale hole while she runs, and the level falls until she runs hot. A new water pump.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("waterPump", "leaking", 0.8 + 0.2 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("waterPump") ? 0.0 : T.FaultIn("waterPump", "leaking"); }});
+	L.push_back({"blockedRadiatorFins", ESystem::Cooling, "radiator", 1,
+		"Her radiator's fins are packed with mud and chaff: fine at tick-over, she runs hot working hard. A new radiator.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("radiator", "fins", 0.85 + 0.15 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("radiator") ? 0.0 : T.FaultIn("radiator", "fins"); }});
+	L.push_back({"blockedPickupScreen", ESystem::Lubrication, "sump", 3,
+		"The screen on her oil pump's pickup is sludged up: the oil pressure is low hot and falls further revved, though her oil looks clean. Sump off, the screen cleaned.", false, true,
+		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("sump", "pickup", 0.85 + 0.15 * R()); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("sump") ? 0.0 : T.FaultIn("sump", "pickup"); }});
 }
 
 // The conditions that deal them, one each (asked for by name: the parts book's "Won't run" deals a fault to

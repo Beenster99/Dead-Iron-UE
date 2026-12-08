@@ -59,6 +59,31 @@ An engine needs clean air and a steady flow of fuel. Black smoke and no power un
 1. Order a new lift pump from the parts book.
 2. Bonnet open: undo the old pump with the torque wrench (2), fit the new one, then bleed her.
 
+## Crushed fuel line
+
+**What she does:** She starts and ticks over, but splutters and dies away when worked hard.
+
+**Checklist**
+- Crack the pipe at her filter while she runs fast: a weak flow.
+- The tank gauze is clean.
+- Undo the fuel line and look along it: squashed flat in one place.
+
+**Fix**
+1. Order a new fuel line from the parts book.
+2. Undo the old line at both ends with the torque wrench (2), fit the new one, then bleed her.
+
+## Blocked final fuel filter
+
+**What she does:** She starts and ticks over, but has no power and dies when worked hard.
+
+**Checklist**
+- Crack the pipe at her filter while she runs fast: a strong flow (so the pump, gauze and line are good).
+- Undo the filter's bowl and look at the element: dark brown and choked.
+
+**Fix**
+1. Order a new fuel filter from the parts book.
+2. Bonnet open: undo the old filter with the torque wrench (2), fit the new one, then bleed her.
+
 ## Flooding carburettor
 
 **What she does:** A petrol engine smells strongly of petrol, smokes black, and won't start hot.

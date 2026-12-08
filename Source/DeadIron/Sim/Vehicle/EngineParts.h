@@ -56,6 +56,9 @@ double BearingWear(const TruckState& t);
 // ---- fuel ----
 // The most fuel her supply keeps up with, as a share of full fuel at her top revs (1: all she wants).
 double FuelSupply(const VehicleSpec& T, const TruckState& t);
+// The part of it that reaches her final filter (the lift pump through the gauze and the line): what a pipe cracked at
+// the filter shows. (V3: a blocked final filter cuts what goes on past it, not this.)
+double FuelToFilter(const VehicleSpec& T, const TruckState& t);
 // What she asks of it now (her rack times her revs over her top revs).
 double FuelDemand(const VehicleSpec& T, const TruckState& t, double rpm, double fuel);
 // Air drawn into her fuel line through a perished pipe, a share of the line a second (diesel); a petrol
@@ -85,6 +88,8 @@ int GasketBetween(const VehicleSpec& T, const TruckState& t);
 double BeltDrive(const VehicleSpec& T, const TruckState& t, double rpm);
 // How freely her water goes round (her pump and belt), 0..1.
 double WaterFlow(const VehicleSpec& T, const TruckState& t, double rpm);
+// (V3) How much of her radiator's core the air gets through: fins packed with mud and chaff pass less, 0..1.
+double FinsShare(const TruckState& t);
 // Her thermostat's opening, given what a good one would be at her temperature.
 double ThermostatOpen(const VehicleSpec& T, const TruckState& t, double open);
 // Her hoses' and water pump's weeps, as shares of full a second (added to her radiator's).
@@ -141,5 +146,11 @@ constexpr double PumpFlow = 0.85;         // a failed water pump moves this much
 constexpr double PumpWeep = 0.00015;      // and weeps this share of full a second running
 constexpr double BeltSlip = 0.6;          // a slack belt slips this much at the top of her revs
 constexpr double HoseWeep = 0.0012;       // a perished hose weeps this share a second, hot
+// (V3 pilot, Docs/V3.md M3b: the research workbook's faults the game didn't have; dealt only by name.)
+constexpr double CrushedLine = 0.85;      // a crushed fuel line passes this much less
+constexpr double BlockedFinal = 0.8;      // a blocked final fuel filter passes this much less
+constexpr double SealWeep = 0.0005;       // a water pump's weeping seal loses this share a second, running hot
+constexpr double FinsBlock = 0.6;         // radiator fins packed solid pass this much less air
+constexpr double PickupStarve = 0.6;      // a sludged pickup screen loses this much oil pressure, hot and revved
 } // namespace EngineFaultTuning
 } // namespace DeadIronSim

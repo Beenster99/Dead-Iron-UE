@@ -18,8 +18,9 @@
    "fit": "near"
   },
   "F010": {
-   "new": "crushedFuelLine",
-   "plan": "a kinked feed line: fuel delivery capped, starves under load, starts and idles"
+   "game": "crushedFuelLine",
+   "fit": "same",
+   "built": "V3 M3b: a kinked feed line: fuel delivery capped, starves under load, starts and idles"
   },
   "F011": {
    "game": "perishedFuelLine",
@@ -30,8 +31,9 @@
    "fit": "near"
   },
   "F016": {
-   "new": "blockedFinalFilter",
-   "plan": "the final filter element clogged: hard start, no power, stalls when worked"
+   "game": "blockedFinalFilter",
+   "fit": "same",
+   "built": "V3 M3b: the final filter element clogged: hard start, no power, stalls when worked"
   },
   "F017": {
    "new": "failedInjectionPump",
@@ -58,8 +60,9 @@
    "fit": "same"
   },
   "F029": {
-   "new": "leakingWaterPump",
-   "plan": "coolant weeping from the pump's seal: level falls with running time, drips under the pump"
+   "game": "leakingWaterPump",
+   "fit": "same",
+   "built": "V3 M3b: coolant weeping from the pump's seal: level falls with running time, drips under the pump"
   },
   "F030": {
    "game": "perishedHose",
@@ -70,8 +73,9 @@
    "fit": "same"
   },
   "F036": {
-   "new": "blockedRadiatorFins",
-   "plan": "fins packed with mud and chaff: heat rejection falls, runs hot only under load"
+   "game": "blockedRadiatorFins",
+   "fit": "same",
+   "built": "V3 M3b: fins packed with mud and chaff: heat rejection falls, runs hot only under load"
   },
   "F037": {
    "game": "oilFilterLeak",
@@ -82,8 +86,9 @@
    "fit": "same"
   },
   "F040": {
-   "new": "blockedPickupScreen",
-   "plan": "the sump's pickup screen sludged: oil pressure low and worse when hot, clean oil on the dipstick"
+   "game": "blockedPickupScreen",
+   "fit": "same",
+   "built": "V3 M3b: the sump's pickup screen sludged: oil pressure low and worse when hot, clean oil on the dipstick"
   },
   "F041": {
    "game": "wornOilPump",

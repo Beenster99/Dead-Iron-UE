@@ -46,6 +46,8 @@ double OilPressureFaults(const VehicleSpec& T, const TruckState& t, double bar, 
 	bar *= 1 - BearingBar * BearingWear(t) * (0.3 + 0.7 * hot);
 	// A blocked filter's bypass opens: the pressure drop across it rises with her revs.
 	bar *= 1 - FilterBypass * C01(t.FaultIn("oilFilter", "blocked")) * (0.3 + 0.7 * revs);
+	// (V3) The pickup's screen in her sump sludged up: the pump can't draw enough, worst hot (thin oil) and revved.
+	bar *= 1 - PickupStarve * C01(t.FaultIn("sump", "pickup")) * (0.4 + 0.6 * hot) * (0.6 + 0.4 * revs);
 	// A relief valve stuck open bleeds it back to the sump: never more than a little over her idle pressure.
 	const double stuck = C01(t.FaultIn("reliefValve", "stuck"));
 	if (stuck > 0)
@@ -56,11 +58,21 @@ double OilPressureFaults(const VehicleSpec& T, const TruckState& t, double bar, 
 	return bar;
 }
 
-double FuelSupply(const VehicleSpec& T, const TruckState& t)
+double FuelToFilter(const VehicleSpec&, const TruckState& t)
 {
 	double s = 1;
 	s *= 1 - WeakPump * C01(t.FaultIn("fuelPump", "weak"));
 	s *= 1 - BlockedGauze * C01(t.FaultIn("tankGauze", "blocked"));
+	// (V3) A line crushed flat under her (a jack or a rock): fuel squeezes past, not enough at load.
+	s *= 1 - CrushedLine * C01(t.FaultIn("fuelLine", "crushed"));
+	return s;
+}
+
+double FuelSupply(const VehicleSpec& T, const TruckState& t)
+{
+	double s = FuelToFilter(T, t);
+	// (V3) Her final filter's element choked: past the point a cracked pipe shows.
+	s *= 1 - BlockedFinal * C01(t.FaultIn("fuelFilter", "blocked"));
 	if (T.Engine.Petrol) s *= 1 - BlockedJet * C01(t.FaultIn("carburettor", "jet"));
 	return s;
 }
@@ -144,6 +156,8 @@ double WaterFlow(const VehicleSpec& T, const TruckState& t, double rpm)
 	return 0.12 + 0.88 * belt * pump;
 }
 
+double FinsShare(const TruckState& t) { return 1 - FinsBlock * C01(t.FaultIn("radiator", "fins")); }
+
 double ThermostatOpen(const VehicleSpec& T, const TruckState& t, double open)
 {
 	if (T.HasSlot("thermostat") && t.IsGone("thermostat")) return 1;
@@ -165,6 +179,8 @@ double HoseLeakShare(const VehicleSpec& T, const TruckState& t)
 		if (T.HasSlot(H) && t.IsGone(H)) L += 0.02;
 	L += HoseWeep * hot * (C01(t.FaultIn("hoseTop", "perished")) + C01(t.FaultIn("hoseBottom", "perished")));
 	L += run ? PumpWeep * C01(t.FaultIn("waterPump", "failed")) : 0;
+	// (V3) The pump's seal weeping: a drip from its tell-tale hole while she runs, more when hot (pressure).
+	L += run && !t.IsGone("waterPump") ? SealWeep * (0.3 + 0.7 * hot) * C01(t.FaultIn("waterPump", "leaking")) : 0;
 	L += run ? GasketPush * (GasketBetween(T, t) >= 0 ? 1 : 0) : 0;
 	return L;
 }

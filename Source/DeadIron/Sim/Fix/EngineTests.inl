@@ -69,6 +69,8 @@ std::string LookAtPart(const TruckState& T, const std::string& Place)
 		{"fanBelt", "snapped"}, {"fanBelt", "slack"}, {"thermostat", "shut"}, {"thermostat", "open"},
 		{"waterPump", "failed"}, {"condenser", "failed"}, {"coil", "weak"}, {"coil", "dead"},
 		{"carburettor", "float"}, {"carburettor", "jet"}, {"carburettor", "gummed"}, {"cylinderHead", "sticking"},
+		// (V3, Docs/V3.md M3b)
+		{"fuelLine", "crushed"}, {"fuelFilter", "blocked"}, {"waterPump", "leaking"}, {"radiator", "fins"}, {"sump", "pickup"},
 	};
 	for (const auto& S : Shows)
 		if (Place == S.first && T.FaultIn(S.first, S.second) > 0.3) return S.second;
@@ -92,7 +94,7 @@ double CrackFlow(const FixSpec& S, const TruckState& T, double Rpm, double Fuel)
 	if (T.Systems.Tank <= 0.5 || std::fabs(Rpm) < 40) return 0;
 	if (T.IsGone("fuelPump") || T.IsGone("fuelLine") || T.IsGone("tankGauze")) return 0;
 	// The pump's delivery at these revs against what she asks: a strong flow while it keeps up.
-	const double Supply = DeadIronSim::FuelSupply(K, T);
+	const double Supply = DeadIronSim::FuelToFilter(K, T);
 	const double Ask = std::max(0.35, DeadIronSim::FuelDemand(K, T, Rpm, std::max(Fuel, 0.6)));
 	return C01(Supply / Ask) * C01(std::fabs(Rpm) / 120);
 }

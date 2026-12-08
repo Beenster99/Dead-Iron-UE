@@ -109,7 +109,8 @@ std::string CrackFlowCheck(const Bench& B)
 	if (T.IsGone("fuelPump") || T.IsGone("fuelLine") || T.IsGone("tankGauze")) return "none";
 	if (CrackFroth(T)) return "froth";
 	using namespace DeadIronSim::EngineFaultTuning;
-	const double Supply = (1 - WeakPump * std::clamp(T.FaultIn("fuelPump", "weak"), 0.0, 1.0)) * (1 - BlockedGauze * std::clamp(T.FaultIn("tankGauze", "blocked"), 0.0, 1.0));
+	// (What reaches the cracked pipe at the filter: pump, gauze and line, V3's crushed line too; not past the filter.)
+	const double Supply = DeadIronSim::FuelToFilter(*B.Spec, T);
 	return Supply < 0.6 ? "weak" : "strong";
 }
 
@@ -193,6 +194,16 @@ std::string HoseLook(const Bench& B)
 	if (!Has(B, "hoseTop")) return "";
 	return Seen(B.T, "hoseTop", "perished") || Seen(B.T, "hoseBottom", "perished") ? "wet" : "dry";
 }
+// ---- the V3 pilot's (Docs/V3.md M3b) ----
+std::string FuelLineLook(const Bench& B)
+{
+	if (!B.HasEngine() || !Has(B, "fuelLine")) return "";
+	return Seen(B.T, "fuelLine", "crushed") ? "crushed" : Seen(B.T, "fuelLine", "perished") ? "perished" : "sound";
+}
+std::string FuelFilterLook(const Bench& B) { return B.HasEngine() && Has(B, "fuelFilter") ? (Seen(B.T, "fuelFilter", "blocked") ? "blocked" : "clean") : ""; }
+std::string PumpWeep(const Bench& B) { return B.HasEngine() && Has(B, "waterPump") ? (Seen(B.T, "waterPump", "leaking") ? "weeping" : "dry") : ""; }
+std::string FinsLook(const Bench& B) { return B.HasEngine() && Has(B, "radiator") ? (Seen(B.T, "radiator", "fins") ? "packed" : "clear") : ""; }
+std::string SumpLook(const Bench& B) { return B.HasEngine() && Has(B, "sump") && Has(B, "oilPump") ? (Seen(B.T, "sump", "pickup") ? "sludged" : "clean") : ""; }
 } // namespace ObserveEngineDetail
 using namespace ObserveEngineDetail;
 
@@ -222,6 +233,11 @@ void AddEngineObservers(ObserverTable& T)
 	T.Add("listen-pump", &ListenPump);
 	T.Add("belt-give", &BeltGive);
 	T.Add("hose-look", &HoseLook);
+	T.Add("fuel-line-look", &FuelLineLook);
+	T.Add("fuel-filter-look", &FuelFilterLook);
+	T.Add("pump-weep", &PumpWeep);
+	T.Add("fins-look", &FinsLook);
+	T.Add("sump-look", &SumpLook);
 }
 
 int SparkSeen(const Bench& B)
