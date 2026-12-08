@@ -367,6 +367,9 @@ void ADITruck::PartBody(UStaticMeshComponent* C, bool bOn)
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return;
 	}
+	// (Already part of her body: nothing to do. Its channels set again while welded to her simulating root
+	// crashed in Chaos, 8 Dec, build 30: the teardown's first publish shows every part.)
+	if (C->BodyInstance.WeldParent != nullptr) return;
 	// Her shape to the world, to other trucks and to loose things; nothing to traces for people's hands
 	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach).
 	C->SetCollisionObjectType(DITruckPhysics::TruckChannel);
