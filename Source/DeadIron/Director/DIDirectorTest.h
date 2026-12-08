@@ -50,6 +50,7 @@ private:
 	bool bFailed = false;
 	int32 FirstPay = 0;
 	int32 WreckDeal = 0;   // (host only: the rumoured wreck's deal)
+	double WreckCardWait = 0.0;   // (host only: when its card was first looked for, the wreck done)
 	float FirstArea = 0.f;
 	TWeakObjectPtr<APawn> Guest;
 	void Next()

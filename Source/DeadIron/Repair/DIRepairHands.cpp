@@ -575,10 +575,12 @@ bool UDIRepairHands::HostNearTo(const FVector& Where) const
 void UDIRepairHands::ServerTap_Implementation(UDITeardownComponent* T, FName Part, ADILoosePart* L, FVector_NetQuantize10 AtCm, float Strength)
 {
 	const UDIKitComponent* Kit = UDIKitComponent::Of(GetOwner());
-	if (!Kit || Kit->InHand() != HammerTool) return;
+	HostTaps++;
+	auto Refused = [this](const TCHAR* Why) { HostTapsRefused++; HostTapWhy = Why; };
+	if (!Kit || Kit->InHand() != HammerTool) return Refused(TEXT("no hammer in hand"));
 	// (No quicker than a hand can swing; no harder than the best streak.)
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (Now - HostLastTap < DeadIronRepair::Tune().Fastest * 0.7) return;
+	if (Now - HostLastTap < DeadIronRepair::Tune().Fastest * 0.7) return Refused(TEXT("quicker than a hand swings"));
 	HostLastTap = Now;
 	const DeadIronRepair::RepairTuning& RT = DeadIronRepair::Tune();
 	const double Most = RT.InTime + RT.StreakAdd * RT.StreakMost;
@@ -587,7 +589,7 @@ void UDIRepairHands::ServerTap_Implementation(UDITeardownComponent* T, FName Par
 	Tg.Part = Part;
 	Tg.Loose = L;
 	UStaticMeshComponent* Mesh = Tg.Mesh();
-	if (!Tg.IsSet() || !Mesh || !HostNearTo(Mesh->Bounds.Origin)) return;
+	if (!Tg.IsSet() || !Mesh || !HostNearTo(Mesh->Bounds.Origin)) return Refused(!Tg.IsSet() || !Mesh ? TEXT("no panel") : TEXT("too far from the panel"));
 	const DeadIronSim::V3 P(AtCm.X / 100.0, AtCm.Y / 100.0, AtCm.Z / 100.0);
 	DeadIronRepair::TapResult R;
 	// (The hammer alone is slow; the shed's panel beating kit's dollies take three times as much near it.
@@ -597,6 +599,8 @@ void UDIRepairHands::ServerTap_Implementation(UDITeardownComponent* T, FName Par
 		R = DeadIronRepair::Tap(F, P, FMath::Clamp(double(Strength), 0.0, Most), HammerRate);
 		return R.Took > 0;
 	});
+	HostTookM += R.Took;
+	if (R.Took <= 0) HostTapWhy = R.bHit ? TEXT("hit a dent, took nothing") : TEXT("met no dent there");
 	const FVector Where = DIRepair::WorldOf(Tg.Kind(), Mesh, P);
 	HostSound(uint8(EDIRepairSound::Tap), Where, float(R.Tone));
 	if (R.bPanelDone && R.bHit)
