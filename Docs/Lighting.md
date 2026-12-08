@@ -83,7 +83,7 @@ Visual work is finished only when seen on screen. After building (`light_profile
 night, the shed by day and by night with its lamps, a truck's headlamps on the track at night (cut-off level,
 kick-up left, beam in fog), the tripod light in the shed, the cab lamp, a wet track by day (trees mirrored).
 Then the light checks (`help_shots.ps1` light shots) and the frame rate (60 fps with headlamps, work lights and
-the shed's lamps lit). Tune `sky_looks.json` `physical` first; lamp brightness lives in `photometry.json`.
+the shed's lamps lit; headlamps on the track: `-DIWaterTest -DIWaterTestClock=23 -DIWaterTestWeather=fog`). Tune `sky_looks.json` `physical` first; lamp brightness lives in `photometry.json`.
 
 First screen pass (8 Dec, Si-Beast, 4K output): day exposure right; from the shed at night the moonlit yard was
 black (a camera's single exposure), so night local exposure (`night_local_shadow_contrast` 0.4) now lifts the

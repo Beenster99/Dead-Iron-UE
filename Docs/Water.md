@@ -235,6 +235,7 @@ louder and brighter the harder she goes through it; a plunge thumps, a gentle on
 a burn in spate and four trucks' wash take under 60 ms of the audio thread a second (12 ms in CI).
 
 On the PC: `Tools\water_test.ps1 -Editor <UnrealEditor.exe>` (`-DIWaterTest`, `Water/DIWaterTest.h`), alone
+The lighting check (Docs/Lighting.md) runs it at night with the ranger's headlamps on: `-DIWaterTestClock=23 -DIWaterTestWeather=fog` (any hour and weather preset; with a clock given her headlamps are on).
 on the estate: first "DI TEST PASS water:clear": a plain burn near the yard, 15 to 60 cm deep, seen
 from 2.5 m above at a dry midday with its water hidden and then shown (`water_burn_bed.png`,
 `water_burn_clear.png`); it passes when the bed's pattern shows through the water (their brightness

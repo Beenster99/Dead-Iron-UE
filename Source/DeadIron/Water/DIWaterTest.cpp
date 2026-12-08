@@ -148,7 +148,23 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			const float Yaw = (float)FMath::RadiansToDegrees(FMath::Atan2(D.X, -D.Y));
 			Truck = Trucks->Spawn(TEXT("ranger"), From + FVector(0, 0, 60), Yaw);
 			// The worst place: heavy rain over the ford, and nothing capping the frame rate.
-			GEngine->Exec(GetWorld(), TEXT("di.Weather heavy 6"));
+			// (Q2 lighting check) -DIWaterTestClock=<hour> and -DIWaterTestWeather=<preset> put the run at another
+			// time and weather (the clock first: moving it steps the weather); with a clock given, her headlamps
+			// are on, for the beams on the track (cut-off, kick-up, fog).
+			{
+				const TCHAR* Cmd = FCommandLine::Get();
+				float Hour = -1.f;
+				FString Spell = TEXT("heavy");
+				if (FParse::Value(Cmd, TEXT("DIWaterTestClock="), Hour) && Hour >= 0.f)
+				{
+					bLampsOn = true;
+					GEngine->Exec(GetWorld(), *FString::Printf(TEXT("di.Clock %.2f"), Hour));
+				}
+				FParse::Value(Cmd, TEXT("DIWaterTestWeather="), Spell);
+				GEngine->Exec(GetWorld(), *FString::Printf(TEXT("di.Weather %s 6"), *Spell));
+				UE_LOG(LogDeadIron, Display, TEXT("water test: weather %s, clock %s, headlamps %s"), *Spell,
+					Hour >= 0.f ? *FString::SanitizeFloat(Hour) : TEXT("as it is"), bLampsOn ? TEXT("on") : TEXT("off"));
+			}
 			GEngine->Exec(GetWorld(), TEXT("r.VSync 0"));
 			GEngine->Exec(GetWorld(), TEXT("t.MaxFPS 0"));
 			if (!Truck.IsValid()) return Fail(TEXT("water:setup"), TEXT("couldn't spawn a ranger"));
@@ -188,6 +204,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		const DeadIronSim::TruckState* S = T->SimState();
 		FDITruckControls C = T->AppliedControls();
 		C.bMaster = true;
+		C.bLights = bLampsOn;
 		C.bStarter = S && !S->Engine.Running && In > 1.5;
 		C.bHandbrake = true;
 		C.Gear = 0;
@@ -203,6 +220,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		FDITruckControls C = T->AppliedControls();
 		const DeadIronSim::TruckState* S = T->SimState();
 		C.bMaster = true;
+		C.bLights = bLampsOn;
 		// (Stalled: cranked again, in neutral, as a driver would.)
 		const bool bStalled = S && !S->Engine.Running;
 		C.bStarter = bStalled;
