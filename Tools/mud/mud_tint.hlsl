@@ -9,7 +9,9 @@ float thick = Mud.z;
 float tone = Mud.w;
 float3 thinC = lerp(float3(0.34, 0.28, 0.2), float3(0.24, 0.205, 0.16), tone);
 float3 thickC = lerp(float3(0.2, 0.155, 0.11), float3(0.13, 0.105, 0.08), tone);
-float3 c = lerp(thinC, thickC, saturate(thick * 1.3));
+// (Pale only where thin AND dry: a wet film is soaked as dark as the thick mud under it; its edges pale as
+// they dry first, not while fresh.)
+float3 c = lerp(thinC, thickC, saturate(thick * 1.3 + wet * 0.8));
 c = c * lerp(1.0, 0.36, wet);
 float rough = lerp(lerp(0.86, 0.96, thick), 0.18 + 0.14 * (1.0 - thick), wet);
 return float4(c.x, c.y, c.z, rough);

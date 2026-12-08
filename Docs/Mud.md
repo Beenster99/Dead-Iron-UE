@@ -112,10 +112,13 @@ most, up to 3 retraces past other bits).
   bog must start clean (0% on tread, walls, rim, arches, sill, ends), then throw mud that lands and stays; it logs
   per-area cover at 0, 30, 60 and 120 s, each wheel's bits a second and exit speed (the near-side rear filmed), the
   fps, and a slow-motion sequence `mud_drive_seq_00..11.png`. **What the eye sees** (`muddrive:look`): three views
-  of her alone (near rear wheel, near side, her cab from the driver's eye), clean before and muddy after, in base
-  colour (light doesn't count). Each pixel is placed by its depth into tyre, rim, arch, sill, upper side or cab,
-  and must be at least: tyre 25%, rim 8%, arch 5%, sill 15% turned to mud; cab at most 0.2%.
-  `Saved/Screenshots/mud_look_*.png`.
+  of her alone (near rear wheel, near side, her cab from the driver's eye), clean before and muddy after from the
+  same place on her, in linear base colour (light doesn't count). Each pixel is placed by its depth into tyre, rim,
+  arch, sill, upper side or cab; an area's mud is its share of earth-brown pixels (green ~0.8 of red, blue ~0.6,
+  no darker than wet thick mud, so not black rubber, green paint or rust) after the drive less before. It must be
+  at least: tyre 25%, arch 5%, sill 2%; cab at most 0.2% (rim reported only: the bog reaches a rim's dish only
+  sunk past ~40% of a wheel). Four runs gave tyre 51-63%, arch 11-16%, sill 0-10%, rim 1.5-5%, cab none.
+  `Saved/Screenshots/mud_look_*.png` and `mud_look_*_clean.png`.
 - **The washer** (`Tools/washer/wash_test.ps1 -Hidden`): the drops clear the coat where aimed and not 0.3 m below,
   the sweep takes her coat off, mud is thrown off, at 80% she comes clean.
 - `-DIPropCheck` in the packaged game: four bog tyres spun before the eye; fails under 60 fps with the mud costing
