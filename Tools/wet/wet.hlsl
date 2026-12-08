@@ -62,7 +62,14 @@ metal = lerp(metal, 0.0, mud);
 float por = saturate(Porous + mud * 0.6) * saturate(rough * 1.3);
 // (Mud's own wet is in its tint already: the water darkens it less again.)
 col *= 1.0 - wet * (0.12 + 0.45 * por) * (1.0 - 0.6 * metal) * (1.0 - 0.6 * mud);
-rough = lerp(rough, 0.07, wet * 0.85);
+// Glossy as far as its own grain lets it: smooth paint and glass go to a mirror's 0.07, rough rubber and lumpy mud
+// only to 0.3 or so (a film of water doesn't flatten a tread's grain or a clod). (All at 0.07, a wet tyre was a
+// mirror of the overcast sky, an even pale grey that read as dust or mud on a truck that hadn't moved.)
+float glossTo = lerp(0.07, 0.32, saturate((rough - 0.45) * 2.5));
+// (Mud's own wet sheen is in its tint's roughness already: the rain on it leaves that be. Glossier, a caked tyre
+// was a pale grey mirror of the sky, not brown.)
+glossTo = lerp(glossTo, rough, mud);
+rough = lerp(rough, glossTo, wet * 0.85);
 float bead = beads * smoothstep(0.55, 0.8, W.N(P * 0.9 + 1.7));
 rough = lerp(rough, 0.02, bead * 0.6);
 if (Mode < 0.5) return float4(col, rough);

@@ -73,7 +73,7 @@ private:
 		void ObstaclesNear(double Px, double Pz, double R, std::vector<DeadIronSim::Obstacle>& Out) const override { Inner->ObstaclesNear(Px, Pz, R, Out); }
 	};
 	FBog Bog;
-	bool bBog = false, bShotThisStage = false;
+	bool bBog = false, bShotThisStage = false, bStartShot = false;
 	int32 Staged = -1;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Cam;

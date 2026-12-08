@@ -524,6 +524,13 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 				++CoverMarks;
 			}
 		}
+		// Her wheel lit as she sets off (her coat just cleaned, her tyres not yet loaded): what a fresh truck's tyres
+		// look like before any mud builds up (mud_drive_start.png).
+		if (!bStartShot && In >= 0.3)
+		{
+			bStartShot = true;
+			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_start.png"), false, false);
+		}
 		// A frame sequence in slow motion (a fifth of the speed, a picture every fourth frame) at 15 s, her foot
 		// down: globs leaving the tread, flying, striking her arch, mudguard and sill, and their splats staying.
 		if (SeqShot < 0 && In >= 15.0)
