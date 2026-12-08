@@ -119,7 +119,7 @@ if (wk >= 0)
         float3 rd = -up * cos(ang) + fwd * sin(ang);
         // (The wall's own way there: w x r.)
         float3 wall = cross(axle * spin, rd * radius);
-        bool slop = depth > 0.04 && rand(1.0f) < 0.3;
+        bool slop = depth > 0.04 && rand(1.0f) < 0.45; // (0.3 left her rims near clean)
         if (slop)
         {
             // (On the side the wall comes up out of the bog.)
@@ -157,9 +157,11 @@ if (wk >= 0)
         }
         else
         {
-            // (Off the back of the tread, mostly, up to over its top: never all round it.)
+            // (Off the back of the tread, mostly, up to over its top: never all round it. From where the tread
+            // lifts clear of the ground, about 32 degrees past its bottom: let go lower, its kick out from the
+            // tread is into the ground, and half of what it threw struck it within a frame, never seen.)
             float mean = (kind == 2 ? 0.5 : 0.8) * clamp(2.0 / over, 0.6, 1.4);
-            theta = 0.3 - mean * log(max(0.000001, 1.0 - rand(1.0f)));
+            theta = 0.55 - mean * log(max(0.000001, 1.0 - rand(1.0f)));
         }
         theta = min(theta, 2.4);
         float sgn = spin >= 0.0 ? 1.0 : -1.0;
@@ -169,7 +171,8 @@ if (wk >= 0)
         float3 outward = R / radius;
         float across = (rand(1.0f) - 0.5) * w2.w;
         float kick = kind == 2 ? lerp(60.0, 220.0, rand(1.0f)) : lerp(60.0, 160.0, rand(1.0f));
-        // The tyre's shoulders throw outward too (its lugs run round onto its walls): a fan.
+        // The tyre's shoulders throw outward too (its lugs run round onto its walls): a fan. (A wider fan only
+        // threw more of it out past her: her sills' share fell, 4% to 0%.)
         float edge = across / max(1.0, w2.w * 0.5);
         float fan = edge * edge * edge * length(tangent) * 0.6;
         v = w3.xyz + tangent * lerp(0.85, 1.1, rand(1.0f)) + outward * kick + axle * ((rand(1.0f) - 0.5) * (kind == 2 ? 200.0 : 80.0) + fan);
@@ -177,7 +180,7 @@ if (wk >= 0)
         // Leaves just clear of the lugs.
         p = U_Origin + w0.xyz + R * 1.06 + axle * across;
         float u = rand(1.0f);
-        st.z = kind == 0 ? lerp(0.06, 0.11, u) : (kind == 1 ? lerp(0.025, 0.06, u * u) : lerp(0.006, 0.016, u * u));
+        st.z = kind == 0 ? lerp(0.06, 0.11, u) : (kind == 1 ? lerp(0.025, 0.06, u * u) : lerp(0.009, 0.022, u * u));
         st.x = wk;
     }
 }
@@ -309,10 +312,13 @@ if (sz > 0.0 && met)
         }
     }
 }
-// Its splat: a ragged blot of its size where it struck, flecks round a fast clod or glob.
+// Its splat: a ragged blot where it struck, flecks round a fast clod or glob. Wet mud flattens as it strikes:
+// a glob spreads to about twice its own width, a clod (already big) a little less, more the harder they hit (at 1.1x
+// globs read as specks), a spray drop a little; spread thinner for it.
 float hitSpeed = length(v);
-float rcm = kind == 2 ? max(0.6, sz * 100.0 * 0.9) : sz * 100.0 * (kind == 0 ? 1.3 : 1.1);
-float add = kind == 0 ? 0.7 : (kind == 1 ? 0.45 : 0.18);
+float spread = 1.0 + min(0.6, hitSpeed / 2500.0);
+float rcm = kind == 2 ? max(0.8, sz * 100.0 * 1.3) : sz * 100.0 * (kind == 0 ? 1.6 : 1.8) * spread;
+float add = kind == 0 ? 0.55 : (kind == 1 ? 0.38 : 0.18);
 float lumpy = kind == 2 ? 0.2 : 1.0;
 int flecks = (kind == 2 || kind == 5) ? 0 : (int)clamp(hitSpeed / 250.0, 0.0, 6.0);
 // The bog pushed onto a wheel's wall as it rolls through it: a smear, wider than it is thick.
@@ -519,11 +525,12 @@ if (sz > 0.0)
             float rr = b == 0 ? rcm : max(0.5, rcm * lerp(0.15, 0.35, hc));
             float cx = fx + cos(ang) * dist * perA;
             float cy = fy + sin(ang) * dist * perB;
-            int ra = clamp((int)ceil(rr * perA), 0, 6);
-            int rb = clamp((int)ceil(rr * perB), 0, 6);
-            for (int oy = -6; oy <= 6; ++oy)
+            // (Up to 10 texels out, 20 cm or so: a big clod's splat spreads past 6.)
+            int ra = clamp((int)ceil(rr * perA), 0, 10);
+            int rb = clamp((int)ceil(rr * perB), 0, 10);
+            for (int oy = -10; oy <= 10; ++oy)
             {
-                for (int ox = -6; ox <= 6; ++ox)
+                for (int ox = -10; ox <= 10; ++ox)
                 {
                     if (abs(ox) > ra || abs(oy) > rb) continue;
                     int gx = (int)floor(cx) + ox;
@@ -617,8 +624,9 @@ if (st.z > 0.0 && dt > 0.0)
     Trace.CreateAsyncRayTraceGpu(true, p, e, U_RayGroup, q, ok);
     if (ok) ray.x = q;
 }
-// Drawn: a clod or glob along its way, drawn out a little by its speed and tumbling; spray a short streak
-// (how far it goes in a 120th of a second, at most six times its width). Gone: nothing, and its life ends.
+// Drawn: a clod or glob along its way, drawn out by its speed and tumbling; spray a streak (how far it goes in
+// a 45th of a second, as the eye smears a fast drop, at most sixteen times its width: at 1-2 cm a round drop
+// is lost a few metres off); the washer's water a short one. Gone: nothing, and its life ends.
 float speed = length(v);
 float3 dn = speed > 10.0 ? v / speed : float3(1.0, 0.0, 0.0);
 float4 qw = dn.x < -0.9999 ? float4(0.0, 0.0, 1.0, 0.0) : normalize(float4(0.0, -dn.z, dn.y, 1.0 + dn.x));
@@ -638,12 +646,13 @@ if (st.z <= 0.0)
 else if (kind >= 2 && kind <= 4)
 {
     Particles.MeshOrientation = qw;
-    Particles.Scale = float3(min(st.z * 6.0, st.z + speed * 0.01 / 120.0), st.z, st.z);
+    Particles.Scale = kind == 2 ? float3(min(st.z * 16.0, st.z + speed * 0.01 / 45.0), st.z, st.z)
+                                : float3(min(st.z * 6.0, st.z + speed * 0.01 / 120.0), st.z, st.z);
 }
 else
 {
     Particles.MeshOrientation = qq;
-    Particles.Scale = float3(st.z * (1.0 + min(0.6, speed * 0.0003)), st.z * 0.9, st.z * 0.85);
+    Particles.Scale = float3(st.z * (1.0 + min(1.0, speed * 0.0005)), st.z * 0.9, st.z * 0.85);
 }
 //== COAT_STAGE
 // One texel of the atlas: her coat there, this frame.
@@ -690,9 +699,22 @@ if (t0.x > 0.5 && t0.w < 0.0)
         c.y = 1.0;
     }
     float hsh = frac(sin(dot(float2(x * 0.37, y), float2(12.9898, 78.233))) * 43758.5453);
-    // (The tread only: its walls and its rim's dish are mudded by what strikes them, the bits thrown and the bog
-    // pushed onto them (FLING kind 5), built up over time, never painted on.)
+    // The tread packs with its load; and as it packs the mud squeezes out over its shoulders onto its walls, a
+    // band down from the shoulder as deep as the load (a caked tyre's walls mudded down to its rim), ragged at
+    // its inner edge, and the lugs rolling through it press spots of it into its rim's dish. Built up over time
+    // as the tread is (rt.x), never painted on. Besides, its walls and its rim's dish are mudded by what strikes
+    // them: the bits thrown and the bog pushed onto them (FLING kind 5). (With the tread alone packed, its walls
+    // were 40% mudded and its rims 1-3% after 18 m of bog.)
     float pack = (s >= 24 && s < 40) ? 1.0 : 0.0;
+    if (pack < 0.5)
+    {
+        float rr = s < 24 ? (s + 0.5) / 24.0 : (s - 40 + 0.5) / 24.0;
+        float hn = frac(sin(dot(float2(floor(x / 6.0), s), float2(41.13, 17.71))) * 24634.6345);
+        float reach = 1.0 - load * lerp(0.32, 0.5, hn);
+        pack = smoothstep(reach - 0.04, reach + 0.04, rr) * lerp(0.55, 0.9, hn);
+        // (The rim's dish, inside about 0.55 of the radius: spots, where the load is heavy.)
+        if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * 0.6);
+    }
     float target = load * pack * lerp(0.45, 1.15, hsh);
     if (target > c.x + 0.02)
     {
@@ -700,7 +722,7 @@ if (t0.x > 0.5 && t0.w < 0.0)
         c.y = max(c.y, 0.9);
         c.z = max(c.z, 0.7);
     }
-    else if (pack > 0.0 && c.x > target + 0.05)
+    else if (pack > 0.3 && c.x > target + 0.05)
     {
         // Thrown out of the grooves (spinning fast) or worn off on firm ground: the tread's load fell.
         c.x = lerp(c.x, target, rt.y);

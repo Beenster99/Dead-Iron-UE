@@ -7,8 +7,8 @@
 // What each body can use: the particle's attributes (Particles.*, the extra ones the builder adds:
 // DIState four random numbers the particle keeps, DILand seconds since a flake landed), Engine.Time and
 // Engine.DeltaTime, ADIWeatherFx's user parameters (User.*, set every frame), and two data interfaces
-// on pins: CoverTex (the cover picture, FCoverGrid: the height rain stops at in each 50 cm cell round
-// the camera, Open = -1e7 where nothing is known) and Collision (the scene's depth, for what moves: a
+// on pins: CoverTex (the cover picture, FCoverGrid: r the height rain stops at in each 50 cm cell round
+// the camera, Open = -1e7 where nothing is known; g 1 where that is water's surface) and Collision (the scene's depth, for what moves: a
 // truck driving into the rain).
 //
 // The bodies read each user parameter through a local the builder declares first (U_Eye for User.Eye
@@ -27,8 +27,9 @@
 //
 //== COVER
 // In: cp (the place, simulation space), eye. Out: stopZ, the height (simulation space) rain stops at
-// over cp: a roof, a cab, the ground; far below where nothing is known.
+// over cp: a roof, a cab, the ground, water's surface; far below where nothing is known. stopWater: 1 on water.
 float stopZ = -1.0e7;
+float stopWater = 0.0;
 {
     float2 dc = cp.xy - eye.xy;
     float reach = 0.5 * U_Cover.x * U_Cover.y - U_Cover.x;
@@ -40,6 +41,7 @@ float stopZ = -1.0e7;
         float4 texel = float4(0.0, 0.0, 0.0, 0.0);
         CoverTex.LoadTexture2D(cc.x, cc.y, 0, texel);
         stopZ = texel.r - U_CoverEye.z + eye.z;
+        stopWater = texel.g;
     }
 }
 //== RAIN_SPAWN
@@ -221,10 +223,14 @@ Particles.SpriteSize = float2(size, size * (land > 0.0 ? 1.0 : 0.4 + 0.6 * tumbl
 Particles.SpriteRotation = Particles.SpriteRotation + (land > 0.0 ? 0.0 : dt * lerp(-140.0, 140.0, s.z));
 Particles.Color = float4(U_Tint.rgb, saturate(LayerAlpha * fade));
 //== SPLASH_SPAWN
-// Where drops land round you, more the harder it rains, most of them near: on whatever the cover
-// picture says they land on (the ground, the shed roof, a bonnet). Four droplets a splash (a crown of
-// a millimetre or two, thrown up a few centimetres): the four share a place, picked by a hash of the
-// group and the frame.
+// Where drops land round you, more the harder it rains, most of them near, on the real surface they land on:
+// the cover picture says how high rain stops round there (in 50 cm cells: a truck's bonnet and her cab's roof
+// share one), and the scene's depth finds the surface itself, its place and which way it faces. A splash goes
+// only where that surface is in view, faces up and is open to the sky (as high as the cover picture's stop
+// over it: not under a roof, a cab or a truck). Four droplets a splash, a crown of a millimetre or two thrown
+// up off the surface (along its normal) and out all round it, the four spaced round the crown: they share a
+// place, picked by a hash of the group and the frame. (Off the cover picture's cell heights alone they hung
+// in the air over a bonnet or sank into a cab's roof.)
 float3 eye = U_Eye;
 uint grp = (uint)(ExecIndex() / 4);
 uint h = grp * 747796405u + (uint)(Engine.Time * 240.0) * 2891336453u + 12345u;
@@ -236,14 +242,45 @@ float ang = r2 * 6.2831853;
 float3 cp = eye + U_Lead * 0.3 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
 //@cover
 float life = lerp(0.12, 0.24, rand(1.0f));
+float3 n = float3(0.0, 0.0, 1.0);
 if (stopZ < eye.z - 1500.0) life = 0.0;
-cp.z = stopZ + 0.5;
-float way = rand(1.0f) * 6.2831853;
+else if (stopWater > 0.5) cp.z = stopZ + 0.5;
+else
+{
+    float sceneDepth = -1.0;
+    float3 cam = float3(0.0, 0.0, 0.0);
+    bool inView = false;
+    float3 hitAt = float3(0.0, 0.0, 0.0);
+    float3 hitN = float3(0.0, 0.0, 1.0);
+    Collision.QuerySceneDepthGPU(float3(cp.xy, stopZ), sceneDepth, cam, inView, hitAt, hitN);
+    // (The cover picture's stop over where the surface found is: open to the sky if it is as high.)
+    float stopThere = -1.0e7;
+    {
+        float2 dc = hitAt.xy - eye.xy;
+        int nc = (int)(U_Cover.y + 0.5);
+        int2 cc = (int2)floor((U_CoverEye.xy + dc) / U_Cover.x);
+        cc = ((cc % nc) + nc) % nc;
+        float4 tx = float4(0.0, 0.0, 0.0, 0.0);
+        CoverTex.LoadTexture2D(cc.x, cc.y, 0, tx);
+        stopThere = tx.r - U_CoverEye.z + eye.z;
+    }
+    // (Grass and leaves at the ground's height (their blades face every way): the drop lands on the ground
+    // among them, where the cover picture says, facing up. A face looking sideways well off the ground is a
+    // panel's side, a wall: rain doesn't land there.)
+    bool blades = hitN.z < 0.35 && abs(hitAt.z - stopThere) < 40.0;
+    if (!inView || sceneDepth <= 0.0 || (hitN.z < 0.35 && !blades) || hitAt.z < stopThere - 25.0 || length(hitAt.xy - eye.xy) > 1500.0) life = 0.0;
+    cp = blades ? float3(hitAt.xy, stopThere + 0.5) : hitAt + hitN * 0.3;
+    n = blades ? float3(0.0, 0.0, 1.0) : normalize(hitN);
+}
+// The crown: each of the four a quarter round from the last, a little uneven.
+float way = r1 * 41.0 + ((float)(ExecIndex() % 4) + (rand(1.0f) - 0.5) * 0.5) * 1.5707963;
+float3 t1 = normalize(cross(n, abs(n.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0)));
+float3 t2 = cross(n, t1);
 float spread = lerp(25.0, 70.0, rand(1.0f)) * U_Splash.x;
 float size = lerp(0.25, 0.45, rand(1.0f));
 float4 s = float4(U_Splash.y * lerp(0.6, 1.0, rand(1.0f)), size, rand(1.0f), 0.0);
 Particles.Position = cp;
-Particles.Velocity = float3(cos(way) * spread, sin(way) * spread, lerp(70.0, 150.0, rand(1.0f)) * U_Splash.x);
+Particles.Velocity = (t1 * cos(way) + t2 * sin(way)) * spread + n * lerp(70.0, 150.0, rand(1.0f)) * U_Splash.x;
 Particles.Lifetime = life;
 Particles.DIState = s;
 Particles.SpriteSize = float2(size, size);
@@ -266,15 +303,28 @@ Particles.Velocity = v;
 Particles.SpriteSize = float2(size, max(size, length(v - U_EyeVel) * 0.02));
 Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - na * na)));
 //== RING_SPAWN
-// A ring spreading where a drop hits standing water or the ground, lying flat on it.
+// A ring spreading where a drop hits water (a burn, a ford, the sea, as the cover picture marks it), lying
+// flat on its surface: on water only, never on the ground, a roof or a panel (the crown's droplets are those).
+// Up to six places tried for one on water.
 float3 eye = U_Eye;
-float rad = 600.0 * sqrt(rand(1.0f)) + 80.0;
-float ang = rand(1.0f) * 6.2831853;
-float3 cp = eye + U_Lead * 0.3 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
-//@cover
-float life = lerp(0.35, 0.6, rand(1.0f));
-if (stopZ < eye.z - 1500.0) life = 0.0;
-cp.z = stopZ + 0.3;
+float life = 0.0;
+float3 cp = eye;
+for (int k = 0; k < 6 && life <= 0.0; ++k)
+{
+    float rad = 600.0 * sqrt(rand(1.0f)) + 80.0;
+    float ang = rand(1.0f) * 6.2831853;
+    float3 at = eye + U_Lead * 0.3 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
+    float2 dc = at.xy - eye.xy;
+    if (U_Cover.z < 0.5) break;
+    int nc = (int)(U_Cover.y + 0.5);
+    int2 cc = (int2)floor((U_CoverEye.xy + dc) / U_Cover.x);
+    cc = ((cc % nc) + nc) % nc;
+    float4 tx = float4(0.0, 0.0, 0.0, 0.0);
+    CoverTex.LoadTexture2D(cc.x, cc.y, 0, tx);
+    if (tx.g < 0.5 || tx.r < -1.0e6) continue;
+    cp = float3(at.xy, tx.r - U_CoverEye.z + eye.z + 0.3);
+    life = lerp(0.35, 0.6, rand(1.0f));
+}
 Particles.Position = cp;
 Particles.Lifetime = life;
 Particles.DIState = float4(U_Splash.y * lerp(0.5, 1.0, rand(1.0f)), lerp(6.0, 12.0, rand(1.0f)), rand(1.0f), 0.0);
