@@ -5,7 +5,9 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "Misc/PackageName.h"
 #include "NiagaraComponent.h"
+#include "NiagaraDataInterfaceAsyncGpuTrace.h"
 #include "NiagaraDataInterfaceArrayFunctionLibrary.h"
+#include "NiagaraDataInterfaceUtilities.h"
 #include "NiagaraEmitterInstance.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraScript.h"
@@ -69,6 +71,19 @@ void ADIFlungMud::Start(UTextureRenderTarget2D* Atlas)
 	// Where the washer's drops strike, handed back here.
 	Fx->SetVariableObject(TEXT("User.ExportTo"), this);
 	Fx->Activate(true);
+	// For the log: what the system's rays are bound to (the trace interface only traces if it finds its calls in the scripts).
+	FString Calls;
+	const FNiagaraVariable TraceVar(FNiagaraTypeDefinition(UNiagaraDataInterfaceAsyncGpuTrace::StaticClass()), TEXT("User.Trace"));
+	UNiagaraDataInterface* TraceDi = Fx->GetOverrideParameters().GetDataInterface(TraceVar);
+	if (TraceDi)
+	{
+		FNiagaraDataInterfaceUtilities::ForEachGpuFunction(TraceDi, Fx, [&Calls](const UNiagaraScript*, const FNiagaraDataInterfaceGeneratedFunction& F) {
+			Calls += F.DefinitionName.ToString() + TEXT(" ");
+			return true;
+		});
+	}
+	UE_LOG(LogTemp, Log, TEXT("[DeadIron] mud: rays: %s; its calls: %s; group %d"), TraceDi ? *TraceDi->GetClass()->GetName() : TEXT("no User.Trace"),
+		Calls.IsEmpty() ? TEXT("none found") : *Calls, RayGroup);
 }
 
 void ADIFlungMud::EndPlay(const EEndPlayReason::Type Reason)

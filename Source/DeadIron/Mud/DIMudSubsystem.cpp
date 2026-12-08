@@ -955,6 +955,26 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	if (Drawn)
 		for (const FMudJetHit& H : Drawn->TakeJetHits())
 		{
+			// (A bit of mud's strike: counted, what it met, for the log.)
+			if (H.Scrub < 0.f)
+			{
+				const int32 What = FMath::Clamp(FMath::RoundToInt(-H.Scrub - 1.f), 0, 2);
+				++MudStrikes[What];
+				// (Met nothing of hers by its reckoning, but inside a truck's box: counted apart, for the log.)
+				if (What == 0)
+					for (const auto& It : Trucks)
+					{
+						if (!It.Key.IsValid() || !It.Value.bHasBox) continue;
+						const FVector L = It.Key->DesignFrame().InverseTransformPosition(H.At) / 100.0;
+						const FTruckMud& M = It.Value;
+						if (L.X > M.Lo.x - 0.1 && L.X < M.Hi.x + 0.1 && L.Z > -0.1 && L.Z < M.Hi.y + 0.1 && L.Y > M.Lo.z - 0.1 && L.Y < M.Hi.z + 0.1)
+						{
+							++MudStrikesInBox;
+							break;
+						}
+					}
+				continue;
+			}
 			if (H.Scrub >= 1.f)
 				++MudSheds;
 			else
@@ -1005,8 +1025,8 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	if (Clock - LogClock > 30.0 && TotalBits > LoggedBits)
 	{
 		LogClock = Clock;
-		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %lld bits flung (%lld globs and clods) since the start; about %d in the air; %d trucks"), TotalBits, TotalGlobs, InAir(),
-			Trucks.Num());
+		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %lld bits flung (%lld globs and clods) since the start; about %d in the air; %d trucks; rays met %lld ground (%lld in a truck's box), %lld truck, %lld wheel"), TotalBits,
+			TotalGlobs, InAir(), Trucks.Num(), MudStrikes[0], MudStrikesInBox, MudStrikes[1], MudStrikes[2]);
 		LoggedBits = TotalBits;
 	}
 }

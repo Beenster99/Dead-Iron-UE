@@ -5,6 +5,7 @@
 #include "Engine/TextureRenderTarget2D.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -219,12 +220,19 @@ bool ADIMudDriveTest::Shoot(int32 View, FLookShot& Out, bool bSave)
 	Out.Fwd = M.GetUnitAxis(EAxis::X);
 	Out.Right = M.GetUnitAxis(EAxis::Y);
 	Out.Up = M.GetUnitAxis(EAxis::Z);
-	if (bSave)
+	// (Saved as seen, after and clean, opaque: the capture's alpha is nothing to look at.)
 	{
 		const TCHAR* Names[LookViews] = {TEXT("wheel"), TEXT("side"), TEXT("cab")};
-		const FString File = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("mud_look_%s.png"), Names[View]);
-		if (TUniquePtr<FArchive> Ar = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*File)))
-			FImageUtils::ExportRenderTarget2DAsPNG(LookColour, *Ar);
+		const FString File = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("mud_look_%s%s.png"), Names[View], bSave ? TEXT("") : TEXT("_clean"));
+		TArray<FColor> Px;
+		Px.Reserve(Out.Colour.Num());
+		for (const FLinearColor& L : Out.Colour) Px.Add(FLinearColor(L.R, L.G, L.B, 1.f).ToFColor(true));
+		TArray64<uint8> Png;
+		if (Px.Num() == LookW * LookH)
+		{
+			FImageUtils::PNGCompressImageArray(LookW, LookH, Px, Png);
+			FFileHelper::SaveArrayToFile(Png, *File);
+		}
 	}
 	return Out.Colour.Num() == LookW * LookH && Out.Depth.Num() == LookW * LookH;
 }

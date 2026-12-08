@@ -58,7 +58,8 @@
 //   RayGroup     the system's ray tracing collision group (its own bits: a ray passes them)
 //   Trace        the rays (Async GPU Trace: one a bit a frame, read the next)
 //   Export       where the washer's drops strike, to ExportTo (ADIFlungMud): position, scrub there (0 not on a
-//                truck; + 1 it knocked a fleck of mud off her, + 2 a glob), the face's normal
+//                truck; + 1 it knocked a fleck of mud off her, + 2 a glob; a strike of mud: -1 - what it met, 0
+//                anything, 1 her, 2 a wheel), the face's normal
 //
 //== FLING_SPAWN
 int i = ExecIndex();
@@ -246,7 +247,11 @@ if (sz > 0.0 && ray.x > -0.5)
     if (cv)
     {
         met = true;
-        hitAt = cp;
+        // Where: along the ray it sent last frame (from here, along its way then: neither has changed
+        // since), as far as the ray went. (Not the trace's own position: in UE 5.8 its hardware path gives
+        // that back offset by the view's translation.)
+        float spd0 = length(v);
+        hitAt = p + (spd0 > 0.01 ? v / spd0 : float3(0.0, 0.0, -1.0)) * cd;
         float3 vd = normalize(v + float3(0.0, 0.0, 0.0001));
         float3 gn = normalize(cn + float3(0.0, 0.0, 0.00001));
         // (A two-sided face's normal may look either way: the side it came at.)
@@ -590,6 +595,9 @@ if (sz > 0.0)
         }
         else
         {
+            // (Told to the game as a strike of mud, scrub -1: counted for the log and the checks.)
+            bool told = false;
+            Export.ExportParticleData(true, hitAt, -1.0 - (float)what, n, told);
             p = hitAt + n * min(hs, 1.0);
             st.z = 0.0;
             v = float3(0.0, 0.0, 0.0);
