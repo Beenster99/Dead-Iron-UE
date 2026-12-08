@@ -7,6 +7,7 @@
     {"name": "env", "kind": "editor", "script": "Tools/env/ue_import_env.py", "inputs": ["Tools/env/", "Data/Env/"], "outputs": ["Content/Env"], "timeout": 60},
     {"name": "vehicles", "kind": "editor", "script": "Tools/vehicles/ue_import_vehicles.py", "inputs": ["Tools/vehicles/", "Data/Vehicles/"], "outputs": ["Content/Vehicles"], "timeout": 60},
     {"name": "tools", "kind": "editor", "script": "Tools/tools/ue_import_tools.py", "inputs": ["Tools/tools/", "Data/Tools/"], "outputs": ["Content/Tools"], "timeout": 40},
+    {"name": "fittings", "kind": "editor", "script": "Tools/fittings/ue_import_fittings.py", "inputs": ["Tools/fittings/", "Data/Fittings/", "Tools/tools/ue_import_tools.py"], "after": ["tools"], "outputs": ["Content/Fittings"], "timeout": 30},
     {"name": "fix", "kind": "editor", "script": "Tools/ue_build_fix.py", "inputs": ["Tools/ue_build_fix.py", "Tools/fix/", "Data/Fix/", "Data/Sounds/"], "outputs": ["Content/Fix"], "timeout": 30},
     {"name": "jet", "kind": "editor", "script": "Tools/jet/ue_jet.py", "inputs": ["Tools/jet/"], "outputs": ["Content/Rooms"], "timeout": 30},
     {"name": "mud", "kind": "editor", "script": "Tools/ue_build_mud.py", "inputs": ["Tools/ue_build_mud.py", "Tools/mud/", "Data/Mud/"], "outputs": ["Content/Mud"], "timeout": 30},

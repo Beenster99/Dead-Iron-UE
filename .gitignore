@@ -42,5 +42,9 @@ Data/Radio/Models/Previews/
 Data/Radio/Models/Labels/
 Data/Avatar/Previews/
 
+# Fittings: previews and label art are remade by Tools/fittings/blender_fittings.py
+Data/Fittings/Previews/
+Data/Fittings/Labels/
+
 # The bundled PSO cache, recorded and expanded on the PC (Tools/release/pso_cache.ps1)
 /Build/Windows/PipelineCaches/

@@ -7,7 +7,8 @@
 //   winds in and forward as she pays out, whoever works it (the box, the cab's winch lever or U and Y).
 // The swings are Sim/Fix/HandLevers (SimTest hand_levers_test); the bay test checks them on her
 // (Vehicle/DIBayTest bay:engine-levers, bay:winch-box). On every machine but a dedicated server.
-// Docs/Fix.md.
+// Each is a modelled fitting (Look/DIFittings, Tools/fittings/blender_fittings.py: primerLever, stopLever,
+// winchBox, winchBoxLever), its origin on its pivot and its arm along its z, turned about its y. Docs/Fix.md.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -15,7 +16,6 @@
 #include "DIHandLevers.generated.h"
 
 class UStaticMeshComponent;
-class UMaterialInstanceDynamic;
 class UDIFixComponent;
 class ADITruck;
 
@@ -47,12 +47,11 @@ public:
 private:
 	struct FArm
 	{
-		UStaticMeshComponent* Rod = nullptr;
-		UStaticMeshComponent* Knob = nullptr;
+		UStaticMeshComponent* Lever = nullptr;
+		FVector Knob = FVector::ZeroVector;   // its knob's middle as drawn (world, cm)
 		double Swing = 0;
 	};
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Made;
-	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Looks;
 	FArm Primer, Stop, BoxArm;
 	UStaticMeshComponent* Box = nullptr;
 	bool bBuilt = false;
@@ -66,7 +65,7 @@ private:
 
 	UDIFixComponent* Fix() const;
 	void Build(ADITruck* T);
-	UStaticMeshComponent* Shape(ADITruck* T, const TCHAR* Mesh, uint32 Hex);
-	// A rod from Pivot along Dir (world unit) Length cm with its knob, as the arm stands.
-	static void Pose(FArm& A, const FVector& Pivot, const FVector& Dir, float LengthCm, float KnobCm, float RodCm);
+	UStaticMeshComponent* Shape(ADITruck* T, const TCHAR* Mesh);
+	// The lever from Pivot along Dir (world unit), turning about Axis, its knob LengthCm out, as the arm stands.
+	static void Pose(FArm& A, const FVector& Pivot, const FVector& Dir, const FVector& Axis, float LengthCm);
 };
