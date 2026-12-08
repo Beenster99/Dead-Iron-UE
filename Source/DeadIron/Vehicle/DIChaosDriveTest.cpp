@@ -249,6 +249,11 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		if (!bHome)
 		{
 			// Level open ground near the player, the first found in rings out from him.
+			// Firm ground first (8 Dec: on a soft field, 0.4-0.5, the trucks bog in from a standstill with or
+			// without Chaos: that is the ground's model, Sim/Ground/MudContact, not their bodies); any if none.
+			const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(DITruckFrame::FromUnreal(From).y);
+			auto SoftAt = [&](const FVector& P) { const DeadIronSim::V3 S = DITruckFrame::FromUnreal(P); return Ground.Softness(S.x, S.z); };
+			for (const double MostSoft : {0.25, 1.0})
 			for (float Out : {3000.f, 5000.f, 8000.f, 12000.f, 16000.f, 20000.f})
 			{
 				for (int32 Dir = 0; Dir < 16 && !bHome; Dir++)
@@ -256,7 +261,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 					const float Yaw = float(Fwd.Rotation().Yaw + Dir * 22.5);
 					const FVector At = From + FRotator(0.f, Yaw, 0.f).Vector() * Out;
 					const float Face = Yaw + 90.f;
-					if (!Flat(At, Face) || !Trucks->ClearFor(TEXT("colossus"), At, Face)) continue;
+					if (!Flat(At, Face) || SoftAt(At) > MostSoft || !Trucks->ClearFor(TEXT("colossus"), At, Face)) continue;
 					// A runway ahead of her for the drive: clear, and no hill (under 3 m up or down in 100 m).
 					const FVector Nose = FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0));
 					bool bRunway = true;
@@ -265,7 +270,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 					{
 						const FVector P = At + Nose * D;
 						const double Z = GroundZ(P);
-						bRunway = Z > -1e8 && FMath::Abs(Z - Z0) < 300.0 && (FMath::Fmod(D, 3000.0) != 0.0 || Trucks->ClearFor(TEXT("colossus"), P, Face));
+						bRunway = Z > -1e8 && FMath::Abs(Z - Z0) < 300.0 && SoftAt(P) <= MostSoft && (FMath::Fmod(D, 3000.0) != 0.0 || Trucks->ClearFor(TEXT("colossus"), P, Face));
 					}
 					if (!bRunway) continue;
 					Home = FVector(At.X, At.Y, GroundZ(At));
@@ -274,7 +279,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 				}
 				if (bHome) break;
 			}
-			if (bHome) { UE_LOG(LogDeadIron, Display, TEXT("chaos test: level ground at %s"), *Home.ToString()); }
+			if (bHome) { UE_LOG(LogDeadIron, Display, TEXT("chaos test: level ground at %s, softness %.2f"), *Home.ToString(), SoftAt(Home)); }
 			if (!bHome)
 			{
 				Home = From + Fwd * 2500.f;

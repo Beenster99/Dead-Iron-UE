@@ -39,7 +39,7 @@ public:
 	static constexpr double HalfM = 12.0;   // half its side, m
 	static constexpr double CellM = 0.25;   // its grid, m
 	static constexpr double ShiftM = 5.0;   // she moved this far from its middle: made again round her
-	static constexpr double EveryS = 0.2;   // made again this often while she moves or her wheels spin (the map changes under her)
+	static constexpr double EveryS = 0.2;   // at most this often, when the dig map under it has changed
 
 private:
 	UPROPERTY(VisibleAnywhere)
@@ -48,6 +48,7 @@ private:
 	bool Build(bool bFirst);
 	FVector2D Centre = FVector2D::ZeroVector;   // cm
 	double SinceBuilt = 1e9;
+	uint64 BuiltRev = 0;   // the dig map's revision when it was last made
 	bool bMade = false;
 	std::atomic<bool> bReady{false};
 	// (Covers, read on the physics thread: the square's corners in cm.)

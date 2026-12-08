@@ -89,6 +89,7 @@ bool ADIDugGround::Build(bool bFirst)
 	MinY.store(Centre.Y - (HalfM - CellM) * 100.0);
 	MaxY.store(Centre.Y + (HalfM - CellM) * 100.0);
 	SinceBuilt = 0;
+	BuiltRev = Map.Revision();
 	bReady.store(true);
 	(void)bFirst;
 	return true;
@@ -106,10 +107,24 @@ void ADIDugGround::Tick(float DeltaSeconds)
 	SinceBuilt += DeltaSeconds;
 	const FVector At = T->GetActorLocation();
 	const bool bShift = !bReady.load() || FVector2D::Distance(FVector2D(At.X, At.Y), Centre) > ShiftM * 100.0;
-	// (While she moves or spins her wheels the ground under her is being dug.)
-	bool bWorking = FMath::Abs(T->GetVelocity().Size()) > 20.0;
-	TArray<FDIDrawnWheel> Wheels;
-	T->DrawnWheels(Wheels);
-	for (const FDIDrawnWheel& W : Wheels) bWorking = bWorking || FMath::Abs(W.Slip) > 0.3f;
-	if (bShift || (bWorking && SinceBuilt >= EveryS)) Build(false);
+	// Made again when the dig map under the patch has changed since (FDigMap::Revision, ForEachChangedTile:
+	// her own wheels digging, a shovel, another truck's ruts), at most every EveryS; whole after a wipe.
+	bool bDug = false;
+	if (!bShift && SinceBuilt >= EveryS)
+		if (UGroundMemorySubsystem* Mem = UGroundMemorySubsystem::Get(this))
+		{
+			const DeadIronSim::FDigMap& Map = Mem->Map();
+			if (Map.Revision() != BuiltRev)
+			{
+				if (Map.WipeRevision() > BuiltRev) bDug = true;
+				else
+				{
+					const double X0 = Centre.X / 100.0 - HalfM, X1 = Centre.X / 100.0 + HalfM;
+					const double Z0 = Centre.Y / 100.0 - HalfM, Z1 = Centre.Y / 100.0 + HalfM;
+					Map.ForEachChangedTile(BuiltRev, [&](int, int, double A0, double B0, double A1, double B1) { bDug = bDug || (A1 >= X0 && A0 <= X1 && B1 >= Z0 && B0 <= Z1); });
+				}
+				if (!bDug) BuiltRev = Map.Revision();   // (changes elsewhere only)
+			}
+		}
+	if (bShift || bDug) Build(false);
 }
