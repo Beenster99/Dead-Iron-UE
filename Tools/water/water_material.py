@@ -21,9 +21,9 @@ import unreal
 DEFAULT_RIPPLES = "/Engine/EngineResources/Black"
 
 # A rain ring field: p in metres (world x y), t seconds, rain 0..1, flow m/s. Returns the slope (dh/dx, dh/dy).
-# Real rain on still water: each drop makes a ring 2 to 3 crests deep that runs out at ~10 cm/s to about 10 cm
+# Real rain on still water: each drop makes a ring 2 to 3 crests deep that runs out at ~12 cm/s to about 13 cm
 # and is gone in about a second, a few hundred drops a square metre a minute in heavy rain. Three layers
-# of 30 cm cells, each cell one drop now and then (its ring kept inside its own cell, so no ring is cut off
+# of 40 cm cells, each cell one drop now and then (its ring kept inside its own cell, so no ring is cut off
 # square at a cell edge) (more cells live the harder it rains), so the rings
 # overlap as real ones do; strong enough to read through a burn's chop (the old ring, 0.08 high and a
 # single 1.2 cm crest, was lost in it: build 30).
@@ -35,7 +35,7 @@ if (rrain >= 0.01)
 {
     [unroll] for (int L = 0; L < 3; ++L)
     {
-        float2 q = (rp - rflow * rt) / 0.30 + float2(L * 0.37, L * 0.61);
+        float2 q = (rp - rflow * rt) / 0.40 + float2(L * 0.37, L * 0.61);
         float2 ci = floor(q);
         float h1 = frac(sin(dot(ci + L * 17.0, float2(127.1, 311.7))) * 43758.5453);
         float h2 = frac(sin(dot(ci + L * 17.0, float2(269.5, 183.3))) * 43758.5453);
@@ -45,10 +45,10 @@ if (rrain >= 0.01)
         // Which cells drop this time round: more of them the harder it rains.
         float live = step(h1, 0.15 + 0.85 * rrain) * step(frac(floor(rt / life + h2) * 0.618 + h3), 0.25 + 0.75 * rrain);
         float2 c = ci + 0.4 + 0.2 * float2(h1, h3);
-        float2 d = (q - c) * 0.30;          // m from the drop
+        float2 d = (q - c) * 0.40;          // m from the drop
         float r = length(d);
-        float front = age * 0.10;           // the leading crest, m (it and the crest ahead stay inside the 12 cm the cell leaves)
-        float x = (front - r) / 0.012;      // crests behind the front, 1.2 cm apart
+        float front = age * 0.13;           // the leading crest, m (it and the crest ahead stay inside the 16 cm the cell leaves)
+        float x = (front - r) / 0.022;      // crests behind the front, 2.2 cm apart (wide enough to hold a pixel at 20 m)
         float env = exp(-max(x, 0.0) * 0.45) * step(0.0, x + 1.5) * (1.0 - age) * (1.0 - age);
         float wave = sin(x * 3.14159) * env;
         rg += live * wave * 0.45 * d / max(r, 1e-3);
@@ -65,7 +65,7 @@ float foam = 0;
 float2 T_flow = float2(1.0, 0.0);
 float spd_flow = 0.0;
 // The rings fade only far off (each ring is a few centimetres: past ~40 m they are below a pixel).
-float fineRain = 1.0 - saturate((Dist - 2500.0) / 2000.0);
+float fineRain = 1.0 - saturate((Dist - 3000.0) / 3000.0);
 // Far off the small waves blur together: their slopes fade and the water turns to a smooth sheen
 // (no shimmer, and no tile to be seen repeating across a loch).
 float nearK = 1.0 - 0.65 * saturate((Dist - 1500.0) / 9000.0);
@@ -87,6 +87,8 @@ if (Burn > 0.5)
     // what build 20 had: its slopes bent the bed's picture past seeing and scattered the sky's
     // reflection over it, so from above the stones were lost, water:clear r 0.21.)
     float chop = (0.12 + 0.5 * saturate(spd / 1.2)) * (0.7 + 0.3 * Wind);
+    // Rain beats the small waves down on slow water, so its rings read (fast riffles keep their chop).
+    chop *= 1.0 - 0.45 * Rain * saturate(1.0 - spd / 0.8);
     float2 g = 0;
     float fm = 0;
     // Down the burn at its own current: two phases, each running 5 s then fading as the other comes in,

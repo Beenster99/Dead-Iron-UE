@@ -178,10 +178,10 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
   churn it (build 8 foamed half the burn: from 0.45 m/s and the whole flood); the lit surface is only
   ever the foam, creamy over peat, whiter at sea (blending the water's brown into thin foam drew orange
   flakes in build 8);
-- rain rings (`MPC_Weather` Rain) everywhere on the water: three layers of 30 cm cells, each drop a ring of
-  two or three crests 1.2 cm apart running out to about 10 cm in a second, more drops the harder it rains,
+- rain rings (`MPC_Weather` Rain) everywhere on the water: three layers of 40 cm cells, each drop a ring of
+  two or three crests 2.2 cm apart running out to about 13 cm in a second, to 60 m off; slow water calms in rain so they read, more drops the harder it rains,
   drifting down a burn with its current, slope up to 0.45 so they read through a burn's chop (build 30: the
-  old single 1.2 cm crest at 0.08 was lost in it, so only the ruts' puddles showed rings). The block is
+  old single 1.2 cm crest at 0.08, gone past 30 m, was lost in it, so only the ruts' puddles showed rings). The block is
   `RAIN_RINGS` in water_material.py, also built as `MF_DIRainRings` (inputs P m, Time, Rain, Flow m/s;
   output the slope) for the Water plugin's materials;
 - the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
