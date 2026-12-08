@@ -367,6 +367,22 @@ void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	const bool bWant = bLaid && IsVisible() && !(Owner && Owner->IsHidden());
 	if (bWant != bShown) Show(bWant);
 	if (!bShown || Beads.Num() < 2) return;
+	// An end that has jumped (its machine carried or put somewhere in one go, a torch snapped from its cart to a
+	// hand) further in a frame than a hand moves one: the whole rope laid out again from where its ends are now.
+	// Dragged there as a kinematic target, the end bead flew metres in one step and tore the chain behind it
+	// apart (PR 555's weld test: the welder's mains lead and torch lead, "beads flew apart", when the test carries
+	// the cart to the truck).
+	{
+		const DeadIronPhysics::Rope* R = DIPhysics::Rope(RopeKind);
+		const double JumpCm = FMath::Max(50.0, R ? 2.0 * R->BeadCm : 50.0);
+		bool bJumped = false;
+		for (int32 e = 0; e < 2 && !bJumped; e++)
+		{
+			const USphereComponent* B = e == 0 ? Beads[0].Get() : Beads.Last().Get();
+			bJumped = !Ends[e].bFree && B && FVector::DistSquared(B->GetComponentLocation(), Ends[e].Where()) > FMath::Square(JumpCm);
+		}
+		if (bJumped) LayStraight();
+	}
 	// The fastened ends on to where they are fastened now (a kinematic target: Chaos moves them there over the
 	// next step with a velocity, and the beads behind are drawn after them).
 	for (int32 e = 0; e < 2; e++)
@@ -374,10 +390,7 @@ void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		if (Ends[e].bFree) continue;
 		USphereComponent* B = e == 0 ? Beads[0].Get() : Beads.Last().Get();
 		if (!B) continue;
-		const FVector To = Ends[e].Where();
-		// (Further than a few metres in a frame is a jump, not a move: taken there, not dragged.)
-		const bool bJump = FVector::DistSquared(B->GetComponentLocation(), To) > FMath::Square(400.0);
-		B->SetWorldLocation(To, false, nullptr, bJump ? ETeleportType::TeleportPhysics : ETeleportType::None);
+		B->SetWorldLocation(Ends[e].Where(), false, nullptr, ETeleportType::None);
 	}
 	// Drawn again only while it moves: a lead lying still on the floor (its beads asleep, its ends where they
 	// were) costs nothing a frame.

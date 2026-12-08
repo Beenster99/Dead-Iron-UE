@@ -172,6 +172,9 @@ def lead_master():
     rough = T.expr(m, unreal.MaterialExpressionConstant, -500, 0, r=0.62)
     mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # (The leads are Chaos ropes drawn as spline meshes, Physics/DIRope: without this usage the engine's default
+    # material is drawn instead.)
+    m.set_editor_property("used_with_spline_meshes", True)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     return m

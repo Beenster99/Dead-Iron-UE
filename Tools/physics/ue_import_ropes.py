@@ -46,6 +46,29 @@ def lods(mesh):
     return sme.set_lods(mesh, opts)
 
 
+LEAD_LOOK = "/Game/Lights/M_DILead"   # (made by Tools/lights/ue_import_lights.py)
+
+
+def spline_usage(path):
+    """The material at path (or an instance's parent material) usable on spline meshes, saved; False if missing."""
+    asset = path.split(".")[0]
+    if not eal.does_asset_exist(asset):
+        unreal.log_error("[DeadIron] ropes FAILED: %s isn't there (its builder hasn't run)" % asset)
+        return False
+    m = unreal.load_asset(asset)
+    while isinstance(m, unreal.MaterialInstance):
+        m = m.get_editor_property("parent")
+    if not isinstance(m, unreal.Material):
+        unreal.log_error("[DeadIron] ropes FAILED: %s has no material under it" % asset)
+        return False
+    if not m.get_editor_property("used_with_spline_meshes"):
+        m.set_editor_property("used_with_spline_meshes", True)
+        unreal.MaterialEditingLibrary.recompile_material(m)
+        eal.save_loaded_asset(m)
+        log("%s: now usable on spline meshes" % m.get_path_name())
+    return True
+
+
 def main():
     if sme is None:
         # (-run=pythonscript, the commandlet, has no editor subsystems.)
@@ -53,6 +76,13 @@ def main():
         return 1
     ropes = json.load(open(os.path.join(DATA, "ropes.json"), encoding="utf-8"))["ropes"]
     names = sorted({r["model"] for r in ropes.values()})
+    # A rope's pieces are spline meshes: a material without that usage is drawn as the engine's default (the
+    # mains leads came out pale grey on screen, "M_DILead missing usage flag SplineMeshes"). Every rope's
+    # material, and M_DILead the machines lay over their mains leads, gets it.
+    looks = sorted({r["material"] for r in ropes.values() if r.get("material")} | {LEAD_LOOK})
+    for path in looks:
+        if not spline_usage(path):
+            return 1
     done = []
     for name in names:
         src = os.path.join(DATA, "Models", name + ".glb")
@@ -60,6 +90,12 @@ def main():
             unreal.log_error("[DeadIron] ropes FAILED: %s missing (run Tools/physics/make_rope_models.py)" % src)
             return 1
         mesh = T.import_mesh(src, DEST, name)
+        # (Its slot on its rope's own material: the glb's, imported into the folder deleted below, would be a
+        # missing package every time the game loads the mesh.)
+        own = next((r["material"] for r in ropes.values() if r["model"] == name and r.get("material")), None)
+        if own and eal.does_asset_exist(own.split(".")[0]):
+            for i in range(len(mesh.get_editor_property("static_materials"))):
+                mesh.set_material(i, unreal.load_asset(own))
         T.no_nanite(mesh)
         sme.remove_collisions(mesh)
         bs = mesh.get_editor_property("body_setup")
