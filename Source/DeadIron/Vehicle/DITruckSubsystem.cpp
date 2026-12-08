@@ -334,7 +334,7 @@ void FDITruckStepTick::ExecuteTick(float DeltaTime, ELevelTick TickType, ENamedT
 	if (Owner && TickType != LEVELTICK_ViewportsOnly && TickType != LEVELTICK_TimeOnly) Owner->Frame(DeltaTime);
 }
 
-void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, bool bChaos)
+void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, bool bChaos, int32 GroupIndex)
 {
 	// The water (the estate's burns, lochs and sea, floods in; null on dry levels): Water/DIWaterSubsystem.
 	const DeadIronSim::IWater* Water = UDIWaterSubsystem::WaterOf(this);
@@ -354,12 +354,14 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		std::vector<DeadIronSim::Obstacle> Others;
 	};
 	TArray<FStepper, TInlineAllocator<2>> St;
-	for (ADITruck* T : Group)
+	for (int32 InGroup = 0; InGroup < Group.Num(); InGroup++)
 	{
+		ADITruck* T = Group[InGroup];
 		if (!IsValid(T) || !T->SimState() || !T->Sim()) continue;
 		FStepper& F = St.AddDefaulted_GetRef();
 		F.T = T;
-		F.M = MemberTrucks.IndexOfByKey(T);
+		// (Her place in Members: from the group's own list on the physics thread, MemberTrucks on the game thread's.)
+		F.M = bChaos && StepMembers.IsValidIndex(GroupIndex) && StepMembers[GroupIndex].IsValidIndex(InGroup) ? StepMembers[GroupIndex][InGroup] : MemberTrucks.IndexOfByKey(T);
 		F.S = T->SimState();
 		if (bChaos)
 		{
@@ -370,7 +372,13 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 			DeadIronSim::TruckState& S = *F.S;
 			const bool bMoved = Sy.bSet && ((S.Pos - Sy.Pos).Length() > 1e-9 || (S.Vel - Sy.Vel).Length() > 1e-9 || (S.AngVel - Sy.AngVel).Length() > 1e-9 ||
 											std::fabs(S.Rot.x - Sy.Rot.x) + std::fabs(S.Rot.y - Sy.Rot.y) + std::fabs(S.Rot.z - Sy.Rot.z) + std::fabs(S.Rot.w - Sy.Rot.w) > 1e-9);
-			if (bMoved) F.Body.Write(S.Pos, S.Rot, S.Vel, S.AngVel);
+			if (bMoved)
+			{
+				F.Body.Write(S.Pos, S.Rot, S.Vel, S.AngVel);
+				F.Body.Wake();
+				T->bResting = false;
+				T->StillSubsteps = 0;
+			}
 			else F.Body.Read(S.Pos, S.Rot, S.Vel, S.AngVel);
 		}
 		else
@@ -404,19 +412,35 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		}
 		FDITruckWheelProbe Probe;
 		Probe.World = GetWorld();
-		Probe.Ignore.Add(F.T);
+		if (StepIgnores.IsValidIndex(GroupIndex)) Probe.Ignore = StepIgnores[GroupIndex];
+		Probe.Ignore.AddUnique(F.T);
 		for (const FStepper& O : St) Probe.Ignore.AddUnique(O.T);
-		for (ADITruck* O : Trucks)
+		// Resting (Docs/TruckPhysics.md): a truck alone, parked and still for RestAfter substeps is held
+		// asleep: Chaos leaves her out of its collision work, her wheels read their last findings, and her
+		// sim steps on (engine, fluids, cooling) with her forces kept off her body. Anything that moves her
+		// (her controls, a pull, a teleport, Chaos waking her at a touch) wakes her.
+		const bool bParked = St.Num() == 1 && (F.M < 0 || !Members[size_t(F.M)].Spec) && S.Pulls.empty() &&
+			S.Throttle < 0.01 && S.HandThrottle < 0.01 && !S.Starter && !S.Engine.Cranking && S.CtisLever == 0 &&
+			(S.Handbrake || S.Brake > 0.3 || (!S.Engine.Running && S.Gear != 0));
+		const bool bStill = S.Vel.Length() < 0.03 && S.AngVel.Length() < 0.03;
+		ADITruck& Tk = *F.T;
+		if (!bParked || (Tk.bResting && !F.Body.IsSleeping()) || (!Tk.bResting && !bStill))
 		{
-			if (!IsValid(O) || O == F.T) continue;
-			bool bApart = false;
-			for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(F.T, O);
-			if (bApart) Probe.Ignore.AddUnique(O);
+			if (Tk.bResting) F.Body.Wake();
+			Tk.bResting = false;
+			Tk.StillSubsteps = 0;
 		}
+		else if (!Tk.bResting && ++Tk.StillSubsteps >= RestAfter)
+		{
+			Tk.bResting = true;
+			F.Body.Sleep();
+		}
+		Probe.Cache = &Tk.WheelHits;
+		Probe.bFromCache = Tk.bResting;
 		DeadIronSim::ExternalBody Ext;
 		Ext.Probe = &Probe;
 		F.T->Sim()->Step(S, Dt, GroundAround(S.Pos.y), Dig, nullptr, F.Boards, F.Winch, Water, &Ext);
-		F.Body.AddForceTorque(Ext.Force, Ext.Torque);
+		if (!Tk.bResting) F.Body.AddForceTorque(Ext.Force, Ext.Torque);
 		F.T->LastForce = Ext.Force;
 		F.T->LastTorque = Ext.Torque;
 		ADITruck::FPhysSync& Sy = F.T->PhysSync;
@@ -479,31 +503,42 @@ void UDITruckSubsystem::PhysicsSubstep(double Dt)
 		// A guest's view of each truck is a Chaos body too, corrected toward the host's by Unreal's physics
 		// replication (predictive interpolation); between corrections it is driven by the host's last
 		// forces from her snapshot, so a moving truck does not sag or slow between them.
-		for (ADITruck* T : Trucks)
+		FScopeLock Lock(&GuestBodiesLock);
+		for (const TWeakObjectPtr<ADITruck>& Wt : GuestBodies)
 		{
-			if (!IsValid(T) || !T->UsesPhysicsBody()) continue;
+			ADITruck* T = Wt.Get();
+			if (!T || !T->UsesPhysicsBody()) continue;
 			const DITruckPhysics::FBodyAccess B = DITruckPhysics::BodyOf(T);
 			if (B.Valid() && B.IsDynamic()) B.AddForceTorque(T->LastForce, T->LastTorque);
 		}
 		return;
 	}
 	if (W->IsPaused()) return;
-	for (const TArray<ADITruck*, TInlineAllocator<2>>& Group : StepGroups)
+	for (int32 g = 0; g < StepGroups.Num(); g++)
 	{
+		const TArray<ADITruck*, TInlineAllocator<2>>& Group = StepGroups[g];
 		bool bChaos = !Group.IsEmpty();
 		for (ADITruck* T : Group)
 		{
 			const DITruckPhysics::FBodyAccess B = DITruckPhysics::BodyOf(IsValid(T) ? T : nullptr);
 			bChaos = bChaos && IsValid(T) && T->UsesPhysicsBody() && B.Valid() && B.IsDynamic();
 		}
-		if (bChaos) StepGroup(Group, Dt, true);
+		if (bChaos) StepGroup(Group, Dt, true, g);
 	}
 }
 
 void UDITruckSubsystem::Frame(float DeltaTime)
 {
 	UWorld* W = GetWorld();
-	if (!W || W->GetNetMode() == NM_Client || W->IsPaused()) return;
+	if (W && W->GetNetMode() == NM_Client)
+	{
+		FScopeLock Lock(&GuestBodiesLock);
+		GuestBodies.Reset();
+		for (ADITruck* T : Trucks)
+			if (IsValid(T)) GuestBodies.Add(T);
+		return;
+	}
+	if (!W || W->IsPaused()) return;
 	const double Dt = 1.0 / TickRate();
 	const int32 N = Clock.Advance(double(DeltaTime), Dt, MostTicksAFrame);
 	for (int32 i = 0; i < N; i++) StepAll();
@@ -531,10 +566,28 @@ void UDITruckSubsystem::StepAll()
 	// small step, the coupling's force worked out for both from where both are before either moves
 	// (HitchStepOrder). Kept for the physics substeps (PhysicsSubstep), which step the Chaos bodies.
 	StepGroups.Reset();
+	StepIgnores.Reset();
+	StepMembers.Reset();
 	for (const std::vector<size_t>& G : DeadIronSim::HitchStepOrder(Members))
 	{
 		TArray<ADITruck*, TInlineAllocator<2>>& Group = StepGroups.AddDefaulted_GetRef();
-		for (size_t i : G) Group.Add(MemberTrucks[int32(i)]);
+		TArray<int32, TInlineAllocator<2>>& Ms = StepMembers.AddDefaulted_GetRef();
+		for (size_t i : G)
+		{
+			Group.Add(MemberTrucks[int32(i)]);
+			Ms.Add(int32(i));
+		}
+		TArray<const AActor*, TInlineAllocator<4>>& Ig = StepIgnores.AddDefaulted_GetRef();
+		for (ADITruck* T : Group) Ig.AddUnique(T);
+		if (!AfterSources.IsEmpty())
+			for (ADITruck* T : Group)
+				for (ADITruck* O : Trucks)
+				{
+					if (!IsValid(O) || O == T) continue;
+					bool bApart = false;
+					for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(T, O);
+					if (bApart) Ig.AddUnique(O);
+				}
 	}
 	KeepApart();
 	// Those with no Chaos body (no model built yet, or held still by a test) are stepped here, as Dead Iron

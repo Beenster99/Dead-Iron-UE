@@ -29,6 +29,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Misc/Optional.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
 #include "Sim/Smooth/Smooth.h"
@@ -466,6 +467,10 @@ public:
 		bool bSet = false;
 	};
 	FPhysSync PhysSync;
+	// (Physics thread: parked and still for RestAfter substeps, held asleep: UDITruckSubsystem::StepGroup.)
+	int32 StillSubsteps = 0;
+	bool bResting = false;
+	TArray<TOptional<DeadIronSim::WheelHit>> WheelHits;
 	DeadIronSim::V3 LastForce, LastTorque;
 	// The parts welded into her body (each its own collision: Tools/ue_build_workshop.py part_collision).
 	const TArray<TObjectPtr<UStaticMeshComponent>>& BodyParts() const { return Welded; }

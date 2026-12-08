@@ -19,6 +19,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/EngineTypes.h"
+#include "Misc/Optional.h"
 #include "Sim/Vehicle/Truck.h"
 
 class ADITruck;
@@ -49,6 +50,10 @@ struct FBodyAccess
 	// Puts her where the state says (a teleport from the game: righting, a deck, a test).
 	void Write(const DeadIronSim::V3& Pos, const DeadIronSim::Quat& Rot, const DeadIronSim::V3& Vel, const DeadIronSim::V3& AngVel) const;
 	void AddForceTorque(const DeadIronSim::V3& Force, const DeadIronSim::V3& Torque) const;
+	// (Parked and still: held asleep, out of Chaos's collision work, until something wakes her.)
+	bool IsSleeping() const;
+	void Sleep() const;
+	void Wake() const;
 };
 FBodyAccess BodyOf(const ADITruck* Truck);
 } // namespace DITruckPhysics
@@ -61,6 +66,9 @@ class FDITruckWheelProbe : public DeadIronSim::IWheelProbe
 public:
 	TWeakObjectPtr<UWorld> World;
 	TArray<const AActor*, TInlineAllocator<4>> Ignore;
+	// (Resting: each wheel's last finding again, no sweep: Docs/TruckPhysics.md "Resting".)
+	TArray<TOptional<DeadIronSim::WheelHit>>* Cache = nullptr;
+	bool bFromCache = false;
 	virtual bool Probe(int Wheel, const DeadIronSim::V3& From, const DeadIronSim::V3& Dir, double MaxLen, double Radius, double Width, DeadIronSim::WheelHit& Out) const override;
 };
 

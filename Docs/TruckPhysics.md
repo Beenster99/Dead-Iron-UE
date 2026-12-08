@@ -63,6 +63,19 @@ inside the substeps. They must only read what was made ready on the game thread:
 `IDITruckPulls::PrepareStep`, called once a tick on the game thread before the step (8 Dec: Haul's
 `AddPulls` walking a truck's components tripped "Container has changed during ranged-for iteration").
 
+## Resting
+
+A truck alone (no trailer, no pulls), parked (no throttle or starter, handbrake or brake on, or engine off
+in gear) and still for 120 substeps (half a second) is held asleep: Chaos leaves her out of its collision
+work, her wheel casts are not swept again (each wheel reads its last finding), and her sim still steps
+(engine, fluids, cooling) with her forces kept off her body. Her controls, a pull, a teleport, or Chaos
+waking her at a touch wake her at once. (8 Dec, build 30: nine parked trucks' 26-hull bodies against the
+ground every 1/240 s held the game thread at 22 ms on load.)
+
+The physics thread never reads the game thread's truck lists: each tick's groups, their wheel casts' trucks
+to look through, and their hitch members are copied with StepGroups on the game thread; a guest's bodies are
+copied each frame under a lock.
+
 ## Co-op
 
 Every machine's truck body is a Chaos body. The host simulates; guests simulate too and are pulled to

@@ -118,6 +118,24 @@ void FBodyAccess::AddForceTorque(const V3& Force, const V3& Torque) const
 	H->AddTorque(AxialToUnreal(Torque) * 10000.0, false);
 }
 
+bool FBodyAccess::IsSleeping() const
+{
+	const Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	return H && H->ObjectState() == Chaos::EObjectStateType::Sleeping;
+}
+
+void FBodyAccess::Sleep() const
+{
+	Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (H && H->ObjectState() == Chaos::EObjectStateType::Dynamic) H->SetObjectState(Chaos::EObjectStateType::Sleeping);
+}
+
+void FBodyAccess::Wake() const
+{
+	Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (H && H->ObjectState() == Chaos::EObjectStateType::Sleeping) H->SetObjectState(Chaos::EObjectStateType::Dynamic);
+}
+
 FBodyAccess BodyOf(const ADITruck* Truck)
 {
 	FBodyAccess A;
@@ -151,7 +169,18 @@ void UnregisterCallback(UWorld* World, FDITruckSimCallback* Callback)
 
 bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double MaxLen, double Radius, double Width, DeadIronSim::WheelHit& Out) const
 {
-	(void)Wheel, (void)Width;
+	(void)Width;
+	if (bFromCache && Cache)
+	{
+		if (!Cache->IsValidIndex(Wheel) || !(*Cache)[Wheel].IsSet()) return false;
+		Out = (*Cache)[Wheel].GetValue();
+		return true;
+	}
+	if (Cache)
+	{
+		if (Cache->Num() <= Wheel) Cache->SetNum(Wheel + 1);
+		(*Cache)[Wheel].Reset();
+	}
 	UWorld* W = World.Get();
 	if (!W || MaxLen <= 0) return false;
 	const FVector Start = DITruckFrame::ToUnreal(From);
@@ -174,5 +203,6 @@ bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double 
 	const FVector N = Hit.ImpactNormal;
 	Out.Normal = V3(N.X, N.Z, N.Y);
 	Out.Ground = false;
+	if (Cache) (*Cache)[Wheel] = Out;
 	return true;
 }
