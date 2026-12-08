@@ -164,6 +164,24 @@ void ADIChaosDriveTest::OnParkedGone(AActor* Gone)
 		B ? B->GetPhysicsLinearVelocity().Size() : 0.0, int32(Stage));
 }
 
+void ADIChaosDriveTest::OntoPad(ADITruck* T)
+{
+	// A truck is stood on the estate's ground as she is made (ADITruck::BeginPlay): lifted onto the pad at
+	// the same ride height, through her state (8 Dec: left there, every run was on the field under it).
+	DeadIronSim::TruckState* St = T && Pad.IsValid() ? T->SimState() : nullptr;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!St || !Trucks) return;
+	const DeadIronSim::ITerrain& G = Trucks->GroundAround(St->Pos.y);
+	const double Ride = St->Pos.y - G.Height(St->Pos.x, St->Pos.z);
+	FVector On = DITruckFrame::ToUnreal(St->Pos);
+	On.Z = Home.Z + Ride * 100.0 + 5.0;
+	const FQuat Rot = DITruckFrame::ToUnreal(St->Rot);
+	St->Pos = DITruckFrame::FromUnreal(On);
+	St->Vel = DeadIronSim::V3(0, 0, 0);
+	St->AngVel = DeadIronSim::V3(0, 0, 0);
+	T->SetActorLocationAndRotation(On, Rot, false, nullptr, ETeleportType::ResetPhysics);
+}
+
 bool ADIChaosDriveTest::Flat(const FVector& At, float YawDeg) const
 {
 	// Level open ground: the ground within 14 m along and 5 m across varies under 40 cm.
@@ -303,11 +321,11 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 				Quit();
 				return;
 			}
-			const double Under = GroundZ(Mid - Fwd * (PadLenCm / 2 - 2500.0));
-			UE_LOG(LogDeadIron, Display, TEXT("chaos test: the pad's top found at %.0f under her start (pad %s cm)"), Under, *PadBox.GetSize().ToString());
 			Home = FVector(Mid.X, Mid.Y, PadZ) - Fwd * (PadLenCm / 2 - 2500.0);
 			HomeYaw = float(Fwd.Rotation().Yaw + 90.0);   // (her nose, her -Y, down the pad)
 			bHome = true;
+			const double Under = GroundZ(FVector(Home.X, Home.Y, PadZ + 1000.0));
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: the pad's top found at %.0f under her start (pad %s cm)"), Under, *PadBox.GetSize().ToString());
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: test pad laid at %s, %.0f m up over the highest ground under it; she starts at %s"), *Slab->GetActorLocation().ToString(), (PadZ - Top) / 100.0, *Home.ToString());
 		}
 		bShot = false;
@@ -318,6 +336,9 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			Go(EStage::Next);
 			return;
 		}
+		// Onto the pad: she is stood on the estate's ground as she is made (ADITruck::BeginPlay), so lifted by
+		// the pad's height over it, at the same ride height (8 Dec: left there, every run was on the field).
+		OntoPad(Truck.Get());
 		if (PC) PC->SetViewTargetWithBlend(Truck.Get());   // (her own chase camera, for the screenshots)
 		Go(EStage::Rest);
 		return;
@@ -529,6 +550,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 				Parked = Trucks->Spawn(TEXT("ranger"), ParkedAt + FVector(0, 0, 60.f), float(Nose.Rotation().Yaw + 180.0));
 				// (8 Dec: the parked Ranger went within 3 s, with no line saying why.)
 				if (Parked.IsValid()) Parked->OnDestroyed.AddDynamic(this, &ADIChaosDriveTest::OnParkedGone);
+				if (Parked.IsValid()) OntoPad(Parked.Get());
 				UE_LOG(LogDeadIron, Display, TEXT("chaos test: a Ranger parked at %s (ground %.0f): %s"), *ParkedAt.ToString(), GroundZ(ParkedAt), Parked.IsValid() ? *Parked->GetName() : TEXT("NOT SPAWNED"));
 			}
 			if (!Parked.IsValid())

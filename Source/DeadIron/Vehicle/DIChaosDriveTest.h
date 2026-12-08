@@ -74,7 +74,8 @@ private:
 	void NextKind();
 	void Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter = false);
 	bool Watch();   // false: she fell through or flew apart (failed and moved on)
-	void PutHer(const FVector& At, const FQuat& Rot);   // through her state, as righting does
+	void PutHer(const FVector& At, const FQuat& Rot);
+	void OntoPad(ADITruck* T);   // a truck just made (stood on the estate's ground) lifted onto the pad   // through her state, as righting does
 	bool Flat(const FVector& At, float YawDeg) const;   // level open ground for her there
 	double Pitch() const;
 	double Roll() const;
