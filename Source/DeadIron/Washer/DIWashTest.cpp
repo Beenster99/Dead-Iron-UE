@@ -631,19 +631,25 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	case 9:   // the jet on her again: clean already
 	{
 		if (StepAge < 2.0) return;
-		// (Aimed at her middle, not her very end, which the aim can miss: then the washer reads no truck, 0%.)
-		double Z0 = 0, Z1 = 0, HalfX = 1;
-		UDIWashSubsystem::Extent(Truck.Get(), Z0, Z1, HalfX);
-		Sweep = 0.5 * FMath::Max(0.5, Z1 - Z0);
-		SweepStep(0.2f);
+		// (At the spot the aim step found meets her, from a metre out: the sweep's last place can be off her end,
+		// and then the washer reads no truck, 0%.)
+		if (StepAge < 2.1)
+		{
+			const FVector Out = AimN.GetSafeNormal2D();
+			StandPlayer(AimAt + Out * 100.0, float((-Out).Rotation().Yaw));
+		}
+		LookAt(AimAt);
 		H->ServerSpray(0.2f);
 		if (W->CleanPct() < 100 && StepAge < 5.0) return;
 		if (W->CleanPct() < 100)
 		{
 			const FDIWasherHit A = W->AimHit();
-			return Fail(TEXT("again"), FString::Printf(TEXT("washed clean, she reads %d%% (the aim meets %s, spraying %d, washing %s)"), W->CleanPct(),
+			ADICharacter* Pl = Player();
+			const FVector Eye = Pl ? Pl->GetPawnViewLocation() : FVector::ZeroVector;
+			const FVector Look = Pl && Pl->GetController() ? Pl->GetController()->GetControlRotation().Vector() : FVector::ForwardVector;
+			return Fail(TEXT("again"), FString::Printf(TEXT("washed clean, she reads %d%% (the aim meets %s, spraying %d, washing %s; eye %.0f m from her, side %d; %s)"), W->CleanPct(),
 				A.Truck.IsValid() ? *A.Truck->GetName() : !A.bHit ? TEXT("nothing") : A.Other.IsValid() ? *A.Other->GetName() : TEXT("something"), W->IsSpraying() ? 1 : 0,
-				W->Washing() ? *W->Washing()->GetName() : TEXT("none")));
+				W->Washing() ? *W->Washing()->GetName() : TEXT("none"), FVector::Dist(Eye, Truck->GetActorLocation()) / 100.0, Side, *MissWhy(W, Eye, Look)));
 		}
 		Pass(TEXT("again (she's clean already)"));
 		Next();
