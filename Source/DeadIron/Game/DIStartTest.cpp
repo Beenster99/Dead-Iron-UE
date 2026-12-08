@@ -395,8 +395,8 @@ void ADIStartTest::Tick(float DeltaSeconds)
 				for (const TCHAR* E : {TEXT("front"), TEXT("back")})
 					for (int32 i = 0; !bFound && i < TD->JackPlaceCount(); i++)
 					{
-						FVector P, A;
-						if (TD->JackPlaceName(i) == FString::Printf(TEXT("her %s axle's %s end"), E, S) && TD->JackPlaceAt(i, P, A) && FloorUnder(P))
+						FVector JP, A;
+						if (TD->JackPlaceName(i) == FString::Printf(TEXT("her %s axle's %s end"), E, S) && TD->JackPlaceAt(i, JP, A) && FloorUnder(JP))
 						{
 							Side = S, End = E;
 							bFound = true;
