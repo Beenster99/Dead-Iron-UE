@@ -157,9 +157,11 @@ if (wk >= 0)
         }
         else
         {
-            // (Off the back of the tread, mostly, up to over its top: never all round it.)
+            // (Off the back of the tread, mostly, up to over its top: never all round it. From where the tread
+            // lifts clear of the ground, about 32 degrees past its bottom: let go lower, its kick out from the
+            // tread is into the ground, and half of what it threw struck it within a frame, never seen.)
             float mean = (kind == 2 ? 0.5 : 0.8) * clamp(2.0 / over, 0.6, 1.4);
-            theta = 0.3 - mean * log(max(0.000001, 1.0 - rand(1.0f)));
+            theta = 0.55 - mean * log(max(0.000001, 1.0 - rand(1.0f)));
         }
         theta = min(theta, 2.4);
         float sgn = spin >= 0.0 ? 1.0 : -1.0;
@@ -177,7 +179,7 @@ if (wk >= 0)
         // Leaves just clear of the lugs.
         p = U_Origin + w0.xyz + R * 1.06 + axle * across;
         float u = rand(1.0f);
-        st.z = kind == 0 ? lerp(0.06, 0.11, u) : (kind == 1 ? lerp(0.025, 0.06, u * u) : lerp(0.006, 0.016, u * u));
+        st.z = kind == 0 ? lerp(0.06, 0.11, u) : (kind == 1 ? lerp(0.025, 0.06, u * u) : lerp(0.009, 0.022, u * u));
         st.x = wk;
     }
 }
@@ -617,8 +619,9 @@ if (st.z > 0.0 && dt > 0.0)
     Trace.CreateAsyncRayTraceGpu(true, p, e, U_RayGroup, q, ok);
     if (ok) ray.x = q;
 }
-// Drawn: a clod or glob along its way, drawn out a little by its speed and tumbling; spray a short streak
-// (how far it goes in a 120th of a second, at most six times its width). Gone: nothing, and its life ends.
+// Drawn: a clod or glob along its way, drawn out by its speed and tumbling; spray a streak (how far it goes in
+// a 45th of a second, as the eye smears a fast drop, at most sixteen times its width: at 1-2 cm a round drop
+// is lost a few metres off); the washer's water a short one. Gone: nothing, and its life ends.
 float speed = length(v);
 float3 dn = speed > 10.0 ? v / speed : float3(1.0, 0.0, 0.0);
 float4 qw = dn.x < -0.9999 ? float4(0.0, 0.0, 1.0, 0.0) : normalize(float4(0.0, -dn.z, dn.y, 1.0 + dn.x));
@@ -638,12 +641,13 @@ if (st.z <= 0.0)
 else if (kind >= 2 && kind <= 4)
 {
     Particles.MeshOrientation = qw;
-    Particles.Scale = float3(min(st.z * 6.0, st.z + speed * 0.01 / 120.0), st.z, st.z);
+    Particles.Scale = kind == 2 ? float3(min(st.z * 16.0, st.z + speed * 0.01 / 45.0), st.z, st.z)
+                                : float3(min(st.z * 6.0, st.z + speed * 0.01 / 120.0), st.z, st.z);
 }
 else
 {
     Particles.MeshOrientation = qq;
-    Particles.Scale = float3(st.z * (1.0 + min(0.6, speed * 0.0003)), st.z * 0.9, st.z * 0.85);
+    Particles.Scale = float3(st.z * (1.0 + min(1.0, speed * 0.0005)), st.z * 0.9, st.z * 0.85);
 }
 //== COAT_STAGE
 // One texel of the atlas: her coat there, this frame.
