@@ -14,13 +14,6 @@ jobs:
           cmake --build build/simtest -j 4
       - name: Test
         run: ctest --test-dir build/simtest --output-on-failure
-      - name: Keep the mud's look pictures (SimTest/Mud/mud_look_test.cpp, the visual check)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mud-look
-          path: build/mud_look/*.png
-          if-no-files-found: warn
       - name: Python tools compile
         run: python3 -m compileall -q Tools && python3 -m pip install --quiet numpy
       # (The old export's patch tools, running_gear, ancillaries, plugs, drains, engine_parts, running_parts,

@@ -55,7 +55,9 @@ struct FDigOp
 		Forget = 3, // tile `Key` went back to surveyed ground
 		Level = 4,  // a dozer blade's pass at (Xc, Zc): ruts filled and berms cut to the surveyed ground within `Code` cm
 		Work = 5,   // worked ground: the work cell holding (Xc, Zc) cm is now `Code` (0..255) churned
-		Settle = 6  // worked ground: every work cell settles by `Code` steps (dry weather)
+		Settle = 6, // worked ground: every work cell settles by `Code` steps (dry weather)
+		Plough = 7, // deep mud: a tyre pressed to `Code` steps at (Xc, Zc) cm, its mud pushed aside and ahead; `Key` packs heading, wetness, half width and half length (DigMap.cpp PackPlough)
+		Slump = 8   // deep mud: tile `Key` slumps; `Code` = steepest step kept (low byte, in steps) and passes (high byte)
 	};
 	EKind Kind = EKind::Press;
 	int32_t Xc = 0;
@@ -124,6 +126,50 @@ public:
 
 	// ---- Worked ground (Config().bWork; Docs/Ground.md) -----------------------------------------
 
+	// ---- Deep mud (Config().bDeep; Docs/Ground.md "Deep mud") ---------------------------------
+
+	/** Whether this map keeps deep mud: ploughed mud kept (berms and a bow wave), slumping, depth to MaxSteps. */
+	bool Deep() const override { return Cfg.bDeep; }
+	/**
+	 * A tyre ploughs the ground at (x, z) down to `Depth` m along heading (Fx, Fz) (unit, ground plane): the
+	 * points under its footprint (`HalfLen` along, `HalfWid` across, m) go down to the depth, and the mud they
+	 * held, less what is pressed firm (most of it on dry ground, little in wet mud: `Wet` 0..1), is pushed up
+	 * either side (berms) and in front (the bow wave), where the next push moves it on. Falls back to Press when
+	 * bDeep is off. Recorded in `Outbox` if anything changed.
+	 */
+	void Plough(double X, double Z, double Depth, double Fx, double Fz, double HalfWid, double HalfLen, double Wet) override;
+	/**
+	 * The host lets mud that wheels have moved slump toward its angle of rest: steep in dry ground (rut walls
+	 * stand), low in wet (berms sag, ruts fill a little). Up to `MaxTiles` unsettled tiles a call, round robin;
+	 * the steepest step is from the ground's softness at each tile's middle. Each tile's slump is an op.
+	 */
+	void Slump(const ITerrain& Ground, int MaxTiles = 8);
+	/** Tiles still settling (host). */
+	int UnsettledCount() const { return static_cast<int>(Unsettled.size()); }
+
+	// ---- What changed, for collision rebuilt from the map (the Unreal physics' dug-ground patches) ----
+
+	/** Counts up at every change of height anywhere in the map. */
+	uint64_t Revision() const { return Rev; }
+	/** The revision of the last wipe, replaced map or forgotten tile: anything built before it must be rebuilt whole. */
+	uint64_t WipeRevision() const { return WipeRev; }
+	/**
+	 * Calls `Fn(TileI, TileJ, X0, Z0, X1, Z1)` (tile index and its square in m) for each tile whose heights
+	 * changed after revision `Since`. No allocation.
+	 */
+	template <typename F>
+	void ForEachChangedTile(uint64_t Since, F&& Fn) const
+	{
+		const double Span = DigTileSide * Cfg.Cell;
+		for (const auto& KV : Tiles)
+		{
+			if (KV.second->Rev <= Since) continue;
+			int Ti = 0, Tj = 0;
+			TileOfKey(KV.first, Ti, Tj);
+			Fn(Ti, Tj, Ti * Span, Tj * Span, (Ti + 1) * Span, (Tj + 1) * Span);
+		}
+	}
+
 	/** How churned the ground at (x, z) is, 0..1, blended between work cells. 0 everywhere while bWork is off. */
 	double Worked(double X, double Z) const override;
 	/** A wheel works the ground at (x, z) by `Amount` (host). Recorded in `Outbox` when its cell's level (0..255) changes. */
@@ -156,11 +202,11 @@ public:
 	/** Every tile's key, in no particular order. */
 	std::vector<int64_t> Keys() const;
 
-	/** A tile's 8192 bytes (4096 depths then 4096 berms), or null if there is none. */
-	const uint8_t* TileData(int64_t Key) const;
+	/** A tile's 8192 steps (4096 depths then 4096 berms), or null if there is none. */
+	const uint16_t* TileData(int64_t Key) const;
 
-	/** Puts a tile in whole (a joining player's copy). Replaces any tile with that key. */
-	void LoadTile(int64_t Key, const uint8_t* Data8192);
+	/** Puts a tile in whole (a joining player's copy): 8192 steps. Replaces any tile with that key. */
+	void LoadTile(int64_t Key, const uint16_t* Data);
 
 	static int64_t KeyOf(int TileI, int TileJ);
 	static void TileOfKey(int64_t Key, int& TileI, int& TileJ);
@@ -181,8 +227,10 @@ public:
 private:
 	struct FTile
 	{
-		std::array<uint8_t, 2 * DigTilePoints> Data{}; // depths, then berms
+		std::array<uint16_t, 2 * DigTilePoints> Data{}; // depths, then berms (steps; at most Config().MaxSteps)
 		uint64_t LastPressed = 0;
+		uint64_t Rev = 0;        // Revision() when its heights last changed
+		bool bUnsettled = false; // deep mud: in `Unsettled`, still to slump
 		// Worked ground: the level every machine shares, and the host's own finer count behind it.
 		std::vector<uint8_t> Work;
 		std::vector<float> WorkHost;
@@ -196,6 +244,13 @@ private:
 	bool ApplyLevel(int32_t Xc, int32_t Zc, int RadiusCm);
 	bool ApplyWork(int32_t Xc, int32_t Zc, int Level);
 	bool ApplySettle(int Steps);
+	bool ApplyPlough(int32_t Xc, int32_t Zc, int Units, int64_t Packed);
+	bool ApplySlump(int64_t Key, int MaxStep, int Passes);
+	/** Adds `Amount` steps of mud at grid point (i, j): fills its hollow first, then heaps it (to MaxSteps). */
+	void AddMud(int I, int J, int Amount);
+	/** Heights changed within `Radius` m of (Xc, Zc) cm: stamps the tiles there with a new revision and, deep, unsettles them. */
+	void Changed(int32_t Xc, int32_t Zc, double Radius);
+	void Unsettle(FTile& T, int64_t Key);
 	void TouchWork(int32_t Xc, int32_t Zc);
 	int WorkLevel(int Wi, int Wj) const;
 	FTile* WorkTile(int Wi, int Wj, int& K, bool bMake);
@@ -208,5 +263,10 @@ private:
 	mutable FTile* LastTile = nullptr;
 	uint64_t Presses = 0;
 	int WorkN = 8;
+	uint64_t Rev = 0;
+	uint64_t WipeRev = 0;
+	// Deep mud: tiles still settling, in the order they were unsettled; the host slumps them round robin from SlumpNext.
+	std::vector<int64_t> Unsettled;
+	size_t SlumpNext = 0;
 };
 } // namespace DeadIronSim

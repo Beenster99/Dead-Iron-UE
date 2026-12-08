@@ -7,14 +7,42 @@
 //      Cx, Cy her x (across) and z (along) as covectors of the part's frame, giving 0..1 across her
 //             coat box: a = dot(C.xyz, P) - C.w (custom primitive data 25-28 and 29-32, UDIMudSubsystem)
 //      Plane  her up and ground line (the wet marks' WetPlane, 10-13): height above it in cm
-//      Tile   her tile of the atlas, 1..16 (33); 0: no coat
+//      Tile   her tile of the atlas, 1..8 (33); 0: no coat; over 16 a wheel (below)
 //      H      her coat box's height (cm, 34)
-// Out: x, y the texel in the atlas (0..1), z 1 where she has a coat, w the face (0..5).
+// Out: x, y the texel in the atlas (0..1), z 1 where she has a coat, w the face (0..5; 6 a wheel).
 // (One-component swizzles only, so the test's shim can run it.)
 //== COAT
 float3 cx = float3(Cx.x, Cx.y, Cx.z);
 float3 cy = float3(Cy.x, Cy.y, Cy.z);
 float3 up = float3(Plane.x, Plane.y, Plane.z);
+// A wheel (Tile 17 + 8 x (its tile - 1) + its slot): its own coat, turning with it, in its truck's wheel tile
+// (her tile + 8), 64 rows a wheel: 0-23 its outer wall out from its hub (its rim's dish, then the wall),
+// 24-39 its tread across (inner shoulder to outer), 40-63 its inner wall out from its hub; round it across
+// the 512 columns. Cx its axle (unit, its part's frame), and its hub along it; Cy a line square to the axle
+// that turns with it (unit), and its radius; H its tread's half width, + if its axle points out of her.
+if (Tile > 16.5)
+{
+	float3 ax = normalize(cx);
+	float3 rf = normalize(cy);
+	float al = dot(ax, P) - Cx.w;
+	float3 rad = P - ax * dot(ax, P);
+	float r = length(rad);
+	float R = max(Cy.w, 1.0);
+	float hw = max(abs(H), 1.0);
+	float o = H >= 0 ? al : -al;
+	float ang = atan2(dot(rad, cross(ax, rf)), dot(rad, rf));
+	float wu = frac(ang / 6.2831853);
+	float s = 0;
+	if (r > R * 0.9 && abs(o) < hw * 0.92) s = 24 + clamp(o / hw * 0.5 + 0.5, 0.02, 0.98) * 16;
+	else if (o >= 0) s = clamp(r / R, 0.02, 0.98) * 24;
+	else s = 40 + clamp(r / R, 0.02, 0.98) * 24;
+	float wt = Tile - 17;
+	float slot = wt - 8 * floor(wt / 8);
+	float tw = floor(wt / 8) + 8;
+	float wrow = floor(tw / 4);
+	float wcol = tw - 4 * wrow;
+	return float4((wcol + wu) / 4, (wrow + (slot * 64 + s) / 512) / 4, 1, 6);
+}
 if (Tile < 0.5 || dot(cx, cx) < 1e-14 || dot(cy, cy) < 1e-14 || dot(up, up) < 0.25) return float4(0, 0, 0, 0);
 float ax = dot(cx, P) - Cx.w;
 float az = dot(cy, P) - Cy.w;

@@ -14,8 +14,11 @@ game doesn't use it (open it in any glTF viewer instead).
 
 Each part lands at /Game/Vehicles/<Kind>/SM_<Kind>_<part> (UE 5.8's Interchange puts it in a
 <Kind>/<file>/StaticMeshes/ folder of its own; import_mesh moves it to that path), with:
-  * Nanite off: a part is a few hundred triangles, a whole truck about 30 thousand, and several have
-    glass, which Nanite can't draw.
+  * Nanite on for every part with no see-through surface (Docs/VehicleRebuild.md "Import and look":
+    the rebuilt trucks are 0.2 to 1 million triangles); parts carrying glass or lens slots stay off
+    Nanite, drawn see-through. The fallback mesh keeps every triangle (100%), because fine paint reads
+    the part's LOD 0 on the CPU in UV 3 (Workshop/DIWorkPaint.cpp ReadMesh). Meshes already imported
+    are switched too, so a plain rerun brings an old project up to date.
   * Its material slots as exported, named by surface tag (paint, paint_frame, paint_engine,
     paint_trim, raw_steel, rubber, glass, ...: Data/Vehicles/index.json 'surfaces'). If the paint
     system's materials exist (/Game/Vehicles/Materials/MI_Vehicle_<tag>), each slot gets its own;
@@ -101,14 +104,42 @@ def import_mesh(src, kind, name):
     return mesh
 
 
-def no_nanite(mesh):
+SEE_THROUGH = {"glass", "lens", "lens_red", "lens_amber"}
+
+
+def see_through(part):
+    """True if any of the part's surfaces is drawn see-through (glass, lamp lenses): those parts stay off Nanite."""
+    surfaces = json.load(open(os.path.join(DATA, "index.json"))).get("surfaces", {})
+    tags = [x["tag"] if isinstance(x, dict) else x for x in part.get("surfaces", [])]
+    finishes = {surfaces.get(t, {}).get("finish", t) for t in tags}
+    return bool(finishes & SEE_THROUGH)
+
+
+def set_nanite(mesh, part):
+    """Nanite on for opaque parts, off for see-through ones; the fallback keeps every triangle. Returns
+    True if the mesh changed (so the caller saves it)."""
+    want = not see_through(part)
     try:
         ns = mesh.get_editor_property("nanite_settings")
-        if ns.get_editor_property("enabled"):
-            ns.set_editor_property("enabled", False)
+        changed = ns.get_editor_property("enabled") != want
+        ns.set_editor_property("enabled", want)
+        if want:
+            try:
+                if abs(ns.get_editor_property("fallback_percent_triangles") - 1.0) > 1e-6:
+                    changed = True
+                ns.set_editor_property("fallback_percent_triangles", 1.0)
+                target = getattr(unreal.NaniteFallbackTarget, "PERCENT_TRIANGLES", None)
+                if target is not None and ns.get_editor_property("fallback_target") != target:
+                    ns.set_editor_property("fallback_target", target)
+                    changed = True
+            except Exception as e:
+                warn("%s: couldn't keep the full fallback mesh (%s); fine paint may read fewer triangles" % (mesh.get_name(), e))
+        if changed:
             sme.set_nanite_settings(mesh, ns, True)
+        return changed
     except Exception as e:
-        warn("%s: couldn't turn Nanite off (%s)" % (mesh.get_name(), e))
+        warn("%s: couldn't set Nanite %s (%s)" % (mesh.get_name(), "on" if want else "off", e))
+        return False
 
 
 def rust_uvs(mesh):
@@ -287,6 +318,8 @@ def import_kind(kind, force):
             if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
                 # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
                 changed = add_sockets(old, part)
+                if set_nanite(old, part):
+                    changed = True
                 if not has_fine_uvs(old):
                     fine_uvs(old)
                     changed = True
@@ -294,7 +327,7 @@ def import_kind(kind, force):
                     eal.save_loaded_asset(old)
                 continue
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
-        no_nanite(mesh)
+        set_nanite(mesh, part)
         rust_uvs(mesh)
         fine_uvs(mesh)
         give_materials(mesh)

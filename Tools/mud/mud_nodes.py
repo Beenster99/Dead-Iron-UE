@@ -56,7 +56,7 @@ def _section(text, name):
 
 
 def atlas():
-    """/Game/Mud/RT_MudCoat, made if it isn't there (2048 square, RGBA8, clamped, cleared to nothing)."""
+    """/Game/Mud/RT_MudCoat, made if it isn't there (2048 square, RGBA8, clamped, cleared to nothing, writable by Niagara)."""
     path = ATLAS_DIR + "/" + ATLAS_NAME
     rt = None
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -74,6 +74,8 @@ def atlas():
     _set(rt, "address_x", unreal.TextureAddress.TA_CLAMP)
     _set(rt, "address_y", unreal.TextureAddress.TA_CLAMP)
     _set(rt, "auto_generate_mips", False)
+    # The Niagara system NS_DIMudFling writes the coats into it (its Render Target 2D data interface): a UAV.
+    _set(rt, "supports_uav", True)
     unreal.EditorAssetLibrary.save_loaded_asset(rt)
     return rt
 

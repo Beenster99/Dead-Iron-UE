@@ -1497,10 +1497,11 @@ def rain_field_material():
                  ["UV", "Col", "WP", "Eye", "Fade", "Look", "Alpha", "Gust"])
     for name, src in (("UV", uv0), ("Col", col), ("WP", wp_pix), ("Eye", eye), ("Fade", fade), ("Look", look), ("Alpha", alpha), ("Gust", gust)):
         g.link(src, op, name)
-    # The drops' colour (grey water, white snow), a touch of their own light so they read in the dark,
-    # lit otherwise by the translucency volume (every light near them, lightning's flash too).
+    # The drops' colour (grey water, white snow), lit by the translucency volume (every light near them,
+    # lightning's flash too). (Until 2026-12 a constant touch of their own light, Glow 0.12, so they read in the
+    # dark: under the lit exposure that glowed at night where nothing lit them. Glow stays, 0, for an instance.)
     tint = vec("Tint", (0.52, 0.56, 0.62))
-    glow = scalar("Glow", 0.12)
+    glow = scalar("Glow", 0.0)
     mel.connect_material_property(tint, "", M.MP_BASE_COLOR)
     em = g.node(unreal.MaterialExpressionMultiply)
     g.link(tint, em, "A")

@@ -50,6 +50,9 @@ private:
 	TArray<FStep> Steps;
 	double Age = 0.0, StepAge = 0.0;
 	bool bDone = false, bFailed = false;
+	double FrameSum = 0.0; // (deep mud views: the frame time while the truck settles in the ruts)
+	int32 FrameN = 0;
+	double BaseMs = 0.0; // (the same with the truck in view before the ruts are ploughed)
 
 	UPROPERTY()
 	TObjectPtr<ACameraActor> Camera;

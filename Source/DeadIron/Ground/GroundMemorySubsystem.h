@@ -76,13 +76,17 @@ public:
 	bool ReceiveDelta(const TArray<uint8>& Bytes);
 
 private:
-	// The game's map keeps worked ground (Docs/Ground.md), on every machine alike.
+	// The game's map keeps worked ground and deep mud (Docs/Ground.md), on every machine alike.
 	static DeadIronSim::FDigConfig GameDigConfig()
 	{
 		DeadIronSim::FDigConfig C;
 		C.bWork = true;
+		C.bDeep = true;
+		C.MaxSteps = 600; // 1.2 m
 		return C;
 	}
+	// Deep mud slumping (host): a few unsettled tiles every SlumpEvery seconds, so a berm sags as you watch.
+	double SlumpClock = 0.0;
 	DeadIronSim::FDigMap DigMap{GameDigConfig()};
 	// Worked ground settling in dry weather (host): steps owed, sent a few at a time.
 	double SettleOwed = 0.0;

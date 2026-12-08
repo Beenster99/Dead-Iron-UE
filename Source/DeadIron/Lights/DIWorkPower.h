@@ -133,6 +133,9 @@ public:
 	bool InShed(const FVector& At) const;
 	// The shed's floor's real height here (cm), traced at its floorAt place (false: no shed, or not found yet).
 	bool ShedFloor(double& Z) const;
+	// The shed's inside, its floor found (false: no shed, or not yet): its frame's origin at the floor, its x axis
+	// (horizontal, unit), its box in that frame (x0, y0, x1, y1 cm) and floor to roof (cm). Shed/ADIShedAir's air.
+	bool ShedSpace(FVector& Origin, FVector& Across, FVector4& Box, double& Height) const;
 	// The wall sockets (every machine): how many, where outlet Outlet of socket S is (the middle of its face,
 	// where a plug's pin face goes) and how a plug in it is turned (its pins into the wall).
 	int32 NumSockets() const;

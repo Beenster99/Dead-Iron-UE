@@ -14,6 +14,11 @@
   "dragSpeed": 0.15,
   "churnSoft": 0.1,
   "churnSink": 0.15,
+  "_deep": "Deep mud (Docs/Ground.md 'Deep mud'; only where the dig map keeps it, as in the game): in bog (softness from deepFrom) a wheel sinks up to deepSink more, no further than deepHub of its radius; bowPlough of the mud heaped in front of it counts as ground to plough.",
+  "deepSink": 0.5,
+  "deepFrom": 0.55,
+  "deepHub": 0.85,
+  "bowPlough": 0.8,
   "turf": {
    "press": 0.012,
    "tear": 0.07,
