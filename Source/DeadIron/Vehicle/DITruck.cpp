@@ -819,8 +819,11 @@ void ADITruck::ShowPart(FName Id, bool bShown)
 	if (UStaticMeshComponent* C = PartMesh(Id))
 	{
 		C->SetVisibility(bShown, true);
-		// (A part of her body taken off: its shape goes with it, and her mass is worked out again.)
-		if (Welded.Contains(C))
+		// (A part of her body taken off: its shape goes with it, and her mass is worked out again. Only when
+		// that changes: shown or hidden every frame (a test holding a part off), her body was rebuilt every
+		// frame, 8 Dec.)
+		const bool bHasShape = C->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+		if (Welded.Contains(C) && bHasShape != bShown)
 		{
 			PartBody(C, bShown);
 			AppliedMass = -1;
