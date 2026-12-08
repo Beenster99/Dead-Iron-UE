@@ -311,10 +311,13 @@ if (sz > 0.0 && met)
         }
     }
 }
-// Its splat: a ragged blot of its size where it struck, flecks round a fast clod or glob.
+// Its splat: a ragged blot where it struck, flecks round a fast clod or glob. Wet mud flattens as it strikes:
+// a glob spreads to about twice its own width, a clod (already big) a little less, more the harder they hit (at 1.1x
+// globs read as specks), a spray drop a little; spread thinner for it.
 float hitSpeed = length(v);
-float rcm = kind == 2 ? max(0.6, sz * 100.0 * 0.9) : sz * 100.0 * (kind == 0 ? 1.3 : 1.1);
-float add = kind == 0 ? 0.7 : (kind == 1 ? 0.45 : 0.18);
+float spread = 1.0 + min(0.6, hitSpeed / 2500.0);
+float rcm = kind == 2 ? max(0.8, sz * 100.0 * 1.3) : sz * 100.0 * (kind == 0 ? 1.6 : 1.8) * spread;
+float add = kind == 0 ? 0.55 : (kind == 1 ? 0.38 : 0.18);
 float lumpy = kind == 2 ? 0.2 : 1.0;
 int flecks = (kind == 2 || kind == 5) ? 0 : (int)clamp(hitSpeed / 250.0, 0.0, 6.0);
 // The bog pushed onto a wheel's wall as it rolls through it: a smear, wider than it is thick.
@@ -521,11 +524,12 @@ if (sz > 0.0)
             float rr = b == 0 ? rcm : max(0.5, rcm * lerp(0.15, 0.35, hc));
             float cx = fx + cos(ang) * dist * perA;
             float cy = fy + sin(ang) * dist * perB;
-            int ra = clamp((int)ceil(rr * perA), 0, 6);
-            int rb = clamp((int)ceil(rr * perB), 0, 6);
-            for (int oy = -6; oy <= 6; ++oy)
+            // (Up to 10 texels out, 20 cm or so: a big clod's splat spreads past 6.)
+            int ra = clamp((int)ceil(rr * perA), 0, 10);
+            int rb = clamp((int)ceil(rr * perB), 0, 10);
+            for (int oy = -10; oy <= 10; ++oy)
             {
-                for (int ox = -6; ox <= 6; ++ox)
+                for (int ox = -10; ox <= 10; ++ox)
                 {
                     if (abs(ox) > ra || abs(oy) > rb) continue;
                     int gx = (int)floor(cx) + ox;
