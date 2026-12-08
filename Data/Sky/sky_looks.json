@@ -455,7 +455,7 @@
   "night_ev_roof": [1.0, 9.0],
   "exposure_curve": [[-4, -2.0], [-1, -1.6], [2, -1.0], [5, -0.4], [8, 0.0], [20, 0.0]],
   "night_sky_scale": 0.045,
-  "night_local_shadow_contrast": 0.2,
-  "night_sky_light": 0.1
+  "night_local_shadow_contrast": 0.35,
+  "night_sky_light": 0.02
  }
 }

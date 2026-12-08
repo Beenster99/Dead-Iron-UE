@@ -87,7 +87,7 @@ Then the light checks (`help_shots.ps1` light shots) and the frame rate (60 fps 
 the shed's lamps lit; headlamps on the track: `-DIWaterTest -DIWaterTestClock=23 -DIWaterTestWeather=fog -DIWaterTestBeamView`, a camera over and behind the cab looking down the track). Tune `sky_looks.json` `physical` first; lamp brightness lives in `photometry.json`.
 
 First screen pass (8 Dec, Si-Beast, 4K output): day exposure right; from the shed at night the moonlit yard was
-black (a camera's single exposure), so night local exposure (`night_local_shadow_contrast`, 0.2 after pass 3: the hill line and wooded slopes faintly readable, still night) now lifts the
+black (a camera's single exposure), so night local exposure (`night_local_shadow_contrast`, 0.35: at 0.2 any faint light on the woods was lifted to lit green, at 0.5 the view from the shed went black) now lifts the
 dark parts as the eye does; in fog weather the shed's lamps turned the fog a beige white-out, so each fitting has
 a `fogScatter` (shed pendants and battens 0.3, work lights 0.35, torch 0.3, headlamps 0.07: at 1 a dipped beam in fog filled the view with a beige glow).
 
@@ -110,5 +110,5 @@ showed no direct light and no emissive there, but its indirect light was clipped
 ground beside them. The leaves reflected about 0.5 (linear) and let through about 0.45 more, so Lumen's bounces
 between leaves gained about tenfold; by day the sun hides it (3 to 8%), by night the open camera shows it.
 `Tools/map/ue_foliage.py` now caps a leaf at `LEAF_MOST` 0.3 reflected and `LEAF_THROUGH` of that passed on.
-The night sky light is also down to `physical.night_sky_light` (0.1; `di.SkyNight` tries values live), and the
+The night sky light is also down to `physical.night_sky_light` (0.02: real starlight is far below the dome's captured glow; `di.SkyNight` tries values live), and the
 aurora and noctilucent cloud scale with the night camera like the star dome's other glows.
