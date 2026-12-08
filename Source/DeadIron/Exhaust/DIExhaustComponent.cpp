@@ -14,6 +14,9 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Misc/PackageName.h"
+#include "NiagaraComponent.h"
+#include "NiagaraDataInterfaceArrayFunctionLibrary.h"
+#include "NiagaraSystem.h"
 #include "Misc/Paths.h"
 #include "RHI.h"
 #include "Sim/Exhaust/Plume.h"
@@ -122,12 +125,14 @@ void UDIExhaustComponent::OnUnregister()
 		for (USceneComponent* C : Fog)
 			if (IsValid(C)) C->DestroyComponent();
 		if (IsValid(Puffs)) Puffs->DestroyComponent();
+		if (IsValid(Fx)) Fx->DestroyComponent();
 		if (IsValid(HazeStack)) HazeStack->DestroyComponent();
 		if (IsValid(HazeRadiator)) HazeRadiator->DestroyComponent();
 	}
 	Fog.Reset();
 	HazeMids.Reset();
 	Puffs = nullptr;
+	Fx = nullptr;
 	HazeStack = nullptr;
 	HazeRadiator = nullptr;
 	Super::OnUnregister();
@@ -137,37 +142,59 @@ void UDIExhaustComponent::MakeParts()
 {
 	AActor* Holder = GetOwner();
 	if (!Holder) return;
-	// The puffs: one instanced mesh for both plumes.
-	Puffs = NewObject<UInstancedStaticMeshComponent>(Holder, TEXT("ExhaustPuffs"));
-	Puffs->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Puffs->SetGenerateOverlapEvents(false);
-	Puffs->CastShadow = false;
-	Puffs->bCastDynamicShadow = false;
-	Puffs->SetCanEverAffectNavigation(false);
-	// (It rides on its holder, at the holder's origin; the puffs themselves are set in world space. Left at
-	// the world's origin, with spare puffs parked 10 km down, it stretched the truck's bounds by kilometres:
-	// the vehicle shots, the work light's and the washer's checks all took her box from them, 0.11.0.)
-	Puffs->SetupAttachment(Holder->GetRootComponent());
-	Puffs->SetUsingAbsoluteRotation(true);
-	Puffs->SetUsingAbsoluteScale(true);
-	Puffs->NumCustomDataFloats = 5; // opacity, red, green, blue, seed
-	// Soft sprites (a flat square turned to the camera every frame), never balls.
-	Puffs->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
-	SmokeProblem = MaterialProblem(SmokeMaterial(), GetWorld());
-	if (SmokeProblem.IsEmpty())
+	// The puffs, the wisps and the haze: the Niagara GPU system, riding on her (its emitters simulate in
+	// the world; its fixed bounds go with her).
+	if (UNiagaraSystem* Ns = FxSystem())
 	{
-		Puffs->SetMaterial(0, SmokeMaterial());
+		Fx = NewObject<UNiagaraComponent>(Holder, TEXT("ExhaustFx"));
+		Fx->SetAsset(Ns);
+		Fx->SetAutoActivate(true);
+		Fx->SetCastShadow(false);
+		Fx->SetupAttachment(Holder->GetRootComponent());
+		Fx->SetUsingAbsoluteRotation(true);
+		Fx->SetUsingAbsoluteScale(true);
+		Fx->RegisterComponent();
+		Fx->SetRelativeLocation(FVector::ZeroVector);
+		Fx->SetVariableInt(TEXT("User.PuffCount"), 0);
+		Fx->SetVariableInt(TEXT("User.HazeCount"), 0);
+		Fx->SetVariableFloat(TEXT("User.WispRate"), 0.f);
+		Fx->Activate(true);
 		bFades = true;
 	}
-	else
+	// Without it, the puffs: one instanced mesh for both plumes.
+	if (!Fx)
 	{
-		// No checker-board squares: without its material the smoke is only its fog volumes.
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: M_DIExhaustSmoke is %s: the puffs are hidden, the smoke is fog volumes only"), *SmokeProblem);
-		Puffs->SetVisibility(false);
+		Puffs = NewObject<UInstancedStaticMeshComponent>(Holder, TEXT("ExhaustPuffs"));
+		Puffs->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Puffs->SetGenerateOverlapEvents(false);
+		Puffs->CastShadow = false;
+		Puffs->bCastDynamicShadow = false;
+		Puffs->SetCanEverAffectNavigation(false);
+		// (It rides on its holder, at the holder's origin; the puffs themselves are set in world space. Left at
+		// the world's origin, with spare puffs parked 10 km down, it stretched the truck's bounds by kilometres:
+		// the vehicle shots, the work light's and the washer's checks all took her box from them, 0.11.0.)
+		Puffs->SetupAttachment(Holder->GetRootComponent());
+		Puffs->SetUsingAbsoluteRotation(true);
+		Puffs->SetUsingAbsoluteScale(true);
+		Puffs->NumCustomDataFloats = 5; // opacity, red, green, blue, seed
+		// Soft sprites (a flat square turned to the camera every frame), never balls.
+		Puffs->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")));
+		SmokeProblem = MaterialProblem(SmokeMaterial(), GetWorld());
+		if (SmokeProblem.IsEmpty())
+		{
+			Puffs->SetMaterial(0, SmokeMaterial());
+			bFades = true;
+		}
+		else
+		{
+			// No checker-board squares: without its material the smoke is only its fog volumes.
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: M_DIExhaustSmoke is %s: the puffs are hidden, the smoke is fog volumes only"), *SmokeProblem);
+			Puffs->SetVisibility(false);
+		}
+		Puffs->RegisterComponent();
+		Puffs->SetRelativeLocation(FVector::ZeroVector);
+		Puffs->SetWorldRotation(FQuat::Identity);
 	}
-	Puffs->RegisterComponent();
-	Puffs->SetRelativeLocation(FVector::ZeroVector);
-	Puffs->SetWorldRotation(FQuat::Identity);
 
 	// The plume's body: the engine's Local Fog Volumes, lit and shadowed by its volumetric fog.
 	UClass* FogClass = FindObject<UClass>(nullptr, TEXT("/Script/Engine.LocalFogVolumeComponent"));
@@ -199,7 +226,7 @@ void UDIExhaustComponent::MakeParts()
 		{
 			bSaid = true;
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] exhaust: %d fog volumes a truck, %.0f cm across at scale 1; puffs %s"), Fog.Num(), 2.f * FogUnitCm,
-				bFades ? TEXT("are soft sprites wearing M_DIExhaustSmoke") : TEXT("hidden (M_DIExhaustSmoke missing or broken: run Tools/ue_build_exhaust.py)"));
+				Fx ? TEXT("drawn by the Niagara GPU system NS_DIExhaust") : bFades ? TEXT("are instanced sprites wearing M_DIExhaustSmoke (no NS_DIExhaust: run Tools/ue_build_exhaust.py)") : TEXT("hidden (M_DIExhaustSmoke missing or broken: run Tools/ue_build_exhaust.py)"));
 		}
 	}
 	else
@@ -207,7 +234,8 @@ void UDIExhaustComponent::MakeParts()
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] exhaust: no Local Fog Volume component in this engine: the smoke has no volumetric body"));
 	}
 
-	// Heat haze: a pane over her stack and one over her radiator.
+	// Heat haze without the system: a pane over her stack and one over her radiator.
+	if (Fx) return;
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
 	UMaterialInterface* HazeMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Exhaust/M_DIHeatHaze.M_DIHeatHaze"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (Plane && HazeMat)
@@ -232,6 +260,12 @@ void UDIExhaustComponent::MakeParts()
 			(I ? HazeRadiator : HazeStack) = P;
 		}
 	}
+}
+
+UNiagaraSystem* UDIExhaustComponent::FxSystem()
+{
+	if (!FPackageName::DoesPackageExist(TEXT("/Game/Exhaust/NS_DIExhaust"))) return nullptr;
+	return LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Exhaust/NS_DIExhaust.NS_DIExhaust"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 }
 
 UMaterialInterface* UDIExhaustComponent::SmokeMaterial()
@@ -331,7 +365,8 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	const DeadIronExhaust::LookSpec& L = Spec();
 	float Rain = 0.f;
 	LookForRoof(F.Stack, Dt);
-	const FVector Wind = WindNow(Rain);
+	FVector Wind = WindNow(Rain);
+	if (bPreview && bPreviewWind) Wind = PreviewWind;
 	DeadIronExhaust::ExhaustIn In = bPreview ? PreviewIn : F.In;
 	In.Rain = FMath::Max<double>(In.Rain, Rain);
 	Look = DeadIronExhaust::Look(L, In);
@@ -350,9 +385,10 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	Steam->Step(Dt, ToM(F.Radiator), V, DeadIronExhaust::P3(0, 0, 1), SteamL, Wm, Scale);
 	ShowPuffs(Eye);
 	ShowFog(Eye, Dist);
+	const float Fade = Dist < 3000.f ? 1.f : FMath::Clamp(1.f - (Dist - 3000.f) / 3000.f, 0.f, 1.f);
+	if (Fx) ShowNiagara(F, Wind, Scale, Fade);
 
 	// Heat haze: none far off, where it wouldn't be seen.
-	const float Fade = Dist < 3000.f ? 1.f : FMath::Clamp(1.f - (Dist - 3000.f) / 3000.f, 0.f, 1.f);
 	const float Size = float(In.Size);
 	HazeNow = float(FMath::Max(Look.HazeStack, Look.HazeRadiator)) * Fade;
 	if (HazeMids.Num() == 2)
@@ -419,6 +455,58 @@ void UDIExhaustComponent::ShowPuffs(const FVector& Eye)
 		}
 	}
 	Puffs->BatchUpdateInstancesTransforms(0, Xf, true, true, true);
+}
+
+void UDIExhaustComponent::ShowNiagara(const FDIExhaustFeed& F, const FVector& Wind, float Scale, float HazeFade)
+{
+	using namespace DIExhaustDetail;
+	// The plumes' puffs as they are this frame, measured from the component (small floats on the GPU).
+	const FVector Origin = Fx->GetComponentLocation();
+	FxPuffs.Reset();
+	FxLook.Reset();
+	FxMore.Reset();
+	FxVel.Reset();
+	for (const DeadIronExhaust::Plume* Pl : {Stack.Get(), Steam.Get()})
+		for (const DeadIronExhaust::Puff& P : Pl->All())
+		{
+			const FVector At = ToCm(P.At) - Origin;
+			FxPuffs.Add(FVector4f(float(At.X), float(At.Y), float(At.Z), FMath::Max(0.1f, float(P.RadiusNow()) * 100.f * SpriteSpan)));
+			FxLook.Add(FVector4f(float(P.Colour.R), float(P.Colour.G), float(P.Colour.B), float(P.OpacityNow())));
+			FxMore.Add(FVector4f(float(P.Seed), float(P.Life > 0 ? P.Age / P.Life : 1.0), float(P.Heat), float(P.Thick)));
+			const FVector V = ToCm(P.Vel);
+			FxVel.Add(FVector4f(float(V.X), float(V.Y), float(V.Z), 0.f));
+		}
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.Puffs"), TConstArrayView<FVector4f>(FxPuffs));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.PuffLook"), TConstArrayView<FVector4f>(FxLook));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.PuffMore"), TConstArrayView<FVector4f>(FxMore));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.PuffVel"), TConstArrayView<FVector4f>(FxVel));
+	Fx->SetVariableInt(TEXT("User.PuffCount"), FxPuffs.Num() * CurlsAPuff);
+	Fx->SetVariablePosition(TEXT("User.Origin"), Origin);
+
+	// The wisps: fine curls of the same smoke off the stack's mouth, more of them the more it smokes.
+	const double Ceil = RoofZ > -1e8 ? RoofZ - F.Stack.Z : 1e6;
+	Fx->SetVariablePosition(TEXT("User.Stack"), F.Stack);
+	Fx->SetVariableVec3(TEXT("User.StackOut"), F.Out * Look.Push * 100.0);
+	Fx->SetVariableVec3(TEXT("User.Carry"), F.Velocity);
+	Fx->SetVariableVec4(TEXT("User.Wind"), FVector4(Wind.X * 100.0, Wind.Y * 100.0, 0.0, Ceil));
+	Fx->SetVariableFloat(TEXT("User.WispRate"), Look.Opacity > 0.02 ? float(Look.Rate * 4.0 * Scale) : 0.f);
+	Fx->SetVariableVec4(TEXT("User.WispLook"), FVector4(Look.Colour.R, Look.Colour.G, Look.Colour.B, Look.Opacity * 0.45));
+	Fx->SetVariableVec4(TEXT("User.WispShape"), FVector4(Look.Radius * 100.0 * 0.8, Look.Grow * 100.0 * 0.7, Look.Life, Look.Heat));
+
+	// The haze: four rising blobs over each source hot enough to shimmer.
+	FxHaze.Reset();
+	const float Size = float(F.In.Size);
+	auto Source = [&](const FVector& At, float Strength, float Height) {
+		if (Strength < 0.02f) return;
+		const FVector O = At - Origin;
+		FxHaze.Add(FVector4f(float(O.X), float(O.Y), float(O.Z), Strength));
+		FxHaze.Add(FVector4f(Height, 0.f, 0.f, 0.f));
+	};
+	// (Build 26: the haze was a wide, strong warp over the bonnet. Smaller and fainter, as a real one is.)
+	Source(F.Stack, float(Look.HazeStack) * HazeFade * 0.7f, 55.f * Size);
+	if (F.bRadiator) Source(F.Radiator, float(Look.HazeRadiator) * HazeFade * 0.5f, 40.f * FMath::Max(1.f, Size));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.Haze"), TConstArrayView<FVector4f>(FxHaze));
+	Fx->SetVariableInt(TEXT("User.HazeCount"), 2 * FxHaze.Num());
 }
 
 void UDIExhaustComponent::ShowFog(const FVector& Eye, float Dist)

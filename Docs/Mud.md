@@ -204,7 +204,12 @@ a little in her engine bay, a mudguard's face by a wheel and a sill's top muddy.
 `build/mud_look/side_fresh.png`, `side_drying.png`, `side_dry.png`, `side_far.png`, `build_1..5.png` and
 `back_fresh.png` (the workflow keeps them as the `mud-look` artifact).
 
-**The flying mud** (`ADIFlungMud`): four instanced meshes. Globs come in three shapes (`SM_MudGlob0..2`,
+**The flying mud** (`ADIFlungMud`): drawn by the **Niagara GPU system `/Game/Mud/NS_DIMudFling`** (built by
+`ue_build_mud.py` through `Fx/DIFxNiagaraBuilder` from `Tools/mud/niagara_mud.hlsl`). Each frame the flying
+globs and flecks go to it in float4 arrays (place and velocity) and it draws them as mesh particles; a third
+emitter, `Drips`, sheds small drops off the flying globs on the GPU that fall under gravity and shrink. The
+system follows the box round the flying bits (fixed bounds). The four instanced meshes stay as the stand-in
+if the system isn't there. Globs come in three shapes (`SM_MudGlob0..2`,
 320 triangles each, an icosphere pushed into broad bulges and small knobs by smooth noise, sagged, with
 smooth normals so they read round and glossy, never faceted); each glob is drawn out a little along its
 way and rolls. Droplets of spray (`SM_MudFleck`, 80 triangles, round) are drawn as short streaks (how far
@@ -216,7 +221,7 @@ instance's own random, grit specks, glossy and wet (roughness 0.12 to 0.38). No 
 **The packaged game's check**: with `-DIPropCheck` (the shed's props check, run by `package.ps1` through
 `Tools/shed/props_test.ps1`), `UDIMudSubsystem` times frames without mud, then spins four bog tyres 5 m in
 front of the eye until the pools are full, times frames again, takes `mud_fling.png` and logs
-`DI TEST PASS|FAILED mud: ...`. It fails on stand-in meshes or material, a glob under 240 triangles or a
+`DI TEST PASS|FAILED mud: ...`. It fails if the flying mud isn't drawn by `NS_DIMudFling`, on stand-in meshes or material, a glob under 240 triangles or a
 droplet under 64 (made with 320 and 80; Nanite is off on them, as its fallback thinned the globs), no coat atlas, fewer than 2000 bits flying, or under 60 fps with the mud costing over
 1.5 ms (so a slow map alone doesn't fail it). `props_test.ps1` prints the `mud:` line and fails the release on it.
 

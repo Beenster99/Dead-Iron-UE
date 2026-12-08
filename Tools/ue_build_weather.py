@@ -1565,13 +1565,15 @@ float d = (r - r0) / 0.09;
 float slope = -2.0 * d * exp(-d * d);
 return normalize(float3(q / r * slope * 0.6, 1.0));
 """
+# (0.12 storm shots at midday: the banks read as white blobs, a round sprite's outline lit full by the sun. Now
+# the falloff is long and the noise eats the body away, so a bank is torn wisps with no outline of its own.)
 MIST_SHAPE = """
 float2 q = UV * 2.0 - 1.0;
 float r = length(q);
 float edge = saturate(1.0 - r);
-edge = edge * edge * (3.0 - 2.0 * edge);
+edge = edge * edge * edge;
 float n = N1 * 0.6 + N2 * 0.4;
-return saturate(edge * smoothstep(0.2, 0.8, n + 0.1));
+return saturate(edge * 1.6 * smoothstep(0.35, 0.95, n));
 """
 
 
@@ -1693,9 +1695,11 @@ def mist_material():
             out[key] = (s, "R")
         return out
 
+    # Lit by the light round it with no side turned to the sun (a bank of mist is a volume, not a card), and
+    # grey: under a storm's sky it takes the sky's grey and the sun's dimmed light, never a white glare.
     return niagara_material("M_DIMist", MIST_SHAPE, None,
-                            ("TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL", "TLM_VOLUMETRIC_DIRECTIONAL"),
-                            base=1.0, rough=0.9, spec=0.1, extra=noise, soft_cm=200.0)
+                            ("TLM_VOLUMETRIC_NON_DIRECTIONAL", "TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL", "TLM_VOLUMETRIC_DIRECTIONAL"),
+                            base=0.6, rough=0.9, spec=0.0, extra=noise, soft_cm=300.0)
 
 
 def weather_niagara():

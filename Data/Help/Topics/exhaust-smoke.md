@@ -20,6 +20,10 @@ The smoke from her stack tells you how her engine is. Its colour and how much th
 
 > A worn engine smokes blue-grey all the time, and black when you pull hard: some of each.
 
+## How much
+
+The smoke leaves her stack as a thin hot jet, then curls and stretches into wisps that spread and thin as they rise and drift with the wind and her own way. A cold start or a hard pull puts out a thick, dark plume; a warm engine ticking over puts out almost nothing.
+
 ## Heat haze and steam
 
 When her water gets hot the air over her **radiator** and her **stack** starts to shimmer. A little shimmer over the stack under heavy load is normal; a shimmer over the bonnet means she is running hot. Watch the **WATER** dial on her dash.

@@ -8,6 +8,8 @@ ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe
                             Tools/mud/make_mud_meshes.py, with their own smooth normals)
   /Game/Mud/SM_MudFleck     a droplet of spray, 80 triangles (Data/Mud/fleck.obj)
   /Game/Mud/M_MudFlung      their material: wet peat and clay, glossy, each glob its own shade (Tools/mud/flung.hlsl)
+  /Game/Mud/NS_DIMudFling   the Niagara GPU system that draws them in the air (globs, spray, and drips shed
+                            off the globs): UDIFxNiagaraBuilder, from Tools/mud/niagara_mud.hlsl
   /Game/Mud/RT_MudCoat    the trucks' mud coats, one tile each (Tools/mud/mud_nodes.py; 2048 square RGBA8)
 Ends "[DeadIron] mud assets PASS".
 """
@@ -120,11 +122,16 @@ if assets.does_asset_exist(mpath):
 m = asset_tools.create_asset("M_MudFlung", DIR, unreal.Material, unreal.MaterialFactoryNew())
 try_set(m, "two_sided", True)
 try_set(m, "used_with_instanced_static_meshes", True)
+try_set(m, "used_with_niagara_mesh_particles", True)
 # Wet peat and clay (Tools/mud/flung.hlsl): each glob its own shade, grit, glossy wet patches.
 with open(os.path.join(HERE, "mud", "flung.hlsl"), "r", encoding="utf-8") as f:
     code = f.read()
 pos = node(m, unreal.MaterialExpressionLocalPosition, -900, -100)
-rnd = node(m, unreal.MaterialExpressionPerInstanceRandom, -900, 50)
+# Each glob's own random: the instance's (the instanced stand-in) or the particle's (NS_DIMudFling); the
+# other reads 0 where it doesn't apply, so their sum is whichever drew it.
+rnd = node(m, unreal.MaterialExpressionAdd, -900, 50)
+mel.connect_material_expressions(node(m, unreal.MaterialExpressionPerInstanceRandom, -1100, 0), "", rnd, "A")
+mel.connect_material_expressions(node(m, unreal.MaterialExpressionParticleRandom, -1100, 100), "", rnd, "B")
 look = node(m, unreal.MaterialExpressionCustom, -600, 0)
 try_set(look, "code", code)
 try_set(look, "description", "Mud: wet peat and clay")
@@ -154,6 +161,19 @@ for mesh in globs + [fleck]:
         assets.save_loaded_asset(mesh)
     else:
         ok = False
+
+# ---- The Niagara system that draws them ----
+builder = getattr(unreal, "DIFxNiagaraBuilder", None)
+if builder is None:
+    unreal.log_error("[DeadIron] mud: no DIFxNiagaraBuilder (build the editor first)")
+    ok = False
+else:
+    err = builder.build_mud_niagara()
+    if err:
+        unreal.log_error("[DeadIron] mud: NS_DIMudFling: " + err)
+        ok = False
+    else:
+        log("mud: NS_DIMudFling made (globs, spray and drips, GPU)")
 
 # ---- The trucks' coats ----
 rt = mud_nodes.atlas()

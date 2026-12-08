@@ -28,36 +28,39 @@ per kind. Now: Scout and Wayfarer 0.0, Surveyor 0.4, Ranger and Carrier 0.5, Dro
 `UDIExhaustComponent` (made by each truck's `UDIFixComponent`, which feeds it each frame through
 `ExhaustFeed`) draws three things, cheap enough for several trucks in view at 60 fps:
 
-1. **The puffs** (`Sim/Exhaust/Plume`): up to 80 from the stack and 24 of radiator steam, leaving with her
+1. **The puffs** (`Sim/Exhaust/Plume`): up to 160 from the stack and 24 of radiator steam, leaving with her
    exhaust's push and her own speed, rising while hot (cooling as they go), spreading, drifting on the
-   weather's wind (`MPC_Weather` `Wind`, `WindX`, `WindY`) and stirred by a little turbulence. Drawn as soft
-   **sprites**: one instanced mesh of flat squares (the engine's basic plane), each turned to the camera every
-   frame, 3.2 times the puff's radius across (one draw for both plumes), wearing
-   `/Game/Exhaust/M_DIExhaustSmoke`: lit translucency with the sun's direction per pixel (so soot reads black in
-   sunlight, not glowing grey), a soft round body eaten away at its edge by three octaves of slowly churning
-   noise turned by each puff's seed (billows, no two alike), thick middles a touch darker than the wisps, and a
-   depth fade where it meets the ground or the truck. Each instance's custom data: opacity, colour (linear
-   albedo, 3), seed. **Without that material** (not built, not cooked, or its shaders not compiled) the puffs
-   are hidden, never drawn with the engine's checker-board: the smoke is its fog volumes alone and the log says
-   why (`[DeadIron] exhaust: M_DIExhaustSmoke is ...`). In the editor it looks again every 2 s while shaders compile.
+   weather's wind (`MPC_Weather` `Wind`, `WindX`, `WindY`) and stirred by a little turbulence. Simulated on the
+   CPU and drawn by the **Niagara GPU system `/Game/Exhaust/NS_DIExhaust`** (attached to the truck): each frame
+   the puffs go to it in float4 arrays (`User.Puffs`, `PuffLook`, `PuffMore`, `PuffVel`, offsets from
+   `User.Origin`) and its `Puffs` emitter draws each puff as **five curls**: young ones strung out along the
+   puff's way as a thin hot jet from the pipe mouth, older ones orbiting the way and spreading, so the plume
+   stretches and curls into wisps and thins as it rises, never a ball. A second emitter, `Wisps`, sheds its own
+   GPU particles off the stack (rate and look from her smoke) that drag toward the wind and her motion, swirl
+   as they rise, grow and fade, and stop under a roof. All wear `/Game/Exhaust/M_DIExhaustSmokeFx`: lit
+   translucency with the sun's direction per pixel (so soot reads black in sunlight), a soft body eaten away
+   by three octaves of churning noise turned by each particle's seed, thin wispy edges, depth fade. Thick and
+   dark on a cold start and under load; nearly clear at a warm idle (the opacity comes from `Look`).
+   Without the Niagara system (not built or not cooked) the old instanced sprites (`M_DIExhaustSmoke`) stand
+   in, never the engine's checker-board.
 2. **The plume's body**: the older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
    for steam). These are the engine's own volumetric fog, so the sun lights the smoke through, shadows fall
    through it, the sky light and the weather's height fog mix with it, and standing in the smoke looks right.
    Each volume's radial extinction comes from the puffs' thickness and spread, its albedo from their colour,
    forward scattering 0.55 (bright edges with the sun behind). Set by property name, so the code builds
    whatever the component's setters are called; the log says how big a volume is at scale 1.
-3. **Heat haze**: an upright pane over the stack and one over the radiator cap, turned to the camera, wearing
-   `/Game/Exhaust/M_DIHeatHaze` (refraction only: pixel normal offset from rising noise, nothing drawn of its
-   own). Hidden when there is no haze (no cost).
+3. **Heat haze**: the system's `Haze` emitter, four rising blobs over the stack and four over the radiator
+   cap, turned to the camera, wearing `/Game/Exhaust/M_DIHeatHazeFx` (refraction only: pixel normal offset
+   from rising noise, nothing drawn of its own). None when there is no haze.
 
 Level of detail: every puff within 40 m of the camera, down to a quarter by 150 m, none past 300 m; the fog
 volumes only within 60 m (the volumetric fog's own range); the haze fades out between 30 and 60 m.
 
-Why not a Niagara system: Niagara emitters can't be authored from editor Python, and every asset here is
-built by script on the PC with nobody at the editor. The puffs are simulated on the CPU (deterministic, tested
-in SimTest) and drawn with the engine's instancing, volumetric fog and refraction, which is what a Niagara
-smoke system would render with anyway. Heterogeneous Volumes (sparse volume textures) were left out: they
-cost several ms per plume and the 60 fps floor comes first.
+The puffs stay simulated on the CPU (deterministic, tested in SimTest); Niagara only draws them, so the
+look and the tests agree. The systems are built by script with nobody at the editor:
+`Fx/DIFxNiagaraBuilder` (editor only, a general copy of the weather's builder) writes each emitter's spawn
+and update from `Tools/exhaust/niagara_exhaust.hlsl`. Heterogeneous Volumes were left out: they cost several
+ms per plume and the 60 fps floor comes first.
 
 ## 0.3.0: why the smoke was balls with the checker-board
 
@@ -77,7 +80,9 @@ never drawn.
 | `Exhaust/DIExhaustComponent` | Draws one truck's smoke, steam and haze; `SetPreview` for the check |
 | `Exhaust/DIExhaustTest` | The hands-off check (`-DIExhaustTest`), spawned by `UDIExhaustSubsystem` |
 | `Data/Exhaust/exhaust.json` | Colours, years, masses, puff numbers, mist and haze thresholds, each kind's year and soot trim |
-| `Tools/ue_build_exhaust.py` | Builds `/Game/Exhaust/M_DIExhaustSmoke` and `M_DIHeatHaze`; ends `[DeadIron] exhaust assets PASS` |
+| `Fx/DIFxNiagaraBuilder` | Editor only: builds `NS_DIExhaust` and the mud's `NS_DIMudFling` from HLSL |
+| `Tools/exhaust/niagara_exhaust.hlsl` | The Niagara emitters' code: puffs as curls, wisps, haze |
+| `Tools/ue_build_exhaust.py` | Builds `/Game/Exhaust/M_DIExhaustSmoke`, `M_DIHeatHaze`, their `Fx` versions and `NS_DIExhaust`; ends `[DeadIron] exhaust assets PASS` |
 | `Tools/exhaust_test.ps1` | Runs the check on the PC |
 
 The Fix area's `FDIFixView` carries `SmokeWhite`, `SmokeBlack` and `SmokeOil` (0..1, to 1/50) and `Temp`; the
@@ -95,7 +100,10 @@ old `DIStackSmoke` (grey spheres) is gone. `/Game/Fix/M_StackSmoke` is no longer
   three sane fog volumes.
 - **On the PC**, in the editor or **the packaged game** (`Tools/exhaust_test.ps1 -Editor ...` or `-Game <exe>`,
   estate by default, after `ue_build_exhaust.py`): a Ranger is stood in front of the player; `exhaust:material`
-  needs her puffs drawn with `M_DIExhaustSmoke`, compiled (never the checker-board); then a camera by her stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs,
+  needs her puffs drawn with `M_DIExhaustSmoke`, compiled (never the checker-board); `exhaust:niagara` needs
+  them drawn by `NS_DIExhaust`; then a camera by her stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs,
   lit fog volumes and the right colour (haze and steam for hot), with a screenshot each
-  (`Saved/Screenshots/exhaust_<look>.png`); `exhaust:perf` (VSync off, uncapped) needs 58 fps or better (as the mud's check: a frame held to a 60 Hz screen reads 59.x) with black smoke at
+  (`Saved/Screenshots/exhaust_<look>.png`); then a close camera 2.5 m off her side, level with the pipe:
+  `exhaust:idle` (warm idle, opacity 0.3 at most: nearly clear), `exhaust:revving` and `exhaust:driving` (a
+  wind past her as she moves) each need at least 10 puffs and opacity 0.15 or more; `exhaust:perf` (VSync off, uncapped) needs 58 fps or better (as the mud's check: a frame held to a 60 Hz screen reads 59.x) with black smoke at
   2560x1440 and the smoke to cost under 2 ms a frame against none. Ends `EXHAUST TEST: PASS`.

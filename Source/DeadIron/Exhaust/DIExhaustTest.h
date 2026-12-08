@@ -34,7 +34,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	static bool IsAsked();
 
-	static constexpr double Settle = 1.5, Each = 5.0, Timeout = 120.0;
+	static constexpr double Settle = 1.5, Each = 5.0, Timeout = 150.0;
 	// exhaust:perf: at least this many fps with the smoke (58 allows for a frame held to a 60 Hz screen),
 	// and the smoke dearer than none by at most this many ms.
 	static constexpr double MinFps = 58.0, MaxCostMs = 2.0;
@@ -44,7 +44,11 @@ private:
 	{
 		FString Name;
 		DeadIronExhaust::ExhaustIn In;
+		bool bClose = false;             // the camera 2.5 m from her pipe, level with it
+		FVector Wind = FVector::ZeroVector; // m/s past her stack (driving), with bClose
 	};
+	FVector StackAt = FVector::ZeroVector, SideDir = FVector::RightVector, AheadDir = FVector::ForwardVector;
+	void PlaceCamera(bool bClose);
 	TArray<FCase> Cases;
 	int32 Case = -1;
 	double Age = 0, CaseAt = 0;

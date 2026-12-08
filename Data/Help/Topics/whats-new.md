@@ -13,6 +13,7 @@ The version you are playing is at the foot of this screen and on the title, for 
 ## 0.12.0
 
 - **Real lying snow**: snow lies deep on the ground, roofs and trucks, drifted by the wind behind and in front of what stands in it. Wheels and boots press real tracks into it that fill in as it keeps snowing, and you leave boot prints in wet mud. In the rain water streams off roofs and sheets down the trucks' sides ([[weather]]).
+- **Exhaust smoke** now leaves her stack as a thin hot jet that curls into wisps, spreads and thins as it rises and drifts with the wind and her way: thick and dark on a cold start or a hard pull, almost clear at a warm idle ([[exhaust-smoke]]). Flung mud drips as it flies ([[mud]]), and the ground mist in heavy daytime rain is a soft grey haze, not white banks.
 - **Blasting a part held up**: push it further away with the mouse wheel (up to about 2.4 m) and turn it with the arrow keys while you spray. Rebuilt trucks' parts show bare steel coming up as you blast, and a pale haze of dust blows off along the surface ([[blast-and-paint]]).
 - **Metal flake paint sparkles**: a deep colour with bright flakes in it, not a flat pastel.
 - **Jacks are rated by weight**: your hand jack lifts 4 tonnes; the **Heavy lift trolley jack** upgrade takes 20 ([[tools]], [[upgrades]]).

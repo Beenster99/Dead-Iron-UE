@@ -273,6 +273,7 @@ void UDIMudSubsystem::Check(UWorld* World, double Dt)
 	else
 	{
 		if (Drawn->UsesStandIns()) Bad.Add(TEXT("stand-in meshes or material (run Tools/ue_build_mud.py)"));
+		if (!Drawn->DrawnByNiagara()) Bad.Add(TEXT("not drawn by the Niagara system NS_DIMudFling (run Tools/ue_build_mud.py)"));
 		for (int32 S = 0; S < ADIFlungMud::GlobShapes; ++S)
 			// Made with 320; the import may weld or drop a few, but the old faceted glob had 80.
 			if (Drawn->Triangles(S) < 240) Bad.Add(FString::Printf(TEXT("glob %d has %d triangles, fewer than 240 (made with 320)"), S, Drawn->Triangles(S)));

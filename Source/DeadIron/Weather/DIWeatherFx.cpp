@@ -379,7 +379,8 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		const FLinearColor MistTint = FMath::Lerp(FLinearColor(0.72f, 0.75f, 0.78f), FLinearColor(0.9f, 0.92f, 0.95f), (float)Snowy);
 		MistNs->SetVariableVec4(TEXT("User.Tint"), FVector4(MistTint.R, MistTint.G, MistTint.B, 1.0));
 		MistNs->SetVariableVec4(TEXT("User.Wind"), WindV);
-		MistNs->SetVariableVec4(TEXT("User.Mist"), FVector4(0.14, 60.0, 900.0, 0.0));
+		// (Thinner and wider than 0.12's 0.14 and 9 m, which stood out as blobs: more of them overlap, none alone.)
+		MistNs->SetVariableVec4(TEXT("User.Mist"), FVector4(0.1, 60.0, 1100.0, 0.0));
 		MistNs->SetVariableFloat(TEXT("User.MistRate"), (float)(Banks / 9.5));
 	}
 	// The runoff: streams off the edges while the roofs are wet (in the rain and a few minutes after).
