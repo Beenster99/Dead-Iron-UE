@@ -22,6 +22,7 @@
 #include "Kit/DIKitComponent.h"
 #include "Lights/DIWorkPower.h"
 #include "Lights/Power.h"
+#include "Look/DIFittings.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "UI/DIPrompts.h"
@@ -91,11 +92,11 @@ ADIAirCompressor::ADIAirCompressor()
 	Lead->bEnableCollision = false;
 	Lead->bAttachEnd = true;
 	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
-	// The air hose's end: a brass coupling plug (the engine's cylinder, small).
+	// The air hose's end: a brass male coupling plug on a crimped hose tail (Tools/fittings airlinePlug: its origin on
+	// its shoulder, its probe down its -z into a coupler, the hose on at its "Hose" socket up its z).
 	HoseTip = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HoseTip"));
 	Loose(HoseTip);
 	HoseTip->SetUsingAbsoluteScale(true);
-	HoseTip->SetWorldScale3D(FVector(0.025, 0.025, 0.07));
 	AirLine = CreateDefaultSubobject<UCableComponent>(TEXT("AirLine"));
 	Loose(AirLine);
 	AirLine->NumSegments = 24;
@@ -103,7 +104,7 @@ ADIAirCompressor::ADIAirCompressor()
 	AirLine->NumSides = 6;
 	AirLine->bEnableCollision = false;
 	AirLine->bAttachEnd = true;
-	AirLine->SetAttachEndToComponent(HoseTip);
+	AirLine->SetAttachEndToComponent(HoseTip, TEXT("Hose"));
 	AirLine->EndLocation = FVector::ZeroVector;
 	Dial = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Dial"));
 	Dial->SetupAttachment(Root);
@@ -228,7 +229,7 @@ void ADIAirCompressor::BeginPlay()
 		Lead->SetMaterial(0, M);
 		AirLine->SetMaterial(0, M);
 	}
-	if (UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"))) HoseTip->SetStaticMesh(Cyl);
+	if (UStaticMesh* PlugEnd = DIFittings::Mesh(TEXT("AirlinePlug"))) HoseTip->SetStaticMesh(PlugEnd);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		auto Voice = [this](const TCHAR* Name, float Pitch) -> UAudioComponent* {
@@ -313,7 +314,9 @@ void ADIAirCompressor::Draw()
 	if (bReel)
 	{
 		const FVector End = HoseEnd();
-		HoseTip->SetWorldLocationAndRotation(End, HoseState == EDIAirHose::Coupler ? (End - Middle()).GetSafeNormal().Rotation() + FRotator(-90.f, 0.f, 0.f) : FRotator::ZeroRotator);
+		// (Pushed into a coupler: its probe into it, the hose out from the machine; else hanging, probe down.)
+		const FQuat Way = HoseState == EDIAirHose::Coupler ? ((End - Middle()).GetSafeNormal().Rotation() + FRotator(-90.f, 0.f, 0.f)).Quaternion() : FQuat::Identity;
+		HoseTip->SetWorldTransform(DIFittings::Put(HoseTip->GetStaticMesh(), FTransform(Way, End)));
 		AirLine->SetWorldLocation(ReelOut());
 		AirLine->CableLength = float(FMath::Max(50.0, FVector::Dist(ReelOut(), End) * 1.05));
 	}

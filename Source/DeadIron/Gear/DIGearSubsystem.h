@@ -114,8 +114,9 @@ private:
 		// (Riding: each part's collision as it was, put back when it comes off her.)
 		TMap<FName, FCollisionResponseContainer> Responses;   // (by the part's name)
 		float StuckFor = 0.f;
-		// An axle stand's pin and its saddle, drawn wound up out of it (every machine).
-		TWeakObjectPtr<UStaticMeshComponent> Pin, Saddle;
+		// An axle stand's pin (its ratchet bar and cradle: Tools/fittings standPin), drawn wound up out of it (every
+		// machine).
+		TWeakObjectPtr<UStaticMeshComponent> Pin;
 	};
 	TMap<FName, FPiece> Pieces;
 	TWeakObjectPtr<ADIGearState> State;

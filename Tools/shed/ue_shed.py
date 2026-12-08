@@ -312,8 +312,10 @@ def scan(sid):
     for name in ("color", "rough", "normal"):
         asset = "%s/T_%s_%s" % (dest, sid, name)
         f = os.path.join(folder, name + ".jpg")
-        if eal.does_asset_exist(asset):
-            maps[name] = unreal.load_asset(asset)
+        have = unreal.load_asset(asset) if eal.does_asset_exist(asset) else None
+        # (A scan imported at 2k before the 4k fetch (8 Dec 2026) is imported again from the 4k file.)
+        if have and (not os.path.exists(f) or kept == folder or have.blueprint_get_size_x() >= 4096):
+            maps[name] = have
         elif os.path.exists(f):
             maps[name] = import_texture(f, dest, "T_%s_%s" % (sid, name), normal=name == "normal", srgb=name == "color")
     return maps if all(maps.get(n) for n in ("color", "rough", "normal")) else {}

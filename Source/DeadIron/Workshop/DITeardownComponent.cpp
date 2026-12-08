@@ -23,7 +23,8 @@
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
-#include "Vehicle/DIShapeLook.h"
+#include "Look/DIFittings.h"
+#include "DeadIron.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Workshop/DILoosePart.h"
@@ -1775,10 +1776,17 @@ void UDITeardownComponent::ShowJacks()
 	ADITruck* T = Truck();
 	if (!T || !T->Sim()) return;
 	UWorld* W = GetWorld();
-	// The trolley jack's own model (Tools/tools, the one in the hand); a ram for the height it lifts.
+	// The trolley jack's own model (Tools/tools, the one in the hand); a ram for the height it lifts, its cup saddle
+	// on top (Tools/fittings: the ram 20 cm as modelled, stretched; the saddle 3 cm tall, its top where she sits).
 	UStaticMesh* Model = ADIKitItem::ModelOf(TEXT("jack"));
-	static UStaticMesh* Cyl = nullptr;
-	if (!Cyl) Cyl = Cast<UStaticMesh>(StaticLoadObject(UStaticMesh::StaticClass(), nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+	UStaticMesh* RamM = DIFittings::Mesh(TEXT("JackRam"));
+	UStaticMesh* CupM = DIFittings::Mesh(TEXT("JackSaddle"));
+	constexpr float RamModelCm = 20.f, CupCm = 3.f;
+	if (!Model && Jacks.Num() > 0 && !bToldNoJack)
+	{
+		bToldNoJack = true;
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] teardown: the trolley jack's model isn't imported, no jack drawn under her (run Tools/tools/ue_import_tools.py)"));
+	}
 	const auto& Spec = T->Sim()->Spec();
 	const auto& K = T->Sim()->Kit();
 	auto Make = [T](UStaticMesh* M) {
@@ -1792,13 +1800,9 @@ void UDITeardownComponent::ShowJacks()
 		C->RegisterComponent();
 		return C;
 	};
-	while (JackMeshes.Num() < Jacks.Num()) JackMeshes.Add(Make(Model ? Model : Cyl));
-	while (RamMeshes.Num() < Jacks.Num())
-	{
-		UStaticMeshComponent* R = Make(Cyl);
-		if (UMaterialInstanceDynamic* MI = DIShapeLook::Make(R, FLinearColor(0.55f, 0.56f, 0.6f), TEXT("Steel"), 0.9f, 0.3f)) R->SetMaterial(0, MI);
-		RamMeshes.Add(R);
-	}
+	while (JackMeshes.Num() < Jacks.Num()) JackMeshes.Add(Make(Model));
+	while (RamMeshes.Num() < Jacks.Num()) RamMeshes.Add(Make(RamM));
+	while (RamSaddles.Num() < Jacks.Num()) RamSaddles.Add(Make(CupM));
 	// The model in its Grip socket's frame (X its working end, Z up): its front, its bottom and its middle.
 	FTransform Grip = FTransform::Identity;
 	FBox InGrip(ForceInit);
@@ -1815,11 +1819,13 @@ void UDITeardownComponent::ShowJacks()
 	{
 		UStaticMeshComponent* C = JackMeshes[i];
 		UStaticMeshComponent* R = RamMeshes[i];
+		UStaticMeshComponent* Cup = RamSaddles[i];
 		FVector At, Along;
 		const bool bUsed = i < Jacks.Num() && JackPlaceAt(Jacks[i].Wheel, At, Along);
-		C->SetVisibility(bUsed);
+		C->SetVisibility(bUsed && Model);
 		R->SetVisibility(false);
-		if (!bUsed) continue;
+		Cup->SetVisibility(false);
+		if (!bUsed || !Model) continue;
 		// The floor under her there.
 		float Floor = float(At.Z) - 60.f;
 		FHitResult Hit;
@@ -1841,26 +1847,24 @@ void UDITeardownComponent::ShowJacks()
 			const auto& M = K.Mounts[size_t(Place)];
 			Top = FMath::Min(Top, Floor + float((M.P.y + K.Com.y - Spec.Suspension.MaxLength - Spec.Running.Jack.Foot + Jacks[i].Lift) * 100.0));
 		}
-		if (!Model)
-		{
-			// (No model imported: a plain post, as before.)
-			const float Tall = FMath::Max(5.f, Top - Floor);
-			C->SetWorldLocationAndRotation(FVector(At.X, At.Y, Floor + Tall * 0.5f), FQuat::Identity);
-			C->SetWorldScale3D(FVector(0.16f, 0.16f, Tall / 100.f));
-			continue;
-		}
 		// Its saddle under the point, on the floor, lying along Along (its working end toward her).
 		const FRotator Face = Along.Rotation();
 		const FVector SaddleAt(At.X, At.Y, Floor + (Saddle.Z - InGrip.Min.Z));
 		const FTransform Socket(Face, SaddleAt - Face.RotateVector(Saddle));
 		C->SetWorldTransform(Grip.Inverse() * Socket);
-		// The ram up from the saddle to her.
+		// The ram up from the saddle to her, its cup's top under her (the ram only where there is room for it).
 		const float Rise = Top - float(SaddleAt.Z);
-		if (Rise > 1.f && Cyl)
+		if (Rise > 1.f)
 		{
-			R->SetVisibility(true);
-			R->SetWorldLocationAndRotation(FVector(At.X, At.Y, SaddleAt.Z + Rise * 0.5f), FQuat::Identity);
-			R->SetWorldScale3D(FVector(0.07f, 0.07f, Rise / 100.f));
+			const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(Face.Yaw));
+			Cup->SetVisibility(true);
+			Cup->SetWorldTransform(DIFittings::Put(CupM, FTransform(Turn, FVector(At.X, At.Y, SaddleAt.Z + Rise))));
+			const float Ram = Rise - CupCm;
+			if (Ram > 0.5f)
+			{
+				R->SetVisibility(true);
+				R->SetWorldTransform(DIFittings::Put(RamM, FTransform(Turn, FVector(At.X, At.Y, SaddleAt.Z)), FVector(1.0, 1.0, Ram / RamModelCm)));
+			}
 		}
 	}
 }
