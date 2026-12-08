@@ -31,6 +31,7 @@ class UAudioComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UMaterialParameterCollection;
+class UCurveFloat;
 class UPointLightComponent;
 class USoundWaveProcedural;
 class UStaticMeshComponent;
@@ -101,6 +102,25 @@ private:
 	// By day under a roof (the shed), how many stops below the level's lowest the camera may open: 0.2.0's
 	// shed stayed near black at 8.5 EV, lit only by the doorway and its lamps.
 	float RoofOpenStops = 2.0f;   // (3 burnt the doorway out from the yard's start: 15.7% of build 17's view)
+
+	// (Q2, Docs/Lighting.md "Physical units") The light is real: Data/Sky/sky_looks.json "physical" sets the sun
+	// (lux above the air: the atmosphere takes its share), the full moon's lux on the ground, the camera's range
+	// at night (EV100, out under the sky and under a roof) and Unreal's exposure compensation curve (bias by the
+	// scene's EV100: a night that stays a night to the eye). Everything else in sky_looks.json was tuned under a
+	// 4,700 lux sun (TunedLux): the day's exposure figures move up by PhysStops to match, and the sky dome's
+	// own glows (stars, the moon's disc, the lightning) by LumScale.
+	static constexpr float TunedLux = 4700.f;
+	float PhysStops = 0.f;            // log2(SunLux / TunedLux)
+	float MoonFullLux = 0.25f;        // a full moon high up, on the ground
+	float NightOpenEv[2] = {-3.f, 4.5f}, NightRoofEv[2] = {1.f, 9.f};
+	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
+	TArray<FVector2f> ExposureCurveKeys;
+	UPROPERTY(Transient) TObjectPtr<UCurveFloat> ExposureCurve = nullptr;
+	void LoadPhysical(const FString& LooksPath);
+	// The sky dome's own glows (tuned under TunedLux and the old camera): the day's scale (2^PhysStops) by day,
+	// NightSkyScale by night.
+	float LumScale() const;
+	float DayLightNow = 1.f;
 	FColor SunColour = FColor(255, 247, 235);
 	float AppliedShadowStrength = -1.0f, AppliedBottomKm = -1.0f, AppliedHeightKm = -1.0f;
 	float AppliedViewSamples = -1.0f, AppliedShadowSamples = -1.0f;

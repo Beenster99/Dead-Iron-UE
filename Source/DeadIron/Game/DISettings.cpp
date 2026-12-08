@@ -278,7 +278,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 	const bool bDlss = Upscaler == 1 && HasDlss();
 	{
 		const Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
-		SetCVar(TEXT("r.Lumen.HardwareRayTracing.LightingMode"), Q.ReflectionQuality >= 4 ? 2 : 0, ECVF_SetByCode);
+		// (Q2) Hit-lit reflections from Epic up (the preset most play at), the surface cache below; MegaLights
+		// (every lamp's ray-traced shadow) from High up, off at Low and Medium.
+		SetCVar(TEXT("r.Lumen.HardwareRayTracing.LightingMode"), Q.ReflectionQuality >= 3 ? 2 : 0, ECVF_SetByCode);
+		SetCVar(TEXT("r.MegaLights.Allowed"), Q.ShadowQuality >= 2 ? 1 : 0, ECVF_SetByCode);
 		SetCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bPerformance && GlobalIllumination < 0 ? 0 : 1, ECVF_SetByCode);
 		SetCVar(TEXT("r.ReflectionMethod"), bPerformance && Reflections < 0 ? 2 : 1, ECVF_SetByCode);
 	}
@@ -310,7 +313,9 @@ void FDISettings::Apply(UWorld* InWorld) const
 	if (Fog >= 0)
 	{
 		SetCVar(TEXT("r.VolumetricFog"), Fog > 0 ? 1 : 0, ECVF_SetByScalability);
-		if (Fog > 0) SetCVar(TEXT("r.VolumetricFog.GridPixelSize"), Fog == 1 ? 16 : 8, ECVF_SetByScalability);
+		// (Q2: high is 4 px cells, 128 slices deep: lamp beams with crisp edges and shadows in them)
+		if (Fog > 0) SetCVar(TEXT("r.VolumetricFog.GridPixelSize"), Fog == 1 ? 16 : 4, ECVF_SetByScalability);
+		if (Fog > 0) SetCVar(TEXT("r.VolumetricFog.GridSizeZ"), Fog == 1 ? 64 : 128, ECVF_SetByScalability);
 	}
 	// (ADISky's cloud guard reads r.VolumetricCloud: off here is the player's choice, logged as such.)
 	SetCVarDefault(TEXT("r.VolumetricCloud"), Clouds == 0, TEXT("0"));

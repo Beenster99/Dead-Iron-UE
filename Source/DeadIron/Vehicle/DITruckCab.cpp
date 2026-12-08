@@ -1,6 +1,7 @@
 #include "Vehicle/DITruckCab.h"
 
 #include "DeadIron.h"
+#include "Lights/DILightProfiles.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/PointLightComponent.h"
@@ -130,12 +131,12 @@ bool UDITruckCab::Setup()
 		Light = NewObject<UPointLightComponent>(T, TEXT("CabLight"));
 		Light->SetupAttachment(Root);
 		Light->SetRelativeLocation(At - FVector(0, 0, 4.f));
-		Light->SetIntensityUnits(ELightUnits::Lumens);
-		Light->SetIntensity(LightLumens);
+		// (Q2) A real festoon lamp (Data/Lights/photometry.json cab_festoon): its IES profile in candela, a
+		// little warmer than the bulb for the yellowed lens, and its shadows (MegaLights: the cab's seats and
+		// the driver's arm shade the floor).
+		DILightProfiles::Apply(Light, FName(TEXT("cab_festoon")), LightLumens, true);
+		Light->SetLightColor(FLinearColor(1.f, 0.9f, 0.76f));   // (the yellowed lens over the bulb's own 2,900 K)
 		Light->SetAttenuationRadius(LightReachCm);
-		Light->SetSourceRadius(3.f);
-		Light->SetLightColor(FLinearColor(1.f, 0.82f, 0.58f));   // (a tungsten bulb behind a yellowed lens)
-		Light->SetCastShadows(false);
 		Light->SetVolumetricScatteringIntensity(0.f);
 		Light->SetVisibility(false);
 		Light->RegisterComponent();
@@ -230,7 +231,7 @@ void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 	{
 		bLit = bLight;
 		if (Light) Light->SetVisibility(bLit);
-		if (LensLook) LensLook->SetScalarParameterValue(TEXT("Lit"), bLit ? 1.2f : 0.f);
+		if (LensLook) LensLook->SetScalarParameterValue(TEXT("Lit"), bLit ? DILightProfiles::LensNits(FName(TEXT("cab_festoon"))) : 0.f);   // (nits)
 	}
 
 	// The switches' toggles.

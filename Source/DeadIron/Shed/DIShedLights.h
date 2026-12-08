@@ -25,7 +25,9 @@ public:
 	static const FName FittingTag;
 	// The fitting's bulb slot (Tools/shed/make_shed_models.py LAMP_LENS) and its glow on and off.
 	static const FName LensSlot;
-	static constexpr float LensGlowOn = 30.0f;
+	// (Q2) Lit, a fitting's bulb or tubes are drawn at their real brightness in nits (Data/Lights/photometry.json
+	// lensNits of the fitting its model is: shed_pendant the dome pendant, shed_tube the fluorescent batten).
+	static float LensNitsFor(const FString& Model);
 	static constexpr float LensGlowOff = 0.0f;
 
 	// The level's (null until the host has spawned it and it has replicated).

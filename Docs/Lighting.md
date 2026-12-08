@@ -1,0 +1,86 @@
+# Lighting (photoreal pass, plan stage Q2)
+
+Owner: the "Make the lighting photoreal" thread (8 Dec 2026). The plan: "Dead Iron UE: best first policy and
+quality plan", stage Q2: headlamps, work lights, shed and night scenes at a photoreal, AAA standard. Related:
+`Docs/Weather.md` (the sky), `Docs/Lights.md` (the work lights), `Docs/Shed.md` (the roof lamps).
+
+**Best approach chosen:** physically based light end to end (real lux, candela and nits, Unreal's physical
+exposure), real photometry (IES profiles) on every lamp, MegaLights ray-traced shadows on every lamp, Lumen
+hardware ray tracing with hit-lit reflections, physically lit fog. Nothing here is a stand-in for an Unreal
+system. Cheaper options, offered not taken: surface-cache reflections at Epic (about 1 to 2 ms back), MegaLights
+off (lamps without shadows), a coarser volumetric fog grid (Settings already offers Low).
+
+## Physical units
+
+Before Q2 the sun was 4,700 lux (a sixteenth to a twenty-fifth of the real one) while every lamp was in real
+lumens and the moon was about 20 times too bright: lamps were far too strong by day and the night was a
+grey, lit-up dusk. Now:
+
+| What | Value | Where |
+|---|---|---|
+| Sun, above the air | 120,000 lux (about 100,000 on the ground at a summer noon after Unreal's atmosphere) | `Data/Sky/sky_looks.json` `physical.sun_lux` |
+| Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
+| Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
+| Camera at night, out under the sky | EV100 -3 to 4.5 (moonlight up to a headlamp-lit track) | `physical.night_ev_open` |
+| Camera at night, under a roof | EV100 1 to 9 (the shed under its lamps) | `physical.night_ev_roof` |
+| Exposure compensation | by the scene's EV100: -2 stops at EV -4, 0 from EV 8 up (a moonlit field stays dark to the eye) | `physical.exposure_curve` |
+| Star dome glows at night | their old nits times 0.045 for the darker camera; by day they rise with the sun | `physical.night_sky_scale` |
+
+The sky light is captured from the sky atmosphere in real time, so it follows the sun. The far height fog is lit
+as the volumetric fog is (`r.SupportExpFogMatchesVolumetricFog`), not painted with an inscatter colour.
+Everything is read at start: change `sky_looks.json`, restart, no recompile.
+
+## Lamps
+
+Every lamp is a real light fitting (`Data/Lights/photometry.json`, hand-edited). `Tools/lights/make_ies.py`
+writes each fitting's IES photometric file (`Data/Lights/IES/<id>.ies`, LM-63-2002, plus `index.json` with each
+peak candela and spread) from its beam model, scaled to its rated lumens, and holds it to regulation or
+data-sheet test points (CI: `.github/workflows/lights.yml`). `Tools/lights/ue_import_ies.py` (builder
+`light_profiles`) imports them through Unreal's IES importer as `/Game/Lights/IES/IES_<id>`.
+`Lights/DILightProfiles` puts the profile on a light with "use IES brightness" (real candela), its colour
+temperature, size (soft shadows), reach, its ray-traced shadow and its light in the volumetric fog.
+
+| Fitting | Used by | Peak | Basis |
+|---|---|---|---|
+| `sealed_beam_dipped` | every truck's headlamps | 12,800 cd, cut-off at 0.57 degrees down, kicked up 15 degrees to the left kerb | ECE R1/R20 class B points, mirrored for British roads |
+| `sealed_beam_main` | (no main beam switch yet) | 28,900 cd | SAE J579 / ECE R1 |
+| `driving_spot`, `fog_lamp`, `work_flood` | truck upgrade lamps, by their cone | 134,000 / 6,700 / 1,200 cd | ECE R112/R113, R19, R23 |
+| `led_flood`, `led_bar` | the tripod light's two heads, the under-light | 1,200 / 780 cd | 30 W LED flood and opal LED bar data sheets |
+| `dome_pendant` | the shed's six roof lamps (12,500 lm each) | 7,400 cd | aluminium high-bay reflector |
+| `fluorescent_batten`, `area_flood` | better-lamps tubes, yard floodlights | 1,700 / 24,100 cd | open twin batten, asymmetric area flood |
+| `bulkhead`, `cab_festoon`, `torch` | the pit lamps, the cab lamp, the hand torch | 112 / 32 / 4,500 cd | opal bulkhead, festoon, ANSI FL1 torch |
+
+A profile's 0 degree vertical angle is the light's own direction (Unreal's `IESLightProfile.ush`). A dipped
+beam is stored turned 8 degrees down (`aimDown`) so its cut-off isn't on the axis; the game turns the light
+to match (`DILightProfiles::Turn`). `photometry.json` `ue.rollDeg` and `ue.mirror` fix the profile's roll and
+handedness for every fitting at once if Unreal's horizontal angle turns out to run another way: **check on
+Si-Beast that a dipped beam's cut-off is level and kicks up to the left.**
+
+Lit lenses and bulbs are drawn in nits (`lensNits`): a headlamp's lens 30,000, a tail lamp 1,500 and a brake
+lamp 7,000 behind red glass (`Vehicle/DITruckLamps.h`; `Tools/vehicle_look/bare.hlsl` draws `Colour x Lit`),
+the shed's pendant bulbs 80,000, the battens' tubes 12,000 (`Shed/DIShedLights`), the cab lamp 4,000. The work
+lights' LED panels keep their screen-relative glow (`M_DIWorkLens`).
+
+## Shadows, reflections, fog
+
+* **MegaLights** (`r.MegaLights.EnableForProject=1`, production-ready in 5.8): every lamp casts a ray-traced soft
+  shadow (both headlamps, every work light, the shed's pendants, the battens and floods, the torch, the cab
+  lamp) and lights the volumetric fog shadowed, at a fixed cost however many are lit. Settings: on from Shadows
+  High up (`r.MegaLights.Allowed`).
+* **Reflections**: Lumen hardware ray tracing with hit lighting (`r.Lumen.HardwareRayTracing.LightingMode=2`)
+  from Reflections Epic up; translucent front layers (glass, windscreens) get Lumen reflections too.
+* **Trees in the ray-traced scene**: tree chunks within `di.TreeTraced` (250 m) of the camera are in Lumen's
+  ray-traced scene and distance fields, so wet tracks mirror the trees beside them, woods darken what's
+  under them, and lamps cast tree shadows; further ones stay out (two million trees).
+* **Beams**: lamps scatter into the volumetric fog (scattering 1, shadowed), so headlamps and work lights show
+  beams in mist, rain and fog. The work lights' drawn beam cones are only shown when a player turns volumetric
+  fog off. Volumetric fog High is now 4 px cells, 128 slices.
+
+## On-screen check (Si-Beast)
+
+Visual work is finished only when seen on screen. After building (`light_profiles`, `shed`,
+`vehicle_materials` and the C++), look at and capture: noon yard, overcast, dusk, moonlit night, moonless
+night, the shed by day and by night with its lamps, a truck's headlamps on the track at night (cut-off level,
+kick-up left, beam in fog), the tripod light in the shed, the cab lamp, a wet track by day (trees mirrored).
+Then the light checks (`help_shots.ps1` light shots) and the frame rate (60 fps with headlamps, work lights and
+the shed's lamps lit). Tune `sky_looks.json` `physical` first; lamp brightness lives in `photometry.json`.
