@@ -52,6 +52,12 @@ Physics is synchronous: the solver's task overlaps only `TG_DuringPhysics` on th
 `TG_PrePhysics` or `TG_PostPhysics` instead. `DITruckPhysics::InStep()` says when the trucks are being
 stepped.
 
+The step's hooks (`IDITruckStepHooks::BeforeStep`, `IDITruckPulls::AddPulls`) run on the physics thread,
+inside the substeps. They must only read what was made ready on the game thread: no component lookups
+(`FindComponentByClass`), no map inserts, no rebuilding shared lists. A pulls source does that in
+`IDITruckPulls::PrepareStep`, called once a tick on the game thread before the step (8 Dec: Haul's
+`AddPulls` walking a truck's components tripped "Container has changed during ranged-for iteration").
+
 ## Co-op
 
 Every machine's truck body is a Chaos body. The host simulates; guests simulate too and are pulled to
