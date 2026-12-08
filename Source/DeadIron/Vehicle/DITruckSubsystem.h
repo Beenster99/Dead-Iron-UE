@@ -133,6 +133,7 @@ public:
 	// A level that knows its ground exactly (the estate's FEstateGround) hands it over on the host at
 	// BeginPlay; null goes back to traces. It must outlive its use (clear it before it goes).
 	void SetTerrain(const DeadIronSim::ITerrain* InTerrain) { Terrain = InTerrain; }
+	const DeadIronSim::ITerrain* GetTerrain() const { return Terrain; }
 	FDITraceGround& Traces() { return Trace; }
 	// Stands a new truck of a kind at a place (host). Yaw in Unreal's degrees, her nose along +X.
 	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw);

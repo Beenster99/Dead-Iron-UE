@@ -21,6 +21,6 @@ float3 peat = float3(0.038, 0.029, 0.019);
 float3 clay = float3(0.105, 0.078, 0.050);
 float3 col = lerp(peat, clay, saturate(R * 0.8 + (n - 0.5) * 0.5));
 col = lerp(col, col * 1.8 + float3(0.02, 0.015, 0.0), step(0.93, grit) * 0.6);
-float rough = lerp(0.12, 0.38, n);
+float rough = lerp(0.45, 0.72, n); // (wet but not glassy: at 0.12-0.38 the sun lit them pale, like pebbles)
 rough = lerp(rough, 0.65, step(0.93, grit));
 return float4(col, rough);

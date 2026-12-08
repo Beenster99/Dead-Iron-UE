@@ -1173,6 +1173,10 @@ def main(args):
     total = 0
     for name, shed in placed["sheds"].items():
         total += dress(name, shed, ready, frame, skins)
+    # Its air: a haze indoors (Tools/shed/ue_shed_air.py).
+    import ue_shed_air
+    if not ue_shed_air.build():
+        problem("the shed's air (M_DIShedAir, NS_DIShedAir) didn't build")
     if problems:
         unreal.log_error("[DeadIron] shed: FAILED: %d problems (above); %d props placed" % (len(problems), total))
     else:

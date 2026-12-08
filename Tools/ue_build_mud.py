@@ -8,9 +8,12 @@ ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe
                             Tools/mud/make_mud_meshes.py, with their own smooth normals)
   /Game/Mud/SM_MudFleck     a droplet of spray, 80 triangles (Data/Mud/fleck.obj)
   /Game/Mud/M_MudFlung      their material: wet peat and clay, glossy, each glob its own shade (Tools/mud/flung.hlsl)
-  /Game/Mud/NS_DIMudFling   the Niagara GPU system that draws them in the air (globs, spray, and drips shed
-                            off the globs): UDIFxNiagaraBuilder, from Tools/mud/niagara_mud.hlsl
-  /Game/Mud/RT_MudCoat    the trucks' mud coats, one tile each (Tools/mud/mud_nodes.py; 2048 square RGBA8)
+  /Game/Mud/SM_WashDrop     the pressure washer's water drop (the fleck's shape) and M_WashDrop, clear water, glossy
+  /Game/Mud/NS_DIMudFling   the Niagara GPU system that throws the mud off the tyres (clods, globs, spray),
+                            flies it, strikes the scene's distance fields with it, splats it on the trucks and
+                            keeps their coats: UDIFxNiagaraBuilder, from Tools/mud/niagara_mud.hlsl
+  /Game/Mud/RT_MudCoat    the trucks' mud coats, one tile each, written by NS_DIMudFling (Tools/mud/mud_nodes.py;
+                            2048 square RGBA8, a UAV)
 Ends "[DeadIron] mud assets PASS".
 """
 import os
@@ -150,7 +153,7 @@ rough = node(m, unreal.MaterialExpressionComponentMask, -350, 80, r=False, g=Fal
 mel.connect_material_expressions(look, "", rough, "")
 mel.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
 mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-spec = node(m, unreal.MaterialExpressionConstant, -350, 180, r=0.6)
+spec = node(m, unreal.MaterialExpressionConstant, -350, 180, r=0.25)
 mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
 mel.recompile_material(m)
 assets.save_loaded_asset(m)
@@ -162,7 +165,35 @@ for mesh in globs + [fleck]:
     else:
         ok = False
 
-# ---- The Niagara system that draws them ----
+# ---- The washer's water (its drops are NS_DIMudFling's: Mud/UDIMudSubsystem::JetWater) ----
+drop = import_mesh("fleck.obj", "SM_WashDrop")
+wpath = DIR + "/M_WashDrop"
+if assets.does_asset_exist(wpath):
+    assets.delete_asset(wpath)
+w = asset_tools.create_asset("M_WashDrop", DIR, unreal.Material, unreal.MaterialFactoryNew())
+try_set(w, "used_with_niagara_mesh_particles", True)
+# Lit (never emissive: the shed's exposure would leave a glow too dim or too bright), pale and glossy, so the sun and
+# the shed's lamps catch it as a white streak of water.
+mel.connect_material_property(node(w, unreal.MaterialExpressionConstant3Vector, -350, -50, constant=unreal.LinearColor(0.62, 0.68, 0.74, 1.0)), "", unreal.MaterialProperty.MP_BASE_COLOR)
+mel.connect_material_property(node(w, unreal.MaterialExpressionConstant, -350, 60, r=0.06), "", unreal.MaterialProperty.MP_ROUGHNESS)
+mel.connect_material_property(node(w, unreal.MaterialExpressionConstant, -350, 140, r=0.6), "", unreal.MaterialProperty.MP_SPECULAR)
+mel.recompile_material(w)
+assets.save_loaded_asset(w)
+if drop:
+    drop.set_material(0, w)
+    assets.save_loaded_asset(drop)
+else:
+    ok = False
+
+# ---- The trucks' coats ----
+rt = mud_nodes.atlas()
+if rt is None:
+    ok = False
+else:
+    log("mud: %s %dx%d" % (rt.get_path_name(), rt.get_editor_property("size_x"), rt.get_editor_property("size_y")))
+
+
+# ---- The Niagara system: the fling and the coats ----
 builder = getattr(unreal, "DIFxNiagaraBuilder", None)
 if builder is None:
     unreal.log_error("[DeadIron] mud: no DIFxNiagaraBuilder (build the editor first)")
@@ -173,13 +204,6 @@ else:
         unreal.log_error("[DeadIron] mud: NS_DIMudFling: " + err)
         ok = False
     else:
-        log("mud: NS_DIMudFling made (globs, spray and drips, GPU)")
-
-# ---- The trucks' coats ----
-rt = mud_nodes.atlas()
-if rt is None:
-    ok = False
-else:
-    log("mud: %s %dx%d" % (rt.get_path_name(), rt.get_editor_property("size_x"), rt.get_editor_property("size_y")))
+        log("mud: NS_DIMudFling made (the fling and the coats, GPU)")
 
 log("mud assets PASS" if ok else "mud assets FAILED")
