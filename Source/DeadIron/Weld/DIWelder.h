@@ -22,6 +22,7 @@
 
 class APawn;
 class UCableComponent;
+class UDIWeldFx;
 class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class USceneComponent;
@@ -81,6 +82,7 @@ public:
 	UStaticMeshComponent* TorchMesh() const { return Torch; }
 	UCableComponent* LeadCable() const { return Lead; }
 	UCableComponent* TorchCable() const { return TorchLead; }
+	UDIWeldFx* Sparks() const { return WeldFx; }
 
 	// What the kit is told has the hands busy: its plug, or its torch.
 	static const FName PlugBusyName;
@@ -101,6 +103,9 @@ private:
 	TObjectPtr<UCableComponent> TorchLead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> Glare;
+	// Its sparks, spatter, fume and pool glow (Weld/DIWeldFx: the authored Niagara system NS_DIWeld).
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UDIWeldFx> WeldFx;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> TorchLook;
 

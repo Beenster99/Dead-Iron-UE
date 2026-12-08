@@ -1,4 +1,10 @@
-// One tool's jet drawn (Sim/Jet Jet: grit streaks that ricochet into dust, paint droplets that
+// One tool's jet drawn. The blaster, the primer and paint guns and the oil can are hand-authored Niagara
+// systems (NS_DIBlast, NS_DIPaintSpray, NS_DIOilSpray under /Game/Authored/Niagara; Docs/WorkshopFx.md):
+// Niagara simulates and draws their particles on the GPU from the aim this is fed (Jet/DIJetFxNiagara.cpp),
+// while Sim/Jet keeps running here for what the game counts (hits that pile up, the tests).
+// The pressure washer's water still uses the older drawing below until its own Niagara jet lands.
+//
+// (Older drawing, now the washer's only: Sim/Jet Jet: grit streaks that ricochet into dust, paint droplets that
 // stick with a little coloured mist, or the pressure washer's water jet and its mist cloud), on every machine that draws, never replicated: each machine throws
 // its own from the replicated firing and aim (Workshop/DISprayFx, Washer and Kit/DIOilSquirt feed it). Two instanced meshes,
 // streaks and puffs, so two draw calls, with a pool sized to the jet's caps.
@@ -17,6 +23,7 @@
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UNiagaraComponent;
 
 struct FDIJetAim
 {
@@ -44,7 +51,8 @@ public:
 	// One frame of it: from the subsystem's tick.
 	void Feed(const FDIJetAim& A, float Dt);
 	// Anything still in the air.
-	bool Busy() const { return Sim && !Sim->Idle(); }
+	// (A Niagara jet stays busy while its cloud hangs and settles: Jet/DIJetFxNiagara.cpp.)
+	bool Busy() const;
 	// For the tests.
 	int32 StreaksShown() const { return LastStreaks; }
 	int32 PuffsShown() const { return LastPuffs; }
@@ -56,6 +64,10 @@ public:
 	int32 TakeNewHits();
 	bool IsGrit() const { return Kind == DeadIronJet::EJet::Grit; }
 	bool IsPaint() const { return Kind == DeadIronJet::EJet::Paint; }
+	// The authored Niagara system drawing this jet now (null for the washer's water, or when it's missing).
+	UNiagaraComponent* NiagaraNow() const { return Niagara; }
+	// Its name for a kind of jet (nullptr: not a Niagara jet).
+	static const TCHAR* NiagaraSystemFor(DeadIronJet::EJet Kind);
 
 private:
 	UPROPERTY()
@@ -77,4 +89,14 @@ private:
 	long HitsTaken = 0;
 	void Remake(DeadIronJet::EJet InKind);
 	void DrawStream(const FDIJetAim& A, float Dt);
+
+	// ---- the Niagara jets (Jet/DIJetFxNiagara.cpp) ----
+	UPROPERTY()
+	TObjectPtr<UNiagaraComponent> Niagara;
+	DeadIronJet::EJet NiagaraKind = DeadIronJet::EJet::Water;   // (which system Niagara wears; Water: none yet)
+	float Trigger = 0.f;      // 0..1, eased
+	double NiagaraQuiet = 0;
+	// True when the jet is drawn by its Niagara system (everything older hidden); false: the washer's water.
+	bool FeedNiagara(const FDIJetAim& A, float Dt);
+	double NiagaraLinger() const;
 };

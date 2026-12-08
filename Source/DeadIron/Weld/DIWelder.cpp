@@ -14,6 +14,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
+#include "Weld/DIWeldFx.h"
 #include "Weld/DIWeldSubsystem.h"
 
 const FName ADIWelder::PlugBusyName(TEXT("welder plug"));
@@ -87,6 +88,7 @@ ADIWelder::ADIWelder()
 	Glare->SetAttenuationRadius(450.f);
 	Glare->SetCastShadows(false);
 	Glare->SetVisibility(false);
+	WeldFx = CreateDefaultSubobject<UDIWeldFx>(TEXT("WeldFx"));
 }
 
 void ADIWelder::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

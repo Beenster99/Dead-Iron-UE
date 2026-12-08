@@ -1,0 +1,128 @@
+# Workshop effects in Niagara
+
+Plan (8 Dec 2026, thread "Rebuild workshop effects in Niagara"):
+<https://claude.ai/artifact/4PhqgkE3SU1brXcBJ8V47K>. Best approach is the default; cheaper routes are listed
+there and none is taken.
+
+Five effects are hand-authored Niagara systems, made in the Unreal editor on Si-Beast and kept in
+`Content/Authored/Niagara` (`/Game/Authored/Niagara`, Git LFS; rules in `Docs/Authoring.md`):
+
+| System | Effect | Fed by |
+|---|---|---|
+| `NS_DIBlast` | Sandblasting: grit, rust dust, the cloud, dust settling | `Jet/DIJetFxNiagara.cpp` (from `Workshop/DISprayFx`) |
+| `NS_DIPaintSpray` | Primer and paint: atomised fan, overspray mist | same |
+| `NS_DIOilSpray` | The penetrating oil can's straw jet | same (from `Kit/DIOilSquirt`) |
+| `NS_DIWeld` | Sparks, spatter, fume, pool glow, spark lights | `Weld/DIWeldFx` (on `ADIWelder`) |
+| `NS_DIDrip` | Leak beads, drops, splashes, puddles (decals) | `Leak/DILeakSubsystem` (`DrawDrops`, `DrawPuddles`) |
+| `NS_DIWheelSpray` | Water off wheels, bow waves, plunges, mist, drips after | `Water/DIWaterSpray` |
+
+Not here: the pressure washer's jet (the rain and snow thread's own Niagara jet; `ADIJetFx` still draws
+`EJet::Water` the old way until it lands), rain, snow, exhaust, flung mud and shed air (`Docs/Weather.md`,
+`Docs/Exhaust.md`, `Docs/Mud.md`). No wreck burns in the game, so there is no wreck smoke (the person, 8 Dec).
+
+## How the game and the systems share the work
+
+- **The game decides what happens**: what a tool covers and when it reaches 80% (`Workshop/`), what hits
+  pile up (`Sim/Jet`, still stepped for that and the tests), when a leak lets a drop go and where puddles
+  lie (`Sim/Leak`, replicated), what water a wheel throws (`Sim/Water/Spray`, which rings the ripples).
+- **Niagara decides how it looks**: it simulates every particle on the GPU, collides it with the real
+  scene (depth buffer, distance fields), and draws it.
+- **The contract** between them is each system's user parameters, listed in `Fx/DIAuthoredFx.cpp`
+  (`Contracts()`), which is the source of truth; the table below copies it. `-DIWorkFxCheck` fails a system
+  that lacks one or has the wrong type.
+- **No fallback**: a missing system is an error in the log (`[DeadIron] fx: the authored Niagara system ...
+  is missing`) and in its test; nothing older stands in.
+
+### Jets: `NS_DIBlast`, `NS_DIPaintSpray`, `NS_DIOilSpray`
+
+| User parameter | Type | What |
+|---|---|---|
+| Nozzle | Position | the nozzle's tip (world, cm) |
+| Aim | Vector | the way it points (unit) |
+| Firing | float | the trigger 0..1 (eases in at 8/s, out at 5/s); 0 = nothing new comes out |
+| Rate | float | particles a second at full trigger (`JetTuning::Rate`): scale up for detail, keep the ratio |
+| Speed | float | cm/s out of the nozzle (`JetTuning::Speed`) |
+| Cone | float | half angle, radians (`JetTuning::Cone`) |
+| Reach | float | cm a particle flies when it meets nothing |
+| Hit | float | 1 when the jet meets a surface within reach |
+| HitAt | Position | where the jet's middle meets the surface |
+| HitNormal | Vector | that surface's normal |
+| FloorZ | float | the floor's height under the jet (world z, cm) |
+| Colour | Linear Color | blast: what comes off; paint/primer: the paint; oil: the oil |
+
+The component lingers after the trigger (blast 10 s, others 5 s) and the jet actor stays 6 s more, so the
+cloud hangs and settles before it goes.
+
+### `NS_DIWeld`
+
+| User parameter | Type | What |
+|---|---|---|
+| Arc | Position | where the arc meets the metal |
+| Normal | Vector | the metal's normal there |
+| Torch | Vector | the way the torch points, tip to arc |
+| Arcing | float | 1 while struck (0.4 s after each run), else 0 |
+| Heat | float | 0..1, rises over 3 s of welding, falls over 6 s |
+| FloorZ | float | the floor under the arc (world z, cm) |
+
+The arc's main light stays the welder's `Glare` point light (lit and shadowed by the lighting work); the
+system adds the sparks' own small lights.
+
+### `NS_DIDrip`
+
+| User parameter | Type | What |
+|---|---|---|
+| Beads, BeadAt, BeadLook | int, Array Float4 x2 | beads hanging now: xyz cm + radius cm; rgb + fluid (0 oil, 1 coolant, 2 fuel, 3 water) |
+| Born, BornAt, BornVel, BornLook | int, Array Float4 x3 | drops let go this frame: xyz + radius; velocity cm/s + ground z; rgb + fluid |
+| Puddles, PuddleAt, PuddleShape, PuddleLook | int, Array Float4 x3 | every puddle: middle + radius cm; ground normal + outline seed; rgb + fluid |
+| FluidFinish | Array Float4 | per fluid (4): opacity, roughness, oil sheen, clear |
+
+Puddle arrays change only when the host sends new puddles; the counts stay set between.
+
+### `NS_DIWheelSpray`
+
+| User parameter | Type | What |
+|---|---|---|
+| Born, BornAt, BornVel | int, Array Float4 x2 | drops thrown this frame: xyz cm + size cm; velocity cm/s + life s |
+| BornWater | Array Float | the water's surface under each new drop (world z, cm): it splashes back there |
+| Mist, MistAt, MistVel | int, Array Float4 x2 | mist puffs started this frame: xyz + strength 0..1; velocity + life s |
+
+## The editor brief (what each should look like)
+
+Every system: GPU simulation, lit translucent or opaque materials (never constant emissive tuned by eye,
+except glowing metal in physical nits), soft edges against surfaces (depth fade), a Niagara Effect Type
+with a GPU budget and scalability tied to Graphics > Effects, fixed bounds sized to the effect.
+Smoke, dust, mist and steam use flipbooks baked from Niagara Fluids simulations in the editor (Niagara
+Baker, with motion vectors for smooth blending), kept under `Content/Authored/Niagara/Textures`.
+
+- **Blast** (reference: the person's Reshine clip, `/mnt/project-files/Reshine 2026.12.01 - 17.44.03.01.mp4`,
+  and `blast-look/compare-b21`): a tight fast stream of fine grit streaks (motion-stretched), a soft cone of
+  air-borne grit, ricochet off the real part with low restitution, rust-brown dust driven out along the
+  surface from the hit ring, billowing and hanging for several seconds, pushed by the stream where it passes,
+  settling as fine dust on the floor. Dust colour follows `Colour`.
+- **Paint and primer**: a fan of very fine atomised droplets in `Colour`, most landing and vanishing (they
+  are the paint), a little bounce-back overspray mist drifting off and falling slowly, a faint haze in the
+  light. No visible blobs.
+- **Oil can**: a thin wet amber stream from the straw that droops with distance, breaks into droplets,
+  beads and runs where it lands, a faint mist.
+- **Weld** (MIG): sparks white-hot leaving the pool, cooling through yellow and orange to dull red
+  (blackbody, physical brightness), bouncing off the plate and floor and splitting, a few bigger spatter
+  balls that stick and glow, then go dark; a thin grey fume rising and curling; a hot orange pool glow that
+  grows with `Heat`; small lights on the brightest sparks.
+- **Drips**: a bead that swells and necks before letting go, drops that stretch as they fall, a small crown
+  and spots where they land, puddles as decals that spread with radius, darken and wet the ground, with a
+  thin-film rainbow on oil and fuel (`FluidFinish.z`) and clear tint for coolant.
+- **Wheel spray**: drops lit and glinting, clustering into sheets and fans off the tread, a white breaking
+  crest on bow waves, crowns on plunges, splashes and ring spawns where drops fall back at `BornWater`,
+  drifting mist. Reuse the rain thread's splash look (`NS_DIRainSplash`, `M_DIRainDrop`) where it fits.
+
+## Tests
+
+- `Tools/workfx_test.ps1` (`-DIWorkFxCheck`, `Fx/DIWorkFxCheck`): `workfx:contract:<NS>` for each system,
+  then each effect shown against a Ranger's side and filmed (`Saved/Screenshots/workfx_<name>.png`), passing
+  at 58 fps or better and under its cost (blast 1.5 ms, others 1.0 ms). In `Tools/release/tests.json`.
+- `Tools/leak_test.ps1`: `leak:look` now passes only when `NS_DIDrip` is there and keeps to its contract;
+  `leak:look:pool` when the diesel pool is among its puddles.
+- The blaster, wash, weld and water tests keep their own checks; the jets' streak and puff counts come from
+  `Sim/Jet`.
+
+The pictures are judged on screen beside their references before the PR merges (Docs/Authoring.md rule 7).

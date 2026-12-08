@@ -112,6 +112,13 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 	// The floor under the nozzle: 1.6 m below the eye is near enough for dust.
 	Sim->FloorZ = A.FloorZ > -1e8 ? A.FloorZ : A.Nozzle.Z - 135.0;
 	Sim->Step(FMath::Clamp<double>(Dt, 1e-4, 0.05), ToV3(A.Nozzle), ToV3(A.Dir.GetSafeNormal()), A.bFiring, S);
+	// The blaster, the guns and the oil can: their authored Niagara systems (Jet/DIJetFxNiagara.cpp).
+	if (FeedNiagara(A, Dt))
+	{
+		LastStreaks = Sim->Streaks();
+		LastPuffs = Sim->Puffs();
+		return;
+	}
 	DrawStream(A, Dt);
 	if (!bDrawn) return;
 

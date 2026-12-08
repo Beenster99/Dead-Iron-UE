@@ -76,3 +76,5 @@ materials are now allowed too (Tools/ue_build_vehicle_materials.py), as the fall
   It runs on every package (`Tools/release/package.ps1`).
 
 Help topic: `Data/Help/Topics/leaks.md`.
+
+**Drawing (8 Dec 2026):** now the hand-authored Niagara system `NS_DIDrip` (Docs/WorkshopFx.md); the instanced-mesh drawing described above is gone.

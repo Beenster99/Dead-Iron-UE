@@ -8,8 +8,9 @@
 //     drives (Sim/Leak PuddleField); puddles soak in and dry (slower in the rain), and are saved;
 //   - takes anything else spilt (HostSpill: a drained sump with no tub under it, a tub poured out).
 // Every machine (not a dedicated server):
-//   - draws the puddles (one instanced mesh a fluid: four draws) and each leak's bead and falling drops
-//     (four more), from what the host sent. Nothing ticks per puddle; drops only near the camera.
+//   - draws the puddles and each leak's bead and falling drops, from what the host sent, with the hand-authored
+//     Niagara system NS_DIDrip (Docs/WorkshopFx.md): the bead and the drops let go are sent each frame, Niagara
+//     flies, stretches and splashes them; the puddles are its spreading decals. Drops only near the camera.
 //
 // The hands-off check: -DILeakTest (Tools/leak_test.ps1) stands a Ranger with a weeping sump plug and a
 // leaking radiator in front of the player, and checks the drops fall and the puddles grow under her
@@ -26,7 +27,7 @@
 class ADILeakState;
 class ADITruck;
 class AActor;
-class UInstancedStaticMeshComponent;
+class UNiagaraComponent;
 class UMaterialInterface;
 
 UCLASS()
@@ -64,6 +65,8 @@ public:
 	float LitresNear(const FVector& At, float RadiusCm, DeadIronLeak::EFluid Fluid) const;
 	// Drops and beads drawn this frame, and drops let go in all (the check and the log).
 	int32 DropsShown() const { return DropsNow; }
+	// The authored system drawing them (null when it's missing).
+	UNiagaraComponent* DripSystem() const { return DripFx; }
 	int32 DropsReleased() const { return int32(Released); }
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
@@ -84,7 +87,7 @@ private:
 	void HostPublish();
 	bool HostLand(const FVector& From, const FVector& Velocity, float Litres, DeadIronLeak::EFluid Fluid, const AActor* Ignore);
 	bool GroundBelow(const FVector& From, const AActor* Ignore, FHitResult& Hit) const;
-	void MakeMeshes();
+	void MakeFx();
 	void DrawPuddles();
 	void DrawDrops(float Dt);
 	bool EyeAt(FVector& Out) const;
@@ -95,8 +98,8 @@ private:
 
 	UPROPERTY() TObjectPtr<ADILeakState> State;
 	UPROPERTY() TObjectPtr<AActor> Drawn;
-	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> PuddleMeshes;
-	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> DropMeshes;
+	UPROPERTY() TObjectPtr<UNiagaraComponent> DripFx;
+	int32 PuddlesDrawn[DeadIronLeak::FluidCount] = {0, 0, 0, 0};
 
 	// ---- host ----
 	TUniquePtr<DeadIronLeak::PuddleField> Field;

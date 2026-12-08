@@ -252,3 +252,5 @@ lock), saying every 5 s what she is doing; the player watches from the bank. "DI
 `water_ford_wake.png`; "DI TEST PASS water:perf" when the 1% low (the slowest 1% of frames, from
 every frame within 10 m of the ford driving through plus 20 s watching it, in heavy rain, vsync and the
 frame cap off) is 60 fps or better at 1440p: the person's rule is 60 at the least in the worst place; it ends "WATER TEST: PASS". It rides with the stage-end PC run.
+
+**Drawing (8 Dec 2026):** now the hand-authored Niagara system `NS_DIWheelSpray` (spray and splashes) (Docs/WorkshopFx.md); the instanced-mesh drawing described above is gone.
