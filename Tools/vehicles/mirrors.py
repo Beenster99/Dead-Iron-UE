@@ -116,6 +116,9 @@ def plan(out_dir):
                 'maker': MAKER,
             }
             if pid in ids:
+                # (A mirror on a tilt cab keeps riding it: Tools/vehicles/rebuild/drover_tilt_cab.py.)
+                if v['parts'][ids.index(pid)].get('cab'):
+                    e['cab'] = True
                 v['parts'][ids.index(pid)] = e
             else:
                 # (With her own parts, as Dead Iron's would be: before every tool's (engine_parts, running_parts),
