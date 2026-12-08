@@ -95,7 +95,7 @@ What the trucks and people feel doesn't change: `FEstateWater` stays the water c
   hill burn (a ribbon), never a river.
 - Still to do on Si-Beast (the on-screen pass): read the plugin's 5.8 source to confirm each property
   name the builder sets (it warns with what the object does have when one doesn't fit), put the ripples and
-  rain rings into the plugin materials, tune the peat colour and the sea's waves against reference
+  rain rings (`MF_DIRainRings`) into the plugin materials' normals, tune the peat colour and the sea's waves against reference
   pictures, check the shoreline waves and the underwater view, and profile the ford (build 29: 1% low 44 fps).
 
 ## The water feels the truck (W2)
@@ -178,7 +178,12 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
   churn it (build 8 foamed half the burn: from 0.45 m/s and the whole flood); the lit surface is only
   ever the foam, creamy over peat, whiter at sea (blending the water's brown into thin foam drew orange
   flakes in build 8);
-- rain rings (`MPC_Weather` Rain) everywhere on the water;
+- rain rings (`MPC_Weather` Rain) everywhere on the water: three layers of 30 cm cells, each drop a ring of
+  two or three crests 1.2 cm apart running out to about 10 cm in a second, more drops the harder it rains,
+  drifting down a burn with its current, slope up to 0.45 so they read through a burn's chop (build 30: the
+  old single 1.2 cm crest at 0.08 was lost in it, so only the ruts' puddles showed rings). The block is
+  `RAIN_RINGS` in water_material.py, also built as `MF_DIRainRings` (inputs P m, Time, Rain, Flow m/s;
+  output the slope) for the Water plugin's materials;
 - the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
   height lifts the surface (scaled down in the last 12 cm of depth);
 - the spate lifts each water by its own class (TEXCOORD_2.y, baked by `make_terrain.py`: 1 a burn, 2 the
