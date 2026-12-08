@@ -429,7 +429,18 @@ FTransform ADIPressureWasher::GunFrame() const
 		const double Reach = UDIWashSubsystem::Tune().ReachCm;
 		const FVector Aim = Eye + Dir * FMath::Clamp(H.bHit ? double(H.Dist) : Reach, 110.0, Reach);
 		const FVector Along = (Aim - Grip).GetSafeNormal();
-		return FTransform(FRotationMatrix::MakeFromYZ(Along.IsNearlyZero() ? Dir : Along, FVector::UpVector).ToQuat(), Grip);
+		const FQuat Q = FRotationMatrix::MakeFromYZ(Along.IsNearlyZero() ? Dir : Along, FVector::UpVector).ToQuat();
+		// (Held up to her, the lance stops at her steel, its tip a hand's breadth off it: pushed no further, as
+		// steel stops it, so its water leaves in front of the panel, never from inside it.)
+		FVector At = Grip;
+		if (H.bHit)
+		{
+			const FVector N0 = H.Normal.GetSafeNormal();
+			const FVector N = FVector::DotProduct(N0, Dir) > 0.0 ? -N0 : N0; // (her face toward the eye)
+			const double Front = FVector::DotProduct(Grip + Q.RotateVector(NozzleOnGun) - H.At, N);
+			if (Front < 8.0) At = Grip - Dir * ((8.0 - Front) / FMath::Max(0.25, FVector::DotProduct(-Dir, N)));
+		}
+		return FTransform(Q, At);
 	}
 	// In its holster: the lance down through the clip, the gun's top to the machine's front.
 	return FTransform(FRotationMatrix::MakeFromYZ(-MachineUp(), MachineFront()).ToQuat(), OnMachine(HolsterAt));
@@ -520,6 +531,7 @@ FDIWasherHit ADIPressureWasher::JetHit(const FVector& From, const FVector& Dir) 
 				Out.bHit = true;
 				Out.Truck = Cast<ADITruck>(T->GetOwner());
 				Out.Normal = N.IsNearlyZero() ? -Dir : N.GetSafeNormal();
+				Out.Part = P;
 			}
 		}
 	// Anything else in the way first: a wall, the floor, a bench.

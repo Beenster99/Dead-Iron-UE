@@ -67,6 +67,8 @@ public:
 	/** The jet's drops thrown, and its spray bounced back where drops struck (the GPU's), in the last half second (for the tests). */
 	int32 JetDropsShown() const { return JetDropsRecent; }
 	int32 JetMistShown() const { return JetMistRecent; }
+	/** The jet's drops whose rays met something since the start: bOnTruck, only those on a truck (they scrub). */
+	int64 JetStruck(bool bOnTruck) const { return JetStrikes[bOnTruck ? 1 : 0]; }
 	/** Bits of mud whose rays met something since the start (the GPU's, told back; at most 256 a frame): 0 anything else, 1 a truck, 2 a wheel. */
 	int64 MudStruck(int32 What) const { return MudStrikes[FMath::Clamp(What, 0, 2)]; }
 	/** Where the jet's drops struck her (world), as the GPU found them, since last asked; forgotten once taken. False: no GPU here (a dedicated server), none to tell. */
@@ -180,6 +182,7 @@ private:
 	TArray<FSpot> Spots;            // waiting to be sent (at most 32 a frame)
 	TArray<FVector4f> WaterDue;     // the jet's water waiting to be thrown (two float4 each, world places)
 	TArray<FMudJetHit> JetHits;     // where its drops struck, from the GPU, waiting to be taken (a second or so at most)
+	int64 JetStrikes[2] = {};       // the jet's drops the GPU found strike something: all, and those on a truck
 	int64 MudStrikesInBox = 0;      // of those that met anything else, how many were inside a truck's coat box
 	int64 MudStrikes[3] = {};       // bits of mud the GPU found strike something (its rays): anything else, her, a wheel
 	double JetDropsOwed = 0;

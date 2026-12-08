@@ -15,6 +15,8 @@
 #include "NiagaraSystemInstanceController.h"
 #include "NiagaraShared.h"
 #include "RenderingThread.h"
+#include "RenderUtils.h"
+#include "NiagaraSettings.h"
 #include "Kismet/KismetRenderingLibrary.h"
 
 namespace
@@ -70,6 +72,16 @@ void ADIFlungMud::Start(UTextureRenderTarget2D* Atlas)
 	Fx->SetVariableInt(TEXT("User.RayGroup"), RayGroup);
 	// Where the washer's drops strike, handed back here.
 	Fx->SetVariableObject(TEXT("User.ExportTo"), this);
+	// Its rays against the hardware ray tracing scene (her steel as drawn); on a card without it, the global
+	// distance field instead (the ground, the shed: her parts, built at play, have no distance fields).
+	if (!IsRayTracingEnabled())
+	{
+		const FNiagaraVariable TraceAt(FNiagaraTypeDefinition(UNiagaraDataInterfaceAsyncGpuTrace::StaticClass()), TEXT("User.Trace"));
+		if (UNiagaraDataInterfaceAsyncGpuTrace* T = Cast<UNiagaraDataInterfaceAsyncGpuTrace>(Fx->GetOverrideParameters().GetDataInterface(TraceAt)))
+		{
+			T->TraceProvider = ENDICollisionQuery_AsyncGpuTraceProvider::GSDF;
+		}
+	}
 	Fx->Activate(true);
 	// For the log: what the system's rays are bound to (the trace interface only traces if it finds its calls in the scripts).
 	FString Calls;
@@ -82,7 +94,9 @@ void ADIFlungMud::Start(UTextureRenderTarget2D* Atlas)
 			return true;
 		});
 	}
-	UE_LOG(LogTemp, Log, TEXT("[DeadIron] mud: rays: %s; its calls: %s; group %d"), TraceDi ? *TraceDi->GetClass()->GetName() : TEXT("no User.Trace"),
+	const UNiagaraDataInterfaceAsyncGpuTrace* TraceAsync = Cast<UNiagaraDataInterfaceAsyncGpuTrace>(TraceDi);
+	UE_LOG(LogTemp, Log, TEXT("[DeadIron] mud: rays: %s (provider %d: 1 the ray tracing scene, 2 the distance field); its calls: %s; group %d"),
+		TraceDi ? *TraceDi->GetClass()->GetName() : TEXT("no User.Trace"), TraceAsync ? (int32)TraceAsync->TraceProvider.GetValue() : -1,
 		Calls.IsEmpty() ? TEXT("none found") : *Calls, RayGroup);
 }
 

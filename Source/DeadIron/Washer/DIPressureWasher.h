@@ -43,6 +43,7 @@ struct FDIWasherHit
 	TWeakObjectPtr<ADITruck> Truck;   // a truck's panel (null: a wall, the floor)
 	TWeakObjectPtr<AActor> Other;     // what else it met first (for the tests' word on a miss)
 	float Dist = 0.f;
+	FName Part;                       // her part it met (for the tests' word)
 };
 
 UCLASS(NotPlaceable)

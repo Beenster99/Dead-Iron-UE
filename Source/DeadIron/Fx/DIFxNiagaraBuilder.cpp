@@ -645,7 +645,11 @@ FString UDIFxNiagaraBuilder::BuildMudNiagara()
 				UNiagaraDataInterfaceAsyncGpuTrace* T = CastChecked<UNiagaraDataInterfaceAsyncGpuTrace>(Di);
 				T->MaxTracesPerParticle = 1;
 				T->MaxRetraces = 3;
-				T->TraceProvider = ENDICollisionQuery_AsyncGpuTraceProvider::Default;
+				// (The hardware scene asked for by name: "Project Default" is settled at the frame's start, before
+				// that frame's ray tracing scene is built, so it always fell to the distance field, which has none
+				// of her runtime-built parts in it. A card without ray tracing is given the distance field at
+				// play: ADIFlungMud::BeginPlay.)
+				T->TraceProvider = ENDICollisionQuery_AsyncGpuTraceProvider::HWRT;
 			}},
 		// Where the washer's drops strike, handed back to the game (ADIFlungMud::ReceiveParticleData): its spray's
 		// count and what it scrubbed off her, from the very drops that did it.

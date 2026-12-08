@@ -35,7 +35,10 @@ namespace DIWashTestDetail
 const TCHAR* TestTag = TEXT("wash");
 constexpr double MostSeconds = 480.0;
 // The sweep: passes at these heights up her side (m), at this speed (m/s), the player this far off her side (m).
-const double Heights[] = {0.75, 1.2, 1.65, 0.3};   // (her side first: 0.3 m up runs under her body by the wheels)
+// The sweep's passes, m up from her ground line: her side first, at the height the aim step found it (a tall
+// truck's body starts above 1 m), then low by her arches, higher up her side, and under her body by the wheels.
+// (-1: where the aim step met her side.)
+const double Heights[] = {-1.0, 0.75, -1.45, 0.3};
 constexpr int32 Passes = UE_ARRAY_COUNT(Heights);
 constexpr double SweepSpeed = 0.6;
 constexpr double StandOff = 1.5;
@@ -212,8 +215,17 @@ bool ADIWashTest::SweepStep(float Dt)
 	const double Z = Pass % 2 == 0 ? Z0 + Along : Z1 - Along;
 	const double S = Side == 0 ? -1.0 : 1.0;
 	// (Just inside her side where the aim step met it: b28's HalfX * 0.8 sweep took none of her coat off.)
-	const FVector Aim = OnHer(S * (SideX > 0.2 ? SideX - 0.05 : HalfX * 0.8), Heights[Pass], Z);
-	const FVector Stand = OnHer(S * (HalfX + StandOff), 0.0, Z);
+	const double Up = Heights[Pass] < 0.0 ? AimUp - 1.0 - Heights[Pass] : Heights[Pass];
+	const FVector Aim = OnHer(S * (SideX > 0.2 ? SideX - 0.05 : HalfX * 0.8), Up, Z);
+	// (Stood off her as far as there's room: another truck parked close alongside, the player stands between
+	// them, as a player would, not in it, looking at its side instead of hers.)
+	double Off = StandOff;
+	{
+		const FVector Out = OnHer(S * (HalfX + 0.05), 1.0, Z);
+		const FDIWasherHit Room = W->JetHit(Out, (OnHer(S * (HalfX + 1.0), 1.0, Z) - Out).GetSafeNormal());
+		if (Room.bHit && Room.Truck.Get() != Truck.Get()) Off = FMath::Clamp(0.05 + Room.Dist / 100.0 * 0.5, 0.45, StandOff);
+	}
+	const FVector Stand = OnHer(S * (HalfX + Off), 0.0, Z);
 	ADICharacter* P = Player();
 	if (P && FVector::Dist2D(P->GetActorLocation(), Stand) > 40.0) StandPlayer(Stand, float((Aim - Stand).Rotation().Yaw));
 	LookAt(Aim);
@@ -428,16 +440,31 @@ void ADIWashTest::Tick(float DeltaSeconds)
 				for (const double Fa : Alongs)
 				{
 					const double S = Si == 0 ? -1.0 : 1.0, Z = FMath::Lerp(Z0, Z1, Fa);
-					const FVector From = OnHer(S * 3.0, 1.0, Z);
-					const FDIWasherHit Face = W->JetHit(From, (OnHer(0.0, 1.0, Z) - From).GetSafeNormal());
-					const FString Where = FString::Printf(TEXT("%s side %.0f%% along"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0);
-					if (Face.bHit && Face.Truck.Get() == Truck.Get())
+					// (Her side at a height a player washes: the one standing furthest out, as a tall truck's body
+					// starts above 1 m, where in from 3 m out meets only her chassis in under it.)
+					FDIWasherHit Face;
+					double Fx = 0.0, FUp = 1.0;
+					for (const double Hy : {1.0, 1.2, 1.4, 0.8, 1.6})
 					{
-						Spots.Add({S, DITruckFrame::FromUnreal(Design.InverseTransformPosition(Face.At)).x, Z, 1.0, Where});
+						const FVector From = OnHer(S * 3.0, Hy, Z);
+						const FDIWasherHit F = W->JetHit(From, (OnHer(0.0, Hy, Z) - From).GetSafeNormal());
+						const double X = F.bHit ? DITruckFrame::FromUnreal(Design.InverseTransformPosition(F.At)).x : 0.0;
+						if (!Face.bHit || (F.bHit && F.Truck.Get() == Truck.Get() && (Face.Truck.Get() != Truck.Get() || X * S > Fx * S + 0.05)))
+						{
+							Face = F;
+							Fx = X;
+							FUp = Hy;
+						}
+					}
+					const FString Where = FString::Printf(TEXT("%s side %.0f%% along"), Si == 0 ? TEXT("left") : TEXT("right"), Fa * 100.0);
+					// (Her face on this side, not the far side's inside met through a gap or an open bed.)
+					if (Face.bHit && Face.Truck.Get() == Truck.Get() && Fx * S >= 0.3)
+					{
+						Spots.Add({S, Fx, Z, FUp, Where});
 						continue;
 					}
 					if (Tried.Len() < 200) Tried += FString::Printf(TEXT(" [%s: from 3 m out met %s]"), *Where,
-						!Face.bHit ? TEXT("nothing") : Face.Other.IsValid() ? *Face.Other->GetName() : TEXT("another truck"));
+						!Face.bHit ? TEXT("nothing") : Face.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her far side (%.2f across)"), Fx) : Face.Other.IsValid() ? *Face.Other->GetName() : TEXT("another truck"));
 				}
 			if (Spots.Num() == 0)
 			{
@@ -478,8 +505,8 @@ void ADIWashTest::Tick(float DeltaSeconds)
 					const double Y = B.Truck.Get() == Truck.Get() ? DITruckFrame::FromUnreal(Design.InverseTransformPosition(B.At)).y : -1.0;
 					if (B.Truck.Get() != Truck.Get() || L.Truck.Get() != Truck.Get() || FMath::Abs(Y - UpM) > 0.2 || UpM - 0.3 < 0.4)
 					{
-						if (Tried.Len() < 600) Tried += FString::Printf(TEXT(" [%s, %.2f m up: the look met %s%s]"), *Sp.Where, UpM,
-							B.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her %.2f m up"), Y) : !B.bHit ? TEXT("nothing") : B.Other.IsValid() ? *B.Other->GetName() : TEXT("another truck"),
+						if (Tried.Len() < 1500) Tried += FString::Printf(TEXT(" [%s, %.2f m up: the look met %s%s]"), *Sp.Where, UpM,
+							B.Truck.Get() == Truck.Get() ? *FString::Printf(TEXT("her %s %.2f m up, %.2f across"), *B.Part.ToString(), Y, DITruckFrame::FromUnreal(Design.InverseTransformPosition(B.At)).x) : !B.bHit ? TEXT("nothing") : B.Other.IsValid() ? *B.Other->GetName() : TEXT("another truck"),
 							L.Truck.Get() == Truck.Get() ? TEXT("") : TEXT(", low down not her"));
 						continue;
 					}
@@ -528,7 +555,9 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge < 2.5) return;
 		const double AimNow = Mud->ThickAt(Truck.Get(), AimAt, AimN), LowNow = Mud->ThickAt(Truck.Get(), LowAt, LowN);
-		if (AimNow > AimThick0 * 0.5) return Fail(TEXT("aim"), FString::Printf(TEXT("2 s of the jet where she's looked at: its mud %.2f, was %.2f"), AimNow, AimThick0));
+		if (AimNow > AimThick0 * 0.5)
+			return Fail(TEXT("aim"), FString::Printf(TEXT("2 s of the jet where she's looked at: its mud %.2f, was %.2f (its drops struck something %lld times, her %lld; %d drops sent the last half second)"),
+				AimNow, AimThick0, Mud->JetStruck(false), Mud->JetStruck(true), Mud->JetDropsShown()));
 		if (LowNow < LowThick0 * 0.9) return Fail(TEXT("aim"), FString::Printf(TEXT("the jet on her side at %.2f m took the mud off 0.3 m up as well (%.2f, was %.2f)"), AimUp, LowNow, LowThick0));
 		// Her band mud (drawn from her dirt bands everywhere at a height): washed off where it hit, not below,
 		// and her bands themselves untouched (0.9.0: "power wash does not remove mud. Wheels instantly clean").
@@ -549,6 +578,16 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		Side = 0;
 		Sweep = SinceSent = WashedFor = 0.0;
 		CoatAtStart = CoatNow();
+		// (Mud along her side where the sweep's first pass runs, as the aim step daubs its own: the test's plaster
+		// lies low, under a tall truck's body, so the jet's first seconds would meet none to wash.)
+		{
+			for (double Z = Z0 + 0.1; Z < Z1 - 0.1; Z += 0.25)
+			{
+				const FVector From = OnHer(-3.0, AimUp, Z);
+				const FDIWasherHit F = W->JetHit(From, (OnHer(0.0, AimUp, Z) - From).GetSafeNormal());
+				if (F.bHit && F.Truck.Get() == Truck.Get()) Mud->Daub(Truck.Get(), F.At, F.Normal);
+			}
+		}
 		Next();
 		return;
 	}
@@ -562,10 +601,28 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		// (Met at any moment of the sweep: b27 asked only at 3-6 s, while the low first pass ran along her tail.)
 		{
 			// (Where the aim really meets now: Washing() stays set from the aim step.)
-			const bool bOnHer = W->AimHit().Truck.Get() == Truck.Get();
+			const FDIWasherHit A = W->AimHit();
+			const bool bOnHer = A.Truck.Get() == Truck.Get();
 			++JetTicks;
 			JetOnHer += bOnHer ? 1 : 0;
 			bSawHer = bSawHer || bOnHer;
+			// (Her coat off where the jet has been: a place it meets marked with the coat there, every half second,
+			// and looked at again 1.5 s on. Her coat's total is no measure of it on a tall truck: the sweep's first
+			// pass runs low, over her tyres and in under her body, where her coat is mostly not drawn on anything.)
+			if (bOnHer && !A.Part.ToString().StartsWith(TEXT("wheel")) && JetMarks.Num() < 24 && (JetMarks.Num() == 0 || StepAge - JetMarks.Last().When > 0.5))
+			{
+				const double T0 = Mud->ThickAt(Truck.Get(), A.At, A.Normal);
+				JetMostThick = FMath::Max(JetMostThick, T0);
+				if (T0 > 0.05) JetMarks.Add({A.At, A.Normal, T0, StepAge});
+			}
+			for (FJetMark& Mk : JetMarks)
+				if (Mk.When >= 0.0 && StepAge - Mk.When > 1.5)
+				{
+					const double Now = Mud->ThickAt(Truck.Get(), Mk.At, Mk.N);
+					JetMarksOff += Now >= 0.0 && Now < Mk.Thick0 * 0.6 ? 1 : 0;
+					Mk.When = -1.0;   // (looked at)
+				}
+			bSawCoatOff = bSawCoatOff || JetMarksOff >= 2;
 		}
 		if (StepAge < 3.0) return;
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
@@ -581,11 +638,11 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (!bSawMist || !bSawMud || !bSawCoatOff)
 		{
 			if (StepAge < 8.0) return;
-			return Fail(TEXT("jet"), FString::Printf(TEXT("%s mist, %s mud thrown off her, %s coat off (%.4f of %.4f m3 left; the aim met her %d of %d frames, her side at %.2f m)"), bSawMist ? TEXT("its") : TEXT("no"),
-				bSawMud ? TEXT("") : TEXT("no"), bSawCoatOff ? TEXT("her") : TEXT("none of her"), CoatNow(), CoatAtStart, JetOnHer, JetTicks, SideX));
+			return Fail(TEXT("jet"), FString::Printf(TEXT("%s mist, %s mud thrown off her, %s coat off (%.4f of %.4f m3 left; of %d places on her the jet met, %d came clean (her coat there at most %.2f); the aim met her %d of %d frames, her side at %.2f m)"), bSawMist ? TEXT("its") : TEXT("no"),
+				bSawMud ? TEXT("") : TEXT("no"), bSawCoatOff ? TEXT("her") : TEXT("none of her"), CoatNow(), CoatAtStart, JetMarks.Num(), JetMarksOff, JetMostThick, JetOnHer, JetTicks, SideX));
 		}
-		Pass(FString::Printf(TEXT("jet (%d drops and %d of spray in half a second, Niagara's; mud thrown off, her coat %.0f%% off where it's been, %d%% clean)"), Mud->JetDropsShown(), Mud->JetMistShown(),
-			100.0 * (1.0 - CoatNow() / CoatAtStart), W->CleanPct()));
+		Pass(FString::Printf(TEXT("jet (%d drops and %d of spray in half a second, Niagara's; mud thrown off; in %.1f s, of %d places on her the jet met %d came clean, her coat %.1f%% off in all, %d%% clean)"), Mud->JetDropsShown(), Mud->JetMistShown(),
+			StepAge, JetMarks.Num(), JetMarksOff, 100.0 * (1.0 - CoatNow() / CoatAtStart), W->CleanPct()));
 		Next();
 		return;
 	}
@@ -593,7 +650,11 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	{
 		WashedFor += DeltaSeconds;
 		const int32 Pct = W->CleanPct();
-		if (Pct / 20 > LastPct / 20) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: %d%% clean after %.0f s"), Pct, WashedFor); }
+		if (Pct / 20 > LastPct / 20)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] wash check: %d%% clean after %.0f s"), Pct, WashedFor);
+			LastPct = Pct;
+		}
 		if (Pct >= 100 && W->Washing() == Truck.Get())
 		{
 			DeadIronSim::FBodyWet B;
@@ -609,7 +670,13 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			return;
 		}
 		// (Her clean share only goes up as she's washed.)
-		if (Pct < LastPct - 1) return Fail(TEXT("clean"), FString::Printf(TEXT("her clean share fell from %d%% to %d%%"), LastPct, Pct));
+		if (Pct < LastPct - 1)
+		{
+			const ADICharacter* Pl = Player();
+			return Fail(TEXT("clean"), FString::Printf(TEXT("her clean share fell from %d%% to %d%% (side %d; the gun %s; washing %s; the player %.1f m from the machine)"), LastPct, Pct, Side,
+				W->GunHolder() ? TEXT("in hand") : TEXT("holstered"), W->Washing() ? *W->Washing()->GetName() : TEXT("nothing"),
+				Pl ? FVector::Dist(Pl->GetActorLocation(), W->GetActorLocation()) / 100.0 : -1.0));
+		}
 		LastPct = Pct;
 		if (!SweepStep(DeltaSeconds))
 		{

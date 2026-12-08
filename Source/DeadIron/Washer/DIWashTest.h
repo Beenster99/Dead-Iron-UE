@@ -56,6 +56,12 @@ private:
 	double AimThick0 = 0.0, LowThick0 = 0.0, AimUp = 1.0;
 	double SideX = 0.0;   // how far out her side is where the aim met it (m, her design frame); the sweep aims there
 	int32 JetTicks = 0, JetOnHer = 0;   // step 7: ticks swept, and how many the jet's aim really met her
+	// Step 7: places on her the jet's aim met (her body, not a tyre: their coats are their own), with the coat
+	// there then, to see it come off where the jet has been.
+	struct FJetMark { FVector At, N; double Thick0 = 0.0, When = 0.0; };
+	TArray<FJetMark> JetMarks;
+	int32 JetMarksOff = 0;
+	double JetMostThick = -1.0;
 	double BandsAtStart[8] = {};
 
 	ADICharacter* Player() const;

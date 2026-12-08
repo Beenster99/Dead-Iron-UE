@@ -203,10 +203,11 @@ void UDIMudSubsystem::JetWater(const FVector& Nozzle, const FVector& Dir0, bool 
 	// Its drops: 1800 a second (30 a frame at 60), at 28 m/s, filling a patch RadiusM round where it meets.
 	constexpr double DropsPerS = JetDropsPerS, SpeedMs = 28.0;
 	// Its patch: the drops thickest at its middle, thinning out to its edge (each drop's own 8 cm round): the
-	// washer's patch, RadiusM, a little inside it.
+	// washer's patch, RadiusM, a little inside it, a metre off. Its nozzle's cone is fixed: held closer the
+	// patch is smaller (right up to her, a few cm, all of it on the spot), further off wider.
 	const double EdgeCm = FMath::Clamp(RadiusM * 100.0 * 0.8, 10.0, 55.0);
-	const double Dist = bHit ? FMath::Max(5.0, FVector::DotProduct(At - Nozzle, Dir)) : 300.0;
-	const double Spread = bHit ? FMath::Atan(EdgeCm / Dist) : 0.03;
+	const double Spread = FMath::Atan(EdgeCm / 100.0);
+	const double Dist = bHit ? FMath::Max(0.0, FVector::DotProduct(At - Nozzle, Dir)) : 300.0;
 	JetDropsOwed = FMath::Min(JetDropsOwed + DropsPerS * Dt, 60.0);
 	const int32 N = int32(JetDropsOwed);
 	JetDropsOwed -= N;
@@ -222,7 +223,7 @@ void UDIMudSubsystem::JetWater(const FVector& Nozzle, const FVector& Dir0, bool 
 		const FVector D = (Dir + (U * FMath::Cos(Ang) + V * FMath::Sin(Ang)) * FMath::Tan(Rr)).GetSafeNormal();
 		// (Strung out along its first frame's flight, so the stream reads whole, not in a frame's clumps.)
 		// (Never past what it meets: the lance can be held right up to her.)
-		const FVector P = Nozzle + D * FMath::Min(SpeedMs * 100.0 * Dt * FMath::FRand(), bHit ? FMath::Max(0.0, Dist - 2.0) : 1e9);
+		const FVector P = Nozzle + D * FMath::Min(SpeedMs * 100.0 * Dt * FMath::FRand(), bHit ? FMath::Max(0.0, Dist * FMath::Cos(Rr) - 2.0) : 1e9);
 		WaterDue.Add(F4(P, 3.0));
 		WaterDue.Add(F4(D * SpeedMs * FMath::FRandRange(0.92, 1.04) * 100.0, Took));
 	}
@@ -979,8 +980,10 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 				++MudSheds;
 			else
 				++JetMistHalf;
+			++JetStrikes[0];
 			// (Only where it struck one of the trucks: what struck nothing of hers scrubbed nothing.)
 			if (FMath::Fmod(H.Scrub, 1.f) <= 0.f) continue;
+			++JetStrikes[1];
 			FMudJetHit& Kept = JetHits.Add_GetRef(H);
 			Kept.Scrub = FMath::Fmod(H.Scrub, 1.f);
 		}

@@ -47,8 +47,12 @@ limit how thick her coat may get at each height and wash it where they drop, so 
 Her % clean is the host's alone, replicated: its wash map is advanced by the strikes its own GPU found (a
 dedicated server, which draws nothing, uses where the jet's aim meets her).
 
-**Without ray tracing**: the rays fall back to the global distance field (Niagara's "Project Default" order: ray
-tracing, then distance fields), coarser but the same scene.
+**The provider is asked for by name**: the trace interface is set to hardware ray tracing (HWRT), not "Project
+Default". In UE 5.8, "Project Default" is settled at the start of each frame, before that frame's ray tracing scene
+exists, so it always fell to the global distance field. That field has the ground and the shed, but none of a
+truck's runtime-built parts: until 0.12.0 every ray passed through the trucks (the washer's jet went straight
+through a door). **Without ray tracing** (a card without it), `ADIFlungMud` switches the interface to the global
+distance field at play: the ground and the shed still catch mud, the trucks don't.
 
 ## How it works
 
