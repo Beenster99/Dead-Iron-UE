@@ -747,6 +747,23 @@ bool UDIKitComponent::HostUsePacked(FName Kind)
 	return false;
 }
 
+bool UDIKitComponent::HostAddPacked(FName Kind, FString* Why)
+{
+	if (GetOwnerRole() != ROLE_Authority || Kind.IsNone()) return false;
+	const DeadIronKit::ItemKind* K = DIKit::Table().Find(TCHAR_TO_UTF8(*Kind.ToString()));
+	if (!K) return false;
+	if (DIKit::Table().PackRefusal(*K, 0.0, PackKg()) != DeadIronKit::ERefusal::None)
+	{
+		if (Why) *Why = TEXT("Your pack is full");
+		return false;
+	}
+	FDIPacked P;
+	P.Kind = Kind;
+	P.Amount = 0.f;
+	Packed.Add(P);
+	return true;
+}
+
 bool UDIKitComponent::HostPackCarried(FString* Why)
 {
 	if (GetOwnerRole() != ROLE_Authority || !Carried) return false;

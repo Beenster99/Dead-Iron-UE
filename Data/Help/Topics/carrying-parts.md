@@ -4,7 +4,7 @@ title: Carrying parts in a truck
 section: The workshop
 order: 8
 keys: J
-keywords: carry, carrying, load, cargo, bed, deck, load floor, truck bed, trailer, box trailer, part, parts, wheel, door, wing, starter, radiator, stack, stacking, take out, spare, kit up
+keywords: carry, carrying, load, cargo, strap, ratchet strap, straps, strapping, slide, fall off, tie down, bed, deck, load floor, truck bed, trailer, box trailer, part, parts, wheel, door, wing, starter, radiator, stack, stacking, take out, spare, kit up
 covers: Docs/Cargo.md
 ---
 Parts off a truck ride in another truck to where they are needed: a wheel, a starter, a door, a radiator. Carry one out to a job in a truck's bed, on a deck, behind a car's seats or in the box trailer ([[trailer]]).
@@ -22,9 +22,22 @@ Parts off a truck ride in another truck to where they are needed: a wheel, a sta
 - Once the floor is full, parts stack: a wheel on a wheel, a wing nested in a wing. A stack goes no higher than about three wheels, and never above the trailer's roof.
 - What is there already is never covered: the Ranger's tool chest and crate, and the kit standing in her.
 
+## Strap it down
+
+A load on a truck isn't fastened to her. It slides when she brakes hard, corners, climbs or gets shunted, and it falls off over her side or tailgate if nothing holds it. That goes for parts, kit and the shed's equipment.
+
+1. Buy ratchet straps in the Shed Shop (kit aisle). They go in your pack.
+2. Take a strap in your hands (hot bar or Tab).
+3. Look at the load on her bed, deck or roof. **Left mouse**: strap it down.
+
+To undo a strap, look at the load with empty hands. **Left mouse** puts the strap back in your pack.
+
+- A strapped load stays put. A very hard knock, such as a roll or a crash, can snap the strap.
+- One strap per load.
+
 ## Taking a part out
 
-Pick it up as you would any part lying about: left mouse on it with empty hands. Whatever was resting on it comes down.
+Pick it up as you would any part lying about: left mouse on it with empty hands (undo its strap first). Whatever was resting on it comes down.
 
 > Its weight rides where it lies. A heavy load at her tail sits her down at the back; put heavy parts at the front.
 

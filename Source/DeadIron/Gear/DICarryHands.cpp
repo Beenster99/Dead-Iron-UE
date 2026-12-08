@@ -26,7 +26,7 @@ const FName UDICarryHands::Claim(TEXT("gear"));
 namespace DICarryHandsDetail
 {
 // Areas whose look means left mouse is theirs, not a put-down (they use what you carry there).
-bool OthersUseTheClick(FName By) { return By == TEXT("fix") || By == TEXT("repair") || By == TEXT("recovery") || By == TEXT("weld"); }
+bool OthersUseTheClick(FName By) { return By == TEXT("fix") || By == TEXT("repair") || By == TEXT("recovery") || By == TEXT("weld") || By == TEXT("cargo"); }
 FString WorkKey() { return FDIPrompts::Key(EDIKey::Work); }
 } // namespace DICarryHandsDetail
 using namespace DICarryHandsDetail;
@@ -410,7 +410,15 @@ void UDICarryHands::ServerLayKitOn_Implementation(FVector_NetQuantize10 Loc, flo
 		ClientSay(Why.IsEmpty() ? FString(TEXT("Too far away to put it there")) : Why);
 		return;
 	}
-	// Fitted to her where it was put: it rides with her, held there while she drives.
+	// On a Chaos truck (every truck since Q5): laid loose on her, a Chaos body on her bed or roof that slides when
+	// she brakes or corners and falls off unless strapped down (Docs/Cargo.md "Loose on her"; the person,
+	// 2026-12-08). Else fitted to her where it was put, held there while she drives.
+	if (Truck->UsesPhysicsBody())
+	{
+		K->HostLayCarried(FTransform(Turn, FVector(Loc) + FVector(0, 0, 1.0), I->GetActorScale3D()));
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] carry: %s laid the %s loose %s of %s"), *P->GetName(), *I->Label(), *Space.OnWords(), *Truck->GetName());
+		return;
+	}
 	K->HostReleaseCarried();
 	I->HostFit(Truck, Space.Spot(), FTransform(Turn, Loc, I->GetActorScale3D()));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] carry: %s put the %s %s of %s"), *P->GetName(), *I->Label(), *Space.OnWords(), *Truck->GetName());

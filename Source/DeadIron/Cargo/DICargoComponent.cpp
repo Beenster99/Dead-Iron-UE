@@ -1,6 +1,12 @@
 #include "Cargo/DICargoComponent.h"
 
 #include "Cargo/DICargoSubsystem.h"
+#include "Cargo/DIStrapLook.h"
+#include "Gear/DILoadSpace.h"
+#include "Kit/DIKitComponent.h"
+#include "Physics/DIPhysics.h"
+#include "Physics/PhysicsData.h"
+#include "PhysicsEngine/PhysicsConstraintComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
@@ -37,10 +43,14 @@ DeadIronCargo::Room RoomOf(const AActor* Truck, const AActor* A, const DeadIronS
 }
 } // namespace DICargoComponentDetail
 
+const FName UDICargoComponent::StrapKind(TEXT("ratchetStrap"));
+
 UDICargoComponent::UDICargoComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.TickInterval = 0.1f;
+	// (Every frame, after physics: the straps are drawn where the loads are now. The host's packing and
+	// weighing still run ten times a second: HostAgo.)
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 	SetIsReplicatedByDefault(true);
 }
 
@@ -50,6 +60,7 @@ void UDICargoComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(UDICargoComponent, Loaded);
+	DOREPLIFETIME(UDICargoComponent, StrapList);
 }
 
 ADITruck* UDICargoComponent::Truck() const { return Cast<ADITruck>(GetOwner()); }
@@ -160,7 +171,8 @@ std::vector<DeadIronCargo::Room> UDICargoComponent::FixedRooms() const
 	for (TActorIterator<ADIKitItem> It(GetWorld()); It; ++It)
 	{
 		const ADIKitItem* I = *It;
-		if (!IsValid(I) || I->FittedTo() != T) continue;
+		// (Fitted to her, or lying loose on her floor: Chaos trucks, Gear/DICarryHands.)
+		if (!IsValid(I) || (I->FittedTo() != T && !(I->FittedTo() == nullptr && !I->GetAttachParentActor() && FDILoadSpace::Holds(T, I)))) continue;
 		const double Y = DITruckFrame::FromUnreal(T->GetActorTransform().InverseTransformPosition(I->GetActorLocation())).y + Com.y;
 		if (Y < F->F.Y - 0.1 || Y > F->F.Y + 1.0) continue;
 		const DeadIronCargo::Room R = DICargoComponentDetail::RoomOf(T, I, Com);
@@ -188,39 +200,57 @@ FTransform UDICargoComponent::WorldOf(const DeadIronCargo::Laid& At, const FQuat
 FString UDICargoComponent::HostStow(APawn* Who, const FVector* Near)
 {
 	ADITruck* T = Truck();
-	const FDICargoFloor* F = Floor();
-	UDICargoSubsystem* Sub = UDICargoSubsystem::Get(this);
 	UDIWorkshopHands* W = Who ? Who->FindComponentByClass<UDIWorkshopHands>() : nullptr;
 	ADILoosePart* L = W ? W->Carrying() : nullptr;
-	if (GetOwnerRole() != ROLE_Authority || !T || !F || !Sub || !T->Sim()) return TEXT("");
+	if (GetOwnerRole() != ROLE_Authority || !T) return TEXT("");
 	if (!L) return TEXT("Nothing in your hands to put in");
+	FString Why = Check(L);
+	if (!Why.IsEmpty()) return Why;
+	return HostLoad(L, Near ? *Near : Who->GetActorLocation(), *Who->GetName(), W);
+}
+
+FString UDICargoComponent::Check(const ADILoosePart* L) const
+{
+	ADITruck* T = Truck();
+	if (!T || !L) return TEXT("That won't go in");
 	if (!Open()) return TEXT("Her rear doors are shut");
 	if (const UDITrailerComponent* Tr = T->IsTrailer() ? UDITrailerComponent::Of(T) : nullptr)
 		if (Tr->LoadKg() + PartsKg() + L->Mass() > UDITrailerComponent::MostKg)
 			return FString::Printf(TEXT("She is full: %.0f kg in her already"), Tr->LoadKg() + PartsKg());
+	return TEXT("");
+}
+
+FString UDICargoComponent::HostLoad(ADILoosePart* L, const FVector& Near, const TCHAR* By, UDIWorkshopHands* From)
+{
+	ADITruck* T = Truck();
+	const FDICargoFloor* F = Floor();
+	UDICargoSubsystem* Sub = UDICargoSubsystem::Get(this);
+	if (GetOwnerRole() != ROLE_Authority || !T || !F || !Sub || !T->Sim() || !L) return TEXT("That won't go in");
 	DeadIronCargo::Shape S;
 	FQuat Lie;
 	FVector Mid;
 	if (!LyingShape(L, S, Lie, Mid)) return TEXT("That won't go in");
 	// Asked for where you stand, brought onto her floor.
 	const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
-	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(T->GetActorTransform().InverseTransformPosition(Near ? *Near : Who->GetActorLocation())) + Com;
+	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(T->GetActorTransform().InverseTransformPosition(Near)) + Com;
 	// (A tilt or a body over her bed holds a load in higher: Vehicle upgrades V5.)
 	DeadIronCargo::Floor Fl = F->F;
 	if (const UDIVehicleUpgradeSubsystem* U = UDIVehicleUpgradeSubsystem::Get(this)) Fl.High = U->FloorHigh(T);
 	const std::optional<DeadIronCargo::Spot> At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, S, P.x, P.z, 0.0, Sub->Tuning());
 	if (!At) return FString::Printf(TEXT("No room for the %s in %s"), *L->Label().ToLower(), *FloorWord());
 	const DeadIronCargo::Laid Put{TCHAR_TO_UTF8(*L->GetName()), S, At->X, At->Z, At->Yaw, At->Lift, L->Mass()};
-	W->HostHandOver();
-	L->HostStow(T, WorldOf(Put, Lie, Mid));
+	if (From) From->HostHandOver();
+	// On a Chaos truck it lies loose on her bed (it slides, and falls off unless strapped); else fitted still.
+	if (T->UsesPhysicsBody()) L->HostStowLoose(T, WorldOf(Put, Lie, Mid));
+	else L->HostStow(T, WorldOf(Put, Lie, Mid));
 	Loaded.Add(L);
 	Lies.push_back(Put);
 	LieOf.push_back(Lie);
 	MidOf.push_back(Mid);
 	// Its weight on the truck at once, not on the next tick (a trailer's own tick writes its weight).
 	HostWriteWeight();
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: %s put the %s in %s's %s at (%.2f, %.2f) up %.2f m"), *Who->GetName(), *L->Label(), *T->GetName(), *FloorWord(),
-		   At->X, At->Z, At->Lift);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: %s put the %s in %s's %s at (%.2f, %.2f) up %.2f m%s"), By, *L->Label(), *T->GetName(), *FloorWord(),
+		   At->X, At->Z, At->Lift, L->LooseOnLoad() ? TEXT(", loose") : TEXT(""));
 	return TEXT("");
 }
 
@@ -228,7 +258,11 @@ void UDICargoComponent::Weigh(double& Kg, DeadIronSim::V3& Moment) const
 {
 	const FDICargoFloor* F = Floor();
 	if (!F) return;
-	const DeadIronCargo::Weight Wt = DeadIronCargo::Weigh(F->F, Lies);
+	// (Loose on her, a part's weight is on her through Chaos.)
+	std::vector<DeadIronCargo::Laid> Held;
+	for (int32 i = 0; i < Loaded.Num() && size_t(i) < Lies.size(); i++)
+		if (!(IsValid(Loaded[i]) && Loaded[i]->LooseOnLoad())) Held.push_back(Lies[size_t(i)]);
+	const DeadIronCargo::Weight Wt = DeadIronCargo::Weigh(F->F, Held);
 	Kg += Wt.Kg;
 	Moment = Moment + DeadIronSim::V3(Wt.X, Wt.Y, Wt.Z) * Wt.Kg;
 }
@@ -236,7 +270,217 @@ void UDICargoComponent::Weigh(double& Kg, DeadIronSim::V3& Moment) const
 void UDICargoComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	if (GetOwnerRole() == ROLE_Authority) HostTick();
+	TickStraps();
+	if (GetOwnerRole() != ROLE_Authority) return;
+	HostAgo += DeltaTime;
+	if (HostAgo < 0.1f) return;
+	const float Dt = HostAgo;
+	HostAgo = 0.f;
+	// Loose on her: slid off her floor for half a second, it is off her. Where it lies now is where the packing
+	// has it (so the next part put in goes round it).
+	ADITruck* T = Truck();
+	const FDICargoFloor* F = Floor();
+	for (int32 i = 0; T && i < Loaded.Num(); i++)
+	{
+		ADILoosePart* L = Loaded[i];
+		if (!IsValid(L) || !L->LooseOnLoad() || L->StowedOn() != T) continue;
+		float& Off = OffFor.FindOrAdd(L->GetFName());
+		Off = FDILoadSpace::Holds(T, L) ? 0.f : Off + Dt;
+		if (Off > 0.5f)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: the %s slid off %s's %s"), *L->Label(), *T->GetName(), *FloorWord());
+			OffFor.Remove(L->GetFName());
+			L->HostOffLoad();
+			continue;
+		}
+		if (F && T->Sim() && size_t(i) < Lies.size() && size_t(i) < MidOf.size())
+		{
+			const FVector Centre = T->GetActorTransform().InverseTransformPosition(L->GetActorTransform().TransformPosition(MidOf[size_t(i)]));
+			const DeadIronSim::V3 D = DITruckFrame::FromUnreal(Centre) + T->Sim()->Kit().Com;
+			Lies[size_t(i)].X = D.x;
+			Lies[size_t(i)].Z = D.z;
+		}
+	}
+	HostTick();
+}
+
+// ---- ratchet straps ----
+
+UPrimitiveComponent* UDICargoComponent::BodyOf(const AActor* Thing)
+{
+	if (!Thing) return nullptr;
+	if (UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Thing->GetRootComponent())) return P;
+	return Thing->FindComponentByClass<UStaticMeshComponent>();
+}
+
+bool UDICargoComponent::IsStrapped(const AActor* Thing) const
+{
+	for (const FDICargoStrap& S : StrapList)
+		if (S.Thing == Thing) return true;
+	return false;
+}
+
+bool UDICargoComponent::CanStrap(const AActor* Thing) const
+{
+	ADITruck* T = Truck();
+	const UPrimitiveComponent* B = BodyOf(Thing);
+	if (!T || !B || !Thing || Thing == T || IsStrapped(Thing) || !T->UsesPhysicsBody()) return false;
+	// (Loose on her: a Chaos body on one of her spaces. On a guest the shed's equipment riding on her is put
+	// where the host has it, not simulated: the host decides.)
+	if (GetOwnerRole() == ROLE_Authority && !B->IsSimulatingPhysics()) return false;
+	return FDILoadSpace::Holds(T, Thing);
+}
+
+UPhysicsConstraintComponent* UDICargoComponent::StrapJoint(const AActor* Thing) const
+{
+	const FStrapNow* N = StrapsNow.Find(const_cast<AActor*>(Thing));
+	return N ? N->Joint.Get() : nullptr;
+}
+
+FString UDICargoComponent::HostStrap(APawn* Who, AActor* Thing)
+{
+	ADITruck* T = Truck();
+	UDIKitComponent* K = UDIKitComponent::Of(Who);
+	if (GetOwnerRole() != ROLE_Authority || !T || !K || !Thing) return TEXT("");
+	if (IsStrapped(Thing)) return TEXT("It's strapped down already");
+	if (!CanStrap(Thing)) return TEXT("Only something loose on a truck's bed or roof can be strapped down");
+	if (FVector::Dist(Who->GetActorLocation(), Thing->GetActorLocation()) > 400.f) return TEXT("Too far away to strap it");
+	if (!K->HostUsePacked(StrapKind)) return TEXT("You need a ratchet strap (the Shed Shop sells them)");
+	FDICargoStrap S;
+	S.Thing = Thing;
+	StrapList.Add(S);
+	TickStraps();   // (joined now, before it can slide)
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: %s strapped %s down on %s"), *Who->GetName(), *Thing->GetName(), *T->GetName());
+	return TEXT("");
+}
+
+FString UDICargoComponent::HostUnstrap(APawn* Who, AActor* Thing)
+{
+	UDIKitComponent* K = UDIKitComponent::Of(Who);
+	if (GetOwnerRole() != ROLE_Authority || !K || !Thing) return TEXT("");
+	const int32 N = StrapList.RemoveAll([Thing](const FDICargoStrap& S) { return S.Thing == Thing; });
+	if (N == 0) return TEXT("It isn't strapped down");
+	TickStraps();
+	FString Why;
+	if (!K->HostAddPacked(StrapKind, &Why))
+		ADIKitItem::SpawnKind(GetWorld(), StrapKind, FTransform(Who->GetActorLocation() + Who->GetActorForwardVector() * 40.f - FVector(0, 0, Who->GetSimpleCollisionHalfHeight() - 5.f)));
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: %s undid the strap on %s"), *Who->GetName(), *Thing->GetName());
+	return TEXT("");
+}
+
+void UDICargoComponent::TickStraps()
+{
+	ADITruck* T = Truck();
+	const bool bHost = GetOwnerRole() == ROLE_Authority;
+	// (Host) a strap over something gone, or taken off her some other way (hooked, carried): it comes off and
+	// is put down on her where the load was.
+	if (bHost)
+		for (int32 i = StrapList.Num() - 1; i >= 0; i--)
+		{
+			AActor* A = StrapList[i].Thing;
+			const UPrimitiveComponent* B = BodyOf(A);
+			const bool bGone = !IsValid(A) || A->IsHidden() || !B || (!B->IsSimulatingPhysics() && A->GetAttachParentActor() != nullptr && A->GetAttachParentActor() != T);
+			if (!bGone) continue;
+			if (IsValid(A)) ADIKitItem::SpawnKind(GetWorld(), StrapKind, FTransform(FDILoadSpace::FootOf(A) + FVector(0, 0, 5)));
+			StrapList.RemoveAt(i);
+		}
+	// Every machine: a joint and a look for each strap, none for a strap no longer there.
+	for (auto It = StrapsNow.CreateIterator(); It; ++It)
+	{
+		const AActor* A = It.Key().Get();
+		if (A && IsStrapped(A)) continue;
+		if (UPhysicsConstraintComponent* J = It.Value().Joint.Get()) J->DestroyComponent();
+		if (UDIStrapLook* L = It.Value().Look.Get()) L->DestroyComponent();
+		It.RemoveCurrent();
+	}
+	for (const FDICargoStrap& S : StrapList)
+	{
+		AActor* A = S.Thing;
+		if (!IsValid(A) || !T) continue;
+		FStrapNow& Now = StrapsNow.FindOrAdd(A);
+		UPrimitiveComponent* B = BodyOf(A);
+		const bool bJoin = B && B->IsSimulatingPhysics() && T->UsesPhysicsBody();
+		UPhysicsConstraintComponent* J = Now.Joint.Get();
+		if (J && (!bJoin || J->IsBroken()))
+		{
+			J->DestroyComponent();
+			Now.Joint = nullptr;
+		}
+		else if (!J && bJoin) MakeJoint(A, Now);
+		DrawStrap(A, Now);
+	}
+}
+
+void UDICargoComponent::MakeJoint(AActor* Thing, FStrapNow& Now)
+{
+	ADITruck* T = Truck();
+	UPrimitiveComponent* B = BodyOf(Thing);
+	UPrimitiveComponent* Bed = T ? Cast<UPrimitiveComponent>(T->GetRootComponent()) : nullptr;
+	const DeadIronPhysics::Rope* R = DIPhysics::Rope(StrapKind);
+	if (!B || !Bed || !R) return;
+	UPhysicsConstraintComponent* C = NewObject<UPhysicsConstraintComponent>(T);
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetupAttachment(Bed);
+	C->RegisterComponent();
+	T->AddInstanceComponent(C);
+	C->SetWorldLocationAndRotation(B->Bounds.Origin, T->GetActorQuat());
+	// Webbing pulled tight over it: a couple of centimetres and a few degrees of give, the load still resting on
+	// her bed (its contacts kept: the joint doesn't switch them off).
+	C->SetLinearXLimit(ELinearConstraintMotion::LCM_Limited, 2.f);
+	C->SetLinearYLimit(ELinearConstraintMotion::LCM_Limited, 2.f);
+	C->SetLinearZLimit(ELinearConstraintMotion::LCM_Limited, 2.f);
+	C->SetAngularSwing1Limit(EAngularConstraintMotion::ACM_Limited, 4.f);
+	C->SetAngularSwing2Limit(EAngularConstraintMotion::ACM_Limited, 4.f);
+	C->SetAngularTwistLimit(EAngularConstraintMotion::ACM_Limited, 4.f);
+	C->SetDisableCollision(false);
+	// (Its breaking load, kN, in Unreal's force: kg cm/s^2.)
+	C->SetLinearBreakable(true, float(R->BreakKn * 1000.0 * 100.0));
+	C->OnConstraintBroken.AddDynamic(this, &UDICargoComponent::OnStrapBroken);
+	C->SetConstrainedComponents(B, NAME_None, Bed, NAME_None);
+	Now.Joint = C;
+}
+
+void UDICargoComponent::OnStrapBroken(int32 ConstraintIndex)
+{
+	// Snapped (a roll, a crash): the strap is gone, the load loose. (The host says so; the others drop their
+	// joint and follow the host's list.)
+	if (GetOwnerRole() != ROLE_Authority) return;
+	for (int32 i = StrapList.Num() - 1; i >= 0; i--)
+	{
+		const FStrapNow* N = StrapsNow.Find(StrapList[i].Thing.Get());
+		const UPhysicsConstraintComponent* J = N ? N->Joint.Get() : nullptr;
+		if (!J || !J->IsBroken()) continue;
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: the ratchet strap over %s snapped"), *GetNameSafe(StrapList[i].Thing));
+		StrapList.RemoveAt(i);
+	}
+}
+
+void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
+{
+	ADITruck* T = Truck();
+	const UPrimitiveComponent* B = BodyOf(Thing);
+	if (!T || !B) return;
+	UDIStrapLook* L = Now.Look.Get();
+	if (!L)
+	{
+		L = NewObject<UDIStrapLook>(T);
+		L->RegisterComponent();
+		Now.Look = L;
+	}
+	// Over its box as it lies, in her frame (X across her, Y along, Z up): from her floor by its near side, up
+	// and over its top, down to her floor by its far side; the buckle on the near side.
+	const FTransform Her = T->GetActorTransform();
+	const FBox W = B->Bounds.GetBox();
+	FBox Box(ForceInit);
+	for (int32 c = 0; c < 8; c++)
+		Box += Her.InverseTransformPosition(FVector(c & 1 ? W.Max.X : W.Min.X, c & 2 ? W.Max.Y : W.Min.Y, c & 4 ? W.Max.Z : W.Min.Z));
+	const double Y = Box.GetCenter().Y;
+	const double Lo = Box.Min.Z + 0.5, Hi = Box.Max.Z + 0.8;
+	const double X0 = Box.Min.X, X1 = Box.Max.X;
+	TArray<FVector> Path = {Her.TransformPosition(FVector(X0 - 4.0, Y, Lo)), Her.TransformPosition(FVector(X0 - 0.5, Y, Hi)),
+							Her.TransformPosition(FVector(X1 + 0.5, Y, Hi)), Her.TransformPosition(FVector(X1 + 4.0, Y, Lo))};
+	L->Draw(Path, 0, -Her.GetUnitAxis(EAxis::X));
 }
 
 void UDICargoComponent::HostTick()
@@ -264,6 +508,7 @@ void UDICargoComponent::HostTick()
 		for (int32 i = 0; i < Loaded.Num(); i++)
 		{
 			ADILoosePart* L = Loaded[i];
+			if (L->LooseOnLoad()) continue;   // (Chaos lets it down)
 			const FTransform At = WorldOf(Lies[size_t(i)], LieOf[size_t(i)], MidOf[size_t(i)]);
 			if (!L->GetActorLocation().Equals(At.GetLocation(), 0.5)) L->SetActorTransform(At);
 		}

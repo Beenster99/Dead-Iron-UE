@@ -296,10 +296,13 @@ void ADIRecceTest::HostSteps()
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Truck);
 		const DeadIronSim::TruckState* S = Truck->SimState();
 		if (!Part || Part->StowedOn() != Truck || !Cargo || !Cargo->Parts().Contains(Part) || !S) return false;
-		if (FMath::Abs(S->Cargo - 28.0) > 0.5)
+		// (On a Chaos truck the door lies loose on her bed and its weight is on her through Chaos, not her sim's
+		// Cargo: Docs/Cargo.md "Loose on her".)
+		const double Want = Truck->UsesPhysicsBody() ? 0.0 : 28.0;
+		if (FMath::Abs(S->Cargo - Want) > 0.5)
 		{
 			if ((*BedFor += Dt) < 1.f) return false;
-			Fail(TEXT("in-bed"), FString::Printf(TEXT("in its bed, but %.1f kg on its sim, not 28"), S->Cargo));
+			Fail(TEXT("in-bed"), FString::Printf(TEXT("in its bed, but %.1f kg on its sim, not %.0f"), S->Cargo, Want));
 			return true;
 		}
 		// Inside her bed's outline, above its floor.
@@ -341,7 +344,8 @@ void ADIRecceTest::HostSteps()
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Trailer);
 		const DeadIronSim::TruckState* S = Trailer->SimState();
 		if (!Part || Part->StowedOn() != Trailer || !Cargo || !Cargo->Parts().Contains(Part) || !S) return false;
-		if (S->Cargo < 27.5)
+		// (The trailer's own kit is on her sim still; a part loose on a Chaos trailer is on her through Chaos.)
+		if (!Trailer->UsesPhysicsBody() && S->Cargo < 27.5)
 		{
 			if ((*TrailerFor += Dt) < 1.f) return false;
 			Fail(TEXT("in-trailer"), FString::Printf(TEXT("in the trailer, but %.1f kg on its sim"), S->Cargo));

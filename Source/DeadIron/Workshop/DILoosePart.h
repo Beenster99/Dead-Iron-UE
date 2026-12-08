@@ -53,6 +53,14 @@ public:
 	// Host: laid on a truck's or trailer's load floor (Cargo/DICargoComponent): fitted to her at World, still
 	// and riding with her, until someone picks it up again (HostHold).
 	void HostStow(AActor* Truck, const FTransform& World);
+	// Host: laid on a Chaos truck's load floor loose (Docs/Cargo.md "Loose on her"): put at World and left to
+	// Chaos, a body lying on her bed that slides when she brakes, corners or tips, and falls off unless strapped.
+	// It counts as on her (StowedOn) until it is picked up or slides off (HostOffLoad).
+	void HostStowLoose(AActor* Truck, const FTransform& World);
+	// Host: no longer on her (slid off her bed): it lies wherever it is.
+	void HostOffLoad();
+	// On her loose (HostStowLoose), not fitted still.
+	bool LooseOnLoad() const { return OnLoad && bLoadLoose; }
 	// Host: a coat or blast job's result on it. False (and why) if it won't go on; OutText says what was done.
 	bool HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText);
 	void HostSetFinish(const FDIPartFinish& F);
@@ -121,6 +129,8 @@ private:
 	TObjectPtr<AActor> OnHook;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	TObjectPtr<AActor> OnLoad;
+	UPROPERTY(ReplicatedUsing = OnRep_Held)
+	bool bLoadLoose = false;
 
 	UFUNCTION()
 	void OnRep_Mesh();

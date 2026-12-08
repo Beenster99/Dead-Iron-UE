@@ -51,6 +51,7 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, HeldBy);
 	DOREPLIFETIME(ADILoosePart, OnHook);
 	DOREPLIFETIME(ADILoosePart, OnLoad);
+	DOREPLIFETIME(ADILoosePart, bLoadLoose);
 }
 
 void ADILoosePart::BeginPlay()
@@ -191,6 +192,7 @@ void ADILoosePart::HostHold(APawn* Who)
 	if (!HasAuthority() || !Who) return;
 	OnHook = nullptr;
 	OnLoad = nullptr;
+	bLoadLoose = false;
 	HeldBy = Who;
 	SetLying(false);
 	AttachToActor(Who, FAttachmentTransformRules::KeepWorldTransform);
@@ -219,6 +221,7 @@ void ADILoosePart::HostDrop()
 	HeldBy = nullptr;
 	OnHook = nullptr;
 	OnLoad = nullptr;
+	bLoadLoose = false;
 	SetLying(true);
 }
 
@@ -229,6 +232,7 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	HeldBy = nullptr;
 	OnHook = nullptr;
 	OnLoad = nullptr;
+	bLoadLoose = false;
 	// Its mesh's box: the bottom's middle onto the spot (a centimetre up, to settle).
 	const FBox Box = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetBoundingBox() : FBox(FVector::ZeroVector, FVector::ZeroVector);
 	const FVector Foot(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z);
@@ -244,6 +248,7 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 	HeldBy = nullptr;
 	OnHook = By;
 	OnLoad = nullptr;
+	bLoadLoose = false;
 	SetLying(false);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	// Hung by its eye, as it sat: the eye at the hook.
@@ -259,15 +264,44 @@ void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
 	HeldBy = nullptr;
 	OnHook = nullptr;
 	OnLoad = Truck;
+	bLoadLoose = false;
 	SetLying(false);
 	SetActorTransform(World, false, nullptr, ETeleportType::TeleportPhysics);
 	AttachToActor(Truck, FAttachmentTransformRules::KeepWorldTransform);
 	ForceNetUpdate();
 }
 
+void ADILoosePart::HostStowLoose(AActor* Truck, const FTransform& World)
+{
+	if (!HasAuthority() || !Truck) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	OnHook = nullptr;
+	OnLoad = Truck;
+	bLoadLoose = true;
+	// (A centimetre up, so it isn't started in her bed's shapes: Chaos would throw it out.)
+	FTransform At = World;
+	At.AddToTranslation(FVector(0, 0, 1.0));
+	SetActorTransform(At, false, nullptr, ETeleportType::TeleportPhysics);
+	SetLying(true);
+	// Going as fast as her bed under it, so a part put on a truck that is rolling doesn't start by sliding.
+	if (Mesh && Mesh->IsSimulatingPhysics())
+		if (const UPrimitiveComponent* Bed = Cast<UPrimitiveComponent>(Truck->GetRootComponent()))
+			if (Bed->IsSimulatingPhysics()) Mesh->SetPhysicsLinearVelocity(Bed->GetPhysicsLinearVelocityAtPoint(At.GetLocation()));
+	ForceNetUpdate();
+}
+
+void ADILoosePart::HostOffLoad()
+{
+	if (!HasAuthority() || !bLoadLoose) return;
+	OnLoad = nullptr;
+	bLoadLoose = false;
+	ForceNetUpdate();
+}
+
 void ADILoosePart::OnRep_Held()
 {
-	SetLying(!HeldBy && !OnHook && !OnLoad);
+	SetLying(!HeldBy && !OnHook && (!OnLoad || bLoadLoose));
 	FollowHost();
 }
 
@@ -290,7 +324,7 @@ void ADILoosePart::FollowHost()
 	// only steers a body the client simulates too, and a part simulates on the host alone, so without
 	// this a part put down stayed for the guest where it left the hands, in the air (0.5.2).
 	// Now the guest simulates it too, and Unreal's physics replication (PredictiveInterpolation) steers it.
-	if (HasAuthority() || !Mesh || HeldBy || OnHook || OnLoad || GetAttachParentActor()) return;
+	if (HasAuthority() || !Mesh || HeldBy || OnHook || (OnLoad && !bLoadLoose) || GetAttachParentActor()) return;
 	if (!Mesh->IsSimulatingPhysics()) Mesh->SetSimulatePhysics(true);
 }
 

@@ -1768,6 +1768,83 @@
     "round": 0.034
    }
   },
+  "ratchetBuckle": {
+   "id": "ratchetBuckle",
+   "name": "Ratchet buckle (on a strap over a load)",
+   "kg": 0.5,
+   "texture": 1024,
+   "lod0": "ratchetBuckle/ratchetBuckle_LOD0.glb",
+   "lod1": "ratchetBuckle/ratchetBuckle_LOD1.glb",
+   "lod2": "ratchetBuckle/ratchetBuckle_LOD2.glb",
+   "triangles": [
+    1660,
+    830,
+    332
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.1,
+     -0.0345,
+     -0.0018
+    ],
+    "max": [
+     0.0749,
+     0.0345,
+     0.0405
+    ]
+   },
+   "grip": "not held: on the strap",
+   "zFighting": 0,
+   "fitted": true
+  },
+  "ratchetStrap": {
+   "id": "ratchetStrap",
+   "name": "Ratchet strap",
+   "kg": 1.4,
+   "texture": 1024,
+   "lod0": "ratchetStrap/ratchetStrap_LOD0.glb",
+   "lod1": "ratchetStrap/ratchetStrap_LOD1.glb",
+   "lod2": "ratchetStrap/ratchetStrap_LOD2.glb",
+   "triangles": [
+    5436,
+    2718,
+    1086
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.2203,
+     -0.039,
+     -0.023
+    ],
+    "max": [
+     0.2999,
+     0.0571,
+     0.023
+    ]
+   },
+   "grip": "the folded hank's middle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "along": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.025,
+    "wide": 0.021,
+    "round": 0.01
+   }
+  },
   "rockerGasket": {
    "id": "rockerGasket",
    "name": "Rocker cover gasket",
