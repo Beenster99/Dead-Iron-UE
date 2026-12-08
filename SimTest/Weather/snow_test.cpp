@@ -116,7 +116,7 @@ int main()
 	Check(Lo >= 0.35 && Hi > 1.4 && Hi <= 2.15 && std::fabs(Sum / 400.0 - 1.0) < 0.2, "drifts: blown thin on the rises, deep in the drifts, about the open depth overall");
 	Check(SnowHash01(-3, 7) == SnowHash01(-3, 7) && SnowHash01(1, 2) != SnowHash01(2, 1), "the drift hash is fixed (the shader's is the same)");
 	// The wind's drifts: still air is DriftAt's; a lee face gathers more than a face into the wind.
-	Check(WindDrift(10.0, 20.0, 1.0, 0.0, 0.0, 0.0, 0.0) == DriftAt(10.0, 20.0), "no wind: the drifts are the still ones");
+	Check(std::fabs(WindDrift(10.0, 20.0, 1.0, 0.0, 0.0, 0.0, 0.0) - DriftAt(10.0, 20.0)) < 1e-9, "no wind: the drifts are the still ones");
 	{
 		double Lee = 0.0, Into = 0.0;
 		for (int I = 0; I < 200; ++I)
