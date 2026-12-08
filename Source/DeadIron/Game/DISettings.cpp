@@ -317,7 +317,16 @@ void FDISettings::Apply(UWorld* InWorld) const
 		// (GI or reflections below High turn Lumen off: Unreal's scalability, the Performance preset too.)
 		const Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
 		const bool bLumen = Q.GlobalIlluminationQuality >= 2 || Q.ReflectionQuality >= 2;
-		SetCVar(TEXT("r.NGX.DLSS.DenoiserMode"), bDlss && bRayRecon && bLumen ? 1 : 0, ECVF_SetByCode);
+		const bool bRR = bDlss && bRayRecon && bLumen;
+		SetCVar(TEXT("r.NGX.DLSS.DenoiserMode"), bRR ? 1 : 0, ECVF_SetByCode);
+		// What the plugin's own EnableDLSSRR sets (DLSSLibrary): Unreal's shadow and reflection denoising steps
+		// off so DLSS-RR sees the raw rays, put back as the game started when it's off.
+		SetCVarDefault(TEXT("r.Shadow.Denoiser"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.ScreenSpaceReconstruction"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.Temporal"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.BilateralFilter"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.ExportHitT"), bRR, TEXT("1"));
+		if (bRR) SetCVar(TEXT("r.TemporalAA.Upscaler"), 1, ECVF_SetByCode);
 	}
 	SetCVar(TEXT("r.MotionBlurQuality"), bMotionBlur ? 4 : 0);
 	if (GEngine) GEngine->DisplayGamma = 2.2f * FMath::Clamp(Brightness, 0.5f, 1.5f);
