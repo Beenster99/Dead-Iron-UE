@@ -367,6 +367,19 @@ def glb_hash(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()[:16]
 
 
+def baked_from(path, data):
+    """True if the glb at path is the wear bake of data (bytes a maker would write there): a maker's --check
+    (wipers.py, mirrors.py) compares with this, since the bake adds TEXCOORD_3 after it."""
+    if not os.path.exists(path):
+        return False
+    kind_dir = os.path.dirname(os.path.dirname(os.path.abspath(path)))
+    man_path = os.path.join(kind_dir, "wear", "wear.json")
+    if not os.path.exists(man_path):
+        return False
+    m = json.load(open(man_path))["parts"].get(os.path.basename(path)[:-4])
+    return bool(m) and m.get("src") == hashlib.sha256(data).hexdigest()[:16] and m.get("glb") == glb_hash(path)
+
+
 def kinds_all():
     return sorted(k for k in os.listdir(VEH) if os.path.isdir(os.path.join(VEH, k, "parts")))
 
@@ -386,7 +399,10 @@ def bake_kind(kind, only=None):
         try:
             prev = man["parts"].get(n)
             keep = prev["res"] if (prev and prev.get("glb") == glb_hash(glb)) else None
+            # (src: the glb as its maker wrote it, before the unwrap: makers' own --checks accept the baked one.)
+            src = prev.get("src") if keep else glb_hash(glb)
             info = bake_part(glb, os.path.join(wear_dir, n + ".png"), keep)
+            info["src"] = src
         except Exception as e:  # noqa: BLE001 - one part's failure is reported, the rest go on
             print("  %s/%s FAILED: %s" % (kind, n, e))
             failed.append(n)

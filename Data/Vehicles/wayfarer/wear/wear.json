@@ -4,1165 +4,1359 @@
    "area_m2": 0.1597,
    "cover": 0.322,
    "glb": "c84e42b585f5e2c6",
-   "res": 256
+   "res": 256,
+   "src": "4710a5b1e49b04db"
   },
   "axle0": {
    "area_m2": 2.137,
    "cover": 0.437,
    "glb": "619a39571c0398a5",
-   "res": 1024
+   "res": 1024,
+   "src": "ddc2cca30aa52ddb"
   },
   "axle1": {
    "area_m2": 1.8183,
    "cover": 0.368,
    "glb": "36146cef1100f3db",
-   "res": 1024
+   "res": 1024,
+   "src": "9a247c54374cc12a"
   },
   "brakeHose0": {
    "area_m2": 0.0113,
    "cover": 0.206,
    "glb": "61e2afb0b835dd78",
-   "res": 128
+   "res": 128,
+   "src": "6e650d80835b3c24"
   },
   "brakeHose1": {
    "area_m2": 0.0113,
    "cover": 0.206,
    "glb": "b9d0b7ba3d4781d0",
-   "res": 128
+   "res": 128,
+   "src": "396dbe999f374c05"
   },
   "brakeHose2": {
    "area_m2": 0.0113,
    "cover": 0.206,
    "glb": "fe82348063dcf340",
-   "res": 128
+   "res": 128,
+   "src": "73206faee9e9f018"
   },
   "brakeHose3": {
    "area_m2": 0.0113,
    "cover": 0.206,
    "glb": "8fa6d2439e3ee734",
-   "res": 128
+   "res": 128,
+   "src": "c4d8fa121e017bb2"
   },
   "bulbL": {
    "area_m2": 0.0063,
    "cover": 0.107,
    "glb": "5f57ae829d9c0bdb",
-   "res": 128
+   "res": 128,
+   "src": "fb1079e4632f6ca6"
   },
   "bulbR": {
    "area_m2": 0.0063,
    "cover": 0.107,
    "glb": "7214bdebab17bbd7",
-   "res": 128
+   "res": 128,
+   "src": "4498e28db115b0f6"
   },
   "bumper": {
    "area_m2": 1.6581,
    "cover": 0.346,
    "glb": "d2f0bdffaa1a42ad",
-   "res": 1024
+   "res": 1024,
+   "src": "9f8aa2d6b87be5a4"
   },
   "charging": {
    "area_m2": 0.0863,
    "cover": 0.279,
    "glb": "8053f39df8465ad1",
-   "res": 256
+   "res": 256,
+   "src": "db1edccd1382c316"
   },
   "clutch": {
    "area_m2": 0.3916,
    "cover": 0.328,
    "glb": "a5fbd4c8ebd4ad3a",
-   "res": 512
+   "res": 512,
+   "src": "509327e054eaae6d"
   },
   "cylinderHead": {
    "area_m2": 0.4422,
    "cover": 0.35,
    "glb": "843fa2eff5278464",
-   "res": 512
+   "res": 512,
+   "src": "e5bf23b46f06fb44"
   },
   "damper0": {
    "area_m2": 0.0638,
    "cover": 0.224,
    "glb": "8ebd091f483f2bf2",
-   "res": 256
+   "res": 256,
+   "src": "cd7872441fb709e5"
   },
   "damper1": {
    "area_m2": 0.0638,
    "cover": 0.224,
    "glb": "c0b023ae25fa72cc",
-   "res": 256
+   "res": 256,
+   "src": "2739cba3c84424ef"
   },
   "damper2": {
    "area_m2": 0.0627,
    "cover": 0.219,
    "glb": "45e26204fa7094a7",
-   "res": 256
+   "res": 256,
+   "src": "876e96f29f171e8f"
   },
   "damper3": {
    "area_m2": 0.0627,
    "cover": 0.219,
    "glb": "a62af0bf283280bc",
-   "res": 256
+   "res": 256,
+   "src": "f0ec58c8c57d7066"
   },
   "doorL": {
    "area_m2": 3.9851,
    "cover": 0.395,
    "glb": "ce5af4adc82b7871",
-   "res": 1024
+   "res": 1024,
+   "src": "d0c0a4fe016af41c"
   },
   "doorR": {
    "area_m2": 3.9851,
    "cover": 0.393,
    "glb": "35ef1849d75f574d",
-   "res": 1024
+   "res": 1024,
+   "src": "70d03a0d50872f85"
   },
   "drum0": {
    "area_m2": 0.914,
    "cover": 0.417,
    "glb": "d5a4f63241ff4af2",
-   "res": 512
+   "res": 512,
+   "src": "e4a6bf0e563c774c"
   },
   "drum1": {
    "area_m2": 0.914,
    "cover": 0.417,
    "glb": "84bd8fdd8941c058",
-   "res": 512
+   "res": 512,
+   "src": "d3e0c8d98d8589dc"
   },
   "drum2": {
    "area_m2": 0.914,
    "cover": 0.417,
    "glb": "cfe09f392d5c0a79",
-   "res": 512
+   "res": 512,
+   "src": "65b581bb9598618e"
   },
   "drum3": {
    "area_m2": 0.914,
    "cover": 0.417,
    "glb": "3282bc42e3151bf6",
-   "res": 512
+   "res": 512,
+   "src": "8909422772ab7bf0"
   },
   "earthStrap": {
    "area_m2": 0.0093,
    "cover": 0.17,
    "glb": "fc7961311dacf172",
-   "res": 128
+   "res": 128,
+   "src": "b8f37f01959bf4c1"
   },
   "engine": {
    "area_m2": 4.8964,
    "cover": 0.419,
    "glb": "196de7db459a1402",
-   "res": 1024
+   "res": 1024,
+   "src": "2d9718c6674f157b"
   },
   "fan": {
    "area_m2": 0.2251,
    "cover": 0.344,
    "glb": "17e02c0db4dd0408",
-   "res": 256
+   "res": 256,
+   "src": "5127e5c6d032b92c"
   },
   "fanBelt": {
    "area_m2": 0.0396,
    "cover": 0.099,
    "glb": "0155085e26a46fcf",
-   "res": 256
+   "res": 256,
+   "src": "3915087ae82b933a"
   },
   "fixed": {
    "area_m2": 40.2273,
    "cover": 0.357,
    "glb": "6280c0427d080e55",
-   "res": 2048
+   "res": 2048,
+   "src": "02f717ca182d4b31"
   },
   "fixtures": {
    "area_m2": 1.4821,
    "cover": 0.193,
    "glb": "bdacf9b0c5794399",
-   "res": 1024
+   "res": 1024,
+   "src": "367cfc4becc29714"
   },
   "fuelFilter": {
    "area_m2": 0.1063,
    "cover": 0.35,
    "glb": "9d67af0ec4741c39",
-   "res": 256
+   "res": 256,
+   "src": "0c210f63b7923026"
   },
   "fuelLine": {
    "area_m2": 0.1125,
    "cover": 0.006,
    "glb": "8f15dfdbc7b9297b",
-   "res": 2048
+   "res": 2048,
+   "src": "a475acc78fe97a14"
   },
   "fuelPump": {
    "area_m2": 0.0218,
    "cover": 0.29,
    "glb": "84770a601c1beec6",
-   "res": 128
+   "res": 128,
+   "src": "399ab034eaf3306d"
   },
   "fuse0": {
    "area_m2": 0.0007,
    "cover": 0.085,
    "glb": "fce0c0744c5cc0b9",
-   "res": 64
+   "res": 64,
+   "src": "f9a815b907af23bd"
   },
   "fuse1": {
    "area_m2": 0.0007,
    "cover": 0.088,
    "glb": "37a2da781898e38f",
-   "res": 64
+   "res": 64,
+   "src": "6ee0b42b2d48fe33"
   },
   "fuseBox": {
    "area_m2": 0.0159,
    "cover": 0.243,
    "glb": "ef96428add09f10b",
-   "res": 128
+   "res": 128,
+   "src": "80520e6e72499081"
   },
   "gearbox": {
    "area_m2": 0.8027,
    "cover": 0.631,
    "glb": "581ef4c6e9e02d11",
-   "res": 512
+   "res": 512,
+   "src": "26144f2ec909a8ca"
   },
   "glow0": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "d045b53e30c71bf2",
-   "res": 128
+   "res": 128,
+   "src": "df25b7e2e0ffc0df"
   },
   "glow1": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "5ac21232140cea6e",
-   "res": 128
+   "res": 128,
+   "src": "18a7f3a3b5467835"
   },
   "glow2": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "c3f46a17e255030d",
-   "res": 128
+   "res": 128,
+   "src": "1cb8102f4cc96374"
   },
   "glow3": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "8b11925173df6c2e",
-   "res": 128
+   "res": 128,
+   "src": "84dc36bd69e6fc31"
   },
   "glow4": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "a67df879daaee631",
-   "res": 128
+   "res": 128,
+   "src": "86ccf08cd1492e99"
   },
   "glow5": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "f6dd6a0166911251",
-   "res": 128
+   "res": 128,
+   "src": "9ca3ea26364277d9"
   },
   "glow6": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "4deba0f72a55ef1d",
-   "res": 128
+   "res": 128,
+   "src": "0d5877128cc42233"
   },
   "glow7": {
    "area_m2": 0.003,
    "cover": 0.086,
    "glb": "184576952709d25b",
-   "res": 128
+   "res": 128,
+   "src": "9c4ae7cd19d896b0"
   },
   "grille": {
    "area_m2": 3.2601,
    "cover": 0.194,
    "glb": "40e7372fdab2c34e",
-   "res": 2048
+   "res": 2048,
+   "src": "5141f4f1afa58fe5"
   },
   "halfShaft2": {
    "area_m2": 0.0969,
    "cover": 0.349,
    "glb": "79ae26f6426d3564",
-   "res": 256
+   "res": 256,
+   "src": "3c5c907a8cb7ca3d"
   },
   "halfShaft3": {
    "area_m2": 0.0969,
    "cover": 0.349,
    "glb": "a3c5cb083f3ee221",
-   "res": 256
+   "res": 256,
+   "src": "d9adf80dd7e17946"
   },
   "hoseBottom": {
    "area_m2": 0.0809,
    "cover": 0.283,
    "glb": "6e4895ac7f10a883",
-   "res": 256
+   "res": 256,
+   "src": "d10aba20fb60f65d"
   },
   "hoseTop": {
    "area_m2": 0.0233,
    "cover": 0.174,
    "glb": "0103fa64818c874a",
-   "res": 128
+   "res": 128,
+   "src": "1c13ca6beac6026a"
   },
   "hub0": {
    "area_m2": 0.0666,
    "cover": 0.22,
    "glb": "89d11b3646603b60",
-   "res": 256
+   "res": 256,
+   "src": "428d468499a646f1"
   },
   "hub1": {
    "area_m2": 0.0666,
    "cover": 0.22,
    "glb": "cee57b9021383d2e",
-   "res": 256
+   "res": 256,
+   "src": "e3a17e991b6f976e"
   },
   "hub2": {
    "area_m2": 0.0666,
    "cover": 0.22,
    "glb": "3b4dfe1f7147dcc8",
-   "res": 256
+   "res": 256,
+   "src": "268a41c71816544e"
   },
   "hub3": {
    "area_m2": 0.0666,
    "cover": 0.22,
    "glb": "91fe027ff8594b85",
-   "res": 256
+   "res": 256,
+   "src": "fbe3a902025e9535"
   },
   "injection": {
    "area_m2": 0.3176,
    "cover": 0.256,
    "glb": "d0d034ef44782290",
-   "res": 512
+   "res": 512,
+   "src": "737b6075c0b3d9da"
   },
   "injector0": {
    "area_m2": 0.0107,
    "cover": 0.181,
    "glb": "4c389d8ed822d9c7",
-   "res": 128
+   "res": 128,
+   "src": "50b1d73f626ebe98"
   },
   "injector1": {
    "area_m2": 0.0107,
    "cover": 0.18,
    "glb": "6286f0fa224b167e",
-   "res": 128
+   "res": 128,
+   "src": "b14ccaf2ef076be4"
   },
   "injector2": {
    "area_m2": 0.0107,
    "cover": 0.181,
    "glb": "88a2517cbca4c6cf",
-   "res": 128
+   "res": 128,
+   "src": "902aebee52ae43e5"
   },
   "injector3": {
    "area_m2": 0.0107,
    "cover": 0.18,
    "glb": "b67c78a3eacf0523",
-   "res": 128
+   "res": 128,
+   "src": "8211e6775a8f9630"
   },
   "injector4": {
    "area_m2": 0.0107,
    "cover": 0.181,
    "glb": "ab4752cb4a46c0fc",
-   "res": 128
+   "res": 128,
+   "src": "ee1a148ca10a31ab"
   },
   "injector5": {
    "area_m2": 0.0107,
    "cover": 0.18,
    "glb": "9b5f0dae875d6e88",
-   "res": 128
+   "res": 128,
+   "src": "a02db7983feea7e7"
   },
   "injector6": {
    "area_m2": 0.0107,
    "cover": 0.181,
    "glb": "4d80464732033e1d",
-   "res": 128
+   "res": 128,
+   "src": "ccdc7e3f3d00da41"
   },
   "injector7": {
    "area_m2": 0.0107,
    "cover": 0.18,
    "glb": "9d2b5624f6830b44",
-   "res": 128
+   "res": 128,
+   "src": "e165e27638a3350f"
   },
   "innerWingL": {
    "area_m2": 1.0391,
    "cover": 0.213,
    "glb": "97b7172b96cf0de0",
-   "res": 1024
+   "res": 1024,
+   "src": "7cb75583d7759e9c"
   },
   "innerWingR": {
    "area_m2": 1.0391,
    "cover": 0.212,
    "glb": "85da1197cb730305",
-   "res": 1024
+   "res": 1024,
+   "src": "1645ca72f2c96763"
   },
   "intakeHose": {
    "area_m2": 0.0365,
    "cover": 0.132,
    "glb": "e10f3ca93e062cdf",
-   "res": 256
+   "res": 256,
+   "src": "19ac5d84ea9bfff3"
   },
   "joint0": {
    "area_m2": 0.0485,
    "cover": 0.183,
    "glb": "397e1fc9509637a5",
-   "res": 256
+   "res": 256,
+   "src": "e8e0fcc93ff33743"
   },
   "joint1": {
    "area_m2": 0.0485,
    "cover": 0.185,
    "glb": "59197d98aff5aa9f",
-   "res": 256
+   "res": 256,
+   "src": "715efb5f6dfb0a13"
   },
   "lampL": {
    "area_m2": 0.2057,
    "cover": 0.204,
    "glb": "1cacaf5aa569d1dc",
-   "res": 512
+   "res": 512,
+   "src": "29ccd77462fc1823"
   },
   "lampR": {
    "area_m2": 0.2057,
    "cover": 0.204,
    "glb": "8b4a6e3ab36f8c9a",
-   "res": 512
+   "res": 512,
+   "src": "654ce232a92fa01c"
   },
   "lever_cabLight": {
    "area_m2": 0.0004,
    "cover": 0.043,
    "glb": "3b4bd9f6c8037a35",
-   "res": 64
+   "res": 64,
+   "src": "71316632a7979f15"
   },
   "lever_diffLock": {
    "area_m2": 0.0115,
    "cover": 0.186,
    "glb": "e9caffb20c38b3ec",
-   "res": 128
+   "res": 128,
+   "src": "356d311a4ff78cf6"
   },
   "lever_fourWD": {
    "area_m2": 0.0128,
    "cover": 0.134,
    "glb": "1cc53d9e26b3083f",
-   "res": 128
+   "res": 128,
+   "src": "d3cafd8e031fa85b"
   },
   "lever_gear": {
    "area_m2": 0.0197,
    "cover": 0.162,
    "glb": "a5dee87a4ad8e630",
-   "res": 128
+   "res": 128,
+   "src": "71a574cfc054fae7"
   },
   "lever_handThrottle": {
    "area_m2": 0.0094,
    "cover": 0.156,
    "glb": "2f14b3e1639876d5",
-   "res": 128
+   "res": 128,
+   "src": "5cd665780c8f504c"
   },
   "lever_handbrake": {
    "area_m2": 0.0282,
    "cover": 0.423,
    "glb": "c4bfd632da915433",
-   "res": 128
+   "res": 128,
+   "src": "bd57e25b58bf2966"
   },
   "lever_lamps": {
    "area_m2": 0.0021,
    "cover": 0.149,
    "glb": "ee09ddbe69535eb6",
-   "res": 64
+   "res": 64,
+   "src": "f6ba4a2e6c2e91eb"
   },
   "lever_master": {
    "area_m2": 0.0004,
    "cover": 0.045,
    "glb": "806183435206d053",
-   "res": 64
+   "res": 64,
+   "src": "5bb281b06dbf41b5"
   },
   "lever_range": {
    "area_m2": 0.0128,
    "cover": 0.134,
    "glb": "7add7b36810eca33",
-   "res": 128
+   "res": 128,
+   "src": "7615da8824a2ec2b"
   },
   "lever_starter": {
    "area_m2": 0.0007,
    "cover": 0.056,
    "glb": "004b271e9ec6530c",
-   "res": 64
+   "res": 64,
+   "src": "a63447649da73694"
   },
   "lever_stop": {
    "area_m2": 0.0021,
    "cover": 0.145,
    "glb": "c5320890766b5b19",
-   "res": 64
+   "res": 64,
+   "src": "aa4cc264c3700c9b"
   },
   "lever_winch": {
    "area_m2": 0.0073,
    "cover": 0.125,
    "glb": "38fbf4de384cf87b",
-   "res": 128
+   "res": 128,
+   "src": "64979ebe518505e1"
   },
   "lever_wipers": {
    "area_m2": 0.0004,
    "cover": 0.046,
    "glb": "bcabe556202c836a",
-   "res": 64
+   "res": 64,
+   "src": "3548862468f77a50"
   },
   "lid": {
    "area_m2": 6.382,
    "cover": 0.32,
    "glb": "3bb346086b667c34",
-   "res": 2048
+   "res": 2048,
+   "src": "ae0e6e9ac8afa826"
   },
   "masterCylinder": {
    "area_m2": 0.0367,
    "cover": 0.25,
    "glb": "9171f3f379f07154",
-   "res": 128
+   "res": 128,
+   "src": "491c9d33bf084b3f"
   },
   "mirrorL": {
    "area_m2": 0.0965,
    "cover": 0.226,
    "glb": "15fcc5618c905893",
-   "res": 256
+   "res": 256,
+   "src": "ac41559400a40d65"
   },
   "mirrorR": {
    "area_m2": 0.0965,
    "cover": 0.226,
    "glb": "039906306c790be5",
-   "res": 256
+   "res": 256,
+   "src": "e9efc38dbd76ee7d"
   },
   "oilFilter": {
    "area_m2": 0.0596,
    "cover": 0.226,
    "glb": "6fdaea8dc17ac583",
-   "res": 256
+   "res": 256,
+   "src": "dad38c3d1d70368b"
   },
   "oilPump": {
    "area_m2": 0.0402,
    "cover": 0.144,
    "glb": "0a9b331791617f74",
-   "res": 256
+   "res": 256,
+   "src": "0d5a5c5ba02a8ffb"
   },
   "radiator": {
    "area_m2": 1.354,
    "cover": 0.484,
    "glb": "bbd222bf129d4aa9",
-   "res": 512
+   "res": 512,
+   "src": "bf5e58e236868a27"
   },
   "rearSeal": {
    "area_m2": 0.0134,
    "cover": 0.201,
    "glb": "f89735fb9f29f706",
-   "res": 128
+   "res": 128,
+   "src": "16aa3425127ff637"
   },
   "regulator": {
    "area_m2": 0.0485,
    "cover": 0.175,
    "glb": "d181f650f58ed96c",
-   "res": 256
+   "res": 256,
+   "src": "e5cda4c3966e0470"
   },
   "releaseBearing": {
    "area_m2": 0.0241,
    "cover": 0.346,
    "glb": "5842b928fa5efb03",
-   "res": 128
+   "res": 128,
+   "src": "2344e2f28297c9d7"
   },
   "reliefValve": {
    "area_m2": 0.0065,
    "cover": 0.109,
    "glb": "3235690c2c4ee305",
-   "res": 128
+   "res": 128,
+   "src": "1c2a2a9082c37ef5"
   },
   "rockerCover": {
    "area_m2": 0.5094,
    "cover": 0.404,
    "glb": "b99414f31d9f2993",
-   "res": 512
+   "res": 512,
+   "src": "f131d655b69ae169"
   },
   "roof": {
    "area_m2": 14.449,
    "cover": 0.233,
    "glb": "585d31de629d3441",
-   "res": 2048
+   "res": 2048,
+   "src": "035aca4d95ad5284"
   },
   "screen": {
    "area_m2": 1.5019,
    "cover": 0.295,
    "glb": "d5fe5e116d8f6e9d",
-   "res": 1024
+   "res": 1024,
+   "src": "636ad54edafa5f9a"
   },
   "screenFrame": {
    "area_m2": 1.5905,
    "cover": 0.237,
    "glb": "4afb4548e95b9266",
-   "res": 1024
+   "res": 1024,
+   "src": "b6c528e31e9c0e48"
   },
   "scuttle": {
    "area_m2": 3.7282,
    "cover": 0.367,
    "glb": "2f49e32617a9bd03",
-   "res": 1024
+   "res": 1024,
+   "src": "edd0295c40c2c884"
   },
   "shackle0": {
    "area_m2": 0.0474,
    "cover": 0.176,
    "glb": "031b1aec243a3eef",
-   "res": 256
+   "res": 256,
+   "src": "79b40d30926a0a91"
   },
   "shackle1": {
    "area_m2": 0.0474,
    "cover": 0.176,
    "glb": "a12b0d93bd468659",
-   "res": 256
+   "res": 256,
+   "src": "9debcc9842698de7"
   },
   "shackle2": {
    "area_m2": 0.0474,
    "cover": 0.181,
    "glb": "4f1970ac24e41b91",
-   "res": 256
+   "res": 256,
+   "src": "c92c4a32836505ea"
   },
   "shackle3": {
    "area_m2": 0.0474,
    "cover": 0.181,
    "glb": "82f7f33e9ef28916",
-   "res": 256
+   "res": 256,
+   "src": "aa514b29c4a0a3ee"
   },
   "shaft0": {
    "area_m2": 0.2376,
    "cover": 0.387,
    "glb": "04b246d34184315d",
-   "res": 256
+   "res": 256,
+   "src": "581c4879c55ef514"
   },
   "shaft1": {
    "area_m2": 0.3176,
    "cover": 0.258,
    "glb": "26b8c3131490a612",
-   "res": 512
+   "res": 512,
+   "src": "a45d3a29d6f79580"
   },
   "shell": {
    "area_m2": 10.3801,
    "cover": 0.517,
    "glb": "eef4e71ee2943512",
-   "res": 2048
+   "res": 2048,
+   "src": "d0c28728cc167da9"
   },
   "shoes0": {
    "area_m2": 0.1862,
    "cover": 0.165,
    "glb": "e2cb62b58bc6359c",
-   "res": 512
+   "res": 512,
+   "src": "5f2da43472684e80"
   },
   "shoes1": {
    "area_m2": 0.1862,
    "cover": 0.165,
    "glb": "98fe8f26f6e6dad0",
-   "res": 512
+   "res": 512,
+   "src": "cb5dc595db4d6d7f"
   },
   "shoes2": {
    "area_m2": 0.1862,
    "cover": 0.165,
    "glb": "b6371c18bb21762e",
-   "res": 512
+   "res": 512,
+   "src": "1c089cceffe7a812"
   },
   "shoes3": {
    "area_m2": 0.1862,
    "cover": 0.165,
    "glb": "b25dbde689ff96dd",
-   "res": 512
+   "res": 512,
+   "src": "5b26a21ffc115808"
   },
   "sideL": {
    "area_m2": 7.3374,
    "cover": 0.396,
    "glb": "1249d31f3c277893",
-   "res": 2048
+   "res": 2048,
+   "src": "beab2ffa5ea176cd"
   },
   "sideR": {
    "area_m2": 7.3374,
    "cover": 0.397,
    "glb": "6c8a0c2aa24de206",
-   "res": 2048
+   "res": 2048,
+   "src": "c143e52fc79ea6d0"
   },
   "snorkel": {
    "area_m2": 0.4815,
    "cover": 0.397,
    "glb": "d61213e5e54ab65e",
-   "res": 512
+   "res": 512,
+   "src": "d2ae36b75a1fa1bf"
   },
   "spring0": {
    "area_m2": 0.8298,
    "cover": 0.308,
    "glb": "2b209cc3248f3613",
-   "res": 512
+   "res": 512,
+   "src": "fb7ee926e8911b51"
   },
   "spring1": {
    "area_m2": 0.8309,
    "cover": 0.305,
    "glb": "e007fe8b0a48bfaa",
-   "res": 512
+   "res": 512,
+   "src": "570e2afedad08f40"
   },
   "spring2": {
    "area_m2": 0.8309,
    "cover": 0.308,
    "glb": "058e4c141f2d7e8e",
-   "res": 512
+   "res": 512,
+   "src": "577fa27b87a0cddd"
   },
   "spring3": {
    "area_m2": 0.8309,
    "cover": 0.308,
    "glb": "e12721733128e200",
-   "res": 512
+   "res": 512,
+   "src": "2439ae7e18e93e7f"
   },
   "starter": {
    "area_m2": 0.1078,
    "cover": 0.341,
    "glb": "2d7d14f0340e9b18",
-   "res": 256
+   "res": 256,
+   "src": "d2a2c5f4841fc6d6"
   },
   "steeringBox": {
    "area_m2": 0.1173,
    "cover": 0.401,
    "glb": "c9b8cf7b82bb0d47",
-   "res": 256
+   "res": 256,
+   "src": "baa384c77c8cd672"
   },
   "sump": {
    "area_m2": 0.473,
    "cover": 0.371,
    "glb": "3fcbf3a861a26d17",
-   "res": 512
+   "res": 512,
+   "src": "6c4142074f29f24f"
   },
   "sumpPlug": {
    "area_m2": 0.0047,
    "cover": 0.103,
    "glb": "c08e698b3975f1a8",
-   "res": 128
+   "res": 128,
+   "src": "773b96091aed2891"
   },
   "tailWindow": {
    "area_m2": 2.3308,
    "cover": 0.286,
    "glb": "6a97dc34e1b0460b",
-   "res": 1024
+   "res": 1024,
+   "src": "c4a80dcf53b63ee0"
   },
   "tailgate": {
    "area_m2": 6.1896,
    "cover": 0.308,
    "glb": "c8e5c7d88258202b",
-   "res": 2048
+   "res": 2048,
+   "src": "b45937c025084d31"
   },
   "tankGauze": {
    "area_m2": 0.0465,
    "cover": 0.17,
    "glb": "9e82549c28978870",
-   "res": 256
+   "res": 256,
+   "src": "9ae4c36d063a9dba"
   },
   "thermostat": {
    "area_m2": 0.0125,
    "cover": 0.188,
    "glb": "1587e63274dc1670",
-   "res": 128
+   "res": 128,
+   "src": "0d24eddf07047128"
   },
   "trackRodEnd0": {
    "area_m2": 0.0303,
    "cover": 0.121,
    "glb": "5bb80fbe4fe1d6e8",
-   "res": 256
+   "res": 256,
+   "src": "b226a06c60a9876d"
   },
   "trackRodEnd1": {
    "area_m2": 0.0303,
    "cover": 0.12,
    "glb": "c3f36498aad83efc",
-   "res": 256
+   "res": 256,
+   "src": "426114e38aaaa214"
   },
   "upg_airHorns": {
    "area_m2": 0.5289,
    "cover": 0.241,
    "glb": "118e4d5fce648232",
-   "res": 512
+   "res": 512,
+   "src": "b5ebba7186d64250"
   },
   "upg_allTerrainTyres": {
    "area_m2": 0.9417,
    "cover": 0.199,
    "glb": "223f1cc2034eeded",
-   "res": 1024
+   "res": 1024,
+   "src": "6cddc32e534114c6"
   },
   "upg_auxRadiator": {
    "area_m2": 0.4588,
    "cover": 0.376,
    "glb": "6843ba5ae3113778",
-   "res": 512
+   "res": 512,
+   "src": "02fdf7ac038d7d0b"
   },
   "upg_bigDynamo": {
    "area_m2": 0.2831,
    "cover": 0.231,
    "glb": "5a34e1593af2a749",
-   "res": 512
+   "res": 512,
+   "src": "9e878d0c8063d2ff"
   },
   "upg_brakeServo": {
    "area_m2": 0.1088,
    "cover": 0.366,
    "glb": "7c87373646293517",
-   "res": 256
+   "res": 256,
+   "src": "6f71106050a7bd24"
   },
   "upg_breathers": {
    "area_m2": 0.0892,
    "cover": 0.312,
    "glb": "3a76b8d3437fb91d",
-   "res": 256
+   "res": 256,
+   "src": "31235f701b3b6463"
   },
   "upg_bullbar": {
    "area_m2": 0.9227,
    "cover": 0.201,
    "glb": "64754f54d196a5df",
-   "res": 1024
+   "res": 1024,
+   "src": "66ad4a3f70c4e026"
   },
   "upg_cableLong": {
    "area_m2": 0.0884,
    "cover": 0.173,
    "glb": "50d99fc7a2a16129",
-   "res": 256
+   "res": 256,
+   "src": "e449395e89758367"
   },
   "upg_coldStart": {
    "area_m2": 0.0914,
    "cover": 0.309,
    "glb": "4caf049ade56cf32",
-   "res": 256
+   "res": 256,
+   "src": "a0d33d60936e9685"
   },
   "upg_compressor": {
    "area_m2": 1.0198,
    "cover": 0.417,
    "glb": "69a68f8ba339c380",
-   "res": 512
+   "res": 512,
+   "src": "2e54821f5bb5a59e"
   },
   "upg_crawlerBox": {
    "area_m2": 0.4265,
    "cover": 0.34,
    "glb": "be780efbea8acf0a",
-   "res": 512
+   "res": 512,
+   "src": "6f085c661d208518"
   },
   "upg_exhaustBrake": {
    "area_m2": 0.3176,
    "cover": 0.255,
    "glb": "42e6f307a656e59b",
-   "res": 512
+   "res": 512,
+   "src": "ddadb4323e253641"
   },
   "upg_floodLamps": {
    "area_m2": 0.3159,
    "cover": 0.191,
    "glb": "30b1c703da5b987d",
-   "res": 512
+   "res": 512,
+   "src": "6d17d4a3264575b9"
   },
   "upg_frontLocker": {
    "area_m2": 0.0266,
    "cover": 0.371,
    "glb": "e4aceb287205b788",
-   "res": 128
+   "res": 128,
+   "src": "9a7e5b01ce061237"
   },
   "upg_heaterDemister": {
    "area_m2": 0.0632,
    "cover": 0.228,
    "glb": "4ce4f751f65a8daf",
-   "res": 256
+   "res": 256,
+   "src": "70c7027ad6bfbf92"
   },
   "upg_heavySprings": {
    "area_m2": 2.379,
    "cover": 0.329,
    "glb": "c0dbf314c9f6badb",
-   "res": 1024
+   "res": 1024,
+   "src": "b2c8e0720dda3ae1"
   },
   "upg_helperSprings": {
    "area_m2": 0.8298,
    "cover": 0.367,
    "glb": "c30dd356da669170",
-   "res": 512
+   "res": 512,
+   "src": "5b607dfa39f687a8"
   },
   "upg_jerryRack": {
    "area_m2": 3.1641,
    "cover": 0.413,
    "glb": "0184a9b7a403c602",
-   "res": 1024
+   "res": 1024,
+   "src": "e0bbc6398cce667c"
   },
   "upg_liftBlocks": {
    "area_m2": 0.4909,
    "cover": 0.277,
    "glb": "4cbcff23744e79b3",
-   "res": 512
+   "res": 512,
+   "src": "02ac0037e00c981c"
   },
   "upg_lockers": {
    "area_m2": 1.1545,
    "cover": 0.418,
    "glb": "f1f99c18cb200634",
-   "res": 512
+   "res": 512,
+   "src": "15f0f7ae16d2254a"
   },
   "upg_longRangeTank": {
    "area_m2": 1.9903,
    "cover": 0.394,
    "glb": "0cfdf6340157dc13",
-   "res": 1024
+   "res": 1024,
+   "src": "8bc2f63ee9c55bec"
   },
   "upg_mudTyres": {
    "area_m2": 0.6522,
    "cover": 0.142,
    "glb": "d4496d0598214d5d",
-   "res": 1024
+   "res": 1024,
+   "src": "85a814f3f0da209f"
   },
   "upg_oilCooler": {
    "area_m2": 0.7007,
    "cover": 0.161,
    "glb": "3f6e6b28dff4ff43",
-   "res": 1024
+   "res": 1024,
+   "src": "0fc172b4ca4249b7"
   },
   "upg_oilTempGauge": {
    "area_m2": 0.0257,
    "cover": 0.235,
    "glb": "b1b7ef92fb84710e",
-   "res": 128
+   "res": 128,
+   "src": "bf0bc789dd59ad32"
   },
   "upg_overdrive": {
    "area_m2": 0.3847,
    "cover": 0.309,
    "glb": "296efcdaaf15b80f",
-   "res": 512
+   "res": 512,
+   "src": "cd01b559075fa129"
   },
   "upg_partsDavit": {
    "area_m2": 0.4824,
    "cover": 0.389,
    "glb": "238cc3fe0fd5c436",
-   "res": 512
+   "res": 512,
+   "src": "e2809d111971ce76"
   },
   "upg_partsDavit_boom": {
    "area_m2": 0.4094,
    "cover": 0.327,
    "glb": "417f07c6e214aa8d",
-   "res": 512
+   "res": 512,
+   "src": "32dbc2aea5de59dd"
   },
   "upg_partsDavit_column": {
    "area_m2": 0.7779,
    "cover": 0.156,
    "glb": "2e53d9dfc2d770a5",
-   "res": 1024
+   "res": 1024,
+   "src": "cecb286fc33e0020"
   },
   "upg_partsDavit_head": {
    "area_m2": 0.2203,
    "cover": 0.435,
    "glb": "6a2125813481aa84",
-   "res": 256
+   "res": 256,
+   "src": "b316b07678bf7150"
   },
   "upg_partsDavit_stage1": {
    "area_m2": 0.2099,
    "cover": 0.17,
    "glb": "7257109c7de81a35",
-   "res": 512
+   "res": 512,
+   "src": "0ebc21a16094168f"
   },
   "upg_partsStore": {
    "area_m2": 7.6804,
    "cover": 0.386,
    "glb": "de8d00d6007aaf0f",
-   "res": 2048
+   "res": 2048,
+   "src": "135dd74116eac945"
   },
   "upg_plankMounts": {
    "area_m2": 0.4871,
    "cover": 0.187,
    "glb": "c4ff0dbd46951d5d",
-   "res": 512
+   "res": 512,
+   "src": "f70c97b93a3024ac"
   },
   "upg_ptoDrive": {
    "area_m2": 0.2453,
    "cover": 0.414,
    "glb": "641001869bdc62a2",
-   "res": 256
+   "res": 256,
+   "src": "4143451ec3fb5a0e"
   },
   "upg_pumpTune": {
    "area_m2": 0.1989,
    "cover": 0.403,
    "glb": "fe719e5a13d1b737",
-   "res": 256
+   "res": 256,
+   "src": "dc2ea70d77c500f0"
   },
   "upg_rearWinch": {
    "area_m2": 1.2548,
    "cover": 0.268,
    "glb": "adf9f0a2429312a8",
-   "res": 1024
+   "res": 1024,
+   "src": "c4e08818a286327f"
   },
   "upg_roadTyres": {
    "area_m2": 0.7913,
    "cover": 0.081,
    "glb": "be5ac07db501a2ac",
-   "res": 1024
+   "res": 1024,
+   "src": "91757b0c13bc4c3b"
   },
   "upg_rockSliders": {
    "area_m2": 2.1413,
    "cover": 0.456,
    "glb": "d3920a8497d7ec33",
-   "res": 1024
+   "res": 1024,
+   "src": "129f38569de4a5a3"
   },
   "upg_roofLampBar": {
    "area_m2": 0.8325,
    "cover": 0.192,
    "glb": "ae07280e11cbf145",
-   "res": 1024
+   "res": 1024,
+   "src": "b3f22e2f0b9494d5"
   },
   "upg_roofRack": {
    "area_m2": 1.6323,
    "cover": 0.367,
    "glb": "cfba9ab6ed04687c",
-   "res": 1024
+   "res": 1024,
+   "src": "88c82eea1ceb4335"
   },
   "upg_ropeSynthetic": {
    "area_m2": 0.1088,
    "cover": 0.186,
    "glb": "6df4d928c9135343",
-   "res": 256
+   "res": 256,
+   "src": "10a8786413d7ba7c"
   },
   "upg_secondBattery": {
    "area_m2": 0.794,
    "cover": 0.642,
    "glb": "763574f740e28184",
-   "res": 512
+   "res": 512,
+   "src": "ab53bb9afbf96cc3"
   },
   "upg_spotLamps": {
    "area_m2": 0.3591,
    "cover": 0.204,
    "glb": "f9bb9cf4cdc15a05",
-   "res": 512
+   "res": 512,
+   "src": "e7fa4fb6d3149543"
   },
   "upg_stackExhaust": {
    "area_m2": 0.1764,
    "cover": 0.329,
    "glb": "e9df79e6bdb0b64e",
-   "res": 256
+   "res": 256,
+   "src": "99746ed80861da9f"
   },
   "upg_sumpGuard": {
    "area_m2": 0.7492,
    "cover": 0.37,
    "glb": "59a54e5d314e3ac8",
-   "res": 512
+   "res": 512,
+   "src": "0fb3fc9200ae81c4"
   },
   "upg_teaStove": {
    "area_m2": 0.6648,
    "cover": 0.53,
    "glb": "e3092cddc8093517",
-   "res": 512
+   "res": 512,
+   "src": "683d1aaf74810b22"
   },
   "upg_tiltGauge": {
    "area_m2": 0.0257,
    "cover": 0.235,
    "glb": "e4b0ba2d753250a0",
-   "res": 128
+   "res": 128,
+   "src": "93e2b78039518278"
   },
   "upg_towPack": {
    "area_m2": 0.3191,
    "cover": 0.276,
    "glb": "90c5d405e57a3f0e",
-   "res": 512
+   "res": 512,
+   "src": "119bce9a2a047d57"
   },
   "upg_turboKit": {
    "area_m2": 0.3519,
    "cover": 0.287,
    "glb": "8b7aecb2be6e2b08",
-   "res": 512
+   "res": 512,
+   "src": "0af96c4b7471e212"
   },
   "upg_twinRears": {
    "area_m2": 2.8975,
    "cover": 0.578,
    "glb": "4b807e526ef0ff53",
-   "res": 1024
+   "res": 1024,
+   "src": "9784479382672263"
   },
   "upg_twinRears_w3": {
    "area_m2": 2.3748,
    "cover": 0.479,
    "glb": "c2b5c113032aa020",
-   "res": 1024
+   "res": 1024,
+   "src": "6f22532ebe2e594d"
   },
   "upg_tyreChains": {
    "area_m2": 0.3761,
    "cover": 0.086,
    "glb": "beb0b7e8571e5eea",
-   "res": 1024
+   "res": 1024,
+   "src": "af0bec67911082eb"
   },
   "upg_tyrePressureKit": {
    "area_m2": 0.0778,
    "cover": 0.274,
    "glb": "e92d788c3bfee73d",
-   "res": 256
+   "res": 256,
+   "src": "9e2f8f0e5d53e7de"
   },
   "upg_wadeGauge": {
    "area_m2": 0.0257,
    "cover": 0.235,
    "glb": "bd3de5b5f8128dd4",
-   "res": 128
+   "res": 128,
+   "src": "912158b6bec06f5b"
   },
   "upg_waterTrap": {
    "area_m2": 0.0957,
    "cover": 0.321,
    "glb": "e4333d84dac72afe",
-   "res": 256
+   "res": 256,
+   "src": "e6f07d07af935b14"
   },
   "upg_winchBar": {
    "area_m2": 0.663,
    "cover": 0.3,
    "glb": "1784de18883eaed8",
-   "res": 512
+   "res": 512,
+   "src": "0c5b7faae8642701"
   },
   "upg_winchElectric": {
    "area_m2": 1.4815,
    "cover": 0.315,
    "glb": "a67ebf29576cb82e",
-   "res": 1024
+   "res": 1024,
+   "src": "186f4a97867dc6b8"
   },
   "upg_winchUprated": {
    "area_m2": 1.3121,
    "cover": 0.28,
    "glb": "207fd76603a910e4",
-   "res": 1024
+   "res": 1024,
+   "src": "cbac6bceeeabbc58"
   },
   "upg_wirelessSet": {
    "area_m2": 0.4771,
    "cover": 0.255,
    "glb": "cd52140cd8012efc",
-   "res": 512
+   "res": 512,
+   "src": "1bb7bdef3fc531d1"
   },
   "upg_workLamps": {
    "area_m2": 0.3932,
    "cover": 0.202,
    "glb": "20cde2d46e7cdb67",
-   "res": 512
+   "res": 512,
+   "src": "d6b3ee0081bb03c8"
   },
   "waterPump": {
    "area_m2": 0.0657,
    "cover": 0.232,
    "glb": "a8936f546c42c1e0",
-   "res": 256
+   "res": 256,
+   "src": "ddcc197d1a39596b"
   },
   "wheel0": {
    "area_m2": 3.5164,
    "cover": 0.187,
    "glb": "21ce8a1eefccaf94",
-   "res": 2048
+   "res": 2048,
+   "src": "bb4e96fecbf3e794"
   },
   "wheel1": {
    "area_m2": 3.5164,
    "cover": 0.187,
    "glb": "8c12d4a119df7812",
-   "res": 2048
+   "res": 2048,
+   "src": "b69842186a65c4ff"
   },
   "wheel2": {
    "area_m2": 3.5164,
    "cover": 0.187,
    "glb": "788229a62c331bc9",
-   "res": 2048
+   "res": 2048,
+   "src": "044158c96eec76ac"
   },
   "wheel3": {
    "area_m2": 3.5164,
    "cover": 0.187,
    "glb": "a433635faf493257",
-   "res": 2048
+   "res": 2048,
+   "src": "b3ed1f8045f3d8a0"
   },
   "wingL": {
    "area_m2": 1.8835,
    "cover": 0.388,
    "glb": "3d613d1fd9124e22",
-   "res": 1024
+   "res": 1024,
+   "src": "303eed90757f1c9e"
   },
   "wingR": {
    "area_m2": 1.8835,
    "cover": 0.391,
    "glb": "e04298003cc9f6b0",
-   "res": 1024
+   "res": 1024,
+   "src": "b7ca810b0c960a4d"
   },
   "wiperL": {
    "area_m2": 0.0361,
    "cover": 0.162,
    "glb": "4420db281006c772",
-   "res": 256
+   "res": 256,
+   "src": "b08eb63c3bb88864"
   },
   "wiperR": {
    "area_m2": 0.0361,
    "cover": 0.16,
    "glb": "ac6f2669ae466437",
-   "res": 256
+   "res": 256,
+   "src": "a16c3e22ed4573e3"
   }
  },
  "version": 2
