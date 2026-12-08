@@ -157,12 +157,15 @@ void ADICargoTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	}
-	case 6:   // shunt: shoved forward from rest (her nose is her -Y)
+	case 6:   // shunt: shoved hard forward for half a second (2 g, as a bump from behind; her nose is her -Y)
 	{
 		UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(T->GetRootComponent());
 		if (!Body) return Fail(TEXT("shunt"), TEXT("no body"));
-		const FVector Nose = -T->GetActorRightVector();
-		Body->SetPhysicsLinearVelocity(Body->GetPhysicsLinearVelocity() + Nose * 600.0);
+		if (StepAge < 0.5)
+		{
+			Body->AddForce(-T->GetActorRightVector() * 2000.0, NAME_None, true);
+			return;
+		}
 		Next();
 		return;
 	}
@@ -174,9 +177,9 @@ void ADICargoTest::Tick(float DeltaSeconds)
 		const double StrapMoved = FVector::Dist(OnHer(Strapped.Get()), StrappedWas);
 		const FString Said = FString::Printf(TEXT("the loose door moved %.0f cm on her bed%s, the strapped one %.1f cm"), FMath::Min(LooseMoved, 9999.0),
 											 L && L->StowedOn() != T ? TEXT(" and off her") : TEXT(""), StrapMoved);
+		if (!C->IsStrapped(Strapped.Get())) return Fail(TEXT("shunt"), TEXT("the strap snapped: ") + Said);
 		if (LooseMoved < 15.0) return Fail(TEXT("shunt"), TEXT("the loose door didn't slide: ") + Said);
 		if (StrapMoved > 8.0) return Fail(TEXT("shunt"), TEXT("the strapped door didn't stay put: ") + Said);
-		if (!C->IsStrapped(Strapped.Get())) return Fail(TEXT("shunt"), TEXT("the strap snapped: ") + Said);
 		Pass(TEXT("shunt (") + Said + TEXT(")"));
 		Next();
 		return;

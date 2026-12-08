@@ -427,7 +427,8 @@ void ADIRecceTest::GuestSteps()
 	}, 20.f);
 	Add(TEXT("guest-bed"), [this](float) {
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Truck);
-		if (Phase < PCheckBed || Part->GetAttachParentActor() != Truck || Cargo->Parts().Num() != 1) return false;
+		// (On her by StowedOn: loose on a Chaos truck's bed it is its own body, not attached to her.)
+		if (Phase < PCheckBed || Part->StowedOn() != Truck || Cargo->Parts().Num() != 1) return false;
 		Pass(TEXT("guest-sees-it-in-her-bed"));
 		Me()->FindComponentByClass<UDIWorkshopHands>()->ServerPickUp(Part);
 		return true;
@@ -440,7 +441,7 @@ void ADIRecceTest::GuestSteps()
 		return true;
 	}, 90.f);
 	Add(TEXT("guest-in-trailer"), [this](float) {
-		if (!Part || Part->GetAttachParentActor() != Trailer) return false;
+		if (!Part || Part->StowedOn() != Trailer) return false;
 		Pass(TEXT("guest-sees-it-in-the-trailer"));
 		return true;
 	}, 30.f);

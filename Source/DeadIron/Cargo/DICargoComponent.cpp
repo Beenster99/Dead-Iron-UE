@@ -236,7 +236,17 @@ FString UDICargoComponent::HostLoad(ADILoosePart* L, const FVector& Near, const 
 	// (A tilt or a body over her bed holds a load in higher: Vehicle upgrades V5.)
 	DeadIronCargo::Floor Fl = F->F;
 	if (const UDIVehicleUpgradeSubsystem* U = UDIVehicleUpgradeSubsystem::Get(this)) Fl.High = U->FloorHigh(T);
-	const std::optional<DeadIronCargo::Spot> At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, S, P.x, P.z, 0.0, Sub->Tuning());
+	// Loose on a Chaos truck, a shell lies on her floor beside its family where there is room rather than in it (a
+	// stack of loose panels slides as one, and a strap over one holds only that one).
+	std::optional<DeadIronCargo::Spot> At;
+	if (T->UsesPhysicsBody() && !S.Nest.empty())
+	{
+		DeadIronCargo::Shape Flat = S;
+		Flat.Nest.clear();
+		At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, Flat, P.x, P.z, 0.0, Sub->Tuning());
+		if (At && At->Lift > 0.01) At.reset();
+	}
+	if (!At) At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, S, P.x, P.z, 0.0, Sub->Tuning());
 	if (!At) return FString::Printf(TEXT("No room for the %s in %s"), *L->Label().ToLower(), *FloorWord());
 	const DeadIronCargo::Laid Put{TCHAR_TO_UTF8(*L->GetName()), S, At->X, At->Z, At->Yaw, At->Lift, L->Mass()};
 	if (From) From->HostHandOver();
@@ -401,6 +411,13 @@ void UDICargoComponent::TickStraps()
 		UPrimitiveComponent* B = BodyOf(A);
 		const bool bJoin = B && B->IsSimulatingPhysics() && T->UsesPhysicsBody();
 		UPhysicsConstraintComponent* J = Now.Joint.Get();
+		// (Host) snapped: the strap is gone, never made again where the load has got to (OnStrapBroken may not
+		// have been told yet).
+		if (bHost && J && J->IsBroken())
+		{
+			OnStrapBroken(0);
+			break;
+		}
 		if (J && (!bJoin || J->IsBroken()))
 		{
 			J->DestroyComponent();
@@ -449,7 +466,7 @@ void UDICargoComponent::OnStrapBroken(int32 ConstraintIndex)
 	for (int32 i = StrapList.Num() - 1; i >= 0; i--)
 	{
 		const FStrapNow* N = StrapsNow.Find(StrapList[i].Thing.Get());
-		const UPhysicsConstraintComponent* J = N ? N->Joint.Get() : nullptr;
+		UPhysicsConstraintComponent* J = N ? N->Joint.Get() : nullptr;
 		if (!J || !J->IsBroken()) continue;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: the ratchet strap over %s snapped"), *GetNameSafe(StrapList[i].Thing));
 		StrapList.RemoveAt(i);
