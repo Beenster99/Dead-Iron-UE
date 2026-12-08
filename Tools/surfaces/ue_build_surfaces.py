@@ -74,11 +74,29 @@ def enum(cls_name, *names):
 
 # --- textures ---------------------------------------------------------------------------------------
 
+def library():
+    """build/surfaces/library.json (the scanned sets, Tools/surfaces/fetch_scans.py) when it is there, else
+    Data/Surfaces/library.json (all generated). The build's surface_scans step (Tools/release/builders.json)
+    fetches and converts the scans first; a PC without them still builds, in the generated look."""
+    merged = os.path.join(PROJECT, "build", "surfaces", "library.json")
+    path = merged if os.path.exists(merged) else os.path.join(DATA, "library.json")
+    with open(path) as f:
+        lib = json.load(f)
+    log("library %s: %d sets scanned (%s)" % (os.path.relpath(path, PROJECT), len(lib.get("scanned", [])),
+                                               ", ".join(lib.get("scanned", [])) or "none: the generated look"))
+    return lib
+
+
+def source(fname):
+    """A library file: from the repo root when library.json names it so (the merged one), else Data/Surfaces."""
+    return os.path.join(PROJECT, fname) if fname.startswith(("build/", "Data/")) else os.path.join(DATA, fname)
+
+
 def import_texture(fname, kind):
     """Data/Surfaces/<fname> as /Game/Vehicles/Surfaces/T_<stem>. kind: color (sRGB), normal, data (linear)."""
     name = "T_" + os.path.splitext(os.path.basename(fname))[0]
     t = unreal.AssetImportTask()
-    t.set_editor_property("filename", os.path.join(DATA, fname))
+    t.set_editor_property("filename", source(fname))
     t.set_editor_property("destination_path", DIR)
     t.set_editor_property("destination_name", name)
     t.set_editor_property("replace_existing", True)
@@ -370,8 +388,7 @@ def shader_errors_shown():
 
 def main():
     shader_errors_shown()
-    with open(os.path.join(DATA, "library.json")) as f:
-        lib = json.load(f)
+    lib = library()
     if not eal.does_directory_exist(DIR):
         eal.make_directory(DIR)
     tex = textures(lib)

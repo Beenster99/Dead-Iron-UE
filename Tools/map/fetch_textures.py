@@ -9,7 +9,7 @@ import argparse, io, json, os, urllib.request, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-MAPS = {"_Color": "color", "_NormalGL": "normal", "_Roughness": "rough", "_AmbientOcclusion": "ao"}
+MAPS = {"_Color": "color", "_NormalGL": "normal", "_Roughness": "rough", "_AmbientOcclusion": "ao", "_Displacement": "height"}
 UA = {"User-Agent": "DeadIronUE-texture-fetch/1.0"}
 
 

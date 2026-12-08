@@ -3,11 +3,13 @@
 // working windscreen wipers"). Added to every ADITruck by her Build; every machine draws it from her controls as
 // they arrive (ADITruck::ShownControls), so everyone sees her light and her wipers.
 //
-//   Cab light  a small square lamp under her cab roof over the seats (Data/Vehicles/cab_lights.json, from
-//              Tools/vehicles/cab_lights.py), lit by its CAB LIGHT switch on her dash with her master switch
-//              on: a warm point light filling her cab and its lens glowing.
-//   Switches   CAB LIGHT and WIPERS on her dash (Data/Vehicles/cabs.json): a plate with a toggle that flips up
-//              when on; a left click throws each (ADITruck::PressCabControl).
+//   Cab light  a small pressed steel dome lamp under her cab roof over the seats (Data/Vehicles/cab_lights.json,
+//              from Tools/vehicles/cab_lights.py; the model Tools/fittings/blender_fittings.py cabLamp), lit by
+//              its CAB LIGHT switch on her dash with her master switch on: a warm point light filling her cab and
+//              its lens glowing.
+//   Switches   CAB LIGHT and WIPERS on her dash (Data/Vehicles/cabs.json) are her own dash's moving switches
+//              (lever_cabLight, lever_wipers: Docs/CabInteriors.md, drawn by ADITruck::DrawLevers); a left
+//              click throws each (ADITruck::PressCabControl).
 //   Wipers     wiperL and wiperR (parts of their own: Tools/vehicles/wipers.py, Data/Vehicles/_wipers) swing
 //              to and fro about their spindles while the WIPERS switch and her master switch are on; switched
 //              off, they finish the stroke and park. A wiper taken off her (the teardown) is just not there.
@@ -61,20 +63,6 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> LampLens;
 	UPROPERTY(Transient) TObjectPtr<UPointLightComponent> Light;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> LensLook;
-
-	// The switches: plate and toggle each, the toggle leant about its hinge.
-	struct FSwitch
-	{
-		FString Id;
-		TWeakObjectPtr<UStaticMeshComponent> Toggle;
-		FVector Foot = FVector::ZeroVector;     // where it stands on its plate (her root's frame)
-		FVector Square = FVector::UpVector;     // square out of the plate, towards the driver
-		FVector Hinge = FVector::ForwardVector;
-		int8 Shown = -1;
-	};
-	TArray<FSwitch> Switches;
-	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> SwitchMeshes;   // (kept alive)
-	void AddSwitch(const FString& Id, const DeadIronSim::V3& At, const DeadIronSim::V3& Eye);
 
 	// The wipers.
 	struct FWiper

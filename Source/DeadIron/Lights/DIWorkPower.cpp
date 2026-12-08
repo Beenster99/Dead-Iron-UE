@@ -310,6 +310,21 @@ bool ADIWorkPower::InShed(const FVector& At) const
 	return B && B->Inside(At.X, At.Y, At.Z);
 }
 
+bool ADIWorkPower::ShedSpace(FVector& Origin, FVector& Across, FVector4& Box, double& Height) const
+{
+	double Z;
+	const DeadIronLights::ShedBox* B = Shed();
+	if (!B || !ShedFloor(Z)) return false;
+	double X, Y, Z0;
+	B->ToLevel(0.0, 0.0, B->Floor, X, Y, Z0);
+	Origin = FVector(X, Y, Z0);
+	const double A = FMath::DegreesToRadians(B->Yaw);
+	Across = FVector(FMath::Cos(A), FMath::Sin(A), 0.0);
+	Box = FVector4(B->X0, B->Y0, B->X1, B->Y1);
+	Height = B->Roof - B->Floor;
+	return Height > 100.0 && B->X1 - B->X0 > 300.0 && B->Y1 - B->Y0 > 300.0;
+}
+
 bool ADIWorkPower::ShedFloor(double& Z) const
 {
 	if (bFloorFound)

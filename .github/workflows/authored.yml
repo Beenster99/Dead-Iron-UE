@@ -1,0 +1,15 @@
+name: Authored assets
+# Hand-made editor assets (Docs/Authoring.md): only under Content/Authored, always in Git LFS,
+# and never written by a build script.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - run: python3 Tools/authored/check_authored.py

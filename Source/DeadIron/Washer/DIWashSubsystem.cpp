@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Game/DICharacter.h"
+#include "Mud/DIMudSubsystem.h"
 #include "Misc/Paths.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
@@ -173,11 +174,9 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 	ADITruck* Truck = H.Truck.Get();
 	UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this);
 	DeadIronSim::FBodyWet Body;
-	if (!Truck || !Wet || !Wet->HostBody(Truck, Body))
-	{
-		W->HostWashing(nullptr, 0.0);
-		return nullptr;
-	}
+	// (Off her a moment, past her end on a sweep, or between her and the next: the washer still tells her share,
+	// the truck it was washing, until the jet meets another. Her share is hers, not where it's aimed.)
+	if (!Truck || !Wet || !Wet->HostBody(Truck, Body)) return nullptr;
 	FTruckWash& E = Maps.FindOrAdd(Truck);
 	// Begun again when she's been out in the mud since (any band muddier than when last sprayed), or never begun.
 	bool bMuddier = false;
@@ -202,13 +201,26 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 		return Truck;
 	}
 	E.Seen = Body.Dirt;
-	// Where the jet meets her, in her design frame (m: x across, y up from her ground line, z along).
-	const DeadIronSim::V3 P = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(H.At));
-	DeadIronWash::WashAt(E.Map, P, FMath::Clamp<double>(Held, 0.0, 0.5), T);
+	// Where the jet's drops struck her, as this machine's GPU found them (each traced to her real shape: under her
+	// arches, her wheels), each a drop's share of a second's washing there: so what the host counts washed is
+	// where her coat came clean on its screen, and no more than struck her. (Her frame: m, x across, y up from
+	// her ground line, z along.) A dedicated server draws nothing: there, where the jet's aim meets her.
+	TArray<FVector> Struck;
+	UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this);
+	if (Mud && Mud->TakeJetHitsOn(Truck, Struck))
+	{
+		for (const FVector& At : Struck)
+			DeadIronWash::WashAt(E.Map, DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(At)), 1.0 / UDIMudSubsystem::JetDropsPerS, T);
+	}
+	else
+	{
+		const DeadIronSim::V3 P = DITruckFrame::FromUnreal(Truck->DesignFrame().InverseTransformPosition(H.At));
+		DeadIronWash::WashAt(E.Map, P, FMath::Clamp<double>(Held, 0.0, 0.5), T);
+	}
 	// Her bands' dirt is left as it was until the finish: lowered band by band it showed her wheels coming clean
 	// wherever the jet was aimed (0.8.0). Nor is she made wet all over: wet, her mud and tyres turn near black and
 	// read as clean (0.9.0, "wheels instantly clean"). What comes off is the mud where the jet hits, her coat and
-	// her band mud there (FMudCoat::Scrub's Washed, drawn by Tools/mud/mud_look.hlsl), each machine its own
+	// her band mud there (the coat's A, washed by the Niagara system's drops where they strike: UDIMudSubsystem::JetWater; drawn by Tools/mud/mud_look.hlsl), each machine its own
 	// (ADIPressureWasher::Spraying), soaked just there.
 	const double Share = DeadIronWash::CleanShare(E.Map, T);
 	W->HostWashing(Truck, Share);

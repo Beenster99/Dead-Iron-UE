@@ -15,8 +15,10 @@ DerivedDataCache/
 build/
 __pycache__/
 *.pyc
-# Unreal content is built on the PC by the Tools scripts (or imported from Fab); none of it is tracked.
-/Content/
+# Unreal content is built on the PC by the Tools scripts (or imported from Fab) and is not tracked,
+# EXCEPT /Content/Authored: assets made by hand in the editor, kept in Git LFS (Docs/Authoring.md).
+/Content/*
+!/Content/Authored/
 # NVIDIA DLSS / Streamline plugins: installed locally, not committed
 Plugins/DLSS*/
 Plugins/Streamline*/
@@ -40,6 +42,10 @@ Data/Lights/Previews/
 Data/Radio/Models/Previews/
 Data/Radio/Models/Labels/
 Data/Avatar/Previews/
+
+# Fittings: previews and label art are remade by Tools/fittings/blender_fittings.py
+Data/Fittings/Previews/
+Data/Fittings/Labels/
 
 # The bundled PSO cache, recorded and expanded on the PC (Tools/release/pso_cache.ps1)
 /Build/Windows/PipelineCaches/

@@ -242,9 +242,13 @@ private:
 	TMap<FName, FDIPartFinish> LookShown;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> JackMeshes;
-	// Each jack's ram, from its saddle up to her where she is higher than the saddle goes.
+	// Each jack's ram, from its saddle up to her where she is higher than the saddle goes, and the cup saddle on
+	// its top (Tools/fittings: jackRam, stretched to the lift, and jackSaddle).
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> RamMeshes;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> RamSaddles;
+	bool bToldNoJack = false;
 	mutable std::vector<DeadIronSim::JackPlace> Places;
 	// The axle stands under her points now (every machine, each frame): the point and the head's height (cm).
 	TArray<TPair<int32, float>> Stands;

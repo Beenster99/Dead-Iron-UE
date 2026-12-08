@@ -53,7 +53,7 @@ struct WashTuning
 	double IdleW = 5;            // plugged in, trigger let go (a total-stop machine: the motor stops)
 	double SendEvery = 0.1;      // s: how often held spraying tells the host where it hits
 	double SprayHold = 0.3;      // s the jet keeps running after the last word from the hands
-	// The mud the jet knocks off, drawn (each machine's own: Sim/Mud/MudFling.h Shed).
+	// The mud the jet knocks off, drawn (each machine's own: UDIMudSubsystem::ShedAt, thrown by the Niagara system).
 	double FlecksPerCoat = 900;  // specks thrown per full coat washed off
 	double GlobsPerCoat = 90;    // and globs
 };
