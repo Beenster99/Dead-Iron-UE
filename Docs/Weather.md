@@ -85,8 +85,9 @@ per machine, never sent:
 - **Ground mist: `NS_DIMist`**, banks of mist 5 to 11 m across drifting low over the ground within 30 m in
   heavy rain and blizzards (`Look.Mist`), carried by the wind, swirling and turning in the gusts, fading in
   and out over seven to twelve seconds and out near the camera. `M_DIMist` is lit through the translucency
-  volume (it glows in the lamps and takes the sun's shadow), soft where it meets things, its edges from the
-  cloud noise. It replaces the fog's second layer near the ground, which only stands in if `NS_DIMist` isn't
+  volume without direction (it glows in the lamps and takes the sun's shadow, toned by the sky light and the
+  sun so it reads a soft grey in daylight, never white blobs), thin (`User.Mist` 0.1) and soft where it meets
+  things (300 cm), its edges from the cloud noise, cubed so they feather out. It replaces the fog's second layer near the ground, which only stands in if `NS_DIMist` isn't
   there (`ADISky::SetGroundMist`).
 - **The cover picture** (`FCoverGrid`): 128 x 128 cells of 50 cm (64 m) round the camera, fixed to the world,
   each the height rain stops at there, from line traces straight down (384 a frame, asynchronous; first the

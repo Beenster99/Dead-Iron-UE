@@ -14,6 +14,13 @@
         the shimmer over a hot stack and radiator: refraction only (nothing drawn of itself), rising
         ripples from noise, strongest at the pane's middle and bottom, scaled by the Strength parameter
         (0..1, set every frame from the engine model) and offset by Seed.
+  /Game/Exhaust/M_DIExhaustSmokeFx, M_DIHeatHazeFx
+        the same two on Niagara sprites: colour and opacity (strength) from the particle's colour, the
+        seed from the particle's random.
+  /Game/Exhaust/NS_DIExhaust
+        the Niagara GPU system that draws them (Puffs, Wisps, Haze): made by the editor code
+        UDIFxNiagaraBuilder from Tools/exhaust/niagara_exhaust.hlsl. UDIExhaustComponent draws with it;
+        the instanced puffs and the haze panes are only its stand-ins when it is missing.
 """
 
 import unreal
@@ -217,9 +224,118 @@ def haze_material():
     return m
 
 
+def smoke_fx_material():
+    """M_DIExhaustSmokeFx: the same puff on a Niagara sprite (NS_DIExhaust's Puffs and Wisps): its colour and
+    opacity from the particle's colour, its seed from the particle's random."""
+    m = new_material("M_DIExhaustSmokeFx")
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mode = enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_DIRECTIONAL", "TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL",
+                "TLM_VOLUMETRIC_NON_DIRECTIONAL")
+    if mode is not None:
+        try_set(m, "translucency_lighting_mode", mode)
+    try_set(m, "used_with_niagara_sprites", True)
+    try_set(m, "two_sided", True)
+    velocity_off = try_set(m, "output_translucent_velocity", False)
+    pc = expr(m, unreal.MaterialExpressionParticleColor, -1500, 100)
+    ins = {"Op": (pc, "A"), "R": (pc, "R"), "G": (pc, "G"), "B": (pc, "B"),
+           "Seed": (expr(m, unreal.MaterialExpressionParticleRandom, -1300, 400), ""),
+           "UV": (expr(m, unreal.MaterialExpressionTextureCoordinate, -1300, 600), ""),
+           "T": (expr(m, unreal.MaterialExpressionTime, -1300, 800), "")}
+    # Wispier than the instanced puff's: the body squared and eaten away harder by the billows, so a curl
+    # has a ragged, thin edge and the plume never shows a round outline.
+    code = SMOKE_HLSL.replace(
+        "float a = saturate(Op) * saturate(body * (0.45 + 1.25 * billow) - 0.08 * (1.0 - body));",
+        "float a = saturate(Op) * saturate(body * body * (0.25 + 1.6 * billow) - 0.03);")
+    assert code != SMOKE_HLSL
+    c = custom(m, -800, 300, code, list(ins.keys()), unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    for name, (e, out) in ins.items():
+        mel.connect_material_expressions(e, out, c, name)
+    rgb = expr(m, unreal.MaterialExpressionComponentMask, -500, 200, r=True, g=True, b=True, a=False)
+    mel.connect_material_expressions(c, "", rgb, "")
+    a = expr(m, unreal.MaterialExpressionComponentMask, -500, 400, r=False, g=False, b=False, a=True)
+    mel.connect_material_expressions(c, "", a, "")
+    mel.connect_material_property(rgb, "", M.MP_BASE_COLOR)
+    if velocity_off:
+        fade = expr(m, unreal.MaterialExpressionDepthFade, -250, 400)
+        try_set(fade, "fade_distance_default", 40.0)
+        mel.connect_material_expressions(a, "", fade, "Opacity")
+        mel.connect_material_property(fade, "", M.MP_OPACITY)
+    else:
+        mel.connect_material_property(a, "", M.MP_OPACITY)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -250, 550, r=1.0), "", M.MP_ROUGHNESS)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -250, 620, r=0.0), "", M.MP_SPECULAR)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("M_DIExhaustSmokeFx made")
+    return m
+
+
+def haze_fx_material():
+    """M_DIHeatHazeFx: the shimmer on a Niagara sprite (NS_DIExhaust's Haze), standing up (custom alignment):
+    its strength from the particle colour's alpha, its seed from the particle's random. The sprite's v runs
+    down it, so the pane's "up" is 1 - v."""
+    m = new_material("M_DIHeatHazeFx")
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    try_set(m, "two_sided", True)
+    try_set(m, "used_with_niagara_sprites", True)
+    try_set(m, "output_translucent_velocity", False)
+    method = enum("RefractionMode", "RM_PIXEL_NORMAL_OFFSET")
+    if method is not None:
+        if not try_set(m, "refraction_method", method):
+            try_set(m, "refraction_mode", method)
+    lighting = enum("TranslucencyLightingMode", "TLM_SURFACE", "TLM_VOLUMETRIC_NON_DIRECTIONAL")
+    if lighting is not None:
+        try_set(m, "translucency_lighting_mode", lighting)
+    pc = expr(m, unreal.MaterialExpressionParticleColor, -1500, 0)
+    seed = expr(m, unreal.MaterialExpressionMultiply, -1300, 100, const_b=10.0)
+    mel.connect_material_expressions(expr(m, unreal.MaterialExpressionParticleRandom, -1500, 100), "", seed, "A")
+    ins = {"UV": (expr(m, unreal.MaterialExpressionTextureCoordinate, -1300, 200), ""),
+           "T": (expr(m, unreal.MaterialExpressionTime, -1300, 300), ""),
+           "Strength": (pc, "A"), "Seed": (seed, "")}
+    # (The pane's UV turned for a sprite: x up from the bottom, y across.) A blob, not a column: soft all round.
+    code = "UV = float2(1.0 - UV.y, UV.x);\n" + HAZE_HLSL.replace(
+        "float rise = saturate(UV.x * 8.0) * pow(saturate(1.0 - UV.x), 2.5);",
+        "float rise = sin(3.14159 * saturate(UV.x)); rise *= rise;")
+    c = custom(m, -800, 200, code, list(ins.keys()), unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    for name, (e, out) in ins.items():
+        mel.connect_material_expressions(e, out, c, name)
+    norm = expr(m, unreal.MaterialExpressionNormalize, -500, 200)
+    mel.connect_material_expressions(c, "", norm, "")
+    mel.connect_material_property(norm, "", M.MP_NORMAL)
+    refr = expr(m, unreal.MaterialExpressionAdd, -500, 400, const_a=1.0)
+    k = expr(m, unreal.MaterialExpressionMultiply, -700, 400, const_b=0.12)
+    mel.connect_material_expressions(pc, "A", k, "A")
+    mel.connect_material_expressions(k, "", refr, "B")
+    mel.connect_material_property(refr, "", M.MP_REFRACTION)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -500, 550, r=0.0), "", M.MP_OPACITY)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -500, 620, r=0.0), "", M.MP_BASE_COLOR)
+    mel.connect_material_property(expr(m, unreal.MaterialExpressionConstant, -500, 690, r=0.0), "", M.MP_SPECULAR)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("M_DIHeatHazeFx made")
+    return m
+
+
+def exhaust_niagara():
+    """NS_DIExhaust: made by the game's editor code (Source/DeadIron/Fx/DIFxNiagaraBuilder.cpp) from
+    Tools/exhaust/niagara_exhaust.hlsl, after M_DIExhaustSmokeFx and M_DIHeatHazeFx."""
+    builder = getattr(unreal, "DIFxNiagaraBuilder", None)
+    if builder is None:
+        unreal.log_error("[DeadIron] exhaust: no DIFxNiagaraBuilder (build the editor first)")
+        return None
+    err = builder.build_exhaust_niagara()
+    if err:
+        unreal.log_error("[DeadIron] exhaust: NS_DIExhaust: " + err)
+        return None
+    log("NS_DIExhaust made")
+    return True
+
+
 def build():
     made = {}
-    for name, fn in (("M_DIExhaustSmoke", smoke_material), ("M_DIHeatHaze", haze_material)):
+    for name, fn in (("M_DIExhaustSmoke", smoke_material), ("M_DIHeatHaze", haze_material),
+                     ("M_DIExhaustSmokeFx", smoke_fx_material), ("M_DIHeatHazeFx", haze_fx_material),
+                     ("NS_DIExhaust", exhaust_niagara)):
         try:
             made[name] = fn() is not None
         except Exception as e:  # noqa: BLE001

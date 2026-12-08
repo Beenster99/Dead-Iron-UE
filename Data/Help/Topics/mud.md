@@ -11,7 +11,7 @@ Soft ground sticks to your tyres, and your tyres throw it at your truck.
 ## Flung from the tyres
 
 - Rolling through soft ground, mud packs into the tread. Crawl slowly through a bog and it stays there; speed up on the track and the tyres sling it all off in a shower.
-- A tyre spinning in a bog throws a stream of it: mostly fine spray, with some wet globs the deeper the bog, flying off the tread the way the tread is going. Behind the tyre it goes up and back; over the top it goes forward. The globs are smooth, lumpy and glossy; the spray shows as fine streaks of droplets.
+- A tyre spinning in a bog throws a stream of it: mostly fine spray, with some wet globs the deeper the bog, flying off the tread the way the tread is going. Behind the tyre it goes up and back; over the top it goes forward. The globs are smooth, lumpy and glossy; the spray shows as fine streaks of droplets, and the globs drip as they fly.
 - A bog throws more mud, and globbier, than a soft track. A firm track throws none. In a puddle or a ford the tyres throw watery spray and the water washes the tread.
 
 ## Caked on the body

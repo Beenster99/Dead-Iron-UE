@@ -71,7 +71,23 @@ ADIExhaustTest::ADIExhaustTest()
 	Hot.In.Coolant = 110;
 	Hot.In.Rack = 0.5;
 	Hot.In.Black = 0.1;
-	Cases = {Black, Grey, Blue, Hot};
+	// Close by her pipe (the person: "a close shot from beside the pipe at idle, revving, and driving"):
+	// warm idle (near clear), revving under load, and driving (the air streaming past her stack).
+	FCase Idle{TEXT("idle"), Base()};
+	Idle.In.Rpm = 600;
+	Idle.In.Rack = 0.05;
+	Idle.bClose = true;
+	FCase Rev{TEXT("revving"), Base()};
+	Rev.In.Rpm = 2300;
+	Rev.In.Rack = 0.85;
+	Rev.In.Black = 0.35;
+	Rev.bClose = true;
+	FCase Drive = Rev;
+	Drive.Name = TEXT("driving");
+	Drive.In.Rpm = 1700;
+	Drive.In.Rack = 0.6;
+	Drive.In.Black = 0.15;
+	Cases = {Black, Grey, Blue, Hot, Idle, Rev, Drive};
 }
 
 void ADIExhaustTest::Pass(const FString& Step) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *Step); }
@@ -118,19 +134,35 @@ bool ADIExhaustTest::FindTruck()
 		if (!E || !F || !F->KindFix()) continue;
 		Truck = *It;
 		Exhaust = E;
-		// A camera 8 m off her side, a little below the stack, looking up at the plume.
 		const FVector Stack = F->ExhaustAt();
-		const FVector Side = It->GetActorRightVector();
-		const FVector Eye = Stack + Side * 800.f + FVector(0, 0, -120.f);
-		const FVector Look = Stack + FVector(0, 0, 150.f);
-		FActorSpawnParameters P;
-		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		if (!Camera) Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Eye, (Look - Eye).Rotation(), P);
-		if (PC && Camera) PC->SetViewTargetWithBlend(Camera, 0.f);
+		StackAt = Stack;
+		SideDir = It->GetActorRightVector();
+		AheadDir = It->GetActorForwardVector();
+		PlaceCamera(false);
 		UE_LOG(LogDeadIron, Display, TEXT("exhaust test: %s (%s), stack at %s"), *It->GetName(), *It->Kind.ToString(), *Stack.ToString());
 		return true;
 	}
 	return false;
+}
+
+void ADIExhaustTest::PlaceCamera(bool bClose)
+{
+	// Far: 8 m off her side, a little below the stack, looking up at the plume. Close: 2.5 m off her
+	// side, level with the pipe, looking a little above it.
+	const FVector Eye = bClose ? StackAt + SideDir * 250.f + FVector(0, 0, 20.f) : StackAt + SideDir * 800.f + FVector(0, 0, -120.f);
+	const FVector Look = bClose ? StackAt + FVector(0, 0, 70.f) : StackAt + FVector(0, 0, 150.f);
+	if (!Camera)
+	{
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), Eye, (Look - Eye).Rotation(), P);
+	}
+	else
+	{
+		Camera->SetActorLocationAndRotation(Eye, (Look - Eye).Rotation());
+	}
+	if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		if (Camera) PC->SetViewTargetWithBlend(Camera, 0.f);
 }
 
 double ADIExhaustTest::Mean(const TArray<float>& T)
@@ -158,9 +190,17 @@ void ADIExhaustTest::Judge(const FCase& C)
 	const FString Step = TEXT("exhaust:") + C.Name;
 	UE_LOG(LogDeadIron, Display, TEXT("exhaust test: %s colour %.3f %.3f %.3f opacity %.2f, %d puffs, %d fog volumes, haze %.2f, steam %.2f, %.2f ms a frame"),
 		*C.Name, L.Colour.R, L.Colour.G, L.Colour.B, L.Opacity, MostPuffs, MostFog, MostHaze, L.Steam, Mean(Times) * 1000.0);
+	const double Y = Luma(L.Colour);
+	if (C.bClose)
+	{
+		// Near clear at warm idle; under load and driving a real plume, thicker than idle's.
+		if (C.Name == TEXT("idle") && L.Opacity > 0.3) return Fail(Step, FString::Printf(TEXT("not near clear at warm idle (opacity %.2f)"), L.Opacity));
+		if (C.Name != TEXT("idle") && (MostPuffs < 10 || L.Opacity < 0.15)) return Fail(Step, FString::Printf(TEXT("%d puffs, opacity %.2f"), MostPuffs, L.Opacity));
+		Pass(Step);
+		return;
+	}
 	if (MostPuffs < 10) return Fail(Step, FString::Printf(TEXT("only %d puffs"), MostPuffs));
 	if (MostFog < 1) return Fail(Step, TEXT("no fog volumes lit in (no Local Fog Volume component, or the plume too thin)"));
-	const double Y = Luma(L.Colour);
 	if (C.Name == TEXT("black") && (Y > 0.08 || L.Opacity < 0.5)) return Fail(Step, FString::Printf(TEXT("not black enough (luma %.3f, opacity %.2f)"), Y, L.Opacity));
 	if (C.Name == TEXT("grey") && (Y < 0.25 || FMath::Abs(L.Colour.B - L.Colour.R) > 0.06)) return Fail(Step, FString::Printf(TEXT("not a pale grey (luma %.3f)"), Y));
 	if (C.Name == TEXT("blue") && L.Colour.B < L.Colour.R * 1.3) return Fail(Step, TEXT("not bluish"));
@@ -183,7 +223,13 @@ void ADIExhaustTest::Tick(float DeltaSeconds)
 		if (Age > 3.0 && FindTruck())
 		{
 			// Her puffs must be drawn with their own material (never the engine's checker-board).
-			if (Exhaust->PuffsDrawn()) Pass(TEXT("exhaust:material"));
+			if (Exhaust->PuffsDrawn())
+			{
+				Pass(TEXT("exhaust:material"));
+				// Drawn by the Niagara GPU system, not its stand-in (the instanced sprites and panes).
+				if (Exhaust->DrawnByNiagara()) Pass(TEXT("exhaust:niagara"));
+				else Fail(TEXT("exhaust:niagara"), TEXT("no NS_DIExhaust (run Tools/ue_build_exhaust.py): drawn by the instanced stand-in"));
+			}
 			else if (Age > 30.0) Fail(TEXT("exhaust:material"), TEXT("M_DIExhaustSmoke is ") + Exhaust->PuffProblem());
 			else
 			{
@@ -228,8 +274,12 @@ void ADIExhaustTest::Tick(float DeltaSeconds)
 		if (++Case < Cases.Num())
 		{
 			E->SetPreview(true, Cases[Case].In);
+			E->SetPreviewWind(Cases[Case].bClose && Cases[Case].Name == TEXT("driving"), -AheadDir * 8.0); // (30 km/h)
+			PlaceCamera(Cases[Case].bClose);
 			return;
 		}
+		E->SetPreviewWind(false);
+		PlaceCamera(false);
 		// The cost: uncapped, none at all and then black smoke, a few seconds each.
 		// (VSync off too, as the water's check does: with it on a frame waits for the screen and every
 		// frame reads as 60 fps, whatever the smoke costs.)
