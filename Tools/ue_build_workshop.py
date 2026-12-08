@@ -887,6 +887,8 @@ else if (WorkOn > 0.5)
 float bareHere = smoothstep(0.3, 0.6, lay.r) * wOn;
 float primedHere = smoothstep(0.3, 0.6, lay.g) * wOn;
 float paintedHere = smoothstep(0.3, 0.6, lay.b) * wOn;
+// (A part painted all over: fresh paint everywhere, DIWorkshopLook's Refinished.)
+paintedHere = max(paintedHere, Refinished * (1.0 - Primed));
 bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
 primedHere = max(primedHere, Primed * (1.0 - paintedHere));
 // The rules' rust field in her design frame (as M_DIVehiclePaint).
@@ -1033,6 +1035,7 @@ def vehicle_surface_material():
         ("P", pos, ""), ("Nl", nloc, ""),
         ("Rust", num("Rust", -3400, -240, 0.0), ""), ("Bare", num("Bare", -3400, -140, 0.0), ""),
         ("Primed", num("Primed", -3400, -40, 0.0), ""),
+        ("Refinished", num("Refinished", -3400, 60, 0.0), ""),
         ("WorkMask", tex("WorkMask", -3700, 60), ""), ("WorkOrigin", vec("WorkOrigin", -3700, 210, (0, 0, 0, 0)), ""),
         ("WorkDims", vec("WorkDims", -3700, 310, (1, 1, 1, 1)), "RGBA"), ("WorkAtlas", vec("WorkAtlas", -3700, 410, (1, 1, 0, 0)), ""),
         ("WorkVoxel", num("WorkVoxel", -3700, 510, 3.0), ""), ("WorkOn", num("WorkOn", -3700, 610, 0.0), ""),

@@ -316,8 +316,11 @@ void ADIVehicleShots::Light(const FString& Place)
 	FString Clock = TEXT("13"), Weather = TEXT("dry");
 	FParse::Value(FCommandLine::Get(), TEXT("DIShotClock="), Clock);
 	FParse::Value(FCommandLine::Get(), TEXT("DIShotWeather="), Weather);
-	GEngine->Exec(GetWorld(), *(TEXT("di.Weather ") + Weather));
+	// (Clock first and then held: moving the clock after the weather rolled new weather, so the 8 Dec shots
+	// had rain and a wetter ground from one condition to the next though they asked for dry.)
 	GEngine->Exec(GetWorld(), *(TEXT("di.Clock ") + Clock));
+	GEngine->Exec(GetWorld(), TEXT("di.TimeScale 0"));
+	GEngine->Exec(GetWorld(), *(TEXT("di.Weather ") + Weather + TEXT(" 24")));
 }
 
 bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
@@ -410,10 +413,13 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 	auto Close = [&](const TCHAR* Id, const FVector& P, const FVector& Normal) {
 		const FVector N = Normal.GetSafeNormal();
 		FVector Hit = P;
-		const FVector A = D.TransformPosition(P + N * 300.0), Bw = D.TransformPosition(P - N * 300.0);
+		// (Right through her: her box can stand well off her skin on a side where something sticks out, and a
+		// line only 3 m in then never reached her: 8 of the 12 close-ups looked at her box, 8 Dec 2026.)
+		const FVector A = D.TransformPosition(P + N * 300.0), Bw = D.TransformPosition(P - N * (Ext.GetMax() + 300.0));
 		// Her visible parts' own triangles, nearest first along the line in (see RayPart).
 		double BestT = 2.0;
 		FVector HitW;
+		int32 Readable = 0, Crossed = 0;
 		TArray<UStaticMeshComponent*> Parts;
 		T->GetComponents<UStaticMeshComponent>(Parts);
 		for (const UStaticMeshComponent* Pc : Parts)
@@ -422,10 +428,14 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 			FVector In, Nrm;
 			float Time = 0.f;
 			if (!FMath::LineExtentBoxIntersection(Pc->Bounds.GetBox(), A, Bw, FVector::ZeroVector, In, Nrm, Time) || Time >= BestT) continue;
+			++Crossed;
+			const UStaticMesh* Sm = Pc->GetStaticMesh();
+			const FStaticMeshRenderData* Rd = Sm->GetRenderData();
+			Readable += Rd && Rd->LODResources.Num() && Rd->LODResources[0].VertexBuffers.PositionVertexBuffer.GetVertexData() ? 1 : 0;
 			DIVehicleShotsDetail::RayPart(Pc, A, Bw, BestT, HitW);
 		}
 		if (BestT <= 1.0) Hit = D.InverseTransformPosition(HitW);
-		else { UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s found none of her parts; looking at her box"), Id); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s found none of her parts (%d parts on the line, %d with a CPU copy); looking at her box"), Id, Crossed, Readable); }
 		Add(Id, Hit + N * ArmLength + FVector(0, 0, 12.0), Hit, 60.f);
 	};
 	Close(TEXT("close-left-cab"), FVector(B.Min.X, Eye.Y + 30.0, Eye.Z - 40.0), FVector(-1, 0.15, 0));

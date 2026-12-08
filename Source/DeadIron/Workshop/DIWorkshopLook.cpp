@@ -130,7 +130,15 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 			M = UMaterialInstanceDynamic::Create(Base, C);
 			C->SetMaterial(I, M);
 		}
-		M->SetVectorParameterValue(TEXT("Color"), FLinearColor(float(L.Colour.R), float(L.Colour.G), float(L.Colour.B), 1.f));
+		// (The workshop's palette and primer are sRGB, as the work maps read them (DIWorkMaps); the part's own
+		// colour from its export is linear already. Fed in raw, olive came out pale lime: 8 Dec 2026 shots.)
+		const bool bFromPalette = !Sim.bBlasted && Sim.Repainted();
+		auto Lin = [bFromPalette](double V) {
+			const float X = float(FMath::Clamp(V, 0.0, 1.0));
+			return !bFromPalette ? float(V) : (X <= 0.04045f ? X / 12.92f : FMath::Pow((X + 0.055f) / 1.055f, 2.4f));
+		};
+		const FLinearColor Colour(Lin(L.Colour.R), Lin(L.Colour.G), Lin(L.Colour.B), 1.f);
+		M->SetVectorParameterValue(TEXT("Color"), Colour);
 		M->SetScalarParameterValue(TEXT("Metallic"), float(L.Metallic));
 		M->SetScalarParameterValue(TEXT("Roughness"), float(L.Roughness));
 		M->SetScalarParameterValue(TEXT("Rust"), float(L.Rust));
@@ -147,10 +155,17 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		M->SetVectorParameterValue(TEXT("Finish"), FLinearColor(float(L.Roughness), float(L.Metallic),
 			bRefinished && Sim.Finish == "metallic" ? 1.f : 0.f, bRefinished ? 1.f : 0.f));
 		const bool bWorkPaint = Work && Work->Tex && Work->bPaint;
+		// (A part painted all over and nothing laid since: its fresh coat is the work's paint, in its colour and finish.)
+		const bool bWholeCoat = !bWorkPaint && bRefinished;
 		M->SetVectorParameterValue(TEXT("WorkFinish"), bWorkPaint ? FLinearColor(Work->PaintRough, Work->PaintMetal, Work->PaintFlake, 1.f)
+			: bWholeCoat ? FLinearColor(float(L.Roughness), float(L.Metallic), Sim.Finish == "metallic" ? 1.f : 0.f, 1.f)
 			: FLinearColor(0.3f, 0.f, 0.f, 0.f));
+		if (bWholeCoat) M->SetVectorParameterValue(TEXT("PaintColor"), Colour);
 		// (Primer reads as flat grey: the material dulls its sheen when Primed is set.)
 		M->SetScalarParameterValue(TEXT("Primed"), F.bPrimerTop ? 1.f : 0.f);
+		// A part painted all over is a fresh coat over everything but its holes (M_DIVehicleSurface), not the
+		// old paint's wear and rust in the new colour (the painted Scout showed every seam's rust through it).
+		M->SetScalarParameterValue(TEXT("Refinished"), bRefinished ? 1.f : 0.f);
 		// Where it was blasted, primed and painted (its work map, in the mesh's own frame, cm).
 		M->SetScalarParameterValue(TEXT("WorkOn"), Work && Work->Tex ? 1.f : 0.f);
 		if (Work && Work->Tex)
@@ -160,7 +175,7 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 			M->SetVectorParameterValue(TEXT("WorkDims"), FLinearColor(float(Work->Dims.X), float(Work->Dims.Y), float(Work->Dims.Z), float(Work->Grid)));
 			M->SetVectorParameterValue(TEXT("WorkAtlas"), FLinearColor(float(Work->Size.X), float(Work->Size.Y), 0.f, 0.f));
 			M->SetScalarParameterValue(TEXT("WorkVoxel"), Work->Voxel);
-			M->SetVectorParameterValue(TEXT("PaintColor"), Work->PaintColor);
+			if (!bWholeCoat) M->SetVectorParameterValue(TEXT("PaintColor"), Work->PaintColor);
 			M->SetScalarParameterValue(TEXT("PaintRough"), Work->PaintRough);
 			M->SetScalarParameterValue(TEXT("PaintMetal"), Work->PaintMetal);
 			const DeadIronWorkshop::Rgb B = DeadIronWorkshop::Palette::BareSteel(), Pr = DeadIronWorkshop::Palette::Primer();
