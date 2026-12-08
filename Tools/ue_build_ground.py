@@ -332,7 +332,11 @@ def _tex_input(name, y, sort):
 
 def _scalar_input(name, value, y, sort):
     node = fn_input(rf, name, FI.FUNCTION_INPUT_SCALAR, -900, y, sort)
-    node.set_editor_property("preview_value", unreal.Vector4(value, value, value, value))
+    # (UE 5.8: PreviewValue is an FVector4f, made empty and filled field by field.)
+    pv = unreal.Vector4f()
+    for k in ("x", "y", "z", "w"):
+        pv.set_editor_property(k, float(value))
+    node.set_editor_property("preview_value", pv)
     node.set_editor_property("use_preview_value_as_default", True)
     return node
 
