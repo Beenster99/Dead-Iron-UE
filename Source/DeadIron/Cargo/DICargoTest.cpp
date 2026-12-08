@@ -67,7 +67,9 @@ ADILoosePart* ADICargoTest::Door(const FVector& At, FName Part)
 	if (!Mesh) return nullptr;
 	FActorSpawnParameters SP;
 	SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	ADILoosePart* L = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(At), SP);
+	// (Its middle at At: a part's mesh is built where it sits on her, so spawned at her own spot it lies in her body,
+	// and on a Chaos truck that kicks her about.)
+	ADILoosePart* L = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(At - Mesh->GetBounds().Origin), SP);
 	if (!L) return nullptr;
 	L->HostInit(TEXT("ranger"), Part, Mesh, 28.f, FDIPartFinish());
 	L->HostDrop();
@@ -109,7 +111,8 @@ void ADICargoTest::Tick(float DeltaSeconds)
 	}
 	case 2:   // load: two doors in her bed, loose
 	{
-		const FVector Beside = T->GetActorLocation() + FVector(0, 0, 150.0);
+		// (Made well clear of her, then put in her bed.)
+		const FVector Beside = T->GetActorLocation() + T->GetActorForwardVector() * 600.0 + FVector(0, 0, 150.0);
 		Loose = Door(Beside + FVector(0, 0, 0), TEXT("doorL"));
 		Strapped = Door(Beside + FVector(0, 0, 80.0), TEXT("doorR"));
 		if (!Loose.IsValid() || !Strapped.IsValid()) return Fail(TEXT("load"), TEXT("the Ranger's doors have no meshes to make loose parts of"));
