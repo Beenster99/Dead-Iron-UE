@@ -125,6 +125,7 @@ private:
 	{
 		int32 Tile = 0;       // 1..Tiles, 0 none
 		int32 PartsSeen = -1; // visible parts when her box was built
+		bool bBoxByWheels = false; // her box's width was held to her wheels' outside (they were drawn)
 		double ShapeClock = 0;
 		bool bHasBox = false;
 		DeadIronSim::V3 Lo, Hi; // her coat box (m, her frame, y from her ground line)
