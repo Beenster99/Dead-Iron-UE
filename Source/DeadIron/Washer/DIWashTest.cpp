@@ -608,13 +608,9 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			Next();
 			return;
 		}
-		// (Her clean share only goes up as she's washed. A moment the jet is off her, past her end on a sweep, the
-		// washer reads no truck and 0%: not her share falling.)
-		if (W->Washing() == Truck.Get())
-		{
-			if (Pct < LastPct - 1) return Fail(TEXT("clean"), FString::Printf(TEXT("her clean share fell from %d%% to %d%%"), LastPct, Pct));
-			LastPct = Pct;
-		}
+		// (Her clean share only goes up as she's washed.)
+		if (Pct < LastPct - 1) return Fail(TEXT("clean"), FString::Printf(TEXT("her clean share fell from %d%% to %d%%"), LastPct, Pct));
+		LastPct = Pct;
 		if (!SweepStep(DeltaSeconds))
 		{
 			if (Side == 0)
@@ -631,26 +627,10 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	case 9:   // the jet on her again: clean already
 	{
 		if (StepAge < 2.0) return;
-		// (At the spot the aim step found meets her, from a metre out: the sweep's last place can be off her end,
-		// and then the washer reads no truck, 0%.)
-		if (StepAge < 2.1)
-		{
-			const FVector Out = AimN.GetSafeNormal2D();
-			StandPlayer(AimAt + Out * 100.0, float((-Out).Rotation().Yaw));
-		}
-		LookAt(AimAt);
+		Sweep = 0.0;
+		SweepStep(0.2f);
 		H->ServerSpray(0.2f);
-		if (W->CleanPct() < 100 && StepAge < 5.0) return;
-		if (W->CleanPct() < 100)
-		{
-			const FDIWasherHit A = W->AimHit();
-			ADICharacter* Pl = Player();
-			const FVector Eye = Pl ? Pl->GetPawnViewLocation() : FVector::ZeroVector;
-			const FVector Look = Pl && Pl->GetController() ? Pl->GetController()->GetControlRotation().Vector() : FVector::ForwardVector;
-			return Fail(TEXT("again"), FString::Printf(TEXT("washed clean, she reads %d%% (the aim meets %s, spraying %d, washing %s; eye %.0f m from her, side %d; %s)"), W->CleanPct(),
-				A.Truck.IsValid() ? *A.Truck->GetName() : !A.bHit ? TEXT("nothing") : A.Other.IsValid() ? *A.Other->GetName() : TEXT("something"), W->IsSpraying() ? 1 : 0,
-				W->Washing() ? *W->Washing()->GetName() : TEXT("none"), FVector::Dist(Eye, Truck->GetActorLocation()) / 100.0, Side, *MissWhy(W, Eye, Look)));
-		}
+		if (W->CleanPct() < 100) return Fail(TEXT("again"), FString::Printf(TEXT("washed clean, she reads %d%%"), W->CleanPct()));
 		Pass(TEXT("again (she's clean already)"));
 		Next();
 		return;

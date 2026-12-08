@@ -1,6 +1,11 @@
 #include "Mud/DIMudDriveTest.h"
 
 #include "Camera/CameraActor.h"
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+#include "HAL/FileManager.h"
+#include "ImageUtils.h"
+#include "Misc/Paths.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -126,6 +131,178 @@ void ADIMudDriveTest::Aim(const FVector& Eye, const FVector& At)
 	if (Cam) Cam->SetActorLocationAndRotation(Eye, (At - Eye).Rotation());
 }
 
+// ---- The look check: her views clean and muddy, in her surfaces' own colour -------------------------------
+
+bool ADIMudDriveTest::LookView(int32 View, FVector& Eye, FVector& At) const
+{
+	const ADITruck* T = Truck.Get();
+	if (!T) return false;
+	const FVector A = Ahead();
+	const FVector Side(-A.Y, A.X, 0);
+	const FVector Mid = T->GetActorLocation();
+	if (View == 0)
+	{
+		// Her near rear wheel, side on, from about three of its radii out: its tyre, its rim, its arch above it.
+		const TArray<FDIDrawnWheel>& Ws = T->Wheels();
+		int32 Best = -1;
+		double BestScore = 1e18;
+		for (int32 I = 0; I < Ws.Num(); ++I)
+		{
+			const FVector E = Ws[I].Hub - Mid;
+			if (FVector::DotProduct(E, Side) <= 0) continue;
+			const double Score = FVector::DotProduct(E, A);
+			if (Score < BestScore) { BestScore = Score; Best = I; }
+		}
+		if (Best < 0) return false;
+		const double R = FMath::Max(0.25, double(Ws[Best].Radius)) * 100.0;
+		Eye = Ws[Best].Hub + Side * R * 3.4 + FVector(0, 0, R * 0.35);
+		At = Ws[Best].Hub + FVector(0, 0, R * 0.35);
+		return true;
+	}
+	if (View == 1)
+	{
+		// Her near side from 6 m, low: her sill, her arches, her wheels.
+		Eye = Mid + Side * 600.f + FVector(0, 0, 90.f);
+		At = Mid + FVector(0, 0, 60.f);
+		return true;
+	}
+	// Her cab, from her driver's eye, down at her floor, seat and dash.
+	const DeadIronSim::CabSeat* S = T->Seat();
+	if (!S) return false;
+	Eye = T->DesignFrame().TransformPosition(DITruckFrame::ToUnreal(S->Eye));
+	At = Eye + A * 60.f + Side * 10.f - FVector(0, 0, 70.f);
+	return true;
+}
+
+bool ADIMudDriveTest::Shoot(int32 View, FLookShot& Out, bool bSave)
+{
+	ADITruck* T = Truck.Get();
+	FVector Eye, At;
+	if (!T || !LookView(View, Eye, At)) return false;
+	if (!LookCap)
+	{
+		LookColour = NewObject<UTextureRenderTarget2D>(this);
+		LookColour->RenderTargetFormat = RTF_RGBA8;
+		LookColour->ClearColor = FLinearColor::Black;
+		LookColour->InitAutoFormat(LookW, LookH);
+		LookColour->UpdateResourceImmediate(true);
+		LookDepth = NewObject<UTextureRenderTarget2D>(this);
+		LookDepth->RenderTargetFormat = RTF_R32f;
+		LookDepth->ClearColor = FLinearColor(1e9f, 1e9f, 1e9f, 1.f);
+		LookDepth->InitAutoFormat(LookW, LookH);
+		LookDepth->UpdateResourceImmediate(true);
+		LookCap = NewObject<USceneCaptureComponent2D>(this, TEXT("LookCap"));
+		LookCap->bCaptureEveryFrame = false;
+		LookCap->bCaptureOnMovement = false;
+		LookCap->bAlwaysPersistRenderingState = true;
+		LookCap->FOVAngle = LookFov;
+		LookCap->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
+		LookCap->SetupAttachment(GetRootComponent());
+		LookCap->RegisterComponent();
+	}
+	// (Her alone: the mud in the air, the ground, the player are not her.)
+	LookCap->ShowOnlyActors.Reset();
+	LookCap->ShowOnlyActors.Add(T);
+	const FRotator Rot = (At - Eye).Rotation();
+	LookCap->SetWorldLocationAndRotation(Eye, Rot);
+	LookCap->TextureTarget = LookColour;
+	LookCap->CaptureSource = ESceneCaptureSource::SCS_BaseColor;
+	LookCap->CaptureScene();
+	LookCap->TextureTarget = LookDepth;
+	LookCap->CaptureSource = ESceneCaptureSource::SCS_SceneDepth;
+	LookCap->CaptureScene();
+	FTextureRenderTargetResource* C = LookColour->GameThread_GetRenderTargetResource();
+	FTextureRenderTargetResource* D = LookDepth->GameThread_GetRenderTargetResource();
+	if (!C || !D || !C->ReadLinearColorPixels(Out.Colour) || !D->ReadLinearColorPixels(Out.Depth)) return false;
+	Out.Eye = Eye;
+	const FRotationMatrix M(Rot);
+	Out.Fwd = M.GetUnitAxis(EAxis::X);
+	Out.Right = M.GetUnitAxis(EAxis::Y);
+	Out.Up = M.GetUnitAxis(EAxis::Z);
+	if (bSave)
+	{
+		const TCHAR* Names[LookViews] = {TEXT("wheel"), TEXT("side"), TEXT("cab")};
+		const FString File = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("mud_look_%s.png"), Names[View]);
+		if (TUniquePtr<FArchive> Ar = TUniquePtr<FArchive>(IFileManager::Get().CreateFileWriter(*File)))
+			FImageUtils::ExportRenderTarget2DAsPNG(LookColour, *Ar);
+	}
+	return Out.Colour.Num() == LookW * LookH && Out.Depth.Num() == LookW * LookH;
+}
+
+bool ADIMudDriveTest::LookCheck()
+{
+	ADITruck* T = Truck.Get();
+	if (!T) return false;
+	enum EArea { Tyre, Rim, Arch, Sill, Upper, Cab, Areas };
+	const TCHAR* AreaName[Areas] = {TEXT("tyre"), TEXT("rim"), TEXT("arch"), TEXT("sill"), TEXT("upper side"), TEXT("cab")};
+	// The least share of each turned to mud that the eye must see (the cab: none, at most a stray pixel or two in
+	// a thousand); and the least pixels of it a view must hold for its share to count.
+	const double Least[Areas] = {0.25, 0.08, 0.05, 0.15, 0.0, 0.0};
+	const double Most[Areas] = {1.0, 1.0, 1.0, 1.0, 1.0, 0.002};
+	int32 Seen[Areas] = {}, Mud[Areas] = {};
+	const TArray<FDIDrawnWheel>& Ws = T->Wheels();
+	double FootZ = 1e18;
+	for (const FDIDrawnWheel& W : Ws) FootZ = FMath::Min(FootZ, W.Hub.Z - W.Radius * 100.0);
+	const FBox Box = T->GetComponentsBoundingBox(false);
+	const double Height = FMath::Max(50.0, Box.Max.Z - FootZ);
+	const double TanH = FMath::Tan(FMath::DegreesToRadians(LookFov * 0.5)), Aspect = double(LookW) / LookH;
+	FString Report;
+	for (int32 V = 0; V < LookViews; ++V)
+	{
+		FLookShot After;
+		if (!Shoot(V, After, true) || Clean[V].Colour.Num() != After.Colour.Num()) { Report += FString::Printf(TEXT(" view %d not taken;"), V); continue; }
+		for (int32 Y = 0; Y < LookH; ++Y)
+			for (int32 X = 0; X < LookW; ++X)
+			{
+				const int32 I = Y * LookW + X;
+				const float D = After.Depth[I].R, D0 = Clean[V].Depth[I].R;
+				// (Her, both times, and the same place on her: her springs settle a little after a drive.)
+				if (D <= 0.f || D > 1e5f || D0 <= 0.f || D0 > 1e5f || FMath::Abs(D - D0) > 8.f) continue;
+				const double Nx = ((X + 0.5) / LookW * 2.0 - 1.0) * TanH, Ny = (1.0 - (Y + 0.5) / LookH * 2.0) * TanH / Aspect;
+				const FVector P = After.Eye + (After.Fwd + After.Right * Nx + After.Up * Ny) * D;
+				int32 Area = Upper;
+				if (V == 2)
+					Area = Cab;
+				else
+				{
+					int32 Found = -1;
+					for (const FDIDrawnWheel& W : Ws)
+					{
+						const double R = FMath::Max(0.25, double(W.Radius)) * 100.0, Hw = FMath::Max(0.1, double(W.Width)) * 50.0;
+						const FVector Ax = FVector::CrossProduct(FVector::UpVector, W.Forward).GetSafeNormal();
+						const FVector E = P - W.Hub;
+						const double Al = FVector::DotProduct(E, Ax), Rr = (E - Ax * Al).Size();
+						if (Rr <= R * 1.06 && FMath::Abs(Al) <= Hw + 4.0) { Found = Rr > R * 0.6 ? Tyre : Rim; break; }
+						if (Rr <= R * 1.7 && E.Z > 0.0 && FMath::Abs(Al) <= Hw + 25.0) Found = Arch;
+					}
+					Area = Found >= 0 ? Found : (P.Z - FootZ < Height * 0.35 ? Sill : Upper);
+				}
+				++Seen[Area];
+				const FLinearColor A = After.Colour[I], B = Clean[V].Colour[I];
+				// Mud: changed since she was clean, to an earth's brown (redder than blue, no brighter than dry clay).
+				const float Change = FMath::Abs(A.R - B.R) + FMath::Abs(A.G - B.G) + FMath::Abs(A.B - B.B);
+				const bool bBrown = A.R > A.B + 0.015f && A.G > A.B - 0.01f && FMath::Max3(A.R, A.G, A.B) < 0.7f;
+				if (Change > 0.08f && bBrown) ++Mud[Area];
+			}
+	}
+	bool bOk = true;
+	for (int32 Ar = 0; Ar < Areas; ++Ar)
+	{
+		const double Share = Seen[Ar] ? double(Mud[Ar]) / Seen[Ar] : 0.0;
+		const bool bCounts = Seen[Ar] >= 200;
+		const bool bBad = bCounts && (Share < Least[Ar] || Share > Most[Ar]);
+		Report += FString::Printf(TEXT(" %s %.1f%% of %d px (%s%.0f%%)%s;"), AreaName[Ar], 100.0 * Share, Seen[Ar], Most[Ar] < 1.0 ? TEXT("at most ") : TEXT("least "),
+			100.0 * (Most[Ar] < 1.0 ? Most[Ar] : Least[Ar]), bBad ? TEXT(" SHORT") : (bCounts ? TEXT("") : TEXT(" (too few seen)")));
+		bOk = bOk && !bBad;
+		// (Her tyre, her sill and her cab must be in view: the check means nothing without them.)
+		if ((Ar == Tyre || Ar == Sill || Ar == Cab) && !bCounts) bOk = false;
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("mud drive test: what the eye sees, mud by area (mud_look_*.png):%s"), *Report);
+	if (!bOk) Fail(TEXT("look"), FString::Printf(TEXT("the mud seen falls short or is where it mustn't be:%s"), *Report));
+	else Pass(FString::Printf(TEXT("look%s"), *Report));
+	return bOk;
+}
+
 void ADIMudDriveTest::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -159,6 +336,16 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 	}
 	case 1:
 		if (In < 2.0 || !T->SimState()) return;
+		// Her views clean, before she drives (the look check's other half, once she's done).
+		if (!bLookClean)
+		{
+			bLookClean = true;
+			for (int32 V = 0; V < LookViews; ++V)
+				if (!Shoot(V, Clean[V], false))
+				{
+					UE_LOG(LogDeadIron, Warning, TEXT("mud drive test: her clean view %d wasn't taken"), V);
+				}
+		}
 		Controls = FDITruckControls();
 		Controls.bMaster = true;
 		Controls.bStarter = true;
@@ -393,6 +580,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		}
 		Pass(FString::Printf(TEXT("coat %.2f litres (sill %.0f%%, arches %.0f%%, arch walls %.0f%%, ends %.0f%%, upper side %.0f%%)"), Litres, Sill * 100.0, Arches * 100.0, Inner * 100.0,
 			Back * 100.0, Upper * 100.0));
+		if (!LookCheck()) return;
 		if (Moved < 3.0) { Fail(TEXT("moved"), FString::Printf(TEXT("she went %.1f m"), Moved)); return; }
 		Pass(FString::Printf(TEXT("moved %.1f m at %.0f fps"), Moved, Fps));
 		UE_LOG(LogDeadIron, Display, TEXT("MUD DRIVE TEST: PASS"));

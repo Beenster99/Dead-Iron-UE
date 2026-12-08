@@ -167,55 +167,32 @@ void UDIMudSubsystem::Spot(const FTruckMud& M, int32 Face, int32 Layer, double A
 	Spots.Add(S);
 }
 
-double UDIMudSubsystem::ScrubAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal, double RadiusM, double Keep, double* BandMudM2)
+void UDIMudSubsystem::Watch(const ADITruck* Truck)
 {
-	if (BandMudM2) *BandMudM2 = 0.0;
-	FTruckMud* M = Find(Truck);
-	int32 Face, Layer;
-	double A, B;
-	if (!M || !Where(Truck, *M, WorldAt, WorldNormal, Face, Layer, A, B)) return 0.0;
-	M->ScrubClock = Clock;
-	M->WatchClock = Clock;
-	// (What it clears is its drops' doing: JetWater's, in NS_DIMudFling, where each strikes.)
-	const double Area = UE_PI * RadiusM * RadiusM;
-	// What it took: her coat there as last read back.
-	// (Over its patch, not its middle alone: the drops clear the middle first, and the coat is read back a few
-	// frames late, so the middle alone reads bare while its edge still comes off.)
-	FVector U, V;
-	WorldNormal.GetSafeNormal().FindBestAxisVectors(U, V);
-	double Sum = 0.0;
-	int32 Seen = 0;
-	for (int32 I = 0; I < 5; ++I)
+	if (FTruckMud* M = Find(Truck))
 	{
-		const FVector Off = I == 0 ? FVector::ZeroVector : (I == 1 ? U : I == 2 ? -U : I == 3 ? V : -V) * RadiusM * 50.0;
-		FVector4 T;
-		if (Texel(Truck, WorldAt + Off, WorldNormal, T))
-		{
-			Sum += T.X;
-			++Seen;
-		}
+		M->ScrubClock = Clock;
+		M->WatchClock = Clock;
 	}
-	const double Took = Seen ? Sum / Seen * Area * (1.0 - Keep) : 0.0;
-	// (How muddy her band is there: what the washed area had on it.)
-	if (BandMudM2)
-		if (UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this))
-		{
-			FBodyWet Now;
-			if (Wet->BodyOf(Truck, Now))
-			{
-				const FVector L = Truck->DesignFrame().InverseTransformPosition(WorldAt);
-				const int32 Band = FMath::Clamp(int32(L.Z / 100.0 / BodyWetConfig().Band), 0, WetBands - 1);
-				*BandMudM2 = Area * FMath::Max(0.0, Now.Dirt[size_t(Band)]);
-			}
-		}
-	return Took;
 }
 
-void UDIMudSubsystem::ShedAt(const FVector& WorldAt, const FVector& VelMs, bool bGlob)
+bool UDIMudSubsystem::TakeJetHitsOn(const ADITruck* Truck, TArray<FVector>& Out)
 {
-	if (ShedsDue.Num() >= 2 * 200) return;
-	ShedsDue.Add(F4(WorldAt, bGlob ? 1.0 : 2.0));
-	ShedsDue.Add(F4(VelMs * 100.0, 0.0));
+	Out.Reset();
+	if (!DrawnByNiagara()) return false;
+	FTruckMud* M = Find(Truck);
+	if (!Truck || !M || !M->bHasBox) return true;
+	// (Hers: inside her coat box, her wheels with it, give or take a few cm.)
+	const FTransform F = Truck->DesignFrame();
+	for (int32 I = JetHits.Num() - 1; I >= 0; --I)
+	{
+		const FVector L = F.InverseTransformPosition(JetHits[I].At) / 100.0;
+		const V3 P(L.X, L.Z, L.Y);
+		if (P.x < M->Lo.x - 0.1 || P.x > M->Hi.x + 0.1 || P.y < -0.1 || P.y > M->Hi.y + 0.1 || P.z < M->Lo.z - 0.1 || P.z > M->Hi.z + 0.1) continue;
+		Out.Add(JetHits[I].At);
+		JetHits.RemoveAtSwap(I);
+	}
+	return true;
 }
 
 void UDIMudSubsystem::JetWater(const FVector& Nozzle, const FVector& Dir0, bool bHit, const FVector& At, const FVector& Normal, double RadiusM, double Rate, float Dt)
@@ -224,7 +201,7 @@ void UDIMudSubsystem::JetWater(const FVector& Nozzle, const FVector& Dir0, bool 
 	// (Meeting something, at it: the lance is aimed where its holder looks, which is what it meets.)
 	const FVector Dir = (bHit && FVector::DistSquared(At, Nozzle) > 100.0 ? At - Nozzle : Dir0).GetSafeNormal();
 	// Its drops: 1800 a second (30 a frame at 60), at 28 m/s, filling a patch RadiusM round where it meets.
-	constexpr double DropsPerS = 1800.0, SpeedMs = 28.0;
+	constexpr double DropsPerS = JetDropsPerS, SpeedMs = 28.0;
 	// Its patch: the drops thickest at its middle, thinning out to its edge (each drop's own 8 cm round): the
 	// washer's patch, RadiusM, a little inside it.
 	const double EdgeCm = FMath::Clamp(RadiusM * 100.0 * 0.8, 10.0, 55.0);
@@ -235,7 +212,7 @@ void UDIMudSubsystem::JetWater(const FVector& Nozzle, const FVector& Dir0, bool 
 	JetDropsOwed -= N;
 	// Each drop's scrub: at the patch's middle a texel is struck most frames, so Rate of a full coat a second
 	// comes off there in well under a second; its edge clears slowly (sweeping the jet, as a player does).
-	const double Took = FMath::Clamp(Rate * 0.6, 0.05, 0.7);
+	const double Took = FMath::Clamp(Rate * 0.85, 0.05, 0.8);
 	FVector U, V;
 	Dir.FindBestAxisVectors(U, V);
 	for (int32 I = 0; I < N; ++I)
@@ -250,21 +227,8 @@ void UDIMudSubsystem::JetWater(const FVector& Nozzle, const FVector& Dir0, bool 
 		WaterDue.Add(F4(D * SpeedMs * FMath::FRandRange(0.92, 1.04) * 100.0, Took));
 	}
 	JetDropsHalf += N;
-	// What it meets throws back a spray of fine droplets, off its face, slow, a cloud round where it strikes.
-	if (bHit)
-	{
-		const FVector Nn = Normal.GetSafeNormal();
-		const FVector Back = (Nn - Dir * 0.5).GetSafeNormal();
-		const int32 M = FMath::Max(1, int32(N * 0.6));
-		for (int32 I = 0; I < M; ++I)
-		{
-			const FVector D = FMath::VRandCone(Back, FMath::DegreesToRadians(70.f));
-			const FVector P = At + Nn * 2.0 + FMath::VRand() * 4.0;
-			WaterDue.Add(F4(P, 4.0));
-			WaterDue.Add(F4(D * FMath::FRandRange(1.0, 4.5) * 100.0, 0.0));
-		}
-		JetMistHalf += M;
-	}
+	// (What it meets throws back its spray, and the mud it knocks off her: the drops' own doing, on the GPU, where
+	// each strikes; told back here by ADIFlungMud.)
 	if (WaterDue.Num() > 2 * 240) WaterDue.RemoveAt(0, WaterDue.Num() - 2 * 240);
 }
 
@@ -595,32 +559,15 @@ void UDIMudSubsystem::TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVecto
 	// Her wheels, by slot: washed as her lowest band (1, 2), and the mud each tread carries, packing it (3, 4).
 	float Load[8] = {};
 	for (int32 I = 0; I < FMath::Min(8, Truck->Wheels().Num()); ++I) Load[I] = float(FMath::Clamp(MudFling.Load(WheelId(Truck, I)), 0.0, 1.0));
-	// And how deep each sits in soft ground, and which way is down round it (its coat's turn): its walls
-	// and tread pick up the ground's mud below that line as they roll through it (1, 2: the depth, a share
-	// of its radius, x 1000 plus down's place round it, 0..1).
-	float Sunk[8] = {};
-	const FVector Ups = Truck->DesignFrame().GetUnitAxis(EAxis::Z);
-	for (int32 I = 0; I < FMath::Min(8, Truck->Wheels().Num()); ++I)
-	{
-		const FDIDrawnWheel& W = Truck->Wheels()[I];
-		UStaticMeshComponent* WM = M.WheelMesh.IsValidIndex(I) ? M.WheelMesh[I].Get() : nullptr;
-		// Only a rolling tyre wipes the ground's mud round itself: one parked in the bog stays as it came.
-		if (!WM || !W.bContact || W.Soft <= 0.12f || FMath::Abs(W.Spin * W.Radius) < 0.3f) continue;
-		const FVector Ax = FVector::CrossProduct(Ups, W.Forward).GetSafeNormal();
-		FVector Rf = WM->GetComponentTransform().TransformVectorNoScale(M.WheelRef[I]);
-		Rf = (Rf - Ax * FVector::DotProduct(Rf, Ax)).GetSafeNormal();
-		const double Ang = FMath::Atan2(FVector::DotProduct(-Ups, FVector::CrossProduct(Ax, Rf)), FVector::DotProduct(-Ups, Rf));
-		const double Down = FMath::Frac(Ang / UE_TWO_PI);
-		const double Depth = FMath::Clamp(0.25 * (W.Soft - 0.12) / 0.88 + (W.WaterDepth > 0 ? 0.0 : 0.0), 0.0, 0.3);
-		Sunk[I] = float(FMath::FloorToDouble(Depth * 1000.0) + FMath::Min(Down, 0.999));
-	}
-	WheelOut[1] = FVector4f(Sunk[0], Sunk[1], Sunk[2], Sunk[3]);
-	WheelOut[2] = FVector4f(Sunk[4], Sunk[5], Sunk[6], Sunk[7]);
+	// (1, 2: unused. Its walls and its rim's dish are mudded only by what strikes them: its bits, and the bog
+	// pushed onto them as it rolls (the Fling's smears, Feed's wheels).)
+	WheelOut[1] = FVector4f(0.f, 0.f, 0.f, 0.f);
+	WheelOut[2] = FVector4f(0.f, 0.f, 0.f, 0.f);
 	WheelOut[3] = FVector4f(Load[0], Load[1], Load[2], Load[3]);
 	WheelOut[4] = FVector4f(Load[4], Load[5], Load[6], Load[7]);
 	// 5: how far the tread's packing goes toward its load this frame (filling over about 20 s), and clearing;
-	// the coat kept (washed as her lowest band); how much the ground's mud adds where it is under it.
-	WheelOut[5] = FVector4f(float(1.0 - FMath::Exp(-Dt / 20.0)), float(1.0 - FMath::Exp(-Dt / 4.0)), Keep[0], float(Dt * 0.6));
+	// the coat kept (washed as her lowest band).
+	WheelOut[5] = FVector4f(float(1.0 - FMath::Exp(-Dt / 20.0)), float(1.0 - FMath::Exp(-Dt / 4.0)), Keep[0], 0.f);
 }
 
 void UDIMudSubsystem::PlaceWheels(ADITruck* Truck, FTruckMud& M)
@@ -958,14 +905,26 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			// mass is the model's): a third of them clods, fist-sized lumps off a loaded tread.
 			T.Globs *= GlobsDrawnPerThrown;
 			const int32 Clods = FMath::RoundToInt(T.Globs * 0.35);
+			// Rolling through soft ground, sunk in it (a share of its radius, as deep as the ground is soft): the bog
+			// pushed against its walls as it goes, and sunk deep, slop flung up off them into its rims' dishes; bits of
+			// their own after its thrown ones (never counted as thrown), as many as it sinks and rolls. (A tyre parked
+			// in the bog, or spinning on the spot, pushes none.)
+			const double RollMs = FMath::Abs(VelCm.Size() / 100.0);
+			// (How deep: the tyre's own sink in the ground, as its share of its radius; where the ground model sinks it
+			// none, as deep as the ground is soft.)
+			const double SinkShare = W.Sink > 0.005f ? W.Sink / FMath::Max(0.1, In.Radius) : 0.25 * (W.Soft - 0.12) / 0.88;
+			const double Depth = W.bContact && W.Soft > 0.12f ? FMath::Clamp(SinkShare, 0.0, 0.3) : 0.0;
+			const int32 Smears = Depth > 0.0 && RollMs > 0.3
+				? FMath::Min(16, FMath::FloorToInt(140.0 * Depth / 0.25 * FMath::Clamp(RollMs / 2.0, 0.3, 1.5) * Dt + FMath::FRand()))
+				: 0;
 			const int32 First = Feed.Throws;
-			Feed.Throws += T.Globs + T.Specks;
+			Feed.Throws += T.Globs + T.Specks + Smears;
 			M.WheelBits[I] += T.Globs + T.Specks;
 			Feed.Wheels.Add(F4(W.Hub - Feed.Origin, In.Radius * 100.0));
 			Feed.Wheels.Add(F4(W.Forward, W.Spin));
 			Feed.Wheels.Add(F4(Up, In.Width * 100.0));
 			Feed.Wheels.Add(F4(VelCm, T.Wet));
-			Feed.Wheels.Add(FVector4f(float(T.Early), float(W.Soft), float(Index), 0.f));
+			Feed.Wheels.Add(FVector4f(float(T.Early), float(W.Soft), float(Index), float(Smears + FMath::Min(Depth, 0.99))));
 			Feed.Wheels.Add(FVector4f(float(First), float(Clods), float(T.Globs - Clods), float(T.Specks)));
 			// 6: its coat's line square to its axle, turning with it (world), and its slot + 1 (+ axle out of her).
 			UStaticMeshComponent* WM = M.WheelMesh.IsValidIndex(I) ? M.WheelMesh[I].Get() : nullptr;
@@ -990,17 +949,25 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	for (auto It = Trucks.CreateIterator(); It; ++It)
 		if (!It.Key().IsValid()) It.RemoveCurrent();
 
-	// The jet's bits, then the frame's spots.
+	// Where the jet's drops struck, as the GPU found them (a frame or two late): its spray, and the mud it
+	// knocked off her (counted with the mud thrown); kept a moment for the washer's reckoning (TakeJetHitsOn).
+	int32 MudSheds = 0;
+	if (Drawn)
+		for (const FMudJetHit& H : Drawn->TakeJetHits())
+		{
+			if (H.Scrub >= 1.f)
+				++MudSheds;
+			else
+				++JetMistHalf;
+			// (Only where it struck one of the trucks: what struck nothing of hers scrubbed nothing.)
+			if (FMath::Fmod(H.Scrub, 1.f) <= 0.f) continue;
+			FMudJetHit& Kept = JetHits.Add_GetRef(H);
+			Kept.Scrub = FMath::Fmod(H.Scrub, 1.f);
+		}
+	// (Half a second of them at most: what nobody took by then is stale.)
+	if (JetHits.Num() > 900) JetHits.RemoveAt(0, JetHits.Num() - 900);
+	// The jet's water, then the frame's spots.
 	Feed.ShedStart = Feed.Throws;
-	for (int32 I = 0; I + 1 < ShedsDue.Num(); I += 2)
-	{
-		Feed.Sheds.Add(FVector4f(ShedsDue[I].X - float(Feed.Origin.X), ShedsDue[I].Y - float(Feed.Origin.Y), ShedsDue[I].Z - float(Feed.Origin.Z), ShedsDue[I].W));
-		Feed.Sheds.Add(ShedsDue[I + 1]);
-		++Feed.ShedCount;
-	}
-	ShedsDue.Reset();
-	const int32 MudSheds = Feed.ShedCount;
-	// (The jet's water after its mud: thrown the same way, never counted as mud.)
 	for (int32 I = 0; I + 1 < WaterDue.Num(); I += 2)
 	{
 		Feed.Sheds.Add(FVector4f(WaterDue[I].X - float(Feed.Origin.X), WaterDue[I].Y - float(Feed.Origin.Y), WaterDue[I].Z - float(Feed.Origin.Z), WaterDue[I].W));

@@ -37,8 +37,6 @@ const FVector NozzleOnGun(0.0, 73.6, 2.2);
 const FVector SwivelOnGun(0.0, -7.5, -15.0);   // where the hose comes into the grip's foot
 // The gun in hand: low and right of the eye.
 constexpr double HandAhead = 34.0, HandRight = 17.0, HandDown = 24.0;
-// (Her band mud washed off a m² at full dirt, as so much full coat: what's thrown off her for it.)
-constexpr double BandMudCoat = 0.35;
 const TCHAR* LancePath = TEXT("/Game/Shed/Props/washer_lance/SM_washer_lance.SM_washer_lance");
 
 FRotator ViewOf(const APawn* P)
@@ -582,31 +580,15 @@ void ADIPressureWasher::Spraying(float Dt)
 	// (What it meets is where the look meets, the lance aimed at it; let go, the last of the jet carries on.)
 	const FDIWasherHit H = !bJet ? FDIWasherHit() : IsValid(GunHand) ? AimHit() : JetHit(From, Dir);
 	// The jet drawn and its water clearing her coat where its drops strike: NS_DIMudFling's own (Mud/, Docs/Mud.md),
-	// each drop's splat a scrub, its bounced spray a mist round where it meets.
+	// each drop traced on the GPU to what it really meets, scrubbing her coat there, knocking the mud there off her
+	// as flecks and globs, or bouncing back off as spray.
 	const DeadIronWash::WashTuning& JT = UDIWashSubsystem::Tune();
 	if (bJet)
-		if (UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this)) Mud->JetWater(From, Dir, H.bHit, H.At, H.Normal, JT.SpotM + JT.FadeM * 0.25, JT.Rate, Dt);
-	// Her coat scrubbed where it hits, and the mud it takes off thrown off her (each machine its own coat).
-	if (bJet && H.Truck.IsValid() && Dt > 0)
 		if (UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this))
 		{
-			const DeadIronWash::WashTuning& T = UDIWashSubsystem::Tune();
-			const double Keep = FMath::Max(0.0, 1.0 - 1.5 * T.Rate * Dt);
-			// (A zero-degree jet's patch: 0.375 m round with the washer's numbers, so a look at her body leaves her wheels.)
-			double Band = 0.0;
-			const double Took = Mud->ScrubAt(H.Truck.Get(), H.At, H.Normal, T.SpotM + T.FadeM * 0.25, Keep, &Band) + Band * BandMudCoat;
-			FlecksOwed = FMath::Min(FlecksOwed + Took * T.FlecksPerCoat, 60.0);
-			GlobsOwed = FMath::Min(GlobsOwed + Took * T.GlobsPerCoat, 8.0);
-			// Off the face, back along the jet and spread wide, the speed of a jet's spray (m/s).
-			const FVector Back = (H.Normal - Dir * 0.6).GetSafeNormal();
-			auto Throw = [&](bool bGlob) {
-				const FVector Spread = FMath::VRandCone(Back, FMath::DegreesToRadians(bGlob ? 40.f : 65.f));
-				const double Speed = bGlob ? FMath::FRandRange(1.5, 3.5) : FMath::FRandRange(3.0, 7.0);
-				const FVector P = H.At + H.Normal * 3.0 + FMath::VRand() * 6.0;
-				Mud->ShedAt(P, Spread * Speed, bGlob);
-			};
-			for (; FlecksOwed >= 1.0; FlecksOwed -= 1.0) Throw(false);
-			for (; GlobsOwed >= 1.0; GlobsOwed -= 1.0) Throw(true);
+			Mud->JetWater(From, Dir, H.bHit, H.At, H.Normal, JT.SpotM + JT.FadeM * 0.25, JT.Rate, Dt);
+			// (Her coat read back while the jet is on her: the washer's prompt and the checks read it.)
+			if (H.Truck.IsValid()) Mud->Watch(H.Truck.Get());
 		}
 	Sounds(bJet, H);
 	bWasSpraying = bJet;

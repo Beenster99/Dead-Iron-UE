@@ -31,7 +31,7 @@ at 80% clean it auto finishes".
 | The hands (left mouse, G) | `Washer/DIWasherHands.*` |
 | The host's wash maps, spawning, the 80% finish | `Washer/DIWashSubsystem.*` |
 | The jet drawn | NS_DIMudFling's water drops (`UDIMudSubsystem::JetWater`, 2026-12): 1800 a second at 28 m/s, thickest where it is aimed; each scrubs her coat where it strikes (body or wheel), and what it meets throws a fine spray back (`Docs/Mud.md`). The other jets (grit, paint, oil) are still `Jet/ADIJetFx` |
-| Her mud | `UDIMudSubsystem::ScrubAt` (`FMudCoat::Scrub`), `ShedAt` (`FMudFling::Shed`: falls, sticks to nothing) |
+| Her mud | NS_DIMudFling's drops (`UDIMudSubsystem::JetWater`): each traced on the GPU, scrubs where it strikes, knocks the mud there off as flecks and globs (fall, stick to nothing) or bounces as spray |
 | Her dirt bands | left as they were while washing (`UDIWetSubsystem::HostSoaked` only wets her), `HostHoseDown` at the finish |
 | Sounds (new layers, nothing replaced) | `Tools/washer/make_washer_sounds.py` from Dead Iron's CC0 recordings: `washer_motor_0`, `washer_jet_0`, `washer_splash_0` (loops), `washer_start_0`, `washer_stop_0` |
 
@@ -103,7 +103,7 @@ Now:
   `UDIMudSubsystem::Wash` when a band gets muddier).
 - Her bands are untouched while washing and she isn't wetted all over; only the washed patch is soaked (the coat's
   wet). At 80% the hose-down cleans her bands and her coat (and its Washed) is cleared.
-- The mud thrown off counts her band mud washed off as well as the coat (`ScrubAt`'s BandMudM2).
+- The mud knocked off counts her band mud not yet washed as well as the coat (the drop reads both on the GPU).
 - Tests: SimTest/Mud mud_look_test "Washed by the pressure washer"; SimTest/Wash checks Washed only where hit, its A
   byte, Unwash and Clear; wash_test `aim` checks the band mud washed where hit and not 0.3 m below, her bands
   untouched and her not wet all over. Tools/release/package.ps1 now runs wash_test on the package (Estate).
@@ -111,4 +111,8 @@ Now:
   Tools/ue_build_workshop.py for the workshop's parts, and Tools/ue_build_mud.py).
 
 **2026-12 (Niagara):** the water jet moved into NS_DIMudFling: its drops clear the coat where they hit (no
-CPU spot any more; `ScrubAt` only reckons what came off). `wash_test.ps1 -Hidden` runs it off screen.
+CPU spot any more). Each drop is a ray traced against her real shape, so the jet reaches under her arches; its
+spray and the mud it knocks off are the drops' own doing where they strike. The GPU hands each strike back
+(`ADIFlungMud`, Niagara's Export), and the host's wash map (`UDIWashSubsystem::HostSprayed`) is advanced by the
+strikes on her, a drop's share of a second's washing each, so her % clean is where her coat came clean. Off her a
+moment (past her end on a sweep) the washer keeps telling her share. `wash_test.ps1 -Hidden` runs it off screen.

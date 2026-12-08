@@ -185,7 +185,6 @@ private:
 	float SprayFor = 0.f;
 	// (Every machine) whether it was spraying last frame (for the start and stop sounds), the flecks owed.
 	bool bWasSpraying = false;
-	double FlecksOwed = 0.0, GlobsOwed = 0.0;
 	// The machine's mesh, and whether its frame looked right.
 	TWeakObjectPtr<UStaticMeshComponent> MachineMeshCache;
 

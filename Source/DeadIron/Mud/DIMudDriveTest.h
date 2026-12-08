@@ -10,8 +10,13 @@
 // pictures, one a stage, taken when the most mud is in the air (Saved/Screenshots/.../mud_drive_wheel_1..3.png);
 // then she stops, the ground is given back, and a picture of her side (mud_drive_body.png) shows what has built
 // up on her. Her coat is read back from the GPU (the Niagara system keeps it) for how much is on her and
-// where: her sill, her arches, her ends. "DI TEST PASS|FAILED muddrive:<step>" for start, niagara, fling
-// (clods, globs and spray flew), coat (mud stuck to her, where) and moved; the run quits when done.
+// where: her sill, her arches, her ends. And what the eye sees: three views of her alone (her near rear wheel
+// side on, her near side, her cab from her driver's seat), each taken clean before she drives and again after,
+// in her surfaces' own colour (the scene's base colour, so the light doesn't count), each pixel of her placed
+// by its depth into her tyre, her rim, her arch, her sill or her cab: the share of each turned to mud against
+// a least share (none in her cab), mud_look_<view>.png. "DI TEST PASS|FAILED muddrive:<step>" for start,
+// niagara, fling (clods, globs and spray flew), coat (mud stuck to her, where), look and moved; the run quits
+// when done.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -21,6 +26,8 @@
 #include "DIMudDriveTest.generated.h"
 
 class ACameraActor;
+class USceneCaptureComponent2D;
+class UTextureRenderTarget2D;
 
 UCLASS(NotPlaceable, Transient)
 class ADIMudDriveTest : public AActor
@@ -70,6 +77,26 @@ private:
 	int32 Staged = -1;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Cam;
+	// The look check: one view of her, taken clean and again muddy.
+	struct FLookShot
+	{
+		TArray<FLinearColor> Colour, Depth;
+		FVector Eye = FVector::ZeroVector, Fwd = FVector::ForwardVector, Right = FVector::RightVector, Up = FVector::UpVector;
+	};
+	static constexpr int32 LookViews = 3, LookW = 640, LookH = 360;
+	static constexpr float LookFov = 60.f;
+	FLookShot Clean[LookViews];
+	bool bLookClean = false;
+	UPROPERTY(Transient)
+	TObjectPtr<USceneCaptureComponent2D> LookCap;
+	UPROPERTY(Transient)
+	TObjectPtr<UTextureRenderTarget2D> LookColour;
+	UPROPERTY(Transient)
+	TObjectPtr<UTextureRenderTarget2D> LookDepth;
+	bool LookView(int32 View, FVector& Eye, FVector& At) const;
+	bool Shoot(int32 View, FLookShot& Out, bool bSave);
+	// Compares her muddy views with her clean ones; false (and Fail) if any area falls short.
+	bool LookCheck();
 	void Pass(const FString& What);
 	void Fail(const FString& What, const FString& Why);
 	void Next() { ++Step; StepAt = Age; }

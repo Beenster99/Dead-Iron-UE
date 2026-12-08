@@ -1,6 +1,6 @@
 // FLUNG MUD AND THE MUD COAT, ON THE GPU (Docs/Mud.md): the Niagara system /Game/Mud/NS_DIMudFling
-// (Tools/mud/niagara_mud.hlsl) throws the mud off the tyres, flies it, strikes the scene's distance fields
-// with it, splats it on the trucks' coats and keeps those coats (taking the frame's splats, drying,
+// (Tools/mud/niagara_mud.hlsl) throws the mud off the tyres, flies it, traces a ray along each bit's every
+// step against the scene's own triangles (the hardware ray tracing scene), splats it on the trucks' coats and keeps those coats (taking the frame's splats, drying,
 // washing, runs, a pressure washer's jet) in /Game/Mud/RT_MudCoat, which their materials read.
 // UDIMudSubsystem says what it needs each frame (FMudFeed); this holds the system and hands it over. One
 // per machine that draws, spawned by UDIMudSubsystem; never replicated.
@@ -12,6 +12,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "NiagaraDataInterfaceExport.h"
 #include "DIFlungMud.generated.h"
 
 class UNiagaraComponent;
@@ -32,13 +33,26 @@ struct FMudFeed
 	TArray<FVector4f> Spots;     // two a jet's spot or a daub
 };
 
+/** Where one of the washer's drops struck, as the GPU found it (its ray's hit), handed back a frame or two late. */
+struct FMudJetHit
+{
+	FVector At = FVector::ZeroVector;     // world
+	FVector Normal = FVector::UpVector;   // the face it met, looking back at the drop
+	float Scrub = 0.f;                    // the share of the coat it took off there; 0: it struck no truck
+};
+
 UCLASS(NotPlaceable, Transient)
-class ADIFlungMud : public AActor
+class ADIFlungMud : public AActor, public INiagaraParticleCallbackHandler
 {
 	GENERATED_BODY()
 
 public:
 	ADIFlungMud();
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	/** The system's Export: where the washer's drops struck this frame (the GPU's, read back). */
+	virtual void ReceiveParticleData_Implementation(const TArray<FBasicParticleData>& Data, UNiagaraSystem* NiagaraSystem, const FVector& SimulationPositionOffset) override;
+	/** The drops' hits handed back since the last call (and forgotten here). */
+	TArray<FMudJetHit> TakeJetHits();
 
 	/** Starts the system, writing her coats into Atlas (nullptr: none, the system isn't started). */
 	void Start(UTextureRenderTarget2D* Atlas);
@@ -59,4 +73,6 @@ private:
 	TObjectPtr<UNiagaraComponent> Fx;
 	double LastSaid = -100.0;
 	bool bSaidErrors = false;
+	int32 RayGroup = -1;          // its ray tracing collision group: its own bits, which its rays pass
+	TArray<FMudJetHit> JetHits;
 };

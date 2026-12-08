@@ -13,7 +13,8 @@
 #include "Misc/Paths.h"
 #include "Engine/TextureRenderTarget.h"
 #include "NiagaraDataInterfaceArrayFloat.h"
-#include "NiagaraDataInterfaceCollisionQuery.h"
+#include "NiagaraDataInterfaceAsyncGpuTrace.h"
+#include "NiagaraDataInterfaceExport.h"
 #include "NiagaraDataInterfaceGrid2DCollection.h"
 #include "NiagaraDataInterfaceRenderTarget2D.h"
 #include "NiagaraEditorUtilities.h"
@@ -94,6 +95,7 @@ struct FEmitterSpec
 	bool bParticles = true;         // false: no particles, no renderer (only its simulation stage)
 	FString Stage;                  // a simulation stage's section, run after the particles every frame,
 	FName StageOver;                //   over this data interface user parameter (a grid: once a cell)
+	TArray<FName> Vec4s;            // more float4 attributes its bodies keep (Particles.<name>)
 };
 
 const UEdGraphSchema_Niagara* Schema() { return GetDefault<UEdGraphSchema_Niagara>(); }
@@ -366,6 +368,7 @@ bool AddEmitter(UNiagaraSystem* System, const FEmitterSpec& Spec, const TMap<FSt
 		Attr(FNiagaraTypeDefinition::GetIntDef(), TEXT("MeshIndex"));
 	}
 	if (Spec.bAlign) Attr(FNiagaraTypeDefinition::GetVec3Def(), TEXT("SpriteAlignment"));
+	for (const FName& N : Spec.Vec4s) Attr(FNiagaraTypeDefinition::GetVec4Def(), *N.ToString());
 	// Kept from frame to frame: the compiler can't see the bodies' reads of them (custom HLSL), so it would trim
 	// them from the particles' data and every bit would read them as 0 after its first frame (the mud's DIState:
 	// its size 0, so it ended there, three frames out from the tyre at most).
@@ -633,7 +636,27 @@ FString UDIFxNiagaraBuilder::BuildMudNiagara()
 				R->RenderTargetUserParameter.Parameter = FNiagaraVariable(FNiagaraTypeDefinition(UTextureRenderTarget::StaticClass()), TEXT("User.CoatTarget"));
 				R->bInheritUserParameterSettings = true;
 			}},
-		{TEXT("Collide"), FNiagaraTypeDefinition(UNiagaraDataInterfaceCollisionQuery::StaticClass())}};
+		// What each bit meets: a ray along its next step, traced against the scene's own triangles (the hardware ray
+		// tracing scene; the global distance field where a card has none), its answer the next frame. RayGroup: the
+		// system's own collision group, so a bit's ray passes the other bits (a few at most) to what's behind them.
+		{TEXT("RayGroup"), I},
+		{TEXT("Trace"), FNiagaraTypeDefinition(UNiagaraDataInterfaceAsyncGpuTrace::StaticClass()),
+			[](UNiagaraDataInterface* Di) {
+				UNiagaraDataInterfaceAsyncGpuTrace* T = CastChecked<UNiagaraDataInterfaceAsyncGpuTrace>(Di);
+				T->MaxTracesPerParticle = 1;
+				T->MaxRetraces = 3;
+				T->TraceProvider = ENDICollisionQuery_AsyncGpuTraceProvider::Default;
+			}},
+		// Where the washer's drops strike, handed back to the game (ADIFlungMud::ReceiveParticleData): its spray's
+		// count and what it scrubbed off her, from the very drops that did it.
+		{TEXT("ExportTo"), FNiagaraTypeDefinition(UObject::StaticClass())},
+		{TEXT("Export"), FNiagaraTypeDefinition(UNiagaraDataInterfaceExport::StaticClass()),
+			[](UNiagaraDataInterface* Di) {
+				UNiagaraDataInterfaceExport* E = CastChecked<UNiagaraDataInterfaceExport>(Di);
+				E->CallbackHandlerParameter.Parameter = FNiagaraVariable(FNiagaraTypeDefinition(UObject::StaticClass()), TEXT("User.ExportTo"));
+				E->GPUAllocationMode = ENDIExport_GPUAllocationMode::FixedSize;
+				E->GPUAllocationFixedSize = 256;
+			}}};
 
 	FEmitterSpec F;
 	F.Name = TEXT("Fling");
@@ -644,6 +667,7 @@ FString UDIFxNiagaraBuilder::BuildMudNiagara()
 		TEXT("/Game/Mud/SM_MudFleck.SM_MudFleck"), TEXT("/Game/Mud/SM_WashDrop.SM_WashDrop")}; // (the last: the washer's water)
 	F.Most = 12000;
 	F.Reach = 8000.0;
+	F.Vec4s = {TEXT("DIRay")}; // (its ray: the query this frame, fresh, 0, 0)
 	// The coat, after the bits each frame: a stage of the same emitter. (Niagara counts a particle script's grid writes
 	// only in an emitter with simulation stages; and so the bits' splats are in Hits before the coat takes them.)
 	F.Stage = TEXT("COAT_STAGE");

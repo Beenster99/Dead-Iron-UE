@@ -7,6 +7,7 @@
 #include "NiagaraComponent.h"
 #include "NiagaraDataInterfaceArrayFunctionLibrary.h"
 #include "NiagaraEmitterInstance.h"
+#include "NiagaraFunctionLibrary.h"
 #include "NiagaraScript.h"
 #include "NiagaraSystem.h"
 #include "NiagaraSystemInstanceController.h"
@@ -61,7 +62,40 @@ void ADIFlungMud::Start(UTextureRenderTarget2D* Atlas)
 	Fx->RegisterComponent();
 	Fx->SetVariableTextureRenderTarget(TEXT("User.CoatTarget"), Atlas);
 	Fx->SetVariableInt(TEXT("User.ThrowCount"), 0);
+	// Its rays pass its own bits (a clod's ray would meet the glob beside it) to what's behind them.
+	RayGroup = UNiagaraFunctionLibrary::AcquireNiagaraGPURayTracedCollisionGroup(this);
+	if (RayGroup >= 0) UNiagaraFunctionLibrary::SetComponentNiagaraGPURayTracedCollisionGroup(this, Fx, RayGroup);
+	Fx->SetVariableInt(TEXT("User.RayGroup"), RayGroup);
+	// Where the washer's drops strike, handed back here.
+	Fx->SetVariableObject(TEXT("User.ExportTo"), this);
 	Fx->Activate(true);
+}
+
+void ADIFlungMud::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (RayGroup >= 0) UNiagaraFunctionLibrary::ReleaseNiagaraGPURayTracedCollisionGroup(this, RayGroup);
+	RayGroup = -1;
+	Super::EndPlay(Reason);
+}
+
+void ADIFlungMud::ReceiveParticleData_Implementation(const TArray<FBasicParticleData>& Data, UNiagaraSystem* NiagaraSystem, const FVector& SimulationPositionOffset)
+{
+	// (Kept a few seconds' worth at most, should nothing take them.)
+	if (JetHits.Num() > 4000) JetHits.RemoveAt(0, JetHits.Num() - 2000);
+	for (const FBasicParticleData& D : Data)
+	{
+		FMudJetHit& H = JetHits.AddDefaulted_GetRef();
+		H.At = D.Position + SimulationPositionOffset;
+		H.Normal = D.Velocity.GetSafeNormal(1e-4, FVector::UpVector);
+		H.Scrub = D.Size;
+	}
+}
+
+TArray<FMudJetHit> ADIFlungMud::TakeJetHits()
+{
+	TArray<FMudJetHit> Out = MoveTemp(JetHits);
+	JetHits.Reset();
+	return Out;
 }
 
 FString ADIFlungMud::Describe() const

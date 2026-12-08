@@ -28,6 +28,7 @@
 #include "Sim/Mud/MudBody.h"
 #include "Sim/Mud/MudFling.h"
 #include "Sim/Wet/BodyWet.h"
+#include "Mud/DIFlungMud.h"
 #include "DIMudSubsystem.generated.h"
 
 class ADIFlungMud;
@@ -51,26 +52,23 @@ public:
 
 	/** All the mud off her (a full wash, a new truck). */
 	void CleanTruck(const ADITruck* Truck);
+	/** The pressure washer's jet on her (Washer/): her coat is read back while it is, for the washer and the checks. */
+	void Watch(const ADITruck* Truck);
 	/**
-	 * The pressure washer's jet (Washer/, Docs/Washer.md) on her at a world point on the face looking Normal: the
-	 * reckoning only (what its water clears is JetWater's drops' own doing, where they strike): her coat within
-	 * RadiusM keeping Keep of itself. Returns about what it took off (full coat x m², from her coat as last read back); BandMudM2,
-	 * her band mud it washed off there (m² x her band's dirt at that height). While the jet is on her, her coat
-	 * isn't washed by her bands' drops as well.
-	 */
-	double ScrubAt(const ADITruck* Truck, const FVector& WorldAt, const FVector& WorldNormal, double RadiusM, double Keep, double* BandMudM2 = nullptr);
-	/** Mud knocked off by the jet: a speck or a glob at a world point going Vel (m/s, Unreal's axes); falls, sticks to nothing. */
-	void ShedAt(const FVector& WorldAt, const FVector& VelMs, bool bGlob);
-	/**
-	 * The pressure washer's water jet, this frame (all of it Niagara's: NS_DIMudFling's drops): drops from the nozzle
-	 * along Dir, spread to RadiusM where it meets something HitDist cm away (a narrow pencil when it meets nothing),
-	 * each clearing the coat (her body's and her wheels') where it strikes, at Rate of a full coat a second over
-	 * that patch; and a spray of fine droplets bouncing back off what it meets (At, facing Normal).
+	 * The pressure washer's water jet, this frame (all of it Niagara's: NS_DIMudFling's drops): JetDropsPerS drops a
+	 * second from the nozzle along Dir, spread to RadiusM where it meets something (a narrow pencil when it meets
+	 * nothing), each traced on the GPU against what it really meets: on her (her body, under her arches, her wheels)
+	 * it clears her coat where it strikes, at Rate of a full coat a second over that patch, and knocks the mud
+	 * there off her as flecks and globs; otherwise it bounces back off the face as fine spray. Where each struck
+	 * comes back from the GPU (TakeJetHitsOn, JetMistShown).
 	 */
 	void JetWater(const FVector& Nozzle, const FVector& Dir, bool bHit, const FVector& At, const FVector& Normal, double RadiusM, double Rate, float Dt);
-	/** The jet's drops and its bounced spray thrown in the last half second (for the tests). */
+	static constexpr double JetDropsPerS = 1800.0;
+	/** The jet's drops thrown, and its spray bounced back where drops struck (the GPU's), in the last half second (for the tests). */
 	int32 JetDropsShown() const { return JetDropsRecent; }
 	int32 JetMistShown() const { return JetMistRecent; }
+	/** Where the jet's drops struck her (world), as the GPU found them, since last asked; forgotten once taken. False: no GPU here (a dedicated server), none to tell. */
+	bool TakeJetHitsOn(const ADITruck* Truck, TArray<FVector>& Out);
 	/** For the tests: her sides and ends plastered with Globs daubs of mud (as off her wheels), on this machine. False if she has no coat box yet. */
 	bool Plaster(const ADITruck* Truck, int32 Globs);
 	/** For the tests: a thick daub of mud on her at a world point on the face looking Normal (on this machine). */
@@ -178,8 +176,8 @@ private:
 	DeadIronSim::FMudFling MudFling;
 	TMap<TWeakObjectPtr<ADITruck>, FTruckMud> Trucks;
 	TArray<FSpot> Spots;            // waiting to be sent (at most 32 a frame)
-	TArray<FVector4f> ShedsDue;     // the jet's bits waiting to be thrown (two float4 each, world places)
-	TArray<FVector4f> WaterDue;     // the jet's water and its spray, the same way (not mud: not counted with it)
+	TArray<FVector4f> WaterDue;     // the jet's water waiting to be thrown (two float4 each, world places)
+	TArray<FMudJetHit> JetHits;     // where its drops struck, from the GPU, waiting to be taken (a second or so at most)
 	double JetDropsOwed = 0;
 	int32 JetDropsRecent = 0, JetMistRecent = 0, JetDropsHalf = 0, JetMistHalf = 0;
 	double JetClock = 0;

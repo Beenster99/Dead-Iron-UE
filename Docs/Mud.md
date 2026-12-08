@@ -22,23 +22,33 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
   nothing in the tyre's grip.
 - **A spinning tyre throws a stream**: clods (6 to 11 cm), globs (2.5 to 6 cm) and fine spray (6 to 16 mm), torn
   straight up from the bog as well, each leaving with the tread's own velocity, hub's plus w x r, back and up.
-- **It sticks where it strikes, and stays**: the tight arch over the tyre's top, her floor over her wheels, her
-  low side behind each wheel (sill, tank, steps), her ends low, and her thicker parts through the scene's distance
-  fields. A clod or glob leaves a ragged blot with flecks round it when it lands hard; spray leaves specks.
+- **It sticks where it strikes, and stays**: wherever it really meets her, as she is modelled: the arch liner
+  over the tyre, her floor, sill, tank and steps behind the wheels, her ends low, another wheel. Every bit's every
+  step is a ray traced on the GPU against the hardware ray tracing scene, so nothing is caught by a made-up shape.
+  A clod or glob leaves a ragged blot with flecks round it when it lands hard; spray leaves specks. The ground
+  takes what misses her.
 - **Her tyres and wheels**: each wheel has a coat of its own (the wheel tile: outer wall, tread, inner wall).
-  Thrown mud splats on it; rolling through soft ground the walls cake from their outer edge in, a band as deep
-  as the tyre sinks; the rim's dish fills slowly in clumps, never more than about half. A parked tyre picks up
-  nothing: a fresh truck starts clean.
+  Thrown mud splats on it where it lands. Rolling through soft ground, the bog is pushed against its walls as bits
+  of their own, below the ground's face, as deep as the tyre sinks; sunk deep, slop is flung up off the rising
+  wall and some of it drops into the rim's dish. The walls and dish cake only from what lands. A parked tyre
+  picks up nothing: a fresh truck starts clean.
 - **Nothing in her cab, a little in her engine bay** (`mud_look.hlsl`'s `Exposure`, from her own shape).
 - **Wet and dry**: dark and slick while wet, drying to a pale, dull crust.
 - **Washing**: wherever the wetness system washes her (`Docs/Wet.md`: a ford, rain), her coat there goes too.
 - **The pressure washer** (`Docs/Washer.md`): its jet is NS_DIMudFling's own water drops (1800 a second at 28 m/s,
-  pale glossy streaks). Each drop scrubs the coat where it strikes (her body's or her wheels'), soaks it and
-  washes her band mud there; what it meets throws a fine spray back. The mud it takes off is thrown off her
-  (`ShedAt`). At 80% clean (the host's reckoning) her whole coat comes off, wheels too.
+  pale glossy streaks), each traced like the mud, so it reaches under her arches. Each drop scrubs the coat where
+  it strikes (her body's or her wheels'), soaks it and washes her band mud there. Where there was mud, the drop
+  knocks it off as a fleck or now and then a glob, as often as there is mud to knock. Otherwise it bounces back
+  off the face as fine spray. The GPU hands every strike back to the game (Niagara's Export data interface), and
+  the host counts her washed from those very strikes. At 80% clean her whole coat comes off, wheels too.
 
 **Co-op**: every machine flings the same mud from the same replicated wheels, and her replicated dirt bands
 limit how thick her coat may get at each height and wash it where they drop, so players see about the same mud.
+Her % clean is the host's alone, replicated: its wash map is advanced by the strikes its own GPU found (a
+dedicated server, which draws nothing, uses where the jet's aim meets her).
+
+**Without ray tracing**: the rays fall back to the global distance field (Niagara's "Project Default" order: ray
+tracing, then distance fields), coarser but the same scene.
 
 ## How it works
 
@@ -55,13 +65,18 @@ spin, radius, width, its coat's turning line and slot), each truck (her design f
 bands' keep and limit, drying, wash, and for a wheel tile how deep each tyre sinks and its tread load), the
 washer's drops, and test daubs. `ADIFlungMud` hands them to NS_DIMudFling:
 
-- **Fling** (mesh particles, at most 12 000): spawned exactly as many as the CPU says; flown under gravity and drag;
-  struck against her arch, floor and low sides (analytic), any wheel (analytic), her coat box (the washer's water),
-  and the scene's distance fields near a truck. A strike writes its splat into `Hits`.
+- **Fling** (mesh particles, at most 12 000): spawned exactly as many as the CPU says (thrown bits, then each
+  wheel's smears of bog, then the washer's drops); flown under gravity and drag. Each frame each bit sends a ray
+  along its next step and a third more (`Async GPU Trace`, hardware ray tracing; one frame late, so it is read
+  before the bit moves). Its first frame it waits for its first answer. Met: a hit inside a wheel's round is that
+  wheel's (tread or wall by the face's normal), inside her coat box hers (the face from the real normal), anything
+  else is the ground. The system's component is its own ray tracing collision group, so rays pass other bits. A
+  strike writes its splat into `Hits`; a washer's drop also reads her coat there and turns into a fleck of mud or
+  spray, and is exported.
 - **Coat** (a simulation stage over the 2048-square `CoatGrid`, every texel every frame): takes the frame's
-  splats (lumpiness 0 marks the washer's water: a scrub, not mud), packs and clears the treads, smears soft
-  ground onto rolling tyres and their rims, keeps what her bands allow, dries, rounds to bytes at random (so slow
-  changes are not lost to 8-bit rounding) and writes `/Game/Mud/RT_MudCoat`.
+  splats (lumpiness 0 marks the washer's water: a scrub, not mud), packs and clears the treads by the tread model's
+  load, keeps what her bands allow, dries, rounds to bytes at random (so slow changes are not lost to 8-bit
+  rounding) and writes `/Game/Mud/RT_MudCoat`. It adds no mud of its own anywhere.
 
 Niagara trims particle attributes its compiler doesn't see read, and custom HLSL reads are invisible to it:
 `DIFxNiagaraBuilder` lists every custom attribute in `AttributesToPreserve` (without it every bit died in 1 to 3
@@ -86,9 +101,9 @@ Lit, never emissive.
 
 ## Budget (60 fps)
 
-63 fps on the PC driving a bog with 14 000 bits in the air (quiet GPU, 2026-12-08). The coat stage runs every
-texel every frame (4 M cells, a few cheap reads each); the distance-field march runs only for bits inside a truck's
-box, up to 6 looks.
+63 fps on the PC driving a bog with 14 000 bits in the air (quiet GPU, 2026-12-08, before the rays). The coat
+stage runs every texel every frame (4 M cells, a few cheap reads each); each bit traces one ray a frame (12 000 at
+most, up to 3 retraces past other bits).
 
 ## Tests
 
@@ -96,7 +111,11 @@ box, up to 6 looks.
 - **The bog drive** (`Tools/mud_drive_test.ps1 -Hidden [-DriveFor 120]`, `-DIMudDriveTest`): a fresh truck in the
   bog must start clean (0% on tread, walls, rim, arches, sill, ends), then throw mud that lands and stays; it logs
   per-area cover at 0, 30, 60 and 120 s, each wheel's bits a second and exit speed (the near-side rear filmed), the
-  fps, and a slow-motion sequence `mud_drive_seq_00..11.png`.
+  fps, and a slow-motion sequence `mud_drive_seq_00..11.png`. **What the eye sees** (`muddrive:look`): three views
+  of her alone (near rear wheel, near side, her cab from the driver's eye), clean before and muddy after, in base
+  colour (light doesn't count). Each pixel is placed by its depth into tyre, rim, arch, sill, upper side or cab,
+  and must be at least: tyre 25%, rim 8%, arch 5%, sill 15% turned to mud; cab at most 0.2%.
+  `Saved/Screenshots/mud_look_*.png`.
 - **The washer** (`Tools/washer/wash_test.ps1 -Hidden`): the drops clear the coat where aimed and not 0.3 m below,
   the sweep takes her coat off, mud is thrown off, at 80% she comes clean.
 - `-DIPropCheck` in the packaged game: four bog tyres spun before the eye; fails under 60 fps with the mud costing
