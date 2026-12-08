@@ -379,7 +379,11 @@ void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		for (int32 e = 0; e < 2 && !bJumped; e++)
 		{
 			const USphereComponent* B = e == 0 ? Beads[0].Get() : Beads.Last().Get();
-			bJumped = !Ends[e].bFree && B && FVector::DistSquared(B->GetComponentLocation(), Ends[e].Where()) > FMath::Square(JumpCm);
+			// What its anchor moves in a frame when driven (a tow rope on a truck at speed, a slow frame) is a move,
+			// not a jump: allowed on top.
+			const AActor* On = Ends[e].To.IsValid() ? Ends[e].To->GetOwner() : nullptr;
+			const double Moves = On ? 1.5 * On->GetVelocity().Size() * DeltaTime : 0.0;
+			bJumped = !Ends[e].bFree && B && FVector::DistSquared(B->GetComponentLocation(), Ends[e].Where()) > FMath::Square(JumpCm + Moves);
 		}
 		if (bJumped) LayStraight();
 	}
