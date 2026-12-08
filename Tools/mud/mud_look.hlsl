@@ -236,6 +236,16 @@ if (Mode < 0.5)
 // Mode 1: the surface's normal, flattened under mud and bent by its relief (heights' slope across it).
 float3 nb = normalize(Bent);
 nb = normalize(lerp(nb, M.n, m0.x * 0.85));
+// In a tyre's tread the mud fills the grooves: its face is the tread's own round (out from the axle), not the
+// lug's side it lies on, so a filled tread is lit as one smooth band of mud, its gaps gone (lit by the lugs'
+// own sides, the grooves still showed through it).
+if (M.groove >= 0.0 && m0.x > 0.0)
+{
+	float3 axg = normalize(cx);
+	float3 radg = P - axg * dot(axg, P);
+	if (dot(radg, radg) > 1e-6) nb = normalize(lerp(nb, normalize(radg), m0.x));
+	return float4(nb.x, nb.y, nb.z, m0.x);
+}
 if (m0.x <= 0.0 || M.px > 2.5) return float4(nb.x, nb.y, nb.z, m0.x);
 float3 t1 = cross(M.n, M.up);
 if (dot(t1, t1) < 0.01) t1 = cross(M.n, float3(1.0, 0.0, 0.0));
