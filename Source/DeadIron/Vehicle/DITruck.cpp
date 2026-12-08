@@ -390,7 +390,70 @@ void ADITruck::SetupBody()
 	for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 	AppliedMass = -1;
 	ApplyMass();
+	BuildAttachPoints();
 	UE_LOG(LogDITruckModel, Log, TEXT("%s: a Chaos body of %d welded parts"), *Kind.ToString(), Welded.Num());
+}
+
+void ADITruck::BuildAttachPoints()
+{
+	for (const TPair<FName, TObjectPtr<USceneComponent>>& P : AttachPoints)
+		if (P.Value) P.Value->DestroyComponent();
+	AttachPoints.Reset();
+	// Her kind's tuning (design frame: x right, y up from the ground, -z forward), Dead Iron's names.
+	const FString Path = FPaths::ProjectDir() / TEXT("Data/Sim/Vehicles") / (Kind.ToString() + TEXT(".json"));
+	FString Text;
+	TSharedPtr<FJsonObject> J;
+	if (!SimPtr || !FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), J) || !J) return;
+	const V3 Com = SimPtr->Kit().Com;
+	auto Add = [&](const TCHAR* Name, const TSharedPtr<FJsonObject>& O, const TCHAR* Field, const V3& Nudge) {
+		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+		if (!O || !O->TryGetArrayField(Field, A) || A->Num() != 3) return;
+		const V3 P((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
+		USceneComponent* C = NewObject<USceneComponent>(this, FName(Name));
+		C->SetupAttachment(Root);
+		C->SetRelativeLocation(DITruckFrame::ToUnreal(P + Nudge - Com));
+		C->RegisterComponent();
+		AttachPoints.Add(FName(Name), C);
+	};
+	const TSharedPtr<FJsonObject>* Winch = nullptr;
+	if (J->TryGetObjectField(TEXT("winch"), Winch))
+	{
+		Add(TEXT("Fairlead"), *Winch, TEXT("fairlead"), V3());
+		// (Her drum sits just behind its fairlead.)
+		Add(TEXT("WinchDrum"), *Winch, TEXT("fairlead"), V3(0, 0, 0.3));
+	}
+	const TSharedPtr<FJsonObject>* Rear = nullptr;
+	if (J->TryGetObjectField(TEXT("rearWinch"), Rear)) Add(TEXT("RearFairlead"), *Rear, TEXT("fairlead"), V3());
+	const TSharedPtr<FJsonObject>* Tow = nullptr;
+	if (J->TryGetObjectField(TEXT("towPoints"), Tow))
+	{
+		Add(TEXT("TowFront"), *Tow, TEXT("front"), V3());
+		Add(TEXT("TowFrontLeft"), *Tow, TEXT("frontLeft"), V3());
+		Add(TEXT("TowRear"), *Tow, TEXT("rear"), V3());
+		Add(TEXT("Hitch"), *Tow, TEXT("rear"), V3());
+		Add(TEXT("Eye_Left"), *Tow, TEXT("left"), V3());
+		Add(TEXT("Eye_Right"), *Tow, TEXT("right"), V3());
+		Add(TEXT("Eye_RoofLeft"), *Tow, TEXT("roofLeft"), V3());
+		Add(TEXT("Eye_RoofRight"), *Tow, TEXT("roofRight"), V3());
+	}
+}
+
+USceneComponent* ADITruck::AttachPoint(FName Name) const
+{
+	const TObjectPtr<USceneComponent>* C = AttachPoints.Find(Name);
+	return C ? C->Get() : nullptr;
+}
+
+float ADITruck::PtoPowerKw() const
+{
+	if (!State || !SimPtr || !State->Engine.Running) return 0.f;
+	const double Rpm = State->Engine.Rpm;
+	return float(SimPtr->FullTorque(Rpm) * DeadIronSim::RadPerSec(Rpm) / 1000.0);
+}
+
+void ADITruck::SetPtoLoadNm(float Nm)
+{
+	if (State) State->PtoLoad = FMath::Max(0.0, double(Nm));
 }
 
 void ADITruck::ApplyMass()

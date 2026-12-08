@@ -469,6 +469,14 @@ public:
 	DeadIronSim::V3 LastForce, LastTorque;
 	// The parts welded into her body (each its own collision: Tools/ue_build_workshop.py part_collision).
 	const TArray<TObjectPtr<UStaticMeshComponent>>& BodyParts() const { return Welded; }
+	// Where ropes and chains fasten to her body (Docs/TruckPhysics.md "Attach points"), from her kind's
+	// tuning: Fairlead, WinchDrum, RearFairlead, TowFront, TowFrontLeft, TowRear, Hitch and lifting eyes
+	// Eye_Left, Eye_Right, Eye_RoofLeft, Eye_RoofRight. Null if she has no such point.
+	USceneComponent* AttachPoint(FName Name) const;
+	// The power her engine is making now (kW; 0 stopped), for a drum on her power take-off; and that drum's
+	// load on her engine (N m at the crank, host), stepped with her each substep.
+	float PtoPowerKw() const;
+	void SetPtoLoadNm(float Nm);
 
 private:
 	// Her Chaos body's root (her centre of mass): a small box of no collision, her part meshes welded to it.
@@ -476,6 +484,9 @@ private:
 	TObjectPtr<UBoxComponent> Root;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Welded;
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<USceneComponent>> AttachPoints;
+	void BuildAttachPoints();
 	double AppliedMass = -1;
 	void SetupBody();
 	bool IsBodyPart(const UStaticMeshComponent* C) const;

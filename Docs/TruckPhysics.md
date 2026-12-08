@@ -61,6 +61,15 @@ torque (`FDITruckSnap::Force`, `Torque`) and has the host's mass (`MassKg`). Loo
 replication mode, so cargo on a guest's view of a bed does not fight it. The snapshot still carries the
 wheels, engine, water and controls for drawing.
 
+## Attach points
+
+For the physical ropes (thread "Make cargo, ropes and canvas physical"): scene components on her body,
+`ADITruck::AttachPoint(Name)`, from her kind's tuning: `Fairlead`, `WinchDrum` (0.3 m behind it),
+`RearFairlead`, `TowFront`, `TowFrontLeft`, `TowRear`, `Hitch` (her rear tow hook), and lifting eyes
+`Eye_Left`, `Eye_Right`, `Eye_RoofLeft`, `Eye_RoofRight`. A rope's Chaos constraint fastens to the root
+body at one of these. `PtoPowerKw()` is her engine's power now; `SetPtoLoadNm()` loads her engine from a
+drum on her power take-off (`TruckState::PtoLoad`, added to the Sim/Recovery winch's own drag).
+
 ## Tests
 
 - `SimTest/Vehicle/vehicle_test` and the other trace tests: the sim moving her itself, unchanged against
@@ -76,5 +85,4 @@ wheels, engine, water and controls for drawing.
   dig map (`IDig::HeightAt`, changed tiles from the deep mud work) instead of the landscape, so a truck in
   a deep rut rests on its floor, not on the undug surface.
 - The Thane's hull on its tracks, jacks and stands as Chaos contacts, hitches and tow bars as Chaos
-  joints, and attach points (`Fairlead`, `WinchDrum`, `TowFront`, `TowRear`, `Hitch`, `Eye_*`) for the
-  physical ropes thread.
+  joints.

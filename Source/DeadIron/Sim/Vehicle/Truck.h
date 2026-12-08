@@ -239,6 +239,9 @@ struct TruckState
 	double Cargo = 0;    // the parts on her load floor, kg, and where (design frame)
 	V3 CargoAt{0, 1, 0};
 	std::vector<OutsideForce> Pulls;
+	// (Docs/TruckPhysics.md) A load on her engine from her power take-off, N m at the crank: a physical
+	// winch drum's (the ropes' own drum model), as her Sim/Recovery winch's drag is. 0: none.
+	double PtoLoad = 0;
 
 	// Where each of her body's touching points grips the ground (Dead Iron t.scrape).
 	struct Spot

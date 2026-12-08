@@ -774,7 +774,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const bool FrontDrive = !Tracked && t.FourWD && FrontShaft;
 	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, t.Range);
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
-	const EngineTorques Torques = StepEngine(T, W, t, dt, Winch ? Winch->EngineDrag(t) : 0);
+	const EngineTorques Torques = StepEngine(T, W, t, dt, (Winch ? Winch->EngineDrag(t) : 0) + std::fmax(0.0, t.PtoLoad));
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
