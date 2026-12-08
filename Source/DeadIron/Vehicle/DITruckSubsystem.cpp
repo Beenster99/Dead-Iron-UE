@@ -11,6 +11,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckPhysics.h"
+#include "PhysicsEngine/PhysicsConstraintComponent.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Water/DIWaterSubsystem.h"
 
@@ -424,6 +425,51 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 	}
 }
 
+void UDITruckSubsystem::KeepApart()
+{
+	TSet<FString> Want;
+	auto Pair = [&](ADITruck* A, ADITruck* B) {
+		if (!IsValid(A) || !IsValid(B) || A == B || !A->UsesPhysicsBody() || !B->UsesPhysicsBody()) return;
+		if (A->GetName() > B->GetName()) Swap(A, B);
+		const FString Key = A->GetName() + TEXT("|") + B->GetName();
+		Want.Add(Key);
+		if (ApartJoints.Contains(Key)) return;
+		UPrimitiveComponent* RA = Cast<UPrimitiveComponent>(A->GetRootComponent());
+		UPrimitiveComponent* RB = Cast<UPrimitiveComponent>(B->GetRootComponent());
+		if (!RA || !RB) return;
+		UPhysicsConstraintComponent* J = NewObject<UPhysicsConstraintComponent>(A, FName(*(TEXT("Apart_") + B->GetName())));
+		J->SetupAttachment(RA);
+		J->RegisterComponent();
+		J->SetLinearXLimit(LCM_Free, 0.f);
+		J->SetLinearYLimit(LCM_Free, 0.f);
+		J->SetLinearZLimit(LCM_Free, 0.f);
+		J->SetAngularSwing1Limit(ACM_Free, 0.f);
+		J->SetAngularSwing2Limit(ACM_Free, 0.f);
+		J->SetAngularTwistLimit(ACM_Free, 0.f);
+		J->SetDisableCollision(true);
+		J->SetConstrainedComponents(RA, NAME_None, RB, NAME_None);
+		ApartJoints.Add(Key, J);
+	};
+	// A truck and her trailer or tug (the coupling's forces keep them together: Sim/Vehicle/Hitch.h).
+	for (const TArray<ADITruck*, TInlineAllocator<2>>& G : StepGroups)
+		if (G.Num() == 2) Pair(G[0], G[1]);
+	// A carried truck and her lorry (Haul), and anything else an after-tick part keeps apart.
+	if (!AfterSources.IsEmpty())
+		for (int32 i = 0; i < Trucks.Num(); i++)
+			for (int32 k = i + 1; k < Trucks.Num(); k++)
+			{
+				bool bApart = false;
+				for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(Trucks[i].Get(), Trucks[k].Get());
+				if (bApart) Pair(Trucks[i].Get(), Trucks[k].Get());
+			}
+	for (auto It = ApartJoints.CreateIterator(); It; ++It)
+		if (!Want.Contains(It.Key()))
+		{
+			if (It.Value()) It.Value()->DestroyComponent();
+			It.RemoveCurrent();
+		}
+}
+
 void UDITruckSubsystem::PhysicsSubstep(double Dt)
 {
 	UWorld* W = GetWorld();
@@ -488,6 +534,7 @@ void UDITruckSubsystem::StepAll()
 		TArray<ADITruck*, TInlineAllocator<2>>& Group = StepGroups.AddDefaulted_GetRef();
 		for (size_t i : G) Group.Add(MemberTrucks[int32(i)]);
 	}
+	KeepApart();
 	// Those with no Chaos body (no model built yet, or held still by a test) are stepped here, as Dead Iron
 	// steps them: each takes her four small steps, meeting the others as posts.
 	for (const TArray<ADITruck*, TInlineAllocator<2>>& Group : StepGroups)

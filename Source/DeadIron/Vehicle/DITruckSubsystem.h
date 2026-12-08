@@ -163,6 +163,11 @@ private:
 	FDITruckSimCallback* Callback = nullptr;
 	// The hitch groups in stepping order, made on the game thread each tick for the physics substeps.
 	TArray<TArray<ADITruck*, TInlineAllocator<2>>> StepGroups;
+	// Pairs of trucks whose Chaos bodies must not collide (a truck and her trailer or tug, a carried truck
+	// and her lorry): each held by a constraint of free motion with collision off between them.
+	void KeepApart();
+	UPROPERTY(Transient)
+	TMap<FString, TObjectPtr<class UPhysicsConstraintComponent>> ApartJoints;
 	FDITruckStepTick StepTick;
 
 	// The hitches' view of every truck, in the stepping order (rebuilt each tick).
