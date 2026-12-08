@@ -70,11 +70,17 @@ per machine, never sent:
   the sky light (its cube map looking up: the light a drop or a flake scatters from the whole sky, which a thin
   lit sprite leaves out; without it a white flake is exactly the grey of an overcast sky and can't be seen).
   It follows the sky, so at night only the lamps show them.
-- **Splashes: `NS_DIRainSplash`.** Where drops land, more the harder it rains, most of them near: on what the
-  cover picture says they land on (the ground, the shed roof, a bonnet). Four droplets a splash thrown up a
-  few centimetres and falling back (`Droplets`), and a ring spreading flat on the surface (`Rings`,
-  `M_DIRainRing`, its ripple's two faces catching the light). The splashes are placed where drops land, not
-  spawned by each drop's collision: a GPU emitter can't send events, and as many land as fall.
+- **Splashes: `NS_DIRainSplash`.** Where drops land, more the harder it rains, most of them near, on the real
+  surface: the cover picture says how high rain stops round there (in 50 cm cells, so a bonnet and her cab's
+  roof share one), and the scene's depth (`QuerySceneDepthGPU`) finds the surface itself, its place and its
+  normal. A splash goes only where that surface is in view, faces up and is open to the sky (as high as the
+  cover picture's stop over it); in grass and leaves at the ground's height it lands on the ground among
+  them. Four droplets a splash thrown up off the surface along its normal and out round it as a crown
+  (`Droplets`). A ring spreading flat (`Rings`, `M_DIRainRing`, its ripple's two faces catching the light)
+  only on water: the burns, fords and sea are drawn with no collision, so the cover traces find their bed and
+  `ADIWeatherFx` lifts each such cell to the water's surface (`IWater`) and marks it water (the cover
+  texture's G). The splashes are placed where drops land, not spawned by each drop's collision: a GPU emitter
+  can't send events, and as many land as fall.
 - **Snow: `NS_DISnow`**, near and far like the rain but packed closer: three times the drops' count in a 16 m
   box (3 m below to 7 m above the eye), two and a half times the far ones. Clumps of flakes 1 to 5 cm (bigger the harder it snows; big
   flakes fall faster, about a metre a second), drifting with the wind and carried round by the air's eddies
@@ -90,7 +96,7 @@ per machine, never sent:
   things (300 cm), its edges from the cloud noise, cubed so they feather out. It replaces the fog's second layer near the ground, which only stands in if `NS_DIMist` isn't
   there (`ADISky::SetGroundMist`).
 - **The cover picture** (`FCoverGrid`): 128 x 128 cells of 50 cm (64 m) round the camera, fixed to the world,
-  each the height rain stops at there, from line traces straight down (384 a frame, asynchronous; first the
+  each the height rain stops at there (and whether that is water's surface), from line traces straight down (384 a frame, asynchronous; first the
   cells not yet known, nearest first, then the 12 m round the camera again and again for moving trucks, then
   the rest). Sent to the systems (`User.CoverTex`, a texture data interface: cell = `floor(xy / 50) mod 128`,
   with the camera's place in its 64 m square, `User.CoverEye`, so the GPU needs no world position it can't
