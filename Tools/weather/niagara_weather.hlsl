@@ -335,3 +335,72 @@ Particles.Velocity = v;
 Particles.SpriteSize = float2(size, size * lerp(0.45, 0.7, s.y));
 Particles.SpriteRotation = Particles.SpriteRotation + dt * (s.z - 0.5) * 16.0 * (1.0 + 3.0 * gust);
 Particles.Color = float4(U_Tint.rgb, saturate(U_Mist.x * sin(3.14159265 * na) * nearFade * farFade));
+//== RUNOFF_SPAWN
+// Water running off the edges in the rain and while it drains (Docs/Weather.md "Lying snow", runoff): a
+// stream pouring off a roof's edge, a gutter, a truck's sill, wherever the cover picture drops 60 cm or more
+// to the cell beside it. One of 96 spots near the camera, held four seconds: the first edge found among
+// eight cells tried (a hash of the spot and the time); none found, the particle isn't born.
+float3 eye = U_Eye;
+float cell = U_Cover.x;
+int n = (int)(U_Cover.y + 0.5);
+uint spot = (uint)(rand(1.0f) * 96.0);
+uint bucket = (uint)floor(Engine.Time / 4.0);
+float life = 0.0;
+float3 cp = eye;
+float3 vel = float3(0.0, 0.0, 0.0);
+float ground = eye.z - 2000.0;
+for (int t = 0; t < 8 && life <= 0.0; ++t)
+{
+    uint h = spot * 747796405u + bucket * 2891336453u + (uint)t * 277803737u + 12345u;
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    float r1 = (float)(h & 0xffffu) / 65535.0;
+    float r2 = (float)(h >> 16) / 65535.0;
+    float2 dc = (float2(r1, r2) * 2.0 - 1.0) * 1500.0;
+    if (U_Cover.z < 0.5) break;
+    int2 cc = (int2)floor((U_CoverEye.xy + dc) / cell);
+    int2 c0 = ((cc % n) + n) % n;
+    float4 tx = float4(0.0, 0.0, 0.0, 0.0);
+    CoverTex.LoadTexture2D(c0.x, c0.y, 0, tx);
+    if (tx.r < -1.0e6) continue;
+    for (int d = 0; d < 4 && life <= 0.0; ++d)
+    {
+        int2 dd = d == 0 ? int2(1, 0) : d == 1 ? int2(-1, 0) : d == 2 ? int2(0, 1) : int2(0, -1);
+        int2 c1 = (((cc + dd) % n) + n) % n;
+        float4 tn = float4(0.0, 0.0, 0.0, 0.0);
+        CoverTex.LoadTexture2D(c1.x, c1.y, 0, tn);
+        if (tn.r < -1.0e6 || tx.r - tn.r < 60.0) continue;
+        // On the edge between the two cells, somewhere along it (fixed for the spot), at the top.
+        float along = frac(r1 * 7.31 + r2 * 3.17);
+        float2 corner = (float2)cc * cell - U_CoverEye.xy + eye.xy;
+        float2 at = corner + (dd.x != 0 ? float2(dd.x > 0 ? cell : 0.0, along * cell) : float2(along * cell, dd.y > 0 ? cell : 0.0));
+        cp = float3(at, tx.r - U_CoverEye.z + eye.z);
+        ground = tn.r - U_CoverEye.z + eye.z;
+        vel = float3((float2)dd * lerp(15.0, 40.0, rand(1.0f)), -20.0);
+        life = 2.5;
+    }
+}
+Particles.Position = cp;
+Particles.Velocity = vel;
+Particles.Lifetime = life;
+Particles.DIState = float4(ground, rand(1.0f), 0.0, 0.0);
+Particles.SpriteSize = float2(0.01, 0.01);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(0.0, 1.0, rand(1.0f), 0.0);
+//== RUNOFF_UPDATE
+// Falls, a thin stream breaking into drops, until it reaches what's below (then gone: the splashes and the
+// rings are the rain's).
+float dt = Engine.DeltaTime;
+float4 s = Particles.DIState;
+float3 v = Particles.Velocity;
+v.z -= 980.0 * dt;
+float3 cp = Particles.Position + v * dt;
+bool gone = cp.z < s.x;
+if (gone) Particles.Lifetime = 0.0;
+float dist = length(cp - U_Eye);
+float width = max(1.2, dist * 0.0012) * lerp(0.8, 1.4, s.y);   // (a pour off an edge is a centimetre or two thick)
+float faint = saturate(1.2 / max(1.2, dist * 0.0012));
+float3 rv = v - U_EyeVel;
+Particles.Position = cp;
+Particles.Velocity = v;
+Particles.SpriteSize = float2(width, clamp(length(rv) * 0.035, width, 60.0));
+Particles.Color = float4(U_Tint.rgb, gone ? 0.0 : saturate(U_Runoff.y * faint * (1.0 - smoothstep(2500.0, 3000.0, dist))));

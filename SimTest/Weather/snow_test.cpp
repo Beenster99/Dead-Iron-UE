@@ -3,6 +3,7 @@
 // the sky's words, drifts, and grip and drag by difficulty.
 #include "Weather/Snow.h"
 #include "Weather/Precip.h"
+#include "Weather/SnowField.h"
 
 #include <cmath>
 #include <cstdio>
@@ -114,6 +115,35 @@ int main()
 	}
 	Check(Lo >= 0.35 && Hi > 1.4 && Hi <= 2.15 && std::fabs(Sum / 400.0 - 1.0) < 0.2, "drifts: blown thin on the rises, deep in the drifts, about the open depth overall");
 	Check(SnowHash01(-3, 7) == SnowHash01(-3, 7) && SnowHash01(1, 2) != SnowHash01(2, 1), "the drift hash is fixed (the shader's is the same)");
+	// The wind's drifts: still air is DriftAt's; a lee face gathers more than a face into the wind.
+	Check(std::fabs(WindDrift(10.0, 20.0, 1.0, 0.0, 0.0, 0.0, 0.0) - DriftAt(10.0, 20.0)) < 1e-9, "no wind: the drifts are the still ones");
+	{
+		double Lee = 0.0, Into = 0.0;
+		for (int I = 0; I < 200; ++I)
+		{
+			Lee += WindDrift(I * 2.3, I * 1.1, 0.71, -0.71, 1.0, 0.15, -0.15);
+			Into += WindDrift(I * 2.3, I * 1.1, 0.71, -0.71, 1.0, -0.15, 0.15);
+		}
+		Check(Lee > Into * 1.5, "a slope turned from the wind gathers snow, one into it is scoured");
+	}
+	// The marks: a boot pressed in packs the snow there and nowhere else; fresh snow fills it back in; a
+	// mark 64 m off is forgotten as the camera moves on.
+	{
+		FSnowField F;
+		F.SetFocus(100.0, 200.0);
+		F.Press(101.0, 200.0, 0.15, 0.055, 0.0, 0.85, 0);
+		const double In = F.PressAt(101.0, 200.0), Beside = F.PressAt(101.0, 200.3);
+		Check(In > 0.8 && Beside == 0.0, "a boot packs the snow under it and nowhere else");
+		Check(F.PrintAt(101.0, 200.0) == 0.0, "a boot in snow leaves no print in the mud");
+		for (int I = 0; I < 2000; ++I) F.Refill(1.0 / 60.0, 0.05, 0.0);
+		Check(F.PressAt(101.0, 200.0) < In * 0.5, "fresh snow fills the tracks in");
+		F.Press(101.0, 200.0, 0.15, 0.055, 0.0, 0.85, 1);
+		for (double X = 100.0; X < 200.0; X += 1.0) F.SetFocus(X, 200.0);
+		Check(F.PrintAt(101.0, 200.0) == 0.0 && F.PrintAt(165.0, 200.0) == 0.0, "marks left behind are forgotten, none shows up 64 m on");
+		F.SetDrift(10, 20, 1.7f, true);
+		double D = 0.0;
+		Check(F.DriftAt(5.2, 10.2, D) && std::fabs(D - 1.7) < 1e-6 && !F.DriftAt(5.2 + 64.0, 10.2, D), "a drift is read in its own cell only");
+	}
 
 	// --- Grip and drag ---
 	SnowPatch Fresh{0.1, 0.0, 0.0, 1.0}, Deep{0.5, 0.0, 0.0, 1.0}, Iced{0.01, 0.0, 1.0, 1.0}, None{0.0, 0.0, 0.0, 1.0};

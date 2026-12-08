@@ -16,7 +16,10 @@ The estate has its own clock and weather, the same for everyone in the game. A f
 - Water drips and runs off the shed roof and its gutters, and off the trucks' sills and mirrors, for a few minutes after the rain stops.
 - Rain soaks the ground, more slowly under the trees. Wet ground is softer and puddles stand ([[ground]]).
 - After heavy rain the burns rise in spate: a ford can get deep and fast ([[water-marks]]).
-- **Snow.** It snows in the winter months when a cold spell comes in, and on the high ground whenever it is cold enough, sometimes while the yard has rain. It lies on the ground, roofs and the tops of the trucks, deeper in drifts and on the hill, and stays out of the shed.
+- **Snow.** It snows in the winter months when a cold spell comes in, and on the high ground whenever it is cold enough, sometimes while the yard has rain. It lies deep on the ground, roofs and the tops of the trucks, and stays out of the shed and from under the trucks.
+- The wind drifts it: deep behind walls, trucks and the shed, banked up in front of them, and in ridges across open ground. Drifts are as deep to drive through as they look.
+- Wheels and boots leave real tracks: hollows pressed into the snow that fill in slowly while it keeps snowing. Packed tracks are shallower to drive in but grip less. In wet mud your boots leave prints too.
+- In the rain water runs off the trucks' roofs and the yard's edges in streams, and sheets down their sides and down slopes.
 - Driving on snow: less grip, worse where wheels have packed it and worst on ice after a thaw has frozen again; deep snow and drifts drag and can bog a truck. A mud tread or tracks grip better; carry a shovel and planks. How hard it is follows the Weather setting (settled, changeable or wet).
 - A thaw turns it to slush, then to wet ground and full burns.
 - Start a game in winter with **Settings > Gameplay > Season**, or hold it with **Weather > Always snowing** or **Always blizzard**.

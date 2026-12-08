@@ -404,6 +404,20 @@ mat.set_editor_property("tangent_space_normal", False)
 mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
 
 
+def _lay_snow(m, kind, displace=None):
+    """The lying snow in this material too (Tools/weather/snow_surfaces.py, Docs/Weather.md "Lying snow")."""
+    import os as _os
+    import sys as _sys
+    here = _os.path.join(_os.path.abspath(unreal.Paths.project_dir()), "Tools", "weather")
+    if here not in _sys.path:
+        _sys.path.insert(0, here)
+    try:
+        import snow_surfaces
+        snow_surfaces.add_snow(m, kind, displace)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] no snow of its own in %s: %s" % (m.get_name(), e))
+
+
 def tex_param(name, x, y):
     node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObjectParameter, x, y)
     node.set_editor_property("parameter_name", name)
@@ -463,6 +477,7 @@ else:
     mel.connect_material_expressions(rough0, "", call, "Roughness")
 mel.connect_material_property(call, "BaseColor", unreal.MaterialProperty.MP_BASE_COLOR)
 mel.connect_material_property(call, "Roughness", unreal.MaterialProperty.MP_ROUGHNESS)
+_lay_snow(mat, 0, "wpo")
 
 mel.recompile_material(mat)
 assets.save_loaded_asset(mat)

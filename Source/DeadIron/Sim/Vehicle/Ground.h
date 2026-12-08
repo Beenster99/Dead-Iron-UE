@@ -58,6 +58,13 @@ public:
 	// (Snow, Docs/Weather.md) What snow lies at (x, z): whether any, and its depth, slush, ice and the
 	// difficulty's severity. A ground with no weather has none.
 	virtual bool SnowAt(double X, double Z, SnowPatch& Out) const { (void)X, (void)Z, (void)Out; return false; }
+	// (Snow, Docs/Weather.md "Lying snow") A wheel or a boot pressing the snow at (x, z): an oriented box, half its
+	// length along Yaw (radians from +x toward +z) and half its width, Amount 0..1 of the depth pressed out;
+	// bMud: a print in wet mud instead. The marks are the ground's to keep (SnowField.h); none by default.
+	virtual void PressSnow(double X, double Z, double HalfLen, double HalfWid, double Yaw, double Amount, bool bMud) const
+	{
+		(void)X, (void)Z, (void)HalfLen, (void)HalfWid, (void)Yaw, (void)Amount, (void)bMud;
+	}
 	// The solid uprights within about R of (x, z), appended to Out (which is cleared first). Order matters
 	// only to the last bit of the sums; Dead Iron's is by 8 m grid square, south to north, west to east.
 	virtual void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const { (void)X, (void)Z, (void)R, Out.clear(); }

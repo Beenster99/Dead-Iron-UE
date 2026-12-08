@@ -135,9 +135,12 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
   ground has it from `ADIWeather` every game minute): less grip (fresh, more when packed by wheels, worst on
   ice under thin snow, a little more in slush), a mud tread or tracks losing less; deep snow drags like soft
   ground so trucks sink, rut and can bog in drifts. Times the difficulty: 0.6 settled, 1 changeable, 1.35 wet
-  (Settings > Gameplay > Weather, the person's choice 7 Dec 2026). Drifts: `DriftAt`, 0.35 to 2 times the
-  open depth, an integer hash the snow's look shares bit for bit.
-- **The look**: falling flakes are `NS_DISnow` ("Rain and snow" above), sleet both systems at once. Lying snow is `M_DISnowCover` (`Tools/weather/snow_cover.hlsl`), a
+  (Settings > Gameplay > Weather, the person's choice 7 Dec 2026). Drifts: round what stands in the wind
+  where worked out, else `WindDrift` (0.2 to 2.6 times the open depth), and packed snow from the tracks
+  ("Lying snow" below), the same numbers the materials draw.
+- **The look**: falling flakes are `NS_DISnow` ("Rain and snow" above), sleet both systems at once. Lying
+  snow on the ground, the yard, the shed and the trucks is their own materials' ("Lying snow" below); on
+  everything else (trees, props) it is `M_DISnowCover` (`Tools/weather/snow_cover.hlsl`), a
   post-process on `ADIWeatherFx` (on only while snow lies) over the lit scene: whitening what faces the sky,
   steeper faces as it deepens, patchy while thin, drifted, none under cover (the cover picture) and thinning
   near eaves, none on water or unlit things, lit by the light the surface under it got. Wheels' tracks
@@ -155,6 +158,49 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
 - Settings > Graphics > "Rain and snow" (`RainSnow`, -1 follows the overall level) sets `ADIWeatherFx::SetQuality` to 25/50/75/100% of the drops and flakes.
 - Hands-off check: `-DIRainTest` runs storm, cover, fps, snow, fps, thaw and logs `DI TEST PASS rain` (or FAIL with the step) then quits. It needs 60 fps average in storm and snow.
 - Pictures: `-DIRainShots=<folder>` writes `rain_night.png` (a held storm at 01:00 beside the nearest truck under the open sky, her headlamps on, looking along her beams) and `snow_hill.png` (a blizzard on the highest ground within 300 m at 13:00, looking level across the valley), then quits. `-DIRainShotHour=<h>` moves the first picture's hour, `-DIRainShotSnow` makes it snow in it too, `-DIRainShotUI` keeps what's drawn over the view (Niagara's debug HUD: `-ExecCmds="fx.Niagara.Debug.Hud Enabled=1 ..."`).
+
+### Lying snow
+
+Real snow in the surfaces' own materials, with depth, tracks, drifts and runoff (Niagara rain and snow
+round 2). Pictures: `-DIRainShots=<folder> -DIRainShotSet=surfaces` writes `snow_tracks.png`,
+`snow_tracks_top.png` and `rain_runoff.png` round the nearest upright truck out from under the trees.
+
+- **In the materials**: `Tools/weather/snow_surfaces.py` (run last by `Tools/ue_build_weather.py`, and by
+  the estate, ground and yard builders when they remake a material) puts two Custom nodes from
+  `Tools/weather/snow_surface.hlsl` between each material's own outputs and its pins: STATE (how far snow
+  covers it, its depth, how packed, a boot print in mud) and LOOK (the colour, roughness and a world normal).
+  World-aligned: the depth at the point's height from `SnowB0..4`, what faces the sky (deeper snow takes
+  steeper faces), patchy while thin. Surfaces: `M_EstateGround`, `M_BakedGround` (Nanite tessellation,
+  displaced by the depth, 120 cm full scale, through `UDIWeatherNiagaraBuilder::SetSnowDisplacement`
+  because Python can't reach the Displacement pin), `M_GroundPatch` (the rut patch: World Position
+  Offset), `M_GreyBox`, `M_ShedSurface`, `M_DIVehiclePaint` (and `M_DIVehicleSurface` where it exists).
+  Re-running the builder brings the nodes' code up to date. They write Specular 0.47, which tells
+  `M_DISnowCover` to leave them alone. `Config/DefaultEngine.ini`: `r.Nanite.AllowTessellation=1`,
+  `r.Nanite.Tessellation=1`.
+- **Kept out by cover**: `RT_DISnowCover` (128 x 128 RG32F, the cover picture's 50 cm cells: R the
+  height rain and snow stop at, G the drift), its four nearest cells blended so a roof's edge ramps rather
+  than steps. None under a roof, a truck or in the shed.
+- **Tracks**: `Sim/Weather/SnowField.h` (`SnowField()`): 1024 x 1024 cells of 6.25 cm over 64 m,
+  wrapping and fixed to the world, moving with the camera in 4 m blocks (cells coming into the window are
+  cleared). Two bytes a cell: snow pressed, a boot print in mud. Wheels press it from the truck sim
+  (`ITerrain::PressSnow`, along the tyre's roll, wider for tracks, harder with load); `ADIWeatherFx`
+  presses boot prints for every walking character out under the sky, every 72 cm. Fresh snow fills the
+  tracks again a little at a time (32 rows a tick). The changed rectangles go to `RT_DISnowTracks`
+  (RG8) with `UpdateTexture2D`. The sim reads the same cells: `SnowAt` gives `Packed`, the snow there is
+  a quarter as deep and grips like packed snow, so a truck sinks less in a track than beside it.
+- **Drifts**: every half second `ADIWeatherFx::WorkDrifts` works out, from the cover picture, the lee
+  behind anything 40 cm or taller (up to eight times its height downwind, deepest at about twice) and a
+  bank in front of it, over `WindDrift` (wind-stretched ridges and the ground's lee). Into
+  `RT_DISnowCover` G for the materials and `SnowField().SetDrift` for the sim. Beyond about 30 m both use
+  `WindDrift` alone (`SnowGround.h`, the same sums in HLSL). The wind's strength is (sway - 0.3) / 1.5 from
+  the sky's wind; no new MPC parameters.
+- **Boot prints in mud**: the mud byte darkens and glosses the ground while it is wet (`Wetness`).
+- **Runoff**: in rain and while things drain, LOOK slides streaked noise along the slope (down a wall,
+  down the ground's fall) as thin sheets of water, two phases crossfaded like a flow map. `NS_DIRunoff`
+  pours streams off edges: where the cover picture drops 60 cm or more to the next cell (a roof's or a
+  truck's edge), driven by `RoofWet` (rate `Pour * 2400`).
+- **Checks**: `-DIRainTest`'s snow step presses a boot 3 m off and needs the depth there under 0.6 of what it was
+  and `Packed` over 0.5, and the marks shown; storm and snow still need 60 fps.
 
 ## Frames and clock
 

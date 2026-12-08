@@ -6,7 +6,10 @@
 #if WITH_EDITOR
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "EdGraphSchema_Niagara.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpression.h"
 #include "Materials/MaterialInterface.h"
+#include "MaterialEditingLibrary.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
@@ -547,12 +550,41 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Mist.Reach = 5000.0;
 		BuildSystem(TEXT("NS_DIMist"), P, {Mist}, Sections, Err);
 	}
+	// The runoff: streams pouring off the roofs' and the trucks' edges in the rain and while it drains.
+	{
+		TArray<FUserParam> P = Common;
+		P.Append({{TEXT("Runoff"), V4}, {TEXT("RunoffRate"), F}});
+		FEmitterSpec Streams;
+		Streams.Name = TEXT("Streams");
+		Streams.Spawn = TEXT("RUNOFF_SPAWN");
+		Streams.Update = TEXT("RUNOFF_UPDATE");
+		Streams.Rate = TEXT("RunoffRate");
+		Streams.Material = TEXT("M_DIRainDrop");
+		Streams.Alignment = ENiagaraSpriteAlignment::VelocityAligned;
+		Streams.Most = 6000;
+		Streams.Reach = 2500.0;
+		BuildSystem(TEXT("NS_DIRunoff"), P, {Streams}, Sections, Err);
+	}
 	if (Err.IsEmpty())
 	{
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow and mist built"));
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow, mist and runoff built"));
 	}
 	return Err;
 #else
 	return TEXT("BuildWeatherNiagara runs only in the editor");
+#endif
+}
+
+bool UDIWeatherNiagaraBuilder::SetSnowDisplacement(UMaterial* Material, UMaterialExpression* From, float FullCm)
+{
+#if WITH_EDITOR
+	if (!Material || !From) return false;
+	Material->Modify();
+	Material->bEnableTessellation = true;
+	Material->DisplacementScaling.Magnitude = FullCm;
+	Material->DisplacementScaling.Center = 0.0f;
+	return UMaterialEditingLibrary::ConnectMaterialProperty(From, FString(), MP_Displacement);
+#else
+	return false;
 #endif
 }

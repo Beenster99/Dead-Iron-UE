@@ -25,4 +25,10 @@ public:
 	// them. Returns "" when all four compiled, else what went wrong (also logged).
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Weather")
 	static FString BuildWeatherNiagara();
+
+	// The lying snow's depth as Nanite tessellation's displacement on a material (Tools/weather/snow_surfaces.py:
+	// Python can't reach the Displacement output or the tessellation switch): tessellation on, From's output
+	// (0 .. 1 of FullCm) into Displacement, scaled FullCm from 0. False if it couldn't.
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Weather")
+	static bool SetSnowDisplacement(class UMaterial* Material, class UMaterialExpression* From, float FullCm);
 };

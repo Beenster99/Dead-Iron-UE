@@ -188,6 +188,7 @@ void ADIWeatherFx::Make()
 	{
 		SplashNs = MakeNiagara(TEXT("NS_DIRainSplash"));
 		MistNs = MakeNiagara(TEXT("NS_DIMist"));
+		RunoffNs = MakeNiagara(TEXT("NS_DIRunoff"));
 	}
 	UMaterialInterface* Field = bNiagara ? nullptr : LoadWeatherMaterial(World, TEXT("M_DIRainField"));
 	if (!bNiagara && !Field)
@@ -256,6 +257,7 @@ void ADIWeatherFx::Make()
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] snow: no M_DISnowCover (run Tools/ue_build_weather.py): lying snow not drawn"));
 	}
 	GroundMpc = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Ground/MPC_Ground.MPC_Ground"));
+	MakeSnowSurfaces();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] rain: %d near drops, %d far (%s), splashes %s, mist %s, %d droplets for drips, cover picture %dx%d of %.0f cm"),
 		NearLayer.Count, FarLayer.Count, bNiagara ? TEXT("Niagara NS_DIRain, NS_DISnow") : (bNear || bFar) ? TEXT("M_DIRainField") : TEXT("none"),
 		SplashNs ? TEXT("NS_DIRainSplash") : TEXT("droplets"), MistNs ? TEXT("NS_DIMist") : TEXT("fog"), PuffPool,
@@ -379,6 +381,16 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		MistNs->SetVariableVec4(TEXT("User.Wind"), WindV);
 		MistNs->SetVariableVec4(TEXT("User.Mist"), FVector4(0.14, 60.0, 900.0, 0.0));
 		MistNs->SetVariableFloat(TEXT("User.MistRate"), (float)(Banks / 9.5));
+	}
+	// The runoff: streams off the edges while the roofs are wet (in the rain and a few minutes after).
+	const double Pour = RoofWet * Q;
+	Wake(RunoffNs, Pour > 0.02, RunoffQuiet, Dt);
+	if (RunoffNs && RunoffNs->IsActive())
+	{
+		CommonNiagara(RunoffNs);
+		RunoffNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		RunoffNs->SetVariableVec4(TEXT("User.Runoff"), FVector4(Pour, FMath::Lerp(0.25, 0.7, FMath::Min(Pour, 1.0)), 0.0, 0.0));
+		RunoffNs->SetVariableFloat(TEXT("User.RunoffRate"), (float)(Pour * 2400.0));
 	}
 }
 
@@ -513,6 +525,7 @@ void ADIWeatherFx::Tick(float DeltaSeconds)
 	}
 
 	TickSnowCover(Weather);
+	TickSnowSurfaces(Dt, Weather);
 	TickSplashes(Dt);
 	TickDrips(Dt);
 	SimulateBits(Dt);
