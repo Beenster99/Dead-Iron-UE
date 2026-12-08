@@ -17,9 +17,11 @@
 //                        through each other) and the Ranger is shoved or she is stopped by it
 //   chaos:<kind>:tip     laid on her roof: she stays down (Chaos holds her there, nothing rights her alone);
 //                        RightHer stands her up again on her wheels within 4 s
-// Order: body, rest, start, drive and brake down a 100 m runway from a fresh level spot for each kind
-// (firm ground first), then turn and bump where she stopped (never put back where she dug), tip and right.
-// The throttle is eased while her wheels spin, as a driver would; she changes up when they don't.
+// All on a test pad: a flat hard slab 240 m by 100 m laid 30 m over the ground in front of the player (the
+// estate's soft fields bog trucks in whatever moves them: the ground's own tests judge that). Order: body,
+// rest, start, drive and brake down the pad, turn and bump where she stopped, tip and right (righting
+// stands her on the real ground under the pad). The throttle is eased while her wheels spin; she changes
+// up when they don't.
 // Throughout: never under the ground, never faster than 60 m/s or spinning over 15 rad/s (an explosion).
 // A screenshot of each while she drives goes to Saved/Screenshots/chaos_<kind>.png.
 // Each step logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", with a "chaos test:" line of the
@@ -62,7 +64,8 @@ private:
 	bool bShot = false;
 	bool bEntered = false;   // (a stage's first tick done: off screen a frame can be longer than any small window)
 	FVector ParkedAt = FVector::ZeroVector;
-	TArray<FVector> Used;   // where the kinds before her stood and drove (and dug)
+	TWeakObjectPtr<AActor> Pad;   // the test pad
+	static constexpr double PadLenCm = 24000.0, PadWideCm = 10000.0, PadUpCm = 3000.0;
 	double EasedThrottle(double Want) const;   // a driver's foot: eased off while her wheels spin
 
 	UFUNCTION()

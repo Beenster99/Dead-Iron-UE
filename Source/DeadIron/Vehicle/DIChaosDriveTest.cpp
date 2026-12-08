@@ -1,6 +1,9 @@
 #include "Vehicle/DIChaosDriveTest.h"
 
 #include "Components/PrimitiveComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -51,6 +54,7 @@ void ADIChaosDriveTest::Quit()
 	Stage = EStage::Done;
 	if (Truck.IsValid()) Truck->Destroy();
 	if (Parked.IsValid()) Parked->Destroy();
+	if (Pad.IsValid()) Pad->Destroy();
 	if (bAllOk) Pass(TEXT("chaos"));
 	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED chaos: see the lines above")); }
 	SetActorTickEnabled(false);
@@ -133,6 +137,7 @@ double ADIChaosDriveTest::GroundZ(const FVector& At) const
 	P.AddIgnoredActor(Truck.Get());
 	P.AddIgnoredActor(Parked.Get());
 	FCollisionObjectQueryParams Types(ECC_WorldStatic);
+	Types.AddObjectTypesToQuery(ECC_PhysicsBody);   // (the test pad)
 	FHitResult H;
 	if (W->LineTraceSingleByObjectType(H, At + FVector(0, 0, 3000), At - FVector(0, 0, 5000), Types, P)) return H.ImpactPoint.Z;
 	return -1e9;
@@ -188,7 +193,7 @@ bool ADIChaosDriveTest::Watch()
 	const FVector V = Body ? Body->GetPhysicsLinearVelocity() : FVector::ZeroVector;
 	const FVector W = Body ? Body->GetPhysicsAngularVelocityInRadians() : FVector::ZeroVector;
 	const double G = GroundZ(P);
-	if (G > -1e8 && P.Z < G - 150.0)
+	if (Stage != EStage::Right && G > -1e8 && P.Z < G - 150.0)   // (righting stands her on the real ground, under the pad)
 	{
 		Fail(Step(TEXT("watch")), FString::Printf(TEXT("she is %.0f cm under the ground at %s"), G - P.Z, *P.ToString()));
 		Go(EStage::Next);
@@ -253,58 +258,44 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 
 	case EStage::Place:
 	{
-		// Fresh open ground for each kind, away from where the others dug (8 Dec: one stood in another's pits
-		// and berms was thrown over by them).
-		const FVector Fwd = Me ? Me->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector;
-		const FVector From = Me ? Me->GetActorLocation() : FVector::ZeroVector;
-		const float YawFwd = float(Fwd.Rotation().Yaw + 90.0);
+		// A test pad: a flat, hard slab 240 m by 100 m, set up in the air over open ground in front of the
+		// player, clear of the trees (8 Dec: the estate has no level hard ground long enough, and on its soft
+		// fields the trucks bog in with or without Chaos: that is the ground's model, Sim/Ground/MudContact,
+		// judged by its own tests). Her wheels find it as a made thing (hard, undug), her body meets it.
 		const FName K = Kinds[KindAt];
-		bHome = false;
+		if (!Pad.IsValid())
 		{
-			// Level open ground near the player, the first found in rings out from him.
-			// Firm ground first (8 Dec: on a soft field, 0.4-0.5, the trucks bog in from a standstill with or
-			// without Chaos: that is the ground's model, Sim/Ground/MudContact, not their bodies); any if none.
-			const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(DITruckFrame::FromUnreal(From).y);
-			auto SoftAt = [&](const FVector& P) { const DeadIronSim::V3 S = DITruckFrame::FromUnreal(P); return Ground.Softness(S.x, S.z); };
-			for (const double MostSoft : {0.25, 1.0})
-			for (float Out : {3000.f, 5000.f, 8000.f, 12000.f, 16000.f, 20000.f, 25000.f, 30000.f})
+			const FVector Fwd = Me ? Me->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector;
+			const FVector From = Me ? Me->GetActorLocation() : FVector::ZeroVector;
+			const FVector Mid = From + Fwd * 20000.0;
+			const FQuat Q = Fwd.ToOrientationQuat();
+			double Top = -1e9;
+			for (double A = -PadLenCm / 2; A <= PadLenCm / 2; A += 1000.0)
+				for (double C = -PadWideCm / 2; C <= PadWideCm / 2; C += 1000.0) Top = FMath::Max(Top, GroundZ(Mid + Q.RotateVector(FVector(A, C, 0))));
+			const double PadZ = (Top > -1e8 ? Top : Mid.Z) + PadUpCm;
+			UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			FActorSpawnParameters P;
+			P.ObjectFlags |= RF_Transient;
+			AStaticMeshActor* Slab = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(Q, FVector(Mid.X, Mid.Y, PadZ - 50.0)), P);
+			if (!Slab || !Cube)
 			{
-				for (int32 Dir = 0; Dir < 16 && !bHome; Dir++)
-				{
-					const float Yaw = float(Fwd.Rotation().Yaw + Dir * 22.5);
-					const FVector At = From + FRotator(0.f, Yaw, 0.f).Vector() * Out;
-					const float Face = Yaw + 90.f;
-					bool bUsed = false;
-					for (const FVector& U : Used) bUsed = bUsed || FVector::Dist2D(U, At) < 3500.0 || FVector::Dist2D(U, At + FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0)) * 5000.0) < 3500.0;
-					if (bUsed) continue;
-					if (!Flat(At, Face) || SoftAt(At) > MostSoft || !Trucks->ClearFor(TEXT("colossus"), At, Face)) continue;
-					// A runway ahead of her for the drive: clear, and no hill (under 3 m up or down in 100 m).
-					const FVector Nose = FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0));
-					bool bRunway = true;
-					const double Z0 = GroundZ(At);
-					for (double D = 1000.0; D <= 10000.0 && bRunway; D += 1000.0)
-					{
-						const FVector P = At + Nose * D;
-						const double Z = GroundZ(P);
-						bRunway = Z > -1e8 && FMath::Abs(Z - Z0) < 300.0 && SoftAt(P) <= MostSoft && (FMath::Fmod(D, 3000.0) != 0.0 || Trucks->ClearFor(TEXT("colossus"), P, Face));
-					}
-					if (!bRunway) continue;
-					Home = FVector(At.X, At.Y, GroundZ(At));
-					HomeYaw = Face;
-					bHome = true;
-					Used.Add(Home);
-					Used.Add(At + FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0)) * 5000.0);
-				}
-				if (bHome) break;
+				Fail(TEXT("chaos"), TEXT("couldn't lay the test pad"));
+				Quit();
+				return;
 			}
-			if (bHome) { UE_LOG(LogDeadIron, Display, TEXT("chaos test: level ground at %s, softness %.2f"), *Home.ToString(), SoftAt(Home)); }
-			if (!bHome)
-			{
-				Home = From + Fwd * 2500.f;
-				HomeYaw = YawFwd;
-				bHome = true;
-				UE_LOG(LogDeadIron, Warning, TEXT("chaos test: no clear room found; using %s anyway"), *Home.ToString());
-			}
+			UStaticMeshComponent* C = Slab->GetStaticMeshComponent();
+			C->SetMobility(EComponentMobility::Movable);
+			C->SetStaticMesh(Cube);
+			C->SetWorldScale3D(FVector(PadLenCm / 100.0, PadWideCm / 100.0, 1.0));
+			C->SetCollisionObjectType(ECC_PhysicsBody);
+			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+			C->SetCollisionResponseToAllChannels(ECR_Block);
+			C->SetSimulatePhysics(false);
+			Pad = Slab;
+			Home = FVector(Mid.X, Mid.Y, PadZ) - Fwd * (PadLenCm / 2 - 2500.0);
+			HomeYaw = float(Fwd.Rotation().Yaw + 90.0);   // (her nose, her -Y, down the pad)
+			bHome = true;
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: test pad laid at %s, %.0f m up over the highest ground under it; she starts at %s"), *Slab->GetActorLocation().ToString(), (PadZ - Top) / 100.0, *Home.ToString());
 		}
 		bShot = false;
 		Truck = Trucks->Spawn(K, Home + FVector(0, 0, 60.f), HomeYaw);
@@ -477,7 +468,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		// Out of gear, and started again if she stalled stopping in a high gear (as a driver would).
 		if (!Watch()) return;
 		if (In < 0.5) { Controls(0.f, 1.f, 0.f, 0, true); return; }
-		if (!S->Engine.Running && In < 12.0) { Controls(0.f, 0.f, 0.f, 0, true, true); return; }
+		// (Running and settled at her idle, not still catching: 8 Dec, "ready" at 165 rpm and the Thane died.)
+		if ((!S->Engine.Running || S->Engine.Rpm < 0.8 * Truck->Sim()->Spec().Engine.IdleRpm) && In < 12.0) { Controls(0.f, 0.f, 0.f, 0, true, !S->Engine.Running); return; }
 		if (!S->Engine.Running) Fail(Step(TEXT("turn")), TEXT("her engine wouldn't start again after stopping"));
 		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s ready to turn after %.1f s: engine %s, %.0f rpm"), *Kinds[KindAt].ToString(), In, S->Engine.Running ? TEXT("running") : TEXT("stopped"), S->Engine.Rpm);
 		YawFrom = Yaw();
@@ -608,7 +600,6 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		return;
 
 	case EStage::Next:
-		if (Truck.IsValid()) Used.Add(Truck->GetActorLocation());
 		if (bKindOk) Pass(Step(TEXT("all")));
 		NextKind();
 		return;
