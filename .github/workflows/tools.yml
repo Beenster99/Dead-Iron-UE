@@ -18,6 +18,8 @@ jobs:
         run: python3 Tools/ci/check_models.py
       - name: The workshop's surface textures are as Tools/workshop/make_surfaces.py writes them
         run: python3 Tools/workshop/make_surfaces.py --check
+      - name: Every engine basic shape the game draws is listed with its kind and owner (Data/Quality/standins.json)
+        run: python3 Tools/ci/check_standins.py
       - name: Lint the tool scripts (undefined names, missing imports)
         run: |
           python3 -m pip install --quiet pyflakes

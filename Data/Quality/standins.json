@@ -36,6 +36,6 @@
     "Hoist/DIOverheadHoist.cpp":        {"kind": "fallback", "owner": "", "why": "boxes only if the hoist models aren't imported"},
     "Upgrades/DIRollerDoor.cpp":        {"kind": "fallback", "owner": "", "why": "boxes only if the slat and drum aren't imported"},
     "Workshop/DIEngineCrane.cpp":       {"kind": "fallback", "owner": "", "why": "Placeholder() only if the crane isn't imported"},
-    "Washer/DIPressureWasher.cpp":      {"kind": "fallback", "owner": "", "why": "a rod only if the lance isn't imported"},
+    "Washer/DIPressureWasher.cpp":      {"kind": "fallback", "owner": "", "why": "a rod only if the lance isn't imported"}
   }
 }
