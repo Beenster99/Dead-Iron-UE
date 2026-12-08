@@ -34,7 +34,8 @@
 //                its walls, 4.w's whole part, how deep it sinks 4.w's fraction):
 //                  0 hub xyz, tyre radius        1 forward xyz (the way it rolls forward), spin rad/s (+ forward)
 //                  2 up xyz (square to its axle), tread width     3 hub velocity xyz, how wet the mud is 0..1
-//                  4 the share torn from the ground 0..1, the ground's softness 0..1, its truck, smears + depth
+//                  4 the share torn from the ground 0..1, bow wave bits + the ground's softness 0..1, its truck,
+//                    smears + depth (its bow wave's bits after its smears)
 //                  5 its first bit this frame, its clods, globs and flecks of spray
 //                  6 its coat's line square to its axle, turning with it (unit, world), its slot in her wheel
 //                    tile + 1 (+ if its axle points out of her; 0 no coat)
@@ -78,12 +79,13 @@ for (int k = 0; k < U_WheelCount; ++k)
     Wheels.Get(k * 7 + 4, c4);
     int first = (int)(c.x + 0.5);
     int thrown = (int)(c.y + c.z + c.w + 0.5);
-    int n = thrown + (int)floor(c4.w);
+    int smears = (int)floor(c4.w);
+    int n = thrown + smears + (int)floor(c4.y);
     if (i >= first && i < first + n)
     {
         wk = k;
         int j = i - first;
-        st.y = j < (int)(c.y + 0.5) ? 0.0 : (j < (int)(c.y + c.z + 0.5) ? 1.0 : (j < thrown ? 2.0 : 5.0));
+        st.y = j < (int)(c.y + 0.5) ? 0.0 : (j < (int)(c.y + c.z + 0.5) ? 1.0 : (j < thrown ? 2.0 : (j < thrown + smears ? 5.0 : 6.0)));
     }
 }
 if (wk >= 0)
@@ -105,7 +107,43 @@ if (wk >= 0)
     float3 up = normalize(w2.xyz + float3(0.0, 0.0, 0.0001));
     float3 axle = normalize(cross(up, fwd) + float3(0.0, 0.0001, 0.0));
     float wet = w3.w;
-    if (kind == 5)
+    if (kind == 6)
+    {
+        // Its bow wave: the deep mud (or the puddle) its tread shoves ahead of it, heaped up in front where the
+        // tread goes in and thrown up and out to either side, its outside most; slower than she goes, so she runs
+        // on into it, along her sills, doors and bed sides. Globs and spray, flown and struck like the rest.
+        // (Its outside: row 6's slot is + where its axle points out of her.)
+        float4 w6 = float4(0.0, 0.0, 0.0, 0.0);
+        Wheels.Get(wk * 7 + 6, w6);
+        float outS = w6.w > 0.0 ? 1.0 : (w6.w < 0.0 ? -1.0 : (rand(1.0f) < 0.5 ? 1.0 : -1.0));
+        float3 hv = w3.xyz - up * dot(w3.xyz, up);
+        float sp = length(hv);
+        float3 ahead = sp > 1.0 ? hv / sp : fwd * (spin >= 0.0 ? 1.0 : -1.0);
+        float depth = clamp(frac(w4.w), 0.05, 0.3); // (a puddle on firm ground: as if sunk a little)
+        float hwk = max(w2.w * 0.5, 5.0);
+        // (Where its tread goes into the ground's face, ahead of its foot.)
+        float halfA = acos(saturate(1.0 - depth));
+        float3 rd = -up * cos(halfA) + ahead * sin(halfA);
+        // (Off its shoulders, either side of it, just ahead of its foot: what is ahead of the tread itself it
+        // rolls on over. Its outside most; up as high as her doors, as fast as she ploughs. A wave's crest heaped
+        // out past its outside curls back in as it falls: that is what strikes her flat sides, which she runs past
+        // and never into.)
+        bool outside = rand(1.0f) < 0.8;
+        float side = outside ? outS : -outS;
+        bool curl = outside && rand(1.0f) < 0.5;
+        float off = curl ? lerp(20.0, 50.0, rand(1.0f)) : lerp(2.0, 14.0, rand(1.0f));
+        p = U_Origin + w0.xyz + rd * radius * 1.02 + ahead * lerp(0.0, 10.0, rand(1.0f)) + axle * side * (hwk + off);
+        float lift = clamp(sp / 250.0, 0.8, 1.6);
+        v = hv * lerp(0.2, 0.6, rand(1.0f)) + up * (lift * (curl ? lerp(450.0, 800.0, rand(1.0f)) : lerp(250.0, 650.0, rand(1.0f))))
+            + axle * side * (curl ? -lerp(50.0, 120.0, rand(1.0f)) : lerp(-50.0, 80.0, rand(1.0f)));
+        v += (float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5) * 50.0;
+        bool glob = rand(1.0f) < 0.6;
+        st.y = glob ? 1.0 : 2.0;
+        float u = rand(1.0f);
+        st.z = glob ? lerp(0.025, 0.06, u * u) : lerp(0.008, 0.02, u * u);
+        st.x = wk;
+    }
+    else if (kind == 5)
     {
         // The bog it rolls through, pushed against its walls (either side) below the ground's face, a bit at a
         // time; sunk deep, slop carried up out of it on the wall that rises and flung up and in, over the tyre's

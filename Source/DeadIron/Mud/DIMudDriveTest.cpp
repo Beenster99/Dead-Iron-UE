@@ -484,7 +484,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 					Span > 0 ? (Bits - FlingBitsAt[I]) / Span : 0.0, Exit, Wh[I].Spin);
 				FlingBitsAt[I] = Bits;
 			}
-			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %.0f s, let go:%s %d bits flying (GPU)"), In, *Line, Mud->LiveBits());
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %.0f s, let go:%s %d bits flying (GPU); %lld of bow wave so far"), In, *Line, Mud->LiveBits(), Mud->BowsThrown());
 		}
 		if (Mud)
 		{
