@@ -775,4 +775,5 @@ private:
 	// (A truck that lands on her side in her first seconds was stood on something: she rights herself.)
 	float SpawnAge = 0.f;
 	bool bSpawnChecked = false;
+	FVector PlacedAt = FVector::ZeroVector;   // (where she first stood, for the log if she goes over)
 };

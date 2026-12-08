@@ -1497,10 +1497,12 @@ void ADITruck::Tick(float DeltaSeconds)
 	if (HasAuthority() && bRightIfPlacedOver && !bSpawnChecked)
 	{
 		// Stood on something as she was placed and tipped over in her first seconds: up she gets.
+		if (SpawnAge == 0.f) PlacedAt = GetActorLocation();
 		SpawnAge += DeltaSeconds;
 		if (SpawnAge > 3.f && IsOver())
 		{
-			UE_LOG(LogDITruckModel, Warning, TEXT("%s went over as she was placed: righted"), *GetName());
+			UE_LOG(LogDITruckModel, Warning, TEXT("%s went over as she was placed: righted (up %.2f at %s, %.0f cm/s, placed at %s)"), *GetName(),
+				GetActorUpVector().Z, *GetActorLocation().ToString(), GetVelocity().Size(), *PlacedAt.ToString());
 			RightHer();
 			bSpawnChecked = true;
 		}
@@ -2637,8 +2639,12 @@ void ADITruck::RightHer()
 			W->LineTraceMultiByObjectType(Hits, DITruckFrame::ToUnreal(DeadIronSim::V3(X, TopY, Z)), DITruckFrame::ToUnreal(DeadIronSim::V3(X, G, Z)), Types, Params);
 			for (const FHitResult& H : Hits)
 			{
-				// (Not another truck's roof, and only a top: under 45 degrees.)
+				// (Not another truck's roof, and only a top: under 45 degrees. Only something she could lie on:
+				// at least 1.5 m across both ways (a deck, a pad, a floor), not a lamp, a can or a hoist's hook.)
 				if (!H.bBlockingHit || Cast<ADITruck>(H.GetActor()) || H.ImpactNormal.Z < 0.7) continue;
+				const UPrimitiveComponent* Pc = H.GetComponent();
+				const FVector Ext = Pc ? Pc->Bounds.BoxExtent : FVector::ZeroVector;
+				if (Ext.X < 75.0 || Ext.Y < 75.0) continue;
 				return FMath::Max(G, DITruckFrame::FromUnreal(H.ImpactPoint).y);
 			}
 			return G;
@@ -2648,7 +2654,9 @@ void ADITruck::RightHer()
 	};
 	FRightGround On(Trucks->GroundAround(State->Pos.y));
 	On.W = GetWorld();
-	On.TopY = State->Pos.y + 3.0;
+	// (From her middle down: what she lies on is under her middle. 8 Dec: traced from 3 m over her, the
+	// truck in the shed bay was stood on something 3.7 m up.)
+	On.TopY = State->Pos.y + 0.3;
 	On.Types.AddObjectTypesToQuery(ECC_PhysicsBody);
 	On.Types.AddObjectTypesToQuery(ECC_WorldDynamic);
 	On.Params.AddIgnoredActor(this);
@@ -2659,7 +2667,7 @@ void ADITruck::RightHer()
 	// (Her body stood where her state is, still.)
 	SetActorLocationAndRotation(CurPos, CurRot, false, nullptr, ETeleportType::ResetPhysics);
 	ApplyMass();
-	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels"), *GetName());
+	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels at %s"), *GetName(), *CurPos.ToString());
 }
 
 void ADITruck::OnRight()
