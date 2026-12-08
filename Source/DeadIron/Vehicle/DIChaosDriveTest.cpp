@@ -560,8 +560,11 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			{
 				Parked = Trucks->Spawn(TEXT("ranger"), ParkedAt + FVector(0, 0, 60.f), float(Nose.Rotation().Yaw + 180.0));
 				// (8 Dec: the parked Ranger went within 3 s, with no line saying why.)
-				if (Parked.IsValid()) Parked->OnDestroyed.AddDynamic(this, &ADIChaosDriveTest::OnParkedGone);
-				if (Parked.IsValid()) OntoPad(Parked.Get(), FVector::CrossProduct(FVector::UpVector, Nose));   // (across her path)
+				if (Parked.IsValid())
+				{
+					Parked->OnDestroyed.AddDynamic(this, &ADIChaosDriveTest::OnParkedGone);
+					OntoPad(Parked.Get(), FVector::CrossProduct(FVector::UpVector, Nose));   // (across her path)
+				}
 				UE_LOG(LogDeadIron, Display, TEXT("chaos test: a Ranger parked at %s (ground %.0f): %s"), *ParkedAt.ToString(), GroundZ(ParkedAt), Parked.IsValid() ? *Parked->GetName() : TEXT("NOT SPAWNED"));
 			}
 			if (!Parked.IsValid())
