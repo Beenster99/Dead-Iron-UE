@@ -3,7 +3,7 @@ id: weather
 title: Day, night and weather
 section: The estate
 order: 20
-keywords: weather, rain, fog, storm, showers, thunder, lightning, night, day, clock, time, sun, moon, wet, flood, spate, forecast, radio, season
+keywords: weather, rain, snow, sleet, blizzard, ice, slush, thaw, drift, cold, winter, season, fog, storm, showers, thunder, lightning, night, day, clock, time, sun, moon, wet, flood, spate, forecast, radio, season
 covers: Docs/Weather.md
 ---
 The estate has its own clock and weather, the same for everyone in the game. A full day lasts a real 24 hours by default: change it in **Settings > Gameplay > Day length** ([[settings]]), down to Dead Iron's own 30 minutes. The game starts on 7 September at 10 in the morning.
@@ -16,5 +16,11 @@ The estate has its own clock and weather, the same for everyone in the game. A f
 - Water drips and runs off the shed roof and its gutters, and off the trucks' sills and mirrors, for a few minutes after the rain stops.
 - Rain soaks the ground, more slowly under the trees. Wet ground is softer and puddles stand ([[ground]]).
 - After heavy rain the burns rise in spate: a ford can get deep and fast ([[water-marks]]).
+- **Snow.** It snows in the winter months when a cold spell comes in, and on the high ground whenever it is cold enough, sometimes while the yard has rain. It lies on the ground, roofs and the tops of the trucks, deeper in drifts and on the hill, and stays out of the shed.
+- Driving on snow: less grip, worse where wheels have packed it and worst on ice after a thaw has frozen again; deep snow and drifts drag and can bog a truck. A mud tread or tracks grip better; carry a shovel and planks. How hard it is follows the Weather setting (settled, changeable or wet).
+- A thaw turns it to slush, then to wet ground and full burns.
+- Start a game in winter with **Settings > Gameplay > Season**, or hold it with **Weather > Always snowing** or **Always blizzard**.
+- In the cold a truck turns over slowly and is slow to catch until it warms up. The windscreen mists and gathers snow while parked: run the engine for the heater and use the wipers.
+- **Settings > Graphics > Rain and snow** sets how many drops and flakes fall, if the game runs slowly in a storm.
 - The yard radio has the forecast.
 - At night the moon lights the hill; bring a torch.

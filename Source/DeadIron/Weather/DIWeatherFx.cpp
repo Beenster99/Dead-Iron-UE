@@ -21,6 +21,10 @@
 #include "Misc/PackageName.h"
 #include "Misc/Parse.h"
 #include "ProceduralMeshComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Ground/GroundMemorySubsystem.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "RHI.h"
 
 namespace DIWeatherFxImpl
@@ -218,6 +222,22 @@ void ADIWeatherFx::Make()
 		C->SetVisibility(false);
 		Puffs = C;
 	}
+	// The lying snow's look: a post-process on everything, off until snow lies.
+	if (UMaterialInterface* Cover = LoadWeatherMaterial(World, TEXT("M_DISnowCover")))
+	{
+		SnowMid = UMaterialInstanceDynamic::Create(Cover, this);
+		SnowPost = NewObject<UPostProcessComponent>(this, TEXT("SnowCover"));
+		SnowPost->bUnbound = true;
+		SnowPost->bEnabled = false;
+		SnowPost->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(1.0f, SnowMid));
+		SnowPost->SetupAttachment(GetRootComponent());
+		SnowPost->RegisterComponent();
+	}
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] snow: no M_DISnowCover (run Tools/ue_build_weather.py): lying snow not drawn"));
+	}
+	GroundMpc = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Ground/MPC_Ground.MPC_Ground"));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] rain: %d near drops, %d far (%s), %d splash droplets, cover picture %dx%d of %.0f cm"),
 		bNear ? NearLayer.Count : 0, bFar ? FarLayer.Count : 0, Field ? TEXT("M_DIRainField") : TEXT("none"), PuffPool,
 		DWX::CoverCells, DWX::CoverCells, DWX::CoverCell);
@@ -246,7 +266,7 @@ void ADIWeatherFx::TickCover(float Dt)
 	if (!World) return;
 	Grid.Centre(DeadIronSim::FCoverGrid::CellOf(Eye.X, DWX::CoverCell), DeadIronSim::FCoverGrid::CellOf(Eye.Y, DWX::CoverCell));
 	// Looked for only while anything falls or drips, or might soon (the first fill takes about half a second).
-	const bool bWanted = Look.Near > 0.0 || RoofWet > 0.01f || Look.Splash > 0.0;
+	const bool bWanted = Look.Near > 0.0 || RoofWet > 0.01f || Look.Splash > 0.0 || bSnowShown;
 	if (bWanted && TracesOut < DWX::TracesInFlight)
 	{
 		std::vector<std::pair<int, int>> Cells;
@@ -349,6 +369,7 @@ void ADIWeatherFx::Tick(float DeltaSeconds)
 	DrawLayer(NearLayer, false, Wind, Gust, DirX, DirY, Seconds);
 	DrawLayer(FarLayer, true, Wind, Gust, DirX, DirY, Seconds);
 
+	TickSnowCover(Weather);
 	TickSplashes(Dt);
 	TickDrips(Dt);
 	SimulateBits(Dt);
@@ -388,6 +409,34 @@ void ADIWeatherFx::DrawLayer(FLayer& L, bool bFar, const FVector& Wind, double G
 	M->SetVectorParameterValue(TEXT("Tint"), Tint);
 	M->SetScalarParameterValue(TEXT("Glow"), FMath::Lerp(0.12f, 0.2f, (float)Look.Snow));
 	if (CoverTex) M->SetTextureParameterValue(TEXT("CoverTex"), CoverTex);
+}
+
+void ADIWeatherFx::TickSnowCover(const ADIWeather* Weather)
+{
+	if (!SnowPost || !SnowMid || !Weather) return;
+	bool bAny = false;
+	for (double D : Weather->GetState().Snow) bAny = bAny || D > 0.002;
+	if (bAny != bSnowShown)
+	{
+		SnowPost->bEnabled = bAny;
+		bSnowShown = bAny;
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] snow: lying snow %s"), bAny ? TEXT("shown") : TEXT("gone"));
+	}
+	if (!bAny) return;
+	SnowMid->SetVectorParameterValue(TEXT("Eye"), FLinearColor((float)Eye.X, (float)Eye.Y, (float)Eye.Z, 0.0f));
+	SnowMid->SetVectorParameterValue(TEXT("Cover"), FLinearColor((float)Grid.CellSize(), (float)Grid.Cells(), CoverTex ? 1.0f : 0.0f, 0.0f));
+	if (CoverTex) SnowMid->SetTextureParameterValue(TEXT("CoverTex"), CoverTex);
+	// The wheels' tracks: the ground's rut picture and where it lies (MPC_Ground, set by the rut patch).
+	UWorld* World = GetWorld();
+	const UGroundMemorySubsystem* Ground = World ? World->GetSubsystem<UGroundMemorySubsystem>() : nullptr;
+	UTexture* Ruts = Ground ? Ground->RutTexture() : nullptr;
+	if (Ruts && GroundMpc)
+	{
+		SnowMid->SetTextureParameterValue(TEXT("RutTex"), Ruts);
+		SnowMid->SetVectorParameterValue(TEXT("RutWindow"), UKismetMaterialLibrary::GetVectorParameterValue(World, GroundMpc, TEXT("RutWindow")));
+		SnowMid->SetVectorParameterValue(TEXT("PatchGrid"), UKismetMaterialLibrary::GetVectorParameterValue(World, GroundMpc, TEXT("PatchGrid")));
+	}
+	else SnowMid->SetVectorParameterValue(TEXT("RutWindow"), FLinearColor(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
 // --- Splashes, drips and spray ---------------------------------------------------------------------------------

@@ -96,6 +96,11 @@ public:
 	double Height(double X, double Z) const override;
 	double Softness(double X, double Z) const override;
 	int Surface(double X, double Z) const override;
+	// (Snow, Docs/Weather.md) The lying snow by height (ADIWeather sets it every game minute), drifted, a
+	// little less under the trees, none on the bridges' decks.
+	bool SnowAt(double X, double Z, SnowPatch& Out) const override;
+	void SetSnow(const FGroundSnow& S) { Snow = S; }
+	const FGroundSnow& GetSnow() const { return Snow; }
 	void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const override;
 
 	// ---- The rest of what the map knows ----
@@ -174,6 +179,7 @@ public:
 private:
 	size_t Index(int I, int J) const;
 	FGroundWetness Wet;
+	FGroundSnow Snow;
 	std::unordered_map<long long, std::vector<Obstacle>> Squares;
 	std::vector<const IObstacleSource*> ObstacleSources;
 };

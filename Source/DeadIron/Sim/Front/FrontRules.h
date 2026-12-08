@@ -48,6 +48,7 @@ struct FWeatherPreset
 	DeadIronSim::EWeatherKind Kind;
 	bool bStorm;         // a held heavy spell that is a thunderstorm
 	DeadIronSim::EWeatherDifficulty Difficulty;   // the dealing's (for the changing ones)
+	double Chill = 0.0;  // C off the air (the snow presets: cold enough to snow whatever the date)
 };
 const std::vector<FWeatherPreset>& WeatherPresets();
 // The preset with this key, or the first (Dead Iron's changeable weather).

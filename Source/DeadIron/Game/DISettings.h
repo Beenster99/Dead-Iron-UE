@@ -39,6 +39,7 @@ struct FDISettings
 	float DrawDistance = 1.0f;  // 0.5 .. 1.5, times the preset's: props, ground plants, the trees' full models
 	int32 Fog = -1;             // volumetric fog: -1 the preset's, 0 off, 1 low, 2 high
 	int32 Clouds = -1;          // volumetric clouds: -1 the preset's, 0 off, 1 low .. 4 ultra
+	int32 RainSnow = -1;        // falling rain and snow (Docs/Weather.md): -1 the effects level's, 0 low (a quarter of the drops) .. 3 epic (all)
 	bool bAmbientOcclusion = true;
 	bool bCharacterShadows = true;
 	float Bloom = 1.0f, FilmGrain = 1.0f, Vignette = 1.0f;   // 0 off .. 2, times the level's own

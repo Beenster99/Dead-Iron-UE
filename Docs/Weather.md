@@ -14,6 +14,7 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
 | `Source/DeadIron/Weather/DIWeather.*` | `ADIWeather`: the replicated weather and clock, the sun, the ground, `MPC_Weather` |
 | `Source/DeadIron/Weather/DISky.*` | `ADISky`: the sky (sun light, sky light, atmosphere, fog, clouds, stars, moon, rainbow, valley mist, rain shafts, lightning and thunder) |
 | `Source/DeadIron/Weather/DIWeatherFx.*` | `ADIWeatherFx`: the rain and snow round the camera (on the graphics card), the cover picture, splashes, drips off roofs and spray |
+| `Source/DeadIron/Sim/Weather/Snow.*`, `Source/DeadIron/Sim/Vehicle/SnowGround.h` | Cold and snow: the air, snow lying and thawing, the sky in snow, grip and drag, drifts ("Snow" below) |
 | `Source/DeadIron/Sim/Weather/Precip.*` | Plain C++ for it: the cover picture (`FCoverGrid`), the looks from drizzle to a blizzard (`PrecipLook`), gusts |
 | `Tools/weather/rain_field.hlsl` | `M_DIRainField`'s vertex and pixel code (built into the material by `ue_build_weather.py`) |
 | `Source/DeadIron/Weather/DICloudGuard.*` | Puts `M_DICloud` on the level's volumetric cloud before the first frame (or the engine's cloud if ours won't do) |
@@ -71,6 +72,47 @@ Rebuilt for the rain and snow plan (7 Dec 2026). `ADIWeatherFx`, one per machine
 - Rain rings on puddles and burns, and beads on the trucks, were already there (Docs/Wet.md, Docs/Water.md).
 - `-DIRainDrops=<n>`: the near layer's drops (default 16,000, up to 40,000); `ADIWeatherFx::SetQuality` scales both.
 
+## Snow
+
+A layer over Dead Iron's weather (its spells are dealt exactly as before; the goldens stay exact).
+`Sim/Weather/Snow` (plain C++, `SimTest/Weather/snow_test`):
+
+- **The air**: Kintyre's coast by the calendar (about 4.5 C in late January, 14.5 C in late July), the
+  hour (warmest at 15:00, a clear day's swing 4 C either side, a dull one 1.2), each spell's chill (a hash
+  of when it starts: a cold snap of 3 to 9 C, about two winter spells in five and one summer spell in
+  eight), a held chill (`W.Chill`: the snow presets, `-DICold=`) and 6.5 C a kilometre up the hill.
+- **What falls**: snow at or under 0.5 C, sleet to 2.5, rain over (`SnowShare`), 0.7 cm of snow a mm. So
+  it snows by the calendar in winter and on the high ground whenever it is cold enough; `ColdSky` gives the
+  sky the air, rain and snow, lying depth (the sky model's snow light), the words and the visibility in snow.
+- **Lying snow** at 0, 120, 240, 360 and 480 m (`FWeatherState::Snow`), stepped with the weather on every
+  machine and sent by the host (`FDIWeatherRep::Snow`), saved with the game: builds with the fall, settles,
+  melts with warm air, rain and daylight; thawing it is slush, slush freezing is ice. Meltwater soaks the
+  ground and fills the burns (W.Open, W.Flood).
+- **Driving** (`Sim/Vehicle/SnowGround.h`, read by the truck sim through `ITerrain::SnowAt`; the estate's
+  ground has it from `ADIWeather` every game minute): less grip (fresh, more when packed by wheels, worst on
+  ice under thin snow, a little more in slush), a mud tread or tracks losing less; deep snow drags like soft
+  ground so trucks sink, rut and can bog in drifts. Times the difficulty: 0.6 settled, 1 changeable, 1.35 wet
+  (Settings > Gameplay > Weather, the person's choice 7 Dec 2026). Drifts: `DriftAt`, 0.35 to 2 times the
+  open depth, an integer hash the snow's look shares bit for bit.
+- **The look**: falling flakes are `M_DIRainField`'s quads drawn round, slow, wandering on the wind
+  (`PrecipLook`), sleet between. Lying snow is `M_DISnowCover` (`Tools/weather/snow_cover.hlsl`), a
+  post-process on `ADIWeatherFx` (on only while snow lies) over the lit scene: whitening what faces the sky,
+  steeper faces as it deepens, patchy while thin, drifted, none under cover (the cover picture) and thinning
+  near eaves, none on water or unlit things, lit by the light the surface under it got. Wheels' tracks
+  (the ground's rut picture: wheels sink in snow) show packed and grey, filling as fresh snow falls
+  (`SnowFresh`). Slush greys it. MPC_Weather: `Snow` (cover at the camera, as before), `SnowB0..4`,
+  `Slush`, `Ice`, `SnowFresh`, `SnowFall`, `Air`.
+- **Settings**: Gameplay > Season (a start date: autumn, Dead Iron's own; winter; deep winter; spring;
+  summer); Gameplay > Weather has "Always snowing" and "Always blizzard" (cold held, -14 and -16 C).
+- **Command line** (host): `-DICold=<C>` colder by that much, `-DISnow=<cm>` snow lying from the start.
+
+### Cold trucks, screen and quality (R5)
+
+- `FTruckSim::Air` (C) is set by `UDITruckCab` from `AirAt` at the truck's height. Below 5 C a cold engine turns over slower (starter torque down to -33% at -10 C) and needs more revs to fire (up to +25%), both fading as `Warm` rises. Above 5 C nothing changes, so the drive goldens hold.
+- `CabKit::StepScreenMist` / `StepScreenSnow`: mist builds in cold damp air with no heater, snow settles on a parked screen; the heater (engine warmth) and wipers clear them. Glass reads `ScreenSnow` and `ScreenMist` (screen_rain.hlsl mode 1).
+- Settings > Graphics > "Rain and snow" (`RainSnow`, -1 follows the overall level) sets `ADIWeatherFx::SetQuality` to 25/50/75/100% of the drops and flakes.
+- Hands-off check: `-DIRainTest` runs storm, cover, fps, snow, fps, thaw and logs `DI TEST PASS rain` (or FAIL with the step) then quits. It needs 60 fps average in storm and snow.
+
 ## Frames and clock
 
 - UE Z 0 is Ordnance Datum, Z = metres x 100. X is east, Y is south. The field's middle is UE (0, 0), at
@@ -96,7 +138,8 @@ Set every frame by `ADIWeather`. Builders that make the collection first keep th
 | `CloudShadow` | The old noise cloud shadows' amount (0 where the drawn clouds cast their own) |
 | `LeafGlow` | Light through the leaves (dimmer under a dull sky) |
 | `LeafFresh`, `LeafTurn`, `LeafDrop` | The broadleaves' season: spring green, autumn colour, bare |
-| `Snow` | Always 0 for now |
+| `Snow` | Lying snow's cover where the camera is, 0..1 (`SnowCover`) |
+| `SnowB0`..`SnowB4`, `Slush`, `Ice`, `SnowFresh`, `SnowFall`, `Air` | The lying snow's depth (m) at 0..480 m, thaw, ice, fresh fall, falling now, the air (C) ("Snow" above) |
 | `Time` | Server seconds, wrapped at an hour (for materials that move) |
 
 `MPC_Sky` is torque-shed-ue's, for the sky's own materials only.

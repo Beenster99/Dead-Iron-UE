@@ -57,6 +57,11 @@ public:
 	UPROPERTY(SaveGame) double Open = 0.35;
 	UPROPERTY(SaveGame) double Forest = 0.35;
 	UPROPERTY(SaveGame) double Flood = 0.0;
+	// [snow] The lying snow at its five heights (m), slush, ice and the held chill (Sim/Weather/Snow.h).
+	UPROPERTY(SaveGame) TArray<double> Snow;
+	UPROPERTY(SaveGame) double Slush = 0.0;
+	UPROPERTY(SaveGame) double Ice = 0.0;
+	UPROPERTY(SaveGame) double Chill = 0.0;
 	UPROPERTY(SaveGame) float TimeScale = 1.0f;
 	UPROPERTY(SaveGame) FString WeatherPreset;
 	// "Saturday 7 September 2026, 14:30" for the Load list.

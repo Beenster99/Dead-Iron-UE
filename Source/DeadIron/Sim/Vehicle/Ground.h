@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "VecMath.h"
+#include "SnowGround.h"
 
 namespace DeadIronSim
 {
@@ -54,6 +55,9 @@ public:
 	virtual double Softness(double X, double Z) const = 0;
 	// What it is made of (ESurface).
 	virtual int Surface(double X, double Z) const = 0;
+	// (Snow, Docs/Weather.md) What snow lies at (x, z): whether any, and its depth, slush, ice and the
+	// difficulty's severity. A ground with no weather has none.
+	virtual bool SnowAt(double X, double Z, SnowPatch& Out) const { (void)X, (void)Z, (void)Out; return false; }
 	// The solid uprights within about R of (x, z), appended to Out (which is cleared first). Order matters
 	// only to the last bit of the sums; Dead Iron's is by 8 m grid square, south to north, west to east.
 	virtual void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const { (void)X, (void)Z, (void)R, Out.clear(); }

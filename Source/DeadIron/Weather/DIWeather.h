@@ -55,6 +55,8 @@ struct FDIWeatherRep
 	UPROPERTY() float DriftE[3] = {0.0f, 0.0f, 0.0f};
 	UPROPERTY() float DriftN[3] = {0.0f, 0.0f, 0.0f};
 	UPROPERTY() bool bDrift = false;
+	// The lying snow at its five heights (m), slush, ice, and the held chill (C) (Sim/Weather/Snow.h).
+	UPROPERTY() float Snow[8] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 };
 
 UCLASS()
@@ -111,6 +113,11 @@ public:
 	// A saved game's weather and clock put back as they were, and the clock's speed.
 	void RestoreState(const DeadIronSim::FWeatherState& State, float Scale);
 	float GetTimeScale() const { return TimeScale; }
+	// [snow] A held chill (C off the air: the cold presets and tests) and snow laid now (m, at every height).
+	void SetChill(double Degrees);
+	void LaySnow(double Metres);
+	// The snow that has fallen here in the last few hours (m): the tracks in lying snow fill in with it.
+	double FreshSnow() const { return Fresh; }
 
 	// --- ADISky's drift sharing ---
 	void ShareDrift(int32 Layer, double E, double N);
@@ -140,6 +147,7 @@ private:
 	float DayLight = 1.0f;
 	double ApplyIn = 0.0, GroundIn = 0.0, SendIn = 0.0;
 	double GroundAtHours = -1.0;
+	double Fresh = 0.0;
 	FString LastKindLogged;
 
 	TWeakObjectPtr<ADirectionalLight> SunActor;

@@ -11,7 +11,10 @@
 //          P (spindle xyz, w reach)   D (parked way, unit; w the blade's near end from the spindle)
 //          S (the way it swings to, square to D; w the swing, radians)   C (x s into its stroke, y the stroke's
 //          s, z s since it parked, w 1 running)   A reach of 0: no wiper there (or it is off her).
-// Out: xyz the drops' tilt of the normal (pane frame), w how much of the pixel is under a drop (0..1).
+//   Mode   0 the rain (below); 1 the cold (Docs/Weather.md "Snow"): Snow (ScreenSnow, 0..1 snow on the
+//          glass, settling where the wipers have not been) and Mist (ScreenMist, 0..1 misted inside)
+// Out, mode 0: xyz the drops' tilt of the normal (pane frame), w how much of the pixel is under a drop (0..1).
+// Out, mode 1: x how much of the pixel is under snow, y misted, zw 0.
 struct FDIScreenRain
 {
 	float H(float2 c) { return frac(sin(c.x * 127.1 + c.y * 311.7) * 43758.5453); }
@@ -39,6 +42,22 @@ struct FDIScreenRain
 	}
 };
 FDIScreenRain R;
+if (Mode > 0.5)
+{
+    if (Snow <= 0.001 && Mist <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
+    float sinceS = min(R.Since(P, W0P, W0D, W0S, W0C), R.Since(P, W1P, W1D, W1S, W1C));
+    float3 s1 = cross(float3(0.0, 0.0, 1.0), N);
+    s1 = dot(s1, s1) > 0.01 ? normalize(s1) : float3(1.0, 0.0, 0.0);
+    float2 su = float2(dot(P, s1), dot(P, cross(N, s1)));
+    // Flakes landing a while after the blade went by, then a crust where it hasn't been for long.
+    float2 sc = floor(su / 0.9);
+    float2 sf = su / 0.9 - sc;
+    float k1 = R.H(sc + float2(5.0, 11.0)), k2 = R.H(sc + float2(23.0, 2.0));
+    float flake = (k2 < Snow * 1.2 && sinceS > k1 * Fill * 2.0) ? saturate((0.38 - length(sf - 0.5)) / 0.1) : 0.0;
+    float crust = saturate((Snow - 0.4) * 1.7) * saturate(sinceS / (Fill * 4.0));
+    float mist = Mist * (0.85 + 0.15 * R.H(floor(su / 3.0)));
+    return float4(max(flake, crust), saturate(mist), 0.0, 0.0);
+}
 if (Rain <= 0.001) return float4(0.0, 0.0, 0.0, 0.0);
 float since = min(R.Since(P, W0P, W0D, W0S, W0C), R.Since(P, W1P, W1D, W1S, W1C));
 // The glass's own across and up.

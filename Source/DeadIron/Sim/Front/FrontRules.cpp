@@ -113,6 +113,8 @@ const std::vector<FWeatherPreset>& WeatherPresets()
 		{"heavy", "Always heavy rain", "Heavy rain held: deep mud and the burns in spate", true, K::Heavy, false, D::Changeable},
 		{"storm", "Always thunderstorm", "Heavy rain with thunder and lightning, held", true, K::Heavy, true, D::Changeable},
 		{"fog", "Always fog", "Low cloud and fog held", true, K::Fog, false, D::Changeable},
+		{"snow", "Always snowing", "Steady snow held, cold enough whatever the date: it lies deeper as it goes", true, K::Steady, false, D::Changeable, -14.0},
+		{"blizzard", "Always blizzard", "Heavy snow on a gale, held: drifts, and little to be seen", true, K::Heavy, false, D::Changeable, -16.0},
 	};
 	return P;
 }

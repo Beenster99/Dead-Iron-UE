@@ -4,6 +4,7 @@
 #include "Front/FrontRules.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
+#include "Weather/DIWeatherFx.h"
 
 #include "AudioDevice.h"
 #include "Components/AudioComponent.h"
@@ -96,7 +97,7 @@ bool FDISettings::IsMenuTest()
 	X(Int, Quality) X(Bool, bPerformance) X(Int, WindowMode) X(Int, Monitor) X(Int, Upscaler) X(Int, UpscaleMode) X(Bool, bHold60) \
 	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
-	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
+	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
@@ -127,7 +128,7 @@ void FDISettings::Load()
 	Clamp(Brightness, 0.5f, 1.5f);
 	Clamp(Sharpness, 0.0f, 1.0f);
 	Clamp(AntiAliasing, 0, 3);
-	for (int32* G : {&Shadows, &Textures, &GlobalIllumination, &Reflections, &Effects, &Foliage, &PostProcess, &Shading, &Anisotropy, &Clouds}) Clamp(*G, -1, 4);
+	for (int32* G : {&Shadows, &Textures, &GlobalIllumination, &Reflections, &Effects, &Foliage, &PostProcess, &Shading, &Anisotropy, &Clouds, &RainSnow}) Clamp(*G, -1, 4);
 	Clamp(Fog, -1, 2);
 	Clamp(DrawDistance, 0.5f, 1.5f);
 	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
@@ -237,6 +238,12 @@ void FDISettings::Apply(UWorld* InWorld) const
 		G->SetGlobalIlluminationQuality(GlobalIllumination < 0 ? Quality : GlobalIllumination);
 		G->SetReflectionQuality(Reflections < 0 ? Quality : Reflections);
 		G->SetVisualEffectQuality(Effects < 0 ? Quality : Effects);
+		{
+			// The falling rain and snow's share of drops (ADIWeatherFx), by its own level or the effects'.
+			static const float Shares[5] = {0.25f, 0.5f, 0.75f, 1.0f, 1.0f};
+			const int32 L = RainSnow >= 0 ? RainSnow : (Effects < 0 ? Quality : Effects);
+			ADIWeatherFx::SetQuality(Shares[FMath::Clamp(L, 0, 4)]);
+		}
 		G->SetFoliageQuality(Foliage < 0 ? Quality : Foliage);
 		G->SetPostProcessingQuality(PostProcess < 0 ? Quality : PostProcess);
 		G->SetShadingQuality(Shading < 0 ? Quality : Shading);
@@ -432,6 +439,7 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 	{
 		const FWeatherPreset& P = WeatherPresets()[WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))];
 		Wx->SetDifficulty(P.Difficulty);
+		Wx->SetChill(P.Chill);
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
 		else
 		{

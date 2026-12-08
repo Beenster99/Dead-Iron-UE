@@ -125,6 +125,28 @@ double StepScreenWet(double Wet, double Rain, bool bCovered, double Dt)
 	return std::max(Want, Wet - Rate * Dt);
 }
 
+double ScreenWarmth(bool bHeaterBlowing, double EngineWarm)
+{
+	return bHeaterBlowing ? std::clamp(0.3 + 0.7 * EngineWarm, 0.0, 1.0) : 0.3 * std::clamp(EngineWarm, 0.0, 1.0);
+}
+
+double StepScreenMist(double Mist, double Air, double Rain, double Warmth, double Dt)
+{
+	// Cold (under about 8 C) and damp: up to all misted in about four minutes; warm glass none.
+	const double Cold = std::clamp((8.0 - Air) / 10.0, 0.0, 1.0);
+	const double Want = Cold * (0.4 + 0.6 * std::clamp(Rain, 0.0, 1.0)) * (1.0 - std::clamp(Warmth, 0.0, 1.0));
+	if (Want > Mist) return std::min(Want, Mist + Dt / 240.0);
+	return std::max(Want, Mist - Dt * (Warmth > 0.5 ? 1.0 / 40.0 : 1.0 / 200.0));
+}
+
+double StepScreenSnow(double Snow, double SnowFall, bool bCovered, double Air, double Warmth, double Dt)
+{
+	// Settling: a heavy fall covers it in about a minute and a half. Melting: warm glass in about a minute.
+	const double Fall = bCovered ? 0.0 : std::clamp(SnowFall, 0.0, 1.0);
+	const double Melt = std::clamp(Warmth, 0.0, 1.0) / 60.0 + std::max(0.0, Air - 1.0) / 300.0;
+	return std::clamp(Snow + (Fall / 90.0 - Melt) * Dt, 0.0, 1.0);
+}
+
 double RefillSeconds(double Rain, double SpeedMs)
 {
 	const double R = std::clamp(Rain, 0.0, 1.0);

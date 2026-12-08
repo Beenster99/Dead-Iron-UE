@@ -457,7 +457,8 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 			e.Engaged = true;
 			if (!was) t.Events |= EvClunk;
 			e.Cranking = !motor.Seized;
-			drive += st.Torque;
+			// (Snow: a cold engine's thick oil drags on the starter, up to a third at -10 C, less as she warms.)
+			drive += st.Torque * (1 - 0.33 * Clamp((5 - t.Air) / 15, 0, 1) * (1 - e.Warm));
 			starterCurrent = st.Current;
 			starterVoltsV = st.Volts;
 			haveStarterVolts = true;
@@ -522,7 +523,9 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 		// (A diesel cold with her glow plugs dead: far faster, more so the more are dead.)
 		* (etherFires ? 1 : 1 + (E.Glow.ColdFire - 1) * GlowDead(T, t) * (1 - e.Warm))
 		// (D3: a petrol engine's timing out, a flooding carburettor hot.)
-		* FireRise(T, t);
+		* FireRise(T, t)
+		// (Snow: cold air, a cold engine: up to a quarter faster at -10 C.)
+		* (1 + 0.25 * Clamp((5 - t.Air) / 15, 0, 1) * (1 - e.Warm));
 	// (With a plug out she still fires on the others: each cylinder's own plug says, below. A diesel's
 	// injectors cracked open her every cylinder.)
 	const bool openAll = petrol ? spark <= 0 : s.Cracked;

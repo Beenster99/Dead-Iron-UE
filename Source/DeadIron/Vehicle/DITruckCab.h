@@ -99,6 +99,9 @@ private:
 	TArray<FPane> Panes;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Looks;   // (kept alive)
 	double Wet = 0.0;
+	// (Snow, Docs/Weather.md) Mist inside her glass and snow on it, 0..1 (Sim/Vehicle/CabKit).
+	double Mist = 0.0, ScreenSnow = 0.0;
+	bool bColdShown = false;
 	bool bCovered = false;
 	float CoverWait = 0.f;
 	bool bRainShown = false;

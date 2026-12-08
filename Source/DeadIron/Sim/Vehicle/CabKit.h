@@ -61,5 +61,14 @@ struct Motor
 double StepScreenWet(double Wet, double Rain, bool bCovered, double Dt);
 // Seconds for drops to cover a wiped patch again: quicker the harder it rains and the faster she goes.
 double RefillSeconds(double Rain, double SpeedMs);
+// (Snow, Docs/Weather.md) How warm her glass is kept, 0..1: the heater (fitted, switched on, the engine
+// running) blows it warm; a warm engine alone a little.
+double ScreenWarmth(bool bHeaterBlowing, double EngineWarm);
+// Mist on the inside of her glass (0..1): cold damp air on cold glass forms it over a few minutes; the
+// heater clears it in under a minute, a warm engine alone slowly.
+double StepScreenMist(double Mist, double Air, double Rain, double Warmth, double Dt);
+// Snow on her screen (0..1, where the wipers have not been): settles while snow falls on her (not under a
+// roof), melts off warm glass or in air over 1 C.
+double StepScreenSnow(double Snow, double SnowFall, bool bCovered, double Air, double Warmth, double Dt);
 } // namespace CabKit
 } // namespace DeadIronSim

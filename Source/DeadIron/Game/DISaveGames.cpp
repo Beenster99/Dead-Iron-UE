@@ -195,6 +195,11 @@ bool UDISaveGames::SaveNow(const TCHAR* Why)
 		G->Open = W.Open;
 		G->Forest = W.Forest;
 		G->Flood = W.Flood;
+		G->Snow.Reset();
+		for (double D : W.Snow) G->Snow.Add(D);
+		G->Slush = W.Slush;
+		G->Ice = W.Ice;
+		G->Chill = W.Chill;
 		G->TimeScale = Wx->GetTimeScale();
 		G->InGameWhen = InGameWhenOf(Wx);
 	}
@@ -249,6 +254,10 @@ void UDISaveGames::ApplyPending(UWorld* World)
 		W.Open = G->Open;
 		W.Forest = G->Forest;
 		W.Flood = G->Flood;
+		for (int32 I = 0; I < G->Snow.Num() && I < 5; ++I) W.Snow[I] = G->Snow[I];
+		W.Slush = G->Slush;
+		W.Ice = G->Ice;
+		W.Chill = G->Chill;
 		Wx->RestoreState(W, G->TimeScale);
 	}
 	for (const TPair<FString, FDISavedSection>& S : G->Sections)

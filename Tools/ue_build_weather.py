@@ -17,6 +17,7 @@ It makes, in /Game/Weather:
   M_DIBolt       a lightning fork
   M_DIRainSprite the rain's splashes, drips off roofs (ADIWeatherFx)
   M_DIRainField  the falling rain and snow, moved on the graphics card (Tools/weather/rain_field.hlsl)
+  M_DISnowCover  the lying snow over everything, a post-process (Tools/weather/snow_cover.hlsl)
 and the textures from Data/Sky (cloud noise sheets, the star map, the cirrus).
 
 The levels need nothing of this: ADISky finds the level's sun, sky light, atmosphere, fog, cloud and
@@ -181,11 +182,16 @@ WEATHER_PARAMS = (
     ("Fog", 0.0),            # Dead Iron's fog, 0 .. 1
     ("CloudShadow", 1.0),    # torque-shed-ue's noise cloud shadows: 1 none .. 0.45 most of the ground
     ("LeafGlow", 1.0),       # how much of the light through leaves is left (less under a dull sky)
-    ("Snow", 0.0),           # lying snow, 0 none (no snow on the estate yet)
+    ("Snow", 0.0),           # lying snow's cover where the camera is, 0 none .. 1 white (Sim/Weather/Snow.h)
     ("LeafFresh", 0.0),      # spring's paler green on broadleaves, 0 .. 1 (from the date; the trees thread's)
     ("LeafTurn", 0.0),       # autumn's colour, 0 .. 1
     ("LeafDrop", 0.0),       # the share of broadleaf leaves gone, 0 .. 1 (over 0.5 the trees go bare)
     ("Time", 0.0),           # the server's seconds, under an hour (for anything that animates in step)
+    # [snow] (Docs/Weather.md "Snow") the lying snow's depth (m) at 0, 120, 240, 360 and 480 m above OD; thaw
+    # to slush and refrozen ice (0..1); snow fallen here in the last hours (m: tracks fill in); snow falling
+    # now (0..1 of a heavy fall); the air at the camera (C).
+    ("SnowB0", 0.0), ("SnowB1", 0.0), ("SnowB2", 0.0), ("SnowB3", 0.0), ("SnowB4", 0.0),
+    ("Slush", 0.0), ("Ice", 0.0), ("SnowFresh", 0.0), ("SnowFall", 0.0), ("Air", 10.0),
 )
 
 SKY_MPC = SKY_DIR + "/MPC_Sky"
@@ -1508,6 +1514,83 @@ def rain_field_material():
     return m
 
 
+def weather_param(g, name):
+    """One of MPC_Weather's scalars in a material (its default when the collection couldn't be made)."""
+    mpc = weather_mpc()
+    if mpc is None:
+        return g.const(dict(WEATHER_PARAMS)[name])
+    return g.node(unreal.MaterialExpressionCollectionParameter, collection=mpc, parameter_name=name)
+
+
+def snow_cover_material():
+    """M_DISnowCover: the lying snow as a post-process over the lit scene (Tools/weather/snow_cover.hlsl).
+    ADIWeatherFx puts it on an unbound post-process component while snow lies and sets Eye, Cover,
+    CoverTex, and the ground's RutTex, RutWindow and PatchGrid (copied from MPC_Ground)."""
+    M = unreal.MaterialProperty
+    code = _hlsl_parts("snow_cover.hlsl")
+    m = new_material("M_DISnowCover")
+    try_set(m, "material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
+    loc = enum("BlendableLocation", "BL_SCENE_COLOR_BEFORE_DOF", "BL_BEFORE_TRANSLUCENCY", "BL_SCENE_COLOR_BEFORE_BLOOM")
+    if loc is not None:
+        try_set(m, "blendable_location", loc)
+    g = Graph(m)
+
+    def scene(*ids):
+        n = g.node(unreal.MaterialExpressionSceneTexture)
+        v = enum("SceneTextureId", *ids)
+        if v is not None:
+            try_set(n, "scene_texture_id", v)
+        else:
+            unreal.log_warning("[DeadIron] weather: no scene texture %s" % (ids,))
+        return n
+
+    def vec(name, default):
+        p = g.node(unreal.MaterialExpressionVectorParameter, -1700, parameter_name=name,
+                   default_value=unreal.LinearColor(default[0], default[1], default[2], default[3]))
+        a = g.node(unreal.MaterialExpressionAppendVector, -1500)
+        g.link(p, a, "A", "")
+        g.link(p, a, "B", "A")
+        return a
+
+    def tex(name):
+        t = g.node(unreal.MaterialExpressionTextureObjectParameter, -1700, parameter_name=name)
+        try_set(t, "texture", unreal.load_asset(BLACK))
+        linear = enum("MaterialSamplerType", "SAMPLERTYPE_LINEAR_COLOR")
+        if linear is not None:
+            try_set(t, "sampler_type", linear)
+        return t
+
+    col = scene("PPI_POST_PROCESS_INPUT0")
+    base = scene("PPI_BASE_COLOR")
+    nrm = scene("PPI_WORLD_NORMAL")
+    depth = scene("PPI_SCENE_DEPTH")
+    model = scene("PPI_SHADING_MODEL_ID")
+    wp = g.node(unreal.MaterialExpressionWorldPosition)
+    eye = g.node(unreal.MaterialExpressionVectorParameter, -1700, parameter_name="Eye", default_value=unreal.LinearColor(0, 0, 0, 0))
+    cover = g.node(unreal.MaterialExpressionVectorParameter, -1700, parameter_name="Cover", default_value=unreal.LinearColor(50, 128, 0, 0))
+    ins = ["Col", "Base", "N", "WP", "Depth", "Model", "Eye", "B0", "B1", "B2", "B3", "B4", "Slush", "Fresh",
+           "Cover", "CoverTex", "RutTex", "RutWindow", "PatchGrid"]
+    c = _custom(g, code["SNOW"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, ins)
+
+    def mask(n, comps):
+        k = g.node(unreal.MaterialExpressionComponentMask, r=True, g=comps > 1, b=comps > 2, a=False)
+        g.link(n, k, "", "Color")
+        return k
+
+    for name, src in (("Col", mask(col, 3)), ("Base", mask(base, 3)), ("N", mask(nrm, 3)), ("WP", wp), ("Depth", mask(depth, 1)),
+                      ("Model", mask(model, 1)), ("Eye", eye), ("B0", weather_param(g, "SnowB0")), ("B1", weather_param(g, "SnowB1")),
+                      ("B2", weather_param(g, "SnowB2")), ("B3", weather_param(g, "SnowB3")), ("B4", weather_param(g, "SnowB4")),
+                      ("Slush", weather_param(g, "Slush")), ("Fresh", weather_param(g, "SnowFresh")), ("Cover", cover),
+                      ("CoverTex", tex("CoverTex")), ("RutTex", tex("RutTex")), ("RutWindow", vec("RutWindow", (0, 0, 0, 0))),
+                      ("PatchGrid", vec("PatchGrid", (25, 1024, 0, 0)))):
+        g.link(src, c, name)
+    mel.connect_material_property(c, "", M.MP_EMISSIVE_COLOR)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("M_DISnowCover made")
+    return m
+
+
 def build():
     made = {}
     made["MPC_Weather"] = weather_mpc() is not None
@@ -1515,7 +1598,8 @@ def build():
     for name, fn in (("M_DICloud", cloud_material_v2), ("M_DIHighCloud", high_cloud_material),
                      ("M_DIRainShaft", rain_shaft_material), ("M_DIRainbow", rainbow_material),
                      ("M_DIStars", stars_material), ("M_DIBolt", bolt_material), ("M_DIRainSprite", rain_material),
-                     ("M_DIRainField", rain_field_material)):
+                     ("M_DIRainField", rain_field_material),
+                     ("M_DISnowCover", snow_cover_material)):
         try:
             m = fn()
             made[name] = m is not None and compiles(m, name)

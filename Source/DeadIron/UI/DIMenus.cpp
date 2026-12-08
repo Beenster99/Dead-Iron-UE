@@ -14,6 +14,7 @@
 #include "Net/DINetVersion.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
+#include "Weather/Snow.h"
 
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -905,7 +906,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				[Ptr](int32 D) { *Ptr = FMath::Clamp(*Ptr + D, -1, 4); });
 		};
 		auto Times = [](float V) { return V < 0.005f ? FString(TEXT("Off")) : Pct(V); };
-		const bool bCustom = S.Shadows >= 0 || S.Textures >= 0 || S.GlobalIllumination >= 0 || S.Reflections >= 0 || S.Effects >= 0 || S.Foliage >= 0 ||
+		const bool bCustom = S.Shadows >= 0 || S.Textures >= 0 || S.GlobalIllumination >= 0 || S.Reflections >= 0 || S.Effects >= 0 || S.RainSnow >= 0 || S.Foliage >= 0 ||
 							 S.Fog >= 0 || S.Clouds >= 0 || S.PostProcess >= 0 || S.Shading >= 0 || S.Anisotropy >= 0 || !FMath::IsNearlyEqual(S.DrawDistance, 1.0f);
 		Heading(TEXT("DISPLAY"));
 		Setting(TEXT("Window mode"), Modes[S.WindowMode], TEXT("Borderless (the default) switches away from the game quickest; fullscreen takes the screen to itself"),
@@ -984,7 +985,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				const int32 At = FMath::Clamp((S.bPerformance ? 5 : S.Quality) + D, 0, 5);
 				S.bPerformance = At == 5;
 				S.Quality = At == 5 ? 2 : At;
-				S.Shadows = S.Textures = S.GlobalIllumination = S.Reflections = S.Effects = S.Foliage = S.Fog = S.Clouds = -1;
+				S.Shadows = S.Textures = S.GlobalIllumination = S.Reflections = S.Effects = S.RainSnow = S.Foliage = S.Fog = S.Clouds = -1;
 				S.PostProcess = S.Shading = S.Anisotropy = -1;
 				S.DrawDistance = 1.0f;
 			});
@@ -1003,6 +1004,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Level(TEXT("Reflections"), S.Reflections, TEXT("Lumen's reflections: paint, glass, puddles, the burns"));
 		Level(TEXT("Post-processing"), S.PostProcess, TEXT("Depth of field, bloom and motion blur quality"));
 		Level(TEXT("Effects"), S.Effects, TEXT("Rain, spray, mud, exhaust smoke and dust"));
+		Level(TEXT("Rain and snow"), S.RainSnow, TEXT("How many raindrops and snowflakes fall round you: Low draws a quarter of them, Epic all. Preset follows Effects"));
 		Level(TEXT("Foliage"), S.Foliage, TEXT("How thick the grass, bracken and heather are, and how far away"));
 		{
 			static const TCHAR* Fogs[] = {TEXT("Off"), TEXT("Low"), TEXT("High")};
@@ -1098,6 +1100,25 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Slide(InGame() ? TEXT("Time of day") : TEXT("Start time"), Utf8(ClockText(Hour)), TEXT("Drag for any hour; Left / Right, half an hour a step"), (float)(Hour / 24.0),
 				[SetWhen, Year, Month, Day, Hour](int32 D) { SetWhen(Year, Month, Day, FMath::Fmod(FMath::RoundToDouble(Hour * 2.0) / 2.0 + 0.5 * D + 24.0, 24.0)); },
 				[SetWhen, Year, Month, Day](float F) { SetWhen(Year, Month, Day, FMath::Clamp(FMath::RoundToDouble(F * 96.0), 0.0, 95.0) / 4.0); });
+			if (bClient) Disable(HostOnly);
+		}
+		{
+			// [snow] The season: a start date for each (the date row above, set for you), or your own.
+			const std::vector<DeadIronSim::FSeason>& Ss = DeadIronSim::Seasons();
+			int32 At = INDEX_NONE;
+			for (int32 I = 0; I < (int32)Ss.size(); ++I)
+			{
+				const int32 Sm = Ss[I].Month > 0 ? Ss[I].Month : 9, Sd = Ss[I].Month > 0 ? Ss[I].Day : 7;
+				if (Sm == Month && Sd == Day) At = I;
+			}
+			Setting(TEXT("Season"), At == INDEX_NONE ? FString(TEXT("Your own date")) : FString(UTF8_TO_TCHAR(Ss[At].Label)),
+				TEXT("Start in autumn (Dead Iron's own), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
+				[this, SetWhen, Year, Hour, At](int32 D) {
+					const std::vector<DeadIronSim::FSeason>& S2 = DeadIronSim::Seasons();
+					const DeadIronSim::FSeason& Pick = S2[Wrap((At == INDEX_NONE ? 0 : At) + D, (int32)S2.size())];
+					SetWhen(Year, Pick.Month > 0 ? Pick.Month : 9, Pick.Month > 0 ? Pick.Day : 7, Hour);
+					Changed();
+				});
 			if (bClient) Disable(HostOnly);
 		}
 		Toggle(TEXT("Day/night cycle"), S.bDayNight, TEXT("The clock runs, the sun crosses the sky and night falls. Off: the sun stays where it is"),
