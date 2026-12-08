@@ -164,7 +164,7 @@ void ADIChaosDriveTest::OnParkedGone(AActor* Gone)
 		B ? B->GetPhysicsLinearVelocity().Size() : 0.0, int32(Stage));
 }
 
-void ADIChaosDriveTest::OntoPad(ADITruck* T)
+void ADIChaosDriveTest::OntoPad(ADITruck* T, const FVector& NoseWant)
 {
 	// A truck is stood on the estate's ground as she is made (ADITruck::BeginPlay): lifted onto the pad at
 	// the same ride height, through her state (8 Dec: left there, every run was on the field under it).
@@ -175,7 +175,17 @@ void ADIChaosDriveTest::OntoPad(ADITruck* T)
 	const double Ride = St->Pos.y - G.Height(St->Pos.x, St->Pos.z);
 	FVector On = DITruckFrame::ToUnreal(St->Pos);
 	On.Z = Home.Z + Ride * 100.0 + 5.0;
-	const FQuat Rot = DITruckFrame::ToUnreal(St->Rot);
+	// Turned so her nose (her -Y) points along NoseWant, whatever yaw she was made facing (8 Dec: made at the
+	// pad's yaw + 90 they drove across it and off its side).
+	FQuat Rot = DITruckFrame::ToUnreal(St->Rot);
+	const FVector Cur = Rot.RotateVector(FVector(0, -1, 0)).GetSafeNormal2D();
+	const FVector Want = NoseWant.GetSafeNormal2D();
+	if (!Cur.IsNearlyZero() && !Want.IsNearlyZero())
+	{
+		const double Turn = FMath::Atan2(FVector::CrossProduct(Cur, Want).Z, FVector::DotProduct(Cur, Want));
+		Rot = FQuat(FVector::UpVector, Turn) * Rot;
+	}
+	St->Rot = DITruckFrame::FromUnreal(Rot);
 	St->Pos = DITruckFrame::FromUnreal(On);
 	St->Vel = DeadIronSim::V3(0, 0, 0);
 	St->AngVel = DeadIronSim::V3(0, 0, 0);
@@ -322,6 +332,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 				return;
 			}
 			Home = FVector(Mid.X, Mid.Y, PadZ) - Fwd * (PadLenCm / 2 - 2500.0);
+			PadFwd = Fwd;
 			HomeYaw = float(Fwd.Rotation().Yaw + 90.0);   // (her nose, her -Y, down the pad)
 			bHome = true;
 			const double Under = GroundZ(FVector(Home.X, Home.Y, PadZ + 1000.0));
@@ -338,7 +349,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		}
 		// Onto the pad: she is stood on the estate's ground as she is made (ADITruck::BeginPlay), so lifted by
 		// the pad's height over it, at the same ride height (8 Dec: left there, every run was on the field).
-		OntoPad(Truck.Get());
+		OntoPad(Truck.Get(), PadFwd);
 		if (PC) PC->SetViewTargetWithBlend(Truck.Get());   // (her own chase camera, for the screenshots)
 		Go(EStage::Rest);
 		return;
@@ -550,7 +561,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 				Parked = Trucks->Spawn(TEXT("ranger"), ParkedAt + FVector(0, 0, 60.f), float(Nose.Rotation().Yaw + 180.0));
 				// (8 Dec: the parked Ranger went within 3 s, with no line saying why.)
 				if (Parked.IsValid()) Parked->OnDestroyed.AddDynamic(this, &ADIChaosDriveTest::OnParkedGone);
-				if (Parked.IsValid()) OntoPad(Parked.Get());
+				if (Parked.IsValid()) OntoPad(Parked.Get(), FVector::CrossProduct(FVector::UpVector, Nose));   // (across her path)
 				UE_LOG(LogDeadIron, Display, TEXT("chaos test: a Ranger parked at %s (ground %.0f): %s"), *ParkedAt.ToString(), GroundZ(ParkedAt), Parked.IsValid() ? *Parked->GetName() : TEXT("NOT SPAWNED"));
 			}
 			if (!Parked.IsValid())

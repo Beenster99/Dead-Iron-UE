@@ -65,6 +65,7 @@ private:
 	bool bEntered = false;   // (a stage's first tick done: off screen a frame can be longer than any small window)
 	FVector ParkedAt = FVector::ZeroVector;
 	TWeakObjectPtr<AActor> Pad;   // the test pad
+	FVector PadFwd = FVector::ForwardVector;   // along its length
 	static constexpr double PadLenCm = 24000.0, PadWideCm = 10000.0, PadUpCm = 3000.0;
 	double EasedThrottle(double Want) const;   // a driver's foot: eased off while her wheels spin
 
@@ -75,7 +76,7 @@ private:
 	void Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter = false);
 	bool Watch();   // false: she fell through or flew apart (failed and moved on)
 	void PutHer(const FVector& At, const FQuat& Rot);
-	void OntoPad(ADITruck* T);   // a truck just made (stood on the estate's ground) lifted onto the pad   // through her state, as righting does
+	void OntoPad(ADITruck* T, const FVector& NoseWant);   // a truck just made (stood on the estate's ground) lifted onto the pad   // through her state, as righting does
 	bool Flat(const FVector& At, float YawDeg) const;   // level open ground for her there
 	double Pitch() const;
 	double Roll() const;
