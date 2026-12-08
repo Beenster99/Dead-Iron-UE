@@ -178,6 +178,58 @@ def fine_uvs(mesh):
         warn("%s: couldn't keep a CPU copy (%s)" % (mesh.get_name(), e))
 
 
+def wear_of(folder, part):
+    """The part's baked wear map (Tools/vehicles/wear/bake_wear.py: Data/Vehicles/<kind>/wear/<file>.png) and
+    the hash its bake recorded for the glb, or (None, None) when it has none."""
+    stem = os.path.splitext(os.path.basename(part["file"]))[0]
+    png = os.path.join(folder, "wear", stem + ".png")
+    man = os.path.join(folder, "wear", "wear.json")
+    if not os.path.exists(png) or not os.path.exists(man):
+        return None, None
+    info = json.load(open(man))["parts"].get(stem)
+    return (png, info["glb"]) if info else (None, None)
+
+
+def wear_uvs(mesh):
+    """A part with a baked wear map brings its own unwrap in UV 3 (the bake's, the one its map is laid on), so
+    Unreal mustn't make one over it; the fine work mask (DIWorkPaint) reads the same UV 3 off its CPU copy."""
+    try:
+        bs = sme.get_lod_build_settings(mesh, 0)
+        bs.set_editor_property("generate_lightmap_u_vs", False)
+        sme.set_lod_build_settings(mesh, 0, bs)
+        mesh.set_editor_property("allow_cpu_access", True)
+    except Exception as e:
+        warn("%s: couldn't keep its own UV 3 (%s)" % (mesh.get_name(), e))
+
+
+def import_wear(kind, part_id, png):
+    """/Game/Vehicles/<Kind>/Wear/T_<Kind>_<part>_Wear: linear (R convex edge, G cavity), no sRGB, BC7.
+    DIWorkshopLook gives it to the part's surface material by that path."""
+    dest = "%s/%s/Wear" % (DEST, title(kind))
+    name = "T_%s_%s_Wear" % (title(kind), part_id)
+    t = unreal.AssetImportTask()
+    t.set_editor_property("filename", png)
+    t.set_editor_property("destination_path", dest)
+    t.set_editor_property("destination_name", name)
+    t.set_editor_property("replace_existing", True)
+    t.set_editor_property("automated", True)
+    t.set_editor_property("save", False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+    tex = unreal.load_asset(dest + "/" + name)
+    if not tex:
+        warn("%s: wear map didn't import" % name)
+        return
+    try:
+        tex.set_editor_property("srgb", False)
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+    except Exception as e:
+        warn("%s: %s" % (name, e))
+    eal.save_loaded_asset(tex)
+
+
+WEAR_TAG = "DIWearBake"
+
+
 def has_fine_uvs(mesh):
     try:
         return sme.get_num_uv_channels(mesh, 0) >= 4 and mesh.get_editor_property("allow_cpu_access")
@@ -313,14 +365,17 @@ def import_kind(kind, force):
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
         # (the Ranger's bed is steel now), is imported again: Docs/Condition.md. So is one reshaped since,
         # its box no longer the part's: same_box.)
+        wear_png, wear_hash = wear_of(folder, part)
         if not force and eal.does_asset_exist(path):
             old = unreal.load_asset(path)
-            if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
+            # (A part baked since it was imported comes in again: its glb now carries the bake's UV 3.)
+            same_bake = not wear_png or eal.get_metadata_tag(old, WEAR_TAG) == wear_hash
+            if same_bake and has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
                 # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
                 changed = add_sockets(old, part)
                 if set_nanite(old, part):
                     changed = True
-                if not has_fine_uvs(old):
+                if not has_fine_uvs(old) and not wear_png:
                     fine_uvs(old)
                     changed = True
                 if changed:
@@ -329,7 +384,12 @@ def import_kind(kind, force):
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
         set_nanite(mesh, part)
         rust_uvs(mesh)
-        fine_uvs(mesh)
+        if wear_png:
+            wear_uvs(mesh)
+            import_wear(kind, part["id"], wear_png)
+            eal.set_metadata_tag(mesh, WEAR_TAG, wear_hash)
+        else:
+            fine_uvs(mesh)
         give_materials(mesh)
         add_sockets(mesh, part)
         if part.get("group") in ("part", "running"):
