@@ -250,7 +250,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 				}
 				if (bHome) break;
 			}
-			if (bHome) UE_LOG(LogDeadIron, Display, TEXT("chaos test: level ground at %s"), *Home.ToString());
+			if (bHome) { UE_LOG(LogDeadIron, Display, TEXT("chaos test: level ground at %s"), *Home.ToString()); }
 			if (!bHome)
 			{
 				Home = From + Fwd * 2500.f;
