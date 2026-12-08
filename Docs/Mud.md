@@ -22,6 +22,13 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
   nothing in the tyre's grip.
 - **A spinning tyre throws a stream**: clods (6 to 11 cm), globs (2.5 to 6 cm) and fine spray (6 to 16 mm), torn
   straight up from the bog as well, each leaving with the tread's own velocity, hub's plus w x r, back and up.
+- **A bow wave off a tyre ploughing on**: rolling (over 1 m/s) sunk in the bog past 8% of its radius, or through
+  a puddle, each tyre shoves mud up off its shoulders just ahead of its foot, globs and spray, as many as it is
+  sunk (or wading) and as fast as it rolls (`UDIMudSubsystem`, its `Bows`; row 4.y of its wheel in the feed).
+  They go up as high as her doors and slower than she goes, so she runs on into them; most go outside, and half
+  of those are the wave's crest, heaped out past the tyre and curling back in as they fall. That is what reaches
+  her flat sides (her doors, bed sides, tank), which she only ever runs past: a tyre's own throw goes back off its
+  tread, under and behind her.
 - **It sticks where it strikes, and stays**: wherever it really meets her, as she is modelled: the arch liner
   over the tyre, her floor, sill, tank and steps behind the wheels, her ends low, another wheel. Every bit's every
   step is a ray traced on the GPU against the hardware ray tracing scene, so nothing is caught by a made-up shape.
@@ -124,9 +131,10 @@ most, up to 3 retraces past other bits).
   no darker than wet thick mud, so not black rubber, green paint or rust) after the drive less before. It must be
   at least: tyre 25%, arch 5%, sill 2%; cab at most 0.2% (rim reported only: the bog reaches a rim's dish only
   sunk past ~40% of a wheel). Four runs gave tyre 51-63%, arch 11-16%, sill 0-10%, rim 1.5-5%, cab none; with the
-  walls and dish packing from the tread's load, tyre 90%, rim 40%, arch 28%, sill 10%. `-DIMudDriveRealGround`
-  drives on the estate's own ground as the weather left it (no bog): in heavy rain, 255 litres, tyre 80%, rim 16%,
-  arch 36%, sill 8%.
+  walls and dish packing from the tread's load, tyre 90%, rim 40%, arch 28%, sill 10%; with the bow wave, tyre 92%,
+  rim 90%, arch 32%, sill 10%, upper side 6% (from 4%; her outer skin's coat 1% to 4%). `-DIMudDriveRealGround`
+  drives on the estate's own ground as the weather left it (no bog): in heavy rain, with the bow wave through its
+  puddles, tyre 85%, rim 50%, arch 38%, sill 10%, upper side 15%.
   `Saved/Screenshots/mud_look_*.png` and `mud_look_*_clean.png`.
 - **The washer** (`Tools/washer/wash_test.ps1 -Hidden`): the drops clear the coat where aimed and not 0.3 m below,
   the sweep takes her coat off, mud is thrown off, at 80% she comes clean.

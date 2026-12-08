@@ -484,7 +484,7 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 					Span > 0 ? (Bits - FlingBitsAt[I]) / Span : 0.0, Exit, Wh[I].Spin);
 				FlingBitsAt[I] = Bits;
 			}
-			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %.0f s, let go:%s %d bits flying (GPU)"), In, *Line, Mud->LiveBits());
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %.0f s, let go:%s %d bits flying (GPU); %lld of bow wave so far"), In, *Line, Mud->LiveBits(), Mud->BowsThrown());
 		}
 		if (Mud)
 		{
@@ -523,6 +523,13 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 				UE_LOG(LogDeadIron, Display, TEXT("mud drive test: cover at %.0f s:%s"), Marks[CoverMarks], *AreaCover(Mud, T, NearFace, Filmed));
 				++CoverMarks;
 			}
+		}
+		// Her wheel lit as she sets off (her coat just cleaned, her tyres not yet loaded): what a fresh truck's tyres
+		// look like before any mud builds up (mud_drive_start.png).
+		if (!bStartShot && In >= 0.3)
+		{
+			bStartShot = true;
+			FScreenshotRequest::RequestScreenshot(TEXT("mud_drive_start.png"), false, false);
 		}
 		// A frame sequence in slow motion (a fifth of the speed, a picture every fourth frame) at 15 s, her foot
 		// down: globs leaving the tread, flying, striking her arch, mudguard and sill, and their splats staying.
