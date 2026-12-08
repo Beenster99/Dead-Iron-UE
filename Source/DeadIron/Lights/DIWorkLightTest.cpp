@@ -13,7 +13,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Game/DIKeys.h"
 #include "Cargo/DICargoComponent.h"
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Gear/DIGearState.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Gear/DICarryHands.h"

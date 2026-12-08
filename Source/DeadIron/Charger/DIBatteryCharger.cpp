@@ -1,6 +1,6 @@
 #include "Charger/DIBatteryCharger.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "DeadIron.h"
@@ -59,23 +59,12 @@ ADIBatteryCharger::ADIBatteryCharger()
 	};
 	ClampRed = Clamp(TEXT("ClampRed"));
 	ClampBlack = Clamp(TEXT("ClampBlack"));
-	const auto Cable = [this](const TCHAR* Name, UStaticMeshComponent* To) {
-		UCableComponent* C = CreateDefaultSubobject<UCableComponent>(Name);
+	// Its leads: Chaos ropes (Physics/DIRope, Docs/Physics.md) that hang from its front and lie over the
+	// battery box and the wing as real leads do.
+	const auto Cable = [this](const TCHAR* Name, UStaticMeshComponent*) {
+		UDIRopeComponent* C = CreateDefaultSubobject<UDIRopeComponent>(Name);
 		C->SetupAttachment(Root);
-		C->SetUsingAbsoluteLocation(true);
-		C->NumSegments = 14;
-		C->CableWidth = 0.9f;
-		C->NumSides = 5;
-		C->bEnableCollision = true;
-		C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		C->SetCollisionObjectType(ECC_WorldDynamic);
-		C->SetCollisionResponseToAllChannels(ECR_Ignore);
-		C->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-		C->SetGenerateOverlapEvents(false);
-		C->SetCastShadow(false);
-		C->bAttachEnd = true;
-		C->SetAttachEndToComponent(To);
-		C->EndLocation = FVector::ZeroVector;
+		C->Init(TEXT("chargerLead"), 400.f);
 		return C;
 	};
 	LeadRed = Cable(TEXT("LeadRed"), ClampRed);
@@ -205,8 +194,7 @@ void ADIBatteryCharger::Draw()
 		ClampBlack->SetStaticMesh(Cube);
 		ClampRed->SetMaterial(0, RedLook);
 		ClampBlack->SetMaterial(0, BlackLook);
-		LeadRed->SetMaterial(0, RedLook);
-		LeadBlack->SetMaterial(0, BlackLook);
+		LeadRed->SetColour(FLinearColor(0.55f, 0.02f, 0.02f));
 	}
 	// The clamps where they are (hung nose down on the hooks, pointing ahead in the hands, nose down on a pair's
 	// posts), each lead from its gland on the charger's front to its clamp.
@@ -214,14 +202,13 @@ void ADIBatteryCharger::Draw()
 	for (int32 i = 0; i < 2; i++)
 	{
 		UStaticMeshComponent* C = i == 0 ? ClampRed.Get() : ClampBlack.Get();
-		UCableComponent* L = i == 0 ? LeadRed.Get() : LeadBlack.Get();
+		UDIRopeComponent* L = i == 0 ? LeadRed.Get() : LeadBlack.Get();
 		const FVector At = ClampAt(i);
 		FRotator Rot = FRotator(-90.f, P->GetActorRotation().Yaw, 0.f);
 		if (ClampState == EDIChargerClamps::Hand && IsValid(Holder)) Rot = FRotator(-15.f, Holder->GetActorRotation().Yaw, 0.f);
 		C->SetWorldLocationAndRotation(At, Rot);
 		const FVector From = OnProp(LeadOn[i]);
-		L->SetWorldLocation(From);
-		L->CableLength = float(FVector::Dist(From, At)) * 1.08f + 12.f;
+		L->Lay(From, At, float(FVector::Dist(From, At)) * 1.08f + 12.f);
 	}
 	// The display: the reading on its glass, facing out of its front.
 	const FString Now = Reading();

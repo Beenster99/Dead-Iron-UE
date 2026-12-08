@@ -637,8 +637,51 @@ def translucent(mesh):
     return False
 
 
+# Shed gear that is a Chaos physics body when it lies on the floor (Data/Gear/gear.json, Docs/Physics.md):
+# its mesh gets convex hulls round its real shape (a drum rolls, a tyre rolls, a bin tips) instead of one box.
+def physics_props():
+    try:
+        kinds = json.load(open(os.path.join(ROOT, "Data", "Gear", "gear.json"), encoding="utf-8"))["kinds"]
+    except Exception as e:  # noqa: BLE001
+        warn("gear.json: %s" % e)
+        return set()
+    return {k for k, v in kinds.items() if v.get("physics", True)}
+
+
+PHYSICS_PROPS = None
+HULL_TAG = "hulls1"   # (bumped when the hulls' settings change, so every gear mesh gets them again)
+
+
+def hulls(mesh, pid):
+    """Convex decomposition: up to 12 hulls of 24 points each round the prop's shape (Chaos simulates hulls,
+    not triangles). Done once a mesh (its metadata tag), as it takes a few seconds a prop."""
+    if eal.get_metadata_tag(mesh, "DeadIron.Hulls") == HULL_TAG and sms.get_convex_collision_count(mesh) > 0:
+        return
+    try:
+        sms.remove_collisions(mesh)
+        ok = sms.set_convex_decomposition_collisions(mesh, 12, 24, 100000)
+    except Exception as e:  # noqa: BLE001
+        ok = False
+        warn("%s: no convex hulls (%s): it keeps a box" % (pid, e))
+    if not ok or sms.get_simple_collision_count(mesh) == 0:
+        sms.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
+        return
+    bs = mesh.get_editor_property("body_setup")
+    if bs and bs.get_editor_property("collision_trace_flag") != unreal.CollisionTraceFlag.CTF_USE_DEFAULT:
+        bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_DEFAULT)
+    eal.set_metadata_tag(mesh, "DeadIron.Hulls", HULL_TAG)
+    log("%s: %d convex hulls for Chaos" % (pid, sms.get_convex_collision_count(mesh)))
+
+
 def collision(mesh, pid, how):
-    """'box': one simple box, 'complex': its own triangles; 'none' is per actor (the mesh keeps a box)."""
+    """'box': one simple box, 'complex': its own triangles; 'none' is per actor (the mesh keeps a box).
+    Shed gear that simulates (physics_props) gets convex hulls instead (Docs/Physics.md)."""
+    global PHYSICS_PROPS
+    if PHYSICS_PROPS is None:
+        PHYSICS_PROPS = physics_props()
+    if pid in PHYSICS_PROPS and how != "complex":
+        hulls(mesh, pid)
+        return
     bs = mesh.get_editor_property("body_setup")
     if bs is None or (sms.get_simple_collision_count(mesh) == 0 and how != "complex"):
         sms.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)

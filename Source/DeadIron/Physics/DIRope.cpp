@@ -1,0 +1,470 @@
+#include "Physics/DIRope.h"
+
+#include "Components/PrimitiveComponent.h"
+#include "Components/SphereComponent.h"
+#include "Components/SplineComponent.h"
+#include "Components/SplineMeshComponent.h"
+#include "DeadIron.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/Actor.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "Physics/DIPhysics.h"
+#include "PhysicsEngine/PhysicsConstraintComponent.h"
+#include "Sim/Physics/PhysicsData.h"
+
+namespace DIRopeDetail
+{
+// What the beads are to everything else: a physics body that ignores people (a line across the yard never
+// trips anyone), looks and clicks (the line never hides the hook or a truck behind it) and its own kind (a
+// winch reeled in packs its beads closer than they are thick). Destructible is the channel nothing else in the
+// game uses.
+constexpr ECollisionChannel BeadChannel = ECC_Destructible;
+
+// The engine's cylinder, for a rope whose model isn't imported yet: 100 cm long along Z, 100 across.
+const TCHAR* const Cylinder = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
+const TCHAR* const PlainLook = TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial");
+} // namespace DIRopeDetail
+using namespace DIRopeDetail;
+
+UDIRopeComponent::UDIRopeComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	// After the physics step: the beads have moved, so they are drawn where they are, and the ends are sent
+	// on to where their fastenings are now for the next step.
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;
+	bAutoActivate = true;
+}
+
+UDIRopeComponent* UDIRopeComponent::Make(AActor* Owner, FName InKind, float InMaxCm)
+{
+	if (!Owner) return nullptr;
+	UDIRopeComponent* C = NewObject<UDIRopeComponent>(Owner);
+	C->Init(InKind, InMaxCm);
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetUsingAbsoluteScale(true);
+	if (USceneComponent* Root = Owner->GetRootComponent()) C->SetupAttachment(Root);
+	C->RegisterComponent();
+	Owner->AddInstanceComponent(C);
+	C->EnsureBuilt();
+	return C;
+}
+
+void UDIRopeComponent::Init(FName InKind, float InMaxCm)
+{
+	RopeKind = InKind;
+	MaxCm = FMath::Max(50.f, InMaxCm);
+	LengthCm = MaxCm;
+	// (Its own place means nothing to it: its beads, spline and pieces are in the world. A machine may put it
+	// where its lead leaves it and read that back.)
+}
+
+void UDIRopeComponent::EnsureBuilt()
+{
+	if (bBuilt || !GetOwner() || !IsRegistered()) return;
+	bBuilt = true;
+	const DeadIronPhysics::Rope* R = DIPhysics::Rope(RopeKind);
+	if (!R)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rope: no %s in Data/Physics/ropes.json"), *RopeKind.ToString());
+		return;
+	}
+	DiaCm = float(R->DiaCm);
+	// Its look: the model laid along it, or the engine's cylinder until the model is imported.
+	const FString Path = FString::Printf(TEXT("/Game/Physics/Ropes/%s.%s"), UTF8_TO_TCHAR(R->Model.c_str()), UTF8_TO_TCHAR(R->Model.c_str()));
+	Model = LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (Model)
+	{
+		// Its length is its longest side, however the importer turned it (Tools/physics/make_rope_models.py
+		// makes each along its own +x); its thickness the wider of the other two (a strap's width).
+		const FVector Sz = Model->GetBoundingBox().GetSize();
+		ModelAxis = Sz.X >= Sz.Y && Sz.X >= Sz.Z ? 0 : (Sz.Y >= Sz.Z ? 1 : 2);
+		ModelLong = float(FMath::Max(1.0, Sz[ModelAxis]));
+		ModelDia = float(FMath::Max(0.05, FMath::Max(Sz[(ModelAxis + 1) % 3], Sz[(ModelAxis + 2) % 3])));
+	}
+	else
+	{
+		static bool bSaid = false;
+		if (!bSaid)
+		{
+			bSaid = true;
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rope: %s isn't imported (Tools/physics/ue_import_ropes.py): drawn as plain cylinders"), *Path);
+		}
+		Model = LoadObject<UStaticMesh>(nullptr, Cylinder);
+		ModelAxis = 2;
+		ModelLong = 100.f;
+		ModelDia = 100.f;
+	}
+	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, UTF8_TO_TCHAR(R->Material.c_str()), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Base) Base = LoadObject<UMaterialInterface>(nullptr, PlainLook);
+	if (Base)
+	{
+		Look = UMaterialInstanceDynamic::Create(Base, this);
+		Look->SetVectorParameterValue(TEXT("Color"), ColourOverride.Get(FLinearColor(float(R->Colour[0]), float(R->Colour[1]), float(R->Colour[2]))));
+	}
+	Build(DeadIronPhysics::BeadsFor(*R, MaxCm / 100.0));
+}
+
+void UDIRopeComponent::Build(int32 Count)
+{
+	AActor* Owner = GetOwner();
+	const DeadIronPhysics::Rope* R = DIPhysics::Rope(RopeKind);
+	if (!Owner || !R) return;
+	const float Radius = float(DeadIronPhysics::CollideRadiusCm(*R));
+	BeadKg = float(DeadIronPhysics::BeadKg(*R, MaxCm / 100.0, Count));
+	for (int32 i = 0; i < Count; i++)
+	{
+		USphereComponent* B = NewObject<USphereComponent>(Owner);
+		B->InitSphereRadius(Radius);
+		B->SetUsingAbsoluteLocation(true);
+		B->SetUsingAbsoluteRotation(true);
+		B->SetUsingAbsoluteScale(true);
+		B->SetHiddenInGame(true);
+		B->SetCastShadow(false);
+		B->SetCollisionObjectType(BeadChannel);
+		B->SetCollisionResponseToAllChannels(ECR_Block);
+		B->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+		B->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+		B->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+		B->SetCollisionResponseToChannel(BeadChannel, ECR_Ignore);
+		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		B->SetGenerateOverlapEvents(false);
+		B->CanCharacterStepUpOn = ECB_No;
+		B->RegisterComponent();
+		Owner->AddInstanceComponent(B);
+		B->SetPhysMaterialOverride(DIPhysics::Material(TEXT("rope")));
+		B->SetMassOverrideInKg(NAME_None, BeadKg, true);
+		// A rope loses its swing quickly (its strands rub, the air drags on its length).
+		B->SetLinearDamping(0.35f);
+		B->SetAngularDamping(1.f);
+		Beads.Add(B);
+	}
+	for (int32 i = 0; i + 1 < Count; i++)
+	{
+		UPhysicsConstraintComponent* L = NewObject<UPhysicsConstraintComponent>(Owner);
+		L->SetUsingAbsoluteLocation(true);
+		L->SetUsingAbsoluteRotation(true);
+		L->RegisterComponent();
+		Owner->AddInstanceComponent(L);
+		// Free to turn every way; never further apart than a link (a rope gives no push, only a pull).
+		L->SetAngularSwing1Limit(EAngularConstraintMotion::ACM_Free, 0.f);
+		L->SetAngularSwing2Limit(EAngularConstraintMotion::ACM_Free, 0.f);
+		L->SetAngularTwistLimit(EAngularConstraintMotion::ACM_Free, 0.f);
+		L->SetDisableCollision(true);
+		// (Projection pulls a link the solver left stretched back in, so a long line never droops longer
+		// than it is.)
+		L->ConstraintInstance.ProfileInstance.bEnableProjection = true;
+		Links.Add(L);
+	}
+	Spline = NewObject<USplineComponent>(Owner);
+	Spline->SetUsingAbsoluteLocation(true);
+	Spline->SetUsingAbsoluteRotation(true);
+	Spline->SetUsingAbsoluteScale(true);
+	Spline->RegisterComponent();
+	Owner->AddInstanceComponent(Spline);
+	Spline->SetWorldTransform(FTransform::Identity);
+	for (int32 i = 0; i + 1 < Count; i++)
+	{
+		USplineMeshComponent* P = NewObject<USplineMeshComponent>(Owner);
+		P->SetMobility(EComponentMobility::Movable);
+		P->SetUsingAbsoluteLocation(true);
+		P->SetUsingAbsoluteRotation(true);
+		P->SetUsingAbsoluteScale(true);
+		P->SetStaticMesh(Model);
+		P->SetForwardAxis(ModelAxis == 0 ? ESplineMeshAxis::X : (ModelAxis == 1 ? ESplineMeshAxis::Y : ESplineMeshAxis::Z), false);
+		if (LookOverride) P->SetMaterial(0, LookOverride);
+		else if (Look) P->SetMaterial(0, Look);
+		P->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		P->SetCastShadow(true);
+		P->SetVisibility(false);
+		P->RegisterComponent();
+		Owner->AddInstanceComponent(P);
+		P->SetWorldTransform(FTransform::Identity);
+		// Its thickness (the model's across, scaled to this rope's; a strap is wide, not round).
+		const float S = DiaCm / FMath::Max(0.05f, ModelDia);
+		P->SetStartScale(FVector2D(S, S), false);
+		P->SetEndScale(FVector2D(S, S), false);
+		Pieces.Add(P);
+	}
+}
+
+void UDIRopeComponent::OnUnregister()
+{
+	// (Its beads, links and pieces are the owner's components: they go with this rope.)
+	for (TObjectPtr<UPhysicsConstraintComponent>& L : Links)
+		if (L) L->DestroyComponent();
+	for (TObjectPtr<USphereComponent>& B : Beads)
+		if (B) B->DestroyComponent();
+	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
+		if (P) P->DestroyComponent();
+	if (Spline) Spline->DestroyComponent();
+	Links.Reset();
+	Beads.Reset();
+	Pieces.Reset();
+	Spline = nullptr;
+	Super::OnUnregister();
+}
+
+FVector UDIRopeComponent::FEnd::Where() const
+{
+	if (const USceneComponent* C = To.Get())
+		return Socket.IsNone() ? C->GetComponentTransform().TransformPosition(Local) : C->GetSocketTransform(Socket).TransformPosition(Local);
+	return At;
+}
+
+void UDIRopeComponent::Lay(const FVector& From, const FVector& To, float InLengthCm)
+{
+	SetEnd(0, From);
+	SetEnd(1, To);
+	SetLength(FMath::Max(InLengthCm, float(FVector::Dist(From, To))));
+	SetShown(true);
+}
+
+void UDIRopeComponent::OnVisibilityChanged()
+{
+	Super::OnVisibilityChanged();
+	Show(bLaid && IsVisible());
+}
+
+void UDIRopeComponent::SetEnd(int32 End, const FVector& World)
+{
+	if (End < 0 || End > 1) return;
+	FEnd& E = Ends[End];
+	E.bFree = false;
+	E.To = nullptr;
+	E.At = World;
+}
+
+void UDIRopeComponent::BindEnd(int32 End, USceneComponent* To, FName Socket, const FVector& Local)
+{
+	if (End < 0 || End > 1) return;
+	FEnd& E = Ends[End];
+	E.bFree = false;
+	E.To = To;
+	E.Socket = Socket;
+	E.Local = Local;
+}
+
+void UDIRopeComponent::FreeEnd(int32 End)
+{
+	if (End < 0 || End > 1 || Beads.Num() < 2) return;
+	bFresh = true;
+	Ends[End].bFree = true;
+	Ends[End].To = nullptr;
+	USphereComponent* B = End == 0 ? Beads[0].Get() : Beads.Last().Get();
+	if (B && bShown) B->SetSimulatePhysics(true);
+}
+
+void UDIRopeComponent::SetLength(float Cm)
+{
+	LengthCm = FMath::Clamp(Cm, 1.f, MaxCm);
+	ApplyLinks(false);
+}
+
+void UDIRopeComponent::ApplyLinks(bool bForce)
+{
+	if (Links.Num() == 0) return;
+	const float Link = float(DeadIronPhysics::LinkCm(LengthCm / 100.0, Beads.Num()));
+	// (Only when it has changed by more than a millimetre or half a percent: each change re-sets the constraint.)
+	if (!bForce && LinkNow > 0.f && FMath::Abs(Link - LinkNow) < FMath::Max(0.1f, LinkNow * 0.005f)) return;
+	LinkNow = Link;
+	for (TObjectPtr<UPhysicsConstraintComponent>& L : Links)
+	{
+		if (!L) continue;
+		L->SetLinearXLimit(ELinearConstraintMotion::LCM_Limited, Link);
+		L->SetLinearYLimit(ELinearConstraintMotion::LCM_Limited, Link);
+		L->SetLinearZLimit(ELinearConstraintMotion::LCM_Limited, Link);
+	}
+}
+
+void UDIRopeComponent::LayStraight()
+{
+	// From one end to the other with the slack hanging in a gentle dip, every bead at rest: a rope coming out
+	// for the first time (or again after it was put away) starts from a shape Chaos can settle at once.
+	const FVector A = Ends[0].Where(), B = Ends[1].Where();
+	const int32 N = Beads.Num();
+	const double Gap = FVector::Dist(A, B);
+	const double Dip = FMath::Sqrt(FMath::Max(0.0, double(LengthCm) * double(LengthCm) - Gap * Gap)) * 0.5;
+	for (int32 i = 0; i < N; i++)
+	{
+		USphereComponent* Bd = Beads[i];
+		if (!Bd) continue;
+		const double T = N > 1 ? double(i) / double(N - 1) : 0.0;
+		const FVector P = FMath::Lerp(A, B, T) - FVector(0, 0, Dip * 4.0 * T * (1.0 - T));
+		Bd->SetSimulatePhysics(false);
+		// (Solid before it is linked: a constraint only takes bodies that have physics.)
+		Bd->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Bd->SetWorldLocation(P, false, nullptr, ETeleportType::ResetPhysics);
+	}
+	// Each link's two frames at its beads' middles, so its limit is the distance between them.
+	for (int32 i = 0; i < Links.Num(); i++)
+	{
+		UPhysicsConstraintComponent* L = Links[i];
+		if (!L) continue;
+		L->SetWorldLocation(Beads[i]->GetComponentLocation());
+		L->SetConstrainedComponents(Beads[i], NAME_None, Beads[i + 1], NAME_None);
+		L->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame1, FTransform::Identity);
+		L->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame2, FTransform::Identity);
+	}
+	ApplyLinks(true);
+	bFresh = true;
+	for (int32 i = 0; i < N; i++)
+	{
+		USphereComponent* Bd = Beads[i];
+		if (!Bd) continue;
+		const bool bEnd = (i == 0 && !Ends[0].bFree) || (i == N - 1 && !Ends[1].bFree);
+		// The fastened ends are moved there (kinematic); the rest is Chaos's.
+		Bd->SetSimulatePhysics(!bEnd);
+		Bd->SetEnableGravity(true);
+	}
+}
+
+void UDIRopeComponent::SetShown(bool bShow)
+{
+	bLaid = bShow;
+	Show(bShow && IsVisible());
+}
+
+void UDIRopeComponent::Show(bool bShow)
+{
+	if (bShow) EnsureBuilt();
+	if (bShow == bShown || Beads.Num() < 2) return;
+	bShown = bShow;
+	if (bShow)
+	{
+		LayStraight();
+		Draw();
+		return;
+	}
+	for (TObjectPtr<USphereComponent>& B : Beads)
+		if (B)
+		{
+			B->SetSimulatePhysics(false);
+			B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
+		if (P) P->SetVisibility(false);
+}
+
+void UDIRopeComponent::GetPoints(TArray<FVector>& Out) const
+{
+	Out.Reset();
+	const int32 N = Beads.Num();
+	for (int32 i = 0; i < N; i++)
+	{
+		if (i == 0 && !Ends[0].bFree) Out.Add(Ends[0].Where());
+		else if (i == N - 1 && !Ends[1].bFree) Out.Add(Ends[1].Where());
+		else if (Beads[i]) Out.Add(Beads[i]->GetComponentLocation());
+	}
+}
+
+void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	// (Its machine hidden, not owned: put away, so its beads aren't lying about unseen for things to hit.)
+	const AActor* Owner = GetOwner();
+	const bool bWant = bLaid && IsVisible() && !(Owner && Owner->IsHidden());
+	if (bWant != bShown) Show(bWant);
+	if (!bShown || Beads.Num() < 2) return;
+	// The fastened ends on to where they are fastened now (a kinematic target: Chaos moves them there over the
+	// next step with a velocity, and the beads behind are drawn after them).
+	for (int32 e = 0; e < 2; e++)
+	{
+		if (Ends[e].bFree) continue;
+		USphereComponent* B = e == 0 ? Beads[0].Get() : Beads.Last().Get();
+		if (!B) continue;
+		const FVector To = Ends[e].Where();
+		// (Further than a few metres in a frame is a jump, not a move: taken there, not dragged.)
+		const bool bJump = FVector::DistSquared(B->GetComponentLocation(), To) > FMath::Square(400.0);
+		B->SetWorldLocation(To, false, nullptr, bJump ? ETeleportType::TeleportPhysics : ETeleportType::None);
+	}
+	// Drawn again only while it moves: a lead lying still on the floor (its beads asleep, its ends where they
+	// were) costs nothing a frame.
+	bool bMoving = false;
+	for (int32 e = 0; e < 2 && !bMoving; e++)
+		bMoving = !Ends[e].bFree && !Ends[e].Where().Equals(DrawnEnds[e], 0.05);
+	for (int32 i = 1; i + 1 < Beads.Num() && !bMoving; i++)
+		bMoving = Beads[i] && Beads[i]->IsSimulatingPhysics() && Beads[i]->RigidBodyIsAwake();
+	if (!bMoving && !bFresh) return;
+	bFresh = false;
+	DrawnEnds[0] = Ends[0].Where();
+	DrawnEnds[1] = Ends[1].Where();
+	Draw();
+}
+
+void UDIRopeComponent::Draw()
+{
+	if (!Spline || Pieces.Num() == 0) return;
+	TArray<FVector> Pts;
+	GetPoints(Pts);
+	// (A rope that has fallen to bits in the solver, a bead flung kilometres: put back in a line, not drawn.)
+	for (const FVector& P : Pts)
+		if (P.ContainsNaN() || FVector::DistSquared(P, Pts[0]) > FMath::Square(double(MaxCm) * 3.0 + 1000.0))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rope: a %s's beads flew apart; laid out again"), *RopeKind.ToString());
+			LayStraight();
+			GetPoints(Pts);
+			break;
+		}
+	Spline->SetSplinePoints(Pts, ESplineCoordinateSpace::World, true);
+	for (int32 i = 0; i < Pieces.Num(); i++)
+	{
+		USplineMeshComponent* P = Pieces[i];
+		if (!P) continue;
+		FVector A, TA, B, TB;
+		Spline->GetLocationAndTangentAtSplinePoint(i, A, TA, ESplineCoordinateSpace::World);
+		Spline->GetLocationAndTangentAtSplinePoint(i + 1, B, TB, ESplineCoordinateSpace::World);
+		P->SetStartAndEnd(A, TA, B, TB, true);
+		if (!P->IsVisible()) P->SetVisibility(true);
+	}
+}
+
+void UDIRopeComponent::SetColour(const FLinearColor& C)
+{
+	ColourOverride = C;
+	if (Look) Look->SetVectorParameterValue(TEXT("Color"), C);
+}
+
+void UDIRopeComponent::SetLookMaterial(UMaterialInterface* M)
+{
+	if (!M) return;
+	LookOverride = M;
+	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
+		if (P) P->SetMaterial(0, M);
+}
+
+// ---- a load on a hook ----
+
+UPhysicsConstraintComponent* UDIRopeComponent::Hang(AActor* Owner, UPrimitiveComponent* Hook, const FVector& HookWorld, UPrimitiveComponent* Load, const FVector& LoadWorld, float InLengthCm, FName InKind)
+{
+	if (!Owner || !Load || !Load->IsSimulatingPhysics()) return nullptr;
+	UPhysicsConstraintComponent* C = NewObject<UPhysicsConstraintComponent>(Owner);
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->RegisterComponent();
+	Owner->AddInstanceComponent(C);
+	C->SetWorldLocation(HookWorld);
+	C->SetAngularSwing1Limit(EAngularConstraintMotion::ACM_Free, 0.f);
+	C->SetAngularSwing2Limit(EAngularConstraintMotion::ACM_Free, 0.f);
+	C->SetAngularTwistLimit(EAngularConstraintMotion::ACM_Free, 0.f);
+	C->SetDisableCollision(true);
+	C->ConstraintInstance.ProfileInstance.bEnableProjection = true;
+	// The load first (its body is the one that moves), the hook second (or nothing: the world, at the hook).
+	C->SetConstrainedComponents(Load, NAME_None, Hook, NAME_None);
+	C->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame1, FTransform(Load->GetComponentTransform().InverseTransformPosition(LoadWorld)));
+	if (Hook) C->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame2, FTransform(Hook->GetComponentTransform().InverseTransformPosition(HookWorld)));
+	// It breaks where its rope or chain would (Unreal's forces are in kg cm/s2: newtons times a hundred).
+	if (const DeadIronPhysics::Rope* R = DIPhysics::Rope(InKind)) C->SetLinearBreakable(true, float(R->BreakKn * 1000.0 * 100.0));
+	SetHangLength(C, InLengthCm);
+	return C;
+}
+
+void UDIRopeComponent::SetHangLength(UPhysicsConstraintComponent* C, float InLengthCm)
+{
+	if (!C) return;
+	const float L = FMath::Max(0.5f, InLengthCm);
+	C->SetLinearXLimit(ELinearConstraintMotion::LCM_Limited, L);
+	C->SetLinearYLimit(ELinearConstraintMotion::LCM_Limited, L);
+	C->SetLinearZLimit(ELinearConstraintMotion::LCM_Limited, L);
+}

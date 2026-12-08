@@ -19,8 +19,11 @@ public class DeadIron : ModuleRules
 			"Slate", "SlateCore", "ApplicationCore", "UMG",
 			// World/ and Sim/Ground: the deforming ground near the trucks.
 			"ProceduralMeshComponent",
-			// Recovery/: the winch cable and the kinetic rope are drawn with the Cable component.
+			// (The Cable component drew the winch cable, ropes and leads until 2026-12-08: they are Physics/DIRope's
+			// Chaos ropes now. Kept for anything that still draws one.)
 			"CableComponent",
+			// Physics/: loose things' physical materials (UPhysicalMaterial) and the Chaos ropes.
+			"PhysicsCore",
 			// Recovery/DIRecoverySound: its procedural sound's audio proxy (IAudioProxyDataFactory).
 			"AudioExtensions",
 			// Weather/DICloudGuard and DIWeatherFx read GRHIGlobals.

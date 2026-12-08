@@ -11,6 +11,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
+#include "Physics/DIPhysics.h"
 #include "UObject/ConstructorHelpers.h"
 
 ADIKitItem::ADIKitItem()
@@ -26,6 +27,10 @@ ADIKitItem::ADIKitItem()
 	Mesh->SetSimulatePhysics(false);
 	Mesh->BodyInstance.bUseCCD = true;
 	Mesh->SetCastShadow(true);
+	// Lying, it is a Chaos body on every machine, the host's corrected onto the others by Unreal's own physics
+	// replication (Docs/Physics.md; quality plan Q5, 2026-12-08: until then the others were teleported to the
+	// host's place each update, with no smoothing). The trucks use the same mode (one mode for things that touch).
+	SetPhysicsReplicationMode(EPhysicsReplicationMode::PredictiveInterpolation);
 }
 
 void ADIKitItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -36,6 +41,7 @@ void ADIKitItem::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 	DOREPLIFETIME(ADIKitItem, HeldBy);
 	DOREPLIFETIME(ADIKitItem, FitTo);
 	DOREPLIFETIME(ADIKitItem, FitSpot);
+	DOREPLIFETIME(ADIKitItem, bRest);
 }
 
 void ADIKitItem::BeginPlay()
@@ -205,9 +211,15 @@ void ADIKitItem::SetLying(bool bLying)
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-		// (Only the host simulates; the others are put where it says, FollowHost.)
-		Mesh->SetSimulatePhysics(HasAuthority());
-		if (HasAuthority()) Mesh->SetMassOverrideInKg(NAME_None, FMath::Max(0.5f, Mass()), true);
+		// Its weight and what it is made of (Data/Kit/items.json mat), simulated everywhere (the engine steers the
+		// others' copy onto the host's), unless it lies at rest.
+		DIPhysics::FBody B;
+		B.Kg = FMath::Max(0.5f, Mass());
+		const DeadIronKit::ItemKind* K = Info();
+		B.Material = K ? FName(UTF8_TO_TCHAR(K->Mat.c_str())) : FName(TEXT("steel"));
+		B.bCCD = true;
+		DIPhysics::MakeBody(Mesh, B);
+		Mesh->SetSimulatePhysics(!bRest);
 	}
 	else
 	{
@@ -238,9 +250,15 @@ void ADIKitItem::OnRep_AttachmentReplication()
 
 void ADIKitItem::FollowHost()
 {
-	// Lying, on the others' machines: where the host's physics has it (as ADILoosePart::FollowHost: the
-	// engine only steers a body the client simulates too, so a thing put down hung in the air for a guest).
+	// Lying, on the others' machines: simulated, and Unreal's physics replication steers it onto the host's
+	// (0.5.2: a thing put down hung in the air for a guest, because the guest didn't simulate it; now it does).
+	// At rest (a shelf), it isn't simulated anywhere: put where the host has it.
 	if (HasAuthority() || !Mesh || HeldBy || FitTo || GetAttachParentActor()) return;
+	if (!bRest)
+	{
+		if (!Mesh->IsSimulatingPhysics()) Mesh->SetSimulatePhysics(true);
+		return;
+	}
 	Mesh->SetSimulatePhysics(false);
 	const FRepMovement& RM = GetReplicatedMovement();
 	SetActorLocationAndRotation(FRepMovement::RebaseOntoLocalOrigin(RM.Location, this), RM.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
@@ -252,6 +270,7 @@ void ADIKitItem::HostHold(APawn* Who)
 	FitTo = nullptr;
 	FitSpot = NAME_None;
 	HeldBy = Who;
+	bRest = false;
 	SetLying(false);
 	AttachToActor(Who, FAttachmentTransformRules::KeepWorldTransform);
 	SetActorRelativeLocation(CarryOffset(Mass()));
@@ -266,6 +285,7 @@ void ADIKitItem::HostDrop()
 	HeldBy = nullptr;
 	FitTo = nullptr;
 	FitSpot = NAME_None;
+	bRest = false;
 	SetLying(true);
 	OnLaid(GetActorTransform());
 }
@@ -278,12 +298,13 @@ void ADIKitItem::HostLay(const FTransform& At)
 	FitTo = nullptr;
 	FitSpot = NAME_None;
 	SetActorTransform(At, false, nullptr, ETeleportType::TeleportPhysics);
+	bRest = OnShelf();
 	SetLying(true);
 	// On a shelf's board it lies at rest where it was put, not simulated (0.10.0 and 0.11.0's gates: a can
 	// laid on a rack's bottom board was 57 cm out in front of the rack half a second on and ended on the
 	// floor, whatever its turn or place on the board). It is solid still, and taken again as ever. However
 	// it comes to lie there (carried, delivered, loaded from a save), this is where that is decided.
-	if (Mesh && OnShelf())
+	if (Mesh && bRest)
 	{
 		Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
 		Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
@@ -299,6 +320,7 @@ void ADIKitItem::HostStandAt(const FVector& Foot, float Yaw)
 	HeldBy = nullptr;
 	FitTo = nullptr;
 	FitSpot = NAME_None;
+	bRest = true;
 	SetLying(true);
 	Mesh->SetSimulatePhysics(false);
 	SetActorLocationAndRotation(Foot, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
@@ -329,6 +351,7 @@ void ADIKitItem::HostFit(AActor* To, FName Spot, const FTransform& World)
 	HeldBy = nullptr;
 	FitTo = To;
 	FitSpot = Spot;
+	bRest = false;
 	SetLying(false);
 	// (Fitted, it is solid to people again but moves with what it is on.)
 	if (Mesh) Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);

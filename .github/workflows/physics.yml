@@ -1,0 +1,16 @@
+name: Physics
+# The ropes' models are what their generator makes (Docs/Physics.md, Tools/physics/make_rope_models.py).
+# The physics data itself is checked by SimTest/Physics (the SimTest workflow).
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  physics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: numpy
+        run: python3 -m pip install --quiet numpy
+      - name: The rope models are up to date
+        run: python3 Tools/physics/make_rope_models.py --check

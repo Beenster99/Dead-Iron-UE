@@ -1,0 +1,88 @@
+# Physics: loose things, ropes, cloth and breakage
+
+The quality plan's stage Q5 (the person, 2026-12-08: photoreal, AAA, using Unreal's own systems; "Default is
+best"). The trucks' own bodies, wheels and handling moving onto Chaos are the thread "Move all trucks onto
+Unreal physics"; this page is everything else that moves: loose things, cargo, ropes and cables, cloth,
+breakage.
+
+## What things are made of
+
+`Data/Physics/materials.json`: a material's sliding and static friction and its bounce (restitution), the
+usual engineering figures for dry surfaces. `Physics/DIPhysics` makes each an Unreal physical material the
+first time one is asked for, and `DIPhysics::MakeBody` gives a primitive its weight, its material, its damping
+(air, and a little give at the contacts so it settles), and continuous collision for small or thin things.
+
+- Shed gear: `Data/Gear/gear.json` `kg` and `mat` (a 200 l drum part full 48 kg steel, a stack of tyres 170 kg
+  rubber, the ladder `physics: false`: it stands where it is put for the roof).
+- Kit items: `Data/Kit/items.json` `mat` (default steel; planks wood, ropes rope, batteries plastic...). Their
+  weight is already the kit's own (`MassOf`: a can with what is in it).
+- Workshop parts off a truck: their recorded mass; material by part name (`ADILoosePart::MaterialOf`: wheels
+  rubber, glass glass, seats and tilts canvas, the rest steel).
+
+`SimTest/Physics/physics_data_test` checks the tables and that every gear kind and kit item names a material
+that exists.
+
+## Loose things as Chaos bodies
+
+- **Shed gear** (`Gear/DIGearSubsystem`): lying on the floor, on the host it is a Chaos body of its weight and
+  material, so it can be knocked over, rolled, pushed by a person walking into it, stacked against. Its pose is
+  written to `ADIGearState` (location, yaw, and now pitch and roll) up to ten times a second while it moves;
+  the others ease it there. Held, pushed, on a shelf's board, riding on a truck, or an axle stand wound up or
+  with a truck on it: still, as before. Props the level stood are asleep until something touches them. Saved
+  with the game: a tipped-over piece's pitch and roll after its line (`p= r=`). Needs simple collision:
+  `Tools/shed/ue_shed.py` gives the gear meshes up to 12 convex hulls each (the drums and tyres roll, a bin
+  tips); a mesh that only has its triangles stays still, said once in the log.
+- **Kit items and workshop parts**: a Chaos body when lying, on every machine; the host's state is steered onto
+  the others' by Unreal's physics replication, `EPhysicsReplicationMode::PredictiveInterpolation` (until
+  2026-12-08 the others didn't simulate and were teleported to the host's place each update). The trucks use
+  the same mode on guests (agreed with the truck physics thread: one mode for things that touch); that thread
+  turns on `bEnablePhysicsPrediction` in `[/Script/Engine.PhysicsSettings]`. A kit item at rest on a shelf
+  (`bRest`, replicated) is still on every machine.
+
+### Still to come (after the truck bodies land)
+
+- **Cargo on beds and decks** rides by friction on the truck's real Chaos body, shifts on rough ground and can
+  fall off unless strapped (the person, 2026-12-08: "Yes, add ratchet straps to buy"). Ratchet straps in the
+  shop: a strap is a Chaos rope with a constraint from the bed's lashing points over the load. Today things put
+  on a bed are still fastened to it, because the truck is not yet a Chaos body.
+- **Hung loads** (engine crane, truck crane, overhead hoist) swing on their chain as a Chaos pendulum
+  (`UDIRopeComponent::Hang`, already written) instead of being fastened rigidly to the hook.
+- **Truck winching and towing** pull through a Chaos constraint whose length the drum reels (`Hang`'s length
+  limit, between the truck's `Fairlead` and what the hook is on), the drum loading the engine through
+  `ADITruck::SetPtoLoadNm`. Until then the recovery sim pulls, and the rope only shows the line.
+
+## Ropes, cables, chains, leads, hoses
+
+`Physics/DIRope` (`UDIRopeComponent`): a chain of Chaos beads (spheres the rope's thickness, at least 1 cm for
+collision) each linked to the next by a physics constraint with a distance limit (a rope pulls, never pushes),
+angles free. It sags under its own weight, lies on the ground, drapes over a bumper or a log, piles up slack
+and runs straight when pulled. Its ends are kinematic beads moved each frame to where it is fastened (Chaos
+carries them there with a velocity, the beads behind follow); a freed end (a line that snapped, a lead pulled
+out) falls. Beads ignore people, looks and each other. Each machine runs its own beads: a rope is only seen,
+what it pulls is the host's.
+
+`Data/Physics/ropes.json`: each kind's thickness, weight a metre, bead spacing, most beads, stretch at its
+breaking load, breaking load, model and look. `Sim/Physics/PhysicsData` does the sums (beads for a length, link
+length, bead mass never under 0.1 kg so the solver is never asked to hold a feather against a truck, stiffness,
+stretch, breaking).
+
+Drawn as its model laid along the beads as spline meshes (`Tools/physics/make_rope_models.py`: 6x19 wire rope,
+a kinetic rope's double braid, strap webbing, grade 80 chain, a mains lead, a braided hose; one bead length
+each, the pattern repeating a whole number of times so lengths run on without a seam). `Tools/physics/
+ue_import_ropes.py` imports them to `/Game/Physics/Ropes` with two engine LODs. Until imported they are drawn as
+the engine's cylinder. A rope lying still costs nothing a frame (drawn again only while a bead is awake or an
+end moves).
+
+Users: the winch cable (both lines through a snatch block) and the kinetic rope (`Recovery/DIRecoveryState`),
+the work lights', welder's, washer's and compressor's mains leads, the welder's torch lead, the washer's hose,
+the compressor's air line, the battery charger's red and black leads.
+
+## Cloth (to come, in the editor on Si-Beast)
+
+Canvas tilts (`upg_canvasTilt`) and canvas seats as Chaos Cloth: cloth assets authored in the Dataflow cloth
+editor and kept in `Content/Authored` (Docs/Authoring.md), driven by the weather's wind and the truck's motion.
+
+## Breakage (to come)
+
+Wooden crates and pallets as Chaos geometry collections that break apart; planks that snap under overload (the
+recovery sim's plank cracking, shown as a real break); a dropped part landing hard dents (Condition).
