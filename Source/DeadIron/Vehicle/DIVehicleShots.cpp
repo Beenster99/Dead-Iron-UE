@@ -329,6 +329,8 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 	const FTransform D = T->DesignFrame();
 	// Her box in her design frame (cm: x right, y back, z up), from every part drawn.
 	FBox B(ForceInit);
+	TArray<FBox> Boxes;
+	TArray<FString> Names;
 	for (UActorComponent* AC : T->GetComponents())
 	{
 		const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(AC);
@@ -343,7 +345,22 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 				*T->Kind.ToString(), *C->GetName(), *C->GetStaticMesh()->GetName(), Local.Origin.Size() / 100.0);
 			continue;
 		}
-		B += Local.GetBox();
+		Boxes.Add(Local.GetBox());
+		Names.Add(C->GetName());
+	}
+	// (A part off on its own, touching none of the rest, is not her outline: a loose piece beside her stretched
+	// her box a few metres to one side, and every close-up aimed at its middle missed her, 8 Dec 2026.)
+	for (int32 I = 0; I < Boxes.Num(); ++I)
+	{
+		FBox Rest(ForceInit);
+		for (int32 J = 0; J < Boxes.Num(); ++J)
+			if (J != I) Rest += Boxes[J];
+		if (Boxes.Num() > 3 && Rest.IsValid && !Rest.ExpandBy(30.0).Intersect(Boxes[I]))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s's %s stands apart from her, left out of her box"), *T->Kind.ToString(), *Names[I]);
+			continue;
+		}
+		B += Boxes[I];
 	}
 	if (!B.IsValid) return false;
 	const FVector Mid = B.GetCenter(), Ext = B.GetSize();
@@ -420,6 +437,8 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 		double BestT = 2.0;
 		FVector HitW;
 		int32 Readable = 0, Crossed = 0;
+		float BoxT = 2.f;
+		FVector BoxIn;
 		TArray<UStaticMeshComponent*> Parts;
 		T->GetComponents<UStaticMeshComponent>(Parts);
 		for (const UStaticMeshComponent* Pc : Parts)
@@ -429,13 +448,15 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 			float Time = 0.f;
 			if (!FMath::LineExtentBoxIntersection(Pc->Bounds.GetBox(), A, Bw, FVector::ZeroVector, In, Nrm, Time) || Time >= BestT) continue;
 			++Crossed;
+			if (Time < BoxT && Pc->Bounds.GetBox().GetExtent().GetMax() < 300.0) { BoxT = Time; BoxIn = In; }
 			const UStaticMesh* Sm = Pc->GetStaticMesh();
 			const FStaticMeshRenderData* Rd = Sm->GetRenderData();
 			Readable += Rd && Rd->LODResources.Num() && Rd->LODResources[0].VertexBuffers.PositionVertexBuffer.GetVertexData() ? 1 : 0;
 			DIVehicleShotsDetail::RayPart(Pc, A, Bw, BestT, HitW);
 		}
 		if (BestT <= 1.0) Hit = D.InverseTransformPosition(HitW);
-		else { UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s found none of her parts (%d parts on the line, %d with a CPU copy); looking at her box"), Id, Crossed, Readable); }
+		else if (BoxT <= 1.f) Hit = D.InverseTransformPosition(BoxIn);   // (a small part's box: close to her skin)
+		if (BestT > 1.0) { UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s found none of her parts (%d parts on the line, %d with a CPU copy); looking at her box"), Id, Crossed, Readable); }
 		Add(Id, Hit + N * ArmLength + FVector(0, 0, 12.0), Hit, 60.f);
 	};
 	Close(TEXT("close-left-cab"), FVector(B.Min.X, Eye.Y + 30.0, Eye.Z - 40.0), FVector(-1, 0.15, 0));

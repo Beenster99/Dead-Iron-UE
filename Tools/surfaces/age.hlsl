@@ -168,7 +168,8 @@ struct FDISurface
             n.xy = n.xy - clamp(grad, -2.0, 2.0) * Relief;
             return float4(normalize(n), saturate(metal));
         }
-        float ao = lerp(1.0, SBa.x, 0.5) * lerp(1.0, RHa.x, rust_h * 0.8) * (1.0 - 0.5 * cavity);
+        // (Fresh work fills the scale's crevices: no rust occlusion under it, or a repaint reads as camouflage.)
+        float ao = lerp(1.0, SBa.x, 0.5) * lerp(1.0, RHa.x, rust_h * 0.8 * (1.0 - B)) * (1.0 - 0.5 * cavity);
         return float4(1.0 - hole, ao, h, 0.0);
     }
 };
