@@ -102,3 +102,13 @@ a `fogScatter` (shed pendants and battens 0.3, work lights 0.35, torch 0.3, head
   card the game uses TSR (`FDISettings::HasDlss`).
 - 60 fps must hold without frame generation. On-screen check: DLSS-RR against TSR on wet track reflections, the
   shed at night and foliage in motion; perf runs including the ford.
+
+## Night glow on foliage (8 Dec)
+
+On Si-Beast the far woods, fields and burns glowed green at night with no light on them: Lumen's surface cache
+showed no direct light and no emissive there, but its indirect light was clipped white on the leaves and the
+ground beside them. The leaves reflected about 0.5 (linear) and let through about 0.45 more, so Lumen's bounces
+between leaves gained about tenfold; by day the sun hides it (3 to 8%), by night the open camera shows it.
+`Tools/map/ue_foliage.py` now caps a leaf at `LEAF_MOST` 0.3 reflected and `LEAF_THROUGH` of that passed on.
+The night sky light is also down to `physical.night_sky_light` (0.1; `di.SkyNight` tries values live), and the
+aurora and noctilucent cloud scale with the night camera like the star dome's other glows.
