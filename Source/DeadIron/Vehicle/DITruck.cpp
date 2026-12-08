@@ -354,6 +354,10 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 		if (A.Mesh == C) return false;
 	for (const FCornerDraw& K : Corners)
 		if (K.Mesh == C) return false;
+	// Nor a small fitting (under 30 cm every way: a lamp, a bolt head, a handle, a badge): it adds a hull for
+	// Chaos to test every substep and nothing to how she meets the world (8 Dec, build 30: a Ranger's body was
+	// 113 hulls, and the game thread went from 5.6 to 22 ms on load).
+	if (C->GetStaticMesh()->GetBounds().BoxExtent.GetMax() * C->GetRelativeScale3D().GetAbsMax() < 15.0) return false;
 	return true;
 }
 
