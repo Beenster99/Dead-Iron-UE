@@ -1,12 +1,15 @@
 // The rain and snow you see round you (Docs/Weather.md "Rain and snow"), one per machine, spawned by
 // ADIWeather. Never sent: every machine draws the same weather from the same replicated state.
 //
-//  - The falling rain and snow: tens of thousands of quads moved entirely on the graphics card
-//    (/Game/Weather/M_DIRainField, Tools/weather/rain_field.hlsl), in a near layer of streaks round the
-//    camera and a far layer of soft sheets out to 60 m; drizzle, steady rain, a downpour, sleet and snow
-//    each their own (Sim/Weather/Precip.h PrecipLook). Lit by the lights round them (headlamps, the shed's
-//    floodlights, work lights, lightning) through the translucency volume. Gusts drive curtains of rain
-//    across the yard.
+//  - The falling rain and snow: Niagara GPU systems (/Game/Weather/NS_DIRain and NS_DISnow, built by
+//    Tools/ue_build_weather.py from Tools/weather/niagara_weather.hlsl), a near layer of streaks or
+//    tumbling flakes round the camera and a far layer out to 60 m; drizzle, steady rain, a downpour, sleet
+//    and snow each their own (Sim/Weather/Precip.h PrecipLook). Each drop and flake is lit per pixel
+//    (headlamps, the shed's floodlights, work lights, lightning glint in them). Gusts drive curtains of
+//    rain across the yard; flakes swirl in the eddies and settle where they land. If the systems aren't
+//    there, the older quads moved on the graphics card stand in (M_DIRainField, Tools/weather/rain_field.hlsl).
+//  - Splashes where drops land (NS_DIRainSplash: droplets thrown up and rings spreading) and banks of mist
+//    drifting low over the ground in heavy rain and blizzards (NS_DIMist), lit by what's round them.
 //  - The cover picture (FCoverGrid): the height rain stops at in each 50 cm cell over 64 m round the
 //    camera, from line traces straight down (a few hundred a frame, off the game thread), sent to the
 //    material as a texture: rain stops at the roof's edge, stays out of the shed, the cabs and from under
@@ -14,9 +17,9 @@
 //  - The lying snow (M_DISnowCover, Tools/weather/snow_cover.hlsl): a post-process over the lit scene,
 //    whitening what faces the sky by MPC_Weather's depths, drifted, kept out from under cover by the same
 //    cover picture, packed and grey in the wheels' tracks (the ground's rut picture), slush in a thaw.
-//  - Splashes where drops land (on the ground, roofs, bonnets), drips and runs of water off roof edges,
-//    gutters, truck sills and mirrors, and spray lifting off in heavy rain: short-lived droplets on an
-//    instanced mesh wearing /Game/Weather/M_DIRainSprite.
+//  - Drips and runs of water off roof edges, gutters, truck sills and mirrors (and their splashes), and
+//    spray lifting off in heavy rain: short-lived droplets on an instanced mesh wearing
+//    /Game/Weather/M_DIRainSprite (and the splashes too, if NS_DIRainSplash isn't there).
 //
 // How many drops: -DIRainDrops=<n> (the near layer, 16000 by default), times the quality setting.
 #pragma once
@@ -33,6 +36,8 @@ class UMaterialInstanceDynamic;
 class UTexture2D;
 class UPostProcessComponent;
 class UMaterialParameterCollection;
+class UNiagaraComponent;
+class UNiagaraSystem;
 
 UCLASS(NotPlaceable, Transient)
 class ADIWeatherFx : public AActor
@@ -60,6 +65,10 @@ public:
 	bool OpenAt(const FVector& At) const;
 	// Whether the lying snow's look is on (snow lies).
 	bool SnowShown() const { return bSnowShown; }
+	// Whether the rain and snow are the Niagara systems (else the fallback quads), and the ground mist too.
+	bool UsesNiagara() const { return bNiagara; }
+	bool MistIsParticles() const { return MistNs != nullptr; }
+	bool SplashesAreParticles() const { return SplashNs != nullptr; }
 
 	// The quality setting (Settings > Graphics > Rain and snow): the share of drops drawn, 0.25 .. 1.
 	static void SetQuality(float Share);
@@ -84,6 +93,18 @@ private:
 	int32 Shown = 0;
 	bool MakeLayer(FLayer& L, const TCHAR* Name, int32 Count, double Half, double Below, double Above, UMaterialInterface* Mat);
 	void DrawLayer(FLayer& L, bool bFar, const FVector& Wind, double Gust, double WindDirX, double WindDirY, double Seconds);
+
+	// --- The Niagara systems (null when not built: the layers above stand in) ---
+	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> RainNs = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> SnowNs = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> SplashNs = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> MistNs = nullptr;
+	bool bNiagara = false;
+	double RainQuiet = 0.0, SnowQuiet = 0.0, SplashQuiet = 0.0, MistQuiet = 0.0;   // seconds each has had nothing to do
+	UNiagaraComponent* MakeNiagara(const TCHAR* Name);
+	void CommonNiagara(UNiagaraComponent* C);
+	void Wake(UNiagaraComponent* C, bool bNeeded, double& Quiet, float Dt);
+	void TickNiagara(float Dt, const FVector& Wind, double Gust, double WindDirX, double WindDirY, double SnowCmH);
 
 	// --- The cover picture ---
 	DeadIronSim::FCoverGrid Grid;

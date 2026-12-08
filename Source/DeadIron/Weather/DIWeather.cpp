@@ -487,7 +487,8 @@ void ADIWeather::ApplySky()
 	ColdSky(Sky, W, C, ViewAsl - 1.7);
 	if (!SkyActor) return;
 	const float Open = FxActor ? FxActor->OpenToSky() : 1.0f;
-	SkyActor->SetGroundMist(FxActor ? FxActor->Mist() : 0.0f, (ViewAsl - 1.7) * 100.0);
+	// (The ground mist is NS_DIMist's banks when it's there; the fog's second layer only stands in.)
+	SkyActor->SetGroundMist(FxActor && !FxActor->MistIsParticles() ? FxActor->Mist() : 0.0f, (ViewAsl - 1.7) * 100.0);
 	SkyActor->Apply(Sky, SunE, TorqueWeather::HazeAt(Sky, ViewAsl), ViewAsl - 1.7, Open, ViewAsl);
 }
 

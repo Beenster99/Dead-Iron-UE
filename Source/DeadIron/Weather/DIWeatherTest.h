@@ -11,6 +11,9 @@
 //           snow under the player for the trucks (on the estate)
 //   fps2    10 s of the blizzard at 60 fps or better
 //   thaw    mild air and six game hours: the lying snow goes down
+//
+// -DIRainShots=<folder> instead takes the two pictures: heavy rain at night in the yard beside a truck under
+// the open sky with her headlamps on (rain_night.png), and snow falling on the highest ground near (snow_hill.png), then quits.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -30,7 +33,11 @@ public:
 private:
 	int32 Step = 0;
 	double Age = 0.0, Frames = 0.0, Worst = 0.0, Before = 0.0;
-	bool bDone = false, bAll = true;
+	bool bDone = false, bAll = true, bShots = false;
+	FString ShotDir;
+	UPROPERTY() TObjectPtr<class ACameraActor> Camera;
+	void TickShots(class ADIWeather* Wx, class APlayerController* PC);
+	void Look(class APlayerController* PC, const FVector& From, const FVector& To);
 	void Next();
 	void Pass(const FString& S);
 	void Fail(const FString& S, const FString& Why);

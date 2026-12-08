@@ -3,7 +3,13 @@
 #include "DeadIron.h"
 #include "Weather/DIWeather.h"
 #include "Weather/DIWeatherFx.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "GameFramework/HUD.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+#include "Vehicle/DITruck.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -33,10 +39,137 @@ ADIWeatherTest::ADIWeatherTest()
 
 void ADIWeatherTest::StartIfAsked(UWorld* World)
 {
-	if (!World || World->GetNetMode() == NM_Client || !FParse::Param(FCommandLine::Get(), TEXT("DIRainTest"))) return;
+	FString Dir;
+	const bool bShots = FParse::Value(FCommandLine::Get(), TEXT("DIRainShots="), Dir);
+	if (!World || World->GetNetMode() == NM_Client || (!bShots && !FParse::Param(FCommandLine::Get(), TEXT("DIRainTest")))) return;
 	for (TActorIterator<ADIWeatherTest> It(World); It; ++It) return;
-	World->SpawnActor<ADIWeatherTest>();
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rain check started on %s"), *World->GetMapName());
+	ADIWeatherTest* T = World->SpawnActor<ADIWeatherTest>();
+	if (T && bShots)
+	{
+		T->bShots = true;
+		T->ShotDir = Dir;
+		T->Step = 100;
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rain %s started on %s"), bShots ? TEXT("pictures") : TEXT("check"), *World->GetMapName());
+}
+
+void ADIWeatherTest::Look(APlayerController* PC, const FVector& From, const FVector& To)
+{
+	if (!Camera) Camera = GetWorld()->SpawnActor<ACameraActor>();
+	if (!Camera) return;
+	Camera->SetActorLocationAndRotation(From, (To - From).Rotation());
+	Camera->GetCameraComponent()->SetFieldOfView(70.f);
+	Camera->GetCameraComponent()->bConstrainAspectRatio = false;
+	PC->SetViewTarget(Camera);
+	if (PC->GetHUD()) PC->GetHUD()->bShowHUD = false;
+}
+
+// The two pictures for the change's page (Docs/Weather.md): a held storm at 01:00 beside the yard's nearest truck under the open sky
+// with her master switch and headlamps on, looking along her beams; then a blizzard on the highest ground within
+// 300 m at 13:00. Each is given 8 s to settle (the particles fill their boxes), then written.
+void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
+{
+	UWorld* World = GetWorld();
+	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+	auto Shoot = [this](const TCHAR* Name) {
+		const FString Path = FPaths::Combine(ShotDir, Name);
+		FScreenshotRequest::RequestScreenshot(Path, FParse::Param(FCommandLine::Get(), TEXT("DIRainShotUI")), false);   // (-DIRainShotUI: with what's drawn over the view, e.g. Niagara's debug HUD)
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS rainshot:%s"), *Path);
+	};
+	switch (Step)
+	{
+	case 100:
+		if (Age < 6.0) break;   // (the level streamed in)
+		{
+			// (-DIRainShotSnow: snow in the first picture too, to see the flakes in the beams)
+			Wx->SetChill(FParse::Param(FCommandLine::Get(), TEXT("DIRainShotSnow")) ? -16.0 : 0.0);
+			Wx->LaySnow(0.0);
+			Wx->SetTimeScale(0.f);
+			double Hour = 1.0;
+			FParse::Value(FCommandLine::Get(), TEXT("DIRainShotHour="), Hour);   // (another hour, to look at the drops by day)
+			Wx->SetClockHour(Hour);
+			Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 6.0, !FParse::Param(FCommandLine::Get(), TEXT("DIRainShotSnow")));
+			ADITruck* Near = nullptr;
+			double Best = TNumericLimits<double>::Max();
+			FCollisionQueryParams Open(SCENE_QUERY_STAT(DIRainShotsOpen), false);
+			for (TActorIterator<ADITruck> It(World); It; ++It)
+			{
+				// (under the open sky: nothing over her cab for 50 m)
+				FHitResult Over;
+				Open.ClearIgnoredSourceObjects();
+				Open.AddIgnoredActor(*It);
+				const FVector At = It->GetActorLocation() + FVector(0, 0, 400.0);
+				if (World->LineTraceSingleByChannel(Over, At, At + FVector(0, 0, 5000.0), ECC_Visibility, Open)) continue;
+				if (const double D = FVector::DistSquared(It->GetActorLocation(), Eye); D < Best) { Best = D; Near = *It; }
+			}
+			if (!Near)
+			{
+				Fail(TEXT("rainshot"), TEXT("no truck on this map"));
+				Quit();
+				break;
+			}
+			FDITruckControls C = Near->AppliedControls();
+			C.bMaster = true;
+			C.bLights = true;
+			Near->HostSetControls(C);
+			// (her front is her -Y: the lamps' beams are turned -90 degrees, Vehicle/DITruckLamps)
+			const FVector At = Near->GetActorLocation(), Fwd = (-Near->GetActorRightVector()).GetSafeNormal2D(), Right = FVector::CrossProduct(FVector::UpVector, Fwd);
+			Look(PC, At - Fwd * 350.0 + Right * 320.0 + FVector(0, 0, 190.0), At + Fwd * 1400.0 + FVector(0, 0, 60.0));
+		}
+		Step = 101;
+		Age = 0.0;
+		break;
+	case 101:
+		if (Age < 8.0) break;
+		Shoot(TEXT("rain_night.png"));
+		Step = 102;
+		Age = 0.0;
+		break;
+	case 102:
+		if (Age < 2.0) break;
+		{
+			Wx->SetChill(-16.0);
+			Wx->SetClockHour(13.0);
+			Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 6.0, false);
+			Wx->LaySnow(0.3);
+			// The highest ground within 300 m (traced on a 20 m grid), looking back down toward the yard.
+			FVector Top = Eye;
+			bool bAny = false;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRainShots), false);
+			for (double Y = -30000.0; Y <= 30000.0; Y += 2000.0)
+				for (double X = -30000.0; X <= 30000.0; X += 2000.0)
+				{
+					FHitResult Hit;
+					const FVector P = Eye + FVector(X, Y, 0.0);
+					if (World->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 50000.0), P - FVector(0, 0, 50000.0), ECC_Visibility, Q) && (!bAny || Hit.ImpactPoint.Z > Top.Z))
+					{
+						Top = Hit.ImpactPoint;
+						bAny = true;
+					}
+				}
+			FVector Down = (Eye - Top).GetSafeNormal2D();
+			if (Down.IsNearlyZero()) Down = FVector::ForwardVector;
+			// Level across the valley: the flakes against the sky and the far woods.
+			Look(PC, Top + FVector(0, 0, 220.0), Top + Down * 3000.0 + FVector(0, 0, 60.0));
+		}
+		Step = 103;
+		Age = 0.0;
+		break;
+	case 103:
+		if (Age < 8.0) break;
+		Shoot(TEXT("snow_hill.png"));
+		Step = 104;
+		Age = 0.0;
+		break;
+	case 104:
+		if (Age < 3.0) break;   // (the picture written)
+		Wx->SetChill(0.0);
+		Wx->LaySnow(0.0);
+		Quit();
+		break;
+	default:
+		break;
+	}
 }
 
 void ADIWeatherTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestName, *S); }
@@ -100,6 +233,16 @@ void ADIWeatherTest::Tick(float DeltaSeconds)
 		}
 		return;
 	}
+	if (bShots)
+	{
+		TickShots(Wx, const_cast<APlayerController*>(PC));
+		if (Age > MostSeconds)
+		{
+			Fail(FString::Printf(TEXT("shot%d"), Step), TEXT("timed out"));
+			Quit();
+		}
+		return;
+	}
 	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
 	switch (Step)
 	{
@@ -119,9 +262,10 @@ void ADIWeatherTest::Tick(float DeltaSeconds)
 			for (int32 Y = Cy - 20; Y <= Cy + 20; ++Y)
 				for (int32 X = Cx - 20; X <= Cx + 20; ++X, ++All) Known += G.Known(X, Y) ? 1 : 0;
 			if (L.Near < 0.9 || L.Far < 0.9) Fail(TEXT("storm"), FString::Printf(TEXT("near %.2f, far %.2f of the drops"), L.Near, L.Far));
-			else if (Fx->DropsShown() < 1000) Fail(TEXT("storm"), FString::Printf(TEXT("only %d drops drawn (M_DIRainField missing?)"), Fx->DropsShown()));
+			else if (!Fx->UsesNiagara()) Fail(TEXT("storm"), TEXT("the rain is the fallback quads, not the Niagara systems (NS_DIRain, NS_DISnow missing? run Tools/ue_build_weather.py)"));
+			else if (Fx->DropsShown() < 1000) Fail(TEXT("storm"), FString::Printf(TEXT("only %d drops in the air"), Fx->DropsShown()));
 			else if (Known < All * 95 / 100) Fail(TEXT("storm"), FString::Printf(TEXT("the cover picture knows %d of %d cells near"), Known, All));
-			else Pass(FString::Printf(TEXT("storm (%d drops, %d of %d cells known)"), Fx->DropsShown(), Known, All));
+			else Pass(FString::Printf(TEXT("storm (Niagara, %d drops, splashes %s, mist %s, %d of %d cells known)"), Fx->DropsShown(), Fx->SplashesAreParticles() ? TEXT("on") : TEXT("off"), Fx->MistIsParticles() ? TEXT("on") : TEXT("off"), Known, All));
 		}
 		Next();
 		break;
