@@ -84,3 +84,15 @@ night, the shed by day and by night with its lamps, a truck's headlamps on the t
 kick-up left, beam in fog), the tripod light in the shed, the cab lamp, a wet track by day (trees mirrored).
 Then the light checks (`help_shots.ps1` light shots) and the frame rate (60 fps with headlamps, work lights and
 the shed's lamps lit). Tune `sky_looks.json` `physical` first; lamp brightness lives in `photometry.json`.
+
+## DLSS (upscaling and ray reconstruction)
+
+- NVIDIA's DLSS 4.5 plugin for UE 5.8 (v8.9.0, NGX 310.9.16, Streamline 2.14.16) goes in each copy's `Plugins/`
+  with `Tools/release/install_dlss.ps1` (from the download in `G:\Dev\DLSS`; not in git, NVIDIA's licence).
+  `package.ps1` runs it and fails if the packaged game has no `nvngx_dlss*.dll` / `sl.interposer.dll`
+  (`-NoDlss` packages TSR only).
+- Defaults (settings format 4): upscaler DLSS at Quality (67%), ray reconstruction on (`r.NGX.DLSS.DenoiserMode 1`,
+  only with DLSS on and Lumen in use), frame generation and Reflex off (player options). With no plugin or no RTX
+  card the game uses TSR (`FDISettings::HasDlss`).
+- 60 fps must hold without frame generation. On-screen check: DLSS-RR against TSR on wet track reflections, the
+  shed at night and foliage in motion; perf runs including the ford.

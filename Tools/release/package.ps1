@@ -17,7 +17,10 @@ param(
     # Which checks run after packaging: "all" (the default), "none", or a comma list of the names below
     # (props,start,sound,hoist,pit,pad,coop,push,shop,bay,torque,wash,leak,bake_screen,smooth,load,pso).
     # Tools/release/pick_tests.py picks them for a quick run (Docs/Releases.md "Test time").
-    [string]$Checks = "all"
+    [string]$Checks = "all",
+    # Package without NVIDIA's DLSS plugin (TSR only). By default it's installed (install_dlss.ps1) and the
+    # packaged game must carry its DLLs.
+    [switch]$NoDlss
 )
 $ErrorActionPreference = "Stop"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -86,6 +89,14 @@ Write-Output "release: $StagedCheck"
 $Json = [ordered]@{ version = $Version; round = $Round; commit = $Commit; built = $Built; local_changes = [bool]$Dirty } | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $Repo "Data\build.json"), $Json, (New-Object Text.UTF8Encoding $false))
 
+# NVIDIA's DLSS plugin (Q2: DLSS with ray reconstruction is the default upscaler on RTX cards).
+if (-not $NoDlss) {
+    $DlssOut = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Repo "Tools\release\install_dlss.ps1") 2>&1
+    $DlssLast = "$($DlssOut | Select-Object -Last 1)"
+    if ($DlssLast -notmatch "DI DLSS PASS") { Fail "NVIDIA's DLSS plugin: $DlssLast (or package with -NoDlss for TSR only)" }
+    Write-Output "release: $DlssLast"
+}
+
 $Uat = Join-Path $Engine "Build\BatchFiles\RunUAT.bat"
 & $Uat BuildCookRun "-project=$Project" -platform=Win64 "-clientconfig=$Config" -build -cook -stage -pak -archive `
     "-archivedirectory=$Archive" -unattended -nop4 -utf8output 2>&1 | Tee-Object -FilePath (Join-Path $Out "$Name-package.log")
@@ -96,6 +107,13 @@ if ($UatExit -ne 0) { Fail "BuildCookRun exited $UatExit (log: $Out\$Name-packag
 $Win = Join-Path $Archive "Windows"
 $Launcher = Join-Path $Win "DeadIron.exe"
 if (-not (Test-Path $Launcher)) { Fail "no $Launcher after packaging" }
+if (-not $NoDlss) {
+    # The plugin's runtime DLLs must have been staged, or the game quietly falls back to TSR.
+    $Ngx = @(Get-ChildItem $Win -Recurse -Filter "nvngx_dlss*.dll" -ErrorAction SilentlyContinue)
+    $Sl = @(Get-ChildItem $Win -Recurse -Filter "sl.interposer.dll" -ErrorAction SilentlyContinue)
+    if ($Ngx.Count -eq 0 -or $Sl.Count -eq 0) { Fail "the packaged game has no DLSS DLLs (nvngx_dlss: $($Ngx.Count), sl.interposer: $($Sl.Count))" }
+    Write-Output "release: DLSS staged ($($Ngx.Name -join ', '))"
+}
 # The top-level exe is a small launcher that starts DeadIron\Binaries\Win64\DeadIron.exe, so renaming it is safe.
 $Exe = Join-Path $Win "$Name.exe"
 Move-Item $Launcher $Exe -Force
