@@ -311,7 +311,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			const double Kg = Body ? Body->GetMass() : 0.0;
 			const double Want = S && Truck->Sim() ? Truck->Sim()->BodyMass(*S) : 0.0;
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s: Chaos body %s, %d parts welded, %.0f kg (her sim %.0f kg)"), *Kinds[KindAt].ToString(), bSim ? TEXT("simulating") : TEXT("NOT simulating"), Welded, Kg, Want);
-			if (FParse::Param(FCommandLine::Get(), TEXT("DITrucksNoChaos"))) UE_LOG(LogDeadIron, Display, TEXT("chaos test: -DITrucksNoChaos: her sim moves her, not Chaos (for comparison)"));
+			if (FParse::Param(FCommandLine::Get(), TEXT("DITrucksNoChaos"))) { UE_LOG(LogDeadIron, Display, TEXT("chaos test: -DITrucksNoChaos: her sim moves her, not Chaos (for comparison)")); }
 			else if (!Truck->UsesPhysicsBody() || !bSim) Fail(Step(TEXT("body")), TEXT("her root isn't a simulating Chaos body"));
 			else if (Welded < 3) Fail(Step(TEXT("body")), FString::Printf(TEXT("only %d part shapes welded to her body"), Welded));
 			else if (Want > 0 && FMath::Abs(Kg - Want) > 0.05 * Want) Fail(Step(TEXT("body")), FString::Printf(TEXT("her body weighs %.0f kg, her sim %.0f kg"), Kg, Want));
