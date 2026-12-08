@@ -909,7 +909,9 @@ putty *= saturate(1.0 - primedHere - paintedHere);
 // (m to its edges, Docs/Condition.md).
 float edge = 0.0, low = 0.0, cavity = 0.0;
 float2 baked = float2(0.0, 0.0);
-if (WearOn > 0.5) baked = WearBake.Sample(WearBakeSampler, UV3).rg;   // (filtered: thin edges mustn't sparkle far off)
+// (Texture2DSample: filtered in the raster pass so thin edges don't sparkle far off, level 0 in ray tracing,
+// where a raw Sample won't compile: closest-hit shaders, 8 Dec 2026.)
+if (WearOn > 0.5) baked = Texture2DSample(WearBake, WearBakeSampler, UV3).rg;
 if (b0 + b1 > 0.0001)
 {
     float lying = b2 < -0.5 ? 1.0 : 0.0;
