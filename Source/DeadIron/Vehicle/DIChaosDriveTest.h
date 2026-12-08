@@ -9,7 +9,8 @@
 //                        changes up at least once, gets over 15 km/h; her Chaos body's speed agrees with her
 //                        sim's (within 10 %), so it is Chaos moving her, not her sim drawing her
 //   chaos:<kind>:brake   foot off, brakes on until she stops: she stops within 6 s and her nose dips
-//   chaos:<kind>:turn    8 s on a steady lock at part throttle in first: she turns over 45 degrees, leans
+//   (a trailer, the Sixty: only body, rest and tip)
+//   chaos:<kind>:turn    out of gear (started again if she stalled), then 8 s on a steady lock at part throttle in first: she turns over 45 degrees, leans
 //                        out of the turn, and stays on her wheels (her up never under 0.8)
 //   chaos:<kind>:bump    stood back where she started, a Ranger parked 14 m ahead of her nose and she driven
 //                        slowly into it: the two never come closer than their own lengths allow (no passing
@@ -42,7 +43,7 @@ public:
 	static constexpr double Timeout = 900.0;
 
 private:
-	enum class EStage : uint8 { Wait, Place, Rest, Start, Drive, Brake, Turn, BumpSet, Bump, Tip, Right, Next, Done };
+	enum class EStage : uint8 { Wait, Place, Rest, Start, Drive, Brake, Restart, Turn, BumpSet, Bump, Tip, Right, Next, Done };
 	EStage Stage = EStage::Wait;
 	TArray<FName> Kinds;
 	int32 KindAt = -1;
@@ -53,7 +54,7 @@ private:
 	bool bHome = false;
 	TWeakObjectPtr<ADITruck> Truck, Parked;
 	// numbers kept within a stage
-	double ZMin = 0, ZMax = 0, TopKmh = 0, PitchAt = 0, PitchMost = 0, RollMost = 0, UpLeast = 1, YawFrom = 0, Turned = 0, NearestCm = 1e9, ParkedFrom = 0;
+	double BrakeFromKmh = 0, ZMin = 0, ZMax = 0, TopKmh = 0, PitchAt = 0, PitchMost = 0, RollMost = 0, UpLeast = 1, YawFrom = 0, Turned = 0, NearestCm = 1e9, ParkedFrom = 0;
 	int32 Shifts = 0, LastGear = 0, AgreeBad = 0, AgreeAll = 0;
 	bool bShot = false;
 	FVector ParkedAt = FVector::ZeroVector;
@@ -62,6 +63,8 @@ private:
 	void NextKind();
 	void Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter = false);
 	bool Watch();   // false: she fell through or flew apart (failed and moved on)
+	void PutHer(const FVector& At, const FQuat& Rot);   // through her state, as righting does
+	bool Flat(const FVector& At, float YawDeg) const;   // level open ground for her there
 	double Pitch() const;
 	double Roll() const;
 	double Up() const;

@@ -10,6 +10,7 @@
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 
 bool ADIChaosDriveTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIChaosDriveTest")); }
@@ -101,8 +102,14 @@ double ADIChaosDriveTest::Yaw() const
 double ADIChaosDriveTest::Length(const ADITruck* T) const
 {
 	if (!T) return 0.0;
-	const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true, false);
-	return B.IsValid ? B.GetSize().Y : 400.0;
+	// Her part meshes' bounds along her length (not every component's: 8 Dec, something on her had bounds
+	// kilometres long).
+	FBox B(ForceInit);
+	const FTransform Me = T->GetActorTransform();
+	for (const auto& Pair : T->PartMeshes())
+		if (Pair.Value && Pair.Value->IsVisible()) B += Pair.Value->CalcBounds(Pair.Value->GetComponentTransform().GetRelativeTransform(Me)).GetBox();
+	const double L = B.IsValid ? B.GetSize().Y : 0.0;
+	return L > 100.0 && L < 2500.0 ? L : 500.0;
 }
 
 double ADIChaosDriveTest::GroundZ(const FVector& At) const
@@ -116,6 +123,35 @@ double ADIChaosDriveTest::GroundZ(const FVector& At) const
 	FHitResult H;
 	if (W->LineTraceSingleByObjectType(H, At + FVector(0, 0, 3000), At - FVector(0, 0, 5000), Types, P)) return H.ImpactPoint.Z;
 	return -1e9;
+}
+
+void ADIChaosDriveTest::PutHer(const FVector& At, const FQuat& Rot)
+{
+	// Through her state, as righting does (Docs/TruckPhysics.md: the next substep sees her moved and writes her
+	// body there); an actor teleport alone is read straight back from her state.
+	DeadIronSim::TruckState* St = Truck.IsValid() ? Truck->SimState() : nullptr;
+	if (!St) return;
+	St->Pos = DITruckFrame::FromUnreal(At);
+	St->Rot = DITruckFrame::FromUnreal(Rot);
+	St->Vel = DeadIronSim::V3(0, 0, 0);
+	St->AngVel = DeadIronSim::V3(0, 0, 0);
+	Truck->SetActorLocationAndRotation(At, Rot, false, nullptr, ETeleportType::ResetPhysics);
+}
+
+bool ADIChaosDriveTest::Flat(const FVector& At, float YawDeg) const
+{
+	// Level open ground: the ground within 14 m along and 5 m across varies under 40 cm.
+	const FQuat Q = FRotator(0.f, YawDeg, 0.f).Quaternion();
+	double Lo = 1e9, Hi = -1e9;
+	for (double A : {-1400.0, -700.0, 0.0, 700.0, 1400.0})
+		for (double C : {-500.0, 0.0, 500.0})
+		{
+			const double Z = GroundZ(At + Q.RotateVector(FVector(C, A, 0)));
+			if (Z < -1e8) return false;
+			Lo = FMath::Min(Lo, Z);
+			Hi = FMath::Max(Hi, Z);
+		}
+	return Hi - Lo < 40.0;
 }
 
 bool ADIChaosDriveTest::Watch()
@@ -197,15 +233,24 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		const FName K = Kinds[KindAt];
 		if (!bHome)
 		{
-			for (float Out : {2500.f, 4000.f, 6000.f, 8000.f, 10000.f})
+			// Level open ground near the player, the first found in rings out from him.
+			for (float Out : {3000.f, 5000.f, 8000.f, 12000.f, 16000.f, 20000.f})
 			{
-				const FVector At = From + Fwd * Out;
-				if (!Trucks->ClearFor(TEXT("colossus"), At, YawFwd)) continue;
-				Home = At;
-				HomeYaw = YawFwd;
-				bHome = true;
-				break;
+				for (int32 Dir = 0; Dir < 16 && !bHome; Dir++)
+				{
+					const float Yaw = float(Fwd.Rotation().Yaw + Dir * 22.5);
+					const FVector At = From + FRotator(0.f, Yaw, 0.f).Vector() * Out;
+					const float Face = Yaw + 90.f;
+					if (!Flat(At, Face) || !Trucks->ClearFor(TEXT("colossus"), At, Face)) continue;
+					const FVector Ahead = At + FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0)) * 3000.0;
+					if (!Trucks->ClearFor(TEXT("colossus"), Ahead, Face)) continue;
+					Home = FVector(At.X, At.Y, GroundZ(At));
+					HomeYaw = Face;
+					bHome = true;
+				}
+				if (bHome) break;
 			}
+			if (bHome) UE_LOG(LogDeadIron, Display, TEXT("chaos test: level ground at %s"), *Home.ToString());
 			if (!bHome)
 			{
 				Home = From + Fwd * 2500.f;
@@ -222,6 +267,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			Go(EStage::Next);
 			return;
 		}
+		if (PC) PC->SetViewTargetWithBlend(Truck.Get());   // (her own chase camera, for the screenshots)
 		Go(EStage::Rest);
 		return;
 	}
@@ -266,7 +312,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		else if (Speed > 5.0) Fail(Step(TEXT("rest")), TEXT("not still: ") + N);
 		else if (ZMax - ZMin > 1.0) Fail(Step(TEXT("rest")), TEXT("bobbing: ") + N);
 		else Pass(Step(TEXT("rest")) + TEXT(" (") + N + TEXT(")"));
-		Go(EStage::Start);
+		// A trailer (the Sixty: a drawbar, no engine) is only stood, laid over and righted.
+		Go(Truck->IsTrailer() ? EStage::Tip : EStage::Start);
 		return;
 	}
 
@@ -329,6 +376,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		else Pass(Step(TEXT("drive")) + TEXT(" (") + N + TEXT(")"));
 		PitchAt = Pitch();
 		PitchMost = 0;
+		BrakeFromKmh = FMath::Abs(S->Speed) * 3.6;
 		Go(EStage::Brake);
 		return;
 	}
@@ -339,22 +387,34 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		PitchMost = FMath::Min(PitchMost, Pitch() - PitchAt);
 		if (FMath::Abs(S->Speed) < 0.3 && In > 0.5)
 		{
-			const FString N = FString::Printf(TEXT("stopped in %.1f s, nose dipped %.2f deg"), In, -PitchMost);
+			const FString N = FString::Printf(TEXT("from %.0f km/h, stopped in %.1f s, nose dipped %.2f deg"), BrakeFromKmh, In, -PitchMost);
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s brake: %s"), *Kinds[KindAt].ToString(), *N);
-			if (-PitchMost < 0.2) Fail(Step(TEXT("brake")), TEXT("her nose didn't dip: ") + N);
+			// (On tracks her hull hardly pitches: the road wheels' arms are stiff.)
+			const double Dip = Truck->Sim()->Spec().Tracked ? 0.05 : 0.2;
+			if (BrakeFromKmh < 12.0) Fail(Step(TEXT("brake")), TEXT("she wasn't going fast enough to judge: ") + N);
+			else if (-PitchMost < Dip) Fail(Step(TEXT("brake")), TEXT("her nose didn't dip: ") + N);
 			else Pass(Step(TEXT("brake")) + TEXT(" (") + N + TEXT(")"));
-			YawFrom = Yaw();
-			Turned = 0;
-			RollMost = 0;
-			UpLeast = 1;
-			Go(EStage::Turn);
+			Go(EStage::Restart);
 			return;
 		}
 		if (In > 6.0)
 		{
 			Fail(Step(TEXT("brake")), FString::Printf(TEXT("still doing %.1f km/h after 6 s on the brakes"), FMath::Abs(S->Speed) * 3.6));
-			Go(EStage::Turn);
+			Go(EStage::Restart);
 		}
+		return;
+
+	case EStage::Restart:
+		// Out of gear, and started again if she stalled stopping in a high gear (as a driver would).
+		if (!Watch()) return;
+		if (In < 0.5) { Controls(0.f, 1.f, 0.f, 0, true); return; }
+		if (!S->Engine.Running && In < 12.0) { Controls(0.f, 0.f, 0.f, 0, true, true); return; }
+		if (!S->Engine.Running) Fail(Step(TEXT("turn")), TEXT("her engine wouldn't start again after stopping"));
+		YawFrom = Yaw();
+		Turned = 0;
+		RollMost = 0;
+		UpLeast = 1;
+		Go(EStage::Turn);
 		return;
 
 	case EStage::Turn:
@@ -383,12 +443,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		{
 			// Back where she started, still, and a Ranger parked across her path 14 m ahead.
 			Controls(0.f, 1.f, 0.f, 0, true);
-			Truck->SetActorLocationAndRotation(Home + FVector(0, 0, 60.f), FRotator(0.f, HomeYaw, 0.f), false, nullptr, ETeleportType::ResetPhysics);
-			if (Body)
-			{
-				Body->SetPhysicsLinearVelocity(FVector::ZeroVector);
-				Body->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
-			}
+			PutHer(Home + FVector(0, 0, 60.f), FRotator(0.f, HomeYaw, 0.f).Quaternion());
 			const FVector Nose = FRotator(0.f, HomeYaw, 0.f).Quaternion().RotateVector(FVector(0, -1, 0));
 			ParkedAt = Home + Nose * (700.0 + 0.5 * Length(Truck.Get()));
 			if (!Parked.IsValid()) Parked = Trucks->Spawn(TEXT("ranger"), ParkedAt + FVector(0, 0, 60.f), HomeYaw + 90.f);
@@ -441,12 +496,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			// Laid on her right side, a little up off the ground.
 			Controls(0.f, 0.f, 0.f, 0, true);
 			const FQuat Side = FRotator(0.f, HomeYaw, 0.f).Quaternion() * FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(95.0));
-			Truck->SetActorLocationAndRotation(Truck->GetActorLocation() + FVector(0, 0, 200.f), Side, false, nullptr, ETeleportType::ResetPhysics);
-			if (Body)
-			{
-				Body->SetPhysicsLinearVelocity(FVector::ZeroVector);
-				Body->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
-			}
+			PutHer(Truck->GetActorLocation() + FVector(0, 0, 200.f), Side);
 			return;
 		}
 		if (In < 4.0) return;

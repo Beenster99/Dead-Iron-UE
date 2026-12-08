@@ -475,9 +475,12 @@ void ADITruck::ApplyMass()
 	if (!SimPtr || !Root || !Root->IsSimulatingPhysics()) return;
 	const DeadIronSim::VehicleSpec& T = SimPtr->Spec();
 	const double M = State ? SimPtr->BodyMass(*State) : (Snap.MassKg > 0.f ? double(Snap.MassKg) : T.Mass);
-	if (FMath::Abs(M - AppliedMass) < 0.5) return;
 	FBodyInstance* BI = Root->GetBodyInstance();
 	if (!BI || !BI->ActorHandle) return;
+	// (Checked against the body itself, not only what was last set: any weld, hers or another system's
+	// (an upgrade, a trailer's deck), makes Chaos work her mass out afresh from the shapes. 8 Dec: the Sixty
+	// weighed 8124 kg in Chaos against her sim's 14000 after a later weld.)
+	if (FMath::Abs(M - AppliedMass) < 0.5 && FMath::Abs(double(BI->GetBodyMass()) - M) < 0.5) return;
 	AppliedMass = M;
 	// Her own inertia (kg m^2, about her right, up and forward axes) on Unreal's axes (her right is +X,
 	// her back +Y, up +Z), in kg cm^2; her centre of mass at her root's origin, where her model hangs from.
