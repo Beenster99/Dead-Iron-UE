@@ -6,8 +6,8 @@ optional cos^n downlight falloff, an optional dipped-beam cut-off with its kick-
 sampled on a type C grid (vertical angle gamma from the light's own axis, horizontal angle C round it),
 scaled so the whole fitting gives its ratedLumens, held to its test points ('checks': regulation or data
 sheet figures), and written as IESNA LM-63-2002 to Data/Lights/IES/<id>.ies. Unreal reads a profile's 0
-degree vertical angle as the light's own direction (IESLightProfile.ush), so gamma here is measured from
-the beam's aim, turned down by the fixture's aimDown (the game turns the light down to match).
+degree vertical angle as the light's own direction and C = 0 as its left, 90 down (IESLightProfilesCommon.ush),
+so gamma here is measured from the beam's aim, turned down by the fixture's aimDown (the game turns the light down to match).
 
     python3 Tools/lights/make_ies.py           write the files
     python3 Tools/lights/make_ies.py --check   CI: the files are up to date and every test point holds
@@ -81,10 +81,13 @@ def road_cd(fx, h, v, scale):
 
 
 def to_road(gamma, c, aim_down):
-    """A type C direction (gamma from the light's axis, C round it: 0 right, 90 up) to road angles, with the
-    light turned aim_down degrees down."""
+    """A type C direction (gamma from the light's axis, C round it) to road angles, with the light turned
+    aim_down degrees down. C as Unreal reads it (IESLightProfilesCommon.ush, read on Si-Beast 8 Dec): 0 the
+    light's left, 90 down, 180 right, 270 up (anticlockwise seen from behind the lamp). Before, 0 was taken as
+    right and 90 as up: every profile landed turned 180 degrees about its axis, and a dipped beam's hot spot
+    and kick-up fell 6.6 degrees below the axis and to the right (a pool at the bonnet, 15 m of reach)."""
     g, cc = math.radians(gamma), math.radians(c)
-    x, y, z = math.cos(g), math.sin(g) * math.cos(cc), math.sin(g) * math.sin(cc)   # forward, right, up
+    x, y, z = math.cos(g), -math.sin(g) * math.cos(cc), -math.sin(g) * math.sin(cc)   # forward, right, up
     a = math.radians(aim_down)
     xr = x * math.cos(a) + z * math.sin(a)     # (pitched down: forward dips, up leans forward)
     zr = -x * math.sin(a) + z * math.cos(a)

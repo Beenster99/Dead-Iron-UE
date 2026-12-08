@@ -19,7 +19,7 @@ grey, lit-up dusk. Now:
 | What | Value | Where |
 |---|---|---|
 | Sun, above the air | 120,000 lux (about 100,000 on the ground at a summer noon after Unreal's atmosphere) | `Data/Sky/sky_looks.json` `physical.sun_lux` |
-| Full moon, high, on the ground | 1.0 lux (real 0.25; two stops up for the dark-adapted eye) | `physical.moon_full_lux` |
+| Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
 | Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
 | Camera at night, out under the sky | EV100 -3 to 4.5 (moonlight up to a headlamp-lit track) | `physical.night_ev_open` |
 | Camera at night, under a roof | EV100 1 to 9 (the shed under its lamps) | `physical.night_ev_roof` |
@@ -53,8 +53,9 @@ temperature, size (soft shadows), reach, its ray-traced shadow and its light in 
 A profile's 0 degree vertical angle is the light's own direction (Unreal's `IESLightProfile.ush`). A dipped
 beam is stored turned 8 degrees down (`aimDown`) so its cut-off isn't on the axis; the game turns the light
 to match (`DILightProfiles::Turn`). `photometry.json` `ue.rollDeg` and `ue.mirror` fix the profile's roll and
-handedness for every fitting at once if Unreal's horizontal angle turns out to run another way: **check on
-Si-Beast that a dipped beam's cut-off is level and kicks up to the left.**
+handedness for every fitting at once if Unreal's horizontal angle turns out to run another way: Unreal's C angle (read on Si-Beast, 8 Dec): 0 the light's left, 90 down, 180 right, 270 up;
+`make_ies.py` writes to that (before, every profile was turned 180 degrees: the dipped beam's pool fell at the
+bonnet). **Check on Si-Beast that a dipped beam's cut-off is level and kicks up to the left.**
 
 Lit lenses and bulbs are drawn in nits (`lensNits`): a headlamp's lens 30,000, a tail lamp 1,500 and a brake
 lamp 7,000 behind red glass (`Vehicle/DITruckLamps.h`; `Tools/vehicle_look/bare.hlsl` draws `Colour x Lit`),
@@ -86,9 +87,9 @@ Then the light checks (`help_shots.ps1` light shots) and the frame rate (60 fps 
 the shed's lamps lit; headlamps on the track: `-DIWaterTest -DIWaterTestClock=23 -DIWaterTestWeather=fog -DIWaterTestBeamView`, a camera over and behind the cab looking down the track). Tune `sky_looks.json` `physical` first; lamp brightness lives in `photometry.json`.
 
 First screen pass (8 Dec, Si-Beast, 4K output): day exposure right; from the shed at night the moonlit yard was
-black (a camera's single exposure), so night local exposure (`night_local_shadow_contrast`, 0.2 after pass 3: the hill line and wooded slopes faintly readable, still night) and a moon two stops over real (`moon_full_lux` 1.0, for the dark-adapted eye) now lifts the
+black (a camera's single exposure), so night local exposure (`night_local_shadow_contrast`, 0.2 after pass 3: the hill line and wooded slopes faintly readable, still night) now lifts the
 dark parts as the eye does; in fog weather the shed's lamps turned the fog a beige white-out, so each fitting has
-a `fogScatter` (shed pendants and battens 0.3, work lights 0.35, torch 0.3, headlamps 0.2: at 1 a dipped beam in fog filled the view with a beige glow).
+a `fogScatter` (shed pendants and battens 0.3, work lights 0.35, torch 0.3, headlamps 0.12: at 1 a dipped beam in fog filled the view with a beige glow).
 
 ## DLSS (upscaling and ray reconstruction)
 
