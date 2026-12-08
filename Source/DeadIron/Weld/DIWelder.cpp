@@ -61,6 +61,7 @@ ADIWelder::ADIWelder()
 	TorchLead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("TorchLead"));
 	TorchLead->SetupAttachment(Root);
 	TorchLead->Init(TEXT("powerLead"), 600.f);
+	TorchLead->SetColour(FLinearColor(0.02f, 0.02f, 0.02f));
 	// The arc's glare: a small bright blue-white light at the torch's tip while it is struck.
 	Glare = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glare"));
 	Glare->SetupAttachment(Root);
@@ -110,8 +111,8 @@ void ADIWelder::BeginPlay()
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
+		// (The mains lead only: the torch's lead is black welding cable, the lead rubber tinted black.)
 		Lead->SetLookMaterial(M);
-		TorchLead->SetLookMaterial(M);
 	}
 	if (UStaticMesh* TorchM = DIFittings::Mesh(TEXT("MigTorch"))) Torch->SetStaticMesh(TorchM);
 	Follow();

@@ -181,20 +181,12 @@ void ADIBatteryCharger::Draw()
 	{
 		bLooksMade = true;
 		// The clamps are the modelled crocodile clamps (Tools/fittings: plated jaws, red and black PVC sleeves, with
-		// their own baked look); the leads keep a plain red and black. Without the import the clamps aren't drawn
-		// (DIFittings::Mesh says so once) and the leads still run.
+		// their own baked look); the leads are the charger lead's rubber (Data/Physics/ropes.json "chargerLead", black),
+		// the red one tinted red. Without the import the clamps aren't drawn (DIFittings::Mesh says so once) and the
+		// leads still run.
 		ClampRed->SetStaticMesh(DIFittings::Mesh(TEXT("ChargerClampRed")));
 		ClampBlack->SetStaticMesh(DIFittings::Mesh(TEXT("ChargerClampBlack")));
-		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		if (Base)
-		{
-			RedLook = UMaterialInstanceDynamic::Create(Base, this);
-			RedLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.02f, 0.02f));
-			BlackLook = UMaterialInstanceDynamic::Create(Base, this);
-			BlackLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.02f, 0.02f, 0.02f));
-		}
-		LeadRed->SetLookMaterial(RedLook);
-		LeadBlack->SetLookMaterial(BlackLook);
+		LeadRed->SetColour(FLinearColor(0.55f, 0.02f, 0.02f));
 	}
 	// The clamps where they are (hung nose down on the hooks, pointing ahead in the hands, nose down on a pair's
 	// posts), each lead from its gland on the charger's front to its clamp.

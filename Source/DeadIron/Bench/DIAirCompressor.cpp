@@ -216,8 +216,8 @@ void ADIAirCompressor::BeginPlay()
 	if (UStaticMesh* PlugM = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Lights/SM_DIPlug.SM_DIPlug"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Plug->SetStaticMesh(PlugM);
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
+		// (The mains lead only: the air hose keeps its own red rubber, Data/Physics/ropes.json "airHose".)
 		Lead->SetLookMaterial(M);
-		AirLine->SetLookMaterial(M);
 	}
 	if (UStaticMesh* PlugEnd = DIFittings::Mesh(TEXT("AirlinePlug"))) HoseTip->SetStaticMesh(PlugEnd);
 	if (GetNetMode() != NM_DedicatedServer)

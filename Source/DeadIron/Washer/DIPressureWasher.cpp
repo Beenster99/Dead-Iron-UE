@@ -128,8 +128,8 @@ void ADIPressureWasher::BeginPlay()
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] washer: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
+		// (The mains lead only: the high-pressure hose keeps its own black rubber, Data/Physics/ropes.json "washerHose".)
 		Lead->SetLookMaterial(M);
-		Hose->SetLookMaterial(M);
 	}
 	// The gun and lance (Tools/washer: imported by Tools/shed/ue_shed.py); without it, a plain black rod as long.
 	if (UStaticMesh* Lance = LoadObject<UStaticMesh>(nullptr, LancePath, nullptr, LOAD_NoWarn | LOAD_Quiet))

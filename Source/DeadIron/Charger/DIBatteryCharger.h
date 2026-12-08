@@ -92,10 +92,6 @@ private:
 	TObjectPtr<UDIRopeComponent> LeadBlack;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UTextRenderComponent> Screen;
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> RedLook;
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> BlackLook;
 
 	UPROPERTY(Replicated)
 	EDIChargerClamps ClampState = EDIChargerClamps::Parked;
