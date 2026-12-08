@@ -62,6 +62,7 @@ private:
 	TArray<FJetMark> JetMarks;
 	int32 JetMarksOff = 0;
 	double JetMostThick = -1.0;
+	double SweepFrames = 0.0, SweepSeconds = 0.0, SlowestFrame = 0.0;   // step 8: how fast it drew
 	double BandsAtStart[8] = {};
 
 	ADICharacter* Player() const;

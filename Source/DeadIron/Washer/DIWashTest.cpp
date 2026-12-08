@@ -18,6 +18,7 @@
 #include "Mud/DIMudSubsystem.h"
 #include "Sim/Mud/MudBody.h"
 #include "Sim/Wet/BodyWet.h"
+#include "Shed/DIShedAir.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
@@ -649,6 +650,10 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	case 8:   // both her sides swept: at 80% the rest comes off
 	{
 		WashedFor += DeltaSeconds;
+		// (How fast it draws in the shed meanwhile: its haze, the lamps, the jet and the mud all going.)
+		SweepFrames += 1;
+		SweepSeconds += DeltaSeconds;
+		SlowestFrame = FMath::Max(SlowestFrame, double(DeltaSeconds));
 		const int32 Pct = W->CleanPct();
 		if (Pct / 20 > LastPct / 20)
 		{
@@ -665,7 +670,10 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			if (StepAge < 1.0) return;   // (her coat cleared on the next frame)
 			if (CoatNow() > 1e-5) return Fail(TEXT("clean"), FString::Printf(TEXT("finished, but %.4f m3 of mud left on her coat"), CoatNow()));
 			if (WashedFor < 15.0) return Fail(TEXT("clean"), FString::Printf(TEXT("clean in %.0f s: far too quick to be washing her"), WashedFor));
-			Pass(FString::Printf(TEXT("clean (at %.0f%% the rest came off: every band clean, her coat gone, in %.0f s of washing)"), T.AutoDone * 100.0, WashedFor));
+			int32 Haze = 0;
+			for (TActorIterator<ADIShedAir> It(GetWorld()); It; ++It) Haze += It->Lumps();
+			Pass(FString::Printf(TEXT("clean (at %.0f%% the rest came off: every band clean, her coat gone, in %.0f s of washing; %.0f fps in the shed meanwhile, slowest frame %.0f ms, %d lumps of haze)"),
+				T.AutoDone * 100.0, WashedFor, SweepSeconds > 0.0 ? SweepFrames / SweepSeconds : 0.0, SlowestFrame * 1000.0, Haze));
 			Next();
 			return;
 		}
