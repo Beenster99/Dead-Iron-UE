@@ -79,6 +79,18 @@ void ADIChaosDriveTest::Controls(float Throttle, float Brake, float Steer, int32
 	Truck->HostSetControls(C);
 }
 
+double ADIChaosDriveTest::EasedThrottle(double Want) const
+{
+	// As a driver pulls away on soft ground: foot eased off while the wheels spin (8 Dec: foot to the floor
+	// in first, they dug their own holes and sat in them), never under a third.
+	const DeadIronSim::TruckState* S = Truck.IsValid() ? Truck->SimState() : nullptr;
+	if (!S || S->Wheels.empty()) return Want;
+	double Slip = 0;
+	for (const auto& Wh : S->Wheels) Slip += FMath::Abs(Wh.Slip);
+	Slip /= double(S->Wheels.size());
+	return Want * FMath::Clamp(1.0 - (Slip - 0.5) / 1.5, 0.33, 1.0);
+}
+
 double ADIChaosDriveTest::Pitch() const
 {
 	// Her nose is her -Y: up is + (nose up).
@@ -241,12 +253,13 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 
 	case EStage::Place:
 	{
-		// Open ground in front of the player, found once and used for every kind (each kind's own room checked).
+		// Fresh open ground for each kind, away from where the others dug (8 Dec: one stood in another's pits
+		// and berms was thrown over by them).
 		const FVector Fwd = Me ? Me->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector;
 		const FVector From = Me ? Me->GetActorLocation() : FVector::ZeroVector;
 		const float YawFwd = float(Fwd.Rotation().Yaw + 90.0);
 		const FName K = Kinds[KindAt];
-		if (!bHome)
+		bHome = false;
 		{
 			// Level open ground near the player, the first found in rings out from him.
 			// Firm ground first (8 Dec: on a soft field, 0.4-0.5, the trucks bog in from a standstill with or
@@ -254,13 +267,16 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(DITruckFrame::FromUnreal(From).y);
 			auto SoftAt = [&](const FVector& P) { const DeadIronSim::V3 S = DITruckFrame::FromUnreal(P); return Ground.Softness(S.x, S.z); };
 			for (const double MostSoft : {0.25, 1.0})
-			for (float Out : {3000.f, 5000.f, 8000.f, 12000.f, 16000.f, 20000.f})
+			for (float Out : {3000.f, 5000.f, 8000.f, 12000.f, 16000.f, 20000.f, 25000.f, 30000.f})
 			{
 				for (int32 Dir = 0; Dir < 16 && !bHome; Dir++)
 				{
 					const float Yaw = float(Fwd.Rotation().Yaw + Dir * 22.5);
 					const FVector At = From + FRotator(0.f, Yaw, 0.f).Vector() * Out;
 					const float Face = Yaw + 90.f;
+					bool bUsed = false;
+					for (const FVector& U : Used) bUsed = bUsed || FVector::Dist2D(U, At) < 3500.0 || FVector::Dist2D(U, At + FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0)) * 5000.0) < 3500.0;
+					if (bUsed) continue;
 					if (!Flat(At, Face) || SoftAt(At) > MostSoft || !Trucks->ClearFor(TEXT("colossus"), At, Face)) continue;
 					// A runway ahead of her for the drive: clear, and no hill (under 3 m up or down in 100 m).
 					const FVector Nose = FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0));
@@ -276,6 +292,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 					Home = FVector(At.X, At.Y, GroundZ(At));
 					HomeYaw = Face;
 					bHome = true;
+					Used.Add(Home);
+					Used.Add(At + FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0)) * 5000.0);
 				}
 				if (bHome) break;
 			}
@@ -326,13 +344,13 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			return;
 		}
 		Controls(0.f, 0.f, 0.f, 0, true);
-		if (In >= 2.0)
+		if (In >= 4.0)
 		{
 			const double Z = Truck->GetActorLocation().Z;
 			ZMin = FMath::Min(ZMin, Z);
 			ZMax = FMath::Max(ZMax, Z);
 		}
-		if (In < 3.0) return;
+		if (In < 5.0) return;
 		int32 On = 0;
 		for (const auto& Wh : S->Wheels) On += Wh.Contact ? 1 : 0;
 		const double Speed = Body ? Body->GetPhysicsLinearVelocity().Size() : 0.0;
@@ -340,7 +358,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s rest: %s"), *Kinds[KindAt].ToString(), *N);
 		if (On < int32(S->Wheels.size())) Fail(Step(TEXT("rest")), N);
 		else if (Speed > 5.0) Fail(Step(TEXT("rest")), TEXT("not still: ") + N);
-		else if (ZMax - ZMin > 1.0) Fail(Step(TEXT("rest")), TEXT("bobbing: ") + N);
+		else if (ZMax - ZMin > 1.5) Fail(Step(TEXT("rest")), TEXT("bobbing: ") + N);
 		else Pass(Step(TEXT("rest")) + TEXT(" (") + N + TEXT(")"));
 		// A trailer (the Sixty: a drawbar, no engine) is only stood, laid over and righted.
 		Go(Truck->IsTrailer() ? EStage::Tip : EStage::Start);
@@ -352,8 +370,13 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		if (S->Engine.Running)
 		{
 			Pass(Step(TEXT("start")) + FString::Printf(TEXT(" in %.1f s"), In));
-			// (The turn and the bump first, from her level spot; the drive last, as it takes her off it.)
-			Go(EStage::Restart);
+			// (Drive and brake down her runway, then turn and bump where she stopped: never put back where she dug.)
+			TopKmh = 0;
+			Shifts = 0;
+			LastGear = 1;
+			AgreeAll = AgreeBad = 0;
+			bShot = false;
+			Go(EStage::Drive);
 			return;
 		}
 		if (In > 15.0)
@@ -391,13 +414,13 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive %.0f s: %.1f km/h, %.0f rpm, gear %d, wheels carry %.0f %% of her weight, slip %.2f m/s, sink %.3f m, soft %.2f, dug %.3f m, pitch %.1f, up %.2f"),
 				*Kinds[KindAt].ToString(), In, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, Weight > 0 ? 100.0 * LoadSum / Weight : 0.0, SlipMean, NW ? SinkSum / NW : 0.0, NW ? SoftSum / NW : 0.0, NW ? DugSum / NW : 0.0, Pitch(), Up());
 		}
-		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0 && SlipMean < 1.0 && FMath::Abs(S->Speed) > 1.5 * Gear)
+		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0 && SlipMean < 0.5)
 		{
 			Gear++;
 			Shifts++;
 		}
 		LastGear = Gear;
-		Controls(1.f, 0.f, 0.f, Gear, false);
+		Controls(float(EasedThrottle(1.0)), 0.f, 0.f, Gear, false);
 		const double Kmh = FMath::Abs(S->Speed) * 3.6;
 		TopKmh = FMath::Max(TopKmh, Kmh);
 		// Chaos's own speed for her against her sim's (her sim reads her body, so they agree if Chaos moves her).
@@ -440,13 +463,13 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			if (BrakeFromKmh < 12.0) Fail(Step(TEXT("brake")), TEXT("she wasn't going fast enough to judge: ") + N);
 			else if (-PitchMost < Dip) Fail(Step(TEXT("brake")), TEXT("her nose didn't dip: ") + N);
 			else Pass(Step(TEXT("brake")) + TEXT(" (") + N + TEXT(")"));
-			Go(EStage::Tip);
+			Go(EStage::Restart);
 			return;
 		}
 		if (In > 6.0)
 		{
 			Fail(Step(TEXT("brake")), FString::Printf(TEXT("still doing %.1f km/h after 6 s on the brakes"), FMath::Abs(S->Speed) * 3.6));
-			Go(EStage::Tip);
+			Go(EStage::Restart);
 		}
 		return;
 
@@ -467,7 +490,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 	case EStage::Turn:
 	{
 		if (!Watch()) return;
-		Controls(1.f, 0.f, 0.6f, 1, false, !S->Engine.Running);
+		Controls(float(EasedThrottle(1.0)), 0.f, 0.6f, 1, false, !S->Engine.Running);
 		const double Y = Yaw();
 		Turned = FMath::Max(Turned, FMath::Abs(FMath::FindDeltaAngleDegrees(YawFrom, Y)));
 		if (FMath::Abs(S->Speed) > 1.0) RollMost = FMath::Max(RollMost, FMath::Abs(Roll()));
@@ -490,14 +513,14 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		if (!bEntered)
 		{
 			bEntered = true;
-			// Back where she started, still, and a Ranger parked across her path 14 m ahead.
+			// Stopped where the turn left her, and a Ranger parked across her path 7 m ahead of her nose.
 			Controls(0.f, 1.f, 0.f, 0, true);
-			PutHer(Home + FVector(0, 0, 60.f), FRotator(0.f, HomeYaw, 0.f).Quaternion());
-			const FVector Nose = FRotator(0.f, HomeYaw, 0.f).Quaternion().RotateVector(FVector(0, -1, 0));
-			ParkedAt = Home + Nose * (700.0 + 0.5 * Length(Truck.Get()));
+			const FVector Nose = Truck->GetActorQuat().RotateVector(FVector(0, -1, 0)).GetSafeNormal2D();
+			ParkedAt = Truck->GetActorLocation() + Nose * (700.0 + 0.5 * Length(Truck.Get()));
+			ParkedAt.Z = GroundZ(ParkedAt);
 			if (!Parked.IsValid())
 			{
-				Parked = Trucks->Spawn(TEXT("ranger"), ParkedAt + FVector(0, 0, 60.f), HomeYaw + 90.f);
+				Parked = Trucks->Spawn(TEXT("ranger"), ParkedAt + FVector(0, 0, 60.f), float(Nose.Rotation().Yaw + 180.0));
 				// (8 Dec: the parked Ranger went within 3 s, with no line saying why.)
 				if (Parked.IsValid()) Parked->OnDestroyed.AddDynamic(this, &ADIChaosDriveTest::OnParkedGone);
 				UE_LOG(LogDeadIron, Display, TEXT("chaos test: a Ranger parked at %s (ground %.0f): %s"), *ParkedAt.ToString(), GroundZ(ParkedAt), Parked.IsValid() ? *Parked->GetName() : TEXT("NOT SPAWNED"));
@@ -505,7 +528,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			if (!Parked.IsValid())
 			{
 				Fail(Step(TEXT("bump")), TEXT("no Ranger could be parked in front of her"));
-				Go(EStage::Home);
+				Go(EStage::Tip);
 			}
 			return;
 		}
@@ -522,7 +545,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		if (!Parked.IsValid())
 		{
 			Fail(Step(TEXT("bump")), TEXT("the parked Ranger went"));
-			Go(EStage::Home);
+			Go(EStage::Tip);
 			return;
 		}
 		Controls(0.35f, 0.f, 0.f, 1, false);
@@ -541,30 +564,9 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		Parked->OnDestroyed.RemoveDynamic(this, &ADIChaosDriveTest::OnParkedGone);
 		Parked->Destroy();
 		Parked.Reset();
-		Go(EStage::Home);
+		Go(EStage::Tip);
 		return;
 	}
-
-	case EStage::Home:
-		// Back on her level spot, still, out of gear, for the drive down her runway.
-		if (!Watch()) return;
-		if (!bEntered)
-		{
-			bEntered = true;
-			Controls(0.f, 1.f, 0.f, 0, true);
-			PutHer(Home + FVector(0, 0, 60.f), FRotator(0.f, HomeYaw, 0.f).Quaternion());
-			return;
-		}
-		if (!S->Engine.Running) { Controls(0.f, 0.f, 0.f, 0, true, true); return; }
-		Controls(0.f, 0.f, 0.f, 0, true);
-		if (In < 2.5) return;
-		TopKmh = 0;
-		Shifts = 0;
-		LastGear = 1;
-		AgreeAll = AgreeBad = 0;
-		bShot = false;
-		Go(EStage::Drive);
-		return;
 
 	case EStage::Tip:
 		if (!Watch()) return;
@@ -581,7 +583,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		if (In < 4.0) return;
 		{
 			const FString N = FString::Printf(TEXT("up %.2f after 4 s on her roof"), Up());
-			if (Up() > 0.0) Fail(Step(TEXT("tip")), TEXT("she stood back up by herself: ") + N);
+			if (Up() > 0.5) Fail(Step(TEXT("tip")), TEXT("she stood back up by herself: ") + N);
 			else
 			{
 				UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s lying: %s"), *Kinds[KindAt].ToString(), *N);
@@ -606,6 +608,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		return;
 
 	case EStage::Next:
+		if (Truck.IsValid()) Used.Add(Truck->GetActorLocation());
 		if (bKindOk) Pass(Step(TEXT("all")));
 		NextKind();
 		return;

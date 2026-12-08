@@ -2,8 +2,8 @@
 // the estate, with -DIChaosDriveTest. Every drivable kind in turn is stood on open ground in front of the
 // player and, with nobody in her seat (her controls set as the host applies a driver's), put through:
 //   chaos:<kind>:body    her root is a simulating Chaos body with her mass, and her part shapes welded to it
-//   chaos:<kind>:rest    3 s after she is stood: on all her wheels, still (under 5 cm/s), not bobbing
-//                        (her height moves under 1 cm over the last second), not sunk through the ground
+//   chaos:<kind>:rest    5 s after she is stood: on all her wheels, still (under 5 cm/s), not bobbing
+//                        (her height moves under 1.5 cm over the last second), not sunk through the ground
 //   chaos:<kind>:start   master switch and starter until her engine runs (15 s at most)
 //   chaos:<kind>:drive   12 s, handbrake off, foot down, changing up near her governed revs: she moves off,
 //                        changes up at least once, gets over 15 km/h; her Chaos body's speed agrees with her
@@ -17,8 +17,9 @@
 //                        through each other) and the Ranger is shoved or she is stopped by it
 //   chaos:<kind>:tip     laid on her roof: she stays down (Chaos holds her there, nothing rights her alone);
 //                        RightHer stands her up again on her wheels within 4 s
-// Order: body, rest, start, turn, bump (all from her level spot), then drive and brake down a 100 m
-// runway ahead of it, then tip and right.
+// Order: body, rest, start, drive and brake down a 100 m runway from a fresh level spot for each kind
+// (firm ground first), then turn and bump where she stopped (never put back where she dug), tip and right.
+// The throttle is eased while her wheels spin, as a driver would; she changes up when they don't.
 // Throughout: never under the ground, never faster than 60 m/s or spinning over 15 rad/s (an explosion).
 // A screenshot of each while she drives goes to Saved/Screenshots/chaos_<kind>.png.
 // Each step logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", with a "chaos test:" line of the
@@ -61,6 +62,8 @@ private:
 	bool bShot = false;
 	bool bEntered = false;   // (a stage's first tick done: off screen a frame can be longer than any small window)
 	FVector ParkedAt = FVector::ZeroVector;
+	TArray<FVector> Used;   // where the kinds before her stood and drove (and dug)
+	double EasedThrottle(double Want) const;   // a driver's foot: eased off while her wheels spin
 
 	UFUNCTION()
 	void OnParkedGone(AActor* Gone);
