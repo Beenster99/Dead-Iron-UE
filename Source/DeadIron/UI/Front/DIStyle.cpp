@@ -204,5 +204,5 @@ void FDIStyle::Play(UWorld* World, EDIMenuSound Sound)
 	// (At Settings' Sound effects volume, taken here: Game/DISettings.h OwnVolumeClass.)
 	W->SoundClassObject = FDISettings::OwnVolumeClass();
 	const float Volume = FMath::Max(0.0005f, FDISettings::Get().VolumeFor(FDISettings::SoundEffects));
-	UGameplayStatics::PlaySound2D(World, W, Volume, 1.f, 0.f, nullptr, nullptr, true);   // (a UI sound: heard with the game paused)
+	UGameplayStatics::PlaySound2D(World, W, Volume, 1.f, 0.f, nullptr, nullptr, true);   // sound-reach: 2D, a menu click (UI sound, heard with the game paused)
 }
