@@ -19,5 +19,7 @@ jobs:
         run: python3 Tools/vehicles/rebuild/test_check_rebuild.py
       - name: Every rebuilt truck is the same truck (names, pivots, outlines, weight, tags, fitting points, nothing in the air)
         run: python3 Tools/vehicles/rebuild/check_rebuild.py --jobs 4
+      - name: Baked wear maps match their parts (Tools/vehicles/wear/bake_wear.py)
+        run: python3 Tools/vehicles/wear/bake_wear.py --check scout
       - name: Rust boxes the right way up (where rust and rust holes go)
         run: python3 Tools/vehicles/rebuild/rust_boxes.py --check

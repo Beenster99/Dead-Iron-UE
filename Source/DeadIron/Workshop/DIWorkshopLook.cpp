@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
 #include "Condition/DIConditionLook.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -41,6 +42,37 @@ UMaterialInterface* SurfaceMaterial()
 	return Mat.Get();
 }
 
+// The part's baked wear map (Tools/vehicles/wear/bake_wear.py, imported by Tools/vehicles/ue_import_vehicles.py):
+// /Game/Vehicles/<Kind>/SM_<Kind>_<part> has /Game/Vehicles/<Kind>/Wear/T_<Kind>_<part>_Wear. Null when it has none
+// (the surface then guesses its wear from the piece's rust box, as before).
+static UTexture* WearBakeFor(const UStaticMeshComponent* C)
+{
+	const UStaticMesh* Mesh = C ? C->GetStaticMesh() : nullptr;
+	if (!Mesh) return nullptr;
+	static TMap<FString, TWeakObjectPtr<UTexture>> Found;
+	static TSet<FString> Missing;
+	const FString Pkg = Mesh->GetOutermost()->GetName();
+	if (Missing.Contains(Pkg)) return nullptr;
+	if (const TWeakObjectPtr<UTexture>* T = Found.Find(Pkg))
+		if (T->IsValid()) return T->Get();
+	FString Folder, Name;
+	if (!Pkg.Split(TEXT("/"), &Folder, &Name, ESearchCase::CaseSensitive, ESearchDir::FromEnd) || !Name.StartsWith(TEXT("SM_")))
+	{
+		Missing.Add(Pkg);
+		return nullptr;
+	}
+	const FString Tex = TEXT("T_") + Name.Mid(3) + TEXT("_Wear");
+	UTexture* T = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("%s/Wear/%s.%s"), *Folder, *Tex, *Tex), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!T)
+	{
+		Missing.Add(Pkg);
+		return nullptr;
+	}
+	T->AddToRoot();
+	Found.Add(Pkg, T);
+	return T;
+}
+
 UMaterialInterface* MaterialFor(const UStaticMeshComponent* C)
 {
 	const UStaticMesh* Mesh = C ? C->GetStaticMesh() : nullptr;
@@ -75,6 +107,7 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		for (const DeadIronWorkshop::Fixed& S : Reg->Shells)
 			if (FName(UTF8_TO_TCHAR(S.Id.c_str())) == Part) Surfaces = &S.Surfaces;
 	const DeadIronWorkshop::PartFinish Sim = F.ToSim();
+	UTexture* Wear = Base == SurfaceMaterial() ? WearBakeFor(C) : nullptr;
 	const TArray<FName> Slots = C->GetMaterialSlotNames();
 	for (const FName& Slot : Slots)
 	{
@@ -104,6 +137,9 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		M->SetScalarParameterValue(TEXT("Grime"), float(L.Grime));
 		M->SetScalarParameterValue(TEXT("Bare"), float(L.Bare));
 		M->SetScalarParameterValue(TEXT("Patchy"), float(FMath::Clamp(L.Patchy, 0.0, 1.0)));
+		// Its baked wear (real edges and corners) where it has one.
+		M->SetScalarParameterValue(TEXT("WearOn"), Wear ? 1.f : 0.f);
+		if (Wear) M->SetTextureParameterValue(TEXT("WearBake"), Wear);
 		// The finish as M_DIVehicleSurface (the rebuilt trucks) reads it: roughness, metallic, metal flake, and
 		// whether the workshop has painted the whole part (else the library's own paint shows). The 3 Dec
 		// playtest: matte and metal flake wings looked the same, both flake once on the truck.

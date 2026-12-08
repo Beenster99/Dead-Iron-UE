@@ -904,8 +904,12 @@ float thick = R.Thick(rf, ThickCut);
 float solid = R.Solid(rf, OpenCut, Holey);
 float putty = (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? solid : 0.0;
 putty *= saturate(1.0 - primedHere - paintedHere);
-// The wear map age.hlsl wants, from the piece's rust box (m to its edges, Docs/Condition.md).
+// The wear map age.hlsl wants: the part's baked one where it has it (Tools/vehicles/wear/bake_wear.py:
+// R within about 1.2 cm of a real outside edge, G near an inside corner), else from the piece's rust box
+// (m to its edges, Docs/Condition.md).
 float edge = 0.0, low = 0.0, cavity = 0.0;
+float2 baked = float2(0.0, 0.0);
+if (WearOn > 0.5) baked = WearBake.Sample(WearBakeSampler, UV3).rg;   // (filtered: thin edges mustn't sparkle far off)
 if (b0 + b1 > 0.0001)
 {
     float lying = b2 < -0.5 ? 1.0 : 0.0;
@@ -916,6 +920,13 @@ if (b0 + b1 > 0.0001)
     float lip = (1.0 - lying) * (1.0 - smoothstep(0.0, 0.12, b0));
     float pool = (lying > 0.5 && upN > 0.7) ? 0.25 + 0.5 * (1.0 - smoothstep(0.0, 0.12, e)) : 0.0;
     low = max(lip, pool);
+}
+if (WearOn > 0.5)
+{
+    // (The bake knows the real edges and corners: a box's edges are only where the piece's box ends.)
+    edge = baked.x;
+    cavity = baked.y;
+    low = max(low, baked.y * 0.35);
 }
 low = max(low, (1.0 - smoothstep(0.35, 1.2, D.y)) * 0.35);
 // Where the rules have rust, the recipe cuts down to it: bloom as water lying, scale deeper still.
@@ -1021,6 +1032,8 @@ def vehicle_surface_material():
         ("WorkVoxel", num("WorkVoxel", -3700, 510, 3.0), ""), ("WorkOn", num("WorkOn", -3700, 610, 0.0), ""),
         ("FineMask", tex("FineMask", -3900, 60), ""), ("FineOn", num("FineOn", -3900, 210, 0.0), ""),
         ("UV3", expr(m, unreal.MaterialExpressionTextureCoordinate, -3900, 310, coordinate_index=3), ""),
+        # The part's baked wear map on UV 3 (Tools/vehicles/wear/bake_wear.py; DIWorkshopLook sets it).
+        ("WearBake", tex("WearBake", -3900, 410), ""), ("WearOn", num("WearOn", -3900, 560, 0.0), ""),
     ] + condition_inputs(m, num)
     # (Parameters the game sets that this look takes from the library instead: kept so nothing warns.)
     # (Finish and WorkFinish carry the finish's roughness and metal: DIWorkshopLook::Apply.)

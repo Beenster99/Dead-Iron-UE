@@ -105,9 +105,10 @@ struct FDISurface
         float keep = 1.0 - top_gone;
         float oldness = SS(0.05, 0.55, c);
         float3 pc = lerp(Paint * PGc, Paint * POc, oldness);
-        float fade = SS(0.15, 0.8, c) * (0.25 + 0.6 * chalk);
+        // (Gentler than it was: build 29's rough and wreck Scouts chalked to near white, 8 Dec 2026.)
+        float fade = SS(0.25, 0.95, c) * (0.12 + 0.3 * chalk);
         float mean = (pc.x + pc.y + pc.z) / 3.0;
-        float3 chalky = lerp(pc, (pc * 0.6 + mean * 0.4) * 1.35 + 0.035, fade * 0.8);
+        float3 chalky = lerp(pc, (pc * 0.75 + mean * 0.25) * 1.15 + 0.012, fade * 0.8);
         pc = lerp(pc, chalky, fade);
         pc = pc * (1.0 - 0.35 * craze * oldness);
         float pcr = lerp(PGa.y, POa.y, oldness) + fade * 0.2;
