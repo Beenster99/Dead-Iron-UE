@@ -55,7 +55,7 @@ beam is stored turned 8 degrees down (`aimDown`) so its cut-off isn't on the axi
 to match (`DILightProfiles::Turn`). `photometry.json` `ue.rollDeg` and `ue.mirror` fix the profile's roll and
 handedness for every fitting at once if Unreal's horizontal angle turns out to run another way: Unreal's C angle (read on Si-Beast, 8 Dec): 0 the light's left, 90 down, 180 right, 270 up;
 `make_ies.py` writes to that (before, every profile was turned 180 degrees: the dipped beam's pool fell at the
-bonnet). **Check on Si-Beast that a dipped beam's cut-off is level and kicks up to the left.**
+bonnet). Seen on Si-Beast after the fix (8 Dec): an even pool ahead to the far bank, a crisp flat cut-off, the lit band higher on the left.
 
 Lit lenses and bulbs are drawn in nits (`lensNits`): a headlamp's lens 30,000, a tail lamp 1,500 and a brake
 lamp 7,000 behind red glass (`Vehicle/DITruckLamps.h`; `Tools/vehicle_look/bare.hlsl` draws `Colour x Lit`),
@@ -89,7 +89,7 @@ the shed's lamps lit; headlamps on the track: `-DIWaterTest -DIWaterTestClock=23
 First screen pass (8 Dec, Si-Beast, 4K output): day exposure right; from the shed at night the moonlit yard was
 black (a camera's single exposure), so night local exposure (`night_local_shadow_contrast`, 0.2 after pass 3: the hill line and wooded slopes faintly readable, still night) now lifts the
 dark parts as the eye does; in fog weather the shed's lamps turned the fog a beige white-out, so each fitting has
-a `fogScatter` (shed pendants and battens 0.3, work lights 0.35, torch 0.3, headlamps 0.12: at 1 a dipped beam in fog filled the view with a beige glow).
+a `fogScatter` (shed pendants and battens 0.3, work lights 0.35, torch 0.3, headlamps 0.07: at 1 a dipped beam in fog filled the view with a beige glow).
 
 ## DLSS (upscaling and ray reconstruction)
 

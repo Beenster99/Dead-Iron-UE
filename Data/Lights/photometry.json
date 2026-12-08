@@ -7,7 +7,7 @@
   "sealed_beam_dipped": {
    "name": "7 inch sealed beam headlamp, dipped (tungsten, 1970s)",
    "source": "ECE R1/R20 class B dipped beam test points (mirrored for left-hand traffic); a tungsten sealed beam's dipped filament gives about 750 lm and peaks near 12,000 cd just under the cut-off, towards the kerb",
-   "fogScatter": 0.12, "ratedLumens": 760, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 9000, "aimDown": 8.0, "lensNits": 30000,
+   "fogScatter": 0.07, "ratedLumens": 760, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 9000, "aimDown": 8.0, "lensNits": 30000,
    "kerb": "left",
    "beam": {
     "lobes": [
@@ -32,7 +32,7 @@
   "sealed_beam_main": {
    "name": "7 inch sealed beam headlamp, main beam (tungsten)",
    "source": "SAE J579 / ECE R1 main beam: at least 20,000 cd at H-V, about 1,000 lm",
-   "fogScatter": 0.12, "ratedLumens": 1000, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 12000, "aimDown": 0.0, "lensNits": 45000,
+   "fogScatter": 0.07, "ratedLumens": 1000, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 12000, "aimDown": 0.0, "lensNits": 45000,
    "beam": {
     "lobes": [
      {"share": 1.0, "h": 0.0, "v": 0.0, "hw": 4.0, "vw": 2.2},
@@ -45,7 +45,7 @@
   "driving_spot": {
    "name": "Long-range driving / spot lamp (halogen pencil beam)",
    "source": "ECE R112/R113 driving lamp: 48,000 to 120,000 cd on axis",
-   "fogScatter": 0.12, "ratedLumens": 1500, "tempK": 3300, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 20000, "aimDown": 0.0, "lensNits": 60000,
+   "fogScatter": 0.07, "ratedLumens": 1500, "tempK": 3300, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 20000, "aimDown": 0.0, "lensNits": 60000,
    "beam": {"lobes": [{"share": 1.0, "h": 0.0, "v": 0.0, "hw": 2.8, "vw": 2.2}, {"share": 0.06, "h": 0.0, "v": -0.5, "hw": 8.0, "vw": 5.0}]},
    "checks": [[0.0, 0.0, 48000, 150000, "on axis"]]
   },
