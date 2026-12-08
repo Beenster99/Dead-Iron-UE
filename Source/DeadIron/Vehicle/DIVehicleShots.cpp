@@ -227,7 +227,7 @@ int32 ADIVehicleShots::DoWork(ADITruck* T, int32 Work)
 			J.Quality = 1.0;
 			if (Step == 3)
 			{
-				J.Colour = 3;   // green (Sim/Workshop Palette)
+				J.Colour = 15;   // olive (Sim/Workshop Palette): an army truck's colour, not the palette's bright green
 				J.Finish = "gloss";
 			}
 			FString Why;
@@ -368,7 +368,31 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 		FHitResult H;
 		FCollisionQueryParams Qp(SCENE_QUERY_STAT(DIVehicleShotsClose), true);
 		const FVector A = D.TransformPosition(P + N * 300.0), Bw = D.TransformPosition(P - N * 300.0);
-		if (T->ActorLineTraceSingle(H, A, Bw, ECC_Visibility, Qp)) Hit = D.InverseTransformPosition(H.ImpactPoint);
+		bool bHit = T->ActorLineTraceSingle(H, A, Bw, ECC_Visibility, Qp);
+		if (bHit) Hit = D.InverseTransformPosition(H.ImpactPoint);
+		// (The rebuilt trucks' Nanite parts may carry no collision a trace can hit, and then the shots looked at
+		// the gravel past her or at the whole truck from metres off, 8 Dec 2026: the nearest of her visible
+		// parts' boxes along the same line instead, a few centimetres off her skin at most.)
+		if (!bHit || FVector::Dist(Hit, P) > 60.0)
+		{
+			double Best = TNumericLimits<double>::Max();
+			const FVector Dir = (Bw - A).GetSafeNormal();
+			TArray<UStaticMeshComponent*> Parts;
+			T->GetComponents<UStaticMeshComponent>(Parts);
+			for (const UStaticMeshComponent* Pc : Parts)
+			{
+				if (!Pc || !Pc->IsVisible() || !Pc->GetStaticMesh()) continue;
+				const FBox Bx = Pc->Bounds.GetBox();
+				if (Bx.GetExtent().GetMax() > 600.0) continue;   // (not a hidden box round the whole truck)
+				FVector In, Nrm;
+				float Time = 0.f;
+				if (FMath::LineExtentBoxIntersection(Bx, A, Bw, FVector::ZeroVector, In, Nrm, Time))
+				{
+					const double Along = FVector::DotProduct(In - A, Dir);
+					if (Along < Best) { Best = Along; Hit = D.InverseTransformPosition(In); }
+				}
+			}
+		}
 		Add(Id, Hit + N * ArmLength + FVector(0, 0, 12.0), Hit, 60.f);
 	};
 	Close(TEXT("close-left-cab"), FVector(B.Min.X, Eye.Y + 30.0, Eye.Z - 40.0), FVector(-1, 0.15, 0));
