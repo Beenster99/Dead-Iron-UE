@@ -13,8 +13,8 @@
 //   - its trigger gun and lance on the high-pressure hose (HoseCm): in its holster on the machine's side, or in
 //     someone's hand. Walked further than the hose, the gun is pulled from the hand and goes back in its holster;
 //   - the jet: with power and the trigger held, a fast narrow water jet from the pointed nozzle (Sim/Jet Jet
-//     EJet::Water, drawn by Jet/ADIJetFx: streaks and a mist cloud), the mud scrubbed off her coat where it
-//     hits and thrown off in flecks and globs (Mud/), and the motor, jet and splash heard as layers of their own.
+//     EJet::Water's numbers; drawn by NS_DIMudFling, Mud/UDIMudSubsystem::JetWater: its drops clear her coat
+//     where they strike, and bounce off in a fine spray), the mud thrown off in flecks and globs (Mud/), and the motor, jet and splash heard as layers of their own.
 //
 // Points on the machine are in its prop's frame (metres, x right, y up, z front: the .glb's), laid on its mesh as
 // Unreal's glTF importer lays them: (x, z, y) in cm.
@@ -27,7 +27,6 @@
 #include "GameFramework/Actor.h"
 #include "DIPressureWasher.generated.h"
 
-class ADIJetFx;
 class ADITruck;
 class APawn;
 class UAudioComponent;
@@ -124,7 +123,6 @@ public:
 	UStaticMeshComponent* GunMesh() const { return Gun; }
 	UCableComponent* LeadCable() const { return Lead; }
 	UCableComponent* HoseCable() const { return Hose; }
-	ADIJetFx* Jet() const { return JetFx; }
 
 	// What the kit is told has the hands busy: its plug, or its gun.
 	static const FName PlugBusyName;
@@ -152,8 +150,6 @@ private:
 	TObjectPtr<UAudioComponent> JetVoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> SplashVoice;
-	UPROPERTY(Transient)
-	TObjectPtr<ADIJetFx> JetFx;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Machine)
 	TObjectPtr<AActor> Machine;

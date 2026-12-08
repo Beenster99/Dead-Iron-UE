@@ -17,7 +17,6 @@
 #include "Materials/MaterialInterface.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Net/UnrealNetwork.h"
-#include "Jet/DIJetFx.h"
 #include "Vehicle/DITruck.h"
 #include "Washer/DIWashSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
@@ -201,8 +200,6 @@ void ADIPressureWasher::BeginPlay()
 
 void ADIPressureWasher::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (JetFx) JetFx->Destroy();
-	JetFx = nullptr;
 	Super::EndPlay(Reason);
 }
 
@@ -583,33 +580,12 @@ void ADIPressureWasher::Spraying(float Dt)
 	const bool bJet = bSpraying && IsValid(GunHand) && !IsHidden();
 	const FVector From = Nozzle(), Dir = JetDir();
 	// (What it meets is where the look meets, the lance aimed at it; let go, the last of the jet carries on.)
-	const FDIWasherHit H = !(bJet || JetFx) ? FDIWasherHit() : IsValid(GunHand) ? AimHit() : JetHit(From, Dir);
-	// The jet drawn: fast narrow streaks and the mist cloud (Sim/Jet Jet, EJet::Water).
-	if (bJet && !JetFx)
-	{
-		FActorSpawnParameters SP;
-		SP.ObjectFlags |= RF_Transient;
-		JetFx = GetWorld()->SpawnActor<ADIJetFx>(ADIJetFx::StaticClass(), FTransform(From), SP);
-	}
-	if (JetFx)
-	{
-		FDIJetAim A;
-		A.Nozzle = From;
-		A.Dir = Dir;
-		A.bFiring = bJet;
-		A.bWater = true;
-		A.FloorZ = FloorZ();
-		A.Colour = FColor(205, 222, 240);
-		A.bHit = H.bHit;
-		A.At = H.At;
-		A.Normal = H.Normal;
-		JetFx->Feed(A, Dt);
-		if (!bJet && !JetFx->Busy())
-		{
-			JetFx->Destroy();
-			JetFx = nullptr;
-		}
-	}
+	const FDIWasherHit H = !bJet ? FDIWasherHit() : IsValid(GunHand) ? AimHit() : JetHit(From, Dir);
+	// The jet drawn and its water clearing her coat where its drops strike: NS_DIMudFling's own (Mud/, Docs/Mud.md),
+	// each drop's splat a scrub, its bounced spray a mist round where it meets.
+	const DeadIronWash::WashTuning& JT = UDIWashSubsystem::Tune();
+	if (bJet)
+		if (UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this)) Mud->JetWater(From, Dir, H.bHit, H.At, H.Normal, JT.SpotM + JT.FadeM * 0.25, JT.Rate, Dt);
 	// Her coat scrubbed where it hits, and the mud it takes off thrown off her (each machine its own coat).
 	if (bJet && H.Truck.IsValid() && Dt > 0)
 		if (UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this))

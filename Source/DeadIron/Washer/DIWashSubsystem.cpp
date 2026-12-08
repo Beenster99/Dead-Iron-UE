@@ -208,7 +208,7 @@ ADITruck* UDIWashSubsystem::HostSprayed(ADIPressureWasher* W, float Held)
 	// Her bands' dirt is left as it was until the finish: lowered band by band it showed her wheels coming clean
 	// wherever the jet was aimed (0.8.0). Nor is she made wet all over: wet, her mud and tyres turn near black and
 	// read as clean (0.9.0, "wheels instantly clean"). What comes off is the mud where the jet hits, her coat and
-	// her band mud there (FMudCoat::Scrub's Washed, drawn by Tools/mud/mud_look.hlsl), each machine its own
+	// her band mud there (the coat's A, washed by the Niagara system: UDIMudSubsystem::ScrubAt; drawn by Tools/mud/mud_look.hlsl), each machine its own
 	// (ADIPressureWasher::Spraying), soaked just there.
 	const double Share = DeadIronWash::CleanShare(E.Map, T);
 	W->HostWashing(Truck, Share);

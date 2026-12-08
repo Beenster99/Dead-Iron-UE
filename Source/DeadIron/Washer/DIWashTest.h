@@ -48,7 +48,7 @@ private:
 	// The sweep: which side (0 her left, 1 her right, 2 her ends), how far along it, and the last word sent.
 	int32 Side = 0;
 	double Sweep = 0.0, SinceSent = 0.0, WashedFor = 0.0;
-	double CoatAtStart = 0.0;
+	double CoatAtStart = 0.0, PlasteredAt = -1.0;
 	int32 LastPct = 0;
 	bool bSawMist = false, bSawMud = false, bSawCoatOff = false, bSawHer = false;
 	// The aim step: where the look met her up her side and low down, and the mud daubed there.

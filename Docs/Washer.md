@@ -30,7 +30,7 @@ at 80% clean it auto finishes".
 | The actor: plug and lead, gun and hose, jet, coat scrub, flung mud, sounds | `Source/DeadIron/Washer/DIPressureWasher.*` |
 | The hands (left mouse, G) | `Washer/DIWasherHands.*` |
 | The host's wash maps, spawning, the 80% finish | `Washer/DIWashSubsystem.*` |
-| The jet drawn | `Sim/Jet/Jet` `EJet::Water` (fast, narrow, trailing mist that rises and clears), drawn by `Jet/ADIJetFx` (`FDIJetAim::bWater`) |
+| The jet drawn | NS_DIMudFling's water drops (`UDIMudSubsystem::JetWater`, 2026-12): 1800 a second at 28 m/s, thickest where it is aimed; each scrubs her coat where it strikes (body or wheel), and what it meets throws a fine spray back (`Docs/Mud.md`). The other jets (grit, paint, oil) are still `Jet/ADIJetFx` |
 | Her mud | `UDIMudSubsystem::ScrubAt` (`FMudCoat::Scrub`), `ShedAt` (`FMudFling::Shed`: falls, sticks to nothing) |
 | Her dirt bands | left as they were while washing (`UDIWetSubsystem::HostSoaked` only wets her), `HostHoseDown` at the finish |
 | Sounds (new layers, nothing replaced) | `Tools/washer/make_washer_sounds.py` from Dead Iron's CC0 recordings: `washer_motor_0`, `washer_jet_0`, `washer_splash_0` (loops), `washer_start_0`, `washer_stop_0` |
@@ -109,3 +109,6 @@ Now:
   untouched and her not wet all over. Tools/release/package.ps1 now runs wash_test on the package (Estate).
 - On the PC: the vehicle materials must be rebuilt for the new mud look (Tools/ue_build_vehicle_materials.py, and
   Tools/ue_build_workshop.py for the workshop's parts, and Tools/ue_build_mud.py).
+
+**2026-12 (Niagara):** the water jet moved into NS_DIMudFling: its drops clear the coat where they hit (no
+CPU spot any more; `ScrubAt` only reckons what came off). `wash_test.ps1 -Hidden` runs it off screen.

@@ -1,5 +1,5 @@
 // The mud's colour from Tools/mud/mud_look.hlsl's (cover, wet, thick, tone) (Docs/Mud.md, "The look").
-// (Compiled as C++ by SimTest/Mud/mud_look_test.cpp through SimTest/VehicleLook/hlsl_shim.h: keep to what both
+// (Written to compile as C++ too (the retired SimTest/Mud/mud_look_test.cpp) through SimTest/VehicleLook/hlsl_shim.h: keep to what both
 // languages share, as Tools/mud/mud_look.hlsl says.)
 // In: Mud. Out: (rgb, roughness).
 // The mud's colour and roughness from the MUD node's (cover, wet, thick, tone): peat to clay by tone,

@@ -1,4 +1,5 @@
 #include "Shed/DIShedLights.h"
+#include "Shed/DIShedAir.h"
 
 #include "Components/LightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -34,6 +35,14 @@ void ADIShedLights::BeginPlay()
 {
 	Super::BeginPlay();
 	Apply();
+	// Its air (every machine that draws: a haze indoors, Shed/ADIShedAir).
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		FActorSpawnParameters P;
+		P.ObjectFlags |= RF_Transient;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		GetWorld()->SpawnActor<ADIShedAir>(ADIShedAir::StaticClass(), FTransform::Identity, P);
+	}
 }
 
 void ADIShedLights::HostSet(bool bNewOn)

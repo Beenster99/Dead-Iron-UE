@@ -1,5 +1,5 @@
 // A wheel's wet (Docs/Wet.md, "Wheels"): read by wet.hlsl's STATE in place of the level wet line.
-// (Compiled as C++ by SimTest/Mud/mud_look_test.cpp through SimTest/VehicleLook/hlsl_shim.h: keep to what both
+// (Written to compile as C++ too (the retired SimTest/Mud/mud_look_test.cpp) through SimTest/VehicleLook/hlsl_shim.h: keep to what both
 // languages share, as Tools/mud/mud_look.hlsl says.)
 // A wheel's wet (tyre and rim alike; -1 for any other part). A wheel turns, so the water that reached
 // any of it has been all round it: the whole wheel is wet, then dries in patches (the tread's crown and

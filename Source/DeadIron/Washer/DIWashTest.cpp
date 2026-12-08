@@ -16,7 +16,6 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Mud/DIMudSubsystem.h"
-#include "Jet/DIJetFx.h"
 #include "Sim/Mud/MudBody.h"
 #include "Sim/Wet/BodyWet.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -193,9 +192,9 @@ FVector ADIWashTest::OnHer(double X, double Y, double Z) const
 
 double ADIWashTest::CoatNow() const
 {
-	const UDIMudSubsystem* M = UDIMudSubsystem::Get(this);
-	const DeadIronSim::FMudCoat* C = M && Truck.IsValid() ? M->CoatOf(Truck.Get()) : nullptr;
-	return C ? C->Volume() : 0.0;
+	// (Her coat is the GPU's, read back now and then: Mud/DIMudSubsystem.h.)
+	UDIMudSubsystem* M = UDIMudSubsystem::Get(this);
+	return M && Truck.IsValid() ? FMath::Max(0.0, M->CoatVolume(Truck.Get())) : 0.0;
 }
 
 bool ADIWashTest::SweepStep(float Dt)
@@ -307,12 +306,19 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		std::array<double, DeadIronSim::WetBands> Dirt{};
 		for (int32 B = 0; B < DeadIronSim::WetBands; ++B) Dirt[size_t(B)] = FMath::Lerp(0.9, 0.2, double(B) / (DeadIronSim::WetBands - 1));
 		if (!Wet->HostSetDirt(Truck.Get(), Dirt)) return Fail(TEXT("washer"), TEXT("her bands couldn't be muddied"));
-		if (!Mud->Plaster(Truck.Get(), 500))
+		if (PlasteredAt < 0.0)
 		{
-			if (StepAge < 10.0) return;
-			return Fail(TEXT("washer"), TEXT("her mud coat has no shape to plaster"));
+			if (!Mud->Plaster(Truck.Get(), 500))
+			{
+				if (StepAge < 10.0) return;
+				return Fail(TEXT("washer"), TEXT("her mud coat has no box to plaster"));
+			}
+			PlasteredAt = StepAge;
+			return;
 		}
+		// (The daubs go to the GPU 32 a frame, and her coat is read back a moment later.)
 		CoatAtStart = CoatNow();
+		if (StepAge < PlasteredAt + 2.0 || (CoatAtStart <= 0.0 && StepAge < PlasteredAt + 8.0)) return;
 		if (CoatAtStart <= 0.0) return Fail(TEXT("washer"), TEXT("no mud on her coat after plastering her"));
 		Next();
 		return;
@@ -495,9 +501,20 @@ void ADIWashTest::Tick(float DeltaSeconds)
 				Wet->HostBody(Truck.Get(), Body);
 				for (int32 Band = 0; Band < DeadIronSim::WetBands; ++Band) BandsAtStart[Band] = Body.Dirt[size_t(Band)];
 			}
-			AimThick0 = Mud->ThickAt(Truck.Get(), AimAt, AimN);
-			LowThick0 = Mud->ThickAt(Truck.Get(), LowAt, LowN);
-			if (AimThick0 <= 0.2 || LowThick0 <= 0.2) return Fail(TEXT("aim"), FString::Printf(TEXT("couldn't daub mud on her (%.2f up her side, %.2f low)"), AimThick0, LowThick0));
+			AimThick0 = LowThick0 = -1.0;
+			StepAge = 0.5;
+			SinceSent = 0.0;
+		}
+		if (AimThick0 < 0.0)
+		{
+			// (Her coat is the GPU's: read back a moment after the daubs reach it.)
+			Mud->ReadAge(Truck.Get());
+			if (StepAge < 1.5) return;
+			const double A0 = Mud->ThickAt(Truck.Get(), AimAt, AimN), L0 = Mud->ThickAt(Truck.Get(), LowAt, LowN);
+			if ((A0 <= 0.2 || L0 <= 0.2) && StepAge < 5.0) return;
+			if (A0 <= 0.2 || L0 <= 0.2) return Fail(TEXT("aim"), FString::Printf(TEXT("couldn't daub mud on her (%.2f up her side, %.2f low)"), A0, L0));
+			AimThick0 = A0;
+			LowThick0 = L0;
 			StepAge = 0.5;
 			SinceSent = 0.0;
 		}
@@ -539,9 +556,8 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	{
 		SweepStep(DeltaSeconds);
 		WashedFor += DeltaSeconds;
-		const ADIJetFx* Fx = W->Jet();
-		bSawMist = bSawMist || (Fx && Fx->PuffsShown() > 0);
-		bSawMud = bSawMud || (Mud->Fling().Globs().size() + Mud->Fling().Specks().size() > 0);
+		bSawMist = bSawMist || Mud->JetMistShown() > 0;
+		bSawMud = bSawMud || Mud->InAir() > 0;
 		bSawCoatOff = bSawCoatOff || CoatNow() < CoatAtStart * 0.97;
 		// (Met at any moment of the sweep: b27 asked only at 3-6 s, while the low first pass ran along her tail.)
 		{
@@ -554,7 +570,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (StepAge < 3.0) return;
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
 		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
-		if (!Fx || Fx->StreaksShown() <= 0) return Fail(TEXT("jet"), TEXT("no jet drawn (the jet's streaks: /Game/Rooms/M_JetStreak and M_JetPuff, Tools/jet/ue_jet.py)"));
+		if (Mud->JetDropsShown() <= 0 || !Mud->DrawnByNiagara()) return Fail(TEXT("jet"), TEXT("no jet drawn (its drops are NS_DIMudFling's: Tools/ue_build_mud.py)"));
 		if (!bSawHer)
 		{
 			if (StepAge < 12.0) return;
@@ -568,7 +584,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("jet"), FString::Printf(TEXT("%s mist, %s mud thrown off her, %s coat off (%.4f of %.4f m3 left; the aim met her %d of %d frames, her side at %.2f m)"), bSawMist ? TEXT("its") : TEXT("no"),
 				bSawMud ? TEXT("") : TEXT("no"), bSawCoatOff ? TEXT("her") : TEXT("none of her"), CoatNow(), CoatAtStart, JetOnHer, JetTicks, SideX));
 		}
-		Pass(FString::Printf(TEXT("jet (%d streaks, %d puffs of mist, mud thrown off, her coat %.0f%% off where it's been, %d%% clean)"), Fx->StreaksShown(), Fx->PuffsShown(),
+		Pass(FString::Printf(TEXT("jet (%d drops and %d of spray in half a second, Niagara's; mud thrown off, her coat %.0f%% off where it's been, %d%% clean)"), Mud->JetDropsShown(), Mud->JetMistShown(),
 			100.0 * (1.0 - CoatNow() / CoatAtStart), W->CleanPct()));
 		Next();
 		return;
@@ -592,9 +608,13 @@ void ADIWashTest::Tick(float DeltaSeconds)
 			Next();
 			return;
 		}
-		// (Her clean share only goes up as she's washed.)
-		if (Pct < LastPct - 1) return Fail(TEXT("clean"), FString::Printf(TEXT("her clean share fell from %d%% to %d%%"), LastPct, Pct));
-		LastPct = Pct;
+		// (Her clean share only goes up as she's washed. A moment the jet is off her, past her end on a sweep, the
+		// washer reads no truck and 0%: not her share falling.)
+		if (W->Washing() == Truck.Get())
+		{
+			if (Pct < LastPct - 1) return Fail(TEXT("clean"), FString::Printf(TEXT("her clean share fell from %d%% to %d%%"), LastPct, Pct));
+			LastPct = Pct;
+		}
 		if (!SweepStep(DeltaSeconds))
 		{
 			if (Side == 0)
@@ -611,10 +631,20 @@ void ADIWashTest::Tick(float DeltaSeconds)
 	case 9:   // the jet on her again: clean already
 	{
 		if (StepAge < 2.0) return;
-		Sweep = 0.0;
+		// (Aimed at her middle, not her very end, which the aim can miss: then the washer reads no truck, 0%.)
+		double Z0 = 0, Z1 = 0, HalfX = 1;
+		UDIWashSubsystem::Extent(Truck.Get(), Z0, Z1, HalfX);
+		Sweep = 0.5 * FMath::Max(0.5, Z1 - Z0);
 		SweepStep(0.2f);
 		H->ServerSpray(0.2f);
-		if (W->CleanPct() < 100) return Fail(TEXT("again"), FString::Printf(TEXT("washed clean, she reads %d%%"), W->CleanPct()));
+		if (W->CleanPct() < 100 && StepAge < 5.0) return;
+		if (W->CleanPct() < 100)
+		{
+			const FDIWasherHit A = W->AimHit();
+			return Fail(TEXT("again"), FString::Printf(TEXT("washed clean, she reads %d%% (the aim meets %s, spraying %d, washing %s)"), W->CleanPct(),
+				A.Truck.IsValid() ? *A.Truck->GetName() : !A.bHit ? TEXT("nothing") : A.Other.IsValid() ? *A.Other->GetName() : TEXT("something"), W->IsSpraying() ? 1 : 0,
+				W->Washing() ? *W->Washing()->GetName() : TEXT("none")));
+		}
 		Pass(TEXT("again (she's clean already)"));
 		Next();
 		return;

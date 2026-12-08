@@ -1,267 +1,142 @@
-// Flung mud, drawn (DIFlungMud.h).
+// Flung mud and the mud coat, on the GPU (DIFlungMud.h).
 #include "Mud/DIFlungMud.h"
 
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
-#include "Materials/MaterialInterface.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Misc/PackageName.h"
 #include "NiagaraComponent.h"
 #include "NiagaraDataInterfaceArrayFunctionLibrary.h"
+#include "NiagaraEmitterInstance.h"
+#include "NiagaraScript.h"
 #include "NiagaraSystem.h"
-#include "Sim/Mud/MudFling.h"
-#include "Vehicle/DITruckFrame.h"
+#include "NiagaraSystemInstanceController.h"
+#include "NiagaraShared.h"
+#include "RenderingThread.h"
+#include "Kismet/KismetRenderingLibrary.h"
 
 namespace
 {
-// Tools/ue_build_mud.py; the engine's sphere and the ground's clod material if it hasn't been run.
-const TCHAR* GlobMeshPaths[ADIFlungMud::GlobShapes] = {
-	TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"), TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2")};
-const TCHAR* FleckMeshPath = TEXT("/Game/Mud/SM_MudFleck.SM_MudFleck");
-const TCHAR* FallbackMeshPath = TEXT("/Engine/BasicShapes/Sphere.Sphere");
-const TCHAR* MaterialPath = TEXT("/Game/Mud/M_MudFlung.M_MudFlung");
-const TCHAR* FallbackMaterialPath = TEXT("/Game/Ground/M_MudClod.M_MudClod");
-
-UInstancedStaticMeshComponent* MakeIsm(AActor* Owner, const FName Name)
-{
-	UInstancedStaticMeshComponent* C = Owner->CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
-	C->SetMobility(EComponentMobility::Movable);
-	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	C->bDisableCollision = true;
-	// Bits of mud: their shadows would cost more than they show (and moving instances spoil cached shadow pages).
-	C->SetCastShadow(false);
-	C->ComponentTags.Add(TEXT("DINotGround"));
-	return C;
-}
-
-// Returns false if it had to fall back to a stand-in.
-bool Dress(UInstancedStaticMeshComponent* C, const TCHAR* MeshPath)
-{
-	bool bReal = true;
-	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, MeshPath);
-	if (!Mesh)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[DeadIron] %s missing: run Tools/ue_build_mud.py. Flung mud is drawn as spheres."), MeshPath);
-		bReal = false;
-		Mesh = LoadObject<UStaticMesh>(nullptr, FallbackMeshPath);
-	}
-	if (Mesh) C->SetStaticMesh(Mesh);
-	UMaterialInterface* Mat = LoadObject<UMaterialInterface>(nullptr, MaterialPath);
-	if (!Mat)
-	{
-		bReal = false;
-		Mat = LoadObject<UMaterialInterface>(nullptr, FallbackMaterialPath);
-	}
-	if (Mat) C->SetMaterial(0, Mat);
-	return bReal;
-}
+// Tools/ue_build_mud.py.
+const TCHAR* MeshPaths[ADIFlungMud::GlobShapes + 1] = {TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"),
+	TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2"), TEXT("/Game/Mud/SM_MudFleck.SM_MudFleck")};
+const TCHAR* SystemPackage = TEXT("/Game/Mud/NS_DIMudFling");
+const TCHAR* SystemPath = TEXT("/Game/Mud/NS_DIMudFling.NS_DIMudFling");
 } // namespace
 
 ADIFlungMud::ADIFlungMud()
 {
-	PrimaryActorTick.bCanEverTick = false; // UDIMudSubsystem moves it on, after the trucks are drawn
+	PrimaryActorTick.bCanEverTick = false; // UDIMudSubsystem feeds it, after the trucks are drawn
 	bReplicates = false;
-	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	RootComponent = Root;
-	for (int32 I = 0; I < GlobShapes; ++I)
-	{
-		UInstancedStaticMeshComponent* G = MakeIsm(this, FName(*FString::Printf(TEXT("Globs%d"), I)));
-		G->SetupAttachment(Root);
-		Globs.Add(G);
-	}
-	Flecks = MakeIsm(this, TEXT("Flecks"));
-	Flecks->SetupAttachment(Root);
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	Tags.Add(TEXT("DINotGround"));
 }
 
-void ADIFlungMud::BeginPlay()
+void ADIFlungMud::Start(UTextureRenderTarget2D* Atlas)
 {
-	Super::BeginPlay();
-	bool bReal = true;
-	for (int32 I = 0; I < Globs.Num(); ++I) bReal &= Dress(Globs[I], GlobMeshPaths[I]);
-	bReal &= Dress(Flecks, FleckMeshPath);
-	bStandIn = !bReal;
-	for (UInstancedStaticMeshComponent* G : Globs) G->SetVisibility(false);
-	Flecks->SetVisibility(false);
-	// The Niagara GPU system that draws them (the instanced meshes above stay hidden: its stand-in).
-	UNiagaraSystem* Ns = FPackageName::DoesPackageExist(TEXT("/Game/Mud/NS_DIMudFling"))
-		? LoadObject<UNiagaraSystem>(nullptr, TEXT("/Game/Mud/NS_DIMudFling.NS_DIMudFling"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
-	if (Ns && GetNetMode() != NM_DedicatedServer)
+	UNiagaraSystem* Ns = FPackageName::DoesPackageExist(SystemPackage) ? LoadObject<UNiagaraSystem>(nullptr, SystemPath, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	if (!Ns || !Atlas || GetNetMode() == NM_DedicatedServer)
 	{
-		Fx = NewObject<UNiagaraComponent>(this, TEXT("MudFx"));
-		Fx->SetAsset(Ns);
-		Fx->SetAutoActivate(true);
-		Fx->SetCastShadow(false);
-		Fx->SetUsingAbsoluteLocation(true);
-		Fx->SetUsingAbsoluteRotation(true);
-		Fx->SetUsingAbsoluteScale(true);
-		Fx->SetupAttachment(GetRootComponent());
-		Fx->RegisterComponent();
-		Fx->SetVariableInt(TEXT("User.GlobCount"), 0);
-		Fx->SetVariableInt(TEXT("User.FleckCount"), 0);
-		Fx->SetVariableInt(TEXT("User.DripCount"), 0);
-		Fx->Activate(true);
+		UE_LOG(LogTemp, Warning, TEXT("[DeadIron] mud: %s: no mud flung, none on the trucks"),
+			!Ns ? TEXT("no /Game/Mud/NS_DIMudFling (run Tools/ue_build_mud.py)") : TEXT("no mud coat atlas"));
+		return;
 	}
-	else
+	// (The system writes her coats into the atlas through a UAV: Tools/ue_build_mud.py makes it so; this is in case.)
+	if (!Atlas->bSupportsUAV)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[DeadIron] mud: no /Game/Mud/NS_DIMudFling (run Tools/ue_build_mud.py): flung mud drawn by the instanced stand-in"));
+		UE_LOG(LogTemp, Warning, TEXT("[DeadIron] mud: RT_MudCoat isn't a UAV (run Tools/ue_build_mud.py again): made one now"));
+		Atlas->bSupportsUAV = true;
+		Atlas->UpdateResourceImmediate(true);
+		FlushRenderingCommands();
 	}
+	// Every coat clean at the start (the atlas keeps whatever the last play left in it).
+	UKismetRenderingLibrary::ClearRenderTarget2D(this, Atlas, FLinearColor(0.f, 0.f, 0.f, 0.f));
+	Fx = NewObject<UNiagaraComponent>(this, TEXT("MudFx"));
+	Fx->SetAsset(Ns);
+	Fx->SetAutoActivate(false);
+	Fx->SetCastShadow(false);
+	Fx->SetUsingAbsoluteLocation(true);
+	Fx->SetUsingAbsoluteRotation(true);
+	Fx->SetUsingAbsoluteScale(true);
+	Fx->SetupAttachment(GetRootComponent());
+	Fx->RegisterComponent();
+	Fx->SetVariableTextureRenderTarget(TEXT("User.CoatTarget"), Atlas);
+	Fx->SetVariableInt(TEXT("User.ThrowCount"), 0);
+	Fx->Activate(true);
 }
 
 FString ADIFlungMud::Describe() const
 {
-	FString Out = Fx ? TEXT("Niagara NS_DIMudFling: ") : TEXT("instanced stand-in: ");
-	const int32 Head = Out.Len();
-	auto One = [&Out, Head](const UInstancedStaticMeshComponent* C) {
-		const UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
-		const UMaterialInterface* Mat = C ? C->GetMaterial(0) : nullptr;
-		Out += FString::Printf(TEXT("%s%s %d tris in %s"), Out.Len() == Head ? TEXT("") : TEXT(", "), M ? *M->GetName() : TEXT("no mesh"),
-			M ? M->GetNumTriangles(0) : 0, Mat ? *Mat->GetName() : TEXT("no material"));
-	};
-	for (const TObjectPtr<UInstancedStaticMeshComponent>& G : Globs) One(G);
-	One(Flecks);
+	FString Out = Fx ? TEXT("Niagara NS_DIMudFling (fling and coat on the GPU): ") : TEXT("no Niagara system: ");
+	for (int32 I = 0; I <= GlobShapes; ++I)
+	{
+		const UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, MeshPaths[I], nullptr, LOAD_NoWarn | LOAD_Quiet);
+		Out += FString::Printf(TEXT("%s%s %d tris"), I ? TEXT(", ") : TEXT(""), M ? *M->GetName() : TEXT("no mesh"), M ? M->GetNumTriangles(0) : 0);
+	}
 	return Out;
+}
+
+int32 ADIFlungMud::Live() const
+{
+	int32 N = 0;
+	if (Fx)
+		if (FNiagaraSystemInstanceControllerConstPtr C = Fx->GetSystemInstanceController())
+			for (const FNiagaraEmitterInstanceRef& E : C->GetSystemInstance_Unsafe()->GetEmitters()) N += E->GetNumParticles();
+	return N;
 }
 
 int32 ADIFlungMud::Triangles(int32 Which) const
 {
-	const UInstancedStaticMeshComponent* C = Which < Globs.Num() ? Globs[Which].Get() : Flecks.Get();
-	const UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
+	const UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, MeshPaths[FMath::Clamp(Which, 0, GlobShapes)], nullptr, LOAD_NoWarn | LOAD_Quiet);
 	return M ? M->GetNumTriangles(0) : 0;
 }
 
-namespace
+void ADIFlungMud::Feed(const FMudFeed& In)
 {
-// One instance per bit, for good; those not flying are shrunk to nothing. (A plain instanced mesh, not a
-// hierarchical one: these move every frame, and a tree would be rebuilt.)
-void Fit(UInstancedStaticMeshComponent* C, TArray<FTransform>& Shown, int32 N)
-{
-	if (Shown.Num() == N) return;
-	C->ClearInstances();
-	Shown.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), N);
-	C->AddInstances(Shown, false, true);
-}
-} // namespace
+	if (!Fx) return;
+	using L = UNiagaraDataInterfaceArrayFunctionLibrary;
+	// Its bounds round the trucks (the fixed bounds of its emitters, 80 m either way, go with it).
+	Fx->SetWorldLocation(In.Origin);
+	Fx->SetVariablePosition(TEXT("User.Origin"), In.Origin);
+	Fx->SetVariableFloat(TEXT("User.Dt"), In.Dt);
+	Fx->SetVariableFloat(TEXT("User.Frame"), In.Frame);
+	Fx->SetVariableInt(TEXT("User.ThrowCount"), In.Throws);
+	Fx->SetVariableInt(TEXT("User.WheelCount"), In.WheelCount);
+	Fx->SetVariableInt(TEXT("User.ShedStart"), In.ShedStart);
+	Fx->SetVariableInt(TEXT("User.ShedCount"), In.ShedCount);
+	Fx->SetVariableInt(TEXT("User.TruckCount"), In.TruckCount);
+	Fx->SetVariableInt(TEXT("User.SpotCount"), In.SpotCount);
+	L::SetNiagaraArrayVector4(Fx, TEXT("User.Wheels"), TConstArrayView<FVector4f>(In.Wheels));
+	L::SetNiagaraArrayVector4(Fx, TEXT("User.Sheds"), TConstArrayView<FVector4f>(In.Sheds));
+	L::SetNiagaraArrayVector4(Fx, TEXT("User.Trucks"), TConstArrayView<FVector4f>(In.Trucks));
+	L::SetNiagaraArrayVector4(Fx, TEXT("User.Tiles"), TConstArrayView<FVector4f>(In.Tiles));
+	L::SetNiagaraArrayVector4(Fx, TEXT("User.Spots"), TConstArrayView<FVector4f>(In.Spots));
 
-void ADIFlungMud::Show(const DeadIronSim::FMudFling& Fling, double Now)
-{
-	if (Fx)
+	// Now and then, while it throws, a line for the log: its emitters' particles (and once, any GPU compile errors).
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	if (In.Throws > 1 && Now - LastSaid > 5.0)
 	{
-		ShowNiagara(Fling, Now);
-		return;
-	}
-	using DeadIronSim::FMudBit;
-	const std::vector<FMudBit>& G = Fling.Globs();
-	const std::vector<FMudBit>& F = Fling.Specks();
-	const int32 NG = int32(G.size());
-	// Glob K is drawn as shape K % 3, its slot there K / 3.
-	for (int32 S = 0; S < GlobShapes; ++S) Fit(Globs[S], GlobShown[S], (NG + GlobShapes - 1 - S) / GlobShapes);
-	Fit(Flecks, FleckShown, int32(F.size()));
-	if (Tumble.Num() != NG)
-	{
-		FRandomStream R(11);
-		Tumble.SetNum(NG);
-		for (FVector& T : Tumble) T = FVector(R.FRandRange(0, UE_TWO_PI), R.FRandRange(-14.0, 14.0), R.FRandRange(0.75, 1.0));
-	}
-	const FTransform None(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
-
-	const bool bGlobs = Fling.GlobsFlying() > 0;
-	if (bGlobs || bGlobsWere)
-	{
-		for (int32 K = 0; K < NG; ++K)
+		LastSaid = Now;
+		FString Line;
+		if (FNiagaraSystemInstanceControllerConstPtr C = Fx->GetSystemInstanceController())
+			for (const FNiagaraEmitterInstanceRef& E : C->GetSystemInstance_Unsafe()->GetEmitters())
+				Line += FString::Printf(TEXT(" %s %d particles (%s);"), *E->GetEmitterHandle().GetName().ToString(), E->GetNumParticles(),
+					E->IsComplete() ? TEXT("done") : TEXT("running"));
+#if WITH_EDITOR
+		if (!bSaidErrors)
 		{
-			const FMudBit& B = G[size_t(K)];
-			FTransform& Out = GlobShown[K % GlobShapes][K / GlobShapes];
-			if (B.Life <= 0)
-			{
-				Out = None;
-				continue;
-			}
-			const FVector V = DITruckFrame::DirToUnreal(B.Vel);
-			const double Speed = V.Size();
-			// Along its way, rolling about it; drawn out a little by its speed (a wet glob stretches as it flies).
-			const FQuat Way = Speed > 0.1 ? FRotationMatrix::MakeFromX(V).ToQuat() : FQuat::Identity;
-			const FQuat Roll(FVector::XAxisVector, Tumble[K].X + Tumble[K].Y * (Now + K * 0.37));
-			const double S = B.Size; // the mesh is 1 m across
-			Out = FTransform(Way * Roll, DITruckFrame::ToUnreal(B.Pos), FVector(S * (1.0 + FMath::Min(0.6, Speed * 0.03)), S * 0.9, S * 0.85 * Tumble[K].Z));
+			bSaidErrors = true;
+			for (const FNiagaraEmitterHandle& H : Fx->GetAsset()->GetEmitterHandles())
+				if (const FVersionedNiagaraEmitterData* D = H.GetEmitterData())
+				{
+					TArray<UNiagaraScript*> Scripts;
+					D->GetScripts(Scripts, false);
+					Scripts.AddUnique(const_cast<UNiagaraScript*>(D->GetGPUComputeScript()));
+					for (const UNiagaraScript* S : Scripts)
+						if (const FNiagaraShaderScript* G = S ? S->GetRenderThreadScript() : nullptr)
+							for (const FString& E : G->GetCompileErrors()) Line += FString::Printf(TEXT(" GPU error in %s: %s;"), *H.GetName().ToString(), *E);
+				}
 		}
-		for (int32 S = 0; S < GlobShapes; ++S)
-		{
-			Globs[S]->BatchUpdateInstancesTransforms(0, GlobShown[S], true, true, true);
-			Globs[S]->SetVisibility(bGlobs);
-		}
-		bGlobsWere = bGlobs;
+#endif
+		UE_LOG(LogTemp, Display, TEXT("[DeadIron] mud fx: %d to throw this frame;%s"), In.Throws, *Line);
 	}
-
-	const bool bFlecks = Fling.SpecksFlying() > 0;
-	if (bFlecks || bFlecksWere)
-	{
-		for (int32 K = 0; K < FleckShown.Num(); ++K)
-		{
-			const FMudBit& B = F[size_t(K)];
-			if (B.Life <= 0)
-			{
-				FleckShown[K] = None;
-				continue;
-			}
-			const FVector V = DITruckFrame::DirToUnreal(B.Vel);
-			const double Speed = V.Size();
-			const FQuat Way = Speed > 0.1 ? FRotationMatrix::MakeFromX(V).ToQuat() : FQuat::Identity;
-			// A short streak: how far it goes in about a 120th of a second, never more than 6 times its width.
-			const double S = B.Size;
-			FleckShown[K] = FTransform(Way, DITruckFrame::ToUnreal(B.Pos), FVector(FMath::Min(S * 6.0, S + Speed / 120.0), S, S));
-		}
-		Flecks->BatchUpdateInstancesTransforms(0, FleckShown, true, true, true);
-		Flecks->SetVisibility(bFlecks);
-		bFlecksWere = bFlecks;
-	}
-}
-
-void ADIFlungMud::ShowNiagara(const DeadIronSim::FMudFling& Fling, double Now)
-{
-	using DeadIronSim::FMudBit;
-	// The bits in the air this frame, measured from the middle of them all (small floats on the GPU).
-	FBox Box(ForceInit);
-	auto Gather = [&Box](const std::vector<FMudBit>& Bits) {
-		for (const FMudBit& B : Bits)
-			if (B.Life > 0) Box += DITruckFrame::ToUnreal(B.Pos);
-	};
-	Gather(Fling.Globs());
-	Gather(Fling.Specks());
-	const FVector Mid = Box.IsValid ? Box.GetCenter() : Fx->GetComponentLocation();
-	auto Fill = [&Mid](const std::vector<FMudBit>& Bits, TArray<FVector4f>& At, TArray<FVector4f>& Vel) {
-		At.Reset();
-		Vel.Reset();
-		for (int32 K = 0; K < int32(Bits.size()); ++K)
-		{
-			const FMudBit& B = Bits[size_t(K)];
-			if (B.Life <= 0) continue;
-			const FVector P = DITruckFrame::ToUnreal(B.Pos) - Mid;
-			const FVector V = DITruckFrame::DirToUnreal(B.Vel) * 100.0; // m/s to cm/s
-			At.Add(FVector4f(float(P.X), float(P.Y), float(P.Z), float(B.Size)));
-			Vel.Add(FVector4f(float(V.X), float(V.Y), float(V.Z), float(K)));
-		}
-	};
-	Fill(Fling.Globs(), FxGlobAt, FxGlobVel);
-	Fill(Fling.Specks(), FxFleckAt, FxFleckVel);
-	if (Box.IsValid)
-	{
-		Fx->SetWorldLocation(Mid);
-		// Its bounds round what flies (and the drips falling off it), not a fixed box somewhere else.
-		const FVector Half = Box.GetExtent() + FVector(400.0);
-		Fx->SetSystemFixedBounds(FBox(-Half, Half));
-	}
-	Fx->SetVariablePosition(TEXT("User.Origin"), Mid);
-	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.GlobAt"), TConstArrayView<FVector4f>(FxGlobAt));
-	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.GlobVel"), TConstArrayView<FVector4f>(FxGlobVel));
-	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.FleckAt"), TConstArrayView<FVector4f>(FxFleckAt));
-	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.FleckVel"), TConstArrayView<FVector4f>(FxFleckVel));
-	Fx->SetVariableInt(TEXT("User.GlobCount"), FxGlobAt.Num());
-	Fx->SetVariableInt(TEXT("User.FleckCount"), FxFleckAt.Num());
-	// Drips: two and a half a second off every flying glob (at most 80 a frame).
-	const double Dt = FxLast >= 0.0 ? FMath::Clamp(Now - FxLast, 0.0, 0.1) : 0.0;
-	FxLast = Now;
-	DripsDue = FxGlobAt.Num() ? DripsDue + 2.5 * FxGlobAt.Num() * Dt : 0.0;
-	const int32 Drips = FMath::Min(80, int32(DripsDue));
-	DripsDue -= Drips;
-	Fx->SetVariableInt(TEXT("User.DripCount"), Drips);
 }
