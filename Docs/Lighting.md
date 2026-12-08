@@ -19,7 +19,7 @@ grey, lit-up dusk. Now:
 | What | Value | Where |
 |---|---|---|
 | Sun, above the air | 120,000 lux (about 100,000 on the ground at a summer noon after Unreal's atmosphere) | `Data/Sky/sky_looks.json` `physical.sun_lux` |
-| Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
+| Full moon, high, on the ground | 1.0 lux (real 0.25; two stops up for the dark-adapted eye) | `physical.moon_full_lux` |
 | Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
 | Camera at night, out under the sky | EV100 -3 to 4.5 (moonlight up to a headlamp-lit track) | `physical.night_ev_open` |
 | Camera at night, under a roof | EV100 1 to 9 (the shed under its lamps) | `physical.night_ev_roof` |
