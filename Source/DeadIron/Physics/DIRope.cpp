@@ -407,11 +407,29 @@ void UDIRopeComponent::Draw()
 			GetPoints(Pts);
 			break;
 		}
+	// Drawn through every Step-th bead, so a piece is about its kind's bead length long. A short lead's beads (made
+	// for its longest, packed close when it is laid short: 2 or 3 cm apart for a 1 m lead) each rest where they
+	// fall, and drawn through every one of them the lead showed sharp zigzags on the floor (PR 555, the welding
+	// cart's lead on screen). The ends stay exactly where they are fastened.
+	const DeadIronPhysics::Rope* R = DIPhysics::Rope(RopeKind);
+	const int32 Step = (R && LinkNow > 0.f) ? FMath::Clamp(FMath::RoundToInt(float(R->BeadCm) / LinkNow), 1, FMath::Max(1, (Pts.Num() - 1) / 2)) : 1;
+	if (Step > 1)
+	{
+		TArray<FVector> Sub;
+		for (int32 i = 0; i < Pts.Num() - 1; i += Step) Sub.Add(Pts[i]);
+		Sub.Add(Pts.Last());
+		Pts = MoveTemp(Sub);
+	}
 	Spline->SetSplinePoints(Pts, ESplineCoordinateSpace::World, true);
 	for (int32 i = 0; i < Pieces.Num(); i++)
 	{
 		USplineMeshComponent* P = Pieces[i];
 		if (!P) continue;
+		if (i + 1 >= Pts.Num())
+		{
+			if (P->IsVisible()) P->SetVisibility(false);
+			continue;
+		}
 		FVector A, TA, B, TB;
 		Spline->GetLocationAndTangentAtSplinePoint(i, A, TA, ESplineCoordinateSpace::World);
 		Spline->GetLocationAndTangentAtSplinePoint(i + 1, B, TB, ESplineCoordinateSpace::World);
