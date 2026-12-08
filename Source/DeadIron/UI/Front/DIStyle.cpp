@@ -148,7 +148,10 @@ UTexture2D* FDIStyle::Texture(EDISurface Surface)
 			T->UpdateResource();
 			L.Textures[I].Reset(T);
 		}
-		else UE_LOG(LogDIStyle, Warning, TEXT("[DeadIron] style: %s won't load; plain colour instead"), *Path);
+		else
+		{
+			UE_LOG(LogDIStyle, Warning, TEXT("[DeadIron] style: %s won't load; plain colour instead"), *Path);
+		}
 	}
 	return L.Textures[I].Get();
 }
@@ -182,7 +185,9 @@ void FDIStyle::Play(UWorld* World, EDIMenuSound Sound)
 	{
 		L.bSoundTried[I] = true;
 		if (!ReadWav(Dir() / TEXT("Sounds") / SoundFile(Sound), L.Pcm[I]))
+		{
 			UE_LOG(LogDIStyle, Warning, TEXT("[DeadIron] style: the menu sound %s won't load"), SoundFile(Sound));
+		}
 	}
 	if (L.Pcm[I].Num() == 0) return;
 	// (Not the same sound twice inside 40 ms: a mouse swept over the rows ticks, it doesn't buzz.)
