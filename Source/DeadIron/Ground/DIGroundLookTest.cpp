@@ -3,6 +3,8 @@
 
 #include "DeadIron.h"
 #include "Ground/GroundMemorySubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "Sim/Water/Water.h"
 #include "Water/DIWaterSubsystem.h"
 #include "Camera/CameraActor.h"
@@ -283,7 +285,71 @@ void ADIGroundLookTest::Plan()
 	Add(TEXT("pause"), [this](float) { UGameplayStatics::SetGamePaused(this, true); return true; });
 	Capture(TEXT("shown_a"));
 	Add(TEXT("again"), [this](float) { return Take(TEXT("shown_b")); });
-	Add(TEXT("compare"), [this](float) { Compare(); Finish(); return true; });
+	Add(TEXT("compare"), [this](float) { Compare(); return true; });
+	// 3. Deep mud (Docs/Ground.md "Deep mud"): the same ruts ploughed as a loaded truck does in wet ground
+	// (40 cm deep, the mud pushed into berms and a bow wave at the far end), a Ranger stood in them, the mud let
+	// slump a few seconds, then pictures from four places (Saved/GroundTest/mud_*.png) and the frame time.
+	Add(TEXT("plough"), [this](float) {
+		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+		const FVector Side(-Along.Y, Along.X, 0.0);
+		const DeadIronSim::V3 F = DeadIronSim::V3(Along.X, 0.0, Along.Y); // (UE x, y = sim x, z)
+		for (const double Off : {-RutGauge / 2, RutGauge / 2})
+			for (double T = -RutLength / 2; T <= RutLength / 2; T += 5.0)
+			{
+				const FVector P = Spot + Along * T + Side * Off;
+				Ground->Map().Plough(DIGround::SimX(P), DIGround::SimZ(P), 0.40, F.x, F.z, 0.2, 0.3, 1.0);
+			}
+		UGameplayStatics::SetGamePaused(this, false);
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		{
+			const FVector At = Spot - Along * (RutLength / 2 - 150.0);
+			Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 60.0), float(Along.Rotation().Yaw + 90.0));
+		}
+		FrameSum = 0.0;
+		FrameN = 0;
+		return true;
+	});
+	Add(TEXT("slump and settle"), [this](float Dt) {
+		FrameSum += Dt;
+		++FrameN;
+		return StepAge > 6.0;
+	});
+	Add(TEXT("pause for views"), [this](float) {
+		const double Ms = FrameN ? 1000.0 * FrameSum / FrameN : 0.0;
+		UE_LOG(LogDeadIron, Display, TEXT("ground:mud frame %.2f ms (%.0f fps) over %d frames, deep ruts and a truck in view"), Ms, Ms > 0 ? 1000.0 / Ms : 0.0, FrameN);
+		UGameplayStatics::SetGamePaused(this, true);
+		return true;
+	});
+	// (Positions are worked out when each view's step runs: Spot and Along are known by then.)
+	auto View = [this](const FString& Name, TFunction<void(FVector&, FVector&)> Where) {
+		Add(TEXT("view ") + Name, [this, Where](float) {
+			FVector From, To;
+			Where(From, To);
+			if (Camera) Camera->SetActorLocationAndRotation(From, (To - From).Rotation());
+			return true;
+		});
+		Capture(TEXT("mud_") + Name);
+	};
+	View(TEXT("low"), [this](FVector& From, FVector& To) {
+		const FVector S(-Along.Y, Along.X, 0.0);
+		From = Spot + Along * (RutLength / 2 + 150.0) + S * (RutGauge / 2 + 60.0) + FVector(0, 0, 70.0);
+		To = Spot - Along * 200.0 + S * (RutGauge / 2) - FVector(0, 0, 20.0);
+	});
+	View(TEXT("top"), [this](FVector& From, FVector& To) {
+		From = Spot + FVector(0, 0, 900.0) + Along * 10.0;
+		To = Spot;
+	});
+	View(TEXT("wheel"), [this](FVector& From, FVector& To) {
+		const FVector S(-Along.Y, Along.X, 0.0);
+		const FVector Wheel = Spot - Along * (RutLength / 2 - 150.0) + S * (RutGauge / 2);
+		From = Wheel + S * 350.0 + Along * 250.0 + FVector(0, 0, 120.0);
+		To = Wheel;
+	});
+	View(TEXT("wide"), [this](FVector& From, FVector& To) {
+		From = Spot - Along * 2200.0 + FVector(0, 0, 900.0);
+		To = Spot;
+	});
+	Add(TEXT("done"), [this](float) { Finish(); return true; });
 }
 
 TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
