@@ -76,7 +76,7 @@ void ADIGroundLookTest::Finish()
 {
 	if (bDone) return;
 	bDone = true;
-	SetPatchMode(1);
+	SetPatchMode(0);
 	if (!bFailed) Pass(TEXT("ground"));
 	UGameplayStatics::SetGamePaused(this, false);
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
@@ -261,7 +261,13 @@ void ADIGroundLookTest::Plan()
 		return true;
 	});
 	Wait(3.f); // streaming, the camera cut settling
-	// 2. Ruts pressed in view, then the world paused so nothing but the patch changes between pictures.
+	// 2. (Deep mud, Docs/Ground.md: the base ground's Nanite displacement draws the ruts; the old patch stays
+	// hidden.) A picture of the ground as it is, paused, then ruts pressed in view and the world paused again so
+	// nothing but the ruts changes between pictures.
+	Add(TEXT("patch off"), [](float) { SetPatchMode(0); return true; });
+	Add(TEXT("pause before"), [this](float) { UGameplayStatics::SetGamePaused(this, true); return true; });
+	Capture(TEXT("before"));
+	Add(TEXT("go on"), [this](float) { UGameplayStatics::SetGamePaused(this, false); return true; });
 	Add(TEXT("press"), [this](float) {
 		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
 		const FVector Side(-Along.Y, Along.X, 0.0);
@@ -277,10 +283,6 @@ void ADIGroundLookTest::Plan()
 	Add(TEXT("pause"), [this](float) { UGameplayStatics::SetGamePaused(this, true); return true; });
 	Capture(TEXT("shown_a"));
 	Add(TEXT("again"), [this](float) { return Take(TEXT("shown_b")); });
-	Add(TEXT("hide"), [](float) { SetPatchMode(0); return true; });
-	Capture(TEXT("hidden"));
-	Add(TEXT("hole"), [](float) { SetPatchMode(2); return true; });
-	Capture(TEXT("hole_open"));
 	Add(TEXT("compare"), [this](float) { Compare(); Finish(); return true; });
 }
 
@@ -310,9 +312,9 @@ void ADIGroundLookTest::Compare()
 {
 	const FShot* A = Shots.Find(TEXT("shown_a"));
 	const FShot* B = Shots.Find(TEXT("shown_b"));
-	const FShot* Hid = Shots.Find(TEXT("hidden"));
-	const FShot* Hole = Shots.Find(TEXT("hole_open"));
-	if (!A || !B || !Hid || !Hole || A->Px.Num() != Hid->Px.Num() || A->Px.Num() != B->Px.Num() || A->Px.Num() != Hole->Px.Num())
+	// (The picture before the ruts were pressed: away from them nothing may change, at them it must.)
+	const FShot* Hid = Shots.Find(TEXT("before"));
+	if (!A || !B || !Hid || A->Px.Num() != Hid->Px.Num() || A->Px.Num() != B->Px.Num())
 	{
 		Fail(TEXT("ground:capture"), TEXT("pictures missing or of different sizes"));
 		return;
@@ -325,7 +327,7 @@ void ADIGroundLookTest::Compare()
 	};
 	// Only the lower two thirds: the ground near the spot (the sky and far hills are not the patch's).
 	const int32 Y0 = H / 3;
-	int64 StillBig = 0, AwayBig = 0, AwayN = 0, NearBig = 0, NearN = 0, HoleBig = 0, All = 0;
+	int64 StillBig = 0, AwayBig = 0, AwayN = 0, NearBig = 0, NearN = 0, All = 0;
 	double StillSum = 0;
 	for (int32 Y = Y0; Y < H; ++Y)
 		for (int32 X = 0; X < W; ++X)
@@ -335,7 +337,6 @@ void ADIGroundLookTest::Compare()
 			const int32 Ds = Diff(A->Px[K], B->Px[K]);
 			StillSum += Ds;
 			StillBig += Ds > 40;
-			HoleBig += Diff(Hid->Px[K], Hole->Px[K]) > 40;
 			const int32 Dp = Diff(A->Px[K], Hid->Px[K]);
 			if (Near[K])
 			{
@@ -352,9 +353,8 @@ void ADIGroundLookTest::Compare()
 	const double StillShare = double(StillBig) / FMath::Max<int64>(1, All);
 	const double AwayShare = double(AwayBig) / FMath::Max<int64>(1, AwayN);
 	const double NearShare = double(NearBig) / FMath::Max<int64>(1, NearN);
-	const double HoleShare = double(HoleBig) / FMath::Max<int64>(1, All);
-	UE_LOG(LogDeadIron, Log, TEXT("ground: still mean %.2f, still >40 %.3f%%; away from ruts patch vs hidden >40 %.3f%% of %lld px; near ruts >24 %.1f%% of %lld px; hole open vs shut >40 %.1f%%"),
-		StillMean, 100 * StillShare, 100 * AwayShare, AwayN, 100 * NearShare, NearN, 100 * HoleShare);
+	UE_LOG(LogDeadIron, Log, TEXT("ground: still mean %.2f, still >40 %.3f%%; away from ruts after vs before >40 %.3f%% of %lld px; near ruts >24 %.1f%% of %lld px"),
+		StillMean, 100 * StillShare, 100 * AwayShare, AwayN, 100 * NearShare, NearN);
 	if (StillMean < 2.0 && StillShare < 0.002)
 		Pass(TEXT("ground:still"));
 	else
@@ -362,12 +362,11 @@ void ADIGroundLookTest::Compare()
 	if (AwayShare < 0.01)
 		Pass(TEXT("ground:patch"));
 	else
-		Fail(TEXT("ground:patch"), FString::Printf(TEXT("away from the ruts the patch changes the picture (%.2f%% of pixels by more than 40): it is not lying on the base ground"), 100 * AwayShare));
+		Fail(TEXT("ground:patch"), FString::Printf(TEXT("away from the ruts the ground changed when they were pressed (%.2f%% of pixels by more than 40): the displacement reaches past the ruts"), 100 * AwayShare));
 	if (NearShare > 0.02)
 		Pass(TEXT("ground:ruts"));
 	else
 		Fail(TEXT("ground:ruts"), FString::Printf(TEXT("the ruts hardly show (%.2f%% of the pixels round them changed)"), 100 * NearShare));
-	UE_LOG(LogDeadIron, Log, TEXT("ground:hole %s"), HoleShare > 0.02 ? TEXT("the base ground drops when the hole is open") : TEXT("opening the hole changes nothing: the terrain's material does not drop out of the patch's way"));
 }
 
 void ADIGroundLookTest::Tick(float DeltaSeconds)

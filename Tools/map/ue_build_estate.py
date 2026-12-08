@@ -403,7 +403,8 @@ def import_textures():
                 folder = path.split("/")[-2] if path.count("/") >= 2 else ""
                 if not folder.lower().startswith(r["ue_find"].lower() + "_"):
                     continue
-                for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO")):
+                for key, suffix in (("color", "_BaseColor"), ("normal", "_Normal"), ("rough", "_Roughness"), ("ao", "_AO"),
+                                    ("height", "_Displacement"), ("height", "_Height")):
                     if path.endswith(suffix) and key not in found:
                         found[key] = path
             if "color" in found:
@@ -425,7 +426,7 @@ def import_textures():
             continue
         maps = {}
         dest = TEX_DEST + "/" + r["id"]
-        for name in ("color", "normal", "rough", "ao"):
+        for name in ("color", "normal", "rough", "ao", "height"):
             f = os.path.join(folder, name + ".jpg")
             if not os.path.exists(f):
                 continue
@@ -865,7 +866,38 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
         g.link(base, ruts, "BaseColor", base_out)
         g.link(r_, ruts, "Roughness", r_out)
         g.link(rut_tex, ruts, "RutTex")
-        g.link(g.const(1.0), ruts, "Painted")
+        # Deep mud (Docs/Ground.md): the ruts are really there now (Nanite displacement, Tools/weather/snow_surfaces.py
+        # _displace adds their Depth), so their walls are lit as they stand (Painted 0) by their own normal, and
+        # churned ground wears the scanned wet mud (the rut_mud role) and its relief.
+        g.link(g.const(0.0), ruts, "Painted")
+        mud = tex.get("rut_mud")
+        if mud and "color" in mud:
+            g.link(g.const(1.0), ruts, "MudOn")
+            g.link(g.const(float(spec.get("rut_mud", {}).get("tile_m", 1.5))), ruts, "MudTile")
+            g.link(g.node(unreal.MaterialExpressionTextureObject, -600, texture=mud["color"]), ruts, "MudColor")
+            if "height" in mud:
+                g.link(g.node(unreal.MaterialExpressionTextureObject, -600, texture=mud["height"]), ruts, "MudHeight")
+        else:
+            warn("no rut_mud texture (python Tools/map/fetch_textures.py): churned ground keeps the ground's own look")
+        # The normal: the ruts' walls (world, to tangent), the scanned mud's where churned, the ground's own.
+        rut_n = g.node(unreal.MaterialExpressionTransform, -500,
+                       transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
+                       transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+        g.link(ruts, rut_n, "", "RutNormal")
+        detail = normal_ts
+        if mud and "normal" in mud:
+            mud_n = g.sample(mud["normal"], g.world_uv(float(spec.get("rut_mud", {}).get("tile_m", 1.5))), "normal")
+            detail = g.node(unreal.MaterialExpressionLinearInterpolate, -450)
+            g.link(normal_ts, detail, "A")
+            g.link(mud_n, detail, "B")
+            g.link(ruts, detail, "Alpha", "Churn")
+        # (Whiteout blend: the detail's slopes added to the walls'.)
+        blend = g.custom("return normalize(float3(Walls.xy + Detail.xy, Walls.z * Detail.z));", ["Walls", "Detail"],
+                         unreal.CustomMaterialOutputType.CMOT_FLOAT3, "Ruts: normal")
+        g.link(rut_n, blend, "Walls")
+        g.link(detail, blend, "Detail")
+        normal_ts = blend
+        nrm, nrm_out = normal_ts, ""
         base, base_out, r_, r_out = ruts, "BaseColor", ruts, "Roughness"
     else:
         warn(GROUND_RUTS + " not made (Tools/ue_build_ground.py): no ruts drawn on the estate's ground")

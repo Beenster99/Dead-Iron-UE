@@ -15,10 +15,10 @@
 
 namespace
 {
-// For checks (DIGroundLookTest) and by hand: 1 as designed; 0 the patch hidden and the base ground's
+// For checks (DIGroundLookTest) and by hand: 0 (deep mud, the default) the patch hidden and the base ground's
 // hole shut; 2 the patch hidden and the hole open (the base ground's drop shows by itself).
-TAutoConsoleVariable<int32> CVarPatch(TEXT("di.Ground.Patch"), 1,
-	TEXT("Rut patch: 1 as designed, 0 hidden (hole shut), 2 hidden with the base ground's hole open"));
+TAutoConsoleVariable<int32> CVarPatch(TEXT("di.Ground.Patch"), 0,
+	TEXT("Rut patch: 0 hidden, hole shut (the default: the base ground's own Nanite displacement draws the ruts, Docs/Ground.md \"Deep mud\"), 1 the old 48 m patch drawn over a hole, 2 hidden with the hole open"));
 
 const TCHAR* PatchMaterialPath = TEXT("/Game/Ground/M_GroundPatch.M_GroundPatch");
 const TCHAR* CollectionPath = TEXT("/Game/Ground/MPC_Ground.MPC_Ground");

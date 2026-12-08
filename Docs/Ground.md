@@ -247,6 +247,57 @@ long rain) makes it harder to drive and trucks bog down.
   to a plain darker track (no shimmer). Range (person, 7 Dec): the rut picture is 2048 texels (256 m, ruts drawn
   to ~110-120 m) and the wet tracks' grid 1024 cells (256 m), about 40 MB more video memory, no extra drawing.
 
+### Deep mud (8 Dec 2026, quality plan Q4)
+
+The person's ask: ground deformation like SnowRunner and RoadCraft. Deep mud with real volume, wheels that sink
+and plough it into berms, ruts that last and steer the next truck, mud on the tyres, water in the ruts, over a
+wide area. All of it is on in the game (`GameDigConfig`: `bDeep`, `MaxSteps` 600) and off in Dead Iron's own
+map, so its golden data and the truck traces still match to the last bit.
+
+**The map** (`FDigMap`, `FDigConfig` deep fields):
+- Steps are 16-bit now: ruts and berms go to 1.2 m (`MaxSteps`), not 51 cm.
+- **Plough** (`IDig::Plough`, op 7): a tyre's footprint (half its tread's width across, half the chord of a
+  wheel sunk that far along) goes down to its sinkage. The mud that stood there is kept: `KeepDry` (0.8) of it
+  is pressed firm on dry ground, `KeepWet` (0.1) in wet mud, and the rest is pushed up beside the footprint
+  (berms, `BermWidth`) and `BowShare` (0.3) of it in front (the bow wave, `BowLength`). Loose mud met again (a
+  bow wave being pushed) is not pressed firm, and `BowCarry` (0.75) of it goes on ahead, so the wave builds
+  until it spills aside. Volume is kept to the step in wet mud (ground_test).
+- **Slump** (op 8): the host lets each tile that wheels moved settle toward its angle of rest, rise over run
+  `ReposeDry` (3.0: rut walls stand) on firm ground down to `ReposeWet` (0.8) in bog. Half the excess slides
+  down a pass, in whole steps and a fixed order, so it replays the same everywhere. It runs on 8 tiles every
+  0.1 s, so a berm sags while you watch, then the tile drops out until a wheel moves it again.
+- **Over the wire**: wire version 3. Tiles go as two squeezed byte planes (high bytes are almost all zero).
+  Plough ops carry heading, wetness and footprint in their key. Slump ops carry the tile and the step.
+- **Revision**: `Revision()`, `WipeRevision()` and `ForEachChangedTile(Since, Fn)` say which 8 m tiles changed,
+  so the Unreal physics can rebuild its dug-ground collision patches only where needed.
+- **Saved games**: the host's map goes in the save whole (section "ground", a one-chunk snapshot) and comes back
+  on load. Ruts last.
+
+**The wheel in the mud** (`Sim/Ground/MudContact.h`, header only, no Unreal types, no allocation): everything the
+ground does to a wheel and the wheel to the ground, taken out of `Truck.cpp` so the trucks on Unreal's physics
+call the same thing. The steps are Read (softness, the rut ahead, its walls, the plough, the bow wave), Grip,
+Peaks (slip peaks and the grass pit), Churn, Drag and Hold (rolling torque, drag, rut walls), then Sink (sinkage,
+digging in, worked ground and the mark). With deep mud:
+- in bog (softness from `mud.deepFrom` 0.55) a wheel can sink `mud.deepSink` (0.5 m) past `maxSink`, but never
+  past `mud.deepHub` (0.85) of its radius;
+- the rut's walls are read from the height with the berms in, so a rut holds a wheel and steers it;
+- `mud.bowPlough` of the mud heaped in front of a wheel counts as ground to plough (drag);
+- the mark is a plough along the way the wheel rolls; a track ploughs its plates' whole width.
+vehicle_test "Deep mud": on the soft lane her wheels sink deeper, the berms stand higher and she gets less far.
+
+**The look**: the base ground's own **Nanite tessellation** draws the ruts. `MF_GroundRuts` gives `Depth` (cm:
+the change, lifted flat to water standing in a rut, tread grooves pressed 2.5 cm into the rut's floor, and the
+scanned mud's relief where churned), `RutNormal` and `Churn`. `Tools/weather/snow_surfaces.py` `_displace` adds
+the rut depth to the lying snow's, about a middle of 0.5 over 240 cm (`SetGroundDisplacement`), so snow lifts and
+ruts sink the same surface. Churned ground wears the scanned wet mud (`rut_mud` role in `Tools/map/textures.json`:
+a Megascans `Wet_Mud_` surface if one is downloaded, else ambientCG Ground025) with its colour, normal and height.
+The rut walls are lit by their real normal (Painted 0). The 48 m WPO rut patch is hidden by default
+(`di.Ground.Patch` 0) and kept as the cheaper fallback. Ruts are drawn as far as the rut picture reaches (~120 m).
+`ground_test.ps1` now compares the ground before and after pressing ruts (still, away unchanged, ruts showing).
+
+Still to check on the PC (Si-Beast): the materials build and compile, the displacement depth and normals look
+right against SnowRunner reference shots, 60 fps at 4K, and the tuning on screen (how deep, how fast berms sag).
+
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 
 | Item | Budget |
