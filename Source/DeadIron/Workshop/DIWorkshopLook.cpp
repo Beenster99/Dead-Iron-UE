@@ -128,7 +128,7 @@ bool Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 	if (!C || !Base) return true;
 	// (A mesh still being loaded has no slot names to read yet: garbage ones crashed build 30's bay test.)
 	if (const UStaticMesh* Mesh = C->GetStaticMesh();
-		Mesh && (Mesh->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad | RF_NeedPostLoadSubobjects) || Mesh->HasAnyInternalFlags(EInternalObjectFlags::AsyncLoading)))
+		Mesh && (Mesh->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad | RF_NeedPostLoadSubobjects) || Mesh->HasAnyInternalFlags(EInternalObjectFlags_AsyncLoading)))
 		return false;
 	// Her surfaces as Dead Iron drew them, by tag.
 	const DeadIronWorkshop::Register* Reg = DIPartShapes::RegisterOf(Kind);
