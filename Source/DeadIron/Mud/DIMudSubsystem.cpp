@@ -772,7 +772,7 @@ void UDIMudSubsystem::Check(UWorld* World, double Dt, FMudFeed& Feed)
 			Feed.Wheels.Add(F4(Across, In.Spin));
 			Feed.Wheels.Add(F4(FVector::UpVector, 30.0));
 			Feed.Wheels.Add(F4(FVector::ZeroVector, T.Wet));
-			Feed.Wheels.Add(FVector4f(float(T.Early), 1.f, 0.f, 0.f));
+			Feed.Wheels.Add(FVector4f(float(T.Early), 0.99f, 0.f, 0.f));
 			Feed.Wheels.Add(FVector4f(float(First), float(Clods), float(T.Globs - Clods), float(T.Specks)));
 			Feed.Wheels.Add(FVector4f(0.f, 0.f, 0.f, 0.f));
 			++Feed.WheelCount;
@@ -942,14 +942,23 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			const int32 Smears = Depth > 0.0 && RollMs > 0.3
 				? FMath::Min(16, FMath::FloorToInt(140.0 * Depth / 0.25 * FMath::Clamp(RollMs / 2.0, 0.3, 1.5) * Dt + FMath::FRand()))
 				: 0;
+			// Rolling on through deep mud or a puddle: the bow wave its tread shoves ahead of it, thrown up and out to
+			// either side of it, its outside most (what reaches her sills, doors and bed sides: a tyre's own throw goes
+			// back off its tread, past them). As many as it is sunk (or wading) and as fast as it rolls.
+			const double Wade = W.bContact ? FMath::Clamp(double(W.WaterDepth) / 0.2, 0.0, 1.0) : 0.0;
+			const double Push = FMath::Max((Depth - 0.08) / 0.12, Wade); // (a soft field, not sunk in it, pushes none)
+			const int32 Bows = Push > 0.1 && RollMs > 1.0
+				? FMath::Min(48, FMath::FloorToInt(600.0 * FMath::Min(Push, 1.5) * FMath::Clamp(RollMs / 4.0, 0.25, 2.0) * Dt + FMath::FRand()))
+				: 0;
 			const int32 First = Feed.Throws;
-			Feed.Throws += T.Globs + T.Specks + Smears;
+			Feed.Throws += T.Globs + T.Specks + Smears + Bows;
+			TotalBows += Bows;
 			M.WheelBits[I] += T.Globs + T.Specks;
 			Feed.Wheels.Add(F4(W.Hub - Feed.Origin, In.Radius * 100.0));
 			Feed.Wheels.Add(F4(W.Forward, W.Spin));
 			Feed.Wheels.Add(F4(Up, In.Width * 100.0));
 			Feed.Wheels.Add(F4(VelCm, T.Wet));
-			Feed.Wheels.Add(FVector4f(float(T.Early), float(W.Soft), float(Index), float(Smears + FMath::Min(Depth, 0.99))));
+			Feed.Wheels.Add(FVector4f(float(T.Early), float(Bows + FMath::Clamp(double(W.Soft), 0.0, 0.99)), float(Index), float(Smears + FMath::Min(Depth, 0.99))));
 			Feed.Wheels.Add(FVector4f(float(First), float(Clods), float(T.Globs - Clods), float(T.Specks)));
 			// 6: its coat's line square to its axle, turning with it (world), and its slot + 1 (+ axle out of her).
 			UStaticMeshComponent* WM = M.WheelMesh.IsValidIndex(I) ? M.WheelMesh[I].Get() : nullptr;
@@ -1052,8 +1061,8 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	if (Clock - LogClock > 30.0 && TotalBits > LoggedBits)
 	{
 		LogClock = Clock;
-		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %lld bits flung (%lld globs and clods) since the start; about %d in the air; %d trucks; rays met %lld ground (%lld in a truck's box), %lld truck, %lld wheel"), TotalBits,
-			TotalGlobs, InAir(), Trucks.Num(), MudStrikes[0], MudStrikesInBox, MudStrikes[1], MudStrikes[2]);
+		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %lld bits flung (%lld globs and clods) since the start, %lld of bow wave; about %d in the air; %d trucks; rays met %lld ground (%lld in a truck's box), %lld truck, %lld wheel"), TotalBits,
+			TotalGlobs, TotalBows, InAir(), Trucks.Num(), MudStrikes[0], MudStrikesInBox, MudStrikes[1], MudStrikes[2]);
 		LoggedBits = TotalBits;
 	}
 }
