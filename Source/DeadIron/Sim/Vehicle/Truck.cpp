@@ -382,9 +382,9 @@ void TruckSim::Right(TruckState& t, const ITerrain& Ground) const
 	int Np = 0;
 	for (const TruckKit::Mount& m : K.Mounts)
 	{
-		const V3 W = m.P.Rotated(Level);
-		const double h = Ground.Height(t.Pos.x + W.x, t.Pos.z + W.z);
-		Sx += W.x; Sz += W.z; Sh += h; Sxx += W.x * W.x; Szz += W.z * W.z; Sxz += W.x * W.z; Sxh += W.x * h; Szh += W.z * h;
+		const V3 Wp = m.P.Rotated(Level);
+		const double h = Ground.Height(t.Pos.x + Wp.x, t.Pos.z + Wp.z);
+		Sx += Wp.x; Sz += Wp.z; Sh += h; Sxx += Wp.x * Wp.x; Szz += Wp.z * Wp.z; Sxz += Wp.x * Wp.z; Sxh += Wp.x * h; Szh += Wp.z * h;
 		Np++;
 	}
 	V3 Normal(0, 1, 0);
@@ -418,8 +418,8 @@ void TruckSim::Right(TruckState& t, const ITerrain& Ground) const
 	}
 	for (const V3& P : K.BodyPoints)
 	{
-		const V3 W = P.Rotated(t.Rot) + t.Pos;
-		Lift = std::max(Lift, Ground.Height(W.x, W.z) + 0.1 - W.y);
+		const V3 Wp = P.Rotated(t.Rot) + t.Pos;
+		Lift = std::max(Lift, Ground.Height(Wp.x, Wp.z) + 0.1 - Wp.y);
 	}
 	t.Pos.y += Lift;
 	t.Vel = V3();
