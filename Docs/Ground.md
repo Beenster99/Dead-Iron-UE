@@ -295,9 +295,11 @@ The rut walls are lit by their real normal (Painted 0). The 48 m WPO rut patch i
 (`di.Ground.Patch` 0) and kept as the cheaper fallback. Ruts are drawn as far as the rut picture reaches (~120 m).
 `ground_test.ps1` now compares the ground before and after pressing ruts (still, away unchanged, ruts showing).
 
-Lessons from the first on-screen runs (8 Dec, Si-Beast; pictures in `Docs/Images/DeepMud/`):
-- Displacement is not in the ray tracing proxy, so Lumen's rays from a rut's floor hit the flat proxy's back face and
-  the floor went black. `r.Lumen.HardwareRayTracing.SkipBackFaceHitDistance=150` (DefaultEngine.ini) lets them pass.
+Lessons from the first on-screen runs (8 Dec, Si-Beast):
+- The rut floors drew black. Lumen was not the cause: the back-face skip (5, 70, 150 cm) and Nanite ray tracing
+  (`r.RayTracing.Nanite.Mode=1`) made no difference, and walls facing away from the sun were lit. So no ini change.
+  Water standing in a deep rut is now silty brown, not the moor's peat black, and the test captures the top view's
+  base colour and normal (`mud_top_base`, `mud_top_normal`) to tell colour from light.
 - The scanned mud is projected three ways by the rut slope (colour in `RUT_COLOUR`, normal in the estate builder),
   since a top-down projection streaks down steep walls. Its colour is held to a wet-mud albedo of about 0.07 by its own
   smallest mip, because a dry scan lit the berms' lips bright tan.

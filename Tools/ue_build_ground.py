@@ -282,8 +282,11 @@ if (MudOn > 0.5 && churn > 0.002)
 col *= 1.0 - 0.38 * track;
 // Tread grooves: pressed deeper and wetter, darker.
 col *= 1.0 - 0.35 * tread;
-// Water standing in the ruts: dark peaty water, the sky in it by reflection.
-col = lerp(col, float3(0.03, 0.026, 0.018), puddle * 0.9);
+// Water standing in the ruts: dark peaty water on the moor, but brown and silty where the ground is churned (a
+// deep rut's water is the mud stirred up; the peat colour left deep rut floors black, 8 Dec), the sky in it by
+// reflection.
+float silt = saturate(abs(c.r) / 0.05) * fade;
+col = lerp(col, lerp(float3(0.03, 0.026, 0.018), float3(0.085, 0.06, 0.036), silt), puddle * 0.9);
 return col;
 """
 

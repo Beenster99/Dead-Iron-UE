@@ -117,7 +117,7 @@ bool ADIGroundLookTest::Take(const FString& Name)
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("GroundTest");
 	FFileHelper::SaveArrayToFile(Png, *(Dir / Name + TEXT(".png")));
 	// A black picture would pass "nothing changed" checks while seeing nothing: say so at once.
-	if (Lit < S.Px.Num() / 10)
+	if (Lit < S.Px.Num() / 10 && (!Lens || Lens->CaptureSource == ESceneCaptureSource::SCS_FinalColorLDR))
 		Fail(TEXT("ground:capture"), FString::Printf(TEXT("%s is nearly black (%lld of %d pixels lit): the capture saw nothing"), *Name, Lit, S.Px.Num()));
 	Shots.Add(Name, MoveTemp(S));
 	return true;
@@ -362,6 +362,13 @@ void ADIGroundLookTest::Plan()
 		From = Spot + FVector(0, 0, 900.0) + Along * 10.0;
 		To = Spot;
 	});
+	// The top view again as the G-buffer sees it: base colour and world normal (mud_top_base, mud_top_normal), to
+	// tell a dark colour from missing light in the ruts' floors.
+	Add(TEXT("base colour"), [this](float) { if (Lens) Lens->CaptureSource = ESceneCaptureSource::SCS_BaseColor; return true; });
+	Capture(TEXT("mud_top_base"));
+	Add(TEXT("normal"), [this](float) { if (Lens) Lens->CaptureSource = ESceneCaptureSource::SCS_Normal; return true; });
+	Capture(TEXT("mud_top_normal"));
+	Add(TEXT("final colour"), [this](float) { if (Lens) Lens->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR; return true; });
 	View(TEXT("wheel"), [this](FVector& From, FVector& To) {
 		const FVector S(-Along.Y, Along.X, 0.0);
 		const FVector Wheel = Spot - Along * (RutLength / 2 - 150.0) + S * (RutGauge / 2);
