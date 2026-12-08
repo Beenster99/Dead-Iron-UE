@@ -1,5 +1,7 @@
 #include "Workshop/DIWorkshopLook.h"
 
+#include "DeadIron.h"
+
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture.h"
@@ -129,7 +131,10 @@ bool Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 	// (A mesh still being loaded has no slot names to read yet: garbage ones crashed build 30's bay test.)
 	if (const UStaticMesh* Mesh = C->GetStaticMesh();
 		Mesh && (Mesh->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad | RF_NeedPostLoadSubobjects) || Mesh->HasAnyInternalFlags(EInternalObjectFlags_AsyncLoading)))
+	{
+		UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] look: %s's %s waits for its mesh to load"), *Kind.ToString(), *Part.ToString());
 		return false;
+	}
 	// Her surfaces as Dead Iron drew them, by tag.
 	const DeadIronWorkshop::Register* Reg = DIPartShapes::RegisterOf(Kind);
 	const std::vector<DeadIronWorkshop::Surface>* Surfaces = nullptr;
@@ -140,7 +145,11 @@ bool Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 	const DeadIronWorkshop::PartFinish Sim = F.ToSim();
 	bool bWearReady = true;
 	UTexture* Wear = Base == SurfaceMaterial() ? WearBakeFor(C, bWearReady) : nullptr;
-	if (!bWearReady) return false;
+	if (!bWearReady)
+	{
+		UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] look: %s's %s waits for its wear map"), *Kind.ToString(), *Part.ToString());
+		return false;
+	}
 	const TArray<FName> Slots = C->GetMaterialSlotNames();
 	for (const FName& Slot : Slots)
 	{
