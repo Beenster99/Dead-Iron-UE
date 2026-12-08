@@ -5,7 +5,17 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.11.0 (next build)
+## 0.12.0 (next build)
+
+New since 0.11.0 (build 29):
+- The Blender-rebuilt (V2) trucks are the only trucks: every truck and the box trailer.
+- Cab interiors restyled; cab light with its switch, wipers as parts, rain on the windscreen.
+- Rain and snow: rain stops under roofs, snow lies outside the shed, slush and ice.
+- Engine access changes, recorded tool sounds with room reverb, and the AI despatcher on the CB.
+- The Carrick Surveyor III pilot (V3) with its own engine sound.
+- Fixes from the build 26-29 test runs.
+
+## 0.11.0 (builds 18-29, 2-7 December 2026)
 
 New since 0.10.0:
 - Fallen trees lie across some rumoured wrecks (most often in the woods): the wreck won't move until you winch

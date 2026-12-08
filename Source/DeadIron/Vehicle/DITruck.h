@@ -622,7 +622,7 @@ private:
 	// Puts the camera in the cab (at her seat's eye, turning with her) or behind her.
 	void ApplyView(bool bCab);
 	// Each frame in the cab: the look turned with her, the control looked at, the clicks.
-	void CabFrame();
+	void CabViewFrame();
 	const DeadIronSim::CabControl* AimedCab = nullptr;
 	// Her doors from the seat (Sim/Vehicle/Cab.h CabDoorReach): what the look meets, the click on it.
 	FName AimedDoor;

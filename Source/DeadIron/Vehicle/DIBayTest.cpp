@@ -827,8 +827,8 @@ void ADIBayTest::Tick(float DeltaSeconds)
 		UDITruckReach* Reach = T->FindComponentByClass<UDITruckReach>();
 		UBoxComponent* Wing = Reach ? Reach->BoxOf(TEXT("wingR")) : nullptr;
 		if (!G || !Wing) return Fail(TEXT("bay:platform"), !G ? TEXT("no gear subsystem") : TEXT("she has no right wing box"));
-		AActor* P = Platform.Get();
-		if (!P)
+		AActor* Plat = Platform.Get();
+		if (!Plat)
 		{
 			if (StepAge < 0.1)
 				if (UDIUpgradeSubsystem* U = UDIUpgradeSubsystem::Get(this))
@@ -838,9 +838,9 @@ void ADIBayTest::Tick(float DeltaSeconds)
 				}
 			for (AActor* A : G->All())
 				if (const DeadIronGear::Kind* K = G->KindOf(A))
-					if (K->Prop == "work_platform") Platform = P = A;
-			if (!P && StepAge > 5.0) return Fail(TEXT("bay:platform"), TEXT("the Mechanic's platform upgrade granted, but no work_platform in the shed (has the shed builder been run?)"));
-			if (!P) return;
+					if (K->Prop == "work_platform") Platform = Plat = A;
+			if (!Plat && StepAge > 5.0) return Fail(TEXT("bay:platform"), TEXT("the Mechanic's platform upgrade granted, but no work_platform in the shed (has the shed builder been run?)"));
+			if (!Plat) return;
 			PlatformAt = 0;
 			PlatformT = StepAge;
 		}
@@ -864,23 +864,23 @@ void ADIBayTest::Tick(float DeltaSeconds)
 				FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayPlatformSteps), false, Me);
 				for (int32 k = 0; k < 4; ++k)
 				{
-					const FVector Dir = P->GetActorRotation().RotateVector(FRotator(0.f, 90.f * k, 0.f).Vector());
-					const FVector At = P->GetActorLocation() + Dir * 30.f;
+					const FVector Dir = Plat->GetActorRotation().RotateVector(FRotator(0.f, 90.f * k, 0.f).Vector());
+					const FVector At = Plat->GetActorLocation() + Dir * 30.f;
 					FHitResult Hit;
-					if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 250.f), At - FVector(0.f, 0.f, 50.f), ECC_Pawn, Q) && Hit.GetActor() == P && Hit.ImpactPoint.Z < Lowest)
+					if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.f, 0.f, 250.f), At - FVector(0.f, 0.f, 50.f), ECC_Pawn, Q) && Hit.GetActor() == Plat && Hit.ImpactPoint.Z < Lowest)
 					{
 						Lowest = float(Hit.ImpactPoint.Z);
 						Front = Dir;
 					}
 				}
 				if (Lowest > 1e8f) return Fail(TEXT("bay:platform"), TEXT("tracing down onto the platform in the shed met none of it (no collision?)"));
-				PlatformSteps = float(Front.Rotation().Yaw - P->GetActorRotation().Yaw);
-				StandAt(Me, P->GetActorLocation() + Front * 110.f, P->GetActorLocation(), true);
+				PlatformSteps = float(Front.Rotation().Yaw - Plat->GetActorRotation().Yaw);
+				StandAt(Me, Plat->GetActorLocation() + Front * 110.f, Plat->GetActorLocation(), true);
 				return;
 			}
 			if (Since < 1.0) return;
 			FString Why;
-			if (!G->HostTake(Me, P, Why)) return Fail(TEXT("bay:platform"), FString::Printf(TEXT("couldn't pick up the platform: %s"), *Why));
+			if (!G->HostTake(Me, Plat, Why)) return Fail(TEXT("bay:platform"), FString::Printf(TEXT("couldn't pick up the platform: %s"), *Why));
 			PlatformAt = 1;
 			PlatformT = StepAge;
 			return;
@@ -891,7 +891,7 @@ void ADIBayTest::Tick(float DeltaSeconds)
 			FVector Down = Mid + Out * (Side + 54.f);
 			FHitResult Hit;
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIBayPlatform), false, Me);
-			Q.AddIgnoredActor(P);
+			Q.AddIgnoredActor(Plat);
 			Q.AddIgnoredActor(T);
 			if (GetWorld()->LineTraceSingleByChannel(Hit, FVector(Down.X, Down.Y, Mid.Z + 200.f), FVector(Down.X, Down.Y, Mid.Z - 600.f), ECC_WorldStatic, Q)) Down.Z = Hit.ImpactPoint.Z;
 			else return Fail(TEXT("bay:platform"), TEXT("no ground beside her right wing"));

@@ -1295,7 +1295,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		// The view Settings ask for (Controller > Driving view, and V), once she can show it.
 		const bool bWantCab = FDISettings::Get().DrivingView == 0 && Seat() && SimPtr;
 		if (bWantCab != bCabView) ApplyView(bWantCab);
-		if (bCabView) CabFrame();
+		if (bCabView) CabViewFrame();
 		else ChaseFrame(Cast<APlayerController>(GetController()), DeltaSeconds);
 		// (A tank's levers let go spring forward: the keys and the pad then steer her through them.)
 		if (GripId != TEXT("leverL") && GripId != TEXT("leverR")) Want.LeverL = Want.LeverR = 0.f;
@@ -2010,7 +2010,7 @@ void ADITruck::ApplyView(bool bCab)
 	if (!GripId.IsEmpty()) LetGo();
 }
 
-void ADITruck::CabFrame()
+void ADITruck::CabViewFrame()
 {
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	const DeadIronSim::CabSeat* S = Seat();
