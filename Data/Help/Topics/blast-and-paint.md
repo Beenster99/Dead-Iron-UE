@@ -5,7 +5,7 @@ section: The workshop
 order: 20
 keys: 8, 9, 0, 1, G, Left mouse, Right mouse, Mouse wheel, Arrow keys, E, Comma, Period, B, N
 keywords: ring, cursor, reticle, aim, fine, millimetre, detail, surface, cone, close, focus, blur, grit, endless, run out, empty, shelf, supplies, tin, bag, paint, spray, primer, prime, sandblast, sandblaster, blast, rust, bare metal, colour, color, finish, lacquer, coat, coverage, enamel, stays, saved, half done, co-op, friends, patches, 80, eighty, finishes by itself, auto, auto complete, hold up, turn, rotate, spin, arrow keys, further away, distance, anywhere, rooms, blast room, paint room, booth, strokes, pile, heap, mess, floor, dust, overspray, pits, mist, sweep
-covers: Docs/Workshop.md
+covers: Docs/Workshop.md, Docs/WorkshopFx.md
 ---
 Bring a part back from rust to a fresh coat: blast it to bare steel, prime it, then spray it. Do it anywhere in the shed (or out of it): hold a part up in front of you and turn it in your hands, or work a big part where it stands.
 
