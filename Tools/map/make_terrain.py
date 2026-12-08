@@ -44,6 +44,7 @@ from build_ground import unpack_chunk, CLASSES  # noqa: E402
 from geo import osgb_to_wgs  # noqa: E402
 sys.path.insert(0, os.path.join(REPO, "Tools", "water"))
 import ford_water  # noqa: E402  (the water's own: Docs/Water.md)
+import water_bodies  # noqa: E402  (the Water plugin's sea, lochs and rivers: Docs/Water.md)
 sys.path.insert(0, os.path.join(REPO, "Tools", "shed"))
 import bays as shed_bays  # noqa: E402  (the shed's inspection pit: Docs/Shed.md)
 
@@ -419,12 +420,15 @@ def _flat_prim(name, pos, idx, uv_scale=1.0):
             "indices": idx}
 
 
-def water_meshes(meta, H, K, feats):
-    """[(name, prim)]: the burns' ribbons (by 2.5 km square), the field's sea, the lochs, the far sea."""
+def water_meshes(meta, H, K, feats, plugin=True):
+    """([(name, prim)], bodies): the burns' ribbons (by 2.5 km square), and the sea, the lochs and the rivers:
+    with plugin (the default) as the Water plugin's bodies (Tools/water/water_bodies.py), else as meshes too
+    (the sea in the field, the lochs, the rivers' ribbons, the far sea)."""
     cell, x0, z0 = meta["cell"], meta["x0"], meta["z0"]
     names = {c[1]: c[0] for c in CLASSES}
     sea_level = float(feats.get("seaLevel") or meta.get("seaLevel") or 0.5)
     out = []
+    bodies = {"ocean": None, "lakes": [], "rivers": []}
     # Where water already is (a 2 m mask): the sea, then the lochs, then each burn, biggest first.
     wet = np.zeros(H.shape, bool)
     # -- the sea in the field: 8 m blocks holding any seabed --
@@ -442,7 +446,10 @@ def water_meshes(meta, H, K, feats):
         pos = np.stack([x0 + vi * cell, yv, z0 + vj * cell], -1).reshape(-1, 3)
         idx = grid_indices(nb + 1, nb + 1, blk)
         used = np.unique(idx); remap = np.full(len(pos), -1); remap[used] = np.arange(len(used))
-        out.append(("Water_Sea", _flat_prim("Sea", pos[used], remap[idx], 0.05)))
+        if plugin:
+            bodies["ocean"] = water_bodies.ocean(blk, B, cell, x0, z0, sea_level)
+        else:
+            out.append(("Water_Sea", _flat_prim("Sea", pos[used], remap[idx], 0.05)))
         wet[:nb * B, :nb * B] |= np.repeat(np.repeat(blk, B, 0), B, 1)
     # -- the lochs: their bed cells near each loch's middle, at its level --
     lpos, lidx = [], []
@@ -456,6 +463,12 @@ def water_meshes(meta, H, K, feats):
         cells = (h[:-1, :-1] < l["level"]) | (h[1:, :-1] < l["level"]) | (h[:-1, 1:] < l["level"]) | (h[1:, 1:] < l["level"])
         cells &= ~wet[j0:j1, i0:i1]
         if not cells.any():
+            continue
+        if plugin:
+            lk = water_bodies.lake(cells, i0, j0, cell, x0, z0, l["level"])
+            if lk:
+                bodies["lakes"].append(lk)
+            wet[j0:j1, i0:i1] |= cells
             continue
         vi, vj = np.meshgrid(np.arange(i0, i1 + 1), np.arange(j0, j1 + 1))
         yv = np.minimum(l["level"], _hmin(H, vi, vj, 1) - WATER_SINK)
@@ -505,6 +518,14 @@ def water_meshes(meta, H, K, feats):
             if not keep[run[0]] or len(run) < 2:
                 continue
             P, Wl = line[run], water[run] - drop[run]
+            if plugin and s["kind"] == "river":
+                # A Water plugin river on the burn's own line and water line (Tools/water/water_bodies.py).
+                bedl = np.array(s.get("bed", list(water - 0.22)), np.float64)[run]
+                ends = "water" if inwet[run[0]] or inwet[run[-1]] else ""
+                bodies["rivers"].append(water_bodies.river(s.get("name") or "river", P, water[run],
+                                                           np.full(len(run), 2 * half), np.maximum(water[run] - bedl, 0.05),
+                                                           speed[run], ends))
+                continue
             rows, depths = [], []
             for o in (-half, 0.0, half):
                 q = P + nrm[run] * o
@@ -550,6 +571,8 @@ def water_meshes(meta, H, K, feats):
         prim["attributes"]["TEXCOORD_1"] = np.concatenate(pc["U1"])
         prim["attributes"]["TEXCOORD_2"] = np.concatenate(pc["U2"])
         out.append(("Water_Burns_%d_%d" % (qi, qj), prim))
+    if plugin:
+        return out, bodies
     # -- the far sea: four slabs round the field, out to the far hills' edge, at sea level --
     hx, hz = meta["sizeX"] / 2, meta["sizeZ"] / 2
     F = FAR_HALF
@@ -565,7 +588,7 @@ def water_meshes(meta, H, K, feats):
         base = sum(len(p) for p in fp)
         fp.append(pos); fi.append(idx + base)
     out.append(("Water_FarSea", _flat_prim("Sea", np.concatenate(fp), np.concatenate(fi), 0.05)))
-    return out
+    return out, bodies
 
 
 def survey_at(meta, H, x, z):
@@ -635,6 +658,8 @@ def main():
     ap.add_argument("--far", default=os.path.join(REPO, "build", "map", "far"))
     ap.add_argument("--out", default=os.path.join(REPO, "build", "map", "terrain"))
     ap.add_argument("--only", default="", help="tiles, far, bridges or water (default: all)")
+    ap.add_argument("--mesh-water", action="store_true",
+                    help="the sea, lochs and rivers as meshes, not Water plugin bodies (the old way; Docs/Water.md)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     meta, H, K, S = load_field(a.data)
@@ -654,6 +679,8 @@ def main():
             man["pit_cells"] = prev["pit_cells"]
         if a.only != "tiles" and "weights" in prev:
             man["weights"] = prev["weights"]
+        if a.only != "water" and "water_bodies" in prev:
+            man["water_bodies"] = prev["water_bodies"]
     nt = (meta["nx"] - 1) // TILE
     if a.only in ("", "tiles"):
         # The ground under the shed's inspection pit is left out, or it would fill the pit (Tools/shed/bays.py;
@@ -693,11 +720,20 @@ def main():
                                    "stream": b["stream"], "way": b["wayKind"]})
         print("bridges: %d" % len(feats["bridges"]))
     if a.only in ("", "water"):
-        for fn, prim in water_meshes(meta, H, K, feats):
+        pieces, bodies = water_meshes(meta, H, K, feats, plugin=not a.mesh_water)
+        for fn, prim in pieces:
             write_glb(os.path.join(a.out, fn + ".glb"), fn, [prim])
             man["water"].append({"name": fn, "file": fn + ".glb", "at": [0.0, 0.0, 0.0],
                                  "kind": "sea" if "Sea" in fn else ("loch" if "Loch" in fn else "burn")})
         print("water: %d pieces" % len(man["water"]))
+        man.pop("water_bodies", None)
+        if not a.mesh_water:
+            json.dump(bodies, open(os.path.join(a.out, "water_bodies.json"), "w"), indent=1)
+            man["water_bodies"] = "water_bodies.json"
+            print("water bodies: the sea, %d lochs, %d river runs (%d points from %d)" % (
+                len(bodies["lakes"]), len(bodies["rivers"]), sum(len(r["points"]) for r in bodies["rivers"]),
+                sum(r["full"] for r in bodies["rivers"])))
+            print(water_bodies.check(bodies, feats))
         check_water(a.out, man, meta, H)
     if man["tiles"] and a.only in ("", "tiles"):
         check_terrain(a.out, man, meta, H)

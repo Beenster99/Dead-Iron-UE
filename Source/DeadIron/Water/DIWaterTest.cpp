@@ -20,6 +20,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "EngineUtils.h"
+#include "Water/DIWaterBodies.h"
 #include "Water/DIWaterRipples.h"
 #include "Water/DIWaterSound.h"
 #include "Water/DIWaterSpray.h"
@@ -46,6 +47,38 @@ void ADIWaterTest::Quit()
 {
 	SetActorTickEnabled(false);
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIWaterTest::CheckMatch()
+{
+	// Over and round the yard's ford (Saddell Water, a Water plugin river), every 2 m out to 16 m: where the
+	// sim has water and a river body is drawn, the two surfaces agree within 1 cm (Tools/water/water_bodies.py
+	// keeps the river's points on the sim's own line to 5 mm).
+	bMatchDone = true;
+	// (A failure here is logged, not the end: the ford's other checks still run.)
+	auto Fail = [](const TCHAR* Step, const FString& Why) { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), Step, *Why); };
+	ADIWaterBodies* WB = ADIWaterBodies::Find(this);
+	const DeadIronSim::IWater* W = UDIWaterSubsystem::WaterOf(this);
+	if (!WB || WB->BodyCount() == 0) return Fail(TEXT("water:match"), TEXT("no Water plugin bodies in the level (run Tools/water/ue_build_water_bodies.py, or the estate builder)"));
+	if (!W) return Fail(TEXT("water:match"), TEXT("no sim water"));
+	int32 N = 0;
+	double Worst = 0.0;
+	FVector WorstAt = FordAt;
+	for (int32 I = -8; I <= 8; ++I)
+		for (int32 J = -8; J <= 8; ++J)
+		{
+			const FVector P = FordAt + FVector(I * 200.0, J * 200.0, 0.0);
+			DeadIronSim::WaterHere H;
+			if (!W->At(P.X / 100.0, P.Y / 100.0, H) || H.Depth < 0.05) continue;
+			double Z = 0.0;
+			if (!WB->DrawnSurface(P, Z)) continue;
+			const double D = FMath::Abs(Z - H.Surface * 100.0);
+			++N;
+			if (D > Worst) Worst = D, WorstAt = P;
+		}
+	if (N < 10) return Fail(TEXT("water:match"), FString::Printf(TEXT("only %d points of the ford have both drawn and felt water (want 10)"), N));
+	if (Worst > 1.0) return Fail(TEXT("water:match"), FString::Printf(TEXT("the drawn river is %.1f cm off the water the trucks wade in, at %s (%d points)"), Worst, *WorstAt.ToString(), N));
+	Pass(FString::Printf(TEXT("water:match %d points at the ford, worst %.2f cm"), N, Worst));
 }
 
 // How far past the ford's middle she is, cm (- short of it): along the way into it on the near side,
@@ -143,6 +176,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (Age > 120.0) return Fail(TEXT("water:setup"), TEXT("no estate water after 2 minutes (is this the Estate level?)"));
 		if (In < 5.0 || !Trucks || !Ripples || !FindWay() || !GetWorld()->GetFirstPlayerController() || !GetWorld()->GetFirstPlayerController()->GetPawn()) return;
 		if (!bClearDone) return Next(10);   // first, the plain burn: clear water over its bed
+		if (!bMatchDone) CheckMatch();
 		{
 			const FVector D = FordAt - From;   // (the way bends at the ford: she faces the ford)
 			const float Yaw = (float)FMath::RadiansToDegrees(FMath::Atan2(D.X, -D.Y));
@@ -456,6 +490,8 @@ bool ADIWaterTest::PickBurn(FVector& OutAt, FVector& OutAlong) const
 	for (const DeadIronSim::FWaterStream& St : W->Streams)
 	{
 		if (St.Width < 1.5 || St.Bed.size() != St.Water.size()) continue;
+		// (The rivers are the Water plugin's now: the clear-water check is on a hill burn's ribbon.)
+		if (St.Kind == "river") continue;
 		for (size_t P = 1; P + 1 < St.X.size(); ++P)
 		{
 			const double Depth = St.Water[P] - St.Bed[P];
