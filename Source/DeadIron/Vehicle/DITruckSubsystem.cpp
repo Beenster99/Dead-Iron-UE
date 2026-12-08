@@ -441,8 +441,9 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		Ext.Probe = &Probe;
 		F.T->Sim()->Step(S, Dt, GroundAround(S.Pos.y), Dig, nullptr, F.Boards, F.Winch, Water, &Ext);
 		if (!Tk.bResting) F.Body.AddForceTorque(Ext.Force, Ext.Torque);
-		F.T->LastForce = Ext.Force;
-		F.T->LastTorque = Ext.Torque;
+		// (What a guest's view of her is driven by between corrections: nothing while she rests.)
+		F.T->LastForce = Tk.bResting ? DeadIronSim::V3() : Ext.Force;
+		F.T->LastTorque = Tk.bResting ? DeadIronSim::V3() : Ext.Torque;
 		ADITruck::FPhysSync& Sy = F.T->PhysSync;
 		Sy.Pos = S.Pos, Sy.Rot = S.Rot, Sy.Vel = S.Vel, Sy.AngVel = S.AngVel;
 		Sy.bSet = true;
@@ -509,7 +510,7 @@ void UDITruckSubsystem::PhysicsSubstep(double Dt)
 			ADITruck* T = Wt.Get();
 			if (!T || !T->UsesPhysicsBody()) continue;
 			const DITruckPhysics::FBodyAccess B = DITruckPhysics::BodyOf(T);
-			if (B.Valid() && B.IsDynamic()) B.AddForceTorque(T->LastForce, T->LastTorque);
+			if (B.Valid() && B.IsDynamic() && (T->LastForce.LengthSq() > 0 || T->LastTorque.LengthSq() > 0)) B.AddForceTorque(T->LastForce, T->LastTorque);
 		}
 		return;
 	}
