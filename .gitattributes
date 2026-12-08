@@ -16,3 +16,6 @@
 *.jpg binary
 *.uasset binary
 *.umap binary
+# Hand-made editor assets (Docs/Authoring.md) are stored in Git LFS
+Content/Authored/** filter=lfs diff=lfs merge=lfs -text
+Content/Authored/**/README.md !filter !diff !merge text eol=lf

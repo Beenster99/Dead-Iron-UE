@@ -242,6 +242,10 @@ struct SimWorld
 	{
 		double MuLoss = 0, SlipPeakSoft = 0, AnglePeakSoft = 0, StaticSink = 0, MaxSink = 1, DigRate = 0, DigFrom = 0, RecoverLength = 1;
 		double DragSoft = 0, DragSink = 0, DragSpeed = 0, ChurnSoft = 0, ChurnSink = 0;
+		// Deep mud (Sim/Ground/MudContact.h; only where the dig map keeps deep mud): how much deeper than
+		// MaxSink a wheel can sink in bog (softness from DeepFrom up), but no further than DeepHub of its
+		// radius; and how much of the loose mud heaped in front of a wheel counts as ground to plough.
+		double DeepSink = 0, DeepFrom = 0.6, DeepHub = 0.85, BowPlough = 0;
 		struct
 		{
 			double Press = 0, Tear = 0, Rate = 0;

@@ -11,7 +11,9 @@
 //     generator's outlet; out of reach, the plug pulls out). Plugged in it draws IdleW; while its arc is struck
 //     ArcW (Data/Weld/weld.json), which trips the small generator (2 kW) but not the field generator or the mains;
 //   - its torch on its own lead (TorchLeadCm): hung on the cart, or in someone's hand. Walked further than its
-//     lead, it is pulled from the hand and hangs back on the cart.
+//     lead, it is pulled from the hand and hangs back on the cart. The torch is a modelled MIG torch (Look/
+//     DIFittings, Tools/fittings migTorch: copper nozzle, swan neck, ribbed handle and trigger), its lead on its
+//     "Lead" socket.
 //
 // The host owns it; whether it has power, its plug, who holds the torch and whether the arc is struck replicate.
 #pragma once
@@ -22,7 +24,6 @@
 
 class APawn;
 class UDIRopeComponent;
-class UMaterialInstanceDynamic;
 class UPointLightComponent;
 class USceneComponent;
 class UStaticMeshComponent;
@@ -101,8 +102,6 @@ private:
 	TObjectPtr<UDIRopeComponent> TorchLead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> Glare;
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> TorchLook;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Cart)
 	TObjectPtr<AActor> Cart;

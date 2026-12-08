@@ -22,6 +22,7 @@
 #include "Kit/DIKitComponent.h"
 #include "Lights/DIWorkPower.h"
 #include "Lights/Power.h"
+#include "Look/DIFittings.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "UI/DIPrompts.h"
@@ -87,11 +88,11 @@ ADIAirCompressor::ADIAirCompressor()
 	Lead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Root);
 	Lead->Init(TEXT("powerLead"), 1600.f);
-	// The air hose's end: a brass coupling plug (the engine's cylinder, small).
+	// The air hose's end: a brass male coupling plug on a crimped hose tail (Tools/fittings airlinePlug: its origin on
+	// its shoulder, its probe down its -z into a coupler, the hose on at its "Hose" socket up its z).
 	HoseTip = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("HoseTip"));
 	Loose(HoseTip);
 	HoseTip->SetUsingAbsoluteScale(true);
-	HoseTip->SetWorldScale3D(FVector(0.025, 0.025, 0.07));
 	AirLine = CreateDefaultSubobject<UDIRopeComponent>(TEXT("AirLine"));
 	AirLine->SetupAttachment(Root);
 	AirLine->Init(TEXT("airHose"), float(HoseCm) + 100.f);
@@ -218,7 +219,7 @@ void ADIAirCompressor::BeginPlay()
 		Lead->SetLookMaterial(M);
 		AirLine->SetLookMaterial(M);
 	}
-	if (UStaticMesh* Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"))) HoseTip->SetStaticMesh(Cyl);
+	if (UStaticMesh* PlugEnd = DIFittings::Mesh(TEXT("AirlinePlug"))) HoseTip->SetStaticMesh(PlugEnd);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		auto Voice = [this](const TCHAR* Name, float Pitch) -> UAudioComponent* {
@@ -308,8 +309,12 @@ void ADIAirCompressor::Draw()
 	if (bReel)
 	{
 		const FVector End = HoseEnd();
-		HoseTip->SetWorldLocationAndRotation(End, HoseState == EDIAirHose::Coupler ? (End - Middle()).GetSafeNormal().Rotation() + FRotator(-90.f, 0.f, 0.f) : FRotator::ZeroRotator);
-		AirLine->Lay(ReelOut(), End, float(FMath::Max(50.0, FVector::Dist(ReelOut(), End) * 1.05)));
+		// (Pushed into a coupler: its probe into it, the hose out from the machine; else hanging, probe down.)
+		const FQuat Way = HoseState == EDIAirHose::Coupler ? ((End - Middle()).GetSafeNormal().Rotation() + FRotator(-90.f, 0.f, 0.f)).Quaternion() : FQuat::Identity;
+		HoseTip->SetWorldTransform(DIFittings::Put(HoseTip->GetStaticMesh(), FTransform(Way, End)));
+		// (The hose goes on at the plug's "Hose" socket.)
+		const FVector Tail = HoseTip->GetStaticMesh() && HoseTip->DoesSocketExist(TEXT("Hose")) ? HoseTip->GetSocketLocation(TEXT("Hose")) : End;
+		AirLine->Lay(ReelOut(), Tail, float(FMath::Max(50.0, FVector::Dist(ReelOut(), Tail) * 1.05)));
 	}
 	// The dial over the switch, facing out of its front.
 	const AActor* P = Prop();

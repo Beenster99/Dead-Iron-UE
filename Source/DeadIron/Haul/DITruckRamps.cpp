@@ -4,10 +4,9 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Haul/DIHaulSubsystem.h"
-#include "Materials/MaterialInstanceDynamic.h"
+#include "Look/DIFittings.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Haul/Deck.h"
-#include "Vehicle/DIShapeLook.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 
@@ -21,6 +20,10 @@ constexpr double RailW = 0.05, RailT = 0.09;
 constexpr double SlatL = 0.07, SlatT = 0.035, SlatPitch = 0.2, SlatFirst = 0.085;
 constexpr double BedW = 2.2, BedT = 0.06;
 constexpr double UpDeg = 78.4;
+// The fittings as Tools/fittings/blender_fittings.py models them (m): a rail 2.4 m long (stretched to the ramp
+// less its toe), the toe 25 cm, a slat 60 cm across and the toe plate 50 (stretched across to the rails), a tilt
+// bed section 50 cm long (as many as its length takes, each stretched a little to fit).
+constexpr double RailModel = 2.40, ToeLong = 0.25, SlatModelW = 0.60, ToePlateModelW = 0.50, BedModelL = 0.50;
 // The control box (her frame, m): out from her side, tall, along her; its buttons' size, how far they
 // stand out of its face, and how far above and below its middle.
 constexpr double BoxOut = 0.1, BoxTall = 0.36, BoxLong = 0.26;
@@ -70,16 +73,15 @@ void UDITruckRamps::HostSay(const FString& Line)
 	SaidCount++;
 }
 
-UStaticMeshComponent* UDITruckRamps::NewPiece(const TCHAR* Name, UMaterialInstanceDynamic* Look)
+UStaticMeshComponent* UDITruckRamps::NewPiece(const TCHAR* Name, const TCHAR* Mesh)
 {
 	AActor* Owner = GetOwner();
 	USceneComponent* Root = Owner ? Owner->GetRootComponent() : nullptr;
 	if (!Root) return nullptr;
-	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Owner, MakeUniqueObjectName(Owner, UStaticMeshComponent::StaticClass(), Name));
 	C->SetupAttachment(Root);
-	if (Cube) C->SetStaticMesh(Cube);
-	if (Look) C->SetMaterial(0, Look);
+	// (Its own baked look: the rails and toes in her dark paint, the slats bare steel, the box hi-vis yellow.)
+	if (UStaticMesh* M = DIFittings::Mesh(Mesh)) C->SetStaticMesh(M);
 	// (Drawn only: the deck's rails carry a truck, not the ramps' collision.)
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetCastShadow(true);
@@ -94,27 +96,28 @@ void UDITruckRamps::BeginPlay()
 	AActor* Owner = GetOwner();
 	if (!Owner || !Owner->GetRootComponent()) return;
 	// Her ramps' rails in her dark painted steel, their slats bare steel (Dead Iron's: paint and raw_steel).
-	Steel = DIShapeLook::Make(this, FLinearColor(0.11f, 0.11f, 0.105f), TEXT("Steel"), 0.7f, 0.55f);
-	SlatSteel = DIShapeLook::Make(this, FLinearColor(0.27f, 0.296f, 0.323f), TEXT("Steel"), 1.f, 0.55f);
-	for (int32 i = 0; i < 4; i++) Rails.Add(NewPiece(TEXT("RampRail"), Steel));
-	Bed = NewPiece(TEXT("TiltBed"), Steel);
+	for (int32 i = 0; i < 4; i++)
+	{
+		Rails.Add(NewPiece(TEXT("RampRail"), TEXT("RampRail")));
+		Hinges.Add(NewPiece(TEXT("RampHinge"), TEXT("RampHinge")));
+		Toes.Add(NewPiece(TEXT("RampToe"), TEXT("RampToe")));
+	}
+	for (int32 i = 0; i < 2; i++) ToePlates.Add(NewPiece(TEXT("RampToePlate"), TEXT("RampToePlate")));
 	// The control box: hi-vis yellow, a green UP button over a red DOWN one.
-	Box.Add(NewPiece(TEXT("RampBox"), DIShapeLook::Make(this, FLinearColor(0.85f, 0.6f, 0.03f), TEXT("Paint"), 0.f, 0.5f)));
-	Box.Add(NewPiece(TEXT("RampUp"), DIShapeLook::Make(this, FLinearColor(0.05f, 0.6f, 0.08f), TEXT("Paint"), 0.f, 0.35f)));
-	Box.Add(NewPiece(TEXT("RampDown"), DIShapeLook::Make(this, FLinearColor(0.75f, 0.04f, 0.03f), TEXT("Paint"), 0.f, 0.35f)));
+	Box = NewPiece(TEXT("RampBox"), TEXT("RampControl"));
 	Draw();
 }
 
 void UDITruckRamps::EndPlay(const EEndPlayReason::Type Why)
 {
-	for (TArray<TObjectPtr<UStaticMeshComponent>>* L : {&Rails, &Slats, &Box})
+	for (TArray<TObjectPtr<UStaticMeshComponent>>* L : {&Rails, &Hinges, &Toes, &ToePlates, &Slats, &BedPieces})
 	{
 		for (UStaticMeshComponent* C : *L)
 			if (C) C->DestroyComponent();
 		L->Reset();
 	}
-	if (Bed) Bed->DestroyComponent();
-	Bed = nullptr;
+	if (Box) Box->DestroyComponent();
+	Box = nullptr;
 	Super::EndPlay(Why);
 }
 
@@ -126,30 +129,19 @@ void UDITruckRamps::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 
 namespace
 {
-// A plate from A to B (her design frame, m) with its top on the line, Width across, Thick deep.
-void Place(UStaticMeshComponent* C, const DeadIronSim::V3& Com, const DeadIronSim::V3& A, const DeadIronSim::V3& B, double Width, double Thick)
+// A fitting laid from From along Along (her design frame, m; Along a unit direction) with its top on that line,
+// its x along it, its y across her (to her left) and its z out of its top, stretched by Scale along its own axes.
+void Lay(UStaticMeshComponent* C, const DeadIronSim::V3& Com, const DeadIronSim::V3& From, const DeadIronSim::V3& Along, const FVector& Scale = FVector::OneVector)
 {
 	if (!C) return;
-	const DeadIronSim::V3 Mid = (A + B) * 0.5;
-	const FVector Along = DITruckFrame::DirToUnreal(B - A);
-	const double Len = Along.Size();
-	if (Len < 1e-3)
+	const FVector X = DITruckFrame::DirToUnreal(Along).GetSafeNormal();
+	if (X.IsNearlyZero())
 	{
 		C->SetVisibility(false);
 		return;
 	}
-	// (Its Y across her, to her left, so its Z is the plate's top.)
-	const FQuat Rot = FRotationMatrix::MakeFromXY(Along / Len, FVector(-1, 0, 0)).ToQuat();
-	const FVector Loc = DITruckFrame::ToUnreal(Mid - Com) - Rot.GetAxisZ() * (Thick * 50.0);
-	C->SetRelativeTransform(FTransform(Rot, Loc, FVector(Len, Width, Thick)));
-	C->SetVisibility(true);
-}
-
-// A box square to her (her design frame, m): its middle and its size across, up and along her.
-void PlaceBox(UStaticMeshComponent* C, const DeadIronSim::V3& Com, const DeadIronSim::V3& Mid, const DeadIronSim::V3& Size)
-{
-	if (!C) return;
-	C->SetRelativeTransform(FTransform(FQuat::Identity, DITruckFrame::ToUnreal(Mid - Com), FVector(Size.x, Size.z, Size.y)));
+	const FQuat Rot = FRotationMatrix::MakeFromXY(X, FVector(-1, 0, 0)).ToQuat();
+	C->SetRelativeTransform(DIFittings::Put(C->GetStaticMesh(), FTransform(Rot, DITruckFrame::ToUnreal(From - Com)), Scale));
 	C->SetVisibility(true);
 }
 } // namespace
@@ -177,9 +169,11 @@ void UDITruckRamps::Draw()
 	const double A = Up + (Down - Up) * o;
 	const double L = o >= 0.999 ? FMath::Sqrt(FMath::Square(FootZ - D.HingeZ) + HingeY * HingeY) : D.RampLength;
 	const DeadIronSim::V3 Along(0.0, FMath::Sin(A), FMath::Cos(A));
-	// Slats a ramp this long takes (the last one whole on it).
-	const int32 PerRamp = FMath::Max(0, int32(FMath::FloorToDouble((L - SlatFirst - SlatL) / SlatPitch)) + 1);
-	while (Slats.Num() < PerRamp * 2) Slats.Add(NewPiece(TEXT("RampSlat"), SlatSteel));
+	// Each rail runs from the hinge to its toe, the toe (and the toe plate between) on to her foot. Slats a ramp
+	// this long takes up to its toe (the last one whole on it).
+	const double RailLong = FMath::Max(0.05, L - ToeLong);
+	const int32 PerRamp = FMath::Max(0, int32(FMath::FloorToDouble((RailLong - SlatFirst - SlatL) / SlatPitch)) + 1);
+	while (Slats.Num() < PerRamp * 2) Slats.Add(NewPiece(TEXT("RampSlat"), TEXT("RampSlat")));
 	const double Inner = FMath::Max(0.05, D.RampWidth - 2.0 * RailW);
 	for (int32 s = 0; s < 2; s++)
 	{
@@ -187,23 +181,37 @@ void UDITruckRamps::Draw()
 		const DeadIronSim::V3 Hinge(X, HingeY, D.HingeZ);
 		for (int32 r = 0; r < 2; r++)
 		{
+			const int32 i = s * 2 + r;
 			const DeadIronSim::V3 Edge(X + (r == 0 ? -1.0 : 1.0) * (D.RampWidth - RailW) * 0.5, HingeY, D.HingeZ);
-			Place(Rails[s * 2 + r], Com, Edge, Edge + Along * L, RailW, RailT);
+			Lay(Rails[i], Com, Edge, Along, FVector(RailLong / RailModel, 1.0, 1.0));
+			Lay(Hinges[i], Com, Edge, Along);
+			Lay(Toes[i], Com, Edge + Along * RailLong, Along);
 		}
+		Lay(ToePlates[s], Com, Hinge + Along * RailLong, Along, FVector(1.0, Inner / ToePlateModelW, 1.0));
 		for (int32 k = 0; k < PerRamp; k++)
-		{
-			const DeadIronSim::V3 From = Hinge + Along * (SlatFirst + k * SlatPitch);
-			Place(Slats[s * PerRamp + k], Com, From, From + Along * SlatL, Inner, SlatT);
-		}
+			Lay(Slats[s * PerRamp + k], Com, Hinge + Along * (SlatFirst + k * SlatPitch), Along, FVector(1.0, Inner / SlatModelW, 1.0));
 	}
 	for (int32 i = PerRamp * 2; i < Slats.Num(); i++)
 		if (Slats[i]) Slats[i]->SetVisibility(false);
-	// The tilt bed's plate, from the headboard to her tail, on its slope (on her deck when raised).
-	if (Bed)
+	// The tilt bed, from the headboard to her tail, on its slope (on her deck when raised): BedW across, BedT deep,
+	// in sections of about half a metre.
+	int32 Sections = 0;
+	if (bTilt)
 	{
-		if (!bTilt) Bed->SetVisibility(false);
-		else Place(Bed, Com, DeadIronSim::V3(0, D.Rail(D.Stop, o), D.Stop), DeadIronSim::V3(0, HingeY, D.HingeZ), BedW, BedT);
+		const DeadIronSim::V3 Head(0, D.Rail(D.Stop, o), D.Stop), Tail(0, HingeY, D.HingeZ);
+		const DeadIronSim::V3 Run = Tail - Head;
+		const double Long = Run.Length();
+		if (Long > 1e-3)
+		{
+			Sections = FMath::Max(1, FMath::CeilToInt(Long / BedModelL));
+			const double Each = Long / Sections;
+			const DeadIronSim::V3 Way = Run * (1.0 / Long);
+			while (BedPieces.Num() < Sections) BedPieces.Add(NewPiece(TEXT("TiltBed"), TEXT("TiltBedSection")));
+			for (int32 k = 0; k < Sections; k++) Lay(BedPieces[k], Com, Head + Way * (k * Each), Way, FVector(Each / BedModelL, 1.0, 1.0));
+		}
 	}
+	for (int32 i = Sections; i < BedPieces.Num(); i++)
+		if (BedPieces[i]) BedPieces[i]->SetVisibility(false);
 	DrawBox();
 }
 
@@ -212,13 +220,13 @@ void UDITruckRamps::DrawBox()
 	const ADITruck* T = Cast<ADITruck>(GetOwner());
 	UDIHaulSubsystem* Haul = UDIHaulSubsystem::Get(this);
 	const DeadIronSim::HaulSpec* K = T && Haul ? Haul->KindHaul(T->Kind) : nullptr;
-	if (!T || !T->Sim() || !K || Box.Num() < 3) return;
+	if (!T || !T->Sim() || !K || !Box) return;
 	const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
-	// (Its back on her side at the control point, its face out to her right.)
+	// (Its back on her side at the control point, its face out to her right: BoxOut deep, BoxTall high, BoxLong
+	// along her, its buttons ButtonApart over and under its middle, their faces ButtonOut proud, as modelled.)
 	const DeadIronSim::V3 C = K->Deck.ControlAt();
-	PlaceBox(Box[0], Com, C + DeadIronSim::V3(BoxOut * 0.5, 0, 0), DeadIronSim::V3(BoxOut, BoxTall, BoxLong));
-	for (int32 b = 0; b < 2; b++)
-		PlaceBox(Box[1 + b], Com, C + DeadIronSim::V3(BoxOut + ButtonOut * 0.5, b == 0 ? ButtonApart : -ButtonApart, 0), DeadIronSim::V3(ButtonOut, ButtonSize, ButtonSize));
+	Box->SetRelativeTransform(DIFittings::Put(Box->GetStaticMesh(), FTransform(DITruckFrame::ToUnreal(C - Com))));
+	Box->SetVisibility(true);
 }
 
 FVector UDITruckRamps::ControlAt() const

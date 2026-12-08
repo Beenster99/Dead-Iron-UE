@@ -130,6 +130,42 @@ painted green, as the workshop does it.
 workshop's own `M_DIVehiclePaint` stays on the existing trucks and can read this library's textures
 (`steel_blasted`, `steel_pitted`, `rust_heavy`, `primer`, `paint_gloss`) in place of `Data/Workshop/Surfaces`.
 
+## Scanned sets (quality plan Q3, 8 Dec 2026)
+
+The person, 8 Dec: "having proper textures would have a great impact on the quality of the look". They chose
+Poly Haven photoscans (CC0), with Megascans used first wherever they add one in Fab. `Tools/surfaces/scans.json`
+lists which generated sets a scan replaces:
+
+| Set | Scan | Real size |
+|---|---|---|
+| `paint_old` | `green_metal_rust` (its light and dark only; the paint colour is the game's) | 1 m |
+| `rust_light` | `rust_coarse_01` | 2.2 m |
+| `rust_heavy` | `rusty_metal_05` (other paint's blue flecks turned to rust's hue) | 1.25 m |
+| `mud_dust` | `brown_mud_dry` | 1.3 m |
+| `rubber_worn` | `rubberized_track` (grain only) | 2 m |
+| `wood_weathered` | `wood_planks_grey` (turned so the grain runs along U) | 1.5 m |
+| `canvas_weave` | `hessian_380` (weave only; dyed by the canvas colour) | 27 cm |
+
+At 4k that is 18 to 150 texels a centimetre. The rest stay generated: neither Poly Haven nor Megascans has
+blasted, pitted, bare or mill-scale steel, and weld beads, primer, fresh gloss paint, grime and glass film
+have no clean scan either.
+
+`Tools/surfaces/fetch_scans.py` (the build's `surface_scans` step, before `surfaces`; the PC's Python with
+numpy and Pillow) fetches them into `build/surfaces/download` and turns each into the library's form in
+`build/surfaces/scanned`: colour brought to the generated set's mean (so the recipe's tuning holds), roughness
+keeping the scan's variation around the generated set's mean, metallic the set's own, height from the scan's
+displacement over the set's `height_mm`, the scan's own DirectX normal and AO. It writes
+`build/surfaces/library.json`, which `ue_build_surfaces.py`, `ue_build_workshop.py` and
+`ue_build_vehicle_materials.py` read when it is there (the scanned sets at their real size); without it they
+build the generated look as before. `check_scans.py` (CI) checks the list without fetching.
+
+The bare parts get scanned detail too: `M_DIVehicle_Rubber` and `_Canvas` lay the scanned rubber and canvas
+triplanar in the part's own frame (`Tools/vehicle_look/scan_detail.hlsl`, `ScanTile`, `ScanAmount`: 0 on the
+bakelite, stickers and porcelain that share the rubber's material, 0.6 on rubber, 1 on canvas). Wood isn't:
+the scan is several planks, and its gaps would cross a truck's own bed planks.
+
+The shed's scans (`Tools/shed/fetch_shed.py`) are fetched at 4k, not 2k; `ue_shed.py` re-imports any it had at 2k.
+
 ## Previews
 
 `python3 Tools/surfaces/blender_preview.py --out <folder> --board` (needs `pip install bpy==5.3.0`; CPU

@@ -2,7 +2,7 @@
 // drips; Docs/Mud.md) by script, so they are made again the same way on any PC with nobody at the editor:
 // Tools/ue_build_exhaust.py calls BuildExhaustNiagara after it has made M_DIExhaustSmokeFx and
 // M_DIHeatHazeFx; Tools/ue_build_mud.py calls BuildMudNiagara after it has made the mud's meshes and
-// M_MudFlung.
+// M_MudFlung; Tools/shed/ue_shed.py calls BuildShedAirNiagara after it has made M_DIShedAir.
 //
 // The same way as the weather's (Weather/DIWeatherNiagaraBuilder): GPU emitters made from the engine's
 // Minimal emitter, a spawn count or rate read from a user parameter, the particle attributes the bodies
@@ -30,4 +30,9 @@ public:
 	// Makes /Game/Mud/NS_DIMudFling afresh, compiles and saves it. "" when it compiled, else what went wrong.
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Fx")
 	static FString BuildMudNiagara();
+
+	// Makes /Game/Shed/NS_DIShedAir afresh (the shed's hazy air: volume-domain sprites the volumetric fog takes in,
+	// Tools/shed/niagara_shed_air.hlsl; M_DIShedAir is Tools/shed/ue_shed.py's), compiles and saves it.
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Fx")
+	static FString BuildShedAirNiagara();
 };

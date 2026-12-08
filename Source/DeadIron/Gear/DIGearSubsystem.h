@@ -125,8 +125,9 @@ private:
 		bool bLoaded = false;
 		FTransform Home;         // where the level stood it (moved from there, it gets a spot)
 		float SentAgo = 0.f;     // (host: since its pose was last written to the state)
-		// An axle stand's pin and its saddle, drawn wound up out of it (every machine).
-		TWeakObjectPtr<UStaticMeshComponent> Pin, Saddle;
+		// An axle stand's pin (its ratchet bar and cradle: Tools/fittings standPin), drawn wound up out of it (every
+		// machine).
+		TWeakObjectPtr<UStaticMeshComponent> Pin;
 	};
 	TMap<FName, FPiece> Pieces;
 	TWeakObjectPtr<ADIGearState> State;

@@ -18,6 +18,7 @@
 #include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
+#include "Look/DIFittings.h"
 #include "Misc/Paths.h"
 #include "Physics/DIPhysics.h"
 #include "Vehicle/DITruck.h"
@@ -974,63 +975,53 @@ void UDIGearSubsystem::ShowPin(FPiece& P, float Raise)
 {
 	AActor* A = P.Actor.Get();
 	if (!A) return;
+	UStaticMesh* PinM = DIFittings::Mesh(TEXT("StandPin"));
 	if (!P.Pin.IsValid())
 	{
-		static UStaticMesh* Cyl = nullptr;
-		static UStaticMesh* Cube = nullptr;
-		if (!Cyl) Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-		if (!Cube) Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		auto Make = [A, Base](UStaticMesh* M, const TCHAR* Name) {
-			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, Name);
-			C->SetStaticMesh(M);
-			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C->SetMobility(EComponentMobility::Movable);
-			C->SetupAttachment(A->GetRootComponent());
-			C->RegisterComponent();
-			if (Base)
-			{
-				// (Bright steel: the pin and its saddle, against the stand's paint.)
-				UMaterialInstanceDynamic* MI = UMaterialInstanceDynamic::Create(Base, C);
-				MI->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.5f, 0.5f, 0.53f));
-				C->SetMaterial(0, MI);
-			}
-			C->SetVisibility(false);
-			return C;
-		};
-		if (!Cyl || !Cube) return;
-		P.Pin = Make(Cyl, TEXT("StandPin"));
-		P.Saddle = Make(Cube, TEXT("StandSaddle"));
+		// The stand's ratchet bar and its cradle (Tools/fittings standPin: its origin in the cradle's seat, the bar
+		// 40 cm down from it into the stand's tube), in its own zinc-plated steel.
+		if (!PinM) return;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("StandPin"));
+		C->SetStaticMesh(PinM);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetupAttachment(A->GetRootComponent());
+		C->RegisterComponent();
+		C->SetVisibility(false);
+		P.Pin = C;
 	}
 	UStaticMeshComponent* Pin = P.Pin.Get();
-	UStaticMeshComponent* Saddle = P.Saddle.Get();
-	if (!Pin || !Saddle) return;
+	if (!Pin) return;
 	const bool bShow = Raise > 0.1f && !A->IsHidden();
 	if (Pin->IsVisible() != bShow) Pin->SetVisibility(bShow);
-	if (Saddle->IsVisible() != bShow) Saddle->SetVisibility(bShow);
 	if (!bShow)
 	{
-		// Put away: shrunk to a speck inside the stand. Hidden at the engine shapes' own size (a metre cube and
-		// cylinder round its origin) they still count in the actor's bounds, which put its bottom half a metre
-		// under the floor (0.9.0: gear:pickup and stand:fetch found "no room to stand" beside every stand).
+		// Put away: shrunk to a speck inside the stand. Hidden at its own size (the bar 40 cm down from its seat)
+		// it would still count in the actor's bounds and could put its bottom under the floor (0.9.0: gear:pickup and
+		// stand:fetch found "no room to stand" beside every stand when the engine shapes did that).
 		const FVector Mid = P.Box.GetCenter();
-		for (UStaticMeshComponent* C : {Pin, Saddle})
-			if (C->GetRelativeScale3D().GetAbsMax() > 0.002)
-			{
-				C->SetRelativeLocationAndRotation(Mid, FRotator::ZeroRotator);
-				C->SetRelativeScale3D(FVector(0.001));
-			}
+		if (Pin->GetRelativeScale3D().GetAbsMax() > 0.002)
+		{
+			Pin->SetRelativeLocationAndRotation(Mid, FRotator::ZeroRotator);
+			Pin->SetRelativeScale3D(FVector(0.001));
+		}
 		return;
 	}
-	// In the actor's own (scaled) frame: the pin up out of the stand's tube to Raise over its top, the saddle on it.
+	// In the actor's own (scaled) frame: the cradle's seat Raise over the stand's top (where she rests: the stand's
+	// head), the bar down into its tube; the actor's scale undone so the pin is its real size.
 	const FVector Sc(FMath::Max(0.01, FMath::Abs(P.Scale.X)), FMath::Max(0.01, FMath::Abs(P.Scale.Y)), FMath::Max(0.01, FMath::Abs(P.Scale.Z)));
 	const FVector Mid = P.Box.GetCenter();
-	const double Len = double(Raise) + 6.0;   // (6 cm of it still in the tube)
 	const double Top = P.Box.Max.Z + Raise / Sc.Z;
-	Pin->SetRelativeLocationAndRotation(FVector(Mid.X, Mid.Y, Top - (Len * 0.5) / Sc.Z), FRotator::ZeroRotator);
-	Pin->SetRelativeScale3D(FVector(0.04 / Sc.X, 0.04 / Sc.Y, (Len / 100.0) / Sc.Z));
-	Saddle->SetRelativeLocationAndRotation(FVector(Mid.X, Mid.Y, Top - 1.0 / Sc.Z), FRotator::ZeroRotator);
-	Saddle->SetRelativeScale3D(FVector(0.1 / Sc.X, 0.1 / Sc.Y, 0.02 / Sc.Z));
+	const FTransform Placed = DIFittings::Put(PinM, FTransform(FVector(Mid.X, Mid.Y, Top)));
+	// (The mesh's axes each lie along one of the actor's: each undoes that axis's scale.)
+	FVector Undo(1.0);
+	for (int32 j = 0; j < 3; j++)
+	{
+		const FVector D = Placed.GetRotation().RotateVector(FVector(j == 0 ? 1.0 : 0.0, j == 1 ? 1.0 : 0.0, j == 2 ? 1.0 : 0.0)).GetAbs();
+		Undo[j] = 1.0 / (D.X >= D.Y && D.X >= D.Z ? Sc.X : (D.Y >= D.Z ? Sc.Y : Sc.Z));
+	}
+	Pin->SetRelativeLocationAndRotation(Placed.GetLocation(), Placed.GetRotation());
+	Pin->SetRelativeScale3D(Undo);
 }
 
 // ---- Chaos (Docs/Physics.md) ----

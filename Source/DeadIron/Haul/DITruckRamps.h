@@ -3,7 +3,10 @@
 // Dead Iron's: two rails and a steel slat every 20 cm, from her tail to the ground, standing up behind it
 // when raised; a tilt bed's plate along its slope), from her kind's deck numbers (hinge, crest, headboard)
 // and her own ramps' length (hydraulic ramps are longer), and her ramps' control box on her right side: a
-// yellow box with a green UP button and a red DOWN button.
+// yellow box with a green UP button and a red DOWN button. Every piece is a modelled fitting
+// (Look/DIFittings, Tools/fittings/blender_fittings.py): rails stretched to the ramp with a hinge clevis and a
+// tapered toe on each, a toe plate, tread slats, the tilt bed in half-metre tread plate sections, the control
+// station.
 //
 // (Dead Iron baked a stowed pair into the Carrier's model as well, which never moved: 0.8.0, the person,
 // "there are two sets of ramps on the lomond and the wrong ones come down. The slatted ones should move."
@@ -14,7 +17,6 @@
 #include "Components/ActorComponent.h"
 #include "DITruckRamps.generated.h"
 
-class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 
 UCLASS(ClassGroup = (DeadIron))
@@ -69,20 +71,23 @@ private:
 	UPROPERTY(Replicated)
 	int32 SaidCount = 0;
 
-	// Each ramp's two rails (left ramp's first), its slats (as many as her ramps' length takes), her control box.
+	// Each ramp's two rails (left ramp's first) with their hinges and toes, its toe plate, its slats (as many as
+	// her ramps' length takes), the tilt bed's sections (as many as its length takes), her control box.
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Rails;
 	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Hinges;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Toes;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> ToePlates;
+	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Slats;
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> Box;
+	TArray<TObjectPtr<UStaticMeshComponent>> BedPieces;
 	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> Bed;
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> Steel;
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> SlatSteel;
-	UStaticMeshComponent* NewPiece(const TCHAR* Name, UMaterialInstanceDynamic* Look);
+	TObjectPtr<UStaticMeshComponent> Box;
+	UStaticMeshComponent* NewPiece(const TCHAR* Name, const TCHAR* Mesh);
 	void DrawBox();
 	// What they were last drawn at (redrawn only when it changes).
 	float DrawnOpen = -1.f, DrawnLength = -1.f;
