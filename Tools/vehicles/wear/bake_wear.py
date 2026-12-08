@@ -43,12 +43,14 @@ NAMES = {v: k for k, v in COMPS.items()}
 
 TEXELS_PER_M = 450.0       # about 4.5 a centimetre (Docs/Surfaces.md asks 4)
 MIN_RES, MAX_RES = 64, 2048
+BIG_M2, BIG_RES = 40.0, 4096  # a part bigger than this (a tracked hull with its links) gets the bigger map
 EDGE_M = 0.012             # convex edge wear reaches this far from the edge
 CAVITY_M = 0.03            # cavity reaches this far from an inside corner
+CREEP_M = 0.12             # B: how far rust creeps in from an edge, seam or corner (rust.hlsl's field leans on it)
 SHARP_DEG = 28.0           # a fold sharper than this is an edge (smooth shading across rounder ones)
 WELD_M = 0.0002            # positions this close are one (the export splits vertices along hard edges)
 PAD = 4                    # texels of padding round each chart
-BAKE_VERSION = 1
+BAKE_VERSION = 2          # 2: B channel (creep)
 
 
 # ---- glb in and out -------------------------------------------------------------------------------
@@ -128,26 +130,29 @@ def unwrap(pos, tri):
     # would be a chart of its own. So the unwrap sees the welded mesh, and the split vertices come back after.)
     wp, wt = welded(pos, tri)
 
-    def gen(tpu):
+    top = BIG_RES if area > BIG_M2 else MAX_RES
+
+    def gen(tpu, pad=PAD):
         atlas = xatlas.Atlas()
         atlas.add_mesh(wp.astype(np.float32), wt.astype(np.uint32))
         po = xatlas.PackOptions()
-        po.padding = PAD
+        po.padding = pad
         po.bilinear = True
         po.rotate_charts = True
         po.texels_per_unit = tpu
         atlas.generate(xatlas.ChartOptions(), po)
         side = max(atlas.width, atlas.height, 1)
-        res = int(np.clip(2 ** np.ceil(np.log2(side)), MIN_RES, MAX_RES))
+        res = int(np.clip(2 ** np.ceil(np.log2(side)), MIN_RES, top))
         return atlas, side, res
 
-    tpu = TEXELS_PER_M
-    atlas, side, res = gen(tpu)
-    while atlas.atlas_count > 1 or side > MAX_RES:
-        tpu *= 0.7 * MAX_RES / side
-        atlas, side, res = gen(tpu)
+    # (Starting near what fits: a big part's every try is minutes, Thane's hull 3 minutes.)
+    tpu = min(TEXELS_PER_M, float(np.sqrt(0.45 * top * top / max(area, 1e-6))))
+    atlas, side, res = gen(tpu, pad=PAD if area <= BIG_M2 else 2)
+    while atlas.atlas_count > 1 or side > top:
+        tpu *= 0.9 * top / side if side > top else 0.8
         if tpu < 20:
-            raise RuntimeError("couldn't fit one atlas of %d" % MAX_RES)
+            raise RuntimeError("couldn't fit one atlas of %d" % top)
+        atlas, side, res = gen(tpu, pad=PAD if area <= BIG_M2 else 2)
     # (Just over a power of two wastes three quarters of the next one: one try at a fifth less density to fit
     # the smaller; many tiny charts' padding often won't shrink, and then the bigger stands.)
     if res > MIN_RES and side <= res / 2 * 1.25:
@@ -283,7 +288,9 @@ def dilate(img, mask, n=PAD + 2):
     return img
 
 
-def bake_part(path, out_png):
+def bake_part(path, out_png, keep_res=None):
+    """Unwrap a part into TEXCOORD_3 and bake its wear map. With keep_res (the size it was baked at) and a
+    TEXCOORD_3 already on every primitive, only the map is baked again, over the unwrap it has."""
     g, bin_ = read_glb(path)
     if len(g["meshes"]) != 1 or g.get("images"):
         raise RuntimeError("expected one mesh and no images")
@@ -301,6 +308,9 @@ def bake_part(path, out_png):
         off += len(pos)
     pos = np.concatenate(allpos)
     tri = np.concatenate(alltri)
+    if keep_res and all("TEXCOORD_3" in d[1] for d in data):
+        uv = np.concatenate([d[1]["TEXCOORD_3"][0] for d in data]).astype(np.float64)
+        return bake_map(pos, tri, uv, int(keep_res), out_png, float(tri_area(pos, tri).sum()))
     vmap, idx, uv, res, area = unwrap(pos, tri)
     # Rebuild each primitive on the unwrapped vertices (the new triangles keep the old ones' order).
     arrays = []
@@ -324,19 +334,27 @@ def bake_part(path, out_png):
         ti = remap[t_new].reshape(-1).astype(np.uint32)
         arrays.append((ti, {"componentType": 5125, "count": int(len(ti)), "type": "SCALAR"}))
         p["indices"] = len(arrays) - 1
-    # The bake.
-    pos3 = pos[vmap]
+    write_glb(path, g, arrays)
+    return bake_map(pos[vmap], idx, uv, res, out_png, area)
+
+
+def bake_map(pos3, idx, uv, res, out_png, area):
+    """R edge, G cavity, B creep over a part's TEXCOORD_3 (uv per vertex of pos3, triangles idx)."""
+    pos, tri = pos3, idx
     tid = raster(uv, idx, res)
     ys, xs, pts = surface_points(uv, idx, pos3, tid, res)
     convex, concave = sharp_edges(pos, tri)
     img = np.zeros((res, res, 3), np.float32)
     img[ys, xs, 0] = falloff(pts, convex, EDGE_M)
     img[ys, xs, 1] = falloff(pts, concave, CAVITY_M)
+    # (Rust starts where water and grime sit and the paint is thinnest: edges, seams and inside corners, and
+    # spreads in from there, so a panel's middle stays painted longest: the Scout's spots mid-panel, 8 Dec.)
+    both = np.concatenate([a for a in (convex, concave) if len(a)]) if (len(convex) or len(concave)) else convex
+    img[ys, xs, 2] = falloff(pts, both, CREEP_M)
     img = dilate(img, tid >= 0)
     from PIL import Image
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
     Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB").save(out_png, optimize=True)
-    write_glb(path, g, arrays)
     cover = float((tid >= 0).mean())
     return {"res": res, "area_m2": round(float(area), 4), "cover": round(cover, 3)}
 
@@ -366,7 +384,9 @@ def bake_kind(kind, only=None):
     for n in names:
         glb = os.path.join(parts_dir, n + ".glb")
         try:
-            info = bake_part(glb, os.path.join(wear_dir, n + ".png"))
+            prev = man["parts"].get(n)
+            keep = prev["res"] if (prev and prev.get("glb") == glb_hash(glb)) else None
+            info = bake_part(glb, os.path.join(wear_dir, n + ".png"), keep)
         except Exception as e:  # noqa: BLE001 - one part's failure is reported, the rest go on
             print("  %s/%s FAILED: %s" % (kind, n, e))
             failed.append(n)
@@ -392,6 +412,10 @@ def check(kinds):
             bad.append("%s: no wear bake (python3 Tools/vehicles/wear/bake_wear.py %s)" % (kind, kind))
             continue
         man = json.load(open(man_path))
+        if man.get("version") != BAKE_VERSION:
+            bad.append("%s: baked by version %s, now %d (python3 Tools/vehicles/wear/bake_wear.py %s)" % (
+                kind, man.get("version"), BAKE_VERSION, kind))
+            continue
         for f in sorted(os.listdir(parts_dir)):
             if not f.endswith(".glb"):
                 continue

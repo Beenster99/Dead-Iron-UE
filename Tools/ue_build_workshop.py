@@ -899,8 +899,16 @@ float3 D = float3(-(G.x + Pivot.x), G.y + Pivot.y, -(G.z + Pivot.z));
 float upN = nl0.z;
 float b0 = Box01.x, b1 = Box01.y, b2 = Box23.x, b3 = Box23.y;
 float rf = R.RustDrawn(D, b0, b1, b2, b3, upN);
-float bloom = R.Bloom(rf, BloomCut, 0.5);
-float thick = R.Thick(rf, ThickCut);
+float3 baked = float3(0.0, 0.0, 0.0);
+// (Texture2DSample: filtered in the raster pass so thin edges don't sparkle far off, level 0 in ray tracing,
+// where a raw Sample won't compile: closest-hit shaders, 8 Dec 2026.)
+if (WearOn > 0.5) baked = Texture2DSample(WearBake, WearBakeSampler, UV3).rgb;
+// Drawn rust leans on the bake's creep (B: near a real edge, seam or inside corner): it starts there and
+// spreads in, and a panel's open middle holds its paint longest; the rules' own field (holes) is untouched.
+// (Build 30 Scout shots: the box-led field alone put round spots all over the panels, 8 Dec 2026.)
+float rfD = WearOn > 0.5 ? rf + (0.45 - baked.z) * 0.09 : rf;
+float bloom = R.Bloom(rfD, BloomCut, 0.5);
+float thick = R.Thick(rfD, ThickCut);
 float solid = R.Solid(rf, OpenCut, Holey);
 float putty = (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? solid : 0.0;
 putty *= saturate(1.0 - primedHere - paintedHere);
@@ -908,10 +916,6 @@ putty *= saturate(1.0 - primedHere - paintedHere);
 // R within about 1.2 cm of a real outside edge, G near an inside corner), else from the piece's rust box
 // (m to its edges, Docs/Condition.md).
 float edge = 0.0, low = 0.0, cavity = 0.0;
-float2 baked = float2(0.0, 0.0);
-// (Texture2DSample: filtered in the raster pass so thin edges don't sparkle far off, level 0 in ray tracing,
-// where a raw Sample won't compile: closest-hit shaders, 8 Dec 2026.)
-if (WearOn > 0.5) baked = Texture2DSample(WearBake, WearBakeSampler, UV3).rg;
 if (b0 + b1 > 0.0001)
 {
     float lying = b2 < -0.5 ? 1.0 : 0.0;

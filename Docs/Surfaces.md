@@ -180,15 +180,18 @@ on 4 cores) does every part of a truck:
   vertices on the new seams are split. That is the UV the workshop's fine work mask already reads, so
   `ue_import_vehicles.py` keeps it instead of making lightmap UVs over it (a part with a wear map).
 - **Bake** to `Data/Vehicles/<kind>/wear/<part>.png` (Git LFS; linear RGB): R convex edge, within 1.2 cm of a
-  fold sharper than 28 degrees or a sheet's open edge; G cavity, within 3 cm of an inside fold; B spare. About
-  4.5 texels a centimetre, at most 2048 a side, padded past every chart.
+  fold sharper than 28 degrees or a sheet's open edge; G cavity, within 3 cm of an inside fold; B creep, within 12 cm of either (bake version 2). About
+  4.5 texels a centimetre, at most 2048 a side (4096 for a part over 40 m2, Thane's hull with its links),
+  padded past every chart. A rebake over an unchanged glb keeps its unwrap and only bakes the map again.
 - `wear.json` beside them records each part's texture size and its glb's hash: `--check` (CI, vehicle_rebuild
   workflow) fails when a part was rebuilt after its bake. **Re-run the bake after rebuilding a truck.**
 
 In Unreal the wear maps are `/Game/Vehicles/<Kind>/Wear/T_<Kind>_<part>_Wear`; `DIWorkshopLook` gives each
 part's `M_DIVehicleSurface` instance its map (`WearBake`, `WearOn`), and `VSURF_GAME_HLSL` takes edge and
-cavity from it instead of from the rust box. The rules' rust, chips, creases and dents still add on top, and a
-part without a map looks as before.
+cavity from it instead of from the rust box. Its creep (B) moves the drawn rust: the field is lowered near
+real edges, seams and corners and raised over a panel's open middle (`rfD`), so rust starts at the edges and
+spreads in instead of spotting the middle of a panel. Holes still follow the rules' own field. The rules'
+rust, chips, creases and dents still add on top, and a part without a map looks as before.
 
 Also 8 Dec: rust patches have ragged outlines at a few centimetres (`rust.hlsl` `RustDrawn`) and a softer
 edge (`Bloom`), and old paint chalks less (`age.hlsl` = `compose.py`): rough and wreck Scouts had faded to near

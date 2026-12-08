@@ -1,0 +1,233 @@
+{
+ "parts": {
+  "axle0": {
+   "area_m2": 0.5534,
+   "cover": 0.113,
+   "glb": "73dacd2e2c05c3b0",
+   "res": 1024
+  },
+  "axle1": {
+   "area_m2": 0.5534,
+   "cover": 0.113,
+   "glb": "de51f4faa1ab7a98",
+   "res": 1024
+  },
+  "doorL": {
+   "area_m2": 2.5602,
+   "cover": 0.518,
+   "glb": "6428c954c061d37b",
+   "res": 1024
+  },
+  "doorR": {
+   "area_m2": 2.7275,
+   "cover": 0.554,
+   "glb": "be42eed429e8d589",
+   "res": 1024
+  },
+  "drawbar": {
+   "area_m2": 0.8431,
+   "cover": 0.315,
+   "glb": "d6a78e983ab454c4",
+   "res": 512
+  },
+  "floor": {
+   "area_m2": 9.2131,
+   "cover": 0.456,
+   "glb": "c2f529d7204168cb",
+   "res": 2048
+  },
+  "front": {
+   "area_m2": 4.3816,
+   "cover": 0.217,
+   "glb": "0cf5d223ccf54f67",
+   "res": 2048
+  },
+  "hitch": {
+   "area_m2": 0.1662,
+   "cover": 0.545,
+   "glb": "8a78f0707c7cd4c4",
+   "res": 256
+  },
+  "jockey": {
+   "area_m2": 0.2626,
+   "cover": 0.221,
+   "glb": "cd52e28a69c2cf15",
+   "res": 512
+  },
+  "lampL": {
+   "area_m2": 0.1258,
+   "cover": 0.121,
+   "glb": "f5704bbb0c24c165",
+   "res": 512
+  },
+  "lampR": {
+   "area_m2": 0.1258,
+   "cover": 0.121,
+   "glb": "a095e9d78bc785ed",
+   "res": 512
+  },
+  "roof": {
+   "area_m2": 10.2769,
+   "cover": 0.41,
+   "glb": "49a7f30af125a23e",
+   "res": 1024
+  },
+  "shell": {
+   "area_m2": 6.1333,
+   "cover": 0.308,
+   "glb": "f85efe2da6f63117",
+   "res": 2048
+  },
+  "sideL": {
+   "area_m2": 9.2443,
+   "cover": 0.455,
+   "glb": "539e7361b5845af9",
+   "res": 2048
+  },
+  "sideR": {
+   "area_m2": 9.2443,
+   "cover": 0.455,
+   "glb": "628f97f37315aee8",
+   "res": 2048
+  },
+  "spring0": {
+   "area_m2": 0.1789,
+   "cover": 0.283,
+   "glb": "b2faee65b8d8723b",
+   "res": 256
+  },
+  "spring1": {
+   "area_m2": 0.1789,
+   "cover": 0.281,
+   "glb": "eca58ecbd094f57d",
+   "res": 256
+  },
+  "spring2": {
+   "area_m2": 0.1789,
+   "cover": 0.282,
+   "glb": "f339351b66d15e5a",
+   "res": 256
+  },
+  "spring3": {
+   "area_m2": 0.1789,
+   "cover": 0.161,
+   "glb": "d1c1496cebe3335d",
+   "res": 512
+  },
+  "upg_allTerrainTyres": {
+   "area_m2": 0.6011,
+   "cover": 0.27,
+   "glb": "d0185fbae1b02ee7",
+   "res": 512
+  },
+  "upg_heavySprings": {
+   "area_m2": 1.2599,
+   "cover": 0.271,
+   "glb": "cea60ad88295f62b",
+   "res": 1024
+  },
+  "upg_helperSprings": {
+   "area_m2": 0.4452,
+   "cover": 0.385,
+   "glb": "ad2ca9d3cdc275e3",
+   "res": 512
+  },
+  "upg_liftBlocks": {
+   "area_m2": 0.8115,
+   "cover": 0.175,
+   "glb": "e38e335a9709d22a",
+   "res": 1024
+  },
+  "upg_lockers": {
+   "area_m2": 1.1545,
+   "cover": 0.504,
+   "glb": "e995750bd306f85c",
+   "res": 512
+  },
+  "upg_mudTyres": {
+   "area_m2": 0.4239,
+   "cover": 0.234,
+   "glb": "d3445e7a3a88d3db",
+   "res": 512
+  },
+  "upg_plankMounts": {
+   "area_m2": 0.4871,
+   "cover": 0.187,
+   "glb": "55acf96c21dac17f",
+   "res": 512
+  },
+  "upg_roadTyres": {
+   "area_m2": 0.5166,
+   "cover": 0.106,
+   "glb": "14ed0441ba8bc66b",
+   "res": 1024
+  },
+  "upg_twinRears": {
+   "area_m2": 1.7247,
+   "cover": 0.348,
+   "glb": "0ab8596f223c14b9",
+   "res": 1024
+  },
+  "upg_twinRears_w3": {
+   "area_m2": 1.4481,
+   "cover": 0.296,
+   "glb": "f7147c2b65b91681",
+   "res": 1024
+  },
+  "upg_tyreChains": {
+   "area_m2": 0.3148,
+   "cover": 0.167,
+   "glb": "24b5e32f17381ebd",
+   "res": 512
+  },
+  "upg_workLamps": {
+   "area_m2": 0.5506,
+   "cover": 0.262,
+   "glb": "28960ad748e01c29",
+   "res": 512
+  },
+  "upg_workshopFitOut": {
+   "area_m2": 7.1272,
+   "cover": 0.357,
+   "glb": "bd85f4ac6d2a5016",
+   "res": 2048
+  },
+  "wheel0": {
+   "area_m2": 2.0522,
+   "cover": 0.22,
+   "glb": "fc95343fe8d7a280",
+   "res": 1024
+  },
+  "wheel1": {
+   "area_m2": 2.0522,
+   "cover": 0.221,
+   "glb": "1ebf693d7b20b9f1",
+   "res": 1024
+  },
+  "wheel2": {
+   "area_m2": 2.0522,
+   "cover": 0.222,
+   "glb": "b84a4562be3f070f",
+   "res": 1024
+  },
+  "wheel3": {
+   "area_m2": 2.0522,
+   "cover": 0.22,
+   "glb": "8f48b7ab11750972",
+   "res": 1024
+  },
+  "wingL": {
+   "area_m2": 1.1041,
+   "cover": 0.39,
+   "glb": "86e957315ada60d6",
+   "res": 512
+  },
+  "wingR": {
+   "area_m2": 1.1041,
+   "cover": 0.4,
+   "glb": "3b6ec9c19c5e328a",
+   "res": 512
+  }
+ },
+ "version": 2
+}
