@@ -212,7 +212,7 @@ int main()
 				HlslShim::PixelCm() = i % 4 == 0 ? 2.0f : 0.02f;
 				const float3 P(std::sin(i * 1.7) * 80, std::cos(i * 0.9) * 120, std::sin(i * 0.37) * 60 + i * 0.13);
 				const float3 N = HlslShim::normalize(float3(std::sin(i * 2.3), std::cos(i * 1.1), std::sin(i * 0.7 + 1)));
-				const float Lit = K == 7 && i % 2 ? 1.0f : 0.0f;
+				const float Lit = K == 7 && i % 2 ? 30000.0f : 0.0f;   // (Lit is nits since Q2: a lit headlamp lens, Vehicle/DITruckLamps.h HeadLitGlow)
 				const float4 A = HlslShim::Bare(P, N, N, Colours[K], 0.6f, 0.6f, 0.4f, Lit, 0.35f, float(K), 0.0f);
 				const float4 B = HlslShim::Bare(P, N, N, Colours[K], 0.6f, 0.6f, 0.4f, Lit, 0.35f, float(K), 1.0f);
 				const float4 C = HlslShim::Bare(P, N, N, Colours[K], 0.6f, 0.6f, 0.4f, Lit, 0.35f, float(K), 2.0f);
