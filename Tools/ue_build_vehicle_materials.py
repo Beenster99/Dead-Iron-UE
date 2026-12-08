@@ -57,6 +57,15 @@ TAG_KIND = {"raw_steel": "Steel", "black_metal": "BlackMetal", "brass": "Brass",
 # Glass's see-through: the .glb's alpha (0.35) reads too milky in Unreal's translucency (and the
 # glass is two sided, so you look through two faces of it). 0.35 x 0.3 = about 0.1 a face.
 GLASS_ALPHA = 0.3
+# Scanned detail over a bare kind (Tools/vehicle_look/scan_detail.hlsl; quality plan Q3, 8 Dec 2026): the
+# library set whose scan it lays on (Tools/surfaces/scans.json). Wood isn't here: the scan is of several planks,
+# and its gaps would cross a truck's own bed planks; the steels have no scan (Docs/Surfaces.md 'Scanned sets').
+SCAN_SETS = {"Rubber": "rubber_worn", "Canvas": "canvas_weave"}
+# How much of it shows: a tyre's moulded rubber is finer than the scanned worn rubber's grain.
+SCAN_AMOUNT = {"Rubber": 0.6, "Canvas": 1.0}
+# Tags drawn in the rubber's material that aren't rubber: no rubber grain on them.
+NO_SCAN_TAGS = ("ceramic", "bakelite", "knob_red", "label_white", "bakelite_worn", "label_faded")
+SURF_DIR = "/Game/Vehicles/Surfaces"
 GLASS_MIN = 0.04
 DUST = {"Rubber": 0.45, "Glass": 0.1, "Lens": 0.2}
 
@@ -251,6 +260,55 @@ def tyre_squash(m):
     mel.connect_material_property(transform(m, -1100, 1800, c, "LOCAL", "WORLD"), "", M.MP_WORLD_POSITION_OFFSET)
 
 
+def library_tiles():
+    """{set: tile in metres} from the surface library (the scanned one when Tools/surfaces/fetch_scans.py made it)."""
+    merged = os.path.join(PROJECT, "build", "surfaces", "library.json")
+    path = merged if os.path.exists(merged) else os.path.join(PROJECT, "Data", "Surfaces", "library.json")
+    with open(path) as f:
+        lib = json.load(f)
+    return {k: v["tile_cm"] / 100.0 for k, v in lib["sets"].items()}, set(lib.get("scanned", []))
+
+
+def scan_detail(m, kind, pos, nloc, look, bent):
+    """The scanned set's colour, roughness and relief over the bare look (Tools/vehicle_look/scan_detail.hlsl).
+    Returns (look, bent) as the custom nodes gave them, unchanged when the library's textures aren't built."""
+    name = SCAN_SETS[kind]
+    tex = {}
+    for suffix, st in (("C", "SAMPLERTYPE_COLOR"), ("ARMH", "SAMPLERTYPE_LINEAR_COLOR"), ("N", "SAMPLERTYPE_NORMAL")):
+        path = "%s/T_%s_%s" % (SURF_DIR, name, suffix)
+        t = unreal.load_asset(path) if eal.does_asset_exist(path) else None
+        if not t:
+            warn("M_DIVehicle_%s: no %s (run Tools/surfaces/ue_build_surfaces.py first): no scanned detail" % (kind, path))
+            return look, bent
+        tex[suffix] = (t, st)
+    tiles, scanned = library_tiles()
+    if name not in scanned:
+        warn("M_DIVehicle_%s: %s is the generated set, not the scan (Tools/surfaces/fetch_scans.py didn't run)" % (kind, name))
+    objs = {}
+    for i, (suffix, (t, st)) in enumerate(tex.items()):
+        o = expr(m, unreal.MaterialExpressionTextureObjectParameter, -2000, 1300 + i * 150,
+                 parameter_name="Scan" + suffix, texture=t)
+        stype = enum("MaterialSamplerType", st)
+        if stype is not None:
+            try_set(o, "sampler_type", stype)
+        objs[suffix] = o
+    code = read("scan_detail.hlsl")
+    bent3 = mask(m, -1150, 1300, bent, True, True, True, False)
+    shared = [("P", pos), ("N", nloc), ("Bent", bent3), ("C", objs["C"]), ("A", objs["ARMH"]), ("Nm", objs["N"]),
+              ("Tile", num(m, "ScanTile", -2000, 1750, tiles.get(name, 0.5))),
+              ("Amount", num(m, "ScanAmount", -2000, 1850, SCAN_AMOUNT[kind]))]
+    outs = []
+    for mode in range(2):
+        mk = expr(m, unreal.MaterialExpressionConstant, -1600, 1950 + mode * 100, r=float(mode))
+        outs.append(custom(m, -1100, 1300 + mode * 300, code, shared + [("Mode", mk)], unreal.CustomMaterialOutputType.CMOT_FLOAT4))
+    ratio, sn = outs
+    look2 = custom(m, -1000, 1300, "return float4(Look.rgb * R.rgb, saturate(Look.a * R.a));", [("Look", look), ("R", ratio)],
+                   unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    bent2 = custom(m, -1000, 1600, "return float4(S.xyz, B.w);", [("S", sn), ("B", bent)], unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    log("M_DIVehicle_%s: scanned detail from %s (%.2f m a tile)" % (kind, name, tiles.get(name, 0.5)))
+    return look2, bent2
+
+
 def bare_material(kind):
     k = KINDS.index(kind)
     m = material("M_DIVehicle_" + kind)
@@ -292,6 +350,8 @@ def bare_material(kind):
         mk = expr(m, unreal.MaterialExpressionConstant, -1600, 1000 + mode * 100, r=float(mode))
         outs.append(custom(m, -1300, mode * 450, code, shared + [("Mode", mk)], unreal.CustomMaterialOutputType.CMOT_FLOAT4))
     look, bent, glow = outs
+    if kind in SCAN_SETS:
+        look, bent = scan_detail(m, kind, pos, nloc, look, bent)
     # Glass: rain on a windscreen and the wipers clearing it (Tools/vehicle_look/screen_rain.hlsl, Docs/CabLightsWipers.md).
     rain = screen_rain(m, pos, nloc) if glass else None
     cold = screen_rain(m, pos, nloc, 1) if glass else None
@@ -433,6 +493,8 @@ def instance(tag, look, parents):
     mel.set_material_instance_vector_parameter_value(mi, "Color", unreal.LinearColor(rgba[0], rgba[1], rgba[2], 1.0))
     mel.set_material_instance_scalar_parameter_value(mi, "Metallic", metal)
     mel.set_material_instance_scalar_parameter_value(mi, "Roughness", rough)
+    if kind in SCAN_SETS:
+        mel.set_material_instance_scalar_parameter_value(mi, "ScanAmount", 0.0 if tag in NO_SCAN_TAGS else SCAN_AMOUNT[kind])
     if kind == "Glass":
         mel.set_material_instance_scalar_parameter_value(mi, "Opacity", max(GLASS_MIN, min(0.25, rgba[3] * GLASS_ALPHA)))
     mel.update_material_instance(mi)

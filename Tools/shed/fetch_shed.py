@@ -8,7 +8,7 @@ Tools/shed/ue_shed.py runs it itself on the PC, so nobody needs to; by hand:
   * the props in Data/Shed/polyhaven.json, as glTF at each one's resolution: build/shed/<id>/<id>.gltf
     with its .bin and textures beside it, as Poly Haven lays them out
   * the scanned surfaces the props' materials tile (Data/Env/TorqueShed/Props/materials.json 'scans',
-    less the two drawn ones kept in git) and the barn's own skins (Data/Shed/skins.json), 2k:
+    less the two drawn ones kept in git) and the barn's own skins (Data/Shed/skins.json), 4k:
     build/shed/_tex/<id>/color.jpg, normal.jpg (OpenGL) and rough.jpg
 
 Already-fetched files are skipped (a file is only kept once it's complete), so it's safe to run again.
@@ -31,12 +31,19 @@ def get(url):
         return r.read()
 
 
+# The scanned surfaces at 4k (8 Dec 2026, quality plan Q3: "proper textures"): 2k over a 2-3 m scan was
+# 7-10 texels a centimetre, soft with your face at a wall; 4k is twice that.
+TEX_RES = "4k"
+
+
 def files(asset):
     return json.loads(get("https://api.polyhaven.com/files/" + asset))
 
 
-def save(url, path):
-    if os.path.exists(path) and os.path.getsize(path) > 0:
+def save(url, path, size=0):
+    """Fetches url into path unless it is already there at that size (so a scan fetched at 2k before is
+    fetched again at 4k)."""
+    if os.path.exists(path) and os.path.getsize(path) > 0 and (not size or os.path.getsize(path) == size):
         return 0
     os.makedirs(os.path.dirname(path), exist_ok=True)
     data = get(url)
@@ -56,7 +63,7 @@ def model_plan(asset, res):
     return plan
 
 
-def texture_plan(asset, res="2k"):
+def texture_plan(asset, res=TEX_RES):
     f = files(asset)
     plan = []
     for key, name in MAPS.items():
@@ -98,7 +105,7 @@ def fetch(listing=False, say=print):
             say("%-8s %-32s %6.1f MB" % (kind, a, size / 1e6))
             continue
         try:
-            n = sum(save(url, path) for url, path, _ in plan)
+            n = sum(save(url, path, size) for url, path, size in plan)
             got += n
             if n:
                 say("%-8s %-32s %.1f MB" % (kind, a, n / 1e6))
