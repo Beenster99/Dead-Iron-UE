@@ -60,6 +60,7 @@ void ADIChaosDriveTest::Quit()
 void ADIChaosDriveTest::Go(EStage Next)
 {
 	Stage = Next;
+	bEntered = false;
 	StageAt = Age;
 }
 
@@ -250,8 +251,17 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 					const FVector At = From + FRotator(0.f, Yaw, 0.f).Vector() * Out;
 					const float Face = Yaw + 90.f;
 					if (!Flat(At, Face) || !Trucks->ClearFor(TEXT("colossus"), At, Face)) continue;
-					const FVector Ahead = At + FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0)) * 3000.0;
-					if (!Trucks->ClearFor(TEXT("colossus"), Ahead, Face)) continue;
+					// A runway ahead of her for the drive: clear, and no hill (under 3 m up or down in 100 m).
+					const FVector Nose = FRotator(0.f, Face, 0.f).Quaternion().RotateVector(FVector(0, -1, 0));
+					bool bRunway = true;
+					const double Z0 = GroundZ(At);
+					for (double D = 1000.0; D <= 10000.0 && bRunway; D += 1000.0)
+					{
+						const FVector P = At + Nose * D;
+						const double Z = GroundZ(P);
+						bRunway = Z > -1e8 && FMath::Abs(Z - Z0) < 300.0 && (FMath::Fmod(D, 3000.0) != 0.0 || Trucks->ClearFor(TEXT("colossus"), P, Face));
+					}
+					if (!bRunway) continue;
 					Home = FVector(At.X, At.Y, GroundZ(At));
 					HomeYaw = Face;
 					bHome = true;
@@ -330,12 +340,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		if (S->Engine.Running)
 		{
 			Pass(Step(TEXT("start")) + FString::Printf(TEXT(" in %.1f s"), In));
-			TopKmh = 0;
-			Shifts = 0;
-			LastGear = 1;
-			AgreeAll = AgreeBad = 0;
-			bShot = false;
-			Go(EStage::Drive);
+			// (The turn and the bump first, from her level spot; the drive last, as it takes her off it.)
+			Go(EStage::Restart);
 			return;
 		}
 		if (In > 15.0)
@@ -375,7 +381,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			const FString Shot = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("chaos_%s.png"), *Kinds[KindAt].ToString());
 			FScreenshotRequest::RequestScreenshot(Shot, false, false);
 		}
-		if (In < 12.0) return;
+		if (In < 10.0) return;
 		const FString N = FString::Printf(TEXT("%.0f km/h top, %d changes up (gear %d of %d), %.0f rpm, Chaos speed off by over 10 %% on %d of %d ticks"), TopKmh, Shifts, Gear, Top, S->Engine.Rpm, AgreeBad, AgreeAll);
 		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive: %s"), *Kinds[KindAt].ToString(), *N);
 		if (TopKmh < 15.0) Fail(Step(TEXT("drive")), TEXT("too slow: ") + N);
@@ -402,13 +408,13 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			if (BrakeFromKmh < 12.0) Fail(Step(TEXT("brake")), TEXT("she wasn't going fast enough to judge: ") + N);
 			else if (-PitchMost < Dip) Fail(Step(TEXT("brake")), TEXT("her nose didn't dip: ") + N);
 			else Pass(Step(TEXT("brake")) + TEXT(" (") + N + TEXT(")"));
-			Go(EStage::Restart);
+			Go(EStage::Tip);
 			return;
 		}
 		if (In > 6.0)
 		{
 			Fail(Step(TEXT("brake")), FString::Printf(TEXT("still doing %.1f km/h after 6 s on the brakes"), FMath::Abs(S->Speed) * 3.6));
-			Go(EStage::Restart);
+			Go(EStage::Tip);
 		}
 		return;
 
@@ -449,8 +455,9 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 	case EStage::BumpSet:
 	{
 		if (!Watch()) return;
-		if (In < 0.05)
+		if (!bEntered)
 		{
+			bEntered = true;
 			// Back where she started, still, and a Ranger parked across her path 14 m ahead.
 			Controls(0.f, 1.f, 0.f, 0, true);
 			PutHer(Home + FVector(0, 0, 60.f), FRotator(0.f, HomeYaw, 0.f).Quaternion());
@@ -466,7 +473,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			if (!Parked.IsValid())
 			{
 				Fail(Step(TEXT("bump")), TEXT("no Ranger could be parked in front of her"));
-				Go(EStage::Tip);
+				Go(EStage::Home);
 			}
 			return;
 		}
@@ -483,7 +490,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		if (!Parked.IsValid())
 		{
 			Fail(Step(TEXT("bump")), TEXT("the parked Ranger went"));
-			Go(EStage::Tip);
+			Go(EStage::Home);
 			return;
 		}
 		Controls(0.35f, 0.f, 0.f, 1, false);
@@ -502,14 +509,36 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		Parked->OnDestroyed.RemoveDynamic(this, &ADIChaosDriveTest::OnParkedGone);
 		Parked->Destroy();
 		Parked.Reset();
-		Go(EStage::Tip);
+		Go(EStage::Home);
 		return;
 	}
 
+	case EStage::Home:
+		// Back on her level spot, still, out of gear, for the drive down her runway.
+		if (!Watch()) return;
+		if (!bEntered)
+		{
+			bEntered = true;
+			Controls(0.f, 1.f, 0.f, 0, true);
+			PutHer(Home + FVector(0, 0, 60.f), FRotator(0.f, HomeYaw, 0.f).Quaternion());
+			return;
+		}
+		if (!S->Engine.Running) { Controls(0.f, 0.f, 0.f, 0, true, true); return; }
+		Controls(0.f, 0.f, 0.f, 0, true);
+		if (In < 2.5) return;
+		TopKmh = 0;
+		Shifts = 0;
+		LastGear = 1;
+		AgreeAll = AgreeBad = 0;
+		bShot = false;
+		Go(EStage::Drive);
+		return;
+
 	case EStage::Tip:
 		if (!Watch()) return;
-		if (In < 0.05)
+		if (!bEntered)
 		{
+			bEntered = true;
 			// Laid on her roof, a little up off the ground (8 Dec: laid on her side, mirrors and arches rocked most
 			// of them back onto their wheels, as they would).
 			Controls(0.f, 0.f, 0.f, 0, true);

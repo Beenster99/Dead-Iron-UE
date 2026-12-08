@@ -17,6 +17,8 @@
 //                        through each other) and the Ranger is shoved or she is stopped by it
 //   chaos:<kind>:tip     laid on her roof: she stays down (Chaos holds her there, nothing rights her alone);
 //                        RightHer stands her up again on her wheels within 4 s
+// Order: body, rest, start, turn, bump (all from her level spot), then drive and brake down a 100 m
+// runway ahead of it, then tip and right.
 // Throughout: never under the ground, never faster than 60 m/s or spinning over 15 rad/s (an explosion).
 // A screenshot of each while she drives goes to Saved/Screenshots/chaos_<kind>.png.
 // Each step logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", with a "chaos test:" line of the
@@ -43,7 +45,7 @@ public:
 	static constexpr double Timeout = 900.0;
 
 private:
-	enum class EStage : uint8 { Wait, Place, Rest, Start, Drive, Brake, Restart, Turn, BumpSet, Bump, Tip, Right, Next, Done };
+	enum class EStage : uint8 { Wait, Place, Rest, Start, Restart, Turn, BumpSet, Bump, Home, Drive, Brake, Tip, Right, Next, Done };
 	EStage Stage = EStage::Wait;
 	TArray<FName> Kinds;
 	int32 KindAt = -1;
@@ -57,6 +59,7 @@ private:
 	double BrakeFromKmh = 0, ZMin = 0, ZMax = 0, TopKmh = 0, PitchAt = 0, PitchMost = 0, RollMost = 0, UpLeast = 1, YawFrom = 0, Turned = 0, NearestCm = 1e9, ParkedFrom = 0;
 	int32 Shifts = 0, LastGear = 0, AgreeBad = 0, AgreeAll = 0;
 	bool bShot = false;
+	bool bEntered = false;   // (a stage's first tick done: off screen a frame can be longer than any small window)
 	FVector ParkedAt = FVector::ZeroVector;
 
 	UFUNCTION()
