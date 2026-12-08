@@ -42,10 +42,15 @@ public:
 
 // Another area's pulls on a truck from outside (the shed's overhead hoist: Source/DeadIron/Hoist), added
 // to her OutsideForce list before each of her small steps, after Recovery's hook has set its own.
+// With Chaos bodies (Docs/TruckPhysics.md) AddPulls runs on the PHYSICS thread, inside the solver's
+// substeps, while the game thread may be ticking other actors: it must only read what PrepareStep has made
+// ready (no component lookups, no map inserts, no rebuilding lists). PrepareStep runs on the game thread
+// once a tick, before the physics step.
 class IDITruckPulls
 {
 public:
 	virtual ~IDITruckPulls() = default;
+	virtual void PrepareStep() {}
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) = 0;
 };
 

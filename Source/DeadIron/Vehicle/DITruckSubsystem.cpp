@@ -525,6 +525,8 @@ void UDITruckSubsystem::StepAll()
 	HitchMembers();
 	DeadIronSim::HitchTick(Members, 1.0 / double(TickRate()));
 	if (Hooks) Hooks->BeginTick(1.0 / double(TickRate()), Dig);
+	// (Game thread: what the pulls read from the physics thread made ready: IDITruckPulls.)
+	for (IDITruckPulls* P : PullSources) P->PrepareStep();
 	// The hitch groups, in Dead Iron's order: a truck and the trailer she tows step together, small step by
 	// small step, the coupling's force worked out for both from where both are before either moves
 	// (HitchStepOrder). Kept for the physics substeps (PhysicsSubstep), which step the Chaos bodies.

@@ -15,7 +15,7 @@
 //   chaos:<kind>:bump    stood back where she started, a Ranger parked 14 m ahead of her nose and she driven
 //                        slowly into it: the two never come closer than their own lengths allow (no passing
 //                        through each other) and the Ranger is shoved or she is stopped by it
-//   chaos:<kind>:tip     laid on her side: she stays down (Chaos holds her there, nothing rights her alone);
+//   chaos:<kind>:tip     laid on her roof: she stays down (Chaos holds her there, nothing rights her alone);
 //                        RightHer stands her up again on her wheels within 4 s
 // Throughout: never under the ground, never faster than 60 m/s or spinning over 15 rad/s (an explosion).
 // A screenshot of each while she drives goes to Saved/Screenshots/chaos_<kind>.png.
@@ -59,6 +59,8 @@ private:
 	bool bShot = false;
 	FVector ParkedAt = FVector::ZeroVector;
 
+	UFUNCTION()
+	void OnParkedGone(AActor* Gone);
 	void Go(EStage Next);
 	void NextKind();
 	void Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter = false);

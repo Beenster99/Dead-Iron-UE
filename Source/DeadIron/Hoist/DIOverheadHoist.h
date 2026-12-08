@@ -121,6 +121,9 @@ public:
 
 	// IDITruckPulls (host): the rig's legs on her.
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) override;
+	virtual void PrepareStep() override { StepXf = GetActorTransform(); }
+	// (Game thread, each tick: where she hangs, for AddPulls on the physics thread.)
+	FTransform StepXf;
 
 	// The hoist's models' importer frame (Tools/shed/ue_shed.py imports them as every shed prop), read off
 	// the trolley's lopsided shape: the relative transform that lays a model's own x along the runway and
