@@ -46,6 +46,8 @@ const FQuat HalfRound(FVector::UpVector, UE_PI);
 
 // How fast a hinged panel swings (share of its way a second).
 constexpr float HingeRate = 1.6f;
+// A tilt cab is pumped over on its ram, slowly (share of its way a second: about 5 s).
+constexpr float CabTiltRate = 0.2f;
 // How often the host lets the weather at her finishes (s).
 constexpr double WeatherEvery = 10.0;
 
@@ -961,7 +963,8 @@ FString UDITeardownComponent::HostSetCabUp(bool bUp)
 	bool bHasBonnet = false;
 	for (const DeadIronWorkshop::Place& P : Rules.Reg->Places)
 		if (P.Drawn == DeadIronWorkshop::EDrawn::Bonnet || P.Drawn == DeadIronWorkshop::EDrawn::Lid) bHasBonnet = true;
-	if (bHasBonnet) return TEXT("Her cab doesn't tip");
+	if (bHasBonnet) return TEXT("The cab doesn't tip");
+	if (ADITruck* T = Truck(); T && bUp && (T->GetController() || T->HasRiders())) return TEXT("Everyone out of the cab before it tips");
 	Rules.bCabUp = bUp;
 	HostPublish(false);
 	return FString();
@@ -1649,11 +1652,56 @@ int32 UDITeardownComponent::BoltHeadsDrawn(FName Part) const
 	return N;
 }
 
+FTransform UDITeardownComponent::CabTilt() const
+{
+	const DeadIronWorkshop::Register* R = Rules.Reg;
+	ADITruck* T = Truck();
+	if (!R || !R->bTiltCab || CabShown <= 0.f || !T || !T->Sim()) return FTransform::Identity;
+	// (vehicle.json's glTF frame, x left and z forward, to her design frame (DITruck.cpp DesignOfGltf), to
+	// Unreal's about her centre of mass, as her parts are placed.)
+	auto Design = [](const V3& G) { return V3(-G.x, G.y, -G.z); };
+	const V3 Com = T->Sim()->Kit().Com;
+	const FVector H = DITruckFrame::ToUnreal(Design(R->TiltAt) - Com);
+	// The turn carried across by two directions square to the axis, whatever handedness the frames have.
+	const V3 A = R->TiltAxis.Normalized();
+	V3 U = std::fabs(A.y) < 0.9 ? V3(0, 1, 0) : V3(1, 0, 0);
+	U = (U - A * (U.x * A.x + U.y * A.y + U.z * A.z)).Normalized();
+	const float E = FMath::InterpEaseInOut(0.f, 1.f, CabShown, 2.f);
+	const V3 U2 = Rotate(U, A, FMath::DegreesToRadians(R->TiltDeg * E));
+	const FVector Axis = DITruckFrame::DirToUnreal(Design(A)).GetSafeNormal();
+	const FVector From = DITruckFrame::DirToUnreal(Design(U)), To = DITruckFrame::DirToUnreal(Design(U2));
+	const double Ang = FMath::Atan2(FVector::DotProduct(FVector::CrossProduct(From, To), Axis), FVector::DotProduct(From, To));
+	const FQuat Q(Axis, Ang);
+	return FTransform(Q, H - Q.RotateVector(H));
+}
+
 void UDITeardownComponent::ShowHinges(float Dt)
 {
 	const DeadIronWorkshop::Register* R = Rules.Reg;
 	ADITruck* T = Truck();
 	if (!R || !T) return;
+	// The tilt cab (the person, 2026-12-07: climbing on top of a big truck to reach its engine "is a bit
+	// challenging, and daft"): pumped over on its hinge while her cab is tipped (HostSetCabUp), and back.
+	bool bCabMoving = false;
+	if (R->bTiltCab)
+	{
+		const float Want = CabUp() ? 1.f : 0.f;
+		if (CabShown != Want)
+		{
+			// (Where everything riding on it sits down, kept before the first turn.)
+			if (CabShown == 0.f)
+			{
+				for (const DeadIronWorkshop::Place& Q : R->Places)
+					if (Q.bCab && !Q.bHinged)
+						if (UStaticMeshComponent* QC = T->PartMesh(Un(Q.Id)); QC && !CabBase.Contains(Un(Q.Id))) CabBase.Add(Un(Q.Id), QC->GetRelativeTransform());
+				static const FName CabPiece(TEXT("cab"));
+				if (UStaticMeshComponent* CC = T->PartMesh(CabPiece); CC && !CabBase.Contains(CabPiece)) CabBase.Add(CabPiece, CC->GetRelativeTransform());
+			}
+			CabShown = FMath::FInterpConstantTo(CabShown, Want, Dt, CabTiltRate);
+			bCabMoving = true;
+		}
+	}
+	const FTransform Tilt = CabTilt();
 	for (const DeadIronWorkshop::Place& P : R->Places)
 	{
 		if (!P.bHinged) continue;
@@ -1662,26 +1710,30 @@ void UDITeardownComponent::ShowHinges(float Dt)
 		UStaticMeshComponent* C = T->PartMesh(N);
 		if (!C) continue;
 		const float Want = IsOpen(N) ? 1.f : 0.f;
+		// (A door on the tilt cab goes over with it, swung or shut.)
+		const bool bRide = P.bCab && bCabMoving;
 		float* Shown = HingeShown.Find(N);
 		if (!Shown)
 		{
-			if (Want == 0.f) continue;
+			if (Want == 0.f && !bRide) continue;
 			Shown = &HingeShown.Add(N, 0.f);
 		}
-		if (*Shown == Want) continue;
+		if (*Shown == Want && !bRide) continue;
 		*Shown = FMath::FInterpConstantTo(*Shown, Want, Dt, HingeRate);
 		// Eased, as a panel on its hinges swings.
 		const float E = FMath::InterpEaseInOut(0.f, 1.f, *Shown, 2.f);
 		const FQuat Turn = HalfRound * SwingInMesh(Kind(), P, P.OpenDeg * E);
 		const FVector* Base = HingeBase.Find(N);
 		if (!Base) Base = &HingeBase.Add(N, C->GetRelativeLocation());   // (first swung from shut: where it is placed)
-		if (P.HingeAt.x == 0.0 && P.HingeAt.y == 0.0 && P.HingeAt.z == 0.0) C->SetRelativeRotation(Turn);
-		else
+		FTransform Own(Turn, *Base);
+		if (!(P.HingeAt.x == 0.0 && P.HingeAt.y == 0.0 && P.HingeAt.z == 0.0))
 		{
 			// Hinged away from its pivot (Docs/CabDoors.md): turned about its hinge line, which stays put.
 			const FVector H = DIPartShapes::ToMesh(Kind(), P.HingeAt);
-			C->SetRelativeLocationAndRotation(*Base + HalfRound.RotateVector(H) - Turn.RotateVector(H), Turn);
+			Own.SetLocation(*Base + HalfRound.RotateVector(H) - Turn.RotateVector(H));
 		}
+		if (P.bCab) Own = Own * Tilt;
+		C->SetRelativeLocationAndRotation(Own.GetLocation(), Own.GetRotation());
 		// What hangs on it swings with it (the Scout's spare wheel on its back door).
 		const FTransform Shut(HalfRound, *Base);
 		const FTransform Now = C->GetRelativeTransform();
@@ -1696,6 +1748,26 @@ void UDITeardownComponent::ShowHinges(float Dt)
 			QC->SetRelativeTransform(*QB * Shut.Inverse() * Now);
 		}
 	}
+	if (!bCabMoving) return;
+	// Everything else on the tilt cab (not hinged, not hung on a hinged part: that went with its panel above),
+	// her cab piece itself (cab floor, seats, dash) and the cab's drawn bits (ADITruck::CabFrame).
+	auto Rides = [R](const DeadIronWorkshop::Place& Q) {
+		for (const std::string& On : Q.On)
+			if (const DeadIronWorkshop::Place* O = R->Find(On); O && O->bHinged) return false;
+		return true;
+	};
+	for (const DeadIronWorkshop::Place& Q : R->Places)
+	{
+		if (!Q.bCab || Q.bHinged || !Rides(Q)) continue;
+		const FName QN = Un(Q.Id);
+		UStaticMeshComponent* QC = IsGone(QN) ? nullptr : T->PartMesh(QN);
+		const FTransform* QB = CabBase.Find(QN);
+		if (QC && QB) QC->SetRelativeTransform(*QB * Tilt);
+	}
+	static const FName CabPiece(TEXT("cab"));
+	if (UStaticMeshComponent* CC = T->PartMesh(CabPiece))
+		if (const FTransform* CB = CabBase.Find(CabPiece)) CC->SetRelativeTransform(*CB * Tilt);
+	if (USceneComponent* F = T->CabFrame()) F->SetRelativeTransform(Tilt);
 }
 
 void UDITeardownComponent::ShowJacks()

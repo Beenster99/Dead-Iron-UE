@@ -146,6 +146,16 @@
    "built": true
   },
   {
+   "id": "work_platform",
+   "name": "Mechanic's platform",
+   "group": "Tools and bench",
+   "price": 90,
+   "gives": "A steel step-up platform with handrails. Carry it to a big truck, set it down beside a wing with its steps towards you, and walk up: from its deck you reach down into a lorry's engine bay without climbing on the truck.",
+   "stage": "c0",
+   "needs": [],
+   "built": true
+  },
+  {
    "id": "axle_stands",
    "name": "Axle stands and engine stand",
    "group": "Tools and bench",

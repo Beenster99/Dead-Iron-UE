@@ -93,6 +93,14 @@ bool Register::Load(const Json& J, std::string* Error)
 	Shells.clear();
 	Kind = J.Str("kind");
 	UpgradeAllowanceKg = J.Num("upgradeAllowanceKg", -1);
+	bTiltCab = false;
+	if (const Json* Tilt = J.Get("tiltCab"))
+	{
+		bTiltCab = true;
+		TiltAt = Vec(Tilt->Get("at"));
+		TiltAxis = Vec(Tilt->Get("axis"));
+		TiltDeg = Tilt->Num("deg");
+	}
 	const Json* Parts = J.Get("parts");
 	if (!Parts || !Parts->IsArray())
 	{
@@ -382,8 +390,8 @@ std::vector<std::string> Teardown::MountsGone(const Place& P) const
 
 ERefusal Teardown::Reach(const Place& P, std::vector<std::string>* Blocking) const
 {
-	// (Dead Iron: a tipping cab is both bonnet sides open; the Drover's cab parts are not worked while up.
-	// No kind here tips yet: bCab is never set in the export.)
+	// (Dead Iron: a tipping cab is both bonnet sides open; the Drover's cab parts are not worked while up:
+	// vehicle.json "cab", set by Tools/vehicles/rebuild/drover_tilt_cab.py.)
 	if (P.bCab && bCabUp) return ERefusal::CabTipped;
 	const std::vector<std::string> Way = InTheWay(P);
 	if (!Way.empty())

@@ -301,6 +301,10 @@
    "name": "Creeper",
    "about": "A low board on castors: lie on it and slide about under a truck"
   },
+  "prop:work_platform": {
+   "name": "Mechanic's platform",
+   "about": "Set it beside a big truck's wing, steps towards you, and walk up to reach into the engine bay"
+  },
   "prop:axle_stand": {
    "name": "Axle stand",
    "about": "Holds a raised truck up safely: set it under her, then let her down"

@@ -420,6 +420,9 @@ def spindle_tip(data, axis):
 def put_place(v, e):
     ids = [p['id'] for p in v['parts']]
     if e['id'] in ids:
+        # (A wiper on a tilt cab keeps riding it: Tools/vehicles/rebuild/drover_tilt_cab.py.)
+        if v['parts'][ids.index(e['id'])].get('cab'):
+            e = dict(e, cab=True)
         v['parts'][ids.index(e['id'])] = e
         return
     # (With her own parts, before every tool's (engine_parts, running_parts), her vehicle upgrades and a diesel

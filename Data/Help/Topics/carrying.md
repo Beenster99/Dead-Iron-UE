@@ -4,7 +4,7 @@ title: Picking up, carrying and putting down
 section: The workshop
 order: 4
 keys: Left mouse, G, Mouse wheel, 1, Space
-keywords: boot, in the boot, back of the truck, load, loading, roof, roof rack, on the roof, ladder, climb, bonnet, rear step, strapped, ride, rides with her, scout, wayfarer, kintail, lochaber, shelf, shelves, rack, on a shelf, board, creeper, one click, click to pick up, click to put down, consistent, same rule, carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
+keywords: tilt cab, tip the cab, cab forward, drover engine, platform, mechanic's platform, step platform, steps, reach the engine, big truck, lorry, boot, in the boot, back of the truck, load, loading, roof, roof rack, on the roof, ladder, climb, bonnet, rear step, strapped, ride, rides with her, scout, wayfarer, kintail, lochaber, shelf, shelves, rack, on a shelf, board, creeper, one click, click to pick up, click to put down, consistent, same rule, carry, carrying, pick up, lift, hold, held, put down, drop, place, square, orange square, red square, highlight, box, mouse wheel, further, nearer, push, pushing, wheels, castors, move, moving, equipment, axle stand, axle stands, tool chest, engine stand, trolley jack, welder, compressor, generator, gas bottle, tyre, wheel rim, drum, oil drum, ladder, bin, work light, remote, cradle, jerry can
 covers: Docs/Gear.md
 ---
 **One click takes, the next puts down.** That is the rule for everything you can take hold of or move. Everything you can hold goes down the same way: a part off a truck, a jerry can, the hoist's remote, an axle stand. The shed's equipment can be moved about too: picked up and carried, or pushed if it's on wheels.
@@ -20,7 +20,7 @@ Look at the thing with empty hands (press **1** to put a tool away). The line ab
 | **Mouse wheel** while pushing | Push it further out or bring it nearer |
 | **Left mouse** or **G** while pushing | Let go of it |
 
-Carried: axle stands, the creepers (click the frame to take one; a click on the pad lies you on it: [[lying-down]]), the small and field generators, the welder ([[welding]]), the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the compressor, the pressure washer, the oil drums and the work lights ([[work-lights]]).
+Carried: axle stands, the mechanic's platform, the creepers (click the frame to take one; a click on the pad lies you on it: [[lying-down]]), the small and field generators, the welder ([[welding]]), the gas bottle, tyres and the wheel rim, the bin, the ladder. Pushed: the tool chest, the engine stand, the trolley jack, the compressor, the pressure washer, the oil drums and the work lights ([[work-lights]]).
 
 ## Putting down
 
@@ -65,3 +65,9 @@ Opening and shutting are on **Left mouse** too (the person's rule): a click open
 > On a controller: **A** picks up and puts down, **LB + A** puts down, the **D-pad right / left** moves the square.
 
 In co-op one person holds a thing at a time, and everyone sees it carried. Where equipment is put down is kept in your saved game ([[shed]], [[teardown]]).
+
+## The mechanic's platform
+
+A big truck's engine bay is above your head from the ground. The shed's **Mechanic's platform** upgrade ([[upgrades]]) is a steel step-up stand with handrails. Pick it up from its steps' side, carry it to the truck and put it down beside a wing with its steps towards you, then walk up the steps: from its deck you reach down into the engine bay. Its back has no rail, so it sits right against the wing.
+
+The Drover has its cab over the engine instead: look at its cab or body from outside and **left click** to pump the cab forward on its hinge, and again to lower it. Everyone has to be out first, and the cab's own parts can't be worked on while it is tipped.

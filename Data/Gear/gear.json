@@ -24,6 +24,7 @@
   "ladder_sectioned_01": {"name": "ladder", "move": "carry"},
   "parts_washer": {"name": "parts washer", "move": "push"},
   "fuel_tank": {"name": "diesel bund", "move": "push"},
-  "petrol_bund": {"name": "petrol bund", "move": "push"}
+  "petrol_bund": {"name": "petrol bund", "move": "push"},
+  "work_platform": {"name": "work platform", "move": "carry"}
  }
 }

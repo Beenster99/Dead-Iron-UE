@@ -11,7 +11,7 @@ Every engine has a plug screwed into the head over each cylinder. The **Scout** 
 
 ## Taking a plug out
 
-1. Open her bonnet (the Drover: tip her cab).
+1. Open her bonnet (the Drover: pump its cab forward).
 2. Torque wrench (**2**) at the plug's hex: hold **Left mouse** to screw it out.
 3. Hands: one **Left mouse** click lifts it into your hand; the next puts it down at the square ([[carrying]]).
 

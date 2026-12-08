@@ -245,6 +245,17 @@
      "yaw": 0
     },
     {
+     "upgrade": "work_platform",
+     "label": "work platform",
+     "prop": "work_platform",
+     "at": [
+      -760,
+      1560
+     ],
+     "yaw": 0,
+     "collide": "complex"
+    },
+    {
      "upgrade": "trolley_jack",
      "label": "trolley jack",
      "prop": "trolley_jack",

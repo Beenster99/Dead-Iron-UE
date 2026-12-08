@@ -124,6 +124,13 @@ public:
 	// kg of vehicle upgrades her engine can carry (vehicle.json "upgradeAllowanceKg"; -1 none given:
 	// no limit). Docs/VehicleUpgrades.md.
 	double UpgradeAllowanceKg = -1;
+	// Her cab tilts forward on a hinge (vehicle.json "tiltCab", the Drover's: the person, 2026-12-07, climbing on
+	// top to reach the engine "is a bit challenging, and daft"). Its hinge line's point and axis (design frame:
+	// x left, y up, z forward, m) and how far it tips (degrees about the axis, right-handed). Her "cab" piece and
+	// every place marked "cab" turn with it while it is tipped (Teardown::bCabUp, drawn by the teardown).
+	bool bTiltCab = false;
+	V3 TiltAt, TiltAxis;
+	double TiltDeg = 0;
 
 	// From Data/Vehicles/<kind>/vehicle.json. False (and Error says why) if it doesn't read.
 	bool Load(const DeadIronSim::Json& J, std::string* Error = nullptr);

@@ -610,6 +610,18 @@ int32 ADITruck::RidersShown(FName Id) const
 	return N;
 }
 
+USceneComponent* ADITruck::CabFrame()
+{
+	if (!CabFrameComp)
+	{
+		CabFrameComp = NewObject<USceneComponent>(this, TEXT("CabFrame"));
+		CabFrameComp->SetupAttachment(GetRootComponent());
+		CabFrameComp->SetRelativeTransform(FTransform::Identity);
+		CabFrameComp->RegisterComponent();
+	}
+	return CabFrameComp;
+}
+
 void ADITruck::ShowPart(FName Id, bool bShown)
 {
 	if (bool* Ride = RideShown.Find(Id))
@@ -1310,6 +1322,8 @@ bool ADITruck::Board(APawn* Walker)
 	if (!HasAuthority() || !Walker || DriverOnFoot || GetController() || !State) return false;
 	// (A trailer has no seat.)
 	if (IsTrailer()) return false;
+	// (Nobody gets in while her cab is tipped over: Workshop/DITeardownComponent.)
+	if (const UDITeardownComponent* TD = FindComponentByClass<UDITeardownComponent>(); TD && TD->CabUp()) return false;
 	AController* C = Walker->GetController();
 	if (!C) return false;
 	DriverOnFoot = Walker;
@@ -1402,6 +1416,7 @@ bool ADITruck::NearPassengerDoor(const FVector& At) const
 bool ADITruck::HostRide(APawn* Walker, int32 I)
 {
 	if (!HasAuthority() || !IsValid(Walker) || Walker == DriverOnFoot || RiderSeatOf(Walker) >= 0) return false;
+	if (const UDITeardownComponent* TD = FindComponentByClass<UDITeardownComponent>(); TD && TD->CabUp()) return false;   // (her cab tipped)
 	const int32 N = RiderSeats();
 	if (N == 0) return false;
 	if (Riders.Num() != N) Riders.SetNum(N);

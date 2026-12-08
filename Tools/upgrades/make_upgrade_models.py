@@ -729,6 +729,53 @@ def _gen_filler(m, at, axis, neck_r, cap_r, cap_slot, neck=0.015):
         m.box(cap_slot, (x - cap_r * 0.9, y - 0.004, z - 0.002), (x + cap_r * 0.9, y + 0.004, z + 0.006))
 
 
+def work_platform():
+    """The mechanic's step platform (the person, 2026-12-07: climbing on top of a big truck to reach its engine
+    "is a bit challenging, and daft"). A welded steel step-up stand, carried and set down beside a wing: two
+    steps up to a deck 0.75 m off the floor, so the eyes and hands are over a lorry's engine bay. Yellow-painted
+    side plates, closed galvanised treads with rubber strips, handrails down both sides only, so the deck's
+    back edge (prop -z) is open to the truck. Floor prop: origin on the floor at its middle; the steps face its
+    front (+z), as it is picked up facing them. Treads rise 0.25 m each, under the walker's 0.40 m step
+    (Game/DICharacter MaxStepHeight), so a player walks straight up it (collide "complex" in its layout entry).
+    0.74 m wide, 1.00 m long, 1.75 m to the handrails' tops."""
+    m = Mesh()
+    W, Wi = 0.35, 0.33          # side plates' outer and inner faces (x)
+    zb, z2, z1, zf = -0.50, -0.04, 0.23, 0.50   # back, deck's front, first tread's back, front
+    H = 0.75
+    t = 0.04                    # tread plate thickness
+    # Side plates, stepped: the deck's, the second tread's and the first's.
+    for s in (-1, 1):
+        x0, x1 = sorted((s * Wi, s * W))
+        m.box("paint_yellow", (x0, 0.0, zb), (x1, H, z2))
+        m.box("paint_yellow", (x0, 0.0, z2), (x1, 0.50, z1))
+        m.box("paint_yellow", (x0, 0.0, z1), (x1, 0.25, zf))
+    # Treads and deck, closed risers under each front edge, and a back plate under the deck.
+    for (top, za, zc) in ((0.25, z1, zf), (0.50, z2, z1), (H, zb, z2)):
+        m.box("galvanised", (-Wi, top - t, za), (Wi, top, zc))
+        m.box("steel_dark", (-Wi, 0.0, zc - 0.02), (Wi, top - t, zc))
+        for k in range(3):   # rubber strips across the tread
+            zz = za + (zc - za) * (k + 0.5) / 3.0
+            m.box("rubber", (-Wi + 0.04, top, zz - 0.02), (Wi - 0.04, top + 0.006, zz + 0.02))
+    m.box("steel_dark", (-Wi, 0.0, zb), (Wi, H - t, zb + 0.02))
+    # Handrails: round tube bolted outside each side plate. Two posts by the deck (set in from its back so the
+    # deck slides up under a lorry's wing), a top and a mid rail, and a raking rail down to a post at the foot.
+    R = 0.017
+    for s in (-1, 1):
+        x = s * (W + R + 0.002)
+        pb, pf, pl = -0.32, -0.06, 0.44
+        m.cylinder("paint_yellow", (x, 0.20, pb), (x, 1.75, pb), R, segs=12)
+        m.cylinder("paint_yellow", (x, 0.20, pf), (x, 1.75, pf), R, segs=12)
+        m.cylinder("paint_yellow", (x, 0.05, pl), (x, 1.20, pl), R, segs=12)
+        m.cylinder("paint_yellow", (x, 1.75, pb - 0.03), (x, 1.75, pf + 0.03), R, segs=12)
+        m.cylinder("paint_yellow", (x, 1.25, pb + 0.02), (x, 1.25, pf - 0.02), R * 0.85, segs=12)
+        m.cylinder("paint_yellow", (x, 1.745, pf + 0.02), (x, 1.205, pl - 0.01), R, segs=12)
+        # A safe working load plate on the deck's side plate.
+        xo = s * (W + 0.0005)
+        xa, xb = sorted((s * W, xo))
+        m.box("label_white", (xa, 0.52, -0.42), (xb, 0.60, -0.22))
+    return m
+
+
 def small_generator():
     """The small generator, the "generator" upgrade (2 kW). The person (2026-12-03): "small generator - needs a new
     model" (after a 3 kW open-frame petrol set: reference only), and "The generators should work like they do in
@@ -1158,6 +1205,7 @@ MODELS = {
     "test_shed": test_shed,
     "recovery_rack": recovery_rack,
     "roller_drum": roller_drum,
+    "work_platform": work_platform,
 }
 
 

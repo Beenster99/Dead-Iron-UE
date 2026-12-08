@@ -190,7 +190,7 @@ void UDIDashSubsystem::Fit(ADITruck* T)
 		return;
 	}
 	const DeadIronDash::DashLayout& L = R.Layout;
-	USceneComponent* Root = T->GetRootComponent();
+	USceneComponent* Root = T->CabFrame();   // (turns over with a tilt cab)
 	// The faces and lamps: one mesh, two sections (the faces, the lamps), both sides of each quad.
 	UTexture2D* Tex = FacesOf(Kind);
 	if (FaceMaterial && Tex)
@@ -411,7 +411,7 @@ void UDIDashSubsystem::FitGauges(ADITruck* T, FRig& R, const TArray<FName>& Part
 	R.GaugeParts = Parts;
 	R.WorkingIn = 0.f;
 	if (Parts.Num() == 0) return;
-	USceneComponent* Root = T->GetRootComponent();
+	USceneComponent* Root = T->CabFrame();   // (turns over with a tilt cab)
 	UTexture2D* Tex = FacesOf(R.Kind);
 	UTexture2D* NeedleTexNow = NeedlePaint();
 	if (!FaceMaterial || !Tex || !NeedleTexNow) return;

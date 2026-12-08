@@ -655,6 +655,27 @@
     "outline"
    ],
    "why": "The person, 2 Dec: \"Nothing should 'hang in the air'\". Stays and spacers from its loose pieces to the truck (find_brackets.py)."
+  },
+  {
+   "part": "cab",
+   "fields": [
+    "added"
+   ],
+   "why": "tilt cab (the person, 7 Dec: climbing on top of a big truck to reach its engine \"is a bit challenging, and daft\"): Tools/vehicles/rebuild/drover_tilt_cab.py moved her cab floor, seats, cab framing and dash out of shell, fixed and fixtures into the new piece `cab`, unchanged, and marks every part that rides on the cab \"cab\": true (not worked while the cab is tipped)."
+  },
+  {
+   "part": "*",
+   "fields": [
+    "cab"
+   ],
+   "why": "tilt cab (the person, 7 Dec: climbing on top of a big truck to reach its engine \"is a bit challenging, and daft\"): Tools/vehicles/rebuild/drover_tilt_cab.py moved her cab floor, seats, cab framing and dash out of shell, fixed and fixtures into the new piece `cab`, unchanged, and marks every part that rides on the cab \"cab\": true (not worked while the cab is tipped)."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "tags"
+   ],
+   "why": "tilt cab: the seats' canvas, the only canvas in her fixed frame, went with the cab to the new piece `cab` (Tools/vehicles/rebuild/drover_tilt_cab.py)."
   }
  ],
  "addSurfaces": [
