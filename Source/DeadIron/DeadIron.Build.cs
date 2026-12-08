@@ -12,6 +12,8 @@ public class DeadIron : ModuleRules
 		bUseUnity = false;
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json",
+			// Vehicle/DITruckPhysics: the trucks' bodies are Chaos bodies, stepped in the solver's substeps.
+			"PhysicsCore", "Chaos",
 			// Net/: sessions through the online subsystem (Null for LAN, EOS for friend codes), this
 			// PC's addresses, and asking the router to open the port (UPnP over HTTP).
 			"OnlineSubsystem", "OnlineSubsystemUtils", "Sockets", "Networking", "HTTP",

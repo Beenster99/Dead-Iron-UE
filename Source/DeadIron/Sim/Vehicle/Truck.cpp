@@ -47,6 +47,10 @@ struct Contact
 	double Rut = 0, Plough = 0, Pit = 0, Soft = 0;
 	int Board = -1; // the plank this wheel stands on (IBoards), or -1
 	double Gap = 0; // and how far the ground is below that plank's underside there
+	// (A physics engine's wheel probe, ExternalBody: the face it found, and whether that is a made
+	// thing (a deck, a ramp, another truck: hard, never dug) rather than the ground.)
+	bool Probed = false, Made = false;
+	V3 HitN;
 };
 
 // The road wheels' angles for a steering position (-1..1): the inner wheel turns more, so both roll round one centre.
@@ -370,8 +374,54 @@ void TruckSim::Right(TruckState& t, const ITerrain& Ground) const
 	// Her heading from her nose (design -z), or from her right side when she stands on her nose or tail.
 	const V3 F = V3(0, 0, -1).Rotated(t.Rot), Rt = V3(1, 0, 0).Rotated(t.Rot);
 	const double Yaw = (F.x * F.x + F.z * F.z > 0.04) ? std::atan2(-F.x, -F.z) : std::atan2(-Rt.z, Rt.x);
-	t.Rot = Quat::FromAxisAngle(V3(0, 1, 0), Yaw);
+	const Quat Level = Quat::FromAxisAngle(V3(0, 1, 0), Yaw);
+	// Stood with the ground's slope under her wheels, not level: on a hillside a long truck stood level has its
+	// uphill end in the ground, and a physics engine throws her out of it (8 Dec: the Carrier, righted on a 20
+	// degree bank, went straight back over). The slope is a plane fitted to the ground under her wheels.
+	double Sx = 0, Sz = 0, Sh = 0, Sxx = 0, Szz = 0, Sxz = 0, Sxh = 0, Szh = 0;
+	int Np = 0;
+	for (const TruckKit::Mount& m : K.Mounts)
+	{
+		const V3 Wp = m.P.Rotated(Level);
+		const double h = Ground.Height(t.Pos.x + Wp.x, t.Pos.z + Wp.z);
+		Sx += Wp.x; Sz += Wp.z; Sh += h; Sxx += Wp.x * Wp.x; Szz += Wp.z * Wp.z; Sxz += Wp.x * Wp.z; Sxh += Wp.x * h; Szh += Wp.z * h;
+		Np++;
+	}
+	V3 Normal(0, 1, 0);
+	if (Np >= 3)
+	{
+		// Least squares h = a + b x + c z, about her centre.
+		const double Mx = Sx / Np, Mz = Sz / Np, Mh = Sh / Np;
+		const double Cxx = Sxx / Np - Mx * Mx, Czz = Szz / Np - Mz * Mz, Cxz = Sxz / Np - Mx * Mz;
+		const double Cxh = Sxh / Np - Mx * Mh, Czh = Szh / Np - Mz * Mh;
+		const double Det = Cxx * Czz - Cxz * Cxz;
+		if (std::fabs(Det) > 1e-9)
+		{
+			const double b = (Cxh * Czz - Czh * Cxz) / Det, c = (Czh * Cxx - Cxh * Cxz) / Det;
+			Normal = V3(-b, 1, -c).Normalized();
+		}
+	}
+	// (No steeper than 30 degrees: past that she would only roll off again, and slides down it instead.)
+	const double MaxTilt = 30.0 * 3.14159265358979 / 180.0;
+	double Tilt = std::acos(std::max(-1.0, std::min(1.0, Normal.y)));
+	V3 Axis = V3(0, 1, 0).Cross(Normal);
+	const Quat Slope = (Axis.Length() > 1e-6) ? Quat::FromAxisAngle(Axis.Normalized(), std::min(Tilt, MaxTilt)) : Quat();
+	t.Rot = Quat::Mul(Slope, Level).Normalized();
+	// High enough that no wheel at its rest length and no point of her body is in the ground (10 cm clear).
 	t.Pos.y = Ground.Height(t.Pos.x, t.Pos.z) + K.Com.y + 0.1;
+	const V3 Up = V3(0, 1, 0).Rotated(t.Rot);
+	double Lift = 0;
+	for (size_t i = 0; i < K.Mounts.size(); i++)
+	{
+		const V3 Foot = K.Mounts[i].P.Rotated(t.Rot) + t.Pos - Up * (RestLengthOf(i) + K.R);
+		Lift = std::max(Lift, Ground.Height(Foot.x, Foot.z) + 0.1 - Foot.y);
+	}
+	for (const V3& P : K.BodyPoints)
+	{
+		const V3 Wp = P.Rotated(t.Rot) + t.Pos;
+		Lift = std::max(Lift, Ground.Height(Wp.x, Wp.z) + 0.1 - Wp.y);
+	}
+	t.Pos.y += Lift;
 	t.Vel = V3();
 	t.AngVel = V3();
 	t.Speed = 0;
@@ -437,8 +487,11 @@ void TruckSim::StepTracks(TruckState& t, double SprocketL, double SprocketR, dou
 
 // ---- one small step (stepTruck) ----
 
-void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch, const IWater* Water) const
+void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch, const IWater* Water, ExternalBody* Ext) const
 {
+	// (A physics engine's body, Docs/TruckPhysics.md: it has her pose and velocities already in `t`, and
+	// gravity and her body's touches are its own. The step sums the rest and leaves her where she is.)
+	const IWheelProbe* Probe = Ext ? Ext->Probe : nullptr;
 	const double R = K.R;
 	const V3& COM = K.Com;
 	const auto& Su = T.Suspension;
@@ -463,7 +516,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const V3 Fwd = V3(0, 0, -1).Rotated(B.Rot);
 	// Her mass, less the parts that have come off her.
 	const double Own = T.Mass - t.MassOff;
-	B.Force = V3(0, -Own * G, 0);
+	B.Force = Ext ? V3(0, 0, 0) : V3(0, -Own * G, 0);
 	B.Torque = V3(0, 0, 0);
 	// The parts she carries: their weight where they lie on her floor, their mass added for getting going, stopping and turning.
 	const double Cargo = t.Cargo;
@@ -520,6 +573,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double Down = -Up.y;
 		double Len = Unbounded;
 		c.Board = -1;
+		c.Probed = c.Made = false;
 		if (Down < -Su.Sideways)
 		{
 			// What is under the wheel at (x, z): the ground less the wheel's own sinkage, or a plank's
@@ -556,6 +610,17 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			const double RWheel = Off ? R * RG.Drum : R - TY.FlatDrop * (1 - w.Pressure);
 			// (Not ported: drive-up ramps' edges, bridges' decks, a transporter's ramps.)
 			Len = Ray - RWheel;
+			// (A physics engine's body, ExternalBody: the wheel itself cast down her "down" against made
+			// things (another truck, a deck, a ramp, cargo). Higher than the ground, it stands on that.)
+			WheelHit H;
+			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.MaxLength) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len)
+			{
+				Len = H.Dist;
+				c.Point = H.Point;
+				c.Probed = c.Made = true;
+				c.HitN = H.Normal;
+				c.Board = -1;
+			}
 		}
 		if (Len >= Su.MaxLength)
 		{
@@ -580,7 +645,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		w.Load = Load;
 		if (!w.Contact) continue;
 
-		c.N = Ground.Normal(c.Point.x, c.Point.z);
+		c.N = c.Probed ? c.HitN : Ground.Normal(c.Point.x, c.Point.z);
 		// The wheel's heading on the ground: her forward, turned by the steering, laid in the ground's plane.
 		c.F = Fwd * std::cos(w.Steer);
 		c.F.AddScaled(Right, std::sin(w.Steer));
@@ -631,7 +696,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// tread or tracks lose less. Deep snow drags like soft ground. None where no snow lies: Dead Iron's own.)
 		{
 			SnowPatch Sn;
-			if (Ground.SnowAt(c.Point.x, c.Point.z, Sn))
+			if (!c.Made && Ground.SnowAt(c.Point.x, c.Point.z, Sn))
 			{
 				// (Packed by the ground's work, this wheel's own rut, or the wheels and boots before it.)
 				const double Packed = std::fmax(Sn.Packed, Dig ? Clamp(std::fmax(Dig->Worked(c.Point.x, c.Point.z), w.Dug / 0.04), 0, 1) : 0.0);
@@ -670,6 +735,18 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			c.SlipPeak = TY.SlipPeak;
 			c.AnglePeak = TY.AnglePeak;
 			Boards->Bear(c.Board, Load, c.Gap);
+		}
+		else if (c.Made)
+		{
+			// On a made thing (a deck, a ramp, another truck): hard, nothing to plough or rut, no pit.
+			w.Soft = c.Soft = 0;
+			c.Rut = 0;
+			c.Plough = 0;
+			c.Pit = 0;
+			w.Dug = 0;
+			c.Mu = TY.Mu * TY.HardGrip * DeadIronBench::Tyres::HardGrip(Tread) * OnRim;
+			c.SlipPeak = TY.SlipPeak;
+			c.AnglePeak = TY.AnglePeak;
 		}
 		// (What the mud module's later steps work from: as the snow and planks have left it.)
 		Mcs[size_t(i)].Soft = c.Soft;
@@ -739,7 +816,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const bool FrontDrive = !Tracked && t.FourWD && FrontShaft;
 	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, t.Range);
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
-	const EngineTorques Torques = StepEngine(T, W, t, dt, Winch ? Winch->EngineDrag(t) : 0);
+	const EngineTorques Torques = StepEngine(T, W, t, dt, (Winch ? Winch->EngineDrag(t) : 0) + std::fmax(0.0, t.PtoLoad));
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
@@ -969,15 +1046,17 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// more than `mu` of what it presses with; past that it slides, its spot dragged along behind.
 	// And, while she is over too far for her wheels' springs, each tyre's outer face; and upright,
 	// each axle's end just inside its wheel, where it rides with the hub (grounded out on her axles).
-	const int Nb = int(K.BodyPoints.size());
-	if (int(t.Scrape.size()) < Nb + 2 * N) t.Scrape.resize(size_t(Nb + 2 * N));
+	// (Not with a physics engine's body: her real shape meets the ground, the posts and the trucks there.)
+	const int Nb = Ext ? 0 : int(K.BodyPoints.size());
+	if (Ext) t.Scrape.clear();
+	else if (int(t.Scrape.size()) < Nb + 2 * N) t.Scrape.resize(size_t(Nb + 2 * N));
 	const double GripK = T.Mass * T.Body.Grip;
 	// (Never a track's: her hull lies on the ground over them.)
 	const int Faces = Tracked || Up.y > Su.Sideways ? 0 : N;
 	const int Axles = Tracked || Faces || !T.Body.HasAxleEnd ? 0 : N;
 	for (int i = Nb + Faces; i < int(t.Scrape.size()); i++)
 		if (!Axles || i < Nb + N || i >= Nb + 2 * N) t.Scrape[size_t(i)].Set = false;
-	for (int i = 0; i < Nb + N + Axles; i++)
+	for (int i = 0; i < (Ext ? 0 : Nb + N + Axles); i++)
 	{
 		if (i >= Nb + Faces && i < Nb + N) continue;
 		V3 Hp;
@@ -1043,7 +1122,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	}
 	// (Not ported: her soft shell, a wrecker's stabiliser legs.)
 
-	// Posts and trees: solid. Her bumpers and sides are pushed back out of them.
+	// Posts and trees: solid. Her bumpers and sides are pushed back out of them. (A physics engine's
+	// body meets them by its real shape.)
+	if (!Ext)
 	{
 		thread_local std::vector<Obstacle> Near;
 		Ground.ObstaclesNear(B.Pos.x, B.Pos.z, 6, Near);
@@ -1087,6 +1168,14 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	}
 
 	// ---- 4. move the chassis ----
+	// (A physics engine's body: hand it the sums; it moves her over this step.)
+	if (Ext)
+	{
+		Ext->Force = B.Force;
+		Ext->Torque = B.Torque;
+	}
+	else
+	{
 	B.Vel.AddScaled(B.Force, dt / Laden);
 	// Turning: in her own frame, where the moments of inertia are fixed numbers.
 	const Quat QInv = B.Rot.Conjugate();
@@ -1107,6 +1196,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const Quat Dq = Quat::FromAxisAngle(B.AngVel * (1 / Turn), Turn * dt);
 		B.Rot = Quat::Mul(Dq, B.Rot).Normalized();
 	}
+	}
 
 	// ---- 5. sinking, digging in and climbing out ----
 	for (int i = 0; i < N; i++)
@@ -1119,9 +1209,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			w.Sink = std::fmax(std::fmax(std::fmin(w.Sink, w.Dug), w.Sink - 0.5 * dt), 0.0);
 			continue;
 		}
-		if (c.Board >= 0)
+		if (c.Board >= 0 || c.Made)
 		{
-			// On a plank it neither digs nor marks the ground; rolling, its old sinkage is left behind.
+			// On a plank (or a made thing) it neither digs nor marks the ground; rolling, its old sinkage is left behind.
 			w.Sink += (w.Dug - w.Sink) * std::fmin(1.0, (std::fabs(c.Vx) * dt) / M.RecoverLength);
 			continue;
 		}

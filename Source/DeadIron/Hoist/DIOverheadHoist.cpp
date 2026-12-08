@@ -390,9 +390,11 @@ void ADIOverheadHoist::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std
 {
 	if (!Truck || Truck != RigTruck || SimRig.Kind == ERig::None || !Truck->Sim()) return;
 	// The hook where the hoist has it now, in the sim's frame; its speed from the trolley and chain.
-	const FVector HookW = LocalToWorld(DeadIronHoist::HookLocal(Sp, St));
+	// (Physics thread with Chaos bodies: her transform as PrepareStep kept it.)
+	const V3 L = DeadIronHoist::HookLocal(Sp, St);
+	const FVector HookW = StepXf.TransformPosition(FVector(L.x, L.z, L.y) * 100.0);
 	const V3 V = DeadIronHoist::HookVelLocal(St);
-	const FVector VelW = GetActorTransform().TransformVectorNoScale(FVector(V.x, V.z, V.y));
+	const FVector VelW = StepXf.TransformVectorNoScale(FVector(V.x, V.z, V.y));
 	const double T = DeadIronHoist::RigForces(Sp, *Truck->Sim(), S, SimRig, DITruckFrame::FromUnreal(HookW), V3(VelW.X, VelW.Z, VelW.Y), Out);
 	RigTensionNow = FMath::Max(RigTensionNow, T);
 	bTensionFresh = true;

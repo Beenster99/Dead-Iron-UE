@@ -26,6 +26,7 @@
 #include "DITruckSubsystem.generated.h"
 
 class ADITruck;
+class FDITruckSimCallback;
 
 // Another area's part of the host's tick (Recovery: the winches, ropes and planks), called by StepAll
 // in Dead Iron's order: BeginTick once a tick before any truck moves, BeforeStep before each of a
@@ -41,10 +42,15 @@ public:
 
 // Another area's pulls on a truck from outside (the shed's overhead hoist: Source/DeadIron/Hoist), added
 // to her OutsideForce list before each of her small steps, after Recovery's hook has set its own.
+// With Chaos bodies (Docs/TruckPhysics.md) AddPulls runs on the PHYSICS thread, inside the solver's
+// substeps, while the game thread may be ticking other actors: it must only read what PrepareStep has made
+// ready (no component lookups, no map inserts, no rebuilding lists). PrepareStep runs on the game thread
+// once a tick, before the physics step.
 class IDITruckPulls
 {
 public:
 	virtual ~IDITruckPulls() = default;
+	virtual void PrepareStep() {}
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) = 0;
 };
 
@@ -149,11 +155,25 @@ public:
 
 	// The frame's step and draw (FDITruckStepTick): host only.
 	void Frame(float DeltaTime);
+	// One Chaos substep of every truck whose body is a Chaos body (Vehicle/DITruckPhysics.h): physics
+	// thread, both sides (the host steps them; guests add the host's last forces).
+	void PhysicsSubstep(double Dt);
 	// Every truck's own tick waits on it (Register adds the prerequisite).
 	FTickFunction& StepTickFunction() { return StepTick; }
 
 private:
 	void StepAll();
+	// Steps one hitch group (a truck, or a truck and her trailer) a small step of Dt: her pulls, then the
+	// step itself. bChaos: their bodies are Chaos's (forces handed to them), else the step moves them.
+	void StepGroup(TArrayView<ADITruck* const> Group, double Dt, bool bChaos);
+	FDITruckSimCallback* Callback = nullptr;
+	// The hitch groups in stepping order, made on the game thread each tick for the physics substeps.
+	TArray<TArray<ADITruck*, TInlineAllocator<2>>> StepGroups;
+	// Pairs of trucks whose Chaos bodies must not collide (a truck and her trailer or tug, a carried truck
+	// and her lorry): each held by a constraint of free motion with collision off between them.
+	void KeepApart();
+	UPROPERTY(Transient)
+	TMap<FString, TObjectPtr<class UPhysicsConstraintComponent>> ApartJoints;
 	FDITruckStepTick StepTick;
 
 	// The hitches' view of every truck, in the stepping order (rebuilt each tick).

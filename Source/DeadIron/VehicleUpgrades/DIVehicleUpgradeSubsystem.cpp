@@ -463,9 +463,17 @@ void UDIVehicleUpgradeSubsystem::AddPulls(ADITruck* Truck, DeadIronSim::TruckSta
 {
 	const TUniquePtr<FOwnSim>* Have = Truck ? Own.Find(Truck) : nullptr;
 	if (!Have || !*Have || !(*Have)->Ground.Any()) return;
-	DeadIronVehicleUpgrades::GroundKitState& K = KitStates.FindOrAdd(Truck);
+	// (Physics thread with Chaos bodies: her kit's state made in PrepareStep, never added here.)
+	DeadIronVehicleUpgrades::GroundKitState* K = KitStates.Find(Truck);
+	if (!K) return;
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
-	DeadIronVehicleUpgrades::StepGroundKit((*Have)->Ground, K, S, S.Blade, S.Spade, 0.0, Trucks ? Trucks->GetDig() : nullptr, Out);
+	DeadIronVehicleUpgrades::StepGroundKit((*Have)->Ground, *K, S, S.Blade, S.Spade, 0.0, Trucks ? Trucks->GetDig() : nullptr, Out);
+}
+
+void UDIVehicleUpgradeSubsystem::PrepareStep()
+{
+	for (const auto& Pair : Own)
+		if (Pair.Value && Pair.Value->Ground.Any()) KitStates.FindOrAdd(Pair.Key);
 }
 
 double UDIVehicleUpgradeSubsystem::FloorHigh(const ADITruck* Truck) const

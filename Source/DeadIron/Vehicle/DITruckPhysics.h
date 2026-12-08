@@ -1,0 +1,74 @@
+// Trucks as Unreal (Chaos) rigid bodies (Docs/TruckPhysics.md).
+//
+// Each truck's root is one simulated Chaos body. Her part meshes are welded to it by their own
+// collision (convex hulls and boxes, Tools/ue_build_workshop.py part_collision), so she meets the
+// world, posts, trees and other trucks by her real shape, rolls and tips under Chaos. Her mass, centre
+// of mass and inertia are her kind's (Data/Sim/Vehicles/<kind>.json, less what is off her).
+//
+// Her wheels are not bodies: every Chaos substep (240 Hz) the truck sim (Sim/Vehicle/Truck.h, with
+// ExternalBody) reads her pose and velocities from the body, finds the ground under each wheel (and any
+// made thing higher than it, by a sphere sweep: FDITruckWheelProbe), runs her springs, tyres, engine,
+// gearbox, diffs, brakes, mud, water, jacks and outside pulls, and the sum is added to the body as a
+// force and a torque for Chaos to integrate. FDITruckSimCallback is the hook into the solver.
+//
+// Threads: physics runs synchronously (not async) with substepping (Config/DefaultEngine.ini
+// [/Script/Engine.PhysicsSettings]); the solver's task overlaps only TG_DuringPhysics on the game thread.
+// RULE: no game code reads or writes a truck's TruckState in TG_DuringPhysics. DITruckPhysics::InStep()
+// is true while the trucks are being stepped, for checks.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/EngineTypes.h"
+#include "Sim/Vehicle/Truck.h"
+
+class ADITruck;
+class UDITruckSubsystem;
+class UWorld;
+
+namespace DITruckPhysics
+{
+// The object channel every truck's welded part shapes are (Config/DefaultEngine.ini: "DITruck").
+constexpr ECollisionChannel TruckChannel = ECC_GameTraceChannel1;
+// The object channel of the dug ground under each truck (Vehicle/DIDugGround.h: "DIDugGround").
+constexpr ECollisionChannel DugGroundChannel = ECC_GameTraceChannel2;
+// The tag on the level's own terrain tiles (Map/DIEstate, MapBaker/DIBakedGround): under a truck's dug-ground
+// patch the trucks' bodies do not meet these, only the patch.
+const FName TerrainTag(TEXT("DIEstateGround"));
+
+// Whether the trucks are being stepped by the physics solver now.
+bool InStep();
+
+// The body under a truck's root: pose and velocities into the sim's frame, the sim's force and torque
+// (N and N m about her centre of mass, sim frame) onto the body. Physics thread only (inside the step).
+struct FBodyAccess
+{
+	void* Handle = nullptr; // Chaos::FRigidBodyHandle_Internal*
+	bool Valid() const { return Handle != nullptr; }
+	bool IsDynamic() const;
+	void Read(DeadIronSim::V3& Pos, DeadIronSim::Quat& Rot, DeadIronSim::V3& Vel, DeadIronSim::V3& AngVel) const;
+	// Puts her where the state says (a teleport from the game: righting, a deck, a test).
+	void Write(const DeadIronSim::V3& Pos, const DeadIronSim::Quat& Rot, const DeadIronSim::V3& Vel, const DeadIronSim::V3& AngVel) const;
+	void AddForceTorque(const DeadIronSim::V3& Force, const DeadIronSim::V3& Torque) const;
+};
+FBodyAccess BodyOf(const ADITruck* Truck);
+} // namespace DITruckPhysics
+
+// The wheels' sweep for made things under them (another truck, a deck, a ramp, cargo): a sphere of the
+// wheel's radius down its spring's line, against trucks' welded parts and physics bodies, never the
+// truck's own (or the one she is coupled to or carried on). The ground itself is the sim's ITerrain.
+class FDITruckWheelProbe : public DeadIronSim::IWheelProbe
+{
+public:
+	TWeakObjectPtr<UWorld> World;
+	TArray<const AActor*, TInlineAllocator<4>> Ignore;
+	virtual bool Probe(int Wheel, const DeadIronSim::V3& From, const DeadIronSim::V3& Dir, double MaxLen, double Radius, double Width, DeadIronSim::WheelHit& Out) const override;
+};
+
+// Registered on the world's physics solver by UDITruckSubsystem (both sides): each substep, before the
+// solver integrates, the subsystem steps the trucks (host) or adds the host's last forces (guests).
+class FDITruckSimCallback;
+namespace DITruckPhysics
+{
+FDITruckSimCallback* RegisterCallback(UWorld* World, UDITruckSubsystem* Owner);
+void UnregisterCallback(UWorld* World, FDITruckSimCallback* Callback);
+} // namespace DITruckPhysics
