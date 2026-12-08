@@ -68,16 +68,25 @@ def save(url, path, size):
 
 # --- conversion ----------------------------------------------------------------------------------------
 
-def load(path, mode):
-    return np.asarray(Image.open(path).convert(mode), dtype=np.float32) / 255.0
+def square(im, n=None):
+    """A scan as a square of n (its shorter side when not given): some come a texel off (hessian_380's
+    4k diffuse is 4095 x 4096), and everything here assumes one size both ways. A power of two, so Unreal
+    gives it mips and streams it."""
+    n = n or 2 ** int(round(np.log2(min(im.size))))
+    return im if im.size == (n, n) else im.resize((n, n), Image.LANCZOS)
 
 
-def load16(path):
-    """A PNG as floats 0..1, keeping 16 bits where it has them (Pillow reads 16-bit RGB as 8)."""
+def load(path, mode, n=None):
+    return np.asarray(square(Image.open(path).convert(mode), n), dtype=np.float32) / 255.0
+
+
+def load16(path, n):
+    """A PNG as floats 0..1 at n x n, keeping 16 bits where it has them (Pillow reads 16-bit RGB as 8)."""
     im = Image.open(path)
     if im.mode.startswith("I"):
+        im = square(im.convert("F"), n)
         return np.asarray(im, dtype=np.float32) / 65535.0
-    return np.asarray(im.convert("RGB" if im.mode not in ("L",) else "L"), dtype=np.float32) / 255.0
+    return np.asarray(square(im.convert("RGB" if im.mode not in ("L",) else "L"), n), dtype=np.float32) / 255.0
 
 
 def srgb_to_lin(c):
@@ -118,7 +127,7 @@ def convert(name, spec, meta, res):
     src = os.path.join(DOWN, res, spec["ph"])
     want_c, want_r, want_m = generated_stats(meta)
     diff = srgb_to_lin(load(os.path.join(src, "diff.jpg"), "RGB"))
-    n = diff.shape[0]
+    n = diff.shape[0]   # (every other map is brought to this size)
     if spec["colour"] == "luma":
         l = lum(diff)
         l = low_pass_ratio(l, n) ** spec.get("contrast", 1.0)
@@ -134,18 +143,18 @@ def convert(name, spec, meta, res):
             cool = np.clip((hue[..., 2:3] - hue[..., 0:1]) * 4.0 + 0.5, 0.0, 1.0)
             diff = l * (hue * (1.0 - cool) + mean_hue[None, None, :] * cool)
         col = diff * (lum(want_c[None, None, :]) / max(lum(diff).mean(), 1e-4))
-    arm = load16(os.path.join(src, "arm.png"))
+    arm = load16(os.path.join(src, "arm.png"), n)
     if arm.ndim == 2:
         arm = np.repeat(arm[..., None], 3, -1)
     rough = arm[..., 1] * (want_r / max(float(arm[..., 1].mean()), 1e-4))
     rough = np.clip(rough, 0.05, 1.0)
     ao = arm[..., 0]
-    disp = load16(os.path.join(src, "disp.png"))
+    disp = load16(os.path.join(src, "disp.png"), n)
     if disp.ndim == 3:
         disp = disp[..., 0]
     lo, hi = np.percentile(disp, 0.5), np.percentile(disp, 99.5)
     height = np.clip((disp - lo) / max(hi - lo, 1e-4), 0.0, 1.0)
-    nrm = load16(os.path.join(src, "nor_dx.png"))
+    nrm = load16(os.path.join(src, "nor_dx.png"), n)
     rot = spec.get("rotate", 0) // 90
     out = {}
     c8 = (lin_to_srgb(col) * 255.0 + 0.5).astype(np.uint8)
