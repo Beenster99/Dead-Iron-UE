@@ -547,7 +547,10 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Mist.Reach = 5000.0;
 		BuildSystem(TEXT("NS_DIMist"), P, {Mist}, Sections, Err);
 	}
-	if (Err.IsEmpty()) UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow and mist built"));
+	if (Err.IsEmpty())
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow and mist built"));
+	}
 	return Err;
 #else
 	return TEXT("BuildWeatherNiagara runs only in the editor");
