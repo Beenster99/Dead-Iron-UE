@@ -18,6 +18,7 @@
 #include "Physics/PhysicsInterfaceCore.h"
 #include "PhysicsEngine/BodyInstance.h"
 #include "Vehicle/DITruckPhysics.h"
+#include "Vehicle/DIDugGround.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -157,6 +158,8 @@ ADITruck::ADITruck()
 	Root->BodyInstance.bUseCCD = true;
 	Root->BodyInstance.SleepFamily = ESleepFamily::Custom;
 	Root->BodyInstance.CustomSleepThresholdMultiplier = 0.f;
+	// (Her contacts with the terrain under her dug-ground patch are switched off: Vehicle/DIDugGround.h.)
+	Root->BodyInstance.bContactModification = true;
 	RootComponent = Root;
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -233,6 +236,8 @@ void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
 		for (int32 I = 0; I < Riders.Num(); ++I)
 			if (APawn* P = Riders[I]) HostUnride(P);
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) Trucks->Unregister(this);
+	if (Dug) Dug->Destroy();
+	Dug = nullptr;
 	RemoveMapping();
 	Super::EndPlay(Reason);
 }
@@ -366,7 +371,7 @@ void ADITruck::PartBody(UStaticMeshComponent* C, bool bOn)
 	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach).
 	C->SetCollisionObjectType(DITruckPhysics::TruckChannel);
 	C->SetCollisionResponseToAllChannels(ECR_Ignore);
-	for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, DITruckPhysics::TruckChannel})
+	for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, DITruckPhysics::TruckChannel, DITruckPhysics::DugGroundChannel})
 		C->SetCollisionResponseToChannel(Ch, ECR_Block);
 	C->SetGenerateOverlapEvents(false);
 	C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -391,6 +396,15 @@ void ADITruck::SetupBody()
 	AppliedMass = -1;
 	ApplyMass();
 	BuildAttachPoints();
+	// The ground with its ruts in, under her wherever she goes (Vehicle/DIDugGround.h).
+	if (!Dug && GetWorld())
+	{
+		FActorSpawnParameters P;
+		P.Owner = this;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Dug = GetWorld()->SpawnActor<ADIDugGround>(ADIDugGround::StaticClass(), FTransform::Identity, P);
+		if (Dug) Dug->Follow(this);
+	}
 	UE_LOG(LogDITruckModel, Log, TEXT("%s: a Chaos body of %d welded parts"), *Kind.ToString(), Welded.Num());
 }
 

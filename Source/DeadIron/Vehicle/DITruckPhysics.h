@@ -29,6 +29,11 @@ namespace DITruckPhysics
 {
 // The object channel every truck's welded part shapes are (Config/DefaultEngine.ini: "DITruck").
 constexpr ECollisionChannel TruckChannel = ECC_GameTraceChannel1;
+// The object channel of the dug ground under each truck (Vehicle/DIDugGround.h: "DIDugGround").
+constexpr ECollisionChannel DugGroundChannel = ECC_GameTraceChannel2;
+// The tag on the level's own terrain tiles (Map/DIEstate, MapBaker/DIBakedGround): under a truck's dug-ground
+// patch the trucks' bodies do not meet these, only the patch.
+const FName TerrainTag(TEXT("DIEstateGround"));
 
 // Whether the trucks are being stepped by the physics solver now.
 bool InStep();

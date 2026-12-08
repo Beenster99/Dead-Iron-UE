@@ -79,10 +79,20 @@ drum on her power take-off (`TruckState::PtoLoad`, added to the Sim/Recovery win
   wheels carries her, hard and undug, and she settles on the ground when it goes.
 - The Unreal hands-off tests run on Si-Beast (package.ps1 gates).
 
+## Dug ground
+
+The dig map's ruts go to 1.2 m (the deep mud work, Docs/Ground.md), but the terrain tiles' collision is
+the ground as surveyed. So every truck carries `ADIDugGround` (`Vehicle/DIDugGround.h`): a collision
+mesh 24 m across on a 25 cm grid of the survey plus the dig map's `HeightAt` (berms in), centred under her,
+made again when she has moved 5 m from its middle or every 0.2 s while she moves or spins her wheels
+(async cooking). It is object channel `DIDugGround` (`ECC_GameTraceChannel2`), met by trucks' parts only,
+never drawn. Within it, her body's contacts with the terrain tiles (tag `DIEstateGround`) are switched
+off in the same Chaos callback's contact modification, so in a deep rut she rests on its floor and her
+axles drag on its walls and berms. Every machine has one per truck (guests keep a copy of the dig map).
+Levels without a ground survey have none: their trucks meet the level as it stands.
+
 ## Still to come in this stage
 
-- Dug ground as collision for trucks: trucks will collide with a heightfield patch of the ground plus the
-  dig map (`IDig::HeightAt`, changed tiles from the deep mud work) instead of the landscape, so a truck in
-  a deep rut rests on its floor, not on the undug surface.
+- Rebuild the dug-ground patch only where the dig map changed (`FDigMap::ForEachChangedTile`, deep mud PR).
 - The Thane's hull on its tracks, jacks and stands as Chaos contacts, hitches and tow bars as Chaos
   joints.

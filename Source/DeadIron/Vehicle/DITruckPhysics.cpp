@@ -1,6 +1,8 @@
 #include "Vehicle/DITruckPhysics.h"
 
+#include "Chaos/ContactModification.h"
 #include "Chaos/SimCallbackObject.h"
+#include "Vehicle/DIDugGround.h"
 #include "CollisionQueryParams.h"
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
@@ -27,10 +29,42 @@ V3 AxialFromUnreal(const FVector& A) { return V3(-A.X, -A.Z, -A.Y); }
 } // namespace DITruckPhysicsDetail
 using namespace DITruckPhysicsDetail;
 
-// The solver's hook: before each substep integrates, the trucks.
-class FDITruckSimCallback : public Chaos::TSimCallbackObject<>
+// The solver's hook: before each substep integrates, the trucks; and each substep's contacts, where a
+// truck's body meets the terrain tiles under her dug-ground patch (the patch is her ground there).
+class FDITruckSimCallback
+	: public Chaos::TSimCallbackObject<Chaos::FSimCallbackNoInput, Chaos::FSimCallbackNoOutput, Chaos::ESimCallbackOptions::Presimulate | Chaos::ESimCallbackOptions::ContactModification>
 {
 public:
+	virtual void OnContactModification_Internal(Chaos::FCollisionContactModifier& Modifier) override
+	{
+		if (!Owner) return;
+		for (Chaos::FContactPairModifier& Pair : Modifier.GetContacts())
+		{
+			const Chaos::TVec2<Chaos::FGeometryParticleHandle*> Ps = Pair.GetParticlePair();
+			for (int32 k = 0; k < 2; k++)
+			{
+				const UPrimitiveComponent* A = OwnerOf(Ps[k]);
+				const UPrimitiveComponent* B = OwnerOf(Ps[1 - k]);
+				const ADITruck* T = A ? Cast<ADITruck>(A->GetOwner()) : nullptr;
+				if (!T || A != T->GetRootComponent() || !B || !B->ComponentHasTag(DITruckPhysics::TerrainTag)) continue;
+				const ADIDugGround* D = T->DugGround();
+				if (D && D->IsReady() && Pair.GetNumContacts() > 0)
+				{
+					Chaos::FVec3 P0, P1;
+					Pair.GetWorldContactLocations(0, P0, P1);
+					if (D->Covers(FVector(P0))) Pair.Disable();
+				}
+				break;
+			}
+		}
+	}
+
+	static const UPrimitiveComponent* OwnerOf(const Chaos::FGeometryParticleHandle* P)
+	{
+		const IPhysicsProxyBase* Proxy = P ? P->PhysicsProxy() : nullptr;
+		return Proxy ? Cast<UPrimitiveComponent>(Proxy->GetOwner()) : nullptr;
+	}
+
 	UDITruckSubsystem* Owner = nullptr; // (cleared by the game thread before the subsystem goes: UnregisterCallback)
 
 	virtual void OnPreSimulate_Internal() override

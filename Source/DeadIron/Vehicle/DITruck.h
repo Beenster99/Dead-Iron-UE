@@ -473,6 +473,8 @@ public:
 	// tuning: Fairlead, WinchDrum, RearFairlead, TowFront, TowFrontLeft, TowRear, Hitch and lifting eyes
 	// Eye_Left, Eye_Right, Eye_RoofLeft, Eye_RoofRight. Null if she has no such point.
 	USceneComponent* AttachPoint(FName Name) const;
+	// The dug ground her body meets (Vehicle/DIDugGround.h), or null.
+	const class ADIDugGround* DugGround() const { return Dug.Get(); }
 	// The power her engine is making now (kW; 0 stopped), for a drum on her power take-off; and that drum's
 	// load on her engine (N m at the crank, host), stepped with her each substep.
 	float PtoPowerKw() const;
@@ -487,6 +489,8 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<USceneComponent>> AttachPoints;
 	void BuildAttachPoints();
+	UPROPERTY(Transient)
+	TObjectPtr<class ADIDugGround> Dug;
 	double AppliedMass = -1;
 	void SetupBody();
 	bool IsBodyPart(const UStaticMeshComponent* C) const;
