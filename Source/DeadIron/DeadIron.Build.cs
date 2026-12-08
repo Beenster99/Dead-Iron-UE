@@ -15,8 +15,8 @@ public class DeadIron : ModuleRules
 			// Net/: sessions through the online subsystem (Null for LAN, EOS for friend codes), this
 			// PC's addresses, and asking the router to open the port (UPnP over HTTP).
 			"OnlineSubsystem", "OnlineSubsystemUtils", "Sockets", "Networking", "HTTP",
-			// UI/: the title and pause menus are Slate.
-			"Slate", "SlateCore", "ApplicationCore", "UMG",
+			// UI/: the title and pause menus: their keys and rows in Slate, drawn by CommonUI / UMG widgets (UI/Front).
+			"Slate", "SlateCore", "ApplicationCore", "UMG", "CommonUI", "CommonInput",
 			// World/ and Sim/Ground: the deforming ground near the trucks.
 			"ProceduralMeshComponent",
 			// Recovery/: the winch cable and the kinetic rope are drawn with the Cable component.

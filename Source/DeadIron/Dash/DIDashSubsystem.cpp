@@ -1,4 +1,5 @@
 #include "Dash/DIDashSubsystem.h"
+#include "UI/Front/DIStyle.h"
 
 #include "CanvasItem.h"
 #include "Components/StaticMeshComponent.h"
@@ -585,8 +586,8 @@ void UDIDashSubsystem::DrawPanel(AHUD* Hud, UCanvas* Canvas)
 		if (!T) Said.Reset();
 		return;
 	}
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
-	UFont* Big = GEngine ? GEngine->GetMediumFont() : nullptr;
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
+	UFont* Big = FDIStyle::Font(EDIFace::Label);
 	if (!Small || !Big) return;
 	if (HudTruck.Get() != T)
 	{

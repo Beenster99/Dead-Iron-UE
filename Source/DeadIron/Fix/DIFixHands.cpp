@@ -1,4 +1,5 @@
 #include "Fix/DIFixHands.h"
+#include "UI/Front/DIStyle.h"
 
 #include "Sim/Bench/Tyres.h"
 #include "Sim/Fix/Dipstick.h"
@@ -848,8 +849,8 @@ void UDIFixHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC() || Inset.Num() == 0) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	if (!Font || !Small) return;
 	// A small panel to the right of the middle: what the tool reads, or what is seen there.
 	float W = 0, H = 0, Wi = 0, Hi = 0;

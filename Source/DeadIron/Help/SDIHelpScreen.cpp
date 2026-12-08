@@ -1,4 +1,5 @@
 #include "Help/SDIHelpScreen.h"
+#include "UI/Front/DIStyle.h"
 
 #include "Game/DIKeys.h"
 
@@ -30,7 +31,7 @@ using namespace DeadIronHelp;
 
 FSlateFontInfo Font(int32 Size, bool bBold = false)
 {
-	return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+	return FDIStyle::Info(bBold ? EDIFace::Heading : EDIFace::Value, Size + 2);
 }
 
 const FLinearColor Shade(0.f, 0.f, 0.f, 0.55f);

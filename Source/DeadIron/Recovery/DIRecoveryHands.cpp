@@ -1,4 +1,5 @@
 #include "Recovery/DIRecoveryHands.h"
+#include "UI/Front/DIStyle.h"
 #include "Contracts/DIContractSubsystem.h"
 #include "Fix/DIHandLevers.h"
 #include "UI/DIPrompts.h"
@@ -519,7 +520,7 @@ void UDIRecoveryHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	APlayerController* P = LocalPC();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPlayerController() != P) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
 	if (!Font) return;
 	auto Line = [Canvas, Font](const FString& L, float X, float Y, const FColor& C) {
 		Canvas->SetDrawColor(FColor(0, 0, 0, 200));

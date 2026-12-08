@@ -10,6 +10,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "UI/Front/DIStyle.h"
 
 namespace DIPromptsDetail
 {
@@ -289,7 +290,7 @@ void FDIPrompts::DrawHover(UCanvas* Canvas, float Cx, float Cy)
 	const FString N = FromUtf8(DeadIronPrompts::ItNotHer(Name)), A = FromUtf8(DeadIronPrompts::ItNotHer(About));
 	GLastHover = A.IsEmpty() ? N : N + TEXT(": ") + A;
 	// (Hidden with the prompts: Settings > Gameplay > Hints and prompts.)
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);   // (the period type, UI/Front/DIStyle)
 	if (!Canvas || !Font || !FDISettings::Get().bShowPrompts) return;
 	// Just right of and below the dot, so the dot and what it is on stay clear: the name in white, what it
 	// is under it, smaller and paler, on a dark tag.
@@ -394,7 +395,7 @@ void FDIPrompts::Draw(UCanvas* Canvas)
 		for (const FLine& L : Lines) Drawn().Add(Resolve(L.Text));
 	// Hidden by Settings > Gameplay > Hints and prompts (what was said is still kept, for the checks).
 	if (!FDISettings::Get().bShowPrompts) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);   // (the period type, UI/Front/DIStyle)
 	if (!Canvas || !Font || Lines.Num() == 0)
 	{
 		GReservedBottom = 0.f;
