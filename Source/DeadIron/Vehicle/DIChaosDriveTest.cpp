@@ -177,7 +177,6 @@ int32 ADIChaosDriveTest::PointsInside(const ADITruck* A, const ADITruck* B, doub
 	const FVector Mid = DITruckFrame::ToUnreal(St->Pos);
 	FCollisionObjectQueryParams Types;
 	Types.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
-	Types.AddObjectTypesToQuery(ECC_WorldDynamic);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DIChaosBumpInside), false);
 	int32 Count = 0;
 	TArray<FOverlapResult> Hits;
@@ -194,6 +193,10 @@ int32 ADIChaosDriveTest::PointsInside(const ADITruck* A, const ADITruck* B, doub
 		bool bMine = false, bTheirs = false;
 		for (const FOverlapResult& H : Hits)
 		{
+			// (Only shapes Chaos collides: her old Body box and reach boxes are query-only, 8 Dec, and two
+			// trucks touching overlap in those.)
+			const UPrimitiveComponent* Pc = H.GetComponent();
+			if (!Pc || !CollisionEnabledHasPhysics(Pc->GetCollisionEnabled())) continue;
 			bMine |= H.GetActor() == A;
 			bTheirs |= H.GetActor() == B;
 		}
