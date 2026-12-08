@@ -112,7 +112,7 @@ def fit_fixture(lc, fixture, lumens):
         try_set(lc, "inner_cone_angle", outer * 0.96)
     try_set(lc, "cast_shadows", True)
     try_set(lc, "cast_volumetric_shadow", True)
-    try_set(lc, "volumetric_scattering_intensity", 1.0)
+    try_set(lc, "volumetric_scattering_intensity", float(fx.get("fogScatter", 1.0)))
     return prof is not None
 
 

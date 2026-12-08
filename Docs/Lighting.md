@@ -85,6 +85,11 @@ kick-up left, beam in fog), the tripod light in the shed, the cab lamp, a wet tr
 Then the light checks (`help_shots.ps1` light shots) and the frame rate (60 fps with headlamps, work lights and
 the shed's lamps lit). Tune `sky_looks.json` `physical` first; lamp brightness lives in `photometry.json`.
 
+First screen pass (8 Dec, Si-Beast, 4K output): day exposure right; from the shed at night the moonlit yard was
+black (a camera's single exposure), so night local exposure (`night_local_shadow_contrast` 0.4) now lifts the
+dark parts as the eye does; in fog weather the shed's lamps turned the fog a beige white-out, so each fitting has
+a `fogScatter` (headlamps and torch 1, work lights 0.6, shed pendants and battens 0.3).
+
 ## DLSS (upscaling and ray reconstruction)
 
 - NVIDIA's DLSS 4.5 plugin for UE 5.8 (v8.9.0, NGX 310.9.16, Streamline 2.14.16) goes in each copy's `Plugins/`

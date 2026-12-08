@@ -335,6 +335,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("sun_lux"), V) && V > 0.0) SunLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("moon_full_lux"), V) && V > 0.0) MoonFullLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("night_local_shadow_contrast"), V) && V >= 0.0) NightLocalShadow = float(FMath::Min(V, 1.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
 		{
 			const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -610,7 +611,10 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		PS.AutoExposureMaxBrightness = FMath::Max(Hi, Lo + 0.5f);
 		PS.bOverride_LocalExposureShadowContrastScale = true;
 		PS.bOverride_LocalExposureHighlightContrastScale = true;
-		PS.LocalExposureShadowContrastScale = (float)FMath::Clamp(Looks.LocalShadowContrast, 0.0, 1.0);
+		// (Q2) At night the eye's range, not a camera's: from the shed under its lamps a moonlit yard and the hills'
+		// line still show (a camera's single exposure left them black).
+		const float DayShadow = (float)FMath::Clamp(Looks.LocalShadowContrast, 0.0, 1.0);
+		PS.LocalExposureShadowContrastScale = NightLocalShadow >= 0.f ? FMath::Lerp(DayShadow, NightLocalShadow, Night) : DayShadow;
 		PS.LocalExposureHighlightContrastScale = (float)FMath::Clamp(Looks.LocalHighlightContrast, 0.0, 1.0);
 		PS.bOverride_AutoExposureSpeedUp = true;
 		PS.bOverride_AutoExposureSpeedDown = true;

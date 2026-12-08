@@ -65,6 +65,7 @@ FTable& Table()
 			O->TryGetNumberField(TEXT("reachCm"), F.ReachCm);
 			O->TryGetNumberField(TEXT("aimDown"), F.AimDown);
 			O->TryGetNumberField(TEXT("lensNits"), F.LensNits);
+			O->TryGetNumberField(TEXT("fogScatter"), F.FogScatter);
 			const TSharedPtr<FJsonObject>* I = nullptr;
 			if (Index && Index->TryGetObjectField(P.Key, I))
 			{
@@ -183,10 +184,11 @@ bool DILightProfiles::Apply(ULocalLightComponent* L, FName Fixture, double Lumen
 		S->SetOuterConeAngle(Outer);
 		S->SetInnerConeAngle(Outer * 0.96f);
 	}
-	// Every lamp casts its shadow (ray traced by MegaLights, Config/DefaultEngine.ini) and lights the fog.
+	// Every lamp casts its shadow (ray traced by MegaLights, Config/DefaultEngine.ini) and lights the fog (as much
+	// as its fogScatter: the outdoor fog weather fills the shed too, and at 1 its lamps turned it a beige white-out).
 	L->SetCastShadows(bShadows);
 	L->bCastVolumetricShadow = bShadows;
-	L->SetVolumetricScatteringIntensity(1.f);
+	L->SetVolumetricScatteringIntensity(float(FMath::Clamp(F->FogScatter, 0.0, 1.0)));
 	L->MarkRenderStateDirty();
 	return P != nullptr;
 }

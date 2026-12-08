@@ -28,6 +28,7 @@ struct FDIFixture
 	double ReachCm = 1500.0;
 	double AimDown = 0.0;        // degrees the profile is turned down inside its file (the light turns down to match)
 	double LensNits = 1000.0;    // its lens or bulb, drawn while lit (cd/m2)
+	double FogScatter = 1.0;     // how much it lights volumetric fog (1 real; indoor fittings less: the estate's fog fills the shed too)
 };
 
 namespace DILightProfiles
