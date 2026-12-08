@@ -318,7 +318,8 @@ int flecks = (kind == 2 || kind == 5) ? 0 : (int)clamp(hitSpeed / 250.0, 0.0, 6.
 // The bog pushed onto a wheel's wall as it rolls through it: a smear, wider than it is thick.
 if (kind == 5)
 {
-    rcm = sz * 100.0 * 1.5;
+    // (A hand's breadth or so of the bog wiped across the wall as it passes: wider than the lump that does it.)
+    rcm = max(5.0, sz * 100.0 * 2.4);
     add = 0.4;
     lumpy = 0.8;
 }
@@ -404,11 +405,12 @@ if (sz > 0.0)
                 float rr = b == 0 ? rcm : max(0.5, rcm * lerp(0.15, 0.35, hc));
                 float cx = cu + cos(hb * 6.2831) * dist * perU;
                 float cy = cv + sin(hb * 6.2831) * dist * perV;
-                int ra = clamp((int)ceil(rr * perU), 0, 6);
-                int rb = clamp((int)ceil(rr * perV), 0, 6);
-                for (int oy = -6; oy <= 6; ++oy)
+                // (Up to 10 texels out: a smear on a big tyre's wall spans more than 6.)
+                int ra = clamp((int)ceil(rr * perU), 0, 10);
+                int rb = clamp((int)ceil(rr * perV), 0, 10);
+                for (int oy = -10; oy <= 10; ++oy)
                 {
-                    for (int ox = -6; ox <= 6; ++ox)
+                    for (int ox = -10; ox <= 10; ++ox)
                     {
                         if (abs(ox) > ra || abs(oy) > rb) continue;
                         int gx = ((int)floor(cx) + ox + 512) % 512;

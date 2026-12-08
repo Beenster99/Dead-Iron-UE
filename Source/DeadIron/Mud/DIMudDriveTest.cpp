@@ -195,7 +195,8 @@ bool ADIMudDriveTest::Shoot(int32 View, FLookShot& Out, bool bSave)
 		LookCap = NewObject<USceneCaptureComponent2D>(this, TEXT("LookCap"));
 		LookCap->bCaptureEveryFrame = false;
 		LookCap->bCaptureOnMovement = false;
-		LookCap->bAlwaysPersistRenderingState = true;
+		// (No state kept between shots: three views taken by one capture would cull by each other's occlusion.)
+		LookCap->bAlwaysPersistRenderingState = false;
 		LookCap->FOVAngle = LookFov;
 		LookCap->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
 		LookCap->SetupAttachment(GetRootComponent());
@@ -204,7 +205,16 @@ bool ADIMudDriveTest::Shoot(int32 View, FLookShot& Out, bool bSave)
 	// (Her alone: the mud in the air, the ground, the player are not her.)
 	LookCap->ShowOnlyActors.Reset();
 	LookCap->ShowOnlyActors.Add(T);
-	const FRotator Rot = (At - Eye).Rotation();
+	FQuat Rot = (At - Eye).Rotation().Quaternion();
+	// (After the drive: from where the clean shot was taken, as it was to her then, however she now leans in the
+	// bog: the same view of her both times.)
+	const FTransform Her = T->GetActorTransform();
+	if (bSave && Clean[View].Colour.Num())
+	{
+		const FLookShot& C0 = Clean[View];
+		Eye = Her.TransformPosition(C0.Her.InverseTransformPosition(C0.Eye));
+		Rot = Her.GetRotation() * C0.Her.GetRotation().Inverse() * FRotationMatrix::MakeFromXZ(C0.Fwd, C0.Up).ToQuat();
+	}
 	LookCap->SetWorldLocationAndRotation(Eye, Rot);
 	LookCap->TextureTarget = LookColour;
 	LookCap->CaptureSource = ESceneCaptureSource::SCS_BaseColor;
@@ -216,7 +226,8 @@ bool ADIMudDriveTest::Shoot(int32 View, FLookShot& Out, bool bSave)
 	FTextureRenderTargetResource* D = LookDepth->GameThread_GetRenderTargetResource();
 	if (!C || !D || !C->ReadLinearColorPixels(Out.Colour) || !D->ReadLinearColorPixels(Out.Depth)) return false;
 	Out.Eye = Eye;
-	const FRotationMatrix M(Rot);
+	Out.Her = Her;
+	const FQuatRotationMatrix M(Rot);
 	Out.Fwd = M.GetUnitAxis(EAxis::X);
 	Out.Right = M.GetUnitAxis(EAxis::Y);
 	Out.Up = M.GetUnitAxis(EAxis::Z);
@@ -254,20 +265,28 @@ bool ADIMudDriveTest::LookCheck()
 	const FBox Box = T->GetComponentsBoundingBox(false);
 	const double Height = FMath::Max(50.0, Box.Max.Z - FootZ);
 	const double TanH = FMath::Tan(FMath::DegreesToRadians(LookFov * 0.5)), Aspect = double(LookW) / LookH;
-	FString Report;
-	for (int32 V = 0; V < LookViews; ++V)
+	// Mud to the eye: an earth's brown (Tools/mud/mud_tint.hlsl: peat to clay, wet or dry, its green ~0.8 of its
+	// red, its blue ~0.6), not her black tyres, her green paint nor her rust (redder: its green half its red).
+	auto LooksMud = [](const FLinearColor& A)
 	{
-		FLookShot After;
-		if (!Shoot(V, After, true) || Clean[V].Colour.Num() != After.Colour.Num()) { Report += FString::Printf(TEXT(" view %d not taken;"), V); continue; }
+		if (A.R < 0.006f || FMath::Max3(A.R, A.G, A.B) > 0.4f) return false;
+		const float G = A.G / A.R, B = A.B / A.R;
+		return G > 0.66f && G < 0.92f && B > 0.45f && B < 0.78f;
+	};
+	// Each shot's pixels of her, by area, and how many look like mud: after the drive less before it (the two
+	// needn't be framed alike: she has moved, settled and turned her wheels between them).
+	int32 SeenB[Areas] = {}, MudB[Areas] = {};
+	auto Count = [&](const FLookShot& S, int32 V, int32* SeenA, int32* MudA, const FTransform& Now)
+	{
 		for (int32 Y = 0; Y < LookH; ++Y)
 			for (int32 X = 0; X < LookW; ++X)
 			{
 				const int32 I = Y * LookW + X;
-				const float D = After.Depth[I].R, D0 = Clean[V].Depth[I].R;
-				// (Her, both times, and the same place on her: her springs settle a little after a drive.)
-				if (D <= 0.f || D > 1e5f || D0 <= 0.f || D0 > 1e5f || FMath::Abs(D - D0) > 8.f) continue;
+				const float D = S.Depth[I].R;
+				if (D <= 0.f || D > 1e5f) continue;
 				const double Nx = ((X + 0.5) / LookW * 2.0 - 1.0) * TanH, Ny = (1.0 - (Y + 0.5) / LookH * 2.0) * TanH / Aspect;
-				const FVector P = After.Eye + (After.Fwd + After.Right * Nx + After.Up * Ny) * D;
+				// (Where on her, as she stands now.)
+				const FVector P = Now.TransformPosition(S.Her.InverseTransformPosition(S.Eye + (S.Fwd + S.Right * Nx + S.Up * Ny) * D));
 				int32 Area = Upper;
 				if (V == 2)
 					Area = Cab;
@@ -285,21 +304,38 @@ bool ADIMudDriveTest::LookCheck()
 					}
 					Area = Found >= 0 ? Found : (P.Z - FootZ < Height * 0.35 ? Sill : Upper);
 				}
-				++Seen[Area];
-				const FLinearColor A = After.Colour[I], B = Clean[V].Colour[I];
-				// Mud: changed since she was clean, to an earth's brown (redder than blue, no brighter than dry clay).
-				const float Change = FMath::Abs(A.R - B.R) + FMath::Abs(A.G - B.G) + FMath::Abs(A.B - B.B);
-				const bool bBrown = A.R > A.B + 0.015f && A.G > A.B - 0.01f && FMath::Max3(A.R, A.G, A.B) < 0.7f;
-				if (Change > 0.08f && bBrown) ++Mud[Area];
+				++SeenA[Area];
+				if (LooksMud(S.Colour[I])) ++MudA[Area];
 			}
+	};
+	FString Report;
+	const FTransform Now = T->GetActorTransform();
+	{
+		// (For the log: any of her parts hidden now, which the shots won't see.)
+		FString Hidden;
+		int32 NHidden = 0;
+		TArray<UPrimitiveComponent*> Prims;
+		T->GetComponents(Prims);
+		for (const UPrimitiveComponent* C : Prims)
+			if (C && !C->IsVisible() && !HiddenClean.Contains(C->GetFName()) && ++NHidden <= 40) Hidden += C->GetName() + TEXT(" ");
+		UE_LOG(LogDeadIron, Display, TEXT("mud drive test: look: she stands at %s turned %s; %d parts hidden since she was clean: %s"), *Now.GetLocation().ToString(),
+			*Now.Rotator().ToString(), NHidden, *Hidden);
+	}
+	for (int32 V = 0; V < LookViews; ++V)
+	{
+		FLookShot After;
+		if (!Shoot(V, After, true) || Clean[V].Colour.Num() != After.Colour.Num()) { Report += FString::Printf(TEXT(" view %d not taken;"), V); continue; }
+		Count(After, V, Seen, Mud, Now);
+		Count(Clean[V], V, SeenB, MudB, Now);
 	}
 	bool bOk = true;
 	for (int32 Ar = 0; Ar < Areas; ++Ar)
 	{
-		const double Share = Seen[Ar] ? double(Mud[Ar]) / Seen[Ar] : 0.0;
+		const double Share = (Seen[Ar] ? double(Mud[Ar]) / Seen[Ar] : 0.0) - (SeenB[Ar] ? double(MudB[Ar]) / SeenB[Ar] : 0.0);
 		const bool bCounts = Seen[Ar] >= 200;
-		const bool bBad = bCounts && (Share < Least[Ar] || Share > Most[Ar]);
-		Report += FString::Printf(TEXT(" %s %.1f%% of %d px (%s%.0f%%)%s;"), AreaName[Ar], 100.0 * Share, Seen[Ar], Most[Ar] < 1.0 ? TEXT("at most ") : TEXT("least "),
+		const bool bBad = bCounts && ((Least[Ar] > 0.0 && Share < Least[Ar]) || Share > Most[Ar]);
+		Report += FString::Printf(TEXT(" %s +%.1f%% of %d px (mud-coloured before %.1f%%; %s%.1f%%)%s;"), AreaName[Ar], 100.0 * Share, Seen[Ar],
+			SeenB[Ar] ? 100.0 * MudB[Ar] / SeenB[Ar] : 0.0, Most[Ar] < 1.0 ? TEXT("at most ") : TEXT("least "),
 			100.0 * (Most[Ar] < 1.0 ? Most[Ar] : Least[Ar]), bBad ? TEXT(" SHORT") : (bCounts ? TEXT("") : TEXT(" (too few seen)")));
 		bOk = bOk && !bBad;
 		// (Her tyre, her sill and her cab must be in view: the check means nothing without them.)
@@ -348,6 +384,13 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		if (!bLookClean)
 		{
 			bLookClean = true;
+			{
+				TArray<UPrimitiveComponent*> Prims;
+				T->GetComponents(Prims);
+				for (const UPrimitiveComponent* C : Prims)
+					if (C && !C->IsVisible()) HiddenClean.Add(C->GetFName());
+			}
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: look, clean: she stands at %s turned %s"), *T->GetActorLocation().ToString(), *T->GetActorRotation().ToString());
 			for (int32 V = 0; V < LookViews; ++V)
 				if (!Shoot(V, Clean[V], false))
 				{

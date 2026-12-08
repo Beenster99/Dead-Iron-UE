@@ -82,10 +82,12 @@ private:
 	{
 		TArray<FLinearColor> Colour, Depth;
 		FVector Eye = FVector::ZeroVector, Fwd = FVector::ForwardVector, Right = FVector::RightVector, Up = FVector::UpVector;
+		FTransform Her; // where she was when it was taken
 	};
 	static constexpr int32 LookViews = 3, LookW = 640, LookH = 360;
 	static constexpr float LookFov = 60.f;
 	FLookShot Clean[LookViews];
+	TSet<FName> HiddenClean; // her parts hidden when the clean shots were taken
 	bool bLookClean = false;
 	UPROPERTY(Transient)
 	TObjectPtr<USceneCaptureComponent2D> LookCap;
