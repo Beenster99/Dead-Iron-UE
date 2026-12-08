@@ -77,6 +77,12 @@ drum on her power take-off (`TruckState::PtoLoad`, added to the Sim/Recovery win
 - `SimTest/Vehicle/external_body_test`: the same truck moved by an outside integrator from the forces
   handed out is the same truck (Ranger and Carrier, straight and circling); a made thing under her
   wheels carries her, hard and undug, and she settles on the ground when it goes.
+- `Tools/chaos_drive_test.ps1` (`-DIChaosDriveTest`, `Vehicle/DIChaosDriveTest.h`): every drivable kind on
+  the estate in turn: her Chaos body and welded parts and mass, at rest on all wheels without bobbing,
+  started, driven 12 s changing up (Chaos's speed agreeing with her sim's), braked (nose dips), turned
+  (leans, stays up), run slowly into a parked Ranger (no passing through), laid on her side (stays down)
+  and righted. Never under the ground, never flying apart. `-OffScreen` needs no screen; `-Kinds a,b`
+  runs only those. Screenshots in `Saved/Screenshots/chaos_<kind>.png`.
 - The Unreal hands-off tests run on Si-Beast (package.ps1 gates).
 
 ## Dug ground

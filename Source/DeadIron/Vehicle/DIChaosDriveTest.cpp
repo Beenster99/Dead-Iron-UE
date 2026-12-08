@@ -1,0 +1,502 @@
+#include "Vehicle/DIChaosDriveTest.h"
+
+#include "Components/PrimitiveComponent.h"
+#include "DeadIron.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+bool ADIChaosDriveTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIChaosDriveTest")); }
+
+ADIChaosDriveTest::ADIChaosDriveTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;   // (her state is only touched outside the physics step)
+	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("surveyor"), TEXT("wayfarer"), TEXT("carrier"), TEXT("drover"), TEXT("sixty"), TEXT("colossus"), TEXT("thane")};
+	// -DIChaosKinds=ranger,thane runs only those.
+	FString Only;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DIChaosKinds="), Only, false))
+	{
+		TArray<FString> Names;
+		Only.ParseIntoArray(Names, TEXT(","));
+		Kinds.Reset();
+		for (const FString& N : Names) Kinds.Add(FName(*N.TrimStartAndEnd()));
+	}
+}
+
+FString ADIChaosDriveTest::Step(const TCHAR* What) const
+{
+	return FString::Printf(TEXT("chaos:%s:%s"), Kinds.IsValidIndex(KindAt) ? *Kinds[KindAt].ToString() : TEXT("?"), What);
+}
+
+void ADIChaosDriveTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *S); }
+
+void ADIChaosDriveTest::Fail(const FString& S, const FString& Why)
+{
+	bAllOk = false;
+	bKindOk = false;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), *S, *Why);
+}
+
+void ADIChaosDriveTest::Quit()
+{
+	if (Stage == EStage::Done) return;
+	Stage = EStage::Done;
+	if (Truck.IsValid()) Truck->Destroy();
+	if (Parked.IsValid()) Parked->Destroy();
+	if (bAllOk) Pass(TEXT("chaos"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED chaos: see the lines above")); }
+	SetActorTickEnabled(false);
+	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIChaosDriveTest::Go(EStage Next)
+{
+	Stage = Next;
+	StageAt = Age;
+}
+
+void ADIChaosDriveTest::Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter)
+{
+	if (!Truck.IsValid()) return;
+	FDITruckControls C;
+	C.bMaster = true;
+	C.bStarter = bStarter;
+	C.Throttle = Throttle;
+	C.Brake = Brake;
+	C.Steer = Steer;
+	C.Gear = int8(Gear);
+	C.Range = 1;
+	C.bHandbrake = bHandbrake;
+	Truck->HostSetControls(C);
+}
+
+double ADIChaosDriveTest::Pitch() const
+{
+	// Her nose is her -Y: up is + (nose up).
+	return Truck.IsValid() ? FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Truck->GetActorQuat().RotateVector(FVector(0, -1, 0)).Z, -1.0, 1.0))) : 0.0;
+}
+
+double ADIChaosDriveTest::Roll() const
+{
+	// Her right is her +X: + is her right side up.
+	return Truck.IsValid() ? FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Truck->GetActorQuat().RotateVector(FVector(1, 0, 0)).Z, -1.0, 1.0))) : 0.0;
+}
+
+double ADIChaosDriveTest::Up() const { return Truck.IsValid() ? Truck->GetActorQuat().GetUpVector().Z : 1.0; }
+
+double ADIChaosDriveTest::Yaw() const
+{
+	if (!Truck.IsValid()) return 0.0;
+	const FVector N = Truck->GetActorQuat().RotateVector(FVector(0, -1, 0));
+	return FMath::RadiansToDegrees(FMath::Atan2(N.Y, N.X));
+}
+
+double ADIChaosDriveTest::Length(const ADITruck* T) const
+{
+	if (!T) return 0.0;
+	const FBox B = T->CalculateComponentsBoundingBoxInLocalSpace(true, false);
+	return B.IsValid ? B.GetSize().Y : 400.0;
+}
+
+double ADIChaosDriveTest::GroundZ(const FVector& At) const
+{
+	const UWorld* W = GetWorld();
+	if (!W) return -1e9;
+	FCollisionQueryParams P(SCENE_QUERY_STAT(DIChaosGround), true);
+	P.AddIgnoredActor(Truck.Get());
+	P.AddIgnoredActor(Parked.Get());
+	FCollisionObjectQueryParams Types(ECC_WorldStatic);
+	FHitResult H;
+	if (W->LineTraceSingleByObjectType(H, At + FVector(0, 0, 3000), At - FVector(0, 0, 5000), Types, P)) return H.ImpactPoint.Z;
+	return -1e9;
+}
+
+bool ADIChaosDriveTest::Watch()
+{
+	if (!Truck.IsValid())
+	{
+		Fail(Step(TEXT("watch")), TEXT("she went"));
+		Go(EStage::Next);
+		return false;
+	}
+	const FVector P = Truck->GetActorLocation();
+	const UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(Truck->GetRootComponent());
+	const FVector V = Body ? Body->GetPhysicsLinearVelocity() : FVector::ZeroVector;
+	const FVector W = Body ? Body->GetPhysicsAngularVelocityInRadians() : FVector::ZeroVector;
+	const double G = GroundZ(P);
+	if (G > -1e8 && P.Z < G - 150.0)
+	{
+		Fail(Step(TEXT("watch")), FString::Printf(TEXT("she is %.0f cm under the ground at %s"), G - P.Z, *P.ToString()));
+		Go(EStage::Next);
+		return false;
+	}
+	if (V.Size() > 6000.0 || W.Size() > 15.0)
+	{
+		Fail(Step(TEXT("watch")), FString::Printf(TEXT("she flew apart: %.1f m/s, %.1f rad/s at %s"), V.Size() / 100.0, W.Size(), *P.ToString()));
+		Go(EStage::Next);
+		return false;
+	}
+	return true;
+}
+
+void ADIChaosDriveTest::NextKind()
+{
+	if (Truck.IsValid()) Truck->Destroy();
+	if (Parked.IsValid()) Parked->Destroy();
+	Truck.Reset();
+	Parked.Reset();
+	KindAt++;
+	bKindOk = true;
+	if (!Kinds.IsValidIndex(KindAt))
+	{
+		Quit();
+		return;
+	}
+	UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s"), *Kinds[KindAt].ToString());
+	Go(EStage::Place);
+}
+
+void ADIChaosDriveTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	if (Stage == EStage::Done) return;
+	if (Age > Timeout)
+	{
+		Fail(TEXT("chaos"), FString::Printf(TEXT("timed out after %.0f s"), Timeout));
+		Quit();
+		return;
+	}
+	UWorld* W = GetWorld();
+	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	APawn* Me = PC ? PC->GetPawn() : nullptr;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	const double In = Age - StageAt;
+	const DeadIronSim::TruckState* S = Truck.IsValid() ? Truck->SimState() : nullptr;
+	UPrimitiveComponent* Body = Truck.IsValid() ? Cast<UPrimitiveComponent>(Truck->GetRootComponent()) : nullptr;
+
+	switch (Stage)
+	{
+	case EStage::Wait:
+		if (Me && Trucks && !Me->IsA<ADITruck>() && In > 3.0) NextKind();
+		return;
+
+	case EStage::Place:
+	{
+		// Open ground in front of the player, found once and used for every kind (each kind's own room checked).
+		const FVector Fwd = Me ? Me->GetActorForwardVector().GetSafeNormal2D() : FVector::ForwardVector;
+		const FVector From = Me ? Me->GetActorLocation() : FVector::ZeroVector;
+		const float YawFwd = float(Fwd.Rotation().Yaw + 90.0);
+		const FName K = Kinds[KindAt];
+		if (!bHome)
+		{
+			for (float Out : {2500.f, 4000.f, 6000.f, 8000.f, 10000.f})
+			{
+				const FVector At = From + Fwd * Out;
+				if (!Trucks->ClearFor(TEXT("colossus"), At, YawFwd)) continue;
+				Home = At;
+				HomeYaw = YawFwd;
+				bHome = true;
+				break;
+			}
+			if (!bHome)
+			{
+				Home = From + Fwd * 2500.f;
+				HomeYaw = YawFwd;
+				bHome = true;
+				UE_LOG(LogDeadIron, Warning, TEXT("chaos test: no clear room found; using %s anyway"), *Home.ToString());
+			}
+		}
+		bShot = false;
+		Truck = Trucks->Spawn(K, Home + FVector(0, 0, 60.f), HomeYaw);
+		if (!Truck.IsValid())
+		{
+			Fail(Step(TEXT("body")), TEXT("couldn't be stood there"));
+			Go(EStage::Next);
+			return;
+		}
+		Go(EStage::Rest);
+		return;
+	}
+
+	case EStage::Rest:
+	{
+		if (!Watch()) return;
+		if (In < 0.5) return;
+		if (!bShot)
+		{
+			bShot = true;
+			// Her body.
+			const bool bSim = Body && Body->IsSimulatingPhysics();
+			int32 Welded = 0;
+			for (const auto& Pair : Truck->PartMeshes())
+				if (Pair.Value && Pair.Value->GetAttachParent() == Body && Pair.Value->IsWelded()) Welded++;
+			const double Kg = Body ? Body->GetMass() : 0.0;
+			const double Want = S && Truck->Sim() ? Truck->Sim()->BodyMass(*S) : 0.0;
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s: Chaos body %s, %d parts welded, %.0f kg (her sim %.0f kg)"), *Kinds[KindAt].ToString(), bSim ? TEXT("simulating") : TEXT("NOT simulating"), Welded, Kg, Want);
+			if (!Truck->UsesPhysicsBody() || !bSim) Fail(Step(TEXT("body")), TEXT("her root isn't a simulating Chaos body"));
+			else if (Welded < 3) Fail(Step(TEXT("body")), FString::Printf(TEXT("only %d part shapes welded to her body"), Welded));
+			else if (Want > 0 && FMath::Abs(Kg - Want) > 0.05 * Want) Fail(Step(TEXT("body")), FString::Printf(TEXT("her body weighs %.0f kg, her sim %.0f kg"), Kg, Want));
+			else Pass(Step(TEXT("body")) + FString::Printf(TEXT(" (%d parts, %.0f kg)"), Welded, Kg));
+			ZMin = 1e9;
+			ZMax = -1e9;
+			return;
+		}
+		Controls(0.f, 0.f, 0.f, 0, true);
+		if (In >= 2.0)
+		{
+			const double Z = Truck->GetActorLocation().Z;
+			ZMin = FMath::Min(ZMin, Z);
+			ZMax = FMath::Max(ZMax, Z);
+		}
+		if (In < 3.0) return;
+		int32 On = 0;
+		for (const auto& Wh : S->Wheels) On += Wh.Contact ? 1 : 0;
+		const double Speed = Body ? Body->GetPhysicsLinearVelocity().Size() : 0.0;
+		const FString N = FString::Printf(TEXT("%d of %d wheels down, %.1f cm/s, bobbed %.2f cm, pitch %.1f, roll %.1f"), On, int32(S->Wheels.size()), Speed, ZMax - ZMin, Pitch(), Roll());
+		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s rest: %s"), *Kinds[KindAt].ToString(), *N);
+		if (On < int32(S->Wheels.size())) Fail(Step(TEXT("rest")), N);
+		else if (Speed > 5.0) Fail(Step(TEXT("rest")), TEXT("not still: ") + N);
+		else if (ZMax - ZMin > 1.0) Fail(Step(TEXT("rest")), TEXT("bobbing: ") + N);
+		else Pass(Step(TEXT("rest")) + TEXT(" (") + N + TEXT(")"));
+		Go(EStage::Start);
+		return;
+	}
+
+	case EStage::Start:
+		if (!Watch()) return;
+		if (S->Engine.Running)
+		{
+			Pass(Step(TEXT("start")) + FString::Printf(TEXT(" in %.1f s"), In));
+			TopKmh = 0;
+			Shifts = 0;
+			LastGear = 1;
+			AgreeAll = AgreeBad = 0;
+			bShot = false;
+			Go(EStage::Drive);
+			return;
+		}
+		if (In > 15.0)
+		{
+			Fail(Step(TEXT("start")), TEXT("her engine didn't run within 15 s"));
+			Go(EStage::Next);
+			return;
+		}
+		Controls(0.f, 0.f, 0.f, 0, true, true);
+		return;
+
+	case EStage::Drive:
+	{
+		if (!Watch()) return;
+		const DeadIronSim::VehicleSpec& Sp = Truck->Sim()->Spec();
+		const int32 Top = FMath::Max(1, int32(Sp.Gearbox.Gears.size()) - 2);
+		int32 Gear = LastGear;
+		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0)
+		{
+			Gear++;
+			Shifts++;
+		}
+		LastGear = Gear;
+		Controls(1.f, 0.f, 0.f, Gear, false);
+		const double Kmh = FMath::Abs(S->Speed) * 3.6;
+		TopKmh = FMath::Max(TopKmh, Kmh);
+		// Chaos's own speed for her against her sim's (her sim reads her body, so they agree if Chaos moves her).
+		if (Body && FMath::Abs(S->Speed) > 2.0)
+		{
+			const double Chaos = Body->GetPhysicsLinearVelocity().Size() / 100.0;
+			AgreeAll++;
+			if (FMath::Abs(Chaos - FMath::Abs(S->Speed)) > 0.1 * FMath::Abs(S->Speed)) AgreeBad++;
+		}
+		if (!bShot && In > 6.0)
+		{
+			bShot = true;
+			const FString Shot = FPaths::ProjectSavedDir() / TEXT("Screenshots") / FString::Printf(TEXT("chaos_%s.png"), *Kinds[KindAt].ToString());
+			FScreenshotRequest::RequestScreenshot(Shot, false, false);
+		}
+		if (In < 12.0) return;
+		const FString N = FString::Printf(TEXT("%.0f km/h top, %d changes up (gear %d of %d), %.0f rpm, Chaos speed off by over 10 %% on %d of %d ticks"), TopKmh, Shifts, Gear, Top, S->Engine.Rpm, AgreeBad, AgreeAll);
+		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive: %s"), *Kinds[KindAt].ToString(), *N);
+		if (TopKmh < 15.0) Fail(Step(TEXT("drive")), TEXT("too slow: ") + N);
+		else if (Shifts < 1 && Top > 1) Fail(Step(TEXT("drive")), TEXT("never changed up: ") + N);
+		else if (AgreeAll == 0 || AgreeBad > AgreeAll / 10) Fail(Step(TEXT("drive")), TEXT("her body and her sim disagree: ") + N);
+		else Pass(Step(TEXT("drive")) + TEXT(" (") + N + TEXT(")"));
+		PitchAt = Pitch();
+		PitchMost = 0;
+		Go(EStage::Brake);
+		return;
+	}
+
+	case EStage::Brake:
+		if (!Watch()) return;
+		Controls(0.f, 1.f, 0.f, 0, false);
+		PitchMost = FMath::Min(PitchMost, Pitch() - PitchAt);
+		if (FMath::Abs(S->Speed) < 0.3 && In > 0.5)
+		{
+			const FString N = FString::Printf(TEXT("stopped in %.1f s, nose dipped %.2f deg"), In, -PitchMost);
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s brake: %s"), *Kinds[KindAt].ToString(), *N);
+			if (-PitchMost < 0.2) Fail(Step(TEXT("brake")), TEXT("her nose didn't dip: ") + N);
+			else Pass(Step(TEXT("brake")) + TEXT(" (") + N + TEXT(")"));
+			YawFrom = Yaw();
+			Turned = 0;
+			RollMost = 0;
+			UpLeast = 1;
+			Go(EStage::Turn);
+			return;
+		}
+		if (In > 6.0)
+		{
+			Fail(Step(TEXT("brake")), FString::Printf(TEXT("still doing %.1f km/h after 6 s on the brakes"), FMath::Abs(S->Speed) * 3.6));
+			Go(EStage::Turn);
+		}
+		return;
+
+	case EStage::Turn:
+	{
+		if (!Watch()) return;
+		Controls(0.5f, 0.f, 0.8f, 1, false);
+		const double Y = Yaw();
+		Turned = FMath::Max(Turned, FMath::Abs(FMath::FindDeltaAngleDegrees(YawFrom, Y)));
+		if (FMath::Abs(S->Speed) > 1.0) RollMost = FMath::Max(RollMost, FMath::Abs(Roll()));
+		UpLeast = FMath::Min(UpLeast, Up());
+		if (In < 8.0) return;
+		const FString N = FString::Printf(TEXT("turned %.0f deg, leaned %.2f deg at most, up %.2f at least, %.0f km/h"), Turned, RollMost, UpLeast, FMath::Abs(S->Speed) * 3.6);
+		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s turn: %s"), *Kinds[KindAt].ToString(), *N);
+		if (Turned < 45.0) Fail(Step(TEXT("turn")), TEXT("hardly turned: ") + N);
+		else if (UpLeast < 0.8) Fail(Step(TEXT("turn")), TEXT("nearly went over: ") + N);
+		else if (RollMost < 0.1) Fail(Step(TEXT("turn")), TEXT("no lean at all: ") + N);
+		else Pass(Step(TEXT("turn")) + TEXT(" (") + N + TEXT(")"));
+		Go(EStage::BumpSet);
+		return;
+	}
+
+	case EStage::BumpSet:
+	{
+		if (!Watch()) return;
+		if (In < 0.05)
+		{
+			// Back where she started, still, and a Ranger parked across her path 14 m ahead.
+			Controls(0.f, 1.f, 0.f, 0, true);
+			Truck->SetActorLocationAndRotation(Home + FVector(0, 0, 60.f), FRotator(0.f, HomeYaw, 0.f), false, nullptr, ETeleportType::ResetPhysics);
+			if (Body)
+			{
+				Body->SetPhysicsLinearVelocity(FVector::ZeroVector);
+				Body->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+			}
+			const FVector Nose = FRotator(0.f, HomeYaw, 0.f).Quaternion().RotateVector(FVector(0, -1, 0));
+			ParkedAt = Home + Nose * (700.0 + 0.5 * Length(Truck.Get()));
+			if (!Parked.IsValid()) Parked = Trucks->Spawn(TEXT("ranger"), ParkedAt + FVector(0, 0, 60.f), HomeYaw + 90.f);
+			if (!Parked.IsValid())
+			{
+				Fail(Step(TEXT("bump")), TEXT("no Ranger could be parked in front of her"));
+				Go(EStage::Tip);
+			}
+			return;
+		}
+		if (In < 3.0) return;
+		ParkedAt = Parked.IsValid() ? Parked->GetActorLocation() : ParkedAt;
+		NearestCm = 1e9;
+		Go(EStage::Bump);
+		return;
+	}
+
+	case EStage::Bump:
+	{
+		if (!Watch()) return;
+		if (!Parked.IsValid())
+		{
+			Fail(Step(TEXT("bump")), TEXT("the parked Ranger went"));
+			Go(EStage::Tip);
+			return;
+		}
+		Controls(0.35f, 0.f, 0.f, 1, false);
+		NearestCm = FMath::Min(NearestCm, FVector::Dist2D(Truck->GetActorLocation(), Parked->GetActorLocation()));
+		if (In < 10.0) return;
+		// The Ranger stands across her path: her half length and its half width (its length across her is
+		// its width; 1.2 m is a narrow truck's half width) are as close as their centres can come.
+		const double Least = 0.5 * Length(Truck.Get()) + 100.0;
+		const double Shoved = FVector::Dist2D(Parked->GetActorLocation(), ParkedAt);
+		const FString N = FString::Printf(TEXT("centres %.0f cm apart at the closest (%.0f cm the least they can be), the Ranger shoved %.0f cm, she is doing %.1f km/h"), NearestCm, Least, Shoved, FMath::Abs(S->Speed) * 3.6);
+		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s bump: %s"), *Kinds[KindAt].ToString(), *N);
+		if (NearestCm < Least - 30.0) Fail(Step(TEXT("bump")), TEXT("they went into each other: ") + N);
+		else if (NearestCm > Least + 300.0) Fail(Step(TEXT("bump")), TEXT("she never reached it: ") + N);
+		else Pass(Step(TEXT("bump")) + TEXT(" (") + N + TEXT(")"));
+		Controls(0.f, 1.f, 0.f, 0, true);
+		Parked->Destroy();
+		Parked.Reset();
+		Go(EStage::Tip);
+		return;
+	}
+
+	case EStage::Tip:
+		if (!Watch()) return;
+		if (In < 0.05)
+		{
+			// Laid on her right side, a little up off the ground.
+			Controls(0.f, 0.f, 0.f, 0, true);
+			const FQuat Side = FRotator(0.f, HomeYaw, 0.f).Quaternion() * FQuat(FVector(0, 1, 0), FMath::DegreesToRadians(95.0));
+			Truck->SetActorLocationAndRotation(Truck->GetActorLocation() + FVector(0, 0, 200.f), Side, false, nullptr, ETeleportType::ResetPhysics);
+			if (Body)
+			{
+				Body->SetPhysicsLinearVelocity(FVector::ZeroVector);
+				Body->SetPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+			}
+			return;
+		}
+		if (In < 4.0) return;
+		{
+			const FString N = FString::Printf(TEXT("up %.2f after 4 s on her side"), Up());
+			if (Up() > 0.5) Fail(Step(TEXT("tip")), TEXT("she stood back up by herself: ") + N);
+			else
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s lying: %s"), *Kinds[KindAt].ToString(), *N);
+				Truck->RightHer();
+			}
+		}
+		Go(EStage::Right);
+		return;
+
+	case EStage::Right:
+		if (!Watch()) return;
+		if (In < 4.0) return;
+		{
+			int32 On = 0;
+			for (const auto& Wh : S->Wheels) On += Wh.Contact ? 1 : 0;
+			const FString N = FString::Printf(TEXT("up %.2f, %d of %d wheels down, %.1f cm/s"), Up(), On, int32(S->Wheels.size()), Body ? Body->GetPhysicsLinearVelocity().Size() : 0.0);
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s righted: %s"), *Kinds[KindAt].ToString(), *N);
+			if (Up() < 0.95 || On < int32(S->Wheels.size()) / 2) Fail(Step(TEXT("tip")), TEXT("not back on her wheels: ") + N);
+			else Pass(Step(TEXT("tip")) + TEXT(" (") + N + TEXT(")"));
+		}
+		Go(EStage::Next);
+		return;
+
+	case EStage::Next:
+		if (bKindOk) Pass(Step(TEXT("all")));
+		NextKind();
+		return;
+
+	default:
+		return;
+	}
+}
+
+void UDIChaosDriveTestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (!ADIChaosDriveTest::IsAsked() || InWorld.GetNetMode() == NM_Client) return;
+	FActorSpawnParameters P;
+	P.ObjectFlags |= RF_Transient;
+	InWorld.SpawnActor<ADIChaosDriveTest>(ADIChaosDriveTest::StaticClass(), FTransform::Identity, P);
+	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: chaos on %s"), *InWorld.GetMapName());
+}
+
+bool UDIChaosDriveTestSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}

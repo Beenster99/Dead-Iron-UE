@@ -1,0 +1,85 @@
+// Trucks on Chaos: the hands-off drive check (Docs/TruckPhysics.md; Tools/chaos_drive_test.ps1), alone, on
+// the estate, with -DIChaosDriveTest. Every drivable kind in turn is stood on open ground in front of the
+// player and, with nobody in her seat (her controls set as the host applies a driver's), put through:
+//   chaos:<kind>:body    her root is a simulating Chaos body with her mass, and her part shapes welded to it
+//   chaos:<kind>:rest    3 s after she is stood: on all her wheels, still (under 5 cm/s), not bobbing
+//                        (her height moves under 1 cm over the last second), not sunk through the ground
+//   chaos:<kind>:start   master switch and starter until her engine runs (15 s at most)
+//   chaos:<kind>:drive   12 s, handbrake off, foot down, changing up near her governed revs: she moves off,
+//                        changes up at least once, gets over 15 km/h; her Chaos body's speed agrees with her
+//                        sim's (within 10 %), so it is Chaos moving her, not her sim drawing her
+//   chaos:<kind>:brake   foot off, brakes on until she stops: she stops within 6 s and her nose dips
+//   chaos:<kind>:turn    8 s on a steady lock at part throttle in first: she turns over 45 degrees, leans
+//                        out of the turn, and stays on her wheels (her up never under 0.8)
+//   chaos:<kind>:bump    stood back where she started, a Ranger parked 14 m ahead of her nose and she driven
+//                        slowly into it: the two never come closer than their own lengths allow (no passing
+//                        through each other) and the Ranger is shoved or she is stopped by it
+//   chaos:<kind>:tip     laid on her side: she stays down (Chaos holds her there, nothing rights her alone);
+//                        RightHer stands her up again on her wheels within 4 s
+// Throughout: never under the ground, never faster than 60 m/s or spinning over 15 rad/s (an explosion).
+// A screenshot of each while she drives goes to Saved/Screenshots/chaos_<kind>.png.
+// Each step logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why", with a "chaos test:" line of the
+// numbers; "DI TEST PASS chaos" at the end. Then it quits. Runs off screen too (-RenderOffScreen).
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "DIChaosDriveTest.generated.h"
+
+class ADITruck;
+
+UCLASS(NotPlaceable, Transient)
+class ADIChaosDriveTest : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADIChaosDriveTest();
+	virtual void Tick(float DeltaSeconds) override;
+	static bool IsAsked();
+
+	static constexpr double Timeout = 900.0;
+
+private:
+	enum class EStage : uint8 { Wait, Place, Rest, Start, Drive, Brake, Turn, BumpSet, Bump, Tip, Right, Next, Done };
+	EStage Stage = EStage::Wait;
+	TArray<FName> Kinds;
+	int32 KindAt = -1;
+	double Age = 0, StageAt = 0;
+	bool bAllOk = true, bKindOk = true;
+	FVector Home = FVector::ZeroVector;
+	float HomeYaw = 0.f;
+	bool bHome = false;
+	TWeakObjectPtr<ADITruck> Truck, Parked;
+	// numbers kept within a stage
+	double ZMin = 0, ZMax = 0, TopKmh = 0, PitchAt = 0, PitchMost = 0, RollMost = 0, UpLeast = 1, YawFrom = 0, Turned = 0, NearestCm = 1e9, ParkedFrom = 0;
+	int32 Shifts = 0, LastGear = 0, AgreeBad = 0, AgreeAll = 0;
+	bool bShot = false;
+	FVector ParkedAt = FVector::ZeroVector;
+
+	void Go(EStage Next);
+	void NextKind();
+	void Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter = false);
+	bool Watch();   // false: she fell through or flew apart (failed and moved on)
+	double Pitch() const;
+	double Roll() const;
+	double Up() const;
+	double Yaw() const;
+	double Length(const ADITruck* T) const;
+	double GroundZ(const FVector& At) const;
+	FString Step(const TCHAR* What) const;
+	void Pass(const FString& S);
+	void Fail(const FString& S, const FString& Why);
+	void Quit();
+};
+
+UCLASS()
+class UDIChaosDriveTestSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+};
