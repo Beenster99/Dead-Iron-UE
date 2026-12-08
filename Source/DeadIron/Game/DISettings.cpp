@@ -1,5 +1,7 @@
 #include "Game/DISettings.h"
 
+#include "AudioDeviceManager.h"
+#include "Engine/Engine.h"
 #include "DeadIron.h"
 #include "Front/FrontRules.h"
 #include "Net/DISession.h"
@@ -416,6 +418,10 @@ USoundClass* FDISettings::OwnVolumeClass()
 		Own = NewObject<USoundClass>(GetTransientPackage(), TEXT("DIOwnVolume"));
 		Own->AddToRoot();
 		Own->Properties.Volume = 1.0f;
+		// (Made in code, a class no audio device knows until it is registered: unregistered, every sound in it
+		// logged "Unable to find sound class properties" each update, 69,000 lines a co-op test, 8 Dec.)
+		if (GEngine)
+			if (FAudioDeviceManager* Devices = GEngine->GetAudioDeviceManager()) Devices->RegisterSoundClass(Own);
 	}
 	return Own;
 }
@@ -434,6 +440,8 @@ void FDISettings::KeepSoundVolumes(UWorld* InWorld)
 		{
 			Classes[G] = NewObject<USoundClass>(GetTransientPackage(), Names[G]);
 			Classes[G]->AddToRoot();
+			if (GEngine)
+				if (FAudioDeviceManager* Devices = GEngine->GetAudioDeviceManager()) Devices->RegisterSoundClass(Classes[G]);
 		}
 		Classes[G]->Properties.Volume = Get().VolumeFor(G);
 	}
