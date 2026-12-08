@@ -33,6 +33,13 @@ struct Kind
 	std::string Prop;   // the shed prop it is (layout.json's "prop"), or a DIGearKind_<id> tag's id
 	std::string Name;   // "axle stand"
 	EMove Move = EMove::Carry;
+	// Its real weight (kg) and what it is made of (a Data/Physics/materials.json name): lying down it is a
+	// Chaos body of that mass and that surface (Docs/Physics.md).
+	double Kg = 20;
+	std::string Mat = "steel";
+	// False: it stays exactly where it is put, never a physics body (the ladder: it stands leaning where you
+	// put it for the roof, Gear/DILoadSpace).
+	bool bPhysics = true;
 };
 
 struct Table
@@ -41,7 +48,7 @@ struct Table
 	const Kind* Find(const std::string& Prop) const;
 };
 
-// Reads {"kinds": {"<prop>": {"name", "move": "carry" | "push"}}}; false (and why) otherwise.
+// Reads {"kinds": {"<prop>": {"name", "move": "carry" | "push", "kg", "mat"}}}; false (and why) otherwise.
 bool ReadTable(const DeadIronSim::Json& J, Table& Out, std::string* Why = nullptr);
 
 // ---- the square: where a carried thing goes down ----

@@ -1,0 +1,14 @@
+{
+ "about": "What loose things are made of, as Chaos sees it (Docs/Physics.md). Hand-edited. Each is an Unreal physical material made when the game starts (Physics/DIPhysicsMats): friction is the sliding (kinetic) friction, static the friction before it starts to slide, bounce the restitution (0 dead, 1 a perfect bounce), all against a surface of the same kind (Chaos averages the two touching). Figures are the usual engineering ones for dry surfaces. Gear (Data/Gear/gear.json 'mat'), kit (Data/Kit/items.json 'mat', default steel) and workshop parts (steel) use them.",
+ "materials": {
+  "steel": {"friction": 0.55, "static": 0.74, "bounce": 0.12},
+  "castIron": {"friction": 0.4, "static": 0.55, "bounce": 0.08},
+  "aluminium": {"friction": 0.47, "static": 0.61, "bounce": 0.15},
+  "rubber": {"friction": 0.9, "static": 1.05, "bounce": 0.55},
+  "wood": {"friction": 0.42, "static": 0.55, "bounce": 0.25},
+  "plastic": {"friction": 0.35, "static": 0.45, "bounce": 0.3},
+  "canvas": {"friction": 0.6, "static": 0.72, "bounce": 0.04},
+  "rope": {"friction": 0.65, "static": 0.8, "bounce": 0.03},
+  "glass": {"friction": 0.4, "static": 0.9, "bounce": 0.2}
+ }
+}

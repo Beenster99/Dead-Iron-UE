@@ -30,7 +30,7 @@
 class ADITruck;
 class APawn;
 class UAudioComponent;
-class UCableComponent;
+class UDIRopeComponent;
 class UMaterialInstanceDynamic;
 class USceneComponent;
 class UStaticMeshComponent;
@@ -122,8 +122,8 @@ public:
 
 	UStaticMeshComponent* PlugMesh() const { return Plug; }
 	UStaticMeshComponent* GunMesh() const { return Gun; }
-	UCableComponent* LeadCable() const { return Lead; }
-	UCableComponent* HoseCable() const { return Hose; }
+	UDIRopeComponent* LeadCable() const { return Lead; }
+	UDIRopeComponent* HoseCable() const { return Hose; }
 
 	// What the kit is told has the hands busy: its plug, or its gun.
 	static const FName PlugBusyName;
@@ -135,14 +135,14 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Plug;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Lead;
+	TObjectPtr<UDIRopeComponent> Lead;
 	// The gun's frame (grip at its origin, lance along Y, up Z); the gun's mesh on it.
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> GunPivot;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Gun;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Hose;
+	TObjectPtr<UDIRopeComponent> Hose;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> GunLook;
 	UPROPERTY(Transient)

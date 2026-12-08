@@ -1,6 +1,6 @@
 #include "Weld/DIWelder.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -45,17 +45,10 @@ ADIWelder::ADIWelder()
 	Plug->SetMobility(EComponentMobility::Movable);
 	Plug->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Plug->SetCastShadow(false);
-	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
+	// (Chaos ropes, Physics/DIRope: they lie on the floor and over the work. Docs/Physics.md.)
+	Lead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Root);
-	Lead->SetUsingAbsoluteLocation(true);
-	Lead->NumSegments = 16;
-	Lead->CableWidth = 1.1f;
-	Lead->NumSides = 5;
-	Lead->bEnableCollision = false;
-	Lead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Lead->SetCastShadow(false);
-	Lead->bAttachEnd = true;
-	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
+	Lead->Init(TEXT("powerLead"), 1600.f);
 	// Its torch and the torch's lead.
 	Torch = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Torch"));
 	Torch->SetupAttachment(Root);
@@ -65,18 +58,10 @@ ADIWelder::ADIWelder()
 	Torch->SetMobility(EComponentMobility::Movable);
 	Torch->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Torch->SetCastShadow(false);
-	TorchLead = CreateDefaultSubobject<UCableComponent>(TEXT("TorchLead"));
+	TorchLead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("TorchLead"));
 	TorchLead->SetupAttachment(Root);
-	TorchLead->SetUsingAbsoluteLocation(true);
-	TorchLead->NumSegments = 20;
-	TorchLead->CableWidth = 1.6f;
-	TorchLead->NumSides = 6;
-	TorchLead->bEnableCollision = false;
-	TorchLead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	TorchLead->SetCastShadow(false);
-	TorchLead->bAttachEnd = true;
-	TorchLead->SetAttachEndToComponent(Torch, TEXT("Lead"));   // (the back of its handle: the model's socket)
-	TorchLead->EndLocation = FVector::ZeroVector;
+	TorchLead->Init(TEXT("powerLead"), 600.f);
+	TorchLead->SetColour(FLinearColor(0.02f, 0.02f, 0.02f));
 	// The arc's glare: a small bright blue-white light at the torch's tip while it is struck.
 	Glare = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glare"));
 	Glare->SetupAttachment(Root);
@@ -126,8 +111,8 @@ void ADIWelder::BeginPlay()
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
-		Lead->SetMaterial(0, M);
-		TorchLead->SetMaterial(0, M);
+		// (The mains lead only: the torch's lead is black welding cable, the lead rubber tinted black.)
+		Lead->SetLookMaterial(M);
 	}
 	if (UStaticMesh* TorchM = DIFittings::Mesh(TEXT("MigTorch"))) Torch->SetStaticMesh(TorchM);
 	Follow();
@@ -351,10 +336,9 @@ void ADIWelder::ApplyLeads()
 	PlugPlace(At, Rot);
 	Plug->SetWorldLocationAndRotation(At, Rot);
 	const FVector From = LeadOut();
-	Lead->SetWorldLocation(From);
 	const FVector To = Plug->GetStaticMesh() && Plug->DoesSocketExist(TEXT("Cord")) ? Plug->GetSocketLocation(TEXT("Cord")) : At;
 	const float D = float(FVector::Dist(From, To));
-	Lead->CableLength = PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f;
+	Lead->Lay(From, To, PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f);
 	// The torch: in a hand, its nozzle pointing where they look and its handle under it; else hung by the back of
 	// its handle from the cart's hook, its nozzle down.
 	const FVector Tip = TorchTip();
@@ -375,9 +359,11 @@ void ADIWelder::ApplyLeads()
 		const FQuat Hang = FQuat(FRotator(0.f, GetActorRotation().Yaw, 0.f)) * FQuat::FindBetweenNormals(Back.GetSafeNormal(), FVector::UpVector);
 		Torch->SetWorldTransform(DIFittings::Put(TorchM, FTransform(Hang, Hook - Hang.RotateVector(Back))));
 	}
-	TorchLead->SetWorldLocation(FVector(Hook.X, Hook.Y, CartBox().Min.Z + 40.0));
-	const float TD = float(FVector::Dist(TorchLead->GetComponentLocation(), Tip));
-	TorchLead->CableLength = IsValid(TorchHand) ? TD * 1.08f + 40.f : TD + 30.f;
+	// (From low on the cart to the back of the torch's handle: the model's "Lead" socket.)
+	const FVector LeadFrom(Hook.X, Hook.Y, CartBox().Min.Z + 40.0);
+	const FVector Handle = Torch->DoesSocketExist(TEXT("Lead")) ? Torch->GetSocketLocation(TEXT("Lead")) : Torch->GetComponentLocation();
+	const float TD = float(FVector::Dist(LeadFrom, Tip));
+	TorchLead->Lay(LeadFrom, Handle, IsValid(TorchHand) ? TD * 1.08f + 40.f : TD + 30.f);
 	// The arc's glare at the tip.
 	const bool bGlare = bShow && bArc;
 	Glare->SetWorldLocation(Tip + Along * 3.0);

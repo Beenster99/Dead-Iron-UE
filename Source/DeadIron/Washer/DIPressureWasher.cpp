@@ -1,6 +1,6 @@
 #include "Washer/DIPressureWasher.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -66,17 +66,10 @@ ADIPressureWasher::ADIPressureWasher()
 	Plug->SetMobility(EComponentMobility::Movable);
 	Plug->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Plug->SetCastShadow(false);
-	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
+	// (A Chaos rope, Physics/DIRope: it lies on the floor and over things. Docs/Physics.md.)
+	Lead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Root);
-	Lead->SetUsingAbsoluteLocation(true);
-	Lead->NumSegments = 16;
-	Lead->CableWidth = 1.0f;
-	Lead->NumSides = 5;
-	Lead->bEnableCollision = false;
-	Lead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Lead->SetCastShadow(false);
-	Lead->bAttachEnd = true;
-	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
+	Lead->Init(TEXT("powerLead"), 1600.f);
 	// The gun and lance, on its pivot (the gun's frame).
 	GunPivot = CreateDefaultSubobject<USceneComponent>(TEXT("GunPivot"));
 	GunPivot->SetupAttachment(Root);
@@ -90,18 +83,9 @@ ADIPressureWasher::ADIPressureWasher()
 	Gun->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Gun->SetCastShadow(false);
 	// The high-pressure hose from the outlet to the gun.
-	Hose = CreateDefaultSubobject<UCableComponent>(TEXT("Hose"));
+	Hose = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Hose"));
 	Hose->SetupAttachment(Root);
-	Hose->SetUsingAbsoluteLocation(true);
-	Hose->NumSegments = 24;
-	Hose->CableWidth = 1.4f;
-	Hose->NumSides = 6;
-	Hose->bEnableCollision = false;
-	Hose->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Hose->SetCastShadow(false);
-	Hose->bAttachEnd = true;
-	Hose->SetAttachEndToComponent(GunPivot);
-	Hose->EndLocation = SwivelOnGun;
+	Hose->Init(TEXT("washerHose"), 1600.f);
 }
 
 void ADIPressureWasher::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -144,8 +128,8 @@ void ADIPressureWasher::BeginPlay()
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] washer: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
-		Lead->SetMaterial(0, M);
-		Hose->SetMaterial(0, M);
+		// (The mains lead only: the high-pressure hose keeps its own black rubber, Data/Physics/ropes.json "washerHose".)
+		Lead->SetLookMaterial(M);
 	}
 	// The gun and lance (Tools/washer: imported by Tools/shed/ue_shed.py); without it, a plain black rod as long.
 	if (UStaticMesh* Lance = LoadObject<UStaticMesh>(nullptr, LancePath, nullptr, LOAD_NoWarn | LOAD_Quiet))
@@ -571,16 +555,15 @@ void ADIPressureWasher::ApplyLeads()
 	PlugPlace(At, Rot);
 	Plug->SetWorldLocationAndRotation(At, Rot);
 	const FVector From = LeadOut();
-	Lead->SetWorldLocation(From);
 	const FVector To = Plug->GetStaticMesh() && Plug->DoesSocketExist(TEXT("Cord")) ? Plug->GetSocketLocation(TEXT("Cord")) : At;
 	const float D = float(FVector::Dist(From, To));
-	Lead->CableLength = PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 35.f : D * 1.06f + 30.f;
+	Lead->Lay(From, To, PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 35.f : D * 1.06f + 30.f);
 	// The gun, and its hose from the outlet.
 	GunPivot->SetWorldTransform(GunFrame());
 	const FVector Out = OnMachine(OutletAt);
-	Hose->SetWorldLocation(Out);
-	const float HD = float(FVector::Dist(Out, GunPivot->GetComponentTransform().TransformPosition(SwivelOnGun)));
-	Hose->CableLength = IsValid(GunHand) ? HD * 1.06f + 60.f : HD + 45.f;
+	const FVector Swivel = GunPivot->GetComponentTransform().TransformPosition(SwivelOnGun);
+	const float HD = float(FVector::Dist(Out, Swivel));
+	Hose->Lay(Out, Swivel, IsValid(GunHand) ? HD * 1.06f + 60.f : HD + 45.f);
 	for (USceneComponent* C : {static_cast<USceneComponent*>(Plug), static_cast<USceneComponent*>(Lead), static_cast<USceneComponent*>(Gun), static_cast<USceneComponent*>(Hose)})
 		if (C->IsVisible() != bShow) C->SetVisibility(bShow);
 }

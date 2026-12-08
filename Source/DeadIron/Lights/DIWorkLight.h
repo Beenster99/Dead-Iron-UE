@@ -33,7 +33,7 @@
 
 class ADITruck;
 class APawn;
-class UCableComponent;
+class UDIRopeComponent;
 class UMaterialInstanceDynamic;
 class UPrimitiveComponent;
 class USceneComponent;
@@ -101,7 +101,7 @@ public:
 	FVector LeadOut() const;
 	// The truck it rides on (null: on the ground).
 	AActor* RidesOn() const { return Riding; }
-	UCableComponent* LeadCable() const { return Lead; }
+	UDIRopeComponent* LeadCable() const { return Lead; }
 	bool Slides() const;
 	// What a player looks at to use it (its body and head).
 	bool IsPart(const UPrimitiveComponent* C) const;
@@ -216,7 +216,7 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Riding)
 	TObjectPtr<AActor> Riding;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Lead;
+	TObjectPtr<UDIRopeComponent> Lead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Plug;
 	UPROPERTY(Replicated)

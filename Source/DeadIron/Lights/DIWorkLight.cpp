@@ -1,7 +1,7 @@
 #include "Lights/DIWorkLight.h"
 #include "Gear/DILoadSpace.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Cargo/DICargoComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -112,25 +112,13 @@ ADIWorkLight::ADIWorkLight()
 	Plug->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	Plug->SetCastShadow(false);
 	// Its lead, drawn from where it leaves the light (the body's LeadOut socket) to the plug's cord.
-	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
+	// It lies on the floor, not through it (the person, 0.11.0), and over the bench, a wheel, another lead: a
+	// Chaos rope (Physics/DIRope, Docs/Physics.md; until 2026-12-08 the Cable component against the still world).
+	// Nothing is stopped by it or looks at it.
+	Lead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Body);
 	Lead->SetRelativeLocation(FVector(0, 0, 8));
-	Lead->NumSegments = 24;
-	Lead->CableWidth = 1.1f;
-	Lead->NumSides = 5;
-	// It lies on the floor, not through it (the person, 0.11.0): the cable's own collision, against the still
-	// world only (floors, walls, benches). Nothing is stopped by it or looks at it.
-	Lead->bEnableCollision = true;
-	Lead->CollisionFriction = 0.4f;
-	Lead->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	Lead->SetCollisionObjectType(ECC_WorldDynamic);
-	Lead->SetCollisionResponseToAllChannels(ECR_Ignore);
-	Lead->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-	Lead->SetGenerateOverlapEvents(false);
-	Lead->SetCastShadow(false);
-	Lead->bAttachEnd = true;
-	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
-	Lead->EndLocation = FVector::ZeroVector;
+	Lead->Init(TEXT("powerLead"), 1600.f);
 }
 
 void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -376,7 +364,7 @@ void ADIWorkLight::Build()
 	if (UStaticMesh* PlugM = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Lights/SM_DIPlug.SM_DIPlug"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Plug->SetStaticMesh(PlugM);
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
-		Lead->SetMaterial(0, M);
+		Lead->SetLookMaterial(M);
 	ApplyPacked();
 	ApplyPlug();
 }
@@ -722,8 +710,8 @@ void ADIWorkLight::ApplyPlug()
 	const FVector From = Lead->GetComponentLocation();
 	const FVector To = Plug->GetStaticMesh() && Plug->DoesSocketExist(TEXT("Cord")) ? Plug->GetSocketLocation(TEXT("Cord")) : At;
 	const float D = float(FVector::Dist(From, To));
-	Lead->CableLength = PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f;
 	if (!Lead->IsVisible()) Lead->SetVisibility(true);
+	Lead->Lay(From, To, PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f);
 }
 
 void ADIWorkLight::HostTakePlug(APawn* Who)
