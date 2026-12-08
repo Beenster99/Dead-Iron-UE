@@ -49,6 +49,7 @@ private:
 	TArray<FColor> BedShot;
 	FVector ClearAt = FVector::ZeroVector, ClearAlong = FVector::XAxisVector;
 	TWeakObjectPtr<AActor> ClearCam;
+	TWeakObjectPtr<AActor> BeamCam;   // (-DIWaterTestBeamView) over and behind her, down the track
 	void Watch();
 	int32 Stage = 0;
 	double Age = 0, StageAt = 0;

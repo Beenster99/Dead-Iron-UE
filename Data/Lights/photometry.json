@@ -7,7 +7,7 @@
   "sealed_beam_dipped": {
    "name": "7 inch sealed beam headlamp, dipped (tungsten, 1970s)",
    "source": "ECE R1/R20 class B dipped beam test points (mirrored for left-hand traffic); a tungsten sealed beam's dipped filament gives about 750 lm and peaks near 12,000 cd just under the cut-off, towards the kerb",
-   "fogScatter": 1.0, "ratedLumens": 760, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 9000, "aimDown": 8.0, "lensNits": 30000,
+   "fogScatter": 0.2, "ratedLumens": 760, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 9000, "aimDown": 8.0, "lensNits": 30000,
    "kerb": "left",
    "beam": {
     "lobes": [
@@ -32,7 +32,7 @@
   "sealed_beam_main": {
    "name": "7 inch sealed beam headlamp, main beam (tungsten)",
    "source": "SAE J579 / ECE R1 main beam: at least 20,000 cd at H-V, about 1,000 lm",
-   "fogScatter": 1.0, "ratedLumens": 1000, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 12000, "aimDown": 0.0, "lensNits": 45000,
+   "fogScatter": 0.2, "ratedLumens": 1000, "tempK": 3200, "sourceRadiusCm": 8.0, "sourceLengthCm": 0, "reachCm": 12000, "aimDown": 0.0, "lensNits": 45000,
    "beam": {
     "lobes": [
      {"share": 1.0, "h": 0.0, "v": 0.0, "hw": 4.0, "vw": 2.2},
@@ -45,14 +45,14 @@
   "driving_spot": {
    "name": "Long-range driving / spot lamp (halogen pencil beam)",
    "source": "ECE R112/R113 driving lamp: 48,000 to 120,000 cd on axis",
-   "fogScatter": 1.0, "ratedLumens": 1500, "tempK": 3300, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 20000, "aimDown": 0.0, "lensNits": 60000,
+   "fogScatter": 0.2, "ratedLumens": 1500, "tempK": 3300, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 20000, "aimDown": 0.0, "lensNits": 60000,
    "beam": {"lobes": [{"share": 1.0, "h": 0.0, "v": 0.0, "hw": 2.8, "vw": 2.2}, {"share": 0.06, "h": 0.0, "v": -0.5, "hw": 8.0, "vw": 5.0}]},
    "checks": [[0.0, 0.0, 48000, 150000, "on axis"]]
   },
   "fog_lamp": {
    "name": "Front fog lamp (wide, flat, cut-off)",
    "source": "ECE R19 front fog: a flat cut-off, at most 485 cd above 2 degrees up, spread over 20 degrees either way",
-   "fogScatter": 1.0, "ratedLumens": 800, "tempK": 3200, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 5000, "aimDown": 8.0, "lensNits": 25000,
+   "fogScatter": 0.25, "ratedLumens": 800, "tempK": 3200, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 5000, "aimDown": 8.0, "lensNits": 25000,
    "beam": {
     "lobes": [{"share": 1.0, "h": 0.0, "v": -2.5, "hw": 22.0, "vw": 2.4}, {"share": 0.2, "h": 0.0, "v": -6.0, "hw": 40.0, "vw": 6.0}],
     "cutoffV": -1.0, "kickDeg": 0.0, "kickRiseDeg": 0.0, "cutoffSoft": 0.5, "aboveCd": 300
@@ -62,21 +62,21 @@
   "work_flood": {
    "name": "Vehicle work lamp (55 W halogen flood)",
    "source": "ECE R23-style work lamp: a wide flood, about 1,100 lm, peak near 1,500 cd",
-   "fogScatter": 0.6, "ratedLumens": 1100, "tempK": 3300, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 3000, "aimDown": 0.0, "lensNits": 20000,
+   "fogScatter": 0.35, "ratedLumens": 1100, "tempK": 3300, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 3000, "aimDown": 0.0, "lensNits": 20000,
    "beam": {"lobes": [{"share": 1.0, "h": 0.0, "v": 0.0, "hw": 24.0, "vw": 18.0}, {"share": 0.25, "h": 0.0, "v": 0.0, "hw": 50.0, "vw": 40.0}]},
    "checks": []
   },
   "led_flood": {
    "name": "30 W LED site floodlight (tripod work light head)",
    "source": "typical 30 W LED flood data sheet: about 2,700 lm, 100 to 120 degree beam (batwing), peak about 1,000 cd",
-   "fogScatter": 0.6, "ratedLumens": 2700, "tempK": 6000, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 1500, "aimDown": 0.0, "lensNits": 90000,
+   "fogScatter": 0.35, "ratedLumens": 2700, "tempK": 6000, "sourceRadiusCm": 6.0, "sourceLengthCm": 0, "reachCm": 1500, "aimDown": 0.0, "lensNits": 90000,
    "beam": {"cos": {"n": 1.1, "edge": 72.0}, "lobes": [{"share": 0.25, "h": 0.0, "v": 0.0, "hw": 28.0, "vw": 24.0}]},
    "checks": []
   },
   "led_bar": {
    "name": "1 m LED bar with an opal diffuser (under-vehicle light)",
    "source": "opal-diffused LED strip: near-Lambertian, about 2,400 lm a metre",
-   "fogScatter": 0.6, "ratedLumens": 2400, "tempK": 6000, "sourceRadiusCm": 2.0, "sourceLengthCm": 86, "reachCm": 450, "aimDown": 0.0, "lensNits": 15000,
+   "fogScatter": 0.35, "ratedLumens": 2400, "tempK": 6000, "sourceRadiusCm": 2.0, "sourceLengthCm": 86, "reachCm": 450, "aimDown": 0.0, "lensNits": 15000,
    "beam": {"cos": {"n": 1.0, "edge": 85.0}},
    "checks": []
   },
@@ -118,7 +118,7 @@
   "torch": {
    "name": "LED hand torch (reflector: hot spot and spill)",
    "source": "ANSI FL1 400 lm torch: peak beam intensity about 3,000 cd, hot spot 10 degrees, spill to 30",
-   "fogScatter": 1.0, "ratedLumens": 400, "tempK": 5500, "sourceRadiusCm": 1.0, "sourceLengthCm": 0, "reachCm": 3000, "aimDown": 0.0, "lensNits": 200000,
+   "fogScatter": 0.3, "ratedLumens": 400, "tempK": 5500, "sourceRadiusCm": 1.0, "sourceLengthCm": 0, "reachCm": 3000, "aimDown": 0.0, "lensNits": 200000,
    "beam": {"lobes": [{"share": 1.0, "h": 0.0, "v": 0.0, "hw": 5.0, "vw": 5.0}, {"share": 0.1, "h": 0.0, "v": 0.0, "hw": 22.0, "vw": 22.0}]},
    "checks": [[0.0, 0.0, 2000, 5500, "peak beam intensity"]]
   }

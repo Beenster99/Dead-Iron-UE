@@ -221,6 +221,21 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		const DeadIronSim::TruckState* S = T->SimState();
 		C.bMaster = true;
 		C.bLights = bLampsOn;
+		if (bLampsOn && FParse::Param(FCommandLine::Get(), TEXT("DIWaterTestBeamView")))
+		{
+			// (Q2) The beams on the track: a camera 3.5 m over her cab and 4 m back, looking down the way she faces
+			// (cut-off level, the kick-up on the left, the pool's reach).
+			const FVector Nose = (-T->GetActorQuat().GetAxisY()).GetSafeNormal2D();
+			const FVector Eye = T->GetActorLocation() - Nose * 400.0 + FVector(0, 0, 350);
+			const FRotator Look(-14.f, Nose.Rotation().Yaw, 0.f);
+			if (!BeamCam.IsValid())
+			{
+				BeamCam = GetWorld()->SpawnActor<ACameraActor>(Eye, Look);
+				if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+					if (BeamCam.IsValid()) PC->SetViewTargetWithBlend(BeamCam.Get(), 0.f);
+			}
+			else BeamCam->SetActorLocationAndRotation(Eye, Look);
+		}
 		// (Stalled: cranked again, in neutral, as a driver would.)
 		const bool bStalled = S && !S->Engine.Running;
 		C.bStarter = bStalled;
