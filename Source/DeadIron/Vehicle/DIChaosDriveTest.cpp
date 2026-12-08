@@ -276,22 +276,35 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 			FActorSpawnParameters P;
 			P.ObjectFlags |= RF_Transient;
-			AStaticMeshActor* Slab = W->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(Q, FVector(Mid.X, Mid.Y, PadZ - 50.0)), P);
+			AActor* Slab = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform(Q, FVector(Mid.X, Mid.Y, PadZ - 50.0)), P);
 			if (!Slab || !Cube)
 			{
 				Fail(TEXT("chaos"), TEXT("couldn't lay the test pad"));
 				Quit();
 				return;
 			}
-			UStaticMeshComponent* C = Slab->GetStaticMeshComponent();
+			// (Its mesh set up before it is registered: 8 Dec, a static mesh actor's component, already registered
+			// as static, kept its 1 m size and the trucks fell past it.)
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(Slab, TEXT("TestPad"));
 			C->SetMobility(EComponentMobility::Movable);
 			C->SetStaticMesh(Cube);
-			C->SetWorldScale3D(FVector(PadLenCm / 100.0, PadWideCm / 100.0, 1.0));
 			C->SetCollisionObjectType(ECC_PhysicsBody);
 			C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			C->SetCollisionResponseToAllChannels(ECR_Block);
 			C->SetSimulatePhysics(false);
+			Slab->SetRootComponent(C);
+			C->SetWorldTransform(FTransform(Q, FVector(Mid.X, Mid.Y, PadZ - 50.0), FVector(PadLenCm / 100.0, PadWideCm / 100.0, 1.0)));
+			C->RegisterComponent();
 			Pad = Slab;
+			const FBox PadBox = C->Bounds.GetBox();
+			if (PadBox.GetSize().X < 5000.0 && PadBox.GetSize().Y < 5000.0)
+			{
+				Fail(TEXT("chaos"), FString::Printf(TEXT("the test pad is only %s cm"), *PadBox.GetSize().ToString()));
+				Quit();
+				return;
+			}
+			const double Under = GroundZ(Mid - Fwd * (PadLenCm / 2 - 2500.0));
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: the pad's top found at %.0f under her start (pad %s cm)"), Under, *PadBox.GetSize().ToString());
 			Home = FVector(Mid.X, Mid.Y, PadZ) - Fwd * (PadLenCm / 2 - 2500.0);
 			HomeYaw = float(Fwd.Rotation().Yaw + 90.0);   // (her nose, her -Y, down the pad)
 			bHome = true;
@@ -405,7 +418,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive %.0f s: %.1f km/h, %.0f rpm, gear %d, wheels carry %.0f %% of her weight, slip %.2f m/s, sink %.3f m, soft %.2f, dug %.3f m, pitch %.1f, up %.2f"),
 				*Kinds[KindAt].ToString(), In, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, Weight > 0 ? 100.0 * LoadSum / Weight : 0.0, SlipMean, NW ? SinkSum / NW : 0.0, NW ? SoftSum / NW : 0.0, NW ? DugSum / NW : 0.0, Pitch(), Up());
 		}
-		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0 && SlipMean < 0.5)
+		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0 && SlipMean < 0.5 &&
+			S->Engine.Rpm * Truck->Sim()->OverallRatio(Gear + 1, S->Range) / FMath::Max(1e-6, Truck->Sim()->OverallRatio(Gear, S->Range)) > 0.6 * Sp.Engine.MaxRpm)
 		{
 			Gear++;
 			Shifts++;
