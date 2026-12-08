@@ -1203,6 +1203,10 @@ def dress(name, shed, ready, frame, skins):
 
 
 def main(args):
+    if sms is None:
+        # (-run=pythonscript, the commandlet, has no editor subsystems: every mesh would keep a box, 320 errors.)
+        unreal.log_error("[DeadIron] shed: FAILED: no StaticMeshEditorSubsystem: run it with -ExecutePythonScript=\"<full path>\", not -run=pythonscript")
+        return
     force = "all" in args
     failed = fetch_shed.fetch(say=log)
     if failed:

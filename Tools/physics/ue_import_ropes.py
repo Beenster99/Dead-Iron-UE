@@ -47,6 +47,10 @@ def lods(mesh):
 
 
 def main():
+    if sme is None:
+        # (-run=pythonscript, the commandlet, has no editor subsystems.)
+        unreal.log_error("[DeadIron] ropes FAILED: no StaticMeshEditorSubsystem: run it with -ExecutePythonScript=\"<full path>\", not -run=pythonscript")
+        return 1
     ropes = json.load(open(os.path.join(DATA, "ropes.json"), encoding="utf-8"))["ropes"]
     names = sorted({r["model"] for r in ropes.values()})
     done = []

@@ -21,6 +21,7 @@
 #include "Look/DIFittings.h"
 #include "Misc/Paths.h"
 #include "Physics/DIPhysics.h"
+#include "Physics/DIRope.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/SimJson.h"
 #include "Components/StaticMeshComponent.h"
@@ -683,6 +684,26 @@ void UDIGearSubsystem::Apply(float Dt)
 					if (bOff) A->SetActorLocationAndRotation(L, Want, false, nullptr, ETeleportType::TeleportPhysics);
 					SetSim(P, true);
 					if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent())) C->WakeAllRigidBodies();
+					P.SimSpot = FTransform(Want, L);
+					P.bSimSpot = true;
+				}
+				else if (!P.bSimSpot || !P.SimSpot.GetLocation().Equals(L, 1.0) || P.SimSpot.GetRotation().AngularDistance(Want) > FMath::DegreesToRadians(0.5))
+				{
+					// Its spot set from outside while it simulates (a save loaded, a test or a builder putting it
+					// somewhere): put there, still, and Chaos settles it from there. (Its own pose, written by
+					// HostSendPose, is the spot it last wrote, so that never counts.)
+					if (bOff)
+					{
+						A->SetActorLocationAndRotation(L, Want, false, nullptr, ETeleportType::TeleportPhysics);
+						if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
+						{
+							C->SetPhysicsLinearVelocity(FVector::ZeroVector);
+							C->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+							C->WakeAllRigidBodies();
+						}
+					}
+					P.SimSpot = FTransform(Want, L);
+					P.bSimSpot = true;
 				}
 				HostSendPose(It.Key, P, Dt);
 				continue;
@@ -1083,9 +1104,18 @@ void UDIGearSubsystem::SetSim(FPiece& P, bool bOn)
 		C->SetCollisionObjectType(ECC_PhysicsBody);
 		P.bBody = true;
 	}
-	if (bOn) C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	if (bOn)
+	{
+		C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		// Ropes' beads pass through the gear (Physics/DIRope). A machine's own lead and hose start at its outlet, inside
+		// or under its hull, and their fastened end beads are kinematic (no weight to give): touching, they threw the
+		// compressor on its side and the pressure washer 1.5 m up the moment it woke (PR 555's gear, washer and
+		// work light tests). Set each time, as the riding code puts saved responses back.
+		C->SetCollisionResponseToChannel(UDIRopeComponent::BeadChannel, ECR_Ignore);
+	}
 	C->SetSimulatePhysics(bOn);
 	P.bSim = bOn;
+	P.bSimSpot = false;
 	P.SentAgo = 0.f;
 }
 
@@ -1109,5 +1139,8 @@ void UDIGearSubsystem::HostSendPose(FName Id, FPiece& P, float Dt)
 	W.Yaw = float(R.Yaw);
 	W.Pitch = float(R.Pitch);
 	W.Roll = float(R.Roll);
+	// (Its own pose: Apply mustn't take it for a spot set from outside.)
+	P.SimSpot = FTransform(FRotator(W.Pitch, W.Yaw, W.Roll).Quaternion(), FVector(W.Loc));
+	P.bSimSpot = true;
 	St->HostChanged();
 }

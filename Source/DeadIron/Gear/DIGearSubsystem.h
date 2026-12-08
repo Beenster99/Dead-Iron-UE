@@ -125,6 +125,10 @@ private:
 		bool bLoaded = false;
 		FTransform Home;         // where the level stood it (moved from there, it gets a spot)
 		float SentAgo = 0.f;     // (host: since its pose was last written to the state)
+		// (Host, simulating: its spot as it last wrote it or was put there. A spot that differs was set from
+		// outside, a save loaded or a test: the body is put there.)
+		FTransform SimSpot;
+		bool bSimSpot = false;
 		// An axle stand's pin (its ratchet bar and cradle: Tools/fittings standPin), drawn wound up out of it (every
 		// machine).
 		TWeakObjectPtr<UStaticMeshComponent> Pin;

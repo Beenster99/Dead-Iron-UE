@@ -18,8 +18,8 @@ namespace DIRopeDetail
 // What the beads are to everything else: a physics body that ignores people (a line across the yard never
 // trips anyone), looks and clicks (the line never hides the hook or a truck behind it) and its own kind (a
 // winch reeled in packs its beads closer than they are thick). Destructible is the channel nothing else in the
-// game uses.
-constexpr ECollisionChannel BeadChannel = ECC_Destructible;
+// game uses (UDIRopeComponent::BeadChannel). The shed's gear ignores it too (Gear/DIGearSubsystem SetSim).
+constexpr ECollisionChannel BeadChannel = UDIRopeComponent::BeadChannel;
 
 // The engine's cylinder, for a rope whose model isn't imported yet: 100 cm long along Z, 100 across.
 const TCHAR* const Cylinder = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");

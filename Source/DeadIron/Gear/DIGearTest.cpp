@@ -1,6 +1,8 @@
 #include "Gear/DIGearTest.h"
 
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "DeadIron.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
@@ -111,8 +113,14 @@ bool ADIGearTest::LookAt(AActor* A, float Dist)
 		TArray<FOverlapResult> In;
 		if (GetWorld()->OverlapMultiByChannel(In, Stand, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f, HalfH - 5.f), Q))
 		{
-			if (NoRoom.IsEmpty() && In.Num() > 0 && In[0].GetActor())
-				NoRoom = FString::Printf(TEXT("%s in the way at %s; its box %s"), *In[0].GetActor()->GetName(), *Stand.ToCompactString(), *FBox(Mid - Half, Mid + Half).ToString());
+			// (Every side's first blocker, with its mesh: which prop, not only its actor's name.)
+			if (Pass2 == 0 && In.Num() > 0 && In[0].GetActor())
+			{
+				const UStaticMeshComponent* SM = Cast<UStaticMeshComponent>(In[0].GetComponent());
+				NoRoom += FString::Printf(TEXT("%s%s [%s%s] at %s"), NoRoom.IsEmpty() ? TEXT("") : TEXT("; "), *In[0].GetActor()->GetName(),
+					SM && SM->GetStaticMesh() ? *SM->GetStaticMesh()->GetName() : TEXT("?"), In[0].GetActor() == A ? TEXT(", itself") : TEXT(""), *Stand.ToCompactString());
+				if (Dir.X < -0.5) NoRoom += FString::Printf(TEXT("; its box %s"), *FBox(Mid - Half, Mid + Half).ToString());
+			}
 			continue;
 		}
 		// And it can be seen from there (0.4.0: a side behind the shed's wall had room to stand, but the wall was in the way).

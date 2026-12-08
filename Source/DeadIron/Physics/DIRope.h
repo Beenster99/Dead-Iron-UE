@@ -38,6 +38,10 @@ class UDIRopeComponent : public USceneComponent
 public:
 	UDIRopeComponent();
 
+	// The beads' object channel (nothing else in the game uses it): a body that should never be shoved by a rope
+	// ignores it (the shed's gear, whose own leads start inside it).
+	static constexpr ECollisionChannel BeadChannel = ECC_Destructible;
+
 	// Make a rope of a Data/Physics/ropes.json kind, never longer than MaxLengthCm (its beads are made for that:
 	// a winch's whole drum). Hidden until Lay or SetEnd and SetLength show it.
 	static UDIRopeComponent* Make(AActor* Owner, FName Kind, float MaxLengthCm);
