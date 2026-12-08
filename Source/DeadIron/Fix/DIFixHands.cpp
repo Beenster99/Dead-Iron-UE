@@ -11,6 +11,7 @@
 
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "DeadIron.h"
+#include "Lights/DILightProfiles.h"
 
 #include "CanvasItem.h"
 #include "Components/SpotLightComponent.h"
@@ -225,13 +226,8 @@ void UDIFixHands::BeginPlay()
 		HudHandle = AHUD::OnHUDPostRender.AddUObject(this, &UDIFixHands::DrawHud);
 		Torch = NewObject<USpotLightComponent>(GetOwner(), TEXT("Torch"));
 		Torch->SetupAttachment(GetOwner()->GetRootComponent());
-		Torch->SetIntensityUnits(ELightUnits::Lumens);
-		Torch->SetIntensity(400.f);
-		Torch->SetAttenuationRadius(1500.f);
-		Torch->SetInnerConeAngle(10.f);
-		Torch->SetOuterConeAngle(24.f);
-		Torch->SetLightColor(FLinearColor(1.f, 0.92f, 0.8f));
-		Torch->SetCastShadows(true);
+		// (Q2) A real 400 lm LED torch: hot spot and spill from its IES profile (Data/Lights/photometry.json torch).
+		DILightProfiles::Apply(Torch, FName(TEXT("torch")), 400.0, true);
 		Torch->SetVisibility(false);
 		Torch->RegisterComponent();
 	}

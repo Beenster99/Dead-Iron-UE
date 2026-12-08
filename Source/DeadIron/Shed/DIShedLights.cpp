@@ -5,6 +5,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "DeadIron.h"
+#include "Lights/DILightProfiles.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
@@ -54,6 +55,13 @@ void ADIShedLights::HostSet(bool bNewOn)
 
 void ADIShedLights::OnRep_On() { Apply(); }
 
+float ADIShedLights::LensNitsFor(const FString& Model)
+{
+	const FName Fixture = DILightProfiles::ForModel(Model);
+	const float Nits = DILightProfiles::LensNits(Fixture.IsNone() ? FName(TEXT("dome_pendant")) : Fixture);
+	return Nits > 0.f ? Nits : 30.f;
+}
+
 void ADIShedLights::Apply()
 {
 	int32 N = 0, Lenses = 0;
@@ -69,7 +77,7 @@ void ADIShedLights::Apply()
 				if (Slot == INDEX_NONE) continue;
 				if (UMaterialInstanceDynamic* Mid = M->CreateDynamicMaterialInstance(Slot))
 				{
-					Mid->SetScalarParameterValue(TEXT("Glow"), bOn ? LensGlowOn : LensGlowOff);
+					Mid->SetScalarParameterValue(TEXT("Glow"), bOn ? LensNitsFor(TEXT("shed_pendant")) : LensGlowOff);
 					++Lenses;
 				}
 			}

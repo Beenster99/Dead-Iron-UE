@@ -17,6 +17,8 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/VolumetricCloudComponent.h"
+#include "Curves/CurveFloat.h"
+#include "Dom/JsonObject.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/PostProcessVolume.h"
@@ -38,6 +40,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "RHI.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "Sound/SoundClass.h"
@@ -50,6 +54,10 @@ using namespace DeadIronSim;
 
 namespace
 {
+// (Q2) The sky light at night, times sky_looks.json physical night_sky_light (-1: that), for tuning on screen.
+TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
+	TEXT("The sky light's share at night (0..1); -1 uses Data/Sky/sky_looks.json physical.night_sky_light."));
+
 // The estate's middle (DIWeather's calendar: the field's middle at the level's origin).
 constexpr double MiddleLat = 55.53, MiddleLon = -5.55;
 // Where the atmosphere's planet top goes in a level that doesn't say: a little under Ordnance Datum
@@ -164,6 +172,7 @@ void ADISky::BeginPlay()
 	{
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: looks from %s"), *LooksPath);
 	}
+	LoadPhysical(LooksPath);
 
 	// The light a lightning flash casts on the land, off until one does.
 	FlashLight = NewObject<UPointLightComponent>(this, TEXT("FlashLight"));
@@ -316,6 +325,61 @@ void ADISky::Find()
 		CloudsDrawn() ? TEXT("our own, drawn") : *CloudsWhyNot(), SkyMpc ? TEXT("yes") : TEXT("no"));
 }
 
+void ADISky::LoadPhysical(const FString& LooksPath)
+{
+	// (Q2) Real light: the figures in sky_looks.json "physical" (Docs/Lighting.md "Physical units").
+	SunLux = 120000.f;
+	ExposureCurveKeys = {FVector2f(-4.f, -2.f), FVector2f(-1.f, -1.6f), FVector2f(2.f, -1.f), FVector2f(5.f, -0.4f), FVector2f(8.f, 0.f), FVector2f(20.f, 0.f)};
+	FString Text;
+	TSharedPtr<FJsonObject> Root;
+	const TSharedPtr<FJsonObject>* Phys = nullptr;
+	if (FFileHelper::LoadFileToString(Text, *LooksPath) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root && Root->TryGetObjectField(TEXT("physical"), Phys))
+	{
+		double V = 0.0;
+		if ((*Phys)->TryGetNumberField(TEXT("sun_lux"), V) && V > 0.0) SunLux = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("moon_full_lux"), V) && V > 0.0) MoonFullLux = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("night_local_shadow_contrast"), V) && V >= 0.0) NightLocalShadow = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
+		const auto Pair = [&](const TCHAR* Name, float Out[2])
+		{
+			const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+			if ((*Phys)->TryGetArrayField(Name, A) && A->Num() == 2)
+			{
+				Out[0] = float((*A)[0]->AsNumber());
+				Out[1] = FMath::Max(float((*A)[1]->AsNumber()), Out[0] + 0.5f);
+			}
+		};
+		Pair(TEXT("night_ev_open"), NightOpenEv);
+		Pair(TEXT("night_ev_roof"), NightRoofEv);
+		const TArray<TSharedPtr<FJsonValue>>* Curve = nullptr;
+		if ((*Phys)->TryGetArrayField(TEXT("exposure_curve"), Curve) && Curve->Num() >= 2)
+		{
+			ExposureCurveKeys.Reset();
+			for (const TSharedPtr<FJsonValue>& K : *Curve)
+			{
+				const TArray<TSharedPtr<FJsonValue>>& P = K->AsArray();
+				if (P.Num() == 2) ExposureCurveKeys.Add(FVector2f(float(P[0]->AsNumber()), float(P[1]->AsNumber())));
+			}
+		}
+	}
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] sky: no \"physical\" in %s: a real sun of %.0f lux and the built-in night"), *LooksPath, SunLux);
+	}
+	// The day's exposure figures were tuned under TunedLux: up by the same stops as the sun.
+	PhysStops = FMath::Log2(FMath::Max(SunLux, 1.f) / TunedLux);
+	ExposureMin += PhysStops;
+	ExposureMax += PhysStops;
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] sky: physical light: sun %.0f lux (%+.2f stops on the tuned looks), full moon %.2f lux, night EV100 %.1f..%.1f out, %.1f..%.1f under a roof, %d exposure curve keys"),
+		SunLux, PhysStops, MoonFullLux, NightOpenEv[0], NightOpenEv[1], NightRoofEv[0], NightRoofEv[1], ExposureCurveKeys.Num());
+}
+
+float ADISky::LumScale() const
+{
+	return FMath::Lerp(NightSkyScale, FMath::Pow(2.f, PhysStops), FMath::Clamp(DayLightNow, 0.f, 1.f));
+}
+
 void ADISky::Normalise()
 {
 	// The look the sky model was tuned with (torque-shed-ue's levels), whatever the level's builder set:
@@ -399,6 +463,15 @@ void ADISky::Normalise()
 		S.AutoExposureBias = FMath::Min(ExposureBias, ExposureBiasMost);
 		S.AutoExposureMinBrightness = ExposureMin;
 		S.AutoExposureMaxBrightness = ExposureMax;
+		// (Q2) Unreal's exposure compensation by the scene's EV100: a moonlit field is darker to the eye than a
+		// sunny one, not metered up to the same grey (sky_looks.json physical.exposure_curve).
+		if (!ExposureCurve)
+		{
+			ExposureCurve = NewObject<UCurveFloat>(this, TEXT("DIExposureCurve"), RF_Transient);
+			for (const FVector2f& K : ExposureCurveKeys) ExposureCurve->FloatCurve.AddKey(K.X, K.Y);
+		}
+		S.bOverride_AutoExposureBiasCurve = true;
+		S.AutoExposureBiasCurve = ExposureCurve;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: exposure bias %.2f (trim %.2f), range %.1f to %.1f EV"), ExposureBias, Trim, ExposureMin, ExposureMax);
 	}
 }
@@ -491,11 +564,15 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 	Last = S;
 	bApplied = true;
 	const float DayLight = Wx ? Wx->GetDayLight() : (float)S.DayLight;
+	DayLightNow = DayLight;
 
 	if (Sun)
 	{
 		// (at night with the moon up, the light is the moon's: ADIWeather points it there)
-		Sun->SetIntensity(SunLux * (float)(S.MoonTakeover > 0.5 ? S.MoonLight : S.SunScale));
+		// (Q2: the moon's is real, a full moon high up MoonFullLux on the ground; the sky model gives its share of
+		// that, MoonLightOfSun of the sun's at full.)
+		const float MoonOfSun = (float)FMath::Max(Looks.MoonLightOfSun, 1e-9);
+		Sun->SetIntensity(S.MoonTakeover > 0.5 ? MoonFullLux * (float)S.MoonLight / MoonOfSun : SunLux * (float)S.SunScale);
 		// A sun behind a closed deck: next to no shadow, from a light as wide as the bright patch of cloud,
 		// and its disc put out as the light widens.
 		Sun->SetLightSourceAngle(SunAngle + (float)S.SunAngle);
@@ -512,7 +589,15 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			Sun->MarkRenderStateDirty();
 		}
 	}
-	if (Sky) Sky->SetIntensity(SkyIntensity * (float)(S.SkyLightScale * S.SkyFill));
+	if (Sky)
+	{
+		// (Q2) By night the sky light's capture is the star dome's glows, the clouds' and the haze's, still near
+		// their old (4,700 lux) nits while the night camera opens 11 stops: distant woods and fields glowed green
+		// in it on Si-Beast (8 Dec). It goes down to night_sky_light of itself as the day goes.
+		const float CvarNight = CVarSkyNight.GetValueOnGameThread();
+		const float NightShare = CvarNight >= 0.f ? FMath::Min(CvarNight, 1.f) : NightSkyLight;
+		Sky->SetIntensity(SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
+	}
 	// A real camera opens up under cloud: the exposure follows.
 	if (Ppv)
 	{
@@ -529,13 +614,20 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		const float Night = 1.0f - DayLight;
 		const float Out = FMath::Clamp(Open, 0.0f, 1.0f);
 		const float ShadeOpen = (float)S.ExposureOpenStops * FMath::Lerp(0.4f, 1.0f, Out);
-		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen - RoofOpenStops * (1.0f - Out), ExposureMin - FMath::Lerp(5.0f, 3.0f, Out), Night);
-		const float Hi = FMath::Lerp(ExposureMax, ExposureMin - 2.0f, Night * Out);
+		// (Q2) At night the camera's range is real EV100 (sky_looks.json physical): out under the sky low enough
+		// for moonlight (the exposure curve keeps it dark to the eye), up to a headlamp-lit track; under a roof,
+		// the shed under its lamps.
+		const float NightLo = FMath::Lerp(NightRoofEv[0], NightOpenEv[0], Out);
+		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen - RoofOpenStops * (1.0f - Out), NightLo, Night);
+		const float Hi = FMath::Lerp(ExposureMax, NightOpenEv[1], Night * Out);
 		PS.AutoExposureMinBrightness = Lo;
 		PS.AutoExposureMaxBrightness = FMath::Max(Hi, Lo + 0.5f);
 		PS.bOverride_LocalExposureShadowContrastScale = true;
 		PS.bOverride_LocalExposureHighlightContrastScale = true;
-		PS.LocalExposureShadowContrastScale = (float)FMath::Clamp(Looks.LocalShadowContrast, 0.0, 1.0);
+		// (Q2) At night the eye's range, not a camera's: from the shed under its lamps a moonlit yard and the hills'
+		// line still show (a camera's single exposure left them black).
+		const float DayShadow = (float)FMath::Clamp(Looks.LocalShadowContrast, 0.0, 1.0);
+		PS.LocalExposureShadowContrastScale = NightLocalShadow >= 0.f ? FMath::Lerp(DayShadow, NightLocalShadow, Night) : DayShadow;
 		PS.LocalExposureHighlightContrastScale = (float)FMath::Clamp(Looks.LocalHighlightContrast, 0.0, 1.0);
 		PS.bOverride_AutoExposureSpeedUp = true;
 		PS.bOverride_AutoExposureSpeedDown = true;
@@ -656,21 +748,26 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// the far dome isn't always fogged by the cloud: the estate's 1 AM storm showed stars through it)
 		const float Seen = (float)(1.0 - FMath::SmoothStep(0.6, 0.95, FMath::Max(S.CoverShown, Mi.CoverShown)));
 		StarsSeen = Seen;
-		SetSkyMpc(TEXT("Stars"), (float)(S.Stars * Looks.StarGain) * Seen);
-		SetSkyMpc(TEXT("MilkyWay"), (float)(S.MilkyWay * Looks.MilkyWayGain) * Seen);
-		SetSkyMpc(TEXT("MoonDisc"), (float)(S.MoonDisc * SunLux) * Seen);
-		SetSkyMpc(TEXT("EarthShine"), (float)Looks.EarthShine);
-		SetSkyMpc(TEXT("SkyGlow"), (float)S.Glow);
+		// (Q2: their nits were tuned under the old 4,700 lux sun and night camera: LumScale keeps their look.)
+		const float Lum = LumScale();
+		SetSkyMpc(TEXT("Stars"), (float)(S.Stars * Looks.StarGain) * Seen * Lum);
+		SetSkyMpc(TEXT("MilkyWay"), (float)(S.MilkyWay * Looks.MilkyWayGain) * Seen * Lum);
+		SetSkyMpc(TEXT("MoonDisc"), (float)(S.MoonDisc * TunedLux) * Seen * Lum);
+		SetSkyMpc(TEXT("EarthShine"), (float)Looks.EarthShine * Lum);
+		SetSkyMpc(TEXT("SkyGlow"), (float)S.Glow * Lum);
 		// The storm's anvil; the rare skies.
 		SetSkyMpc(TEXT("Anvil"), (float)S.Anvil);
 		SetSkyMpc(TEXT("SunDogs"), (float)S.SunDogs);
 		SetSkyMpc(TEXT("Contrails"), (float)S.Contrails);
 		SetSkyMpc(TEXT("Fogbow"), (float)S.Fogbow);
 		SetSkyMpc(TEXT("Glory"), (float)S.Glory);
-		SetSkyMpc(TEXT("Aurora"), (float)(S.Aurora * Looks.AuroraGain));
+		// (Q2: the aurora and noctilucent cloud are night glows in the star dome's old nits too. Left out of LumScale
+		// at first, a green aurora 22 times too bright for the night camera filled the real-time sky light, and Lumen
+		// bounced it: distant trees, fields and burns glowed green on Si-Beast, 8 Dec.)
+		SetSkyMpc(TEXT("Aurora"), (float)(S.Aurora * Looks.AuroraGain) * Seen * Lum);
 		SetSkyMpc(TEXT("AuroraTop"), (float)S.AuroraTopDeg);
 		SetSkyMpc(TEXT("AuroraBearing"), (float)S.AuroraBearing);
-		SetSkyMpc(TEXT("Nlc"), (float)(S.Noctilucent * Looks.NlcGain));
+		SetSkyMpc(TEXT("Nlc"), (float)(S.Noctilucent * Looks.NlcGain) * Seen * Lum);
 	}
 	// (MPC_Weather's CloudShadow and LeafGlow are ADIWeather's, from Now())
 }
@@ -690,6 +787,30 @@ void ADISky::Tick(float DeltaSeconds)
 	TickStarDome();
 	TickLightning(DeltaSeconds);
 	TickMeteors();
+	TickLumenFresh();
+}
+
+void ADISky::TickLumenFresh()
+{
+	// (Q2) Lumen keeps each surface's bounced light in its surface cache and refreshes far cards only now and
+	// then (r.LumenScene.Radiosity.UpdateFactor 64). After a sudden change of light (the game loading into the
+	// level's own daylight before the clock is applied, the clock moved, a save loaded at night) far woods held
+	// the day's bounce for minutes: whole hillsides glowed green at night on Si-Beast (8 Dec). So when the day's
+	// light jumps, the cache is cleared once, a couple of frames after (r.LumenScene.SurfaceCache.Reset).
+	if (!bApplied) return;
+	const float Now = DayLightNow;
+	if (LumenDayLight < 0.f) { LumenDayLight = Now; LumenResetIn = 3; return; }   // (the first applied frame)
+	if (FMath::Abs(Now - LumenDayLight) > 0.25f) LumenResetIn = 3;
+	LumenDayLight = FMath::FInterpTo(LumenDayLight, Now, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f, 0.5f);
+	if (LumenResetIn > 0 && --LumenResetIn == 0)
+	{
+		LumenDayLight = Now;
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LumenScene.SurfaceCache.Reset")))
+		{
+			V->Set(1, ECVF_SetByCode);
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: Lumen's surface cache cleared (the day's light jumped to %.2f)"), Now);
+		}
+	}
 }
 
 bool ADISky::KeepCloudMaterial()
@@ -1277,7 +1398,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 	}
 	// (joining, or after a hitch: carry on from now, no burst of flashes all at once)
 	if (StrikeClock < 0.0 || Clock < StrikeClock || Clock - StrikeClock > 2.0) StrikeClock = Clock;
-	const float Scale = SunLux > 0.0f ? SunLux / 4700.0f : 1.0f;
+	const float Scale = LumScale();   // (Q2: the glows' nits as tuned under the old sun and camera)
 	if (!StormCellsNow.empty())
 		for (const TorqueStorm::Strike& St : TorqueStorm::StrikesBetween(StormCellsNow, StrikeClock, Clock, Looks))
 		{
@@ -1340,7 +1461,7 @@ void ADISky::TickLightning(float DeltaSeconds)
 		{
 			const double Peak = TorqueStorm::FlashAt(LandAt->S, Clock - LandAt->S.At) * LandAt->S.Power;
 			L->SetWorldLocation(LandAt->Where);
-			L->SetIntensity((float)(Looks.FlashLightCd * Peak * SunLux / 75000.0));
+			L->SetIntensity((float)(Looks.FlashLightCd * Peak * TunedLux / 75000.0) * LumScale());
 		}
 	}
 	Flashes.RemoveAll([Clock](const FFlash& F) { return Clock - F.S.At > 0.8; });

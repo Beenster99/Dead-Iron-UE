@@ -4,7 +4,7 @@ title: Day, night and weather
 section: The estate
 order: 20
 keywords: weather, rain, snow, sleet, blizzard, ice, slush, thaw, drift, cold, winter, season, fog, storm, showers, thunder, lightning, night, day, clock, time, sun, moon, wet, flood, spate, forecast, radio, season
-covers: Docs/Weather.md
+covers: Docs/Weather.md, Docs/Lighting.md
 ---
 The estate has its own clock and weather, the same for everyone in the game. A full day lasts a real 24 hours by default: change it in **Settings > Gameplay > Day length** ([[settings]]), down to Dead Iron's own 30 minutes. The game starts on 7 September at 10 in the morning.
 

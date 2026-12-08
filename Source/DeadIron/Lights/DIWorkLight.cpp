@@ -6,6 +6,8 @@
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
+#include "Lights/DILightProfiles.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
@@ -306,23 +308,32 @@ void ADIWorkLight::Build()
 		Spot->SetRelativeTransform(LampT(0));
 		if (Count > 1) Spot2->SetRelativeTransform(LampT(1));
 	}
+	// (Q2) Each lamp a real fitting (Data/Lights/photometry.json byModel: the tripod's 30 W LED floods, the under
+	// light's opal LED bar): its IES profile in candela for its share of lights.json's lumens, lights.json's colour,
+	// reach and size, its shadow (ray traced by MegaLights) and its light in the fog, shadowed (beams you can see).
+	const FName Fixture = DILightProfiles::ForModel(UTF8_TO_TCHAR(K->Id.c_str()));
 	for (USpotLightComponent* S : {Spot.Get(), Spot2.Get()})
 	{
-		S->SetIntensityUnits(ELightUnits::Lumens);
-		S->SetIntensity(float(K->Lumens) / float(Count));
+		if (!Fixture.IsNone()) S->SetRelativeRotation(S->GetRelativeRotation().Quaternion() * DILightProfiles::Turn(Fixture));
+		if (Fixture.IsNone() || !DILightProfiles::Apply(S, Fixture, K->Lumens / double(Count), K->bShadows))
+		{
+			if (Fixture.IsNone())
+			{
+				S->SetIntensityUnits(ELightUnits::Lumens);
+				S->SetIntensity(float(K->Lumens) / float(Count));
+				S->SetInnerConeAngle(float(K->InnerCone));
+				S->SetOuterConeAngle(float(K->OuterCone));
+				S->SetCastShadows(K->bShadows);
+				S->SetVolumetricScatteringIntensity(1.0f);
+			}
+		}
 		S->SetUseTemperature(true);
 		S->SetTemperature(float(K->TemperatureK));
-		S->SetInnerConeAngle(float(K->InnerCone));
-		S->SetOuterConeAngle(float(K->OuterCone));
 		S->SetAttenuationRadius(float(K->RadiusCm));
 		S->SetSourceRadius(float(K->SourceRadiusCm));
 		S->SetSourceLength(float(K->SourceLengthCm));
-		S->SetCastShadows(K->bShadows);
-		S->SetVolumetricScatteringIntensity(1.0f);   // (in volumetric fog too, where Settings has it)
-		S->bCastVolumetricShadow = false;
 		S->MaxDrawDistance = 6000.f;
 		S->MaxDistanceFadeRange = 1500.f;
-		S->bAffectTranslucentLighting = false;
 		S->MarkRenderStateDirty();
 	}
 	// The lens: the game's own glowing material (Tools/lights/ue_import_lights.py makes it).
@@ -388,8 +399,12 @@ void ADIWorkLight::ApplyLook()
 	const bool bTwo = Info() && Info()->LampCount() > 1;
 	Spot->SetVisibility(bLit);
 	Spot2->SetVisibility(bLit && bTwo);
-	Beam->SetVisibility(bLit && BeamLook != nullptr);
-	Beam2->SetVisibility(bLit && bTwo && BeamLook != nullptr);
+	// (Q2) The beam in the air is the real one, its light scattered in the volumetric fog and the shed's dusty air
+	// (shadowed: Lights/DILightProfiles). The drawn cone is only for a player who has turned volumetric fog off.
+	static IConsoleVariable* FogCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog"));
+	const bool bDrawnBeam = BeamLook != nullptr && !(FogCVar && FogCVar->GetInt() > 0);
+	Beam->SetVisibility(bLit && bDrawnBeam);
+	Beam2->SetVisibility(bLit && bTwo && bDrawnBeam);
 	if (BeamLook)
 	{
 		BeamLook->SetScalarParameterValue(TEXT("Strength"), bLit ? BeamOn * (bTwo ? 0.6f : 1.f) : 0.f);

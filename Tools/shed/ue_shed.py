@@ -80,6 +80,42 @@ def try_set(obj, prop, value):
         warn("couldn't set %s: %s" % (prop, e))
         return False
 
+def fit_fixture(lc, fixture, lumens):
+    """(Q2) Makes a light a real fitting (Data/Lights/photometry.json, Docs/Lighting.md 'Lamps'): its IES profile
+    /Game/Lights/IES/IES_<fixture> (Tools/lights/ue_import_ies.py) with 'use IES brightness' scaled to its lumens
+    (real candela), its colour temperature, size and reach, its shadow (ray traced by MegaLights) and its light in
+    the fog. Without the profile: the same peak candela, no beam shape (and a warning)."""
+    with open(os.path.join(ROOT, "Data", "Lights", "photometry.json")) as f:
+        fx = json.load(f)["fixtures"][fixture]
+    with open(os.path.join(ROOT, "Data", "Lights", "IES", "index.json")) as f:
+        ix = json.load(f)["fixtures"][fixture]
+    scale = float(lumens) / float(fx["ratedLumens"])
+    path = "/Game/Lights/IES/IES_" + fixture
+    prof = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    try_set(lc, "intensity_units", unreal.LightUnits.CANDELAS)
+    if prof:
+        try_set(lc, "ies_texture", prof)
+        try_set(lc, "use_ies_brightness", True)
+        try_set(lc, "ies_brightness_scale", scale)
+    else:
+        unreal.log_warning("[DeadIron] shed: %s isn't imported (run Tools/lights/ue_import_ies.py first): no beam shape" % path)
+        try_set(lc, "use_ies_brightness", False)
+    try_set(lc, "intensity", float(ix["peakCd"]) * scale)
+    try_set(lc, "use_temperature", True)
+    try_set(lc, "temperature", float(fx["tempK"]))
+    try_set(lc, "source_radius", float(fx["sourceRadiusCm"]))
+    try_set(lc, "source_length", float(fx.get("sourceLengthCm", 0.0)))
+    try_set(lc, "attenuation_radius", float(fx["reachCm"]))
+    if isinstance(lc, unreal.SpotLightComponent):
+        outer = max(2.0, min(80.0, float(ix["spreadDeg"]) + 3.0))
+        try_set(lc, "outer_cone_angle", outer)
+        try_set(lc, "inner_cone_angle", outer * 0.96)
+    try_set(lc, "cast_shadows", True)
+    try_set(lc, "cast_volumetric_shadow", True)
+    try_set(lc, "volumetric_scattering_intensity", float(fx.get("fogScatter", 1.0)))
+    return prof is not None
+
+
 
 # --- Materials (torque-shed-ue's) -------------------------------------------------------------------
 
@@ -1015,13 +1051,8 @@ def build_pit(name, shed, world, ayaw, ground_z, skins):
         try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.PointLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
-        try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l["lumens"]))
+        fit_fixture(lc, "bulkhead", l["lumens"])   # (Q2: a real bulkhead, shadowed: MegaLights)
         try_set(lc, "attenuation_radius", 320.0)
-        try_set(lc, "source_radius", 6.0)
-        try_set(lc, "use_temperature", True)
-        try_set(lc, "temperature", 4000.0)
-        try_set(lc, "cast_shadows", False)   # (two small lamps: no shadow cost)
     for sp in p["spots"]:
         a = actors_sub.spawn_actor_from_class(unreal.TargetPoint, world(*sp["at"]), unreal.Rotator(0.0, 0.0, sp["yaw"] + ayaw))
         a.set_actor_label("Shed " + sp["label"])
@@ -1130,15 +1161,9 @@ def dress(name, shed, ready, frame, skins):
         try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
-        try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # layout.json's lumens (Tools/shed/check_lamps.py)
-        try_set(lc, "attenuation_radius", 1100.0)
-        try_set(lc, "outer_cone_angle", 70.0)
-        try_set(lc, "inner_cone_angle", 35.0)
-        try_set(lc, "use_temperature", True)
-        try_set(lc, "temperature", 4300.0)
-        try_set(lc, "source_radius", 12.0)
-        try_set(lc, "cast_shadows", True)
+        # (Q2) The hanging aluminium dome pendant as a real fitting: its IES profile for layout.json's lumens
+        # (Tools/shed/check_lamps.py), 4,300 K, its 28 cm mouth (soft shadows), lighting the shed's dusty air.
+        fit_fixture(lc, "dome_pendant", l.get("lumens", 6000.0))
         lit += 1
     rig = shed.get("rig_tag")
     if rig:
