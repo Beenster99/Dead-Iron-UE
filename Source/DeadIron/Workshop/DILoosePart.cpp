@@ -1,4 +1,6 @@
 #include "Workshop/DILoosePart.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -86,7 +88,13 @@ void ADILoosePart::OnRep_Mesh()
 
 void ADILoosePart::OnRep_Finish()
 {
-	DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish, Maps.Draw(PartId));
+	// (Its mesh or wear map still loading: try again shortly, DIWorkshopLook::Apply.)
+	if (!DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish, Maps.Draw(PartId)))
+		if (UWorld* W = GetWorld())
+		{
+			FTimerHandle H;
+			W->GetTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]() { OnRep_Finish(); }), 0.2f, false);
+		}
 }
 
 void ADILoosePart::OnRep_Work()

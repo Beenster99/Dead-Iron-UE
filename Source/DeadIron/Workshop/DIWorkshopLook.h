@@ -25,7 +25,8 @@ UMaterialInterface* MaterialFor(const UStaticMeshComponent* C);
 bool IsLookBase(const UMaterialInterface* M);
 // The look of F on the mesh drawn by C (a part of Kind, Part: its surfaces' own colours from the register),
 // and over it the work done where it was done (Work: its work map, DIWorkMaps; null if none).
-void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work = nullptr);
+// False when it couldn't yet (the part's mesh still loading, or its wear map still on its way): call again later.
+bool Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work = nullptr);
 // A starting finish for a part of an old truck: Rust and Grime of her age (0 .. 1).
 FDIPartFinish Starting(FName Part, float Age);
 }

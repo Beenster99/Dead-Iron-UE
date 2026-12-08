@@ -227,6 +227,8 @@ private:
 
 	// Drawing (every machine): what was last shown, so it's only redone on a change.
 	bool bShownOnce = false;
+	bool bLooksPending = false;   // a part's look waits on its mesh or wear map loading (ShowAll again)
+	bool bShownOnceAny = false;
 	TMap<FName, float> HingeShown;
 	// The tilt cab (Register bTiltCab, the Drover's): how far over it is drawn (0 down .. 1 tipped), and where
 	// each piece riding on it sits with the cab down (relative to her), to turn it about the hinge.

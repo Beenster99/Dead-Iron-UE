@@ -1085,8 +1085,12 @@ void UDITeardownComponent::ShowWork(float Dt)
 		UStaticMeshComponent* C = T->PartMesh(P);
 		const FDIPartFinish* F = FinishOf(P);
 		if (!C || !F) continue;
-		DIWorkshopLook::Apply(C, Kind(), P, *F, Maps.Draw(P));
-		LookShown.Add(P, *F);
+		if (DIWorkshopLook::Apply(C, Kind(), P, *F, Maps.Draw(P))) LookShown.Add(P, *F);
+		else
+		{
+			LookShown.Remove(P);
+			bLooksPending = true;
+		}
 	}
 }
 
@@ -1174,6 +1178,8 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		ShowBolts();
 		ShowNuts();
 	}
+	// (A look still waiting for its mesh or wear map to load, on every machine.)
+	if (bLooksPending && bShownOnceAny) ShowAll();
 	ShowWork(DeltaTime);
 	ShowHinges(DeltaTime);
 	ShowJacks();
@@ -1206,6 +1212,7 @@ void UDITeardownComponent::ShowAll()
 	if (!T || !R) return;
 	if (GetOwnerRole() != ROLE_Authority) MirrorRules();
 	bool bAnyMesh = false;
+	bLooksPending = false;
 	for (const DeadIronWorkshop::Place& P : R->Places)
 	{
 		const FName N = Un(P.Id);
@@ -1226,11 +1233,17 @@ void UDITeardownComponent::ShowAll()
 		if (!C) continue;
 		const FDIPartFinish* Was = LookShown.Find(F.Part);
 		if (Was && Was->SameLook(F)) continue;
-		DIWorkshopLook::Apply(C, Kind(), F.Part, F, Maps.Draw(F.Part));
+		// (Not yet when its mesh or wear map is still loading: the tick shows it again until every look is on.)
+		if (!DIWorkshopLook::Apply(C, Kind(), F.Part, F, Maps.Draw(F.Part)))
+		{
+			bLooksPending = true;
+			continue;
+		}
 		LookShown.Add(F.Part, F);
 	}
 	// (Her model is built when her kind arrives: until then there is nothing to show on.)
-	bShownOnce = bAnyMesh;
+	bShownOnce = bAnyMesh && !bLooksPending;
+	bShownOnceAny = bAnyMesh;
 	ShowBolts();
 	ShowNuts();
 }
