@@ -26,6 +26,9 @@
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "RHI.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
 
 namespace DIWeatherFxImpl
 {
@@ -176,14 +179,29 @@ void ADIWeatherFx::Make()
 		CoverTex->NeverStream = true;
 		CoverTex->UpdateResource();
 	}
-	UMaterialInterface* Field = LoadWeatherMaterial(World, TEXT("M_DIRainField"));
-	if (!Field)
+	// The falling rain and snow, their splashes and the mist: the Niagara systems; the quads below only
+	// if the rain or snow system isn't there.
+	RainNs = MakeNiagara(TEXT("NS_DIRain"));
+	SnowNs = MakeNiagara(TEXT("NS_DISnow"));
+	bNiagara = RainNs && SnowNs;
+	if (bNiagara)
 	{
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: no M_DIRainField (run Tools/ue_build_weather.py): no rain or snow falling"));
+		SplashNs = MakeNiagara(TEXT("NS_DIRainSplash"));
+		MistNs = MakeNiagara(TEXT("NS_DIMist"));
+	}
+	UMaterialInterface* Field = bNiagara ? nullptr : LoadWeatherMaterial(World, TEXT("M_DIRainField"));
+	if (!bNiagara && !Field)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: no NS_DIRain, NS_DISnow or M_DIRainField (run Tools/ue_build_weather.py): no rain or snow falling"));
 	}
 	const int32 NearN = DWX::NearPool();
 	const bool bNear = MakeLayer(NearLayer, TEXT("RainNear"), NearN, 1300.0, 400.0, 1000.0, Field);
 	const bool bFar = MakeLayer(FarLayer, TEXT("RainFar"), FMath::Max(NearN * 3 / 8, 0), 6000.0, 800.0, 2500.0, Field);
+	if (bNiagara)
+	{
+		NearLayer.Count = NearN;
+		FarLayer.Count = FMath::Max(NearN * 3 / 8, 0);
+	}
 	NearLayer.Nearest = 120.0;
 	NearLayer.Fade = FVector4(100.0, 250.0, 1000.0, 1300.0);
 	FarLayer.Nearest = 900.0;
@@ -238,9 +256,130 @@ void ADIWeatherFx::Make()
 		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] snow: no M_DISnowCover (run Tools/ue_build_weather.py): lying snow not drawn"));
 	}
 	GroundMpc = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Ground/MPC_Ground.MPC_Ground"));
-	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] rain: %d near drops, %d far (%s), %d splash droplets, cover picture %dx%d of %.0f cm"),
-		bNear ? NearLayer.Count : 0, bFar ? FarLayer.Count : 0, Field ? TEXT("M_DIRainField") : TEXT("none"), PuffPool,
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] rain: %d near drops, %d far (%s), splashes %s, mist %s, %d droplets for drips, cover picture %dx%d of %.0f cm"),
+		NearLayer.Count, FarLayer.Count, bNiagara ? TEXT("Niagara NS_DIRain, NS_DISnow") : (bNear || bFar) ? TEXT("M_DIRainField") : TEXT("none"),
+		SplashNs ? TEXT("NS_DIRainSplash") : TEXT("droplets"), MistNs ? TEXT("NS_DIMist") : TEXT("fog"), PuffPool,
 		DWX::CoverCells, DWX::CoverCells, DWX::CoverCell);
+}
+
+UNiagaraComponent* ADIWeatherFx::MakeNiagara(const TCHAR* Name)
+{
+	const FString Package = FString::Printf(TEXT("/Game/Weather/%s"), Name);
+	UNiagaraSystem* System = FPackageName::DoesPackageExist(Package)
+		? LoadObject<UNiagaraSystem>(nullptr, *FString::Printf(TEXT("%s.%s"), *Package, Name)) : nullptr;
+	if (!System)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] rain: no %s (run Tools/ue_build_weather.py)"), Name);
+		return nullptr;
+	}
+	UNiagaraComponent* C = NewObject<UNiagaraComponent>(this, Name);
+	C->SetAsset(System);
+	C->SetAutoActivate(false);
+	C->SetCastShadow(false);
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetUsingAbsoluteScale(true);
+	C->SetupAttachment(GetRootComponent());
+	C->RegisterComponent();
+	if (CoverTex) UNiagaraFunctionLibrary::SetTextureObject(C, TEXT("User.CoverTex"), CoverTex);
+	Keep.Add(C);
+	return C;
+}
+
+void ADIWeatherFx::Wake(UNiagaraComponent* C, bool bNeeded, double& Quiet, float Dt)
+{
+	if (!C) return;
+	// On while needed and for a while after (what's in the air finishes falling); off when long quiet.
+	Quiet = bNeeded ? 0.0 : Quiet + Dt;
+	const bool bOn = Quiet < 20.0;
+	if (bOn && !C->IsActive()) C->Activate(true);
+	else if (!bOn && C->IsActive()) C->Deactivate();
+}
+
+void ADIWeatherFx::CommonNiagara(UNiagaraComponent* C)
+{
+	if (!C || !C->IsActive()) return;
+	// The cover picture is fixed to the world in 64 m squares: the camera's place within one (x, y), so the
+	// GPU finds a world cell's slot without a world position it can't hold precisely.
+	const double Span = DWX::CoverCells * DWX::CoverCell;
+	const FVector Lead = (FVector(EyeVel.X, EyeVel.Y, 0.0) * 0.6).GetClampedToMaxSize(1500.0);
+	C->SetWorldLocation(Eye);
+	C->SetVariablePosition(TEXT("User.Eye"), Eye);
+	C->SetVariableVec3(TEXT("User.Lead"), Lead);
+	C->SetVariableVec3(TEXT("User.EyeVel"), EyeVel);
+	C->SetVariableVec3(TEXT("User.CoverEye"), FVector(DWX::WrapTo(Eye.X, Span), DWX::WrapTo(Eye.Y, Span), Eye.Z));
+	C->SetVariableVec4(TEXT("User.Cover"), FVector4(Grid.CellSize(), Grid.Cells(), CoverTex ? 1.0 : 0.0, Span));
+}
+
+void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, double WindDirX, double WindDirY, double SnowCmH)
+{
+	const double Q = DWX::Quality;
+	const double Snowy = FMath::Clamp(Look.Snow, 0.0, 1.0), Rainy = 1.0 - Snowy;
+	const double NearN = NearLayer.Count, FarN = FarLayer.Count;
+	const FVector4 WindV(Wind.X, Wind.Y, Gust, 0.0);
+	const FLinearColor RainTint = DWX::Rain, SnowTint = DWX::SnowTint;
+	Shown = 0;
+
+	// The rain: as many drops in the air as the look wants (spawned at count / lifetime).
+	const double RainNear = NearN * Look.Near * Q * Rainy, RainFar = FarN * Look.Far * Q * Rainy;
+	Wake(RainNs, RainNear + RainFar > 1.0, RainQuiet, Dt);
+	if (RainNs && RainNs->IsActive())
+	{
+		const double Life = 2.5;
+		CommonNiagara(RainNs);
+		RainNs->SetVariableVec4(TEXT("User.Wind"), WindV);
+		RainNs->SetVariableVec4(TEXT("User.Gust"), FVector4(Gust, WindDirX, WindDirY, CurtainPhase));
+		RainNs->SetVariableVec4(TEXT("User.Shape"), FVector4(Look.Width, Look.WidthPerCm, Look.Stretch, 150.0));
+		RainNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(Look.Alpha, Look.FarAlpha, 0.0, 0.0));
+		RainNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		RainNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Max(Look.Fall, 300.0));
+		RainNs->SetVariableFloat(TEXT("User.Life"), (float)Life);
+		RainNs->SetVariableFloat(TEXT("User.NearRate"), (float)(RainNear / Life));
+		RainNs->SetVariableFloat(TEXT("User.FarRate"), (float)(RainFar / (Life * 2.4)));
+		Shown += FMath::RoundToInt(RainNear + RainFar);
+	}
+	// The snow: flakes bigger the harder it snows, swirled by the eddies, more so in the gusts.
+	// (Three times the drops' count in a box a third the size, and two and a half times the far ones: heavy snow
+	// fills the air far more than rain seems to, its flakes being slow and white.)
+	const double SnowNear = NearN * 3.0 * Look.Near * Q * Snowy, SnowFar = FarN * 2.5 * Look.Far * Q * Snowy;
+	Wake(SnowNs, SnowNear + SnowFar > 1.0, SnowQuiet, Dt);
+	if (SnowNs && SnowNs->IsActive())
+	{
+		const double Life = 6.0;
+		CommonNiagara(SnowNs);
+		SnowNs->SetVariableVec4(TEXT("User.Wind"), WindV);
+		SnowNs->SetVariableVec4(TEXT("User.Flake"), FVector4(FMath::Lerp(2.0, 4.0, FMath::Clamp(SnowCmH / 4.0, 0.0, 1.0)), 35.0 + Look.Swirl, 0.0, 0.0));
+		SnowNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(FMath::Max(Look.Alpha, 0.85), FMath::Max(Look.FarAlpha, 0.4), 0.0, 0.0));
+		SnowNs->SetVariableVec4(TEXT("User.Tint"), FVector4(SnowTint.R, SnowTint.G, SnowTint.B, 1.0));
+		SnowNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Clamp(Look.Fall, 50.0, 250.0));
+		SnowNs->SetVariableFloat(TEXT("User.Life"), (float)Life);
+		SnowNs->SetVariableFloat(TEXT("User.NearRate"), (float)(SnowNear / Life));
+		SnowNs->SetVariableFloat(TEXT("User.FarRate"), (float)(SnowFar / (Life * 2.0)));
+		Shown += FMath::RoundToInt(SnowNear + SnowFar);
+	}
+	// The splashes: a few droplets each, and a ring.
+	const double Splashes = Look.Splash * Q * Rainy;
+	Wake(SplashNs, Splashes > 0.5, SplashQuiet, Dt);
+	if (SplashNs && SplashNs->IsActive())
+	{
+		CommonNiagara(SplashNs);
+		SplashNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
+		SplashNs->SetVariableVec4(TEXT("User.Splash"), FVector4(1.0, 0.7, 0.0, 0.0));
+		SplashNs->SetVariableFloat(TEXT("User.SplashRate"), (float)(Splashes * 4.0));
+		SplashNs->SetVariableFloat(TEXT("User.RingRate"), (float)(Splashes * 0.6));
+	}
+	// The mist: banks low over the ground, as many as the look's mist wants.
+	const double Banks = 260.0 * Look.Mist * Q;
+	Wake(MistNs, Banks > 0.5, MistQuiet, Dt);
+	if (MistNs && MistNs->IsActive())
+	{
+		CommonNiagara(MistNs);
+		const FLinearColor MistTint = FMath::Lerp(FLinearColor(0.72f, 0.75f, 0.78f), FLinearColor(0.9f, 0.92f, 0.95f), (float)Snowy);
+		MistNs->SetVariableVec4(TEXT("User.Tint"), FVector4(MistTint.R, MistTint.G, MistTint.B, 1.0));
+		MistNs->SetVariableVec4(TEXT("User.Wind"), WindV);
+		MistNs->SetVariableVec4(TEXT("User.Mist"), FVector4(0.14, 60.0, 900.0, 0.0));
+		MistNs->SetVariableFloat(TEXT("User.MistRate"), (float)(Banks / 9.5));
+	}
 }
 
 // --- The cover picture ---------------------------------------------------------------------------------------
@@ -366,8 +505,12 @@ void ADIWeatherFx::Tick(float DeltaSeconds)
 	Drift.Z = DWX::WrapTo(Drift.Z, 16.0 * (NearLayer.Below + NearLayer.Above) * (FarLayer.Below + FarLayer.Above));
 	CurtainPhase = FMath::Fmod(CurtainPhase + Dt * UE_DOUBLE_TWO_PI * Speed / 25.0, UE_DOUBLE_TWO_PI * 1000.0);
 	Shown = 0;
-	DrawLayer(NearLayer, false, Wind, Gust, DirX, DirY, Seconds);
-	DrawLayer(FarLayer, true, Wind, Gust, DirX, DirY, Seconds);
+	if (bNiagara) TickNiagara(Dt, Wind, Gust, DirX, DirY, W.Snow);
+	else
+	{
+		DrawLayer(NearLayer, false, Wind, Gust, DirX, DirY, Seconds);
+		DrawLayer(FarLayer, true, Wind, Gust, DirX, DirY, Seconds);
+	}
 
 	TickSnowCover(Weather);
 	TickSplashes(Dt);
@@ -464,10 +607,11 @@ void ADIWeatherFx::Splash(const FVector& At, float Strength)
 void ADIWeatherFx::TickSplashes(float Dt)
 {
 	if (Look.Splash <= 0.0 || !Puffs) return;
+	if (SplashNs) SplashDebt = 0.0;   // (NS_DIRainSplash draws them)
 	// Drops landing round you, more the harder it rains, most of them near: on whatever they land on
 	// (the ground, the shed roof, a bonnet), as the cover picture has it.
 	SplashDebt += Dt * Look.Splash * DWX::Quality;
-	while (SplashDebt >= 1.0 && Bits.Num() + 4 <= PuffPool)
+	while (!SplashNs && SplashDebt >= 1.0 && Bits.Num() + 4 <= PuffPool)
 	{
 		SplashDebt -= 1.0;
 		const double R = 700.0 * FMath::Sqrt(FMath::FRand()) + 60.0;
@@ -478,7 +622,8 @@ void ADIWeatherFx::TickSplashes(float Dt)
 		Splash(FVector(At.X, At.Y, Stop), 1.0f);
 	}
 	SplashDebt = FMath::Min(SplashDebt, 4.0);
-	// In heavy rain a fine spray lifts off what it hammers: soft drifting puffs low over the ground.
+	// In heavy rain a fine spray lifts off what it hammers: soft drifting puffs low over the ground (the
+	// mist banks are NS_DIMist's).
 	if (Look.Mist <= 0.0) return;
 	SprayDebt += Dt * Look.Mist * 60.0 * DWX::Quality;
 	while (SprayDebt >= 1.0 && Bits.Num() < PuffPool)

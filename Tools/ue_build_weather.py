@@ -16,8 +16,13 @@ It makes, in /Game/Weather:
   M_DIRainShaft  a curtain of rain under a far shower
   M_DIBolt       a lightning fork
   M_DIRainSprite the rain's splashes, drips off roofs (ADIWeatherFx)
-  M_DIRainField  the falling rain and snow, moved on the graphics card (Tools/weather/rain_field.hlsl)
+  M_DIRainField  the fallback rain and snow, moved on the graphics card (Tools/weather/rain_field.hlsl)
   M_DISnowCover  the lying snow over everything, a post-process (Tools/weather/snow_cover.hlsl)
+  M_DIRainDrop, M_DIRainRing, M_DISnowFlake, M_DIMist
+                 the Niagara sprites' materials: drops and droplets, splash rings, flakes, mist banks
+  NS_DIRain, NS_DIRainSplash, NS_DISnow, NS_DIMist
+                 the Niagara GPU systems round the camera (ADIWeatherFx), made by the game's editor code
+                 (UDIWeatherNiagaraBuilder) from Tools/weather/niagara_weather.hlsl: build the editor first
 and the textures from Data/Sky (cloud noise sheets, the star map, the cirrus).
 
 The levels need nothing of this: ADISky finds the level's sun, sky light, atmosphere, fog, cloud and
@@ -1514,6 +1519,200 @@ def rain_field_material():
     return m
 
 
+# --- The Niagara rain, splashes, snow and mist's materials (Tools/weather/niagara_weather.hlsl) --------------
+# Each particle gives its material its colour and opacity (Particles.Color), its age (the particle's
+# relative time: a ring spreads with it) and a random number of its own (the particle random: a flake's
+# arms, the mist's noise). The drops, rings and flakes are lit per pixel (forward
+# shading on the translucent surface: every headlamp, floodlight, work light and lightning flash glints
+# in each drop, with a specular highlight off a drop's curved face and the scene bent behind it); the mist
+# is lit through the translucency volume (it glows in the lamps, shadowed by the sun).
+DROP_SHAPE = """
+float2 q = UV * 2.0 - 1.0;
+// A streak: thin across, tapered at both ends (a droplet is a short one).
+return exp(-5.0 * q.x * q.x) * (1.0 - smoothstep(0.3, 1.0, abs(q.y)));
+"""
+DROP_NORMAL = """
+float2 q = UV * 2.0 - 1.0;
+// A falling drop's face is round across the streak: the highlight runs down it.
+float x = clamp(q.x, -0.95, 0.95);
+return normalize(float3(x * 0.9, 0.0, sqrt(saturate(1.0 - 0.81 * x * x))));
+"""
+FLAKE_SHAPE = """
+float2 q = UV * 2.0 - 1.0;
+float r = length(q);
+// A soft round flake (a clump of crystals, as falling snow is seen), a little ragged, turned by its own random number.
+float a = atan2(q.y, q.x);
+float arms = 0.9 + 0.06 * cos(6.0 * a + Seed * 6.2831853) + 0.04 * cos(3.0 * a + Seed * 17.0);
+return saturate(1.0 - pow(saturate(r / arms), 3.0));
+"""
+FLAKE_NORMAL = """
+float2 q = UV * 2.0 - 1.0;
+return normalize(float3(q * 0.7, 1.0));
+"""
+RING_SHAPE = """
+float2 q = UV * 2.0 - 1.0;
+float r = length(q);
+float r0 = 0.25 + 0.65 * Age;
+float d = (r - r0) / 0.09;
+return exp(-d * d) * saturate(1.0 - r);
+"""
+RING_NORMAL = """
+float2 q = UV * 2.0 - 1.0;
+float r = max(length(q), 0.001);
+float r0 = 0.25 + 0.65 * Age;
+float d = (r - r0) / 0.09;
+// The ripple's slope: the light catches its two faces.
+float slope = -2.0 * d * exp(-d * d);
+return normalize(float3(q / r * slope * 0.6, 1.0));
+"""
+MIST_SHAPE = """
+float2 q = UV * 2.0 - 1.0;
+float r = length(q);
+float edge = saturate(1.0 - r);
+edge = edge * edge * (3.0 - 2.0 * edge);
+float n = N1 * 0.6 + N2 * 0.4;
+return saturate(edge * smoothstep(0.2, 0.8, n + 0.1));
+"""
+
+
+def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec, refract=False, extra=None, soft_cm=4.0, sky_glow=0.0):
+    """A translucent material for Niagara sprites: shape (opacity) and normal from custom code over the
+    sprite's UV, the particle's colour and opacity, soft where it meets things (depth fade over soft cm).
+    base: multiplier on the particle colour for the base colour. sky_glow: the share of the sky light (its cube map,
+    looking up) added as emissive: the light a flake or a drop scatters from the whole sky, which the surface
+    lighting of a thin translucent sprite leaves out (without it a white flake is the grey of an overcast sky)."""
+    M = unreal.MaterialProperty
+    m = new_material(name)
+    try_set(m, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    mode = enum("TranslucencyLightingMode", *lighting)
+    if mode is not None:
+        try_set(m, "translucency_lighting_mode", mode)
+    try_set(m, "used_with_niagara_sprites", True)
+    try_set(m, "two_sided", True)
+    velocity_off = try_set(m, "output_translucent_velocity", False)
+    g = Graph(m)
+    uv = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)
+    pc = g.node(unreal.MaterialExpressionParticleColor)
+    rnd = g.node(unreal.MaterialExpressionParticleRandom)
+    age = g.node(unreal.MaterialExpressionParticleRelativeTime)
+    ins = {"UV": (uv, ""), "Seed": (rnd, ""), "Age": (age, "")}
+    if extra:
+        ins.update(extra(g, uv, rnd))
+    names = [n for n in ("UV", "Seed", "Age", "N1", "N2") if n in ins and n in shape_code]
+    shape = _custom(g, shape_code, unreal.CustomMaterialOutputType.CMOT_FLOAT1, names)
+    for n in names:
+        src, out = ins[n]
+        g.link(src, shape, n, out)
+    op = g.node(unreal.MaterialExpressionMultiply)
+    g.link(shape, op, "A")
+    g.link(pc, op, "B", "A")
+    if velocity_off:
+        soft = g.node(unreal.MaterialExpressionDepthFade)
+        try_set(soft, "fade_distance_default", float(soft_cm))
+        g.link(op, soft, "Opacity")
+        mel.connect_material_property(soft, "", M.MP_OPACITY)
+    else:
+        mel.connect_material_property(op, "", M.MP_OPACITY)
+    col = g.node(unreal.MaterialExpressionMultiply, const_b=base)
+    g.link(pc, col, "A")
+    mel.connect_material_property(col, "", M.MP_BASE_COLOR)
+    sky_cls = getattr(unreal, "MaterialExpressionSkyLightEnvMapSample", None)
+    if sky_glow > 0.0 and sky_cls is not None:
+        sky = g.node(sky_cls)
+        g.link(g.const((0.0, 0.0, 1.0)), sky, "Direction")
+        g.link(g.const(1.0), sky, "Roughness")
+        glow = g.node(unreal.MaterialExpressionMultiply, const_b=float(sky_glow))
+        g.link(sky, glow, "A")
+        lit = g.node(unreal.MaterialExpressionMultiply)
+        g.link(col, lit, "A")
+        g.link(glow, lit, "B")
+        mel.connect_material_property(lit, "", M.MP_EMISSIVE_COLOR)
+    elif sky_glow > 0.0:
+        unreal.log_warning("[DeadIron] weather: no SkyLightEnvMapSample: %s has no sky glow" % name)
+    if normal_code:
+        nnames = [n for n in ("UV", "Seed", "Age") if n in normal_code]
+        nrm = _custom(g, normal_code, unreal.CustomMaterialOutputType.CMOT_FLOAT3, nnames)
+        for n in nnames:
+            src, out = ins[n]
+            g.link(src, nrm, n, out)
+        mel.connect_material_property(nrm, "", M.MP_NORMAL)
+    mel.connect_material_property(g.const(rough), "", M.MP_ROUGHNESS)
+    mel.connect_material_property(g.const(spec), "", M.MP_SPECULAR)
+    if refract:
+        # The scene bent through the drop (its normal, water's 1.33).
+        rm = enum("RefractionMode", "RM_PIXEL_NORMAL_OFFSET")
+        if rm is not None and try_set(m, "refraction_method", rm):
+            mel.connect_material_property(g.const(1.33), "", M.MP_REFRACTION)
+    mel.recompile_material(m)
+    unreal.EditorAssetLibrary.save_loaded_asset(m)
+    log("%s made (depth fade %s)" % (name, "on" if velocity_off else "off"))
+    return m
+
+
+PER_PIXEL = ("TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_SURFACE")
+
+
+def rain_drop_material():
+    return niagara_material("M_DIRainDrop", DROP_SHAPE, DROP_NORMAL, PER_PIXEL, base=0.45, rough=0.06, spec=1.0, refract=True, soft_cm=6.0, sky_glow=0.35)
+
+
+def rain_ring_material():
+    return niagara_material("M_DIRainRing", RING_SHAPE, RING_NORMAL, PER_PIXEL, base=0.3, rough=0.05, spec=1.0, refract=True, soft_cm=1.0)
+
+
+def snow_flake_material():
+    return niagara_material("M_DISnowFlake", FLAKE_SHAPE, FLAKE_NORMAL, PER_PIXEL, base=1.0, rough=0.55, spec=0.5, soft_cm=3.0, sky_glow=2.0)
+
+
+def mist_material():
+    def noise(g, uv, rnd):
+        tex = unreal.load_asset(SKY_DIR + "/T_CloudNoise") if unreal.EditorAssetLibrary.does_asset_exist(SKY_DIR + "/T_CloudNoise") else None
+        if tex is None:
+            unreal.log_warning("[DeadIron] weather: no T_CloudNoise: the mist is plain")
+            half = g.const(0.5)
+            return {"N1": (half, ""), "N2": (half, "")}
+        t = g.node(unreal.MaterialExpressionTime)
+        out = {}
+        for key, scale, speed in (("N1", 0.12, 0.004), ("N2", 0.31, -0.007)):
+            # One slice of the noise sheet (an eighth of it), drifting slowly, offset by the particle.
+            sc = g.node(unreal.MaterialExpressionMultiply, const_b=scale)
+            g.link(uv, sc, "A")
+            pan = g.node(unreal.MaterialExpressionMultiply, const_b=speed)
+            g.link(t, pan, "A")
+            off = g.node(unreal.MaterialExpressionAdd)
+            g.link(pan, off, "A")
+            g.link(rnd, off, "B")
+            at = g.node(unreal.MaterialExpressionAdd)
+            g.link(sc, at, "A")
+            g.link(off, at, "B")
+            s = g.node(unreal.MaterialExpressionTextureSample, texture=tex)
+            st = enum("MaterialSamplerType", "SAMPLERTYPE_LINEAR_COLOR")
+            if st is not None:
+                try_set(s, "sampler_type", st)
+            g.link(at, s, "UVs")
+            out[key] = (s, "R")
+        return out
+
+    return niagara_material("M_DIMist", MIST_SHAPE, None,
+                            ("TLM_VOLUMETRIC_PER_VERTEX_DIRECTIONAL", "TLM_VOLUMETRIC_DIRECTIONAL"),
+                            base=1.0, rough=0.9, spec=0.1, extra=noise, soft_cm=200.0)
+
+
+def weather_niagara():
+    """NS_DIRain, NS_DIRainSplash, NS_DISnow, NS_DIMist: made by the game's editor code
+    (Source/DeadIron/Weather/DIWeatherNiagaraBuilder.cpp) from Tools/weather/niagara_weather.hlsl."""
+    builder = getattr(unreal, "DIWeatherNiagaraBuilder", None)
+    if builder is None:
+        unreal.log_error("[DeadIron] weather: no DIWeatherNiagaraBuilder (build the editor first)")
+        return False
+    err = builder.build_weather_niagara()
+    if err:
+        unreal.log_error("[DeadIron] weather: Niagara weather: " + err)
+        return False
+    log("NS_DIRain, NS_DIRainSplash, NS_DISnow, NS_DIMist made")
+    return True
+
+
 def weather_param(g, name):
     """One of MPC_Weather's scalars in a material (its default when the collection couldn't be made)."""
     mpc = weather_mpc()
@@ -1599,13 +1798,20 @@ def build():
                      ("M_DIRainShaft", rain_shaft_material), ("M_DIRainbow", rainbow_material),
                      ("M_DIStars", stars_material), ("M_DIBolt", bolt_material), ("M_DIRainSprite", rain_material),
                      ("M_DIRainField", rain_field_material),
-                     ("M_DISnowCover", snow_cover_material)):
+                     ("M_DISnowCover", snow_cover_material), ("M_DIRainDrop", rain_drop_material),
+                     ("M_DIRainRing", rain_ring_material), ("M_DISnowFlake", snow_flake_material),
+                     ("M_DIMist", mist_material)):
         try:
             m = fn()
             made[name] = m is not None and compiles(m, name)
         except Exception as e:  # noqa: BLE001
             unreal.log_warning("[DeadIron] weather: %s failed: %s" % (name, e))
             made[name] = False
+    try:
+        made["Niagara weather"] = weather_niagara()
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] weather: Niagara weather failed: %s" % e)
+        made["Niagara weather"] = False
     bad = [k for k, v in made.items() if not v]
     log("built %d of %d%s" % (len(made) - len(bad), len(made), (": NOT " + ", ".join(bad)) if bad else ""))
     unreal.log("[DeadIron] weather assets %s" % ("PASS" if not bad else "FAILED"))

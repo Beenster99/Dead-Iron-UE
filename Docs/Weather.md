@@ -13,10 +13,12 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
 | `SimTest/Weather/` | `estate_weather_test` (golden traces from the original `weather.ts`), torque's `sky_test` and `weather_test` |
 | `Source/DeadIron/Weather/DIWeather.*` | `ADIWeather`: the replicated weather and clock, the sun, the ground, `MPC_Weather` |
 | `Source/DeadIron/Weather/DISky.*` | `ADISky`: the sky (sun light, sky light, atmosphere, fog, clouds, stars, moon, rainbow, valley mist, rain shafts, lightning and thunder) |
-| `Source/DeadIron/Weather/DIWeatherFx.*` | `ADIWeatherFx`: the rain and snow round the camera (on the graphics card), the cover picture, splashes, drips off roofs and spray |
+| `Source/DeadIron/Weather/DIWeatherFx.*` | `ADIWeatherFx`: the rain, snow, splashes and ground mist round the camera (Niagara GPU systems), the cover picture, drips off roofs and spray |
+| `Source/DeadIron/Weather/DIWeatherNiagaraBuilder.*` | Editor only: builds `NS_DIRain`, `NS_DIRainSplash`, `NS_DISnow`, `NS_DIMist` (called by `ue_build_weather.py`) |
+| `Tools/weather/niagara_weather.hlsl` | Those systems' particle spawn and update code, one section an emitter stack |
 | `Source/DeadIron/Sim/Weather/Snow.*`, `Source/DeadIron/Sim/Vehicle/SnowGround.h` | Cold and snow: the air, snow lying and thawing, the sky in snow, grip and drag, drifts ("Snow" below) |
 | `Source/DeadIron/Sim/Weather/Precip.*` | Plain C++ for it: the cover picture (`FCoverGrid`), the looks from drizzle to a blizzard (`PrecipLook`), gusts |
-| `Tools/weather/rain_field.hlsl` | `M_DIRainField`'s vertex and pixel code (built into the material by `ue_build_weather.py`) |
+| `Tools/weather/rain_field.hlsl` | `M_DIRainField`'s vertex and pixel code: the fallback rain if the Niagara systems aren't built |
 | `Source/DeadIron/Weather/DICloudGuard.*` | Puts `M_DICloud` on the level's volumetric cloud before the first frame (or the engine's cloud if ours won't do) |
 | `Tools/ue_build_weather.py` | Editor Python: makes everything in `/Game/Weather` |
 | `Tools/weather/` | The golden-trace maker for the tests; `SOURCES.md` |
@@ -46,31 +48,72 @@ torque-shed-ue's sky models (456b80e) decide what it *looks like*.
 
 ## Rain and snow
 
-Rebuilt for the rain and snow plan (7 Dec 2026). `ADIWeatherFx`, one per machine, never sent:
+Rebuilt for the rain and snow plan (7 Dec 2026), and moved onto Niagara the next day. `ADIWeatherFx`, one
+per machine, never sent:
 
-- **Falling drops on the graphics card.** Two fixed meshes of quads (a `UProceduralMeshComponent` each, one quad
-  a drop, made at start): a near layer (16,000 by default, a 26 m box round the camera, 4 m below to 10 m above)
-  and a far layer of soft, wide, faint sheets (three eighths as many, out to 60 m, from 9 m away). The material
-  `M_DIRainField` (`Tools/weather/rain_field.hlsl`) places every drop in the vertex shader: its fixed place in a
-  box that wraps round the camera, carried by the wind's and the fall's travel so far (`Drift`, summed in C++
-  and wrapped at whole boxes; fall speeds are in sixteenths so nothing jumps), facing the camera and stretched
-  along the way it moves against it. Snow is the same quads drawn round, slow and wandering. Lit through the
-  translucency volume (`Volumetric PerVertex NonDirectional`): headlamps, floodlights, work lights and the
-  lightning's flash light it. `PrecipLook` (Sim/Weather/Precip) sets how many, how fast, long and faint from
-  the sky's rain (mm/h), snow (cm/h) and air; gusts (`GustAt`, from the server's clock) drive curtains of rain
-  25 m apart across the wind.
+- **Falling rain: `NS_DIRain`**, two GPU emitters. The near one (16,000 drops by default, a 26 m box round
+  the camera, 4 m below to 10 m above) and a far one of soft, wide, faint sheets (three eighths as many, out
+  to 60 m, from 9 m away). Each drop is spawned somewhere in its box (rain that starts fills the air at once),
+  keeps its own random numbers (size, so its fall speed: 5 to 9 m/s by size; how it takes the gusts; how
+  bright), falls carried by the wind and its gusts, and wraps round the box as the camera moves, so the drops
+  stay put in the world while you drive through them (the boxes are centred a little ahead of a moving
+  camera, `Lead`). Drawn as a velocity-aligned sprite along the way it moves against the camera, as long as
+  it moves in `Look.Stretch` seconds (motion blur), its width growing with distance, fading in near the eye
+  and out at the box's edge, thicker in the curtains the gusts drive across the yard 25 m apart. A drop that
+  meets a roof, a cab or the ground (the cover picture) or anything in front of it on screen (the scene's
+  depth: a truck that drove under it) starts again at the top. How many: count / lifetime spawned a second
+  (`User.NearRate`, `User.FarRate`) from `PrecipLook`.
+- **Lit per pixel.** `M_DIRainDrop` is translucent with Surface ForwardShading: every headlamp, floodlight,
+  work light and lightning flash lights each drop where it is, with a specular highlight running down the
+  drop's round face (its normal curves across the streak) and the scene bent behind it (pixel normal offset
+  refraction, water's 1.33). Rings and flakes are lit the same way. Drops and flakes also glow with a share of
+  the sky light (its cube map looking up: the light a drop or a flake scatters from the whole sky, which a thin
+  lit sprite leaves out; without it a white flake is exactly the grey of an overcast sky and can't be seen).
+  It follows the sky, so at night only the lamps show them.
+- **Splashes: `NS_DIRainSplash`.** Where drops land, more the harder it rains, most of them near: on what the
+  cover picture says they land on (the ground, the shed roof, a bonnet). Four droplets a splash thrown up a
+  few centimetres and falling back (`Droplets`), and a ring spreading flat on the surface (`Rings`,
+  `M_DIRainRing`, its ripple's two faces catching the light). The splashes are placed where drops land, not
+  spawned by each drop's collision: a GPU emitter can't send events, and as many land as fall.
+- **Snow: `NS_DISnow`**, near and far like the rain but packed closer: three times the drops' count in a 16 m
+  box (3 m below to 7 m above the eye), two and a half times the far ones. Clumps of flakes 1 to 5 cm (bigger the harder it snows; big
+  flakes fall faster, about a metre a second), drifting with the wind and carried round by the air's eddies
+  (a curl noise: swirls that don't bunch them, harder in the gusts), tumbling as they go (spinning, and
+  flattening as they turn edge on). A flake that meets a roof, a bonnet or the ground (the cover picture or
+  the depth) settles there, stops and fades in two seconds. A flake is never drawn smaller than about two pixels (a
+  far one is drawn that big but fainter). `M_DISnowFlake`: a soft round, slightly ragged clump, lit per pixel.
+- **Ground mist: `NS_DIMist`**, banks of mist 5 to 11 m across drifting low over the ground within 30 m in
+  heavy rain and blizzards (`Look.Mist`), carried by the wind, swirling and turning in the gusts, fading in
+  and out over seven to twelve seconds and out near the camera. `M_DIMist` is lit through the translucency
+  volume (it glows in the lamps and takes the sun's shadow), soft where it meets things, its edges from the
+  cloud noise. It replaces the fog's second layer near the ground, which only stands in if `NS_DIMist` isn't
+  there (`ADISky::SetGroundMist`).
 - **The cover picture** (`FCoverGrid`): 128 x 128 cells of 50 cm (64 m) round the camera, fixed to the world,
   each the height rain stops at there, from line traces straight down (384 a frame, asynchronous; first the
   cells not yet known, nearest first, then the 12 m round the camera again and again for moving trucks, then
-  the rest). Sent to the material as a float texture (`CoverTex`, cell = `floor(xy / 50) mod 128`): a drop
-  below the height is not drawn. The pawn is ignored; everything else that blocks Visibility is cover.
-  `OpenToSky` (the exposure's, the sound's) is still one trace up from the eye.
-- **Splashes** land on what the picture says (ground, roofs, bonnets); **drips** fall off every edge the
-  picture shows dropping 60 cm or more (roof edges, gutters, sills), splashing where they land, for about
-  four minutes after the rain; **spray** puffs lift off in heavy rain, and `Mist()` thickens the fog's second
-  layer near the ground (`ADISky::SetGroundMist`).
-- Rain rings on puddles and burns, and beads on the trucks, were already there (Docs/Wet.md, Docs/Water.md).
-- `-DIRainDrops=<n>`: the near layer's drops (default 16,000, up to 40,000); `ADIWeatherFx::SetQuality` scales both.
+  the rest). Sent to the systems (`User.CoverTex`, a texture data interface: cell = `floor(xy / 50) mod 128`,
+  with the camera's place in its 64 m square, `User.CoverEye`, so the GPU needs no world position it can't
+  hold precisely) and to the lying snow. The pawn is ignored; everything else that blocks Visibility is
+  cover. `OpenToSky` (the exposure's, the sound's) is still one trace up from the eye.
+- **Drips** fall off every edge the picture shows dropping 60 cm or more (roof edges, gutters, sills),
+  splashing where they land, for about four minutes after the rain; **spray** puffs lift off in heavy rain.
+  These are short-lived droplets on an instanced mesh (`M_DIRainSprite`), as are the splashes if
+  `NS_DIRainSplash` isn't there.
+- **How they're built.** `Tools/ue_build_weather.py` makes the four materials and then calls
+  `UDIWeatherNiagaraBuilder::BuildWeatherNiagara` (editor C++: Unreal's Python can't author Niagara graphs):
+  each emitter is the engine's Minimal emitter set to GPU, fixed bounds round the camera, a Spawn Rate read
+  from a user parameter, the attributes the code keeps (`DIState`, four random numbers; `DILand`, a flake's
+  time since landing) and a Custom HLSL node last in the particle spawn and update stacks whose body is a
+  section of `Tools/weather/niagara_weather.hlsl`, the cover picture and a collision query (the scene's
+  depth) on its pins. It logs `[DeadIron] weather: NS_... made` for each, and `weather assets PASS` when all
+  of `/Game/Weather` built.
+- **The fallback.** If `NS_DIRain` or `NS_DISnow` won't load, the old quads moved on the graphics card stand
+  in: two procedural meshes wearing `M_DIRainField` (`Tools/weather/rain_field.hlsl`), lit through the
+  translucency volume.
+- Rain rings on puddles and burns, and beads on the trucks, were already there (Docs/Wet.md, Docs/Water.md);
+  the windscreen's rain and wipers are the cab's (unchanged).
+- `-DIRainDrops=<n>`: the near layers' drops (default 16,000, up to 40,000); `ADIWeatherFx::SetQuality`
+  (Settings > Graphics > Rain and snow) scales the rain, snow, splashes and mist.
 
 ## Snow
 
@@ -94,8 +137,7 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
   ground so trucks sink, rut and can bog in drifts. Times the difficulty: 0.6 settled, 1 changeable, 1.35 wet
   (Settings > Gameplay > Weather, the person's choice 7 Dec 2026). Drifts: `DriftAt`, 0.35 to 2 times the
   open depth, an integer hash the snow's look shares bit for bit.
-- **The look**: falling flakes are `M_DIRainField`'s quads drawn round, slow, wandering on the wind
-  (`PrecipLook`), sleet between. Lying snow is `M_DISnowCover` (`Tools/weather/snow_cover.hlsl`), a
+- **The look**: falling flakes are `NS_DISnow` ("Rain and snow" above), sleet both systems at once. Lying snow is `M_DISnowCover` (`Tools/weather/snow_cover.hlsl`), a
   post-process on `ADIWeatherFx` (on only while snow lies) over the lit scene: whitening what faces the sky,
   steeper faces as it deepens, patchy while thin, drifted, none under cover (the cover picture) and thinning
   near eaves, none on water or unlit things, lit by the light the surface under it got. Wheels' tracks
@@ -112,6 +154,7 @@ A layer over Dead Iron's weather (its spells are dealt exactly as before; the go
 - `CabKit::StepScreenMist` / `StepScreenSnow`: mist builds in cold damp air with no heater, snow settles on a parked screen; the heater (engine warmth) and wipers clear them. Glass reads `ScreenSnow` and `ScreenMist` (screen_rain.hlsl mode 1).
 - Settings > Graphics > "Rain and snow" (`RainSnow`, -1 follows the overall level) sets `ADIWeatherFx::SetQuality` to 25/50/75/100% of the drops and flakes.
 - Hands-off check: `-DIRainTest` runs storm, cover, fps, snow, fps, thaw and logs `DI TEST PASS rain` (or FAIL with the step) then quits. It needs 60 fps average in storm and snow.
+- Pictures: `-DIRainShots=<folder>` writes `rain_night.png` (a held storm at 01:00 beside the nearest truck under the open sky, her headlamps on, looking along her beams) and `snow_hill.png` (a blizzard on the highest ground within 300 m at 13:00, looking level across the valley), then quits. `-DIRainShotHour=<h>` moves the first picture's hour, `-DIRainShotSnow` makes it snow in it too, `-DIRainShotUI` keeps what's drawn over the view (Niagara's debug HUD: `-ExecCmds="fx.Niagara.Debug.Hud Enabled=1 ..."`).
 
 ## Frames and clock
 

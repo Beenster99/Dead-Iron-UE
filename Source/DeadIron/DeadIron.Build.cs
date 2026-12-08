@@ -34,7 +34,14 @@ public class DeadIron : ModuleRules
 			// Radio/DIDespatcher: the microphone for the CB's talk key (the AudioCapture plugin). AudioCaptureCore
 			// is only the interface; the plugin's AudioCapture module brings Windows' capture (WASAPI) with it,
 			// and FDIDespatcher loads them before opening the mic (build 28: "No Audio Capture implementations").
-			"AudioCaptureCore", "AudioCapture" });
+			"AudioCaptureCore", "AudioCapture",
+			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
+			"Niagara" });
+		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry" });
+		}
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{

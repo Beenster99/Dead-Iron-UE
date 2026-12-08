@@ -1,0 +1,337 @@
+// The Niagara rain, splashes, snow and ground mist (Docs/Weather.md "Rain and snow"): the bodies of the
+// Custom HLSL nodes in /Game/Weather/NS_DIRain, NS_DIRainSplash, NS_DISnow and NS_DIMist, all GPU
+// emitters. UDIWeatherNiagaraBuilder (Source/DeadIron/Weather/DIWeatherNiagaraBuilder.cpp, run by
+// Tools/ue_build_weather.py) cuts this file at the //== lines, puts each emitter's own constants in front
+// of its body (box size, fades, which alpha) and puts the COVER section where a body says //@cover.
+//
+// What each body can use: the particle's attributes (Particles.*, the extra ones the builder adds:
+// DIState four random numbers the particle keeps, DILand seconds since a flake landed), Engine.Time and
+// Engine.DeltaTime, ADIWeatherFx's user parameters (User.*, set every frame), and two data interfaces
+// on pins: CoverTex (the cover picture, FCoverGrid: the height rain stops at in each 50 cm cell round
+// the camera, Open = -1e7 where nothing is known) and Collision (the scene's depth, for what moves: a
+// truck driving into the rain).
+//
+// The bodies read each user parameter through a local the builder declares first (U_Eye for User.Eye
+// and so on: Niagara's custom HLSL won't take a swizzle on a namespaced name). The user parameters
+// (all cm, cm/s, seconds):
+//   Eye       the camera (simulation space)       Lead   where the boxes are centred ahead of a moving camera
+//   EyeVel    the camera's velocity               CoverEye  the camera's x, y modulo the cover picture's span, its z
+//   Cover     x cell, y cells across, z on, w span
+//   Wind      x, y the wind (gusting), z how hard it gusts now 0..1
+//   Gust      x gust 0..1, y, z the way the wind blows, w the curtains' phase
+//   Fall      the mean fall speed                 Life   the near drops' lifetime
+//   Shape     x width at the eye, y width per cm away, z stretch (s of motion drawn), w longest streak
+//   Alpha     x near, y far opacity               Tint   colour (rgb)
+//   Flake     x a flake's size, y how hard the air swirls them
+//   Mist      x opacity, y swirl, z size          Splash x how hard it hits (droplet speed), y droplet opacity
+//
+//== COVER
+// In: cp (the place, simulation space), eye. Out: stopZ, the height (simulation space) rain stops at
+// over cp: a roof, a cab, the ground; far below where nothing is known.
+float stopZ = -1.0e7;
+{
+    float2 dc = cp.xy - eye.xy;
+    float reach = 0.5 * U_Cover.x * U_Cover.y - U_Cover.x;
+    if (U_Cover.z > 0.5 && max(abs(dc.x), abs(dc.y)) < reach)
+    {
+        int n = (int)(U_Cover.y + 0.5);
+        int2 cc = (int2)floor((U_CoverEye.xy + dc) / U_Cover.x);
+        cc = ((cc % n) + n) % n;
+        float4 texel = float4(0.0, 0.0, 0.0, 0.0);
+        CoverTex.LoadTexture2D(cc.x, cc.y, 0, texel);
+        stopZ = texel.r - U_CoverEye.z + eye.z;
+    }
+}
+//== RAIN_SPAWN
+// A drop somewhere in the box round the camera (all of it at once, so rain that starts fills the air at
+// once), never under cover; its own random numbers kept: x its size (so its fall speed), y how it takes
+// the gusts, z its brightness, w its lifetime.
+float3 eye = U_Eye;
+float3 ctr = eye + U_Lead;
+float4 s = float4(rand(1.0f), rand(1.0f), rand(1.0f), rand(1.0f));
+float3 cp = float3(ctr.x + (rand(1.0f) * 2.0 - 1.0) * Half, ctr.y + (rand(1.0f) * 2.0 - 1.0) * Half, eye.z - Below + rand(1.0f) * (Below + Above));
+//@cover
+float top = eye.z + Above;
+float life = U_Life * LifeScale * lerp(0.75, 1.25, s.w);
+if (stopZ > cp.z)
+{
+    if (stopZ + 50.0 < top) cp.z = lerp(stopZ + 50.0, top, rand(1.0f));
+    else life = 0.0;
+}
+Particles.Position = cp;
+Particles.DIState = s;
+Particles.Lifetime = life;
+Particles.Velocity = float3(0.0, 0.0, -U_Fall);
+Particles.SpriteSize = float2(0.01, 0.01);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(0.0, Soft, s.z, 0.0);
+//== RAIN_UPDATE
+// Falls at its own speed (5 to 9 m/s by drop size), carried by the wind and its gusts; the box wraps
+// round the camera (the drops stay put in the world as you drive through them); a drop that reaches
+// a roof, a cab or the ground (the cover picture) or anything in front of it on screen (the depth:
+// a truck that moved under it) starts again at the top. Drawn as a streak along the way it moves
+// against the camera, as long as it moves in Shape.z seconds (motion blur), fading in near the eye and
+// out at the box's edge, thicker in the curtains the gusts drive across the yard.
+float dt = Engine.DeltaTime;
+float3 eye = U_Eye;
+float3 ctr = eye + U_Lead;
+float4 s = Particles.DIState;
+float k = lerp(0.8, 1.22, s.x);
+float g = 1.0 + 0.4 * U_Wind.z * (s.y - 0.5);
+float3 v = float3(U_Wind.x * g, U_Wind.y * g, -U_Fall * k);
+float3 cp = Particles.Position + v * dt;
+float2 rel = cp.xy - ctr.xy;
+rel -= 2.0 * Half * floor((rel + Half) / (2.0 * Half));
+cp.xy = ctr.xy + rel;
+bool again = cp.z < eye.z - Below || cp.z > eye.z + Above + 400.0;
+//@cover
+if (cp.z < stopZ) again = true;
+if (!again && UseDepth > 0.5)
+{
+    float sceneDepth = -1.0;
+    float3 cam = float3(0.0, 0.0, 0.0);
+    bool inView = false;
+    float3 hitAt = float3(0.0, 0.0, 0.0);
+    float3 hitN = float3(0.0, 0.0, 1.0);
+    Collision.QuerySceneDepthGPU(cp, sceneDepth, cam, inView, hitAt, hitN);
+    if (inView && sceneDepth > 0.0)
+    {
+        float dp = length(cp - cam);
+        float ds = length(hitAt - cam);
+        if (dp > ds + 3.0 && dp < ds + 80.0) again = true;
+    }
+}
+if (again)
+{
+    cp.xy = ctr.xy + (float2(rand(1.0f), rand(1.0f)) * 2.0 - 1.0) * Half;
+    cp.z = eye.z + Above - rand(1.0f) * 150.0;
+}
+float3 rv = v - U_EyeVel;
+float dist = length(cp - eye);
+float width = (U_Shape.x + dist * U_Shape.y) * Wide;
+float len = clamp(length(rv) * U_Shape.z * Stretch, width, min(U_Shape.w * Longest, dist * 0.25 + width));
+float fade = smoothstep(Fade.x, Fade.y, dist) * (1.0 - smoothstep(Fade.z, Fade.w, dist));
+if (dist < Nearest || again) fade = 0.0;
+float across = dot(cp.xy, U_Gust.yz) * 0.01;
+float curtain = 1.0 - saturate(U_Gust.x) * 0.55 * (0.5 + 0.5 * sin(across * 0.2513 - U_Gust.w));
+Particles.Position = cp;
+Particles.Velocity = rv;
+Particles.SpriteSize = float2(width, len);
+Particles.Color = float4(U_Tint.rgb * lerp(0.7, 1.3, s.z), saturate(LayerAlpha * fade * curtain));
+//== SNOW_SPAWN
+// A flake somewhere in the box round the camera, never under cover; its own random numbers: x its size
+// (big flakes fall faster), y how fast it tumbles, z its spin, w its place in the swirl.
+float3 eye = U_Eye;
+float3 ctr = eye + U_Lead;
+float4 s = float4(rand(1.0f), rand(1.0f), rand(1.0f), rand(1.0f));
+float3 cp = float3(ctr.x + (rand(1.0f) * 2.0 - 1.0) * Half, ctr.y + (rand(1.0f) * 2.0 - 1.0) * Half, eye.z - Below + rand(1.0f) * (Below + Above));
+//@cover
+float top = eye.z + Above;
+float life = U_Life * LifeScale * lerp(0.75, 1.25, rand(1.0f));
+if (stopZ > cp.z)
+{
+    if (stopZ + 50.0 < top) cp.z = lerp(stopZ + 50.0, top, rand(1.0f));
+    else life = 0.0;
+}
+Particles.Position = cp;
+Particles.DIState = s;
+Particles.DILand = 0.0;
+Particles.Lifetime = life;
+Particles.SpriteRotation = rand(1.0f) * 360.0;
+Particles.SpriteSize = float2(0.01, 0.01);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(1.0, Soft, s.z, 0.0);
+//== SNOW_UPDATE
+// Falls at about a metre a second (big flakes faster), drifts with the wind and is swirled by the air
+// (a curl noise: eddies that carry flakes round without bunching them), tumbling as it goes (spinning,
+// and flattening as it turns edge on). Where it meets a roof, a bonnet or the ground (the cover picture,
+// or the depth for what moves) it settles, stops and fades in a couple of seconds, then starts again
+// at the top.
+float dt = Engine.DeltaTime;
+float t = Engine.Time;
+float3 eye = U_Eye;
+float3 ctr = eye + U_Lead;
+float4 s = Particles.DIState;
+float land = Particles.DILand;
+float3 cp = Particles.Position;
+float3 v = float3(0.0, 0.0, 0.0);
+bool again = false;
+if (land > 0.0)
+{
+    land += dt;
+    if (land > 2.0) again = true;
+}
+else
+{
+    float fall = U_Fall * lerp(0.7, 1.35, s.x);
+    float ph = s.w * 6.2831853;
+    float3 q = cp / 180.0;
+    float3 curl = float3(cos(q.y + t * 0.71 + ph) - cos(q.z * 1.3 + t * 0.53),
+                         cos(q.z + t * 0.61) - cos(q.x * 1.1 + t * 0.83 + ph),
+                         0.35 * (cos(q.x + t * 0.97) - cos(q.y * 1.2 + t * 0.43)));
+    float swirl = U_Flake.y * (1.0 + 1.5 * saturate(U_Wind.z));
+    v = float3(U_Wind.x, U_Wind.y, -fall) + curl * swirl;
+    cp += v * dt;
+    float2 rel = cp.xy - ctr.xy;
+    rel -= 2.0 * Half * floor((rel + Half) / (2.0 * Half));
+    cp.xy = ctr.xy + rel;
+    if (cp.z < eye.z - Below || cp.z > eye.z + Above + 400.0) again = true;
+    //@cover
+    if (!again && cp.z < stopZ)
+    {
+        if (stopZ - cp.z < 40.0) { cp.z = stopZ + 0.5; land = 0.001; }
+        else again = true;
+    }
+    if (!again && land <= 0.0 && UseDepth > 0.5)
+    {
+        float sceneDepth = -1.0;
+        float3 cam = float3(0.0, 0.0, 0.0);
+        bool inView = false;
+        float3 hitAt = float3(0.0, 0.0, 0.0);
+        float3 hitN = float3(0.0, 0.0, 1.0);
+        Collision.QuerySceneDepthGPU(cp, sceneDepth, cam, inView, hitAt, hitN);
+        if (inView && sceneDepth > 0.0)
+        {
+            float dp = length(cp - cam);
+            float ds = length(hitAt - cam);
+            if (dp > ds + 1.0 && dp < ds + 40.0) { cp = hitAt + hitN * 0.5; land = 0.001; }
+        }
+    }
+}
+if (again)
+{
+    cp.xy = ctr.xy + (float2(rand(1.0f), rand(1.0f)) * 2.0 - 1.0) * Half;
+    cp.z = eye.z + Above - rand(1.0f) * 150.0;
+    land = 0.0;
+}
+float size = U_Flake.x * lerp(0.5, 1.3, s.x) * Wide;
+float tumble = abs(cos(t * lerp(1.5, 4.0, s.y) + s.w * 6.2831853));
+float dist = length(cp - eye);
+float fade = smoothstep(Fade.x, Fade.y, dist) * (1.0 - smoothstep(Fade.z, Fade.w, dist));
+if (dist < Nearest || again) fade = 0.0;
+if (land > 0.0) fade *= 1.0 - saturate(land / 2.0);
+// Never smaller on screen than about two pixels (a far flake is drawn that big but fainter, as much light
+// as it would give): a flake a few metres off is otherwise lost between the pixels.
+float least = dist * 0.0018;
+if (size < least) { fade *= size / least; size = least; }
+Particles.Position = cp;
+Particles.DILand = land;
+Particles.Velocity = v - U_EyeVel;
+Particles.SpriteSize = float2(size, size * (land > 0.0 ? 1.0 : 0.4 + 0.6 * tumble));
+Particles.SpriteRotation = Particles.SpriteRotation + (land > 0.0 ? 0.0 : dt * lerp(-140.0, 140.0, s.z));
+Particles.Color = float4(U_Tint.rgb, saturate(LayerAlpha * fade));
+//== SPLASH_SPAWN
+// Where drops land round you, more the harder it rains, most of them near: on whatever the cover
+// picture says they land on (the ground, the shed roof, a bonnet). Four droplets a splash (a crown of
+// a millimetre or two, thrown up a few centimetres): the four share a place, picked by a hash of the
+// group and the frame.
+float3 eye = U_Eye;
+uint grp = (uint)(ExecIndex() / 4);
+uint h = grp * 747796405u + (uint)(Engine.Time * 240.0) * 2891336453u + 12345u;
+h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+float r1 = (float)(h & 0xffffu) / 65535.0;
+float r2 = (float)(h >> 16) / 65535.0;
+float rad = 700.0 * sqrt(r1) + 60.0;
+float ang = r2 * 6.2831853;
+float3 cp = eye + U_Lead * 0.3 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
+//@cover
+float life = lerp(0.12, 0.24, rand(1.0f));
+if (stopZ < eye.z - 1500.0) life = 0.0;
+cp.z = stopZ + 0.5;
+float way = rand(1.0f) * 6.2831853;
+float spread = lerp(25.0, 70.0, rand(1.0f)) * U_Splash.x;
+float size = lerp(0.25, 0.45, rand(1.0f));
+float4 s = float4(U_Splash.y * lerp(0.6, 1.0, rand(1.0f)), size, rand(1.0f), 0.0);
+Particles.Position = cp;
+Particles.Velocity = float3(cos(way) * spread, sin(way) * spread, lerp(70.0, 150.0, rand(1.0f)) * U_Splash.x);
+Particles.Lifetime = life;
+Particles.DIState = s;
+Particles.SpriteSize = float2(size, size);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(0.0, 0.3, s.z, 0.0);
+//== SPLASH_UPDATE
+float dt = Engine.DeltaTime;
+float4 s = Particles.DIState;
+float3 v = Particles.Velocity;
+v.z -= 980.0 * dt;
+float3 cp = Particles.Position + v * dt;
+float na = saturate(Particles.NormalizedAge);
+float dist = length(cp - U_Eye);
+float least = dist * 0.0012;
+float size = s.y;
+float faint = 1.0;
+if (size < least) { faint = (size / least) * (size / least); size = least; }
+Particles.Position = cp;
+Particles.Velocity = v;
+Particles.SpriteSize = float2(size, max(size, length(v - U_EyeVel) * 0.02));
+Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - na * na)));
+//== RING_SPAWN
+// A ring spreading where a drop hits standing water or the ground, lying flat on it.
+float3 eye = U_Eye;
+float rad = 600.0 * sqrt(rand(1.0f)) + 80.0;
+float ang = rand(1.0f) * 6.2831853;
+float3 cp = eye + U_Lead * 0.3 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
+//@cover
+float life = lerp(0.35, 0.6, rand(1.0f));
+if (stopZ < eye.z - 1500.0) life = 0.0;
+cp.z = stopZ + 0.3;
+Particles.Position = cp;
+Particles.Lifetime = life;
+Particles.DIState = float4(U_Splash.y * lerp(0.5, 1.0, rand(1.0f)), lerp(6.0, 12.0, rand(1.0f)), rand(1.0f), 0.0);
+Particles.SpriteFacing = float3(0.0, 0.0, 1.0);
+Particles.SpriteAlignment = float3(1.0, 0.0, 0.0);
+Particles.SpriteSize = float2(1.0, 1.0);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(0.0, 0.0, 0.0, 0.0);
+//== RING_UPDATE
+float4 s = Particles.DIState;
+float na = saturate(Particles.NormalizedAge);
+float size = lerp(1.0, s.y, sqrt(na));
+Particles.SpriteSize = float2(size, size);
+Particles.Color = float4(U_Tint.rgb, saturate(s.x * (1.0 - na)));
+Particles.DynamicMaterialParameter = float4(na, 0.0, s.z, 0.0);
+//== MIST_SPAWN
+// A bank of mist low over the ground somewhere within 30 m (on the ground the cover picture knows, else
+// about the ground under the camera), lit by what's round it; it lives seven to twelve seconds.
+float3 eye = U_Eye;
+float4 s = float4(rand(1.0f), rand(1.0f), rand(1.0f), rand(1.0f));
+float rad = sqrt(rand(1.0f)) * 3000.0 + 150.0;
+float ang = rand(1.0f) * 6.2831853;
+float3 cp = eye + U_Lead * 0.5 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
+//@cover
+float ground = stopZ;
+if (ground < eye.z - 1500.0 || ground > eye.z + 100.0) ground = eye.z - 170.0;
+cp.z = ground + lerp(10.0, 130.0, rand(1.0f));
+Particles.Position = cp;
+Particles.Lifetime = lerp(7.0, 12.0, s.w);
+Particles.DIState = s;
+Particles.SpriteRotation = s.z * 360.0;
+Particles.SpriteSize = float2(1.0, 1.0) * U_Mist.z * lerp(0.6, 1.2, s.x);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(s.y, s.z, 0.0, 0.0);
+//== MIST_UPDATE
+// Drifts with the wind, low (a little lift and settle), swirling and turning in the gusts; fades in and
+// out over its life, out near the camera (no hard edge through the lens) and far off.
+float dt = Engine.DeltaTime;
+float t = Engine.Time;
+float3 eye = U_Eye;
+float4 s = Particles.DIState;
+float na = saturate(Particles.NormalizedAge);
+float3 cp = Particles.Position;
+float3 q = cp / 900.0;
+float ph = s.w * 6.2831853;
+float3 curl = float3(cos(q.y + t * 0.21 + ph) - cos(q.z * 1.3 + t * 0.17),
+                     cos(q.z + t * 0.19) - cos(q.x * 1.1 + t * 0.23 + ph),
+                     0.15 * (cos(q.x + t * 0.27) - cos(q.y * 1.2 + t * 0.13)));
+float gust = saturate(U_Wind.z);
+float3 v = float3(U_Wind.x * 0.75, U_Wind.y * 0.75, 0.0) + curl * U_Mist.y * (1.0 + 2.0 * gust);
+cp += v * dt;
+float size = U_Mist.z * lerp(0.6, 1.2, s.x) * (1.0 + 0.5 * na);
+float dist = length(cp - eye);
+float nearFade = saturate((dist - 120.0) / (0.5 * size + 1.0));
+float farFade = 1.0 - smoothstep(2600.0, 3300.0, dist);
+Particles.Position = cp;
+Particles.Velocity = v;
+Particles.SpriteSize = float2(size, size * lerp(0.45, 0.7, s.y));
+Particles.SpriteRotation = Particles.SpriteRotation + dt * (s.z - 0.5) * 16.0 * (1.0 + 3.0 * gust);
+Particles.Color = float4(U_Tint.rgb, saturate(U_Mist.x * sin(3.14159265 * na) * nearFade * farFade));
