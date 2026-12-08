@@ -5,7 +5,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File Tools\chaos_drive_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" [-OffScreen] [-Kinds ranger,thane]
 #
-# About 10 minutes for all nine. -OffScreen renders without a window (no screen needed).
+# -NoChaos runs the same on the old sim-moved trucks, for comparing. About 10 minutes for all nine. -OffScreen renders without a window (no screen needed).
 
 param(
 	[string]$Game = "",
@@ -16,7 +16,8 @@ param(
 	[int]$ResY = 1080,
 	[int]$TimeoutMin = 18,
 	[string]$Kinds = "",
-	[switch]$OffScreen
+	[switch]$OffScreen,
+	[switch]$NoChaos
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -34,6 +35,7 @@ Remove-Item -ErrorAction SilentlyContinue $Log
 $RunArgs = $Pre + @("/Game/Maps/$Map", "-DIChaosDriveTest", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash", "-LiveCoding=0")
 if ($OffScreen) { $RunArgs += "-RenderOffScreen" } else { $RunArgs += "-windowed" }
 if ($Kinds -ne "") { $RunArgs += "-DIChaosKinds=$Kinds" }
+if ($NoChaos) { $RunArgs += "-DITrucksNoChaos" }   # (the old way, her sim moving her: for comparing)
 Write-Host "The $Map : every truck on Chaos stood, driven, braked, turned, bumped, tipped and righted"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)

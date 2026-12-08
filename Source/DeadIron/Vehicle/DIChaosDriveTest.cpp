@@ -188,6 +188,12 @@ bool ADIChaosDriveTest::Watch()
 		Go(EStage::Next);
 		return false;
 	}
+	if (Stage != EStage::Tip && Stage != EStage::Right && Stage != EStage::Place && Up() < 0.3)
+	{
+		Fail(Step(TEXT("watch")), FString::Printf(TEXT("she went over (up %.2f) at %s, stage %d"), Up(), *P.ToString(), int32(Stage)));
+		Go(EStage::Next);
+		return false;
+	}
 	return true;
 }
 
@@ -305,7 +311,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			const double Kg = Body ? Body->GetMass() : 0.0;
 			const double Want = S && Truck->Sim() ? Truck->Sim()->BodyMass(*S) : 0.0;
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s: Chaos body %s, %d parts welded, %.0f kg (her sim %.0f kg)"), *Kinds[KindAt].ToString(), bSim ? TEXT("simulating") : TEXT("NOT simulating"), Welded, Kg, Want);
-			if (!Truck->UsesPhysicsBody() || !bSim) Fail(Step(TEXT("body")), TEXT("her root isn't a simulating Chaos body"));
+			if (FParse::Param(FCommandLine::Get(), TEXT("DITrucksNoChaos"))) UE_LOG(LogDeadIron, Display, TEXT("chaos test: -DITrucksNoChaos: her sim moves her, not Chaos (for comparison)"));
+			else if (!Truck->UsesPhysicsBody() || !bSim) Fail(Step(TEXT("body")), TEXT("her root isn't a simulating Chaos body"));
 			else if (Welded < 3) Fail(Step(TEXT("body")), FString::Printf(TEXT("only %d part shapes welded to her body"), Welded));
 			else if (Want > 0 && FMath::Abs(Kg - Want) > 0.05 * Want) Fail(Step(TEXT("body")), FString::Printf(TEXT("her body weighs %.0f kg, her sim %.0f kg"), Kg, Want));
 			else Pass(Step(TEXT("body")) + FString::Printf(TEXT(" (%d parts, %.0f kg)"), Welded, Kg));
@@ -359,7 +366,27 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		const DeadIronSim::VehicleSpec& Sp = Truck->Sim()->Spec();
 		const int32 Top = FMath::Max(1, int32(Sp.Gearbox.Gears.size()) - 2);
 		int32 Gear = LastGear;
-		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0)
+		// The wheels' grip as a driver feels it: change up only when she is really going, not spinning.
+		double SlipSum = 0, LoadSum = 0, SinkSum = 0, SoftSum = 0, DugSum = 0;
+		int32 NW = 0;
+		for (const auto& Wh : S->Wheels)
+		{
+			SlipSum += FMath::Abs(Wh.Slip);
+			LoadSum += Wh.Load;
+			SinkSum += Wh.Sink;
+			SoftSum += Wh.Soft;
+			DugSum += Wh.Dug;
+			NW++;
+		}
+		const double SlipMean = NW ? SlipSum / NW : 0.0;
+		if (FMath::FloorToInt(In) != FMath::FloorToInt(In - DeltaSeconds))
+		{
+			// (What carries her: her wheels' loads against her weight; the rest is her body on the ground.)
+			const double Weight = Truck->Sim()->BodyMass(*S) * 9.81;
+			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive %.0f s: %.1f km/h, %.0f rpm, gear %d, wheels carry %.0f %% of her weight, slip %.2f m/s, sink %.3f m, soft %.2f, dug %.3f m, pitch %.1f, up %.2f"),
+				*Kinds[KindAt].ToString(), In, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, Weight > 0 ? 100.0 * LoadSum / Weight : 0.0, SlipMean, NW ? SinkSum / NW : 0.0, NW ? SoftSum / NW : 0.0, NW ? DugSum / NW : 0.0, Pitch(), Up());
+		}
+		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0 && SlipMean < 1.0 && FMath::Abs(S->Speed) > 1.5 * Gear)
 		{
 			Gear++;
 			Shifts++;
@@ -386,7 +413,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive: %s"), *Kinds[KindAt].ToString(), *N);
 		if (TopKmh < 15.0) Fail(Step(TEXT("drive")), TEXT("too slow: ") + N);
 		else if (Shifts < 1 && Top > 1) Fail(Step(TEXT("drive")), TEXT("never changed up: ") + N);
-		else if (AgreeAll == 0 || AgreeBad > AgreeAll / 10) Fail(Step(TEXT("drive")), TEXT("her body and her sim disagree: ") + N);
+		else if (Truck->UsesPhysicsBody() && (AgreeAll == 0 || AgreeBad > AgreeAll / 10)) Fail(Step(TEXT("drive")), TEXT("her body and her sim disagree: ") + N);
 		else Pass(Step(TEXT("drive")) + TEXT(" (") + N + TEXT(")"));
 		PitchAt = Pitch();
 		PitchMost = 0;

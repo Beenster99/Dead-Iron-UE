@@ -391,6 +391,9 @@ void ADITruck::SetupBody()
 		Body->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		Welded.Add(Body);
 	}
+	// (-DITrucksNoChaos: the old way, her sim moving her itself, for comparing the two: Docs/TruckPhysics.md.)
+	static const bool bNoChaos = FParse::Param(FCommandLine::Get(), TEXT("DITrucksNoChaos"));
+	if (bNoChaos) return;
 	Root->SetSimulatePhysics(true);
 	for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 	AppliedMass = -1;
