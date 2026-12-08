@@ -7,6 +7,7 @@
 #include "Weather/DIWeatherFx.h"
 
 #include "AudioDevice.h"
+#include "AudioDeviceManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/ShapeComponent.h"
 #include "Engine/Engine.h"
@@ -374,6 +375,15 @@ float FDISettings::VolumeFor(int32 Group) const
 	}
 }
 
+// A sound class made in code must be handed to the audio devices, which otherwise know only the ones
+// loaded from assets: an unregistered class logs "Unable to find sound class properties" for every
+// sound that uses it, every update (about 24,000 lines in one test run), and is looked up for nothing.
+static void RegisterWithAudio(USoundClass* Class)
+{
+	if (!Class || !GEngine) return;
+	if (FAudioDeviceManager* Devices = GEngine->GetAudioDeviceManager()) Devices->RegisterSoundClass(Class);
+}
+
 USoundClass* FDISettings::OwnVolumeClass()
 {
 	static USoundClass* Own = nullptr;
@@ -382,6 +392,7 @@ USoundClass* FDISettings::OwnVolumeClass()
 		Own = NewObject<USoundClass>(GetTransientPackage(), TEXT("DIOwnVolume"));
 		Own->AddToRoot();
 		Own->Properties.Volume = 1.0f;
+		RegisterWithAudio(Own);
 	}
 	return Own;
 }
@@ -400,6 +411,7 @@ void FDISettings::KeepSoundVolumes(UWorld* InWorld)
 		{
 			Classes[G] = NewObject<USoundClass>(GetTransientPackage(), Names[G]);
 			Classes[G]->AddToRoot();
+			RegisterWithAudio(Classes[G]);
 		}
 		Classes[G]->Properties.Volume = Get().VolumeFor(G);
 	}
