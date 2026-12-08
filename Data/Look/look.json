@@ -289,6 +289,10 @@
    "name": "Hoist remote",
    "about": "Works the shed's overhead hoist; hangs in its cradle"
   },
+  "kit:ratchetStrap": {
+   "name": "Ratchet strap",
+   "about": "Holds a load down on a truck's bed so it can't slide or fall off"
+  },
   "kit:kineticRope": {
    "name": "Kinetic rope",
    "about": "Stretchy tow rope for snatching a stuck truck free"
