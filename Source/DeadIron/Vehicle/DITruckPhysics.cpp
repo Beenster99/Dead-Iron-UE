@@ -38,7 +38,7 @@ public:
 	virtual void OnContactModification_Internal(Chaos::FCollisionContactModifier& Modifier) override
 	{
 		if (!Owner) return;
-		for (Chaos::FContactPairModifier& Pair : Modifier.GetContacts())
+		for (Chaos::FContactPairModifier& Pair : Modifier)
 		{
 			const Chaos::TVec2<Chaos::FGeometryParticleHandle*> Ps = Pair.GetParticlePair();
 			for (int32 k = 0; k < 2; k++)
@@ -123,7 +123,7 @@ FBodyAccess BodyOf(const ADITruck* Truck)
 	FBodyAccess A;
 	const UPrimitiveComponent* Root = Truck ? Cast<UPrimitiveComponent>(Truck->GetRootComponent()) : nullptr;
 	const FBodyInstance* BI = Root ? Root->GetBodyInstance() : nullptr;
-	FSingleParticlePhysicsProxy* Proxy = BI ? BI->ActorHandle : nullptr;
+	Chaos::FSingleParticlePhysicsProxy* Proxy = BI ? BI->ActorHandle : nullptr;
 	A.Handle = Proxy ? Proxy->GetPhysicsThreadAPI() : nullptr;
 	return A;
 }
@@ -160,7 +160,7 @@ bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double 
 	Types.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
 	Types.AddObjectTypesToQuery(ECC_PhysicsBody);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DITruckWheel), false);
-	Params.AddIgnoredActors(Ignore);
+	for (const AActor* A : Ignore) Params.AddIgnoredActor(A);
 	FHitResult Hit;
 	if (!W->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Types, FCollisionShape::MakeSphere(float(Radius * 100.0)), Params)) return false;
 	// (Already inside it as she stands: not something to stand on now; Chaos pushes her bodies apart.)

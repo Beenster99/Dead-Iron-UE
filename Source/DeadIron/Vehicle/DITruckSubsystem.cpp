@@ -392,7 +392,7 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		F.S->Pulls.clear();
 		if (Hooks) Hooks->BeforeStep(F.T, F.Boards, F.Winch);
 		for (IDITruckPulls* P : PullSources) P->AddPulls(F.T, *F.S, F.S->Pulls);
-		if (Members.IsValidIndex(F.M) && Members[F.M].Spec) DeadIronSim::HitchForces(Members, size_t(F.M), GroundAround(F.S->Pos.y), F.S->Pulls);
+		if (F.M >= 0 && size_t(F.M) < Members.size() && Members[F.M].Spec) DeadIronSim::HitchForces(Members, size_t(F.M), GroundAround(F.S->Pos.y), F.S->Pulls);
 	}
 	for (FStepper& F : St)
 	{
