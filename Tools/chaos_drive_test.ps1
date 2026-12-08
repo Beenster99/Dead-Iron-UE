@@ -33,7 +33,9 @@ $Log = Join-Path $Logs "chaos_drive_test.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
 
 $RunArgs = $Pre + @("/Game/Maps/$Map", "-DIChaosDriveTest", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash", "-LiveCoding=0")
-if ($OffScreen) { $RunArgs += "-RenderOffScreen" } else { $RunArgs += "-windowed" }
+# (-RenderOffScreen still shows a window from "UnrealEditor.exe -game", 8 Dec: it took the screen another
+# thread had booked. Its window is also put far off the desktop.)
+if ($OffScreen) { $RunArgs += @("-RenderOffScreen", "-windowed", "-WinX=-20000", "-WinY=-20000") } else { $RunArgs += "-windowed" }
 if ($Kinds -ne "") { $RunArgs += "-DIChaosKinds=$Kinds" }
 if ($NoChaos) { $RunArgs += "-DITrucksNoChaos" }   # (the old way, her sim moving her: for comparing)
 Write-Host "The $Map : every truck on Chaos stood, driven, braked, turned, bumped, tipped and righted"
