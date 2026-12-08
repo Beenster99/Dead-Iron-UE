@@ -179,7 +179,6 @@ int32 ADIChaosDriveTest::PointsInside(const ADITruck* A, const ADITruck* B, doub
 	Types.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
 	Types.AddObjectTypesToQuery(ECC_WorldDynamic);
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DIChaosBumpInside), false);
-	Params.AddIgnoredActor(A);
 	int32 Count = 0;
 	TArray<FOverlapResult> Hits;
 	auto Test = [&](const DeadIronSim::V3& P)
@@ -190,12 +189,15 @@ int32 ADIChaosDriveTest::PointsInside(const ADITruck* A, const ADITruck* B, doub
 		X += L > InsetCm ? ToMid / L * InsetCm : ToMid;
 		Hits.Reset();
 		W->OverlapMultiByObjectType(Hits, X, FQuat::Identity, Types, FCollisionShape::MakeSphere(2.f), Params);
+		// (Only points in her own real shape too: an outline point out in the air past her hulls, a
+		// Wayfarer's, read as in the Ranger when she had only touched it, 8 Dec.)
+		bool bMine = false, bTheirs = false;
 		for (const FOverlapResult& H : Hits)
-			if (H.GetActor() == B)
-			{
-				Count++;
-				break;
-			}
+		{
+			bMine |= H.GetActor() == A;
+			bTheirs |= H.GetActor() == B;
+		}
+		if (bMine && bTheirs) Count++;
 	};
 	for (const DeadIronSim::V3& P : Sm->Kit().BodyPoints) Test(P);
 	for (const DeadIronSim::V3& P : Sm->Kit().BumperPoints) Test(P);
