@@ -59,7 +59,7 @@ private:
 	bool bHome = false;
 	TWeakObjectPtr<ADITruck> Truck, Parked;
 	// numbers kept within a stage
-	double BrakeFromKmh = 0, ZMin = 0, ZMax = 0, TopKmh = 0, PitchAt = 0, PitchMost = 0, RollMost = 0, UpLeast = 1, YawFrom = 0, Turned = 0, NearestCm = 1e9, GapLeastCm = 1e9, ParkedYawFrom = 0, ParkedFrom = 0;
+	double BrakeFromKmh = 0, ZMin = 0, ZMax = 0, TopKmh = 0, PitchAt = 0, PitchMost = 0, RollMost = 0, UpLeast = 1, YawFrom = 0, Turned = 0, NearestCm = 1e9, GapLeastCm = 1e9, BumpPitchMost = 0, BumpRiseMost = 0, BumpZFrom = 0, InsideMost = 0, ParkedYawFrom = 0, ParkedFrom = 0;
 	int32 Shifts = 0, LastGear = 0, AgreeBad = 0, AgreeAll = 0;
 	bool bShot = false;
 	bool bEntered = false;   // (a stage's first tick done: off screen a frame can be longer than any small window)
@@ -85,6 +85,7 @@ private:
 	double Length(const ADITruck* T) const;
 	FBox Footprint(const ADITruck* T) const;   // her part meshes' box in her own frame
 	double Gap2D(const ADITruck* A, const ADITruck* B) const;   // seen from above: cm between their boxes, < 0 = into each other
+	int32 PointsInside(const ADITruck* A, const ADITruck* B, double InsetCm) const;   // A's outline points, pulled in, inside B's parts
 	double GroundZ(const FVector& At) const;
 	FString Step(const TCHAR* What) const;
 	void Pass(const FString& S);

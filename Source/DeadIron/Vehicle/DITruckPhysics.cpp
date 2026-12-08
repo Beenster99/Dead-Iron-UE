@@ -165,6 +165,10 @@ bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double 
 	if (!W->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Types, FCollisionShape::MakeSphere(float(Radius * 100.0)), Params)) return false;
 	// (Already inside it as she stands: not something to stand on now; Chaos pushes her bodies apart.)
 	if (Hit.bStartPenetrating) return false;
+	// (A face steeper than 60 degrees to her "down" is a side, not a top: another truck's flank or a deck's
+	// edge. Her wheel's own hull meets it through Chaos; taken as ground, her springs lifted her nose up
+	// onto a parked truck she was pushing, 8 Dec.)
+	if (FVector::DotProduct(Hit.ImpactNormal, -DITruckFrame::DirToUnreal(Dir).GetSafeNormal()) < 0.5) return false;
 	Out.Dist = double(Hit.Distance) / 100.0;
 	Out.Point = DITruckFrame::FromUnreal(Hit.ImpactPoint);
 	const FVector N = Hit.ImpactNormal;

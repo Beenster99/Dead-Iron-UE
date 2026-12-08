@@ -5,6 +5,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -14,6 +15,7 @@
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckSubsystem.h"
 
 bool ADIChaosDriveTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIChaosDriveTest")); }
@@ -162,6 +164,42 @@ double ADIChaosDriveTest::Gap2D(const ADITruck* A, const ADITruck* B) const
 		for (const FVector2D& Ax : R->Ax)
 			Gap = FMath::Max(Gap, FMath::Abs(FVector2D::DotProduct(Rb.C - Ra.C, Ax)) - Reach(Ra, Ax) - Reach(Rb, Ax));
 	return Gap;
+}
+
+int32 ADIChaosDriveTest::PointsInside(const ADITruck* A, const ADITruck* B, double InsetCm) const
+{
+	// A's own outline (her body and bumper points), each pulled in toward her middle by InsetCm, tested
+	// against B's real collision (its welded part hulls): any inside is A that far into B, not touching it.
+	const UWorld* W = GetWorld();
+	const DeadIronSim::TruckState* St = A ? A->SimState() : nullptr;
+	const DeadIronSim::TruckSim* Sm = A ? A->Sim() : nullptr;
+	if (!W || !St || !Sm || !B) return 0;
+	const FVector Mid = DITruckFrame::ToUnreal(St->Pos);
+	FCollisionObjectQueryParams Types;
+	Types.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
+	Types.AddObjectTypesToQuery(ECC_WorldDynamic);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DIChaosBumpInside), false);
+	Params.AddIgnoredActor(A);
+	int32 Count = 0;
+	TArray<FOverlapResult> Hits;
+	auto Test = [&](const DeadIronSim::V3& P)
+	{
+		FVector X = DITruckFrame::ToUnreal(P.Rotated(St->Rot) + St->Pos);
+		FVector ToMid = FVector(Mid.X - X.X, Mid.Y - X.Y, 0.0);
+		const double L = ToMid.Size();
+		X += L > InsetCm ? ToMid / L * InsetCm : ToMid;
+		Hits.Reset();
+		W->OverlapMultiByObjectType(Hits, X, FQuat::Identity, Types, FCollisionShape::MakeSphere(2.f), Params);
+		for (const FOverlapResult& H : Hits)
+			if (H.GetActor() == B)
+			{
+				Count++;
+				break;
+			}
+	};
+	for (const DeadIronSim::V3& P : Sm->Kit().BodyPoints) Test(P);
+	for (const DeadIronSim::V3& P : Sm->Kit().BumperPoints) Test(P);
+	return Count;
 }
 
 double ADIChaosDriveTest::GroundZ(const FVector& At) const
@@ -614,6 +652,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		ParkedAt = Parked.IsValid() ? Parked->GetActorLocation() : ParkedAt;
 		ParkedYawFrom = Parked.IsValid() ? Parked->GetActorRotation().Yaw : 0.0;
 		NearestCm = GapLeastCm = 1e9;
+		BumpPitchMost = BumpRiseMost = InsideMost = 0;
+		BumpZFrom = Truck->GetActorLocation().Z;
 		Go(EStage::Bump);
 		return;
 	}
@@ -630,15 +670,21 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		Controls(0.35f, 0.f, 0.f, 1, false);
 		NearestCm = FMath::Min(NearestCm, FVector::Dist2D(Truck->GetActorLocation(), Parked->GetActorLocation()));
 		GapLeastCm = FMath::Min(GapLeastCm, Gap2D(Truck.Get(), Parked.Get()));
+		BumpPitchMost = FMath::Max(BumpPitchMost, FMath::Abs(Pitch()));
+		BumpRiseMost = FMath::Max(BumpRiseMost, Truck->GetActorLocation().Z - BumpZFrom);
+		InsideMost = FMath::Max(InsideMost, double(PointsInside(Truck.Get(), Parked.Get(), 30.0)));
 		if (In < 10.0) return;
-		// Judged by their part meshes' boxes seen from above: touching, or a little into each other where a
-		// box's corner is air (mirrors, arches, a bumper's ends), passes; a metre into each other is through.
+		// Into each other: any of her outline points, 30 cm in from her outline, inside the Ranger's real
+		// shape. Climbing it: her nose up over 12 degrees or her middle up over 40 cm. Shoving it about is
+		// fine (8 Dec: centres, then part boxes, read a Scout stopped beside a Ranger it had swung round, and
+		// mirrors' corners, as going into it). Her part boxes judge whether she reached it at all.
 		const double Shoved = FVector::Dist2D(Parked->GetActorLocation(), ParkedAt);
 		const double Swung = FMath::Abs(FRotator::NormalizeAxis(Parked->GetActorRotation().Yaw - ParkedYawFrom));
-		const FString N = FString::Printf(TEXT("boxes %.0f cm apart at the closest (< 0 into each other), centres %.0f cm, the Ranger shoved %.0f cm and swung %.0f deg, she is doing %.1f km/h"), GapLeastCm, NearestCm, Shoved, Swung, FMath::Abs(S->Speed) * 3.6);
+		const FString N = FString::Printf(TEXT("%.0f of her points 30 cm in were inside it, her nose up %.1f deg and middle up %.0f cm at most, boxes %.0f cm apart at the closest, centres %.0f cm, the Ranger shoved %.0f cm and swung %.0f deg, she is doing %.1f km/h"),
+			InsideMost, BumpPitchMost, BumpRiseMost, GapLeastCm, NearestCm, Shoved, Swung, FMath::Abs(S->Speed) * 3.6);
 		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s bump: %s"), *Kinds[KindAt].ToString(), *N);
-		if (GapLeastCm > 1e8) Fail(Step(TEXT("bump")), TEXT("no boxes to judge them by: ") + N);
-		else if (GapLeastCm < -60.0) Fail(Step(TEXT("bump")), TEXT("they went into each other: ") + N);
+		if (InsideMost > 0) Fail(Step(TEXT("bump")), TEXT("they went into each other: ") + N);
+		else if (BumpPitchMost > 12.0 || BumpRiseMost > 40.0) Fail(Step(TEXT("bump")), TEXT("she climbed onto it: ") + N);
 		else if (GapLeastCm > 300.0) Fail(Step(TEXT("bump")), TEXT("she never reached it: ") + N);
 		else Pass(Step(TEXT("bump")) + TEXT(" (") + N + TEXT(")"));
 		Controls(0.f, 1.f, 0.f, 0, true);
@@ -682,8 +728,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			for (const auto& Wh : S->Wheels) On += Wh.Contact ? 1 : 0;
 			const FString N = FString::Printf(TEXT("up %.2f, %d of %d wheels down, %.1f cm/s"), Up(), On, int32(S->Wheels.size()), Body ? Body->GetPhysicsLinearVelocity().Size() : 0.0);
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s righted: %s"), *Kinds[KindAt].ToString(), *N);
-			// (Righting stands her on the estate's own ground under the pad, which slopes: up 0.94 there is level
-			// with it. Judged by her wheels: all down, and not past 30 degrees.)
+			// (Righting stands her on the pad she lay on, 8 Dec; before, on the estate's sloping ground under it.
+			// Judged by her wheels: all down but one, and not past 30 degrees.)
 			if (Up() < 0.85 || On < int32(S->Wheels.size()) - 1) Fail(Step(TEXT("tip")), TEXT("not back on her wheels: ") + N);
 			else Pass(Step(TEXT("tip")) + TEXT(" (") + N + TEXT(")"));
 		}

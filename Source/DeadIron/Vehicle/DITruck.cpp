@@ -2615,7 +2615,41 @@ void ADITruck::RightHer()
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!HasAuthority() || !State || !SimPtr || !Trucks) return;
-	SimPtr->Right(*State, Trucks->GroundAround(State->Pos.y));
+	// Stood on what she lies on: a deck, planks, a bridge or a floor that moves or can be moved stand above
+	// the estate's ground, and the sim's ground alone would stand her under them (8 Dec: the drive test's
+	// pad, 30 m over the fields, righted the trucks onto the slopes under it).
+	struct FRightGround : DeadIronSim::ITerrain
+	{
+		const DeadIronSim::ITerrain& Base;
+		const UWorld* W = nullptr;
+		double TopY = 0;
+		FCollisionObjectQueryParams Types;
+		FCollisionQueryParams Params{SCENE_QUERY_STAT(DITruckRight), false};
+		explicit FRightGround(const DeadIronSim::ITerrain& InBase) : Base(InBase) {}
+		double Height(double X, double Z) const override
+		{
+			const double G = Base.Height(X, Z);
+			if (!W || TopY <= G) return G;
+			TArray<FHitResult> Hits;
+			W->LineTraceMultiByObjectType(Hits, DITruckFrame::ToUnreal(DeadIronSim::V3(X, TopY, Z)), DITruckFrame::ToUnreal(DeadIronSim::V3(X, G, Z)), Types, Params);
+			for (const FHitResult& H : Hits)
+			{
+				// (Not another truck's roof, and only a top: under 45 degrees.)
+				if (!H.bBlockingHit || Cast<ADITruck>(H.GetActor()) || H.ImpactNormal.Z < 0.7) continue;
+				return FMath::Max(G, DITruckFrame::FromUnreal(H.ImpactPoint).y);
+			}
+			return G;
+		}
+		double Softness(double X, double Z) const override { return Base.Softness(X, Z); }
+		int Surface(double X, double Z) const override { return Base.Surface(X, Z); }
+	};
+	FRightGround On(Trucks->GroundAround(State->Pos.y));
+	On.W = GetWorld();
+	On.TopY = State->Pos.y + 3.0;
+	On.Types.AddObjectTypesToQuery(ECC_PhysicsBody);
+	On.Types.AddObjectTypesToQuery(ECC_WorldDynamic);
+	On.Params.AddIgnoredActor(this);
+	SimPtr->Right(*State, On);
 	// (Drawn there at once: no sliding over from where she lay.)
 	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
 	CurRot = PrevRot = DITruckFrame::ToUnreal(State->Rot);
