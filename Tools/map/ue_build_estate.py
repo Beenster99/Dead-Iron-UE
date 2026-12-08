@@ -884,19 +884,49 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
                        transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
                        transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
         g.link(ruts, rut_n, "", "RutNormal")
-        detail = normal_ts
-        if mud and "normal" in mud:
-            mud_n = g.sample(mud["normal"], g.world_uv(float(spec.get("rut_mud", {}).get("tile_m", 1.5))), "normal")
-            detail = g.node(unreal.MaterialExpressionLinearInterpolate, -450)
-            g.link(normal_ts, detail, "A")
-            g.link(mud_n, detail, "B")
-            g.link(ruts, detail, "Alpha", "Churn")
-        # (Whiteout blend: the detail's slopes added to the walls'.)
+        # (Whiteout blend: the ground's own slopes added to the walls'.)
         blend = g.custom("return normalize(float3(Walls.xy + Detail.xy, Walls.z * Detail.z));", ["Walls", "Detail"],
                          unreal.CustomMaterialOutputType.CMOT_FLOAT3, "Ruts: normal")
         g.link(rut_n, blend, "Walls")
-        g.link(detail, blend, "Detail")
+        g.link(normal_ts, blend, "Detail")
         normal_ts = blend
+        if mud and "normal" in mud:
+            # Churned ground wears the scanned mud's relief, projected three ways by the ruts' slope and
+            # whiteout-blended onto it in world space (a top-down projection streaked down the steep displaced
+            # walls like thatch, 8 Dec, Si-Beast), then back to tangent space.
+            tile = float(spec.get("rut_mud", {}).get("tile_m", 1.5)) * 100.0
+            wp = g.node(unreal.MaterialExpressionWorldPosition)
+            planes = []
+            for r, gg, b_ in ((False, True, True), (True, False, True), (True, True, False)):
+                mk = g.node(unreal.MaterialExpressionComponentMask, r=r, g=gg, b=b_, a=False)
+                g.link(wp, mk)
+                planes.append(g.sample(mud["normal"], g.op(unreal.MaterialExpressionDivide, mk, const_b=tile), "normal"))
+            flat_w = g.node(unreal.MaterialExpressionTransform, -400,
+                            transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT,
+                            transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+            g.link(blend, flat_w)
+            tri = g.custom("""
+float3 n = normalize(N);
+float3 bw = pow(abs(n), 4.0);
+bw /= bw.x + bw.y + bw.z;
+// (Each plane's uv is (y,z), (x,z), (x,y): its tangent's u and v are those world axes, its z the third.)
+float3 tx = float3(X.x + n.y, X.y + n.z, abs(X.z) * n.x);
+float3 ty = float3(Y.x + n.x, Y.y + n.z, abs(Y.z) * n.y);
+float3 tz = float3(Z.x + n.x, Z.y + n.y, abs(Z.z) * n.z);
+float3 w = normalize(tx.zxy * bw.x + ty.xzy * bw.y + tz.xyz * bw.z);
+return normalize(lerp(Flat, w, saturate(Churn)));
+""", ["Flat", "N", "X", "Y", "Z", "Churn"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, "Ruts: mud normal (world)")
+            g.link(flat_w, tri, "Flat")
+            g.link(ruts, tri, "N", "RutNormal")
+            g.link(planes[0], tri, "X")
+            g.link(planes[1], tri, "Y")
+            g.link(planes[2], tri, "Z")
+            g.link(ruts, tri, "Churn", "Churn")
+            back = g.node(unreal.MaterialExpressionTransform, -300,
+                          transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD,
+                          transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
+            g.link(tri, back)
+            normal_ts = back
         nrm, nrm_out = normal_ts, ""
         base, base_out, r_, r_out = ruts, "BaseColor", ruts, "Roughness"
     else:

@@ -295,6 +295,15 @@ The rut walls are lit by their real normal (Painted 0). The 48 m WPO rut patch i
 (`di.Ground.Patch` 0) and kept as the cheaper fallback. Ruts are drawn as far as the rut picture reaches (~120 m).
 `ground_test.ps1` now compares the ground before and after pressing ruts (still, away unchanged, ruts showing).
 
+Lessons from the first on-screen runs (8 Dec, Si-Beast; pictures in `Docs/Images/DeepMud/`):
+- Displacement is not in the ray tracing proxy, so Lumen's rays from a rut's floor hit the flat proxy's back face and
+  the floor went black. `r.Lumen.HardwareRayTracing.SkipBackFaceHitDistance=150` (DefaultEngine.ini) lets them pass.
+- The scanned mud is projected three ways by the rut slope (colour in `RUT_COLOUR`, normal in the estate builder),
+  since a top-down projection streaks down steep walls. Its colour is held to a wet-mud albedo of about 0.07 by its own
+  smallest mip, because a dry scan lit the berms' lips bright tan.
+- The ground test spawns the Ranger with its actor yaw along the ruts (a truck's yaw is the way it faces). It logs
+  `ground:base frame` (truck, no deep ruts) and `ground:mud frame` with the difference.
+
 Still to check on the PC (Si-Beast): the materials build and compile, the displacement depth and normals look
 right against SnowRunner reference shots, 60 fps at 4K, and the tuning on screen (how deep, how fast berms sag).
 

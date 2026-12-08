@@ -256,8 +256,8 @@ if (fade > 0.002)
     col *= lerp(1.0, clamp(1.0 + 0.9 * (rx * 0.55 - ry * 0.3), 0.55, 1.5), Painted);
 }
 // Deep mud: the scanned wet mud over the churned ground, walls and berms included. Projected three ways by the
-// ruts' own slope (a top-down projection streaks down the steep displaced walls), and darkened as wet soil is
-// (scanned albedo is dry: wet earth is about 30% darker). Laid over the earth and shade above, so a rut's floor
+// ruts' own slope (a top-down projection streaks down the steep displaced walls), and darkened as wet soil is.
+// Laid over the earth and shade above, so a rut's floor
 // is mud in shadow, not paint.
 if (MudOn > 0.5 && churn > 0.002)
 {
@@ -271,7 +271,12 @@ if (MudOn > 0.5 && churn > 0.002)
     float3 m = MudColor.SampleLevel(MudColorSampler, WorldPos.xy * s, 0).rgb * bw.z;
     if (bw.y > 0.01) m += MudColor.SampleLevel(MudColorSampler, WorldPos.xz * s, 0).rgb * bw.y;
     if (bw.x > 0.01) m += MudColor.SampleLevel(MudColorSampler, WorldPos.yz * s, 0).rgb * bw.x;
-    col = lerp(col, m * 0.72, churn * 0.95);
+    // Scans are captured dry and evenly lit; wet churned mud is dark (albedo about 0.07). Scale the scan to that
+    // by its own average (its smallest mip), keeping its pattern and hue: a plain 0.72 left the berms' lips a
+    // bright tan in low sun (8 Dec, Si-Beast).
+    float3 avg = MudColor.SampleLevel(MudColorSampler, float2(0.5, 0.5), 14.0).rgb;
+    m *= 0.07 / max(dot(avg, float3(0.2126, 0.7152, 0.0722)), 0.01);
+    col = lerp(col, m, churn * 0.95);
 }
 // A wet print darkens the ground as wet earth does.
 col *= 1.0 - 0.38 * track;

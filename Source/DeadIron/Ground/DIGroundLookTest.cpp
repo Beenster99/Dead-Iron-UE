@@ -289,16 +289,8 @@ void ADIGroundLookTest::Plan()
 	// 3. Deep mud (Docs/Ground.md "Deep mud"): the same ruts ploughed as a loaded truck does in wet ground
 	// (40 cm deep, the mud pushed into berms and a bow wave at the far end), a Ranger stood in them, the mud let
 	// slump a few seconds, then pictures from four places (Saved/GroundTest/mud_*.png) and the frame time.
-	Add(TEXT("plough"), [this](float) {
-		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
-		const FVector Side(-Along.Y, Along.X, 0.0);
-		const DeadIronSim::V3 F = DeadIronSim::V3(Along.X, 0.0, Along.Y); // (UE x, y = sim x, z)
-		for (const double Off : {-RutGauge / 2, RutGauge / 2})
-			for (double T = -RutLength / 2; T <= RutLength / 2; T += 5.0)
-			{
-				const FVector P = Spot + Along * T + Side * Off;
-				Ground->Map().Plough(DIGround::SimX(P), DIGround::SimZ(P), 0.40, F.x, F.z, 0.2, 0.3, 1.0);
-			}
+	// The Ranger first, on the ground as it is, and the frame time with it in view (the baseline), then the ruts.
+	Add(TEXT("truck"), [this](float) {
 		UGameplayStatics::SetGamePaused(this, false);
 		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
 		{
@@ -310,18 +302,44 @@ void ADIGroundLookTest::Plan()
 		FrameN = 0;
 		return true;
 	});
-	Add(TEXT("slump and settle"), [this](float Dt) {
+	Add(TEXT("baseline frame"), [this](float Dt) {
 		// Timed only after the truck's first 3 s (its dash, lamps and condition are built as it spawns).
 		if (StepAge > 3.0)
 		{
 			FrameSum += Dt;
 			++FrameN;
 		}
-		return StepAge > 8.0;
+		if (StepAge <= 6.0) return false;
+		BaseMs = FrameN ? 1000.0 * FrameSum / FrameN : 0.0;
+		UE_LOG(LogDeadIron, Display, TEXT("ground:base frame %.2f ms (%.0f fps) over %d frames, a truck in view, no deep ruts"), BaseMs, BaseMs > 0 ? 1000.0 / BaseMs : 0.0, FrameN);
+		return true;
+	});
+	Add(TEXT("plough"), [this](float) {
+		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+		const FVector Side(-Along.Y, Along.X, 0.0);
+		const DeadIronSim::V3 F = DeadIronSim::V3(Along.X, 0.0, Along.Y); // (UE x, y = sim x, z)
+		for (const double Off : {-RutGauge / 2, RutGauge / 2})
+			for (double T = -RutLength / 2; T <= RutLength / 2; T += 5.0)
+			{
+				const FVector P = Spot + Along * T + Side * Off;
+				Ground->Map().Plough(DIGround::SimX(P), DIGround::SimZ(P), 0.40, F.x, F.z, 0.2, 0.3, 1.0);
+			}
+		FrameSum = 0.0;
+		FrameN = 0;
+		return true;
+	});
+	Add(TEXT("slump and settle"), [this](float Dt) {
+		// (The truck drops into the fresh ruts and the mud slumps; timed after the first 2 s.)
+		if (StepAge > 2.0)
+		{
+			FrameSum += Dt;
+			++FrameN;
+		}
+		return StepAge > 6.0;
 	});
 	Add(TEXT("pause for views"), [this](float) {
 		const double Ms = FrameN ? 1000.0 * FrameSum / FrameN : 0.0;
-		UE_LOG(LogDeadIron, Display, TEXT("ground:mud frame %.2f ms (%.0f fps) over %d frames, deep ruts and a truck in view"), Ms, Ms > 0 ? 1000.0 / Ms : 0.0, FrameN);
+		UE_LOG(LogDeadIron, Display, TEXT("ground:mud frame %.2f ms (%.0f fps) over %d frames, deep ruts and a truck in view (%+.2f ms on the baseline)"), Ms, Ms > 0 ? 1000.0 / Ms : 0.0, FrameN, Ms - BaseMs);
 		UGameplayStatics::SetGamePaused(this, true);
 		return true;
 	});
@@ -351,8 +369,11 @@ void ADIGroundLookTest::Plan()
 		To = Wheel;
 	});
 	View(TEXT("wide"), [this](FVector& From, FVector& To) {
-		From = Spot - Along * 2200.0 + FVector(0, 0, 900.0);
-		To = Spot;
+		// From beyond the ruts' far end, off to one side, looking back down them to the truck (from behind the
+		// truck, as run 2 and 3 were, it hid the ruts).
+		const FVector S(-Along.Y, Along.X, 0.0);
+		From = Spot + Along * 2000.0 + S * 600.0 + FVector(0, 0, 700.0);
+		To = Spot - Along * 200.0;
 	});
 	Add(TEXT("done"), [this](float) { Finish(); return true; });
 }
