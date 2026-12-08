@@ -787,6 +787,30 @@ void ADISky::Tick(float DeltaSeconds)
 	TickStarDome();
 	TickLightning(DeltaSeconds);
 	TickMeteors();
+	TickLumenFresh();
+}
+
+void ADISky::TickLumenFresh()
+{
+	// (Q2) Lumen keeps each surface's bounced light in its surface cache and refreshes far cards only now and
+	// then (r.LumenScene.Radiosity.UpdateFactor 64). After a sudden change of light (the game loading into the
+	// level's own daylight before the clock is applied, the clock moved, a save loaded at night) far woods held
+	// the day's bounce for minutes: whole hillsides glowed green at night on Si-Beast (8 Dec). So when the day's
+	// light jumps, the cache is cleared once, a couple of frames after (r.LumenScene.SurfaceCache.Reset).
+	if (!bApplied) return;
+	const float Now = DayLightNow;
+	if (LumenDayLight < 0.f) { LumenDayLight = Now; LumenResetIn = 3; return; }   // (the first applied frame)
+	if (FMath::Abs(Now - LumenDayLight) > 0.25f) LumenResetIn = 3;
+	LumenDayLight = FMath::FInterpTo(LumenDayLight, Now, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f, 0.5f);
+	if (LumenResetIn > 0 && --LumenResetIn == 0)
+	{
+		LumenDayLight = Now;
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LumenScene.SurfaceCache.Reset")))
+		{
+			V->Set(1, ECVF_SetByCode);
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] sky: Lumen's surface cache cleared (the day's light jumped to %.2f)"), Now);
+		}
+	}
 }
 
 bool ADISky::KeepCloudMaterial()

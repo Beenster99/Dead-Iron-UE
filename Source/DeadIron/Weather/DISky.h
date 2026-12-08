@@ -76,6 +76,9 @@ private:
 	TorqueSky::Looks Looks;
 	TorqueSky::Sky Last;
 	bool bApplied = false;
+	float LumenDayLight = -1.f;   // (TickLumenFresh) the day's light Lumen's cache was last settled at
+	int32 LumenResetIn = 0;
+	void TickLumenFresh();
 	ADIWeather* Weather() const;
 
 	// The level's pieces (adopted, or made here), and the look the sky model was tuned with.

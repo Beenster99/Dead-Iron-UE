@@ -112,3 +112,8 @@ between leaves gained about tenfold; by day the sun hides it (3 to 8%), by night
 `Tools/map/ue_foliage.py` now caps a leaf at `LEAF_MOST` 0.3 reflected and `LEAF_THROUGH` of that passed on.
 The night sky light is also down to `physical.night_sky_light` (0.02: real starlight is far below the dome's captured glow; `di.SkyNight` tries values live), and the
 aurora and noctilucent cloud scale with the night camera like the star dome's other glows.
+
+The glow that stayed after that was stale bounce: the level loads in its own daylight before the clock is
+applied, and Lumen refreshes far cards' radiosity only now and then (UpdateFactor 64), so far woods kept the
+day's bounce. `ADISky::TickLumenFresh` clears Lumen's surface cache once (`r.LumenScene.SurfaceCache.Reset`)
+a few frames after the first applied light and whenever the day's light jumps (clock moved, save loaded).
