@@ -295,7 +295,7 @@ void UDICargoComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 		ADILoosePart* L = Loaded[i];
 		if (!IsValid(L) || !L->LooseOnLoad() || L->StowedOn() != T) continue;
 		float& Off = OffFor.FindOrAdd(L->GetFName());
-		Off = FDILoadSpace::Holds(T, L) ? 0.f : Off + Dt;
+		Off = OnFloor(L, i) || FDILoadSpace::Holds(T, L) ? 0.f : Off + Dt;
 		if (Off > 0.5f)
 		{
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: the %s slid off %s's %s"), *L->Label(), *T->GetName(), *FloorWord());
@@ -312,6 +312,18 @@ void UDICargoComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 		}
 	}
 	HostTick();
+}
+
+bool UDICargoComponent::OnFloor(const ADILoosePart* L, int32 i) const
+{
+	// Over her own load floor (the one it was packed on), its middle a little above it: still on her.
+	ADITruck* T = Truck();
+	const FDICargoFloor* F = Floor();
+	if (!T || !F || !T->Sim() || !L || size_t(i) >= MidOf.size()) return false;
+	const FVector Centre = T->GetActorTransform().InverseTransformPosition(L->GetActorTransform().TransformPosition(MidOf[size_t(i)]));
+	const DeadIronSim::V3 D = DITruckFrame::FromUnreal(Centre) + T->Sim()->Kit().Com;
+	const DeadIronCargo::Floor& Fl = F->F;
+	return FMath::Abs(D.x) <= Fl.X + 0.1 && D.z >= Fl.Z0 - 0.1 && D.z <= Fl.Z1 + 0.1 && D.y >= Fl.Y - 0.1 && D.y <= Fl.Y + 1.5;
 }
 
 // ---- ratchet straps ----
@@ -403,6 +415,7 @@ void UDICargoComponent::TickStraps()
 		if (UDIStrapLook* L = It.Value().Look.Get()) L->DestroyComponent();
 		It.RemoveCurrent();
 	}
+	AActor* Snapped = nullptr;
 	for (const FDICargoStrap& S : StrapList)
 	{
 		AActor* A = S.Thing;
@@ -411,11 +424,27 @@ void UDICargoComponent::TickStraps()
 		UPrimitiveComponent* B = BodyOf(A);
 		const bool bJoin = B && B->IsSimulatingPhysics() && T->UsesPhysicsBody();
 		UPhysicsConstraintComponent* J = Now.Joint.Get();
-		// (Host) snapped: the strap is gone, never made again where the load has got to (OnStrapBroken may not
-		// have been told yet).
+		// (Host) its pull held past the strap's breaking load for a tenth of a second (a roll, a crash): it snaps,
+		// and is never made again where the load has got to.
+		if (bHost && J && !J->IsBroken())
+		{
+			FVector Lin, Ang;
+			J->GetConstraintForce(Lin, Ang);
+			const float Kn = float(Lin.Size() / 1.0e5);   // (kg cm/s^2 to kN)
+			const DeadIronPhysics::Rope* R = DIPhysics::Rope(StrapKind);
+			Now.Peak = FMath::Max(Now.Peak, Kn);
+			Now.Over = R && Kn > float(R->BreakKn) ? Now.Over + GetWorld()->GetDeltaSeconds() : 0.f;
+			if (Now.Over > 0.1f)
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] cargo: the ratchet strap over %s snapped (pulling %.1f kN)"), *GetNameSafe(A), Kn);
+				J->BreakConstraint();
+				Snapped = A;
+				break;
+			}
+		}
 		if (bHost && J && J->IsBroken())
 		{
-			OnStrapBroken(0);
+			Snapped = A;
 			break;
 		}
 		if (J && (!bJoin || J->IsBroken()))
@@ -426,6 +455,9 @@ void UDICargoComponent::TickStraps()
 		else if (!J && bJoin) MakeJoint(A, Now);
 		DrawStrap(A, Now);
 	}
+	if (Snapped)
+		for (int32 i = StrapList.Num() - 1; i >= 0; i--)
+			if (StrapList[i].Thing == Snapped) StrapList.RemoveAt(i);
 }
 
 void UDICargoComponent::MakeJoint(AActor* Thing, FStrapNow& Now)
@@ -451,8 +483,10 @@ void UDICargoComponent::MakeJoint(AActor* Thing, FStrapNow& Now)
 	C->SetAngularSwing2Limit(EAngularConstraintMotion::ACM_Limited, 4.f);
 	C->SetAngularTwistLimit(EAngularConstraintMotion::ACM_Limited, 4.f);
 	C->SetDisableCollision(false);
-	// (Its breaking load, kN, in Unreal's force: kg cm/s^2.)
-	C->SetLinearBreakable(true, float(R->BreakKn * 1000.0 * 100.0));
+	// Not Chaos's own breaking: a joint's first solve, or a bump of her suspension, reads one step's spike far over a
+	// strap's load with nothing pulling (PR 567: snapped 1.6 s after doing up, the truck at rest). TickStraps snaps
+	// it on a pull held past its breaking load instead.
+	C->SetLinearBreakable(false, 0.f);
 	C->OnConstraintBroken.AddDynamic(this, &UDICargoComponent::OnStrapBroken);
 	C->SetConstrainedComponents(B, NAME_None, Bed, NAME_None);
 	Now.Joint = C;

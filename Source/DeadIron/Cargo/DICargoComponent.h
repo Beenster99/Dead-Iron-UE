@@ -123,6 +123,8 @@ private:
 	{
 		TWeakObjectPtr<UPhysicsConstraintComponent> Joint;
 		TWeakObjectPtr<UDIStrapLook> Look;
+		float Over = 0.f;   // (host) how long its pull has been past the strap's breaking load
+		float Peak = 0.f;   // (host) the most it has pulled, kN (for the log)
 	};
 	TMap<TWeakObjectPtr<AActor>, FStrapNow> StrapsNow;
 	void TickStraps();
@@ -143,6 +145,7 @@ private:
 	bool LyingShape(const ADILoosePart* L, DeadIronCargo::Shape& Out, FQuat& OutLie, FVector& OutMid) const;
 	// Why a part can't go in now (her doors shut, the trailer full), or empty.
 	FString Check(const ADILoosePart* L) const;
+	bool OnFloor(const ADILoosePart* L, int32 i) const;
 	// The rooms on her floor taken by what is not a loose part: her fixed rooms, her own load, the kit on her.
 	std::vector<DeadIronCargo::Room> FixedRooms() const;
 	// Where a lying part goes in the world, from where the sim lays it.
