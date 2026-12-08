@@ -748,10 +748,13 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		SetSkyMpc(TEXT("Contrails"), (float)S.Contrails);
 		SetSkyMpc(TEXT("Fogbow"), (float)S.Fogbow);
 		SetSkyMpc(TEXT("Glory"), (float)S.Glory);
-		SetSkyMpc(TEXT("Aurora"), (float)(S.Aurora * Looks.AuroraGain));
+		// (Q2: the aurora and noctilucent cloud are night glows in the star dome's old nits too. Left out of LumScale
+		// at first, a green aurora 22 times too bright for the night camera filled the real-time sky light, and Lumen
+		// bounced it: distant trees, fields and burns glowed green on Si-Beast, 8 Dec.)
+		SetSkyMpc(TEXT("Aurora"), (float)(S.Aurora * Looks.AuroraGain) * Seen * Lum);
 		SetSkyMpc(TEXT("AuroraTop"), (float)S.AuroraTopDeg);
 		SetSkyMpc(TEXT("AuroraBearing"), (float)S.AuroraBearing);
-		SetSkyMpc(TEXT("Nlc"), (float)(S.Noctilucent * Looks.NlcGain));
+		SetSkyMpc(TEXT("Nlc"), (float)(S.Noctilucent * Looks.NlcGain) * Seen * Lum);
 	}
 	// (MPC_Weather's CloudShadow and LeafGlow are ADIWeather's, from Now())
 }
