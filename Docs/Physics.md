@@ -50,9 +50,20 @@ give, snapping at the strap's breaking load), drawn as webbing over the load wit
 webbing is drawn along the load's box, not simulated: it holds nothing itself; the joint does.) Work lights
 put on a truck are still fastened to her (they aren't Chaos bodies anywhere yet).
 
+### Hung loads
+
+Built 2026-12-08 (not yet compiled or seen on Si-Beast). A part on the engine crane's, her crane's or the overhead
+hoist's hook (`ADILoosePart::HostHook`) is a Chaos body on a joint (`UDIRopeComponent::Hang`) at the hook point:
+with the eye snapped to the hook (engine crane, truck crane) it is a ball joint there, so it hangs plumb under its
+eye, twists and tilts; on the hoist's sling it swings on a sling as long as the hook and eye were apart. The joint's
+world end is moved to the hook point each frame before physics (the crane pushed, the boom pumped up, the hoist's
+trolley run, her crane's truck driving), so the load lags and swings behind. Taken off a truck it starts inside
+her, so it passes through trucks until it is clear of them, then knocks against them like anything else. On the
+other machines a hung part is not simulated: it follows the host's place. Not yet: the engine crane's tackle and
+the hoist's chain drawn leaning toward a swinging load (they hang plumb), and a load's weight pulling on the crane
+or hoist as a body.
+
 ### Still to come
-- **Hung loads** (engine crane, truck crane, overhead hoist) swing on their chain as a Chaos pendulum
-  (`UDIRopeComponent::Hang`, already written) instead of being fastened rigidly to the hook.
 - **Truck winching and towing** pull through a Chaos constraint whose length the drum reels (`Hang`'s length
   limit, between the truck's `Fairlead` and what the hook is on), the drum loading the engine through
   `ADITruck::SetPtoLoadNm`. Until then the recovery sim pulls, and the rope only shows the line.
