@@ -265,8 +265,17 @@ int32 ADIVehicleShots::DoWork(ADITruck* T, int32 Work)
 	for (const FName& Part : C->HostFinishedParts())
 	{
 		bool bAll = true;
+		// (Primed and painted show a restored panel: its holes filled and sanded first, as a player would before
+		// priming (Sim/Condition/Filler.h). Painted straight over a wreck's holes, they read as black camouflage
+		// patches through the new coat: 8 Dec 2026.)
 		for (int32 Step = 1; Step <= Work; ++Step)
 		{
+			if (Step == 2)   // (after the blast, before the primer)
+				if (DeadIronWorkshop::PartFinish* F = C->HostFinishFor(Part); F && F->Holes > 0.0)
+				{
+					F->Filled = 1.0;
+					F->Sanded = 1.0;
+				}
 			DeadIronWorkshop::Job J;
 			J.Act = Step == 1 ? DeadIronWorkshop::EAct::Blast : Step == 2 ? DeadIronWorkshop::EAct::Prime : DeadIronWorkshop::EAct::Paint;
 			J.Quality = 1.0;
