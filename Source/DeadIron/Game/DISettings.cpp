@@ -99,7 +99,7 @@ bool FDISettings::IsMenuTest()
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
 	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
-	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
+	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
 	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(Bool, bShowPrompts) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
@@ -133,6 +133,8 @@ void FDISettings::Load()
 	Clamp(DrawDistance, 0.5f, 1.5f);
 	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
 	Clamp(Fov, 60.0f, 120.0f);
+	Clamp(HeadMotion, 0.0f, 1.0f);
+	Clamp(CameraShake, 0.0f, 1.0f);
 	for (float* V : {&Master, &Engine, &Sfx, &Ambience, &Radio}) Clamp(*V, 0.0f, 1.0f);
 	if (StartYear < 1900 || StartYear > 2200) StartYear = 0;
 	if (StartYear == 0) StartDay = 0;

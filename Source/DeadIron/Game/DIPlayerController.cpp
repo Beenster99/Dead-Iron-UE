@@ -20,6 +20,7 @@
 #include "UI/DIMenus.h"
 #include "VehicleUpgrades/SDITruckSheets.h"
 #include "Camera/CameraComponent.h"
+#include "Game/DICameraFeel.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -28,6 +29,8 @@
 
 ADIPlayerController::ADIPlayerController()
 {
+	// The camera's feel (Docs/Camera.md): head motion, shakes and the field of view's changes.
+	PlayerCameraManagerClass = ADIPlayerCameraManager::StaticClass();
 	GroundSync = CreateDefaultSubobject<UGroundSyncComponent>(TEXT("GroundSync"));
 	MapTransfer = CreateDefaultSubobject<UDIMapTransfer>(TEXT("MapTransfer"));
 }

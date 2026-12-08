@@ -949,6 +949,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		}
 		SettingF(TEXT("Brightness"), Pct(S.Brightness), TEXT("50% to 150%. Set it so the darkest corner of the workshop at night is only just visible"), S.Brightness, 0.5f, 1.5f, 0.05f);
 		SettingF(TEXT("Field of view"), FString::Printf(TEXT("%.0f degrees"), S.Fov), TEXT("How wide you see, on foot (60 to 120); the cab's view moves by as much"), S.Fov, 60.0f, 120.0f, 5.0f);
+		SettingF(TEXT("Head motion"), Pct(S.HeadMotion), TEXT("Your head moving as you walk, thrown about in the cab, the view widening at speed. 0% holds the view still"), S.HeadMotion, 0.0f, 1.0f, 0.1f);
+		SettingF(TEXT("Camera shake"), Pct(S.CameraShake), TEXT("The engine's shudder and the road's jolts through the cab. 0% turns it off"), S.CameraShake, 0.0f, 1.0f, 0.1f);
 		Toggle(TEXT("Show frame rate"), S.bFpsCounter, TEXT("Frames a second and the worst frame, at the top left"));
 
 		Heading(TEXT("UPSCALING AND ANTI-ALIASING"));

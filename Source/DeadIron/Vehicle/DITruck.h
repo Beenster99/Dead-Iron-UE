@@ -31,6 +31,7 @@
 #include "GameFramework/Pawn.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
+#include "Sim/Camera/HeadMotion.h"
 #include "Sim/Smooth/Smooth.h"
 #include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Hitch.h"
@@ -317,6 +318,14 @@ public:
 	bool ShownCranking() const { return Snap.bCranking; }
 	const FDITruckControls& ShownControls() const { return Snap.Controls; }
 	const FDITruckSnap& ShownSnap() const { return Snap; }   // (TruckSound/DITruckSound: her springs, wheels, speed)
+	// The camera's feel for her driver (Docs/Camera.md, Game/DICameraFeel): the view widened at speed
+	// behind her (deg), how hard her engine and the road shake the view (0..1), her winch hauling, and
+	// whether the view is from her cab.
+	float CameraFovAdd() const { return FeelFov; }
+	float EngineShakeLevel() const { return FeelEngine; }
+	float RoadShakeLevel() const { return float(Road.Level); }
+	bool WinchHauling() const { return GripWinch != 0 && Snap.bRunning; }
+	bool IsCabView() const { return bCabView; }
 	// Every machine: her engine's and her own events as they arrive (DeadIronSim::ETruckEvent bits).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnTruckEvents, int32 /*Events*/);
 	FOnTruckEvents OnEvents;
@@ -662,6 +671,16 @@ private:
 	// The chase camera's arm stood where it trails her, after she is drawn this frame (Sim/Smooth ChaseLag:
 	// the same lag at every frame rate, so she holds still in front of it at speed).
 	DeadIronSmooth::ChaseLag ChaseTrail;
+	// The camera's feel (Docs/Camera.md): the head on its neck in her cab, the chase view's speed feel, the
+	// road's buzz from her springs (their lengths when they last changed, and the time since).
+	DeadIronCamera::CabHead CabHead;
+	DeadIronCamera::ChaseFeel ChaseFeel;
+	DeadIronCamera::RoadBuzz Road;
+	TArray<float> FeelSprings;
+	float FeelSpringAge = 0.f;
+	float FeelSpringSpeed = 0.f;
+	float FeelFov = 0.f, FeelEngine = 0.f;
+	void CameraFeelFrame(float Dt);
 	void FollowChase(float Dt);
 	UFUNCTION(Server, Unreliable)
 	void ServerSetControls(const FDITruckControls& Controls);

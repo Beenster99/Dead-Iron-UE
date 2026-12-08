@@ -36,7 +36,9 @@ public class DeadIron : ModuleRules
 			// and FDIDespatcher loads them before opening the mic (build 28: "No Audio Capture implementations").
 			"AudioCaptureCore", "AudioCapture",
 			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
-			"Niagara" });
+			"Niagara",
+			// Game/DICameraFeel: the camera shakes' perlin-noise pattern (Unreal's EngineCameras plugin).
+			"EngineCameras" });
 		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
 		if (Target.bBuildEditor)
 		{
