@@ -54,6 +54,10 @@ using namespace DeadIronSim;
 
 namespace
 {
+// (Q2) The sky light at night, times sky_looks.json physical night_sky_light (-1: that), for tuning on screen.
+TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
+	TEXT("The sky light's share at night (0..1); -1 uses Data/Sky/sky_looks.json physical.night_sky_light."));
+
 // The estate's middle (DIWeather's calendar: the field's middle at the level's origin).
 constexpr double MiddleLat = 55.53, MiddleLon = -5.55;
 // Where the atmosphere's planet top goes in a level that doesn't say: a little under Ordnance Datum
@@ -336,6 +340,7 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("moon_full_lux"), V) && V > 0.0) MoonFullLux = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_local_shadow_contrast"), V) && V >= 0.0) NightLocalShadow = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
 		{
 			const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -584,7 +589,15 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 			Sun->MarkRenderStateDirty();
 		}
 	}
-	if (Sky) Sky->SetIntensity(SkyIntensity * (float)(S.SkyLightScale * S.SkyFill));
+	if (Sky)
+	{
+		// (Q2) By night the sky light's capture is the star dome's glows, the clouds' and the haze's, still near
+		// their old (4,700 lux) nits while the night camera opens 11 stops: distant woods and fields glowed green
+		// in it on Si-Beast (8 Dec). It goes down to night_sky_light of itself as the day goes.
+		const float CvarNight = CVarSkyNight.GetValueOnGameThread();
+		const float NightShare = CvarNight >= 0.f ? FMath::Min(CvarNight, 1.f) : NightSkyLight;
+		Sky->SetIntensity(SkyIntensity * (float)(S.SkyLightScale * S.SkyFill) * FMath::Lerp(NightShare, 1.f, FMath::Clamp(DayLight, 0.f, 1.f)));
+	}
 	// A real camera opens up under cloud: the exposure follows.
 	if (Ppv)
 	{

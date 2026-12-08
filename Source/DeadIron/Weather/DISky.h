@@ -114,6 +114,7 @@ private:
 	float MoonFullLux = 0.25f;        // a full moon high up, on the ground
 	float NightOpenEv[2] = {-3.f, 4.5f}, NightRoofEv[2] = {1.f, 9.f};
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
+	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
 	float NightLocalShadow = -1.f;    // local exposure's shadow contrast at night (-1: the day's), the eye's range
 	TArray<FVector2f> ExposureCurveKeys;
 	UPROPERTY(Transient) TObjectPtr<UCurveFloat> ExposureCurve = nullptr;
