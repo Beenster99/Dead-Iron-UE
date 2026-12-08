@@ -736,7 +736,8 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(TruckSim::Lean(R) > 1.0, "left alone she stays on her side");
 			const double Tank = R.Systems.Tank;
 			Sim.Right(R, Ground);
-			SIMTEST_CHECK(TruckSim::Lean(R) < 1e-6, "righted, she stands upright at once");
+			if (Verbose) std::printf("  righted at once: lean %.3f rad (the ground's slope under her)\n", TruckSim::Lean(R));
+			SIMTEST_CHECK(TruckSim::Lean(R) < 0.2, "righted, she stands on her wheels at once, with the ground's slope");
 			for (int Tick = 0; Tick < 240; Tick++)
 				for (int k = 0; k < 4; k++) Sim.Step(R, 1.0 / 240, Ground);
 			const V3 F = V3(0, 0, -1).Rotated(R.Rot);
@@ -744,6 +745,48 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(TruckSim::Lean(R) < 0.1 && R.Vel.Length() < 0.05, "and settles on her wheels, still");
 			SIMTEST_CHECK(std::fabs(std::atan2(-F.x, -F.z) - 0.7) < 0.05, "facing the way she lay");
 			SIMTEST_CHECK(R.Systems.Tank == Tank, "with everything else as it was");
+		}
+
+		SIMTEST_SECTION("A long truck righted on a bank stands on its slope, clear of the ground (8 Dec)");
+		{
+			// The Carrier righted level on a 20 degree bank had its uphill end a metre in the ground and the
+			// physics engine threw her back over. Righted, she lies with the bank, every wheel and body point clear.
+			struct FBank : ITerrain
+			{
+				double Height(double x, double z) const override { return 0.36 * x + 0.1 * z; }
+				double Softness(double, double) const override { return 0; }
+				int Surface(double, double) const override { return SurfaceGravel; }
+			};
+			const FBank Bank;
+			VehicleSpec Cs;
+			VehicleSpec::LoadFile("Data/Sim/Vehicles/carrier.json", Cs, &Err);
+			const TruckSim CSim(Cs, World);
+			for (const double Yaw : {0.0, 0.8, 1.5707963})
+			{
+				TruckState R = CSim.NewTruck("bank", 0, 0, Yaw, Bank);
+				R.Rot = Quat::Mul(Quat::FromAxisAngle(V3(0, 1, 0), Yaw), Quat::FromAxisAngle(V3(0, 0, 1), 3.05));
+				R.Pos.y += 3.0;
+				CSim.Right(R, Bank);
+				const V3 Up = V3(0, 1, 0).Rotated(R.Rot), Want = V3(-0.36, 1, -0.1).Normalized();
+				double Least = 1e9, Most = -1e9;
+				for (size_t i = 0; i < CSim.Kit().Mounts.size(); i++)
+				{
+					const V3 Foot = CSim.Kit().Mounts[i].P.Rotated(R.Rot) + R.Pos - Up * (CSim.RestLengthOf(i) + CSim.Kit().R);
+					const double Gap = Foot.y - Bank.Height(Foot.x, Foot.z);
+					Least = std::min(Least, Gap);
+					Most = std::max(Most, Gap);
+				}
+				for (const V3& P : CSim.Kit().BodyPoints)
+				{
+					const V3 W = P.Rotated(R.Rot) + R.Pos;
+					Least = std::min(Least, W.y - Bank.Height(W.x, W.z));
+				}
+				const V3 F = V3(0, 0, -1).Rotated(R.Rot).Normalized();
+				if (Verbose) std::printf("  righted on the bank, yaw %.2f: up (%.2f %.2f %.2f) want (%.2f %.2f %.2f), clear %.3f..%.3f m, heading %.3f\n", Yaw, Up.x, Up.y, Up.z, Want.x, Want.y, Want.z, Least, Most, std::atan2(-F.x, -F.z));
+				SIMTEST_CHECK(Up.Dot(Want) > 0.999, "righted on a bank, she lies with its slope");
+				SIMTEST_CHECK(Least > 0.05 && Most < 0.4, "every wheel and body point just clear of the bank");
+				SIMTEST_CHECK(std::fabs(std::remainder(std::atan2(-F.x, -F.z) - Yaw, 6.283185307)) < 0.1, "facing the way she lay");
+			}
 		}
 
 		SIMTEST_SECTION("Two trucks meet as Dead Iron's do (her posts)");

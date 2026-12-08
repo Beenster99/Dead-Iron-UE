@@ -364,7 +364,7 @@ public:
 	// A healthy truck standing at (x, z) on the ground, facing yaw (rad about +y; 0 faces -z), as Dead Iron's newTruck(..., 'healthy').
 	TruckState NewTruck(const std::string& Id, double X, double Z, double Yaw, const ITerrain& Ground) const;
 	// Dead Iron UE's own (Dead Iron has none): stands her back on her wheels where she lies, facing the way
-	// she points, still and a hand's breadth above the ground; everything else (engine, parts, faults) as it
+	// she points, on the slope of the ground under her wheels (up to 30 degrees), still and a hand's breadth above it at every wheel and body point; everything else (engine, parts, faults) as it
 	// was. A player's way out of a truck rolled onto her side or her roof.
 	void Right(TruckState& S, const ITerrain& Ground) const;
 	// How far she leans from upright, rad: 0 on her wheels, pi/2 on her side, pi on her roof.

@@ -116,17 +116,52 @@ double ADIChaosDriveTest::Yaw() const
 	return FMath::RadiansToDegrees(FMath::Atan2(N.Y, N.X));
 }
 
-double ADIChaosDriveTest::Length(const ADITruck* T) const
+FBox ADIChaosDriveTest::Footprint(const ADITruck* T) const
 {
-	if (!T) return 0.0;
-	// Her part meshes' bounds along her length (not every component's: 8 Dec, something on her had bounds
-	// kilometres long).
+	// Her part meshes' bounds (not every component's: 8 Dec, something on her had bounds kilometres long).
 	FBox B(ForceInit);
+	if (!T) return B;
 	const FTransform Me = T->GetActorTransform();
 	for (const auto& Pair : T->PartMeshes())
 		if (Pair.Value && Pair.Value->IsVisible()) B += Pair.Value->CalcBounds(Pair.Value->GetComponentTransform().GetRelativeTransform(Me)).GetBox();
+	return B;
+}
+
+double ADIChaosDriveTest::Length(const ADITruck* T) const
+{
+	const FBox B = Footprint(T);
 	const double L = B.IsValid ? B.GetSize().Y : 0.0;
 	return L > 100.0 && L < 2500.0 ? L : 500.0;
+}
+
+double ADIChaosDriveTest::Gap2D(const ADITruck* A, const ADITruck* B) const
+{
+	// Their boxes seen from above as two turned rectangles; separating axes: the largest gap along any of
+	// their four sides' directions is the gap between them, and if none is open they overlap by the least.
+	// (8 Dec: judged by centres, a Scout that shoved the parked Ranger round and stopped beside it, 2 m
+	// between centres, read as having gone into it.)
+	struct FRect { FVector2D C, Ax[2]; double H[2]; };
+	auto RectOf = [this](const ADITruck* T, FRect& R) -> bool
+	{
+		const FBox Bx = Footprint(T);
+		if (!Bx.IsValid || Bx.GetSize().X > 2500.0 || Bx.GetSize().Y > 2500.0) return false;
+		const FTransform Xf = T->GetActorTransform();
+		const FVector C = Xf.TransformPosition(Bx.GetCenter());
+		R.C = FVector2D(C.X, C.Y);
+		R.Ax[0] = FVector2D(Xf.GetUnitAxis(EAxis::X)).GetSafeNormal();
+		R.Ax[1] = FVector2D(Xf.GetUnitAxis(EAxis::Y)).GetSafeNormal();
+		R.H[0] = 0.5 * Bx.GetSize().X;
+		R.H[1] = 0.5 * Bx.GetSize().Y;
+		return true;
+	};
+	FRect Ra, Rb;
+	if (!A || !B || !RectOf(A, Ra) || !RectOf(B, Rb)) return 1e9;
+	auto Reach = [](const FRect& R, const FVector2D& Ax) { return R.H[0] * FMath::Abs(FVector2D::DotProduct(R.Ax[0], Ax)) + R.H[1] * FMath::Abs(FVector2D::DotProduct(R.Ax[1], Ax)); };
+	double Gap = -1e9;
+	for (const FRect* R : {&Ra, &Rb})
+		for (const FVector2D& Ax : R->Ax)
+			Gap = FMath::Max(Gap, FMath::Abs(FVector2D::DotProduct(Rb.C - Ra.C, Ax)) - Reach(Ra, Ax) - Reach(Rb, Ax));
+	return Gap;
 }
 
 double ADIChaosDriveTest::GroundZ(const FVector& At) const
@@ -577,7 +612,8 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		}
 		if (In < 3.0) return;
 		ParkedAt = Parked.IsValid() ? Parked->GetActorLocation() : ParkedAt;
-		NearestCm = 1e9;
+		ParkedYawFrom = Parked.IsValid() ? Parked->GetActorRotation().Yaw : 0.0;
+		NearestCm = GapLeastCm = 1e9;
 		Go(EStage::Bump);
 		return;
 	}
@@ -593,15 +629,17 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 		}
 		Controls(0.35f, 0.f, 0.f, 1, false);
 		NearestCm = FMath::Min(NearestCm, FVector::Dist2D(Truck->GetActorLocation(), Parked->GetActorLocation()));
+		GapLeastCm = FMath::Min(GapLeastCm, Gap2D(Truck.Get(), Parked.Get()));
 		if (In < 10.0) return;
-		// The Ranger stands across her path: her half length and its half width (its length across her is
-		// its width; 1.2 m is a narrow truck's half width) are as close as their centres can come.
-		const double Least = 0.5 * Length(Truck.Get()) + 100.0;
+		// Judged by their part meshes' boxes seen from above: touching, or a little into each other where a
+		// box's corner is air (mirrors, arches, a bumper's ends), passes; a metre into each other is through.
 		const double Shoved = FVector::Dist2D(Parked->GetActorLocation(), ParkedAt);
-		const FString N = FString::Printf(TEXT("centres %.0f cm apart at the closest (%.0f cm the least they can be), the Ranger shoved %.0f cm, she is doing %.1f km/h"), NearestCm, Least, Shoved, FMath::Abs(S->Speed) * 3.6);
+		const double Swung = FMath::Abs(FRotator::NormalizeAxis(Parked->GetActorRotation().Yaw - ParkedYawFrom));
+		const FString N = FString::Printf(TEXT("boxes %.0f cm apart at the closest (< 0 into each other), centres %.0f cm, the Ranger shoved %.0f cm and swung %.0f deg, she is doing %.1f km/h"), GapLeastCm, NearestCm, Shoved, Swung, FMath::Abs(S->Speed) * 3.6);
 		UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s bump: %s"), *Kinds[KindAt].ToString(), *N);
-		if (NearestCm < Least - 30.0) Fail(Step(TEXT("bump")), TEXT("they went into each other: ") + N);
-		else if (NearestCm > Least + 300.0) Fail(Step(TEXT("bump")), TEXT("she never reached it: ") + N);
+		if (GapLeastCm > 1e8) Fail(Step(TEXT("bump")), TEXT("no boxes to judge them by: ") + N);
+		else if (GapLeastCm < -60.0) Fail(Step(TEXT("bump")), TEXT("they went into each other: ") + N);
+		else if (GapLeastCm > 300.0) Fail(Step(TEXT("bump")), TEXT("she never reached it: ") + N);
 		else Pass(Step(TEXT("bump")) + TEXT(" (") + N + TEXT(")"));
 		Controls(0.f, 1.f, 0.f, 0, true);
 		Parked->OnDestroyed.RemoveDynamic(this, &ADIChaosDriveTest::OnParkedGone);

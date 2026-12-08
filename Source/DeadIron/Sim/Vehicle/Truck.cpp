@@ -374,8 +374,54 @@ void TruckSim::Right(TruckState& t, const ITerrain& Ground) const
 	// Her heading from her nose (design -z), or from her right side when she stands on her nose or tail.
 	const V3 F = V3(0, 0, -1).Rotated(t.Rot), Rt = V3(1, 0, 0).Rotated(t.Rot);
 	const double Yaw = (F.x * F.x + F.z * F.z > 0.04) ? std::atan2(-F.x, -F.z) : std::atan2(-Rt.z, Rt.x);
-	t.Rot = Quat::FromAxisAngle(V3(0, 1, 0), Yaw);
+	const Quat Level = Quat::FromAxisAngle(V3(0, 1, 0), Yaw);
+	// Stood with the ground's slope under her wheels, not level: on a hillside a long truck stood level has its
+	// uphill end in the ground, and a physics engine throws her out of it (8 Dec: the Carrier, righted on a 20
+	// degree bank, went straight back over). The slope is a plane fitted to the ground under her wheels.
+	double Sx = 0, Sz = 0, Sh = 0, Sxx = 0, Szz = 0, Sxz = 0, Sxh = 0, Szh = 0;
+	int Np = 0;
+	for (const TruckKit::Mount& m : K.Mounts)
+	{
+		const V3 W = m.P.Rotated(Level);
+		const double h = Ground.Height(t.Pos.x + W.x, t.Pos.z + W.z);
+		Sx += W.x; Sz += W.z; Sh += h; Sxx += W.x * W.x; Szz += W.z * W.z; Sxz += W.x * W.z; Sxh += W.x * h; Szh += W.z * h;
+		Np++;
+	}
+	V3 Normal(0, 1, 0);
+	if (Np >= 3)
+	{
+		// Least squares h = a + b x + c z, about her centre.
+		const double Mx = Sx / Np, Mz = Sz / Np, Mh = Sh / Np;
+		const double Cxx = Sxx / Np - Mx * Mx, Czz = Szz / Np - Mz * Mz, Cxz = Sxz / Np - Mx * Mz;
+		const double Cxh = Sxh / Np - Mx * Mh, Czh = Szh / Np - Mz * Mh;
+		const double Det = Cxx * Czz - Cxz * Cxz;
+		if (std::fabs(Det) > 1e-9)
+		{
+			const double b = (Cxh * Czz - Czh * Cxz) / Det, c = (Czh * Cxx - Cxh * Cxz) / Det;
+			Normal = V3(-b, 1, -c).Normalized();
+		}
+	}
+	// (No steeper than 30 degrees: past that she would only roll off again, and slides down it instead.)
+	const double MaxTilt = 30.0 * 3.14159265358979 / 180.0;
+	double Tilt = std::acos(std::max(-1.0, std::min(1.0, Normal.y)));
+	V3 Axis = V3(0, 1, 0).Cross(Normal);
+	const Quat Slope = (Axis.Length() > 1e-6) ? Quat::FromAxisAngle(Axis.Normalized(), std::min(Tilt, MaxTilt)) : Quat();
+	t.Rot = Quat::Mul(Slope, Level).Normalized();
+	// High enough that no wheel at its rest length and no point of her body is in the ground (10 cm clear).
 	t.Pos.y = Ground.Height(t.Pos.x, t.Pos.z) + K.Com.y + 0.1;
+	const V3 Up = V3(0, 1, 0).Rotated(t.Rot);
+	double Lift = 0;
+	for (size_t i = 0; i < K.Mounts.size(); i++)
+	{
+		const V3 Foot = K.Mounts[i].P.Rotated(t.Rot) + t.Pos - Up * (RestLengthOf(i) + K.R);
+		Lift = std::max(Lift, Ground.Height(Foot.x, Foot.z) + 0.1 - Foot.y);
+	}
+	for (const V3& P : K.BodyPoints)
+	{
+		const V3 W = P.Rotated(t.Rot) + t.Pos;
+		Lift = std::max(Lift, Ground.Height(W.x, W.z) + 0.1 - W.y);
+	}
+	t.Pos.y += Lift;
 	t.Vel = V3();
 	t.AngVel = V3();
 	t.Speed = 0;

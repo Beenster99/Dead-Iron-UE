@@ -24,7 +24,10 @@ pressure or our faults).
   still bump into `Vehicle/DITruckReach`'s per-part boxes). Her old `Body` box stays query-only for
   traces that look for trucks.
 - **Teleports.** Anything that puts her somewhere by writing her `TruckState` (righting, the Carrier's
-  deck, tests) is noticed at the next substep and handed to the body (`ADITruck::PhysSync`).
+  deck, tests) is noticed at the next substep and handed to the body (`ADITruck::PhysSync`). Righting
+  (`TruckSim::Right`) stands her on the slope under her wheels (to 30 degrees) and lifts her until every
+  wheel and body point is 10 cm clear: stood level on a bank, a long truck's uphill end was in the ground
+  and Chaos threw her back over.
 
 ## What is the truck sim's
 
@@ -86,7 +89,8 @@ drum on her power take-off (`TruckState::PtoLoad`, added to the Sim/Recovery win
 - `Tools/chaos_drive_test.ps1` (`-DIChaosDriveTest`, `Vehicle/DIChaosDriveTest.h`): every drivable kind on
   the estate in turn: her Chaos body and welded parts and mass, at rest on all wheels without bobbing,
   started, driven 12 s changing up (Chaos's speed agreeing with her sim's), braked (nose dips), turned
-  (leans, stays up), run slowly into a parked Ranger (no passing through), laid on her side (stays down)
+  (leans, stays up), run slowly into a parked Ranger (no passing through: their part boxes seen from above no more than
+  60 cm into each other; shoving it round is allowed), laid on her roof (stays down)
   and righted. Never under the ground, never flying apart. `-OffScreen` needs no screen; `-Kinds a,b`
   runs only those. Screenshots in `Saved/Screenshots/chaos_<kind>.png`.
 - The Unreal hands-off tests run on Si-Beast (package.ps1 gates).
