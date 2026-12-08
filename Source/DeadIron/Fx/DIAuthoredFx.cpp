@@ -99,7 +99,7 @@ const FContract* ContractOf(const TCHAR* System)
 	return nullptr;
 }
 
-FString PathOf(const TCHAR* System) { return FString::Printf(TEXT("/Game/Authored/Niagara/%s.%s"), System, System); }
+FString PathOf(const TCHAR* System) { return FString::Printf(TEXT("/Game/Authored/Niagara/Workshop/%s.%s"), System, System); }
 
 UNiagaraSystem* Load(const TCHAR* System)
 {

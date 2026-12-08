@@ -1,5 +1,5 @@
 # The workshop effects' hands-off check (Docs/WorkshopFx.md "Tests"; Source/DeadIron/Fx/DIWorkFxCheck.h): in the
-# estate (or -Map), alone: every hand-authored Niagara system under Content/Authored/Niagara checked against its
+# estate (or -Map), alone: every hand-authored Niagara system under Content/Authored/Niagara/Workshop checked against its
 # contract (the user parameters the game sets), then a Ranger stood in front of the player and each effect shown
 # against her side (blast, paint, oil, weld, drip, spray), filmed, and its cost in frame time measured.
 # Prints the DI TEST and "workfx" lines and where the screenshots are. Exit 0 only if "DI TEST PASS workfx" and

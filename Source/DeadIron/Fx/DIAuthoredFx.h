@@ -2,7 +2,7 @@
 //
 // The workshop's effects (blasting, primer and paint spray, the oil can, welding, leak drips and puddles,
 // wheel water) are Niagara systems made by hand in the editor on Si-Beast and kept under
-// Content/Authored/Niagara (/Game/Authored/Niagara). No script or builder makes them. The game only feeds
+// Content/Authored/Niagara/Workshop (/Game/Authored/Niagara/Workshop). No script or builder makes them. The game only feeds
 // each one its user parameters (where, which way, how hard, what colour, what was born this frame); the
 // particles themselves are simulated by Niagara on the GPU, colliding with what is really there.
 //
@@ -45,7 +45,7 @@ struct FParam
 
 struct FContract
 {
-	const TCHAR* System;   // NS_DI..., under /Game/Authored/Niagara
+	const TCHAR* System;   // NS_DI..., under /Game/Authored/Niagara/Workshop
 	const TCHAR* What;
 	TArray<FParam> Params;
 };
@@ -54,7 +54,7 @@ struct FContract
 const TArray<FContract>& Contracts();
 const FContract* ContractOf(const TCHAR* System);
 
-// "/Game/Authored/Niagara/<System>.<System>".
+// "/Game/Authored/Niagara/Workshop/<System>.<System>".
 FString PathOf(const TCHAR* System);
 // The authored system, or nullptr after an error in the log (once a system) naming what's missing.
 UNiagaraSystem* Load(const TCHAR* System);

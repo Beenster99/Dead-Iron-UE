@@ -1,5 +1,5 @@
 // One tool's jet drawn. The blaster, the primer and paint guns and the oil can are hand-authored Niagara
-// systems (NS_DIBlast, NS_DIPaintSpray, NS_DIOilSpray under /Game/Authored/Niagara; Docs/WorkshopFx.md):
+// systems (NS_DIBlast, NS_DIPaintSpray, NS_DIOilSpray under /Game/Authored/Niagara/Workshop; Docs/WorkshopFx.md):
 // Niagara simulates and draws their particles on the GPU from the aim this is fed (Jet/DIJetFxNiagara.cpp),
 // while Sim/Jet keeps running here for what the game counts (hits that pile up, the tests).
 // The pressure washer's water still uses the older drawing below until its own Niagara jet lands.

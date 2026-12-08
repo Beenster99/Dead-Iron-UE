@@ -5,7 +5,7 @@ Plan (8 Dec 2026, thread "Rebuild workshop effects in Niagara"):
 there and none is taken.
 
 Five effects are hand-authored Niagara systems, made in the Unreal editor on Si-Beast and kept in
-`Content/Authored/Niagara` (`/Game/Authored/Niagara`, Git LFS; rules in `Docs/Authoring.md`):
+`Content/Authored/Niagara/Workshop` (`/Game/Authored/Niagara/Workshop`, Git LFS; rules in `Docs/Authoring.md`):
 
 | System | Effect | Fed by |
 |---|---|---|
@@ -92,7 +92,7 @@ Every system: GPU simulation, lit translucent or opaque materials (never constan
 except glowing metal in physical nits), soft edges against surfaces (depth fade), a Niagara Effect Type
 with a GPU budget and scalability tied to Graphics > Effects, fixed bounds sized to the effect.
 Smoke, dust, mist and steam use flipbooks baked from Niagara Fluids simulations in the editor (Niagara
-Baker, with motion vectors for smooth blending), kept under `Content/Authored/Niagara/Textures`.
+Baker, with motion vectors for smooth blending), kept under `Content/Authored/Niagara/Workshop/Textures`.
 
 - **Blast** (reference: the person's Reshine clip, `/mnt/project-files/Reshine 2026.12.01 - 17.44.03.01.mp4`,
   and `blast-look/compare-b21`): a tight fast stream of fine grit streaks (motion-stretched), a soft cone of

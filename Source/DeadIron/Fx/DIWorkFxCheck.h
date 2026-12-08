@@ -1,6 +1,6 @@
 // The workshop effects' hands-off check (Docs/WorkshopFx.md "Tests"; Tools/workfx_test.ps1):
 //   -DIWorkFxCheck   on any map (the packaged estate too):
-//     workfx:contract:<NS>  every authored system loads from /Game/Authored/Niagara and exposes each user
+//     workfx:contract:<NS>  every authored system loads from /Game/Authored/Niagara/Workshop and exposes each user
 //                           parameter of its contract (Fx/DIAuthoredFx) with the right type;
 //     then a Ranger stood in front of the player and each system shown against her side for six seconds,
 //     fed as the game feeds it, filmed from beside it (Saved/Screenshots/workfx_<name>.png, the picture

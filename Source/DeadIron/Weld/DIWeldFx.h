@@ -1,5 +1,5 @@
 // The welder's sparks, spatter, fume and pool glow (Docs/WorkshopFx.md): the hand-authored Niagara system
-// NS_DIWeld (/Game/Authored/Niagara), fed from its welder's replicated arc on every machine that draws. The
+// NS_DIWeld (/Game/Authored/Niagara/Workshop), fed from its welder's replicated arc on every machine that draws. The
 // arc's own light stays the welder's Glare (Weld/DIWelder); the sparks bring their own small lights.
 // The parameters set here are NS_DIWeld's contract in Fx/DIAuthoredFx.cpp.
 #pragma once
