@@ -282,7 +282,9 @@ void ADIRecceTest::HostSteps()
 		// (Its middle there: a part's mesh is built where it sits on her, so spawned at her own spot it lies in her
 		// body, and on a Chaos truck that kicks her away. PR 567's runs: wheels 55 cm off their axles, 5.6 m off.)
 		const FVector Off = Mesh ? Mesh->GetBounds().Origin : FVector::ZeroVector;
-		Part = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(FVector(Stand.X, Stand.Y, Truck->GetActorLocation().Z + 60.0) - Off), SP);
+		// (Beside the guest, not in them: a Chaos door made inside a pawn shoves it metres away from her bed.)
+		const FVector Aside = FVector::CrossProduct((Tail - Load).GetSafeNormal2D(), FVector::UpVector) * 90.0;
+		Part = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(FVector(Stand.X, Stand.Y, Truck->GetActorLocation().Z + 40.0) + Aside - Off), SP);
 		if (!Part || !Mesh)
 		{
 			Fail(TEXT("part"), TEXT("no loose part"));
@@ -423,7 +425,8 @@ void ADIRecceTest::GuestSteps()
 		{
 			double D = 0;
 			Cargo->LoadPoint(Me()->GetActorLocation(), D);
-			UE_LOG(LogDeadIron, Log, TEXT("recce test: the cargo hands see no bed in reach (%.0f cm from it)"), D);
+			UE_LOG(LogDeadIron, Log, TEXT("recce test: the cargo hands see no bed in reach (%.0f cm from it; guest at %s, her at %s)"), D,
+				   *Me()->GetActorLocation().ToCompactString(), *Truck->GetActorLocation().ToCompactString());
 		}
 		H->ServerStow(Cargo);
 		return true;
