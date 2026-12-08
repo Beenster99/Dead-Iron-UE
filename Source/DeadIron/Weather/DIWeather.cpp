@@ -36,6 +36,11 @@ using namespace DeadIronSim;
 
 namespace
 {
+// How hard the wind drifts the lying snow, 0 still .. 1 a gale (SnowGround.h WindDrift, MPC_Weather Wind, as the materials work it).
+double SnowWindOf(const TorqueWeather::State& S)
+{
+	return FMath::Clamp((TorqueWeather::SwayFromWind(S) - 0.3) / 1.5, 0.0, 1.0);
+}
 // The light's yaw for a bearing (degrees from north): the levels have x east and y south, and the light
 // shines away from the sun (torque-shed-ue's LightYaw).
 double LightYaw(double Bearing)
@@ -553,7 +558,13 @@ void ADIWeather::DriveGround()
 			Wet.Open = W.Open;
 			Wet.Forest = W.Forest;
 			Ground->SetWetness(Wet);
-			Ground->SetSnow(GroundSnowOf(W));
+			// (And the wind that drifts it, as MPC_Weather has it for the materials: SnowGround.h WindDrift.)
+			FGroundSnow Sn = GroundSnowOf(W);
+			const double To = FMath::DegreesToRadians(Sky.WindFrom + 180.0);
+			Sn.WindX = FMath::Sin(To);
+			Sn.WindZ = -FMath::Cos(To);
+			Sn.Wind = SnowWindOf(Sky);
+			Ground->SetSnow(Sn);
 		}
 #endif
 }

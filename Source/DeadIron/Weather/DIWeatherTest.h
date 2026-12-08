@@ -14,6 +14,8 @@
 //
 // -DIRainShots=<folder> instead takes the two pictures: heavy rain at night in the yard beside a truck under
 // the open sky with her headlamps on (rain_night.png), and snow falling on the highest ground near (snow_hill.png), then quits.
+// With -DIRainShotSet=surfaces: the lying snow with a truck's tracks and boot prints, drifted round a truck
+// (snow_tracks.png), and heavy rain running off her in streams with boot prints in the mud (rain_runoff.png).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -37,6 +39,10 @@ private:
 	FString ShotDir;
 	UPROPERTY() TObjectPtr<class ACameraActor> Camera;
 	void TickShots(class ADIWeather* Wx, class APlayerController* PC);
+	void TickSurfaceShots(class ADIWeather* Wx, class APlayerController* PC);
+	class ADITruck* OpenTruck(const FVector& Eye) const;
+	FVector OpenView(const FVector& At, const FVector& Fwd, double Dist, double Height) const;
+	UPROPERTY() TObjectPtr<class ADITruck> ShotTruck;
 	void Look(class APlayerController* PC, const FVector& From, const FVector& To);
 	void Next();
 	void Pass(const FString& S);

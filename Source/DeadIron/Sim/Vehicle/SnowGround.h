@@ -16,6 +16,7 @@ struct SnowPatch
 	double Slush = 0.0;     // 0..1 thawing to slush
 	double Ice = 0.0;       // 0..1 thaw refrozen: ice under it
 	double Severity = 1.0;  // the difficulty's: 0.6 settled, 1 changeable, 1.35 wet
+	double Packed = 0.0;    // 0..1 pressed by wheels and boots that went before (Sim/Weather/SnowField.h): thinner, slicker, carries
 };
 
 // The lying snow over the estate, by height: depth at 0, 120, 240, 360 and 480 m above Ordnance Datum.
@@ -25,6 +26,9 @@ struct FGroundSnow
 	static constexpr double Step = 120.0;
 	double Depth[Bands] = {0, 0, 0, 0, 0};
 	double Slush = 0.0, Ice = 0.0, Severity = 1.0;
+	// The wind that drifts it (towards: x east, z south, as MPC_Weather WindX, WindY) and how hard, 0 still .. 1 a
+	// gale (DIWeather sets them with the depths).
+	double WindX = 0.71, WindZ = -0.71, Wind = 0.0;
 	bool Any() const
 	{
 		for (double D : Depth)
@@ -68,6 +72,25 @@ inline double DriftAt(double X, double Z)
 {
 	const double N = 0.65 * SnowNoise(X, Z, 12.0) + 0.35 * SnowNoise(X + 41.0, Z - 17.0, 4.0);
 	return 0.35 + 1.3 * N + (N > 0.7 ? 0.5 * (N - 0.7) / 0.3 : 0.0);
+}
+// The drifts the wind lays (Docs/Weather.md "Lying snow"): DriftAt's noise drawn out along the wind into
+// long ridges (cells 2.5 times as long down the wind as across it), and the ground's own lee: a face turned
+// away from the wind (its normal's level part along the way the wind blows) gathers snow, a face into it is
+// scoured. Still air leaves DriftAt's. The materials (Tools/weather/snow_surface.hlsl) work the same sums
+// from MPC_Weather's WindX, WindY and Wind (the sway: (Wind - 0.3) / 1.5 here). Wind 0 .. 1; Nx, Nz the ground's unit normal's level part.
+inline double WindDrift(double X, double Z, double Wx, double Wz, double Wind, double Nx, double Nz)
+{
+	const double Still = DriftAt(X, Z);
+	if (Wind <= 0.0) return Still;
+	const double U = (X * Wx + Z * Wz) * 0.4, V = -X * Wz + Z * Wx;
+	const double N = 0.65 * SnowNoise(U, V, 12.0) + 0.35 * SnowNoise(U + 41.0, V - 17.0, 4.0);
+	double Blown = 0.35 + 1.3 * N + (N > 0.7 ? 0.5 * (N - 0.7) / 0.3 : 0.0);
+	double Lee = (Nx * Wx + Nz * Wz) * 4.0;
+	Lee = Lee < -0.6 ? -0.6 : Lee > 0.8 ? 0.8 : Lee;
+	Blown *= 1.0 + Lee;
+	const double W = Wind > 1.0 ? 1.0 : Wind;
+	const double D = Still + (Blown - Still) * W;
+	return D < 0.2 ? 0.2 : D > 2.6 ? 2.6 : D;
 }
 
 inline double SnowSmooth(double A, double B, double X)

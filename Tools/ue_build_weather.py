@@ -1768,7 +1768,7 @@ def snow_cover_material():
     eye = g.node(unreal.MaterialExpressionVectorParameter, -1700, parameter_name="Eye", default_value=unreal.LinearColor(0, 0, 0, 0))
     cover = g.node(unreal.MaterialExpressionVectorParameter, -1700, parameter_name="Cover", default_value=unreal.LinearColor(50, 128, 0, 0))
     ins = ["Col", "Base", "N", "WP", "Depth", "Model", "Eye", "B0", "B1", "B2", "B3", "B4", "Slush", "Fresh",
-           "Cover", "CoverTex", "RutTex", "RutWindow", "PatchGrid"]
+           "Cover", "CoverTex", "RutTex", "RutWindow", "PatchGrid", "Spec"]
     c = _custom(g, code["SNOW"], unreal.CustomMaterialOutputType.CMOT_FLOAT3, ins)
 
     def mask(n, comps):
@@ -1781,7 +1781,7 @@ def snow_cover_material():
                       ("B2", weather_param(g, "SnowB2")), ("B3", weather_param(g, "SnowB3")), ("B4", weather_param(g, "SnowB4")),
                       ("Slush", weather_param(g, "Slush")), ("Fresh", weather_param(g, "SnowFresh")), ("Cover", cover),
                       ("CoverTex", tex("CoverTex")), ("RutTex", tex("RutTex")), ("RutWindow", vec("RutWindow", (0, 0, 0, 0))),
-                      ("PatchGrid", vec("PatchGrid", (25, 1024, 0, 0)))):
+                      ("PatchGrid", vec("PatchGrid", (25, 1024, 0, 0))), ("Spec", mask(scene("PPI_SPECULAR"), 1))):
         g.link(src, c, name)
     mel.connect_material_property(c, "", M.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
@@ -1790,10 +1790,60 @@ def snow_cover_material():
     return m
 
 
+# --- The lying snow in the surfaces' own materials (Tools/weather/snow_surfaces.py) -------------------------
+
+def snow_target(name, size, fmt, clear):
+    """A render target ADIWeatherFx writes the snow's marks or the cover picture into (DIWeatherSnow.cpp)."""
+    path = SKY_DIR + "/" + name
+    rt = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    if rt is None:
+        rt = asset_tools.create_asset(name, SKY_DIR, unreal.TextureRenderTarget2D, unreal.TextureRenderTargetFactoryNew())
+    for k, v in (("size_x", size), ("size_y", size), ("render_target_format", fmt), ("clear_color", clear),
+                 ("address_x", unreal.TextureAddress.TA_WRAP), ("address_y", unreal.TextureAddress.TA_WRAP),
+                 ("auto_generate_mips", False), ("srgb", False)):
+        try_set(rt, k, v)
+    unreal.EditorAssetLibrary.save_loaded_asset(rt)
+    log("%s made (%dx%d)" % (name, size, size))
+    return rt
+
+
+def snow_targets():
+    """RT_DISnowTracks (1024 RG8: the snow pressed, prints in the mud) and RT_DISnowCover (128 RG32F: the
+    cover picture's heights and the wind's drifts), Docs/Weather.md "Lying snow"."""
+    fmt = unreal.TextureRenderTargetFormat
+    a = snow_target("RT_DISnowTracks", 1024, fmt.RTF_RG8, unreal.LinearColor(0, 0, 0, 0))
+    b = snow_target("RT_DISnowCover", 128, fmt.RTF_RG32F, unreal.LinearColor(-1.0e7, 0, 0, 0))
+    return a is not None and b is not None
+
+
+def snow_surfaces():
+    """The snow in the ground's, the rut patch's, the yard's, the shed's and the trucks' own materials."""
+    import sys
+    here = os.path.join(os.path.abspath(unreal.Paths.project_dir()), "Tools", "weather")
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import snow_surfaces as ss
+    done, missing = ss.apply_all()
+    bad = [p for p in missing if unreal.EditorAssetLibrary.does_asset_exist(p)]
+    for p in bad:
+        unreal.log_warning("[DeadIron] weather: %s has no snow of its own" % p)
+    for p in done:
+        m = unreal.load_asset(p)
+        if not compiles(m, p.rsplit("/", 1)[1]):
+            bad.append(p)
+    return not bad
+
+
+
 def build():
     made = {}
     made["MPC_Weather"] = weather_mpc() is not None
     made["MPC_Sky"] = sky_mpc() is not None
+    try:
+        made["Snow render targets"] = snow_targets()
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] weather: snow render targets failed: %s" % e)
+        made["Snow render targets"] = False
     for name, fn in (("M_DICloud", cloud_material_v2), ("M_DIHighCloud", high_cloud_material),
                      ("M_DIRainShaft", rain_shaft_material), ("M_DIRainbow", rainbow_material),
                      ("M_DIStars", stars_material), ("M_DIBolt", bolt_material), ("M_DIRainSprite", rain_material),
@@ -1812,6 +1862,11 @@ def build():
     except Exception as e:  # noqa: BLE001
         unreal.log_warning("[DeadIron] weather: Niagara weather failed: %s" % e)
         made["Niagara weather"] = False
+    try:
+        made["Snow surfaces"] = snow_surfaces()
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] weather: snow surfaces failed: %s" % e)
+        made["Snow surfaces"] = False
     bad = [k for k, v in made.items() if not v]
     log("built %d of %d%s" % (len(made) - len(bad), len(made), (": NOT " + ", ".join(bad)) if bad else ""))
     unreal.log("[DeadIron] weather assets %s" % ("PASS" if not bad else "FAILED"))

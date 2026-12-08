@@ -62,6 +62,20 @@ def try_set(obj, prop, value):
 
 # ---- Materials -------------------------------------------------------------------------------
 
+def _lay_snow(m, kind, displace=None):
+    """The lying snow in this material too (Tools/weather/snow_surfaces.py, Docs/Weather.md "Lying snow")."""
+    import os as _os
+    import sys as _sys
+    here = _os.path.join(_os.path.abspath(unreal.Paths.project_dir()), "Tools", "weather")
+    if here not in _sys.path:
+        _sys.path.insert(0, here)
+    try:
+        import snow_surfaces
+        snow_surfaces.add_snow(m, kind, displace)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] no snow of its own in %s: %s" % (m.get_name(), e))
+
+
 def base_material():
     """M_GreyBox: a colour parameter, roughness, and a faint 1 m world-aligned grid so distances read."""
     path = MAT_DIR + "/M_GreyBox"
@@ -106,6 +120,7 @@ def base_material():
     mel.connect_material_expressions(sat, "", darken, "Alpha")
     mel.connect_material_property(darken, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    _lay_snow(m, 1)
     mel.recompile_material(m)
     unreal.EditorAssetLibrary.save_asset(path)
     return m

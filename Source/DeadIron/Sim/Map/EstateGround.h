@@ -99,6 +99,7 @@ public:
 	// (Snow, Docs/Weather.md) The lying snow by height (ADIWeather sets it every game minute), drifted, a
 	// little less under the trees, none on the bridges' decks.
 	bool SnowAt(double X, double Z, SnowPatch& Out) const override;
+	void PressSnow(double X, double Z, double HalfLen, double HalfWid, double Yaw, double Amount, bool bMud) const override;
 	void SetSnow(const FGroundSnow& S) { Snow = S; }
 	const FGroundSnow& GetSnow() const { return Snow; }
 	void ObstaclesNear(double X, double Z, double R, std::vector<Obstacle>& Out) const override;

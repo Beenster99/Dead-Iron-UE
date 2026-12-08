@@ -787,6 +787,20 @@ BARE = """
 float t = W0.x + W0.y + W0.z + W0.w + W1.x + W1.y + W2.x + W2.y;
 return t > 1e-3 ? (W1.x + W1.y + W2.x + W2.y) / t : 0.0;
 """
+def _lay_snow(m, kind, displace=None):
+    """The lying snow in this material too (Tools/weather/snow_surfaces.py, Docs/Weather.md "Lying snow")."""
+    import os as _os
+    import sys as _sys
+    here = _os.path.join(_os.path.abspath(unreal.Paths.project_dir()), "Tools", "weather")
+    if here not in _sys.path:
+        _sys.path.insert(0, here)
+    try:
+        import snow_surfaces
+        snow_surfaces.add_snow(m, kind, displace)
+    except Exception as e:  # noqa: BLE001
+        unreal.log_warning("[DeadIron] no snow of its own in %s: %s" % (m.get_name(), e))
+
+
 def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None, far=False, name=None):
     """M_EstateGround (the tiles), or with far=True M_EstateFieldFar: the same look on the field's coarse copy
     (Far_Field_*), drawn everywhere (it lies wholly under the tiles: make_terrain.py field_under), without the
@@ -861,6 +875,7 @@ def ground_material(tex, spec, rvt, kind, surface, mpc, mpc_names, weights=None,
     mel.connect_material_property(base, base_out, unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(r_, r_out, unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(nrm, nrm_out, unreal.MaterialProperty.MP_NORMAL)
+    _lay_snow(m, 0, "nanite")
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     return m

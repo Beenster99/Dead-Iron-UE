@@ -10,12 +10,16 @@
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
+#include "Weather/SnowField.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/UObjectIterator.h"
 #if __has_include("Map/DIEstate.h")
 #include "Map/DIEstate.h"
 #include "Sim/Map/EstateGround.h"
@@ -48,7 +52,9 @@ void ADIWeatherTest::StartIfAsked(UWorld* World)
 	{
 		T->bShots = true;
 		T->ShotDir = Dir;
-		T->Step = 100;
+		// (-DIRainShotSet=surfaces: the lying snow's and the runoff's pictures instead, Docs/Weather.md "Lying snow")
+		FString Set;
+		T->Step = FParse::Value(FCommandLine::Get(), TEXT("DIRainShotSet="), Set) && Set == TEXT("surfaces") ? 200 : 100;
 	}
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rain %s started on %s"), bShots ? TEXT("pictures") : TEXT("check"), *World->GetMapName());
 }
@@ -62,6 +68,208 @@ void ADIWeatherTest::Look(APlayerController* PC, const FVector& From, const FVec
 	Camera->GetCameraComponent()->bConstrainAspectRatio = false;
 	PC->SetViewTarget(Camera);
 	if (PC->GetHUD()) PC->GetHUD()->bShowHUD = false;
+}
+
+// Whether a tree's crown hangs over P within R (cm): the woods are instanced meshes whose leaves block no
+// trace, so their instances (anything over 4 m tall) are looked for round P at a few heights instead.
+static bool UnderCanopy(UWorld* World, const FVector& P, double R)
+{
+	for (TObjectIterator<UInstancedStaticMeshComponent> It; It; ++It)
+	{
+		const UInstancedStaticMeshComponent* Ism = *It;
+		if (Ism->GetWorld() != World || !Ism->GetStaticMesh() || Ism->GetInstanceCount() == 0) continue;
+		const FBoxSphereBounds B = Ism->Bounds;
+		if (FVector::Dist2D(B.Origin, P) > B.SphereRadius + R) continue;
+		const double Tall = Ism->GetStaticMesh()->GetBounds().BoxExtent.Z * 2.0;
+		for (const double Up : {400.0, 1000.0, 1800.0})
+		{
+			for (const int32 I : Ism->GetInstancesOverlappingSphere(P + FVector(0, 0, Up), R, true))
+			{
+				FTransform T;
+				if (Ism->GetInstanceTransform(I, T, true) && Tall * T.GetScale3D().Z > 400.0) return true;
+			}
+		}
+	}
+	return false;
+}
+
+// The yard's truck nearest the camera with the open sky over her (nothing over her cab for 50 m, no tree's crown within 7 m).
+ADITruck* ADIWeatherTest::OpenTruck(const FVector& Eye) const
+{
+	UWorld* World = GetWorld();
+	ADITruck* Near = nullptr;
+	double Best = TNumericLimits<double>::Max();
+	FCollisionQueryParams Open(SCENE_QUERY_STAT(DIRainShotsOpen), false);
+	for (TActorIterator<ADITruck> It(World); It; ++It)
+	{
+		FHitResult Over;
+		Open.ClearIgnoredSourceObjects();
+		Open.AddIgnoredActor(*It);
+		const FVector At = It->GetActorLocation() + FVector(0, 0, 400.0);
+		if (World->LineTraceSingleByChannel(Over, At, At + FVector(0, 0, 5000.0), ECC_Visibility, Open)) continue;
+		if (It->GetActorUpVector().Z < 0.85 || UnderCanopy(World, It->GetActorLocation(), 700.0)) continue;   // (on her wheels, not a wreck on her roof)
+		if (const double D = FVector::DistSquared(It->GetActorLocation(), Eye); D < Best) { Best = D; Near = *It; }
+	}
+	return Near;
+}
+
+// A camera spot about Dist from her at Height, under the open sky (nothing over it for 50 m), clear of branches
+// and with a clear line to her: tried round her from behind her quarter outward; the wanted spot if none is.
+FVector ADIWeatherTest::OpenView(const FVector& At, const FVector& Fwd, double Dist, double Height) const
+{
+	UWorld* World = GetWorld();
+	FCollisionQueryParams Open(SCENE_QUERY_STAT(DIRainShotsView), false);
+	Open.AddIgnoredActor(ShotTruck);
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd);
+	const FVector Wanted = At + (-Fwd * 0.9 + Right * 0.45).GetSafeNormal() * Dist + FVector(0, 0, Height);
+	for (const double Scale : {1.0, 0.75, 1.3, 0.55})
+	{
+		for (int32 K = 0; K < 24; ++K)
+		{
+			const double A = FMath::DegreesToRadians(153.0 + ((K & 1) ? 1.0 : -1.0) * 15.0 * ((K + 1) / 2));
+			const FVector Dir = Fwd * FMath::Cos(A) + Right * FMath::Sin(A);
+			const FVector Cam = At + Dir * (Dist * Scale) + FVector(0, 0, Height);
+			FHitResult Hit;
+			if (World->LineTraceSingleByChannel(Hit, Cam, Cam + FVector(0, 0, 5000.0), ECC_Visibility, Open)) continue;
+			if (UnderCanopy(World, Cam, 450.0)) continue;
+			if (World->LineTraceSingleByChannel(Hit, Cam, At + FVector(0, 0, 120.0), ECC_Visibility, Open)) continue;
+			if (World->SweepTestByChannel(Cam, Cam + FVector(0, 0, 1.0), FQuat::Identity, ECC_Visibility,
+				FCollisionShape::MakeSphere(150.f), Open)) continue;
+			return Cam;
+		}
+	}
+	UE_LOG(LogDeadIron, Warning, TEXT("DI rainshot: no open camera spot round the truck, shooting from the wanted one"));
+	return Wanted;
+}
+
+// The change's pictures for the lying snow (Docs/Weather.md "Lying snow"): a morning's snow in the yard round
+// the nearest truck under the open sky, a truck's wheel tracks curving past her and boot prints walking up to
+// her, drifted round her in the wind (snow_tracks.png, and from above, snow_tracks_top.png); then the snow
+// gone to heavy rain on soaked ground, water running off her cab and body in streams and sheets, boot prints
+// in the mud (rain_runoff.png). The truck and the camera are kept out from under the trees' crowns.
+void ADIWeatherTest::TickSurfaceShots(ADIWeather* Wx, APlayerController* PC)
+{
+	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+	DeadIronSim::FSnowField& F = DeadIronSim::SnowField();
+	auto Shoot = [this](const TCHAR* Name) {
+		const FString Path = FPaths::Combine(ShotDir, Name);
+		FScreenshotRequest::RequestScreenshot(Path, FParse::Param(FCommandLine::Get(), TEXT("DIRainShotUI")), false);
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS rainshot:%s"), *Path);
+	};
+	// Boots from A to B (cm), a pace 72 cm, the feet 22 cm apart, into the snow (0) or the mud (1).
+	auto Walk = [&F](const FVector& A, const FVector& B, int32 Channel) {
+		const FVector D = (B - A).GetSafeNormal2D();
+		const FVector Side(-D.Y, D.X, 0.0);
+		const double Yaw = FMath::Atan2(D.Y, D.X);
+		const int32 Steps = FMath::FloorToInt32(FVector::Dist2D(A, B) / 72.0);
+		for (int32 I = 0; I < Steps; ++I)
+		{
+			const FVector At = A + D * (I * 72.0) + Side * ((I & 1) ? 11.0 : -11.0);
+			F.Press(At.X / 100.0, At.Y / 100.0, 0.15, 0.055, Yaw, 0.85, Channel);
+		}
+	};
+	switch (Step)
+	{
+	case 200:
+		if (Age < 6.0) break;
+		{
+			ShotTruck = OpenTruck(Eye);
+			if (!ShotTruck)
+			{
+				Fail(TEXT("rainshot"), TEXT("no truck under the open sky on this map"));
+				Quit();
+				break;
+			}
+			Wx->SetTimeScale(0.f);
+			Wx->SetChill(-9.0);
+			Wx->SetClockHour(11.0);
+			Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Steady, 6.0, false);
+			Wx->LaySnow(0.35);
+		}
+		Step = 201;
+		Age = 0.0;
+		break;
+	case 201:
+		if (Age < 3.0) break;   // (the snow laid on the ground, the marks' window round the camera)
+		{
+			const FVector At = ShotTruck->GetActorLocation(), Fwd = (-ShotTruck->GetActorRightVector()).GetSafeNormal2D();
+			const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd);
+			const FVector Cam = OpenView(At, Fwd, 1000.0, 160.0);
+			Look(PC, Cam, At + Fwd * 300.0 + FVector(0, 0, -60.0));
+			// (The marks' window follows the camera: moved to the new one now, or the marks laid fall outside it.)
+			F.SetFocus(Cam.X / 100.0, Cam.Y / 100.0);
+			// A truck's wheels curving past her: two tracks 1.9 m apart, a tyre's patch every 10 cm.
+			for (int32 I = 0; I <= 260; ++I)
+			{
+				const double T = I / 260.0;
+				const FVector P = At - Fwd * 1600.0 + Fwd * (3200.0 * T) + Right * (-350.0 - 260.0 * FMath::Sin(T * PI));
+				const FVector Tan = (Fwd * 3200.0 - Right * 260.0 * PI * FMath::Cos(T * PI)).GetSafeNormal2D();
+				const FVector Across(-Tan.Y, Tan.X, 0.0);
+				for (const double Off : {-95.0, 95.0})
+				{
+					const FVector W = P + Across * Off;
+					F.Press(W.X / 100.0, W.Y / 100.0, 0.18, 0.15, FMath::Atan2(Tan.Y, Tan.X), 0.8, 0);
+				}
+			}
+			// And a walk from beside the camera up to her door.
+			Walk(Cam + Fwd * 150.0 - FVector(0, 0, 160.0), At - Right * 140.0, 0);
+		}
+		Step = 202;
+		Age = 0.0;
+		break;
+	case 202:
+		if (Age < 8.0) break;
+		Shoot(TEXT("snow_tracks.png"));
+		Step = 2021;
+		Age = 0.0;
+		break;
+	case 2021:   // (the same from 26 m straight above: the tracks' curve, the walk, the drift round her)
+		if (Age < 1.0) break;
+		Look(PC, ShotTruck->GetActorLocation() + FVector(-1.0, 0, 2600.0), ShotTruck->GetActorLocation());
+		Step = 2022;
+		Age = 0.0;
+		break;
+	case 2022:
+		if (Age < 3.0) break;
+		Shoot(TEXT("snow_tracks_top.png"));
+		Step = 203;
+		Age = 0.0;
+		break;
+	case 203:
+		if (Age < 2.0) break;
+		{
+			Wx->SetChill(0.0);
+			Wx->LaySnow(0.0);
+			Wx->SetClockHour(14.0);
+			Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Heavy, 6.0, false);
+			// Soaked ground (the prints show in wet mud).
+			DeadIronSim::FWeatherState S = Wx->GetState();
+			S.Open = 0.92;
+			S.Forest = 0.92;
+			Wx->RestoreState(S, 0.f);
+			const FVector At = ShotTruck->GetActorLocation(), Fwd = (-ShotTruck->GetActorRightVector()).GetSafeNormal2D();
+			const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd);
+			const FVector Cam = OpenView(At, Fwd, 430.0, 210.0);
+			Look(PC, Cam, At + Right * 60.0 + FVector(0, 0, 90.0));
+			F.SetFocus(Cam.X / 100.0, Cam.Y / 100.0);
+			Walk(Cam - FVector(0, 0, 230.0) + Fwd * 100.0, At + Right * 160.0 - Fwd * 60.0, 1);
+		}
+		Step = 204;
+		Age = 0.0;
+		break;
+	case 204:
+		if (Age < 10.0) break;   // (the roofs wetted: the streams running)
+		Shoot(TEXT("rain_runoff.png"));
+		Step = 205;
+		Age = 0.0;
+		break;
+	case 205:
+		if (Age < 3.0) break;
+		Quit();
+		break;
+	default:
+		break;
+	}
 }
 
 // The two pictures for the change's page (Docs/Weather.md): a held storm at 01:00 beside the yard's nearest truck under the open sky
@@ -235,7 +443,8 @@ void ADIWeatherTest::Tick(float DeltaSeconds)
 	}
 	if (bShots)
 	{
-		TickShots(Wx, const_cast<APlayerController*>(PC));
+		if (Step >= 200) TickSurfaceShots(Wx, const_cast<APlayerController*>(PC));
+		else TickShots(Wx, const_cast<APlayerController*>(PC));
 		if (Age > MostSeconds)
 		{
 			Fail(FString::Printf(TEXT("shot%d"), Step), TEXT("timed out"));
@@ -310,19 +519,32 @@ void ADIWeatherTest::Tick(float DeltaSeconds)
 		if (Age < Settle) break;
 		{
 			const DeadIronSim::FPrecipLook& L = Fx->GetLook();
-			bool bGround = true;
+			bool bGround = true, bMarks = true;
+			FString MarksWhy = TEXT("no estate");
 #if DI_RAINTEST_HAS_ESTATE
 			if (ADIEstate* Estate = ADIEstate::Find(World))
 				if (const DeadIronSim::FEstateGround* G = Estate->MutableGround())
 				{
 					DeadIronSim::SnowPatch P;
 					bGround = G->SnowAt(Eye.X / 100.0, Eye.Y / 100.0, P) && P.Depth > 0.05;
+					// A boot pressed into it 3 m off: the snow there packed and thinner for the wheels (SnowField.h).
+					const double Tx = Eye.X / 100.0 + 3.0, Ty = Eye.Y / 100.0;
+					DeadIronSim::SnowPatch Unpressed, After;
+					if (G->SnowAt(Tx, Ty, Unpressed) && Unpressed.Depth > 0.02)
+					{
+						G->PressSnow(Tx, Ty, 0.15, 0.055, 0.0, 0.85, false);
+						bMarks = G->SnowAt(Tx, Ty, After) && After.Packed > 0.5 && After.Depth < Unpressed.Depth * 0.6;
+						MarksWhy = FString::Printf(TEXT("%.0f cm, packed %.2f, to %.0f cm, packed %.2f"), Unpressed.Depth * 100.0, Unpressed.Packed, After.Depth * 100.0, After.Packed);
+					}
 				}
 #endif
 			if (L.Snow < 0.95) Fail(TEXT("snow"), FString::Printf(TEXT("what falls is %.0f%% snow at %.1f C"), L.Snow * 100.0, Wx->GetSkyWeather().Air));
 			else if (!Fx->SnowShown()) Fail(TEXT("snow"), TEXT("the lying snow's look is off (M_DISnowCover missing?)"));
 			else if (!bGround) Fail(TEXT("snow"), TEXT("no snow under the player for the trucks"));
-			else Pass(FString::Printf(TEXT("snow (%.1f C, %.1f cm/h falling, %.0f cm lying)"), Wx->GetSkyWeather().Air, Wx->GetSkyWeather().Snow, Wx->GetState().Snow[0] * 100.0));
+			else if (!Fx->MarksShown()) Fail(TEXT("snow"), TEXT("no tracks or drifts in the materials (RT_DISnowTracks, RT_DISnowCover missing? run Tools/ue_build_weather.py)"));
+			else if (!bMarks) Fail(TEXT("snow"), FString::Printf(TEXT("a boot's press didn't pack the snow for the wheels (%s)"), *MarksWhy));
+			else Pass(FString::Printf(TEXT("snow (%.1f C, %.1f cm/h falling, %.0f cm lying; a boot's press %s; %d uploads of the marks)"), Wx->GetSkyWeather().Air,
+				Wx->GetSkyWeather().Snow, Wx->GetState().Snow[0] * 100.0, *MarksWhy, Fx->MarksUploads()));
 		}
 		Next();
 		break;

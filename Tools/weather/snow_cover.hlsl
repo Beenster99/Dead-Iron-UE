@@ -20,6 +20,9 @@ float model = Model > 1.5 ? Model : Model * 255.0;
 model = round(model);
 // The sky, the camera's own hands and tools, unlit things and water: as they are.
 if (Depth > 1.0e6 || dist < 60.0 || model < 0.5 || abs(model - 10.0) < 0.5) return col;
+// Surfaces that draw their own snow (Tools/weather/snow_surfaces.py: the ground, the yard, the shed, the
+// trucks) mark themselves with Specular 0.47: left as they are.
+if (abs(Spec - 0.47) < 0.012) return col;
 // The depth at this height.
 float h = WP.z / 100.0;
 float f = clamp(h / 120.0, 0.0, 3.999);

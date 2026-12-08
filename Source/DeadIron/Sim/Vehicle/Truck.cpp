@@ -638,12 +638,22 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			SnowPatch Sn;
 			if (Ground.SnowAt(c.Point.x, c.Point.z, Sn))
 			{
-				const double Packed = Dig ? Clamp(std::fmax(Dig->Worked(c.Point.x, c.Point.z), w.Dug / 0.04), 0, 1) : 0.0;
+				// (Packed by the ground's work, this wheel's own rut, or the wheels and boots before it.)
+				const double Packed = std::fmax(Sn.Packed, Dig ? Clamp(std::fmax(Dig->Worked(c.Point.x, c.Point.z), w.Dug / 0.04), 0, 1) : 0.0);
 				const double Help = Tracked ? 0.5 : Clamp(0.6 + 0.4 * TY.SoftLoss, 0.4, 1.2);
 				c.Mu = std::fmax(0.05, c.Mu * SnowMu(Sn, Packed, Help));
 				const double Drag = SnowSoft(Sn, Packed);
 				c.Soft += (1 - c.Soft) * Drag;
 				w.Soft += (1 - w.Soft) * Drag;
+				// Its track in the snow: the tyre's patch pressed down (more under a heavier load), drawn out over
+				// the ground it rolled across this step so a fast wheel leaves no gaps.
+				if (Sn.Depth > 0.005)
+				{
+					const double Roll = std::fabs(c.Vx) * dt;
+					const double Pressed = Clamp(0.55 + 0.35 * Clamp(Load / 20000.0, 0, 1), 0, 0.95);
+					Ground.PressSnow(c.Point.x - c.F.x * Roll * 0.5, c.Point.z - c.F.z * Roll * 0.5, 0.16 + Roll * 0.5,
+						Tracked ? 0.25 : 0.14, std::atan2(c.F.z, c.F.x), Pressed, false);
+				}
 			}
 		}
 		c.SlipPeak = Lerp(TY.SlipPeak, M.SlipPeakSoft, c.Soft);

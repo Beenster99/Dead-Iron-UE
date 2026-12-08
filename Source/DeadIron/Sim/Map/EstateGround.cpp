@@ -7,6 +7,7 @@
 #include <fstream>
 
 #include "Vehicle/SimJson.h"
+#include "Weather/SnowField.h"
 
 namespace DeadIronSim
 {
@@ -229,7 +230,18 @@ bool FEstateGround::SnowAt(double X, double Z, SnowPatch& Out) const
 	if (!Snow.Any() || DeckAt(X, Z)) return false;
 	const double H = Height(X, Z);
 	if (H <= NoGround + 1.0) return false;
-	Out.Depth = Snow.At(H) * DriftAt(X, Z) * (IsForest(X, Z) ? 0.6 : 1.0);
+	// Drifted: round what stands in the wind where this machine's view has worked it (SnowField.h), else the
+	// wind's ridges and the ground's lee (WindDrift), as the materials draw them.
+	double Drift = 1.0;
+	if (!SnowField().DriftAt(X, Z, Drift))
+	{
+		const V3 Nm = Normal(X, Z);
+		Drift = WindDrift(X, Z, Snow.WindX, Snow.WindZ, Snow.Wind, Nm.x, Nm.z);
+	}
+	Out.Depth = Snow.At(H) * Drift * (IsForest(X, Z) ? 0.6 : 1.0);
+	// Pressed by the wheels and boots that went before: thinner, and packed.
+	Out.Packed = SnowField().PressAt(X, Z);
+	Out.Depth *= 1.0 - 0.75 * Out.Packed;
 	Out.Slush = Snow.Slush;
 	Out.Ice = Snow.Ice;
 	Out.Severity = Snow.Severity;
@@ -258,5 +270,10 @@ void FEstateGround::ObstaclesNear(double X, double Z, double R, std::vector<Obst
 	// Then the others' (the trees), appended.
 	for (const IObstacleSource* S : ObstacleSources)
 		if (S) S->ObstaclesNear(X, Z, R, Out);
+}
+
+void FEstateGround::PressSnow(double X, double Z, double HalfLen, double HalfWid, double Yaw, double Amount, bool bMud) const
+{
+	SnowField().Press(X, Z, HalfLen, HalfWid, Yaw, Amount, bMud ? 1 : 0);
 }
 } // namespace DeadIronSim

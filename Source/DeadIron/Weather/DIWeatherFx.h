@@ -46,6 +46,10 @@ class ADIWeatherFx : public AActor
 
 public:
 	ADIWeatherFx();
+	// For the tests: whether the snow's marks reach the materials (the render targets are there), and how many
+	// uploads of them have gone.
+	bool MarksShown() const { return TrackRT != nullptr; }
+	int32 MarksUploads() const { return MarksSent; }
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void BeginPlay() override;
 
@@ -99,12 +103,33 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> SnowNs = nullptr;
 	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> SplashNs = nullptr;
 	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> MistNs = nullptr;
+	UPROPERTY(Transient) TObjectPtr<UNiagaraComponent> RunoffNs = nullptr;
 	bool bNiagara = false;
-	double RainQuiet = 0.0, SnowQuiet = 0.0, SplashQuiet = 0.0, MistQuiet = 0.0;   // seconds each has had nothing to do
+	double RainQuiet = 0.0, SnowQuiet = 0.0, SplashQuiet = 0.0, MistQuiet = 0.0, RunoffQuiet = 0.0;   // seconds each has had nothing to do
 	UNiagaraComponent* MakeNiagara(const TCHAR* Name);
 	void CommonNiagara(UNiagaraComponent* C);
 	void Wake(UNiagaraComponent* C, bool bNeeded, double& Quiet, float Dt);
 	void TickNiagara(float Dt, const FVector& Wind, double Gust, double WindDirX, double WindDirY, double SnowCmH);
+
+	// --- The lying snow in the materials (DIWeatherSnow.cpp, Docs/Weather.md "Lying snow") ---
+	// The tracks and prints (Sim/Weather/SnowField.h) and the cover picture with its drifts, sent to the two
+	// render targets the ground's, roofs' and trucks' materials read (MF_DISnowSurface); boots pressing.
+	UPROPERTY(Transient) TObjectPtr<class UTextureRenderTarget2D> TrackRT = nullptr;
+	UPROPERTY(Transient) TObjectPtr<class UTextureRenderTarget2D> CoverRT = nullptr;
+	struct FFeet
+	{
+		FVector Last = FVector::ZeroVector;
+		double Walked = 0.0;
+		bool bLeft = false;
+	};
+	TMap<TWeakObjectPtr<class APawn>, FFeet> Feet;
+	double DriftIn = 0.0;
+	int32 MarksSent = 0;
+	void MakeSnowSurfaces();
+	void TickSnowSurfaces(float Dt, const class ADIWeather* Weather);
+	void TickFeet(const class ADIWeather* Weather, bool bSnow, bool bMud);
+	void WorkDrifts(const class ADIWeather* Weather);
+	void SendMarks();
 
 	// --- The cover picture ---
 	DeadIronSim::FCoverGrid Grid;
