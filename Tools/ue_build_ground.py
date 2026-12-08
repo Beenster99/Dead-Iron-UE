@@ -244,16 +244,34 @@ float churn = saturate(abs(c.r) / 0.05) * fade * (1.0 - puddle);
 
 RUT_COLOUR = RUT_COMMON + RUT_CHURN + """
 float3 col = BaseColor;
-if (MudOn > 0.5 && churn > 0.002)
-    col = lerp(col, MudColor.SampleLevel(MudColorSampler, WorldPos.xy / (MudTile * 100.0), 0).rgb, churn * 0.85);
 if (fade > 0.002)
 {
     float rx = (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).b - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).b) * fade;
     float ry = (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).b - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).b) * fade;
-    // Torn turf: bare earth (Dead Iron's ruts.earth 0x5a4632, linear), then darker in the rut.
+    // Torn turf: bare earth (Dead Iron's ruts.earth 0x5a4632, linear), then darker in the rut. On displaced
+    // ground (Painted 0) the rut's real shadow does most of that darkening, so the paint is lighter there:
+    // a deep trench painted 60% darker as well read black (8 Dec, Si-Beast).
     col = lerp(col, float3(0.102, 0.061, 0.032), smoothstep(0.34, 0.66, rut) * 0.75);
-    col *= 1.0 - 0.6 * rut;
+    col *= 1.0 - lerp(0.2, 0.6, Painted) * rut;
     col *= lerp(1.0, clamp(1.0 + 0.9 * (rx * 0.55 - ry * 0.3), 0.55, 1.5), Painted);
+}
+// Deep mud: the scanned wet mud over the churned ground, walls and berms included. Projected three ways by the
+// ruts' own slope (a top-down projection streaks down the steep displaced walls), and darkened as wet soil is
+// (scanned albedo is dry: wet earth is about 30% darker). Laid over the earth and shade above, so a rut's floor
+// is mud in shadow, not paint.
+if (MudOn > 0.5 && churn > 0.002)
+{
+    float cell = max(1.0, PatchGrid.x);
+    float dx = (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).r) * 100.0 * fade / (2.0 * cell);
+    float dy = (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).r) * 100.0 * fade / (2.0 * cell);
+    float3 nw = normalize(float3(-dx, -dy, 1.0));
+    float3 bw = pow(abs(nw), 4.0);
+    bw /= bw.x + bw.y + bw.z;
+    float s = 1.0 / (MudTile * 100.0);
+    float3 m = MudColor.SampleLevel(MudColorSampler, WorldPos.xy * s, 0).rgb * bw.z;
+    if (bw.y > 0.01) m += MudColor.SampleLevel(MudColorSampler, WorldPos.xz * s, 0).rgb * bw.y;
+    if (bw.x > 0.01) m += MudColor.SampleLevel(MudColorSampler, WorldPos.yz * s, 0).rgb * bw.x;
+    col = lerp(col, m * 0.72, churn * 0.95);
 }
 // A wet print darkens the ground as wet earth does.
 col *= 1.0 - 0.38 * track;

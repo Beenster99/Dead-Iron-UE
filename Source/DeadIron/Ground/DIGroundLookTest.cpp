@@ -303,16 +303,21 @@ void ADIGroundLookTest::Plan()
 		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
 		{
 			const FVector At = Spot - Along * (RutLength / 2 - 150.0);
-			Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 60.0), float(Along.Rotation().Yaw + 90.0));
+			// (A truck's actor yaw is the way it faces (UDIRecoverySubsystem::UnrealYaw): along the ruts, into them.)
+			Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 60.0), float(Along.Rotation().Yaw));
 		}
 		FrameSum = 0.0;
 		FrameN = 0;
 		return true;
 	});
 	Add(TEXT("slump and settle"), [this](float Dt) {
-		FrameSum += Dt;
-		++FrameN;
-		return StepAge > 6.0;
+		// Timed only after the truck's first 3 s (its dash, lamps and condition are built as it spawns).
+		if (StepAge > 3.0)
+		{
+			FrameSum += Dt;
+			++FrameN;
+		}
+		return StepAge > 8.0;
 	});
 	Add(TEXT("pause for views"), [this](float) {
 		const double Ms = FrameN ? 1000.0 * FrameSum / FrameN : 0.0;
