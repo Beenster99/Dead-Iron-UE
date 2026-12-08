@@ -1,0 +1,140 @@
+#include "Vehicle/DITruckPhysics.h"
+
+#include "Chaos/SimCallbackObject.h"
+#include "CollisionQueryParams.h"
+#include "Components/PrimitiveComponent.h"
+#include "Engine/World.h"
+#include "Physics/Experimental/PhysScene_Chaos.h"
+#include "PhysicsProxy/SingleParticlePhysicsProxy.h"
+#include "PBDRigidsSolver.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+using DeadIronSim::Quat;
+using DeadIronSim::V3;
+
+namespace DITruckPhysicsDetail
+{
+std::atomic<int32> Stepping{0};
+
+Chaos::FRigidBodyHandle_Internal* HandleOf(void* P) { return static_cast<Chaos::FRigidBodyHandle_Internal*>(P); }
+
+// A pseudo-vector (an angular velocity, a torque) between the frames: the axis swapped as a point's
+// is, and turned round, as DITruckFrame says of a rotation's axis.
+FVector AxialToUnreal(const V3& A) { return -FVector(A.x, A.z, A.y); }
+V3 AxialFromUnreal(const FVector& A) { return V3(-A.X, -A.Z, -A.Y); }
+} // namespace DITruckPhysicsDetail
+using namespace DITruckPhysicsDetail;
+
+// The solver's hook: before each substep integrates, the trucks.
+class FDITruckSimCallback : public Chaos::TSimCallbackObject<>
+{
+public:
+	UDITruckSubsystem* Owner = nullptr; // (cleared by the game thread before the subsystem goes: UnregisterCallback)
+
+	virtual void OnPreSimulate_Internal() override
+	{
+		if (!Owner) return;
+		Stepping.fetch_add(1);
+		Owner->PhysicsSubstep(double(GetDeltaTime_Internal()));
+		Stepping.fetch_sub(1);
+	}
+};
+
+namespace DITruckPhysics
+{
+bool InStep() { return Stepping.load() > 0; }
+
+bool FBodyAccess::IsDynamic() const
+{
+	const Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (!H) return false;
+	const Chaos::EObjectStateType St = H->ObjectState();
+	return St == Chaos::EObjectStateType::Dynamic || St == Chaos::EObjectStateType::Sleeping;
+}
+
+void FBodyAccess::Read(V3& Pos, Quat& Rot, V3& Vel, V3& AngVel) const
+{
+	const Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (!H) return;
+	// (Her centre of mass is her root's origin: ADITruck::ApplyMass puts it there.)
+	Pos = DITruckFrame::FromUnreal(FVector(H->X()));
+	Rot = DITruckFrame::FromUnreal(FQuat(H->R()));
+	Vel = DITruckFrame::FromUnreal(FVector(H->V()));
+	AngVel = AxialFromUnreal(FVector(H->W()));
+}
+
+void FBodyAccess::Write(const V3& Pos, const Quat& Rot, const V3& Vel, const V3& AngVel) const
+{
+	Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (!H) return;
+	H->SetX(DITruckFrame::ToUnreal(Pos));
+	H->SetR(DITruckFrame::ToUnreal(Rot));
+	H->SetV(DITruckFrame::ToUnreal(Vel));
+	H->SetW(AxialToUnreal(AngVel));
+}
+
+void FBodyAccess::AddForceTorque(const V3& Force, const V3& Torque) const
+{
+	Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (!H) return;
+	// N into kg cm/s^2; N m into kg cm^2/s^2.
+	H->AddForce(DITruckFrame::ToUnreal(Force), false);
+	H->AddTorque(AxialToUnreal(Torque) * 10000.0, false);
+}
+
+FBodyAccess BodyOf(const ADITruck* Truck)
+{
+	FBodyAccess A;
+	const UPrimitiveComponent* Root = Truck ? Cast<UPrimitiveComponent>(Truck->GetRootComponent()) : nullptr;
+	const FBodyInstance* BI = Root ? Root->GetBodyInstance() : nullptr;
+	FSingleParticlePhysicsProxy* Proxy = BI ? BI->ActorHandle : nullptr;
+	A.Handle = Proxy ? Proxy->GetPhysicsThreadAPI() : nullptr;
+	return A;
+}
+
+FDITruckSimCallback* RegisterCallback(UWorld* World, UDITruckSubsystem* Owner)
+{
+	FPhysScene* Scene = World ? World->GetPhysicsScene() : nullptr;
+	Chaos::FPhysicsSolver* Solver = Scene ? Scene->GetSolver() : nullptr;
+	if (!Solver) return nullptr;
+	FDITruckSimCallback* C = Solver->CreateAndRegisterSimCallbackObject_External<FDITruckSimCallback>();
+	if (C) C->Owner = Owner;
+	return C;
+}
+
+void UnregisterCallback(UWorld* World, FDITruckSimCallback* Callback)
+{
+	if (!Callback) return;
+	// (Cleared first: a substep already queued then does nothing.)
+	Callback->Owner = nullptr;
+	FPhysScene* Scene = World ? World->GetPhysicsScene() : nullptr;
+	Chaos::FPhysicsSolver* Solver = Scene ? Scene->GetSolver() : nullptr;
+	if (Solver) Solver->UnregisterAndFreeSimCallbackObject_External(Callback);
+}
+} // namespace DITruckPhysics
+
+bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double MaxLen, double Radius, double Width, DeadIronSim::WheelHit& Out) const
+{
+	(void)Wheel, (void)Width;
+	UWorld* W = World.Get();
+	if (!W || MaxLen <= 0) return false;
+	const FVector Start = DITruckFrame::ToUnreal(From);
+	const FVector End = Start + DITruckFrame::DirToUnreal(Dir) * (MaxLen * 100.0);
+	FCollisionObjectQueryParams Types;
+	Types.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
+	Types.AddObjectTypesToQuery(ECC_PhysicsBody);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DITruckWheel), false);
+	Params.AddIgnoredActors(Ignore);
+	FHitResult Hit;
+	if (!W->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, Types, FCollisionShape::MakeSphere(float(Radius * 100.0)), Params)) return false;
+	// (Already inside it as she stands: not something to stand on now; Chaos pushes her bodies apart.)
+	if (Hit.bStartPenetrating) return false;
+	Out.Dist = double(Hit.Distance) / 100.0;
+	Out.Point = DITruckFrame::FromUnreal(Hit.ImpactPoint);
+	const FVector N = Hit.ImpactNormal;
+	Out.Normal = V3(N.X, N.Z, N.Y);
+	Out.Ground = false;
+	return true;
+}

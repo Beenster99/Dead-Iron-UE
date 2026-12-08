@@ -26,6 +26,7 @@
 #include "DITruckSubsystem.generated.h"
 
 class ADITruck;
+class FDITruckSimCallback;
 
 // Another area's part of the host's tick (Recovery: the winches, ropes and planks), called by StepAll
 // in Dead Iron's order: BeginTick once a tick before any truck moves, BeforeStep before each of a
@@ -148,11 +149,20 @@ public:
 
 	// The frame's step and draw (FDITruckStepTick): host only.
 	void Frame(float DeltaTime);
+	// One Chaos substep of every truck whose body is a Chaos body (Vehicle/DITruckPhysics.h): physics
+	// thread, both sides (the host steps them; guests add the host's last forces).
+	void PhysicsSubstep(double Dt);
 	// Every truck's own tick waits on it (Register adds the prerequisite).
 	FTickFunction& StepTickFunction() { return StepTick; }
 
 private:
 	void StepAll();
+	// Steps one hitch group (a truck, or a truck and her trailer) a small step of Dt: her pulls, then the
+	// step itself. bChaos: their bodies are Chaos's (forces handed to them), else the step moves them.
+	void StepGroup(TArrayView<ADITruck* const> Group, double Dt, bool bChaos);
+	FDITruckSimCallback* Callback = nullptr;
+	// The hitch groups in stepping order, made on the game thread each tick for the physics substeps.
+	TArray<TArray<ADITruck*, TInlineAllocator<2>>> StepGroups;
 	FDITruckStepTick StepTick;
 
 	// The hitches' view of every truck, in the stepping order (rebuilt each tick).

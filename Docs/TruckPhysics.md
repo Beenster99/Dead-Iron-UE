@@ -1,0 +1,80 @@
+# Trucks on Unreal physics (Chaos)
+
+Quality plan stage Q5 (8 Dec 2026, "best": the trucks on Unreal's own physics, all trucks together).
+The person chose "ours, inside Chaos": Chaos owns each truck's body, collisions and contacts; Dead Iron's
+own engine, gearbox, diffs, tyres, mud, water and faults (Docs/VehicleSim.md) drive it, applied as forces
+inside every Chaos substep. This is how Epic's own Chaos Vehicle plugin works internally; its stock
+drivetrain was the alternative offered and declined (it has no 6x6 bogie, transfer box, diff locks, tyre
+pressure or our faults).
+
+## What is Chaos's
+
+- **Her body.** `ADITruck`'s root (`Chassis`, a small box of no collision at her centre of mass) is a
+  simulating Chaos rigid body. Her part meshes are welded to it by their own simple collision (convex
+  hulls for lumps, boxes for panels: `Tools/ue_build_workshop.py` `part_collision`), so she meets the
+  ground, walls, posts, trees, loose things and other trucks by her real shape, and rolls, tips and
+  settles under Chaos. Not welded: what moves every frame (wheels, axles, hubs, the fan, a tank's road
+  wheels and plates), her cab fittings, her engine bay's insides, and parts hung on another part.
+- **Her mass.** `ADITruck::ApplyMass`: her kind's mass less what is off her (`TruckSim::BodyMass`), her
+  kind's inertia, her centre of mass at the root's origin. Applied again whenever a part is welded on or
+  off (Chaos recomputes mass from the shapes then) and whenever her mass changes.
+- **Collision channel.** Part shapes are object type `DITruck` (`ECC_GameTraceChannel1`, Config/
+  DefaultEngine.ini). They block WorldStatic, WorldDynamic, PhysicsBody, Vehicle, Destructible and
+  DITruck; they ignore Visibility and Camera (hands and eyes aim as before) and Pawn (people on foot
+  still bump into `Vehicle/DITruckReach`'s per-part boxes). Her old `Body` box stays query-only for
+  traces that look for trucks.
+- **Teleports.** Anything that puts her somewhere by writing her `TruckState` (righting, the Carrier's
+  deck, tests) is noticed at the next substep and handed to the body (`ADITruck::PhysSync`).
+
+## What is the truck sim's
+
+Every Chaos substep (`[/Script/Engine.PhysicsSettings]`: synchronous, substeps of at most 1/240 s, as
+the sim was tuned), `FDITruckSimCallback` (`Vehicle/DITruckPhysics.cpp`, a Chaos sim callback) calls
+`UDITruckSubsystem::PhysicsSubstep`. For each hitch group it reads her pose and velocities from the
+body, adds her outside pulls (winch, hoist, push, hitch: unchanged), and runs `TruckSim::Step` with an
+`ExternalBody`: springs, tyres, driveline, engine, brakes, mud, digging, snow, water, jacks, air drag
+and pulls are summed into one force and torque about her centre of mass, which go onto the body. The
+step does not move her, and does not use her old body points or posts (Chaos has her real shape).
+
+The wheels still read the ground from `ITerrain` and the dig map, exactly as before (estate heights,
+ruts, softness, snow). `FDITruckWheelProbe` also sweeps each wheel (a sphere of its radius down its
+spring's line) against made things: other trucks' parts and physics bodies. Where one stands higher
+than the ground, the wheel stands on it, hard and undug: she can drive onto another truck's deck or a
+loaded trailer's bed by its real shape.
+
+A truck with no Chaos body (built with no model and no box, or held by a hands-off test with
+`TestGlide`) is still stepped and moved by the sim alone, as Dead Iron does.
+
+## Threads
+
+Physics is synchronous: the solver's task overlaps only `TG_DuringPhysics` on the game thread.
+**Rule: no game code reads or writes a truck's `TruckState` in `TG_DuringPhysics`.** Tick in
+`TG_PrePhysics` or `TG_PostPhysics` instead. `DITruckPhysics::InStep()` says when the trucks are being
+stepped.
+
+## Co-op
+
+Every machine's truck body is a Chaos body. The host simulates; guests simulate too and are pulled to
+the host's pose by Unreal's physics replication (`EPhysicsReplicationMode::PredictiveInterpolation`,
+physics prediction on). Between corrections a guest's body is driven by the host's last force and
+torque (`FDITruckSnap::Force`, `Torque`) and has the host's mass (`MassKg`). Loose things use the same
+replication mode, so cargo on a guest's view of a bed does not fight it. The snapshot still carries the
+wheels, engine, water and controls for drawing.
+
+## Tests
+
+- `SimTest/Vehicle/vehicle_test` and the other trace tests: the sim moving her itself, unchanged against
+  Dead Iron's traces.
+- `SimTest/Vehicle/external_body_test`: the same truck moved by an outside integrator from the forces
+  handed out is the same truck (Ranger and Carrier, straight and circling); a made thing under her
+  wheels carries her, hard and undug, and she settles on the ground when it goes.
+- The Unreal hands-off tests run on Si-Beast (package.ps1 gates).
+
+## Still to come in this stage
+
+- Dug ground as collision for trucks: trucks will collide with a heightfield patch of the ground plus the
+  dig map (`IDig::HeightAt`, changed tiles from the deep mud work) instead of the landscape, so a truck in
+  a deep rut rests on its floor, not on the undug surface.
+- The Thane's hull on its tracks, jacks and stands as Chaos contacts, hitches and tow bars as Chaos
+  joints, and attach points (`Fairlead`, `WinchDrum`, `TowFront`, `TowRear`, `Hitch`, `Eye_*`) for the
+  physical ropes thread.

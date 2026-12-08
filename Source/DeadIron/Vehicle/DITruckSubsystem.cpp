@@ -10,6 +10,7 @@
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Water/DIWaterSubsystem.h"
 
@@ -65,6 +66,8 @@ void UDITruckSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UDITruckSubsystem::Deinitialize()
 {
+	DITruckPhysics::UnregisterCallback(GetWorld(), Callback);
+	Callback = nullptr;
 	if (StepTick.IsTickFunctionRegistered()) StepTick.UnRegisterTickFunction();
 	Trucks.Reset();
 	Kinds.Reset();
@@ -78,6 +81,9 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	Trace.SetWorld(&InWorld);
+	// Each Chaos substep, the trucks (Vehicle/DITruckPhysics.h): both sides.
+	if (!Callback) Callback = DITruckPhysics::RegisterCallback(&InWorld, this);
+	if (!Callback) { UE_LOG(LogDITruck, Error, TEXT("No physics solver to hook the trucks into: they are stepped by the truck sim alone")); }
 	// The trucks stepped and drawn at the head of each frame, before anything that follows them.
 	if (!StepTick.IsTickFunctionRegistered() && InWorld.PersistentLevel)
 	{
@@ -327,6 +333,127 @@ void FDITruckStepTick::ExecuteTick(float DeltaTime, ELevelTick TickType, ENamedT
 	if (Owner && TickType != LEVELTICK_ViewportsOnly && TickType != LEVELTICK_TimeOnly) Owner->Frame(DeltaTime);
 }
 
+void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, bool bChaos)
+{
+	// The water (the estate's burns, lochs and sea, floods in; null on dry levels): Water/DIWaterSubsystem.
+	const DeadIronSim::IWater* Water = UDIWaterSubsystem::WaterOf(this);
+	if (Water && !bSaidWater)
+	{
+		bSaidWater = true;
+		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] trucks wade in this level's water (%s)"), bWaterLoaded ? TEXT("Dead Iron UE's model, _water.json") : TEXT("Dead Iron's model"));
+	}
+	struct FStepper
+	{
+		ADITruck* T = nullptr;
+		int32 M = INDEX_NONE;
+		DeadIronSim::TruckState* S = nullptr;
+		DeadIronSim::IBoards* Boards = nullptr;
+		DeadIronSim::IWinch* Winch = nullptr;
+		DITruckPhysics::FBodyAccess Body;
+		std::vector<DeadIronSim::Obstacle> Others;
+	};
+	TArray<FStepper, TInlineAllocator<2>> St;
+	for (ADITruck* T : Group)
+	{
+		if (!IsValid(T) || !T->SimState() || !T->Sim()) continue;
+		FStepper& F = St.AddDefaulted_GetRef();
+		F.T = T;
+		F.M = MemberTrucks.IndexOfByKey(T);
+		F.S = T->SimState();
+		if (bChaos)
+		{
+			F.Body = DITruckPhysics::BodyOf(T);
+			// Her pose and velocities are the body's, unless the game has put her somewhere since the last
+			// substep (righted, laid on a deck, set by a test): then the body goes there.
+			ADITruck::FPhysSync& Sy = T->PhysSync;
+			DeadIronSim::TruckState& S = *F.S;
+			const bool bMoved = Sy.bSet && ((S.Pos - Sy.Pos).Length() > 1e-9 || (S.Vel - Sy.Vel).Length() > 1e-9 || (S.AngVel - Sy.AngVel).Length() > 1e-9 ||
+											std::fabs(S.Rot.x - Sy.Rot.x) + std::fabs(S.Rot.y - Sy.Rot.y) + std::fabs(S.Rot.z - Sy.Rot.z) + std::fabs(S.Rot.w - Sy.Rot.w) > 1e-9);
+			if (bMoved) F.Body.Write(S.Pos, S.Rot, S.Vel, S.AngVel);
+			else F.Body.Read(S.Pos, S.Rot, S.Vel, S.AngVel);
+		}
+		else
+		{
+			// (As posts: the others as they stand just then; not her own trailer or tug, nor a truck she carries.)
+			for (ADITruck* O : Trucks)
+			{
+				if (O == T || !IsValid(O) || !O->SimState() || !O->Sim() || Group.Contains(O)) continue;
+				bool bApart = false;
+				for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(T, O);
+				if (!bApart) O->Sim()->AsPosts(*O->SimState(), F.Others);
+			}
+		}
+	}
+	// (Each small step her pulls start afresh. Recovery's hook sets its own for this small step, then the
+	// other sources (the shed's hoist) add theirs; the hitch's are added after.)
+	for (FStepper& F : St)
+	{
+		F.S->Pulls.clear();
+		if (Hooks) Hooks->BeforeStep(F.T, F.Boards, F.Winch);
+		for (IDITruckPulls* P : PullSources) P->AddPulls(F.T, *F.S, F.S->Pulls);
+		if (Members.IsValidIndex(F.M) && Members[F.M].Spec) DeadIronSim::HitchForces(Members, size_t(F.M), GroundAround(F.S->Pos.y), F.S->Pulls);
+	}
+	for (FStepper& F : St)
+	{
+		DeadIronSim::TruckState& S = *F.S;
+		if (!bChaos)
+		{
+			F.T->Sim()->Step(S, Dt, GroundAround(S.Pos.y), Dig, F.Others.empty() ? nullptr : &F.Others, F.Boards, F.Winch, Water);
+			continue;
+		}
+		FDITruckWheelProbe Probe;
+		Probe.World = GetWorld();
+		Probe.Ignore.Add(F.T);
+		for (const FStepper& O : St) Probe.Ignore.AddUnique(O.T);
+		for (ADITruck* O : Trucks)
+		{
+			if (!IsValid(O) || O == F.T) continue;
+			bool bApart = false;
+			for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(F.T, O);
+			if (bApart) Probe.Ignore.AddUnique(O);
+		}
+		DeadIronSim::ExternalBody Ext;
+		Ext.Probe = &Probe;
+		F.T->Sim()->Step(S, Dt, GroundAround(S.Pos.y), Dig, nullptr, F.Boards, F.Winch, Water, &Ext);
+		F.Body.AddForceTorque(Ext.Force, Ext.Torque);
+		F.T->LastForce = Ext.Force;
+		F.T->LastTorque = Ext.Torque;
+		ADITruck::FPhysSync& Sy = F.T->PhysSync;
+		Sy.Pos = S.Pos, Sy.Rot = S.Rot, Sy.Vel = S.Vel, Sy.AngVel = S.AngVel;
+		Sy.bSet = true;
+	}
+}
+
+void UDITruckSubsystem::PhysicsSubstep(double Dt)
+{
+	UWorld* W = GetWorld();
+	if (!W || Dt <= 0) return;
+	if (W->GetNetMode() == NM_Client)
+	{
+		// A guest's view of each truck is a Chaos body too, corrected toward the host's by Unreal's physics
+		// replication (predictive interpolation); between corrections it is driven by the host's last
+		// forces from her snapshot, so a moving truck does not sag or slow between them.
+		for (ADITruck* T : Trucks)
+		{
+			if (!IsValid(T) || !T->UsesPhysicsBody()) continue;
+			const DITruckPhysics::FBodyAccess B = DITruckPhysics::BodyOf(T);
+			if (B.Valid() && B.IsDynamic()) B.AddForceTorque(T->LastForce, T->LastTorque);
+		}
+		return;
+	}
+	if (W->IsPaused()) return;
+	for (const TArray<ADITruck*, TInlineAllocator<2>>& Group : StepGroups)
+	{
+		bool bChaos = !Group.IsEmpty();
+		for (ADITruck* T : Group)
+		{
+			const DITruckPhysics::FBodyAccess B = DITruckPhysics::BodyOf(IsValid(T) ? T : nullptr);
+			bChaos = bChaos && IsValid(T) && T->UsesPhysicsBody() && B.Valid() && B.IsDynamic();
+		}
+		if (bChaos) StepGroup(Group, Dt, true);
+	}
+}
+
 void UDITruckSubsystem::Frame(float DeltaTime)
 {
 	UWorld* W = GetWorld();
@@ -352,69 +479,23 @@ void UDITruckSubsystem::StepAll()
 	HitchMembers();
 	DeadIronSim::HitchTick(Members, 1.0 / double(TickRate()));
 	if (Hooks) Hooks->BeginTick(1.0 / double(TickRate()), Dig);
-	// Dead Iron's Simulation.step: each truck in turn takes her four small steps, meeting the others
-	// as they stand just then (those before her in the list have taken this tick's already). A truck
-	// and the trailer she tows step together, small step by small step, the coupling's force worked out
-	// for both from where both are before either moves (HitchStepOrder); they don't meet each other as
-	// posts (the coupling keeps them apart).
-	struct FStepper
-	{
-		ADITruck* T;
-		size_t M;
-		std::vector<DeadIronSim::Obstacle> Others;
-	};
-	// The water (the estate's burns, lochs and sea, floods in; null on dry levels): Water/DIWaterSubsystem.
-	const DeadIronSim::IWater* Water = UDIWaterSubsystem::WaterOf(this);
-	if (Water && !bSaidWater)
-	{
-		bSaidWater = true;
-		UE_LOG(LogDITruck, Display, TEXT("[DeadIron] trucks wade in this level's water (%s)"), bWaterLoaded ? TEXT("Dead Iron UE's model, _water.json") : TEXT("Dead Iron's model"));
-	}
+	// The hitch groups, in Dead Iron's order: a truck and the trailer she tows step together, small step by
+	// small step, the coupling's force worked out for both from where both are before either moves
+	// (HitchStepOrder). Kept for the physics substeps (PhysicsSubstep), which step the Chaos bodies.
+	StepGroups.Reset();
 	for (const std::vector<size_t>& G : DeadIronSim::HitchStepOrder(Members))
 	{
-		TArray<FStepper, TInlineAllocator<2>> Group;
-		for (size_t i : G)
-		{
-			ADITruck* T = MemberTrucks[int32(i)];
-			FStepper St{T, i, {}};
-			for (ADITruck* O : Trucks)
-			{
-				if (O == T || !IsValid(O) || !O->SimState() || !O->Sim()) continue;
-				// (Her own trailer or tug is no post to her.)
-				if (G.size() > 1 && (O == MemberTrucks[int32(G[0])] || O == MemberTrucks[int32(G[1])])) continue;
-				// (Nor a carried truck to her lorry: the deck keeps her.)
-				bool bApart = false;
-				for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(T, O);
-				if (bApart) continue;
-				O->Sim()->AsPosts(*O->SimState(), St.Others);
-			}
-			Group.Add(MoveTemp(St));
-		}
-		for (int32 k = 0; k < N; k++)
-		{
-			TArray<DeadIronSim::IBoards*, TInlineAllocator<2>> Boards;
-			TArray<DeadIronSim::IWinch*, TInlineAllocator<2>> Winches;
-			for (FStepper& St : Group)
-			{
-				DeadIronSim::IBoards* B = nullptr;
-				DeadIronSim::IWinch* Wn = nullptr;
-				// (Each small step her pulls start afresh. Recovery's hook sets its own for this small step,
-				// then the other sources (the shed's hoist) add theirs; the hitch's are added after.)
-				DeadIronSim::TruckState* S = St.T->SimState();
-				S->Pulls.clear();
-				if (Hooks) Hooks->BeforeStep(St.T, B, Wn);
-				for (IDITruckPulls* P : PullSources) P->AddPulls(St.T, *S, S->Pulls);
-				Boards.Add(B);
-				Winches.Add(Wn);
-				if (Members[St.M].Spec) DeadIronSim::HitchForces(Members, St.M, GroundAround(S->Pos.y), S->Pulls);
-			}
-			for (int32 g = 0; g < Group.Num(); g++)
-			{
-				FStepper& St = Group[g];
-				DeadIronSim::TruckState* S = St.T->SimState();
-				St.T->Sim()->Step(*S, Dt, GroundAround(S->Pos.y), Dig, St.Others.empty() ? nullptr : &St.Others, Boards[g], Winches[g], Water);
-			}
-		}
+		TArray<ADITruck*, TInlineAllocator<2>>& Group = StepGroups.AddDefaulted_GetRef();
+		for (size_t i : G) Group.Add(MemberTrucks[int32(i)]);
+	}
+	// Those with no Chaos body (no model built yet, or held still by a test) are stepped here, as Dead Iron
+	// steps them: each takes her four small steps, meeting the others as posts.
+	for (const TArray<ADITruck*, TInlineAllocator<2>>& Group : StepGroups)
+	{
+		bool bChaos = true;
+		for (ADITruck* T : Group) bChaos = bChaos && IsValid(T) && T->UsesPhysicsBody();
+		if (bChaos) continue;
+		for (int32 k = 0; k < N; k++) StepGroup(Group, Dt, false);
 	}
 	if (Hooks) Hooks->EndTick(1.0 / double(TickRate()));
 	for (IDITruckAfterTick* A : AfterSources) A->AfterTick(1.0 / double(TickRate()));

@@ -10,6 +10,8 @@
 //      tyres' grip solved together (Driveline.h).
 //   3. Tyres sideways and the mud's drag; her body, axle ends and tyre faces on the ground; posts.
 //   4. Gravity, air drag and outside pulls move the chassis (Euler's equations for her turning).
+//      (With an ExternalBody, Docs/TruckPhysics.md: the sums are handed to a physics engine, Chaos in the
+//      game, which moves her and meets the world by her real shape; she is not moved here.)
 //   5. Wheels in soft ground settle, spinning ones dig in, rolling ones climb out (and press the dig map).
 //
 // What is ported (stage 1 of the plan): wheeled kinds of four or six wheels, the diesel engine with
@@ -314,6 +316,38 @@ struct TruckKit
 	bool HasFiller = false;
 };
 
+// A wheel finding made things under it (Docs/TruckPhysics.md): a physics engine's shape cast of the
+// wheel down its spring's line against what is not the ground (another truck, a deck, a ramp, cargo).
+// The ground itself is still read from ITerrain and the dig map, as Dead Iron does; where a made
+// thing stands higher than that ground, the wheel stands on it (hard, never dug). Set on ExternalBody.
+struct WheelHit
+{
+	double Dist = 0;     // how far the wheel's centre travels from the spring's top before it touches, m
+	V3 Point;            // where the tyre touches (world, Dead Iron's frame)
+	V3 Normal;           // the face it touches, unit, world
+	bool Ground = true;  // the ground itself (soft, diggable); false: a made thing (a deck, a ramp, a truck), hard and kept
+};
+class IWheelProbe
+{
+public:
+	virtual ~IWheelProbe() = default;
+	// Wheel `Wheel` of radius `Radius` (and `Width` across), its centre moving from `From` along unit `Dir`
+	// for at most `MaxLen` m. False: nothing there.
+	virtual bool Probe(int Wheel, const V3& From, const V3& Dir, double MaxLen, double Radius, double Width, WheelHit& Out) const = 0;
+};
+
+// A truck whose body is moved by a physics engine (Unreal's Chaos, Docs/TruckPhysics.md), not by
+// the step. The caller puts her pose and velocities into TruckState before each step; the step works
+// out everything the wheels, tyres, driveline, jacks, water, air and pulls do to her and leaves the
+// sum here for the engine to apply over the step, without moving her. Gravity is the engine's, and so
+// are her body's touches (ground, posts, trees, other trucks): her body points and posts are not used.
+struct ExternalBody
+{
+	const IWheelProbe* Probe = nullptr;
+	V3 Force;   // N, world, through her centre of mass (TruckState::Pos)
+	V3 Torque;  // N m, world, about her centre of mass
+};
+
 class TruckSim
 {
 public:
@@ -336,8 +370,11 @@ public:
 	// One small step of `Dt` s (a quarter of the 60 Hz tick). `Others`: other trucks' bodies as circles. `Dig` may be null.
 	// `Boards`: planks lying on the ground, which her wheels stand on (may be null). `Winch`: her winch (may be null).
 	// `Water`: where the water is (may be null: none anywhere).
+	// `Ext`: her body is a physics engine's (see ExternalBody); null moves her here, as Dead Iron does.
 	void Step(TruckState& S, double Dt, const ITerrain& Ground, IDig* Dig = nullptr, const std::vector<Obstacle>* Others = nullptr, IBoards* Boards = nullptr, IWinch* Winch = nullptr,
-			  const IWater* Water = nullptr) const;
+			  const IWater* Water = nullptr, ExternalBody* Ext = nullptr) const;
+	// The mass the engine's body must have for the step's forces to be right: her own less what is off her, kg.
+	double BodyMass(const TruckState& S) const { return T.Mass - S.MassOff; }
 
 	// Dead Iron UE's water model (Wading.h) for this kind: null (the default) is Dead Iron's own, as
 	// the wading traces check. The tuning must outlive the sim. Works out her own hull's numbers.
