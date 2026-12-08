@@ -20,7 +20,7 @@ For each part in Data/Vehicles/<kind>/parts/<part>.glb it:
     python3 Tools/vehicles/wear/bake_wear.py --all             every truck
     python3 Tools/vehicles/wear/bake_wear.py --check [kinds]   every part baked, and baked from the glb it has now
 
-Needs numpy, scipy, Pillow and xatlas (pip install xatlas). The vehicle rebuild's finish step must run it
+Needs numpy, scipy, Pillow and xatlas (pip install xatlas) to bake; --check needs only numpy. The vehicle rebuild's finish step must run it
 after a truck is rebuilt (Docs/VehicleRebuild.md).
 """
 import argparse
@@ -32,7 +32,6 @@ import sys
 import time
 
 import numpy as np
-from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
@@ -227,6 +226,7 @@ def along(wp, edges, step=0.002):
 
 def raster(uv, idx, res):
     """Which triangle covers each texel (-1 none), via Pillow's polygon fill (texel centres)."""
+    from PIL import Image, ImageDraw
     im = Image.new("I", (res, res), -1)
     d = ImageDraw.Draw(im)
     px = uv[idx] * res - 0.5
@@ -333,6 +333,7 @@ def bake_part(path, out_png):
     img[ys, xs, 0] = falloff(pts, convex, EDGE_M)
     img[ys, xs, 1] = falloff(pts, concave, CAVITY_M)
     img = dilate(img, tid >= 0)
+    from PIL import Image
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
     Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB").save(out_png, optimize=True)
     write_glb(path, g, arrays)
