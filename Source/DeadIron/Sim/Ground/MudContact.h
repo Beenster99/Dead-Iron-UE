@@ -146,8 +146,9 @@ inline void Read(const SimWorld& W, const ITerrain& Terrain, const IDig* Dig, co
 	// bog, which is only stirred. `plough` is how far this wheel is having to press fresh ground.
 	const double Kept = Out.Kept = 1 - Clamp((St.Soft - DG.ChurnFrom) / (DG.ChurnFull - DG.ChurnFrom), 0, 1);
 	Out.Plough = std::fmax(0.0, St.Sink - St.Dug * Kept);
-	// Deep: and the bow wave in front, which it has to push on or climb.
-	if (Out.Bow > 0) Out.Plough += Out.Bow * W.Mud.BowPlough;
+	// Deep: and the bow wave in front, which it has to push on or climb: in bog (from `deepFrom`) only. Firmer ground
+	// heaped up holds no wheel back that way (a wheel spinning on a soft field built its own mound and stuck in it).
+	if (Out.Bow > 0) Out.Plough += Out.Bow * W.Mud.BowPlough * Clamp01((St.Soft - W.Mud.DeepFrom) / (1 - W.Mud.DeepFrom));
 	// Pressed ground is also FIRMER under the tyre (again, not bog).
 	Out.Soft = St.Soft * (1 - DG.Compact * Kept * Clamp(St.Dug / DG.CompactDepth, 0, 1));
 	Out.Pit = 0;

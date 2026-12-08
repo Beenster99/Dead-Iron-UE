@@ -477,6 +477,48 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(On.front() > 3, "but a first trip still moves her (not stuck where she stands)");
 		}
 
+		SIMTEST_SECTION("Deep mud leaves a soft field as it was (a spinning wheel's own mound held it, 8 Dec)");
+		{
+			struct FFlat : ITerrain
+			{
+				double S = 0.45;
+				double Height(double, double) const override { return 0; }
+				double Softness(double, double) const override { return S; }
+				int Surface(double, double) const override { return SurfaceGrass; }
+			};
+			// A Carrier pulling away at full throttle in 1st on a flat field, softness 0.45 (dry grass on the estate):
+			// with deep mud on it must get as far as without (bog proper starts at deepFrom 0.55).
+			VehicleSpec Cs;
+			VehicleSpec::LoadFile("Data/Sim/Vehicles/carrier.json", Cs, &Err);
+			TruckSim CSim(Cs, World);
+			auto Pull = [&](bool bDeep) {
+				FFlat F;
+				FDigConfig Dc;
+				Dc.bWork = true;
+				Dc.bDeep = bDeep;
+				Dc.MaxSteps = bDeep ? 600 : 255;
+				FDigMap Map(Dc);
+				TruckState T = CSim.NewTruck("f", 0, 0, 0, F);
+				for (int Tick = 0; Tick < 1800; Tick++)
+				{
+					T.Master = true;
+					T.Starter = !T.Engine.Running && Tick < 240;
+					if (Tick > 200)
+					{
+						T.Handbrake = false;
+						T.Gear = 1;
+						T.Throttle = 1;
+					}
+					for (int k = 0; k < 4; k++) CSim.Step(T, 1.0 / 240, F, &Map);
+					if (Tick % 6 == 0) Map.Slump(F, 8);
+				}
+				return std::sqrt(T.Pos.x * T.Pos.x + T.Pos.z * T.Pos.z);
+			};
+			const double Plain = Pull(false), Deep = Pull(true);
+			std::printf("       Carrier on a 0.45 field in 30 s: %.1f m without deep mud, %.1f m with\n", Plain, Deep);
+			SIMTEST_CHECK(Plain > 30 && Deep > 0.9 * Plain, "a soft field does not bog a Carrier with deep mud on");
+		}
+
 		SIMTEST_SECTION("A propeller shaft off her drives nothing at its end (Dead Iron UE: Workshop running gear)");
 		{
 			// Started, then first gear and full throttle for five seconds: how far she gets.
