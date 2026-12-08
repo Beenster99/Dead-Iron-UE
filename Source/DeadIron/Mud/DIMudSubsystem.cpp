@@ -488,7 +488,29 @@ void UDIMudSubsystem::BuildBox(ADITruck* Truck, FTruckMud& M)
 	}
 	M.PartsSeen = Parts;
 	if (!All.IsValid) return;
-	const FVector Lo = All.Min - FVector(0.1), Hi = All.Max + FVector(0.1);
+	FVector Lo = All.Min - FVector(0.1), Hi = All.Max + FVector(0.1);
+	// Across her, no wider than her body: her wheels' outsides and 20 cm. Her mirrors (a Ranger's to 1.51 m out,
+	// her body's sides 1.06-1.25 m) and her steps widened her box to 3.2 m, so her outer eighth (her side's skin,
+	// the coat's outer layer) began outside her body: the mud on her sides was filed with her arch walls', and her
+	// mirrors and steps beyond take none.
+	M.bBoxByWheels = false;
+	{
+		const FTransform Inv = Design.Inverse();
+		double Left = 1e9, Right = -1e9;
+		for (const FDIDrawnWheel& Wl : Truck->Wheels())
+		{
+			if (Wl.Radius <= 0) continue;
+			const double X = Inv.TransformPosition(Wl.Hub).X / 100.0;
+			Left = FMath::Min(Left, X - 0.5 * double(Wl.Width));
+			Right = FMath::Max(Right, X + 0.5 * double(Wl.Width));
+		}
+		if (Right > Left)
+		{
+			Lo.X = FMath::Max(Lo.X, Left - 0.2);
+			Hi.X = FMath::Min(Hi.X, Right + 0.2);
+			M.bBoxByWheels = true;
+		}
+	}
 	const V3 NewLo(Lo.X, 0.0, Lo.Z), NewHi(Hi.X, Hi.Y, Hi.Z);
 	// Her coat stays on her when a part comes off, unless her bounds changed (then it starts again).
 	if (!M.bHasBox || (NewLo - M.Lo).Length() > 0.05 || (NewHi - M.Hi).Length() > 0.05)
@@ -855,7 +877,9 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			TArray<UStaticMeshComponent*> Meshes;
 			Truck->GetComponents<UStaticMeshComponent>(Meshes);
 			for (UStaticMeshComponent* C : Meshes) Visible += C && C->IsVisible() && !Truck->IsWheelMesh(C) && C->GetStaticMesh() ? 1 : 0;
-			if (Visible != M.PartsSeen) BuildBox(Truck, M);
+			bool bWheels = false;
+			for (const FDIDrawnWheel& Wl : Truck->Wheels()) bWheels = bWheels || Wl.Radius > 0;
+			if (Visible != M.PartsSeen || (bWheels && !M.bBoxByWheels)) BuildBox(Truck, M);
 		}
 		const int32 Index = Feed.TruckCount;
 		if (M.bHasBox)
