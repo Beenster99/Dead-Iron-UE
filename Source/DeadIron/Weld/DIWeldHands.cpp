@@ -648,14 +648,16 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 	// (Each refusal is logged: the hands-off check reads why a plate wouldn't stick.)
 	if (!Who || !Item || Item->Kind() != PlateKind() || !HostNearTo(Eye))
 	{
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), !Item || Item->Kind() != PlateKind() ? TEXT("no plate in hand") : TEXT("too far from where they look from"));
+		LastRefusal = FString::Printf(TEXT("%s"), !Item || Item->Kind() != PlateKind() ? TEXT("no plate in hand") : TEXT("too far from where they look from"));
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
 		return;
 	}
 	DeadIronWorkshop::PartFinish LooseCopy;
 	DeadIronWorkshop::PartFinish* F = HostFinish(T, Part, L, LooseCopy);
 	if (!F)
 	{
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: the panel %s isn't near enough"), *Part.ToString());
+		LastRefusal = FString::Printf(TEXT("the panel %s isn't near enough"), *Part.ToString());
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
 		return;
 	}
 	// Where the look meets that panel, found again here.
@@ -666,14 +668,20 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 	P.Kind = L ? L->Kind() : T->Kind();
 	P.Dir = Dir.GetSafeNormal();
 	const UStaticMeshComponent* C = P.Mesh();
-	if (!C) return;
+	if (!C)
+	{
+		LastRefusal = FString::Printf(TEXT("no drawn mesh for the panel %s"), *Part.ToString());
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
+		return;
+	}
 	double D = 0;
 	if (T && !L)
 	{
 		const FName Met = T->PartAt(Eye, P.Dir, Reach * 1.5, D);
 		if (Met != Part)
 		{
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: the look meets %s, not %s"), Met.IsNone() ? TEXT("nothing of hers") : *Met.ToString(), *Part.ToString());
+			LastRefusal = FString::Printf(TEXT("the look meets %s, not %s"), Met.IsNone() ? TEXT("nothing of hers") : *Met.ToString(), *Part.ToString());
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
 			return;
 		}
 	}
@@ -682,7 +690,8 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 		const FDIPartShape* S = DIPartShapes::ShapeOf(P.Kind, Part, C->GetStaticMesh());
 		if (!S || !DIPartShapes::Trace(*S, C, Eye, P.Dir, Reach * 1.5, D))
 		{
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: the look misses the loose %s"), *Part.ToString());
+			LastRefusal = FString::Printf(TEXT("the look misses the loose %s"), *Part.ToString());
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
 			return;
 		}
 	}
@@ -691,7 +700,8 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 	const std::string No = DeadIronWeld::StickCheck(Std(Part), *F, Tn);
 	if (!No.empty())
 	{
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %hs"), No.c_str());
+		LastRefusal = FString::Printf(TEXT("%hs"), No.c_str());
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
 		ClientSay(UTF8_TO_TCHAR(No.c_str()));
 		return;
 	}
@@ -699,10 +709,12 @@ void UDIWeldHands::ServerStick_Implementation(UDITeardownComponent* T, FName Par
 	std::string Why;
 	if (!DeadIronWeld::Fit(UDIWeldSubsystem::SpotsOf(P.Kind, Part, *F, C->GetStaticMesh()), F->Plates, ToPart(P.Kind, C, P.Hit), DirToPart(P.Kind, C, -P.Dir), Tn, Cut, &Why))
 	{
-		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %hs"), Why.c_str());
+		LastRefusal = FString::Printf(TEXT("%hs"), Why.c_str());
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: stick refused: %s"), *LastRefusal);
 		ClientSay(UTF8_TO_TCHAR(Why.c_str()));
 		return;
 	}
+	LastRefusal.Reset();
 	Cut.Sig = DeadIronWeld::CoatSig(*F);
 	F->Plates.push_back(Cut);
 	HostPublish(T, Part, L, *F);

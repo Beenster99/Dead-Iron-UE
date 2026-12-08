@@ -335,7 +335,14 @@ void ADIRepairTest::Tick2(float Dt, APawn* Me)
 			Tap(EDIKey::Work);
 			Clicks++;
 		}
-		if (StepAge > 120.0) Fail(TEXT("repair:hammer"), FString::Printf(TEXT("%d dents still in after 120 s (%d clicks, %.3f m left)"), DeadIronRepair::Dented(F), Clicks, Left));
+		if (StepAge > 120.0)
+		{
+			// (Build 30: 358 clicks and 6 dents left, with nothing to say why. What the host made of the taps.)
+			const UDIRepairHands* H = Me->FindComponentByClass<UDIRepairHands>();
+			Fail(TEXT("repair:hammer"), FString::Printf(TEXT("%d dents still in after 120 s (%d clicks, %.3f m left; the host had %d taps, %d refused, %.3f m taken out, last: %s)"),
+				DeadIronRepair::Dented(F), Clicks, Left, H ? H->HostTaps : -1, H ? H->HostTapsRefused : -1, H ? H->HostTookM : 0.0,
+				H && !H->HostTapWhy.IsEmpty() ? *H->HostTapWhy : TEXT("-")));
+		}
 		return;
 	}
 	case EStep::Rod:

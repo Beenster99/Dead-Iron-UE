@@ -496,7 +496,9 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (!Plate || !K->HostTake(Plate)) return Fail(TEXT("stick"), TEXT("no steel plate to have in hand (Data/Kit/items.json \"plate\")"));
 		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
 		const FDIPartFinish* F = Teardown()->FinishOf(Door);
-		if (F->Plates.Num() != 1) return Fail(TEXT("stick"), FString::Printf(TEXT("%d plates on the door after sticking one"), F->Plates.Num()));
+		if (F->Plates.Num() != 1)
+			return Fail(TEXT("stick"), FString::Printf(TEXT("%d plates on the door after sticking one (refused: %s)"), F->Plates.Num(),
+				H->LastRefusal.IsEmpty() ? TEXT("nothing said") : *H->LastRefusal));
 		if (K->Carrying()) return Fail(TEXT("stick"), TEXT("the plate is still in hand"));
 		const DeadIronWeld::PartPlate S = F->Plates[0].ToSim();
 		const double Steel = 4.0 * S.HalfU * S.HalfV * 1e4, Most = UDIWeldSubsystem::Tune().PlateCm * UDIWeldSubsystem::Tune().PlateCm;
