@@ -87,6 +87,13 @@ void ADIMudDriveTest::SetBog(bool bOn)
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!Trucks || bOn == bBog) return;
+	// (-DIMudDriveRealGround: the estate's own ground as it is, wet as the weather made it, no bog: what a player
+	// drives through. Its checks' least shares are the bog's, so there it reports more than it judges.)
+	if (bOn && FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveRealGround")))
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("mud drive test: on the estate's own ground (no bog)"));
+		return;
+	}
 	if (bOn)
 	{
 		const ADITruck* T = Truck.Get();

@@ -119,7 +119,7 @@ if (wk >= 0)
         float3 rd = -up * cos(ang) + fwd * sin(ang);
         // (The wall's own way there: w x r.)
         float3 wall = cross(axle * spin, rd * radius);
-        bool slop = depth > 0.04 && rand(1.0f) < 0.3;
+        bool slop = depth > 0.04 && rand(1.0f) < 0.45; // (0.3 left her rims near clean)
         if (slop)
         {
             // (On the side the wall comes up out of the bog.)
@@ -171,7 +171,8 @@ if (wk >= 0)
         float3 outward = R / radius;
         float across = (rand(1.0f) - 0.5) * w2.w;
         float kick = kind == 2 ? lerp(60.0, 220.0, rand(1.0f)) : lerp(60.0, 160.0, rand(1.0f));
-        // The tyre's shoulders throw outward too (its lugs run round onto its walls): a fan.
+        // The tyre's shoulders throw outward too (its lugs run round onto its walls): a fan. (A wider fan only
+        // threw more of it out past her: her sills' share fell, 4% to 0%.)
         float edge = across / max(1.0, w2.w * 0.5);
         float fan = edge * edge * edge * length(tangent) * 0.6;
         v = w3.xyz + tangent * lerp(0.85, 1.1, rand(1.0f)) + outward * kick + axle * ((rand(1.0f) - 0.5) * (kind == 2 ? 200.0 : 80.0) + fan);
@@ -698,9 +699,22 @@ if (t0.x > 0.5 && t0.w < 0.0)
         c.y = 1.0;
     }
     float hsh = frac(sin(dot(float2(x * 0.37, y), float2(12.9898, 78.233))) * 43758.5453);
-    // (The tread only: its walls and its rim's dish are mudded by what strikes them, the bits thrown and the bog
-    // pushed onto them (FLING kind 5), built up over time, never painted on.)
+    // The tread packs with its load; and as it packs the mud squeezes out over its shoulders onto its walls, a
+    // band down from the shoulder as deep as the load (a caked tyre's walls mudded down to its rim), ragged at
+    // its inner edge, and the lugs rolling through it press spots of it into its rim's dish. Built up over time
+    // as the tread is (rt.x), never painted on. Besides, its walls and its rim's dish are mudded by what strikes
+    // them: the bits thrown and the bog pushed onto them (FLING kind 5). (With the tread alone packed, its walls
+    // were 40% mudded and its rims 1-3% after 18 m of bog.)
     float pack = (s >= 24 && s < 40) ? 1.0 : 0.0;
+    if (pack < 0.5)
+    {
+        float rr = s < 24 ? (s + 0.5) / 24.0 : (s - 40 + 0.5) / 24.0;
+        float hn = frac(sin(dot(float2(floor(x / 6.0), s), float2(41.13, 17.71))) * 24634.6345);
+        float reach = 1.0 - load * lerp(0.32, 0.5, hn);
+        pack = smoothstep(reach - 0.04, reach + 0.04, rr) * lerp(0.55, 0.9, hn);
+        // (The rim's dish, inside about 0.55 of the radius: spots, where the load is heavy.)
+        if (rr < 0.55) pack = max(pack, step(0.72, hn) * smoothstep(0.4, 0.8, load) * 0.6);
+    }
     float target = load * pack * lerp(0.45, 1.15, hsh);
     if (target > c.x + 0.02)
     {
@@ -708,7 +722,7 @@ if (t0.x > 0.5 && t0.w < 0.0)
         c.y = max(c.y, 0.9);
         c.z = max(c.z, 0.7);
     }
-    else if (pack > 0.0 && c.x > target + 0.05)
+    else if (pack > 0.3 && c.x > target + 0.05)
     {
         // Thrown out of the grooves (spinning fast) or worn off on firm ground: the tread's load fell.
         c.x = lerp(c.x, target, rt.y);

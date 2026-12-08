@@ -30,8 +30,10 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
 - **Her tyres and wheels**: each wheel has a coat of its own (the wheel tile: outer wall, tread, inner wall).
   Thrown mud splats on it where it lands. Rolling through soft ground, the bog is pushed against its walls as bits
   of their own, below the ground's face, as deep as the tyre sinks; sunk deep, slop is flung up off the rising
-  wall and some of it drops into the rim's dish. The walls and dish cake only from what lands. A parked tyre
-  picks up nothing: a fresh truck starts clean.
+  wall and some of it drops into the rim's dish. As the tread packs with its load (below), the mud squeezes out
+  over its shoulders onto its walls, a ragged band as deep as the load (a caked tyre's walls down to its rim), and
+  the lugs press spots of it into the rim's dish; built up over time as the tread is, worn off with it. A parked
+  tyre picks up nothing: a fresh truck starts clean.
 - **Nothing in her cab, a little in her engine bay** (`mud_look.hlsl`'s `Exposure`, from her own shape).
 - **Wet and dry**: dark and slick while wet, drying to a pale, dull crust.
 - **Washing**: wherever the wetness system washes her (`Docs/Wet.md`: a ford, rain), her coat there goes too.
@@ -121,7 +123,10 @@ most, up to 3 retraces past other bits).
   arch, sill, upper side or cab; an area's mud is its share of earth-brown pixels (green ~0.8 of red, blue ~0.6,
   no darker than wet thick mud, so not black rubber, green paint or rust) after the drive less before. It must be
   at least: tyre 25%, arch 5%, sill 2%; cab at most 0.2% (rim reported only: the bog reaches a rim's dish only
-  sunk past ~40% of a wheel). Four runs gave tyre 51-63%, arch 11-16%, sill 0-10%, rim 1.5-5%, cab none.
+  sunk past ~40% of a wheel). Four runs gave tyre 51-63%, arch 11-16%, sill 0-10%, rim 1.5-5%, cab none; with the
+  walls and dish packing from the tread's load, tyre 90%, rim 40%, arch 28%, sill 10%. `-DIMudDriveRealGround`
+  drives on the estate's own ground as the weather left it (no bog): in heavy rain, 255 litres, tyre 80%, rim 16%,
+  arch 36%, sill 8%.
   `Saved/Screenshots/mud_look_*.png` and `mud_look_*_clean.png`.
 - **The washer** (`Tools/washer/wash_test.ps1 -Hidden`): the drops clear the coat where aimed and not 0.3 m below,
   the sweep takes her coat off, mud is thrown off, at 80% she comes clean.
