@@ -18,6 +18,7 @@
 #include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
+#include "Lights/DIWorkPower.h"
 #include "Look/DIFittings.h"
 #include "Misc/Paths.h"
 #include "Physics/DIPhysics.h"
@@ -1104,6 +1105,11 @@ bool UDIGearSubsystem::WantsSim(FPiece& P, const FDIGearSpot* S, float Dt)
 		}
 		if (P.bLoaded) return false;
 	}
+	// A generator running (or being started) shakes where it stands (ADIWorkPower::Shake), held still: its
+	// own shudder fed to Chaos walked it about the floor (0.13.0, the person: "generators should vibrate but
+	// stay in the same place"). Stopped, it is a loose thing again.
+	if (const ADIWorkPower* Power = ADIWorkPower::Find(this))
+		if (const FDIGenerator* G = Power->StateOf(A); G && (G->bRunning || G->Starting > 0.f)) return false;
 	// On a shelf's board it lies at rest, not simulated (as the kit does: ADIKitItem::HostLay, carrying.md).
 	if (!P.bSim && OnShelf(A)) return false;
 	return true;

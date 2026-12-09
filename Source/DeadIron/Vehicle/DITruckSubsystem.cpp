@@ -542,7 +542,20 @@ void UDITruckSubsystem::PhysicsSubstep(double Dt)
 		}
 		return;
 	}
-	if (W->IsPaused()) return;
+	if (W->IsPaused())
+	{
+		// Paused (Esc, alone): her sim waits, but if Chaos still steps her body she is held by her last forces,
+		// as a guest's view is, rather than left on gravity alone to sink onto her springs' stops and spring
+		// back when play goes on (0.13.0, the person: "hitting esc and then esc again makes the scout bounce").
+		for (const TArray<ADITruck*, TInlineAllocator<2>>& Group : StepGroups)
+			for (ADITruck* T : Group)
+			{
+				if (!IsValid(T) || !T->UsesPhysicsBody() || T->bResting) continue;
+				const DITruckPhysics::FBodyAccess B = DITruckPhysics::BodyOf(T);
+				if (B.Valid() && B.IsDynamic() && !B.IsSleeping()) B.AddForceTorque(T->LastForce, T->LastTorque);
+			}
+		return;
+	}
 	for (int32 g = 0; g < StepGroups.Num(); g++)
 	{
 		const TArray<ADITruck*, TInlineAllocator<2>>& Group = StepGroups[g];

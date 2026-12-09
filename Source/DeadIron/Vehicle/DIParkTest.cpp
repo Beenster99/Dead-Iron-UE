@@ -6,12 +6,15 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DITeardownComponent.h"
+#include "Sim/Workshop/PartsRegister.h"
 
 bool ADIParkTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIParkTest")); }
 
@@ -19,6 +22,7 @@ ADIParkTest::ADIParkTest()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PrePhysics;   // (her state is only touched outside the physics step)
+	SetTickableWhenPaused(true);                   // (the pause kick unpauses the game itself)
 	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("drover"), TEXT("colossus")};
 	FString Only;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DIParkKinds="), Only, false))
@@ -28,6 +32,88 @@ ADIParkTest::ADIParkTest()
 		Kinds.Reset();
 		for (const FString& N : Names) Kinds.Add(FName(*N.TrimStartAndEnd()));
 	}
+}
+
+void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
+{
+	const UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(T->GetRootComponent());
+	const FString Name = FString::Printf(TEXT("park:%s:%s"), *Kinds[KindAt].ToString(), KickStep == 0 ? TEXT("pause") : TEXT("bolt"));
+	auto Controls = [&](bool bHandbrake) {
+		FDITruckControls C;
+		C.bHandbrake = bHandbrake;
+		C.Gear = 0;
+		C.Range = 1;
+		T->HostSetControls(C);
+	};
+	if (KickAt < 0)
+	{
+		// Getting ready: the pause with her awake (handbrake off, on the flat), the bolt with her resting.
+		if (!bKickBusy)
+		{
+			Controls(KickStep != 0);
+			bKickBusy = true;
+			StageAt = Age;
+			return;
+		}
+		const bool bReady = KickStep == 0 ? (In > 3.0 && !T->bResting) : T->bResting;
+		if (!bReady)
+		{
+			if (In > 20.0)
+			{
+				Fail(Name, KickStep == 0 ? TEXT("she wouldn't wake with her handbrake off") : TEXT("she never came to rest with her handbrake on in 20 s"));
+				if (++KickStep > 1) Next();
+				else bKickBusy = false;
+			}
+			return;
+		}
+		BaseZ = T->GetActorLocation().Z;
+		WorstRise = WorstVz = WorstSpeed = 0;
+		PausedFor = 0;
+		if (KickStep == 0)
+		{
+			UGameplayStatics::SetGamePaused(this, true);
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: paused (her Z %.1f, %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+		}
+		else
+		{
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			const DeadIronWorkshop::Register* R = Td ? Td->Reg() : nullptr;
+			const DeadIronWorkshop::Place* Wheel = nullptr;
+			if (R)
+				for (const DeadIronWorkshop::Place& Pl : R->Places)
+					if (Pl.Wheel == 0 && !Pl.Bolts.empty()) { Wheel = &Pl; break; }
+			const FString Why = !Wheel ? FString(TEXT("no wheel with nuts in her register")) : Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
+			if (!Why.IsEmpty())
+			{
+				Fail(Name, TEXT("the nut wouldn't come undone: ") + Why);
+				Next();
+				return;
+			}
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: Wheel0 nut 0 undone (her Z %.1f, %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+		}
+		KickAt = In;
+		return;
+	}
+	if (KickStep == 0 && UGameplayStatics::IsGamePaused(this))
+	{
+		PausedFor += DeltaSeconds;
+		if (PausedFor < 1.5) return;
+		UGameplayStatics::SetGamePaused(this, false);
+		KickAt = In;
+		UE_LOG(LogDeadIron, Display, TEXT("park test: %s: unpaused after %.1f s (her Z now %+.1f cm)"), *Name, PausedFor, T->GetActorLocation().Z - BaseZ);
+		return;
+	}
+	const FVector V = Body ? Body->GetPhysicsLinearVelocity() : FVector::ZeroVector;
+	WorstRise = FMath::Max(WorstRise, FMath::Abs(T->GetActorLocation().Z - BaseZ));
+	WorstVz = FMath::Max(WorstVz, FMath::Abs(V.Z));
+	WorstSpeed = FMath::Max(WorstSpeed, V.Size());
+	if (In - KickAt < 3.0) return;
+	const FString Seen = FString::Printf(TEXT("height moved up to %.1f cm, up/down speed up to %.1f cm/s, speed up to %.1f cm/s"), WorstRise, WorstVz, WorstSpeed);
+	if (WorstRise > 3.0 || WorstVz > 8.0) Fail(Name, TEXT("she was kicked: ") + Seen);
+	else Pass(Name + TEXT(" (") + Seen + TEXT(")"));
+	KickAt = -1;
+	bKickBusy = false;
+	if (++KickStep > 1) Next();
 }
 
 FString ADIParkTest::Step() const
@@ -327,7 +413,30 @@ void ADIParkTest::Tick(float DeltaSeconds)
 		if (In - StillAt < 10.0) return;
 		LogNow(In);
 		Pass(Step() + FString::Printf(TEXT(" (still at %.1f s, crept %.1f cm in 10 s, slope %.1f deg)"), StillAt, Crept, SlopeDeg));
+		if (Spot == 0 && T->UsesPhysicsBody())
+		{
+			Stage = EStage::Kick;
+			StageAt = Age;
+			KickStep = 0;
+			KickAt = -1;
+			bKickBusy = false;
+			return;
+		}
 		Next();
+		return;
+	}
+
+	case EStage::Kick:
+	{
+		ADITruck* T = Truck.Get();
+		if (!T || !T->GetRootComponent())
+		{
+			Fail(Step(), TEXT("she went"));
+			if (UGameplayStatics::IsGamePaused(this)) UGameplayStatics::SetGamePaused(this, false);
+			Next();
+			return;
+		}
+		TickKick(T, In, DeltaSeconds);
 		return;
 	}
 

@@ -7,6 +7,11 @@
 //                      1 deg/s for a second) within 15 s, and after that she moves under 30 cm in 10 s
 //   park:<kind>:slope  on the nearest ground within 150 m that slopes 6 to 12 degrees, nose downhill:
 //                      the same (a handbrake holds a laden truck on 1 in 5)
+//   park:<kind>:pause  then, on the flat, handbrake off (awake), the game paused 1.5 s and unpaused: she must
+//                      not bob (0.13.0, the person: "hitting esc and then esc again makes the scout bounce")
+//   park:<kind>:bolt   handbrake on again and resting, one nut of her first wheel undone: she must not jump
+//                      (0.13.0: "physics really jumps the scout when i remove a wheel bolt")
+//                      Each: her root's height within 3 cm of before, and under 8 cm/s up or down, for 3 s.
 // Every second a "park test:" line: her speed, turn, drift, pitch, roll, resting, and each wheel's contact,
 // load, spin, slip, brush, sink and the ground's softness, so a runaway can be read from the log.
 // Each step logs "DI TEST PASS <step>" or "DI TEST FAILED <step>: why"; "DI TEST PASS park" at the end. Then it quits.
@@ -32,7 +37,7 @@ public:
 	static constexpr double Timeout = 600.0;
 
 private:
-	enum class EStage : uint8 { Wait, Stand, Watch, Done };
+	enum class EStage : uint8 { Wait, Stand, Watch, Kick, Done };
 	EStage Stage = EStage::Wait;
 	TArray<FName> Kinds;
 	int32 KindAt = 0;
@@ -41,6 +46,11 @@ private:
 	FVector StillPos = FVector::ZeroVector;
 	FVector From = FVector::ZeroVector, Fwd = FVector::ForwardVector;
 	bool bAllOk = true, bJudged = false;
+	// The kicks (pause, bolt): which, where she was before it, when it was done, the worst seen since.
+	int32 KickStep = 0;
+	double KickAt = -1, BaseZ = 0, WorstRise = 0, WorstVz = 0, WorstSpeed = 0, PausedFor = 0;
+	bool bKickBusy = false;
+	void TickKick(ADITruck* T, double In, float DeltaSeconds);
 	TWeakObjectPtr<ADITruck> Truck;
 
 	// What her body touches (Chaos hits on her root, all her welded parts): per thing, this second.

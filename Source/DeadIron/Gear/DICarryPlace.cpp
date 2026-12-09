@@ -16,6 +16,7 @@
 #include "Kit/DIKitItem.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckReach.h"
+#include "Workshop/DITeardownComponent.h"
 
 const FName FDICarryPlace::ShelfTag(TEXT("DIShelf"));
 
@@ -328,6 +329,16 @@ bool FDICarryPlace::OntoLoadSpace(APawn* P, APlayerController* PC, const FVector
 		if (World->LineTraceSingleByChannel(Hit, Eye, Eye + Look * BestAim.Along, ECC_Visibility, Past) && Hit.Distance < BestAim.Along - 25.0
 			&& FDILoadSpace::RidesOn(Hit.GetActor()) != T)
 			return false;
+	}
+	// Nor through her own panels: a space seen only through her sides, her cab or her canopy isn't where you
+	// look (0.13.0, the person: "I have to move the object a long way from the vehicle when I want to put it
+	// down otherwise it just snaps back on the vehicle": looking at the ground beside the Scout, the look
+	// crossed the height of the floor behind her seats inside her). Her parts as drawn, not her body's box.
+	if (const UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>())
+	{
+		double Met = 0.0;
+		const FName First = Td->PartAt(Eye, Look, BestAim.Along, Met);
+		if (!First.IsNone() && Met < BestAim.Along - 25.0) return false;
 	}
 	const FTransform F = S.Frame();
 	Yaw = float(FRotator::NormalizeAxis(F.Rotator().Yaw + BestRel));
