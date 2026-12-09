@@ -1,5 +1,6 @@
 #include "Workshop/DILoosePart.h"
 
+#include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/OverlapResult.h"
@@ -283,7 +284,23 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 		Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
 	}
 	// A joint to the world at the hook point (moved there each frame, Tick): the hook's own shapes don't simulate.
-	HangJoint = UDIRopeComponent::Hang(this, nullptr, HookAt, Mesh, EyeWorld, SlingCm, TEXT("liftChain"));
+	if (!HangAnchor)
+	{
+		HangAnchor = NewObject<USphereComponent>(this, TEXT("HangAnchor"));
+		HangAnchor->SetUsingAbsoluteLocation(true);
+		HangAnchor->SetUsingAbsoluteRotation(true);
+		HangAnchor->InitSphereRadius(2.f);
+		HangAnchor->SetCollisionObjectType(ECC_WorldDynamic);
+		HangAnchor->SetCollisionResponseToAllChannels(ECR_Ignore);
+		HangAnchor->SetHiddenInGame(true);
+		HangAnchor->SetGenerateOverlapEvents(false);
+		HangAnchor->RegisterComponent();
+	}
+	HangAnchor->SetWorldLocation(HookAt, false, nullptr, ETeleportType::TeleportPhysics);
+	HangAnchor->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+	HangAnchor->SetSimulatePhysics(false);
+	HangJoint = UDIRopeComponent::Hang(this, HangAnchor, HookAt, Mesh, EyeWorld, SlingCm, TEXT("liftChain"));
+	Mesh->WakeAllRigidBodies();
 	HangFrom = HookPoint;
 	SetActorTickEnabled(HangJoint != nullptr);
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] hang: %s hung on %s's hook on a Chaos joint (sling %.0f cm, simulating %d)%s"), *GetName(),
@@ -296,6 +313,7 @@ void ADILoosePart::HostUnhang()
 	if (HangJoint) HangJoint->DestroyComponent();
 	HangJoint = nullptr;
 	HangFrom = nullptr;
+	if (HangAnchor) HangAnchor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	SetActorTickEnabled(false);
 	if (bHangThroughTrucks && Mesh) Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
 	bHangThroughTrucks = false;
@@ -311,7 +329,13 @@ void ADILoosePart::Tick(float DeltaSeconds)
 	}
 	// The hook point carried along (the crane pushed, the boom raised, the hoist's trolley run, her crane's truck
 	// driving): the load follows it on its joint, swinging behind.
-	HangJoint->SetConstraintReferencePosition(EConstraintFrame::Frame2, HangFrom->GetComponentLocation());
+	const FVector HookAt = HangFrom->GetComponentLocation();
+	if (HangAnchor && !HangAnchor->GetComponentLocation().Equals(HookAt, 0.05))
+	{
+		// (Moved as a kinematic body, not teleported, so Chaos carries the joint along; the load woken.)
+		HangAnchor->SetWorldLocation(HookAt);
+		if (Mesh && !Mesh->RigidBodyIsAwake()) Mesh->WakeAllRigidBodies();
+	}
 	// Clear of every truck now: it meets them again (a hung engine knocks her bay's sides).
 	if (bHangThroughTrucks)
 	{

@@ -16,6 +16,7 @@
 
 class APawn;
 class UPhysicsConstraintComponent;
+class USphereComponent;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -140,6 +141,10 @@ private:
 	// off one, it starts inside her: it meets trucks again once clear of them).
 	UPROPERTY(Transient)
 	TObjectPtr<UPhysicsConstraintComponent> HangJoint;
+	// (A kinematic body at the hook that the joint holds to, moved with the hook each frame: a joint to the world
+	// whose frame is moved doesn't move the load in Chaos, 9 Dec hoist:hang, the door stayed put as the hook rose.)
+	UPROPERTY(Transient)
+	TObjectPtr<USphereComponent> HangAnchor;
 	TWeakObjectPtr<USceneComponent> HangFrom;
 	bool bHangThroughTrucks = false;
 	void HostUnhang();
