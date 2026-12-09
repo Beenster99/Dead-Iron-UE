@@ -274,7 +274,7 @@ int main()
 			// from its edges): the middle of its box and most of its sides, as the start check's OnScreen sees it
 			// (0.7.0's jack hung below the frame there). Only the tools a game check looks for in hand: the big
 			// things carried low (batteries, the booster) are meant to sit below the view.
-			if (C.bFirstPerson && C.Pitch == 0.0 && C.NudgePitch == 0.0 && C.NudgeRoll == 0.0 && Id == "jack")
+			if (C.bFirstPerson && C.Pitch == 0.0 && C.NudgePitch == 0.0 && C.NudgeRoll == 0.0 && (Id == "jack" || Id == "multimeter"))
 			{
 				const Quat Cam = RotatorTurn(C.Pitch, 0.0, 0.0), Back = Inverse(Cam);
 				V3 Lo(1e9, 1e9, 1e9), Hi(-1e9, -1e9, -1e9);

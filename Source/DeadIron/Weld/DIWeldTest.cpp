@@ -491,10 +491,16 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (!Welder->HasPower()) return Fail(TEXT("small"), TEXT("plugged into the running small generator, it has no power"));
 		FVector At, Out;
 		if (!BiggestHole(At, Out)) return Fail(TEXT("stick"), TEXT("no hole to plate"));
-		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
-		ADIKitItem* Plate = ADIKitItem::SpawnKind(GetWorld(), TEXT("plate"), FTransform(P->GetActorLocation()));
-		if (!Plate || !K->HostTake(Plate)) return Fail(TEXT("stick"), TEXT("no steel plate to have in hand (Data/Kit/items.json \"plate\")"));
-		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
+		// (Stuck as the later plates are, from a spot whose look meets the door first: build 30's V2 Ranger has its
+		// front wing in the way of the straight-out look at the biggest hole ("the look meets wingL, not doorL").)
+		if (StepAge < DoorWaitUntil) return;   // (the door swinging open)
+		if (!StickNext(Why))
+		{
+			if (!bDoorOpening) return Fail(TEXT("stick"), Why);
+			bDoorOpening = false;
+			DoorWaitUntil = StepAge + 2.0;
+			return;
+		}
 		const FDIPartFinish* F = Teardown()->FinishOf(Door);
 		if (F->Plates.Num() != 1)
 			return Fail(TEXT("stick"), FString::Printf(TEXT("%d plates on the door after sticking one (refused: %s)"), F->Plates.Num(),
@@ -516,6 +522,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (K->HandsBusyWith() != ADIWelder::TorchBusyName) return Fail(TEXT("small"), TEXT("the kit doesn't know their hand holds the torch"));
 		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
 		H->ServerWeld(Teardown(), Door, nullptr, 0, 0, 0.2f);
+		DoorWaitUntil = 0.0;
 		Next();
 		return;
 	}

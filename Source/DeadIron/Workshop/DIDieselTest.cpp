@@ -234,8 +234,11 @@ void ADIDieselTest::Tick(float DeltaSeconds)
 	}
 	case 7:   // back to petrol
 	{
-		if (StepAge < 0.1)
+		// (Once, on the step's first tick. It was "while under 0.1 s", which a frame of 0.1 s or more skipped:
+		// the PC ran build 30's reruns at about 6 fps and her own engine never went back in.)
+		if (!bBackSet)
 		{
+			bBackSet = true;
 			const FString Why = Td ? Td->HostSetEngine(TEXT("engine")) : FString(TEXT("she's gone"));
 			if (!Why.IsEmpty()) return Fail(TEXT("back"), Why);
 			return;

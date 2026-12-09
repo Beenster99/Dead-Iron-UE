@@ -90,7 +90,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	// (The torque wrench held by its handle, its panel tipped toward your eye so its LCD can be read.)
 	if (K == "spanner") return V(-10, -20, -25, 26, 12, -19);
 	if (K == "screwdriver") return V(8, -12, 0, 36, 16, -16);
-	if (K == "multimeter") return V(40, -20, 20, 26, 12, -22);
+	if (K == "multimeter") return V(40, -20, 20, 36, 13, -14);   // (build 30: at 26 cm ahead and 22 down it hung under the frame; grip_test checks it in view)
 	if (K == "plank") return V(-15, -20, 0, 34, 18, -18);
 	if (K == "kineticrope") return V(-30, -20, 0, 26, 11, -24);   // (by its edge, its face toward you)
 	if (K == "strap") return V(-30, -20, 0, 30, 14, -24);
