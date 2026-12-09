@@ -59,7 +59,7 @@ private:
 	int32 CrouchState = 0;
 	double CrouchStart = 0.0;
 	int32 CrouchFlips = 0;
-	struct FGaps { double Capsule = 0.0, Body = 0.0; double Changed = 0.0; bool bWasCrouched = false; int32 Seen = 0; };
+	struct FGaps { double Capsule = 0.0, Body = 0.0; double Changed = 0.0; bool bWasCrouched = false; int32 Seen = 0; FString Where; };
 	TMap<TWeakObjectPtr<ACharacter>, FGaps> Gaps;
 	void TickCrouch();
 	// The part put down (host: the one it carries; guest: the one it saw carried).
