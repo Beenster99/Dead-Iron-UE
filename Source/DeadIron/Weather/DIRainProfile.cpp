@@ -16,7 +16,9 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "UnrealClient.h"
+#include "Game/DISettings.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckMirrors.h"
 #include "Vehicle/DITruckSubsystem.h"
 
 ADIRainProfile::ADIRainProfile()
@@ -81,6 +83,8 @@ void ADIRainProfile::Tick(float DeltaSeconds)
 		{
 			// Beside her driver's door, then in.
 			Me->SetActorLocation(Truck->GetActorLocation() + Truck->GetActorRightVector() * -150.f + FVector(0, 0, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
+			// (The cab view whatever Settings' Driving view says; held for this run only, never saved.)
+			FDISettings::Get().DrivingView = 0;
 			const bool bIn = Truck->Board(Me);
 			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN PROFILE: %s her driver's seat"), bIn ? TEXT("in") : TEXT("could NOT get in"));
 		}
@@ -145,6 +149,11 @@ void ADIRainProfile::Tick(float DeltaSeconds)
 				Q.ResolutionQuality > 0 ? (int32)Q.ResolutionQuality : 0, Q.AntiAliasingQuality, Q.ShadowQuality, Q.GlobalIlluminationQuality, Q.ReflectionQuality, Q.PostProcessQuality,
 				Q.TextureQuality, Q.EffectsQuality, Q.FoliageQuality, Q.ShadingQuality, CVarF(TEXT("r.ScreenPercentage")), CVarF(TEXT("r.AntiAliasingMethod")),
 				CVarF(TEXT("r.NGX.DLSS.Enable")), CVarF(TEXT("r.MegaLights.Allowed")), CVarF(TEXT("r.Lumen.HardwareRayTracing.LightingMode")), CVarF(TEXT("r.DynamicRes.OperationMode")));
+		}
+		{
+			const UDITruckMirrors* Mirrors = W->GetSubsystem<UDITruckMirrors>();
+			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN PROFILE: view %s, %d mirrors showing"),
+				Truck.IsValid() && Truck->InCabView() ? TEXT("in the cab") : TEXT("NOT the cab"), Mirrors ? Mirrors->Showing() : -1);
 		}
 		UE_LOG(LogDeadIron, Display, TEXT("DI RAIN PROFILE: the sun's light over %d frames: turned on %d (%.3f deg in all, %.4f at most), render proxy made again on %d"), FrameMs.Num(), Turns, TurnDeg, MostTurnDeg, ProxyChanges);
 		if (PC) PC->ConsoleCommand(TEXT("ProfileGPU"));
