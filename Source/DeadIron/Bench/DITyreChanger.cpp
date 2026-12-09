@@ -117,7 +117,11 @@ FString ADITyreChanger::Refusal(const ADILoosePart* L)
 FString ADITyreChanger::NextWords() const
 {
 	FString S = UTF8_TO_TCHAR(Next(EStep(StepNow)));
-	if (StepNow == int32(EStep::OldOff)) S += FString::Printf(TEXT(" (%d pounds)"), NewTyre);
+	if (StepNow == int32(EStep::OldOff))
+	{
+		const UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
+		S += FString::Printf(TEXT(" (%d pounds)"), C ? C->Dear(NewTyre) : NewTyre);
+	}
 	return S;
 }
 
@@ -231,7 +235,7 @@ bool ADITyreChanger::HostButton(int32 Button, float Held, FString& Why)
 	{
 		UDIContractSubsystem* C = UDIContractSubsystem::Get(this);
 		FString No;
-		if (!C || !C->HostCharge(TEXT("Shed: a new tyre"), NewTyre, &No))
+		if (!C || !C->HostCharge(TEXT("Shed: a new tyre"), C->Dear(NewTyre), &No))
 		{
 			Why = No.IsEmpty() ? TEXT("The team's money isn't here") : No;
 			return false;

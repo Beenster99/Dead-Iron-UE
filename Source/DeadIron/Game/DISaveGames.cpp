@@ -1,4 +1,5 @@
 #include "Game/DISaveGames.h"
+#include "Contracts/DIContractSubsystem.h"
 #include "Map/DIMaps.h"
 
 #include "DeadIron.h"
@@ -231,6 +232,12 @@ void UDISaveGames::ApplyPending(UWorld* World)
 	{
 		bPendingNew = false;
 		FDISettings::Get().ApplyGameplay(Wx, FDISettings::All);
+		// The Economy setting's level, start money and start Scout (Contracts/DIContractSubsystem).
+		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(World))
+		{
+			const APlayerController* PC = World->GetFirstPlayerController();
+			Con->HostBeginNewGame(PC ? PC->GetPawn() : nullptr);
+		}
 		SaveNow(TEXT("new game"));
 		return;
 	}

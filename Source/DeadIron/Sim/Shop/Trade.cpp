@@ -44,11 +44,19 @@ double Lerp(double A, double B, double T) { return A + (B - A) * T; }
 std::vector<VehicleCondition> StockConditions()
 {
 	return {
-		{"new", "New", "As she left the works: fresh paint, nothing wrong. Start her and drive", "healthy", 1.0, 0.0},
-		{"rough", "Rough runner", "Worn and going rusty, low on oil and water, but she starts and drives", "neglected", 0.75, 0.6},
-		{"dead", "Won't run", "Old and rusty, and she won't start: something is wrong, for you to find", "random", 0.55, 0.85},
-		{"wreck", "Wreck", "A fixer-upper: rusted through in places, stood for years and seized up", "abandoned", 0.3, 0.97},
+		{"new", "Refurbished", "Through a dealer's workshop: sound, painted, nothing wrong. Start it and drive", "healthy", 1.0, 0.0},
+		{"rough", "Runner", "Worn and going rusty, low on oil and water, but it starts and drives", "neglected", 0.5, 0.6},
+		{"dead", "Won't run", "Old and rusty, and it won't start: something is wrong, for you to find", "random", 0.25, 0.85},
+		{"wreck", "Wreck", "A fixer-upper: rusted through in places, stood for years and seized up", "abandoned", 0.08, 0.97},
 	};
+}
+
+TradeTuning WithEconomy(TradeTuning T, double PartSale, double Stock)
+{
+	T.Sell = std::max(0.0, T.Sell * PartSale);
+	T.ReconIn = std::clamp(T.ReconIn * Stock, 0.0, 0.95);
+	T.UsedIn = std::clamp(T.UsedIn * Stock, 0.0, 0.95);
+	return T;
 }
 
 void TradeTuning::Read(const DeadIronSim::Json& Prices)

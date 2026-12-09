@@ -68,9 +68,23 @@ UDIShopSubsystem* UDIShopSubsystem::Get(const UObject* WorldContext)
 	return W ? W->GetSubsystem<UDIShopSubsystem>() : nullptr;
 }
 
-const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
+namespace
+{
+DeadIronShop::Catalogue& TheCatalogue()
 {
 	static DeadIronShop::Catalogue C;
+	return C;
+}
+DeadIronShop::TradeTuning& TheTrade(bool bBase)
+{
+	static DeadIronShop::TradeTuning Base, OnLevel;
+	return bBase ? Base : OnLevel;
+}
+}
+
+const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
+{
+	DeadIronShop::Catalogue& C = TheCatalogue();
 	static bool bRead = false;
 	if (!bRead)
 	{
@@ -164,16 +178,24 @@ void UDIShopSubsystem::GuestSetShelf(const TArray<FString>& Keys, const TArray<f
 
 const DeadIronShop::TradeTuning& UDIShopSubsystem::TradeRules()
 {
-	static DeadIronShop::TradeTuning T;
 	static bool bRead = false;
 	if (!bRead)
 	{
 		bRead = true;
 		DeadIronSim::Json Prices;
 		FString Why;
-		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) T.Read(Prices);
+		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) TheTrade(true).Read(Prices);
+		TheTrade(false) = TheTrade(true);
 	}
-	return T;
+	return TheTrade(false);
+}
+
+void UDIShopSubsystem::UseEconomy(const DeadIronContracts::EconomyLevel& L)
+{
+	Catalogue();
+	TradeRules();
+	TheCatalogue().Reprice(L.Prices, L.Fuel);
+	TheTrade(false) = DeadIronShop::WithEconomy(TheTrade(true), L.PartSale, L.Stock);
 }
 
 int32 UDIShopSubsystem::Day() const

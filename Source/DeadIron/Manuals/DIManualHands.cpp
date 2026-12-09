@@ -1,6 +1,7 @@
 #include "Manuals/DIManualHands.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -50,6 +51,15 @@ void UDIManualHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorC
 	APlayerController* PC = LocalPC();
 	UDIManualsSubsystem* Shelf = UDIManualsSubsystem::Get(this);
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
+	// (The Economy setting's hardest level, the person, 9 Dec 2026: a truck's manual is on the shelf only once
+	// that kind has been surveyed, or owned. Hidden on this machine until then.)
+	if (PC && Shelf)
+		for (const UDIManualsSubsystem::FOnShelf& S : Shelf->Books())
+			if (AActor* A = S.Actor.Get())
+			{
+				const bool bOpen = Readable(UTF8_TO_TCHAR(S.Book.Kind.c_str()));
+				if (A->IsHidden() == bOpen) A->SetActorHiddenInGame(!bOpen);
+			}
 	const bool bFree = PC && Shelf && Shelf->Books().Num() > 0 && !PC->bShowMouseCursor && !(K && K->PanelOpen())
 		&& !(K && (!K->HandsBusyWith().IsNone() || K->Carrying()));
 	if (!bFree)
@@ -66,7 +76,7 @@ void UDIManualHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorC
 	for (const UDIManualsSubsystem::FOnShelf& S : Shelf->Books())
 	{
 		AActor* A = S.Actor.Get();
-		if (!A) continue;
+		if (!A || A->IsHidden()) continue;
 		FVector Mid, Half;
 		A->GetActorBounds(true, Mid, Half);
 		const FVector To = Mid - Eye;
@@ -109,6 +119,11 @@ bool UDIManualHands::OpenBook(const FString& Kind, int32 Page)
 	ADIPlayerController* PC = Cast<ADIPlayerController>(LocalPC());
 	UDIManualsSubsystem* Shelf = UDIManualsSubsystem::Get(this);
 	if (!PC || !Shelf || PC->IsMenuUp()) return false;
+	if (!Readable(Kind))
+	{
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] manuals: the %s book isn't on the shelf yet: survey one first (Economy: hard up)."), *Kind);
+		return false;
+	}
 	TSharedPtr<const DeadIronManuals::Book> B = Shelf->Open(Kind);
 	if (!B.IsValid()) return false;
 	ShowGlow(nullptr);
@@ -117,6 +132,12 @@ bool UDIManualHands::OpenBook(const FString& Kind, int32 Page)
 	LastReader = Reader;
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] manuals: %s opened the %s book (%d pages)."), *GetOwner()->GetName(), *Kind, B->Count());
 	return true;
+}
+
+bool UDIManualHands::Readable(const FString& Kind) const
+{
+	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	return !Con || Con->ManualOpen(FName(*Kind));
 }
 
 bool UDIManualHands::GlowShown() const { return Glow && Glow->IsVisible(); }

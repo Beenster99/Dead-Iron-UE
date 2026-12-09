@@ -37,6 +37,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Sim/Contracts/Economy.h"
 #include "Sim/Shop/Catalogue.h"
 #include "Sim/Shop/Supplies.h"
 #include "Sim/Shop/Trade.h"
@@ -153,6 +154,9 @@ public:
 
 	// ---- second-hand parts, stock and selling ----
 	static const DeadIronShop::TradeTuning& TradeRules();
+	// Every machine: the catalogue's prices and the trade on a game's Economy level (UDIContractSubsystem
+	// calls it as a game begins or loads, and on a guest when the host's level arrives).
+	static void UseEconomy(const DeadIronContracts::EconomyLevel& L);
 	// Every machine: the shop's day (the contract book's clock; 0 without one).
 	int32 Day() const;
 	// Every machine: how many of it there are in a grade now (DeadIronShop::Plenty: new, in stock):
