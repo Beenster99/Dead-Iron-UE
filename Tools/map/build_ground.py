@@ -669,7 +669,6 @@ def main():
                 H[rs, cs] = hh
                 dm = deck_mask[rs, cs]; dm |= (dist < width / 2 + 0.5) & ~outside; deck_mask[rs, cs] = dm
                 kp = ramp_keep[rs, cs]; kp |= sel & (bl > 0.5); ramp_keep[rs, cs] = kp
-                rec["_ramp"] = (rs, cs, along_m, way_h, bl, sel)
             bridges.append(rec)
         elif c["kind"] == "ford":
             rec.update({"depth": WA["fordDepth"], "width": (T if w["track"] else RD)["width"] + 3})
@@ -736,18 +735,25 @@ def main():
         if b["deck"] < lo_:
             # (Never down onto its water: the burn's second cut can take a ramp's end down with it. 9 Dec: the
             # small-burn bridge at (-3371, 3404) came out 0.19 m over its water. The ramps rise to it again.)
-            rp_ = b.pop("_ramp", None)
-            if rp_ is not None:
-                rs, cs, along_m, way_h, bl, sel = rp_
-                ramp = np.clip(1 - (along_m - b["span"] / 2 - 1.0) / 12.0, 0, 1)
-                tgt = way_h + (lo_ - way_h) * ramp
+            # (Lifted at each end itself, along the deck's line, not the way's: a way can stop at its bridge, and
+            # its ramp cells then miss that end. The span's own cells, the channel under it, stay as they are.)
+            dx_, dz_ = b["dir"]
+            wd_ = b["width"] / 2
+            for sg in (-1, 1):
+                pts = np.array([[b["x"] + dx_ * sg * (b["span"] / 2 + t_), b["z"] + dz_ * sg * (b["span"] / 2 + t_)]
+                                for t_ in np.arange(0.0, 14.0, 1.0)])
+                rs, cs, dist, _ = near_line(f, pts, wd_ + 3)
+                if not dist.size:
+                    continue
+                X_, Z_ = np.meshgrid(f.gx[cs], f.gz[rs])
+                out_m = ((X_ - b["x"]) * dx_ + (Z_ - b["z"]) * dz_) * sg - b["span"] / 2   # metres past the span's end
+                ramp = np.clip(1 - (out_m - 1.5) / 12.0, 0, 1) * (out_m >= -2.0)   # (from the abutment, so the ends read whole)
+                wgt = ramp * np.clip(1 - (dist - wd_) / 3.0, 0, 1)
                 hh = H[rs, cs]
-                hh[sel] = np.maximum(hh[sel], hh[sel] * (1 - bl[sel]) + tgt[sel] * bl[sel])
-                H[rs, cs] = hh
+                H[rs, cs] = np.maximum(hh, hh * (1 - wgt) + lo_ * wgt)
             b["ends"] = [round(float(height_at(H, f, b["x"] + b["dir"][0] * sg * (b["span"] / 2 + 0.5),
                                                 b["z"] + b["dir"][1] * sg * (b["span"] / 2 + 0.5))), 3) for sg in (-1, 1)]
             b["deck"] = round(min(b["ends"]), 3)
-        b.pop("_ramp", None)
     log("%d burns and rivers cut in; %d crossings: %d fords, %d bridges, %d culverts" % (
         len(streams), len(crossings), len(fords), len(bridges), len(culverts)))
     # ---- 5. the sites: the yard's pad, the shieling's floor, the quarry ----
