@@ -513,8 +513,11 @@ void UDIGearSubsystem::HostPush(FPiece& P, FDIGearSpot& S, float Dt)
 	R.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
 	FHitResult Hit;
 	FVector Go = NextLoc;
+	P.Caught.Reset();
 	if (W->SweepSingleByChannel(Hit, Start, End, F1.Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q, R))
 	{
+		P.Caught = FString::Printf(TEXT("%s (%s)%s at %s"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"),
+			Hit.bStartPenetrating ? TEXT(" starting inside it") : TEXT(""), *Hit.ImpactPoint.ToCompactString());
 		if (Hit.bStartPenetrating) Go = FVector::DotProduct(End - Start, Hit.ImpactNormal) >= 0.0 ? NextLoc : A->GetActorLocation();
 		else Go = A->GetActorLocation() + (NextLoc - A->GetActorLocation()) * Hit.Time;
 	}
@@ -527,7 +530,7 @@ void UDIGearSubsystem::HostPush(FPiece& P, FDIGearSpot& S, float Dt)
 	P.StuckFor = Lag > DeadIronGear::StuckCm ? P.StuckFor + Dt : 0.f;
 	if (P.StuckFor > DeadIronGear::StuckSeconds)
 	{
-		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s caught on something, let go"), *Label(A));
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s caught on something, let go (its sweep last met %s)"), *Label(A), P.Caught.IsEmpty() ? TEXT("nothing: held back by its floor") : *P.Caught);
 		P.StuckFor = 0.f;
 		HostLetGo(Who);
 	}

@@ -114,6 +114,7 @@ private:
 		// (Riding: each part's collision as it was, put back when it comes off her.)
 		TMap<FName, FCollisionResponseContainer> Responses;   // (by the part's name)
 		float StuckFor = 0.f;
+		FString Caught;   // what its last push sweep met (for the let-go line)
 		// As a Chaos body (Docs/Physics.md; quality plan Q5, 2026-12-08): lying on the floor on the host it
 		// simulates, of its kind's weight and material, so it can be knocked over, rolled and stacked against;
 		// the others are put where the host's physics has it, eased there. Carried, pushed, on a shelf, riding

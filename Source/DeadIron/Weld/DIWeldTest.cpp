@@ -207,7 +207,9 @@ bool ADIWeldTest::PlugInto(AActor* Gen, FString& Why)
 	H->ServerPlug(W, -1, Gen);
 	if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Generator) || W->PlugGenerator() != Gen)
 	{
-		Why = TEXT("it didn't go into the generator (its lead short, or no outlet free?)");
+		Why = FString::Printf(TEXT("it didn't go into the generator (its lead short, or no outlet free?): the cart is %.0f cm from the outlet, at %s, the plug %s (refused: %s)"),
+			float(FVector::Dist(W->GetActorLocation(), At)), *W->GetActorLocation().ToCompactString(),
+			W->PlugHolder() == Player() ? TEXT("still in hand") : TEXT("not in hand"), H->LastRefusal.IsEmpty() ? TEXT("nothing said") : *H->LastRefusal);
 		return false;
 	}
 	return true;
