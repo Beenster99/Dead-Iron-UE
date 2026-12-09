@@ -13,6 +13,7 @@
 #include "DICloth.generated.h"
 
 class UChaosClothAsset;
+class UDataflow;
 class UChaosClothComponent;
 class UStaticMeshComponent;
 class UWindDirectionalSourceComponent;
@@ -66,4 +67,20 @@ public:
 	// Its sim mesh's points (cm, the asset's frame), in the order its weight maps take them (LOD 0).
 	UFUNCTION(BlueprintCallable, Category = "DeadIron|Cloth")
 	static TArray<FVector> SimPoints(UChaosClothAsset* Asset);
+	// What it holds, for a log line: its sim and render points and triangles, and its render LODs.
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Cloth")
+	static FString Describe(UChaosClothAsset* Asset);
+	// Point the asset at its Dataflow graph and the graph's terminal node (as its details panel does).
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Cloth")
+	static bool SetGraph(UChaosClothAsset* Asset, UDataflow* Graph, FName Terminal);
+	// Store a weight map (one value per sim point, SimPoints order) on the graph's WeightMap node as its own
+	// weight list (its paint-tool snapshots cleared). False if there is no such WeightMap node.
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Cloth")
+	static bool SetWeightMap(UDataflow* Graph, FName Node, const TArray<float>& Weights);
+	// The graph's nodes, "name type" each (to find the ones a script sets).
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Cloth")
+	static TArray<FString> Nodes(UDataflow* Graph);
+	// A node's properties as text, "name = value" each (what SetDataflowNodeProperty takes back).
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Cloth")
+	static TArray<FString> NodeProperties(UDataflow* Graph, FName Node);
 };

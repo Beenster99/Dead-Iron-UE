@@ -116,9 +116,17 @@ built from a Dataflow graph), made by hand in the editor on Si-Beast and kept in
   (MPC_Weather Wind/WindX/WindY, 0 to 12 m/s with gusts). Chaos Cloth reads the scene's wind itself.
 - **Her motion:** the cloth reads its part's movement every frame; only a jump of 3 m or 60 degrees (a teleport,
   a righting) resets it.
-- **Tests:** the cloth test (Tools/cloth_test.ps1, `-DIClothTest`): the Ranger with the tilt fitted has a cloth
-  component with its asset, the cloth's points stay within their max distance of the sheet, and a held 10 m/s
-  wind moves the middle of a side panel more than the canvas by a hoop.
+- **Authoring:** Docs/Authoring/cloth_canvas_tilt.py, run in the editor (headless with `-ExecutePythonScript="...
+  quit"`): the sheet by Geometry Script (UVs in metres, scaled x100 into the sim patterns), the graph a copy of the
+  engine's `DF_StaticMeshClothTemplate` set through `DataflowEditorBlueprintLibrary.set_dataflow_node_property`,
+  the asset pointed at it and built with the editor hooks in `UDIClothTools` (SetGraph, Rebuild, SimPoints,
+  SetWeightMap, Describe). The max distance map is worked out from the built cloth's own sim points and kept as
+  the WeightMap_MaxDistance node's weight list; the script stops if it comes out all zero (the canvas held fast).
+- **Tests:** the cloth test (Tools/cloth/cloth_test.ps1, `-DIClothTest`): a Ranger stood with the tilt put on
+  her as an upgrade she arrives with (her teardown keeps it shown) has a cloth component with its asset, shown;
+  calm, its points stay within 12 cm of the sheet; a held 12 m/s wind across her moves the canvas; shoved, it
+  comes along with her. Its simulation can hand over a frame with no points while it works out the next: the
+  test reads the next frame that has them.
 - **Judged on screen** against photos of canvas-tilted Land Rover and Bedford beds in wind.
 
 ## Breakage (to come)

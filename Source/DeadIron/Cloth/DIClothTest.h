@@ -31,8 +31,8 @@ public:
 
 private:
 	int32 Step = 0;
-	double StepAge = 0.0, Age = 0.0;
-	bool bDone = false, bAll = true;
+	double StepAge = 0.0, Age = 0.0, SimFrom = -1.0;
+	bool bDone = false, bAll = true, bPutOn = false;
 	TWeakObjectPtr<ADITruck> Truck;
 	TWeakObjectPtr<UChaosClothComponent> Cloth;
 	TArray<FVector> Calm;   // (the cloth's points, in its frame, settled with no wind)
@@ -42,6 +42,7 @@ private:
 	void Quit();
 	// Its simulated points now, in the cloth component's frame; and how far the furthest is from the sheet's.
 	bool Points(TArray<FVector>& Out) const;
+	FString Why() const;
 	float FurthestFromSheet(const TArray<FVector>& Now) const;
 	void LookAtTilt();
 };

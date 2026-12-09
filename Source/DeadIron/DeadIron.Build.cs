@@ -50,7 +50,9 @@ public class DeadIron : ModuleRules
 		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor",
+				// Cloth/DICloth: UDIClothTools stores a weight map on a cloth graph's WeightMap node (the editor's nodes).
+				"ChaosClothAssetDataflowNodes", "DataflowNodes" });
 		}
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)

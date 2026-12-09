@@ -13,6 +13,7 @@
 #include "Misc/CommandLine.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
+#include "Workshop/DITeardownComponent.h"
 
 namespace DIClothTestDetail
 {
@@ -72,6 +73,16 @@ bool ADIClothTest::Points(TArray<FVector>& Out) const
 	return Out.Num() > 0;
 }
 
+FString ADIClothTest::Why() const
+{
+	const UChaosClothComponent* C = Cloth.Get();
+	if (!C) return TEXT("no cloth");
+	const UE::Chaos::ClothAsset::FClothSimulationProxy* P = C->GetClothSimulationProxy();
+	return FString::Printf(TEXT("proxy %s, %d sim data, simulating %d, suspended %d, shown %d, rendered recently %d"),
+		P ? TEXT("yes") : TEXT("no"), P ? P->GetCurrentSimulationData_AnyThread().Num() : -1, C->IsSimulationEnabled() ? 1 : 0,
+		C->IsSimulationSuspended() ? 1 : 0, static_cast<const USceneComponent*>(C)->IsVisible() ? 1 : 0, C->WasRecentlyRendered(0.5f) ? 1 : 0);
+}
+
 float ADIClothTest::FurthestFromSheet(const TArray<FVector>& Now) const
 {
 	const UChaosClothComponent* C = Cloth.Get();
@@ -117,7 +128,6 @@ void ADIClothTest::Tick(float DeltaSeconds)
 		const FVector Fwd = Me->GetActorForwardVector().GetSafeNormal2D();
 		Truck = Trucks->Spawn(TEXT("ranger"), Me->GetActorLocation() + Fwd * 900.0 + FVector(0, 0, 60.0), float(Fwd.Rotation().Yaw));
 		if (!Truck.IsValid()) return Fail(TEXT("stand"), TEXT("no Ranger could be stood in front of the player"));
-		Truck->ShowPart(Tilt, true);
 		Next();
 		return;
 	}
@@ -125,7 +135,20 @@ void ADIClothTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge < 1.0) return;
 		if (!T) return Fail(TEXT("stand"), TEXT("the Ranger went away"));
+		// (The tilt put on her as a vehicle upgrade she arrives with, once her teardown has started: it then shows
+		// it and keeps it shown. A part only shown would be hidden again by her teardown's showing of her parts.)
+		if (!bPutOn)
+		{
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			if (!Td || !Td->HasStarted()) { if (StepAge > 20.0) Fail(TEXT("stand"), TEXT("her teardown hadn't started after 20 s")); return; }
+			Td->HostPutOn(Tilt);
+			bPutOn = true;
+			StepAge = 1.0;
+			return;
+		}
 		const UStaticMeshComponent* Part = T->PartMesh(Tilt);
+		// (Until her teardown has started and put the tilt on: up to 15 s.)
+		if (Part && !Part->GetVisibleFlag() && StepAge < 15.0) return;
 		if (!Part) return Fail(TEXT("stand"), TEXT("the Ranger has no canvas tilt part"));
 		UChaosClothComponent* C = nullptr;
 		TArray<USceneComponent*> Kids;
@@ -134,7 +157,10 @@ void ADIClothTest::Tick(float DeltaSeconds)
 			if (UChaosClothComponent* CC = Cast<UChaosClothComponent>(K)) C = CC;
 		if (!C) return Fail(TEXT("stand"), FString::Printf(TEXT("her canvas tilt has no cloth (%s missing?)"), *DICloth::AssetPath(Tilt, TEXT("ranger"))));
 		if (!C->GetAsset()) return Fail(TEXT("stand"), TEXT("her tilt's cloth has no asset"));
-		if (!static_cast<const USceneComponent*>(C)->IsVisible()) return Fail(TEXT("stand"), TEXT("her tilt is shown but its cloth isn't"));
+		// (The cloth's IsVisible is its visible flag and that its asset has a render LOD.)
+		if (!static_cast<const USceneComponent*>(C)->IsVisible())
+			return Fail(TEXT("stand"), FString::Printf(TEXT("her tilt is shown but its cloth isn't (its flag %d, the part's %d; asset: %s)"),
+				C->GetVisibleFlag() ? 1 : 0, Part->GetVisibleFlag() ? 1 : 0, *UDIClothTools::Describe(Cast<UChaosClothAsset>(C->GetAsset()))));
 		if (!C->IsSimulationEnabled()) return Fail(TEXT("stand"), TEXT("her tilt's cloth isn't simulating"));
 		Cloth = C;
 		LookAtTilt();
@@ -144,9 +170,20 @@ void ADIClothTest::Tick(float DeltaSeconds)
 	}
 	case 2:   // calm
 	{
-		if (StepAge < 4.0) return;
+		// (Its simulation starts once its set-up, worked out off the game thread, is done: the tethers from its
+		// held points across 5400 points take a few seconds. Then it settles 4 s.)
 		TArray<FVector> Now;
-		if (!Points(Now)) return Fail(TEXT("calm"), TEXT("the cloth has no simulated points"));
+		if (!Points(Now))
+		{
+			if (StepAge > 30.0) return Fail(TEXT("calm"), TEXT("the cloth had no simulated points after 30 s: ") + Why());
+			return;
+		}
+		if (SimFrom < 0.0)
+		{
+			SimFrom = StepAge;
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cloth test: simulating %.1f s after it was put on"), StepAge);
+		}
+		if (StepAge - SimFrom < 4.0) return;
 		const float Far = FurthestFromSheet(Now);
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cloth test: %d points, calm, furthest %.1f cm from the sheet"), Now.Num(), Far);
 		if (Far > Keep) return Fail(TEXT("calm"), FString::Printf(TEXT("a cloth point is %.0f cm from the sheet with no wind (it should hang within %.0f)"), Far, Keep));
@@ -161,7 +198,9 @@ void ADIClothTest::Tick(float DeltaSeconds)
 	{
 		if (StepAge < 4.0) return;
 		TArray<FVector> Now;
-		if (!Points(Now) || Now.Num() != Calm.Num()) return Fail(TEXT("wind"), TEXT("the cloth's points changed"));
+		// (A frame may come with no points while its next step is worked out: taken on the next that has them.)
+		if (!Points(Now)) { if (StepAge > 10.0) Fail(TEXT("wind"), TEXT("the cloth has had no simulated points for 6 s: ") + Why()); return; }
+		if (Now.Num() != Calm.Num()) return Fail(TEXT("wind"), TEXT("the cloth's points changed"));
 		double Moved = 0.0;
 		int32 N = 0;
 		for (int32 i = 0; i < Now.Num(); i++)
@@ -190,7 +229,7 @@ void ADIClothTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge < 2.5) return;
 		TArray<FVector> Now;
-		if (!Points(Now)) return Fail(TEXT("drive"), TEXT("the cloth has no simulated points"));
+		if (!Points(Now)) { if (StepAge > 8.5) Fail(TEXT("drive"), TEXT("the cloth has had no simulated points for 6 s: ") + Why()); return; }
 		const float Far = FurthestFromSheet(Now);
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cloth test: shoved, furthest %.1f cm from the sheet"), Far);
 		if (Far > Keep) return Fail(TEXT("drive"), FString::Printf(TEXT("shoved, a cloth point is %.0f cm from the sheet: it didn't come along with her"), Far));

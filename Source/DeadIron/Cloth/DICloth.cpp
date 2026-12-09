@@ -10,6 +10,13 @@
 #include "Engine/World.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
+#include "Dataflow/DataflowInstance.h"
+#include "Dataflow/DataflowObject.h"
+#include "Rendering/SkeletalMeshRenderData.h"
+#if WITH_EDITOR
+#include "ChaosClothAsset/WeightMapNode.h"
+#include "Dataflow/DataflowToolNode.h"
+#endif
 
 namespace DIClothDetail
 {
@@ -127,9 +134,101 @@ TArray<FVector> UDIClothTools::SimPoints(UChaosClothAsset* Asset)
 {
 	TArray<FVector> Out;
 	if (!Asset) return Out;
-	const TArray<TSharedRef<const FManagedArrayCollection>>& All = Asset->GetClothCollections();
+	const TArray<TSharedRef<const FManagedArrayCollection>>& All = Asset->GetCollections(0);
 	if (All.IsEmpty()) return Out;
 	UE::Chaos::ClothAsset::FCollectionClothConstFacade Cloth(All[0]);
 	for (const FVector3f& P : Cloth.GetSimPosition3D()) Out.Add(FVector(P));
 	return Out;
+}
+
+bool UDIClothTools::SetGraph(UChaosClothAsset* Asset, UDataflow* Graph, FName Terminal)
+{
+#if WITH_EDITOR
+	if (!Asset || !Graph) return false;
+	Asset->Modify();
+	FDataflowInstance& I = Asset->GetDataflowInstance();
+	I.SetDataflowAsset(Graph);
+	I.SetDataflowTerminal(Terminal);
+	Asset->MarkPackageDirty();
+	return true;
+#else
+	return false;
+#endif
+}
+
+bool UDIClothTools::SetWeightMap(UDataflow* Graph, FName Node, const TArray<float>& Weights)
+{
+#if WITH_EDITOR
+	if (!Graph) return false;
+	const TSharedPtr<UE::Dataflow::FGraph> G = Graph->GetDataflow();
+	const TSharedPtr<FDataflowNode> N = G ? G->FindBaseNode(Node) : nullptr;
+	FChaosClothAssetWeightMapNode* W = N ? N->AsType<FChaosClothAssetWeightMapNode>() : nullptr;
+	if (!W) return false;
+	Graph->Modify();
+	// (Kept as the node's own list of weights, one per sim point, which it reads when it has no active paint-tool
+	// snapshot: a snapshot made from here wasn't kept active through a save. The node's setter is private, so its
+	// properties are reached through reflection; any snapshots it has are cleared so the list is the one read.)
+	const UScriptStruct* T = W->TypedScriptStruct();
+	const FArrayProperty* VP = CastField<FArrayProperty>(T->FindPropertyByName(TEXT("VertexWeights")));
+	const FStructProperty* SP = CastField<FStructProperty>(T->FindPropertyByName(TEXT("Snapshots")));
+	if (!VP || !CastField<FFloatProperty>(VP->Inner) || !SP || SP->Struct != FDataflowToolNodeSnapshotSet::StaticStruct()) return false;
+	*SP->ContainerPtrToValuePtr<FDataflowToolNodeSnapshotSet>(W) = FDataflowToolNodeSnapshotSet();
+	*VP->ContainerPtrToValuePtr<TArray<float>>(W) = Weights;
+	W->Invalidate();
+	Graph->MarkPackageDirty();
+	return true;
+#else
+	return false;
+#endif
+}
+
+TArray<FString> UDIClothTools::Nodes(UDataflow* Graph)
+{
+	TArray<FString> Out;
+	const TSharedPtr<UE::Dataflow::FGraph> G = Graph ? Graph->GetDataflow() : nullptr;
+	if (!G) return Out;
+	for (const TSharedPtr<FDataflowNode>& N : G->GetNodes())
+		if (N) Out.Add(FString::Printf(TEXT("%s %s"), *N->GetName().ToString(), N->TypedScriptStruct() ? *N->TypedScriptStruct()->GetName() : TEXT("?")));
+	return Out;
+}
+
+TArray<FString> UDIClothTools::NodeProperties(UDataflow* Graph, FName Node)
+{
+	TArray<FString> Out;
+	const TSharedPtr<UE::Dataflow::FGraph> G = Graph ? Graph->GetDataflow() : nullptr;
+	const TSharedPtr<FDataflowNode> N = G ? G->FindBaseNode(Node) : nullptr;
+	const UScriptStruct* S = N ? N->TypedScriptStruct() : nullptr;
+	if (!S) return Out;
+	for (TFieldIterator<FProperty> It(S); It; ++It)
+	{
+		FString V;
+		It->ExportTextItem_Direct(V, It->ContainerPtrToValuePtr<void>(N.Get()), nullptr, nullptr, PPF_None);
+		if (V.Len() > 400) V = V.Left(400) + TEXT("...");
+		Out.Add(FString::Printf(TEXT("%s = %s"), *It->GetName(), *V));
+	}
+	return Out;
+}
+
+FString UDIClothTools::Describe(UChaosClothAsset* Asset)
+{
+	if (!Asset) return TEXT("none");
+	const TArray<TSharedRef<const FManagedArrayCollection>>& All = Asset->GetCollections(0);
+	FString S = FString::Printf(TEXT("%d LOD collections"), All.Num());
+	if (All.Num())
+	{
+		UE::Chaos::ClothAsset::FCollectionClothConstFacade Cloth(All[0]);
+		S += FString::Printf(TEXT("; LOD 0: %d sim points, %d sim faces, %d render points, %d render faces, %d render patterns"),
+			Cloth.GetNumSimVertices3D(), Cloth.GetNumSimFaces(), Cloth.GetNumRenderVertices(), Cloth.GetNumRenderFaces(), Cloth.GetNumRenderPatterns());
+		for (const FName& M : Cloth.GetWeightMapNames())
+		{
+			const TConstArrayView<float> V = Cloth.GetWeightMap(M);
+			float Lo = 1e9f, Hi = -1e9f; double Sum = 0.0;
+			for (float F : V) { Lo = FMath::Min(Lo, F); Hi = FMath::Max(Hi, F); Sum += F; }
+			S += FString::Printf(TEXT("; map %s: %d values %.2f..%.2f, mean %.2f"), *M.ToString(), V.Num(), V.Num() ? Lo : 0.f, V.Num() ? Hi : 0.f, V.Num() ? Sum / V.Num() : 0.0);
+		}
+	}
+	const FSkeletalMeshRenderData* R = Asset->GetResourceForRendering();
+	S += FString::Printf(TEXT("; render data %s, first valid LOD %d, %d materials"), R ? TEXT("yes") : TEXT("no"),
+		R ? R->GetFirstValidLODIdx(0) : -1, Asset->GetMaterials().Num());
+	return S;
 }
