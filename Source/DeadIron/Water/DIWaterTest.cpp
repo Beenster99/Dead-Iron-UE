@@ -214,7 +214,12 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (In > 1.0 && !bFlipped && T->Wheels().Num() > 0)
 		{
 			bFlipped = true;
-			if (FVector::DotProduct(T->Wheels()[0].Forward, FordAt - From) < 0)
+			// (Her nose, her actor's -Y (Vehicle/DITruckFrame.h), not a drawn wheel's Forward: on Chaos that read
+			// backwards and she was turned round to drive away from the ford, 9 Dec, water:drive.)
+			const FVector Nose = (-T->GetActorQuat().GetAxisY()).GetSafeNormal2D();
+			UE_LOG(LogDeadIron, Display, TEXT("water test: her nose %s, the ford's way %s, wheel 0 forward %s"), *Nose.ToCompactString(),
+				*(FordAt - From).GetSafeNormal2D().ToCompactString(), *T->Wheels()[0].Forward.ToCompactString());
+			if (FVector::DotProduct(Nose, FordAt - From) < 0)
 			{
 				const float Yaw = T->GetActorRotation().Yaw + 180.f;
 				T->Destroy();
