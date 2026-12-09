@@ -18557,7 +18557,7 @@
    "group": "part",
    "label": "Canvas tilt",
    "file": "parts/upg_canvasTilt.glb",
-   "triangles": 968,
+   "triangles": 836,
    "pivot": [
     0.0,
     2.27,
@@ -18570,14 +18570,14 @@
    ],
    "bounds": {
     "min": [
-     -1.096,
+     -1.082,
      1.49,
      -3.3
     ],
     "max": [
-     1.096,
-     3.05,
-     -0.35
+     1.082,
+     3.042,
+     -0.358
     ]
    },
    "surfaces": [
