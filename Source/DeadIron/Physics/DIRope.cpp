@@ -6,6 +6,7 @@
 #include "Components/SplineMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -488,7 +489,38 @@ void UDIRopeComponent::Draw()
 		Sub.Add(Pts.Last());
 		Pts = MoveTemp(Sub);
 	}
+	// Lying on the floor it is drawn on it, never through it (0.13.0 playtest: "power cables still clip through the
+	// floor"). Two ways it went under: a bead resting on the floor's collision under a floor drawn higher (the
+	// shed's displaced concrete), and the curve between two points on the floor bowing down below them where
+	// it came off a hang. So each point between the ends is kept its half thickness and FloorLiftCm over the
+	// ground under it (the world's static things only: not a truck, not another bead), and on the floor its
+	// curve runs level.
+	TArray<bool> OnFloor;
+	OnFloor.Init(false, Pts.Num());
+	if (UWorld* W = GetWorld())
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRopeFloor), false, GetOwner());
+		const FCollisionObjectQueryParams Static(ECC_WorldStatic);
+		const double Over = 0.5 * DiaCm + FloorLiftCm;
+		for (int32 i = 1; i + 1 < Pts.Num(); i++)
+		{
+			FHitResult H;
+			if (!W->LineTraceSingleByObjectType(H, Pts[i] + FVector(0, 0, 25.0), Pts[i] - FVector(0, 0, 25.0), Static, Q)) continue;
+			const double MinZ = H.ImpactPoint.Z + Over;
+			if (Pts[i].Z < MinZ + 1.0) OnFloor[i] = true;
+			if (Pts[i].Z < MinZ) Pts[i].Z = MinZ;
+		}
+	}
 	Spline->SetSplinePoints(Pts, ESplineCoordinateSpace::World, true);
+	for (int32 i = 1; i + 1 < Pts.Num(); i++)
+		if (OnFloor[i])
+		{
+			FVector T = Spline->GetTangentAtSplinePoint(i, ESplineCoordinateSpace::World);
+			// (Level where it lies, or rising off the floor where a neighbour is up: never heading down into it.)
+			T.Z = (OnFloor[i - 1] && OnFloor[i + 1]) ? 0.0 : FMath::Max(T.Z, 0.0);
+			Spline->SetTangentAtSplinePoint(i, T, ESplineCoordinateSpace::World, false);
+		}
+	Spline->UpdateSpline();
 	for (int32 i = 0; i < Pieces.Num(); i++)
 	{
 		USplineMeshComponent* P = Pieces[i];
