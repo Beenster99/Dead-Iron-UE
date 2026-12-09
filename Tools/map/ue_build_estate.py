@@ -139,9 +139,16 @@ def glb_bounds(path):
     return acc["min"], acc["max"]
 
 
-def import_glbs(entries, dest, want_slot=None):
+SETUP_REV = "/setup2"   # bump when setup_mesh changes what a mesh is built with
+
+
+SETUP_REV = "/setup2"   # bump when setup_mesh changes what a mesh is built with
+
+
+def import_glbs(entries, dest, want_slot=None, setup=None):
     """{name: StaticMesh} for terrain.json entries, importing those not yet in `dest` (or, given want_slot,
-    those whose mesh has no material slot of that name: an older build of the file)."""
+    those whose mesh has no material slot of that name: an older build of the file). setup(mesh) runs on each
+    new import in its batch, before its note is written: a stopped run never leaves a mesh imported but not set up."""
     folder = terrain_dir()
     again = os.environ.get("DI_ESTATE_REIMPORT", "") == "1"
     meshes, tasks = {}, []
@@ -164,7 +171,9 @@ def import_glbs(entries, dest, want_slot=None):
             record = json.load(f)
     except (OSError, ValueError):
         record = {}
-    sums = {e["name"]: file_sum(os.path.join(folder, e["file"])) for e in entries}
+    # (The note carries SETUP_REV: a change to setup_mesh, or a run stopped between import and set-up before
+    # 9 Dec, imports afresh.)
+    sums = {e["name"]: file_sum(os.path.join(folder, e["file"])) + SETUP_REV for e in entries}
     stale = 0
     for e in entries:
         found = next((a for a in (unreal.load_asset(p) for p in have.get(e["name"], [])) if fits(a)), None)
@@ -199,6 +208,8 @@ def import_glbs(entries, dest, want_slot=None):
             if name not in meshes:
                 warn("no static mesh imported from %s" % name)
             else:
+                if setup:
+                    setup(meshes[name])
                 record[dest + "/" + name] = sums[name]
         os.makedirs(os.path.dirname(record_path), exist_ok=True)
         with open(record_path, "w") as f:
@@ -1469,25 +1480,18 @@ def build():
     meta = json.load(open(os.path.join(data, "estate_ground.json")))
     feats = json.load(open(os.path.join(data, "features.json")))
 
-    tiles, new_tiles = import_glbs(man["tiles"], DEST + "/Terrain")
+    # (Each mesh set up in its import batch, garbage collected with it: 9 Dec, set up in one pass after all
+    # 298 tiles' imports it grew another 56 MB a tile, to 35 GB and on.)
+    tiles, new_tiles = import_glbs(man["tiles"], DEST + "/Terrain",
+                                   setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
     check_weights(tiles)
-    far, new_far = import_glbs(man["far"], DEST + "/Far")
-    bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges", want_slot="BridgeMud")
-    water, new_water = import_glbs(man.get("water", []), DEST + "/Water")
+    far, new_far = import_glbs(man["far"], DEST + "/Far", setup=lambda m: setup_mesh(m, nanite=True, collision=False))
+    bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges", want_slot="BridgeMud",
+                                       setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
+    water, new_water = import_glbs(man.get("water", []), DEST + "/Water",
+                                   setup=lambda m: setup_mesh(m, nanite=False, collision=False))
     if not tiles:
         raise RuntimeError("no terrain tiles imported; see the Output Log")
-    for name, mesh in tiles.items():
-        if name in new_tiles:
-            setup_mesh(mesh, nanite=True, collision=True, full_fallback=True)
-    for name, mesh in far.items():
-        if name in new_far:
-            setup_mesh(mesh, nanite=True, collision=False)
-    for name, mesh in bridges.items():
-        if name in new_bridges:
-            setup_mesh(mesh, nanite=True, collision=True, full_fallback=True)
-    for name, mesh in water.items():
-        if name in new_water:
-            setup_mesh(mesh, nanite=False, collision=False)
     first = sorted(tiles)[0]
     frame = find_frame(tiles[first], os.path.join(terrain_dir(), first + ".glb"))
 
