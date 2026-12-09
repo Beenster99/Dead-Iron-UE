@@ -279,7 +279,12 @@ void ADIRecceTest::HostSteps()
 		UStaticMesh* Mesh = M ? M->GetStaticMesh().Get() : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 		FActorSpawnParameters SP;
 		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		Part = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(FVector(Stand.X, Stand.Y, Truck->GetActorLocation().Z + 60.0)), SP);
+		// (Its middle there: a part's mesh is built where it sits on her, so spawned at her own spot it lies in her
+		// body, and on a Chaos truck that kicks her away. PR 567's runs: wheels 55 cm off their axles, 5.6 m off.)
+		const FVector Off = Mesh ? Mesh->GetBounds().Origin : FVector::ZeroVector;
+		// (Beside the guest, not in them: a Chaos door made inside a pawn shoves it metres away from her bed.)
+		const FVector Aside = FVector::CrossProduct((Tail - Load).GetSafeNormal2D(), FVector::UpVector) * 90.0;
+		Part = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(FVector(Stand.X, Stand.Y, Truck->GetActorLocation().Z + 40.0) + Aside - Off), SP);
 		if (!Part || !Mesh)
 		{
 			Fail(TEXT("part"), TEXT("no loose part"));
@@ -296,10 +301,13 @@ void ADIRecceTest::HostSteps()
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Truck);
 		const DeadIronSim::TruckState* S = Truck->SimState();
 		if (!Part || Part->StowedOn() != Truck || !Cargo || !Cargo->Parts().Contains(Part) || !S) return false;
-		if (FMath::Abs(S->Cargo - 28.0) > 0.5)
+		// (On a Chaos truck the door lies loose on her bed and its weight is on her through Chaos, not her sim's
+		// Cargo: Docs/Cargo.md "Loose on her".)
+		const double Want = Truck->UsesPhysicsBody() ? 0.0 : 28.0;
+		if (FMath::Abs(S->Cargo - Want) > 0.5)
 		{
 			if ((*BedFor += Dt) < 1.f) return false;
-			Fail(TEXT("in-bed"), FString::Printf(TEXT("in its bed, but %.1f kg on its sim, not 28"), S->Cargo));
+			Fail(TEXT("in-bed"), FString::Printf(TEXT("in its bed, but %.1f kg on its sim, not %.0f"), S->Cargo, Want));
 			return true;
 		}
 		// Inside her bed's outline, above its floor.
@@ -341,7 +349,8 @@ void ADIRecceTest::HostSteps()
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Trailer);
 		const DeadIronSim::TruckState* S = Trailer->SimState();
 		if (!Part || Part->StowedOn() != Trailer || !Cargo || !Cargo->Parts().Contains(Part) || !S) return false;
-		if (S->Cargo < 27.5)
+		// (The trailer's own kit is on her sim still; a part loose on a Chaos trailer is on her through Chaos.)
+		if (!Trailer->UsesPhysicsBody() && S->Cargo < 27.5)
 		{
 			if ((*TrailerFor += Dt) < 1.f) return false;
 			Fail(TEXT("in-trailer"), FString::Printf(TEXT("in the trailer, but %.1f kg on its sim"), S->Cargo));
@@ -416,14 +425,16 @@ void ADIRecceTest::GuestSteps()
 		{
 			double D = 0;
 			Cargo->LoadPoint(Me()->GetActorLocation(), D);
-			UE_LOG(LogDeadIron, Log, TEXT("recce test: the cargo hands see no bed in reach (%.0f cm from it)"), D);
+			UE_LOG(LogDeadIron, Log, TEXT("recce test: the cargo hands see no bed in reach (%.0f cm from it; guest at %s, her at %s)"), D,
+				   *Me()->GetActorLocation().ToCompactString(), *Truck->GetActorLocation().ToCompactString());
 		}
 		H->ServerStow(Cargo);
 		return true;
 	}, 20.f);
 	Add(TEXT("guest-bed"), [this](float) {
 		const UDICargoComponent* Cargo = UDICargoComponent::Of(Truck);
-		if (Phase < PCheckBed || Part->GetAttachParentActor() != Truck || Cargo->Parts().Num() != 1) return false;
+		// (On her by StowedOn: loose on a Chaos truck's bed it is its own body, not attached to her.)
+		if (Phase < PCheckBed || Part->StowedOn() != Truck || Cargo->Parts().Num() != 1) return false;
 		Pass(TEXT("guest-sees-it-in-her-bed"));
 		Me()->FindComponentByClass<UDIWorkshopHands>()->ServerPickUp(Part);
 		return true;
@@ -436,7 +447,7 @@ void ADIRecceTest::GuestSteps()
 		return true;
 	}, 90.f);
 	Add(TEXT("guest-in-trailer"), [this](float) {
-		if (!Part || Part->GetAttachParentActor() != Trailer) return false;
+		if (!Part || Part->StowedOn() != Trailer) return false;
 		Pass(TEXT("guest-sees-it-in-the-trailer"));
 		return true;
 	}, 30.f);

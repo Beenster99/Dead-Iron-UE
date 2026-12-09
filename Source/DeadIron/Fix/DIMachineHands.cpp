@@ -1,4 +1,5 @@
 #include "Fix/DIMachineHands.h"
+#include "UI/Front/DIStyle.h"
 #include "Game/DIKeys.h"
 // [front end] Keys from Settings > Controller > Key bindings (Game/DIKeys.h), either slot, or the action's
 // controller button (Game/DIKeys, Docs/Controller.md), as the fix hands read them.
@@ -237,8 +238,8 @@ void UDIMachineHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC() || Inset.Num() == 0) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	if (!Font || !Small) return;
 	// A small panel to the right of the middle: what is seen there (the fix hands' look).
 	float W = 0, H = 0, Wi = 0, Hi = 0;

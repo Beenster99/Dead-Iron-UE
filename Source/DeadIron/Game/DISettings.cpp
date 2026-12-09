@@ -1,7 +1,5 @@
 #include "Game/DISettings.h"
 
-#include "AudioDeviceManager.h"
-#include "Engine/Engine.h"
 #include "DeadIron.h"
 #include "Front/FrontRules.h"
 #include "Net/DISession.h"
@@ -9,6 +7,7 @@
 #include "Weather/DIWeatherFx.h"
 
 #include "AudioDevice.h"
+#include "AudioDeviceManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/ShapeComponent.h"
 #include "Engine/Engine.h"
@@ -102,7 +101,7 @@ bool FDISettings::IsMenuTest()
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
 	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
 	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
-	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
+	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
 	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(Bool, bShowPrompts) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
@@ -136,6 +135,8 @@ void FDISettings::Load()
 	Clamp(DrawDistance, 0.5f, 1.5f);
 	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
 	Clamp(Fov, 60.0f, 120.0f);
+	Clamp(HeadMotion, 0.0f, 1.0f);
+	Clamp(CameraShake, 0.0f, 1.0f);
 	for (float* V : {&Master, &Engine, &Sfx, &Ambience, &Radio}) Clamp(*V, 0.0f, 1.0f);
 	if (StartYear < 1900 || StartYear > 2200) StartYear = 0;
 	if (StartYear == 0) StartDay = 0;
@@ -410,6 +411,15 @@ float FDISettings::VolumeFor(int32 Group) const
 	}
 }
 
+// A sound class made in code must be handed to the audio devices, which otherwise know only the ones
+// loaded from assets: an unregistered class logs "Unable to find sound class properties" for every
+// sound that uses it, every update (about 24,000 lines in one test run), and is looked up for nothing.
+static void RegisterWithAudio(USoundClass* Class)
+{
+	if (!Class || !GEngine) return;
+	if (FAudioDeviceManager* Devices = GEngine->GetAudioDeviceManager()) Devices->RegisterSoundClass(Class);
+}
+
 USoundClass* FDISettings::OwnVolumeClass()
 {
 	static USoundClass* Own = nullptr;
@@ -418,10 +428,7 @@ USoundClass* FDISettings::OwnVolumeClass()
 		Own = NewObject<USoundClass>(GetTransientPackage(), TEXT("DIOwnVolume"));
 		Own->AddToRoot();
 		Own->Properties.Volume = 1.0f;
-		// (Made in code, a class no audio device knows until it is registered: unregistered, every sound in it
-		// logged "Unable to find sound class properties" each update, 69,000 lines a co-op test, 8 Dec.)
-		if (GEngine)
-			if (FAudioDeviceManager* Devices = GEngine->GetAudioDeviceManager()) Devices->RegisterSoundClass(Own);
+		RegisterWithAudio(Own);
 	}
 	return Own;
 }
@@ -440,8 +447,7 @@ void FDISettings::KeepSoundVolumes(UWorld* InWorld)
 		{
 			Classes[G] = NewObject<USoundClass>(GetTransientPackage(), Names[G]);
 			Classes[G]->AddToRoot();
-			if (GEngine)
-				if (FAudioDeviceManager* Devices = GEngine->GetAudioDeviceManager()) Devices->RegisterSoundClass(Classes[G]);
+			RegisterWithAudio(Classes[G]);
 		}
 		Classes[G]->Properties.Volume = Get().VolumeFor(G);
 	}

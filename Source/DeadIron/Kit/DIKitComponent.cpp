@@ -1,4 +1,5 @@
 #include "Kit/DIKitComponent.h"
+#include "UI/Front/DIStyle.h"
 #include "UI/DIInputDevice.h"
 #include "UI/DIPrompts.h"
 #include "EngineUtils.h"
@@ -528,8 +529,8 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	if (!Font || !Small) return;
 	// The hot bar along the bottom: ten keys, what's on each, the one in hand bright.
 	const float Cell = 96.f, Gap = 6.f;
@@ -573,8 +574,8 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 
 void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 {
-	UFont* Font = GEngine->GetMediumFont();
-	UFont* Small = GEngine->GetSmallFont();
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	Tiles.Reset();
 	const float W = FMath::Min(900.f, Canvas->ClipX - 40.f), H = FMath::Min(520.f, Canvas->ClipY - 140.f);
 	const float X0 = (Canvas->ClipX - W) * 0.5f, Y0 = (Canvas->ClipY - H) * 0.5f - 30.f;
@@ -745,6 +746,23 @@ bool UDIKitComponent::HostUsePacked(FName Kind)
 		return true;
 	}
 	return false;
+}
+
+bool UDIKitComponent::HostAddPacked(FName Kind, FString* Why)
+{
+	if (GetOwnerRole() != ROLE_Authority || Kind.IsNone()) return false;
+	const DeadIronKit::ItemKind* K = DIKit::Table().Find(TCHAR_TO_UTF8(*Kind.ToString()));
+	if (!K) return false;
+	if (DIKit::Table().PackRefusal(*K, 0.0, PackKg()) != DeadIronKit::ERefusal::None)
+	{
+		if (Why) *Why = TEXT("Your pack is full");
+		return false;
+	}
+	FDIPacked P;
+	P.Kind = Kind;
+	P.Amount = 0.f;
+	Packed.Add(P);
+	return true;
 }
 
 bool UDIKitComponent::HostPackCarried(FString* Why)

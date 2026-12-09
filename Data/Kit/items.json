@@ -43,6 +43,7 @@
     { "id": "strap", "mat": "canvas",       "name": "Tree strap and block","category": "kit", "size": "large", "kg": 12, "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "hoistRemote", "mat": "plastic", "name": "Hoist remote",       "category": "equipment", "size": "small", "kg": 0.6, "owner": "hoist", "actor": "/Script/DeadIron.DIHoistRemote" },
     { "id": "clipboard", "mat": "wood", "name": "Clipboard",            "category": "equipment", "size": "small", "kg": 0.4, "owner": "diagnosis", "actor": "/Script/DeadIron.DIClipboard" },
+    { "id": "ratchetStrap", "mat": "canvas", "name": "Ratchet strap",   "category": "kit", "size": "small", "kg": 1.4, "owner": "cargo" },
     { "id": "kineticRope", "mat": "rope", "name": "Kinetic rope",       "category": "kit", "size": "large", "kg": 9,  "owner": "recovery", "actor": "/Script/DeadIron.DIRecoveryPiece" },
     { "id": "plate",       "name": "Steel plate",        "category": "supply", "size": "medium", "kg": 1.1, "owner": "weld" },
     { "id": "copperWasher", "mat": "steel", "name": "Copper washer",     "category": "supply", "size": "small", "kg": 0.02, "owner": "workshop" },

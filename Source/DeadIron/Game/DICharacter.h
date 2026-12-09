@@ -16,6 +16,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Sim/Camera/HeadMotion.h"
 #include "DICharacter.generated.h"
 
 class ADITruck;
@@ -71,6 +72,14 @@ public:
 	// Whether there is room to stand up where they are (not under a truck).
 	bool RoomToStand() const;
 	virtual void OnRep_IsCrouched() override;
+	virtual void Landed(const FHitResult& Hit) override;
+	virtual void OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
+	virtual void OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust) override;
+
+	// The camera's feel on foot (Docs/Camera.md, Game/DICameraFeel): the stride's roll (deg) and the view
+	// widening at a run (deg), each times Settings' Head motion.
+	float CameraRoll() const;
+	float CameraFovAdd() const;
 
 	// Riding in a truck's passenger seat (Docs/Passengers.md): the truck (null: not riding) and the seat.
 	ADITruck* RidingIn() const { return RideTruck; }
@@ -157,6 +166,10 @@ private:
 	// as nothing is in the way (an open engine bay, over a wheel; Sim/Vehicle/BodyReach FLean).
 	void Lean(float DeltaSeconds);
 	FVector LeanNow = FVector::ZeroVector;   // the eyes' offset from where they stand, capsule frame (cm)
+	// The eyes walking (Sim/Camera/HeadMotion.h): the bob, the landing's dip, the crouch eased; and how fast
+	// he was falling (m/s) for the landing.
+	DeadIronCamera::WalkBob Bob;
+	float FallSpeed = 0.f;
 public:
 	float LeanAmount() const { return LeanNow.Size(); }   // cm (the hands-off checks)
 	FVector LeanOffset() const { return LeanNow; }        // (the avatar bends from the hips to follow it)

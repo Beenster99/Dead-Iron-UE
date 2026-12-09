@@ -1129,6 +1129,103 @@ def build_strap(M):
     return parts, {"name": "Tree strap and block", "grip": "the roll", "lying": "flat", "zoom": 1.6}
 
 
+# A ratchet strap (Data/Kit/items.json "ratchetStrap", Docs/Cargo.md "Ratchet straps"): 5 m of 50 mm orange
+# polyester webbing rolled up, its zinc-plated ratchet buckle and J hook lying off the far side of the roll.
+# Held by the roll's near side, the hand through its hole (as the tree strap is). The buckle on its own
+# ("ratchetBuckle", not held: "fitted") is what a strap done up over a load shows (Cargo/DIStrapLook).
+
+STRAP_W = 0.05     # the webbing's width (m)
+STRAP_T = 0.0016   # its thickness
+
+
+def ratchet_buckle(M):
+    """The ratchet buckle about its middle: x along the strap (the fixed end -x, the take-up end +x), z its face
+    up. Two pressed side plates, the slotted spool between its toothed wheels, the handle's frame over it with
+    its rubber grip, the release catch, and the webbing through it."""
+    parts = []
+    for sy in (-1, 1):
+        base = K.extrude_outline("baseplate", [(-0.062, 0.0), (0.028, 0.0), (0.034, 0.012), (0.018, 0.026), (-0.03, 0.026), (-0.062, 0.008)],
+                                 0.0028, M["satin"], plane="XZ", at=(0, sy * 0.0262, 0.0), bev=0.0007)
+        parts.append(base)
+        wheel = K.cyl("ratchet", 0.0175, 0.0024, 14, M["satin"], axis="Y", at=(-0.012, sy * 0.0222, 0.017), chamfer=0.0006)
+        K.flat(wheel)
+        parts.append(wheel)
+        arm = K.extrude_outline("handle", [(-0.022, 0.006), (0.062, 0.022), (0.066, 0.032), (0.058, 0.038), (-0.02, 0.03), (-0.03, 0.018)],
+                                0.0026, M["satin"], plane="XZ", at=(0, sy * 0.0304, 0.0), bev=0.0007)
+        parts.append(arm)
+    spool = K.cyl("spool", 0.0085, 0.0415, 20, M["satin"], axis="Y", at=(-0.012, 0.0, 0.017), chamfer=0.0008)
+    pivot = K.cyl("pivot", 0.0042, 0.069, 12, M["satin"], axis="Y", at=(-0.012, 0.0, 0.017))
+    grip = K.cyl("grip", 0.0095, 0.058, 20, M["rubber"], axis="Y", at=(0.058, 0.0, 0.031), chamfer=0.002)
+    bar = K.cyl("gripbar", 0.004, 0.066, 10, M["satin"], axis="Y", at=(0.058, 0.0, 0.031))
+    catch = K.box("catch", (0.018, 0.03, 0.004), at=(0.036, 0.0, 0.031), mat=M["satin"], bev=0.0012, rot=(0, -18, 0))
+    rivets = [K.cyl("rivet", 0.004, 0.064, 10, M["satin"], axis="Y", at=(x, 0.0, z)) for x, z in ((-0.052, 0.008), (0.022, 0.008))]
+    parts += [spool, pivot, grip, bar, catch] + rivets
+    # The webbing: in from the fixed end, round the spool, out at the take-up end (a little proud of the plates).
+    web_in = K.box("webin", (0.05, STRAP_W - 0.006, STRAP_T), at=(-0.075, 0.0, 0.004), mat=M["ropeorange"])
+    wrap = K.tube_ring("wrap", 0.0085 + STRAP_T * 2.2, 0.0085 + 0.0004, STRAP_W - 0.0105, 24, M["ropeorange"], axis="Y", at=(-0.012, 0.0, 0.017))
+    web_out = K.box("webout", (0.05, STRAP_W - 0.006, STRAP_T), at=(0.05, 0.0, 0.0025), mat=M["ropeorange"], rot=(0, 8, 0))
+    parts += [web_in, wrap, web_out]
+    return parts
+
+
+def j_hook(M, at, turn=0.0):
+    """A J hook on a webbing loop: a bent bar 10 mm thick, lying flat."""
+    x0, y0, z0 = at
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+
+    def r(x, y):
+        return (x0 + c * x - s * y, y0 + s * x + c * y, z0)
+    hook = K.pipe("jhook", [r(0.0, -0.018), r(0.03, -0.022), r(0.065, -0.012), r(0.075, 0.008), r(0.06, 0.022), r(0.045, 0.012)], 0.005, M["satin"], segs_per=8)
+    eye = K.pipe("jeye", [r(-0.002, -0.02), r(-0.012, 0.0), r(-0.002, 0.02), r(0.012, 0.012), r(0.012, -0.012), r(-0.002, -0.02)], 0.0042, M["satin"], segs_per=6)
+    return [hook, eye]
+
+
+def build_ratchet_strap(M):
+    """Bundled as it comes out of a truck's locker: the webbing folded into a flat hank 22 cm long, a turn of it
+    round each end to hold it, the ratchet buckle on beyond one end and the J hooks beyond the other. Held round
+    the hank's middle, a hand's breadth clear of both."""
+    parts = []
+    L, T = 0.22, 0.042
+    hw = STRAP_W / 2
+    # The hank: its folds' stack, their rounded ends showing at each end, and the thin lines between them.
+    hank = K.box("hank", (L, STRAP_W, T), mat=M["ropeorange"], bev=0.010, segs=4)
+    parts.append(hank)
+    for sx in (-1, 1):
+        for k in range(4):
+            z = -T / 2 + T * (k + 0.5) / 4
+            fold = K.cyl("fold", T / 8 + 0.0004, STRAP_W - 0.002, 12, M["ropeorange"], axis="Y", at=(sx * (L / 2 - 0.001), 0.0, z))
+            parts.append(fold)
+        # A turn of webbing round each end, holding the hank together (clear of the hand round its middle).
+        wrap = K.box("wrap", (STRAP_W - 0.004, STRAP_W + 0.004, T + 0.004), at=(sx * (L / 2 - 0.045), 0.0, 0.0), mat=M["ropeorange"], bev=0.002)
+        parts.append(wrap)
+    # Its tail out of the +x end to the buckle lying beyond it, face up.
+    tail = K.box("tail", (0.03, STRAP_W - 0.004, STRAP_T), at=(L / 2 + 0.012, 0.0, -T / 2 + STRAP_T / 2 + 0.0002), mat=M["ropeorange"])
+    parts.append(tail)
+    for ob in ratchet_buckle(M):
+        K.place(ob, loc=(L / 2 + 0.115, 0.0, -T / 2 + 0.0025))
+        parts.append(ob)
+    # The J hooks beyond the -x end.
+    parts += j_hook(M, (-L / 2 - 0.02, -0.012, -T / 2 + 0.006), turn=180)
+    parts += j_hook(M, (-L / 2 - 0.03, 0.03, -T / 2 + 0.014), turn=180)
+    return parts, {"name": "Ratchet strap", "grip": "the folded hank's middle", "lying": "flat", "zoom": 1.5}
+
+
+def build_ratchet_hook(M):
+    """A ratchet strap's J hook as it hangs on a truck's rail (Cargo/DIStrapLook): its eye at the middle, the hook
+    on along +x, its face up z, the doubled webbing tab coming into the eye from -x."""
+    parts = j_hook(M, (0.0, 0.0, 0.0))
+    # (Over and under the eye's wire: the webbing looped through it and stitched.)
+    for sz in (1, -1):
+        tab = K.box("tab", (0.062, 0.036, STRAP_T), at=(-0.037, 0.0, sz * (0.0042 + STRAP_T)), mat=M["ropeorange"], bev=0.0005)
+        parts.append(tab)
+    return parts, {"name": "Ratchet strap hook (on a strap over a load)", "grip": "not held: on the strap", "lying": "as fitted", "zoom": 1.2, "fitted": True}
+
+
+def build_ratchet_buckle(M):
+    parts = ratchet_buckle(M)
+    return parts, {"name": "Ratchet buckle (on a strap over a load)", "grip": "not held: on the strap", "lying": "as fitted", "zoom": 1.2, "fitted": True}
+
+
 def build_kinetic_rope(M):
     parts = []
     # A kinetic rope coiled flat, five turns of 24 mm rope, its two sleeved eyes lying out over it.
@@ -1822,6 +1919,9 @@ TOOLS = {
     "plankBroken": (build_plank_broken, 2048, 22.0),
     "strap": (build_strap, 1024, 12.0),
     "kineticRope": (build_kinetic_rope, 1024, 9.0),
+    "ratchetStrap": (build_ratchet_strap, 1024, 1.4),
+    "ratchetBuckle": (build_ratchet_buckle, 1024, 0.5),
+    "ratchetHook": (build_ratchet_hook, 512, 0.2),
     "dispersant": (build_dispersant, 1024, 0.4),
     "torch": (build_torch, 1024, 0.3),
     "compass": (build_compass, 1024, 0.1),
@@ -1890,6 +1990,8 @@ HOLDS = {
     "multimeter": {"mid": (0.01, 0.0, 0.0005), "along": (1.0, 0.0, 0.0), "palm": (0.0, 0.0, -1.0), "half": 0.0205, "wide": 0.054, "round": 0.012,
                    "loose": 0.012},   # (its leads stand off its sides)
     "strap": {"mid": (0.0, -0.07, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.04, "wide": 0.0375, "round": 0.006},
+    # (The ratchet strap round its folded hank's middle: 50 mm across, 28 mm thick.)
+    "ratchetStrap": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.025, "wide": 0.021, "round": 0.010},
     "kineticRope": {"mid": (0.0, -0.15, 0.006), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.012, "wide": 0.047, "round": 0.012,
                     "loose": 0.016},   # (its stacked turns: round, not flat-sided)
     "plank": {"mid": (0.055, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": RIGHT, "half": 0.1615, "wide": 0.0315, "round": 0.006},
@@ -1973,6 +2075,8 @@ def make(tool_id, quick=False, render=True):
            "grip": info["grip"], "zFighting": 0}
     if info.get("sockets"):
         rec["sockets"] = info["sockets"]
+    if info.get("fitted"):
+        rec["fitted"] = True
     if hold_record(tool_id):
         rec["hold"] = hold_record(tool_id)
     bpy.data.objects.remove(l1)

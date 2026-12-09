@@ -60,6 +60,13 @@ struct FDILoadSpace
 	static const FName FloorSpot, RoofSpot;
 	FName Spot() const { return bRoof ? RoofSpot : FloorSpot; }
 
+	// Whether a thing loose on her (a Chaos body sliding about on her bed: Docs/Cargo.md "Loose on her") is still
+	// on one of her spaces: its foot within 10 cm of a space's edges and no more than 60 cm off its top. False
+	// when she lies over (she has no spaces then) or it has slid off.
+	static bool Holds(ADITruck* T, const AActor* A);
+	// The middle of the bottom of what a thing's shapes take up (world): its foot, however it lies.
+	static FVector FootOf(const AActor* A);
+
 	// The truck a thing rides on (fitted, attached or set on her: null if none).
 	static ADITruck* RidesOn(const AActor* A);
 	// A line trace that looks through a truck's body box to a thing riding on her (else stops at her, as

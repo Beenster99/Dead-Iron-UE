@@ -37,7 +37,50 @@ the Surveyor's bodies are shut. The packing's numbers are `Data/Cargo/cargo.json
 
 The check is `Tools/recce_test.ps1` (Docs/Severity.md): a door into a Ranger's bed, out again, into the trailer.
 
+## Loose on her (Chaos trucks, 2026-12-08)
+
+The person, 8 Dec 2026 (quality plan Q5): cargo is fully physical; it slides and can fall off unless strapped.
+On a truck that is a Chaos body (every truck since the truck physics work, Docs/TruckPhysics.md):
+
+- **A part** put in with J is still placed by the packing above (where it fits, nearest where you stand), then
+  left to Chaos: `ADILoosePart::HostStowLoose` (replicated `bLoadLoose`), a body lying on her bed at her bed's
+  speed. It counts as on her (`StowedOn`, `Parts()`) until it is picked up or its foot is off her floor for half
+  a second (`FDILoadSpace::Holds`), then `HostOffLoad`: it lies where it fell. Where it lies now is what the
+  packing goes round. Its weight is on her through the contact, so the sim's `Cargo` leaves it out (`Weigh`).
+- **A thing of the kit** put on her floor or roof with the square (`UDICarryHands::ServerLayKitOn`) is laid there
+  loose (`HostLayCarried`), not fitted to her.
+- **The shed's equipment** put on her (`UDIGearSubsystem::HostRideLoose`): the host simulates it on her and sends
+  its pose in her frame, so the others put it there on their copy of her and it rides smoothly with her; off her
+  spaces for half a second it lies where it fell.
+- `FDILoadSpace::RidesOn` finds a loose thing on her by its foot on her spaces (so a look through her body's
+  box reaches it).
+- A truck that is not a Chaos body (a hands-off test's `TestGlide`) keeps the old fastened riding.
+
+## Ratchet straps
+
+Bought in the Shed Shop's kit aisle (Data/Kit/items.json `ratchetStrap`, £3; Data/Shop/prices.json), small, so
+they go in the pack. Modelled in Blender (`Tools/tools/blender_hand_tools.py` `ratchetStrap`: a rolled 5 m orange
+strap with its zinc ratchet buckle and J hooks; `ratchetBuckle`: the buckle alone, "fitted").
+
+- **Strap down:** a ratchet strap in your hands (hot bar or Tab), look at something loose on a truck's bed, deck
+  or roof: **Left mouse** straps it down (`Cargo/DIStrapHands`, `UDICargoComponent::HostStrap`). The strap is used
+  from your hands (or pack).
+- **Undo:** empty hands, look at a strapped load: **Left mouse** undoes the strap; it goes back in your pack, or
+  is put down by you if the pack is full.
+- A strap is a Chaos joint between the load's body and her body (`UPhysicsConstraintComponent`, 2 cm and 4
+  degrees of give, the load still resting on her bed), breakable at the strap's breaking load (Data/Physics/
+  ropes.json `ratchetStrap`, 20 kN): in a roll or a crash it snaps and is gone.
+- Drawn as the webbing over the load (from her floor beside it, over its top, down the far side) with the
+  buckle on the near side (`Cargo/DIStrapLook`, the webbing rope model and the buckle model).
+- The straps are replicated on her cargo component (`Straps()`): every machine joins and draws them.
+- A strapped load taken some other way (hooked, carried) loses its strap: the strap is put down on her.
+
+The check is `Tools/cargo/cargo_test.ps1` (`-DICargoTest`, `Cargo/DICargoTest.h`): two doors loose in a Ranger's
+bed, one strapped, she is shoved at 6 m/s: the loose door slides, the strapped one stays.
+
 ## Not done yet
 
 - A truck's tailgate or the Carrier's ramps don't have to be open first.
 - Kit (jerry cans, planks) on a truck's bed is still the kit's own placing; parts keep clear of it.
+- Straps aren't kept in a save (nor are loose parts on a bed).
+- A truck with no load floor (roof only) has no cargo component, so things on its roof can't be strapped yet.

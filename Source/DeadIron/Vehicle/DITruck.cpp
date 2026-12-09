@@ -1541,6 +1541,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		// The view Settings ask for (Controller > Driving view, and V), once she can show it.
 		const bool bWantCab = FDISettings::Get().DrivingView == 0 && Seat() && SimPtr;
 		if (bWantCab != bCabView) ApplyView(bWantCab);
+		CameraFeelFrame(DeltaSeconds);
 		if (bCabView) CabViewFrame();
 		else ChaseFrame(Cast<APlayerController>(GetController()), DeltaSeconds);
 		// (A tank's levers let go spring forward: the keys and the pad then steer her through them.)
@@ -2567,7 +2568,9 @@ void ADITruck::ChaseFrame(APlayerController* PC, float Dt)
 		if (FDIKeys::PadDown(PC, EDIKey::CamCloser, true)) ChaseZoom = float(DeadIronDash::ChaseZoomHeld(ChaseZoom, -1, Dt, ChaseTune));
 		if (FDIKeys::PadDown(PC, EDIKey::CamFurther, true)) ChaseZoom = float(DeadIronDash::ChaseZoomHeld(ChaseZoom, 1, Dt, ChaseTune));
 	}
-	Arm->TargetArmLength = ChaseLength * ChaseZoom;
+	// (Further back at speed: Docs/Camera.md, CameraFeelFrame.)
+	const float Motion = FDISettings::Get().HeadMotion;
+	Arm->TargetArmLength = ChaseLength * ChaseZoom * float(1.0 + (ChaseFeel.ReachScale() - 1.0) * Motion);
 	// Turned round her and left: back behind her, gently, once the look has been still a few seconds.
 	const float Idle = LookIdle();
 	if (Idle < ChaseTune.Wait) return;
@@ -2577,6 +2580,69 @@ void ADITruck::ChaseFrame(APlayerController* PC, float Dt)
 	const float Pitch = float(DeadIronDash::SettleAngle(FRotator::NormalizeAxis(L.Pitch), -10.0, Idle, Dt, ChaseTune));
 	if (!FMath::IsNearlyEqual(Yaw, FRotator::NormalizeAxis(L.Yaw), 0.001f) || !FMath::IsNearlyEqual(Pitch, FRotator::NormalizeAxis(L.Pitch), 0.001f))
 		PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
+}
+
+void ADITruck::CameraFeelFrame(float Dt)
+{
+	// The camera's feel (Docs/Camera.md, Sim/Camera/HeadMotion.h), on her driver's machine.
+	const FDISettings& Set = FDISettings::Get();
+	const float Motion = Set.HeadMotion;
+
+	// The road's buzz: how fast her springs are working, from their lengths each time a tick moves them
+	// (a frame with no tick between two with one would otherwise read as still).
+	FeelSpringAge += Dt;
+	if (Snap.Spring.Num() != FeelSprings.Num())
+	{
+		FeelSprings = Snap.Spring;
+		FeelSpringAge = 0.f;
+	}
+	else if (Snap.Spring != FeelSprings)
+	{
+		float Sum = 0.f;
+		for (int32 i = 0; i < FeelSprings.Num(); i++) Sum += FMath::Abs(Snap.Spring[i] - FeelSprings[i]);
+		FeelSpringSpeed = FeelSprings.Num() > 0 && FeelSpringAge > 0.f ? Sum / FeelSprings.Num() / FeelSpringAge : 0.f;
+		FeelSprings = Snap.Spring;
+		FeelSpringAge = 0.f;
+	}
+	else if (FeelSpringAge > 0.1f) FeelSpringSpeed = 0.f;   // (stood still, or her ticks have stopped)
+	Road.Step(FeelSpringSpeed, Dt);
+
+	// The engine's shudder by her revs.
+	FeelEngine = 0.f;
+	if (SimPtr)
+	{
+		const auto& E = SimPtr->Spec().Engine;
+		FeelEngine = float(DeadIronCamera::EngineShake(Snap.Rpm, E.IdleRpm, E.MaxRpm, E.Cylinders, E.Petrol, Snap.bRunning, Snap.bCranking));
+	}
+
+	if (bCabView && Arm && Camera)
+	{
+		// The head on its neck, hung from her driver's eye: stepped in the world with her cab's axes.
+		const FTransform Eye = Arm->GetSocketTransform(USpringArmComponent::SocketName, RTS_World);
+		const FQuat Q = GetActorQuat();
+		const FVector Fwd = Q * FRotator(0.f, NoseYaw, 0.f).Vector();
+		const FVector Up = Q.GetUpVector();
+		const FVector Right = FVector::CrossProduct(Up, Fwd);
+		auto M = [](const FVector& V) { return DeadIronCamera::V3(V.X, V.Y, V.Z); };
+		CabHead.Step(M(Eye.GetLocation() / 100.0), M(Fwd), M(Right), M(Up), double(Dt));
+		const DeadIronCamera::V3 O = CabHead.Offset();
+		const FVector World = (Fwd * O.x + Right * O.y + Up * O.z) * (100.0 * Motion);
+		Camera->SetRelativeLocation(Eye.InverseTransformVectorNoScale(World));
+		Camera->SetRelativeRotation(FRotator(float(-CabHead.NodDeg()) * Motion, 0.f, float(CabHead.LeanDeg()) * Motion));
+		ChaseFeel.Step(0.0, Dt);
+		FeelFov = 0.f;
+	}
+	else
+	{
+		CabHead.Reset();
+		if (Camera)
+		{
+			Camera->SetRelativeLocation(FVector::ZeroVector);
+			Camera->SetRelativeRotation(FRotator::ZeroRotator);
+		}
+		ChaseFeel.Step(Snap.Speed, Dt);
+		FeelFov = float(ChaseFeel.FovAdd()) * Motion;
+	}
 }
 
 bool ADITruck::PressCabControl(const FString& Id, bool bBack)
@@ -2613,12 +2679,21 @@ bool ADITruck::CheckCabView(FString& Why) const
 	const DeadIronSim::CabSeat* S = Seat();
 	if (!S || !SimPtr) { Why = TEXT("no seat for her kind in Data/Vehicles/cabs.json"); return false; }
 	if (!bCabView) { Why = TEXT("not in the cab view"); return false; }
-	// The camera, in her design frame, against her seat's eye.
-	const V3 At = DITruckFrame::FromUnreal(DesignFrame().InverseTransformPosition(Camera->GetComponentLocation()));
+	// The head's resting place (the arm's end), in her design frame, against her seat's eye; the camera
+	// itself moves with the head (Docs/Camera.md), never further than the neck lets it.
+	const V3 At = DITruckFrame::FromUnreal(DesignFrame().InverseTransformPosition(Arm->GetSocketLocation(USpringArmComponent::SocketName)));
 	const double Off = (At - S->Eye).Length();
 	if (Off > 0.02)
 	{
 		Why = FString::Printf(TEXT("the camera is at (%.2f, %.2f, %.2f), %.0f cm from her driver's eye (%.2f, %.2f, %.2f)"), At.x, At.y, At.z, Off * 100.0, S->Eye.x, S->Eye.y, S->Eye.z);
+		return false;
+	}
+	const DeadIronCamera::HeadTune& T = DeadIronCamera::DefaultTune();
+	const double Neck = FMath::Sqrt(T.MostFore * T.MostFore + T.MostSide * T.MostSide + T.MostUp * T.MostUp);
+	const double Head = FVector::Dist(Camera->GetComponentLocation(), Arm->GetSocketLocation(USpringArmComponent::SocketName)) / 100.0;
+	if (Head > Neck + 0.005)
+	{
+		Why = FString::Printf(TEXT("the head is %.0f cm from her driver's eye, past the neck's %.0f cm"), Head * 100.0, Neck * 100.0);
 		return false;
 	}
 	return true;

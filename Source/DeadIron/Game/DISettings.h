@@ -50,6 +50,10 @@ struct FDISettings
 	bool bHdr = false;
 	bool bFpsCounter = true;    // the frame rate at the top left (Dead Iron UE has always shown it)
 	float Fov = 90.0f;          // field of view on foot, degrees; the cab's moves by as much
+	// The camera's feel (Docs/Camera.md), 0 off .. 1 full: the head's motion (the walk's bob, the head
+	// thrown about in the cab, the view widening at speed) and the engine's and the road's shake.
+	float HeadMotion = 1.0f;
+	float CameraShake = 1.0f;
 
 	// --- Sound, 0 .. 1 ---
 	// Everything; the trucks' engines; the tools, the workshop, the winch; the weather and the world round.
