@@ -60,7 +60,7 @@ public:
 	// The multimeter in this machine's player's hand: what its screen shows now ("24.6", "0.0") and whether it
 	// is drawn on the meter's glass (for the tests).
 	FString MeterLcd() const { return MeterShown; }
-	bool MeterLcdShown() const { return MeterText.Num() > 0; }
+	bool MeterLcdShown() const { return MeterScreen != nullptr; }
 
 	// The owner's machine: the place on a truck being looked at now (None: nothing).
 	EDIServicePoint Aimed() const { return AimPoint; }
@@ -94,8 +94,7 @@ private:
 	TArray<FString> Inset;
 	FString InsetTitle;
 	// The multimeter's screen, drawn on its "Lcd" socket while it's in hand (the reading, then "V DC" under it).
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UTextRenderComponent>> MeterText;
+	UPROPERTY(Transient) TObjectPtr<class UDILcdScreen> MeterScreen;
 	TWeakObjectPtr<UStaticMeshComponent> MeterOn;
 	FString MeterShown;
 	void ShowMeter();

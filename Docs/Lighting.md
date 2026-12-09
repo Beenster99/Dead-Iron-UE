@@ -59,8 +59,34 @@ bonnet). Seen on Si-Beast after the fix (8 Dec): an even pool ahead to the far b
 
 Lit lenses and bulbs are drawn in nits (`lensNits`): a headlamp's lens 30,000, a tail lamp 1,500 and a brake
 lamp 7,000 behind red glass (`Vehicle/DITruckLamps.h`; `Tools/vehicle_look/bare.hlsl` draws `Colour x Lit`),
-the shed's pendant bulbs 80,000, the battens' tubes 12,000 (`Shed/DIShedLights`), the cab lamp 4,000. The work
-lights' LED panels keep their screen-relative glow (`M_DIWorkLens`).
+the shed's pendant bulbs 80,000, the battens' tubes 12,000 (`Shed/DIShedLights`), the cab lamp 4,000, the work
+lights' LED panels their fitting's (the tripod's flood 90,000, the under-light's bar 15,000; `M_DIWorkLens`, in
+nits since 0.13.0: before, 7 times the screen's white, which never glared).
+
+## Glare and lens flare
+
+Every bright light gets a star glare (0.13.0 playtest: "this effect is for all lights"): Unreal's convolution
+bloom (FFT) with our own kernel, so it works on the picture and needs nothing per light. A lamp lens, a bulb,
+the sun or a glint on wet paint glares in proportion to how far over the scene it is.
+
+- `Data/Lights/glare.json` `kernel`: what `Tools/lights/make_glare.py` draws into
+  `Data/Lights/Glare/glare_kernel.exr` (linear half-float, written without an EXR library): a soft halo and veil,
+  a long thin horizontal streak (an anamorphic lens's, a touch blue), a vertical spike, two shorter diagonals, a
+  short bright cross and 28 faint diffraction rays with red at their tips. `spread` is all the spread light
+  against the centre pixel (0.2: a real lens keeps most of a lamp's light in its image, so a lit wall doesn't
+  go soft). `ghost`: the lens flare's six-sided ring (`flare_ghost.exr`). CI: `make_glare.py --check`.
+- `Tools/lights/ue_import_glare.py` (builder `glare`) imports both as `/Game/Lights/Glare/T_DIGlareKernel` and
+  `T_DIFlareGhost`: linear, HDR, no mips, never streamed.
+- `Lights/DIGlare` puts them on the level's post-process volume (`ADISky`, and `FDISettings::Apply` on every
+  volume) from `glare.json` `ue` and `flare`, read each time the settings apply: no rebuild to tune. `boost_*`
+  are Unreal's convolution pre-filter: pixels over `boost_from` (after exposure) spread up to `boost_times` more,
+  so lamps glare and lit surfaces don't.
+- Settings, Post-processing: "Light glare" (off: Unreal's plain bloom) and "Lens flares" (the ghost rings). The
+  Bloom slider scales both. Without the kernel imported the log says so once and the bloom is Unreal's own;
+  `worklight_test` fails "glare" then, or if a lit work light's lens is under 5,000 nits.
+- Cheaper options not taken: Unreal's plain bloom (a round glow, no spikes or streak), or a camera-facing star
+  sprite on each lamp (per light, misses the sun and glints, and pops at edges). The convolution costs about
+  1 ms at 4K on an RTX card (`buffer_scale` 0.5 halves it).
 
 ## Shadows, reflections, fog
 

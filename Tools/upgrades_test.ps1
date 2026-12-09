@@ -58,7 +58,7 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 	}
 	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
 }
-$HostExpect = @("upgrades:joined", "upgrades:hidden", "upgrades:page", "upgrades:bought", "upgrades:shown and lit", "upgrades:on the switch", "upgrades:faster by their props", "upgrades:to-hand", "upgrades:laid-again", "upgrades:forecast", "upgrades:stove refuses with someone away", "upgrades:morning", "upgrades:save", "upgrades:host-done")
+$HostExpect = @("upgrades:joined", "upgrades:hidden", "upgrades:page", "upgrades:bought", "upgrades:shown and lit", "upgrades:on the switch", "upgrades:faster by their props", "upgrades:to-hand", "upgrades:laid-again", "upgrades:forecast", "upgrades:radio", "upgrades:clock", "upgrades:door-refuses", "upgrades:doors", "upgrades:save", "upgrades:host-done")
 $GuestExpect = @("upgrades:guest-sees", "upgrades:guest-done")
 Check "Host" $HostLog $HostExpect
 Check "Guest" $GuestLog $GuestExpect

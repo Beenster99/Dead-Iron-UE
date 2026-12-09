@@ -1,8 +1,13 @@
 #include "Workshop/DIWorkshopLook.h"
 
+#include "DeadIron.h"
+
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture.h"
+#include "Misc/PackageName.h"
+#include "UObject/Package.h"
+#include "UObject/UObjectGlobals.h"
 #include "Condition/DIConditionLook.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -45,12 +50,16 @@ UMaterialInterface* SurfaceMaterial()
 // The part's baked wear map (Tools/vehicles/wear/bake_wear.py, imported by Tools/vehicles/ue_import_vehicles.py):
 // /Game/Vehicles/<Kind>/SM_<Kind>_<part> has /Game/Vehicles/<Kind>/Wear/T_<Kind>_<part>_Wear. Null when it has none
 // (the surface then guesses its wear from the piece's rust box, as before).
-static UTexture* WearBakeFor(const UStaticMeshComponent* C)
+// (Loaded without blocking: a LoadObject here, mid-tick in the look pass, flushed every async load, and build
+// 30's bay test crashed reading a box trailer part's slot names in that same pass, 8 Dec 2026.) bReady false
+// while it is on its way.
+static UTexture* WearBakeFor(const UStaticMeshComponent* C, bool& bReady)
 {
+	bReady = true;
 	const UStaticMesh* Mesh = C ? C->GetStaticMesh() : nullptr;
 	if (!Mesh) return nullptr;
 	static TMap<FString, TWeakObjectPtr<UTexture>> Found;
-	static TSet<FString> Missing;
+	static TSet<FString> Missing, Pending;
 	const FString Pkg = Mesh->GetOutermost()->GetName();
 	if (Missing.Contains(Pkg)) return nullptr;
 	if (const TWeakObjectPtr<UTexture>* T = Found.Find(Pkg))
@@ -62,15 +71,35 @@ static UTexture* WearBakeFor(const UStaticMeshComponent* C)
 		return nullptr;
 	}
 	const FString Tex = TEXT("T_") + Name.Mid(3) + TEXT("_Wear");
-	UTexture* T = LoadObject<UTexture>(nullptr, *FString::Printf(TEXT("%s/Wear/%s.%s"), *Folder, *Tex, *Tex), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	if (!T)
+	const FString TexPkg = FString::Printf(TEXT("%s/Wear/%s"), *Folder, *Tex);
+	const FString TexPath = FString::Printf(TEXT("%s.%s"), *TexPkg, *Tex);
+	if (UTexture* T = FindObject<UTexture>(nullptr, *TexPath))
+	{
+		T->AddToRoot();
+		Found.Add(Pkg, T);
+		return T;
+	}
+	if (!FPackageName::DoesPackageExist(TexPkg))
 	{
 		Missing.Add(Pkg);
 		return nullptr;
 	}
-	T->AddToRoot();
-	Found.Add(Pkg, T);
-	return T;
+	bReady = false;
+	if (!Pending.Contains(Pkg))
+	{
+		Pending.Add(Pkg);
+		LoadPackageAsync(TexPkg, FLoadPackageAsyncDelegate::CreateLambda(
+			[Pkg, TexPath](const FName&, UPackage*, EAsyncLoadingResult::Type) {
+				Pending.Remove(Pkg);
+				if (UTexture* T = FindObject<UTexture>(nullptr, *TexPath))
+				{
+					T->AddToRoot();
+					Found.Add(Pkg, T);
+				}
+				else Missing.Add(Pkg);
+			}));
+	}
+	return nullptr;
 }
 
 UMaterialInterface* MaterialFor(const UStaticMeshComponent* C)
@@ -95,10 +124,17 @@ FDIPartFinish Starting(FName Part, float Age)
 	return F;
 }
 
-void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work)
+bool Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish& F, const FDIWorkDraw* Work)
 {
 	UMaterialInterface* Base = MaterialFor(C);
-	if (!C || !Base) return;
+	if (!C || !Base) return true;
+	// (A mesh still being loaded has no slot names to read yet: garbage ones crashed build 30's bay test.)
+	if (const UStaticMesh* Mesh = C->GetStaticMesh();
+		Mesh && (Mesh->HasAnyFlags(RF_NeedLoad | RF_NeedPostLoad | RF_NeedPostLoadSubobjects) || Mesh->HasAnyInternalFlags(EInternalObjectFlags_AsyncLoading)))
+	{
+		UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] look: %s's %s waits for its mesh to load"), *Kind.ToString(), *Part.ToString());
+		return false;
+	}
 	// Her surfaces as Dead Iron drew them, by tag.
 	const DeadIronWorkshop::Register* Reg = DIPartShapes::RegisterOf(Kind);
 	const std::vector<DeadIronWorkshop::Surface>* Surfaces = nullptr;
@@ -107,7 +143,13 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 		for (const DeadIronWorkshop::Fixed& S : Reg->Shells)
 			if (FName(UTF8_TO_TCHAR(S.Id.c_str())) == Part) Surfaces = &S.Surfaces;
 	const DeadIronWorkshop::PartFinish Sim = F.ToSim();
-	UTexture* Wear = Base == SurfaceMaterial() ? WearBakeFor(C) : nullptr;
+	bool bWearReady = true;
+	UTexture* Wear = Base == SurfaceMaterial() ? WearBakeFor(C, bWearReady) : nullptr;
+	if (!bWearReady)
+	{
+		UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] look: %s's %s waits for its wear map"), *Kind.ToString(), *Part.ToString());
+		return false;
+	}
 	const TArray<FName> Slots = C->GetMaterialSlotNames();
 	for (const FName& Slot : Slots)
 	{
@@ -187,6 +229,6 @@ void Apply(UStaticMeshComponent* C, FName Kind, FName Part, const FDIPartFinish&
 	// has just filled taken all over it.
 	UDIWorkPaintSubsystem::Bind(C, Work);
 	// Its rust field, rust-through, chips and dents (Docs/Condition.md).
-	DIConditionLook::Apply(C, Kind, Part, F);
+	DIConditionLook::Apply(C, Kind, Part, F);	return true;
 }
 }

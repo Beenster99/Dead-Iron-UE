@@ -736,7 +736,9 @@ void UDIUpgradeSubsystem::TickTaps(float Dt)
 		}
 		for (TActorIterator<ADICharacter> It(W); It && !bThere; ++It)
 			if (const UDIKitComponent* Kit = UDIKitComponent::Of(*It)) bThere = Kit->HasPackedOrCarried(T.Kind);
-		if (bThere) { T.Missing = 0.0; continue; }
+		// (One of its kind about already counts as this spot's first: 0.13.0's fuel tank laid a second jerry the moment
+		// the jerry already in the shed was used up, not 5 s after.)
+		if (bThere) { T.Missing = 0.0; T.bPlaced = true; continue; }
 		// The first time at once; after that, 5 s after it was taken away.
 		T.Missing += Step;
 		if (T.bPlaced && T.Missing < 5.0) continue;

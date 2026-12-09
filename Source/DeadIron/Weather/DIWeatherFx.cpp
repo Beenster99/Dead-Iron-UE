@@ -352,10 +352,10 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		const double Life = 6.0;
 		CommonNiagara(SnowNs);
 		SnowNs->SetVariableVec4(TEXT("User.Wind"), WindV);
-		SnowNs->SetVariableVec4(TEXT("User.Flake"), FVector4(FMath::Lerp(2.0, 4.0, FMath::Clamp(SnowCmH / 4.0, 0.0, 1.0)), 35.0 + Look.Swirl, 0.0, 0.0));
+		SnowNs->SetVariableVec4(TEXT("User.Flake"), FVector4(FMath::Lerp(1.3, 2.8, FMath::Clamp(SnowCmH / 4.0, 0.0, 1.0)), 35.0 + Look.Swirl, 0.0, 0.0));
 		SnowNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(FMath::Max(Look.Alpha, 0.85), FMath::Max(Look.FarAlpha, 0.4), 0.0, 0.0));
 		SnowNs->SetVariableVec4(TEXT("User.Tint"), FVector4(SnowTint.R, SnowTint.G, SnowTint.B, 1.0));
-		SnowNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Clamp(Look.Fall, 50.0, 250.0));
+		SnowNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Clamp(Look.Fall, 40.0, 250.0));
 		SnowNs->SetVariableFloat(TEXT("User.Life"), (float)Life);
 		SnowNs->SetVariableFloat(TEXT("User.NearRate"), (float)(SnowNear / Life));
 		SnowNs->SetVariableFloat(TEXT("User.FarRate"), (float)(SnowFar / (Life * 2.0)));

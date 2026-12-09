@@ -116,6 +116,8 @@ public:
 	// [snow] A held chill (C off the air: the cold presets and tests) and snow laid now (m, at every height).
 	void SetChill(double Degrees);
 	void LaySnow(double Metres);
+	// Host: snow lying at least this deep (m) everywhere it can lie (deeper snow already there is kept).
+	void LaySnowAtLeast(double Metres);
 	// The snow that has fallen here in the last few hours (m): the tracks in lying snow fill in with it.
 	double FreshSnow() const { return Fresh; }
 

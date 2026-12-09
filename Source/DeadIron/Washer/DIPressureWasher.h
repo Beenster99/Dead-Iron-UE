@@ -32,6 +32,7 @@ class APawn;
 class UAudioComponent;
 class UDIRopeComponent;
 class UMaterialInstanceDynamic;
+class UNiagaraComponent;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -106,6 +107,8 @@ public:
 
 	// ---- the jet ----
 	bool IsSpraying() const { return bSpraying; }
+	// Its water drawn now: NS_DIWasherJet (Tools/ue_build_weather.py) loaded and running.
+	bool JetDrawn() const;
 	// Host: the trigger held a moment more (each word from the hands keeps it running SprayHold).
 	void HostSpray();
 	// Where the jet from Nozzle along Dir meets something within its reach (this machine's view).
@@ -151,6 +154,9 @@ private:
 	TObjectPtr<UAudioComponent> JetVoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> SplashVoice;
+	// The jet's water: the stream, its spray, the splash and the mist (NS_DIWasherJet).
+	UPROPERTY(Transient)
+	TObjectPtr<UNiagaraComponent> JetFx;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Machine)
 	TObjectPtr<AActor> Machine;
@@ -201,4 +207,6 @@ private:
 	// The jet drawn, her coat scrubbed where it hits, the mud thrown off, and its sounds (every machine that draws).
 	void Spraying(float Dt);
 	void Sounds(bool bJet, const FDIWasherHit& Hit);
+	// The jet's water drawn from the nozzle to where it meets (every machine that draws).
+	void DrawJet(bool bJet, const FVector& From, const FDIWasherHit& Hit);
 };

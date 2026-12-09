@@ -33,7 +33,8 @@ $Log = Join-Path $Logs "mud_drive_test.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
 
 $RunArgs = $Pre + @("/Game/Maps/$Map", "-DIMudDriveTest", "-DIMudDriveFor=$DriveFor", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash", "-LiveCoding=0", "-unattended")
-if ($Hidden) { $RunArgs += "-RenderOffScreen" }
+# (-log opens a console window that -RenderOffScreen does not hide: off screen, -ABSLOG writes the log without it.)
+if ($Hidden) { $RunArgs = @($RunArgs | Where-Object { $_ -ne "-log" -and $_ -ne "-windowed" }) + "-RenderOffScreen" }
 Write-Host "The $Map : a Ranger driven through a bog (leave the window alone)"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)

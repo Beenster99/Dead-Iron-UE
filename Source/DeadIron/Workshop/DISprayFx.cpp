@@ -60,7 +60,19 @@ bool UDISprayFxSubsystem::NozzleOf(const UDIWorkshopHands* H, FVector& OutNozzle
 	namespace HP = DeadIronWorkshop::HoldPose;
 	const bool bAside = H->WorkHolding();
 	const FVector Right = FVector::CrossProduct(FVector::UpVector, OutDir).GetSafeNormal();
-	OutNozzle = Eye + OutDir * 42.0 + Right * (13.0 + (bAside ? HP::GunAside : 0.0)) - FVector(0, 0, 14.0 + (bAside ? HP::GunDown : 0.0));
+	const FVector Look = OutDir;
+	OutNozzle = Eye + Look * 42.0 + Right * (13.0 + (bAside ? HP::GunAside : 0.0)) - FVector(0, 0, 14.0 + (bAside ? HP::GunDown : 0.0));
+	// The jet goes from the nozzle to where the reticle is, not along the look from beside it (0.13.0, the person:
+	// "the aiming circle reticle does not match where the blaster hits the metal": the gun is 20 cm right of and
+	// below the eye, so a jet parallel to the look landed that far off the ring, and the bare metal came up there).
+	// Where the ring is: the job's own hit on the owner's machine (FeedJets), else what the look meets, else, for
+	// a part held up, its middle's distance (everyone else's machines), else a working arm's length.
+	double Dist = HP::Converge;
+	if (bAside && H->HoldDistNow() > 1.f) Dist = H->HoldDistNow();
+	FVector Target = Eye + Look * Dist;
+	H->AimPoint(Target);   // (the owner's machine: what the look meets, when it meets something)
+	const FVector To = Target - OutNozzle;
+	if (FVector::DotProduct(To, Look) > 5.0) OutDir = To.GetSafeNormal();
 	return true;
 }
 
@@ -100,6 +112,9 @@ void UDISprayFxSubsystem::FeedJets(float Dt)
 		bool bOnWork = false;
 		if (J && J->Hit(At))
 		{
+			// (From the nozzle straight at the job's hit, the ring's middle: Dir as the fine mask and dust take it.)
+			if (FVector::DotProduct(At - Nozzle, Dir) > 5.0) Dir = (At - Nozzle).GetSafeNormal();
+			A.Dir = Dir;
 			A.bHit = true;
 			A.At = At;
 			A.Normal = -Dir;

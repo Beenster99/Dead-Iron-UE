@@ -164,6 +164,9 @@ bool ADIWeldTest::FillAndStart(AActor* Gen, FString& Why)
 		return false;
 	}
 	FString Say;
+	// (Its filler caps off first: 0.13.0.)
+	for (const bool bFuel : {true, false})
+		if (!ADIWorkPower::CapOff(Pw->StateOf(Gen), bFuel)) Pw->HostCap(Gen, bFuel, Say);
 	for (int32 I = 0; I < 12; ++I) Pw->HostPour(Gen, Can, 0.5f, Say);
 	for (int32 I = 0; I < 12; ++I) Pw->HostPour(Gen, Oil, 0.5f, Say);
 	Can->Destroy();

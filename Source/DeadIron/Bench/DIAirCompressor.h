@@ -10,10 +10,13 @@
 //     a wall socket, or a generator's outlet). Its motor draws Air::MotorW while it runs;
 //   - its red switch, and its tank (Sim/Bench/Air: pumped up to 8 bar, the motor cutting in again at 6); a dial
 //     over the switch reads the bar;
-//   - the impact wrench's air hose (the "impact_wrench" upgrade's reel, Prop:impact_reel on the wall over it):
-//     take its end off the reel and push it into one of the compressor's two couplers. With air in the tank
-//     (Air::Works bar or more) the upgrades' "air" boosts work: the tyre pump four times as fast, and with the
-//     hose in a coupler the impact wrench undoes bolts four times as fast (UDIUpgradeSubsystem::Boost).
+//   - the impact wrench's air hose (the "impact_wrench" upgrade's reel, Prop:impact_reel on the wall over it, fed
+//     by the compressor): take the impact wrench in hand (the "impactWrench" tool, once the upgrade is bought)
+//     within HoseReachCm of the reel and the hose comes off the reel onto it; with air in the tank (Air::Works bar
+//     or more) it undoes and runs in bolts (Workshop/UDIWorkshopHands, the upgrade's "boltOut" boost). Put away
+//     or carried out of reach, the hose runs back onto the reel. The tyre pump is four times as fast on air.
+//     (Until 0.13.0 the hose went into a coupler and the torque wrench went four times as fast: the person,
+//     "we need an actual impact wrench which plugs into the compressor".)
 //
 // The kit points (Data/Upgrades/Models/kit_points.json air_compressor, cm: x across, y up, z out of its front)
 // are on the prop as (x, z, y).
@@ -41,7 +44,8 @@ enum class EDIAirHose : uint8
 {
 	Reel,      // on its reel on the wall
 	Hand,      // its end in someone's hand
-	Coupler    // pushed into one of the compressor's couplers
+	Coupler,   // pushed into one of the compressor's couplers
+	Tool       // on the impact wrench in someone's hand (0.13.0: the wrench works in the hand, on this hose)
 };
 
 UCLASS(NotPlaceable)
@@ -60,7 +64,7 @@ public:
 	// Host: one, once the compressor's prop is in the level.
 	static ADIAirCompressor* HostEnsure(UWorld* World);
 	// Whether the upgrades' air boosts work now (UDIUpgradeSubsystem::Boost): the tank has air, and for the
-	// impact wrench its hose is in a coupler.
+	// impact wrench its hose is on the wrench in a hand (or in a coupler: the upgrade check's way of filling it).
 	static bool AirFor(const UObject* WorldContext, const FString& By);
 
 	AActor* Prop() const;
@@ -111,6 +115,11 @@ public:
 	bool HostCouple(int32 I);
 	void HostReel();
 
+	// The reel's air hose: how far from the reel the impact wrench works on it (cm).
+	static constexpr double HoseReachCm = 1000.0;
+	// Where the hose goes on the wrench in a hand (its nipple under the grip), or the hand.
+	static FVector WrenchNipple(const APawn* Who);
+
 	static const FName PlugBusyName;
 	static const FName HoseBusyName;
 
@@ -131,6 +140,11 @@ private:
 	TObjectPtr<UAudioComponent> MotorVoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> HissVoice;
+	bool bWasOn = false;
+	bool bWasTool = false;
+	void PlayOnce(const TCHAR* Name, float Volume = 1.f);
+	// (Host) the hose onto a wrench taken in hand near the reel, off it when it's put away or carried too far.
+	void HostHoseToWrench();
 
 	UPROPERTY(Replicated)
 	bool bPowered = false;

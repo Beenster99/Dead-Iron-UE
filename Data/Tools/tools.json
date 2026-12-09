@@ -725,6 +725,55 @@
     "round": 0.0072
    }
   },
+  "impactWrench": {
+   "id": "impactWrench",
+   "name": "Air impact wrench",
+   "kg": 2.4,
+   "texture": 1024,
+   "lod0": "impactWrench/impactWrench_LOD0.glb",
+   "lod1": "impactWrench/impactWrench_LOD1.glb",
+   "lod2": "impactWrench/impactWrench_LOD2.glb",
+   "triangles": [
+    3988,
+    1994,
+    796
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.0981,
+     -0.0378,
+     -0.111
+    ],
+    "max": [
+     0.152,
+     0.0378,
+     0.1198
+    ]
+   },
+   "grip": "the handle",
+   "zFighting": 0,
+   "hold": {
+    "mid": [
+     -0.01,
+     0.0,
+     0.0
+    ],
+    "along": [
+     0.15,
+     0.0,
+     0.989
+    ],
+    "palm": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "half": 0.014,
+    "wide": 0.0185,
+    "round": 0.012,
+    "trigger": 0.033
+   }
+  },
   "jack": {
    "id": "jack",
    "name": "Jack",

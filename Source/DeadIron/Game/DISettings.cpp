@@ -2,6 +2,7 @@
 
 #include "DeadIron.h"
 #include "Front/FrontRules.h"
+#include "Lights/DIGlare.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
 #include "Weather/DIWeatherFx.h"
@@ -100,7 +101,7 @@ bool FDISettings::IsMenuTest()
 	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Bool, bRayRecon) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
 	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
-	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
+	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) X(Bool, bLightGlare) \
 	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
 	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(Bool, bShowPrompts) \
@@ -380,8 +381,11 @@ void FDISettings::Apply(UWorld* InWorld) const
 			auto Times = [](float Base, float K, float Most) {
 				return K <= 1.0f ? Base * K : FMath::Lerp(Base, FMath::Max(Base * 2.0f, Most), FMath::Min(K - 1.0f, 1.0f));
 			};
+			// Glare on every bright light (Lights/DIGlare, Data/Lights/glare.json): our kernel's bloom in place of
+			// Unreal's plain one, at its own strength, times the setting; and the lens flare's ghost rings.
+			const float GlareOwn = DIGlare::Apply(P, bLightGlare && Bloom >= 0.005f, bLensFlares);
 			P.bOverride_BloomIntensity = true;
-			P.BloomIntensity = Own.BloomOwn * FMath::Clamp(Bloom, 0.0f, 2.0f);
+			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * FMath::Clamp(Bloom, 0.0f, 2.0f);
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;
@@ -491,6 +495,9 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 		Wx->SetDifficulty(P.Difficulty);
 		Wx->SetChill(P.Chill);
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
+		// The snow presets start with snow lying (a fresh fall: 6 cm, a blizzard's 15), deepening as it goes: chosen
+		// "Always snowing", the world should be white, not wait an hour of play for it to build.
+		if (P.bHeld && P.Chill <= -10.0) Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
 		else
 		{
 			// Back to Dead Iron's dealing: the spell now ends within the hour and the rest are dealt.

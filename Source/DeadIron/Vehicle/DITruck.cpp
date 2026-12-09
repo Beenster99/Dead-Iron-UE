@@ -1,6 +1,6 @@
 #include "Vehicle/DITruck.h"
-
 #include "Cloth/DICloth.h"
+#include "Game/DISoundBank.h"
 #include "Game/DICharacter.h"
 
 #include "Avatar/CabHands.h"
@@ -229,6 +229,26 @@ void ADITruck::BeginPlay()
 	Want = Sent = Applied;
 	EndSimTick(0);
 	ShowHost(0.f);
+}
+
+const FName ADITruck::OwnedTag(TEXT("DIOwned"));
+
+void ADITruck::HostControlsFromState()
+{
+	if (!State) return;
+	Applied.bHandbrake = State->Handbrake;
+	Applied.Gear = int8(State->Gear);
+	Applied.Range = uint8(State->Range);
+	Applied.bLights = State->Lights;
+	Applied.bWorkLights = State->WorkLights;
+	Applied.bHeater = State->Heater;
+	Applied.bBlade = State->Blade;
+	Applied.bSpade = State->Spade;
+	Applied.bFourWD = State->FourWD;
+	Applied.bDiffLock = State->DiffLock;
+	Applied.bMaster = State->Master;
+	Applied.bStop = State->Stop;
+	Want = Sent = Applied;
 }
 
 void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
@@ -750,7 +770,18 @@ bool ADITruck::BuildModel()
 				(bLeft ? D.L : D.R) = i;
 			}
 		}
-		if (D.L >= 0 && D.R >= 0) Axles.Add(D);
+		if (D.L >= 0 && D.R >= 0)
+		{
+			// Its ends on her hubs. Every axle model is made as she stands on the ground in her design, its ends one
+			// wheel radius up; her wheels' own models (and the drums, bearings and shoes about them) are placed at
+			// their springs' full droop, a hand lower. Measured against those, the beam rode that much above the
+			// drums at every wheel (the person, 0.13.0: "drum brakes still misalign to the base model on scout").
+			// Laid so its ends' line is the hubs' line at rest, the beam and the drums stay together as she moves.
+			const double Hub = SimPtr->Spec().Wheel.Radius - K.Com.y;
+			const double Droop = (WheelRest[D.L].y + WheelRest[D.R].y) * 0.5;
+			if (SimPtr->Spec().Wheel.Radius > 0.05) D.Rest = DITruckFrame::ToUnreal(A.At + V3(0.0, Droop - Hub, 0.0));
+			Axles.Add(D);
+		}
 	}
 	// Running gear on a wheel: kept where it is from that wheel's hub.
 	for (const FCornerSeen& S : CornersSeen) Corners.Add({S.Mesh, S.Wheel, S.At - WheelRest[S.Wheel]});
@@ -2680,6 +2711,10 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("cabLight")) Want.bCabLight = !Want.bCabLight;   // (her cab light: Vehicle/DITruckCab)
 	else if (Id == TEXT("wipers")) Want.bWipers = !Want.bWipers;         // (her windscreen wipers)
 	else return false;   // (the winch lever: not in the port yet)
+	// Each switch clicks under the hand (0.13.0: "no click sounds" in the Scout's cab): the soundscape's recorded
+	// switch, at the driver's head, heard in her cab; the starter's own sounds are its own.
+	const FVector Hand = Camera ? Camera->GetComponentLocation() : GetActorLocation();
+	DISoundBank::Play(this, TEXT("switch"), Hand, Id == TEXT("starter") ? 0.8f : 1.f);
 	return true;
 }
 

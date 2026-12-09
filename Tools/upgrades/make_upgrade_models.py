@@ -695,6 +695,13 @@ def _gen_points(kind):
     return (pw if kind == "small" else pw["generators"][kind])["points"]
 
 
+def _gen_caps(kind):
+    """A generator's filler caps' radii (lights.json "caps", m): the game draws the caps, the model the necks."""
+    import json
+    pw = json.load(open(os.path.join(ROOT, "Data", "Lights", "lights.json")))["power"]
+    return (pw if kind == "small" else pw["generators"][kind])["caps"]
+
+
 def _gen_controls(m, pts, face, plate_slot):
     """A generator's panel controls on a panel whose face is at z = face: its 3-pin outlets, the engine switch
     (a red rotary lever in a black bezel, ON/OFF marks) and the green start button in its guard ring, each where
@@ -714,19 +721,27 @@ def _gen_controls(m, pts, face, plate_slot):
     return sx, sy, bx, by
 
 
-def _gen_filler(m, at, axis, neck_r, cap_r, cap_slot, neck=0.015):
-    """A filler on a generator: a steel neck and its knurled cap, whose top (or front) is at `at` (lights.json's
-    fuel or oil point), standing out along axis ("y" up or "z" out of its front)."""
+def _gen_cap_height(cap_r):
+    """The height of the cap the game draws on a filler (m): Sim/Kit/Fluids.cpp CapHeight, its drum and the bar
+    across its top (cm there)."""
+    r = cap_r * 100.0
+    return (max(2.4, r * 0.7) + max(1.0, r * 0.28)) / 100.0
+
+
+def _gen_filler(m, at, axis, neck_r, cap_r, neck=0.015):
+    """A filler on a generator: a steel neck with its open mouth, whose cap's top (or front) is at `at` (lights.json's
+    fuel or oil point), standing out along axis ("y" up or "z" out of its front). The cap itself is the game's
+    (Lights/ADIWorkPower draws it, takes it off and puts it back: the 0.13.0 playtest's "caps removable for both"),
+    cap_r its radius (lights.json "caps"), so the neck ends where the cap's underside sits."""
     x, y, z = at
-    cap = 0.016
+    cap = _gen_cap_height(cap_r)
+    lip = 0.0006
     if axis == "y":
-        m.cylinder("steel_dark", (x, y - cap - neck, z), (x, y - cap + 0.0005, z), neck_r, segs=18)
-        m.cylinder(cap_slot, (x, y - cap, z), (x, y, z), cap_r, segs=20)
-        m.box(cap_slot, (x - cap_r * 0.9, y - 0.002, z - 0.004), (x + cap_r * 0.9, y + 0.006, z + 0.004))   # its grip
+        m.cylinder("steel_dark", (x, y - cap - neck, z), (x, y - cap, z), neck_r, segs=18)
+        m.cylinder("plastic_black", (x, y - cap - 0.0003, z), (x, y - cap + lip, z), neck_r * 0.72, segs=18)   # its open mouth
     else:
-        m.cylinder("steel_dark", (x, y, z - cap - neck), (x, y, z - cap + 0.0005), neck_r, segs=18)
-        m.cylinder(cap_slot, (x, y, z - cap), (x, y, z), cap_r, segs=20)
-        m.box(cap_slot, (x - cap_r * 0.9, y - 0.004, z - 0.002), (x + cap_r * 0.9, y + 0.004, z + 0.006))
+        m.cylinder("steel_dark", (x, y, z - cap - neck), (x, y, z - cap), neck_r, segs=18)
+        m.cylinder("plastic_black", (x, y, z - cap - 0.0003), (x, y, z - cap + lip), neck_r * 0.72, segs=18)
 
 
 def work_platform():
@@ -789,6 +804,7 @@ def small_generator():
     controls stand where Data/Lights/lights.json "power" points says (the game finds them there). 0.63 x 0.46 x
     0.51 m; rubber feet."""
     pts = _gen_points("small")
+    caps = _gen_caps("small")
     m = Mesh()
     Y = "paint_yellow"
     hx, hz, top, r = 0.30, 0.215, 0.50, 0.0145
@@ -825,7 +841,7 @@ def small_generator():
     m.cylinder("paint_black", (-0.275, 0.16, -0.01), (-0.256, 0.16, -0.01), 0.08, segs=24)          # recoil housing
     m.cylinder("plastic_black", (-0.29, 0.16, -0.01), (-0.2755, 0.16, -0.01), 0.02, segs=12)
     # The oil filler, low on the crankcase's front, its yellow cap at its point.
-    _gen_filler(m, pts["oil"], "z", 0.013, 0.018, "plastic_yellow", neck=0.026)
+    _gen_filler(m, pts["oil"], "z", 0.013, caps["oil"], neck=0.026)
     # The alternator (the +x half): a grey drum with its vented end cap.
     m.cylinder("paint_grey", (-0.029, 0.17, -0.01), (0.215, 0.17, -0.01), 0.09, segs=28)
     m.cylinder("steel_dark", (0.216, 0.17, -0.01), (0.24, 0.17, -0.01), 0.076, segs=28)
@@ -838,7 +854,7 @@ def small_generator():
     m.box("steel_dark", (-0.253, 0.404, -0.173), (0.253, 0.41, 0.153))                             # seam
     for x in (-0.20, 0.20):
         m.box("steel_dark", (x - 0.015, 0.357, -0.175), (x + 0.015, 0.371, 0.155))                 # strap
-    _gen_filler(m, pts["fuel"], "y", 0.026, 0.033, "plastic_black", neck=0.012)
+    _gen_filler(m, pts["fuel"], "y", 0.026, caps["fuel"], neck=0.012)
     m.cylinder("steel_dark", (-0.12, 0.4505, 0.04), (-0.12, 0.454, 0.04), 0.024, segs=16)          # gauge
     m.cylinder("glass", (-0.12, 0.4545, 0.04), (-0.12, 0.457, 0.04), 0.019, segs=16)
     # The silencer at the back, behind its slotted heat shield; the exhaust pipe from the head.
@@ -884,6 +900,7 @@ def field_generator():
     the breaker; the yellow oil filler low on the crankcase. Its controls stand where Data/Lights/lights.json
     "power" points says. About 1.1 x 0.80 x 0.79 m."""
     pts = _gen_points("field")
+    caps = _gen_caps("field")
     m = Mesh()
     F = "paint_black"
     x0, x1, z0, z1, yb, yt, r = -0.44, 0.44, -0.28, 0.28, 0.12, 0.76, 0.02
@@ -937,7 +954,7 @@ def field_generator():
     m.box("plastic_black", (-0.43, 0.42, 0.02), (-0.34, 0.54, 0.15))                                # air filter
     m.cylinder("paint_black", (-0.44, 0.29, -0.02), (-0.421, 0.29, -0.02), 0.11, segs=28)           # recoil housing
     m.cylinder("plastic_black", (-0.455, 0.29, -0.02), (-0.4405, 0.29, -0.02), 0.025, segs=12)
-    _gen_filler(m, pts["oil"], "z", 0.015, 0.022, "plastic_yellow", neck=0.021)
+    _gen_filler(m, pts["oil"], "z", 0.015, caps["oil"], neck=0.021)
     # The alternator and its vented end cap.
     m.cylinder("paint_grey", (-0.099, 0.33, -0.02), (0.30, 0.33, -0.02), 0.15, segs=36)
     m.cylinder("steel_dark", (0.301, 0.33, -0.02), (0.33, 0.33, -0.02), 0.13, segs=36)
@@ -950,7 +967,7 @@ def field_generator():
     m.box("steel_dark", (-0.363, 0.635, -0.243), (0.383, 0.642, 0.193))
     for x in (-0.30, 0.0, 0.32):
         m.box("steel_dark", (x - 0.018, 0.57, -0.245), (x + 0.018, 0.584, 0.195))
-    _gen_filler(m, pts["fuel"], "y", 0.03, 0.04, "plastic_black", neck=0.014)
+    _gen_filler(m, pts["fuel"], "y", 0.03, caps["fuel"], neck=0.014)
     m.cylinder("steel_dark", (0.05, 0.7005, -0.08), (0.05, 0.705, -0.08), 0.03, segs=16)
     m.cylinder("glass", (0.05, 0.7055, -0.08), (0.05, 0.708, -0.08), 0.024, segs=16)
     # The silencer at the back behind its heat shield, the exhaust from the head, the tailpipe out the side.

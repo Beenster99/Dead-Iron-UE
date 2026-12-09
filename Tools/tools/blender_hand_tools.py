@@ -98,6 +98,8 @@ def materials():
     M["ragoil"] = K.m_plastic("ragoil", (0.10, 0.04, 0.03), 0.45, var=0.2, grime=0.3, texture=0.5, scale=350.0)
     M["cork"] = K.m_plastic("cork", (0.55, 0.36, 0.18), 0.9, var=0.25, grime=0.2, texture=0.7, scale=500.0)
     M["fibre"] = K.m_plastic("fibre", (0.42, 0.40, 0.33), 0.85, var=0.15, grime=0.25, texture=0.5, scale=400.0)
+    # (The air impact wrench's green trim, its cast hammer case.)
+    M["greenplastic"] = K.m_plastic("greenplastic", (0.10, 0.36, 0.08), 0.35, var=0.05, grime=0.4)
     return M
 
 
@@ -1901,6 +1903,60 @@ def build_head_gasket_set(M):
     return parts + [handle] + rivets, info
 
 
+# ---------------------------------------------------------------------------------------------
+# Air impact wrench (the person, 0.13.0 playtest: "we need an actual impact wrench which plugs into the
+# compressor"; the shed's reel model, Tools/upgrades/blender_kit_models.py impact_wrench, from their 7 Dec
+# pictures): a 1/2 inch pistol-grip gun, black rubber motor body, a cast aluminium hammer case at the front,
+# green trim bands, the power dial on its back, a forward/reverse rocker over the trigger, a ribbed grip,
+# the air inlet's swivel and brass nipple under the grip (the shed's hose goes on there), and a 19 mm
+# chrome impact socket on its drive for wheel nuts. Its drive points +x, the grip at the origin.
+def build_impact_wrench(M):
+    parts = []
+    hz = 0.082   # the motor's axis over the grip
+    body = K.lathe("motor", [(0, -0.085), (0.026, -0.085), (0.031, -0.080), (0.034, -0.070), (0.034, 0.026), (0.0, 0.026)], 64, M["rubber"], axis="X")
+    trimb = K.lathe("trimback", [(0, -0.089), (0.024, -0.089), (0.0255, -0.0855), (0.025, -0.084), (0, -0.084)], 64, M["greenplastic"], axis="X")
+    case = K.lathe("hammercase", [(0, 0.025), (0.036, 0.025), (0.037, 0.030), (0.034, 0.068), (0.026, 0.090), (0.0, 0.090)], 64, M["castalu"], axis="X")
+    trimf = K.lathe("trimfront", [(0, 0.022), (0.0365, 0.022), (0.0378, 0.026), (0.0368, 0.030), (0, 0.030)], 64, M["greenplastic"], axis="X")
+    anvil = K.lathe("anvil", [(0, 0.089), (0.012, 0.089), (0.012, 0.100), (0, 0.100)], 32, M["steel"], axis="X")
+    drive = K.box("drive", (0.016, 0.0127, 0.0127), at=(0.107, 0, 0), mat=M["blacksteel"], bev=0.001)
+    sock = K.lathe("socket", [(0, 0.112), (0.0155, 0.112), (0.0155, 0.150), (0.0148, 0.152), (0.0125, 0.152), (0.0125, 0.140), (0, 0.140)], 6, M["blacksteel"], axis="X", smooth=None)
+    K.flat(sock)
+    for o in (body, trimb, case, trimf, anvil, drive, sock):
+        K.place(o, loc=(0, 0, hz))
+    parts += [body, trimb, case, trimf, anvil, drive, sock]
+    # The power dial on its back, its four white dots.
+    dial = K.lathe("dial", [(0, -0.097), (0.021, -0.097), (0.022, -0.094), (0.022, -0.088), (0, -0.088)], 48, M["greenplastic"], axis="X",
+                   rfunc=lambda t, h, r: r * (1 - 0.04 * (0.5 + 0.5 * math.cos(20 * t))) if h < -0.090 else r)
+    K.place(dial, loc=(0, 0, hz))
+    parts.append(dial)
+    for k in range(4):
+        a = math.radians(40 + k * 30)
+        dot = K.cyl("dot%d" % k, 0.0025, 0.001, 12, M["white"], axis="X", at=(-0.0976, 0.015 * math.cos(a), hz + 0.015 * math.sin(a)))
+        parts.append(dot)
+    # The grip: down and a little back from under the motor (the guns' handle, so the hand closes round it the
+    # same: grip_test), soft rubber, the green base band.
+    hp = [(0.019, 0.064), (0.012, 0.03), (0.004, -0.02), (-0.004, -0.058), (-0.012, -0.066), (-0.034, -0.066), (-0.04, -0.058),
+          (-0.031, -0.02), (-0.024, 0.03), (-0.026, 0.064)]
+    grip = K.extrude_outline("grip", hp, 0.028, M["rubber"], plane="XZ", bev=0.0095, segs=4)
+    parts.append(grip)
+    base = K.box("gripbase", (0.034, 0.032, 0.010), at=(-0.023, 0, -0.069), mat=M["greenplastic"], bev=0.004, segs=3)
+    parts.append(base)
+    # The trigger, and the forward/reverse rocker over it.
+    # (A two-finger lever hanging in front of the grip, as the guns' is, so the first two fingers close on it: grip_test.)
+    tp = [(0.020, hz - 0.028), (0.033, hz - 0.028), (0.040, 0.030), (0.043, 0.008), (0.046, -0.014), (0.048, -0.022),
+          (0.040, -0.026), (0.034, -0.012), (0.031, 0.010), (0.025, 0.035)]
+    trig = K.extrude_outline("trigger", tp, 0.018, M["plastic"], plane="XZ", bev=0.0022, segs=3)
+    rocker = K.box("rocker", (0.012, 0.034, 0.006), at=(0.012, 0, hz - 0.036), mat=M["greenplastic"], bev=0.002)
+    parts += [trig, rocker]
+    # The air inlet under the grip: a swivel and a brass quick-coupler nipple.
+    swv = K.cyl("swivel", 0.009, 0.015, 6, M["steel"], at=(-0.023, 0, -0.0805))
+    K.flat(swv)
+    nip = K.lathe("nipple", [(0, -0.0865), (0.007, -0.0865), (0.007, -0.095), (0.0085, -0.097), (0.0085, -0.101), (0.006, -0.103), (0.006, -0.111), (0, -0.111)], 24, M["brass"])
+    K.place(nip, loc=(-0.023, 0, 0))
+    parts += [swv, nip]
+    return parts, {"name": "Air impact wrench", "grip": "the handle", "lying": "on its side"}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -1942,6 +1998,7 @@ TOOLS = {
     "rockerGasket": (build_rocker_gasket, 1024, 0.15),
     "sumpGasket": (build_sump_gasket, 1024, 0.2),
     "headGasketSet": (build_head_gasket_set, 1024, 0.6),
+    "impactWrench": (build_impact_wrench, 1024, 2.4),
 }
 
 
@@ -1984,6 +2041,8 @@ HOLDS = {
     "oilcan": {"mid": (0.0, 0.0, -0.01), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0335, "wide": 0.0335, "round": 0.0335},
     "filler": {"mid": (0.0, 0.0, 0.0), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.056, "wide": 0.056, "round": 0.056},
     "blaster": GUN, "primerGun": GUN, "sprayGun": GUN,
+    # (The impact wrench by its fat rubber grip, the first two fingers on its trigger.)
+    "impactWrench": GUN,
     # (The meter in the palm, its leads along its sides: the fingers round its left side, the thumb its right.)
     # (The compass flat in the palm, north ahead: the fingers round its far side, the thumb its near.)
     "compass": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, -1.0, 0.0), "half": 0.029, "wide": 0.012, "round": 0.005, "loose": 0.014},

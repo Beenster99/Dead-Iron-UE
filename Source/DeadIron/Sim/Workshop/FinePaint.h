@@ -19,6 +19,7 @@
 //              to steel and strips what was over it; primer and paint build up pass by pass.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <vector>
@@ -63,6 +64,7 @@ struct Jet
 // more slowly (two or three passes over a spot to cover it), as the clip's do.
 Jet Blaster(const V3& Nozzle, const V3& Dir);
 Jet Gun(const V3& Nozzle, const V3& Dir);
+Jet PrimerGun(const V3& Nozzle, const V3& Dir);   // the gun's fan at primer's slower build
 
 // How much texel T gets in Dt (0..1): the spot's Gaussian across the jet, only on a face towards the
 // nozzle, a hair grainy (Grain: a 0..1 hash of where it is and when).
@@ -80,8 +82,16 @@ Layers Lay(Layers L, ELayer What, double K);
 // Constants M_WorkBrush uses (SimTest checks the material's text carries the same numbers).
 constexpr double BlastTan = 0.07;     // a 4 degree half-angle: a 10 cm spot at 70 cm, as a hand blaster
 constexpr double GunTan = 0.16;       // a 9 degree fan
-constexpr double BlastRate = 6.0;     // the middle of the spot bare in about a sixth of a second
-constexpr double GunRate = 2.2;       // a pass at an easy pace lays most of a coat
+// (0.13.0, the person: "The spinning of the object and the spray needs to be quicker": 6 to 9, the middle of the
+// spot bare in about a ninth of a second; "The primer seemed to go on far too quickly": primer its own, slower
+// rate, a coat in two or three steady passes.)
+constexpr double BlastRate = 9.0;     // the middle of the spot bare in about a ninth of a second
+constexpr double GunRate = 2.2;       // a pass at an easy pace lays most of a coat of colour
+constexpr double PrimeRate = 1.0;     // primer: a pass lays under half a coat, it builds up over a few
 constexpr double StripRate = 2.0;     // the blast takes primer and paint off twice as fast as it bares
+
+// The spot a jet lays at Along cm from its nozzle, as the HUD's ring shows it (cm): two of its Gaussian's widths,
+// out to where it lays an eighth of its middle's (0.13.0, the person: the ring must match where it hits).
+inline double SpotRadius(double Along, bool bBlast) { return 2.0 * std::max(0.5, Along * (bBlast ? BlastTan : GunTan)); }
 } // namespace FinePaint
 } // namespace DeadIronWorkshop

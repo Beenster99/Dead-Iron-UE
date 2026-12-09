@@ -140,8 +140,19 @@ UDISaveGames::RegisterSection(TEXT("trucks"),
 	[](UWorld* World, const TArray<uint8>& In) { /* read back, host only, once the map is up */ });
 ```
 
-**Not yet in a save**: the trucks, their parts and faults, the kit, the jobs and the ground's ruts. Each area
-adds its own section; until then a loaded game has its date, time and weather back and the rest as a new game.
+**The trucks** (section `trucks`, Vehicle/DITruckSaves, 0.13.0: "continuing an existing game deletes my
+trucks"): every truck the players own (`ADITruck::OwnedTag`: ordered at the shed, or the start's) by its actor
+name, kind, variant, where it stands, how it was found and its age; its sim's lasting state (switches, fuel,
+oil, water, batteries, tyres, rusted brakes, parts in its slots with their wear and faults); its teardown
+(parts off, bolts out or slack, panels open, cab up); every part's finish (rust, grime, blast, paint, filler,
+dents, plates); its fixing's caps, plugs, taps, bleed screw and stop lever; what it's hitched to. The text
+format is Sim/Front/TruckSave (SimTest/TruckSave checks every field comes back). The trucks section loads
+first, since vehicle upgrades, leaks, diagnosis and severity key theirs by truck name. A truck comes back
+stopped, its batteries in and no booster on (the kit isn't saved). Owned trucks the level stood that the
+save hasn't got (the start Ranger) are taken away. Jobs' and wrecks' trucks aren't saved: their own systems
+stand them again.
+
+Other areas add their own sections (grep `RegisterSection`); what has none comes back as in a new game.
 
 ## Command line and checks
 

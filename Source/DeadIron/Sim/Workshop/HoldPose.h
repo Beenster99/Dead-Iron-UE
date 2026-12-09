@@ -29,7 +29,11 @@ constexpr double MaxDist = 240.0;    // and at the most (inside the blaster's an
 constexpr double Gap = 38.0;         // its near face this far in front of the eye
 constexpr double Below = 10.0;       // its middle this far under the eye, so it sits just under the line of sight
 constexpr double WheelStep = 15.0;   // a notch of the mouse wheel, nearer or further
-constexpr double KeyTurn = 120.0;    // degrees a second an arrow key turns it
+// Turning it (0.13.0, the person: "The spinning of the object ... needs to be quicker"): twice as fast as 0.13.0's.
+constexpr double KeyTurn = 240.0;    // degrees a second an arrow key turns it (was 120)
+constexpr double MouseTurn = 0.7;    // degrees a count of the mouse, the right mouse held (was 0.35)
+constexpr double MouseTurnMost = 50.0;   // the most a frame's mouse turns it (degrees; was 25)
+constexpr double StickTurn = 320.0;  // degrees a second, the pad's right stick at full (was 160)
 constexpr double MaxPitch = 360.0;   // (no limit: it turns right over)
 
 // How far off it is held to start with: its near face a short way in front of the eye, a big part further.
@@ -131,5 +135,8 @@ inline double ViewPitch(double Dist) { return -std::atan2(Below, std::fmax(Dist,
 // this share of the cursor's way, so it points where the jet goes.
 constexpr double GunAside = 7.0, GunDown = 7.0, GunBack = -3.0;
 constexpr double GunFollow = 0.8;
+// With nothing found under the reticle (another player's machine), the jet from the nozzle aims at the point this
+// far along the look (cm): its middle's distance for a part held up, else a working arm's length.
+constexpr double Converge = 150.0;
 } // namespace HoldPose
 } // namespace DeadIronWorkshop

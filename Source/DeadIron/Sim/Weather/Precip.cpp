@@ -173,7 +173,8 @@ FPrecipLook PrecipLook(double RainMmH, double SnowCmH, double Air)
 	const double SnowFar = Smooth(0.3, 3.0, S);
 	L.Near = Lerp(RainNear, SnowNear, Sn);
 	L.Far = Lerp(RainFar, SnowFar, Sn);
-	L.Fall = Lerp(RainFall, 110.0, Sn);
+	// (Snow about 0.85 m/s, its flakes from 0.6 to 1.15: dry snow drifts down, it never streaks as rain does.)
+	L.Fall = Lerp(RainFall, 85.0, Sn);
 	L.Alpha = Lerp(RainAlpha, 0.75, Sn);
 	L.FarAlpha = Lerp(0.05 + 0.1 * RainFar, 0.25 + 0.2 * SnowFar, Sn);
 	L.Stretch = Lerp(0.035, 0.004, Sn);

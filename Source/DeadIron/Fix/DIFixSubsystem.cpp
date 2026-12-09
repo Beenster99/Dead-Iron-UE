@@ -72,6 +72,11 @@ void ReadWorks(const Json& K, FDIWorks& W)
 		P(EDIServicePoint::Terminals) = DeadIronFix::LayoutOf(W.LockerMin, W.LockerMax).Terminals;
 	}
 	W.Exhaust = V3Of(K.Get("exhaust"), W.Exhaust);
+	{
+		const V3 O = V3Of(K.Get("exhaustOut"), W.ExhaustOut);
+		const double L = O.Length();
+		if (L > 1e-6) W.ExhaustOut = O * (1.0 / L);
+	}
 	if (const Json* B = K.Get("winchBox"))
 		if (B->IsObject())
 		{

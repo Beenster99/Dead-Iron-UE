@@ -164,7 +164,13 @@ void UDIEngineAudio::Build()
 		Load->Play(FMath::FRandRange(0.f, 8.f));
 	}
 	Starter = MakeVoice(SoundOf(TEXT("Fix"), TEXT("starter")), TEXT("Engine_starter"));
-	if (Starter) Starter->Play();
+	// (Played when she is cranked, Feed, not left looping at a whisper: a voice at 0.001 is the first Unreal culls
+	// when its voices run short, and a culled one never comes back (0.13.0: "no engine start from scout").)
+	if (Starter)
+	{
+		Starter->bOverridePriority = true;
+		Starter->Priority = 3.f;
+	}
 }
 
 void UDIEngineAudio::BuildLoops()
@@ -378,8 +384,10 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		Rate[5] = Toward(Rate[5], FMath::Clamp(Rpm / StarterRpm, StarterMin, StarterMax), 0.05f, Dt);
 		if (Starter)
 		{
+			if (bCranking && !Starter->IsPlaying()) Starter->Play(FMath::FRandRange(0.f, 0.5f));
 			Starter->SetVolumeMultiplier(FMath::Max(Vol[5], 0.001f));
 			Starter->SetPitchMultiplier(Rate[5]);
+			if (!bCranking && Vol[5] < 0.002f && Starter->IsPlaying()) Starter->Stop();
 		}
 	}
 	if (bWasCranking && !bCranking) PlayShot(TEXT("Fix"), TEXT("starterOff"), DeadIronSim::EReach::Hand, StarterGain * 0.7f);

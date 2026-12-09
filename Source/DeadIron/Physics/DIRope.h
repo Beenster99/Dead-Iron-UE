@@ -98,6 +98,9 @@ private:
 	float LengthCm = 100.f;
 	float LinkNow = -1.f;   // the links' length the constraints were last given (cm)
 	float DiaCm = 1.f;
+	// How far over the ground a lead lying on it is drawn (cm), over its half thickness: the shed's concrete is
+	// drawn displaced up to about this over its collision (Draw).
+	static constexpr float FloorLiftCm = 0.6f;
 	float BeadKg = 0.2f;
 	bool bShown = false;     // its beads out and simulating
 	bool bLaid = false;      // wanted out (Lay, SetShown(true)); shown while the component is visible too

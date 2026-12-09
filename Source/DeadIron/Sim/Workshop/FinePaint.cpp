@@ -93,6 +93,13 @@ Jet Gun(const V3& Nozzle, const V3& Dir)
 	return J;
 }
 
+Jet PrimerGun(const V3& Nozzle, const V3& Dir)
+{
+	Jet J = Gun(Nozzle, Dir);
+	J.Rate = PrimeRate;
+	return J;
+}
+
 double Amount(const Jet& J, const Texel& T, double Dt, double Grain)
 {
 	if (!T.bOn) return 0.0;

@@ -124,7 +124,8 @@ They have a couple of plugs on them which can be plugged in to"):
 |---|---|
 | Left mouse (A) on its engine switch | Turn it on or off |
 | Left mouse (A) on its start button | Turn it over: it catches, or doesn't |
-| Left mouse (A) held with a can of petrol or engine oil in hand | Pour it in, `pourLps` a second, until full or the can is empty |
+| Left mouse (A) at its petrol or oil filler cap, hands empty | Take the cap off (it unscrews a turn and a half and is set down on the tank beside the petrol filler) or screw it back on (0.13.0 playtest: "caps removable for both"; `ADIWorkPower::HostCap`, drawn by `DrawCaps`, radii in lights.json `caps`; the models have only the necks) |
+| Left mouse (A) held with a can of petrol or engine oil in hand | With that filler's cap off: the can tips over the neck and pours (`ADIFluidCan::HostPourAt`, as at a truck), `pourLps` a second, until full or the can is empty. Cap on: nothing goes in and the prompt says to take it off |
 | Left mouse (A), empty hands, on its frame | Pick it up (the carry hands, Docs/Gear.md) |
 
 A trailer fit-out's generator (no model of its own) starts or stops with a left click anywhere on it. Everyone
