@@ -1175,11 +1175,11 @@ bool UDIGearSubsystem::HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, 
 				if (H.GetActor() == T && !H.bStartPenetrating)
 				{
 					const double Up = H.Location.Z + 1.0 - At.GetLocation().Z;
-					if (Up > 0.5)
-					{
-						UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s set down on %s's %s, %.0f cm above the spot asked for"), *Label(A), *T->GetName(), *GetNameSafe(H.GetComponent()), Up);
-						At.AddToTranslation(FVector(0, 0, Up));
-					}
+					// (What it rests on and how high, in her frame: her hulls are simple shapes, and a thin part's is
+					// one box (Tools/ue_build_workshop.py part_collision), so a bed's box may stand to its rails.)
+					UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s set down on %s's %s, %.0f cm above the spot asked for (its foot at %.0f cm in her frame)"),
+						   *Label(A), *T->GetName(), *GetNameSafe(H.GetComponent()), Up, T->GetActorTransform().InverseTransformPosition(H.ImpactPoint).Z);
+					if (Up > 0.5) At.AddToTranslation(FVector(0, 0, Up));
 					break;
 				}
 		}
