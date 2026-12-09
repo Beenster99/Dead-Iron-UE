@@ -374,15 +374,24 @@ void ADITruck::PartBody(UStaticMeshComponent* C, bool bOn)
 	// (Already part of her body: nothing to do. Its channels set again while welded to her simulating root
 	// crashed in Chaos, 8 Dec, build 30: the teardown's first publish shows every part.)
 	if (C->BodyInstance.WeldParent != nullptr) return;
-	// Her shape to the world, to other trucks and to loose things; nothing to traces for people's hands
-	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach).
-	C->SetCollisionObjectType(DITruckPhysics::TruckChannel);
-	C->SetCollisionResponseToAllChannels(ECR_Ignore);
-	for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, DITruckPhysics::TruckChannel, DITruckPhysics::DugGroundChannel})
-		C->SetCollisionResponseToChannel(Ch, ECR_Block);
-	C->SetGenerateOverlapEvents(false);
+	// (Her channels were set once, before her root simulated: SetupBody, PartFilter. Set again here, on a part
+	// shown again by the teardown, it crashed in Chaos even unwelded, 9 Dec, contract test.)
+	if (C->GetCollisionObjectType() != DITruckPhysics::TruckChannel) PartFilter(C);
 	C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	if (Root && Root->IsSimulatingPhysics()) C->WeldTo(Root);
+}
+
+void ADITruck::PartFilter(UStaticMeshComponent* C)
+{
+	// Her shape to the world, to other trucks and to loose things; nothing to traces for people's hands
+	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach). (All in one go: each
+	// change of a response alone refreshes the part's physics filter.)
+	FCollisionResponseContainer R(ECR_Ignore);
+	for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, DITruckPhysics::TruckChannel, DITruckPhysics::DugGroundChannel})
+		R.SetResponse(Ch, ECR_Block);
+	C->SetCollisionObjectType(DITruckPhysics::TruckChannel);
+	C->SetCollisionResponseToChannels(R);
+	C->SetGenerateOverlapEvents(false);
 }
 
 void ADITruck::SetupBody()
@@ -401,6 +410,9 @@ void ADITruck::SetupBody()
 	// (-DITrucksNoChaos: the old way, her sim moving her itself, for comparing the two: Docs/TruckPhysics.md.)
 	static const bool bNoChaos = FParse::Param(FCommandLine::Get(), TEXT("DITrucksNoChaos"));
 	if (bNoChaos) return;
+	// Every part's channels first, shown or not, while nothing is welded and she isn't simulating yet.
+	for (UStaticMeshComponent* C : Welded)
+		if (C != Body) PartFilter(C);
 	Root->SetSimulatePhysics(true);
 	for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 	AppliedMass = -1;

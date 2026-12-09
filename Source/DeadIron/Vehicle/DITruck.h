@@ -502,6 +502,7 @@ private:
 	void SetupBody();
 	bool IsBodyPart(const UStaticMeshComponent* C) const;
 	void PartBody(UStaticMeshComponent* C, bool bOn);
+	void PartFilter(UStaticMeshComponent* C);   // her parts' collision channels, set once (SetupBody)
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY(VisibleAnywhere)
