@@ -13,6 +13,9 @@
 #include "Misc/Parse.h"
 #include "RHI.h"
 #include "Scalability.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 
@@ -100,6 +103,26 @@ void ADIRainProfile::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 3:
+		// (The sun's light: whether it turned or its render proxy was made again this frame, either of which
+		// throws away its whole virtual shadow map cache.)
+		if (!SunLight.IsValid())
+			for (TActorIterator<ADirectionalLight> It(W); It; ++It)
+				if (!SunLight.IsValid() || It->ActorHasTag(FName(TEXT("DISun")))) SunLight = Cast<UDirectionalLightComponent>(It->GetLightComponent());
+		if (const UDirectionalLightComponent* L = SunLight.Get())
+		{
+			if (FrameMs.Num() && L->SceneProxy != LastProxy) ++ProxyChanges;
+			if (FrameMs.Num() && !L->GetComponentQuat().Equals(LastQuat, 0.0))
+			{
+				++Turns;
+				const double Deg = FMath::RadiansToDegrees(L->GetComponentQuat().AngularDistance(LastQuat));
+				TurnDeg += Deg;
+				MostTurnDeg = FMath::Max(MostTurnDeg, Deg);
+				if (Turns <= 6)
+					UE_LOG(LogDeadIron, Display, TEXT("DI RAIN PROFILE: sun turn %d: %.4f deg, now %s"), Turns, Deg, *L->GetComponentRotation().ToString());
+			}
+			LastProxy = L->SceneProxy;
+			LastQuat = L->GetComponentQuat();
+		}
 		FrameMs.Add(DeltaSeconds * 1000.f);
 		GpuMs.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)));
 		if (In < 15.0) return;
@@ -121,12 +144,49 @@ void ADIRainProfile::Tick(float DeltaSeconds)
 				Q.TextureQuality, Q.EffectsQuality, Q.FoliageQuality, Q.ShadingQuality, CVarF(TEXT("r.ScreenPercentage")), CVarF(TEXT("r.AntiAliasingMethod")),
 				CVarF(TEXT("r.NGX.DLSS.Enable")), CVarF(TEXT("r.MegaLights.Allowed")), CVarF(TEXT("r.Lumen.HardwareRayTracing.LightingMode")), CVarF(TEXT("r.DynamicRes.OperationMode")));
 		}
+		UE_LOG(LogDeadIron, Display, TEXT("DI RAIN PROFILE: the sun's light over %d frames: turned on %d (%.3f deg in all, %.4f at most), render proxy made again on %d"), FrameMs.Num(), Turns, TurnDeg, MostTurnDeg, ProxyChanges);
 		if (PC) PC->ConsoleCommand(TEXT("ProfileGPU"));
 		Next();
 		return;
 	case 4:
 		if (In < 5.0) return;
+		// -DIRainProfileShots=<path prefix>: the shadow cache's own pictures too (its stats, and which pages
+		// were drawn again this frame), to see what invalidates them.
+		if (FParse::Value(FCommandLine::Get(), TEXT("DIRainProfileShots="), ShotPrefix))
+		{
+			if (PC) PC->ConsoleCommand(TEXT("r.Shadow.Virtual.ShowStats 1"));
+			Step = 10;
+			StepAt = Age;
+			return;
+		}
 		Next();
+		return;
+	case 10:
+		if (In < 2.0) return;
+		FScreenshotRequest::RequestScreenshot(ShotPrefix + TEXT("_stats.png"), false, false);
+		Step = 11;
+		StepAt = Age;
+		return;
+	case 11:
+		if (In < 2.0) return;
+		if (PC)
+		{
+			PC->ConsoleCommand(TEXT("r.Shadow.Virtual.ShowStats 0"));
+			PC->ConsoleCommand(TEXT("r.Shadow.Virtual.Visualize cachedpage"));
+			PC->ConsoleCommand(TEXT("ShowFlag.VisualizeVirtualShadowMap 1"));
+		}
+		Step = 12;
+		StepAt = Age;
+		return;
+	case 12:
+		if (In < 2.0) return;
+		FScreenshotRequest::RequestScreenshot(ShotPrefix + TEXT("_cached.png"), false, false);
+		Step = 13;
+		StepAt = Age;
+		return;
+	case 13:
+		if (In < 2.0) return;
+		Step = 5;
 		return;
 	case 5:
 		UE_LOG(LogDeadIron, Display, TEXT("DI RAIN PROFILE: done"));

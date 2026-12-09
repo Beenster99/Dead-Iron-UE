@@ -23,6 +23,12 @@ private:
 	int32 Step = 0, Tried = 0;
 	double Age = 0.0, StepAt = 0.0;
 	bool bCab = true;
+	FString ShotPrefix;
+	TWeakObjectPtr<class UDirectionalLightComponent> SunLight;
+	const void* LastProxy = nullptr;
+	FQuat LastQuat = FQuat::Identity;
+	int32 Turns = 0, ProxyChanges = 0;
+	double TurnDeg = 0.0, MostTurnDeg = 0.0;
 	TArray<float> FrameMs, GpuMs;
 	TWeakObjectPtr<class ADITruck> Truck;
 	UPROPERTY() TObjectPtr<class ACameraActor> Camera;

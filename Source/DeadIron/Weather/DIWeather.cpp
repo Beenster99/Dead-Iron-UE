@@ -469,6 +469,9 @@ void ADIWeather::Tick(float DeltaSeconds)
 	DriveGround();
 }
 
+static TAutoConsoleVariable<float> CVarSunStep(TEXT("di.SunStepDeg"), 0.1f,
+	TEXT("Dead Iron: the sun's light turns in steps of this many degrees (each turn redraws its whole virtual shadow map)."));
+
 void ADIWeather::ApplySun()
 {
 	UWorld* World = GetWorld();
@@ -503,7 +506,13 @@ void ADIWeather::ApplySun()
 		PointsBearing = MoonB;
 	}
 	const FRotator Want(-Points, LightYaw(PointsBearing), 0.0);
-	if (!Sun->GetActorRotation().Equals(Want, 0.01)) Sun->SetActorRotation(Want);
+	// Turned in steps of 0.1 deg, not each frame: any turn of the light throws its whole virtual shadow map cache
+	// away and every page is drawn again. In a short day the sun moved 0.02 deg every other frame, so nothing
+	// was ever cached (9-10 ms of shadows at 4K, dry or wet). A 0.1 deg step moves a 10 m tree's shadow tip
+	// about 5 cm, a fifth of the sun's disc: in a 30 minute day twice a second, in a real day every 24 s.
+	// (di.SunStepDeg: 0.01 was the old way, for comparing.)
+	const double TurnDeg = FMath::RadiansToDegrees(Sun->GetActorQuat().AngularDistance(Want.Quaternion()));
+	if (TurnDeg >= FMath::Max(0.001f, CVarSunStep.GetValueOnGameThread())) Sun->SetActorRotation(Want);
 }
 
 void ADIWeather::ApplySky()
