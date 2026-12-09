@@ -141,9 +141,13 @@ UChaosClothComponent* DICloth::Fit(AActor* Truck, UStaticMeshComponent* Part, FN
 	// cloth's GetMaterial(0) is empty this early: the asset's materials come with its render data.)
 	const FString CanvasName = FString::Printf(TEXT("MI_DI_%s_%s_canvas"), *Id.ToString(), *Kind.ToLower());
 	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Authored/Cloth/%s.%s"), *CanvasName, *CanvasName), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
 		C->SetMaterial(0, UMaterialInstanceDynamic::Create(Base, C));
+	}
 	else
+	{
 		UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] cloth: no %s (Docs/Authoring/cloth_canvas_tilt.py): %s's canvas won't wear her paint"), *CanvasName, *Kind);
+	}
 	DICloth::Wear(C, Part);
 	DIClothDetail::Fitted().Add({C, Part});
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cloth: %s's %s is Chaos Cloth (%s)"), *Kind, *Id.ToString(), *Path);
