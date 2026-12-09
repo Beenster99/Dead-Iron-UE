@@ -612,7 +612,7 @@ void ADIPressureWasher::DrawJet(bool bJet, const FVector& From, const FDIWasherH
 		if (!Sys)
 		{
 			static bool bSaid = false;
-			if (!bSaid) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] washer: %s isn't built (run Tools/ue_build_weather.py): the jet's water isn't drawn"), JetFxPath);
+			if (!bSaid) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] washer: %s isn't built (run Tools/ue_build_weather.py): the jet's water isn't drawn"), JetFxPath); }
 			bSaid = true;
 			return;
 		}

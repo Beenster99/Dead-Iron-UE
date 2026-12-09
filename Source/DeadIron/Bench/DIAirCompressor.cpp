@@ -242,7 +242,7 @@ void ADIAirCompressor::BeginPlay()
 		if (!MotorVoice) MotorVoice = Voice(TEXT("washer_motor_0"), 0.72f);
 		HissVoice = Voice(TEXT("comp_stop_0"), 1.0f);
 		if (!HissVoice) HissVoice = Voice(TEXT("air_hiss_0"), 1.0f);
-		if (!MotorVoice) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] compressor: no motor sound (comp_run_0: Tools/ue_build_workshop.py)"));
+		if (!MotorVoice) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] compressor: no motor sound (comp_run_0: Tools/ue_build_workshop.py)")); }
 	}
 	Follow();
 	Draw();

@@ -36,7 +36,7 @@ FGlareLook Load()
 	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root)
 	{
 		static bool bSaid = false;
-		if (!bSaid) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] glare: %s isn't readable; the default glare"), *Path);
+		if (!bSaid) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] glare: %s isn't readable; the default glare"), *Path); }
 		bSaid = true;
 		return L;
 	}
@@ -84,9 +84,9 @@ UTexture2D* KernelOf(const FString& Path)
 		bTried = true;
 		Loaded = LoadObject<UTexture2D>(nullptr, *Path);
 		if (Loaded.IsValid())
-			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] glare: kernel %s, %d x %d"), *Path, Loaded->GetSizeX(), Loaded->GetSizeY());
+			{ UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] glare: kernel %s, %d x %d"), *Path, Loaded->GetSizeX(), Loaded->GetSizeY()); }
 		else
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] glare: no kernel at %s (builder 'glare', Tools/lights/ue_import_glare.py); Unreal's plain bloom"), *Path);
+			{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] glare: no kernel at %s (builder 'glare', Tools/lights/ue_import_glare.py); Unreal's plain bloom"), *Path); }
 	}
 	return Loaded.Get();
 }
@@ -100,7 +100,7 @@ UTexture* GhostOf(const FString& Path)
 		bTried = true;
 		Loaded = LoadObject<UTexture>(nullptr, *Path);
 		if (!Loaded.IsValid())
-			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] glare: no lens flare ghost at %s; Unreal's own ghost shape"), *Path);
+			{ UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] glare: no lens flare ghost at %s; Unreal's own ghost shape"), *Path); }
 	}
 	return Loaded.Get();
 }

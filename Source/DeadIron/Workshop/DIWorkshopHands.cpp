@@ -2535,7 +2535,7 @@ void UDIWorkshopHands::OnRep_Hammer()
 		if (!Run)
 		{
 			static bool bSaid = false;
-			if (!bSaid) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] workshop: no impact wrench sound (impact_run_0: Tools/ue_build_workshop.py)"));
+			if (!bSaid) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] workshop: no impact wrench sound (impact_run_0: Tools/ue_build_workshop.py)")); }
 			bSaid = true;
 			return;
 		}
