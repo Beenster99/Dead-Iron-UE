@@ -165,10 +165,26 @@ private:
 	void StepAll();
 	// Steps one hitch group (a truck, or a truck and her trailer) a small step of Dt: her pulls, then the
 	// step itself. bChaos: their bodies are Chaos's (forces handed to them), else the step moves them.
-	void StepGroup(TArrayView<ADITruck* const> Group, double Dt, bool bChaos);
+	void StepGroup(TArrayView<ADITruck* const> Group, double Dt, bool bChaos, int32 GroupIndex = INDEX_NONE);
 	FDITruckSimCallback* Callback = nullptr;
 	// The hitch groups in stepping order, made on the game thread each tick for the physics substeps.
 	TArray<TArray<ADITruck*, TInlineAllocator<2>>> StepGroups;
+	// Each group's wheel probes' trucks to look through (her own group's and any kept apart from her), and
+	// each group's index into Members: made with StepGroups on the game thread, so the physics thread never
+	// reads Trucks or MemberTrucks, which the game thread changes (8 Dec: a truck spawned or destroyed by a
+	// component ticking during physics).
+	TArray<TArray<const AActor*, TInlineAllocator<4>>> StepIgnores;
+	TArray<TArray<int32, TInlineAllocator<2>>> StepMembers;
+	// A guest's trucks with Chaos bodies, for the physics thread (copied on the game thread each frame).
+	TArray<TWeakObjectPtr<ADITruck>> GuestBodies;
+	FCriticalSection GuestBodiesLock;
+	// Substeps parked and still before a truck is held asleep (Docs/TruckPhysics.md "Resting").
+	static constexpr int32 RestAfter = 120;
+	// Far from everyone (Docs/TruckPhysics.md "Far away"): a group with no player within FarM is held asleep
+	// and her sim paused until someone comes within NearM. Each group's flag, made with StepGroups.
+	static constexpr double FarM = 300.0, NearM = 250.0;
+	TArray<bool> StepFar;
+	void MarkFar();
 	// Pairs of trucks whose Chaos bodies must not collide (a truck and her trailer or tug, a carried truck
 	// and her lorry): each held by a constraint of free motion with collision off between them.
 	void KeepApart();

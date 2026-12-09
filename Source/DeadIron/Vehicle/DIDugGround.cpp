@@ -110,6 +110,8 @@ void ADIDugGround::Tick(float DeltaSeconds)
 	// Made again when the dig map under the patch has changed since (FDigMap::Revision, ForEachChangedTile:
 	// her own wheels digging, a shovel, another truck's ruts), at most every EveryS; whole after a wipe.
 	bool bDug = false;
+	// (Resting, she lies asleep on it: the ground under her is made again when she wakes, 8 Dec.)
+	if (!bShift && T->bResting) return;
 	if (!bShift && SinceBuilt >= EveryS)
 		if (UGroundMemorySubsystem* Mem = UGroundMemorySubsystem::Get(this))
 		{

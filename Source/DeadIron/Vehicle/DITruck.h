@@ -29,6 +29,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Misc/Optional.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
 #include "Sim/Camera/HeadMotion.h"
@@ -475,6 +476,13 @@ public:
 		bool bSet = false;
 	};
 	FPhysSync PhysSync;
+	// (Physics thread: parked and still for RestAfter substeps, held asleep: UDITruckSubsystem::StepGroup.)
+	int32 StillSubsteps = 0;
+	bool bResting = false;
+	// (Game thread: no player within UDITruckSubsystem::FarM of her, until one comes within NearM.)
+	bool bFar = false;
+	bool bSaidAsleep = false;   // (logged once: her body found asleep while she was awake)
+	TArray<TOptional<DeadIronSim::WheelHit>> WheelHits;
 	DeadIronSim::V3 LastForce, LastTorque;
 	// The parts welded into her body (each its own collision: Tools/ue_build_workshop.py part_collision).
 	const TArray<TObjectPtr<UStaticMeshComponent>>& BodyParts() const { return Welded; }
@@ -504,6 +512,7 @@ private:
 	void SetupBody();
 	bool IsBodyPart(const UStaticMeshComponent* C) const;
 	void PartBody(UStaticMeshComponent* C, bool bOn);
+	void PartFilter(UStaticMeshComponent* C);   // her parts' collision channels, set once (SetupBody)
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY(VisibleAnywhere)
@@ -789,4 +798,5 @@ private:
 	// (A truck that lands on her side in her first seconds was stood on something: she rights herself.)
 	float SpawnAge = 0.f;
 	bool bSpawnChecked = false;
+	FVector PlacedAt = FVector::ZeroVector;   // (where she first stood, for the log if she goes over)
 };

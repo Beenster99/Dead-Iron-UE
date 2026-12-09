@@ -565,6 +565,9 @@ float ADIWorkLight::FloorAt(const FVector& At, float Fallback) const
 	// From a little above the light's own feet (not from 3 m: under a truck, that's her).
 	const FVector From(At.X, At.Y, Fallback + 40.f);
 	if (W->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 120.f), ECC_WorldStatic, Q)) return float(Hit.ImpactPoint.Z) + FloorLift;
+	// Nothing within reach under it (taken off a truck's bed 1.4 m up, 9 Dec: it stood there in the air):
+	// down to whatever floor is further below.
+	if (W->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 500.f), ECC_WorldStatic, Q)) return float(Hit.ImpactPoint.Z) + FloorLift;
 	return Fallback;
 }
 
