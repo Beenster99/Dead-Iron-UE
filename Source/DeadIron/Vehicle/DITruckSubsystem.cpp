@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
+#include "TimerManager.h"
 #include "Misc/Paths.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Sim/Vehicle/SimJson.h"
@@ -126,6 +127,31 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		ADITruck* T = Spawn(TEXT("ranger"), At, Facing);
 		if (T) T->bRightIfPlacedOver = true;
 		if (T) { UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString()); }
+		if (T)
+		{
+			// (How she settles there, for the log: 9 Dec, a yard run found her stood on her nose against the shed's
+			// back wall. Her pose at 1, 3 and 10 s, and what her body touched in the first 3 s.)
+			DITruckPhysics::WatchContacts(T);
+			TWeakObjectPtr<ADITruck> Weak = T;
+			for (const float After : {1.f, 3.f, 10.f})
+			{
+				FTimerHandle H;
+				InWorld.GetTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [Weak, After, At]() {
+					const ADITruck* R = Weak.Get();
+					if (!R) return;
+					const FRotator Rot = R->GetActorRotation();
+					UE_LOG(LogDITruck, Display, TEXT("[DeadIron] bay Ranger at %.0f s: %s (%+.0f cm from the bay's spot), pitch %.1f roll %.1f yaw %.1f"),
+						After, *R->GetActorLocation().ToCompactString(), R->GetActorLocation().Z - At.Z, Rot.Pitch, Rot.Roll, Rot.Yaw);
+					if (After < 2.f || After > 4.f) return;
+					TMap<FString, DITruckPhysics::FContactSeen> Seen;
+					DITruckPhysics::TakeContacts(Seen);
+					DITruckPhysics::WatchContacts(nullptr);
+					for (const TPair<FString, DITruckPhysics::FContactSeen>& C : Seen)
+						UE_LOG(LogDITruck, Display, TEXT("[DeadIron] bay Ranger touched %s: %d points, deepest %.1f cm, normal %s at %s"),
+							*C.Key, C.Value.Points, -C.Value.MinSeparationCm, *C.Value.Normal.ToCompactString(), *C.Value.Where.ToCompactString());
+				}), After, false);
+			}
+		}
 		return;
 	}
 	const APlayerStart* Start = nullptr;
