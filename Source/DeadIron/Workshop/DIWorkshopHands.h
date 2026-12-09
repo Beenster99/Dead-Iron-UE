@@ -155,6 +155,20 @@ private:
 	uint8 Firing = 0;
 	UFUNCTION()
 	void OnRep_Firing();
+	// The impact wrench hammering a bolt (everyone hears it: impact_run_0, Tools/bench/make_air_sounds.py).
+	UPROPERTY(ReplicatedUsing = OnRep_Hammer)
+	bool bHammer = false;
+	UFUNCTION()
+	void OnRep_Hammer();
+	bool bHammerTicked = false;
+	void SetHammer(bool bOn);
+	// The impact wrench's air, and why there is none (its hose, the compressor's switch, its tank): its pace
+	// on air (the impact_wrench upgrade's "boltOut" boost), 0 without.
+	float ImpactAir(FString& Why) const;
+	// The share of a bolt's spec torque the impact wrench runs one in to: short of TorqueShort, so the torque
+	// wrench pulls it up (the person, 0.13.0: "we need an actual impact wrench"; a real one runs nuts on, the
+	// torque wrench torques them).
+	static constexpr double ImpactRunIn = 0.7;
 	// The jet's colour (the paint's, primer grey, the grit's), so everyone draws it right.
 	UPROPERTY(Replicated)
 	FColor JetColour = FColor(200, 180, 140);
@@ -462,6 +476,8 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetFiring(uint8 F);
 	UFUNCTION(Server, Reliable)
+	void ServerSetHammer(bool bOn);
+	UFUNCTION(Server, Reliable)
 	void ServerSetJetColour(FColor C);
 	UFUNCTION(Server, Reliable)
 	void ServerSetJetOn(AActor* On, FName Part);
@@ -472,12 +488,14 @@ private:
 	void ClientSay(const FString& S);
 
 	// ---- sounds (every machine) ----
-	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower, Beep, Crack };
+	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower, Beep, Crack, Impact };
 	int32 JackStrokes = 0;
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastSound(uint8 Which, FVector_NetQuantize At);
 	void HostSound(ESound S, const FVector& At);
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Loop;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> HammerLoop;
 	static USoundBase* SoundOf(const TCHAR* Name);
 };
