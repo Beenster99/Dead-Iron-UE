@@ -19,6 +19,7 @@
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -495,6 +496,12 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		// (Cranked in bursts, as a driver does: a second on, half a second off.)
 		const bool bCrank = !bRunning && FMath::Fmod(In, 1.5) < 1.0;
 		Drive(S, bRunning ? 0.8f : 0.f, 0.f, !bRunning, bCrank, true);
+		if (In > 30.0 && !bUpWatched)
+		{
+			bUpWatched = true;
+			DITruckPhysics::TakeContacts(UpSeenDiscard);
+			DITruckPhysics::WatchContacts(S);
+		}
 		const FVector P = S->GetActorLocation();
 		const double Along = FVector::DotProduct(P - UpFoot, UpDir);
 		const double Rise = P.Z - UpZ0;
@@ -504,11 +511,29 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 			S->SimState()->Speed, S->SimState()->Engine.Rpm, int32(S->SimState()->Gear), int32(S->SimState()->Range));
 		if (Along > 200.0 && Rise > 25.0)
 		{
+			DITruckPhysics::WatchContacts(nullptr);
 			Pass(TEXT("drive-up (") + Seen + FString::Printf(TEXT(", %.1f s)"), In));
 			Next();
 			return;
 		}
 		if (Along > 150.0 && UpBestRise < 10.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), TEXT("she drove through the ramps: ") + Seen); return; }
+		if (In > 40.0)
+		{
+			// (Each wheel: on something or not, its load, spin against the ground, sunk and how soft, to tell a
+			// wheel spinning on the rails or in the mud behind them from one held by her body on something.)
+			FString Wheels;
+			for (const DeadIronSim::WheelState& Wh : S->SimState()->Wheels)
+				Wheels += FString::Printf(TEXT(" [%s %.0f N, slip %.2f m/s, sunk %.0f cm, soft %.2f]"), Wh.Contact ? TEXT("on") : TEXT("off"), Wh.Load, Wh.Slip, Wh.Sink * 100.0, Wh.Soft);
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up stalled: wheels%s; clutch %.2f, engine torque %.0f N m"), *Wheels, S->SimState()->Engine.Clutch, S->SimState()->Engine.Torque);
+			// What her body touched in the last few seconds of trying (watched from 30 s on).
+			TMap<FString, DITruckPhysics::FContactSeen> Seen;
+			DITruckPhysics::TakeContacts(Seen);
+			DITruckPhysics::WatchContacts(nullptr);
+			for (const TPair<FString, DITruckPhysics::FContactSeen>& P : Seen)
+				UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *P.Key,
+					P.Value.Points, P.Value.Disabled, P.Value.MinSeparationCm, *P.Value.Normal.ToCompactString(), *P.Value.Where.ToCompactString());
+			if (Seen.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met nothing in Chaos")); }
+		}
 		if (In > 40.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), FString::Printf(TEXT("not up them after 40 s (engine %s): "), bRunning ? TEXT("running") : TEXT("not running")) + Seen); return; }
 		return;
 	}

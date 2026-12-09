@@ -21,6 +21,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "DIHaulTest.generated.h"
 
 class ACameraActor;
@@ -45,7 +46,9 @@ private:
 	double UpZ0 = 0, UpBestAlong = -1e9, UpBestRise = 0;
 	bool bClimberHealed = false;
 	double NextLean = 0;
-	double NextWind = 0;   // (winding: when next to log where she is drawn and where her sim has her)
+	double NextWind = 0;
+	bool bUpWatched = false;   // (drive-up: her Chaos contacts watched for the last 10 s)
+	TMap<FString, DITruckPhysics::FContactSeen> UpSeenDiscard;   // (winding: when next to log where she is drawn and where her sim has her)
 	void Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrake, bool bStarter, bool bClimb = false);
 	FDITruckControls LorryControls;
 	// Where the Ranger was stood, and whether her handbrake has been let off for the winding.
