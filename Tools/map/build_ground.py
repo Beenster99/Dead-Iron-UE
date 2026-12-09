@@ -403,7 +403,7 @@ def main():
     ways.sort(key=lambda w: (w["track"], -len(w["line"])))   # roads first; long tracks win where they meet
 
     # ---- 3a. burns and rivers: their water, downhill all the way, from the ground before grading ----
-    streams, moved_s = [], []
+    streams = []
     for w in osm["ways"]:
         t = w["tags"]
         ww = t.get("waterway")
@@ -421,25 +421,6 @@ def main():
         spec = WA["river" if ww == "river" else "stream"]
         d = np.gradient(line, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
         nrm = np.stack([-d[:, 1], d[:, 0]], 1)
-        R_ = float(spec.get("snap", 0))
-        if R_ > 0 and len(line) > 60:
-            # Onto the channel the survey shows: the map's line can run along a gorge's rim or a valley side
-            # metres from the water, and every downhill pass then cuts a slot through the rim (9 Dec: Torrisdale
-            # Water 13.7 m, Ifferdale Burn 10 m). Each point moves across the line to the lowest ground within
-            # snap m (snapCost m dearer per metre moved), the offsets smoothed over 21 m, eased to none at the
-            # line's ends so lines drawn end to end still meet.
-            offs = np.arange(-R_, R_ + 0.5, 1.0)
-            hs = np.stack([height_at(H, f, line[:, 0] + nrm[:, 0] * o, line[:, 1] + nrm[:, 1] * o) for o in offs], 1)
-            o_ = offs[np.argmin(hs + WA.get("snapCost", 0.05) * np.abs(offs)[None, :], axis=1)]
-            op = np.pad(o_, 10, mode="edge")
-            o_ = np.median([op[k:k + len(o_)] for k in range(21)], axis=0)
-            o_ = np.convolve(np.pad(o_, 10, mode="edge"), np.ones(21) / 21, mode="valid")
-            kk_ = np.arange(len(line))
-            o_ *= np.clip(np.minimum(kk_, kk_[::-1]) / 20.0, 0, 1)
-            moved_s.append(np.abs(o_))
-            line = resample(line + nrm * o_[:, None])
-            d = np.gradient(line, axis=0); d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-9)[:, None]
-            nrm = np.stack([-d[:, 1], d[:, 0]], 1)
         g = height_at(H, f, line[:, 0], line[:, 1])
         for o in (-3, -1.5, 1.5, 3):
             p = line + nrm * o
@@ -452,10 +433,6 @@ def main():
     # spot can't hold the water down for everything after it. (Until 9 Dec each line ran its own running
     # minimum: Saddell Water's upper line hit a low spot and held its water flat, cut 6 m into the rising
     # ground, for 150 m, and the next line began 6 m higher.)
-    if moved_s:
-        m_ = np.concatenate(moved_s)
-        log("burns and rivers moved onto their channels: %.1f m middle, %.1f m one in twenty" % (
-            np.percentile(m_, 50), np.percentile(m_, 95)))
     DIP_SPAN = int(WA.get("dipSpan", 40))
     nxt = {}
     for a_, sa in enumerate(streams):
@@ -477,7 +454,21 @@ def main():
             hi_ = np.max([gp[k:k + len(g)] for k in range(2 * r_ + 1)], axis=0)
             hp = np.pad(hi_, r_, mode="edge")
             g = np.min([hp[k:k + len(g)] for k in range(2 * r_ + 1)], axis=0)
-        g = np.minimum.accumulate(g)
+        # Each line runs downhill from where the last one left its water, unless that would cut more than
+        # chainCutMost m deeper than the line alone does: then the map's lines don't truly meet on the ground
+        # (a gorge's rim, a bridge in the survey) and the line keeps its own level. (9 Dec: carried through
+        # every joint, Torrisdale Water's mouth was cut 34 m and Ifferdale Burn's middle 10 m.)
+        out_, at = [], 0
+        for i in chain:
+            gi = g[at:at + len(streams[i]["line"])]
+            at += len(gi)
+            own = np.minimum.accumulate(gi)
+            if out_:
+                carried = np.minimum(own, out_[-1][-1])
+                if (own - carried).max() <= WA.get("chainCutMost", 5.0):
+                    own = carried
+            out_.append(own)
+        g = np.concatenate(out_)
         held = np.concatenate([streams[i]["low"] for i in chain]) - g
         if held.max() > 3.0:
             j_ = int(np.argmax(held)); at_ = 0
@@ -748,13 +739,14 @@ def main():
             rp_ = b.pop("_ramp", None)
             if rp_ is not None:
                 rs, cs, along_m, way_h, bl, sel = rp_
-                ramp = np.clip(1 - (along_m - b["span"] / 2) / 12.0, 0, 1)
+                ramp = np.clip(1 - (along_m - b["span"] / 2 - 1.0) / 12.0, 0, 1)
                 tgt = way_h + (lo_ - way_h) * ramp
                 hh = H[rs, cs]
                 hh[sel] = np.maximum(hh[sel], hh[sel] * (1 - bl[sel]) + tgt[sel] * bl[sel])
                 H[rs, cs] = hh
-            b["ends"] = [max(e, round(lo_, 3)) for e in ends]
-            b["deck"] = round(lo_, 3)
+            b["ends"] = [round(float(height_at(H, f, b["x"] + b["dir"][0] * sg * (b["span"] / 2 + 0.5),
+                                                b["z"] + b["dir"][1] * sg * (b["span"] / 2 + 0.5))), 3) for sg in (-1, 1)]
+            b["deck"] = round(min(b["ends"]), 3)
         b.pop("_ramp", None)
     log("%d burns and rivers cut in; %d crossings: %d fords, %d bridges, %d culverts" % (
         len(streams), len(crossings), len(fords), len(bridges), len(culverts)))

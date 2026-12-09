@@ -84,7 +84,7 @@
     "smooth": 12
   },
   "water": {
-    "about": "Burns and rivers cut into the ground along OpenStreetMap's lines, downhill all the way: the bed 'cut' m under the lowest ground along the line, the water 'depth' m deep on it, 'width' m wide, the banks blended out over 'bank' m. A ford where a track crosses without a bridge: its banks eased to 'fordBank' m each side. Banks no steeper than 'bankSlope' (rise over run): a bank widens as its height needs, up to 'bankMost' m, cutting at most 'bankCutMost' m more than the plain bank (a gorge stays a gorge). A way's cut and fill likewise no steeper than its 'batter', its shoulder widening up to 'shoulderMost' m. Each line first moves across onto the lowest ground within 'snap' m ('snapCost' m dearer per metre moved; the map's line can run along a gorge's rim), and dips narrower than 'dipSpan' m are closed over before the downhill pass. A bridge's deck stays at least 'deckClearMost' m over its water.",
+    "about": "Burns and rivers cut into the ground along OpenStreetMap's lines, downhill all the way: the bed 'cut' m under the lowest ground along the line, the water 'depth' m deep on it, 'width' m wide, the banks blended out over 'bank' m. A ford where a track crosses without a bridge: its banks eased to 'fordBank' m each side. Banks no steeper than 'bankSlope' (rise over run): a bank widens as its height needs, up to 'bankMost' m, cutting at most 'bankCutMost' m more than the plain bank (a gorge stays a gorge). A way's cut and fill likewise no steeper than its 'batter', its shoulder widening up to 'shoulderMost' m. A line drawn on from another carries its water level on, unless that cuts more than 'chainCutMost' m deeper than the line alone, and dips narrower than 'dipSpan' m are closed over before the downhill pass. A bridge's deck stays at least 'deckClearMost' m over its water.",
     "bankSlope": 0.55,
     "bankCutMost": 2.0,
     "stream": {
@@ -92,16 +92,14 @@
       "cut": 0.35,
       "depth": 0.22,
       "bank": 2.5,
-      "bankMost": 9.0,
-      "snap": 8.0
+      "bankMost": 9.0
     },
     "river": {
       "width": 7.0,
       "cut": 0.8,
       "depth": 0.55,
       "bank": 5.0,
-      "bankMost": 16.0,
-      "snap": 15.0
+      "bankMost": 16.0
     },
     "fordBank": 9.0,
     "fordDepth": 0.18,
@@ -110,7 +108,7 @@
     "fordLength": 1500,
     "bridgeClear": 1.2,
     "deckClearMost": 0.5,
-    "snapCost": 0.05,
+    "chainCutMost": 5.0,
     "dipSpan": 40
   },
   "sites": {
