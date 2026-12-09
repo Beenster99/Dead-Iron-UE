@@ -345,7 +345,7 @@ def _foot(m, p, d, xz, r):
     # (And over any corner of hers standing inside its round: a rib or lip the straight-down looks pass between.)
     V = _her_tris(m).reshape(-1, 3)
     if len(V):
-        V = V[(np.hypot(V[:, 0] - cx, V[:, 2] - cz) < r + 0.01) & (np.abs(V[:, 1] - p['at'][1]) < 0.25)]
+        V = V[(np.hypot(V[:, 0] - cx, V[:, 2] - cz) < r) & (np.abs(V[:, 1] - p['at'][1]) < 0.25)]
         if len(V):
             y = max(float(V[:, 1].max()), y if y is not None else -1e9)
     return (y if y is not None else p['at'][1]) - p['at'][1] - o[1]

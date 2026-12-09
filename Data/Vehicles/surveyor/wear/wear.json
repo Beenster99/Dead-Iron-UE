@@ -1038,10 +1038,10 @@
   },
   "upg_amberBeacons": {
    "area_m2": 0.264,
-   "cover": 0.216,
-   "glb": "aef72b34fbf1054a",
+   "cover": 0.215,
+   "glb": "1d63fdda23d53363",
    "res": 512,
-   "src": "73ba2277d14f33b2"
+   "src": "005b4efbfb6d06f8"
   },
   "upg_auxRadiator": {
    "area_m2": 0.4588,
