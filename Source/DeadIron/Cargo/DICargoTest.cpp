@@ -62,10 +62,11 @@ void ADICargoTest::LookAtBed()
 	const ADILoosePart* S = Strapped.Get();
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (!T || !S || !PC) return;
-	// From 2.5 m off her side and 2 m up, at the strapped door's middle (a camera, not the player: someone stood
-	// by her bed would knock the loose doors about).
+	// From the bed's near rear corner, 1.5 m up, looking along the bed at the strapped door's middle, so both bed
+	// sides, the hooks on their rails and the near-side buckle are in view (a camera, not the player: someone stood
+	// by the bed would knock the loose doors about). The truck's nose is its -Y, so behind is +Y (right vector).
 	const FVector Mid = S->GetComponentsBoundingBox(false).GetCenter();
-	const FVector Eye = Mid + T->GetActorForwardVector() * 250.0 + FVector(0, 0, 200.0);
+	const FVector Eye = Mid + T->GetActorRightVector() * 380.0 + T->GetActorForwardVector() * 160.0 + FVector(0, 0, 150.0);
 	ACameraActor* Cam = GetWorld()->SpawnActor<ACameraActor>(Eye, (Mid - Eye).Rotation());
 	if (Cam) PC->SetViewTarget(Cam);
 }

@@ -146,16 +146,21 @@ void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVec
 		Buckle->SetWorldLocationAndRotation(Mid + FaceOf(A, B) * 0.4, FRotationMatrix::MakeFromXZ(Along, FaceOf(A, B)).ToQuat());
 		if (!Buckle->IsVisible()) Buckle->SetVisibility(true);
 	}
-	// The J hooks on the rails: each on along the strap past its end (the model's eye at its middle, the hook on
-	// along +x, its face up z).
+	// The J hooks on the rails: over the rail and down its outside (the model's eye at its middle, the hook on
+	// along +x, its face z), the webbing coming up to the eye from the load.
 	for (int32 e = 0; e < Hooks.Num() && e < 2; e++)
 	{
 		UStaticMeshComponent* J = Hooks[e];
 		if (!J) continue;
 		const FVector End = e == 0 ? Path[0] : Path.Last();
 		const FVector In = e == 0 ? Path[1] : Path[Path.Num() - 2];
-		const FVector Along = (End - In).GetSafeNormal();
-		J->SetWorldLocationAndRotation(End, FRotationMatrix::MakeFromXZ(Along, FaceOf(In, End)).ToQuat());
+		FVector Out = End - In;
+		Out -= Around * FVector::DotProduct(Out, Around.GetSafeNormal());
+		Out.Z = 0.0;
+		Out = Out.GetSafeNormal();
+		// (Over and down: outward and well down, as a hook hangs on a rail's edge.)
+		const FVector Down = (Out * 0.45 - FVector::UpVector * 0.9).GetSafeNormal();
+		J->SetWorldLocationAndRotation(End + FVector::UpVector * 0.8, FRotationMatrix::MakeFromXY(Down, Around.GetSafeNormal()).ToQuat());
 		if (!J->IsVisible()) J->SetVisibility(true);
 	}
 }

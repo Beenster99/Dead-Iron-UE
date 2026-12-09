@@ -578,8 +578,30 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 			Rail0 = FMath::Min(Rail0, X0 - 3.0);
 			Rail1 = FMath::Max(Rail1, X1 + 3.0);
 		}
-	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, RailZ)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
-							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, RailZ))};
+	// Her bed's sides (bedSideL/R), where it has them: hooked over the top rail of each, the strap pulled down from
+	// it onto the load's edge (as a strap over a low load in a pickup's bed is done up).
+	double Z0 = RailZ, Z1 = RailZ;
+	for (const TCHAR* Side : {TEXT("bedSideL"), TEXT("bedSideR")})
+		if (const UStaticMeshComponent* M = T->PartMesh(FName(Side)))
+			if (M->IsVisible())
+			{
+				const FBox SW = M->Bounds.GetBox();
+				FBox SB(ForceInit);
+				for (int32 c = 0; c < 8; c++)
+					SB += Her.InverseTransformPosition(FVector(c & 1 ? SW.Max.X : SW.Min.X, c & 2 ? SW.Max.Y : SW.Min.Y, c & 4 ? SW.Max.Z : SW.Min.Z));
+				if (SB.GetCenter().X < Box.GetCenter().X && SB.Max.Z > Hi)
+				{
+					Rail0 = SB.GetCenter().X;
+					Z0 = SB.Max.Z;
+				}
+				else if (SB.GetCenter().X > Box.GetCenter().X && SB.Max.Z > Hi)
+				{
+					Rail1 = SB.GetCenter().X;
+					Z1 = SB.Max.Z;
+				}
+			}
+	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, Z0)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
+							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, Z1))};
 	L->Draw(Path, 0, Her.GetUnitAxis(EAxis::Y), B->Bounds.Origin);
 }
 
