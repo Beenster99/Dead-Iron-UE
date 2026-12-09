@@ -134,7 +134,7 @@ Offer FromType(const TypeDef& T, Source From)
 }
 
 bool IsLate(const Offer& O, double Worked) { return O.WorkSeconds > 0.0 && Worked > O.WorkSeconds; }
-bool IsLost(const Offer& O, double Worked, const Tuning& T) { return O.WorkSeconds > 0.0 && Worked > O.WorkSeconds * T.LostAfter; }
+bool IsLost(const Offer& O, double Worked, const Tuning& T) { return !O.bNeverLost && O.WorkSeconds > 0.0 && Worked > O.WorkSeconds * T.LostAfter; }
 
 int PayFor(const Offer& O, double Worked, const Tuning& T)
 {
@@ -146,7 +146,8 @@ int PayFor(const Offer& O, double Worked, const Tuning& T)
 	{
 		const double Span = O.WorkSeconds * (T.LostAfter - 1.0);
 		const double Over = Span > 0.0 ? (Worked - O.WorkSeconds) / Span : 1.0;
-		Share = 1.0 - (1.0 - T.LateFloor) * std::clamp(Over, 0.0, 1.0);
+		const double Floor = O.LateFloor >= 0.0 ? O.LateFloor : T.LateFloor;
+		Share = 1.0 - (1.0 - Floor) * std::clamp(Over, 0.0, 1.0);
 	}
 	// (To the nearest £5, as a yard would pay.)
 	return static_cast<int>(std::lround(O.Pay * Share / 5.0)) * 5;
@@ -250,6 +251,15 @@ bool Book::Amend(int Id, const Wedge& Where, int NewPay)
 	if (!C || (C->At != Stage::Offered && C->At != Stage::Taken)) return false;
 	C->What.bHasWedge = true;
 	C->What.Where = Where;
+	C->What.Pay = std::max(0, NewPay);
+	++Changes;
+	return true;
+}
+
+bool Book::Reprice(int Id, int NewPay)
+{
+	Contract* C = Mutable(Id);
+	if (!C || (C->At != Stage::Offered && C->At != Stage::Taken)) return false;
 	C->What.Pay = std::max(0, NewPay);
 	++Changes;
 	return true;
@@ -410,6 +420,8 @@ std::string Book::Save() const
 			Key("brief") + Quote(O.Brief) + "," + Key("caller") + Quote(O.Caller) + "," + Key("place") + Quote(O.PlaceName) + "," + Key("x") + Num(O.X) + "," +
 			Key("z") + Num(O.Z) + "," + Key("pay") + std::to_string(O.Pay) + "," + Key("board") + Num(O.BoardSeconds) + "," + Key("work") + Num(O.WorkSeconds) + "," +
 			Key("seed") + Quote(O.Seed);
+		if (O.bNeverLost) S += "," + Key("neverLost") + "true";
+		if (O.LateFloor >= 0.0) S += "," + Key("lateFloor") + Num(O.LateFloor);
 		if (O.bHasWedge)
 			S += "," + Key("wedge") + "[" + Num(O.Where.FromX) + "," + Num(O.Where.FromZ) + "," + Num(O.Where.BearingMin) + "," + Num(O.Where.BearingMax) + "," +
 				Num(O.Where.DistMin) + "," + Num(O.Where.DistMax) + "]";
@@ -469,6 +481,8 @@ bool Book::Load(const std::string& Text, std::string* Why)
 			O.BoardSeconds = E.Num("board");
 			O.WorkSeconds = E.Num("work");
 			O.Seed = E.Str("seed");
+			O.bNeverLost = E.Bool("neverLost", false);
+			O.LateFloor = E.Num("lateFloor", -1.0);
 			if (const DeadIronSim::Json* W = E.Get("wedge"); W && W->IsArray() && W->A.size() == 6)
 			{
 				O.bHasWedge = true;

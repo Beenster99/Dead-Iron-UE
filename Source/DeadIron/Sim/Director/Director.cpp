@@ -244,13 +244,15 @@ bool Director::DealNow(Source From, double Now, const std::vector<Point>& Player
 		if (T.From[int(From)] && T.Tier <= TierOpen && (Type.empty() || T.Type == Type)) Can.push_back(&T);
 	for (int Tries = 0; Tries < 8 && !Can.empty(); ++Tries)
 	{
+		// (Leads: a wreck is likelier while a commission wants a kind the team hasn't got.)
+		auto WeightOf = [this](const TypeRule* T) { return std::max(0.0, T->Weight) * (!LeadKinds.empty() && !T->Lies.empty() ? LeadWeight : 1.0); };
 		double Sum = 0;
-		for (const TypeRule* T : Can) Sum += std::max(0.0, T->Weight);
+		for (const TypeRule* T : Can) Sum += WeightOf(T);
 		double Pick = R.Next() * Sum;
 		size_t I = 0;
 		for (; I + 1 < Can.size(); ++I)
 		{
-			Pick -= std::max(0.0, Can[I]->Weight);
+			Pick -= WeightOf(Can[I]);
 			if (Pick < 0) break;
 		}
 		const TypeRule& T = *Can[I];
@@ -299,6 +301,12 @@ bool Director::DealNow(Source From, double Now, const std::vector<Point>& Player
 			}
 			D.Lie = Got->Lie;
 			if (!Got->Condition.empty()) D.Condition = Got->Condition;
+			// A lead: the kind a commission is after (its own stream, so a game with no leads deals as before).
+			if (!LeadKinds.empty())
+			{
+				Stream L(Mix(Luck, 104729u));
+				if (L.Next() < LeadChance) D.Kind = LeadKinds[size_t(L.Pick(int(LeadKinds.size())))];
+			}
 		}
 		D.Dealt = Now;
 		D.Luck = Mix(Luck, 7919u);
@@ -309,6 +317,13 @@ bool Director::DealNow(Source From, double Now, const std::vector<Point>& Player
 		return true;
 	}
 	return false;
+}
+
+void Director::SetLeads(const std::vector<std::string>& Kinds, double Chance, double Weight)
+{
+	LeadKinds = Kinds;
+	LeadChance = std::clamp(Chance, 0.0, 1.0);
+	LeadWeight = std::max(1.0, Weight);
 }
 
 std::vector<Deal> Director::Step(double Now, const std::vector<Point>& Players, int TierOpen)

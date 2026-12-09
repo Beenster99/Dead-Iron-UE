@@ -1,0 +1,365 @@
+{
+ "about": "Closing the game loop, stage L2: commissions (Docs/Loop.md \"Stage L2\", Sim/Loop/Commission.h). A customer wants a particular kind of truck, to a brief the game can check, by a rough date. Pay is the kind's list price (Data/Contracts/prices.json kinds) times the customer's share, to the nearest 5 pounds; each extra met adds extraShare of that. Hours are hours of play (an hour of play is a working day). Late pay falls from the date to lateFloor over half the time again and never below it: a commission is never lost. Every brief asks for 'yours': a truck the team has done up, never one bought refurbished off the board and passed straight on (that would be money for nothing).",
+ "deal": {
+  "about": "first: seconds of play before the first commission is offered. every: seconds between new ones (times 0.7..1.3). open: at most this many on offer (not yet taken) at once. boardMinutes: how long a card stays up. cbShare: the share that come over the CB (the customer rings), the rest go on the board.",
+  "first": 1200,
+  "every": 2700,
+  "open": 2,
+  "boardMinutes": 300,
+  "cbShare": 0.4
+ },
+ "check": {
+  "about": "colourShare: the share of a truck's paintable counted parts that must be painted the brief's colour. holeMost: a counted part with more rust-through than this (after filler and plates) is a hole. cleanMost: the most mean grime a clean truck has. ranWithin: seconds of play since its engine last ran under its own power that still count as runs. restoredLeast: the team's hand in at least this share of its places for 'restored'. bodyCuts: the most body score (Shop/TruckSale BodyScore) for each word. extraShare: what each extra met adds.",
+  "colourShare": 0.8,
+  "holeMost": 0.02,
+  "cleanMost": 0.15,
+  "ranWithin": 900,
+  "restoredLeast": 0.5,
+  "bodyCuts": {
+   "sound": 0.05,
+   "tidy": 0.15,
+   "fair": 0.3
+  },
+  "extraShare": 0.12
+ },
+ "colours": {
+  "red": 0,
+  "blue": 1,
+  "green": 3,
+  "white": 5,
+  "black": 6,
+  "cream": 14,
+  "olive": 15
+ },
+ "modern": {
+  "about": "Upgrades a collector counts as modern kit (the person, 9 Dec 2026: new gear lowers collector prices). The brief's 'original' item: none of these fitted.",
+  "upgrades": [
+   "turboKit",
+   "pumpTune",
+   "winchElectric",
+   "ropeSynthetic",
+   "roadTyres",
+   "allTerrainTyres",
+   "mudTyres",
+   "tyrePressureKit",
+   "frontLocker",
+   "lockers",
+   "rockSliders",
+   "bullbar",
+   "spotLamps",
+   "roofLampBar",
+   "spotlightRing",
+   "searchlight",
+   "amberBeacons",
+   "rollCage",
+   "longRangeWireless",
+   "liftBlocks"
+  ]
+ },
+ "tiers": {
+  "about": "The contract tier a commission for each kind is offered at (a collector's one tier higher, 5 at most).",
+  "scout": 1,
+  "wayfarer": 2,
+  "ranger": 2,
+  "carrier": 3,
+  "surveyor": 3,
+  "drover": 4,
+  "colossus": 4,
+  "sixty": 4,
+  "thane": 5
+ },
+ "collect": {
+  "about": "Kinds a customer may come to the yard for, and with what: 'cartrailer' (their own Scout towing a car transporter trailer: light trucks) or 'carrier' (their own Lomond Carrier: winched up the deck and home at the headboard). Any other kind is always delivered.",
+  "scout": "cartrailer",
+  "wayfarer": "cartrailer",
+  "ranger": "carrier"
+ },
+ "rigs": {
+  "cartrailer": {
+   "tow": "scout",
+   "trailer": "cartrailer"
+  },
+  "carrier": {
+   "tow": "carrier",
+   "trailer": ""
+  }
+ },
+ "leads": {
+  "about": "Leads (the plan: taking a commission for a truck you don't have makes the despatcher listen out for one). While a taken commission wants a kind the team has no truck of, and it is one of these kinds (one that can lie as a rumoured wreck), the director deals rumoured wrecks as that kind 'chance' of the time and deals wrecks 'weight' times as often.",
+  "kinds": [
+   "scout",
+   "wayfarer",
+   "ranger",
+   "carrier",
+   "surveyor"
+  ],
+  "chance": 0.6,
+  "weight": 2.0
+ },
+ "customers": {
+  "working": {
+   "about": "Wants it reliable and equipped, doesn't care about paint.",
+   "share": 1.0,
+   "lateFloor": 0.75,
+   "hours": [
+    8,
+    16
+   ],
+   "collect": 0.4,
+   "kinds": [
+    "scout",
+    "wayfarer",
+    "ranger",
+    "carrier",
+    "drover"
+   ],
+   "people": [
+    {
+     "name": "Morag Galbraith",
+     "what": "a hill farmer",
+     "at": "the farm"
+    },
+    {
+     "name": "Donald MacAlister",
+     "what": "the forestry",
+     "at": "the forestry yard"
+    },
+    {
+     "name": "Calum Reid",
+     "what": "a fencing contractor",
+     "at": "the fencer's yard"
+    },
+    {
+     "name": "Ewan Black",
+     "what": "a shepherd",
+     "at": "the fank"
+    },
+    {
+     "name": "Archie Campbell",
+     "what": "the estate office",
+     "at": "the estate office"
+    },
+    {
+     "name": "Neil Ferguson",
+     "what": "a drainage contractor",
+     "at": "the contractor's yard"
+    }
+   ],
+   "reasons": [
+    "for the lambing",
+    "before the first snow",
+    "to get the timber out",
+    "for the hill road",
+    "for the winter feeding",
+    "to keep the hill tracks open"
+   ],
+   "must": [
+    {
+     "id": "yours"
+    },
+    {
+     "id": "runs"
+    },
+    {
+     "id": "drives"
+    },
+    {
+     "id": "brakes"
+    }
+   ],
+   "mustOneOf": [
+    {
+     "id": "can",
+     "arg": "winch"
+    },
+    {
+     "id": "can",
+     "arg": "snow:2"
+    },
+    {
+     "id": "can",
+     "arg": "wade:0.9"
+    }
+   ],
+   "extras": [
+    {
+     "id": "sound"
+    },
+    {
+     "id": "complete"
+    },
+    {
+     "id": "clean"
+    },
+    {
+     "id": "can",
+     "arg": "rearWinch"
+    }
+   ],
+   "extrasCount": [
+    1,
+    2
+   ]
+  },
+  "collector": {
+   "about": "Wants it correct, restored and original; pays the most.",
+   "share": 1.35,
+   "lateFloor": 0.8,
+   "hours": [
+    14,
+    30
+   ],
+   "collect": 0.6,
+   "kinds": [
+    "scout",
+    "wayfarer",
+    "ranger",
+    "surveyor",
+    "colossus",
+    "thane"
+   ],
+   "people": [
+    {
+     "name": "Hugh Drummond",
+     "what": "a collector of old army trucks",
+     "at": "the big house"
+    },
+    {
+     "name": "Isla Grant",
+     "what": "who shows restored trucks",
+     "at": "the steading"
+    },
+    {
+     "name": "the military vehicle club",
+     "what": "",
+     "at": "the club's shed"
+    },
+    {
+     "name": "Robert Lamont",
+     "what": "a collector from Glasgow",
+     "at": "the lodge"
+    }
+   ],
+   "reasons": [
+    "for the summer shows",
+    "for the collection",
+    "to put back in service colours",
+    "for a regimental reunion"
+   ],
+   "must": [
+    {
+     "id": "yours"
+    },
+    {
+     "id": "complete"
+    },
+    {
+     "id": "sound"
+    },
+    {
+     "id": "body",
+     "arg": "tidy"
+    },
+    {
+     "id": "restored"
+    }
+   ],
+   "mustOneOf": [
+    {
+     "id": "colour",
+     "arg": "olive"
+    },
+    {
+     "id": "colour",
+     "arg": "green"
+    },
+    {
+     "id": "colour",
+     "arg": "black"
+    },
+    {
+     "id": "colour",
+     "arg": "cream"
+    }
+   ],
+   "extras": [
+    {
+     "id": "original"
+    },
+    {
+     "id": "runs"
+    },
+    {
+     "id": "clean"
+    }
+   ],
+   "extrasCount": [
+    1,
+    2
+   ]
+  },
+  "trade": {
+   "about": "Wants it cheap, quick and running.",
+   "share": 0.8,
+   "lateFloor": 0.6,
+   "hours": [
+    4,
+    8
+   ],
+   "collect": 0.5,
+   "kinds": [
+    "scout",
+    "wayfarer",
+    "ranger",
+    "carrier",
+    "surveyor"
+   ],
+   "people": [
+    {
+     "name": "Jimmy Docherty",
+     "what": "a dealer from Oban",
+     "at": "the lay-by at the road end"
+    },
+    {
+     "name": "Sandy Kerr",
+     "what": "a plant hire firm",
+     "at": "the plant yard"
+    },
+    {
+     "name": "Bill Munro",
+     "what": "an export buyer",
+     "at": "the shore road"
+    }
+   ],
+   "reasons": [
+    "to sell on",
+    "for the hire fleet",
+    "for export"
+   ],
+   "must": [
+    {
+     "id": "yours"
+    },
+    {
+     "id": "runs"
+    },
+    {
+     "id": "drives"
+    }
+   ],
+   "mustOneOf": [],
+   "extras": [
+    {
+     "id": "brakes"
+    },
+    {
+     "id": "complete"
+    }
+   ],
+   "extrasCount": [
+    0,
+    1
+   ]
+  }
+ }
+}

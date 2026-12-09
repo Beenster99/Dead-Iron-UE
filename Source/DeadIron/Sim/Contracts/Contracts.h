@@ -65,6 +65,10 @@ struct Offer
 	double WorkSeconds = 0.0;  // 0: no clock
 	std::vector<Goal> Goals;
 	std::string Seed; // the poster's own key
+	// (Game loop L2, Docs/Loop.md "Stage L2": a commission) Never lost however late: past its clock it pays
+	// less a little at a time down to its LateFloor (below 0: the book's own Tuning::LateFloor) and stays there.
+	bool bNeverLost = false;
+	double LateFloor = -1.0;
 };
 
 struct Contract
@@ -149,6 +153,9 @@ public:
 	bool Amend(int Id, const Wedge& Where, int NewPay);
 	// The poster takes an untaken offer away.
 	bool Withdraw(int Id, double Now);
+	// (Game loop L2) The poster sets what an open contract pays (a commission's customer agreeing a price
+	// once they have looked the truck over: its base and the extras met). Offered or taken ones only.
+	bool Reprice(int Id, int NewPay);
 	// The team gives a taken contract up: it counts as lost.
 	bool GiveUp(int Id, double Now);
 	// Offers run out, taken contracts go late or are lost, done ones are paid. Returns how many changed.
