@@ -194,6 +194,7 @@ void ADIContractPinboard::Draw()
 			P.At = DeadIronContracts::Stage(V.Stage);
 			P.Tier = V.Tier;
 			P.Pay = V.Pay;
+			P.Parts = V.Parts;
 			P.Title = TCHAR_TO_UTF8(*V.Title);
 			P.Brief = TCHAR_TO_UTF8(*V.Brief);
 			P.Caller = TCHAR_TO_UTF8(*V.Caller);

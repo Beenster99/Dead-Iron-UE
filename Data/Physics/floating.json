@@ -1,0 +1,30 @@
+{
+ "about": "Loose things in water (Docs/Physics.md \"Floating\"; Sim/Physics/Float.h). A thing pushes aside its weight over its material's density in water when wholly under (a solid lump), or for things with air in them, more: kit with a capacity (cans, bottles) its capacity's litres and their head room, a hollow part (a wheel's tyre) its share of its box. It floats if that water weighs more than it. Drag pulls it toward the water's own speed, so it drifts with a burn's current and bobbing dies away: drag is the coefficient across a blunt thing, linearDrag the slow (viscous) part in N per (m/s) per m^2 under, turnDamping how quickly water stops it spinning, heave the bobbing's damping ratio (1 stops it dead). margin (m): a thing this far above the water isn't looked at. kitDensities: kit mostly made of something else than its surface (a battery: lead plates in a plastic case). Densities are solid materials' usual figures (kg/m^3); wood is seasoned softwood.",
+ "waterDensity": 1000,
+ "gravity": 9.81,
+ "drag": 1.0,
+ "linearDrag": 20,
+ "turnDamping": 0.5,
+ "margin": 0.5,
+ "densities": {
+  "steel": 7850,
+  "castIron": 7200,
+  "aluminium": 2700,
+  "rubber": 1150,
+  "wood": 550,
+  "plastic": 950,
+  "canvas": 1400,
+  "rope": 1050,
+  "glass": 2500
+ },
+ "hollowParts": {
+  "wheel": 0.42,
+  "spareWheel": 0.42,
+  "roadWheel": 0.42
+ },
+ "kitDensities": {
+  "batteries": 2600,
+  "booster": 2200
+ },
+ "heave": 0.35
+}

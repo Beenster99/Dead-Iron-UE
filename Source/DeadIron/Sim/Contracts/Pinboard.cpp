@@ -115,7 +115,8 @@ const std::vector<PinNote>& Pinboard::Pin(const std::vector<PinIn>& In)
 
 		N.Title = PinWrap(P->Title, Tune.TitleChars, Tune.TitleLines);
 		// (In words: the world's lettering has no pound sign.)
-		N.Body.push_back("Pays " + std::to_string(P->Pay) + " pounds, tier " + std::to_string(P->Tier));
+		N.Body.push_back(P->Parts > 0 ? "Pays " + std::to_string(P->Pay) + " pounds labour, plus " + std::to_string(P->Parts) + " for the parts, tier " + std::to_string(P->Tier)
+								   : "Pays " + std::to_string(P->Pay) + " pounds, tier " + std::to_string(P->Tier));
 		std::string From = P->Caller;
 		if (!P->Where.empty()) From += (From.empty() ? "" : ", ") + P->Where;
 		for (const std::string& L : PinWrap(From, Tune.BodyChars, Tune.WhereLines)) N.Body.push_back(L);

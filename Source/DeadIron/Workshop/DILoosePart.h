@@ -13,6 +13,7 @@
 #include "Sim/Loop/History.h"
 #include "Workshop/DIWorkMaps.h"
 #include "Workshop/DIWorkshopTypes.h"
+#include "Sim/Physics/Breakage.h"
 #include "DILoosePart.generated.h"
 
 class APawn;
@@ -34,6 +35,7 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void OnRep_ReplicatedMovement() override;
 	virtual void OnRep_AttachmentReplication() override;
@@ -86,6 +88,13 @@ public:
 	const TArray<FDIPartFault>& Faults() const { return PartFaults; }
 	// A fault it carries (0: none).
 	float FaultOf(FName Fault) const;
+	// Host: what a hard knock did to it (Physics/DILooseFate, Sim/Physics/Breakage.h; Docs/Physics.md "Breakage"):
+	// a dent where it hit (At, a world point; Into, the way in), its casing cracked (worn, and the fault breakage.json
+	// names for its place: an engine that leaks oil once fitted), or its glass smashed ("smashed": it won't go back
+	// on). Returns what happened, in words, for the log.
+	FString HostKnocked(const DeadIronPhysics::BreakResult& R, const FVector& At, const FVector& Into);
+	// Smashed glass: it can't be fitted (a new one from the parts book).
+	bool IsSmashed() const { return FaultOf(TEXT("smashed")) > 0.5f; }
 
 	// (Game loop L0, Docs/Loop.md) Who it is: the truck it came off, whether it was a wreck's own part, whether it
 	// was bought new, and whether the team has worked on it (Sim/Loop/History.h PartTag). It goes into the

@@ -61,6 +61,10 @@ struct Offer
 	bool bHasWedge = false;
 	Wedge Where;
 	int Pay = 0;
+	// Parts the customer pays for at book price on top of Pay (the diesel conversion's kit): their new
+	// price at the Fair level, whole pounds (0: none). Paid in full when the job is done, however late
+	// (the parts were bought either way), times the level's prices (Tuning::PartsShare). The labour is Pay.
+	int Parts = 0;
 	double BoardSeconds = 0.0; // 0: offered until taken
 	double WorkSeconds = 0.0;  // 0: no clock
 	std::vector<Goal> Goals;
@@ -105,6 +109,7 @@ struct Tuning
 	int MostTaken = 4;        // how many contracts the team may hold at once
 	// (The Economy setting, Contracts/Economy.h: set from the game's level, not tuning.json.)
 	double PayShare = 1.0;    // times every contract's pay, when it is posted (to the nearest £5)
+	double PartsShare = 1.0;  // times the parts a customer pays for at book price (the level's prices)
 	int Rent = 0;             // the yard's rent, taken every RentSeconds of the book's clock (0: none)
 	double RentSeconds = 7.0 * 3600.0;
 	static Tuning Read(const DeadIronSim::Json& J);
@@ -117,14 +122,21 @@ struct TypeDef
 	int Tier = 1;
 	int Pay = 0;
 	double BoardMinutes = 0.0, WorkMinutes = 0.0; // minutes of play
+	// "partsAtBook": the parts the customer pays for at book price, as {kind, places}: the parts book's
+	// part for each place of that kind (Shop::Catalogue::ForPlace), new. Pay is then the labour only.
+	std::string PartsKind;
+	std::vector<std::string> PartsPlaces;
 };
 std::vector<TypeDef> ReadTypes(const DeadIronSim::Json& J);
 const TypeDef* FindType(const std::vector<TypeDef>& Types, const std::string& Id);
 // An offer started from a type: its tier, pay and both clocks (minutes to seconds), the type's name as title.
 Offer FromType(const TypeDef& T, Source From);
 
-// What a contract pays if it is done `Worked` seconds after it was taken (0 when lost).
+// What a contract pays if it is done `Worked` seconds after it was taken (0 when lost). The labour only:
+// parts at book price are PartsDue.
 int PayFor(const Offer& O, double Worked, const Tuning& T);
+// What the customer pays for the parts at book price on the game's level (0: none).
+int PartsDue(const Offer& O, const Tuning& T);
 // Whether `Worked` seconds is late, and whether it is lost.
 bool IsLate(const Offer& O, double Worked);
 bool IsLost(const Offer& O, double Worked, const Tuning& T);

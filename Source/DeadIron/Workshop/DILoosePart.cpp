@@ -12,6 +12,11 @@
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
 #include "Physics/DIPhysics.h"
+#include "Physics/DILooseFate.h"
+#include "Repair/DIRepairSubsystem.h"
+#include "Sim/Condition/Condition.h"
+#include "Sim/Repair/Repair.h"
+#include "Vehicle/DIPartIds.h"
 #include "Physics/DIRope.h"
 #include "PhysicsEngine/PhysicsConstraintComponent.h"
 #include "Vehicle/DITruckPhysics.h"
@@ -190,6 +195,9 @@ FString ADILoosePart::Label() const
 		if (FaultOf(TEXT("fouled")) > 0.5f) L += TEXT(" (fouled)");
 		else if (FaultOf(TEXT("burnt")) > 0.5f) L += TEXT(" (burnt out)");
 	}
+	// (Broken by a knock: Docs/Physics.md "Breakage".)
+	if (IsSmashed()) L += TEXT(" (smashed)");
+	else if (FaultOf(TEXT("cracked")) > 0.5f) L += TEXT(" (cracked)");
 	return L;
 }
 
@@ -228,13 +236,78 @@ void ADILoosePart::SetLying(bool bLying)
 			DIPhysics::MakeBody(Mesh, B);
 		}
 		Mesh->SetSimulatePhysics(true);
+		// Knocks and water (Docs/Physics.md "Breakage", "Floating").
+		if (UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this))
+		{
+			FDILooseWhat What;
+			What.Part = PartId;
+			What.Material = MaterialOf(PartId);
+			Fate->Watch(Mesh, What);
+		}
 	}
 	else
 	{
+		if (UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this)) Fate->Unwatch(Mesh);
 		Mesh->SetSimulatePhysics(false);
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 	}
+}
+
+void ADILoosePart::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UDILooseFateSubsystem* Fate = UDILooseFateSubsystem::Get(this)) Fate->Unwatch(Mesh);
+	Super::EndPlay(Reason);
+}
+
+FString ADILoosePart::HostKnocked(const DeadIronPhysics::BreakResult& R, const FVector& At, const FVector& Into)
+{
+	if (!HasAuthority() || R.What == DeadIronPhysics::EBreak::None) return FString();
+	FString Did;
+	auto SetFault = [this](FName Name, float Amount) {
+		for (FDIPartFault& F : PartFaults)
+			if (F.Name == Name)
+			{
+				F.Amount = FMath::Max(F.Amount, Amount);
+				return;
+			}
+		FDIPartFault F;
+		F.Name = Name;
+		F.Amount = Amount;
+		PartFaults.Add(F);
+	};
+	if (R.What == DeadIronPhysics::EBreak::Shatter)
+	{
+		SetFault(TEXT("smashed"), 1.f);
+		PartWear = 1.f;
+		return TEXT("smashed");
+	}
+	if (R.What == DeadIronPhysics::EBreak::Crack)
+	{
+		PartWear = FMath::Min(1.f, PartWear + float(R.Wear));
+		SetFault(TEXT("cracked"), 1.f);
+		// (A fault the truck sim and the fault board already know for that place: an oil leak.)
+		if (!R.Fault.empty()) SetFault(FName(UTF8_TO_TCHAR(R.Fault.c_str())), 0.6f);
+		Did = R.Fault.empty() ? TEXT("casing cracked") : FString::Printf(TEXT("casing cracked (%s)"), UTF8_TO_TCHAR(R.Fault.c_str()));
+	}
+	if (R.Depth > 0.0 && Mesh)
+	{
+		// A dent where it hit, in its own frame, its paint chipped round it (Sim/Condition), kept when it goes back on.
+		DeadIronWorkshop::PartFinish F = PartFinish.ToSim();
+		DeadIronCondition::PartDent D;
+		D.At = DIRepair::PartPoint(PartKind, Mesh, At);
+		const DeadIronSim::V3 In = DIRepair::PartPoint(PartKind, Mesh, At + Into * 10.0) - D.At;
+		D.Into = In.Normalized();
+		D.R = R.Radius;
+		D.Depth = R.Depth;
+		D.Seed = FMath::Rand();
+		D.Since = 0;
+		DeadIronCondition::AddDent(F, D);
+		F.Bend = std::max(F.Bend, DeadIronRepair::BendFromKnock(DIPartIds::Std(PartId), D.Depth));
+		HostSetFinish(FDIPartFinish::FromSim(PartFinish.Part, F));
+		Did += FString::Printf(TEXT("%sdented %.0f mm"), Did.IsEmpty() ? TEXT("") : TEXT(", "), R.Depth * 1000.0);
+	}
+	return Did;
 }
 
 void ADILoosePart::HostHold(APawn* Who)

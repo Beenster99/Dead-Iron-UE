@@ -157,6 +157,10 @@ public:
 	const Item* Find(const std::string& Sku) const;
 	// The part sold for a kind's place ("ranger", "wheel2"), or null.
 	const Item* ForPlace(const std::string& Kind, const std::string& Place) const;
+	// What a set of a kind's places costs new at the Fair level (list prices, whatever the game's level):
+	// a contract's parts at book price (Contracts TypeDef::PartsPlaces). A place with no part in the book
+	// is added to Missing (when given) and counts nothing.
+	int ListTotal(const std::string& Kind, const std::vector<std::string>& Places, std::vector<std::string>* Missing = nullptr) const;
 	// The vehicle kinds with parts, in the index's order (the Ranger first), with their names.
 	const std::vector<std::pair<std::string, std::string>>& Kinds() const { return KindList; }
 	// The groups an aisle shows (parts: for Kind, "" all kinds), with how many are in each; empty ones left out.
