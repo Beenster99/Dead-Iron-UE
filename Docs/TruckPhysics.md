@@ -76,6 +76,15 @@ The physics thread never reads the game thread's truck lists: each tick's groups
 to look through, and their hitch members are copied with StepGroups on the game thread; a guest's bodies are
 copied each frame under a lock.
 
+## Far away
+
+A truck (or a truck and her trailer) with no player's body or camera within 300 m is held asleep and her
+sim paused: no forces, no wheel sweeps, no engine, fluids or cooling, her speeds zeroed. When anyone comes
+within 250 m she wakes (or stays asleep, if parked: "Resting" above). Something pulling her (a winch, a tow)
+keeps her awake wherever she is. This is the usual physics level-of-detail of open-world games: nobody can
+see a truck that far off move. 9 Dec: every truck the director put out on the estate was stepped 240 times a
+second, and the PR 566 test build ran at 11 fps. Logged as "far from everyone: held asleep" / "someone near: awake".
+
 ## Co-op
 
 Every machine's truck body is a Chaos body. The host simulates; guests simulate too and are pulled to

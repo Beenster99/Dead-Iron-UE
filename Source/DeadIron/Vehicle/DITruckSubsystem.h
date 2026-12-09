@@ -180,6 +180,11 @@ private:
 	FCriticalSection GuestBodiesLock;
 	// Substeps parked and still before a truck is held asleep (Docs/TruckPhysics.md "Resting").
 	static constexpr int32 RestAfter = 120;
+	// Far from everyone (Docs/TruckPhysics.md "Far away"): a group with no player within FarM is held asleep
+	// and her sim paused until someone comes within NearM. Each group's flag, made with StepGroups.
+	static constexpr double FarM = 300.0, NearM = 250.0;
+	TArray<bool> StepFar;
+	void MarkFar();
 	// Pairs of trucks whose Chaos bodies must not collide (a truck and her trailer or tug, a carried truck
 	// and her lorry): each held by a constraint of free motion with collision off between them.
 	void KeepApart();

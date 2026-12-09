@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
@@ -402,12 +403,29 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		for (IDITruckPulls* P : PullSources) P->AddPulls(F.T, *F.S, F.S->Pulls);
 		if (F.M >= 0 && size_t(F.M) < Members.size() && Members[F.M].Spec) DeadIronSim::HitchForces(Members, size_t(F.M), GroundAround(F.S->Pos.y), F.S->Pulls);
 	}
+	const bool bGroupFar = bChaos && StepFar.IsValidIndex(GroupIndex) && StepFar[GroupIndex];
 	for (FStepper& F : St)
 	{
 		DeadIronSim::TruckState& S = *F.S;
 		if (!bChaos)
 		{
 			F.T->Sim()->Step(S, Dt, GroundAround(S.Pos.y), Dig, F.Others.empty() ? nullptr : &F.Others, F.Boards, F.Winch, Water);
+			continue;
+		}
+		// Far from everyone: held asleep, her sim paused (no forces, no wheel sweeps, no engine), until someone
+		// comes near or something pulls her. (Every truck the director put out on the estate was stepped
+		// 240 times a second, 9 Dec: the PR 566 test build ran at 11 fps.)
+		ADITruck& Tk = *F.T;
+		if (bGroupFar && S.Pulls.empty())
+		{
+			if (!Tk.bResting || !F.Body.IsSleeping()) F.Body.Sleep();
+			S.Vel = S.AngVel = DeadIronSim::V3();
+			Tk.bResting = true;
+			Tk.StillSubsteps = RestAfter;
+			Tk.LastForce = Tk.LastTorque = DeadIronSim::V3();
+			ADITruck::FPhysSync& Fs = Tk.PhysSync;
+			Fs.Pos = S.Pos, Fs.Rot = S.Rot, Fs.Vel = S.Vel, Fs.AngVel = S.AngVel;
+			Fs.bSet = true;
 			continue;
 		}
 		FDITruckWheelProbe Probe;
@@ -423,7 +441,6 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 			S.Throttle < 0.01 && S.HandThrottle < 0.01 && !S.Starter && !S.Engine.Cranking && S.CtisLever == 0 &&
 			(S.Handbrake || S.Brake > 0.3 || (!S.Engine.Running && S.Gear != 0));
 		const bool bStill = S.Vel.Length() < 0.03 && S.AngVel.Length() < 0.03;
-		ADITruck& Tk = *F.T;
 		if (!bParked || (Tk.bResting && !F.Body.IsSleeping()) || (!Tk.bResting && !bStill))
 		{
 			if (Tk.bResting) F.Body.Wake();
@@ -549,6 +566,30 @@ void UDITruckSubsystem::Frame(float DeltaTime)
 		if (IsValid(T)) T->ShowHost(Alpha);
 }
 
+void UDITruckSubsystem::MarkFar()
+{
+	// Where the players are: each one's pawn and camera (the host's and every guest's controller).
+	TArray<FVector, TInlineAllocator<8>> Eyes;
+	if (UWorld* W = GetWorld())
+		for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
+			if (const APlayerController* PC = It->Get())
+			{
+				if (const APawn* P = PC->GetPawn()) Eyes.Add(P->GetActorLocation());
+				if (PC->PlayerCameraManager) Eyes.Add(PC->PlayerCameraManager->GetCameraLocation());
+			}
+	for (ADITruck* T : Trucks)
+	{
+		if (!IsValid(T)) continue;
+		// (No player at all, as in a test with none yet: nobody is far.)
+		double Nearest = Eyes.IsEmpty() ? 0.0 : 1e18;
+		for (const FVector& E : Eyes) Nearest = FMath::Min(Nearest, FVector::DistSquared(E, T->GetActorLocation()));
+		const double M = FMath::Sqrt(Nearest) / 100.0;
+		const bool bWas = T->bFar;
+		T->bFar = bWas ? M > NearM : M > FarM;
+		if (bWas != T->bFar) UE_LOG(LogDITruck, Log, TEXT("%s: %s (%.0f m from the nearest player)"), *T->GetName(), T->bFar ? TEXT("far from everyone: held asleep") : TEXT("someone near: awake"), M);
+	}
+}
+
 void UDITruckSubsystem::StepAll()
 {
 	TickCount++;
@@ -569,15 +610,20 @@ void UDITruckSubsystem::StepAll()
 	StepGroups.Reset();
 	StepIgnores.Reset();
 	StepMembers.Reset();
+	StepFar.Reset();
+	MarkFar();
 	for (const std::vector<size_t>& G : DeadIronSim::HitchStepOrder(Members))
 	{
 		TArray<ADITruck*, TInlineAllocator<2>>& Group = StepGroups.AddDefaulted_GetRef();
 		TArray<int32, TInlineAllocator<2>>& Ms = StepMembers.AddDefaulted_GetRef();
+		bool bFar = true;
 		for (size_t i : G)
 		{
 			Group.Add(MemberTrucks[int32(i)]);
 			Ms.Add(int32(i));
+			bFar = bFar && IsValid(MemberTrucks[int32(i)]) && MemberTrucks[int32(i)]->bFar;
 		}
+		StepFar.Add(bFar);
 		TArray<const AActor*, TInlineAllocator<4>>& Ig = StepIgnores.AddDefaulted_GetRef();
 		for (ADITruck* T : Group) Ig.AddUnique(T);
 		if (!AfterSources.IsEmpty())

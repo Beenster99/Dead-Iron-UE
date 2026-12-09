@@ -470,6 +470,8 @@ public:
 	// (Physics thread: parked and still for RestAfter substeps, held asleep: UDITruckSubsystem::StepGroup.)
 	int32 StillSubsteps = 0;
 	bool bResting = false;
+	// (Game thread: no player within UDITruckSubsystem::FarM of her, until one comes within NearM.)
+	bool bFar = false;
 	TArray<TOptional<DeadIronSim::WheelHit>> WheelHits;
 	DeadIronSim::V3 LastForce, LastTorque;
 	// The parts welded into her body (each its own collision: Tools/ue_build_workshop.py part_collision).
