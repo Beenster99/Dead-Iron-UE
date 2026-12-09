@@ -44,7 +44,7 @@ public:
 	static constexpr double Timeout = 600.0;
 
 private:
-	enum class EStep : uint8 { Arrive, Found, Under, Settle, Take, Travel, Lower, Rig, Lift, Hold, LetDown, Unrig, Clear, Order, Stow, Done };
+	enum class EStep : uint8 { Arrive, Found, Under, Settle, Take, Travel, Lower, Rig, Lift, Hold, LetDown, Unrig, Clear, Order, Hang, Stow, Done };
 	enum class ETarget : uint8 { Back, Front, Engine };
 	ETarget Target = ETarget::Back;
 	EStep Step = EStep::Arrive;
@@ -59,6 +59,13 @@ private:
 	bool bBridged = true;           // (the bridge brought over her for this point; true with none)
 	double BridgeStepAge = 0.0;     // the travel step's age when it got there
 	float PeakKg = 0.f;
+	// The hang step: a loose part hung on the hook on its Chaos joint (PR 570).
+	TWeakObjectPtr<class ADILoosePart> HangPart;
+	FVector HangHookWas = FVector::ZeroVector, HangPartWas = FVector::ZeroVector;
+	float HangSling = 0.f, HangLag = 0.f;
+	int32 HangPhase = 0;
+	double HangPhaseAge = 0.0;
+	void HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T);
 	TSet<EDIKey> Held;
 	TArray<TPair<EDIKey, int32>> Taps;
 

@@ -2,6 +2,7 @@
 #include "Upgrades/DIUpgradeSubsystem.h"
 
 #include "DeadIron.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -519,7 +520,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				// (Still bolted in, as she comes: the hook has met the eye, which is what's checked here.)
 				UE_LOG(LogDeadIron, Log, TEXT("hoist: at her engine's eye the hook says: %s"), *O.Text);
 				Pass(Tag(TEXT("rig")));
-				Go(bWayfarer ? EStep::Stow : EStep::Order);
+				Go(bWayfarer ? EStep::Hang : EStep::Order);
 				return;
 			}
 			// (Every lifting eye the hoist can see, from the hook as it draws it, so a failure says which
@@ -600,7 +601,7 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 				return;
 			}
 			Pass(Tag(TEXT("lift")));
-			Go(bWayfarer ? EStep::Stow : EStep::Order);
+			Go(bWayfarer ? EStep::Hang : EStep::Order);
 			return;
 		}
 		if (WheelsDown(Target == ETarget::Front) == 0 && Point().Z - PointWas.Z > 20.f)
@@ -720,6 +721,9 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		Go(EStep::Under);
 		return;
 	}
+	case EStep::Hang:
+		HangStep(Me, H, T);
+		return;
 	case EStep::Stow:
 		if (StepAge < 0.1)
 		{
@@ -748,6 +752,141 @@ void ADIHoistTest::Tick(float DeltaSeconds)
 		return;
 	case EStep::Done:
 		Quit();
+		return;
+	}
+}
+
+// A loose part hung on the hook swings on its Chaos joint (ADILoosePart::HostHook, PR 570): made under the hook,
+// hung by its top on a sling, lifted, run along the beam, then let go. Checked: it simulates, keeps its sling's
+// length to the hook, comes up with the hook, trails behind as the trolley runs, and falls when let go.
+void ADIHoistTest::HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T)
+{
+	const TCHAR* Name = TEXT("hoist:hang");
+	ADILoosePart* L = HangPart.Get();
+	auto Phase = [&](int32 P)
+	{
+		HangPhase = P;
+		HangPhaseAge = StepAge;
+	};
+	const double In = StepAge - HangPhaseAge;
+	auto EyeOf = [](const ADILoosePart* P) { return P->GetComponentsBoundingBox(false).GetCenter() + FVector(0, 0, P->GetComponentsBoundingBox(false).GetExtent().Z); };
+	switch (HangPhase)
+	{
+	case 0:
+	{
+		// (The hook up out of her engine bay first, so the part made under it is clear of the ground.)
+		if (StepAge < 0.2)
+		{
+			LetGoAll();
+			return;
+		}
+		Key(EDIKey::HoistUp, true);
+		if (StepAge < 4.0) return;
+		Key(EDIKey::HoistUp, false);
+		UStaticMesh* Mesh = nullptr;
+		FName Part;
+		for (const TCHAR* Try : {TEXT("doorL"), TEXT("doorR"), TEXT("bonnet"), TEXT("tailgate"), TEXT("wingL")})
+			if (const UStaticMeshComponent* M = T->PartMesh(FName(Try)))
+				if (M->GetStaticMesh())
+				{
+					Mesh = M->GetStaticMesh();
+					Part = FName(Try);
+					break;
+				}
+		if (!Mesh) return Fail(Name, TEXT("no door, bonnet, tailgate or wing mesh on her to hang"));
+		const FVector Hook = H->HookPoint()->GetComponentLocation();
+		const FVector At = Hook - FVector(0, 0, 25.0 + Mesh->GetBounds().BoxExtent.Z);
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		// (Its middle at At: a part's mesh is built where it sits on her.)
+		L = GetWorld()->SpawnActor<ADILoosePart>(ADILoosePart::StaticClass(), FTransform(At - Mesh->GetBounds().Origin), SP);
+		if (!L) return Fail(Name, TEXT("couldn't make a loose part"));
+		L->HostInit(TEXT("ranger"), Part, Mesh, 28.f, FDIPartFinish());
+		HangPart = L;
+		L->HostHook(H, H->HookPoint(), Mesh->GetBounds().Origin + FVector(0, 0, Mesh->GetBounds().BoxExtent.Z), false);
+		HangSling = float(FVector::Dist(Hook, EyeOf(L)));
+		UE_LOG(LogDeadIron, Log, TEXT("hoist: hang: %s made under the hook, its top %.0f cm below it"), *Part.ToString(), HangSling);
+		Phase(1);
+		return;
+	}
+	case 1:   // settle on the sling
+	{
+		if (!L) return Fail(Name, TEXT("the hung part went away"));
+		if (In < 2.0) return;
+		UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(L->GetRootComponent());
+		if (!Body || !Body->IsSimulatingPhysics()) return Fail(Name, TEXT("hung, it isn't simulating (no Chaos swing)"));
+		if (L->Hook() != H) return Fail(Name, TEXT("it isn't on the hoist's hook"));
+		const float Off = float(FVector::Dist(H->HookPoint()->GetComponentLocation(), EyeOf(L)));
+		if (Off > HangSling + 25.f) return Fail(Name, FString::Printf(TEXT("settled, its top is %.0f cm from the hook on a %.0f cm sling: it fell off its joint"), Off, HangSling));
+		HangHookWas = H->HookPoint()->GetComponentLocation();
+		HangPartWas = L->GetActorLocation();
+		Key(EDIKey::HoistUp, true);
+		Phase(2);
+		return;
+	}
+	case 2:   // lift
+	{
+		if (!L) return Fail(Name, TEXT("the hung part went away"));
+		if (In < 3.0) return;
+		Key(EDIKey::HoistUp, false);
+		const float HookUp = float(H->HookPoint()->GetComponentLocation().Z - HangHookWas.Z);
+		const float PartUp = float(L->GetActorLocation().Z - HangPartWas.Z);
+		UE_LOG(LogDeadIron, Log, TEXT("hoist: hang: the hook came up %.0f cm, the part %.0f cm"), HookUp, PartUp);
+		// (At the top of its lift already, the hook can't come up: the following is checked on the run instead.)
+		if (HookUp >= 10.f && PartUp < HookUp * 0.5f) return Fail(Name, FString::Printf(TEXT("the hook came up %.0f cm, the part only %.0f cm"), HookUp, PartUp));
+		HangHookWas = H->HookPoint()->GetComponentLocation();
+		Key(EDIKey::HoistRight, true);
+		HangLag = 0.f;
+		Phase(3);
+		return;
+	}
+	case 3:   // run the trolley: the part trails, then catches up
+	{
+		if (!L) return Fail(Name, TEXT("the hung part went away"));
+		const FVector Hook = H->HookPoint()->GetComponentLocation();
+		HangLag = FMath::Max(HangLag, float(FVector::Dist2D(Hook, EyeOf(L))));
+		if (In < 2.0) return;
+		Key(EDIKey::HoistRight, false);
+		const float Ran = float(FVector::Dist2D(Hook, HangHookWas));
+		if (Ran < 10.f)
+		{
+			// (At the end of the beam: back the other way.)
+			if (In < 2.1) Key(EDIKey::HoistLeft, true);
+			if (In < 4.0) return;
+			Key(EDIKey::HoistLeft, false);
+		}
+		Phase(4);
+		return;
+	}
+	case 4:   // let it settle, check it followed, then let go
+	{
+		if (!L) return Fail(Name, TEXT("the hung part went away"));
+		if (In < 3.0) return;
+		const FVector Hook = H->HookPoint()->GetComponentLocation();
+		const float Off2D = float(FVector::Dist2D(Hook, EyeOf(L)));
+		const float Ran = float(FVector::Dist2D(Hook, HangHookWas));
+		UE_LOG(LogDeadIron, Log, TEXT("hoist: hang: the trolley ran %.0f cm, the part trailed up to %.0f cm, %.0f cm off under the hook after"), Ran, HangLag, Off2D);
+		if (Ran > 10.f && Off2D > 30.f) return Fail(Name, FString::Printf(TEXT("the trolley ran %.0f cm, the part is still %.0f cm off from under it"), Ran, Off2D));
+		HangPartWas = L->GetActorLocation();
+		L->HostDrop();
+		Phase(5);
+		return;
+	}
+	case 5:   // let go: it falls
+	{
+		if (!L) return Fail(Name, TEXT("the hung part went away"));
+		if (In < 1.0) return;
+		const float Down = float(HangPartWas.Z - L->GetActorLocation().Z);
+		if (L->Hook()) return Fail(Name, TEXT("let go, it is still on the hook"));
+		if (Down < 10.f) return Fail(Name, FString::Printf(TEXT("let go, it came down only %.0f cm (still held by its joint?)"), Down));
+		Pass(Name);
+		L->Destroy();
+		HangPart = nullptr;
+		HangPhase = 0;
+		Go(EStep::Stow);
+		return;
+	}
+	default:
 		return;
 	}
 }
