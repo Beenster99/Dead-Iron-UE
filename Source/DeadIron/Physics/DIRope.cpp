@@ -506,8 +506,10 @@ UPhysicsConstraintComponent* UDIRopeComponent::Hang(AActor* Owner, UPrimitiveCom
 	C->SetConstrainedComponents(Load, NAME_None, Hook, NAME_None);
 	C->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame1, FTransform(Load->GetComponentTransform().InverseTransformPosition(LoadWorld)));
 	if (Hook) C->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame2, FTransform(Hook->GetComponentTransform().InverseTransformPosition(HookWorld)));
-	// It breaks where its rope or chain would (Unreal's forces are in kg cm/s2: newtons times a hundred).
-	if (const DeadIronPhysics::Rope* R = DIPhysics::Rope(InKind)) C->SetLinearBreakable(true, float(R->BreakKn * 1000.0 * 100.0));
+	// Not Chaos's own breaking: a joint's first solve reads one step's spike far over any load (PR 567's ratchet
+	// straps snapped on a truck at rest). A load too heavy for the lift is refused before it is hung.
+	(void)InKind;
+	C->SetLinearBreakable(false, 0.f);
 	SetHangLength(C, InLengthCm);
 	return C;
 }

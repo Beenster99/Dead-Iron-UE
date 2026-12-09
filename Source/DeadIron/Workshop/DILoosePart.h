@@ -15,6 +15,8 @@
 #include "DILoosePart.generated.h"
 
 class APawn;
+class UPhysicsConstraintComponent;
+class USphereComponent;
 class USceneComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -31,6 +33,7 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 	virtual void OnRep_ReplicatedMovement() override;
 	virtual void OnRep_AttachmentReplication() override;
 
@@ -44,6 +47,8 @@ public:
 	void HostPutDown(const FTransform& Where);
 	// bSnap: its eye brought to the hook (the engine crane's); else it stays where it is, hung from the hook
 	// on a sling to its eye (the overhead hoist's, which takes hold from a little way off).
+	// Hung, it is a Chaos body on a joint at the hook (Docs/Physics.md "Hung loads"): it swings, twists and settles
+	// under the hook as it is lifted, carried and let down, the hook point carried along by what it is on.
 	void HostHook(AActor* By, USceneComponent* HookPoint, const FVector& EyeLocal, bool bSnap = true);
 	// Every machine: where it sits in its holder's hands (relative to the holder), when it is held up to
 	// work on (Workshop/DIWorkshopHands, Sim/Workshop/HoldPose.h) or carried again.
@@ -131,6 +136,18 @@ private:
 	TObjectPtr<AActor> OnLoad;
 	UPROPERTY(ReplicatedUsing = OnRep_Held)
 	bool bLoadLoose = false;
+
+	// (Host) hung: its joint to the hook, the hook it follows, and whether it still passes through trucks (taken
+	// off one, it starts inside her: it meets trucks again once clear of them).
+	UPROPERTY(Transient)
+	TObjectPtr<UPhysicsConstraintComponent> HangJoint;
+	// (A kinematic body at the hook that the joint holds to, moved with the hook each frame: a joint to the world
+	// whose frame is moved doesn't move the load in Chaos, 9 Dec hoist:hang, the door stayed put as the hook rose.)
+	UPROPERTY(Transient)
+	TObjectPtr<USphereComponent> HangAnchor;
+	TWeakObjectPtr<USceneComponent> HangFrom;
+	bool bHangThroughTrucks = false;
+	void HostUnhang(bool bFallClear = false);
 
 	UFUNCTION()
 	void OnRep_Mesh();

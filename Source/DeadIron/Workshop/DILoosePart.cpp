@@ -1,10 +1,16 @@
 #include "Workshop/DILoosePart.h"
 
+#include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
 #include "Physics/DIPhysics.h"
+#include "Physics/DIRope.h"
+#include "PhysicsEngine/PhysicsConstraintComponent.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Sim/Workshop/Finish.h"
 #include "Components/SceneComponent.h"
 #include "Workshop/DIPartShapes.h"
@@ -14,7 +20,11 @@ ADILoosePart::ADILoosePart()
 {
 	bReplicates = true;
 	SetReplicatingMovement(true);
-	PrimaryActorTick.bCanEverTick = false;
+	// (Ticks only while hung, on the host: its hook point carried along. Before physics, so the joint is where
+	// the hook is this frame.)
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	SetRootComponent(Mesh);
 	Mesh->SetCollisionProfileName(TEXT("PhysicsActor"));
@@ -190,6 +200,7 @@ void ADILoosePart::SetLying(bool bLying)
 void ADILoosePart::HostHold(APawn* Who)
 {
 	if (!HasAuthority() || !Who) return;
+	HostUnhang();
 	OnHook = nullptr;
 	OnLoad = nullptr;
 	bLoadLoose = false;
@@ -219,6 +230,7 @@ void ADILoosePart::HostDrop()
 	if (!HasAuthority()) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
+	HostUnhang(true);
 	OnHook = nullptr;
 	OnLoad = nullptr;
 	bLoadLoose = false;
@@ -230,6 +242,7 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	if (!HasAuthority()) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
+	HostUnhang();
 	OnHook = nullptr;
 	OnLoad = nullptr;
 	bLoadLoose = false;
@@ -245,16 +258,106 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 {
 	if (!HasAuthority() || !By || !HookPoint) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HostUnhang();
 	HeldBy = nullptr;
 	OnHook = By;
 	OnLoad = nullptr;
 	bLoadLoose = false;
-	SetLying(false);
+	// Hung by its eye, as it sat: the eye at the hook (bSnap), or on a sling to it as long as they are apart.
+	const FVector HookAt = HookPoint->GetComponentLocation();
+	FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
+	if (bSnap)
+	{
+		SetActorLocation(GetActorLocation() + HookAt - EyeWorld, false, nullptr, ETeleportType::TeleportPhysics);
+		EyeWorld = HookAt;
+	}
+	const float SlingCm = bSnap ? 1.f : float(FVector::Dist(HookAt, EyeWorld));
+	SetLying(true);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	// Hung by its eye, as it sat: the eye at the hook.
-	const FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
-	AttachToComponent(HookPoint, FAttachmentTransformRules::KeepWorldTransform);
-	if (bSnap) AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
+	// (Taken off a truck, it starts inside her: it passes through trucks until it is clear of them, or Chaos
+	// would throw her and it apart.)
+	bHangThroughTrucks = true;
+	Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Ignore);
+	if (Mesh->IsSimulatingPhysics())
+	{
+		Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
+		Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+	}
+	// A joint to the world at the hook point (moved there each frame, Tick): the hook's own shapes don't simulate.
+	if (!HangAnchor)
+	{
+		HangAnchor = NewObject<USphereComponent>(this, TEXT("HangAnchor"));
+		HangAnchor->SetUsingAbsoluteLocation(true);
+		HangAnchor->SetUsingAbsoluteRotation(true);
+		HangAnchor->InitSphereRadius(2.f);
+		HangAnchor->SetCollisionObjectType(ECC_WorldDynamic);
+		HangAnchor->SetCollisionResponseToAllChannels(ECR_Ignore);
+		HangAnchor->SetHiddenInGame(true);
+		HangAnchor->SetGenerateOverlapEvents(false);
+		HangAnchor->RegisterComponent();
+	}
+	HangAnchor->SetWorldLocation(HookAt, false, nullptr, ETeleportType::TeleportPhysics);
+	HangAnchor->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+	HangAnchor->SetSimulatePhysics(false);
+	HangJoint = UDIRopeComponent::Hang(this, HangAnchor, HookAt, Mesh, EyeWorld, SlingCm, TEXT("liftChain"));
+	Mesh->WakeAllRigidBodies();
+	HangFrom = HookPoint;
+	SetActorTickEnabled(HangJoint != nullptr);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] hang: %s hung on %s's hook on a Chaos joint (sling %.0f cm, simulating %d)%s"), *GetName(),
+		   *GetNameSafe(By), SlingCm, Mesh->IsSimulatingPhysics() ? 1 : 0, HangJoint ? TEXT("") : TEXT(": NO JOINT MADE"));
+	ForceNetUpdate();
+}
+
+void ADILoosePart::HostUnhang(bool bFallClear)
+{
+	if (HangJoint) HangJoint->DestroyComponent();
+	HangJoint = nullptr;
+	HangFrom = nullptr;
+	if (HangAnchor) HangAnchor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// (Let go still inside a truck it was lifted out of: it goes on passing through trucks until it is clear of
+	// them, or Chaos shoves it up out of her, 9 Dec hoist:hang, a door let go rose 10 cm. Put down, held or
+	// stowed, it meets trucks at once: on a bed it touches her.)
+	if (bFallClear && bHangThroughTrucks && Mesh && Mesh->IsSimulatingPhysics())
+	{
+		SetActorTickEnabled(true);
+		return;
+	}
+	SetActorTickEnabled(false);
+	if (bHangThroughTrucks && Mesh) Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+	bHangThroughTrucks = false;
+}
+
+void ADILoosePart::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!HasAuthority()) return;
+	if (HangJoint && !OnHook) HostUnhang(true);
+	// The hook point carried along (the crane pushed, the boom raised, the hoist's trolley run, her crane's truck
+	// driving): the load follows it on its joint, swinging behind.
+	if (HangJoint && HangFrom.IsValid() && HangAnchor)
+	{
+		const FVector HookAt = HangFrom->GetComponentLocation();
+		if (!HangAnchor->GetComponentLocation().Equals(HookAt, 0.05))
+		{
+			// (Moved as a kinematic body, not teleported, so Chaos carries the joint along; the load woken.)
+			HangAnchor->SetWorldLocation(HookAt);
+			if (Mesh && !Mesh->RigidBodyIsAwake()) Mesh->WakeAllRigidBodies();
+		}
+	}
+	// Clear of every truck now: it meets them again (a hung engine knocks her bay's sides).
+	if (bHangThroughTrucks && Mesh)
+	{
+		TArray<FOverlapResult> Hits;
+		FComponentQueryParams Q(SCENE_QUERY_STAT(DILoosePartHangClear), this);
+		FCollisionObjectQueryParams Obj;
+		Obj.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
+		if (!GetWorld()->ComponentOverlapMulti(Hits, Mesh, Mesh->GetComponentLocation(), Mesh->GetComponentQuat(), Q, Obj))
+		{
+			bHangThroughTrucks = false;
+			Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+		}
+	}
+	if (!HangJoint && !bHangThroughTrucks) SetActorTickEnabled(false);
 }
 
 void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
@@ -262,6 +365,7 @@ void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
 	if (!HasAuthority() || !Truck) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
+	HostUnhang();
 	OnHook = nullptr;
 	OnLoad = Truck;
 	bLoadLoose = false;
@@ -276,6 +380,7 @@ void ADILoosePart::HostStowLoose(AActor* Truck, const FTransform& World)
 	if (!HasAuthority() || !Truck) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
+	HostUnhang();
 	OnHook = nullptr;
 	OnLoad = Truck;
 	bLoadLoose = true;
