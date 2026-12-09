@@ -545,6 +545,27 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 				UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *Hit.Key,
 					Hit.Value.Points, Hit.Value.Disabled, Hit.Value.MinSeparationCm, *Hit.Value.Normal.ToCompactString(), *Hit.Value.Where.ToCompactString());
 			if (Met.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met nothing in Chaos")); }
+			// Which of the lorry's shapes she is against (welded into the lorry's body, they all report as its root):
+			// every shape of hers with physics near each point met on the lorry, in the lorry's frame.
+			if (ADITruck* Lo = Lorry2.Get())
+				for (const TPair<FString, DITruckPhysics::FContactSeen>& Hit : Met)
+				{
+					if (!Hit.Key.StartsWith(Lo->GetName())) continue;
+					const FVector World = S->GetActorTransform().TransformPosition(Hit.Value.Where);
+					const FVector InLorry = Lo->GetActorTransform().InverseTransformPosition(World);
+					UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: on the lorry at %s in its frame (cm); the ramps' foot at %s"), *InLorry.ToCompactString(),
+						*Lo->GetActorTransform().InverseTransformPosition(UpFoot).ToCompactString());
+					TArray<UPrimitiveComponent*> Prims;
+					Lo->GetComponents<UPrimitiveComponent>(Prims);
+					for (const UPrimitiveComponent* Pc : Prims)
+					{
+						if (!Pc || Pc->GetCollisionEnabled() != ECollisionEnabled::QueryAndPhysics) continue;
+						const FBox B = Pc->Bounds.GetBox();
+						if (B.ComputeSquaredDistanceToPoint(World) > FMath::Square(15.0)) continue;
+						UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up:   near it: %s (%s), %s..%s in the lorry's frame"), *Pc->GetName(), *Pc->GetClass()->GetName(),
+							*Lo->GetActorTransform().InverseTransformPosition(B.Min).ToCompactString(), *Lo->GetActorTransform().InverseTransformPosition(B.Max).ToCompactString());
+					}
+				}
 		}
 		if (In > 40.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), FString::Printf(TEXT("not up them after 40 s (engine %s): "), bRunning ? TEXT("running") : TEXT("not running")) + Seen); return; }
 		return;
