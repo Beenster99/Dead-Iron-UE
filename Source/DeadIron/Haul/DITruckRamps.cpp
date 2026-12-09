@@ -205,8 +205,8 @@ void UDITruckRamps::Draw()
 			// Its deck: hinge to foot, the ramp's width, DeckThick deep under the line its rails' tops lie on.
 			const DeadIronSim::V3 Below(0.0, FMath::Cos(A), -FMath::Sin(A));
 			const DeadIronSim::V3 Mid = Hinge + Along * (L * 0.5) - Below * (DeckThick * 0.5);
-			const FVector X = DITruckFrame::DirToUnreal(Along).GetSafeNormal();
-			DeckAt.Add(FTransform(FRotationMatrix::MakeFromXY(X, FVector(-1, 0, 0)).ToQuat(), DITruckFrame::ToUnreal(Mid - Com)));
+			const FVector DeckX = DITruckFrame::DirToUnreal(Along).GetSafeNormal();
+			DeckAt.Add(FTransform(FRotationMatrix::MakeFromXY(DeckX, FVector(-1, 0, 0)).ToQuat(), DITruckFrame::ToUnreal(Mid - Com)));
 			DeckHalf.Add(FVector(L * 50.0, D.RampWidth * 50.0, DeckThick * 50.0));
 		}
 		for (int32 k = 0; k < PerRamp; k++)

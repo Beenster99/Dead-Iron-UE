@@ -461,6 +461,9 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 		S.OnRot = Her.InverseTransformRotation(FRotator(0.f, Yaw, 0.f).Quaternion()).Rotator();
 	}
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->ClearHandsBusy(BusyName);
+	// There now, not from the next frame's Apply: what asks where it is straight after (the weld test's cart
+	// against its torch's lead, 9 Dec, PR 573 weld:sound) sees it where it was put.
+	A->SetActorLocationAndRotation(Loc, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s put down at %s%s"), *Label(A), *Loc.ToCompactString(),
 		S.On ? *FString::Printf(TEXT(" on %s"), *S.On->GetName()) : TEXT(""));
