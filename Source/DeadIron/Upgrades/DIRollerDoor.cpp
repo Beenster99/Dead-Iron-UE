@@ -347,9 +347,10 @@ bool ADIRollerDoor::HostBlocked(FString* What, FString* Words) const
 	{
 		const UPrimitiveComponent* C = H.GetComponent();
 		if (!C || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
-		// (Something hidden, a can stowed out of sight on a truck, isn't there to meet.)
+		// (Something hidden, a can stowed out of sight on a truck, isn't there to meet. A player always is, whatever
+		// their own camera hides of them: their capsule is never drawn.)
 		const AActor* A = H.GetActor();
-		if ((A && A->IsHidden()) || !C->IsVisible()) continue;
+		if (A && A->IsHidden() && !A->IsA<APawn>()) continue;
 		// (A thing riding on another, a can in a truck's rack, is that other: the truck is what's under it.)
 		const AActor* Under = A;
 		while (Under && Under->GetAttachParentActor()) Under = Under->GetAttachParentActor();

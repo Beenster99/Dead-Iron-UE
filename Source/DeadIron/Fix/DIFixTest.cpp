@@ -542,6 +542,21 @@ void ADIFixTest::HostRound(int32 R)
 			Call(Step, [this, Kind, At, Step]() {
 				UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
 				UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
+				// (Walked over to the filler first, as a player does: a metre out from her side by it. The place the
+				// test first stood the host can be past the hands' 4 m reach of a front filler, 0.13.0 fix_test.)
+				FVector Filler;
+				if (Fix()->PointAt(At, Filler))
+				{
+					const ADITruck* T = TheTruck();
+					const FVector Out = T->GetActorRightVector() * (T->GetActorTransform().InverseTransformPosition(Filler).X >= 0.0 ? 1.0 : -1.0);
+					FVector Stand = Filler + Out * 120.f;
+					FHitResult Hit;
+					FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestFiller), false);
+					Q.AddIgnoredActor(T);
+					Q.AddIgnoredActor(HostPawn());
+					if (GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 300), Stand - FVector(0, 0, 1000), ECC_WorldStatic, Q)) Stand = Hit.ImpactPoint + FVector(0, 0, 95);
+					HostPawn()->TeleportTo(Stand, (-Out).Rotation(), false, true);
+				}
 				// (Its cap off into the hands, unless it is off already.)
 				H->ServerCap_Implementation(Fix(), At, true);
 				ADIKitItem* Can = nullptr;
