@@ -8,6 +8,7 @@
 #include "DeadIron.h"
 #include "Engine/WindDirectionalSource.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Dataflow/DataflowInstance.h"
@@ -22,7 +23,65 @@ namespace DIClothDetail
 {
 // The parts whose canvas is cloth.
 const FName Parts[] = {FName(TEXT("upg_canvasTilt"))};
+
+// Each cloth fitted, with the part it is the canvas of (to wear its paint).
+struct FFitted
+{
+	TWeakObjectPtr<UChaosClothComponent> Cloth;
+	TWeakObjectPtr<UStaticMeshComponent> Part;
+};
+TArray<FFitted>& Fitted()
+{
+	static TArray<FFitted> L;
+	return L;
+}
+
+// The part's paint, as her paint system draws it (DIWorkshopLook::Apply sets these on its 'paint' slot's MID, on
+// M_DIVehicleSurface or M_DIVehiclePaint): its colour and finish carried onto the canvas. Not its rust, bare metal,
+// dents or work maps: those are steel's and in the part mesh's own UVs, and canvas fades and gets dirty instead.
+const TCHAR* const Colours[] = {TEXT("Color"), TEXT("PaintColor"), TEXT("PrimerColor")};
+const TCHAR* const Scalars[] = {TEXT("Roughness"), TEXT("Grime"), TEXT("Patchy"), TEXT("Primed"), TEXT("PaintRough")};
+
+UMaterialInstanceDynamic* PaintOf(const UStaticMeshComponent* Part)
+{
+	for (const FName& Slot : Part->GetMaterialSlotNames())
+		if (Slot.ToString().StartsWith(TEXT("paint")))
+			if (UMaterialInstanceDynamic* M = Cast<UMaterialInstanceDynamic>(Part->GetMaterial(Part->GetMaterialIndex(Slot))))
+				return M;
+	return nullptr;
+}
 } // namespace DIClothDetail
+
+bool DICloth::Wear(UChaosClothComponent* Cloth, const UStaticMeshComponent* Part)
+{
+	if (!Cloth || !Part) return false;
+	const UMaterialInstanceDynamic* Paint = DIClothDetail::PaintOf(Part);
+	if (!Paint) return false;
+	UMaterialInstanceDynamic* Canvas = Cast<UMaterialInstanceDynamic>(Cloth->GetMaterial(0));
+	if (!Canvas)
+	{
+		// (Its own canvas material, two-sided (MI_DI_<part>_<kind>_canvas), made dynamic to take her colour.)
+		UMaterialInterface* Base = Cloth->GetMaterial(0);
+		if (!Base) return false;
+		Canvas = UMaterialInstanceDynamic::Create(Base, Cloth);
+		Cloth->SetMaterial(0, Canvas);
+	}
+	for (const TCHAR* N : DIClothDetail::Colours)
+	{
+		FLinearColor V;
+		if (Paint->GetVectorParameterValue(FHashedMaterialParameterInfo(N), V)) Canvas->SetVectorParameterValue(N, V);
+	}
+	for (const TCHAR* N : DIClothDetail::Scalars)
+	{
+		float V;
+		if (Paint->GetScalarParameterValue(FHashedMaterialParameterInfo(N), V)) Canvas->SetScalarParameterValue(N, V);
+	}
+	// (Canvas: never metal, never rusted through or bare.)
+	Canvas->SetScalarParameterValue(TEXT("Metallic"), 0.f);
+	Canvas->SetScalarParameterValue(TEXT("Rust"), 0.f);
+	Canvas->SetScalarParameterValue(TEXT("Bare"), 0.f);
+	return true;
+}
 
 bool DICloth::IsCloth(FName Id)
 {
@@ -61,6 +120,8 @@ UChaosClothComponent* DICloth::Fit(AActor* Truck, UStaticMeshComponent* Part, FN
 	C->RegisterComponent();
 	Truck->AddInstanceComponent(C);
 	C->SetVisibility(Part->IsVisible());
+	DICloth::Wear(C, Part);
+	DIClothDetail::Fitted().Add({C, Part});
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cloth: %s's %s is Chaos Cloth (%s)"), *Kind, *Id.ToString(), *Path);
 	return C;
 }
@@ -80,6 +141,15 @@ void UDIClothWind::Tick(float DeltaTime)
 	Since = 0.f;
 	UWorld* W = GetWorld();
 	if (!W || !W->HasBegunPlay()) return;
+	// (Her canvas follows her paint: a repaint, or the look set after the cloth was fitted.)
+	TArray<DIClothDetail::FFitted>& L = DIClothDetail::Fitted();
+	for (int32 I = L.Num() - 1; I >= 0; --I)
+	{
+		UChaosClothComponent* Cloth = L[I].Cloth.Get();
+		const UStaticMeshComponent* Part = L[I].Part.Get();
+		if (!Cloth || !Part) L.RemoveAtSwap(I);
+		else if (Cloth->GetWorld() == W && static_cast<const USceneComponent*>(Cloth)->IsVisible()) DICloth::Wear(Cloth, Part);
+	}
 	static TWeakObjectPtr<UMaterialParameterCollection> Mpc;
 	static bool bTried = false;
 	if (!bTried)

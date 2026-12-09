@@ -108,12 +108,13 @@ built from a Dataflow graph), made by hand in the editor on Si-Beast and kept in
   cloth.
 - **The sheet:** one U of canvas, 5 cm squares, made in the tilt part's frame from its mesh's box
   (Docs/Authoring/cloth_canvas_tilt.py). Pinned (max distance 0) on each of the 5 hoops, at both ends and along
-  its lashed bottom edges; free to belly up to 9 cm midway between.
+  its lashed bottom edges; free to belly up to 16 cm from 12 cm off each hoop and 15 cm above the lashing.
 - **Its stuff:** heavy cotton duck, about 0.6 kg/m2; stretches next to nothing along the weave (stiff stretch),
-  stiffish bending, a little damping, drag and lift on (Chaos aerodynamics) so the wind and her speed through the
+  soft enough in bending to belly between hoops, a little damping, drag 0.15 and lift 0.1 (Chaos aerodynamics) so the wind and her speed through the
   air move it.
 - **Wind:** `UDIClothWind` keeps one wind source in the level, turned and strengthened as the weather's wind
   (MPC_Weather Wind/WindX/WindY, 0 to 12 m/s with gusts). Chaos Cloth reads the scene's wind itself.
+- **Its colour:** her paint: `DICloth::Wear` copies the colour and finish her paint system gives the part's `paint` slot (not rust, bare metal or dents) onto a dynamic copy of its two-sided canvas material, when fitted and every half second while shown, so a repaint follows.
 - **Her motion:** the cloth reads its part's movement every frame; only a jump of 3 m or 60 degrees (a teleport,
   a righting) resets it.
 - **Authoring:** Docs/Authoring/cloth_canvas_tilt.py, run in the editor (headless with `-ExecutePythonScript="...
@@ -124,7 +125,7 @@ built from a Dataflow graph), made by hand in the editor on Si-Beast and kept in
   the WeightMap_MaxDistance node's weight list; the script stops if it comes out all zero (the canvas held fast).
 - **Tests:** the cloth test (Tools/cloth/cloth_test.ps1, `-DIClothTest`): a Ranger stood with the tilt put on
   her as an upgrade she arrives with (her teardown keeps it shown) has a cloth component with its asset, shown;
-  calm, its points stay within 12 cm of the sheet; a held 12 m/s wind across her moves the canvas; shoved, it
+  calm, its points stay within 20 cm of the sheet; a held 12 m/s wind across her moves the canvas; shoved, it
   comes along with her. Its simulation can hand over a frame with no points while it works out the next: the
   test reads the next frame that has them.
 - **Judged on screen** against photos of canvas-tilted Land Rover and Bedford beds in wind.

@@ -16,14 +16,14 @@ Makes, in /Game/Authored/Cloth (each made again if it is there):
 The sheet: top and both sides, from just over the hoops' tops down to 40 cm over her floor, the length of the
 tilt, in 5 cm squares, its top corners rounded as the hoops are bent; its UVs in metres (round, along), which
 the graph scales by 100 into its sim patterns (cm). Pinned (max distance 0) within 3 cm of each of its 5 hoops,
-at both ends and along its lashed bottom edges; free to belly up to MAXD cm midway between hoops and from 30 cm
+at both ends and along its lashed bottom edges; free to belly up to MAXD (16) cm from 12 cm off each hoop and from 15 cm
 above the lashing, as a real tilt moves in the wind and on rough ground. The tilt's own model keeps the hoops,
 straps, front panel and rolled-up back flap (its solid sheet is cut from it: the cloth is the sheet).
 
-Heavy canvas: 0.6 kg/m2, stiff in stretch (XPBD warp and weft), fairly stiff in bending, little damping; the
-template's aerodynamics (drag and lift on), gravity on. The weight map is worked out from the cloth's own sim
+Heavy canvas: 0.6 kg/m2, stiff in stretch (XPBD warp and weft), soft enough in bending to belly, little damping;
+drag 0.15 and lift 0.1 so the wind shows on it, gravity on. The weight map is worked out from the cloth's own sim
 points (UDIClothTools.sim_points, in the order the map takes them) after a first build, then stored on the
-graph's WeightMap_MaxDistance node as its paint tool would (UDIClothTools.set_weight_map) and built again.
+graph's WeightMap_MaxDistance node as its weight list (UDIClothTools.set_weight_map) and built again.
 """
 import math
 import re
@@ -48,9 +48,10 @@ HOOP_IN = 6.0     # cm in from each end to the first and last hoop
 SIDE_DOWN = 40.0  # its sides come down to this far over the floor (cm)
 OUTSIDE = 1.0     # cm the sheet lies outside the hoops
 CORNER = 8.0      # cm radius of the hoops' bends at the top corners
-MAXD = 9.0        # cm the canvas may move from where it lies, at its freest
+MAXD = 16.0       # cm the canvas may move from where it lies, at its freest
 TIE = 3.0         # cm each side of a hoop or lashing held fast
-FREE_UP = 30.0    # cm above the lashed edge where it is fully free
+FREE_UP = 15.0    # cm above the lashed edge where it is fully free
+FREE_OFF = 12.0   # cm off a hoop or end where it is fully free
 
 eal = unreal.EditorAssetLibrary
 tools = unreal.DIClothTools
@@ -234,10 +235,13 @@ def make_graph(sheet):
     set_node(graph, 'SimulationMassConfig', 'DensityWeighted', '(Low=0.600000,High=0.600000,WeightMap="Density")')
     for p in ('StretchStiffnessWarp', 'StretchStiffnessWeft', 'StretchStiffnessBias'):
         set_node(graph, 'SimulationStretchConfig', p, weighted(p, 10000.0))
-    for p, v in (('BendingStiffnessWarp', 6.0), ('BendingStiffnessWeft', 6.0), ('BendingStiffnessBias', 4.0),
-                 ('BucklingStiffnessWarp', 1.5), ('BucklingStiffnessWeft', 1.5), ('BucklingStiffnessBias', 1.0)):
+    for p, v in (('BendingStiffnessWarp', 2.5), ('BendingStiffnessWeft', 2.5), ('BendingStiffnessBias', 2.0),
+                 ('BucklingStiffnessWarp', 1.0), ('BucklingStiffnessWeft', 1.0), ('BucklingStiffnessBias', 0.8)):
         set_node(graph, 'SimulationBendingConfig', p, weighted(p, v))
     set_node(graph, 'SimulationDampingConfig', 'DampingCoefficientWeighted', weighted('DampingCoefficient', 0.02))
+    # (Drag and lift up from the template's 0.035, so the wind and her speed through the air show on it.)
+    set_node(graph, 'SimulationAerodynamicsConfig', 'Drag', weighted('Drag', 0.15))
+    set_node(graph, 'SimulationAerodynamicsConfig', 'Lift', weighted('Lift', 0.10))
     for node in ('SimulationMaxDistanceConfig', 'SimulationMassConfig', 'SimulationStretchConfig', 'SimulationBendingConfig',
                  'SimulationDampingConfig', 'SimulationAerodynamicsConfig', 'StaticMeshImport_SIM'):
         for p in tools.node_properties(graph, node):
@@ -270,7 +274,7 @@ def weight(p, hoops, a0, a1, bottom):
     """0 where it is held (on a hoop, at an end, at its lashed bottom edge), easing to 1 midway between."""
     span = (hoops[1] - hoops[0]) / 2
     d_hoop = min(abs(p.y - h) for h in hoops + [a0, a1])
-    f_hoop = _ease((d_hoop - TIE) / max(1.0, span - TIE))
+    f_hoop = _ease((d_hoop - TIE) / max(1.0, min(span, FREE_OFF) - TIE))
     f_low = _ease((p.z - bottom - TIE) / (FREE_UP - TIE))
     return min(f_hoop, f_low)
 

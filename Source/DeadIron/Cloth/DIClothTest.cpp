@@ -20,7 +20,7 @@ namespace DIClothTestDetail
 const TCHAR* const TestTag = TEXT("cloth");
 constexpr double TimeoutS = 150.0;
 const FName Tilt(TEXT("upg_canvasTilt"));
-constexpr float Keep = 12.f;   // cm: no cloth point further than this from the sheet (its max distance is 9)
+constexpr float Keep = 20.f;   // cm: no cloth point further than this from the sheet (its max distance is 16)
 } // namespace DIClothTestDetail
 using namespace DIClothTestDetail;
 

@@ -29,6 +29,10 @@ FString AssetPath(FName Id, const FString& Kind);
 // Put her part's cloth on it (a child of the part's mesh, in its frame; shown and hidden with it). Returns the
 // cloth, or nullptr (not a cloth part, or its asset missing).
 UChaosClothComponent* Fit(AActor* Truck, UStaticMeshComponent* Part, FName Id, const FString& Kind);
+// The cloth wears its part's paint: the colour and finish her paint system gave the part's 'paint' slot, on a
+// dynamic copy of the cloth's own two-sided canvas material. Done when fitted, then every half second while it
+// shows (UDIClothWind), so a repaint follows. False if the part has no painted slot yet.
+bool Wear(UChaosClothComponent* Cloth, const UStaticMeshComponent* Part);
 }
 
 // The weather's wind for cloth: one wind source in the level, turned and strengthened as the weather's wind
