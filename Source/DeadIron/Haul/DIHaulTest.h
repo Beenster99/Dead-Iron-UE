@@ -41,6 +41,12 @@ private:
 	// Where the Ranger was stood, and whether her handbrake has been let off for the winding.
 	FVector DeadAt = FVector::ZeroVector;
 	bool bDeadLetOff = false;
+	bool bHookHeld = false;          // (step 5: her winch hook taken, held in hand a while before it goes on)
+	FVector HeldFrom = FVector::ZeroVector; // (the Carrier where it stood as its hook was taken)
+	bool bPreWatched = false;        // (step 5: a second watched before the take)
+	bool bNoTake = false;            // (-DIHaulNoTake: the hook left on its rest, to see whether the rope matters)
+	FVector PreFrom = FVector::ZeroVector;
+	double HeldAt = 0.0, SaidAt = 0.0;
 	// Why the rails hadn't taken her as the winding started, and the deck's last refusal (haul:taken's line).
 	FString StartWhy, Refused;
 	UPROPERTY(Transient)

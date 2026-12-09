@@ -13,6 +13,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Recovery/DIRecoveryState.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Recovery/DIRecoverySubsystem.h"
 #include "Sim/Recovery/Recovery.h"
 #include "UnrealClient.h"
@@ -48,8 +49,22 @@ void ADIHaulTest::StartIfAsked(UWorld* World)
 
 void ADIHaulTest::Pass(const FString& What) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS haul:%s"), *What); }
 
+// (hook-held) What the Carrier's body touches, as Chaos sees it, since the last call: each pair, its points, how
+// deep, which way.
+static void SayContacts(const TCHAR* When)
+{
+	TMap<FString, DITruckPhysics::FContactSeen> Seen;
+	DITruckPhysics::TakeContacts(Seen);
+	FString S;
+	for (const TPair<FString, DITruckPhysics::FContactSeen>& P : Seen)
+		S += FString::Printf(TEXT(" [%s: %d pts (%d off), deepest %.1f cm, normal %s]"), *P.Key, P.Value.Points, P.Value.Disabled,
+			-P.Value.MinSeparationCm, *P.Value.Normal.ToCompactString());
+	UE_LOG(LogDeadIron, Display, TEXT("haul test: Carrier's contacts %s:%s"), When, S.IsEmpty() ? TEXT(" none") : *S);
+}
+
 void ADIHaulTest::Fail(const FString& What, const FString& Why)
 {
+	DITruckPhysics::WatchContacts(nullptr);
 	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED haul:%s: %s"), *What, *Why);
 	Quit();
 }
@@ -108,6 +123,7 @@ bool ADIHaulTest::StandDead()
 	if (!Dead.IsValid()) return false;
 	DeadAt = At;
 	bDeadLetOff = false;
+	bHookHeld = false;
 	UE_LOG(LogDeadIron, Display, TEXT("haul test: a Carrier at %s, a Ranger behind her at %s"), *L->GetActorLocation().ToString(), *At.ToString());
 	return true;
 }
@@ -209,9 +225,52 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		const DeadIronSim::RecoverySpec* S = Rec->SpecFor(D);
 		const int32 Point = S ? S->Point("front") : -1;
 		if (!Rec->HookRest(L, Rest) || Point < 0 || !Rec->TowPoint(D, Point, Tow)) { Fail(TEXT("hook"), TEXT("no hook rest or tow point")); return; }
-		Me->TeleportTo(Rest + FVector(0, 0, 60.f), Me->GetActorRotation());
 		FString Why;
-		if (!Rec->HostTakeHook(Me, L, &Why)) { Fail(TEXT("hook"), TEXT("couldn't take her hook: ") + Why); return; }
+		if (!bHookHeld)
+		{
+			// (Before the take: a second watched, so a creep of her own shows apart from what the take does.)
+			if (!bPreWatched)
+			{
+				bPreWatched = true;
+				PreFrom = L->GetActorLocation();
+				DITruckPhysics::WatchContacts(L);
+				return;
+			}
+			if (In < 1.0) return;
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: before the take the Carrier moved %.1f cm in %.1f s, at %.1f cm/s; handbrake %s, gear %d, hand throttle %.2f, engine %s"),
+				FVector::Dist2D(L->GetActorLocation(), PreFrom), In, L->GetVelocity().Size(), LorryControls.bHandbrake ? TEXT("on") : TEXT("off"),
+				int32(LorryControls.Gear), LorryControls.HandThrottle, L->SimState()->Engine.Running ? TEXT("running") : TEXT("off"));
+			SayContacts(TEXT("before the take"));
+			Me->TeleportTo(Rest + FVector(0, 0, 60.f), Me->GetActorRotation());
+			bNoTake = FParse::Param(FCommandLine::Get(), TEXT("DIHaulNoTake"));
+			if (bNoTake)
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("haul test: -DIHaulNoTake: her hook left on its rest, the player stood by it"));
+			}
+			else if (!Rec->HostTakeHook(Me, L, &Why)) { Fail(TEXT("hook"), TEXT("couldn't take her hook: ") + Why); return; }
+			bHookHeld = true;
+			HeldFrom = L->GetActorLocation();
+			HeldAt = In;
+			SaidAt = In;
+			return;
+		}
+		// Held in hand at its rest for 3 s, the line from her fairlead to the hand laid out by Chaos: she stays
+		// where she is (0.13.0 playtest: "physics issue when i picked up winch from Lomond carrier"; the line's
+		// beads laid inside her deck shoved her).
+		{
+			const double Moved = FVector::Dist2D(L->GetActorLocation(), HeldFrom);
+			if (In - SaidAt >= 0.5 || Moved > 10.0)
+			{
+				SaidAt = In;
+				UE_LOG(LogDeadIron, Display, TEXT("haul test: %.1f s held: the Carrier %.1f cm from where she stood, %.1f cm/s"), In - HeldAt, Moved, L->GetVelocity().Size());
+				SayContacts(*FString::Printf(TEXT("%.1f s held"), In - HeldAt));
+			}
+			if (Moved > 10.0) { Fail(TEXT("hook-held"), FString::Printf(TEXT("the Carrier moved %.0f cm while its winch hook was held in hand by its rest%s"), Moved, bNoTake ? TEXT(" (not taken: -DIHaulNoTake)") : TEXT(""))); return; }
+			if (In - HeldAt < 3.0) return;
+			DITruckPhysics::WatchContacts(nullptr);
+			Pass(FString::Printf(TEXT("hook-held (Carrier moved %.1f cm in 3 s)"), Moved));
+			if (bNoTake) { Fail(TEXT("hook"), TEXT("not taken (-DIHaulNoTake): the run stops here")); return; }
+		}
 		Me->TeleportTo(Tow + FVector(0, 0, 60.f) + (Tow - L->GetActorLocation()).GetSafeNormal2D() * 120.f, Me->GetActorRotation());
 		FDIHookTarget To;
 		To.Truck = D;

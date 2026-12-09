@@ -173,8 +173,8 @@ def _tail(m):
 # ---- the Ranger's bed: canvas tilt, hard body ----------------------------------------------------
 
 def canvas_tilt(m, u, p):
-    """Five steel hoops over her bed in stake pockets, a canvas sheet over them down to her sides, the back
-    flap rolled up and strapped. (Her load stacks to the hoops under it: Sim/Cargo, the floor's `high`.)"""
+    """Five steel hoops over her bed in stake pockets, the canvas's front panel, the back flap rolled up and
+    strapped (the sheet over the hoops is cloth: Cloth/DICloth). (Her load stacks to the hoops under it: Sim/Cargo, the floor's `high`.)"""
     d = _At(u)
     W, H, L = p['size']
     h, top, base = W / 2, H / 2 - 0.02, -H / 2 + 0.02
@@ -184,11 +184,8 @@ def canvas_tilt(m, u, p):
             x0, x1 = (h - 0.05, h - 0.02) if s > 0 else (-h + 0.02, -h + 0.05)
             d.box('raw_steel', (x0, base, z - 0.015), (x1, top - 0.04, z + 0.015))
         d.box('raw_steel', (-h + 0.02, top - 0.038, z - 0.015), (h - 0.02, top - 0.008, z + 0.015))
-    # The sheet: its top, its sides from the top to 0.4 m over her floor, its front against her headboard.
-    d.box('paint', (-h + 0.004, top - 0.006, -L / 2), (h - 0.004, top, L / 2))
-    for s in (-1, 1):
-        x0, x1 = (h - 0.016, h - 0.008) if s > 0 else (-h + 0.008, -h + 0.016)
-        d.box('paint', (x0, base + 0.4, -L / 2 + 0.004), (x1, top - 0.008, L / 2 - 0.004))
+    # The sheet's top and sides, from the top to 0.4 m over her floor, are Chaos Cloth (Cloth/DICloth, made in the
+    # editor: Docs/Authoring/cloth_canvas_tilt.py), over these hoops. Its front panel against her headboard stays.
     d.box('paint', (-h + 0.018, base + 0.4, L / 2 - 0.016), (h - 0.018, top - 0.008, L / 2 - 0.008))
     # The back flap rolled up under the top, and its two straps.
     d.box('paint', (-h + 0.05, top - 0.17, -L / 2 + 0.01), (h - 0.05, top - 0.044, -L / 2 + 0.12))

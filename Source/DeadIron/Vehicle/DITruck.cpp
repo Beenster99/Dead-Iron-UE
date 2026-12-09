@@ -1,4 +1,5 @@
 #include "Vehicle/DITruck.h"
+#include "Cloth/DICloth.h"
 #include "Game/DISoundBank.h"
 #include "Game/DICharacter.h"
 
@@ -670,6 +671,8 @@ bool ADITruck::BuildModel()
 		}
 		Parts.Add(FName(*Id), C);
 		bAny = true;
+		// (Its canvas as Chaos Cloth, if it has one: Cloth/DICloth.)
+		if (!bCopies && DICloth::IsCloth(FName(*Id))) DICloth::Fit(this, C, FName(*Id), Title);
 		int32 Wheel = -1;
 		if (P->TryGetNumberField(TEXT("wheel"), Wheel) && Wheel >= 0 && Wheel < NW)
 		{
