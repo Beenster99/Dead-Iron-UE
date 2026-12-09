@@ -22,7 +22,7 @@ Not here: the pressure washer's jet (the rain and snow thread's own Niagara jet;
 
 ## How the game and the systems share the work
 
-- **The game decides what happens**: what a tool covers and when it reaches 80% (`Workshop/`), what hits
+- **The game decides what happens**: what a tool covers and when it auto-completes (90% since the 0.13.0 playtest; `Workshop/`), what hits
   pile up (`Sim/Jet`, still stepped for that and the tests), when a leak lets a drop go and where puddles
   lie (`Sim/Leak`, replicated), what water a wheel throws (`Sim/Water/Spray`, which rings the ripples).
 - **Niagara decides how it looks**: it simulates every particle on the GPU, collides it with the real
@@ -87,6 +87,10 @@ Puddle arrays change only when the host sends new puddles; the counts stay set b
 | Mist, MistAt, MistVel | int, Array Float4 x2 | mist puffs started this frame: xyz + strength 0..1; velocity + life s |
 
 ## The editor brief (what each should look like)
+
+Jet numbers (rate, speed, cone, reach) reach the systems as user parameters from `Sim/Jet JetTuning`, so
+retuning there (as PR 578 did for the blaster: more air, more paint and rust dust, the jet straight to the
+reticle) carries through. Match the washer's look where it helps: `NS_DIWasherJet` in `/Game/Weather`.
 
 Every system: GPU simulation, lit translucent or opaque materials (never constant emissive tuned by eye,
 except glowing metal in physical nits), soft edges against surfaces (depth fade), a Niagara Effect Type
