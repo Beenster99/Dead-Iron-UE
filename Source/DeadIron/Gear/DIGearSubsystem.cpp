@@ -362,6 +362,9 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 			return false;
 		}
 	}
+	// (Out of Chaos the moment it is taken, not on the next frame's show: taken and put down on a Chaos truck in
+	// one frame, it stayed asleep where it lay and "slid off" her back there, 9 Dec, weld test.)
+	if (FPiece* Mine = Pieces.Find(A->GetFName()); Mine && Mine->bSim) SetSim(*Mine, false);
 	FDIGearSpot& S = St->HostSpot(A->GetFName());
 	const bool bOffTruck = Cast<ADITruck>(S.On.Get()) != nullptr;
 	S.By = Who;
