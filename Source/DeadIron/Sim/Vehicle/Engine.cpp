@@ -479,7 +479,8 @@ EngineTorques StepEngine(const VehicleSpec& T, const SimWorld& Wd, TruckState& t
 	const auto& IG = E.Ignition;
 
 	// Fuel reaches the cylinders only with the pump's stop lever at run and fuel, not air, in the line.
-	const bool fuelOn = FuelArrives(T, s) && !e.Seized;
+	// (V3: a failed injection pump passes none of the fuel that reaches it.)
+	const bool fuelOn = FuelArrives(T, s) && !e.Seized && !InjectionFailed(T, t);
 	e.Injecting = fuelOn && rpm > 40;
 
 	// Catching: turned fast enough for long enough, with fuel, she fires (the starter, or a bump start).

@@ -15,6 +15,7 @@ di_sim_test(v3_test v3_test.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
 # M3: the workbook's Core faults against the game's own fault model on the real Surveyor sim (Sim/V3/Mechanics).
 di_sim_test(v3_mech_test v3_mech_test.cpp
+  ${DI_SIM}/V3/Arrival.cpp
   ${DI_SIM}/V3/Research.cpp
   ${DI_SIM}/V3/Mechanics.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp
