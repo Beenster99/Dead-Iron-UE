@@ -585,7 +585,7 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 	double Z0 = RailZ, Z1 = RailZ;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStrapRail), true);
 	for (const TCHAR* Side : {TEXT("bedSideL"), TEXT("bedSideR")})
-		if (const UStaticMeshComponent* M = T->PartMesh(FName(Side)))
+		if (UStaticMeshComponent* M = T->PartMesh(FName(Side)))
 			if (M->IsVisible())
 				for (int32 e = 0; e < 2; e++)
 				{
