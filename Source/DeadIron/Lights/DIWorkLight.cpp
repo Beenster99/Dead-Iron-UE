@@ -400,7 +400,13 @@ void ADIWorkLight::ApplyLook()
 	}
 	if (LensLook)
 	{
-		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? GlowOn : 0.f);
+		float Nits = GlowOnNits;
+		if (const DeadIronLights::Kind* K = Info())
+		{
+			const float Own = DILightProfiles::LensNits(DILightProfiles::ForModel(UTF8_TO_TCHAR(K->Id.c_str())));
+			if (Own > 0.f) Nits = Own;
+		}
+		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? Nits : 0.f);
 		if (const DeadIronLights::Kind* K = Info())
 		{
 			// The glow's colour: white, a touch of the lamp's temperature (build 26: the panels looked dark and beige).

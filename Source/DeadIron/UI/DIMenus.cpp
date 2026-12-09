@@ -950,7 +950,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		SettingF(TEXT("Bloom"), Times(S.Bloom), TEXT("The glow round bright lights: off, up to twice the usual"), S.Bloom, 0.0f, 2.0f, 0.1f);
 		Toggle(TEXT("Motion blur"), S.bMotionBlur, TEXT("Blurs fast movement, as a camera does"));
 		Toggle(TEXT("Depth of field"), S.bDepthOfField, TEXT("Things out of focus go soft"));
-		Toggle(TEXT("Lens flares"), S.bLensFlares, TEXT("Streaks and rings from the sun and bright lamps"));
+		Toggle(TEXT("Light glare"), S.bLightGlare, TEXT("Star spikes and a long sideways streak round bright lights, as a camera lens shows"));
+		Toggle(TEXT("Lens flares"), S.bLensFlares, TEXT("Coloured rings across the picture from the sun and bright lamps"));
 		Toggle(TEXT("Chromatic aberration"), S.bChromaticAberration, TEXT("Colour fringes towards the edges, as a real lens has"));
 		SettingF(TEXT("Film grain"), Times(S.FilmGrain), TEXT("A fine noise over the picture, as film has"), S.FilmGrain, 0.0f, 2.0f, 0.1f);
 		SettingF(TEXT("Vignette"), Times(S.Vignette), TEXT("Darkening towards the corners of the screen"), S.Vignette, 0.0f, 2.0f, 0.1f);

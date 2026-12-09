@@ -1,0 +1,36 @@
+{
+ "_about": "Glare on every bright light (Docs/Lighting.md 'Glare and lens flare'). Unreal's convolution bloom (FFT) spreads each pixel by the kernel picture Tools/lights/make_glare.py draws from 'kernel' (Data/Lights/Glare/glare_kernel.exr): a soft halo, a long thin horizontal streak (an anamorphic lens's), star spikes and fine diffraction rays. Every bright thing on screen gets it, in proportion to its brightness: lamp lenses, bulbs, the sun, glints on wet paint. 'spread' is all the light spread out against the centre pixel's (the light left in place), so only lights far brighter than the scene show it; the parts' amplitudes share it. Lengths are in the kernel's half width (1 = the kernel's edge), widths in kernel pixels, amplitudes against the centre pixel (1). 'ue' is read by the game (Lights/DIGlare.cpp) every time the settings are applied, so tuning it needs no rebuild: size is the kernel's width as a share of the screen's width, scatter the share of light spread out (Unreal's ScatterDispersion), intensity the bloom intensity with the glare on (times the Bloom setting). 'flare' is Unreal's image-based lens flare: ghost rings (Data/Lights/Glare/flare_ghost.exr) from pixels above threshold (in the scene's luminance after exposure).",
+ "kernel": {
+  "pixels": 1024,
+  "spread": 0.2,
+  "halo": {"amp": 0.018, "radius": 0.012, "veil": 0.0016, "veil_radius": 0.06},
+  "streak": {"amp": 0.0065, "length": 0.42, "tail": 0.0009, "tail_length": 0.9, "width_px": 0.9, "soft_amp": 0.0012, "soft_width_px": 3.5, "tint": [0.86, 0.93, 1.0]},
+  "spikes": [
+   {"deg": 90, "amp": 0.0045, "length": 0.15, "width_px": 0.8},
+   {"deg": 45, "amp": 0.0022, "length": 0.08, "width_px": 0.7},
+   {"deg": 135, "amp": 0.0022, "length": 0.08, "width_px": 0.7},
+   {"deg": 0, "amp": 0.004, "length": 0.05, "width_px": 1.2}
+  ],
+  "rays": {"count": 28, "seed": 7, "amp": 0.0006, "length": 0.05, "width_px": 0.6},
+  "fringe": 0.12
+ },
+ "ghost": {"pixels": 256, "sides": 6, "ring": 0.9, "ring_width": 0.05, "fill": 0.12, "soft": 0.02},
+ "ue": {
+  "kernel": "/Game/Lights/Glare/T_DIGlareKernel.T_DIGlareKernel",
+  "size": 1.0,
+  "scatter": 1.0,
+  "intensity": 1.0,
+  "buffer_scale": 0.5,
+  "boost_from": 7.0,
+  "boost_to": 15000.0,
+  "boost_times": 4.0
+ },
+ "flare": {
+  "ghost": "/Game/Lights/Glare/T_DIFlareGhost.T_DIFlareGhost",
+  "intensity": 0.35,
+  "threshold": 6.0,
+  "bokeh_size": 2.2,
+  "tint": [1.0, 0.98, 0.94],
+  "tints": [[0.6, 0.85, 1.0], [0.9, 0.7, 1.0], [1.0, 0.8, 0.5], [0.55, 1.0, 0.7], [1.0, 0.6, 0.55], [0.7, 0.8, 1.0], [0.95, 0.95, 0.7], [0.6, 0.6, 1.0]]
+ }
+}

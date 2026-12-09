@@ -1,6 +1,8 @@
 // torque-shed-ue's ATorqueSky (Source/TorqueShedProto/Weather/TorqueSky.cpp at 456b80e), moved to Dead Iron
 // UE: see DISky.h for what changed.
 #include "Weather/DISky.h"
+#include "Game/DISettings.h"
+#include "Lights/DIGlare.h"
 
 #include "Ambience/DIAmbience.h"
 
@@ -453,6 +455,12 @@ void ADISky::Normalise()
 		S.DynamicGlobalIlluminationMethod = EDynamicGlobalIlluminationMethod::Lumen;
 		S.bOverride_ReflectionMethod = true;
 		S.ReflectionMethod = EReflectionMethod::Lumen;
+		// Glare on every bright light and the lens flare (Lights/DIGlare), as the player's settings ask; the
+		// settings put the bloom's strength on (FDISettings::Apply, which also runs on this volume).
+		{
+			const FDISettings& Set = FDISettings::Get();
+			DIGlare::Apply(S, Set.bLightGlare && Set.Bloom >= 0.005f, Set.bLensFlares);
+		}
 		// A trim on the exposure without a rebuild: -DIExposure=stops.
 		float Trim = 0.0f;
 		FParse::Value(FCommandLine::Get(), TEXT("DIExposure="), Trim);
