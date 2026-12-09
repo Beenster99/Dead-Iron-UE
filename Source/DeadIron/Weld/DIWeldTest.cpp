@@ -483,10 +483,18 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("welder"), TEXT("it doesn't start unplugged with its torch hung up"));
 		if (!W->PlugMesh()->GetStaticMesh()) return Fail(TEXT("welder"), TEXT("its plug has no mesh (/Game/Lights/SM_DIPlug)"));
 		if (FVector::Dist(W->GetActorLocation(), W->CartOf()->GetActorLocation()) > 1.f) return Fail(TEXT("welder"), TEXT("it isn't with its cart"));
-		// A ranger to weld.
+		// A ranger to weld: the nearest (the shed's, not a contract's out on the estate: build 30's reruns took
+		// the welder out to a bogged contract Ranger 1.4 km off and set it down on her roof).
 		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		{
+			double Best = TNumericLimits<double>::Max();
 			for (ADITruck* T : Trucks->All())
-				if (IsValid(T) && !T->IsTrailer() && T->FindComponentByClass<UDITeardownComponent>() && T->FindComponentByClass<UDITeardownComponent>()->Kind() == FName(TEXT("ranger"))) Truck = T;
+				if (IsValid(T) && !T->IsTrailer() && T->FindComponentByClass<UDITeardownComponent>() && T->FindComponentByClass<UDITeardownComponent>()->Kind() == FName(TEXT("ranger")))
+				{
+					const double D = FVector::DistSquared(T->GetActorLocation(), P->GetActorLocation());
+					if (D < Best) { Best = D; Truck = T; }
+				}
+		}
 		if (!Truck.IsValid()) Truck = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), P, &Why);
 		if (!Truck.IsValid()) return Fail(TEXT("welder"), TEXT("no ranger to weld: ") + Why);
 		Pass(TEXT("welder (one with the cart, unplugged, its torch hung up)"));

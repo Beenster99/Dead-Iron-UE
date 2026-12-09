@@ -1147,6 +1147,9 @@ bool UDIGearSubsystem::HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, 
 		SetSim(P, true);
 		if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
 		{
+			// (Put there again now it simulates: its body took up the place it last had in Chaos, the shed, and the
+			// welder cart set on a truck "slid off" back to where it started, 9 Dec, weld test.)
+			A->SetActorLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 			C->WakeAllRigidBodies();
 			if (const UPrimitiveComponent* Bed = Cast<UPrimitiveComponent>(T->GetRootComponent()))
 				C->SetPhysicsLinearVelocity(Bed->GetPhysicsLinearVelocityAtPoint(At.GetLocation()));
@@ -1170,7 +1173,7 @@ bool UDIGearSubsystem::HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, 
 		P.bSimSpot = true;
 		P.OffAgo = 0.f;
 		St->HostChanged();
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] gear: the %s slid off %s"), *Label(A), *T->GetName());
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] gear: the %s slid off %s, at %s (%.0f cm from her)"), *Label(A), *T->GetName(), *A->GetActorLocation().ToCompactString(), float(FVector::Dist(A->GetActorLocation(), T->GetActorLocation())));
 		return true;
 	}
 	// Where it lies on her, in her frame, ten times a second at most (the others put it there on their copy of her,
