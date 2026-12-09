@@ -147,90 +147,8 @@ UDIFixHands* ADIFixTest::Hands() const
 
 UDIKitComponent* ADIFixTest::Kit() const { return UDIKitComponent::Of(Me()); }
 
-bool ADIFixTest::StandBy(const FVector& Point, float OutCm)
-{
-	// Host: stood OutCm out from her by Point, on the ground, facing it: whichever of her sides, nose or tail first
-	// gives a clear look at it (nothing but her in the way: the hands look through her own meshes) within reach.
-	// (0.13.0 fix_test: a fixed side stood the host under a shelf or with her body between it and her terminals.)
-	const ADITruck* T = TheTruck();
-	APawn* Me = HostPawn();
-	if (!T || !Me) return false;
-	const FVector Local = T->GetActorTransform().InverseTransformPosition(Point);
-	// (Her actor's x is across her, y along her: Vehicle/DITruckFrame. The side Point is on first.)
-	const FVector Across = T->GetActorForwardVector() * (Local.X >= 0.0 ? 1.0 : -1.0);
-	const FVector Along = T->GetActorRightVector() * (Local.Y >= 0.0 ? 1.0 : -1.0);
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestStandBy), false);
-	Q.AddIgnoredActor(T);
-	Q.AddIgnoredActor(Me);
-	for (const FVector& Out : {Across, Along, -Along, -Across})
-	{
-		FVector Stand = Point + Out.GetSafeNormal2D() * OutCm;
-		FHitResult Hit;
-		// (The ground from just over the point down: not a roof or a shelf over it.)
-		if (GetWorld()->LineTraceSingleByChannel(Hit, FVector(Stand.X, Stand.Y, Point.Z + 60.0), Stand - FVector(0, 0, 1000), ECC_WorldStatic, Q)) Stand = Hit.ImpactPoint + FVector(0, 0, 95);
-		const FVector Eye = Stand + FVector(0, 0, 65);
-		if (FVector::Dist(Eye, Point) > 190.0) continue;   // (the hands reach 2 m: UDIFixHands::Reach)
-		if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Point, ECC_Visibility, Q) && Hit.Distance < FVector::Dist(Eye, Point) - 8.0) continue;
-		const FRotator Face = (Point - Eye).Rotation();
-		Me->TeleportTo(Stand, FRotator(0.f, Face.Yaw, 0.f), false, true);
-		if (AController* C = Me->GetController()) C->SetControlRotation(Face);
-		UE_LOG(LogDeadIron, Log, TEXT("DI TEST stand by: %.0f cm from %s, %.0f cm off"), OutCm, *Point.ToCompactString(), FVector::Dist(Me->GetActorLocation(), Point));
-		return true;
-	}
-	UE_LOG(LogDeadIron, Warning, TEXT("DI TEST stand by: no clear place %.0f cm from %s"), OutCm, *Point.ToCompactString());
-	return false;
-}
-
-bool ADIFixTest::AimMeter()
-{
-	// Host: the meter's look on her terminals (stood by them again if pushed off or crept against); whether the hands
-	// find them now.
-	APawn* P = HostPawn();
-	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
-	FVector Term, Eye;
-	FRotator Rot;
-	if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
-	PC->GetPlayerViewPoint(Eye, Rot);
-	// (Pushed off by her locker's door as it dropped open, or she crept: stood by her terminals again, a little
-	// further out, clear of the door. 0.13.0 fix_test: the host ended 2.6 m off with her side in the look, or 39 cm
-	// off with its eye in her bodywork as she crept on the soft ground.)
-	static double LastStood = 0.0;
-	if ((FVector::Dist(Eye, Term) > 180.0 || FVector::Dist(Eye, Term) < 70.0) && FPlatformTime::Seconds() - LastStood > 1.0)
-	{
-		LastStood = FPlatformTime::Seconds();
-		StandBy(Term, 130.f);
-		PC->GetPlayerViewPoint(Eye, Rot);
-	}
-	PC->SetControlRotation((Term - Eye).Rotation());
-	const bool bAimed = Hands()->Aimed() == EDIServicePoint::Terminals;
-	// (Not yet: why, once a second, for the log: what's in hand, how far, what a look along it meets first.)
-	static double LastSaid = 0.0;
-	if (!bAimed && FPlatformTime::Seconds() - LastSaid > 1.0)
-	{
-		LastSaid = FPlatformTime::Seconds();
-		const UDIKitComponent* K = UDIKitComponent::Of(P);
-		FHitResult Hit;
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestMeterAim), false);
-		Q.AddIgnoredActor(P);
-		const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Term, ECC_Visibility, Q);
-		UE_LOG(LogDeadIron, Log, TEXT("DI TEST meter-aim: aimed %d, in hand %s, carrying %s, %.0f cm to her terminals, the look meets %s"), int32(Hands()->Aimed()),
-			K ? *K->InHand().ToString() : TEXT("-"), K && K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"), FVector::Dist(Eye, Term),
-			bHit ? *FString::Printf(TEXT("%s/%s at %.0f cm"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("-"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"), Hit.Distance) : TEXT("nothing"));
-	}
-	return bAimed;
-}
-
-void ADIFixTest::HostTo(EDIServicePoint P)
-{
-	// Host: stood by one of her places, as a player walks over to it. (The place the test first stood the host can be
-	// past the hands' 4 m reach of a front filler, and she can creep on soft ground while the test works: 0.13.0.)
-	FVector Place;
-	if (Fix() && Fix()->PointAt(P, Place)) StandBy(Place, 110.f);
-}
-
 void ADIFixTest::HostCapOn(EDIServicePoint P)
 {
-	HostTo(P);
 	// Host: its cap picked up from wherever it was put down and screwed back on from the hands.
 	UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
 	UDIFillerLook* L = Fix() ? Fix()->FillerLook() : nullptr;
@@ -404,8 +322,16 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		*Was = P->GetActorTransform();
 		FVector Term;
 		if (!Fix()->PointAt(EDIServicePoint::Terminals, Term)) return;
-		// (A metre out from her, on the ground, by the locker, with a clear look at her terminals.)
-		StandBy(Term, 95.f);
+		// (A metre out from her side, on the ground, beside the locker.)
+		const ADITruck* T = TheTruck();
+		const FVector Out = T->GetActorRightVector() * (T->GetActorTransform().InverseTransformPosition(Term).X >= 0.0 ? 1.0 : -1.0);
+		FVector At = Term + Out * 95.f;
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestLocker), false);
+		Q.AddIgnoredActor(T);
+		Q.AddIgnoredActor(P);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 95);
+		P->TeleportTo(At, (-Out).Rotation(), false, true);
 		UDIFixHands* H = P->FindComponentByClass<UDIFixHands>();
 		H->ServerCap_Implementation(Fix(), EDIServicePoint::Locker, true);
 		UDIKitComponent::Of(P)->ServerSetTool(TEXT("multimeter"));
@@ -421,25 +347,26 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		return true;
 	}, 5.f);
 	// Looked at her terminals: the hands find them, the probes go on, the screen reads her.
-	Add(Tag + TEXT(":meter-aim"), [this](float) { return AimMeter(); }, 10.f);   // (10 s: the meter's mesh may still be loading in an editor run)
-	// (Held on her terminals 0.4 s, looking at them all the while: she can creep on soft ground under the test.)
-	TSharedRef<float> Held = MakeShared<float>(0.f);
-	Add(Tag + TEXT(":meter-reads"), [this, Tag, Held](float Dt) {
-		if (!AimMeter())
-		{
-			*Held = 0.f;
-			return false;
-		}
-		*Held += Dt;
-		if (*Held < 0.4f) return false;
+	Add(Tag + TEXT(":meter-aim"), [this](float) {
+		APawn* P = HostPawn();
+		APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+		FVector Term, Eye;
+		FRotator Rot;
+		if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
+		PC->GetPlayerViewPoint(Eye, Rot);
+		PC->SetControlRotation((Term - Eye).Rotation());
+		return Hands()->Aimed() == EDIServicePoint::Terminals;
+	}, 5.f);
+	Wait(0.4f);
+	Call(Tag + TEXT(":meter-reads"), [this, Tag]() {
 		const UDIBatteryLocker* L = Fix()->BatteryLocker();
 		const FString Want = UTF8_TO_TCHAR(DeadIronFix::MultimeterLcd(true, double(Fix()->View().Volts)).c_str());
-		if (!Hands()->MeterLcdShown()) Fail(Tag + TEXT(":meter-reads"), TEXT("no reading drawn on the meter's screen (its Lcd socket: import it again)"));
+		if (Hands()->Aimed() != EDIServicePoint::Terminals) Fail(Tag + TEXT(":meter-reads"), TEXT("looking at her terminals, the hands don't find them"));
+		else if (!Hands()->MeterLcdShown()) Fail(Tag + TEXT(":meter-reads"), TEXT("no reading drawn on the meter's screen (its Lcd socket: import it again)"));
 		else if (Hands()->MeterLcd() != Want) Fail(Tag + TEXT(":meter-reads"), FString::Printf(TEXT("the meter reads %s, her batteries are at %s"), *Hands()->MeterLcd(), *Want));
 		else if (!L || !L->ProbesShown()) Fail(Tag + TEXT(":probes"), TEXT("the meter's probes aren't drawn on her terminals"));
 		else Pass(FString::Printf(TEXT("%s:meter-reads (%s V, probes on her terminals)"), *Tag, *Hands()->MeterLcd()));
-		return true;
-	}, 8.f);
+	});
 	// Looked away: nothing across the probes.
 	Call(Tag + TEXT(":meter-off"), [this]() {
 		APlayerController* PC = Cast<APlayerController>(HostPawn()->GetController());
@@ -615,8 +542,6 @@ void ADIFixTest::HostRound(int32 R)
 			Call(Step, [this, Kind, At, Step]() {
 				UDIFixHands* H = HostPawn()->FindComponentByClass<UDIFixHands>();
 				UDIKitComponent* K = UDIKitComponent::Of(HostPawn());
-				// (Walked over to the filler first, as a player does.)
-				HostTo(At);
 				// (Its cap off into the hands, unless it is off already.)
 				H->ServerCap_Implementation(Fix(), At, true);
 				ADIKitItem* Can = nullptr;
