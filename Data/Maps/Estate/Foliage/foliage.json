@@ -449,7 +449,7 @@
   },
   {
    "name": "pasture",
-   "share": 0.039,
+   "share": 0.0389,
    "layers": [
     {
      "layer": 0,
@@ -841,7 +841,7 @@
   },
   {
    "name": "bog",
-   "share": 0.0403,
+   "share": 0.0402,
    "layers": [
     {
      "layer": 0,
@@ -937,7 +937,7 @@
   },
   {
    "name": "rush",
-   "share": 0.019,
+   "share": 0.0189,
    "layers": [
     {
      "layer": 0,
@@ -1015,7 +1015,7 @@
   },
   {
    "name": "bracken",
-   "share": 0.0159,
+   "share": 0.0161,
    "layers": [
     {
      "layer": 0,
@@ -1221,7 +1221,7 @@
   },
   {
    "name": "clearfell",
-   "share": 0.0837,
+   "share": 0.0836,
    "layers": [
     {
      "layer": 0,
@@ -1385,7 +1385,7 @@
   },
   {
    "name": "burnside",
-   "share": 0.008,
+   "share": 0.0081,
    "layers": [
     {
      "layer": 0,
@@ -1477,7 +1477,7 @@
   },
   {
    "name": "crag",
-   "share": 0.0016,
+   "share": 0.0017,
    "layers": [
     {
      "layer": 2,
