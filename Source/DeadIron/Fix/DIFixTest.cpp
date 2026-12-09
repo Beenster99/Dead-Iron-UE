@@ -156,7 +156,8 @@ void ADIFixTest::HostTo(EDIServicePoint P)
 	const ADITruck* T = TheTruck();
 	APawn* Me = HostPawn();
 	if (!T || !Me || !Fix() || !Fix()->PointAt(P, Place)) return;
-	const FVector Out = T->GetActorRightVector() * (T->GetActorTransform().InverseTransformPosition(Place).X >= 0.0 ? 1.0 : -1.0);
+	// (Her actor's x is across her, y along her: Vehicle/DITruckFrame. Out is the side the place is on.)
+	const FVector Out = T->GetActorForwardVector() * (T->GetActorTransform().InverseTransformPosition(Place).X >= 0.0 ? 1.0 : -1.0);
 	FVector Stand = Place + Out * 120.f;
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestHostTo), false);
@@ -344,7 +345,9 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		if (!Fix()->PointAt(EDIServicePoint::Terminals, Term)) return;
 		// (A metre out from her side, on the ground, beside the locker.)
 		const ADITruck* T = TheTruck();
-		const FVector Out = T->GetActorRightVector() * (T->GetActorTransform().InverseTransformPosition(Term).X >= 0.0 ? 1.0 : -1.0);
+		// (Her actor's x is across her, y along her: Vehicle/DITruckFrame. Out is the locker's side; it was her
+		// right vector, along her, which stood the host at her nose or tail with her body in the look.)
+		const FVector Out = T->GetActorForwardVector() * (T->GetActorTransform().InverseTransformPosition(Term).X >= 0.0 ? 1.0 : -1.0);
 		FVector At = Term + Out * 95.f;
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestLocker), false);
