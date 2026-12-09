@@ -214,7 +214,37 @@ void UDITruckRamps::Draw()
 	}
 	for (int32 i = PerRamp * 2; i < Slats.Num(); i++)
 		if (Slats[i]) Slats[i]->SetVisibility(false);
-	SetDecks(DeckAt, DeckHalf, o >= 0.999);
+	// Her own rails behind the ramps, to drive up on (not a tilt bed's, which moves): the sloping tail from the
+	// hinge to its crest, and the flat on to the headboard's stop, each the ramps' width, solid whether her
+	// ramps are down or up. (Her shell and frame are kept off the room over them: Tools/vehicles/part_collision.py
+	// deck spaces. 0.13.0 playtest: a Scout driven up the Carrier's ramps stopped at her shell's one box.)
+	TArray<bool> Solid;
+	Solid.Init(o >= 0.999, DeckAt.Num());
+	if (!bTilt)
+	{
+		auto Bed = [&](double X, double Z0, double Z1)
+		{
+			if (Z0 - Z1 < 0.05) return;
+			const DeadIronSim::V3 A(X, D.Rail(Z0, 1.0), Z0), B(X, D.Rail(Z1, 1.0), Z1);
+			const DeadIronSim::V3 Run = B - A;
+			const double Long = Run.Length();
+			const DeadIronSim::V3 Way = Run * (1.0 / Long);
+			const DeadIronSim::V3 Below(0.0, Way.z, -Way.y);   // (down from the rails' line, across her: Way turned a quarter)
+			const DeadIronSim::V3 Below2 = Below.y > 0 ? Below * -1.0 : Below;
+			const DeadIronSim::V3 Mid = A + Run * 0.5 + Below2 * (DeckThick * 0.5);
+			const FVector BX = DITruckFrame::DirToUnreal(Way).GetSafeNormal();
+			DeckAt.Add(FTransform(FRotationMatrix::MakeFromXY(BX, FVector(-1, 0, 0)).ToQuat(), DITruckFrame::ToUnreal(Mid - Com)));
+			DeckHalf.Add(FVector(Long * 50.0, D.RampWidth * 50.0, DeckThick * 50.0));
+			Solid.Add(true);
+		};
+		for (int32 s = 0; s < 2; s++)
+		{
+			const double X = (s == 0 ? -1.0 : 1.0) * D.RampX;
+			Bed(X, D.HingeZ, D.CrestZ);
+			Bed(X, D.CrestZ, D.Stop);
+		}
+	}
+	SetDecks(DeckAt, DeckHalf, Solid);
 	// The tilt bed, from the headboard to her tail, on its slope (on her deck when raised): BedW across, BedT deep,
 	// in sections of about half a metre.
 	int32 Sections = 0;
@@ -237,17 +267,18 @@ void UDITruckRamps::Draw()
 	DrawBox();
 }
 
-void UDITruckRamps::SetDecks(const TArray<FTransform>& At, const TArray<FVector>& Half, bool bSolid)
+void UDITruckRamps::SetDecks(const TArray<FTransform>& At, const TArray<FVector>& Half, const TArray<bool>& SolidOf)
 {
 	ADITruck* T = Cast<ADITruck>(GetOwner());
 	UPrimitiveComponent* Root = T ? Cast<UPrimitiveComponent>(T->GetRootComponent()) : nullptr;
 	if (!T || !Root) return;
 	// (Only the host's body, simulating: a guest's view of her is posed from the host's, and -DITrucksNoChaos
 	// has no body to weld to.)
-	bSolid = bSolid && T->UsesPhysicsBody() && Root->IsSimulatingPhysics() && GetWorld() && GetWorld()->GetNetMode() != NM_Client;
+	const bool bCan = T->UsesPhysicsBody() && Root->IsSimulatingPhysics() && GetWorld() && GetWorld()->GetNetMode() != NM_Client;
 	bool bChanged = false;
 	for (int32 i = 0; i < At.Num(); i++)
 	{
+		const bool bSolid = bCan && SolidOf.IsValidIndex(i) && SolidOf[i];
 		if (!Decks.IsValidIndex(i))
 		{
 			// Its channels once, before it is ever welded (set again while welded, a part crashed Chaos: DITruck

@@ -92,7 +92,8 @@ private:
 	// up the ramps of the carrier and it drove through them"). Raised or moving, it is nothing.
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<class UBoxComponent>> Decks;
-	void SetDecks(const TArray<FTransform>& At, const TArray<FVector>& Half, bool bSolid);
+	// (Then her own rails behind them: the sloping tail and the flat, solid always.)
+	void SetDecks(const TArray<FTransform>& At, const TArray<FVector>& Half, const TArray<bool>& SolidOf);
 	UStaticMeshComponent* NewPiece(const TCHAR* Name, const TCHAR* Mesh);
 	void DrawBox();
 	// What they were last drawn at (redrawn only when it changes).

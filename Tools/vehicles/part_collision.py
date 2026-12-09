@@ -31,7 +31,7 @@ MIN_PART = 0.30       # parts smaller than this every way are never welded (DITr
 MARGIN = 0.03         # a load space starts this far above its floor and in from its edges
 SPACE_HIGH = 0.6      # and goes this high
 INTRUDE = 0.02        # m3 of a load space a part's collision may take beyond its real pieces before it counts as filling it
-BUDGET = {"fixed": 40}
+BUDGET = {"fixed": 40, "shell": 40}
 BUDGET_DEFAULT = 16
 # Parts whose mesh is drawn over a load space but never welded (or not shown by default) still get boxes when
 # they're hollow, so they're right the day they're fitted.
@@ -61,6 +61,42 @@ def spaces(kind):
         lo = [-x + MARGIN, y + MARGIN, -float(z1) + MARGIN]
         hi = [x - MARGIN, y + SPACE_HIGH, -float(z0) - MARGIN]
         out.append((lo, hi, s.get("word", key)))
+    out += deck_spaces(j)
+    return out
+
+
+DECK_HIGH = 1.8       # a deck's space goes this high over its rails (a truck driven up them, her body clear)
+DECK_STEP = 0.1       # m: the deck's slope from her ramps' hinge to its crest, as slices this long
+
+
+def deck_spaces(j):
+    """A lorry's deck (Sim/Haul/Deck.h): the room over her rails from her ramps' hinge, up the slope to its crest,
+    and along the flat to the headboard's stop, the width of her ramps, so a truck driven up them meets nothing
+    but the rails (0.13.0 playtest: her shell's one box stood 1.1 m over the deck and a Scout stopped at it)."""
+    d = j.get("deck")
+    if not isinstance(d, dict):
+        return []
+    hz, hh = (d.get("hinge") or [7.3, 0.95])[:2]
+    cz, ch = (d.get("crest") or [6.0, 1.35])[:2]
+    stop = float(d.get("stop", 2.15))
+    w = float(d.get("rampX", 0.8)) + float(d.get("rampWidth", 0.6)) / 2.0
+
+    def rail(z):
+        if z >= hz:
+            return hh
+        if z <= cz:
+            return ch
+        return ch + (hh - ch) * (z - cz) / max(1e-6, hz - cz)
+
+    out = []
+    z = float(hz)
+    while z > cz + 1e-6:
+        z1 = max(float(cz), z - DECK_STEP)
+        floor = min(rail(z), rail(z1)) + MARGIN
+        out.append(([-w, floor, -z], [w, floor + DECK_HIGH, -z1], "deck"))
+        z = z1
+    if cz > stop:
+        out.append(([-w, ch + MARGIN, -float(cz)], [w, ch + MARGIN + DECK_HIGH, -stop], "deck"))
     return out
 
 
@@ -196,7 +232,9 @@ def run(kind, check):
     bad = []
     for p in veh["parts"]:
         b = p.get("bounds")
-        if not b or p.get("group") in ("shell", "wheels", "running", "fixtures"):
+        # (A deck lorry's shell is welded too and lies over her deck: it gets its boxes. Other shells don't.)
+        skip = ("wheels", "running", "fixtures") if any(w == "deck" for _, _, w in sp) else ("shell", "wheels", "running", "fixtures")
+        if not b or p.get("group") in skip:
             continue
         size = [b["max"][i] - b["min"][i] for i in range(3)]
         if max(size) < MIN_PART:
@@ -212,7 +250,11 @@ def run(kind, check):
         # the hull's fill: the part's fine boxes, unmerged.
         flo, fhi = boxes_of(m, piv, sp, 10 ** 9)
         real = [sum(overlap(a, c, np.array(sp[i][0]), np.array(sp[i][1])) for a, c in zip(flo, fhi)) for i in range(len(sp))]
-        filled = [(sp[i][2], f - real[i]) for i, f in enumerate(fills) if f - real[i] > INTRUDE]
+        # (Summed by space: a deck is many slices.)
+        byword = {}
+        for i, f in enumerate(fills):
+            byword[sp[i][2]] = byword.get(sp[i][2], 0.0) + max(0.0, f - real[i])
+        filled = [(w, v) for w, v in byword.items() if v > INTRUDE]
         if not filled and p["id"] not in ALWAYS:
             continue
         if filled:
