@@ -30,7 +30,7 @@ if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
 $Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game", "-LiveCoding=0") }   # (no Live Coding in a test's editor: it holds the DLLs a later compile needs)
 $Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
-$Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-LiveCoding=0")
+$Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash")
 
 $Run1 = @(
 	"wipe", "still",
