@@ -665,8 +665,10 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		const float StuckYaw = float(P->GetActorRotation().Yaw);
 		EmptyHands();
 		if (!CartInReach(Before, Why)) return Fail(TEXT("sound"), Why);
-		const FVector ToHook = FVector(Welder->TorchHook() - StuckFrom).GetSafeNormal2D();
-		StandPlayer(Welder->TorchHook() - ToHook * 60.f, float(ToHook.Rotation().Yaw));
+		// (Stood beside the hook on the side away from the cart: stood toward it, they were stood on its deck and
+		// counted as lying on it, and the cart wouldn't wheel round for the next plate.)
+		const FVector Away = FVector(Welder->TorchHook() - Welder->CartOf()->GetActorLocation()).GetSafeNormal2D();
+		StandPlayer(Welder->TorchHook() + Away * 60.f, float((-Away).Rotation().Yaw));
 		H->ServerTakeTorch(Welder.Get());
 		StandPlayer(StuckFrom, StuckYaw);
 		if (!WeldAll(Before, Why)) return Fail(TEXT("sound"), Why);
