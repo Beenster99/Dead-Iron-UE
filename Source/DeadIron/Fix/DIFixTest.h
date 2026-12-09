@@ -113,6 +113,7 @@ private:
 	// Host: stood by one of her places, within the hands' reach (StandBy: by a point, with a clear look at it).
 	void HostTo(EDIServicePoint P);
 	bool StandBy(const FVector& Point, float OutCm);
+	bool AimMeter();
 	// Host: a cap of hers off, taken in hand and screwed back on (Fix/DIFillerCap).
 	void HostCapOn(EDIServicePoint P);
 	// What a pour showed (the can tipped over the filler, the stream into it): Kit/DIFluidCan.

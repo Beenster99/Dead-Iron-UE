@@ -181,6 +181,45 @@ bool ADIFixTest::StandBy(const FVector& Point, float OutCm)
 	return false;
 }
 
+bool ADIFixTest::AimMeter()
+{
+	// Host: the meter's look on her terminals (stood by them again if pushed off or crept against); whether the hands
+	// find them now.
+	APawn* P = HostPawn();
+	APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
+	FVector Term, Eye;
+	FRotator Rot;
+	if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
+	PC->GetPlayerViewPoint(Eye, Rot);
+	// (Pushed off by her locker's door as it dropped open, or she crept: stood by her terminals again, a little
+	// further out, clear of the door. 0.13.0 fix_test: the host ended 2.6 m off with her side in the look, or 39 cm
+	// off with its eye in her bodywork as she crept on the soft ground.)
+	static double LastStood = 0.0;
+	if ((FVector::Dist(Eye, Term) > 180.0 || FVector::Dist(Eye, Term) < 70.0) && FPlatformTime::Seconds() - LastStood > 1.0)
+	{
+		LastStood = FPlatformTime::Seconds();
+		StandBy(Term, 130.f);
+		PC->GetPlayerViewPoint(Eye, Rot);
+	}
+	PC->SetControlRotation((Term - Eye).Rotation());
+	const bool bAimed = Hands()->Aimed() == EDIServicePoint::Terminals;
+	// (Not yet: why, once a second, for the log: what's in hand, how far, what a look along it meets first.)
+	static double LastSaid = 0.0;
+	if (!bAimed && FPlatformTime::Seconds() - LastSaid > 1.0)
+	{
+		LastSaid = FPlatformTime::Seconds();
+		const UDIKitComponent* K = UDIKitComponent::Of(P);
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestMeterAim), false);
+		Q.AddIgnoredActor(P);
+		const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Term, ECC_Visibility, Q);
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST meter-aim: aimed %d, in hand %s, carrying %s, %.0f cm to her terminals, the look meets %s"), int32(Hands()->Aimed()),
+			K ? *K->InHand().ToString() : TEXT("-"), K && K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"), FVector::Dist(Eye, Term),
+			bHit ? *FString::Printf(TEXT("%s/%s at %.0f cm"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("-"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"), Hit.Distance) : TEXT("nothing"));
+	}
+	return bAimed;
+}
+
 void ADIFixTest::HostTo(EDIServicePoint P)
 {
 	// Host: stood by one of her places, as a player walks over to it. (The place the test first stood the host can be
@@ -382,50 +421,25 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		return true;
 	}, 5.f);
 	// Looked at her terminals: the hands find them, the probes go on, the screen reads her.
-	Add(Tag + TEXT(":meter-aim"), [this](float) {
-		APawn* P = HostPawn();
-		APlayerController* PC = P ? Cast<APlayerController>(P->GetController()) : nullptr;
-		FVector Term, Eye;
-		FRotator Rot;
-		if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
-		PC->GetPlayerViewPoint(Eye, Rot);
-		// (Pushed off by her locker's door as it dropped open, or she crept: stood by her terminals again, a little
-		// further out, clear of the door. 0.13.0 fix_test: the host ended 2.6 m off with her side in the look.)
-		static double LastStood = 0.0;
-		if (FVector::Dist(Eye, Term) > 180.0 && FPlatformTime::Seconds() - LastStood > 1.0)
+	Add(Tag + TEXT(":meter-aim"), [this](float) { return AimMeter(); }, 10.f);   // (10 s: the meter's mesh may still be loading in an editor run)
+	// (Held on her terminals 0.4 s, looking at them all the while: she can creep on soft ground under the test.)
+	TSharedRef<float> Held = MakeShared<float>(0.f);
+	Add(Tag + TEXT(":meter-reads"), [this, Tag, Held](float Dt) {
+		if (!AimMeter())
 		{
-			LastStood = FPlatformTime::Seconds();
-			StandBy(Term, 130.f);
-			PC->GetPlayerViewPoint(Eye, Rot);
+			*Held = 0.f;
+			return false;
 		}
-		PC->SetControlRotation((Term - Eye).Rotation());
-		const bool bAimed = Hands()->Aimed() == EDIServicePoint::Terminals;
-		// (Not yet: why, once a second, for the log: what's in hand, how far, what a look along it meets first.)
-		static double LastSaid = 0.0;
-		if (!bAimed && FPlatformTime::Seconds() - LastSaid > 1.0)
-		{
-			LastSaid = FPlatformTime::Seconds();
-			const UDIKitComponent* K = UDIKitComponent::Of(P);
-			FHitResult Hit;
-			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestMeterAim), false);
-			Q.AddIgnoredActor(P);
-			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Term, ECC_Visibility, Q);
-			UE_LOG(LogDeadIron, Log, TEXT("DI TEST meter-aim: aimed %d, in hand %s, carrying %s, %.0f cm to her terminals, the look meets %s"), int32(Hands()->Aimed()),
-				K ? *K->InHand().ToString() : TEXT("-"), K && K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"), FVector::Dist(Eye, Term),
-				bHit ? *FString::Printf(TEXT("%s/%s at %.0f cm"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("-"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"), Hit.Distance) : TEXT("nothing"));
-		}
-		return bAimed;
-	}, 10.f);   // (10 s: the meter's mesh may still be loading in an editor run, 0.13.0 fix_test)
-	Wait(0.4f);
-	Call(Tag + TEXT(":meter-reads"), [this, Tag]() {
+		*Held += Dt;
+		if (*Held < 0.4f) return false;
 		const UDIBatteryLocker* L = Fix()->BatteryLocker();
 		const FString Want = UTF8_TO_TCHAR(DeadIronFix::MultimeterLcd(true, double(Fix()->View().Volts)).c_str());
-		if (Hands()->Aimed() != EDIServicePoint::Terminals) Fail(Tag + TEXT(":meter-reads"), TEXT("looking at her terminals, the hands don't find them"));
-		else if (!Hands()->MeterLcdShown()) Fail(Tag + TEXT(":meter-reads"), TEXT("no reading drawn on the meter's screen (its Lcd socket: import it again)"));
+		if (!Hands()->MeterLcdShown()) Fail(Tag + TEXT(":meter-reads"), TEXT("no reading drawn on the meter's screen (its Lcd socket: import it again)"));
 		else if (Hands()->MeterLcd() != Want) Fail(Tag + TEXT(":meter-reads"), FString::Printf(TEXT("the meter reads %s, her batteries are at %s"), *Hands()->MeterLcd(), *Want));
 		else if (!L || !L->ProbesShown()) Fail(Tag + TEXT(":probes"), TEXT("the meter's probes aren't drawn on her terminals"));
 		else Pass(FString::Printf(TEXT("%s:meter-reads (%s V, probes on her terminals)"), *Tag, *Hands()->MeterLcd()));
-	});
+		return true;
+	}, 8.f);
 	// Looked away: nothing across the probes.
 	Call(Tag + TEXT(":meter-off"), [this]() {
 		APlayerController* PC = Cast<APlayerController>(HostPawn()->GetController());
