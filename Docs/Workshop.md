@@ -90,7 +90,7 @@ gun, **0** spray gun. **Left mouse** uses it: a click takes off or picks up (and
 undoes a bolt, pumps a jack up, sprays. A hinged panel (door, bonnet, boot lid) opens and shuts on a click
 while its fixings are in; once they're out, a click lifts it off into your hands and E opens and shuts it. **Right mouse** (hold) the other way: a bolt in, the jack down. **E** opens or shuts a panel,
 tips a cab, sets or takes away a jack, takes or lets go of the crane, and finishes a spray job that's
-good enough (90 % of the job; the part finishes itself at 80 % of its map anyway). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **, .** (comma and full stop; LB + D-pad left / right on a pad)
+good enough (90 % of the job; the part finishes itself at 90 % of its map when blasting, 80 % priming or painting). **Left mouse** away from her, or **G**, puts down what you carry at the square. Spray gun: **, .** (comma and full stop; LB + D-pad left / right on a pad)
 colour, **B** finish, **N** a coat instead. With the torque wrench or screwdriver in hand, every bolt or screw
 within 3.5 m that it can turn now and that is in sight is ringed on screen: green to undo, amber to do
 back up, red in but slack (`Teardown::Workable`, tested in SimTest/Workshop). The torque wrench's **mouse
@@ -209,7 +209,7 @@ soft-edged strokes.
   part's place in the holder's hands (`ADILoosePart::SetHeldPose`).
 - **One stroke system.** The primer and spray guns have the blaster's way now (`Tool::Sprayer()`, `bEven`):
   a soft-edged fan, no sweet spot, no runs, no dry spray; each pass builds the coat. There is no gauge;
-  the prompt says only how far it has got. A part finishes itself at 80 % (all three).
+  the prompt says only how far it has got. A part finishes itself at 90 % blasted (0.13.0, the person) and 80 % primed or painted.
 - **Finer.** Work map points 2 cm apart (up to 9000 a part), the job's cubes 1.5 cm (up to 64 a side),
   the drawn work map up to 64 cubes a side.
 - **Big parts in place.** Her shell, a cab, a frame, a part still on her or too heavy to lift: the same
@@ -314,7 +314,7 @@ attenuated (full to 4 m, gone by 30 m).
 
 Since the clip-style rework the same check goes on (each player, wherever they stand): picks the wing up,
 takes the blaster out with it (8: held up in front of the eyes), turns it 90 degrees, looks 20 degrees
-across (the wing stays put), blasts it all over with the work cursor (the view stays on it), turning it round, until it finishes itself at 80 %
+across (the wing stays put), blasts it all over with the work cursor (the view stays on it), turning it round, until it finishes itself at 90 %
 (60 fps or better when alone), then primes it (9) and paints it (0) the same way, puts the gun away (1:
 carried again, not dropped) and puts it down (G). The host also fails unless it saw the guest's wing held
 up in front of the guest.
@@ -523,3 +523,18 @@ sound"), not Dead Iron's bolt drop.
 
 A part's finish also carries how far it has rusted through (`Holes`) and its dents with their chipped paint;
 the rust is drawn by Dead Iron's rust field rather than a uniform patch. See [Condition.md](Condition.md).
+
+## 0.13.0 playtest polish (9 Dec 2026)
+
+- **The ring is where it hits.** The jet is drawn, and lays the fine mask, from the gun's nozzle straight at the
+  point under the reticle (`UDISprayFxSubsystem::NozzleOf`, `UDIWorkshopHands::AimPoint`); before, it ran parallel
+  to the look from the gun 20 cm right of and below the eye, so the bare metal came up that far off the ring.
+  The ring is drawn the size of the spot the jet takes off there (`FinePaint::SpotRadius`, `CursorSpot`).
+- **Quicker:** the blast cuts half as fast again (`BlastRate` 9, `Tool::Blaster` rate 13.5); a held part turns
+  twice as fast (arrow keys 240 degrees a second, mouse 0.7 degrees a count, `HoldPose`).
+- **90 %:** blasting finishes a part by itself at 90 % (`BlastAutoDone`); priming and painting stay at 80 %.
+- **Primer** builds at under half colour's rate (`PrimeRate`, `Tool::Primer`) and is dead matt grey
+  (roughness 0.92 in the work layer, 0.9 at least on the surface library's primer, `age.hlsl`).
+- **More air, less grit, more dust:** half the grit streaks (`JetTuning::Grit`), nearly every hit beats off a
+  wisp of dust in the part's own paint colour (the jet's colour, `PaintDustOf`) or rust brown, the air drives it
+  out further. `NS_DIBlast` (PR 556) takes the same numbers through its contract.

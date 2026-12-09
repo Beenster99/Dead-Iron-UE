@@ -508,7 +508,7 @@ float thin = saturate((Patchy * 1.2 - patchN) * 4.0);
 col = lerp(col, col * 0.75 + 0.08, thin * 0.6);
 rough = lerp(rough, 0.8, thin);
 // Primer: flat, no metal.
-rough = lerp(rough, max(rough, 0.7), Primed);
+rough = lerp(rough, max(rough, 0.9), Primed);
 metal = lerp(metal, 0.0, Primed);
 // The work done where it was done (Sim/Workshop/WorkMap, set by DIWorkshopLook): how bare (blasted),
 // primed and freshly painted this pixel is, 0 .. 1, read from the part's work map in its own frame.
@@ -564,11 +564,11 @@ if (wOn > 0.0)
     float primeMist = smoothstep(0.08, 0.35, lay.g) * (1.0 - primedHere) * wOn * step(0.45, fine + lay.g * 0.6);
     float paintMist = smoothstep(0.08, 0.35, lay.b) * (1.0 - paintedHere) * wOn * step(0.45, fine + lay.b * 0.6);
     col = lerp(col, PrimerColor.rgb, primeMist * 0.8);
-    rough = lerp(rough, 0.85, primeMist);
+    rough = lerp(rough, 0.9, primeMist);
     col = lerp(col, PaintColor.rgb, paintMist * 0.8);
     rough = lerp(rough, max(PaintRough, 0.6), paintMist);
     col = lerp(col, PrimerColor.rgb, primedHere);
-    rough = lerp(rough, 0.78, primedHere);
+    rough = lerp(rough, 0.92, primedHere);   // (dead matt grey: 0.13.0, the person)
     metal = lerp(metal, 0.0, primedHere);
     col = lerp(col, PaintColor.rgb, paintedHere);
     rough = lerp(rough, PaintRough, paintedHere);
@@ -1200,7 +1200,7 @@ return prev;
 # FinePaint's numbers (Sim/Workshop/FinePaint.h), for SimTest to compare.
 BLAST_TAN = 0.07
 GUN_TAN = 0.16
-BLAST_RATE = 6.0
+BLAST_RATE = 9.0
 GUN_RATE = 2.2
 STRIP_RATE = 2.0
 

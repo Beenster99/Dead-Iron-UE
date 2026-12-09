@@ -91,6 +91,12 @@ public:
 	// reticle (false when off).
 	bool CursorOn() const { return bCursor; }
 	bool CursorPoint(FVector& OutWorld) const;
+	// What the reticle is on now (the owner's machine): the live job's hit on its part, else what the look meets
+	// within reach. False when it meets nothing. The jets aim from the nozzle at it (Workshop/DISprayFx).
+	bool AimPoint(FVector& OutWorld) const;
+	// The reticle's ring: where the jet meets the work and how big its spot is there (cm), so the ring drawn
+	// round it is the size of what the jet takes off (Sim/Workshop/FinePaint SpotRadius). False with no job hit.
+	bool CursorSpot(FVector& OutAt, float& OutRadiusCm) const;
 	// The cursor's turn off the holder's view: the owner's own, everyone else's as the holder says (the jets).
 	FRotator CursorTurn() const;
 	// The checks: the cursor moved onto a point in the world, as the mouse would (past the screen's edge,

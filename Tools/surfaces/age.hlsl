@@ -136,7 +136,9 @@ struct FDISurface
         float wh = lerp(sb_h, sp_h, had_rust);
         float3 wn = lerp(SBn, SPn, had_rust);
         float P = Work.y, Q = Work.z;
-        wc = lerp(wc, Primer * PRc, P); wr = lerp(wr, PRa.y, P); wm = lerp(wm, 0.0, P);
+        // (The workshop's fresh primer: dead matt grey, never the library's sanded sheen; 0.13.0, the person: "should
+        // have a grey matte finish". compose.py FRESH_PRIMER_ROUGH.)
+        wc = lerp(wc, Primer * PRc, P); wr = lerp(wr, max(PRa.y, 0.9), P); wm = lerp(wm, 0.0, P);
         wh = lerp(wh, wh * 0.7 + pr_h + PRIMER_MM, P); wn = lerp(wn, PRn, P * 0.8);
         // (The paint laid here in its own colour and finish; paint over bare steel is no longer metal.)
         float3 wp = lerp(Paint, WPaint, WFin.w) * PGc;

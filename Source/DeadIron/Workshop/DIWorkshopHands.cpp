@@ -40,6 +40,7 @@
 #include "Shop/DIShopSubsystem.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Workshop/Finish.h"
+#include "Sim/Workshop/FinePaint.h"
 #include "Sim/Workshop/HoldPose.h"
 #include "Sound/SoundBase.h"
 #include "Vehicle/DITruck.h"
@@ -51,6 +52,7 @@
 #include "Workshop/DILoosePart.h"
 #include "Sim/Condition/Filler.h"
 #include "Workshop/DIPartShapes.h"
+#include "Workshop/DISprayFx.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Workshop/DIWorkshopSubsystem.h"
 
@@ -103,6 +105,19 @@ EDIWorkTool ToolFromKit(const UDIKitComponent* K)
 	if (T == TEXT("sprayGun")) return EDIWorkTool::SprayGun;
 	if (T == TEXT("filler")) return EDIWorkTool::Filler;
 	return EDIWorkTool::Other;
+}
+
+// The colour of the paint on a part as it is drawn (its first painted slot's Color), for the blast's dust.
+FColor PaintDustOf(const UStaticMeshComponent* M)
+{
+	if (M)
+		for (int32 I = 0; I < M->GetNumMaterials(); ++I)
+			if (const UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(M->GetMaterial(I)))
+			{
+				FLinearColor L;
+				if (D->GetVectorParameterValue(TEXT("Color"), L)) return (L * 0.85f + FLinearColor(0.05f, 0.05f, 0.04f)).ToFColor(true);
+			}
+	return FColor(200, 180, 140);
 }
 
 bool IsSprayTool(EDIWorkTool T) { return T == EDIWorkTool::Blaster || T == EDIWorkTool::Primer || T == EDIWorkTool::SprayGun; }
@@ -1369,7 +1384,10 @@ void UDIWorkshopHands::UseSpray(float Dt, bool bFire, bool bE)
 	{
 		// The jet's colour, for everyone's drawing of it (Jet/DIJetFx).
 		FColor C(200, 180, 140);
-		if (Want.Act == DeadIronWorkshop::EAct::Prime) C = FLinearColor(float(DeadIronWorkshop::Palette::Primer().R), float(DeadIronWorkshop::Palette::Primer().G), float(DeadIronWorkshop::Palette::Primer().B)).ToFColor(true);
+		// The blast's: what it beats off the surface, the part's own paint as it is drawn now (its dust is that
+		// and rust: Jet/DIJetFx; 0.13.0, the person: "much more paint dust and rust dust").
+		if (Want.Act == DeadIronWorkshop::EAct::Blast) C = PaintDustOf(Job->Mesh());
+		else if (Want.Act == DeadIronWorkshop::EAct::Prime) C = FLinearColor(float(DeadIronWorkshop::Palette::Primer().R), float(DeadIronWorkshop::Palette::Primer().G), float(DeadIronWorkshop::Palette::Primer().B)).ToFColor(true);
 		else if (Want.Act == DeadIronWorkshop::EAct::Paint)
 		{
 			const DeadIronWorkshop::Rgb K = DeadIronWorkshop::Palette::Colour(Want.Colour);
@@ -1693,9 +1711,11 @@ void UDIWorkshopHands::TurnWithLook(bool bTurnHeld)
 	PC->GetInputMouseDelta(Dx, Dy);
 	const UWorld* W = GetWorld();
 	const float Dt = W ? W->GetDeltaSeconds() : 1.f / 60.f;
-	// (About a third of a degree a count of the mouse; the stick 160 degrees a second at full.)
-	const float Yaw = FMath::Clamp(Dx * 0.35f, -25.f, 25.f) + PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX) * 160.f * Dt;
-	const float Pitch = FMath::Clamp(Dy * 0.35f, -25.f, 25.f) + PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY) * 160.f * Dt;
+	// (HoldPose MouseTurn degrees a count of the mouse; the stick StickTurn degrees a second at full.)
+	namespace HP = DeadIronWorkshop::HoldPose;
+	const float Most = float(HP::MouseTurnMost);
+	const float Yaw = FMath::Clamp(Dx * float(HP::MouseTurn), -Most, Most) + PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX) * float(HP::StickTurn) * Dt;
+	const float Pitch = FMath::Clamp(Dy * float(HP::MouseTurn), -Most, Most) + PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY) * float(HP::StickTurn) * Dt;
 	if (Yaw != 0.f || Pitch != 0.f) TurnHeld(Yaw, -Pitch);
 }
 
@@ -1780,7 +1800,37 @@ void UDIWorkshopHands::AimCursorAt(const FVector& Point)
 bool UDIWorkshopHands::CursorPoint(FVector& OutWorld) const
 {
 	if (!bCursor) return false;
-	OutWorld = Aim.Eye + Aim.Dir * (Aim.Dist > 0.f && Aim.Dist < Reach ? Aim.Dist : 150.0);
+	// (Held up, the aim reaches out to HeldReach: 0.11.0's 2.4 m holds put the part past Reach, and the point
+	// went to 1.5 m along the look, off the part.)
+	const float ReachNow = WorkHolding() ? HeldReach : Reach;
+	FVector At;
+	if (AimPoint(At)) OutWorld = At;
+	else OutWorld = Aim.Eye + Aim.Dir * (Aim.Dist > 0.f && Aim.Dist < ReachNow ? Aim.Dist : float(DeadIronWorkshop::HoldPose::Converge));
+	return true;
+}
+
+bool UDIWorkshopHands::AimPoint(FVector& OutWorld) const
+{
+	if (!LocalPC()) return false;
+	FVector At;
+	if (Job && Job->Live() && Job->Hit(At))
+	{
+		OutWorld = At;
+		return true;
+	}
+	const float ReachNow = WorkHolding() ? HeldReach : Reach;
+	if (Aim.Dist <= 0.f || Aim.Dist >= ReachNow - 1.f) return false;
+	OutWorld = Aim.Eye + Aim.Dir * Aim.Dist;
+	return true;
+}
+
+bool UDIWorkshopHands::CursorSpot(FVector& OutAt, float& OutRadiusCm) const
+{
+	if (!bCursor || !Job || !Job->Live() || !Job->Hit(OutAt)) return false;
+	FVector Nozzle, Dir;
+	if (!UDISprayFxSubsystem::NozzleOf(this, Nozzle, Dir)) return false;
+	const bool bBlast = Job->Job().Act == DeadIronWorkshop::EAct::Blast;
+	OutRadiusCm = float(DeadIronWorkshop::FinePaint::SpotRadius(FVector::Dist(Nozzle, OutAt), bBlast));
 	return true;
 }
 

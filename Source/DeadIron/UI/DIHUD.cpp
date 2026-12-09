@@ -14,6 +14,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
 #include "UI/Front/DIStyle.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "HAL/PlatformTime.h"
@@ -59,11 +60,21 @@ void ADIHUD::DrawHUD()
 			Cx = FMath::Clamp(float(S.X), 0.f, Canvas->ClipX);
 			Cy = FMath::Clamp(float(S.Y), 0.f, Canvas->ClipY);
 		}
-		const float R = FMath::Max(7.f, Canvas->ClipY * 0.009f);
-		const FLinearColor Ring(1.f, 1.f, 1.f, 0.8f);
-		for (int32 I = 0; I < 24; ++I)
+		// (Round the spot the jet takes off where it meets the work, the ring that size on screen: 0.13.0, the
+		// person, "the aiming circle reticle does not match where the blaster hits the metal".)
+		float R = FMath::Max(7.f, Canvas->ClipY * 0.009f);
+		FVector SpotAt;
+		float SpotCm = 0.f;
+		if (AimHands->CursorSpot(SpotAt, SpotCm) && PC->PlayerCameraManager)
 		{
-			const float A0 = I * UE_TWO_PI / 24.f, A1 = (I + 1) * UE_TWO_PI / 24.f;
+			const FVector Side = FRotationMatrix(PC->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
+			const FVector A = Project(SpotAt), B = Project(SpotAt + Side * SpotCm);
+			if (A.Z > 0.f && B.Z > 0.f) R = FMath::Clamp(float(FVector2D(B.X - A.X, B.Y - A.Y).Size()), 7.f, Canvas->ClipY * 0.25f);
+		}
+		const FLinearColor Ring(1.f, 1.f, 1.f, 0.8f);
+		for (int32 I = 0; I < 48; ++I)
+		{
+			const float A0 = I * UE_TWO_PI / 48.f, A1 = (I + 1) * UE_TWO_PI / 48.f;
 			DrawLine(Cx + R * FMath::Cos(A0), Cy + R * FMath::Sin(A0), Cx + R * FMath::Cos(A1), Cy + R * FMath::Sin(A1), Ring, 1.5f);
 		}
 		DrawRect(FLinearColor(1.f, 1.f, 1.f, 0.9f), Cx - 1.f, Cy - 1.f, 2.f, 2.f);
