@@ -378,10 +378,15 @@ int main()
 				if (KV.first != "sixty" && !P.Kinds.count(KV.first)) bPriced = false;
 		SIMTEST_CHECK(bPriced && P.Kinds.count("crane"), "every kind the board offers has its price, the crane too");
 		SIMTEST_CHECK(P.Of("ranger") > 0 && P.Of("unknownKind") == P.Other && P.Other > 0, "a kind not listed costs `other`");
-		SIMTEST_CHECK(P.bFirstFree && PriceNow(P, "ranger", true, false) == 0 && PriceNow(P, "ranger", true, true) == P.Of("ranger"), "the first truck is free, the next is not");
-		SIMTEST_CHECK(PriceNow(P, "boxtrailer", false, false) == P.Of("boxtrailer") && PriceNow(P, "crane", false, false) == P.Of("crane"), "a trailer or the crane is never the free truck");
-		// The first evening: tier 1 jobs must buy something. Two of the cheapest jobs buy the cheapest vehicle.
-		SIMTEST_CHECK(2 * Least[1] >= P.Of("boxtrailer") && Most[1] * 2 >= P.Of("ranger"), "tier 1 pay is in reach of the cheapest things");
+		// (Every game starts with a Scout instead, 9 Dec 2026: no truck is free. The free-first rule still
+		// works for a prices.json that asks for it.)
+		SIMTEST_CHECK(!P.bFirstFree && PriceNow(P, "ranger", true, false) == P.Of("ranger"), "no truck is free");
+		Prices Free = P;
+		Free.bFirstFree = true;
+		SIMTEST_CHECK(PriceNow(Free, "ranger", true, false) == 0 && PriceNow(Free, "ranger", true, true) == P.Of("ranger"), "with firstFree: the first truck is free, the next is not");
+		SIMTEST_CHECK(PriceNow(Free, "boxtrailer", false, false) == P.Of("boxtrailer") && PriceNow(Free, "crane", false, false) == P.Of("crane"), "a trailer or the crane is never the free truck");
+		// The first evening: a few tier 1 jobs buy the engine crane; a truck takes longer (economy_test).
+		SIMTEST_CHECK(3 * Least[1] >= P.Of("crane") && Most[1] * 2 < P.Of("ranger"), "three of the smallest jobs buy the engine crane; two of the biggest tier 1 jobs do not buy a truck");
 	}
 
 	// The pinned notes: what hangs on the cork is the contracts on offer or taken, and nothing else.

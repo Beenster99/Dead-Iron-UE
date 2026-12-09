@@ -128,12 +128,16 @@ di_sim_test(truck_crane_test truck_crane_test.cpp
   ${DI_SIM}/Vehicle/JackPlaces.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
 
-# Stage V6, balance and paths: every upgrade sold from a contract tier, what each contract needs on sale
-# by its tier, and a scripted career from the free Ranger to the whole fleet.
-di_sim_test(career_test career_test.cpp
+# The economy (grew out of stage V6's career test, 9 Dec 2026): 1980 prices that agree with each other, the
+# Economy setting's three levels, a book on each level (start money, pay, rent, saved), every upgrade sold
+# from a contract tier, what each contract needs on sale by its tier, and scripted careers from the start's
+# Scout to the whole fleet for players who buy, restore or buy runners, on every level.
+di_sim_test(economy_test economy_test.cpp
   ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
   ${DI_SIM}/VehicleUpgrades/Career.cpp
   ${DI_SIM}/Contracts/Contracts.cpp
+  ${DI_SIM}/Contracts/Economy.cpp
+  ${DI_SIM}/Upgrades/Upgrades.cpp
   ${DI_SIM}/Vehicle/SimJson.cpp)
 
 # V6: the build sheet reads every upgrade in words, and a truck's state (sound, worn, idle for want of another).

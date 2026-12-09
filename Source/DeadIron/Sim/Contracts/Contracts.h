@@ -103,6 +103,10 @@ struct Tuning
 	std::vector<int> RepPerTier = {1, 2, 3, 5, 8};      // reputation a done contract of each tier gives
 	std::vector<int> TierAt = {0, 4, 12, 26, 48};       // the reputation each tier opens at
 	int MostTaken = 4;        // how many contracts the team may hold at once
+	// (The Economy setting, Contracts/Economy.h: set from the game's level, not tuning.json.)
+	double PayShare = 1.0;    // times every contract's pay, when it is posted (to the nearest £5)
+	int Rent = 0;             // the yard's rent, taken every RentSeconds of the book's clock (0: none)
+	double RentSeconds = 7.0 * 3600.0;
 	static Tuning Read(const DeadIronSim::Json& J);
 };
 
@@ -131,6 +135,9 @@ class Book
 public:
 	explicit Book(const Tuning& T = Tuning());
 	void SetTuning(const Tuning& T) { Tune = T; }
+	// A new game on T (its Economy level's numbers): the purse at T's start money, the level remembered
+	// as an Award (EconomyAward), so a saved game keeps it. Only on a book nothing has happened in yet.
+	bool Begin(const Tuning& T, const std::string& EconomyId);
 	const Tuning& GetTuning() const { return Tune; }
 
 	// Posts an offer; returns its id, or 0 if its tier isn't open yet (unless bEvenIfLocked).
@@ -160,6 +167,9 @@ public:
 	// Paid once: Id says what for. False if it was paid before.
 	bool Award(const std::string& Id, const std::string& Label, int Amount, double Now);
 	bool WasAwarded(const std::string& Id) const;
+	const std::vector<std::string>& Awards() const { return Got; }
+	// The rents taken so far (Tuning::Rent); Step takes the next when the clock passes it.
+	int RentsTaken() const { return Rents; }
 
 	int Reputation() const { return Rep; }
 	// The highest tier on offer, 1..5.
@@ -190,7 +200,7 @@ private:
 	std::vector<Contract> List;
 	std::vector<LedgerLine> Lines;
 	std::vector<std::string> Got;
-	int Money = 0, Rep = 0, NextId = 1, Changes = 0;
+	int Money = 0, Rep = 0, NextId = 1, Changes = 0, Rents = 0;
 	double Time = 0.0;
 	Contract* Mutable(int Id);
 	void End(Contract& C, Stage S, double Now);

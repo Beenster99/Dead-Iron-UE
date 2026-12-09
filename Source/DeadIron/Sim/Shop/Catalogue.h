@@ -46,7 +46,9 @@ struct Item
 	std::string Name;      // "Driver's door"
 	std::string Group;     // a shop.json group id ("doors"), a kit category ("tool"), or "" for consumables
 	double Kg = 0;
-	int Price = 0;         // new, whole pounds
+	int Price = 0;         // new, whole pounds (on the game's Economy level: Catalogue::Reprice)
+	int ListPrice = 0;     // new, as prices.json and shop.json set it (Price at the Fair level)
+	bool bFuel = false;    // diesel or petrol: the Economy level's fuel price applies too
 	bool bSold = true;     // false: shown but not for sale yet (Why says why)
 	std::string Why;
 
@@ -181,6 +183,9 @@ public:
 	int RefundFor(const Line& L) const;
 
 	double Scale() const { return PriceScale; }
+	// Every price on an Economy level (Contracts/Economy.h): list price times Prices, fuel times Fuel as
+	// well, to the nearest pound, never under one. 1, 1 puts the list prices back.
+	void Reprice(double Prices, double Fuel);
 
 private:
 	std::vector<Item> Items;

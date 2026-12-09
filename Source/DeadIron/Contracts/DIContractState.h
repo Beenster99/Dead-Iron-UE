@@ -67,6 +67,10 @@ public:
 	UPROPERTY(Replicated) bool bFreeTruckUsed = false;
 	// Whether the board charges at all (not in most hands-off test runs).
 	UPROPERTY(Replicated) bool bCharging = true;
+	// The game's Economy level (Data/Contracts/economy.json id; Sim/Contracts/Economy.h), and the kinds of
+	// truck the team has surveyed or owned (a manual on the shelf when the level wants a survey first).
+	UPROPERTY(Replicated) FString Economy;
+	UPROPERTY(Replicated) TArray<FName> SurveyedKinds;
 	// The clock the contracts' times are on (seconds of play), as of the last write.
 	UPROPERTY(Replicated) double Now = 0.0;
 	UPROPERTY(ReplicatedUsing = OnRep_Contracts) TArray<FDIContractView> Contracts;

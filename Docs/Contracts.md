@@ -11,7 +11,7 @@ board, the two clocks, pay, the purse, reputation and tiers.
 Paid work for the team. The estate's troubles go up as **cards on the shed's noticeboard**, on its
 Contracts page. Anyone takes a card and the job is the whole team's. The game sees for itself when the
 work is done and pays into **one purse** everybody shares. The purse buys vehicles at the board (the
-first truck of a game is free), and it is what the shed's upgrades and the shop's parts are bought with.
+no truck is free: every game starts with a rough Scout and the Economy level's start money), and it is what the shed's upgrades and the shop's parts are bought with.
 
 - **Two clocks.** A card stays on the board for a time, then somebody else has the work. Once taken
   there is a time to finish. Done early pays up to 20% more; past its time it pays less by the minute,
@@ -69,6 +69,44 @@ A contract is done when **all its goals hold together**, checked by the world th
 | `ADIContractPinboard` | The notes pinned to the board in the world, one per contract on offer or taken (`Sim/Contracts/Pinboard` lays them out) |
 | `ADIContractTest` | The co-op check |
 
+## The Economy setting
+
+The benchmark (approved by the person, 9 Dec 2026, in the doc "Dead Iron UE: game economy analysis"): a
+pound in the game is a 1980 British pound, and an hour of play is about one working day. Tools and kit,
+parts (60% of Dead Iron's list, in line with 1980 exchange prices), fuel and supplies, trucks (ex-army
+surplus, refurbished: Scout £2,400 to Thane £15,000; runner 50%, won't run 25%, wreck 8%), the engine
+crane (£150) and the shed upgrades all sit on that one scale. Job pay already did.
+
+Settings > Gameplay > **Economy** (beside the Weather) picks a new game's level; a game keeps the level it
+began on (a Book Award `economy:<id>`, so it is in the save; a game from before plays on Fair). Every lever
+is one number in `Data/Contracts/economy.json` (`Sim/Contracts/Economy.h`):
+
+| Lever | Flush | Fair | Hard up |
+|---|---|---|---|
+| Start money | £1,000 | £500 | £250 |
+| Start Scout | rough runner, no fault | rough runner, one small fault | won't run |
+| Contract pay | 125% | 100% | 80% |
+| Everything bought | 85% | 100% | 115% |
+| Fuel, on top | as above | as above | double |
+| Mr Hughes for a part | 115% of the base | base | 67% |
+| A restored truck's sale | 105% | 100% | 90% |
+| Second-hand parts in | 1.4x as often | as now | half as often |
+| Late pay falls to | 70% | 50% | 30% |
+| Yard rent | none | none | £120 every 7 hours of play |
+| Workshop manuals | always | always | once that kind is surveyed (or owned) |
+
+A new game (`UDISaveGames` once the level is up) calls `UDIContractSubsystem::HostBeginNewGame`: the book
+begins on the level (`Book::Begin`: its start money; cards already on the board repriced), and the Scout
+is stood free by `UDIShedSubsystem::HostStandStart` (Award `startScout`). Prices go through
+`UDIContractSubsystem::Dear` (trucks, the tyre changer), `Catalogue::Reprice` (the parts book) and
+`FCatalogue::Reprice` (shed upgrades); a guest reprices when the host's level arrives on
+`ADIContractState::Economy`. Rent is taken in `Book::Step`; what the purse can't cover is let go.
+On Hard up a manual's book is hidden on the shelf until `HostMarkSurveyed` has its kind: a clipboard
+survey that gives advice, the start Scout, or any truck bought from the order sheet (its papers).
+
+SimTest `economy_test` checks the scale, the levels and scripted careers (restore, buy runners, buy
+refurbished) on every level.
+
 ## The board is for contracts
 
 The person, 30 Nov: "only contracts are available on the noticeboard", and its pinned notes are to be
@@ -121,7 +159,7 @@ powershell -ExecutionPolicy Bypass -File Tools\contract_test.ps1 -Editor "<Unrea
 
 Two copies on one PC, in the yard (it needs its noticeboard: `Tools/shed/ue_shed.py`). Host passes:
 `contract:joined`, `board-page`, `order-book` (the ledger is under the board and holds the other
-pages), `tiers` (a tier 3 card refused), `first-truck-free`, `cant-afford`,
+pages), `tiers` (a tier 3 card refused), `start` (a new game's purse and Scout), `cant-afford`,
 `posted`, `guest-took` (the guest took the card at the board from its own machine), `pinned` (the
 board in the shed has a note for that card, with its title, stamped TAKEN), `paid` (nothing
 before the work is done, then the pay with the early bonus, the purse and reputation), `bought` (the

@@ -69,6 +69,9 @@ struct FDISettings
 	bool bDayNight = true;      // the clock runs (off: the sun stays where it is)
 	int32 DayLength = 1440;     // real minutes for a whole day (default a real 24 hours; Dead Iron's: 30)
 	FString Weather = TEXT("changing");   // a DeadIronFront::WeatherPresets() key
+	// How forgiving the money is (Data/Contracts/economy.json level id: flush, fair, hard): a new game's,
+	// kept by that game (Sim/Contracts/Economy.h).
+	FString Economy = TEXT("fair");
 	// The prompts above the hot bar (which key or button does what); the owner, 0.4.0: "Tooltips should
 	// be a toggle to switch on and off in the gameplay settings menu". Each player's own.
 	bool bShowPrompts = true;

@@ -1,33 +1,165 @@
 {
- "about": "V6 balance (Docs/VehicleUpgrades.md \"Balance and paths\"): a scripted career that SimTest career_test runs (Sim/VehicleUpgrades/Career). A team starts with the free Ranger and an empty purse, works the contracts open to it (Data/Contracts: types, tuning) and buys down `fleet` in order as soon as each thing is affordable and on sale (an upgrade's `tier` in upgrades.json; trucks are always on the noticeboard, prices.json). Each stretch of work is the average of the contract types it can do at its top two open tiers: a type's pay, its reputation, and `workShare` of its work clock plus `travelHours`. `needs`: what a contract type takes (any one of its lists, all of a list): kind:<truck>, upg:<upgrade>, trucks:<n>, cap:<lamps|crane|bigCrane|boom>. A type not listed takes any truck. `limits`: the hours the whole fleet may take and the longest wait for one purchase.",
+ "about": "The economy's balance (Docs/VehicleUpgrades.md \"Balance and paths\", Docs/Contracts.md \"The Economy setting\"): a scripted career that SimTest economy_test runs (Sim/VehicleUpgrades/Career) on every Economy level (Data/Contracts/economy.json) and for three kinds of player: one who buys refurbished trucks off the board, one who finds wrecks and restores them, one who buys runners and puts them right. A team starts with the `start` trucks and the level's start money, works the contracts open to it (Data/Contracts: types, tuning) and buys down `fleet` in order as soon as each thing is affordable and on sale (an upgrade's `tier` in upgrades.json; trucks are always on the board, prices.json; `shed:<id>` a shed upgrade, `kit:all` one of every tool and piece of kit). Each stretch of work is the average of the contract types it can do at its top two open tiers: a type's pay (times the level's), its reputation, and `workShare` of its work clock plus `travelHours`. `restore`: a wreck's parts as a share of its refurbished price, and the hours of shed work it takes (hoursBase plus hoursPer1000 for each 1,000 pounds of that price); a runner takes half of both. `needs`: what a contract type takes (any one of its lists, all of a list): kind:<truck>, upg:<upgrade>, trucks:<n>, cap:<lamps|crane|bigCrane|boom>. A type not listed takes any truck. `limits`: the hours the whole list may take for a restorer on each level, and the longest wait for one purchase.",
  "workShare": 0.8,
  "travelHours": 0.25,
+ "start": [
+  "scout"
+ ],
+ "restore": {
+  "partsShare": 0.2,
+  "hoursBase": 2,
+  "hoursPer1000": 0.5
+ },
  "caps": {
-  "lamps": ["spotLamps", "floodLamps", "roofLampBar", "spotlightRing", "searchlight"],
-  "crane": ["partsDavit", "loadingCrane", "heavyCrane", "surveyorJib", "longBoom", "twinBoom", "aFrame"],
-  "bigCrane": ["loadingCrane", "heavyCrane", "surveyorJib", "longBoom", "twinBoom", "aFrame"],
-  "boom": ["heavyCrane", "longBoom", "twinBoom", "aFrame"]
+  "lamps": [
+   "spotLamps",
+   "floodLamps",
+   "roofLampBar",
+   "spotlightRing",
+   "searchlight"
+  ],
+  "crane": [
+   "partsDavit",
+   "loadingCrane",
+   "heavyCrane",
+   "surveyorJib",
+   "longBoom",
+   "twinBoom",
+   "aFrame"
+  ],
+  "bigCrane": [
+   "loadingCrane",
+   "heavyCrane",
+   "surveyorJib",
+   "longBoom",
+   "twinBoom",
+   "aFrame"
+  ],
+  "boom": [
+   "heavyCrane",
+   "longBoom",
+   "twinBoom",
+   "aFrame"
+  ]
  },
  "needs": {
-  "trailerCollect": [["trucks:1"]],
-  "twoTruckPull": [["trucks:2"]],
-  "lowLoader": [["kind:carrier"], ["kind:sixty"]],
-  "nightCallout": [["cap:lamps"]],
-  "liftAndRight": [["cap:crane"]],
-  "engineOut": [["cap:bigCrane"]],
-  "dieselConversion": [["kind:scout"], ["cap:crane"]],
-  "tankRecovery": [["upg:twinWinch"], ["upg:aFrame"], ["upg:twinBoom"]],
-  "abnormalLoad": [["kind:sixty"]],
-  "incident": [["trucks:3", "cap:boom"]],
-  "stormNight": [["trucks:3", "cap:lamps"]],
-  "restoration": [["upg:workshopFitOut"]]
+  "trailerCollect": [
+   [
+    "trucks:1"
+   ]
+  ],
+  "twoTruckPull": [
+   [
+    "trucks:2"
+   ]
+  ],
+  "lowLoader": [
+   [
+    "kind:carrier"
+   ],
+   [
+    "kind:sixty"
+   ]
+  ],
+  "nightCallout": [
+   [
+    "cap:lamps"
+   ]
+  ],
+  "liftAndRight": [
+   [
+    "cap:crane"
+   ]
+  ],
+  "engineOut": [
+   [
+    "cap:bigCrane"
+   ]
+  ],
+  "dieselConversion": [
+   [
+    "kind:scout"
+   ],
+   [
+    "cap:crane"
+   ]
+  ],
+  "tankRecovery": [
+   [
+    "upg:twinWinch"
+   ],
+   [
+    "upg:aFrame"
+   ],
+   [
+    "upg:twinBoom"
+   ]
+  ],
+  "abnormalLoad": [
+   [
+    "kind:sixty"
+   ]
+  ],
+  "incident": [
+   [
+    "trucks:3",
+    "cap:boom"
+   ]
+  ],
+  "stormNight": [
+   [
+    "trucks:3",
+    "cap:lamps"
+   ]
+  ],
+  "restoration": [
+   [
+    "upg:workshopFitOut"
+   ]
+  ]
  },
  "fleet": [
-  "kind:ranger", "upg:helperSprings", "upg:spotLamps", "upg:winchUprated", "kind:scout", "kind:wayfarer",
-  "upg:canvasTilt", "upg:loadingCrane", "upg:stabiliserLegs", "kind:boxtrailer", "kind:carrier", "upg:deckWinch",
-  "upg:hydraulicRamps", "kind:surveyor", "upg:surveyorJib", "kind:drover", "upg:longBoom", "upg:outriggers",
-  "upg:underlift", "kind:sixty", "upg:loadingWinch", "kind:colossus", "upg:twinWinch", "upg:heavyCrane",
-  "upg:workshopFitOut", "kind:thane", "upg:aFrame", "upg:twinBoom", "upg:extraAxle"
+  "kit:all",
+  "kind:ranger",
+  "upg:helperSprings",
+  "upg:spotLamps",
+  "shed:compressor",
+  "upg:winchUprated",
+  "kind:wayfarer",
+  "shed:welder",
+  "upg:canvasTilt",
+  "upg:loadingCrane",
+  "upg:stabiliserLegs",
+  "kind:boxtrailer",
+  "kind:carrier",
+  "upg:deckWinch",
+  "upg:hydraulicRamps",
+  "shed:overhead_hoist",
+  "kind:surveyor",
+  "upg:surveyorJib",
+  "shed:inspection_pit",
+  "kind:drover",
+  "upg:longBoom",
+  "upg:outriggers",
+  "upg:underlift",
+  "kind:sixty",
+  "upg:loadingWinch",
+  "kind:colossus",
+  "upg:twinWinch",
+  "upg:heavyCrane",
+  "upg:workshopFitOut",
+  "kind:thane",
+  "upg:aFrame",
+  "upg:twinBoom",
+  "upg:extraAxle"
  ],
- "limits": {"hours": 90, "waitHours": 12}
+ "limits": {
+  "hours": 170,
+  "waitHours": 16,
+  "levels": {
+   "flush": 135,
+   "fair": 170,
+   "hard": 240
+  }
+ }
 }

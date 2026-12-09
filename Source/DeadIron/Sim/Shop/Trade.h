@@ -51,13 +51,17 @@ struct TradeTuning
 	// A second-hand vehicle on the noticeboard (stage S5): its share of what the board charges, the age
 	// she comes at (0 sound .. 1 a wreck), and how long an order made by CB radio takes to reach the shed
 	// (seconds of the contract book's clock).
-	double VehicleUsed = 0.55, VehicleUsedAge = 0.85, RadioWait = 600;
+	double VehicleUsed = 0.25, VehicleUsedAge = 0.85, RadioWait = 600;
 	// The conditions a truck can be ordered in, in the order sheet's order (prices.json "vehicles"
 	// "conditions"). "dead" is the old second-hand one: VehicleUsed and VehicleUsedAge follow it.
 	std::vector<VehicleCondition> Conditions = StockConditions();
 	// From prices.json's "trade" and "vehicles" (missing values keep the defaults above).
 	void Read(const DeadIronSim::Json& Prices);
 };
+
+// The trade on an Economy level (Contracts/Economy.h): what Mr Hughes gives for a part times PartSale, and
+// how often a reconditioned or used part is in times Stock (never above 95%).
+TradeTuning WithEconomy(TradeTuning T, double PartSale, double Stock);
 
 // What a second-hand one costs when the board charges BoardPrice for her now. 0: none offered (she is
 // the free first truck, or the board charges nothing).

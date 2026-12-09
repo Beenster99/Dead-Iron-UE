@@ -75,9 +75,21 @@ UDIUpgradeSubsystem* UDIUpgradeSubsystem::Get(const UObject* WorldContext)
 	return W ? W->GetSubsystem<UDIUpgradeSubsystem>() : nullptr;
 }
 
-const DeadIronUpgrades::FCatalogue& UDIUpgradeSubsystem::Catalogue()
+static DeadIronUpgrades::FCatalogue& UpgradeCatalogue()
 {
 	static DeadIronUpgrades::FCatalogue C;
+	return C;
+}
+
+void UDIUpgradeSubsystem::UseEconomy(double Prices)
+{
+	Catalogue();
+	UpgradeCatalogue().Reprice(Prices);
+}
+
+const DeadIronUpgrades::FCatalogue& UDIUpgradeSubsystem::Catalogue()
+{
+	DeadIronUpgrades::FCatalogue& C = UpgradeCatalogue();
 	static bool bRead = false;
 	if (!bRead)
 	{
