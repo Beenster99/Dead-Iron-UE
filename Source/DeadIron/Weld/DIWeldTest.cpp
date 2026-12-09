@@ -599,7 +599,11 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (Teardown()->FinishOf(Door)->Plates[0].Welded != 0) return Fail(TEXT("small"), TEXT("a run was laid on the small generator"));
 		Pass(TEXT("small (the arc trips the small generator: no power, no weld)"));
 		const FVector Cart = Welder->CartOf()->GetActorLocation();
-		if (!CarryTo(Field.Get(), Cart + FVector(0, 160, 0), Why)) return Fail(TEXT("field"), TEXT("the field generator couldn't be carried over: ") + Why);
+		// (Beside the cart along her side, away from the small generator: set at +Y, with the cart 1.5 m off her
+		// door, it stood across the welder's lead to the small one and the plug pulled out.)
+		const FVector Side = FVector(Cart - Truck->GetActorLocation()).GetSafeNormal2D();
+		const FVector Along(-Side.Y, Side.X, 0.f);
+		if (!CarryTo(Field.Get(), Cart + Along * 160.f + Side * 40.f, Why)) return Fail(TEXT("field"), TEXT("the field generator couldn't be carried over: ") + Why);
 		if (!FillAndStart(Field.Get(), Why)) return Fail(TEXT("field"), Why);
 		Next();
 		return;
