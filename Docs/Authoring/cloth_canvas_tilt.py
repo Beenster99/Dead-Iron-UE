@@ -11,6 +11,7 @@ Makes, in /Game/Authored/Cloth (each made again if it is there):
   SM_DI_upg_canvasTilt_ranger_sheet   the sheet: one U of canvas over the hoops, in the tilt part's own frame
   DF_DI_upg_canvasTilt_ranger         its Dataflow graph (a copy of the engine's DF_StaticMeshClothTemplate)
   CA_DI_upg_canvasTilt_ranger         the cloth asset the game loads (Cloth/DICloth.cpp)
+  MI_DI_upg_canvasTilt_ranger_canvas  its material: the tilt's paint material, two-sided
 
 The sheet: top and both sides, from just over the hoops' tops down to 40 cm over her floor, the length of the
 tilt, in 5 cm squares, its top corners rounded as the hoops are bent; its UVs in metres (round, along), which
@@ -37,6 +38,7 @@ OUT = '/Game/Authored/Cloth'
 SHEET = f'SM_DI_{PART}_{KIND}_sheet'
 GRAPH = f'DF_DI_{PART}_{KIND}'
 CLOTH = f'CA_DI_{PART}_{KIND}'
+CANVAS = f'MI_DI_{PART}_{KIND}_canvas'
 TEMPLATE = '/ChaosClothAsset/DF_StaticMeshClothTemplate'
 CLOTH_TEMPLATE = '/ChaosClothAsset/CA_Template'
 TERMINAL = 'ClothAssetTerminal'
@@ -75,6 +77,24 @@ def tilt_frame():
     if order != [2, 0, 1]:
         raise RuntimeError(f'{PART_MESH} is {size} cm: expected z the least (up), then x (across), y the most (along)')
     return mesh, lo, hi
+
+
+def canvas_material(paint):
+    """The cloth's canvas: the tilt's paint material, made two-sided (the sheet is one layer of triangles, seen
+    from outside and from under the tilt)."""
+    path = f'{OUT}/{CANVAS}'
+    if eal.does_asset_exist(path):
+        eal.delete_asset(path)
+    mi = unreal.AssetToolsHelpers.get_asset_tools().create_asset(CANVAS, OUT, unreal.MaterialInstanceConstant,
+                                                                unreal.MaterialInstanceConstantFactoryNew())
+    unreal.MaterialEditingLibrary.set_material_instance_parent(mi, paint)
+    o = mi.get_editor_property('base_property_overrides')
+    o.set_editor_property('override_two_sided', True)
+    o.set_editor_property('two_sided', True)
+    mi.set_editor_property('base_property_overrides', o)
+    unreal.MaterialEditingLibrary.update_material_instance(mi)
+    eal.save_loaded_asset(mi, False)
+    return mi
 
 
 def material_of(mesh):
@@ -257,7 +277,7 @@ def weight(p, hoops, a0, a1, bottom):
 
 def main():
     mesh, lo, hi = tilt_frame()
-    canvas = material_of(mesh)
+    canvas = canvas_material(material_of(mesh))
     log(f'{PART_MESH}: box {lo.x:.1f},{lo.y:.1f},{lo.z:.1f} .. {hi.x:.1f},{hi.y:.1f},{hi.z:.1f}; canvas {canvas.get_path_name()}')
     sheet = make_sheet(lo, hi, canvas)
     graph = make_graph(sheet)
