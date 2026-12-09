@@ -47,8 +47,8 @@ struct TradeTuning
 	int Most = 3;               // the most second-hand ones of a part on a day
 	double Sell = 0.15;         // what a good part sells for, as a share of new
 	double ScrapPerKg = 0.01;   // pounds a kilo for one past saving
-	double RustLoss = 0.6;      // a wholly rusty part loses this share of its value
-	double HoleLoss = 0.7;      // and one rusted right through this
+	double RustLoss = 0.75;     // a wholly rusty part loses this share of its value
+	double HoleLoss = 0.9;      // and one rusted right through this
 	// A second-hand vehicle on the noticeboard (stage S5): its share of what the board charges, the age
 	// she comes at (0 sound .. 1 a wreck), and how long an order made by CB radio takes to reach the shed
 	// (seconds of the contract book's clock).

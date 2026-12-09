@@ -16,15 +16,6 @@
   "rustLoss": 0.6,
   "holeLoss": 0.7
  },
- "sale": {
-  "_note": "Selling a whole truck (Sim/Shop/TruckSale.h, Docs/Shop.md \"Selling a truck\"): her list price (Data/Contracts/prices.json kinds) times a share by her real condition. Her parts are scored as the wreck survey scores them, weighed by price new, a missing part as past saving, and set against the same parts dealt at each order condition's age (vehicles.conditions); a truck as worn as a condition is worth `margin` of that condition's share (the best of `seeds` such trucks is the reference). Each fault she has takes `perNeed` per point of its Needs, down to `runningFloor`. Never under `least`. Buyers pay `buyer` of her value (trade), so buying and selling back untouched never pays (SimTest/Sale).",
-  "margin": 0.85,
-  "seeds": 12,
-  "perNeed": 0.07,
-  "runningFloor": 0.5,
-  "least": 0.03,
-  "buyer": 0.8
- },
  "vehicles": {
   "radioWait": 600,
   "conditions": [
