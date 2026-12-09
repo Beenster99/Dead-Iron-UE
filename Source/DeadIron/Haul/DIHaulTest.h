@@ -44,6 +44,7 @@ private:
 	FVector UpFoot = FVector::ZeroVector, UpDir = FVector::ForwardVector;
 	double UpZ0 = 0, UpBestAlong = -1e9, UpBestRise = 0;
 	bool bClimberHealed = false;
+	double NextLean = 0;
 	void Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrake, bool bStarter);
 	FDITruckControls LorryControls;
 	// Where the Ranger was stood, and whether her handbrake has been let off for the winding.

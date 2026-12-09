@@ -69,7 +69,8 @@ void ADIHaulTest::Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrak
 	C.bStarter = bStarter;
 	C.Throttle = Throttle;
 	C.Brake = Brake;
-	C.Gear = 1;
+	// (Cranked in neutral: in gear her starter doesn't turn her, as the drive test starts its trucks.)
+	C.Gear = bStarter || Throttle <= 0.f ? 0 : 1;
 	C.Range = 1;
 	C.bHandbrake = bHandbrake;
 	T->HostSetControls(C);
@@ -326,10 +327,32 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 9:
-		if (In < 2.0) return;
+	{
+		// How the Carrier stands with her home and the ramps up, every half second, against the ground under
+		// her (9 Dec: the lorry leant 12.9 deg, past her handbrake's 12, 3.7 s after home, and she slid off).
+		if (In >= NextLean)
+		{
+			NextLean = In + 0.5;
+			const FRotator R = L->GetActorRotation();
+			const double Lean = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(L->GetActorUpVector().Z, -1.0, 1.0)));
+			FHitResult G;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIHaulTestGround), false, L);
+			Q.AddIgnoredActor(D);
+			double Slope = -1;
+			if (W->LineTraceSingleByChannel(G, L->GetActorLocation() + FVector(0, 0, 50), L->GetActorLocation() - FVector(0, 0, 800), ECC_Visibility, Q))
+				Slope = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(G.ImpactNormal.Z, -1.0, 1.0)));
+			const UPrimitiveComponent* B = Cast<UPrimitiveComponent>(L->GetRootComponent());
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: %.1f s after ramps-up: the Carrier pitch %.1f roll %.1f (leans %.1f deg; ground %.1f deg), %.0f cm/s, %s, %s; the Ranger %s"),
+				In, R.Pitch, R.Roll, Lean, Slope, B ? B->GetPhysicsLinearVelocity().Size() : 0.0, L->bResting ? TEXT("resting") : TEXT("awake"),
+				L->SimState() && L->SimState()->Handbrake ? TEXT("handbrake on") : TEXT("handbrake off"), Haul->IsHome(D) ? TEXT("home") : TEXT("NOT home"));
+		}
+		if (In < 6.0) return;
+		if (!Haul->IsHome(D)) { Fail(TEXT("stays-home"), TEXT("she left the deck after the ramps folded (see the 'after ramps-up' lines)")); return; }
+		Pass(TEXT("stays-home (6 s with her ramps up)"));
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("haul_home.png"), false, false);
 		Next();
 		return;
+	}
 	case 10:
 	{
 		// (V5) The Sixty low trailer: stood on clear ground near the player, a trailer with a deck.

@@ -237,9 +237,13 @@ void ADILieTest::Tick(float DeltaSeconds)
 		Pass(TEXT("getup"));
 		// A truck: any there is, or one ordered as a player would.
 		UDITruckSubsystem* T = UDITruckSubsystem::Get(this);
+		// (The nearest to them, within 60 m: the last in the list was often a deal truck the director had just
+		// stood out on the estate, 600 m off, 9 Dec.)
 		if (T)
 			for (ADITruck* Tr : T->All())
-				if (IsValid(Tr)) Truck = Tr;
+				if (IsValid(Tr) && FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < 6000.0 &&
+					(!Truck.IsValid() || FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < FVector::Dist(Truck->GetActorLocation(), P->GetActorLocation())))
+					Truck = Tr;
 		if (!Truck.IsValid())
 		{
 			FString Why;
@@ -256,7 +260,9 @@ void ADILieTest::Tick(float DeltaSeconds)
 			if (StepAge < 4.0) return;
 			if (UDITruckSubsystem* T = UDITruckSubsystem::Get(this))
 				for (ADITruck* Tr : T->All())
-					if (IsValid(Tr)) Truck = Tr;
+					if (IsValid(Tr) && FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < 6000.0 &&
+						(!Truck.IsValid() || FVector::Dist(Tr->GetActorLocation(), P->GetActorLocation()) < FVector::Dist(Truck->GetActorLocation(), P->GetActorLocation())))
+						Truck = Tr;
 			if (!Truck.IsValid()) return Fail(TEXT("under"), TEXT("the truck ordered never came"));
 		}
 		if (StepAge < (bOrdered ? 6.0 : 1.0)) return;
