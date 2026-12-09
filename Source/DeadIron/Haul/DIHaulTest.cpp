@@ -414,7 +414,8 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		UpFoot = R->FootAt();
 		UpDir = (C2->GetActorLocation() - UpFoot).GetSafeNormal2D();
 		const FVector At = UpFoot - UpDir * 500.f;
-		Climber = Trucks->Spawn(TEXT("scout"), At + FVector(0, 0, 60.f), float(UpDir.Rotation().Yaw));
+		// (Spawn takes her actor's yaw; her nose is its -Y, so it heads that yaw less 90.)
+		Climber = Trucks->Spawn(TEXT("scout"), At + FVector(0, 0, 60.f), float(FRotator::NormalizeAxis(UpDir.Rotation().Yaw + 90.0)));
 		if (!Climber.IsValid()) { Fail(TEXT("drive-up"), TEXT("couldn't stand a Scout behind her ramps")); return; }
 		UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: ramps' foot %s, a Scout at %s heading %s"), *UpFoot.ToString(), *At.ToString(), *UpDir.ToString());
 		if (Cam)
