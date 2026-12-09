@@ -1085,8 +1085,12 @@ void UDITeardownComponent::ShowWork(float Dt)
 		UStaticMeshComponent* C = T->PartMesh(P);
 		const FDIPartFinish* F = FinishOf(P);
 		if (!C || !F) continue;
-		DIWorkshopLook::Apply(C, Kind(), P, *F, Maps.Draw(P));
-		LookShown.Add(P, *F);
+		if (DIWorkshopLook::Apply(C, Kind(), P, *F, Maps.Draw(P))) LookShown.Add(P, *F);
+		else
+		{
+			LookShown.Remove(P);
+			bLooksPending = true;
+		}
 	}
 }
 
@@ -1174,6 +1178,9 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		ShowBolts();
 		ShowNuts();
 	}
+	// (A look still waiting for its mesh or wear map to load, on every machine: only the looks, never the
+	// parts' shown or hidden state, which ShowAll would put back mid-change: bay:part-boxes, 8 Dec 2026.)
+	if (bLooksPending) ShowLooks();
 	ShowWork(DeltaTime);
 	ShowHinges(DeltaTime);
 	ShowJacks();
@@ -1199,6 +1206,27 @@ void UDITeardownComponent::OnRep_Jacks()
 }
 void UDITeardownComponent::OnRep_Finishes() { ShowAll(); }
 
+void UDITeardownComponent::ShowLooks()
+{
+	ADITruck* T = Truck();
+	if (!T) return;
+	bLooksPending = false;
+	for (const FDIPartFinish& F : Finishes)
+	{
+		UStaticMeshComponent* C = T->PartMesh(F.Part);
+		if (!C) continue;
+		const FDIPartFinish* Was = LookShown.Find(F.Part);
+		if (Was && Was->SameLook(F)) continue;
+		// (Not yet when its mesh or wear map is still loading: the tick tries again until every look is on.)
+		if (!DIWorkshopLook::Apply(C, Kind(), F.Part, F, Maps.Draw(F.Part)))
+		{
+			bLooksPending = true;
+			continue;
+		}
+		LookShown.Add(F.Part, F);
+	}
+}
+
 void UDITeardownComponent::ShowAll()
 {
 	ADITruck* T = Truck();
@@ -1220,15 +1248,7 @@ void UDITeardownComponent::ShowAll()
 			T->PartMesh(N)->SetRelativeRotation(HalfRound);
 		}
 	}
-	for (const FDIPartFinish& F : Finishes)
-	{
-		UStaticMeshComponent* C = T->PartMesh(F.Part);
-		if (!C) continue;
-		const FDIPartFinish* Was = LookShown.Find(F.Part);
-		if (Was && Was->SameLook(F)) continue;
-		DIWorkshopLook::Apply(C, Kind(), F.Part, F, Maps.Draw(F.Part));
-		LookShown.Add(F.Part, F);
-	}
+	ShowLooks();
 	// (Her model is built when her kind arrives: until then there is nothing to show on.)
 	bShownOnce = bAnyMesh;
 	ShowBolts();
