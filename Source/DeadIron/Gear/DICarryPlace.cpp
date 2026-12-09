@@ -1,4 +1,5 @@
 #include "Gear/DICarryPlace.h"
+#include "Engine/OverlapResult.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
@@ -251,6 +252,21 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
 	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q)
 		&& !IntoTruckPart(World, Centre, Turn, Half);
+	WhyNot.Reset();
+	if (!bOk)
+	{
+		if (bTooBigForShelf) WhyNot = TEXT("too big for the board");
+		else if (IntoTruckPart(World, Centre, Turn, Half)) WhyNot = TEXT("into a truck's part");
+		else
+		{
+			TArray<FOverlapResult> Into;
+			World->OverlapMultiByChannel(Into, Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q);
+			for (const FOverlapResult& O : Into)
+				if (O.bBlockingHit && O.GetComponent())
+					WhyNot += (WhyNot.IsEmpty() ? TEXT("into ") : TEXT(", ")) + O.GetComponent()->GetOwner()->GetActorNameOrLabel() + TEXT(".") + O.GetComponent()->GetName();
+		}
+		WhyNot += FString::Printf(TEXT(" (a box %s about %s)"), *(Half * 2.0).ToCompactString(), *Centre.ToCompactString());
+	}
 	bShown = true;
 }
 

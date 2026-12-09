@@ -764,7 +764,7 @@ void ADIShopTest::TickHost()
 			const bool bMet = GetWorld()->LineTraceSingleByChannel(Met, Cam, Cam + LookDir * 400.0, ECC_Visibility, LookQ);
 			Fail(ShelfStep, FString::Printf(TEXT("looking at the board at %s the square is %s, %s, %s, at %s; she stands at %s, the camera at %s (%.0f cm from the board), and the look meets %s at %s (normal %s)"),
 				*ShelfAim.ToCompactString(), Place.bShown ? TEXT("shown") : TEXT("not shown"),
-				Place.bShelf ? TEXT("on a shelf") : TEXT("on the floor"), Place.bOk ? TEXT("orange") : TEXT("red"), *Place.Foot.ToCompactString(),
+				Place.bShelf ? TEXT("on a shelf") : TEXT("on the floor"), Place.bOk ? TEXT("orange") : *(TEXT("red: ") + Place.WhyNot), *Place.Foot.ToCompactString(),
 				*Me->GetActorLocation().ToCompactString(), *Cam.ToCompactString(), FVector::Dist(Cam, ShelfAim),
 				bMet && Met.GetActor() ? *Met.GetActor()->GetActorNameOrLabel() : TEXT("nothing"), *Met.ImpactPoint.ToCompactString(), *Met.ImpactNormal.ToCompactString()));
 			return;
