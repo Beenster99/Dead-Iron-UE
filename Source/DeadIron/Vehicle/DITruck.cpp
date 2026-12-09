@@ -513,6 +513,10 @@ void ADITruck::SetupBody()
 	// Parts whose one hull would fill her bed or roof are their pieces' boxes instead.
 	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
 		if (Welded.Contains(P.Value)) BuildPieces(P.Value, P.Key);
+	// (Pushed out of anything she is found in (stood in a floor, a wall), at a walk, never thrown: 9 Dec, the
+	// Ranger stood in the shed's bay was found 870 m away and 170 m up in the lie test.)
+	Root->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);
+	Root->BodyInstance.SetMaxDepenetrationVelocity(100.f);
 	Root->SetSimulatePhysics(true);
 	for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 	AppliedMass = -1;
