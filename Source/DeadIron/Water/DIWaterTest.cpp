@@ -538,6 +538,16 @@ bool ADIWaterTest::PickBurn(FVector& OutAt, FVector& OutAlong) const
 			for (const DeadIronSim::FWaterFord& F : W->Fords)
 				bNearFord |= FMath::Square(F.X - St.X[P]) + FMath::Square(F.Z - St.Z[P]) < 40.0 * 40.0;
 			if (bNearFord) continue;
+			// Nor where a burn runs under a plugin river (its body draws over the ribbon there).
+			bool bNearRiver = false;
+			for (const DeadIronSim::FWaterStream& Rv : W->Streams)
+			{
+				if (Rv.Kind != "river") continue;
+				for (size_t Q = 0; Q < Rv.X.size() && !bNearRiver; ++Q)
+					bNearRiver = FMath::Square(Rv.X[Q] - St.X[P]) + FMath::Square(Rv.Z[Q] - St.Z[P]) < 40.0 * 40.0;
+				if (bNearRiver) break;
+			}
+			if (bNearRiver) continue;
 			const double D = FMath::Square(St.X[P] - Fx) + FMath::Square(St.Z[P] - Fz);
 			if (D >= Best) continue;
 			Best = D;

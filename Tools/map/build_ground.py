@@ -425,10 +425,45 @@ def main():
         for o in (-3, -1.5, 1.5, 3):
             p = line + nrm * o
             g = np.minimum(g, height_at(H, f, p[:, 0], p[:, 1]))
-        g = np.minimum.accumulate(g)                      # downhill all the way (the map draws a burn downstream)
-        bed = g - spec["cut"]
         streams.append({"id": w["id"], "kind": "river" if ww == "river" else "stream", "line": line, "name": t.get("name", ""),
-                        "bed": bed, "water": bed + spec["depth"], "length": float(len(line))})
+                        "low": g, "length": float(len(line))})
+    # Downhill all the way (the map draws a burn downstream), along each river as one chain: a river the map
+    # draws as several lines end to end is levelled as one, so its water can't step where they meet. Narrow
+    # dips (under DIP_SPAN m along the line: a hole in the survey, a pool) are closed over first, so one low
+    # spot can't hold the water down for everything after it. (Until 9 Dec each line ran its own running
+    # minimum: Saddell Water's upper line hit a low spot and held its water flat, cut 6 m into the rising
+    # ground, for 150 m, and the next line began 6 m higher.)
+    DIP_SPAN = int(WA.get("dipSpan", 40))
+    nxt = {}
+    for a_, sa in enumerate(streams):
+        for b_, sb in enumerate(streams):
+            if a_ != b_ and sa["kind"] == sb["kind"] and sa["name"] and sa["name"] == sb["name"] and b_ not in nxt.values() \
+                    and np.hypot(*(sa["line"][-1] - sb["line"][0])) < 4.0:
+                nxt[a_] = b_
+                break
+    heads = [i for i in range(len(streams)) if i not in nxt.values()]
+    for h in heads:
+        chain = [h]
+        while chain[-1] in nxt and nxt[chain[-1]] not in chain:
+            chain.append(nxt[chain[-1]])
+        g = np.concatenate([streams[i]["low"] for i in chain])
+        if len(g) > 2 * DIP_SPAN:
+            # (A closing: the lowest of the highest within DIP_SPAN/2 either way fills dips narrower than DIP_SPAN.)
+            r_ = DIP_SPAN // 2
+            gp = np.pad(g, r_, mode="edge")
+            hi_ = np.max([gp[k:k + len(g)] for k in range(2 * r_ + 1)], axis=0)
+            hp = np.pad(hi_, r_, mode="edge")
+            g = np.min([hp[k:k + len(g)] for k in range(2 * r_ + 1)], axis=0)
+        g = np.minimum.accumulate(g)
+        at = 0
+        for i in chain:
+            s = streams[i]
+            n_ = len(s["line"])
+            spec = WA[s["kind"]]
+            s["bed"] = g[at:at + n_] - spec["cut"]
+            s["water"] = s["bed"] + spec["depth"]
+            at += n_
+            del s["low"]
 
     def carve(s, ease=None, keep=None):
         """Cut a burn's channel: the bed under its width, banks blended out (eased to `ease` m where given)."""
