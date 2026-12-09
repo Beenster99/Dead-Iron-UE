@@ -1002,7 +1002,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		};
 		{
 			FRow& Row = Add(EKind::Date, InGame() ? TEXT("Date") : TEXT("Start date"), Utf8(DateText(Year, Doy)),
-				TEXT("The day the sun, the moon, the season and the leaves are for: step the day, month or year. Enter goes back to Dead Iron's own, 7 September 2026"));
+				TEXT("The day the sun, the moon, the season and the leaves are for: step the day, month or year. Enter goes back to the default, 7 September 2026"));
 			static const TCHAR* Months[] = {TEXT("January"), TEXT("February"), TEXT("March"), TEXT("April"), TEXT("May"), TEXT("June"), TEXT("July"),
 				TEXT("August"), TEXT("September"), TEXT("October"), TEXT("November"), TEXT("December")};
 			Row.Cells.Add({FString::FromInt(Day), [this, SetWhen, Year, Month, Day, Hour](int32 Dir) {
@@ -1041,7 +1041,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				if (Sm == Month && Sd == Day) At = I;
 			}
 			Setting(TEXT("Season"), At == INDEX_NONE ? FString(TEXT("Your own date")) : FString(UTF8_TO_TCHAR(Ss[At].Label)),
-				TEXT("Start in autumn (Dead Iron's own), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
+				TEXT("Start in autumn (the default), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
 				[this, SetWhen, Year, Hour, At](int32 D) {
 					const std::vector<DeadIronSim::FSeason>& S2 = DeadIronSim::Seasons();
 					const DeadIronSim::FSeason& Pick = S2[Wrap((At == INDEX_NONE ? 0 : At) + D, (int32)S2.size())];
@@ -1061,8 +1061,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			const int32 M = L[At];
 			const FString Len = M < 60 ? FString::Printf(TEXT("%d minutes"), M) : M == 60 ? FString(TEXT("1 hour")) : M == 1440 ? FString(TEXT("24 hours (real time)"))
 							  : M % 60 == 0 ? FString::Printf(TEXT("%d hours"), M / 60) : FString::Printf(TEXT("%.1f hours"), M / 60.0);
-			Slide(TEXT("Day length"), M == DeadIronDayMinutes ? Len + TEXT(" (Dead Iron's)") : Len,
-				TEXT("Real time for a whole game day, with the cycle on. Dead Iron's own is 30 minutes"), L.size() > 1 ? float(At) / float(L.size() - 1) : 0.0f,
+			Slide(TEXT("Day length"), M == DeadIronDayMinutes ? Len + TEXT(" (default)") : Len,
+				TEXT("Real time for a whole game day, with the cycle on. The default is 30 minutes"), L.size() > 1 ? float(At) / float(L.size() - 1) : 0.0f,
 				[&S, Wx, At](int32 D) {
 					const std::vector<int>& L2 = DayLengths();
 					S.DayLength = L2[FMath::Clamp(At + D, 0, (int32)L2.size() - 1)];
@@ -1123,13 +1123,13 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Info(FString::Printf(TEXT("Driving: left stick steers, %s accelerates, %s brakes, %s handbrake, %s / %s gears, %s starter, %s gets out."),
 			*FDIKeys::PadText(EDIKey::Throttle), *FDIKeys::PadText(EDIKey::Brake), *FDIKeys::PadText(EDIKey::Handbrake), *FDIKeys::PadText(EDIKey::GearUp),
 			*FDIKeys::PadText(EDIKey::GearDown), *FDIKeys::PadText(EDIKey::Starter), *FDIKeys::PadText(EDIKey::Leave)));
-		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter), as in Dead Iron; a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
+		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter); a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
 		Back();
 		break;
 	}
 	case EPage::Keys:
 	{
-		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came (the controller's are Dead Iron's layout)"), [this]() {
+		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came"), [this]() {
 			FDIKeys::ResetAll();
 			ListenAction = -1;
 			Refresh();
@@ -1173,7 +1173,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			const FString Clash = FDIKeys::Clash((EDIKey)I);
 			if (!Clash.IsEmpty()) Row.Warning = FString::Printf(TEXT("Shares a key with \"%s\""), *Clash);
 		}
-		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set, as in Dead Iron. Esc on the keyboard is always the menu."));
+		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set. Esc on the keyboard is always the menu."));
 		Back();
 		break;
 	}
@@ -1530,9 +1530,11 @@ void SDIFrontMenu::Move(int32 Dir)
 void SDIFrontMenu::StepRow(int32 Index, int32 Dir)
 {
 	if (!Rows.IsValidIndex(Index) || Rows[Index].bDisabled) return;
-	if (Rows[Index].Step)
+	// (A copy, as ChooseRow's: a step that calls Changed remakes Rows, and the row's own function with it,
+	// while it is still running: the Season row's step crashed the game, 0.13.0 playtest.)
+	if (const TFunction<void(int32)> Step = Rows[Index].Step)
 	{
-		Rows[Index].Step(Dir);
+		Step(Dir);
 		Sound(EDIMenuSound::Step);
 	}
 	Refresh();

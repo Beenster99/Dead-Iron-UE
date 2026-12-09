@@ -104,9 +104,9 @@ const std::vector<FWeatherPreset>& WeatherPresets()
 	using K = EWeatherKind;
 	using D = EWeatherDifficulty;
 	static const std::vector<FWeatherPreset> P = {
-		{"changing", "Changes by itself", "Dead Iron's own west-coast weather: spells of dry, showers, rain and fog dealt ahead, the forecast on the yard radio", false, K::Dry, false, D::Changeable},
-		{"settled", "Changes by itself: settled", "As Dead Iron deals it, in a settled autumn: longer dry spells, the ground firmer", false, K::Dry, false, D::Settled},
-		{"wet", "Changes by itself: wet", "As Dead Iron deals it, in a wet autumn: more rain, the burns up more often, soft ground", false, K::Dry, false, D::Wet},
+		{"changing", "Changes by itself", "West-coast weather: spells of dry, showers, rain and fog dealt ahead, the forecast on the yard radio", false, K::Dry, false, D::Changeable},
+		{"settled", "Changes by itself: settled", "A settled autumn: longer dry spells, the ground firmer", false, K::Dry, false, D::Settled},
+		{"wet", "Changes by itself: wet", "A wet autumn: more rain, the burns up more often, soft ground", false, K::Dry, false, D::Wet},
 		{"dry", "Always dry", "A dry day held, the ground drying out", true, K::Dry, false, D::Changeable},
 		{"showers", "Always showers", "Showers coming and going, held", true, K::Showers, false, D::Changeable},
 		{"steady", "Always steady rain", "Steady rain held: the ground softens and the burns rise", true, K::Steady, false, D::Changeable},

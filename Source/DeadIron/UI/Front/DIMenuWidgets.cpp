@@ -10,6 +10,7 @@
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/Overlay.h"
+#include "Components/ScaleBox.h"
 #include "Components/OverlaySlot.h"
 #include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
@@ -20,6 +21,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Containers/Ticker.h"
 #include "Game/DIKeys.h"
 #include "Net/DINetVersion.h"
 #include "Net/DISession.h"
@@ -75,6 +77,18 @@ void Painted(UTextBlock* T)
 {
 	T->SetShadowOffset(FVector2D(1.f, 1.f));
 	T->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.6f));
+}
+
+// A click's work, done on the next tick rather than inside the button's own click (0.13.0 playtest crash:
+// "crash when I changed weather"). A step can change the page's shape (the Season row to winter), and the
+// menu then makes its rows again: done inside the click, that freed the very button and row whose click
+// was still running in Slate, and the game crashed. On the next tick nothing of the old row is in use.
+void Later(TWeakPtr<SDIFrontMenu> M, TFunction<void(SDIFrontMenu&)> Work)
+{
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([M, Work = MoveTemp(Work)](float) {
+		if (TSharedPtr<SDIFrontMenu> P = M.Pin()) Work(*P);
+		return false;
+	}));
 }
 
 FButtonStyle PlainButton(const FLinearColor& Hover)
@@ -190,9 +204,11 @@ UWidget* UDIMenuRow::SmallButton(const FString& Text, TFunction<void()> Click, U
 	UDIMenuHook* H = Hook();
 	TWeakPtr<SDIFrontMenu> M = Menu;
 	H->Click = [M, Click = MoveTemp(Click)]() {
-		if (Click) Click();
-		// (The menu keeps the keys: a clicked button never holds the focus.)
-		if (TSharedPtr<SDIFrontMenu> P = M.Pin()) P->TakeFocusBack();
+		Later(M, [Click](SDIFrontMenu& P) {
+			if (Click) Click();
+			// (The menu keeps the keys: a clicked button never holds the focus.)
+			P.TakeFocusBack();
+		});
 	};
 	B->OnClicked.AddDynamic(H, &UDIMenuHook::OnClick);
 	if (OutBox) *OutBox = Box;
@@ -210,7 +226,9 @@ UWidget* UDIMenuRow::Arrow(const TCHAR* Glyph, int32 Dir, int32 Cell)
 		P->Selected = I;
 		if (Cell >= 0 && P->Rows[I].Cells.IsValidIndex(Cell) && P->Rows[I].Cells[Cell].Step)
 		{
-			P->Rows[I].Cells[Cell].Step(Dir);
+			// (A copy: the step remakes the rows, and with them the cell's own function.)
+			const TFunction<void(int32)> Step = P->Rows[I].Cells[Cell].Step;
+			Step(Dir);
 			P->Refresh();
 			P->Sound(EDIMenuSound::Step);
 		}
@@ -240,10 +258,21 @@ void UDIMenuRow::Setup(TWeakPtr<SDIFrontMenu> InMenu, int32 InIndex)
 		Painted(T);
 		return T;
 	};
-	auto Fixed = [this](UWidget* In, float W) {
+	// A fixed width; words too long for it are scaled down to fit (never up), so a long value such as
+	// "24 hours (real time)" stays inside its box instead of running out of it (0.13.0 playtest: "font size
+	// is too large for some menu settings, like day length"). The width never changes on hover.
+	auto Fixed = [this](UWidget* In, float W, bool bFit = true) {
 		USizeBox* B = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
 		B->SetWidthOverride(W);
-		B->SetContent(In);
+		if (bFit && Cast<UTextBlock>(In))
+		{
+			UScaleBox* Fit = WidgetTree->ConstructWidget<UScaleBox>(UScaleBox::StaticClass());
+			Fit->SetStretch(EStretch::ScaleToFit);
+			Fit->SetStretchDirection(EStretchDirection::DownOnly);
+			Fit->SetContent(In);
+			B->SetContent(Fit);
+		}
+		else B->SetContent(In);
 		return B;
 	};
 	TWeakPtr<SDIFrontMenu> WM = Menu;
@@ -282,11 +311,16 @@ void UDIMenuRow::Setup(TWeakPtr<SDIFrontMenu> InMenu, int32 InIndex)
 		SS.SetNormalBarImage(Rounded(FLinearColor(0.f, 0.f, 0.f, 0.55f), 2.f));
 		SS.SetHoveredBarImage(Rounded(FLinearColor(0.f, 0.f, 0.f, 0.65f), 2.f));
 		SS.SetDisabledBarImage(Rounded(FLinearColor(0.f, 0.f, 0.f, 0.3f), 2.f));
-		FSlateBrush Thumb = Rounded(FDIStyle::Paint, 2.f, FLinearColor(0.f, 0.f, 0.f, 0.6f), 1.f);
-		Thumb.ImageSize = FVector2D(12.f, 26.f);
-		SS.SetNormalThumbImage(Thumb);
-		SS.SetHoveredThumbImage(Rounded(FLinearColor(1.f, 0.85f, 0.55f), 2.f, FLinearColor(0.f, 0.f, 0.f, 0.6f), 1.f));
-		SS.SetDisabledThumbImage(Rounded(FDIStyle::PaintDim, 2.f));
+		// (Every thumb brush needs its size: a rounded box brush made without one is 0 x 0, so the knob
+		// vanished as soon as the mouse was on it or dragging it, 0.13.0 playtest.)
+		auto ThumbOf = [](const FLinearColor& C) {
+			FSlateBrush B = Rounded(C, 2.f, FLinearColor(0.f, 0.f, 0.f, 0.6f), 1.f);
+			B.ImageSize = FVector2D(12.f, 26.f);
+			return B;
+		};
+		SS.SetNormalThumbImage(ThumbOf(FDIStyle::Paint));
+		SS.SetHoveredThumbImage(ThumbOf(FLinearColor(1.f, 0.85f, 0.55f)));
+		SS.SetDisabledThumbImage(ThumbOf(FDIStyle::PaintDim));
 		SS.BarThickness = 5.f;
 		Slider->SetWidgetStyle(SS);
 		Slider->SetSliderBarColor(FDIStyle::Yellow);
@@ -300,19 +334,18 @@ void UDIMenuRow::Setup(TWeakPtr<SDIFrontMenu> InMenu, int32 InIndex)
 			P->Rows = P->BuildRows();   // the words follow the drag; saved when it's let go
 		};
 		H->CaptureEnd = [WM]() {
-			if (TSharedPtr<SDIFrontMenu> P = WM.Pin())
-			{
-				P->Changed();
-				P->Sound(EDIMenuSound::Step);
-				P->TakeFocusBack();
-			}
+			Later(WM, [](SDIFrontMenu& P) {
+				P.Changed();
+				P.Sound(EDIMenuSound::Step);
+				P.TakeFocusBack();
+			});
 		};
 		Slider->OnValueChanged.AddDynamic(H, &UDIMenuHook::OnValue);
 		Slider->OnMouseCaptureEnd.AddDynamic(H, &UDIMenuHook::OnCaptureEnd);
-		Add(Fixed(Slider, 260.f), 14.f);
-		ValueText = NewText(EDIFace::Value, ValueSize, FDIStyle::Paint);
+		Add(Fixed(Slider, 240.f), 14.f);
+		ValueText = NewText(EDIFace::Value, ValueSize - 2, FDIStyle::Paint);
 		ValueText->SetJustification(ETextJustify::Right);
-		Add(Fixed(ValueText, 130.f));
+		Add(Fixed(ValueText, 190.f));
 		break;
 	}
 	case EKind::Keys:
@@ -338,7 +371,7 @@ void UDIMenuRow::Setup(TWeakPtr<SDIFrontMenu> InMenu, int32 InIndex)
 		}
 		WarnText = NewText(EDIFace::Value, ValueSize - 8, FDIStyle::Warn);
 		WarnText->SetAutoWrapText(true);
-		Add(Fixed(WarnText, 150.f));
+		Add(Fixed(WarnText, 150.f, false));   // (it wraps)
 		break;
 	case EKind::Text:
 	{
@@ -435,14 +468,17 @@ void UDIMenuRow::Show(float Fade)
 void UDIMenuRow::NativeOnClicked()
 {
 	Super::NativeOnClicked();
-	TSharedPtr<SDIFrontMenu> M = Menu.Pin();
-	if (!M || !M->Rows.IsValidIndex(Index) || M->ListenAction >= 0) return;
-	const EKind K = M->Rows[Index].Kind;
-	M->Selected = Index;
-	// The tape itself: an action is done, a toggle thrown, a choice stepped on; the rest have their own controls.
-	if (K == EKind::Action || K == EKind::Toggle) M->ChooseRow(Index);
-	else if (K == EKind::Choice) M->StepRow(Index, 1);
-	M->TakeFocusBack();
+	// (On the next tick: see Later.)
+	const int32 I = Index;
+	Later(Menu, [I](SDIFrontMenu& M) {
+		if (!M.Rows.IsValidIndex(I) || M.ListenAction >= 0) return;
+		const EKind K = M.Rows[I].Kind;
+		M.Selected = I;
+		// The tape itself: an action is done, a toggle thrown, a choice stepped on; the rest have their own controls.
+		if (K == EKind::Action || K == EKind::Toggle) M.ChooseRow(I);
+		else if (K == EKind::Choice) M.StepRow(I, 1);
+		M.TakeFocusBack();
+	});
 }
 
 void UDIMenuRow::NativeOnHovered()

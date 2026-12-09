@@ -105,7 +105,9 @@ public:
 	const DeadIronWorkshop::TorqueWrench& Wrench() const { return Torque; }
 	FString WrenchLcd() const;
 	// Whether the wrench in hand has its LCD drawn (the model's Lcd socket found).
-	bool WrenchLcdShown() const { return WrenchText.Num() > 0; }
+	bool WrenchLcdShown() const { return WrenchScreen != nullptr; }
+	// Triangles its screen and LEDs draw (the test: a flat quad each, never letters).
+	int32 WrenchLcdTriangles() const;
 	// How many times it has beeped (the tests).
 	int32 WrenchBeeps() const { return Beeps; }
 	// How many ratchet clicks it has made while working a bolt (the tests).
@@ -201,7 +203,8 @@ private:
 	// Its LCD and LEDs: text drawn at the model's Lcd, LedL and LedR sockets (Tools/tools: the wrench's
 	// glass is left blank for this), on the owner's machine.
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UTextRenderComponent>> WrenchText;
+	UPROPERTY(Transient) TObjectPtr<class UDILcdScreen> WrenchScreen;
+	TArray<int32> WrenchLeds;
 	TWeakObjectPtr<UStaticMeshComponent> WrenchOn;
 	void ShowWrench(float Dt);
 	static constexpr float JackHold = 0.5f;   // the jack's handle held this long pumps; a tap takes it away

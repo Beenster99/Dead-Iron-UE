@@ -18,6 +18,7 @@
 #include "Game/DISoundReach.h"
 #include "TimerManager.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Vehicle/DITruck.h"
 
 namespace RD = DeadIronRollerDoor;
 
@@ -26,9 +27,26 @@ const TCHAR* ADIRollerDoor::UpgradeId = TEXT("fourth_wall");
 
 namespace
 {
-// The doorway kept clear under a door coming down: this far either side of the curtain (cm), less this
-// much in from each channel (cm, so the frame's column and the piers are never "in the doorway").
-constexpr double DoorwayHalfCm = 40.0, DoorwayInsetCm = 4.0;
+// The doorway kept clear under a door coming down: this far either side of the curtain (cm: its bottom rail
+// and a hand's width, what a real door's safety edge would meet), less this much in from each channel (cm, so
+// the frame's column and the piers are never "in the doorway"). 0.13.0 playtest ("bigger roller door does not
+// close when red button hit"): 40 cm either side refused the big door for a jerry can standing well clear of
+// the curtain's line.
+constexpr double DoorwayHalfCm = 15.0, DoorwayInsetCm = 4.0;
+
+// What a thing in the doorway is, in the player's words.
+FString WordsFor(const AActor* A)
+{
+	if (!A) return TEXT("something");
+	const FString C = A->GetClass()->GetName();
+	if (Cast<APawn>(A)) return Cast<ADITruck>(A) ? TEXT("a truck") : TEXT("someone");
+	if (C.Contains(TEXT("Truck"))) return TEXT("a truck");
+	if (C.Contains(TEXT("FluidCan"))) return TEXT("a can");
+	if (C.Contains(TEXT("LoosePart"))) return TEXT("a part");
+	if (C.Contains(TEXT("Light"))) return TEXT("a work light");
+	if (C.Contains(TEXT("Trailer"))) return TEXT("a trailer");
+	return TEXT("something");
+}
 // A curtain is reached from the floor only up to here (m).
 constexpr double ReachUpM = 2.4;
 } // namespace
@@ -308,7 +326,7 @@ void ADIRollerDoor::Tick(float DeltaSeconds)
 	HookCircles();
 }
 
-bool ADIRollerDoor::HostBlocked(FString* What) const
+bool ADIRollerDoor::HostBlocked(FString* What, FString* Words) const
 {
 	const UWorld* W = GetWorld();
 	if (!W) return false;
@@ -329,7 +347,18 @@ bool ADIRollerDoor::HostBlocked(FString* What) const
 	{
 		const UPrimitiveComponent* C = H.GetComponent();
 		if (!C || C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) continue;
-		if (What) *What = H.GetActor() ? H.GetActor()->GetName() : C->GetName();
+		// (Something hidden, a can stowed out of sight on a truck, isn't there to meet.)
+		const AActor* A = H.GetActor();
+		if ((A && A->IsHidden()) || !C->IsVisible()) continue;
+		// (A thing riding on another, a can in a truck's rack, is that other: the truck is what's under it.)
+		const AActor* Root = A;
+		while (Root && Root->GetAttachParentActor()) Root = Root->GetAttachParentActor();
+		if (What)
+		{
+			const FVector At = A ? A->GetActorLocation() : C->GetComponentLocation();
+			*What = FString::Printf(TEXT("%s (%s) at %s"), Root ? *Root->GetName() : *C->GetName(), *WordsFor(Root), *At.ToCompactString());
+		}
+		if (Words) *Words = WordsFor(Root);
 		return true;
 	}
 	return false;
@@ -343,8 +372,8 @@ bool ADIRollerDoor::HostPress(APawn* By, FString& Say, uint8 Button)
 		Say = TEXT("The shed has no front doors yet (the Fourth wall and doors upgrade).");
 		return false;
 	}
-	FString What;
-	const bool bBlocked = HostBlocked(&What);
+	FString What, Words;
+	const bool bBlocked = HostBlocked(&What, &Words);
 	const int32 Was = St.Dir;
 	const RD::EEvent E = Button == BtnUp ? RD::PressUp(St) : Button == BtnDown ? RD::PressDown(St, bBlocked) : RD::Press(St, bBlocked);
 	HostPush();
@@ -355,7 +384,11 @@ bool ADIRollerDoor::HostPress(APawn* By, FString& Say, uint8 Button)
 		                   : (St.Dir < 0 ? TEXT("The door's already coming down.") : TEXT("The door's down."));
 		return false;
 	case RD::EEvent::Refused:
-		Say = TEXT("Something's in the doorway: the door won't come down on it.");
+		// (Say what it is, so it can be found and moved.)
+		{
+			Say = Words.IsEmpty() || Words == TEXT("something") ? FString(TEXT("Something's under that door: it won't come down on it."))
+			                                                    : FString::Printf(TEXT("There's %s under that door: it won't come down on it. Move it clear first."), *Words);
+		}
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] roller doors: door %d won't come down on %s"), DoorIndex, *What);
 		return false;
 	case RD::EEvent::Turned:
