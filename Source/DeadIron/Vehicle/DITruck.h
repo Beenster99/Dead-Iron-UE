@@ -472,6 +472,7 @@ public:
 	bool bResting = false;
 	// (Game thread: no player within UDITruckSubsystem::FarM of her, until one comes within NearM.)
 	bool bFar = false;
+	bool bSaidAsleep = false;   // (logged once: her body found asleep while she was awake)
 	TArray<TOptional<DeadIronSim::WheelHit>> WheelHits;
 	DeadIronSim::V3 LastForce, LastTorque;
 	// The parts welded into her body (each its own collision: Tools/ue_build_workshop.py part_collision).

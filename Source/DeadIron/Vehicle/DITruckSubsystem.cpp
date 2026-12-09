@@ -452,6 +452,17 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 			Tk.bResting = true;
 			F.Body.Sleep();
 		}
+		// (Awake, her body must be too: forces on a sleeping body are lost, and a truck driven off from rest sat
+		// there with her engine stalled, 9 Dec, chaos:wayfarer:drive.)
+		if (!Tk.bResting && F.Body.IsSleeping())
+		{
+			F.Body.Wake();
+			if (!Tk.bSaidAsleep)
+			{
+				Tk.bSaidAsleep = true;
+				UE_LOG(LogDITruck, Warning, TEXT("%s: her body was asleep while she was awake: woken (%s)"), *Tk.GetName(), F.Body.IsSleeping() ? TEXT("STILL ASLEEP") : TEXT("now awake"));
+			}
+		}
 		Probe.Cache = &Tk.WheelHits;
 		Probe.bFromCache = Tk.bResting;
 		DeadIronSim::ExternalBody Ext;
