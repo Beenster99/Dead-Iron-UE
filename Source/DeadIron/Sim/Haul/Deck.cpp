@@ -336,6 +336,9 @@ void DeckPlace(const DeckMember& L, DeckMember& T, double Roll)
 
 // ---- the tick ----
 
+// The least a winch cable holding a truck on the rails is drawn with (N): taut, for how it is drawn (over 500 N).
+constexpr double HeldTension = 1000.0;
+
 std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, double Dt)
 {
 	std::vector<DeckEvent> Ev;
@@ -375,7 +378,14 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 		// Her speed along the rails this tick, + her own forward (her leading end up the rails when going up).
 		auto RollOf = [&]() { return Dt > 0 && C.Settle >= 1 ? (C.S - S0) / Dt * (C.Front ? 1.0 : -1.0) : 0.0; };
 		WinchState* w = HookedOn(W, L, T);
-		if (w) w->Slack = true;
+		// (Her cable holds her on the rails: taut, so drawn straight and out of the physics, never left slack in
+		// beads laid through the lorry's deck. On Chaos 60 of them lay inside the Carrier as the Ranger was taken
+		// and threw it 290 m, 9 Dec. The lever's branch below sets the tension it works out.)
+		if (w)
+		{
+			w->Slack = true;
+			w->Tension = std::max(w->Tension, HeldTension);
+		}
 		const double Lean = TruckSim::Lean(*L.S) * 180 / DeckPi;
 		const double LorrySpeed = Flat(L.S->Vel);
 		// Held on: straps on rated lashing points once she is home, or her own handbrake on a lorry that

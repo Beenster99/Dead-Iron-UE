@@ -412,7 +412,8 @@ void ADILieTest::Tick(float DeltaSeconds)
 		if (Off > float(DeadIronLie::FCreeper::Length)) return Fail(TEXT("creeper"), FString::Printf(TEXT("it's %.0f cm from them, not under them"), Off));
 		Pass(TEXT("creeper (a left click on its pad)"));
 		Way = FreeWay(300.f);
-		if (Way.IsZero()) Way = FreeWay(150.f);
+		// (Never less than a second's roll, about 2 m: a 1.5 m way checked, a roll of 2 m ended under the bench.)
+		if (Way.IsZero()) Way = FreeWay(240.f);
 		if (Way.IsZero()) return Fail(TEXT("roll"), TEXT("no clear floor round the creeper"));
 		From = P->GetActorLocation();
 		Next();
