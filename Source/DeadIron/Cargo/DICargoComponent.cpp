@@ -246,6 +246,8 @@ FString UDICargoComponent::HostLoad(ADILoosePart* L, const FVector& Near, const 
 	DeadIronCargo::Tuning Clear = Sub->Tuning();
 	Clear.Overhang = -0.04;
 	Clear.Tail = -0.04;
+	// (And one shell on another lies on it, not sunk into it: nested, a Chaos body starts inside the one under.)
+	Clear.Nest = 1.02;
 	std::optional<DeadIronCargo::Spot> At;
 	if (T->UsesPhysicsBody())
 	{
@@ -550,19 +552,35 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 		L->RegisterComponent();
 		Now.Look = L;
 	}
-	// Over its box as it lies, in her frame (X across her, Y along, Z up): from her floor by its near side, up
-	// and over its top, down to her floor by its far side; the buckle on the near side.
+	// Over its box as it lies, in its frame (X across, Y along, Z up): hooked on the rail at the foot of its bed's
+	// near side, pulled up to the load's top edge, over, and down to the rail on the far side; the buckle on the
+	// near side. (Without its floor's measure: hooked on the floor a hand's width out from the load.)
 	const FTransform Her = T->GetActorTransform();
 	const FBox W = B->Bounds.GetBox();
 	FBox Box(ForceInit);
 	for (int32 c = 0; c < 8; c++)
 		Box += Her.InverseTransformPosition(FVector(c & 1 ? W.Max.X : W.Min.X, c & 2 ? W.Max.Y : W.Min.Y, c & 4 ? W.Max.Z : W.Min.Z));
 	const double Y = Box.GetCenter().Y;
-	const double Lo = Box.Min.Z + 0.5, Hi = Box.Max.Z + 0.8;
+	const double Hi = Box.Max.Z + 0.6;
 	const double X0 = Box.Min.X, X1 = Box.Max.X;
-	TArray<FVector> Path = {Her.TransformPosition(FVector(X0 - 4.0, Y, Lo)), Her.TransformPosition(FVector(X0 - 0.5, Y, Hi)),
-							Her.TransformPosition(FVector(X1 + 0.5, Y, Hi)), Her.TransformPosition(FVector(X1 + 4.0, Y, Lo))};
-	L->Draw(Path, 0, -Her.GetUnitAxis(EAxis::X));
+	double Rail0 = X0 - 12.0, Rail1 = X1 + 12.0, RailZ = Box.Min.Z + 2.0;
+	if (const FDICargoFloor* F = Floor())
+		if (T->Sim())
+		{
+			const DeadIronSim::V3 Com = T->Sim()->Kit().Com;
+			const DeadIronSim::V3 At = DITruckFrame::FromUnreal(FVector(0.0, Y, 0.0)) + Com;
+			const FVector R0 = DITruckFrame::ToUnreal(DeadIronSim::V3(-(F->F.X - 0.02), F->F.Y + 0.02, At.z) - Com);
+			const FVector R1 = DITruckFrame::ToUnreal(DeadIronSim::V3(F->F.X - 0.02, F->F.Y + 0.02, At.z) - Com);
+			Rail0 = FMath::Min(R0.X, R1.X);
+			Rail1 = FMath::Max(R0.X, R1.X);
+			RailZ = R0.Z;
+			// (A load hanging over her side: hooked just beyond its edge instead.)
+			Rail0 = FMath::Min(Rail0, X0 - 3.0);
+			Rail1 = FMath::Max(Rail1, X1 + 3.0);
+		}
+	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, RailZ)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
+							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, RailZ))};
+	L->Draw(Path, 0, Her.GetUnitAxis(EAxis::Y), B->Bounds.Origin);
 }
 
 void UDICargoComponent::HostTick()

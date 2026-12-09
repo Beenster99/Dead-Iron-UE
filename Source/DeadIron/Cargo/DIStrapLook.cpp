@@ -14,6 +14,8 @@ namespace DIStrapLookDetail
 const FName Kind(TEXT("ratchetStrap"));
 // The buckle: the ratchet strap's own model (Tools/tools/blender_hand_tools.py "ratchetBuckle").
 const FName BuckleKind(TEXT("ratchetBuckle"));
+// Its J hooks, on the truck's rails at each end ("ratchetHook").
+const FName HookKind(TEXT("ratchetHook"));
 } // namespace DIStrapLookDetail
 using namespace DIStrapLookDetail;
 
@@ -50,14 +52,32 @@ void UDIStrapLook::EnsureLook()
 	}
 	if (UStaticMesh* B = ADIKitItem::ModelOf(BuckleKind))
 	{
-		Buckle = NewObject<UStaticMeshComponent>(GetOwner());
-		Buckle->SetUsingAbsoluteLocation(true);
-		Buckle->SetUsingAbsoluteRotation(true);
-		Buckle->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Buckle->SetStaticMesh(B);
-		Buckle->SetupAttachment(this);
-		Buckle->RegisterComponent();
+		Buckle = Fitting(B);
 	}
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: no ratchetBuckle model (Tools/tools/ue_import_tools.py): straps drawn without their buckle"));
+	}
+	if (UStaticMesh* J = ADIKitItem::ModelOf(HookKind))
+	{
+		for (int32 e = 0; e < 2; e++) Hooks.Add(Fitting(J));
+	}
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] cargo: no ratchetHook model (Tools/tools/ue_import_tools.py): straps drawn without their hooks"));
+	}
+}
+
+UStaticMeshComponent* UDIStrapLook::Fitting(UStaticMesh* M)
+{
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(GetOwner());
+	C->SetUsingAbsoluteLocation(true);
+	C->SetUsingAbsoluteRotation(true);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetStaticMesh(M);
+	C->SetupAttachment(this);
+	C->RegisterComponent();
+	return C;
 }
 
 USplineMeshComponent* UDIStrapLook::Piece(int32 i)
@@ -81,10 +101,17 @@ USplineMeshComponent* UDIStrapLook::Piece(int32 i)
 	return Pieces[i];
 }
 
-void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVector& Out)
+void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVector& Around, const FVector& Centre)
 {
 	EnsureLook();
 	if (!Model || Path.Num() < 2) return;
+	// A segment's face: square to it and to the axis it wraps round, the way away from the load's middle.
+	auto FaceOf = [&](const FVector& A, const FVector& B)
+	{
+		FVector N = FVector::CrossProduct(B - A, Around).GetSafeNormal();
+		if (FVector::DotProduct(N, (A + B) * 0.5 - Centre) < 0.0) N = -N;
+		return N;
+	};
 	int32 Used = 0;
 	for (int32 s = 0; s + 1 < Path.Num(); ++s)
 	{
@@ -92,6 +119,7 @@ void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVec
 		const FVector D = B - A;
 		const double Len = D.Size();
 		if (Len < 0.5) continue;
+		const FVector Out = FaceOf(A, B);
 		// (Pieces no longer than the model, so its weave isn't stretched.)
 		const int32 N = FMath::Max(1, FMath::CeilToInt(Len / double(ModelLong)));
 		const FVector Step = D / double(N);
@@ -110,11 +138,25 @@ void UDIStrapLook::Draw(const TArray<FVector>& Path, int32 BuckleSeg, const FVec
 		if (Pieces[i] && Pieces[i]->IsVisible()) Pieces[i]->SetVisibility(false);
 	if (Buckle && Path.IsValidIndex(BuckleSeg + 1))
 	{
-		const FVector Mid = (Path[BuckleSeg] + Path[BuckleSeg + 1]) * 0.5;
-		const FVector Along = (Path[BuckleSeg + 1] - Path[BuckleSeg]).GetSafeNormal();
+		// A third of the way down from the load's edge (the handle where a hand reaches it), on the webbing.
+		const FVector A = Path[BuckleSeg], B = Path[BuckleSeg + 1];
+		const FVector Mid = FMath::Lerp(B, A, 0.4);
+		const FVector Along = (B - A).GetSafeNormal();
 		// (The buckle model: along its x, its face up its z: Tools/tools/blender_hand_tools.py.)
-		Buckle->SetWorldLocationAndRotation(Mid + Out.GetSafeNormal() * 1.5, FRotationMatrix::MakeFromXZ(Along, Out).ToQuat());
+		Buckle->SetWorldLocationAndRotation(Mid + FaceOf(A, B) * 0.4, FRotationMatrix::MakeFromXZ(Along, FaceOf(A, B)).ToQuat());
 		if (!Buckle->IsVisible()) Buckle->SetVisibility(true);
+	}
+	// The J hooks on the rails: each on along the strap past its end (the model's eye at its middle, the hook on
+	// along +x, its face up z).
+	for (int32 e = 0; e < Hooks.Num() && e < 2; e++)
+	{
+		UStaticMeshComponent* J = Hooks[e];
+		if (!J) continue;
+		const FVector End = e == 0 ? Path[0] : Path.Last();
+		const FVector In = e == 0 ? Path[1] : Path[Path.Num() - 2];
+		const FVector Along = (End - In).GetSafeNormal();
+		J->SetWorldLocationAndRotation(End, FRotationMatrix::MakeFromXZ(Along, FaceOf(In, End)).ToQuat());
+		if (!J->IsVisible()) J->SetVisibility(true);
 	}
 }
 
@@ -123,6 +165,8 @@ void UDIStrapLook::Hide()
 	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
 		if (P && P->IsVisible()) P->SetVisibility(false);
 	if (Buckle && Buckle->IsVisible()) Buckle->SetVisibility(false);
+	for (TObjectPtr<UStaticMeshComponent>& J : Hooks)
+		if (J && J->IsVisible()) J->SetVisibility(false);
 }
 
 void UDIStrapLook::OnUnregister()
@@ -132,5 +176,8 @@ void UDIStrapLook::OnUnregister()
 	Pieces.Reset();
 	if (Buckle) Buckle->DestroyComponent();
 	Buckle = nullptr;
+	for (TObjectPtr<UStaticMeshComponent>& J : Hooks)
+		if (J) J->DestroyComponent();
+	Hooks.Reset();
 	Super::OnUnregister();
 }

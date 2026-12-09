@@ -1797,6 +1797,35 @@
    "zFighting": 0,
    "fitted": true
   },
+  "ratchetHook": {
+   "id": "ratchetHook",
+   "name": "Ratchet strap hook (on a strap over a load)",
+   "kg": 0.2,
+   "texture": 512,
+   "lod0": "ratchetHook/ratchetHook_LOD0.glb",
+   "lod1": "ratchetHook/ratchetHook_LOD1.glb",
+   "lod2": "ratchetHook/ratchetHook_LOD2.glb",
+   "triangles": [
+    1648,
+    824,
+    328
+   ],
+   "bounds_blender_m": {
+    "min": [
+     -0.068,
+     -0.0271,
+     -0.0066
+    ],
+    "max": [
+     0.0803,
+     0.027,
+     0.0066
+    ]
+   },
+   "grip": "not held: on the strap",
+   "zFighting": 0,
+   "fitted": true
+  },
   "ratchetStrap": {
    "id": "ratchetStrap",
    "name": "Ratchet strap",

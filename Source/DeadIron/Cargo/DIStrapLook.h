@@ -22,9 +22,10 @@ class UDIStrapLook : public USceneComponent
 public:
 	UDIStrapLook();
 
-	// Drawn along Path (world, at least two points); the buckle at Path[Buckle]'s segment's middle, its face
-	// out along Out.
-	void Draw(const TArray<FVector>& Path, int32 Buckle, const FVector& Out);
+	// Drawn along Path (world, at least two points: from the near anchor on the truck's rail, over the load, to
+	// the far one), wrapped round Around (the axis along the truck) about Centre (the load's middle): each piece's
+	// flat face out from the load. The buckle on Path[Buckle]'s segment, a J hook at each end on its rail.
+	void Draw(const TArray<FVector>& Path, int32 Buckle, const FVector& Around, const FVector& Centre);
 	void Hide();
 	virtual void OnUnregister() override;
 
@@ -43,5 +44,8 @@ private:
 	TArray<TObjectPtr<USplineMeshComponent>> Pieces;
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Buckle;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Hooks;
+	UStaticMeshComponent* Fitting(UStaticMesh* M);
 	USplineMeshComponent* Piece(int32 i);
 };

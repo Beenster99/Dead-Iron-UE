@@ -1210,6 +1210,17 @@ def build_ratchet_strap(M):
     return parts, {"name": "Ratchet strap", "grip": "the folded hank's middle", "lying": "flat", "zoom": 1.5}
 
 
+def build_ratchet_hook(M):
+    """A ratchet strap's J hook as it hangs on a truck's rail (Cargo/DIStrapLook): its eye at the middle, the hook
+    on along +x, its face up z, the doubled webbing tab coming into the eye from -x."""
+    parts = j_hook(M, (0.0, 0.0, 0.0))
+    # (Over and under the eye's wire: the webbing looped through it and stitched.)
+    for sz in (1, -1):
+        tab = K.box("tab", (0.062, 0.036, STRAP_T), at=(-0.037, 0.0, sz * (0.0042 + STRAP_T)), mat=M["ropeorange"], bev=0.0005)
+        parts.append(tab)
+    return parts, {"name": "Ratchet strap hook (on a strap over a load)", "grip": "not held: on the strap", "lying": "as fitted", "zoom": 1.2, "fitted": True}
+
+
 def build_ratchet_buckle(M):
     parts = ratchet_buckle(M)
     return parts, {"name": "Ratchet buckle (on a strap over a load)", "grip": "not held: on the strap", "lying": "as fitted", "zoom": 1.2, "fitted": True}
@@ -1910,6 +1921,7 @@ TOOLS = {
     "kineticRope": (build_kinetic_rope, 1024, 9.0),
     "ratchetStrap": (build_ratchet_strap, 1024, 1.4),
     "ratchetBuckle": (build_ratchet_buckle, 1024, 0.5),
+    "ratchetHook": (build_ratchet_hook, 512, 0.2),
     "dispersant": (build_dispersant, 1024, 0.4),
     "torch": (build_torch, 1024, 0.3),
     "compass": (build_compass, 1024, 0.1),
