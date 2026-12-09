@@ -360,7 +360,7 @@ def searchlight(m, u, p):
     d = _At(u)
     o = d.o
     base = _foot(m, p, d, (0.0, 0.0), 0.1)
-    d.tube('black_metal', (0.0, 0.0), base + G, base + 0.02, 0.1, 0.0)
+    d.tube('paint', (0.0, 0.0), base + G, base + 0.02, 0.1, 0.0)
     # (Its post holds the lamp clear over a roof lamp bar ahead of it, 28 cm tall, so the bar never shades its beam.)
     d.tube('raw_steel', (0.0, 0.0), base + 0.022, base + 0.2, 0.03, 0.0)
     for k in range(4):
@@ -403,7 +403,7 @@ def amber_beacons(m, u, p):
     for b in u['boxes']:
         bx, bz = b['offset'][0] - d.o[0], b['offset'][2] - d.o[2]
         base = _foot(m, p, d, (bx, bz), 0.07)
-        d.tube('black_metal', (bx, bz), base + G, base + 0.012, 0.07, 0.0)
+        d.tube('paint', (bx, bz), base + G, base + 0.012, 0.07, 0.0)
         d.tube('black_metal', (bx, bz), base + 0.014, base + 0.05, 0.058, 0.0)
         d.tube('lamp_amber', (bx, bz), base + 0.052, base + 0.142, 0.055, 0.0)
         d.tube('lamp_amber', (bx, bz), base + 0.144, base + 0.156, 0.04, 0.0)

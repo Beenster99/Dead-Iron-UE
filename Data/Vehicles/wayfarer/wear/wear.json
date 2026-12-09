@@ -899,9 +899,9 @@
   "upg_amberBeacons": {
    "area_m2": 0.264,
    "cover": 0.215,
-   "glb": "ca765f3aedb592d9",
+   "glb": "82c228d66b2cbe40",
    "res": 512,
-   "src": "1ffe7316c65ce5db"
+   "src": "dceb2a66519e83ac"
   },
   "upg_auxRadiator": {
    "area_m2": 0.4588,
@@ -1172,9 +1172,9 @@
   "upg_searchlight": {
    "area_m2": 0.1128,
    "cover": 0.368,
-   "glb": "8cc8b45796c16f06",
+   "glb": "ea880fe7da18cdac",
    "res": 256,
-   "src": "de52dcbc00eaef7a"
+   "src": "eb95365397d476e7"
   },
   "upg_searchlight_head": {
    "area_m2": 0.2132,

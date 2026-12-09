@@ -17234,6 +17234,18 @@
      ],
      "metallic": 0,
      "roughness": 0.1
+    },
+    {
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.2551,
+      0.0427,
+      0.0268
+     ],
+     "metallic": 0,
+     "roughness": 0.75
     }
    ],
    "fixing": "bolts",
@@ -17645,16 +17657,16 @@
    },
    "surfaces": [
     {
-     "tag": "black_metal",
-     "finish": "cat_black_metal",
-     "paintable": false,
+     "tag": "paint",
+     "finish": "paint",
+     "paintable": true,
      "color": [
-      0.0075,
-      0.008,
-      0.0086
+      0.2551,
+      0.0427,
+      0.0268
      ],
-     "metallic": 0.6,
-     "roughness": 0.6
+     "metallic": 0,
+     "roughness": 0.75
     },
     {
      "tag": "raw_steel",
