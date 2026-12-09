@@ -147,7 +147,7 @@ private:
 	TObjectPtr<USphereComponent> HangAnchor;
 	TWeakObjectPtr<USceneComponent> HangFrom;
 	bool bHangThroughTrucks = false;
-	void HostUnhang();
+	void HostUnhang(bool bFallClear = false);
 
 	UFUNCTION()
 	void OnRep_Mesh();

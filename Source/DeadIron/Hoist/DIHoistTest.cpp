@@ -769,7 +769,12 @@ void ADIHoistTest::HangStep(APawn* Me, ADIOverheadHoist* H, ADITruck* T)
 		HangPhaseAge = StepAge;
 	};
 	const double In = StepAge - HangPhaseAge;
-	auto EyeOf = [](const ADILoosePart* P) { return P->GetComponentsBoundingBox(false).GetCenter() + FVector(0, 0, P->GetComponentsBoundingBox(false).GetExtent().Z); };
+	// (Its mesh's top middle: the actor's box takes in the anchor at the hook.)
+	auto EyeOf = [](const ADILoosePart* P)
+	{
+		const FBoxSphereBounds B = P->GetRootComponent()->Bounds;
+		return B.Origin + FVector(0, 0, B.BoxExtent.Z);
+	};
 	switch (HangPhase)
 	{
 	case 0:

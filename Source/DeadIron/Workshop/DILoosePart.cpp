@@ -230,7 +230,7 @@ void ADILoosePart::HostDrop()
 	if (!HasAuthority()) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
-	HostUnhang();
+	HostUnhang(true);
 	OnHook = nullptr;
 	OnLoad = nullptr;
 	bLoadLoose = false;
@@ -308,12 +308,20 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 	ForceNetUpdate();
 }
 
-void ADILoosePart::HostUnhang()
+void ADILoosePart::HostUnhang(bool bFallClear)
 {
 	if (HangJoint) HangJoint->DestroyComponent();
 	HangJoint = nullptr;
 	HangFrom = nullptr;
 	if (HangAnchor) HangAnchor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// (Let go still inside a truck it was lifted out of: it goes on passing through trucks until it is clear of
+	// them, or Chaos shoves it up out of her, 9 Dec hoist:hang, a door let go rose 10 cm. Put down, held or
+	// stowed, it meets trucks at once: on a bed it touches her.)
+	if (bFallClear && bHangThroughTrucks && Mesh && Mesh->IsSimulatingPhysics())
+	{
+		SetActorTickEnabled(true);
+		return;
+	}
 	SetActorTickEnabled(false);
 	if (bHangThroughTrucks && Mesh) Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
 	bHangThroughTrucks = false;
@@ -322,22 +330,22 @@ void ADILoosePart::HostUnhang()
 void ADILoosePart::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (!HasAuthority() || !HangJoint || !HangFrom.IsValid() || !OnHook)
-	{
-		if (HasAuthority() && HangJoint && !OnHook) HostUnhang();
-		return;
-	}
+	if (!HasAuthority()) return;
+	if (HangJoint && !OnHook) HostUnhang(true);
 	// The hook point carried along (the crane pushed, the boom raised, the hoist's trolley run, her crane's truck
 	// driving): the load follows it on its joint, swinging behind.
-	const FVector HookAt = HangFrom->GetComponentLocation();
-	if (HangAnchor && !HangAnchor->GetComponentLocation().Equals(HookAt, 0.05))
+	if (HangJoint && HangFrom.IsValid() && HangAnchor)
 	{
-		// (Moved as a kinematic body, not teleported, so Chaos carries the joint along; the load woken.)
-		HangAnchor->SetWorldLocation(HookAt);
-		if (Mesh && !Mesh->RigidBodyIsAwake()) Mesh->WakeAllRigidBodies();
+		const FVector HookAt = HangFrom->GetComponentLocation();
+		if (!HangAnchor->GetComponentLocation().Equals(HookAt, 0.05))
+		{
+			// (Moved as a kinematic body, not teleported, so Chaos carries the joint along; the load woken.)
+			HangAnchor->SetWorldLocation(HookAt);
+			if (Mesh && !Mesh->RigidBodyIsAwake()) Mesh->WakeAllRigidBodies();
+		}
 	}
 	// Clear of every truck now: it meets them again (a hung engine knocks her bay's sides).
-	if (bHangThroughTrucks)
+	if (bHangThroughTrucks && Mesh)
 	{
 		TArray<FOverlapResult> Hits;
 		FComponentQueryParams Q(SCENE_QUERY_STAT(DILoosePartHangClear), this);
@@ -349,6 +357,7 @@ void ADILoosePart::Tick(float DeltaSeconds)
 			Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
 		}
 	}
+	if (!HangJoint && !bHangThroughTrucks) SetActorTickEnabled(false);
 }
 
 void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
