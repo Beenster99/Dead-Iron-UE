@@ -351,14 +351,14 @@ bool ADIRollerDoor::HostBlocked(FString* What, FString* Words) const
 		const AActor* A = H.GetActor();
 		if ((A && A->IsHidden()) || !C->IsVisible()) continue;
 		// (A thing riding on another, a can in a truck's rack, is that other: the truck is what's under it.)
-		const AActor* Root = A;
-		while (Root && Root->GetAttachParentActor()) Root = Root->GetAttachParentActor();
+		const AActor* Under = A;
+		while (Under && Under->GetAttachParentActor()) Under = Under->GetAttachParentActor();
 		if (What)
 		{
 			const FVector At = A ? A->GetActorLocation() : C->GetComponentLocation();
-			*What = FString::Printf(TEXT("%s (%s) at %s"), Root ? *Root->GetName() : *C->GetName(), *WordsFor(Root), *At.ToCompactString());
+			*What = FString::Printf(TEXT("%s (%s) at %s"), Under ? *Under->GetName() : *C->GetName(), *WordsFor(Under), *At.ToCompactString());
 		}
-		if (Words) *Words = WordsFor(Root);
+		if (Words) *Words = WordsFor(Under);
 		return true;
 	}
 	return false;

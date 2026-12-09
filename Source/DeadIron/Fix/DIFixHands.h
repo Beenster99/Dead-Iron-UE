@@ -94,7 +94,6 @@ private:
 	TArray<FString> Inset;
 	FString InsetTitle;
 	// The multimeter's screen, drawn on its "Lcd" socket while it's in hand (the reading, then "V DC" under it).
-	UPROPERTY(Transient)
 	UPROPERTY(Transient) TObjectPtr<class UDILcdScreen> MeterScreen;
 	TWeakObjectPtr<UStaticMeshComponent> MeterOn;
 	FString MeterShown;

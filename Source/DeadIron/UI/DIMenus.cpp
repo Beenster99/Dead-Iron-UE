@@ -280,7 +280,7 @@ struct FMenuTest
 			if (Parts.Num() == 0) return TEXT("its parts have no finishes");
 			S->Systems.Tank = MarkTank;
 			S->Systems.Charge = MarkCharge;
-			if (S->Wheels.Num() > 0) S->Wheels[0].Pressure = MarkTyre;
+			if (!S->Wheels.empty()) S->Wheels[0].Pressure = MarkTyre;
 			Fx->HostFixState()->bRadCap = true;
 			Fx->HostRepublish();
 			MarkPart = Parts[0];

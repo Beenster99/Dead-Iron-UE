@@ -202,7 +202,6 @@ private:
 	void RatchetTick(float Dt, const FVector& At);
 	// Its LCD and LEDs: text drawn at the model's Lcd, LedL and LedR sockets (Tools/tools: the wrench's
 	// glass is left blank for this), on the owner's machine.
-	UPROPERTY(Transient)
 	UPROPERTY(Transient) TObjectPtr<class UDILcdScreen> WrenchScreen;
 	TArray<int32> WrenchLeds;
 	TWeakObjectPtr<UStaticMeshComponent> WrenchOn;
