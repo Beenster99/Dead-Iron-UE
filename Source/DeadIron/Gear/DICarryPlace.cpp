@@ -265,7 +265,11 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 				if (O.bBlockingHit && O.GetComponent())
 					WhyNot += (WhyNot.IsEmpty() ? TEXT("into ") : TEXT(", ")) + O.GetComponent()->GetOwner()->GetActorNameOrLabel() + TEXT(".") + O.GetComponent()->GetName();
 		}
-		WhyNot += FString::Printf(TEXT(" (a box %s about %s)"), *(Half * 2.0).ToCompactString(), *Centre.ToCompactString());
+		// (And the room over the spot, straight up to whatever is there: a board above, a shelf's top.)
+		FHitResult Over;
+		const double Headroom = World->LineTraceSingleByChannel(Over, At + FVector(0.0, 0.0, 1.0), At + FVector(0.0, 0.0, 200.0), ECC_PhysicsBody, Q) ? Over.Distance + 1.0 : 200.0;
+		WhyNot += FString::Printf(TEXT(" (a box %s about %s; %.0f cm clear over the spot, it stands %.0f cm)"), *(Half * 2.0).ToCompactString(), *Centre.ToCompactString(),
+			Headroom, Ext.Z * 2.0);
 	}
 	bShown = true;
 }

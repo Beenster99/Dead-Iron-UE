@@ -513,15 +513,24 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 	}
 }
 
+bool UDITruckSubsystem::AreApart(const AActor* A, const AActor* B) const
+{
+	FScopeLock Lock(&ApartLock);
+	return ApartPairs.Contains(TPair<const AActor*, const AActor*>(A, B));
+}
+
 void UDITruckSubsystem::KeepApart()
 {
 	TSet<FString> Want;
+	TSet<TPair<const AActor*, const AActor*>> WantPairs;
 	auto Pair = [&](ADITruck* A, ADITruck* B) {
 		// (Held kinematic on the deck, she is still a Chaos body, and must not meet her lorry's.)
 		if (!IsValid(A) || !IsValid(B) || A == B || !A->InChaos() || !B->InChaos()) return;
 		if (A->GetName() > B->GetName()) Swap(A, B);
 		const FString Key = A->GetName() + TEXT("|") + B->GetName();
 		Want.Add(Key);
+		WantPairs.Add(TPair<const AActor*, const AActor*>(A, B));
+		WantPairs.Add(TPair<const AActor*, const AActor*>(B, A));
 		if (ApartJoints.Contains(Key)) return;
 		UPrimitiveComponent* RA = Cast<UPrimitiveComponent>(A->GetRootComponent());
 		UPrimitiveComponent* RB = Cast<UPrimitiveComponent>(B->GetRootComponent());
@@ -551,6 +560,10 @@ void UDITruckSubsystem::KeepApart()
 				for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(Trucks[i].Get(), Trucks[k].Get());
 				if (bApart) Pair(Trucks[i].Get(), Trucks[k].Get());
 			}
+	{
+		FScopeLock Lock(&ApartLock);
+		ApartPairs = MoveTemp(WantPairs);
+	}
 	for (auto It = ApartJoints.CreateIterator(); It; ++It)
 		if (!Want.Contains(It.Key()))
 		{
@@ -711,6 +724,9 @@ void UDITruckSubsystem::StepAll()
 	}
 	if (Hooks) Hooks->EndTick(1.0 / double(TickRate()));
 	for (IDITruckAfterTick* A : AfterSources) A->AfterTick(1.0 / double(TickRate()));
+	// (Again: a truck taken onto a deck this tick is kept apart from her lorry before Chaos next steps, not a
+	// tick later. Laid at the ramps' foot, in the ramps' boxes, the Carrier was thrown 290 m up, 9 Dec.)
+	if (!AfterSources.IsEmpty()) KeepApart();
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->EndSimTick(int32(TickCount));
 }

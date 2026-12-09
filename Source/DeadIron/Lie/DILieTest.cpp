@@ -1,4 +1,5 @@
 #include "Lie/DILieTest.h"
+#include "Engine/OverlapResult.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -434,7 +435,21 @@ void ADILieTest::Tick(float DeltaSeconds)
 		if (StepAge < 1.0) return;
 		if (StepAge < 1.1) { From = Creeper->GetActorLocation(); return; }
 		if (StepAge < 2.0) return;
-		if (P->IsLying()) return Fail(TEXT("getoff"), TEXT("the lie key didn't get them up off it"));
+		if (P->IsLying())
+		{
+			// (Whether there was room to stand where they rolled to, and what is over them.)
+			const FVector At = P->GetActorLocation();
+			TArray<FOverlapResult> Over;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DILieTestOver), false, P);
+			Q.AddIgnoredActor(Creeper.Get());
+			GetWorld()->OverlapMultiByChannel(Over, At + FVector(0, 0, StandHalf()), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(32.f, StandHalf() - 2.f), Q);
+			FString What;
+			for (const FOverlapResult& O : Over)
+				if (O.bBlockingHit && O.GetComponent())
+					What += FString::Printf(TEXT(" %s.%s"), O.GetActor() ? *O.GetActor()->GetActorNameOrLabel() : TEXT("?"), *O.GetComponent()->GetName());
+			return Fail(TEXT("getoff"), FString::Printf(TEXT("the lie key didn't get them up off it (at %s, the creeper at %s; %s; over them:%s)"), *At.ToCompactString(),
+				*From.ToCompactString(), P->RoomToStand() ? TEXT("room to stand") : TEXT("no room to stand"), What.IsEmpty() ? TEXT(" nothing") : *What));
+		}
 		if (G->RiderOf(Creeper.Get())) return Fail(TEXT("getoff"), TEXT("the gear still has them on it"));
 		if (!FDICreeper::Free(Creeper.Get())) return Fail(TEXT("getoff"), TEXT("it isn't free to lie on or pick up"));
 		if (FVector::Dist(Creeper->GetActorLocation(), From) > 2.f) return Fail(TEXT("getoff"), TEXT("it moved after they got off"));
