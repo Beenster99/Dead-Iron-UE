@@ -344,11 +344,55 @@ FTransform MountOf(const UStaticMesh* M)
 }
 } // namespace
 
+const FName UDIDirectorSubsystem::SetSpotTag(TEXT("DICBSetSpot"));
+
 void UDIDirectorSubsystem::PlaceShedSet(const DeadIronSim::Json& RadioJson)
 {
 	UWorld* W = GetWorld();
 	UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
 	if (!W || !Shed) return;
+	// The office desk's spot (the person, 2026-12-09: "an office table with a seat at it / On the table should
+	// be ... The CB radio"): a marker in Data/Shed/layout.json on the desk's top at the wall, its +y out into
+	// the room. The set stands there; with no spot (an old level) it goes by the noticeboard as before.
+	auto Spawn = [this, W](const FVector& Mount, const FVector& Front)
+	{
+		const FVector Up = FVector::UpVector;
+		const FTransform MountT(FRotationMatrix::MakeFromXZ(Front, Up).ToQuat(), Mount);
+		// Where a player stands to use it: in front of it, about chest high.
+		ShedSet = Mount + Front * 90.f - Up * 35.f;
+		ShedFront = Front;
+		bHaveSet = true;
+		UStaticMesh* M = SetMesh(TEXT("SM_CBShed"));
+		if (!M)
+		{
+			UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBShed is missing (Tools/radio/ue_import_radio.py): no set on the shed's desk."));
+			return;
+		}
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		P.ObjectFlags |= RF_Transient;
+		AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, P);
+		if (!A) return;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("CBSet"));
+		C->SetStaticMesh(M);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
+		A->SetRootComponent(C);
+		A->AddInstanceComponent(C);
+		C->RegisterComponent();
+		A->SetActorTransform(MountOf(M).Inverse() * MountT);
+		A->Tags.Add(TEXT("DICBSet"));
+		ShedSetActor = A;
+	};
+	for (TActorIterator<AActor> It(W); It; ++It)
+		if (It->ActorHasTag(SetSpotTag))
+		{
+			FVector Front = It->GetActorRightVector();
+			Front.Z = 0.f;
+			if (!Front.Normalize()) continue;
+			Spawn(It->GetActorLocation(), Front);
+			return;
+		}
 	double Along = 0.90, Down = 0.70;
 	if (const DeadIronSim::Json* S = RadioJson.Get("set"))
 	{
@@ -384,33 +428,7 @@ void UDIDirectorSubsystem::PlaceShedSet(const DeadIronSim::Json& RadioJson)
 			Wall = HitB.ImpactPoint;
 		const FVector Up = FVector::UpVector;
 		const FVector Side = FVector::CrossProduct(Front, Up);
-		const FVector Mount = FVector(Wall.X, Wall.Y, Mid.Z) + Side * float(Along * 100.0) - Up * float(Down * 100.0);
-		const FTransform MountT(FRotationMatrix::MakeFromXZ(Front, Up).ToQuat(), Mount);
-		// Where a player stands to use it: in front of it, about chest high.
-		ShedSet = Mount + Front * 90.f - Up * 35.f;
-		ShedFront = Front;
-		bHaveSet = true;
-		UStaticMesh* M = SetMesh(TEXT("SM_CBShed"));
-		if (!M)
-		{
-			UE_LOG(LogDIDirector, Error, TEXT("[DeadIron] radio: /Game/Radio/SM_CBShed is missing (Tools/radio/ue_import_radio.py): no set on the shed's wall."));
-			return;
-		}
-		FActorSpawnParameters P;
-		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		P.ObjectFlags |= RF_Transient;
-		AActor* A = W->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, P);
-		if (!A) return;
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("CBSet"));
-		C->SetStaticMesh(M);
-		C->SetMobility(EComponentMobility::Movable);
-		C->SetCollisionProfileName(UCollisionProfile::BlockAllDynamic_ProfileName);
-		A->SetRootComponent(C);
-		A->AddInstanceComponent(C);
-		C->RegisterComponent();
-		A->SetActorTransform(MountOf(M).Inverse() * MountT);
-		A->Tags.Add(TEXT("DICBSet"));
-		ShedSetActor = A;
+		Spawn(FVector(Wall.X, Wall.Y, Mid.Z) + Side * float(Along * 100.0) - Up * float(Down * 100.0), Front);
 		return;
 	}
 }

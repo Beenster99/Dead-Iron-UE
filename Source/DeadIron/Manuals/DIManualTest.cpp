@@ -77,8 +77,9 @@ void ADIManualTest::LookAtBook(const AActor* Book)
 	if (!P || !Book || !M) return;
 	FVector Mid, Half;
 	Book->GetActorBounds(true, Mid, Half);
-	// Stand 80 cm out from the shelf, feet on whatever floor is under there.
-	FVector Stand = Mid + M->Front() * 80.f;
+	// Stand 1.2 m out from the shelf (it hangs over the office desk, 66 cm deep, since 2026-12-09), feet on
+	// whatever floor is under there.
+	FVector Stand = Mid + M->Front() * 120.f;
 	FHitResult Hit;
 	FCollisionQueryParams Q(TEXT("ManualTest"), false, P);
 	const float FloorZ = GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 50), Stand - FVector(0, 0, 400), ECC_Visibility, Q) ? float(Hit.ImpactPoint.Z) : float(Mid.Z) - 120.f;

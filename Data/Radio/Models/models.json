@@ -46,26 +46,26 @@
   "shed": {
    "id": "shed",
    "name": "Shed CB set",
-   "about": "a 40-channel base station, its power supply and desk mic, on a shelf by the noticeboard",
+   "about": "a 40-channel base station, its power supply and desk mic, on the office desk under the noticeboard",
    "lod0": "shed_LOD0.glb",
    "lod1": "shed_LOD1.glb",
    "lod2": "shed_LOD2.glb",
    "images": "cbShed",
    "texture": 2048,
    "triangles": [
-    17472,
-    8736,
-    3479
+    15916,
+    7958,
+    3167
    ],
    "bounds_m": {
     "min": [
      0.0001,
-     -0.21,
-     -0.215
+     -0.1975,
+     -0.0079
     ],
     "max": [
      0.3208,
-     0.21,
+     0.1925,
      0.6505
     ]
    },
@@ -87,5 +87,5 @@
    "zFighting": 0
   }
  },
- "about": "CB sets made by Tools/radio/blender_cb_sets.py. Blender frame (m): z up, the front +x. shed: origin on the wall (x = 0) at the middle of the shelf's back edge, level with its top. cab: origin at the middle of the bracket's top face, screwed up under the dash; all of it below z = 0. use_m: where a player works it (in front of its knobs). glTF files are y up. Tools/radio/ue_import_radio.py imports them to /Game/Radio."
+ "about": "CB sets made by Tools/radio/blender_cb_sets.py. Blender frame (m): z up, the front +x. shed: origin on the wall (x = 0) behind the set, level with the office desk's top. cab: origin at the middle of the bracket's top face, screwed up under the dash; all of it below z = 0. use_m: where a player works it (in front of its knobs). glTF files are y up. Tools/radio/ue_import_radio.py imports them to /Game/Radio."
 }

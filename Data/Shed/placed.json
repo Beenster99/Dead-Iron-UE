@@ -107,6 +107,16 @@
    "set": "shed",
    "tris": 96
   },
+  "office_chair": {
+   "file": "Data/Shed/Models/office_chair.glb",
+   "set": "shed",
+   "tris": 948
+  },
+  "office_desk": {
+   "file": "Data/Shed/Models/office_desk.glb",
+   "set": "shed",
+   "tris": 520
+  },
   "oil_tin": {
    "file": "build/shed/oil_tin/oil_tin.gltf",
    "res": "1k",
@@ -123,10 +133,10 @@
    "set": "upgrades",
    "tris": 868
   },
-  "parts_book": {
-   "file": "Data/Shop/Models/parts_book.glb",
+  "parts_book_desk": {
+   "file": "Data/Shop/Models/parts_book_desk.glb",
    "set": "shop",
-   "tris": 900
+   "tris": 1248
   },
   "parts_racking": {
    "file": "Data/Upgrades/Models/parts_racking.glb",
@@ -180,9 +190,9 @@
    "tris": 1736
   },
   "shed_radio": {
-   "file": "Data/Env/TorqueShed/Props/Blender/shed_radio.glb",
-   "set": "torqueshed",
-   "tris": 2240
+   "file": "Data/Shed/Models/shed_radio.glb",
+   "set": "shed",
+   "tris": 736
   },
   "shed_tube": {
    "file": "Data/Upgrades/Models/shed_tube.glb",
@@ -732,7 +742,7 @@
      "label": "welder",
      "loc": [
       1127.03,
-      1150.36,
+      1052.36,
       5.39
      ],
      "on": "",
@@ -752,7 +762,7 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.0,
+      1375.0,
       5.2
      ],
      "on": "",
@@ -816,7 +826,7 @@
      "label": "hoist remote cradle",
      "loc": [
       1169.1,
-      1240.0,
+      1120.0,
       115.0
      ],
      "on": "",
@@ -836,7 +846,7 @@
      "label": "noticeboard",
      "loc": [
       1169.75,
-      1360.0,
+      1375.0,
       150.5
      ],
      "on": "",
@@ -855,7 +865,7 @@
      "label": "order book",
      "loc": [
       1170.0,
-      1360.0,
+      1375.0,
       98.0
      ],
      "on": "",
@@ -888,13 +898,92 @@
     },
     {
      "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "desk",
+     "loc": [
+      1169.9,
+      1225.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "office_desk",
+     "set": "shed",
+     "tags": [
+      "DIOfficeDesk",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "desk chair",
+     "loc": [
+      1083.5,
+      1200.0,
+      5.13
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "office_chair",
+     "set": "shed",
+     "tags": [
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "parts book",
+     "loc": [
+      1169.46,
+      1218.6,
+      81.3
+     ],
+     "on": "desk",
+     "overlap_ok": false,
+     "prop": "parts_book_desk",
+     "set": "shop",
+     "tags": [
+      "DIShopBook",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "CB set",
+     "loc": [
+      1169.0,
+      1170.0,
+      81.3
+     ],
+     "marker": "DICBSetSpot",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DICBSetSpot"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
      "cull": 8000,
      "group": "inside",
      "label": "manual shelf",
      "loc": [
-      -1170.0,
-      1050.0,
-      110.0
+      1170.0,
+      1265.0,
+      125.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -903,7 +992,7 @@
      "tags": [
       "DIManualShelf"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -911,9 +1000,9 @@
      "group": "inside",
      "label": "manual 1",
      "loc": [
-      -1158.06,
-      1027.5,
-      118.6
+      1158.06,
+      1242.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -923,7 +1012,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -931,9 +1020,9 @@
      "group": "inside",
      "label": "manual 2",
      "loc": [
-      -1158.06,
-      1032.5,
-      118.6
+      1158.06,
+      1247.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -943,7 +1032,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -951,9 +1040,9 @@
      "group": "inside",
      "label": "manual 3",
      "loc": [
-      -1158.06,
-      1037.5,
-      118.6
+      1158.06,
+      1252.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -963,7 +1052,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -971,9 +1060,9 @@
      "group": "inside",
      "label": "manual 4",
      "loc": [
-      -1158.06,
-      1042.5,
-      118.6
+      1158.06,
+      1257.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -983,7 +1072,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -991,9 +1080,9 @@
      "group": "inside",
      "label": "manual 5",
      "loc": [
-      -1158.06,
-      1047.5,
-      118.6
+      1158.06,
+      1262.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -1003,7 +1092,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1011,9 +1100,9 @@
      "group": "inside",
      "label": "manual 6",
      "loc": [
-      -1158.06,
-      1052.5,
-      118.6
+      1158.06,
+      1267.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -1023,7 +1112,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1031,9 +1120,9 @@
      "group": "inside",
      "label": "manual 7",
      "loc": [
-      -1158.06,
-      1057.5,
-      118.6
+      1158.06,
+      1272.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -1043,7 +1132,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1051,9 +1140,9 @@
      "group": "inside",
      "label": "manual 8",
      "loc": [
-      -1158.06,
-      1062.5,
-      118.6
+      1158.06,
+      1277.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -1063,7 +1152,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1071,9 +1160,9 @@
      "group": "inside",
      "label": "manual 9",
      "loc": [
-      -1158.06,
-      1067.5,
-      118.6
+      1158.06,
+      1282.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -1083,7 +1172,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1091,9 +1180,9 @@
      "group": "inside",
      "label": "manual 10",
      "loc": [
-      -1158.06,
-      1072.5,
-      118.6
+      1158.06,
+      1287.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -1103,7 +1192,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -1123,25 +1212,6 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "parts book",
-     "loc": [
-      1170.0,
-      1450.0,
-      100.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "parts_book",
-     "set": "shop",
-     "tags": [
-      "DIShopBook"
-     ],
-     "yaw": 90.0
     },
     {
      "collide": "none",
@@ -1909,22 +1979,23 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 3000,
      "group": "inside",
      "label": "workshop radio",
      "loc": [
-      -1152.5,
-      880.0,
-      178.0
+      1168.78,
+      1278.0,
+      81.3
      ],
-     "on": "",
+     "on": "desk",
      "overlap_ok": false,
      "prop": "shed_radio",
-     "set": "torqueshed",
+     "set": "shed",
      "tags": [
-      "DIUpgrade_radio"
+      "DIUpgrade_radio",
+      "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3664,7 +3735,7 @@
      "label": "welder",
      "loc": [
       1127.03,
-      1150.36,
+      1052.36,
       5.39
      ],
      "on": "",
@@ -3684,7 +3755,7 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.0,
+      1375.0,
       5.2
      ],
      "on": "",
@@ -3748,7 +3819,7 @@
      "label": "hoist remote cradle",
      "loc": [
       1169.1,
-      1240.0,
+      1120.0,
       115.0
      ],
      "on": "",
@@ -3768,7 +3839,7 @@
      "label": "noticeboard",
      "loc": [
       1169.75,
-      1360.0,
+      1375.0,
       150.5
      ],
      "on": "",
@@ -3787,7 +3858,7 @@
      "label": "order book",
      "loc": [
       1170.0,
-      1360.0,
+      1375.0,
       98.0
      ],
      "on": "",
@@ -3820,13 +3891,92 @@
     },
     {
      "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "desk",
+     "loc": [
+      1169.9,
+      1225.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "office_desk",
+     "set": "shed",
+     "tags": [
+      "DIOfficeDesk",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "desk chair",
+     "loc": [
+      1083.5,
+      1200.0,
+      5.13
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "office_chair",
+     "set": "shed",
+     "tags": [
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "parts book",
+     "loc": [
+      1169.46,
+      1218.6,
+      81.3
+     ],
+     "on": "desk",
+     "overlap_ok": false,
+     "prop": "parts_book_desk",
+     "set": "shop",
+     "tags": [
+      "DIShopBook",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "CB set",
+     "loc": [
+      1169.0,
+      1170.0,
+      81.3
+     ],
+     "marker": "DICBSetSpot",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DICBSetSpot"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
      "cull": 8000,
      "group": "inside",
      "label": "manual shelf",
      "loc": [
-      -1170.0,
-      1050.0,
-      110.0
+      1170.0,
+      1265.0,
+      125.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -3835,7 +3985,7 @@
      "tags": [
       "DIManualShelf"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3843,9 +3993,9 @@
      "group": "inside",
      "label": "manual 1",
      "loc": [
-      -1158.06,
-      1027.5,
-      118.6
+      1158.06,
+      1242.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3855,7 +4005,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3863,9 +4013,9 @@
      "group": "inside",
      "label": "manual 2",
      "loc": [
-      -1158.06,
-      1032.5,
-      118.6
+      1158.06,
+      1247.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3875,7 +4025,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3883,9 +4033,9 @@
      "group": "inside",
      "label": "manual 3",
      "loc": [
-      -1158.06,
-      1037.5,
-      118.6
+      1158.06,
+      1252.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3895,7 +4045,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3903,9 +4053,9 @@
      "group": "inside",
      "label": "manual 4",
      "loc": [
-      -1158.06,
-      1042.5,
-      118.6
+      1158.06,
+      1257.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3915,7 +4065,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3923,9 +4073,9 @@
      "group": "inside",
      "label": "manual 5",
      "loc": [
-      -1158.06,
-      1047.5,
-      118.6
+      1158.06,
+      1262.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3935,7 +4085,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3943,9 +4093,9 @@
      "group": "inside",
      "label": "manual 6",
      "loc": [
-      -1158.06,
-      1052.5,
-      118.6
+      1158.06,
+      1267.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3955,7 +4105,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3963,9 +4113,9 @@
      "group": "inside",
      "label": "manual 7",
      "loc": [
-      -1158.06,
-      1057.5,
-      118.6
+      1158.06,
+      1272.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3975,7 +4125,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -3983,9 +4133,9 @@
      "group": "inside",
      "label": "manual 8",
      "loc": [
-      -1158.06,
-      1062.5,
-      118.6
+      1158.06,
+      1277.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -3995,7 +4145,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -4003,9 +4153,9 @@
      "group": "inside",
      "label": "manual 9",
      "loc": [
-      -1158.06,
-      1067.5,
-      118.6
+      1158.06,
+      1282.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -4015,7 +4165,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -4023,9 +4173,9 @@
      "group": "inside",
      "label": "manual 10",
      "loc": [
-      -1158.06,
-      1072.5,
-      118.6
+      1158.06,
+      1287.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -4035,7 +4185,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -4055,25 +4205,6 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "parts book",
-     "loc": [
-      1170.0,
-      1450.0,
-      100.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "parts_book",
-     "set": "shop",
-     "tags": [
-      "DIShopBook"
-     ],
-     "yaw": 90.0
     },
     {
      "collide": "none",
@@ -4841,22 +4972,23 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 3000,
      "group": "inside",
      "label": "workshop radio",
      "loc": [
-      -1152.5,
-      880.0,
-      178.0
+      1168.78,
+      1278.0,
+      81.3
      ],
-     "on": "",
+     "on": "desk",
      "overlap_ok": false,
      "prop": "shed_radio",
-     "set": "torqueshed",
+     "set": "shed",
      "tags": [
-      "DIUpgrade_radio"
+      "DIUpgrade_radio",
+      "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6594,7 +6726,7 @@
      "label": "welder",
      "loc": [
       1127.03,
-      1150.36,
+      1052.36,
       5.39
      ],
      "on": "",
@@ -6614,7 +6746,7 @@
      "label": "generator",
      "loc": [
       1137.0,
-      1310.0,
+      1375.0,
       5.2
      ],
      "on": "",
@@ -6678,7 +6810,7 @@
      "label": "hoist remote cradle",
      "loc": [
       1169.1,
-      1240.0,
+      1120.0,
       115.0
      ],
      "on": "",
@@ -6698,7 +6830,7 @@
      "label": "noticeboard",
      "loc": [
       1169.75,
-      1360.0,
+      1375.0,
       150.5
      ],
      "on": "",
@@ -6717,7 +6849,7 @@
      "label": "order book",
      "loc": [
       1170.0,
-      1360.0,
+      1375.0,
       98.0
      ],
      "on": "",
@@ -6750,13 +6882,92 @@
     },
     {
      "collide": "box",
+     "cull": 0,
+     "group": "inside",
+     "label": "desk",
+     "loc": [
+      1169.9,
+      1225.0,
+      5.2
+     ],
+     "on": "",
+     "overlap_ok": false,
+     "prop": "office_desk",
+     "set": "shed",
+     "tags": [
+      "DIOfficeDesk",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 8000,
+     "group": "inside",
+     "label": "desk chair",
+     "loc": [
+      1083.5,
+      1200.0,
+      5.13
+     ],
+     "on": "",
+     "overlap_ok": true,
+     "prop": "office_chair",
+     "set": "shed",
+     "tags": [
+      "DIStands"
+     ],
+     "yaw": -90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "parts book",
+     "loc": [
+      1169.46,
+      1218.6,
+      81.3
+     ],
+     "on": "desk",
+     "overlap_ok": false,
+     "prop": "parts_book_desk",
+     "set": "shop",
+     "tags": [
+      "DIShopBook",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "none",
+     "cull": 0,
+     "group": "inside",
+     "label": "CB set",
+     "loc": [
+      1169.0,
+      1170.0,
+      81.3
+     ],
+     "marker": "DICBSetSpot",
+     "on": "",
+     "overlap_ok": false,
+     "prop": "",
+     "set": "marker",
+     "tags": [
+      "DICBSetSpot"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
      "cull": 8000,
      "group": "inside",
      "label": "manual shelf",
      "loc": [
-      -1170.0,
-      1050.0,
-      110.0
+      1170.0,
+      1265.0,
+      125.0
      ],
      "on": "",
      "overlap_ok": false,
@@ -6765,7 +6976,7 @@
      "tags": [
       "DIManualShelf"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6773,9 +6984,9 @@
      "group": "inside",
      "label": "manual 1",
      "loc": [
-      -1158.06,
-      1027.5,
-      118.6
+      1158.06,
+      1242.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6785,7 +6996,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6793,9 +7004,9 @@
      "group": "inside",
      "label": "manual 2",
      "loc": [
-      -1158.06,
-      1032.5,
-      118.6
+      1158.06,
+      1247.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6805,7 +7016,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6813,9 +7024,9 @@
      "group": "inside",
      "label": "manual 3",
      "loc": [
-      -1158.06,
-      1037.5,
-      118.6
+      1158.06,
+      1252.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6825,7 +7036,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6833,9 +7044,9 @@
      "group": "inside",
      "label": "manual 4",
      "loc": [
-      -1158.06,
-      1042.5,
-      118.6
+      1158.06,
+      1257.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6845,7 +7056,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6853,9 +7064,9 @@
      "group": "inside",
      "label": "manual 5",
      "loc": [
-      -1158.06,
-      1047.5,
-      118.6
+      1158.06,
+      1262.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6865,7 +7076,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6873,9 +7084,9 @@
      "group": "inside",
      "label": "manual 6",
      "loc": [
-      -1158.06,
-      1052.5,
-      118.6
+      1158.06,
+      1267.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6885,7 +7096,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6893,9 +7104,9 @@
      "group": "inside",
      "label": "manual 7",
      "loc": [
-      -1158.06,
-      1057.5,
-      118.6
+      1158.06,
+      1272.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6905,7 +7116,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6913,9 +7124,9 @@
      "group": "inside",
      "label": "manual 8",
      "loc": [
-      -1158.06,
-      1062.5,
-      118.6
+      1158.06,
+      1277.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6925,7 +7136,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6933,9 +7144,9 @@
      "group": "inside",
      "label": "manual 9",
      "loc": [
-      -1158.06,
-      1067.5,
-      118.6
+      1158.06,
+      1282.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6945,7 +7156,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6953,9 +7164,9 @@
      "group": "inside",
      "label": "manual 10",
      "loc": [
-      -1158.06,
-      1072.5,
-      118.6
+      1158.06,
+      1287.5,
+      133.6
      ],
      "on": "manual shelf",
      "overlap_ok": false,
@@ -6965,7 +7176,7 @@
       "DIManual",
       "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",
@@ -6985,25 +7196,6 @@
       "DILightSwitch"
      ],
      "yaw": -90.0
-    },
-    {
-     "collide": "box",
-     "cull": 8000,
-     "group": "inside",
-     "label": "parts book",
-     "loc": [
-      1170.0,
-      1450.0,
-      100.0
-     ],
-     "on": "",
-     "overlap_ok": false,
-     "prop": "parts_book",
-     "set": "shop",
-     "tags": [
-      "DIShopBook"
-     ],
-     "yaw": 90.0
     },
     {
      "collide": "none",
@@ -7771,22 +7963,23 @@
     },
     {
      "collide": "box",
-     "cull": 8000,
+     "cull": 3000,
      "group": "inside",
      "label": "workshop radio",
      "loc": [
-      -1152.5,
-      880.0,
-      178.0
+      1168.78,
+      1278.0,
+      81.3
      ],
-     "on": "",
+     "on": "desk",
      "overlap_ok": false,
      "prop": "shed_radio",
-     "set": "torqueshed",
+     "set": "shed",
      "tags": [
-      "DIUpgrade_radio"
+      "DIUpgrade_radio",
+      "DIStands"
      ],
-     "yaw": -90.0
+     "yaw": 90.0
     },
     {
      "collide": "box",

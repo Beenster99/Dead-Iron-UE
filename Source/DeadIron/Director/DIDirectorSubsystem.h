@@ -78,6 +78,9 @@ public:
 	// seat (every cab has one), or standing by the shed's.
 	// (Out: where a player stands to use it, in front of the shelf.)
 	bool SetAt(FVector& Out) const;
+	// The shed's set itself (on the office desk, the spot tagged SetSpotTag), for its click (UDIRadioHands).
+	const AActor* SetActor() const { return ShedSetActor.Get(); }
+	static const FName SetSpotTag;
 	// Whether the shed's set and (given) a truck's cab set are up, with their models; Why if not.
 	bool HasSets(const class ADITruck* T, FString& Why) const;
 	bool AtSet(const APawn* Pawn) const;

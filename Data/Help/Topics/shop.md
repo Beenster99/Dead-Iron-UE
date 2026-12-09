@@ -12,8 +12,8 @@ contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are boug
 
 ## Where it is
 
-On the shed's east wall, beside the noticeboard: a fat book open on a shelf, with a black telephone
-over it. Look at it and click (**Left mouse**, or **E**; the pad's **A**). Anywhere on it will do: the book, the shelf, the board behind or the telephone. It glows gold when your click will open it, and it comes before the noticeboard beside it.
+On the office desk under the noticeboard ([[shed]]): a fat book lying open on a green blotter, with an order pad
+and a black telephone beside it. Look at it and click (**Left mouse**, or **E**; the pad's **A**). Anywhere on it will do: the book, the pad, the old catalogues or the telephone. It glows gold when your click will open it. The CB set and the radio beside it on the desk keep their own clicks.
 
 ## Finding something
 
