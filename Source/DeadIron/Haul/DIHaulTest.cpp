@@ -296,6 +296,15 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		DeadIronSim::WinchState* Wn = RW && Slot >= 0 ? RW->Winch(Slot) : nullptr;
 		if (Wn) Wn->Lever = 1;
 		if (!Haul->CarriedOn(D)) { Fail(TEXT("home"), TEXT("let go on the way up")); return; }
+		if (In >= NextWind)
+		{
+			// (Where the deck has her and where she is drawn: held kinematic on the deck, the two are one.)
+			NextWind = In + 3.0;
+			const FVector SimAt = D->SimState() ? DITruckFrame::ToUnreal(D->SimState()->Pos) : FVector::ZeroVector;
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: winding %.1f s: she is drawn at %s, her sim at %s, %s, %s; the Carrier at %s"), In,
+				*D->GetActorLocation().ToCompactString(), *SimAt.ToCompactString(), D->UsesPhysicsBody() ? TEXT("simulating") : TEXT("not simulating"),
+				D->OnDeck() ? TEXT("held on the deck") : TEXT("not held"), *L->GetActorLocation().ToCompactString());
+		}
 		if (!Haul->IsHome(D))
 		{
 			if (In > 120.0) Fail(TEXT("home"), TEXT("not home after 2 minutes of winding"));
