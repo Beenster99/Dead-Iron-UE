@@ -882,6 +882,14 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		}
 		ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("petrol"), FTransform(G->GetActorLocation() + FVector(0, 80, 30)));
 		if (!Can) return Fail(TEXT("generator"), TEXT("no can of petrol to fill it from"));
+		// (0.13.0) Its caps come off: none goes in with the petrol cap on; the cap off, it's drawn off its neck.
+		if (ADIWorkPower::HasPoints(G))
+		{
+			if (ADIWorkPower::CapOff(Pw->StateOf(G), true) && !Pw->HostCap(G, true, Say)) return Fail(TEXT("generator"), TEXT("its petrol cap wouldn't go back on"));
+			if (Pw->HostPour(G, Can, 0.5f, Say) > 0.f) return Fail(TEXT("generator"), TEXT("petrol went in with its cap on"));
+			if (!Pw->HostCap(G, true, Say) || !ADIWorkPower::CapOff(Pw->StateOf(G), true)) return Fail(TEXT("generator"), TEXT("its petrol cap didn't come off"));
+			if (!ADIWorkPower::CapOff(Pw->StateOf(G), false)) Pw->HostCap(G, false, Say);
+		}
 		const float Before = Can->Amount();
 		float Moved = 0.f;
 		for (int32 i = 0; i < 8; i++) Moved += Pw->HostPour(G, Can, 0.5f, Say);
