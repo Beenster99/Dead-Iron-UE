@@ -240,13 +240,20 @@ FString UDICargoComponent::HostLoad(ADILoosePart* L, const FVector& Near, const 
 	if (const UDIVehicleUpgradeSubsystem* U = UDIVehicleUpgradeSubsystem::Get(this)) Fl.High = U->FloorHigh(T);
 	// Loose on a Chaos truck, a shell lies on her floor beside its family where there is room rather than in it (a
 	// stack of loose panels slides as one, and a strap over one holds only that one).
+	// Loose, it lies clear of her sides and tailgate too (a few cm in from her floor's edges): fitted, a part may
+	// hang a little over them, but a Chaos body laid into her bed's sides is thrown out of them (PR 567, 9 Dec:
+	// a door laid 3 cm into her left side flew over her cab).
+	DeadIronCargo::Tuning Clear = Sub->Tuning();
+	Clear.Overhang = -0.04;
+	Clear.Tail = -0.04;
 	std::optional<DeadIronCargo::Spot> At;
-	if (T->UsesPhysicsBody() && !S.Nest.empty())
+	if (T->UsesPhysicsBody())
 	{
 		DeadIronCargo::Shape Flat = S;
 		Flat.Nest.clear();
-		At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, Flat, P.x, P.z, 0.0, Sub->Tuning());
-		if (At && At->Lift > 0.01) At.reset();
+		At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, Flat, P.x, P.z, 0.0, Clear);
+		if (At && At->Lift > 0.01 && !S.Nest.empty()) At.reset();
+		if (!At && !S.Nest.empty()) At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, S, P.x, P.z, 0.0, Clear);
 	}
 	if (!At) At = DeadIronCargo::RoomFor(Fl, FixedRooms(), Lies, S, P.x, P.z, 0.0, Sub->Tuning());
 	if (!At) return FString::Printf(TEXT("No room for the %s in %s"), *L->Label().ToLower(), *FloorWord());
