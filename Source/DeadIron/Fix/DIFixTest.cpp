@@ -355,7 +355,22 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
 		PC->GetPlayerViewPoint(Eye, Rot);
 		PC->SetControlRotation((Term - Eye).Rotation());
-		return Hands()->Aimed() == EDIServicePoint::Terminals;
+		const bool bAimed = Hands()->Aimed() == EDIServicePoint::Terminals;
+		// (Not yet: why, once a second, for the log: what's in hand, how far, what a look along it meets first.)
+		static double LastSaid = 0.0;
+		if (!bAimed && FPlatformTime::Seconds() - LastSaid > 1.0)
+		{
+			LastSaid = FPlatformTime::Seconds();
+			const UDIKitComponent* K = UDIKitComponent::Of(P);
+			FHitResult Hit;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestMeterAim), false);
+			Q.AddIgnoredActor(P);
+			const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Term, ECC_Visibility, Q);
+			UE_LOG(LogDeadIron, Log, TEXT("DI TEST meter-aim: aimed %d, in hand %s, carrying %s, %.0f cm to her terminals, the look meets %s"), int32(Hands()->Aimed()),
+				K ? *K->InHand().ToString() : TEXT("-"), K && K->Carrying() ? *K->Carrying()->GetName() : TEXT("nothing"), FVector::Dist(Eye, Term),
+				bHit ? *FString::Printf(TEXT("%s/%s at %.0f cm"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("-"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"), Hit.Distance) : TEXT("nothing"));
+		}
+		return bAimed;
 	}, 10.f);   // (10 s: the meter's mesh may still be loading in an editor run, 0.13.0 fix_test)
 	Wait(0.4f);
 	Call(Tag + TEXT(":meter-reads"), [this, Tag]() {
