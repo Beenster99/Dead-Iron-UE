@@ -629,6 +629,7 @@ void ADIWashTest::Tick(float DeltaSeconds)
 		if (!W->IsSpraying()) return Fail(TEXT("jet"), TEXT("the trigger held with power: no jet"));
 		if (W->DrawW() < T.RunW - 1.0) return Fail(TEXT("jet"), FString::Printf(TEXT("it draws %.0f W spraying, not its %.0f"), W->DrawW(), T.RunW));
 		if (Mud->JetDropsShown() <= 0 || !Mud->DrawnByNiagara()) return Fail(TEXT("jet"), TEXT("no jet drawn (its drops are NS_DIMudFling's: Tools/ue_build_mud.py)"));
+		if (!W->JetDrawn()) return Fail(TEXT("jet"), TEXT("its water isn't drawn (NS_DIWasherJet: Tools/ue_build_weather.py)"));
 		if (!bSawHer)
 		{
 			if (StepAge < 12.0) return;

@@ -154,8 +154,8 @@ int main()
 		SIMTEST_NEAR(O.Boost(C, "bolt", &Reach), 2.0, 1e-9, "the tool board: bolts twice as fast");
 		O.Add(C, "impact_wrench");
 		const auto Out = O.Boosts(C, "boltOut");
-		SIMTEST_CHECK(Out.size() == 1 && Out[0].By == "impact_wrench" && Out[0].X >= 4.0 && Out[0].bAir,
-			"the impact wrench: undoing four times as fast, on the compressor's air");
+		SIMTEST_CHECK(Out.size() == 1 && Out[0].By == "impact_wrench" && Out[0].X >= 6.0 && Out[0].bAir,
+			"the impact wrench: six times the torque wrench's pace in hand, on the compressor's air");
 		SIMTEST_CHECK(O.Boosts(C, "bolt").size() == 1, "and it doesn't do bolts up (the torque wrench does)");
 		const FUpgrade* Kit = C.Find("panel_kit");
 		SIMTEST_CHECK(Kit && Kit->BoostWhat == "dent" && Kit->BoostX >= 3.0, "the panel beating kit: three times the hammer's own");

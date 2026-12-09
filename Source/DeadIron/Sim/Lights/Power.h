@@ -65,6 +65,8 @@ struct GenKind
 	double CatchWarm = 0.95;   // ... and warm (run in the last few minutes)
 	double CatchTry = 0.25;    // each failed try before adds this much (it always goes in the end)
 	GenPoints Points;
+	// Its filler caps' radii (m; lights.json "caps"): drawn by the game, which takes them off and puts them on.
+	double FuelCapR = 0.033, OilCapR = 0.018;
 };
 
 struct Power

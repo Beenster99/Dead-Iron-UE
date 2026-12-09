@@ -148,9 +148,11 @@ public:
 	// How far over the floor its origin is kept (cm): its collision's feet never touch the floor's plane,
 	// so a push's sweep slides clear of it.
 	static constexpr float FloorLift = 0.5f;
-	// How bright the lens glows when on: times the screen's white whatever the exposure (M_DIWorkLens divides by
-	// the eye's adaptation; 0.6.0's 24 emissive units were black against the shed's exposure).
-	static constexpr float GlowOn = 7.f;
+	// How bright the lens glows when on, in nits (M_DIWorkLens: Colour x Glow, the scene's own units since the
+	// lighting is real): its fitting's lensNits (Data/Lights/photometry.json: the LED flood's diffuser 90,000),
+	// else this. Bright enough over the scene for the glare's star and streak (Lights/DIGlare); the old glow
+	// (7 x the screen's white) sat just over white, so it never glared (0.13.0 playtest).
+	static constexpr float GlowOnNits = 90000.f;
 	// How bright the beam's cone is at the lamp (times the screen's white, fading out along it), and how far it shows.
 	static constexpr float BeamOn = 0.09f;
 	static constexpr float BeamMostCm = 520.f;

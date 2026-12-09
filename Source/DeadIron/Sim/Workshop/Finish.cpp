@@ -273,7 +273,7 @@ Look LookOf(const PartFinish& F, const Factory& Own)
 	{
 		L.Colour = Palette::Primer();
 		L.Metallic = 0;
-		L.Roughness = 0.7;
+		L.Roughness = 0.92;   // (dead matt grey: the person, 0.13.0, "should have a grey matte finish")
 		return L;
 	}
 	// Torque Shed FinishLook.

@@ -47,6 +47,7 @@ struct FDISettings
 	bool bCharacterShadows = true;
 	float Bloom = 1.0f, FilmGrain = 1.0f, Vignette = 1.0f;   // 0 off .. 2, times the level's own
 	bool bMotionBlur = true, bDepthOfField = true, bLensFlares = true, bChromaticAberration = true;
+	bool bLightGlare = true;   // star spikes and a horizontal streak round every bright light (Lights/DIGlare)
 	bool bHdr = false;
 	bool bFpsCounter = true;    // the frame rate at the top left (Dead Iron UE has always shown it)
 	float Fov = 90.0f;          // field of view on foot, degrees; the cab's moves by as much

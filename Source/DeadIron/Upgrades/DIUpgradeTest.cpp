@@ -275,15 +275,15 @@ void ADIUpgradeTest::TickHost()
 		// The tool board's bolts and the axle stands' four places.
 		TArray<AActor*> Board = Sub->PropsOf(TEXT("tool_board")), Stands = Sub->PropsOf(TEXT("axle_stands"));
 		if (Board.Num() == 0 || Stands.Num() == 0) { Fail(TEXT("boost"), TEXT("no tool board or axle stands")); return; }
-		// (At the board, the tool board's x2 at least; by the impact wrench, its x4.)
+		// (At the board, the tool board's x2 at least; by the impact wrench, its x6 on air.)
 		TArray<AActor*> Gun = Sub->PropsOf(TEXT("impact_wrench"));
 		if (Gun.Num() == 0) { Fail(TEXT("boost"), TEXT("no impact wrench")); return; }
 		const float B = UDIUpgradeSubsystem::Boost(this, TEXT("bolt"), Board[0]->GetActorLocation() + FVector(0, -300, 0));
 		const float BGun = UDIUpgradeSubsystem::Boost(this, TEXT("boltOut"), Gun[0]->GetActorLocation() + FVector(-300, 0, 0));
 		const float St = UDIUpgradeSubsystem::Boost(this, TEXT("stands"), Stands[0]->GetActorLocation() + FVector(400, 0, 0));
-		if (B < 1.99f || BGun < 3.99f || St < 1.99f)
+		if (B < 1.99f || BGun < 5.99f || St < 1.99f)
 		{
-			Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f at the tool board (2 or more), x%.2f by the impact wrench (4), stands x%.2f"), B, BGun, St));
+			Fail(TEXT("boost"), FString::Printf(TEXT("bolts x%.2f at the tool board (2 or more), x%.2f by the impact wrench (6), stands x%.2f"), B, BGun, St));
 			return;
 		}
 		// The shed tools: the panel beating kit's dents. (The welder is a machine of its own now, plates welded

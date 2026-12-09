@@ -129,6 +129,10 @@
    "name": "Spray gun",
    "about": "Sprays a part in colour, anywhere in the shed"
   },
+  "kit:impactWrench": {
+   "name": "Impact wrench",
+   "about": "An air impact wrench on the compressor's hose: undoes bolts fast and runs them back in"
+  },
   "kit:filler": {
    "name": "Body filler",
    "about": "Fills dents and holes before painting"

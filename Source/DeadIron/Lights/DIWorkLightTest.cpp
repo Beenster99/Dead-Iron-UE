@@ -23,6 +23,9 @@
 #include "Kit/DIKitItem.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
+#include "Engine/PostProcessVolume.h"
+#include "Game/DISettings.h"
+#include "Lights/DIGlare.h"
 #include "Lights/DIWorkPower.h"
 #include "Lights/Power.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
@@ -418,12 +421,23 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge > 0.2) HoldWork(false);
 		if (StepAge < 0.5) return;
 		if (Light(TEXT("tripod"))->Pusher()) return Fail(TEXT("click"), TEXT("a click on the tripod's red switch took hold of it instead of switching it"));
+		// (0.13.0) Glare on every bright light: the level's post-process volume draws our kernel's bloom (Lights/DIGlare).
+		if (FDISettings::Get().bLightGlare && FDISettings::Get().Bloom >= 0.005f)
+		{
+			if (!DIGlare::KernelReady()) return Fail(TEXT("glare"), TEXT("no glare kernel (/Game/Lights/Glare/T_DIGlareKernel: builder 'glare')"));
+			bool bFft = false;
+			for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It)
+				if (It->bUnbound && It->Settings.bOverride_BloomMethod && It->Settings.BloomMethod == EBloomMethod::BM_FFT && It->Settings.BloomConvolutionTexture) bFft = true;
+			if (!bFft) return Fail(TEXT("glare"), TEXT("the level's post-process volume doesn't draw the glare (convolution bloom with the kernel)"));
+		}
 		for (const TWeakObjectPtr<ADIWorkLight>& W : Lights)
 		{
 			if (!W->IsOn() || !W->Lamp()->IsVisible()) return Fail(W->Label() == Light(TEXT("tripod"))->Label() ? TEXT("click") : TEXT("switch"), FString::Printf(TEXT("the %s didn't come on"), *W->Label()));
 			if (W->Info()->LampCount() > 1 && (!W->Lamp2() || !W->Lamp2()->IsVisible() || FVector::Dist(W->Lamp()->GetComponentLocation(), W->Lamp2()->GetComponentLocation()) < 20.0))
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's second lamp doesn't shine from its own panel"), *W->Label()));
 			if (W->LensGlow() <= 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lens doesn't glow (/Game/Lights/M_DIWorkLens?)"), *W->Label()));
+			// (0.13.0) Its lens in nits, far over the scene, so the glare's star and streak show round it.
+			if (W->LensGlow() < 5000.f) return Fail(TEXT("glare"), FString::Printf(TEXT("the %s's lens glows %.0f, not in nits (at least 5,000)"), *W->Label(), W->LensGlow()));
 			// (Q2) With volumetric fog on, the beam in the air is the lamp's own light in the fog; else the drawn cone.
 			static IConsoleVariable* FogCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog"));
 			const bool bFogBeam = FogCVar && FogCVar->GetInt() > 0 && W->Lamp()->VolumetricScatteringIntensity > 0.f;
@@ -868,6 +882,14 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		}
 		ADIKitItem* Can = ADIKitItem::SpawnKind(GetWorld(), TEXT("petrol"), FTransform(G->GetActorLocation() + FVector(0, 80, 30)));
 		if (!Can) return Fail(TEXT("generator"), TEXT("no can of petrol to fill it from"));
+		// (0.13.0) Its caps come off: none goes in with the petrol cap on; the cap off, it's drawn off its neck.
+		if (ADIWorkPower::HasPoints(G))
+		{
+			if (ADIWorkPower::CapOff(Pw->StateOf(G), true) && !Pw->HostCap(G, true, Say)) return Fail(TEXT("generator"), TEXT("its petrol cap wouldn't go back on"));
+			if (Pw->HostPour(G, Can, 0.5f, Say) > 0.f) return Fail(TEXT("generator"), TEXT("petrol went in with its cap on"));
+			if (!Pw->HostCap(G, true, Say) || !ADIWorkPower::CapOff(Pw->StateOf(G), true)) return Fail(TEXT("generator"), TEXT("its petrol cap didn't come off"));
+			if (!ADIWorkPower::CapOff(Pw->StateOf(G), false)) Pw->HostCap(G, false, Say);
+		}
 		const float Before = Can->Amount();
 		float Moved = 0.f;
 		for (int32 i = 0; i < 8; i++) Moved += Pw->HostPour(G, Can, 0.5f, Say);

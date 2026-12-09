@@ -246,7 +246,7 @@ else if (i >= U_ShedStart && i < U_ShedStart + U_ShedCount)
 Particles.Position = p;
 Particles.Velocity = v;
 Particles.MeshOrientation = float4(0.0, 0.0, 0.0, 1.0);
-Particles.Scale = max(float3(st.z, st.z, st.z), 0.0001);
+Particles.Scale = (st.y > 2.5 && st.y < 4.5) ? float3(0.0001, 0.0001, 0.0001) : max(float3(st.z, st.z, st.z), 0.0001);
 Particles.MeshIndex = (st.y > 2.5 && st.y < 4.5) ? 4 : ((st.y > 1.5 && st.y < 2.5) ? 3 : (int)(st.w * 2.999));
 Particles.MaterialRandom = rand(1.0f);
 // (Its life is ended here, by the update (gone, or 3 s by its own age): never by the template's own clock.)
@@ -686,7 +686,15 @@ if (st.z <= 0.0)
     Particles.Scale = float3(0.0001, 0.0001, 0.0001); // (never 0: the mesh renderer inverts its transform)
     Particles.Lifetime = 0.0;
 }
-else if (kind >= 2 && kind <= 4)
+else if (kind == 3 || kind == 4)
+{
+    // The washer's water is drawn by its own system (NS_DIWasherJet: the stream, its spray, splash and mist;
+    // 0.13.0, the person: "isn't using Niagara surely - its really bad"): these drops only scrub and throw the
+    // mud, unseen.
+    Particles.MeshOrientation = qw;
+    Particles.Scale = float3(0.0001, 0.0001, 0.0001);
+}
+else if (kind == 2)
 {
     Particles.MeshOrientation = qw;
     Particles.Scale = kind == 2 ? float3(min(st.z * 16.0, st.z + speed * 0.01 / 45.0), st.z, st.z)

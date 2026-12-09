@@ -103,6 +103,7 @@ FToolView ToolView(const std::string& Kind, bool bFirstPerson)
 	if (K == "shovel") return V(-28, -14, 0, 40, 28, -38);   // (by the middle of its shaft, blade ahead and down)
 	if (K == "pump") return V(-10, -15, 0, 48, 20, -24);
 	if (K == "blaster" || K == "primergun" || K == "spraygun") return V(0, -6, 0, 34, 18, -22);
+	if (K == "impactwrench") return V(0, -6, 0, 34, 17, -21);   // (0.13.0: held like the guns, its socket ahead)
 	// (Modelled 2026-11-30: the booster by its handle and the pair of batteries by their rope handles, low
 	// ahead like the jack; the plate by an edge; the torch shining ahead; the dispersant like the oil can.)
 	if (K == "booster") return V(-10, -15, 0, 46, 24, -30);

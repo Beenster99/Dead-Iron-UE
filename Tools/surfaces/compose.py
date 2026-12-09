@@ -117,6 +117,8 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
     md_c, md_r, md_m, md_h, _ = lib.at("mud_dust", X, Y)
 
     PRIMER_MM, PAINT_MM = 0.05, 0.09                 # coat thicknesses: the steps at a chip's edge
+    # The workshop's fresh primer is dead matt, unsanded (the person, 0.13.0: "should have a grey matte finish").
+    FRESH_PRIMER_ROUGH = 0.9
 
     if stage == "aged":
         # Steel, already pitted wherever heavy rust has been working on it.
@@ -172,7 +174,7 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
         h = mix(sb_h, sp_h, had_rust)
         if stage in ("primed", "painted"):
             col = primer[None, :] * pr_c
-            rough = pr_r
+            rough = np.maximum(pr_r, FRESH_PRIMER_ROUGH)   # fresh primer: dead matt grey (0.13.0)
             metal = pr_m * 0
             h = h * 0.7 + pr_h + PRIMER_MM          # primer fills the pits only partly: they still read
         if stage == "painted":

@@ -102,6 +102,9 @@ public:
 	void ServerGenSwitch(AActor* Gen);
 	UFUNCTION(Server, Reliable)
 	void ServerGenStart(AActor* Gen);
+	// A filler cap taken off or screwed on (bFuel: the petrol's, else the oil's).
+	UFUNCTION(Server, Reliable)
+	void ServerGenCap(AActor* Gen, bool bFuel);
 	UFUNCTION(Server, Reliable)
 	void ServerPour(AActor* Gen, float Seconds);
 	UFUNCTION(Server, Reliable)
