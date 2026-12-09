@@ -445,6 +445,18 @@
    "name": "Parts book",
    "about": "Parts, supplies and trucks to order"
   },
+  "prop:parts_book_desk": {
+   "name": "Parts book",
+   "about": "Parts, supplies and trucks to order, with the telephone to order them on"
+  },
+  "prop:office_desk": {
+   "name": "Office desk",
+   "about": "The shed's office: the parts book, the CB set and the radio stand on it"
+  },
+  "prop:office_chair": {
+   "name": "Office chair",
+   "about": "A swivel chair for the desk"
+  },
   "prop:pegboard_tools": {
    "name": "Pegboard",
    "about": "Hand tools hung on the wall"
