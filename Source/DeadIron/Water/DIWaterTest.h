@@ -32,6 +32,8 @@ private:
 	void Fail(const FString& Step, const FString& Why);
 	void Quit();
 	bool FindWay();
+	// water:match: the Water plugin's drawn surface over the yard's ford is the one the trucks wade in.
+	void CheckMatch();
 	double PastFord(const FVector& At) const;
 	// The clear water check ("water:clear"): a plain burn seen from above, bare and then with its water.
 	bool PickBurn(FVector& OutAt, FVector& OutAlong) const;
@@ -46,6 +48,7 @@ private:
 	// (not a flat sheet), and no pattern repeating across the view.
 	bool Surface(const TArray<FColor>& Bed, const TArray<FColor>& Wet, double& OutDetail, double& OutRepeat) const;
 	bool bClearDone = false;
+	bool bMatchDone = false;
 	TArray<FColor> BedShot;
 	FVector ClearAt = FVector::ZeroVector, ClearAlong = FVector::XAxisVector;
 	TWeakObjectPtr<AActor> ClearCam;
@@ -58,6 +61,7 @@ private:
 	bool bFlipped = false, bHealed = false, bShotMid = false, bShotWake = false, bPassedRipples = false;
 	bool bLampsOn = false;   // (-DIWaterTestClock) her headlamps on through the run
 	float BestBow = 0.f, MostBurn = 0.f;
+	double FordSpeed = 0.0, FordSlip = 0.0;   // her best speed (m/s) and wheel slip within 10 m of the ford's middle
 	double MaxEnergy = 0.0, NextSay = 0.0;
 	TArray<float> FrameTimes;   // s, mid-ford and watching it, in heavy rain
 	void Frame(float Dt) { FrameTimes.Add(Dt); }

@@ -20,6 +20,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "EngineUtils.h"
+#include "Water/DIWaterBodies.h"
 #include "Water/DIWaterRipples.h"
 #include "Water/DIWaterSound.h"
 #include "Water/DIWaterSpray.h"
@@ -46,6 +47,38 @@ void ADIWaterTest::Quit()
 {
 	SetActorTickEnabled(false);
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIWaterTest::CheckMatch()
+{
+	// Over and round the yard's ford (Saddell Water, a Water plugin river), every 2 m out to 16 m: where the
+	// sim has water and a river body is drawn, the two surfaces agree within 1 cm (Tools/water/water_bodies.py
+	// keeps the river's points on the sim's own line to 5 mm).
+	bMatchDone = true;
+	// (A failure here is logged, not the end: the ford's other checks still run.)
+	auto Fail = [](const TCHAR* Step, const FString& Why) { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), Step, *Why); };
+	ADIWaterBodies* WB = ADIWaterBodies::Find(this);
+	const DeadIronSim::IWater* W = UDIWaterSubsystem::WaterOf(this);
+	if (!WB || WB->BodyCount() == 0) return Fail(TEXT("water:match"), TEXT("no Water plugin bodies in the level (run Tools/water/ue_build_water_bodies.py, or the estate builder)"));
+	if (!W) return Fail(TEXT("water:match"), TEXT("no sim water"));
+	int32 N = 0;
+	double Worst = 0.0;
+	FVector WorstAt = FordAt;
+	for (int32 I = -8; I <= 8; ++I)
+		for (int32 J = -8; J <= 8; ++J)
+		{
+			const FVector P = FordAt + FVector(I * 200.0, J * 200.0, 0.0);
+			DeadIronSim::WaterHere H;
+			if (!W->At(P.X / 100.0, P.Y / 100.0, H) || H.Depth < 0.05) continue;
+			double Z = 0.0;
+			if (!WB->DrawnSurface(P, Z)) continue;
+			const double D = FMath::Abs(Z - H.Surface * 100.0);
+			++N;
+			if (D > Worst) Worst = D, WorstAt = P;
+		}
+	if (N < 10) return Fail(TEXT("water:match"), FString::Printf(TEXT("only %d points of the ford have both drawn and felt water (want 10)"), N));
+	if (Worst > 1.0) return Fail(TEXT("water:match"), FString::Printf(TEXT("the drawn river is %.1f cm off the water the trucks wade in, at %s (%d points)"), Worst, *WorstAt.ToString(), N));
+	Pass(FString::Printf(TEXT("water:match %d points at the ford, worst %.2f cm"), N, Worst));
 }
 
 // How far past the ford's middle she is, cm (- short of it): along the way into it on the near side,
@@ -143,6 +176,7 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (Age > 120.0) return Fail(TEXT("water:setup"), TEXT("no estate water after 2 minutes (is this the Estate level?)"));
 		if (In < 5.0 || !Trucks || !Ripples || !FindWay() || !GetWorld()->GetFirstPlayerController() || !GetWorld()->GetFirstPlayerController()->GetPawn()) return;
 		if (!bClearDone) return Next(10);   // first, the plain burn: clear water over its bed
+		if (!bMatchDone) CheckMatch();
 		{
 			const FVector D = FordAt - From;   // (the way bends at the ford: she faces the ford)
 			// (Spawn's yaw is where her nose heads (Vehicle/DITruckFrame SimYawOf: Unreal's +X turned by it), not
@@ -286,7 +320,12 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		for (const FDIDrawnWheel& W : T->Wheels())
 			for (double Ahead = 30.0; Ahead <= 90.0; Ahead += 15.0)   // (the crest's place ahead of her tyre varies with speed)
 				BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * Ahead));
-		if (FMath::Abs(Past) < 1000.0) Frame(DeltaSeconds);   // within 10 m of the ford's middle
+		if (FMath::Abs(Past) < 1000.0)   // within 10 m of the ford's middle
+		{
+			Frame(DeltaSeconds);
+			FordSpeed = FMath::Max(FordSpeed, T->GetVelocity().Size2D() / 100.0);
+			for (const FDIDrawnWheel& W : T->Wheels()) FordSlip = FMath::Max(FordSlip, (double)FMath::Abs(W.Slip));
+		}
 		for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) MostBurn = FMath::Max(MostBurn, It->BurnLevel());
 		if (!bShotMid && FMath::Abs(Past) < 150.0)
 		{
@@ -339,8 +378,14 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 				int32 MostDrops = -1;
 				for (TActorIterator<ADIWaterSpray> It(GetWorld()); It; ++It) MostDrops = FMath::Max(MostDrops, It->MostFlying());
 				if (MostDrops < 0) return Fail(TEXT("water:spray"), TEXT("no spray actor on the estate"));
-				if (MostDrops < 40) return Fail(TEXT("water:spray"), FString::Printf(TEXT("at most %d drops flew through the ford (want 40)"), MostDrops));
-				Pass(FString::Printf(TEXT("water:spray most %d drops in the air"), MostDrops));
+				// (The tyres throw in proportion to her speed (FWaterSpray::Wheel): 15 drops in the air per m/s through
+				// the ford, 15 to 40. Until 9 Dec a flat 40, set on Dead Iron's own sim, which took the ford faster than
+				// Chaos's Ranger at a steady 1.7 m/s in first, low: 33 drops, a fair spray for that pace.)
+				const int32 Want = FMath::Clamp(FMath::RoundToInt(15.0 * FordSpeed), 15, 40);
+				UE_LOG(LogDeadIron, Display, TEXT("water test: spray: most %d drops in the air; through the ford %.2f m/s, wheel slip up to %.2f m/s; want %d"),
+					MostDrops, FordSpeed, FordSlip, Want);
+				if (MostDrops < Want) return Fail(TEXT("water:spray"), FString::Printf(TEXT("at most %d drops flew through the ford at %.2f m/s (want %d)"), MostDrops, FordSpeed, Want));
+				Pass(FString::Printf(TEXT("water:spray most %d drops in the air at %.2f m/s"), MostDrops, FordSpeed));
 			}
 			{
 				const ADIWaterSound* Snd = nullptr;
@@ -496,6 +541,8 @@ bool ADIWaterTest::PickBurn(FVector& OutAt, FVector& OutAlong) const
 	for (const DeadIronSim::FWaterStream& St : W->Streams)
 	{
 		if (St.Width < 1.5 || St.Bed.size() != St.Water.size()) continue;
+		// (The rivers are the Water plugin's now: the clear-water check is on a hill burn's ribbon.)
+		if (St.Kind == "river") continue;
 		for (size_t P = 1; P + 1 < St.X.size(); ++P)
 		{
 			const double Depth = St.Water[P] - St.Bed[P];
@@ -504,6 +551,16 @@ bool ADIWaterTest::PickBurn(FVector& OutAt, FVector& OutAlong) const
 			for (const DeadIronSim::FWaterFord& F : W->Fords)
 				bNearFord |= FMath::Square(F.X - St.X[P]) + FMath::Square(F.Z - St.Z[P]) < 40.0 * 40.0;
 			if (bNearFord) continue;
+			// Nor where a burn runs under a plugin river (its body draws over the ribbon there).
+			bool bNearRiver = false;
+			for (const DeadIronSim::FWaterStream& Rv : W->Streams)
+			{
+				if (Rv.Kind != "river") continue;
+				for (size_t Q = 0; Q < Rv.X.size() && !bNearRiver; ++Q)
+					bNearRiver = FMath::Square(Rv.X[Q] - St.X[P]) + FMath::Square(Rv.Z[Q] - St.Z[P]) < 40.0 * 40.0;
+				if (bNearRiver) break;
+			}
+			if (bNearRiver) continue;
 			const double D = FMath::Square(St.X[P] - Fx) + FMath::Square(St.Z[P] - Fz);
 			if (D >= Best) continue;
 			Best = D;

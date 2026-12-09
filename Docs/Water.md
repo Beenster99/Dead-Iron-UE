@@ -65,6 +65,39 @@ called `SetFloodFromWeather(false)` and sets them itself (the wetness and floods
 `UDIWaterSubsystem::WaterOf(this)` is the `IWater*` to ask, null on levels with no water (the yard,
 the proving ground). Log category `LogDIWater`: "The estate's water: N burns, N lochs, 6 fords".
 
+## Unreal's Water plugin: the sea, the lochs and the rivers
+
+Since December 2026 the sea (Kilbrannan Sound), the seven lochs and the two rivers (Saddell Water, Glenlussa
+Water, 14 runs) are drawn by Unreal's Water plugin (Experimental in 5.8; enabled in `DeadIron.uproject`, module
+`Water` in `DeadIron.Build.cs`). The 229 hill burns stay `make_terrain.py`'s shaped ribbons with
+`M_EstateWater`: the plugin can't stand water on a fall or a rapid (Epic's own advice is a shaped mesh).
+What the trucks and people feel doesn't change: `FEstateWater` stays the water contract; the plugin only draws.
+
+- `Tools/water/water_bodies.py` (pure Python, called by `make_terrain.py`): from the masks and lines
+  make_terrain already works out, `build/map/terrain/water_bodies.json`: the sea's outline (from its 8 m
+  blocks, smoothed), each loch's outline (1 m outside its water; the ground hides the rest) and level, and
+  each river run's points on the burn's own line at its water line, thinned while the surface stays within
+  5 mm of the line FEstateWater interpolates, with each point's width (the ribbon's), depth and current
+  (`ford_water.design_current`). `check()` asserts the 5 mm. `make_terrain.py --mesh-water` is the old way
+  (sea, lochs and rivers as meshes, no bodies).
+- `Tools/water/ue_build_water_bodies.py` (editor; the estate builder calls `place()`, or run it alone): a Water
+  Zone over the field and far sea (tessellated only within 600 m of the camera, 2048 water info), the ocean at
+  sea level, a lake per loch, a river per run with linear spline points and per-point width, depth and current
+  in the spline metadata; nothing carves (there is no landscape). Actors `DIWater_*`, folder `Water/Bodies`,
+  tag `DIWaterBody`, always loaded. Materials: instances of the plugin's own under `/Game/Water/Plugin`
+  (`MI_DIWater_Sea`, `_Loch`, `_River`) with the peat or sea absorption and scattering set by name; the log
+  lists every parameter each plugin material has.
+- `Water/DIWaterBodies` (one per world, every machine): lifts each river and loch body to the sim's surface
+  when the spate has moved it 2 cm (and redraws the water zone), hands the bodies' dynamic materials to
+  the ripples, hides them for the clear-water pictures, and gives `DrawnSurface` for the test.
+- `water_test.ps1` also needs "DI TEST PASS water:match": round the yard's ford, every 2 m out to 16 m, the
+  drawn river and the felt water agree within 1 cm (at least 10 points). The clear-water check now picks a
+  hill burn (a ribbon), never a river.
+- Still to do on Si-Beast (the on-screen pass): read the plugin's 5.8 source to confirm each property
+  name the builder sets (it warns with what the object does have when one doesn't fit), put the ripples and
+  rain rings (`MF_DIRainRings`) into the plugin materials' normals, tune the peat colour and the sea's waves against reference
+  pictures, check the shoreline waves and the underwater view, and profile the ford (build 29: 1% low 44 fps).
+
 ## The water feels the truck (W2)
 
 ### The ripples: FRippleField
@@ -145,7 +178,12 @@ Built by `Tools/water/water_material.py`, called from the estate builder (`ue_bu
   churn it (build 8 foamed half the burn: from 0.45 m/s and the whole flood); the lit surface is only
   ever the foam, creamy over peat, whiter at sea (blending the water's brown into thin foam drew orange
   flakes in build 8);
-- rain rings (`MPC_Weather` Rain) everywhere on the water;
+- rain rings (`MPC_Weather` Rain) everywhere on the water: three layers of 40 cm cells, each drop a ring of
+  two or three crests 2.2 cm apart running out to about 13 cm in a second, to 60 m off; slow water calms in rain so they read, more drops the harder it rains,
+  drifting down a burn with its current, slope up to 0.45 so they read through a burn's chop (build 30: the
+  old single 1.2 cm crest at 0.08, gone past 30 m, was lost in it, so only the ruts' puddles showed rings). The block is
+  `RAIN_RINGS` in water_material.py, also built as `MF_DIRainRings` (inputs P m, Time, Rain, Flow m/s;
+  output the slope) for the Water plugin's materials;
 - the ripples' slopes bend the normals everywhere in the field; on the fords' dense stretches their
   height lifts the surface (scaled down in the last 12 cm of depth);
 - the spate lifts each water by its own class (TEXCOORD_2.y, baked by `make_terrain.py`: 1 a burn, 2 the

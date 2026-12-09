@@ -7,7 +7,7 @@
  "models": [
   {
    "name": "SM_Tree_spruce_0",
-   "count": 491466,
+   "count": 490957,
    "species": "spruce",
    "height": 18.15,
    "triangles": 91942,
@@ -19,7 +19,7 @@
   },
   {
    "name": "SM_Tree_spruce_1",
-   "count": 491442,
+   "count": 491990,
    "species": "spruce",
    "height": 18.15,
    "triangles": 99726,
@@ -31,7 +31,7 @@
   },
   {
    "name": "SM_Tree_spruce_2",
-   "count": 491634,
+   "count": 491599,
    "species": "spruce",
    "height": 18.15,
    "triangles": 88050,
@@ -43,7 +43,7 @@
   },
   {
    "name": "SM_Tree_larch_0",
-   "count": 69862,
+   "count": 69883,
    "species": "larch",
    "height": 17.15,
    "triangles": 57334,
@@ -55,7 +55,7 @@
   },
   {
    "name": "SM_Tree_larch_1",
-   "count": 69718,
+   "count": 69625,
    "species": "larch",
    "height": 17.15,
    "triangles": 57334,
@@ -67,7 +67,7 @@
   },
   {
    "name": "SM_Tree_larch_2",
-   "count": 69728,
+   "count": 69803,
    "species": "larch",
    "height": 17.15,
    "triangles": 54254,
@@ -79,7 +79,7 @@
   },
   {
    "name": "SM_Tree_pine_0",
-   "count": 64505,
+   "count": 64749,
    "species": "pine",
    "height": 16.81,
    "triangles": 112420,
@@ -91,7 +91,7 @@
   },
   {
    "name": "SM_Tree_pine_1",
-   "count": 65189,
+   "count": 64581,
    "species": "pine",
    "height": 16.86,
    "triangles": 123910,
@@ -103,7 +103,7 @@
   },
   {
    "name": "SM_Tree_pine_2",
-   "count": 64046,
+   "count": 64376,
    "species": "pine",
    "height": 16.81,
    "triangles": 157064,
@@ -115,7 +115,7 @@
   },
   {
    "name": "SM_Tree_oak_0",
-   "count": 3355,
+   "count": 3268,
    "species": "oak",
    "height": 14.07,
    "triangles": 117792,
@@ -127,7 +127,7 @@
   },
   {
    "name": "SM_Tree_oak_1",
-   "count": 3316,
+   "count": 3232,
    "species": "oak",
    "height": 14.49,
    "triangles": 243998,
@@ -139,7 +139,7 @@
   },
   {
    "name": "SM_Tree_oak_2",
-   "count": 3115,
+   "count": 3299,
    "species": "oak",
    "height": 13.55,
    "triangles": 211132,
@@ -151,7 +151,7 @@
   },
   {
    "name": "SM_Tree_oak_3",
-   "count": 99,
+   "count": 85,
    "species": "oak",
    "height": 20.5,
    "triangles": 186390,
@@ -163,7 +163,7 @@
   },
   {
    "name": "SM_Tree_birch_0",
-   "count": 26064,
+   "count": 26219,
    "species": "birch",
    "height": 11.17,
    "triangles": 32838,
@@ -175,7 +175,7 @@
   },
   {
    "name": "SM_Tree_birch_1",
-   "count": 26353,
+   "count": 26279,
    "species": "birch",
    "height": 11.95,
    "triangles": 74602,
@@ -187,7 +187,7 @@
   },
   {
    "name": "SM_Tree_birch_2",
-   "count": 26073,
+   "count": 25970,
    "species": "birch",
    "height": 11.24,
    "triangles": 52680,
@@ -199,7 +199,7 @@
   },
   {
    "name": "SM_Tree_ash_0",
-   "count": 3489,
+   "count": 3442,
    "species": "ash",
    "height": 13.39,
    "triangles": 101780,
@@ -211,7 +211,7 @@
   },
   {
    "name": "SM_Tree_ash_1",
-   "count": 3465,
+   "count": 3496,
    "species": "ash",
    "height": 13.77,
    "triangles": 202446,
@@ -223,7 +223,7 @@
   },
   {
    "name": "SM_Tree_ash_2",
-   "count": 3567,
+   "count": 3563,
    "species": "ash",
    "height": 13.72,
    "triangles": 157528,
@@ -235,7 +235,7 @@
   },
   {
    "name": "SM_Tree_ash_3",
-   "count": 120,
+   "count": 114,
    "species": "ash",
    "height": 21.28,
    "triangles": 154654,
@@ -247,7 +247,7 @@
   },
   {
    "name": "SM_Tree_sycamore_0",
-   "count": 1187,
+   "count": 1266,
    "species": "sycamore",
    "height": 13.74,
    "triangles": 115554,
@@ -259,7 +259,7 @@
   },
   {
    "name": "SM_Tree_sycamore_1",
-   "count": 1228,
+   "count": 1215,
    "species": "sycamore",
    "height": 13.32,
    "triangles": 174296,
@@ -271,7 +271,7 @@
   },
   {
    "name": "SM_Tree_sycamore_2",
-   "count": 1304,
+   "count": 1195,
    "species": "sycamore",
    "height": 13.15,
    "triangles": 175268,
@@ -283,7 +283,7 @@
   },
   {
    "name": "SM_Tree_sycamore_3",
-   "count": 40,
+   "count": 44,
    "species": "sycamore",
    "height": 20.96,
    "triangles": 234212,
@@ -295,7 +295,7 @@
   },
   {
    "name": "SM_Tree_beech_0",
-   "count": 700,
+   "count": 718,
    "species": "beech",
    "height": 16.11,
    "triangles": 123176,
@@ -307,7 +307,7 @@
   },
   {
    "name": "SM_Tree_beech_1",
-   "count": 756,
+   "count": 737,
    "species": "beech",
    "height": 16.46,
    "triangles": 320462,
@@ -319,7 +319,7 @@
   },
   {
    "name": "SM_Tree_beech_2",
-   "count": 25,
+   "count": 19,
    "species": "beech",
    "height": 23.15,
    "triangles": 194224,
@@ -331,7 +331,7 @@
   },
   {
    "name": "SM_Tree_alder_0",
-   "count": 7294,
+   "count": 7370,
    "species": "alder",
    "height": 10.44,
    "triangles": 57512,
@@ -343,7 +343,7 @@
   },
   {
    "name": "SM_Tree_alder_1",
-   "count": 7134,
+   "count": 7265,
    "species": "alder",
    "height": 11.36,
    "triangles": 121738,
@@ -355,7 +355,7 @@
   },
   {
    "name": "SM_Tree_alder_2",
-   "count": 7436,
+   "count": 7155,
    "species": "alder",
    "height": 10.04,
    "triangles": 81736,
@@ -367,7 +367,7 @@
   },
   {
    "name": "SM_Tree_willow_0",
-   "count": 10454,
+   "count": 10566,
    "species": "willow",
    "height": 11.26,
    "triangles": 97920,
@@ -379,7 +379,7 @@
   },
   {
    "name": "SM_Tree_willow_1",
-   "count": 10819,
+   "count": 10821,
    "species": "willow",
    "height": 11.93,
    "triangles": 176200,
@@ -391,7 +391,7 @@
   },
   {
    "name": "SM_Tree_willow_2",
-   "count": 10539,
+   "count": 10345,
    "species": "willow",
    "height": 10.42,
    "triangles": 195180,
@@ -403,7 +403,7 @@
   },
   {
    "name": "SM_Tree_rowan_0",
-   "count": 12648,
+   "count": 12644,
    "species": "rowan",
    "height": 7.36,
    "triangles": 33238,
@@ -415,7 +415,7 @@
   },
   {
    "name": "SM_Tree_rowan_1",
-   "count": 12586,
+   "count": 12644,
    "species": "rowan",
    "height": 7.64,
    "triangles": 76442,
@@ -427,7 +427,7 @@
   },
   {
    "name": "SM_Tree_rowan_2",
-   "count": 12523,
+   "count": 12456,
    "species": "rowan",
    "height": 7.07,
    "triangles": 53376,
@@ -439,7 +439,7 @@
   },
   {
    "name": "SM_Tree_hazel_0",
-   "count": 180,
+   "count": 174,
    "species": "hazel",
    "height": 5.33,
    "triangles": 30252,
@@ -451,7 +451,7 @@
   },
   {
    "name": "SM_Tree_hazel_1",
-   "count": 190,
+   "count": 192,
    "species": "hazel",
    "height": 5.41,
    "triangles": 64766,
@@ -463,7 +463,7 @@
   },
   {
    "name": "SM_Tree_hazel_2",
-   "count": 202,
+   "count": 206,
    "species": "hazel",
    "height": 5.55,
    "triangles": 50670,
@@ -475,7 +475,7 @@
   },
   {
    "name": "SM_Tree_holly_0",
-   "count": 131,
+   "count": 120,
    "species": "holly",
    "height": 6.86,
    "triangles": 121702,
@@ -487,7 +487,7 @@
   },
   {
    "name": "SM_Tree_holly_1",
-   "count": 118,
+   "count": 127,
    "species": "holly",
    "height": 7.89,
    "triangles": 257274,
@@ -499,7 +499,7 @@
   },
   {
    "name": "SM_Tree_hawthorn_0",
-   "count": 11092,
+   "count": 10942,
    "species": "hawthorn",
    "height": 4.51,
    "triangles": 36278,
@@ -511,7 +511,7 @@
   },
   {
    "name": "SM_Tree_hawthorn_1",
-   "count": 10977,
+   "count": 11074,
    "species": "hawthorn",
    "height": 4.35,
    "triangles": 65374,
@@ -523,7 +523,7 @@
   },
   {
    "name": "SM_Tree_hawthorn_2",
-   "count": 10769,
+   "count": 10819,
    "species": "hawthorn",
    "height": 4.44,
    "triangles": 69278,
@@ -535,23 +535,23 @@
   }
  ],
  "counts": {
-  "spruce": 1474542,
-  "larch": 209308,
-  "pine": 193740,
-  "oak": 9885,
-  "birch": 78490,
-  "ash": 10641,
-  "sycamore": 3759,
-  "beech": 1481,
-  "alder": 21864,
-  "willow": 31812,
-  "rowan": 37757,
+  "spruce": 1474546,
+  "larch": 209311,
+  "pine": 193706,
+  "oak": 9884,
+  "birch": 78468,
+  "ash": 10615,
+  "sycamore": 3720,
+  "beech": 1474,
+  "alder": 21790,
+  "willow": 31732,
+  "rowan": 37744,
   "hazel": 572,
-  "holly": 249,
-  "hawthorn": 32838,
-  "total": 2106938,
-  "young": 79323,
-  "solid": 1843237
+  "holly": 247,
+  "hawthorn": 32835,
+  "total": 2106644,
+  "young": 79325,
+  "solid": 1843185
  },
  "credits": [
   "Trees: canopy heights from Meta and World Resources Institute, High Resolution Canopy Height Maps (2024), CC BY 4.0, https://registry.opendata.aws/dataforgood-fb-forests/",

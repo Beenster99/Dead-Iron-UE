@@ -18,7 +18,7 @@
  "chunkCells": 500,
  "chunksX": 10,
  "chunksZ": 10,
- "chunk": "g_<i>_<j>.bin (Docs/Map.md): 'DIG2', u16 cols, u16 rows; heights (cm above baseHeight) as their differences from the plane through the three points before (west + north - north-west), mod 65536, all low bytes then all high bytes; softness (0..255 = 0..1) as its difference from the point to its west, mod 256; the class, u8. Row by row from the chunk's north-west corner (z outer). Chunk (i, j) holds points i*chunkCells .. +chunkCells by j*chunkCells .. (edges shared).",
+ "chunk": "g_<i>_<j>.bin (Docs/Map.md): 'DIG2', u16 cols, u16 rows; heights (heightQuantum steps above baseHeight) as their differences from the plane through the three points before (west + north - north-west), mod 65536, all low bytes then all high bytes; softness (0..255 = 0..1) as its difference from the point to its west, mod 256; the class, u8. Row by row from the chunk's north-west corner (z outer). Chunk (i, j) holds points i*chunkCells .. +chunkCells by j*chunkCells .. (edges shared).",
  "baseHeight": -9,
  "heightQuantum": 0.01,
  "seaLevel": 0.59,

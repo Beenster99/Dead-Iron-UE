@@ -139,9 +139,16 @@ def glb_bounds(path):
     return acc["min"], acc["max"]
 
 
-def import_glbs(entries, dest, want_slot=None):
+SETUP_REV = "/setup2"   # bump when setup_mesh changes what a mesh is built with
+
+
+SETUP_REV = "/setup2"   # bump when setup_mesh changes what a mesh is built with
+
+
+def import_glbs(entries, dest, want_slot=None, setup=None):
     """{name: StaticMesh} for terrain.json entries, importing those not yet in `dest` (or, given want_slot,
-    those whose mesh has no material slot of that name: an older build of the file)."""
+    those whose mesh has no material slot of that name: an older build of the file). setup(mesh) runs on each
+    new import in its batch, before its note is written: a stopped run never leaves a mesh imported but not set up."""
     folder = terrain_dir()
     again = os.environ.get("DI_ESTATE_REIMPORT", "") == "1"
     meshes, tasks = {}, []
@@ -164,15 +171,22 @@ def import_glbs(entries, dest, want_slot=None):
             record = json.load(f)
     except (OSError, ValueError):
         record = {}
-    sums = {e["name"]: file_sum(os.path.join(folder, e["file"])) for e in entries}
+    # (The note carries SETUP_REV: a change to setup_mesh, or a run stopped between import and set-up before
+    # 9 Dec, imports afresh.)
+    sums = {e["name"]: file_sum(os.path.join(folder, e["file"])) + SETUP_REV for e in entries}
     stale = 0
+    # (Paths only until the end, each mesh loaded once all are in: 9 Dec, the old meshes loaded to be checked
+    # and then imported over, each import task holding its new mesh, grew the editor 78 MB a tile to 38 GB.)
+    paths = {}
     for e in entries:
-        found = next((a for a in (unreal.load_asset(p) for p in have.get(e["name"], [])) if fits(a)), None)
-        if found is not None and record.get(dest + "/" + e["name"]) != sums[e["name"]]:
-            found, stale = None, stale + 1
-        if found is not None:
-            meshes[e["name"]] = found
-            continue
+        key = dest + "/" + e["name"]
+        if have.get(e["name"]) and record.get(key) != sums[e["name"]]:
+            stale += 1
+        elif have.get(e["name"]):
+            found = next((p for p in have[e["name"]] if fits(unreal.load_asset(p))), None)
+            if found is not None:
+                paths[e["name"]] = found
+                continue
         t = unreal.AssetImportTask()
         t.set_editor_property("filename", os.path.join(folder, e["file"]))
         t.set_editor_property("destination_path", dest)
@@ -183,32 +197,51 @@ def import_glbs(entries, dest, want_slot=None):
         tasks.append((e["name"], t))
     if stale:
         log("%d meshes in %s changed since they were imported (or have no note of it): importing them afresh" % (stale, dest))
-    if tasks:
-        log("importing %d meshes into %s..." % (len(tasks), dest))
-        # In batches, so a long import shows progress and a failure names its batch.
-        for k in range(0, len(tasks), 20):
-            asset_tools.import_asset_tasks([t for _, t in tasks[k:k + 20]])
-            log("  %d of %d" % (min(k + 20, len(tasks)), len(tasks)))
-    for name, t in tasks:
-        for p in t.get_editor_property("imported_object_paths") or []:
-            a = unreal.load_asset(p)
-            if isinstance(a, unreal.StaticMesh):
-                meshes[name] = a
-                break
-        if name not in meshes:
-            for p in eal.list_assets(dest, recursive=True):
+
+    def settle(batch):
+        for name, t in batch:
+            got = None
+            for p in t.get_editor_property("imported_object_paths") or []:
                 a = unreal.load_asset(p)
-                if isinstance(a, unreal.StaticMesh) and a.get_name() == name and fits(a):
-                    meshes[name] = a
+                if isinstance(a, unreal.StaticMesh):
+                    got = a
                     break
-        if name not in meshes:
-            warn("no static mesh imported from %s" % name)
-        else:
+            if got is None:
+                for p in eal.list_assets(dest, recursive=True):
+                    if p.split("/")[-1].split(".")[0] != name:
+                        continue
+                    a = unreal.load_asset(p)
+                    if isinstance(a, unreal.StaticMesh) and fits(a):
+                        got = a
+                        break
+            if got is None:
+                warn("no static mesh imported from %s" % name)
+                continue
+            if setup:
+                setup(got)
+            paths[name] = got.get_path_name()
             record[dest + "/" + name] = sums[name]
-    if tasks:
         os.makedirs(os.path.dirname(record_path), exist_ok=True)
         with open(record_path, "w") as f:
             json.dump(record, f, indent=0, sort_keys=True)
+
+    if tasks:
+        log("importing %d meshes into %s..." % (len(tasks), dest))
+        # In small batches, each one's import noted as it lands (a stopped run picks up where it stopped), its
+        # tasks let go and the editor's garbage collected after each. (9 Dec: 298 changed tiles in batches of 20
+        # with no collect grew to 44 GB on Si-Beast, and the note was only written at the very end.)
+        B_ = int(os.environ.get("DI_ESTATE_IMPORT_BATCH", "5"))
+        for k in range(0, len(tasks), B_):
+            batch = tasks[k:k + B_]
+            asset_tools.import_asset_tasks([t for _, t in batch])
+            settle(batch)
+            tasks[k:k + B_] = [(n, None) for n, _ in batch]
+            del batch
+            unreal.SystemLibrary.collect_garbage()
+            log("  %d of %d" % (min(k + B_, len(tasks)), len(tasks)))
+    unreal.SystemLibrary.collect_garbage()
+    for name, p in paths.items():
+        meshes[name] = unreal.load_asset(p)
     return meshes, set(n for n, _ in tasks)
 
 
@@ -258,8 +291,11 @@ def set_nanite(mesh, on, full_fallback=False):
         ns.set_editor_property("enabled", on)
         if on:
             try_set(ns, "keep_percent_triangles", 1.0)
-            try_set(ns, "preserve_area", False)
-            try_set(ns, "position_precision", -3)     # 1/8 cm: the rut patch meets the tiles exactly
+            # (5.8 has shape_preservation, an enum, where 5.4 had the bool preserve_area.)
+            shape = getattr(unreal, "NaniteShapePreservation", None)
+            if not (shape and try_set(ns, "shape_preservation", shape.NONE)):
+                try_set(ns, "preserve_area", False)
+            try_set(ns, "position_precision", -3)    # 1/8 cm: the rut patch meets the tiles exactly
             if full_fallback:
                 tgt = enum("NaniteFallbackTarget.PERCENT_TRIANGLES")
                 if tgt is not None:
@@ -362,7 +398,9 @@ def import_weights(man):
              "the ground reads the tiles' vertex colours")
         return None
     out = []
-    for f in info["files"]:
+    macro = man.get("macro")
+    files = list(info["files"]) + ([macro["file"]] if macro else [])
+    for f in files:
         name = "T_Estate" + os.path.splitext(f)[0]
         path = DEST + "/" + name
         t = unreal.AssetImportTask()
@@ -382,9 +420,19 @@ def import_weights(man):
         try_set(tex, "address_x", unreal.TextureAddress.TA_CLAMP)
         try_set(tex, "address_y", unreal.TextureAddress.TA_CLAMP)
         try_set(tex, "lod_group", unreal.TextureGroup.TEXTUREGROUP_TERRAIN_WEIGHTMAP)
+        # Never streamed: the ground samples these by world position, which the streamer can't size, so in the
+        # game they sat at their 32 x 32 mip (about 300 m a texel over the 10 km field): every layer, the yard and
+        # the heather smeared into broad bands (Si-Beast, 9 Dec). About 50 MB for the three with their mips.
+        try_set(tex, "never_stream", True)
         eal.save_loaded_asset(tex)
         out.append(tex)
     log("ground weights: %s from the pictures (%d cm over the field)" % (", ".join(t.get_name() for t in out), info["size"]))
+    info = dict(info)
+    if macro:
+        # (make_terrain.py macro_map: heather, bracken, wetness and swathes over the same field.)
+        info["macro_tex"] = out[2]
+    else:
+        warn("terrain.json has no macro picture (make_terrain.py before 9 Dec): the hills keep one colour per layer")
     return out[0], out[1], info
 
 
@@ -748,6 +796,16 @@ def weights_by_position(g, weights):
         g.link(s, four, "B", "A")
         return four
     a4, b4 = rgba(wa), rgba(wb)
+    if weights != "params" and info.get("macro_tex") is not None:
+        # (The macro picture lies over the same field, so the same uv.)
+        mac = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=info["macro_tex"],
+                     sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                     sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+        g.link(uv, mac, "UVs")
+        m4 = g.node(unreal.MaterialExpressionAppendVector)
+        g.link(mac, m4, "A")
+        g.link(mac, m4, "B", "A")
+        g._macro = m4
     b_hi = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=True)
     g.link(b4, b_hi)
     return [(a4, ""), (b4, ""), (b_hi, "")]
@@ -758,6 +816,16 @@ def ground_look(g, tex, spec, w, mpc, mpc_names):
     base and rough with the weather's wetness laid on. Shared by M_EstateGround and MF_GroundSurface."""
     layers = ground_layers(g, tex, spec)
     colour = blend(g, layers, 0, w)
+    macro = getattr(g, "_macro", None)
+    if macro is not None:
+        e = g.custom(MACRO, ["C", "M", "W0", "W1", "W2"] + list(MACRO_TINTS), F3, "Ground: macro (heather, bracken, wet, swathes)")
+        g.link(colour, e, "C")
+        g.link(macro, e, "M")
+        for i, src in enumerate(w):
+            g.link(src[0], e, "W%d" % i, src[1])
+        for pin, v in MACRO_TINTS.items():
+            g.link(g.const(v), e, pin)
+        colour = e
     normal_ts = blend(g, layers, 1, w)
     rough = blend(g, layers, 2, w)
     rough1 = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
@@ -788,6 +856,29 @@ BARE = """
 float t = W0.x + W0.y + W0.z + W0.w + W1.x + W1.y + W2.x + W2.y;
 return t > 1e-3 ? (W1.x + W1.y + W2.x + W2.y) / t : 0.0;
 """
+# The macro picture (make_terrain.py macro_map) on the natural ground: the moor goes russet-brown where heather
+# holds it, rust where dead bracken does, straw in the wet flats; the pasture greener in its wet hollows and
+# yellower on dry knolls; every natural layer lighter or darker in big soft swathes. Ratios to each layer's
+# own albedo, so the calibrated colours (textures.json) stay the middle of the range. (Until 9 Dec a hill was
+# one flat tan from a few hundred metres off.)
+MACRO = """
+float t = max(W0.x + W0.y + W0.z + W0.w + W1.x + W1.y + W2.x + W2.y, 1e-3);
+float grass = W0.x / t, moor = (W0.y + 0.6 * W0.z) / t, nat = (W0.x + W0.y + W0.z + W0.w + W1.y) / t;
+float4 m = M;
+float3 r = 1.0;
+r = lerp(r, Heather, saturate(m.g));
+r = lerp(r, Bracken, saturate(m.b) * (1.0 - 0.5 * saturate(m.g)));
+r = lerp(r, Straw, 0.55 * saturate(m.a));
+float3 c = (float3)C * lerp(1.0, r, moor);
+float3 gr = lerp(1.0, Rush, saturate(m.a)) * lerp(1.0, Dry, saturate(m.g) * 0.5);
+c *= lerp(1.0, gr, grass);
+c *= lerp(1.0, 0.8 + 0.4 * saturate(m.r), nat);
+return c;
+"""
+MACRO_TINTS = {"Heather": (0.68, 0.58, 0.68), "Bracken": (1.2, 0.7, 0.5), "Straw": (1.3, 1.28, 1.15),
+               "Rush": (0.8, 0.95, 0.75), "Dry": (1.15, 1.05, 0.75)}
+
+
 def _lay_snow(m, kind, displace=None):
     """The lying snow in this material too (Tools/weather/snow_surfaces.py, Docs/Weather.md "Lying snow")."""
     import os as _os
@@ -1404,25 +1495,18 @@ def build():
     meta = json.load(open(os.path.join(data, "estate_ground.json")))
     feats = json.load(open(os.path.join(data, "features.json")))
 
-    tiles, new_tiles = import_glbs(man["tiles"], DEST + "/Terrain")
+    # (Each mesh set up in its import batch, garbage collected with it: 9 Dec, set up in one pass after all
+    # 298 tiles' imports it grew another 56 MB a tile, to 35 GB and on.)
+    tiles, new_tiles = import_glbs(man["tiles"], DEST + "/Terrain",
+                                   setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
     check_weights(tiles)
-    far, new_far = import_glbs(man["far"], DEST + "/Far")
-    bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges", want_slot="BridgeMud")
-    water, new_water = import_glbs(man.get("water", []), DEST + "/Water")
+    far, new_far = import_glbs(man["far"], DEST + "/Far", setup=lambda m: setup_mesh(m, nanite=True, collision=False))
+    bridges, new_bridges = import_glbs(man["bridges"], DEST + "/Bridges", want_slot="BridgeMud",
+                                       setup=lambda m: setup_mesh(m, nanite=True, collision=True, full_fallback=True))
+    water, new_water = import_glbs(man.get("water", []), DEST + "/Water",
+                                   setup=lambda m: setup_mesh(m, nanite=False, collision=False))
     if not tiles:
         raise RuntimeError("no terrain tiles imported; see the Output Log")
-    for name, mesh in tiles.items():
-        if name in new_tiles:
-            setup_mesh(mesh, nanite=True, collision=True, full_fallback=True)
-    for name, mesh in far.items():
-        if name in new_far:
-            setup_mesh(mesh, nanite=True, collision=False)
-    for name, mesh in bridges.items():
-        if name in new_bridges:
-            setup_mesh(mesh, nanite=True, collision=True, full_fallback=True)
-    for name, mesh in water.items():
-        if name in new_water:
-            setup_mesh(mesh, nanite=False, collision=False)
     first = sorted(tiles)[0]
     frame = find_frame(tiles[first], os.path.join(terrain_dir(), first + ".glb"))
 
@@ -1472,6 +1556,19 @@ def build():
         ents = [e for e in man.get("water", []) if e.get("kind") == kind_]
         place_meshes(ents, water, frame, "Water", waters["MI_Burn" if kind_ == "burn" else "MI_Sea"],
                      collision=False, streamed=False, shadows=False)
+    if man.get("water_bodies"):
+        # The sea, the lochs and the rivers as the Water plugin's bodies (Tools/water/ue_build_water_bodies.py,
+        # Docs/Water.md); the hill burns stay the meshes above.
+        try:
+            import sys as _sys
+            here = os.path.join(project(), "Tools", "water")
+            if here not in _sys.path:
+                _sys.path.insert(0, here)
+            os.environ["DI_ESTATE_LIBRARY"] = "1"
+            import ue_build_water_bodies
+            ue_build_water_bodies.place(os.path.join(terrain_dir(), man["water_bodies"] if isinstance(man["water_bodies"], str) else "water_bodies.json"))
+        except Exception as e:  # noqa: BLE001
+            warn("water bodies not placed: %s" % e)
     rvt_volume(rvt, meta)
     est = unreal.load_class(None, "/Script/DeadIron.DIEstate")
     if est:

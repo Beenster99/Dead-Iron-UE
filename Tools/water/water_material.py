@@ -20,12 +20,52 @@ import unreal
 
 DEFAULT_RIPPLES = "/Engine/EngineResources/Black"
 
+# A rain ring field: p in metres (world x y), t seconds, rain 0..1, flow m/s. Returns the slope (dh/dx, dh/dy).
+# Real rain on still water: each drop makes a ring 2 to 3 crests deep that runs out at ~12 cm/s to about 13 cm
+# and is gone in about a second, a few hundred drops a square metre a minute in heavy rain. Three layers
+# of 40 cm cells, each cell one drop now and then (its ring kept inside its own cell, so no ring is cut off
+# square at a cell edge) (more cells live the harder it rains), so the rings
+# overlap as real ones do; strong enough to read through a burn's chop (the old ring, 0.08 high and a
+# single 1.2 cm crest, was lost in it: build 30).
+# (A Custom node's code is a function body: no functions of its own, so this is a block that reads rp, rt,
+# rrain, rflow and leaves the slope in rg.)
+RAIN_RINGS = """
+float2 rg = 0;
+if (rrain >= 0.01)
+{
+    [unroll] for (int L = 0; L < 3; ++L)
+    {
+        float2 q = (rp - rflow * rt) / 0.40 + float2(L * 0.37, L * 0.61);
+        float2 ci = floor(q);
+        float h1 = frac(sin(dot(ci + L * 17.0, float2(127.1, 311.7))) * 43758.5453);
+        float h2 = frac(sin(dot(ci + L * 17.0, float2(269.5, 183.3))) * 43758.5453);
+        float h3 = frac(sin(dot(ci + L * 17.0, float2(419.2, 371.9))) * 43758.5453);
+        float life = 0.9 + 0.5 * h3;
+        float age = frac(rt / life + h2);
+        // Which cells drop this time round: more of them the harder it rains.
+        float live = step(h1, 0.15 + 0.85 * rrain) * step(frac(floor(rt / life + h2) * 0.618 + h3), 0.25 + 0.75 * rrain);
+        float2 c = ci + 0.4 + 0.2 * float2(h1, h3);
+        float2 d = (q - c) * 0.40;          // m from the drop
+        float r = length(d);
+        float front = age * 0.13;           // the leading crest, m (it and the crest ahead stay inside the 16 cm the cell leaves)
+        float x = (front - r) / 0.022;      // crests behind the front, 2.2 cm apart (wide enough to hold a pixel at 20 m)
+        float env = exp(-max(x, 0.0) * 0.45) * step(0.0, x + 1.5) * (1.0 - age) * (1.0 - age);
+        float wave = sin(x * 3.14159) * env;
+        rg += live * wave * 0.45 * d / max(r, 1e-3);
+    }
+}
+"""
+
 WATER = """
 // (Unreal cm in WP; UV0 is the burn's own metres: x down it, y across it.)
 float2 p = WP.xy / 100.0;
 float2 wind = normalize(float2(WindX, WindY) + 1e-4);
 float2 grad = 0;
 float foam = 0;
+float2 T_flow = float2(1.0, 0.0);
+float spd_flow = 0.0;
+// The rings fade only far off (each ring is a few centimetres: past ~40 m they are below a pixel).
+float fineRain = 1.0 - saturate((Dist - 3000.0) / 3000.0);
 // Far off the small waves blur together: their slopes fade and the water turns to a smooth sheen
 // (no shimmer, and no tile to be seen repeating across a loch).
 float nearK = 1.0 - 0.65 * saturate((Dist - 1500.0) / 9000.0);
@@ -41,10 +81,14 @@ if (Burn > 0.5)
     T = normalize(T + 1e-6);
     float2 B = float2(-T.y, T.x);
     float spd = max(UV1.x, 0.08);
+    T_flow = T;
+    spd_flow = spd;
     // Choppier the faster it runs; a slow pool is nearly a mirror, the wind just roughening it. (Half
     // what build 20 had: its slopes bent the bed's picture past seeing and scattered the sky's
     // reflection over it, so from above the stones were lost, water:clear r 0.21.)
     float chop = (0.12 + 0.5 * saturate(spd / 1.2)) * (0.7 + 0.3 * Wind);
+    // Rain beats the small waves down on slow water, so its rings read (fast riffles keep their chop).
+    chop *= 1.0 - 0.45 * Rain * saturate(1.0 - spd / 0.8);
     float2 g = 0;
     float fm = 0;
     // Down the burn at its own current: two phases, each running 5 s then fading as the other comes in,
@@ -94,25 +138,14 @@ else
     float wc = Texture2DSample(FTex, FTexSampler, a1 * 0.7).r;
     foam = smoothstep(0.75, 0.95, wc) * saturate(Wind - 0.6) * 0.6;
 }
-// Rain rings: a drop a while in each 40 cm square, its ring spreading and fading.
-if (Rain > 0.01)
-{
-    [unroll] for (int L = 0; L < 2; ++L)
-    {
-        float2 cp = p / 0.4 + L * 0.5;
-        float2 ci = floor(cp);
-        float h1 = frac(sin(dot(ci, float2(127.1, 311.7))) * 43758.5453);
-        float h2 = frac(sin(dot(ci, float2(269.5, 183.3))) * 43758.5453);
-        float t = frac(Time * (0.9 + 0.6 * h1) + h2);
-        float2 c0 = ci + 0.25 + 0.5 * float2(h1, h2);
-        float2 d = cp - c0;
-        float r = length(d) * 0.4;
-        float rr = t * 0.16;
-        float x = (r - rr) / 0.012;
-        float ring = -2.0 * x * exp(-x * x) * (1.0 - t) * 0.08 * (h1 < Rain ? 1.0 : 0.0);
-        grad += ring * d / max(length(d), 1e-3) * fineK;
-    }
-}
+// Rain rings (build 30 feedback: rings showed in the ruts' puddles but not on the river). RAIN_RINGS is
+// shared with the Water plugin's materials (rain_rings_function: MF_DIRainRings). Flow: the water's
+// current here (m/s, world x y): a burn's rings drift downstream with it.
+float2 flow = 0;
+if (Burn > 0.5) flow = T_flow * spd_flow;
+float2 rp = p; float rt = Time; float rrain = Rain; float2 rflow = flow;
+#RAIN_RINGS#
+grad += rg * fineRain;
 // The ripples round the action.
 float2 ru = (WP.xy - RO.xy) / max(RO.z, 1.0);
 if (RO.w > 0.5 && all(ru > 0.0) && all(ru < 1.0))
@@ -157,6 +190,29 @@ GROUND_MPC = "/Game/Ground/MPC_Ground"
 
 # The water's own textures (Tools/water/make_water_textures.py, kept in Data/Water).
 TEXTURES = (("T_WaterNormal", True), ("T_WaterFoam", False))
+
+
+def rain_rings_function(est):
+    """MF_DIRainRings in est.MAT_DIR: the same rain rings for the Water plugin's materials (the on-screen pass
+    wires it into MI_DIWater_* parents' normals: Docs/Water.md). Inputs P (world metres, x y), Time, Rain,
+    Flow (m/s, x y); output the slope (dh/dx, dh/dy)."""
+    mf = est.fresh("MF_DIRainRings", est.MAT_DIR, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
+    g = est.Graph(mf, function=True)
+    e = g.custom("float2 rp = P; float rt = Time; float rrain = Rain; float2 rflow = Flow;\n" + RAIN_RINGS + "return rg;",
+                 ["P", "Time", "Rain", "Flow"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "RainRings")
+    for k, (name, typ) in enumerate((("P", "FUNCTION_INPUT_VECTOR2"), ("Time", "FUNCTION_INPUT_SCALAR"),
+                                     ("Rain", "FUNCTION_INPUT_SCALAR"), ("Flow", "FUNCTION_INPUT_VECTOR2"))):
+        i = g.node(unreal.MaterialExpressionFunctionInput, -1000, input_name=name, sort_priority=k)
+        try:
+            i.set_editor_property("input_type", getattr(unreal.FunctionInputType, typ))
+        except Exception:  # noqa: BLE001
+            pass
+        g.link(i, e, name)
+    o = g.node(unreal.MaterialExpressionFunctionOutput, -200, output_name="Slope")
+    g.link(e, o)
+    unreal.MaterialEditingLibrary.update_material_function(mf)
+    est.eal.save_loaded_asset(mf)
+    return mf
 
 
 def water_textures(est):
@@ -257,7 +313,8 @@ def build(est, mpc, mpc_names):
     texs = water_textures(est)
     if len(texs) < len(TEXTURES):
         raise RuntimeError("the water's textures are missing (Data/Water): %s" % ", ".join(n for n, _ in TEXTURES if n not in texs))
-    code = WATER if tex is not None else WATER.replace("Texture2DSampleLevel(Tex, TexSampler, ru, 0)", "float4(0, 0, 0, 0)")
+    code = WATER.replace("#RAIN_RINGS#", RAIN_RINGS)
+    code = code if tex is not None else code.replace("Texture2DSampleLevel(Tex, TexSampler, ru, 0)", "float4(0, 0, 0, 0)")
     ins = ["WP", "UV0", "UV1", "Time", "Wind", "WindX", "WindY", "Burn", "Rain", "Flood", "RO", "Dist", "NTex", "FTex"] + (["Tex"] if tex is not None else [])
     e = g.custom(code, ins, F4, "Water")
     for name, node in (("WP", wp), ("UV0", uv0), ("UV1", uv1), ("Time", time), ("Wind", mpc_or("Wind", 1.0)),
@@ -340,4 +397,9 @@ def build(est, mpc, mpc_names):
         insts[name] = mi
     est.log("water: M_EstateWater with the ripples%s, wave and foam textures, flow, rain rings, spate from %s" % (
         "" if tex is not None else " (NOT: no default texture)", "MPC_Ground Spate" if has_spate else "MPC_Weather FloodRise"))
+    # The same rain rings for the Water plugin's sea, lochs and rivers (Tools/water/ue_build_water_bodies.py).
+    try:
+        rain_rings_function(est)
+    except Exception as e:  # noqa: BLE001
+        est.warn("MF_DIRainRings not built: %s" % e)
     return insts
