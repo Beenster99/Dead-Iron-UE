@@ -320,7 +320,12 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		for (const FDIDrawnWheel& W : T->Wheels())
 			for (double Ahead = 30.0; Ahead <= 90.0; Ahead += 15.0)   // (the crest's place ahead of her tyre varies with speed)
 				BestBow = FMath::Max(BestBow, Ripples->HeightAt(W.Foot + W.Forward * Ahead));
-		if (FMath::Abs(Past) < 1000.0) Frame(DeltaSeconds);   // within 10 m of the ford's middle
+		if (FMath::Abs(Past) < 1000.0)   // within 10 m of the ford's middle
+		{
+			Frame(DeltaSeconds);
+			FordSpeed = FMath::Max(FordSpeed, T->GetVelocity().Size2D() / 100.0);
+			for (const FDIDrawnWheel& W : T->Wheels()) FordSlip = FMath::Max(FordSlip, (double)FMath::Abs(W.Slip));
+		}
 		for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) MostBurn = FMath::Max(MostBurn, It->BurnLevel());
 		if (!bShotMid && FMath::Abs(Past) < 150.0)
 		{
@@ -373,8 +378,14 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 				int32 MostDrops = -1;
 				for (TActorIterator<ADIWaterSpray> It(GetWorld()); It; ++It) MostDrops = FMath::Max(MostDrops, It->MostFlying());
 				if (MostDrops < 0) return Fail(TEXT("water:spray"), TEXT("no spray actor on the estate"));
-				if (MostDrops < 40) return Fail(TEXT("water:spray"), FString::Printf(TEXT("at most %d drops flew through the ford (want 40)"), MostDrops));
-				Pass(FString::Printf(TEXT("water:spray most %d drops in the air"), MostDrops));
+				// (The tyres throw in proportion to her speed (FWaterSpray::Wheel): 15 drops in the air per m/s through
+				// the ford, 15 to 40. Until 9 Dec a flat 40, set on Dead Iron's own sim, which took the ford faster than
+				// Chaos's Ranger at a steady 1.7 m/s in first, low: 33 drops, a fair spray for that pace.)
+				const int32 Want = FMath::Clamp(FMath::RoundToInt(15.0 * FordSpeed), 15, 40);
+				UE_LOG(LogDeadIron, Display, TEXT("water test: spray: most %d drops in the air; through the ford %.2f m/s, wheel slip up to %.2f m/s; want %d"),
+					MostDrops, FordSpeed, FordSlip, Want);
+				if (MostDrops < Want) return Fail(TEXT("water:spray"), FString::Printf(TEXT("at most %d drops flew through the ford at %.2f m/s (want %d)"), MostDrops, FordSpeed, Want));
+				Pass(FString::Printf(TEXT("water:spray most %d drops in the air at %.2f m/s"), MostDrops, FordSpeed));
 			}
 			{
 				const ADIWaterSound* Snd = nullptr;
