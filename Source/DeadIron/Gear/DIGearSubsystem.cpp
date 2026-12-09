@@ -288,6 +288,15 @@ AActor* UDIGearSubsystem::TruckUnder(const AActor* A, const AActor* Who, const F
 	if (W->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 15.f), Foot - FVector(0, 0, 25.f), ECC_Visibility, Q))
 		if (ADITruck* T = Cast<ADITruck>(Hit.GetActor()))
 		{
+			// (On a truck with a Chaos body, only on her floor or roof: there it rides loose and slides off
+			// anywhere else. Her body's box answering under a thing set down beside her put it "on" her, 9 Dec.)
+			FDILoadSpace Space;
+			if (T->UsesPhysicsBody() && (!FDILoadSpace::At(this, Foot, Space) || Space.Truck.Get() != T))
+			{
+				UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s is over %s's %s but not on her floor or roof: not riding her"),
+					A ? *Label(A) : TEXT("?"), *T->GetName(), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"));
+				return nullptr;
+			}
 			// (Which of her answered, and where she is: 9 Dec, a welder cart set down beside a Chaos truck rode off with her.)
 			const UPrimitiveComponent* C = Hit.GetComponent();
 			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: under the %s's foot at %s is %s's %s (object type %d, %s), %.0f cm down; she is at %s"),

@@ -131,6 +131,8 @@ bool ADIWeldTest::CarryTo(AActor* A, const FVector& At, FString& Why)
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWeldTestCarry), false, A);
 	Q.AddIgnoredActor(P);
+	// (The floor, not her: her body's box answered and the cart was set on her roof, 9 Dec.)
+	if (Truck.IsValid()) Q.AddIgnoredActor(Truck.Get());
 	auto Floor = [&](const FVector& X) {
 		return GetWorld()->LineTraceSingleByChannel(Hit, X + FVector(0, 0, 120), X - FVector(0, 0, 400), ECC_WorldStatic, Q) ? double(Hit.ImpactPoint.Z) : X.Z;
 	};
