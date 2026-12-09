@@ -6,12 +6,17 @@
 #include "Components/SplineMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Physics/DIPhysics.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "PhysicsEngine/PhysicsConstraintComponent.h"
 #include "Sim/Physics/PhysicsData.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckPhysics.h"
 
 namespace DIRopeDetail
 {
@@ -131,6 +136,10 @@ void UDIRopeComponent::Build(int32 Count)
 		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		B->SetGenerateOverlapEvents(false);
 		B->CanCharacterStepUpOn = ECB_No;
+		// A bead that finds itself inside something (laid through a bumper, its machine put down over it) comes out
+		// slowly, never shoving what it is in: a 0.1 kg bead pushed a parked Ranger away at 1.5 m/s (9 Dec).
+		B->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);
+		B->BodyInstance.SetMaxDepenetrationVelocity(20.f);
 		B->RegisterComponent();
 		Owner->AddInstanceComponent(B);
 		B->SetPhysMaterialOverride(DIPhysics::Material(TEXT("rope")));
@@ -284,6 +293,8 @@ void UDIRopeComponent::LayStraight()
 	// for the first time (or again after it was put away) starts from a shape Chaos can settle at once.
 	const FVector A = Ends[0].Where(), B = Ends[1].Where();
 	const int32 N = Beads.Num();
+	Clearing.Reset();
+	ClearIn = 0.f;
 	const double Gap = FVector::Dist(A, B);
 	const double Dip = FMath::Sqrt(FMath::Max(0.0, double(LengthCm) * double(LengthCm) - Gap * Gap)) * 0.5;
 	for (int32 i = 0; i < N; i++)
@@ -314,9 +325,87 @@ void UDIRopeComponent::LayStraight()
 		USphereComponent* Bd = Beads[i];
 		if (!Bd) continue;
 		const bool bEnd = (i == 0 && !Ends[0].bFree) || (i == N - 1 && !Ends[1].bFree);
+		// The fastened ends and the bead beside each meet only the ground: fastened inside a machine or a truck (a
+		// lead into its cart, a winch line at her fairlead), they'd be held in it for ever, pushing it on and on
+		// (a winch line at home pushed a parked Ranger away, 9 Dec).
+		const bool bNearEnd = (i <= 1 && !Ends[0].bFree) || (i >= N - 2 && !Ends[1].bFree);
+		Bd->SetCollisionResponseToAllChannels(bNearEnd ? ECR_Ignore : ECR_Block);
+		Bd->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		if (!bNearEnd)
+		{
+			Bd->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(BeadChannel, ECR_Ignore);
+			// Laid inside a truck (a line from her fairlead to a hand across her deck, the slack of a lead dipping
+			// into a bed): out of trucks until it is clear, or Chaos pushes the two apart and the truck moves off
+			// with every bead held in her (the Carrier, its deck winch hook taken: 0.13.0 playtest, "physics issue
+			// when i picked up winch from Lomond carrier").
+			if (InTruck(Bd))
+			{
+				Bd->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Ignore);
+				Clearing.Add(i);
+			}
+		}
 		// The fastened ends are moved there (kinematic); the rest is Chaos's.
 		Bd->SetSimulatePhysics(!bEnd);
 		Bd->SetEnableGravity(true);
+	}
+	// (Said once a rope; laid again as it is wound in or paid out, it says so only in a verbose log.)
+	if (Clearing.Num() > 0)
+	{
+		if (!bSaidInside)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck; kept out of trucks until each is clear"), Clearing.Num(), *RopeKind.ToString(), N);
+		}
+		else
+		{
+			UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck"), Clearing.Num(), *RopeKind.ToString(), N);
+		}
+		bSaidInside = true;
+	}
+}
+
+bool UDIRopeComponent::InTruck(const USphereComponent* B, float MarginCm) const
+{
+	UWorld* W = GetWorld();
+	if (!W || !B) return false;
+	// Each truck's own shapes, tested one by one by their collision (boxes, spheres, capsules and hulls; 0 inside).
+	// (Not a scene query, nor a part's own overlap test: her parts are welded to her body, whose root takes physics
+	// only, so a query by her channel finds her ramps and nothing of her deck. Laid 40 cm
+	// inside her deck, a winch line's beads went unseen and shoved the Carrier off them, haul test hook-held.)
+	const FVector P = B->GetComponentLocation();
+	const FCollisionShape Ball = FCollisionShape::MakeSphere(B->GetScaledSphereRadius() + MarginCm);
+	for (TActorIterator<ADITruck> It(W); It; ++It)
+	{
+		if (FVector::DistSquared(It->GetActorLocation(), P) > FMath::Square(1500.0)) continue;
+		TInlineComponentArray<UPrimitiveComponent*> Cs(*It);
+		for (UPrimitiveComponent* C : Cs)
+		{
+			if (!C || C->GetCollisionObjectType() != DITruckPhysics::TruckChannel || !C->IsCollisionEnabled()) continue;
+			if (FVector::DistSquared(C->Bounds.Origin, P) > FMath::Square(C->Bounds.SphereRadius + Ball.GetSphereRadius())) continue;
+			const UBodySetup* Bs = C->GetBodySetup();
+			if (Bs && Bs->GetShortestDistanceToPoint(P, C->GetComponentTransform(), true) <= Ball.GetSphereRadius()) return true;
+		}
+	}
+	return false;
+}
+
+void UDIRopeComponent::CheckClearing(float Dt)
+{
+	if (Clearing.Num() == 0) return;
+	// (Ten times a second is plenty: a bead comes out of a truck by falling or being drawn out, not in a frame.)
+	ClearIn -= Dt;
+	if (ClearIn > 0.f) return;
+	ClearIn = 0.1f;
+	for (int32 k = Clearing.Num() - 1; k >= 0; k--)
+	{
+		USphereComponent* B = Beads.IsValidIndex(Clearing[k]) ? Beads[Clearing[k]].Get() : nullptr;
+		// (Clear by a hand's breadth before she meets it again: let back in while still grazing her, a bead drawn
+		// back against her gave her a knock, the Carrier 11 cm in one hook-held run of four.)
+		if (B && InTruck(B, 5.f)) continue;
+		if (B) B->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+		Clearing.RemoveAtSwap(k);
 	}
 }
 
@@ -333,23 +422,48 @@ void UDIRopeComponent::Show(bool bShow)
 	bShown = bShow;
 	if (bShow)
 	{
-		LayStraight();
+		if (bStowed) BeadsOut();
+		else LayStraight();
 		Draw();
 		return;
 	}
+	BeadsOut();
+	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
+		if (P) P->SetVisibility(false);
+}
+
+void UDIRopeComponent::BeadsOut()
+{
+	Clearing.Reset();
 	for (TObjectPtr<USphereComponent>& B : Beads)
 		if (B)
 		{
 			B->SetSimulatePhysics(false);
 			B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
-	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
-		if (P) P->SetVisibility(false);
+}
+
+void UDIRopeComponent::SetStowed(bool bStow)
+{
+	if (bStow == bStowed) return;
+	bStowed = bStow;
+	bFresh = true;
+	if (!bShown) return;
+	// (Stowed: out of Chaos and drawn end to end. Paid out again: laid in a line from its ends, Chaos's again.)
+	if (bStowed) BeadsOut();
+	else LayStraight();
+	Draw();
 }
 
 void UDIRopeComponent::GetPoints(TArray<FVector>& Out) const
 {
 	Out.Reset();
+	if (bStowed)
+	{
+		Out.Add(Ends[0].Where());
+		Out.Add(Ends[1].Where());
+		return;
+	}
 	const int32 N = Beads.Num();
 	for (int32 i = 0; i < N; i++)
 	{
@@ -367,6 +481,16 @@ void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	const bool bWant = bLaid && IsVisible() && !(Owner && Owner->IsHidden());
 	if (bWant != bShown) Show(bWant);
 	if (!bShown || Beads.Num() < 2) return;
+	// Stowed: drawn again only when its ends have moved (her truck driving off with it).
+	if (bStowed)
+	{
+		if (!bFresh && Ends[0].Where().Equals(DrawnEnds[0], 0.05) && Ends[1].Where().Equals(DrawnEnds[1], 0.05)) return;
+		bFresh = false;
+		DrawnEnds[0] = Ends[0].Where();
+		DrawnEnds[1] = Ends[1].Where();
+		Draw();
+		return;
+	}
 	// An end that has jumped (its machine carried or put somewhere in one go, a torch snapped from its cart to a
 	// hand) further in a frame than a hand moves one: the whole rope laid out again from where its ends are now.
 	// Dragged there as a kinematic target, the end bead flew metres in one step and tore the chain behind it
@@ -387,6 +511,7 @@ void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		}
 		if (bJumped) LayStraight();
 	}
+	CheckClearing(DeltaTime);
 	// The fastened ends on to where they are fastened now (a kinematic target: Chaos moves them there over the
 	// next step with a velocity, and the beads behind are drawn after them).
 	for (int32 e = 0; e < 2; e++)
@@ -437,7 +562,38 @@ void UDIRopeComponent::Draw()
 		Sub.Add(Pts.Last());
 		Pts = MoveTemp(Sub);
 	}
+	// Lying on the floor it is drawn on it, never through it (0.13.0 playtest: "power cables still clip through the
+	// floor"). Two ways it went under: a bead resting on the floor's collision under a floor drawn higher (the
+	// shed's displaced concrete), and the curve between two points on the floor bowing down below them where
+	// it came off a hang. So each point between the ends is kept its half thickness and FloorLiftCm over the
+	// ground under it (the world's static things only: not a truck, not another bead), and on the floor its
+	// curve runs level.
+	TArray<bool> OnFloor;
+	OnFloor.Init(false, Pts.Num());
+	if (UWorld* W = GetWorld())
+	{
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIRopeFloor), false, GetOwner());
+		const FCollisionObjectQueryParams Static(ECC_WorldStatic);
+		const double Over = 0.5 * DiaCm + FloorLiftCm;
+		for (int32 i = 1; i + 1 < Pts.Num(); i++)
+		{
+			FHitResult H;
+			if (!W->LineTraceSingleByObjectType(H, Pts[i] + FVector(0, 0, 25.0), Pts[i] - FVector(0, 0, 25.0), Static, Q)) continue;
+			const double MinZ = H.ImpactPoint.Z + Over;
+			if (Pts[i].Z < MinZ + 1.0) OnFloor[i] = true;
+			if (Pts[i].Z < MinZ) Pts[i].Z = MinZ;
+		}
+	}
 	Spline->SetSplinePoints(Pts, ESplineCoordinateSpace::World, true);
+	for (int32 i = 1; i + 1 < Pts.Num(); i++)
+		if (OnFloor[i])
+		{
+			FVector T = Spline->GetTangentAtSplinePoint(i, ESplineCoordinateSpace::World);
+			// (Level where it lies, or rising off the floor where a neighbour is up: never heading down into it.)
+			T.Z = (OnFloor[i - 1] && OnFloor[i + 1]) ? 0.0 : FMath::Max(T.Z, 0.0);
+			Spline->SetTangentAtSplinePoint(i, T, ESplineCoordinateSpace::World, false);
+		}
+	Spline->UpdateSpline();
 	for (int32 i = 0; i < Pieces.Num(); i++)
 	{
 		USplineMeshComponent* P = Pieces[i];
@@ -489,8 +645,10 @@ UPhysicsConstraintComponent* UDIRopeComponent::Hang(AActor* Owner, UPrimitiveCom
 	C->SetConstrainedComponents(Load, NAME_None, Hook, NAME_None);
 	C->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame1, FTransform(Load->GetComponentTransform().InverseTransformPosition(LoadWorld)));
 	if (Hook) C->ConstraintInstance.SetRefFrame(EConstraintFrame::Frame2, FTransform(Hook->GetComponentTransform().InverseTransformPosition(HookWorld)));
-	// It breaks where its rope or chain would (Unreal's forces are in kg cm/s2: newtons times a hundred).
-	if (const DeadIronPhysics::Rope* R = DIPhysics::Rope(InKind)) C->SetLinearBreakable(true, float(R->BreakKn * 1000.0 * 100.0));
+	// Not Chaos's own breaking: a joint's first solve reads one step's spike far over any load (PR 567's ratchet
+	// straps snapped on a truck at rest). A load too heavy for the lift is refused before it is hung.
+	(void)InKind;
+	C->SetLinearBreakable(false, 0.f);
 	SetHangLength(C, InLengthCm);
 	return C;
 }

@@ -79,8 +79,9 @@ def screen_scale(m, x, y):
 
 
 def lens_master():
-    """M_DIWorkLens: a pale LED panel (seen through the glass) that glows Colour x Glow when on, Glow in times the
-    screen's white whatever the exposure (0.6.0's plain emissive 24 was black against the shed's exposure)."""
+    """M_DIWorkLens: a pale LED panel (seen through the glass) that glows Colour x Glow when on, Glow in nits (the
+    scene's own units since the lighting is real; Lights/DIWorkLight sets its fitting's lensNits). Until 0.13.0
+    Glow was times the screen's white whatever the exposure: never much over white, so no glare round it."""
     if eal.does_asset_exist(LENS):
         m = unreal.load_asset(LENS)
         mel.delete_all_material_expressions(m)
@@ -93,13 +94,9 @@ def lens_master():
     mul = T.expr(m, unreal.MaterialExpressionMultiply, -600, 300)
     T.link(col, "", mul, "A")
     T.link(glow, "", mul, "B")
-    scr = screen_scale(m, -600, 500)
-    out = T.expr(m, unreal.MaterialExpressionMultiply, -350, 350)
-    T.link(mul, "", out, "A")
-    T.link(scr, "", out, "B")
     mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-    mel.connect_material_property(out, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
     return m

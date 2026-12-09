@@ -1,10 +1,18 @@
 #include "Workshop/DILoosePart.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
+#include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
 #include "Physics/DIPhysics.h"
+#include "Physics/DIRope.h"
+#include "PhysicsEngine/PhysicsConstraintComponent.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Sim/Workshop/Finish.h"
 #include "Components/SceneComponent.h"
 #include "Workshop/DIPartShapes.h"
@@ -14,7 +22,11 @@ ADILoosePart::ADILoosePart()
 {
 	bReplicates = true;
 	SetReplicatingMovement(true);
-	PrimaryActorTick.bCanEverTick = false;
+	// (Ticks only while hung, on the host: its hook point carried along. Before physics, so the joint is where
+	// the hook is this frame.)
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	SetRootComponent(Mesh);
 	Mesh->SetCollisionProfileName(TEXT("PhysicsActor"));
@@ -51,6 +63,7 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, HeldBy);
 	DOREPLIFETIME(ADILoosePart, OnHook);
 	DOREPLIFETIME(ADILoosePart, OnLoad);
+	DOREPLIFETIME(ADILoosePart, bLoadLoose);
 }
 
 void ADILoosePart::BeginPlay()
@@ -86,7 +99,13 @@ void ADILoosePart::OnRep_Mesh()
 
 void ADILoosePart::OnRep_Finish()
 {
-	DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish, Maps.Draw(PartId));
+	// (Its mesh or wear map still loading: try again shortly, DIWorkshopLook::Apply.)
+	if (!DIWorkshopLook::Apply(Mesh, PartKind, PartId, PartFinish, Maps.Draw(PartId)))
+		if (UWorld* W = GetWorld())
+		{
+			FTimerHandle H;
+			W->GetTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this]() { OnRep_Finish(); }), 0.2f, false);
+		}
 }
 
 void ADILoosePart::OnRep_Work()
@@ -189,8 +208,10 @@ void ADILoosePart::SetLying(bool bLying)
 void ADILoosePart::HostHold(APawn* Who)
 {
 	if (!HasAuthority() || !Who) return;
+	HostUnhang();
 	OnHook = nullptr;
 	OnLoad = nullptr;
+	bLoadLoose = false;
 	HeldBy = Who;
 	SetLying(false);
 	AttachToActor(Who, FAttachmentTransformRules::KeepWorldTransform);
@@ -217,8 +238,10 @@ void ADILoosePart::HostDrop()
 	if (!HasAuthority()) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
+	HostUnhang(true);
 	OnHook = nullptr;
 	OnLoad = nullptr;
+	bLoadLoose = false;
 	SetLying(true);
 }
 
@@ -227,8 +250,10 @@ void ADILoosePart::HostPutDown(const FTransform& Where)
 	if (!HasAuthority()) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
+	HostUnhang();
 	OnHook = nullptr;
 	OnLoad = nullptr;
+	bLoadLoose = false;
 	// Its mesh's box: the bottom's middle onto the spot (a centimetre up, to settle).
 	const FBox Box = Mesh && Mesh->GetStaticMesh() ? Mesh->GetStaticMesh()->GetBoundingBox() : FBox(FVector::ZeroVector, FVector::ZeroVector);
 	const FVector Foot(Box.GetCenter().X, Box.GetCenter().Y, Box.Min.Z);
@@ -241,15 +266,106 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 {
 	if (!HasAuthority() || !By || !HookPoint) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HostUnhang();
 	HeldBy = nullptr;
 	OnHook = By;
 	OnLoad = nullptr;
-	SetLying(false);
+	bLoadLoose = false;
+	// Hung by its eye, as it sat: the eye at the hook (bSnap), or on a sling to it as long as they are apart.
+	const FVector HookAt = HookPoint->GetComponentLocation();
+	FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
+	if (bSnap)
+	{
+		SetActorLocation(GetActorLocation() + HookAt - EyeWorld, false, nullptr, ETeleportType::TeleportPhysics);
+		EyeWorld = HookAt;
+	}
+	const float SlingCm = bSnap ? 1.f : float(FVector::Dist(HookAt, EyeWorld));
+	SetLying(true);
 	Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-	// Hung by its eye, as it sat: the eye at the hook.
-	const FVector EyeWorld = GetActorTransform().TransformPosition(EyeLocal);
-	AttachToComponent(HookPoint, FAttachmentTransformRules::KeepWorldTransform);
-	if (bSnap) AddActorWorldOffset(HookPoint->GetComponentLocation() - EyeWorld);
+	// (Taken off a truck, it starts inside her: it passes through trucks until it is clear of them, or Chaos
+	// would throw her and it apart.)
+	bHangThroughTrucks = true;
+	Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Ignore);
+	if (Mesh->IsSimulatingPhysics())
+	{
+		Mesh->SetPhysicsLinearVelocity(FVector::ZeroVector);
+		Mesh->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+	}
+	// A joint to the world at the hook point (moved there each frame, Tick): the hook's own shapes don't simulate.
+	if (!HangAnchor)
+	{
+		HangAnchor = NewObject<USphereComponent>(this, TEXT("HangAnchor"));
+		HangAnchor->SetUsingAbsoluteLocation(true);
+		HangAnchor->SetUsingAbsoluteRotation(true);
+		HangAnchor->InitSphereRadius(2.f);
+		HangAnchor->SetCollisionObjectType(ECC_WorldDynamic);
+		HangAnchor->SetCollisionResponseToAllChannels(ECR_Ignore);
+		HangAnchor->SetHiddenInGame(true);
+		HangAnchor->SetGenerateOverlapEvents(false);
+		HangAnchor->RegisterComponent();
+	}
+	HangAnchor->SetWorldLocation(HookAt, false, nullptr, ETeleportType::TeleportPhysics);
+	HangAnchor->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+	HangAnchor->SetSimulatePhysics(false);
+	HangJoint = UDIRopeComponent::Hang(this, HangAnchor, HookAt, Mesh, EyeWorld, SlingCm, TEXT("liftChain"));
+	Mesh->WakeAllRigidBodies();
+	HangFrom = HookPoint;
+	SetActorTickEnabled(HangJoint != nullptr);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] hang: %s hung on %s's hook on a Chaos joint (sling %.0f cm, simulating %d)%s"), *GetName(),
+		   *GetNameSafe(By), SlingCm, Mesh->IsSimulatingPhysics() ? 1 : 0, HangJoint ? TEXT("") : TEXT(": NO JOINT MADE"));
+	ForceNetUpdate();
+}
+
+void ADILoosePart::HostUnhang(bool bFallClear)
+{
+	if (HangJoint) HangJoint->DestroyComponent();
+	HangJoint = nullptr;
+	HangFrom = nullptr;
+	if (HangAnchor) HangAnchor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// (Let go still inside a truck it was lifted out of: it goes on passing through trucks until it is clear of
+	// them, or Chaos shoves it up out of her, 9 Dec hoist:hang, a door let go rose 10 cm. Put down, held or
+	// stowed, it meets trucks at once: on a bed it touches her.)
+	if (bFallClear && bHangThroughTrucks && Mesh && Mesh->IsSimulatingPhysics())
+	{
+		SetActorTickEnabled(true);
+		return;
+	}
+	SetActorTickEnabled(false);
+	if (bHangThroughTrucks && Mesh) Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+	bHangThroughTrucks = false;
+}
+
+void ADILoosePart::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!HasAuthority()) return;
+	if (HangJoint && !OnHook) HostUnhang(true);
+	// The hook point carried along (the crane pushed, the boom raised, the hoist's trolley run, her crane's truck
+	// driving): the load follows it on its joint, swinging behind.
+	if (HangJoint && HangFrom.IsValid() && HangAnchor)
+	{
+		const FVector HookAt = HangFrom->GetComponentLocation();
+		if (!HangAnchor->GetComponentLocation().Equals(HookAt, 0.05))
+		{
+			// (Moved as a kinematic body, not teleported, so Chaos carries the joint along; the load woken.)
+			HangAnchor->SetWorldLocation(HookAt);
+			if (Mesh && !Mesh->RigidBodyIsAwake()) Mesh->WakeAllRigidBodies();
+		}
+	}
+	// Clear of every truck now: it meets them again (a hung engine knocks her bay's sides).
+	if (bHangThroughTrucks && Mesh)
+	{
+		TArray<FOverlapResult> Hits;
+		FComponentQueryParams Q(SCENE_QUERY_STAT(DILoosePartHangClear), this);
+		FCollisionObjectQueryParams Obj;
+		Obj.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
+		if (!GetWorld()->ComponentOverlapMulti(Hits, Mesh, Mesh->GetComponentLocation(), Mesh->GetComponentQuat(), Q, Obj))
+		{
+			bHangThroughTrucks = false;
+			Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+		}
+	}
+	if (!HangJoint && !bHangThroughTrucks) SetActorTickEnabled(false);
 }
 
 void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
@@ -257,17 +373,48 @@ void ADILoosePart::HostStow(AActor* Truck, const FTransform& World)
 	if (!HasAuthority() || !Truck) return;
 	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	HeldBy = nullptr;
+	HostUnhang();
 	OnHook = nullptr;
 	OnLoad = Truck;
+	bLoadLoose = false;
 	SetLying(false);
 	SetActorTransform(World, false, nullptr, ETeleportType::TeleportPhysics);
 	AttachToActor(Truck, FAttachmentTransformRules::KeepWorldTransform);
 	ForceNetUpdate();
 }
 
+void ADILoosePart::HostStowLoose(AActor* Truck, const FTransform& World)
+{
+	if (!HasAuthority() || !Truck) return;
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	HeldBy = nullptr;
+	HostUnhang();
+	OnHook = nullptr;
+	OnLoad = Truck;
+	bLoadLoose = true;
+	// (A centimetre up, so it isn't started in her bed's shapes: Chaos would throw it out.)
+	FTransform At = World;
+	At.AddToTranslation(FVector(0, 0, 1.0));
+	SetActorTransform(At, false, nullptr, ETeleportType::TeleportPhysics);
+	SetLying(true);
+	// Going as fast as her bed under it, so a part put on a truck that is rolling doesn't start by sliding.
+	if (Mesh && Mesh->IsSimulatingPhysics())
+		if (const UPrimitiveComponent* Bed = Cast<UPrimitiveComponent>(Truck->GetRootComponent()))
+			if (Bed->IsSimulatingPhysics()) Mesh->SetPhysicsLinearVelocity(Bed->GetPhysicsLinearVelocityAtPoint(At.GetLocation()));
+	ForceNetUpdate();
+}
+
+void ADILoosePart::HostOffLoad()
+{
+	if (!HasAuthority() || !bLoadLoose) return;
+	OnLoad = nullptr;
+	bLoadLoose = false;
+	ForceNetUpdate();
+}
+
 void ADILoosePart::OnRep_Held()
 {
-	SetLying(!HeldBy && !OnHook && !OnLoad);
+	SetLying(!HeldBy && !OnHook && (!OnLoad || bLoadLoose));
 	FollowHost();
 }
 
@@ -290,7 +437,7 @@ void ADILoosePart::FollowHost()
 	// only steers a body the client simulates too, and a part simulates on the host alone, so without
 	// this a part put down stayed for the guest where it left the hands, in the air (0.5.2).
 	// Now the guest simulates it too, and Unreal's physics replication (PredictiveInterpolation) steers it.
-	if (HasAuthority() || !Mesh || HeldBy || OnHook || OnLoad || GetAttachParentActor()) return;
+	if (HasAuthority() || !Mesh || HeldBy || OnHook || (OnLoad && !bLoadLoose) || GetAttachParentActor()) return;
 	if (!Mesh->IsSimulatingPhysics()) Mesh->SetSimulatePhysics(true);
 }
 

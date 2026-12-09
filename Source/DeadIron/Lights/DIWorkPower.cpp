@@ -11,6 +11,11 @@
 #include "Game/DISoundReach.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Kit/DIFluidCan.h"
+#include "Kit/DIFluidDraw.h"
+#include "ProceduralMeshComponent.h"
+#include "Sim/Kit/Fluids.h"
+#include "Sim/Workshop/Threads.h"
 #include "Lights/DIWorkLight.h"
 #include "Lights/DIWorkLightHands.h"
 #include "Lights/DIWorkLightSubsystem.h"
@@ -698,6 +703,17 @@ float ADIWorkPower::HostPour(AActor* Gen, ADIKitItem* Can, float Dt, FString& Sa
 									: FString::Printf(TEXT("That doesn't go in the %s: petrol in its tank, engine oil in its sump"), *NameOf(Gen));
 		return 0.f;
 	}
+	if (HasPoints(Gen) && !(bFuel ? G.bFuelOpen : G.bOilOpen))
+	{
+		Say = FString::Printf(TEXT("Take the %s's %s cap off first (click it)"), *NameOf(Gen), bFuel ? TEXT("petrol") : TEXT("oil filler"));
+		return 0.f;
+	}
+	// The can tips over the filler and pours, as at a truck's (Kit/ADIFluidCan: every machine sees it).
+	if (ADIFluidCan* Fc = Cast<ADIFluidCan>(Can))
+	{
+		FVector Neck;
+		if (PartAt(Gen, bFuel ? EDIGenPart::Fuel : EDIGenPart::Oil, Neck)) Fc->HostPourAt(Neck);
+	}
 	DeadIronLights::Generator Sim = DIWorkPowerDetail::SimOf(G, KindOf(Gen));
 	const float Moved = float(bFuel ? DeadIronLights::Pour(P, Sim, double(Can->Amount()), double(Dt)) : DeadIronLights::PourOil(P, Sim, double(Can->Amount()), double(Dt)));
 	const FString Full = bFuel ? FString::Printf(TEXT("The %s's tank is full"), *NameOf(Gen)) : FString::Printf(TEXT("The %s's sump is full (up to the filler's neck)"), *NameOf(Gen));
@@ -711,6 +727,96 @@ float ADIWorkPower::HostPour(AActor* Gen, ADIKitItem* Can, float Dt, FString& Sa
 	Can->HostSetAmount(Can->Amount() - Moved);
 	if (bFuel ? G.FuelL >= float(K.TankL) - 0.01f : G.OilL >= float(K.OilL) - 0.005f) Say = Full;
 	return Moved;
+}
+
+bool ADIWorkPower::HostCap(AActor* Gen, bool bFuel, FString& Say)
+{
+	if (!HasAuthority() || !IsGenerator(Gen) || !HasPoints(Gen)) return false;
+	FDIGenerator& G = HostGen(Gen);
+	bool& bOpen = bFuel ? G.bFuelOpen : G.bOilOpen;
+	bOpen = !bOpen;
+	Say = FString::Printf(TEXT("The %s's %s cap %s"), *NameOf(Gen), bFuel ? TEXT("petrol") : TEXT("oil filler"), bOpen ? TEXT("off") : TEXT("back on"));
+	ForceNetUpdate();
+	return true;
+}
+
+namespace DIWorkPowerDetail
+{
+// A filler's way out of the generator (its kit frame: the petrol's up, the oil's out of its front) and its cap's radius (cm).
+FVector CapAxis(const AActor* Gen, bool bFuel)
+{
+	return bFuel ? Gen->GetActorUpVector() : Gen->GetActorQuat().RotateVector(FVector(0, 1, 0));
+}
+float CapRadius(const AActor* Gen, bool bFuel)
+{
+	const DeadIronLights::GenKind& K = ADIWorkPower::Rules().Kind(ADIWorkPower::KindOf(Gen));
+	return float((bFuel ? K.FuelCapR : K.OilCapR) * 100.0);
+}
+}
+
+bool ADIWorkPower::CapDrawnAt(const AActor* Gen, bool bFuel, FVector& At) const
+{
+	const FName Key(*FString::Printf(TEXT("%s_%s"), *KeyOf(Gen).ToString(), bFuel ? TEXT("fuel") : TEXT("oil")));
+	const TObjectPtr<UProceduralMeshComponent>* M = CapLooks.Find(Key);
+	if (!M || !*M) return false;
+	At = (*M)->GetComponentLocation();
+	return true;
+}
+
+void ADIWorkPower::DrawCaps(float Dt)
+{
+	using namespace DIWorkPowerDetail;
+	for (AActor* Gen : Generators())
+	{
+		if (!HasPoints(Gen)) continue;
+		const FDIGenerator* G = StateOf(Gen);
+		FVector FuelAt;
+		if (!PartAt(Gen, EDIGenPart::Fuel, FuelAt)) continue;
+		for (const bool bFuel : {true, false})
+		{
+			FVector Neck;
+			if (!PartAt(Gen, bFuel ? EDIGenPart::Fuel : EDIGenPart::Oil, Neck)) continue;
+			const FName Key(*FString::Printf(TEXT("%s_%s"), *KeyOf(Gen).ToString(), bFuel ? TEXT("fuel") : TEXT("oil")));
+			const float R = CapRadius(Gen, bFuel);
+			const float H = float(DeadIronFluid::CapHeight(R));
+			TObjectPtr<UProceduralMeshComponent>& Look = CapLooks.FindOrAdd(Key);
+			if (!Look)
+			{
+				const FLinearColor Colour = bFuel ? FLinearColor(0.02f, 0.02f, 0.022f) : FLinearColor(0.85f, 0.62f, 0.05f);   // black petrol cap, yellow oil cap
+				Look = DIFluidDraw::Make(this, GetRootComponent(), DIFluidDraw::CapOf(R), DIFluidDraw::Solid(this, Colour), Key);
+				if (!Look) continue;
+				Look->SetUsingAbsoluteLocation(true);
+				Look->SetUsingAbsoluteRotation(true);
+				Look->SetUsingAbsoluteScale(true);
+				Look->SetCastShadow(true);
+			}
+			// 0 on its neck .. 1 set down beside the petrol filler on the tank, moving at the unscrewing's pace.
+			float& Shown = CapShown.FindOrAdd(Key);
+			const float Want = CapOff(G, bFuel) ? 1.f : 0.f;
+			const float Span = CapUnscrew + CapMove;
+			Shown = FMath::FInterpConstantTo(Shown, Want, Dt, 1.f / Span);
+			const FVector Axis = CapAxis(Gen, bFuel);
+			const FQuat Seat = FRotationMatrix::MakeFromZ(Axis).ToQuat();
+			const FVector OnNeck = Neck - Axis * H;   // (its underside: its top at the filler's point)
+			const float T = Shown * Span;
+			if (T <= CapUnscrew)
+			{
+				// Unscrewing (or screwing down): a turn and a half, rising off its thread.
+				const float U = T / CapUnscrew;
+				const FQuat Turned = FQuat(Axis, float(DeadIronWorkshop::TurnAngleUE(DeadIronWorkshop::EThreadWay::Undo, 2.f * PI * 1.5f * U))) * Seat;
+				Look->SetWorldLocationAndRotation(OnNeck + Axis * (2.2f * U), Turned);
+				continue;
+			}
+			// Then across to its place on the tank's top, beside the petrol filler (the oil's a little further along).
+			const FVector Up = Gen->GetActorUpVector();
+			const FVector Side = -Gen->GetActorForwardVector();
+			const FVector Rest = FuelAt - Up * 0.2f + Side * (CapRadius(Gen, true) * 2.4f + (bFuel ? 0.f : CapRadius(Gen, true) * 2.f + R * 1.3f));
+			const float M = FMath::SmoothStep(0.f, 1.f, (T - CapUnscrew) / CapMove);
+			const FVector From = OnNeck + Axis * 2.2f;
+			const FVector Arc = FMath::Lerp(From, Rest, M) + Up * (6.f * FMath::Sin(PI * M));
+			Look->SetWorldLocationAndRotation(Arc, FQuat::Slerp(Seat, FRotationMatrix::MakeFromZ(Up).ToQuat(), M));
+		}
+	}
 }
 
 void ADIWorkPower::HostSet(AActor* Gen, float FuelL, bool bRunning, float OilL)
@@ -755,6 +861,7 @@ void ADIWorkPower::Tick(float DeltaSeconds)
 		}
 	}
 	Sounds(DeltaSeconds);
+	if (GetNetMode() != NM_DedicatedServer) DrawCaps(DeltaSeconds);
 }
 
 void ADIWorkPower::HostStep(float Dt)

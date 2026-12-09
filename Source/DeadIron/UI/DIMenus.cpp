@@ -1,4 +1,6 @@
 #include "UI/DIMenus.h"
+#include "UI/Front/DIMenuWidgets.h"
+#include "UI/Front/DIStyle.h"
 
 #include "DeadIron.h"
 #include "Contracts/DIContractSubsystem.h"
@@ -15,6 +17,15 @@
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
 #include "Weather/Snow.h"
+#include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
+#include "Shed/DIShedSubsystem.h"
+#include "Sim/Fix/Service.h"
+#include "Sim/Vehicle/Truck.h"
+#include "Sim/Workshop/Finish.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSaves.h"
+#include "Workshop/DITeardownComponent.h"
 
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -50,9 +61,10 @@ namespace DIMenusDetail
 using EKind = SDIFrontMenu::FRow::EKind;
 using EPage = SDIFrontMenu::EPage;
 
+// (The period faces, UI/Front/DIStyle: what Slate still draws here, Make a Map's bars, uses them too.)
 FSlateFontInfo Font(int32 Size, bool bBold = false)
 {
-	return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+	return FDIStyle::Info(bBold ? EDIFace::Heading : EDIFace::Value, Size + 3);
 }
 
 const FLinearColor Panel(0.02f, 0.02f, 0.018f, 0.86f);
@@ -110,6 +122,22 @@ struct FMenuTest
 				if (W->IsGameWorld())
 					if (ADIPlayerController* P = Cast<ADIPlayerController>(W->GetFirstPlayerController())) return P;
 		return nullptr;
+	}
+	// The saved trucks' check (marktruck, expect:trucks, expect:marked).
+	static constexpr double MarkTank = 23.25, MarkCharge = 0.375, MarkTyre = 0.625, MarkRust = 0.8125;
+	FName MarkPart;
+	static ADITruck* MarkCandidate(UWorld* W)
+	{
+		ADITruck* Best = nullptr;
+		if (!W) return nullptr;
+		for (TActorIterator<ADITruck> It(W); It; ++It)
+		{
+			if (!It->ActorHasTag(ADITruck::OwnedTag) || It->IsTrailer() || !It->SimState()) continue;
+			const UDIFixComponent* Fx = It->FindComponentByClass<UDIFixComponent>();
+			const UDITeardownComponent* Td = It->FindComponentByClass<UDITeardownComponent>();
+			if (Fx && Fx->HostReady() && Td && Td->HasStarted()) Best = *It;
+		}
+		return Best;
 	}
 	void Fail(const FString& Step, const FString& Why)
 	{
@@ -228,6 +256,40 @@ struct FMenuTest
 				}
 			return TEXT("no such action");
 		}
+		if (Key == TEXT("order"))
+		{
+			// order:<kind>: a truck ordered at the shed's board, as a player orders one (the saved trucks' check).
+			UDIShedSubsystem* Shed = UDIShedSubsystem::Get(W);
+			if (!Shed || !P || !P->GetPawn()) return TEXT("no shed or no player yet");
+			FString Said;
+			if (!Shed->HostOrderAny(FName(*Value), P->GetPawn(), Said)) return TEXT("the order was refused: ") + Said;
+			UE_LOG(LogDeadIron, Display, TEXT("title: ordered a %s: %s"), *Value, *Said);
+			return FString();
+		}
+		if (Key == TEXT("marktruck"))
+		{
+			// The last owned truck given marks a new game never has (fuel, battery, a tyre, a cap, a part's rust),
+			// once it has been dealt and started: expect:marked looks for them after the load (0.13.0: "continuing
+			// an existing game deletes my trucks").
+			ADITruck* T = MarkCandidate(W);
+			if (!T) return TEXT("no owned truck ready to mark yet");
+			DeadIronSim::TruckState* S = T->SimState();
+			UDIFixComponent* Fx = T->FindComponentByClass<UDIFixComponent>();
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			const TArray<FName> Parts = Td->HostFinishedParts();
+			if (Parts.Num() == 0) return TEXT("its parts have no finishes");
+			S->Systems.Tank = MarkTank;
+			S->Systems.Charge = MarkCharge;
+			if (!S->Wheels.empty()) S->Wheels[0].Pressure = MarkTyre;
+			Fx->HostFixState()->bRadCap = true;
+			Fx->HostRepublish();
+			MarkPart = Parts[0];
+			Td->HostFinishFor(MarkPart)->Rust = MarkRust;
+			Td->HostFinishChanged();
+			UE_LOG(LogDeadIron, Display, TEXT("title: marked %s (tank %.2f, battery %.3f, tyre 0 %.3f, radiator cap off, %s rust %.3f)"), *T->GetName(), MarkTank,
+				MarkCharge, MarkTyre, *MarkPart.ToString(), MarkRust);
+			return FString();
+		}
 		if (Key == TEXT("expect")) return Expect(W, Value);
 		TSharedPtr<SDIFrontMenu> M = Current().Pin();
 		if (!M.IsValid() || !P || !P->IsMenuUp()) return TEXT("no menu up");
@@ -310,6 +372,44 @@ struct FMenuTest
 			Have = M.IsValid() ? M->PageTitle() : FString(TEXT("(no menu)"));
 			bOk = Have.Equals(Want.Replace(TEXT("_"), TEXT(" ")), ESearchCase::IgnoreCase);
 		}
+		else if (Name == TEXT("trucks"))
+		{
+			// The trucks the players own, once a loaded game's are all back on (UDITruckSaves).
+			const UDITruckSaves* Saves = UDITruckSaves::Get(W);
+			if (Saves && Saves->Waiting() > 0) return TEXT("the saved trucks are still going back on");
+			int32 N = 0;
+			if (W)
+				for (TActorIterator<ADITruck> It(W); It; ++It)
+					if (It->ActorHasTag(ADITruck::OwnedTag)) ++N;
+			Have = FString::FromInt(N);
+			bOk = Have == Want;
+		}
+		else if (Name == TEXT("marked"))
+		{
+			// A truck with marktruck's marks on it (the loaded game's): fuel, battery, tyre and cap exact, the rust near.
+			const UDITruckSaves* Saves = UDITruckSaves::Get(W);
+			if (Saves && Saves->Waiting() > 0) return TEXT("the saved trucks are still going back on");
+			Have = TEXT("no");
+			if (W)
+				for (TActorIterator<ADITruck> It(W); It; ++It)
+				{
+					const DeadIronSim::TruckState* S = It->SimState();
+					const UDIFixComponent* Fx = It->FindComponentByClass<UDIFixComponent>();
+					UDITeardownComponent* Td = It->FindComponentByClass<UDITeardownComponent>();
+					if (!S || !Fx || !Fx->HostReady() || !Td || S->Wheels.empty()) continue;
+					if (FMath::Abs(S->Systems.Tank - MarkTank) > 0.05 || FMath::Abs(S->Systems.Charge - MarkCharge) > 0.02) continue;
+					Have = FString::Printf(TEXT("%s: tank and battery"), *It->GetName());
+					if (FMath::Abs(S->Wheels[0].Pressure - MarkTyre) > 0.02) { Have += TEXT(", tyre WRONG"); continue; }
+					if (!Fx->HostFixState()->bRadCap) { Have += TEXT(", radiator cap WRONG"); continue; }
+					bool bRust = false;
+					for (const FName Part : Td->HostFinishedParts())
+						if (const DeadIronWorkshop::PartFinish* F = Td->HostFinishFor(Part); F && FMath::Abs(F->Rust - MarkRust) < 0.03) bRust = true;
+					if (!bRust) { Have += TEXT(", rust WRONG"); continue; }
+					Have = TEXT("yes");
+					break;
+				}
+			bOk = Have == Want;
+		}
 		else if (Name == TEXT("playing"))
 		{
 			ADIPlayerController* P = PC();
@@ -368,103 +468,24 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 	NameEdit = FDISettings::Get().Name;
 	if (bTitle) ReadGames();   // (for Continue)
 
-	TSharedRef<SVerticalBox> Col = SNew(SVerticalBox);
-	Col->AddSlot().AutoHeight()
-		[
-			SNew(STextBlock).Font(Font(40, true)).ColorAndOpacity(Ink)
-			.Text_Lambda([this]() { return FText::FromString(Page == EPage::Main || Page == EPage::Pause ? FString(TEXT("DEAD IRON")) : PageTitle()); })
-		];
-	Col->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)
-		[
-			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Dim)
-			.Text_Lambda([this]() {
-				return FText::FromString(Page == EPage::Main || Page == EPage::Pause ? DINetVersion::BuildName() : FString(TEXT("DEAD IRON")));
-			})
-		];
-	Col->AddSlot().AutoHeight()
-		[
-			SNew(SBox).MaxDesiredHeight(660.f).WidthOverride(PanelWidth)
-			[
-				SAssignNew(Scroll, SScrollBox)
-				+ SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]
-			]
-		];
-	// The picked row's hint, then any note or problem, then the keys. The hint changes as the mouse moves
-	// over the rows, so its box has a fixed size: the menu never moves on hover (wrapped text sized by
-	// its own width made the panel, centred on the screen, grow and shift).
-	Col->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 0.f)
-		[
-			SNew(SBox).WidthOverride(PanelWidth).HeightOverride(64.f).Clipping(EWidgetClipping::ClipToBounds)
-			[
-				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Ink).AutoWrapText(true)
-				.Text_Lambda([this]() {
-					if (ListenAction >= 0)
-					{
-						if (ListenSlot >= FDIKeys::Slots)
-							return FText::FromString(FString::Printf(TEXT("Press the controller's new button for \"%s\"%s (hold LB first for an LB combo). Esc or Delete on the keyboard, or wait ten seconds, to stop."),
-								FDIKeys::Action((EDIKey)ListenAction).Label, FDIKeys::PadSlots((EDIKey)ListenAction) == 2 ? (ListenSlot == FDIKeys::Slots ? TEXT(" on foot") : TEXT(" driving")) : TEXT("")));
-						return FText::FromString(FString::Printf(TEXT("Press the new key or mouse button for \"%s\" (slot %d). Esc cancels, Delete clears it."),
-							FDIKeys::Action((EDIKey)ListenAction).Label, ListenSlot + 1));
-					}
-					return FText::FromString(Rows.IsValidIndex(Selected) ? Rows[Selected].Hint : FString());
-				})
-			]
-		];
-	Col->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
-		[
-			SNew(SBox).WidthOverride(PanelWidth)
-			[
-				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Warn).AutoWrapText(true)
-				.Text_Lambda([this]() {
-					TArray<FString> Lines;
-					if (!Busy.IsEmpty()) Lines.Add(Busy);
-					if (!Note.IsEmpty()) Lines.Add(Note);
-					if (const UDISession* S = Session())
-						if (!S->Status.IsEmpty()) Lines.Add(S->Status);
-					return FText::FromString(FString::Join(Lines, TEXT("\n")));
-				})
-			]
-		];
-	Col->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
-		[
-			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Dim)
-			.Text_Lambda([this]() {
-				const FString Help = FDIKeys::Text(EDIKey::Help);
-				const bool bTop = Page == EPage::Main || Page == EPage::Pause;
-				return FText::FromString(FString::Printf(TEXT("Up / Down  pick     Left / Right  change     Enter  choose     Esc  %s     %s  help"),
-					bTop ? (bTitle ? TEXT("-") : TEXT("resume")) : TEXT("back"), *Help));
-			})
-		];
-
 	// Make a Map > Pick on a map: OpenStreetMap's Britain to the right of the panel (UI/SDIMapPicker).
 	SAssignNew(Picker, SDIMapPicker)
 		.SizeM([this]() { return BakeSize; })
 		.Shorten([this]() { return BakeShorten; })
 		.OnPick([this]() { Refresh(); });
-	ChildSlot
-		[
-			SNew(SBox).HAlign(HAlign_Fill).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SAssignNew(PanelBox, SBorder)
-					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-					.BorderBackgroundColor(Panel)
-					.Padding(FMargin(32.f, 26.f))
-					[
-						Col
-					]
-				]
-				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(FMargin(24.f, 0.f, 0.f, 0.f))
-				[
-					SNew(SBox).HeightOverride(760.f).Visibility_Lambda([this]() { return Page == EPage::PickPlace ? EVisibility::Visible : EVisibility::Collapsed; })
-					[
-						Picker.ToSharedRef()
-					]
-				]
-			]
-		];
+	// The pages are drawn by CommonUI / UMG widgets in the workshop style (UI/Front/DIMenuWidgets, Docs/Menus.md
+	// "The look"); this widget keeps the keys, the pad and the focus, and the rows' meaning.
+	if (ADIPlayerController* PC = Owner.Get())
+	{
+		View = CreateWidget<UDIMenuView>(PC, UDIMenuView::StaticClass());
+		ViewHeld.Reset(View);
+	}
+	if (View)
+	{
+		View->Setup(StaticCastSharedRef<SDIFrontMenu>(AsShared()), Picker.ToSharedRef());
+		ChildSlot[View->TakeWidget()];
+		PanelBox = View->PanelSlate();
+	}
 	Refresh();
 	LogPage();
 	if (IsMenuTest()) FMenuTest::Get().Start();
@@ -548,6 +569,7 @@ void SDIFrontMenu::Back()
 		return;
 	}
 	if (Page == EPage::Profile) Changed();   // leaving the name keeps it
+	Sound(EDIMenuSound::Back);
 	if (Stack.IsEmpty())
 	{
 		if (!bTitle)
@@ -949,6 +971,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		}
 		SettingF(TEXT("Brightness"), Pct(S.Brightness), TEXT("50% to 150%. Set it so the darkest corner of the workshop at night is only just visible"), S.Brightness, 0.5f, 1.5f, 0.05f);
 		SettingF(TEXT("Field of view"), FString::Printf(TEXT("%.0f degrees"), S.Fov), TEXT("How wide you see, on foot (60 to 120); the cab's view moves by as much"), S.Fov, 60.0f, 120.0f, 5.0f);
+		SettingF(TEXT("Head motion"), Pct(S.HeadMotion), TEXT("Your head moving as you walk, thrown about in the cab, the view widening at speed. 0% holds the view still"), S.HeadMotion, 0.0f, 1.0f, 0.1f);
+		SettingF(TEXT("Camera shake"), Pct(S.CameraShake), TEXT("The engine's shudder and the road's jolts through the cab. 0% turns it off"), S.CameraShake, 0.0f, 1.0f, 0.1f);
 		Toggle(TEXT("Show frame rate"), S.bFpsCounter, TEXT("Frames a second and the worst frame, at the top left"));
 
 		Heading(TEXT("UPSCALING AND ANTI-ALIASING"));
@@ -1023,7 +1047,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		SettingF(TEXT("Bloom"), Times(S.Bloom), TEXT("The glow round bright lights: off, up to twice the usual"), S.Bloom, 0.0f, 2.0f, 0.1f);
 		Toggle(TEXT("Motion blur"), S.bMotionBlur, TEXT("Blurs fast movement, as a camera does"));
 		Toggle(TEXT("Depth of field"), S.bDepthOfField, TEXT("Things out of focus go soft"));
-		Toggle(TEXT("Lens flares"), S.bLensFlares, TEXT("Streaks and rings from the sun and bright lamps"));
+		Toggle(TEXT("Light glare"), S.bLightGlare, TEXT("Star spikes and a long sideways streak round bright lights, as a camera lens shows"));
+		Toggle(TEXT("Lens flares"), S.bLensFlares, TEXT("Coloured rings across the picture from the sun and bright lamps"));
 		Toggle(TEXT("Chromatic aberration"), S.bChromaticAberration, TEXT("Colour fringes towards the edges, as a real lens has"));
 		SettingF(TEXT("Film grain"), Times(S.FilmGrain), TEXT("A fine noise over the picture, as film has"), S.FilmGrain, 0.0f, 2.0f, 0.1f);
 		SettingF(TEXT("Vignette"), Times(S.Vignette), TEXT("Darkening towards the corners of the screen"), S.Vignette, 0.0f, 2.0f, 0.1f);
@@ -1075,7 +1100,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		};
 		{
 			FRow& Row = Add(EKind::Date, InGame() ? TEXT("Date") : TEXT("Start date"), Utf8(DateText(Year, Doy)),
-				TEXT("The day the sun, the moon, the season and the leaves are for: step the day, month or year. Enter goes back to Dead Iron's own, 7 September 2026"));
+				TEXT("The day the sun, the moon, the season and the leaves are for: step the day, month or year. Enter goes back to the default, 7 September 2026"));
 			static const TCHAR* Months[] = {TEXT("January"), TEXT("February"), TEXT("March"), TEXT("April"), TEXT("May"), TEXT("June"), TEXT("July"),
 				TEXT("August"), TEXT("September"), TEXT("October"), TEXT("November"), TEXT("December")};
 			Row.Cells.Add({FString::FromInt(Day), [this, SetWhen, Year, Month, Day, Hour](int32 Dir) {
@@ -1114,7 +1139,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				if (Sm == Month && Sd == Day) At = I;
 			}
 			Setting(TEXT("Season"), At == INDEX_NONE ? FString(TEXT("Your own date")) : FString(UTF8_TO_TCHAR(Ss[At].Label)),
-				TEXT("Start in autumn (Dead Iron's own), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
+				TEXT("Start in autumn (the default), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
 				[this, SetWhen, Year, Hour, At](int32 D) {
 					const std::vector<DeadIronSim::FSeason>& S2 = DeadIronSim::Seasons();
 					const DeadIronSim::FSeason& Pick = S2[Wrap((At == INDEX_NONE ? 0 : At) + D, (int32)S2.size())];
@@ -1134,8 +1159,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			const int32 M = L[At];
 			const FString Len = M < 60 ? FString::Printf(TEXT("%d minutes"), M) : M == 60 ? FString(TEXT("1 hour")) : M == 1440 ? FString(TEXT("24 hours (real time)"))
 							  : M % 60 == 0 ? FString::Printf(TEXT("%d hours"), M / 60) : FString::Printf(TEXT("%.1f hours"), M / 60.0);
-			Slide(TEXT("Day length"), M == DeadIronDayMinutes ? Len + TEXT(" (Dead Iron's)") : Len,
-				TEXT("Real time for a whole game day, with the cycle on. Dead Iron's own is 30 minutes"), L.size() > 1 ? float(At) / float(L.size() - 1) : 0.0f,
+			Slide(TEXT("Day length"), M == DeadIronDayMinutes ? Len + TEXT(" (default)") : Len,
+				TEXT("Real time for a whole game day, with the cycle on. The default is 30 minutes"), L.size() > 1 ? float(At) / float(L.size() - 1) : 0.0f,
 				[&S, Wx, At](int32 D) {
 					const std::vector<int>& L2 = DayLengths();
 					S.DayLength = L2[FMath::Clamp(At + D, 0, (int32)L2.size() - 1)];
@@ -1196,13 +1221,13 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Info(FString::Printf(TEXT("Driving: left stick steers, %s accelerates, %s brakes, %s handbrake, %s / %s gears, %s starter, %s gets out."),
 			*FDIKeys::PadText(EDIKey::Throttle), *FDIKeys::PadText(EDIKey::Brake), *FDIKeys::PadText(EDIKey::Handbrake), *FDIKeys::PadText(EDIKey::GearUp),
 			*FDIKeys::PadText(EDIKey::GearDown), *FDIKeys::PadText(EDIKey::Starter), *FDIKeys::PadText(EDIKey::Leave)));
-		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter), as in Dead Iron; a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
+		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter); a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
 		Back();
 		break;
 	}
 	case EPage::Keys:
 	{
-		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came (the controller's are Dead Iron's layout)"), [this]() {
+		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came"), [this]() {
 			FDIKeys::ResetAll();
 			ListenAction = -1;
 			Refresh();
@@ -1246,7 +1271,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			const FString Clash = FDIKeys::Clash((EDIKey)I);
 			if (!Clash.IsEmpty()) Row.Warning = FString::Printf(TEXT("Shares a key with \"%s\""), *Clash);
 		}
-		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set, as in Dead Iron. Esc on the keyboard is always the menu."));
+		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set. Esc on the keyboard is always the menu."));
 		Back();
 		break;
 	}
@@ -1535,198 +1560,46 @@ void SDIFrontMenu::Refresh()
 
 void SDIFrontMenu::MakeWidgets()
 {
-	if (!List.IsValid()) return;
-	List->ClearChildren();
-	RowWidgets.Reset();
+	if (!View) return;
 	BakeBoxes.Reset();
 	++Remade;
-	for (int32 I = 0; I < Rows.Num(); ++I)
-	{
-		TSharedRef<SWidget> Row = MakeRow(I);
-		RowWidgets.Add(Row);
-		List->AddSlot().AutoHeight()[Row];
-	}
-	if (Scroll.IsValid() && Selected == 0) Scroll->ScrollToStart();
+	RowWidgets = View->Remake();
+	if (Selected == 0) View->ScrollToStart();
 	// Laid out now, before the next frame draws them (new rows otherwise can draw once all at the top).
-	List->Invalidate(EInvalidateWidgetReason::Layout);
+	PanelBox = View->PanelSlate();
 	if (PanelBox.IsValid()) PanelBox->SlatePrepass(FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetApplicationScale() : 1.f);
 }
 
-TSharedRef<SWidget> SDIFrontMenu::MakeRow(int32 I)
+FString SDIFrontMenu::HintNow() const
 {
-	const FRow& Made = Rows[I];
-	auto RowOf = [this, I]() -> const FRow* { return Rows.IsValidIndex(I) ? &Rows[I] : nullptr; };
-	auto LabelColour = [RowOf]() {
-		const FRow* R = RowOf();
-		return FSlateColor(!R || R->bDisabled ? Off : Ink);
-	};
-	auto Arrow = [this, I](const TCHAR* Glyph, int32 Dir, int32 Cell) {
-		return SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-			.OnClicked_Lambda([this, I, Dir, Cell]() {
-				Selected = I;
-				if (Rows.IsValidIndex(I))
-				{
-					if (Cell >= 0 && Rows[I].Cells.IsValidIndex(Cell) && Rows[I].Cells[Cell].Step) Rows[I].Cells[Cell].Step(Dir);
-					else StepRow(I, Dir);
-				}
-				return FReply::Handled();
-			})
-			[SNew(STextBlock).Text(FText::FromString(Glyph)).Font(Font(15, true))];
-	};
-	auto ValueText = [this, I](int32 Size) {
-		return SNew(STextBlock).Font(Font(Size)).ColorAndOpacity_Lambda([this, I]() { return FSlateColor(Rows.IsValidIndex(I) && Rows[I].bDisabled ? Off : Ink); })
-			.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Value : FString()); });
-	};
+	if (ListenAction >= 0)
+	{
+		if (ListenSlot >= FDIKeys::Slots)
+			return FString::Printf(TEXT("Press the controller's new button for \"%s\"%s (hold LB first for an LB combo). Esc or Delete on the keyboard, or wait ten seconds, to stop."),
+				FDIKeys::Action((EDIKey)ListenAction).Label, FDIKeys::PadSlots((EDIKey)ListenAction) == 2 ? (ListenSlot == FDIKeys::Slots ? TEXT(" on foot") : TEXT(" driving")) : TEXT(""));
+		return FString::Printf(TEXT("Press the new key or mouse button for \"%s\" (slot %d). Esc cancels, Delete clears it."), FDIKeys::Action((EDIKey)ListenAction).Label, ListenSlot + 1);
+	}
+	return Rows.IsValidIndex(Selected) ? Rows[Selected].Hint : FString();
+}
 
-	TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
-	switch (Made.Kind)
-	{
-	case EKind::Bake:
-		return MakeBakeBars();
-	case EKind::Heading:
-		return SNew(SBox).Padding(FMargin(4.f, 14.f, 4.f, 4.f))[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(13, true)).ColorAndOpacity(Dim)];
-	case EKind::Note:
-		return SNew(SBox).Padding(FMargin(4.f, 3.f))
-			[
-				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Dim).AutoWrapText(true)
-				.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Label : FString()); })
-			];
-	case EKind::Action:
-		Line->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
-			[
-				SNew(SButton).ContentPadding(FMargin(12.f, 6.f))
-				.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && Rows[I].Works(); })
-				.OnClicked_Lambda([this, I]() { Selected = I; ChooseRow(I); return FReply::Handled(); })
-				[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(17))]
-			];
-		Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 4.f, 0.f)
-			[
-				SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Dim)
-				.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Side : FString()); })
-			];
-		break;
-	default:
-	{
-		Line->AddSlot().FillWidth(0.45f).VAlign(VAlign_Center).Padding(8.f, 0.f)
-			[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(16)).ColorAndOpacity_Lambda(LabelColour)];
-		TSharedRef<SHorizontalBox> Right = SNew(SHorizontalBox);
-		switch (Made.Kind)
-		{
-		case EKind::Choice:
-			Right->AddSlot().AutoWidth()[Arrow(TEXT("<"), -1, -1)];
-			Right->AddSlot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(8.f, 0.f)[ValueText(16)];
-			Right->AddSlot().AutoWidth()[Arrow(TEXT(">"), 1, -1)];
-			break;
-		case EKind::Toggle:
-			Right->AddSlot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SNew(SCheckBox)
-					.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-					.IsChecked_Lambda([this, I]() { return Rows.IsValidIndex(I) && Rows[I].bOn ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-					.OnCheckStateChanged_Lambda([this, I](ECheckBoxState) { Selected = I; ChooseRow(I); })
-				];
-			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center).Padding(10.f, 0.f)[ValueText(16)];
-			break;
-		case EKind::Slider:
-			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
-				[
-					SNew(SSlider)
-					.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-					.Value_Lambda([this, I]() { return Rows.IsValidIndex(I) ? Rows[I].Frac : 0.f; })
-					.OnValueChanged_Lambda([this, I](float F) {
-						Selected = I;
-						if (Rows.IsValidIndex(I) && Rows[I].SetFrac)
-						{
-							Rows[I].SetFrac(F);
-							Rows = BuildRows();   // the words follow the drag; saved when it's let go
-						}
-					})
-					.OnMouseCaptureEnd_Lambda([this]() { Changed(); })
-				];
-			Right->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f)[SNew(SBox).MinDesiredWidth(150.f)[ValueText(15)]];
-			break;
-		case EKind::Keys:
-			for (int32 Slot = 0; Slot < Made.Caps.Num(); ++Slot)
-				Right->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
-					[
-						SNew(SBox).MinDesiredWidth(130.f)
-						[
-							SNew(SButton).ContentPadding(FMargin(8.f, 3.f)).HAlign(HAlign_Center)
-							.ButtonColorAndOpacity_Lambda([this, I, Slot]() {
-								return Selected == I && KeySlot == Slot ? FLinearColor(1.f, 0.75f, 0.4f) : FLinearColor::White;
-							})
-							.OnClicked_Lambda([this, I, Slot]() {
-								Selected = I;
-								KeySlot = Slot;
-								ChooseRow(I);
-								return FReply::Handled();
-							})
-							[
-								SNew(STextBlock).Font(Font(14))
-								.Text_Lambda([this, I, Slot]() { return FText::FromString(Rows.IsValidIndex(I) && Rows[I].Caps.IsValidIndex(Slot) ? Rows[I].Caps[Slot] : FString()); })
-							]
-						]
-					];
-			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center).Padding(6.f, 0.f)
-				[
-					SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Warn).AutoWrapText(true)
-					.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Warning : FString()); })
-				];
-			break;
-		case EKind::Text:
-		{
-			FString* Ptr = Made.Text;
-			const int32 Max = Made.MaxLen;
-			Right->AddSlot().FillWidth(1.f)
-				[
-					SNew(SEditableTextBox).Font(Font(16))
-					.Text_Lambda([Ptr]() { return FText::FromString(Ptr ? *Ptr : FString()); })
-					.OnTextChanged_Lambda([this, Ptr, Max](const FText& T) {
-						if (Ptr) *Ptr = T.ToString().Left(Max);
-						Rows = BuildRows();   // (the Join row's words follow; no new widgets while typing)
-					})
-					.OnTextCommitted_Lambda([this, I](const FText&, ETextCommit::Type How) {
-						if (Rows.IsValidIndex(I) && Rows[I].Commit && How != ETextCommit::OnCleared) Rows[I].Commit();
-					})
-				];
-			break;
-		}
-		case EKind::Date:
-			for (int32 Cell = 0; Cell < Made.Cells.Num(); ++Cell)
-			{
-				Right->AddSlot().AutoWidth()[Arrow(TEXT("<"), -1, Cell)];
-				Right->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f)
-					[
-						SNew(SBox).MinDesiredWidth(Cell == 1 ? 110.f : 50.f)
-						[
-							SNew(STextBlock).Font(Font(16)).Justification(ETextJustify::Center).ColorAndOpacity_Lambda(LabelColour)
-							.Text_Lambda([this, I, Cell]() { return FText::FromString(Rows.IsValidIndex(I) && Rows[I].Cells.IsValidIndex(Cell) ? Rows[I].Cells[Cell].Text : FString()); })
-						]
-					];
-				Right->AddSlot().AutoWidth().Padding(0.f, 0.f, 10.f, 0.f)[Arrow(TEXT(">"), 1, Cell)];
-			}
-			Right->AddSlot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-					.OnClicked_Lambda([this, I]() { Selected = I; ChooseRow(I); return FReply::Handled(); })
-					[SNew(STextBlock).Text(FText::FromString(TEXT("Reset"))).Font(Font(13))]
-				];
-			break;
-		default: break;
-		}
-		Line->AddSlot().FillWidth(0.55f).VAlign(VAlign_Center)[Right];
-		break;
-	}
-	}
-	return SNew(SBorder)
-		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-		.BorderBackgroundColor_Lambda([this, I]() { return Selected == I ? RowOn : RowOff; })
-		.Padding(FMargin(4.f, 3.f))
-		.OnMouseMove_Lambda([this, I](const FGeometry&, const FPointerEvent&) {
-			if (Rows.IsValidIndex(I) && Rows[I].Works() && ListenAction < 0) Selected = I;
-			return FReply::Unhandled();
-		})
-		[Line];
+FString SDIFrontMenu::NotesNow() const
+{
+	TArray<FString> Lines;
+	if (!Busy.IsEmpty()) Lines.Add(Busy);
+	if (!Note.IsEmpty()) Lines.Add(Note);
+	if (const UDISession* S = Session())
+		if (!S->Status.IsEmpty()) Lines.Add(S->Status);
+	return FString::Join(Lines, TEXT("\n"));
+}
+
+void SDIFrontMenu::TakeFocusBack()
+{
+	if (FSlateApplication::IsInitialized()) FSlateApplication::Get().SetAllUserFocus(AsShared(), EFocusCause::SetDirectly);
+}
+
+void SDIFrontMenu::Sound(EDIMenuSound S) const
+{
+	if (!IsMenuTest()) FDIStyle::Play(World(), S);
 }
 
 void SDIFrontMenu::Move(int32 Dir)
@@ -1744,8 +1617,9 @@ void SDIFrontMenu::Move(int32 Dir)
 		At = Wrap(At + Dir, N);
 		if (Rows[At].Works())
 		{
+			if (At != Selected) Sound(EDIMenuSound::Move);
 			Selected = At;
-			if (Scroll.IsValid() && RowWidgets.IsValidIndex(At)) Scroll->ScrollDescendantIntoView(RowWidgets[At], true, EDescendantScrollDestination::IntoView);
+			if (View) View->ScrollTo(At);
 			return;
 		}
 	}
@@ -1754,7 +1628,13 @@ void SDIFrontMenu::Move(int32 Dir)
 void SDIFrontMenu::StepRow(int32 Index, int32 Dir)
 {
 	if (!Rows.IsValidIndex(Index) || Rows[Index].bDisabled) return;
-	if (Rows[Index].Step) Rows[Index].Step(Dir);
+	// (A copy, as ChooseRow's: a step that calls Changed remakes Rows, and the row's own function with it,
+	// while it is still running: the Season row's step crashed the game, 0.13.0 playtest.)
+	if (const TFunction<void(int32)> Step = Rows[Index].Step)
+	{
+		Step(Dir);
+		Sound(EDIMenuSound::Step);
+	}
 	Refresh();
 }
 
@@ -1768,7 +1648,11 @@ void SDIFrontMenu::ChooseRow(int32 Index)
 	}
 	// (copied: choosing can rebuild the rows)
 	TFunction<void()> Choose = Rows[Index].Choose;
-	if (Choose) Choose();
+	if (Choose)
+	{
+		Sound(EDIMenuSound::Choose);
+		Choose();
+	}
 	Refresh();
 }
 

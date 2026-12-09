@@ -65,6 +65,14 @@ public:
 	float GetLength() const { return LengthCm; }
 	void SetShown(bool bShow);
 	bool IsShown() const { return bShown; }
+	// Stowed: wound on its drum (a winch's cable home, its hook on its rest), only a short stub out of the
+	// fairlead showing: drawn straight from end to end, its beads out of Chaos (no collision, not simulated).
+	// 9 Dec: a home winch cable's beads, all of the drum's, packed into the few centimetres from her fairlead to
+	// her hook rest inside her bumper, shoved her along at 1.5 m/s with her handbrake on and cost 40,000 contact
+	// points a second a truck. Unstowed, it is laid out again and Chaos's once more. (A winch line pulled taut is
+	// drawn so too: ADIRecoveryState::DrawWinches.)
+	void SetStowed(bool bStow);
+	bool IsStowed() const { return bStowed; }
 	// Where it runs now, start to end (the beads, the ends where they are fastened).
 	void GetPoints(TArray<FVector>& Out) const;
 	// The rope's kind.
@@ -90,11 +98,15 @@ private:
 	float LengthCm = 100.f;
 	float LinkNow = -1.f;   // the links' length the constraints were last given (cm)
 	float DiaCm = 1.f;
+	// How far over the ground a lead lying on it is drawn (cm), over its half thickness: the shed's concrete is
+	// drawn displaced up to about this over its collision (Draw).
+	static constexpr float FloorLiftCm = 0.6f;
 	float BeadKg = 0.2f;
 	bool bShown = false;     // its beads out and simulating
 	bool bLaid = false;      // wanted out (Lay, SetShown(true)); shown while the component is visible too
 	bool bBuilt = false;
 	bool bFresh = true;      // (laid out again in a straight line the next time it shows)
+	bool bStowed = false;    // (SetStowed: drawn end to end, beads out of Chaos)
 
 	struct FEnd
 	{
@@ -107,6 +119,13 @@ private:
 	};
 	FEnd Ends[2];
 	FVector DrawnEnds[2] = {FVector::ZeroVector, FVector::ZeroVector};
+	// Beads laid inside a truck's body (a line laid out along her deck, through her bumper): kept out of her until
+	// each is clear of her, so Chaos doesn't shove her off them (the Carrier's deck winch hook taken, 0.13.0 playtest).
+	TArray<int32> Clearing;
+	float ClearIn = 0.f;
+	bool bSaidInside = false;
+	bool InTruck(const USphereComponent* B, float MarginCm = 0.5f) const;
+	void CheckClearing(float Dt);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USphereComponent>> Beads;
@@ -132,5 +151,6 @@ private:
 	void Show(bool bShow);
 	void ApplyLinks(bool bForce);
 	void LayStraight();
+	void BeadsOut();   // every bead out of Chaos: not simulated, no collision
 	void Draw();
 };

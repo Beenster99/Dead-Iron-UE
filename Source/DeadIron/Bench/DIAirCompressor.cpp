@@ -6,6 +6,7 @@
 #include "Sim/Bench/Tyres.h"
 #include "Physics/DIRope.h"
 #include "Components/AudioComponent.h"
+#include "Sound/SoundBase.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "DeadIron.h"
@@ -48,7 +49,7 @@ const FVector MiddleK(0.0, 45.0, 0.0);
 // The reel's own points (Tools/upgrades/make_upgrade_models.py impact_reel, m: x, y up, z off the wall) in cm.
 const FVector ReelOutK(10.0, 36.0, 20.0);
 const FVector ReelRestK(-10.0, 20.5, 17.0);
-constexpr double HoseCm = 1000.0;   // the reel's air hose: 10 m
+constexpr double HoseCm = ADIAirCompressor::HoseReachCm;   // the reel's air hose: 10 m
 
 FVector Kit(const FVector& K) { return FVector(K.X, K.Z, K.Y); }
 FRotator ViewOf(const APawn* P)
@@ -150,7 +151,7 @@ bool ADIAirCompressor::AirFor(const UObject* WorldContext, const FString& By)
 {
 	const ADIAirCompressor* C = Find(WorldContext);
 	if (!C || !C->IsInUse() || !C->HasAir()) return false;
-	if (By == ReelUpgrade) return C->HoseState == EDIAirHose::Coupler;
+	if (By == ReelUpgrade) return C->HoseState == EDIAirHose::Tool || C->HoseState == EDIAirHose::Coupler;
 	return true;
 }
 
@@ -204,6 +205,7 @@ FVector ADIAirCompressor::HoseEnd() const
 {
 	if (HoseState == EDIAirHose::Hand && IsValid(HoseHand)) return InHand(HoseHand, -14.0);
 	if (HoseState == EDIAirHose::Coupler) return CouplerAt(HoseCoupler);
+	if (HoseState == EDIAirHose::Tool && IsValid(HoseHand)) return WrenchNipple(HoseHand);
 	const AActor* R = Reel();
 	return R ? R->GetActorTransform().TransformPosition(Kit(ReelRestK)) : OnProp(HandleK);
 }
@@ -234,9 +236,13 @@ void ADIAirCompressor::BeginPlay()
 			A->RegisterComponent();
 			return A;
 		};
-		// (A layer of its own: the washer's motor, lower, for the compressor's; the air's hiss as it couples.)
-		MotorVoice = Voice(TEXT("washer_motor_0"), 0.72f);
-		HissVoice = Voice(TEXT("air_hiss_0"), 1.0f);
+		// Its own piston pump running (0.13.0: "No sounds for the compressor"; Tools/bench/make_air_sounds.py),
+		// else the washer's motor, lower, as before; the unloader's hiss at the cut-out.
+		MotorVoice = Voice(TEXT("comp_run_0"), 1.0f);
+		if (!MotorVoice) MotorVoice = Voice(TEXT("washer_motor_0"), 0.72f);
+		HissVoice = Voice(TEXT("comp_stop_0"), 1.0f);
+		if (!HissVoice) HissVoice = Voice(TEXT("air_hiss_0"), 1.0f);
+		if (!MotorVoice) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] compressor: no motor sound (comp_run_0: Tools/ue_build_workshop.py)")); }
 	}
 	Follow();
 	Draw();
@@ -269,6 +275,7 @@ void ADIAirCompressor::Tick(float Dt)
 				if (UDIKitComponent* K = UDIKitComponent::Of(HoseHand)) K->ClientSay(TEXT("The air hose won't reach: it's run back onto its reel"));
 			HostReel();
 		}
+		HostHoseToWrench();
 		UsingFor = FMath::Max(0.f, UsingFor - Dt);
 		DeadIronBench::AirTank T;
 		T.Bar = TankBar;
@@ -309,8 +316,10 @@ void ADIAirCompressor::Draw()
 	if (bReel)
 	{
 		const FVector End = HoseEnd();
-		// (Pushed into a coupler: its probe into it, the hose out from the machine; else hanging, probe down.)
-		const FQuat Way = HoseState == EDIAirHose::Coupler ? ((End - Middle()).GetSafeNormal().Rotation() + FRotator(-90.f, 0.f, 0.f)).Quaternion() : FQuat::Identity;
+		// (Pushed into a coupler: its probe into it, the hose out from the machine; on a wrench, the coupler
+		// up onto its nipple; else hanging, probe down.)
+		const FQuat Way = HoseState == EDIAirHose::Coupler ? ((End - Middle()).GetSafeNormal().Rotation() + FRotator(-90.f, 0.f, 0.f)).Quaternion()
+						: (HoseState == EDIAirHose::Tool ? FQuat(FVector::RightVector, PI) : FQuat::Identity);
 		HoseTip->SetWorldTransform(DIFittings::Put(HoseTip->GetStaticMesh(), FTransform(Way, End)));
 		// (The hose goes on at the plug's "Hose" socket.)
 		const FVector Tail = HoseTip->GetStaticMesh() && HoseTip->DoesSocketExist(TEXT("Hose")) ? HoseTip->GetSocketLocation(TEXT("Hose")) : End;
@@ -324,13 +333,18 @@ void ADIAirCompressor::Draw()
 		Dial->SetWorldLocationAndRotation(SwitchAt() + FVector(0, 0, 9.0) + Front * 2.0, Front.Rotation());
 		Dial->SetText(FText::FromString(FString::Printf(TEXT("%.1f bar%s"), TankBar, bOn ? TEXT("") : TEXT(" OFF"))));
 	}
+	if (bOn != bWasOn) PlayOnce(TEXT("comp_switch_0"), 0.9f);   // its red switch
+	bWasOn = bOn;
 	if (MotorVoice)
 	{
-		if (bMotor && !MotorVoice->IsPlaying()) MotorVoice->Play();
+		if (bMotor && !bWasMotor) PlayOnce(TEXT("comp_start_0"));   // the motor's thunk as it starts
+		if (bMotor && !MotorVoice->IsPlaying()) MotorVoice->FadeIn(0.25f);
 		if (!bMotor && MotorVoice->IsPlaying()) MotorVoice->FadeOut(0.4f, 0.f);
 	}
 	if (HissVoice && bWasMotor && !bMotor && bOn) HissVoice->Play();   // (the unloader valve's puff at the cut-out)
 	bWasMotor = bMotor;
+	if (HoseState == EDIAirHose::Tool && !bWasTool) PlayOnce(TEXT("air_couple_0"));   // the coupler onto the wrench
+	bWasTool = HoseState == EDIAirHose::Tool;
 }
 
 // ---- power ----
@@ -477,6 +491,64 @@ void ADIAirCompressor::HostReel()
 	HoseHand = nullptr;
 	HoseCoupler = -1;
 	ForceNetUpdate();
+}
+
+FVector ADIAirCompressor::WrenchNipple(const APawn* Who)
+{
+	const UDIKitComponent* K = UDIKitComponent::Of(Who);
+	const UStaticMeshComponent* M = K && K->InHand() == TEXT("impactWrench") ? K->InHandMesh() : nullptr;
+	if (M && M->IsVisible())
+	{
+		// (Under the grip: the bottom of the wrench as it is held, a little behind its middle.)
+		const FBoxSphereBounds B = M->Bounds;
+		return B.Origin - FVector(0, 0, B.BoxExtent.Z * 0.95);
+	}
+	return Who ? Who->GetActorLocation() + FVector(0, 0, 20.0) : FVector::ZeroVector;
+}
+
+void ADIAirCompressor::HostHoseToWrench()
+{
+	if (!Reel()) return;
+	auto Holding = [](const APawn* P) {
+		const UDIKitComponent* K = UDIKitComponent::Of(P);
+		return K && K->InHand() == TEXT("impactWrench") && !K->Carrying();
+	};
+	if (HoseState == EDIAirHose::Tool)
+	{
+		const bool bGone = !IsValid(HoseHand) || !Holding(HoseHand);
+		const bool bFar = !bGone && FVector::Dist(HoseHand->GetActorLocation(), ReelOut()) > HoseCm + 60.0;
+		if (bFar)
+			if (UDIKitComponent* K = UDIKitComponent::Of(HoseHand)) K->ClientSay(TEXT("The air hose won't reach: it's come off the impact wrench and run back onto its reel"));
+		if (bGone || bFar)
+		{
+			HoseState = EDIAirHose::Reel;
+			HoseHand = nullptr;
+			ForceNetUpdate();
+		}
+		return;
+	}
+	if (HoseState == EDIAirHose::Hand) return;   // (someone has its end in hand)
+	// The nearest player within reach with the wrench in hand: the hose comes off the reel (or out of a coupler) onto it.
+	APawn* Best = nullptr;
+	double BestD = HoseCm;
+	for (TActorIterator<APawn> It(GetWorld()); It; ++It)
+		if (Holding(*It))
+		{
+			const double D = FVector::Dist(It->GetActorLocation(), ReelOut());
+			if (D < BestD) { BestD = D; Best = *It; }
+		}
+	if (!Best) return;
+	HoseState = EDIAirHose::Tool;
+	HoseHand = Best;
+	HoseCoupler = -1;
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] compressor: the air hose is on the impact wrench in %s's hand"), *Best->GetName());
+	ForceNetUpdate();
+}
+
+void ADIAirCompressor::PlayOnce(const TCHAR* Name, float Volume)
+{
+	if (GetNetMode() == NM_DedicatedServer || IsHidden()) return;
+	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name)) DISoundReach::PlayAt(this, S, Middle(), DeadIronSim::EReach::Machine, Volume);
 }
 
 // ---- the hands ----
@@ -750,7 +822,7 @@ void UDIBenchHands::Local()
 	FRotator PlugRot;
 	C->PlugPlace(PlugAt, PlugRot);
 	if (Over == EOn::None && C->PlugAt() != uint8(DeadIronLights::EPlugAt::Hand) && Passes(PlugAt, Along) <= 9.f) { Over = EOn::Plug; Dist = Along; }
-	if (Over == EOn::None && C->Reel() && C->Hose() != EDIAirHose::Hand && Passes(C->HoseEnd(), Along) <= 10.f) { Over = EOn::Hose; Dist = Along; }
+	if (Over == EOn::None && C->Reel() && C->Hose() != EDIAirHose::Hand && C->Hose() != EDIAirHose::Tool && Passes(C->HoseEnd(), Along) <= 10.f) { Over = EOn::Hose; Dist = Along; }
 	if (Over == EOn::None && Passes(C->Middle(), Along) <= 40.f) { Over = EOn::Body; Dist = Along; }
 	if (Over == EOn::None) return;
 	K->ClaimAim(Dist, Claim);
@@ -778,18 +850,21 @@ void UDIBenchHands::Local()
 		}
 		break;
 	case EOn::Hose:
-		K->SetPrompt(C->Hose() == EDIAirHose::Coupler
-				? FString::Printf(TEXT("The impact wrench's hose, in the compressor   %s: pull it out"), *WorkKey)
-				: FString::Printf(TEXT("The impact wrench's air hose   %s: take its end, to push it into the compressor's coupler"), *WorkKey));
-		if (bClick)
+		// (0.13.0: the hose goes on the impact wrench itself, taken in hand near the reel; one left in a coupler
+		// by an older save is pulled out.)
+		if (C->Hose() == EDIAirHose::Coupler)
 		{
-			K->TakeWorkPress(Claim);
-			if (C->Hose() == EDIAirHose::Coupler) ServerReel();
-			else ServerTakeHose();
+			K->SetPrompt(FString::Printf(TEXT("The impact wrench's hose, in the compressor   %s: pull it out"), *WorkKey));
+			if (bClick)
+			{
+				K->TakeWorkPress(Claim);
+				ServerReel();
+			}
 		}
+		else K->SetPrompt(TEXT("The impact wrench's air hose: take the impact wrench in hand (your backpack's tools) and the hose goes on it"));
 		break;
 	default:
-		K->SetPrompt(FString::Printf(TEXT("Compressor, %s%s. Plug it in, switch it on at its red switch, and push the impact wrench's hose into a coupler"), *Tank,
+		K->SetPrompt(FString::Printf(TEXT("Compressor, %s%s. Plug it in and switch it on at its red switch: the impact wrench and tyre pump run on its air"), *Tank,
 			C->HasPower() ? TEXT("") : TEXT(" (no power)")));
 		break;
 	}

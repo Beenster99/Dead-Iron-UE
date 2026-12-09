@@ -29,8 +29,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Misc/Optional.h"
 #include "Sim/Dash/CabGrip.h"
 #include "Sim/Dash/Levers.h"
+#include "Sim/Camera/HeadMotion.h"
 #include "Sim/Smooth/Smooth.h"
 #include "Sim/Vehicle/Cab.h"
 #include "Sim/Vehicle/Hitch.h"
@@ -324,6 +326,14 @@ public:
 	bool ShownCranking() const { return Snap.bCranking; }
 	const FDITruckControls& ShownControls() const { return Snap.Controls; }
 	const FDITruckSnap& ShownSnap() const { return Snap; }   // (TruckSound/DITruckSound: her springs, wheels, speed)
+	// The camera's feel for her driver (Docs/Camera.md, Game/DICameraFeel): the view widened at speed
+	// behind her (deg), how hard her engine and the road shake the view (0..1), her winch hauling, and
+	// whether the view is from her cab.
+	float CameraFovAdd() const { return FeelFov; }
+	float EngineShakeLevel() const { return FeelEngine; }
+	float RoadShakeLevel() const { return float(Road.Level); }
+	bool WinchHauling() const { return GripWinch != 0 && Snap.bRunning; }
+	bool IsCabView() const { return bCabView; }
 	// Every machine: her engine's and her own events as they arrive (DeadIronSim::ETruckEvent bits).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnTruckEvents, int32 /*Events*/);
 	FOnTruckEvents OnEvents;
@@ -344,6 +354,12 @@ public:
 	// Host: her controls set as if her driver had sent them (a scripted test, a job left as found).
 	// Her driver's next send replaces them.
 	void HostSetControls(const FDITruckControls& C) { Applied = C; }
+	// Host: her controls (gear, range, handbrake, switches) taken from her sim's state, as when she is stood:
+	// a saved game's truck (Vehicle/DITruckSaves) once her state is back.
+	void HostControlsFromState();
+	// (Docs/Menus.md "Saved games") A truck the players own (ordered at the shed, or the start's): the trucks
+	// section saves these, not the jobs' and wrecks' trucks their own systems stand again.
+	static const FName OwnedTag;
 	const FDITruckControls& AppliedControls() const { return Applied; }
 
 	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none), with
@@ -454,6 +470,14 @@ public:
 	// ---- her Chaos body (Vehicle/DITruckPhysics.h, Docs/TruckPhysics.md) ----
 	// Whether her root is a simulating Chaos body (then the physics substeps step her, not StepAll).
 	bool UsesPhysicsBody() const;
+	// Host: carried on a lorry's deck (Haul/DIHaulSubsystem): her body kinematic, put where the deck says each
+	// tick (as every truck was before Chaos), her weight on the lorry as the deck's loads; given back to Chaos
+	// where the deck leaves her. (Simulated and teleported up the rails every tick, she shoved the Carrier
+	// about, 9 Dec: its speed swung to 12 m/s with its handbrake on, and it read 88 deg of lean as she came home.)
+	void HoldOnDeck(bool bHold);
+	bool OnDeck() const { return bOnDeck; }
+	// A Chaos truck: simulating, or held kinematic on a deck for now.
+	bool InChaos() const { return UsesPhysicsBody() || bOnDeck; }
 	// Her body's mass, inertia and centre of mass as her sim has them (her kind's, less what is off her):
 	// again after any part is welded on or off, since Chaos works them out afresh from the shapes then.
 	void ApplyMass();
@@ -464,8 +488,16 @@ public:
 		DeadIronSim::V3 Pos, Vel, AngVel;
 		DeadIronSim::Quat Rot;
 		bool bSet = false;
+		bool bWrite = false;   // (game thread) her state goes into her body at the next substep, whatever it was
 	};
 	FPhysSync PhysSync;
+	// (Physics thread: parked and still for RestAfter substeps, held asleep: UDITruckSubsystem::StepGroup.)
+	int32 StillSubsteps = 0;
+	bool bResting = false;
+	// (Game thread: no player within UDITruckSubsystem::FarM of her, until one comes within NearM.)
+	bool bFar = false;
+	bool bSaidAsleep = false;   // (logged once: her body found asleep while she was awake)
+	TArray<TOptional<DeadIronSim::WheelHit>> WheelHits;
 	DeadIronSim::V3 LastForce, LastTorque;
 	// The parts welded into her body (each its own collision: Tools/ue_build_workshop.py part_collision).
 	const TArray<TObjectPtr<UStaticMeshComponent>>& BodyParts() const { return Welded; }
@@ -495,6 +527,13 @@ private:
 	void SetupBody();
 	bool IsBodyPart(const UStaticMeshComponent* C) const;
 	void PartBody(UStaticMeshComponent* C, bool bOn);
+	void PartFilter(UPrimitiveComponent* C);   // her parts' collision channels, set once (SetupBody)
+	// A part's collision from its real pieces (Data/Vehicles/<kind>/collision.json, Tools/vehicles/part_collision.py):
+	// boxes welded in place of its mesh's one hull, which filled her bed (Docs/TruckPhysics.md "Collision from real
+	// pieces"). Made once a part (SetupBody); the part's boxes are its attached UBoxComponents tagged PieceTag.
+	void BuildPieces(UStaticMeshComponent* C, FName PartId);
+	void PieceBoxes(const UStaticMeshComponent* C, TArray<UBoxComponent*>& Out) const;
+	static const FName PieceTag;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY(VisibleAnywhere)
@@ -606,6 +645,9 @@ private:
 	FDITruckSnap PrevSnap;
 	// (DISmoothTest) gliding.
 	bool bGlide = false;
+	bool bOnDeck = false;
+	// Her body simulating again, her parts welded to it, her mass as before; her state written into it.
+	void BackToChaos();
 	FVector GlideFrom = FVector::ZeroVector, GlideVel = FVector::ZeroVector;
 	FQuat GlideRot = FQuat::Identity;
 	int64 GlideTicks = 0;
@@ -710,6 +752,16 @@ private:
 	// The chase camera's arm stood where it trails her, after she is drawn this frame (Sim/Smooth ChaseLag:
 	// the same lag at every frame rate, so she holds still in front of it at speed).
 	DeadIronSmooth::ChaseLag ChaseTrail;
+	// The camera's feel (Docs/Camera.md): the head on its neck in her cab, the chase view's speed feel, the
+	// road's buzz from her springs (their lengths when they last changed, and the time since).
+	DeadIronCamera::CabHead CabHead;
+	DeadIronCamera::ChaseFeel ChaseFeel;
+	DeadIronCamera::RoadBuzz Road;
+	TArray<float> FeelSprings;
+	float FeelSpringAge = 0.f;
+	float FeelSpringSpeed = 0.f;
+	float FeelFov = 0.f, FeelEngine = 0.f;
+	void CameraFeelFrame(float Dt);
 	void FollowChase(float Dt);
 	UFUNCTION(Server, Unreliable)
 	void ServerSetControls(const FDITruckControls& Controls);
@@ -770,4 +822,5 @@ private:
 	// (A truck that lands on her side in her first seconds was stood on something: she rights herself.)
 	float SpawnAge = 0.f;
 	bool bSpawnChecked = false;
+	FVector PlacedAt = FVector::ZeroVector;   // (where she first stood, for the log if she goes over)
 };

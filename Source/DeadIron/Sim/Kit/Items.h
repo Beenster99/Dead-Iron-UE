@@ -58,6 +58,8 @@ struct ItemKind
 	bool bBackpack = false;
 	// What it is made of, lying down as a Chaos body (a Data/Physics/materials.json name, Docs/Physics.md).
 	std::string Mat = "steel";
+	// A tool that comes with a shed upgrade (its id, Data/Upgrades/upgrades.json): to hand only once it is bought.
+	std::string Needs;
 };
 
 class ItemTable

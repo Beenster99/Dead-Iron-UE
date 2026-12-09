@@ -13,6 +13,7 @@
 *.mp3 binary
 *.ogg binary
 *.png binary
+*.exr binary
 *.jpg binary
 *.uasset binary
 *.umap binary

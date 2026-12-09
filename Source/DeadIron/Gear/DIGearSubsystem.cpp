@@ -18,11 +18,13 @@
 #include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
+#include "Lights/DIWorkPower.h"
 #include "Look/DIFittings.h"
 #include "Misc/Paths.h"
 #include "Physics/DIPhysics.h"
 #include "Physics/DIRope.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/SimJson.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -286,7 +288,25 @@ AActor* UDIGearSubsystem::TruckUnder(const AActor* A, const AActor* Who, const F
 	if (Who) Q.AddIgnoredActor(Who);
 	FHitResult Hit;
 	if (W->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 15.f), Foot - FVector(0, 0, 25.f), ECC_Visibility, Q))
-		if (ADITruck* T = Cast<ADITruck>(Hit.GetActor())) return T;
+		if (ADITruck* T = Cast<ADITruck>(Hit.GetActor()))
+		{
+			// (On a truck with a Chaos body, only on her floor or roof: there it rides loose and slides off
+			// anywhere else. Her body's box answering under a thing set down beside her put it "on" her, 9 Dec.)
+			FDILoadSpace Space;
+			if (T->UsesPhysicsBody() && (!FDILoadSpace::At(this, Foot, Space) || Space.Truck.Get() != T))
+			{
+				UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s is over %s's %s but not on her floor or roof: not riding her"),
+					A ? *Label(A) : TEXT("?"), *T->GetName(), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"));
+				return nullptr;
+			}
+			// (Which of her answered, and where she is: 9 Dec, a welder cart set down beside a Chaos truck rode off with her.)
+			const UPrimitiveComponent* C = Hit.GetComponent();
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: under the %s's foot at %s is %s's %s (object type %d, %s), %.0f cm down; she is at %s"),
+				A ? *Label(A) : TEXT("?"), *Foot.ToCompactString(), *T->GetName(), C ? *C->GetName() : TEXT("-"),
+				C ? int32(C->GetCollisionObjectType()) : -1, C && C->IsSimulatingPhysics() ? TEXT("simulating") : TEXT("not simulating"),
+				float(Foot.Z + 15.f - Hit.ImpactPoint.Z), *T->GetActorLocation().ToCompactString());
+			return T;
+		}
 	return nullptr;
 }
 
@@ -344,6 +364,9 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 			return false;
 		}
 	}
+	// (Out of Chaos the moment it is taken, not on the next frame's show: taken and put down on a Chaos truck in
+	// one frame, it stayed asleep where it lay and "slid off" her back there, 9 Dec, weld test.)
+	if (FPiece* Mine = Pieces.Find(A->GetFName()); Mine && Mine->bSim) SetSim(*Mine, false);
 	FDIGearSpot& S = St->HostSpot(A->GetFName());
 	const bool bOffTruck = Cast<ADITruck>(S.On.Get()) != nullptr;
 	S.By = Who;
@@ -439,6 +462,9 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 		S.OnRot = Her.InverseTransformRotation(FRotator(0.f, Yaw, 0.f).Quaternion()).Rotator();
 	}
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->ClearHandsBusy(BusyName);
+	// There now, not from the next frame's Apply: what asks where it is straight after (the weld test's cart
+	// against its torch's lead, 9 Dec, PR 573 weld:sound) sees it where it was put.
+	A->SetActorLocationAndRotation(Loc, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s put down at %s%s"), *Label(A), *Loc.ToCompactString(),
 		S.On ? *FString::Printf(TEXT(" on %s"), *S.On->GetName()) : TEXT(""));
@@ -513,8 +539,11 @@ void UDIGearSubsystem::HostPush(FPiece& P, FDIGearSpot& S, float Dt)
 	R.CollisionResponse.SetResponse(ECC_Pawn, ECR_Ignore);
 	FHitResult Hit;
 	FVector Go = NextLoc;
+	P.Caught.Reset();
 	if (W->SweepSingleByChannel(Hit, Start, End, F1.Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q, R))
 	{
+		P.Caught = FString::Printf(TEXT("%s (%s)%s at %s"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"),
+			Hit.bStartPenetrating ? TEXT(" starting inside it") : TEXT(""), *Hit.ImpactPoint.ToCompactString());
 		if (Hit.bStartPenetrating) Go = FVector::DotProduct(End - Start, Hit.ImpactNormal) >= 0.0 ? NextLoc : A->GetActorLocation();
 		else Go = A->GetActorLocation() + (NextLoc - A->GetActorLocation()) * Hit.Time;
 	}
@@ -527,7 +556,7 @@ void UDIGearSubsystem::HostPush(FPiece& P, FDIGearSpot& S, float Dt)
 	P.StuckFor = Lag > DeadIronGear::StuckCm ? P.StuckFor + Dt : 0.f;
 	if (P.StuckFor > DeadIronGear::StuckSeconds)
 	{
-		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s caught on something, let go"), *Label(A));
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s caught on something, let go (its sweep last met %s)"), *Label(A), P.Caught.IsEmpty() ? TEXT("nothing: held back by its floor") : *P.Caught);
 		P.StuckFor = 0.f;
 		HostLetGo(Who);
 	}
@@ -651,6 +680,7 @@ void UDIGearSubsystem::Apply(float Dt)
 		// Riding on a truck: where it was put on her, in her frame; looked at and picked up, never bumped
 		// into (her body is the physics, not it).
 		const AActor* T = S->On.Get();
+		if (IsValid(T) && bHost && HostRideLoose(It.Key, P, *S, Cast<ADITruck>(const_cast<AActor*>(T)), Dt)) continue;
 		if (IsValid(T))
 		{
 			ShowHeld(P, false, false, true);
@@ -1079,6 +1109,11 @@ bool UDIGearSubsystem::WantsSim(FPiece& P, const FDIGearSpot* S, float Dt)
 		}
 		if (P.bLoaded) return false;
 	}
+	// A generator running (or being started) shakes where it stands (ADIWorkPower::Shake), held still: its
+	// own shudder fed to Chaos walked it about the floor (0.13.0, the person: "generators should vibrate but
+	// stay in the same place"). Stopped, it is a loose thing again.
+	if (const ADIWorkPower* Power = ADIWorkPower::Find(this))
+		if (const FDIGenerator* G = Power->StateOf(A); G && (G->bRunning || G->Starting > 0.f)) return false;
 	// On a shelf's board it lies at rest, not simulated (as the kit does: ADIKitItem::HostLay, carrying.md).
 	if (!P.bSim && OnShelf(A)) return false;
 	return true;
@@ -1112,11 +1147,95 @@ void UDIGearSubsystem::SetSim(FPiece& P, bool bOn)
 		// compressor on its side and the pressure washer 1.5 m up the moment it woke (PR 555's gear, washer and
 		// work light tests). Set each time, as the riding code puts saved responses back.
 		C->SetCollisionResponseToChannel(UDIRopeComponent::BeadChannel, ECR_Ignore);
+		// Set down a little into something (a truck bed's hull, her side), it comes out slowly instead of being
+		// thrown: b10's generator, put on a Chaos Ranger's bed, was flung 1.6 m up and 5 m off, and she went over.
+		C->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);
+		C->BodyInstance.SetMaxDepenetrationVelocity(50.f);
 	}
 	C->SetSimulatePhysics(bOn);
 	P.bSim = bOn;
 	P.bSimSpot = false;
 	P.SentAgo = 0.f;
+}
+
+bool UDIGearSubsystem::HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, ADITruck* T, float Dt)
+{
+	ADIGearState* St = StateNow();
+	AActor* A = P.Actor.Get();
+	if (!St || !A || !T || !T->UsesPhysicsBody() || !P.bCanSim || !P.Kind || !P.Kind->bPhysics) return false;
+	if (!P.bSim)
+	{
+		// Just put on her: where it was put in her frame (a centimetre up, clear of her bed), going as fast as her
+		// bed there, and Chaos has it.
+		ShowHeld(P, false, false, false);
+		FTransform At = FTransform(S.OnRot, FVector(S.OnLoc) + FVector(0, 0, 1.0)) * T->GetActorTransform();
+		// (Let down onto what is really there: her body is convex hulls, and a wheel arch's hull is a solid block in
+		// her bed, so a spot worked out from her floor can be inside one. Laid there, Chaos threw it: b10/b11, the
+		// small generator put on the bay Ranger's bed flew 3.7 m up and 7 m off, and once rolled her.)
+		if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
+		{
+			// (Swept as it collides, by its own responses; only a hit on her counts, below.)
+			FComponentQueryParams Q(SCENE_QUERY_STAT(DIGearSetDown), A);
+			TArray<FHitResult> Hits;
+			const FVector From = At.GetLocation() + FVector(0, 0, 60.0), To = At.GetLocation() - FVector(0, 0, 30.0);
+			GetWorld()->ComponentSweepMulti(Hits, C, From, To, At.GetRotation(), Q);
+			for (const FHitResult& H : Hits)
+				if (H.GetActor() == T && !H.bStartPenetrating)
+				{
+					const double Up = H.Location.Z + 1.0 - At.GetLocation().Z;
+					// (What it rests on and how high, in her frame: her hulls are simple shapes, and a thin part's is
+					// one box (Tools/ue_build_workshop.py part_collision), so a bed's box may stand to its rails.)
+					UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s set down on %s's %s, %.0f cm above the spot asked for (its foot at %.0f cm in her frame)"),
+						   *Label(A), *T->GetName(), *GetNameSafe(H.GetComponent()), Up, T->GetActorTransform().InverseTransformPosition(H.ImpactPoint).Z);
+					if (Up > 0.5) At.AddToTranslation(FVector(0, 0, Up));
+					break;
+				}
+		}
+		A->SetActorLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		SetSim(P, true);
+		if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
+		{
+			// (Put there again now it simulates: its body took up the place it last had in Chaos, the shed, and the
+			// welder cart set on a truck "slid off" back to where it started, 9 Dec, weld test.)
+			A->SetActorLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+			C->WakeAllRigidBodies();
+			if (const UPrimitiveComponent* Bed = Cast<UPrimitiveComponent>(T->GetRootComponent()))
+				C->SetPhysicsLinearVelocity(Bed->GetPhysicsLinearVelocityAtPoint(At.GetLocation()));
+		}
+		P.OffAgo = 0.f;
+		P.SentAgo = 0.f;
+		return true;
+	}
+	// Slid off her (its foot off her floor and roof for half a second, or she has gone over): it lies where it fell.
+	P.OffAgo = FDILoadSpace::Holds(T, A) ? 0.f : P.OffAgo + Dt;
+	if (P.OffAgo > 0.5f)
+	{
+		FDIGearSpot& W = St->HostSpot(Id);
+		W.On = nullptr;
+		W.Loc = A->GetActorLocation();
+		const FRotator R = A->GetActorRotation();
+		W.Yaw = float(R.Yaw);
+		W.Pitch = float(R.Pitch);
+		W.Roll = float(R.Roll);
+		P.SimSpot = FTransform(R.Quaternion(), A->GetActorLocation());
+		P.bSimSpot = true;
+		P.OffAgo = 0.f;
+		St->HostChanged();
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] gear: the %s slid off %s, at %s (%.0f cm from her)"), *Label(A), *T->GetName(), *A->GetActorLocation().ToCompactString(), float(FVector::Dist(A->GetActorLocation(), T->GetActorLocation())));
+		return true;
+	}
+	// Where it lies on her, in her frame, ten times a second at most (the others put it there on their copy of her,
+	// so it rides smoothly with her between).
+	P.SentAgo += Dt;
+	if (P.SentAgo < 0.1f) return true;
+	const FTransform Rel = A->GetActorTransform().GetRelativeTransform(T->GetActorTransform());
+	if (FVector::DistSquared(Rel.GetLocation(), FVector(S.OnLoc)) < 0.25 && Rel.GetRotation().AngularDistance(S.OnRot.Quaternion()) < FMath::DegreesToRadians(0.5)) return true;
+	P.SentAgo = 0.f;
+	FDIGearSpot& W = St->HostSpot(Id);
+	W.OnLoc = Rel.GetLocation();
+	W.OnRot = Rel.Rotator();
+	St->HostChanged();
+	return true;
 }
 
 void UDIGearSubsystem::HostSendPose(FName Id, FPiece& P, float Dt)

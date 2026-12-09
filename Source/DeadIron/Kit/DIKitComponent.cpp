@@ -1,4 +1,5 @@
 #include "Kit/DIKitComponent.h"
+#include "UI/Front/DIStyle.h"
 #include "UI/DIInputDevice.h"
 #include "UI/DIPrompts.h"
 #include "EngineUtils.h"
@@ -27,6 +28,7 @@
 #include "Gear/DILoadSpace.h"
 #include "Kit/DIOilSquirt.h"
 #include "Kit/DIKitTable.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/ConfigCacheIni.h"
@@ -253,6 +255,17 @@ void UDIKitComponent::LookAlong()
 			}
 }
 
+// A tool that comes with a shed upgrade (items.json "needs": the impact wrench): to hand once it is bought.
+static bool ToolBought(const UObject* Ctx, FName Kind, FString* Why = nullptr)
+{
+	const DeadIronKit::ItemKind* K = DIKit::Kind(Kind);
+	if (!K || K->Needs.empty()) return true;
+	const UDIUpgradeSubsystem* Up = UDIUpgradeSubsystem::Get(Ctx);
+	if (Up && Up->Owns(UTF8_TO_TCHAR(K->Needs.c_str()))) return true;
+	if (Why) *Why = FString::Printf(TEXT("No %s yet: buy it on the noticeboard's Upgrades page"), *DIKit::Name(Kind).ToLower());
+	return false;
+}
+
 void UDIKitComponent::UseKey(int32 Key)
 {
 	if (Key == 0)
@@ -279,6 +292,12 @@ void UDIKitComponent::UseKey(int32 Key)
 	}
 	if (DIKit::IsTool(Want))
 	{
+		FString Why;
+		if (Tool != Want && !ToolBought(this, Want, &Why))
+		{
+			Say(Why);
+			return;
+		}
 		ServerSetTool(Tool == Want ? NAME_None : Want);
 		return;
 	}
@@ -528,8 +547,8 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC()) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	if (!Font || !Small) return;
 	// The hot bar along the bottom: ten keys, what's on each, the one in hand bright.
 	const float Cell = 96.f, Gap = 6.f;
@@ -573,8 +592,8 @@ void UDIKitComponent::DrawHud(AHUD* Hud, UCanvas* Canvas)
 
 void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 {
-	UFont* Font = GEngine->GetMediumFont();
-	UFont* Small = GEngine->GetSmallFont();
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	Tiles.Reset();
 	const float W = FMath::Min(900.f, Canvas->ClipX - 40.f), H = FMath::Min(520.f, Canvas->ClipY - 140.f);
 	const float X0 = (Canvas->ClipX - W) * 0.5f, Y0 = (Canvas->ClipY - H) * 0.5f - 30.f;
@@ -621,7 +640,7 @@ void UDIKitComponent::DrawPanel(UCanvas* Canvas)
 	float Y = Y0 + 46.f;
 	TArray<FTile> ToolTiles, PackTiles;
 	for (const DeadIronKit::ItemKind& K : DIKit::Table().All())
-		if (K.bBackpack) ToolTiles.Add({DIKit::ToName(K.Id), -1, FBox2D()});
+		if (K.bBackpack && ToolBought(this, DIKit::ToName(K.Id))) ToolTiles.Add({DIKit::ToName(K.Id), -1, FBox2D()});
 	for (int32 i = 0; i < Packed.Num(); i++) PackTiles.Add({Packed[i].Kind, i, FBox2D()});
 	Row(TEXT("Tools"), Y, ToolTiles);
 	Row(FString::Printf(TEXT("Pack  %.1f / %.0f kg"), PackKg(), DIKit::Table().PackKg()), Y, PackTiles);
@@ -661,6 +680,7 @@ void UDIKitComponent::HostSetTool(FName Kind)
 	// (Busy with another area's thing: only the tools it lets come out with it, or putting one away.)
 	if (!BusyBy.IsNone() && !Kind.IsNone() && !BusyTools.Contains(Kind)) return;
 	if (!Kind.IsNone() && !DIKit::IsTool(Kind)) return;
+	if (!Kind.IsNone() && !ToolBought(this, Kind)) return;
 	if (!Kind.IsNone() && Carried && !HostPackCarried())
 	{
 		// (Too big for the pack: it is put down at your feet.)
@@ -745,6 +765,23 @@ bool UDIKitComponent::HostUsePacked(FName Kind)
 		return true;
 	}
 	return false;
+}
+
+bool UDIKitComponent::HostAddPacked(FName Kind, FString* Why)
+{
+	if (GetOwnerRole() != ROLE_Authority || Kind.IsNone()) return false;
+	const DeadIronKit::ItemKind* K = DIKit::Table().Find(TCHAR_TO_UTF8(*Kind.ToString()));
+	if (!K) return false;
+	if (DIKit::Table().PackRefusal(*K, 0.0, PackKg()) != DeadIronKit::ERefusal::None)
+	{
+		if (Why) *Why = TEXT("Your pack is full");
+		return false;
+	}
+	FDIPacked P;
+	P.Kind = Kind;
+	P.Amount = 0.f;
+	Packed.Add(P);
+	return true;
 }
 
 bool UDIKitComponent::HostPackCarried(FString* Why)

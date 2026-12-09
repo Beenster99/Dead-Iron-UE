@@ -41,6 +41,36 @@ goes back (a pad's D-pad, A and B too). A change is saved and put on the game at
 menu's**: its key (F1 unless rebound) opens the help at `menus` or `settings`, and every page has a Help row
 where Torque Shed's layout has room for one.
 
+## The look (8 Dec 2026)
+
+The quality audit found the menus "developer-grade": Unreal's default font on a plain dark box. The person said
+yes to bringing them up to a shipped game's, in keeping with the 1970s workshop. The pages are now drawn by
+**CommonUI and UMG widgets made in code** (`Source/DeadIron/UI/Front/DIMenuWidgets.*`); `SDIFrontMenu` keeps
+everything else as before: the rows (`BuildRows`), the keys and the pad, the focus, the sounds' moments and
+the hands-off check (`-DITitleTest`). `UDIMenuView` reads the menu's rows every frame and remakes its row
+widgets only when the page's shape changes (as `MakeWidgets` did).
+
+| Piece | Look |
+|---|---|
+| The panel | An olive painted steel plate (a CC0 scan with its chips and rust runs), tiled at its own size, a dark rolled edge, a screw head in each corner |
+| Title | **Stardos Stencil**, off-white paint; the build stamped under it; a yellow painted rule |
+| Rows | Each label on **embossed label tape** (Dymo): black, **red when picked**, grey when it can't be used; **Barlow Condensed**, spaced capitals |
+| Values | Painted Barlow Condensed on the plate, `<` and `>` beside a choice; a toggle is a **panel lamp** lit amber; sliders a thin groove with a painted thumb; key bindings are **key caps**; typed boxes a strip of manila card |
+| Headings | Yellow stencil-paint capitals |
+| Hint | Typed (**Courier Prime**) on a **manila card** under the plate, a fixed size, tipped a little |
+| Keys | Along the bottom in the controls used last: the keyboard's, or an Xbox or PlayStation pad's buttons |
+| Moving | Rows fade in one after another on a new page (only fading); hover changes colours only |
+| Sounds | A switch detent on moving, a toggle snapping on choosing, a value stepped, a tool drawer shutting on going back |
+
+`UI/Front/DIStyle` holds the faces (runtime fonts made from `Data/UI/Fonts`, as the engine makes its own
+Roboto), the surfaces (`Data/UI/Textures`), the palette and the sounds (`Data/UI/Sounds`). The HUD, the
+prompts above the hot bar, the hot bar, the dash panel, the hands' read-outs, the loading splash, F1 help,
+the reports page and Make a Map's picker use the same faces. The in-world papers (manuals, the board, the
+charts) keep their own print.
+
+CommonUI's own input routing (its viewport client and input data) is not used: the menu keeps its own keys,
+pad and mouse handling, which already follow the device in use. Its buttons, styles and user widgets are.
+
 ## Settings
 
 - **Graphics** (Torque Shed's whole tab): window mode (borderless by default), resolution, monitor, VSync, frame rate limit, HDR,
@@ -110,8 +140,19 @@ UDISaveGames::RegisterSection(TEXT("trucks"),
 	[](UWorld* World, const TArray<uint8>& In) { /* read back, host only, once the map is up */ });
 ```
 
-**Not yet in a save**: the trucks, their parts and faults, the kit, the jobs and the ground's ruts. Each area
-adds its own section; until then a loaded game has its date, time and weather back and the rest as a new game.
+**The trucks** (section `trucks`, Vehicle/DITruckSaves, 0.13.0: "continuing an existing game deletes my
+trucks"): every truck the players own (`ADITruck::OwnedTag`: ordered at the shed, or the start's) by its actor
+name, kind, variant, where it stands, how it was found and its age; its sim's lasting state (switches, fuel,
+oil, water, batteries, tyres, rusted brakes, parts in its slots with their wear and faults); its teardown
+(parts off, bolts out or slack, panels open, cab up); every part's finish (rust, grime, blast, paint, filler,
+dents, plates); its fixing's caps, plugs, taps, bleed screw and stop lever; what it's hitched to. The text
+format is Sim/Front/TruckSave (SimTest/TruckSave checks every field comes back). The trucks section loads
+first, since vehicle upgrades, leaks, diagnosis and severity key theirs by truck name. A truck comes back
+stopped, its batteries in and no booster on (the kit isn't saved). Owned trucks the level stood that the
+save hasn't got (the start Ranger) are taken away. Jobs' and wrecks' trucks aren't saved: their own systems
+stand them again.
+
+Other areas add their own sections (grep `RegisterSection`); what has none comes back as in a new game.
 
 ## Command line and checks
 

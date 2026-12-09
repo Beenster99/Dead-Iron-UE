@@ -138,6 +138,8 @@ public:
 	static constexpr double NoGround = -10001.0;   // (the truck actor's FDITraceGround::NoGround is -10000)
 	// The ground's softness as the map was made (no weather), bilinear between the points.
 	double DrySoftness(double X, double Z) const;
+	// The tracks' and roads' own softness, dry, at (x, z): earth and gravel, firmer and softer in stretches.
+	static double WaySoil(double X, double Z);
 	// The class at the nearest point.
 	EGroundClass ClassAt(double X, double Z) const;
 	// Whether the nearest point is under trees (forest or wood).

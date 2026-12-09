@@ -400,7 +400,13 @@ void ADIWorkLight::ApplyLook()
 	}
 	if (LensLook)
 	{
-		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? GlowOn : 0.f);
+		float Nits = GlowOnNits;
+		if (const DeadIronLights::Kind* K = Info())
+		{
+			const float Own = DILightProfiles::LensNits(DILightProfiles::ForModel(UTF8_TO_TCHAR(K->Id.c_str())));
+			if (Own > 0.f) Nits = Own;
+		}
+		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? Nits : 0.f);
 		if (const DeadIronLights::Kind* K = Info())
 		{
 			// The glow's colour: white, a touch of the lamp's temperature (build 26: the panels looked dark and beige).
@@ -532,12 +538,17 @@ void ADIWorkLight::HostLetGo()
 	// A folded one carried in the arms: set down on what is under it (the floor, a bench).
 	if (LiftNow > 0.f)
 	{
+		// (Not onto a truck's body beside it, as FloorAt: lifted onto her bed it rides her, Riding. With her
+		// collision from her real pieces, 9 Dec, PR 573, worklights:truck: stood 86 cm up on her side.)
 		FVector At = GetActorLocation();
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWorkLightSetDown), false, this);
 		Q.AddIgnoredActor(PushedBy);
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+			for (ADITruck* T : Trucks->All())
+				if (IsValid(T)) Q.AddIgnoredActor(T);
 		FHitResult Hit;
 		if (GetWorld() && GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 5), At - FVector(0, 0, LiftNow + 60.f), ECC_WorldStatic, Q)) At.Z = Hit.ImpactPoint.Z + FloorLift;
-		else At.Z -= LiftNow;
+		else At.Z = FloorAt(At, float(At.Z - LiftNow));
 		SetActorLocation(At, false, nullptr, ETeleportType::TeleportPhysics);
 		LiftNow = 0.f;
 	}
@@ -565,6 +576,9 @@ float ADIWorkLight::FloorAt(const FVector& At, float Fallback) const
 	// From a little above the light's own feet (not from 3 m: under a truck, that's her).
 	const FVector From(At.X, At.Y, Fallback + 40.f);
 	if (W->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 120.f), ECC_WorldStatic, Q)) return float(Hit.ImpactPoint.Z) + FloorLift;
+	// Nothing within reach under it (taken off a truck's bed 1.4 m up, 9 Dec: it stood there in the air):
+	// down to whatever floor is further below.
+	if (W->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 500.f), ECC_WorldStatic, Q)) return float(Hit.ImpactPoint.Z) + FloorLift;
 	return Fallback;
 }
 

@@ -1,4 +1,5 @@
 #include "Upgrades/DIUpgradeHands.h"
+#include "Game/DIAim.h"
 #include "UI/DIPrompts.h"
 
 #include "DeadIron.h"
@@ -59,11 +60,10 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 		if (U.Use.empty() || !Sub->Owns(Id)) continue;
 		for (AActor* A : Sub->PropsOf(Id))
 		{
-			FVector Mid, Half;
-			A->GetActorBounds(true, Mid, Half);
-			const FVector To = Mid - Eye;
-			const float D = float(To.Size());
-			if (D >= Best || D < 1.f || FVector::DotProduct(To / D, Dir) < 0.8f) continue;
+			// (Where the eyes are really on it: its own shape, with 2 cm to spare. 0.13.0: a 37 degree cone round
+			// its middle worked the radio and the clock from well off them.)
+			float D = Best;
+			if (!DIAim::Hit(A, Eye, Dir, Best, 2.f, D) || D >= Best) continue;
 			Best = D;
 			BestId = Id;
 			BestUse = UTF8_TO_TCHAR(U.Use.c_str());
@@ -117,9 +117,8 @@ void UDIUpgradeHands::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	// (The yard floodlights' own switch, beside the shed's light switch: looked at closely, as it is small.)
 	if (AActor* Sw = Sub->YardSwitch())
 	{
-		const FVector To = Sw->GetActorLocation() + FVector(0, 0, 6) - Eye;
-		const float D = float(To.Size());
-		if (D < Best && D > 1.f && FVector::DotProduct(To / D, Dir) > 0.995f)
+		float D = Best;
+		if (DIAim::Hit(Sw, Eye, Dir, Best, 1.5f, D) && D < Best)
 		{
 			if (K)
 			{

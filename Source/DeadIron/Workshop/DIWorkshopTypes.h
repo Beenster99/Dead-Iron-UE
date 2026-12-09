@@ -19,6 +19,7 @@ enum class EDIWorkTool : uint8
 	Primer,       // 6: primer gun
 	SprayGun,     // 7: colour (comma and full stop the colour, B the finish), or a coat (N: clear, satin, black or silver enamel)
 	Filler,       // body filler: hold at a panel rusted through, it fills the holes then sands them smooth
+	Impact,       // the air impact wrench (a shed upgrade): bolts out fast and run in, on the compressor's hose
 	Other,        // something not the workshop's in hand (a multimeter, a jerry can): the workshop's hands do nothing
 	Count UMETA(Hidden)
 };

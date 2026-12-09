@@ -156,6 +156,7 @@ private:
 		FVector Shown = FVector::ZeroVector; // the hook, eased toward where it was sent
 		bool bHaveShown = false;
 		bool bUsed = false;
+		bool bTautDrawn = false; // drawn as a taut line (straight, out of Chaos) since its tension passed 500 N, until under 100 N
 	};
 	TArray<FWinchDraw> WinchDraws;
 	struct FRopeDraw

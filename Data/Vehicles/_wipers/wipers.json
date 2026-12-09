@@ -210,9 +210,9 @@
    -0.9974,
    0.0
   ],
-  "reach": 0.356,
+  "reach": 0.439,
   "bladeFrom": 0.063,
-  "sweepDeg": -55.0,
+  "sweepDeg": -79.0,
   "cycle": 1.4
  },
  "wiper_scout_R": {
@@ -234,9 +234,9 @@
    -0.9974,
    0.0
   ],
-  "reach": 0.356,
+  "reach": 0.439,
   "bladeFrom": 0.063,
-  "sweepDeg": 55.0,
+  "sweepDeg": 79.0,
   "cycle": 1.4
  },
  "wiper_surveyor_L": {

@@ -304,7 +304,10 @@ void UDIWorkLightHands::AtGenerator(AActor* Gen, float Dist, bool bInteractJust,
 			Line = bRunning ? FString(TEXT("Start button (it's running)"))
 				: bOn ? FString::Printf(TEXT("Start button   %s: turn it over"), *Work) : FString(TEXT("Start button (turn its engine switch on first)"));
 		else Line = Pw->Describe(Gen);
-		if (bPetrol || bDiesel) Line += FString::Printf(TEXT("   Hold %s: fill its tank%s"), *Work, bDiesel ? TEXT(" (it runs on petrol)") : TEXT(""));
+		const bool bFuelOff = ADIWorkPower::CapOff(G, true), bOilOff = ADIWorkPower::CapOff(G, false);
+		if (bPoints && (bPetrol || bDiesel) && !bFuelOff) Line += TEXT("   (its petrol cap is on: put the can down and take the cap off first)");
+		else if (bPoints && bOil && !bOilOff) Line += TEXT("   (its oil filler cap is on: put the can down and take the cap off first)");
+		else if (bPetrol || bDiesel) Line += FString::Printf(TEXT("   Hold %s: fill its tank%s"), *Work, bDiesel ? TEXT(" (it runs on petrol)") : TEXT(""));
 		else if (bOil) Line += FString::Printf(TEXT("   Hold %s: fill its sump"), *Work);
 		else if (!bPoints) Line += FString::Printf(TEXT("   %s: %s it"), *Work, bRunning ? TEXT("stop") : TEXT("start"));
 		else if (Part == EDIGenPart::None)
@@ -316,8 +319,12 @@ void UDIWorkLightHands::AtGenerator(AActor* Gen, float Dist, bool bInteractJust,
 				Line += bNoOil && bNoFuel ? TEXT("   It needs engine oil and petrol") : bNoOil ? TEXT("   It needs engine oil") : TEXT("   It needs petrol");
 			Line += FString::Printf(TEXT("   %s: pick it up"), *Work);
 		}
-		else if (Part == EDIGenPart::Fuel) Line += TEXT("   (its petrol filler: bring a can of petrol)");
-		else if (Part == EDIGenPart::Oil) Line += TEXT("   (its oil filler: bring a can of engine oil)");
+		else if (Part == EDIGenPart::Fuel)
+			Line += bFuelOff ? FString::Printf(TEXT("   Petrol cap off: bring a can of petrol   %s: put the cap back on"), *Work)
+							 : FString::Printf(TEXT("   %s: take the petrol cap off"), *Work);
+		else if (Part == EDIGenPart::Oil)
+			Line += bOilOff ? FString::Printf(TEXT("   Oil filler cap off: bring a can of engine oil   %s: put the cap back on"), *Work)
+							: FString::Printf(TEXT("   %s: take the oil filler cap off"), *Work);
 		K->SetPrompt(Line);
 	}
 	const double Now = GetWorld()->GetRealTimeSeconds();
@@ -334,6 +341,12 @@ void UDIWorkLightHands::AtGenerator(AActor* Gen, float Dist, bool bInteractJust,
 		return;
 	}
 	if (!bWorkJust || (K && K->WorkPressTaken())) return;
+	if ((Part == EDIGenPart::Fuel || Part == EDIGenPart::Oil) && bPoints && !Can)
+	{
+		if (K) K->TakeWorkPress(Claim);
+		ServerGenCap(Gen, Part == EDIGenPart::Fuel);
+		return;
+	}
 	if (Part == EDIGenPart::Switch || Part == EDIGenPart::Start)
 	{
 		if (K) K->TakeWorkPress(Claim);
@@ -775,6 +788,16 @@ void UDIWorkLightHands::ServerGenSwitch_Implementation(AActor* Gen)
 	if (!Pw || !Me || !ADIWorkPower::IsGenerator(Gen) || FVector::Dist(Me->GetActorLocation(), Gen->GetActorLocation()) > HostNear) return;
 	FString Say;
 	Pw->HostSwitch(Gen, Say);
+	if (!Say.IsEmpty()) ClientSay(Say);
+}
+
+void UDIWorkLightHands::ServerGenCap_Implementation(AActor* Gen, bool bFuel)
+{
+	ADIWorkPower* Pw = ADIWorkPower::Find(this);
+	const AActor* Me = GetOwner();
+	if (!Pw || !Me || !ADIWorkPower::IsGenerator(Gen) || FVector::Dist(Me->GetActorLocation(), Gen->GetActorLocation()) > HostNear) return;
+	FString Say;
+	Pw->HostCap(Gen, bFuel, Say);
 	if (!Say.IsEmpty()) ClientSay(Say);
 }
 

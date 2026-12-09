@@ -1,4 +1,5 @@
 #include "Fix/DIFixHands.h"
+#include "UI/Front/DIStyle.h"
 
 #include "Sim/Bench/Tyres.h"
 #include "Sim/Fix/Dipstick.h"
@@ -23,7 +24,7 @@
 #include "Fix/DIFillerCap.h"
 #include "Fix/DIBatteryLocker.h"
 #include "Fix/DIFillerLook.h"
-#include "Components/TextRenderComponent.h"
+#include "Kit/DILcdScreen.h"
 #include "Engine/StaticMesh.h"
 #include "Sim/Fix/Locker.h"
 #include "Sim/Fix/Charger.h"
@@ -299,39 +300,22 @@ void UDIFixHands::ShowMeter()
 	MeterShown = UTF8_TO_TCHAR(DeadIronFix::MultimeterLcd(bOn, bOn ? double(F->View().Volts) : 0.0).c_str());
 	if (!bShow)
 	{
-		for (UTextRenderComponent* C : MeterText)
-			if (C) C->DestroyComponent();
-		MeterText.Reset();
+		if (MeterScreen) MeterScreen->Remove();
+		MeterScreen = nullptr;
 		MeterOn = nullptr;
 		return;
 	}
-	if (MeterOn.Get() != M || MeterText.Num() == 0)
+	if (MeterOn.Get() != M || !MeterScreen)
 	{
-		for (UTextRenderComponent* C : MeterText)
-			if (C) C->DestroyComponent();
-		MeterText.Reset();
+		if (MeterScreen) MeterScreen->Remove();
 		MeterOn = M;
-		// (The socket's x is out of the glass, its z the digits' up; the glass is 3.3 cm high, 6.4 cm wide.)
-		auto Make = [this, M](const FVector& At, float Size)
-		{
-			UTextRenderComponent* C = NewObject<UTextRenderComponent>(GetOwner());
-			C->SetupAttachment(M, TEXT("Lcd"));
-			C->SetRelativeLocation(At);
-			C->SetHorizontalAlignment(EHTA_Center);
-			C->SetVerticalAlignment(EVRTA_TextCenter);
-			C->SetWorldSize(Size);
-			C->SetTextRenderColor(FColor(22, 26, 22));
-			C->SetCastShadow(false);
-			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C->SetMobility(EComponentMobility::Movable);
-			C->RegisterComponent();
-			MeterText.Add(C);
-		};
-		Make(FVector(0.03, 0.0, 0.35), 1.7f);
-		Make(FVector(0.03, 1.6, -1.15), 0.55f);
-		MeterText[1]->SetText(FText::FromString(TEXT("V DC")));
+		// The reading painted into the glass (Kit/DILcdScreen): the glass is 6.4 cm across and 3.3 cm high
+		// (Tools/tools/blender_hand_tools.py), the picture laid 1.5 mm in from its rounded edge.
+		MeterScreen = UDILcdScreen::Make(M, TEXT("Lcd"), FVector2D(6.1, 3.0), FIntPoint(256, 126), 0.15f);
 	}
-	MeterText[0]->SetText(FText::FromString(MeterShown));
+	if (MeterScreen)
+		MeterScreen->Show({{TCHAR_TO_UTF8(*MeterShown), 0.80, 0.42, 0.62, true, true, 3},
+		                   {"V DC", 0.94, 0.86, 0.14, false, true}});
 }
 
 // ---- the owner's machine ----
@@ -844,8 +828,8 @@ void UDIFixHands::DrawHud(AHUD* Hud, UCanvas* Canvas)
 {
 	const APawn* P = Pawn();
 	if (!Hud || !Canvas || !P || Hud->GetOwningPawn() != P || !LocalPC() || Inset.Num() == 0) return;
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
+	UFont* Small = FDIStyle::Font(EDIFace::Value);
 	if (!Font || !Small) return;
 	// A small panel to the right of the middle: what the tool reads, or what is seen there.
 	float W = 0, H = 0, Wi = 0, Hi = 0;

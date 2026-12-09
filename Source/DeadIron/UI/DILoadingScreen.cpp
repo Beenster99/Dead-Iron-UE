@@ -1,4 +1,5 @@
 #include "UI/DILoadingScreen.h"
+#include "UI/Front/DIStyle.h"
 
 #include "DeadIron.h"
 #include "Game/DIPlayerController.h"
@@ -56,7 +57,8 @@ const FLinearColor Groove(0.12f, 0.11f, 0.10f);
 
 FSlateFontInfo Font(int32 Size, bool bBold = false)
 {
-	return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+	// (The period type, UI/Front/DIStyle: the stencil for the title, Barlow Condensed for the rest.)
+	return FDIStyle::Info(bBold ? EDIFace::Stencil : EDIFace::Value, Size + 3);
 }
 }
 

@@ -388,7 +388,9 @@ void UDIWorkPaintSubsystem::Brush(UStaticMeshComponent* C, const FVector& Nozzle
 	const FVector DL = X.InverseTransformVectorNoScale(Dir).GetSafeNormal();
 	const bool bBlast = Act == 0;
 	// (A long frame is cut short: no great blot from a hitch.)
-	Pass(*F, 0, NL, DL, Act, bBlast ? FP::BlastTan : FP::GunTan, bBlast ? FP::BlastRate : FP::GunRate, FMath::Min(Dt, 0.05f), FLinearColor::Transparent);
+	// (Primer at its own, slower build than colour: 0.13.0, "the primer seemed to go on far too quickly".)
+	const double Rate = bBlast ? FP::BlastRate : (Act == 1 ? FP::PrimeRate : FP::GunRate);
+	Pass(*F, 0, NL, DL, Act, bBlast ? FP::BlastTan : FP::GunTan, Rate, FMath::Min(Dt, 0.05f), FLinearColor::Transparent);
 }
 
 void UDIWorkPaintSubsystem::Bind(UStaticMeshComponent* C, const FDIWorkDraw* Work)

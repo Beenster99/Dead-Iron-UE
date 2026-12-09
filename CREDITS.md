@@ -138,3 +138,14 @@ originals can be found). Per-file detail: `Data/Sounds/DeadIron/CREDITS.md`.
   `Data/Shed/polyhaven.json`). The wireless: torque-shed-ue's `shed_radio`.
 - The gutter and water butt, fuel tank and pump, battery charger, trolley jack, timber stack, weather
   glass and stove flue: made for this project by `Tools/upgrades/make_upgrade_models.py`.
+
+### Menus and screens (Data/UI, Docs/Menus.md "The look")
+
+- Fonts, each under the SIL Open Font License 1.1 (licence files beside them in `Data/UI/Fonts`):
+  **Stardos Stencil** by Vernon Adams; **Barlow Condensed** by Jeremy Tribby (The Barlow Project Authors);
+  **Courier Prime** by Alan Dague-Greene for Quote-Unquote Apps (The Courier Prime Project Authors).
+  Fetched from the Google Fonts repository.
+- `Data/UI/Textures/plate.jpg`: Poly Haven "Green Metal Rust" (https://polyhaven.com/a/green_metal_rust), CC0.
+- `Data/UI/Textures/paper.jpg`: ambientCG "Paper004" (https://ambientcg.com/a/Paper004), CC0.
+- `Data/UI/Sounds/menu_*.wav`: made for the game with the ElevenLabs sound effects API (the project's
+  account), trimmed and levelled.

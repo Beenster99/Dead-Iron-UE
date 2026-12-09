@@ -206,6 +206,7 @@ private:
 	{
 		Out = V3();
 		OutHook = V3();
+		const double DeckTension = w.Tension;
 		w.Tension = 0;
 		w.Slipping = false;
 		const bool bFront = World.Trucks[size_t(Slot)]->Main < 0;
@@ -263,8 +264,10 @@ private:
 		}
 		if (w.Slack && w.Hook == EHook::Anchored)
 		{
-			// (Sim/Haul/Deck.h) Her hook's truck is on the rails: the deck moves her at the drum's speed.
+			// (Sim/Haul/Deck.h) Her hook's truck is on the rails: the deck moves her at the drum's speed, and
+			// says the cable's tension (it holds her there: drawn taut, its beads out of the physics).
 			w.Cable = Clamp(d, W.MinCable, W.MaxCable);
+			w.Tension = DeckTension;
 			return;
 		}
 		const double Run = Sp;

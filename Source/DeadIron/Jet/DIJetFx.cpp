@@ -143,16 +143,26 @@ void ADIJetFx::Feed(const FDIJetAim& A, float Dt)
 		{
 			if (NP >= PuffXf.Num()) continue;
 			PuffXf[NP] = FTransform(FQuat::Identity, ToF(B.P), FVector(B.Size / 50.0));
-			Puffs->SetCustomDataValue(NP, 0, Dust.R, false);
-			Puffs->SetCustomDataValue(NP, 1, Dust.G, false);
-			Puffs->SetCustomDataValue(NP, 2, Dust.B, false);
+			// (The blaster's dust is what it beats off the surface: the part's own paint (the jet's colour, from the
+			// part as drawn) and its rust, wisp by wisp; 0.13.0, the person: "much more paint dust and rust dust".)
+			FLinearColor D = Dust;
+			if (bGrit)
+			{
+				const uint32 H = uint32(NP) * 2654435761u;
+				const float Mix = float((H >> 8) & 255u) / 255.f;
+				const FLinearColor Rust(0.36f, 0.17f, 0.08f);
+				D = Mix < 0.5f ? FMath::Lerp(Base, Dust, 0.25f) : FMath::Lerp(Rust, Dust, Mix - 0.5f);
+			}
+			Puffs->SetCustomDataValue(NP, 0, D.R, false);
+			Puffs->SetCustomDataValue(NP, 1, D.G, false);
+			Puffs->SetCustomDataValue(NP, 2, D.B, false);
 			// (The blaster's haze: a thin brown-grey cloud, the rust it took off in it; Sim/Jet EBit::Haze.)
 			const bool bHaze = B.Kind == DeadIronJet::EBit::Haze;
 			if (bHaze)
 			{
-				Puffs->SetCustomDataValue(NP, 0, Dust.R * 0.85f, false);
-				Puffs->SetCustomDataValue(NP, 1, Dust.G * 0.8f, false);
-				Puffs->SetCustomDataValue(NP, 2, Dust.B * 0.75f, false);
+				Puffs->SetCustomDataValue(NP, 0, D.R * 0.85f, false);
+				Puffs->SetCustomDataValue(NP, 1, D.G * 0.8f, false);
+				Puffs->SetCustomDataValue(NP, 2, D.B * 0.75f, false);
 			}
 			Puffs->SetCustomDataValue(NP, 3, Alpha * (bHaze ? 0.16f : bGrit ? 0.45f : bWater ? 0.2f : bOil ? 0.25f : 0.35f), false);
 			++NP;
@@ -189,9 +199,10 @@ void ADIJetFx::DrawStream(const FDIJetAim& A, float Dt)
 	const FQuat Q = FRotationMatrix::MakeFromZ(-Dir).ToQuat();
 	Stream->SetWorldTransform(FTransform(Q, A.Nozzle + Dir * Len * 0.5, FVector(Radius / 50.0, Radius / 50.0, Len / 100.0)));
 	const bool bGrit = Kind == DeadIronJet::EJet::Grit;
-	const FLinearColor C = bGrit ? FLinearColor(0.80f, 0.75f, 0.66f) : FLinearColor(Colour) * 0.85f + FLinearColor(0.1f, 0.1f, 0.1f);
+	// (The blaster's stream is mostly air: a pale cone, a little more of it than of the grit in it: 0.13.0.)
+	const FLinearColor C = bGrit ? FLinearColor(0.86f, 0.85f, 0.82f) : FLinearColor(Colour) * 0.85f + FLinearColor(0.1f, 0.1f, 0.1f);
 	StreamMid->SetVectorParameterValue(TEXT("Color"), C);
-	StreamMid->SetScalarParameterValue(TEXT("Opacity"), StreamOn * (bGrit ? 0.22f : 0.16f));
+	StreamMid->SetScalarParameterValue(TEXT("Opacity"), StreamOn * (bGrit ? 0.28f : 0.16f));
 	Stream->SetVisibility(true);
 }
 

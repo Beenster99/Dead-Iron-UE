@@ -163,6 +163,12 @@ public:
 		return K;
 	}
 	void HostFinishChanged() { HostPublish(true); }
+	// (Docs/Menus.md "Saved games") Host, once she has started: her teardown (parts off, bolts out or slack,
+	// panels open, cab up, age) and each part's finish as a saved game's text (Sim/Front/TruckSave), and back
+	// onto her (Vehicle/DITruckSaves). HostLoad is false before she has started.
+	FString HostSaveText() const;
+	TMap<FName, FString> HostSaveFinishes() const;
+	bool HostLoad(const FString& Text, const TMap<FName, FString>& FinishTexts);
 
 	// Her age, 0 sound .. 1 a wreck: her starting rust and how long her bolts take. Set before she starts.
 	UPROPERTY(EditAnywhere, Replicated, Category = "Workshop")
@@ -227,6 +233,7 @@ private:
 
 	// Drawing (every machine): what was last shown, so it's only redone on a change.
 	bool bShownOnce = false;
+	bool bLooksPending = false;   // a part's look waits on its mesh or wear map loading (ShowAll again)
 	TMap<FName, float> HingeShown;
 	// The tilt cab (Register bTiltCab, the Drover's): how far over it is drawn (0 down .. 1 tipped), and where
 	// each piece riding on it sits with the cab down (relative to her), to turn it about the hinge.
@@ -256,6 +263,7 @@ private:
 	void FindStands();
 	const std::vector<DeadIronSim::JackPlace>& JackPlaces() const;
 	void ShowAll();
+	void ShowLooks();   // each part's look that isn't on yet (DIWorkshopLook::Apply)
 	void ShowHinges(float Dt);
 	void ShowJacks();
 	// Her wheel nuts (the person, 0.5.2: "Please add wheel nuts"): /Game/Workshop/SM_WheelNut drawn on

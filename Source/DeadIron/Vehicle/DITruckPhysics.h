@@ -19,6 +19,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/EngineTypes.h"
+#include "Misc/Optional.h"
 #include "Sim/Vehicle/Truck.h"
 
 class ADITruck;
@@ -38,6 +39,18 @@ const FName TerrainTag(TEXT("DIEstateGround"));
 // Whether the trucks are being stepped by the physics solver now.
 bool InStep();
 
+// (Tests) Every Chaos contact pair one truck's body is in, as the solver sees it each substep: what with,
+// how many contact points, how deep, which way, and whether it was switched off (the terrain under her
+// patch). WatchContacts(nullptr) stops; TakeContacts empties what was seen since the last take.
+struct FContactSeen
+{
+	int32 Points = 0, Disabled = 0;
+	double MinSeparationCm = 1e9;
+	FVector Normal = FVector::ZeroVector, Where = FVector::ZeroVector;
+};
+void WatchContacts(const AActor* Truck);
+void TakeContacts(TMap<FString, FContactSeen>& Out);
+
 // The body under a truck's root: pose and velocities into the sim's frame, the sim's force and torque
 // (N and N m about her centre of mass, sim frame) onto the body. Physics thread only (inside the step).
 struct FBodyAccess
@@ -49,6 +62,10 @@ struct FBodyAccess
 	// Puts her where the state says (a teleport from the game: righting, a deck, a test).
 	void Write(const DeadIronSim::V3& Pos, const DeadIronSim::Quat& Rot, const DeadIronSim::V3& Vel, const DeadIronSim::V3& AngVel) const;
 	void AddForceTorque(const DeadIronSim::V3& Force, const DeadIronSim::V3& Torque) const;
+	// (Parked and still: held asleep, out of Chaos's collision work, until something wakes her.)
+	bool IsSleeping() const;
+	void Sleep() const;
+	void Wake() const;
 };
 FBodyAccess BodyOf(const ADITruck* Truck);
 } // namespace DITruckPhysics
@@ -61,6 +78,9 @@ class FDITruckWheelProbe : public DeadIronSim::IWheelProbe
 public:
 	TWeakObjectPtr<UWorld> World;
 	TArray<const AActor*, TInlineAllocator<4>> Ignore;
+	// (Resting: each wheel's last finding again, no sweep: Docs/TruckPhysics.md "Resting".)
+	TArray<TOptional<DeadIronSim::WheelHit>>* Cache = nullptr;
+	bool bFromCache = false;
 	virtual bool Probe(int Wheel, const DeadIronSim::V3& From, const DeadIronSim::V3& Dir, double MaxLen, double Radius, double Width, DeadIronSim::WheelHit& Out) const override;
 };
 

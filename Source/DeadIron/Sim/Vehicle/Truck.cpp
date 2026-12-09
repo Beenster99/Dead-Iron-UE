@@ -580,8 +580,16 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			// top if one lies there higher (Dead Iron underWheel; the last reading says which plank).
 			int OnBoard = -1;
 			double BoardGap = 0;
+			// (Deep mud: on the dug ground itself, its ruts and berms felt as a round tyre meets them:
+			// MudContact::StandsAt. Dead Iron's own ground, as it was.)
+			const bool bDugUnder = Dig && Dig->Deep();
+			V3 UF = Fwd * std::cos(w.Steer);
+			UF.AddScaled(Right, std::sin(w.Steer));
+			UF.y = 0;
+			UF = UF.Length() > 1e-6 ? UF.Normalized() : V3(0, 0, -1);
+			const V3 US(-UF.z, 0, UF.x);
 			auto Under = [&](double X, double Z) {
-				double H = Ground.Height(X, Z) - w.Sink;
+				double H = bDugUnder ? Ground.Height(X, Z) + MudContact::StandsAt(*Dig, X, Z, UF, US, R, T.Wheel.Width * 0.5, w.Sink) : Ground.Height(X, Z) - w.Sink;
 				OnBoard = -1;
 				double Top, Gap;
 				int Which;

@@ -275,6 +275,9 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			// (The cable into its loop, linked through the hook's eye; the hook hangs from the rest, its point
 			// toward her nose.)
 			const FVector Hang = Rest;
+			// (Wound on her drum: a stub drawn from fairlead to rest, not the drum's whole cable of beads packed
+			// into her bumper, which shoved her along, 9 Dec: UDIRopeComponent::SetStowed.)
+			if (D->Cable) D->Cable->SetStowed(true);
 			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
 			D->Second->SetShown(false);
 			const FVector Up = T->GetActorUpVector();
@@ -294,6 +297,13 @@ void ADIRecoveryState::DrawWinches(float Dt)
 		else
 		{
 			const bool bTaut = W.Tension > 50.f;
+			// Taut, a wire rope runs dead straight from fairlead to hook: drawn so, its beads out of Chaos (9 Dec,
+			// bay:tow: under the winch's 80 kN the drum's beads, laid through her bumper and the Scout's, tore apart
+			// and were laid out again every frame). Slack, it is Chaos's again, sagging and lying on what it meets.
+			// (Taut past 500 N, slack again under 100 N: not flicking between the two at the edge.)
+			D->bTautDrawn = D->bTautDrawn ? W.Tension > 100.f : W.Tension > 500.f;
+			if (D->Cable) D->Cable->SetStowed(D->bTautDrawn);
+			if (D->Second) D->Second->SetStowed(D->bTautDrawn);
 			const double Out = double(W.Cable) * 100.0;
 			FVector Block;
 			const bool bVia = W.Via >= 0 && R->Anchors().IsValidIndex(W.Via);

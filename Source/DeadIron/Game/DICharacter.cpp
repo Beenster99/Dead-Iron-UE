@@ -40,6 +40,10 @@ ADICharacter::ADICharacter()
 	PrimaryActorTick.bCanEverTick = true;
 	// A person 1.8 m tall: the capsule's half height includes its round ends.
 	GetCapsuleComponent()->InitCapsuleSize(34.f, 90.f);
+	// Felt by traces and sweeps only, never a solid body in Chaos: a capsule set somewhere (lying down onto the
+	// creeper under a truck, standing up, a teleport) would otherwise be an unstoppable kinematic shape that the
+	// solver pushes trucks and gear out of. What a person does to loose things is the movement's push below.
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
@@ -54,6 +58,16 @@ ADICharacter::ADICharacter()
 	Move->bCanWalkOffLedgesWhenCrouching = true;
 	Move->SetWalkableFloorAngle(50.f);   // steep banks and ramps, not walls
 	Move->MaxStepHeight = 40.f;           // up onto a kerb, a pallet, a truck's step
+	// Walking into loose things pushes them as a person would: with a person's strength, about 300 N, whatever
+	// they weigh, so a generator is leant on rather than kicked and a truck does not move at all. (Unreal's
+	// default leans 750000 kg cm/s2 = 7500 N on any physics body it touches: 0.13.0, the person: "large generator
+	// bounces about when you bump into it", and the creeper under a truck shoved it about.)
+	Move->bEnablePhysicsInteraction = true;
+	Move->bPushForceScaledToMass = false;
+	Move->PushForceFactor = 30000.f;      // kg cm/s2 = 300 N, while leaning on it
+	Move->InitialPushForceFactor = 500.f; // kg cm/s from the first touch (5 cm/s on a 100 kg generator)
+	Move->bPushForceUsingZOffset = false;
+	Move->bScalePushForceToVelocity = true;
 
 	// The view from the eyes, 1.56 m up (the capsule's middle is 0.9 m up): the avatar's eye (Sim/Avatar BodyScale).
 	Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
@@ -239,7 +253,48 @@ void ADICharacter::Lean(float DeltaSeconds)
 	}
 	// (Eased, so the head bends rather than jumps; quicker back.)
 	LeanNow = FMath::VInterpTo(LeanNow, Want, DeltaSeconds, Want.SizeSquared() < LeanNow.SizeSquared() ? 20.f : 6.f);
-	if (Eyes) Eyes->SetRelativeLocation(EyesRest + LeanNow);
+	// The eyes walking (Docs/Camera.md): the bob, a landing's dip and a crouch eased in, on his feet only.
+	FVector Walk = FVector::ZeroVector;
+	if (!GetAttachParentActor())
+	{
+		const UCharacterMovementComponent* Move = GetCharacterMovement();
+		const bool bGround = Move && Move->IsMovingOnGround();
+		if (Move && Move->IsFalling()) FallSpeed = FMath::Max(0.f, float(-Move->Velocity.Z) / 100.f);
+		Bob.Step(GetVelocity().Size2D() / 100.0, bGround, DeltaSeconds);
+		const DeadIronCamera::V3 B = Bob.Offset();
+		Walk = FVector(B.x, B.y, B.z) * (100.0 * FDISettings::Get().HeadMotion);
+	}
+	if (Eyes) Eyes->SetRelativeLocation(EyesRest + LeanNow + Walk);
+}
+
+void ADICharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	if (IsLocallyControlled()) Bob.Land(FallSpeed);
+	FallSpeed = 0.f;
+}
+
+void ADICharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	// The capsule shrank and the eyes dropped with it at once: start them where they were and ease down.
+	if (IsLocallyControlled()) Bob.Crouched(-ScaledHalfHeightAdjust / 100.0);
+}
+
+void ADICharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	if (IsLocallyControlled()) Bob.Crouched(ScaledHalfHeightAdjust / 100.0);
+}
+
+float ADICharacter::CameraRoll() const
+{
+	return bLying || GetAttachParentActor() ? 0.f : float(Bob.RollDeg()) * FDISettings::Get().HeadMotion;
+}
+
+float ADICharacter::CameraFovAdd() const
+{
+	return bLying || GetAttachParentActor() ? 0.f : float(Bob.FovAdd()) * FDISettings::Get().HeadMotion;
 }
 
 bool ADICharacter::RoomAt(const FVector& At) const

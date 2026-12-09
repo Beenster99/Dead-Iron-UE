@@ -323,6 +323,10 @@ bool DiagBench(ADITruck* Truck, Bench& Out)
 	const DeadIronFix::FixState* FS = F ? F->HostFixState() : nullptr;
 	if (!S || !T || !KF || !FS) return false;
 	Out.Spec = &S->Spec();
+	// Her own kind's sim, for the tests that run her a moment on the bench (the stop lever, cranking). The
+	// subsystem keeps it; the bench only borrows it. (0.13.0 playtest crash: left empty, working her stop
+	// lever stepped a null sim.)
+	Out.Sim = std::shared_ptr<DeadIronSim::TruckSim>(const_cast<DeadIronSim::TruckSim*>(S), [](DeadIronSim::TruckSim*) {});
 	Out.Fix = &KF->Spec;
 	Out.T = *T;
 	Out.F = *FS;

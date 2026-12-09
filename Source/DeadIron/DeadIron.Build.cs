@@ -17,8 +17,8 @@ public class DeadIron : ModuleRules
 			// Net/: sessions through the online subsystem (Null for LAN, EOS for friend codes), this
 			// PC's addresses, and asking the router to open the port (UPnP over HTTP).
 			"OnlineSubsystem", "OnlineSubsystemUtils", "Sockets", "Networking", "HTTP",
-			// UI/: the title and pause menus are Slate.
-			"Slate", "SlateCore", "ApplicationCore", "UMG",
+			// UI/: the title and pause menus: their keys and rows in Slate, drawn by CommonUI / UMG widgets (UI/Front).
+			"Slate", "SlateCore", "ApplicationCore", "UMG", "CommonUI", "CommonInput",
 			// World/ and Sim/Ground: the deforming ground near the trucks.
 			"ProceduralMeshComponent",
 			// (The Cable component drew the winch cable, ropes and leads until 2026-12-08: they are Physics/DIRope's
@@ -43,11 +43,18 @@ public class DeadIron : ModuleRules
 			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
 			"Niagara",
 			// Water/DIWaterBodies: the sea, lochs and rivers are Unreal's Water plugin bodies (Docs/Water.md).
-			"Water" });
+			"Water",
+			// Game/DICameraFeel: the camera shakes' perlin-noise pattern (Unreal's EngineCameras plugin).
+			"EngineCameras",
+			// Cloth/DICloth: canvas as Chaos Cloth (the ChaosClothAsset plugin's component and asset), authored with
+			// Dataflow graphs.
+			"ChaosClothAsset", "ChaosClothAssetEngine", "DataflowCore", "DataflowEngine" });
 		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "NiagaraEditor", "NiagaraShader", "NiagaraCore", "AssetRegistry", "MaterialEditor",
+				// Cloth/DICloth: UDIClothTools stores a weight map on a cloth graph's WeightMap node (the editor's nodes).
+				"ChaosClothAssetDataflowNodes", "DataflowNodes" });
 		}
 		// Pad/DIPlayStationPad reads the Sony pads through Windows' HID API.
 		if (Target.Platform == UnrealTargetPlatform.Win64)

@@ -63,6 +63,28 @@ inside the substeps. They must only read what was made ready on the game thread:
 `IDITruckPulls::PrepareStep`, called once a tick on the game thread before the step (8 Dec: Haul's
 `AddPulls` walking a truck's components tripped "Container has changed during ranged-for iteration").
 
+## Resting
+
+A truck alone (no trailer, no pulls), parked (no throttle or starter, handbrake or brake on, or engine off
+in gear) and still for 120 substeps (half a second) is held asleep: Chaos leaves her out of its collision
+work, her wheel casts are not swept again (each wheel reads its last finding), and her sim still steps
+(engine, fluids, cooling) with her forces kept off her body. Her controls, a pull, a teleport, or Chaos
+waking her at a touch wake her at once. (8 Dec, build 30: nine parked trucks' 26-hull bodies against the
+ground every 1/240 s held the game thread at 22 ms on load.)
+
+The physics thread never reads the game thread's truck lists: each tick's groups, their wheel casts' trucks
+to look through, and their hitch members are copied with StepGroups on the game thread; a guest's bodies are
+copied each frame under a lock.
+
+## Far away
+
+A truck (or a truck and her trailer) with no player's body or camera within 300 m is held asleep and her
+sim paused: no forces, no wheel sweeps, no engine, fluids or cooling, her speeds zeroed. When anyone comes
+within 250 m she wakes (or stays asleep, if parked: "Resting" above). Something pulling her (a winch, a tow)
+keeps her awake wherever she is. This is the usual physics level-of-detail of open-world games: nobody can
+see a truck that far off move. 9 Dec: every truck the director put out on the estate was stepped 240 times a
+second, and the PR 566 test build ran at 11 fps. Logged as "far from everyone: held asleep" / "someone near: awake".
+
 ## Co-op
 
 Every machine's truck body is a Chaos body. The host simulates; guests simulate too and are pulled to
@@ -95,6 +117,11 @@ drum on her power take-off (`TruckState::PtoLoad`, added to the Sim/Recovery win
   real shape; no climbing onto it; shoving it round is allowed), laid on her roof (stays down)
   and righted. Never under the ground, never flying apart. `-OffScreen` needs no screen; `-Kinds a,b`
   runs only those. Screenshots in `Saved/Screenshots/chaos_<kind>.png`.
+- `Tools/park_test.ps1` (`-DIParkTest`, `Vehicle/DIParkTest.h`): parked on the estate's own ground, not
+  the pad (9 Dec: a Ranger stood for the cargo test rolled away with her handbrake on). Each kind, handbrake on,
+  out of gear, nobody in her: 9 m in front of the player, then nose down a 6-12 degree slope. She comes to rest
+  within 15 s and moves under 30 cm in the next 10 s. Every second a "park test:" line with each wheel's
+  load, spin, slip, brush, sink and softness. `-NoChaos` for comparing with the old sim-moved trucks.
 - The Unreal hands-off tests run on Si-Beast (package.ps1 gates).
 
 ## Dug ground
@@ -108,6 +135,38 @@ never drawn. Within it, her body's contacts with the terrain tiles (tag `DIEstat
 off in the same Chaos callback's contact modification, so in a deep rut she rests on its floor and her
 axles drag on its walls and berms. Every machine has one per truck (guests keep a copy of the dig map).
 Levels without a ground survey have none: their trucks meet the level as it stands.
+
+## Collision from real pieces
+
+Each part mesh is imported with one simple collision: a box for a small part or a panel, otherwise one
+26-sided hull (Tools/vehicles/ue_import_vehicles.py). Welded into a truck's Chaos body, the hull of a hollow
+part is a solid block. That covers her 'fixed' frame (one hull for the whole truck), a bed with sides, a tilt's
+hoops, a hard body, a roll cage and a roof rack. The block fills her bed or roof, so anything put there starts
+inside her and Chaos throws it out. On build 30's reruns, a generator set on the Ranger's bed was thrown 3.7 m
+up and knocked her over.
+
+Tools/vehicles/part_collision.py finds every part whose own collision takes more of a load space (her
+loadFloor and roofLoad, Data/Sim/Vehicles/<kind>.json) than its real pieces do. For each one it builds boxes
+from the part's surface:
+- voxelise the surface at 8 cm and shrink each box to the triangles inside it;
+- merge the boxes in pairs, cheapest in empty space first, never further into a load space than the metal
+  already is;
+- stop at 40 boxes for a frame and 16 for any other part.
+
+The result is written to Data/Vehicles/<kind>/collision.json, in each part's glTF frame about its pivot.
+ADITruck::BuildPieces welds these boxes, tagged DIPiece and attached to the part's mesh, in place of the
+mesh's own hull. ShowPart and PartBody weld or release them as the part goes on or comes off.
+
+The Physics workflow runs `part_collision.py --check`. It fails if a part fills a load space and has no
+boxes. Rerun the tool for that kind after a vehicle rebuild changes its parts.
+
+## Trucks carried on a deck
+
+A truck on a lorry's ramps or home on its deck is placed by the deck each tick (Sim/Haul/Deck, DeckPlace),
+as every truck was before Chaos. While she is, ADITruck::HoldOnDeck makes her body kinematic, and the deck's
+loads put her weight on the lorry. Where the deck lets her go (the ramps' foot, or tipped off), she goes back
+to Chaos at the speed it left her with (FPhysSync::bWrite). Left simulating and teleported up the rails every
+tick, a Ranger shoved the Carrier about (9 Dec: 12 m/s with its handbrake on, 88 degrees of lean read).
 
 ## Still to come in this stage
 

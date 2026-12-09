@@ -89,6 +89,7 @@ private:
 	FLookShot Clean[LookViews];
 	TSet<FName> HiddenClean; // her parts hidden when the clean shots were taken
 	bool bLookClean = false;
+	bool bCrowded = false; // the yard filled with more trucks than coat tiles before she comes
 	UPROPERTY(Transient)
 	TObjectPtr<USceneCaptureComponent2D> LookCap;
 	UPROPERTY(Transient)

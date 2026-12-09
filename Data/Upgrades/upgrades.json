@@ -387,7 +387,7 @@
    "name": "Air impact wrench",
    "group": "Tools and bench",
    "price": 450,
-   "gives": "An air impact gun on a hose reel over the compressor. Plug its hose into one of the compressor's couplers: with the compressor running, bolts and wheel nuts come undone four times as fast anywhere the hose reaches in the shed (the torque wrench still does them up).",
+   "gives": "An air impact wrench and a 10 m hose reel over the compressor. Take the impact wrench in hand near the reel and its hose goes on: with the compressor running, it undoes bolts and wheel nuts six times as fast as the torque wrench and runs them back in, for the torque wrench to pull up to their torque.",
    "stage": "c3",
    "needs": [
     "compressor"
@@ -395,7 +395,7 @@
    "built": true,
    "boost": {
     "what": "boltOut",
-    "x": 4,
+    "x": 6,
     "reach": 1200,
     "air": true
    }
