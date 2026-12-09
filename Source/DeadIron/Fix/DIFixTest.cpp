@@ -356,7 +356,7 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		PC->GetPlayerViewPoint(Eye, Rot);
 		PC->SetControlRotation((Term - Eye).Rotation());
 		return Hands()->Aimed() == EDIServicePoint::Terminals;
-	}, 5.f);
+	}, 10.f);   // (10 s: the meter's mesh may still be loading in an editor run, 0.13.0 fix_test)
 	Wait(0.4f);
 	Call(Tag + TEXT(":meter-reads"), [this, Tag]() {
 		const UDIBatteryLocker* L = Fix()->BatteryLocker();
