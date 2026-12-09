@@ -37,7 +37,7 @@ ADIParkTest::ADIParkTest()
 void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 {
 	const UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(T->GetRootComponent());
-	const FString Name = FString::Printf(TEXT("park:%s:%s"), *Kinds[KindAt].ToString(), KickStep == 0 ? TEXT("pause") : TEXT("bolt"));
+	const FString Name = FString::Printf(TEXT("park:%s:%s"), *Kinds[KindAt].ToString(), KickStep == 0 ? TEXT("pause") : KickStep == 1 ? TEXT("bolt") : TEXT("open"));
 	auto Controls = [&](bool bHandbrake) {
 		FDITruckControls C;
 		C.bHandbrake = bHandbrake;
@@ -60,8 +60,8 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 		{
 			if (In > 20.0)
 			{
-				Fail(Name, KickStep == 0 ? TEXT("she wouldn't wake with her handbrake off") : TEXT("she never came to rest with her handbrake on in 20 s"));
-				if (++KickStep > 1) Next();
+				Fail(Name, KickStep == 0 ? TEXT("she wouldn't wake with her handbrake off") : FString::Printf(TEXT("she never came to rest with her handbrake on in 20 s")));
+				if (++KickStep > 2) Next();
 				else bKickBusy = false;
 			}
 			return;
@@ -73,6 +73,36 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 		{
 			UGameplayStatics::SetGamePaused(this, true);
 			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: paused (her Z %.1f, %s)"), *Name, BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
+		}
+		else if (KickStep == 2)
+		{
+			// A player stood a metre from her side, by the first part of hers that swings open (a door, a
+			// locker lid), and it opened (9 Dec, fix test: a Ranger's battery locker door dropped open beside a
+			// player and she was thrown 4 m up).
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			const DeadIronWorkshop::Register* R = Td ? Td->Reg() : nullptr;
+			FName Hinged;
+			if (R)
+				for (const DeadIronWorkshop::Place& Pl : R->Places)
+					if (Pl.bHinged && Td->MeshOf(FName(UTF8_TO_TCHAR(Pl.Id.c_str()))) && !Td->IsGone(FName(UTF8_TO_TCHAR(Pl.Id.c_str()))))
+					{
+						Hinged = FName(UTF8_TO_TCHAR(Pl.Id.c_str()));
+						break;
+					}
+			if (Hinged.IsNone()) { Pass(Name + TEXT(" (nothing of hers swings open)")); KickAt = -1; bKickBusy = false; Next(); return; }
+			const UStaticMeshComponent* M = Td->MeshOf(Hinged);
+			FVector Out = M->Bounds.Origin - T->GetActorLocation();
+			Out.Z = 0;
+			Out = Out.GetSafeNormal();
+			if (APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr)
+			{
+				FVector Stand = M->Bounds.Origin + Out * (M->Bounds.BoxExtent.Size2D() + 100.0);
+				Stand.Z = GroundZ(Stand) + 95.0;
+				Me->SetActorLocation(Stand, false, nullptr, ETeleportType::TeleportPhysics);
+			}
+			const FString Why = Td->HostSetOpen(Hinged, true);
+			if (!Why.IsEmpty()) { Fail(Name, FString::Printf(TEXT("the %s wouldn't open: %s"), *Hinged.ToString(), *Why)); KickAt = -1; bKickBusy = false; Next(); return; }
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: her %s opened with someone a metre from it (her Z %.1f, %s)"), *Name, *Hinged.ToString(), BaseZ, T->bResting ? TEXT("resting") : TEXT("awake"));
 		}
 		else
 		{
@@ -113,7 +143,7 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 	else Pass(Name + TEXT(" (") + Seen + TEXT(")"));
 	KickAt = -1;
 	bKickBusy = false;
-	if (++KickStep > 1) Next();
+	if (++KickStep > 2) Next();
 }
 
 FString ADIParkTest::Step() const

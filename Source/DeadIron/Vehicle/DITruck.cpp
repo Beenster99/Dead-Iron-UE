@@ -364,6 +364,15 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 	// Chaos to test every substep and nothing to how she meets the world (8 Dec, build 30: a Ranger's body was
 	// 113 hulls, and the game thread went from 5.6 to 22 ms on load).
 	if (C->GetStaticMesh()->GetBounds().BoxExtent.GetMax() * C->GetRelativeScale3D().GetAbsMax() < 15.0) return false;
+	// Nor a part that swings open (a door, a bonnet panel, a locker lid, a tailgate): opened, it turned on its
+	// hinge while welded, its shape left behind or swung through whoever stood there, and Chaos threw her
+	// (9 Dec, fix test: a Ranger's battery locker door dropped open beside a player and she was flung 4 m up).
+	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
+		if (P.Value == C)
+		{
+			if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(Kind, P.Key); Pl && Pl->bHinged) return false;
+			break;
+		}
 	return true;
 }
 

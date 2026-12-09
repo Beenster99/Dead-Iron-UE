@@ -11,6 +11,9 @@
 //                      not bob (0.13.0, the person: "hitting esc and then esc again makes the scout bounce")
 //   park:<kind>:bolt   handbrake on again and resting, one nut of her first wheel undone: she must not jump
 //                      (0.13.0: "physics really jumps the scout when i remove a wheel bolt")
+//   park:<kind>:open   resting again, a player stood a metre from the first part of hers that swings open
+//                      (a door, a locker lid), and it opened (9 Dec: a battery locker door dropping open beside
+//                      a player threw a Ranger 4 m up)
 //                      Each: her root's height within 3 cm of before, and under 8 cm/s up or down, for 3 s.
 // Every second a "park test:" line: her speed, turn, drift, pitch, roll, resting, and each wheel's contact,
 // load, spin, slip, brush, sink and the ground's softness, so a runaway can be read from the log.
