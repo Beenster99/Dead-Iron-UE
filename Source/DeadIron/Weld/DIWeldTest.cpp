@@ -366,6 +366,37 @@ bool ADIWeldTest::StickNext(FString& Why)
 	return false;
 }
 
+bool ADIWeldTest::CartInReach(int32 Ix, FString& Why)
+{
+	UDITeardownComponent* T = Teardown();
+	const FDIPartFinish* F = T ? T->FinishOf(Door) : nullptr;
+	const UStaticMeshComponent* C = T ? T->MeshOf(Door) : nullptr;
+	ADIWelder* W = Welder.Get();
+	if (!F || !C || !W || !Truck.IsValid() || Ix < 0 || Ix >= F->Plates.Num())
+	{
+		Why = TEXT("no plate to bring the welder to");
+		return false;
+	}
+	const double Lead = UDIWeldSubsystem::Tune().TorchLeadCm;
+	auto RunAt = [&]() { return C->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(T->Kind(), DeadIronWeld::SegmentMid(F->Plates[Ix].ToSim(), 0))); };
+	if (FVector::Dist(RunAt(), W->TorchHook()) <= Lead - 50.0) return true;
+	// (As a player wheels it round: beside her, out from the plate.)
+	const FVector Run = RunAt();
+	const FVector Out = FVector(Run - Truck->GetActorLocation()).GetSafeNormal2D();
+	if (!CarryTo(W->CartOf(), Run + Out * 180.f, Why))
+	{
+		Why = TEXT("the cart couldn't be wheeled round to the plate: ") + Why;
+		return false;
+	}
+	if (FVector::Dist(RunAt(), W->TorchHook()) > Lead - 20.0)
+	{
+		Why = FString::Printf(TEXT("the cart wheeled round, the plate is still %.1f m from its torch (lead %.1f m)"), FVector::Dist(RunAt(), W->TorchHook()) / 100.0, Lead / 100.0);
+		return false;
+	}
+	UE_LOG(LogDeadIron, Log, TEXT("weld test: the cart wheeled round to plate %d"), Ix);
+	return true;
+}
+
 bool ADIWeldTest::WeldAll(int32 Ix, FString& Why)
 {
 	UDITeardownComponent* T = Teardown();
@@ -517,7 +548,9 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (DeadIronWorkshop::Check(F->ToSim(), Prime).empty()) return Fail(TEXT("stick"), TEXT("primer would go on over a plate not welded"));
 		Stuck = 1;
 		Pass(FString::Printf(TEXT("stick (cut to %.0f x %.0f cm; primer waits for the weld)"), S.HalfU * 200.0, S.HalfV * 200.0));
-		// The torch taken, and a run tried on the small generator.
+		// The torch taken, and a run tried on the small generator (the cart wheeled round first if the plate went
+		// on past its lead: build 30's rerun put it 5.5 m from the torch).
+		if (!CartInReach(0, Why)) return Fail(TEXT("small"), Why);
 		StandPlayer(Welder->TorchHook() + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * -60.f, float((-Out).Rotation().Yaw));
 		EmptyHands();
 		H->ServerTakeTorch(Welder.Get());
@@ -622,6 +655,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		const FVector StuckFrom = P->GetActorLocation();
 		const float StuckYaw = float(P->GetActorRotation().Yaw);
 		EmptyHands();
+		if (!CartInReach(Before, Why)) return Fail(TEXT("sound"), Why);
 		const FVector ToHook = FVector(Welder->TorchHook() - StuckFrom).GetSafeNormal2D();
 		StandPlayer(Welder->TorchHook() - ToHook * 60.f, float(ToHook.Rotation().Yaw));
 		H->ServerTakeTorch(Welder.Get());

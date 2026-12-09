@@ -73,6 +73,9 @@ private:
 	TArray<TPair<FVector, FVector>> HoleSpots() const;
 	// A plate in hand stuck from the first of those it will go on from (tried from two distances). False and why if none.
 	bool StickNext(FString& Why);
+	// The welder's cart carried to plate Ix if its first run is past the torch's lead from where the cart stands
+	// (a later plate can be round the door from it). False, with Why, if it can't be brought in reach.
+	bool CartInReach(int32 Ix, FString& Why);
 	// Every run of plate Ix welded through the hands (as held left mouse sends them). False and why if not.
 	bool WeldAll(int32 Ix, FString& Why);
 };
