@@ -42,6 +42,8 @@ public:
 
 	// What every machine knows.
 	bool IsGone(FName Part) const { return Gone.Contains(Part); }
+	// Every place with nothing in it (game loop L0: a truck's history counts them as missing).
+	const TArray<FName>& GoneParts() const { return Gone; }
 	// Whether her wheel (its number) is clear of the floor now, as the host last found it (jacked high enough).
 	bool WheelClear(int32 Wheel) const { return Wheel >= 0 && Wheel < 32 && (FreeWheels & (1 << Wheel)) != 0; }
 	int32 GoneCount() const { return Gone.Num(); }

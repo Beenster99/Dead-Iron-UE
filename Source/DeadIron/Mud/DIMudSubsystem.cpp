@@ -1,6 +1,8 @@
 // Flung mud and the mud on the trucks (DIMudSubsystem.h).
 #include "Mud/DIMudSubsystem.h"
 
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SplineMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
@@ -323,6 +325,20 @@ void UDIMudSubsystem::ReadTile(FCoatRead& R, int32 Tile)
 	});
 }
 
+int32 UDIMudSubsystem::TileOf(const ADITruck* Truck) const
+{
+	for (const auto& It : Trucks)
+		if (It.Key.Get() == Truck) return It.Value.Tile;
+	return 0;
+}
+
+int32 UDIMudSubsystem::CoatRestarts(const ADITruck* Truck) const
+{
+	for (const auto& It : Trucks)
+		if (It.Key.Get() == Truck) return It.Value.Restarts;
+	return 0;
+}
+
 double UDIMudSubsystem::ReadAge(const ADITruck* Truck)
 {
 	FTruckMud* M = Find(Truck);
@@ -526,6 +542,19 @@ void UDIMudSubsystem::ShareTiles(const TArray<TObjectPtr<ADITruck>>& All, const 
 	}
 }
 
+bool UDIMudSubsystem::CoatPart(const ADITruck* Truck, const UStaticMeshComponent* C, const FTransform& Design, FBox* OutBox)
+{
+	// Her own shown parts only: not her wheels (their own tile), nor a rope, strap, cable or hose drawn on her
+	// (spline pieces that sway and come and go as it's laid: 0.13.0's off-screen wash test lost her coat as her
+	// box was built again round them, and a box that moves starts her coat again), nor an instanced mesh's
+	// spares parked far off, nor anything bigger than a truck.
+	if (!C || !C->IsVisible() || C->bHiddenInGame || !C->GetStaticMesh() || Truck->IsWheelMesh(C) || C->IsA<USplineMeshComponent>()) return false;
+	const FBox U = C->CalcBounds(C->GetComponentTransform().GetRelativeTransform(Design)).GetBox();
+	if (!U.IsValid || U.GetSize().GetMax() > 1500.0 || U.ComputeSquaredDistanceToPoint(FVector::ZeroVector) > FMath::Square(1500.0)) return false;
+	if (OutBox) *OutBox = U;
+	return true;
+}
+
 void UDIMudSubsystem::BuildBox(ADITruck* Truck, FTruckMud& M)
 {
 	const FTransform Design = Truck->DesignFrame();
@@ -535,10 +564,9 @@ void UDIMudSubsystem::BuildBox(ADITruck* Truck, FTruckMud& M)
 	int32 Parts = 0;
 	for (UStaticMeshComponent* C : Meshes)
 	{
-		if (!C || !C->IsVisible() || C->bHiddenInGame || !C->GetStaticMesh() || Truck->IsWheelMesh(C)) continue;
 		// Her part's box in her design frame (Unreal axes, cm) and then the sim's (m).
-		const FBox U = C->CalcBounds(C->GetComponentTransform().GetRelativeTransform(Design)).GetBox();
-		if (!U.IsValid || U.GetSize().GetMax() > 1500.0) continue;
+		FBox U;
+		if (!CoatPart(Truck, C, Design, &U)) continue;
 		All += FBox(FVector(U.Min.X, U.Min.Z, U.Min.Y) / 100.0, FVector(U.Max.X, U.Max.Z, U.Max.Y) / 100.0);
 		++Parts;
 	}
@@ -571,6 +599,14 @@ void UDIMudSubsystem::BuildBox(ADITruck* Truck, FTruckMud& M)
 	// Her coat stays on her when a part comes off, unless her bounds changed (then it starts again).
 	if (!M.bHasBox || (NewLo - M.Lo).Length() > 0.05 || (NewHi - M.Hi).Length() > 0.05)
 	{
+		// (Said each time, so a coat that vanishes in a test run says why.)
+		if (M.bHasBox)
+		{
+			UE_LOG(LogDIMud, Log, TEXT("DI MUD: %s coat box changed (%d parts; low %s -> %s, high %s -> %s m): her coat starts again"), *Truck->GetName(), Parts,
+				*FVector(M.Lo.x, M.Lo.y, M.Lo.z).ToString(), *FVector(NewLo.x, NewLo.y, NewLo.z).ToString(), *FVector(M.Hi.x, M.Hi.y, M.Hi.z).ToString(),
+				*FVector(NewHi.x, NewHi.y, NewHi.z).ToString());
+		}
+		if (M.bHasBox) ++M.Restarts;
 		M.bCleanNow = true;
 		M.bPlaceAll = true;
 	}
@@ -938,10 +974,11 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 		if (M.PartsSeen < 0 || Clock - M.ShapeClock > 1.0)
 		{
 			M.ShapeClock = Clock;
+			// (Counted as BuildBox counts them, or a part it leaves out builds her box again every second.)
 			int32 Visible = 0;
 			TArray<UStaticMeshComponent*> Meshes;
 			Truck->GetComponents<UStaticMeshComponent>(Meshes);
-			for (UStaticMeshComponent* C : Meshes) Visible += C && C->IsVisible() && !Truck->IsWheelMesh(C) && C->GetStaticMesh() ? 1 : 0;
+			for (UStaticMeshComponent* C : Meshes) Visible += CoatPart(Truck, C, F) ? 1 : 0;
 			bool bWheels = false;
 			for (const FDIDrawnWheel& Wl : Truck->Wheels()) bWheels = bWheels || Wl.Radius > 0;
 			if (Visible != M.PartsSeen || (bWheels && !M.bBoxByWheels)) BuildBox(Truck, M);

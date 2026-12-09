@@ -204,7 +204,9 @@ private:
 	void Tagged(FName Tag, TArray<TWeakObjectPtr<AActor>>& List, double& LookedAt);
 	bool IsHost() const;
 	// Lays one of an item at a place (a part in that finish); null if it couldn't be made.
-	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish = FDIPartFinish());
+	// Grade (game loop L0, a part's tag): 0 new, 1 reconditioned (both go on a truck as renewed), 2 used (as off another
+	// truck); -1 not known (goods back from a save): new if its finish is a new part's.
+	AActor* HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish = FDIPartFinish(), int32 Grade = 0);
 	// What the team has bought today, by "sku|grade", and which day that is.
 	// Ordered by radio, on its way.
 	struct FDue
