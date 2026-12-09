@@ -317,7 +317,14 @@ bool ADIWeldTest::StickNext(FString& Why)
 	// the door to get at its edge: so, with nothing met from outside, the door is opened and the holes tried again.)
 	int32 Tried = 0;
 	TMap<FString, int32> Met;
-	const TArray<TPair<FVector, FVector>>& Now = Spots;
+	// (Nearest the welder's torch first, as a player plates what the torch reaches before wheeling the cart round:
+	// build 30's rerun stuck its first plate 5.5 m from the torch, past its 4 m lead.)
+	TArray<TPair<FVector, FVector>> Now = Spots;
+	if (Welder.IsValid())
+	{
+		const FVector Hook = Welder->TorchHook();
+		Now.StableSort([&Hook](const TPair<FVector, FVector>& A, const TPair<FVector, FVector>& B) { return FVector::DistSquared(A.Key, Hook) < FVector::DistSquared(B.Key, Hook); });
+	}
 	{
 	const FVector Ctr = Teardown()->MeshOf(Door)->Bounds.Origin;
 	const FVector DoorOut = FVector(Ctr - Truck->GetActorLocation()).GetSafeNormal2D();
@@ -390,7 +397,9 @@ bool ADIWeldTest::CartInReach(int32 Ix, FString& Why)
 	}
 	if (FVector::Dist(RunAt(), W->TorchHook()) > Lead - 20.0)
 	{
-		Why = FString::Printf(TEXT("the cart wheeled round, the plate is still %.1f m from its torch (lead %.1f m)"), FVector::Dist(RunAt(), W->TorchHook()) / 100.0, Lead / 100.0);
+		Why = FString::Printf(TEXT("the cart wheeled round, the plate is still %.1f m from its torch (lead %.1f m; the run at %s, the cart at %s, the torch hook at %s, the door at %s)"),
+			FVector::Dist(RunAt(), W->TorchHook()) / 100.0, Lead / 100.0, *RunAt().ToCompactString(), *W->CartOf()->GetActorLocation().ToCompactString(),
+			*W->TorchHook().ToCompactString(), *C->Bounds.Origin.ToCompactString());
 		return false;
 	}
 	UE_LOG(LogDeadIron, Log, TEXT("weld test: the cart wheeled round to plate %d"), Ix);
