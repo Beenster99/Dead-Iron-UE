@@ -7,6 +7,7 @@
 #include "Physics/DIPhysics.h"
 #include "Physics/PhysicsData.h"
 #include "PhysicsEngine/PhysicsConstraintComponent.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
@@ -260,6 +261,19 @@ FString UDICargoComponent::HostLoad(ADILoosePart* L, const FVector& Near, const 
 		const FTransform Her = T->GetActorTransform();
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cargo: %s laid loose: its middle meant at %s, its box's at %s (her frame, cm)"), *L->Label(),
 			   *Her.InverseTransformPosition(Want.TransformPosition(Mid)).ToCompactString(), *Her.InverseTransformPosition(L->GetComponentsBoundingBox(false).GetCenter()).ToCompactString());
+		// (What its collision starts inside, if anything: Chaos throws a body out of what it starts in.)
+		if (UStaticMeshComponent* M = L->MeshComponent())
+		{
+			TArray<FOverlapResult> Hits;
+			FComponentQueryParams Q(SCENE_QUERY_STAT(DICargoLaidIn), L);
+			GetWorld()->ComponentOverlapMulti(Hits, M, M->GetComponentLocation(), M->GetComponentQuat(), Q, FCollisionObjectQueryParams(FCollisionObjectQueryParams::InitType::AllObjects));
+			FString In;
+			for (const FOverlapResult& H : Hits)
+				if (H.GetComponent()) In += FString::Printf(TEXT(" %s.%s"), *GetNameSafe(H.GetActor()), *H.GetComponent()->GetName());
+			const FBox Agg = M->GetBodySetup() ? M->GetBodySetup()->AggGeom.CalcAABB(FTransform::Identity) : FBox(ForceInit);
+			const FBox Box = M->GetStaticMesh() ? M->GetStaticMesh()->GetBoundingBox() : FBox(ForceInit);
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cargo: %s's collision %s, its mesh %s; laid inside:%s"), *L->Label(), *Agg.ToString(), *Box.ToString(), In.IsEmpty() ? TEXT(" nothing") : *In);
+		}
 	}
 	else L->HostStow(T, WorldOf(Put, Lie, Mid));
 	Loaded.Add(L);
