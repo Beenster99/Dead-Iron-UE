@@ -233,10 +233,10 @@
   },
   "fixed": {
    "area_m2": 24.6958,
-   "cover": 0.35,
-   "glb": "4e22275cf5591cb5",
+   "cover": 0.484,
+   "glb": "ff4948d6db8f1303",
    "res": 2048,
-   "src": "fb2a9ceea5ab8858"
+   "src": "d19443f92b8e6cd3"
   },
   "fixtures": {
    "area_m2": 1.2005,

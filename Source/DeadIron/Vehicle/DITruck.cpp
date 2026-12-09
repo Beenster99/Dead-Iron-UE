@@ -1,4 +1,5 @@
 #include "Vehicle/DITruck.h"
+#include "Game/DISoundBank.h"
 #include "Game/DICharacter.h"
 
 #include "Avatar/CabHands.h"
@@ -2687,6 +2688,10 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("cabLight")) Want.bCabLight = !Want.bCabLight;   // (her cab light: Vehicle/DITruckCab)
 	else if (Id == TEXT("wipers")) Want.bWipers = !Want.bWipers;         // (her windscreen wipers)
 	else return false;   // (the winch lever: not in the port yet)
+	// Each switch clicks under the hand (0.13.0: "no click sounds" in the Scout's cab): the soundscape's recorded
+	// switch, at the driver's head, heard in her cab; the starter's own sounds are its own.
+	const FVector Hand = Camera ? Camera->GetComponentLocation() : GetActorLocation();
+	DISoundBank::Play(this, TEXT("switch"), Hand, Id == TEXT("starter") ? 0.8f : 1.f);
 	return true;
 }
 

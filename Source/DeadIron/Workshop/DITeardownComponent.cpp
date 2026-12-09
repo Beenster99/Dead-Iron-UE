@@ -1,4 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
+
+#include "Sound/SoundBase.h"
 #include "Bench/DITyreChanger.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Vehicle/DIPartIds.h"
@@ -974,9 +976,14 @@ void UDITeardownComponent::MulticastSwung_Implementation(FName Part, bool bOpen)
 	const FString Name = bDoor ? FString::Printf(TEXT("cab_door_%s_%d"), bOpen ? TEXT("open") : TEXT("shut"), FMath::RandRange(0, 1))
 							   : (bOpen ? FString(TEXT("bonnet_open_0")) : FString::Printf(TEXT("bonnet_shut_%d"), FMath::RandRange(0, 1)));
 	// (Shutting carries as far as a tool's knock; opening is a hand's sound.)
+	// (A sound of the player's own hand: never the one Unreal drops when its voices run short. 0.13.0: "no sounds
+	// when i interact with doors, bonnet or boot".)
 	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
+	{
+		S->Priority = FMath::Max(S->Priority, 3.f);
 		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bOpen ? DeadIronSim::EReach::Hand : DeadIronSim::EReach::Tool, bOpen ? 0.7f : 0.8f,
 							 FMath::FRandRange(0.94f, 1.06f));
+	}
 }
 
 FString UDITeardownComponent::HostSetCabUp(bool bUp)
