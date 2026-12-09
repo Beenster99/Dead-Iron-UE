@@ -640,11 +640,13 @@ def main():
             # where a track runs alongside it (9 Dec: Allt na Beiste's bed raised 3.9 m) or past a culvert's ends.)
             keep = ramp_keep | way_surface
             for c in crossings:
-                if c["stream"] == si and c["kind"] == "ford":
-                    # (A ford's track is cut through, as before: it runs down into the water.)
-                    rs, cs, dist, _ = near_line(f, np.array([[c["x"], c["z"]]]), WA["fordBank"] + 6)
+                if c["stream"] == si and c["kind"] in ("ford", "bridge"):
+                    # (A ford's track is cut through, as before: it runs down into the water; and the channel is
+                    # cut under a bridge's deck, its ramps kept. CI's map_test caught the decks over uncut beds.)
+                    r_ = WA["fordBank"] + 6 if c["kind"] == "ford" else 16.0
+                    rs, cs, dist, _ = near_line(f, np.array([[c["x"], c["z"]]]), r_)
                     if dist.size:
-                        kp = keep[rs, cs]; kp &= ~(dist < WA["fordBank"] + 6) | ramp_keep[rs, cs]; keep[rs, cs] = kp
+                        kp = keep[rs, cs]; kp &= ~(dist < r_) | ramp_keep[rs, cs]; keep[rs, cs] = kp
             for c in culv:
                 w = ways[c["way"]]
                 sp = T if w["track"] else RD
