@@ -586,7 +586,10 @@ void UDITruckSubsystem::MarkFar()
 		const double M = FMath::Sqrt(Nearest) / 100.0;
 		const bool bWas = T->bFar;
 		T->bFar = bWas ? M > NearM : M > FarM;
-		if (bWas != T->bFar) UE_LOG(LogDITruck, Log, TEXT("%s: %s (%.0f m from the nearest player)"), *T->GetName(), T->bFar ? TEXT("far from everyone: held asleep") : TEXT("someone near: awake"), M);
+		if (bWas != T->bFar)
+		{
+			UE_LOG(LogDITruck, Log, TEXT("%s: %s (%.0f m from the nearest player)"), *T->GetName(), T->bFar ? TEXT("far from everyone: held asleep") : TEXT("someone near: awake"), M);
+		}
 	}
 }
 
