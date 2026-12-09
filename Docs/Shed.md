@@ -162,6 +162,18 @@ lights and to allow for the big trucks to be lifted". Now:
   whole"); on the PC, the help shots' `light-shed-lamps` looks up at lamp 3 at 23:00 and needs 1% of the
   middle of the picture burnt out (the bulb glaring).
 
+## The air
+
+A thin dusty haze indoors, so the lamps' cones and the light through the open front show in the air (2026-12).
+`Shed/ADIShedAir`, spawned by `ADIShedLights` on every machine that draws, finds the shed's inside
+(`ADIWorkPower::ShedSpace`: its walls from `Data/Lights/spots.json`, its floor traced) and runs
+`/Game/Shed/NS_DIShedAir` (`Tools/shed/niagara_shed_air.hlsl`): about one lump of haze to every 8 m² of floor
+(30 to 200), each 2.4 to 4.2 m across, drifting a few cm a second, turned back off the walls, floor and roof,
+fading in and out over 40 s. They are volume-domain sprites (`M_DIShedAir`): the volumetric fog takes each in
+with albedo 0.6 and extinction up to 0.03 a metre at a thick lump's heart (0.01 at a thin one's), thinning to
+nothing at its edge. Nothing of it is outside. Built by `Tools/shed/ue_shed_air.py` (run by `ue_shed.py`, or on its
+own; ends `[DeadIron] shed air PASS`). Needs volumetric fog on (`r.VolumetricFog`: the settings' fog option not Off).
+
 ## Painted bays and the pit
 
 The person's ask (2026-11-30): "Please can you paint bays on the floor (not with 3D strips but paint on the

@@ -14,8 +14,11 @@ game doesn't use it (open it in any glTF viewer instead).
 
 Each part lands at /Game/Vehicles/<Kind>/SM_<Kind>_<part> (UE 5.8's Interchange puts it in a
 <Kind>/<file>/StaticMeshes/ folder of its own; import_mesh moves it to that path), with:
-  * Nanite off: a part is a few hundred triangles, a whole truck about 30 thousand, and several have
-    glass, which Nanite can't draw.
+  * Nanite on for every part with no see-through surface (Docs/VehicleRebuild.md "Import and look":
+    the rebuilt trucks are 0.2 to 1 million triangles); parts carrying glass or lens slots stay off
+    Nanite, drawn see-through. The fallback mesh keeps every triangle (100%), because fine paint reads
+    the part's LOD 0 on the CPU in UV 3 (Workshop/DIWorkPaint.cpp ReadMesh). Meshes already imported
+    are switched too, so a plain rerun brings an old project up to date.
   * Its material slots as exported, named by surface tag (paint, paint_frame, paint_engine,
     paint_trim, raw_steel, rubber, glass, ...: Data/Vehicles/index.json 'surfaces'). If the paint
     system's materials exist (/Game/Vehicles/Materials/MI_Vehicle_<tag>), each slot gets its own;
@@ -101,14 +104,42 @@ def import_mesh(src, kind, name):
     return mesh
 
 
-def no_nanite(mesh):
+SEE_THROUGH = {"glass", "lens", "lens_red", "lens_amber"}
+
+
+def see_through(part):
+    """True if any of the part's surfaces is drawn see-through (glass, lamp lenses): those parts stay off Nanite."""
+    surfaces = json.load(open(os.path.join(DATA, "index.json"))).get("surfaces", {})
+    tags = [x["tag"] if isinstance(x, dict) else x for x in part.get("surfaces", [])]
+    finishes = {surfaces.get(t, {}).get("finish", t) for t in tags}
+    return bool(finishes & SEE_THROUGH)
+
+
+def set_nanite(mesh, part):
+    """Nanite on for opaque parts, off for see-through ones; the fallback keeps every triangle. Returns
+    True if the mesh changed (so the caller saves it)."""
+    want = not see_through(part)
     try:
         ns = mesh.get_editor_property("nanite_settings")
-        if ns.get_editor_property("enabled"):
-            ns.set_editor_property("enabled", False)
+        changed = ns.get_editor_property("enabled") != want
+        ns.set_editor_property("enabled", want)
+        if want:
+            try:
+                if abs(ns.get_editor_property("fallback_percent_triangles") - 1.0) > 1e-6:
+                    changed = True
+                ns.set_editor_property("fallback_percent_triangles", 1.0)
+                target = getattr(unreal.NaniteFallbackTarget, "PERCENT_TRIANGLES", None)
+                if target is not None and ns.get_editor_property("fallback_target") != target:
+                    ns.set_editor_property("fallback_target", target)
+                    changed = True
+            except Exception as e:
+                warn("%s: couldn't keep the full fallback mesh (%s); fine paint may read fewer triangles" % (mesh.get_name(), e))
+        if changed:
             sme.set_nanite_settings(mesh, ns, True)
+        return changed
     except Exception as e:
-        warn("%s: couldn't turn Nanite off (%s)" % (mesh.get_name(), e))
+        warn("%s: couldn't set Nanite %s (%s)" % (mesh.get_name(), "on" if want else "off", e))
+        return False
 
 
 def rust_uvs(mesh):
@@ -145,6 +176,58 @@ def fine_uvs(mesh):
         mesh.set_editor_property("allow_cpu_access", True)
     except Exception as e:
         warn("%s: couldn't keep a CPU copy (%s)" % (mesh.get_name(), e))
+
+
+def wear_of(folder, part):
+    """The part's baked wear map (Tools/vehicles/wear/bake_wear.py: Data/Vehicles/<kind>/wear/<file>.png) and
+    the hash its bake recorded for the glb, or (None, None) when it has none."""
+    stem = os.path.splitext(os.path.basename(part["file"]))[0]
+    png = os.path.join(folder, "wear", stem + ".png")
+    man = os.path.join(folder, "wear", "wear.json")
+    if not os.path.exists(png) or not os.path.exists(man):
+        return None, None
+    info = json.load(open(man))["parts"].get(stem)
+    return (png, info["glb"]) if info else (None, None)
+
+
+def wear_uvs(mesh):
+    """A part with a baked wear map brings its own unwrap in UV 3 (the bake's, the one its map is laid on), so
+    Unreal mustn't make one over it; the fine work mask (DIWorkPaint) reads the same UV 3 off its CPU copy."""
+    try:
+        bs = sme.get_lod_build_settings(mesh, 0)
+        bs.set_editor_property("generate_lightmap_u_vs", False)
+        sme.set_lod_build_settings(mesh, 0, bs)
+        mesh.set_editor_property("allow_cpu_access", True)
+    except Exception as e:
+        warn("%s: couldn't keep its own UV 3 (%s)" % (mesh.get_name(), e))
+
+
+def import_wear(kind, part_id, png):
+    """/Game/Vehicles/<Kind>/Wear/T_<Kind>_<part>_Wear: linear (R convex edge, G cavity), no sRGB, BC7.
+    DIWorkshopLook gives it to the part's surface material by that path."""
+    dest = "%s/%s/Wear" % (DEST, title(kind))
+    name = "T_%s_%s_Wear" % (title(kind), part_id)
+    t = unreal.AssetImportTask()
+    t.set_editor_property("filename", png)
+    t.set_editor_property("destination_path", dest)
+    t.set_editor_property("destination_name", name)
+    t.set_editor_property("replace_existing", True)
+    t.set_editor_property("automated", True)
+    t.set_editor_property("save", False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+    tex = unreal.load_asset(dest + "/" + name)
+    if not tex:
+        warn("%s: wear map didn't import" % name)
+        return
+    try:
+        tex.set_editor_property("srgb", False)
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+    except Exception as e:
+        warn("%s: %s" % (name, e))
+    eal.save_loaded_asset(tex)
+
+
+WEAR_TAG = "DIWearBake"
 
 
 def has_fine_uvs(mesh):
@@ -282,21 +365,31 @@ def import_kind(kind, force):
         # (A mesh imported before the parts carried their rust boxes, or whose surfaces have changed since
         # (the Ranger's bed is steel now), is imported again: Docs/Condition.md. So is one reshaped since,
         # its box no longer the part's: same_box.)
+        wear_png, wear_hash = wear_of(folder, part)
         if not force and eal.does_asset_exist(path):
             old = unreal.load_asset(path)
-            if has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
+            # (A part baked since it was imported comes in again: its glb now carries the bake's UV 3.)
+            same_bake = not wear_png or eal.get_metadata_tag(old, WEAR_TAG) == wear_hash
+            if same_bake and has_rust_uvs(old) and same_slots(old, part) and same_size(old, part) and same_box(old, part):
                 # (A part that has gained fixings since, an axle made to come off: its sockets, and no more.)
                 changed = add_sockets(old, part)
-                if not has_fine_uvs(old):
+                if set_nanite(old, part):
+                    changed = True
+                if not has_fine_uvs(old) and not wear_png:
                     fine_uvs(old)
                     changed = True
                 if changed:
                     eal.save_loaded_asset(old)
                 continue
         mesh = import_mesh(os.path.join(folder, part["file"]), kind, "SM_%s_%s" % (title(kind), part["id"]))
-        no_nanite(mesh)
+        set_nanite(mesh, part)
         rust_uvs(mesh)
-        fine_uvs(mesh)
+        if wear_png:
+            wear_uvs(mesh)
+            import_wear(kind, part["id"], wear_png)
+            eal.set_metadata_tag(mesh, WEAR_TAG, wear_hash)
+        else:
+            fine_uvs(mesh)
         give_materials(mesh)
         add_sockets(mesh, part)
         if part.get("group") in ("part", "running"):

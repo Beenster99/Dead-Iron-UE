@@ -56,6 +56,8 @@ struct ItemKind
 	bool bEmpty = false;
 	// A tool every player always has (category Tool).
 	bool bBackpack = false;
+	// What it is made of, lying down as a Chaos body (a Data/Physics/materials.json name, Docs/Physics.md).
+	std::string Mat = "steel";
 };
 
 class ItemTable

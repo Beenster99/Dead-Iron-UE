@@ -4,6 +4,8 @@
 // what Dead Iron does when that piece is absent.
 #include "Truck.h"
 
+#include "Ground/MudContact.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -45,6 +47,10 @@ struct Contact
 	double Rut = 0, Plough = 0, Pit = 0, Soft = 0;
 	int Board = -1; // the plank this wheel stands on (IBoards), or -1
 	double Gap = 0; // and how far the ground is below that plank's underside there
+	// (A physics engine's wheel probe, ExternalBody: the face it found, and whether that is a made
+	// thing (a deck, a ramp, another truck: hard, never dug) rather than the ground.)
+	bool Probed = false, Made = false;
+	V3 HitN;
 };
 
 // The road wheels' angles for a steering position (-1..1): the inner wheel turns more, so both roll round one centre.
@@ -368,8 +374,54 @@ void TruckSim::Right(TruckState& t, const ITerrain& Ground) const
 	// Her heading from her nose (design -z), or from her right side when she stands on her nose or tail.
 	const V3 F = V3(0, 0, -1).Rotated(t.Rot), Rt = V3(1, 0, 0).Rotated(t.Rot);
 	const double Yaw = (F.x * F.x + F.z * F.z > 0.04) ? std::atan2(-F.x, -F.z) : std::atan2(-Rt.z, Rt.x);
-	t.Rot = Quat::FromAxisAngle(V3(0, 1, 0), Yaw);
+	const Quat Level = Quat::FromAxisAngle(V3(0, 1, 0), Yaw);
+	// Stood with the ground's slope under her wheels, not level: on a hillside a long truck stood level has its
+	// uphill end in the ground, and a physics engine throws her out of it (8 Dec: the Carrier, righted on a 20
+	// degree bank, went straight back over). The slope is a plane fitted to the ground under her wheels.
+	double Sx = 0, Sz = 0, Sh = 0, Sxx = 0, Szz = 0, Sxz = 0, Sxh = 0, Szh = 0;
+	int Np = 0;
+	for (const TruckKit::Mount& m : K.Mounts)
+	{
+		const V3 Wp = m.P.Rotated(Level);
+		const double h = Ground.Height(t.Pos.x + Wp.x, t.Pos.z + Wp.z);
+		Sx += Wp.x; Sz += Wp.z; Sh += h; Sxx += Wp.x * Wp.x; Szz += Wp.z * Wp.z; Sxz += Wp.x * Wp.z; Sxh += Wp.x * h; Szh += Wp.z * h;
+		Np++;
+	}
+	V3 Normal(0, 1, 0);
+	if (Np >= 3)
+	{
+		// Least squares h = a + b x + c z, about her centre.
+		const double Mx = Sx / Np, Mz = Sz / Np, Mh = Sh / Np;
+		const double Cxx = Sxx / Np - Mx * Mx, Czz = Szz / Np - Mz * Mz, Cxz = Sxz / Np - Mx * Mz;
+		const double Cxh = Sxh / Np - Mx * Mh, Czh = Szh / Np - Mz * Mh;
+		const double Det = Cxx * Czz - Cxz * Cxz;
+		if (std::fabs(Det) > 1e-9)
+		{
+			const double b = (Cxh * Czz - Czh * Cxz) / Det, c = (Czh * Cxx - Cxh * Cxz) / Det;
+			Normal = V3(-b, 1, -c).Normalized();
+		}
+	}
+	// (No steeper than 30 degrees: past that she would only roll off again, and slides down it instead.)
+	const double MaxTilt = 30.0 * 3.14159265358979 / 180.0;
+	double Tilt = std::acos(std::max(-1.0, std::min(1.0, Normal.y)));
+	V3 Axis = V3(0, 1, 0).Cross(Normal);
+	const Quat Slope = (Axis.Length() > 1e-6) ? Quat::FromAxisAngle(Axis.Normalized(), std::min(Tilt, MaxTilt)) : Quat();
+	t.Rot = Quat::Mul(Slope, Level).Normalized();
+	// High enough that no wheel at its rest length and no point of her body is in the ground (10 cm clear).
 	t.Pos.y = Ground.Height(t.Pos.x, t.Pos.z) + K.Com.y + 0.1;
+	const V3 Up = V3(0, 1, 0).Rotated(t.Rot);
+	double Lift = 0;
+	for (size_t i = 0; i < K.Mounts.size(); i++)
+	{
+		const V3 Foot = K.Mounts[i].P.Rotated(t.Rot) + t.Pos - Up * (RestLengthOf(i) + K.R);
+		Lift = std::max(Lift, Ground.Height(Foot.x, Foot.z) + 0.1 - Foot.y);
+	}
+	for (const V3& P : K.BodyPoints)
+	{
+		const V3 Wp = P.Rotated(t.Rot) + t.Pos;
+		Lift = std::max(Lift, Ground.Height(Wp.x, Wp.z) + 0.1 - Wp.y);
+	}
+	t.Pos.y += Lift;
 	t.Vel = V3();
 	t.AngVel = V3();
 	t.Speed = 0;
@@ -435,14 +487,16 @@ void TruckSim::StepTracks(TruckState& t, double SprocketL, double SprocketR, dou
 
 // ---- one small step (stepTruck) ----
 
-void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch, const IWater* Water) const
+void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig, const std::vector<Obstacle>* Others, IBoards* Boards, IWinch* Winch, const IWater* Water, ExternalBody* Ext) const
 {
+	// (A physics engine's body, Docs/TruckPhysics.md: it has her pose and velocities already in `t`, and
+	// gravity and her body's touches are its own. The step sums the rest and leaves her where she is.)
+	const IWheelProbe* Probe = Ext ? Ext->Probe : nullptr;
 	const double R = K.R;
 	const V3& COM = K.Com;
 	const auto& Su = T.Suspension;
 	const auto& TY = T.Tyre;
 	const auto& M = W.Mud; // (the mud is the ground's, not the vehicle's)
-	const auto& DG = W.Dig;
 	const auto& RG = T.Running;
 	const int N = int(t.Wheels.size());
 	if (N > MaxWheels) return;
@@ -462,7 +516,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const V3 Fwd = V3(0, 0, -1).Rotated(B.Rot);
 	// Her mass, less the parts that have come off her.
 	const double Own = T.Mass - t.MassOff;
-	B.Force = V3(0, -Own * G, 0);
+	B.Force = Ext ? V3(0, 0, 0) : V3(0, -Own * G, 0);
 	B.Torque = V3(0, 0, 0);
 	// The parts she carries: their weight where they lie on her floor, their mass added for getting going, stopping and turning.
 	const double Cargo = t.Cargo;
@@ -484,6 +538,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 
 	// ---- 1. suspension: each wheel's ray, spring and load ----
 	std::array<Contact, MaxWheels> Cs;
+	// (What the mud module was told of each wheel and found: MudContact.h.)
+	std::array<MudContact::FWheel, MaxWheels> Ins;
+	std::array<MudContact::FContact, MaxWheels> Mcs;
 	for (int i = 0; i < N; i++)
 	{
 		WheelState& w = t.Wheels[size_t(i)];
@@ -516,6 +573,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const double Down = -Up.y;
 		double Len = Unbounded;
 		c.Board = -1;
+		c.Probed = c.Made = false;
 		if (Down < -Su.Sideways)
 		{
 			// What is under the wheel at (x, z): the ground less the wheel's own sinkage, or a plank's
@@ -552,6 +610,17 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			const double RWheel = Off ? R * RG.Drum : R - TY.FlatDrop * (1 - w.Pressure);
 			// (Not ported: drive-up ramps' edges, bridges' decks, a transporter's ramps.)
 			Len = Ray - RWheel;
+			// (A physics engine's body, ExternalBody: the wheel itself cast down her "down" against made
+			// things (another truck, a deck, a ramp, cargo). Higher than the ground, it stands on that.)
+			WheelHit H;
+			if (Probe && Probe->Probe(i, Hp, Up * -1.0, std::fmin(Len, Su.MaxLength) + RWheel, RWheel, T.Wheel.Width, H) && !H.Ground && H.Dist < Len)
+			{
+				Len = H.Dist;
+				c.Point = H.Point;
+				c.Probed = c.Made = true;
+				c.HitN = H.Normal;
+				c.Board = -1;
+			}
 		}
 		if (Len >= Su.MaxLength)
 		{
@@ -576,7 +645,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		w.Load = Load;
 		if (!w.Contact) continue;
 
-		c.N = Ground.Normal(c.Point.x, c.Point.z);
+		c.N = c.Probed ? c.HitN : Ground.Normal(c.Point.x, c.Point.z);
 		// The wheel's heading on the ground: her forward, turned by the steering, laid in the ground's plane.
 		c.F = Fwd * std::cos(w.Steer);
 		c.F.AddScaled(Right, std::sin(w.Steer));
@@ -588,55 +657,46 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		c.Vy = VPoint.Dot(c.S);
 		c.Load = Load;
 		c.On = true;
-		// (As the weather has left it.)
-		w.Soft = Ground.Softness(c.Point.x, c.Point.z);
-		// (Worked ground, Docs/Ground.md: churned by wheels going over and over it, softer still; the
-		// wetter it already is, the more. Nothing where the dig map keeps no work: Dead Iron's own.)
-		if (Dig && DG.WorkSoften > 0)
-		{
-			const double Wk = Dig->Worked(c.Point.x, c.Point.z);
-			if (Wk > 0) w.Soft += (1 - w.Soft) * DG.WorkSoften * Wk * Clamp(w.Soft / DG.WorkWet, 0, 1);
-		}
-		// What the ground remembers (the dig map). Just AHEAD of the wheel, the way it is rolling:
-		// ground this wheel has not yet pressed itself. (Standing still it keeps what it last read.)
-		c.Rut = 0;
-		if (Dig)
-		{
-			if (std::fabs(c.Vx) > 0.05)
-			{
-				const double a = Sign(c.Vx) * DG.Ahead;
-				// (The deepest of three places across the tread: a wheel a hand's breadth off the line of a rut is still in it.)
-				const double ax = c.Point.x + c.F.x * a;
-				const double az = c.Point.z + c.F.z * a;
-				const double b = DG.Tread * 0.7;
-				w.Dug = std::fmax(std::fmax(Dig->DepthAt(ax, az), Dig->DepthAt(ax + c.S.x * b, az + c.S.z * b)), Dig->DepthAt(ax - c.S.x * b, az - c.S.z * b));
-			}
-			// And either side of it: the rut's walls. Positive: deeper toward the wheel's `s` side.
-			const double e = 0.25;
-			c.Rut = (Dig->DepthAt(c.Point.x + c.S.x * e, c.Point.z + c.S.z * e) - Dig->DepthAt(c.Point.x - c.S.x * e, c.Point.z - c.S.z * e)) / (2 * e);
-		}
-		else w.Dug = 0;
-		// Pressed ground carries a wheel at the rut's floor without being ploughed again, unless it is
-		// bog, which is only stirred. `plough` is how far this wheel is having to press fresh ground.
-		const double Kept = 1 - Clamp((w.Soft - DG.ChurnFrom) / (DG.ChurnFull - DG.ChurnFrom), 0, 1);
-		c.Plough = std::fmax(0.0, w.Sink - w.Dug * Kept);
-		// Pressed ground is also FIRMER under the tyre (again, not bog).
-		c.Soft = w.Soft * (1 - DG.Compact * Kept * Clamp(w.Dug / DG.CompactDepth, 0, 1));
+		// The ground under it, its ruts and the mud: Sim/Ground/MudContact.h (shared with the trucks on Unreal's physics).
+		const bool BareHere = Tracked && TrackOff[i & 1];
+		MudContact::FWheel& In = Ins[size_t(i)];
+		In.Point = c.Point;
+		In.F = c.F;
+		In.S = c.S;
+		In.Vx = c.Vx;
+		In.Vy = c.Vy;
+		In.Load = Load;
+		In.Radius = R;
+		In.Omega = w.Omega;
+		In.Slip = w.Slip;
+		In.Spread = Tracked ? (BareHere ? 1.0 : TR.Spread) : (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (m.Front ? 1.0 : TY.RearSpread);
+		In.Bearing = BareHere ? K.Bearing * BareWheel : K.Bearing;
+		In.HalfWidth = T.Wheel.Width * 0.5;
+		In.Tracked = Tracked;
+		In.Bare = BareHere;
+		In.Grass = Ground.Surface(c.Point.x, c.Point.z) == SurfaceGrass;
+		MudContact::FState St{w.Sink, w.Dug, w.Soft};
+		MudContact::FContact& Mc = Mcs[size_t(i)];
+		MudContact::Read(W, Ground, Dig, In, St, Mc);
+		w.Soft = St.Soft;
+		w.Dug = St.Dug;
+		c.Rut = Mc.Rut;
+		c.Plough = Mc.Plough;
+		c.Soft = Mc.Soft;
 		// The ground here: softer means less grip, and grip that needs more slip to build. (A tyre let
 		// down spreads over more ground: soft ground costs it less grip. Down on its rim, it has little.)
 		// (Vehicle upgrades, Docs/VehicleUpgrades.md: twin rears spread a rear wheel's load wider; a tread
 		// for mud loses less grip in it (SoftLoss) and may hold less, or more, on tarmac (HardGrip). Her
 		// own tyres are 1, 1, 1, and change nothing.)
 		// (A road wheel whose track is off stands on the ground itself: no spread at all.)
-		const double Spread = Tracked ? (TrackOff[i & 1] ? 1.0 : TR.Spread) : (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (m.Front ? 1.0 : TY.RearSpread);
 		const double OnRim = 1 - TY.FlatGripLoss * Clamp((TY.Rim - w.Pressure) / TY.Rim, 0, 1);
 		const double Hard = (Ground.Surface(c.Point.x, c.Point.z) == SurfaceHard ? TY.HardGrip * DeadIronBench::Tyres::HardGrip(Tread) : 1.0);
-		c.Mu = Off ? RG.DrumGrip : std::fmax(0.05, TY.Mu * Hard - (M.MuLoss * TY.SoftLoss * DeadIronBench::Tyres::SoftLossMul(Tread) * c.Soft) / Spread) * OnRim;
+		c.Mu = Off ? RG.DrumGrip : MudContact::Grip(W, TY.Mu * Hard, TY.SoftLoss, DeadIronBench::Tyres::SoftLossMul(Tread), In.Spread, OnRim, c.Soft);
 		// (Snow, Docs/Weather.md "Snow": less grip, worse packed or on ice, set by the difficulty; a mud
 		// tread or tracks lose less. Deep snow drags like soft ground. None where no snow lies: Dead Iron's own.)
 		{
 			SnowPatch Sn;
-			if (Ground.SnowAt(c.Point.x, c.Point.z, Sn))
+			if (!c.Made && Ground.SnowAt(c.Point.x, c.Point.z, Sn))
 			{
 				// (Packed by the ground's work, this wheel's own rut, or the wheels and boots before it.)
 				const double Packed = std::fmax(Sn.Packed, Dig ? Clamp(std::fmax(Dig->Worked(c.Point.x, c.Point.z), w.Dug / 0.04), 0, 1) : 0.0);
@@ -656,17 +716,13 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 				}
 			}
 		}
-		c.SlipPeak = Lerp(TY.SlipPeak, M.SlipPeakSoft, c.Soft);
-		c.AnglePeak = Lerp(TY.AnglePeak, M.AnglePeakSoft, c.Soft);
-		// A hole spun out of grass: how far she is down in it, below the rut ahead and below what the
-		// turf and the mud alone would let her sink (so rolling on grass is never a hole to climb).
-		c.Pit = 0;
-		if (!Tracked && Ground.Surface(c.Point.x, c.Point.z) == SurfaceGrass)
-		{
-			const double Digs = Clamp((c.Soft - M.DigFrom) / (1 - M.DigFrom), 0, 1);
-			const double Base = std::fmax(std::fmax(w.Dug * Kept, M.Turf.Tear), std::fmax((M.MaxSink * Digs) / std::sqrt(Spread), M.StaticSink * w.Soft * 1.5));
-			c.Pit = std::fmax(0.0, std::fmin(R * 0.98, w.Sink - Base));
-		}
+		// (Snow may have changed how soft and how gripping it is: the peaks and the hole from what it is now.)
+		Mc.Soft = c.Soft;
+		St.Soft = w.Soft;
+		MudContact::Peaks(W, Dig, In, TY.SlipPeak, TY.AnglePeak, St, Mc);
+		c.SlipPeak = Mc.SlipPeak;
+		c.AnglePeak = Mc.AnglePeak;
+		c.Pit = Mc.Pit;
 		if (c.Board >= 0)
 		{
 			// On a plank: firm wood under the tyre, nothing to plough, no rut's walls; and the plank
@@ -680,6 +736,23 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			c.AnglePeak = TY.AnglePeak;
 			Boards->Bear(c.Board, Load, c.Gap);
 		}
+		else if (c.Made)
+		{
+			// On a made thing (a deck, a ramp, another truck): hard, nothing to plough or rut, no pit.
+			w.Soft = c.Soft = 0;
+			c.Rut = 0;
+			c.Plough = 0;
+			c.Pit = 0;
+			w.Dug = 0;
+			c.Mu = TY.Mu * TY.HardGrip * DeadIronBench::Tyres::HardGrip(Tread) * OnRim;
+			c.SlipPeak = TY.SlipPeak;
+			c.AnglePeak = TY.AnglePeak;
+		}
+		// (What the mud module's later steps work from: as the snow and planks have left it.)
+		Mcs[size_t(i)].Soft = c.Soft;
+		Mcs[size_t(i)].Rut = c.Rut;
+		Mcs[size_t(i)].Plough = c.Plough;
+		Mcs[size_t(i)].Pit = c.Pit;
 		// The ground holds the wheel up.
 		B.Push(c.N * Load, c.Point);
 	}
@@ -743,7 +816,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const bool FrontDrive = !Tracked && t.FourWD && FrontShaft;
 	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, t.Range);
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
-	const EngineTorques Torques = StepEngine(T, W, t, dt, Winch ? Winch->EngineDrag(t) : 0);
+	const EngineTorques Torques = StepEngine(T, W, t, dt, (Winch ? Winch->EngineDrag(t) : 0) + std::fmax(0.0, t.PtoLoad));
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;
@@ -897,8 +970,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// Rolling resistance, and the work of turning a wheel in mud. (A track presses the ground far less
 		// hard than a tyre, so soft ground costs it less to cross: by the root of its spread. A road wheel
 		// whose track is off rolls `OffRolling` times as hard.)
-		const double Lighter = Tracked ? 1 / std::sqrt(TR.Spread) : 1;
-		const double Churn = c.Load * R * (TY.Rolling * (Tracked && TrackOff[i & 1] ? TR.OffRolling : 1) * (1 + TY.FlatDrag * (1 - w.Pressure) * (1 - w.Pressure)) + M.ChurnSoft * c.Soft * Lighter + (M.ChurnSink * c.Plough) / M.MaxSink);
+		const double Churn = MudContact::Churn(W, Ins[size_t(i)], TY.Rolling * (Tracked && TrackOff[i & 1] ? TR.OffRolling : 1) * (1 + TY.FlatDrag * (1 - w.Pressure) * (1 - w.Pressure)), TR.Spread, Mcs[size_t(i)]);
 		P.Add(0, Churn / 0.3, Churn)->A[SpinOf(i)] = 1;
 		// The tyre: tread speed against ground speed, up to its grip. At a standstill the tread's
 		// "brush" (bx) adds a spring, so she can stand on a slope.
@@ -955,16 +1027,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		w.By = Clamp(w.By, -MaxStretch, MaxStretch);
 		V3 F = c.F * Fx;
 		F.AddScaled(c.S, Fy);
-		// The mud piled against a sunk wheel resists her moving, along and (half as much) across.
-		double Drag = c.Load * ((M.DragSoft * c.Soft) / (Tracked ? std::sqrt(TR.Spread) : 1) + (M.DragSink * c.Plough) / M.MaxSink) * (1 + M.DragSpeed * std::fabs(c.Vx));
-		// Down in a hole of its own, the wheel has the hole's wall to climb: a wheel of radius R
-		// against a step h high is held back by its load times sqrt(h(2R - h)) / (R - h).
-		if (c.Pit > 0)
-		{
-			const auto& SO = M.Turf;
-			const double h = c.Pit;
-			Drag += c.Load * std::fmin(SO.WallMost, (SO.Wall * std::sqrt(h * (2 * R - h))) / std::fmax(0.02 * R, R - h));
-		}
+		// The mud piled against a sunk wheel resists her moving, along and (half as much) across; and a hole of its own to climb out of.
+		const double Drag = MudContact::Drag(W, Ins[size_t(i)], TR.Spread, Mcs[size_t(i)]);
 		if (Drag > 0)
 		{
 			// (Full strength by 5 cm/s: once she is beaten she all but stops, rather than creeping on.)
@@ -973,7 +1037,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			F.AddScaled(c.S, -Clamp(Kd * c.Vy, -Drag * 0.5, Drag * 0.5));
 		}
 		// The rut's walls push the wheel toward the deeper side.
-		if (c.Rut) F.AddScaled(c.S, c.Load * Clamp(DG.Hold * c.Rut, -DG.HoldMax, DG.HoldMax));
+		if (c.Rut) F.AddScaled(c.S, MudContact::Hold(W, Ins[size_t(i)], Mcs[size_t(i)]));
 		B.Push(F, c.Point);
 	}
 
@@ -982,15 +1046,17 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// more than `mu` of what it presses with; past that it slides, its spot dragged along behind.
 	// And, while she is over too far for her wheels' springs, each tyre's outer face; and upright,
 	// each axle's end just inside its wheel, where it rides with the hub (grounded out on her axles).
-	const int Nb = int(K.BodyPoints.size());
-	if (int(t.Scrape.size()) < Nb + 2 * N) t.Scrape.resize(size_t(Nb + 2 * N));
+	// (Not with a physics engine's body: her real shape meets the ground, the posts and the trucks there.)
+	const int Nb = Ext ? 0 : int(K.BodyPoints.size());
+	if (Ext) t.Scrape.clear();
+	else if (int(t.Scrape.size()) < Nb + 2 * N) t.Scrape.resize(size_t(Nb + 2 * N));
 	const double GripK = T.Mass * T.Body.Grip;
 	// (Never a track's: her hull lies on the ground over them.)
 	const int Faces = Tracked || Up.y > Su.Sideways ? 0 : N;
 	const int Axles = Tracked || Faces || !T.Body.HasAxleEnd ? 0 : N;
 	for (int i = Nb + Faces; i < int(t.Scrape.size()); i++)
 		if (!Axles || i < Nb + N || i >= Nb + 2 * N) t.Scrape[size_t(i)].Set = false;
-	for (int i = 0; i < Nb + N + Axles; i++)
+	for (int i = 0; i < (Ext ? 0 : Nb + N + Axles); i++)
 	{
 		if (i >= Nb + Faces && i < Nb + N) continue;
 		V3 Hp;
@@ -1056,7 +1122,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	}
 	// (Not ported: her soft shell, a wrecker's stabiliser legs.)
 
-	// Posts and trees: solid. Her bumpers and sides are pushed back out of them.
+	// Posts and trees: solid. Her bumpers and sides are pushed back out of them. (A physics engine's
+	// body meets them by its real shape.)
+	if (!Ext)
 	{
 		thread_local std::vector<Obstacle> Near;
 		Ground.ObstaclesNear(B.Pos.x, B.Pos.z, 6, Near);
@@ -1100,6 +1168,14 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	}
 
 	// ---- 4. move the chassis ----
+	// (A physics engine's body: hand it the sums; it moves her over this step.)
+	if (Ext)
+	{
+		Ext->Force = B.Force;
+		Ext->Torque = B.Torque;
+	}
+	else
+	{
 	B.Vel.AddScaled(B.Force, dt / Laden);
 	// Turning: in her own frame, where the moments of inertia are fixed numbers.
 	const Quat QInv = B.Rot.Conjugate();
@@ -1120,6 +1196,7 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		const Quat Dq = Quat::FromAxisAngle(B.AngVel * (1 / Turn), Turn * dt);
 		B.Rot = Quat::Mul(Dq, B.Rot).Normalized();
 	}
+	}
 
 	// ---- 5. sinking, digging in and climbing out ----
 	for (int i = 0; i < N; i++)
@@ -1132,72 +1209,18 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 			w.Sink = std::fmax(std::fmax(std::fmin(w.Sink, w.Dug), w.Sink - 0.5 * dt), 0.0);
 			continue;
 		}
-		if (c.Board >= 0)
+		if (c.Board >= 0 || c.Made)
 		{
-			// On a plank it neither digs nor marks the ground; rolling, its old sinkage is left behind.
+			// On a plank (or a made thing) it neither digs nor marks the ground; rolling, its old sinkage is left behind.
 			w.Sink += (w.Dug - w.Sink) * std::fmin(1.0, (std::fabs(c.Vx) * dt) / M.RecoverLength);
 			continue;
 		}
-		const double Digs = Clamp((c.Soft - M.DigFrom) / (1 - M.DigFrom), 0, 1);
-		// How far she simply settles: by how hard the tyre presses the ground (its load over its
-		// footprint), against the Ranger's standing. A light vehicle on small tyres settles less.
-		// (A road wheel whose track is off stands on the ground itself: no spread, and only its rim bears.)
-		const bool Bare = Tracked && TrackOff[i & 1];
-		const double Spread = Tracked ? (Bare ? 1.0 : TR.Spread) : (1 + TY.Footprint * (1 - std::fmax(w.Pressure, TY.Rim))) * (K.Mounts[size_t(i)].Front ? 1.0 : TY.RearSpread);
-		const double Settled = M.StaticSink * w.Soft * Clamp(c.Load / ((Bare ? K.Bearing * BareWheel : K.Bearing) * Spread), 0, 1.5);
-		// On grass a spinning (or dragged) tyre tears the turf even where the ground is too firm to dig.
-		const auto& TF = M.Turf;
-		const bool Grass = Ground.Surface(c.Point.x, c.Point.z) == SurfaceGrass;
-		const double Deepest = std::fmax(std::fmax(Settled, (M.MaxSink * Digs) / std::sqrt(Spread)), Grass ? (Tracked ? TR.Tear : TF.Tear) : 0);
-		// Spinning (or dragged locked) digs. (A track turning scrubs sideways over the ground at its ends:
-		// that tears it as wheelspin does, whatever she weighs on it: not eased by her spread.)
-		const double Tearing = std::fabs(w.Slip) / Spread + (Tracked ? TR.Scrub * std::fabs(c.Vy) : 0);
-		if (w.Sink < Deepest) w.Sink = std::fmin(Deepest, w.Sink + (M.DigRate * Digs + (Grass ? TF.Rate : 0)) * Tearing * dt);
-		// And under the turf, a tyre SPINNING (its tread outrunning the ground: not a locked skid)
-		// throws the soil out from under itself, faster and deeper the wetter it is.
-		// (Not a track: its own scrubbing, above.)
-		if (Grass && !Tracked)
-		{
-			const double Tread = w.Omega * R;
-			const double Spin = std::fabs(Tread) > std::fabs(c.Vx) ? std::fmin(TF.SpinMost, std::fabs(Tread - c.Vx)) : 0;
-			const double Wet = Clamp(w.Soft / TF.Wet, 0, 1);
-			const double SoilDeep = (Lerp(TF.Deep0, TF.Deep1, Wet) * R) / std::sqrt(Spread);
-			const double Grassy = 1 - Clamp((w.Soft - TF.Mud0) / (TF.Mud1 - TF.Mud0), 0, 1);
-			if (Spin > TF.SpinFrom && Grassy > 0 && w.Sink < SoilDeep) w.Sink = std::fmin(SoilDeep, w.Sink + (Lerp(TF.SoilRate0, TF.SoilRate1, Wet) * Grassy * Spin * dt) / Spread);
-		}
-		// Rolling on brings it back toward where it would simply settle, or to the floor of the rut already there.
-		const double Floor = std::fmax(Settled, w.Dug);
-		w.Sink += (Floor - w.Sink) * std::fmin(1.0, (std::fabs(c.Vx) * dt) / M.RecoverLength);
-		// Standing still it settles in over about a second.
-		if (w.Sink < Settled) w.Sink += (Settled - w.Sink) * std::fmin(1.0, dt / 0.8);
-		// And the ground keeps the mark. Bog slumps back into the hole behind the wheel.
-		// (On grass a rolling tyre flattens a track into it, however firm.)
-		const double Mark = std::fmax(w.Sink, Grass && c.Load > 0 ? TF.Press : 0);
-		if (Dig && Mark >= DG.From)
-		{
-			// Worked ground: the more she weighs on it, the further she rolls over it and the faster she
-			// spins on it, the more churned it gets; soft (wet) ground works up fastest, firm hardly at all.
-			if (DG.WorkPerM > 0 || DG.WorkSpin > 0)
-			{
-				const double Bear = Clamp(c.Load / ((Bare ? K.Bearing * BareWheel : K.Bearing) * Spread), 0, 1.5);
-				const double Spun = std::fmin(3.0, std::fabs(w.Omega * R - c.Vx));
-				const double Give = Clamp(w.Soft / DG.WorkWet, 0, 1);
-				const double Amount = (DG.WorkPerM * std::fabs(c.Vx) * Bear + DG.WorkSpin * Spun) * Give * Give * dt;
-				if (Amount > 0) Dig->Work(c.Point.x, c.Point.z, Amount);
-			}
-			const double Churn = Clamp((w.Soft - DG.ChurnFrom) / (DG.ChurnFull - DG.ChurnFrom), 0, 1);
-			const double Deep = Mark * (1 - DG.Slump * Churn);
-			if (Tracked)
-			{
-				// (A track's mark is as wide as its plates: pressed at `Press` places across them.)
-				for (int k = 0; k < TR.Press; k++)
-				{
-					const double o = ((k + 0.5) / TR.Press - 0.5) * (TR.Width - DG.Tread);
-					Dig->Press(c.Point.x + c.S.x * o, c.Point.z + c.S.z * o, Deep);
-				}
-			}
-			else Dig->Press(c.Point.x, c.Point.z, Deep);
-		}
+		MudContact::FWheel& In = Ins[size_t(i)];
+		In.Omega = w.Omega;
+		In.Slip = w.Slip;
+		MudContact::FState St{w.Sink, w.Dug, w.Soft};
+		MudContact::Sink(W, TR, Dig, In, Mcs[size_t(i)], dt, St);
+		w.Sink = St.Sink;
 	}
 
 	t.Pos = B.Pos;

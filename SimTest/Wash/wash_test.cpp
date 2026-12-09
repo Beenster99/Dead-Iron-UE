@@ -1,14 +1,12 @@
 // The pressure washer (Source/DeadIron/Sim/Wash, Docs/Washer.md): Dead Iron's power wash (a fast narrow jet
 // that washes the mud off where it hits) on the wetness system's dirt bands, through a wash map per truck; the
-// person's 80 % mark; the water jet and its mist (Sim/Jet/Jet); the mud coat scrubbed where the jet hits and
-// the mud knocked off falling away (Sim/Mud); and the machine's draw on the generators (Sim/Lights/Power).
+// person's 80 % mark; the water jet and its mist (Sim/Jet/Jet); and the machine's draw on the generators
+// (Sim/Lights/Power). (The mud coat the jet scrubs is the GPU's since 2026-12: Tools/washer/wash_test.ps1.)
 #include <array>
 #include <cmath>
 #include <string>
 
 #include "Lights/Power.h"
-#include "Mud/MudBody.h"
-#include "Mud/MudFling.h"
 #include "Jet/Jet.h"
 #include "Vehicle/SimJson.h"
 #include "Wash/Wash.h"
@@ -170,59 +168,9 @@ int main()
 		SIMTEST_CHECK(J.Idle(), "let go, the jet stops and the mist clears");
 	}
 
-	SIMTEST_SECTION("The coat: the jet scrubs the mud off where it hits, and the mud falls away");
-	{
-		DeadIronSim::FMudCoat C;
-		C.SetBox(V3(-1, 0, -2), V3(1, 2, 2));
-		const V3 Side(-1.0, 0.5, 0.5), Out(-1, 0, 0);
-		for (int I = 0; I < 60; ++I) C.Strike(Side + V3(0, 0.002 * I, 0.003 * I), Out, V3(1, 0, 0), 0.05, true, 0.8);
-		const V3 Far(-1.0, 0.5, -1.5);
-		for (int I = 0; I < 60; ++I) C.Strike(Far + V3(0, 0.002 * I, 0.003 * I), Out, V3(1, 0, 0), 0.05, true, 0.8);
-		const double Before = C.ThickAt(0, Side), FarBefore = C.ThickAt(0, Far);
-		SIMTEST_CHECK(Before > 0.3 && FarBefore > 0.3, "two caked patches on her side");
-		double Took = C.Scrub(Side, Out, 0.3, 0.9);
-		SIMTEST_NEAR(C.WetAt(0, Side), 1.0, 1e-6, "what the jet leaves is soaked");
-		for (int I = 0; I < 10; ++I) Took += C.Scrub(Side, Out, 0.3, 0.6);
-		SIMTEST_CHECK(Took > 0, "the jet takes mud off the coat");
-		SIMTEST_CHECK(C.ThickAt(0, Side) < 0.05, "where it is aimed comes up clean");
-		SIMTEST_NEAR(C.ThickAt(0, Far), FarBefore, 1e-6, "the patch 2 m along is untouched");
-		// Her band mud (drawn from her bands everywhere at a height) washed off where it hit, and only there; and
-		// packed into the coat's A for her material (0.9.0: "power wash does not remove mud. Wheels instantly clean").
-		SIMTEST_CHECK(C.WashedAt(0, Side) > 0.95, "her band mud where it is aimed is washed off");
-		SIMTEST_CHECK(C.WashedAt(0, V3(-1.0, 1.4, 0.5)) == 0 && C.WashedAt(0, Far) == 0, "but not 0.9 m above it, nor 2 m along");
-		SIMTEST_CHECK(C.WashedAt(1, V3(1.0, 0.5, 0.5)) == 0, "nor on her other side");
-		const V3 Clean(-1.0, 1.0, -0.8);
-		double Area = 0;
-		C.Scrub(Clean, Out, 0.3, 0.6, &Area);
-		SIMTEST_CHECK(C.WashedAt(0, Clean) > 0.3 && Area > 0.05, "where she has no coat, her band mud still comes off (and the area is told)");
-		{
-			int X0, Y0, W, H;
-			C.TakeDirty(X0, Y0, W, H);
-			std::vector<uint8_t> Px;
-			C.PackBGRA(0, 0, C.Tile(), C.Tile(), Px);
-			uint8_t MostA = 0;
-			for (size_t I = 3; I < Px.size(); I += 4) MostA = std::max(MostA, Px[I]);
-			SIMTEST_CHECK(MostA > 240, "the washed share goes to her material in A");
-		}
-		C.Unwash(0.0, 0.75);
-		SIMTEST_CHECK(C.WashedAt(0, Side) == 0 && C.WashedAt(0, Clean) > 0.3, "muddy again low down: washed there no more (higher up still)");
-		C.Clear();
-		SIMTEST_CHECK(C.WashedAt(0, Clean) == 0, "a clean coat starts unwashed");
-
-		DeadIronSim::FMudFling F;
-		DeadIronSim::FMudBody Body;
-		Body.Shape.Reset(V3(-1, 0, -2), V3(1, 2, 2));
-		Body.Shape.AddBox(V3(-1, 0.3, -2), V3(1, 2, 2));
-		Body.FitCoat();
-		Body.UpdateReach();
-		const double Vol0 = Body.Coat.Volume();
-		for (int I = 0; I < 30; ++I) F.Shed(V3(-1.05, 0.6, 0.0), V3(-0.5, 1.0, 0.3 * (I % 3 - 1)), I % 5 == 0);
-		SIMTEST_CHECK(F.GlobsFlying() + F.SpecksFlying() == 30, "the mud knocked off flies");
-		std::vector<DeadIronSim::FMudBody*> Bodies{&Body};
-		for (int I = 0; I < 200; ++I) F.Step(1.0 / 60.0, [](double, double) { return 0.0; }, Bodies);
-		SIMTEST_CHECK(F.GlobsFlying() + F.SpecksFlying() == 0, "and falls to the ground");
-		SIMTEST_NEAR(Body.Coat.Volume(), Vol0, 1e-9, "none of it sticks back on her");
-	}
+	// (The coat scrubbed where the jet hits, and the mud it knocks off, are the GPU's since the mud went to Niagara,
+	// 2026-12: NS_DIMudFling's washer drops clear RT_MudCoat where they strike. Checked in the engine by
+	// Tools/washer/wash_test.ps1.)
 
 	SIMTEST_SECTION("Power: the wall and both generators run it");
 	{

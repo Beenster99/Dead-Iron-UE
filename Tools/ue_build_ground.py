@@ -236,31 +236,93 @@ if (wfade > 0.002 && rut > 0.01)
 }
 """
 
-RUT_COLOUR = RUT_COMMON + """
+# Deep mud (Docs/Ground.md "Deep mud"): how churned a point is (ruts and the mud pushed up beside them, not
+# under standing water): where the scanned wet mud (the estate's rut_mud role) replaces the ground's own.
+RUT_CHURN = """
+float churn = saturate(abs(c.r) / 0.05) * fade * (1.0 - puddle);
+"""
+
+RUT_COLOUR = RUT_COMMON + RUT_CHURN + """
 float3 col = BaseColor;
 if (fade > 0.002)
 {
     float rx = (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).b - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).b) * fade;
     float ry = (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).b - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).b) * fade;
-    // Torn turf: bare earth (Dead Iron's ruts.earth 0x5a4632, linear), then darker in the rut.
+    // Torn turf: bare earth (Dead Iron's ruts.earth 0x5a4632, linear), then darker in the rut. On displaced
+    // ground (Painted 0) the rut's real shadow does most of that darkening, so the paint is lighter there:
+    // a deep trench painted 60% darker as well read black (8 Dec, Si-Beast).
     col = lerp(col, float3(0.102, 0.061, 0.032), smoothstep(0.34, 0.66, rut) * 0.75);
-    col *= 1.0 - 0.6 * rut;
+    col *= 1.0 - lerp(0.2, 0.6, Painted) * rut;
     col *= lerp(1.0, clamp(1.0 + 0.9 * (rx * 0.55 - ry * 0.3), 0.55, 1.5), Painted);
+}
+// Deep mud: the scanned wet mud over the churned ground, walls and berms included. Projected three ways by the
+// ruts' own slope (a top-down projection streaks down the steep displaced walls), and darkened as wet soil is.
+// Laid over the earth and shade above, so a rut's floor
+// is mud in shadow, not paint.
+if (MudOn > 0.5 && churn > 0.002)
+{
+    float cell = max(1.0, PatchGrid.x);
+    float dx = (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).r) * 100.0 * fade / (2.0 * cell);
+    float dy = (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).r) * 100.0 * fade / (2.0 * cell);
+    float3 nw = normalize(float3(-dx, -dy, 1.0));
+    float3 bw = pow(abs(nw), 4.0);
+    bw /= bw.x + bw.y + bw.z;
+    float s = 1.0 / (MudTile * 100.0);
+    float3 m = MudColor.SampleLevel(MudColorSampler, WorldPos.xy * s, 0).rgb * bw.z;
+    if (bw.y > 0.01) m += MudColor.SampleLevel(MudColorSampler, WorldPos.xz * s, 0).rgb * bw.y;
+    if (bw.x > 0.01) m += MudColor.SampleLevel(MudColorSampler, WorldPos.yz * s, 0).rgb * bw.x;
+    // Scans are captured dry and evenly lit; wet churned mud is dark (albedo about 0.07). Scale the scan to that
+    // by its own average (its smallest mip), keeping its pattern and hue: a plain 0.72 left the berms' lips a
+    // bright tan in low sun (8 Dec, Si-Beast).
+    float3 avg = MudColor.SampleLevel(MudColorSampler, float2(0.5, 0.5), 14.0).rgb;
+    m *= 0.07 / max(dot(avg, float3(0.2126, 0.7152, 0.0722)), 0.01);
+    col = lerp(col, m, churn * 0.95);
 }
 // A wet print darkens the ground as wet earth does.
 col *= 1.0 - 0.38 * track;
 // Tread grooves: pressed deeper and wetter, darker.
 col *= 1.0 - 0.35 * tread;
-// Water standing in the ruts: dark peaty water, the sky in it by reflection.
-col = lerp(col, float3(0.03, 0.026, 0.018), puddle * 0.9);
+// Water standing in the ruts: dark peaty water on the moor, but brown and silty where the ground is churned (a
+// deep rut's water is the mud stirred up; the peat colour left deep rut floors black, 8 Dec), the sky in it by
+// reflection.
+float silt = saturate(abs(c.r) / 0.05) * fade;
+col = lerp(col, lerp(float3(0.03, 0.026, 0.018), float3(0.085, 0.06, 0.036), silt), puddle * 0.9);
 return col;
 """
 
-RUT_ROUGH = RUT_COMMON + """
+# Deep mud: the ground's real depth, for the base ground's Nanite displacement (cm, up from the survey): the
+# change (berm less rut), lifted flat to the water standing in a rut, the tread's grooves pressed 2.5 cm into
+# the rut's floor, and the scanned mud's own relief (5 cm) where the ground is churned. Then (yzw) the ruts'
+# world normal from the change texture (the walls lit as they really stand; the material's own normal and the
+# scanned mud's are blended over it by the ground's builder).
+RUT_DEPTH = RUT_COMMON + RUT_CHURN + """
+float h = c.r;
+if (c.a > 0.0 && level > h) h = lerp(h, level, smoothstep(0.0, 0.004, level - c.r));
+float cm = h * 100.0 * fade - 2.5 * tread;
+if (MudOn > 0.5 && churn > 0.002)
+    cm += (MudHeight.SampleLevel(MudHeightSampler, WorldPos.xy / (MudTile * 100.0), 0).r - 0.5) * 5.0 * churn;
+float3 nw = float3(0, 0, 1);
+if (fade > 0.002)
+{
+    float cell = max(1.0, PatchGrid.x);
+    float dx = (RutTex.SampleLevel(RutTexSampler, uv + float2(t, 0), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(t, 0), 0).r) * 100.0 * fade / (2.0 * cell);
+    float dy = (RutTex.SampleLevel(RutTexSampler, uv + float2(0, t), 0).r - RutTex.SampleLevel(RutTexSampler, uv - float2(0, t), 0).r) * 100.0 * fade / (2.0 * cell);
+    nw = normalize(float3(-dx, -dy, 1.0));
+}
+return float4(cm, nw);
+"""
+
+RUT_CHURN_OUT = RUT_COMMON + RUT_CHURN + """
+return churn;
+"""
+
+RUT_ROUGH = RUT_COMMON + RUT_CHURN + """
 // Mud pressed wet is glossier; a wet print shines; standing water is a mirror (rain roughens it a little).
 float r = Roughness * (1.0 - 0.4 * saturate(rut));
 r = lerp(r, min(r, 0.32), track);
 r *= 1.0 - 0.25 * tread;
+// Churned wet mud is glossy, its clods catching the light.
+r = lerp(r, 0.35, churn * 0.6);
 return lerp(r, 0.06 + 0.1 * saturate(Puddles.y), puddle);
 """
 
@@ -284,6 +346,31 @@ preview = mel.create_material_expression_in_function(rf, unreal.MaterialExpressi
 preview.set_editor_property("texture", unreal.load_asset(BLACK))
 mel.connect_material_expressions(preview, "", in_tex, "Preview")
 in_painted = fn_input(rf, "Painted", FI.FUNCTION_INPUT_SCALAR, -900, 100, 3)
+# Deep mud: the scanned wet mud for churned ground (the estate passes its rut_mud role; others leave it off).
+def _tex_input(name, y, sort):
+    node = fn_input(rf, name, FI.FUNCTION_INPUT_TEXTURE2D, -900, y, sort)
+    pv = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionTextureObject, -1200, y)
+    pv.set_editor_property("texture", unreal.load_asset(BLACK))
+    mel.connect_material_expressions(pv, "", node, "Preview")
+    node.set_editor_property("use_preview_value_as_default", True)
+    return node
+
+
+def _scalar_input(name, value, y, sort):
+    node = fn_input(rf, name, FI.FUNCTION_INPUT_SCALAR, -900, y, sort)
+    # (UE 5.8: PreviewValue is an FVector4f, made empty and filled field by field.)
+    pv = unreal.Vector4f()
+    for k in ("x", "y", "z", "w"):
+        pv.set_editor_property(k, float(value))
+    node.set_editor_property("preview_value", pv)
+    node.set_editor_property("use_preview_value_as_default", True)
+    return node
+
+
+in_mud_on = _scalar_input("MudOn", 0.0, 900, 4)
+in_mud_tile = _scalar_input("MudTile", 1.5, 1000, 5)
+in_mud_col = _tex_input("MudColor", 1100, 6)
+in_mud_h = _tex_input("MudHeight", 1200, 7)
 r_wp = world_pos(rf, -900, 200, True)
 r_win = collection_param(rf, mpc, "RutWindow", -900, 300, True)
 r_grid = collection_param(rf, mpc, "PatchGrid", -900, 400, True)
@@ -302,9 +389,15 @@ except Exception as e:  # noqa: BLE001
 F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
 F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
 WET_IN = ["Puddles", "WetWindow", "WetDry", "WetTex"]
-r_col = custom(rf, RUT_COLOUR, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "BaseColor", "Painted"] + WET_IN, F3, -400, -100, True, "Ruts: colour")
-r_rgh = custom(rf, RUT_ROUGH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "Roughness"] + WET_IN, F1, -400, 150, True, "Ruts: roughness")
-for node in (r_col, r_rgh):
+F4 = unreal.CustomMaterialOutputType.CMOT_FLOAT4
+MUD_IN = ["MudOn", "MudTile", "MudColor", "MudHeight"]
+r_col = custom(rf, RUT_COLOUR, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "BaseColor", "Painted"] + WET_IN + MUD_IN, F3, -400, -100, True, "Ruts: colour")
+r_rgh = custom(rf, RUT_ROUGH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid", "Roughness"] + WET_IN + MUD_IN, F1, -400, 150, True, "Ruts: roughness")
+r_dep = custom(rf, RUT_DEPTH, ["WorldPos", "RutTex", "RutWindow", "PatchGrid"] + WET_IN + MUD_IN, F4, -400, 400, True, "Ruts: depth")
+r_chn = custom(rf, RUT_CHURN_OUT, ["WorldPos", "RutTex", "RutWindow", "PatchGrid"] + WET_IN + MUD_IN, F1, -400, 650, True, "Ruts: churn")
+for node in (r_col, r_rgh, r_dep, r_chn):
+    for name, src in (("MudOn", in_mud_on), ("MudTile", in_mud_tile), ("MudColor", in_mud_col), ("MudHeight", in_mud_h)):
+        mel.connect_material_expressions(src, "", node, name)
     mel.connect_material_expressions(r_wp, "", node, "WorldPos")
     mel.connect_material_expressions(in_tex, "", node, "RutTex")
     mel.connect_material_expressions(r_win, "", node, "RutWindow")
@@ -322,6 +415,27 @@ o_rgh = mel.create_material_expression_in_function(rf, unreal.MaterialExpression
 o_rgh.set_editor_property("output_name", "Roughness")
 o_rgh.set_editor_property("sort_priority", 1)
 mel.connect_material_expressions(r_rgh, "", o_rgh, "")
+# Deep mud: Depth (cm, for Nanite displacement), RutNormal (world) and Churn (0..1, where the scanned mud's normal goes).
+o_dep = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionFunctionOutput, 0, 400)
+o_dep.set_editor_property("output_name", "Depth")
+o_dep.set_editor_property("sort_priority", 2)
+m_dep = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionComponentMask, -150, 400)
+for k, v in (("r", True), ("g", False), ("b", False), ("a", False)):
+    m_dep.set_editor_property(k, v)
+mel.connect_material_expressions(r_dep, "", m_dep, "")
+mel.connect_material_expressions(m_dep, "", o_dep, "")
+o_nrm = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionFunctionOutput, 0, 520)
+o_nrm.set_editor_property("output_name", "RutNormal")
+o_nrm.set_editor_property("sort_priority", 3)
+m_nrm = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionComponentMask, -150, 520)
+for k, v in (("r", False), ("g", True), ("b", True), ("a", True)):
+    m_nrm.set_editor_property(k, v)
+mel.connect_material_expressions(r_dep, "", m_nrm, "")
+mel.connect_material_expressions(m_nrm, "", o_nrm, "")
+o_chn = mel.create_material_expression_in_function(rf, unreal.MaterialExpressionFunctionOutput, 0, 650)
+o_chn.set_editor_property("output_name", "Churn")
+o_chn.set_editor_property("sort_priority", 4)
+mel.connect_material_expressions(r_chn, "", o_chn, "")
 mel.update_material_function(rf)
 assets.save_loaded_asset(rf)
 

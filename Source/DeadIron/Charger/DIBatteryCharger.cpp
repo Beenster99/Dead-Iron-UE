@@ -1,6 +1,6 @@
 #include "Charger/DIBatteryCharger.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "DeadIron.h"
@@ -13,6 +13,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Kit/DIKitItem.h"
+#include "Look/DIFittings.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
@@ -53,29 +54,16 @@ ADIBatteryCharger::ADIBatteryCharger()
 		C->SetMobility(EComponentMobility::Movable);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);
-		// (A crocodile clamp's size: the engine's cube is a metre.)
-		C->SetWorldScale3D(FVector(0.09, 0.028, 0.035));
 		return C;
 	};
 	ClampRed = Clamp(TEXT("ClampRed"));
 	ClampBlack = Clamp(TEXT("ClampBlack"));
-	const auto Cable = [this](const TCHAR* Name, UStaticMeshComponent* To) {
-		UCableComponent* C = CreateDefaultSubobject<UCableComponent>(Name);
+	// Its leads: Chaos ropes (Physics/DIRope, Docs/Physics.md) that hang from its front and lie over the
+	// battery box and the wing as real leads do.
+	const auto Cable = [this](const TCHAR* Name, UStaticMeshComponent*) {
+		UDIRopeComponent* C = CreateDefaultSubobject<UDIRopeComponent>(Name);
 		C->SetupAttachment(Root);
-		C->SetUsingAbsoluteLocation(true);
-		C->NumSegments = 14;
-		C->CableWidth = 0.9f;
-		C->NumSides = 5;
-		C->bEnableCollision = true;
-		C->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		C->SetCollisionObjectType(ECC_WorldDynamic);
-		C->SetCollisionResponseToAllChannels(ECR_Ignore);
-		C->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-		C->SetGenerateOverlapEvents(false);
-		C->SetCastShadow(false);
-		C->bAttachEnd = true;
-		C->SetAttachEndToComponent(To);
-		C->EndLocation = FVector::ZeroVector;
+		C->Init(TEXT("chargerLead"), 400.f);
 		return C;
 	};
 	LeadRed = Cable(TEXT("LeadRed"), ClampRed);
@@ -192,21 +180,13 @@ void ADIBatteryCharger::Draw()
 	if (!bLooksMade)
 	{
 		bLooksMade = true;
-		UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		if (Base)
-		{
-			RedLook = UMaterialInstanceDynamic::Create(Base, this);
-			RedLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.55f, 0.02f, 0.02f));
-			BlackLook = UMaterialInstanceDynamic::Create(Base, this);
-			BlackLook->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.02f, 0.02f, 0.02f));
-		}
-		ClampRed->SetStaticMesh(Cube);
-		ClampBlack->SetStaticMesh(Cube);
-		ClampRed->SetMaterial(0, RedLook);
-		ClampBlack->SetMaterial(0, BlackLook);
-		LeadRed->SetMaterial(0, RedLook);
-		LeadBlack->SetMaterial(0, BlackLook);
+		// The clamps are the modelled crocodile clamps (Tools/fittings: plated jaws, red and black PVC sleeves, with
+		// their own baked look); the leads are the charger lead's rubber (Data/Physics/ropes.json "chargerLead", black),
+		// the red one tinted red. Without the import the clamps aren't drawn (DIFittings::Mesh says so once) and the
+		// leads still run.
+		ClampRed->SetStaticMesh(DIFittings::Mesh(TEXT("ChargerClampRed")));
+		ClampBlack->SetStaticMesh(DIFittings::Mesh(TEXT("ChargerClampBlack")));
+		LeadRed->SetColour(FLinearColor(0.55f, 0.02f, 0.02f));
 	}
 	// The clamps where they are (hung nose down on the hooks, pointing ahead in the hands, nose down on a pair's
 	// posts), each lead from its gland on the charger's front to its clamp.
@@ -214,14 +194,30 @@ void ADIBatteryCharger::Draw()
 	for (int32 i = 0; i < 2; i++)
 	{
 		UStaticMeshComponent* C = i == 0 ? ClampRed.Get() : ClampBlack.Get();
-		UCableComponent* L = i == 0 ? LeadRed.Get() : LeadBlack.Get();
+		UDIRopeComponent* L = i == 0 ? LeadRed.Get() : LeadBlack.Get();
 		const FVector At = ClampAt(i);
+		// The model's frame is its bite (x along its nose); in the hands it's held by its grip, on the hook it hangs
+		// by the eye at its back, and on a post its bite closes on the post's top.
+		const UStaticMesh* M = C->GetStaticMesh();
 		FRotator Rot = FRotator(-90.f, P->GetActorRotation().Yaw, 0.f);
-		if (ClampState == EDIChargerClamps::Hand && IsValid(Holder)) Rot = FRotator(-15.f, Holder->GetActorRotation().Yaw, 0.f);
-		C->SetWorldLocationAndRotation(At, Rot);
+		FVector Hold = DIFittings::At(M, TEXT("Hang"), FVector(-9.4, 0, 0));
+		FVector Bite = At;
+		if (ClampState == EDIChargerClamps::Hand && IsValid(Holder))
+		{
+			Rot = FRotator(-15.f, Holder->GetActorRotation().Yaw, 0.f);
+			Hold = DIFittings::At(M, TEXT("Grip"), FVector(-6.6, 0, 0));
+		}
+		else if (ClampState == EDIChargerClamps::Battery && IsValid(Pair))
+		{
+			Hold = FVector::ZeroVector;
+			Bite = At - FVector(0, 0, 1.5);
+		}
+		const FQuat Q = Rot.Quaternion();
+		if (M) C->SetWorldTransform(DIFittings::Put(M, FTransform(Q, Bite - Q.RotateVector(Hold))));
 		const FVector From = OnProp(LeadOn[i]);
-		L->SetWorldLocation(From);
-		L->CableLength = float(FVector::Dist(From, At)) * 1.08f + 12.f;
+		// (To the clamp's lead socket, where the lead goes into the back of its handle.)
+		const FVector To = M && C->DoesSocketExist(TEXT("Lead")) ? C->GetSocketLocation(TEXT("Lead")) : At;
+		L->Lay(From, To, float(FVector::Dist(From, To)) * 1.08f + 12.f);
 	}
 	// The display: the reading on its glass, facing out of its front.
 	const FString Now = Reading();

@@ -1,6 +1,7 @@
 #include "Vehicle/DITruckLamps.h"
 
 #include "Fix/DIMachineLook.h"
+#include "Lights/DILightProfiles.h"
 
 #include "DeadIron.h"
 
@@ -74,20 +75,19 @@ bool UDITruckLamps::Setup()
 			const FVector At(InTruck.GetCenter().X, InTruck.Min.Y - 2.f, InTruck.GetCenter().Z);
 			USpotLightComponent* L = NewObject<USpotLightComponent>(T, *FString::Printf(TEXT("Beam_%s"), *P.Key.ToString()));
 			L->SetupAttachment(T->GetRootComponent());
-			L->SetRelativeLocationAndRotation(At, FRotator(-BeamDip, -90.f, 0.f));
-			L->SetIntensityUnits(ELightUnits::Lumens);
-			L->SetIntensity(BeamLumens);
-			L->SetAttenuationRadius(BeamReachCm);
-			L->SetInnerConeAngle(BeamInner);
-			L->SetOuterConeAngle(BeamOuter);
-			L->SetLightColor(FLinearColor(1.f, 0.94f, 0.81f));   // (Dead Iron's 0xfff0cf)
-			// (One shadow a truck: the left lamp's. Two cost twice for little more.)
-			L->SetCastShadows(P.Key == FName(TEXT("lampL")));
-			L->SetVolumetricScatteringIntensity(0.4f);
+			// (Q2) A real 1970s sealed-beam headlamp, dipped for British roads: its IES profile (Data/Lights/
+			// photometry.json sealed_beam_dipped) has the cut-off and the kick-up to the kerb, so the light points
+			// straight along her nose, turned only as the profile needs. Both lamps cast their shadows (MegaLights).
+			L->SetRelativeLocationAndRotation(At, (FRotator(0.f, -90.f, 0.f).Quaternion() * DILightProfiles::Turn(HeadFixture())).Rotator());
+			DILightProfiles::Apply(L, HeadFixture(), -1.0, true);
 			L->SetVisibility(false);
 			L->RegisterComponent();
 			Lights.Add(L);
-			Spots.Add({C, L});
+			FSpot Sp;
+			Sp.Lamp = C;
+			Sp.Light = L;
+			Sp.Fixture = HeadFixture();
+			Spots.Add(Sp);
 		}
 	}
 	// (V4) Her upgrades' lamps: each from its place on its part, along its own way, no shadows (one a truck
@@ -101,16 +101,13 @@ bool UDITruckLamps::Setup()
 		const DeadIronSim::V3 Design(-B.At.x, B.At.y, -B.At.z);
 		USpotLightComponent* L = NewObject<USpotLightComponent>(T, *FString::Printf(TEXT("Beam_%s_%d"), *B.Part.ToString(), Ups++));
 		L->SetupAttachment(T->GetRootComponent());
-		// (Unreal yaw -90 is her nose, -Y; turning towards her right, +X, is more yaw.)
-		L->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Design - Com), FRotator(-float(B.Dip), -90.f + float(B.Yaw), 0.f));
-		L->SetIntensityUnits(ELightUnits::Lumens);
-		L->SetIntensity(float(B.Lumens));
+		// (Unreal yaw -90 is her nose, -Y; turning towards her right, +X, is more yaw.) (Q2) The lamp as a real
+		// fitting by its cone (a pencil driving lamp, a fog lamp, a work flood), its lumens from upgrades.json,
+		// casting its shadow; its reach is the data's.
+		const FName Fixture = DILightProfiles::ForCone(B.Outer, B.bWork);
+		L->SetRelativeLocationAndRotation(DITruckFrame::ToUnreal(Design - Com), (FRotator(-float(B.Dip), -90.f + float(B.Yaw), 0.f).Quaternion() * DILightProfiles::Turn(Fixture)).Rotator());
+		DILightProfiles::Apply(L, Fixture, B.Lumens, true);
 		L->SetAttenuationRadius(float(B.Reach * 100.0));
-		L->SetInnerConeAngle(float(B.Inner));
-		L->SetOuterConeAngle(float(B.Outer));
-		L->SetLightColor(B.bWork ? FLinearColor(1.f, 0.97f, 0.9f) : FLinearColor(1.f, 0.94f, 0.81f));
-		L->SetCastShadows(false);
-		L->SetVolumetricScatteringIntensity(0.4f);
 		L->SetVisibility(false);
 		L->RegisterComponent();
 		Lights.Add(L);
@@ -119,6 +116,8 @@ bool UDITruckLamps::Setup()
 		Sp.Light = L;
 		Sp.Upgrade = B.Part;
 		Sp.bWork = B.bWork;
+		Sp.Fixture = Fixture;
+		Sp.Lumens = B.Lumens;
 		Spots.Add(Sp);
 	}
 	UE_LOG(LogDeadIron, Log, TEXT("%s: %d lamp glasses, %d lamp beams (%d of them her upgrades')"), *T->GetName(), Glass.Num(), Spots.Num(), Ups);
@@ -246,7 +245,8 @@ void UDITruckLamps::TickComponent(float DeltaTime, ELevelTick TickType, FActorCo
 		if (USpotLightComponent* L = S.Light.Get())
 		{
 			const bool bLit = S.Upgrade.IsNone() ? bHead && Works(S.Lamp.Get()) : UpgradeLit(S.Upgrade, S.bWork, C);
-			if (S.Upgrade.IsNone() && bLit && !FMath::IsNearlyEqual(L->Intensity, BeamLumens * Bright, 10.f)) L->SetIntensity(BeamLumens * Bright);
+			// (Low volts or a bad earth: a dimmer filament, as her glass.)
+			if (S.Upgrade.IsNone() && bLit) DILightProfiles::SetLevel(L, S.Fixture, S.Lumens, Bright);
 			const bool bOn = bLit && ADITruck::PartShown(S.Lamp.Get());
 			if (L->IsVisible() != bOn) L->SetVisibility(bOn);
 		}

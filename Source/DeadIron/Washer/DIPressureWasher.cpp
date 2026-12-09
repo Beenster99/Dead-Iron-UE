@@ -1,6 +1,6 @@
 #include "Washer/DIPressureWasher.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -17,7 +17,6 @@
 #include "Materials/MaterialInterface.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Net/UnrealNetwork.h"
-#include "Jet/DIJetFx.h"
 #include "Vehicle/DITruck.h"
 #include "Washer/DIWashSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
@@ -38,8 +37,6 @@ const FVector NozzleOnGun(0.0, 73.6, 2.2);
 const FVector SwivelOnGun(0.0, -7.5, -15.0);   // where the hose comes into the grip's foot
 // The gun in hand: low and right of the eye.
 constexpr double HandAhead = 34.0, HandRight = 17.0, HandDown = 24.0;
-// (Her band mud washed off a m² at full dirt, as so much full coat: what's thrown off her for it.)
-constexpr double BandMudCoat = 0.35;
 const TCHAR* LancePath = TEXT("/Game/Shed/Props/washer_lance/SM_washer_lance.SM_washer_lance");
 
 FRotator ViewOf(const APawn* P)
@@ -69,17 +66,10 @@ ADIPressureWasher::ADIPressureWasher()
 	Plug->SetMobility(EComponentMobility::Movable);
 	Plug->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Plug->SetCastShadow(false);
-	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
+	// (A Chaos rope, Physics/DIRope: it lies on the floor and over things. Docs/Physics.md.)
+	Lead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Root);
-	Lead->SetUsingAbsoluteLocation(true);
-	Lead->NumSegments = 16;
-	Lead->CableWidth = 1.0f;
-	Lead->NumSides = 5;
-	Lead->bEnableCollision = false;
-	Lead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Lead->SetCastShadow(false);
-	Lead->bAttachEnd = true;
-	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
+	Lead->Init(TEXT("powerLead"), 1600.f);
 	// The gun and lance, on its pivot (the gun's frame).
 	GunPivot = CreateDefaultSubobject<USceneComponent>(TEXT("GunPivot"));
 	GunPivot->SetupAttachment(Root);
@@ -93,18 +83,9 @@ ADIPressureWasher::ADIPressureWasher()
 	Gun->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Gun->SetCastShadow(false);
 	// The high-pressure hose from the outlet to the gun.
-	Hose = CreateDefaultSubobject<UCableComponent>(TEXT("Hose"));
+	Hose = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Hose"));
 	Hose->SetupAttachment(Root);
-	Hose->SetUsingAbsoluteLocation(true);
-	Hose->NumSegments = 24;
-	Hose->CableWidth = 1.4f;
-	Hose->NumSides = 6;
-	Hose->bEnableCollision = false;
-	Hose->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Hose->SetCastShadow(false);
-	Hose->bAttachEnd = true;
-	Hose->SetAttachEndToComponent(GunPivot);
-	Hose->EndLocation = SwivelOnGun;
+	Hose->Init(TEXT("washerHose"), 1600.f);
 }
 
 void ADIPressureWasher::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -147,8 +128,8 @@ void ADIPressureWasher::BeginPlay()
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] washer: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
-		Lead->SetMaterial(0, M);
-		Hose->SetMaterial(0, M);
+		// (The mains lead only: the high-pressure hose keeps its own black rubber, Data/Physics/ropes.json "washerHose".)
+		Lead->SetLookMaterial(M);
 	}
 	// The gun and lance (Tools/washer: imported by Tools/shed/ue_shed.py); without it, a plain black rod as long.
 	if (UStaticMesh* Lance = LoadObject<UStaticMesh>(nullptr, LancePath, nullptr, LOAD_NoWarn | LOAD_Quiet))
@@ -201,8 +182,6 @@ void ADIPressureWasher::BeginPlay()
 
 void ADIPressureWasher::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (JetFx) JetFx->Destroy();
-	JetFx = nullptr;
 	Super::EndPlay(Reason);
 }
 
@@ -434,7 +413,18 @@ FTransform ADIPressureWasher::GunFrame() const
 		const double Reach = UDIWashSubsystem::Tune().ReachCm;
 		const FVector Aim = Eye + Dir * FMath::Clamp(H.bHit ? double(H.Dist) : Reach, 110.0, Reach);
 		const FVector Along = (Aim - Grip).GetSafeNormal();
-		return FTransform(FRotationMatrix::MakeFromYZ(Along.IsNearlyZero() ? Dir : Along, FVector::UpVector).ToQuat(), Grip);
+		const FQuat Q = FRotationMatrix::MakeFromYZ(Along.IsNearlyZero() ? Dir : Along, FVector::UpVector).ToQuat();
+		// (Held up to her, the lance stops at her steel, its tip a hand's breadth off it: pushed no further, as
+		// steel stops it, so its water leaves in front of the panel, never from inside it.)
+		FVector At = Grip;
+		if (H.bHit)
+		{
+			const FVector N0 = H.Normal.GetSafeNormal();
+			const FVector N = FVector::DotProduct(N0, Dir) > 0.0 ? -N0 : N0; // (her face toward the eye)
+			const double Front = FVector::DotProduct(Grip + Q.RotateVector(NozzleOnGun) - H.At, N);
+			if (Front < 8.0) At = Grip - Dir * ((8.0 - Front) / FMath::Max(0.25, FVector::DotProduct(-Dir, N)));
+		}
+		return FTransform(Q, At);
 	}
 	// In its holster: the lance down through the clip, the gun's top to the machine's front.
 	return FTransform(FRotationMatrix::MakeFromYZ(-MachineUp(), MachineFront()).ToQuat(), OnMachine(HolsterAt));
@@ -525,6 +515,7 @@ FDIWasherHit ADIPressureWasher::JetHit(const FVector& From, const FVector& Dir) 
 				Out.bHit = true;
 				Out.Truck = Cast<ADITruck>(T->GetOwner());
 				Out.Normal = N.IsNearlyZero() ? -Dir : N.GetSafeNormal();
+				Out.Part = P;
 			}
 		}
 	// Anything else in the way first: a wall, the floor, a bench.
@@ -564,16 +555,15 @@ void ADIPressureWasher::ApplyLeads()
 	PlugPlace(At, Rot);
 	Plug->SetWorldLocationAndRotation(At, Rot);
 	const FVector From = LeadOut();
-	Lead->SetWorldLocation(From);
 	const FVector To = Plug->GetStaticMesh() && Plug->DoesSocketExist(TEXT("Cord")) ? Plug->GetSocketLocation(TEXT("Cord")) : At;
 	const float D = float(FVector::Dist(From, To));
-	Lead->CableLength = PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 35.f : D * 1.06f + 30.f;
+	Lead->Lay(From, To, PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 35.f : D * 1.06f + 30.f);
 	// The gun, and its hose from the outlet.
 	GunPivot->SetWorldTransform(GunFrame());
 	const FVector Out = OnMachine(OutletAt);
-	Hose->SetWorldLocation(Out);
-	const float HD = float(FVector::Dist(Out, GunPivot->GetComponentTransform().TransformPosition(SwivelOnGun)));
-	Hose->CableLength = IsValid(GunHand) ? HD * 1.06f + 60.f : HD + 45.f;
+	const FVector Swivel = GunPivot->GetComponentTransform().TransformPosition(SwivelOnGun);
+	const float HD = float(FVector::Dist(Out, Swivel));
+	Hose->Lay(Out, Swivel, IsValid(GunHand) ? HD * 1.06f + 60.f : HD + 45.f);
 	for (USceneComponent* C : {static_cast<USceneComponent*>(Plug), static_cast<USceneComponent*>(Lead), static_cast<USceneComponent*>(Gun), static_cast<USceneComponent*>(Hose)})
 		if (C->IsVisible() != bShow) C->SetVisibility(bShow);
 }
@@ -583,54 +573,17 @@ void ADIPressureWasher::Spraying(float Dt)
 	const bool bJet = bSpraying && IsValid(GunHand) && !IsHidden();
 	const FVector From = Nozzle(), Dir = JetDir();
 	// (What it meets is where the look meets, the lance aimed at it; let go, the last of the jet carries on.)
-	const FDIWasherHit H = !(bJet || JetFx) ? FDIWasherHit() : IsValid(GunHand) ? AimHit() : JetHit(From, Dir);
-	// The jet drawn: fast narrow streaks and the mist cloud (Sim/Jet Jet, EJet::Water).
-	if (bJet && !JetFx)
-	{
-		FActorSpawnParameters SP;
-		SP.ObjectFlags |= RF_Transient;
-		JetFx = GetWorld()->SpawnActor<ADIJetFx>(ADIJetFx::StaticClass(), FTransform(From), SP);
-	}
-	if (JetFx)
-	{
-		FDIJetAim A;
-		A.Nozzle = From;
-		A.Dir = Dir;
-		A.bFiring = bJet;
-		A.bWater = true;
-		A.FloorZ = FloorZ();
-		A.Colour = FColor(205, 222, 240);
-		A.bHit = H.bHit;
-		A.At = H.At;
-		A.Normal = H.Normal;
-		JetFx->Feed(A, Dt);
-		if (!bJet && !JetFx->Busy())
-		{
-			JetFx->Destroy();
-			JetFx = nullptr;
-		}
-	}
-	// Her coat scrubbed where it hits, and the mud it takes off thrown off her (each machine its own coat).
-	if (bJet && H.Truck.IsValid() && Dt > 0)
+	const FDIWasherHit H = !bJet ? FDIWasherHit() : IsValid(GunHand) ? AimHit() : JetHit(From, Dir);
+	// The jet drawn and its water clearing her coat where its drops strike: NS_DIMudFling's own (Mud/, Docs/Mud.md),
+	// each drop traced on the GPU to what it really meets, scrubbing her coat there, knocking the mud there off her
+	// as flecks and globs, or bouncing back off as spray.
+	const DeadIronWash::WashTuning& JT = UDIWashSubsystem::Tune();
+	if (bJet)
 		if (UDIMudSubsystem* Mud = UDIMudSubsystem::Get(this))
 		{
-			const DeadIronWash::WashTuning& T = UDIWashSubsystem::Tune();
-			const double Keep = FMath::Max(0.0, 1.0 - 1.5 * T.Rate * Dt);
-			// (A zero-degree jet's patch: 0.375 m round with the washer's numbers, so a look at her body leaves her wheels.)
-			double Band = 0.0;
-			const double Took = Mud->ScrubAt(H.Truck.Get(), H.At, H.Normal, T.SpotM + T.FadeM * 0.25, Keep, &Band) + Band * BandMudCoat;
-			FlecksOwed = FMath::Min(FlecksOwed + Took * T.FlecksPerCoat, 60.0);
-			GlobsOwed = FMath::Min(GlobsOwed + Took * T.GlobsPerCoat, 8.0);
-			// Off the face, back along the jet and spread wide, the speed of a jet's spray (m/s).
-			const FVector Back = (H.Normal - Dir * 0.6).GetSafeNormal();
-			auto Throw = [&](bool bGlob) {
-				const FVector Spread = FMath::VRandCone(Back, FMath::DegreesToRadians(bGlob ? 40.f : 65.f));
-				const double Speed = bGlob ? FMath::FRandRange(1.5, 3.5) : FMath::FRandRange(3.0, 7.0);
-				const FVector P = H.At + H.Normal * 3.0 + FMath::VRand() * 6.0;
-				Mud->ShedAt(P, Spread * Speed, bGlob);
-			};
-			for (; FlecksOwed >= 1.0; FlecksOwed -= 1.0) Throw(false);
-			for (; GlobsOwed >= 1.0; GlobsOwed -= 1.0) Throw(true);
+			Mud->JetWater(From, Dir, H.bHit, H.At, H.Normal, JT.SpotM + JT.FadeM * 0.25, JT.Rate, Dt);
+			// (Her coat read back while the jet is on her: the washer's prompt and the checks read it.)
+			if (H.Truck.IsValid()) Mud->Watch(H.Truck.Get());
 		}
 	Sounds(bJet, H);
 	bWasSpraying = bJet;

@@ -130,6 +130,73 @@ painted green, as the workshop does it.
 workshop's own `M_DIVehiclePaint` stays on the existing trucks and can read this library's textures
 (`steel_blasted`, `steel_pitted`, `rust_heavy`, `primer`, `paint_gloss`) in place of `Data/Workshop/Surfaces`.
 
+## Scanned sets (quality plan Q3, 8 Dec 2026)
+
+The person, 8 Dec: "having proper textures would have a great impact on the quality of the look". They chose
+Poly Haven photoscans (CC0), with Megascans used first wherever they add one in Fab. `Tools/surfaces/scans.json`
+lists which generated sets a scan replaces:
+
+| Set | Scan | Real size |
+|---|---|---|
+| `paint_old` | `green_metal_rust` (its light and dark only; the paint colour is the game's) | 1 m |
+| `rust_light` | `rust_coarse_01` | 2.2 m |
+| `rust_heavy` | `rusty_metal_05` (other paint's blue flecks turned to rust's hue) | 1.25 m |
+| `mud_dust` | `brown_mud_dry` | 1.3 m |
+| `rubber_worn` | `rubberized_track` (grain only) | 2 m |
+| `wood_weathered` | `wood_planks_grey` (turned so the grain runs along U) | 1.5 m |
+| `canvas_weave` | `hessian_380` (weave only; dyed by the canvas colour) | 27 cm |
+
+At 4k that is 18 to 150 texels a centimetre. The rest stay generated: neither Poly Haven nor Megascans has
+blasted, pitted, bare or mill-scale steel, and weld beads, primer, fresh gloss paint, grime and glass film
+have no clean scan either.
+
+`Tools/surfaces/fetch_scans.py` (the build's `surface_scans` step, before `surfaces`; the PC's Python with
+numpy and Pillow) fetches them into `build/surfaces/download` and turns each into the library's form in
+`build/surfaces/scanned`: colour brought to the generated set's mean (so the recipe's tuning holds), roughness
+keeping the scan's variation around the generated set's mean, metallic the set's own, height from the scan's
+displacement over the set's `height_mm`, the scan's own DirectX normal and AO. It writes
+`build/surfaces/library.json`, which `ue_build_surfaces.py`, `ue_build_workshop.py` and
+`ue_build_vehicle_materials.py` read when it is there (the scanned sets at their real size); without it they
+build the generated look as before. `check_scans.py` (CI) checks the list without fetching.
+
+The bare parts get scanned detail too: `M_DIVehicle_Rubber` and `_Canvas` lay the scanned rubber and canvas
+triplanar in the part's own frame (`Tools/vehicle_look/scan_detail.hlsl`, `ScanTile`, `ScanAmount`: 0 on the
+bakelite, stickers and porcelain that share the rubber's material, 0.6 on rubber, 1 on canvas). Wood isn't:
+the scan is several planks, and its gaps would cross a truck's own bed planks.
+
+The shed's scans (`Tools/shed/fetch_shed.py`) are fetched at 4k, not 2k; `ue_shed.py` re-imports any it had at 2k.
+
+## Baked wear (quality plan Q3, 8 Dec 2026)
+
+The person chose "bake wear maps for every part (best)": the paint should wear where a real truck's does, on
+its real edges and in its real corners, not along the edges of each piece's rust box. Build 29's Scout showed
+why: hard blotches and wear in the wrong places.
+
+`Tools/vehicles/wear/bake_wear.py <kind>` (numpy, scipy, Pillow, `pip install xatlas`; about 2 minutes a truck
+on 4 cores) does every part of a truck:
+
+- **Unwrap**: xatlas over the part's welded mesh (the export splits vertices along hard edges, so welding first
+  keeps a faceted part in a few charts), written into the glb as `TEXCOORD_3`. Every other attribute is kept; only
+  vertices on the new seams are split. That is the UV the workshop's fine work mask already reads, so
+  `ue_import_vehicles.py` keeps it instead of making lightmap UVs over it (a part with a wear map).
+- **Bake** to `Data/Vehicles/<kind>/wear/<part>.png` (Git LFS; linear RGB): R convex edge, within 1.2 cm of a
+  fold sharper than 28 degrees or a sheet's open edge; G cavity, within 3 cm of an inside fold; B creep, within 12 cm of either (bake version 2). About
+  4.5 texels a centimetre, at most 2048 a side (4096 for a part over 40 m2, Thane's hull with its links),
+  padded past every chart. A rebake over an unchanged glb keeps its unwrap and only bakes the map again.
+- `wear.json` beside them records each part's texture size and its glb's hash: `--check` (CI, vehicle_rebuild
+  workflow) fails when a part was rebuilt after its bake. **Re-run the bake after rebuilding a truck.**
+
+In Unreal the wear maps are `/Game/Vehicles/<Kind>/Wear/T_<Kind>_<part>_Wear`; `DIWorkshopLook` gives each
+part's `M_DIVehicleSurface` instance its map (`WearBake`, `WearOn`), and `VSURF_GAME_HLSL` takes edge and
+cavity from it instead of from the rust box. Its creep (B) moves the drawn rust: the field is lowered near
+real edges, seams and corners and raised over a panel's open middle (`rfD`), so rust starts at the edges and
+spreads in instead of spotting the middle of a panel. Holes still follow the rules' own field. The rules'
+rust, chips, creases and dents still add on top, and a part without a map looks as before.
+
+Also 8 Dec: rust patches have ragged outlines at a few centimetres (`rust.hlsl` `RustDrawn`) and a softer
+edge (`Bloom`), and old paint chalks less (`age.hlsl` = `compose.py`): rough and wreck Scouts had faded to near
+white.
+
 ## Previews
 
 `python3 Tools/surfaces/blender_preview.py --out <folder> --board` (needs `pip install bpy==5.3.0`; CPU

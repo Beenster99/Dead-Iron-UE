@@ -26,6 +26,7 @@ FCoverGrid::FCoverGrid(int InN, double InCell)
 	HeldX.assign((size_t)N * N, 0);
 	HeldY.assign((size_t)N * N, 0);
 	Have.assign((size_t)N * N, 0);
+	Wat.assign((size_t)N * N, 0);
 }
 
 int FCoverGrid::CellOf(double V, double InCell) { return (int)std::floor(V / InCell); }
@@ -48,19 +49,28 @@ void FCoverGrid::Centre(int Cx, int Cy)
 		{
 			Have[S] = 0;
 			Z[S] = Open;
+			Wat[S] = 0;
 			bDirty = true;
 		}
 }
 
-void FCoverGrid::Set(int Cx, int Cy, float InZ)
+void FCoverGrid::Set(int Cx, int Cy, float InZ, bool bWater)
 {
 	if (!InWindow(Cx, Cy)) return;
 	const int S = Slot(Cx, Cy);
-	if (!Have[S] || HeldX[S] != Cx || HeldY[S] != Cy || std::fabs(Z[S] - InZ) > 1.0f) bDirty = true;
+	const uint8_t W = bWater ? 1 : 0;
+	if (!Have[S] || HeldX[S] != Cx || HeldY[S] != Cy || std::fabs(Z[S] - InZ) > 1.0f || Wat[S] != W) bDirty = true;
 	Have[S] = 1;
 	HeldX[S] = Cx;
 	HeldY[S] = Cy;
 	Z[S] = InZ;
+	Wat[S] = W;
+}
+
+bool FCoverGrid::WaterAt(double X, double Y) const
+{
+	const int Cx = CellOf(X, Cell), Cy = CellOf(Y, Cell);
+	return Known(Cx, Cy) && Wat[Slot(Cx, Cy)] != 0;
 }
 
 bool FCoverGrid::Known(int Cx, int Cy) const

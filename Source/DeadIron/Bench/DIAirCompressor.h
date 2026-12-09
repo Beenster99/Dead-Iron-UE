@@ -32,7 +32,7 @@ class APawn;
 class APlayerController;
 class FDISprayJob;
 class UAudioComponent;
-class UCableComponent;
+class UDIRopeComponent;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
@@ -120,11 +120,11 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Plug;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Lead;
+	TObjectPtr<UDIRopeComponent> Lead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> HoseTip;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> AirLine;
+	TObjectPtr<UDIRopeComponent> AirLine;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UTextRenderComponent> Dial;
 	UPROPERTY(Transient)

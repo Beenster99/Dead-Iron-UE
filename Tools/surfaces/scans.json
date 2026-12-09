@@ -1,0 +1,13 @@
+{
+  "about": "Real scanned surfaces for the vehicle surface library (Docs/Surfaces.md 'Scanned sets'; quality plan Q3, 8 Dec 2026: the person asked for proper textures). Each entry replaces one of Data/Surfaces' generated sets with a Poly Haven photoscan (CC0, polyhaven.com) at 'res'. Tools/surfaces/fetch_scans.py fetches them into build/surfaces/download (not committed), converts each into the library's own form (_C sRGB, _N DirectX, _ARMH) in build/surfaces/scanned, and writes build/surfaces/library.json: Data/Surfaces/library.json with these sets pointing at the scans. The Unreal builders read that file when it is there. 'colour' is 'true' (the scan's own colours, its mean brought to the generated set's mean so the recipe's tuning holds) or 'luma' (only its light and dark, laid over the generated set's mean colour: paint, canvas and rubber, whose colour the game multiplies in). 'tile_cm' is the scan's real width (Poly Haven's dimensions). Roughness keeps the scan's variation, scaled so its mean is the generated set's; metallic is the generated set's mean; height is the scan's displacement over the set's height_mm. Sets not listed stay generated: no scan of blasted, pitted, bare or mill-scale steel, weld beads, primer, fresh gloss paint, grime or glass film exists in Poly Haven (nor in Megascans for the steels).",
+  "res": "4k",
+  "sets": {
+    "paint_old":      {"ph": "green_metal_rust",  "colour": "luma", "tile_cm": 100, "contrast": 0.8, "what": "old army-green enamel on steel, scanned: runs, scrapes and faded patches"},
+    "rust_light":     {"ph": "rust_coarse_01",    "colour": "true", "tile_cm": 220, "what": "even fine-grained rust over steel, scanned"},
+    "rust_heavy":     {"ph": "rusty_metal_05",    "colour": "true", "tile_cm": 125, "warm_only": true, "what": "thick flaking rust scale and runs, scanned"},
+    "mud_dust":       {"ph": "brown_mud_dry",     "colour": "true", "tile_cm": 130, "what": "dried cracked mud, scanned"},
+    "rubber_worn":    {"ph": "rubberized_track",  "colour": "luma", "tile_cm": 200, "contrast": 1.0, "what": "worn rubber, scanned (its own red taken out: only its grain kept)"},
+    "wood_weathered": {"ph": "wood_planks_grey",  "colour": "true", "tile_cm": 150, "rotate": 90, "what": "silvered weathered planks, scanned"},
+    "canvas_weave":   {"ph": "hessian_380",       "colour": "luma", "tile_cm": 27,  "contrast": 0.9, "what": "close woven heavy cloth, scanned (dyed by the game's canvas colour)"}
+  }
+}

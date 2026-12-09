@@ -4,6 +4,7 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
+#include "Physics/DIPhysics.h"
 #include "Sim/Workshop/Finish.h"
 #include "Components/SceneComponent.h"
 #include "Workshop/DIPartShapes.h"
@@ -19,6 +20,20 @@ ADILoosePart::ADILoosePart()
 	Mesh->SetCollisionProfileName(TEXT("PhysicsActor"));
 	Mesh->SetSimulatePhysics(false);
 	Mesh->BodyInstance.bUseCCD = true;   // (a thin panel dropped mustn't fall through the floor)
+	// Lying, a Chaos body on every machine, the others' steered onto the host's by Unreal's physics replication
+	// (Docs/Physics.md; until 2026-12-08 the others were teleported to the host's place, with no smoothing).
+	SetPhysicsReplicationMode(EPhysicsReplicationMode::PredictiveInterpolation);
+}
+
+FName ADILoosePart::MaterialOf(FName Part)
+{
+	// What a part off a truck is made of, by its name: wheels and tyres rubber, glass glass, seats and tilts
+	// canvas, the rest steel (Data/Physics/materials.json).
+	const FString P = Part.ToString().ToLower();
+	if (P.Contains(TEXT("wheel")) || P.Contains(TEXT("tyre")) || P.Contains(TEXT("tire"))) return TEXT("rubber");
+	if (P.Contains(TEXT("glass")) || P.Contains(TEXT("windscreen")) || P.Contains(TEXT("lens"))) return TEXT("glass");
+	if (P.Contains(TEXT("seat")) || P.Contains(TEXT("canvas")) || P.Contains(TEXT("tilt"))) return TEXT("canvas");
+	return TEXT("steel");
 }
 
 void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -53,7 +68,13 @@ void ADILoosePart::HostInit(FName InKind, FName InPart, UStaticMesh* InMesh, flo
 	PartFinish = InFinish;
 	PartFinish.Part = NAME_None;
 	OnRep_Mesh();
-	if (Mesh) Mesh->SetMassOverrideInKg(NAME_None, FMath::Max(1.f, InMass), true);
+	if (Mesh)
+	{
+		DIPhysics::FBody B;
+		B.Kg = FMath::Max(1.f, InMass);
+		B.Material = MaterialOf(InPart);
+		DIPhysics::MakeBody(Mesh, B);
+	}
 }
 
 void ADILoosePart::OnRep_Mesh()
@@ -146,8 +167,16 @@ void ADILoosePart::SetLying(bool bLying)
 	if (bLying)
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		// (Only the host simulates; the others are put where it says, FollowHost.)
-		Mesh->SetSimulatePhysics(HasAuthority());
+		// (Simulated everywhere: the others' copy is steered onto the host's, FollowHost. Its weight on the others'
+		// too, so it falls and tumbles as the host's does between corrections.)
+		if (!HasAuthority() && PartMass > 0.f)
+		{
+			DIPhysics::FBody B;
+			B.Kg = FMath::Max(1.f, PartMass);
+			B.Material = MaterialOf(PartId);
+			DIPhysics::MakeBody(Mesh, B);
+		}
+		Mesh->SetSimulatePhysics(true);
 	}
 	else
 	{
@@ -260,10 +289,9 @@ void ADILoosePart::FollowHost()
 	// Lying, on the others' machines: where the host's physics has it. The engine's physics replication
 	// only steers a body the client simulates too, and a part simulates on the host alone, so without
 	// this a part put down stayed for the guest where it left the hands, in the air (0.5.2).
+	// Now the guest simulates it too, and Unreal's physics replication (PredictiveInterpolation) steers it.
 	if (HasAuthority() || !Mesh || HeldBy || OnHook || OnLoad || GetAttachParentActor()) return;
-	Mesh->SetSimulatePhysics(false);   // (the engine turns it on to match the host's; not here)
-	const FRepMovement& RM = GetReplicatedMovement();
-	SetActorLocationAndRotation(FRepMovement::RebaseOntoLocalOrigin(RM.Location, this), RM.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
+	if (!Mesh->IsSimulatingPhysics()) Mesh->SetSimulatePhysics(true);
 }
 
 bool ADILoosePart::HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText)

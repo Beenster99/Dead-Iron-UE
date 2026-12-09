@@ -1,0 +1,761 @@
+{
+ "pieces": {
+  "airlinePlug": {
+   "id": "airlinePlug",
+   "name": "Air line coupling plug",
+   "asset": "SM_AirlinePlug",
+   "drawnBy": "Bench/DIAirCompressor",
+   "lod0": "airlinePlug/airlinePlug_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0095,
+     -0.011,
+     -0.0228
+    ],
+    "max": [
+     0.0095,
+     0.011,
+     0.062
+    ]
+   },
+   "sockets_m": {
+    "Hose": [
+     0.0,
+     0.0,
+     0.062
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "airlinePlug/airlinePlug_LOD1.glb",
+   "lod2": "airlinePlug/airlinePlug_LOD2.glb",
+   "images": "airlinePlug",
+   "texture": 512,
+   "triangles": [
+    2856,
+    1428,
+    570
+   ]
+  },
+  "cabLamp": {
+   "id": "cabLamp",
+   "name": "Cab dome lamp",
+   "asset": "SM_CabLamp",
+   "drawnBy": "Vehicle/DITruckCab",
+   "lod0": "cabLamp/cabLamp_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0873,
+     -0.05,
+     -0.0148
+    ],
+    "max": [
+     0.087,
+     0.05,
+     0.0262
+    ]
+   },
+   "sockets_m": {
+    "Light": [
+     0.0,
+     0.0,
+     -0.04
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "cabLamp/cabLamp_LOD1.glb",
+   "lod2": "cabLamp/cabLamp_LOD2.glb",
+   "images": "cabLamp",
+   "texture": 1024,
+   "triangles": [
+    3716,
+    1858,
+    742
+   ]
+  },
+  "cabLampLens": {
+   "id": "cabLampLens",
+   "name": "Cab dome lamp lens",
+   "asset": "SM_CabLampLens",
+   "drawnBy": "Vehicle/DITruckCab",
+   "lod0": "cabLampLens/cabLampLens_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0602,
+     -0.0312,
+     -0.0172
+    ],
+    "max": [
+     0.0602,
+     0.0312,
+     -0.0085
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "plain": true,
+   "triangles": [
+    3736
+   ]
+  },
+  "clampBlack": {
+   "id": "clampBlack",
+   "name": "Charger clamp (black)",
+   "asset": "SM_ChargerClampBlack",
+   "drawnBy": "Charger/DIBatteryCharger",
+   "lod0": "clampBlack/clampBlack_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.1001,
+     -0.012,
+     -0.0285
+    ],
+    "max": [
+     0.0146,
+     0.012,
+     0.0285
+    ]
+   },
+   "sockets_m": {
+    "Grip": [
+     -0.066,
+     0.0,
+     0.0
+    ],
+    "Hang": [
+     -0.094,
+     0.0,
+     0.0
+    ],
+    "Lead": [
+     -0.099,
+     0.0,
+     -0.0225
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "clampBlack/clampBlack_LOD1.glb",
+   "lod2": "clampBlack/clampBlack_LOD2.glb",
+   "images": "clampBlack",
+   "texture": 512,
+   "triangles": [
+    9224,
+    4612,
+    1844
+   ]
+  },
+  "clampRed": {
+   "id": "clampRed",
+   "name": "Charger clamp (red)",
+   "asset": "SM_ChargerClampRed",
+   "drawnBy": "Charger/DIBatteryCharger",
+   "lod0": "clampRed/clampRed_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.1001,
+     -0.012,
+     -0.0285
+    ],
+    "max": [
+     0.0146,
+     0.012,
+     0.0285
+    ]
+   },
+   "sockets_m": {
+    "Grip": [
+     -0.066,
+     0.0,
+     0.0
+    ],
+    "Hang": [
+     -0.094,
+     0.0,
+     0.0
+    ],
+    "Lead": [
+     -0.099,
+     0.0,
+     -0.0225
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "clampRed/clampRed_LOD1.glb",
+   "lod2": "clampRed/clampRed_LOD2.glb",
+   "images": "clampRed",
+   "texture": 512,
+   "triangles": [
+    9224,
+    4612,
+    1844
+   ]
+  },
+  "clockHourHand": {
+   "id": "clockHourHand",
+   "name": "Clock hour hand",
+   "asset": "SM_ClockHourHand",
+   "drawnBy": "Upgrades/DIUpgradeSubsystem",
+   "lod0": "clockHourHand/clockHourHand_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0009,
+     -0.011,
+     -0.02
+    ],
+    "max": [
+     0.0009,
+     0.011,
+     0.1
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "lod1": "clockHourHand/clockHourHand_LOD1.glb",
+   "lod2": "clockHourHand/clockHourHand_LOD2.glb",
+   "images": "clockHourHand",
+   "texture": 512,
+   "triangles": [
+    452,
+    226,
+    90
+   ]
+  },
+  "clockMinuteHand": {
+   "id": "clockMinuteHand",
+   "name": "Clock minute hand",
+   "asset": "SM_ClockMinuteHand",
+   "drawnBy": "Upgrades/DIUpgradeSubsystem",
+   "lod0": "clockMinuteHand/clockMinuteHand_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.004,
+     -0.0085,
+     -0.02
+    ],
+    "max": [
+     0.0038,
+     0.0085,
+     0.16
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "lod1": "clockMinuteHand/clockMinuteHand_LOD1.glb",
+   "lod2": "clockMinuteHand/clockMinuteHand_LOD2.glb",
+   "images": "clockMinuteHand",
+   "texture": 512,
+   "triangles": [
+    724,
+    362,
+    144
+   ]
+  },
+  "jackRam": {
+   "id": "jackRam",
+   "name": "Trolley jack ram",
+   "asset": "SM_JackRam",
+   "drawnBy": "Workshop/DITeardownComponent",
+   "lod0": "jackRam/jackRam_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.025,
+     -0.025,
+     0.0
+    ],
+    "max": [
+     0.025,
+     0.025,
+     0.2
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "stretch_m": {
+    "z": 0.2
+   },
+   "lod1": "jackRam/jackRam_LOD1.glb",
+   "lod2": "jackRam/jackRam_LOD2.glb",
+   "images": "jackRam",
+   "texture": 512,
+   "triangles": [
+    384,
+    192,
+    76
+   ]
+  },
+  "jackSaddle": {
+   "id": "jackSaddle",
+   "name": "Trolley jack saddle",
+   "asset": "SM_JackSaddle",
+   "drawnBy": "Workshop/DITeardownComponent",
+   "lod0": "jackSaddle/jackSaddle_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.038,
+     -0.038,
+     -0.03
+    ],
+    "max": [
+     0.038,
+     0.038,
+     0.0
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "lod1": "jackSaddle/jackSaddle_LOD1.glb",
+   "lod2": "jackSaddle/jackSaddle_LOD2.glb",
+   "images": "jackSaddle",
+   "texture": 512,
+   "triangles": [
+    2160,
+    1080,
+    432
+   ]
+  },
+  "migTorch": {
+   "id": "migTorch",
+   "name": "MIG welding torch",
+   "asset": "SM_MigTorch",
+   "drawnBy": "Weld/DIWelder",
+   "lod0": "migTorch/migTorch_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.01,
+     -0.0173,
+     -0.2109
+    ],
+    "max": [
+     0.1407,
+     0.0173,
+     0.0
+    ]
+   },
+   "sockets_m": {
+    "Lead": [
+     0.1355,
+     0.0,
+     -0.2041
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "migTorch/migTorch_LOD1.glb",
+   "lod2": "migTorch/migTorch_LOD2.glb",
+   "images": "migTorch",
+   "texture": 1024,
+   "triangles": [
+    16836,
+    8418,
+    3366
+   ]
+  },
+  "primerLever": {
+   "id": "primerLever",
+   "name": "Lift pump priming lever",
+   "asset": "SM_PrimerLever",
+   "drawnBy": "Fix/DIHandLevers",
+   "lod0": "primerLever/primerLever_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0174,
+     -0.0185,
+     -0.0185
+    ],
+    "max": [
+     0.0174,
+     0.0188,
+     0.1656
+    ]
+   },
+   "sockets_m": {
+    "Knob": [
+     0.0,
+     0.0,
+     0.15
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "primerLever/primerLever_LOD1.glb",
+   "lod2": "primerLever/primerLever_LOD2.glb",
+   "images": "primerLever",
+   "texture": 1024,
+   "triangles": [
+    2716,
+    1358,
+    542
+   ]
+  },
+  "rampControl": {
+   "id": "rampControl",
+   "name": "Ramp control station",
+   "asset": "SM_RampControl",
+   "drawnBy": "Haul/DITruckRamps",
+   "lod0": "rampControl/rampControl_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0025,
+     -0.157,
+     -0.333
+    ],
+    "max": [
+     0.1353,
+     0.157,
+     0.2099
+    ]
+   },
+   "sockets_m": {
+    "Down": [
+     0.135,
+     0.0,
+     -0.08
+    ],
+    "Up": [
+     0.135,
+     0.0,
+     0.08
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "rampControl/rampControl_LOD1.glb",
+   "lod2": "rampControl/rampControl_LOD2.glb",
+   "images": "rampControl",
+   "texture": 1024,
+   "triangles": [
+    6748,
+    3374,
+    1348
+   ]
+  },
+  "rampHinge": {
+   "id": "rampHinge",
+   "name": "Ramp hinge",
+   "asset": "SM_RampHinge",
+   "drawnBy": "Haul/DITruckRamps",
+   "lod0": "rampHinge/rampHinge_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0257,
+     -0.046,
+     -0.0866
+    ],
+    "max": [
+     0.07,
+     0.046,
+     0.0217
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "lod1": "rampHinge/rampHinge_LOD1.glb",
+   "lod2": "rampHinge/rampHinge_LOD2.glb",
+   "images": "rampHinge",
+   "texture": 512,
+   "triangles": [
+    1600,
+    800,
+    320
+   ]
+  },
+  "rampRail": {
+   "id": "rampRail",
+   "name": "Ramp rail",
+   "asset": "SM_RampRail",
+   "drawnBy": "Haul/DITruckRamps",
+   "lod0": "rampRail/rampRail_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     0.0,
+     -0.025,
+     -0.0914
+    ],
+    "max": [
+     2.4,
+     0.025,
+     0.0
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "stretch_m": {
+    "x": 2.4
+   },
+   "lod1": "rampRail/rampRail_LOD1.glb",
+   "lod2": "rampRail/rampRail_LOD2.glb",
+   "images": "rampRail",
+   "texture": 1024,
+   "triangles": [
+    344,
+    172,
+    68
+   ]
+  },
+  "rampSlat": {
+   "id": "rampSlat",
+   "name": "Ramp slat",
+   "asset": "SM_RampSlat",
+   "drawnBy": "Haul/DITruckRamps",
+   "lod0": "rampSlat/rampSlat_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     0.0,
+     -0.299,
+     -0.035
+    ],
+    "max": [
+     0.07,
+     0.299,
+     0.0039
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "stretch_m": {
+    "y": 0.6
+   },
+   "lod1": "rampSlat/rampSlat_LOD1.glb",
+   "lod2": "rampSlat/rampSlat_LOD2.glb",
+   "images": "rampSlat",
+   "texture": 1024,
+   "triangles": [
+    5560,
+    2780,
+    1112
+   ]
+  },
+  "rampToe": {
+   "id": "rampToe",
+   "name": "Ramp toe",
+   "asset": "SM_RampToe",
+   "drawnBy": "Haul/DITruckRamps",
+   "lod0": "rampToe/rampToe_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.002,
+     -0.0256,
+     -0.09
+    ],
+    "max": [
+     0.25,
+     0.0256,
+     0.0
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "lod1": "rampToe/rampToe_LOD1.glb",
+   "lod2": "rampToe/rampToe_LOD2.glb",
+   "images": "rampToe",
+   "texture": 512,
+   "triangles": [
+    268,
+    134,
+    52
+   ]
+  },
+  "rampToePlate": {
+   "id": "rampToePlate",
+   "name": "Ramp toe plate",
+   "asset": "SM_RampToePlate",
+   "drawnBy": "Haul/DITruckRamps",
+   "lod0": "rampToePlate/rampToePlate_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     0.0,
+     -0.25,
+     -0.06
+    ],
+    "max": [
+     0.25,
+     0.25,
+     0.0
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "stretch_m": {
+    "y": 0.5
+   },
+   "lod1": "rampToePlate/rampToePlate_LOD1.glb",
+   "lod2": "rampToePlate/rampToePlate_LOD2.glb",
+   "images": "rampToePlate",
+   "texture": 1024,
+   "triangles": [
+    224,
+    112,
+    44
+   ]
+  },
+  "standPin": {
+   "id": "standPin",
+   "name": "Axle stand pin",
+   "asset": "SM_StandPin",
+   "drawnBy": "Gear/DIGearSubsystem",
+   "lod0": "standPin/standPin_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.03,
+     -0.0495,
+     -0.3848
+    ],
+    "max": [
+     0.03,
+     0.0495,
+     0.0176
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "lod1": "standPin/standPin_LOD1.glb",
+   "lod2": "standPin/standPin_LOD2.glb",
+   "images": "standPin",
+   "texture": 1024,
+   "triangles": [
+    880,
+    440,
+    176
+   ]
+  },
+  "stopLever": {
+   "id": "stopLever",
+   "name": "Injection pump stop lever",
+   "asset": "SM_StopLever",
+   "drawnBy": "Fix/DIHandLevers",
+   "lod0": "stopLever/stopLever_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0174,
+     -0.0185,
+     -0.0185
+    ],
+    "max": [
+     0.0174,
+     0.0188,
+     0.1456
+    ]
+   },
+   "sockets_m": {
+    "Knob": [
+     0.0,
+     0.0,
+     0.13
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "stopLever/stopLever_LOD1.glb",
+   "lod2": "stopLever/stopLever_LOD2.glb",
+   "images": "stopLever",
+   "texture": 1024,
+   "triangles": [
+    3182,
+    1590,
+    636
+   ]
+  },
+  "tiltBedSection": {
+   "id": "tiltBedSection",
+   "name": "Tilt bed section",
+   "asset": "SM_TiltBedSection",
+   "drawnBy": "Haul/DITruckRamps",
+   "lod0": "tiltBedSection/tiltBedSection_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     0.0,
+     -1.1342,
+     -0.06
+    ],
+    "max": [
+     0.5,
+     1.1342,
+     0.0
+    ]
+   },
+   "sockets_m": {},
+   "zFighting": 0,
+   "stretch_m": {
+    "x": 0.5
+   },
+   "lod1": "tiltBedSection/tiltBedSection_LOD1.glb",
+   "lod2": "tiltBedSection/tiltBedSection_LOD2.glb",
+   "images": "tiltBedSection",
+   "texture": 2048,
+   "triangles": [
+    832,
+    416,
+    166
+   ]
+  },
+  "winchBox": {
+   "id": "winchBox",
+   "name": "Winch control box",
+   "asset": "SM_WinchBox",
+   "drawnBy": "Fix/DIHandLevers",
+   "lod0": "winchBox/winchBox_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0363,
+     -0.085,
+     -0.1076
+    ],
+    "max": [
+     0.0022,
+     0.085,
+     0.0622
+    ]
+   },
+   "sockets_m": {
+    "Pivot": [
+     -0.0175,
+     0.0,
+     0.05
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "winchBox/winchBox_LOD1.glb",
+   "lod2": "winchBox/winchBox_LOD2.glb",
+   "images": "winchBox",
+   "texture": 1024,
+   "triangles": [
+    3784,
+    1892,
+    756
+   ]
+  },
+  "winchBoxLever": {
+   "id": "winchBoxLever",
+   "name": "Winch control lever",
+   "asset": "SM_WinchBoxLever",
+   "drawnBy": "Fix/DIHandLevers",
+   "lod0": "winchBoxLever/winchBoxLever_LOD0.glb",
+   "bounds_m": {
+    "min": [
+     -0.0159,
+     -0.0159,
+     -0.006
+    ],
+    "max": [
+     0.0159,
+     0.0159,
+     0.1542
+    ]
+   },
+   "sockets_m": {
+    "Knob": [
+     0.0,
+     0.0,
+     0.14
+    ]
+   },
+   "zFighting": 0,
+   "lod1": "winchBoxLever/winchBoxLever_LOD1.glb",
+   "lod2": "winchBoxLever/winchBoxLever_LOD2.glb",
+   "images": "winchBoxLever",
+   "texture": 512,
+   "triangles": [
+    1600,
+    800,
+    320
+   ]
+  }
+ },
+ "about": "Small fittings made by Tools/fittings/blender_fittings.py (each piece's frame in its builder's notes). Blender frame (m), z up; glTF files are y up. Tools/fittings/ue_import_fittings.py imports them to /Game/Fittings/<asset> with a Frame socket on the origin (X Blender +x, Z Blender +z) and the sockets_m; stretch_m is the length a piece is modelled at along the axis the game stretches it.",
+ "probe": "axis_probe.glb"
+}

@@ -31,9 +31,11 @@
     {"name": "wash", "script": "Tools/washer/wash_test.ps1", "verdict": "WASH TEST", "package": "wash", "areas": ["Source/DeadIron/Washer/", "Source/DeadIron/Wash/", "Data/Washer/", "Tools/washer/", "weather", "vehicle"]},
     {"name": "bake_screen", "script": "Tools/bake_screen_test.ps1", "verdict": "BAKE SCREEN TEST", "package": "bake_screen", "areas": ["ui", "Source/DeadIron/MapBaker/", "Tools/mapbaker/"]},
     {"name": "smooth", "script": "Tools/smooth_test.ps1", "verdict": "SMOOTH TEST", "package": "smooth", "areas": ["Source/DeadIron/Smooth/", "vehicle", "weather"]},
+    {"name": "chaos-drive", "script": "Tools/chaos_drive_test.ps1", "verdict": "CHAOS DRIVE TEST", "run": "game", "timeout": 20, "areas": ["Source/DeadIron/Vehicle/DITruckPhysics", "Source/DeadIron/Vehicle/DIDugGround", "Source/DeadIron/Vehicle/DIChaosDriveTest", "Config/DefaultEngine.ini", "vehicle"]},
 
     {"name": "blaster-solo", "script": "Tools/blaster_test.ps1", "verdict": "BLASTER TEST", "run": "editor", "args": "-Solo -Shots \"{builds}\\blast-shots-{version}\"", "timeout": 40, "areas": ["workshop", "vehicle"]},
     {"name": "blaster", "script": "Tools/blaster_test.ps1", "verdict": "BLASTER TEST", "run": "game", "timeout": 40, "areas": ["workshop", "vehicle"]},
+    {"name": "mud_drive", "script": "Tools/mud_drive_test.ps1", "verdict": "MUD DRIVE TEST", "run": "game", "areas": ["Source/DeadIron/Mud/", "Data/Mud/", "Tools/mud/", "Tools/ue_build_mud.py", "weather", "vehicle"]},
     {"name": "avatar", "script": "Tools/avatar_test.ps1", "verdict": "AVATAR TEST", "run": "game", "areas": ["Source/DeadIron/Avatar/", "Data/Avatar/", "Tools/avatar/"]},
     {"name": "bolt", "script": "Tools/bolt_test.ps1", "verdict": "BOLT TEST", "run": "game", "areas": ["workshop", "vehicle"]},
     {"name": "cab_kit", "script": "Tools/cab_kit_test.ps1", "verdict": "CAB KIT TEST", "run": "game", "areas": ["Source/DeadIron/VehicleUpgrades/", "Data/VehicleUpgrades/", "Tools/vehicle_upgrades/", "vehicle"]},

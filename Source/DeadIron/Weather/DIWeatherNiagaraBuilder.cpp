@@ -575,6 +575,20 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 #endif
 }
 
+bool UDIWeatherNiagaraBuilder::SetGroundDisplacement(UMaterial* Material, UMaterialExpression* From, float MagnitudeCm, float Center)
+{
+#if WITH_EDITOR
+	if (!Material || !From) return false;
+	Material->Modify();
+	Material->bEnableTessellation = true;
+	Material->DisplacementScaling.Magnitude = MagnitudeCm;
+	Material->DisplacementScaling.Center = Center;
+	return UMaterialEditingLibrary::ConnectMaterialProperty(From, FString(), MP_Displacement);
+#else
+	return false;
+#endif
+}
+
 bool UDIWeatherNiagaraBuilder::SetSnowDisplacement(UMaterial* Material, UMaterialExpression* From, float FullCm)
 {
 #if WITH_EDITOR

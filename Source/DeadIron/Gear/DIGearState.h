@@ -23,6 +23,11 @@ struct FDIGearSpot
 	FVector_NetQuantize10 Loc;
 	UPROPERTY()
 	float Yaw = 0.f;
+	// Lying as Chaos left it (Docs/Physics.md): tipped over, a drum on its side. 0 0 when put down by hand.
+	UPROPERTY()
+	float Pitch = 0.f;
+	UPROPERTY()
+	float Roll = 0.f;
 	// Who carries or pushes it (null: it lies where Loc says).
 	UPROPERTY()
 	TObjectPtr<APawn> By;

@@ -235,14 +235,8 @@ def add_snow(m, kind, displace=None):
     depth = g.node(unreal.MaterialExpressionComponentMask, -1400, r=False, g=True, b=False, a=False)
     g.link(state, depth)
     if displace == "nanite":
-        # (Python can't reach the Displacement output or the tessellation switch: the game's editor code does it.)
-        builder = getattr(unreal, "DIWeatherNiagaraBuilder", None)
-        share = g.node(unreal.MaterialExpressionDivide, -1200, const_b=FULL_CM)
-        g.link(depth, share, "A")
-        sat = g.node(unreal.MaterialExpressionSaturate, -1100, desc=DEPTH_DESC)
-        g.link(share, sat)
-        if builder is not None and builder.set_snow_displacement(m, sat, FULL_CM):
-            log("%s: Nanite tessellation displaced by the snow's depth (%.0f cm full scale)" % (m.get_name(), FULL_CM))
+        if _displace(g, m, depth):
+            pass
         else:
             unreal.log_warning("[DeadIron] snow surfaces: %s: couldn't set Nanite tessellation (build the editor first): the snow's depth is drawn flat" % m.get_name())
     elif displace == "wpo":
@@ -297,14 +291,53 @@ def _displace_again(m):
     g = _G(m)
     depth = g.node(unreal.MaterialExpressionComponentMask, -1400, r=False, g=True, b=False, a=False)
     g.link(state, depth)
-    share = g.node(unreal.MaterialExpressionDivide, -1200, const_b=FULL_CM)
-    g.link(depth, share, "A")
+    return _displace(g, m, depth)
+
+
+RUTS_FN = "MF_GroundRuts"
+
+
+def _ruts_call(m):
+    """The material's call of MF_GroundRuts (Tools/ue_build_ground.py), if it draws ruts, and whether it gives their depth."""
+    for n in _nodes(m):
+        try:
+            if isinstance(n, unreal.MaterialExpressionMaterialFunctionCall):
+                fn = n.get_editor_property("material_function")
+                if fn is not None and fn.get_name() == RUTS_FN:
+                    return n
+        except Exception:  # noqa: BLE001
+            pass
+    return None
+
+
+def _displace(g, m, snow_cm):
+    """The ground's real depth by Nanite tessellation: the lying snow's depth (cm) and, where the material draws
+    ruts, their depth too (deep mud, Docs/Ground.md: MF_GroundRuts' Depth, cm, down as well as up). Displacement
+    is 0..1 about a middle of 0.5 over twice FULL_CM, so nothing is no offset, FULL_CM of snow is FULL_CM up, and
+    a rut goes down to -FULL_CM. (Python can't reach the Displacement output or the tessellation switch: the
+    game's editor code does it.)"""
+    builder = getattr(unreal, "DIWeatherNiagaraBuilder", None)
+    if builder is None:
+        return False
+    total = snow_cm
+    ruts = _ruts_call(m)
+    if ruts is not None:
+        add = g.node(unreal.MaterialExpressionAdd, -1300)
+        g.link(snow_cm, add, "A")
+        g.link(ruts, add, "B", "Depth")
+        total = add
+    share = g.node(unreal.MaterialExpressionDivide, -1200, const_b=2.0 * FULL_CM)
+    g.link(total, share, "A")
+    mid = g.node(unreal.MaterialExpressionAdd, -1150, const_b=0.5)
+    g.link(share, mid, "A")
     sat = g.node(unreal.MaterialExpressionSaturate, -1100, desc=DEPTH_DESC)
-    g.link(share, sat)
-    if builder.set_snow_displacement(m, sat, FULL_CM):
-        log("%s: Nanite tessellation displaced by the snow's depth (%.0f cm full scale)" % (m.get_name(), FULL_CM))
-        return True
-    return False
+    g.link(mid, sat)
+    ok = False
+    if hasattr(builder, "set_ground_displacement"):
+        ok = builder.set_ground_displacement(m, sat, 2.0 * FULL_CM, 0.5)
+    if ok:
+        log("%s: Nanite tessellation displaced by the snow's depth%s (+-%.0f cm)" % (m.get_name(), " and the ruts'" if ruts is not None else "", FULL_CM))
+    return ok
 
 
 def _refresh_code(m):

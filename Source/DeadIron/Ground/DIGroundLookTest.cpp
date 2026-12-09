@@ -3,6 +3,8 @@
 
 #include "DeadIron.h"
 #include "Ground/GroundMemorySubsystem.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSubsystem.h"
 #include "Sim/Water/Water.h"
 #include "Water/DIWaterSubsystem.h"
 #include "Camera/CameraActor.h"
@@ -76,7 +78,7 @@ void ADIGroundLookTest::Finish()
 {
 	if (bDone) return;
 	bDone = true;
-	SetPatchMode(1);
+	SetPatchMode(0);
 	if (!bFailed) Pass(TEXT("ground"));
 	UGameplayStatics::SetGamePaused(this, false);
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
@@ -115,7 +117,7 @@ bool ADIGroundLookTest::Take(const FString& Name)
 	const FString Dir = FPaths::ProjectSavedDir() / TEXT("GroundTest");
 	FFileHelper::SaveArrayToFile(Png, *(Dir / Name + TEXT(".png")));
 	// A black picture would pass "nothing changed" checks while seeing nothing: say so at once.
-	if (Lit < S.Px.Num() / 10)
+	if (Lit < S.Px.Num() / 10 && (!Lens || Lens->CaptureSource == ESceneCaptureSource::SCS_FinalColorLDR))
 		Fail(TEXT("ground:capture"), FString::Printf(TEXT("%s is nearly black (%lld of %d pixels lit): the capture saw nothing"), *Name, Lit, S.Px.Num()));
 	Shots.Add(Name, MoveTemp(S));
 	return true;
@@ -261,7 +263,13 @@ void ADIGroundLookTest::Plan()
 		return true;
 	});
 	Wait(3.f); // streaming, the camera cut settling
-	// 2. Ruts pressed in view, then the world paused so nothing but the patch changes between pictures.
+	// 2. (Deep mud, Docs/Ground.md: the base ground's Nanite displacement draws the ruts; the old patch stays
+	// hidden.) A picture of the ground as it is, paused, then ruts pressed in view and the world paused again so
+	// nothing but the ruts changes between pictures.
+	Add(TEXT("patch off"), [](float) { SetPatchMode(0); return true; });
+	Add(TEXT("pause before"), [this](float) { UGameplayStatics::SetGamePaused(this, true); return true; });
+	Capture(TEXT("before"));
+	Add(TEXT("go on"), [this](float) { UGameplayStatics::SetGamePaused(this, false); return true; });
 	Add(TEXT("press"), [this](float) {
 		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
 		const FVector Side(-Along.Y, Along.X, 0.0);
@@ -277,11 +285,104 @@ void ADIGroundLookTest::Plan()
 	Add(TEXT("pause"), [this](float) { UGameplayStatics::SetGamePaused(this, true); return true; });
 	Capture(TEXT("shown_a"));
 	Add(TEXT("again"), [this](float) { return Take(TEXT("shown_b")); });
-	Add(TEXT("hide"), [](float) { SetPatchMode(0); return true; });
-	Capture(TEXT("hidden"));
-	Add(TEXT("hole"), [](float) { SetPatchMode(2); return true; });
-	Capture(TEXT("hole_open"));
-	Add(TEXT("compare"), [this](float) { Compare(); Finish(); return true; });
+	Add(TEXT("compare"), [this](float) { Compare(); return true; });
+	// 3. Deep mud (Docs/Ground.md "Deep mud"): the same ruts ploughed as a loaded truck does in wet ground
+	// (40 cm deep, the mud pushed into berms and a bow wave at the far end), a Ranger stood in them, the mud let
+	// slump a few seconds, then pictures from four places (Saved/GroundTest/mud_*.png) and the frame time.
+	// The Ranger first, on the ground as it is, and the frame time with it in view (the baseline), then the ruts.
+	Add(TEXT("truck"), [this](float) {
+		UGameplayStatics::SetGamePaused(this, false);
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		{
+			const FVector At = Spot - Along * (RutLength / 2 - 150.0);
+			// (A truck's actor yaw is the way it faces (UDIRecoverySubsystem::UnrealYaw): along the ruts, into them.)
+			Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 60.0), float(Along.Rotation().Yaw));
+		}
+		FrameSum = 0.0;
+		FrameN = 0;
+		return true;
+	});
+	Add(TEXT("baseline frame"), [this](float Dt) {
+		// Timed only after the truck's first 3 s (its dash, lamps and condition are built as it spawns).
+		if (StepAge > 3.0)
+		{
+			FrameSum += Dt;
+			++FrameN;
+		}
+		if (StepAge <= 6.0) return false;
+		BaseMs = FrameN ? 1000.0 * FrameSum / FrameN : 0.0;
+		UE_LOG(LogDeadIron, Display, TEXT("ground:base frame %.2f ms (%.0f fps) over %d frames, a truck in view, no deep ruts"), BaseMs, BaseMs > 0 ? 1000.0 / BaseMs : 0.0, FrameN);
+		return true;
+	});
+	Add(TEXT("plough"), [this](float) {
+		UGroundMemorySubsystem* Ground = UGroundMemorySubsystem::Get(this);
+		const FVector Side(-Along.Y, Along.X, 0.0);
+		const DeadIronSim::V3 F = DeadIronSim::V3(Along.X, 0.0, Along.Y); // (UE x, y = sim x, z)
+		for (const double Off : {-RutGauge / 2, RutGauge / 2})
+			for (double T = -RutLength / 2; T <= RutLength / 2; T += 5.0)
+			{
+				const FVector P = Spot + Along * T + Side * Off;
+				Ground->Map().Plough(DIGround::SimX(P), DIGround::SimZ(P), 0.40, F.x, F.z, 0.2, 0.3, 1.0);
+			}
+		FrameSum = 0.0;
+		FrameN = 0;
+		return true;
+	});
+	Add(TEXT("slump and settle"), [this](float Dt) {
+		// (The truck drops into the fresh ruts and the mud slumps; timed after the first 2 s.)
+		if (StepAge > 2.0)
+		{
+			FrameSum += Dt;
+			++FrameN;
+		}
+		return StepAge > 6.0;
+	});
+	Add(TEXT("pause for views"), [this](float) {
+		const double Ms = FrameN ? 1000.0 * FrameSum / FrameN : 0.0;
+		UE_LOG(LogDeadIron, Display, TEXT("ground:mud frame %.2f ms (%.0f fps) over %d frames, deep ruts and a truck in view (%+.2f ms on the baseline)"), Ms, Ms > 0 ? 1000.0 / Ms : 0.0, FrameN, Ms - BaseMs);
+		UGameplayStatics::SetGamePaused(this, true);
+		return true;
+	});
+	// (Positions are worked out when each view's step runs: Spot and Along are known by then.)
+	auto View = [this](const FString& Name, TFunction<void(FVector&, FVector&)> Where) {
+		Add(TEXT("view ") + Name, [this, Where](float) {
+			FVector From, To;
+			Where(From, To);
+			if (Camera) Camera->SetActorLocationAndRotation(From, (To - From).Rotation());
+			return true;
+		});
+		Capture(TEXT("mud_") + Name);
+	};
+	View(TEXT("low"), [this](FVector& From, FVector& To) {
+		const FVector S(-Along.Y, Along.X, 0.0);
+		From = Spot + Along * (RutLength / 2 + 150.0) + S * (RutGauge / 2 + 60.0) + FVector(0, 0, 70.0);
+		To = Spot - Along * 200.0 + S * (RutGauge / 2) - FVector(0, 0, 20.0);
+	});
+	View(TEXT("top"), [this](FVector& From, FVector& To) {
+		From = Spot + FVector(0, 0, 900.0) + Along * 10.0;
+		To = Spot;
+	});
+	// The top view again as the G-buffer sees it: base colour and world normal (mud_top_base, mud_top_normal), to
+	// tell a dark colour from missing light in the ruts' floors.
+	Add(TEXT("base colour"), [this](float) { if (Lens) Lens->CaptureSource = ESceneCaptureSource::SCS_BaseColor; return true; });
+	Capture(TEXT("mud_top_base"));
+	Add(TEXT("normal"), [this](float) { if (Lens) Lens->CaptureSource = ESceneCaptureSource::SCS_Normal; return true; });
+	Capture(TEXT("mud_top_normal"));
+	Add(TEXT("final colour"), [this](float) { if (Lens) Lens->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR; return true; });
+	View(TEXT("wheel"), [this](FVector& From, FVector& To) {
+		const FVector S(-Along.Y, Along.X, 0.0);
+		const FVector Wheel = Spot - Along * (RutLength / 2 - 150.0) + S * (RutGauge / 2);
+		From = Wheel + S * 350.0 + Along * 250.0 + FVector(0, 0, 120.0);
+		To = Wheel;
+	});
+	View(TEXT("wide"), [this](FVector& From, FVector& To) {
+		// From beyond the ruts' far end, off to one side, looking back down them to the truck (from behind the
+		// truck, as run 2 and 3 were, it hid the ruts).
+		const FVector S(-Along.Y, Along.X, 0.0);
+		From = Spot + Along * 2000.0 + S * 600.0 + FVector(0, 0, 700.0);
+		To = Spot - Along * 200.0;
+	});
+	Add(TEXT("done"), [this](float) { Finish(); return true; });
 }
 
 TArray<bool> ADIGroundLookTest::RutMask(int32 W, int32 H, float Margin) const
@@ -310,9 +411,9 @@ void ADIGroundLookTest::Compare()
 {
 	const FShot* A = Shots.Find(TEXT("shown_a"));
 	const FShot* B = Shots.Find(TEXT("shown_b"));
-	const FShot* Hid = Shots.Find(TEXT("hidden"));
-	const FShot* Hole = Shots.Find(TEXT("hole_open"));
-	if (!A || !B || !Hid || !Hole || A->Px.Num() != Hid->Px.Num() || A->Px.Num() != B->Px.Num() || A->Px.Num() != Hole->Px.Num())
+	// (The picture before the ruts were pressed: away from them nothing may change, at them it must.)
+	const FShot* Hid = Shots.Find(TEXT("before"));
+	if (!A || !B || !Hid || A->Px.Num() != Hid->Px.Num() || A->Px.Num() != B->Px.Num())
 	{
 		Fail(TEXT("ground:capture"), TEXT("pictures missing or of different sizes"));
 		return;
@@ -325,7 +426,7 @@ void ADIGroundLookTest::Compare()
 	};
 	// Only the lower two thirds: the ground near the spot (the sky and far hills are not the patch's).
 	const int32 Y0 = H / 3;
-	int64 StillBig = 0, AwayBig = 0, AwayN = 0, NearBig = 0, NearN = 0, HoleBig = 0, All = 0;
+	int64 StillBig = 0, AwayBig = 0, AwayN = 0, NearBig = 0, NearN = 0, All = 0;
 	double StillSum = 0;
 	for (int32 Y = Y0; Y < H; ++Y)
 		for (int32 X = 0; X < W; ++X)
@@ -335,7 +436,6 @@ void ADIGroundLookTest::Compare()
 			const int32 Ds = Diff(A->Px[K], B->Px[K]);
 			StillSum += Ds;
 			StillBig += Ds > 40;
-			HoleBig += Diff(Hid->Px[K], Hole->Px[K]) > 40;
 			const int32 Dp = Diff(A->Px[K], Hid->Px[K]);
 			if (Near[K])
 			{
@@ -352,9 +452,8 @@ void ADIGroundLookTest::Compare()
 	const double StillShare = double(StillBig) / FMath::Max<int64>(1, All);
 	const double AwayShare = double(AwayBig) / FMath::Max<int64>(1, AwayN);
 	const double NearShare = double(NearBig) / FMath::Max<int64>(1, NearN);
-	const double HoleShare = double(HoleBig) / FMath::Max<int64>(1, All);
-	UE_LOG(LogDeadIron, Log, TEXT("ground: still mean %.2f, still >40 %.3f%%; away from ruts patch vs hidden >40 %.3f%% of %lld px; near ruts >24 %.1f%% of %lld px; hole open vs shut >40 %.1f%%"),
-		StillMean, 100 * StillShare, 100 * AwayShare, AwayN, 100 * NearShare, NearN, 100 * HoleShare);
+	UE_LOG(LogDeadIron, Log, TEXT("ground: still mean %.2f, still >40 %.3f%%; away from ruts after vs before >40 %.3f%% of %lld px; near ruts >24 %.1f%% of %lld px"),
+		StillMean, 100 * StillShare, 100 * AwayShare, AwayN, 100 * NearShare, NearN);
 	if (StillMean < 2.0 && StillShare < 0.002)
 		Pass(TEXT("ground:still"));
 	else
@@ -362,12 +461,11 @@ void ADIGroundLookTest::Compare()
 	if (AwayShare < 0.01)
 		Pass(TEXT("ground:patch"));
 	else
-		Fail(TEXT("ground:patch"), FString::Printf(TEXT("away from the ruts the patch changes the picture (%.2f%% of pixels by more than 40): it is not lying on the base ground"), 100 * AwayShare));
+		Fail(TEXT("ground:patch"), FString::Printf(TEXT("away from the ruts the ground changed when they were pressed (%.2f%% of pixels by more than 40): the displacement reaches past the ruts"), 100 * AwayShare));
 	if (NearShare > 0.02)
 		Pass(TEXT("ground:ruts"));
 	else
 		Fail(TEXT("ground:ruts"), FString::Printf(TEXT("the ruts hardly show (%.2f%% of the pixels round them changed)"), 100 * NearShare));
-	UE_LOG(LogDeadIron, Log, TEXT("ground:hole %s"), HoleShare > 0.02 ? TEXT("the base ground drops when the hole is open") : TEXT("opening the hole changes nothing: the terrain's material does not drop out of the patch's way"));
 }
 
 void ADIGroundLookTest::Tick(float DeltaSeconds)

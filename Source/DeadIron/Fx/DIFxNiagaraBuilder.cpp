@@ -11,7 +11,12 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "Engine/TextureRenderTarget.h"
 #include "NiagaraDataInterfaceArrayFloat.h"
+#include "NiagaraDataInterfaceAsyncGpuTrace.h"
+#include "NiagaraDataInterfaceExport.h"
+#include "NiagaraDataInterfaceGrid2DCollection.h"
+#include "NiagaraDataInterfaceRenderTarget2D.h"
 #include "NiagaraEditorUtilities.h"
 #include "NiagaraEmitter.h"
 #include "NiagaraEmitterHandle.h"
@@ -24,6 +29,7 @@
 #include "NiagaraScript.h"
 #include "NiagaraScriptSource.h"
 #include "NiagaraShared.h"
+#include "NiagaraSimulationStageBase.h"
 #include "NiagaraSpriteRendererProperties.h"
 #include "NiagaraSystem.h"
 #include "NiagaraSystemFactoryNew.h"
@@ -69,6 +75,7 @@ struct FUserParam
 {
 	FName Name; // without "User."
 	FNiagaraTypeDefinition Type;
+	TFunction<void(UNiagaraDataInterface*)> Setup; // a data interface's settings
 };
 
 struct FEmitterSpec
@@ -85,6 +92,10 @@ struct FEmitterSpec
 	bool bAlign = false;            // has Particles.SpriteAlignment (custom alignment)
 	int32 Most = 2000;              // particles allocated
 	double Reach = 3000.0;          // fixed bounds, cm either side of the component
+	bool bParticles = true;         // false: no particles, no renderer (only its simulation stage)
+	FString Stage;                  // a simulation stage's section, run after the particles every frame,
+	FName StageOver;                //   over this data interface user parameter (a grid: once a cell)
+	TArray<FName> Vec4s;            // more float4 attributes its bodies keep (Particles.<name>)
 };
 
 const UEdGraphSchema_Niagara* Schema() { return GetDefault<UEdGraphSchema_Niagara>(); }
@@ -229,7 +240,7 @@ FString BodyCode(const TMap<FString, FString>& Sections, const FString& Name, co
 	FString Locals;
 	for (const FUserParam& P : Params)
 	{
-		if (P.Type.IsDataInterface()) continue;
+		if (P.Type.IsDataInterface() || P.Type.IsUObject()) continue;
 		const TCHAR* T = TEXT("float");
 		if (P.Type == FNiagaraTypeDefinition::GetVec3Def() || P.Type == FNiagaraTypeDefinition::GetPositionDef()) T = TEXT("float3");
 		else if (P.Type == FNiagaraTypeDefinition::GetVec4Def()) T = TEXT("float4");
@@ -256,6 +267,30 @@ UNiagaraSystem* NewSystem(const FString& Folder, const FString& Name, UPackage*&
 	UNiagaraSystemFactoryNew::InitializeSystem(System, true);
 	OutPackage = Package;
 	return System;
+}
+
+// A new stack in the graph: its output node, fed straight from a parameter map input (what the editor's
+// FNiagaraStackGraphUtilities::ResetGraphForOutput makes, which isn't exported).
+UNiagaraNodeOutput* NewStack(UNiagaraGraph& Graph, ENiagaraScriptUsage Usage, const FGuid& UsageId)
+{
+	Graph.Modify();
+	FGraphNodeCreator<UNiagaraNodeOutput> OutCreator(Graph);
+	UNiagaraNodeOutput* Out = OutCreator.CreateNode();
+	Out->SetUsage(Usage);
+	Out->SetUsageId(UsageId);
+	Out->Outputs.Add(FNiagaraVariable(FNiagaraTypeDefinition::GetParameterMapDef(), TEXT("Out")));
+	OutCreator.Finalize();
+	FGraphNodeCreator<UNiagaraNodeInput> InCreator(Graph);
+	UNiagaraNodeInput* In = InCreator.CreateNode();
+	In->Input = FNiagaraVariable(FNiagaraTypeDefinition::GetParameterMapDef(), TEXT("InputMap"));
+	In->Usage = ENiagaraInputNodeUsage::Parameter;
+	InCreator.Finalize();
+	UEdGraphPin* OutIn = MapPin(Out, EGPD_Input);
+	UEdGraphPin* InOut = MapPin(In, EGPD_Output);
+	if (!OutIn || !InOut) return nullptr;
+	OutIn->BreakAllPinLinks();
+	OutIn->MakeLinkTo(InOut);
+	return Out;
 }
 
 bool AddEmitter(UNiagaraSystem* System, const FEmitterSpec& Spec, const TMap<FString, FString>& Sections, const TArray<FUserParam>& Params, FString& Err)
@@ -302,9 +337,12 @@ bool AddEmitter(UNiagaraSystem* System, const FEmitterSpec& Spec, const TMap<FSt
 		return false;
 	}
 	// How many: exactly a count every frame (what the CPU has in the air), or a rate.
-	UNiagaraNodeFunctionCall* Spawn = FNiagaraStackGraphUtilities::AddScriptModuleToStack(SpawnModule, *EmitterUpdate);
-	if (!Spawn) return false;
-	if (Spec.Count.IsNone())
+	UNiagaraNodeFunctionCall* Spawn = Spec.bParticles ? FNiagaraStackGraphUtilities::AddScriptModuleToStack(SpawnModule, *EmitterUpdate) : nullptr;
+	if (Spec.bParticles && !Spawn) return false;
+	if (!Spec.bParticles)
+	{
+	}
+	else if (Spec.Count.IsNone())
 	{
 		if (!LinkInput(Spawn, TEXT("SpawnRate"), FNiagaraTypeDefinition::GetFloatDef(), Spec.Rate, Err)) return false;
 	}
@@ -330,18 +368,60 @@ bool AddEmitter(UNiagaraSystem* System, const FEmitterSpec& Spec, const TMap<FSt
 		Attr(FNiagaraTypeDefinition::GetIntDef(), TEXT("MeshIndex"));
 	}
 	if (Spec.bAlign) Attr(FNiagaraTypeDefinition::GetVec3Def(), TEXT("SpriteAlignment"));
+	for (const FName& N : Spec.Vec4s) Attr(FNiagaraTypeDefinition::GetVec4Def(), *N.ToString());
+	// Kept from frame to frame: the compiler can't see the bodies' reads of them (custom HLSL), so it would trim
+	// them from the particles' data and every bit would read them as 0 after its first frame (the mud's DIState:
+	// its size 0, so it ended there, three frames out from the tyre at most).
+	for (const FNiagaraVariable& V : Attrs) Data->AttributesToPreserve.AddUnique(V.GetName().ToString());
+	Data->AttributesToPreserve.AddUnique(TEXT("Particles.Age"));
+	Data->AttributesToPreserve.AddUnique(TEXT("Particles.Lifetime"));
 	if (!FNiagaraStackGraphUtilities::AddParameterModuleToStack(Attrs, *ParticleSpawn, INDEX_NONE, Defaults))
 	{
 		Err += FString::Printf(TEXT("%s: couldn't add the attributes; "), *Spec.Name);
 		return false;
 	}
-	const FString SpawnCode = BodyCode(Sections, Spec.Spawn, Spec.Prelude, Params, Err);
-	const FString UpdateCode = BodyCode(Sections, Spec.Update, Spec.Prelude, Params, Err);
-	if (SpawnCode.IsEmpty() || UpdateCode.IsEmpty()) return false;
-	if (!AddBody(Graph, ParticleSpawn, SpawnCode, Params, Err) || !AddBody(Graph, ParticleUpdate, UpdateCode, Params, Err)) return false;
+	if (Spec.bParticles)
+	{
+		const FString SpawnCode = BodyCode(Sections, Spec.Spawn, Spec.Prelude, Params, Err);
+		const FString UpdateCode = BodyCode(Sections, Spec.Update, Spec.Prelude, Params, Err);
+		if (SpawnCode.IsEmpty() || UpdateCode.IsEmpty()) return false;
+		if (!AddBody(Graph, ParticleSpawn, SpawnCode, Params, Err) || !AddBody(Graph, ParticleUpdate, UpdateCode, Params, Err)) return false;
+	}
+
+	// Its simulation stage: a script of its own, once a cell of a grid.
+	if (!Spec.Stage.IsEmpty())
+	{
+		const FUserParam* Over = Params.FindByPredicate([&Spec](const FUserParam& P) { return P.Name == Spec.StageOver; });
+		if (!Over || !Over->Type.IsDataInterface())
+		{
+			Err += FString::Printf(TEXT("%s: its stage runs over User.%s, which isn't a data interface parameter; "), *Spec.Name, *Spec.StageOver.ToString());
+			return false;
+		}
+		UNiagaraSimulationStageGeneric* Stage = NewObject<UNiagaraSimulationStageGeneric>(Emitter, NAME_None, RF_Transactional);
+		Stage->SimulationStageName = FName(*Spec.Stage);
+		Stage->IterationSource = ENiagaraIterationSource::DataInterface;
+		Stage->DataInterface.BoundVariable = FNiagaraVariable(Over->Type, FName(FString::Printf(TEXT("User.%s"), *Spec.StageOver.ToString())));
+		Stage->Script = NewObject<UNiagaraScript>(Stage, MakeUniqueObjectName(Stage, UNiagaraScript::StaticClass(), TEXT("SimulationStage")), RF_Transactional);
+		Stage->Script->SetUsage(ENiagaraScriptUsage::ParticleSimulationStageScript);
+		Stage->Script->SetUsageId(FGuid::NewGuid());
+		Stage->Script->SetLatestSource(Data->GraphSource);
+		Emitter->AddSimulationStage(Stage, Handle.GetInstance().Version);
+		UNiagaraNodeOutput* StageOut = NewStack(*Graph, ENiagaraScriptUsage::ParticleSimulationStageScript, Stage->Script->GetUsageId());
+		const FString StageCode = BodyCode(Sections, Spec.Stage, Spec.Prelude, Params, Err);
+		if (!StageOut || StageCode.IsEmpty() || !AddBody(Graph, StageOut, StageCode, Params, Err))
+		{
+			Err += FString::Printf(TEXT("%s: its simulation stage wasn't made; "), *Spec.Name);
+			return false;
+		}
+	}
 
 	// How it's drawn.
-	if (Spec.Meshes.Num() > 0)
+	if (!Spec.bParticles)
+	{
+		for (UNiagaraRendererProperties* R : TArray<UNiagaraRendererProperties*>(Data->GetRenderers()))
+			if (R) Emitter->RemoveRenderer(R, Handle.GetInstance().Version);
+	}
+	else if (Spec.Meshes.Num() > 0)
 	{
 		for (UNiagaraRendererProperties* R : TArray<UNiagaraRendererProperties*>(Data->GetRenderers()))
 			if (R) Emitter->RemoveRenderer(R, Handle.GetInstance().Version);
@@ -439,7 +519,17 @@ FString BuildSystem(const FString& Folder, const FString& Name, const FString& H
 	UPackage* Package = nullptr;
 	UNiagaraSystem* System = NewSystem(Folder, Name, Package);
 	for (const FUserParam& P : Params)
-		System->GetExposedParameters().AddParameter(FNiagaraVariable(P.Type, FName(FString::Printf(TEXT("User.%s"), *P.Name.ToString()))), true, true);
+	{
+		const FNiagaraVariable Var(P.Type, FName(FString::Printf(TEXT("User.%s"), *P.Name.ToString())));
+		System->GetExposedParameters().AddParameter(Var, true, true);
+		if (P.Setup)
+		{
+			if (UNiagaraDataInterface* Di = System->GetExposedParameters().GetDataInterface(Var))
+				P.Setup(Di);
+			else
+				return FString::Printf(TEXT("%s: User.%s has no data interface to set up"), *Name, *P.Name.ToString());
+		}
+	}
 	FString Mine;
 	for (const FEmitterSpec& E : Emitters)
 		if (!AddEmitter(System, E, Sections, Params, Mine)) break;
@@ -518,39 +608,102 @@ FString UDIFxNiagaraBuilder::BuildMudNiagara()
 	using namespace DIFxNiagaraBuild;
 	const FNiagaraTypeDefinition I = FNiagaraTypeDefinition::GetIntDef();
 	const FNiagaraTypeDefinition Pos = FNiagaraTypeDefinition::GetPositionDef();
+	const FNiagaraTypeDefinition Grid(UNiagaraDataInterfaceGrid2DCollection::StaticClass());
+	// The atlas's size (UDIMudSubsystem::AtlasSize): a grid cell a texel of RT_MudCoat.
+	auto GridOf = [](int32 Attributes, bool bClearEachFrame) {
+		return [Attributes, bClearEachFrame](UNiagaraDataInterface* Di) {
+			UNiagaraDataInterfaceGrid2DCollection* G = CastChecked<UNiagaraDataInterfaceGrid2DCollection>(Di);
+			G->SetGridFromMaxAxis = false;
+			G->NumCellsX = 2048;
+			G->NumCellsY = 2048;
+			G->NumAttributes = Attributes;
+			G->bOverrideFormat = true;
+			G->OverrideBufferFormat = ENiagaraGpuBufferFormat::UnsignedNormalizedByte;
+			G->ClearBeforeNonIterationStage = bClearEachFrame;
+		};
+	};
 	// (Tools/mud/niagara_mud.hlsl says what each is.)
 	const TArray<FUserParam> P = {
-		{TEXT("Origin"), Pos}, {TEXT("GlobCount"), I}, {TEXT("GlobAt"), Array4()}, {TEXT("GlobVel"), Array4()},
-		{TEXT("FleckCount"), I}, {TEXT("FleckAt"), Array4()}, {TEXT("FleckVel"), Array4()}, {TEXT("DripCount"), I}};
-	const TArray<FString> Globs = {TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"), TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2")};
-	const FString Fleck = TEXT("/Game/Mud/SM_MudFleck.SM_MudFleck");
+		{TEXT("Origin"), Pos}, {TEXT("Dt"), FNiagaraTypeDefinition::GetFloatDef()}, {TEXT("Frame"), FNiagaraTypeDefinition::GetFloatDef()}, {TEXT("ThrowCount"), I}, {TEXT("WheelCount"), I}, {TEXT("Wheels"), Array4()}, {TEXT("ShedStart"), I},
+		{TEXT("ShedCount"), I}, {TEXT("Sheds"), Array4()}, {TEXT("TruckCount"), I}, {TEXT("Trucks"), Array4()}, {TEXT("Tiles"), Array4()},
+		{TEXT("SpotCount"), I}, {TEXT("Spots"), Array4()},
+		{TEXT("Hits"), Grid, GridOf(2, true)},
+		{TEXT("CoatGrid"), Grid, GridOf(4, false)},
+		{TEXT("CoatTarget"), FNiagaraTypeDefinition(UTextureRenderTarget::StaticClass())},
+		{TEXT("CoatRT"), FNiagaraTypeDefinition(UNiagaraDataInterfaceRenderTarget2D::StaticClass()),
+			[](UNiagaraDataInterface* Di) {
+				UNiagaraDataInterfaceRenderTarget2D* R = CastChecked<UNiagaraDataInterfaceRenderTarget2D>(Di);
+				R->RenderTargetUserParameter.Parameter = FNiagaraVariable(FNiagaraTypeDefinition(UTextureRenderTarget::StaticClass()), TEXT("User.CoatTarget"));
+				R->bInheritUserParameterSettings = true;
+			}},
+		// What each bit meets: a ray along its next step, traced against the scene's own triangles (the hardware ray
+		// tracing scene; the global distance field where a card has none), its answer the next frame. RayGroup: the
+		// system's own collision group, so a bit's ray passes the other bits (a few at most) to what's behind them.
+		{TEXT("RayGroup"), I},
+		{TEXT("Trace"), FNiagaraTypeDefinition(UNiagaraDataInterfaceAsyncGpuTrace::StaticClass()),
+			[](UNiagaraDataInterface* Di) {
+				UNiagaraDataInterfaceAsyncGpuTrace* T = CastChecked<UNiagaraDataInterfaceAsyncGpuTrace>(Di);
+				T->MaxTracesPerParticle = 1;
+				T->MaxRetraces = 3;
+				// (The hardware scene asked for by name: "Project Default" is settled at the frame's start, before
+				// that frame's ray tracing scene is built, so it always fell to the distance field, which has none
+				// of her runtime-built parts in it. A card without ray tracing is given the distance field at
+				// play: ADIFlungMud::BeginPlay.)
+				T->TraceProvider = ENDICollisionQuery_AsyncGpuTraceProvider::HWRT;
+			}},
+		// Where the washer's drops strike, handed back to the game (ADIFlungMud::ReceiveParticleData): its spray's
+		// count and what it scrubbed off her, from the very drops that did it.
+		{TEXT("ExportTo"), FNiagaraTypeDefinition(UObject::StaticClass())},
+		{TEXT("Export"), FNiagaraTypeDefinition(UNiagaraDataInterfaceExport::StaticClass()),
+			[](UNiagaraDataInterface* Di) {
+				UNiagaraDataInterfaceExport* E = CastChecked<UNiagaraDataInterfaceExport>(Di);
+				E->CallbackHandlerParameter.Parameter = FNiagaraVariable(FNiagaraTypeDefinition(UObject::StaticClass()), TEXT("User.ExportTo"));
+				E->GPUAllocationMode = ENDIExport_GPUAllocationMode::FixedSize;
+				E->GPUAllocationFixedSize = 256;
+			}}};
 
-	FEmitterSpec G;
-	G.Name = TEXT("Globs");
-	G.Spawn = TEXT("GLOB_SPAWN");
-	G.Update = TEXT("SHOWN_UPDATE");
-	G.Count = TEXT("GlobCount");
-	G.Meshes = Globs;
-	G.Most = 1600;
-	G.Reach = 6000.0;
-	FEmitterSpec S;
-	S.Name = TEXT("Spray");
-	S.Spawn = TEXT("FLECK_SPAWN");
-	S.Update = TEXT("SHOWN_UPDATE");
-	S.Count = TEXT("FleckCount");
-	S.Meshes = {Fleck};
-	S.Most = 6400;
-	S.Reach = 6000.0;
-	FEmitterSpec D;
-	D.Name = TEXT("Drips");
-	D.Spawn = TEXT("DRIP_SPAWN");
-	D.Update = TEXT("DRIP_UPDATE");
-	D.Count = TEXT("DripCount");
-	D.Meshes = {Fleck};
-	D.Most = 3000;
-	D.Reach = 6000.0;
-	return BuildSystem(TEXT("/Game/Mud"), TEXT("NS_DIMudFling"), TEXT("mud/niagara_mud.hlsl"), P, {G, S, D});
+	FEmitterSpec F;
+	F.Name = TEXT("Fling");
+	F.Spawn = TEXT("FLING_SPAWN");
+	F.Update = TEXT("FLING_UPDATE");
+	F.Count = TEXT("ThrowCount");
+	F.Meshes = {TEXT("/Game/Mud/SM_MudGlob0.SM_MudGlob0"), TEXT("/Game/Mud/SM_MudGlob1.SM_MudGlob1"), TEXT("/Game/Mud/SM_MudGlob2.SM_MudGlob2"),
+		TEXT("/Game/Mud/SM_MudFleck.SM_MudFleck"), TEXT("/Game/Mud/SM_WashDrop.SM_WashDrop")}; // (the last: the washer's water)
+	F.Most = 12000;
+	F.Reach = 8000.0;
+	F.Vec4s = {TEXT("DIRay")}; // (its ray: the query this frame, fresh, 0, 0)
+	// The coat, after the bits each frame: a stage of the same emitter. (Niagara counts a particle script's grid writes
+	// only in an emitter with simulation stages; and so the bits' splats are in Hits before the coat takes them.)
+	F.Stage = TEXT("COAT_STAGE");
+	F.StageOver = TEXT("CoatGrid");
+	return BuildSystem(TEXT("/Game/Mud"), TEXT("NS_DIMudFling"), TEXT("mud/niagara_mud.hlsl"), P, {F});
 #else
 	return TEXT("BuildMudNiagara runs only in the editor");
+#endif
+}
+
+FString UDIFxNiagaraBuilder::BuildShedAirNiagara()
+{
+#if WITH_EDITOR
+	using namespace DIFxNiagaraBuild;
+	const FNiagaraTypeDefinition F = FNiagaraTypeDefinition::GetFloatDef();
+	const FNiagaraTypeDefinition I = FNiagaraTypeDefinition::GetIntDef();
+	const FNiagaraTypeDefinition V3 = FNiagaraTypeDefinition::GetVec3Def();
+	const FNiagaraTypeDefinition V4 = FNiagaraTypeDefinition::GetVec4Def();
+	const FNiagaraTypeDefinition Pos = FNiagaraTypeDefinition::GetPositionDef();
+	// (Tools/shed/niagara_shed_air.hlsl says what each is.)
+	const TArray<FUserParam> P = {{TEXT("Origin"), Pos}, {TEXT("Across"), V3}, {TEXT("Box"), V4}, {TEXT("Height"), F}, {TEXT("AirCount"), I},
+		{TEXT("Start"), F}, {TEXT("Life"), F}, {TEXT("Dt"), F}};
+	FEmitterSpec Air;
+	Air.Name = TEXT("Air");
+	Air.Spawn = TEXT("AIR_SPAWN");
+	Air.Update = TEXT("AIR_UPDATE");
+	Air.Count = TEXT("AirCount");
+	Air.Material = TEXT("/Game/Shed/M_DIShedAir.M_DIShedAir");
+	Air.Most = 256;
+	Air.Reach = 4000.0;
+	return BuildSystem(TEXT("/Game/Shed"), TEXT("NS_DIShedAir"), TEXT("shed/niagara_shed_air.hlsl"), P, {Air});
+#else
+	return TEXT("BuildShedAirNiagara runs only in the editor");
 #endif
 }

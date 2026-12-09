@@ -35,6 +35,8 @@ import os
 import re
 import struct
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wear'))
+import bake_wear  # noqa: E402  (its baked_from: a part's wear bake is still what this wrote)
 
 import numpy as np
 
@@ -571,7 +573,8 @@ def main():
     stale = []
     for path, data in sorted(files.items()):
         old = open(path, 'rb').read() if os.path.exists(path) else None
-        if old == data or (path.endswith('.json') and old is not None and json.loads(old) == json.loads(data)):
+        if old == data or (path.endswith('.json') and old is not None and json.loads(old) == json.loads(data)) \
+                or (path.endswith('.glb') and bake_wear.baked_from(path, data)):
             continue
         stale.append(os.path.relpath(path, ROOT))
         if not a.check:

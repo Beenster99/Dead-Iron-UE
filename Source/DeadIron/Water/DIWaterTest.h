@@ -52,12 +52,14 @@ private:
 	TArray<FColor> BedShot;
 	FVector ClearAt = FVector::ZeroVector, ClearAlong = FVector::XAxisVector;
 	TWeakObjectPtr<AActor> ClearCam;
+	TWeakObjectPtr<AActor> BeamCam;   // (-DIWaterTestBeamView) over and behind her, down the track
 	void Watch();
 	int32 Stage = 0;
 	double Age = 0, StageAt = 0;
 	FVector FordAt = FVector::ZeroVector, From = FVector::ZeroVector, To = FVector::ZeroVector;
 	TWeakObjectPtr<ADITruck> Truck;
 	bool bFlipped = false, bHealed = false, bShotMid = false, bShotWake = false, bPassedRipples = false;
+	bool bLampsOn = false;   // (-DIWaterTestClock) her headlamps on through the run
 	float BestBow = 0.f, MostBurn = 0.f;
 	double MaxEnergy = 0.0, NextSay = 0.0;
 	TArray<float> FrameTimes;   // s, mid-ford and watching it, in heavy rain

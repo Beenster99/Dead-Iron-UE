@@ -36,5 +36,25 @@ struct FDigConfig
 	 */
 	bool bWork = false;
 	double WorkCell = 1.0;
+
+	/**
+	 * DEEP MUD (not Dead Iron's; Docs/Ground.md "Deep mud"): SnowRunner-like. Off by default (Dead Iron's map
+	 * exactly); the game turns it on. Depths and berms go to `MaxSteps` (deep: 600, 1.2 m). A ploughing tyre's
+	 * mud is kept: what is not pressed firm (`KeepDry` of it on dry ground, `KeepWet` in wet mud) is pushed up
+	 * either side (`BermWidth` band) and `BowShare` of it ahead of the tyre in a band `BowLength` long, which the
+	 * next push moves on. Mud then slumps toward its angle of rest, rise over run `ReposeDry` on firm ground
+	 * (rut walls stand) down to `ReposeWet` in bog (berms sag, ruts fill a little), `SlumpPasses` relaxations a go.
+	 */
+	bool bDeep = false;
+	int MaxSteps = 255;
+	double KeepDry = 0.8;
+	double KeepWet = 0.1;
+	double BowShare = 0.3;
+	double BowLength = 0.3;
+	/** Of loose mud met again (the bow wave), the share carried on ahead (the rest spills aside). */
+	double BowCarry = 0.75;
+	double ReposeDry = 3.0;
+	double ReposeWet = 0.8;
+	int SlumpPasses = 2;
 };
 } // namespace DeadIronSim

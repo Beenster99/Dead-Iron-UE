@@ -23,7 +23,7 @@
 class ADIKitItem;
 class APawn;
 class APlayerController;
-class UCableComponent;
+class UDIRopeComponent;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class UTextRenderComponent;
@@ -87,15 +87,11 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> ClampBlack;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> LeadRed;
+	TObjectPtr<UDIRopeComponent> LeadRed;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> LeadBlack;
+	TObjectPtr<UDIRopeComponent> LeadBlack;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UTextRenderComponent> Screen;
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> RedLook;
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> BlackLook;
 
 	UPROPERTY(Replicated)
 	EDIChargerClamps ClampState = EDIChargerClamps::Parked;

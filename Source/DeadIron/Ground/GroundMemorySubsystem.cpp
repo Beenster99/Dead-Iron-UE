@@ -1,6 +1,7 @@
 #include "Ground/GroundMemorySubsystem.h"
 
 #include "Weather/DIWeather.h"
+#include "Game/DISaveGames.h"
 
 #include "Ground/GroundSyncComponent.h"
 #include "Ground/DIGroundLookTest.h"
@@ -32,6 +33,35 @@ void UGroundMemorySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Receiver = MakeUnique<DeadIronSim::FDigReceiver>(DigMap);
 	// The grey-box yard: its pad's top is 5 cm up. The map's terrain replaces this.
 	SurveyPtr = MakeShared<DeadIronSim::FFlatSurvey>(0.05, 2.0);
+	// Ruts last (Docs/Ground.md "Deep mud"): the host's map goes in the saved game whole, as a joiner gets it
+	// (DigWire's snapshot, one chunk: a rutted 8 m tile is about a kilobyte), and comes back with it.
+	static bool bOnce = false;
+	if (bOnce) return;
+	bOnce = true;
+	UDISaveGames::RegisterSection(TEXT("ground"),
+		[](UWorld* W, TArray<uint8>& Bytes) {
+			UGroundMemorySubsystem* Sub = Get(W);
+			if (!Sub || !Sub->IsHost()) return;
+			const std::vector<std::vector<uint8_t>> Chunks = DeadIronSim::DigWire::EncodeSnapshot(Sub->DigMap, size_t(1) << 30);
+			if (Chunks.size() == 1) Bytes.Append(Chunks[0].data(), static_cast<int32>(Chunks[0].size()));
+		},
+		[](UWorld* W, const TArray<uint8>& Bytes) {
+			UGroundMemorySubsystem* Sub = Get(W);
+			if (!Sub || !Sub->IsHost() || Bytes.Num() == 0) return;
+			DeadIronSim::FDigReceiver Loader(Sub->DigMap);
+			if (!Loader.OnSnapshot(Bytes.GetData(), static_cast<size_t>(Bytes.Num())))
+			{
+				// (A save from an older wire version, or damaged: the ground as surveyed rather than half a map.)
+				Sub->DigMap.Clear();
+				UE_LOG(LogTemp, Warning, TEXT("DI GROUND: the saved ruts could not be read; the ground starts as surveyed."));
+			}
+			else
+			{
+				UE_LOG(LogTemp, Log, TEXT("DI GROUND: loaded %d rutted tiles from the save."), Sub->DigMap.Size());
+			}
+			// (Anything the load left in the outbox is not news to anyone: a joiner gets the map whole.)
+			Sub->DigMap.Outbox.clear();
+		});
 }
 
 void UGroundMemorySubsystem::Deinitialize()
@@ -169,6 +199,14 @@ void UGroundMemorySubsystem::Tick(float DeltaTime)
 {
 	if (!IsHost()) return;
 	SettleWorkedGround();
+	// Deep mud slumps toward its angle of rest, wetter lower (Docs/Ground.md "Deep mud"): eight tiles each
+	// tenth of a second (~0.1 ms), the ground's softness (weather in) from the trucks' own ground.
+	SlumpClock += DeltaTime;
+	if (SlumpClock >= 0.1 && DigMap.UnsettledCount() > 0)
+	{
+		SlumpClock = 0.0;
+		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) DigMap.Slump(Trucks->GroundAround(0.0), 8);
+	}
 	SendClock += DeltaTime;
 	const float Hz = FMath::Max(1.f, CVarGroundSendHz.GetValueOnGameThread());
 	if (SendClock < 1.0 / Hz) return;

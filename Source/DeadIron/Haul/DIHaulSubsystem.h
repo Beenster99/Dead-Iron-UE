@@ -59,6 +59,7 @@ public:
 
 	// IDITruckPulls, IDITruckAfterTick (host).
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) override;
+	virtual void PrepareStep() override;
 	virtual void AfterTick(double TickDt) override;
 	virtual bool Apart(const ADITruck* A, const ADITruck* B) const override;
 
@@ -73,6 +74,10 @@ private:
 	std::vector<DeadIronSim::DeckMember> Members;
 	TArray<ADITruck*> MemberTrucks;
 	int64 MembersTick = -1;
+	// (Game thread, PrepareStep) a copy of Members and the lorries with ramps by their index in it, for
+	// AddPulls on the physics thread: the game thread may rebuild Members (HostToggleRamps) mid-step.
+	std::vector<DeadIronSim::DeckMember> PhysMembers;
+	TMap<const ADITruck*, int32> DeckLorries;
 	void BuildMembers(bool bForce = false);
 	const FHaulTruck* StateOf(const ADITruck* T) const;
 

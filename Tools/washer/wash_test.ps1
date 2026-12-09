@@ -14,7 +14,9 @@ param(
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) "DeadIron.uproject"),
 	[string[]]$Maps = @("Estate"),   # (the Yard is editor-only, not packaged)
-	[int]$TimeoutMin = 9
+	[int]$TimeoutMin = 9,
+	[switch]$Hidden,  # drawn off screen (-RenderOffScreen): the screen stays free
+	[string[]]$Extra = @()   # more switches for the run
 )
 
 . (Join-Path $PSScriptRoot "..\release\failfast.ps1")
@@ -25,7 +27,9 @@ if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
 $Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
 $Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
-$Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-WinX=40", "-WinY=40")
+$Common = @("-windowed", "-ResX=1280", "-ResY=720", "-log", "-nosplash", "-LiveCoding=0", "-unattended", "-WinX=40", "-WinY=40")
+if ($Hidden) { $Common += "-RenderOffScreen" }
+$Common += $Extra
 $Content = Join-Path (Split-Path $Project -Parent) "Content\Maps"
 
 $Ok = $true

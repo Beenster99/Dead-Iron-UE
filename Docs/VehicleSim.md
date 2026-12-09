@@ -5,6 +5,10 @@ Dead Iron's own truck model, ported from TypeScript (`src/sim/vehicle.ts`, `driv
 it is Dead Iron's ray-cast truck, so she drives, digs in and stalls exactly as she did in the browser.
 Owner: the truck sim thread (Docs/LAYOUT.md).
 
+In the game (since Q5, Docs/TruckPhysics.md) each truck's body is a Chaos rigid body: the step runs with an
+`ExternalBody`, sums what her wheels, driveline, water and pulls do to her, and hands that to Chaos, which
+moves her and meets the world by her real shape. Without one (the tests here) the step moves her itself.
+
 ## Where things are
 
 | Path | What |

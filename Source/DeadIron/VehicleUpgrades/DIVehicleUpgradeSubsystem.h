@@ -100,6 +100,7 @@ public:
 	ADITruckCrane* CraneOn(const ADITruck* Truck) const;
 	// (V5) Host: the blade's and spade's pulls on a truck that has them, before each of her small steps.
 	virtual void AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out) override;
+	virtual void PrepareStep() override;
 	// (V5) Every machine: how high (m) a stack may stand on her load floor with what is over it (0: the
 	// cargo's own rule), and the rooms on it (design frame: x0, x1, z0, z1) her fittings take.
 	double FloorHigh(const ADITruck* Truck) const;

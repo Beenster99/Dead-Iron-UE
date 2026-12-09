@@ -8,6 +8,7 @@
 
 #include "simtest.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -28,8 +29,8 @@ bool SameGround(const FDigMap& A, const FDigMap& B)
 	auto Covered = [](const FDigMap& X, const FDigMap& Y) {
 		for (const int64_t Key : X.Keys())
 		{
-			const uint8_t* Dx = X.TileData(Key);
-			const uint8_t* Dy = Y.TileData(Key);
+			const uint16_t* Dx = X.TileData(Key);
+			const uint16_t* Dy = Y.TileData(Key);
 			bool bEmpty = true;
 			for (int K = 0; K < 2 * DigTilePoints; ++K) bEmpty = bEmpty && Dx[K] == 0;
 			if (!Dy)
@@ -37,7 +38,7 @@ bool SameGround(const FDigMap& A, const FDigMap& B)
 				if (!bEmpty) return false;
 				continue;
 			}
-			if (std::memcmp(Dx, Dy, 2 * DigTilePoints) != 0) return false;
+			if (std::memcmp(Dx, Dy, 2 * DigTilePoints * sizeof(uint16_t)) != 0) return false;
 		}
 		return true;
 	};
@@ -508,11 +509,159 @@ void WorkedGround()
 	Host.Settle(10);
 	SIMTEST_CHECK(Host.Outbox.size() == Before, "nothing worked: nothing sent");
 	// A malformed op kind is refused.
-	std::vector<uint8_t> Bad = {'D', DigWire::Version, 0, 0, 1, 7, 0, 0, 0};
+	std::vector<uint8_t> Bad = {'D', DigWire::Version, 0, 0, 1, 9, 0, 0, 0};
 	FDigMap Other(C);
 	FDigReceiver Ox(Other);
 	Ox.OnSnapshot(DigWire::EncodeSnapshot(Other)[0]);
 	SIMTEST_CHECK(!Ox.OnDelta(Bad), "an unknown op is refused");
+}
+
+/** Flat ground of one softness, for the slump (it asks how wet the ground is). */
+struct FSoftGround : ITerrain
+{
+	double Soft = 0.5;
+	double Height(double, double) const override { return 0; }
+	double Softness(double, double) const override { return Soft; }
+	int Surface(double, double) const override { return SurfaceEarth; }
+};
+
+/** Sum of every point's change (berm less depth), in steps: the mud above the survey less the holes. */
+long long MudSum(const FDigMap& M)
+{
+	long long Sum = 0;
+	for (const int64_t Key : M.Keys())
+	{
+		const uint16_t* D = M.TileData(Key);
+		for (int K = 0; K < DigTilePoints; ++K) Sum += static_cast<long long>(D[DigTilePoints + K]) - D[K];
+	}
+	return Sum;
+}
+
+void DeepMud()
+{
+	SIMTEST_SECTION("Deep mud: ploughed mud kept beside and ahead, slumping, a metre deep, shared");
+	FDigConfig C;
+	C.bWork = true;
+	C.bDeep = true;
+	C.MaxSteps = 600;
+	{
+		// Wet mud: almost nothing is pressed firm, so what leaves the rut is beside and ahead of it.
+		FDigConfig W = C;
+		W.KeepWet = 0;
+		FDigMap M(W);
+		M.Plough(4.0, 4.0, 0.3, 1, 0, 0.18, 0.2, 1.0);
+		SIMTEST_CHECK(std::llabs(MudSum(M)) <= 2, ("wet mud is kept, not lost (sum " + std::to_string(MudSum(M)) + " steps)").c_str());
+		SIMTEST_NEAR(M.DepthAt(4.0, 4.0), 0.3, 0.01, "the rut is as deep as pressed");
+		SIMTEST_CHECK(M.HeightAt(4.0, 4.0 + 0.38) > 0.02, "a berm beside it");
+		SIMTEST_CHECK(M.HeightAt(4.0 + 0.4, 4.0) > 0.02, "and a bow wave in front (heading +x)");
+		SIMTEST_CHECK(M.HeightAt(4.0 - 0.45, 4.0) < 0.005, "none behind");
+		// Rolling on, the bow wave is pushed on ahead: the mud in front of the wheel grows.
+		const double Bow1 = M.HeightAt(4.4, 4.0);
+		double Bow = 0;
+		for (int K = 1; K <= 12; ++K)
+		{
+			M.Plough(4.0 + 0.1 * K, 4.0, 0.3, 1, 0, 0.18, 0.2, 1.0);
+			Bow = M.HeightAt(4.0 + 0.1 * K + 0.4, 4.0);
+		}
+		SIMTEST_CHECK(Bow > Bow1 * 1.5, ("the bow wave builds as it is pushed (" + std::to_string(Bow1) + " to " + std::to_string(Bow) + " m)").c_str());
+		SIMTEST_CHECK(std::llabs(MudSum(M)) <= 30, "still nothing lost after pushing it on");
+	}
+	{
+		// Dry ground: most is pressed firm; small berms.
+		FDigMap M(C);
+		M.Plough(4.0, 4.0, 0.1, 1, 0, 0.18, 0.2, 0.0);
+		const long long Pressed = 0;
+		(void)Pressed;
+		SIMTEST_CHECK(MudSum(M) < -50, "dry ground is pressed firm (most of it lost)");
+	}
+	{
+		// A metre deep (Dead Iron's map stops at 51 cm).
+		FDigMap M(C);
+		M.Plough(1.0, 1.0, 1.0, 0, 1, 0.25, 0.3, 1.0);
+		SIMTEST_NEAR(M.DepthAt(1.0, 1.0), 1.0, 0.01, "a metre deep");
+		FDigMap Old{FDigConfig()};
+		Old.Press(1.0, 1.0, 1.0);
+		SIMTEST_NEAR(Old.DepthAt(1.0, 1.0), 0.51, 1e-9, "Dead Iron's own map still stops at 51 cm");
+	}
+	{
+		// Slumping: wet mud sags toward a low angle, dry stands; mud is kept.
+		FSoftGround Wet, Dry;
+		Wet.Soft = 0.9;
+		Dry.Soft = 0.1;
+		FDigConfig W = C;
+		W.KeepWet = 0;
+		FDigMap A(W), B(W);
+		A.Plough(4.0, 4.0, 0.5, 1, 0, 0.18, 0.2, 1.0);
+		B.Plough(4.0, 4.0, 0.5, 1, 0, 0.18, 0.2, 1.0);
+		const long long Sum0 = MudSum(A);
+		const double Berm0 = A.HeightAt(4.0, 4.0 + 0.38);
+		for (int K = 0; K < 40; ++K)
+		{
+			A.Slump(Wet);
+			B.Slump(Dry);
+		}
+		SIMTEST_CHECK(MudSum(A) == Sum0, "slumping keeps the mud");
+		SIMTEST_CHECK(A.DepthAt(4.0, 4.0) < 0.45 && A.HeightAt(4.0, 4.0 + 0.38) < Berm0, "wet: the rut fills a little and the berm sags");
+		SIMTEST_CHECK(B.DepthAt(4.0, 4.0) > A.DepthAt(4.0, 4.0) + 0.03, "dry: the walls stand better");
+		SIMTEST_CHECK(A.UnsettledCount() == 0, "and it comes to rest (nothing left to slump)");
+		// Steepest step in the wet one is near its angle of rest.
+		int Steepest = 0;
+		for (int J = A.GridOf(3.0); J < A.GridOf(5.0); ++J)
+			for (int I = A.GridOf(3.0); I < A.GridOf(5.0); ++I)
+			{
+				const int H0 = static_cast<int>(A.BermSteps(I, J)) - A.DepthSteps(I, J);
+				const int H1 = static_cast<int>(A.BermSteps(I + 1, J)) - A.DepthSteps(I + 1, J);
+				const int H2 = static_cast<int>(A.BermSteps(I, J + 1)) - A.DepthSteps(I, J + 1);
+				Steepest = std::max({Steepest, std::abs(H0 - H1), std::abs(H0 - H2)});
+			}
+		const int Rest = static_cast<int>(std::lround((W.ReposeDry + (W.ReposeWet - W.ReposeDry) * 1.0) * W.Cell / W.Unit));
+		SIMTEST_CHECK(Steepest <= Rest + 1, ("no step steeper than the angle of rest (" + std::to_string(Steepest) + " <= " + std::to_string(Rest + 1) + ")").c_str());
+	}
+	{
+		// Over the wire: ploughs and slumps replay point for point; a joiner's snapshot holds steps over 255.
+		FSoftGround G;
+		G.Soft = 0.8;
+		FDigMap Host(C), Copy(C);
+		FDigReceiver Rx(Copy);
+		SIMTEST_CHECK(Rx.OnSnapshot(DigWire::EncodeSnapshot(Host)[0]), "an empty map loads");
+		for (int K = 0; K < 200; ++K)
+		{
+			const double A = K * 0.03;
+			Host.Plough(2 + K * 0.05, 3 + std::sin(A) * 2, 0.2 + 0.6 * (K % 7) / 7.0, std::cos(A), std::sin(A) * 0.5, 0.2, 0.25, (K % 5) / 4.0);
+			if (K % 10 == 0)
+			{
+				Host.Slump(G, 4);
+				SIMTEST_CHECK(Rx.OnDelta(DigWire::TakeDelta(Host)), "a delta replays");
+			}
+		}
+		for (int K = 0; K < 30; ++K) Host.Slump(G, 8);
+		SIMTEST_CHECK(Rx.OnDelta(DigWire::TakeDelta(Host)), "the slumping replays");
+		SIMTEST_CHECK(SameGround(Host, Copy), "the copy is point for point the host's, slumps and all");
+		FDigMap Joiner(C);
+		FDigReceiver Jx(Joiner);
+		bool bOk = true;
+		for (const auto& Chunk : DigWire::EncodeSnapshot(Host)) bOk = Jx.OnSnapshot(Chunk) && bOk;
+		SIMTEST_CHECK(bOk && SameGround(Host, Joiner), "a joiner's snapshot holds the deep mud");
+		int Deepest = 0;
+		for (const int64_t Key : Host.Keys())
+		{
+			const uint16_t* D = Host.TileData(Key);
+			for (int K = 0; K < DigTilePoints; ++K) Deepest = std::max(Deepest, static_cast<int>(D[K]));
+		}
+		SIMTEST_CHECK(Deepest * C.Unit > 0.51, "deeper than 51 cm somewhere along it");
+		// The changed tiles since a revision (for rebuilt collision).
+		const uint64_t Since = Host.Revision();
+		int Before = 0;
+		Host.ForEachChangedTile(Since, [&](int, int, double, double, double, double) { ++Before; });
+		Host.Plough(40.3, 40.3, 0.3, 1, 0, 0.2, 0.25, 1.0);
+		int After = 0;
+		bool bRight = false;
+		Host.ForEachChangedTile(Since, [&](int Ti, int Tj, double X0, double Z0, double X1, double Z1) {
+			++After;
+			bRight = bRight || (Ti == 5 && Tj == 5 && X0 <= 40.3 && X1 > 40.3 && Z0 <= 40.3 && Z1 > 40.3);
+		});
+		SIMTEST_CHECK(Before == 0 && After >= 1 && bRight, "a plough names the tile it changed, and only after its revision");
+	}
 }
 
 int main()
@@ -529,5 +678,6 @@ int main()
 	Shade();
 	WorkedGround();
 	Speed();
+	DeepMud();
 	return SimTest::Finish("ground_test");
 }

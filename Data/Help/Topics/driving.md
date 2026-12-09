@@ -5,7 +5,7 @@ section: Driving
 order: 1
 keys: F, I, E, O, H, L, W, S, A, D, Up, Down, Left, Right, Space, Left Shift, C, R, T, K, ], [, V, Left Mouse Button, Right Mouse Button, Mouse Wheel Up, Mouse Wheel Down
 keywords: lights, headlamps, lamps, brake lights, tail lights, drive, get in, get out, seat, start, starter, master switch, stop knob, throttle, brake, steer, handbrake, gear, range, four wheel drive, 4wd, diff lock, hand throttle, view, camera, pad, cab, first person, chase, from behind, dashboard, click, switch, lever, drag, hold, steering wheel, mouse, zoom, third person, camera back, door, open door, shut door, close door, cab light, interior light, inop, sticker, dash, gauges, toggle, knob, inside light, wipers, windscreen wipers, wiper, rain, windscreen, screen
-covers: Docs/VehicleSim.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md, Docs/CabLightsWipers.md, Docs/CabInteriors.md
+covers: Docs/VehicleSim.md, Docs/TruckPhysics.md, Docs/VEHICLES.md, Docs/CabView.md, Docs/CabDoors.md, Docs/CabLightsWipers.md, Docs/CabInteriors.md
 ---
 Walk to her driver's door (her left, beside the cab) and press **F** to get into the seat. **F** again gets out.
 

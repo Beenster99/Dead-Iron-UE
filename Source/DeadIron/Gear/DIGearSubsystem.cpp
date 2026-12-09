@@ -18,7 +18,10 @@
 #include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
+#include "Look/DIFittings.h"
 #include "Misc/Paths.h"
+#include "Physics/DIPhysics.h"
+#include "Physics/DIRope.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/SimJson.h"
 #include "Components/StaticMeshComponent.h"
@@ -169,8 +172,16 @@ void UDIGearSubsystem::Add(AActor* A, const DeadIronGear::Kind* K)
 	P.Kind = K;
 	P.Box = FDICarryPlace::LocalBox(A);
 	P.Scale = A->GetActorScale3D();
+	P.Home = A->GetActorTransform();
 	// Placed as static by the shed's builder: movable now (every machine), so it can be put elsewhere.
 	if (USceneComponent* Root = A->GetRootComponent()) Root->SetMobility(EComponentMobility::Movable);
+	// A Chaos body if its kind is one and its mesh has simple collision to simulate with (Tools/shed/ue_shed.py
+	// gives the gear's meshes convex hulls); a mesh with only its triangles stays still, said once.
+	P.bCanSim = K->bPhysics && DIPhysics::CanSimulate(Cast<UPrimitiveComponent>(A->GetRootComponent()));
+	if (K->bPhysics && !P.bCanSim)
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] gear: %s (%s) has no simple collision: it won't be a physics body (rerun Tools/shed/ue_shed.py)"), *A->GetName(), UTF8_TO_TCHAR(K->Prop.c_str()));
+	}
 	Pieces.Add(A->GetFName(), P);
 }
 
@@ -342,6 +353,7 @@ bool UDIGearSubsystem::HostTake(APawn* Who, AActor* A, FString& Why)
 	S.Loc = A->GetActorLocation();
 	S.Yaw = float(A->GetActorRotation().Yaw);
 	S.On = nullptr;   // (off her bed, if it rode on a truck)
+	S.Pitch = S.Roll = 0.f;
 	// Pushed off her floor or her roof: it comes down onto the ground in front of them (her body's box would
 	// hold it up where it was).
 	if (bOffTruck && S.bPush)
@@ -416,6 +428,7 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 	S.bPush = false;
 	S.Loc = Loc;
 	S.Yaw = Yaw;
+	S.Pitch = S.Roll = 0.f;
 	if (Raise >= 0.f) S.Raise = Raise;
 	// Put down on a truck (her bed, her deck, her roof): it rides with her from now on.
 	S.On = bSpace ? Space.Truck.Get() : TruckUnder(A, Who, Foot);
@@ -453,6 +466,7 @@ void UDIGearSubsystem::HostLetGo(APawn* Who)
 	S.bPush = false;
 	S.Loc = Loc;
 	S.Yaw = float(A->GetActorRotation().Yaw);
+	S.Pitch = S.Roll = 0.f;
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->ClearHandsBusy(BusyName);
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s let go of at %s"), *Label(A), *Loc.ToCompactString());
@@ -527,6 +541,8 @@ void UDIGearSubsystem::ShowHeld(FPiece& P, bool bHeld, bool bPush, bool bRiding)
 	const uint8 Look = bRiding ? 3 : (!bHeld ? 0 : (bPush ? 2 : 1));
 	if (!A) return;
 	const bool bCollides = Look != 1 && !A->IsHidden();
+	// (In hands, pushed or riding: still, where it is put each frame. Chaos has it again when it lies down.)
+	if (Look != 0 && P.bSim) SetSim(P, false);
 	if (P.Look == Look)
 	{
 		// (Kept so: the upgrades' Apply turns every owned prop's collision back on whenever the upgrades change,
@@ -570,6 +586,21 @@ void UDIGearSubsystem::Apply(float Dt)
 		AActor* A = P.Actor.Get();
 		const FDIGearSpot* S = St->Find(It.Key);
 		if (A && P.Kind && P.Kind->Prop == "axle_stand") ShowPin(P, S ? S->Raise : 0.f);
+		if (A && !S)
+		{
+			// Never moved: where the level stood it, a physics body asleep until something touches it (host).
+			if (bHost && WantsSim(P, nullptr, Dt))
+			{
+				if (!P.bSim)
+				{
+					SetSim(P, true);
+					if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent())) C->PutAllRigidBodiesToSleep();
+				}
+				HostSendPose(It.Key, P, Dt);
+			}
+			else if (bHost && P.bSim) SetSim(P, false);
+			continue;
+		}
 		if (!A || !S) continue;
 		APawn* Who = S->By.Get();
 		// Its holder gone, sat in a truck (no longer their own pawn), or the piece hidden (sold, not owned): let go.
@@ -634,13 +665,64 @@ void UDIGearSubsystem::Apply(float Dt)
 			W.On = nullptr;
 			W.Loc = A->GetActorLocation();
 			W.Yaw = float(A->GetActorRotation().Yaw);
+			W.Pitch = float(A->GetActorRotation().Pitch);
+			W.Roll = float(A->GetActorRotation().Roll);
 			St->HostChanged();
 		}
-		// Lying where it was put.
+		// Lying where it was put (or where Chaos has taken it since: knocked, rolled, tipped over).
 		ShowHeld(P, false, false);
 		const FVector L(S->Loc);
-		if (FVector::DistSquared(A->GetActorLocation(), L) > 0.25 || FMath::Abs(DeadIronGear::Wrap(A->GetActorRotation().Yaw - S->Yaw)) > 0.2)
-			A->SetActorLocationAndRotation(L, FRotator(0.f, S->Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+		const FQuat Want = FRotator(S->Pitch, S->Yaw, S->Roll).Quaternion();
+		const bool bOff = FVector::DistSquared(A->GetActorLocation(), L) > 0.25 || A->GetActorQuat().AngularDistance(Want) > FMath::DegreesToRadians(0.2);
+		if (bHost)
+		{
+			if (WantsSim(P, S, Dt))
+			{
+				if (!P.bSim)
+				{
+					// Just put down (or let go of): from where it was put, awake, and Chaos settles it.
+					if (bOff) A->SetActorLocationAndRotation(L, Want, false, nullptr, ETeleportType::TeleportPhysics);
+					SetSim(P, true);
+					if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent())) C->WakeAllRigidBodies();
+					P.SimSpot = FTransform(Want, L);
+					P.bSimSpot = true;
+				}
+				else if (!P.bSimSpot || !P.SimSpot.GetLocation().Equals(L, 1.0) || P.SimSpot.GetRotation().AngularDistance(Want) > FMath::DegreesToRadians(0.5))
+				{
+					// Its spot set from outside while it simulates (a save loaded, a test or a builder putting it
+					// somewhere): put there, still, and Chaos settles it from there. (Its own pose, written by
+					// HostSendPose, is the spot it last wrote, so that never counts.)
+					if (bOff)
+					{
+						A->SetActorLocationAndRotation(L, Want, false, nullptr, ETeleportType::TeleportPhysics);
+						if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
+						{
+							C->SetPhysicsLinearVelocity(FVector::ZeroVector);
+							C->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+							C->WakeAllRigidBodies();
+						}
+					}
+					P.SimSpot = FTransform(Want, L);
+					P.bSimSpot = true;
+				}
+				HostSendPose(It.Key, P, Dt);
+				continue;
+			}
+			if (P.bSim) SetSim(P, false);
+			if (bOff) A->SetActorLocationAndRotation(L, Want, false, nullptr, ETeleportType::TeleportPhysics);
+			continue;
+		}
+		// (Elsewhere: eased to where the host's physics has it, so a drum rolling across the floor rolls here
+		// too instead of jumping a few times a second. Far off, it is put there.)
+		if (bOff)
+		{
+			if (FVector::DistSquared(A->GetActorLocation(), L) > FMath::Square(300.0)) A->SetActorLocationAndRotation(L, Want, false, nullptr, ETeleportType::TeleportPhysics);
+			else
+			{
+				const float K = FMath::Clamp(Dt * 15.f, 0.f, 1.f);
+				A->SetActorLocationAndRotation(FMath::Lerp(A->GetActorLocation(), L, double(K)), FQuat::Slerp(A->GetActorQuat(), Want, K), false, nullptr, ETeleportType::TeleportPhysics);
+			}
+		}
 	}
 }
 
@@ -686,9 +768,11 @@ FString UDIGearSubsystem::SaveText() const
 		const bool bNow = S.By || Cast<APawn>(S.On.Get());
 		const FVector L = bNow ? A->GetActorLocation() : FVector(S.Loc);
 		const float Y = bNow ? float(A->GetActorRotation().Yaw) : S.Yaw;
-		// (An axle stand wound up: how far, after its yaw.)
-		Out += FString::Printf(TEXT("%s %.1f %.1f %.1f %.2f%s\n"), *S.Id.ToString(), L.X, L.Y, L.Z, Y,
-			S.Raise > 0.f ? *FString::Printf(TEXT(" %.1f"), S.Raise) : TEXT(""));
+		// (An axle stand wound up: how far, after its yaw. Lying tipped over: p=<pitch> r=<roll> at the end.)
+		const bool bTipped = !bNow && (FMath::Abs(S.Pitch) > 0.05f || FMath::Abs(S.Roll) > 0.05f);
+		Out += FString::Printf(TEXT("%s %.1f %.1f %.1f %.2f%s%s\n"), *S.Id.ToString(), L.X, L.Y, L.Z, Y,
+			S.Raise > 0.f ? *FString::Printf(TEXT(" %.1f"), S.Raise) : TEXT(""),
+			bTipped ? *FString::Printf(TEXT(" p=%.2f r=%.2f"), S.Pitch, S.Roll) : TEXT(""));
 	}
 	return Out;
 }
@@ -706,8 +790,16 @@ void UDIGearSubsystem::HostLoad(const FString& Text)
 	int32 N = 0;
 	for (const FString& Line : Lines)
 	{
-		TArray<FString> F;
-		Line.ParseIntoArrayWS(F);
+		TArray<FString> All, F;
+		Line.ParseIntoArrayWS(All);
+		// (Named words, p= and r=, set aside from the ones in their places.)
+		float Pitch = 0.f, Roll = 0.f;
+		for (const FString& W : All)
+		{
+			if (W.StartsWith(TEXT("p="))) Pitch = FCString::Atof(*W.Mid(2));
+			else if (W.StartsWith(TEXT("r="))) Roll = FCString::Atof(*W.Mid(2));
+			else F.Add(W);
+		}
 		if ((F.Num() != 5 && F.Num() != 6) || !Pieces.Contains(FName(*F[0]))) continue;
 		FDIGearSpot& S = St->HostSpot(FName(*F[0]));
 		S.By = nullptr;
@@ -715,6 +807,8 @@ void UDIGearSubsystem::HostLoad(const FString& Text)
 		S.Loc = FVector(FCString::Atof(*F[1]), FCString::Atof(*F[2]), FCString::Atof(*F[3]));
 		S.Yaw = FCString::Atof(*F[4]);
 		S.Raise = F.Num() == 6 ? float(DeadIronGear::StepStandRaise(FCString::Atof(*F[5]), 0)) : 0.f;
+		S.Pitch = Pitch;
+		S.Roll = Roll;
 		++N;
 	}
 	St->HostChanged();
@@ -759,6 +853,7 @@ bool UDIGearSubsystem::HostRide(AActor* A, APawn* Rider, const FTransform& Rel)
 	S.OnRot = Rel.Rotator();
 	S.Loc = A->GetActorLocation();
 	S.Yaw = float(A->GetActorRotation().Yaw);
+	S.Pitch = S.Roll = 0.f;
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: %s lies on the %s"), *Rider->GetName(), *Label(A));
 	return true;
@@ -772,6 +867,8 @@ void UDIGearSubsystem::HostUnride(AActor* A)
 	S.On = nullptr;
 	S.Loc = A->GetActorLocation();
 	S.Yaw = float(A->GetActorRotation().Yaw);
+	S.Pitch = float(A->GetActorRotation().Pitch);
+	S.Roll = float(A->GetActorRotation().Roll);
 	St->HostChanged();
 }
 
@@ -899,61 +996,151 @@ void UDIGearSubsystem::ShowPin(FPiece& P, float Raise)
 {
 	AActor* A = P.Actor.Get();
 	if (!A) return;
+	UStaticMesh* PinM = DIFittings::Mesh(TEXT("StandPin"));
 	if (!P.Pin.IsValid())
 	{
-		static UStaticMesh* Cyl = nullptr;
-		static UStaticMesh* Cube = nullptr;
-		if (!Cyl) Cyl = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-		if (!Cube) Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-		auto Make = [A, Base](UStaticMesh* M, const TCHAR* Name) {
-			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, Name);
-			C->SetStaticMesh(M);
-			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C->SetMobility(EComponentMobility::Movable);
-			C->SetupAttachment(A->GetRootComponent());
-			C->RegisterComponent();
-			if (Base)
-			{
-				// (Bright steel: the pin and its saddle, against the stand's paint.)
-				UMaterialInstanceDynamic* MI = UMaterialInstanceDynamic::Create(Base, C);
-				MI->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.5f, 0.5f, 0.53f));
-				C->SetMaterial(0, MI);
-			}
-			C->SetVisibility(false);
-			return C;
-		};
-		if (!Cyl || !Cube) return;
-		P.Pin = Make(Cyl, TEXT("StandPin"));
-		P.Saddle = Make(Cube, TEXT("StandSaddle"));
+		// The stand's ratchet bar and its cradle (Tools/fittings standPin: its origin in the cradle's seat, the bar
+		// 40 cm down from it into the stand's tube), in its own zinc-plated steel.
+		if (!PinM) return;
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(A, TEXT("StandPin"));
+		C->SetStaticMesh(PinM);
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		C->SetMobility(EComponentMobility::Movable);
+		C->SetupAttachment(A->GetRootComponent());
+		C->RegisterComponent();
+		C->SetVisibility(false);
+		P.Pin = C;
 	}
 	UStaticMeshComponent* Pin = P.Pin.Get();
-	UStaticMeshComponent* Saddle = P.Saddle.Get();
-	if (!Pin || !Saddle) return;
+	if (!Pin) return;
 	const bool bShow = Raise > 0.1f && !A->IsHidden();
 	if (Pin->IsVisible() != bShow) Pin->SetVisibility(bShow);
-	if (Saddle->IsVisible() != bShow) Saddle->SetVisibility(bShow);
 	if (!bShow)
 	{
-		// Put away: shrunk to a speck inside the stand. Hidden at the engine shapes' own size (a metre cube and
-		// cylinder round its origin) they still count in the actor's bounds, which put its bottom half a metre
-		// under the floor (0.9.0: gear:pickup and stand:fetch found "no room to stand" beside every stand).
+		// Put away: shrunk to a speck inside the stand. Hidden at its own size (the bar 40 cm down from its seat)
+		// it would still count in the actor's bounds and could put its bottom under the floor (0.9.0: gear:pickup and
+		// stand:fetch found "no room to stand" beside every stand when the engine shapes did that).
 		const FVector Mid = P.Box.GetCenter();
-		for (UStaticMeshComponent* C : {Pin, Saddle})
-			if (C->GetRelativeScale3D().GetAbsMax() > 0.002)
-			{
-				C->SetRelativeLocationAndRotation(Mid, FRotator::ZeroRotator);
-				C->SetRelativeScale3D(FVector(0.001));
-			}
+		if (Pin->GetRelativeScale3D().GetAbsMax() > 0.002)
+		{
+			Pin->SetRelativeLocationAndRotation(Mid, FRotator::ZeroRotator);
+			Pin->SetRelativeScale3D(FVector(0.001));
+		}
 		return;
 	}
-	// In the actor's own (scaled) frame: the pin up out of the stand's tube to Raise over its top, the saddle on it.
+	// In the actor's own (scaled) frame: the cradle's seat Raise over the stand's top (where she rests: the stand's
+	// head), the bar down into its tube; the actor's scale undone so the pin is its real size.
 	const FVector Sc(FMath::Max(0.01, FMath::Abs(P.Scale.X)), FMath::Max(0.01, FMath::Abs(P.Scale.Y)), FMath::Max(0.01, FMath::Abs(P.Scale.Z)));
 	const FVector Mid = P.Box.GetCenter();
-	const double Len = double(Raise) + 6.0;   // (6 cm of it still in the tube)
 	const double Top = P.Box.Max.Z + Raise / Sc.Z;
-	Pin->SetRelativeLocationAndRotation(FVector(Mid.X, Mid.Y, Top - (Len * 0.5) / Sc.Z), FRotator::ZeroRotator);
-	Pin->SetRelativeScale3D(FVector(0.04 / Sc.X, 0.04 / Sc.Y, (Len / 100.0) / Sc.Z));
-	Saddle->SetRelativeLocationAndRotation(FVector(Mid.X, Mid.Y, Top - 1.0 / Sc.Z), FRotator::ZeroRotator);
-	Saddle->SetRelativeScale3D(FVector(0.1 / Sc.X, 0.1 / Sc.Y, 0.02 / Sc.Z));
+	const FTransform Placed = DIFittings::Put(PinM, FTransform(FVector(Mid.X, Mid.Y, Top)));
+	// (The mesh's axes each lie along one of the actor's: each undoes that axis's scale.)
+	FVector Undo(1.0);
+	for (int32 j = 0; j < 3; j++)
+	{
+		const FVector D = Placed.GetRotation().RotateVector(FVector(j == 0 ? 1.0 : 0.0, j == 1 ? 1.0 : 0.0, j == 2 ? 1.0 : 0.0)).GetAbs();
+		Undo[j] = 1.0 / (D.X >= D.Y && D.X >= D.Z ? Sc.X : (D.Y >= D.Z ? Sc.Y : Sc.Z));
+	}
+	Pin->SetRelativeLocationAndRotation(Placed.GetLocation(), Placed.GetRotation());
+	Pin->SetRelativeScale3D(Undo);
+}
+
+// ---- Chaos (Docs/Physics.md) ----
+
+bool UDIGearSubsystem::OnShelf(const AActor* A) const
+{
+	const UWorld* W = GetWorld();
+	if (!W || !A) return false;
+	FVector Mid, Half;
+	A->GetActorBounds(true, Mid, Half);
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearOnShelf), false, A);
+	return W->LineTraceSingleByChannel(Hit, Mid, FVector(Mid.X, Mid.Y, Mid.Z - Half.Z - 8.0), ECC_Visibility, Q) && Hit.GetActor() &&
+		Hit.GetActor()->ActorHasTag(FDICarryPlace::ShelfTag);
+}
+
+bool UDIGearSubsystem::WantsSim(FPiece& P, const FDIGearSpot* S, float Dt)
+{
+	AActor* A = P.Actor.Get();
+	if (!P.bCanSim || !A || A->IsHidden() || !P.Kind) return false;
+	if (S && (S->By || S->On)) return false;
+	if (P.Kind->Prop == "axle_stand")
+	{
+		// A stand wound up, or one a truck rests on (or is lowered onto): it holds her, still.
+		if (S && S->Raise > 0.f) return false;
+		P.LoadedCheck -= Dt;
+		if (P.LoadedCheck <= 0.f)
+		{
+			P.LoadedCheck = 0.5f;
+			const FVector Head = A->GetActorTransform().TransformPosition(FVector(P.Box.GetCenter().X, P.Box.GetCenter().Y, P.Box.Max.Z));
+			int32 Place = -1;
+			FVector Point;
+			P.bLoaded = UDITeardownComponent::PlaceNear(GetWorld(), Head, float(DeadIronGear::StandHoldsCm), Place, Point) && Head.Z <= Point.Z + 10.0 && Point.Z - Head.Z < 1.5;
+		}
+		if (P.bLoaded) return false;
+	}
+	// On a shelf's board it lies at rest, not simulated (as the kit does: ADIKitItem::HostLay, carrying.md).
+	if (!P.bSim && OnShelf(A)) return false;
+	return true;
+}
+
+void UDIGearSubsystem::SetSim(FPiece& P, bool bOn)
+{
+	AActor* A = P.Actor.Get();
+	UPrimitiveComponent* C = A ? Cast<UPrimitiveComponent>(A->GetRootComponent()) : nullptr;
+	if (!C || (bOn && !P.bCanSim))
+	{
+		P.bSim = false;
+		return;
+	}
+	if (bOn && !P.bBody)
+	{
+		DIPhysics::FBody B;
+		B.Kg = float(P.Kind->Kg);
+		B.Material = FName(UTF8_TO_TCHAR(P.Kind->Mat.c_str()));
+		B.bCCD = P.Kind->Kg < 15.0;
+		B.bStartAsleep = true;
+		DIPhysics::MakeBody(C, B);
+		C->SetCollisionObjectType(ECC_PhysicsBody);
+		P.bBody = true;
+	}
+	if (bOn)
+	{
+		C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		// Ropes' beads pass through the gear (Physics/DIRope). A machine's own lead and hose start at its outlet, inside
+		// or under its hull, and their fastened end beads are kinematic (no weight to give): touching, they threw the
+		// compressor on its side and the pressure washer 1.5 m up the moment it woke (PR 555's gear, washer and
+		// work light tests). Set each time, as the riding code puts saved responses back.
+		C->SetCollisionResponseToChannel(UDIRopeComponent::BeadChannel, ECR_Ignore);
+	}
+	C->SetSimulatePhysics(bOn);
+	P.bSim = bOn;
+	P.bSimSpot = false;
+	P.SentAgo = 0.f;
+}
+
+void UDIGearSubsystem::HostSendPose(FName Id, FPiece& P, float Dt)
+{
+	ADIGearState* St = StateNow();
+	AActor* A = P.Actor.Get();
+	if (!St || !A) return;
+	P.SentAgo += Dt;
+	// (Ten times a second at most: the others ease between.)
+	if (P.SentAgo < 0.1f) return;
+	const FDIGearSpot* S = St->Find(Id);
+	const FVector Was = S ? FVector(S->Loc) : P.Home.GetLocation();
+	const FQuat WasQ = S ? FRotator(S->Pitch, S->Yaw, S->Roll).Quaternion() : P.Home.GetRotation();
+	const FTransform Now = A->GetActorTransform();
+	if (FVector::DistSquared(Now.GetLocation(), Was) < 0.25 && Now.GetRotation().AngularDistance(WasQ) < FMath::DegreesToRadians(0.5)) return;
+	P.SentAgo = 0.f;
+	FDIGearSpot& W = St->HostSpot(Id);
+	const FRotator R = Now.Rotator();
+	W.Loc = Now.GetLocation();
+	W.Yaw = float(R.Yaw);
+	W.Pitch = float(R.Pitch);
+	W.Roll = float(R.Roll);
+	// (Its own pose: Apply mustn't take it for a spot set from outside.)
+	P.SimSpot = FTransform(FRotator(W.Pitch, W.Yaw, W.Roll).Quaternion(), FVector(W.Loc));
+	P.bSimSpot = true;
+	St->HostChanged();
 }

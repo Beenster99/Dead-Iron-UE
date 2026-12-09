@@ -242,7 +242,12 @@ void ADIDieselTest::Tick(float DeltaSeconds)
 		}
 		if (!IsPetrol() || !FixPetrol())
 		{
-			if (StepAge > 5.0) return Fail(TEXT("back"), TEXT("her own engine in, but she isn't a petrol four again"));
+			// (Build 30 failed here with nothing to say which half: the sim she is stepped with, or the fixing rules.)
+			if (StepAge > 5.0)
+				return Fail(TEXT("back"), FString::Printf(TEXT("her own engine in, but she isn't a petrol four again (the sim: %s, %s; the fixing: %s; engine on: %s; fuel by the upgrades: %s)"),
+					IsPetrol() ? TEXT("petrol") : TEXT("not petrol"), T && T->HasOwnSim() ? TEXT("on a sim of her own") : TEXT("on her kind's"),
+					FixPetrol() ? TEXT("petrol") : TEXT("not petrol"), Td && !Td->EngineOn().IsNone() ? *Td->EngineOn().ToString() : TEXT("her own"),
+					Up ? *Up->FuelOf(T) : TEXT("-")));
 			return;
 		}
 		if (!Td->EngineOn().IsNone() || !Td->FuelPartsOn()) return Fail(TEXT("back"), TEXT("her petrol parts aren't all back"));

@@ -428,6 +428,97 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(On.back() < Off.back() * 0.75, "and far less far than on ground that is never worked");
 		}
 
+		SIMTEST_SECTION("Deep mud (Docs/Ground.md): deeper in bog, mud pushed aside and ahead, harder going");
+		{
+			// The same soft lane, worked ground on, with and without deep mud: four trips each.
+			auto Trips = [&](bool bDeep, double& MostSink, double& MostBerm, double& Deepest) {
+				FDigConfig Dc;
+				Dc.bWork = true;
+				Dc.bDeep = bDeep;
+				Dc.MaxSteps = bDeep ? 600 : 255;
+				FDigMap Map(Dc);
+				std::vector<double> Far;
+				MostSink = 0;
+				for (int Trip = 0; Trip < 4; ++Trip)
+				{
+					TruckState T = Sim.NewTruck("d", 0, 17, 0, Ground);
+					for (int Tick = 0; Tick < 900; Tick++)
+					{
+						T.Master = true;
+						T.Starter = !T.Engine.Running && Tick < 240;
+						if (Tick > 200)
+						{
+							T.Handbrake = false;
+							T.Gear = 2;
+							T.Throttle = 1;
+						}
+						for (int k = 0; k < 4; k++) Sim.Step(T, 1.0 / 240, Ground, &Map);
+						if (Tick % 6 == 0) Map.Slump(Ground, 8);
+						for (const auto& W : T.Wheels) MostSink = std::max(MostSink, W.Sink);
+					}
+					Far.push_back(17 - T.Pos.z);
+				}
+				MostBerm = Deepest = 0;
+				for (double Z = 17; Z > -40; Z -= 0.25)
+					for (double X = -2.0; X <= 2.0; X += 0.125)
+					{
+						MostBerm = std::max(MostBerm, Map.HeightAt(X, Z));
+						Deepest = std::max(Deepest, Map.DepthAt(X, Z));
+					}
+				return Far;
+			};
+			double SinkOff = 0, BermOff = 0, DeepOff = 0, SinkOn = 0, BermOn = 0, DeepOn = 0;
+			const std::vector<double> Off = Trips(false, SinkOff, BermOff, DeepOff), On = Trips(true, SinkOn, BermOn, DeepOn);
+			std::printf("       4th trip: %.1f m (sink %.2f, rut %.2f, berm %.2f m) without deep mud, %.1f m (sink %.2f, rut %.2f, berm %.2f m) with\n",
+				Off.back(), SinkOff, DeepOff, BermOff, On.back(), SinkOn, DeepOn, BermOn);
+			SIMTEST_CHECK(SinkOn > SinkOff + 0.05, "her wheels sink deeper in deep mud");
+			SIMTEST_CHECK(BermOn > BermOff, "the mud they push out stands higher beside the ruts");
+			SIMTEST_CHECK(On.back() < Off.back(), "and she gets less far through it");
+			SIMTEST_CHECK(On.front() > 3, "but a first trip still moves her (not stuck where she stands)");
+		}
+
+		SIMTEST_SECTION("Deep mud leaves a soft field as it was (a spinning wheel's own mound held it, 8 Dec)");
+		{
+			struct FFlat : ITerrain
+			{
+				double S = 0.45;
+				double Height(double, double) const override { return 0; }
+				double Softness(double, double) const override { return S; }
+				int Surface(double, double) const override { return SurfaceGrass; }
+			};
+			// A Carrier pulling away at full throttle in 1st on a flat field, softness 0.45 (dry grass on the estate):
+			// with deep mud on it must get as far as without (bog proper starts at deepFrom 0.55).
+			VehicleSpec Cs;
+			VehicleSpec::LoadFile("Data/Sim/Vehicles/carrier.json", Cs, &Err);
+			TruckSim CSim(Cs, World);
+			auto Pull = [&](bool bDeep) {
+				FFlat F;
+				FDigConfig Dc;
+				Dc.bWork = true;
+				Dc.bDeep = bDeep;
+				Dc.MaxSteps = bDeep ? 600 : 255;
+				FDigMap Map(Dc);
+				TruckState T = CSim.NewTruck("f", 0, 0, 0, F);
+				for (int Tick = 0; Tick < 1800; Tick++)
+				{
+					T.Master = true;
+					T.Starter = !T.Engine.Running && Tick < 240;
+					if (Tick > 200)
+					{
+						T.Handbrake = false;
+						T.Gear = 1;
+						T.Throttle = 1;
+					}
+					for (int k = 0; k < 4; k++) CSim.Step(T, 1.0 / 240, F, &Map);
+					if (Tick % 6 == 0) Map.Slump(F, 8);
+				}
+				return std::sqrt(T.Pos.x * T.Pos.x + T.Pos.z * T.Pos.z);
+			};
+			const double Plain = Pull(false), Deep = Pull(true);
+			std::printf("       Carrier on a 0.45 field in 30 s: %.1f m without deep mud, %.1f m with\n", Plain, Deep);
+			SIMTEST_CHECK(Plain > 30 && Deep > 0.9 * Plain, "a soft field does not bog a Carrier with deep mud on");
+		}
+
 		SIMTEST_SECTION("A propeller shaft off her drives nothing at its end (Dead Iron UE: Workshop running gear)");
 		{
 			// Started, then first gear and full throttle for five seconds: how far she gets.
@@ -645,7 +736,8 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(TruckSim::Lean(R) > 1.0, "left alone she stays on her side");
 			const double Tank = R.Systems.Tank;
 			Sim.Right(R, Ground);
-			SIMTEST_CHECK(TruckSim::Lean(R) < 1e-6, "righted, she stands upright at once");
+			if (Verbose) std::printf("  righted at once: lean %.3f rad (the ground's slope under her)\n", TruckSim::Lean(R));
+			SIMTEST_CHECK(TruckSim::Lean(R) < 0.2, "righted, she stands on her wheels at once, with the ground's slope");
 			for (int Tick = 0; Tick < 240; Tick++)
 				for (int k = 0; k < 4; k++) Sim.Step(R, 1.0 / 240, Ground);
 			const V3 F = V3(0, 0, -1).Rotated(R.Rot);
@@ -653,6 +745,48 @@ int main(int argc, char** argv)
 			SIMTEST_CHECK(TruckSim::Lean(R) < 0.1 && R.Vel.Length() < 0.05, "and settles on her wheels, still");
 			SIMTEST_CHECK(std::fabs(std::atan2(-F.x, -F.z) - 0.7) < 0.05, "facing the way she lay");
 			SIMTEST_CHECK(R.Systems.Tank == Tank, "with everything else as it was");
+		}
+
+		SIMTEST_SECTION("A long truck righted on a bank stands on its slope, clear of the ground (8 Dec)");
+		{
+			// The Carrier righted level on a 20 degree bank had its uphill end a metre in the ground and the
+			// physics engine threw her back over. Righted, she lies with the bank, every wheel and body point clear.
+			struct FBank : ITerrain
+			{
+				double Height(double x, double z) const override { return 0.36 * x + 0.1 * z; }
+				double Softness(double, double) const override { return 0; }
+				int Surface(double, double) const override { return SurfaceGravel; }
+			};
+			const FBank Bank;
+			VehicleSpec Cs;
+			VehicleSpec::LoadFile("Data/Sim/Vehicles/carrier.json", Cs, &Err);
+			const TruckSim CSim(Cs, World);
+			for (const double Yaw : {0.0, 0.8, 1.5707963})
+			{
+				TruckState R = CSim.NewTruck("bank", 0, 0, Yaw, Bank);
+				R.Rot = Quat::Mul(Quat::FromAxisAngle(V3(0, 1, 0), Yaw), Quat::FromAxisAngle(V3(0, 0, 1), 3.05));
+				R.Pos.y += 3.0;
+				CSim.Right(R, Bank);
+				const V3 Up = V3(0, 1, 0).Rotated(R.Rot), Want = V3(-0.36, 1, -0.1).Normalized();
+				double Least = 1e9, Most = -1e9;
+				for (size_t i = 0; i < CSim.Kit().Mounts.size(); i++)
+				{
+					const V3 Foot = CSim.Kit().Mounts[i].P.Rotated(R.Rot) + R.Pos - Up * (CSim.RestLengthOf(i) + CSim.Kit().R);
+					const double Gap = Foot.y - Bank.Height(Foot.x, Foot.z);
+					Least = std::min(Least, Gap);
+					Most = std::max(Most, Gap);
+				}
+				for (const V3& P : CSim.Kit().BodyPoints)
+				{
+					const V3 W = P.Rotated(R.Rot) + R.Pos;
+					Least = std::min(Least, W.y - Bank.Height(W.x, W.z));
+				}
+				const V3 F = V3(0, 0, -1).Rotated(R.Rot).Normalized();
+				if (Verbose) std::printf("  righted on the bank, yaw %.2f: up (%.2f %.2f %.2f) want (%.2f %.2f %.2f), clear %.3f..%.3f m, heading %.3f\n", Yaw, Up.x, Up.y, Up.z, Want.x, Want.y, Want.z, Least, Most, std::atan2(-F.x, -F.z));
+				SIMTEST_CHECK(Up.Dot(Want) > 0.999, "righted on a bank, she lies with its slope");
+				SIMTEST_CHECK(Least > 0.05 && Most < 0.4, "every wheel and body point just clear of the bank");
+				SIMTEST_CHECK(std::fabs(std::remainder(std::atan2(-F.x, -F.z) - Yaw, 6.283185307)) < 0.1, "facing the way she lay");
+			}
 		}
 
 		SIMTEST_SECTION("Two trucks meet as Dead Iron's do (her posts)");
