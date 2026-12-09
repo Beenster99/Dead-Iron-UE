@@ -20,6 +20,7 @@
 #include "Trailer/DITrailerComponent.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Workshop/DILoosePart.h"
 #include "Workshop/DIPartShapes.h"
@@ -556,10 +557,14 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 	// near side, pulled up to the load's top edge, over, and down to the rail on the far side; the buckle on the
 	// near side. (Without its floor's measure: hooked on the floor a hand's width out from the load.)
 	const FTransform Her = T->GetActorTransform();
-	const FBox W = B->Bounds.GetBox();
+	// (Its mesh's own box, turned as it lies: its world bounds are a box round a box, a lot wider than it is,
+	// 9 Dec: a 120 cm door's strap was 220 cm across.)
+	const UStaticMeshComponent* SM = Cast<UStaticMeshComponent>(B);
+	const FBox W = SM && SM->GetStaticMesh() ? SM->GetStaticMesh()->GetBoundingBox() : B->Bounds.GetBox();
+	const FTransform WT = SM && SM->GetStaticMesh() ? SM->GetComponentTransform() : FTransform::Identity;
 	FBox Box(ForceInit);
 	for (int32 c = 0; c < 8; c++)
-		Box += Her.InverseTransformPosition(FVector(c & 1 ? W.Max.X : W.Min.X, c & 2 ? W.Max.Y : W.Min.Y, c & 4 ? W.Max.Z : W.Min.Z));
+		Box += Her.InverseTransformPosition(WT.TransformPosition(FVector(c & 1 ? W.Max.X : W.Min.X, c & 2 ? W.Max.Y : W.Min.Y, c & 4 ? W.Max.Z : W.Min.Z)));
 	const double Y = Box.GetCenter().Y;
 	const double Hi = Box.Max.Z + 0.6;
 	const double X0 = Box.Min.X, X1 = Box.Max.X;
@@ -578,34 +583,41 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 			Rail0 = FMath::Min(Rail0, X0 - 3.0);
 			Rail1 = FMath::Max(Rail1, X1 + 3.0);
 		}
-	// Her bed's sides (bedSideL/R), where it has them: hooked over the top rail of each, the strap pulled down from
-	// it onto the load's edge (as a strap over a low load in a pickup's bed is done up). Found by tracing the side's
-	// own collision at the strap's line, not from its box (a box takes in stakes, hinges and lamps, and put one
-	// end a metre up in the air): out from the load to the side's inner face, then down onto its top just beyond.
+	// Her bed's sides, where it has them: hooked over the top rail of each, the strap pulled down from it onto the
+	// load's edge (as a strap over a low load in a pickup's bed is done up). Found by tracing her body at the
+	// strap's line: out from the load's middle to the side's inner face, then down onto its top just beyond. (Her
+	// parts are welded into her one body, so it's a trace of her channel kept to her, not of a part's own: 9 Dec,
+	// a part's own trace found nothing. A part's box put one end a metre up in the air.)
 	double Z0 = RailZ, Z1 = RailZ;
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStrapRail), true);
-	for (const TCHAR* Side : {TEXT("bedSideL"), TEXT("bedSideR")})
-		if (UStaticMeshComponent* M = T->PartMesh(FName(Side)))
-			if (M->IsVisible())
-				for (int32 e = 0; e < 2; e++)
-				{
-					const double Way = e == 0 ? -1.0 : 1.0;
-					const double From = Box.GetCenter().X;
-					FHitResult In, Top;
-					// (Its inner face: level, a hand below the load's top, from the load's middle outward.)
-					if (!M->LineTraceComponent(In, Her.TransformPosition(FVector(From, Y, Hi - 4.0)),
-											   Her.TransformPosition(FVector(From + Way * 400.0, Y, Hi - 4.0)), Q))
-						continue;
-					const double Face = Her.InverseTransformPosition(In.ImpactPoint).X;
-					// (Its top: straight down, 2 cm beyond the inner face, from a metre and a half above the load.)
-					if (!M->LineTraceComponent(Top, Her.TransformPosition(FVector(Face + Way * 2.0, Y, Hi + 150.0)),
-											   Her.TransformPosition(FVector(Face + Way * 2.0, Y, RailZ)), Q))
-						continue;
-					const double TopZ = Her.InverseTransformPosition(Top.ImpactPoint).Z;
-					if (TopZ <= Hi) continue;   // (lower than the load: hooked at the floor as before)
-					(e == 0 ? Rail0 : Rail1) = Face + Way * 2.0;
-					(e == 0 ? Z0 : Z1) = TopZ + 0.5;
-				}
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStrapRail), true, Thing);
+	const FCollisionObjectQueryParams Hers(DITruckPhysics::TruckChannel);
+	auto HitHer = [&](const FVector& From, const FVector& To, FHitResult& Hit)
+	{
+		TArray<FHitResult> Hits;
+		GetWorld()->LineTraceMultiByObjectType(Hits, Her.TransformPosition(From), Her.TransformPosition(To), Hers, Q);
+		for (const FHitResult& H : Hits)
+			if (H.GetActor() == T)
+			{
+				Hit = H;
+				return true;
+			}
+		return false;
+	};
+	for (int32 e = 0; e < 2; e++)
+	{
+		const double Way = e == 0 ? -1.0 : 1.0;
+		const double From = Box.GetCenter().X;
+		FHitResult In, Top;
+		// (Its inner face: level, a hand below the load's top, from the load's middle outward.)
+		if (!HitHer(FVector(From, Y, Hi - 4.0), FVector(From + Way * 400.0, Y, Hi - 4.0), In)) continue;
+		const double Face = Her.InverseTransformPosition(In.ImpactPoint).X;
+		// (Its top: straight down, 2 cm beyond the inner face, from a metre and a half above the load.)
+		if (!HitHer(FVector(Face + Way * 2.0, Y, Hi + 150.0), FVector(Face + Way * 2.0, Y, RailZ), Top)) continue;
+		const double TopZ = Her.InverseTransformPosition(Top.ImpactPoint).Z;
+		if (TopZ <= Hi || TopZ > Hi + 120.0) continue;   // (lower than the load, or not a bed side: hooked at the floor)
+		(e == 0 ? Rail0 : Rail1) = Face + Way * 2.0;
+		(e == 0 ? Z0 : Z1) = TopZ + 0.5;
+	}
 	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, Z0)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
 							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, Z1))};
 	if (!Now.bSaid)
