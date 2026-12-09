@@ -286,7 +286,16 @@ AActor* UDIGearSubsystem::TruckUnder(const AActor* A, const AActor* Who, const F
 	if (Who) Q.AddIgnoredActor(Who);
 	FHitResult Hit;
 	if (W->LineTraceSingleByChannel(Hit, Foot + FVector(0, 0, 15.f), Foot - FVector(0, 0, 25.f), ECC_Visibility, Q))
-		if (ADITruck* T = Cast<ADITruck>(Hit.GetActor())) return T;
+		if (ADITruck* T = Cast<ADITruck>(Hit.GetActor()))
+		{
+			// (Which of her answered, and where she is: 9 Dec, a welder cart set down beside a Chaos truck rode off with her.)
+			const UPrimitiveComponent* C = Hit.GetComponent();
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: under the %s's foot at %s is %s's %s (object type %d, %s), %.0f cm down; she is at %s"),
+				A ? *Label(A) : TEXT("?"), *Foot.ToCompactString(), *T->GetName(), C ? *C->GetName() : TEXT("-"),
+				C ? int32(C->GetCollisionObjectType()) : -1, C && C->IsSimulatingPhysics() ? TEXT("simulating") : TEXT("not simulating"),
+				float(Foot.Z + 15.f - Hit.ImpactPoint.Z), *T->GetActorLocation().ToCompactString());
+			return T;
+		}
 	return nullptr;
 }
 
