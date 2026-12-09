@@ -3,6 +3,7 @@
 #include "Camera/CameraActor.h"
 #include "ChaosClothAsset/ClothAsset.h"
 #include "ChaosClothAsset/ClothComponent.h"
+#include "ChaosClothAsset/ClothSimulationProxy.h"
 #include "Cloth/DICloth.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -60,7 +61,9 @@ bool ADIClothTest::Points(TArray<FVector>& Out) const
 	const UChaosClothComponent* C = Cloth.Get();
 	if (!C) return false;
 	// (The simulated points, as the component hands them to its renderer: in its frame, cm.)
-	const TMap<int32, FClothSimulData> Data = C->GetCurrentSimulationData_AnyThread();
+	const UE::Chaos::ClothAsset::FClothSimulationProxy* Proxy = C->GetClothSimulationProxy();
+	if (!Proxy) return false;
+	const TMap<int32, FClothSimulData>& Data = Proxy->GetCurrentSimulationData_AnyThread();
 	for (const TPair<int32, FClothSimulData>& D : Data)
 	{
 		const FTransform To = D.Value.Transform.GetRelativeTransform(C->GetComponentTransform());
@@ -131,7 +134,7 @@ void ADIClothTest::Tick(float DeltaSeconds)
 			if (UChaosClothComponent* CC = Cast<UChaosClothComponent>(K)) C = CC;
 		if (!C) return Fail(TEXT("stand"), FString::Printf(TEXT("her canvas tilt has no cloth (%s missing?)"), *DICloth::AssetPath(Tilt, TEXT("ranger"))));
 		if (!C->GetAsset()) return Fail(TEXT("stand"), TEXT("her tilt's cloth has no asset"));
-		if (!C->IsVisible()) return Fail(TEXT("stand"), TEXT("her tilt is shown but its cloth isn't"));
+		if (!static_cast<const USceneComponent*>(C)->IsVisible()) return Fail(TEXT("stand"), TEXT("her tilt is shown but its cloth isn't"));
 		if (!C->IsSimulationEnabled()) return Fail(TEXT("stand"), TEXT("her tilt's cloth isn't simulating"));
 		Cloth = C;
 		LookAtTilt();
