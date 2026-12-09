@@ -258,8 +258,11 @@ def set_nanite(mesh, on, full_fallback=False):
         ns.set_editor_property("enabled", on)
         if on:
             try_set(ns, "keep_percent_triangles", 1.0)
-            try_set(ns, "preserve_area", False)
-            try_set(ns, "position_precision", -3)     # 1/8 cm: the rut patch meets the tiles exactly
+            # (5.8 has shape_preservation, an enum, where 5.4 had the bool preserve_area.)
+            shape = getattr(unreal, "NaniteShapePreservation", None)
+            if not (shape and try_set(ns, "shape_preservation", shape.NONE)):
+                try_set(ns, "preserve_area", False)
+            try_set(ns, "position_precision", -3)    # 1/8 cm: the rut patch meets the tiles exactly
             if full_fallback:
                 tgt = enum("NaniteFallbackTarget.PERCENT_TRIANGLES")
                 if tgt is not None:
