@@ -112,13 +112,13 @@ UFont* FDIStyle::Font(EDIFace Face)
 	if (FPaths::FileExists(Path))
 	{
 		// (As FCoreStyle makes Roboto: the file loaded lazily by the font cache, hinted for the screen.)
-		F->CompositeFont.DefaultTypeface.Fonts.Reset();
-		F->CompositeFont.DefaultTypeface.AppendFont(TEXT("Regular"), Path, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+		F->GetMutableInternalCompositeFont().DefaultTypeface.Fonts.Reset();
+		F->GetMutableInternalCompositeFont().DefaultTypeface.AppendFont(TEXT("Regular"), Path, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
 	}
 	else
 	{
 		UE_LOG(LogDIStyle, Warning, TEXT("[DeadIron] style: %s is missing, using Roboto"), *Path);
-		F->CompositeFont = *FCoreStyle::GetDefaultFont();
+		F->GetMutableInternalCompositeFont() = *FCoreStyle::GetDefaultFont();
 	}
 	Slot.Reset(F);
 	return F;

@@ -110,7 +110,7 @@ UDIRowButtonStyle::UDIRowButtonStyle()
 {
 	// The tape inside is the row's look; the button itself draws nothing and adds no padding.
 	bSingleMaterial = false;
-	for (FSlateBrush* B : {&NormalBase, &NormalHovered, &NormalPressed, &SelectedBase, &SelectedHovered, &SelectedPressed, &DisabledBrush})
+	for (FSlateBrush* B : {&NormalBase, &NormalHovered, &NormalPressed, &SelectedBase, &SelectedHovered, &SelectedPressed, &Disabled})
 		*B = NoDraw();
 	ButtonPadding = FMargin(0.f);
 	CustomPadding = FMargin(0.f);
@@ -324,7 +324,7 @@ void UDIMenuRow::Setup(TWeakPtr<SDIFrontMenu> InMenu, int32 InIndex)
 				TSharedPtr<SDIFrontMenu> P = WM.Pin();
 				if (!P) return;
 				P->Selected = I;
-				P->KeyCapAt = CapAt;
+				P->KeySlot = CapAt;
 				P->ChooseRow(I);
 			}, &Box, &T);
 			// A key cap: pale grey plastic with dark letters.
