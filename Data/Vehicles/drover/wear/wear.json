@@ -1043,6 +1043,13 @@
    "res": 2048,
    "src": "da99d3ce1b59b07b"
   },
+  "upg_amberBeacons": {
+   "area_m2": 0.264,
+   "cover": 0.216,
+   "glb": "efaaa6ad85bed608",
+   "res": 512,
+   "src": "0aa0e1d7bc1d49ac"
+  },
   "upg_auxRadiator": {
    "area_m2": 0.4588,
    "cover": 0.375,
@@ -1399,6 +1406,27 @@
    "glb": "498ff3279e44e45f",
    "res": 256,
    "src": "196e63af21caf08b"
+  },
+  "upg_searchlight": {
+   "area_m2": 0.1128,
+   "cover": 0.365,
+   "glb": "06e4667fd7f0e282",
+   "res": 256,
+   "src": "beeffce737baade2"
+  },
+  "upg_searchlight_head": {
+   "area_m2": 0.2132,
+   "cover": 0.323,
+   "glb": "0316a6a11528d32f",
+   "res": 256,
+   "src": "0e36d5a05aed503e"
+  },
+  "upg_searchlight_yoke": {
+   "area_m2": 0.0984,
+   "cover": 0.343,
+   "glb": "2d536643d39580ee",
+   "res": 256,
+   "src": "8ccedec73b733d1d"
   },
   "upg_secondBattery": {
    "area_m2": 0.798,

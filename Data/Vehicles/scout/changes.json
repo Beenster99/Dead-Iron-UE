@@ -1575,6 +1575,23 @@
     "pivotUE"
    ],
    "why": "The person, 0.13.0 playtest (9 Dec 2026): engine parts poking through a shut bonnet. Tools/vehicles/bonnet_clearance.py lowers this plug lead 2 cm so it clears the bonnet by 1 cm."
+  },
+  {
+   "part": "upg_searchlight",
+   "fields": [
+    "about",
+    "beams",
+    "bolts",
+    "controls",
+    "mass",
+    "moving",
+    "paintable",
+    "pivot",
+    "pivotUE",
+    "search",
+    "tags"
+   ],
+   "why": "The person, 9 Dec 2026 (0.13.0 playtest): \"add searchlight and amber flashing lights as vehicle mods\". Tools/vehicles/roof_kit.py puts the searchlight (now every roofed truck's, turned where its driver looks) and the amber beacons on her roof as upgrade places. The Scout's old fixed lamp is replaced by the turning one: a post, a yoke and a lamp, on its own switch."
   }
  ],
  "addSurfaces": [

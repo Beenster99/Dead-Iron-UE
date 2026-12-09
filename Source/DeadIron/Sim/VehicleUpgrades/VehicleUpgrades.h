@@ -165,6 +165,10 @@ struct Upgrade
 	// (V5) Its lane is only a band this wide (m) round the rim of its box, across and along: a ring (the
 	// spotlight ring round a roof), clear of what stands inside it. 0: all of its box.
 	double Rim = 0;
+	// Its pieces' boxes, when it stands apart in pieces (two beacons on a roof's back corners: its row's
+	// "boxes", each an offset and size): only these take room. Empty: its one box.
+	struct Box { double Offset[3] = {0, 0, 0}; double Size[3] = {0, 0, 0}; };
+	std::vector<Box> Boxes;
 	// (V5) It carries a generator for the work lights (the fit-out's: the tool writes where it stands into
 	// her vehicle.json place, "generator"), and what Interact at it does ("morning": the tea stove's wait
 	// for first light, as the shed's stove; "" nothing).

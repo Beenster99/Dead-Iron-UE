@@ -197,6 +197,7 @@ struct TruckState
 	bool FourWD = false, DiffLock = false, Master = false, Starter = false, Stop = false;
 	int CtisLever = 0; // central tyre inflation: -1 out, 0 hold, +1 in
 	bool Lights = false, WorkLights = false; // her lamps and work lamps switches (V4: their load on her batteries)
+	bool Searchlight = false, Beacons = false; // a searchlight's and amber beacons' own switches (their load on her batteries)
 	bool Heater = false; // (V4) her cab heater's switch: with a heater fitted, her water's heat goes into her cab
 	// (Snow, Docs/Weather.md) The air round her, C, set by the game from the weather. Under 5 C a cold engine
 	// turns slower on its thick oil and needs to turn faster to fire: a weak battery may not do it. At 10

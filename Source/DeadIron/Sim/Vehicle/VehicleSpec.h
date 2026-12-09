@@ -112,6 +112,7 @@ struct VehicleSpec
 	struct
 	{
 		double Head = 1, Extra = 0, Work = 0, Drain = 0.00008;
+		double Search = 0, Beacons = 0;   // (a searchlight's and amber beacons', each on its own switch)
 	} Lamps;
 	// (V4) Her horn: louder (Level) and lower (Pitch) than her own electric one, and Air: air horns,
 	// blown by the compressor's air while her engine runs (not her batteries).
