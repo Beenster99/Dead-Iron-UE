@@ -18545,7 +18545,7 @@
    "group": "part",
    "label": "Canvas tilt",
    "file": "parts/upg_canvasTilt.glb",
-   "triangles": 968,
+   "triangles": 836,
    "pivot": [
     0.0,
     2.27,
