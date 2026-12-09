@@ -437,7 +437,11 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		// asleep: Chaos leaves her out of its collision work, her wheels read their last findings, and her
 		// sim steps on (engine, fluids, cooling) with her forces kept off her body. Anything that moves her
 		// (her controls, a pull, a teleport, Chaos waking her at a touch) wakes her.
-		const bool bParked = St.Num() == 1 && (F.M < 0 || !Members[size_t(F.M)].Spec) && S.Pulls.empty() &&
+		// (Not coupled, towed or held by her drawbar. Every truck has a hitch spec, so the first test of this,
+		// "no Spec", never let any truck rest, 9 Dec: park:<kind>:bolt waited for it.)
+		const DeadIronSim::HitchState* Hs = F.M >= 0 && size_t(F.M) < Members.size() ? Members[size_t(F.M)].H : nullptr;
+		const bool bLoose = !Hs || (!Hs->Tug && !Hs->Hand && !Hs->IsTowed && Hs->Slide.Length() < 1e-3);
+		const bool bParked = St.Num() == 1 && bLoose && S.Pulls.empty() &&
 			S.Throttle < 0.01 && S.HandThrottle < 0.01 && !S.Starter && !S.Engine.Cranking && S.CtisLever == 0 &&
 			(S.Handbrake || S.Brake > 0.3 || (!S.Engine.Running && S.Gear != 0));
 		const bool bStill = S.Vel.Length() < 0.03 && S.AngVel.Length() < 0.03;
