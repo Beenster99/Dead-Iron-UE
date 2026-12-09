@@ -5,7 +5,14 @@ finished enough to call 1.0 (how they're picked: [Docs/Releases.md](Docs/Release
 also has a build number, counted up by every package on the PC, so two packages of the same version
 can still be told apart. The player's side of this list is the F1 help's "What's new".
 
-## 0.12.0 (next build)
+## 0.13.0 (next build)
+
+New since 0.12.0 (build 30):
+- Trucks on Unreal's Chaos physics, now fast again: parked and far trucks rest asleep, and the trailer spawn crashes are fixed.
+- Loose things, ropes and cables as Chaos bodies; cargo, canvas and straps.
+- Wear maps load without stalling; fixes from the build 30 test run.
+
+## 0.12.0 (build 30, 8 December 2026)
 
 New since 0.11.0 (build 29):
 - The Blender-rebuilt (V2) trucks are the only trucks: every truck and the box trailer.
