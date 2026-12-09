@@ -620,6 +620,7 @@ def main():
             culverts.append(rec)
     # The burns cut again through their fords (banks eased) and under their bridges (not the deck).
     bed_mask = np.zeros((nz, nx), bool)
+    way_surface = (surface_cls == C["track"]) | (surface_cls == C["road"])
     for si, s in enumerate(streams):
         ease = np.zeros(len(s["line"]))
         kk = np.arange(len(s["line"]))
@@ -632,19 +633,18 @@ def main():
             if c["kind"] == "ford":
                 ease = np.maximum(ease, np.clip(1 - np.abs(kk - c["at_stream"]) / 16.0, 0, 1))
         culv = [c for c in crossings if c["stream"] == si and c["kind"] == "culvert"]
-        if cuts or (culv and "batter" in T):
+        if cuts or "batter" in T:
             # (Not through its culverts: the track's embankment stays over the pipe, as long as the pipe; nor a
-            # bridge's ramps. A burn crossed only by culverts is cut again only round them: since the ways' fill
-            # is battered out up to shoulderMost m, it would otherwise bury the bed past the pipe's ends and dam
-            # the burn (9 Dec: beds raised up to 3.9 m at Allt na Beiste).)
-            keep = ramp_keep.copy()
-            if not cuts:
-                keep[:] = True
-                for c in culv:
-                    rs, cs, dist, _ = near_line(f, np.array([[c["x"], c["z"]]]), 16)
+            # bridge's ramps; nor the ways' own running surface. Every burn is cut again once the ways are
+            # graded: their fill is battered out up to shoulderMost m and would otherwise bury a burn's bed
+            # where a track runs alongside it (9 Dec: Allt na Beiste's bed raised 3.9 m) or past a culvert's ends.)
+            keep = ramp_keep | way_surface
+            for c in crossings:
+                if c["stream"] == si and c["kind"] == "ford":
+                    # (A ford's track is cut through, as before: it runs down into the water.)
+                    rs, cs, dist, _ = near_line(f, np.array([[c["x"], c["z"]]]), WA["fordBank"] + 6)
                     if dist.size:
-                        kp = keep[rs, cs]; kp &= ~(dist < 16); keep[rs, cs] = kp
-                keep |= ramp_keep
+                        kp = keep[rs, cs]; kp &= ~(dist < WA["fordBank"] + 6) | ramp_keep[rs, cs]; keep[rs, cs] = kp
             for c in culv:
                 w = ways[c["way"]]
                 sp = T if w["track"] else RD
