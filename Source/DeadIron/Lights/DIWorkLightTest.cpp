@@ -1135,7 +1135,19 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		FHitResult Hit;
 		const FVector To = Can->GetActorLocation() + FVector(0, 0, 5);
 		if (!FDILoadSpace::LookThrough(GetWorld(), Eye, Eye + (To - Eye) * 1.2, ECC_Visibility, Q, Hit) || Hit.GetActor() != Can)
-			return Fail(TEXT("can in"), FString::Printf(TEXT("looking at it in her sees %s, not the can"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing")));
+		{
+			// (What is met past her too, and whether the can is there to traces at all: 9 Dec, Chaos trucks.)
+			FCollisionQueryParams Past(Q);
+			Past.AddIgnoredActor(T);
+			FHitResult Behind;
+			const bool bBehind = GetWorld()->LineTraceSingleByChannel(Behind, Eye, Eye + (To - Eye) * 1.2, ECC_Visibility, Past);
+			const UPrimitiveComponent* CanC = Cast<UPrimitiveComponent>(Can->GetRootComponent());
+			return Fail(TEXT("can in"), FString::Printf(TEXT("looking at it in her sees %s (%s%s), not the can; past her the look meets %s (%s) at %.0f cm; the can is %.0f cm off, its collision %d, Visibility %d, its parent %s"),
+				Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("nothing"), Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("-"), Hit.GetActor() == T ? TEXT(", this truck") : TEXT(""),
+				bBehind && Behind.GetActor() ? *Behind.GetActor()->GetName() : TEXT("nothing"), bBehind && Behind.GetComponent() ? *Behind.GetComponent()->GetName() : TEXT("-"), bBehind ? Behind.Distance : -1.f,
+				float(FVector::Dist(Eye, To)), CanC ? int32(CanC->GetCollisionEnabled()) : -1, CanC ? int32(CanC->GetCollisionResponseToChannel(ECC_Visibility)) : -1,
+				CanC && CanC->GetAttachParent() ? *CanC->GetAttachParent()->GetName() : TEXT("none")));
+		}
 		Pass(TEXT("can in: a jerry can put on her floor rides with her, and is seen through her body's box"));
 		Can->Destroy();
 		Quit();

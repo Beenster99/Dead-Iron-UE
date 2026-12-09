@@ -494,7 +494,16 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
 		ADIKitItem* Plate = ADIKitItem::SpawnKind(GetWorld(), TEXT("plate"), FTransform(P->GetActorLocation()));
 		if (!Plate || !K->HostTake(Plate)) return Fail(TEXT("stick"), TEXT("no steel plate to have in hand (Data/Kit/items.json \"plate\")"));
-		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
+		// (Straight in from the hole's own way out, unless another of her parts is met first there, as a player
+		// would see: then the looks StickNext tries, from round the hole. Build 30's weld:stick met wingL first.)
+		double MetAt = 0;
+		const FName First = Teardown()->PartAt(At + Out * 45.f, -Out, 105.0, MetAt);
+		if (First == Door) H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
+		else
+		{
+			UE_LOG(LogDeadIron, Log, TEXT("weld test: straight in at the biggest hole the look meets %s first; looking from round it"), First.IsNone() ? TEXT("nothing of hers") : *First.ToString());
+			if (!StickNext(Why)) return Fail(TEXT("stick"), Why.IsEmpty() ? FString(TEXT("no look met the door's biggest hole")) : Why);
+		}
 		const FDIPartFinish* F = Teardown()->FinishOf(Door);
 		if (F->Plates.Num() != 1) return Fail(TEXT("stick"), FString::Printf(TEXT("%d plates on the door after sticking one"), F->Plates.Num()));
 		if (K->Carrying()) return Fail(TEXT("stick"), TEXT("the plate is still in hand"));
