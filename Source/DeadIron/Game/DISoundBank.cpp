@@ -83,6 +83,8 @@ bool Play(const UObject* Context, const FString& Name, const FVector& At, float 
 	E.Last = I;
 	USoundBase* S = E.Takes[I].Get();
 	if (!S) return false;
+	// (Every one of these is what a hand just did: never the voice Unreal drops when it runs short.)
+	S->Priority = FMath::Max(S->Priority, 3.f);
 	DISoundReach::PlayAt(Context, S, At, E.Reach, E.Gain * Volume, 1.f + FMath::FRandRange(-E.Pitch, E.Pitch));
 	return true;
 }

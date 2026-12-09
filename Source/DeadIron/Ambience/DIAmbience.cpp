@@ -466,6 +466,11 @@ const TArray<FString>& ADISoundCheck::Required()
 			 TEXT("spit_fuel"), TEXT("drop"), TEXT("jack_stroke"), TEXT("jack_creak"), TEXT("jack_lower"), TEXT("heavy_clunk")})
 		for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_%s_%d"), N, I));
 	for (int32 I = 0; I <= 17; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_ratchet_%d"), I));
+	// A cab's switches (Vehicle/DITruck PressCabControl), its doors, bonnet and boot (Workshop/DITeardownComponent
+	// MulticastSwung): the 0.13.0 playtest heard none of them on the Scout.
+	for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_switch_%d"), I));
+	for (const TCHAR* N : {TEXT("cab_door_open_0"), TEXT("cab_door_open_1"), TEXT("cab_door_shut_0"), TEXT("cab_door_shut_1"), TEXT("bonnet_open_0"), TEXT("bonnet_shut_0"), TEXT("bonnet_shut_1")})
+		R.Add(FString::Printf(TEXT("Workshop/%s"), N));
 	return R;
 }
 
