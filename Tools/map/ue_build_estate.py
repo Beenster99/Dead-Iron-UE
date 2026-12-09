@@ -387,6 +387,10 @@ def import_weights(man):
         try_set(tex, "address_x", unreal.TextureAddress.TA_CLAMP)
         try_set(tex, "address_y", unreal.TextureAddress.TA_CLAMP)
         try_set(tex, "lod_group", unreal.TextureGroup.TEXTUREGROUP_TERRAIN_WEIGHTMAP)
+        # Never streamed: the ground samples these by world position, which the streamer can't size, so in the
+        # game they sat at their 32 x 32 mip (about 300 m a texel over the 10 km field): every layer, the yard and
+        # the heather smeared into broad bands (Si-Beast, 9 Dec). About 50 MB for the three with their mips.
+        try_set(tex, "never_stream", True)
         eal.save_loaded_asset(tex)
         out.append(tex)
     log("ground weights: %s from the pictures (%d cm over the field)" % (", ".join(t.get_name() for t in out), info["size"]))
