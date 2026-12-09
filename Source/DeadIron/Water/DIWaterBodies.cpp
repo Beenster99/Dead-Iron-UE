@@ -5,6 +5,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "WaterBodyActor.h"
 #include "WaterBodyComponent.h"
+#include "WaterSplineComponent.h"
 #include "WaterZoneActor.h"
 #include "Water/DIWaterSubsystem.h"
 
