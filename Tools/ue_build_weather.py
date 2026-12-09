@@ -1714,7 +1714,7 @@ def weather_niagara():
     if err:
         unreal.log_error("[DeadIron] weather: Niagara weather: " + err)
         return False
-    log("NS_DIRain, NS_DIRainSplash, NS_DISnow, NS_DIMist made")
+    log("NS_DIRain, NS_DIRainSplash, NS_DISnow, NS_DIMist, NS_DIRunoff, NS_DIWasherJet made")
     return True
 
 

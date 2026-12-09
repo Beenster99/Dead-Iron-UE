@@ -454,3 +454,162 @@ Particles.Position = cp;
 Particles.Velocity = v;
 Particles.SpriteSize = float2(width, clamp(length(rv) * 0.035, width, 60.0));
 Particles.Color = float4(U_Tint.rgb, gone ? 0.0 : saturate(U_Runoff.y * faint * (1.0 - smoothstep(2500.0, 3000.0, dist))));
+//== WASH_CORE_SPAWN
+// The pressure washer's jet (Washer/ADIPressureWasher, NS_DIWasherJet; 0.13.0, the person: "isn't using Niagara
+// surely - its really bad"). Its user parameters: Nozzle (the lance's tip), Aim (where the jet meets something,
+// or the end of its reach), Jet (xyz its way, w its speed, cm/s), HitN (xyz the face it meets, w 1 when it meets
+// one), Look (x the stream's opacity, y the spray's, z the mist's, w the mist's size, cm), and the rates.
+// The stream: a pencil of water out of the zero-degree nozzle, smooth for its first few tens of cm, fanning a
+// little as it goes. Each streak strung out along its first frame's flight (no frame's clumps), living until it
+// reaches what the jet meets.
+float3 noz = U_Nozzle;
+float3 dir = normalize(U_Jet.xyz);
+float speed = max(U_Jet.w, 100.0);
+float reach = length(U_Aim - noz);
+float3 t1 = normalize(cross(dir, abs(dir.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0)));
+float3 t2 = cross(dir, t1);
+float ang = rand(1.0f) * 6.2831853;
+float cone = 0.004 * sqrt(rand(1.0f));
+float3 d = normalize(dir + (t1 * cos(ang) + t2 * sin(ang)) * cone);
+float lead = speed * Engine.DeltaTime * rand(1.0f);
+float4 s = float4(U_Look.x * lerp(0.7, 1.0, rand(1.0f)), lerp(0.22, 0.32, rand(1.0f)), rand(1.0f), 0.0);
+Particles.Position = noz + d * min(lead, max(reach - 1.0, 0.0));
+Particles.Velocity = d * speed * lerp(0.97, 1.02, rand(1.0f));
+Particles.Lifetime = max(reach - lead, 0.0) / speed;
+Particles.DIState = s;
+Particles.SpriteSize = float2(s.y, speed * 0.004);
+Particles.Color = float4(U_Tint.rgb, s.x);
+Particles.DynamicMaterialParameter = float4(0.0, 0.0, s.z, 0.0);
+//== WASH_CORE_UPDATE
+// On its way: wider as the jet opens out (a few mm at the nozzle, a centimetre or so by the end of its reach),
+// streaked along its flight, a touch of droop; fainter as it goes.
+float dt = Engine.DeltaTime;
+float4 s = Particles.DIState;
+float3 v = Particles.Velocity;
+v.z -= 980.0 * dt;
+float na = saturate(Particles.NormalizedAge);
+float3 cp = Particles.Position + v * dt;
+float dist = length(cp - U_Eye);
+float w = s.y * (1.0 + 3.0 * na);
+float least = dist * 0.0010;
+float faint = 1.0;
+if (w < least) { faint = w / least; w = least; }
+Particles.Position = cp;
+Particles.Velocity = v;
+Particles.SpriteSize = float2(w, max(w, length(v - U_EyeVel) * 0.004));
+Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - 0.55 * na)));
+//== WASH_SPRAY_SPAWN
+// The jet breaking up: fine drops shed off the stream, more of them further out (it is whole for its first
+// fifth), thrown out sideways a little and slowed by the air; meeting nothing, they fall away as a fine rain.
+float3 noz = U_Nozzle;
+float3 dir = normalize(U_Jet.xyz);
+float speed = max(U_Jet.w, 100.0);
+float reach = length(U_Aim - noz);
+float f = lerp(0.2, 1.0, sqrt(rand(1.0f)));
+float3 t1 = normalize(cross(dir, abs(dir.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0)));
+float3 t2 = cross(dir, t1);
+float ang = rand(1.0f) * 6.2831853;
+float3 rim = t1 * cos(ang) + t2 * sin(ang);
+float along = speed * lerp(0.9, 0.55, f) * lerp(0.85, 1.0, rand(1.0f));
+float left = reach * (1.0 - f);
+float life = U_HitN.w > 0.5 ? min(left / along, 0.25) : lerp(0.25, 0.6, rand(1.0f));
+float size = lerp(0.07, 0.18, rand(1.0f));
+float4 s = float4(U_Look.y * lerp(0.4, 1.0, rand(1.0f)), size, rand(1.0f), 0.0);
+Particles.Position = noz + dir * reach * f + rim * (0.2 + 1.8 * f) * rand(1.0f);
+Particles.Velocity = dir * along + rim * lerp(20.0, 220.0, rand(1.0f)) * f;
+Particles.Lifetime = life;
+Particles.DIState = s;
+Particles.SpriteSize = float2(size, size);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(0.0, 0.0, s.z, 0.0);
+//== WASH_SPRAY_UPDATE
+// Air drag (fast, on drops this fine) and gravity; streaked by their speed.
+float dt = Engine.DeltaTime;
+float4 s = Particles.DIState;
+float3 v = Particles.Velocity;
+v *= exp(-dt * 4.0);
+v.z -= 980.0 * dt;
+float na = saturate(Particles.NormalizedAge);
+float3 cp = Particles.Position + v * dt;
+float dist = length(cp - U_Eye);
+float size = s.y;
+float least = dist * 0.0010;
+float faint = 1.0;
+if (size < least) { faint = (size / least) * (size / least); size = least; }
+Particles.Position = cp;
+Particles.Velocity = v;
+Particles.SpriteSize = float2(size, max(size, length(v - U_EyeVel) * 0.006));
+Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - na * na)));
+//== WASH_SPLASH_SPAWN
+// Where the jet meets something: it shatters into drops thrown back off the face (mostly round its mirror of the
+// jet, some all round in a crown), fast and short-lived. Meeting nothing, none.
+float3 dir = normalize(U_Jet.xyz);
+float speed = max(U_Jet.w, 100.0);
+float3 n = normalize(U_HitN.xyz);
+float3 r = dir - 2.0 * dot(dir, n) * n;
+float3 t1 = normalize(cross(n, abs(n.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0)));
+float3 t2 = cross(n, t1);
+float ang = rand(1.0f) * 6.2831853;
+float3 side = t1 * cos(ang) + t2 * sin(ang);
+float crown = rand(1.0f);
+float3 way = crown < 0.6 ? normalize(r + side * lerp(0.2, 0.9, rand(1.0f))) : normalize(side + n * lerp(0.15, 0.7, rand(1.0f)));
+float size = lerp(0.08, 0.3, rand(1.0f) * rand(1.0f));
+float4 s = float4(U_Look.y * lerp(0.5, 1.0, rand(1.0f)), size, rand(1.0f), 0.0);
+Particles.Position = U_Aim + n * 0.6 + side * rand(1.0f) * 2.5;
+Particles.Velocity = way * speed * lerp(0.06, 0.2, rand(1.0f));
+Particles.Lifetime = U_HitN.w > 0.5 ? lerp(0.15, 0.5, rand(1.0f)) : 0.0;
+Particles.DIState = s;
+Particles.SpriteSize = float2(size, size);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(0.0, 0.0, s.z, 0.0);
+//== WASH_SPLASH_UPDATE
+float dt = Engine.DeltaTime;
+float4 s = Particles.DIState;
+float3 v = Particles.Velocity;
+v *= exp(-dt * 2.5);
+v.z -= 980.0 * dt;
+float na = saturate(Particles.NormalizedAge);
+float3 cp = Particles.Position + v * dt;
+float dist = length(cp - U_Eye);
+float size = s.y;
+float least = dist * 0.0010;
+float faint = 1.0;
+if (size < least) { faint = (size / least) * (size / least); size = least; }
+Particles.Position = cp;
+Particles.Velocity = v;
+Particles.SpriteSize = float2(size, max(size, length(v - U_EyeVel) * 0.008));
+Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - na)));
+//== WASH_MIST_SPAWN
+// The mist off where it meets: soft puffs that billow out off the face, swell, hang and drift down, kept light
+// (0.8.0, the person: "too much spray, I couldn't see what I was doing"). Meeting nothing, a little at the end
+// of its reach, smaller.
+float3 dir = normalize(U_Jet.xyz);
+float3 n = U_HitN.w > 0.5 ? normalize(U_HitN.xyz) : -dir;
+float3 r = dir - 2.0 * dot(dir, n) * n;
+float hit = U_HitN.w > 0.5 ? 1.0 : 0.4;
+float4 s = float4(rand(1.0f), rand(1.0f), rand(1.0f), hit);
+float3 jig = float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5;
+Particles.Position = U_Aim + n * lerp(2.0, 10.0, rand(1.0f)) + jig * 8.0;
+Particles.Velocity = n * lerp(25.0, 70.0, rand(1.0f)) + r * lerp(20.0, 80.0, rand(1.0f)) + jig * 40.0;
+Particles.Lifetime = lerp(0.8, 1.6, rand(1.0f));
+Particles.DIState = s;
+Particles.SpriteRotation = s.z * 360.0;
+Particles.SpriteSize = float2(8.0, 8.0);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(s.y, s.z, 0.0, 0.0);
+//== WASH_MIST_UPDATE
+float dt = Engine.DeltaTime;
+float4 s = Particles.DIState;
+float3 v = Particles.Velocity;
+v *= exp(-dt * 1.8);
+v.z -= 25.0 * dt;
+float na = saturate(Particles.NormalizedAge);
+float3 cp = Particles.Position + v * dt;
+float size = lerp(8.0, U_Look.w * lerp(0.6, 1.0, s.x) * s.w, sqrt(na));
+float dist = length(cp - U_Eye);
+float nearFade = saturate((dist - 30.0) / (0.5 * size + 1.0));
+Particles.Position = cp;
+Particles.Velocity = v;
+Particles.SpriteSize = float2(size, size);
+Particles.SpriteRotation = Particles.SpriteRotation + dt * (s.z - 0.5) * 40.0;
+Particles.Color = float4(U_Tint.rgb, saturate(U_Look.z * s.w * sin(3.14159265 * na) * nearFade));

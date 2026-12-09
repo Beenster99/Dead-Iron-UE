@@ -565,9 +565,42 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Streams.Reach = 2500.0;
 		BuildSystem(TEXT("NS_DIRunoff"), P, {Streams}, Sections, Err);
 	}
+	// The pressure washer's jet (Washer/ADIPressureWasher; 0.13.0, the person: "isn't using Niagara surely - its
+	// really bad"): the stream, its breakup into fine spray, the splash where it meets something and the mist off
+	// it. Water as the rain's water (M_DIRainDrop: refracting, lit per pixel), the mist as the ground mist's.
+	{
+		TArray<FUserParam> P = Common;
+		P.Append({{TEXT("Nozzle"), Pos}, {TEXT("Aim"), Pos}, {TEXT("Jet"), V4}, {TEXT("HitN"), V4}, {TEXT("Look"), V4},
+			{TEXT("CoreRate"), F}, {TEXT("SprayRate"), F}, {TEXT("SplashRate"), F}, {TEXT("MistRate"), F}});
+		auto Water = [](const TCHAR* Name, const TCHAR* Sec, const TCHAR* Rate, int32 Most) {
+			FEmitterSpec E;
+			E.Name = Name;
+			E.Spawn = FString::Printf(TEXT("WASH_%s_SPAWN"), Sec);
+			E.Update = FString::Printf(TEXT("WASH_%s_UPDATE"), Sec);
+			E.Rate = Rate;
+			E.Material = TEXT("M_DIRainDrop");
+			E.Alignment = ENiagaraSpriteAlignment::VelocityAligned;
+			E.Most = Most;
+			E.Reach = 1200.0;
+			return E;
+		};
+		FEmitterSpec Mist;
+		Mist.Name = TEXT("Mist");
+		Mist.Spawn = TEXT("WASH_MIST_SPAWN");
+		Mist.Update = TEXT("WASH_MIST_UPDATE");
+		Mist.Rate = TEXT("MistRate");
+		Mist.Material = TEXT("M_DIMist");
+		Mist.Sort = ENiagaraSortMode::ViewDepth;
+		Mist.Most = 200;
+		Mist.Reach = 1200.0;
+		BuildSystem(TEXT("NS_DIWasherJet"), P,
+			{Water(TEXT("Stream"), TEXT("CORE"), TEXT("CoreRate"), 600), Water(TEXT("Spray"), TEXT("SPRAY"), TEXT("SprayRate"), 2000),
+				Water(TEXT("Splash"), TEXT("SPLASH"), TEXT("SplashRate"), 1500), Mist},
+			Sections, Err);
+	}
 	if (Err.IsEmpty())
 	{
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow, mist and runoff built"));
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: Niagara rain, splashes, snow, mist, runoff and the washer's jet built"));
 	}
 	return Err;
 #else

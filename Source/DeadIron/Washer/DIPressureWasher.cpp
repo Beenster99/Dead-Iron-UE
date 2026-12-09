@@ -17,6 +17,8 @@
 #include "Materials/MaterialInterface.h"
 #include "Mud/DIMudSubsystem.h"
 #include "Net/UnrealNetwork.h"
+#include "NiagaraComponent.h"
+#include "NiagaraSystem.h"
 #include "Vehicle/DITruck.h"
 #include "Washer/DIWashSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
@@ -37,6 +39,12 @@ const FVector NozzleOnGun(0.0, 73.6, 2.2);
 const FVector SwivelOnGun(0.0, -7.5, -15.0);   // where the hose comes into the grip's foot
 // The gun in hand: low and right of the eye.
 constexpr double HandAhead = 34.0, HandRight = 17.0, HandDown = 24.0;
+const TCHAR* JetFxPath = TEXT("/Game/Weather/NS_DIWasherJet.NS_DIWasherJet");
+// The jet's look: its water out at JetSpeed (drawn slower than a real washer's 100+ m/s, so a streak reads; the
+// scrubbing drops' own 28 m/s is theirs), the rates of its stream, spray, splash and mist (a second), the opacity
+// of each and the mist's size (cm), kept light (0.8.0: "too much spray, I couldn't see what I was doing").
+constexpr double JetSpeed = 3600.0, CoreRate = 1500.0, SprayRate = 5000.0, SplashRate = 2500.0, MistRate = 30.0;
+const FVector4 JetLook(0.55, 0.45, 0.09, 70.0);
 const TCHAR* LancePath = TEXT("/Game/Shed/Props/washer_lance/SM_washer_lance.SM_washer_lance");
 
 FRotator ViewOf(const APawn* P)
@@ -182,6 +190,8 @@ void ADIPressureWasher::BeginPlay()
 
 void ADIPressureWasher::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (JetFx) JetFx->DestroyComponent();
+	JetFx = nullptr;
 	Super::EndPlay(Reason);
 }
 
@@ -585,8 +595,70 @@ void ADIPressureWasher::Spraying(float Dt)
 			// (Her coat read back while the jet is on her: the washer's prompt and the checks read it.)
 			if (H.Truck.IsValid()) Mud->Watch(H.Truck.Get());
 		}
+	DrawJet(bJet, From, H);
 	Sounds(bJet, H);
 	bWasSpraying = bJet;
+}
+
+bool ADIPressureWasher::JetDrawn() const { return JetFx && JetFx->GetAsset() && JetFx->IsActive(); }
+
+void ADIPressureWasher::DrawJet(bool bJet, const FVector& From, const FDIWasherHit& H)
+{
+	if (!JetFx && bJet)
+	{
+		// (Made the first time it sprays: a shed's machine that's never used costs nothing.) No system, no water
+		// drawn: logged as an error and the wash test fails on it (no stand-in).
+		UNiagaraSystem* Sys = LoadObject<UNiagaraSystem>(nullptr, JetFxPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Sys)
+		{
+			static bool bSaid = false;
+			if (!bSaid) UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] washer: %s isn't built (run Tools/ue_build_weather.py): the jet's water isn't drawn"), JetFxPath);
+			bSaid = true;
+			return;
+		}
+		JetFx = NewObject<UNiagaraComponent>(this, TEXT("WasherJet"));
+		JetFx->SetAsset(Sys);
+		JetFx->SetAutoActivate(false);
+		JetFx->SetCastShadow(false);
+		JetFx->SetUsingAbsoluteLocation(true);
+		JetFx->SetUsingAbsoluteRotation(true);
+		JetFx->SetUsingAbsoluteScale(true);
+		JetFx->SetupAttachment(GetRootComponent());
+		JetFx->RegisterComponent();
+	}
+	if (!JetFx) return;
+	if (!bJet)
+	{
+		// (Let go: what's in the air finishes its flight.)
+		if (JetFx->IsActive()) JetFx->Deactivate();
+		return;
+	}
+	if (!JetFx->IsActive()) JetFx->Activate(true);
+	// Where it meets, or the end of its reach; the jet straight there (the lance is aimed at what the look meets).
+	const double Reach = UDIWashSubsystem::Tune().ReachCm;
+	const FVector Aim = H.bHit ? H.At : From + JetDir() * Reach;
+	const FVector Dir = (FVector::DistSquared(Aim, From) > 1.0 ? Aim - From : JetDir()).GetSafeNormal();
+	FVector Eye = From, EyeVel = FVector::ZeroVector;
+	if (IsValid(GunHand))
+	{
+		FRotator R;
+		if (AController* C = GunHand->GetController()) C->GetPlayerViewPoint(Eye, R);
+		EyeVel = GunHand->GetVelocity();
+	}
+	// (Its bounds are fixed, round the component: kept at the nozzle.)
+	JetFx->SetWorldLocation(From);
+	JetFx->SetVariablePosition(TEXT("User.Eye"), Eye);
+	JetFx->SetVariableVec3(TEXT("User.EyeVel"), EyeVel);
+	JetFx->SetVariableVec4(TEXT("User.Tint"), FVector4(0.62, 0.66, 0.70, 1.0));
+	JetFx->SetVariablePosition(TEXT("User.Nozzle"), From);
+	JetFx->SetVariablePosition(TEXT("User.Aim"), Aim);
+	JetFx->SetVariableVec4(TEXT("User.Jet"), FVector4(Dir.X, Dir.Y, Dir.Z, JetSpeed));
+	JetFx->SetVariableVec4(TEXT("User.HitN"), FVector4(H.Normal.X, H.Normal.Y, H.Normal.Z, H.bHit ? 1.0 : 0.0));
+	JetFx->SetVariableVec4(TEXT("User.Look"), JetLook);
+	JetFx->SetVariableFloat(TEXT("User.CoreRate"), float(CoreRate));
+	JetFx->SetVariableFloat(TEXT("User.SprayRate"), float(SprayRate));
+	JetFx->SetVariableFloat(TEXT("User.SplashRate"), float(H.bHit ? SplashRate : 0.0));
+	JetFx->SetVariableFloat(TEXT("User.MistRate"), float(H.bHit ? MistRate : MistRate * 0.3));
 }
 
 void ADIPressureWasher::Sounds(bool bJet, const FDIWasherHit& H)
