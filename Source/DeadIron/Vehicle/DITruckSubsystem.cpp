@@ -466,7 +466,11 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		// (Not coupled, towed or held by her drawbar. Every truck has a hitch spec, so the first test of this,
 		// "no Spec", never let any truck rest, 9 Dec: park:<kind>:bolt waited for it.)
 		const DeadIronSim::HitchState* Hs = F.M >= 0 && size_t(F.M) < Members.size() ? Members[size_t(F.M)].H : nullptr;
-		const bool bLoose = !Hs || (!Hs->Tug && !Hs->Hand && !Hs->IsTowed && Hs->Slide.Length() < 1e-3);
+		// (Nor carried on a deck or carrying one: a truck kept apart from another (UDIHaulSubsystem::Apart) is in
+		// her group's ignores. A Ranger winched home on the Carrier rested as she got there and the deck judged
+		// her slid off, 9 Dec, haul:home.)
+		const bool bApartFromOne = StepIgnores.IsValidIndex(GroupIndex) && StepIgnores[GroupIndex].Num() > St.Num();
+		const bool bLoose = !bApartFromOne && (!Hs || (!Hs->Tug && !Hs->Hand && !Hs->IsTowed && Hs->Slide.Length() < 1e-3));
 		const bool bParked = St.Num() == 1 && bLoose && S.Pulls.empty() &&
 			S.Throttle < 0.01 && S.HandThrottle < 0.01 && !S.Starter && !S.Engine.Cranking && S.CtisLever == 0 &&
 			(S.Handbrake || S.Brake > 0.3 || (!S.Engine.Running && S.Gear != 0));
