@@ -21,12 +21,9 @@
 		{ "Name": "EOSShared", "Enabled": true, "Optional": true },
 		{ "Name": "ProceduralMeshComponent", "Enabled": true },
 		{ "Name": "Niagara", "Enabled": true },
-<<<<<<< HEAD
 		{ "Name": "Water", "Enabled": true },
-=======
 		{ "Name": "EngineCameras", "Enabled": true },
 		{ "Name": "CommonUI", "Enabled": true },
->>>>>>> origin/main
 		{ "Name": "CableComponent", "Enabled": true },
 		{ "Name": "ChaosClothAsset", "Enabled": true },
 		{ "Name": "ChaosClothAssetDataflowNodes", "Enabled": true },
