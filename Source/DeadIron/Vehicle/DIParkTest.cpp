@@ -101,11 +101,11 @@ void ADIParkTest::OnHit(UPrimitiveComponent* HitComp, AActor* Other, UPrimitiveC
 {
 	const ADITruck* T = Truck.Get();
 	if (!T) return;
-	FString Tags;
+	FString OtherTags;
 	if (OtherComp)
-		for (const FName& Tg : OtherComp->ComponentTags) Tags += TEXT(" #") + Tg.ToString();
+		for (const FName& Tg : OtherComp->ComponentTags) OtherTags += TEXT(" #") + Tg.ToString();
 	const FString Key = FString::Printf(TEXT("%s.%s (%s, %s%s)"), Other ? *Other->GetName() : TEXT("?"), OtherComp ? *OtherComp->GetName() : TEXT("?"),
-		OtherComp ? *OtherComp->GetClass()->GetName() : TEXT("?"), OtherComp ? *UEnum::GetValueAsString(OtherComp->GetCollisionObjectType()) : TEXT("?"), *Tags);
+		OtherComp ? *OtherComp->GetClass()->GetName() : TEXT("?"), OtherComp ? *UEnum::GetValueAsString(OtherComp->GetCollisionObjectType()) : TEXT("?"), *OtherTags);
 	FTouch& Tc = Touches.FindOrAdd(Key);
 	Tc.N++;
 	Tc.Impulse += NormalImpulse.Size();
