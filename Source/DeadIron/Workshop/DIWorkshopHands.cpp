@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "DeadIron.h"
 #include "UI/Front/DIStyle.h"
 #include "Game/DISoundBank.h"
 #include "Bench/DIAirCompressor.h"
