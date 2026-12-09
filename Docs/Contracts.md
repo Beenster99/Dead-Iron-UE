@@ -93,7 +93,7 @@ is one number in `Data/Contracts/economy.json` (`Sim/Contracts/Economy.h`):
 | Second-hand parts in | 1.4x as often | as now | half as often |
 | Late pay falls to | 70% | 50% | 30% |
 | Yard rent | none | none | £120 every 7 hours of play |
-| Workshop manuals | always | always | once that kind is surveyed (or owned) |
+| Parts book, manuals, fault board | as discovered | as discovered | as discovered |
 
 A new game (`UDISaveGames` once the level is up) calls `UDIContractSubsystem::HostBeginNewGame`: the book
 begins on the level (`Book::Begin`: its start money; cards already on the board repriced), and the Scout
@@ -101,8 +101,8 @@ is stood free by `UDIShedSubsystem::HostStandStart` (Award `startScout`). Prices
 `UDIContractSubsystem::Dear` (trucks, the tyre changer), `Catalogue::Reprice` (the parts book) and
 `FCatalogue::Reprice` (shed upgrades); a guest reprices when the host's level arrives on
 `ADIContractState::Economy`. Rent is taken in `Book::Step`; what the purse can't cover is let go.
-On Hard up a manual's book is hidden on the shelf until `HostMarkSurveyed` has its kind: a clipboard
-survey that gives advice, the start Scout, or any truck bought from the order sheet (its papers).
+On every level the parts book, the manual shelf and the fault board show only the kinds the team has
+discovered (`booksNeedDiscovery`; the person chose every level on 9 Dec 2026): see Docs/Discovery.md.
 
 SimTest `economy_test` checks the scale, the levels and scripted careers (restore, buy runners, buy
 refurbished) on every level.

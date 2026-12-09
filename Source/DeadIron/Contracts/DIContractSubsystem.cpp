@@ -4,6 +4,8 @@
 
 #include "Contracts/DIContractTest.h"
 #include "Contracts/SDIContractsPage.h"
+#include "Diagnosis/DIDiagnosisSubsystem.h"
+#include "Sim/Diagnosis/Board.h"
 #include "DeadIron.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -222,25 +224,57 @@ void UDIContractSubsystem::HostBeginNewGame(APawn* For)
 			if (Shed->HostStandStart(FName(TEXT("scout")), For, FName(ConStr(L.StartCondition)), ConStr(L.StartFix), Said))
 			{
 				Book->Award(DeadIronContracts::StartTruckId(), "", 0, Now());
-				HostMarkSurveyed(FName(TEXT("scout")));
+				HostMarkSurveyed(FName(TEXT("scout")), true);
 			}
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: a new %s game, %d in the purse. The start Scout: %s"), *ConStr(L.Name), Book->Purse(), *Said);
 		}
 	Write();
 }
 
-void UDIContractSubsystem::HostMarkSurveyed(FName Kind)
+bool UDIContractSubsystem::EveryKindKnownForTests()
 {
-	if (!Book || Kind.IsNone()) return;
-	if (Book->Award(DeadIronContracts::SurveyedAward(ConStd(Kind.ToString().ToLower())), "", 0, Now())) Write();
+	// (The contracts' co-op check is the discovery check: it sees the rule as a player does.)
+	return UDISession::IsTestRun() && TestRole().IsEmpty();
 }
 
-bool UDIContractSubsystem::ManualOpen(FName Kind) const
+bool UDIContractSubsystem::HostMarkSurveyed(FName Kind, bool bQuiet)
 {
-	if (!Level().bManualsNeedSurvey) return true;
-	if (Book) return Book->WasAwarded(DeadIronContracts::SurveyedAward(ConStd(Kind.ToString().ToLower())));
+	if (!Book || Kind.IsNone()) return false;
+	const FName Lower(*Kind.ToString().ToLower());
+	if (!Book->Award(DeadIronContracts::SurveyedAward(ConStd(Lower.ToString())), "", 0, Now())) return false;
+	Write();
+	if (!bQuiet && State && Level().bBooksNeedDiscovery)
+	{
+		// (Its name as the parts book prints it: "Ranger".)
+		FString Name = Lower.ToString();
+		for (const std::pair<std::string, std::string>& K : UDIShopSubsystem::Catalogue().Kinds())
+			if (ConStr(K.first) == Name) Name = ConStr(K.second);
+		State->MulticastFound(Name);
+	}
+	return true;
+}
+
+bool UDIContractSubsystem::Discovered(FName Kind) const
+{
+	const FName Lower(*Kind.ToString().ToLower());
+	if (Book) return Book->WasAwarded(DeadIronContracts::SurveyedAward(ConStd(Lower.ToString())));
 	const ADIContractState* S = FindState();
-	return S && S->SurveyedKinds.Contains(Kind);
+	return S && S->SurveyedKinds.Contains(Lower);
+}
+
+bool UDIContractSubsystem::Known(FName Kind) const
+{
+	if (!Level().bBooksNeedDiscovery || EveryKindKnownForTests()) return true;
+	// (Before the host's state reaches a guest, nothing is known yet: the book fills in a moment later.)
+	return Discovered(Kind);
+}
+
+TArray<FName> UDIContractSubsystem::UnknownKinds(const TArray<FName>& AllKinds) const
+{
+	TArray<FName> Out;
+	for (const FName K : AllKinds)
+		if (!Known(K)) Out.Add(K);
+	return Out;
 }
 
 void UDIContractSubsystem::Deinitialize()
@@ -340,6 +374,7 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 				UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: a second contract state (%s, purse %d) was in the level; removed."), *It->GetName(), It->Purse);
 				It->Destroy();
 			}
+		HostDiscoverFromYard();
 	}
 	Book->Advance(DeltaTime);
 	PostFixed(DeltaTime);
@@ -638,6 +673,20 @@ void UDIContractSubsystem::SetCustomFacts(FName Key, TFunction<bool(const DeadIr
 	Custom.Add(Key, MoveTemp(Fn));
 }
 
+void UDIContractSubsystem::HostDiscoverFromYard()
+{
+	// What the team has in front of it is discovered (Docs/Discovery.md): a truck of its own (quietly: a
+	// game saved before the rule already had them), and any truck brought into one of the shed's bays,
+	// a customer's included, which the board is about to read.
+	UWorld* W = GetWorld();
+	if (!W || !Book) return;
+	for (TActorIterator<ADITruck> It(W); It; ++It)
+		if (It->Tags.Contains(ADITruck::OwnedTag)) HostMarkSurveyed(It->Kind, true);
+	if (const UDIDiagnosisSubsystem* D = UDIDiagnosisSubsystem::Get(this))
+		for (int32 B = 1; B <= DeadIronDiagnosis::Board::Bays; ++B)
+			if (const ADITruck* T = D->TruckInBay(B)) HostMarkSurveyed(T->Kind);
+}
+
 int32 UDIContractSubsystem::PriceOf(FName Kind, bool bTruck) const
 {
 	const ADIContractState* S = FindState();
@@ -655,8 +704,8 @@ void UDIContractSubsystem::HostBought(FName Kind, bool bTruck, const FString& Na
 	const int32 Price = PriceOf(Kind, bTruck);
 	if (bTruck && bCharging) Book->Award(DeadIronContracts::FreeTruckId(), "", 0, Now());
 	if (Price > 0) HostCharge(Name, Price);
-	// (A truck's papers come with it: on the hardest Economy level its manual opens as if surveyed.)
-	if (bTruck) HostMarkSurveyed(Kind);
+	// (A truck's papers come with it: buying one discovers its kind, Docs/Discovery.md.)
+	if (bTruck) HostMarkSurveyed(Kind, true);
 	Write();
 }
 

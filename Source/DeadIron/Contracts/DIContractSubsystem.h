@@ -93,10 +93,22 @@ public:
 	// Economy level (its start money), and the start Scout stands in the yard in the level's condition,
 	// for nothing. For: the player it stands in front of if the yard has no bay.
 	void HostBeginNewGame(APawn* For);
-	// Host: a kind of truck surveyed (the clipboard) or owned; Every machine: whether its manual is on the
-	// shelf (always, unless the level's manualsNeedSurvey).
-	void HostMarkSurveyed(FName Kind);
-	bool ManualOpen(FName Kind) const;
+	// --- What the team has discovered (new vehicles plan N0b, Docs/Discovery.md) ---
+	// Host: a kind of vehicle discovered (a wreck surveyed with the clipboard, one bought or owned, one in a
+	// shed bay). True if it is new to the team; unless bQuiet, everyone then sees a line saying what it adds.
+	bool HostMarkSurveyed(FName Kind, bool bQuiet = false);
+	// Every machine: whether the team has discovered a kind (the host's book; a guest what the host sent).
+	bool Discovered(FName Kind) const;
+	// Every machine: whether a kind is in the parts book, its manual on the shelf and its chart on the
+	// board: discovered, or the level shows everything (booksNeedDiscovery off), or a hands-off test run
+	// that isn't checking discovery (EveryKindKnownForTests).
+	bool Known(FName Kind) const;
+	bool ManualOpen(FName Kind) const { return Known(Kind); }
+	// Every machine: the kinds the parts book leaves out now (empty: it shows them all).
+	TArray<FName> UnknownKinds(const TArray<FName>& AllKinds) const;
+	// Hands-off test runs see every kind (so the shop, manuals and charts checks keep their trucks), except
+	// the contracts' co-op check, which checks discovery itself on host and guest.
+	static bool EveryKindKnownForTests();
 	FSimpleMulticastDelegate OnChanged;
 	FDIContractPaid OnPaid;
 
@@ -124,6 +136,7 @@ private:
 
 	static bool bDebugPurseAsked, bDebugRepAsked;
 	void ApplyDebugAsks(const TCHAR* When);
+	void HostDiscoverFromYard();
 	void ReadData();
 	ADIContractState* FindState() const;
 	void Write();

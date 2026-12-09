@@ -464,6 +464,19 @@ const Item* Catalogue::ForPlace(const std::string& Kind, const std::string& Plac
 	return nullptr;
 }
 
+bool Catalogue::Hidden(const std::string& Kind) const
+{
+	return !Kind.empty() && std::find(HiddenKinds.begin(), HiddenKinds.end(), Kind) != HiddenKinds.end();
+}
+
+std::vector<std::pair<std::string, std::string>> Catalogue::ShownKinds() const
+{
+	std::vector<std::pair<std::string, std::string>> Out;
+	for (const std::pair<std::string, std::string>& K : KindList)
+		if (!Hidden(K.first)) Out.push_back(K);
+	return Out;
+}
+
 std::vector<Group> Catalogue::Groups(EAisle Aisle, const std::string& Kind) const
 {
 	std::vector<Group> Out = Aisle == EAisle::Parts ? PartGroups : Aisle == EAisle::Kit ? KitGroups : Aisle == EAisle::Upgrades ? UpgradeGroups : std::vector<Group>();
@@ -493,7 +506,9 @@ std::vector<const Item*> Catalogue::List(const Filter& F) const
 	std::vector<const Item*> Out;
 	for (const Item& I : Items)
 	{
-		// A search looks along every aisle; otherwise the aisle's own.
+		// A search looks along every aisle; otherwise the aisle's own. A kind the team hasn't discovered
+		// isn't in the book at all (Hide).
+		if (I.Aisle == EAisle::Parts && Hidden(I.Kind)) continue;
 		if (Words.empty() && I.Aisle != F.Aisle) continue;
 		if (Words.empty() && I.Aisle == EAisle::Parts && (!F.Kind.empty() || !F.Kinds.empty()) && I.Kind != F.Kind
 			&& std::find(F.Kinds.begin(), F.Kinds.end(), I.Kind) == F.Kinds.end()) continue;
@@ -556,6 +571,7 @@ std::vector<Chapter> Catalogue::Contents(int PerPage) const
 	};
 	for (const std::pair<std::string, std::string>& K : KindList)
 	{
+		if (Hidden(K.first)) continue;
 		Chapter Ch;
 		Ch.Kind = K.first;
 		Ch.Name = K.second;

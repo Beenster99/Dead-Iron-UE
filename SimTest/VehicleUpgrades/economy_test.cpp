@@ -121,12 +121,14 @@ int main()
 	for (size_t I = 0; I < Econ.Levels.size(); ++I)
 	{
 		const DC::EconomyLevel& L = Econ.Levels[I];
-		std::printf("  %-8s start %4d, pay x%.2f, prices x%.2f, fuel x%.2f, rent %d every %.0f h, manuals %s\n", L.Name.c_str(), L.StartMoney, L.Pay, L.Prices, L.Prices * L.Fuel, L.Rent,
-			L.RentHours, L.bManualsNeedSurvey ? "after a survey" : "always");
+		std::printf("  %-8s start %4d, pay x%.2f, prices x%.2f, fuel x%.2f, rent %d every %.0f h, books %s\n", L.Name.c_str(), L.StartMoney, L.Pay, L.Prices, L.Prices * L.Fuel, L.Rent,
+			L.RentHours, L.bBooksNeedDiscovery ? "as discovered" : "everything");
 		SIMTEST_CHECK(!L.Name.empty() && !L.About.empty(), (L.Id + ": a name and words for the menu").c_str());
 		SIMTEST_CHECK(L.StartMoney >= DC::Dear(Basic, L) + 50, (L.Id + ": the start money buys the basic kit with some over").c_str());
 		SIMTEST_CHECK(Share.count(L.StartCondition) && Fixes.count(L.StartFix), (L.Id + ": the start Scout's condition and fault are known ones").c_str());
-		SIMTEST_CHECK((L.Rent > 0) == (L.Id == "hard") && L.bManualsNeedSurvey == (L.Id == "hard"), (L.Id + ": rent and manuals after a survey on Hard up only").c_str());
+		SIMTEST_CHECK((L.Rent > 0) == (L.Id == "hard"), (L.Id + ": rent on Hard up only").c_str());
+		// (New vehicles plan N0b, Docs/Discovery.md: the book shows only what the team has discovered, on every level.)
+		SIMTEST_CHECK(L.bBooksNeedDiscovery, (L.Id + ": the parts book, manuals and fault board show only what has been discovered").c_str());
 		if (I == 0) continue;
 		const DC::EconomyLevel& E = Econ.Levels[I - 1];
 		SIMTEST_CHECK(L.StartMoney < E.StartMoney && L.Pay < E.Pay && L.Prices > E.Prices && L.LateFloor < E.LateFloor && L.PartSale < E.PartSale && L.Stock < E.Stock,

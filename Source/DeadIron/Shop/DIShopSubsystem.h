@@ -76,6 +76,9 @@ public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 	virtual void Tick(float DeltaTime) override;
+	// Every machine: hide the kinds the team hasn't discovered from the parts book (Docs/Discovery.md).
+	// Twice a second from Tick; the discovery check calls it to look straight away.
+	void KeepBookToKnown();
 	virtual TStatId GetStatId() const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
@@ -185,7 +188,7 @@ public:
 
 private:
 	TArray<TWeakObjectPtr<AActor>> BookList, SpotList;
-	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0;
+	double BooksLookedAt = -1.0, SpotLookedAt = -1.0, HandsClock = 0.0, KnownClock = 0.0;
 	TArray<FGoods> Goods;
 	int32 OrderCount = 0, NextSlot = 0;
 	TArray<TWeakObjectPtr<AActor>> RackList, StockList;
