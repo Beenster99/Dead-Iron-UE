@@ -183,32 +183,39 @@ def import_glbs(entries, dest, want_slot=None):
         tasks.append((e["name"], t))
     if stale:
         log("%d meshes in %s changed since they were imported (or have no note of it): importing them afresh" % (stale, dest))
-    if tasks:
-        log("importing %d meshes into %s..." % (len(tasks), dest))
-        # In batches, so a long import shows progress and a failure names its batch.
-        for k in range(0, len(tasks), 20):
-            asset_tools.import_asset_tasks([t for _, t in tasks[k:k + 20]])
-            log("  %d of %d" % (min(k + 20, len(tasks)), len(tasks)))
-    for name, t in tasks:
-        for p in t.get_editor_property("imported_object_paths") or []:
-            a = unreal.load_asset(p)
-            if isinstance(a, unreal.StaticMesh):
-                meshes[name] = a
-                break
-        if name not in meshes:
-            for p in eal.list_assets(dest, recursive=True):
+    def settle(batch):
+        for name, t in batch:
+            for p in t.get_editor_property("imported_object_paths") or []:
                 a = unreal.load_asset(p)
-                if isinstance(a, unreal.StaticMesh) and a.get_name() == name and fits(a):
+                if isinstance(a, unreal.StaticMesh):
                     meshes[name] = a
                     break
-        if name not in meshes:
-            warn("no static mesh imported from %s" % name)
-        else:
-            record[dest + "/" + name] = sums[name]
-    if tasks:
+            if name not in meshes:
+                for p in eal.list_assets(dest, recursive=True):
+                    a = unreal.load_asset(p)
+                    if isinstance(a, unreal.StaticMesh) and a.get_name() == name and fits(a):
+                        meshes[name] = a
+                        break
+            if name not in meshes:
+                warn("no static mesh imported from %s" % name)
+            else:
+                record[dest + "/" + name] = sums[name]
         os.makedirs(os.path.dirname(record_path), exist_ok=True)
         with open(record_path, "w") as f:
             json.dump(record, f, indent=0, sort_keys=True)
+
+    if tasks:
+        log("importing %d meshes into %s..." % (len(tasks), dest))
+        # In small batches, each one's import noted as it lands (a stopped run picks up where it stopped), and
+        # the editor's garbage collected after each. (9 Dec: 298 changed tiles in batches of 20 with no collect
+        # grew to 44 GB on Si-Beast, about 150 MB a tile, and the note was only written at the very end.)
+        B_ = int(os.environ.get("DI_ESTATE_IMPORT_BATCH", "5"))
+        for k in range(0, len(tasks), B_):
+            batch = tasks[k:k + B_]
+            asset_tools.import_asset_tasks([t for _, t in batch])
+            settle(batch)
+            unreal.SystemLibrary.collect_garbage()
+            log("  %d of %d" % (min(k + B_, len(tasks)), len(tasks)))
     return meshes, set(n for n, _ in tasks)
 
 
