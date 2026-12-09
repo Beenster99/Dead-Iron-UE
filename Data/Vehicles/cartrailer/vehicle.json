@@ -1,0 +1,1868 @@
+{
+ "kind": "cartrailer",
+ "name": "Carradale car transporter: two-axle tilt-bed trailer for a car or a small truck",
+ "source": "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from Dead Iron UE, Tools/vehicles/blender/car_trailer.py (made in Blender from a script; an original design)",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
+ "wheels": [
+  [
+   0.8,
+   0.285,
+   0.42
+  ],
+  [
+   -0.8,
+   0.285,
+   0.42
+  ],
+  [
+   0.8,
+   0.285,
+   -0.42
+  ],
+  [
+   -0.8,
+   0.285,
+   -0.42
+  ]
+ ],
+ "wheelRadius": 0.285,
+ "wheelWidth": 0.165,
+ "mass": 780,
+ "partsMass": 541,
+ "hitch": {
+  "ball": [
+   -0.0,
+   0.5,
+   3.55
+  ],
+  "jockey": [
+   -0.24,
+   0.0,
+   3.05
+  ]
+ },
+ "tiltBed": {
+  "pivot": [
+   0,
+   0.66,
+   -0.62
+  ],
+  "about": "the bed and every part marked \"bed\" turn about this point (her deck's tiltPivot, at its crest height), tail down"
+ },
+ "triangles": 174320,
+ "zFighting": {
+  "found": 0,
+  "foundArea": 0,
+  "afterFix": 0,
+  "afterFixArea": 0
+ },
+ "parts": [
+  {
+   "id": "shell",
+   "group": "shell",
+   "label": "Chassis, drawbar and winch post (stays on)",
+   "file": "parts/shell.glb",
+   "triangles": 3052,
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "pivotUE": [
+    0,
+    0,
+    0
+   ],
+   "bounds": {
+    "min": [
+     -0.92,
+     0.372,
+     -0.8
+    ],
+    "max": [
+     0.92,
+     1.515,
+     3.36
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.0242,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ]
+  },
+  {
+   "id": "axle0",
+   "group": "part",
+   "label": "Front axle",
+   "file": "parts/axle0.glb",
+   "triangles": 1244,
+   "pivot": [
+    0,
+    0.285,
+    0.42
+   ],
+   "pivotUE": [
+    42.0,
+    0,
+    28.5
+   ],
+   "bounds": {
+    "min": [
+     -0.77,
+     0.195,
+     0.33
+    ],
+    "max": [
+     0.77,
+     0.375,
+     0.51
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 55,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.392,
+     -0.03,
+     0.04
+    ],
+    [
+     0.392,
+     -0.03,
+     -0.04
+    ],
+    [
+     0.448,
+     -0.03,
+     0.04
+    ],
+    [
+     0.448,
+     -0.03,
+     -0.04
+    ],
+    [
+     -0.392,
+     -0.03,
+     0.04
+    ],
+    [
+     -0.392,
+     -0.03,
+     -0.04
+    ],
+    [
+     -0.448,
+     -0.03,
+     0.04
+    ],
+    [
+     -0.448,
+     -0.03,
+     -0.04
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel0",
+    "wheel1"
+   ],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "axle1",
+   "group": "part",
+   "label": "Rear axle",
+   "file": "parts/axle1.glb",
+   "triangles": 1244,
+   "pivot": [
+    0,
+    0.285,
+    -0.42
+   ],
+   "pivotUE": [
+    -42.0,
+    0,
+    28.5
+   ],
+   "bounds": {
+    "min": [
+     -0.77,
+     0.195,
+     -0.51
+    ],
+    "max": [
+     0.77,
+     0.375,
+     -0.33
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 55,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.392,
+     -0.03,
+     0.04
+    ],
+    [
+     0.392,
+     -0.03,
+     -0.04
+    ],
+    [
+     0.448,
+     -0.03,
+     0.04
+    ],
+    [
+     0.448,
+     -0.03,
+     -0.04
+    ],
+    [
+     -0.392,
+     -0.03,
+     0.04
+    ],
+    [
+     -0.392,
+     -0.03,
+     -0.04
+    ],
+    [
+     -0.448,
+     -0.03,
+     0.04
+    ],
+    [
+     -0.448,
+     -0.03,
+     -0.04
+    ]
+   ],
+   "on": [],
+   "under": [
+    "wheel2",
+    "wheel3"
+   ],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "spring0",
+   "group": "part",
+   "label": "Left front spring",
+   "file": "parts/spring0.glb",
+   "triangles": 816,
+   "pivot": [
+    0.42,
+    0.36,
+    0.42
+   ],
+   "pivotUE": [
+    42.0,
+    -42.0,
+    36.0
+   ],
+   "bounds": {
+    "min": [
+     0.386,
+     0.25,
+     0.1073
+    ],
+    "max": [
+     0.454,
+     0.3977,
+     0.7327
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0,
+     0.025,
+     0.3
+    ],
+    [
+     -0.0,
+     0.025,
+     -0.3
+    ]
+   ],
+   "on": [
+    "axle0"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "spring1",
+   "group": "part",
+   "label": "Right front spring",
+   "file": "parts/spring1.glb",
+   "triangles": 816,
+   "pivot": [
+    -0.42,
+    0.36,
+    0.42
+   ],
+   "pivotUE": [
+    42.0,
+    42.0,
+    36.0
+   ],
+   "bounds": {
+    "min": [
+     -0.454,
+     0.25,
+     0.1073
+    ],
+    "max": [
+     -0.386,
+     0.3977,
+     0.7327
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0,
+     0.025,
+     0.3
+    ],
+    [
+     -0.0,
+     0.025,
+     -0.3
+    ]
+   ],
+   "on": [
+    "axle0"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "spring2",
+   "group": "part",
+   "label": "Left rear spring",
+   "file": "parts/spring2.glb",
+   "triangles": 816,
+   "pivot": [
+    0.42,
+    0.36,
+    -0.42
+   ],
+   "pivotUE": [
+    -42.0,
+    -42.0,
+    36.0
+   ],
+   "bounds": {
+    "min": [
+     0.386,
+     0.25,
+     -0.7327
+    ],
+    "max": [
+     0.454,
+     0.3977,
+     -0.1073
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0,
+     0.025,
+     0.3
+    ],
+    [
+     -0.0,
+     0.025,
+     -0.3
+    ]
+   ],
+   "on": [
+    "axle1"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "spring3",
+   "group": "part",
+   "label": "Right rear spring",
+   "file": "parts/spring3.glb",
+   "triangles": 816,
+   "pivot": [
+    -0.42,
+    0.36,
+    -0.42
+   ],
+   "pivotUE": [
+    -42.0,
+    42.0,
+    36.0
+   ],
+   "bounds": {
+    "min": [
+     -0.454,
+     0.25,
+     -0.7327
+    ],
+    "max": [
+     -0.386,
+     0.3977,
+     -0.1073
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 9,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.0,
+     0.025,
+     0.3
+    ],
+    [
+     -0.0,
+     0.025,
+     -0.3
+    ]
+   ],
+   "on": [
+    "axle1"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "wheel0",
+   "group": "part",
+   "label": "Front left wheel",
+   "file": "parts/wheel0.glb",
+   "triangles": 30552,
+   "pivot": [
+    0.8,
+    0.285,
+    0.42
+   ],
+   "pivotUE": [
+    42.0,
+    -80.0,
+    28.5
+   ],
+   "bounds": {
+    "min": [
+     0.7224,
+     0.0005,
+     0.1355
+    ],
+    "max": [
+     0.8776,
+     0.5695,
+     0.7045
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.33,
+      0.33,
+      0.31
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.0389,
+     -0.0389
+    ],
+    [
+     0.03,
+     0.0389,
+     0.0389
+    ],
+    [
+     0.03,
+     -0.0389,
+     0.0389
+    ],
+    [
+     0.03,
+     -0.0389,
+     -0.0389
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "left",
+   "wheel": 0
+  },
+  {
+   "id": "wheel1",
+   "group": "part",
+   "label": "Front right wheel",
+   "file": "parts/wheel1.glb",
+   "triangles": 30552,
+   "pivot": [
+    -0.8,
+    0.285,
+    0.42
+   ],
+   "pivotUE": [
+    42.0,
+    80.0,
+    28.5
+   ],
+   "bounds": {
+    "min": [
+     -0.8776,
+     0.0005,
+     0.1355
+    ],
+    "max": [
+     -0.7224,
+     0.5695,
+     0.7045
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.33,
+      0.33,
+      0.31
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.03,
+     0.0389,
+     -0.0389
+    ],
+    [
+     -0.03,
+     0.0389,
+     0.0389
+    ],
+    [
+     -0.03,
+     -0.0389,
+     0.0389
+    ],
+    [
+     -0.03,
+     -0.0389,
+     -0.0389
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "right",
+   "wheel": 1
+  },
+  {
+   "id": "wheel2",
+   "group": "part",
+   "label": "Rear left wheel",
+   "file": "parts/wheel2.glb",
+   "triangles": 30552,
+   "pivot": [
+    0.8,
+    0.285,
+    -0.42
+   ],
+   "pivotUE": [
+    -42.0,
+    -80.0,
+    28.5
+   ],
+   "bounds": {
+    "min": [
+     0.7224,
+     0.0005,
+     -0.7045
+    ],
+    "max": [
+     0.8776,
+     0.5695,
+     -0.1355
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.33,
+      0.33,
+      0.31
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.0389,
+     -0.0389
+    ],
+    [
+     0.03,
+     0.0389,
+     0.0389
+    ],
+    [
+     0.03,
+     -0.0389,
+     0.0389
+    ],
+    [
+     0.03,
+     -0.0389,
+     -0.0389
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "left",
+   "wheel": 2
+  },
+  {
+   "id": "wheel3",
+   "group": "part",
+   "label": "Rear right wheel",
+   "file": "parts/wheel3.glb",
+   "triangles": 30552,
+   "pivot": [
+    -0.8,
+    0.285,
+    -0.42
+   ],
+   "pivotUE": [
+    -42.0,
+    80.0,
+    28.5
+   ],
+   "bounds": {
+    "min": [
+     -0.8776,
+     0.0005,
+     -0.7045
+    ],
+    "max": [
+     -0.7224,
+     0.5695,
+     -0.1355
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_trim",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.33,
+      0.33,
+      0.31
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "wheel",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.03,
+     0.0389,
+     -0.0389
+    ],
+    [
+     -0.03,
+     0.0389,
+     0.0389
+    ],
+    [
+     -0.03,
+     -0.0389,
+     0.0389
+    ],
+    [
+     -0.03,
+     -0.0389,
+     -0.0389
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "side": "right",
+   "wheel": 3
+  },
+  {
+   "id": "bed",
+   "group": "part",
+   "label": "Tilt bed",
+   "file": "parts/bed.glb",
+   "triangles": 33036,
+   "pivot": [
+    0,
+    0.66,
+    -0.62
+   ],
+   "pivotUE": [
+    -62.0,
+    0,
+    66.0
+   ],
+   "bounds": {
+    "min": [
+     -1.0647,
+     0.52,
+     -2.48
+    ],
+    "max": [
+     1.0647,
+     0.79,
+     2.5655
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "wood",
+     "finish": "wood",
+     "paintable": false,
+     "color": [
+      0.2747,
+      0.2542,
+      0.2016
+     ],
+     "metallic": 0,
+     "roughness": 0.85
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.1,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 310,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.45,
+     -0.1,
+     0.04
+    ],
+    [
+     0.45,
+     -0.1,
+     -0.04
+    ],
+    [
+     -0.45,
+     -0.1,
+     0.04
+    ],
+    [
+     -0.45,
+     -0.1,
+     -0.04
+    ]
+   ],
+   "on": [],
+   "under": [
+    "lampL",
+    "lampR"
+   ],
+   "open": false,
+   "addon": false,
+   "bed": true
+  },
+  {
+   "id": "lampL",
+   "group": "part",
+   "label": "Left rear lamp",
+   "file": "parts/lampL.glb",
+   "triangles": 4004,
+   "pivot": [
+    0.94,
+    0.61,
+    -2.47
+   ],
+   "pivotUE": [
+    -247.0,
+    -94.0,
+    61.0
+   ],
+   "bounds": {
+    "min": [
+     0.875,
+     0.568,
+     -2.4895
+    ],
+    "max": [
+     0.998,
+     0.652,
+     -2.451
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.0242,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 1.0,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     -0.05,
+     0.0,
+     0.015
+    ],
+    [
+     0.045,
+     0.0,
+     0.015
+    ]
+   ],
+   "on": [
+    "bed"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "bed": true
+  },
+  {
+   "id": "lampR",
+   "group": "part",
+   "label": "Right rear lamp",
+   "file": "parts/lampR.glb",
+   "triangles": 4004,
+   "pivot": [
+    -0.94,
+    0.61,
+    -2.47
+   ],
+   "pivotUE": [
+    -247.0,
+    94.0,
+    61.0
+   ],
+   "bounds": {
+    "min": [
+     -0.998,
+     0.568,
+     -2.4895
+    ],
+    "max": [
+     -0.875,
+     0.652,
+     -2.451
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "lamp_amber",
+     "finish": "lens_amber",
+     "paintable": false,
+     "color": [
+      0.5841,
+      0.2346,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "lamp_red",
+     "finish": "lens_red",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.0242,
+      0.016
+     ],
+     "metallic": 0,
+     "roughness": 0.1
+    },
+    {
+     "tag": "chrome",
+     "finish": "chrome",
+     "paintable": false,
+     "metallic": 1,
+     "roughness": 0.12,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.9,
+     "color": [
+      0.8,
+      0.8,
+      0.8
+     ]
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 1.0,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.05,
+     0.0,
+     0.015
+    ],
+    [
+     -0.045,
+     0.0,
+     0.015
+    ]
+   ],
+   "on": [
+    "bed"
+   ],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "bed": true
+  },
+  {
+   "id": "hitch",
+   "group": "part",
+   "label": "Ball coupling",
+   "file": "parts/hitch.glb",
+   "triangles": 328,
+   "pivot": [
+    -0.0,
+    0.5,
+    3.55
+   ],
+   "pivotUE": [
+    355.0,
+    0.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -0.0621,
+     0.4208,
+     3.2136
+    ],
+    "max": [
+     0.0499,
+     0.618,
+     3.6053
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 6,
+   "grip": [
+    -0.0,
+    0.08,
+    -0.05
+   ],
+   "bolts": [
+    [
+     0.03,
+     0.01,
+     -0.28
+    ],
+    [
+     0.03,
+     0.01,
+     -0.22
+    ],
+    [
+     -0.03,
+     0.01,
+     -0.28
+    ],
+    [
+     -0.03,
+     0.01,
+     -0.22
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "jockey",
+   "group": "part",
+   "label": "Jockey wheel",
+   "file": "parts/jockey.glb",
+   "triangles": 1104,
+   "pivot": [
+    -0.24,
+    0.5,
+    3.05
+   ],
+   "pivotUE": [
+    305.0,
+    24.0,
+    50.0
+   ],
+   "bounds": {
+    "min": [
+     -0.3515,
+     0.0,
+     2.97
+    ],
+    "max": [
+     -0.17,
+     0.76,
+     3.13
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 7,
+   "grip": [
+    -0.0,
+    0.2,
+    -0.0
+   ],
+   "bolts": [
+    [
+     -0.04,
+     -0.005,
+     -0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  },
+  {
+   "id": "winch",
+   "group": "part",
+   "label": "Hand winch",
+   "file": "parts/winch.glb",
+   "triangles": 832,
+   "pivot": [
+    0,
+    1.06,
+    2.64
+   ],
+   "pivotUE": [
+    264.0,
+    0,
+    106.0
+   ],
+   "bounds": {
+    "min": [
+     -0.16,
+     0.9605,
+     2.57
+    ],
+    "max": [
+     0.098,
+     1.1393,
+     2.7048
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    -0.17,
+    0.0,
+    -0.0
+   ],
+   "bolts": [
+    [
+     0.09,
+     -0.08,
+     0.069
+    ],
+    [
+     -0.09,
+     -0.08,
+     0.069
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false
+  }
+ ],
+ "upgradeAllowanceKg": 100,
+ "rebuild": {
+  "newMeshes": 17,
+  "oldMeshes": 0
+ }
+}

@@ -62,6 +62,7 @@ struct Place
 	std::vector<std::string> On;      // what it hangs on
 	bool bOpen = false;            // only got at with her bonnet open
 	bool bCab = false;             // on a cab that tips (not worked while tipped)
+	bool bBed = false;             // on a tilt bed that turns on its pivot (vehicle.json "bed": the car transporter's)
 	double Mass = 0;               // kg
 	int Wheel = -1;                // a road wheel: which
 	bool bEye = false;             // lifted by a crane's hook at its eye (the engine, the gearbox)

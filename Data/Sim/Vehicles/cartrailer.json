@@ -1,0 +1,656 @@
+{
+ "id": "cartrailer",
+ "name": "Carradale car transporter",
+ "mass": 780,
+ "com": [
+  0,
+  0.52,
+  -0.35
+ ],
+ "inertia": {
+  "pitch": 1500,
+  "yaw": 1550,
+  "roll": 330
+ },
+ "axles": {
+  "front": {
+   "z": -0.42,
+   "halfTrack": 0.8
+  },
+  "rear": {
+   "z": 0.42,
+   "halfTrack": 0.8
+  },
+  "rear2": null
+ },
+ "track": null,
+ "trailer": {
+  "pivot": [
+   0,
+   0.5,
+   -3.55
+  ],
+  "ball": true,
+  "bar": 0,
+  "reach": 0.5,
+  "lift": 0.75,
+  "stiffness": 600000.0,
+  "damping": 8000.0,
+  "most": 60000,
+  "coupleSpeed": 1.0,
+  "settle": 0.5,
+  "clear": 0.8,
+  "jockey": [
+   0.24,
+   0.0,
+   -3.05
+  ],
+  "jockeyStiffness": 60000,
+  "jockeyDamping": 3000,
+  "jockeyDrag": 400,
+  "jockeyRaise": 0.15
+ },
+ "wheel": {
+  "radius": 0.285,
+  "width": 0.165,
+  "inertia": 0.5
+ },
+ "suspension": {
+  "sideways": 0.25,
+  "maxLength": 0.12,
+  "minLength": 0.04,
+  "lift": 0,
+  "front": {
+   "stiffness": 90000,
+   "damping": 3000
+  },
+  "rear": {
+   "stiffness": 90000,
+   "damping": 3000
+  },
+  "bumpStiffness": 150000,
+  "bumpDamping": 4000
+ },
+ "steering": {
+  "maxDeg": 0,
+  "rate": 1,
+  "turns": 1
+ },
+ "engine": {
+  "torqueCurve": [
+   [
+    0,
+    0
+   ],
+   [
+    200,
+    55
+   ],
+   [
+    500,
+    140
+   ],
+   [
+    900,
+    186
+   ],
+   [
+    1400,
+    210
+   ],
+   [
+    2200,
+    226
+   ],
+   [
+    2800,
+    218
+   ],
+   [
+    3500,
+    200
+   ],
+   [
+    3800,
+    150
+   ]
+  ],
+  "idleRpm": 650,
+  "maxRpm": 3600,
+  "droopRpm": 130,
+  "stallRpm": 90,
+  "inertia": 0.3,
+  "friction": 12,
+  "frictionPerRpm": 0.02,
+  "turbo": {
+   "gain": 0,
+   "spoolRpm": 900,
+   "fullRpm": 1400,
+   "rise": 0.7,
+   "fall": 1.5
+  },
+  "stoppedDrag": 26,
+  "exhaustBrake": 0,
+  "starter": {
+   "torque": 115,
+   "freeRpm": 290,
+   "fireRpm": 130,
+   "fireTime": 0.65
+  },
+  "cylinders": 4,
+  "firstStart": {
+   "warmTime": 6,
+   "missCold": 0.42,
+   "coolTime": 600
+  },
+  "worn": {
+   "dragLess": 0.5,
+   "fireRise": 1.6,
+   "power": 0.4,
+   "missCold": 0.5,
+   "oilUse": 6e-05,
+   "smoke": 0.45,
+   "dealt": [
+    0.55,
+    0.8
+   ]
+  },
+  "oldSmoke": {
+   "clean": 0.15,
+   "haze": 0.14,
+   "puff": 0.85,
+   "step": 0.3,
+   "lag": 0.5,
+   "early": 0.2,
+   "sound": 0.3,
+   "coldSound": 0.3,
+   "petrol": 0.25,
+   "size": [
+    0.5,
+    1.7
+   ]
+  },
+  "seizedDrag": 60000,
+  "ether": {
+   "fireRpm": 50,
+   "fireLess": 0.6,
+   "torque": 0.35,
+   "use": 0.06,
+   "evaporate": 0.25,
+   "knockAbove": 2.5,
+   "wear": 0.002,
+   "can": 40
+  },
+  "drown": {
+   "ingest": 0.5,
+   "lockAt": 0.12,
+   "bendRpm": 1100,
+   "bend": 0.3,
+   "expel": 0.06
+  },
+  "compressionBar": {
+   "sound": 30,
+   "fullAt": 150
+  },
+  "fuel": "diesel",
+  "ignition": {
+   "spark": {
+    "lowVolts": 20,
+    "noVolts": 15,
+    "fires": 0.35
+   },
+   "choke": {
+    "coldBelow": 0.5,
+    "coldFire": 2.4,
+    "richSmoke": 0.5,
+    "richMiss": 0.25,
+    "coldEven": 0.3,
+    "coldThin": 1.5
+   },
+   "carb": {
+    "refill": 0.3,
+    "gumFill": 0.25,
+    "gumMiss": 0.55,
+    "gumClears": 1800
+   },
+   "points": {
+    "clean": 0.3
+   },
+   "dealt": {
+    "points": [
+     0.85,
+     1
+    ],
+    "cap": [
+     0.55,
+     0.85
+    ],
+    "fouled": [
+     1,
+     1
+    ],
+    "gummed": [
+     0.7,
+     1
+    ]
+   }
+  }
+ },
+ "electrics": {
+  "restVolts": [
+   21,
+   25.4
+  ],
+  "internal": 0.15,
+  "internalPower": 1.5,
+  "dropOutVolts": 9,
+  "clickPeriod": 0.42,
+  "crankDrain": 0.004,
+  "chargeRate": 0.004,
+  "chargeRpm": 650,
+  "chargeVolts": 27.6,
+  "flat": {
+   "health": 0.22,
+   "charge": [
+    0.06,
+    0.3
+   ]
+  }
+ },
+ "fuelSystem": {
+  "capacity": 55,
+  "start": 60,
+  "abandonedTank": 22,
+  "stuckSender": 0.3,
+  "line": 0.4,
+  "stroke": 0.03,
+  "shutLimit": 0.4,
+  "fireAt": 0.5,
+  "solidAt": 0.95,
+  "selfPurge": 0.02,
+  "air": {
+   "missBase": 0.8,
+   "missLoad": 3.5,
+   "spell": 40
+  },
+  "dryDraw": 0.08,
+  "bsfc": 0.25,
+  "idleBurn": 1.2,
+  "stopWork": {
+   "oiled": 0.13,
+   "dry": 0.004
+  },
+  "water": {
+   "reach": 0.45,
+   "drowned": 0.85,
+   "missBase": 1.2,
+   "missLoad": 4,
+   "drain": 0.12,
+   "drainFuel": 0.03,
+   "drainAir": 0.012,
+   "dealt": [
+    0.72,
+    1
+   ]
+  }
+ },
+ "cooling": {
+  "ambient": 12,
+  "capacity": 380000,
+  "speedUp": 4,
+  "shaftToCoolant": 0.77,
+  "frictionToCoolant": 0.33,
+  "idleHeat": 2500,
+  "design": {
+   "ambient": 30,
+   "temp": 100,
+   "refKw": 110
+  },
+  "air": {
+   "ramFull": 14,
+   "power": 0.7
+  },
+  "labour": {
+   "power": 0.6,
+   "most": 2
+  },
+  "worn": 0.35,
+  "wornShare": 0.15,
+  "oilShare": 0.15,
+  "oldOilFriction": 0.25,
+  "clogged": 0.22,
+  "stoppedUa": 60,
+  "thermostat": [
+   78,
+   88
+  ],
+  "levelPower": 1.5,
+  "boilAt": 106,
+  "boilOff": 0.004,
+  "derate": [
+   108,
+   122
+  ],
+  "derateTo": 0.4,
+  "seizeAt": 122,
+  "restartBelow": 100,
+  "start": 0.45,
+  "leak": {
+   "cold": 0.0005,
+   "hot": 0.0025,
+   "dealt": [
+    0.5,
+    1
+   ]
+  }
+ },
+ "oil": {
+  "reliefBar": 4.5,
+  "barAtIdle": 2.2,
+  "buildTime": 1.8,
+  "hotThin": 0.3,
+  "lowLevel": 0.3,
+  "start": 0.55,
+  "starveBelow": 0.35,
+  "starveHeat": 70000,
+  "scuffRate": 0.011,
+  "scuffFriction": 1.5,
+  "leak": {
+   "standing": 0.0003,
+   "running": 0.004
+  }
+ },
+ "clutch": {
+  "capacity": 400,
+  "takeUpTime": 0.8,
+  "biteRpm": 420,
+  "biteBand": 260,
+  "releaseAboveIdle": 130,
+  "throttleOn": 0.05,
+  "brakeOut": 0.25
+ },
+ "gearbox": {
+  "gears": [
+   -6.3,
+   0,
+   7,
+   4.33,
+   2.67,
+   1.65,
+   1.02
+  ],
+  "lowRange": 2.4,
+  "axle": 4.9
+ },
+ "diffLock": {
+  "front": true
+ },
+ "brakes": {
+  "front": 600,
+  "rear": 600,
+  "hand": 700,
+  "seized": 300,
+  "freeAfter": 14,
+  "slack": [
+   0.85,
+   1
+  ],
+  "adjust": 0.25,
+  "bite": [
+   0.2,
+   0.7
+  ]
+ },
+ "tyre": {
+  "mu": 0.8,
+  "slipPeak": 0.12,
+  "anglePeak": 0.14,
+  "lowSpeed": 1,
+  "minSide": 0.3,
+  "bristleStiffness": 120000,
+  "bristleRelax": 0.06,
+  "rolling": 0.015,
+  "flatDrop": 0.15,
+  "flatGripLoss": 0.4,
+  "flatDrag": 6,
+  "footprint": 1.1,
+  "rim": 0.2,
+  "softLoss": 1,
+  "hardGrip": 1,
+  "rearSpread": 1
+ },
+ "running": {
+  "perishedLeak": 0.006,
+  "drum": 0.42,
+  "drumGrip": 0.5,
+  "jam": {
+   "oiled": 0.22,
+   "dry": 0.02
+  },
+  "jack": {
+   "lift": 0.08,
+   "lower": 0.12,
+   "most": 0.32,
+   "under": 0.2,
+   "stiffness": 120,
+   "damping": 12,
+   "foot": 0.06,
+   "perMetre": 0.6,
+   "pullOut": 0.3
+  },
+  "dealt": {
+   "perished": [
+    0.6,
+    1
+   ]
+  }
+ },
+ "body": {
+  "rub": {
+   "ends": [
+    -2.57,
+    2.5
+   ],
+   "half": 1.0,
+   "sides": 1.02,
+   "length": 2.5,
+   "mid": 0,
+   "y": 0.6
+  },
+  "posts": [
+   -2.0,
+   -1.0,
+   0.0,
+   1.0,
+   2.0
+  ],
+  "postRadius": 1.0,
+  "footVR": [
+   -2.0,
+   0.0,
+   2.0
+  ],
+  "footEngine": {
+   "z": [],
+   "r": 0.1
+  },
+  "footRadius": 1.0,
+  "points": [
+   [
+    -1.0,
+    0.56,
+    -2.55
+   ],
+   [
+    1.0,
+    0.56,
+    -2.55
+   ],
+   [
+    -1.0,
+    0.56,
+    2.45
+   ],
+   [
+    1.0,
+    0.56,
+    2.45
+   ],
+   [
+    -1.0,
+    0.66,
+    0.0
+   ],
+   [
+    1.0,
+    0.66,
+    0.0
+   ],
+   [
+    0,
+    0.47,
+    -3.55
+   ],
+   [
+    0,
+    1.5,
+    -2.74
+   ]
+  ],
+  "stiffness": 150000,
+  "damping": 15000,
+  "mu": 0.5,
+  "grip": 150,
+  "axleEnd": {
+   "inboard": 0.08,
+   "tube": 0.03
+  }
+ },
+ "water": {
+  "float": 0.3,
+  "bottom": 0.4,
+  "top": 0.8,
+  "drag": 1600,
+  "bow": 0.02,
+  "bowDepth": 1
+ },
+ "drag": 0.9,
+ "slots": {
+  "engine": null,
+  "starter": null,
+  "charging": null,
+  "battery": null,
+  "radiator": null,
+  "fuelPump": null,
+  "fuelFilter": null,
+  "injection": null,
+  "gearbox": null,
+  "axleFront": null,
+  "axleRear": null,
+  "axleRear2": null,
+  "wheel": "wheel light",
+  "carburettor": null,
+  "plugs": null,
+  "distributor": null,
+  "coil": null,
+  "coupling": "coupling eye",
+  "trailerPlug": "trailerPlug sevenPin"
+ },
+ "ctis": null,
+ "deckGrip": 0.85,
+ "winch": {
+  "about": "A hand winch on her winch post (Docs/CarTrailer.md): a ratchet lever worked by whoever stands at it (`hand` m/s of line, nothing when nobody is), 1.6 t of pull on a two-part line, 15 m of wire rope. Its cable leaves over the post's top roller.",
+  "fairlead": [
+   0,
+   1.47,
+   -2.66
+  ],
+  "hookRest": [
+   0,
+   1.1,
+   -2.62
+  ],
+  "maxCable": 15,
+  "minCable": 0.6,
+  "speed": 0.06,
+  "speedRpm": 1000,
+  "pull": 16000,
+  "stiffness": 600000,
+  "damping": 60000,
+  "hookReach": 0.9,
+  "efficiency": 0.6,
+  "hand": 0.06
+ },
+ "towPoints": {
+  "front": [
+   0,
+   0.5,
+   -3.55
+  ],
+  "left": [
+   -1.02,
+   0.6,
+   0.0
+  ],
+  "right": [
+   1.02,
+   0.6,
+   0.0
+  ]
+ },
+ "loadFloor": {
+  "x": 0.93,
+  "z": [
+   -2.5,
+   2.4
+  ],
+  "y": 0.66,
+  "top": 2.4,
+  "word": "her bed"
+ },
+ "deck": {
+  "about": "Dead Iron UE, Sim/Haul/Deck.h (Docs/CarTrailer.md): a tilt bed on a pivot just behind her rear axle. Let down (pumped by the hand pump's valve), the whole 5 m bed turns 12.9 deg about tiltPivot, its tail to 24 cm off the ground and the pull-out skids from there to the foot. A car or small truck is driven up and stood (driveOn) or winched up by the hand winch, and lashed with ratchet straps over four wheels to her eight rings (lashRings).",
+  "hinge": [
+   2.45,
+   0.66
+  ],
+  "crest": [
+   2.45,
+   0.66
+  ],
+  "rampLength": 1.24,
+  "stop": -1.55,
+  "tail": 2.45,
+  "bedFront": -2.55,
+  "capacity": 2200,
+  "overhang": 0.3,
+  "catch": 1.2,
+  "side": 0.35,
+  "alignDeg": 15,
+  "settle": 0.8,
+  "off": 0.5,
+  "rolling": 0.02,
+  "rampTime": 14,
+  "powered": 0,
+  "tilt": 1,
+  "tiltPivot": 0.62,
+  "holdDeg": 8,
+  "lashed": 0,
+  "slide": 1.5,
+  "driveOff": 0.8,
+  "rampX": 0.7,
+  "rampWidth": 0.34,
+  "control": [
+   0.4,
+   0.62,
+   -2.88
+  ],
+  "skids": 1,
+  "bedModelled": 1,
+  "controlModelled": 1,
+  "driveOn": 1,
+  "driveOnSpeed": 0.3,
+  "lashRings": 8,
+  "strapsToLash": 4
+ }
+}
