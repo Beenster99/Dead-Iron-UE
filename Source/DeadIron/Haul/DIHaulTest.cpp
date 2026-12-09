@@ -4,6 +4,7 @@
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Haul/DIHaulSubsystem.h"
@@ -432,7 +433,18 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		ADITruck* S = Climber.Get();
 		if (!S) { Fail(TEXT("drive-up"), TEXT("the Scout went")); return; }
 		Drive(S, 0.f, 0.f, true, false);
+		// She is dealt a condition as found (she may not start): this is about the ramps, so she is made
+		// healthy first, as the water test makes its Ranger (the first run: her engine never ran).
+		if (!bClimberHealed)
+			if (UDIFixComponent* F = S->FindComponentByClass<UDIFixComponent>())
+			{
+				bClimberHealed = true;
+				UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: the Scout made healthy: %s"), *F->HostDeal(TEXT("healthy")));
+				StepAt = Age;
+				return;
+			}
 		if (In < 4.0) return;
+		if (!bClimberHealed) { Fail(TEXT("drive-up"), TEXT("the Scout has no fix component to make her healthy")); return; }
 		UpZ0 = S->GetActorLocation().Z;
 		UpBestAlong = -1e9;
 		UpBestRise = 0;
@@ -444,7 +456,9 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		ADITruck* S = Climber.Get();
 		if (!S || !S->SimState()) { Fail(TEXT("drive-up"), TEXT("the Scout went")); return; }
 		const bool bRunning = S->SimState()->Engine.Running;
-		Drive(S, bRunning ? 0.6f : 0.f, 0.f, !bRunning, !bRunning);
+		// (Cranked in bursts, as a driver does: a second on, half a second off.)
+		const bool bCrank = !bRunning && FMath::Fmod(In, 1.5) < 1.0;
+		Drive(S, bRunning ? 0.6f : 0.f, 0.f, !bRunning, bCrank);
 		const FVector P = S->GetActorLocation();
 		const double Along = FVector::DotProduct(P - UpFoot, UpDir);
 		const double Rise = P.Z - UpZ0;
