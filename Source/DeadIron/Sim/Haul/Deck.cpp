@@ -394,7 +394,9 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 			DeckPlace(L, T);
 			TipOff(L, T);
 			LetGo(C);
-			Ev.push_back({EDeckEvent::SlidOff, Li, int(t), "the lorry leant too far"});
+			char Why[96];
+			std::snprintf(Why, sizeof Why, "the lorry leant %.1f deg (holds to %.1f)", Lean, D->HoldDeg);
+			Ev.push_back({EDeckEvent::SlidOff, Li, int(t), Why});
 			continue;
 		}
 		// Nothing holding her and the lorry away too fast: she rolls back along the rails, to the raised ramps

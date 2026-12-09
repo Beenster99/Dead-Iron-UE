@@ -101,7 +101,16 @@ FVector ADILieTest::FreeWay(float Dist) const
 	for (int32 i = 0; i < 8; ++i)
 	{
 		const FVector Dir = FRotator(0.f, P->GetActorRotation().Yaw + 45.f * i, 0.f).Vector();
-		if (!GetWorld()->SweepTestByChannel(At, At + Dir * Dist, FQuat::Identity, ECC_Pawn, Shape, Q)) return Dir;
+		if (GetWorld()->SweepTestByChannel(At, At + Dir * Dist, FQuat::Identity, ECC_Pawn, Shape, Q)) continue;
+		// (And room to stand up wherever the roll ends along it: 9 Dec, with the bay's Ranger in its place,
+		// the roll took them under her and lie:getoff found them unable to get up.)
+		const float Stand = GetDefault<ADICharacter>()->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+		const FCollisionShape Up = FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius(), Stand);
+		const FVector Feet = At - FVector(0, 0, Cap->GetScaledCapsuleHalfHeight() + 2.f);
+		bool bRoom = true;
+		for (const float F : {0.5f, 0.75f, 1.f})
+			bRoom = bRoom && !GetWorld()->OverlapBlockingTestByChannel(Feet + Dir * (Dist * F) + FVector(0, 0, Stand + 3.f), FQuat::Identity, ECC_Pawn, Up, Q);
+		if (bRoom) return Dir;
 	}
 	return FVector::ZeroVector;
 }
