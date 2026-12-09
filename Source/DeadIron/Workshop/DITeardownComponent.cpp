@@ -1,4 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
+
+#include "Sound/SoundBase.h"
 #include "Bench/DITyreChanger.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Vehicle/DIPartIds.h"
@@ -466,12 +468,24 @@ FName UDITeardownComponent::PartAt(const FVector& Start, const FVector& Dir, dou
 	return Best;
 }
 
+// (cm) How far behind the front ring another still counts as at the front: a wheel's nuts sit in its dish, a fitted
+// tyre's fixings stand a few cm proud of them.
+static constexpr double RingDepth = 7.0;
+
 FName UDITeardownComponent::RingAt(const FVector& Start, const FVector& Dir, double MaxDist, double Within, DeadIronWorkshop::ETool Tool, double& OutDist) const
 {
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	FName Best = NAME_None;
 	OutDist = MaxDist;
 	if (!R) return Best;
+	// Every ring near the line, then the one aimed at: of those at the front (the nearest along the line, and any
+	// within a hand's depth behind it), the one the line passes closest to. Taken by nearness along the line
+	// alone, a wheel's nuts (five on a 15 cm circle, all within 8 cm of the line) and a fitted tyre's own fixings
+	// in front of them won the aim over the nut looked at (the person, 0.13.0: "some bolts dont highlight on the
+	// wheel of lochaber scout").
+	struct FCand { FName Part; double Along, Off; };
+	TArray<FCand, TInlineAllocator<16>> Cands;
+	const double Search = MaxDist;
 	for (const DeadIronWorkshop::Place& P : R->Places)
 	{
 		if (P.bLeftOff || P.Bolts.empty() || P.Fixing == DeadIronWorkshop::EFixing::Hand || DeadIronWorkshop::ToolFor(P) != Tool) continue;
@@ -483,17 +497,27 @@ FName UDITeardownComponent::RingAt(const FVector& Start, const FVector& Dir, dou
 		const FBoxSphereBounds B = C->Bounds;
 		const FVector ToMid = B.Origin - Start;
 		const double Mid = FVector::DotProduct(ToMid, Dir);
-		if (Mid < -B.SphereRadius - Within || Mid > OutDist + B.SphereRadius + Within) continue;
+		if (Mid < -B.SphereRadius - Within || Mid > Search + B.SphereRadius + Within) continue;
 		if ((ToMid - Dir * Mid).SizeSquared() > FMath::Square(B.SphereRadius + Within)) continue;
 		for (int32 i = 0; i < int32(P.Bolts.size()); i++)
 		{
 			const FVector At = BoltAt(N, i);
 			const double Along = FVector::DotProduct(At - Start, Dir);
-			if (Along <= 0.0 || Along >= OutDist) continue;
-			if (FVector::Dist(At, Start + Dir * Along) > Within) continue;
-			OutDist = Along;
-			Best = N;
+			if (Along <= 0.0 || Along >= Search) continue;
+			const double Off = FVector::Dist(At, Start + Dir * Along);
+			if (Off > Within) continue;
+			Cands.Add({N, Along, Off});
 		}
+	}
+	double Front = Search;
+	for (const FCand& C : Cands) Front = FMath::Min(Front, C.Along);
+	double BestOff = TNumericLimits<double>::Max();
+	for (const FCand& C : Cands)
+	{
+		if (C.Along > Front + RingDepth || C.Off >= BestOff) continue;
+		BestOff = C.Off;
+		Best = C.Part;
+		OutDist = C.Along;
 	}
 	return Best;
 }
@@ -986,9 +1010,14 @@ void UDITeardownComponent::MulticastSwung_Implementation(FName Part, bool bOpen)
 	const FString Name = bDoor ? FString::Printf(TEXT("cab_door_%s_%d"), bOpen ? TEXT("open") : TEXT("shut"), FMath::RandRange(0, 1))
 							   : (bOpen ? FString(TEXT("bonnet_open_0")) : FString::Printf(TEXT("bonnet_shut_%d"), FMath::RandRange(0, 1)));
 	// (Shutting carries as far as a tool's knock; opening is a hand's sound.)
+	// (A sound of the player's own hand: never the one Unreal drops when its voices run short. 0.13.0: "no sounds
+	// when i interact with doors, bonnet or boot".)
 	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
+	{
+		S->Priority = FMath::Max(S->Priority, 3.f);
 		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bOpen ? DeadIronSim::EReach::Hand : DeadIronSim::EReach::Tool, bOpen ? 0.7f : 0.8f,
 							 FMath::FRandRange(0.94f, 1.06f));
+	}
 }
 
 FString UDITeardownComponent::HostSetCabUp(bool bUp)
