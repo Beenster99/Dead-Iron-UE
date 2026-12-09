@@ -253,6 +253,21 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (Pw->NumSockets() < 2) return Fail(TEXT("plug"), FString::Printf(TEXT("%d wall sockets in the shed (placed.json \"sockets\", /Game/Lights/SM_DIWallSocket)"), Pw->NumSockets()));
 		for (int32 Si = 0; Si < Pw->NumSockets(); ++Si)
 			if (!Pw->SocketMesh(Si) || !Pw->SocketMesh(Si)->GetStaticMesh()) return Fail(TEXT("plug"), TEXT("a wall socket has no mesh (run Tools/lights/ue_import_lights.py)"));
+		// (0.13.0) The torch in the left hand, the right free: a tool taken with it, both held; put away, gone.
+		if (UDIKitComponent* TK = UDIKitComponent::Of(P))
+		{
+			TK->HostSetTool(UDIKitComponent::TorchKind);
+			if (!TK->TorchInLeft() || !TK->InHand().IsNone())
+				return Fail(TEXT("torch"), TEXT("the torch taken doesn't go in the left hand, the right hand left free"));
+			if (!TK->LeftHandMesh() || !TK->LeftHandMesh()->IsVisible()) return Fail(TEXT("torch"), TEXT("the torch in the left hand isn't drawn"));
+			TK->HostSetTool(TEXT("multimeter"));
+			if (!TK->TorchInLeft() || TK->InHand() != FName(TEXT("multimeter")))
+				return Fail(TEXT("torch"), TEXT("a tool taken in the right hand doesn't keep the torch in the left"));
+			TK->HostSetTool(NAME_None);
+			TK->HostSetTorch(false);
+			if (TK->TorchInLeft() || TK->LeftHandMesh()->IsVisible()) return Fail(TEXT("torch"), TEXT("the torch put away is still in the left hand"));
+			Pass(TEXT("torch (in the left hand, on; a tool in the right with it; put away)"));
+		}
 		Pass(TEXT("stood"));
 		Next();
 		return;
