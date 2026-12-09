@@ -462,13 +462,17 @@ def main():
             # first run without this cut Torrisdale's gorge sides back by up to 26 m.)
             t0 = np.clip((dist - half) / bank0, 0, 1)
             t0 = t0 * t0 * (3 - 2 * t0)
-            target = np.maximum(target, s["bed"][along] + (H[rs, cs] - s["bed"][along]) * t0 - WA.get("bankCutMost", 2.0))
+            # (Measured from the ground before any burn was cut, so a ford's second pass or two burns' banks
+            # meeting can't stack it: 4 to 6 m at fords and confluences until it was.)
+            h0 = H_uncut[rs, cs]
+            target = np.maximum(target, s["bed"][along] + (h0 - s["bed"][along]) * t0 - WA.get("bankCutMost", 2.0))
         new = np.minimum(H[rs, cs], target)
         if keep is not None:
             new = np.where(keep[rs, cs], H[rs, cs], new)
         H[rs, cs] = new
         return rs, cs, dist
 
+    H_uncut = H.copy()                           # (carve's gorge limit is measured from this)
     for s in streams:
         carve(s)
 
