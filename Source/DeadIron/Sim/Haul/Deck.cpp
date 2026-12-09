@@ -387,7 +387,11 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 		C.Lashed = (C.Home && D->Lashed) || HandHolds;
 		const bool HeldAlong = C.Lashed || w;
 		const bool HeldAcross = C.Lashed || (w && !C.Home);
-		if (C.Settle >= 1 && !HeldAcross && Lean >= D->HoldDeg)
+		// (Leant so for half a second, not one tick: on Chaos the lorry's pose is her body's, and a single
+		// reading, a bounce or a pose read as the physics thread wrote it, said 171 deg as she came home, 9 Dec:
+		// haul:home failed as she arrived, on main as well.)
+		C.LeanFor = Lean >= D->HoldDeg ? C.LeanFor + Dt : 0.0;
+		if (C.Settle >= 1 && !HeldAcross && Lean >= D->HoldDeg && C.LeanFor >= 0.5)
 		{
 			// Leant too far: she tips off over the low side, set down clear of the deck (never on it as a free
 			// truck: the deck is no ground to her wheels).
