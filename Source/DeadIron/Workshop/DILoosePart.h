@@ -10,6 +10,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Sim/Loop/History.h"
 #include "Workshop/DIWorkMaps.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DILoosePart.generated.h"
@@ -86,6 +87,14 @@ public:
 	// A fault it carries (0: none).
 	float FaultOf(FName Fault) const;
 
+	// (Game loop L0, Docs/Loop.md) Who it is: the truck it came off, whether it was a wreck's own part, whether it
+	// was bought new, and whether the team has worked on it (Sim/Loop/History.h PartTag). It goes into the
+	// history of the truck it is fitted to. Every machine reads it; the host sets it.
+	const DeadIronLoop::PartTag& Tag() const { return LoopTag; }
+	void HostSetTag(const DeadIronLoop::PartTag& T);
+	// "off a wreck", "new", "used" (or ""), for its words.
+	FString TagWords() const;
+
 	FName Kind() const { return PartKind; }
 	FName Part() const { return PartId; }
 	float Mass() const { return PartMass; }
@@ -148,6 +157,13 @@ private:
 	TWeakObjectPtr<USceneComponent> HangFrom;
 	bool bHangThroughTrucks = false;
 	void HostUnhang(bool bFallClear = false);
+
+	UPROPERTY(ReplicatedUsing = OnRep_Tag)
+	FString TagText;
+	DeadIronLoop::PartTag LoopTag;
+	UFUNCTION()
+	void OnRep_Tag();
+	void HostMarkWorked();
 
 	UFUNCTION()
 	void OnRep_Mesh();

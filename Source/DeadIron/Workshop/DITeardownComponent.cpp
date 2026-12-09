@@ -1,5 +1,8 @@
 #include "Workshop/DITeardownComponent.h"
 
+#include "Loop/DILoopSubsystem.h"
+#include "Loop/DITruckLoop.h"
+
 #include "Sound/SoundBase.h"
 #include "Bench/DITyreChanger.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
@@ -753,6 +756,8 @@ FString UDITeardownComponent::HostTakeOff(FName Part, bool bCrane, ADILoosePart*
 			Faults.Add({AirLostFault, float(1 - S->Wheels[size_t(W)].Pressure)});
 		L->HostSetRecord(float(Rec.Wear), Faults);
 	}
+	// (Game loop L0) Who it is goes with it, and her history notes the place empty.
+	UDILoopSubsystem::HostPartOff(T, Part, L);
 	// Its work map goes with it.
 	L->HostTakeWork(Part, Work, WorkPaint);
 	Maps.Remove(Part);
@@ -794,6 +799,7 @@ FString UDITeardownComponent::HostStrip(FName Part, bool bLoose, ADILoosePart*& 
 			L->HostSetRecord(float(Rec.Wear), Faults);
 		}
 	}
+	UDILoopSubsystem::HostPartOff(T, Part, L);
 	Maps.Remove(Part);
 	if (L) L->HostDrop();
 	OutLoose = L;
@@ -861,6 +867,8 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 			if (DeadIronSim::OilLeaks::Refitted(*S, Rec.Slot.c_str(), Kit && Kit->HasPackedOrCarried(KitKind)) && Kit)
 				Kit->HostUsePacked(KitKind);
 		}
+	// (Game loop L0) Into her history: her own part back, a new one, or one off another truck.
+	UDILoopSubsystem::HostPartOn(Truck(), Part, Loose);
 	Loose->Destroy();
 	HostPublish(true);
 	HostToSim();
@@ -1109,6 +1117,7 @@ bool UDITeardownComponent::HostApplyJob(FName Part, const DeadIronWorkshop::Job&
 	}
 	OutText = UTF8_TO_TCHAR(DeadIronWorkshop::Apply(*F, J, std::string(TCHAR_TO_UTF8(*DIPartShapes::Label(Kind(), Part)))).c_str());
 	HostPublish(true);
+	if (UDITruckLoop* Loop = UDITruckLoop::Of(Truck())) Loop->HostWorked(Part);
 	return true;
 }
 
@@ -1128,6 +1137,7 @@ bool UDITeardownComponent::HostWork(FName Part, const DeadIronWorkshop::Job& J, 
 		return false;
 	}
 	Maps.HostLay(Kind(), Part, J, Idx, Amt, Work, WorkPaint);
+	if (UDITruckLoop* Loop = UDITruckLoop::Of(Truck())) Loop->HostWorked(Part);
 	return true;
 }
 
