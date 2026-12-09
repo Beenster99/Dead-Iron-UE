@@ -575,7 +575,7 @@
   },
   {
    "name": "moor_grass",
-   "share": 0.2361,
+   "share": 0.236,
    "layers": [
     {
      "layer": 0,
@@ -841,7 +841,7 @@
   },
   {
    "name": "bog",
-   "share": 0.0402,
+   "share": 0.0403,
    "layers": [
     {
      "layer": 0,
@@ -937,7 +937,7 @@
   },
   {
    "name": "rush",
-   "share": 0.0189,
+   "share": 0.019,
    "layers": [
     {
      "layer": 0,
@@ -1015,7 +1015,7 @@
   },
   {
    "name": "bracken",
-   "share": 0.0161,
+   "share": 0.016,
    "layers": [
     {
      "layer": 0,
@@ -1221,7 +1221,7 @@
   },
   {
    "name": "clearfell",
-   "share": 0.0836,
+   "share": 0.0837,
    "layers": [
     {
      "layer": 0,
