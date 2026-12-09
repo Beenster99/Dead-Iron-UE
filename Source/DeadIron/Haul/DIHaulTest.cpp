@@ -60,6 +60,20 @@ void ADIHaulTest::Quit()
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
+void ADIHaulTest::Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrake, bool bStarter)
+{
+	if (!T) return;
+	FDITruckControls C;
+	C.bMaster = true;
+	C.bStarter = bStarter;
+	C.Throttle = Throttle;
+	C.Brake = Brake;
+	C.Gear = 1;
+	C.Range = 1;
+	C.bHandbrake = bHandbrake;
+	T->HostSetControls(C);
+}
+
 bool ADIHaulTest::StandLorry(const FVector& Around)
 {
 	return StandKind(TEXT("carrier"), Around, Lorry);
@@ -365,8 +379,98 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 	case 13:
 		if (In < 2.0) return;
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("haul_sixty.png"), false, false);
+		Step = 50;   // (the drive-up, then back to the rear winch)
+		StepAt = Age;
+		return;
+	case 50:
+		// A second Carrier on clear ground, her ramps let down.
+		if (In < 2.0) return;
+		if (!Me || !StandKind(TEXT("carrier"), Me->GetActorLocation(), Lorry2)) { Fail(TEXT("drive-up"), TEXT("nowhere clear for a second Carrier")); return; }
 		Next();
 		return;
+	case 51:
+	{
+		ADITruck* C2 = Lorry2.Get();
+		if (!C2) { Fail(TEXT("drive-up"), TEXT("the second Carrier went")); return; }
+		if (In < 3.0) return;
+		const FString Why = Haul->HostToggleRamps(C2);
+		if (!Why.IsEmpty()) { Fail(TEXT("drive-up"), TEXT("her ramps wouldn't go down: ") + Why); return; }
+		Next();
+		return;
+	}
+	case 52:
+	{
+		ADITruck* C2 = Lorry2.Get();
+		UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+		const UDITruckRamps* R = C2 ? UDITruckRamps::Of(C2) : nullptr;
+		if (!C2 || !R || !Trucks) { Fail(TEXT("drive-up"), TEXT("the second Carrier went")); return; }
+		if (Haul->RampsOpen(C2) < 1.0)
+		{
+			if (In > 30.0) Fail(TEXT("drive-up"), FString::Printf(TEXT("her ramps %.0f %% down after 30 s"), Haul->RampsOpen(C2) * 100.0));
+			return;
+		}
+		if (In < 1.0) return;
+		// A Scout 5 m back from their foot, square to her, nose to them.
+		UpFoot = R->FootAt();
+		UpDir = (C2->GetActorLocation() - UpFoot).GetSafeNormal2D();
+		const FVector At = UpFoot - UpDir * 500.f;
+		Climber = Trucks->Spawn(TEXT("scout"), At + FVector(0, 0, 60.f), float(UpDir.Rotation().Yaw));
+		if (!Climber.IsValid()) { Fail(TEXT("drive-up"), TEXT("couldn't stand a Scout behind her ramps")); return; }
+		UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: ramps' foot %s, a Scout at %s heading %s"), *UpFoot.ToString(), *At.ToString(), *UpDir.ToString());
+		if (Cam)
+		{
+			const FVector Side(-UpDir.Y, UpDir.X, 0.f);
+			const FVector From = UpFoot + Side * 900.f - UpDir * 300.f + FVector(0, 0, 300.f);
+			Cam->SetActorLocationAndRotation(From, (UpFoot - From).Rotation());
+		}
+		Next();
+		return;
+	}
+	case 53:
+	{
+		ADITruck* S = Climber.Get();
+		if (!S) { Fail(TEXT("drive-up"), TEXT("the Scout went")); return; }
+		Drive(S, 0.f, 0.f, true, false);
+		if (In < 4.0) return;
+		UpZ0 = S->GetActorLocation().Z;
+		UpBestAlong = -1e9;
+		UpBestRise = 0;
+		Next();
+		return;
+	}
+	case 54:
+	{
+		ADITruck* S = Climber.Get();
+		if (!S || !S->SimState()) { Fail(TEXT("drive-up"), TEXT("the Scout went")); return; }
+		const bool bRunning = S->SimState()->Engine.Running;
+		Drive(S, bRunning ? 0.6f : 0.f, 0.f, !bRunning, !bRunning);
+		const FVector P = S->GetActorLocation();
+		const double Along = FVector::DotProduct(P - UpFoot, UpDir);
+		const double Rise = P.Z - UpZ0;
+		UpBestAlong = FMath::Max(UpBestAlong, Along);
+		UpBestRise = FMath::Max(UpBestRise, Rise);
+		const FString Seen = FString::Printf(TEXT("her middle %.0f cm past the ramps' foot, %.0f cm up (best %.0f cm up)"), Along, Rise, UpBestRise);
+		if (Along > 200.0 && Rise > 25.0)
+		{
+			Pass(TEXT("drive-up (") + Seen + FString::Printf(TEXT(", %.1f s)"), In));
+			Next();
+			return;
+		}
+		if (Along > 150.0 && UpBestRise < 10.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), TEXT("she drove through the ramps: ") + Seen); return; }
+		if (In > 40.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), FString::Printf(TEXT("not up them after 40 s (engine %s): "), bRunning ? TEXT("running") : TEXT("not running")) + Seen); return; }
+		return;
+	}
+	case 55:
+	{
+		// She is stopped and both go; on to the rear winch.
+		if (ADITruck* S = Climber.Get()) Drive(S, 0.f, 1.f, true, false);
+		if (In < 1.0) return;
+		if (Climber.IsValid()) Climber->Destroy();
+		if (Lorry2.IsValid()) Lorry2->Destroy();
+		Step = 14;
+		StepAt = Age;
+		return;
+	}
 	case 14:
 	{
 		// (V5 PR 4) A second winch slot of hers in the recovery world. Since 0.8.0 the Carrier's is her bumper
