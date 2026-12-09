@@ -97,6 +97,11 @@ frames).
 
 **The atlas** `RT_MudCoat` (2048 square RGBA8: R thick, G wet, B lumpy, A band mud washed): tiles 1 to 8 her
 body (box projection, `MudCoatLayout`), tiles 9 to 16 her wheels (64 rows a wheel, 8 wheels a tile).
+So 8 trucks have a coat at once: the 8 nearest the eye (`UDIMudSubsystem::ShareTiles`, once a second; the
+nearest without a tile takes the farthest one's when she is 20 m nearer, and that truck's coat is lost). In
+0.13.0 the tiles went first come at load and never moved: with 11-15 trucks on the estate, a Scout spawned
+after eight others flung mud but had none on her body, tyres or arches. The mud drive test parks trucks
+first so its Ranger is the tenth.
 
 **The materials**: `Tools/mud/coat.hlsl` turns the part's custom primitive data, place and normal into the atlas
 uv (`Tools/mud/mud_nodes.py`, through `Tools/wet/wet_nodes.py`); a wheel reads its own rows. `mud_look.hlsl` draws
