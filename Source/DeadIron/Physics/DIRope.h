@@ -120,7 +120,8 @@ private:
 	// each is clear of her, so Chaos doesn't shove her off them (the Carrier's deck winch hook taken, 0.13.0 playtest).
 	TArray<int32> Clearing;
 	float ClearIn = 0.f;
-	bool InTruck(const USphereComponent* B) const;
+	bool bSaidInside = false;
+	bool InTruck(const USphereComponent* B, float MarginCm = 0.5f) const;
 	void CheckClearing(float Dt);
 
 	UPROPERTY(Transient)

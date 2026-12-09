@@ -7,12 +7,15 @@
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Physics/DIPhysics.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "PhysicsEngine/PhysicsConstraintComponent.h"
 #include "Sim/Physics/PhysicsData.h"
+#include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckPhysics.h"
 
 namespace DIRopeDetail
@@ -348,17 +351,44 @@ void UDIRopeComponent::LayStraight()
 		Bd->SetSimulatePhysics(!bEnd);
 		Bd->SetEnableGravity(true);
 	}
+	// (Said once a rope; laid again as it is wound in or paid out, it says so only in a verbose log.)
 	if (Clearing.Num() > 0)
 	{
-		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck; kept out of trucks until each is clear"), Clearing.Num(), *RopeKind.ToString(), N);
+		if (!bSaidInside)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck; kept out of trucks until each is clear"), Clearing.Num(), *RopeKind.ToString(), N);
+		}
+		else
+		{
+			UE_LOG(LogDeadIron, Verbose, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck"), Clearing.Num(), *RopeKind.ToString(), N);
+		}
+		bSaidInside = true;
 	}
 }
 
-bool UDIRopeComponent::InTruck(const USphereComponent* B) const
+bool UDIRopeComponent::InTruck(const USphereComponent* B, float MarginCm) const
 {
-	const UWorld* W = GetWorld();
+	UWorld* W = GetWorld();
 	if (!W || !B) return false;
-	return W->OverlapAnyTestByObjectType(B->GetComponentLocation(), FQuat::Identity, FCollisionObjectQueryParams(DITruckPhysics::TruckChannel), FCollisionShape::MakeSphere(B->GetScaledSphereRadius() + 0.5f));
+	// Each truck's own shapes, tested one by one by their collision (boxes, spheres, capsules and hulls; 0 inside).
+	// (Not a scene query, nor a part's own overlap test: her parts are welded to her body, whose root takes physics
+	// only, so a query by her channel finds her ramps and nothing of her deck. Laid 40 cm
+	// inside her deck, a winch line's beads went unseen and shoved the Carrier off them, haul test hook-held.)
+	const FVector P = B->GetComponentLocation();
+	const FCollisionShape Ball = FCollisionShape::MakeSphere(B->GetScaledSphereRadius() + MarginCm);
+	for (TActorIterator<ADITruck> It(W); It; ++It)
+	{
+		if (FVector::DistSquared(It->GetActorLocation(), P) > FMath::Square(1500.0)) continue;
+		TInlineComponentArray<UPrimitiveComponent*> Cs(*It);
+		for (UPrimitiveComponent* C : Cs)
+		{
+			if (!C || C->GetCollisionObjectType() != DITruckPhysics::TruckChannel || !C->IsCollisionEnabled()) continue;
+			if (FVector::DistSquared(C->Bounds.Origin, P) > FMath::Square(C->Bounds.SphereRadius + Ball.GetSphereRadius())) continue;
+			const UBodySetup* Bs = C->GetBodySetup();
+			if (Bs && Bs->GetShortestDistanceToPoint(P, C->GetComponentTransform(), true) <= Ball.GetSphereRadius()) return true;
+		}
+	}
+	return false;
 }
 
 void UDIRopeComponent::CheckClearing(float Dt)
@@ -371,7 +401,9 @@ void UDIRopeComponent::CheckClearing(float Dt)
 	for (int32 k = Clearing.Num() - 1; k >= 0; k--)
 	{
 		USphereComponent* B = Beads.IsValidIndex(Clearing[k]) ? Beads[Clearing[k]].Get() : nullptr;
-		if (B && InTruck(B)) continue;
+		// (Clear by a hand's breadth before she meets it again: let back in while still grazing her, a bead drawn
+		// back against her gave her a knock, the Carrier 11 cm in one hook-held run of four.)
+		if (B && InTruck(B, 5.f)) continue;
 		if (B) B->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
 		Clearing.RemoveAtSwap(k);
 	}
