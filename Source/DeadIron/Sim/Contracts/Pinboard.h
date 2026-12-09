@@ -19,6 +19,7 @@ struct PinIn
 	Source From = Source::Board;
 	Stage At = Stage::Offered;
 	int Tier = 1, Pay = 0;
+	int Parts = 0; // the parts at book price on top of Pay (0: none)
 	std::string Title, Brief, Caller, Where, TakenBy;
 	// Seconds: left on the board (0 or less: until taken), allowed for the work (0: no clock), and left
 	// of the work once taken (below 0: late).

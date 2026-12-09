@@ -94,6 +94,28 @@ int main()
 		SIMTEST_CHECK(B.Purse() == 110 && B.Reputation() == 1, "paid once only");
 	}
 
+	SIMTEST_SECTION("Labour plus the parts at book price");
+	{
+		// (The diesel conversion, 9 Dec 2026: the customer pays the labour and the parts' new list price on
+		// the level, in full however late; the labour alone takes the clock's bonus or lateness.)
+		Tuning Dear = T;
+		Dear.PartsShare = 1.15;
+		Book B(Dear);
+		Facts F;
+		Offer O = Job("p", 1, 500, 0.0, 7200.0);
+		O.Parts = 1112;
+		SIMTEST_CHECK(PartsDue(O, Dear) == 1279 && PartsDue(Job("q"), Dear) == 0, "the parts at the level's prices, none on a job without");
+		const int Id = B.Post(O, 0.0);
+		B.Take(Id, "Simon", 0.0);
+		F.True.insert("p");
+		B.Step(7200.0 * 1.25, F);
+		const Contract* C = B.Find(Id);
+		SIMTEST_CHECK(C && C->At == Stage::Late && C->Paid == 375 + 1279 && B.Purse() == 375 + 1279, "late: the labour pays less, the parts in full");
+		SIMTEST_CHECK(B.Ledger().size() == 2 && B.Ledger()[1].Amount == 1279 && B.Ledger()[1].Label.find("parts at book price") != std::string::npos, "the parts are their own line in the ledger");
+		Book L(Dear);
+		SIMTEST_CHECK(L.Load(B.Save()) && L.Find(Id) && L.Find(Id)->What.Parts == 1112, "saved and loaded with its parts");
+	}
+
 	SIMTEST_SECTION("The board's clock");
 	{
 		Book B(T);

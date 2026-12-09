@@ -107,6 +107,13 @@ std::vector<TypeDef> ReadTypes(const DeadIronSim::Json& J)
 		T.Pay = static_cast<int>(std::lround(R.Num("pay", 0)));
 		T.BoardMinutes = R.Num("boardMinutes", 0.0);
 		T.WorkMinutes = R.Num("workMinutes", 0.0);
+		if (const DeadIronSim::Json* P = R.Get("partsAtBook"); P && P->IsObject())
+		{
+			T.PartsKind = P->Str("kind");
+			if (const DeadIronSim::Json* Pl = P->Get("places"); Pl && Pl->IsArray())
+				for (const DeadIronSim::Json& E : Pl->A)
+					if (!E.S.empty()) T.PartsPlaces.push_back(E.S);
+		}
 		Out.push_back(T);
 	}
 	return Out;
@@ -131,6 +138,12 @@ Offer FromType(const TypeDef& T, Source From)
 	O.BoardSeconds = T.BoardMinutes * 60.0;
 	O.WorkSeconds = T.WorkMinutes * 60.0;
 	return O;
+}
+
+int PartsDue(const Offer& O, const Tuning& T)
+{
+	if (O.Parts <= 0) return 0;
+	return std::max(1, static_cast<int>(std::lround(O.Parts * (T.PartsShare > 0.0 ? T.PartsShare : 1.0))));
 }
 
 bool IsLate(const Offer& O, double Worked) { return O.WorkSeconds > 0.0 && Worked > O.WorkSeconds; }
@@ -310,6 +323,13 @@ int Book::Step(double Now, const IFacts& Facts)
 			End(C, bLate ? Stage::Late : Stage::Done, Now);
 			Money += C.Paid;
 			Lines.push_back({"contract:" + std::to_string(C.Id), C.What.Title, C.Paid, Now});
+			// (The parts at book price: the customer's bill for them, in full however late; its own line.)
+			if (const int Parts = PartsDue(C.What, Tune); Parts > 0)
+			{
+				C.Paid += Parts;
+				Money += Parts;
+				Lines.push_back({"contract:" + std::to_string(C.Id) + ":parts", C.What.Title + ": parts at book price", Parts, Now});
+			}
 			const size_t T = static_cast<size_t>(C.What.Tier - 1);
 			Rep += T < Tune.RepPerTier.size() ? Tune.RepPerTier[T] : 1;
 			continue;
@@ -408,7 +428,7 @@ std::string Book::Save() const
 			Key("taken") + Num(C.Taken) + "," + Key("ended") + Num(C.Ended) + "," + Key("paid") + std::to_string(C.Paid) + "," + Key("takenBy") + Quote(C.TakenBy) + "," +
 			Key("type") + Quote(O.Type) + "," + Key("from") + Quote(Name(O.From)) + "," + Key("tier") + std::to_string(O.Tier) + "," + Key("title") + Quote(O.Title) + "," +
 			Key("brief") + Quote(O.Brief) + "," + Key("caller") + Quote(O.Caller) + "," + Key("place") + Quote(O.PlaceName) + "," + Key("x") + Num(O.X) + "," +
-			Key("z") + Num(O.Z) + "," + Key("pay") + std::to_string(O.Pay) + "," + Key("board") + Num(O.BoardSeconds) + "," + Key("work") + Num(O.WorkSeconds) + "," +
+			Key("z") + Num(O.Z) + "," + Key("pay") + std::to_string(O.Pay) + "," + Key("parts") + std::to_string(O.Parts) + "," + Key("board") + Num(O.BoardSeconds) + "," + Key("work") + Num(O.WorkSeconds) + "," +
 			Key("seed") + Quote(O.Seed);
 		if (O.bHasWedge)
 			S += "," + Key("wedge") + "[" + Num(O.Where.FromX) + "," + Num(O.Where.FromZ) + "," + Num(O.Where.BearingMin) + "," + Num(O.Where.BearingMax) + "," +
@@ -466,6 +486,7 @@ bool Book::Load(const std::string& Text, std::string* Why)
 			O.X = E.Num("x");
 			O.Z = E.Num("z");
 			O.Pay = static_cast<int>(std::lround(E.Num("pay")));
+			O.Parts = std::max(0, static_cast<int>(std::lround(E.Num("parts", 0))));
 			O.BoardSeconds = E.Num("board");
 			O.WorkSeconds = E.Num("work");
 			O.Seed = E.Str("seed");

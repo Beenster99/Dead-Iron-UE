@@ -454,6 +454,22 @@ const Item* Catalogue::Find(const std::string& Sku) const
 	return It == BySku.end() ? nullptr : &Items[It->second];
 }
 
+int Catalogue::ListTotal(const std::string& Kind, const std::vector<std::string>& Places, std::vector<std::string>* Missing) const
+{
+	int Sum = 0;
+	for (const std::string& P : Places)
+	{
+		const Item* I = ForPlace(Kind, P);
+		if (!I)
+		{
+			if (Missing) Missing->push_back(Kind + "/" + P);
+			continue;
+		}
+		Sum += I->ListPrice > 0 ? I->ListPrice : I->Price;
+	}
+	return Sum;
+}
+
 const Item* Catalogue::ForPlace(const std::string& Kind, const std::string& Place) const
 {
 	for (const Item& I : Items)

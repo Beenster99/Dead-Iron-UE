@@ -408,6 +408,7 @@ void UDIContractSubsystem::Write()
 		V.DistMin = float(O.Where.DistMin);
 		V.DistMax = float(O.Where.DistMax);
 		V.Pay = O.Pay;
+		V.Parts = DeadIronContracts::PartsDue(O, Book->GetTuning());
 		V.Paid = C.Paid;
 		V.Posted = C.Posted;
 		V.Taken = C.Taken;

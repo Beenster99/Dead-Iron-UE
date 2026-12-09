@@ -37,6 +37,7 @@
 #include "Vehicle/DITruckSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
 #include "Wreck/DIWreckSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDIDirector, Log, All);
 
@@ -732,7 +733,12 @@ void UDIDirectorSubsystem::Post(const DeadIronDirector::Deal& D, ADITruck* T)
 	const DeadIronDirector::TypeRule* R = Dir.Rule(D.Type);
 	if (!C || !S || !R) return;
 	DeadIronContracts::Offer O;
-	if (const DeadIronContracts::TypeDef* TD = DeadIronContracts::FindType(C->Types(), D.Type)) O = DeadIronContracts::FromType(*TD, ToContracts(D.From));
+	if (const DeadIronContracts::TypeDef* TD = DeadIronContracts::FindType(C->Types(), D.Type))
+	{
+		O = DeadIronContracts::FromType(*TD, ToContracts(D.From));
+		// (Parts the customer pays for at book price, from the parts book's list prices: Docs/Contracts.md.)
+		if (!TD->PartsPlaces.empty()) O.Parts = UDIShopSubsystem::Catalogue().ListTotal(TD->PartsKind, TD->PartsPlaces);
+	}
 	else
 	{
 		O.Type = D.Type;
