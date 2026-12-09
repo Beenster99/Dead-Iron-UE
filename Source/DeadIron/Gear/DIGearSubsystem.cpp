@@ -1137,6 +1137,10 @@ void UDIGearSubsystem::SetSim(FPiece& P, bool bOn)
 		// compressor on its side and the pressure washer 1.5 m up the moment it woke (PR 555's gear, washer and
 		// work light tests). Set each time, as the riding code puts saved responses back.
 		C->SetCollisionResponseToChannel(UDIRopeComponent::BeadChannel, ECR_Ignore);
+		// Set down a little into something (a truck bed's hull, her side), it comes out slowly instead of being
+		// thrown: b10's generator, put on a Chaos Ranger's bed, was flung 1.6 m up and 5 m off, and she went over.
+		C->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);
+		C->BodyInstance.SetMaxDepenetrationVelocity(50.f);
 	}
 	C->SetSimulatePhysics(bOn);
 	P.bSim = bOn;

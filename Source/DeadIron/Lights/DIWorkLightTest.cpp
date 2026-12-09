@@ -1084,7 +1084,8 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.5) return;
 		ADITruck* T = Truck.Get();
 		FDILoadSpace Floor, Roof;
-		if (!FDILoadSpace::Find(T, false, Floor)) return Fail(TEXT("spaces"), TEXT("no load floor space on her"));
+		if (!FDILoadSpace::Find(T, false, Floor)) return Fail(TEXT("spaces"), FString::Printf(TEXT("no load floor space on her (%s, leaning %.0f deg, at %s)"), T->IsOver() ? TEXT("she is over") : TEXT("she is not over"),
+			FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(T->GetActorUpVector().Z, -1.0, 1.0))), *T->GetActorLocation().ToCompactString()));
 		if (!FDILoadSpace::Find(T, true, Roof)) return Fail(TEXT("spaces"), TEXT("no roof space on her (roofLoad, her roof's model)"));
 		if (Roof.ToWorld(0, 0).Z < Floor.ToWorld(0, 0).Z + 60.0) return Fail(TEXT("spaces"), TEXT("her roof isn't over her load floor"));
 		FString Why;
