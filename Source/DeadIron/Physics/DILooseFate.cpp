@@ -12,6 +12,7 @@
 #include "Repair/DIRepairSound.h"
 #include "Game/DISoundReach.h"
 #include "Sim/Vehicle/SimJson.h"
+#include "Vehicle/DIPartIds.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Water/DIWaterRipples.h"
 #include "Water/DIWaterSubsystem.h"
@@ -47,7 +48,9 @@ TTable ReadTable(const TCHAR* File, TRead Read)
 	return T;
 }
 
-std::string Std(FName N) { return N.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*N.ToString())); }
+// (A kit id or material as plain text; a part's place goes by DIPartIds::Std, its own spelling.)
+std::string Utf8(FName N) { return N.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*N.ToString())); }
+std::string PartStd(FName N) { return N.IsNone() ? std::string() : DIPartIds::Std(N); }
 
 // A sound of a few takes (name_0 .. name_N-1 in /Game/Workshop/Sounds) where it happened, on this machine.
 void PlayTake(const UObject* Ctx, const TCHAR* Name, int32 Takes, const FVector& At, float Volume)
@@ -122,7 +125,7 @@ void UDILooseFateSubsystem::Watch(UPrimitiveComponent* Body, const FDILooseWhat&
 		if (Owner && Owner->HasAuthority()) Body->OnComponentHit.AddUniqueDynamic(this, &UDILooseFateSubsystem::OnHit);
 	}
 	W->What = What;
-	W->Class = Breakage().ClassOf(Std(What.Kit), Std(What.Part), Std(What.Material));
+	W->Class = Breakage().ClassOf(Utf8(What.Kit), PartStd(What.Part), Utf8(What.Material));
 	W->Since = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	// Its float body: its weight, the water it pushes aside, its box in its own frame.
 	const DeadIronPhysics::FloatTable& F = Floating();
@@ -130,7 +133,7 @@ void UDILooseFateSubsystem::Watch(UPrimitiveComponent* Body, const FDILooseWhat&
 	const FVector Size = Local.BoxExtent * 2.0 / 100.0;   // m (its own axes; a box is a box whichever way they're named)
 	const V3 Box(FMath::Max(0.02, Size.X), FMath::Max(0.02, Size.Z), FMath::Max(0.02, Size.Y));
 	W->Float.Kg = FMath::Max(0.05f, Body->GetMass());
-	W->Float.Volume = DeadIronPhysics::DisplacedVolume(W->Float.Kg, F.DensityFor(Std(What.Kit), Std(What.Material)), Box, F.HollowOf(Std(What.Part)), What.Litres);
+	W->Float.Volume = DeadIronPhysics::DisplacedVolume(W->Float.Kg, F.DensityFor(Utf8(What.Kit), Utf8(What.Material)), Box, F.HollowOf(PartStd(What.Part)), What.Litres);
 	W->Float.Half = Box * 0.5;
 	W->BoxMidLocal = Local.Origin;
 }
@@ -186,7 +189,7 @@ void UDILooseFateSubsystem::OnHit(UPrimitiveComponent* HitComp, AActor* Other, U
 
 void UDILooseFateSubsystem::Knock(FWatched& W, double DeltaV, const FVector& At, const FVector& Into)
 {
-	const DeadIronPhysics::BreakResult R = DeadIronPhysics::Judge(Breakage(), W.Class, DeltaV, Std(W.What.Part));
+	const DeadIronPhysics::BreakResult R = DeadIronPhysics::Judge(Breakage(), W.Class, DeltaV, PartStd(W.What.Part));
 	AActor* Owner = W.Body.IsValid() ? W.Body->GetOwner() : nullptr;
 	if (!Owner) return;
 	FString Did;
