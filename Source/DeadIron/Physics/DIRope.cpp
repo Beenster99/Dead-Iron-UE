@@ -131,6 +131,10 @@ void UDIRopeComponent::Build(int32 Count)
 		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		B->SetGenerateOverlapEvents(false);
 		B->CanCharacterStepUpOn = ECB_No;
+		// A bead that finds itself inside something (laid through a bumper, its machine put down over it) comes out
+		// slowly, never shoving what it is in: a 0.1 kg bead pushed a parked Ranger away at 1.5 m/s (9 Dec).
+		B->BodyInstance.bOverrideMaxDepenetrationVelocity = true;
+		B->BodyInstance.MaxDepenetrationVelocity = 20.f;
 		B->RegisterComponent();
 		Owner->AddInstanceComponent(B);
 		B->SetPhysMaterialOverride(DIPhysics::Material(TEXT("rope")));
