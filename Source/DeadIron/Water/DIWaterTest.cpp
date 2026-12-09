@@ -145,7 +145,9 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (!bClearDone) return Next(10);   // first, the plain burn: clear water over its bed
 		{
 			const FVector D = FordAt - From;   // (the way bends at the ford: she faces the ford)
-			const float Yaw = (float)FMath::RadiansToDegrees(FMath::Atan2(D.X, -D.Y));
+			// (Spawn's yaw is where her nose heads (Vehicle/DITruckFrame SimYawOf: Unreal's +X turned by it), not
+			// her actor's yaw: 9 Dec, her nose came out square across the way, and the check below turned her away.)
+			const float Yaw = (float)D.Rotation().Yaw;
 			Truck = Trucks->Spawn(TEXT("ranger"), From + FVector(0, 0, 60), Yaw);
 			// The worst place: heavy rain over the ford, and nothing capping the frame rate.
 			// (Q2 lighting check) -DIWaterTestClock=<hour> and -DIWaterTestWeather=<preset> put the run at another
@@ -180,7 +182,12 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		if (In > 1.0 && !bFlipped && T->Wheels().Num() > 0)
 		{
 			bFlipped = true;
-			if (FVector::DotProduct(T->Wheels()[0].Forward, FordAt - From) < 0)
+			// (Her nose, her actor's -Y (Vehicle/DITruckFrame.h), not a drawn wheel's Forward: on Chaos that read
+			// backwards and she was turned round to drive away from the ford, 9 Dec, water:drive.)
+			const FVector Nose = (-T->GetActorQuat().GetAxisY()).GetSafeNormal2D();
+			UE_LOG(LogDeadIron, Display, TEXT("water test: her nose %s, the ford's way %s, wheel 0 forward %s"), *Nose.ToCompactString(),
+				*(FordAt - From).GetSafeNormal2D().ToCompactString(), *T->Wheels()[0].Forward.ToCompactString());
+			if (FVector::DotProduct(Nose, FordAt - From) < 0)
 			{
 				const float Yaw = T->GetActorRotation().Yaw + 180.f;
 				T->Destroy();

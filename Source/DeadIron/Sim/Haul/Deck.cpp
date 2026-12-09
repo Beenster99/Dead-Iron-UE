@@ -336,6 +336,9 @@ void DeckPlace(const DeckMember& L, DeckMember& T, double Roll)
 
 // ---- the tick ----
 
+// The least a winch cable holding a truck on the rails is drawn with (N): taut, for how it is drawn (over 500 N).
+constexpr double HeldTension = 1000.0;
+
 std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, double Dt)
 {
 	std::vector<DeckEvent> Ev;
@@ -375,7 +378,14 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 		// Her speed along the rails this tick, + her own forward (her leading end up the rails when going up).
 		auto RollOf = [&]() { return Dt > 0 && C.Settle >= 1 ? (C.S - S0) / Dt * (C.Front ? 1.0 : -1.0) : 0.0; };
 		WinchState* w = HookedOn(W, L, T);
-		if (w) w->Slack = true;
+		// (Her cable holds her on the rails: taut, so drawn straight and out of the physics, never left slack in
+		// beads laid through the lorry's deck. On Chaos 60 of them lay inside the Carrier as the Ranger was taken
+		// and threw it 290 m, 9 Dec. The lever's branch below sets the tension it works out.)
+		if (w)
+		{
+			w->Slack = true;
+			w->Tension = std::max(w->Tension, HeldTension);
+		}
 		const double Lean = TruckSim::Lean(*L.S) * 180 / DeckPi;
 		const double LorrySpeed = Flat(L.S->Vel);
 		// Held on: straps on rated lashing points once she is home, or her own handbrake on a lorry that
@@ -387,14 +397,20 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 		C.Lashed = (C.Home && D->Lashed) || HandHolds;
 		const bool HeldAlong = C.Lashed || w;
 		const bool HeldAcross = C.Lashed || (w && !C.Home);
-		if (C.Settle >= 1 && !HeldAcross && Lean >= D->HoldDeg)
+		// (Leant so for half a second, not one tick: on Chaos the lorry's pose is her body's, and a single
+		// reading, a bounce or a pose read as the physics thread wrote it, said 171 deg as she came home, 9 Dec:
+		// haul:home failed as she arrived, on main as well.)
+		C.LeanFor = Lean >= D->HoldDeg ? C.LeanFor + Dt : 0.0;
+		if (C.Settle >= 1 && !HeldAcross && Lean >= D->HoldDeg && C.LeanFor >= 0.5)
 		{
 			// Leant too far: she tips off over the low side, set down clear of the deck (never on it as a free
 			// truck: the deck is no ground to her wheels).
 			DeckPlace(L, T);
 			TipOff(L, T);
 			LetGo(C);
-			Ev.push_back({EDeckEvent::SlidOff, Li, int(t), "the lorry leant too far"});
+			char Why[96];
+			std::snprintf(Why, sizeof Why, "the lorry leant %.1f deg (holds to %.1f)", Lean, D->HoldDeg);
+			Ev.push_back({EDeckEvent::SlidOff, Li, int(t), Why});
 			continue;
 		}
 		// Nothing holding her and the lorry away too fast: she rolls back along the rails, to the raised ramps

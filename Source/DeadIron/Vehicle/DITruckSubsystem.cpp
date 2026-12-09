@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "HAL/IConsoleManager.h"
+#include "TimerManager.h"
 #include "Misc/Paths.h"
 #include "Shed/DIShedSubsystem.h"
 #include "Sim/Vehicle/SimJson.h"
@@ -127,6 +128,31 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (T) T->bRightIfPlacedOver = true;
 		if (T) T->Tags.AddUnique(ADITruck::OwnedTag);
 		if (T) { UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString()); }
+		if (T)
+		{
+			// (How she settles there, for the log: 9 Dec, a yard run found her stood on her nose against the shed's
+			// back wall. Her pose at 1, 3 and 10 s, and what her body touched in the first 3 s.)
+			DITruckPhysics::WatchContacts(T);
+			TWeakObjectPtr<ADITruck> Weak = T;
+			for (const float After : {1.f, 3.f, 10.f})
+			{
+				FTimerHandle H;
+				InWorld.GetTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [Weak, After, At]() {
+					const ADITruck* R = Weak.Get();
+					if (!R) return;
+					const FRotator Rot = R->GetActorRotation();
+					UE_LOG(LogDITruck, Display, TEXT("[DeadIron] bay Ranger at %.0f s: %s (%+.0f cm from the bay's spot), pitch %.1f roll %.1f yaw %.1f"),
+						After, *R->GetActorLocation().ToCompactString(), R->GetActorLocation().Z - At.Z, Rot.Pitch, Rot.Roll, Rot.Yaw);
+					if (After < 2.f || After > 4.f) return;
+					TMap<FString, DITruckPhysics::FContactSeen> Seen;
+					DITruckPhysics::TakeContacts(Seen);
+					DITruckPhysics::WatchContacts(nullptr);
+					for (const TPair<FString, DITruckPhysics::FContactSeen>& C : Seen)
+						UE_LOG(LogDITruck, Display, TEXT("[DeadIron] bay Ranger touched %s: %d points, deepest %.1f cm, normal %s at %s"),
+							*C.Key, C.Value.Points, -C.Value.MinSeparationCm, *C.Value.Normal.ToCompactString(), *C.Value.Where.ToCompactString());
+				}), After, false);
+			}
+		}
 		return;
 	}
 	const APlayerStart* Start = nullptr;
@@ -381,10 +407,11 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 			// substep (righted, laid on a deck, set by a test): then the body goes there.
 			ADITruck::FPhysSync& Sy = T->PhysSync;
 			DeadIronSim::TruckState& S = *F.S;
-			const bool bMoved = Sy.bSet && ((S.Pos - Sy.Pos).Length() > 1e-9 || (S.Vel - Sy.Vel).Length() > 1e-9 || (S.AngVel - Sy.AngVel).Length() > 1e-9 ||
-											std::fabs(S.Rot.x - Sy.Rot.x) + std::fabs(S.Rot.y - Sy.Rot.y) + std::fabs(S.Rot.z - Sy.Rot.z) + std::fabs(S.Rot.w - Sy.Rot.w) > 1e-9);
+			const bool bMoved = Sy.bWrite || (Sy.bSet && ((S.Pos - Sy.Pos).Length() > 1e-9 || (S.Vel - Sy.Vel).Length() > 1e-9 || (S.AngVel - Sy.AngVel).Length() > 1e-9 ||
+											std::fabs(S.Rot.x - Sy.Rot.x) + std::fabs(S.Rot.y - Sy.Rot.y) + std::fabs(S.Rot.z - Sy.Rot.z) + std::fabs(S.Rot.w - Sy.Rot.w) > 1e-9));
 			if (bMoved)
 			{
+				Sy.bWrite = false;
 				F.Body.Write(S.Pos, S.Rot, S.Vel, S.AngVel);
 				F.Body.Wake();
 				T->bResting = false;
@@ -447,7 +474,15 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 		// asleep: Chaos leaves her out of its collision work, her wheels read their last findings, and her
 		// sim steps on (engine, fluids, cooling) with her forces kept off her body. Anything that moves her
 		// (her controls, a pull, a teleport, Chaos waking her at a touch) wakes her.
-		const bool bParked = St.Num() == 1 && (F.M < 0 || !Members[size_t(F.M)].Spec) && S.Pulls.empty() &&
+		// (Not coupled, towed or held by her drawbar. Every truck has a hitch spec, so the first test of this,
+		// "no Spec", never let any truck rest, 9 Dec: park:<kind>:bolt waited for it.)
+		const DeadIronSim::HitchState* Hs = F.M >= 0 && size_t(F.M) < Members.size() ? Members[size_t(F.M)].H : nullptr;
+		// (Nor carried on a deck or carrying one: a truck kept apart from another (UDIHaulSubsystem::Apart) is in
+		// her group's ignores. A Ranger winched home on the Carrier rested as she got there and the deck judged
+		// her slid off, 9 Dec, haul:home.)
+		const bool bApartFromOne = StepIgnores.IsValidIndex(GroupIndex) && StepIgnores[GroupIndex].Num() > St.Num();
+		const bool bLoose = !bApartFromOne && (!Hs || (!Hs->Tug && !Hs->Hand && !Hs->IsTowed && Hs->Slide.Length() < 1e-3));
+		const bool bParked = St.Num() == 1 && bLoose && S.Pulls.empty() &&
 			S.Throttle < 0.01 && S.HandThrottle < 0.01 && !S.Starter && !S.Engine.Cranking && S.CtisLever == 0 &&
 			(S.Handbrake || S.Brake > 0.3 || (!S.Engine.Running && S.Gear != 0));
 		const bool bStill = S.Vel.Length() < 0.03 && S.AngVel.Length() < 0.03;
@@ -488,14 +523,24 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 	}
 }
 
+bool UDITruckSubsystem::AreApart(const AActor* A, const AActor* B) const
+{
+	FScopeLock Lock(&ApartLock);
+	return ApartPairs.Contains(TPair<const AActor*, const AActor*>(A, B));
+}
+
 void UDITruckSubsystem::KeepApart()
 {
 	TSet<FString> Want;
+	TSet<TPair<const AActor*, const AActor*>> WantPairs;
 	auto Pair = [&](ADITruck* A, ADITruck* B) {
-		if (!IsValid(A) || !IsValid(B) || A == B || !A->UsesPhysicsBody() || !B->UsesPhysicsBody()) return;
+		// (Held kinematic on the deck, she is still a Chaos body, and must not meet her lorry's.)
+		if (!IsValid(A) || !IsValid(B) || A == B || !A->InChaos() || !B->InChaos()) return;
 		if (A->GetName() > B->GetName()) Swap(A, B);
 		const FString Key = A->GetName() + TEXT("|") + B->GetName();
 		Want.Add(Key);
+		WantPairs.Add(TPair<const AActor*, const AActor*>(A, B));
+		WantPairs.Add(TPair<const AActor*, const AActor*>(B, A));
 		if (ApartJoints.Contains(Key)) return;
 		UPrimitiveComponent* RA = Cast<UPrimitiveComponent>(A->GetRootComponent());
 		UPrimitiveComponent* RB = Cast<UPrimitiveComponent>(B->GetRootComponent());
@@ -525,6 +570,10 @@ void UDITruckSubsystem::KeepApart()
 				for (const IDITruckAfterTick* A : AfterSources) bApart = bApart || A->Apart(Trucks[i].Get(), Trucks[k].Get());
 				if (bApart) Pair(Trucks[i].Get(), Trucks[k].Get());
 			}
+	{
+		FScopeLock Lock(&ApartLock);
+		ApartPairs = MoveTemp(WantPairs);
+	}
 	for (auto It = ApartJoints.CreateIterator(); It; ++It)
 		if (!Want.Contains(It.Key()))
 		{
@@ -552,7 +601,20 @@ void UDITruckSubsystem::PhysicsSubstep(double Dt)
 		}
 		return;
 	}
-	if (W->IsPaused()) return;
+	if (W->IsPaused())
+	{
+		// Paused (Esc, alone): her sim waits, but if Chaos still steps her body she is held by her last forces,
+		// as a guest's view is, rather than left on gravity alone to sink onto her springs' stops and spring
+		// back when play goes on (0.13.0, the person: "hitting esc and then esc again makes the scout bounce").
+		for (const TArray<ADITruck*, TInlineAllocator<2>>& Group : StepGroups)
+			for (ADITruck* T : Group)
+			{
+				if (!IsValid(T) || !T->UsesPhysicsBody() || T->bResting) continue;
+				const DITruckPhysics::FBodyAccess B = DITruckPhysics::BodyOf(T);
+				if (B.Valid() && B.IsDynamic() && !B.IsSleeping()) B.AddForceTorque(T->LastForce, T->LastTorque);
+			}
+		return;
+	}
 	for (int32 g = 0; g < StepGroups.Num(); g++)
 	{
 		const TArray<ADITruck*, TInlineAllocator<2>>& Group = StepGroups[g];
@@ -672,6 +734,9 @@ void UDITruckSubsystem::StepAll()
 	}
 	if (Hooks) Hooks->EndTick(1.0 / double(TickRate()));
 	for (IDITruckAfterTick* A : AfterSources) A->AfterTick(1.0 / double(TickRate()));
+	// (Again: a truck taken onto a deck this tick is kept apart from her lorry before Chaos next steps, not a
+	// tick later. Laid at the ramps' foot, in the ramps' boxes, the Carrier was thrown 290 m up, 9 Dec.)
+	if (!AfterSources.IsEmpty()) KeepApart();
 	for (ADITruck* T : Trucks)
 		if (IsValid(T)) T->EndSimTick(int32(TickCount));
 }

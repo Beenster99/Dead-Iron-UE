@@ -136,6 +136,38 @@ off in the same Chaos callback's contact modification, so in a deep rut she rest
 axles drag on its walls and berms. Every machine has one per truck (guests keep a copy of the dig map).
 Levels without a ground survey have none: their trucks meet the level as it stands.
 
+## Collision from real pieces
+
+Each part mesh is imported with one simple collision: a box for a small part or a panel, otherwise one
+26-sided hull (Tools/vehicles/ue_import_vehicles.py). Welded into a truck's Chaos body, the hull of a hollow
+part is a solid block. That covers her 'fixed' frame (one hull for the whole truck), a bed with sides, a tilt's
+hoops, a hard body, a roll cage and a roof rack. The block fills her bed or roof, so anything put there starts
+inside her and Chaos throws it out. On build 30's reruns, a generator set on the Ranger's bed was thrown 3.7 m
+up and knocked her over.
+
+Tools/vehicles/part_collision.py finds every part whose own collision takes more of a load space (her
+loadFloor and roofLoad, Data/Sim/Vehicles/<kind>.json) than its real pieces do. For each one it builds boxes
+from the part's surface:
+- voxelise the surface at 8 cm and shrink each box to the triangles inside it;
+- merge the boxes in pairs, cheapest in empty space first, never further into a load space than the metal
+  already is;
+- stop at 40 boxes for a frame and 16 for any other part.
+
+The result is written to Data/Vehicles/<kind>/collision.json, in each part's glTF frame about its pivot.
+ADITruck::BuildPieces welds these boxes, tagged DIPiece and attached to the part's mesh, in place of the
+mesh's own hull. ShowPart and PartBody weld or release them as the part goes on or comes off.
+
+The Physics workflow runs `part_collision.py --check`. It fails if a part fills a load space and has no
+boxes. Rerun the tool for that kind after a vehicle rebuild changes its parts.
+
+## Trucks carried on a deck
+
+A truck on a lorry's ramps or home on its deck is placed by the deck each tick (Sim/Haul/Deck, DeckPlace),
+as every truck was before Chaos. While she is, ADITruck::HoldOnDeck makes her body kinematic, and the deck's
+loads put her weight on the lorry. Where the deck lets her go (the ramps' foot, or tipped off), she goes back
+to Chaos at the speed it left her with (FPhysSync::bWrite). Left simulating and teleported up the rails every
+tick, a Ranger shoved the Carrier about (9 Dec: 12 m/s with its handbrake on, 88 degrees of lean read).
+
 ## Still to come in this stage
 
 - Rebuild the dug-ground patch only where the dig map changed (`FDigMap::ForEachChangedTile`, deep mud PR).

@@ -159,6 +159,9 @@ public:
 	// One Chaos substep of every truck whose body is a Chaos body (Vehicle/DITruckPhysics.h): physics
 	// thread, both sides (the host steps them; guests add the host's last forces).
 	void PhysicsSubstep(double Dt);
+	// (Physics thread, contact modification) Whether two trucks' bodies are kept apart (KeepApart's pairs):
+	// their contacts are switched off each substep, whatever the constraint between them has done yet.
+	bool AreApart(const AActor* A, const AActor* B) const;
 	// Every truck's own tick waits on it (Register adds the prerequisite).
 	FTickFunction& StepTickFunction() { return StepTick; }
 
@@ -189,6 +192,8 @@ private:
 	// Pairs of trucks whose Chaos bodies must not collide (a truck and her trailer or tug, a carried truck
 	// and her lorry): each held by a constraint of free motion with collision off between them.
 	void KeepApart();
+	mutable FCriticalSection ApartLock;
+	TSet<TPair<const AActor*, const AActor*>> ApartPairs;
 	UPROPERTY(Transient)
 	TMap<FString, TObjectPtr<class UPhysicsConstraintComponent>> ApartJoints;
 	FDITruckStepTick StepTick;

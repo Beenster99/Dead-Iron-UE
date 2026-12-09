@@ -11,13 +11,17 @@
 // (Saved/Screenshots/.../haul_home.png). Then (V5 PR 3) a Cromarty Sixty is stood near by: a drawbar
 // trailer with a deck and ramps, her winch still (no tug to wind it); her ramps are let down by hand and
 // a picture is saved (haul_sixty.png). Then (V5 PR 4) the rear winch is bolted on the Carrier: a second
-// hook at her tail is taken from its own rest by hand, as her front one, and put back on it. Each step logs "DI TEST PASS haul:<step>" or
+// hook at her tail is taken from its own rest by hand, as her front one, and put back on it. Then (0.13.0,
+// the person: "I tried to drive the scout up the ramps of the carrier and it drove through them") a second
+// Carrier is stood with her ramps down and a Scout driven at them in first: haul:drive-up passes when she
+// is 2 m past their foot and 25 cm up, fails if she goes past their foot at ground height (through them). Each step logs "DI TEST PASS haul:<step>" or
 // "DI TEST FAILED haul:<step>: why"; the run quits when done.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "DIHaulTest.generated.h"
 
 class ACameraActor;
@@ -36,7 +40,16 @@ public:
 private:
 	double Age = 0.0, StepAt = 0.0;
 	int32 Step = 0;
-	TWeakObjectPtr<ADITruck> Lorry, Dead, Sixty;
+	TWeakObjectPtr<ADITruck> Lorry, Dead, Sixty, Lorry2, Climber;
+	// The drive-up: the second Carrier's ramps' foot, the way up them, the Scout's height before, best so far.
+	FVector UpFoot = FVector::ZeroVector, UpDir = FVector::ForwardVector;
+	double UpZ0 = 0, UpBestAlong = -1e9, UpBestRise = 0;
+	bool bClimberHealed = false;
+	double NextLean = 0;
+	double NextWind = 0;
+	bool bUpWatched = false;   // (drive-up: her Chaos contacts watched for the last 10 s)
+	TMap<FString, DITruckPhysics::FContactSeen> UpSeenDiscard;   // (winding: when next to log where she is drawn and where her sim has her)
+	void Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrake, bool bStarter, bool bClimb = false);
 	FDITruckControls LorryControls;
 	// Where the Ranger was stood, and whether her handbrake has been let off for the winding.
 	FVector DeadAt = FVector::ZeroVector;
