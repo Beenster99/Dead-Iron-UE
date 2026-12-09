@@ -1,6 +1,7 @@
 #include "Workshop/DILoosePart.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "DeadIron.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
@@ -285,6 +286,8 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 	HangJoint = UDIRopeComponent::Hang(this, nullptr, HookAt, Mesh, EyeWorld, SlingCm, TEXT("liftChain"));
 	HangFrom = HookPoint;
 	SetActorTickEnabled(HangJoint != nullptr);
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] hang: %s hung on %s's hook on a Chaos joint (sling %.0f cm, simulating %d)%s"), *GetName(),
+		   *GetNameSafe(By), SlingCm, Mesh->IsSimulatingPhysics() ? 1 : 0, HangJoint ? TEXT("") : TEXT(": NO JOINT MADE"));
 	ForceNetUpdate();
 }
 
