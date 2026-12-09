@@ -526,13 +526,13 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 				Wheels += FString::Printf(TEXT(" [%s %.0f N, slip %.2f m/s, sunk %.0f cm, soft %.2f]"), Wh.Contact ? TEXT("on") : TEXT("off"), Wh.Load, Wh.Slip, Wh.Sink * 100.0, Wh.Soft);
 			UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up stalled: wheels%s; clutch %.2f, engine torque %.0f N m"), *Wheels, S->SimState()->Engine.Clutch, S->SimState()->Engine.Torque);
 			// What her body touched in the last few seconds of trying (watched from 30 s on).
-			TMap<FString, DITruckPhysics::FContactSeen> Seen;
-			DITruckPhysics::TakeContacts(Seen);
+			TMap<FString, DITruckPhysics::FContactSeen> Met;
+			DITruckPhysics::TakeContacts(Met);
 			DITruckPhysics::WatchContacts(nullptr);
-			for (const TPair<FString, DITruckPhysics::FContactSeen>& P : Seen)
-				UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *P.Key,
-					P.Value.Points, P.Value.Disabled, P.Value.MinSeparationCm, *P.Value.Normal.ToCompactString(), *P.Value.Where.ToCompactString());
-			if (Seen.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met nothing in Chaos")); }
+			for (const TPair<FString, DITruckPhysics::FContactSeen>& Hit : Met)
+				UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *Hit.Key,
+					Hit.Value.Points, Hit.Value.Disabled, Hit.Value.MinSeparationCm, *Hit.Value.Normal.ToCompactString(), *Hit.Value.Where.ToCompactString());
+			if (Met.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met nothing in Chaos")); }
 		}
 		if (In > 40.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), FString::Printf(TEXT("not up them after 40 s (engine %s): "), bRunning ? TEXT("running") : TEXT("not running")) + Seen); return; }
 		return;

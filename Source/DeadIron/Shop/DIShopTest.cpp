@@ -857,9 +857,9 @@ void ADIShopTest::TickHost()
 			FVector JFront = JRack->GetActorQuat().RotateVector(JLocal.GetExtent().X < JLocal.GetExtent().Y ? FVector::ForwardVector : FVector::RightVector);
 			FCollisionQueryParams JQ(SCENE_QUERY_STAT(DIShopTestJerry), false, Me);
 			JQ.AddIgnoredActor(Jerry);
-			auto Clear = [&](const FVector& F) {
-				const FVector At = FVector(ShelfAim.X, ShelfAim.Y, Me->GetActorLocation().Z) + F * 105.0;
-				return !GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(34.f, 80.f), JQ);
+			auto Clear = [&](const FVector& Way) {
+				const FVector StandAt = FVector(ShelfAim.X, ShelfAim.Y, Me->GetActorLocation().Z) + Way * 105.0;
+				return !GetWorld()->OverlapBlockingTestByChannel(StandAt, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(34.f, 80.f), JQ);
 			};
 			if (!Clear(JFront) && Clear(-JFront)) JFront = -JFront;
 			const FVector JStand = FVector(ShelfAim.X, ShelfAim.Y, Me->GetActorLocation().Z) + JFront * 105.0;
