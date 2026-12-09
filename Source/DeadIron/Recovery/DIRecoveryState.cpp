@@ -275,6 +275,9 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			// (The cable into its loop, linked through the hook's eye; the hook hangs from the rest, its point
 			// toward her nose.)
 			const FVector Hang = Rest;
+			// (Wound on her drum: a stub drawn from fairlead to rest, not the drum's whole cable of beads packed
+			// into her bumper, which shoved her along, 9 Dec: UDIRopeComponent::SetStowed.)
+			if (D->Cable) D->Cable->SetStowed(true);
 			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
 			D->Second->SetShown(false);
 			const FVector Up = T->GetActorUpVector();
@@ -293,6 +296,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 		}
 		else
 		{
+			if (D->Cable) D->Cable->SetStowed(false);
 			const bool bTaut = W.Tension > 50.f;
 			const double Out = double(W.Cable) * 100.0;
 			FVector Block;
