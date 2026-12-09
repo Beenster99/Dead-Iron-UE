@@ -379,5 +379,33 @@ int main()
 		SIMTEST_CHECK(FarMost < Most / 2 + 2, "far off, it draws fewer puffs");
 	}
 
+	SIMTEST_SECTION("A tailpipe's gas leaves along the pipe, then rises (0.13.0: the Scout's went straight up)");
+	{
+		ExhaustIn In;
+		In.Running = true;
+		In.Rpm = 900;
+		In.Rack = 0.2;
+		In.Mass = 1600;
+		In.Year = 1988;
+		const ExhaustLook O = Look(L, In);
+		Plume P(80, 11);
+		const P3 Mouth(0, 0, 0.4), Back(-1, 0, 0), Calm(0, 0, 0);
+		for (int k = 0; k < 600; k++) P.Step(1.0 / 60, Mouth, P3(), Back, O, Calm);
+		double YoungX = 0, YoungZ = 0, OldZ = 0;
+		int NY = 0, NO = 0;
+		for (const Puff& Pf : P.All())
+		{
+			if (Pf.Age < 0.25) { YoungX += Mouth.X - Pf.At.X; YoungZ += Pf.At.Z - Mouth.Z; NY++; }
+			else if (Pf.Age > 1.0) { OldZ += Pf.At.Z - Mouth.Z; NO++; }
+		}
+		if (SIMTEST_CHECK(NY > 0 && NO > 0, "young and old puffs both there"))
+		{
+			YoungX /= NY, YoungZ /= NY, OldZ /= NO;
+			std::printf("  young puffs %.2f m back, %.2f m up; old ones %.2f m up\n", YoungX, YoungZ, OldZ);
+			SIMTEST_CHECK(YoungX > 2.0 * std::max(0.0, YoungZ), "the young puffs go back along the pipe more than up");
+			SIMTEST_CHECK(OldZ > YoungZ + 0.1, "then rise with their own heat");
+		}
+	}
+
 	return SimTest::Finish("exhaust_test");
 }

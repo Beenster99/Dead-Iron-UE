@@ -2798,6 +2798,18 @@
       0.78,
       0.8
      ]
+    },
+    {
+     "tag": "knob_red",
+     "finish": "bakelite",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.35,
+     "color": [
+      0.42,
+      0.02,
+      0.015
+     ]
     }
    ]
   },

@@ -1552,6 +1552,29 @@
     "outline"
    ],
    "why": "detail (the person, 2 Dec 17:49: \"more circular (not with edges)\"): the old mesh refined, its round pieces truly round and its plates chamfered."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "tags"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
+  },
+  {
+   "part": "lead2",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): engine parts poking through a shut bonnet. Tools/vehicles/bonnet_clearance.py lowers this plug lead 2 cm so it clears the bonnet by 1 cm."
+  },
+  {
+   "part": "lead3",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): engine parts poking through a shut bonnet. Tools/vehicles/bonnet_clearance.py lowers this plug lead 2 cm so it clears the bonnet by 1 cm."
   }
  ],
  "addSurfaces": [
@@ -1729,6 +1752,11 @@
    "part": "tailgate",
    "tag": "rubber",
    "why": "The person, 7 Dec 2026 (build 26): \"The rear wheel on the back door of the Lochaber Scout should be removable and fit to the wheels in case of a puncture\". The door's own rubber seal and the carrier's steel studs."
+  },
+  {
+   "part": "fixed",
+   "tag": "knob_red",
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
   }
  ],
  "floating": [

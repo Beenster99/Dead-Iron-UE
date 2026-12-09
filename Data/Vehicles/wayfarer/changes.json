@@ -1400,6 +1400,77 @@
     "outline"
    ],
    "why": "The person, 2 Dec 2026: put the raised roofs back to their original height and make the avatar smaller with a proper seating position instead (raise_cab.py, #271, had raised the Wayfarer's 11 cm). The roof's fitting point is on the hoops' top, the cab console's under the new roof."
+  },
+  {
+   "part": "fixed",
+   "fields": [
+    "tags"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
+  },
+  {
+   "part": "injector0",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "injector1",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "injector2",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "injector3",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "injector4",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "injector5",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "injector6",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "injector7",
+   "fields": [
+    "pivot",
+    "pivotUE"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
   }
  ],
  "addSurfaces": [
@@ -1432,7 +1503,61 @@
    "part": "*",
    "tag": "lamp_red",
    "why": "The person, 2 Dec 17:49: \"a more noticeable difference in materials\" (chrome edges, rubber round windows, trim lights): a rebuilt part may carry lamp_red where the real part has it."
+  },
+  {
+   "part": "fixed",
+   "tag": "knob_red",
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
   }
  ],
- "floating": []
+ "floating": [
+  {
+   "parts": [
+    "injector0"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "parts": [
+    "injector1"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "parts": [
+    "injector2"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "parts": [
+    "injector3"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "parts": [
+    "injector4"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "parts": [
+    "injector5"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "parts": [
+    "injector6"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "parts": [
+    "injector7"
+   ],
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  }
+ ]
 }

@@ -29,6 +29,9 @@ struct FDIWorks
 {
 	DeadIronSim::V3 Points[int32(EDIServicePoint::Count)];
 	DeadIronSim::V3 Exhaust{1.16, 3.03, -1.44};
+	// The way her exhaust's mouth looks (a unit direction, design frame): straight up for a stack; a tailpipe's
+	// back and out to her side. Its gas leaves that way before its own heat lifts it (Sim/Exhaust Plume).
+	DeadIronSim::V3 ExhaustOut{0, 1, 0};
 	DeadIronSim::V3 LockerMin{0.56, 0.7, 0.3}, LockerMax{1.16, 1.1, 0.9};
 	// The dash's four small dials (oil, water, volts, fuel) and the rev counter, and their radii.
 	DeadIronSim::V3 Dials[5];

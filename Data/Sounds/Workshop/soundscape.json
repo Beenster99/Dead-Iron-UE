@@ -124,5 +124,10 @@
   "gain": 1.0,
   "reach": "loud",
   "pitch": 0.05
+ },
+ "switch": {
+  "gain": 0.6,
+  "reach": "cab",
+  "pitch": 0.05
  }
 }
