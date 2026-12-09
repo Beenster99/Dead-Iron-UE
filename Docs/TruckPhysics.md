@@ -160,6 +160,14 @@ mesh's own hull. ShowPart and PartBody weld or release them as the part goes on 
 The Physics workflow runs `part_collision.py --check`. It fails if a part fills a load space and has no
 boxes. Rerun the tool for that kind after a vehicle rebuild changes its parts.
 
+## Trucks carried on a deck
+
+A truck on a lorry's ramps or home on its deck is placed by the deck each tick (Sim/Haul/Deck, DeckPlace),
+as every truck was before Chaos. While she is, ADITruck::HoldOnDeck makes her body kinematic, and the deck's
+loads put her weight on the lorry. Where the deck lets her go (the ramps' foot, or tipped off), she goes back
+to Chaos at the speed it left her with (FPhysSync::bWrite). Left simulating and teleported up the rails every
+tick, a Ranger shoved the Carrier about (9 Dec: 12 m/s with its handbrake on, 88 degrees of lean read).
+
 ## Still to come in this stage
 
 - Rebuild the dug-ground patch only where the dig map changed (`FDigMap::ForEachChangedTile`, deep mud PR).

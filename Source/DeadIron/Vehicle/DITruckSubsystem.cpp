@@ -397,10 +397,11 @@ void UDITruckSubsystem::StepGroup(TArrayView<ADITruck* const> Group, double Dt, 
 			// substep (righted, laid on a deck, set by a test): then the body goes there.
 			ADITruck::FPhysSync& Sy = T->PhysSync;
 			DeadIronSim::TruckState& S = *F.S;
-			const bool bMoved = Sy.bSet && ((S.Pos - Sy.Pos).Length() > 1e-9 || (S.Vel - Sy.Vel).Length() > 1e-9 || (S.AngVel - Sy.AngVel).Length() > 1e-9 ||
-											std::fabs(S.Rot.x - Sy.Rot.x) + std::fabs(S.Rot.y - Sy.Rot.y) + std::fabs(S.Rot.z - Sy.Rot.z) + std::fabs(S.Rot.w - Sy.Rot.w) > 1e-9);
+			const bool bMoved = Sy.bWrite || (Sy.bSet && ((S.Pos - Sy.Pos).Length() > 1e-9 || (S.Vel - Sy.Vel).Length() > 1e-9 || (S.AngVel - Sy.AngVel).Length() > 1e-9 ||
+											std::fabs(S.Rot.x - Sy.Rot.x) + std::fabs(S.Rot.y - Sy.Rot.y) + std::fabs(S.Rot.z - Sy.Rot.z) + std::fabs(S.Rot.w - Sy.Rot.w) > 1e-9));
 			if (bMoved)
 			{
+				Sy.bWrite = false;
 				F.Body.Write(S.Pos, S.Rot, S.Vel, S.AngVel);
 				F.Body.Wake();
 				T->bResting = false;
@@ -516,7 +517,8 @@ void UDITruckSubsystem::KeepApart()
 {
 	TSet<FString> Want;
 	auto Pair = [&](ADITruck* A, ADITruck* B) {
-		if (!IsValid(A) || !IsValid(B) || A == B || !A->UsesPhysicsBody() || !B->UsesPhysicsBody()) return;
+		// (Held kinematic on the deck, she is still a Chaos body, and must not meet her lorry's.)
+		if (!IsValid(A) || !IsValid(B) || A == B || !A->InChaos() || !B->InChaos()) return;
 		if (A->GetName() > B->GetName()) Swap(A, B);
 		const FString Key = A->GetName() + TEXT("|") + B->GetName();
 		Want.Add(Key);

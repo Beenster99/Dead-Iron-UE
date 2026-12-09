@@ -314,7 +314,24 @@ void ADILieTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.5) return;
 		if (!bTapped)
 		{
-			if (P->RoomToStand()) return Fail(TEXT("under"), TEXT("under her middle, there is room to stand"));
+			if (P->RoomToStand())
+			{
+				// (What of hers is near them, for whoever reads the log: her boxes for people on foot and where they are.)
+				const FVector At = P->GetActorLocation();
+				UE_LOG(LogDeadIron, Display, TEXT("lie test: room to stand at %s; she is at %s turned %s, bounds middle %s"), *At.ToCompactString(),
+					*Truck->GetActorLocation().ToCompactString(), *Truck->GetActorRotation().ToCompactString(), *TruckMiddle().ToCompactString());
+				TArray<UPrimitiveComponent*> Prims;
+				Truck->GetComponents<UPrimitiveComponent>(Prims);
+				for (const UPrimitiveComponent* C : Prims)
+				{
+					if (!C || C->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block) continue;
+					const FBox B = C->Bounds.GetBox();
+					if (B.ComputeSquaredDistanceToPoint(At) > FMath::Square(300.0)) continue;
+					UE_LOG(LogDeadIron, Display, TEXT("lie test:   %s (%s) %s..%s"), *C->GetName(), C->IsCollisionEnabled() ? TEXT("on") : TEXT("off"),
+						*B.Min.ToCompactString(), *B.Max.ToCompactString());
+				}
+				return Fail(TEXT("under"), TEXT("under her middle, there is room to stand"));
+			}
 			bTapped = true;
 			StepAge = 0.5;
 			Tap(EDIKey::Lie);

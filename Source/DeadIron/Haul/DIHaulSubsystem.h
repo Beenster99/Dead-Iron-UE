@@ -73,6 +73,8 @@ private:
 	// The decks' view of every truck (rebuilt once a tick, or when the hands need it).
 	std::vector<DeadIronSim::DeckMember> Members;
 	TArray<ADITruck*> MemberTrucks;
+	// Trucks held kinematic on a deck (ADITruck::HoldOnDeck), to give back to Chaos once let go.
+	TArray<TWeakObjectPtr<ADITruck>> OnDecks;
 	int64 MembersTick = -1;
 	// (Game thread, PrepareStep) a copy of Members and the lorries with ramps by their index in it, for
 	// AddPulls on the physics thread: the game thread may rebuild Members (HostToggleRamps) mid-step.

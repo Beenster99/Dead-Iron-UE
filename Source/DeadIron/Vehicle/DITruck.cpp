@@ -1133,15 +1133,37 @@ void ADITruck::TestGlide(const FVector& From, const FVector& Vel, float Yaw)
 void ADITruck::StopGlide()
 {
 	bGlide = false;
-	// (Back to Chaos: her body simulating again, her parts welded to it, her mass as before.)
+	if (!bOnDeck) BackToChaos();
+}
+
+void ADITruck::BackToChaos()
+{
 	if (Root && SimPtr && !Root->IsSimulatingPhysics())
 	{
 		Root->SetSimulatePhysics(true);
 		for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 		AppliedMass = -1;
 		ApplyMass();
-		PhysSync.bSet = false;
+		// (Where her sim has her, at its speed: let off a deck rolling, she goes on rolling.)
+		PhysSync.bWrite = true;
 	}
+}
+
+void ADITruck::HoldOnDeck(bool bHold)
+{
+	if (bHold)
+	{
+		// (Only a Chaos truck: a guest's is kinematic already, and -DITrucksNoChaos has none.)
+		if (bOnDeck || !Root || !Root->IsSimulatingPhysics()) return;
+		bOnDeck = true;
+		Root->SetSimulatePhysics(false);
+		bResting = false;
+		StillSubsteps = 0;
+		return;
+	}
+	if (!bOnDeck) return;
+	bOnDeck = false;
+	if (!bGlide) BackToChaos();
 }
 
 void ADITruck::FollowChase(float Dt)

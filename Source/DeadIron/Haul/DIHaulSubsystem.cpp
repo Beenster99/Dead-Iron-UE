@@ -220,6 +220,19 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 	if (Events.size() > 256) Events.erase(Events.begin(), Events.end() - 256);
 	for (int32 i = 0; i < MemberTrucks.Num(); i++)
 		if (Members[size_t(i)].Deck) ShowRamps(MemberTrucks[i], Members[size_t(i)]);
+	// A truck on the rails or home is the deck's to place (DeckPlace, each tick): her body kinematic while she
+	// is, back to Chaos where it lets her go (at the ramps' foot, or tipped off), at the speed it left her with.
+	TArray<TWeakObjectPtr<ADITruck>> Now;
+	for (int32 i = 0; i < MemberTrucks.Num(); i++)
+	{
+		const DeadIronSim::DeckMember& M = Members[size_t(i)];
+		if (!M.C || !M.C->Lorry || !IsValid(MemberTrucks[i])) continue;
+		MemberTrucks[i]->HoldOnDeck(true);
+		if (MemberTrucks[i]->OnDeck()) Now.Add(MemberTrucks[i]);
+	}
+	for (const TWeakObjectPtr<ADITruck>& W : OnDecks)
+		if (ADITruck* T = W.Get(); T && !Now.Contains(W)) T->HoldOnDeck(false);
+	OnDecks = MoveTemp(Now);
 }
 
 void UDIHaulSubsystem::ShowRamps(ADITruck* T, const DeadIronSim::DeckMember& M)

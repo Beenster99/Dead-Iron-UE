@@ -61,7 +61,7 @@ void ADIHaulTest::Quit()
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
 }
 
-void ADIHaulTest::Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrake, bool bStarter)
+void ADIHaulTest::Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrake, bool bStarter, bool bClimb)
 {
 	if (!T) return;
 	FDITruckControls C;
@@ -71,7 +71,11 @@ void ADIHaulTest::Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrak
 	C.Brake = Brake;
 	// (Cranked in neutral: in gear her starter doesn't turn her, as the drive test starts its trucks.)
 	C.Gear = bStarter || Throttle <= 0.f ? 0 : 1;
-	C.Range = 1;
+	// (Up a lorry's ramps as a driver would take them: low range, four-wheel drive, the diffs locked. In
+	// high range a Scout got 35 cm up the Carrier's and stalled, 9 Dec.)
+	C.Range = bClimb ? 0 : 1;
+	C.bFourWD = bClimb;
+	C.bDiffLock = bClimb;
 	C.bHandbrake = bHandbrake;
 	T->HostSetControls(C);
 }
@@ -481,13 +485,14 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		const bool bRunning = S->SimState()->Engine.Running;
 		// (Cranked in bursts, as a driver does: a second on, half a second off.)
 		const bool bCrank = !bRunning && FMath::Fmod(In, 1.5) < 1.0;
-		Drive(S, bRunning ? 0.6f : 0.f, 0.f, !bRunning, bCrank);
+		Drive(S, bRunning ? 0.8f : 0.f, 0.f, !bRunning, bCrank, true);
 		const FVector P = S->GetActorLocation();
 		const double Along = FVector::DotProduct(P - UpFoot, UpDir);
 		const double Rise = P.Z - UpZ0;
 		UpBestAlong = FMath::Max(UpBestAlong, Along);
 		UpBestRise = FMath::Max(UpBestRise, Rise);
-		const FString Seen = FString::Printf(TEXT("her middle %.0f cm past the ramps' foot, %.0f cm up (best %.0f cm up)"), Along, Rise, UpBestRise);
+		const FString Seen = FString::Printf(TEXT("her middle %.0f cm past the ramps' foot, %.0f cm up (best %.0f cm up), %.2f m/s at %.0f rpm, gear %d range %d"), Along, Rise, UpBestRise,
+			S->SimState()->Speed, S->SimState()->Engine.Rpm, int32(S->SimState()->Gear), int32(S->SimState()->Range));
 		if (Along > 200.0 && Rise > 25.0)
 		{
 			Pass(TEXT("drive-up (") + Seen + FString::Printf(TEXT(", %.1f s)"), In));
