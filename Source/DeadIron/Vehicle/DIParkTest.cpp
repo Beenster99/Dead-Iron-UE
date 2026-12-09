@@ -9,6 +9,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 
 bool ADIParkTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIParkTest")); }
@@ -151,8 +152,23 @@ void ADIParkTest::LogState(double In) const
 	const double Roll = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Q.RotateVector(FVector(1, 0, 0)).Z, -1.0, 1.0)));
 	const FVector V = Body->GetPhysicsLinearVelocity();
 	FString Wh;
-	for (const auto& W : S->Wheels)
-		Wh += FString::Printf(TEXT(" [%s %.1fkN w%.2f s%.2f bx%.3f by%.3f sink%.2f soft%.2f]"), W.Contact ? TEXT("on") : TEXT("off"), W.Load / 1000.0, W.Omega, W.Slip, W.Bx, W.By, W.Sink, W.Soft);
+	for (int32 i = 0; i < int32(S->Wheels.size()); i++)
+	{
+		const auto& W = S->Wheels[size_t(i)];
+		// (A made thing her wheel's probe stands it on, and that face's normal: Unreal's axes.)
+		FString Made;
+		if (T->WheelHits.IsValidIndex(i) && T->WheelHits[i].IsSet())
+		{
+			const DeadIronSim::WheelHit& H = T->WheelHits[i].GetValue();
+			Made = FString::Printf(TEXT(" made %.2fm n%s"), H.Dist, *DITruckFrame::DirToUnreal(H.Normal).ToCompactString());
+		}
+		Wh += FString::Printf(TEXT(" [%s %.1fkN w%.2f s%.2f bx%.3f by%.3f sink%.2f soft%.2f wet%.2f%s]"), W.Contact ? TEXT("on") : TEXT("off"), W.Load / 1000.0, W.Omega, W.Slip, W.Bx, W.By, W.Sink, W.Soft, W.WaterDepth, *Made);
+	}
+	// What her sim hands Chaos (gravity is Chaos's own): in her frame, along her nose, to her right, up.
+	const FVector Fu = DITruckFrame::DirToUnreal(T->LastForce);
+	const FVector Nose = Q.RotateVector(FVector(0, -1, 0)), Right = Q.RotateVector(FVector(1, 0, 0)), Upv = Q.GetUpVector();
+	UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: her sim's force on her body %.0f N along, %.0f N right, %.0f N up (her weight %.0f N); torque %s N m; %d pulls"), *Step(), In,
+		FVector::DotProduct(Fu, Nose), FVector::DotProduct(Fu, Right), FVector::DotProduct(Fu, Upv), Body->GetMass() * 9.81, *DITruckFrame::DirToUnreal(T->LastTorque).ToCompactString(), int32(S->Pulls.size()));
 	UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: %.1f cm/s (along her %.1f), turning %.2f deg/s, %.0f cm from where she was put, pitch %.1f roll %.1f, %s, gear %d, handbrake %s, sim speed %.2f m/s;%s"),
 		*Step(), In, V.Size(), FVector::DotProduct(V, Q.RotateVector(FVector(0, -1, 0))), Body->GetPhysicsAngularVelocityInDegrees().Size(),
 		FVector::Dist2D(T->GetActorLocation(), StillPos), Pitch, Roll, T->bResting ? TEXT("resting") : TEXT("awake"), S->Gear, S->Handbrake ? TEXT("on") : TEXT("off"), S->Vel.Length(), *Wh);
@@ -233,6 +249,14 @@ void ADIParkTest::Tick(float DeltaSeconds)
 		{
 			R->SetNotifyRigidBodyCollision(true);
 			R->OnComponentHit.AddUniqueDynamic(this, &ADIParkTest::OnHit);
+		}
+		{
+			FHitResult Over;
+			FCollisionQueryParams Op(SCENE_QUERY_STAT(DIParkOver), true, Truck.Get());
+			if (W->LineTraceSingleByObjectType(Over, At + FVector(0, 0, 3000), At - FVector(0, 0, 5000), FCollisionObjectQueryParams(ECC_WorldStatic), Op))
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("park test: %s: the first static thing down from 30 m over her: %s.%s at Z %.0f"), *Step(), Over.GetActor() ? *Over.GetActor()->GetName() : TEXT("?"), Over.GetComponent() ? *Over.GetComponent()->GetName() : TEXT("?"), Over.ImpactPoint.Z);
+			}
 		}
 		UE_LOG(LogDeadIron, Display, TEXT("park test: %s stood at %s, yaw %.0f, ground slope %.1f deg"), *Step(), *At.ToString(), Yaw, SlopeDeg);
 		StillPos = Truck->GetActorLocation();
