@@ -13,6 +13,7 @@
 // Frame: the sim's (Sim/Vehicle): metres, x east, z south, y up.
 #pragma once
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
