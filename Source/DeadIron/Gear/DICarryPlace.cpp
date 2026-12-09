@@ -248,8 +248,10 @@ void FDICarryPlace::Update(APawn* P, APlayerController* PC, const AActor* Thing,
 	const FVector Loc = At - Turn.RotateVector(Bottom) + FVector(0.0, 0.0, 0.2);
 	ActorAt = FTransform(Turn, Loc, Scale);
 	// Room for it there: nothing it would be put down into (her body, another part, someone).
-	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
-	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
+	// (Its own height less a centimetre and a half, from 2.7 cm over the spot: a 48 cm jerry can on a board with
+	// 49 cm over it was refused, its box lifted 3 cm into the board above, 0.13.0 playtest.)
+	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z - 1.5));
+	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 1.0);
 	bOk = !bTooBigForShelf && !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, FCollisionShape::MakeBox(Half), Q)
 		&& !IntoTruckPart(World, Centre, Turn, Half);
 	WhyNot.Reset();
@@ -374,8 +376,10 @@ bool FDICarryPlace::OntoLoadSpace(APawn* P, APlayerController* PC, const FVector
 	// Room for it there (her own body's box aside): nothing it would go into, nothing already riding there.
 	FCollisionQueryParams Room(Q);
 	Room.AddIgnoredActor(T);
-	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z * 0.9));
-	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 3.0);
+	// (Its own height less a centimetre and a half, from 2.7 cm over the spot: a 48 cm jerry can on a board with
+	// 49 cm over it was refused, its box lifted 3 cm into the board above, 0.13.0 playtest.)
+	const FVector Half(FMath::Max(2.0, Ext.X * 0.9), FMath::Max(2.0, Ext.Y * 0.9), FMath::Max(2.0, Ext.Z - 1.5));
+	const FVector Centre = Loc + Turn.RotateVector(Mid) + FVector(0.0, 0.0, 1.0);
 	const FCollisionShape Shape = FCollisionShape::MakeBox(Half);
 	const bool bFree = !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_PhysicsBody, Shape, Room)
 		&& !World->OverlapBlockingTestByChannel(Centre, Turn, ECC_Visibility, Shape, Room);

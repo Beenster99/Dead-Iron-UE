@@ -109,8 +109,10 @@ FVector ADILieTest::FreeWay(float Dist) const
 		const FCollisionShape Up = FCollisionShape::MakeCapsule(Cap->GetScaledCapsuleRadius(), Stand);
 		const FVector Feet = At - FVector(0, 0, Cap->GetScaledCapsuleHalfHeight() + 2.f);
 		bool bRoom = true;
-		for (const float F : {0.5f, 0.75f, 1.f})
-			bRoom = bRoom && !GetWorld()->OverlapBlockingTestByChannel(Feet + Dir * (Dist * F) + FVector(0, 0, Stand + 3.f), FQuat::Identity, ECC_Pawn, Up, Q);
+		// (Every 25 cm from a metre on: checked at half, three quarters and the whole way only, a roll of 2 m
+		// on a 3 m way ended under the shed's bench, 9 Dec.)
+		for (float D = FMath::Min(100.f, Dist); D <= Dist + 1.f && bRoom; D += 25.f)
+			bRoom = !GetWorld()->OverlapBlockingTestByChannel(Feet + Dir * D + FVector(0, 0, Stand + 3.f), FQuat::Identity, ECC_Pawn, Up, Q);
 		if (bRoom) return Dir;
 	}
 	return FVector::ZeroVector;

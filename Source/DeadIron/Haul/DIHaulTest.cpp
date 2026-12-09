@@ -302,9 +302,21 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 			// (Where the deck has her and where she is drawn: held kinematic on the deck, the two are one.)
 			NextWind = In + 3.0;
 			const FVector SimAt = D->SimState() ? DITruckFrame::ToUnreal(D->SimState()->Pos) : FVector::ZeroVector;
-			UE_LOG(LogDeadIron, Display, TEXT("haul test: winding %.1f s: she is drawn at %s, her sim at %s, %s, %s; the Carrier at %s"), In,
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: winding %.1f s: she is drawn at %s, her sim at %s, %s, %s; the Carrier at %s turned %s at %.0f cm/s"), In,
 				*D->GetActorLocation().ToCompactString(), *SimAt.ToCompactString(), D->UsesPhysicsBody() ? TEXT("simulating") : TEXT("not simulating"),
-				D->OnDeck() ? TEXT("held on the deck") : TEXT("not held"), *L->GetActorLocation().ToCompactString());
+				D->OnDeck() ? TEXT("held on the deck") : TEXT("not held"), *L->GetActorLocation().ToCompactString(), *L->GetActorRotation().ToCompactString(), L->GetVelocity().Size());
+			// What the Carrier's body met since the last line, and the outside pulls on her now (the deck's
+			// loads, the winch's): what moves her while she is meant to stand.
+			TMap<FString, DITruckPhysics::FContactSeen> Met;
+			DITruckPhysics::TakeContacts(Met);
+			for (const TPair<FString, DITruckPhysics::FContactSeen>& Hit : Met)
+				UE_LOG(LogDeadIron, Display, TEXT("haul test:   the Carrier met %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *Hit.Key,
+					Hit.Value.Points, Hit.Value.Disabled, Hit.Value.MinSeparationCm, *Hit.Value.Normal.ToCompactString(), *Hit.Value.Where.ToCompactString());
+			DITruckPhysics::WatchContacts(L);
+			if (const DeadIronSim::TruckState* Ls = L->SimState())
+				for (const DeadIronSim::OutsideForce& Pl : Ls->Pulls)
+					UE_LOG(LogDeadIron, Display, TEXT("haul test:   a pull on the Carrier: %.0f N (%.0f, %.0f, %.0f) at (%.2f, %.2f, %.2f) m"), Pl.F.Length(), Pl.F.x, Pl.F.y, Pl.F.z, Pl.At.x, Pl.At.y, Pl.At.z);
+			if (const DeadIronSim::WinchState* Wd = Wn) { UE_LOG(LogDeadIron, Display, TEXT("haul test:   her winch: tension %.0f N, cable %.2f m, %s"), Wd->Tension, Wd->Cable, Wd->Slack ? TEXT("slack (the deck moves her)") : TEXT("pulling")); }
 		}
 		if (!Haul->IsHome(D))
 		{
