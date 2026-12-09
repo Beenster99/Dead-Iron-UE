@@ -229,6 +229,26 @@ void ADITruck::BeginPlay()
 	ShowHost(0.f);
 }
 
+const FName ADITruck::OwnedTag(TEXT("DIOwned"));
+
+void ADITruck::HostControlsFromState()
+{
+	if (!State) return;
+	Applied.bHandbrake = State->Handbrake;
+	Applied.Gear = int8(State->Gear);
+	Applied.Range = uint8(State->Range);
+	Applied.bLights = State->Lights;
+	Applied.bWorkLights = State->WorkLights;
+	Applied.bHeater = State->Heater;
+	Applied.bBlade = State->Blade;
+	Applied.bSpade = State->Spade;
+	Applied.bFourWD = State->FourWD;
+	Applied.bDiffLock = State->DiffLock;
+	Applied.bMaster = State->Master;
+	Applied.bStop = State->Stop;
+	Want = Sent = Applied;
+}
+
 void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
 {
 	// (Her passengers stood down at her door first: sent away, or the level going.)

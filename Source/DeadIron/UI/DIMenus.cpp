@@ -17,6 +17,15 @@
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
 #include "Weather/Snow.h"
+#include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
+#include "Shed/DIShedSubsystem.h"
+#include "Sim/Fix/Service.h"
+#include "Sim/Vehicle/Truck.h"
+#include "Sim/Workshop/Finish.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSaves.h"
+#include "Workshop/DITeardownComponent.h"
 
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -113,6 +122,22 @@ struct FMenuTest
 				if (W->IsGameWorld())
 					if (ADIPlayerController* P = Cast<ADIPlayerController>(W->GetFirstPlayerController())) return P;
 		return nullptr;
+	}
+	// The saved trucks' check (marktruck, expect:trucks, expect:marked).
+	static constexpr double MarkTank = 23.25, MarkCharge = 0.375, MarkTyre = 0.625, MarkRust = 0.8125;
+	FName MarkPart;
+	static ADITruck* MarkCandidate(UWorld* W)
+	{
+		ADITruck* Best = nullptr;
+		if (!W) return nullptr;
+		for (TActorIterator<ADITruck> It(W); It; ++It)
+		{
+			if (!It->ActorHasTag(ADITruck::OwnedTag) || It->IsTrailer() || !It->SimState()) continue;
+			const UDIFixComponent* Fx = It->FindComponentByClass<UDIFixComponent>();
+			const UDITeardownComponent* Td = It->FindComponentByClass<UDITeardownComponent>();
+			if (Fx && Fx->HostReady() && Td && Td->HasStarted()) Best = *It;
+		}
+		return Best;
 	}
 	void Fail(const FString& Step, const FString& Why)
 	{
@@ -231,6 +256,40 @@ struct FMenuTest
 				}
 			return TEXT("no such action");
 		}
+		if (Key == TEXT("order"))
+		{
+			// order:<kind>: a truck ordered at the shed's board, as a player orders one (the saved trucks' check).
+			UDIShedSubsystem* Shed = UDIShedSubsystem::Get(W);
+			if (!Shed || !P || !P->GetPawn()) return TEXT("no shed or no player yet");
+			FString Said;
+			if (!Shed->HostOrderAny(FName(*Value), P->GetPawn(), Said)) return TEXT("the order was refused: ") + Said;
+			UE_LOG(LogDeadIron, Display, TEXT("title: ordered a %s: %s"), *Value, *Said);
+			return FString();
+		}
+		if (Key == TEXT("marktruck"))
+		{
+			// The last owned truck given marks a new game never has (fuel, battery, a tyre, a cap, a part's rust),
+			// once it has been dealt and started: expect:marked looks for them after the load (0.13.0: "continuing
+			// an existing game deletes my trucks").
+			ADITruck* T = MarkCandidate(W);
+			if (!T) return TEXT("no owned truck ready to mark yet");
+			DeadIronSim::TruckState* S = T->SimState();
+			UDIFixComponent* Fx = T->FindComponentByClass<UDIFixComponent>();
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			const TArray<FName> Parts = Td->HostFinishedParts();
+			if (Parts.Num() == 0) return TEXT("its parts have no finishes");
+			S->Systems.Tank = MarkTank;
+			S->Systems.Charge = MarkCharge;
+			if (S->Wheels.Num() > 0) S->Wheels[0].Pressure = MarkTyre;
+			Fx->HostFixState()->bRadCap = true;
+			Fx->HostRepublish();
+			MarkPart = Parts[0];
+			Td->HostFinishFor(MarkPart)->Rust = MarkRust;
+			Td->HostFinishChanged();
+			UE_LOG(LogDeadIron, Display, TEXT("title: marked %s (tank %.2f, battery %.3f, tyre 0 %.3f, radiator cap off, %s rust %.3f)"), *T->GetName(), MarkTank,
+				MarkCharge, MarkTyre, *MarkPart.ToString(), MarkRust);
+			return FString();
+		}
 		if (Key == TEXT("expect")) return Expect(W, Value);
 		TSharedPtr<SDIFrontMenu> M = Current().Pin();
 		if (!M.IsValid() || !P || !P->IsMenuUp()) return TEXT("no menu up");
@@ -312,6 +371,44 @@ struct FMenuTest
 			TSharedPtr<SDIFrontMenu> M = Current().Pin();
 			Have = M.IsValid() ? M->PageTitle() : FString(TEXT("(no menu)"));
 			bOk = Have.Equals(Want.Replace(TEXT("_"), TEXT(" ")), ESearchCase::IgnoreCase);
+		}
+		else if (Name == TEXT("trucks"))
+		{
+			// The trucks the players own, once a loaded game's are all back on (UDITruckSaves).
+			const UDITruckSaves* Saves = UDITruckSaves::Get(W);
+			if (Saves && Saves->Waiting() > 0) return TEXT("the saved trucks are still going back on");
+			int32 N = 0;
+			if (W)
+				for (TActorIterator<ADITruck> It(W); It; ++It)
+					if (It->ActorHasTag(ADITruck::OwnedTag)) ++N;
+			Have = FString::FromInt(N);
+			bOk = Have == Want;
+		}
+		else if (Name == TEXT("marked"))
+		{
+			// A truck with marktruck's marks on it (the loaded game's): fuel, battery, tyre and cap exact, the rust near.
+			const UDITruckSaves* Saves = UDITruckSaves::Get(W);
+			if (Saves && Saves->Waiting() > 0) return TEXT("the saved trucks are still going back on");
+			Have = TEXT("no");
+			if (W)
+				for (TActorIterator<ADITruck> It(W); It; ++It)
+				{
+					const DeadIronSim::TruckState* S = It->SimState();
+					const UDIFixComponent* Fx = It->FindComponentByClass<UDIFixComponent>();
+					UDITeardownComponent* Td = It->FindComponentByClass<UDITeardownComponent>();
+					if (!S || !Fx || !Fx->HostReady() || !Td || S->Wheels.empty()) continue;
+					if (FMath::Abs(S->Systems.Tank - MarkTank) > 0.05 || FMath::Abs(S->Systems.Charge - MarkCharge) > 0.02) continue;
+					Have = FString::Printf(TEXT("%s: tank and battery"), *It->GetName());
+					if (FMath::Abs(S->Wheels[0].Pressure - MarkTyre) > 0.02) { Have += TEXT(", tyre WRONG"); continue; }
+					if (!Fx->HostFixState()->bRadCap) { Have += TEXT(", radiator cap WRONG"); continue; }
+					bool bRust = false;
+					for (const FName Part : Td->HostFinishedParts())
+						if (const DeadIronWorkshop::PartFinish* F = Td->HostFinishFor(Part); F && FMath::Abs(F->Rust - MarkRust) < 0.03) bRust = true;
+					if (!bRust) { Have += TEXT(", rust WRONG"); continue; }
+					Have = TEXT("yes");
+					break;
+				}
+			bOk = Have == Want;
 		}
 		else if (Name == TEXT("playing"))
 		{

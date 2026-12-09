@@ -4,8 +4,10 @@
 #     runs), a key rebound, the Gameplay page set (start date 8 September, 12:00, a one-hour day, fog),
 #     the help opened and shut, then Start Solo > New Game on the estate. In the game it checks the
 #     weather took all four, changes the weather from the Esc menu (thunderstorm), and saves.
+#     Before saving it orders a second truck at the shed and marks one (fuel, battery, a tyre, a cap, rust).
 #  2. Start Solo > Load Game > Game 1: checks the weather, the clock's speed and the date came back
-#     from the save, returns to the title through the Esc menu and deletes the game.
+#     from the save, both trucks are back and the marked one still has its marks (Vehicle/DITruckSaves),
+#     returns to the title through the Esc menu and deletes the game.
 #
 # The check's settings and keys are never written over the player's, and its games are its own slots
 # (DITest_<n>). Each run logs "title: ..." lines and "DI TEST PASS title" / "DI TEST FAILED title ...".
@@ -52,6 +54,9 @@ $Run1 = @(
 	"help", "wait:3", "closehelp",
 	"solo", "map:Estate", "new", "wait:30",
 	"expect:playing=yes", "expect:weather=fog", "expect:timescale=0.0625", "expect:date=8_September_2026", "expect:clock=12",
+	# (0.13.0: "continuing an existing game deletes my trucks") A second truck ordered at the shed beside the start's,
+	# and marks a new game never has put on one (fuel, battery, a tyre, its radiator cap, a part's rust).
+	"order:ranger", "wait:5", "marktruck",
 	"pause", "settings", "debug", "maxmoney", "maxrep", "expect:purse=1000000", "expect:tier=5", "back",
 	"gameplay", "set:Weather=-1", "back", "back", "save", "expect:saves=1", "resume", "wait:3",
 	"expect:weather=heavy",
@@ -60,6 +65,9 @@ $Run2 = @(
 	"expect:saves=1",
 	"solo", "load:1", "wait:30",
 	"expect:playing=yes", "expect:weather=heavy", "expect:timescale=0.0625", "expect:date=8_September_2026", "expect:purse=1000000", "expect:tier=5",
+	# Both trucks back, the start's and the ordered one (no third: the level's own start truck gives way to the
+	# save's), and the marked one with its marks.
+	"expect:trucks=2", "expect:marked=yes",
 	"pause", "totitle", "wait:30",
 	"solo", "delete:1", "yes", "expect:saves=0",
 	"quit") -join ","
@@ -76,7 +84,7 @@ function RunOnce([string]$Name, [string]$Steps)
 	while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
 	if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
 	if (-not (Test-Path $Log)) { Write-Host "$Name : NO LOG ($Log)"; $script:Ok = $false; return }
-	$Lines = Select-String -Path $Log -Pattern "DI TEST|title: (page|expect|step|swept|test)|\[DeadIron\] (saves|settings: gameplay|weather: (clock|restored|now))" | ForEach-Object { $_.Line }
+	$Lines = Select-String -Path $Log -Pattern "DI TEST|title: (page|expect|step|swept|test|ordered|marked)|\[DeadIron\] (saves|settings: gameplay|weather: (clock|restored|now))" | ForEach-Object { $_.Line }
 	Write-Host "== $Name ($Log)"
 	$Lines | ForEach-Object { Write-Host "  $_" }
 	if (-not ($Lines | Where-Object { $_ -match "DI TEST PASS title" })) { Write-Host "  MISSING: DI TEST PASS title"; $script:Ok = $false }

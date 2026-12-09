@@ -260,9 +260,15 @@ void UDISaveGames::ApplyPending(UWorld* World)
 		W.Chill = G->Chill;
 		Wx->RestoreState(W, G->TimeScale);
 	}
+	// (The trucks first: the other sections key theirs by truck name and wait for a truck of that name.)
+	static const FString TrucksKey(TEXT("trucks"));
+	if (const FDISavedSection* Trucks = G->Sections.Find(TrucksKey))
+		if (const FSection* Own = Sections().Find(TrucksKey))
+			if (Own->Load) Own->Load(World, Trucks->Bytes);
 	for (const TPair<FString, FDISavedSection>& S : G->Sections)
-		if (const FSection* Own = Sections().Find(S.Key))
-			if (Own->Load) Own->Load(World, S.Value.Bytes);
+		if (S.Key != TrucksKey)
+			if (const FSection* Own = Sections().Find(S.Key))
+				if (Own->Load) Own->Load(World, S.Value.Bytes);
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] saves: loaded Game %d: %s, %d sections"), Number, *InGameWhenOf(Wx), G->Sections.Num());
 }
 

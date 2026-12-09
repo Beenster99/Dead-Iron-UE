@@ -354,6 +354,12 @@ public:
 	// Host: her controls set as if her driver had sent them (a scripted test, a job left as found).
 	// Her driver's next send replaces them.
 	void HostSetControls(const FDITruckControls& C) { Applied = C; }
+	// Host: her controls (gear, range, handbrake, switches) taken from her sim's state, as when she is stood:
+	// a saved game's truck (Vehicle/DITruckSaves) once her state is back.
+	void HostControlsFromState();
+	// (Docs/Menus.md "Saved games") A truck the players own (ordered at the shed, or the start's): the trucks
+	// section saves these, not the jobs' and wrecks' trucks their own systems stand again.
+	static const FName OwnedTag;
 	const FDITruckControls& AppliedControls() const { return Applied; }
 
 	// The cab view (Docs/CabView.md), on her driver's own machine. Her seat (null: a kind with none), with

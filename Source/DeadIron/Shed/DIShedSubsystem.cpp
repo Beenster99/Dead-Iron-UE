@@ -402,6 +402,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			}
 			T->bRightIfPlacedOver = true;
 			Ordered.Add(T);
+			T->Tags.AddUnique(ADITruck::OwnedTag);
 			LastOrdered = T;
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s (%s) for %d: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *Condition.ToString(), Price, *At.ToString(), Yaw);
 			const bool bSound = In->Fix == "healthy";
@@ -414,6 +415,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 		// (Rights herself if she lands over in her first seconds, as the start's truck does.)
 		if (!T->IsTrailer()) T->bRightIfPlacedOver = true;
 		Ordered.Add(T);
+		T->Tags.AddUnique(ADITruck::OwnedTag);
 		LastOrdered = T;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *At.ToString(), Yaw);
 		Said = FString::Printf(TEXT("The %s stands out in the yard%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
@@ -422,6 +424,13 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 	}
 	Said = FString::Printf(TEXT("No clear place in the yard for the %s: drive one of the others off first"), *Name);
 	return false;
+}
+
+void UDIShedSubsystem::HostAdopt(ADITruck* T)
+{
+	if (!T) return;
+	Ordered.AddUnique(T);
+	T->Tags.AddUnique(ADITruck::OwnedTag);
 }
 
 bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)

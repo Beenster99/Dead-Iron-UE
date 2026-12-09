@@ -125,6 +125,7 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			{ UE_LOG(LogDITruck, Warning, TEXT("Something stands in the truck bay %s: the Ranger is placed there all the same."), *It->GetName()); }
 		ADITruck* T = Spawn(TEXT("ranger"), At, Facing);
 		if (T) T->bRightIfPlacedOver = true;
+		if (T) T->Tags.AddUnique(ADITruck::OwnedTag);
 		if (T) { UE_LOG(LogDITruck, Display, TEXT("[DeadIron] The Ranger stands in the truck bay at %s."), *At.ToString()); }
 		return;
 	}
@@ -141,7 +142,11 @@ void UDITruckSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			const FVector At = Start->GetActorLocation() + Ahead * (A * 100.0) + Right * (Sd * 100.0);
 			if (!ClearFor(TEXT("ranger"), At, Facing)) continue;
-			if (ADITruck* T = Spawn(TEXT("ranger"), At, Facing)) T->bRightIfPlacedOver = true;
+			if (ADITruck* T = Spawn(TEXT("ranger"), At, Facing))
+			{
+				T->bRightIfPlacedOver = true;
+				T->Tags.AddUnique(ADITruck::OwnedTag);
+			}
 			return;
 		}
 	UE_LOG(LogDITruck, Warning, TEXT("No clear place for the yard's Ranger near the player start: none placed (DI.SpawnTruck stands one in front of you)."));
@@ -305,13 +310,18 @@ void UDITruckSubsystem::Unregister(ADITruck* Truck)
 	if (Truck) Truck->PrimaryActorTick.RemovePrerequisite(this, StepTick);
 }
 
-ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw)
+ADITruck* UDITruckSubsystem::Spawn(FName Kind, const FVector& At, float Yaw, FName Name)
 {
 	UWorld* W = GetWorld();
 	if (!W || W->GetNetMode() == NM_Client || !SimOf(Kind)) return nullptr;
 	FActorSpawnParameters P;
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	P.bDeferConstruction = true;
+	if (!Name.IsNone() && !FindObjectFast<AActor>(W->PersistentLevel, Name))
+	{
+		P.Name = Name;
+		P.NameMode = FActorSpawnParameters::ESpawnActorNameMode::Requested;
+	}
 	ADITruck* T = W->SpawnActor<ADITruck>(ADITruck::StaticClass(), FTransform(FRotator(0.f, Yaw, 0.f), At), P);
 	if (!T) return nullptr;
 	T->Kind = Kind;

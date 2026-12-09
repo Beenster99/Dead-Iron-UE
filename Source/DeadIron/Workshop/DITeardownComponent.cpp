@@ -22,6 +22,7 @@
 #include "Gear/Gear.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Sim/Front/TruckSave.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Look/DIFittings.h"
 #include "DeadIron.h"
@@ -555,6 +556,39 @@ void UDITeardownComponent::HostStart()
 	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
 	HostPublish(true);
 	HostToSim();
+}
+
+FString UDITeardownComponent::HostSaveText() const
+{
+	return UTF8_TO_TCHAR(DeadIronSave::SaveTeardown(Rules).c_str());
+}
+
+TMap<FName, FString> UDITeardownComponent::HostSaveFinishes() const
+{
+	TMap<FName, FString> Out;
+	for (const auto& KV : HostFinish) Out.Add(KV.Key, UTF8_TO_TCHAR(DeadIronSave::SaveFinish(KV.Value).c_str()));
+	return Out;
+}
+
+bool UDITeardownComponent::HostLoad(const FString& Text, const TMap<FName, FString>& FinishTexts)
+{
+	if (!bStarted || !Rules.Reg) return false;
+	if (!DeadIronSave::LoadTeardown(std::string(TCHAR_TO_UTF8(*Text)), Rules)) return false;
+	Age = float(Rules.Age);
+	// (Every finish she had: the saved one over her starting one. A part that's off her now has none on her:
+	// its finish went with it.)
+	for (const TPair<FName, FString>& KV : FinishTexts)
+	{
+		DeadIronWorkshop::PartFinish& F = HostFinish.FindOrAdd(KV.Key);
+		DeadIronSave::LoadFinish(std::string(TCHAR_TO_UTF8(*KV.Value)), F);
+	}
+	TArray<FName> Drop;
+	for (const auto& KV : HostFinish)
+		if (!FinishTexts.Contains(KV.Key) && Rules.IsGone(Std(KV.Key))) Drop.Add(KV.Key);
+	for (const FName D : Drop) HostFinish.Remove(D);
+	HostPublish(true);
+	HostToSim();
+	return true;
 }
 
 void UDITeardownComponent::HostPublish(bool bFinishes)
