@@ -935,6 +935,8 @@ void ADITruck::BeginSimTick()
 	S.Lights = Applied.bLights;
 	S.WorkLights = Applied.bWorkLights;
 	S.Heater = Applied.bHeater;
+	S.Searchlight = Applied.bSearchlight;
+	S.Beacons = Applied.bBeacons;
 	S.Blade = Applied.bBlade;
 	S.Spade = Applied.bSpade;
 	S.Handbrake = Applied.bHandbrake;
@@ -1407,6 +1409,8 @@ double ADITruck::LeverValue(const DeadIronDash::CabLever& L) const
 	if (Id == "wipers") return C.bWipers ? 1.0 : 0.0;
 	if (Id == "workLights") return C.bWorkLights ? 1.0 : 0.0;
 	if (Id == "heater") return C.bHeater ? 1.0 : 0.0;
+	if (Id == "searchlight") return C.bSearchlight ? 1.0 : 0.0;
+	if (Id == "beacons") return C.bBeacons ? 1.0 : 0.0;
 	if (Id == "stop") return C.bStop ? 1.0 : 0.0;
 	if (Id == "starter") return C.bStarter ? 1.0 : 0.0;
 	// (A tank's steering levers: as held by hand, else as the steer moves them, Dead Iron's `steer` intent.)
@@ -1584,6 +1588,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		CameraFeelFrame(DeltaSeconds);
 		if (bCabView) CabViewFrame();
 		else ChaseFrame(Cast<APlayerController>(GetController()), DeltaSeconds);
+		SearchAimFrame(Cast<APlayerController>(GetController()));
 		// (A tank's levers let go spring forward: the keys and the pad then steer her through them.)
 		if (GripId != TEXT("leverL") && GripId != TEXT("leverR")) Want.LeverL = Want.LeverR = 0.f;
 		Want.Steer = Toward(Want.Steer, SteerIn, SteerRate, SteerRate);
@@ -2047,7 +2052,10 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			B->TryGetNumberField(TEXT("inner"), L.Inner);
 			B->TryGetNumberField(TEXT("outer"), L.Outer);
 			FString Switch;
-			L.bWork = B->TryGetStringField(TEXT("switch"), Switch) && Switch == TEXT("work");
+			B->TryGetStringField(TEXT("switch"), Switch);
+			L.bWork = Switch == TEXT("work");
+			L.bSearch = Switch == TEXT("search");
+			L.bBeacon = Switch == TEXT("beacon");
 			UpBeams.Add(L);
 		}
 	// (V5) A crane's or legs' moving meshes and numbers.
@@ -2108,6 +2116,16 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 					const TArray<TSharedPtr<FJsonValue>>* Xyz = nullptr;
 					if (F->TryGetArray(Xyz)) R.Feet.Add(GltfOf(*Xyz));
 				}
+		}
+		else if (P->TryGetObjectField(TEXT("search"), Block) && Block->IsValid())
+		{
+			R.bSearch = true;
+			const TArray<TSharedPtr<FJsonValue>>* Tilt = nullptr;
+			if ((*Block)->TryGetArrayField(TEXT("tilt"), Tilt) && Tilt->Num() == 2)
+			{
+				R.TiltMin = (*Tilt)[0]->AsNumber();
+				R.TiltMax = (*Tilt)[1]->AsNumber();
+			}
 		}
 		if (R.Moving.Num()) UpRigs.Add(MoveTemp(R));
 	}
@@ -2297,6 +2315,31 @@ void ADITruck::ApplyView(bool bCab)
 	if (!GripId.IsEmpty()) LetGo();
 }
 
+void ADITruck::SearchAimFrame(APlayerController* PC)
+{
+	if (!PC || !Want.bSearchlight || bTestAim || !GetWorld()) return;
+	const UDITruckLamps* L = FindComponentByClass<UDITruckLamps>();
+	FVector From;
+	if (!L || !L->SearchPivot(From)) return;
+	FVector Eye;
+	FRotator Look;
+	PC->GetPlayerViewPoint(Eye, Look);
+	const FVector Dir = Look.Vector();
+	// (The spot the view's middle falls on, past her own parts; else 400 m out that way.)
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DISearchAim), false, this);
+	for (AActor* A : Children) Q.AddIgnoredActor(A);
+	const FVector End = Eye + Dir * 40000.0;
+	const FVector Target = GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Q) ? Hit.ImpactPoint : End;
+	// (In her own frame: her nose is -Y, her right +X, up +Z.)
+	const FVector Local = GetActorTransform().InverseTransformVectorNoScale(Target - From);
+	if (Local.SizeSquared() < 1.0) return;
+	const float Yaw = FMath::RadiansToDegrees(FMath::Atan2(float(Local.X), float(-Local.Y)));
+	const float Tilt = FMath::RadiansToDegrees(FMath::Atan2(float(Local.Z), float(FVector2D(Local.X, Local.Y).Size())));
+	Want.SearchYaw = int16(FMath::Clamp(FMath::RoundToInt(Yaw / 2.f) * 2, -180, 180));
+	Want.SearchTilt = int8(FMath::Clamp(FMath::RoundToInt(Tilt / 2.f) * 2, -60, 60));
+}
+
 void ADITruck::CabViewFrame()
 {
 	APlayerController* PC = Cast<APlayerController>(GetController());
@@ -2372,6 +2415,12 @@ void ADITruck::CabViewFrame()
 		else if (Id == TEXT("cabLight"))
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bCabLight ? TEXT("on") : TEXT("off"), *Click, Want.bCabLight ? TEXT("off") : TEXT("on"),
 				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for it to light)"));
+		else if (Id == TEXT("searchlight"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bSearchlight ? TEXT("on") : TEXT("off"), *Click,
+				Want.bSearchlight ? TEXT("off") : TEXT("on (it turns to wherever you look)"), Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for it to light)"));
+		else if (Id == TEXT("beacons"))
+			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bBeacons ? TEXT("on") : TEXT("off"), *Click,
+				Want.bBeacons ? TEXT("off") : TEXT("on (seen from far off, and marked on every driver's screen)"), Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for them to turn)"));
 		else if (Id == TEXT("wipers"))
 			Line = FString::Printf(TEXT("%s (%s)   %s: %s%s"), *Label, Want.bWipers ? TEXT("on") : TEXT("off"), *Click, Want.bWipers ? TEXT("off (they finish their sweep and park)") : TEXT("on"),
 				Want.bMaster ? TEXT("") : TEXT("   (the battery master switch must be on for them to run)"));
@@ -2710,6 +2759,8 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("spade")) Want.bSpade = !Want.bSpade;   // (V5: the recovery spade, up or down)
 	else if (Id == TEXT("cabLight")) Want.bCabLight = !Want.bCabLight;   // (her cab light: Vehicle/DITruckCab)
 	else if (Id == TEXT("wipers")) Want.bWipers = !Want.bWipers;         // (her windscreen wipers)
+	else if (Id == TEXT("searchlight")) Want.bSearchlight = !Want.bSearchlight;   // (an upgrade's searchlight: Vehicle/DITruckLamps)
+	else if (Id == TEXT("beacons")) Want.bBeacons = !Want.bBeacons;               // (an upgrade's amber beacons)
 	else return false;   // (the winch lever: not in the port yet)
 	// Each switch clicks under the hand (0.13.0: "no click sounds" in the Scout's cab): the soundscape's recorded
 	// switch, at the driver's head, heard in her cab; the starter's own sounds are its own.

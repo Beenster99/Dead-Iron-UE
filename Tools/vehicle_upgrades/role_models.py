@@ -15,6 +15,7 @@ Each is drawn about its own box in the point (its row's offset), out of boxes, e
 from any other face of the same model that looks the same way (nothing z-fights; the tool checks).
 """
 import json
+import math
 import os
 
 import numpy as np
@@ -40,6 +41,10 @@ class _At:
     def box(self, surface, lo, hi):
         o = self.o
         self.md.box(surface, tuple(a + b for a, b in zip(lo, o)), tuple(a + b for a, b in zip(hi, o)))
+
+    def tube(self, surface, c, y0, y1, r_out, r_in, n=32):
+        o = self.o
+        self.md.tube(surface, (c[0] + o[0], c[1] + o[2]), y0 + o[1], y1 + o[1], r_out, r_in, n)
 
     def bolt(self, x, y, z):
         self.bolts.append([round(float(v), 4) + 0.0 for v in (x + self.o[0], y + self.o[1], z + self.o[2])])
@@ -279,19 +284,134 @@ def spotlight_ring(m, u, p):
     return {'model': d.md, 'bolts': d.bolts, 'on': [], 'beams': beams}
 
 
+def _turned(md, tmp):
+    """tmp's pieces turned a quarter about x into md: its up (y) becomes ahead (z)."""
+    for pn, (sf, tris) in enumerate(tmp.pieces):
+        if pn in tmp.normals:
+            md.normals[len(md.pieces)] = [tuple((x, -z, y) for (x, y, z) in n) for n in tmp.normals[pn]]
+        md.pieces.append((sf, [tuple((x, -z, y) for (x, y, z) in t) for t in tris]))
+
+
+def _round_z(md, surface, cx, cy, z0, z1, r_out, r_in=0.0, n=32):
+    """A round piece lying along z (ahead) about (cx, cy), from z0 to z1 (Model.tube, turned)."""
+    t = Model()
+    t.tube(surface, (cx, -cy), z0, z1, r_out, r_in, n)
+    _turned(md, t)
+
+
+_HER = {}
+
+
+def _her_tris(m):
+    """Her own drawn triangles (vehicle.json's frame), once per kind."""
+    if m['kind'] not in _HER:
+        import cab_models
+        _HER[m['kind']] = cab_models.her_triangles(m, m['kind'], os.path.join(ROOT, 'Data', 'Vehicles'))
+    return _HER[m['kind']]
+
+
+def top_under(m, pts, y_lo, y_hi):
+    """The highest of her surfaces straight under any of pts ((x, z), vehicle.json's frame) between y_lo
+    and y_hi, or None: what a roof kit's foot stands on (her roof's skin, not its box)."""
+    T = _her_tris(m)
+    if not len(T):
+        return None
+    best = None
+    for x, z in pts:
+        a, b, c = T[:, 0], T[:, 1], T[:, 2]
+        d = (b[:, 2] - c[:, 2]) * (a[:, 0] - c[:, 0]) + (c[:, 0] - b[:, 0]) * (a[:, 2] - c[:, 2])
+        ok = np.abs(d) > 1e-12
+        d = np.where(ok, d, 1.0)
+        l1 = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / d
+        l2 = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / d
+        l3 = 1 - l1 - l2
+        hit = ok & (l1 >= -1e-9) & (l2 >= -1e-9) & (l3 >= -1e-9)
+        y = l1 * a[:, 1] + l2 * b[:, 1] + l3 * c[:, 1]
+        y = y[hit & (y >= y_lo) & (y <= y_hi)]
+        if len(y):
+            best = float(y.max()) if best is None else max(best, float(y.max()))
+    return best
+
+
+def _foot(m, p, d, xz, r):
+    """Where a roof kit's foot at (x, z) in its place stands (its frame's y): on her roof's skin under the
+    foot's round (r) where there is one within 25 cm of the point's top, else on the point's top."""
+    o = d.o
+    cx, cz = p['at'][0] + o[0] + xz[0], p['at'][2] + o[2] + xz[1]
+    # (Over its whole round: its middle, rings at a third, two thirds and all of r, and a little past its rim.)
+    ring = [(cx, cz)] + [(cx + rr * math.cos(k * math.pi / 8), cz + rr * math.sin(k * math.pi / 8))
+                         for rr in (r / 3, 2 * r / 3, r, r + 0.01) for k in range(16)]
+    y = top_under(m, ring, p['at'][1] - 0.25, p['at'][1] + 0.25)
+    # (And over any corner of hers standing inside its round: a rib or lip the straight-down looks pass between.)
+    V = _her_tris(m).reshape(-1, 3)
+    if len(V):
+        V = V[(np.hypot(V[:, 0] - cx, V[:, 2] - cz) < r + 0.01) & (np.abs(V[:, 1] - p['at'][1]) < 0.25)]
+        if len(V):
+            y = max(float(V[:, 1].max()), y if y is not None else -1e9)
+    return (y if y is not None else p['at'][1]) - p['at'][1] - o[1]
+
+
 def searchlight(m, u, p):
-    """A big lamp on a turntable on her roof, looking ahead: a narrow beam that reaches far."""
+    """A big round lamp on a yoke on a turntable on its roof: a narrow beam that reaches far, on its own
+    switch, turned to wherever its driver looks (Vehicle/DITruckLamps). Three pieces: the turntable's
+    foot, bolted down (the place); the yoke, turning about the upright (moving "yoke"); the lamp, turning
+    with the yoke and tipping about its trunnions (moving "head"). The yoke's arms stand clear of the lamp
+    at every tip from 20 degrees down to 15 up."""
     d = _At(u)
-    d.box('black_metal', (-0.1, -0.15 + G, -0.1), (0.1, -0.12, 0.1))
-    d.box('raw_steel', (-0.03, -0.118, -0.03), (0.03, -0.02, 0.03))
-    d.box('black_metal', (-0.09, -0.018, -0.02), (-0.075, 0.08, 0.02))
-    d.box('black_metal', (0.075, -0.018, -0.02), (0.09, 0.08, 0.02))
-    d.box('paint', (-0.073, -0.06, -0.13), (0.073, 0.13, 0.08))
-    d.box('lamp_lens', (-0.06, -0.047, 0.082), (0.06, 0.117, 0.092))
-    d.box('raw_steel', (-0.07, 0.132, -0.06), (0.07, 0.145, 0.0))
-    for x, z in ((-0.08, -0.08), (0.08, -0.08), (-0.08, 0.08), (0.08, 0.08)):
-        d.bolt(x, -0.12, z)
-    return {'model': d.md, 'bolts': d.bolts, 'on': [], 'beams': [d.at(0, 0.035, 0.094)]}
+    o = d.o
+    base = _foot(m, p, d, (0.0, 0.0), 0.1)
+    d.tube('black_metal', (0.0, 0.0), base + G, base + 0.02, 0.1, 0.0)
+    # (Its post holds the lamp clear over a roof lamp bar ahead of it, 28 cm tall, so the bar never shades its beam.)
+    d.tube('raw_steel', (0.0, 0.0), base + 0.022, base + 0.2, 0.03, 0.0)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        d.bolt(0.07 * math.cos(a), base + 0.02, 0.07 * math.sin(a))
+    piv = base + 0.202                       # (the yoke's turntable, on the post's top)
+    yoke = Model()
+    yoke.tube('black_metal', (0.0, 0.0), 0.0, 0.016, 0.06, 0.0)
+    yoke.box('black_metal', (-0.096, 0.018, -0.028), (0.096, 0.03, 0.028))
+    for s in (-1, 1):
+        yoke.box('black_metal', (min(s * 0.078, s * 0.094), 0.032, -0.024), (max(s * 0.078, s * 0.094), 0.17, 0.024))
+        yoke.box('raw_steel', (min(s * 0.096, s * 0.108), 0.145, -0.012), (max(s * 0.096, s * 0.108), 0.165, 0.012))
+    trun = 0.155                              # (the trunnions over the turntable)
+    head = Model()
+    _round_z(head, 'paint', 0.0, 0.0, -0.1, 0.075, 0.07)
+    _round_z(head, 'black_metal', 0.0, 0.0, -0.112, -0.102, 0.062)
+    _round_z(head, 'black_metal', 0.0, 0.0, 0.077, 0.09, 0.074, 0.06)
+    _round_z(head, 'lamp_lens', 0.0, 0.0, 0.073, 0.084, 0.0595)
+    head.box('raw_steel', (-0.058, 0.072, 0.0), (0.058, 0.08, 0.1))
+    for s in (-1, 1):
+        head.box('raw_steel', (min(s * 0.066, s * 0.0765), -0.008, -0.008), (max(s * 0.066, s * 0.0765), 0.008, 0.008))
+    at = p['at']
+    yoke_at = [round(at[i] + o[i] + (piv if i == 1 else 0.0), 4) for i in range(3)]
+    head_at = [round(yoke_at[i] + (trun if i == 1 else 0.0), 4) for i in range(3)]
+    beam = (o[0], o[1] + piv + trun, o[2] + 0.086)
+    return {'model': d.md, 'bolts': d.bolts, 'on': [], 'beams': [beam],
+            'moving': [('yoke', yoke, yoke_at), ('head', head, head_at)],
+            'controls': [c for c in [switch_at(m, 2)] if c],
+            'search': {'yoke': 'yoke', 'head': 'head', 'tilt': [-20, 15]}}
+
+
+# ---- amber beacons -----------------------------------------------------------------------------
+
+def amber_beacons(m, u, p):
+    """Two rotating amber beacons, one on each of its roof's back corners (the row's `boxes`), each a
+    round foot bolted down, a motor drum and an amber dome; on their own switch. Inside each dome a lamp
+    and mirror go round (the game turns the beam: Vehicle/DITruckLamps)."""
+    d = _At(u)
+    beams = []
+    for b in u['boxes']:
+        bx, bz = b['offset'][0] - d.o[0], b['offset'][2] - d.o[2]
+        base = _foot(m, p, d, (bx, bz), 0.07)
+        d.tube('black_metal', (bx, bz), base + G, base + 0.012, 0.07, 0.0)
+        d.tube('black_metal', (bx, bz), base + 0.014, base + 0.05, 0.058, 0.0)
+        d.tube('lamp_amber', (bx, bz), base + 0.052, base + 0.142, 0.055, 0.0)
+        d.tube('lamp_amber', (bx, bz), base + 0.144, base + 0.156, 0.04, 0.0)
+        for k in range(3):
+            a = math.pi / 6 + k * 2 * math.pi / 3
+            d.bolt(bx + 0.064 * math.cos(a), base + 0.012, bz + 0.064 * math.sin(a))
+        beams.append(d.at(bx, base + 0.097, bz))
+    return {'model': d.md, 'bolts': d.bolts, 'on': [], 'beams': beams, 'controls': [c for c in [switch_at(m, 3)] if c]}
 
 
 # ---- the Scout's roll cage ------------------------------------------------------------------------
@@ -451,5 +571,5 @@ def long_range_wireless(m, u, p):
 
 
 MODELS = {'dozerBlade': dozer_blade, 'recoverySpade': recovery_spade, 'canvasTilt': canvas_tilt, 'hardBody': hard_body,
-          'spotlightRing': spotlight_ring, 'searchlight': searchlight, 'rollCage': roll_cage, 'partsStore': parts_store,
+          'spotlightRing': spotlight_ring, 'searchlight': searchlight, 'amberBeacons': amber_beacons, 'rollCage': roll_cage, 'partsStore': parts_store,
           'workshopFitOut': workshop_fit_out, 'teaStove': tea_stove, 'longRangeWireless': long_range_wireless}

@@ -17,7 +17,7 @@ V4 cab, lights and air, V5 role kits, V6 balance and paths.
 | The upgrades: id, label, family, the point they bolt to, size, mass, price, the tuning they change, home kinds | `Data/VehicleUpgrades/upgrades.json` |
 | Each kind's fitting points and her allowance | `Data/Vehicles/<kind>/points.json` (written by the tool) |
 | Each upgrade on each kind that takes it: an add-on place `upg_<id>` with its model `parts/upg_<id>.glb` | `Data/Vehicles/<kind>/vehicle.json` (written by the tool) |
-| The tool that writes the three above | `Tools/vehicle_upgrades/upgrades.py` (run by `Tools/vehicles/export_vehicles.py` after `running_gear.py`; `--check` in CI) |
+| The tool that writes the three above | `Tools/vehicle_upgrades/upgrades.py` (its models and rules). Since the Blender rebuild it must not be run over Data/Vehicles: it would write every upgrade's old mesh back (Docs/VehicleRebuild.md). A new row goes on with a small maker of its own that calls its place makers for that row only, as `Tools/vehicles/roof_kit.py` does for the searchlight and amber beacons (`--check` in CI; then `bake_wear.py <kinds> --only <its parts>`) |
 | The rules, plain C++ | `Source/DeadIron/Sim/VehicleUpgrades/VehicleUpgrades.*`, tested in `SimTest/VehicleUpgrades` |
 | The game side | `Source/DeadIron/VehicleUpgrades/` (`UDIVehicleUpgradeSubsystem`, `ADIVehicleUpgradeTest`, `ADICabKitTest`), `Tools/vehicle_upgrades_test.ps1`, `Tools/cab_kit_test.ps1`; the hauling kits' deck `Source/DeadIron/Haul/` (Docs/Haul.md) |
 | V4's models, the cab console point and the clash check | `Tools/vehicle_upgrades/cab_models.py`, `Tools/vehicle_upgrades/clearance.py`; lamps' light in `Source/DeadIron/Sim/VehicleUpgrades/Lamps.*`, drawn by `Vehicle/DITruckLamps` |
@@ -297,6 +297,7 @@ heater and demister, the wireless set, lockers and the roof rack). Checked in Si
 | Wireless set `wirelessSet` | roof, her right rear | `radio.bearing` 0.35: a bearing's wedge and skew from her cab times that |
 | Kit locker `lockers` | bed (or load space), front corner on her left | `kit` 2 straps, a shovel (V3's extra kit) |
 | Roof rack `roofRack` | roof, her middle | `kit` 2 planks, a rope |
+| Amber beacons `amberBeacons` | roof, its back corners (`boxes`: only the two pods take room, 0.7 m behind the roof's middle) | two beams, switch `beacon` (its own dash switch `beacons`), 900 lm amber, 6 to 16 deg, going round 1.5 times a second (`UDITruckLamps::BeaconRevs`), no shadows; the domes flash as a beam faces you. `lamps.beacons` +0.15. Every player's HUD marks a truck whose beacons turn, past 40 m (`UDITruckLamps::DrawBeacons`) |
 
 **Part 2 in the sim.** `SystemsState::OilTemp` follows her water plus `oil.tempRise` (30 C) times her
 work (shaft power over her torque curve's peak power), lag `oil.tempLag` (60 s); only gauges read it
@@ -466,7 +467,7 @@ PC by `Tools/role_kits_test.ps1`.
 | Canvas tilt `canvasTilt` | cover (bed sides) | Ranger | `loadFloor.high` 1.5 m. Slot `bedBody` |
 | Hard body `hardBody` | cover | Ranger | `loadFloor.high` 1.6 m; carries a strap and a shovel. Slot `bedBody` |
 | Spotlight ring `spotlightRing` | roof | Ranger | four work beams, ahead, behind and to each side; `lamps.work` +0.8 |
-| Searchlight `searchlight` | roof | Scout | one beam, 6000 lm, 300 m, 2 to 5 deg; `lamps.extra` +0.5 |
+| Searchlight `searchlight` | roof | all but the box trailer | one beam, 6000 lm, 300 m, 2 to 5 deg, switch `search` (its own dash switch `searchlight`); `lamps.search` +0.5. Its yoke and lamp are `moving` meshes (vehicle.json `search`): they turn at 60 deg/s to where its driver looks (`ADITruck::SearchAimFrame`, `FDITruckControls` SearchYaw/SearchTilt), tipping 20 down to 15 up. Each foot stands on the roof's skin under it (`role_models.top_under`). Its box is its footprint; its post stands above it, as the long-range wireless's whip does, so the lamp shines over a roof lamp bar ahead of it |
 | Roll cage `rollCage` | cage (cab inside) | Scout | a guard, zone `roof`, takes 0.8 of a knock |
 | Parts store `partsStore` | bed | Wayfarer | racks down both sides (`takes`); carries 2 straps and a kinetic rope |
 | Workshop fit-out `workshopFitOut` | bed | box trailer | bench and vice, shelving, a field press (`press`) and a generator (`generator`); `takes` four rooms on her floor |

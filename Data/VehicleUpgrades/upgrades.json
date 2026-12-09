@@ -1213,6 +1213,92 @@
    "home": []
   },
   {
+   "id": "amberBeacons",
+   "label": "Amber beacons",
+   "family": "cab",
+   "about": "Two amber beacons on its roof's back corners, a lamp and mirror going round inside each, on their own switch on the dash. It shows from far off in the dark and in fog, sweeping the ground round it amber, and every driver in the game sees a flashing marker where it is while they turn: a stuck truck found, or a mate led to it. Light on its batteries.",
+   "point": "roof",
+   "size": [
+    1.52,
+    0.2,
+    0.16
+   ],
+   "offset": [
+    0,
+    0.1,
+    -0.7
+   ],
+   "boxes": [
+    {
+     "offset": [
+      0.68,
+      0.1,
+      -0.7
+     ],
+     "size": [
+      0.16,
+      0.2,
+      0.16
+     ]
+    },
+    {
+     "offset": [
+      -0.68,
+      0.1,
+      -0.7
+     ],
+     "size": [
+      0.16,
+      0.2,
+      0.16
+     ]
+    }
+   ],
+   "mass": 6,
+   "price": 90,
+   "tier": 1,
+   "fixing": "bolts",
+   "edits": [
+    {
+     "path": "lamps.beacons",
+     "add": 0.15
+    }
+   ],
+   "beams": [
+    {
+     "switch": "beacon",
+     "yaw": 0,
+     "dip": 2,
+     "lumens": 900,
+     "reach": 120,
+     "inner": 6,
+     "outer": 16
+    },
+    {
+     "switch": "beacon",
+     "yaw": 180,
+     "dip": 2,
+     "lumens": 900,
+     "reach": 120,
+     "inner": 6,
+     "outer": 16
+    }
+   ],
+   "controls": [
+    {
+     "id": "beacons",
+     "label": "Beacon switch"
+    }
+   ],
+   "notOn": {
+    "kinds": [
+     "boxtrailer"
+    ],
+    "why": "a trailer has no dash for their switch"
+   },
+   "home": []
+  },
+  {
    "id": "deckWinch",
    "label": "Two-speed deck winch",
    "family": "role",
@@ -1789,31 +1875,31 @@
    "id": "searchlight",
    "label": "Searchlight",
    "family": "role",
-   "about": "A big lamp on a turntable on the Scout's roof, on her lamps switch: a narrow beam that reaches 300 m, to find a truck in the dark from across a glen.",
+   "about": "A big round lamp on a yoke on a turntable, on a post on its roof, on its own switch on the dash: a narrow beam that reaches 300 m and turns to wherever its driver looks, to find a truck in the dark from across a glen or pick out the track ahead. Hungry on its batteries with the engine off.",
    "point": "roof",
    "size": [
-    0.2,
     0.3,
-    0.24
+    0.3,
+    0.3
    ],
    "offset": [
     0.55,
     0.15,
     0.25
    ],
-   "mass": 14,
+   "mass": 16,
    "price": 260,
    "tier": 2,
    "fixing": "bolts",
    "edits": [
     {
-     "path": "lamps.extra",
+     "path": "lamps.search",
      "add": 0.5
     }
    ],
    "beams": [
     {
-     "switch": "lights",
+     "switch": "search",
      "yaw": 0,
      "dip": 0.5,
      "lumens": 6000,
@@ -1822,9 +1908,19 @@
      "outer": 5
     }
    ],
-   "home": [
-    "scout"
-   ]
+   "controls": [
+    {
+     "id": "searchlight",
+     "label": "Searchlight switch"
+    }
+   ],
+   "notOn": {
+    "kinds": [
+     "boxtrailer"
+    ],
+    "why": "a trailer has no driver to aim it"
+   },
+   "home": []
   },
   {
    "id": "rollCage",

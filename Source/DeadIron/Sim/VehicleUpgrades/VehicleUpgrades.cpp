@@ -247,6 +247,16 @@ bool Book::Load(const Json& J, std::string* Error)
 		U.CraneMoment = E.Num("craneMoment");
 		if (const Json* P = E.Get("press")) U.Press = P->T == Json::Type::Bool ? P->B : P->N != 0;
 		U.Rim = E.Num("rim", 0.0);
+		if (const Json* Bx = E.Get("boxes"))
+			if (Bx->IsArray())
+				for (const Json& B : Bx->A)
+				{
+					Upgrade::Box Pc;
+					const V3 BO = Vec(B.Get("offset")), BS = Vec(B.Get("size"));
+					Pc.Offset[0] = BO.x, Pc.Offset[1] = BO.y, Pc.Offset[2] = BO.z;
+					Pc.Size[0] = BS.x, Pc.Size[1] = BS.y, Pc.Size[2] = BS.z;
+					U.Boxes.push_back(Pc);
+				}
 		if (const Json* G = E.Get("generator")) U.Generator = G->T == Json::Type::Bool ? G->B : G->N != 0;
 		U.Use = E.Str("use", "");
 		if (const Json* Tk = E.Get("takes"))
@@ -400,8 +410,23 @@ bool Overlap(const Upgrade& A, const Upgrade& B)
 	// (A wheel's upgrades ride it, a tread and a chain on the same tyre: never two at once but by slot.)
 	if (A.Point != B.Point || A.Point == "wheel" || (A.Point == "axle" && A.Axle != B.Axle)) return false;
 	if (!A.Slot.empty() && A.Slot == B.Slot) return false;   // (never both on her)
-	for (int I = 0; I < 3; ++I)
-		if (std::fabs(A.Offset[I] - B.Offset[I]) >= (A.Size[I] + B.Size[I]) / 2 - 1e-6) return false;
+	// (One standing apart in pieces takes only its pieces' boxes.)
+	const auto Pieces = [](const Upgrade& U) {
+		if (!U.Boxes.empty()) return U.Boxes;
+		Upgrade::Box One;
+		for (int I = 0; I < 3; ++I) One.Offset[I] = U.Offset[I], One.Size[I] = U.Size[I];
+		return std::vector<Upgrade::Box>{One};
+	};
+	bool bMeet = false;
+	for (const Upgrade::Box& PA : Pieces(A))
+		for (const Upgrade::Box& PB : Pieces(B))
+		{
+			bool bAll = true;
+			for (int I = 0; I < 3; ++I)
+				if (std::fabs(PA.Offset[I] - PB.Offset[I]) >= (PA.Size[I] + PB.Size[I]) / 2 - 1e-6) bAll = false;
+			bMeet = bMeet || bAll;
+		}
+	if (!bMeet) return false;
 	// (A ring round the rim of its box, V5's spotlight ring: one wholly inside its open middle is clear of it.)
 	const auto Inside = [](const Upgrade& R, const Upgrade& O) {
 		if (R.Rim <= 0) return false;
