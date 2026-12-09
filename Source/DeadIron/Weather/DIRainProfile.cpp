@@ -118,7 +118,9 @@ void ADIRainProfile::Tick(float DeltaSeconds)
 				TurnDeg += Deg;
 				MostTurnDeg = FMath::Max(MostTurnDeg, Deg);
 				if (Turns <= 6)
+				{
 					UE_LOG(LogDeadIron, Display, TEXT("DI RAIN PROFILE: sun turn %d: %.4f deg, now %s"), Turns, Deg, *L->GetComponentRotation().ToString());
+				}
 			}
 			LastProxy = L->SceneProxy;
 			LastQuat = L->GetComponentQuat();
