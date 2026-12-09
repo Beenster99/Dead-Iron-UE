@@ -48,6 +48,9 @@ private:
 	bool bShelfSoonSeen = false;
 	TArray<TWeakObjectPtr<AActor>> ShelfOthers;
 	TArray<FVector> ShelfOthersAt;
+	// Which thing is being put back: "shelf-place" (a can of oil), then "shelf-jerry" (a jerry can: the
+	// 0.13.0 playtest, one wouldn't go back on a shelf).
+	FString ShelfStep = TEXT("shelf-place");
 	UPROPERTY() TObjectPtr<ADIShopPreview> View;
 	void Pass(const FString& What);
 	void Fail(const FString& What, const FString& Why);

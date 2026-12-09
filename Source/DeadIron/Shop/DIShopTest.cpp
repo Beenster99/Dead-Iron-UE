@@ -749,7 +749,7 @@ void ADIShopTest::TickHost()
 		ADIKitItem* Can = ShelfCan.Get();
 		UDIKitComponent* Kit = UDIKitComponent::Of(Me);
 		UDICarryHands* Carry = Me ? Me->FindComponentByClass<UDICarryHands>() : nullptr;
-		if (!Can || !Kit || Kit->Carrying() != Can || !Carry || !PC) { Fail(TEXT("shelf-place"), TEXT("the can off the shelf is not in hand, or there are no carrying hands")); return; }
+		if (!Can || !Kit || Kit->Carrying() != Can || !Carry || !PC) { Fail(ShelfStep, TEXT("the can off the shelf is not in hand, or there are no carrying hands")); return; }
 		const FBox Box = FDICarryPlace::KitBox(Can);
 		FDICarryPlace Place;
 		Place.Update(Me, PC, Can, Box, Can->GetActorScale3D(), 0.f, 0, {Can});
@@ -762,7 +762,7 @@ void ADIShopTest::TickHost()
 			FCollisionQueryParams LookQ(SCENE_QUERY_STAT(DIShopTestLook), false, Me);
 			LookQ.AddIgnoredActor(Can);
 			const bool bMet = GetWorld()->LineTraceSingleByChannel(Met, Cam, Cam + LookDir * 400.0, ECC_Visibility, LookQ);
-			Fail(TEXT("shelf-place"), FString::Printf(TEXT("looking at the board at %s the square is %s, %s, %s, at %s; she stands at %s, the camera at %s (%.0f cm from the board), and the look meets %s at %s (normal %s)"),
+			Fail(ShelfStep, FString::Printf(TEXT("looking at the board at %s the square is %s, %s, %s, at %s; she stands at %s, the camera at %s (%.0f cm from the board), and the look meets %s at %s (normal %s)"),
 				*ShelfAim.ToCompactString(), Place.bShown ? TEXT("shown") : TEXT("not shown"),
 				Place.bShelf ? TEXT("on a shelf") : TEXT("on the floor"), Place.bOk ? TEXT("orange") : TEXT("red"), *Place.Foot.ToCompactString(),
 				*Me->GetActorLocation().ToCompactString(), *Cam.ToCompactString(), FVector::Dist(Cam, ShelfAim),
@@ -809,7 +809,7 @@ void ADIShopTest::TickHost()
 				if (GetWorld()->LineTraceSingleByChannel(Down, At, At - FVector(0.0, 0.0, 300.0), ECC_Visibility, DownQ) && Down.GetActor())
 					Under = FString::Printf(TEXT("%s, %.0f cm under its middle"), *Down.GetActor()->GetActorNameOrLabel(), Down.Distance);
 			}
-			Fail(TEXT("shelf-place"), FString::Printf(TEXT("put down on the board at %s the can is at %s (%s); %s; asked to lie at %s, was at %s just after and %s half a second on; its size %s; under it: %s; she stands at %s"),
+			Fail(ShelfStep, FString::Printf(TEXT("put down on the board at %s the can is at %s (%s); %s; asked to lie at %s, was at %s just after and %s half a second on; its size %s; under it: %s; she stands at %s"),
 				*ShelfAim.ToCompactString(), *At.ToCompactString(), Can && RackUnder(Shop, Can) ? TEXT("on a rack") : TEXT("on no rack"),
 				Kit && Kit->Carrying() == Can ? TEXT("still in her hands") : Kit && Kit->Carrying() ? TEXT("something else in her hands") : Can && Can->Holder() ? TEXT("held by someone")
 					: Can && Can->AtRest() ? TEXT("in no hands, at rest") : TEXT("in no hands, simulated"),
@@ -830,9 +830,48 @@ void ADIShopTest::TickHost()
 				return;
 			}
 		}
+		if (ShelfStep == TEXT("shelf-jerry"))
+		{
+			Pass(TEXT("shelf-jerry: a jerry can carried to the shelves went down on the board looked at and stays there"));
+			Pass(TEXT("host-done"));
+			Quit();
+			return;
+		}
 		Pass(FString::Printf(TEXT("shelf-stays: %d other thing(s) delivered to the shelves are still on their boards"), ShelfOthers.Num()));
 		Pass(TEXT("shelf-place: a can carried to the shelves went down on the board looked at and stays there"));
-		Pass(TEXT("host-done"));
+		// Then a jerry can, the same way: in hand, a free board looked at, put down, and it stays there.
+		{
+			ADIKitItem* Jerry = ADIKitItem::SpawnKind(GetWorld(), TEXT("jerry"), Me->GetActorTransform());
+			UDIKitComponent* JKit = UDIKitComponent::Of(Me);
+			ShelfStep = TEXT("shelf-jerry");
+			if (!Jerry || !JKit) { Fail(ShelfStep, TEXT("no jerry can, or no hands to carry one")); return; }
+			const FVector JSize = (FDICarryPlace::LocalBox(Jerry).GetSize() * Jerry->GetActorScale3D()).GetAbs();
+			FQuat JTurn;
+			if (!Shop->ShelfPlace(JSize, ShelfAim, JTurn)) { Fail(ShelfStep, FString::Printf(TEXT("no free place on any shelf for a jerry can %s in size"), *JSize.ToCompactString())); return; }
+			AActor* JRack = nullptr;
+			for (AActor* R : Shop->Racks())
+				if (R->GetComponentsBoundingBox().ExpandBy(5.0).IsInside(ShelfAim + FVector(0.0, 0.0, 2.0))) JRack = R;
+			if (!JRack) { Fail(ShelfStep, FString::Printf(TEXT("the free place at %s is on no rack"), *ShelfAim.ToCompactString())); return; }
+			// (In front of that rack: its narrow side's normal, the way that has the floor clear.)
+			const FBox JLocal = FDICarryPlace::LocalBox(JRack);
+			FVector JFront = JRack->GetActorQuat().RotateVector(JLocal.GetExtent().X < JLocal.GetExtent().Y ? FVector::ForwardVector : FVector::RightVector);
+			FCollisionQueryParams JQ(SCENE_QUERY_STAT(DIShopTestJerry), false, Me);
+			JQ.AddIgnoredActor(Jerry);
+			auto Clear = [&](const FVector& F) {
+				const FVector At = FVector(ShelfAim.X, ShelfAim.Y, Me->GetActorLocation().Z) + F * 105.0;
+				return !GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(34.f, 80.f), JQ);
+			};
+			if (!Clear(JFront) && Clear(-JFront)) JFront = -JFront;
+			const FVector JStand = FVector(ShelfAim.X, ShelfAim.Y, Me->GetActorLocation().Z) + JFront * 105.0;
+			if (!JKit->HostTake(Jerry)) { Fail(ShelfStep, TEXT("the jerry can would not go into the hands")); return; }
+			Me->TeleportTo(JStand, (-JFront).Rotation(), false, true);
+			PC->SetControlRotation((ShelfAim + FVector(0.0, 0.0, 1.0) - (JStand + FVector(0.0, 0.0, Me->BaseEyeHeight))).Rotation());
+			UE_LOG(LogDeadIron, Display, TEXT("shop test: a jerry can %s to the board at %s on %s, from %s"), *JSize.ToCompactString(), *ShelfAim.ToCompactString(), *JRack->GetActorNameOrLabel(), *JStand.ToCompactString());
+			ShelfCan = Jerry;
+			Step = 10;
+			StepAt = Age;
+			return;
+		}
 		Quit();
 		return;
 	}
