@@ -354,6 +354,11 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 		if (A.Mesh == C) return false;
 	for (const FCornerDraw& K : Corners)
 		if (K.Mesh == C) return false;
+	// Nor her dozer blade or recovery spade: let down into the ground they meet it through her sim (levelling,
+	// dragging, holding: Sim/VehicleUpgrades/GroundKit), and welded, a lowered blade dug into the ground held
+	// her still (9 Dec, role_kits test: one levelling stroke in ten seconds).
+	for (const TCHAR* Kit : {TEXT("upg_dozerBlade"), TEXT("upg_recoverySpade")})
+		if (const TObjectPtr<UStaticMeshComponent>* M = Parts.Find(FName(Kit)); M && *M == C) return false;
 	// Nor a small fitting (under 30 cm every way: a lamp, a bolt head, a handle, a badge): it adds a hull for
 	// Chaos to test every substep and nothing to how she meets the world (8 Dec, build 30: a Ranger's body was
 	// 113 hulls, and the game thread went from 5.6 to 22 ms on load).
