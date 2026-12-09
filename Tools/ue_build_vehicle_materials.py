@@ -319,6 +319,12 @@ def bare_material(kind):
         if mode is not None:
             try_set(m, "translucency_lighting_mode", mode)
         try_set(m, "two_sided", True)
+        # Not in the front layer (the person's choice, 9 Dec 2026, "Cheaper glass reflections"): the
+        # front layer's Lumen reflections take the project's ray-traced hit lighting, and in the cab,
+        # where you look out through glass, that cost 4.4 ms at 4K. Off it, the glass reflects from
+        # Lumen's stored lighting (the translucency radiance cache): a little softer. Everything else
+        # keeps hit lighting; there is no front-layer-only lighting mode in the engine.
+        try_set(m, "allow_front_layer_translucency", False)
     else:
         try_set(m, "blend_mode", unreal.BlendMode.BLEND_OPAQUE)
     # (The detail's normal is worked out in the part's frame and sent to the world.)
