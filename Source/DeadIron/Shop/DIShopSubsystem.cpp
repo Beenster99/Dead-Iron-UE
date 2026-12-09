@@ -301,8 +301,8 @@ int32 UDIShopSubsystem::ListPrice(FName Kind)
 		bRead = true;
 		DeadIronSim::Json J;
 		FString Why;
-		if (ReadJson(TEXT("Contracts/prices.json"), J, Why)) P = DeadIronContracts::Prices::Read(J);
-		else UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: no truck list prices (%s)"), *Why);
+		if (ReadJson(TEXT("Contracts/prices.json"), J, Why)) { P = DeadIronContracts::Prices::Read(J); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: no truck list prices (%s)"), *Why); }
 	}
 	return P.Of(U8(Kind.ToString().ToLower()));
 }
