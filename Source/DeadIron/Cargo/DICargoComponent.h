@@ -125,6 +125,7 @@ private:
 		TWeakObjectPtr<UDIStrapLook> Look;
 		float Over = 0.f;   // (host) how long its pull has been past the strap's breaking load
 		float Peak = 0.f;   // (host) the most it has pulled, kN (for the log)
+		bool bSaid = false; // its path logged once
 	};
 	TMap<TWeakObjectPtr<AActor>, FStrapNow> StrapsNow;
 	void TickStraps();

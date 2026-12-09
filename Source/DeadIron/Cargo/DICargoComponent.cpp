@@ -579,29 +579,41 @@ void UDICargoComponent::DrawStrap(const AActor* Thing, FStrapNow& Now) const
 			Rail1 = FMath::Max(Rail1, X1 + 3.0);
 		}
 	// Her bed's sides (bedSideL/R), where it has them: hooked over the top rail of each, the strap pulled down from
-	// it onto the load's edge (as a strap over a low load in a pickup's bed is done up).
+	// it onto the load's edge (as a strap over a low load in a pickup's bed is done up). Found by tracing the side's
+	// own collision at the strap's line, not from its box (a box takes in stakes, hinges and lamps, and put one
+	// end a metre up in the air): out from the load to the side's inner face, then down onto its top just beyond.
 	double Z0 = RailZ, Z1 = RailZ;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIStrapRail), true);
 	for (const TCHAR* Side : {TEXT("bedSideL"), TEXT("bedSideR")})
 		if (const UStaticMeshComponent* M = T->PartMesh(FName(Side)))
 			if (M->IsVisible())
-			{
-				const FBox SW = M->Bounds.GetBox();
-				FBox SB(ForceInit);
-				for (int32 c = 0; c < 8; c++)
-					SB += Her.InverseTransformPosition(FVector(c & 1 ? SW.Max.X : SW.Min.X, c & 2 ? SW.Max.Y : SW.Min.Y, c & 4 ? SW.Max.Z : SW.Min.Z));
-				if (SB.GetCenter().X < Box.GetCenter().X && SB.Max.Z > Hi)
+				for (int32 e = 0; e < 2; e++)
 				{
-					Rail0 = SB.GetCenter().X;
-					Z0 = SB.Max.Z;
+					const double Way = e == 0 ? -1.0 : 1.0;
+					const double From = Box.GetCenter().X;
+					FHitResult In, Top;
+					// (Its inner face: level, a hand below the load's top, from the load's middle outward.)
+					if (!M->LineTraceComponent(In, Her.TransformPosition(FVector(From, Y, Hi - 4.0)),
+											   Her.TransformPosition(FVector(From + Way * 400.0, Y, Hi - 4.0)), Q))
+						continue;
+					const double Face = Her.InverseTransformPosition(In.ImpactPoint).X;
+					// (Its top: straight down, 2 cm beyond the inner face, from a metre and a half above the load.)
+					if (!M->LineTraceComponent(Top, Her.TransformPosition(FVector(Face + Way * 2.0, Y, Hi + 150.0)),
+											   Her.TransformPosition(FVector(Face + Way * 2.0, Y, RailZ)), Q))
+						continue;
+					const double TopZ = Her.InverseTransformPosition(Top.ImpactPoint).Z;
+					if (TopZ <= Hi) continue;   // (lower than the load: hooked at the floor as before)
+					(e == 0 ? Rail0 : Rail1) = Face + Way * 2.0;
+					(e == 0 ? Z0 : Z1) = TopZ + 0.5;
 				}
-				else if (SB.GetCenter().X > Box.GetCenter().X && SB.Max.Z > Hi)
-				{
-					Rail1 = SB.GetCenter().X;
-					Z1 = SB.Max.Z;
-				}
-			}
 	TArray<FVector> Path = {Her.TransformPosition(FVector(Rail0, Y, Z0)), Her.TransformPosition(FVector(X0 - 0.4, Y, Hi)),
 							Her.TransformPosition(FVector(X1 + 0.4, Y, Hi)), Her.TransformPosition(FVector(Rail1, Y, Z1))};
+	if (!Now.bSaid)
+	{
+		Now.bSaid = true;
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cargo: strap over %s on her frame: ends (%.0f, %.0f) and (%.0f, %.0f) cm (x, z), over the load %.0f..%.0f at %.0f, along %.0f"),
+			   *GetNameSafe(Thing), Rail0, Z0, Rail1, Z1, X0, X1, Hi, Y);
+	}
 	L->Draw(Path, 0, Her.GetUnitAxis(EAxis::Y), B->Bounds.Origin);
 }
 
