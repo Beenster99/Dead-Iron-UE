@@ -147,24 +147,46 @@ UDIFixHands* ADIFixTest::Hands() const
 
 UDIKitComponent* ADIFixTest::Kit() const { return UDIKitComponent::Of(Me()); }
 
-void ADIFixTest::HostTo(EDIServicePoint P)
+bool ADIFixTest::StandBy(const FVector& Point, float OutCm)
 {
-	// Host: stood a metre out from her side by one of her places, as a player walks over to it. (The place the test
-	// first stood the host can be past the hands' 4 m reach of a front filler, and she can creep on soft ground while
-	// the test works: 0.13.0 fix_test.)
-	FVector Place;
+	// Host: stood OutCm out from her by Point, on the ground, facing it: whichever of her sides, nose or tail first
+	// gives a clear look at it (nothing but her in the way: the hands look through her own meshes) within reach.
+	// (0.13.0 fix_test: a fixed side stood the host under a shelf or with her body between it and her terminals.)
 	const ADITruck* T = TheTruck();
 	APawn* Me = HostPawn();
-	if (!T || !Me || !Fix() || !Fix()->PointAt(P, Place)) return;
-	// (Her actor's x is across her, y along her: Vehicle/DITruckFrame. Out is the side the place is on.)
-	const FVector Out = T->GetActorForwardVector() * (T->GetActorTransform().InverseTransformPosition(Place).X >= 0.0 ? 1.0 : -1.0);
-	FVector Stand = Place + Out * 120.f;
-	FHitResult Hit;
-	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestHostTo), false);
+	if (!T || !Me) return false;
+	const FVector Local = T->GetActorTransform().InverseTransformPosition(Point);
+	// (Her actor's x is across her, y along her: Vehicle/DITruckFrame. The side Point is on first.)
+	const FVector Across = T->GetActorForwardVector() * (Local.X >= 0.0 ? 1.0 : -1.0);
+	const FVector Along = T->GetActorRightVector() * (Local.Y >= 0.0 ? 1.0 : -1.0);
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestStandBy), false);
 	Q.AddIgnoredActor(T);
 	Q.AddIgnoredActor(Me);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Stand + FVector(0, 0, 300), Stand - FVector(0, 0, 1000), ECC_WorldStatic, Q)) Stand = Hit.ImpactPoint + FVector(0, 0, 95);
-	Me->TeleportTo(Stand, (-Out).Rotation(), false, true);
+	for (const FVector& Out : {Across, Along, -Along, -Across})
+	{
+		FVector Stand = Point + Out.GetSafeNormal2D() * OutCm;
+		FHitResult Hit;
+		// (The ground from just over the point down: not a roof or a shelf over it.)
+		if (GetWorld()->LineTraceSingleByChannel(Hit, FVector(Stand.X, Stand.Y, Point.Z + 60.0), Stand - FVector(0, 0, 1000), ECC_WorldStatic, Q)) Stand = Hit.ImpactPoint + FVector(0, 0, 95);
+		const FVector Eye = Stand + FVector(0, 0, 65);
+		if (FVector::Dist(Eye, Point) > 190.0) continue;   // (the hands reach 2 m: UDIFixHands::Reach)
+		if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Point, ECC_Visibility, Q) && Hit.Distance < FVector::Dist(Eye, Point) - 8.0) continue;
+		const FRotator Face = (Point - Eye).Rotation();
+		Me->TeleportTo(Stand, FRotator(0.f, Face.Yaw, 0.f), false, true);
+		if (AController* C = Me->GetController()) C->SetControlRotation(Face);
+		UE_LOG(LogDeadIron, Log, TEXT("DI TEST stand by: %.0f cm from %s, %.0f cm off"), OutCm, *Point.ToCompactString(), FVector::Dist(Me->GetActorLocation(), Point));
+		return true;
+	}
+	UE_LOG(LogDeadIron, Warning, TEXT("DI TEST stand by: no clear place %.0f cm from %s"), OutCm, *Point.ToCompactString());
+	return false;
+}
+
+void ADIFixTest::HostTo(EDIServicePoint P)
+{
+	// Host: stood by one of her places, as a player walks over to it. (The place the test first stood the host can be
+	// past the hands' 4 m reach of a front filler, and she can creep on soft ground while the test works: 0.13.0.)
+	FVector Place;
+	if (Fix() && Fix()->PointAt(P, Place)) StandBy(Place, 110.f);
 }
 
 void ADIFixTest::HostCapOn(EDIServicePoint P)
@@ -343,18 +365,8 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		*Was = P->GetActorTransform();
 		FVector Term;
 		if (!Fix()->PointAt(EDIServicePoint::Terminals, Term)) return;
-		// (A metre out from her side, on the ground, beside the locker.)
-		const ADITruck* T = TheTruck();
-		// (Her actor's x is across her, y along her: Vehicle/DITruckFrame. Out is the locker's side; it was her
-		// right vector, along her, which stood the host at her nose or tail with her body in the look.)
-		const FVector Out = T->GetActorForwardVector() * (T->GetActorTransform().InverseTransformPosition(Term).X >= 0.0 ? 1.0 : -1.0);
-		FVector At = Term + Out * 95.f;
-		FHitResult Hit;
-		FCollisionQueryParams Q(SCENE_QUERY_STAT(DIFixTestLocker), false);
-		Q.AddIgnoredActor(T);
-		Q.AddIgnoredActor(P);
-		if (GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 1000), ECC_WorldStatic, Q)) At = Hit.ImpactPoint + FVector(0, 0, 95);
-		P->TeleportTo(At, (-Out).Rotation(), false, true);
+		// (A metre out from her, on the ground, by the locker, with a clear look at her terminals.)
+		StandBy(Term, 95.f);
 		UDIFixHands* H = P->FindComponentByClass<UDIFixHands>();
 		H->ServerCap_Implementation(Fix(), EDIServicePoint::Locker, true);
 		UDIKitComponent::Of(P)->ServerSetTool(TEXT("multimeter"));
