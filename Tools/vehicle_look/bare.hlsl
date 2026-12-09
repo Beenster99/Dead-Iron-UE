@@ -217,7 +217,7 @@ else
     col = deep;
     rough = 0.06;
     metal = 0.0;
-    glow = Color * (Lit * 6.0 * (0.8 + 0.2 * cap));
+    glow = Color * (Lit * (0.8 + 0.2 * cap));   // (Lit in nits since Q2: Vehicle/DITruckLamps.h)
     dustTake = 0.6;
 }
 

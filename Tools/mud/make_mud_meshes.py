@@ -4,8 +4,8 @@
 
   glob0.obj, glob1.obj, glob2.obj
              three wet globs of mud, each its own shape: an icosphere subdivided twice (320
-             triangles) pushed in and out by smooth noise (a couple of broad bulges, smaller knobs) and
-             sagged a little, 100 cm across. Smooth vertex normals (from the shape itself), so a glob
+             triangles) pushed in and out by smooth noise (a couple of broad bulges, smaller knobs), drawn out
+             on one side (a torn tail) and sagged flat, about 100 cm across. Smooth vertex normals (from the shape itself), so a glob
              is round and glossy, never faceted. ADIFlungMud scales each to its glob's size in metres.
   fleck.obj  a droplet of spray: an icosphere subdivided once (80 triangles), smooth, 100 cm across,
              drawn as a short streak along its way
@@ -71,11 +71,20 @@ WAVES = [
 ]
 
 
-def lumpy(waves, phase):
+# Each glob's lobe: wet mud torn off a tread is drawn out on one side as it leaves (a tail, a smear), never a
+# ball: the direction it is drawn out toward and how far.
+LOBES = [((0.8, 0.5, 0.1), 0.38), ((-0.6, 0.7, -0.2), 0.32), ((0.2, -0.9, 0.3), 0.42)]
+
+
+def lumpy(waves, phase, lobe=None):
     def r(p):
         n = 0.0
         for d, k, w in waves:
-            n += w * math.sin(k * (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) + phase * k)
+            n += 1.35 * w * math.sin(k * (p[0] * d[0] + p[1] * d[1] + p[2] * d[2]) + phase * k)
+        if lobe:
+            d, w = lobe
+            dl = unit(d)
+            n += w * max(0.0, p[0] * dl[0] + p[1] * dl[1] + p[2] * dl[2]) ** 3
         return 1.0 + n
     return r
 
@@ -119,9 +128,10 @@ def main():
     write("fleck.obj", [tuple(50.0 * c for c in p) for p in v], f, "a droplet of spray")
     v, f = sphere(2)
     for i, waves in enumerate(WAVES):
-        r = lumpy(waves, 0.7 + 1.9 * i)
-        # 50 cm round, bulging by the noise, sagged a little (wet mud slumps): 0.85 as tall as wide.
-        pts = [(50.0 * p[0] * r(p), 50.0 * p[1] * r(p), 42.5 * p[2] * r(p)) for p in v]
+        r = lumpy(waves, 0.7 + 1.9 * i, LOBES[i])
+        # 46 cm round, bulging by the noise and drawn out on one side, sagged flat (wet mud slumps and
+        # spreads): 0.7 as tall as wide.
+        pts = [(46.0 * p[0] * r(p), 46.0 * p[1] * r(p), 32.2 * p[2] * r(p)) for p in v]
         write("glob%d.obj" % i, pts, f, "a glob of wet mud, shape %d" % i)
     old = os.path.join(OUT, "glob.obj")
     if os.path.exists(old):

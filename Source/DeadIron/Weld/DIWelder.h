@@ -23,7 +23,7 @@
 #include "DIWelder.generated.h"
 
 class APawn;
-class UCableComponent;
+class UDIRopeComponent;
 class UPointLightComponent;
 class USceneComponent;
 class UStaticMeshComponent;
@@ -80,8 +80,8 @@ public:
 
 	UStaticMeshComponent* PlugMesh() const { return Plug; }
 	UStaticMeshComponent* TorchMesh() const { return Torch; }
-	UCableComponent* LeadCable() const { return Lead; }
-	UCableComponent* TorchCable() const { return TorchLead; }
+	UDIRopeComponent* LeadCable() const { return Lead; }
+	UDIRopeComponent* TorchCable() const { return TorchLead; }
 
 	// What the kit is told has the hands busy: its plug, or its torch.
 	static const FName PlugBusyName;
@@ -95,11 +95,11 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Plug;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Lead;
+	TObjectPtr<UDIRopeComponent> Lead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Torch;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> TorchLead;
+	TObjectPtr<UDIRopeComponent> TorchLead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> Glare;
 

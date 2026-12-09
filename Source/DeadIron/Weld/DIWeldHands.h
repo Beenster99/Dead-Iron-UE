@@ -68,6 +68,9 @@ public:
 	static constexpr double SendEvery = 0.2;
 	static const FName Claim;
 
+	// Host: why the last plate wouldn't stick (empty: the last one stuck). The hands-off check reads it.
+	FString LastRefusal;
+
 	// The welder whose torch, or plug, this player holds (null: none).
 	ADIWelder* TorchInHand() const;
 	ADIWelder* PlugInHand() const;

@@ -27,6 +27,51 @@
 #include "Misc/Paths.h"
 #include "Sim/Vehicle/Cab.h"
 #include "UnrealClient.h"
+#include "StaticMeshResources.h"
+#include "Rendering/PositionVertexBuffer.h"
+
+namespace DIVehicleShotsDetail
+{
+// The nearest of a part's own triangles along A->B (world), by its CPU copy of LOD 0 (every rebuilt part
+// keeps one: the workshop's fine paint reads it). Traces can't be used: the Nanite parts carry no collision
+// and the truck's hidden bump box answers instead (close-ups framed the gravel or the truck from metres off).
+static bool RayPart(const UStaticMeshComponent* C, const FVector& A, const FVector& B, double& BestT, FVector& OutHit)
+{
+	const UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
+	const FStaticMeshRenderData* RD = M ? M->GetRenderData() : nullptr;
+	if (!RD || RD->LODResources.Num() == 0) return false;
+	const FStaticMeshLODResources& L = RD->LODResources[0];
+	const FPositionVertexBuffer& PB = L.VertexBuffers.PositionVertexBuffer;
+	if (PB.GetNumVertices() == 0 || !PB.GetVertexData()) return false;
+	TArray<uint32> I;
+	L.IndexBuffer.GetCopy(I);
+	if (I.Num() < 3) return false;
+	const FTransform& X = C->GetComponentTransform();
+	const FVector LA = X.InverseTransformPosition(A), LB = X.InverseTransformPosition(B);
+	const FVector Dir = LB - LA;
+	bool bAny = false;
+	for (int32 K = 0; K + 2 < I.Num(); K += 3)
+	{
+		const FVector P0(PB.VertexPosition(I[K])), P1(PB.VertexPosition(I[K + 1])), P2(PB.VertexPosition(I[K + 2]));
+		const FVector E1 = P1 - P0, E2 = P2 - P0, Pv = FVector::CrossProduct(Dir, E2);
+		const double Det = FVector::DotProduct(E1, Pv);
+		if (FMath::Abs(Det) < 1e-12) continue;
+		const double Inv = 1.0 / Det;
+		const FVector Tv = LA - P0;
+		const double U = FVector::DotProduct(Tv, Pv) * Inv;
+		if (U < 0.0 || U > 1.0) continue;
+		const FVector Qv = FVector::CrossProduct(Tv, E1);
+		const double V = FVector::DotProduct(Dir, Qv) * Inv;
+		if (V < 0.0 || U + V > 1.0) continue;
+		const double T = FVector::DotProduct(E2, Qv) * Inv;   // (0..1 along A->B, whatever the part's scale)
+		if (T < 0.0 || T > 1.0 || T >= BestT) continue;
+		BestT = T;
+		OutHit = X.TransformPosition(LA + Dir * T);
+		bAny = true;
+	}
+	return bAny;
+}
+}
 
 namespace DIVehicleShotsDetail
 {
@@ -220,14 +265,23 @@ int32 ADIVehicleShots::DoWork(ADITruck* T, int32 Work)
 	for (const FName& Part : C->HostFinishedParts())
 	{
 		bool bAll = true;
+		// (Primed and painted show a restored panel: its holes filled and sanded first, as a player would before
+		// priming (Sim/Condition/Filler.h). Painted straight over a wreck's holes, they read as black camouflage
+		// patches through the new coat: 8 Dec 2026.)
 		for (int32 Step = 1; Step <= Work; ++Step)
 		{
+			if (Step == 2)   // (after the blast, before the primer)
+				if (DeadIronWorkshop::PartFinish* F = C->HostFinishFor(Part); F && F->Holes > 0.0)
+				{
+					F->Filled = 1.0;
+					F->Sanded = 1.0;
+				}
 			DeadIronWorkshop::Job J;
 			J.Act = Step == 1 ? DeadIronWorkshop::EAct::Blast : Step == 2 ? DeadIronWorkshop::EAct::Prime : DeadIronWorkshop::EAct::Paint;
 			J.Quality = 1.0;
 			if (Step == 3)
 			{
-				J.Colour = 3;   // green (Sim/Workshop Palette)
+				J.Colour = 15;   // olive (Sim/Workshop Palette): an army truck's colour, not the palette's bright green
 				J.Finish = "gloss";
 			}
 			FString Why;
@@ -271,8 +325,11 @@ void ADIVehicleShots::Light(const FString& Place)
 	FString Clock = TEXT("13"), Weather = TEXT("dry");
 	FParse::Value(FCommandLine::Get(), TEXT("DIShotClock="), Clock);
 	FParse::Value(FCommandLine::Get(), TEXT("DIShotWeather="), Weather);
-	GEngine->Exec(GetWorld(), *(TEXT("di.Weather ") + Weather));
+	// (Clock first and then held: moving the clock after the weather rolled new weather, so the 8 Dec shots
+	// had rain and a wetter ground from one condition to the next though they asked for dry.)
 	GEngine->Exec(GetWorld(), *(TEXT("di.Clock ") + Clock));
+	GEngine->Exec(GetWorld(), TEXT("di.TimeScale 0"));
+	GEngine->Exec(GetWorld(), *(TEXT("di.Weather ") + Weather + TEXT(" 24")));
 }
 
 bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
@@ -281,6 +338,8 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 	const FTransform D = T->DesignFrame();
 	// Her box in her design frame (cm: x right, y back, z up), from every part drawn.
 	FBox B(ForceInit);
+	TArray<FBox> Boxes;
+	TArray<FString> Names;
 	for (UActorComponent* AC : T->GetComponents())
 	{
 		const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(AC);
@@ -295,7 +354,22 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 				*T->Kind.ToString(), *C->GetName(), *C->GetStaticMesh()->GetName(), Local.Origin.Size() / 100.0);
 			continue;
 		}
-		B += Local.GetBox();
+		Boxes.Add(Local.GetBox());
+		Names.Add(C->GetName());
+	}
+	// (A part off on its own, touching none of the rest, is not her outline: a loose piece beside her stretched
+	// her box a few metres to one side, and every close-up aimed at its middle missed her, 8 Dec 2026.)
+	for (int32 I = 0; I < Boxes.Num(); ++I)
+	{
+		FBox Rest(ForceInit);
+		for (int32 J = 0; J < Boxes.Num(); ++J)
+			if (J != I) Rest += Boxes[J];
+		if (Boxes.Num() > 3 && Rest.IsValid && !Rest.ExpandBy(30.0).Intersect(Boxes[I]))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s's %s stands apart from her, left out of her box"), *T->Kind.ToString(), *Names[I]);
+			continue;
+		}
+		B += Boxes[I];
 	}
 	if (!B.IsValid) return false;
 	const FVector Mid = B.GetCenter(), Ext = B.GetSize();
@@ -365,10 +439,33 @@ bool ADIVehicleShots::MakeViews(ADITruck* T, const FString& Place)
 	auto Close = [&](const TCHAR* Id, const FVector& P, const FVector& Normal) {
 		const FVector N = Normal.GetSafeNormal();
 		FVector Hit = P;
-		FHitResult H;
-		FCollisionQueryParams Qp(SCENE_QUERY_STAT(DIVehicleShotsClose), true);
-		const FVector A = D.TransformPosition(P + N * 300.0), Bw = D.TransformPosition(P - N * 300.0);
-		if (T->ActorLineTraceSingle(H, A, Bw, ECC_Visibility, Qp)) Hit = D.InverseTransformPosition(H.ImpactPoint);
+		// (Right through her: her box can stand well off her skin on a side where something sticks out, and a
+		// line only 3 m in then never reached her: 8 of the 12 close-ups looked at her box, 8 Dec 2026.)
+		const FVector A = D.TransformPosition(P + N * 300.0), Bw = D.TransformPosition(P - N * (Ext.GetMax() + 300.0));
+		// Her visible parts' own triangles, nearest first along the line in (see RayPart).
+		double BestT = 2.0;
+		FVector HitW;
+		int32 Readable = 0, Crossed = 0;
+		float BoxT = 2.f;
+		FVector BoxIn;
+		TArray<UStaticMeshComponent*> Parts;
+		T->GetComponents<UStaticMeshComponent>(Parts);
+		for (const UStaticMeshComponent* Pc : Parts)
+		{
+			if (!Pc || !Pc->IsVisible() || !Pc->GetStaticMesh() || Pc->IsA<UInstancedStaticMeshComponent>()) continue;
+			FVector In, Nrm;
+			float Time = 0.f;
+			if (!FMath::LineExtentBoxIntersection(Pc->Bounds.GetBox(), A, Bw, FVector::ZeroVector, In, Nrm, Time) || Time >= BestT) continue;
+			++Crossed;
+			if (Time < BoxT && Pc->Bounds.GetBox().GetExtent().GetMax() < 300.0) { BoxT = Time; BoxIn = In; }
+			const UStaticMesh* Sm = Pc->GetStaticMesh();
+			const FStaticMeshRenderData* Rd = Sm->GetRenderData();
+			Readable += Rd && Rd->LODResources.Num() && Rd->LODResources[0].VertexBuffers.PositionVertexBuffer.GetVertexData() ? 1 : 0;
+			DIVehicleShotsDetail::RayPart(Pc, A, Bw, BestT, HitW);
+		}
+		if (BestT <= 1.0) Hit = D.InverseTransformPosition(HitW);
+		else if (BoxT <= 1.f) Hit = D.InverseTransformPosition(BoxIn);   // (a small part's box: close to her skin)
+		if (BestT > 1.0) { UE_LOG(LogDeadIron, Warning, TEXT("vehicleshot: %s found none of her parts (%d parts on the line, %d with a CPU copy); looking at her box"), Id, Crossed, Readable); }
 		Add(Id, Hit + N * ArmLength + FVector(0, 0, 12.0), Hit, 60.f);
 	};
 	Close(TEXT("close-left-cab"), FVector(B.Min.X, Eye.Y + 30.0, Eye.Z - 40.0), FVector(-1, 0.15, 0));

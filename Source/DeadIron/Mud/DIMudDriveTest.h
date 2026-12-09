@@ -1,6 +1,6 @@
 // The flung mud's drive check (Docs/Mud.md), on the estate (Tools/mud_drive_test.ps1):
 //
-//   -DIMudDriveTest
+//   -DIMudDriveTest   [-DIMudDriveRealGround: no bog, the estate's own ground as the weather left it]
 //
 // A Ranger is stood near the player and started; the ground for 40 m round her is made a bog (softness
 // 0.85, bare earth: the level's own ground wrapped, its heights kept) and she drives off in four-wheel drive,
@@ -73,7 +73,7 @@ private:
 		void ObstaclesNear(double Px, double Pz, double R, std::vector<DeadIronSim::Obstacle>& Out) const override { Inner->ObstaclesNear(Px, Pz, R, Out); }
 	};
 	FBog Bog;
-	bool bBog = false, bShotThisStage = false;
+	bool bBog = false, bShotThisStage = false, bStartShot = false;
 	int32 Staged = -1;
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Cam;

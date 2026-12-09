@@ -55,6 +55,12 @@ actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
 
+
+# (Q2, Docs/Lighting.md) Leaves' energy: the most a leaf or blade reflects (linear, each channel), and the share
+# of that it lets through (two-sided foliage's subsurface colour). Together they stay near 0.5 at most.
+LEAF_MOST = 0.3
+LEAF_THROUGH = (0.45, 0.55, 0.2)
+
 def log(msg):
     unreal.log("[DeadIron] foliage: " + msg)
 
@@ -393,7 +399,11 @@ def foliage_material(rvt, rvt_kind, blend, name):
         except Exception as e:  # noqa: BLE001
             warn("no ground colour at the plants' roots (%s)" % e)
     base = wet_darken(g, base, "Wetness")
-    sss = g.mul(base, g.const((0.75, 0.9, 0.35)))
+    # (Q2) Energy: a leaf reflects and passes on together well under all the light it gets (real green leaves
+    # about 0.1 to 0.3 each). At 0.5 linear reflected plus 0.45 passed through, Lumen's bounces between leaves
+    # and the ground beside them added up about tenfold: woods and fields glowed green at night (Si-Beast, 8 Dec).
+    base = g.op(unreal.MaterialExpressionMin, base, g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST)))
+    sss = g.mul(base, g.const(LEAF_THROUGH))
     mel.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(sss, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
     mel.connect_material_property(vc, "A", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
@@ -515,7 +525,9 @@ def tree_material(frame):
     g.link(g.const(0.65), grey, "Fraction")
     base = g.lerp(base, g.k(grey, 0.52), far)
     near = g.op(unreal.MaterialExpressionOneMinus, far)
-    sss = g.mul(g.mul(g.mul(base, g.const((0.7, 0.85, 0.3))), leaf), near)
+    # (Q2) The same energy cap as the plants' (LEAF_MOST, LEAF_THROUGH): no runaway bounce in Lumen.
+    base = g.op(unreal.MaterialExpressionMin, base, g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST)))
+    sss = g.mul(g.mul(g.mul(base, g.const(LEAF_THROUGH)), leaf), near)
     sss = g.mul(sss, wp(g, "LeafGlow"))
     rough = g.lerp(g.lerp(g.const(0.88), g.const(0.58), leaf), g.const(0.95), far)
     spec = g.lerp(g.const(0.32), g.const(0.12), far)

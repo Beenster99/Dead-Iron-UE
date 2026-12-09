@@ -1,5 +1,6 @@
 #include "Lights/DIWorkLightTest.h"
 
+#include "HAL/IConsoleManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -13,7 +14,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Game/DIKeys.h"
 #include "Cargo/DICargoComponent.h"
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Gear/DIGearState.h"
 #include "Gear/DIGearSubsystem.h"
 #include "Gear/DICarryHands.h"
@@ -423,7 +424,10 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 			if (W->Info()->LampCount() > 1 && (!W->Lamp2() || !W->Lamp2()->IsVisible() || FVector::Dist(W->Lamp()->GetComponentLocation(), W->Lamp2()->GetComponentLocation()) < 20.0))
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's second lamp doesn't shine from its own panel"), *W->Label()));
 			if (W->LensGlow() <= 0.f) return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lens doesn't glow (/Game/Lights/M_DIWorkLens?)"), *W->Label()));
-			if (!W->BeamMesh() || !W->BeamMesh()->IsVisible() || !W->BeamMesh()->GetStaticMesh() || !W->BeamMesh()->GetMaterial(0) || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial() || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial()->GetName().Contains(TEXT("DIWorkBeam")))
+			// (Q2) With volumetric fog on, the beam in the air is the lamp's own light in the fog; else the drawn cone.
+			static IConsoleVariable* FogCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog"));
+			const bool bFogBeam = FogCVar && FogCVar->GetInt() > 0 && W->Lamp()->VolumetricScatteringIntensity > 0.f;
+			if (!bFogBeam && (!W->BeamMesh() || !W->BeamMesh()->IsVisible() || !W->BeamMesh()->GetStaticMesh() || !W->BeamMesh()->GetMaterial(0) || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial() || !W->BeamMesh()->GetMaterial(0)->GetBaseMaterial()->GetName().Contains(TEXT("DIWorkBeam"))))
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s shows no beam in the air (/Game/Lights/M_DIWorkBeam?)"), *W->Label()));
 			if (!W->Lamp()->CastShadows || W->Lamp()->AttenuationRadius > DeadIronLights::MostRadiusCm)
 				return Fail(TEXT("switch"), FString::Printf(TEXT("the %s's lamp isn't set from lights.json"), *W->Label()));

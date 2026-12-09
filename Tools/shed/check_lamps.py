@@ -45,17 +45,24 @@ LAMP_PROPS = ("shed_pendant", "shed_tube", "yard_floodlight")
 REF_LUMENS, REF_DROP_CM = 6000.0, 445.0
 
 
-def outer_cone():
-    """The shed lights' outer cone half-angle as ue_shed.py sets it (degrees)."""
-    src = open(os.path.join(HERE, "ue_shed.py")).read()
-    block = src[src.index("Shed light %d"):]
-    return float(re.search(r'"outer_cone_angle",\s*([0-9.]+)', block).group(1))
+REF_HALF_ANGLE = 70.0   # 0.7.1's spots' outer cone
 
 
 def floor_lux(lumens, drop_cm, half_angle):
-    """Unreal's spot in lumens spreads them over its outer cone's solid angle: candela / distance squared."""
+    """0.7.1's: Unreal's spot in lumens spreads them over its outer cone's solid angle: candela / distance squared."""
     candela = lumens / (2.0 * math.pi * (1.0 - math.cos(math.radians(half_angle))))
     return candela / (drop_cm / 100.0) ** 2
+
+
+def pendant_lux(lumens, drop_cm):
+    """(Q2) Now each lamp is the dome_pendant fitting (ue_shed.py fit_fixture): its IES profile's candela straight
+    down (its peak: Data/Lights/IES/index.json) for its lumens, over the drop squared."""
+    fx = json.load(open(os.path.join(ROOT, "Data", "Lights", "photometry.json")))["fixtures"]["dome_pendant"]
+    ix = json.load(open(os.path.join(ROOT, "Data", "Lights", "IES", "index.json")))["fixtures"]["dome_pendant"]
+    src = open(os.path.join(HERE, "ue_shed.py")).read()
+    if 'fit_fixture(lc, "dome_pendant"' not in src[src.index("Shed light %d"):]:
+        raise SystemExit("shed lamps: ue_shed.py's lamps aren't the dome_pendant fitting any more: update check_lamps.py")
+    return ix["peakCd"] * float(lumens) / fx["ratedLumens"] / (drop_cm / 100.0) ** 2
 
 
 def bulb_seen_from_under(pid, mats):
@@ -90,8 +97,7 @@ def main():
     placed = json.load(open(os.path.join(ROOT, "Data", "Shed", "placed.json")))
     meas = json.load(open(os.path.join(ROOT, "Data", "Shed", "measured.json")))["props"]
     mats = json.load(open(os.path.join(ROOT, "Data", "Env", "TorqueShed", "Props", "materials.json")))["materials"]
-    cone = outer_cone()
-    ref = floor_lux(REF_LUMENS, REF_DROP_CM, cone)
+    ref = floor_lux(REF_LUMENS, REF_DROP_CM, REF_HALF_ANGLE)
     light_at = make_shed_models.PENDANT_LIGHT * 100.0
     bad, n, near = [], 0, None
     for name, shed in sorted(placed["sheds"].items()):
@@ -121,7 +127,7 @@ def main():
             if "lumens" not in l:
                 bad.append("%s: no lumens in layout.json" % where)
                 continue
-            lux = floor_lux(float(l["lumens"]), z - shed["floor"], cone)
+            lux = pendant_lux(float(l["lumens"]), z - shed["floor"])
             if lux < ref * 0.98:
                 bad.append("%s: %.0f lux on the floor under it, 0.7.1's lamps gave %.0f" % (where, lux, ref))
         run = bridge_run(shed)

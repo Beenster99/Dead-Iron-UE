@@ -74,9 +74,9 @@ pad and mouse handling, which already follow the device in use. Its buttons, sty
 ## Settings
 
 - **Graphics** (Torque Shed's whole tab): window mode (borderless by default), resolution, monitor, VSync, frame rate limit, HDR,
-  brightness, field of view, the frame rate counter; upscaler (TSR, or DLSS with NVIDIA's plugin), render
+  brightness, field of view, the frame rate counter; upscaler (DLSS by default with NVIDIA's plugin on an RTX card, TSR everywhere else), render
   resolution, **Hold 60 fps** (dynamic resolution, 14 ms budget, for headroom under 16.6 ms, never below half the screen), anti-aliasing,
-  sharpening, frame generation and Reflex (with the plugin); the quality preset (Low to Cinematic, and
+  sharpening, DLSS ray reconstruction (on by default with DLSS), frame generation and Reflex (with the plugin, both off by default); the quality preset (Low to Cinematic, and
   Performance: High without Lumen) and each scalability group on its own, texture filtering, draw distance (50 to 150%: r.ViewDistanceScale, di.FoliageCull for the ground plants and di.TreeNearScale for the trees' full models, all live),
   volumetric fog and clouds, ambient occlusion, character shadows; bloom, motion blur, depth of field, lens
   flares, chromatic aberration, film grain, vignette.

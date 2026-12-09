@@ -44,6 +44,7 @@
 #include "DITruck.generated.h"
 
 class FJsonObject;
+class UBoxComponent;
 class UCameraComponent;
 class UPrimitiveComponent;
 namespace DeadIronSim
@@ -134,6 +135,12 @@ struct FDITruckSnap
 	UPROPERTY() uint8 WadingCm = 0;
 	UPROPERTY() uint8 BowCm = 0;
 	UPROPERTY() uint8 Flooded = 0;
+	// (Docs/TruckPhysics.md) The truck sim's force and torque on her body in her last substep (sim frame,
+	// N and N m about her centre of mass), which a guest's own Chaos body goes on being driven by between
+	// the host's corrections; and her body's mass (kg, what is off her taken away).
+	UPROPERTY() FVector Force = FVector::ZeroVector;
+	UPROPERTY() FVector Torque = FVector::ZeroVector;
+	UPROPERTY() float MassKg = 0.f;
 };
 
 // One of her wheels as drawn this frame (for the thrown mud and anything else that follows the tyres).
@@ -338,7 +345,7 @@ public:
 	// (Vehicle/DISmoothTest, host) Her drawn pose taken off her sim and sent along a straight line from
 	// From at Vel (cm/s), facing Yaw, a tick at a time as her sim would; StopGlide gives her back to it.
 	void TestGlide(const FVector& From, const FVector& Vel, float Yaw);
-	void StopGlide() { bGlide = false; }
+	void StopGlide();
 	void TestPedals(float Throttle, float Brake, float Steer) { ThrottleIn = Throttle; BrakeIn = Brake; SteerIn = Steer; }
 	// Host: after each of her 60 Hz ticks (her state is this tick's; her events not yet cleared).
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnSimTicked, ADITruck* /*Truck*/);
@@ -453,9 +460,50 @@ public:
 	void EndSimTick(int32 Tick);
 	void ShowHost(float Alpha);
 
+	// ---- her Chaos body (Vehicle/DITruckPhysics.h, Docs/TruckPhysics.md) ----
+	// Whether her root is a simulating Chaos body (then the physics substeps step her, not StepAll).
+	bool UsesPhysicsBody() const;
+	// Her body's mass, inertia and centre of mass as her sim has them (her kind's, less what is off her):
+	// again after any part is welded on or off, since Chaos works them out afresh from the shapes then.
+	void ApplyMass();
+	// (Physics thread, UDITruckSubsystem::StepGroup) The state as the last substep left it, to tell when the
+	// game has put her somewhere (a teleport to hand to the body); the last substep's force and torque.
+	struct FPhysSync
+	{
+		DeadIronSim::V3 Pos, Vel, AngVel;
+		DeadIronSim::Quat Rot;
+		bool bSet = false;
+	};
+	FPhysSync PhysSync;
+	DeadIronSim::V3 LastForce, LastTorque;
+	// The parts welded into her body (each its own collision: Tools/ue_build_workshop.py part_collision).
+	const TArray<TObjectPtr<UStaticMeshComponent>>& BodyParts() const { return Welded; }
+	// Where ropes and chains fasten to her body (Docs/TruckPhysics.md "Attach points"), from her kind's
+	// tuning: Fairlead, WinchDrum, RearFairlead, TowFront, TowFrontLeft, TowRear, Hitch and lifting eyes
+	// Eye_Left, Eye_Right, Eye_RoofLeft, Eye_RoofRight. Null if she has no such point.
+	USceneComponent* AttachPoint(FName Name) const;
+	// The dug ground her body meets (Vehicle/DIDugGround.h), or null.
+	const class ADIDugGround* DugGround() const { return Dug.Get(); }
+	// The power her engine is making now (kW; 0 stopped), for a drum on her power take-off; and that drum's
+	// load on her engine (N m at the crank, host), stepped with her each substep.
+	float PtoPowerKw() const;
+	void SetPtoLoadNm(float Nm);
+
 private:
+	// Her Chaos body's root (her centre of mass): a small box of no collision, her part meshes welded to it.
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<USceneComponent> Root;
+	TObjectPtr<UBoxComponent> Root;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Welded;
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<USceneComponent>> AttachPoints;
+	void BuildAttachPoints();
+	UPROPERTY(Transient)
+	TObjectPtr<class ADIDugGround> Dug;
+	double AppliedMass = -1;
+	void SetupBody();
+	bool IsBodyPart(const UStaticMeshComponent* C) const;
+	void PartBody(UStaticMeshComponent* C, bool bOn);
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY(VisibleAnywhere)

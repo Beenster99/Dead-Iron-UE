@@ -26,7 +26,7 @@ if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> o
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
 if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
 $Root = Split-Path $Project -Parent
-$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
+$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game", "-LiveCoding=0") }   # (no Live Coding in a test's editor: it holds the DLLs a later compile needs)
 # A packaged game writes under its own folder (Windows\DeadIron\Saved); the editor's under the project's. (0.11.0
 # ran it with -Game and then judged the project's old pictures from 0.10.0.)
 $Saved = if ($Game -ne "") { Join-Path (Split-Path $Game -Parent) "DeadIron\Saved" } else { Join-Path $Root "Saved" }

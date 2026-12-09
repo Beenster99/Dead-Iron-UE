@@ -903,6 +903,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			Add(EKind::Choice, TEXT("Frame generation"), TEXT("Needs NVIDIA's DLSS plugin"), TEXT("NVIDIA's plugin isn't in this build"));
 			Disable(FString());
 		}
+		if (bDlssOn && FDISettings::HasRayRecon())
+			Toggle(TEXT("Ray reconstruction"), S.bRayRecon, TEXT("DLSS cleans up the ray-traced lighting and reflections itself: sharper reflections and less smearing in the dark. Lumen's own denoisers when off"));
 		if (FDISettings::HasReflex()) Toggle(TEXT("NVIDIA Reflex"), S.bReflex, TEXT("Cuts the delay between the controls and the screen (always on with frame generation)"));
 
 		Heading(TEXT("QUALITY"));

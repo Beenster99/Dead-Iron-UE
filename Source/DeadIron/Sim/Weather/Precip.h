@@ -39,8 +39,10 @@ public:
 	// Whether a world cell is in the window round the camera.
 	bool InWindow(int Cx, int Cy) const;
 
-	// What stops rain in this world cell: its height (cm), once it has been looked at.
-	void Set(int Cx, int Cy, float Z);
+	// What stops rain in this world cell: its height (cm), once it has been looked at, and whether it is
+	// standing or running water's surface (the burns, the fords, the sea: drawn with no collision, so the
+	// trace finds their bed and the caller lifts it to the water's surface), where a drop rings.
+	void Set(int Cx, int Cy, float Z, bool bWater = false);
 	bool Known(int Cx, int Cy) const;
 	// The stop height at a point, or Open (never known: as if nothing were there).
 	float StopZ(double X, double Y) const;
@@ -53,6 +55,9 @@ public:
 
 	// The texture's floats, slot by slot, row by row (y outer): the stop height, or Open.
 	const std::vector<float>& Texels() const { return Z; }
+	// Each slot's water: 1 where its stop is water's surface, else 0 (and 0 until looked at).
+	const std::vector<uint8_t>& WaterTexels() const { return Wat; }
+	bool WaterAt(double X, double Y) const;
 	// Changed since the last Taken() (so the texture is sent again only then).
 	bool Dirty() const { return bDirty; }
 	void Taken() { bDirty = false; }
@@ -75,6 +80,7 @@ private:
 	std::vector<float> Z;          // per slot
 	std::vector<int32_t> HeldX, HeldY;   // the world cell each slot holds
 	std::vector<uint8_t> Have;     // 1 when the slot's cell has been looked at
+	std::vector<uint8_t> Wat;      // 1 when its stop is water's surface
 	bool bDirty = true;
 	int NearCursor = 0, FarCursor = 0;
 	int Slot(int Cx, int Cy) const { return SlotOf(Cy) * N + SlotOf(Cx); }

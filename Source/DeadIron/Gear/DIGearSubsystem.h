@@ -114,6 +114,21 @@ private:
 		// (Riding: each part's collision as it was, put back when it comes off her.)
 		TMap<FName, FCollisionResponseContainer> Responses;   // (by the part's name)
 		float StuckFor = 0.f;
+		// As a Chaos body (Docs/Physics.md; quality plan Q5, 2026-12-08): lying on the floor on the host it
+		// simulates, of its kind's weight and material, so it can be knocked over, rolled and stacked against;
+		// the others are put where the host's physics has it, eased there. Carried, pushed, on a shelf, riding
+		// on a truck or a stand with a truck on it: held still as before.
+		bool bBody = false;      // made a body (mass, material) once
+		bool bSim = false;       // simulating now (host)
+		bool bCanSim = false;    // its mesh has simple collision to simulate with
+		float LoadedCheck = 0.f; // (a stand: when it was last looked at for a truck resting on it)
+		bool bLoaded = false;
+		FTransform Home;         // where the level stood it (moved from there, it gets a spot)
+		float SentAgo = 0.f;     // (host: since its pose was last written to the state)
+		// (Host, simulating: its spot as it last wrote it or was put there. A spot that differs was set from
+		// outside, a save loaded or a test: the body is put there.)
+		FTransform SimSpot;
+		bool bSimSpot = false;
 		// An axle stand's pin (its ratchet bar and cradle: Tools/fittings standPin), drawn wound up out of it (every
 		// machine).
 		TWeakObjectPtr<UStaticMeshComponent> Pin;
@@ -138,6 +153,13 @@ private:
 	float FloorUnder(const AActor* A, const FVector& At, float From) const;
 	FString SaveText() const;
 	void ShowPin(FPiece& P, float Raise);
+	// ---- Chaos (Docs/Physics.md) ----
+	// Host: should it simulate now, lying where it is (S: its spot, null if never moved).
+	bool WantsSim(FPiece& P, const FDIGearSpot* S, float Dt);
+	void SetSim(FPiece& P, bool bOn);
+	// Host: its pose as Chaos has it written to its spot when it has moved (a few times a second at most).
+	void HostSendPose(FName Id, FPiece& P, float Dt);
+	bool OnShelf(const AActor* A) const;
 	// Host: an axle stand put down at Loc, turned Yaw: wound up to just under the jacking point of a truck
 	// it stands under (Raise), or why it can't go there. False: nothing to say (not under a truck's point).
 	bool HostStandUnder(const FPiece& P, const FVector& Loc, float Yaw, float& Raise, FString& Why) const;

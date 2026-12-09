@@ -46,6 +46,14 @@ bool ReadTable(const DeadIronSim::Json& J, Table& Out, std::string* Why)
 			if (Why) *Why = K.Prop + ": move is \"" + M + "\", not carry or push";
 			return false;
 		}
+		K.Kg = It.second.Num("kg", K.Kg);
+		K.Mat = It.second.Str("mat", K.Mat);
+		K.bPhysics = It.second.Bool("physics", true);
+		if (!(K.Kg > 0.0) || K.Kg > 5000.0)
+		{
+			if (Why) *Why = K.Prop + ": kg must be over 0 and under 5000";
+			return false;
+		}
 		Out.Kinds.push_back(K);
 	}
 	return true;

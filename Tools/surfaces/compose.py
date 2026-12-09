@@ -144,8 +144,9 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
         keep = 1.0 - top_gone
         oldness = smoothstep(0.05, 0.55, c)
         pc = mix(paint[None, :] * pg_c, paint[None, :] * po_c, oldness)
-        fade = smoothstep(0.15, 0.8, c) * (0.25 + 0.6 * chalk)
-        chalky = mix(pc, (pc * 0.6 + np.mean(pc, -1, keepdims=True) * 0.4) * 1.35 + 0.035, fade * 0.8)
+        # (Gentler than it was: build 29's rough and wreck Scouts chalked to near white, 8 Dec 2026.)
+        fade = smoothstep(0.25, 0.95, c) * (0.12 + 0.3 * chalk)
+        chalky = mix(pc, (pc * 0.75 + np.mean(pc, -1, keepdims=True) * 0.25) * 1.15 + 0.012, fade * 0.8)
         pc = mix(pc, chalky, fade)
         pc = pc * (1.0 - 0.35 * craze * oldness)[..., None]
         pcr = mix(pg_r, po_r, oldness) + fade * 0.2

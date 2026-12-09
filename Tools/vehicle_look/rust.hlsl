@@ -79,14 +79,17 @@ struct FDIRust
     float RustDrawn(float3 p, float b0, float b1, float b2, float b3, float up)
     {
         float rag = 0.65 * Smooth(p, 85.0, 0.0) + 0.35 * Smooth(p, 230.0, 3.7);
-        return RustAt(p, b0, b1, b2, b3, up) + (rag - 0.5) * 0.04;
+        // (And broken up at the hand's scale too, a few centimetres, so a patch's outline is ragged and eaten,
+        // never a smooth blob: build 29's Scout read as camouflage, 8 Dec 2026.)
+        float mid = 0.6 * Smooth(p, 14.0, 1.9) + 0.4 * Smooth(p, 33.0, 5.1);
+        return RustAt(p, b0, b1, b2, b3, up) + (rag - 0.5) * 0.04 + (mid - 0.5) * 0.07;
     }
     // Surface rust's share at a point (0..1): the paint gone where the field is under the bloom cut,
     // its edge blistered by the fine grain.
     float Bloom(float rf, float BloomCut, float grain)
     {
         if (BloomCut <= 0.0) return 0.0;
-        return smoothstep(BloomCut + 0.02, BloomCut - 0.02, rf + (grain - 0.5) * 0.1);
+        return smoothstep(BloomCut + 0.035, BloomCut - 0.03, rf + (grain - 0.5) * 0.1);
     }
     // Thick scale's share (0..1) and how dark (Dead Iron rustCrust): crusted, flecked, eaten thin round a hole.
     float Thick(float rf, float ThickCut)

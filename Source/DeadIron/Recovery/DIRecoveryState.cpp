@@ -1,7 +1,7 @@
 #include "Recovery/DIRecoveryState.h"
 #include "Game/DISoundBank.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -24,7 +24,7 @@ const TCHAR* CubeMesh = TEXT("/Engine/BasicShapes/Cube.Cube");
 const TCHAR* CylinderMesh = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
 // Steel wire, a nylon rope's orange, a yellow tree strap, a black block.
 const FLinearColor Wire(0.06f, 0.06f, 0.065f);
-const FLinearColor RopeColour(0.8f, 0.32f, 0.05f);
+// (The kinetic rope is Data/Physics/ropes.json kineticRope's colour now.)
 const FLinearColor StrapColour(0.85f, 0.7f, 0.05f);
 const FLinearColor BlockColour(0.12f, 0.12f, 0.12f);
 const FLinearColor HookColour(0.75f, 0.12f, 0.04f);   // (a red forged hook: seen on her bumper)
@@ -126,33 +126,14 @@ UMaterialInstanceDynamic* ADIRecoveryState::Look(const FLinearColor& Colour)
 	return M;
 }
 
-UCableComponent* ADIRecoveryState::NewCable(float WidthCm, const FLinearColor& Colour)
+UDIRopeComponent* ADIRecoveryState::NewRope(FName Kind, float MaxCm)
 {
-	UCableComponent* C = NewObject<UCableComponent>(this);
-	C->SetupAttachment(Root);
-	C->SetUsingAbsoluteLocation(true);
-	C->SetUsingAbsoluteRotation(true);
-	C->SetUsingAbsoluteScale(true);
-	C->bAttachStart = true;
-	C->bAttachEnd = true;
-	// The far end is EndLocation in this cable's own frame. Left unset, the engine reads it from this actor's
-	// root, which stands at the world's origin, and every line ran from her bumper to some far-off spot
-	// (0.5.0, the person: "the vehicles come in with a cable attached to them from somewhere far off").
-	C->SetAttachEndToComponent(C);
-	C->NumSegments = 24;
-	C->SolverIterations = 8;
-	C->bEnableStiffness = true;
-	C->bEnableCollision = false;
-	C->CableWidth = WidthCm;
-	C->NumSides = 6;
-	C->TileMaterial = 8.f;
-	C->CableGravityScale = 1.f;
-	C->SetCastShadow(true);
-	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	if (UMaterialInstanceDynamic* M = Look(Colour)) C->SetMaterial(0, M);
-	C->RegisterComponent();
-	C->SetVisibility(false);
-	Made.Add(C);
+	// A real rope (Physics/DIRope, Docs/Physics.md; quality plan Q5, 2026-12-08): Chaos beads that sag, lie on
+	// the ground, drape over a log or her bumper and run straight when pulled, drawn as its twisted wire or
+	// braided rope. Until 2026-12-08 the Cable component's own sim, with no collision: a slack line went
+	// through the ground and through her (Q1 audit). What it pulls is still the recovery sim's.
+	UDIRopeComponent* C = UDIRopeComponent::Make(this, Kind, MaxCm);
+	if (C) Made.Add(C);
 	return C;
 }
 
@@ -220,24 +201,21 @@ UProceduralMeshComponent* ADIRecoveryState::NewHook()
 	return M;
 }
 
-void ADIRecoveryState::Lay(UCableComponent* C, const FVector& From, const FVector& To, double LengthCm)
+void ADIRecoveryState::Lay(UDIRopeComponent* C, const FVector& From, const FVector& To, double LengthCm)
 {
-	C->SetWorldLocation(From);
-	C->EndLocation = To - From;
-	C->CableLength = float(FMath::Max(LengthCm, FVector::Dist(From, To)));
-	C->SetVisibility(true);
+	if (C) C->Lay(From, To, float(FMath::Max(LengthCm, FVector::Dist(From, To))));
 }
 
 bool ADIRecoveryState::WinchLineDrawn(const ADITruck* T, TArray<FVector>& Out) const
 {
 	Out.Reset();
 	const FWinchDraw* D = WinchDraws.FindByPredicate([T](const FWinchDraw& X) { return X.Truck.Get() == T && X.Which == 0; });
-	if (!D || !D->Cable || !D->Cable->IsVisible()) return false;
-	D->Cable->GetCableParticleLocations(Out);
-	if (D->Second && D->Second->IsVisible())
+	if (!D || !D->Cable || !D->Cable->IsShown()) return false;
+	D->Cable->GetPoints(Out);
+	if (D->Second && D->Second->IsShown())
 	{
 		TArray<FVector> More;
-		D->Second->GetCableParticleLocations(More);
+		D->Second->GetPoints(More);
 		Out.Append(More);
 	}
 	return Out.Num() > 0;
@@ -267,8 +245,11 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			FWinchDraw N;
 			N.Truck = T;
 			N.Which = W.Which;
-			N.Cable = NewCable(1.1f, Wire);
-			N.Second = NewCable(1.1f, Wire);
+			// (Made for her whole drum: the beads spread out as it pays out.)
+			const DeadIronSim::RecoverySpec* Spec = R->SpecFor(T);
+			const double Drum = Spec ? (W.Which && Spec->HasRear ? Spec->RearWinch.MaxCable : Spec->Winch.MaxCable) : 45.0;
+			N.Cable = NewRope(TEXT("winchWire"), float(Drum * 100.0) + 100.f);
+			N.Second = NewRope(TEXT("winchWire"), float(Drum * 100.0) + 100.f);
 			N.Hook = NewHook();
 			N.Voice = UDIRecoverySound::NewWinch(this, true);
 			Made.Add(N.Voice);
@@ -295,7 +276,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			// toward her nose.)
 			const FVector Hang = Rest;
 			Lay(D->Cable, From, Hang, FVector::Dist(From, Hang));
-			D->Second->SetVisibility(false);
+			D->Second->SetShown(false);
 			const FVector Up = T->GetActorUpVector();
 			// (It points on from the fairlead past its rest: out at her nose for a front winch, away from her tail
 			// for a rear one, along her deck for the Carrier's deck winch.)
@@ -306,8 +287,8 @@ void ADIRecoveryState::DrawWinches(float Dt)
 		}
 		else if (!bOut)
 		{
-			D->Cable->SetVisibility(false);
-			D->Second->SetVisibility(false);
+			D->Cable->SetShown(false);
+			D->Second->SetShown(false);
 			D->Hook->SetVisibility(false);
 		}
 		else
@@ -335,7 +316,7 @@ void ADIRecoveryState::DrawWinches(float Dt)
 			{
 				const double A = FVector::Dist(From, Eye);
 				Lay(D->Cable, From, Eye, bTaut ? A : FMath::Min(FMath::Max(Out, A), A * 1.15 + 50.0));
-				D->Second->SetVisibility(false);
+				D->Second->SetShown(false);
 			}
 			D->Hook->SetWorldLocationAndRotation(Eye, Q);
 			D->Hook->SetVisibility(true);
@@ -375,7 +356,7 @@ void ADIRecoveryState::DrawRopes()
 		{
 			FRopeDraw N;
 			N.Piece = S.Piece;
-			N.Cable = NewCable(2.6f, RopeColour);
+			N.Cable = NewRope(TEXT("kineticRope"), float(R->KitTuning().Rope.Length * 100.0) + 50.f);
 			D = &RopeDraws.Add_GetRef(N);
 		}
 		D->bUsed = true;
@@ -386,7 +367,7 @@ void ADIRecoveryState::DrawRopes()
 		else bOk = false;
 		if (!bOk)
 		{
-			D->Cable->SetVisibility(false);
+			D->Cable->SetShown(false);
 			continue;
 		}
 		// Slack it lies in a curve on the ground; stretched it runs straight.

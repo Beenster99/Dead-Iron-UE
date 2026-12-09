@@ -167,13 +167,23 @@ const UDIHaulSubsystem::FHaulTruck* UDIHaulSubsystem::StateOf(const ADITruck* T)
 
 void UDIHaulSubsystem::AddPulls(ADITruck* Truck, DeadIronSim::TruckState& S, std::vector<DeadIronSim::OutsideForce>& Out)
 {
-	// (Only a lorry carrying something has anything to add.)
-	const FHaulTruck* H = StateOf(Truck);
-	if (!H || !UDITruckRamps::Of(Truck)) return;
+	// (Physics thread with Chaos bodies: only what PrepareStep made ready. Only a lorry with ramps has
+	// anything to add.)
+	const int32* I = DeckLorries.Find(Truck);
+	if (!I || *I < 0 || size_t(*I) >= PhysMembers.size()) return;
+	DeadIronSim::DeckLoads(PhysMembers, size_t(*I), Out);
+}
+
+void UDIHaulSubsystem::PrepareStep()
+{
 	BuildMembers();
-	const int32 I = MemberTrucks.IndexOfByKey(Truck);
-	if (I == INDEX_NONE) return;
-	DeadIronSim::DeckLoads(Members, size_t(I), Out);
+	PhysMembers = Members;
+	DeckLorries.Reset();
+	for (int32 I = 0; I < MemberTrucks.Num(); I++)
+	{
+		const ADITruck* T = MemberTrucks[I];
+		if (IsValid(T) && StateOf(T) && UDITruckRamps::Of(T)) DeckLorries.Add(T, I);
+	}
 }
 
 void UDIHaulSubsystem::AfterTick(double TickDt)

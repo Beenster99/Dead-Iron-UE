@@ -36,6 +36,7 @@ private:
 	int32 Step = 0;
 	double StepAge = 0.0;
 	bool bDone = false, bAll = true;
+	bool bBackSet = false;   // (her own engine put back, at the "back" step)
 	TWeakObjectPtr<ADITruck> Scout;
 
 	UDITeardownComponent* Teardown() const;

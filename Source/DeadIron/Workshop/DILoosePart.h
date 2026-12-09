@@ -25,6 +25,8 @@ class ADILoosePart : public AActor
 	GENERATED_BODY()
 
 public:
+	// What a part is made of as a Chaos body (a Data/Physics/materials.json name), by its part name.
+	static FName MaterialOf(FName Part);
 	ADILoosePart();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

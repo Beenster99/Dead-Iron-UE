@@ -98,6 +98,8 @@ public:
 	/** Bits thrown since the start (clods and globs, and all of them, the jet's included). */
 	int64 GlobsThrown() const { return TotalGlobs; }
 	int64 BitsThrown() const { return TotalBits; }
+	/** Bits of bow wave thrown up off her wheels' fronts since the start (deep mud, puddles). */
+	int64 BowsThrown() const { return TotalBows; }
 	/** About how many bits are in the air now (what was thrown in the last second and a half). */
 	int32 InAir() const;
 	/** A wheel's tread (her wheel I): how much mud it carries, 0..1. */
@@ -125,6 +127,7 @@ private:
 	{
 		int32 Tile = 0;       // 1..Tiles, 0 none
 		int32 PartsSeen = -1; // visible parts when her box was built
+		bool bBoxByWheels = false; // her box's width was held to her wheels' outside (they were drawn)
 		double ShapeClock = 0;
 		bool bHasBox = false;
 		DeadIronSim::V3 Lo, Hi; // her coat box (m, her frame, y from her ground line)
@@ -189,7 +192,7 @@ private:
 	int32 JetDropsRecent = 0, JetMistRecent = 0, JetDropsHalf = 0, JetMistHalf = 0;
 	double JetClock = 0;
 	TArray<TPair<double, int32>> Recent; // (Clock, bits thrown) for InAir
-	int64 TotalGlobs = 0, TotalBits = 0;
+	int64 TotalGlobs = 0, TotalBits = 0, TotalBows = 0;
 	bool bBegun = false;
 	bool bSaidHello = false;
 	double Clock = 0, LogClock = 0;

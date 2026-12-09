@@ -22,6 +22,7 @@ __pycache__/
 # NVIDIA DLSS / Streamline plugins: installed locally, not committed
 Plugins/DLSS*/
 Plugins/Streamline*/
+Plugins/NIS/
 # Written by the PC packaging step; not tracked
 /Data/build.json
 /Python/
