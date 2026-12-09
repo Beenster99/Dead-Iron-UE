@@ -11,7 +11,7 @@
   "reconIn": 0.5,
   "usedIn": 0.65,
   "most": 3,
-  "sell": 0.045,
+  "sell": 0.15,
   "scrapPerKg": 0.01,
   "rustLoss": 0.6,
   "holeLoss": 0.7

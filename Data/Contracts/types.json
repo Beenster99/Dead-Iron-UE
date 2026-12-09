@@ -25,6 +25,6 @@
     { "id": "abnormalLoad", "tier": 4, "name": "Abnormal load", "about": "A heavy load across the estate. Pick the route and mind the bridges.", "pay": 800, "boardMinutes": 240, "workMinutes": 100 },
     { "id": "incident", "tier": 5, "name": "Multi-vehicle incident", "about": "More than one in trouble and a track blocked. Clear them in the right order.", "pay": 1500, "boardMinutes": 30, "workMinutes": 75 },
     { "id": "stormNight", "tier": 5, "name": "Storm night", "about": "Several calls inside the hour. Decide who goes where and what can wait.", "pay": 2000, "boardMinutes": 10, "workMinutes": 90 },
-    { "id": "restoration", "tier": 5, "name": "Restoration commission", "about": "Find her, recover her, strip, blast, paint the customer's colour and deliver.", "pay": 3000, "boardMinutes": 360, "workMinutes": 600 }
+    { "id": "restoration", "tier": 5, "name": "Restoration commission", "about": "Find her, recover her, strip, blast, paint the customer's colour and deliver.", "pay": 5000, "boardMinutes": 360, "workMinutes": 600 }
   ]
 }

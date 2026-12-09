@@ -132,7 +132,7 @@ void SDITruckSheets::Rebuild()
 	if (!List.IsValid()) return;
 	const ADIPlayerController* PC = Owner.Get();
 	const TArray<FSheetRow> R = Rows(PC ? PC->GetWorld() : nullptr);
-	FString Now = Asked.IsValid() ? Asked->GetName() : FString();
+	FString Now = (Asked.IsValid() ? Asked->GetName() : FString()) + TEXT("|") + (Selling.IsValid() ? Selling->GetName() : FString());
 	for (const FSheetRow& Row : R) Now += Row.Key + TEXT("\n");
 	if (Now == Shown) return;
 	Shown = Now;
@@ -150,9 +150,18 @@ void SDITruckSheets::Rebuild()
 			// Send away (the person, 3 Dec 2026: "Add the ability to unspawn vehicles (to clear room in the
 			// shed)"): a first click asks, a second sends it for good (Shed/DIShedSubsystem HostSendAway).
 			const TWeakObjectPtr<ADITruck> Truck = Row.Truck;
+			// Sell (the economy plan, 9 Dec 2026): the team's own trucks only (ADITruck::OwnedTag, which
+			// replicates with the actor's tags), first the offer, then the sale (UDIShedSubsystem HostSellTruck).
 			const bool bAsking = Asked == Truck;
+			const bool bOffered = Selling == Truck;
+			const bool bOurs = Truck->ActorHasTag(ADITruck::OwnedTag);
 			Text = SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Text]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+				[
+					SNew(SButton).Visibility(bOurs ? EVisibility::Visible : EVisibility::Collapsed).ContentPadding(FMargin(8.f, 2.f)).OnClicked_Lambda([this, Truck]() { return Sell(Truck); })
+					[SNew(STextBlock).Text(FText::FromString(bOffered ? TEXT("Click again: sell at the offer") : TEXT("Sell"))).Font(DIBoardPages::Font(11, bOffered))]
+				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
 					SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).OnClicked_Lambda([this, Truck]() { return SendAway(Truck); })
@@ -165,6 +174,7 @@ void SDITruckSheets::Rebuild()
 
 FReply SDITruckSheets::SendAway(TWeakObjectPtr<ADITruck> Truck)
 {
+	Selling.Reset();
 	if (Asked != Truck)
 	{
 		Asked = Truck;
@@ -181,6 +191,26 @@ FReply SDITruckSheets::SendAway(TWeakObjectPtr<ADITruck> Truck)
 	if (H && Truck.IsValid()) H->SendAway(Truck.Get());
 	else if (P)
 		if (UDIKitComponent* K = UDIKitComponent::Of(P)) K->Say(TEXT("Get out of the truck first, then send it away"), 4.f);
+	Rebuild();
+	return FReply::Handled();
+}
+
+FReply SDITruckSheets::Sell(TWeakObjectPtr<ADITruck> Truck)
+{
+	const bool bTake = Selling == Truck;
+	Selling = bTake ? nullptr : Truck;
+	Asked.Reset();
+	Shown.Reset();
+	const ADIPlayerController* PC = Owner.Get();
+	APawn* P = PC ? PC->GetPawn() : nullptr;
+	// (As Send away: on foot, the hands speak to the host, who says the offer, then the sale.)
+	UDINoticeboardHands* H = P ? P->FindComponentByClass<UDINoticeboardHands>() : nullptr;
+	if (H && Truck.IsValid()) H->SellTruck(Truck.Get(), bTake);
+	else if (P)
+	{
+		Selling.Reset();
+		if (UDIKitComponent* K = UDIKitComponent::Of(P)) K->Say(TEXT("Get out of the truck first, then sell it"), 4.f);
+	}
 	Rebuild();
 	return FReply::Handled();
 }
