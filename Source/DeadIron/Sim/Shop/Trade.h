@@ -13,8 +13,9 @@
 //     panel may be rusted through or bent. The note says which, and each can be put right in the shed:
 //     blast and paint (tins of primer and paint from this shop; grit is endless), body filler, the press or the ram (Docs/Repair.md).
 //   - SELLING: a part you don't need goes to Mr Hughes for scrap-yard money: a small share of new for a
-//     good one, less for rust, holes, dents and bends (DeadIronRepair::Worth), never under its scrap
-//     weight. All of a vehicle's parts sold come to less than she costs, so stripping one never pays.
+//     good one (15 %: the economy plan, 9 Dec 2026), less for rust, holes, dents and bends
+//     (DeadIronRepair::Worth), never under its scrap weight. All of a vehicle's parts sold come to less
+//     than she costs, so stripping one never pays. A whole truck sells by TruckSale.h.
 #pragma once
 
 #include <string>
@@ -44,7 +45,7 @@ struct TradeTuning
 	double ReconIn = 0.5;       // the chance there is a reconditioned one on a day
 	double UsedIn = 0.65;       // and a used one
 	int Most = 3;               // the most second-hand ones of a part on a day
-	double Sell = 0.045;        // what a good part sells for, as a share of new
+	double Sell = 0.15;         // what a good part sells for, as a share of new
 	double ScrapPerKg = 0.01;   // pounds a kilo for one past saving
 	double RustLoss = 0.6;      // a wholly rusty part loses this share of its value
 	double HoleLoss = 0.7;      // and one rusted right through this

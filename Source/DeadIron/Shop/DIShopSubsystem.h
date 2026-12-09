@@ -40,6 +40,7 @@
 #include "Sim/Shop/Catalogue.h"
 #include "Sim/Shop/Supplies.h"
 #include "Sim/Shop/Trade.h"
+#include "Sim/Shop/TruckSale.h"
 #include "Workshop/DIWorkshopTypes.h"
 #include "DIShopSubsystem.generated.h"
 
@@ -163,6 +164,16 @@ public:
 	int32 HostOffer(APawn* By, int32& OutCount, FString& Say);
 	// Host: takes that offer: the purse is paid and the parts go. The pounds paid.
 	int32 HostSell(APawn* By, FString& Say);
+
+	// ---- selling a whole truck (Sim/Shop/TruckSale.h, Docs/Shop.md "Selling a truck") ----
+	static const DeadIronShop::SaleTuning& SaleRules();
+	// Every machine: what the board lists a kind at refurbished (Data/Contracts/prices.json "kinds", whatever
+	// the free first truck), 0 for none.
+	static int32 ListPrice(FName Kind);
+	// Host: what a buyer offers for her as she stands now (her parts by the survey's rules, parts gone from
+	// her, the faults she has), and the words for it ("A buyer offers 1,840 pounds for the Scout: ...").
+	// 0 if she has no list price or no parts register.
+	int32 HostTruckOffer(class ADITruck* T, FString& Say) const;
 	// A guest's machine: what the team has bought today, as the host sent it.
 	void GuestSetBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts);
 

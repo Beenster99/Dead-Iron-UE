@@ -583,6 +583,7 @@ void ADIShopTest::TickHost()
 			Sheet->OpenVehicles();
 			const std::vector<DeadIronShop::VehicleCondition>& Offered = UDIShopSubsystem::TradeRules().Conditions;
 			int32 Stood = 0;
+			TArray<TPair<ADITruck*, FString>> StoodNow;
 			for (const DeadIronShop::VehicleCondition& Want : Offered)
 			{
 				const FString Id = UTF8_TO_TCHAR(Want.Id.c_str());
@@ -604,6 +605,7 @@ void ADIShopTest::TickHost()
 					return;
 				}
 				++Stood;
+				StoodNow.Add({Her, Id});
 			}
 			if (Stood != 4) { Fail(TEXT("conditions"), FString::Printf(TEXT("%d of the Ranger's four conditions stood a truck"), Stood)); return; }
 			// (And straight to the host by the id as an Unreal name gives it back: "New" for "new".)
@@ -613,6 +615,39 @@ void ADIShopTest::TickHost()
 				return;
 			}
 			Pass(TEXT("conditions: each of the Ranger's four buttons stood her, a new one sound, a wreck old and seized"));
+			// Selling a whole truck (the economy plan, 9 Dec 2026; Your trucks, F2: Sell): a buyer offers for each
+			// by her real condition, a new one more than a wreck, and none for more than the board charged for her
+			// as she is; the wreck then sold: paid into the purse and gone from the yard.
+			{
+				UDIContractSubsystem* Purse = UDIContractSubsystem::Get(this);
+				int32 NewOffer = 0, WreckOffer = 0;
+				ADITruck* SoldWreck = nullptr;
+				FString Lines;
+				for (const TPair<ADITruck*, FString>& One : StoodNow)
+				{
+					FString Offer;
+					const int32 Pounds = YardShed->HostSellTruck(One.Key, Buyer, false, Offer);
+					const int32 Charged = YardShed->PriceIn(TEXT("ranger"), FName(*One.Value));
+					Lines += FString::Printf(TEXT(" %s %d (board %d);"), *One.Value, Pounds, Charged);
+					if (Pounds <= 0 || !Offer.Contains(TEXT("buyer offers")) || (Charged > 0 && Pounds >= Charged))
+					{
+						Fail(TEXT("truck-sale"), FString::Printf(TEXT("the %s Ranger: offered %d, the board charges %d: '%s'"), *One.Value, Pounds, Charged, *Offer));
+						return;
+					}
+					if (One.Value == TEXT("new")) NewOffer = Pounds;
+					if (One.Value == TEXT("wreck")) { WreckOffer = Pounds; SoldWreck = One.Key; }
+				}
+				if (!SoldWreck || NewOffer <= WreckOffer) { Fail(TEXT("truck-sale"), TEXT("a new Ranger is not worth more than a wreck:") + Lines); return; }
+				const int32 PurseBefore = Purse ? Purse->Purse() : 0;
+				FString Sold;
+				const int32 Paid = YardShed->HostSellTruck(SoldWreck, Buyer, true, Sold);
+				if (Paid != WreckOffer || !Purse || Purse->Purse() != PurseBefore + Paid || (IsValid(SoldWreck) && !SoldWreck->IsActorBeingDestroyed()))
+				{
+					Fail(TEXT("truck-sale"), FString::Printf(TEXT("the wreck sold for %d of %d offered, the purse went up %d: '%s'"), Paid, WreckOffer, Purse ? Purse->Purse() - PurseBefore : -1, *Sold));
+					return;
+				}
+				Pass(TEXT("truck-sale: offers") + Lines + TEXT(" ") + Sold);
+			}
 			// Max my money (Settings > Debug), then buy from the book (the person, 0.5.0: the book said the
 			// purse had nothing after the debug button filled it). The button's own call; the book must then
 			// show that purse, let a part on the slip and be charged from it.

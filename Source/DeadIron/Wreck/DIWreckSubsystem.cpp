@@ -546,6 +546,18 @@ void UDIWreckSubsystem::LooksOf(ADITruck* Truck, std::vector<DeadIronSurvey::Par
 	}
 }
 
+void UDIWreckSubsystem::HostSaleLook(ADITruck* Truck, std::vector<DeadIronSurvey::PartLook>& Parts, int32& Off) const
+{
+	LooksOf(Truck, Parts);
+	Off = 0;
+	const UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+	if (!R) return;
+	// (As Counts, but gone: a part the survey would count that is off her, lying apart, sold or never found.)
+	for (const DeadIronWorkshop::Place& P : R->Places)
+		if (P.Upgrade.empty() && !P.bLeftOff && P.Mass >= St.MinKg && T->IsGone(FName(Un(P.Id)))) ++Off;
+}
+
 DeadIronSurvey::Summary UDIWreckSubsystem::HostSummary(ADITruck* Truck) const
 {
 	std::vector<DeadIronSurvey::PartLook> Parts;

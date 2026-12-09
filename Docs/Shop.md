@@ -182,7 +182,7 @@ the day and its used parts from Mr Hughes's yard.
 - **Selling.** Loose parts lying within 4 m of the delivery spot can be sold to Mr Hughes, except a
   delivery nobody has touched (that goes back for all it cost). The book's Sell button asks the host
   for his offer (`HostOffer`), shown part by part; pressed again within 30 s it takes it (`HostSell`).
-  `SellPrice`: 4.5 % of new for a good one, less for rust and holes and for dents and bends
+  `SellPrice`: 15 % of new for a good one (4.5 % until the 9 Dec 2026 economy plan), less for rust and holes and for dents and bends
   (`DeadIronRepair::Worth`), never under a penny a kilo of scrap, and always under what a used one
   costs. SimTest holds every vehicle's parts, sold as new, under four fifths of what the noticeboard
   charges for her, so stripping one never pays.
@@ -208,6 +208,35 @@ Tuned by `"vehicles"` in `Data/Shop/prices.json` (read into `TradeTuning`).
   everyone the van has been. What cannot be laid down is refunded. What is on order is kept in the
   save (`due|...`).
 - **Not in S5.** Vehicles come in their own colour; choosing one is the spray room's job.
+
+## Selling a truck (`Source/DeadIron/Sim/Shop/TruckSale.*`)
+
+The economy plan (9 Dec 2026, approved by the person): a restored truck sells for a share of its
+refurbished price set by its real condition, so restoring pays. Tuned by `"sale"` in
+`Data/Shop/prices.json` (read into `SaleTuning`).
+
+- **Where.** Your trucks (F2): each of the team's own trucks (tagged `DIOwned`) has a Sell button by
+  its name, beside Send away. The first click asks the host what a buyer offers
+  (`UDIShedSubsystem::HostSellTruck`, not bTake), said on screen ("A buyer offers 1,840 pounds for the
+  Scout: body tidy, runs well."); the second takes it: the purse is paid and the truck goes. Refused,
+  as Send away is, while someone sits in it, it hangs on the hoist or is hitched; and for a truck that
+  isn't the team's (a customer's, or a call-in's wreck: claiming those is the parked game loop plan).
+- **Her value.** The refurbished price is the board's list price for her kind
+  (`Data/Contracts/prices.json` "kinds", whatever the free first truck), so a repricing moves the sale
+  with it (`UDIShopSubsystem::ListPrice`). Her body: every part the wreck survey counts
+  (`UDIWreckSubsystem::HostSaleLook`), scored as the survey scores it (rust, holes, bends, dents,
+  grime, a working part's wear and faults), weighed by price new; a part gone from her counts as past
+  saving. That score is set against the same parts dealt at each order condition's age (`ScoreAtAge`,
+  the best of `seeds` trucks): a truck as worn as the board's rough runner is worth `margin` of the
+  rough runner's share, and so on, sound (score 0) worth all of it. Each fault she has now
+  (`UDIFixComponent::HostFaults`) takes `perNeed` per point of its Needs, down to `runningFloor`.
+  Buyers pay `buyer` (trade, 0.8) of that.
+- **Never a money pump.** SimTest/Sale deals every kind in every order condition and checks, at every
+  Economy level, that selling her back untouched fetches less than the board charged, and (Fair and
+  Hard up) that all her parts sold to Mr Hughes do too; and that a restored wreck sells for well over
+  twice what she cost. The shop's hands-off check (`-DIShopTest`) has a buyer offer for each of the
+  Ranger's four conditions, none at or over what the board charged, a new one more than a wreck, and
+  sells the wreck.
 
 ## The catalogue (`Source/DeadIron/Sim/Shop/Catalogue.*`)
 

@@ -433,7 +433,7 @@ void UDIShedSubsystem::HostAdopt(ADITruck* T)
 	T->Tags.AddUnique(ADITruck::OwnedTag);
 }
 
-bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
+bool UDIShedSubsystem::CanLetGo(ADITruck* T, FString& Said)
 {
 	if (!IsValid(T))
 	{
@@ -472,10 +472,48 @@ bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
 				return false;
 			}
 	}
+	return true;
+}
+
+bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
+{
+	if (!CanLetGo(T, Said)) return false;
+	const FString Name = T->KindTitle();
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s sent the %s (%s) away."), For ? *For->GetName() : TEXT("someone"), *Name, *T->GetName());
 	Ordered.Remove(T);
 	T->Destroy();
 	Said = FString::Printf(TEXT("The %s has gone: there's room for another"), *Name);
 	return true;
+}
+
+int32 UDIShedSubsystem::HostSellTruck(ADITruck* T, APawn* For, bool bTake, FString& Said)
+{
+	if (!CanLetGo(T, Said)) return 0;
+	const FString Name = T->KindTitle();
+	if (!T->ActorHasTag(ADITruck::OwnedTag))
+	{
+		Said = FString::Printf(TEXT("The %s isn't yours to sell"), *Name);
+		return 0;
+	}
+	const UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this);
+	FString Offer;
+	const int32 Pounds = Shop ? Shop->HostTruckOffer(T, Offer) : 0;
+	if (Pounds <= 0)
+	{
+		Said = FString::Printf(TEXT("Nobody is buying the %s"), *Name);
+		return 0;
+	}
+	if (!bTake)
+	{
+		Said = Offer + TEXT(" Click Sell again to take it.");
+		return Pounds;
+	}
+	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	if (Con) Con->HostRefund(FString::Printf(TEXT("Sold the %s"), *Name), Pounds);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s sold the %s (%s) for %d."), For ? *For->GetName() : TEXT("someone"), *Name, *T->GetName(), Pounds);
+	Ordered.Remove(T);
+	T->Destroy();
+	Said = FString::Printf(TEXT("Sold: the %s went for %s pounds, in the purse"), *Name, *FString(UTF8_TO_TCHAR(DeadIronContracts::Pounds(Pounds).c_str())));
+	return Pounds;
 }
 

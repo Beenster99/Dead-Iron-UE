@@ -21,7 +21,11 @@
 #include "Radio/DIRadioPages.h"
 #include "GameFramework/PlayerController.h"
 #include "Shop/DIShopTest.h"
+#include "Fix/DIFixComponent.h"
 #include "Sim/Contracts/Contracts.h"
+#include "Sim/Contracts/Fixed.h"
+#include "Sim/Fix/Faults.h"
+#include "Wreck/DIWreckSubsystem.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
 #include "Widgets/Input/SButton.h"
@@ -272,6 +276,56 @@ int32 UDIShopSubsystem::HostSell(APawn* By, FString& Say)
 	Say = FString::Printf(TEXT("Sold: %d part%s to Mr Hughes, %s in the purse."), Parts.Num(), Parts.Num() == 1 ? TEXT("") : TEXT("s"), *Money(Pounds));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d part(s) sold for %d"), Parts.Num(), Pounds);
 	return Pounds;
+}
+
+const DeadIronShop::SaleTuning& UDIShopSubsystem::SaleRules()
+{
+	static DeadIronShop::SaleTuning T;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json Prices;
+		FString Why;
+		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) T.Read(Prices);
+	}
+	return T;
+}
+
+int32 UDIShopSubsystem::ListPrice(FName Kind)
+{
+	static DeadIronContracts::Prices P;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json J;
+		FString Why;
+		if (ReadJson(TEXT("Contracts/prices.json"), J, Why)) P = DeadIronContracts::Prices::Read(J);
+		else UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: no truck list prices (%s)"), *Why);
+	}
+	return P.Of(U8(Kind.ToString().ToLower()));
+}
+
+int32 UDIShopSubsystem::HostTruckOffer(ADITruck* T, FString& Say) const
+{
+	Say.Reset();
+	if (!IsValid(T)) return 0;
+	const int32 List = ListPrice(T->Kind);
+	const UDIWreckSubsystem* Wrecks = UDIWreckSubsystem::Get(T);
+	if (List <= 0 || !Wrecks) return 0;
+	DeadIronShop::SaleLook Look;
+	int32 Off = 0;
+	Wrecks->HostSaleLook(T, Look.Parts, Off);
+	if (Look.Parts.empty() && Off == 0) return 0;
+	Look.Off = Off;
+	if (const UDIFixComponent* Fix = T->FindComponentByClass<UDIFixComponent>())
+		for (const FString& Id : Fix->HostFaults())
+			if (const DeadIronFix::FaultDef* F = DeadIronFix::FaultById(U8(Id))) Look.FaultNeeds.push_back(F->Needs);
+	const DeadIronShop::SaleValue V = DeadIronShop::Value(List, Look, TradeRules().Conditions, Wrecks->SurveyRules(), SaleRules());
+	Say = S(DeadIronShop::OfferLine(U8(T->KindTitle()), Look, V));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s worth %d of %d (body score %.2f, share %.2f, running %.2f, %d off, %d faults)"), *T->GetName(), V.Pounds, List, V.Score, V.Body, V.Running, Off, int32(Look.FaultNeeds.size()));
+	return V.Pounds;
 }
 
 bool UDIShopSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }

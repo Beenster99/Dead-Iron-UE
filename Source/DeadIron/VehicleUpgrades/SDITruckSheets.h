@@ -1,7 +1,8 @@
 // Your trucks (Docs/VehicleUpgrades.md "Balance and paths (V6)"): a screen of its own on Tab (the person's
 // ask, 30 Nov 2026), on a pad LB + View. Each truck in the world with her build sheet: the weight of her
 // upgrades against what her engine can carry, then each upgrade, what it does and its state; and by each
-// truck's name, Send away (twice: it goes for good) to clear room in the shed. The game
+// truck's name, Sell (twice: the first asks a buyer's offer, the second takes it; the team's own trucks only)
+// and Send away (twice: it goes for good) to clear room in the shed. The game
 // carries on behind it (ADIPlayerController::OpenPanel); Tab, B or Esc shuts it.
 #pragma once
 
@@ -37,4 +38,7 @@ private:
 	// Send away: asked once (Asked), sent on the second click.
 	TWeakObjectPtr<ADITruck> Asked;
 	FReply SendAway(TWeakObjectPtr<ADITruck> Truck);
+	// Sell: the first click asks the host what a buyer offers (said on screen), the second takes it.
+	TWeakObjectPtr<ADITruck> Selling;
+	FReply Sell(TWeakObjectPtr<ADITruck> Truck);
 };
