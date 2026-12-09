@@ -275,7 +275,10 @@ void ADILieTest::Tick(float DeltaSeconds)
 		{
 			// Beside her, on whichever side has floor and room to stand (3 m off her middle, nearer if need be).
 			const FVector Mid = TruckMiddle();
-			const FVector Side = Truck->GetActorRightVector().GetSafeNormal2D();
+			// (Across her: her actor's X. Her nose is her actor's -Y, so its right vector runs along her, and on
+			// a Ranger stood over the bay's pit "65 cm off her middle" put them down in the pit, where there is
+			// room to stand, 9 Dec.)
+			const FVector Side = Truck->GetActorForwardVector().GetSafeNormal2D();
 			bool bStood = false;
 			for (const float Off : {300.f, -300.f, 250.f, -250.f, 350.f, -350.f, 200.f, -200.f})
 			{
