@@ -77,7 +77,53 @@ def load_field(d):
     return meta, H, K, S
 
 
-def layer_weights(K):
+C_MOOR, C_PEAT, C_ROCK = ({c[1]: c[0] for c in CLASSES}[n] for n in ("moor", "peat", "rock"))
+NATURAL = (0, 1, 2, 3, 5)   # grass, moor, peat, forest floor, rock: edges that grow into each other
+ECOTONE = 3                 # cells: the blur's box radius (three passes: about 7 m either side of an edge)
+ECOTONE_NOISE = 0.32        # how far the noise pushes an edge in or out (fingers and islands, not a ruled line)
+
+
+def blur(a, r, passes=3):
+    """A box blur of radius r cells, `passes` times (three is near enough a Gaussian), edges held."""
+    a = a.astype(np.float32)
+    for _ in range(passes):
+        for ax in (0, 1):
+            p = np.pad(a, [(r + 1, r) if k == ax else (0, 0) for k in range(2)], mode="edge")
+            c = np.cumsum(p, axis=ax, dtype=np.float64)
+            hi = np.take(c, np.arange(2 * r + 1, c.shape[ax]), axis=ax)
+            lo = np.take(c, np.arange(0, c.shape[ax] - 2 * r - 1), axis=ax)
+            a = ((hi - lo) / (2 * r + 1)).astype(np.float32)
+    return a
+
+
+def value_noise(shape, px, rng, octaves=3):
+    """Smooth noise in -1..1 over an array, its largest features about px cells across, `octaves` halvings."""
+    out = np.zeros(shape, np.float32)
+    amp, tot = 1.0, 0.0
+    for _ in range(octaves):
+        gy, gx = shape[0] // px + 3, shape[1] // px + 3
+        G = rng.uniform(-1, 1, (gy, gx)).astype(np.float32)
+        y = np.arange(shape[0], dtype=np.float32) / px
+        x = np.arange(shape[1], dtype=np.float32) / px
+        y0, x0 = y.astype(int), x.astype(int)
+        fy, fx = y - y0, x - x0
+        fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+        a = G[y0][:, x0] * (1 - fx) + G[y0][:, x0 + 1] * fx
+        b = G[y0 + 1][:, x0] * (1 - fx) + G[y0 + 1][:, x0 + 1] * fx
+        out += amp * (a * (1 - fy)[:, None] + b * fy[:, None])
+        tot += amp
+        amp *= 0.5
+        px = max(2, px // 2)
+    return out / tot
+
+
+def layer_weights(K, seed=11):
+    """The eight layers' weights at every point. Tracks, roads, yards and beds keep hard edges of their own
+    (a 3 x 3 box: a 2 m edge eased over 4 m; gravel doesn't bleed onto heather a cell away). The natural
+    ground (grass, moor, bog, forest floor, crags) grows into its neighbours over an ecotone some 10-20 m wide,
+    its edge pushed in and out by noise, so a mapped boundary (a felled plantation's, the in-bye pasture's, a
+    crag's) is never a ruled line across a hill. (Until 9 Dec every edge was the 4 m box: from the yard, the hill
+    opposite showed a straight line between tan moor and the dark felled compartment, and pale crag patches.)"""
     names = {c[0]: c[1] for c in CLASSES}
     lut = np.zeros(256, np.int64)
     for cid, nm in names.items():
@@ -85,11 +131,24 @@ def layer_weights(K):
     L = lut[K]
     W = np.zeros((8,) + K.shape, np.float32)
     for k in range(8):
-        m = (L == k).astype(np.float32)
-        # (3 x 3 box: a 2 m class edge eased over 4 m.)
-        p = np.pad(m, 1, mode="edge")
-        W[k] = (p[:-2, :-2] + p[:-2, 1:-1] + p[:-2, 2:] + p[1:-1, :-2] + p[1:-1, 1:-1] + p[1:-1, 2:] + p[2:, :-2] + p[2:, 1:-1] + p[2:, 2:]) / 9
-    # Tracks, roads and beds keep hard edges of their own (gravel doesn't bleed onto heather a cell away).
+        W[k] = blur(L == k, 1, passes=1)
+    hard = W[[k for k in range(8) if k not in NATURAL]].sum(0)
+    nat = np.clip(1.0 - hard, 0.0, 1.0)
+    rng = np.random.default_rng(seed)
+    raw = np.zeros((len(NATURAL),) + K.shape, np.float32)
+    for n, k in enumerate(NATURAL):
+        if not (L == k).any():
+            continue
+        b = blur(L == k, ECOTONE)
+        e = b + ECOTONE_NOISE * value_noise(K.shape, 24, rng) * (4 * b * (1 - b))
+        e = np.clip((e - 0.2) / 0.6, 0, 1)
+        raw[n] = e * e * (3 - 2 * e)
+    tot = raw.sum(0)
+    plain = W[list(NATURAL)].copy()
+    plain /= np.maximum(plain.sum(0), 1e-3)
+    for n, k in enumerate(NATURAL):
+        # (Where the noise left no layer at all, the plain 4 m blur's share.)
+        W[k] = np.where(tot > 1e-3, raw[n] / np.maximum(tot, 1e-3), plain[n]) * nat
     return W
 
 
@@ -318,6 +377,44 @@ def weight_maps(out, W):
             chans.append(c.resize((WEIGHT_PX, WEIGHT_PX), Image.BILINEAR))
         Image.merge("RGBA", chans).save(os.path.join(out, name + ".png"))
     print("weights: Weights_A.png, Weights_B.png (%d px over the field)" % WEIGHT_PX)
+
+
+MACRO_PX = 2048   # the ground's macro picture (about 5 m a pixel over the field)
+
+
+def macro_map(out, meta, H, K, seed=23):
+    """Macro.png over the field (RGBA, linear, row 0 north): what a hillside is made of beyond its class, for
+    the ground's material to colour by (ue_build_estate.py MACRO). R: lightness, 0.5 even (big soft swathes and
+    smaller patches). G: heather's share of the moor (dry knolls, ridges and the tops; patchy). B: dead bracken's
+    (well-drained lower slopes under 250 m, rust in winter). A: wetness (hollows and flats: purple moor grass
+    gone straw, rushes in the pasture). (Until 9 Dec every layer was one scan held to one colour: past a few
+    hundred metres a hill was a single flat tan, and the hill across the glen from the yard read as cardboard.)"""
+    c = meta["cell"]
+    h = H[::2, ::2].astype(np.float32)                  # (4 m: plenty for swathes tens of metres across)
+    k = K[::2, ::2]
+    cell = 2 * c
+    rng = np.random.default_rng(seed)
+    hs = blur(h, 1)
+    dz, dx = np.gradient(hs, cell)
+    slope = np.hypot(dx, dz)
+    convex = hs - blur(h, int(25 / cell))              # + on knolls and ridges, - in hollows (m)
+    wet = np.clip((-convex - 0.3) / 1.5, 0, 1) * np.clip(1 - slope / 0.25, 0, 1)
+    flat = np.clip(1 - slope / 0.08, 0, 1) * np.clip((h - 120) / 60, 0, 1)
+    wet = np.clip(np.maximum(wet, 0.7 * flat) + 0.25 * value_noise(h.shape, 12, rng, octaves=2), 0, 1)
+    n1, n2 = value_noise(h.shape, 24, rng, octaves=2), value_noise(h.shape, 16, rng, octaves=2)
+    heather = 0.3 + 0.5 * np.clip(convex / 2.0, -1, 1) + np.clip((h - 160) / 250, 0, 0.35) + 0.45 * n1 - 0.6 * wet
+    heather = np.clip((heather - 0.4) / 0.5, 0, 1)
+    bracken = (np.clip((240 - h) / 80, 0, 1) * np.clip((slope - 0.12) / 0.15, 0, 1) * np.clip((0.9 - slope) / 0.3, 0, 1)
+               * (1 - wet) * np.clip(0.4 + 0.9 * n2, 0, 1))
+    light = 0.5 + 0.16 * value_noise(h.shape, 120, rng, octaves=2) + 0.08 * value_noise(h.shape, 10, rng)
+    moor = (k == C_MOOR) | (k == C_PEAT)
+    heather = np.where(moor | (k == C_ROCK), heather, heather * 0.3)
+    chans = [light, heather, bracken, wet]
+    img = [Image.fromarray(np.clip(ch * 255 + 0.5, 0, 255).astype(np.uint8), "L").resize((MACRO_PX, MACRO_PX), Image.BILINEAR)
+           for ch in chans]
+    Image.merge("RGBA", img).save(os.path.join(out, "Macro.png"))
+    print("macro: Macro.png (%d px over the field): heather %.0f%%, bracken %.0f%%, wet %.0f%% of the moor" % (
+        MACRO_PX, 100 * heather[moor].mean(), 100 * bracken[moor].mean(), 100 * wet[moor].mean()))
 
 
 def bridge_mesh(b, H, meta):
@@ -679,6 +776,8 @@ def main():
             man["pit_cells"] = prev["pit_cells"]
         if a.only != "tiles" and "weights" in prev:
             man["weights"] = prev["weights"]
+        if a.only != "tiles" and "macro" in prev:
+            man["macro"] = prev["macro"]
         if a.only != "water" and "water_bodies" in prev:
             man["water_bodies"] = prev["water_bodies"]
     nt = (meta["nx"] - 1) // TILE
@@ -699,6 +798,8 @@ def main():
         weight_maps(a.out, W)
         man["weights"] = {"files": ["Weights_A.png", "Weights_B.png"], "x0": meta["x0"] * 100, "z0": meta["z0"] * 100,
                           "size": meta["sizeX"] * 100}
+        macro_map(a.out, meta, H, K)
+        man["macro"] = {"file": "Macro.png", "x0": meta["x0"] * 100, "z0": meta["z0"] * 100, "size": meta["sizeX"] * 100}
     if a.only in ("", "far") and os.path.isdir(a.far):
         for name, prim in far_ring(meta, H, a.far):
             fn = "Far_%s" % name

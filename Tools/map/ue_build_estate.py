@@ -362,7 +362,9 @@ def import_weights(man):
              "the ground reads the tiles' vertex colours")
         return None
     out = []
-    for f in info["files"]:
+    macro = man.get("macro")
+    files = list(info["files"]) + ([macro["file"]] if macro else [])
+    for f in files:
         name = "T_Estate" + os.path.splitext(f)[0]
         path = DEST + "/" + name
         t = unreal.AssetImportTask()
@@ -385,6 +387,12 @@ def import_weights(man):
         eal.save_loaded_asset(tex)
         out.append(tex)
     log("ground weights: %s from the pictures (%d cm over the field)" % (", ".join(t.get_name() for t in out), info["size"]))
+    info = dict(info)
+    if macro:
+        # (make_terrain.py macro_map: heather, bracken, wetness and swathes over the same field.)
+        info["macro_tex"] = out[2]
+    else:
+        warn("terrain.json has no macro picture (make_terrain.py before 9 Dec): the hills keep one colour per layer")
     return out[0], out[1], info
 
 
@@ -748,6 +756,16 @@ def weights_by_position(g, weights):
         g.link(s, four, "B", "A")
         return four
     a4, b4 = rgba(wa), rgba(wb)
+    if weights != "params" and info.get("macro_tex") is not None:
+        # (The macro picture lies over the same field, so the same uv.)
+        mac = g.node(unreal.MaterialExpressionTextureSample, -1000, texture=info["macro_tex"],
+                     sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR,
+                     sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+        g.link(uv, mac, "UVs")
+        m4 = g.node(unreal.MaterialExpressionAppendVector)
+        g.link(mac, m4, "A")
+        g.link(mac, m4, "B", "A")
+        g._macro = m4
     b_hi = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=True, a=True)
     g.link(b4, b_hi)
     return [(a4, ""), (b4, ""), (b_hi, "")]
@@ -758,6 +776,16 @@ def ground_look(g, tex, spec, w, mpc, mpc_names):
     base and rough with the weather's wetness laid on. Shared by M_EstateGround and MF_GroundSurface."""
     layers = ground_layers(g, tex, spec)
     colour = blend(g, layers, 0, w)
+    macro = getattr(g, "_macro", None)
+    if macro is not None:
+        e = g.custom(MACRO, ["C", "M", "W0", "W1", "W2"] + list(MACRO_TINTS), F3, "Ground: macro (heather, bracken, wet, swathes)")
+        g.link(colour, e, "C")
+        g.link(macro, e, "M")
+        for i, src in enumerate(w):
+            g.link(src[0], e, "W%d" % i, src[1])
+        for pin, v in MACRO_TINTS.items():
+            g.link(g.const(v), e, pin)
+        colour = e
     normal_ts = blend(g, layers, 1, w)
     rough = blend(g, layers, 2, w)
     rough1 = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
@@ -788,6 +816,29 @@ BARE = """
 float t = W0.x + W0.y + W0.z + W0.w + W1.x + W1.y + W2.x + W2.y;
 return t > 1e-3 ? (W1.x + W1.y + W2.x + W2.y) / t : 0.0;
 """
+# The macro picture (make_terrain.py macro_map) on the natural ground: the moor goes russet-brown where heather
+# holds it, rust where dead bracken does, straw in the wet flats; the pasture greener in its wet hollows and
+# yellower on dry knolls; every natural layer lighter or darker in big soft swathes. Ratios to each layer's
+# own albedo, so the calibrated colours (textures.json) stay the middle of the range. (Until 9 Dec a hill was
+# one flat tan from a few hundred metres off.)
+MACRO = """
+float t = max(W0.x + W0.y + W0.z + W0.w + W1.x + W1.y + W2.x + W2.y, 1e-3);
+float grass = W0.x / t, moor = (W0.y + 0.6 * W0.z) / t, nat = (W0.x + W0.y + W0.z + W0.w + W1.y) / t;
+float4 m = M;
+float3 r = 1.0;
+r = lerp(r, Heather, saturate(m.g));
+r = lerp(r, Bracken, saturate(m.b) * (1.0 - 0.5 * saturate(m.g)));
+r = lerp(r, Straw, 0.55 * saturate(m.a));
+float3 c = (float3)C * lerp(1.0, r, moor);
+float3 gr = lerp(1.0, Rush, saturate(m.a)) * lerp(1.0, Dry, saturate(m.g) * 0.5);
+c *= lerp(1.0, gr, grass);
+c *= lerp(1.0, 0.8 + 0.4 * saturate(m.r), nat);
+return c;
+"""
+MACRO_TINTS = {"Heather": (0.68, 0.58, 0.68), "Bracken": (1.2, 0.7, 0.5), "Straw": (1.3, 1.28, 1.15),
+               "Rush": (0.8, 0.95, 0.75), "Dry": (1.15, 1.05, 0.75)}
+
+
 def _lay_snow(m, kind, displace=None):
     """The lying snow in this material too (Tools/weather/snow_surfaces.py, Docs/Weather.md "Lying snow")."""
     import os as _os

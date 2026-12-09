@@ -213,9 +213,22 @@ and the hills read pale as sand at a low angle.
 | peat and mud | 0.090 0.078 0.048 | 8% |
 | forest floor (needles) | 0.095 0.075 0.050 | 8% |
 | gravel | 0.160 0.155 0.135 | 16% |
-| rock | 0.170 0.165 0.150 | 17% |
+| rock (lichened schist; 17% until 9 Dec read as pale blotches on the crags) | 0.120 0.115 0.105 | 12% |
 | tarmac | 0.075 0.075 0.075 | 8% |
 | burn stones, shore | 0.110 0.105 0.090 | 11% |
+
+### Edges and swathes (9 Dec)
+
+A layer's albedo is the middle of its range, not the whole of it. `make_terrain.py` `layer_weights` lets the
+natural ground (grass, moor, bog, forest floor, crags) grow into its neighbours over an ecotone some 10 to 20 m
+wide, its edge pushed in and out by noise (`ECOTONE`, `ECOTONE_NOISE`); tracks, roads, the yard and burn beds keep
+their 4 m edges. `macro_map` writes `Macro.png` over the field (2048 px, linear RGBA: lightness, heather,
+dead bracken, wetness, from the ground's own shape: knolls and ridges dry and heathery, hollows and high flats
+wet, bracken on well-drained slopes under 250 m), and the ground's material (`ue_build_estate.py` `MACRO`)
+tints by it: moor russet-brown under heather, rust under bracken, straw in the wet; pasture greener in its wet
+hollows, yellower on dry knolls; every natural layer lighter or darker in big swathes. Until 9 Dec every class
+edge was a ruled 4 m line and every layer one colour: from the yard the hill across the glen was flat tan with a
+straight line to a felled compartment's dark floor and pale crag patches.
 
 ## The ground view check
 
