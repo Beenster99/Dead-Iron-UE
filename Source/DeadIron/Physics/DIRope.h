@@ -69,7 +69,8 @@ public:
 	// fairlead showing: drawn straight from end to end, its beads out of Chaos (no collision, not simulated).
 	// 9 Dec: a home winch cable's beads, all of the drum's, packed into the few centimetres from her fairlead to
 	// her hook rest inside her bumper, shoved her along at 1.5 m/s with her handbrake on and cost 40,000 contact
-	// points a second a truck. Unstowed, it is laid out again and Chaos's once more.
+	// points a second a truck. Unstowed, it is laid out again and Chaos's once more. (A winch line pulled taut is
+	// drawn so too: ADIRecoveryState::DrawWinches.)
 	void SetStowed(bool bStow);
 	bool IsStowed() const { return bStowed; }
 	// Where it runs now, start to end (the beads, the ends where they are fastened).
