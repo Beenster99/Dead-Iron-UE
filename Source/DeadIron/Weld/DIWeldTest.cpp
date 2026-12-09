@@ -501,6 +501,9 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			DoorWaitUntil = StepAge + 2.0;
 			return;
 		}
+		// (Where it was stuck from: the torch is brought back there to weld it.)
+		const FVector StuckFrom = P->GetActorLocation();
+		const float StuckYaw = float(P->GetActorRotation().Yaw);
 		const FDIPartFinish* F = Teardown()->FinishOf(Door);
 		if (F->Plates.Num() != 1)
 			return Fail(TEXT("stick"), FString::Printf(TEXT("%d plates on the door after sticking one (refused: %s)"), F->Plates.Num(),
@@ -520,7 +523,7 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		H->ServerTakeTorch(Welder.Get());
 		if (Welder->TorchHolder() != P) return Fail(TEXT("small"), TEXT("the torch wasn't taken in hand"));
 		if (K->HandsBusyWith() != ADIWelder::TorchBusyName) return Fail(TEXT("small"), TEXT("the kit doesn't know their hand holds the torch"));
-		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
+		StandPlayer(StuckFrom, StuckYaw);
 		H->ServerWeld(Teardown(), Door, nullptr, 0, 0, 0.2f);
 		DoorWaitUntil = 0.0;
 		Next();
@@ -535,7 +538,18 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			return;
 		}
 		const FDIGenerator* G = Pw->StateOf(Small.Get());
-		if (G && G->bRunning) return Fail(TEXT("small"), TEXT("the small generator held the welder's arc"));
+		if (G && G->bRunning)
+		{
+			// (Build 30's rerun: held, with nothing to say why. The torch, the arc, the power and the lead's reach.)
+			const FDIPartFinish* PF = Teardown()->FinishOf(Door);
+			const UStaticMeshComponent* DC = Teardown()->MeshOf(Door);
+			double Lead = -1.0;
+			if (PF && DC && PF->Plates.Num() > 0)
+				Lead = FVector::Dist(DC->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(Teardown()->Kind(), DeadIronWeld::SegmentMid(PF->Plates[0].ToSim(), 0))), Welder->TorchHook()) / 100.0;
+			return Fail(TEXT("small"), FString::Printf(TEXT("the small generator held the welder's arc (torch %s, arc %s, welder %s, the run %.2f m from the torch hook (lead %.1f m), the generator's load %.0f W)"),
+				Welder->TorchHolder() == P ? TEXT("in hand") : TEXT("not in hand"), Welder->IsArcing() ? TEXT("struck") : TEXT("not struck"),
+				Welder->HasPower() ? TEXT("powered") : TEXT("unpowered"), Lead, UDIWeldSubsystem::Tune().TorchLeadCm / 100.0, G->LoadW));
+		}
 		if (Welder->HasPower()) return Fail(TEXT("small"), TEXT("the welder still has power with the small generator tripped"));
 		if (Teardown()->FinishOf(Door)->Plates[0].Welded != 0) return Fail(TEXT("small"), TEXT("a run was laid on the small generator"));
 		Pass(TEXT("small (the arc trips the small generator: no power, no weld)"));
