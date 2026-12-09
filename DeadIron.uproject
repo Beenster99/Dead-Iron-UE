@@ -21,6 +21,8 @@
 		{ "Name": "EOSShared", "Enabled": true, "Optional": true },
 		{ "Name": "ProceduralMeshComponent", "Enabled": true },
 		{ "Name": "Niagara", "Enabled": true },
+		{ "Name": "EngineCameras", "Enabled": true },
+		{ "Name": "CommonUI", "Enabled": true },
 		{ "Name": "CableComponent", "Enabled": true },
 		{ "Name": "AudioCapture", "Enabled": true },
 		{ "Name": "GeometryScripting", "Enabled": true, "TargetAllowList": [ "Editor" ] },

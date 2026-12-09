@@ -1,4 +1,6 @@
 #include "UI/DIMenus.h"
+#include "UI/Front/DIMenuWidgets.h"
+#include "UI/Front/DIStyle.h"
 
 #include "DeadIron.h"
 #include "Contracts/DIContractSubsystem.h"
@@ -50,9 +52,10 @@ namespace DIMenusDetail
 using EKind = SDIFrontMenu::FRow::EKind;
 using EPage = SDIFrontMenu::EPage;
 
+// (The period faces, UI/Front/DIStyle: what Slate still draws here, Make a Map's bars, uses them too.)
 FSlateFontInfo Font(int32 Size, bool bBold = false)
 {
-	return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size);
+	return FDIStyle::Info(bBold ? EDIFace::Heading : EDIFace::Value, Size + 3);
 }
 
 const FLinearColor Panel(0.02f, 0.02f, 0.018f, 0.86f);
@@ -368,103 +371,24 @@ void SDIFrontMenu::Construct(const FArguments& InArgs)
 	NameEdit = FDISettings::Get().Name;
 	if (bTitle) ReadGames();   // (for Continue)
 
-	TSharedRef<SVerticalBox> Col = SNew(SVerticalBox);
-	Col->AddSlot().AutoHeight()
-		[
-			SNew(STextBlock).Font(Font(40, true)).ColorAndOpacity(Ink)
-			.Text_Lambda([this]() { return FText::FromString(Page == EPage::Main || Page == EPage::Pause ? FString(TEXT("DEAD IRON")) : PageTitle()); })
-		];
-	Col->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)
-		[
-			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Dim)
-			.Text_Lambda([this]() {
-				return FText::FromString(Page == EPage::Main || Page == EPage::Pause ? DINetVersion::BuildName() : FString(TEXT("DEAD IRON")));
-			})
-		];
-	Col->AddSlot().AutoHeight()
-		[
-			SNew(SBox).MaxDesiredHeight(660.f).WidthOverride(PanelWidth)
-			[
-				SAssignNew(Scroll, SScrollBox)
-				+ SScrollBox::Slot()[SAssignNew(List, SVerticalBox)]
-			]
-		];
-	// The picked row's hint, then any note or problem, then the keys. The hint changes as the mouse moves
-	// over the rows, so its box has a fixed size: the menu never moves on hover (wrapped text sized by
-	// its own width made the panel, centred on the screen, grow and shift).
-	Col->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 0.f)
-		[
-			SNew(SBox).WidthOverride(PanelWidth).HeightOverride(64.f).Clipping(EWidgetClipping::ClipToBounds)
-			[
-				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Ink).AutoWrapText(true)
-				.Text_Lambda([this]() {
-					if (ListenAction >= 0)
-					{
-						if (ListenSlot >= FDIKeys::Slots)
-							return FText::FromString(FString::Printf(TEXT("Press the controller's new button for \"%s\"%s (hold LB first for an LB combo). Esc or Delete on the keyboard, or wait ten seconds, to stop."),
-								FDIKeys::Action((EDIKey)ListenAction).Label, FDIKeys::PadSlots((EDIKey)ListenAction) == 2 ? (ListenSlot == FDIKeys::Slots ? TEXT(" on foot") : TEXT(" driving")) : TEXT("")));
-						return FText::FromString(FString::Printf(TEXT("Press the new key or mouse button for \"%s\" (slot %d). Esc cancels, Delete clears it."),
-							FDIKeys::Action((EDIKey)ListenAction).Label, ListenSlot + 1));
-					}
-					return FText::FromString(Rows.IsValidIndex(Selected) ? Rows[Selected].Hint : FString());
-				})
-			]
-		];
-	Col->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
-		[
-			SNew(SBox).WidthOverride(PanelWidth)
-			[
-				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Warn).AutoWrapText(true)
-				.Text_Lambda([this]() {
-					TArray<FString> Lines;
-					if (!Busy.IsEmpty()) Lines.Add(Busy);
-					if (!Note.IsEmpty()) Lines.Add(Note);
-					if (const UDISession* S = Session())
-						if (!S->Status.IsEmpty()) Lines.Add(S->Status);
-					return FText::FromString(FString::Join(Lines, TEXT("\n")));
-				})
-			]
-		];
-	Col->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
-		[
-			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Dim)
-			.Text_Lambda([this]() {
-				const FString Help = FDIKeys::Text(EDIKey::Help);
-				const bool bTop = Page == EPage::Main || Page == EPage::Pause;
-				return FText::FromString(FString::Printf(TEXT("Up / Down  pick     Left / Right  change     Enter  choose     Esc  %s     %s  help"),
-					bTop ? (bTitle ? TEXT("-") : TEXT("resume")) : TEXT("back"), *Help));
-			})
-		];
-
 	// Make a Map > Pick on a map: OpenStreetMap's Britain to the right of the panel (UI/SDIMapPicker).
 	SAssignNew(Picker, SDIMapPicker)
 		.SizeM([this]() { return BakeSize; })
 		.Shorten([this]() { return BakeShorten; })
 		.OnPick([this]() { Refresh(); });
-	ChildSlot
-		[
-			SNew(SBox).HAlign(HAlign_Fill).VAlign(VAlign_Center).Padding(FMargin(80.f, 40.f))
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SAssignNew(PanelBox, SBorder)
-					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-					.BorderBackgroundColor(Panel)
-					.Padding(FMargin(32.f, 26.f))
-					[
-						Col
-					]
-				]
-				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(FMargin(24.f, 0.f, 0.f, 0.f))
-				[
-					SNew(SBox).HeightOverride(760.f).Visibility_Lambda([this]() { return Page == EPage::PickPlace ? EVisibility::Visible : EVisibility::Collapsed; })
-					[
-						Picker.ToSharedRef()
-					]
-				]
-			]
-		];
+	// The pages are drawn by CommonUI / UMG widgets in the workshop style (UI/Front/DIMenuWidgets, Docs/Menus.md
+	// "The look"); this widget keeps the keys, the pad and the focus, and the rows' meaning.
+	if (ADIPlayerController* PC = Owner.Get())
+	{
+		View = CreateWidget<UDIMenuView>(PC, UDIMenuView::StaticClass());
+		ViewHeld.Reset(View);
+	}
+	if (View)
+	{
+		View->Setup(StaticCastSharedRef<SDIFrontMenu>(AsShared()), Picker.ToSharedRef());
+		ChildSlot[View->TakeWidget()];
+		PanelBox = View->PanelSlate();
+	}
 	Refresh();
 	LogPage();
 	if (IsMenuTest()) FMenuTest::Get().Start();
@@ -548,6 +472,7 @@ void SDIFrontMenu::Back()
 		return;
 	}
 	if (Page == EPage::Profile) Changed();   // leaving the name keeps it
+	Sound(EDIMenuSound::Back);
 	if (Stack.IsEmpty())
 	{
 		if (!bTitle)
@@ -949,6 +874,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		}
 		SettingF(TEXT("Brightness"), Pct(S.Brightness), TEXT("50% to 150%. Set it so the darkest corner of the workshop at night is only just visible"), S.Brightness, 0.5f, 1.5f, 0.05f);
 		SettingF(TEXT("Field of view"), FString::Printf(TEXT("%.0f degrees"), S.Fov), TEXT("How wide you see, on foot (60 to 120); the cab's view moves by as much"), S.Fov, 60.0f, 120.0f, 5.0f);
+		SettingF(TEXT("Head motion"), Pct(S.HeadMotion), TEXT("Your head moving as you walk, thrown about in the cab, the view widening at speed. 0% holds the view still"), S.HeadMotion, 0.0f, 1.0f, 0.1f);
+		SettingF(TEXT("Camera shake"), Pct(S.CameraShake), TEXT("The engine's shudder and the road's jolts through the cab. 0% turns it off"), S.CameraShake, 0.0f, 1.0f, 0.1f);
 		Toggle(TEXT("Show frame rate"), S.bFpsCounter, TEXT("Frames a second and the worst frame, at the top left"));
 
 		Heading(TEXT("UPSCALING AND ANTI-ALIASING"));
@@ -1535,198 +1462,46 @@ void SDIFrontMenu::Refresh()
 
 void SDIFrontMenu::MakeWidgets()
 {
-	if (!List.IsValid()) return;
-	List->ClearChildren();
-	RowWidgets.Reset();
+	if (!View) return;
 	BakeBoxes.Reset();
 	++Remade;
-	for (int32 I = 0; I < Rows.Num(); ++I)
-	{
-		TSharedRef<SWidget> Row = MakeRow(I);
-		RowWidgets.Add(Row);
-		List->AddSlot().AutoHeight()[Row];
-	}
-	if (Scroll.IsValid() && Selected == 0) Scroll->ScrollToStart();
+	RowWidgets = View->Remake();
+	if (Selected == 0) View->ScrollToStart();
 	// Laid out now, before the next frame draws them (new rows otherwise can draw once all at the top).
-	List->Invalidate(EInvalidateWidgetReason::Layout);
+	PanelBox = View->PanelSlate();
 	if (PanelBox.IsValid()) PanelBox->SlatePrepass(FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetApplicationScale() : 1.f);
 }
 
-TSharedRef<SWidget> SDIFrontMenu::MakeRow(int32 I)
+FString SDIFrontMenu::HintNow() const
 {
-	const FRow& Made = Rows[I];
-	auto RowOf = [this, I]() -> const FRow* { return Rows.IsValidIndex(I) ? &Rows[I] : nullptr; };
-	auto LabelColour = [RowOf]() {
-		const FRow* R = RowOf();
-		return FSlateColor(!R || R->bDisabled ? Off : Ink);
-	};
-	auto Arrow = [this, I](const TCHAR* Glyph, int32 Dir, int32 Cell) {
-		return SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-			.OnClicked_Lambda([this, I, Dir, Cell]() {
-				Selected = I;
-				if (Rows.IsValidIndex(I))
-				{
-					if (Cell >= 0 && Rows[I].Cells.IsValidIndex(Cell) && Rows[I].Cells[Cell].Step) Rows[I].Cells[Cell].Step(Dir);
-					else StepRow(I, Dir);
-				}
-				return FReply::Handled();
-			})
-			[SNew(STextBlock).Text(FText::FromString(Glyph)).Font(Font(15, true))];
-	};
-	auto ValueText = [this, I](int32 Size) {
-		return SNew(STextBlock).Font(Font(Size)).ColorAndOpacity_Lambda([this, I]() { return FSlateColor(Rows.IsValidIndex(I) && Rows[I].bDisabled ? Off : Ink); })
-			.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Value : FString()); });
-	};
+	if (ListenAction >= 0)
+	{
+		if (ListenSlot >= FDIKeys::Slots)
+			return FString::Printf(TEXT("Press the controller's new button for \"%s\"%s (hold LB first for an LB combo). Esc or Delete on the keyboard, or wait ten seconds, to stop."),
+				FDIKeys::Action((EDIKey)ListenAction).Label, FDIKeys::PadSlots((EDIKey)ListenAction) == 2 ? (ListenSlot == FDIKeys::Slots ? TEXT(" on foot") : TEXT(" driving")) : TEXT(""));
+		return FString::Printf(TEXT("Press the new key or mouse button for \"%s\" (slot %d). Esc cancels, Delete clears it."), FDIKeys::Action((EDIKey)ListenAction).Label, ListenSlot + 1);
+	}
+	return Rows.IsValidIndex(Selected) ? Rows[Selected].Hint : FString();
+}
 
-	TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
-	switch (Made.Kind)
-	{
-	case EKind::Bake:
-		return MakeBakeBars();
-	case EKind::Heading:
-		return SNew(SBox).Padding(FMargin(4.f, 14.f, 4.f, 4.f))[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(13, true)).ColorAndOpacity(Dim)];
-	case EKind::Note:
-		return SNew(SBox).Padding(FMargin(4.f, 3.f))
-			[
-				SNew(STextBlock).Font(Font(14)).ColorAndOpacity(Dim).AutoWrapText(true)
-				.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Label : FString()); })
-			];
-	case EKind::Action:
-		Line->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
-			[
-				SNew(SButton).ContentPadding(FMargin(12.f, 6.f))
-				.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && Rows[I].Works(); })
-				.OnClicked_Lambda([this, I]() { Selected = I; ChooseRow(I); return FReply::Handled(); })
-				[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(17))]
-			];
-		Line->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 4.f, 0.f)
-			[
-				SNew(STextBlock).Font(Font(13)).ColorAndOpacity(Dim)
-				.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Side : FString()); })
-			];
-		break;
-	default:
-	{
-		Line->AddSlot().FillWidth(0.45f).VAlign(VAlign_Center).Padding(8.f, 0.f)
-			[SNew(STextBlock).Text(FText::FromString(Made.Label)).Font(Font(16)).ColorAndOpacity_Lambda(LabelColour)];
-		TSharedRef<SHorizontalBox> Right = SNew(SHorizontalBox);
-		switch (Made.Kind)
-		{
-		case EKind::Choice:
-			Right->AddSlot().AutoWidth()[Arrow(TEXT("<"), -1, -1)];
-			Right->AddSlot().FillWidth(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(8.f, 0.f)[ValueText(16)];
-			Right->AddSlot().AutoWidth()[Arrow(TEXT(">"), 1, -1)];
-			break;
-		case EKind::Toggle:
-			Right->AddSlot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SNew(SCheckBox)
-					.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-					.IsChecked_Lambda([this, I]() { return Rows.IsValidIndex(I) && Rows[I].bOn ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-					.OnCheckStateChanged_Lambda([this, I](ECheckBoxState) { Selected = I; ChooseRow(I); })
-				];
-			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center).Padding(10.f, 0.f)[ValueText(16)];
-			break;
-		case EKind::Slider:
-			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center)
-				[
-					SNew(SSlider)
-					.IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-					.Value_Lambda([this, I]() { return Rows.IsValidIndex(I) ? Rows[I].Frac : 0.f; })
-					.OnValueChanged_Lambda([this, I](float F) {
-						Selected = I;
-						if (Rows.IsValidIndex(I) && Rows[I].SetFrac)
-						{
-							Rows[I].SetFrac(F);
-							Rows = BuildRows();   // the words follow the drag; saved when it's let go
-						}
-					})
-					.OnMouseCaptureEnd_Lambda([this]() { Changed(); })
-				];
-			Right->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f)[SNew(SBox).MinDesiredWidth(150.f)[ValueText(15)]];
-			break;
-		case EKind::Keys:
-			for (int32 Slot = 0; Slot < Made.Caps.Num(); ++Slot)
-				Right->AddSlot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
-					[
-						SNew(SBox).MinDesiredWidth(130.f)
-						[
-							SNew(SButton).ContentPadding(FMargin(8.f, 3.f)).HAlign(HAlign_Center)
-							.ButtonColorAndOpacity_Lambda([this, I, Slot]() {
-								return Selected == I && KeySlot == Slot ? FLinearColor(1.f, 0.75f, 0.4f) : FLinearColor::White;
-							})
-							.OnClicked_Lambda([this, I, Slot]() {
-								Selected = I;
-								KeySlot = Slot;
-								ChooseRow(I);
-								return FReply::Handled();
-							})
-							[
-								SNew(STextBlock).Font(Font(14))
-								.Text_Lambda([this, I, Slot]() { return FText::FromString(Rows.IsValidIndex(I) && Rows[I].Caps.IsValidIndex(Slot) ? Rows[I].Caps[Slot] : FString()); })
-							]
-						]
-					];
-			Right->AddSlot().FillWidth(1.f).VAlign(VAlign_Center).Padding(6.f, 0.f)
-				[
-					SNew(STextBlock).Font(Font(12)).ColorAndOpacity(Warn).AutoWrapText(true)
-					.Text_Lambda([this, I]() { return FText::FromString(Rows.IsValidIndex(I) ? Rows[I].Warning : FString()); })
-				];
-			break;
-		case EKind::Text:
-		{
-			FString* Ptr = Made.Text;
-			const int32 Max = Made.MaxLen;
-			Right->AddSlot().FillWidth(1.f)
-				[
-					SNew(SEditableTextBox).Font(Font(16))
-					.Text_Lambda([Ptr]() { return FText::FromString(Ptr ? *Ptr : FString()); })
-					.OnTextChanged_Lambda([this, Ptr, Max](const FText& T) {
-						if (Ptr) *Ptr = T.ToString().Left(Max);
-						Rows = BuildRows();   // (the Join row's words follow; no new widgets while typing)
-					})
-					.OnTextCommitted_Lambda([this, I](const FText&, ETextCommit::Type How) {
-						if (Rows.IsValidIndex(I) && Rows[I].Commit && How != ETextCommit::OnCleared) Rows[I].Commit();
-					})
-				];
-			break;
-		}
-		case EKind::Date:
-			for (int32 Cell = 0; Cell < Made.Cells.Num(); ++Cell)
-			{
-				Right->AddSlot().AutoWidth()[Arrow(TEXT("<"), -1, Cell)];
-				Right->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f)
-					[
-						SNew(SBox).MinDesiredWidth(Cell == 1 ? 110.f : 50.f)
-						[
-							SNew(STextBlock).Font(Font(16)).Justification(ETextJustify::Center).ColorAndOpacity_Lambda(LabelColour)
-							.Text_Lambda([this, I, Cell]() { return FText::FromString(Rows.IsValidIndex(I) && Rows[I].Cells.IsValidIndex(Cell) ? Rows[I].Cells[Cell].Text : FString()); })
-						]
-					];
-				Right->AddSlot().AutoWidth().Padding(0.f, 0.f, 10.f, 0.f)[Arrow(TEXT(">"), 1, Cell)];
-			}
-			Right->AddSlot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SNew(SButton).ContentPadding(FMargin(8.f, 2.f)).IsEnabled_Lambda([this, I]() { return Rows.IsValidIndex(I) && !Rows[I].bDisabled; })
-					.OnClicked_Lambda([this, I]() { Selected = I; ChooseRow(I); return FReply::Handled(); })
-					[SNew(STextBlock).Text(FText::FromString(TEXT("Reset"))).Font(Font(13))]
-				];
-			break;
-		default: break;
-		}
-		Line->AddSlot().FillWidth(0.55f).VAlign(VAlign_Center)[Right];
-		break;
-	}
-	}
-	return SNew(SBorder)
-		.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-		.BorderBackgroundColor_Lambda([this, I]() { return Selected == I ? RowOn : RowOff; })
-		.Padding(FMargin(4.f, 3.f))
-		.OnMouseMove_Lambda([this, I](const FGeometry&, const FPointerEvent&) {
-			if (Rows.IsValidIndex(I) && Rows[I].Works() && ListenAction < 0) Selected = I;
-			return FReply::Unhandled();
-		})
-		[Line];
+FString SDIFrontMenu::NotesNow() const
+{
+	TArray<FString> Lines;
+	if (!Busy.IsEmpty()) Lines.Add(Busy);
+	if (!Note.IsEmpty()) Lines.Add(Note);
+	if (const UDISession* S = Session())
+		if (!S->Status.IsEmpty()) Lines.Add(S->Status);
+	return FString::Join(Lines, TEXT("\n"));
+}
+
+void SDIFrontMenu::TakeFocusBack()
+{
+	if (FSlateApplication::IsInitialized()) FSlateApplication::Get().SetAllUserFocus(AsShared(), EFocusCause::SetDirectly);
+}
+
+void SDIFrontMenu::Sound(EDIMenuSound S) const
+{
+	if (!IsMenuTest()) FDIStyle::Play(World(), S);
 }
 
 void SDIFrontMenu::Move(int32 Dir)
@@ -1744,8 +1519,9 @@ void SDIFrontMenu::Move(int32 Dir)
 		At = Wrap(At + Dir, N);
 		if (Rows[At].Works())
 		{
+			if (At != Selected) Sound(EDIMenuSound::Move);
 			Selected = At;
-			if (Scroll.IsValid() && RowWidgets.IsValidIndex(At)) Scroll->ScrollDescendantIntoView(RowWidgets[At], true, EDescendantScrollDestination::IntoView);
+			if (View) View->ScrollTo(At);
 			return;
 		}
 	}
@@ -1754,7 +1530,11 @@ void SDIFrontMenu::Move(int32 Dir)
 void SDIFrontMenu::StepRow(int32 Index, int32 Dir)
 {
 	if (!Rows.IsValidIndex(Index) || Rows[Index].bDisabled) return;
-	if (Rows[Index].Step) Rows[Index].Step(Dir);
+	if (Rows[Index].Step)
+	{
+		Rows[Index].Step(Dir);
+		Sound(EDIMenuSound::Step);
+	}
 	Refresh();
 }
 
@@ -1768,7 +1548,11 @@ void SDIFrontMenu::ChooseRow(int32 Index)
 	}
 	// (copied: choosing can rebuild the rows)
 	TFunction<void()> Choose = Rows[Index].Choose;
-	if (Choose) Choose();
+	if (Choose)
+	{
+		Sound(EDIMenuSound::Choose);
+		Choose();
+	}
 	Refresh();
 }
 

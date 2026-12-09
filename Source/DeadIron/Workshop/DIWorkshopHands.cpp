@@ -1,4 +1,5 @@
 #include "Workshop/DIWorkshopHands.h"
+#include "UI/Front/DIStyle.h"
 #include "Game/DISoundBank.h"
 #include "Bench/DIAirCompressor.h"
 #include "Cargo/DICargoComponent.h"
@@ -134,7 +135,7 @@ FString Capital(FString S)
 // Their height back.
 float DrawLabel(UCanvas* Canvas, const FString& Text, float X, float Y, const FLinearColor& Col)
 {
-	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	UFont* Font = FDIStyle::Font(EDIFace::Label);
 	if (!Canvas || !Font || Text.IsEmpty()) return 0.f;
 	float W = 0.f, H = 0.f;
 	Canvas->TextSize(Font, Text, W, H);
@@ -1615,11 +1616,11 @@ void UDIWorkshopHands::DrawBoltLights(UCanvas* Canvas)
 					DeadIronWorkshop::RingSense(L.bOut ? DeadIronWorkshop::EThreadWay::DoUp : DeadIronWorkshop::EThreadWay::Undo));
 			// The torque wrench: what this bolt wants, beside its ring (the person: "torque settings for the bolts").
 			const double Spec = InHand == EDIWorkTool::Spanner && !L.bBlocked ? DeadIronWorkshop::SpecTorque(*Pl) : 0.0;
-			if (Spec > 0.0 && GEngine && GEngine->GetMediumFont())
+			if (Spec > 0.0)
 			{
 				const FString Want = FString::Printf(TEXT("%.0f Nm%s"), Spec, L.bSlack ? TEXT(" (slack)") : TEXT(""));
 				Canvas->SetDrawColor(Col.ToFColor(true));
-				Canvas->DrawText(GEngine->GetMediumFont(), Want, Mid.X + R * 1.6f + 10.f, Mid.Y - 9.f);
+				Canvas->DrawText(FDIStyle::Font(EDIFace::Label), Want, Mid.X + R * 1.6f + 10.f, Mid.Y - 9.f);
 			}
 			// What it is, just above its ring, in its ring's colour (green, amber or red): looked over quickly
 			// one fixing after another. The line above the hot bar no longer names it.

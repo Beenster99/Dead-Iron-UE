@@ -13,6 +13,7 @@
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/Font.h"
+#include "UI/Front/DIStyle.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "HAL/PlatformTime.h"
@@ -41,7 +42,7 @@ void ADIHUD::DrawHUD()
 		WorstResetAt = Now + 2.0;
 	}
 	const double Fps = SmoothedMs > 0.0 ? 1000.0 / SmoothedMs : 0.0;
-	UFont* Small = GEngine ? GEngine->GetSmallFont() : nullptr;
+	UFont* Small = FDIStyle::Font(EDIFace::Label);   // (the period type, UI/Front/DIStyle)
 	const FLinearColor FpsColour = Fps >= 60.0 ? FLinearColor(0.4f, 1.f, 0.4f) : FLinearColor(1.f, 0.65f, 0.2f);
 	DrawText(FString::Printf(TEXT("%.0f fps  (worst %.1f ms)"), Fps, ShownWorst), FpsColour, 12.f, 10.f, Small, 1.f);
 
