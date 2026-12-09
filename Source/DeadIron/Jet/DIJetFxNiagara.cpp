@@ -4,6 +4,7 @@
 #include "Jet/DIJetFx.h"
 
 #include "DeadIron.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Fx/DIAuthoredFx.h"
 #include "NiagaraComponent.h"
 
