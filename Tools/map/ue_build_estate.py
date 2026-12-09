@@ -1526,6 +1526,19 @@ def build():
         ents = [e for e in man.get("water", []) if e.get("kind") == kind_]
         place_meshes(ents, water, frame, "Water", waters["MI_Burn" if kind_ == "burn" else "MI_Sea"],
                      collision=False, streamed=False, shadows=False)
+    if man.get("water_bodies"):
+        # The sea, the lochs and the rivers as the Water plugin's bodies (Tools/water/ue_build_water_bodies.py,
+        # Docs/Water.md); the hill burns stay the meshes above.
+        try:
+            import sys as _sys
+            here = os.path.join(project(), "Tools", "water")
+            if here not in _sys.path:
+                _sys.path.insert(0, here)
+            os.environ["DI_ESTATE_LIBRARY"] = "1"
+            import ue_build_water_bodies
+            ue_build_water_bodies.place(os.path.join(terrain_dir(), man["water_bodies"] if isinstance(man["water_bodies"], str) else "water_bodies.json"))
+        except Exception as e:  # noqa: BLE001
+            warn("water bodies not placed: %s" % e)
     rvt_volume(rvt, meta)
     est = unreal.load_class(None, "/Script/DeadIron.DIEstate")
     if est:
