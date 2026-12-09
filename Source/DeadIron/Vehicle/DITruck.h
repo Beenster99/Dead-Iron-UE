@@ -512,7 +512,13 @@ private:
 	void SetupBody();
 	bool IsBodyPart(const UStaticMeshComponent* C) const;
 	void PartBody(UStaticMeshComponent* C, bool bOn);
-	void PartFilter(UStaticMeshComponent* C);   // her parts' collision channels, set once (SetupBody)
+	void PartFilter(UPrimitiveComponent* C);   // her parts' collision channels, set once (SetupBody)
+	// A part's collision from its real pieces (Data/Vehicles/<kind>/collision.json, Tools/vehicles/part_collision.py):
+	// boxes welded in place of its mesh's one hull, which filled her bed (Docs/TruckPhysics.md "Collision from real
+	// pieces"). Made once a part (SetupBody); the part's boxes are its attached UBoxComponents tagged PieceTag.
+	void BuildPieces(UStaticMeshComponent* C, FName PartId);
+	void PieceBoxes(const UStaticMeshComponent* C, TArray<UBoxComponent*>& Out) const;
+	static const FName PieceTag;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY(VisibleAnywhere)
