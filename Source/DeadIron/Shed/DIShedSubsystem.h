@@ -70,6 +70,9 @@ public:
 	// None: as HostOrderAny without second-hand (the list price, fitted out as the yard stands a truck:
 	// the hands-off tests' way in).
 	bool HostOrderIn(FName Kind, APawn* For, FString& Said, FName Condition);
+	// Host: the truck a new game starts with (the Economy setting's start Scout, Contracts/Economy.h), stood
+	// as HostOrderIn would in Condition, for nothing, its engine found in Fix (a Sim/Fix condition).
+	bool HostStandStart(FName Kind, APawn* For, FName Condition, const FString& Fix, FString& Said);
 	// Every machine: what a kind costs now in a condition (0: free, or nothing is charged).
 	int32 PriceIn(FName Kind, FName Condition);
 	// Host: the vehicle the board stood last (null: none, or she is gone).
@@ -99,6 +102,9 @@ private:
 	bool bOffersRead = false;
 	TArray<TWeakObjectPtr<ADITruck>> Ordered;
 	TWeakObjectPtr<ADITruck> LastOrdered;
+	// (HostStandStart: the next HostOrderIn stands its truck free, its engine found in StartFix.)
+	bool bStartGift = false;
+	FString StartFix;
 	// Host: who arrived since the last tick (fitted out a tick later, once spawned).
 	TArray<TWeakObjectPtr<AActor>> Arrived;
 	FDelegateHandle SpawnedHandle;

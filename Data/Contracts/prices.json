@@ -1,18 +1,18 @@
 {
-  "_note": "What the shed's noticeboard charges for a vehicle (Docs/Contracts.md \"The purse\"), in pounds, by kind (Data/Vehicles/index.json). The first truck ordered in a game is free, whatever she is. A kind not listed costs `other`. `crane`: the engine crane.",
-  "firstFree": true,
-  "other": 400,
+  "_note": "What a vehicle costs (Docs/Contracts.md \"The purse\"), in pounds, by kind (Data/Vehicles/index.json): a refurbished one, at 1980 ex-army surplus prices (the game's benchmark: a pound is a 1980 pound). The parts book's order sheet sells cheaper conditions at a share of it (Data/Shop/prices.json vehicles), and the Economy setting scales it (Data/Contracts/economy.json prices). Every game starts with a rough runner Scout in the yard, so no truck is free (`firstFree` false). A kind not listed costs `other`. `crane`: the engine crane.",
+  "firstFree": false,
+  "other": 2500,
   "kinds": {
-    "ranger": 250,
-    "scout": 200,
-    "wayfarer": 300,
-    "boxtrailer": 120,
-    "surveyor": 600,
-    "carrier": 700,
-    "drover": 900,
-    "colossus": 1200,
-    "thane": 1500,
-    "sixty": 1000,
-    "crane": 80
+    "scout": 2400,
+    "wayfarer": 3000,
+    "ranger": 5000,
+    "boxtrailer": 450,
+    "surveyor": 7000,
+    "carrier": 6000,
+    "drover": 8000,
+    "colossus": 9000,
+    "sixty": 1500,
+    "thane": 15000,
+    "crane": 150
   }
 }

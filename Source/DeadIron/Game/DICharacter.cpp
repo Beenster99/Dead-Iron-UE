@@ -40,6 +40,10 @@ ADICharacter::ADICharacter()
 	PrimaryActorTick.bCanEverTick = true;
 	// A person 1.8 m tall: the capsule's half height includes its round ends.
 	GetCapsuleComponent()->InitCapsuleSize(34.f, 90.f);
+	// Felt by traces and sweeps only, never a solid body in Chaos: a capsule set somewhere (lying down onto the
+	// creeper under a truck, standing up, a teleport) would otherwise be an unstoppable kinematic shape that the
+	// solver pushes trucks and gear out of. What a person does to loose things is the movement's push below.
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
@@ -54,6 +58,16 @@ ADICharacter::ADICharacter()
 	Move->bCanWalkOffLedgesWhenCrouching = true;
 	Move->SetWalkableFloorAngle(50.f);   // steep banks and ramps, not walls
 	Move->MaxStepHeight = 40.f;           // up onto a kerb, a pallet, a truck's step
+	// Walking into loose things pushes them as a person would: with a person's strength, about 300 N, whatever
+	// they weigh, so a generator is leant on rather than kicked and a truck does not move at all. (Unreal's
+	// default leans 750000 kg cm/s2 = 7500 N on any physics body it touches: 0.13.0, the person: "large generator
+	// bounces about when you bump into it", and the creeper under a truck shoved it about.)
+	Move->bEnablePhysicsInteraction = true;
+	Move->bPushForceScaledToMass = false;
+	Move->PushForceFactor = 30000.f;      // kg cm/s2 = 300 N, while leaning on it
+	Move->InitialPushForceFactor = 500.f; // kg cm/s from the first touch (5 cm/s on a 100 kg generator)
+	Move->bPushForceUsingZOffset = false;
+	Move->bScalePushForceToVelocity = true;
 
 	// The view from the eyes, 1.56 m up (the capsule's middle is 0.9 m up): the avatar's eye (Sim/Avatar BodyScale).
 	Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));

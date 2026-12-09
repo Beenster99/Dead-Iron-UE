@@ -427,6 +427,12 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 
 	for (size_t K = 0; K < Items.size(); ++K)
 		if (!BySku.insert({Items[K].Sku, K}).second) return Fail(Error, "two things share the id " + Items[K].Sku);
+	// (The list price kept, for the Economy level's Reprice; fuel known by what it is.)
+	for (Item& I : Items)
+	{
+		I.ListPrice = I.Price;
+		I.bFuel = I.Sku == "use/diesel" || I.Sku == "use/petrol" || I.Sku == "use/dieselDrum" || I.Sku == "kit/jerry" || I.Sku == "kit/petrol";
+	}
 	return true;
 }
 
@@ -600,6 +606,16 @@ int Catalogue::PageOf(EAisle Aisle, const std::string& Kind, const std::string& 
 			if (S.Id == Group) return S.Page;
 	}
 	return 0;
+}
+
+void Catalogue::Reprice(double Prices, double Fuel)
+{
+	for (Item& I : Items)
+	{
+		if (I.ListPrice <= 0) I.ListPrice = I.Price;
+		if (I.ListPrice <= 0) continue;
+		I.Price = std::max(1, static_cast<int>(std::lround(I.ListPrice * Prices * (I.bFuel ? Fuel : 1.0))));
+	}
 }
 
 int Catalogue::Price(const Item& I, EGrade G) const

@@ -18,11 +18,13 @@
 #include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
+#include "Lights/DIWorkPower.h"
 #include "Look/DIFittings.h"
 #include "Misc/Paths.h"
 #include "Physics/DIPhysics.h"
 #include "Physics/DIRope.h"
 #include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/SimJson.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -460,6 +462,9 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 		S.OnRot = Her.InverseTransformRotation(FRotator(0.f, Yaw, 0.f).Quaternion()).Rotator();
 	}
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->ClearHandsBusy(BusyName);
+	// There now, not from the next frame's Apply: what asks where it is straight after (the weld test's cart
+	// against its torch's lead, 9 Dec, PR 573 weld:sound) sees it where it was put.
+	A->SetActorLocationAndRotation(Loc, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s put down at %s%s"), *Label(A), *Loc.ToCompactString(),
 		S.On ? *FString::Printf(TEXT(" on %s"), *S.On->GetName()) : TEXT(""));
@@ -1104,6 +1109,11 @@ bool UDIGearSubsystem::WantsSim(FPiece& P, const FDIGearSpot* S, float Dt)
 		}
 		if (P.bLoaded) return false;
 	}
+	// A generator running (or being started) shakes where it stands (ADIWorkPower::Shake), held still: its
+	// own shudder fed to Chaos walked it about the floor (0.13.0, the person: "generators should vibrate but
+	// stay in the same place"). Stopped, it is a loose thing again.
+	if (const ADIWorkPower* Power = ADIWorkPower::Find(this))
+		if (const FDIGenerator* G = Power->StateOf(A); G && (G->bRunning || G->Starting > 0.f)) return false;
 	// On a shelf's board it lies at rest, not simulated (as the kit does: ADIKitItem::HostLay, carrying.md).
 	if (!P.bSim && OnShelf(A)) return false;
 	return true;
@@ -1158,7 +1168,29 @@ bool UDIGearSubsystem::HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, 
 		// Just put on her: where it was put in her frame (a centimetre up, clear of her bed), going as fast as her
 		// bed there, and Chaos has it.
 		ShowHeld(P, false, false, false);
-		const FTransform At = FTransform(S.OnRot, FVector(S.OnLoc) + FVector(0, 0, 1.0)) * T->GetActorTransform();
+		FTransform At = FTransform(S.OnRot, FVector(S.OnLoc) + FVector(0, 0, 1.0)) * T->GetActorTransform();
+		// (Let down onto what is really there: her body is convex hulls, and a wheel arch's hull is a solid block in
+		// her bed, so a spot worked out from her floor can be inside one. Laid there, Chaos threw it: b10/b11, the
+		// small generator put on the bay Ranger's bed flew 3.7 m up and 7 m off, and once rolled her.)
+		if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
+		{
+			// (Swept as it collides, by its own responses; only a hit on her counts, below.)
+			FComponentQueryParams Q(SCENE_QUERY_STAT(DIGearSetDown), A);
+			TArray<FHitResult> Hits;
+			const FVector From = At.GetLocation() + FVector(0, 0, 60.0), To = At.GetLocation() - FVector(0, 0, 30.0);
+			GetWorld()->ComponentSweepMulti(Hits, C, From, To, At.GetRotation(), Q);
+			for (const FHitResult& H : Hits)
+				if (H.GetActor() == T && !H.bStartPenetrating)
+				{
+					const double Up = H.Location.Z + 1.0 - At.GetLocation().Z;
+					// (What it rests on and how high, in her frame: her hulls are simple shapes, and a thin part's is
+					// one box (Tools/ue_build_workshop.py part_collision), so a bed's box may stand to its rails.)
+					UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s set down on %s's %s, %.0f cm above the spot asked for (its foot at %.0f cm in her frame)"),
+						   *Label(A), *T->GetName(), *GetNameSafe(H.GetComponent()), Up, T->GetActorTransform().InverseTransformPosition(H.ImpactPoint).Z);
+					if (Up > 0.5) At.AddToTranslation(FVector(0, 0, Up));
+					break;
+				}
+		}
 		A->SetActorLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 		SetSim(P, true);
 		if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))

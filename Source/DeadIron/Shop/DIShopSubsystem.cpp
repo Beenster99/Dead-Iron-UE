@@ -72,9 +72,23 @@ UDIShopSubsystem* UDIShopSubsystem::Get(const UObject* WorldContext)
 	return W ? W->GetSubsystem<UDIShopSubsystem>() : nullptr;
 }
 
-const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
+namespace
+{
+DeadIronShop::Catalogue& TheCatalogue()
 {
 	static DeadIronShop::Catalogue C;
+	return C;
+}
+DeadIronShop::TradeTuning& TheTrade(bool bBase)
+{
+	static DeadIronShop::TradeTuning Base, OnLevel;
+	return bBase ? Base : OnLevel;
+}
+}
+
+const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
+{
+	DeadIronShop::Catalogue& C = TheCatalogue();
 	static bool bRead = false;
 	if (!bRead)
 	{
@@ -168,16 +182,25 @@ void UDIShopSubsystem::GuestSetShelf(const TArray<FString>& Keys, const TArray<f
 
 const DeadIronShop::TradeTuning& UDIShopSubsystem::TradeRules()
 {
-	static DeadIronShop::TradeTuning T;
 	static bool bRead = false;
 	if (!bRead)
 	{
 		bRead = true;
 		DeadIronSim::Json Prices;
 		FString Why;
-		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) T.Read(Prices);
+		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) TheTrade(true).Read(Prices);
+		TheTrade(false) = TheTrade(true);
 	}
-	return T;
+	return TheTrade(false);
+}
+
+void UDIShopSubsystem::UseEconomy(const DeadIronContracts::EconomyLevel& L)
+{
+	Catalogue();
+	TradeRules();
+	TheCatalogue().Reprice(L.Prices, L.Fuel);
+	TheTrade(false) = DeadIronShop::WithEconomy(TheTrade(true), L.PartSale, L.Stock);
+	TruckSaleLever = L.TruckSale;
 }
 
 int32 UDIShopSubsystem::Day() const
@@ -278,6 +301,8 @@ int32 UDIShopSubsystem::HostSell(APawn* By, FString& Say)
 	return Pounds;
 }
 
+double UDIShopSubsystem::TruckSaleLever = 1.0;
+
 const DeadIronShop::SaleTuning& UDIShopSubsystem::SaleRules()
 {
 	static DeadIronShop::SaleTuning T;
@@ -322,7 +347,10 @@ int32 UDIShopSubsystem::HostTruckOffer(ADITruck* T, FString& Say) const
 	if (const UDIFixComponent* Fix = T->FindComponentByClass<UDIFixComponent>())
 		for (const FString& Id : Fix->HostFaults())
 			if (const DeadIronFix::FaultDef* F = DeadIronFix::FaultById(U8(Id))) Look.FaultNeeds.push_back(F->Needs);
-	const DeadIronShop::SaleValue V = DeadIronShop::Value(List, Look, TradeRules().Conditions, Wrecks->SurveyRules(), SaleRules());
+	// (The Economy setting's lever on what buyers pay; the conditions are the base ones, as the board's shares.)
+	DeadIronShop::SaleTuning Rules = SaleRules();
+	Rules.Buyer *= TruckSaleLever;
+	const DeadIronShop::SaleValue V = DeadIronShop::Value(List, Look, TradeRules().Conditions, Wrecks->SurveyRules(), Rules);
 	Say = S(DeadIronShop::OfferLine(U8(T->KindTitle()), Look, V));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s worth %d of %d (body score %.2f, share %.2f, running %.2f, %d off, %d faults)"), *T->GetName(), V.Pounds, List, V.Score, V.Body, V.Running, Off, int32(Look.FaultNeeds.size()));
 	return V.Pounds;
@@ -525,8 +553,9 @@ bool UDIShopSubsystem::ShelfPlace(const FVector& Size, FVector& OutFoot, FQuat& 
 				for (const TWeakObjectPtr<AActor>& St : StockList)
 					if (St.IsValid()) bTaken = bTaken || St->GetComponentsBoundingBox(true).ExpandBy(FVector(Side * 0.5, Side * 0.5, 4.0)).IsInside(Foot + FVector(0.0, 0.0, 2.0));
 				if (bTaken) continue;
-				const FVector Half(Side * 0.45, Side * 0.45, Tall * 0.45);
-				if (W->OverlapBlockingTestByChannel(Foot + FVector(0.0, 0.0, Tall * 0.5 + 3.0), T.GetRotation(), ECC_PhysicsBody, FCollisionShape::MakeBox(Half), FCollisionQueryParams(SCENE_QUERY_STAT(DIShopShelfRoom), false)))
+				// (Its height less 1.5 cm, from 2.7 cm over the board: as the carry rule's room test, FDICarryPlace.)
+				const FVector Half(Side * 0.45, Side * 0.45, FMath::Max(2.0, Tall * 0.5 - 1.5));
+				if (W->OverlapBlockingTestByChannel(Foot + FVector(0.0, 0.0, Tall * 0.5 + 1.2), T.GetRotation(), ECC_PhysicsBody, FCollisionShape::MakeBox(Half), FCollisionQueryParams(SCENE_QUERY_STAT(DIShopShelfRoom), false)))
 					continue;
 				OutFoot = Foot;
 				OutTurn = T.GetRotation();

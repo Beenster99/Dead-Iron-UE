@@ -15,7 +15,7 @@
 //   E                         the same as a left click at a cap, lid or dipstick
 //   Left mouse (hold), tools  spanner: crack the bleed screw open or do it up; oil can: penetrating oil
 //                             on the stop lever; foot pump: pump the tyre up; multimeter: just look at
-//                             the terminals (the reading shows); torch: on or off, anywhere
+//                             the terminals (the reading shows); torch: held in the LEFT hand, on (Kit/DIKitComponent TorchInLeft), the right hand free
 //   Left mouse, carried       a can at its own filler (hold): pour; the booster pack at the terminals:
 //                             clamp it on; the charged pair at the terminals: fit them; a drain tub at
 //                             the waste drum (hold): tip it into the drum's funnel
@@ -75,9 +75,8 @@ private:
 	UDIKitComponent* Kit() const;
 
 	// ---- replicated ----
-	UPROPERTY(ReplicatedUsing = OnRep_Torch)
+	// The torch's light on (from the kit's left hand, every machine).
 	bool bTorch = false;
-	UFUNCTION()
 	void OnRep_Torch();
 	UPROPERTY(Transient)
 	TObjectPtr<USpotLightComponent> Torch;
@@ -150,8 +149,6 @@ private:
 	void ServerTerminals(UDIFixComponent* F);
 	UFUNCTION(Server, Unreliable)
 	void ServerInflate(UDIFixComponent* F, int32 Wheel, float Seconds);
-	UFUNCTION(Server, Reliable)
-	void ServerTorch(bool bOn);
 	UFUNCTION(Client, Reliable)
 	void ClientSay(const FString& S);
 	// The hands-off test: the guest's word to the host (Fix/DIFixTest).

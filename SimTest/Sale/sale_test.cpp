@@ -55,16 +55,17 @@ std::vector<Level> Levels()
 	DeadIronSim::Json J;
 	if (DeadIronSim::Json::ParseFile("Data/Contracts/economy.json", J))
 		if (const DeadIronSim::Json* Ls = J.Get("levels"))
-			for (const auto& Kv : Ls->O)
+			for (const DeadIronSim::Json& X : Ls->A)
 			{
 				Level L;
-				L.Id = Kv.first;
-				L.Prices = Kv.second.Num("prices", 1);
-				L.TruckSale = Kv.second.Num("truckSale", 1);
-				L.PartSale = Kv.second.Num("partSale", 1);
+				if (const DeadIronSim::Json* Id = X.Get("id")) L.Id = Id->S;
+				L.Prices = X.Num("prices", 1);
+				L.TruckSale = X.Num("truckSale", 1);
+				L.PartSale = X.Num("partSale", 1);
 				Out.push_back(L);
 			}
 	// (Until economy.json is on main: the plan's three levels, Flush with the sale lever at 1.05.)
+	SIMTEST_CHECK(Out.size() == 3, "the three Economy levels read from economy.json");
 	if (Out.empty()) Out = {{"flush", 0.85, 1.05, 1.33}, {"fair", 1, 1, 1}, {"hard", 1.15, 0.9, 0.67}};
 	return Out;
 }

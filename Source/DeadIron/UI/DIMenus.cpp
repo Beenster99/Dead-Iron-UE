@@ -1184,6 +1184,27 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			});
 			if (bClient) Disable(HostOnly);
 		}
+		{
+			// The Economy setting (Data/Contracts/economy.json): a new game's; a running game keeps the level it began on.
+			const DeadIronContracts::Economy& E = UDIContractSubsystem::EconomyLevels();
+			if (!E.Levels.empty())
+			{
+				int32 At = 0;
+				for (int32 I = 0; I < (int32)E.Levels.size(); ++I)
+					if (E.Levels[I].Id == TCHAR_TO_UTF8(*S.Economy)) At = I;
+				const DeadIronContracts::EconomyLevel& L = E.Levels[At];
+				Setting(TEXT("Economy"), UTF8_TO_TCHAR(L.Name.c_str()), FString(UTF8_TO_TCHAR(L.About.c_str())), [&S, At](int32 D) {
+					const DeadIronContracts::Economy& E2 = UDIContractSubsystem::EconomyLevels();
+					S.Economy = UTF8_TO_TCHAR(E2.Levels[Wrap(At + D, (int32)E2.Levels.size())].Id.c_str());
+				});
+				if (bClient) Disable(HostOnly);
+				else if (InGame())
+				{
+					const UDIContractSubsystem* Con = UDIContractSubsystem::Get(W);
+					Disable(Con ? FString::Printf(TEXT(" (for new games: this one is %s)"), UTF8_TO_TCHAR(Con->Level().Name.c_str())) : FString(TEXT(" (for new games)")));
+				}
+			}
+		}
 		Heading(TEXT("ON SCREEN"));
 		Toggle(TEXT("Hints and prompts"), S.bShowPrompts,
 			TEXT("The box above the tools that says which key or button does what, in the keys of whatever you touched last (keyboard, Xbox or PlayStation pad). Off: hidden"));

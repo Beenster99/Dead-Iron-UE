@@ -154,6 +154,25 @@ int PayFor(const Offer& O, double Worked, const Tuning& T)
 
 Book::Book(const Tuning& T) : Tune(T), Money(T.StartPurse) {}
 
+bool Book::Begin(const Tuning& T, const std::string& EconomyId)
+{
+	// (The board's own cards are posted as the level comes up, before the game's level is known: still
+	// offered, they are repriced; anything taken, done or bought means the game has begun already.)
+	for (const Contract& C : List)
+		if (C.At != Stage::Offered) return false;
+	for (const LedgerLine& L : Lines)
+		if (L.Amount < 0) return false;
+	const double Was = Tune.PayShare > 0.0 ? Tune.PayShare : 1.0;
+	Tune = T;
+	Money = T.StartPurse;
+	for (Contract& C : List)
+		if (C.What.Pay > 0 && T.PayShare != Was) C.What.Pay = std::max(5, static_cast<int>(std::lround(C.What.Pay / Was * T.PayShare / 5.0)) * 5);
+	Got.erase(std::remove_if(Got.begin(), Got.end(), [](const std::string& G) { return G.rfind("economy:", 0) == 0; }), Got.end());
+	if (!EconomyId.empty()) Got.push_back("economy:" + EconomyId);
+	++Changes;
+	return true;
+}
+
 Contract* Book::Mutable(int Id)
 {
 	for (Contract& C : List)
@@ -191,6 +210,8 @@ int Book::Post(const Offer& O, double Now, bool bEvenIfLocked)
 	C.Id = NextId++;
 	C.What = O;
 	C.What.Tier = std::clamp(O.Tier, 1, 5);
+	// (The Economy setting's pay, to the nearest £5 as a yard would pay; the card shows what it pays.)
+	if (Tune.PayShare != 1.0 && O.Pay > 0) C.What.Pay = std::max(5, static_cast<int>(std::lround(O.Pay * Tune.PayShare / 5.0)) * 5);
 	C.Posted = Now;
 	List.push_back(C);
 	++Changes;
@@ -254,6 +275,17 @@ bool Book::GiveUp(int Id, double Now)
 int Book::Step(double Now, const IFacts& Facts)
 {
 	const int Before = Changes;
+	// The yard's rent (the Economy setting's hardest level): each time the clock passes another
+	// RentSeconds. What the purse can't cover is let go: the landlord waits, and the team isn't in debt.
+	if (Tune.Rent > 0 && Tune.RentSeconds > 0.0)
+		while (Now >= (Rents + 1) * Tune.RentSeconds)
+		{
+			++Rents;
+			const int Take = std::min(Money, Tune.Rent);
+			Money -= Take;
+			Lines.push_back({"rent:" + std::to_string(Rents), Take < Tune.Rent ? "The yard's rent (part: the purse was short)" : "The yard's rent", -Take, Now});
+			++Changes;
+		}
 	for (Contract& C : List)
 	{
 		if (C.At == Stage::Offered)
@@ -358,7 +390,7 @@ void Book::Forget(int KeepEnded)
 std::string Book::Save() const
 {
 	std::string S = "{" + Key("version") + "1," + Key("purse") + std::to_string(Money) + "," + Key("reputation") + std::to_string(Rep) + "," +
-		Key("nextId") + std::to_string(NextId) + "," + Key("clock") + Num(Time) + "," + Key("got") + "[";
+		Key("nextId") + std::to_string(NextId) + "," + Key("clock") + Num(Time) + "," + Key("rents") + std::to_string(Rents) + "," + Key("got") + "[";
 	for (size_t I = 0; I < Got.size(); ++I) S += (I ? "," : "") + Quote(Got[I]);
 	S += "]," + Key("ledger") + "[";
 	for (size_t I = 0; I < Lines.size(); ++I)
@@ -407,6 +439,7 @@ bool Book::Load(const std::string& Text, std::string* Why)
 	B.Rep = std::max(0, static_cast<int>(std::lround(J.Num("reputation", 0))));
 	B.NextId = std::max(1, static_cast<int>(std::lround(J.Num("nextId", 1))));
 	B.Time = std::max(0.0, J.Num("clock", 0.0));
+	B.Rents = std::max(0, static_cast<int>(std::lround(J.Num("rents", 0))));
 	if (const DeadIronSim::Json* G = J.Get("got"); G && G->IsArray())
 		for (const DeadIronSim::Json& E : G->A) B.Got.push_back(E.S);
 	if (const DeadIronSim::Json* L = J.Get("ledger"); L && L->IsArray())

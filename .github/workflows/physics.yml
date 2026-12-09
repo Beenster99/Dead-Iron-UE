@@ -14,3 +14,7 @@ jobs:
         run: python3 -m pip install --quiet numpy
       - name: The rope models are up to date
         run: python3 Tools/physics/make_rope_models.py --check
+      - name: Trimesh (truck part collision)
+        run: python3 -m pip install --quiet scipy trimesh networkx
+      - name: No truck part's collision fills a load space without its own boxes (Tools/vehicles/part_collision.py)
+        run: python3 Tools/vehicles/part_collision.py --check

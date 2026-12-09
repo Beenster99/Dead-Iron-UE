@@ -60,6 +60,7 @@
     {"name": "ground", "script": "Tools/ground_test.ps1", "verdict": "GROUND TEST", "run": "game", "args": "-Maps Estate", "areas": ["map", "weather"]},
     {"name": "spawn", "script": "Tools/spawn_test.ps1", "verdict": "SPAWN TEST", "run": "game", "args": "-Maps Estate", "areas": ["shed", "vehicle", "map"]},
     {"name": "stand", "script": "Tools/stand_test.ps1", "verdict": "STAND TEST", "run": "game", "args": "-Maps Estate", "areas": ["Source/DeadIron/Gear/", "Data/Gear/", "Tools/gear/", "shed", "vehicle"]},
+    {"name": "cloth", "script": "Tools/cloth/cloth_test.ps1", "verdict": "CLOTH TEST", "run": "game", "args": "-Maps Estate", "areas": ["Source/DeadIron/Cloth/", "Content/Authored/Cloth/", "Tools/cloth/", "vehicle"]},
     {"name": "cargo", "script": "Tools/cargo/cargo_test.ps1", "verdict": "CARGO TEST", "run": "game", "args": "-Maps Estate", "areas": ["Source/DeadIron/Cargo/", "Source/DeadIron/Gear/DILoadSpace", "Source/DeadIron/Workshop/DILoosePart", "Tools/cargo/", "Data/Physics/", "vehicle"]},
     {"name": "gear", "script": "Tools/gear/gear_test.ps1", "verdict": "GEAR TEST", "run": "game", "args": "-Maps Estate", "areas": ["Source/DeadIron/Gear/", "Data/Gear/", "Tools/gear/", "shed", "workshop"]},
     {"name": "worklight", "script": "Tools/lights/worklight_test.ps1", "verdict": "WORKLIGHT TEST", "run": "game", "args": "-Maps Estate", "areas": ["Source/DeadIron/Lights/", "Data/Lights/", "Tools/lights/", "shed"]},

@@ -203,7 +203,10 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 		case DeadIronSim::EDeckEvent::Taken: Line = TEXT("The ramps have her: wind her up to the headboard."); break;
 		case DeadIronSim::EDeckEvent::Home: Line = TEXT("Home at the headboard. Fold the ramps up before you drive."); break;
 		case DeadIronSim::EDeckEvent::LetGo: Line = TEXT("Set down off the ramps: she's a truck again."); break;
-		case DeadIronSim::EDeckEvent::SlidOff: Line = TEXT("She slid off the deck: nothing held her (lashing points hold her whatever the lean)."); break;
+		case DeadIronSim::EDeckEvent::SlidOff:
+			Line = TEXT("She slid off the deck: nothing held her (lashing points hold her whatever the lean).");
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] haul: slid off: %s"), UTF8_TO_TCHAR(Ev.Why.c_str()));
+			break;
 		case DeadIronSim::EDeckEvent::RolledBack: Line = TEXT("She's rolling back along the deck: leave the winch hook on her, or put her handbrake on."); break;
 		case DeadIronSim::EDeckEvent::Stalled: Line = TEXT("The winch can't hold her weight on the slope."); break;
 		case DeadIronSim::EDeckEvent::Refused: Line = UTF8_TO_TCHAR(Ev.Why.c_str()); break;
@@ -217,6 +220,19 @@ void UDIHaulSubsystem::AfterTick(double TickDt)
 	if (Events.size() > 256) Events.erase(Events.begin(), Events.end() - 256);
 	for (int32 i = 0; i < MemberTrucks.Num(); i++)
 		if (Members[size_t(i)].Deck) ShowRamps(MemberTrucks[i], Members[size_t(i)]);
+	// A truck on the rails or home is the deck's to place (DeckPlace, each tick): her body kinematic while she
+	// is, back to Chaos where it lets her go (at the ramps' foot, or tipped off), at the speed it left her with.
+	TArray<TWeakObjectPtr<ADITruck>> Now;
+	for (int32 i = 0; i < MemberTrucks.Num(); i++)
+	{
+		const DeadIronSim::DeckMember& M = Members[size_t(i)];
+		if (!M.C || !M.C->Lorry || !IsValid(MemberTrucks[i])) continue;
+		MemberTrucks[i]->HoldOnDeck(true);
+		if (MemberTrucks[i]->OnDeck()) Now.Add(MemberTrucks[i]);
+	}
+	for (const TWeakObjectPtr<ADITruck>& W : OnDecks)
+		if (ADITruck* T = W.Get(); T && !Now.Contains(W)) T->HoldOnDeck(false);
+	OnDecks = MoveTemp(Now);
 }
 
 void UDIHaulSubsystem::ShowRamps(ADITruck* T, const DeadIronSim::DeckMember& M)

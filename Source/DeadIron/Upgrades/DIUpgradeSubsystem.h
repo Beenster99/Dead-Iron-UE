@@ -34,6 +34,8 @@ public:
 	static UDIUpgradeSubsystem* Get(const UObject* WorldContext);
 	// Data/Upgrades/upgrades.json, read once.
 	static const DeadIronUpgrades::FCatalogue& Catalogue();
+	// Every machine: the prices on a game's Economy level (UDIContractSubsystem, as a game begins or loads).
+	static void UseEconomy(double Prices);
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
