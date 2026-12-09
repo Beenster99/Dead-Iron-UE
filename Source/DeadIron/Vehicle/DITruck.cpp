@@ -445,7 +445,7 @@ void ADITruck::BuildAttachPoints()
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
 		if (!O || !O->TryGetArrayField(Field, A) || A->Num() != 3) return;
 		const V3 P((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
-		USceneComponent* C = NewObject<USceneComponent>(this, FName(Name));
+		USceneComponent* C = NewObject<USceneComponent>(this, MakeUniqueObjectName(this, USceneComponent::StaticClass(), FName(*(FString(TEXT("AttachPoint_")) + Name))));
 		C->SetupAttachment(Root);
 		C->SetRelativeLocation(DITruckFrame::ToUnreal(P + Nudge - Com));
 		C->RegisterComponent();
