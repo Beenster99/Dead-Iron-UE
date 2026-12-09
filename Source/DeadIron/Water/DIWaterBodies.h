@@ -40,6 +40,13 @@ public:
 	/** Hides or shows every body (the water test's clear-water pictures). */
 	void SetShown(bool bShown);
 
+	/** For Tools/water/ue_build_water_bodies.py: a river body's width, depth (cm) and current (cm/s) at each
+	 *  of its spline points, linear between them. 5.8's water spline metadata is an Instanced property that
+	 *  Python can't reach, so the builder sets it here. False if the body has no metadata. */
+	UFUNCTION(BlueprintCallable, Category = "DeadIron|Water")
+	static bool SetRiverCurves(AWaterBody* River, const TArray<float>& WidthCm, const TArray<float>& DepthCm,
+		const TArray<float>& VelocityCmS);
+
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 

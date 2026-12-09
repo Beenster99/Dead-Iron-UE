@@ -6,6 +6,7 @@
 #include "WaterBodyActor.h"
 #include "WaterBodyComponent.h"
 #include "WaterSplineComponent.h"
+#include "WaterSplineMetadata.h"
 #include "WaterZoneActor.h"
 #include "Water/DIWaterSubsystem.h"
 
@@ -101,6 +102,25 @@ void ADIWaterBodies::SetShown(bool bShown)
 		It->SetActorHiddenInGame(!bShown);
 		It->MarkForRebuild(EWaterZoneRebuildFlags::All);
 	}
+}
+
+bool ADIWaterBodies::SetRiverCurves(AWaterBody* River, const TArray<float>& WidthCm, const TArray<float>& DepthCm,
+	const TArray<float>& VelocityCmS)
+{
+	UWaterSplineMetadata* M = River ? River->GetWaterSplineMetadata() : nullptr;
+	if (!M) return false;
+	M->Modify();
+	auto Fill = [](FInterpCurveFloat& Curve, const TArray<float>& Values)
+	{
+		Curve.Points.Reset(Values.Num());
+		for (int32 I = 0; I < Values.Num(); ++I)
+			Curve.Points.Emplace(float(I), Values[I], 0.f, 0.f, CIM_Linear);
+	};
+	Fill(M->RiverWidth, WidthCm);
+	Fill(M->Depth, DepthCm);
+	Fill(M->WaterVelocityScalar, VelocityCmS);
+	if (UWaterSplineComponent* S = River->GetWaterSpline()) S->K2_SynchronizeAndBroadcastDataChange();
+	return true;
 }
 
 bool ADIWaterBodies::DrawnSurface(const FVector& At, double& OutZ, FString* OutBody) const

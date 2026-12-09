@@ -194,6 +194,14 @@ def curve(values, scale):
 
 
 def set_metadata(actor, comp, rv):
+    # 5.8: the metadata is an Instanced property Python can't reach; our module sets it
+    # (ADIWaterBodies::SetRiverCurves, Source/DeadIron/Water/DIWaterBodies.h).
+    setter = getattr(getattr(unreal, "DIWaterBodies", None), "set_river_curves", None)
+    if setter is not None:
+        if setter(actor, [float(v) * 100.0 for v in rv["width"]], [float(v) * 100.0 for v in rv["depth"]],
+                  [float(v) * 100.0 for v in rv["velocity"]]):
+            return True
+        warn("river %s: SetRiverCurves found no spline metadata" % actor.get_actor_label())
     md = None
     for o in (actor, comp):
         if o is None:
