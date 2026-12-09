@@ -116,7 +116,7 @@ built from a Dataflow graph), made by hand in the editor on Si-Beast and kept in
   air move it.
 - **Wind:** `UDIClothWind` keeps one wind source in the level, turned and strengthened as the weather's wind
   (MPC_Weather Wind/WindX/WindY, 0 to 12 m/s with gusts). Chaos Cloth reads the scene's wind itself.
-- **Its colour:** her paint: `DICloth::Wear` copies the colour and finish her paint system gives the part's `paint` slot (not rust, bare metal or dents) onto a dynamic copy of its two-sided canvas material, when fitted and every half second while shown, so a repaint follows.
+- **Its stuff to look at:** `M_DI_canvas` (Content/Authored/Cloth, made by the authoring script): the surface library's scanned canvas weave (`T_canvas_weave_*`, Docs/Surfaces.md, a 27 cm tile), dyed by `Color`, matte (rough at least 0.85, low specular), dirtied by `Grime`, two-sided. `DICloth::Wear` gives it her paint's colour (a touch lighter) and grime from the part's `paint` slot when fitted and every half second while shown, so a repaint follows.
 - **Her motion:** the cloth reads its part's movement every frame; only a jump of 3 m or 60 degrees (a teleport,
   a righting) resets it.
 - **Authoring:** Docs/Authoring/cloth_canvas_tilt.py, run in the editor (headless with `-ExecutePythonScript="...

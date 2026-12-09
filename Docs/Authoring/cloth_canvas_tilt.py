@@ -11,7 +11,8 @@ Makes, in /Game/Authored/Cloth (each made again if it is there):
   SM_DI_upg_canvasTilt_ranger_sheet   the sheet: one U of canvas over the hoops, in the tilt part's own frame
   DF_DI_upg_canvasTilt_ranger         its Dataflow graph (a copy of the engine's DF_StaticMeshClothTemplate)
   CA_DI_upg_canvasTilt_ranger         the cloth asset the game loads (Cloth/DICloth.cpp)
-  MI_DI_upg_canvasTilt_ranger_canvas  its material: her trucks' surface material, two-sided, in the tilt's colour
+  M_DI_canvas                         cotton duck: the surface library's canvas weave, dyed, matte, two-sided
+  MI_DI_upg_canvasTilt_ranger_canvas  its instance the cloth wears, in the tilt's colour
 
 The sheet: top and both sides, from just over the hoops' tops down to 40 cm over her floor, the length of the
 tilt, in 5 cm squares, its top corners rounded as the hoops are bent; its UVs in metres (round, along), which
@@ -83,29 +84,113 @@ def tilt_frame():
     return mesh, lo, hi
 
 
-SURFACE = '/Game/Workshop/Materials/M_DIVehicleSurface'
+WEAVE = '/Game/Vehicles/Surfaces/T_canvas_weave_'   # the surface library's canvas set (Docs/Surfaces.md)
+WEAVE_M = 0.27       # m: the weave's real size (Poly Haven hessian_380 scan as the library keeps it)
+MASTER = 'M_DI_canvas'
+
+
+def _node(m, cls, x, y, **props):
+    e = unreal.MaterialEditingLibrary.create_material_expression(m, cls, x, y)
+    for k, v in props.items():
+        e.set_editor_property(k, v)
+    return e
+
+
+def _link(a, b, pin='', out=''):
+    if not unreal.MaterialEditingLibrary.connect_material_expressions(a, out, b, pin):
+        raise RuntimeError(f'{MASTER}: could not wire {pin or "?"}')
+
+
+def canvas_master():
+    """M_DI_canvas: cotton duck. The surface library's canvas weave (its colour near white, so the canvas is
+    dyed by Color, the truck's paint colour that DICloth::Wear gives it), its normal and AO; matte (rough, low
+    specular: duck has no sheen); dirtied by Grime (her paint's grime, as Wear copies it); two-sided (one layer
+    of triangles, seen from outside and from under the tilt); used with clothing (Chaos Cloth draws it)."""
+    mel = unreal.MaterialEditingLibrary
+    path = f'{OUT}/{MASTER}'
+    if eal.does_asset_exist(path):
+        eal.delete_asset(path)
+    m = unreal.AssetToolsHelpers.get_asset_tools().create_asset(MASTER, OUT, unreal.Material, unreal.MaterialFactoryNew())
+    for k in ('two_sided', 'used_with_skeletal_mesh', 'used_with_clothing', 'used_with_static_lighting'):
+        m.set_editor_property(k, True)
+    tex = {}
+    for k in ('C', 'N', 'ARMH'):
+        t = unreal.load_asset(WEAVE + k)
+        if not t:
+            raise RuntimeError(f'no {WEAVE}{k}: build the surface library first (Tools/surfaces/ue_build_surfaces.py)')
+        tex[k] = t
+    P = unreal.MaterialProperty
+    # UV0 is in metres round and along the sheet: one weave tile each WEAVE_M.
+    tc = _node(m, unreal.MaterialExpressionTextureCoordinate, -1600, 0, coordinate_index=0)
+    per = _node(m, unreal.MaterialExpressionDivide, -1400, 0)
+    _link(tc, per, 'A')
+    _link(_node(m, unreal.MaterialExpressionScalarParameter, -1600, 120, parameter_name='WeaveM', default_value=WEAVE_M), per, 'B')
+    S = unreal.MaterialSamplerType
+    def sample(name, t, st, y):
+        e = _node(m, unreal.MaterialExpressionTextureSampleParameter2D, -1150, y, parameter_name=name, sampler_type=st, texture=t)
+        _link(per, e, 'UVs')
+        return e
+    col = sample('Weave', tex['C'], S.SAMPLERTYPE_COLOR, 0)
+    armh = sample('WeaveARMH', tex['ARMH'], S.SAMPLERTYPE_LINEAR_COLOR, 260)
+    nrm = sample('WeaveN', tex['N'], S.SAMPLERTYPE_NORMAL, 520)
+    # Dyed: weave x Color x Shade.
+    dye = _node(m, unreal.MaterialExpressionMultiply, -850, -150)
+    _link(_node(m, unreal.MaterialExpressionVectorParameter, -1150, -260, parameter_name='Color', default_value=unreal.LinearColor(0.092, 0.108, 0.059, 1)), dye, 'A')
+    _link(_node(m, unreal.MaterialExpressionScalarParameter, -1150, -120, parameter_name='Shade', default_value=1.0), dye, 'B')
+    base = _node(m, unreal.MaterialExpressionMultiply, -650, 0)
+    _link(col, base, 'A')
+    _link(dye, base, 'B')
+    # Grime: towards a dusty brown, more in the weave's hollows (AO), up to a third at Grime 1.
+    cav = _node(m, unreal.MaterialExpressionOneMinus, -850, 300)
+    _link(armh, cav, '', 'R')
+    gl = _node(m, unreal.MaterialExpressionMultiply, -650, 300)
+    _link(_node(m, unreal.MaterialExpressionScalarParameter, -850, 400, parameter_name='Grime', default_value=0.3), gl, 'A')
+    _link(_node(m, unreal.MaterialExpressionScalarParameter, -850, 480, parameter_name='GrimeMax', default_value=0.35), gl, 'B')
+    gw = _node(m, unreal.MaterialExpressionAdd, -500, 300, const_b=0.0)
+    _link(gl, gw, 'A')
+    gcav = _node(m, unreal.MaterialExpressionMultiply, -500, 380)
+    _link(gl, gcav, 'A')
+    _link(cav, gcav, 'B')
+    _link(gcav, gw, 'B')
+    dirty = _node(m, unreal.MaterialExpressionLinearInterpolate, -350, 0)
+    _link(base, dirty, 'A')
+    _link(_node(m, unreal.MaterialExpressionVectorParameter, -650, 150, parameter_name='GrimeColour', default_value=unreal.LinearColor(0.11, 0.09, 0.06, 1)), dirty, 'B')
+    _link(gw, dirty, 'Alpha')
+    mel.connect_material_property(dirty, '', P.MP_BASE_COLOR)
+    # Matte: rough at least 0.85, little specular.
+    rough = _node(m, unreal.MaterialExpressionMax, -650, 600, const_b=0.85)
+    _link(armh, rough, 'A', 'G')
+    mel.connect_material_property(rough, '', P.MP_ROUGHNESS)
+    mel.connect_material_property(_node(m, unreal.MaterialExpressionConstant, -650, 700, r=0.25), '', P.MP_SPECULAR)
+    mel.connect_material_property(_node(m, unreal.MaterialExpressionConstant, -650, 760, r=0.0), '', P.MP_METALLIC)
+    ao = _node(m, unreal.MaterialExpressionComponentMask, -650, 820, r=True, g=False, b=False, a=False)
+    _link(armh, ao)
+    mel.connect_material_property(ao, '', P.MP_AMBIENT_OCCLUSION)
+    mel.connect_material_property(nrm, '', P.MP_NORMAL)
+    mel.recompile_material(m)
+    eal.save_loaded_asset(m, False)
+    st = mel.get_statistics(m)
+    n = st.get_editor_property('num_pixel_shader_instructions')
+    if not n:
+        raise RuntimeError(f'{MASTER} does not compile (LogMaterial above)')
+    size = tex['C'].blueprint_get_size_x() if hasattr(tex['C'], 'blueprint_get_size_x') else '?'
+    log(f'{MASTER}: canvas weave {size} px a {WEAVE_M * 100:.0f} cm tile, {n} pixel instructions')
+    return m
 
 
 def canvas_material(paint):
-    """The cloth's canvas: two-sided (the sheet is one layer of triangles, seen from outside and from under the
-    tilt), on the material her paint system draws the rebuilt trucks with (M_DIVehicleSurface, as
-    DIWorkshopLook::MaterialFor picks it), else the tilt's own paint material; the tilt's colour as its default.
-    In game DICloth::Wear carries her paint's colour and finish onto it."""
+    """The cloth's canvas: M_DI_canvas in the tilt's paint colour (its default; in game DICloth::Wear dyes it her
+    paint's colour and grime)."""
     mel = unreal.MaterialEditingLibrary
-    surface = unreal.load_asset(SURFACE) if eal.does_asset_exist(SURFACE) else None
+    master = canvas_master()
     path = f'{OUT}/{CANVAS}'
     if eal.does_asset_exist(path):
         eal.delete_asset(path)
     mi = unreal.AssetToolsHelpers.get_asset_tools().create_asset(CANVAS, OUT, unreal.MaterialInstanceConstant,
                                                                 unreal.MaterialInstanceConstantFactoryNew())
-    mel.set_material_instance_parent(mi, surface or paint)
-    if surface:
-        mel.set_material_instance_vector_parameter_value(mi, 'Color', mel.get_material_instance_vector_parameter_value(paint, 'Color'))
-    o = mi.get_editor_property('base_property_overrides')
-    o.set_editor_property('override_two_sided', True)
-    o.set_editor_property('two_sided', True)
-    mi.set_editor_property('base_property_overrides', o)
-    unreal.MaterialEditingLibrary.update_material_instance(mi)
+    mel.set_material_instance_parent(mi, master)
+    mel.set_material_instance_vector_parameter_value(mi, 'Color', mel.get_material_instance_vector_parameter_value(paint, 'Color'))
+    mel.update_material_instance(mi)
     eal.save_loaded_asset(mi, False)
     return mi
 
