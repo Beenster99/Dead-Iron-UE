@@ -389,6 +389,15 @@ void ADIFixTest::MeterOnBatteries(const FString& Tag)
 		FRotator Rot;
 		if (!PC || !Fix()->PointAt(EDIServicePoint::Terminals, Term)) return false;
 		PC->GetPlayerViewPoint(Eye, Rot);
+		// (Pushed off by her locker's door as it dropped open, or she crept: stood by her terminals again, a little
+		// further out, clear of the door. 0.13.0 fix_test: the host ended 2.6 m off with her side in the look.)
+		static double LastStood = 0.0;
+		if (FVector::Dist(Eye, Term) > 180.0 && FPlatformTime::Seconds() - LastStood > 1.0)
+		{
+			LastStood = FPlatformTime::Seconds();
+			StandBy(Term, 130.f);
+			PC->GetPlayerViewPoint(Eye, Rot);
+		}
 		PC->SetControlRotation((Term - Eye).Rotation());
 		const bool bAimed = Hands()->Aimed() == EDIServicePoint::Terminals;
 		// (Not yet: why, once a second, for the log: what's in hand, how far, what a look along it meets first.)
