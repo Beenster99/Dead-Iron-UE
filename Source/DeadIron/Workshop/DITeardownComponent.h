@@ -163,6 +163,12 @@ public:
 		return K;
 	}
 	void HostFinishChanged() { HostPublish(true); }
+	// (Docs/Menus.md "Saved games") Host, once she has started: her teardown (parts off, bolts out or slack,
+	// panels open, cab up, age) and each part's finish as a saved game's text (Sim/Front/TruckSave), and back
+	// onto her (Vehicle/DITruckSaves). HostLoad is false before she has started.
+	FString HostSaveText() const;
+	TMap<FName, FString> HostSaveFinishes() const;
+	bool HostLoad(const FString& Text, const TMap<FName, FString>& FinishTexts);
 
 	// Her age, 0 sound .. 1 a wreck: her starting rust and how long her bolts take. Set before she starts.
 	UPROPERTY(EditAnywhere, Replicated, Category = "Workshop")

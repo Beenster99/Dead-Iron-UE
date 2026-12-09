@@ -193,7 +193,7 @@ void UDIBatteryLocker::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	if (Batteries && Batteries->IsVisible() == F->View().bBatteriesOut) Batteries->SetVisibility(!F->View().bBatteriesOut);
 	// The probes on her terminals while this machine's player reads them (and her door's open).
 	ProbedFor = FMath::Max(0.f, ProbedFor - DeltaTime);
-	const bool bProbes = ProbedFor > 0.f && Open > 0.9f;
+	const bool bProbes = (ProbedFor > 0.f || (ProbedFrame > 0 && GFrameCounter - ProbedFrame <= 1)) && Open > 0.9f;
 	for (int32 i = 0; i < 2; ++i)
 	{
 		UStaticMeshComponent* P = i == 0 ? ProbeRed.Get() : ProbeBlack.Get();

@@ -88,7 +88,8 @@ public:
 	// Host: a press by By (within reach of it: checked by the hands). Say what happened.
 	bool HostPress(APawn* By, FString& Say, uint8 Button = BtnToggle);
 	// Host: something in the doorway under the curtain now (what a door coming down must not meet).
-	bool HostBlocked(FString* What = nullptr) const;
+	// What: its name and place (the log); Words: what it is in the player's words ("a can").
+	bool HostBlocked(FString* What = nullptr, FString* Words = nullptr) const;
 	// Host, for the tests: set where it is at once.
 	void HostSnap(double Up);
 

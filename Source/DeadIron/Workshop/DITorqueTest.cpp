@@ -248,6 +248,8 @@ void ADITorqueTest::Tick(float DeltaSeconds)
 		if (!SM->FindSocket(TEXT("Lcd")) || !SM->FindSocket(TEXT("LedL")) || !SM->FindSocket(TEXT("LedR")))
 			return Fail(TEXT("inhand"), TEXT("SM_Spanner has no Lcd / LedL / LedR sockets (import it again)"));
 		if (!H->WrenchLcdShown()) return Fail(TEXT("inhand"), TEXT("its LCD isn't drawn"));
+		// (Painted into the glass on flat quads, not letters standing over it: 0.13.0 playtest.)
+		if (H->WrenchLcdTriangles() > 4 + 8 * 4) return Fail(TEXT("inhand"), FString::Printf(TEXT("its screen and LEDs draw %d triangles, more than a quad each"), H->WrenchLcdTriangles()));
 		if (H->WrenchLcd() != TEXT("50")) return Fail(TEXT("inhand"), FString::Printf(TEXT("the LCD shows %s, not 50"), *H->WrenchLcd()));
 		Pass(TEXT("inhand (LCD 50)"));
 		Next();

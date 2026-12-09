@@ -17,6 +17,15 @@
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
 #include "Weather/Snow.h"
+#include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
+#include "Shed/DIShedSubsystem.h"
+#include "Sim/Fix/Service.h"
+#include "Sim/Vehicle/Truck.h"
+#include "Sim/Workshop/Finish.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckSaves.h"
+#include "Workshop/DITeardownComponent.h"
 
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
@@ -113,6 +122,22 @@ struct FMenuTest
 				if (W->IsGameWorld())
 					if (ADIPlayerController* P = Cast<ADIPlayerController>(W->GetFirstPlayerController())) return P;
 		return nullptr;
+	}
+	// The saved trucks' check (marktruck, expect:trucks, expect:marked).
+	static constexpr double MarkTank = 23.25, MarkCharge = 0.375, MarkTyre = 0.625, MarkRust = 0.8125;
+	FName MarkPart;
+	static ADITruck* MarkCandidate(UWorld* W)
+	{
+		ADITruck* Best = nullptr;
+		if (!W) return nullptr;
+		for (TActorIterator<ADITruck> It(W); It; ++It)
+		{
+			if (!It->ActorHasTag(ADITruck::OwnedTag) || It->IsTrailer() || !It->SimState()) continue;
+			const UDIFixComponent* Fx = It->FindComponentByClass<UDIFixComponent>();
+			const UDITeardownComponent* Td = It->FindComponentByClass<UDITeardownComponent>();
+			if (Fx && Fx->HostReady() && Td && Td->HasStarted()) Best = *It;
+		}
+		return Best;
 	}
 	void Fail(const FString& Step, const FString& Why)
 	{
@@ -231,6 +256,40 @@ struct FMenuTest
 				}
 			return TEXT("no such action");
 		}
+		if (Key == TEXT("order"))
+		{
+			// order:<kind>: a truck ordered at the shed's board, as a player orders one (the saved trucks' check).
+			UDIShedSubsystem* Shed = UDIShedSubsystem::Get(W);
+			if (!Shed || !P || !P->GetPawn()) return TEXT("no shed or no player yet");
+			FString Said;
+			if (!Shed->HostOrderAny(FName(*Value), P->GetPawn(), Said)) return TEXT("the order was refused: ") + Said;
+			UE_LOG(LogDeadIron, Display, TEXT("title: ordered a %s: %s"), *Value, *Said);
+			return FString();
+		}
+		if (Key == TEXT("marktruck"))
+		{
+			// The last owned truck given marks a new game never has (fuel, battery, a tyre, a cap, a part's rust),
+			// once it has been dealt and started: expect:marked looks for them after the load (0.13.0: "continuing
+			// an existing game deletes my trucks").
+			ADITruck* T = MarkCandidate(W);
+			if (!T) return TEXT("no owned truck ready to mark yet");
+			DeadIronSim::TruckState* S = T->SimState();
+			UDIFixComponent* Fx = T->FindComponentByClass<UDIFixComponent>();
+			UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
+			const TArray<FName> Parts = Td->HostFinishedParts();
+			if (Parts.Num() == 0) return TEXT("its parts have no finishes");
+			S->Systems.Tank = MarkTank;
+			S->Systems.Charge = MarkCharge;
+			if (!S->Wheels.empty()) S->Wheels[0].Pressure = MarkTyre;
+			Fx->HostFixState()->bRadCap = true;
+			Fx->HostRepublish();
+			MarkPart = Parts[0];
+			Td->HostFinishFor(MarkPart)->Rust = MarkRust;
+			Td->HostFinishChanged();
+			UE_LOG(LogDeadIron, Display, TEXT("title: marked %s (tank %.2f, battery %.3f, tyre 0 %.3f, radiator cap off, %s rust %.3f)"), *T->GetName(), MarkTank,
+				MarkCharge, MarkTyre, *MarkPart.ToString(), MarkRust);
+			return FString();
+		}
 		if (Key == TEXT("expect")) return Expect(W, Value);
 		TSharedPtr<SDIFrontMenu> M = Current().Pin();
 		if (!M.IsValid() || !P || !P->IsMenuUp()) return TEXT("no menu up");
@@ -312,6 +371,44 @@ struct FMenuTest
 			TSharedPtr<SDIFrontMenu> M = Current().Pin();
 			Have = M.IsValid() ? M->PageTitle() : FString(TEXT("(no menu)"));
 			bOk = Have.Equals(Want.Replace(TEXT("_"), TEXT(" ")), ESearchCase::IgnoreCase);
+		}
+		else if (Name == TEXT("trucks"))
+		{
+			// The trucks the players own, once a loaded game's are all back on (UDITruckSaves).
+			const UDITruckSaves* Saves = UDITruckSaves::Get(W);
+			if (Saves && Saves->Waiting() > 0) return TEXT("the saved trucks are still going back on");
+			int32 N = 0;
+			if (W)
+				for (TActorIterator<ADITruck> It(W); It; ++It)
+					if (It->ActorHasTag(ADITruck::OwnedTag)) ++N;
+			Have = FString::FromInt(N);
+			bOk = Have == Want;
+		}
+		else if (Name == TEXT("marked"))
+		{
+			// A truck with marktruck's marks on it (the loaded game's): fuel, battery, tyre and cap exact, the rust near.
+			const UDITruckSaves* Saves = UDITruckSaves::Get(W);
+			if (Saves && Saves->Waiting() > 0) return TEXT("the saved trucks are still going back on");
+			Have = TEXT("no");
+			if (W)
+				for (TActorIterator<ADITruck> It(W); It; ++It)
+				{
+					const DeadIronSim::TruckState* S = It->SimState();
+					const UDIFixComponent* Fx = It->FindComponentByClass<UDIFixComponent>();
+					UDITeardownComponent* Td = It->FindComponentByClass<UDITeardownComponent>();
+					if (!S || !Fx || !Fx->HostReady() || !Td || S->Wheels.empty()) continue;
+					if (FMath::Abs(S->Systems.Tank - MarkTank) > 0.05 || FMath::Abs(S->Systems.Charge - MarkCharge) > 0.02) continue;
+					Have = FString::Printf(TEXT("%s: tank and battery"), *It->GetName());
+					if (FMath::Abs(S->Wheels[0].Pressure - MarkTyre) > 0.02) { Have += TEXT(", tyre WRONG"); continue; }
+					if (!Fx->HostFixState()->bRadCap) { Have += TEXT(", radiator cap WRONG"); continue; }
+					bool bRust = false;
+					for (const FName Part : Td->HostFinishedParts())
+						if (const DeadIronWorkshop::PartFinish* F = Td->HostFinishFor(Part); F && FMath::Abs(F->Rust - MarkRust) < 0.03) bRust = true;
+					if (!bRust) { Have += TEXT(", rust WRONG"); continue; }
+					Have = TEXT("yes");
+					break;
+				}
+			bOk = Have == Want;
 		}
 		else if (Name == TEXT("playing"))
 		{
@@ -1002,7 +1099,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		};
 		{
 			FRow& Row = Add(EKind::Date, InGame() ? TEXT("Date") : TEXT("Start date"), Utf8(DateText(Year, Doy)),
-				TEXT("The day the sun, the moon, the season and the leaves are for: step the day, month or year. Enter goes back to Dead Iron's own, 7 September 2026"));
+				TEXT("The day the sun, the moon, the season and the leaves are for: step the day, month or year. Enter goes back to the default, 7 September 2026"));
 			static const TCHAR* Months[] = {TEXT("January"), TEXT("February"), TEXT("March"), TEXT("April"), TEXT("May"), TEXT("June"), TEXT("July"),
 				TEXT("August"), TEXT("September"), TEXT("October"), TEXT("November"), TEXT("December")};
 			Row.Cells.Add({FString::FromInt(Day), [this, SetWhen, Year, Month, Day, Hour](int32 Dir) {
@@ -1041,7 +1138,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 				if (Sm == Month && Sd == Day) At = I;
 			}
 			Setting(TEXT("Season"), At == INDEX_NONE ? FString(TEXT("Your own date")) : FString(UTF8_TO_TCHAR(Ss[At].Label)),
-				TEXT("Start in autumn (Dead Iron's own), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
+				TEXT("Start in autumn (the default), winter, deep winter, spring or summer. Snow comes in the winter months, and on the high ground whenever it is cold enough"),
 				[this, SetWhen, Year, Hour, At](int32 D) {
 					const std::vector<DeadIronSim::FSeason>& S2 = DeadIronSim::Seasons();
 					const DeadIronSim::FSeason& Pick = S2[Wrap((At == INDEX_NONE ? 0 : At) + D, (int32)S2.size())];
@@ -1061,8 +1158,8 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			const int32 M = L[At];
 			const FString Len = M < 60 ? FString::Printf(TEXT("%d minutes"), M) : M == 60 ? FString(TEXT("1 hour")) : M == 1440 ? FString(TEXT("24 hours (real time)"))
 							  : M % 60 == 0 ? FString::Printf(TEXT("%d hours"), M / 60) : FString::Printf(TEXT("%.1f hours"), M / 60.0);
-			Slide(TEXT("Day length"), M == DeadIronDayMinutes ? Len + TEXT(" (Dead Iron's)") : Len,
-				TEXT("Real time for a whole game day, with the cycle on. Dead Iron's own is 30 minutes"), L.size() > 1 ? float(At) / float(L.size() - 1) : 0.0f,
+			Slide(TEXT("Day length"), M == DeadIronDayMinutes ? Len + TEXT(" (default)") : Len,
+				TEXT("Real time for a whole game day, with the cycle on. The default is 30 minutes"), L.size() > 1 ? float(At) / float(L.size() - 1) : 0.0f,
 				[&S, Wx, At](int32 D) {
 					const std::vector<int>& L2 = DayLengths();
 					S.DayLength = L2[FMath::Clamp(At + D, 0, (int32)L2.size() - 1)];
@@ -1123,13 +1220,13 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		Info(FString::Printf(TEXT("Driving: left stick steers, %s accelerates, %s brakes, %s handbrake, %s / %s gears, %s starter, %s gets out."),
 			*FDIKeys::PadText(EDIKey::Throttle), *FDIKeys::PadText(EDIKey::Brake), *FDIKeys::PadText(EDIKey::Handbrake), *FDIKeys::PadText(EDIKey::GearUp),
 			*FDIKeys::PadText(EDIKey::GearDown), *FDIKeys::PadText(EDIKey::Starter), *FDIKeys::PadText(EDIKey::Leave)));
-		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter), as in Dead Iron; a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
+		Info(TEXT("LB held turns the other buttons into a second set (LB + A the starter); a quick tap of LB on its own is gear down, or the last tool. Every button is in Key bindings."));
 		Back();
 		break;
 	}
 	case EPage::Keys:
 	{
-		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came (the controller's are Dead Iron's layout)"), [this]() {
+		Action(TEXT("Reset to defaults"), TEXT("Every key and controller button back as it came"), [this]() {
 			FDIKeys::ResetAll();
 			ListenAction = -1;
 			Refresh();
@@ -1173,7 +1270,7 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 			const FString Clash = FDIKeys::Clash((EDIKey)I);
 			if (!Clash.IsEmpty()) Row.Warning = FString::Printf(TEXT("Shares a key with \"%s\""), *Clash);
 		}
-		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set, as in Dead Iron. Esc on the keyboard is always the menu."));
+		Info(TEXT("Columns: two keyboard keys, then the controller (on foot and driving where an action is both). The controller's sticks walk, look and steer, and LB held makes the other buttons a second set. Esc on the keyboard is always the menu."));
 		Back();
 		break;
 	}
@@ -1530,9 +1627,11 @@ void SDIFrontMenu::Move(int32 Dir)
 void SDIFrontMenu::StepRow(int32 Index, int32 Dir)
 {
 	if (!Rows.IsValidIndex(Index) || Rows[Index].bDisabled) return;
-	if (Rows[Index].Step)
+	// (A copy, as ChooseRow's: a step that calls Changed remakes Rows, and the row's own function with it,
+	// while it is still running: the Season row's step crashed the game, 0.13.0 playtest.)
+	if (const TFunction<void(int32)> Step = Rows[Index].Step)
 	{
-		Rows[Index].Step(Dir);
+		Step(Dir);
 		Sound(EDIMenuSound::Step);
 	}
 	Refresh();

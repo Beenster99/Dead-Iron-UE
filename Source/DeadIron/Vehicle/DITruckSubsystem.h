@@ -142,7 +142,8 @@ public:
 	const DeadIronSim::ITerrain* GetTerrain() const { return Terrain; }
 	FDITraceGround& Traces() { return Trace; }
 	// Stands a new truck of a kind at a place (host). Yaw in Unreal's degrees, her nose along +X.
-	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw);
+	// (Name: the actor's name, a saved game's truck; NAME_None, Unreal's own. Taken already: Unreal's own.)
+	ADITruck* Spawn(FName Kind, const FVector& At, float Yaw, FName Name = NAME_None);
 	// Whether a truck of a kind standing there (as Spawn takes it) would be clear of everything solid
 	// but the ground under her wheels: a box her length and width, from a hand's breadth over the
 	// ground to her roof.

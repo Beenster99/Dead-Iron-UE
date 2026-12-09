@@ -22,7 +22,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/TextRenderComponent.h"
+#include "Kit/DILcdScreen.h"
 #include "Engine/Canvas.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Engine.h"
@@ -1018,56 +1018,46 @@ void UDIWorkshopHands::ShowWrench(float Dt)
 	const bool bShow = M && M->IsVisible() && M->GetStaticMesh() && M->GetStaticMesh()->FindSocket(TEXT("Lcd"));
 	if (!bShow)
 	{
-		for (UTextRenderComponent* C : WrenchText)
-			if (C) C->DestroyComponent();
-		WrenchText.Reset();
+		if (WrenchScreen) WrenchScreen->Remove();
+		WrenchScreen = nullptr;
+		WrenchLeds.Reset();
 		WrenchOn = nullptr;
 		return;
 	}
-	if (WrenchOn.Get() != M || WrenchText.Num() == 0)
+	if (WrenchOn.Get() != M || !WrenchScreen)
 	{
-		for (UTextRenderComponent* C : WrenchText)
-			if (C) C->DestroyComponent();
-		WrenchText.Reset();
+		if (WrenchScreen) WrenchScreen->Remove();
+		WrenchLeds.Reset();
 		WrenchOn = M;
-		// [0] the big reading, [1] the line under it, then four LEDs a strip (their x along the strip:
-		// the socket's z points to the head, the first LED nearest the handle).
-		auto Make = [this, M](FName Socket, const FVector& At, float Size, const TCHAR* Text)
-		{
-			UTextRenderComponent* C = NewObject<UTextRenderComponent>(GetOwner());
-			C->SetupAttachment(M, Socket);
-			C->SetRelativeLocation(At);
-			C->SetHorizontalAlignment(EHTA_Center);
-			C->SetVerticalAlignment(EVRTA_TextCenter);
-			C->SetWorldSize(Size);
-			C->SetText(FText::FromString(Text));
-			C->SetCastShadow(false);
-			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			C->SetMobility(EComponentMobility::Movable);
-			C->RegisterComponent();
-			WrenchText.Add(C);
-		};
-		Make(TEXT("Lcd"), FVector(0.03, 0.0, 0.35), 1.6f, TEXT(""));
-		Make(TEXT("Lcd"), FVector(0.03, 0.0, -1.25), 0.5f, TEXT(""));
-		for (const TCHAR* Strip : {TEXT("LedL"), TEXT("LedR")})
-			for (int32 K = 0; K < DeadIronWorkshop::TorqueWrench::Leds; ++K)
-				Make(Strip, FVector(0.03, 0.0, -1.35 + 0.9 * K), 0.6f, TEXT("|"));
+		// The reading painted into the backlit glass (Kit/DILcdScreen): 2.0 cm across and 4.0 cm up the
+		// wrench toward its head (Tools/tools/blender_hand_tools.py WR_LCD), laid 1.5 mm in from its edge.
+		// Then four LEDs a strip, each a small glowing lens (the socket's z toward the head, the first
+		// nearest the handle), the fourth red.
+		// (Its glass is the blue-grey of a backlit panel: Tools/tools/blender_hand_tools.py "wrenchlcd".)
+		DeadIronLcd::Look Blue;
+		Blue.Panel = {150, 172, 184, 255};
+		Blue.Ghost = {136, 157, 169, 255};
+		Blue.Ink = {16, 22, 30, 255};
+		WrenchScreen = UDILcdScreen::Make(M, TEXT("Lcd"), FVector2D(1.7, 3.7), FIntPoint(120, 260), 0.6f, Blue);
+		if (WrenchScreen)
+			for (const TCHAR* Strip : {TEXT("LedL"), TEXT("LedR")})
+				for (int32 K = 0; K < DeadIronWorkshop::TorqueWrench::Leds; ++K)
+				{
+					const FLinearColor C = K == DeadIronWorkshop::TorqueWrench::Leds - 1 ? FLinearColor(1.f, 0.06f, 0.03f) : FLinearColor(0.12f, 1.f, 0.2f);
+					WrenchLeds.Add(WrenchScreen->AddLed(Strip, FVector(0.0, 0.0, -1.35 + 0.9 * K), FVector2D(0.28, 0.55), C));
+				}
 	}
-	const FColor Ink(20, 26, 30), Green(60, 255, 90), Red(255, 40, 30);
+	if (!WrenchScreen) return;
 	const bool bReading = Torque.Applied > 0.0;
-	WrenchText[0]->SetText(FText::FromString(WrenchLcd()));
-	WrenchText[0]->SetTextRenderColor(Ink);
-	WrenchText[1]->SetText(FText::FromString(bReading ? FString::Printf(TEXT("SET %.0f  Nm"), Torque.Target) : FString(TEXT("SET  Nm"))));
-	WrenchText[1]->SetTextRenderColor(Ink);
+	const std::string Set = bReading ? "SET " + std::to_string(int(Torque.Target + 0.5)) : std::string("SET");
+	WrenchScreen->Show({{TCHAR_TO_UTF8(*WrenchLcd()), 0.5, 0.30, 0.18, true, false, 3},
+	                    {Set, 0.5, 0.62, 0.065, false, false},
+	                    {"Nm", 0.5, 0.75, 0.065, false, false}});
 	const int32 Lit = Torque.Lit();
-	for (int32 I = 2; I < WrenchText.Num(); ++I)
-	{
-		const int32 K = (I - 2) % DeadIronWorkshop::TorqueWrench::Leds;
-		const bool bOn = K < Lit;
-		WrenchText[I]->SetVisibility(bOn);
-		WrenchText[I]->SetTextRenderColor(K == DeadIronWorkshop::TorqueWrench::Leds - 1 ? Red : Green);
-	}
+	for (int32 I = 0; I < WrenchLeds.Num(); ++I) WrenchScreen->SetLed(WrenchLeds[I], (I % DeadIronWorkshop::TorqueWrench::Leds) < Lit);
 }
+
+int32 UDIWorkshopHands::WrenchLcdTriangles() const { return WrenchScreen ? WrenchScreen->Triangles() : 0; }
 
 void UDIWorkshopHands::UseJack(float Dt, bool bUp, bool bDown, bool bE, bool bShared)
 {

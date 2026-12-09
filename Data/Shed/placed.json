@@ -238,10 +238,9 @@
    "tris": 6468
   },
   "wall_clock": {
-   "file": "build/shed/wall_clock/wall_clock.gltf",
-   "res": "1k",
-   "set": "polyhaven",
-   "tris": 3658
+   "file": "Data/Upgrades/Models/wall_clock.glb",
+   "set": "upgrades",
+   "tris": 1240
   },
   "wall_map": {
    "file": "Data/Upgrades/Models/wall_map.glb",
@@ -1502,14 +1501,14 @@
      "group": "inside",
      "label": "wall clock",
      "loc": [
-      -1169.86,
+      -1169.3,
       940.0,
-      231.02
+      215.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "wall_clock",
-     "set": "polyhaven",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_wall_clock"
      ],
@@ -4434,14 +4433,14 @@
      "group": "inside",
      "label": "wall clock",
      "loc": [
-      -1169.86,
+      -1169.3,
       940.0,
-      231.02
+      215.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "wall_clock",
-     "set": "polyhaven",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_wall_clock"
      ],
@@ -7364,14 +7363,14 @@
      "group": "inside",
      "label": "wall clock",
      "loc": [
-      -1169.86,
+      -1169.3,
       940.0,
-      231.02
+      215.0
      ],
      "on": "",
      "overlap_ok": false,
      "prop": "wall_clock",
-     "set": "polyhaven",
+     "set": "upgrades",
      "tags": [
       "DIUpgrade_wall_clock"
      ],
