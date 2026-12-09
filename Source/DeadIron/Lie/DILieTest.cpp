@@ -267,8 +267,10 @@ void ADILieTest::Tick(float DeltaSeconds)
 		}
 		if (StepAge < (bOrdered ? 6.0 : 1.0)) return;
 		if (StepAge < (bOrdered ? 6.1 : 1.1))
+		{
 			UE_LOG(LogDeadIron, Display, TEXT("lie test: under %s (%s), %.0f m from them, at %s"), *Truck->GetName(), *Truck->Kind.ToString(),
 				FVector::Dist(Truck->GetActorLocation(), P->GetActorLocation()) / 100.0, *Truck->GetActorLocation().ToCompactString());
+		}
 		if (!bTapped)
 		{
 			// Beside her, on whichever side has floor and room to stand (3 m off her middle, nearer if need be).
