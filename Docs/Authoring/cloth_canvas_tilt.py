@@ -22,7 +22,7 @@ straps, front panel and rolled-up back flap (its solid sheet is cut from it: the
 the sheet hangs at rest (SAG_TOP, SAG_SIDE: its slack, measured into its UVs), as a real tilt is never drum tight.
 
 Heavy canvas: 0.6 kg/m2, stiff in stretch (XPBD warp and weft), soft enough in bending to belly, little damping;
-drag 0.15 and lift 0.1 so the wind shows on it, gravity on. The weight map is worked out from the cloth's own sim
+drag 0.25 and lift 0.1 so the wind shows on it, gravity on. The weight map is worked out from the cloth's own sim
 points (UDIClothTools.sim_points, in the order the map takes them) after a first build, then stored on the
 graph's WeightMap_MaxDistance node as its weight list (UDIClothTools.set_weight_map) and built again.
 """
@@ -53,8 +53,8 @@ MAXD = 16.0       # cm the canvas may move from where it lies, at its freest
 TIE = 3.0         # cm each side of a hoop or lashing held fast
 FREE_UP = 15.0    # cm above the lashed edge where it is fully free
 FREE_OFF = 12.0   # cm off a hoop or end where it is fully free
-SAG_TOP = 4.0     # cm the top hangs between hoops at rest (its slack: a real tilt is never drum tight)
-SAG_SIDE = 3.0    # cm the sides fall in between hoops at rest
+SAG_TOP = 6.0     # cm the top hangs between hoops at rest (its slack: a real tilt is never drum tight)
+SAG_SIDE = 4.5    # cm the sides fall in between hoops at rest
 
 eal = unreal.EditorAssetLibrary
 tools = unreal.DIClothTools
@@ -238,7 +238,7 @@ def make_sheet(lo, hi, canvas):
     eal.save_loaded_asset(sm, False)
     log(f'{SHEET}: {len(points)} points ({len(alongs)} along x {cols} round), {len(tris)} triangles, '
         f'{2 * w:.0f} cm across, top at {top:.1f}, lashed at {bottom:.1f}, {a1 - a0:.0f} cm long, '
-        f'hanging {SAG_TOP:.0f} cm on top and {SAG_SIDE:.0f} cm at the sides between hoops'
+        f'hanging {SAG_TOP:g} cm on top and {SAG_SIDE:g} cm at the sides between hoops'
         f'{" (wound the other way)" if flipped else ""}')
     return sm
 
@@ -278,7 +278,7 @@ def make_graph(sheet):
         set_node(graph, 'SimulationBendingConfig', p, weighted(p, v))
     set_node(graph, 'SimulationDampingConfig', 'DampingCoefficientWeighted', weighted('DampingCoefficient', 0.02))
     # (Drag and lift up from the template's 0.035, so the wind and her speed through the air show on it.)
-    set_node(graph, 'SimulationAerodynamicsConfig', 'Drag', weighted('Drag', 0.15))
+    set_node(graph, 'SimulationAerodynamicsConfig', 'Drag', weighted('Drag', 0.25))
     set_node(graph, 'SimulationAerodynamicsConfig', 'Lift', weighted('Lift', 0.10))
     for node in ('SimulationMaxDistanceConfig', 'SimulationMassConfig', 'SimulationStretchConfig', 'SimulationBendingConfig',
                  'SimulationDampingConfig', 'SimulationAerodynamicsConfig', 'StaticMeshImport_SIM'):

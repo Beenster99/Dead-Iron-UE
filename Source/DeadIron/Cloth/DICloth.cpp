@@ -40,6 +40,7 @@ TArray<FFitted>& Fitted()
 // M_DIVehicleSurface or M_DIVehiclePaint): its colour and finish carried onto the canvas. Not its rust, bare metal,
 // dents or work maps: those are steel's and in the part mesh's own UVs, and canvas fades and gets dirty instead.
 const TCHAR* const Colours[] = {TEXT("Color"), TEXT("PaintColor"), TEXT("PrimerColor"), TEXT("Finish"), TEXT("WorkFinish")};
+constexpr float Lighter = 1.2f;
 const TCHAR* const Scalars[] = {TEXT("Roughness"), TEXT("Grime"), TEXT("Patchy"), TEXT("Primed"), TEXT("PaintRough")};
 
 // Its 'paint' slot's material: her paint system's dynamic one once it has drawn the part, else the part's own
@@ -81,7 +82,11 @@ bool DICloth::Wear(UChaosClothComponent* Cloth, const UStaticMeshComponent* Part
 	for (const TCHAR* N : DIClothDetail::Colours)
 	{
 		FLinearColor V;
-		if (Paint->GetVectorParameterValue(FHashedMaterialParameterInfo(N), V)) Canvas->SetVectorParameterValue(N, V);
+		if (!Paint->GetVectorParameterValue(FHashedMaterialParameterInfo(N), V)) continue;
+		// (A touch lighter than her paint: her panels' paint textures and wear lift them, which the canvas, in its
+		// own UVs, doesn't get; still a little darker than them, as olive duck is.)
+		if (FCString::Strcmp(N, TEXT("Color")) == 0) V = FLinearColor(V.R * DIClothDetail::Lighter, V.G * DIClothDetail::Lighter, V.B * DIClothDetail::Lighter, V.A);
+		Canvas->SetVectorParameterValue(N, V);
 	}
 	for (const TCHAR* N : DIClothDetail::Scalars)
 	{
