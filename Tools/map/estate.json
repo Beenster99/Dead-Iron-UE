@@ -84,8 +84,9 @@
     "smooth": 12
   },
   "water": {
-    "about": "Burns and rivers cut into the ground along OpenStreetMap's lines, downhill all the way: the bed 'cut' m under the lowest ground along the line, the water 'depth' m deep on it, 'width' m wide, the banks blended out over 'bank' m. A ford where a track crosses without a bridge: its banks eased to 'fordBank' m each side. Banks no steeper than 'bankSlope' (rise over run): a bank widens as its height needs, up to 'bankMost' m. A way's cut and fill likewise no steeper than its 'batter', its shoulder widening up to 'shoulderMost' m.",
+    "about": "Burns and rivers cut into the ground along OpenStreetMap's lines, downhill all the way: the bed 'cut' m under the lowest ground along the line, the water 'depth' m deep on it, 'width' m wide, the banks blended out over 'bank' m. A ford where a track crosses without a bridge: its banks eased to 'fordBank' m each side. Banks no steeper than 'bankSlope' (rise over run): a bank widens as its height needs, up to 'bankMost' m, cutting at most 'bankCutMost' m more than the plain bank (a gorge stays a gorge). A way's cut and fill likewise no steeper than its 'batter', its shoulder widening up to 'shoulderMost' m.",
     "bankSlope": 0.55,
+    "bankCutMost": 2.0,
     "stream": {
       "width": 2.2,
       "cut": 0.35,

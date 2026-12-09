@@ -452,10 +452,17 @@ def main():
             top = np.max([tp[k:k + len(top)] for k in range(9)], axis=0)
             top = np.convolve(np.pad(top, 4, mode="edge"), np.ones(9) / 9, mode="valid")
             need = np.clip(1.5 * top / WA["bankSlope"], 0, wide)
+            bank0 = bank
             bank = np.maximum(bank, need[along])
         t = np.clip((dist - half) / bank, 0, 1)
         t = t * t * (3 - 2 * t)
         target = s["bed"][along] + (H[rs, cs] - s["bed"][along]) * t
+        if "bankSlope" in WA:
+            # (A gorge stays a gorge: the wider bank cuts at most bankCutMost m under what the old one did. The
+            # first run without this cut Torrisdale's gorge sides back by up to 26 m.)
+            t0 = np.clip((dist - half) / bank0, 0, 1)
+            t0 = t0 * t0 * (3 - 2 * t0)
+            target = np.maximum(target, s["bed"][along] + (H[rs, cs] - s["bed"][along]) * t0 - WA.get("bankCutMost", 2.0))
         new = np.minimum(H[rs, cs], target)
         if keep is not None:
             new = np.where(keep[rs, cs], H[rs, cs], new)
