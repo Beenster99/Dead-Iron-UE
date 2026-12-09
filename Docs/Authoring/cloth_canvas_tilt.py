@@ -11,14 +11,15 @@ Makes, in /Game/Authored/Cloth (each made again if it is there):
   SM_DI_upg_canvasTilt_ranger_sheet   the sheet: one U of canvas over the hoops, in the tilt part's own frame
   DF_DI_upg_canvasTilt_ranger         its Dataflow graph (a copy of the engine's DF_StaticMeshClothTemplate)
   CA_DI_upg_canvasTilt_ranger         the cloth asset the game loads (Cloth/DICloth.cpp)
-  MI_DI_upg_canvasTilt_ranger_canvas  its material: the tilt's paint material, two-sided
+  MI_DI_upg_canvasTilt_ranger_canvas  its material: her trucks' surface material, two-sided, in the tilt's colour
 
 The sheet: top and both sides, from just over the hoops' tops down to 40 cm over her floor, the length of the
 tilt, in 5 cm squares, its top corners rounded as the hoops are bent; its UVs in metres (round, along), which
 the graph scales by 100 into its sim patterns (cm). Pinned (max distance 0) within 3 cm of each of its 5 hoops,
 at both ends and along its lashed bottom edges; free to belly up to MAXD (16) cm from 12 cm off each hoop and from 15 cm
 above the lashing, as a real tilt moves in the wind and on rough ground. The tilt's own model keeps the hoops,
-straps, front panel and rolled-up back flap (its solid sheet is cut from it: the cloth is the sheet).
+straps, front panel and rolled-up back flap (its solid sheet is cut from it: the cloth is the sheet). Between hoops
+the sheet hangs at rest (SAG_TOP, SAG_SIDE: its slack, measured into its UVs), as a real tilt is never drum tight.
 
 Heavy canvas: 0.6 kg/m2, stiff in stretch (XPBD warp and weft), soft enough in bending to belly, little damping;
 drag 0.15 and lift 0.1 so the wind shows on it, gravity on. The weight map is worked out from the cloth's own sim
@@ -52,6 +53,8 @@ MAXD = 16.0       # cm the canvas may move from where it lies, at its freest
 TIE = 3.0         # cm each side of a hoop or lashing held fast
 FREE_UP = 15.0    # cm above the lashed edge where it is fully free
 FREE_OFF = 12.0   # cm off a hoop or end where it is fully free
+SAG_TOP = 4.0     # cm the top hangs between hoops at rest (its slack: a real tilt is never drum tight)
+SAG_SIDE = 3.0    # cm the sides fall in between hoops at rest
 
 eal = unreal.EditorAssetLibrary
 tools = unreal.DIClothTools
@@ -80,15 +83,24 @@ def tilt_frame():
     return mesh, lo, hi
 
 
+SURFACE = '/Game/Workshop/Materials/M_DIVehicleSurface'
+
+
 def canvas_material(paint):
-    """The cloth's canvas: the tilt's paint material, made two-sided (the sheet is one layer of triangles, seen
-    from outside and from under the tilt)."""
+    """The cloth's canvas: two-sided (the sheet is one layer of triangles, seen from outside and from under the
+    tilt), on the material her paint system draws the rebuilt trucks with (M_DIVehicleSurface, as
+    DIWorkshopLook::MaterialFor picks it), else the tilt's own paint material; the tilt's colour as its default.
+    In game DICloth::Wear carries her paint's colour and finish onto it."""
+    mel = unreal.MaterialEditingLibrary
+    surface = unreal.load_asset(SURFACE) if eal.does_asset_exist(SURFACE) else None
     path = f'{OUT}/{CANVAS}'
     if eal.does_asset_exist(path):
         eal.delete_asset(path)
     mi = unreal.AssetToolsHelpers.get_asset_tools().create_asset(CANVAS, OUT, unreal.MaterialInstanceConstant,
                                                                 unreal.MaterialInstanceConstantFactoryNew())
-    unreal.MaterialEditingLibrary.set_material_instance_parent(mi, paint)
+    mel.set_material_instance_parent(mi, surface or paint)
+    if surface:
+        mel.set_material_instance_vector_parameter_value(mi, 'Color', mel.get_material_instance_vector_parameter_value(paint, 'Color'))
     o = mi.get_editor_property('base_property_overrides')
     o.set_editor_property('override_two_sided', True)
     o.set_editor_property('two_sided', True)
@@ -118,7 +130,7 @@ def layout(lo, hi):
 
 def profile(w, top, bottom):
     """Round the U at STEP: up the left side, over the top (its corners bent at CORNER), down the right.
-    Returns [(x, z, s)], s the distance round from the left lashed edge (cm)."""
+    Returns [(x, z, s, nx, nz)], s the distance round from the left lashed edge (cm), (nx, nz) its inward way."""
     r = CORNER
     side = top - r - bottom
     arc = math.pi * r / 2
@@ -129,18 +141,20 @@ def profile(w, top, bottom):
     for i in range(n + 1):
         t = total * i / n
         if t <= side:
-            x, z = -w, bottom + t
+            x, z, nx, nz = -w, bottom + t, 1.0, 0.0
         elif t <= side + arc:
             a = (t - side) / r
             x, z = -w + r - r * math.cos(a), top - r + r * math.sin(a)
+            nx, nz = math.cos(a), -math.sin(a)
         elif t <= side + arc + flat:
-            x, z = -w + r + (t - side - arc), top
+            x, z, nx, nz = -w + r + (t - side - arc), top, 0.0, -1.0
         elif t <= side + 2 * arc + flat:
             a = (t - side - arc - flat) / r
             x, z = w - r + r * math.sin(a), top - r + r * math.cos(a)
+            nx, nz = -math.sin(a), -math.cos(a)
         else:
-            x, z = w, top - r - (t - side - 2 * arc - flat)
-        out.append((x, z, t))
+            x, z, nx, nz = w, top - r - (t - side - 2 * arc - flat), -1.0, 0.0
+        out.append((x, z, t, nx, nz))
     return out
 
 
@@ -169,11 +183,34 @@ def make_sheet(lo, hi, canvas):
     n_along = max(2, int(round((a1 - a0) / STEP)))
     alongs = [a0 + (a1 - a0) * i / n_along for i in range(n_along + 1)]
     cols = len(cross)
-    points, uvs = [], []
+    # Its slack: between each pair of hoops (and each end and its hoop) it hangs in, deepest midway, as a real
+    # tilt does at rest; none at the lashed edge. Its UVs (the sim pattern, whose lengths are the canvas's rest
+    # lengths) are measured along the hanging shape, so the slack is real cloth, not stretch: the wind can belly
+    # it out and gravity lets it hang.
+    stops = sorted([a0, a1] + hoops)
+    def bay(y):
+        for u0, u1 in zip(stops, stops[1:]):
+            if u0 <= y <= u1 and u1 > u0:
+                return math.sin(math.pi * (y - u0) / (u1 - u0))
+        return 0.0
+    grid = []
     for y in alongs:
-        for (x, z, s) in cross:
-            points.append(unreal.Vector(x, y, z))
-            uvs.append(unreal.Vector2D(s / 100.0, (y - a0) / 100.0))
+        row = []
+        for (x, z, s, nx, nz) in cross:
+            low = _ease((z - bottom) / FREE_UP)
+            depth = (SAG_SIDE + (SAG_TOP - SAG_SIDE) * max(0.0, -nz)) * bay(y) * low
+            row.append(unreal.Vector(x + nx * depth, y, z + nz * depth))
+        grid.append(row)
+    dist = lambda p, q: math.sqrt((p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2)
+    points, uvs = [], []
+    for r, row in enumerate(grid):
+        u = 0.0
+        for c, p in enumerate(row):
+            if c:
+                u += dist(row[c - 1], p)
+            v = sum(dist(grid[k - 1][c], grid[k][c]) for k in range(1, r + 1))
+            points.append(p)
+            uvs.append(unreal.Vector2D(u / 100.0, v / 100.0))
     tris = []
     for r in range(len(alongs) - 1):
         for c in range(cols - 1):
@@ -200,7 +237,8 @@ def make_sheet(lo, hi, canvas):
     sm.set_material(0, canvas)
     eal.save_loaded_asset(sm, False)
     log(f'{SHEET}: {len(points)} points ({len(alongs)} along x {cols} round), {len(tris)} triangles, '
-        f'{2 * w:.0f} cm across, top at {top:.1f}, lashed at {bottom:.1f}, {a1 - a0:.0f} cm long'
+        f'{2 * w:.0f} cm across, top at {top:.1f}, lashed at {bottom:.1f}, {a1 - a0:.0f} cm long, '
+        f'hanging {SAG_TOP:.0f} cm on top and {SAG_SIDE:.0f} cm at the sides between hoops'
         f'{" (wound the other way)" if flipped else ""}')
     return sm
 

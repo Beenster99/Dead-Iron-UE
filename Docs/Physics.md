@@ -108,7 +108,9 @@ built from a Dataflow graph), made by hand in the editor on Si-Beast and kept in
   cloth.
 - **The sheet:** one U of canvas, 5 cm squares, made in the tilt part's frame from its mesh's box
   (Docs/Authoring/cloth_canvas_tilt.py). Pinned (max distance 0) on each of the 5 hoops, at both ends and along
-  its lashed bottom edges; free to belly up to 16 cm from 12 cm off each hoop and 15 cm above the lashing.
+  its lashed bottom edges; free to belly up to 16 cm from 12 cm off each hoop and 15 cm above the lashing. Its
+  rest shape hangs 4 cm on top and 3 cm at the sides between hoops, measured into its sim pattern, so it has
+  real slack to sag and billow.
 - **Its stuff:** heavy cotton duck, about 0.6 kg/m2; stretches next to nothing along the weave (stiff stretch),
   soft enough in bending to belly between hoops, a little damping, drag 0.15 and lift 0.1 (Chaos aerodynamics) so the wind and her speed through the
   air move it.
