@@ -617,8 +617,15 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			DoorWaitUntil = StepAge + 2.0;
 			return;
 		}
+		// (The torch taken from its hook, within reach of the cart, then back where the plate was stuck from:
+		// build 30's rerun stuck a plate further round the door and reached for the torch from there.)
+		const FVector StuckFrom = P->GetActorLocation();
+		const float StuckYaw = float(P->GetActorRotation().Yaw);
 		EmptyHands();
+		const FVector ToHook = FVector(Welder->TorchHook() - StuckFrom).GetSafeNormal2D();
+		StandPlayer(Welder->TorchHook() - ToHook * 60.f, float(ToHook.Rotation().Yaw));
 		H->ServerTakeTorch(Welder.Get());
+		StandPlayer(StuckFrom, StuckYaw);
 		if (!WeldAll(Before, Why)) return Fail(TEXT("sound"), Why);
 		return;
 	}
