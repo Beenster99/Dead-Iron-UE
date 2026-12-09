@@ -761,7 +761,6 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     meta, H, K, S = load_field(a.data)
     feats = json.load(open(os.path.join(a.data, "features.json")))
-    W = layer_weights(K)
     N = normals(H, meta["cell"])
     man = {"about": "Made by Tools/map/make_terrain.py from Data/Maps/Estate. Positions in Unreal cm (x, y, z) = (100 x, 100 z, 100 y) of the sim's.",
            "tiles": [], "far": [], "bridges": [], "water": []}
@@ -787,6 +786,7 @@ def main():
         cut = shed_bays.cells_cut(meta, shed_bays.estate_ground_holes(REPO))
         print("pit: %d ground cells left out under the shed's inspection pit" % len(cut))
         man["pit_cells"] = sorted([list(c) for c in cut])   # (Tools/shed/ue_shed.py checks the tiles have them out)
+        W = layer_weights(K)   # (a minute: only for the tiles and their weight pictures)
         for tj in range(nt):
             for ti in range(nt):
                 prim, (ox, oz), lo, hi = tile_mesh(meta, H, N, W, ti, tj, cut)
