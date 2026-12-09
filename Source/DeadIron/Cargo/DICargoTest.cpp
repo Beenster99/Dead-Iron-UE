@@ -1,5 +1,6 @@
 #include "Cargo/DICargoTest.h"
 
+#include "Camera/CameraActor.h"
 #include "Cargo/DICargoComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
@@ -53,6 +54,20 @@ void ADICargoTest::Quit()
 	bDone = true;
 	if (bAll) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), TestTag); }
 	UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+}
+
+void ADICargoTest::LookAtBed()
+{
+	ADITruck* T = Truck.Get();
+	const ADILoosePart* S = Strapped.Get();
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!T || !S || !PC) return;
+	// From 2.5 m off her side and 2 m up, at the strapped door's middle (a camera, not the player: someone stood
+	// by her bed would knock the loose doors about).
+	const FVector Mid = S->GetComponentsBoundingBox(false).GetCenter();
+	const FVector Eye = Mid + T->GetActorForwardVector() * 250.0 + FVector(0, 0, 200.0);
+	ACameraActor* Cam = GetWorld()->SpawnActor<ACameraActor>(Eye, (Mid - Eye).Rotation());
+	if (Cam) PC->SetViewTarget(Cam);
 }
 
 FVector ADICargoTest::OnHer(const AActor* A) const
@@ -148,6 +163,9 @@ void ADICargoTest::Tick(float DeltaSeconds)
 		if (!Why.IsEmpty()) return Fail(TEXT("strap"), Why);
 		if (K->HasPackedOrCarried(UDICargoComponent::StrapKind)) return Fail(TEXT("strap"), TEXT("the strap is still in the pack"));
 		if (!C->IsStrapped(Strapped.Get()) || !C->StrapJoint(Strapped.Get())) return Fail(TEXT("strap"), TEXT("no Chaos joint holds the strapped door"));
+		// Stood back off her (not on her bed among the loads), and the camera on the strap.
+		Me->SetActorLocation(T->GetActorLocation() + T->GetActorForwardVector() * 600.0 + FVector(0, 0, 100.0), false, nullptr, ETeleportType::TeleportPhysics);
+		LookAtBed();
 		Next();
 		return;
 	}

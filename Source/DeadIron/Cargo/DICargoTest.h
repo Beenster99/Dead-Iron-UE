@@ -43,6 +43,8 @@ private:
 	void Quit();
 	ADILoosePart* Door(const FVector& At, FName Part);
 	FVector OnHer(const AActor* A) const;
+	// On screen: a camera beside her bed looking down at the strapped door (the strap's look, Docs/Cargo.md).
+	void LookAtBed();
 };
 
 UCLASS()

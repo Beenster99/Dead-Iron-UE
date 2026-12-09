@@ -251,7 +251,16 @@ FString UDICargoComponent::HostLoad(ADILoosePart* L, const FVector& Near, const 
 	const DeadIronCargo::Laid Put{TCHAR_TO_UTF8(*L->GetName()), S, At->X, At->Z, At->Yaw, At->Lift, L->Mass()};
 	if (From) From->HostHandOver();
 	// On a Chaos truck it lies loose on her bed (it slides, and falls off unless strapped); else fitted still.
-	if (T->UsesPhysicsBody()) L->HostStowLoose(T, WorldOf(Put, Lie, Mid));
+	if (T->UsesPhysicsBody())
+	{
+		const FTransform Want = WorldOf(Put, Lie, Mid);
+		L->HostStowLoose(T, Want);
+		// (Where its middle is meant to be and where its box's middle is, in her frame: a load that ends up
+		// elsewhere says whether it was put there or thrown there.)
+		const FTransform Her = T->GetActorTransform();
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] cargo: %s laid loose: its middle meant at %s, its box's at %s (her frame, cm)"), *L->Label(),
+			   *Her.InverseTransformPosition(Want.TransformPosition(Mid)).ToCompactString(), *Her.InverseTransformPosition(L->GetComponentsBoundingBox(false).GetCenter()).ToCompactString());
+	}
 	else L->HostStow(T, WorldOf(Put, Lie, Mid));
 	Loaded.Add(L);
 	Lies.push_back(Put);
