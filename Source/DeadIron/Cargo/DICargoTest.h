@@ -32,7 +32,7 @@ public:
 
 private:
 	int32 Step = 0;
-	double StepAge = 0.0, Age = 0.0;
+	double StepAge = 0.0, Age = 0.0, StillFor = 0.0;
 	bool bDone = false, bAll = true;
 	TWeakObjectPtr<ADITruck> Truck;
 	TWeakObjectPtr<ADILoosePart> Loose, Strapped;

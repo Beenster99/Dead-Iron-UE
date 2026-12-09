@@ -117,9 +117,21 @@ void ADICargoTest::Tick(float DeltaSeconds)
 	}
 	case 1:
 	{
-		if (StepAge < 5.0) return;
+		if (StepAge < 2.0) return;
 		if (!T || !T->UsesPhysicsBody()) return Fail(TEXT("stand"), TEXT("the Ranger isn't a Chaos body"));
 		if (!C) return Fail(TEXT("stand"), TEXT("the Ranger has no load floor"));
+		// Settled on her wheels and still for half a second (not a time: at a few frames a second on a busy PC she
+		// was still coming down from being placed, and her bed threw a door off: PR 567, 9 Dec).
+		if (const UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(T->GetRootComponent()))
+		{
+			const bool bStill = Body->GetPhysicsLinearVelocity().Size() < 5.0 && Body->GetPhysicsAngularVelocityInDegrees().Size() < 1.0;
+			StillFor = bStill ? StillFor + DeltaSeconds : 0.0;
+			if (StillFor < 0.5)
+			{
+				if (StepAge > 40.0) return Fail(TEXT("stand"), FString::Printf(TEXT("she never came to rest (%.0f cm/s)"), Body->GetPhysicsLinearVelocity().Size()));
+				return;
+			}
+		}
 		Pass(TEXT("stand"));
 		Next();
 		return;
