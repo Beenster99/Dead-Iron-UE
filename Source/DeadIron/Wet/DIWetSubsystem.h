@@ -74,6 +74,8 @@ public:
 	bool HostHoseDown(ADITruck* Truck);
 	/** Host: her marks as the host has them now (false if she has none yet). */
 	bool HostBody(const ADITruck* Truck, DeadIronSim::FBodyWet& Out);
+	/** Host: whether a roof is over her (no rain on her: the shed, a barn), as her marks were last stepped. */
+	bool HostCovered(const ADITruck* Truck) const;
 	/**
 	 * Host: the pressure washer's jet on her (Washer/, Docs/Washer.md): each band's dirt no more than Dirt (her
 	 * wash map's), and she's wet where it's been.

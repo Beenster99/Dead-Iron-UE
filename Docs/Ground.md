@@ -311,6 +311,23 @@ Lessons from the first on-screen runs (8 Dec, Si-Beast):
 Still to check on the PC (Si-Beast): the materials build and compile, the displacement depth and normals look
 right against SnowRunner reference shots, 60 fps at 4K, and the tuning on screen (how deep, how fast berms sag).
 
+### Wheels on the dug ground, uneven floors, earth ways (0.13.0 feedback, 9 Dec 2026)
+
+The person, playing 0.13.0: ruts "too even at their base", "when someone drives over those ruts it doesn't affect
+their suspension at all, it's like the ground is made of custard for the top 12 inches", and "the road should chew
+up like it's made of soil/mud - it's like tarmac".
+
+- Wheels stand on the dug ground (deep mud only, Dead Iron's goldens unchanged): `MudContact::StandsAt` = the dig
+  map's `HeightAt` under the tyre's round (five points along its heading: it eases into a rut over the edge and
+  climbs a berm's face) and its shoulders across, less its own sinkage past the ground already pressed there.
+  Before, a wheel stood on the survey less its own `Sink`, which lagged over `recoverLength` and never saw berms:
+  another truck's ruts barely moved its suspension. `Truck.cpp` calls it in the wheel ray's `Under`.
+- Uneven floors: `SettleVariation` (about 2.5 m, +-30%) on how far a wheel settles and `MarkVariation` (about
+  0.6 m, +-22%) on the mark it ploughs: stonier and softer patches, a fixed pattern of the place.
+- Tracks and roads are earth (`ClassSurface` Earth: the weather softens them fully) with their own dry softness,
+  `FEstateGround::WaySoil` (0.2, stretches and patches 0.1..0.34) in place of the map's 0.02..0.04: ruts a few cm
+  dry, deeper wet and where traffic works them. Roads draw as the gravel layer (no tarmac in the game).
+
 ## 4. Performance budget (4K, RTX 4090 class, 60 fps = 16.6 ms)
 
 | Item | Budget |

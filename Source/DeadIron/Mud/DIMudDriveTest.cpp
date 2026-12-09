@@ -377,6 +377,23 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 	case 0:
 	{
 		if (In < 10.0 || !Me || !Trucks || !Mud) return;
+		// A yard of trucks first (the person's 0.13.0 game had 11 to 15; the coat atlas has a tile for 8): she
+		// comes after them all, so her coat needs a farther one's tile (UDIMudSubsystem::ShareTiles). In 0.13.0
+		// a truck after the eighth had no coat at all.
+		if (!bCrowded)
+		{
+			bCrowded = true;
+			int32 Have = Trucks->AllTrucks().Num(), Added = 0;
+			for (int32 K = 0; K < 48 && Have < UDIMudSubsystem::Tiles / 2 + 2; ++K)
+			{
+				const float Yaw = K * 37.f;
+				const FVector At = Me->GetActorLocation() + FRotator(0.f, Yaw, 0.f).Vector() * (6000.f + (K % 4) * 1500.f);
+				if (!Trucks->ClearFor(TEXT("ranger"), At, Yaw)) continue;
+				if (Trucks->Spawn(TEXT("ranger"), At + FVector(0, 0, 50.f), Yaw)) { ++Have; ++Added; }
+			}
+			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %d trucks parked 60-105 m off first, %d in all, coat tiles for %d"), Added, Have, UDIMudSubsystem::Tiles / 2);
+			return;
+		}
 		for (; Tried < 72 && !Truck.IsValid(); ++Tried)
 		{
 			const int32 R = Tried / 12, I = Tried % 12;

@@ -18,11 +18,13 @@ int GroundLayerOf(int C)
 	case ClassMud: return 2;
 	case ClassForest:
 	case ClassWood: return 3;
+	// (The estate's roads are earth and gravel like its tracks: the person, 7 Dec and 0.13.0, "there is no
+	// tarmac in the game", "the road should chew up like it's made of soil". Layer 6, tarmac, is unused.)
 	case ClassTrack:
+	case ClassRoad:
 	case ClassYard:
 	case ClassRuin: return 4;
 	case ClassRock: return 5;
-	case ClassRoad: return 6;
 	case ClassBed:
 	case ClassShore:
 	case ClassSeabed:

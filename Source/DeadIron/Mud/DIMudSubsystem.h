@@ -166,6 +166,12 @@ private:
 	void PlaceParts(ADITruck* Truck, FTruckMud& M);
 	void PlaceWheels(ADITruck* Truck, FTruckMud& M);
 	int32 FreeTile() const;
+	/** The atlas has a coat tile for 8 trucks; a yard holds more. The tiles go to the trucks nearest the eye:
+	 *  the nearest without one takes the farthest one's (that truck's coat is lost; 0.13.0: a Scout spawned
+	 *  after eight others had none at all, no mud on her body, tyres or arches). */
+	void ShareTiles(const TArray<TObjectPtr<ADITruck>>& All, const FVector& Eye);
+	void GiveTile(FTruckMud& M, int32 Tile);
+	void DropTile(FTruckMud& M);
 	FTruckMud* Find(const ADITruck* Truck);
 	/** Her frame (m, the sim's axes) for a world point and normal: the (face, layer, a, b) of her coat there. */
 	bool Where(const ADITruck* Truck, const FTruckMud& M, const FVector& WorldAt, const FVector& WorldNormal, int32& Face, int32& Layer, double& A, double& B) const;
@@ -195,6 +201,7 @@ private:
 	int64 TotalGlobs = 0, TotalBits = 0, TotalBows = 0;
 	bool bBegun = false;
 	bool bSaidHello = false;
+	double TileClock = -1e9; // when the coat tiles were last shared out by distance (ShareTiles)
 	double Clock = 0, LogClock = 0;
 	int64 LoggedBits = 0;
 	double CheckAt = -1; // s of the check's verdict (<0: no check)

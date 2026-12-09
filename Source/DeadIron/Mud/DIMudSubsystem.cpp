@@ -467,7 +467,63 @@ int32 UDIMudSubsystem::FreeTile() const
 		for (const auto& It : Trucks) bTaken |= It.Value.Tile == T;
 		if (!bTaken) return T;
 	}
-	return 0; // more trucks than tiles: she flings mud but has no coat
+	return 0; // more trucks than tiles: she flings mud but has no coat (until ShareTiles gives her one)
+}
+
+void UDIMudSubsystem::GiveTile(FTruckMud& M, int32 Tile)
+{
+	// Her tile starts clean (whatever was in it was another truck's), and every part and wheel is told it again.
+	M.Tile = Tile;
+	M.bCleanNow = true;
+	M.bPlaceAll = true;
+	M.Placed.Reset();
+	M.WheelMesh.Reset();
+	M.Read = FCoatRead();
+	M.WheelRead = FCoatRead();
+}
+
+void UDIMudSubsystem::DropTile(FTruckMud& M)
+{
+	// Her parts and wheels show no coat (tile 0) rather than the next truck's.
+	for (const auto& P : M.Placed)
+		if (UStaticMeshComponent* C = P.Key.Get()) C->SetCustomPrimitiveDataFloat(CpdTile, 0.f);
+	for (const TWeakObjectPtr<UStaticMeshComponent>& W : M.WheelMesh)
+		if (UStaticMeshComponent* C = W.Get()) C->SetCustomPrimitiveDataFloat(CpdTile, 0.f);
+	M.Tile = 0;
+	M.bPlaceAll = true;
+	M.Placed.Reset();
+	M.WheelMesh.Reset();
+	M.Read = FCoatRead();
+	M.WheelRead = FCoatRead();
+}
+
+void UDIMudSubsystem::ShareTiles(const TArray<TObjectPtr<ADITruck>>& All, const FVector& Eye)
+{
+	for (int32 Pass = 0; Pass < Tiles / 2; ++Pass)
+	{
+		FTruckMud* Near = nullptr;
+		FTruckMud* Far = nullptr;
+		double NearD = 1e30, FarD = -1.0;
+		for (const TObjectPtr<ADITruck>& P : All)
+		{
+			ADITruck* T = P.Get();
+			if (!IsValid(T) || T->Wheels().Num() == 0) continue;
+			FTruckMud* M = Trucks.Find(T);
+			if (!M) continue;
+			const double D = FVector::Dist(T->GetActorLocation(), Eye);
+			if (M->Tile > 0)
+			{
+				if (D > FarD) { FarD = D; Far = M; }
+			}
+			else if (D < NearD) { NearD = D; Near = M; }
+		}
+		// (20 m nearer, so two trucks at about the same distance don't swap coats back and forth.)
+		if (!Near || !Far || NearD + 2000.0 > FarD) return;
+		const int32 Tile = Far->Tile;
+		UE_LOG(LogDIMud, Log, TEXT("DI MUD: coat tile %d to a truck %.0f m off, from one %.0f m off"), Tile, NearD / 100.0, FarD / 100.0);
+		DropTile(*Far);
+		GiveTile(*Near, Tile);
+	}
 }
 
 void UDIMudSubsystem::BuildBox(ADITruck* Truck, FTruckMud& M)
@@ -857,12 +913,21 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 
 	if (CheckAt >= 0) Check(World, DeltaTime, Feed); // the real frame time, for its fps
 
+	// The coat tiles to the trucks nearest the eye (looked at once a second).
+	if (Clock - TileClock >= 1.0)
+	{
+		TileClock = Clock;
+		ShareTiles(All, Eye);
+	}
+
 	for (const TObjectPtr<ADITruck>& TruckPtr : All)
 	{
 		ADITruck* Truck = TruckPtr.Get();
 		if (!IsValid(Truck) || Truck->Wheels().Num() == 0) continue;
 		FTruckMud& M = Trucks.FindOrAdd(Truck);
-		if (M.Tile == 0 && M.PartsSeen < 0) M.Tile = FreeTile();
+		// (A tile freed, by a truck gone, goes to one without: not only to a truck when she first comes.)
+		if (M.Tile == 0)
+			if (const int32 Free = FreeTile()) GiveTile(M, Free);
 		const FTransform F = Truck->DesignFrame();
 		M.Vel = M.bHasLast ? (F.GetLocation() - M.LastOrigin) / Dt : FVector::ZeroVector;
 		// (A truck put somewhere new is not moving at 100 m/s.)

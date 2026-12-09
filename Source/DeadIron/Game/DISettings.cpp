@@ -491,6 +491,9 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 		Wx->SetDifficulty(P.Difficulty);
 		Wx->SetChill(P.Chill);
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
+		// The snow presets start with snow lying (a fresh fall: 6 cm, a blizzard's 15), deepening as it goes: chosen
+		// "Always snowing", the world should be white, not wait an hour of play for it to build.
+		if (P.bHeld && P.Chill <= -10.0) Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
 		else
 		{
 			// Back to Dead Iron's dealing: the spell now ends within the hour and the rest are dealt.

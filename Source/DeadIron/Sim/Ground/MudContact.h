@@ -20,6 +20,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstdint>
 
 #include "Vehicle/Ground.h"
 #include "Vehicle/VecMath.h"
@@ -84,6 +85,70 @@ inline double MaxSinkAt(const SimWorld& W, bool bDeep, double Soft, double Radiu
 	if (!bDeep || M.DeepSink <= 0) return M.MaxSink;
 	const double Bog = Clamp01((Soft - M.DeepFrom) / (1 - M.DeepFrom));
 	return std::fmin(M.MaxSink + M.DeepSink * Bog, std::fmax(M.MaxSink, M.DeepHub * Radius));
+}
+
+/**
+ * Deep: how firm the soil is here against the average, about 0.7 .. 1.3 (1 the map's own softness says it all):
+ * stones, roots, a wetter pocket, a firmer pan, so a rut's floor is never one even depth (the person, 0.13.0:
+ * "the ruts on the ground are too even at their base"). A fixed pattern of the place (the same on every machine
+ * and every pass), coarse (about 2.5 m) for how far a wheel settles and fine (about 0.6 m) for the mark it leaves.
+ */
+inline double SoilNoise(double X, double Z, double Cell, uint32_t Salt)
+{
+	auto Hash = [Salt](int64_t I, int64_t J) {
+		uint32_t H = uint32_t(I) * 0x8da6b343u ^ uint32_t(J) * 0xd8163841u ^ Salt * 0xcb1ab31fu;
+		H ^= H >> 13;
+		H *= 0x5bd1e995u;
+		H ^= H >> 15;
+		return double(H & 0xffffu) / 65535.0 * 2.0 - 1.0;
+	};
+	const double Fx = X / Cell, Fz = Z / Cell;
+	const double Ix = std::floor(Fx), Iz = std::floor(Fz);
+	double U = Fx - Ix, V = Fz - Iz;
+	U = U * U * (3 - 2 * U);
+	V = V * V * (3 - 2 * V);
+	const int64_t I = int64_t(Ix), J = int64_t(Iz);
+	const double A = Hash(I, J) + (Hash(I + 1, J) - Hash(I, J)) * U;
+	const double B = Hash(I, J + 1) + (Hash(I + 1, J + 1) - Hash(I, J + 1)) * U;
+	return A + (B - A) * V;
+}
+inline double SettleVariation(double X, double Z) { return 1.0 + 0.22 * SoilNoise(X, Z, 2.5, 11u) + 0.08 * SoilNoise(X, Z, 1.1, 12u); }
+inline double MarkVariation(double X, double Z) { return 1.0 + 0.16 * SoilNoise(X, Z, 0.6, 13u) + 0.06 * SoilNoise(X, Z, 0.27, 14u); }
+
+/**
+ * Deep: the dug ground a wheel stands on at (x, z), m above the survey (negative in a rut, positive on a berm or a
+ * bow wave), as a round tyre meets it: along its heading, the highest of the ground under its round (a wheel
+ * rolling into a rut drops in as its round clears the edge, and climbs a berm's face before its foot is on top);
+ * across its tread, a shoulder up on a rut's wall carries it part way. Before this a wheel stood on the survey
+ * less its own sinkage, and never felt another truck's ruts or berms (the person, 0.13.0: "when someone drives
+ * over those ruts it doesn't affect their suspension at all, it's like the ground is made of custard").
+ * (F, S: its heading and its side, unit, in the ground's plane.)
+ */
+inline double SurfaceUnder(const IDig& Dig, double X, double Z, const V3& F, const V3& S, double Radius, double HalfWidth)
+{
+	const double R = std::fmax(0.1, Radius);
+	const double Reach = std::fmin(0.6 * R, 0.45);
+	double Along = -1e9;
+	for (int K = -2; K <= 2; ++K)
+	{
+		const double O = Reach * K * 0.5;
+		const double Drop = R - std::sqrt(std::fmax(0.0, R * R - O * O));
+		Along = std::fmax(Along, Dig.HeightAt(X + F.x * O, Z + F.z * O) - Drop);
+	}
+	const double B = std::fmax(0.05, HalfWidth * 0.8);
+	const double Side = std::fmax(Dig.HeightAt(X + S.x * B, Z + S.z * B), Dig.HeightAt(X - S.x * B, Z - S.z * B));
+	return std::fmax(Along, 0.5 * (Along + Side));
+}
+
+/**
+ * Deep: how far below the survey a wheel stands at (x, z): on the dug ground (SurfaceUnder), less what it has sunk
+ * past the ground already pressed there. A wheel in a rut at least as deep as it sinks stands on the rut's floor;
+ * on fresh ground, on the survey less its sinkage, as before; on a berm, on the berm less its sinkage.
+ */
+inline double StandsAt(const IDig& Dig, double X, double Z, const V3& F, const V3& S, double Radius, double HalfWidth, double Sink)
+{
+	const double Pressed = std::fmax(0.0, -Dig.HeightAt(X, Z));
+	return SurfaceUnder(Dig, X, Z, F, S, Radius, HalfWidth) - std::fmax(0.0, Sink - Pressed);
 }
 
 /**
@@ -241,7 +306,8 @@ inline void Sink(const SimWorld& W, const FTrack& Track, IDig* Dig, const FWheel
 	const double Digs = Clamp((C.Soft - M.DigFrom) / (1 - M.DigFrom), 0, 1);
 	// How far it simply settles: by how hard the tyre presses the ground (its load over its
 	// footprint), against the Ranger's standing. A light vehicle on small tyres settles less.
-	const double Settled = M.StaticSink * St.Soft * Clamp(In.Load / (In.Bearing * In.Spread), 0, 1.5);
+	// (Deep: by how firm the soil is just here, SettleVariation: a rut's floor rises and falls as the soil under it does.)
+	const double Settled = M.StaticSink * St.Soft * Clamp(In.Load / (In.Bearing * In.Spread), 0, 1.5) * (bDeep ? SettleVariation(In.Point.x, In.Point.z) : 1.0);
 	// On grass a spinning (or dragged) tyre tears the turf even where the ground is too firm to dig.
 	// (Deep: in bog it can go on down past Dead Iron's 42 cm, toward its hub.)
 	const double MaxSink = MaxSinkAt(W, bDeep, St.Soft, R);
@@ -282,7 +348,7 @@ inline void Sink(const SimWorld& W, const FTrack& Track, IDig* Dig, const FWheel
 		if (Amount > 0) Dig->Work(In.Point.x, In.Point.z, Amount);
 	}
 	const double Churned = Clamp((St.Soft - DG.ChurnFrom) / (DG.ChurnFull - DG.ChurnFrom), 0, 1);
-	const double Deep = Mark * (1 - DG.Slump * Churned);
+	const double Deep = Mark * (1 - DG.Slump * Churned) * (bDeep ? MarkVariation(In.Point.x, In.Point.z) : 1.0);
 	if (bDeep)
 	{
 		// Deep: ploughed. Its footprint: the tread's half width, and half the chord of a wheel sunk this far.
