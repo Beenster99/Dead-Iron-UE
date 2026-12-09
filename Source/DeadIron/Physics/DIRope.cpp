@@ -6,12 +6,14 @@
 #include "Components/SplineMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Physics/DIPhysics.h"
 #include "PhysicsEngine/PhysicsConstraintComponent.h"
 #include "Sim/Physics/PhysicsData.h"
+#include "Vehicle/DITruckPhysics.h"
 
 namespace DIRopeDetail
 {
@@ -288,6 +290,8 @@ void UDIRopeComponent::LayStraight()
 	// for the first time (or again after it was put away) starts from a shape Chaos can settle at once.
 	const FVector A = Ends[0].Where(), B = Ends[1].Where();
 	const int32 N = Beads.Num();
+	Clearing.Reset();
+	ClearIn = 0.f;
 	const double Gap = FVector::Dist(A, B);
 	const double Dip = FMath::Sqrt(FMath::Max(0.0, double(LengthCm) * double(LengthCm) - Gap * Gap)) * 0.5;
 	for (int32 i = 0; i < N; i++)
@@ -330,10 +334,46 @@ void UDIRopeComponent::LayStraight()
 			Bd->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 			Bd->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 			Bd->SetCollisionResponseToChannel(BeadChannel, ECR_Ignore);
+			// Laid inside a truck (a line from her fairlead to a hand across her deck, the slack of a lead dipping
+			// into a bed): out of trucks until it is clear, or Chaos pushes the two apart and the truck moves off
+			// with every bead held in her (the Carrier, its deck winch hook taken: 0.13.0 playtest, "physics issue
+			// when i picked up winch from Lomond carrier").
+			if (InTruck(Bd))
+			{
+				Bd->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Ignore);
+				Clearing.Add(i);
+			}
 		}
 		// The fastened ends are moved there (kinematic); the rest is Chaos's.
 		Bd->SetSimulatePhysics(!bEnd);
 		Bd->SetEnableGravity(true);
+	}
+	if (Clearing.Num() > 0)
+	{
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] rope: %d of a %s's %d beads laid inside a truck; kept out of trucks until each is clear"), Clearing.Num(), *RopeKind.ToString(), N);
+	}
+}
+
+bool UDIRopeComponent::InTruck(const USphereComponent* B) const
+{
+	const UWorld* W = GetWorld();
+	if (!W || !B) return false;
+	return W->OverlapAnyTestByObjectType(B->GetComponentLocation(), FQuat::Identity, FCollisionObjectQueryParams(DITruckPhysics::TruckChannel), FCollisionShape::MakeSphere(B->GetScaledSphereRadius() + 0.5f));
+}
+
+void UDIRopeComponent::CheckClearing(float Dt)
+{
+	if (Clearing.Num() == 0) return;
+	// (Ten times a second is plenty: a bead comes out of a truck by falling or being drawn out, not in a frame.)
+	ClearIn -= Dt;
+	if (ClearIn > 0.f) return;
+	ClearIn = 0.1f;
+	for (int32 k = Clearing.Num() - 1; k >= 0; k--)
+	{
+		USphereComponent* B = Beads.IsValidIndex(Clearing[k]) ? Beads[Clearing[k]].Get() : nullptr;
+		if (B && InTruck(B)) continue;
+		if (B) B->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
+		Clearing.RemoveAtSwap(k);
 	}
 }
 
@@ -362,6 +402,7 @@ void UDIRopeComponent::Show(bool bShow)
 
 void UDIRopeComponent::BeadsOut()
 {
+	Clearing.Reset();
 	for (TObjectPtr<USphereComponent>& B : Beads)
 		if (B)
 		{
@@ -438,6 +479,7 @@ void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		}
 		if (bJumped) LayStraight();
 	}
+	CheckClearing(DeltaTime);
 	// The fastened ends on to where they are fastened now (a kinematic target: Chaos moves them there over the
 	// next step with a velocity, and the beads behind are drawn after them).
 	for (int32 e = 0; e < 2; e++)

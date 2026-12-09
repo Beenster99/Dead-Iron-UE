@@ -116,6 +116,12 @@ private:
 	};
 	FEnd Ends[2];
 	FVector DrawnEnds[2] = {FVector::ZeroVector, FVector::ZeroVector};
+	// Beads laid inside a truck's body (a line laid out along her deck, through her bumper): kept out of her until
+	// each is clear of her, so Chaos doesn't shove her off them (the Carrier's deck winch hook taken, 0.13.0 playtest).
+	TArray<int32> Clearing;
+	float ClearIn = 0.f;
+	bool InTruck(const USphereComponent* B) const;
+	void CheckClearing(float Dt);
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USphereComponent>> Beads;

@@ -108,6 +108,7 @@ bool ADIHaulTest::StandDead()
 	if (!Dead.IsValid()) return false;
 	DeadAt = At;
 	bDeadLetOff = false;
+	bHookHeld = false;
 	UE_LOG(LogDeadIron, Display, TEXT("haul test: a Carrier at %s, a Ranger behind her at %s"), *L->GetActorLocation().ToString(), *At.ToString());
 	return true;
 }
@@ -209,9 +210,24 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		const DeadIronSim::RecoverySpec* S = Rec->SpecFor(D);
 		const int32 Point = S ? S->Point("front") : -1;
 		if (!Rec->HookRest(L, Rest) || Point < 0 || !Rec->TowPoint(D, Point, Tow)) { Fail(TEXT("hook"), TEXT("no hook rest or tow point")); return; }
-		Me->TeleportTo(Rest + FVector(0, 0, 60.f), Me->GetActorRotation());
 		FString Why;
-		if (!Rec->HostTakeHook(Me, L, &Why)) { Fail(TEXT("hook"), TEXT("couldn't take her hook: ") + Why); return; }
+		if (!bHookHeld)
+		{
+			Me->TeleportTo(Rest + FVector(0, 0, 60.f), Me->GetActorRotation());
+			if (!Rec->HostTakeHook(Me, L, &Why)) { Fail(TEXT("hook"), TEXT("couldn't take her hook: ") + Why); return; }
+			bHookHeld = true;
+			HeldFrom = L->GetActorLocation();
+			return;
+		}
+		// Held in hand at its rest for 3 s, the line from her fairlead to the hand laid out by Chaos: she stays
+		// where she is (0.13.0 playtest: "physics issue when i picked up winch from Lomond carrier"; the line's
+		// beads laid inside her deck shoved her).
+		{
+			const double Moved = FVector::Dist2D(L->GetActorLocation(), HeldFrom);
+			if (Moved > 10.0) { Fail(TEXT("hook-held"), FString::Printf(TEXT("the Carrier moved %.0f cm while its winch hook was held in hand by its rest"), Moved)); return; }
+			if (In < 3.0) return;
+			Pass(FString::Printf(TEXT("hook-held (Carrier moved %.1f cm in 3 s)"), Moved));
+		}
 		Me->TeleportTo(Tow + FVector(0, 0, 60.f) + (Tow - L->GetActorLocation()).GetSafeNormal2D() * 120.f, Me->GetActorRotation());
 		FDIHookTarget To;
 		To.Truck = D;
