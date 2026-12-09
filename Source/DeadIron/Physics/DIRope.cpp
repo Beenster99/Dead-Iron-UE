@@ -350,23 +350,47 @@ void UDIRopeComponent::Show(bool bShow)
 	bShown = bShow;
 	if (bShow)
 	{
-		LayStraight();
+		if (bStowed) BeadsOut();
+		else LayStraight();
 		Draw();
 		return;
 	}
+	BeadsOut();
+	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
+		if (P) P->SetVisibility(false);
+}
+
+void UDIRopeComponent::BeadsOut()
+{
 	for (TObjectPtr<USphereComponent>& B : Beads)
 		if (B)
 		{
 			B->SetSimulatePhysics(false);
 			B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		}
-	for (TObjectPtr<USplineMeshComponent>& P : Pieces)
-		if (P) P->SetVisibility(false);
+}
+
+void UDIRopeComponent::SetStowed(bool bStow)
+{
+	if (bStow == bStowed) return;
+	bStowed = bStow;
+	bFresh = true;
+	if (!bShown) return;
+	// (Stowed: out of Chaos and drawn end to end. Paid out again: laid in a line from its ends, Chaos's again.)
+	if (bStowed) BeadsOut();
+	else LayStraight();
+	Draw();
 }
 
 void UDIRopeComponent::GetPoints(TArray<FVector>& Out) const
 {
 	Out.Reset();
+	if (bStowed)
+	{
+		Out.Add(Ends[0].Where());
+		Out.Add(Ends[1].Where());
+		return;
+	}
 	const int32 N = Beads.Num();
 	for (int32 i = 0; i < N; i++)
 	{
@@ -384,6 +408,16 @@ void UDIRopeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	const bool bWant = bLaid && IsVisible() && !(Owner && Owner->IsHidden());
 	if (bWant != bShown) Show(bWant);
 	if (!bShown || Beads.Num() < 2) return;
+	// Stowed: drawn again only when its ends have moved (her truck driving off with it).
+	if (bStowed)
+	{
+		if (!bFresh && Ends[0].Where().Equals(DrawnEnds[0], 0.05) && Ends[1].Where().Equals(DrawnEnds[1], 0.05)) return;
+		bFresh = false;
+		DrawnEnds[0] = Ends[0].Where();
+		DrawnEnds[1] = Ends[1].Where();
+		Draw();
+		return;
+	}
 	// An end that has jumped (its machine carried or put somewhere in one go, a torch snapped from its cart to a
 	// hand) further in a frame than a hand moves one: the whole rope laid out again from where its ends are now.
 	// Dragged there as a kinematic target, the end bead flew metres in one step and tore the chain behind it

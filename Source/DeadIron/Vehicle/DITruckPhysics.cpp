@@ -19,6 +19,9 @@ using DeadIronSim::V3;
 namespace DITruckPhysicsDetail
 {
 std::atomic<int32> Stepping{0};
+std::atomic<const AActor*> Watched{nullptr};
+FCriticalSection SeenLock;
+TMap<FString, DITruckPhysics::FContactSeen> Seen;
 
 Chaos::FRigidBodyHandle_Internal* HandleOf(void* P) { return static_cast<Chaos::FRigidBodyHandle_Internal*>(P); }
 
@@ -46,13 +49,45 @@ public:
 				const UPrimitiveComponent* A = OwnerOf(Ps[k]);
 				const UPrimitiveComponent* B = OwnerOf(Ps[1 - k]);
 				const ADITruck* T = A ? Cast<ADITruck>(A->GetOwner()) : nullptr;
-				if (!T || A != T->GetRootComponent() || !B || !B->ComponentHasTag(DITruckPhysics::TerrainTag)) continue;
-				const ADIDugGround* D = T->DugGround();
-				if (D && D->IsReady() && Pair.GetNumContacts() > 0)
+				if (!T || A != T->GetRootComponent()) continue;
+				bool bOff = false;
+				if (B && B->ComponentHasTag(DITruckPhysics::TerrainTag))
 				{
-					Chaos::FVec3 P0, P1;
-					Pair.GetWorldContactLocations(0, P0, P1);
-					if (D->Covers(FVector(P0))) Pair.Disable();
+					const ADIDugGround* D = T->DugGround();
+					if (D && D->IsReady() && Pair.GetNumContacts() > 0)
+					{
+						Chaos::FVec3 P0, P1;
+						Pair.GetWorldContactLocations(0, P0, P1);
+						if (D->Covers(FVector(P0)))
+						{
+							Pair.Disable();
+							bOff = true;
+						}
+					}
+				}
+				if (T == Watched.load())
+				{
+					FString Tags;
+					if (B)
+						for (const FName& Tg : B->ComponentTags) Tags += TEXT(" #") + Tg.ToString();
+					const FString Key = B ? FString::Printf(TEXT("%s.%s (%s, %s%s)"), B->GetOwner() ? *B->GetOwner()->GetName() : TEXT("?"), *B->GetName(), *B->GetClass()->GetName(),
+						*UEnum::GetValueAsString(B->GetCollisionObjectType()), *Tags) : FString(TEXT("(no component)"));
+					FScopeLock Lock(&SeenLock);
+					DITruckPhysics::FContactSeen& C = Seen.FindOrAdd(Key);
+					C.Points += Pair.GetNumContacts();
+					C.Disabled += bOff ? Pair.GetNumContacts() : 0;
+					for (int32 i = 0; i < Pair.GetNumContacts(); i++)
+					{
+						const double Sep = double(Pair.GetSeparation(i));
+						if (Sep < C.MinSeparationCm)
+						{
+							Chaos::FVec3 P0, P1;
+							Pair.GetWorldContactLocations(i, P0, P1);
+							C.MinSeparationCm = Sep;
+							C.Normal = FVector(Pair.GetWorldNormal(i));
+							C.Where = T->GetActorTransform().InverseTransformPosition(FVector(P0));
+						}
+					}
 				}
 				break;
 			}
@@ -79,6 +114,20 @@ public:
 namespace DITruckPhysics
 {
 bool InStep() { return Stepping.load() > 0; }
+
+void WatchContacts(const AActor* Truck)
+{
+	Watched.store(Truck);
+	FScopeLock Lock(&SeenLock);
+	Seen.Reset();
+}
+
+void TakeContacts(TMap<FString, FContactSeen>& Out)
+{
+	FScopeLock Lock(&SeenLock);
+	Out = MoveTemp(Seen);
+	Seen.Reset();
+}
 
 bool FBodyAccess::IsDynamic() const
 {
@@ -118,6 +167,24 @@ void FBodyAccess::AddForceTorque(const V3& Force, const V3& Torque) const
 	H->AddTorque(AxialToUnreal(Torque) * 10000.0, false);
 }
 
+bool FBodyAccess::IsSleeping() const
+{
+	const Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	return H && H->ObjectState() == Chaos::EObjectStateType::Sleeping;
+}
+
+void FBodyAccess::Sleep() const
+{
+	Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (H && H->ObjectState() == Chaos::EObjectStateType::Dynamic) H->SetObjectState(Chaos::EObjectStateType::Sleeping);
+}
+
+void FBodyAccess::Wake() const
+{
+	Chaos::FRigidBodyHandle_Internal* H = HandleOf(Handle);
+	if (H && H->ObjectState() == Chaos::EObjectStateType::Sleeping) H->SetObjectState(Chaos::EObjectStateType::Dynamic);
+}
+
 FBodyAccess BodyOf(const ADITruck* Truck)
 {
 	FBodyAccess A;
@@ -151,7 +218,18 @@ void UnregisterCallback(UWorld* World, FDITruckSimCallback* Callback)
 
 bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double MaxLen, double Radius, double Width, DeadIronSim::WheelHit& Out) const
 {
-	(void)Wheel, (void)Width;
+	(void)Width;
+	if (bFromCache && Cache)
+	{
+		if (!Cache->IsValidIndex(Wheel) || !(*Cache)[Wheel].IsSet()) return false;
+		Out = (*Cache)[Wheel].GetValue();
+		return true;
+	}
+	if (Cache)
+	{
+		if (Cache->Num() <= Wheel) Cache->SetNum(Wheel + 1);
+		(*Cache)[Wheel].Reset();
+	}
 	UWorld* W = World.Get();
 	if (!W || MaxLen <= 0) return false;
 	const FVector Start = DITruckFrame::ToUnreal(From);
@@ -174,5 +252,6 @@ bool FDITruckWheelProbe::Probe(int Wheel, const V3& From, const V3& Dir, double 
 	const FVector N = Hit.ImpactNormal;
 	Out.Normal = V3(N.X, N.Z, N.Y);
 	Out.Ground = false;
+	if (Cache) (*Cache)[Wheel] = Out;
 	return true;
 }

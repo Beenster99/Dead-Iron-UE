@@ -68,6 +68,7 @@ void ADIChaosDriveTest::Go(EStage Next)
 	Stage = Next;
 	bEntered = false;
 	StageAt = Age;
+	RunFor = 0;
 }
 
 void ADIChaosDriveTest::Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter)
@@ -481,6 +482,14 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 
 	case EStage::Start:
 		if (!Watch()) return;
+		// Running on her own for a second and a half, off the starter (9 Dec: the Wayfarer caught, the step passed
+		// the same tick, and she died at once and sat in gear at 0 rpm for the whole drive).
+		RunFor = S->Engine.Running && !S->Engine.Cranking ? RunFor + double(DeltaSeconds) : 0.0;
+		if (S->Engine.Running && RunFor < 1.5)
+		{
+			Controls(0.f, 0.f, 0.f, 0, true, false);
+			return;
+		}
 		if (S->Engine.Running)
 		{
 			Pass(Step(TEXT("start")) + FString::Printf(TEXT(" in %.1f s"), In));
@@ -488,6 +497,7 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			TopKmh = 0;
 			Shifts = 0;
 			LastGear = 1;
+			ShiftAt = -10.0;
 			AgreeAll = AgreeBad = 0;
 			bShot = false;
 			Go(EStage::Drive);
@@ -528,11 +538,14 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("chaos test: %s drive %.0f s: %.1f km/h, %.0f rpm, gear %d, wheels carry %.0f %% of her weight, slip %.2f m/s, sink %.3f m, soft %.2f, dug %.3f m, pitch %.1f, up %.2f"),
 				*Kinds[KindAt].ToString(), In, FMath::Abs(S->Speed) * 3.6, S->Engine.Rpm, Gear, Weight > 0 ? 100.0 * LoadSum / Weight : 0.0, SlipMean, NW ? SinkSum / NW : 0.0, NW ? SoftSum / NW : 0.0, NW ? DugSum / NW : 0.0, Pitch(), Up());
 		}
-		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0 && SlipMean < 0.5 &&
+		// (A change up is let settle, her clutch in and her revs down, before the next: b5's Thane went from
+		// first to sixth inside a second, her revs read before the clutch had taken up, and lugged to a stop.)
+		if (S->Engine.Rpm > 0.9 * Sp.Engine.MaxRpm && Gear < Top && In > 1.0 && In - ShiftAt > 1.0 && SlipMean < 0.5 &&
 			S->Engine.Rpm * Truck->Sim()->OverallRatio(Gear + 1, S->Range) / FMath::Max(1e-6, Truck->Sim()->OverallRatio(Gear, S->Range)) > 0.6 * Sp.Engine.MaxRpm)
 		{
 			Gear++;
 			Shifts++;
+			ShiftAt = In;
 		}
 		LastGear = Gear;
 		Controls(float(EasedThrottle(1.0)), 0.f, 0.f, Gear, false);

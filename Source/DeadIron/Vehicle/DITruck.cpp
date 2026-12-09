@@ -356,6 +356,15 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 		if (A.Mesh == C) return false;
 	for (const FCornerDraw& K : Corners)
 		if (K.Mesh == C) return false;
+	// Nor her dozer blade or recovery spade: let down into the ground they meet it through her sim (levelling,
+	// dragging, holding: Sim/VehicleUpgrades/GroundKit), and welded, a lowered blade dug into the ground held
+	// her still (9 Dec, role_kits test: one levelling stroke in ten seconds).
+	for (const TCHAR* Kit : {TEXT("upg_dozerBlade"), TEXT("upg_recoverySpade")})
+		if (const TObjectPtr<UStaticMeshComponent>* M = Parts.Find(FName(Kit)); M && *M == C) return false;
+	// Nor a small fitting (under 30 cm every way: a lamp, a bolt head, a handle, a badge): it adds a hull for
+	// Chaos to test every substep and nothing to how she meets the world (8 Dec, build 30: a Ranger's body was
+	// 113 hulls, and the game thread went from 5.6 to 22 ms on load).
+	if (C->GetStaticMesh()->GetBounds().BoxExtent.GetMax() * C->GetRelativeScale3D().GetAbsMax() < 15.0) return false;
 	return true;
 }
 
@@ -369,15 +378,27 @@ void ADITruck::PartBody(UStaticMeshComponent* C, bool bOn)
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return;
 	}
-	// Her shape to the world, to other trucks and to loose things; nothing to traces for people's hands
-	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach).
-	C->SetCollisionObjectType(DITruckPhysics::TruckChannel);
-	C->SetCollisionResponseToAllChannels(ECR_Ignore);
-	for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, DITruckPhysics::TruckChannel, DITruckPhysics::DugGroundChannel})
-		C->SetCollisionResponseToChannel(Ch, ECR_Block);
-	C->SetGenerateOverlapEvents(false);
+	// (Already part of her body: nothing to do. Its channels set again while welded to her simulating root
+	// crashed in Chaos, 8 Dec, build 30: the teardown's first publish shows every part.)
+	if (C->BodyInstance.WeldParent != nullptr) return;
+	// (Her channels were set once, before her root simulated: SetupBody, PartFilter. Set again here, on a part
+	// shown again by the teardown, it crashed in Chaos even unwelded, 9 Dec, contract test.)
+	if (C->GetCollisionObjectType() != DITruckPhysics::TruckChannel) PartFilter(C);
 	C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	if (Root && Root->IsSimulatingPhysics()) C->WeldTo(Root);
+}
+
+void ADITruck::PartFilter(UStaticMeshComponent* C)
+{
+	// Her shape to the world, to other trucks and to loose things; nothing to traces for people's hands
+	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach). (All in one go: each
+	// change of a response alone refreshes the part's physics filter.)
+	FCollisionResponseContainer R(ECR_Ignore);
+	for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, DITruckPhysics::TruckChannel, DITruckPhysics::DugGroundChannel})
+		R.SetResponse(Ch, ECR_Block);
+	C->SetCollisionObjectType(DITruckPhysics::TruckChannel);
+	C->SetCollisionResponseToChannels(R);
+	C->SetGenerateOverlapEvents(false);
 }
 
 void ADITruck::SetupBody()
@@ -396,6 +417,9 @@ void ADITruck::SetupBody()
 	// (-DITrucksNoChaos: the old way, her sim moving her itself, for comparing the two: Docs/TruckPhysics.md.)
 	static const bool bNoChaos = FParse::Param(FCommandLine::Get(), TEXT("DITrucksNoChaos"));
 	if (bNoChaos) return;
+	// Every part's channels first, shown or not, while nothing is welded and she isn't simulating yet.
+	for (UStaticMeshComponent* C : Welded)
+		if (C != Body) PartFilter(C);
 	Root->SetSimulatePhysics(true);
 	for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
 	AppliedMass = -1;
@@ -428,7 +452,7 @@ void ADITruck::BuildAttachPoints()
 		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
 		if (!O || !O->TryGetArrayField(Field, A) || A->Num() != 3) return;
 		const V3 P((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
-		USceneComponent* C = NewObject<USceneComponent>(this, FName(Name));
+		USceneComponent* C = NewObject<USceneComponent>(this, MakeUniqueObjectName(this, USceneComponent::StaticClass(), FName(*(FString(TEXT("AttachPoint_")) + Name))));
 		C->SetupAttachment(Root);
 		C->SetRelativeLocation(DITruckFrame::ToUnreal(P + Nudge - Com));
 		C->RegisterComponent();
@@ -823,8 +847,11 @@ void ADITruck::ShowPart(FName Id, bool bShown)
 	if (UStaticMeshComponent* C = PartMesh(Id))
 	{
 		C->SetVisibility(bShown, true);
-		// (A part of her body taken off: its shape goes with it, and her mass is worked out again.)
-		if (Welded.Contains(C))
+		// (A part of her body taken off: its shape goes with it, and her mass is worked out again. Only when
+		// that changes: shown or hidden every frame (a test holding a part off), her body was rebuilt every
+		// frame, 8 Dec.)
+		const bool bHasShape = C->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+		if (Welded.Contains(C) && bHasShape != bShown)
 		{
 			PartBody(C, bShown);
 			AppliedMass = -1;
@@ -1498,10 +1525,12 @@ void ADITruck::Tick(float DeltaSeconds)
 	if (HasAuthority() && bRightIfPlacedOver && !bSpawnChecked)
 	{
 		// Stood on something as she was placed and tipped over in her first seconds: up she gets.
+		if (SpawnAge == 0.f) PlacedAt = GetActorLocation();
 		SpawnAge += DeltaSeconds;
 		if (SpawnAge > 3.f && IsOver())
 		{
-			UE_LOG(LogDITruckModel, Warning, TEXT("%s went over as she was placed: righted"), *GetName());
+			UE_LOG(LogDITruckModel, Warning, TEXT("%s went over as she was placed: righted (up %.2f at %s, %.0f cm/s, placed at %s)"), *GetName(),
+				GetActorUpVector().Z, *GetActorLocation().ToString(), GetVelocity().Size(), *PlacedAt.ToString());
 			RightHer();
 			bSpawnChecked = true;
 		}
@@ -2713,8 +2742,12 @@ void ADITruck::RightHer()
 			W->LineTraceMultiByObjectType(Hits, DITruckFrame::ToUnreal(DeadIronSim::V3(X, TopY, Z)), DITruckFrame::ToUnreal(DeadIronSim::V3(X, G, Z)), Types, Params);
 			for (const FHitResult& H : Hits)
 			{
-				// (Not another truck's roof, and only a top: under 45 degrees.)
+				// (Not another truck's roof, and only a top: under 45 degrees. Only something she could lie on:
+				// at least 1.5 m across both ways (a deck, a pad, a floor), not a lamp, a can or a hoist's hook.)
 				if (!H.bBlockingHit || Cast<ADITruck>(H.GetActor()) || H.ImpactNormal.Z < 0.7) continue;
+				const UPrimitiveComponent* Pc = H.GetComponent();
+				const FVector Ext = Pc ? Pc->Bounds.BoxExtent : FVector::ZeroVector;
+				if (Ext.X < 75.0 || Ext.Y < 75.0) continue;
 				return FMath::Max(G, DITruckFrame::FromUnreal(H.ImpactPoint).y);
 			}
 			return G;
@@ -2724,7 +2757,9 @@ void ADITruck::RightHer()
 	};
 	FRightGround On(Trucks->GroundAround(State->Pos.y));
 	On.W = GetWorld();
-	On.TopY = State->Pos.y + 3.0;
+	// (From her middle down: what she lies on is under her middle. 8 Dec: traced from 3 m over her, the
+	// truck in the shed bay was stood on something 3.7 m up.)
+	On.TopY = State->Pos.y + 0.3;
 	On.Types.AddObjectTypesToQuery(ECC_PhysicsBody);
 	On.Types.AddObjectTypesToQuery(ECC_WorldDynamic);
 	On.Params.AddIgnoredActor(this);
@@ -2735,7 +2770,7 @@ void ADITruck::RightHer()
 	// (Her body stood where her state is, still.)
 	SetActorLocationAndRotation(CurPos, CurRot, false, nullptr, ETeleportType::ResetPhysics);
 	ApplyMass();
-	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels"), *GetName());
+	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels at %s"), *GetName(), *CurPos.ToString());
 }
 
 void ADITruck::OnRight()

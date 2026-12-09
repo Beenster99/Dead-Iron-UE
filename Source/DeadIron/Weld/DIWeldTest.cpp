@@ -131,6 +131,8 @@ bool ADIWeldTest::CarryTo(AActor* A, const FVector& At, FString& Why)
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(DIWeldTestCarry), false, A);
 	Q.AddIgnoredActor(P);
+	// (The floor, not her: her body's box answered and the cart was set on her roof, 9 Dec.)
+	if (Truck.IsValid()) Q.AddIgnoredActor(Truck.Get());
 	auto Floor = [&](const FVector& X) {
 		return GetWorld()->LineTraceSingleByChannel(Hit, X + FVector(0, 0, 120), X - FVector(0, 0, 400), ECC_WorldStatic, Q) ? double(Hit.ImpactPoint.Z) : X.Z;
 	};
@@ -207,7 +209,9 @@ bool ADIWeldTest::PlugInto(AActor* Gen, FString& Why)
 	H->ServerPlug(W, -1, Gen);
 	if (W->PlugAt() != uint8(DeadIronLights::EPlugAt::Generator) || W->PlugGenerator() != Gen)
 	{
-		Why = TEXT("it didn't go into the generator (its lead short, or no outlet free?)");
+		Why = FString::Printf(TEXT("it didn't go into the generator (its lead short, or no outlet free?): the cart is %.0f cm from the outlet, at %s, the plug %s (refused: %s)"),
+			float(FVector::Dist(W->GetActorLocation(), At)), *W->GetActorLocation().ToCompactString(),
+			W->PlugHolder() == Player() ? TEXT("still in hand") : TEXT("not in hand"), H->LastRefusal.IsEmpty() ? TEXT("nothing said") : *H->LastRefusal);
 		return false;
 	}
 	return true;
@@ -481,10 +485,18 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			return Fail(TEXT("welder"), TEXT("it doesn't start unplugged with its torch hung up"));
 		if (!W->PlugMesh()->GetStaticMesh()) return Fail(TEXT("welder"), TEXT("its plug has no mesh (/Game/Lights/SM_DIPlug)"));
 		if (FVector::Dist(W->GetActorLocation(), W->CartOf()->GetActorLocation()) > 1.f) return Fail(TEXT("welder"), TEXT("it isn't with its cart"));
-		// A ranger to weld.
+		// A ranger to weld: the nearest (the shed's, not a contract's out on the estate: build 30's reruns took
+		// the welder out to a bogged contract Ranger 1.4 km off and set it down on her roof).
 		if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this))
+		{
+			double Best = TNumericLimits<double>::Max();
 			for (ADITruck* T : Trucks->All())
-				if (IsValid(T) && !T->IsTrailer() && T->FindComponentByClass<UDITeardownComponent>() && T->FindComponentByClass<UDITeardownComponent>()->Kind() == FName(TEXT("ranger"))) Truck = T;
+				if (IsValid(T) && !T->IsTrailer() && T->FindComponentByClass<UDITeardownComponent>() && T->FindComponentByClass<UDITeardownComponent>()->Kind() == FName(TEXT("ranger")))
+				{
+					const double D = FVector::DistSquared(T->GetActorLocation(), P->GetActorLocation());
+					if (D < Best) { Best = D; Truck = T; }
+				}
+		}
 		if (!Truck.IsValid()) Truck = UDIShedSubsystem::HostOrder(this, TEXT("ranger"), P, &Why);
 		if (!Truck.IsValid()) return Fail(TEXT("welder"), TEXT("no ranger to weld: ") + Why);
 		Pass(TEXT("welder (one with the cart, unplugged, its torch hung up)"));

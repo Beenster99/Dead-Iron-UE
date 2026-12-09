@@ -63,6 +63,28 @@ inside the substeps. They must only read what was made ready on the game thread:
 `IDITruckPulls::PrepareStep`, called once a tick on the game thread before the step (8 Dec: Haul's
 `AddPulls` walking a truck's components tripped "Container has changed during ranged-for iteration").
 
+## Resting
+
+A truck alone (no trailer, no pulls), parked (no throttle or starter, handbrake or brake on, or engine off
+in gear) and still for 120 substeps (half a second) is held asleep: Chaos leaves her out of its collision
+work, her wheel casts are not swept again (each wheel reads its last finding), and her sim still steps
+(engine, fluids, cooling) with her forces kept off her body. Her controls, a pull, a teleport, or Chaos
+waking her at a touch wake her at once. (8 Dec, build 30: nine parked trucks' 26-hull bodies against the
+ground every 1/240 s held the game thread at 22 ms on load.)
+
+The physics thread never reads the game thread's truck lists: each tick's groups, their wheel casts' trucks
+to look through, and their hitch members are copied with StepGroups on the game thread; a guest's bodies are
+copied each frame under a lock.
+
+## Far away
+
+A truck (or a truck and her trailer) with no player's body or camera within 300 m is held asleep and her
+sim paused: no forces, no wheel sweeps, no engine, fluids or cooling, her speeds zeroed. When anyone comes
+within 250 m she wakes (or stays asleep, if parked: "Resting" above). Something pulling her (a winch, a tow)
+keeps her awake wherever she is. This is the usual physics level-of-detail of open-world games: nobody can
+see a truck that far off move. 9 Dec: every truck the director put out on the estate was stepped 240 times a
+second, and the PR 566 test build ran at 11 fps. Logged as "far from everyone: held asleep" / "someone near: awake".
+
 ## Co-op
 
 Every machine's truck body is a Chaos body. The host simulates; guests simulate too and are pulled to
@@ -95,6 +117,11 @@ drum on her power take-off (`TruckState::PtoLoad`, added to the Sim/Recovery win
   real shape; no climbing onto it; shoving it round is allowed), laid on her roof (stays down)
   and righted. Never under the ground, never flying apart. `-OffScreen` needs no screen; `-Kinds a,b`
   runs only those. Screenshots in `Saved/Screenshots/chaos_<kind>.png`.
+- `Tools/park_test.ps1` (`-DIParkTest`, `Vehicle/DIParkTest.h`): parked on the estate's own ground, not
+  the pad (9 Dec: a Ranger stood for the cargo test rolled away with her handbrake on). Each kind, handbrake on,
+  out of gear, nobody in her: 9 m in front of the player, then nose down a 6-12 degree slope. She comes to rest
+  within 15 s and moves under 30 cm in the next 10 s. Every second a "park test:" line with each wheel's
+  load, spin, slip, brush, sink and softness. `-NoChaos` for comparing with the old sim-moved trucks.
 - The Unreal hands-off tests run on Si-Beast (package.ps1 gates).
 
 ## Dug ground
