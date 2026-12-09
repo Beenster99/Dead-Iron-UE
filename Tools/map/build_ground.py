@@ -434,11 +434,25 @@ def main():
         """Cut a burn's channel: the bed under its width, banks blended out (eased to `ease` m where given)."""
         spec = WA[s["kind"]]
         half = spec["width"] / 2
-        reach = half + max(spec["bank"], WA["fordBank"]) + 2
+        wide = spec.get("bankMost", spec["bank"])
+        reach = half + max(wide, WA["fordBank"]) + 2
         rs, cs, dist, along = near_line(f, s["line"], reach)
         if dist.size == 0:
             return rs, cs, dist
         bank = spec["bank"] if ease is None else spec["bank"] + (WA["fordBank"] - spec["bank"]) * ease[along]
+        if "bankSlope" in WA:
+            # Banks no steeper than bankSlope (a smoothstep is 1.5 times its mean slope at its middle): each
+            # cross-section's bank as wide as its height there needs, up to bankMost m. (Until 9 Dec every bank
+            # was cut over the same 5 m or 2.5 m: a third of the rivers' banks stood steeper than 45 degrees.)
+            top = np.zeros(len(s["line"]))
+            band = np.abs(dist - half - bank) <= 1.0          # (the height the old bank had to climb)
+            np.maximum.at(top, along[band], (H[rs, cs] - s["bed"][along])[band])
+            # (Not every cross-section has a cell in the band: the highest within 4 m each way, then eased.)
+            tp = np.pad(top, 4, mode="edge")
+            top = np.max([tp[k:k + len(top)] for k in range(9)], axis=0)
+            top = np.convolve(np.pad(top, 4, mode="edge"), np.ones(9) / 9, mode="valid")
+            need = np.clip(1.5 * top / WA["bankSlope"], 0, wide)
+            bank = np.maximum(bank, need[along])
         t = np.clip((dist - half) / bank, 0, 1)
         t = t * t * (3 - 2 * t)
         target = s["bed"][along] + (H[rs, cs] - s["bed"][along]) * t
@@ -465,10 +479,31 @@ def main():
         k = int(spec["smooth"])
         prof = np.convolve(np.pad(prof, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="valid")
         w["profile"] = prof
-        rs, cs, dist, along = near_line(f, line, half + spec["shoulder"] + 6)
+        most = spec.get("shoulderMost", spec["shoulder"])
+        rs, cs, dist, along = near_line(f, line, half + most + 6)
         if dist.size == 0:
             continue
-        bl = np.clip(1 - (dist - half) / spec["shoulder"], 0, 1)
+        shoulder = spec["shoulder"]
+        if "batter" in spec:
+            # Cut and fill eased to no steeper than `batter`, each side of the way on its own: the shoulder as
+            # wide as the step from the way's level to the ground at its edge needs, up to shoulderMost m. (Until
+            # 9 Dec every shoulder was 3.5 m: on side-hill tracks a 2 m step over less than two cells, drawn as
+            # hard creases and sawtooth triangles along the way's edges.)
+            d_ = np.gradient(line, axis=0)
+            X_, Z_ = np.meshgrid(f.gx[cs], f.gz[rs])
+            side = ((X_ - line[along, 0]) * d_[along, 1] - (Z_ - line[along, 1]) * d_[along, 0]) > 0
+            key = along * 2 + side
+            step = np.zeros(2 * len(line))
+            band = (dist >= half + spec["shoulder"] - 1.0) & (dist <= half + spec["shoulder"] + 1.0)
+            np.maximum.at(step, key[band], np.abs(H[rs, cs] - prof[along])[band])
+            # (Not every cross-section has a cell in the band: the highest within 4 m each way, then a running
+            # mean over 9 m, so the shoulder's edge doesn't wander.)
+            for sd in (0, 1):
+                v = np.pad(step[sd::2], 4, mode="edge")
+                v = np.max([v[k:k + len(line)] for k in range(9)], axis=0)
+                step[sd::2] = np.convolve(np.pad(v, 4, mode="edge"), np.ones(9) / 9, mode="valid")
+            shoulder = np.clip(1.5 * step / spec["batter"], spec["shoulder"], most)[key]
+        bl = np.clip(1 - (dist - half) / shoulder, 0, 1)
         bl = bl * bl * (3 - 2 * bl)
         H[rs, cs] = H[rs, cs] * (1 - bl) + prof[along] * bl
         way_dist[rs, cs] = np.minimum(way_dist[rs, cs], dist)
