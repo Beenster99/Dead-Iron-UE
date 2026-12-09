@@ -43,9 +43,15 @@ private:
 	bool bAllOk = true, bJudged = false;
 	TWeakObjectPtr<ADITruck> Truck;
 
+	// What her body touches (Chaos hits on her root, all her welded parts): per thing, this second.
+	struct FTouch { int32 N = 0; double Impulse = 0; FVector Normal = FVector::ZeroVector, Local = FVector::ZeroVector; FString Mine; };
+	TMap<FString, FTouch> Touches;
+	UFUNCTION()
+	void OnHit(UPrimitiveComponent* HitComp, AActor* Other, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 	bool FindSlope(FVector& At, float& YawDeg, double& Deg) const;
 	double GroundZ(const FVector& At) const;
-	void LogNow(double In) const;
+	void LogNow(double In);
+	void LogState(double In) const;
 	void Next();
 	FString Step() const;
 	void Pass(const FString& S);

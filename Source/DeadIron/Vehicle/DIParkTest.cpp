@@ -2,6 +2,7 @@
 
 #include "Components/PrimitiveComponent.h"
 #include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -96,7 +97,50 @@ bool ADIParkTest::FindSlope(FVector& At, float& YawDeg, double& Deg) const
 	return Best < 1e17;
 }
 
-void ADIParkTest::LogNow(double In) const
+void ADIParkTest::OnHit(UPrimitiveComponent* HitComp, AActor* Other, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+{
+	const ADITruck* T = Truck.Get();
+	if (!T) return;
+	FString Tags;
+	if (OtherComp)
+		for (const FName& Tg : OtherComp->ComponentTags) Tags += TEXT(" #") + Tg.ToString();
+	const FString Key = FString::Printf(TEXT("%s.%s (%s, %s%s)"), Other ? *Other->GetName() : TEXT("?"), OtherComp ? *OtherComp->GetName() : TEXT("?"),
+		OtherComp ? *OtherComp->GetClass()->GetName() : TEXT("?"), OtherComp ? *UEnum::GetValueAsString(OtherComp->GetCollisionObjectType()) : TEXT("?"), *Tags);
+	FTouch& Tc = Touches.FindOrAdd(Key);
+	Tc.N++;
+	Tc.Impulse += NormalImpulse.Size();
+	Tc.Normal = Hit.ImpactNormal;
+	Tc.Local = T->GetActorTransform().InverseTransformPosition(Hit.ImpactPoint);
+	Tc.Mine = Hit.MyBoneName.IsNone() ? (Hit.MyItem != INDEX_NONE ? FString::Printf(TEXT("item %d"), Hit.MyItem) : FString()) : Hit.MyBoneName.ToString();
+}
+
+void ADIParkTest::LogNow(double In)
+{
+	if (const ADITruck* Tt = Truck.Get())
+	{
+		for (const TPair<FString, FTouch>& P : Touches)
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: touching %s: %d hits, %.0f N s, normal %s, at %s in her frame (cm) %s"), *Step(), In, *P.Key, P.Value.N, P.Value.Impulse / 100.0,
+				*P.Value.Normal.ToCompactString(), *P.Value.Local.ToCompactString(), *P.Value.Mine);
+		if (Touches.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: her body touches nothing"), *Step(), In); }
+		Touches.Reset();
+		// Everything her body's shapes overlap where she stands (her own dug ground included).
+		if (const UPrimitiveComponent* R = Cast<UPrimitiveComponent>(Tt->GetRootComponent()))
+		{
+			TArray<FOverlapResult> Over;
+			FComponentQueryParams Q(SCENE_QUERY_STAT(DIParkOverlap), Tt);
+			FCollisionObjectQueryParams Types(FCollisionObjectQueryParams::AllObjects);
+			GetWorld()->ComponentOverlapMulti(Over, R, R->GetComponentLocation(), R->GetComponentQuat(), Q, Types);
+			FString List;
+			for (const FOverlapResult& O : Over)
+				if (const UPrimitiveComponent* C = O.GetComponent()) List += FString::Printf(TEXT(" %s.%s(%s)"), C->GetOwner() ? *C->GetOwner()->GetName() : TEXT("?"), *C->GetName(), *UEnum::GetValueAsString(C->GetCollisionObjectType()));
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: her shapes overlap%s; her root %s, ground under it %.0f, body COM %s"), *Step(), In, List.IsEmpty() ? TEXT(" nothing") : *List,
+				*R->GetComponentLocation().ToCompactString(), GroundZ(R->GetComponentLocation()), *R->GetCenterOfMass().ToCompactString());
+		}
+	}
+	LogState(In);
+}
+
+void ADIParkTest::LogState(double In) const
 {
 	const ADITruck* T = Truck.Get();
 	const DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
@@ -184,6 +228,12 @@ void ADIParkTest::Tick(float DeltaSeconds)
 		C.Range = 1;
 		Truck->HostSetControls(C);
 		if (PC) PC->SetViewTargetWithBlend(Truck.Get());
+		Touches.Reset();
+		if (UPrimitiveComponent* R = Cast<UPrimitiveComponent>(Truck->GetRootComponent()))
+		{
+			R->SetNotifyRigidBodyCollision(true);
+			R->OnComponentHit.AddUniqueDynamic(this, &ADIParkTest::OnHit);
+		}
 		UE_LOG(LogDeadIron, Display, TEXT("park test: %s stood at %s, yaw %.0f, ground slope %.1f deg"), *Step(), *At.ToString(), Yaw, SlopeDeg);
 		StillPos = Truck->GetActorLocation();
 		StillFor = 0;
