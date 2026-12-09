@@ -93,6 +93,9 @@ public:
 	 */
 	double WheelCover(const ADITruck* Truck, int32 I, int32 Part, double Over = 0.15);
 	/** Seconds (this world's) since her coat was last read back; a large number if never. */
+	// Her coat tile (0: none: more trucks than tiles), and how many times her coat has started again (for the tests' word).
+	int32 TileOf(const ADITruck* Truck) const;
+	int32 CoatRestarts(const ADITruck* Truck) const;
 	double ReadAge(const ADITruck* Truck);
 
 	/** Bits thrown since the start (clods and globs, and all of them, the jet's included). */
@@ -126,6 +129,7 @@ private:
 	struct FTruckMud
 	{
 		int32 Tile = 0;       // 1..Tiles, 0 none
+		int32 Restarts = 0;   // times her coat started again (her box moved)
 		int32 PartsSeen = -1; // visible parts when her box was built
 		bool bBoxByWheels = false; // her box's width was held to her wheels' outside (they were drawn)
 		double ShapeClock = 0;
@@ -161,6 +165,8 @@ private:
 	};
 
 	void Begin();
+	// One of her parts her coat box is built round (and the count that says when to build it again).
+	static bool CoatPart(const ADITruck* Truck, const UStaticMeshComponent* C, const FTransform& Design, FBox* OutBox = nullptr);
 	void BuildBox(ADITruck* Truck, FTruckMud& M);
 	void TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVector4f* Out, FVector4f* WheelOut);
 	void PlaceParts(ADITruck* Truck, FTruckMud& M);
