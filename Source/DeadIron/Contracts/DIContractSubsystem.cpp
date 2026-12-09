@@ -12,6 +12,7 @@
 #include "EngineUtils.h"
 #include "Game/DIPlayerController.h"
 #include "Game/DISaveGames.h"
+#include "Game/DISettings.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -25,6 +26,8 @@
 #include "Shed/DIBoardPages.h"
 #include "Shed/DINoticeboardHands.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
+#include "Upgrades/DIUpgradeSubsystem.h"
 #include "Sim/Recovery/Recovery.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
@@ -144,7 +147,9 @@ void UDIContractSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	DeadIronSim::Json J;
 	DeadIronContracts::Tuning T;
 	if (ConReadJson(TEXT("Data/Contracts/tuning.json"), J)) T = DeadIronContracts::Tuning::Read(J);
-	Book = MakeUnique<DeadIronContracts::Book>(T);
+	BaseTune = T;
+	// (On the default level until a new game begins on the player's, or a saved game's book loads with its own.)
+	Book = MakeUnique<DeadIronContracts::Book>(DeadIronContracts::OnLevel(T, EconomyLevels().Find(EconomyLevels().Default)));
 	// Hands-off checks order what they like for nothing, except the contracts' own check.
 	bCharging = !UDISession::IsTestRun() || !TestRole().IsEmpty();
 	FActorSpawnParameters P;
@@ -156,7 +161,86 @@ void UDIContractSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: a new book for world %s, state %s."), *InWorld.GetName(), State ? *State->GetName() : TEXT("none"));
 	ApplyDebugAsks(TEXT("to a new book"));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] contracts: %d kinds of contract; the purse starts at %d; the board %s."), int32(TypeList.size()), Book->Purse(),
-		bCharging ? TEXT("charges for vehicles after the first truck") : TEXT("charges nothing (a test run)"));
+		bCharging ? TEXT("charges for everything") : TEXT("charges nothing (a test run)"));
+	UseLevel();
+}
+
+const DeadIronContracts::Economy& UDIContractSubsystem::EconomyLevels()
+{
+	static DeadIronContracts::Economy E;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json J;
+		if (ConReadJson(TEXT("Data/Contracts/economy.json"), J)) { E = DeadIronContracts::Economy::Read(J); }
+		else { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: Data/Contracts/economy.json did not read: every game plays at list prices")); }
+	}
+	return E;
+}
+
+const DeadIronContracts::EconomyLevel& UDIContractSubsystem::Level() const
+{
+	std::string Id;
+	if (Book) Id = DeadIronContracts::EconomyOf(*Book);
+	else if (const ADIContractState* S = FindState()) Id = ConStd(S->Economy);
+	return EconomyLevels().Find(Id);
+}
+
+int32 UDIContractSubsystem::Dear(int32 ListPrice, bool bFuel) const
+{
+	return DeadIronContracts::Dear(ListPrice, Level(), bFuel);
+}
+
+void UDIContractSubsystem::UseLevel()
+{
+	const DeadIronContracts::EconomyLevel& L = Level();
+	if (Book) Book->SetTuning(DeadIronContracts::OnLevel(BaseTune, L));
+	UDIShopSubsystem::UseEconomy(L);
+	UDIUpgradeSubsystem::UseEconomy(L.Prices);
+	const FString Id = ConStr(L.Id);
+	if (PricedFor != Id) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: the economy is %s (pay x%.2f, prices x%.2f, fuel x%.2f, rent %d)."), *ConStr(L.Name), L.Pay, L.Prices, L.Prices * L.Fuel, L.Rent); }
+	PricedFor = Id;
+}
+
+void UDIContractSubsystem::HostBeginNewGame(APawn* For)
+{
+	if (!Book) return;
+	const DeadIronContracts::EconomyLevel& L = EconomyLevels().Find(ConStd(FDISettings::Get().Economy));
+	if (!Book->Begin(DeadIronContracts::OnLevel(BaseTune, L), L.Id))
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] contracts: a new game, but its book had begun already: the economy stays as it was."));
+		return;
+	}
+	UseLevel();
+	ApplyDebugAsks(TEXT("to the new game"));
+	// The start (the person, 9 Dec 2026): a rough old Scout and some money. It is the team's own, for nothing.
+	if (!Book->WasAwarded(DeadIronContracts::StartTruckId()))
+		if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this))
+		{
+			FString Said;
+			if (Shed->HostStandStart(FName(TEXT("scout")), For, FName(ConStr(L.StartCondition)), ConStr(L.StartFix), Said))
+			{
+				Book->Award(DeadIronContracts::StartTruckId(), "", 0, Now());
+				HostMarkSurveyed(FName(TEXT("scout")));
+			}
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: a new %s game, %d in the purse. The start Scout: %s"), *ConStr(L.Name), Book->Purse(), *Said);
+		}
+	Write();
+}
+
+void UDIContractSubsystem::HostMarkSurveyed(FName Kind)
+{
+	if (!Book || Kind.IsNone()) return;
+	if (Book->Award(DeadIronContracts::SurveyedAward(ConStd(Kind.ToString().ToLower())), "", 0, Now())) Write();
+}
+
+bool UDIContractSubsystem::ManualOpen(FName Kind) const
+{
+	if (!Level().bManualsNeedSurvey) return true;
+	if (Book) return Book->WasAwarded(DeadIronContracts::SurveyedAward(ConStd(Kind.ToString().ToLower())));
+	const ADIContractState* S = FindState();
+	return S && S->SurveyedKinds.Contains(Kind);
 }
 
 void UDIContractSubsystem::Deinitialize()
@@ -215,6 +299,9 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 			FPlatformMisc::RequestExit(false);
 		}
 	}
+	// (A guest prices the shop on the host's level once it arrives.)
+	if (W->GetNetMode() == NM_Client)
+		if (const ADIContractState* GS = FindState(); GS && !GS->Economy.IsEmpty() && GS->Economy != PricedFor) UseLevel();
 	if (W->GetNetMode() == NM_Client || !Book) return;
 	if (bHasPendingLoad)
 	{
@@ -224,6 +311,8 @@ void UDIContractSubsystem::Tick(float DeltaTime)
 		if (!Text.empty() && !Book->Load(Text, &Why)) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] contracts: the saved contracts did not load: %s"), UTF8_TO_TCHAR(Why.c_str())); }
 		else if (!Text.empty()) { UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] contracts: loaded %d contracts, the purse at %d."), int32(Book->All().size()), Book->Purse()); }
 		PendingLoad.Reset();
+		// (The saved game's own Economy level: a game from before the setting plays on the default.)
+		UseLevel();
 		ApplyDebugAsks(TEXT("after the saved game loaded"));
 	}
 	// What every machine reads must outlive anything that clears actors out of the level: if the state
@@ -285,6 +374,10 @@ void UDIContractSubsystem::Write()
 	State->NextTierAt = Book->NextTierAt();
 	State->bFreeTruckUsed = Book->WasAwarded(DeadIronContracts::FreeTruckId());
 	State->bCharging = bCharging;
+	State->Economy = ConStr(Level().Id);
+	State->SurveyedKinds.Reset();
+	for (const std::string& G : Book->Awards())
+		if (G.rfind("surveyed:", 0) == 0) State->SurveyedKinds.Add(FName(ConStr(G.substr(9))));
 	if (!bChanged) return;
 	TArray<FDIContractView> Out;
 	for (const DeadIronContracts::Contract& C : Book->All())
@@ -553,7 +646,7 @@ int32 UDIContractSubsystem::PriceOf(FName Kind, bool bTruck) const
 	if ((!Book && !S) || !bCharges) return 0;
 	const bool bFreeUsed = Book ? Book->WasAwarded(DeadIronContracts::FreeTruckId()) : S->bFreeTruckUsed;
 	const_cast<UDIContractSubsystem*>(this)->ReadData();
-	return DeadIronContracts::PriceNow(PriceList, ConStd(Kind.ToString()), bTruck, bFreeUsed);
+	return Dear(DeadIronContracts::PriceNow(PriceList, ConStd(Kind.ToString()), bTruck, bFreeUsed));
 }
 
 void UDIContractSubsystem::HostBought(FName Kind, bool bTruck, const FString& Name)
@@ -562,6 +655,8 @@ void UDIContractSubsystem::HostBought(FName Kind, bool bTruck, const FString& Na
 	const int32 Price = PriceOf(Kind, bTruck);
 	if (bTruck && bCharging) Book->Award(DeadIronContracts::FreeTruckId(), "", 0, Now());
 	if (Price > 0) HostCharge(Name, Price);
+	// (A truck's papers come with it: on the hardest Economy level its manual opens as if surveyed.)
+	if (bTruck) HostMarkSurveyed(Kind);
 	Write();
 }
 

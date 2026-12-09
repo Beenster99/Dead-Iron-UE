@@ -485,6 +485,14 @@ public:
 	// ---- her Chaos body (Vehicle/DITruckPhysics.h, Docs/TruckPhysics.md) ----
 	// Whether her root is a simulating Chaos body (then the physics substeps step her, not StepAll).
 	bool UsesPhysicsBody() const;
+	// Host: carried on a lorry's deck (Haul/DIHaulSubsystem): her body kinematic, put where the deck says each
+	// tick (as every truck was before Chaos), her weight on the lorry as the deck's loads; given back to Chaos
+	// where the deck leaves her. (Simulated and teleported up the rails every tick, she shoved the Carrier
+	// about, 9 Dec: its speed swung to 12 m/s with its handbrake on, and it read 88 deg of lean as she came home.)
+	void HoldOnDeck(bool bHold);
+	bool OnDeck() const { return bOnDeck; }
+	// A Chaos truck: simulating, or held kinematic on a deck for now.
+	bool InChaos() const { return UsesPhysicsBody() || bOnDeck; }
 	// Her body's mass, inertia and centre of mass as her sim has them (her kind's, less what is off her):
 	// again after any part is welded on or off, since Chaos works them out afresh from the shapes then.
 	void ApplyMass();
@@ -495,6 +503,7 @@ public:
 		DeadIronSim::V3 Pos, Vel, AngVel;
 		DeadIronSim::Quat Rot;
 		bool bSet = false;
+		bool bWrite = false;   // (game thread) her state goes into her body at the next substep, whatever it was
 	};
 	FPhysSync PhysSync;
 	// (Physics thread: parked and still for RestAfter substeps, held asleep: UDITruckSubsystem::StepGroup.)
@@ -533,7 +542,13 @@ private:
 	void SetupBody();
 	bool IsBodyPart(const UStaticMeshComponent* C) const;
 	void PartBody(UStaticMeshComponent* C, bool bOn);
-	void PartFilter(UStaticMeshComponent* C);   // her parts' collision channels, set once (SetupBody)
+	void PartFilter(UPrimitiveComponent* C);   // her parts' collision channels, set once (SetupBody)
+	// A part's collision from its real pieces (Data/Vehicles/<kind>/collision.json, Tools/vehicles/part_collision.py):
+	// boxes welded in place of its mesh's one hull, which filled her bed (Docs/TruckPhysics.md "Collision from real
+	// pieces"). Made once a part (SetupBody); the part's boxes are its attached UBoxComponents tagged PieceTag.
+	void BuildPieces(UStaticMeshComponent* C, FName PartId);
+	void PieceBoxes(const UStaticMeshComponent* C, TArray<UBoxComponent*>& Out) const;
+	static const FName PieceTag;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
 	UPROPERTY(VisibleAnywhere)
@@ -645,6 +660,9 @@ private:
 	FDITruckSnap PrevSnap;
 	// (DISmoothTest) gliding.
 	bool bGlide = false;
+	bool bOnDeck = false;
+	// Her body simulating again, her parts welded to it, her mass as before; her state written into it.
+	void BackToChaos();
 	FVector GlideFrom = FVector::ZeroVector, GlideVel = FVector::ZeroVector;
 	FQuat GlideRot = FQuat::Identity;
 	int64 GlideTicks = 0;

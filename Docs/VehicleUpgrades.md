@@ -586,12 +586,14 @@ pay over `workShare` of its work clock plus travel). The big cranes and boom kit
 loading crane £1600; underlift and workshop fit-out £2400; extra axle £2600).
 
 **The career** (`Data/VehicleUpgrades/career.json`, `Sim/VehicleUpgrades/Career`). A scripted team
-starts with the free Ranger and an empty purse, works the contract types it can do at its top two open
+starts with the start's Scout and its Economy level's money (Docs/Contracts.md "The Economy setting"), works the contract types it can do at its top two open
 tiers (what each type needs: `needs`, in trucks, kinds and upgrade capabilities such as lamps, crane,
 big crane, boom) and buys down `fleet` (every truck kind and the kit that opens the big work) as soon
-as each is affordable and on sale. SimTest `career_test` runs it: the whole fleet in 81 hours of work
-(limit 90), never more than 12 hours waiting for the next thing (longest 10.2 h, the A-frame), the
-purse never below nothing; and each contract type's needs are on sale by the tier it is offered at.
+as each is affordable and on sale, on every Economy level and for three players (finds and restores,
+buys runners, buys refurbished). SimTest `economy_test` runs it (it was `career_test` before the 1980
+repricing): at Fair the restorer has the whole list in about 151 hours (limit 170), never more than 16
+hours waiting for the next thing, the purse never below nothing; and each contract type's needs are on
+sale by the tier it is offered at.
 
 **The build sheet** (`Sim/VehicleUpgrades/BuildSheet`). `BuildSheet(Book, Fitted, AllowanceKg)`: a
 heading (upgrades' weight against her allowance; ballast doesn't count) and a line per upgrade on her
@@ -607,7 +609,7 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
 
 ## Checks
 
-- SimTest `career_test` and `build_sheet_test` (V6): see Balance and paths above.
+- SimTest `economy_test` and `build_sheet_test` (V6): see Balance and paths above.
 - SimTest `vehicle_upgrades_test`: every kind's points; allowance the same in the tool, the C++ and her
   register; a place on her exactly where `Fits` says; refusals with their reasons (too heavy, too big,
   no point, home only, needs an engine, over her allowance); a Scout's upgrade going on a Ranger;

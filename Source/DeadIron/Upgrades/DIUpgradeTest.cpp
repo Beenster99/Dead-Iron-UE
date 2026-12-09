@@ -354,7 +354,11 @@ void ADIUpgradeTest::TickHost()
 		ADIWeather* Wx = ADIWeather::Get(this);
 		if (!Me || Radio.Num() == 0 || Stove.Num() == 0 || !Wx) { Fail(TEXT("use"), TEXT("no player, radio, wall clock or weather")); return; }
 		FString Say;
-		Me->SetActorLocation(Radio[0]->GetActorLocation() + FVector(150, 0, 60), false, nullptr, ETeleportType::TeleportPhysics);
+		// (In front of it, out from the wall its back is to, as ADIShedRadio faces: on the office desk since 2026-12-09.)
+		FVector RadioMid, RadioHalf;
+		Radio[0]->GetActorBounds(true, RadioMid, RadioHalf);
+		const FVector RadioOut = (RadioMid - Radio[0]->GetActorLocation()).GetSafeNormal2D();
+		Me->SetActorLocation(Radio[0]->GetActorLocation() + RadioOut * 150.0 + FVector(0.0, 0.0, 60.0), false, nullptr, ETeleportType::TeleportPhysics);
 		// The radio: on (the forecast first), the next station, off; its actor stands on the prop.
 		const ADIUpgradeState* RSt = ADIUpgradeState::Find(this);
 		if (!Sub->HostUse(TEXT("radio"), Me, Say) || Say.IsEmpty() || !RSt || !RSt->RadioOn()) { Fail(TEXT("forecast"), TEXT("the radio didn't come on with the forecast: ") + Say); return; }

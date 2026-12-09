@@ -51,7 +51,13 @@ public:
 				const ADITruck* T = A ? Cast<ADITruck>(A->GetOwner()) : nullptr;
 				if (!T || A != T->GetRootComponent()) continue;
 				bool bOff = false;
-				if (B && B->ComponentHasTag(DITruckPhysics::TerrainTag))
+				// Two trucks kept apart (a carried truck and her lorry, a truck and her trailer): never in contact.
+				if (B && Cast<ADITruck>(B->GetOwner()) && Owner->AreApart(T, B->GetOwner()))
+				{
+					Pair.Disable();
+					bOff = true;
+				}
+				else if (B && B->ComponentHasTag(DITruckPhysics::TerrainTag))
 				{
 					const ADIDugGround* D = T->DugGround();
 					if (D && D->IsReady() && Pair.GetNumContacts() > 0)

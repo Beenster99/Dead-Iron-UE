@@ -1,0 +1,13 @@
+{
+  "_note": "The Economy setting (Sim/Contracts/Economy.h, Docs/Contracts.md \"The Economy setting\"): chosen in Settings > Gameplay when a game starts, beside the Weather, and kept for that game (the host's in co-op). The benchmark under every price: a pound is a 1980 British pound, an hour of play about one working day. Each lever is one number. startMoney: the purse on day one. startCondition: the order sheet condition the start Scout stands in (Data/Shop/prices.json vehicles); startFix: what its engine is found in (neglectedSound none, neglectedFault one small fault, random one that stops it). pay: times every contract's pay. prices: times everything bought (parts, kit, supplies, trucks, the crane, shed and truck upgrades); fuel: times that again for diesel and petrol. partSale and truckSale: times what Mr Hughes gives for a part and what a restored truck sells for (the selling thread's base shares). stock: times how often a reconditioned or used part is in. lateFloor: what a job pays at the end of its lateness. rent: the yard's rent, taken every rentHours of play. manualsNeedSurvey: a truck's workshop manual is on the shelf only once that kind has been surveyed with the clipboard (or the team has owned one). basicKit: what a first job wants, which every level's start money must buy (economy_test).",
+  "default": "fair",
+  "basicKit": ["spanner", "screwdriver", "jack", "torch", "booster", "strap", "shovel", "plank", "plank", "jerry", "engineOil", "water"],
+  "levels": [
+    {"id": "flush", "name": "Flush", "about": "A forgiving wallet: more start money, better pay, cheaper parts", "startMoney": 1000, "startCondition": "rough", "startFix": "neglectedSound",
+     "pay": 1.25, "prices": 0.85, "fuel": 1.0, "partSale": 1.15, "truckSale": 1.05, "stock": 1.4, "lateFloor": 0.7, "rent": 0, "rentHours": 7, "manualsNeedSurvey": false},
+    {"id": "fair", "name": "Fair", "about": "As it was in 1980: a rough Scout, five hundred pounds and the yard to make it pay", "startMoney": 500, "startCondition": "rough", "startFix": "neglectedFault",
+     "pay": 1.0, "prices": 1.0, "fuel": 1.0, "partSale": 1.0, "truckSale": 1.0, "stock": 1.0, "lateFloor": 0.5, "rent": 0, "rentHours": 7, "manualsNeedSurvey": false},
+    {"id": "hard", "name": "Hard up", "about": "Every pound counts: a Scout that won't start, the yard's rent, dear fuel, and a truck's manual only once you've surveyed one", "startMoney": 250, "startCondition": "dead", "startFix": "random",
+     "pay": 0.8, "prices": 1.15, "fuel": 2.0, "partSale": 0.67, "truckSale": 0.9, "stock": 0.5, "lateFloor": 0.3, "rent": 120, "rentHours": 7, "manualsNeedSurvey": true}
+  ]
+}

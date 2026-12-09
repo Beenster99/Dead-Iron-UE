@@ -10,6 +10,13 @@ design at 64766a9 (`src/app/inventory.ts`, `src/sim/items.ts`, `CONFIG.inventory
 - **The pack**: small and medium things put away (a can of engine oil), up to `packKg` (15 kg).
 - **The hands**: one tool, or one thing of the world carried (an `ADIKitItem`: a jerry can, the booster
   pack), or nothing. Another area can mark the hands busy with something that isn't an item.
+- **The left hand**: the torch (0.13.0, the person: "When using a torch it should be held in the left hand to
+  allow the right hand to switch switches and continue to interact with things"). Taken from the hot bar or the
+  backpack it goes in the left hand (`TorchInLeft()`, replicated), on; the right hand keeps whatever it had and
+  works as ever. Its key again, or key 1 with the right hand empty, puts it away. It is drawn at the right hand's
+  place mirrored (`LeftHandMesh()`), his left hand round it (`UDIAvatarComponent::LeftHandToTorch`, the right
+  hand's hold mirrored), and lights where he looks (`Fix/DIFixHands`). The fault-finder's torch checks take it
+  from the left hand when the right holds nothing that tests there. `-DIWorkLightTest` checks it ("torch").
 
 Large things (a jerry can, the batteries, the booster pack) are carried in the hands only. The cans of
 fluid are drawn see-through with their fluid sloshing (`Kit/ADIFluidCan`), and a truck's filler cap taken

@@ -113,6 +113,7 @@ struct CarriedState
 	Quat FromRot;
 	bool DrivingOff = false;
 	bool RollingBack = false; // nothing held her as the lorry drove away: rolling back along the rails
+	double LeanFor = 0;       // s the lorry has leant past what holds her (she tips off after LeanTips)
 };
 
 // One truck as the decks see her.

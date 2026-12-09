@@ -7,7 +7,7 @@ keys: Left mouse, E, Left, Right, Up, Down, Page Up, Page Down, Home, End, Backs
 keywords: fixing points, fixings, bolts, screws, remove first, what comes off first, order, manual, manuals, workshop manual, book, books, shelf, read, how to, remove, refit, repair, exploded, diagram, torque, spec, specification, parts list, manifest, index, contents, search, page, chapter, job, Scout, Wayfarer, Ranger, Surveyor, Carrier, Drover, Colossus, Thane, trailer, Sixty
 covers: Docs/Manuals.md
 ---
-A shelf of **workshop manuals** stands on the shed's west wall: one book for every vehicle, each with the vehicle's name down its spine. Each book goes through the vehicle chapter by chapter: what every part does, how to take it off and put it back, the faults that come to it and the job that puts each right, its upgrades, a full parts list with weights, and an index.
+A shelf of **workshop manuals** hangs on the wall over the office desk, under the noticeboard ([[shed]]): one book for every vehicle, each with the vehicle's name down its spine. Each book goes through the vehicle chapter by chapter: what every part does, how to take it off and put it back, the faults that come to it and the job that puts each right, its upgrades, a full parts list with weights, and an index.
 
 ![manual-shelf] The manual shelf in the shed, one book for each vehicle.
 

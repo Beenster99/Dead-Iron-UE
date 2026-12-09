@@ -103,7 +103,7 @@ void ADIContractTest::TickHost(float)
 		Next();
 		return;
 	}
-	case 1: // Tiers, the free first truck, and an empty purse.
+	case 1: // Tiers, a new game's start (money and a Scout), and no free truck.
 	{
 		DeadIronContracts::Offer Hard;
 		Hard.Type = "recceFix";
@@ -113,19 +113,21 @@ void ADIContractTest::TickHost(float)
 		if (Con->HostPost(Hard) != 0) return Fail(TEXT("contract:tiers"), TEXT("a tier 3 card went up with tier 1 open"));
 		if (Con->TierOpen() != 1) return Fail(TEXT("contract:tiers"), FString::Printf(TEXT("tier %d open at the start"), Con->TierOpen()));
 		Pass(TEXT("contract:tiers"));
-		if (Con->PriceOf(TEXT("ranger"), true) != 0) return Fail(TEXT("contract:first-truck-free"), TEXT("the first truck has a price"));
-		if (Shed)
+		// A new game (the Economy setting, Sim/Contracts/Economy.h): the book begins on Settings > Gameplay's
+		// level with its start money, and a rough Scout stands in the yard for nothing. No truck is free.
 		{
-			// (And no second-hand one of the free truck: she comes sound. Shed Shop stage S5.)
-			FString No;
-			if (Shed->UsedPriceOf(TEXT("ranger")) != 0 || Shed->HostOrderAny(TEXT("ranger"), Me, No, true)) return Fail(TEXT("contract:first-truck-free"), TEXT("a second-hand truck was offered before the free one was taken"));
+			Con->HostBeginNewGame(Me);
+			const DeadIronContracts::EconomyLevel& L = Con->Level();
+			if (Con->Purse() != L.StartMoney) return Fail(TEXT("contract:start"), FString::Printf(TEXT("the purse starts at %d, the %s level's start money is %d"), Con->Purse(), UTF8_TO_TCHAR(L.Name.c_str()), L.StartMoney));
+			const ADITruck* Scout = UDIShedSubsystem::LastStood(this);
+			if (!Book->WasAwarded(DeadIronContracts::StartTruckId()) || !Scout || Scout->Kind != FName(TEXT("scout")) || !Scout->Tags.Contains(ADITruck::OwnedTag))
+				return Fail(TEXT("contract:start"), TEXT("no start Scout stood in the yard as the team's own"));
+			if (!Con->ManualOpen(TEXT("scout"))) return Fail(TEXT("contract:start"), TEXT("the start Scout's manual isn't on the shelf"));
+			Pass(FString::Printf(TEXT("contract:start %s, %d in the purse and a Scout"), UTF8_TO_TCHAR(L.Name.c_str()), Con->Purse()));
 		}
 		FString Why;
-		if (!UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:first-truck-free"), Why);
-		if (Con->Purse() != 0 || !Book->WasAwarded(DeadIronContracts::FreeTruckId())) return Fail(TEXT("contract:first-truck-free"), TEXT("the free truck wasn't marked, or it cost money"));
-		Pass(TEXT("contract:first-truck-free"));
-		if (Con->PriceOf(TEXT("ranger"), true) <= 0) return Fail(TEXT("contract:cant-afford"), TEXT("a second truck is free too"));
-		if (UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:cant-afford"), TEXT("a second truck was stood with an empty purse"));
+		if (Con->PriceOf(TEXT("ranger"), true) <= Con->Purse()) return Fail(TEXT("contract:cant-afford"), FString::Printf(TEXT("a Ranger costs %d, under the start money"), Con->PriceOf(TEXT("ranger"), true)));
+		if (UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:cant-afford"), TEXT("a Ranger was stood that the purse can't pay for (no truck is free)"));
 		if (!Why.Contains(TEXT("purse"))) return Fail(TEXT("contract:cant-afford"), FString::Printf(TEXT("refused, but it said: %s"), *Why));
 		Pass(TEXT("contract:cant-afford"));
 		Next();
@@ -285,7 +287,7 @@ void ADIContractTest::TickGuest()
 		const ADIContractState* S = ADIContractState::Find(this);
 		const FDIContractView* V = Con->Find(Card);
 		// (Given a few seconds to arrive.)
-		const bool bSees = S && V && V->Stage == uint8(DeadIronContracts::Stage::Done) && V->Paid >= ConTestPay && S->Purse == PurseAtEnd && PurseAtEnd > 0 && S->bFreeTruckUsed;
+		const bool bSees = S && V && V->Stage == uint8(DeadIronContracts::Stage::Done) && V->Paid >= ConTestPay && S->Purse == PurseAtEnd && PurseAtEnd > 0;
 		if (!bSees)
 		{
 			if (Age > 600.0) Fail(TEXT("contract:guest-saw-pay"), TEXT("the guest never saw the card done and the purse as the host has it"));

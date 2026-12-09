@@ -18,6 +18,7 @@
 #include "Lie/DILieTest.h"
 #include "Gear/Gear.h"
 #include "Kit/DIKitComponent.h"
+#include "Lights/DIWorkPower.h"
 #include "Look/DIFittings.h"
 #include "Misc/Paths.h"
 #include "Physics/DIPhysics.h"
@@ -461,6 +462,9 @@ bool UDIGearSubsystem::HostPutDown(APawn* Who, const FVector& Loc, float Yaw, FS
 		S.OnRot = Her.InverseTransformRotation(FRotator(0.f, Yaw, 0.f).Quaternion()).Rotator();
 	}
 	if (UDIKitComponent* Kit = UDIKitComponent::Of(Who)) Kit->ClearHandsBusy(BusyName);
+	// There now, not from the next frame's Apply: what asks where it is straight after (the weld test's cart
+	// against its torch's lead, 9 Dec, PR 573 weld:sound) sees it where it was put.
+	A->SetActorLocationAndRotation(Loc, FRotator(0.f, Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 	St->HostChanged();
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] gear: the %s put down at %s%s"), *Label(A), *Loc.ToCompactString(),
 		S.On ? *FString::Printf(TEXT(" on %s"), *S.On->GetName()) : TEXT(""));
@@ -1105,6 +1109,11 @@ bool UDIGearSubsystem::WantsSim(FPiece& P, const FDIGearSpot* S, float Dt)
 		}
 		if (P.bLoaded) return false;
 	}
+	// A generator running (or being started) shakes where it stands (ADIWorkPower::Shake), held still: its
+	// own shudder fed to Chaos walked it about the floor (0.13.0, the person: "generators should vibrate but
+	// stay in the same place"). Stopped, it is a loose thing again.
+	if (const ADIWorkPower* Power = ADIWorkPower::Find(this))
+		if (const FDIGenerator* G = Power->StateOf(A); G && (G->bRunning || G->Starting > 0.f)) return false;
 	// On a shelf's board it lies at rest, not simulated (as the kit does: ADIKitItem::HostLay, carrying.md).
 	if (!P.bSim && OnShelf(A)) return false;
 	return true;

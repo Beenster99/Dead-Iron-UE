@@ -14,9 +14,13 @@ supplies and are used up by the sprayers. Blast grit is endless and not sold (th
 
 ## The book in the shed (`Source/DeadIron/Shop/`)
 
-- **The prop.** `parts_book` (Tools/shop/make_shop_models.py, `Data/Shop/Models/`): a plywood board on the
-  shed's east wall beside the noticeboard, with the parts book open on its shelf, an order pad, and a
-  black wall telephone over it. Tagged `DIShopBook` in `Data/Shed/layout.json`. The delivery spot is the
+- **The prop.** `parts_book_desk` (Tools/shop/make_shop_models.py, `Data/Shop/Models/`): the parts book
+  lying open on a blotter on the office desk under the noticeboard (Docs/Shed.md "The office corner",
+  2026-12-09), an order pad, last year's catalogues and a black rotary desk telephone. Tagged `DIShopBook` in
+  `Data/Shed/layout.json`. It is clicked on its own shape with 3 cm to spare (`Game/DIAim`, as the radio and the
+  CB set beside it are); the old wall book's rule (`Sim/Shop/Aim.h`: a hand's width round it and a cone round
+  its middle, so it came before the noticeboard) would take their clicks on a desk. (`parts_book`, the wall
+  version, is kept but not placed.) The delivery spot is the
   marker `DIShopDelivery` at the middle of the yellow hatched delivery area painted on the concrete outside the front of the shed (the person, 2026-11-30; `"delivery"` in `Data/Shed/layout.json`, painted by `Tools/shed/bays.py` `delivery_paint` as line decals, the estate laying a `Delivery pad` slab under it). `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the

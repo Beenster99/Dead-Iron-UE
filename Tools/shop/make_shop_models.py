@@ -13,6 +13,7 @@ Frame: torque-shed-ue's prop frame (metres, y up, its right +x, its front +z). A
 origin at the middle of its bottom edge with its back on the wall (z 0).
 """
 import hashlib
+import math
 import os
 import sys
 
@@ -85,7 +86,65 @@ def parts_book():
     return m
 
 
-MODELS = {"parts_book": parts_book}
+def parts_book_desk():
+    """The parts book on the office desk (the person, 2026-12-09: "On the table should be the parts
+    manual"): the fat parts book lying open on a green blotter, the order pad and a pencil to its right,
+    last year's catalogues in a pile behind them, and a black desk telephone on the left: a rotary dial on
+    its sloping front, the handset across its cradle, the cord curling to the wall. Stands on a top: origin
+    at the middle of its back edge on the top, its front +z (toward whoever sits at the desk)."""
+    m = Mesh()
+    # The blotter: a pad of green blotting paper in leather corners.
+    bx0, bx1, bz0, bz1 = -0.05, 0.24, 0.10, 0.42
+    m.box("cloth_green", (bx0, 0.0, bz0), (bx1, 0.004, bz1))
+    for x, z in ((bx0, bz0), (bx1 - 0.04, bz0), (bx0, bz1 - 0.04), (bx1 - 0.04, bz1 - 0.04)):
+        m.box("leather_brown", (x - 0.001, 0.0005, z - 0.001), (x + 0.041, 0.0055, z + 0.041))
+    # The parts book, open: its cover flat on the blotter, a block of pages each side of the spine, the
+    # left block thicker (it lies open near the back), a ribbon and the printing on each page.
+    y0 = 0.0058
+    px0, px1, pz0, pz1 = -0.04, 0.20, 0.15, 0.37
+    m.box("leather_brown", (px0, y0, pz0), (px1, y0 + 0.0045, pz1))
+    mid = (px0 + px1) / 2
+    m.box("paper", (px0 + 0.006, y0 + 0.005, pz0 + 0.006), (mid - 0.002, y0 + 0.032, pz1 - 0.006))
+    m.box("paper", (mid + 0.002, y0 + 0.005, pz0 + 0.006), (px1 - 0.006, y0 + 0.020, pz1 - 0.006))
+    m.box("cloth_red", (mid + 0.012, y0 + 0.0202, pz0 - 0.02), (mid + 0.020, y0 + 0.0208, pz1 - 0.03))
+    m.box("ink_black", (px0 + 0.02, y0 + 0.0322, pz0 + 0.02), (mid - 0.02, y0 + 0.0326, pz0 + 0.11))
+    for k in range(5):
+        z = pz0 + 0.13 + 0.014 * k
+        m.box("ink_black", (px0 + 0.02, y0 + 0.0322, z), (mid - 0.02, y0 + 0.0326, z + 0.005))
+        m.box("ink_black", (mid + 0.03, y0 + 0.0202, z - 0.09), (px1 - 0.02, y0 + 0.0206, z - 0.085))
+    # The order pad and a pencil, right of the book.
+    m.box("label_yellow", (0.205, 0.0045, 0.20), (0.235, 0.016, 0.34))
+    m.cylinder("plastic_yellow", (0.215, 0.0205, 0.215), (0.228, 0.0205, 0.33), 0.0038, segs=8)
+    # Last year's catalogues, piled shut behind the blotter.
+    for k, (x0, x1) in enumerate(((-0.03, 0.20), (-0.02, 0.21))):
+        yk = 0.0 + 0.034 * k
+        m.box("cardboard_dark", (x0, yk, 0.02), (x1, yk + 0.033, 0.095))
+        m.box("label_white", (x0 + 0.05, yk + 0.008, 0.0952), (x1 - 0.05, yk + 0.025, 0.0958))
+    # The telephone: a black desk set on the left, its body stepped up to a sloping front with the dial in
+    # it, the handset across the cradle's two forks on top.
+    tx, tz = -0.15, 0.24
+    m.box("plastic_black", (tx - 0.09, 0.0, tz - 0.10), (tx + 0.09, 0.06, tz + 0.09))          # the base
+    m.box("plastic_black", (tx - 0.08, 0.059, tz - 0.08), (tx + 0.08, 0.095, tz + 0.03))       # the body
+    m.box("plastic_black", (tx - 0.079, 0.0595, tz + 0.031), (tx + 0.079, 0.075, tz + 0.075))     # the dial's step
+    dial = (tx, 0.0755, tz + 0.052)
+    m.cylinder("chrome", dial, (dial[0], dial[1] + 0.005, dial[2]), 0.042, segs=28)
+    m.cylinder("plastic_white", (dial[0], dial[1] + 0.0049, dial[2]), (dial[0], dial[1] + 0.0075, dial[2]), 0.018, segs=20)
+    for k in range(10):
+        a = math.radians(60 + 27 * k)
+        m.cylinder("plastic_black", (dial[0] + 0.03 * math.cos(a), dial[1] + 0.0049, dial[2] + 0.03 * math.sin(a)),
+                   (dial[0] + 0.03 * math.cos(a), dial[1] + 0.0058, dial[2] + 0.03 * math.sin(a)), 0.0065, segs=10)   # the finger holes
+    for z in (tz - 0.075, tz + 0.005):                                                          # the cradle's forks
+        m.box("plastic_black", (tx - 0.06, 0.094, z - 0.008), (tx + 0.06, 0.112, z + 0.008))
+    hy = 0.125
+    m.cylinder("plastic_black", (tx, hy, tz - 0.115), (tx, hy, tz + 0.045), 0.015, segs=14)   # the handset
+    for z in (tz - 0.105, tz + 0.035):                                                          # ear and mouth pieces
+        m.cylinder("plastic_black", (tx, hy - 0.022, z), (tx, hy + 0.006, z), 0.03, segs=16)
+    m.sweep("rubber", [(tx, hy - 0.01, tz - 0.12), (tx - 0.03, 0.05, tz - 0.14), (tx - 0.05, 0.012, tz - 0.155), (tx - 0.09, 0.006, 0.02), (tx - 0.10, 0.006, 0.004)],
+            [0.0035] * 5, segs=8)
+    return m
+
+
+MODELS = {"parts_book": parts_book, "parts_book_desk": parts_book_desk}
 
 
 def main():

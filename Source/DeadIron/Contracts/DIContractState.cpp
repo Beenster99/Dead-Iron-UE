@@ -26,6 +26,8 @@ void ADIContractState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADIContractState, NextTierAt);
 	DOREPLIFETIME(ADIContractState, bFreeTruckUsed);
 	DOREPLIFETIME(ADIContractState, bCharging);
+	DOREPLIFETIME(ADIContractState, Economy);
+	DOREPLIFETIME(ADIContractState, SurveyedKinds);
 	DOREPLIFETIME(ADIContractState, Now);
 	DOREPLIFETIME(ADIContractState, Contracts);
 }

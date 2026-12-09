@@ -6,8 +6,8 @@
 //
 // Work reaches the team three ways, and all three post through HostPost: the shed's noticeboard (this
 // area's fixed cards, Data/Contracts/<map>_board.json, and the job director's), the CB radio, and
-// chance encounters. The purse buys vehicles at the board (Data/Contracts/prices.json; the first truck
-// of a game is free), the shed's upgrades and the shop's parts: they all end in HostCharge.
+// chance encounters. The purse buys vehicles at the board (Data/Contracts/prices.json; every game
+// starts with a rough Scout instead of a free truck), the shed's upgrades and the shop's parts: they all end in HostCharge.
 //
 // The shared interface other areas build against is /mnt/project-files/contracts/interfaces.md.
 #pragma once
@@ -15,6 +15,7 @@
 #include "Contracts/DIContractState.h"
 #include "CoreMinimal.h"
 #include "Sim/Contracts/Contracts.h"
+#include "Sim/Contracts/Economy.h"
 #include "Sim/Contracts/Fixed.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DIContractSubsystem.generated.h"
@@ -80,6 +81,22 @@ public:
 	int32 PriceOf(FName Kind, bool bTruck) const;
 	// The kinds of contract (Data/Contracts/types.json).
 	const std::vector<DeadIronContracts::TypeDef>& Types();
+
+	// --- The Economy setting (Sim/Contracts/Economy.h, Data/Contracts/economy.json) ---
+	// Every level, read once.
+	static const DeadIronContracts::Economy& EconomyLevels();
+	// Every machine: the level this game is played on (the host's book; a guest what the host sent).
+	const DeadIronContracts::EconomyLevel& Level() const;
+	// Every machine: a list price on this game's level (bFuel: diesel or petrol).
+	int32 Dear(int32 ListPrice, bool bFuel = false) const;
+	// Host, a new game (UDISaveGames, once the level is up): the book begins on Settings > Gameplay's
+	// Economy level (its start money), and the start Scout stands in the yard in the level's condition,
+	// for nothing. For: the player it stands in front of if the yard has no bay.
+	void HostBeginNewGame(APawn* For);
+	// Host: a kind of truck surveyed (the clipboard) or owned; Every machine: whether its manual is on the
+	// shelf (always, unless the level's manualsNeedSurvey).
+	void HostMarkSurveyed(FName Kind);
+	bool ManualOpen(FName Kind) const;
 	FSimpleMulticastDelegate OnChanged;
 	FDIContractPaid OnPaid;
 
@@ -88,6 +105,10 @@ public:
 
 private:
 	TUniquePtr<DeadIronContracts::Book> Book;
+	DeadIronContracts::Tuning BaseTune;
+	// The level the shop's prices were last set for, on this machine.
+	FString PricedFor;
+	void UseLevel();
 	UPROPERTY() TObjectPtr<ADIContractState> State;
 	std::vector<DeadIronContracts::TypeDef> TypeList;
 	DeadIronContracts::Prices PriceList;

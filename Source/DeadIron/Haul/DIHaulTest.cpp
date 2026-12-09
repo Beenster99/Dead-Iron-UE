@@ -4,6 +4,7 @@
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fix/DIFixComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Haul/DIHaulSubsystem.h"
@@ -19,6 +20,7 @@
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Workshop/DITeardownComponent.h"
 
@@ -73,6 +75,25 @@ void ADIHaulTest::Quit()
 {
 	Step = 1000;
 	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+void ADIHaulTest::Drive(ADITruck* T, float Throttle, float Brake, bool bHandbrake, bool bStarter, bool bClimb)
+{
+	if (!T) return;
+	FDITruckControls C;
+	C.bMaster = true;
+	C.bStarter = bStarter;
+	C.Throttle = Throttle;
+	C.Brake = Brake;
+	// (Cranked in neutral: in gear her starter doesn't turn her, as the drive test starts its trucks.)
+	C.Gear = bStarter || Throttle <= 0.f ? 0 : 1;
+	// (Up a lorry's ramps as a driver would take them: low range, four-wheel drive, the diffs locked. In
+	// high range a Scout got 35 cm up the Carrier's and stalled, 9 Dec.)
+	C.Range = bClimb ? 0 : 1;
+	C.bFourWD = bClimb;
+	C.bDiffLock = bClimb;
+	C.bHandbrake = bHandbrake;
+	T->HostSetControls(C);
 }
 
 bool ADIHaulTest::StandLorry(const FVector& Around)
@@ -335,6 +356,27 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		DeadIronSim::WinchState* Wn = RW && Slot >= 0 ? RW->Winch(Slot) : nullptr;
 		if (Wn) Wn->Lever = 1;
 		if (!Haul->CarriedOn(D)) { Fail(TEXT("home"), TEXT("let go on the way up")); return; }
+		if (In >= NextWind)
+		{
+			// (Where the deck has her and where she is drawn: held kinematic on the deck, the two are one.)
+			NextWind = In + 3.0;
+			const FVector SimAt = D->SimState() ? DITruckFrame::ToUnreal(D->SimState()->Pos) : FVector::ZeroVector;
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: winding %.1f s: she is drawn at %s, her sim at %s, %s, %s; the Carrier at %s turned %s at %.0f cm/s"), In,
+				*D->GetActorLocation().ToCompactString(), *SimAt.ToCompactString(), D->UsesPhysicsBody() ? TEXT("simulating") : TEXT("not simulating"),
+				D->OnDeck() ? TEXT("held on the deck") : TEXT("not held"), *L->GetActorLocation().ToCompactString(), *L->GetActorRotation().ToCompactString(), L->GetVelocity().Size());
+			// What the Carrier's body met since the last line, and the outside pulls on her now (the deck's
+			// loads, the winch's): what moves her while she is meant to stand.
+			TMap<FString, DITruckPhysics::FContactSeen> Met;
+			DITruckPhysics::TakeContacts(Met);
+			for (const TPair<FString, DITruckPhysics::FContactSeen>& Hit : Met)
+				UE_LOG(LogDeadIron, Display, TEXT("haul test:   the Carrier met %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *Hit.Key,
+					Hit.Value.Points, Hit.Value.Disabled, Hit.Value.MinSeparationCm, *Hit.Value.Normal.ToCompactString(), *Hit.Value.Where.ToCompactString());
+			DITruckPhysics::WatchContacts(L);
+			if (const DeadIronSim::TruckState* Ls = L->SimState())
+				for (const DeadIronSim::OutsideForce& Pl : Ls->Pulls)
+					UE_LOG(LogDeadIron, Display, TEXT("haul test:   a pull on the Carrier: %.0f N (%.0f, %.0f, %.0f) at (%.2f, %.2f, %.2f) m"), Pl.F.Length(), Pl.F.x, Pl.F.y, Pl.F.z, Pl.At.x, Pl.At.y, Pl.At.z);
+			if (const DeadIronSim::WinchState* Wd = Wn) { UE_LOG(LogDeadIron, Display, TEXT("haul test:   her winch: tension %.0f N, cable %.2f m, %s"), Wd->Tension, Wd->Cable, Wd->Slack ? TEXT("slack (the deck moves her)") : TEXT("pulling")); }
+		}
 		if (!Haul->IsHome(D))
 		{
 			if (In > 120.0) Fail(TEXT("home"), TEXT("not home after 2 minutes of winding"));
@@ -370,10 +412,32 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 9:
-		if (In < 2.0) return;
+	{
+		// How the Carrier stands with her home and the ramps up, every half second, against the ground under
+		// her (9 Dec: the lorry leant 12.9 deg, past her handbrake's 12, 3.7 s after home, and she slid off).
+		if (In >= NextLean)
+		{
+			NextLean = In + 0.5;
+			const FRotator R = L->GetActorRotation();
+			const double Lean = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(L->GetActorUpVector().Z, -1.0, 1.0)));
+			FHitResult G;
+			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIHaulTestGround), false, L);
+			Q.AddIgnoredActor(D);
+			double Slope = -1;
+			if (W->LineTraceSingleByChannel(G, L->GetActorLocation() + FVector(0, 0, 50), L->GetActorLocation() - FVector(0, 0, 800), ECC_Visibility, Q))
+				Slope = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(G.ImpactNormal.Z, -1.0, 1.0)));
+			const UPrimitiveComponent* B = Cast<UPrimitiveComponent>(L->GetRootComponent());
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: %.1f s after ramps-up: the Carrier pitch %.1f roll %.1f (leans %.1f deg; ground %.1f deg), %.0f cm/s, %s, %s; the Ranger %s"),
+				In, R.Pitch, R.Roll, Lean, Slope, B ? B->GetPhysicsLinearVelocity().Size() : 0.0, L->bResting ? TEXT("resting") : TEXT("awake"),
+				L->SimState() && L->SimState()->Handbrake ? TEXT("handbrake on") : TEXT("handbrake off"), Haul->IsHome(D) ? TEXT("home") : TEXT("NOT home"));
+		}
+		if (In < 6.0) return;
+		if (!Haul->IsHome(D)) { Fail(TEXT("stays-home"), TEXT("she left the deck after the ramps folded (see the 'after ramps-up' lines)")); return; }
+		Pass(TEXT("stays-home (6 s with her ramps up)"));
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("haul_home.png"), false, false);
 		Next();
 		return;
+	}
 	case 10:
 	{
 		// (V5) The Sixty low trailer: stood on clear ground near the player, a trailer with a deck.
@@ -424,8 +488,158 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 	case 13:
 		if (In < 2.0) return;
 		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("haul_sixty.png"), false, false);
+		Step = 50;   // (the drive-up, then back to the rear winch)
+		StepAt = Age;
+		return;
+	case 50:
+		// A second Carrier on clear ground, her ramps let down.
+		if (In < 2.0) return;
+		if (!Me || !StandKind(TEXT("carrier"), Me->GetActorLocation(), Lorry2)) { Fail(TEXT("drive-up"), TEXT("nowhere clear for a second Carrier")); return; }
 		Next();
 		return;
+	case 51:
+	{
+		ADITruck* C2 = Lorry2.Get();
+		if (!C2) { Fail(TEXT("drive-up"), TEXT("the second Carrier went")); return; }
+		if (In < 3.0) return;
+		const FString Why = Haul->HostToggleRamps(C2);
+		if (!Why.IsEmpty()) { Fail(TEXT("drive-up"), TEXT("her ramps wouldn't go down: ") + Why); return; }
+		Next();
+		return;
+	}
+	case 52:
+	{
+		ADITruck* C2 = Lorry2.Get();
+		UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+		const UDITruckRamps* R = C2 ? UDITruckRamps::Of(C2) : nullptr;
+		if (!C2 || !R || !Trucks) { Fail(TEXT("drive-up"), TEXT("the second Carrier went")); return; }
+		if (Haul->RampsOpen(C2) < 1.0)
+		{
+			if (In > 30.0) Fail(TEXT("drive-up"), FString::Printf(TEXT("her ramps %.0f %% down after 30 s"), Haul->RampsOpen(C2) * 100.0));
+			return;
+		}
+		if (In < 1.0) return;
+		// A Scout 5 m back from their foot, square to her, nose to them.
+		UpFoot = R->FootAt();
+		UpDir = (C2->GetActorLocation() - UpFoot).GetSafeNormal2D();
+		const FVector At = UpFoot - UpDir * 500.f;
+		// (Spawn's yaw is where her nose heads: DITruckFrame SimYawOf.)
+		Climber = Trucks->Spawn(TEXT("scout"), At + FVector(0, 0, 60.f), float(UpDir.Rotation().Yaw));
+		if (!Climber.IsValid()) { Fail(TEXT("drive-up"), TEXT("couldn't stand a Scout behind her ramps")); return; }
+		UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: ramps' foot %s, a Scout at %s heading %s"), *UpFoot.ToString(), *At.ToString(), *UpDir.ToString());
+		if (Cam)
+		{
+			const FVector Side(-UpDir.Y, UpDir.X, 0.f);
+			const FVector From = UpFoot + Side * 900.f - UpDir * 300.f + FVector(0, 0, 300.f);
+			Cam->SetActorLocationAndRotation(From, (UpFoot - From).Rotation());
+		}
+		Next();
+		return;
+	}
+	case 53:
+	{
+		ADITruck* S = Climber.Get();
+		if (!S) { Fail(TEXT("drive-up"), TEXT("the Scout went")); return; }
+		Drive(S, 0.f, 0.f, true, false);
+		// She is dealt a condition as found (she may not start): this is about the ramps, so she is made
+		// healthy first, as the water test makes its Ranger (the first run: her engine never ran).
+		if (!bClimberHealed)
+			if (UDIFixComponent* F = S->FindComponentByClass<UDIFixComponent>())
+			{
+				bClimberHealed = true;
+				UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: the Scout made healthy: %s"), *F->HostDeal(TEXT("healthy")));
+				StepAt = Age;
+				return;
+			}
+		if (In < 4.0) return;
+		if (!bClimberHealed) { Fail(TEXT("drive-up"), TEXT("the Scout has no fix component to make her healthy")); return; }
+		UpZ0 = S->GetActorLocation().Z;
+		UpBestAlong = -1e9;
+		UpBestRise = 0;
+		Next();
+		return;
+	}
+	case 54:
+	{
+		ADITruck* S = Climber.Get();
+		if (!S || !S->SimState()) { Fail(TEXT("drive-up"), TEXT("the Scout went")); return; }
+		const bool bRunning = S->SimState()->Engine.Running;
+		// (Cranked in bursts, as a driver does: a second on, half a second off.)
+		const bool bCrank = !bRunning && FMath::Fmod(In, 1.5) < 1.0;
+		Drive(S, bRunning ? 0.8f : 0.f, 0.f, !bRunning, bCrank, true);
+		if (In > 30.0 && !bUpWatched)
+		{
+			bUpWatched = true;
+			DITruckPhysics::TakeContacts(UpSeenDiscard);
+			DITruckPhysics::WatchContacts(S);
+		}
+		const FVector P = S->GetActorLocation();
+		const double Along = FVector::DotProduct(P - UpFoot, UpDir);
+		const double Rise = P.Z - UpZ0;
+		UpBestAlong = FMath::Max(UpBestAlong, Along);
+		UpBestRise = FMath::Max(UpBestRise, Rise);
+		const FString Seen = FString::Printf(TEXT("her middle %.0f cm past the ramps' foot, %.0f cm up (best %.0f cm up), %.2f m/s at %.0f rpm, gear %d range %d"), Along, Rise, UpBestRise,
+			S->SimState()->Speed, S->SimState()->Engine.Rpm, int32(S->SimState()->Gear), int32(S->SimState()->Range));
+		if (Along > 200.0 && Rise > 25.0)
+		{
+			DITruckPhysics::WatchContacts(nullptr);
+			Pass(TEXT("drive-up (") + Seen + FString::Printf(TEXT(", %.1f s)"), In));
+			Next();
+			return;
+		}
+		if (Along > 150.0 && UpBestRise < 10.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), TEXT("she drove through the ramps: ") + Seen); return; }
+		if (In > 40.0)
+		{
+			// (Each wheel: on something or not, its load, spin against the ground, sunk and how soft, to tell a
+			// wheel spinning on the rails or in the mud behind them from one held by her body on something.)
+			FString Wheels;
+			for (const DeadIronSim::WheelState& Wh : S->SimState()->Wheels)
+				Wheels += FString::Printf(TEXT(" [%s %.0f N, slip %.2f m/s, sunk %.0f cm, soft %.2f]"), Wh.Contact ? TEXT("on") : TEXT("off"), Wh.Load, Wh.Slip, Wh.Sink * 100.0, Wh.Soft);
+			UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up stalled: wheels%s; clutch %.2f, engine torque %.0f N m"), *Wheels, S->SimState()->Engine.Clutch, S->SimState()->Engine.Torque);
+			// What her body touched in the last few seconds of trying (watched from 30 s on).
+			TMap<FString, DITruckPhysics::FContactSeen> Met;
+			DITruckPhysics::TakeContacts(Met);
+			DITruckPhysics::WatchContacts(nullptr);
+			for (const TPair<FString, DITruckPhysics::FContactSeen>& Hit : Met)
+				UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *Hit.Key,
+					Hit.Value.Points, Hit.Value.Disabled, Hit.Value.MinSeparationCm, *Hit.Value.Normal.ToCompactString(), *Hit.Value.Where.ToCompactString());
+			if (Met.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: her body met nothing in Chaos")); }
+			// Which of the lorry's shapes she is against (welded into the lorry's body, they all report as its root):
+			// every shape of hers with physics near each point met on the lorry, in the lorry's frame.
+			if (ADITruck* Lo = Lorry2.Get())
+				for (const TPair<FString, DITruckPhysics::FContactSeen>& Hit : Met)
+				{
+					if (!Hit.Key.StartsWith(Lo->GetName())) continue;
+					const FVector World = S->GetActorTransform().TransformPosition(Hit.Value.Where);
+					const FVector InLorry = Lo->GetActorTransform().InverseTransformPosition(World);
+					UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up: on the lorry at %s in its frame (cm); the ramps' foot at %s"), *InLorry.ToCompactString(),
+						*Lo->GetActorTransform().InverseTransformPosition(UpFoot).ToCompactString());
+					TArray<UPrimitiveComponent*> Prims;
+					Lo->GetComponents<UPrimitiveComponent>(Prims);
+					for (const UPrimitiveComponent* Pc : Prims)
+					{
+						if (!Pc || Pc->GetCollisionEnabled() != ECollisionEnabled::QueryAndPhysics) continue;
+						const FBox B = Pc->Bounds.GetBox();
+						if (B.ComputeSquaredDistanceToPoint(World) > FMath::Square(15.0)) continue;
+						UE_LOG(LogDeadIron, Display, TEXT("haul test: drive-up:   near it: %s (%s), %s..%s in the lorry's frame"), *Pc->GetName(), *Pc->GetClass()->GetName(),
+							*Lo->GetActorTransform().InverseTransformPosition(B.Min).ToCompactString(), *Lo->GetActorTransform().InverseTransformPosition(B.Max).ToCompactString());
+					}
+				}
+		}
+		if (In > 40.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("drive-up"), FString::Printf(TEXT("not up them after 40 s (engine %s): "), bRunning ? TEXT("running") : TEXT("not running")) + Seen); return; }
+		return;
+	}
+	case 55:
+	{
+		// She is stopped and both go; on to the rear winch.
+		if (ADITruck* S = Climber.Get()) Drive(S, 0.f, 1.f, true, false);
+		if (In < 1.0) return;
+		if (Climber.IsValid()) Climber->Destroy();
+		if (Lorry2.IsValid()) Lorry2->Destroy();
+		Step = 14;
+		StepAt = Age;
+		return;
+	}
 	case 14:
 	{
 		// (V5 PR 4) A second winch slot of hers in the recovery world. Since 0.8.0 the Carrier's is her bumper

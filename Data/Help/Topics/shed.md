@@ -18,11 +18,12 @@ hanging from the purlins. It is lit day and night.
 | Where | What |
 |---|---|
 | **Back wall, left** | The long workbench (an upgrade) with its pegboard of spanners, sockets, pliers and hammers (another) |
-| **Left wall** | Steel shelving to put things on (an upgrade), the workshop radio and the straps and ropes rack |
+| **Left wall** | Steel shelving to put things on (an upgrade) and the straps and ropes rack |
 | **Left of the floor** | An engine stand, axle stands and the work lights, each bought (blasting, priming and painting work anywhere in the shed) |
 | **Over the truck bay** | The overhead hoist on its beam, over her engine; its remote in the cradle on the east wall ([[overhead-hoist]]) |
 | **Behind the truck** | Shelving, spare tyres, an oil drum and the pressure washer |
-| **Right wall** | The compressor, the welder and gas, the generator (once bought: [[work-lights]]), the noticeboard, more shelves and the metal bin |
+| **Right wall** | The compressor, the welder and gas, the office corner, the generator (once bought: [[work-lights]]) under the noticeboard, more shelves and the metal bin |
+| **The office corner** | A steel desk and its chair against the right wall under the noticeboard: the parts book with its telephone ([[shop]]), the CB set ([[cb-radio]]) and the workshop radio stand on it, and the shelf of workshop manuals ([[workshop-manuals]]) hangs over it. Look at any of them and click |
 
 On the estate you start in the same shed, standing alone on the levelled yard at Glen Saddell with its
 open front to the yard.

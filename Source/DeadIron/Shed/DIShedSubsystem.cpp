@@ -242,10 +242,20 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said, bool 
 		const DeadIronShed::Offer* O = Find(Kind);
 		const FString Name = O ? FString(UTF8_TO_TCHAR(O->Name.c_str())) : Kind.ToString();
 		LastOrdered.Reset();
-		Said = O && (O->bCrane || O->bTrailer) ? FString::Printf(TEXT("Mr Hughes has no second-hand %s"), *Name.ToLower()) : FString(TEXT("Your first truck comes free and sound: there's no second-hand one of her yet"));
+		Said = O && (O->bCrane || O->bTrailer) ? FString::Printf(TEXT("Mr Hughes has no second-hand %s"), *Name.ToLower()) : FString(TEXT("Mr Hughes has no second-hand one in"));
 		return false;
 	}
 	return HostOrderIn(Kind, For, Said, bSecondHand ? FName(TEXT("dead")) : FName());
+}
+
+bool UDIShedSubsystem::HostStandStart(FName Kind, APawn* For, FName Condition, const FString& Fix, FString& Said)
+{
+	bStartGift = true;
+	StartFix = Fix;
+	const bool bOk = HostOrderIn(Kind, For, Said, Condition.IsNone() ? FName(TEXT("rough")) : Condition);
+	bStartGift = false;
+	StartFix.Reset();
+	return bOk;
 }
 
 bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName Condition)
@@ -270,8 +280,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 	const FName OfferId = Kind;
 	const FName Variant = O->Variant.empty() ? NAME_None : FName(UTF8_TO_TCHAR(O->Variant.c_str()));
 	Kind = FName(UTF8_TO_TCHAR(O->Stands().c_str()));
-	// What she costs from the team's purse (Contracts/DIContractSubsystem: the first truck of a game is
-	// free; hands-off test runs are charged nothing), and the condition she was asked for.
+	// What she costs from the team's purse (Contracts/DIContractSubsystem, on the game's Economy level; hands-off test runs are charged nothing), and the condition she was asked for.
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
 	const bool bTruck = !O->bCrane && !O->bTrailer;
 	const DeadIronShop::VehicleCondition* In = nullptr;
@@ -284,7 +293,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			return false;
 		}
 	}
-	const int32 ListPrice = Con ? Con->PriceOf(Kind, bTruck) : 0;
+	const int32 ListPrice = Con && !bStartGift ? Con->PriceOf(Kind, bTruck) : 0;
 	const int32 Price = In ? DeadIronShop::VehiclePriceIn(ListPrice, *In) : ListPrice;
 	// (Under the list price she is paid for by HostCharge, as Mr Hughes's second-hand trucks were; at
 	// the list price, or free, by HostBought, which also marks the free first truck taken.)
@@ -381,6 +390,8 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 				Said = Why.IsEmpty() ? FString(TEXT("The purse can't pay for her")) : Why;
 				return false;
 			}
+			// (Its papers come with it: on the hardest Economy level its manual opens.)
+			if (bCutPrice && Con) Con->HostMarkSurveyed(Kind);
 			// Her body at the condition's age, and her engine and systems found in its state (one her kind
 			// can be found in: otherwise one of the yard's faults, or sound for a runner).
 			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(In->Age));
@@ -388,9 +399,10 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			if (UDIVehicleUpgradeSubsystem* Ups = UDIVehicleUpgradeSubsystem::Get(this)) Ups->HostArrival(T, float(In->Age));
 			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this))
 			{
-				FString Found = UTF8_TO_TCHAR(In->Fix.c_str());
-				const bool bRuns = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
-				if (In->Fix != "random" && T->Sim() && !DeadIronFix::ConditionFits(In->Fix, T->Sim()->Spec())) Found = bRuns ? TEXT("healthy") : TEXT("random");
+				FString Found = bStartGift && !StartFix.IsEmpty() ? StartFix : FString(UTF8_TO_TCHAR(In->Fix.c_str()));
+				const std::string FixAs = TCHAR_TO_UTF8(*Found);
+				const bool bRuns = DeadIronFix::ConditionFaults(FixAs).empty() && FixAs != "random";
+				if (FixAs != "random" && T->Sim() && !DeadIronFix::ConditionFits(FixAs, T->Sim()->Spec())) Found = bRuns ? TEXT("healthy") : TEXT("random");
 				Fix->HostFitOutAs(T, Found);
 			}
 			// Older and rougher: likelier one or two oil leaks, mostly the cheap ones, each found grimed with fresh
@@ -405,11 +417,12 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			T->Tags.AddUnique(ADITruck::OwnedTag);
 			LastOrdered = T;
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s (%s) for %d: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *Condition.ToString(), Price, *At.ToString(), Yaw);
-			const bool bSound = In->Fix == "healthy";
-			const bool bRunner = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
+			const std::string FixSaid = bStartGift && !StartFix.IsEmpty() ? std::string(TCHAR_TO_UTF8(*StartFix)) : In->Fix;
+			const bool bSound = FixSaid == "healthy";
+			const bool bRunner = DeadIronFix::ConditionFaults(FixSaid).empty() && FixSaid != "random";
 			Said = FString::Printf(TEXT("The %s stands out in the yard%s%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""),
 				bSound ? TEXT("") : bRunner ? TEXT(". She has stood a while: check her oil and water") : TEXT(". She won't start as she is: find what's wrong"));
-			if (!bCutPrice && Con) Con->HostBought(Kind, bTruck, Name);
+			if (!bCutPrice && Con && !bStartGift) Con->HostBought(Kind, bTruck, Name);
 			return true;
 		}
 		// (Rights herself if she lands over in her first seconds, as the start's truck does.)

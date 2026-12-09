@@ -2,8 +2,8 @@
 
 Two sets, real size, worn as an old estate's would be:
 
-  shed   the base station on its own shelf by the shed's noticeboard: a painted plank on two pressed
-         steel brackets screwed to the wall; a 40-channel base set in a woodgrain case (brushed front,
+  shed   the base station on the office desk under the shed's noticeboard (its wall shelf went, 2026-12-09):
+         a 40-channel base set in a woodgrain case (brushed front,
          S/RF meter, red channel figures, knurled channel knob, volume, squelch, RF and mic gain,
          toggles), on rubber feet; a 13.8 V power supply in a grey steel box (voltmeter, rocker, red and
          black terminals) with its leads to the set; a desk microphone on a weighted base with a press
@@ -16,8 +16,8 @@ Two sets, real size, worn as an old estate's would be:
 
 Frames (Blender's, metres, z up, the front +x):
 
-  shed   origin on the wall at the middle of the shelf's back edge, level with the shelf's top: the
-         shelf comes out of the wall along +x, the wall is the plane x = 0 (nothing goes behind it)
+  shed   origin on the wall at the desk's top, behind the middle of the set: the desk comes out of the
+         wall along +x, the wall is the plane x = 0 (nothing goes behind it), the desk's top z = 0
   cab    origin at the middle of the bracket's top face, where it is screwed up under the dash: all of
          it hangs below z = 0, its front (the faceplate) +x toward whoever sits in the cab
 
@@ -320,25 +320,13 @@ def build_cab(M):
 
 
 # ---------------------------------------------------------------------------------------------
-# The shed's base station, on its shelf
+# The shed's base station, on the office desk
 
 def build_shed(M):
     parts = []
-    SW, SD, ST = 0.42, 0.28, 0.018                  # the shelf: along the wall (y), out (x), thick
-    parts.append(K.box("shelf", (SD, SW, ST), at=(0.0035 + SD / 2, 0, -ST / 2), mat=M["plank"], bev=0.0025))
-    # Two pressed steel brackets: a leg on the wall, an arm under the shelf, a brace between, screws.
-    for s in (1, -1):
-        y = s * 0.165
-        outline = [(0.0, -0.215), (0.0035, -0.215), (0.0035, -0.04), (0.20, -0.0185), (0.24, -0.0185), (0.24, -0.0175), (0.0, -0.0175)]
-        parts.append(K.extrude_outline("leg", [(0.0005, -0.215), (0.0035, -0.215), (0.0035, -0.0182), (0.0005, -0.0182)], 0.026, M["bracketpaint"], plane="XZ", at=(0, y, 0), bev=0.0004))
-        parts.append(K.extrude_outline("arm", [(0.0028, -0.0215), (0.235, -0.0215), (0.235, -0.0182), (0.0028, -0.0182)], 0.026, M["bracketpaint"], plane="XZ", at=(0, y, 0), bev=0.0004))
-        brace = K.pipe("brace", [(0.006, y, -0.19), (0.10, y, -0.10), (0.19, y, -0.024)], 0.0045, M["bracketpaint"], res=8)
-        parts.append(brace)
-        for z in (-0.06, -0.17):
-            parts.append(K.cyl("wscrew", 0.0045, 0.002, 20, M["zinc"], axis="X", at=(0.0043, y, z)))
-        parts.append(K.cyl("sscrew", 0.004, 0.0016, 20, M["zinc"], at=(0.17, y, -0.0222)))
-        del outline
-    # The base set: a woodgrain wrap, a brushed front, feet on the shelf.
+    # (On the office desk since 2026-12-09, the person: "On the table should be ... The CB radio": the painted
+    # plank and its two pressed steel brackets on the wall are gone; the desk's top is z = 0, the wall x = 0.)
+    # The base set: a woodgrain wrap, a brushed front, feet on the desk.
     W, D, H = 0.265, 0.205, 0.088
     cy = -0.065
     bx, fx = 0.065, 0.065 + D
@@ -466,7 +454,7 @@ def build_shed(M):
     parts.append(K.cyl("micpivot", 0.004, 0.044, 20, M["chrome"], axis="Y", at=(piv.x, piv.y, piv.z + 0.016)))
     cord = [(mx, my - 0.044, 0.008), (mx + 0.05, my - 0.065, 0.0055), (sock[0] + 0.045, sock[1] + 0.006, 0.010), (sock[0] + 0.040, sock[1], sock[2] - 0.006), (sock[0] + 0.031, sock[1], sock[2])]
     parts.append(K.pipe("deskcord", cord, 0.0024, M["cable"], res=8))
-    info = {"name": "Shed CB set", "about": "a 40-channel base station, its power supply and desk mic, on a shelf by the noticeboard",
+    info = {"name": "Shed CB set", "about": "a 40-channel base station, its power supply and desk mic, on the office desk under the noticeboard",
             "front": [1.0, 0.0, 0.0], "mount": [0.0, 0.0, 0.0],
             "use": [fx + 0.05, cy, zc]}
     return parts, info
@@ -575,7 +563,7 @@ def main(argv):
             index["sets"][i] = rec
     if not quick:
         index["about"] = ("CB sets made by Tools/radio/blender_cb_sets.py. Blender frame (m): z up, the front +x. shed: origin on "
-                          "the wall (x = 0) at the middle of the shelf's back edge, level with its top. cab: origin at the middle of "
+                          "the wall (x = 0) behind the set, level with the office desk's top. cab: origin at the middle of "
                           "the bracket's top face, screwed up under the dash; all of it below z = 0. use_m: where a player works it "
                           "(in front of its knobs). glTF files are y up. Tools/radio/ue_import_radio.py imports them to /Game/Radio.")
         index["sets"] = dict(sorted(index["sets"].items()))
