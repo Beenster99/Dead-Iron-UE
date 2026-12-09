@@ -48,7 +48,7 @@ private:
 	// The sweep: which side (0 her left, 1 her right, 2 her ends), how far along it, and the last word sent.
 	int32 Side = 0;
 	double Sweep = 0.0, SinceSent = 0.0, WashedFor = 0.0;
-	double CoatAtStart = 0.0;
+	double CoatAtStart = 0.0, PlasteredAt = -1.0;
 	int32 LastPct = 0;
 	bool bSawMist = false, bSawMud = false, bSawCoatOff = false, bSawHer = false;
 	// The aim step: where the look met her up her side and low down, and the mud daubed there.
@@ -56,6 +56,13 @@ private:
 	double AimThick0 = 0.0, LowThick0 = 0.0, AimUp = 1.0;
 	double SideX = 0.0;   // how far out her side is where the aim met it (m, her design frame); the sweep aims there
 	int32 JetTicks = 0, JetOnHer = 0;   // step 7: ticks swept, and how many the jet's aim really met her
+	// Step 7: places on her the jet's aim met (her body, not a tyre: their coats are their own), with the coat
+	// there then, to see it come off where the jet has been.
+	struct FJetMark { FVector At, N; double Thick0 = 0.0, When = 0.0; };
+	TArray<FJetMark> JetMarks;
+	int32 JetMarksOff = 0;
+	double JetMostThick = -1.0;
+	double SweepFrames = 0.0, SweepSeconds = 0.0, SlowestFrame = 0.0;   // step 8: how fast it drew
 	double BandsAtStart[8] = {};
 
 	ADICharacter* Player() const;

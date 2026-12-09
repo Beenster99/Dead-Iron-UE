@@ -38,6 +38,15 @@ int main()
 	G.Taken();
 	G.Set(3, 0, 400.0f);
 	Check(!G.Dirty(), "the same again sends nothing");
+	// A burn's surface in cell (-2, 0): the drop rings there, nowhere else.
+	G.Set(-2, 0, -20.0f, true);
+	Check(G.Dirty() && G.WaterAt(-2 * 50.0 + 10.0, 10.0) && !G.WaterAt(-30.0, -30.0) && !G.WaterAt(3 * 50.0 + 10.0, 20.0),
+		"water's surface is marked as water, the ground and the roof aren't");
+	G.Taken();
+	G.Set(-2, 0, -20.0f, false);
+	Check(G.Dirty() && !G.WaterAt(-2 * 50.0 + 10.0, 10.0), "water gone (dried up) is sent again");
+	G.Set(-2, 0, 0.0f);
+	G.Taken();
 	std::vector<FCoverGrid::FEdge> E;
 	G.Edges(100.0f, 7, E);
 	bool AtEaves = !E.empty();
@@ -51,6 +60,7 @@ int main()
 	Check(G.StopZ(3 * 50.0 + 10.0, 20.0) == FCoverGrid::Open && !G.Known(20, 0), "moving away forgets what is out of the window");
 	bool AnyOld = false;
 	for (float Z : G.Texels()) AnyOld = AnyOld || Z == 400.0f;
+	for (uint8_t W : G.WaterTexels()) AnyOld = AnyOld || W != 0;
 	Check(!AnyOld, "no far cell's cover is left in a near cell's slot");
 	G.Centre(-1000000, 1000000);
 	G.Next(1, 2, Next);

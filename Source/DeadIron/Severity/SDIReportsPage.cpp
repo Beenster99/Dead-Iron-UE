@@ -1,4 +1,5 @@
 #include "Severity/SDIReportsPage.h"
+#include "UI/Front/DIStyle.h"
 
 #include "GameFramework/Pawn.h"
 #include "Severity/DISeverityComponent.h"
@@ -14,7 +15,7 @@
 
 namespace DIReportsPageDetail
 {
-FSlateFontInfo Font(int32 Size, bool bBold = false) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
+FSlateFontInfo Font(int32 Size, bool bBold = false) { return FDIStyle::Info(bBold ? EDIFace::Heading : EDIFace::Value, Size + 2); }
 const FLinearColor Ink(0.11f, 0.09f, 0.07f);
 const FLinearColor Paper(0.93f, 0.91f, 0.85f);
 const FLinearColor Picked(0.98f, 0.86f, 0.45f);

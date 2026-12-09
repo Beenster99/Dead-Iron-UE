@@ -1,4 +1,5 @@
 #include "UI/SDIMapPicker.h"
+#include "UI/Front/DIStyle.h"
 
 #include "DeadIron.h"
 #include "Engine/Texture2D.h"
@@ -19,7 +20,7 @@ namespace MP = DeadIronSim::MapPicker;
 
 namespace
 {
-FSlateFontInfo PickerFont(int32 Size, bool bBold = false) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size); }
+FSlateFontInfo PickerFont(int32 Size, bool bBold = false) { return FDIStyle::Info(bBold ? EDIFace::Heading : EDIFace::Value, Size + 2); }
 const int32 Sizes[] = {4000, 6000, 8000, 10000};
 // Britain and a margin: the view stays over it.
 constexpr double LatLo = 49.3, LatHi = 61.2, LonLo = -9.5, LonHi = 2.5;

@@ -424,13 +424,13 @@ void FinishTests()
 	SIMTEST_NEAR(L.Colour.G, 0.117, 1e-9, "as she came she wears her own paint");
 	SIMTEST_CHECK(JobWord(0.97) == "a perfect coat" && JobWord(0.6, 0.2) == "patchy, with runs", "Torque Shed's words");
 
-	SIMTEST_SECTION("Finish: a blast finishes by itself at 80 % covered (the person, 1 Dec 2026)");
-	SIMTEST_NEAR(AutoDoneShare(EAct::Blast), 0.8, 1e-12, "blasting finishes the part at 80 %");
+	SIMTEST_SECTION("Finish: a blast finishes by itself at 90 % covered (the person, 0.13.0: it was 80 %)");
+	SIMTEST_NEAR(AutoDoneShare(EAct::Blast), 0.9, 1e-12, "blasting finishes the part at 90 %");
 	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), 0.8, 1e-12, "priming finishes the part at 80 % (the person, 1 Dec 2026)");
 	SIMTEST_NEAR(AutoDoneShare(EAct::Paint), 0.8, 1e-12, "painting finishes the part at 80 %");
-	SIMTEST_NEAR(AutoDoneShare(EAct::Prime), AutoDoneShare(EAct::Blast), 1e-12, "a coat finishes at the same mark as a blast");
-	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.8, 0.8), 1.0, 1e-12, "a blast at the 80 % mark scores as whole");
-	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.79, 0.79), 0.79, 1e-12, "short of the mark it keeps its own score");
+	SIMTEST_CHECK(AutoDoneShare(EAct::Blast) > AutoDoneShare(EAct::Prime), "a blast goes further than a coat before it finishes by itself");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.9, 0.9), 1.0, 1e-12, "a blast at the 90 % mark scores as whole");
+	SIMTEST_NEAR(AutoDoneQuality(EAct::Blast, 0.85, 0.85), 0.85, 1e-12, "short of the mark it keeps its own score");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.8, 0.8), 1.0, 1e-12, "a clean paint coat at the 80 % mark scores as whole");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Prime, 0.8, 0.8), 1.0, 1e-12, "a clean primer coat at the mark scores as whole");
 	SIMTEST_NEAR(AutoDoneQuality(EAct::Paint, 0.8, 0.64), 0.8, 1e-12, "a coat with runs keeps what they cost it");
@@ -439,8 +439,8 @@ void FinishTests()
 	PartFinish Rusty;
 	Rusty.Rust = 0.7;
 	Rusty.Grime = 0.5;
-	Apply(Rusty, Job{EAct::Blast, 0, "", AutoDoneQuality(EAct::Blast, 0.8, 0.8)}, "wing");
-	SIMTEST_NEAR(Rusty.Rust, 0.0, 1e-12, "finished at 80 % it leaves no rust behind");
+	Apply(Rusty, Job{EAct::Blast, 0, "", AutoDoneQuality(EAct::Blast, 0.9, 0.9)}, "wing");
+	SIMTEST_NEAR(Rusty.Rust, 0.0, 1e-12, "finished at 90 % it leaves no rust behind");
 	SIMTEST_CHECK(Rusty.bBlasted && Rusty.Grime == 0 && Check(Rusty, Job{EAct::Prime, 0, "", 0, 0}).empty(), "bare, clean and ready for primer");
 }
 
@@ -1076,7 +1076,8 @@ void HoldTests()
 	SIMTEST_CHECK(DistFor(V3(400, 200, 150)) == MaxDist, "never out of reach");
 	SIMTEST_CHECK(MaxDist >= 220.0, "it goes well away from you to spray (0.11.0: \"I could not move the object far away from me\")");
 	SIMTEST_CHECK(MaxDist + 30.0 < DeadIronWorkshop::FinePaint::Blaster(V3(), V3(1, 0, 0)).Reach, "held inside the blaster's reach");
-	SIMTEST_CHECK(KeyTurn >= 60.0 && KeyTurn <= 180.0, "the arrow keys turn it at a steady pace");
+	SIMTEST_CHECK(KeyTurn >= 180.0 && KeyTurn <= 360.0, "the arrow keys turn it briskly (0.13.0: quicker), still a steady pace");
+	SIMTEST_CHECK(MouseTurn * 300.0 >= 180.0 && MouseTurnMost >= 40.0, "a sweep of the mouse turns it half round and more");
 	SIMTEST_CHECK(Nearer(MinDist, -3) == MinDist && Nearer(MaxDist, 2) == MaxDist && Nearer(80, 1) == 80 + WheelStep, "the wheel brings it nearer or further, within reach");
 	// Its middle where it is held, however it is turned.
 	const V3 Mid(12, -3, 40);

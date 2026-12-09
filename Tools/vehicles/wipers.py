@@ -35,6 +35,8 @@ import os
 import re
 import struct
 import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wear'))
+import bake_wear  # noqa: E402  (its baked_from: a part's wear bake is still what this wrote)
 
 import numpy as np
 
@@ -106,8 +108,10 @@ SPEC = {
         'pivot': [0.5, 2.48, 3.238], 'axis': list(norm((0, 0.224, 0.975))),
         'box': ([0.48, 2.46, 3.18], [0.93, 2.57, 3.26]), 'paneL': 'screenL', 'paneR': 'screenR'})},
     'scout': {'host': 'screenFrame', 'wipers': _pair({
-        # (Hung from the top rail: the motor's housing and its bolts stay on the frame.)
-        'pivot': [0.62, 1.80, 0.493], 'axis': [0.0, 0.0, 1.0],
+        # (Hung from the top rail: the motor's housing and its bolts stay on the frame. Its arm's root rides over the
+        # rail as it swings, as a top-hung wiper's does: only the blade must stay on the glass. 0.13.0 playtest,
+        # "windscreen wipers need to clear more of the windscreen": blades lengthened to reach the glass's foot.)
+        'pivot': [0.62, 1.80, 0.493], 'axis': [0.0, 0.0, 1.0], 'overRail': 0.15,
         'box': ([0.605, 1.44, 0.475], [0.66, 1.812, 0.52]), 'paneL': 'screen', 'paneR': 'screen'})},
     'wayfarer': {'host': 'screenFrame', 'wipers': [
         # (Both park pointing to her left, the right one under the left: not mirror images.)
@@ -510,7 +514,7 @@ def sweep_deg(w, data, pane, sense):
     j = json.loads(data[20:20 + n])
     b = data[28 + n:]
     pts = np.concatenate([accessor(j, b, p['attributes']['POSITION']) for m in j['meshes'] for p in m['primitives']]).astype(float)
-    pts = pts[np.linalg.norm(pts, axis=1) > 0.08]   # (the arm and blade: what's round the spindle stays about it)
+    pts = pts[np.linalg.norm(pts, axis=1) > max(0.08, w.get('overRail', 0.0))]   # (the arm and blade: what's round the spindle stays about it)
     ax = norm(w['axis'])
     piv = np.array(w['pivot'])
     rest = pts + piv
@@ -571,7 +575,8 @@ def main():
     stale = []
     for path, data in sorted(files.items()):
         old = open(path, 'rb').read() if os.path.exists(path) else None
-        if old == data or (path.endswith('.json') and old is not None and json.loads(old) == json.loads(data)):
+        if old == data or (path.endswith('.json') and old is not None and json.loads(old) == json.loads(data)) \
+                or (path.endswith('.glb') and bake_wear.baked_from(path, data)):
             continue
         stale.append(os.path.relpath(path, ROOT))
         if not a.check:

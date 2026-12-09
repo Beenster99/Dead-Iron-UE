@@ -168,7 +168,7 @@ void ColdSky(TorqueWeather::State& Sky, const FWeatherState& W, const FEstateCal
 const std::vector<FSeason>& Seasons()
 {
 	static const std::vector<FSeason> All = {
-		{"autumn", "Autumn (Dead Iron's own)", 0, 0},
+		{"autumn", "Autumn", 0, 0},
 		{"winter", "Winter", 12, 1},
 		{"deepwinter", "Deep winter", 1, 10},
 		{"spring", "Spring", 3, 20},

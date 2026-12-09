@@ -72,12 +72,16 @@ struct Tool
 	// a pass or two) anywhere within its reach, about 1.8 m (the person, 1 Dec 2026: "sandblaster should
 	// work from further away"; it was about a metre): no sweet spot, no pitting (bEven). FarScale 1.2 since
 	// 0.11.0 (parts held up to 2.4 m off): it reaches about 2.8 m.
-	static Tool Blaster() { return {11.0, 9.0, 0.4, 1.0e6, 1.0, 0.4, 1.2, true}; }
+	// (0.13.0, the person: "the spray needs to be quicker": it cuts half as fast again, 9 to 13.5.)
+	static Tool Blaster() { return {11.0, 13.5, 0.4, 1.0e6, 1.0, 0.4, 1.2, true}; }
 	// The primer and spray guns since the clip-style rework (the person, 1 Dec 2026: "create this sort of
 	// experience for sandblasting, priming and painting"): one stroke system for all three. A soft-edged
 	// fan, a little wider and slower than the blaster's, laid wherever it lands within its reach: no
 	// sweet spot, no runs, no dry spray (bEven). Each pass builds the coat up.
 	static Tool Sprayer() { return {13.0, 7.5, 0.45, 1.0e6, 1.0, 0.4, 1.2, true}; }
+	// The primer gun: the sprayer's fan, laying at under half its rate (0.13.0, the person: "The primer seemed to go
+	// on far too quickly"), so a coat of primer takes two or three steady passes as the fine mask shows it.
+	static Tool Primer() { return {13.0, 3.4, 0.45, 1.0e6, 1.0, 0.4, 1.2, true}; }
 };
 
 struct Fan

@@ -12,15 +12,20 @@ public class DeadIron : ModuleRules
 		bUseUnity = false;
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json",
+			// Vehicle/DITruckPhysics: the trucks' bodies are Chaos bodies, stepped in the solver's substeps.
+			"PhysicsCore", "Chaos",
 			// Net/: sessions through the online subsystem (Null for LAN, EOS for friend codes), this
 			// PC's addresses, and asking the router to open the port (UPnP over HTTP).
 			"OnlineSubsystem", "OnlineSubsystemUtils", "Sockets", "Networking", "HTTP",
-			// UI/: the title and pause menus are Slate.
-			"Slate", "SlateCore", "ApplicationCore", "UMG",
+			// UI/: the title and pause menus: their keys and rows in Slate, drawn by CommonUI / UMG widgets (UI/Front).
+			"Slate", "SlateCore", "ApplicationCore", "UMG", "CommonUI", "CommonInput",
 			// World/ and Sim/Ground: the deforming ground near the trucks.
 			"ProceduralMeshComponent",
-			// Recovery/: the winch cable and the kinetic rope are drawn with the Cable component.
+			// (The Cable component drew the winch cable, ropes and leads until 2026-12-08: they are Physics/DIRope's
+			// Chaos ropes now. Kept for anything that still draws one.)
 			"CableComponent",
+			// Physics/: loose things' physical materials (UPhysicalMaterial) and the Chaos ropes.
+			"PhysicsCore",
 			// Recovery/DIRecoverySound: its procedural sound's audio proxy (IAudioProxyDataFactory).
 			"AudioExtensions",
 			// Weather/DICloudGuard and DIWeatherFx read GRHIGlobals.
@@ -36,7 +41,9 @@ public class DeadIron : ModuleRules
 			// and FDIDespatcher loads them before opening the mic (build 28: "No Audio Capture implementations").
 			"AudioCaptureCore", "AudioCapture",
 			// Weather/DIWeatherFx: the rain, splashes, snow and ground mist are Niagara GPU systems.
-			"Niagara" });
+			"Niagara",
+			// Game/DICameraFeel: the camera shakes' perlin-noise pattern (Unreal's EngineCameras plugin).
+			"EngineCameras" });
 		// Weather/DIWeatherNiagaraBuilder: builds those systems in the editor (Tools/ue_build_weather.py).
 		if (Target.bBuildEditor)
 		{

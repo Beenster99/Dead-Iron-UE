@@ -21,6 +21,8 @@ changes nothing. --check (CI) fails if any file is not as it would write it, a m
 mirror is held by fewer than two bolts or by anything but bolts.
 """
 import argparse, json, os, re, struct, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wear'))
+import bake_wear  # noqa: E402  (its baked_from: a part's wear bake is still what this wrote)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -196,7 +198,8 @@ def main():
     stale = []
     for path, data in sorted(files.items()):
         old = open(path, 'rb').read() if os.path.exists(path) else None
-        if old == data or (path.endswith('.json') and old is not None and json.loads(old) == json.loads(data)):
+        if old == data or (path.endswith('.json') and old is not None and json.loads(old) == json.loads(data)) \
+                or (path.endswith('.glb') and bake_wear.baked_from(path, data)):
             continue
         stale.append(os.path.relpath(path, ROOT))
         if not a.check:

@@ -31,6 +31,9 @@
 #include "Sim/Fix/FixSpec.h"
 #include "Sim/Leak/OilRuns.h"
 #include "Sim/Vehicle/RunningGear.h"
+#include "Sim/Wet/BodyWet.h"
+#include "Wet/DIWetSubsystem.h"
+#include "Weather/DIWeather.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sim/Vehicle/VehicleSpec.h"
 #include "Vehicle/DIShapeLook.h"
@@ -145,6 +148,14 @@ bool UDILeakSubsystem::LeakFrom(const ADITruck* T, EFluid Fluid, FVector& Out)
 		Fallback = EDIServicePoint::RadCap;
 		Below = 60.f;
 		break;
+	case EFluid::Water:
+	{
+		// Her body's water: behind one of her wheels, the drops drawn there (HostBodyWater lands it at each in turn).
+		TArray<FVector> Spots;
+		if (WaterSpots(T, Spots) == 0) return false;
+		Out = Spots[int32(FPlatformTime::Seconds() / 1.7) % Spots.Num()];
+		return true;
+	}
 	default:
 		// Her fuel filter's glass bowl and its drain tap.
 		if (const UStaticMeshComponent* M = Shown(T, TEXT("fuelFilter"))) { Out = BottomOf(M); return true; }
@@ -436,7 +447,10 @@ void UDILeakSubsystem::HostStep(float Dt)
 			OilWet Oily;
 			std::array<double, OilLeakCount> EachLeak{};
 			const bool bOily = DIOilLook::SourcesOf(T) && StepTruckOil(OilSpec(), T->Sim()->Spec(), *T->SimState(), Tools.Sump, Dt, Hours, Oily, &EachLeak);
-			if (!R.Any() && !bOily)
+			// Water off her wet body, out of the rain: it runs to her arches and sills and drips off them, and pools
+			// under her on the shed's floor (the person, 0.13.0: "can we have puddles form in the shed?").
+			const double WaterRate = HostBodyWater(T, H, Dt);
+			if (!R.Any() && !bOily && WaterRate <= 0)
 			{
 				for (double& G : H.Gathered) G = 0;
 				continue;
@@ -452,6 +466,8 @@ void UDILeakSubsystem::HostStep(float Dt)
 			for (int32 I = 0; I < FluidCount; ++I)
 			{
 				N.Rate[I] = uint16(FMath::Clamp(FMath::RoundToInt(R.Of[I] * 10000.0), 0, 65535));
+				// (Her body's water: landed by HostBodyWater; sent for the drops drawn.)
+				if (EFluid(I) == EFluid::Water) N.Rate[I] = uint16(FMath::Clamp(FMath::RoundToInt((R.Of[I] + WaterRate) * 10000.0), 0, 65535));
 				if (R.Of[I] <= 0) continue;
 				// Gathered a drop at a time, landed where it falls.
 				H.Gathered[I] += R.Of[I] * Dt;
@@ -490,6 +506,59 @@ void UDILeakSubsystem::HostStep(float Dt)
 		UE_LOG(LogDeadIron, Log, TEXT("DI LEAK: %d puddles (oil %.2f l, coolant %.2f l, fuel %.2f l, water %.2f l), %d trucks leaking"), int32(Field->All().size()),
 			Field->Total(EFluid::Oil), Field->Total(EFluid::Coolant), Field->Total(EFluid::Fuel), Field->Total(EFluid::Water), State ? State->Trucks.Num() : 0);
 	}
+}
+
+int32 UDILeakSubsystem::WaterSpots(const ADITruck* T, TArray<FVector>& Out)
+{
+	Out.Reset();
+	if (!T) return 0;
+	// Behind each wheel, at the bottom of its arch's lip, a hand's breadth in from her side: where the water
+	// running down her wings and sills gathers and drips.
+	const FVector Fwd = T->GetActorForwardVector().GetSafeNormal2D();
+	for (const FDIDrawnWheel& W : T->Wheels())
+	{
+		if (W.Radius <= 0) continue;
+		const FVector Out2 = (W.Hub - T->GetActorLocation()).GetSafeNormal2D();
+		const FVector Side = Out2 - Fwd * FVector::DotProduct(Out2, Fwd);
+		Out.Add(W.Hub - Fwd * (W.Radius * 100.0 * 1.05) - Side.GetSafeNormal() * 8.0 + FVector(0, 0, W.Radius * 100.0 * 0.15));
+	}
+	return Out.Num();
+}
+
+double UDILeakSubsystem::HostBodyWater(ADITruck* T, FHostTruck& H, float Dt)
+{
+	UDIWetSubsystem* Wet = UDIWetSubsystem::Get(this);
+	DeadIronSim::FBodyWet B;
+	if (!Wet || !Wet->HostBody(T, B)) return 0.0;
+	// How much a soaked body holds (litres): water on her panels, in her seams, sills and bed, and in the mud on her.
+	const int32 NWheels = T->Wheels().Num();
+	const double Holds = 1.2 + 0.55 * FMath::Max(4, NWheels);
+	// Soaked by the rain, or by a ford up to her sills and over.
+	const double Soak = FMath::Max(B.RainWet, B.Wet * FMath::Clamp(B.WetLine / 0.9, 0.0, 1.0));
+	const ADIWeather* Wx = ADIWeather::Get(this);
+	const bool bRainedOn = !Wet->HostCovered(T) && Wx && Wx->GetNow().Rain > 0.05;
+	H.Water = FMath::Max(H.Water, Holds * Soak);
+	H.WaterRate = 0;
+	if (bRainedOn || H.Water < 0.01 || T->GetVelocity().Size() > 300.0) return 0.0;   // (still in the rain, or driving: it blows off her)
+	// Runs off over about five minutes, the most at first.
+	const double Off = FMath::Min(H.Water, H.Water * (1.0 - FMath::Exp(-Dt / 300.0)) + 0.0005 * Dt);
+	H.Water -= Off;
+	H.WaterGathered += Off;
+	H.WaterRate = Off / FMath::Max(1e-3, (double)Dt);
+	// A few drops' worth at a time, from her spots in turn: puddles under her arches that grow and join.
+	const double Drop = Spec().Fluids[int32(EFluid::Water)].DropMl / 1000.0;
+	if (H.WaterGathered >= Drop * 5.0)
+	{
+		TArray<FVector> Spots;
+		if (WaterSpots(T, Spots) > 0)
+		{
+			const FVector From = Spots[H.WaterSpot % Spots.Num()];
+			H.WaterSpot = (H.WaterSpot + 1) % FMath::Max(1, Spots.Num());
+			HostLand(From, T->GetVelocity(), float(H.WaterGathered), EFluid::Water, T);
+		}
+		H.WaterGathered = 0;
+	}
+	return H.WaterRate;
 }
 
 void UDILeakSubsystem::HostPublish()

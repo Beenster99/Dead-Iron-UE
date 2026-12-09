@@ -16,7 +16,6 @@
     "Jet/DIJetFx.cpp":                  {"kind": "effect", "owner": "Redo rain and snow without shortcuts (washer jet)", "why": "the washer's water jet is still instanced cubes, spheres and a cone (blast, paint and oil moved to Niagara, PR 556)"},
     "Workshop/DISprayFx.cpp":           {"kind": "effect", "owner": "unowned (tool jets to Niagara)", "why": "grit piles are instanced planes"},
     "Diagnosis/DIDiagnosisHands.cpp":   {"kind": "effect", "owner": "unowned (spark test to Niagara)", "why": "the plug spark is a glowing sphere"},
-    "Mud/DIFlungMud.cpp":               {"kind": "fallback", "owner": "Redo rain and snow without shortcuts", "why": "sphere only if the mud globs aren't imported"},
     "Exhaust/DIExhaustComponent.cpp":   {"kind": "fallback", "owner": "Redo rain and snow without shortcuts", "why": "sprite planes only when the Niagara system is missing"},
     "Weather/DIWeatherFx.cpp":          {"kind": "fallback", "owner": "Redo rain and snow without shortcuts", "why": "splash planes for the old mesh rain fallback"},
     "Lights/DIWorkLight.cpp":           {"kind": "effect", "owner": "Make the lighting photoreal", "why": "the work light's beam is a cone mesh, not volumetric fog"},
@@ -25,6 +24,7 @@
     "Hoist/DIOverheadHoist.cpp":        {"kind": "fallback", "owner": "", "why": "boxes only if the hoist models aren't imported"},
     "Upgrades/DIRollerDoor.cpp":        {"kind": "fallback", "owner": "", "why": "boxes only if the slat and drum aren't imported"},
     "Workshop/DIEngineCrane.cpp":       {"kind": "fallback", "owner": "", "why": "Placeholder() only if the crane isn't imported"},
-    "Washer/DIPressureWasher.cpp":      {"kind": "fallback", "owner": "", "why": "a rod only if the lance isn't imported"}
+    "Washer/DIPressureWasher.cpp":      {"kind": "fallback", "owner": "", "why": "a rod only if the lance isn't imported"},
+    "Physics/DIRope.cpp":               {"kind": "fallback", "owner": "", "why": "a rope's pieces are the cylinder only if its model in /Game/Physics/Ropes isn't imported (logged)"}
   }
 }

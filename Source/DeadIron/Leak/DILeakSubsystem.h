@@ -109,7 +109,15 @@ private:
 		// (Docs/RunningGear.md) Gear oil from a half shaft's seal or a damper, and brake fluid from a hose,
 		// gathered at each wheel until a drop falls.
 		double GearOil[6] = {0, 0, 0, 0, 0, 0}, BrakeFluid[6] = {0, 0, 0, 0, 0, 0};
+		// Water on her body after rain or a ford (litres) running off her once out of the rain, gathered until
+		// a drop falls, and which of her drip spots it falls from next.
+		double Water = 0, WaterGathered = 0, WaterRate = 0;
+		int32 WaterSpot = 0;
 	};
+	// Host: the water still on her body and running off it (Docs/Leaks.md "Water off a wet truck").
+	double HostBodyWater(ADITruck* T, FHostTruck& H, float Dt);
+	// Every machine: the spots under her where water runs off her body (behind each wheel, the arch's lip).
+	static int32 WaterSpots(const ADITruck* T, TArray<FVector>& Out);
 	TMap<TWeakObjectPtr<ADITruck>, FHostTruck> Hosted;
 	double DryClock = 0, PublishClock = 0, LogClock = 0;
 	uint32 PublishedVersion = ~0u;

@@ -322,7 +322,7 @@ void ADIPushTest::TickHost(float Dt)
 		if (!FindField(FieldAt, EGround::Any)) return Fail(TEXT("setup"), TEXT("no clear, level place in the field within 80 m of the shed"));
 		if (!FindField(YardAt, EGround::Firm, &FieldAt)) return Fail(TEXT("setup"), TEXT("no clear, level place on firm ground (the yard) within 30 m of the shed"));
 		if (!FindField(FieldAt2, EGround::Soft, &FieldAt, &YardAt)) return Fail(TEXT("setup"), TEXT("no clear, level place on soft ground within 130 m of the shed"));
-		for (ADITruck* T : Trucks->All())
+		for (ADITruck* T : TArray<TObjectPtr<ADITruck>>(Trucks->All()))   // (a copy: destroying one takes it off the list, 8 Dec)
 			if (IsValid(T) && FVector::Dist2D(T->GetActorLocation(), ShedAt) < 900.0)
 			{
 				UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] push test: %s cleared off the truck bay"), *T->GetName());

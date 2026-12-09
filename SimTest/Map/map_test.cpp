@@ -109,7 +109,8 @@ int main()
 				const EGroundClass C = G.ClassAt(X, Z);
 				if (C != ClassTrack) continue;   // (where a road, a ford or a bridge takes over)
 				++Pts;
-				Soft += G.DrySoftness(X, Z) > 0.2;
+				// (Earth and gravel since 0.13.0 feedback: soft enough to rut, never boggy dry.)
+				Soft += G.DrySoftness(X, Z) > 0.36 || G.DrySoftness(X, Z) < 0.08;
 				// Across the track (2 m either side of its middle) it is a bench, not the hill's slope.
 				const double Ax = L.A[K + 1].At(0) - L.A[K - 1].At(0), Az = L.A[K + 1].At(1) - L.A[K - 1].At(1);
 				const double Ln = std::hypot(Ax, Az);
@@ -120,7 +121,7 @@ int main()
 		}
 		std::printf("  tracks: %d points, %d soft, %d tilted over 1 in 5 across\n", Pts, Soft, Steep);
 		SIMTEST_CHECK(Pts > 20000, "the tracks are there");
-		SIMTEST_CHECK(Soft < Pts / 50, "the tracks are firm (under 2% soft)");
+		SIMTEST_CHECK(Soft < Pts / 50, "the tracks are earth, never bog nor hard (under 2% outside 0.08..0.36 dry)");
 		SIMTEST_CHECK(Steep < Pts / 50, "the tracks are level across (under 2% tilted)");
 
 		int Uphill = 0, Streams = 0, Dry = 0, WPts = 0;

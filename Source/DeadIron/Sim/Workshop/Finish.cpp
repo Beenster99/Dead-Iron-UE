@@ -17,7 +17,7 @@ const char* const kNames[] = {"Red", "Blue", "Orange", "Green", "Purple", "White
 	"Burgundy", "Brown", "Cream", "Olive"};
 const Rgb kColours[] = {{0.78, 0.09, 0.08}, {0.1, 0.35, 0.8}, {0.95, 0.6, 0.05}, {0.1, 0.6, 0.3}, {0.55, 0.15, 0.7}, {0.9, 0.9, 0.9},
 	{0.06, 0.06, 0.06}, {0.0, 0.6, 0.7}, {0.72, 0.73, 0.75}, {0.8, 0.62, 0.2}, {0.95, 0.85, 0.1}, {0.95, 0.4, 0.6}, {0.42, 0.06, 0.1},
-	{0.45, 0.28, 0.14}, {0.9, 0.85, 0.7}, {0.35, 0.4, 0.18}};
+	{0.45, 0.28, 0.14}, {0.9, 0.85, 0.7}, {0.31, 0.33, 0.2}};   // (Olive: army olive drab, FS 34087 near enough; was a yellow-green)
 
 std::string Lower(std::string S)
 {
@@ -273,7 +273,7 @@ Look LookOf(const PartFinish& F, const Factory& Own)
 	{
 		L.Colour = Palette::Primer();
 		L.Metallic = 0;
-		L.Roughness = 0.7;
+		L.Roughness = 0.92;   // (dead matt grey: the person, 0.13.0, "should have a grey matte finish")
 		return L;
 	}
 	// Torque Shed FinishLook.

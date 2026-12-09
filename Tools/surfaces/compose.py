@@ -117,6 +117,8 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
     md_c, md_r, md_m, md_h, _ = lib.at("mud_dust", X, Y)
 
     PRIMER_MM, PAINT_MM = 0.05, 0.09                 # coat thicknesses: the steps at a chip's edge
+    # The workshop's fresh primer is dead matt, unsanded (the person, 0.13.0: "should have a grey matte finish").
+    FRESH_PRIMER_ROUGH = 0.9
 
     if stage == "aged":
         # Steel, already pitted wherever heavy rust has been working on it.
@@ -144,8 +146,9 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
         keep = 1.0 - top_gone
         oldness = smoothstep(0.05, 0.55, c)
         pc = mix(paint[None, :] * pg_c, paint[None, :] * po_c, oldness)
-        fade = smoothstep(0.15, 0.8, c) * (0.25 + 0.6 * chalk)
-        chalky = mix(pc, (pc * 0.6 + np.mean(pc, -1, keepdims=True) * 0.4) * 1.35 + 0.035, fade * 0.8)
+        # (Gentler than it was: build 29's rough and wreck Scouts chalked to near white, 8 Dec 2026.)
+        fade = smoothstep(0.25, 0.95, c) * (0.12 + 0.3 * chalk)
+        chalky = mix(pc, (pc * 0.75 + np.mean(pc, -1, keepdims=True) * 0.25) * 1.15 + 0.012, fade * 0.8)
         pc = mix(pc, chalky, fade)
         pc = pc * (1.0 - 0.35 * craze * oldness)[..., None]
         pcr = mix(pg_r, po_r, oldness) + fade * 0.2
@@ -171,7 +174,7 @@ def age(lib, X, Y, edge, cavity, low, dent, cond, paint=PAINT["lochaber_green"],
         h = mix(sb_h, sp_h, had_rust)
         if stage in ("primed", "painted"):
             col = primer[None, :] * pr_c
-            rough = pr_r
+            rough = np.maximum(pr_r, FRESH_PRIMER_ROUGH)   # fresh primer: dead matt grey (0.13.0)
             metal = pr_m * 0
             h = h * 0.7 + pr_h + PRIMER_MM          # primer fills the pits only partly: they still read
         if stage == "painted":

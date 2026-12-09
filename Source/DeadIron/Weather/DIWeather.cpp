@@ -7,6 +7,7 @@
 #include "Weather/DIWeatherFx.h"
 #include "Weather/Snow.h"
 #include "Weather/DIWeatherTest.h"
+#include "Weather/DIRainProfile.h"
 #include "Weather/Torque/SkyModel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/DirectionalLightComponent.h"
@@ -155,6 +156,7 @@ void ADIWeather::BeginPlay()
 	ApplySun();
 	ApplySky();
 	ADIWeatherTest::StartIfAsked(GetWorld());   // (-DIRainTest: the rain and snow's hands-off check)
+	ADIRainProfile::StartIfAsked(GetWorld());   // (-DIRainProfile=cab|out: the rain's frame cost, measured)
 }
 
 void ADIWeather::EndPlay(const EEndPlayReason::Type Reason)
@@ -338,6 +340,24 @@ void ADIWeather::LaySnow(double Metres)
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: %.0f cm of snow laid"), Metres * 100.0);
 }
 
+void ADIWeather::LaySnowAtLeast(double Metres)
+{
+	if (!HasAuthority()) return;
+	bool bMore = false;
+	for (double& D : W.Snow)
+		if (D < Metres)
+		{
+			D = FMath::Clamp(Metres, 0.0, SnowConfig().MostDepth);
+			bMore = true;
+		}
+	if (!bMore) return;
+	GroundAtHours = -1.0;
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: snow lying at least %.0f cm"), Metres * 100.0);
+}
+
 void ADIWeather::SetDifficulty(EWeatherDifficulty D)
 {
 	if (!HasAuthority()) return;
@@ -416,9 +436,16 @@ void ADIWeather::Tick(float DeltaSeconds)
 		if (Dh > 0.0)
 		{
 			StepWeather(W, Dh);
-			StepSnow(W, EstateCalendar(), Dh);
+		}
+		// The snow lies and thaws at least at the standard day's pace (a 30 minute day), whatever the clock: with
+		// the day stopped or a long day chosen it fell and fell and never lay (the person, 0.13.0: "I couldn't get
+		// the snow to lay on the ground despite having weather as always snowing").
+		const double DhSnow = FMath::Max(Dh, Dt * FEstateClock::Rate(EstateCalendar()));
+		if (DhSnow > 0.0)
+		{
+			StepSnow(W, EstateCalendar(), DhSnow);
 			// (The snow fallen in the last few hours here, for the tracks filling in.)
-			Fresh = Fresh * FMath::Exp(-Dh / 3.0) + FMath::Max(0.0, Sky.Snow) * 0.01 * Dh;
+			Fresh = Fresh * FMath::Exp(-DhSnow / 3.0) + FMath::Max(0.0, Sky.Snow) * 0.01 * DhSnow;
 		}
 	}
 	if (HasAuthority() && (SendIn -= Dt) <= 0.0)
@@ -441,6 +468,9 @@ void ADIWeather::Tick(float DeltaSeconds)
 	ApplyMpc();
 	DriveGround();
 }
+
+static TAutoConsoleVariable<float> CVarSunStep(TEXT("di.SunStepDeg"), 0.1f,
+	TEXT("Dead Iron: the sun's light turns in steps of this many degrees (each turn redraws its whole virtual shadow map)."));
 
 void ADIWeather::ApplySun()
 {
@@ -476,7 +506,13 @@ void ADIWeather::ApplySun()
 		PointsBearing = MoonB;
 	}
 	const FRotator Want(-Points, LightYaw(PointsBearing), 0.0);
-	if (!Sun->GetActorRotation().Equals(Want, 0.01)) Sun->SetActorRotation(Want);
+	// Turned in steps of 0.1 deg, not each frame: any turn of the light throws its whole virtual shadow map cache
+	// away and every page is drawn again. In a short day the sun moved 0.02 deg every other frame, so nothing
+	// was ever cached (9-10 ms of shadows at 4K, dry or wet). A 0.1 deg step moves a 10 m tree's shadow tip
+	// about 5 cm, a fifth of the sun's disc: in a 30 minute day twice a second, in a real day every 24 s.
+	// (di.SunStepDeg: 0.01 was the old way, for comparing.)
+	const double TurnDeg = FMath::RadiansToDegrees(Sun->GetActorQuat().AngularDistance(Want.Quaternion()));
+	if (TurnDeg >= FMath::Max(0.001f, CVarSunStep.GetValueOnGameThread())) Sun->SetActorRotation(Want);
 }
 
 void ADIWeather::ApplySky()

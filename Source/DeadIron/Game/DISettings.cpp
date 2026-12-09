@@ -2,11 +2,13 @@
 
 #include "DeadIron.h"
 #include "Front/FrontRules.h"
+#include "Lights/DIGlare.h"
 #include "Net/DISession.h"
 #include "Weather/DIWeather.h"
 #include "Weather/DIWeatherFx.h"
 
 #include "AudioDevice.h"
+#include "AudioDeviceManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/ShapeComponent.h"
 #include "Engine/Engine.h"
@@ -34,8 +36,9 @@ namespace DISettingsDetail
 {
 const TCHAR* Section = TEXT("DeadIron.Settings");
 // The settings file's format: 2 from 0.2.1 (the truck found healthy by default), 3 when the day became
-// 24 real hours by default (a file older than that still on Dead Iron's 30 minutes takes the new default).
-constexpr int32 FormatVersion = 3;
+// 24 real hours by default (a file older than that still on Dead Iron's 30 minutes takes the new default),
+// 4 when DLSS (with ray reconstruction) became the default upscaler and Reflex the player's to turn on.
+constexpr int32 FormatVersion = 4;
 
 void SetCVar(const TCHAR* Name, float Value, EConsoleVariableFlags By = ECVF_SetByGameSetting)
 {
@@ -95,11 +98,11 @@ bool FDISettings::IsMenuTest()
 // Each field and its ini key, once, for both Load and Save.
 #define DI_SETTINGS_FIELDS(X) \
 	X(Int, Quality) X(Bool, bPerformance) X(Int, WindowMode) X(Int, Monitor) X(Int, Upscaler) X(Int, UpscaleMode) X(Bool, bHold60) \
-	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
+	X(Int, FrameCap) X(Bool, bVSync) X(Bool, bFrameGen) X(Bool, bReflex) X(Bool, bRayRecon) X(Float, Brightness) X(Float, Sharpness) X(Int, AntiAliasing) \
 	X(Int, Shadows) X(Int, Textures) X(Int, GlobalIllumination) X(Int, Reflections) X(Int, Effects) X(Int, Foliage) X(Int, PostProcess) \
 	X(Int, Shading) X(Int, Anisotropy) X(Float, DrawDistance) X(Int, Fog) X(Int, Clouds) X(Int, RainSnow) X(Bool, bAmbientOcclusion) X(Bool, bCharacterShadows) \
-	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) \
-	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) \
+	X(Float, Bloom) X(Float, FilmGrain) X(Float, Vignette) X(Bool, bMotionBlur) X(Bool, bDepthOfField) X(Bool, bLensFlares) X(Bool, bLightGlare) \
+	X(Bool, bChromaticAberration) X(Bool, bHdr) X(Bool, bFpsCounter) X(Float, Fov) X(Float, HeadMotion) X(Float, CameraShake) \
 	X(Float, Master) X(Float, Engine) X(Float, Sfx) X(Float, Ambience) X(Float, Radio) \
 	X(Int, StartYear) X(Int, StartDay) X(Float, StartHour) X(Bool, bDayNight) X(Int, DayLength) X(String, Weather) X(Bool, bShowPrompts) \
 	X(Float, MouseLook) X(Float, PadLook) X(Bool, bInvertLook) X(Float, SteerDeadZone) X(Float, SteerResponse) X(Int, DrivingView) \
@@ -133,6 +136,8 @@ void FDISettings::Load()
 	Clamp(DrawDistance, 0.5f, 1.5f);
 	for (float* V : {&Bloom, &FilmGrain, &Vignette}) Clamp(*V, 0.0f, 2.0f);
 	Clamp(Fov, 60.0f, 120.0f);
+	Clamp(HeadMotion, 0.0f, 1.0f);
+	Clamp(CameraShake, 0.0f, 1.0f);
 	for (float* V : {&Master, &Engine, &Sfx, &Ambience, &Radio}) Clamp(*V, 0.0f, 1.0f);
 	if (StartYear < 1900 || StartYear > 2200) StartYear = 0;
 	if (StartYear == 0) StartDay = 0;
@@ -141,6 +146,13 @@ void FDISettings::Load()
 	if (std::find(DeadIronFront::DayLengths().begin(), DeadIronFront::DayLengths().end(), DayLength) == DeadIronFront::DayLengths().end())
 		DayLength = DeadIronFront::DefaultDayMinutes;
 	if (WasVersion < 3 && DayLength == DeadIronFront::DeadIronDayMinutes) DayLength = DeadIronFront::DefaultDayMinutes;
+	if (bSaved && WasVersion < 4)
+	{
+		// Before 4 no build had NVIDIA's plugin, so TSR was never a choice: the new defaults.
+		Upscaler = 1;
+		bReflex = false;
+		bRayRecon = true;
+	}
 	Weather = UTF8_TO_TCHAR(DeadIronFront::WeatherPresets()[DeadIronFront::WeatherPresetIndex(TCHAR_TO_UTF8(*Weather))].Key);
 	Clamp(MouseLook, 0.1f, 10.0f);
 	Clamp(PadLook, 0.25f, 3.0f);
@@ -187,6 +199,11 @@ bool FDISettings::HasReflex()
 	return IConsoleManager::Get().FindConsoleVariable(TEXT("t.Streamline.Reflex.Enable")) != nullptr;
 }
 
+bool FDISettings::HasRayRecon()
+{
+	return HasDlss() && IConsoleManager::Get().FindConsoleVariable(TEXT("r.NGX.DLSS.DenoiserMode")) != nullptr;
+}
+
 bool FDISettings::HasDlss()
 {
 	// NVIDIA's DLSS plugin registers this when it's in the build and the card can (late, at
@@ -216,7 +233,7 @@ void FDISettings::Apply(UWorld* InWorld) const
 	}
 	++Applied;
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] settings: applying preset %d%s, %s at %.1f%%, hold 60 %d, AA %d, fov %.0f, volumes %.2f/%.2f/%.2f/%.2f"),
-		Quality, bPerformance ? TEXT(" (Performance)") : TEXT(""), Upscaler == 1 && HasDlss() ? TEXT("DLSS") : TEXT("TSR"), ScreenPercent(UpscaleMode),
+		Quality, bPerformance ? TEXT(" (Performance)") : TEXT(""), Upscaler == 1 && HasDlss() ? (bRayRecon && HasRayRecon() ? TEXT("DLSS-RR") : TEXT("DLSS")) : TEXT("TSR"), ScreenPercent(UpscaleMode),
 		bHold60 ? 1 : 0, AntiAliasing, Fov, Master, Engine, Sfx, Ambience);
 	UGameUserSettings* G = GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	if (G && IsMenuTest())
@@ -278,7 +295,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 	const bool bDlss = Upscaler == 1 && HasDlss();
 	{
 		const Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
-		SetCVar(TEXT("r.Lumen.HardwareRayTracing.LightingMode"), Q.ReflectionQuality >= 4 ? 2 : 0, ECVF_SetByCode);
+		// (Q2) Hit-lit reflections from Epic up (the preset most play at), the surface cache below; MegaLights
+		// (every lamp's ray-traced shadow) from High up, off at Low and Medium.
+		SetCVar(TEXT("r.Lumen.HardwareRayTracing.LightingMode"), Q.ReflectionQuality >= 3 ? 2 : 0, ECVF_SetByCode);
+		SetCVar(TEXT("r.MegaLights.Allowed"), Q.ShadowQuality >= 2 ? 1 : 0, ECVF_SetByCode);
 		SetCVar(TEXT("r.DynamicGlobalIlluminationMethod"), bPerformance && GlobalIllumination < 0 ? 0 : 1, ECVF_SetByCode);
 		SetCVar(TEXT("r.ReflectionMethod"), bPerformance && Reflections < 0 ? 2 : 1, ECVF_SetByCode);
 	}
@@ -294,6 +314,24 @@ void FDISettings::Apply(UWorld* InWorld) const
 	SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), 50.0f, ECVF_SetByCode);
 	SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), ScreenPercent(UpscaleMode), ECVF_SetByCode);
 	if (HasDlss()) SetCVar(TEXT("r.NGX.DLSS.Enable"), bDlss ? 1 : 0);
+	if (HasRayRecon())
+	{
+		// DLSS ray reconstruction (DLSS-RR) takes over from Unreal's denoisers for Lumen's ray-traced lighting
+		// and reflections: only with DLSS on and Lumen in use.
+		// (GI or reflections below High turn Lumen off: Unreal's scalability, the Performance preset too.)
+		const Scalability::FQualityLevels Q = Scalability::GetQualityLevels();
+		const bool bLumen = Q.GlobalIlluminationQuality >= 2 || Q.ReflectionQuality >= 2;
+		const bool bRR = bDlss && bRayRecon && bLumen;
+		SetCVar(TEXT("r.NGX.DLSS.DenoiserMode"), bRR ? 1 : 0, ECVF_SetByCode);
+		// What the plugin's own EnableDLSSRR sets (DLSSLibrary): Unreal's shadow and reflection denoising steps
+		// off so DLSS-RR sees the raw rays, put back as the game started when it's off.
+		SetCVarDefault(TEXT("r.Shadow.Denoiser"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.ScreenSpaceReconstruction"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.Temporal"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.BilateralFilter"), bRR, TEXT("0"));
+		SetCVarDefault(TEXT("r.Lumen.Reflections.ExportHitT"), bRR, TEXT("1"));
+		if (bRR) SetCVar(TEXT("r.TemporalAA.Upscaler"), 1, ECVF_SetByCode);
+	}
 	SetCVar(TEXT("r.MotionBlurQuality"), bMotionBlur ? 4 : 0);
 	if (GEngine) GEngine->DisplayGamma = 2.2f * FMath::Clamp(Brightness, 0.5f, 1.5f);
 	SetCVarDefault(TEXT("r.Tonemapper.Sharpen"), Sharpness > 0.001f, FString::SanitizeFloat(FMath::Clamp(Sharpness, 0.0f, 1.0f)));
@@ -310,7 +348,9 @@ void FDISettings::Apply(UWorld* InWorld) const
 	if (Fog >= 0)
 	{
 		SetCVar(TEXT("r.VolumetricFog"), Fog > 0 ? 1 : 0, ECVF_SetByScalability);
-		if (Fog > 0) SetCVar(TEXT("r.VolumetricFog.GridPixelSize"), Fog == 1 ? 16 : 8, ECVF_SetByScalability);
+		// (Q2: high is 4 px cells, 128 slices deep: lamp beams with crisp edges and shadows in them)
+		if (Fog > 0) SetCVar(TEXT("r.VolumetricFog.GridPixelSize"), Fog == 1 ? 16 : 4, ECVF_SetByScalability);
+		if (Fog > 0) SetCVar(TEXT("r.VolumetricFog.GridSizeZ"), Fog == 1 ? 64 : 128, ECVF_SetByScalability);
 	}
 	// (ADISky's cloud guard reads r.VolumetricCloud: off here is the player's choice, logged as such.)
 	SetCVarDefault(TEXT("r.VolumetricCloud"), Clouds == 0, TEXT("0"));
@@ -341,8 +381,11 @@ void FDISettings::Apply(UWorld* InWorld) const
 			auto Times = [](float Base, float K, float Most) {
 				return K <= 1.0f ? Base * K : FMath::Lerp(Base, FMath::Max(Base * 2.0f, Most), FMath::Min(K - 1.0f, 1.0f));
 			};
+			// Glare on every bright light (Lights/DIGlare, Data/Lights/glare.json): our kernel's bloom in place of
+			// Unreal's plain one, at its own strength, times the setting; and the lens flare's ghost rings.
+			const float GlareOwn = DIGlare::Apply(P, bLightGlare && Bloom >= 0.005f, bLensFlares);
 			P.bOverride_BloomIntensity = true;
-			P.BloomIntensity = Own.BloomOwn * FMath::Clamp(Bloom, 0.0f, 2.0f);
+			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * FMath::Clamp(Bloom, 0.0f, 2.0f);
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;
@@ -372,6 +415,15 @@ float FDISettings::VolumeFor(int32 Group) const
 	}
 }
 
+// A sound class made in code must be handed to the audio devices, which otherwise know only the ones
+// loaded from assets: an unregistered class logs "Unable to find sound class properties" for every
+// sound that uses it, every update (about 24,000 lines in one test run), and is looked up for nothing.
+static void RegisterWithAudio(USoundClass* Class)
+{
+	if (!Class || !GEngine) return;
+	if (FAudioDeviceManager* Devices = GEngine->GetAudioDeviceManager()) Devices->RegisterSoundClass(Class);
+}
+
 USoundClass* FDISettings::OwnVolumeClass()
 {
 	static USoundClass* Own = nullptr;
@@ -380,6 +432,7 @@ USoundClass* FDISettings::OwnVolumeClass()
 		Own = NewObject<USoundClass>(GetTransientPackage(), TEXT("DIOwnVolume"));
 		Own->AddToRoot();
 		Own->Properties.Volume = 1.0f;
+		RegisterWithAudio(Own);
 	}
 	return Own;
 }
@@ -398,6 +451,7 @@ void FDISettings::KeepSoundVolumes(UWorld* InWorld)
 		{
 			Classes[G] = NewObject<USoundClass>(GetTransientPackage(), Names[G]);
 			Classes[G]->AddToRoot();
+			RegisterWithAudio(Classes[G]);
 		}
 		Classes[G]->Properties.Volume = Get().VolumeFor(G);
 	}
@@ -441,6 +495,9 @@ void FDISettings::ApplyGameplay(ADIWeather* Wx, uint8 Changes) const
 		Wx->SetDifficulty(P.Difficulty);
 		Wx->SetChill(P.Chill);
 		if (P.bHeld) Wx->SetWeatherNow(P.Kind, HeldHours, P.bStorm);
+		// The snow presets start with snow lying (a fresh fall: 6 cm, a blizzard's 15), deepening as it goes: chosen
+		// "Always snowing", the world should be white, not wait an hour of play for it to build.
+		if (P.bHeld && P.Chill <= -10.0) Wx->LaySnowAtLeast(P.Kind == DeadIronSim::EWeatherKind::Heavy ? 0.15 : 0.06);
 		else
 		{
 			// Back to Dead Iron's dealing: the spell now ends within the hour and the rest are dealt.

@@ -1,6 +1,7 @@
 #include "Cargo/DICargoSubsystem.h"
 
 #include "Cargo/DICargoHands.h"
+#include "Cargo/DIStrapHands.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -123,5 +124,9 @@ void UDICargoSubsystem::FitOut(AActor* A)
 		UDICargoHands* H = NewObject<UDICargoHands>(P, TEXT("CargoHands"));
 		P->AddInstanceComponent(H);
 		H->RegisterComponent();
+		// (Ratchet straps: Cargo/DIStrapHands.)
+		UDIStrapHands* S = NewObject<UDIStrapHands>(P, TEXT("StrapHands"));
+		P->AddInstanceComponent(S);
+		S->RegisterComponent();
 	}
 }

@@ -1,4 +1,5 @@
 #include "Shed/DINoticeboardHands.h"
+#include "Game/DIAim.h"
 #include "UI/DIPrompts.h"
 
 #include "Contracts/DIContractSubsystem.h"
@@ -55,7 +56,17 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	const FVector Dir = Look.Vector();
 	float BoardD = Reach, SwitchD = Reach;
 	Board = LookedAt(Shed->Boards(), Eye, Dir, BoardD);
-	Switch = LookedAt(Shed->Switches(), Eye, Dir, SwitchD);
+	// (The light switch is small and sits among other things: the line from the eye must meet its own shape,
+	// 0.13.0 playtest. The board and the books are big enough for the looser look.)
+	for (const TWeakObjectPtr<AActor>& A : Shed->Switches())
+	{
+		float D = SwitchD;
+		if (A.IsValid() && DIAim::Hit(A.Get(), Eye, Dir, SwitchD, 1.5f, D) && D < SwitchD)
+		{
+			SwitchD = D;
+			Switch = A.Get();
+		}
+	}
 	// The parts book hangs a hand's width from the board and comes first (the person, 0.7.1: the click on
 	// the catalogue "often selects the noticeboard"): with the eyes on the book the board stands back.
 	{
@@ -63,12 +74,13 @@ void UDINoticeboardHands::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		bool bSquare = false;
 		if (Board.IsValid() && UDIShopHands::BookLookedAt(this, Eye, Dir, PartsD, bSquare)) Board = nullptr;
 	}
-	if (Board.IsValid() && Switch.IsValid()) (BoardD <= SwitchD ? Switch : Board) = nullptr;
+	// (The eyes right on the switch win over the board's looser look.)
+	if (Board.IsValid() && Switch.IsValid()) Board = nullptr;
 	// The order book hangs just under the board: of the two, the one the eyes are more squarely on.
 	float BookD = Reach;
 	Book = DIBoardPages::BookPages() > 0 ? LookedAt(Shed->Books(), Eye, Dir, BookD) : nullptr;
 	if (Book.IsValid() && Board.IsValid()) (OnIt(Book.Get(), Eye, Dir) > OnIt(Board.Get(), Eye, Dir) ? Board : Book) = nullptr;
-	if (Book.IsValid() && Switch.IsValid()) (BookD <= SwitchD ? Switch : Book) = nullptr;
+	if (Book.IsValid() && Switch.IsValid()) Book = nullptr;
 	if (Book.IsValid())
 	{
 		if (K)

@@ -28,6 +28,8 @@
 #include "GameFramework/Actor.h"
 #include "DIWorkPower.generated.h"
 
+class UProceduralMeshComponent;
+
 class ADIKitItem;
 class ADIWorkLight;
 class UAudioComponent;
@@ -74,6 +76,12 @@ struct FDIGenerator
 	float LoadW = 0.f;
 	UPROPERTY()
 	uint8 Plugged = 0;
+	// Its petrol and oil filler caps taken off (0.13.0 playtest: "caps removable for both"): a can pours in
+	// only with its cap off; off, the cap sits beside the filler on the tank.
+	UPROPERTY()
+	bool bFuelOpen = false;
+	UPROPERTY()
+	bool bOilOpen = false;
 };
 
 // What a generator last did (FDIGenerator::BeatWhat).
@@ -133,6 +141,9 @@ public:
 	bool InShed(const FVector& At) const;
 	// The shed's floor's real height here (cm), traced at its floorAt place (false: no shed, or not found yet).
 	bool ShedFloor(double& Z) const;
+	// The shed's inside, its floor found (false: no shed, or not yet): its frame's origin at the floor, its x axis
+	// (horizontal, unit), its box in that frame (x0, y0, x1, y1 cm) and floor to roof (cm). Shed/ADIShedAir's air.
+	bool ShedSpace(FVector& Origin, FVector& Across, FVector4& Box, double& Height) const;
 	// The wall sockets (every machine): how many, where outlet Outlet of socket S is (the middle of its face,
 	// where a plug's pin face goes) and how a plug in it is turned (its pins into the wall).
 	int32 NumSockets() const;
@@ -163,6 +174,14 @@ public:
 	FString Describe(const AActor* Gen) const;
 
 	// Host.
+	// A filler cap (bFuel: the petrol's, else the oil's) taken off or screwed back on. Say: what to tell them.
+	bool HostCap(AActor* Gen, bool bFuel, FString& Say);
+	static bool CapOff(const FDIGenerator* G, bool bFuel) { return G && (bFuel ? G->bFuelOpen : G->bOilOpen); }
+	// How long a cap takes to unscrew (or screw on) and go to (or from) its place beside the filler (s).
+	static constexpr float CapUnscrew = 0.75f;
+	static constexpr float CapMove = 0.4f;
+	// Where a generator's cap is drawn now (world; for the tests), false if it has none drawn.
+	bool CapDrawnAt(const AActor* Gen, bool bFuel, FVector& At) const;
 	// Its engine switch turned (on or off: off, a running one stops). Say: what to tell them.
 	bool HostSwitch(AActor* Gen, FString& Say);
 	// Its start button pressed: the starter turns it over for a moment and it catches, or doesn't. Say: what to tell them.
@@ -228,6 +247,11 @@ private:
 	const DeadIronLights::ShedBox* Shed() const;
 	void HostStep(float Dt);
 	void Sounds(float Dt);
+	// The filler caps drawn on every machine (their own procedural caps, Kit/DIFluidDraw), turning off or on.
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UProceduralMeshComponent>> CapLooks;
+	TMap<FName, float> CapShown;   // 0 on its neck .. 1 beside the filler
+	void DrawCaps(float Dt);
 	void Shake(AActor* Gen, const FDIGenerator* G, float Dt);
 	void HostBeat(FDIGenerator& G, EDIGenBeat What);
 	void Tell(const AActor* Gen, const FString& Say) const;

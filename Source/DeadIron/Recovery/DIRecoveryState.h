@@ -19,7 +19,7 @@
 class ADITruck;
 class APawn;
 class UAudioComponent;
-class UCableComponent;
+class UDIRopeComponent;
 class UDIRecoverySound;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
@@ -148,20 +148,21 @@ private:
 	{
 		TWeakObjectPtr<ADITruck> Truck;
 		uint8 Which = 0; // her front winch or her rear one (FDIWinchSnap::Which)
-		UCableComponent* Cable = nullptr; // fairlead to hook (or to the block)
-		UCableComponent* Second = nullptr; // block to hook
+		UDIRopeComponent* Cable = nullptr; // fairlead to hook (or to the block): a Chaos rope (Physics/DIRope)
+		UDIRopeComponent* Second = nullptr; // block to hook
 		UProceduralMeshComponent* Hook = nullptr; // a forged hook (Sim/Recovery/HookShape), its eye's top at its origin
 		UAudioComponent* Whine = nullptr;
 		UDIRecoverySound* Voice = nullptr;
 		FVector Shown = FVector::ZeroVector; // the hook, eased toward where it was sent
 		bool bHaveShown = false;
 		bool bUsed = false;
+		bool bTautDrawn = false; // drawn as a taut line (straight, out of Chaos) since its tension passed 500 N, until under 100 N
 	};
 	TArray<FWinchDraw> WinchDraws;
 	struct FRopeDraw
 	{
 		int32 Piece = -1;
-		UCableComponent* Cable = nullptr;
+		UDIRopeComponent* Cable = nullptr;
 		bool bUsed = false;
 	};
 	TArray<FRopeDraw> RopeDraws;
@@ -177,14 +178,15 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> Made;
 
-	UCableComponent* NewCable(float WidthCm, const FLinearColor& Colour);
+	// A Chaos rope of a Data/Physics/ropes.json kind, never longer than MaxCm (Physics/DIRope).
+	UDIRopeComponent* NewRope(FName Kind, float MaxCm);
 	UStaticMeshComponent* NewShape(const TCHAR* Mesh, const FVector& SizeCm, const FLinearColor& Colour);
 	// A winch's hook: the forged hook and its latch as one mesh of two sections.
 	UProceduralMeshComponent* NewHook();
 	// Where a ring rests in the hook's bight, in its own frame (cm).
 	FVector HookSeat = FVector::ZeroVector;
 	UMaterialInstanceDynamic* Look(const FLinearColor& Colour);
-	static void Lay(UCableComponent* C, const FVector& From, const FVector& To, double LengthCm);
+	static void Lay(UDIRopeComponent* C, const FVector& From, const FVector& To, double LengthCm);
 	void DrawWinches(float Dt);
 	void DrawRopes();
 	void DrawStraps();

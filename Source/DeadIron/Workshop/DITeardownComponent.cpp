@@ -1,4 +1,6 @@
 #include "Workshop/DITeardownComponent.h"
+
+#include "Sound/SoundBase.h"
 #include "Bench/DITyreChanger.h"
 #include "VehicleUpgrades/DIVehicleUpgradeSubsystem.h"
 #include "Vehicle/DIPartIds.h"
@@ -22,6 +24,7 @@
 #include "Gear/Gear.h"
 #include "Net/UnrealNetwork.h"
 #include "Sim/Vehicle/Truck.h"
+#include "Sim/Front/TruckSave.h"
 #include "Upgrades/DIUpgradeSubsystem.h"
 #include "Look/DIFittings.h"
 #include "DeadIron.h"
@@ -465,12 +468,24 @@ FName UDITeardownComponent::PartAt(const FVector& Start, const FVector& Dir, dou
 	return Best;
 }
 
+// (cm) How far behind the front ring another still counts as at the front: a wheel's nuts sit in its dish, a fitted
+// tyre's fixings stand a few cm proud of them.
+static constexpr double RingDepth = 7.0;
+
 FName UDITeardownComponent::RingAt(const FVector& Start, const FVector& Dir, double MaxDist, double Within, DeadIronWorkshop::ETool Tool, double& OutDist) const
 {
 	const DeadIronWorkshop::Register* R = Rules.Reg ? Rules.Reg : Reg();
 	FName Best = NAME_None;
 	OutDist = MaxDist;
 	if (!R) return Best;
+	// Every ring near the line, then the one aimed at: of those at the front (the nearest along the line, and any
+	// within a hand's depth behind it), the one the line passes closest to. Taken by nearness along the line
+	// alone, a wheel's nuts (five on a 15 cm circle, all within 8 cm of the line) and a fitted tyre's own fixings
+	// in front of them won the aim over the nut looked at (the person, 0.13.0: "some bolts dont highlight on the
+	// wheel of lochaber scout").
+	struct FCand { FName Part; double Along, Off; };
+	TArray<FCand, TInlineAllocator<16>> Cands;
+	const double Search = MaxDist;
 	for (const DeadIronWorkshop::Place& P : R->Places)
 	{
 		if (P.bLeftOff || P.Bolts.empty() || P.Fixing == DeadIronWorkshop::EFixing::Hand || DeadIronWorkshop::ToolFor(P) != Tool) continue;
@@ -482,17 +497,27 @@ FName UDITeardownComponent::RingAt(const FVector& Start, const FVector& Dir, dou
 		const FBoxSphereBounds B = C->Bounds;
 		const FVector ToMid = B.Origin - Start;
 		const double Mid = FVector::DotProduct(ToMid, Dir);
-		if (Mid < -B.SphereRadius - Within || Mid > OutDist + B.SphereRadius + Within) continue;
+		if (Mid < -B.SphereRadius - Within || Mid > Search + B.SphereRadius + Within) continue;
 		if ((ToMid - Dir * Mid).SizeSquared() > FMath::Square(B.SphereRadius + Within)) continue;
 		for (int32 i = 0; i < int32(P.Bolts.size()); i++)
 		{
 			const FVector At = BoltAt(N, i);
 			const double Along = FVector::DotProduct(At - Start, Dir);
-			if (Along <= 0.0 || Along >= OutDist) continue;
-			if (FVector::Dist(At, Start + Dir * Along) > Within) continue;
-			OutDist = Along;
-			Best = N;
+			if (Along <= 0.0 || Along >= Search) continue;
+			const double Off = FVector::Dist(At, Start + Dir * Along);
+			if (Off > Within) continue;
+			Cands.Add({N, Along, Off});
 		}
+	}
+	double Front = Search;
+	for (const FCand& C : Cands) Front = FMath::Min(Front, C.Along);
+	double BestOff = TNumericLimits<double>::Max();
+	for (const FCand& C : Cands)
+	{
+		if (C.Along > Front + RingDepth || C.Off >= BestOff) continue;
+		BestOff = C.Off;
+		Best = C.Part;
+		OutDist = C.Along;
 	}
 	return Best;
 }
@@ -555,6 +580,39 @@ void UDITeardownComponent::HostStart()
 	UDIConditionSubsystem::DealStart(Kind(), Age, int32(GetTypeHash(T->GetFName()) & 0x7fffffff), HostFinish);
 	HostPublish(true);
 	HostToSim();
+}
+
+FString UDITeardownComponent::HostSaveText() const
+{
+	return UTF8_TO_TCHAR(DeadIronSave::SaveTeardown(Rules).c_str());
+}
+
+TMap<FName, FString> UDITeardownComponent::HostSaveFinishes() const
+{
+	TMap<FName, FString> Out;
+	for (const auto& KV : HostFinish) Out.Add(KV.Key, UTF8_TO_TCHAR(DeadIronSave::SaveFinish(KV.Value).c_str()));
+	return Out;
+}
+
+bool UDITeardownComponent::HostLoad(const FString& Text, const TMap<FName, FString>& FinishTexts)
+{
+	if (!bStarted || !Rules.Reg) return false;
+	if (!DeadIronSave::LoadTeardown(std::string(TCHAR_TO_UTF8(*Text)), Rules)) return false;
+	Age = float(Rules.Age);
+	// (Every finish she had: the saved one over her starting one. A part that's off her now has none on her:
+	// its finish went with it.)
+	for (const TPair<FName, FString>& KV : FinishTexts)
+	{
+		DeadIronWorkshop::PartFinish& F = HostFinish.FindOrAdd(KV.Key);
+		DeadIronSave::LoadFinish(std::string(TCHAR_TO_UTF8(*KV.Value)), F);
+	}
+	TArray<FName> Drop;
+	for (const auto& KV : HostFinish)
+		if (!FinishTexts.Contains(KV.Key) && Rules.IsGone(Std(KV.Key))) Drop.Add(KV.Key);
+	for (const FName D : Drop) HostFinish.Remove(D);
+	HostPublish(true);
+	HostToSim();
+	return true;
 }
 
 void UDITeardownComponent::HostPublish(bool bFinishes)
@@ -952,9 +1010,14 @@ void UDITeardownComponent::MulticastSwung_Implementation(FName Part, bool bOpen)
 	const FString Name = bDoor ? FString::Printf(TEXT("cab_door_%s_%d"), bOpen ? TEXT("open") : TEXT("shut"), FMath::RandRange(0, 1))
 							   : (bOpen ? FString(TEXT("bonnet_open_0")) : FString::Printf(TEXT("bonnet_shut_%d"), FMath::RandRange(0, 1)));
 	// (Shutting carries as far as a tool's knock; opening is a hand's sound.)
+	// (A sound of the player's own hand: never the one Unreal drops when its voices run short. 0.13.0: "no sounds
+	// when i interact with doors, bonnet or boot".)
 	if (USoundBase* S = UDIEngineAudio::SoundOf(TEXT("Workshop"), Name))
+	{
+		S->Priority = FMath::Max(S->Priority, 3.f);
 		DISoundReach::PlayAt(this, S, C->Bounds.Origin, bOpen ? DeadIronSim::EReach::Hand : DeadIronSim::EReach::Tool, bOpen ? 0.7f : 0.8f,
 							 FMath::FRandRange(0.94f, 1.06f));
+	}
 }
 
 FString UDITeardownComponent::HostSetCabUp(bool bUp)
@@ -1085,8 +1148,12 @@ void UDITeardownComponent::ShowWork(float Dt)
 		UStaticMeshComponent* C = T->PartMesh(P);
 		const FDIPartFinish* F = FinishOf(P);
 		if (!C || !F) continue;
-		DIWorkshopLook::Apply(C, Kind(), P, *F, Maps.Draw(P));
-		LookShown.Add(P, *F);
+		if (DIWorkshopLook::Apply(C, Kind(), P, *F, Maps.Draw(P))) LookShown.Add(P, *F);
+		else
+		{
+			LookShown.Remove(P);
+			bLooksPending = true;
+		}
 	}
 }
 
@@ -1174,6 +1241,9 @@ void UDITeardownComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		ShowBolts();
 		ShowNuts();
 	}
+	// (A look still waiting for its mesh or wear map to load, on every machine: only the looks, never the
+	// parts' shown or hidden state, which ShowAll would put back mid-change: bay:part-boxes, 8 Dec 2026.)
+	if (bLooksPending) ShowLooks();
 	ShowWork(DeltaTime);
 	ShowHinges(DeltaTime);
 	ShowJacks();
@@ -1199,6 +1269,27 @@ void UDITeardownComponent::OnRep_Jacks()
 }
 void UDITeardownComponent::OnRep_Finishes() { ShowAll(); }
 
+void UDITeardownComponent::ShowLooks()
+{
+	ADITruck* T = Truck();
+	if (!T) return;
+	bLooksPending = false;
+	for (const FDIPartFinish& F : Finishes)
+	{
+		UStaticMeshComponent* C = T->PartMesh(F.Part);
+		if (!C) continue;
+		const FDIPartFinish* Was = LookShown.Find(F.Part);
+		if (Was && Was->SameLook(F)) continue;
+		// (Not yet when its mesh or wear map is still loading: the tick tries again until every look is on.)
+		if (!DIWorkshopLook::Apply(C, Kind(), F.Part, F, Maps.Draw(F.Part)))
+		{
+			bLooksPending = true;
+			continue;
+		}
+		LookShown.Add(F.Part, F);
+	}
+}
+
 void UDITeardownComponent::ShowAll()
 {
 	ADITruck* T = Truck();
@@ -1220,15 +1311,7 @@ void UDITeardownComponent::ShowAll()
 			T->PartMesh(N)->SetRelativeRotation(HalfRound);
 		}
 	}
-	for (const FDIPartFinish& F : Finishes)
-	{
-		UStaticMeshComponent* C = T->PartMesh(F.Part);
-		if (!C) continue;
-		const FDIPartFinish* Was = LookShown.Find(F.Part);
-		if (Was && Was->SameLook(F)) continue;
-		DIWorkshopLook::Apply(C, Kind(), F.Part, F, Maps.Draw(F.Part));
-		LookShown.Add(F.Part, F);
-	}
+	ShowLooks();
 	// (Her model is built when her kind arrives: until then there is nothing to show on.)
 	bShownOnce = bAnyMesh;
 	ShowBolts();

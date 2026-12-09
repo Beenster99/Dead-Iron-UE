@@ -239,7 +239,48 @@ void ADICharacter::Lean(float DeltaSeconds)
 	}
 	// (Eased, so the head bends rather than jumps; quicker back.)
 	LeanNow = FMath::VInterpTo(LeanNow, Want, DeltaSeconds, Want.SizeSquared() < LeanNow.SizeSquared() ? 20.f : 6.f);
-	if (Eyes) Eyes->SetRelativeLocation(EyesRest + LeanNow);
+	// The eyes walking (Docs/Camera.md): the bob, a landing's dip and a crouch eased in, on his feet only.
+	FVector Walk = FVector::ZeroVector;
+	if (!GetAttachParentActor())
+	{
+		const UCharacterMovementComponent* Move = GetCharacterMovement();
+		const bool bGround = Move && Move->IsMovingOnGround();
+		if (Move && Move->IsFalling()) FallSpeed = FMath::Max(0.f, float(-Move->Velocity.Z) / 100.f);
+		Bob.Step(GetVelocity().Size2D() / 100.0, bGround, DeltaSeconds);
+		const DeadIronCamera::V3 B = Bob.Offset();
+		Walk = FVector(B.x, B.y, B.z) * (100.0 * FDISettings::Get().HeadMotion);
+	}
+	if (Eyes) Eyes->SetRelativeLocation(EyesRest + LeanNow + Walk);
+}
+
+void ADICharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	if (IsLocallyControlled()) Bob.Land(FallSpeed);
+	FallSpeed = 0.f;
+}
+
+void ADICharacter::OnStartCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnStartCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	// The capsule shrank and the eyes dropped with it at once: start them where they were and ease down.
+	if (IsLocallyControlled()) Bob.Crouched(-ScaledHalfHeightAdjust / 100.0);
+}
+
+void ADICharacter::OnEndCrouch(float HalfHeightAdjust, float ScaledHalfHeightAdjust)
+{
+	Super::OnEndCrouch(HalfHeightAdjust, ScaledHalfHeightAdjust);
+	if (IsLocallyControlled()) Bob.Crouched(ScaledHalfHeightAdjust / 100.0);
+}
+
+float ADICharacter::CameraRoll() const
+{
+	return bLying || GetAttachParentActor() ? 0.f : float(Bob.RollDeg()) * FDISettings::Get().HeadMotion;
+}
+
+float ADICharacter::CameraFovAdd() const
+{
+	return bLying || GetAttachParentActor() ? 0.f : float(Bob.FovAdd()) * FDISettings::Get().HeadMotion;
 }
 
 bool ADICharacter::RoomAt(const FVector& At) const

@@ -2795,18 +2795,6 @@
      "roughness": 0.95
     },
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
-     "paintable": false,
-     "color": [
-      0.2705,
-      0.0242,
-      0.016
-     ],
-     "metallic": 0,
-     "roughness": 0.1
-    },
-    {
      "tag": "paint_frame",
      "finish": "paint",
      "paintable": true,
@@ -2925,6 +2913,18 @@
      ],
      "metallic": 0,
      "roughness": 0.1
+    },
+    {
+     "tag": "knob_red",
+     "finish": "bakelite",
+     "paintable": false,
+     "metallic": 0,
+     "roughness": 0.35,
+     "color": [
+      0.42,
+      0.02,
+      0.015
+     ]
     }
    ]
   },

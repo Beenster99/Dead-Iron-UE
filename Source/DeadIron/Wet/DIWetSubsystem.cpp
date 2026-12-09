@@ -480,6 +480,13 @@ bool UDIWetSubsystem::HostBody(const ADITruck* Truck, FBodyWet& Out)
 	return true;
 }
 
+bool UDIWetSubsystem::HostCovered(const ADITruck* Truck) const
+{
+	if (!IsHost() || !IsValid(Truck)) return false;
+	const FHostTruck* H = Hosted.Find(const_cast<ADITruck*>(Truck));
+	return H && H->bCovered;
+}
+
 bool UDIWetSubsystem::HostWashed(ADITruck* Truck, const std::array<double, WetBands>& Dirt)
 {
 	if (!IsHost() || !IsValid(Truck)) return false;

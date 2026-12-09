@@ -22,7 +22,7 @@ Not here: the pressure washer's jet (the rain and snow thread's own Niagara jet;
 
 ## How the game and the systems share the work
 
-- **The game decides what happens**: what a tool covers and when it auto-completes (90% since the 0.13.0 playtest; `Workshop/`), what hits
+- **The game decides what happens**: what a tool covers and when it auto-completes (blasting at 90% since the 0.13.0 playtest, priming and painting at 80%; `Workshop/`), what hits
   pile up (`Sim/Jet`, still stepped for that and the tests), when a leak lets a drop go and where puddles
   lie (`Sim/Leak`, replicated), what water a wheel throws (`Sim/Water/Spray`, which rings the ripples).
 - **Niagara decides how it looks**: it simulates every particle on the GPU, collides it with the real

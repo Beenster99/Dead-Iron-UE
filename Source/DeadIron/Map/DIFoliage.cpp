@@ -24,6 +24,10 @@ DEFINE_LOG_CATEGORY_STATIC(LogDIFoliage, Log, All);
 static TAutoConsoleVariable<float> CVarTreeNear(
 	TEXT("di.TreeNear"), -1.0f,
 	TEXT("cm: chunks of trees nearer the camera than this draw the full models (-1: the actor's NearDistance)."));
+static TAutoConsoleVariable<float> CVarTreeTraced(
+	TEXT("di.TreeTraced"), 25000.0f,
+	TEXT("cm (Q2): chunks of trees nearer the camera than this are in the ray tracer's scene (Lumen's reflections and bounce light, ")
+	TEXT("the lamps' MegaLights shadows): a wet track mirrors the trees beside it, a wood darkens what's under it. 0: none."));
 static TAutoConsoleVariable<float> CVarTreeNearScale(
 	TEXT("di.TreeNearScale"), 1.0f,
 	TEXT("Times the full models' distance (Settings > Graphics > Draw distance sets it). Live."));
@@ -194,6 +198,10 @@ void ADIFoliage::Update()
 			else L = D > Near + ChunkHysteresis ? EChunkLook::Far : EChunkLook::Near;
 			if (L == EChunkLook::Near && bDown) L = EChunkLook::NearBare;
 			if (L != C.Look || (bSeasonChanged && L != EChunkLook::Far)) Want.Add({I, J, L, D});
+			// (Q2) The near trees in the ray-traced scene (with a little hysteresis), the rest kept out of it.
+			const float Traced = CVarTreeTraced.GetValueOnGameThread();
+			const bool bTrace = C.Look != EChunkLook::None && C.Look != EChunkLook::Far && Traced > 0.0f && D < Traced + (C.bTraced ? ChunkHysteresis : 0.0f);
+			if (bTrace != C.bTraced) SetTraced(C, bTrace);
 		}
 	// Nearest first, a few a tick (each is up to a few tens of thousands of instances).
 	Want.Sort([](const FWant& A, const FWant& B) { return A.D < B.D; });
@@ -226,6 +234,18 @@ UInstancedStaticMeshComponent* ADIFoliage::NewPart(UStaticMesh* Mesh, bool bShad
 	Ism->bVisibleInRayTracing = false;
 	Ism->WorldPositionOffsetDisableDistance = WpoDisableDistance;
 	return Ism;
+}
+
+void ADIFoliage::SetTraced(FChunk& C, bool bOn)
+{
+	C.bTraced = bOn;
+	for (UInstancedStaticMeshComponent* P : C.Parts)
+		if (P)
+		{
+			P->bVisibleInRayTracing = bOn;
+			P->bAffectDistanceFieldLighting = bOn;
+			P->MarkRenderStateDirty();
+		}
 }
 
 void ADIFoliage::ClearChunk(FChunk& C)
@@ -292,6 +312,8 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 			if (Xf.Num())
 			{
 				UInstancedStaticMeshComponent* Ism = NewPart(Mesh, true);
+				Ism->bVisibleInRayTracing = C.bTraced && Look != EChunkLook::Far;   // (Q2: SetTraced)
+				Ism->bAffectDistanceFieldLighting = Ism->bVisibleInRayTracing;
 				Ism->RegisterComponent();
 				Ism->AddInstances(Xf, false, true);
 				AddInstanceComponent(Ism);

@@ -1,0 +1,352 @@
+#include "Vehicle/DIParkTest.h"
+
+#include "Components/PrimitiveComponent.h"
+#include "DeadIron.h"
+#include "Engine/OverlapResult.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Vehicle/DITruck.h"
+#include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckPhysics.h"
+#include "Vehicle/DITruckSubsystem.h"
+
+bool ADIParkTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIParkTest")); }
+
+ADIParkTest::ADIParkTest()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;   // (her state is only touched outside the physics step)
+	Kinds = {TEXT("ranger"), TEXT("scout"), TEXT("drover"), TEXT("colossus")};
+	FString Only;
+	if (FParse::Value(FCommandLine::Get(), TEXT("DIParkKinds="), Only, false))
+	{
+		TArray<FString> Names;
+		Only.ParseIntoArray(Names, TEXT(","));
+		Kinds.Reset();
+		for (const FString& N : Names) Kinds.Add(FName(*N.TrimStartAndEnd()));
+	}
+}
+
+FString ADIParkTest::Step() const
+{
+	return FString::Printf(TEXT("park:%s:%s"), Kinds.IsValidIndex(KindAt) ? *Kinds[KindAt].ToString() : TEXT("?"), Spot == 0 ? TEXT("flat") : TEXT("slope"));
+}
+
+void ADIParkTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s"), *S); }
+
+void ADIParkTest::Fail(const FString& S, const FString& Why)
+{
+	bAllOk = false;
+	UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED %s: %s"), *S, *Why);
+}
+
+void ADIParkTest::Quit()
+{
+	DITruckPhysics::WatchContacts(nullptr);
+	Stage = EStage::Done;
+	if (Truck.IsValid()) Truck->Destroy();
+	if (bAllOk) Pass(TEXT("park"));
+	else { UE_LOG(LogDeadIron, Error, TEXT("DI TEST FAILED park: see the lines above")); }
+	SetActorTickEnabled(false);
+	UKismetSystemLibrary::QuitGame(this, GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr, EQuitPreference::Quit, false);
+}
+
+double ADIParkTest::GroundZ(const FVector& At) const
+{
+	const UWorld* W = GetWorld();
+	if (!W) return -1e9;
+	FCollisionQueryParams P(SCENE_QUERY_STAT(DIParkGround), true);
+	P.AddIgnoredActor(Truck.Get());
+	FHitResult H;
+	if (W->LineTraceSingleByObjectType(H, At + FVector(0, 0, 3000), At - FVector(0, 0, 5000), FCollisionObjectQueryParams(ECC_WorldStatic), P)) return H.ImpactPoint.Z;
+	return -1e9;
+}
+
+bool ADIParkTest::FindSlope(FVector& At, float& YawDeg, double& Deg) const
+{
+	// The nearest ground within 150 m of the player that slopes 6 to 12 degrees evenly over her length
+	// (the fall the same 4 m either side of her middle, and level enough across her width).
+	double Best = 1e18;
+	for (double R = 1500.0; R <= 15000.0; R += 1000.0)
+		for (int32 A = 0; A < 24; A++)
+		{
+			const double Ang = A * PI / 12.0;
+			const FVector P = From + FVector(FMath::Cos(Ang), FMath::Sin(Ang), 0) * R;
+			const double Z = GroundZ(P);
+			if (Z < -1e8) continue;
+			const double Ex = GroundZ(P + FVector(400, 0, 0)), Wx = GroundZ(P - FVector(400, 0, 0));
+			const double Ny = GroundZ(P + FVector(0, 400, 0)), Sy = GroundZ(P - FVector(0, 400, 0));
+			if (Ex < -1e8 || Wx < -1e8 || Ny < -1e8 || Sy < -1e8) continue;
+			const FVector Down = FVector(-(Ex - Wx), -(Ny - Sy), 0);   // downhill, unnormalised (cm per 8 m)
+			const double Fall = Down.Size2D() / 800.0;
+			const double D = FMath::RadiansToDegrees(FMath::Atan(Fall));
+			if (D < 6.0 || D > 12.0) continue;
+			// Even along her length: the half-way heights on the fall line agree with the plane within 15 cm.
+			const FVector Dn = Down.GetSafeNormal2D();
+			const double Za = GroundZ(P + Dn * 400.0), Zb = GroundZ(P - Dn * 400.0);
+			if (FMath::Abs((Za + Zb) * 0.5 - Z) > 15.0) continue;
+			if (R < Best)
+			{
+				Best = R;
+				At = FVector(P.X, P.Y, Z);
+				Deg = D;
+				// (Her nose is her -Y: an actor yaw of the fall line's yaw + 90 points it downhill.)
+				YawDeg = float(Dn.Rotation().Yaw + 90.0);
+			}
+		}
+	return Best < 1e17;
+}
+
+void ADIParkTest::OnHit(UPrimitiveComponent* HitComp, AActor* Other, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+{
+	const ADITruck* T = Truck.Get();
+	if (!T) return;
+	FString OtherTags;
+	if (OtherComp)
+		for (const FName& Tg : OtherComp->ComponentTags) OtherTags += TEXT(" #") + Tg.ToString();
+	const FString Key = FString::Printf(TEXT("%s.%s (%s, %s%s)"), Other ? *Other->GetName() : TEXT("?"), OtherComp ? *OtherComp->GetName() : TEXT("?"),
+		OtherComp ? *OtherComp->GetClass()->GetName() : TEXT("?"), OtherComp ? *UEnum::GetValueAsString(OtherComp->GetCollisionObjectType()) : TEXT("?"), *OtherTags);
+	FTouch& Tc = Touches.FindOrAdd(Key);
+	Tc.N++;
+	Tc.Impulse += NormalImpulse.Size();
+	Tc.Normal = Hit.ImpactNormal;
+	Tc.Local = T->GetActorTransform().InverseTransformPosition(Hit.ImpactPoint);
+	Tc.Mine = Hit.MyBoneName.IsNone() ? (Hit.MyItem != INDEX_NONE ? FString::Printf(TEXT("item %d"), Hit.MyItem) : FString()) : Hit.MyBoneName.ToString();
+}
+
+void ADIParkTest::LogNow(double In)
+{
+	if (const ADITruck* Tt = Truck.Get())
+	{
+		for (const TPair<FString, FTouch>& P : Touches)
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: touching %s: %d hits, %.0f N s, normal %s, at %s in her frame (cm) %s"), *Step(), In, *P.Key, P.Value.N, P.Value.Impulse / 100.0,
+				*P.Value.Normal.ToCompactString(), *P.Value.Local.ToCompactString(), *P.Value.Mine);
+		if (Touches.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: her body touches nothing"), *Step(), In); }
+		Touches.Reset();
+		// Chaos's own contact pairs on her body this second (seen in the solver's contact modification).
+		TMap<FString, DITruckPhysics::FContactSeen> Seen;
+		DITruckPhysics::TakeContacts(Seen);
+		for (const TPair<FString, DITruckPhysics::FContactSeen>& P : Seen)
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: Chaos contact with %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *Step(), In, *P.Key,
+				P.Value.Points, P.Value.Disabled, P.Value.MinSeparationCm, *P.Value.Normal.ToCompactString(), *P.Value.Where.ToCompactString());
+		if (Seen.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: no Chaos contacts on her body"), *Step(), In); }
+		// Everything her body's shapes overlap where she stands (her own dug ground included).
+		if (const UPrimitiveComponent* R = Cast<UPrimitiveComponent>(Tt->GetRootComponent()))
+		{
+			TArray<FOverlapResult> Over;
+			FComponentQueryParams Q(SCENE_QUERY_STAT(DIParkOverlap), Tt);
+			FCollisionObjectQueryParams Types(FCollisionObjectQueryParams::AllObjects);
+			GetWorld()->ComponentOverlapMulti(Over, R, R->GetComponentLocation(), R->GetComponentQuat(), Q, Types);
+			FString List;
+			for (const FOverlapResult& O : Over)
+				if (const UPrimitiveComponent* C = O.GetComponent()) List += FString::Printf(TEXT(" %s.%s(%s)"), C->GetOwner() ? *C->GetOwner()->GetName() : TEXT("?"), *C->GetName(), *UEnum::GetValueAsString(C->GetCollisionObjectType()));
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: her shapes overlap%s; her root %s, ground under it %.0f, body COM %s"), *Step(), In, List.IsEmpty() ? TEXT(" nothing") : *List,
+				*R->GetComponentLocation().ToCompactString(), GroundZ(R->GetComponentLocation()), *R->GetCenterOfMass().ToCompactString());
+		}
+	}
+	LogState(In);
+}
+
+void ADIParkTest::LogState(double In) const
+{
+	const ADITruck* T = Truck.Get();
+	const DeadIronSim::TruckState* S = T ? T->SimState() : nullptr;
+	const UPrimitiveComponent* Body = T ? Cast<UPrimitiveComponent>(T->GetRootComponent()) : nullptr;
+	if (!S || !Body) return;
+	const FQuat Q = T->GetActorQuat();
+	const double Pitch = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Q.RotateVector(FVector(0, -1, 0)).Z, -1.0, 1.0)));
+	const double Roll = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Q.RotateVector(FVector(1, 0, 0)).Z, -1.0, 1.0)));
+	const FVector V = Body->GetPhysicsLinearVelocity();
+	FString Wh;
+	for (int32 i = 0; i < int32(S->Wheels.size()); i++)
+	{
+		const auto& W = S->Wheels[size_t(i)];
+		// (A made thing her wheel's probe stands it on, and that face's normal: Unreal's axes.)
+		FString Made;
+		if (T->WheelHits.IsValidIndex(i) && T->WheelHits[i].IsSet())
+		{
+			const DeadIronSim::WheelHit& H = T->WheelHits[i].GetValue();
+			Made = FString::Printf(TEXT(" made %.2fm n%s"), H.Dist, *DITruckFrame::DirToUnreal(H.Normal).ToCompactString());
+		}
+		Wh += FString::Printf(TEXT(" [%s %.1fkN w%.2f s%.2f bx%.3f by%.3f sink%.2f soft%.2f wet%.2f%s]"), W.Contact ? TEXT("on") : TEXT("off"), W.Load / 1000.0, W.Omega, W.Slip, W.Bx, W.By, W.Sink, W.Soft, W.WaterDepth, *Made);
+	}
+	// What her sim hands Chaos (gravity is Chaos's own): in her frame, along her nose, to her right, up.
+	const FVector Fu = DITruckFrame::DirToUnreal(T->LastForce);
+	const FVector Nose = Q.RotateVector(FVector(0, -1, 0)), Right = Q.RotateVector(FVector(1, 0, 0)), Upv = Q.GetUpVector();
+	UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: her sim's force on her body %.0f N along, %.0f N right, %.0f N up (her weight %.0f N); torque %s N m; %d pulls"), *Step(), In,
+		FVector::DotProduct(Fu, Nose), FVector::DotProduct(Fu, Right), FVector::DotProduct(Fu, Upv), Body->GetMass() * 9.81, *DITruckFrame::DirToUnreal(T->LastTorque).ToCompactString(), int32(S->Pulls.size()));
+	UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: %.1f cm/s (along her %.1f), turning %.2f deg/s, %.0f cm from where she was put, pitch %.1f roll %.1f, %s, gear %d, handbrake %s, sim speed %.2f m/s;%s"),
+		*Step(), In, V.Size(), FVector::DotProduct(V, Q.RotateVector(FVector(0, -1, 0))), Body->GetPhysicsAngularVelocityInDegrees().Size(),
+		FVector::Dist2D(T->GetActorLocation(), StillPos), Pitch, Roll, T->bResting ? TEXT("resting") : TEXT("awake"), S->Gear, S->Handbrake ? TEXT("on") : TEXT("off"), S->Vel.Length(), *Wh);
+}
+
+void ADIParkTest::Next()
+{
+	if (Truck.IsValid()) Truck->Destroy();
+	Truck.Reset();
+	if (++Spot > 1)
+	{
+		Spot = 0;
+		KindAt++;
+	}
+	if (!Kinds.IsValidIndex(KindAt))
+	{
+		Quit();
+		return;
+	}
+	Stage = EStage::Stand;
+	StageAt = Age;
+}
+
+void ADIParkTest::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	if (Stage == EStage::Done) return;
+	if (Age > Timeout)
+	{
+		Fail(TEXT("park"), FString::Printf(TEXT("timed out after %.0f s"), Timeout));
+		Quit();
+		return;
+	}
+	UWorld* W = GetWorld();
+	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
+	APawn* Me = PC ? PC->GetPawn() : nullptr;
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	const double In = Age - StageAt;
+
+	switch (Stage)
+	{
+	case EStage::Wait:
+		if (!Me || !Trucks || Me->IsA<ADITruck>() || In < 3.0) return;
+		From = Me->GetActorLocation();
+		Fwd = Me->GetActorForwardVector().GetSafeNormal2D();
+		Stage = EStage::Stand;
+		StageAt = Age;
+		return;
+
+	case EStage::Stand:
+	{
+		FVector At = From + Fwd * 900.0;
+		float Yaw = float(Fwd.Rotation().Yaw);   // (as the cargo test stands her)
+		SlopeDeg = 0;
+		if (Spot == 1 && !FindSlope(At, Yaw, SlopeDeg))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("park test: %s: no ground sloping 6 to 12 degrees within 150 m; skipped"), *Step());
+			Next();
+			return;
+		}
+		Truck = Trucks->Spawn(Kinds[KindAt], At + FVector(0, 0, 60.0), Yaw);
+		if (!Truck.IsValid())
+		{
+			Fail(Step(), TEXT("couldn't be stood there"));
+			Next();
+			return;
+		}
+		// Nobody in her: handbrake on, out of gear, engine off (as a truck is made).
+		FDITruckControls C;
+		C.bHandbrake = true;
+		C.Gear = 0;
+		C.Range = 1;
+		Truck->HostSetControls(C);
+		if (PC) PC->SetViewTargetWithBlend(Truck.Get());
+		Touches.Reset();
+		DITruckPhysics::WatchContacts(Truck.Get());
+		if (UPrimitiveComponent* R = Cast<UPrimitiveComponent>(Truck->GetRootComponent()))
+		{
+			R->SetNotifyRigidBodyCollision(true);
+			R->OnComponentHit.AddUniqueDynamic(this, &ADIParkTest::OnHit);
+		}
+		{
+			FHitResult Over;
+			FCollisionQueryParams Op(SCENE_QUERY_STAT(DIParkOver), true, Truck.Get());
+			if (W->LineTraceSingleByObjectType(Over, At + FVector(0, 0, 3000), At - FVector(0, 0, 5000), FCollisionObjectQueryParams(ECC_WorldStatic), Op))
+			{
+				UE_LOG(LogDeadIron, Display, TEXT("park test: %s: the first static thing down from 30 m over her: %s.%s at Z %.0f"), *Step(), Over.GetActor() ? *Over.GetActor()->GetName() : TEXT("?"), Over.GetComponent() ? *Over.GetComponent()->GetName() : TEXT("?"), Over.ImpactPoint.Z);
+			}
+		}
+		UE_LOG(LogDeadIron, Display, TEXT("park test: %s stood at %s, yaw %.0f, ground slope %.1f deg"), *Step(), *At.ToString(), Yaw, SlopeDeg);
+		StillPos = Truck->GetActorLocation();
+		StillFor = 0;
+		StillAt = -1;
+		NextLog = 0;
+		bJudged = false;
+		Stage = EStage::Watch;
+		StageAt = Age;
+		return;
+	}
+
+	case EStage::Watch:
+	{
+		ADITruck* T = Truck.Get();
+		const UPrimitiveComponent* Body = T ? Cast<UPrimitiveComponent>(T->GetRootComponent()) : nullptr;
+		if (!T || !Body)
+		{
+			Fail(Step(), TEXT("she went"));
+			Next();
+			return;
+		}
+		if (In >= NextLog)
+		{
+			LogNow(In);
+			NextLog += 1.0;
+		}
+		// (-DITrucksNoChaos: her sim moves her, her body is not simulating: judged by her sim's own speeds.)
+		const DeadIronSim::TruckState* S = T->SimState();
+		const bool bChaos = T->UsesPhysicsBody();
+		const double Speed = bChaos ? Body->GetPhysicsLinearVelocity().Size() : (S ? S->Vel.Length() * 100.0 : 0.0);
+		const double Turn = bChaos ? Body->GetPhysicsAngularVelocityInDegrees().Size() : (S ? FMath::RadiansToDegrees(S->AngVel.Length()) : 0.0);
+		const bool bStill = Speed < 5.0 && Turn < 1.0;
+		if (StillAt < 0)
+		{
+			StillFor = bStill ? StillFor + DeltaSeconds : 0.0;
+			if (StillFor >= 1.0)
+			{
+				StillAt = In;
+				StillPos = T->GetActorLocation();
+			}
+			else if (In > 15.0)
+			{
+				LogNow(In);
+				Fail(Step(), FString::Printf(TEXT("never came to rest in 15 s: %.0f cm/s, %.0f cm from where she was put (slope %.1f deg)"), Speed, FVector::Dist2D(T->GetActorLocation(), StillPos), SlopeDeg));
+				Next();
+			}
+			return;
+		}
+		const double Crept = FVector::Dist(T->GetActorLocation(), StillPos);
+		if (Crept > 30.0)
+		{
+			LogNow(In);
+			Fail(Step(), FString::Printf(TEXT("came to rest at %.1f s, then moved %.0f cm (now %.0f cm/s; slope %.1f deg)"), StillAt, Crept, Speed, SlopeDeg));
+			Next();
+			return;
+		}
+		if (In - StillAt < 10.0) return;
+		LogNow(In);
+		Pass(Step() + FString::Printf(TEXT(" (still at %.1f s, crept %.1f cm in 10 s, slope %.1f deg)"), StillAt, Crept, SlopeDeg));
+		Next();
+		return;
+	}
+
+	default:
+		return;
+	}
+}
+
+void UDIParkTestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (!ADIParkTest::IsAsked() || InWorld.GetNetMode() == NM_Client) return;
+	FActorSpawnParameters P;
+	P.ObjectFlags |= RF_Transient;
+	InWorld.SpawnActor<ADIParkTest>(ADIParkTest::StaticClass(), FTransform::Identity, P);
+	UE_LOG(LogDeadIron, Display, TEXT("DI TEST start: park on %s"), *InWorld.GetMapName());
+}
+
+bool UDIParkTestSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}

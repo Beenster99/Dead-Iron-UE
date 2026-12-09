@@ -1497,10 +1497,11 @@ def rain_field_material():
                  ["UV", "Col", "WP", "Eye", "Fade", "Look", "Alpha", "Gust"])
     for name, src in (("UV", uv0), ("Col", col), ("WP", wp_pix), ("Eye", eye), ("Fade", fade), ("Look", look), ("Alpha", alpha), ("Gust", gust)):
         g.link(src, op, name)
-    # The drops' colour (grey water, white snow), a touch of their own light so they read in the dark,
-    # lit otherwise by the translucency volume (every light near them, lightning's flash too).
+    # The drops' colour (grey water, white snow), lit by the translucency volume (every light near them,
+    # lightning's flash too). (Until 2026-12 a constant touch of their own light, Glow 0.12, so they read in the
+    # dark: under the lit exposure that glowed at night where nothing lit them. Glow stays, 0, for an instance.)
     tint = vec("Tint", (0.52, 0.56, 0.62))
-    glow = scalar("Glow", 0.12)
+    glow = scalar("Glow", 0.0)
     mel.connect_material_property(tint, "", M.MP_BASE_COLOR)
     em = g.node(unreal.MaterialExpressionMultiply)
     g.link(tint, em, "A")
@@ -1538,16 +1539,30 @@ float x = clamp(q.x, -0.95, 0.95);
 return normalize(float3(x * 0.9, 0.0, sqrt(saturate(1.0 - 0.81 * x * x))));
 """
 FLAKE_SHAPE = """
+// A falling snowflake as it is seen: a loose clump of crystals, not a ball (the person, 0.13.0: "the snow looks
+// like slow rain drops"). Five lobes of different sizes round its middle, placed by its own random number, each
+// feathered by six fine arms; a little see-through between them; soft edged. Matte: no glint of a drop.
 float2 q = UV * 2.0 - 1.0;
-float r = length(q);
-// A soft round flake (a clump of crystals, as falling snow is seen), a little ragged, turned by its own random number.
-float a = atan2(q.y, q.x);
-float arms = 0.9 + 0.06 * cos(6.0 * a + Seed * 6.2831853) + 0.04 * cos(3.0 * a + Seed * 17.0);
-return saturate(1.0 - pow(saturate(r / arms), 3.0));
+float o = 0.0;
+for (int k = 0; k < 5; ++k)
+{
+    float h1 = frac(sin((Seed + k * 0.173) * 91.7) * 43758.5453);
+    float h2 = frac(sin((Seed + k * 0.291) * 47.3) * 24634.6345);
+    float h3 = frac(sin((Seed + k * 0.517) * 13.9) * 31415.9265);
+    float2 c = k == 0 ? float2(0.0, 0.0) : (float2(cos(h1 * 6.2831853), sin(h1 * 6.2831853)) * lerp(0.22, 0.48, h2));
+    float rk = k == 0 ? 0.46 : lerp(0.18, 0.34, h3);
+    float2 d = q - c;
+    float r = length(d) / rk;
+    float a = atan2(d.y, d.x) + h1 * 6.2831853;
+    float arms = 0.72 + 0.28 * pow(abs(cos(3.0 * a)), 6.0);
+    o = max(o, saturate(1.0 - pow(saturate(r / arms), 2.5)) * lerp(0.75, 1.0, h2));
+}
+return saturate(o * 1.15) * saturate(1.0 - pow(saturate(length(q)), 8.0));
 """
 FLAKE_NORMAL = """
+// Near flat to the eye: a flake scatters light softly, it doesn't curve a highlight round itself as a drop does.
 float2 q = UV * 2.0 - 1.0;
-return normalize(float3(q * 0.7, 1.0));
+return normalize(float3(q * 0.15, 1.0));
 """
 RING_SHAPE = """
 float2 q = UV * 2.0 - 1.0;
@@ -1663,7 +1678,7 @@ def rain_ring_material():
 
 
 def snow_flake_material():
-    return niagara_material("M_DISnowFlake", FLAKE_SHAPE, FLAKE_NORMAL, PER_PIXEL, base=1.0, rough=0.55, spec=0.5, soft_cm=3.0, sky_glow=2.0)
+    return niagara_material("M_DISnowFlake", FLAKE_SHAPE, FLAKE_NORMAL, PER_PIXEL, base=1.0, rough=0.95, spec=0.08, soft_cm=3.0, sky_glow=2.4)
 
 
 def mist_material():
@@ -1713,7 +1728,7 @@ def weather_niagara():
     if err:
         unreal.log_error("[DeadIron] weather: Niagara weather: " + err)
         return False
-    log("NS_DIRain, NS_DIRainSplash, NS_DISnow, NS_DIMist made")
+    log("NS_DIRain, NS_DIRainSplash, NS_DISnow, NS_DIMist, NS_DIRunoff, NS_DIWasherJet made")
     return True
 
 

@@ -234,15 +234,23 @@ void ADIDieselTest::Tick(float DeltaSeconds)
 	}
 	case 7:   // back to petrol
 	{
-		if (StepAge < 0.1)
+		// (Once, on the step's first tick. It was "while under 0.1 s", which a frame of 0.1 s or more skipped:
+		// the PC ran build 30's reruns at about 6 fps and her own engine never went back in.)
+		if (!bBackSet)
 		{
+			bBackSet = true;
 			const FString Why = Td ? Td->HostSetEngine(TEXT("engine")) : FString(TEXT("she's gone"));
 			if (!Why.IsEmpty()) return Fail(TEXT("back"), Why);
 			return;
 		}
 		if (!IsPetrol() || !FixPetrol())
 		{
-			if (StepAge > 5.0) return Fail(TEXT("back"), TEXT("her own engine in, but she isn't a petrol four again"));
+			// (Build 30 failed here with nothing to say which half: the sim she is stepped with, or the fixing rules.)
+			if (StepAge > 5.0)
+				return Fail(TEXT("back"), FString::Printf(TEXT("her own engine in, but she isn't a petrol four again (the sim: %s, %s; the fixing: %s; engine on: %s; fuel by the upgrades: %s)"),
+					IsPetrol() ? TEXT("petrol") : TEXT("not petrol"), T && T->HasOwnSim() ? TEXT("on a sim of her own") : TEXT("on her kind's"),
+					FixPetrol() ? TEXT("petrol") : TEXT("not petrol"), Td && !Td->EngineOn().IsNone() ? *Td->EngineOn().ToString() : TEXT("her own"),
+					Up ? *Up->FuelOf(T) : TEXT("-")));
 			return;
 		}
 		if (!Td->EngineOn().IsNone() || !Td->FuelPartsOn()) return Fail(TEXT("back"), TEXT("her petrol parts aren't all back"));

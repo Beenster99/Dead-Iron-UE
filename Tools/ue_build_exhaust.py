@@ -241,12 +241,25 @@ def smoke_fx_material():
            "Seed": (expr(m, unreal.MaterialExpressionParticleRandom, -1300, 400), ""),
            "UV": (expr(m, unreal.MaterialExpressionTextureCoordinate, -1300, 600), ""),
            "T": (expr(m, unreal.MaterialExpressionTime, -1300, 800), "")}
-    # Wispier than the instanced puff's: the body squared and eaten away harder by the billows, so a curl
-    # has a ragged, thin edge and the plume never shows a round outline.
+    # Wispier than the instanced puff's, inside as well as at its edge: the billows warp where the body is
+    # looked up (so its outline curls, never a circle), and the smoke is a threshold of the billows, the
+    # body only raising it: thin smoke breaks into torn strands with clear air between, and even a thick
+    # curl keeps holes, and none is more than 0.6 opaque of itself. (Eaten away only at its edge and each
+    # opaque in its middle, a dense black plume of many curls stacked up into one
+    # solid dark lump: the person: "the exhaust smoke looked like a round ball".) Its thick middles darker
+    # and its strands paler, so a dense plume shows its rolls.
     code = SMOKE_HLSL.replace(
+        "float d = length(c) * 2.0;",
+        noise("float3(c * 3.1 + Seed * 5.9 + 41.0, T * 0.2 + Seed * 2.0)", "w1")
+        + noise("float3(c * 3.1 + Seed * 4.3 + 57.0, T * 0.2 + Seed * 3.0)", "w2")
+        + "float d = length(c + (float2(w1, w2) - 0.5) * 0.34) * 2.0;")
+    code = code.replace(
         "float a = saturate(Op) * saturate(body * (0.45 + 1.25 * billow) - 0.08 * (1.0 - body));",
-        "float a = saturate(Op) * saturate(body * body * (0.25 + 1.6 * billow) - 0.03);")
-    assert code != SMOKE_HLSL
+        "float a = saturate(Op) * 0.6 * smoothstep(0.6 - 0.3 * body, 0.78 - 0.18 * body, billow) * saturate(body * 3.0);")
+    code = code.replace(
+        "float shade = lerp(1.08, 0.82, saturate(body * billow * 1.6));",
+        "float shade = lerp(1.2, 0.7, saturate(body * billow * 1.8));")
+    assert code.count("w1") >= 2 and "0.6 * smoothstep(0.6" in code and "lerp(1.2, 0.7" in code
     c = custom(m, -800, 300, code, list(ins.keys()), unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     for name, (e, out) in ins.items():
         mel.connect_material_expressions(e, out, c, name)

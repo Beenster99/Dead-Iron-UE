@@ -49,6 +49,11 @@ bool ReadPower(const DeadIronSim::Json& Root, Power& Out, std::string* Why)
 		K.CatchCold = G.Num("catchCold", K.CatchCold);
 		K.CatchWarm = G.Num("catchWarm", K.CatchWarm);
 		K.CatchTry = G.Num("catchTry", K.CatchTry);
+		if (const DeadIronSim::Json* Caps = G.Get("caps"); Caps && Caps->IsObject())
+		{
+			K.FuelCapR = Caps->Num("fuel", K.FuelCapR);
+			K.OilCapR = Caps->Num("oil", K.OilCapR);
+		}
 		if (const DeadIronSim::Json* Pts = G.Get("points"); Pts && Pts->IsObject())
 		{
 			const auto Pt = [](const DeadIronSim::Json* A, GenPoint& To) {

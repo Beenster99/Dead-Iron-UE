@@ -54,6 +54,11 @@ public:
 	int32 MarksShown() const { return Marks.Num(); }
 	// Why the last look found nothing to work, for the test's log ("" when it found something or nothing was met).
 	const FString& LookWhy() const { return LookNote; }
+	// Host: the hammer's taps that reached it, those refused (and the last reason), and how deep they took out
+	// in all (m). The hands-off check reports them.
+	int32 HostTaps = 0, HostTapsRefused = 0;
+	double HostTookM = 0.0;
+	FString HostTapWhy;
 
 private:
 	friend class ADIRepairTest;

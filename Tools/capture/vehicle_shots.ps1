@@ -28,7 +28,9 @@ param(
 	[int]$ResX = 1920,
 	[int]$ResY = 1080,
 	[string]$StopFile = "G:\Dev\Dead-Iron-UE-Builds\STOP",
-	[int]$TimeoutMin = 90
+	[int]$TimeoutMin = 90,
+	# Render without a window (no SCREEN booking needed on Si-Beast); pictures are still written by the game.
+	[switch]$OffScreen
 )
 
 $ErrorActionPreference = "Stop"
@@ -49,7 +51,9 @@ $Log = Join-Path $Logs "vehicle_shots.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
 $RunArgs = $Pre + @("/Game/Maps/Estate", "-DIVehicleShots=$Kinds", "-DIShotConditions=$Conditions", "-DIShotPlaces=$Places",
 	"-DIShotClock=$Clock", "-DIShotWeather=$Weather", "-DIShotWait=$Wait", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY",
-	"-WinX=0", "-WinY=40", "-log", "-nosplash", "-DINoUpnp")
+	"-WinX=0", "-WinY=40", "-log", "-nosplash", "-DINoUpnp", "-LiveCoding=0")
+# (-windowed with -RenderOffScreen still put a window up over another thread's screen run, 8 Dec 2026.)
+if ($OffScreen) { $RunArgs = @($RunArgs | Where-Object { $_ -notin @("-windowed", "-WinX=0", "-WinY=40") }) + @("-RenderOffScreen", "-unattended") }
 if ($Looks -ne "") { $RunArgs += "-DIShotLooks=$Looks" }
 Write-Host "== vehicle shots: $Kinds ($Conditions; $Places; clock $Clock, $Weather)"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru

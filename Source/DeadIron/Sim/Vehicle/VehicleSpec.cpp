@@ -375,6 +375,11 @@ bool SimWorld::FromJson(const Json& J, std::string* Error)
 	Mud.DragSpeed = M.Num("dragSpeed");
 	Mud.ChurnSoft = M.Num("churnSoft");
 	Mud.ChurnSink = M.Num("churnSink");
+	// Deep mud (Docs/Ground.md "Deep mud"; only where the dig map keeps it).
+	Mud.DeepSink = M.Num("deepSink");
+	Mud.DeepFrom = M.Num("deepFrom", 0.6);
+	Mud.DeepHub = M.Num("deepHub", 0.85);
+	Mud.BowPlough = M.Num("bowPlough");
 	const Json& Tf = Obj(M, "turf");
 	const Json& So = Obj(Tf, "soil");
 	Mud.Turf = {Tf.Num("press"), Tf.Num("tear"), Tf.Num("rate"), Obj(So, "rate").At(0), Obj(So, "rate").At(1), So.Num("spinFrom"), So.Num("spinMost"), So.Num("wet", 1),

@@ -16,7 +16,8 @@ param(
 	[string]$Map = "Estate",
 	[int]$ResX = 2560,
 	[int]$ResY = 1440,
-	[int]$TimeoutMin = 5
+	[int]$TimeoutMin = 5,
+	[switch]$OffScreen       # drawn off screen (no window, no console): -ABSLOG still writes the log
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -24,14 +25,16 @@ $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
 if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
-$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
+$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game", "-LiveCoding=0") }   # (no Live Coding in a test's editor: it holds the DLLs a later compile needs)
 $Root = Split-Path $Project -Parent
 $Logs = Join-Path $Root "Saved\Logs"
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 $Log = Join-Path $Logs "leak_test.log"
 Remove-Item -ErrorAction SilentlyContinue $Log
 
-$RunArgs = $Pre + @("/Game/Maps/$Map", "-DILeakTest", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash")
+$RunArgs = $Pre + @("/Game/Maps/$Map", "-DILeakTest", "-DIWeather=dry", "-DIClock=11", "-ABSLOG=`"$Log`"", "-windowed", "-ResX=$ResX", "-ResY=$ResY", "-log", "-nosplash", "-unattended")
+# (-log opens a console window that -RenderOffScreen does not hide: off screen, -ABSLOG writes the log without it.)
+if ($OffScreen) { $RunArgs = @($RunArgs | Where-Object { $_ -ne "-log" -and $_ -ne "-windowed" }) + "-RenderOffScreen" }
 Write-Host "The $Map : a Ranger dripping oil and coolant (leave the window alone)"
 $P = Start-Process -FilePath $Exe -ArgumentList $RunArgs -PassThru
 $Deadline = (Get-Date).AddMinutes($TimeoutMin)

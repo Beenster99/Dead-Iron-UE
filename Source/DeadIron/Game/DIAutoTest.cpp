@@ -281,7 +281,18 @@ void ADIAutoTest::TickCrouch()
 		const double CapGap = (Mid.Z - Half) - Hit.ImpactPoint.Z;
 		const double BodyGap = A->BodyFrame().GetLocation().Z - Hit.ImpactPoint.Z;
 		if (FMath::Abs(CapGap) > FMath::Abs(G.Capsule)) G.Capsule = CapGap;
-		if (FMath::Abs(BodyGap) > FMath::Abs(G.Body)) G.Body = BodyGap;
+		if (FMath::Abs(BodyGap) > FMath::Abs(G.Body))
+		{
+			G.Body = BodyGap;
+			// Where the worst look was and what was under it: the floor traced and the floor his movement stands on
+			// (b31: the other player's capsule 6.8 cm up, nothing said what on). Both machines log it, so the two can be set side by side.
+			const FHitResult& MF = Move->CurrentFloor.HitResult;
+			G.Where = FString::Printf(TEXT("at %s (%s), traced floor %s/%s at %.1f, stands on %s/%s (floor %.1f cm, %s, walkable %d)"),
+				*Mid.ToCompactString(), C->HasAuthority() ? TEXT("authority") : (C->IsLocallyControlled() ? TEXT("own") : TEXT("proxy")),
+				*GetNameSafe(Hit.GetActor()), *GetNameSafe(Hit.GetComponent()), Hit.ImpactPoint.Z,
+				*GetNameSafe(MF.GetActor()), *GetNameSafe(MF.GetComponent()), Move->CurrentFloor.FloorDist,
+				MF.bBlockingHit ? *FString::Printf(TEXT("its impact at %.1f"), MF.ImpactPoint.Z) : TEXT("no floor hit"), int32(Move->CurrentFloor.bWalkableFloor));
+		}
 		++G.Seen;
 	}
 	if (Age - CrouchStart < CrouchHold * 7.0) return;
@@ -295,8 +306,8 @@ void ADIAutoTest::TickCrouch()
 		if (!Who.IsValid()) continue;
 		const bool bMine = Who.Get() == Mine;
 		Others += bMine ? 0 : 1;
-		const FString Line = FString::Printf(TEXT("%s (%s): capsule %+.1f cm, body %+.1f cm off the floor stood up (%d looks)"), *GetNameSafe(Who.Get()),
-			bMine ? TEXT("mine") : (Who->IsLocallyControlled() ? TEXT("local") : TEXT("the other player's")), G.Capsule, G.Body, G.Seen);
+		const FString Line = FString::Printf(TEXT("%s (%s): capsule %+.1f cm, body %+.1f cm off the floor stood up (%d looks); worst %s"), *GetNameSafe(Who.Get()),
+			bMine ? TEXT("mine") : (Who->IsLocallyControlled() ? TEXT("local") : TEXT("the other player's")), G.Capsule, G.Body, G.Seen, *G.Where);
 		UE_LOG(LogDeadIron, Display, TEXT("DI TEST coop:crouch %s"), *Line);
 		if (G.Seen == 0 || FMath::Abs(G.Body) > CrouchMostOff) { bBad = true; Worst = Line; }
 	}

@@ -15,31 +15,34 @@ JetTuning JetTuning::Grit()
 	JetTuning T;
 	// A 6 mm nozzle at blasting pressure: a tight cone, grit out at about 90 m/s (drawn slower so a
 	// streak reads), most of it bouncing off as dust.
-	T.Rate = 1400;
+	// (0.13.0, the person: "the effect needs to be more air and less sand particles but much more paint dust and
+	// rust dust which is beaten away from the surface": half the grit streaks, finer, and nearly every
+	// one that lands beats a wisp of paint or rust dust off; the air drives it out harder and further.)
+	T.Rate = 700;
 	T.Speed = 3200;
 	T.Cone = 0.075;
 	T.Reach = 230;   // (the blaster cuts out to about 1.8 m, 1 Dec 2026)
 	// (Fine, as the clip's: grit a millimetre across, dust coming off as many small soft wisps that
 	// thin into a haze, not great globs. The stream itself is a soft cone, DIJetFx's.)
-	T.Size = 0.12;
+	T.Size = 0.08;
 	T.Restitution = 0.22;
-	T.PuffChance = 0.3;
+	T.PuffChance = 0.85;
 	T.PuffSize = 1.0;
-	T.PuffGrow = 11;
-	T.PuffLife = 2.6;
-	T.PuffDrag = 2.2;
-	T.PuffFall = 9;
-	T.MaxStreaks = 1100;
-	T.MaxPuffs = 760;
+	T.PuffGrow = 9;
+	T.PuffLife = 3.2;
+	T.PuffDrag = 2.0;
+	T.PuffFall = 7;
+	T.MaxStreaks = 700;
+	T.MaxPuffs = 1100;
 	// The cloud the clip has: the air blast drives fine dust out along the surface, where it billows up to
 	// about a metre across, hangs a few seconds and drifts off; the stream pushes it about as it goes through.
-	T.HazeChance = 0.035;
-	T.HazeSpeed = 380;
+	T.HazeChance = 0.12;
+	T.HazeSpeed = 620;
 	T.HazeSize = 6;
 	T.HazeGrow = 34;
-	T.HazeLife = 4.2;
+	T.HazeLife = 4.6;
 	T.HazeDrag = 1.3;
-	T.AirPush = 1400;
+	T.AirPush = 2600;
 	return T;
 }
 

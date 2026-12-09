@@ -24,15 +24,22 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UObject/Object.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Widgets/SCompoundWidget.h"
+#include "UI/Front/DIStyle.h"
 
 class ADIPlayerController;
-class SScrollBox;
-class SVerticalBox;
 class UDISession;
+class UDIMenuView;
+class UDIMenuRow;
 
 class SDIFrontMenu : public SCompoundWidget
 {
+	// (The CommonUI / UMG widgets that draw the pages: UI/Front/DIMenuWidgets.)
+	friend class UDIMenuView;
+	friend class UDIMenuRow;
+
 public:
 	SLATE_BEGIN_ARGS(SDIFrontMenu) {}
 	SLATE_ARGUMENT(TWeakObjectPtr<ADIPlayerController>, Owner)
@@ -120,10 +127,10 @@ private:
 	TSharedPtr<class SDIMapPicker> Picker;	 // Make a Map > Pick on a map: OpenStreetMap's Britain beside the panel
 	double NextJobPoll = 0.0;
 
-	TSharedPtr<SVerticalBox> List;
-	TSharedPtr<SScrollBox> Scroll;
+	// What draws the pages (UI/Front/DIMenuWidgets), held here so it lives as long as the menu.
+	TStrongObjectPtr<UObject> ViewHeld;
+	UDIMenuView* View = nullptr;
 	TSharedPtr<SWidget> PanelBox;          // the menu's panel (its size is checked by the "still" step)
-	static constexpr float PanelWidth = 880.f;   // fixed, so nothing in it can resize the panel
 	TArray<TSharedPtr<SWidget>> RowWidgets;
 	// Make a Map's bake bars, each by its BakeScreen name ("overall", "stage 3 bar"): the "bakecheck" step
 	// measures them where they were drawn.
@@ -138,9 +145,15 @@ private:
 	bool IsHostOrSolo() const;
 
 	TArray<FRow> BuildRows();
+	// What the hint card says (the picked row's hint, or what a key binding waits for), and the notes under the rows.
+	FString HintNow() const;
+	FString NotesNow() const;
+	// A menu sound (UI/Front/DIStyle): moving, choosing, stepping, going back.
+	void Sound(EDIMenuSound S) const;
+	// The keyboard and pad back to the menu (after a click on one of its buttons).
+	void TakeFocusBack();
 	void Refresh();              // the rows again; their widgets remade only when the page's shape changed
 	void MakeWidgets();
-	TSharedRef<SWidget> MakeRow(int32 Index);
 	TSharedRef<SWidget> MakeBakeBars();   // Make a Map while baking: the whole bake's bar and one per stage
 	void Changed();              // a setting changed: saved and put on the game
 	void Move(int32 Dir);
@@ -153,6 +166,7 @@ private:
 	void LogPage() const;
 
 public:
+	static constexpr float PanelWidth = 880.f;   // fixed, so nothing in it can resize the panel
 	// The hands-off check (run by a ticker in DIMenus.cpp, the menu up now doing each step): "" when the
 	// step was done, else why it couldn't be.
 	FString RunTestStep(const FString& Step);

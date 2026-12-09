@@ -1,11 +1,13 @@
 #include "Lights/DIWorkLight.h"
 #include "Gear/DILoadSpace.h"
 
-#include "CableComponent.h"
+#include "Physics/DIRope.h"
 #include "Cargo/DICargoComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
+#include "Lights/DILightProfiles.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
@@ -110,25 +112,13 @@ ADIWorkLight::ADIWorkLight()
 	Plug->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	Plug->SetCastShadow(false);
 	// Its lead, drawn from where it leaves the light (the body's LeadOut socket) to the plug's cord.
-	Lead = CreateDefaultSubobject<UCableComponent>(TEXT("Lead"));
+	// It lies on the floor, not through it (the person, 0.11.0), and over the bench, a wheel, another lead: a
+	// Chaos rope (Physics/DIRope, Docs/Physics.md; until 2026-12-08 the Cable component against the still world).
+	// Nothing is stopped by it or looks at it.
+	Lead = CreateDefaultSubobject<UDIRopeComponent>(TEXT("Lead"));
 	Lead->SetupAttachment(Body);
 	Lead->SetRelativeLocation(FVector(0, 0, 8));
-	Lead->NumSegments = 24;
-	Lead->CableWidth = 1.1f;
-	Lead->NumSides = 5;
-	// It lies on the floor, not through it (the person, 0.11.0): the cable's own collision, against the still
-	// world only (floors, walls, benches). Nothing is stopped by it or looks at it.
-	Lead->bEnableCollision = true;
-	Lead->CollisionFriction = 0.4f;
-	Lead->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	Lead->SetCollisionObjectType(ECC_WorldDynamic);
-	Lead->SetCollisionResponseToAllChannels(ECR_Ignore);
-	Lead->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-	Lead->SetGenerateOverlapEvents(false);
-	Lead->SetCastShadow(false);
-	Lead->bAttachEnd = true;
-	Lead->SetAttachEndToComponent(Plug, TEXT("Cord"));
-	Lead->EndLocation = FVector::ZeroVector;
+	Lead->Init(TEXT("powerLead"), 1600.f);
 }
 
 void ADIWorkLight::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -306,23 +296,32 @@ void ADIWorkLight::Build()
 		Spot->SetRelativeTransform(LampT(0));
 		if (Count > 1) Spot2->SetRelativeTransform(LampT(1));
 	}
+	// (Q2) Each lamp a real fitting (Data/Lights/photometry.json byModel: the tripod's 30 W LED floods, the under
+	// light's opal LED bar): its IES profile in candela for its share of lights.json's lumens, lights.json's colour,
+	// reach and size, its shadow (ray traced by MegaLights) and its light in the fog, shadowed (beams you can see).
+	const FName Fixture = DILightProfiles::ForModel(UTF8_TO_TCHAR(K->Id.c_str()));
 	for (USpotLightComponent* S : {Spot.Get(), Spot2.Get()})
 	{
-		S->SetIntensityUnits(ELightUnits::Lumens);
-		S->SetIntensity(float(K->Lumens) / float(Count));
+		if (!Fixture.IsNone()) S->SetRelativeRotation(S->GetRelativeRotation().Quaternion() * DILightProfiles::Turn(Fixture));
+		if (Fixture.IsNone() || !DILightProfiles::Apply(S, Fixture, K->Lumens / double(Count), K->bShadows))
+		{
+			if (Fixture.IsNone())
+			{
+				S->SetIntensityUnits(ELightUnits::Lumens);
+				S->SetIntensity(float(K->Lumens) / float(Count));
+				S->SetInnerConeAngle(float(K->InnerCone));
+				S->SetOuterConeAngle(float(K->OuterCone));
+				S->SetCastShadows(K->bShadows);
+				S->SetVolumetricScatteringIntensity(1.0f);
+			}
+		}
 		S->SetUseTemperature(true);
 		S->SetTemperature(float(K->TemperatureK));
-		S->SetInnerConeAngle(float(K->InnerCone));
-		S->SetOuterConeAngle(float(K->OuterCone));
 		S->SetAttenuationRadius(float(K->RadiusCm));
 		S->SetSourceRadius(float(K->SourceRadiusCm));
 		S->SetSourceLength(float(K->SourceLengthCm));
-		S->SetCastShadows(K->bShadows);
-		S->SetVolumetricScatteringIntensity(1.0f);   // (in volumetric fog too, where Settings has it)
-		S->bCastVolumetricShadow = false;
 		S->MaxDrawDistance = 6000.f;
 		S->MaxDistanceFadeRange = 1500.f;
-		S->bAffectTranslucentLighting = false;
 		S->MarkRenderStateDirty();
 	}
 	// The lens: the game's own glowing material (Tools/lights/ue_import_lights.py makes it).
@@ -365,7 +364,7 @@ void ADIWorkLight::Build()
 	if (UStaticMesh* PlugM = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Lights/SM_DIPlug.SM_DIPlug"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Plug->SetStaticMesh(PlugM);
 	else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] work lights: /Game/Lights/SM_DIPlug isn't imported (run Tools/lights/ue_import_lights.py)")); }
 	if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Lights/M_DILead.M_DILead"), nullptr, LOAD_NoWarn | LOAD_Quiet))
-		Lead->SetMaterial(0, M);
+		Lead->SetLookMaterial(M);
 	ApplyPacked();
 	ApplyPlug();
 }
@@ -388,8 +387,12 @@ void ADIWorkLight::ApplyLook()
 	const bool bTwo = Info() && Info()->LampCount() > 1;
 	Spot->SetVisibility(bLit);
 	Spot2->SetVisibility(bLit && bTwo);
-	Beam->SetVisibility(bLit && BeamLook != nullptr);
-	Beam2->SetVisibility(bLit && bTwo && BeamLook != nullptr);
+	// (Q2) The beam in the air is the real one, its light scattered in the volumetric fog and the shed's dusty air
+	// (shadowed: Lights/DILightProfiles). The drawn cone is only for a player who has turned volumetric fog off.
+	static IConsoleVariable* FogCVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VolumetricFog"));
+	const bool bDrawnBeam = BeamLook != nullptr && !(FogCVar && FogCVar->GetInt() > 0);
+	Beam->SetVisibility(bLit && bDrawnBeam);
+	Beam2->SetVisibility(bLit && bTwo && bDrawnBeam);
 	if (BeamLook)
 	{
 		BeamLook->SetScalarParameterValue(TEXT("Strength"), bLit ? BeamOn * (bTwo ? 0.6f : 1.f) : 0.f);
@@ -397,7 +400,13 @@ void ADIWorkLight::ApplyLook()
 	}
 	if (LensLook)
 	{
-		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? GlowOn : 0.f);
+		float Nits = GlowOnNits;
+		if (const DeadIronLights::Kind* K = Info())
+		{
+			const float Own = DILightProfiles::LensNits(DILightProfiles::ForModel(UTF8_TO_TCHAR(K->Id.c_str())));
+			if (Own > 0.f) Nits = Own;
+		}
+		LensLook->SetScalarParameterValue(TEXT("Glow"), bLit ? Nits : 0.f);
 		if (const DeadIronLights::Kind* K = Info())
 		{
 			// The glow's colour: white, a touch of the lamp's temperature (build 26: the panels looked dark and beige).
@@ -562,6 +571,9 @@ float ADIWorkLight::FloorAt(const FVector& At, float Fallback) const
 	// From a little above the light's own feet (not from 3 m: under a truck, that's her).
 	const FVector From(At.X, At.Y, Fallback + 40.f);
 	if (W->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 120.f), ECC_WorldStatic, Q)) return float(Hit.ImpactPoint.Z) + FloorLift;
+	// Nothing within reach under it (taken off a truck's bed 1.4 m up, 9 Dec: it stood there in the air):
+	// down to whatever floor is further below.
+	if (W->LineTraceSingleByChannel(Hit, From, From - FVector(0, 0, 500.f), ECC_WorldStatic, Q)) return float(Hit.ImpactPoint.Z) + FloorLift;
 	return Fallback;
 }
 
@@ -707,8 +719,8 @@ void ADIWorkLight::ApplyPlug()
 	const FVector From = Lead->GetComponentLocation();
 	const FVector To = Plug->GetStaticMesh() && Plug->DoesSocketExist(TEXT("Cord")) ? Plug->GetSocketLocation(TEXT("Cord")) : At;
 	const float D = float(FVector::Dist(From, To));
-	Lead->CableLength = PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f;
 	if (!Lead->IsVisible()) Lead->SetVisibility(true);
+	Lead->Lay(From, To, PlugState == uint8(DeadIronLights::EPlugAt::Coiled) ? D + 25.f : D * 1.06f + 30.f);
 }
 
 void ADIWorkLight::HostTakePlug(APawn* Who)

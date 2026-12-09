@@ -5,12 +5,14 @@
   "generatorProp": "small_generator", "generatorName": "small generator",
   "ratedW": 2000, "tankL": 6, "idleLph": 0.35, "fullLph": 1.0, "outlets": 2,
   "oilL": 0.6, "oilMinL": 0.35, "oilLph": 0.01, "catchCold": 0.6, "catchWarm": 0.95, "catchTry": 0.25,
-  "points": {"switch": [0.05, 0.28, 0.162], "start": [0.12, 0.28, 0.168], "fuel": [0.13, 0.478, 0.04], "oil": [-0.2, 0.1, 0.142],
+  "caps": {"fuel": 0.033, "oil": 0.018},
+  "points": {"switch": [0.05, 0.28, 0.162], "start": [0.12, 0.28, 0.168], "fuel": [0.13, 0.496, 0.04], "oil": [-0.2, 0.1, 0.16],
    "outlets": [[0.065, 0.134, 0.161], [0.175, 0.134, 0.161]]},
   "generators": {
    "field": {"prop": "field_generator", "name": "field generator", "ratedW": 6000, "tankL": 25, "idleLph": 0.8, "fullLph": 2.6, "outlets": 4,
     "oilL": 1.1, "oilMinL": 0.7, "oilLph": 0.02, "catchCold": 0.5, "catchWarm": 0.95, "catchTry": 0.25,
-    "points": {"switch": [0.06, 0.45, 0.272], "start": [0.14, 0.45, 0.283], "fuel": [0.22, 0.738, -0.08], "oil": [-0.3, 0.22, 0.187],
+    "caps": {"fuel": 0.04, "oil": 0.022},
+    "points": {"switch": [0.06, 0.45, 0.272], "start": [0.14, 0.45, 0.283], "fuel": [0.22, 0.7612, -0.08], "oil": [-0.3, 0.22, 0.205],
      "outlets": [[0.01, 0.284, 0.276], [0.09, 0.284, 0.276], [0.17, 0.284, 0.276], [0.25, 0.284, 0.276]]}}
   },
   "fuel": "petrol", "oilKind": "engineOil", "warmSeconds": 180, "coolSeconds": 900,

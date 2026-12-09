@@ -23,7 +23,7 @@
 #include "DIWelder.generated.h"
 
 class APawn;
-class UCableComponent;
+class UDIRopeComponent;
 class UDIWeldFx;
 class UPointLightComponent;
 class USceneComponent;
@@ -81,8 +81,8 @@ public:
 
 	UStaticMeshComponent* PlugMesh() const { return Plug; }
 	UStaticMeshComponent* TorchMesh() const { return Torch; }
-	UCableComponent* LeadCable() const { return Lead; }
-	UCableComponent* TorchCable() const { return TorchLead; }
+	UDIRopeComponent* LeadCable() const { return Lead; }
+	UDIRopeComponent* TorchCable() const { return TorchLead; }
 	UDIWeldFx* Sparks() const { return WeldFx; }
 
 	// What the kit is told has the hands busy: its plug, or its torch.
@@ -97,11 +97,11 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Plug;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Lead;
+	TObjectPtr<UDIRopeComponent> Lead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Torch;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> TorchLead;
+	TObjectPtr<UDIRopeComponent> TorchLead;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> Glare;
 	// Its sparks, spatter, fume and pool glow (Weld/DIWeldFx: the authored Niagara system NS_DIWeld).

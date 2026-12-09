@@ -34,7 +34,7 @@ A cab, a chassis, a part still on the truck, or one too heavy to pick up: point 
 
 All three work the same way: no sweet spot to find, no runs, no dry spray. Each pass over a patch builds the coat up.
 
-- Each job **finishes by itself once 80 %** of the part is done: the rest comes with it, so the whole part is bare steel with no rust left, or evenly primed, or evenly painted. You don't need to chase the last corners.
+- Each job **finishes by itself** once enough of the part is done (**90 %** blasted, **80 %** primed or painted): the rest comes with it, so the whole part is bare steel with no rust left, or evenly primed, or evenly painted. You don't need to chase the last corners.
 - **E** says "that'll do" a little before the mark, if you'd rather stop there: the whole part is done all the same, but it counts as a poorer job.
 
 ## Primer and paint run out, grit never does

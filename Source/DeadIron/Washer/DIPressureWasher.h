@@ -13,8 +13,8 @@
 //   - its trigger gun and lance on the high-pressure hose (HoseCm): in its holster on the machine's side, or in
 //     someone's hand. Walked further than the hose, the gun is pulled from the hand and goes back in its holster;
 //   - the jet: with power and the trigger held, a fast narrow water jet from the pointed nozzle (Sim/Jet Jet
-//     EJet::Water, drawn by Jet/ADIJetFx: streaks and a mist cloud), the mud scrubbed off her coat where it
-//     hits and thrown off in flecks and globs (Mud/), and the motor, jet and splash heard as layers of their own.
+//     EJet::Water's numbers; drawn by NS_DIMudFling, Mud/UDIMudSubsystem::JetWater: its drops clear her coat
+//     where they strike, and bounce off in a fine spray), the mud thrown off in flecks and globs (Mud/), and the motor, jet and splash heard as layers of their own.
 //
 // Points on the machine are in its prop's frame (metres, x right, y up, z front: the .glb's), laid on its mesh as
 // Unreal's glTF importer lays them: (x, z, y) in cm.
@@ -27,12 +27,12 @@
 #include "GameFramework/Actor.h"
 #include "DIPressureWasher.generated.h"
 
-class ADIJetFx;
 class ADITruck;
 class APawn;
 class UAudioComponent;
-class UCableComponent;
+class UDIRopeComponent;
 class UMaterialInstanceDynamic;
+class UNiagaraComponent;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -44,6 +44,7 @@ struct FDIWasherHit
 	TWeakObjectPtr<ADITruck> Truck;   // a truck's panel (null: a wall, the floor)
 	TWeakObjectPtr<AActor> Other;     // what else it met first (for the tests' word on a miss)
 	float Dist = 0.f;
+	FName Part;                       // her part it met (for the tests' word)
 };
 
 UCLASS(NotPlaceable)
@@ -106,6 +107,8 @@ public:
 
 	// ---- the jet ----
 	bool IsSpraying() const { return bSpraying; }
+	// Its water drawn now: NS_DIWasherJet (Tools/ue_build_weather.py) loaded and running.
+	bool JetDrawn() const;
 	// Host: the trigger held a moment more (each word from the hands keeps it running SprayHold).
 	void HostSpray();
 	// Where the jet from Nozzle along Dir meets something within its reach (this machine's view).
@@ -122,9 +125,8 @@ public:
 
 	UStaticMeshComponent* PlugMesh() const { return Plug; }
 	UStaticMeshComponent* GunMesh() const { return Gun; }
-	UCableComponent* LeadCable() const { return Lead; }
-	UCableComponent* HoseCable() const { return Hose; }
-	ADIJetFx* Jet() const { return JetFx; }
+	UDIRopeComponent* LeadCable() const { return Lead; }
+	UDIRopeComponent* HoseCable() const { return Hose; }
 
 	// What the kit is told has the hands busy: its plug, or its gun.
 	static const FName PlugBusyName;
@@ -136,14 +138,14 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Plug;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Lead;
+	TObjectPtr<UDIRopeComponent> Lead;
 	// The gun's frame (grip at its origin, lance along Y, up Z); the gun's mesh on it.
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USceneComponent> GunPivot;
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Gun;
 	UPROPERTY(VisibleAnywhere)
-	TObjectPtr<UCableComponent> Hose;
+	TObjectPtr<UDIRopeComponent> Hose;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> GunLook;
 	UPROPERTY(Transient)
@@ -152,8 +154,9 @@ private:
 	TObjectPtr<UAudioComponent> JetVoice;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> SplashVoice;
+	// The jet's water: the stream, its spray, the splash and the mist (NS_DIWasherJet).
 	UPROPERTY(Transient)
-	TObjectPtr<ADIJetFx> JetFx;
+	TObjectPtr<UNiagaraComponent> JetFx;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Machine)
 	TObjectPtr<AActor> Machine;
@@ -189,7 +192,6 @@ private:
 	float SprayFor = 0.f;
 	// (Every machine) whether it was spraying last frame (for the start and stop sounds), the flecks owed.
 	bool bWasSpraying = false;
-	double FlecksOwed = 0.0, GlobsOwed = 0.0;
 	// The machine's mesh, and whether its frame looked right.
 	TWeakObjectPtr<UStaticMeshComponent> MachineMeshCache;
 
@@ -205,4 +207,6 @@ private:
 	// The jet drawn, her coat scrubbed where it hits, the mud thrown off, and its sounds (every machine that draws).
 	void Spraying(float Dt);
 	void Sounds(bool bJet, const FDIWasherHit& Hit);
+	// The jet's water drawn from the nozzle to where it meets (every machine that draws).
+	void DrawJet(bool bJet, const FVector& From, const FDIWasherHit& Hit);
 };

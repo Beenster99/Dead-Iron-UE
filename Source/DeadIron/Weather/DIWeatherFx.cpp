@@ -6,6 +6,8 @@
 
 #include "DeadIron.h"
 #include "Weather/DIWeather.h"
+#include "Water/DIWaterSubsystem.h"
+#include "Sim/Water/Water.h"
 #include "Weather/Torque/WeatherModel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -167,8 +169,8 @@ void ADIWeatherFx::Make()
 {
 	bMade = true;
 	UWorld* World = GetWorld();
-	// The cover picture's texture: one float a cell, the height (cm) rain stops at.
-	CoverTex = UTexture2D::CreateTransient(DWX::CoverCells, DWX::CoverCells, PF_R32_FLOAT, TEXT("DIRainCover"));
+	// The cover picture's texture: two floats a cell, the height (cm) rain stops at and 1 where that is water.
+	CoverTex = UTexture2D::CreateTransient(DWX::CoverCells, DWX::CoverCells, PF_G32R32F, TEXT("DIRainCover"));
 	if (CoverTex)
 	{
 		CoverTex->SRGB = false;
@@ -350,10 +352,10 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		const double Life = 6.0;
 		CommonNiagara(SnowNs);
 		SnowNs->SetVariableVec4(TEXT("User.Wind"), WindV);
-		SnowNs->SetVariableVec4(TEXT("User.Flake"), FVector4(FMath::Lerp(2.0, 4.0, FMath::Clamp(SnowCmH / 4.0, 0.0, 1.0)), 35.0 + Look.Swirl, 0.0, 0.0));
+		SnowNs->SetVariableVec4(TEXT("User.Flake"), FVector4(FMath::Lerp(1.3, 2.8, FMath::Clamp(SnowCmH / 4.0, 0.0, 1.0)), 35.0 + Look.Swirl, 0.0, 0.0));
 		SnowNs->SetVariableVec4(TEXT("User.Alpha"), FVector4(FMath::Max(Look.Alpha, 0.85), FMath::Max(Look.FarAlpha, 0.4), 0.0, 0.0));
 		SnowNs->SetVariableVec4(TEXT("User.Tint"), FVector4(SnowTint.R, SnowTint.G, SnowTint.B, 1.0));
-		SnowNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Clamp(Look.Fall, 50.0, 250.0));
+		SnowNs->SetVariableFloat(TEXT("User.Fall"), (float)FMath::Clamp(Look.Fall, 40.0, 250.0));
 		SnowNs->SetVariableFloat(TEXT("User.Life"), (float)Life);
 		SnowNs->SetVariableFloat(TEXT("User.NearRate"), (float)(SnowNear / Life));
 		SnowNs->SetVariableFloat(TEXT("User.FarRate"), (float)(SnowFar / (Life * 2.0)));
@@ -409,7 +411,20 @@ void ADIWeatherFx::OnCoverTrace(const FTraceHandle& Handle, FTraceDatum& Datum, 
 			Z = (float)H.ImpactPoint.Z;
 			break;
 		}
-	Grid.Set(Cx, Cy, Z);
+	// The water (a burn, a ford, the sea) is drawn with no collision, so the trace found its bed: rain stops at
+	// its surface, and rings there (NS_DIRainSplash's rings are on water only).
+	bool bWater = false;
+	if (const DeadIronSim::IWater* W = UDIWaterSubsystem::WaterOf(this))
+	{
+		const FVector At((Cx + 0.5) * DWX::CoverCell, (Cy + 0.5) * DWX::CoverCell, Z);
+		DeadIronSim::WaterHere Here;
+		if (W->At(UDIWaterSubsystem::SimX(At), UDIWaterSubsystem::SimZ(At), Here) && Here.Depth > 0.01 && Here.Surface * 100.0 > Z - 5.0)
+		{
+			Z = (float)(Here.Surface * 100.0);
+			bWater = true;
+		}
+	}
+	Grid.Set(Cx, Cy, Z, bWater);
 }
 
 void ADIWeatherFx::TickCover(float Dt)
@@ -448,11 +463,18 @@ void ADIWeatherFx::SendCover()
 {
 	if (!CoverTex) return;
 	const int32 N = Grid.Cells();
-	float* Data = new float[N * N];
-	FMemory::Memcpy(Data, Grid.Texels().data(), sizeof(float) * N * N);
+	// (R the stop height, G 1 on water.)
+	float* Data = new float[N * N * 2];
+	const std::vector<float>& Zs = Grid.Texels();
+	const std::vector<uint8_t>& Ws = Grid.WaterTexels();
+	for (int32 I = 0; I < N * N; ++I)
+	{
+		Data[I * 2] = Zs[I];
+		Data[I * 2 + 1] = Ws[I] ? 1.0f : 0.0f;
+	}
 	Grid.Taken();
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, N, N);
-	CoverTex->UpdateTextureRegions(0, 1, Region, N * sizeof(float), sizeof(float), reinterpret_cast<uint8*>(Data),
+	CoverTex->UpdateTextureRegions(0, 1, Region, N * 2 * sizeof(float), 2 * sizeof(float), reinterpret_cast<uint8*>(Data),
 		[](uint8* Src, const FUpdateTextureRegion2D* Regions) {
 			delete[] reinterpret_cast<float*>(Src);
 			delete Regions;

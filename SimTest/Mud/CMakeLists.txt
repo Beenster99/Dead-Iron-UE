@@ -2,5 +2,5 @@
 di_sim_test(mud_test mud_test.cpp
   ${DI_SIM}/Mud/MudFling.cpp
   ${DI_SIM}/Mud/MudBody.cpp)
-# The mud's look (Tools/mud/mud_look.hlsl, mud_tint.hlsl, Tools/wet/tyre_wet.hlsl) rendered and measured: the visual check.
-di_sim_test(mud_look_test mud_look_test.cpp)
+# (The mud's look's visual check, mud_look_test, went with the band-drawn mud it measured, 2026-12: the mud is
+# only what NS_DIMudFling lays on her coat now, checked in the engine by Tools/mud_drive_test.ps1.)

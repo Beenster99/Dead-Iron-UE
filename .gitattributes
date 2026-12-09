@@ -13,9 +13,12 @@
 *.mp3 binary
 *.ogg binary
 *.png binary
+*.exr binary
 *.jpg binary
 *.uasset binary
 *.umap binary
 # Hand-made editor assets (Docs/Authoring.md) are stored in Git LFS
 Content/Authored/** filter=lfs diff=lfs merge=lfs -text
 Content/Authored/**/README.md !filter !diff !merge text eol=lf
+# Baked wear maps for truck parts (Tools/vehicles/wear/bake_wear.py, Docs/Surfaces.md 'Baked wear') are stored in Git LFS
+Data/Vehicles/*/wear/*.png filter=lfs diff=lfs merge=lfs -text

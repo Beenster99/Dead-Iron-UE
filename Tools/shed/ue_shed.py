@@ -80,6 +80,42 @@ def try_set(obj, prop, value):
         warn("couldn't set %s: %s" % (prop, e))
         return False
 
+def fit_fixture(lc, fixture, lumens):
+    """(Q2) Makes a light a real fitting (Data/Lights/photometry.json, Docs/Lighting.md 'Lamps'): its IES profile
+    /Game/Lights/IES/IES_<fixture> (Tools/lights/ue_import_ies.py) with 'use IES brightness' scaled to its lumens
+    (real candela), its colour temperature, size and reach, its shadow (ray traced by MegaLights) and its light in
+    the fog. Without the profile: the same peak candela, no beam shape (and a warning)."""
+    with open(os.path.join(ROOT, "Data", "Lights", "photometry.json")) as f:
+        fx = json.load(f)["fixtures"][fixture]
+    with open(os.path.join(ROOT, "Data", "Lights", "IES", "index.json")) as f:
+        ix = json.load(f)["fixtures"][fixture]
+    scale = float(lumens) / float(fx["ratedLumens"])
+    path = "/Game/Lights/IES/IES_" + fixture
+    prof = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    try_set(lc, "intensity_units", unreal.LightUnits.CANDELAS)
+    if prof:
+        try_set(lc, "ies_texture", prof)
+        try_set(lc, "use_ies_brightness", True)
+        try_set(lc, "ies_brightness_scale", scale)
+    else:
+        unreal.log_warning("[DeadIron] shed: %s isn't imported (run Tools/lights/ue_import_ies.py first): no beam shape" % path)
+        try_set(lc, "use_ies_brightness", False)
+    try_set(lc, "intensity", float(ix["peakCd"]) * scale)
+    try_set(lc, "use_temperature", True)
+    try_set(lc, "temperature", float(fx["tempK"]))
+    try_set(lc, "source_radius", float(fx["sourceRadiusCm"]))
+    try_set(lc, "source_length", float(fx.get("sourceLengthCm", 0.0)))
+    try_set(lc, "attenuation_radius", float(fx["reachCm"]))
+    if isinstance(lc, unreal.SpotLightComponent):
+        outer = max(2.0, min(80.0, float(ix["spreadDeg"]) + 3.0))
+        try_set(lc, "outer_cone_angle", outer)
+        try_set(lc, "inner_cone_angle", outer * 0.96)
+    try_set(lc, "cast_shadows", True)
+    try_set(lc, "cast_volumetric_shadow", True)
+    try_set(lc, "volumetric_scattering_intensity", float(fx.get("fogScatter", 1.0)))
+    return prof is not None
+
+
 
 # --- Materials (torque-shed-ue's) -------------------------------------------------------------------
 
@@ -639,8 +675,51 @@ def translucent(mesh):
     return False
 
 
+# Shed gear that is a Chaos physics body when it lies on the floor (Data/Gear/gear.json, Docs/Physics.md):
+# its mesh gets convex hulls round its real shape (a drum rolls, a tyre rolls, a bin tips) instead of one box.
+def physics_props():
+    try:
+        kinds = json.load(open(os.path.join(ROOT, "Data", "Gear", "gear.json"), encoding="utf-8"))["kinds"]
+    except Exception as e:  # noqa: BLE001
+        warn("gear.json: %s" % e)
+        return set()
+    return {k for k, v in kinds.items() if v.get("physics", True)}
+
+
+PHYSICS_PROPS = None
+HULL_TAG = "hulls1"   # (bumped when the hulls' settings change, so every gear mesh gets them again)
+
+
+def hulls(mesh, pid):
+    """Convex decomposition: up to 12 hulls of 24 points each round the prop's shape (Chaos simulates hulls,
+    not triangles). Done once a mesh (its metadata tag), as it takes a few seconds a prop."""
+    if eal.get_metadata_tag(mesh, "DeadIron.Hulls") == HULL_TAG and sms.get_convex_collision_count(mesh) > 0:
+        return
+    try:
+        sms.remove_collisions(mesh)
+        ok = sms.set_convex_decomposition_collisions(mesh, 12, 24, 100000)
+    except Exception as e:  # noqa: BLE001
+        ok = False
+        warn("%s: no convex hulls (%s): it keeps a box" % (pid, e))
+    if not ok or sms.get_simple_collision_count(mesh) == 0:
+        sms.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
+        return
+    bs = mesh.get_editor_property("body_setup")
+    if bs and bs.get_editor_property("collision_trace_flag") != unreal.CollisionTraceFlag.CTF_USE_DEFAULT:
+        bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_DEFAULT)
+    eal.set_metadata_tag(mesh, "DeadIron.Hulls", HULL_TAG)
+    log("%s: %d convex hulls for Chaos" % (pid, sms.get_convex_collision_count(mesh)))
+
+
 def collision(mesh, pid, how):
-    """'box': one simple box, 'complex': its own triangles; 'none' is per actor (the mesh keeps a box)."""
+    """'box': one simple box, 'complex': its own triangles; 'none' is per actor (the mesh keeps a box).
+    Shed gear that simulates (physics_props) gets convex hulls instead (Docs/Physics.md)."""
+    global PHYSICS_PROPS
+    if PHYSICS_PROPS is None:
+        PHYSICS_PROPS = physics_props()
+    if pid in PHYSICS_PROPS and how != "complex":
+        hulls(mesh, pid)
+        return
     bs = mesh.get_editor_property("body_setup")
     if bs is None or (sms.get_simple_collision_count(mesh) == 0 and how != "complex"):
         sms.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
@@ -1015,13 +1094,8 @@ def build_pit(name, shed, world, ayaw, ground_z, skins):
         try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.PointLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
-        try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l["lumens"]))
+        fit_fixture(lc, "bulkhead", l["lumens"])   # (Q2: a real bulkhead, shadowed: MegaLights)
         try_set(lc, "attenuation_radius", 320.0)
-        try_set(lc, "source_radius", 6.0)
-        try_set(lc, "use_temperature", True)
-        try_set(lc, "temperature", 4000.0)
-        try_set(lc, "cast_shadows", False)   # (two small lamps: no shadow cost)
     for sp in p["spots"]:
         a = actors_sub.spawn_actor_from_class(unreal.TargetPoint, world(*sp["at"]), unreal.Rotator(0.0, 0.0, sp["yaw"] + ayaw))
         a.set_actor_label("Shed " + sp["label"])
@@ -1130,15 +1204,9 @@ def dress(name, shed, ready, frame, skins):
         try_set(a, "is_spatially_loaded", False)
         lc = a.get_component_by_class(unreal.SpotLightComponent)
         try_set(lc, "mobility", unreal.ComponentMobility.MOVABLE)
-        try_set(lc, "intensity_units", unreal.LightUnits.LUMENS)
-        try_set(lc, "intensity", float(l.get("lumens", 6000.0)))   # layout.json's lumens (Tools/shed/check_lamps.py)
-        try_set(lc, "attenuation_radius", 1100.0)
-        try_set(lc, "outer_cone_angle", 70.0)
-        try_set(lc, "inner_cone_angle", 35.0)
-        try_set(lc, "use_temperature", True)
-        try_set(lc, "temperature", 4300.0)
-        try_set(lc, "source_radius", 12.0)
-        try_set(lc, "cast_shadows", True)
+        # (Q2) The hanging aluminium dome pendant as a real fitting: its IES profile for layout.json's lumens
+        # (Tools/shed/check_lamps.py), 4,300 K, its 28 cm mouth (soft shadows), lighting the shed's dusty air.
+        fit_fixture(lc, "dome_pendant", l.get("lumens", 6000.0))
         lit += 1
     rig = shed.get("rig_tag")
     if rig:
@@ -1160,6 +1228,10 @@ def dress(name, shed, ready, frame, skins):
 
 
 def main(args):
+    if sms is None:
+        # (-run=pythonscript, the commandlet, has no editor subsystems: every mesh would keep a box, 320 errors.)
+        unreal.log_error("[DeadIron] shed: FAILED: no StaticMeshEditorSubsystem: run it with -ExecutePythonScript=\"<full path>\", not -run=pythonscript")
+        return
     force = "all" in args
     failed = fetch_shed.fetch(say=log)
     if failed:
@@ -1173,6 +1245,10 @@ def main(args):
     total = 0
     for name, shed in placed["sheds"].items():
         total += dress(name, shed, ready, frame, skins)
+    # Its air: a haze indoors (Tools/shed/ue_shed_air.py).
+    import ue_shed_air
+    if not ue_shed_air.build():
+        problem("the shed's air (M_DIShedAir, NS_DIShedAir) didn't build")
     if problems:
         unreal.log_error("[DeadIron] shed: FAILED: %d problems (above); %d props placed" % (len(problems), total))
     else:

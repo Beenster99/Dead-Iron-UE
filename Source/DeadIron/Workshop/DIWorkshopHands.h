@@ -91,6 +91,12 @@ public:
 	// reticle (false when off).
 	bool CursorOn() const { return bCursor; }
 	bool CursorPoint(FVector& OutWorld) const;
+	// What the reticle is on now (the owner's machine): the live job's hit on its part, else what the look meets
+	// within reach. False when it meets nothing. The jets aim from the nozzle at it (Workshop/DISprayFx).
+	bool AimPoint(FVector& OutWorld) const;
+	// The reticle's ring: where the jet meets the work and how big its spot is there (cm), so the ring drawn
+	// round it is the size of what the jet takes off (Sim/Workshop/FinePaint SpotRadius). False with no job hit.
+	bool CursorSpot(FVector& OutAt, float& OutRadiusCm) const;
 	// The cursor's turn off the holder's view: the owner's own, everyone else's as the holder says (the jets).
 	FRotator CursorTurn() const;
 	// The checks: the cursor moved onto a point in the world, as the mouse would (past the screen's edge,
@@ -105,7 +111,9 @@ public:
 	const DeadIronWorkshop::TorqueWrench& Wrench() const { return Torque; }
 	FString WrenchLcd() const;
 	// Whether the wrench in hand has its LCD drawn (the model's Lcd socket found).
-	bool WrenchLcdShown() const { return WrenchText.Num() > 0; }
+	bool WrenchLcdShown() const { return WrenchScreen != nullptr; }
+	// Triangles its screen and LEDs draw (the test: a flat quad each, never letters).
+	int32 WrenchLcdTriangles() const;
 	// How many times it has beeped (the tests).
 	int32 WrenchBeeps() const { return Beeps; }
 	// How many ratchet clicks it has made while working a bolt (the tests).
@@ -149,6 +157,20 @@ private:
 	uint8 Firing = 0;
 	UFUNCTION()
 	void OnRep_Firing();
+	// The impact wrench hammering a bolt (everyone hears it: impact_run_0, Tools/bench/make_air_sounds.py).
+	UPROPERTY(ReplicatedUsing = OnRep_Hammer)
+	bool bHammer = false;
+	UFUNCTION()
+	void OnRep_Hammer();
+	bool bHammerTicked = false;
+	void SetHammer(bool bOn);
+	// The impact wrench's air, and why there is none (its hose, the compressor's switch, its tank): its pace
+	// on air (the impact_wrench upgrade's "boltOut" boost), 0 without.
+	float ImpactAir(FString& Why) const;
+	// The share of a bolt's spec torque the impact wrench runs one in to: short of TorqueShort, so the torque
+	// wrench pulls it up (the person, 0.13.0: "we need an actual impact wrench"; a real one runs nuts on, the
+	// torque wrench torques them).
+	static constexpr double ImpactRunIn = 0.7;
 	// The jet's colour (the paint's, primer grey, the grit's), so everyone draws it right.
 	UPROPERTY(Replicated)
 	FColor JetColour = FColor(200, 180, 140);
@@ -200,8 +222,8 @@ private:
 	void RatchetTick(float Dt, const FVector& At);
 	// Its LCD and LEDs: text drawn at the model's Lcd, LedL and LedR sockets (Tools/tools: the wrench's
 	// glass is left blank for this), on the owner's machine.
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UTextRenderComponent>> WrenchText;
+	UPROPERTY(Transient) TObjectPtr<class UDILcdScreen> WrenchScreen;
+	TArray<int32> WrenchLeds;
 	TWeakObjectPtr<UStaticMeshComponent> WrenchOn;
 	void ShowWrench(float Dt);
 	static constexpr float JackHold = 0.5f;   // the jack's handle held this long pumps; a tap takes it away
@@ -456,6 +478,8 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetFiring(uint8 F);
 	UFUNCTION(Server, Reliable)
+	void ServerSetHammer(bool bOn);
+	UFUNCTION(Server, Reliable)
 	void ServerSetJetColour(FColor C);
 	UFUNCTION(Server, Reliable)
 	void ServerSetJetOn(AActor* On, FName Part);
@@ -466,12 +490,14 @@ private:
 	void ClientSay(const FString& S);
 
 	// ---- sounds (every machine) ----
-	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower, Beep, Crack };
+	enum class ESound : uint8 { Ratchet, Clink, Drop, Pump, Hook, BlastOn, BlastOff, JackStroke, JackCreak, JackLower, Beep, Crack, Impact };
 	int32 JackStrokes = 0;
 	UFUNCTION(NetMulticast, Unreliable)
 	void MulticastSound(uint8 Which, FVector_NetQuantize At);
 	void HostSound(ESound S, const FVector& At);
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Loop;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> HammerLoop;
 	static USoundBase* SoundOf(const TCHAR* Name);
 };

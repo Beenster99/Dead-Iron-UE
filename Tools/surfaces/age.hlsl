@@ -105,9 +105,10 @@ struct FDISurface
         float keep = 1.0 - top_gone;
         float oldness = SS(0.05, 0.55, c);
         float3 pc = lerp(Paint * PGc, Paint * POc, oldness);
-        float fade = SS(0.15, 0.8, c) * (0.25 + 0.6 * chalk);
+        // (Gentler than it was: build 29's rough and wreck Scouts chalked to near white, 8 Dec 2026.)
+        float fade = SS(0.25, 0.95, c) * (0.12 + 0.3 * chalk);
         float mean = (pc.x + pc.y + pc.z) / 3.0;
-        float3 chalky = lerp(pc, (pc * 0.6 + mean * 0.4) * 1.35 + 0.035, fade * 0.8);
+        float3 chalky = lerp(pc, (pc * 0.75 + mean * 0.25) * 1.15 + 0.012, fade * 0.8);
         pc = lerp(pc, chalky, fade);
         pc = pc * (1.0 - 0.35 * craze * oldness);
         float pcr = lerp(PGa.y, POa.y, oldness) + fade * 0.2;
@@ -135,7 +136,9 @@ struct FDISurface
         float wh = lerp(sb_h, sp_h, had_rust);
         float3 wn = lerp(SBn, SPn, had_rust);
         float P = Work.y, Q = Work.z;
-        wc = lerp(wc, Primer * PRc, P); wr = lerp(wr, PRa.y, P); wm = lerp(wm, 0.0, P);
+        // (The workshop's fresh primer: dead matt grey, never the library's sanded sheen; 0.13.0, the person: "should
+        // have a grey matte finish". compose.py FRESH_PRIMER_ROUGH.)
+        wc = lerp(wc, Primer * PRc, P); wr = lerp(wr, max(PRa.y, 0.9), P); wm = lerp(wm, 0.0, P);
         wh = lerp(wh, wh * 0.7 + pr_h + PRIMER_MM, P); wn = lerp(wn, PRn, P * 0.8);
         // (The paint laid here in its own colour and finish; paint over bare steel is no longer metal.)
         float3 wp = lerp(Paint, WPaint, WFin.w) * PGc;
@@ -167,7 +170,8 @@ struct FDISurface
             n.xy = n.xy - clamp(grad, -2.0, 2.0) * Relief;
             return float4(normalize(n), saturate(metal));
         }
-        float ao = lerp(1.0, SBa.x, 0.5) * lerp(1.0, RHa.x, rust_h * 0.8) * (1.0 - 0.5 * cavity);
+        // (Fresh work fills the scale's crevices: no rust occlusion under it, or a repaint reads as camouflage.)
+        float ao = lerp(1.0, SBa.x, 0.5) * lerp(1.0, RHa.x, rust_h * 0.8 * (1.0 - B)) * (1.0 - 0.5 * cavity);
         return float4(1.0 - hole, ao, h, 0.0);
     }
 };

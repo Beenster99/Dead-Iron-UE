@@ -9,6 +9,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Contracts/DIContractSubsystem.h"
 #include "DeadIron.h"
+#include "Lights/DILightProfiles.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -398,14 +399,26 @@ void UDIUpgradeSubsystem::LightUp(const FString& Id, AActor* A, const DeadIronUp
 	FRotator R = Front.Rotation();
 	R.Pitch = float(D.Pitch);
 	L->SetWorldRotation(R);
-	if (ULocalLightComponent* LL = Cast<ULocalLightComponent>(L))
+	// (Q2) A real fitting where its model is one (Data/Lights/photometry.json byModel: the fluorescent battens,
+	// the yard's area floods): its IES profile in candela for its lumens, its colour temperature and size, its
+	// shadow (ray traced by MegaLights) and its light in the fog. Anything else (a stove's fire) in plain lumens.
+	const FName Fixture = DILightProfiles::ForModel(UTF8_TO_TCHAR(D.On.c_str()));
+	ULocalLightComponent* LL = Cast<ULocalLightComponent>(L);
+	if (LL && !Fixture.IsNone())
 	{
-		LL->SetIntensityUnits(ELightUnits::Lumens);
-		LL->SetIntensity(float(D.Lumens));
+		LL->SetWorldRotation(LL->GetComponentQuat() * DILightProfiles::Turn(Fixture));
+		DILightProfiles::Apply(LL, Fixture, D.Lumens, true);
 	}
-	L->SetLightColor(FLinearColor(float(D.Colour[0]), float(D.Colour[1]), float(D.Colour[2])));
-	// Shadows only from the floodlights (60 fps: the shed's own six lamps already cast them).
-	L->SetCastShadows(D.Lumens > 6000);
+	else
+	{
+		if (LL)
+		{
+			LL->SetIntensityUnits(ELightUnits::Lumens);
+			LL->SetIntensity(float(D.Lumens));
+		}
+		L->SetLightColor(FLinearColor(float(D.Colour[0]), float(D.Colour[1]), float(D.Colour[2])));
+		L->SetCastShadows(true);
+	}
 	Lights.Add({L, Id, D.bSwitched, D.bFlicker, float(D.Lumens)});
 	Lights.Last().bYard = D.Switch == "yard";
 }
@@ -427,7 +440,7 @@ void UDIUpgradeSubsystem::ShowLights()
 			const int32 Slot = M->GetMaterialIndex(ADIShedLights::LensSlot);
 			if (Slot == INDEX_NONE) continue;
 			if (UMaterialInstanceDynamic* Mid = M->CreateDynamicMaterialInstance(Slot))
-				Mid->SetScalarParameterValue(TEXT("Glow"), bOn ? ADIShedLights::LensGlowOn : ADIShedLights::LensGlowOff);
+				Mid->SetScalarParameterValue(TEXT("Glow"), bOn ? ADIShedLights::LensNitsFor(ModelOf(C->GetOwner())) : ADIShedLights::LensGlowOff);
 		}
 	}
 }
@@ -723,7 +736,9 @@ void UDIUpgradeSubsystem::TickTaps(float Dt)
 		}
 		for (TActorIterator<ADICharacter> It(W); It && !bThere; ++It)
 			if (const UDIKitComponent* Kit = UDIKitComponent::Of(*It)) bThere = Kit->HasPackedOrCarried(T.Kind);
-		if (bThere) { T.Missing = 0.0; continue; }
+		// (One of its kind about already counts as this spot's first: 0.13.0's fuel tank laid a second jerry the moment
+		// the jerry already in the shed was used up, not 5 s after.)
+		if (bThere) { T.Missing = 0.0; T.bPlaced = true; continue; }
 		// The first time at once; after that, 5 s after it was taken away.
 		T.Missing += Step;
 		if (T.bPlaced && T.Missing < 5.0) continue;

@@ -107,6 +107,9 @@ private:
 	TObjectPtr<AActor> FitTo;
 	UPROPERTY(Replicated)
 	FName FitSpot;
+	// Lying at rest, not simulated, on every machine (on a shelf's board, stood up): HostLay, HostStandAt.
+	UPROPERTY(ReplicatedUsing = OnRep_Place)
+	bool bRest = false;
 	FName BuiltFor;
 
 	UFUNCTION()

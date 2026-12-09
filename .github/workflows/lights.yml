@@ -16,3 +16,7 @@ jobs:
         run: python3 Tools/lights/check_lights.py
       - name: Where they start
         run: python3 Tools/lights/make_spots.py --check
+      - name: Lamp photometry (IES files up to date, test points hold)
+        run: python3 Tools/lights/make_ies.py --check
+      - name: Light glare pictures (kernel and flare ghost up to date)
+        run: python3 Tools/lights/make_glare.py --check

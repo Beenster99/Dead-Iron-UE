@@ -16,12 +16,14 @@
     {"name": "workshop", "kind": "editor", "script": "Tools/ue_build_workshop.py", "inputs": ["Tools/ue_build_workshop.py", "Tools/workshop/", "Tools/wet/", "Tools/oil/", "Tools/vehicle_look/", "Tools/surfaces/age.hlsl", "Data/Workshop/", "Data/Sounds/", "Data/Surfaces/library.json", "Tools/surfaces/scans.json"], "after": ["mud", "surfaces"], "outputs": ["Content/Workshop"], "timeout": 40},
     {"name": "leak_look", "kind": "editor", "script": "Tools/leak/ue_build_leak_look.py", "inputs": ["Tools/leak/"], "outputs": ["Content/Leak"], "timeout": 30},
     {"name": "vehicle_materials", "kind": "editor", "script": "Tools/ue_build_vehicle_materials.py", "inputs": ["Tools/ue_build_vehicle_materials.py", "Tools/surfaces/scans.json", "Tools/wet/", "Tools/oil/", "Tools/vehicle_look/", "Data/Vehicles/", "Data/Look/"], "after": ["mud", "vehicles", "surfaces", "workshop", "leak_look"], "outputs": ["Content/Vehicles"], "timeout": 40},
+    {"name": "light_profiles", "kind": "editor", "script": "Tools/lights/ue_import_ies.py", "inputs": ["Tools/lights/ue_import_ies.py", "Data/Lights/IES/", "Data/Lights/photometry.json"], "outputs": ["Content/Lights/IES"], "timeout": 15},
+    {"name": "glare", "kind": "editor", "script": "Tools/lights/ue_import_glare.py", "inputs": ["Tools/lights/ue_import_glare.py", "Data/Lights/Glare/"], "outputs": ["Content/Lights/Glare"], "timeout": 10},
     {"name": "weather", "kind": "editor", "script": "Tools/ue_build_weather.py", "inputs": ["Tools/ue_build_weather.py", "Tools/weather/", "Data/Sky/"], "outputs": ["Content/Weather"], "timeout": 30},
     {"name": "yard", "kind": "editor", "script": "Tools/ue_build_yard.py", "inputs": ["Tools/ue_build_yard.py"], "after": ["weather"], "outputs": ["Content/Maps/Yard.umap"], "timeout": 30},
     {"name": "estate", "kind": "editor", "script": "Tools/map/ue_build_estate.py", "inputs": ["Tools/map/", "Tools/water/", "Tools/ue_build_ground.py", "Tools/ground/", "Data/Maps/", "Data/Shed/", "Data/Env/", "Data/Water/"], "after": ["env", "weather", "mud"], "outputs": ["Content/Maps/Estate.umap"], "timeout": 60},
     {"name": "hlod", "kind": "hlod", "after": ["estate"], "timeout": 40},
     {"name": "baked", "kind": "editor", "script": "Tools/mapbaker/ue_build_baked.py", "inputs": ["Tools/mapbaker/", "Tools/map/", "Data/Env/", "Data/Maps/"], "after": ["estate", "hlod", "env"], "outputs": ["Content/MapBaker"], "timeout": 40},
-    {"name": "shed", "kind": "editor", "script": "Tools/shed/ue_shed.py", "inputs": ["Tools/shed/", "Data/Shed/", "Data/Env/", "Data/Maps/", "Data/Lights/", "Data/Upgrades/"], "after": ["yard", "estate", "env"], "outputs": ["Content/Shed"], "timeout": 60},
+    {"name": "shed", "kind": "editor", "script": "Tools/shed/ue_shed.py", "inputs": ["Tools/shed/", "Data/Shed/", "Data/Env/", "Data/Maps/", "Data/Lights/", "Data/Upgrades/"], "after": ["yard", "estate", "env", "light_profiles"], "outputs": ["Content/Shed"], "timeout": 60},
     {"name": "mpc_check", "kind": "editor", "script": "Tools/weather/ue_check_mpc_users.py", "always": true, "timeout": 20}
   ]
 }

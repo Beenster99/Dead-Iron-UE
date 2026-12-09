@@ -26,6 +26,7 @@ FCoverGrid::FCoverGrid(int InN, double InCell)
 	HeldX.assign((size_t)N * N, 0);
 	HeldY.assign((size_t)N * N, 0);
 	Have.assign((size_t)N * N, 0);
+	Wat.assign((size_t)N * N, 0);
 }
 
 int FCoverGrid::CellOf(double V, double InCell) { return (int)std::floor(V / InCell); }
@@ -48,19 +49,28 @@ void FCoverGrid::Centre(int Cx, int Cy)
 		{
 			Have[S] = 0;
 			Z[S] = Open;
+			Wat[S] = 0;
 			bDirty = true;
 		}
 }
 
-void FCoverGrid::Set(int Cx, int Cy, float InZ)
+void FCoverGrid::Set(int Cx, int Cy, float InZ, bool bWater)
 {
 	if (!InWindow(Cx, Cy)) return;
 	const int S = Slot(Cx, Cy);
-	if (!Have[S] || HeldX[S] != Cx || HeldY[S] != Cy || std::fabs(Z[S] - InZ) > 1.0f) bDirty = true;
+	const uint8_t W = bWater ? 1 : 0;
+	if (!Have[S] || HeldX[S] != Cx || HeldY[S] != Cy || std::fabs(Z[S] - InZ) > 1.0f || Wat[S] != W) bDirty = true;
 	Have[S] = 1;
 	HeldX[S] = Cx;
 	HeldY[S] = Cy;
 	Z[S] = InZ;
+	Wat[S] = W;
+}
+
+bool FCoverGrid::WaterAt(double X, double Y) const
+{
+	const int Cx = CellOf(X, Cell), Cy = CellOf(Y, Cell);
+	return Known(Cx, Cy) && Wat[Slot(Cx, Cy)] != 0;
 }
 
 bool FCoverGrid::Known(int Cx, int Cy) const
@@ -163,7 +173,8 @@ FPrecipLook PrecipLook(double RainMmH, double SnowCmH, double Air)
 	const double SnowFar = Smooth(0.3, 3.0, S);
 	L.Near = Lerp(RainNear, SnowNear, Sn);
 	L.Far = Lerp(RainFar, SnowFar, Sn);
-	L.Fall = Lerp(RainFall, 110.0, Sn);
+	// (Snow about 0.85 m/s, its flakes from 0.6 to 1.15: dry snow drifts down, it never streaks as rain does.)
+	L.Fall = Lerp(RainFall, 85.0, Sn);
 	L.Alpha = Lerp(RainAlpha, 0.75, Sn);
 	L.FarAlpha = Lerp(0.05 + 0.1 * RainFar, 0.25 + 0.2 * SnowFar, Sn);
 	L.Stretch = Lerp(0.035, 0.004, Sn);

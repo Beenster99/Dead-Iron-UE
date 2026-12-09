@@ -508,7 +508,7 @@ float thin = saturate((Patchy * 1.2 - patchN) * 4.0);
 col = lerp(col, col * 0.75 + 0.08, thin * 0.6);
 rough = lerp(rough, 0.8, thin);
 // Primer: flat, no metal.
-rough = lerp(rough, max(rough, 0.7), Primed);
+rough = lerp(rough, max(rough, 0.9), Primed);
 metal = lerp(metal, 0.0, Primed);
 // The work done where it was done (Sim/Workshop/WorkMap, set by DIWorkshopLook): how bare (blasted),
 // primed and freshly painted this pixel is, 0 .. 1, read from the part's work map in its own frame.
@@ -564,11 +564,11 @@ if (wOn > 0.0)
     float primeMist = smoothstep(0.08, 0.35, lay.g) * (1.0 - primedHere) * wOn * step(0.45, fine + lay.g * 0.6);
     float paintMist = smoothstep(0.08, 0.35, lay.b) * (1.0 - paintedHere) * wOn * step(0.45, fine + lay.b * 0.6);
     col = lerp(col, PrimerColor.rgb, primeMist * 0.8);
-    rough = lerp(rough, 0.85, primeMist);
+    rough = lerp(rough, 0.9, primeMist);
     col = lerp(col, PaintColor.rgb, paintMist * 0.8);
     rough = lerp(rough, max(PaintRough, 0.6), paintMist);
     col = lerp(col, PrimerColor.rgb, primedHere);
-    rough = lerp(rough, 0.78, primedHere);
+    rough = lerp(rough, 0.92, primedHere);   // (dead matt grey: 0.13.0, the person)
     metal = lerp(metal, 0.0, primedHere);
     col = lerp(col, PaintColor.rgb, paintedHere);
     rough = lerp(rough, PaintRough, paintedHere);
@@ -887,6 +887,8 @@ else if (WorkOn > 0.5)
 float bareHere = smoothstep(0.3, 0.6, lay.r) * wOn;
 float primedHere = smoothstep(0.3, 0.6, lay.g) * wOn;
 float paintedHere = smoothstep(0.3, 0.6, lay.b) * wOn;
+// (A part painted all over: fresh paint everywhere, DIWorkshopLook's Refinished.)
+paintedHere = max(paintedHere, Refinished * (1.0 - Primed));
 bareHere = max(bareHere, Bare * (1.0 - primedHere) * (1.0 - paintedHere));
 primedHere = max(primedHere, Primed * (1.0 - paintedHere));
 // The rules' rust field in her design frame (as M_DIVehiclePaint).
@@ -899,12 +901,22 @@ float3 D = float3(-(G.x + Pivot.x), G.y + Pivot.y, -(G.z + Pivot.z));
 float upN = nl0.z;
 float b0 = Box01.x, b1 = Box01.y, b2 = Box23.x, b3 = Box23.y;
 float rf = R.RustDrawn(D, b0, b1, b2, b3, upN);
-float bloom = R.Bloom(rf, BloomCut, 0.5);
-float thick = R.Thick(rf, ThickCut);
+float3 baked = float3(0.0, 0.0, 0.0);
+// (Texture2DSample: filtered in the raster pass so thin edges don't sparkle far off, level 0 in ray tracing,
+// where a raw Sample won't compile: closest-hit shaders, 8 Dec 2026.)
+if (WearOn > 0.5) baked = Texture2DSample(WearBake, WearBakeSampler, UV3).rgb;
+// Drawn rust leans on the bake's creep (B: near a real edge, seam or inside corner): it starts there and
+// spreads in, and a panel's open middle holds its paint longest; the rules' own field (holes) is untouched.
+// (Build 30 Scout shots: the box-led field alone put round spots all over the panels, 8 Dec 2026.)
+float rfD = WearOn > 0.5 ? rf + (0.45 - baked.z) * 0.09 : rf;
+float bloom = R.Bloom(rfD, BloomCut, 0.5);
+float thick = R.Thick(rfD, ThickCut);
 float solid = R.Solid(rf, OpenCut, Holey);
 float putty = (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? solid : 0.0;
 putty *= saturate(1.0 - primedHere - paintedHere);
-// The wear map age.hlsl wants, from the piece's rust box (m to its edges, Docs/Condition.md).
+// The wear map age.hlsl wants: the part's baked one where it has it (Tools/vehicles/wear/bake_wear.py:
+// R within about 1.2 cm of a real outside edge, G near an inside corner), else from the piece's rust box
+// (m to its edges, Docs/Condition.md).
 float edge = 0.0, low = 0.0, cavity = 0.0;
 if (b0 + b1 > 0.0001)
 {
@@ -916,6 +928,13 @@ if (b0 + b1 > 0.0001)
     float lip = (1.0 - lying) * (1.0 - smoothstep(0.0, 0.12, b0));
     float pool = (lying > 0.5 && upN > 0.7) ? 0.25 + 0.5 * (1.0 - smoothstep(0.0, 0.12, e)) : 0.0;
     low = max(lip, pool);
+}
+if (WearOn > 0.5)
+{
+    // (The bake knows the real edges and corners: a box's edges are only where the piece's box ends.)
+    edge = baked.x;
+    cavity = baked.y;
+    low = max(low, baked.y * 0.35);
 }
 low = max(low, (1.0 - smoothstep(0.35, 1.2, D.y)) * 0.35);
 // Where the rules have rust, the recipe cuts down to it: bloom as water lying, scale deeper still.
@@ -1016,11 +1035,14 @@ def vehicle_surface_material():
         ("P", pos, ""), ("Nl", nloc, ""),
         ("Rust", num("Rust", -3400, -240, 0.0), ""), ("Bare", num("Bare", -3400, -140, 0.0), ""),
         ("Primed", num("Primed", -3400, -40, 0.0), ""),
+        ("Refinished", num("Refinished", -3400, 60, 0.0), ""),
         ("WorkMask", tex("WorkMask", -3700, 60), ""), ("WorkOrigin", vec("WorkOrigin", -3700, 210, (0, 0, 0, 0)), ""),
         ("WorkDims", vec("WorkDims", -3700, 310, (1, 1, 1, 1)), "RGBA"), ("WorkAtlas", vec("WorkAtlas", -3700, 410, (1, 1, 0, 0)), ""),
         ("WorkVoxel", num("WorkVoxel", -3700, 510, 3.0), ""), ("WorkOn", num("WorkOn", -3700, 610, 0.0), ""),
         ("FineMask", tex("FineMask", -3900, 60), ""), ("FineOn", num("FineOn", -3900, 210, 0.0), ""),
         ("UV3", expr(m, unreal.MaterialExpressionTextureCoordinate, -3900, 310, coordinate_index=3), ""),
+        # The part's baked wear map on UV 3 (Tools/vehicles/wear/bake_wear.py; DIWorkshopLook sets it).
+        ("WearBake", tex("WearBake", -3900, 410), ""), ("WearOn", num("WearOn", -3900, 560, 0.0), ""),
     ] + condition_inputs(m, num)
     # (Parameters the game sets that this look takes from the library instead: kept so nothing warns.)
     # (Finish and WorkFinish carry the finish's roughness and metal: DIWorkshopLook::Apply.)
@@ -1178,7 +1200,7 @@ return prev;
 # FinePaint's numbers (Sim/Workshop/FinePaint.h), for SimTest to compare.
 BLAST_TAN = 0.07
 GUN_TAN = 0.16
-BLAST_RATE = 6.0
+BLAST_RATE = 9.0
 GUN_RATE = 2.2
 STRIP_RATE = 2.0
 
@@ -1261,7 +1283,8 @@ def part_collision():
 # --- sounds ---------------------------------------------------------------------------------------
 
 LOOPS = ("blast_0", "spray_gun_0", "air_hiss_0", "oil_squirt_0", "washer_motor_0", "washer_jet_0", "washer_splash_0",
-         "gen_small_run_0", "gen_field_run_0", "gen_rattle_0", "door_motor_0", "door_rattle_0", "hoist_lift_0", "hoist_travel_0")
+         "gen_small_run_0", "gen_field_run_0", "gen_rattle_0", "door_motor_0", "door_rattle_0", "hoist_lift_0", "hoist_travel_0",
+         "comp_run_0", "impact_run_0")
 DEAD_IRON_TOOLS = ("ratchet-A_*", "clink-A_*", "pump-C_*", "hit-A_*", "hit-D_*", "drop-C")
 
 

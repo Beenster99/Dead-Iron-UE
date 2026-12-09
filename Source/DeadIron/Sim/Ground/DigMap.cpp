@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 
 namespace DeadIronSim
@@ -22,6 +23,8 @@ inline int FloorDiv(int A, int B)
 	const int Q = A / B;
 	return (A % B != 0 && A < 0) ? Q - 1 : Q;
 }
+
+constexpr double TwoPi = 6.283185307179586;
 
 } // namespace
 
@@ -154,8 +157,8 @@ void FDigMap::SampleChange(int I0, int J0, int W, int H, float* Out) const
 					for (int I = Ia; I <= Ib; ++I) Row[I - I0] = 0.f;
 					continue;
 				}
-				const uint8_t* D = T->Data.data() + (J - Tj * N) * N - Ti * N;
-				const uint8_t* B = D + DigTilePoints;
+				const uint16_t* D = T->Data.data() + (J - Tj * N) * N - Ti * N;
+				const uint16_t* B = D + DigTilePoints;
 				for (int I = Ia; I <= Ib; ++I) Row[I - I0] = (static_cast<int>(B[I]) - static_cast<int>(D[I])) * Unit;
 			}
 		}
@@ -165,7 +168,7 @@ void FDigMap::SampleChange(int I0, int J0, int W, int H, float* Out) const
 void FDigMap::Press(double X, double Z, double Depth)
 {
 	if (!(Depth > 0)) return;
-	const int Units = std::min(255, JsRound(Depth / Cfg.Unit));
+	const int Units = std::min(Cfg.MaxSteps, JsRound(Depth / Cfg.Unit));
 	if (Units <= 0) return;
 	const int32_t Xc = JsRound(X * 100);
 	const int32_t Zc = JsRound(Z * 100);
@@ -242,6 +245,8 @@ bool FDigMap::ApplyOp(const FDigOp& Op)
 	case FDigOp::EKind::Level: return ApplyLevel(Op.Xc, Op.Zc, Op.Code);
 	case FDigOp::EKind::Work: return ApplyWork(Op.Xc, Op.Zc, Op.Code);
 	case FDigOp::EKind::Settle: return ApplySettle(Op.Code);
+	case FDigOp::EKind::Plough: return ApplyPlough(Op.Xc, Op.Zc, Op.Code, Op.Key);
+	case FDigOp::EKind::Slump: return ApplySlump(Op.Key, Op.Code & 255, Op.Code >> 8);
 	case FDigOp::EKind::Forget:
 	{
 		const bool bHad = Tiles.count(Op.Key) != 0;
@@ -276,13 +281,13 @@ bool FDigMap::ApplyPress(int32_t Xc, int32_t Zc, int Units)
 			const int Tj = FloorDiv(J, N);
 			FTile& T = Make(Ti, Tj);
 			const int K = (J - Tj * N) * N + (I - Ti * N);
-			uint8_t& Dep = T.Data[K];
-			uint8_t& Ber = T.Data[DigTilePoints + K];
+			uint16_t& Dep = T.Data[K];
+			uint16_t& Ber = T.Data[DigTilePoints + K];
 			if (Down > 0)
 			{
 				if (Down > Dep)
 				{
-					Dep = static_cast<uint8_t>(Down);
+					Dep = static_cast<uint16_t>(Down);
 					bChanged = true;
 				}
 				if (Ber)
@@ -293,7 +298,7 @@ bool FDigMap::ApplyPress(int32_t Xc, int32_t Zc, int Units)
 			}
 			else if (!Dep && Up > Ber)
 			{
-				Ber = static_cast<uint8_t>(Up);
+				Ber = static_cast<uint16_t>(Up);
 				bChanged = true;
 			}
 		}
@@ -302,6 +307,7 @@ bool FDigMap::ApplyPress(int32_t Xc, int32_t Zc, int Units)
 	{
 		Touched.push_back(Xc / 100.0);
 		Touched.push_back(Zc / 100.0);
+		Changed(Xc, Zc, Cfg.Tread + Cfg.BermWidth + Cfg.Cell);
 	}
 	return bChanged;
 }
@@ -325,12 +331,12 @@ bool FDigMap::ApplySpade(int32_t Xc, int32_t Zc, int Units, bool bFill)
 			FTile& T = Make(Ti, Tj);
 			const int K = (J - Tj * N) * N + (I - Ti * N);
 			// What comes off first: the heap (digging) or the hollow (filling); then the other grows.
-			uint8_t& First = bFill ? T.Data[K] : T.Data[DigTilePoints + K];
-			uint8_t& Then = bFill ? T.Data[DigTilePoints + K] : T.Data[K];
+			uint16_t& First = bFill ? T.Data[K] : T.Data[DigTilePoints + K];
+			uint16_t& Then = bFill ? T.Data[DigTilePoints + K] : T.Data[K];
 			const int Off = std::min(static_cast<int>(First), Amount);
-			First = static_cast<uint8_t>(First - Off);
+			First = static_cast<uint16_t>(First - Off);
 			Amount -= Off;
-			if (Amount > 0 && !First) Then = static_cast<uint8_t>(std::min(255, Then + Amount));
+			if (Amount > 0 && !First) Then = static_cast<uint16_t>(std::min(Cfg.MaxSteps, Then + Amount));
 			bChanged = true;
 		}
 	}
@@ -342,6 +348,7 @@ bool FDigMap::ApplySpade(int32_t Xc, int32_t Zc, int Units, bool bFill)
 		const double O = Cfg.ShovelRadius * 0.6;
 		const double Pts[10] = {X, Z, X - O, Z, X + O, Z, X, Z - O, X, Z + O};
 		Touched.insert(Touched.end(), Pts, Pts + 10);
+		Changed(Xc, Zc, Cfg.ShovelRadius + Cfg.Cell);
 	}
 	return bChanged;
 }
@@ -394,6 +401,7 @@ bool FDigMap::ApplyLevel(int32_t Xc, int32_t Zc, int RadiusCm)
 		const double O = RadiusCm / 100.0 * 0.6;
 		const double Pts[10] = {X, Z, X - O, Z, X + O, Z, X, Z - O, X, Z + O};
 		Touched.insert(Touched.end(), Pts, Pts + 10);
+		Changed(Xc, Zc, RadiusCm / 100.0 + Cfg.Cell);
 	}
 	return bChanged;
 }
@@ -404,6 +412,7 @@ void FDigMap::Forget(int64_t Key)
 	LastKey = INT64_MIN;
 	LastTile = nullptr;
 	bWiped = true;
+	WipeRev = ++Rev;
 }
 
 void FDigMap::Clear()
@@ -415,6 +424,9 @@ void FDigMap::Clear()
 	Touched.clear();
 	++Epoch;
 	bWiped = true;
+	WipeRev = ++Rev;
+	Unsettled.clear();
+	SlumpNext = 0;
 }
 
 std::vector<int64_t> FDigMap::Keys() const
@@ -425,21 +437,23 @@ std::vector<int64_t> FDigMap::Keys() const
 	return Out;
 }
 
-const uint8_t* FDigMap::TileData(int64_t Key) const
+const uint16_t* FDigMap::TileData(int64_t Key) const
 {
 	const auto It = Tiles.find(Key);
 	return It == Tiles.end() ? nullptr : It->second->Data.data();
 }
 
-void FDigMap::LoadTile(int64_t Key, const uint8_t* Data8192)
+void FDigMap::LoadTile(int64_t Key, const uint16_t* Data)
 {
 	auto& Slot = Tiles[Key];
 	if (!Slot) Slot = std::make_unique<FTile>();
-	std::copy(Data8192, Data8192 + 2 * DigTilePoints, Slot->Data.begin());
+	std::copy(Data, Data + 2 * DigTilePoints, Slot->Data.begin());
 	Slot->LastPressed = Presses;
 	LastKey = INT64_MIN;
 	LastTile = nullptr;
 	bWiped = true;
+	WipeRev = ++Rev;
+	// (A joiner's copy: whatever it holds may still be settling on the host; the host's slump ops say how.)
 }
 
 // ---- Worked ground (not Dead Iron's) ---------------------------------------------------------------
@@ -565,5 +579,278 @@ void FDigMap::LoadWork(int64_t Key, const uint8_t* Data)
 	for (size_t K = 0; K < Slot->Work.size(); ++K) Slot->WorkHost[K] = Slot->Work[K] / 255.0f;
 	LastKey = INT64_MIN;
 	LastTile = nullptr;
+}
+
+// ---- Deep mud (not Dead Iron's; Docs/Ground.md "Deep mud") ---------------------------------------------
+// Everything here is whole steps and a fixed order, so a client replaying the host's ops comes out point for
+// point the same. A plough's heading, wetness and footprint travel packed in its op's Key (bytes, low first):
+// heading (1/256 turns), wetness (/255), half width (cm), half length (cm).
+
+void FDigMap::Plough(double X, double Z, double Depth, double Fx, double Fz, double HalfWid, double HalfLen, double Wet)
+{
+	if (!Cfg.bDeep)
+	{
+		Press(X, Z, Depth);
+		return;
+	}
+	if (!(Depth > 0)) return;
+	const int Units = std::min(Cfg.MaxSteps, JsRound(Depth / Cfg.Unit));
+	if (Units <= 0) return;
+	const int32_t Xc = JsRound(X * 100);
+	const int32_t Zc = JsRound(Z * 100);
+	const int64_t A = static_cast<int64_t>(JsRound(std::atan2(Fz, Fx) / TwoPi * 256.0)) & 255;
+	const int64_t W = std::clamp(JsRound(Wet * 255), 0, 255);
+	const int64_t Hw = std::clamp(JsRound(HalfWid * 100), 1, 255);
+	const int64_t Hl = std::clamp(JsRound(HalfLen * 100), 1, 255);
+	const int64_t Packed = A | (W << 8) | (Hw << 16) | (Hl << 24);
+	++Presses;
+	if (ApplyPlough(Xc, Zc, Units, Packed))
+	{
+		FDigOp Op;
+		Op.Kind = FDigOp::EKind::Plough;
+		Op.Xc = Xc;
+		Op.Zc = Zc;
+		Op.Code = static_cast<uint16_t>(Units);
+		Op.Key = Packed;
+		Emit(Op);
+	}
+	Weather();
+}
+
+void FDigMap::AddMud(int I, int J, int Amount)
+{
+	if (Amount <= 0) return;
+	const int Ti = FloorDiv(I, N);
+	const int Tj = FloorDiv(J, N);
+	FTile& T = Make(Ti, Tj);
+	const int K = (J - Tj * N) * N + (I - Ti * N);
+	uint16_t& Dep = T.Data[K];
+	uint16_t& Ber = T.Data[DigTilePoints + K];
+	const int Off = std::min(static_cast<int>(Dep), Amount);
+	Dep = static_cast<uint16_t>(Dep - Off);
+	Amount -= Off;
+	if (Amount > 0) Ber = static_cast<uint16_t>(std::min(Cfg.MaxSteps, Ber + Amount));
+}
+
+void FDigMap::Unsettle(FTile& T, int64_t Key)
+{
+	if (!Cfg.bDeep || T.bUnsettled) return;
+	T.bUnsettled = true;
+	Unsettled.push_back(Key);
+}
+
+void FDigMap::Changed(int32_t Xc, int32_t Zc, double Radius)
+{
+	++Rev;
+	const double Span = N * Cfg.Cell;
+	const double X = Xc / 100.0, Z = Zc / 100.0;
+	for (int Tj = static_cast<int>(std::floor((Z - Radius) / Span)); Tj <= static_cast<int>(std::floor((Z + Radius) / Span)); ++Tj)
+		for (int Ti = static_cast<int>(std::floor((X - Radius) / Span)); Ti <= static_cast<int>(std::floor((X + Radius) / Span)); ++Ti)
+			if (FTile* T = Find(Ti, Tj))
+			{
+				T->Rev = Rev;
+				Unsettle(*T, KeyOf(Ti, Tj));
+			}
+}
+
+bool FDigMap::ApplyPlough(int32_t Xc, int32_t Zc, int Units, int64_t Packed)
+{
+	const double Ang = static_cast<double>(Packed & 255) * TwoPi / 256.0;
+	const double Fx = std::cos(Ang), Fz = std::sin(Ang);
+	const double Sx = -Fz, Sz = Fx;
+	const double Wet = static_cast<double>((Packed >> 8) & 255) / 255.0;
+	const double Rw = static_cast<double>((Packed >> 16) & 255) / 100.0 / Cfg.Cell + 1; // (tapering over one step at the edge, as Press)
+	const double Rl = static_cast<double>((Packed >> 24) & 255) / 100.0 / Cfg.Cell + 0.5;
+	const double Band = Cfg.BermWidth / Cfg.Cell;
+	const double Bow = Cfg.BowLength / Cfg.Cell;
+	const double Cx = Xc / 100.0 / Cfg.Cell - 0.5;
+	const double Cz = Zc / 100.0 / Cfg.Cell - 0.5;
+	const double Reach = std::sqrt((Rl + Bow) * (Rl + Bow) + (Rw + Band) * (Rw + Band));
+	const int I0 = static_cast<int>(std::ceil(Cx - Reach)), I1 = static_cast<int>(std::floor(Cx + Reach));
+	const int J0 = static_cast<int>(std::ceil(Cz - Reach)), J1 = static_cast<int>(std::floor(Cz + Reach));
+
+	// 1. Under the footprint: down to the depth; whatever stood above it is the mud moved.
+	int64_t Moved = 0, Heap = 0; // ground pressed out, and loose mud already heaped there (a bow wave met again)
+	bool bChanged = false;
+	for (int J = J0; J <= J1; ++J)
+		for (int I = I0; I <= I1; ++I)
+		{
+			const double L = (I - Cx) * Fx + (J - Cz) * Fz, S = std::fabs((I - Cx) * Sx + (J - Cz) * Sz);
+			if (std::fabs(L) > Rl || S >= Rw) continue;
+			const int Down = JsRound(Units * std::min(1.0, Rw - S));
+			if (Down <= 0) continue;
+			const int Ti = FloorDiv(I, N), Tj = FloorDiv(J, N);
+			FTile& T = Make(Ti, Tj);
+			const int K = (J - Tj * N) * N + (I - Ti * N);
+			uint16_t& Dep = T.Data[K];
+			uint16_t& Ber = T.Data[DigTilePoints + K];
+			const int H = static_cast<int>(Ber) - static_cast<int>(Dep);
+			if (H <= -Down) continue;
+			Heap += std::max(H, 0);
+			Moved += std::min(H, 0) + Down;
+			Dep = static_cast<uint16_t>(Down);
+			Ber = 0;
+			bChanged = true;
+		}
+	if (!bChanged) return false;
+
+	// 2. Less what is pressed firm (most of it in dry ground, little in wet mud), it goes up beside the
+	// footprint and in front of it, most at the edge, none at the band's far side. Loose mud met again (the
+	// bow wave) is not pressed firm and is mostly carried on ahead, so the wave builds until it spills aside.
+	const double Keep = Cfg.KeepDry + (Cfg.KeepWet - Cfg.KeepDry) * Wet;
+	const double Fresh = static_cast<double>(Moved) * (1 - Keep);
+	const int64_t Push = static_cast<int64_t>(JsRound(Fresh)) + Heap;
+	auto Weight = [&](int I, int J, double& SideW, double& BowW) {
+		const double L = (I - Cx) * Fx + (J - Cz) * Fz, S = std::fabs((I - Cx) * Sx + (J - Cz) * Sz);
+		SideW = BowW = 0;
+		if (std::fabs(L) <= Rl && S >= Rw && S < Rw + Band) SideW = 1 - (S - Rw) / Band;
+		else if (L > Rl && L <= Rl + Bow && S < Rw) BowW = (1 - (L - Rl) / Bow) * std::min(1.0, Rw - S);
+	};
+	double SumSide = 0, SumBow = 0;
+	for (int J = J0; J <= J1; ++J)
+		for (int I = I0; I <= I1; ++I)
+		{
+			double Sw, Bw;
+			Weight(I, J, Sw, Bw);
+			SumSide += Sw;
+			SumBow += Bw;
+		}
+	if (Push > 0 && SumSide + SumBow > 0)
+	{
+		const double Mixed = (Fresh * Cfg.BowShare + static_cast<double>(Heap) * Cfg.BowCarry) / static_cast<double>(Push);
+		const double BowPart = SumBow > 0 ? (SumSide > 0 ? Mixed : 1.0) : 0.0;
+		const double ToSide = SumSide > 0 ? static_cast<double>(Push) * (1 - BowPart) / SumSide : 0.0;
+		const double ToBow = SumBow > 0 ? static_cast<double>(Push) * BowPart / SumBow : 0.0;
+		int64_t Given = 0;
+		for (int J = J0; J <= J1; ++J)
+			for (int I = I0; I <= I1; ++I)
+			{
+				double Sw, Bw;
+				Weight(I, J, Sw, Bw);
+				const int A = static_cast<int>(std::floor(Sw * ToSide + Bw * ToBow));
+				if (A <= 0) continue;
+				AddMud(I, J, A);
+				Given += A;
+			}
+		// (What the rounding left over: a step each to the band's points in order, so none is lost.)
+		for (int J = J0; J <= J1 && Given < Push; ++J)
+			for (int I = I0; I <= I1 && Given < Push; ++I)
+			{
+				double Sw, Bw;
+				Weight(I, J, Sw, Bw);
+				if (Sw <= 0 && Bw <= 0) continue;
+				AddMud(I, J, 1);
+				++Given;
+			}
+	}
+	Touched.push_back(Xc / 100.0);
+	Touched.push_back(Zc / 100.0);
+	Changed(Xc, Zc, Reach * Cfg.Cell + Cfg.Cell);
+	return true;
+}
+
+void FDigMap::Slump(const ITerrain& Ground, int MaxTiles)
+{
+	if (!Cfg.bDeep) return;
+	const double Span = N * Cfg.Cell;
+	for (int Done = 0; Done < MaxTiles && !Unsettled.empty(); ++Done)
+	{
+		if (SlumpNext >= Unsettled.size()) SlumpNext = 0;
+		const int64_t Key = Unsettled[SlumpNext];
+		const auto It = Tiles.find(Key);
+		int Ti = 0, Tj = 0;
+		TileOfKey(Key, Ti, Tj);
+		bool bMoved = false;
+		int Code = 0;
+		if (It != Tiles.end())
+		{
+			// How wet: the ground's softness at the tile's middle (weather and bog), firm 0.25 to bog 0.85.
+			const double Soft = Ground.Softness((Ti + 0.5) * Span, (Tj + 0.5) * Span);
+			const double Wet = std::clamp((Soft - 0.25) / 0.6, 0.0, 1.0);
+			const double Repose = Cfg.ReposeDry + (Cfg.ReposeWet - Cfg.ReposeDry) * Wet;
+			const int Step = std::clamp(JsRound(Repose * Cfg.Cell / Cfg.Unit), 1, 255);
+			const int Passes = std::clamp(Cfg.SlumpPasses, 1, 255);
+			Code = Step | (Passes << 8);
+			bMoved = ApplySlump(Key, Step, Passes);
+		}
+		if (bMoved)
+		{
+			FDigOp Op;
+			Op.Kind = FDigOp::EKind::Slump;
+			Op.Key = Key;
+			Op.Code = static_cast<uint16_t>(Code);
+			Emit(Op);
+			++SlumpNext;
+		}
+		else
+		{
+			// Settled (or gone): out of the list until a wheel moves it again.
+			if (It != Tiles.end()) It->second->bUnsettled = false;
+			Unsettled.erase(Unsettled.begin() + static_cast<std::ptrdiff_t>(SlumpNext));
+		}
+	}
+	Weather();
+}
+
+bool FDigMap::ApplySlump(int64_t Key, int MaxStep, int Passes)
+{
+	if (!Tiles.count(Key) || MaxStep <= 0) return false;
+	int Ti = 0, Tj = 0;
+	TileOfKey(Key, Ti, Tj);
+	const int Gi = Ti * N, Gj = Tj * N;
+	bool bMoved = false;
+	// Every point and its neighbour toward +i and +j (and, on the tile's low edges, toward -i and -j, so mud
+	// can leave the tile either way): where one stands more than MaxStep above the other, half the excess
+	// slides down. Whole steps, a fixed order.
+	auto Pair = [&](int Ia, int Ja, int Ib, int Jb) {
+		const int Ha = Change(Ia, Ja), Hb = Change(Ib, Jb);
+		const int D = Ha - Hb;
+		const int Over = std::abs(D) - MaxStep;
+		if (Over < 2) return;
+		const int Move = Over / 2;
+		const int Hi = D > 0 ? Ia : Ib, Hj = D > 0 ? Ja : Jb, Li = D > 0 ? Ib : Ia, Lj = D > 0 ? Jb : Ja;
+		// Off the high one: its heap first, then it is hollowed.
+		{
+			const int TI = FloorDiv(Hi, N), TJ = FloorDiv(Hj, N);
+			FTile& T = Make(TI, TJ);
+			const int K = (Hj - TJ * N) * N + (Hi - TI * N);
+			uint16_t& Ber = T.Data[DigTilePoints + K];
+			uint16_t& Dep = T.Data[K];
+			const int Off = std::min(static_cast<int>(Ber), Move);
+			Ber = static_cast<uint16_t>(Ber - Off);
+			if (Move > Off) Dep = static_cast<uint16_t>(std::min(Cfg.MaxSteps, Dep + (Move - Off)));
+		}
+		AddMud(Li, Lj, Move);
+		bMoved = true;
+	};
+	for (int P = 0; P < Passes; ++P)
+		for (int J = Gj; J < Gj + N; ++J)
+			for (int I = Gi; I < Gi + N; ++I)
+			{
+				Pair(I, J, I + 1, J);
+				Pair(I, J, I, J + 1);
+				if (I == Gi) Pair(I, J, I - 1, J);
+				if (J == Gj) Pair(I, J, I, J - 1);
+			}
+	if (bMoved)
+	{
+		// (The drawing reads the whole tile and its edges again: points 2 m apart over it.)
+		const double Span = N * Cfg.Cell;
+		for (int B = 0; B <= 4; ++B)
+			for (int A = 0; A <= 4; ++A)
+			{
+				Touched.push_back((Ti + A / 4.0) * Span);
+				Touched.push_back((Tj + B / 4.0) * Span);
+			}
+		++Rev;
+		for (int Dj = -1; Dj <= 1; ++Dj)
+			for (int Di = -1; Di <= 1; ++Di)
+				if (FTile* T = Find(Ti + Di, Tj + Dj))
+				{
+					T->Rev = Rev;
+					if (Di || Dj) Unsettle(*T, KeyOf(Ti + Di, Tj + Dj));
+				}
+	}
+	return bMoved;
 }
 } // namespace DeadIronSim

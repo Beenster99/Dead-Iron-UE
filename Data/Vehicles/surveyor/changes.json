@@ -727,6 +727,11 @@
    "part": "upg_roofRack",
    "tag": "raw_steel",
    "why": "detail (the person, 2 Dec 17:49: \"a more noticeable difference in materials. Like headlight lenses, chrome edges, trim lights, rubber around windows\")"
+  },
+  {
+   "part": "fixed",
+   "tag": "knob_red",
+   "why": "The person, 0.13.0 playtest (9 Dec 2026): \"brake light inside cabin and on grille\". Red pieces ahead of her axles' middle (a knob in the cab, a cap in the engine bay) were red lens and lit with her brakes; Tools/vehicles/red_lenses.py makes them knob_red, red plastic, not lit."
   }
  ],
  "floating": []

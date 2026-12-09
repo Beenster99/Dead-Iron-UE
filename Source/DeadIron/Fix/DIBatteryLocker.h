@@ -31,7 +31,12 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	// This machine's player has the multimeter's probes on her terminals now (Fix/UDIFixHands, every frame).
-	void Probed() { ProbedFor = 0.2f; }
+	// (Held for 0.2 s, and at least until the frame after: a long frame, shaders compiling, mustn't drop them.)
+	void Probed()
+	{
+		ProbedFor = 0.2f;
+		ProbedFrame = GFrameCounter;
+	}
 
 	// As drawn here (for the tests): how far the door is open (0 shut .. 1 open) and its angle (degrees),
 	// whether the box, door and batteries are drawn, the probes on the terminals, and the plus post's top.
@@ -62,6 +67,7 @@ private:
 	TObjectPtr<UStaticMeshComponent> ProbeBlack;
 	bool bBuilt = false, bTried = false, bDoorPlaced = false;
 	float Open = 0.f, ProbedFor = 0.f;
+	uint64 ProbedFrame = 0;
 	// Her box's door frame and stretch (truck frame, cm), set by Place().
 	FTransform DoorShut;
 	FVector DoorScale = FVector::OneVector;

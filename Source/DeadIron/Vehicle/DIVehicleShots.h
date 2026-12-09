@@ -5,7 +5,7 @@
 //   -DIVehicleShots=scout[,ranger]   the kinds to take (Tools/capture/vehicle_shots.ps1 runs it)
 //   -DIShotConditions=new,rough,dead,wreck   as ordered at the board (default all four); also blasted,
 //                                    primed, painted: a wreck with every part blasted, then primed, then
-//                                    painted (green, gloss) as the workshop does it, for the surfaces
+//                                    painted (olive, gloss) as the workshop does it, for the surfaces
 
 //   -DIShotPlaces=shed,outdoors      the truck bay, and a clear open place near the shed (default both)
 //   -DIShotWait=2.5                  seconds the view settles before each picture

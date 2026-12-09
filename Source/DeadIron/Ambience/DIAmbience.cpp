@@ -213,7 +213,13 @@ void ADIAmbience::BeginPlay()
 	// (Its volume is the World setting's, set on its component every frame: Tick.)
 	WorldVoice->SoundClassObject = FDISettings::OwnVolumeClass();
 	WorldComp = UGameplayStatics::CreateSound2D(this, WorldVoice, 1.f, 1.f, 0.f, nullptr, false, false);   // sound-reach: 2D, the world round you
-	if (WorldComp) WorldComp->Play();
+	if (WorldComp)
+	{
+		// Wind and rain are one voice for the whole world: never the one stolen when voices run short.
+		WorldComp->bOverridePriority = true;
+		WorldComp->Priority = 100.f;
+		WorldComp->Play();
+	}
 	for (int32 I = 0; I < NumBirdVoices; ++I)
 	{
 		UDIBirdVoice* V = NewObject<UDIBirdVoice>(this, MakeUniqueObjectName(this, UDIBirdVoice::StaticClass(), TEXT("DIWeatherAmbienceBird")));
@@ -460,6 +466,11 @@ const TArray<FString>& ADISoundCheck::Required()
 			 TEXT("spit_fuel"), TEXT("drop"), TEXT("jack_stroke"), TEXT("jack_creak"), TEXT("jack_lower"), TEXT("heavy_clunk")})
 		for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_%s_%d"), N, I));
 	for (int32 I = 0; I <= 17; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_ratchet_%d"), I));
+	// A cab's switches (Vehicle/DITruck PressCabControl), its doors, bonnet and boot (Workshop/DITeardownComponent
+	// MulticastSwung): the 0.13.0 playtest heard none of them on the Scout.
+	for (int32 I = 0; I <= 2; ++I) R.Add(FString::Printf(TEXT("Workshop/sc_switch_%d"), I));
+	for (const TCHAR* N : {TEXT("cab_door_open_0"), TEXT("cab_door_open_1"), TEXT("cab_door_shut_0"), TEXT("cab_door_shut_1"), TEXT("bonnet_open_0"), TEXT("bonnet_shut_0"), TEXT("bonnet_shut_1")})
+		R.Add(FString::Printf(TEXT("Workshop/%s"), N));
 	return R;
 }
 
@@ -537,6 +548,10 @@ void ADISoundCheck::Run()
 	TArray<FString> Bad;
 	FAudioDeviceHandle Dev = World->GetAudioDevice();
 	if (!Dev.IsValid()) Bad.Add(TEXT("no audio device (started with -nosound, or no sound card)"));
+	// Enough voices for every truck, the weather and the tools at once (Config/DefaultEngine.ini AudioMaxChannels):
+	// at Unreal's 32, new sounds stole old ones and the rain stopped while a truck creaked (build 31).
+	const int32 MaxVoices = Dev.IsValid() ? Dev->GetMaxChannels() : 0;
+	if (Dev.IsValid() && MaxVoices < MinVoices) Bad.Add(FString::Printf(TEXT("only %d voices (sounds cut each other off; want %d)"), MaxVoices, MinVoices));
 	int32 Loaded = 0;
 	TArray<FString> Missing;
 	for (const FString& R : Required())
@@ -619,8 +634,8 @@ void ADISoundCheck::Run()
 	const FDISettings& S = FDISettings::Get();
 	const FString Volumes = FString::Printf(TEXT("volumes master %.2f engines %.2f effects %.2f world %.2f"), S.Master, S.Engine, S.Sfx, S.Ambience);
 	if (S.Master <= 0.f) { UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)")); }
-	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, %d/%d trucks in earshot heard (%d further off), window %s; %s"),
-		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, TrucksHeard, Trucks, TrucksFar, bFocusedAtStart ? TEXT("in front") : TEXT("behind another (heard anyway)"), *Volumes);
+	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, %d/%d trucks in earshot heard (%d further off), window %s, %d voices; %s"),
+		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, TrucksHeard, Trucks, TrucksFar, bFocusedAtStart ? TEXT("in front") : TEXT("behind another (heard anyway)"), MaxVoices, *Volumes);
 	// (Had the window gone behind another during the check: a silent output then says it was the focus, not the sound.)
 	if (!FApp::HasFocus()) { UE_LOG(LogDeadIron, Display, TEXT("sound: the check's window was behind another window when it ended")); }
 	if (Bad.Num() == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail); }

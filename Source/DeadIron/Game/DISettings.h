@@ -23,12 +23,15 @@ struct FDISettings
 	                            // take the screen, DXGI 0x887a0002), 2 window
 	FIntPoint Resolution = FIntPoint(0, 0);   // 0 x 0: the desktop's
 	int32 Monitor = -1;         // the screen the game is on, -1 wherever it opens
-	int32 Upscaler = 0;         // 0 TSR (Unreal's), 1 DLSS (TSR when NVIDIA's plugin is missing)
+	int32 Upscaler = 1;         // 0 TSR (Unreal's), 1 DLSS: the default, TSR wherever NVIDIA's plugin or an RTX card
+	                            // is missing (HasDlss)
 	int32 UpscaleMode = 1;      // 0 native, 1 quality, 2 balanced, 3 performance, 4 ultra performance
 	bool bHold60 = true;        // dynamic resolution: drop the render resolution to stay at 60 fps
 	int32 FrameCap = 0;         // frames per second, 0 for no cap
 	bool bVSync = false;
-	bool bFrameGen = false, bReflex = true;   // NVIDIA's, only with its plugin in the build
+	bool bFrameGen = false, bReflex = false;  // NVIDIA's, only with its plugin in the build: the player's to turn on
+	                                          // (60 fps holds without frame generation)
+	bool bRayRecon = true;      // DLSS ray reconstruction: denoises Lumen's ray-traced lighting and reflections (Q2)
 	float Brightness = 1.0f;    // 0.5 .. 1.5 (the display gamma, 2.2 at 1)
 	float Sharpness = 0.0f;     // 0 .. 1 (the tonemapper's sharpen)
 	int32 AntiAliasing = 0;     // 0 TSR, 1 TAA, 2 FXAA, 3 off (DLSS does its own when it's on)
@@ -44,9 +47,14 @@ struct FDISettings
 	bool bCharacterShadows = true;
 	float Bloom = 1.0f, FilmGrain = 1.0f, Vignette = 1.0f;   // 0 off .. 2, times the level's own
 	bool bMotionBlur = true, bDepthOfField = true, bLensFlares = true, bChromaticAberration = true;
+	bool bLightGlare = true;   // star spikes and a horizontal streak round every bright light (Lights/DIGlare)
 	bool bHdr = false;
 	bool bFpsCounter = true;    // the frame rate at the top left (Dead Iron UE has always shown it)
 	float Fov = 90.0f;          // field of view on foot, degrees; the cab's moves by as much
+	// The camera's feel (Docs/Camera.md), 0 off .. 1 full: the head's motion (the walk's bob, the head
+	// thrown about in the cab, the view widening at speed) and the engine's and the road's shake.
+	float HeadMotion = 1.0f;
+	float CameraShake = 1.0f;
 
 	// --- Sound, 0 .. 1 ---
 	// Everything; the trucks' engines; the tools, the workshop, the winch; the weather and the world round.
@@ -111,6 +119,7 @@ struct FDISettings
 
 	static float ScreenPercent(int32 Mode);
 	static bool HasDlss();
+	static bool HasRayRecon();   // NVIDIA's plugin with ray reconstruction (r.NGX.DLSS.DenoiserMode)
 	static bool HasFrameGen();
 	static bool HasReflex();
 	static bool HdrAvailable();

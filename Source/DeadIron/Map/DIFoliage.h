@@ -108,7 +108,10 @@ private:
 		EChunkLook Look = EChunkLook::None;
 		TArray<TObjectPtr<UInstancedStaticMeshComponent>> Parts;
 		TObjectPtr<UInstancedStaticMeshComponent> Colliders = nullptr;
+		bool bTraced = false;   // (Q2) its trees in the ray tracer's scene and Lumen's (near the camera)
 	};
+	// (Q2) Sets a chunk's trees in or out of the ray-traced scene (Lumen's reflections, GI and MegaLights shadows).
+	void SetTraced(FChunk& C, bool bOn);
 	void Loaded(TSharedPtr<DeadIronSim::FEstateTrees> InTrees, double Seconds);
 	void HookObstacles();
 	void Update();

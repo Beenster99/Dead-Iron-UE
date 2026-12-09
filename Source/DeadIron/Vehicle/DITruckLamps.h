@@ -55,14 +55,15 @@ public:
 	float HeadGlow() const;
 	float RedGlow() const;
 
-	// The look (Lit for the glass; the beams' lumens and cones).
-	static constexpr float HeadLitGlow = 1.5f;
-	static constexpr float TailLitDim = 0.35f;
-	static constexpr float BrakeLitBright = 3.f;
-	static constexpr float BeamLumens = 1400.f;
-	static constexpr float BeamReachCm = 6000.f;
-	static constexpr float BeamInner = 12.f, BeamOuter = 27.f;   // degrees (Dead Iron's angle 27)
-	static constexpr float BeamDip = 5.f;                         // degrees down (Dead Iron's dipDeg)
+	// The look (Lit for the glass, in nits: Tools/vehicle_look/bare.hlsl draws a lens Colour x Lit; the sun is
+	// real since Q2, so these are a real lit lens's brightness: a sealed beam's lens through its flutes, a 5 W
+	// tail bulb and a 21 W brake bulb behind red glass, whose colour passes about a fifth of it). The beams are
+	// the sealed_beam_dipped fitting (Data/Lights/photometry.json): real candela, the dipped cut-off, both
+	// casting shadows.
+	static constexpr float HeadLitGlow = 30000.f;
+	static constexpr float TailLitDim = 1500.f;
+	static constexpr float BrakeLitBright = 7000.f;
+	static FName HeadFixture() { return FName(TEXT("sealed_beam_dipped")); }
 
 private:
 	ADITruck* Truck() const;
@@ -90,6 +91,8 @@ private:
 		TWeakObjectPtr<USpotLightComponent> Light;
 		FName Upgrade;     // (V4) an upgrade part's lamp ("" her own headlamps)
 		bool bWork = false;
+		FName Fixture;     // (Q2) the fitting it is (Lights/DILightProfiles)
+		double Lumens = -1.0;   // its lumens (-1: the fitting's own)
 	};
 	// (V4) Her upgrade parts that work now (on her, and not lacking what they need), asked twice a second.
 	TSet<FName> Working;

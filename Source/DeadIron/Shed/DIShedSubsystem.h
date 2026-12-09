@@ -80,6 +80,8 @@ public:
 	// ability to unspawn vehicles (to clear room in the shed)"; Your trucks, F2: Send away). Refused, with
 	// Said saying why, while someone sits in it, it hangs on the hoist, or it is hitched to another.
 	bool HostSendAway(class ADITruck* T, APawn* For, FString& Said);
+	// Host: a saved game's truck stood again (Vehicle/DITruckSaves): one of the yard's ordered ones, as it was.
+	void HostAdopt(class ADITruck* T);
 
 private:
 	TArray<TWeakObjectPtr<AActor>> BoardList, SwitchList, BookList;

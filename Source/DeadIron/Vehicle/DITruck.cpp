@@ -1,4 +1,5 @@
 #include "Vehicle/DITruck.h"
+#include "Game/DISoundBank.h"
 #include "Game/DICharacter.h"
 
 #include "Avatar/CabHands.h"
@@ -13,7 +14,12 @@
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/CameraComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Physics/PhysicsInterfaceCore.h"
+#include "PhysicsEngine/BodyInstance.h"
+#include "Vehicle/DITruckPhysics.h"
+#include "Vehicle/DIDugGround.h"
 #include "Components/StaticMeshComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -127,7 +133,10 @@ ADITruck::ADITruck()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	bReplicates = true;
-	SetReplicatingMovement(false); // her pose comes in her snapshot, drawn between ticks
+	// Her body is Chaos's on every machine: the host's simulates her, a guest's simulates too and is pulled
+	// toward the host's by Unreal's physics replication (Docs/TruckPhysics.md). The snapshot carries the rest.
+	SetReplicatingMovement(true);
+	SetPhysicsReplicationMode(EPhysicsReplicationMode::PredictiveInterpolation);
 	SetNetUpdateFrequency(30.f);
 	SetNetCullDistanceSquared(FMath::Square(250000.f)); // seen 2.5 km off
 	AutoPossessAI = EAutoPossessAI::Disabled;
@@ -135,8 +144,23 @@ ADITruck::ADITruck()
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
 
-	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	Root = CreateDefaultSubobject<UBoxComponent>(TEXT("Chassis"));
 	Root->SetMobility(EComponentMobility::Movable);
+	Root->InitBoxExtent(FVector(5.f));
+	// (No shape of its own that touches anything: her welded parts are her shape. Chaos needs one to hang the body on.)
+	Root->SetCollisionObjectType(DITruckPhysics::TruckChannel);
+	Root->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Root->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
+	Root->SetGenerateOverlapEvents(false);
+	Root->SetHiddenInGame(true);
+	// (Her air drag is the sim's; she never sleeps, as her tyres' grip holds her standing.)
+	Root->SetLinearDamping(0.f);
+	Root->SetAngularDamping(0.f);
+	Root->BodyInstance.bUseCCD = true;
+	Root->BodyInstance.SleepFamily = ESleepFamily::Custom;
+	Root->BodyInstance.CustomSleepThresholdMultiplier = 0.f;
+	// (Her contacts with the terrain under her dug-ground patch are switched off: Vehicle/DIDugGround.h.)
+	Root->BodyInstance.bContactModification = true;
 	RootComponent = Root;
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -195,12 +219,35 @@ void ADITruck::BeginPlay()
 	if (Ground.Height(At.x, At.z) <= FDITraceGround::NoGround) State->Pos.y = At.y + SimPtr->Kit().Com.y;
 	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
 	CurRot = PrevRot = DITruckFrame::ToUnreal(State->Rot);
+	// (Her body stood where her state is, still.)
+	SetActorLocationAndRotation(CurPos, CurRot, false, nullptr, ETeleportType::ResetPhysics);
+	ApplyMass();
 	Applied.bHandbrake = State->Handbrake;
 	Applied.Gear = int8(State->Gear);
 	Applied.Range = uint8(State->Range);
 	Want = Sent = Applied;
 	EndSimTick(0);
 	ShowHost(0.f);
+}
+
+const FName ADITruck::OwnedTag(TEXT("DIOwned"));
+
+void ADITruck::HostControlsFromState()
+{
+	if (!State) return;
+	Applied.bHandbrake = State->Handbrake;
+	Applied.Gear = int8(State->Gear);
+	Applied.Range = uint8(State->Range);
+	Applied.bLights = State->Lights;
+	Applied.bWorkLights = State->WorkLights;
+	Applied.bHeater = State->Heater;
+	Applied.bBlade = State->Blade;
+	Applied.bSpade = State->Spade;
+	Applied.bFourWD = State->FourWD;
+	Applied.bDiffLock = State->DiffLock;
+	Applied.bMaster = State->Master;
+	Applied.bStop = State->Stop;
+	Want = Sent = Applied;
 }
 
 void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
@@ -210,6 +257,8 @@ void ADITruck::EndPlay(const EEndPlayReason::Type Reason)
 		for (int32 I = 0; I < Riders.Num(); ++I)
 			if (APawn* P = Riders[I]) HostUnride(P);
 	if (UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this)) Trucks->Unregister(this);
+	if (Dug) Dug->Destroy();
+	Dug = nullptr;
 	RemoveMapping();
 	Super::EndPlay(Reason);
 }
@@ -307,6 +356,188 @@ void ADITruck::Build()
 	// The chase camera's reach by her size; the cab view at her driver's eyes.
 	ChaseLength = float(FMath::Max(700.0, (T.Rear.Z - T.Front.Z) * 200.0 + 400.0));
 	if (!bCabView) Arm->TargetArmLength = ChaseLength;
+	SetupBody();
+}
+
+// ---- her Chaos body (Docs/TruckPhysics.md) ----
+
+bool ADITruck::UsesPhysicsBody() const { return Root && Root->IsSimulatingPhysics(); }
+
+bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
+{
+	// What moves on her every frame is not her body (her wheels and what rides them, axles, hubs, the fan,
+	// a tank's road wheels and plates); nor her cab's fittings or her engine bay's insides, which never
+	// meet anything outside her; nor a part hung on another (a door on its hinge).
+	if (!C || C->GetAttachParent() != Root || C->IsA<UInstancedStaticMeshComponent>() || !C->GetStaticMesh()) return false;
+	if (C == Fan || WheelMeshes.Contains(C)) return false;
+	if (C->ComponentHasTag(FName(TEXT("DIMudCab"))) || C->ComponentHasTag(FName(TEXT("DIMudBay")))) return false;
+	for (const FAxleDraw& A : Axles)
+		if (A.Mesh == C) return false;
+	for (const FCornerDraw& K : Corners)
+		if (K.Mesh == C) return false;
+	// Nor her dozer blade or recovery spade: let down into the ground they meet it through her sim (levelling,
+	// dragging, holding: Sim/VehicleUpgrades/GroundKit), and welded, a lowered blade dug into the ground held
+	// her still (9 Dec, role_kits test: one levelling stroke in ten seconds).
+	for (const TCHAR* Kit : {TEXT("upg_dozerBlade"), TEXT("upg_recoverySpade")})
+		if (const TObjectPtr<UStaticMeshComponent>* M = Parts.Find(FName(Kit)); M && *M == C) return false;
+	// Nor a small fitting (under 30 cm every way: a lamp, a bolt head, a handle, a badge): it adds a hull for
+	// Chaos to test every substep and nothing to how she meets the world (8 Dec, build 30: a Ranger's body was
+	// 113 hulls, and the game thread went from 5.6 to 22 ms on load).
+	if (C->GetStaticMesh()->GetBounds().BoxExtent.GetMax() * C->GetRelativeScale3D().GetAbsMax() < 15.0) return false;
+	return true;
+}
+
+void ADITruck::PartBody(UStaticMeshComponent* C, bool bOn)
+{
+	if (!C) return;
+	if (!bOn)
+	{
+		if (C->GetCollisionEnabled() == ECollisionEnabled::NoCollision) return;
+		C->UnWeldFromParent();
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return;
+	}
+	// (Already part of her body: nothing to do. Its channels set again while welded to her simulating root
+	// crashed in Chaos, 8 Dec, build 30: the teardown's first publish shows every part.)
+	if (C->BodyInstance.WeldParent != nullptr) return;
+	// (Her channels were set once, before her root simulated: SetupBody, PartFilter. Set again here, on a part
+	// shown again by the teardown, it crashed in Chaos even unwelded, 9 Dec, contract test.)
+	if (C->GetCollisionObjectType() != DITruckPhysics::TruckChannel) PartFilter(C);
+	C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	if (Root && Root->IsSimulatingPhysics()) C->WeldTo(Root);
+}
+
+void ADITruck::PartFilter(UStaticMeshComponent* C)
+{
+	// Her shape to the world, to other trucks and to loose things; nothing to traces for people's hands
+	// and eyes (they aim with Visibility), nor to people on foot (Vehicle/DITruckReach). (All in one go: each
+	// change of a response alone refreshes the part's physics filter.)
+	FCollisionResponseContainer R(ECR_Ignore);
+	for (const ECollisionChannel Ch : {ECC_WorldStatic, ECC_WorldDynamic, ECC_PhysicsBody, ECC_Vehicle, ECC_Destructible, DITruckPhysics::TruckChannel, DITruckPhysics::DugGroundChannel})
+		R.SetResponse(Ch, ECR_Block);
+	C->SetCollisionObjectType(DITruckPhysics::TruckChannel);
+	C->SetCollisionResponseToChannels(R);
+	C->SetGenerateOverlapEvents(false);
+}
+
+void ADITruck::SetupBody()
+{
+	if (!Root || !SimPtr) return;
+	Welded.Reset();
+	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
+		if (IsBodyPart(P.Value)) Welded.Add(P.Value);
+	// (Built with no model, she is her old box: her body's touching points' box, solid.)
+	if (Welded.IsEmpty() && Body)
+	{
+		Body->SetCollisionObjectType(DITruckPhysics::TruckChannel);
+		Body->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Welded.Add(Body);
+	}
+	// (-DITrucksNoChaos: the old way, her sim moving her itself, for comparing the two: Docs/TruckPhysics.md.)
+	static const bool bNoChaos = FParse::Param(FCommandLine::Get(), TEXT("DITrucksNoChaos"));
+	if (bNoChaos) return;
+	// Every part's channels first, shown or not, while nothing is welded and she isn't simulating yet.
+	for (UStaticMeshComponent* C : Welded)
+		if (C != Body) PartFilter(C);
+	Root->SetSimulatePhysics(true);
+	for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
+	AppliedMass = -1;
+	ApplyMass();
+	BuildAttachPoints();
+	// The ground with its ruts in, under her wherever she goes (Vehicle/DIDugGround.h).
+	if (!Dug && GetWorld())
+	{
+		FActorSpawnParameters P;
+		P.Owner = this;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Dug = GetWorld()->SpawnActor<ADIDugGround>(ADIDugGround::StaticClass(), FTransform::Identity, P);
+		if (Dug) Dug->Follow(this);
+	}
+	UE_LOG(LogDITruckModel, Log, TEXT("%s: a Chaos body of %d welded parts"), *Kind.ToString(), Welded.Num());
+}
+
+void ADITruck::BuildAttachPoints()
+{
+	for (const TPair<FName, TObjectPtr<USceneComponent>>& P : AttachPoints)
+		if (P.Value) P.Value->DestroyComponent();
+	AttachPoints.Reset();
+	// Her kind's tuning (design frame: x right, y up from the ground, -z forward), Dead Iron's names.
+	const FString Path = FPaths::ProjectDir() / TEXT("Data/Sim/Vehicles") / (Kind.ToString() + TEXT(".json"));
+	FString Text;
+	TSharedPtr<FJsonObject> J;
+	if (!SimPtr || !FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), J) || !J) return;
+	const V3 Com = SimPtr->Kit().Com;
+	auto Add = [&](const TCHAR* Name, const TSharedPtr<FJsonObject>& O, const TCHAR* Field, const V3& Nudge) {
+		const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
+		if (!O || !O->TryGetArrayField(Field, A) || A->Num() != 3) return;
+		const V3 P((*A)[0]->AsNumber(), (*A)[1]->AsNumber(), (*A)[2]->AsNumber());
+		USceneComponent* C = NewObject<USceneComponent>(this, MakeUniqueObjectName(this, USceneComponent::StaticClass(), FName(*(FString(TEXT("AttachPoint_")) + Name))));
+		C->SetupAttachment(Root);
+		C->SetRelativeLocation(DITruckFrame::ToUnreal(P + Nudge - Com));
+		C->RegisterComponent();
+		AttachPoints.Add(FName(Name), C);
+	};
+	const TSharedPtr<FJsonObject>* Winch = nullptr;
+	if (J->TryGetObjectField(TEXT("winch"), Winch))
+	{
+		Add(TEXT("Fairlead"), *Winch, TEXT("fairlead"), V3());
+		// (Her drum sits just behind its fairlead.)
+		Add(TEXT("WinchDrum"), *Winch, TEXT("fairlead"), V3(0, 0, 0.3));
+	}
+	const TSharedPtr<FJsonObject>* Rear = nullptr;
+	if (J->TryGetObjectField(TEXT("rearWinch"), Rear)) Add(TEXT("RearFairlead"), *Rear, TEXT("fairlead"), V3());
+	const TSharedPtr<FJsonObject>* Tow = nullptr;
+	if (J->TryGetObjectField(TEXT("towPoints"), Tow))
+	{
+		Add(TEXT("TowFront"), *Tow, TEXT("front"), V3());
+		Add(TEXT("TowFrontLeft"), *Tow, TEXT("frontLeft"), V3());
+		Add(TEXT("TowRear"), *Tow, TEXT("rear"), V3());
+		Add(TEXT("Hitch"), *Tow, TEXT("rear"), V3());
+		Add(TEXT("Eye_Left"), *Tow, TEXT("left"), V3());
+		Add(TEXT("Eye_Right"), *Tow, TEXT("right"), V3());
+		Add(TEXT("Eye_RoofLeft"), *Tow, TEXT("roofLeft"), V3());
+		Add(TEXT("Eye_RoofRight"), *Tow, TEXT("roofRight"), V3());
+	}
+}
+
+USceneComponent* ADITruck::AttachPoint(FName Name) const
+{
+	const TObjectPtr<USceneComponent>* C = AttachPoints.Find(Name);
+	return C ? C->Get() : nullptr;
+}
+
+float ADITruck::PtoPowerKw() const
+{
+	if (!State || !SimPtr || !State->Engine.Running) return 0.f;
+	const double Rpm = State->Engine.Rpm;
+	return float(SimPtr->FullTorque(Rpm) * DeadIronSim::RadPerSec(Rpm) / 1000.0);
+}
+
+void ADITruck::SetPtoLoadNm(float Nm)
+{
+	if (State) State->PtoLoad = FMath::Max(0.0, double(Nm));
+}
+
+void ADITruck::ApplyMass()
+{
+	if (!SimPtr || !Root || !Root->IsSimulatingPhysics()) return;
+	const DeadIronSim::VehicleSpec& T = SimPtr->Spec();
+	const double M = State ? SimPtr->BodyMass(*State) : (Snap.MassKg > 0.f ? double(Snap.MassKg) : T.Mass);
+	FBodyInstance* BI = Root->GetBodyInstance();
+	if (!BI || !BI->ActorHandle) return;
+	// (Checked against the body itself, not only what was last set: any weld, hers or another system's
+	// (an upgrade, a trailer's deck), makes Chaos work her mass out afresh from the shapes. 8 Dec: the Sixty
+	// weighed 8124 kg in Chaos against her sim's 14000 after a later weld.)
+	if (FMath::Abs(M - AppliedMass) < 0.5 && FMath::Abs(double(BI->GetBodyMass()) - M) < 0.5) return;
+	AppliedMass = M;
+	// Her own inertia (kg m^2, about her right, up and forward axes) on Unreal's axes (her right is +X,
+	// her back +Y, up +Z), in kg cm^2; her centre of mass at her root's origin, where her model hangs from.
+	const FVector Inertia(T.InertiaPitch * 1e4, T.InertiaRoll * 1e4, T.InertiaYaw * 1e4);
+	FPhysicsCommand::ExecuteWrite(BI->ActorHandle, [&](const FPhysicsActorHandle& Actor) {
+		FPhysicsInterface::SetMass_AssumesLocked(Actor, float(M));
+		FPhysicsInterface::SetMassSpaceInertiaTensor_AssumesLocked(Actor, Inertia);
+		FPhysicsInterface::SetComLocalPose_AssumesLocked(Actor, FTransform::Identity);
+	});
 }
 
 UStaticMesh* ADITruck::PartMeshAsset(const FString& Title, const FString& Id, const TCHAR* Root)
@@ -536,7 +767,18 @@ bool ADITruck::BuildModel()
 				(bLeft ? D.L : D.R) = i;
 			}
 		}
-		if (D.L >= 0 && D.R >= 0) Axles.Add(D);
+		if (D.L >= 0 && D.R >= 0)
+		{
+			// Its ends on her hubs. Every axle model is made as she stands on the ground in her design, its ends one
+			// wheel radius up; her wheels' own models (and the drums, bearings and shoes about them) are placed at
+			// their springs' full droop, a hand lower. Measured against those, the beam rode that much above the
+			// drums at every wheel (the person, 0.13.0: "drum brakes still misalign to the base model on scout").
+			// Laid so its ends' line is the hubs' line at rest, the beam and the drums stay together as she moves.
+			const double Hub = SimPtr->Spec().Wheel.Radius - K.Com.y;
+			const double Droop = (WheelRest[D.L].y + WheelRest[D.R].y) * 0.5;
+			if (SimPtr->Spec().Wheel.Radius > 0.05) D.Rest = DITruckFrame::ToUnreal(A.At + V3(0.0, Droop - Hub, 0.0));
+			Axles.Add(D);
+		}
 	}
 	// Running gear on a wheel: kept where it is from that wheel's hub.
 	for (const FCornerSeen& S : CornersSeen) Corners.Add({S.Mesh, S.Wheel, S.At - WheelRest[S.Wheel]});
@@ -630,7 +872,20 @@ void ADITruck::ShowPart(FName Id, bool bShown)
 		ShowRiders(Id, bShown);
 		return;
 	}
-	if (UStaticMeshComponent* C = PartMesh(Id)) C->SetVisibility(bShown, true);
+	if (UStaticMeshComponent* C = PartMesh(Id))
+	{
+		C->SetVisibility(bShown, true);
+		// (A part of her body taken off: its shape goes with it, and her mass is worked out again. Only when
+		// that changes: shown or hidden every frame (a test holding a part off), her body was rebuilt every
+		// frame, 8 Dec.)
+		const bool bHasShape = C->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+		if (Welded.Contains(C) && bHasShape != bShown)
+		{
+			PartBody(C, bShown);
+			AppliedMass = -1;
+			ApplyMass();
+		}
+	}
 	// (A wheel shown again shows what rides on it: put each upgrade riding her wheels back as it is.)
 	if (bShown && !RideShown.IsEmpty() && Id.ToString().StartsWith(TEXT("wheel")))
 		for (const TPair<FName, bool>& R : RideShown) ShowRiders(R.Key, R.Value);
@@ -760,6 +1015,11 @@ void ADITruck::EndSimTick(int32 Tick)
 	Snap.Controls.Range = uint8(S.Range ? 1 : 0);   // (as she is: the HUD's RATIO)
 	Snap.bRunning = S.Engine.Running;
 	Snap.bCranking = S.Engine.Cranking;
+	Snap.Force = FVector(LastForce.x, LastForce.y, LastForce.z);
+	Snap.Torque = FVector(LastTorque.x, LastTorque.y, LastTorque.z);
+	Snap.MassKg = float(SimPtr->BodyMass(S));
+	// (What has come off her or gone on since: her body's mass to match.)
+	ApplyMass();
 }
 
 void ADITruck::ShowHost(float Alpha)
@@ -783,11 +1043,27 @@ void ADITruck::TestView(bool bCab)
 
 void ADITruck::TestGlide(const FVector& From, const FVector& Vel, float Yaw)
 {
+	// (Held on her line by the test, not Chaos: her body kinematic while she glides.)
+	if (Root) Root->SetSimulatePhysics(false);
 	bGlide = true;
 	GlideFrom = From;
 	GlideVel = Vel;
 	GlideRot = FRotator(0.f, Yaw, 0.f).Quaternion();
 	GlideTicks = 0;
+}
+
+void ADITruck::StopGlide()
+{
+	bGlide = false;
+	// (Back to Chaos: her body simulating again, her parts welded to it, her mass as before.)
+	if (Root && SimPtr && !Root->IsSimulatingPhysics())
+	{
+		Root->SetSimulatePhysics(true);
+		for (UStaticMeshComponent* C : Welded) PartBody(C, C == Body || PartShown(C));
+		AppliedMass = -1;
+		ApplyMass();
+		PhysSync.bSet = false;
+	}
 }
 
 void ADITruck::FollowChase(float Dt)
@@ -826,7 +1102,8 @@ void ADITruck::Draw(const FVector& Pos, const FQuat& Rot, TArrayView<const float
 				   TArrayView<const float> Flat, TArrayView<const float> Sag)
 {
 	if (!SimPtr) return;
-	SetActorLocationAndRotation(Pos, Rot, false, nullptr, ETeleportType::TeleportPhysics);
+	// (A Chaos body is where Chaos has her: only a truck held by the sim alone is put where it says.)
+	if (!UsesPhysicsBody()) SetActorLocationAndRotation(Pos, Rot, false, nullptr, ETeleportType::TeleportPhysics);
 	if (Drawing) ShownWater = {Drawing->WaterLineCm / 100.f, Drawing->WadingCm / 100.f, Drawing->BowCm / 100.f, Drawing->Flooded / 255.f};
 	const DeadIronSim::TruckKit& K = SimPtr->Kit();
 	const int32 NW = FMath::Min(WheelMeshes.Num(), int32(K.Mounts.size()));
@@ -1211,6 +1488,10 @@ bool ADITruck::KindKnown(float DeltaSeconds)
 
 void ADITruck::OnRep_Snap()
 {
+	// (A guest's Chaos body is driven by these between the host's corrections: Docs/TruckPhysics.md.)
+	LastForce = V3(Snap.Force.X, Snap.Force.Y, Snap.Force.Z);
+	LastTorque = V3(Snap.Torque.X, Snap.Torque.Y, Snap.Torque.Z);
+	ApplyMass();
 	// Kept in tick order; a late one older than the oldest kept is dropped.
 	int32 At = Buffer.Num();
 	while (At > 0 && Buffer[At - 1].Tick >= Snap.Tick) At--;
@@ -1272,10 +1553,12 @@ void ADITruck::Tick(float DeltaSeconds)
 	if (HasAuthority() && bRightIfPlacedOver && !bSpawnChecked)
 	{
 		// Stood on something as she was placed and tipped over in her first seconds: up she gets.
+		if (SpawnAge == 0.f) PlacedAt = GetActorLocation();
 		SpawnAge += DeltaSeconds;
 		if (SpawnAge > 3.f && IsOver())
 		{
-			UE_LOG(LogDITruckModel, Warning, TEXT("%s went over as she was placed: righted"), *GetName());
+			UE_LOG(LogDITruckModel, Warning, TEXT("%s went over as she was placed: righted (up %.2f at %s, %.0f cm/s, placed at %s)"), *GetName(),
+				GetActorUpVector().Z, *GetActorLocation().ToString(), GetVelocity().Size(), *PlacedAt.ToString());
 			RightHer();
 			bSpawnChecked = true;
 		}
@@ -1295,6 +1578,7 @@ void ADITruck::Tick(float DeltaSeconds)
 		// The view Settings ask for (Controller > Driving view, and V), once she can show it.
 		const bool bWantCab = FDISettings::Get().DrivingView == 0 && Seat() && SimPtr;
 		if (bWantCab != bCabView) ApplyView(bWantCab);
+		CameraFeelFrame(DeltaSeconds);
 		if (bCabView) CabViewFrame();
 		else ChaseFrame(Cast<APlayerController>(GetController()), DeltaSeconds);
 		// (A tank's levers let go spring forward: the keys and the pad then steer her through them.)
@@ -2321,7 +2605,9 @@ void ADITruck::ChaseFrame(APlayerController* PC, float Dt)
 		if (FDIKeys::PadDown(PC, EDIKey::CamCloser, true)) ChaseZoom = float(DeadIronDash::ChaseZoomHeld(ChaseZoom, -1, Dt, ChaseTune));
 		if (FDIKeys::PadDown(PC, EDIKey::CamFurther, true)) ChaseZoom = float(DeadIronDash::ChaseZoomHeld(ChaseZoom, 1, Dt, ChaseTune));
 	}
-	Arm->TargetArmLength = ChaseLength * ChaseZoom;
+	// (Further back at speed: Docs/Camera.md, CameraFeelFrame.)
+	const float Motion = FDISettings::Get().HeadMotion;
+	Arm->TargetArmLength = ChaseLength * ChaseZoom * float(1.0 + (ChaseFeel.ReachScale() - 1.0) * Motion);
 	// Turned round her and left: back behind her, gently, once the look has been still a few seconds.
 	const float Idle = LookIdle();
 	if (Idle < ChaseTune.Wait) return;
@@ -2331,6 +2617,69 @@ void ADITruck::ChaseFrame(APlayerController* PC, float Dt)
 	const float Pitch = float(DeadIronDash::SettleAngle(FRotator::NormalizeAxis(L.Pitch), -10.0, Idle, Dt, ChaseTune));
 	if (!FMath::IsNearlyEqual(Yaw, FRotator::NormalizeAxis(L.Yaw), 0.001f) || !FMath::IsNearlyEqual(Pitch, FRotator::NormalizeAxis(L.Pitch), 0.001f))
 		PC->SetControlRotation(FRotator(Pitch, Yaw, 0.f));
+}
+
+void ADITruck::CameraFeelFrame(float Dt)
+{
+	// The camera's feel (Docs/Camera.md, Sim/Camera/HeadMotion.h), on her driver's machine.
+	const FDISettings& Set = FDISettings::Get();
+	const float Motion = Set.HeadMotion;
+
+	// The road's buzz: how fast her springs are working, from their lengths each time a tick moves them
+	// (a frame with no tick between two with one would otherwise read as still).
+	FeelSpringAge += Dt;
+	if (Snap.Spring.Num() != FeelSprings.Num())
+	{
+		FeelSprings = Snap.Spring;
+		FeelSpringAge = 0.f;
+	}
+	else if (Snap.Spring != FeelSprings)
+	{
+		float Sum = 0.f;
+		for (int32 i = 0; i < FeelSprings.Num(); i++) Sum += FMath::Abs(Snap.Spring[i] - FeelSprings[i]);
+		FeelSpringSpeed = FeelSprings.Num() > 0 && FeelSpringAge > 0.f ? Sum / FeelSprings.Num() / FeelSpringAge : 0.f;
+		FeelSprings = Snap.Spring;
+		FeelSpringAge = 0.f;
+	}
+	else if (FeelSpringAge > 0.1f) FeelSpringSpeed = 0.f;   // (stood still, or her ticks have stopped)
+	Road.Step(FeelSpringSpeed, Dt);
+
+	// The engine's shudder by her revs.
+	FeelEngine = 0.f;
+	if (SimPtr)
+	{
+		const auto& E = SimPtr->Spec().Engine;
+		FeelEngine = float(DeadIronCamera::EngineShake(Snap.Rpm, E.IdleRpm, E.MaxRpm, E.Cylinders, E.Petrol, Snap.bRunning, Snap.bCranking));
+	}
+
+	if (bCabView && Arm && Camera)
+	{
+		// The head on its neck, hung from her driver's eye: stepped in the world with her cab's axes.
+		const FTransform Eye = Arm->GetSocketTransform(USpringArmComponent::SocketName, RTS_World);
+		const FQuat Q = GetActorQuat();
+		const FVector Fwd = Q * FRotator(0.f, NoseYaw, 0.f).Vector();
+		const FVector Up = Q.GetUpVector();
+		const FVector Right = FVector::CrossProduct(Up, Fwd);
+		auto M = [](const FVector& V) { return DeadIronCamera::V3(V.X, V.Y, V.Z); };
+		CabHead.Step(M(Eye.GetLocation() / 100.0), M(Fwd), M(Right), M(Up), double(Dt));
+		const DeadIronCamera::V3 O = CabHead.Offset();
+		const FVector World = (Fwd * O.x + Right * O.y + Up * O.z) * (100.0 * Motion);
+		Camera->SetRelativeLocation(Eye.InverseTransformVectorNoScale(World));
+		Camera->SetRelativeRotation(FRotator(float(-CabHead.NodDeg()) * Motion, 0.f, float(CabHead.LeanDeg()) * Motion));
+		ChaseFeel.Step(0.0, Dt);
+		FeelFov = 0.f;
+	}
+	else
+	{
+		CabHead.Reset();
+		if (Camera)
+		{
+			Camera->SetRelativeLocation(FVector::ZeroVector);
+			Camera->SetRelativeRotation(FRotator::ZeroRotator);
+		}
+		ChaseFeel.Step(Snap.Speed, Dt);
+		FeelFov = float(ChaseFeel.FovAdd()) * Motion;
+	}
 }
 
 bool ADITruck::PressCabControl(const FString& Id, bool bBack)
@@ -2359,6 +2708,10 @@ bool ADITruck::PressCabControl(const FString& Id, bool bBack)
 	else if (Id == TEXT("cabLight")) Want.bCabLight = !Want.bCabLight;   // (her cab light: Vehicle/DITruckCab)
 	else if (Id == TEXT("wipers")) Want.bWipers = !Want.bWipers;         // (her windscreen wipers)
 	else return false;   // (the winch lever: not in the port yet)
+	// Each switch clicks under the hand (0.13.0: "no click sounds" in the Scout's cab): the soundscape's recorded
+	// switch, at the driver's head, heard in her cab; the starter's own sounds are its own.
+	const FVector Hand = Camera ? Camera->GetComponentLocation() : GetActorLocation();
+	DISoundBank::Play(this, TEXT("switch"), Hand, Id == TEXT("starter") ? 0.8f : 1.f);
 	return true;
 }
 
@@ -2367,12 +2720,21 @@ bool ADITruck::CheckCabView(FString& Why) const
 	const DeadIronSim::CabSeat* S = Seat();
 	if (!S || !SimPtr) { Why = TEXT("no seat for her kind in Data/Vehicles/cabs.json"); return false; }
 	if (!bCabView) { Why = TEXT("not in the cab view"); return false; }
-	// The camera, in her design frame, against her seat's eye.
-	const V3 At = DITruckFrame::FromUnreal(DesignFrame().InverseTransformPosition(Camera->GetComponentLocation()));
+	// The head's resting place (the arm's end), in her design frame, against her seat's eye; the camera
+	// itself moves with the head (Docs/Camera.md), never further than the neck lets it.
+	const V3 At = DITruckFrame::FromUnreal(DesignFrame().InverseTransformPosition(Arm->GetSocketLocation(USpringArmComponent::SocketName)));
 	const double Off = (At - S->Eye).Length();
 	if (Off > 0.02)
 	{
 		Why = FString::Printf(TEXT("the camera is at (%.2f, %.2f, %.2f), %.0f cm from her driver's eye (%.2f, %.2f, %.2f)"), At.x, At.y, At.z, Off * 100.0, S->Eye.x, S->Eye.y, S->Eye.z);
+		return false;
+	}
+	const DeadIronCamera::HeadTune& T = DeadIronCamera::DefaultTune();
+	const double Neck = FMath::Sqrt(T.MostFore * T.MostFore + T.MostSide * T.MostSide + T.MostUp * T.MostUp);
+	const double Head = FVector::Dist(Camera->GetComponentLocation(), Arm->GetSocketLocation(USpringArmComponent::SocketName)) / 100.0;
+	if (Head > Neck + 0.005)
+	{
+		Why = FString::Printf(TEXT("the head is %.0f cm from her driver's eye, past the neck's %.0f cm"), Head * 100.0, Neck * 100.0);
 		return false;
 	}
 	return true;
@@ -2393,11 +2755,54 @@ void ADITruck::RightHer()
 {
 	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
 	if (!HasAuthority() || !State || !SimPtr || !Trucks) return;
-	SimPtr->Right(*State, Trucks->GroundAround(State->Pos.y));
+	// Stood on what she lies on: a deck, planks, a bridge or a floor that moves or can be moved stand above
+	// the estate's ground, and the sim's ground alone would stand her under them (8 Dec: the drive test's
+	// pad, 30 m over the fields, righted the trucks onto the slopes under it).
+	struct FRightGround : DeadIronSim::ITerrain
+	{
+		const DeadIronSim::ITerrain& Base;
+		const UWorld* W = nullptr;
+		double TopY = 0;
+		FCollisionObjectQueryParams Types;
+		FCollisionQueryParams Params{SCENE_QUERY_STAT(DITruckRight), false};
+		explicit FRightGround(const DeadIronSim::ITerrain& InBase) : Base(InBase) {}
+		double Height(double X, double Z) const override
+		{
+			const double G = Base.Height(X, Z);
+			if (!W || TopY <= G) return G;
+			TArray<FHitResult> Hits;
+			W->LineTraceMultiByObjectType(Hits, DITruckFrame::ToUnreal(DeadIronSim::V3(X, TopY, Z)), DITruckFrame::ToUnreal(DeadIronSim::V3(X, G, Z)), Types, Params);
+			for (const FHitResult& H : Hits)
+			{
+				// (Not another truck's roof, and only a top: under 45 degrees. Only something she could lie on:
+				// at least 1.5 m across both ways (a deck, a pad, a floor), not a lamp, a can or a hoist's hook.)
+				if (!H.bBlockingHit || Cast<ADITruck>(H.GetActor()) || H.ImpactNormal.Z < 0.7) continue;
+				const UPrimitiveComponent* Pc = H.GetComponent();
+				const FVector Ext = Pc ? Pc->Bounds.BoxExtent : FVector::ZeroVector;
+				if (Ext.X < 75.0 || Ext.Y < 75.0) continue;
+				return FMath::Max(G, DITruckFrame::FromUnreal(H.ImpactPoint).y);
+			}
+			return G;
+		}
+		double Softness(double X, double Z) const override { return Base.Softness(X, Z); }
+		int Surface(double X, double Z) const override { return Base.Surface(X, Z); }
+	};
+	FRightGround On(Trucks->GroundAround(State->Pos.y));
+	On.W = GetWorld();
+	// (From her middle down: what she lies on is under her middle. 8 Dec: traced from 3 m over her, the
+	// truck in the shed bay was stood on something 3.7 m up.)
+	On.TopY = State->Pos.y + 0.3;
+	On.Types.AddObjectTypesToQuery(ECC_PhysicsBody);
+	On.Types.AddObjectTypesToQuery(ECC_WorldDynamic);
+	On.Params.AddIgnoredActor(this);
+	SimPtr->Right(*State, On);
 	// (Drawn there at once: no sliding over from where she lay.)
 	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
 	CurRot = PrevRot = DITruckFrame::ToUnreal(State->Rot);
-	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels"), *GetName());
+	// (Her body stood where her state is, still.)
+	SetActorLocationAndRotation(CurPos, CurRot, false, nullptr, ETeleportType::ResetPhysics);
+	ApplyMass();
+	UE_LOG(LogDITruckModel, Log, TEXT("%s stood back on her wheels at %s"), *GetName(), *CurPos.ToString());
 }
 
 void ADITruck::OnRight()

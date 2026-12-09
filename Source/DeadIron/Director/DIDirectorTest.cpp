@@ -268,7 +268,15 @@ void ADIDirectorTest::TickHost()
 		const UDITeardownComponent* Td = T->FindComponentByClass<UDITeardownComponent>();
 		const FDIContractView* V = Con->Find(D->ContractOf(WreckDeal));
 		if (Dl->Lie.empty() || !Td || Td->Age < 0.95f) return Fail(TEXT("director:wreck-dealt"), TEXT("the wreck has no lie, or isn't old"));
-		if (!V || !V->Title.Contains(TEXT("Bearing "))) return Fail(TEXT("director:wreck-dealt"), FString::Printf(TEXT("its card doesn't give a bearing: %s"), V ? *V->Title : TEXT("(no card)")));
+		// (Its card is the contract state's copy, written on the contracts' next step (every 0.5 s), so it can
+		// lag the deal by a step: build 30 failed here on the very tick the wreck was done. Waited for a while.)
+		if (!V)
+		{
+			if (WreckCardWait <= 0.0) WreckCardWait = Age;
+			if (Age - WreckCardWait < 5.0) return;
+			return Fail(TEXT("director:wreck-dealt"), FString::Printf(TEXT("no card for its contract %d after 5 s"), D->ContractOf(WreckDeal)));
+		}
+		if (!V->Title.Contains(TEXT("Bearing "))) return Fail(TEXT("director:wreck-dealt"), FString::Printf(TEXT("its card doesn't give a bearing: %s"), V ? *V->Title : TEXT("(no card)")));
 		const FString Lie(UTF8_TO_TCHAR(Dl->Lie.c_str()));
 		if (Lie == TEXT("barn") && !Wr->BarnOf(WreckDeal)) return Fail(TEXT("director:wreck-lie"), TEXT("no shed stood over a wreck in a barn (is SM_context_farm_lean_to imported?)"));
 		if (Lie == TEXT("buried") && T->SimState() && T->SimState()->Wheels.size() > 0 && T->SimState()->Wheels[0].Sink < 0.3)

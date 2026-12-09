@@ -23,7 +23,7 @@ $ErrorActionPreference = "Stop"
 if ($Game -eq "" -and $Editor -eq "") { Write-Error "Give -Game <DeadIron.exe> or -Editor <UnrealEditor.exe>"; exit 2 }
 $Exe = if ($Game -ne "") { $Game } else { $Editor }
 if (-not (Test-Path $Exe)) { Write-Error "Nothing at $Exe"; exit 2 }
-$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game") }
+$Pre = if ($Game -ne "") { @() } else { @("`"$Project`"", "-game", "-LiveCoding=0") }   # (no Live Coding in a test's editor: it holds the DLLs a later compile needs)
 $Logs = Join-Path (Split-Path $Project -Parent) "Saved\Logs"
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 $HostLog = Join-Path $Logs "upgrades_host.log"
@@ -58,7 +58,7 @@ function Check([string]$Name, [string]$Path, [string[]]$Expect)
 	}
 	if ($Lines | Where-Object { $_ -match "DI TEST FAILED" }) { $script:Ok = $false }
 }
-$HostExpect = @("upgrades:joined", "upgrades:hidden", "upgrades:page", "upgrades:bought", "upgrades:shown and lit", "upgrades:on the switch", "upgrades:faster by their props", "upgrades:to-hand", "upgrades:laid-again", "upgrades:forecast", "upgrades:stove refuses with someone away", "upgrades:morning", "upgrades:save", "upgrades:host-done")
+$HostExpect = @("upgrades:joined", "upgrades:hidden", "upgrades:page", "upgrades:bought", "upgrades:shown and lit", "upgrades:on the switch", "upgrades:faster by their props", "upgrades:to-hand", "upgrades:laid-again", "upgrades:forecast", "upgrades:radio", "upgrades:clock", "upgrades:door-refuses", "upgrades:doors", "upgrades:save", "upgrades:host-done")
 $GuestExpect = @("upgrades:guest-sees", "upgrades:guest-done")
 Check "Host" $HostLog $HostExpect
 Check "Guest" $GuestLog $GuestExpect

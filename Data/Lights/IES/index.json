@@ -1,0 +1,70 @@
+{
+ "about": "Written by Tools/lights/make_ies.py, don't edit: each fixture's peak candela at its ratedLumens and its spread (degrees off its axis where its light falls under 0.5% of the peak: a spot light's outer cone). Lights/DILightProfiles.cpp reads it.",
+ "fixtures": {
+  "area_flood": {
+   "peakCd": 24131.0,
+   "ratedLumens": 24000,
+   "spreadDeg": 88.0
+  },
+  "bulkhead": {
+   "peakCd": 112.0,
+   "ratedLumens": 350,
+   "spreadDeg": 86.0
+  },
+  "cab_festoon": {
+   "peakCd": 32.5,
+   "ratedLumens": 100,
+   "spreadDeg": 84.0
+  },
+  "dome_pendant": {
+   "peakCd": 7436.9,
+   "ratedLumens": 12500,
+   "spreadDeg": 74.0
+  },
+  "driving_spot": {
+   "peakCd": 133687.7,
+   "ratedLumens": 1500,
+   "spreadDeg": 14.5
+  },
+  "fluorescent_batten": {
+   "peakCd": 1663.9,
+   "ratedLumens": 5200,
+   "spreadDeg": 86.0
+  },
+  "fog_lamp": {
+   "peakCd": 6716.2,
+   "ratedLumens": 800,
+   "spreadDeg": 88.0
+  },
+  "led_bar": {
+   "peakCd": 779.3,
+   "ratedLumens": 2400,
+   "spreadDeg": 84.0
+  },
+  "led_flood": {
+   "peakCd": 1179.1,
+   "ratedLumens": 2700,
+   "spreadDeg": 70.0
+  },
+  "sealed_beam_dipped": {
+   "peakCd": 12769.8,
+   "ratedLumens": 760,
+   "spreadDeg": 74.0
+  },
+  "sealed_beam_main": {
+   "peakCd": 28881.8,
+   "ratedLumens": 1000,
+   "spreadDeg": 59.0
+  },
+  "torch": {
+   "peakCd": 4495.1,
+   "ratedLumens": 400,
+   "spreadDeg": 45.0
+  },
+  "work_flood": {
+   "peakCd": 1211.7,
+   "ratedLumens": 1100,
+   "spreadDeg": 88.0
+  }
+ }
+}

@@ -202,7 +202,7 @@ int main()
 		Sum = Sum && std::abs(T - 255) <= 4;
 	}
 	SIMTEST_CHECK(Sum, "the eight weights add to one everywhere");
-	SIMTEST_CHECK(GroundLayerOf(ClassTrack) == 4 && GroundLayerOf(ClassRoad) == 6 && GroundLayerOf(ClassPeat) == 2, "classes go to make_terrain's layers");
+	SIMTEST_CHECK(GroundLayerOf(ClassTrack) == 4 && GroundLayerOf(ClassRoad) == 4 && GroundLayerOf(ClassPeat) == 2, "classes go to make_terrain's layers");
 
 	return SimTest::Finish("ground_mesher_test");
 }
