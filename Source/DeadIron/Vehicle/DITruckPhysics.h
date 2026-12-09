@@ -39,6 +39,18 @@ const FName TerrainTag(TEXT("DIEstateGround"));
 // Whether the trucks are being stepped by the physics solver now.
 bool InStep();
 
+// (Tests) Every Chaos contact pair one truck's body is in, as the solver sees it each substep: what with,
+// how many contact points, how deep, which way, and whether it was switched off (the terrain under her
+// patch). WatchContacts(nullptr) stops; TakeContacts empties what was seen since the last take.
+struct FContactSeen
+{
+	int32 Points = 0, Disabled = 0;
+	double MinSeparationCm = 1e9;
+	FVector Normal = FVector::ZeroVector, Where = FVector::ZeroVector;
+};
+void WatchContacts(const AActor* Truck);
+void TakeContacts(TMap<FString, FContactSeen>& Out);
+
 // The body under a truck's root: pose and velocities into the sim's frame, the sim's force and torque
 // (N and N m about her centre of mass, sim frame) onto the body. Physics thread only (inside the step).
 struct FBodyAccess

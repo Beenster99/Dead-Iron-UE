@@ -10,6 +10,7 @@
 #include "Misc/CommandLine.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
+#include "Vehicle/DITruckPhysics.h"
 #include "Vehicle/DITruckSubsystem.h"
 
 bool ADIParkTest::IsAsked() { return FParse::Param(FCommandLine::Get(), TEXT("DIParkTest")); }
@@ -44,6 +45,7 @@ void ADIParkTest::Fail(const FString& S, const FString& Why)
 
 void ADIParkTest::Quit()
 {
+	DITruckPhysics::WatchContacts(nullptr);
 	Stage = EStage::Done;
 	if (Truck.IsValid()) Truck->Destroy();
 	if (bAllOk) Pass(TEXT("park"));
@@ -124,6 +126,13 @@ void ADIParkTest::LogNow(double In)
 				*P.Value.Normal.ToCompactString(), *P.Value.Local.ToCompactString(), *P.Value.Mine);
 		if (Touches.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: her body touches nothing"), *Step(), In); }
 		Touches.Reset();
+		// Chaos's own contact pairs on her body this second (seen in the solver's contact modification).
+		TMap<FString, DITruckPhysics::FContactSeen> Seen;
+		DITruckPhysics::TakeContacts(Seen);
+		for (const TPair<FString, DITruckPhysics::FContactSeen>& P : Seen)
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: Chaos contact with %s: %d points (%d switched off), deepest %.1f cm, normal %s, at %s in her frame (cm)"), *Step(), In, *P.Key,
+				P.Value.Points, P.Value.Disabled, P.Value.MinSeparationCm, *P.Value.Normal.ToCompactString(), *P.Value.Where.ToCompactString());
+		if (Seen.IsEmpty()) { UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.0f s: no Chaos contacts on her body"), *Step(), In); }
 		// Everything her body's shapes overlap where she stands (her own dug ground included).
 		if (const UPrimitiveComponent* R = Cast<UPrimitiveComponent>(Tt->GetRootComponent()))
 		{
@@ -245,6 +254,7 @@ void ADIParkTest::Tick(float DeltaSeconds)
 		Truck->HostSetControls(C);
 		if (PC) PC->SetViewTargetWithBlend(Truck.Get());
 		Touches.Reset();
+		DITruckPhysics::WatchContacts(Truck.Get());
 		if (UPrimitiveComponent* R = Cast<UPrimitiveComponent>(Truck->GetRootComponent()))
 		{
 			R->SetNotifyRigidBodyCollision(true);
