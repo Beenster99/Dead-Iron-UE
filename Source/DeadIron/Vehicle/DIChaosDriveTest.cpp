@@ -68,6 +68,7 @@ void ADIChaosDriveTest::Go(EStage Next)
 	Stage = Next;
 	bEntered = false;
 	StageAt = Age;
+	RunFor = 0;
 }
 
 void ADIChaosDriveTest::Controls(float Throttle, float Brake, float Steer, int32 Gear, bool bHandbrake, bool bStarter)
@@ -481,6 +482,14 @@ void ADIChaosDriveTest::Tick(float DeltaSeconds)
 
 	case EStage::Start:
 		if (!Watch()) return;
+		// Running on her own for a second and a half, off the starter (9 Dec: the Wayfarer caught, the step passed
+		// the same tick, and she died at once and sat in gear at 0 rpm for the whole drive).
+		RunFor = S->Engine.Running && !S->Engine.Cranking ? RunFor + double(DeltaSeconds) : 0.0;
+		if (S->Engine.Running && RunFor < 1.5)
+		{
+			Controls(0.f, 0.f, 0.f, 0, true, false);
+			return;
+		}
 		if (S->Engine.Running)
 		{
 			Pass(Step(TEXT("start")) + FString::Printf(TEXT(" in %.1f s"), In));
