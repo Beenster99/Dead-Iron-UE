@@ -1550,6 +1550,8 @@ void ADISky::PlayThunder(const FThunderDue& Due)
 	Wave->SoundClassObject = FDISettings::OwnVolumeClass();
 	const float Volume = Due.Loud * FMath::Lerp(0.45f, 1.0f, FMath::Clamp(OpenNow, 0.0f, 1.0f)) * FMath::Max(0.0005f, FDISettings::Get().VolumeFor(FDISettings::SoundWorld));
 	UAudioComponent* Audio = UGameplayStatics::SpawnSound2D(this, Wave, Volume);   // sound-reach: 2D, thunder fills the sky
+	// (Never the voice stolen when voices run short: Config/DefaultEngine.ini AudioMaxChannels.)
+	if (Audio) { Audio->bOverridePriority = true; Audio->Priority = 50.f; }
 	ThunderWaves.Add(Wave);
 	if (ThunderWaves.Num() > 6) ThunderWaves.RemoveAt(0);
 	FThunderOn On;
