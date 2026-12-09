@@ -10,6 +10,7 @@
 #include "PhysicsEngine/BodySetup.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
