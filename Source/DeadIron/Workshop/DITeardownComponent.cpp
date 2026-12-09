@@ -808,6 +808,8 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 	// (A spark or glow plug goes into whichever of her holes for one it was offered to: Docs/SparkPlugs.md.)
 	const FName Part = Into.IsNone() ? FitPlace(Loose->Kind(), Loose->Part(), nullptr) : Into;
 	if (Part.IsNone()) return TEXT("Every hole of hers for one has one in");
+	// (Smashed glass doesn't go back on: Docs/Physics.md "Breakage".)
+	if (Loose->IsSmashed()) return TEXT("It's smashed. Order a new one from the parts book");
 	if (Into != NAME_None && Into != Loose->Part())
 	{
 		const DeadIronWorkshop::Place* Own = DIPartShapes::PlaceOf(Loose->Kind(), Loose->Part());
@@ -847,6 +849,8 @@ FString UDITeardownComponent::HostFit(ADILoosePart* Loose, FName Into)
 					AirLost = Fa.Amount;
 					continue;
 				}
+				// (A knock's "cracked" is the label's word; what it does to her is the fault beside it, an oil leak.)
+				if (Fa.Name == FName(TEXT("cracked"))) continue;
 				Rec.Faults.push_back({Std(Fa.Name), double(Fa.Amount)});
 			}
 			S->PutPart(Rec);
