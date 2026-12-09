@@ -1165,12 +1165,11 @@ bool UDIGearSubsystem::HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, 
 		// small generator put on the bay Ranger's bed flew 3.7 m up and 7 m off, and once rolled her.)
 		if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
 		{
-			FCollisionQueryParams Q(SCENE_QUERY_STAT(DIGearSetDown), false, A);
-			FCollisionObjectQueryParams Hers;
-			Hers.AddObjectTypesToQuery(DITruckPhysics::TruckChannel);
+			// (Swept as it collides, by its own responses; only a hit on her counts, below.)
+			FComponentQueryParams Q(SCENE_QUERY_STAT(DIGearSetDown), A);
 			TArray<FHitResult> Hits;
 			const FVector From = At.GetLocation() + FVector(0, 0, 60.0), To = At.GetLocation() - FVector(0, 0, 30.0);
-			GetWorld()->ComponentSweepMulti(Hits, C, From, To, At.GetRotation(), Q, Hers);
+			GetWorld()->ComponentSweepMulti(Hits, C, From, To, At.GetRotation(), Q);
 			for (const FHitResult& H : Hits)
 				if (H.GetActor() == T && !H.bStartPenetrating)
 				{
