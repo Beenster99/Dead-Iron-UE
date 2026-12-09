@@ -318,6 +318,19 @@ void UDIRopeComponent::LayStraight()
 		USphereComponent* Bd = Beads[i];
 		if (!Bd) continue;
 		const bool bEnd = (i == 0 && !Ends[0].bFree) || (i == N - 1 && !Ends[1].bFree);
+		// The fastened ends and the bead beside each meet only the ground: fastened inside a machine or a truck (a
+		// lead into its cart, a winch line at her fairlead), they'd be held in it for ever, pushing it on and on
+		// (a winch line at home pushed a parked Ranger away, 9 Dec).
+		const bool bNearEnd = (i <= 1 && !Ends[0].bFree) || (i >= N - 2 && !Ends[1].bFree);
+		Bd->SetCollisionResponseToAllChannels(bNearEnd ? ECR_Ignore : ECR_Block);
+		Bd->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		if (!bNearEnd)
+		{
+			Bd->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(BeadChannel, ECR_Ignore);
+		}
 		// The fastened ends are moved there (kinematic); the rest is Chaos's.
 		Bd->SetSimulatePhysics(!bEnd);
 		Bd->SetEnableGravity(true);
