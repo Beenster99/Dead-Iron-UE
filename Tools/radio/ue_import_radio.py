@@ -87,6 +87,11 @@ def collide(mesh, hulls):
     except Exception as e:  # noqa: BLE001
         warn("%s: collision failed (%s); a box instead" % (mesh.get_name(), e))
         sme.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
+    if sme.get_simple_collision_count(mesh) == 0:
+        # (The shed's set on the office desk has no shelf now: the decomposition can come back empty. A box,
+        # so it doesn't sit on the desk as nothing to bump into.)
+        warn("%s: no hulls came back; a box instead" % mesh.get_name())
+        sme.add_simple_collisions(mesh, unreal.ScriptCollisionShapeType.BOX)
     return sme.get_simple_collision_count(mesh)
 
 
