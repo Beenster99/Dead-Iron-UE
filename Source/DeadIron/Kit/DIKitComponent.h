@@ -98,6 +98,9 @@ public:
 	bool HasPackedOrCarried(FName Kind) const;
 	// One of Kind used up: from their pack first, else the one in their hands. False if they had none.
 	bool HostUsePacked(FName Kind);
+	// One of Kind into their pack (a ratchet strap taken off a load: Cargo/DICargoComponent). False (and why) if
+	// it won't go: the caller puts it down instead.
+	bool HostAddPacked(FName Kind, FString* Why = nullptr);
 
 	// ---- the owner's machine ----
 	// How near (cm) the nearest thing another area's hands are pointing at this frame is; the

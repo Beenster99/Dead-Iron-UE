@@ -131,6 +131,10 @@ void UDIRopeComponent::Build(int32 Count)
 		B->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		B->SetGenerateOverlapEvents(false);
 		B->CanCharacterStepUpOn = ECB_No;
+		// A bead that finds itself inside something (laid through a bumper, its machine put down over it) comes out
+		// slowly, never shoving what it is in: a 0.1 kg bead pushed a parked Ranger away at 1.5 m/s (9 Dec).
+		B->BodyInstance.SetOverrideMaxDepenetrationVelocity(true);
+		B->BodyInstance.SetMaxDepenetrationVelocity(20.f);
 		B->RegisterComponent();
 		Owner->AddInstanceComponent(B);
 		B->SetPhysMaterialOverride(DIPhysics::Material(TEXT("rope")));
@@ -314,6 +318,19 @@ void UDIRopeComponent::LayStraight()
 		USphereComponent* Bd = Beads[i];
 		if (!Bd) continue;
 		const bool bEnd = (i == 0 && !Ends[0].bFree) || (i == N - 1 && !Ends[1].bFree);
+		// The fastened ends and the bead beside each meet only the ground: fastened inside a machine or a truck (a
+		// lead into its cart, a winch line at her fairlead), they'd be held in it for ever, pushing it on and on
+		// (a winch line at home pushed a parked Ranger away, 9 Dec).
+		const bool bNearEnd = (i <= 1 && !Ends[0].bFree) || (i >= N - 2 && !Ends[1].bFree);
+		Bd->SetCollisionResponseToAllChannels(bNearEnd ? ECR_Ignore : ECR_Block);
+		Bd->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
+		if (!bNearEnd)
+		{
+			Bd->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+			Bd->SetCollisionResponseToChannel(BeadChannel, ECR_Ignore);
+		}
 		// The fastened ends are moved there (kinematic); the rest is Chaos's.
 		Bd->SetSimulatePhysics(!bEnd);
 		Bd->SetEnableGravity(true);

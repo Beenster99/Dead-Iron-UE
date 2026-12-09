@@ -1124,8 +1124,10 @@ void ADIWorkLightTest::Tick(float DeltaSeconds)
 		if (StepAge < 0.5) return;
 		ADITruck* T = Truck.Get();
 		ADIKitItem* Can = TestCan.Get();
-		if (!Can || Can->FittedTo() != T || Can->FittedSpot() != FDILoadSpace::FloorSpot || Can->GetAttachParentActor() != T)
-			return Fail(TEXT("can in"), TEXT("the jerry can put on her floor isn't fitted to her, riding with her"));
+		// (On a Chaos truck it lies loose on her floor, a Chaos body: Docs/Cargo.md "Loose on her". Else fitted to her.)
+		if (!Can || (T->UsesPhysicsBody() ? (Can->FittedTo() != nullptr || !FDILoadSpace::Holds(T, Can))
+										  : (Can->FittedTo() != T || Can->FittedSpot() != FDILoadSpace::FloorSpot || Can->GetAttachParentActor() != T)))
+			return Fail(TEXT("can in"), TEXT("the jerry can put on her floor isn't on her floor, riding with her"));
 		if (FDILoadSpace::RidesOn(Can) != T) return Fail(TEXT("can in"), TEXT("it doesn't say it rides on her"));
 		// Looked at through her body's box, it is the can that is seen (to pick it up again with a click).
 		FVector Eye;

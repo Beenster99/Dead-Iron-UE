@@ -124,7 +124,8 @@ private:
 		float LoadedCheck = 0.f; // (a stand: when it was last looked at for a truck resting on it)
 		bool bLoaded = false;
 		FTransform Home;         // where the level stood it (moved from there, it gets a spot)
-		float SentAgo = 0.f;     // (host: since its pose was last written to the state)
+		float SentAgo = 0.f;
+		float OffAgo = 0.f;      // (host: loose on a truck, how long its foot has been off her spaces)     // (host: since its pose was last written to the state)
 		// (Host, simulating: its spot as it last wrote it or was put there. A spot that differs was set from
 		// outside, a save loaded or a test: the body is put there.)
 		FTransform SimSpot;
@@ -159,6 +160,9 @@ private:
 	void SetSim(FPiece& P, bool bOn);
 	// Host: its pose as Chaos has it written to its spot when it has moved (a few times a second at most).
 	void HostSendPose(FName Id, FPiece& P, float Dt);
+	// Host: on a Chaos truck's bed or roof, loose (Docs/Cargo.md "Loose on her"): a Chaos body that slides and
+	// can fall off; its pose sent in her frame (the others put it there on their truck). False if it isn't.
+	bool HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, class ADITruck* T, float Dt);
 	bool OnShelf(const AActor* A) const;
 	// Host: an axle stand put down at Loc, turned Yaw: wound up to just under the jacking point of a truck
 	// it stands under (Raise), or why it can't go there. False: nothing to say (not under a truck's point).

@@ -113,6 +113,27 @@ bool FDILoadSpace::Find(ADITruck* T, bool bWantRoof, FDILoadSpace& Out)
 	return false;
 }
 
+FVector FDILoadSpace::FootOf(const AActor* A)
+{
+	if (!A) return FVector::ZeroVector;
+	const FBox B = A->GetComponentsBoundingBox(false);
+	return B.IsValid ? FVector(B.GetCenter().X, B.GetCenter().Y, B.Min.Z) : A->GetActorLocation();
+}
+
+bool FDILoadSpace::Holds(ADITruck* T, const AActor* A)
+{
+	if (!IsValid(T) || !A) return false;
+	TArray<FDILoadSpace> All;
+	Of(T, All);
+	const FVector Foot = FootOf(A);
+	for (const FDILoadSpace& S : All)
+	{
+		const FVector L = S.Frame().InverseTransformPosition(Foot);
+		if (DeadIronGear::OnRect(S.Rect, L.X, L.Y, L.Z, 10.0, 60.0)) return true;
+	}
+	return false;
+}
+
 bool FDILoadSpace::At(const UObject* Ctx, const FVector& Foot, FDILoadSpace& Out)
 {
 	TArray<FDILoadSpace> All;
@@ -185,6 +206,13 @@ ADITruck* FDILoadSpace::RidesOn(const AActor* A)
 		if (ADITruck* T = Cast<ADITruck>(L->StowedOn())) return T;
 	if (const UDIGearSubsystem* G = UDIGearSubsystem::Get(A))
 		if (ADITruck* T = Cast<ADITruck>(G->TruckOf(A))) return T;
+	// Loose on a Chaos truck (Docs/Cargo.md "Loose on her"): a body lying on one of her spaces.
+	if (const UPrimitiveComponent* B = Cast<UPrimitiveComponent>(A->GetRootComponent()))
+		if (B->IsSimulatingPhysics())
+			if (UDITruckSubsystem* Ts = UDITruckSubsystem::Get(A))
+				for (ADITruck* T : Ts->All())
+					if (IsValid(T) && T != A && T->UsesPhysicsBody() && FVector::DistSquared(T->GetActorLocation(), A->GetActorLocation()) < FMath::Square(1500.0) && Holds(T, A))
+						return T;
 	return nullptr;
 }
 

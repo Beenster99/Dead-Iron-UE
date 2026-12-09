@@ -39,12 +39,18 @@ that exists.
   turns on `bEnablePhysicsPrediction` in `[/Script/Engine.PhysicsSettings]`. A kit item at rest on a shelf
   (`bRest`, replicated) is still on every machine.
 
-### Still to come (after the truck bodies land)
+### Cargo on beds, decks and roofs
 
-- **Cargo on beds and decks** rides by friction on the truck's real Chaos body, shifts on rough ground and can
-  fall off unless strapped (the person, 2026-12-08: "Yes, add ratchet straps to buy"). Ratchet straps in the
-  shop: a strap is a Chaos rope with a constraint from the bed's lashing points over the load. Today things put
-  on a bed are still fastened to it, because the truck is not yet a Chaos body.
+Built 2026-12-08 (the person: cargo is fully physical, it slides and can fall off unless strapped; "Yes, add
+ratchet straps to buy"). Details in Docs/Cargo.md "Loose on her" and "Ratchet straps". On a Chaos truck, a part,
+a thing of the kit or a piece of the shed's equipment put on her bed, deck or roof lies there loose, a Chaos
+body that rides by friction on her body, slides when she brakes, corners, is shunted or tips, and falls off
+when nothing holds it. A ratchet strap is a Chaos joint between the load and her body (2 cm and 4 degrees of
+give, snapping at the strap's breaking load), drawn as webbing over the load with its buckle. (The strap's
+webbing is drawn along the load's box, not simulated: it holds nothing itself; the joint does.) Work lights
+put on a truck are still fastened to her (they aren't Chaos bodies anywhere yet).
+
+### Still to come
 - **Hung loads** (engine crane, truck crane, overhead hoist) swing on their chain as a Chaos pendulum
   (`UDIRopeComponent::Hang`, already written) instead of being fastened rigidly to the hook.
 - **Truck winching and towing** pull through a Chaos constraint whose length the drum reels (`Hang`'s length

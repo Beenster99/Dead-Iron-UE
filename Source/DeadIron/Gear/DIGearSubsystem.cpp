@@ -651,6 +651,7 @@ void UDIGearSubsystem::Apply(float Dt)
 		// Riding on a truck: where it was put on her, in her frame; looked at and picked up, never bumped
 		// into (her body is the physics, not it).
 		const AActor* T = S->On.Get();
+		if (IsValid(T) && bHost && HostRideLoose(It.Key, P, *S, Cast<ADITruck>(const_cast<AActor*>(T)), Dt)) continue;
 		if (IsValid(T))
 		{
 			ShowHeld(P, false, false, true);
@@ -1117,6 +1118,61 @@ void UDIGearSubsystem::SetSim(FPiece& P, bool bOn)
 	P.bSim = bOn;
 	P.bSimSpot = false;
 	P.SentAgo = 0.f;
+}
+
+bool UDIGearSubsystem::HostRideLoose(FName Id, FPiece& P, const FDIGearSpot& S, ADITruck* T, float Dt)
+{
+	ADIGearState* St = StateNow();
+	AActor* A = P.Actor.Get();
+	if (!St || !A || !T || !T->UsesPhysicsBody() || !P.bCanSim || !P.Kind || !P.Kind->bPhysics) return false;
+	if (!P.bSim)
+	{
+		// Just put on her: where it was put in her frame (a centimetre up, clear of her bed), going as fast as her
+		// bed there, and Chaos has it.
+		ShowHeld(P, false, false, false);
+		const FTransform At = FTransform(S.OnRot, FVector(S.OnLoc) + FVector(0, 0, 1.0)) * T->GetActorTransform();
+		A->SetActorLocationAndRotation(At.GetLocation(), At.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		SetSim(P, true);
+		if (UPrimitiveComponent* C = Cast<UPrimitiveComponent>(A->GetRootComponent()))
+		{
+			C->WakeAllRigidBodies();
+			if (const UPrimitiveComponent* Bed = Cast<UPrimitiveComponent>(T->GetRootComponent()))
+				C->SetPhysicsLinearVelocity(Bed->GetPhysicsLinearVelocityAtPoint(At.GetLocation()));
+		}
+		P.OffAgo = 0.f;
+		P.SentAgo = 0.f;
+		return true;
+	}
+	// Slid off her (its foot off her floor and roof for half a second, or she has gone over): it lies where it fell.
+	P.OffAgo = FDILoadSpace::Holds(T, A) ? 0.f : P.OffAgo + Dt;
+	if (P.OffAgo > 0.5f)
+	{
+		FDIGearSpot& W = St->HostSpot(Id);
+		W.On = nullptr;
+		W.Loc = A->GetActorLocation();
+		const FRotator R = A->GetActorRotation();
+		W.Yaw = float(R.Yaw);
+		W.Pitch = float(R.Pitch);
+		W.Roll = float(R.Roll);
+		P.SimSpot = FTransform(R.Quaternion(), A->GetActorLocation());
+		P.bSimSpot = true;
+		P.OffAgo = 0.f;
+		St->HostChanged();
+		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] gear: the %s slid off %s"), *Label(A), *T->GetName());
+		return true;
+	}
+	// Where it lies on her, in her frame, ten times a second at most (the others put it there on their copy of her,
+	// so it rides smoothly with her between).
+	P.SentAgo += Dt;
+	if (P.SentAgo < 0.1f) return true;
+	const FTransform Rel = A->GetActorTransform().GetRelativeTransform(T->GetActorTransform());
+	if (FVector::DistSquared(Rel.GetLocation(), FVector(S.OnLoc)) < 0.25 && Rel.GetRotation().AngularDistance(S.OnRot.Quaternion()) < FMath::DegreesToRadians(0.5)) return true;
+	P.SentAgo = 0.f;
+	FDIGearSpot& W = St->HostSpot(Id);
+	W.OnLoc = Rel.GetLocation();
+	W.OnRot = Rel.Rotator();
+	St->HostChanged();
+	return true;
 }
 
 void UDIGearSubsystem::HostSendPose(FName Id, FPiece& P, float Dt)
