@@ -83,11 +83,13 @@ Both are real models, made in Blender by `Tools/radio/blender_cb_sets.py` (with 
 baked to one texture set each, LODs at a half and a fifth, a z-fighting check) and imported to `/Game/Radio` by
 `Tools/radio/ue_import_radio.py` (SM_CBShed, SM_CBCab, each with a "Mount" socket at its origin):
 
-- **The shed's set**: a 40-channel base station in a woodgrain case, its 13.8 V power supply and a desk microphone, on
-  a painted shelf on two steel brackets, the coax clipped up the wall. It hangs on the noticeboard's wall,
-  `set.along` m to the right of the board as you face it and `set.down` m below its middle (`Data/Radio/radio.json`);
-  the director finds the wall with a short look either side of the board, so it follows the board wherever the shed
-  is. You use it standing in front of it.
+- **The shed's set**: a 40-channel base station in a woodgrain case, its 13.8 V power supply and a desk microphone,
+  standing on the office desk under the noticeboard (Docs/Shed.md "The office corner", 2026-12-09), the coax clipped
+  up the wall. It stands at the marker `DICBSetSpot` (`Data/Shed/layout.json`: on the desk's top at the wall, its +y
+  out into the room). A level with no such spot hangs it by the noticeboard as before the desk: `set.along` m to the
+  right of the board as you face it and `set.down` m below its middle (`Data/Radio/radio.json`), though the model
+  has no shelf now. Looked at (its own shape, `Game/DIAim`), the left mouse or E opens the map and the CB
+  (`UDIRadioHands`); the map's key works anywhere.
 - **A cab's set**: a mobile set on a zinc U-bracket screwed up under the dash, its palm mic in a clip beside it on a
   curly cord, the power lead and coax up behind the dash. `Tools/radio/place_cab_sets.py` finds where it hangs in each
   kind's real model (`Data/Radio/cab_sets.json`): touching none of her, something of hers over the bracket to screw it

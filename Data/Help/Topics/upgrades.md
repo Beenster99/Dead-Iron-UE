@@ -42,7 +42,7 @@ the battery charger go on the workbench). Every upgrade in the plan is on sale n
 | **Diesel bund and hand pump** | £450 | A bunded diesel tank outside under the east eaves; a full jerry can always stands on the ground beside it. Push the bund wherever you like ([[carrying]]) |
 | **Petrol bund** | £450 | A red bunded petrol locker by the diesel, a full can of petrol always beside it |
 | **Timber stack** | £100 | Planks and blocks stacked outside against the west wall, a plank always to hand on it. Planks stack: put one down on another and it lies on top |
-| **Workshop radio** | £180 | A radio on the west wall playing real internet stations (SomaFM). Look at it and press **Left mouse** to switch it on (it reads the forecast first) or off, **E** for the next station. Its volume is **Radio** in Settings, Sound. It needs the internet |
+| **Workshop radio** | £180 | A red portable radio on the office desk playing real internet stations (SomaFM). Look at it and press **Left mouse** to switch it on (it reads the forecast first) or off, **E** for the next station. Its volume is **Radio** in Settings, Sound. It needs the internet |
 | **Panel beating kit** | £250 | Hammers and dollies by the bench: every tap of the body hammer takes out three times as much of a dent in the shed (the hammer alone is slow) (needs the tool board; [[dent-and-bend-repair]]) |
 | **Impact wrench** | £450 | An air gun on a hose reel over the compressor: plug its hose into the compressor and bolts and wheel nuts come undone four times as fast (the torque wrench still does them up; needs the compressor) |
 | **Welder** | £700 | A welder on its cart, to weld steel plates over rust holes ([[welding]]). Plug it into a wall socket or the field generator (needs the workbench) |

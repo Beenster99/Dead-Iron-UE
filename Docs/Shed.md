@@ -14,13 +14,34 @@ still a placeholder.
 |---|---|---|
 | torque-shed-ue's props | The workbench and its pegboard of hand tools, engine stand, pressure washer, tyre stack, marker posts | `Data/Env/TorqueShed/Props/Blender` (committed, from torque-shed-ue) |
 | Poly Haven scans (CC0) | Steel shelving, compressor, welding cart, generator, lamps, oil drums, tyres, wheel rim, the shop's stock tins and sprays, hose reel. Nothing stands for show (2026-11-30): the vice, toolbox, tool chest, pillar drill, ladder, broom, sledgehammer, crowbar, spade, clock, fuse box, wellies, gas bottle, bin and the bench's cans were taken out | `Data/Shed/polyhaven.json`; fetched on the PC into `build/shed` (not committed) |
-| Ours | The barn's steel portal frame, purlins and the hoist's runway beam with its end stops; the overhead hoist's trolley, hook, chain links, remote and wall cradle (Docs/Hoist.md); axle stands; the noticeboard; the light switch; the 30 t bench press (`body_press`, tagged `DIBodyPress`: Docs/Repair.md) | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
-| The Shed Shop's | The parts book on its shelf with the telephone over it (Docs/Shop.md), tagged `DIShopBook`, on the east wall beside the noticeboard; the delivery spot is the marker `DIShopDelivery`, in the yellow hatched delivery area painted on the concrete outside the front (`delivery` in `Data/Shed/layout.json`, drawn by `Tools/shed/bays.py`) | `Tools/shop/make_shop_models.py` → `Data/Shop/Models` (committed) |
+| Ours | The barn's steel portal frame, purlins and the hoist's runway beam with its end stops; the overhead hoist's trolley, hook, chain links, remote and wall cradle (Docs/Hoist.md); axle stands; the noticeboard; the light switch; the office desk, its chair and the music radio (`office_desk`, `office_chair`, `shed_radio`: "The office corner" below); the 30 t bench press (`body_press`, tagged `DIBodyPress`: Docs/Repair.md) | `Tools/shed/make_shed_models.py` → `Data/Shed/Models` (committed) |
+| The Shed Shop's | The parts book open on the office desk with a desk telephone (Docs/Shop.md), tagged `DIShopBook`; the delivery spot is the marker `DIShopDelivery`, in the yellow hatched delivery area painted on the concrete outside the front (`delivery` in `Data/Shed/layout.json`, drawn by `Tools/shed/bays.py`) | `Tools/shop/make_shop_models.py` → `Data/Shop/Models` (committed) |
 | Surfaces (Poly Haven, CC0) | Box-profile sheeting over a blockwork dado, a corrugated roof, worn concrete, grass | `Data/Shed/skins.json` |
 
 torque-shed-ue's props wear its own scanned materials (tint x a scanned surface: painted metal,
 brushed metal, steel plate, worn wood, rubber...), built exactly as torque-shed-ue builds them on the
 same PC. The scans keep their own. Nothing is a flat colour, nothing is an engine shape.
+
+## The office corner
+
+The person, 2026-12-09: "We should have an office table with a seat at it / On the table should be the parts
+manual / The CB radio / The Haynes Manual bookshelf / The radio for music / Each should have clear click points so
+that they are all easy to interact with. It's like a mini office in the workshop. The clipboard can stay on the
+wall nearby". On the east wall, under and beside the noticeboard (the board, its order book and the contracts'
+notes stay on the wall), in the walkway between the wall and bay 1:
+
+| What | Where (yard cm) | Clicked |
+|---|---|---|
+| `office_desk`, a 1970s single-pedestal steel desk, 1.6 x 0.66 m, top 0.76 m (tag `DIOfficeDesk`) | x 1104-1170, y 1145-1305 | (not used) |
+| `office_chair`, a swivel chair, pushed in at the kneehole (`overlap_ok`: its seat goes under the top) | x 1052-1113, y 1172-1228 | |
+| The CB base station (`DICBSetSpot`, Docs/Director.md) | y 1150-1190 on the desk | its own shape: left mouse or E, the map and the CB |
+| The parts book with the desk telephone (`parts_book_desk`, `DIShopBook`) | y 1193-1243 on the desk | its own shape + 3 cm: left mouse or E, the book |
+| The music radio (`shed_radio`, upgrade `radio`) | y 1257-1299 on the desk | its own shape + 2 cm: left mouse on/off, E next station |
+| The Haynes manuals' shelf (`manual_shelf`, 10 `manual_book`s) | on the wall over the radio, y 1225-1305, 1.25 m up | each book by the line through it (Docs/Manuals.md) |
+
+Every one is picked by where the eyes really are on it and the nearest wins (`UDIKitComponent::ClaimAim`), so
+nothing on the desk takes another's click. The welder, the generator and the hoist remote's cradle moved along
+the wall to make room (welder y 1010-1094, cradle y 1120, generator under the noticeboard at y 1344-1406).
 
 ## Layout and its check
 
