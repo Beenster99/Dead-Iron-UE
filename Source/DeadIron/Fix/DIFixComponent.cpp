@@ -271,7 +271,10 @@ FDIExhaustFeed UDIFixComponent::ExhaustFeed(float Rpm) const
 	const FDIKindFix* K = KindFix();
 	if (!T || !K) return E;
 	E.Stack = ExhaustAt();
-	E.Out = T->GetActorUpVector();
+	// (The 0.13.0 playtest: the Scout's smoke went straight up out of a pipe that points back. It leaves the way her
+	// mouth points, works.json "exhaustOut", and rises with its own heat after.)
+	E.Out = T->GetActorTransform().TransformVectorNoScale(DITruckFrame::DirToUnreal(K->Works.ExhaustOut)).GetSafeNormal();
+	if (E.Out.IsNearlyZero()) E.Out = T->GetActorUpVector();
 	E.Velocity = T->GetVelocity();
 	const UDITeardownComponent* TD = Teardown();
 	E.bRadiator = PointAt(EDIServicePoint::RadCap, E.Radiator) && !(TD && TD->IsGone(TEXT("radiator")));

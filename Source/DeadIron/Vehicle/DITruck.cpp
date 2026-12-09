@@ -746,7 +746,18 @@ bool ADITruck::BuildModel()
 				(bLeft ? D.L : D.R) = i;
 			}
 		}
-		if (D.L >= 0 && D.R >= 0) Axles.Add(D);
+		if (D.L >= 0 && D.R >= 0)
+		{
+			// Its ends on her hubs. Every axle model is made as she stands on the ground in her design, its ends one
+			// wheel radius up; her wheels' own models (and the drums, bearings and shoes about them) are placed at
+			// their springs' full droop, a hand lower. Measured against those, the beam rode that much above the
+			// drums at every wheel (the person, 0.13.0: "drum brakes still misalign to the base model on scout").
+			// Laid so its ends' line is the hubs' line at rest, the beam and the drums stay together as she moves.
+			const double Hub = SimPtr->Spec().Wheel.Radius - K.Com.y;
+			const double Droop = (WheelRest[D.L].y + WheelRest[D.R].y) * 0.5;
+			if (SimPtr->Spec().Wheel.Radius > 0.05) D.Rest = DITruckFrame::ToUnreal(A.At + V3(0.0, Droop - Hub, 0.0));
+			Axles.Add(D);
+		}
 	}
 	// Running gear on a wheel: kept where it is from that wheel's hub.
 	for (const FCornerSeen& S : CornersSeen) Corners.Add({S.Mesh, S.Wheel, S.At - WheelRest[S.Wheel]});

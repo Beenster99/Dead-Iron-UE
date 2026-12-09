@@ -1366,18 +1366,18 @@
    "src": "5abfd82797844c44"
   },
   "wiperL": {
-   "area_m2": 0.0253,
-   "cover": 0.117,
-   "glb": "e5f2f156d54f1085",
+   "area_m2": 0.0308,
+   "cover": 0.134,
+   "glb": "389be1d6f0ba4ce9",
    "res": 256,
-   "src": "724f21138c207360"
+   "src": "e90e6754cb29657b"
   },
   "wiperR": {
-   "area_m2": 0.0253,
-   "cover": 0.12,
-   "glb": "7d0ded6cd49b418b",
+   "area_m2": 0.0308,
+   "cover": 0.141,
+   "glb": "58474c323d55d380",
    "res": 256,
-   "src": "7f9c24b9607bd92c"
+   "src": "eff3af047b3647fb"
   }
  },
  "version": 2
