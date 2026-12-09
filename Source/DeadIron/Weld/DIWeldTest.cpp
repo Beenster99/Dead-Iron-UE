@@ -390,15 +390,16 @@ bool ADIWeldTest::CartInReach(int32 Ix, FString& Why)
 	// (As a player wheels it round: beside her, out from the plate.)
 	const FVector Run = RunAt();
 	const FVector Out = FVector(Run - Truck->GetActorLocation()).GetSafeNormal2D();
-	if (!CarryTo(W->CartOf(), Run + Out * 180.f, Why))
+	const FVector Want = Run + Out * 180.f;
+	if (!CarryTo(W->CartOf(), Want, Why))
 	{
 		Why = TEXT("the cart couldn't be wheeled round to the plate: ") + Why;
 		return false;
 	}
 	if (FVector::Dist(RunAt(), W->TorchHook()) > Lead - 20.0)
 	{
-		Why = FString::Printf(TEXT("the cart wheeled round, the plate is still %.1f m from its torch (lead %.1f m; the run at %s, the cart at %s, the torch hook at %s, the door at %s)"),
-			FVector::Dist(RunAt(), W->TorchHook()) / 100.0, Lead / 100.0, *RunAt().ToCompactString(), *W->CartOf()->GetActorLocation().ToCompactString(),
+		Why = FString::Printf(TEXT("the cart wheeled round, the plate is still %.1f m from its torch (lead %.1f m; the run at %s, the cart at %s (put down for %s), the torch hook at %s, the door at %s)"),
+			FVector::Dist(RunAt(), W->TorchHook()) / 100.0, Lead / 100.0, *RunAt().ToCompactString(), *W->CartOf()->GetActorLocation().ToCompactString(), *Want.ToCompactString(),
 			*W->TorchHook().ToCompactString(), *C->Bounds.Origin.ToCompactString());
 		return false;
 	}
@@ -507,7 +508,9 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (Open.empty() || !BiggestHole(At, Out)) return Fail(TEXT("door"), FString::Printf(TEXT("%d open spots found on it, and no hole on its outside"), int32(Open.size())));
 		Pass(FString::Printf(TEXT("door (%d open spots)"), int32(Open.size())));
 		const FVector Side = FVector(Out.X, Out.Y, 0.f).GetSafeNormal();
-		if (!CarryTo(Welder->CartOf(), At + Side * 220.f + FVector(-Side.Y, Side.X, 0.f) * 120.f, Why)) return Fail(TEXT("welder"), TEXT("the cart couldn't be carried to her: ") + Why);
+		// (1.5 m out from the biggest hole, so its torch's 4 m lead reaches the whole door: build 30's reruns stuck
+		// plates round the door that the torch couldn't reach from 2.5 m off.)
+		if (!CarryTo(Welder->CartOf(), At + Side * 150.f, Why)) return Fail(TEXT("welder"), TEXT("the cart couldn't be carried to her: ") + Why);
 		if (!CarryTo(Small.Get(), At + Side * 260.f - FVector(-Side.Y, Side.X, 0.f) * 60.f, Why)) return Fail(TEXT("small"), TEXT("the small generator couldn't be carried over: ") + Why);
 		if (!FillAndStart(Small.Get(), Why)) return Fail(TEXT("small"), Why);
 		Next();
