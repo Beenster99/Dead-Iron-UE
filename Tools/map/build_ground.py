@@ -632,14 +632,26 @@ def main():
             if c["kind"] == "ford":
                 ease = np.maximum(ease, np.clip(1 - np.abs(kk - c["at_stream"]) / 16.0, 0, 1))
         culv = [c for c in crossings if c["stream"] == si and c["kind"] == "culvert"]
-        if cuts:
-            # (Not through its culverts: the track's embankment stays over the pipe; nor a bridge's ramps.)
+        if cuts or (culv and "batter" in T):
+            # (Not through its culverts: the track's embankment stays over the pipe, as long as the pipe; nor a
+            # bridge's ramps. A burn crossed only by culverts is cut again only round them: since the ways' fill
+            # is battered out up to shoulderMost m, it would otherwise bury the bed past the pipe's ends and dam
+            # the burn (9 Dec: beds raised up to 3.9 m at Allt na Beiste).)
             keep = ramp_keep.copy()
+            if not cuts:
+                keep[:] = True
+                for c in culv:
+                    rs, cs, dist, _ = near_line(f, np.array([[c["x"], c["z"]]]), 16)
+                    if dist.size:
+                        kp = keep[rs, cs]; kp &= ~(dist < 16); keep[rs, cs] = kp
+                keep |= ramp_keep
             for c in culv:
                 w = ways[c["way"]]
-                rs, cs, dist, _ = near_line(f, w["line"][max(0, int(c["at_way"]) - 12):int(c["at_way"]) + 13], 6)
+                sp = T if w["track"] else RD
+                rs, cs, dist, _ = near_line(f, w["line"][max(0, int(c["at_way"]) - 12):int(c["at_way"]) + 13], 6 + sp["shoulder"])
                 if dist.size:
-                    kp = keep[rs, cs]; kp |= dist < (T if w["track"] else RD)["width"] / 2 + 1.5; keep[rs, cs] = kp
+                    reach = sp["width"] / 2 + (sp["shoulder"] + 1 if "batter" in sp else 1.5)
+                    kp = keep[rs, cs]; kp |= dist < reach; keep[rs, cs] = kp
             carve(s, ease=ease, keep=keep)
         half = WA[s["kind"]]["width"] / 2
         rs, cs, dist, _ = near_line(f, s["line"], half + 1)
