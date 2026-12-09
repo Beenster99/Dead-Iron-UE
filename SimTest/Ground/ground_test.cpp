@@ -3,6 +3,7 @@
 #include "Ground/DigMap.h"
 #include "Ground/DigWire.h"
 #include "Ground/GroundSurvey.h"
+#include "Ground/MudContact.h"
 #include "Ground/RutShade.h"
 #include "Ground/RutWindow.h"
 
@@ -664,6 +665,45 @@ void DeepMud()
 	}
 }
 
+// A wheel stands on the dug ground (MudContact::StandsAt): it drops into another's rut, rides up a berm, and its
+// own sinkage counts only past the ground already pressed (the person, 0.13.0: "when someone drives over those
+// ruts it doesn't affect their suspension at all"). And a rut's floor is never one even depth (MarkVariation).
+void WheelOnDugGround()
+{
+	using namespace DeadIronSim;
+	FDigConfig C;
+	C.bDeep = true;
+	C.MaxSteps = 600;
+	FDigMap M(C);
+	for (int K = 0; K < 40; ++K) M.Plough(10.0 + 0.1 * K, 10.0, 0.25, 1, 0, 0.18, 0.2, 0.3);
+	const V3 F(1, 0, 0), S(0, 0, 1);
+	const double R = 0.45, Hw = 0.12;
+	const double InRut = MudContact::StandsAt(M, 12.0, 10.0, F, S, R, Hw, 0.05);
+	const double Fresh = MudContact::StandsAt(M, 30.0, 30.0, F, S, R, Hw, 0.05);
+	SIMTEST_CHECK(std::fabs(Fresh + 0.05) < 1e-9, "on fresh ground: the survey less its own sinkage, as before");
+	SIMTEST_CHECK(InRut < -0.15, "in another's rut it stands on the rut's floor, well down");
+	SIMTEST_CHECK(MudContact::StandsAt(M, 12.0, 10.0, F, S, R, Hw, 0.3) < InRut - 0.01, "sunk past the floor, lower still");
+	double Most = -1, AtBerm = 0;
+	for (double Z = 10.0; Z < 10.6; Z += 0.02)
+	{
+		const double H = M.HeightAt(12.0, Z);
+		if (H > Most) { Most = H; AtBerm = Z; }
+	}
+	if (SIMTEST_CHECK(Most > 0.02, "the rut has a berm beside it"))
+		SIMTEST_CHECK(MudContact::StandsAt(M, 12.0, AtBerm, F, S, R, Hw, 0.0) > 0.01, "on the berm it stands up on it");
+	// Rolling across the rut's edge: its round meets the edge before its foot does (no sudden drop).
+	const double Before = MudContact::StandsAt(M, 9.5, 10.0, F, S, R, Hw, 0.0), Edge = MudContact::StandsAt(M, 9.9, 10.0, F, S, R, Hw, 0.0);
+	SIMTEST_CHECK(Before > -0.03 && Edge > InRut + 0.02, "its round eases it in over the rut's edge");
+	double Lo = 1e9, Hi = -1e9;
+	for (double X = 0; X < 20; X += 0.1)
+	{
+		const double V = MudContact::MarkVariation(X, 3.0);
+		Lo = std::min(Lo, V);
+		Hi = std::max(Hi, V);
+	}
+	SIMTEST_CHECK(Hi - Lo > 0.15 && Lo > 0.7 && Hi < 1.3, "the soil firmer and softer along a rut: its floor uneven");
+}
+
 int main()
 {
 	GoldenAgainstDeadIron();
@@ -679,5 +719,6 @@ int main()
 	WorkedGround();
 	Speed();
 	DeepMud();
+	WheelOnDugGround();
 	return SimTest::Finish("ground_test");
 }

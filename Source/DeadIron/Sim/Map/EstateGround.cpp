@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "Ground/MudContact.h"
 #include "Vehicle/SimJson.h"
 #include "Weather/SnowField.h"
 
@@ -60,6 +61,9 @@ bool FEstateGround::Load(const std::string& Dir, std::string* Error)
 			ClassSurface[Id] = int(C.Num("surface"));
 			ClassForest[Id] = C.Num("forest") > 0.5;
 		}
+	// The tracks and roads are earth and gravel that the weather softens like any open ground (the person, 0.13.0:
+	// "the road should chew up like it's made of soil/mud - it's like tarmac at the moment"; there is no tarmac).
+	ClassSurface[ClassTrack] = ClassSurface[ClassRoad] = int(SurfaceEarth);
 
 	const size_t N = size_t(Nx) * size_t(Nz);
 	Heights.assign(N, 0);
@@ -181,6 +185,15 @@ double FEstateGround::SurveyHeight(double X, double Z) const
 	return H11 + (1.0 - U) * (H01 - H11) + (1.0 - V) * (H10 - H11);
 }
 
+double FEstateGround::WaySoil(double X, double Z)
+{
+	// Packed earth and gravel, dry: ruts a few cm deep under a laden truck (MudContact: the static sinkage at
+	// 0.2 is about 3 cm), deeper as rain softens it and traffic works it up (worked ground), firmer and softer in
+	// stretches (a stonier length, a wetter dip) and in patches (potholes start where it's softest).
+	const double Stretch = MudContact::SoilNoise(X, Z, 9.0, 21u), Patch = MudContact::SoilNoise(X, Z, 2.2, 22u);
+	return std::clamp(0.2 + 0.07 * Stretch + 0.05 * Patch, 0.1, 0.34);
+}
+
 double FEstateGround::DrySoftness(double X, double Z) const
 {
 	const double Fx = (X - X0) / CellSize;
@@ -189,7 +202,12 @@ double FEstateGround::DrySoftness(double X, double Z) const
 	const int J = int(std::floor(Fz));
 	const double U = std::clamp(Fx - I, 0.0, 1.0);
 	const double V = std::clamp(Fz - J, 0.0, 1.0);
-	auto S = [&](int A, int B) { return Soft[Index(A, B)] / 255.0; };
+	// (A track's or a road's own point: the ways' soil, WaySoil, not the map's near-hard 0.02 to 0.04.)
+	auto S = [&](int A, int B) {
+		const size_t K = Index(A, B);
+		const uint8_t C = Class[K];
+		return (C == ClassTrack || C == ClassRoad) ? WaySoil(X0 + A * CellSize, Z0 + B * CellSize) : Soft[K] / 255.0;
+	};
 	return (S(I, J) * (1 - U) + S(I + 1, J) * U) * (1 - V) + (S(I, J + 1) * (1 - U) + S(I + 1, J + 1) * U) * V;
 }
 

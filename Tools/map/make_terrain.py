@@ -55,9 +55,10 @@ FIELD_CELL = 10.0     # m: the whole field under the tiles (field_under)
 WEIGHT_PX = 4096      # the layer weight pictures' size (weight_maps)
 DECK_LIFT = 0.02      # m: decks over their ramps
 
-# Class -> layer (0 grass, 1 moor, 2 peat/mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac, 7 stones)
+# Class -> layer (0 grass, 1 moor, 2 peat/mud, 3 forest floor, 4 gravel, 5 rock, 6 tarmac (unused), 7 stones)
+# (Roads are earth and gravel like the tracks: the person, "there is no tarmac in the game", 7 Dec 2026.)
 LAYER_OF = {"grass": 0, "rush": 0, "moor": 1, "peat": 2, "mud": 2, "forest": 3, "wood": 3, "track": 4, "yard": 4,
-            "ruin": 4, "rock": 5, "road": 6, "bed": 7, "shore": 7, "seabed": 7, "bridge": 7}
+            "ruin": 4, "rock": 5, "road": 4, "bed": 7, "shore": 7, "seabed": 7, "bridge": 7}
 
 
 def load_field(d):

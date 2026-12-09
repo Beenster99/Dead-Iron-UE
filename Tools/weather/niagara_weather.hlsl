@@ -172,7 +172,12 @@ else
                          cos(q.z + t * 0.61) - cos(q.x * 1.1 + t * 0.83 + ph),
                          0.35 * (cos(q.x + t * 0.97) - cos(q.y * 1.2 + t * 0.43)));
     float swirl = U_Flake.y * (1.0 + 1.5 * saturate(U_Wind.z));
-    v = float3(U_Wind.x, U_Wind.y, -fall) + curl * swirl;
+    // (And its own flutter: a flake sways side to side as it falls, rocking on the air, each at its own pace;
+    // a drop doesn't. Without it, steady flakes read as slow rain.)
+    float fa = s.z * 6.2831853;
+    float fl = sin(t * lerp(1.6, 3.8, s.y) + ph) * lerp(12.0, 35.0, s.x);
+    float3 flutter = float3(cos(fa), sin(fa), 0.0) * fl + float3(0.0, 0.0, cos(t * lerp(3.2, 7.6, s.y) + ph) * 8.0);
+    v = float3(U_Wind.x, U_Wind.y, -fall) + curl * swirl + flutter;
     cp += v * dt;
     float2 rel = cp.xy - ctr.xy;
     rel -= 2.0 * Half * floor((rel + Half) / (2.0 * Half));
@@ -219,7 +224,8 @@ if (size < least) { fade *= size / least; size = least; }
 Particles.Position = cp;
 Particles.DILand = land;
 Particles.Velocity = v - U_EyeVel;
-Particles.SpriteSize = float2(size, size * (land > 0.0 ? 1.0 : 0.4 + 0.6 * tumble));
+// (Turning as it falls it narrows a little, never to a streak.)
+Particles.SpriteSize = float2(size, size * (land > 0.0 ? 1.0 : 0.72 + 0.28 * tumble));
 Particles.SpriteRotation = Particles.SpriteRotation + (land > 0.0 ? 0.0 : dt * lerp(-140.0, 140.0, s.z));
 Particles.Color = float4(U_Tint.rgb, saturate(LayerAlpha * fade));
 //== SPLASH_SPAWN
@@ -425,32 +431,50 @@ for (int t = 0; t < 8 && life <= 0.0; ++t)
         float2 at = corner + (dd.x != 0 ? float2(dd.x > 0 ? cell : 0.0, along * cell) : float2(along * cell, dd.y > 0 ? cell : 0.0));
         cp = float3(at, tx.r - U_CoverEye.z + eye.z);
         ground = tn.r - U_CoverEye.z + eye.z;
-        vel = float3((float2)dd * lerp(15.0, 40.0, rand(1.0f)), -20.0);
+        vel = float3((float2)dd * lerp(5.0, 15.0, rand(1.0f)), -10.0);
         life = 2.5;
     }
 }
+// Each a drop: it gathers on the edge, swelling, hangs, then lets go (the person, 0.13.0: "wetness pouring off
+// surfaces could be more like drops"). How long it hangs, s (z counts it down, w keeps the whole).
+float hang = life > 0.0 ? lerp(0.15, 0.9, rand(1.0f)) : 0.0;
 Particles.Position = cp;
 Particles.Velocity = vel;
-Particles.Lifetime = life;
-Particles.DIState = float4(ground, rand(1.0f), 0.0, 0.0);
+Particles.Lifetime = life + hang;
+Particles.DIState = float4(ground, rand(1.0f), hang, hang);
 Particles.SpriteSize = float2(0.01, 0.01);
 Particles.Color = float4(U_Tint.rgb, 0.0);
 Particles.DynamicMaterialParameter = float4(0.0, 1.0, rand(1.0f), 0.0);
 //== RUNOFF_UPDATE
-// Falls, a thin stream breaking into drops, until it reaches what's below (then gone: the splashes and the
-// rings are the rain's).
+// Hangs on its edge swelling, then falls, a round drop drawn out a little by its speed, until it reaches what's
+// below (then gone: the splashes and the rings are the rain's).
 float dt = Engine.DeltaTime;
 float4 s = Particles.DIState;
 float3 v = Particles.Velocity;
-v.z -= 980.0 * dt;
-float3 cp = Particles.Position + v * dt;
+float3 cp = Particles.Position;
+bool hanging = s.z > 0.0;
+float grow = 1.0;
+if (hanging)
+{
+    s.z -= dt;
+    grow = saturate(1.0 - s.z / max(s.w, 0.01));
+}
+else
+{
+    v.z -= 980.0 * dt;
+    cp += v * dt;
+}
 bool gone = cp.z < s.x;
 if (gone) Particles.Lifetime = 0.0;
 float dist = length(cp - U_Eye);
-float width = max(1.2, dist * 0.0012) * lerp(0.8, 1.4, s.y);   // (a pour off an edge is a centimetre or two thick)
-float faint = saturate(1.2 / max(1.2, dist * 0.0012));
+// (A drip is 4 to 6 mm across; never under about a pixel and a half, fainter instead.)
+float drop = lerp(0.4, 0.6, s.y) * (hanging ? lerp(0.45, 1.0, grow) : 1.0);
+float least = dist * 0.0009;
+float faint = drop < least ? drop / least : 1.0;
+float width = max(drop, least);
 float3 rv = v - U_EyeVel;
 Particles.Position = cp;
 Particles.Velocity = v;
-Particles.SpriteSize = float2(width, clamp(length(rv) * 0.035, width, 60.0));
+Particles.DIState = s;
+Particles.SpriteSize = float2(width, hanging ? width * 1.2 : width * clamp(1.0 + length(rv) * 0.004, 1.0, 2.4));
 Particles.Color = float4(U_Tint.rgb, gone ? 0.0 : saturate(U_Runoff.y * faint * (1.0 - smoothstep(2500.0, 3000.0, dist))));

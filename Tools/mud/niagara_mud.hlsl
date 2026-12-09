@@ -133,14 +133,15 @@ if (wk >= 0)
         bool curl = outside && rand(1.0f) < 0.5;
         float off = curl ? lerp(20.0, 50.0, rand(1.0f)) : lerp(2.0, 14.0, rand(1.0f));
         p = U_Origin + w0.xyz + rd * radius * 1.02 + ahead * lerp(0.0, 10.0, rand(1.0f)) + axle * side * (hwk + off);
+        // (About 0.7 of 0.13.0's speeds: half as high and half as far, the person: "50% over done".)
         float lift = clamp(sp / 250.0, 0.8, 1.6);
-        v = hv * lerp(0.2, 0.6, rand(1.0f)) + up * (lift * (curl ? lerp(450.0, 800.0, rand(1.0f)) : lerp(250.0, 650.0, rand(1.0f))))
+        v = hv * lerp(0.2, 0.5, rand(1.0f)) + up * (lift * (curl ? lerp(300.0, 560.0, rand(1.0f)) : lerp(170.0, 450.0, rand(1.0f))))
             + axle * side * (curl ? -lerp(50.0, 120.0, rand(1.0f)) : lerp(-50.0, 80.0, rand(1.0f)));
         v += (float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5) * 50.0;
-        bool glob = rand(1.0f) < 0.6;
+        bool glob = rand(1.0f) < 0.55;
         st.y = glob ? 1.0 : 2.0;
         float u = rand(1.0f);
-        st.z = glob ? lerp(0.025, 0.06, u * u) : lerp(0.008, 0.02, u * u);
+        st.z = glob ? lerp(0.02, 0.08, u * u * u) : lerp(0.002, 0.02, u * u * u);
         st.x = wk;
     }
     else if (kind == 5)
@@ -171,7 +172,7 @@ if (wk >= 0)
                 wall = cross(axle * spin, rd * radius);
             }
             p = U_Origin + w0.xyz + rd * radius * lerp(0.75, 0.95, rand(1.0f)) + axle * side * (hwk + lerp(1.0, 4.0, rand(1.0f)));
-            v = w3.xyz + wall * 0.5 + up * lerp(110.0, 200.0, rand(1.0f)) - axle * side * lerp(30.0, 80.0, rand(1.0f));
+            v = w3.xyz + wall * 0.4 + up * lerp(80.0, 150.0, rand(1.0f)) - axle * side * lerp(30.0, 80.0, rand(1.0f));
         }
         else
         {
@@ -208,17 +209,21 @@ if (wk >= 0)
         float3 tangent = cross(axle * spin, R);
         float3 outward = R / radius;
         float across = (rand(1.0f) - 0.5) * w2.w;
-        float kick = kind == 2 ? lerp(60.0, 220.0, rand(1.0f)) : lerp(60.0, 160.0, rand(1.0f));
+        // (0.13.0 threw it half again too high and too far, the person: "50% over done in terms of height and
+        // distance". Mud leaves a tread slower than the tread itself goes: it shears and stretches as it lets go.)
+        float kick = kind == 2 ? lerp(30.0, 130.0, rand(1.0f)) : lerp(30.0, 100.0, rand(1.0f));
         // The tyre's shoulders throw outward too (its lugs run round onto its walls): a fan. (A wider fan only
         // threw more of it out past her: her sills' share fell, 4% to 0%.)
         float edge = across / max(1.0, w2.w * 0.5);
         float fan = edge * edge * edge * length(tangent) * 0.6;
-        v = w3.xyz + tangent * lerp(0.85, 1.1, rand(1.0f)) + outward * kick + axle * ((rand(1.0f) - 0.5) * (kind == 2 ? 200.0 : 80.0) + fan);
-        v += (float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5) * 40.0;
+        v = w3.xyz + tangent * lerp(0.58, 0.82, rand(1.0f)) + outward * kick + axle * ((rand(1.0f) - 0.5) * (kind == 2 ? 150.0 : 60.0) + fan * 0.75);
+        v += (float3(rand(1.0f), rand(1.0f), rand(1.0f)) - 0.5) * 30.0;
         // Leaves just clear of the lugs.
         p = U_Origin + w0.xyz + R * 1.06 + axle * across;
         float u = rand(1.0f);
-        st.z = kind == 0 ? lerp(0.06, 0.11, u) : (kind == 1 ? lerp(0.025, 0.06, u * u) : lerp(0.009, 0.022, u * u));
+        // Every size from a mist of tiny droplets to fist-sized lumps (the person, 0.13.0: "more variety in the size
+        // of globs from tiny droplets to large lumps"): most small, a few big, as torn mud breaks up.
+        st.z = kind == 0 ? lerp(0.05, 0.15, u * u) : (kind == 1 ? lerp(0.015, 0.07, u * u * u) : lerp(0.002, 0.02, u * u * u));
         st.x = wk;
     }
 }

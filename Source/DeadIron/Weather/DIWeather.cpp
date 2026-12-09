@@ -338,6 +338,24 @@ void ADIWeather::LaySnow(double Metres)
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: %.0f cm of snow laid"), Metres * 100.0);
 }
 
+void ADIWeather::LaySnowAtLeast(double Metres)
+{
+	if (!HasAuthority()) return;
+	bool bMore = false;
+	for (double& D : W.Snow)
+		if (D < Metres)
+		{
+			D = FMath::Clamp(Metres, 0.0, SnowConfig().MostDepth);
+			bMore = true;
+		}
+	if (!bMore) return;
+	GroundAtHours = -1.0;
+	ToRep();
+	ForceNetUpdate();
+	ApplyIn = 0.0;
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] weather: snow lying at least %.0f cm"), Metres * 100.0);
+}
+
 void ADIWeather::SetDifficulty(EWeatherDifficulty D)
 {
 	if (!HasAuthority()) return;
@@ -416,9 +434,16 @@ void ADIWeather::Tick(float DeltaSeconds)
 		if (Dh > 0.0)
 		{
 			StepWeather(W, Dh);
-			StepSnow(W, EstateCalendar(), Dh);
+		}
+		// The snow lies and thaws at least at the standard day's pace (a 30 minute day), whatever the clock: with
+		// the day stopped or a long day chosen it fell and fell and never lay (the person, 0.13.0: "I couldn't get
+		// the snow to lay on the ground despite having weather as always snowing").
+		const double DhSnow = FMath::Max(Dh, Dt * FEstateClock::Rate(EstateCalendar()));
+		if (DhSnow > 0.0)
+		{
+			StepSnow(W, EstateCalendar(), DhSnow);
 			// (The snow fallen in the last few hours here, for the tracks filling in.)
-			Fresh = Fresh * FMath::Exp(-Dh / 3.0) + FMath::Max(0.0, Sky.Snow) * 0.01 * Dh;
+			Fresh = Fresh * FMath::Exp(-DhSnow / 3.0) + FMath::Max(0.0, Sky.Snow) * 0.01 * DhSnow;
 		}
 	}
 	if (HasAuthority() && (SendIn -= Dt) <= 0.0)
