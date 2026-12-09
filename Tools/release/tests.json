@@ -32,6 +32,7 @@
     {"name": "bake_screen", "script": "Tools/bake_screen_test.ps1", "verdict": "BAKE SCREEN TEST", "package": "bake_screen", "areas": ["ui", "Source/DeadIron/MapBaker/", "Tools/mapbaker/"]},
     {"name": "smooth", "script": "Tools/smooth_test.ps1", "verdict": "SMOOTH TEST", "package": "smooth", "areas": ["Source/DeadIron/Smooth/", "vehicle", "weather"]},
     {"name": "chaos-drive", "script": "Tools/chaos_drive_test.ps1", "verdict": "CHAOS DRIVE TEST", "run": "game", "timeout": 20, "areas": ["Source/DeadIron/Vehicle/DITruckPhysics", "Source/DeadIron/Vehicle/DIDugGround", "Source/DeadIron/Vehicle/DIChaosDriveTest", "Config/DefaultEngine.ini", "vehicle"]},
+    {"name": "park", "script": "Tools/park_test.ps1", "verdict": "PARK TEST", "run": "game", "timeout": 12, "areas": ["Source/DeadIron/Vehicle/DITruckPhysics", "Source/DeadIron/Vehicle/DIDugGround", "Source/DeadIron/Vehicle/DIParkTest", "Source/DeadIron/Sim/Ground/", "Config/DefaultEngine.ini", "vehicle"]},
 
     {"name": "blaster-solo", "script": "Tools/blaster_test.ps1", "verdict": "BLASTER TEST", "run": "editor", "args": "-Solo -Shots \"{builds}\\blast-shots-{version}\"", "timeout": 40, "areas": ["workshop", "vehicle"]},
     {"name": "blaster", "script": "Tools/blaster_test.ps1", "verdict": "BLASTER TEST", "run": "game", "timeout": 40, "areas": ["workshop", "vehicle"]},

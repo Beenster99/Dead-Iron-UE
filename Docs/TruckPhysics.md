@@ -108,6 +108,11 @@ drum on her power take-off (`TruckState::PtoLoad`, added to the Sim/Recovery win
   real shape; no climbing onto it; shoving it round is allowed), laid on her roof (stays down)
   and righted. Never under the ground, never flying apart. `-OffScreen` needs no screen; `-Kinds a,b`
   runs only those. Screenshots in `Saved/Screenshots/chaos_<kind>.png`.
+- `Tools/park_test.ps1` (`-DIParkTest`, `Vehicle/DIParkTest.h`): parked on the estate's own ground, not
+  the pad (9 Dec: a Ranger stood for the cargo test rolled away with her handbrake on). Each kind, handbrake on,
+  out of gear, nobody in her: 9 m in front of the player, then nose down a 6-12 degree slope. She comes to rest
+  within 15 s and moves under 30 cm in the next 10 s. Every second a "park test:" line with each wheel's
+  load, spin, slip, brush, sink and softness. `-NoChaos` for comparing with the old sim-moved trucks.
 - The Unreal hands-off tests run on Si-Beast (package.ps1 gates).
 
 ## Dug ground
