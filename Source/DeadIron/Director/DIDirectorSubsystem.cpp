@@ -1,4 +1,6 @@
 #include "Director/DIDirectorSubsystem.h"
+
+#include "Loop/DILoopSubsystem.h"
 #include "Map/DIMaps.h"
 
 #include "Contracts/DIContractSubsystem.h"
@@ -888,6 +890,11 @@ void UDIDirectorSubsystem::HostStep()
 			const DeadIronDirector::Site* WS = Dir.SiteOf(*WD);
 			if (WS && DeadIronDirector::DistanceTo(WS->X, WS->Z, Her.X, Her.Z) > WreckMoved)
 			{
+				// (Game loop L0: theirs for good is the team's own truck, kept in saves and sold from the F2
+				// sheet like any other, its history saying it was recovered as a wreck and how it lay.)
+				if (UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this)) Shed->HostAdopt(L.Truck.Get());
+				else L.Truck->Tags.AddUnique(ADITruck::OwnedTag);
+				UDILoopSubsystem::HostBecame(L.Truck.Get(), DeadIronLoop::EOrigin::Wreck, TEXT("wreck"), UTF8_TO_TCHAR(WD->Lie.c_str()));
 				Gone.Add(KV.Key);
 				continue;
 			}

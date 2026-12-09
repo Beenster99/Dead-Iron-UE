@@ -1,4 +1,6 @@
 #include "Workshop/DILoosePart.h"
+
+#include "Vehicle/DIPartIds.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 
@@ -54,6 +56,7 @@ void ADILoosePart::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ADILoosePart, PartKind);
 	DOREPLIFETIME(ADILoosePart, PartId);
 	DOREPLIFETIME(ADILoosePart, PartMass);
+	DOREPLIFETIME(ADILoosePart, TagText);
 	DOREPLIFETIME(ADILoosePart, PartWear);
 	DOREPLIFETIME(ADILoosePart, PartFaults);
 	DOREPLIFETIME(ADILoosePart, MeshAsset);
@@ -130,6 +133,7 @@ bool ADILoosePart::HostWork(const DeadIronWorkshop::Job& J, const TArray<uint16>
 		return false;
 	}
 	if (Maps.HostLay(PartKind, PartId, J, Idx, Amt, Work, WorkPaint)) ShowWork();
+	HostMarkWorked();
 	return true;
 }
 
@@ -144,6 +148,34 @@ void ADILoosePart::HostGiveWork(TArray<FDIWorkChunk>& ToC, TArray<FDIWorkPaint>&
 {
 	FDIWorkMaps::Move(PartId, Work, WorkPaint, ToC, ToP, PartId);
 	Maps.FromRep(PartKind, Work, WorkPaint);
+}
+
+void ADILoosePart::HostSetTag(const DeadIronLoop::PartTag& T)
+{
+	LoopTag = T;
+	TagText = UTF8_TO_TCHAR(T.Save().c_str());
+}
+
+void ADILoosePart::HostMarkWorked()
+{
+	if (LoopTag.bWorked) return;
+	// (A part with no tag yet is still the part of its kind and place.)
+	if (LoopTag.Kind.empty()) LoopTag.Kind = DIPartIds::Std(PartKind);
+	if (LoopTag.Place.empty()) LoopTag.Place = DIPartIds::Std(PartId);
+	LoopTag.bWorked = true;
+	HostSetTag(LoopTag);
+}
+
+void ADILoosePart::OnRep_Tag()
+{
+	DeadIronLoop::PartTag T;
+	if (TagText.IsEmpty()) LoopTag = T;
+	else if (T.Load(std::string(TCHAR_TO_UTF8(*TagText)))) LoopTag = T;
+}
+
+FString ADILoosePart::TagWords() const
+{
+	return UTF8_TO_TCHAR(LoopTag.Words().c_str());
 }
 
 FString ADILoosePart::Label() const
@@ -452,6 +484,7 @@ bool ADILoosePart::HostApplyJob(const DeadIronWorkshop::Job& J, FString& OutText
 	}
 	const std::string Said = DeadIronWorkshop::Apply(F, J, std::string(TCHAR_TO_UTF8(*Label())));
 	HostSetFinish(FDIPartFinish::FromSim(NAME_None, F));
+	HostMarkWorked();
 	OutText = UTF8_TO_TCHAR(Said.c_str());
 	return true;
 }

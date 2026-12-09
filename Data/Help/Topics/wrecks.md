@@ -5,7 +5,7 @@ section: The estate
 order: 6
 keys: Left mouse
 keywords: wreck, fallen tree, tree across, log, rumoured wreck, salvage, barn, shed, trees, wood, buried, bog, sunk, sections, pieces, missing, fire, burnt, flood, flooded, silt, survey, surveying, clipboard, value, worth, estimate, grade, do nothing, clean up, repair, rebuild, full restoration, strip, parts, whole
-covers: Docs/Wreck.md
+covers: Docs/Wreck.md, Docs/Loop.md
 ---
 Now and then someone on the CB knows of an old **wreck** lying out on the estate ([[cb-radio]]). It's the team's for the finding: find it, survey it, and take what's worth taking.
 
@@ -39,5 +39,5 @@ Only the bigger parts count (5 kg or more), so you don't have to look at every w
 
 ## Good to know
 
-- Once its job is done the wreck stays where it lay while you fetch the kit to take it home or strip it. Moved away from where it lay, it's yours for good; left there, it goes an hour or so later.
+- Once its job is done the wreck stays where it lay while you fetch the kit to take it home or strip it. Moved away from where it lay, it's yours for good: one of the yard's own trucks, kept when you save and listed on your trucks sheet (F2), and it remembers that you recovered it. Left there, it goes an hour or so later.
 - A truck bought as a **wreck** from the parts book can be surveyed the same way.

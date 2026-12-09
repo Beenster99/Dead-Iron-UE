@@ -105,6 +105,9 @@ public:
 	// Stops autosaving (back at the title).
 	void EndGame();
 	FString LastSaveNote;   // "Saved Game 3 at 14:02", for the pause menu
+	// Seconds of play in the game in play so far, its saved games' and this sitting's (game loop L0: when a truck
+	// became the team's).
+	double PlayedNow() const { return PlayedBefore + PlayedHere; }
 
 	// Systems with something to keep in a save: Save fills the bytes on the host, Load gets them back
 	// once the map is up (and only for a loaded game).

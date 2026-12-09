@@ -656,7 +656,7 @@ AActor* UDIShopSubsystem::HostMakeSample(const DeadIronShop::Item& I, const FTra
 	return HostMake(I, Place, At, false);
 }
 
-AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish)
+AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish, int32 Grade)
 {
 	UWorld* W = GetWorld();
 	if (!W) return nullptr;
@@ -670,6 +670,15 @@ AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& P
 		if (!L) return nullptr;
 		// New from the makers: clean, in her own colours, no rust (a default finish). Second-hand: as the page said.
 		L->HostInit(FName(*S(I.Kind)), FName(*Place), Mesh, float(I.Kg), Finish);
+		// (Game loop L0) New or reconditioned: renewed on whatever truck it goes on. Used: a part off some truck.
+		const bool bNew = Grade < 0 ? (Finish.Rust <= 0.f && Finish.Grime <= 0.f && Finish.Holes <= 0.f && Finish.Dents.Num() == 0) : Grade < 2;
+		DeadIronLoop::PartTag Tag = DeadIronLoop::PartTag::New(I.Kind, U8(Place));
+		if (!bNew)
+		{
+			Tag.bNew = false;
+			Tag.Fate = DeadIronLoop::EFate::Original;
+		}
+		L->HostSetTag(Tag);
 		if (bSettle) L->HostPutDown(At);
 		else L->HostDrop();
 		return L;
@@ -699,7 +708,7 @@ int32 UDIShopSubsystem::HostDeliverDue(double Now)
 			continue;
 		}
 		const DeadIronShop::EGrade Grade = DeadIronShop::EGrade(FMath::Clamp<int32>(D.Grade, 0, 2));
-		AActor* A = HostMake(*I, D.Place, NextPlace(nullptr), true, FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(*I, Grade, D.Day)));
+		AActor* A = HostMake(*I, D.Place, NextPlace(nullptr), true, FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(*I, Grade, D.Day)), int32(Grade));
 		if (!A) { Back += D.Paid; continue; }
 		// (A can or a pair of batteries: on the shelves while there is room, the floor slot kept for the next.)
 		if (I->Aisle == DeadIronShop::EAisle::Consumables && HostShelve(Cast<ADIKitItem>(A))) --NextSlot;
@@ -840,7 +849,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		}
 		for (int32 N = 0; N < B.Count; ++N)
 		{
-			AActor* A = HostMake(I, Place, NextPlace(By), true, Finish);
+			AActor* A = HostMake(I, Place, NextPlace(By), true, Finish, int32(B.Grade));
 			if (!A) { Back += Each; continue; }
 			// A consumable that comes as a thing (a can, a pair of batteries) goes on the shelves while they
 			// have room (the person, 2026-11-30); the floor slot is kept for the next thing.
@@ -1013,7 +1022,7 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 			Fin.Holes = FCString::Atof(*F[12]);
 			Fin.Bend = FCString::Atof(*F[13]);
 		}
-		AActor* A = HostMake(*I, F[1], At, false, Fin);
+		AActor* A = HostMake(*I, F[1], At, false, Fin, -1);
 		if (!A) continue;
 		FGoods G;
 		G.Thing = A;

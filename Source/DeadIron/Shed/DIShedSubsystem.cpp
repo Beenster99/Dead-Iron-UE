@@ -1,4 +1,6 @@
 #include "Shed/DIShedSubsystem.h"
+
+#include "Loop/DILoopSubsystem.h"
 #include "Hoist/DIOverheadHoist.h"
 
 #include "Contracts/DIContractSubsystem.h"
@@ -415,6 +417,8 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			T->bRightIfPlacedOver = true;
 			Ordered.Add(T);
 			T->Tags.AddUnique(ADITruck::OwnedTag);
+			// (Game loop L0: where it came from, and how it came.)
+			UDILoopSubsystem::HostBecame(T, bStartGift ? DeadIronLoop::EOrigin::Start : DeadIronLoop::EOrigin::Bought, Condition.ToString());
 			LastOrdered = T;
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s (%s) for %d: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *Condition.ToString(), Price, *At.ToString(), Yaw);
 			const std::string FixSaid = bStartGift && !StartFix.IsEmpty() ? std::string(TCHAR_TO_UTF8(*StartFix)) : In->Fix;
@@ -429,6 +433,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 		if (!T->IsTrailer()) T->bRightIfPlacedOver = true;
 		Ordered.Add(T);
 		T->Tags.AddUnique(ADITruck::OwnedTag);
+		UDILoopSubsystem::HostBecame(T, DeadIronLoop::EOrigin::Bought, TEXT("new"));
 		LastOrdered = T;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *At.ToString(), Yaw);
 		Said = FString::Printf(TEXT("The %s stands out in the yard%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
