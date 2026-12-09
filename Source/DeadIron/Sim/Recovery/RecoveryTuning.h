@@ -41,6 +41,11 @@ struct WinchSpec
 	// small engine of her own on the winch (`"pony"`: PonySpeed m/s whatever is towing her, or nothing).
 	bool Tug = false;
 	double PonySpeed = 0; // m/s (0: none)
+	// (The Carradale car transporter: Docs/CarTrailer.md) A hand winch on her winch post (`"hand"`: HandSpeed m/s
+	// of line): no engine anywhere, it winds only while someone stands at its handle working it
+	// (RecoveryWorld::SetHand, set each tick by the game from who is at her winch box).
+	double HandSpeed = 0; // m/s (0: not a hand winch)
+	bool Hand() const { return HandSpeed > 0; }
 };
 
 struct TowPointSpec

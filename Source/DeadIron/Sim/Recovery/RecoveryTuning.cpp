@@ -50,6 +50,7 @@ bool RecoverySpec::FromJson(const Json& J, std::string* Error)
 		Winch.Drain = W->Num("drain", Winch.Drain);
 		Winch.Tug = W->Str("drive") == "tug";
 		Winch.PonySpeed = W->Num("pony", 0);
+		Winch.HandSpeed = W->Num("hand", 0);
 	}
 	HasRear = false;
 	SecondAtFront = false;
