@@ -317,7 +317,14 @@ bool ADIWeldTest::StickNext(FString& Why)
 	// the door to get at its edge: so, with nothing met from outside, the door is opened and the holes tried again.)
 	int32 Tried = 0;
 	TMap<FString, int32> Met;
-	const TArray<TPair<FVector, FVector>>& Now = Spots;
+	// (Nearest the welder's torch first, as a player plates what the torch reaches before wheeling the cart round:
+	// build 30's rerun stuck its first plate 5.5 m from the torch, past its 4 m lead.)
+	TArray<TPair<FVector, FVector>> Now = Spots;
+	if (Welder.IsValid())
+	{
+		const FVector Hook = Welder->TorchHook();
+		Now.StableSort([&Hook](const TPair<FVector, FVector>& A, const TPair<FVector, FVector>& B) { return FVector::DistSquared(A.Key, Hook) < FVector::DistSquared(B.Key, Hook); });
+	}
 	{
 	const FVector Ctr = Teardown()->MeshOf(Door)->Bounds.Origin;
 	const FVector DoorOut = FVector(Ctr - Truck->GetActorLocation()).GetSafeNormal2D();
@@ -364,6 +371,40 @@ bool ADIWeldTest::StickNext(FString& Why)
 		Before + 1, Spots.Num(), Tried, Others.IsEmpty() ? TEXT("none") : *Others, First.X, First.Y, First.Z, *Spots[0].Value.ToCompactString());
 	EmptyHands();
 	return false;
+}
+
+bool ADIWeldTest::CartInReach(int32 Ix, FString& Why)
+{
+	UDITeardownComponent* T = Teardown();
+	const FDIPartFinish* F = T ? T->FinishOf(Door) : nullptr;
+	const UStaticMeshComponent* C = T ? T->MeshOf(Door) : nullptr;
+	ADIWelder* W = Welder.Get();
+	if (!F || !C || !W || !Truck.IsValid() || Ix < 0 || Ix >= F->Plates.Num())
+	{
+		Why = TEXT("no plate to bring the welder to");
+		return false;
+	}
+	const double Lead = UDIWeldSubsystem::Tune().TorchLeadCm;
+	auto RunAt = [&]() { return C->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(T->Kind(), DeadIronWeld::SegmentMid(F->Plates[Ix].ToSim(), 0))); };
+	if (FVector::Dist(RunAt(), W->TorchHook()) <= Lead - 50.0) return true;
+	// (As a player wheels it round: beside her, out from the plate.)
+	const FVector Run = RunAt();
+	const FVector Out = FVector(Run - Truck->GetActorLocation()).GetSafeNormal2D();
+	const FVector Want = Run + Out * 180.f;
+	if (!CarryTo(W->CartOf(), Want, Why))
+	{
+		Why = TEXT("the cart couldn't be wheeled round to the plate: ") + Why;
+		return false;
+	}
+	if (FVector::Dist(RunAt(), W->TorchHook()) > Lead - 20.0)
+	{
+		Why = FString::Printf(TEXT("the cart wheeled round, the plate is still %.1f m from its torch (lead %.1f m; the run at %s, the cart at %s (put down for %s), the torch hook at %s, the door at %s)"),
+			FVector::Dist(RunAt(), W->TorchHook()) / 100.0, Lead / 100.0, *RunAt().ToCompactString(), *W->CartOf()->GetActorLocation().ToCompactString(), *Want.ToCompactString(),
+			*W->TorchHook().ToCompactString(), *C->Bounds.Origin.ToCompactString());
+		return false;
+	}
+	UE_LOG(LogDeadIron, Log, TEXT("weld test: the cart wheeled round to plate %d"), Ix);
+	return true;
 }
 
 bool ADIWeldTest::WeldAll(int32 Ix, FString& Why)
@@ -467,7 +508,9 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (Open.empty() || !BiggestHole(At, Out)) return Fail(TEXT("door"), FString::Printf(TEXT("%d open spots found on it, and no hole on its outside"), int32(Open.size())));
 		Pass(FString::Printf(TEXT("door (%d open spots)"), int32(Open.size())));
 		const FVector Side = FVector(Out.X, Out.Y, 0.f).GetSafeNormal();
-		if (!CarryTo(Welder->CartOf(), At + Side * 220.f + FVector(-Side.Y, Side.X, 0.f) * 120.f, Why)) return Fail(TEXT("welder"), TEXT("the cart couldn't be carried to her: ") + Why);
+		// (1.5 m out from the biggest hole, so its torch's 4 m lead reaches the whole door: build 30's reruns stuck
+		// plates round the door that the torch couldn't reach from 2.5 m off.)
+		if (!CarryTo(Welder->CartOf(), At + Side * 150.f, Why)) return Fail(TEXT("welder"), TEXT("the cart couldn't be carried to her: ") + Why);
 		if (!CarryTo(Small.Get(), At + Side * 260.f - FVector(-Side.Y, Side.X, 0.f) * 60.f, Why)) return Fail(TEXT("small"), TEXT("the small generator couldn't be carried over: ") + Why);
 		if (!FillAndStart(Small.Get(), Why)) return Fail(TEXT("small"), Why);
 		Next();
@@ -491,10 +534,19 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (!Welder->HasPower()) return Fail(TEXT("small"), TEXT("plugged into the running small generator, it has no power"));
 		FVector At, Out;
 		if (!BiggestHole(At, Out)) return Fail(TEXT("stick"), TEXT("no hole to plate"));
-		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
-		ADIKitItem* Plate = ADIKitItem::SpawnKind(GetWorld(), TEXT("plate"), FTransform(P->GetActorLocation()));
-		if (!Plate || !K->HostTake(Plate)) return Fail(TEXT("stick"), TEXT("no steel plate to have in hand (Data/Kit/items.json \"plate\")"));
-		H->ServerStick(Teardown(), Door, nullptr, At + Out * 45.f, -Out);
+		// (Stuck as the later plates are, from a spot whose look meets the door first: build 30's V2 Ranger has its
+		// front wing in the way of the straight-out look at the biggest hole ("the look meets wingL, not doorL").)
+		if (StepAge < DoorWaitUntil) return;   // (the door swinging open)
+		if (!StickNext(Why))
+		{
+			if (!bDoorOpening) return Fail(TEXT("stick"), Why);
+			bDoorOpening = false;
+			DoorWaitUntil = StepAge + 2.0;
+			return;
+		}
+		// (Where it was stuck from: the torch is brought back there to weld it.)
+		const FVector StuckFrom = P->GetActorLocation();
+		const float StuckYaw = float(P->GetActorRotation().Yaw);
 		const FDIPartFinish* F = Teardown()->FinishOf(Door);
 		if (F->Plates.Num() != 1)
 			return Fail(TEXT("stick"), FString::Printf(TEXT("%d plates on the door after sticking one (refused: %s)"), F->Plates.Num(),
@@ -508,14 +560,17 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		if (DeadIronWorkshop::Check(F->ToSim(), Prime).empty()) return Fail(TEXT("stick"), TEXT("primer would go on over a plate not welded"));
 		Stuck = 1;
 		Pass(FString::Printf(TEXT("stick (cut to %.0f x %.0f cm; primer waits for the weld)"), S.HalfU * 200.0, S.HalfV * 200.0));
-		// The torch taken, and a run tried on the small generator.
+		// The torch taken, and a run tried on the small generator (the cart wheeled round first if the plate went
+		// on past its lead: build 30's rerun put it 5.5 m from the torch).
+		if (!CartInReach(0, Why)) return Fail(TEXT("small"), Why);
 		StandPlayer(Welder->TorchHook() + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * -60.f, float((-Out).Rotation().Yaw));
 		EmptyHands();
 		H->ServerTakeTorch(Welder.Get());
 		if (Welder->TorchHolder() != P) return Fail(TEXT("small"), TEXT("the torch wasn't taken in hand"));
 		if (K->HandsBusyWith() != ADIWelder::TorchBusyName) return Fail(TEXT("small"), TEXT("the kit doesn't know their hand holds the torch"));
-		StandPlayer(At + FVector(Out.X, Out.Y, 0.f).GetSafeNormal() * 110.f, float((-Out).Rotation().Yaw));
+		StandPlayer(StuckFrom, StuckYaw);
 		H->ServerWeld(Teardown(), Door, nullptr, 0, 0, 0.2f);
+		DoorWaitUntil = 0.0;
 		Next();
 		return;
 	}
@@ -528,12 +583,27 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			return;
 		}
 		const FDIGenerator* G = Pw->StateOf(Small.Get());
-		if (G && G->bRunning) return Fail(TEXT("small"), TEXT("the small generator held the welder's arc"));
+		if (G && G->bRunning)
+		{
+			// (Build 30's rerun: held, with nothing to say why. The torch, the arc, the power and the lead's reach.)
+			const FDIPartFinish* PF = Teardown()->FinishOf(Door);
+			const UStaticMeshComponent* DC = Teardown()->MeshOf(Door);
+			double Lead = -1.0;
+			if (PF && DC && PF->Plates.Num() > 0)
+				Lead = FVector::Dist(DC->GetComponentTransform().TransformPosition(DIPartShapes::ToMesh(Teardown()->Kind(), DeadIronWeld::SegmentMid(PF->Plates[0].ToSim(), 0))), Welder->TorchHook()) / 100.0;
+			return Fail(TEXT("small"), FString::Printf(TEXT("the small generator held the welder's arc (torch %s, arc %s, welder %s, the run %.2f m from the torch hook (lead %.1f m), the generator's load %.0f W)"),
+				Welder->TorchHolder() == P ? TEXT("in hand") : TEXT("not in hand"), Welder->IsArcing() ? TEXT("struck") : TEXT("not struck"),
+				Welder->HasPower() ? TEXT("powered") : TEXT("unpowered"), Lead, UDIWeldSubsystem::Tune().TorchLeadCm / 100.0, G->LoadW));
+		}
 		if (Welder->HasPower()) return Fail(TEXT("small"), TEXT("the welder still has power with the small generator tripped"));
 		if (Teardown()->FinishOf(Door)->Plates[0].Welded != 0) return Fail(TEXT("small"), TEXT("a run was laid on the small generator"));
 		Pass(TEXT("small (the arc trips the small generator: no power, no weld)"));
 		const FVector Cart = Welder->CartOf()->GetActorLocation();
-		if (!CarryTo(Field.Get(), Cart + FVector(0, 160, 0), Why)) return Fail(TEXT("field"), TEXT("the field generator couldn't be carried over: ") + Why);
+		// (Beside the cart along her side, away from the small generator: set at +Y, with the cart 1.5 m off her
+		// door, it stood across the welder's lead to the small one and the plug pulled out.)
+		const FVector Side = FVector(Cart - Truck->GetActorLocation()).GetSafeNormal2D();
+		const FVector Along(-Side.Y, Side.X, 0.f);
+		if (!CarryTo(Field.Get(), Cart + Along * 160.f + Side * 40.f, Why)) return Fail(TEXT("field"), TEXT("the field generator couldn't be carried over: ") + Why);
 		if (!FillAndStart(Field.Get(), Why)) return Fail(TEXT("field"), Why);
 		Next();
 		return;
@@ -596,8 +666,18 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 			DoorWaitUntil = StepAge + 2.0;
 			return;
 		}
+		// (The torch taken from its hook, within reach of the cart, then back where the plate was stuck from:
+		// build 30's rerun stuck a plate further round the door and reached for the torch from there.)
+		const FVector StuckFrom = P->GetActorLocation();
+		const float StuckYaw = float(P->GetActorRotation().Yaw);
 		EmptyHands();
+		if (!CartInReach(Before, Why)) return Fail(TEXT("sound"), Why);
+		// (Stood beside the hook on the side away from the cart: stood toward it, they were stood on its deck and
+		// counted as lying on it, and the cart wouldn't wheel round for the next plate.)
+		const FVector Away = FVector(Welder->TorchHook() - Welder->CartOf()->GetActorLocation()).GetSafeNormal2D();
+		StandPlayer(Welder->TorchHook() + Away * 60.f, float((-Away).Rotation().Yaw));
 		H->ServerTakeTorch(Welder.Get());
+		StandPlayer(StuckFrom, StuckYaw);
 		if (!WeldAll(Before, Why)) return Fail(TEXT("sound"), Why);
 		return;
 	}
