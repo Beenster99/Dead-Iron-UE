@@ -86,6 +86,7 @@ FGroundSnow GroundSnowOf(const FWeatherState& W)
 	G.Slush = W.Slush;
 	G.Ice = W.Ice;
 	G.Severity = SnowSeverity(W.Difficulty);
+	std::memcpy(G.Frost, W.Frost, sizeof(G.Frost));
 	return G;
 }
 
@@ -116,6 +117,12 @@ void StepSnow(FWeatherState& W, const FEstateCalendar& C, double Dh)
 		Melt = std::min(Melt, D);
 		D -= Melt + D * K.Settle * Dh;
 		W.Snow[B] = Clamp(D, 0.0, K.MostDepth);
+		// Frost in the ground: in with the cold (slower under snow), out with warm air and rain.
+		const double Insulate = 1.0 / (1.0 + W.Snow[B] / std::max(0.01, K.InsulateDepth));
+		double Fr = W.Frost[B];
+		if (Air < 0.0) Fr += K.FrostIn * -Air * Insulate * Dh;
+		else Fr -= (K.FrostOut * Air + K.FrostRain * Falling * (1.0 - Share)) * Dh;
+		W.Frost[B] = Clamp(Fr, 0.0, 1.0);
 		if (B == 0)
 		{
 			Melted = Melt;

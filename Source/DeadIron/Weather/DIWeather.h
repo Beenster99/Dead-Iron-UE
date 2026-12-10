@@ -57,6 +57,8 @@ struct FDIWeatherRep
 	UPROPERTY() bool bDrift = false;
 	// The lying snow at its five heights (m), slush, ice, and the held chill (C) (Sim/Weather/Snow.h).
 	UPROPERTY() float Snow[8] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+	// Frost in the ground at the same five heights (0..1; game loop L5).
+	UPROPERTY() float Frost[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 };
 
 UCLASS()

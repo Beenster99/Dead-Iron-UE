@@ -62,6 +62,8 @@ public:
 	UPROPERTY(SaveGame) double Slush = 0.0;
 	UPROPERTY(SaveGame) double Ice = 0.0;
 	UPROPERTY(SaveGame) double Chill = 0.0;
+	// Frost in the ground at the five heights (game loop L5).
+	UPROPERTY(SaveGame) TArray<double> Frost;
 	UPROPERTY(SaveGame) float TimeScale = 1.0f;
 	UPROPERTY(SaveGame) FString WeatherPreset;
 	// "Saturday 7 September 2026, 14:30" for the Load list.

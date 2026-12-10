@@ -1,4 +1,5 @@
 #include "Upgrades/DIUpgradeSubsystem.h"
+#include "Loop/DIWindowSubsystem.h"
 #include "Bench/DIAirCompressor.h"
 #include "Components/WidgetComponent.h"
 #include "Director/DIDirectorSubsystem.h"
@@ -820,6 +821,12 @@ bool UDIUpgradeSubsystem::HostUse(const FString& Id, APawn* By, FString& Say)
 		{
 			const DIShedRadio::FStation& At = DIShedRadio::Stations()[FMath::Clamp(St->RadioStation(), 0, N - 1)];
 			Say = FString::Printf(TEXT("The radio: %s. %s"), *At.Name, Wx ? *Wx->ForecastText() : TEXT("No forecast today."));
+			// (And the wrecks' weather windows: Docs/Loop.md "Weather windows".)
+			if (const UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this))
+			{
+				const FString Wrecks = Win->RadioWords();
+				if (!Wrecks.IsEmpty()) Say += TEXT(" ") + Wrecks;
+			}
 		}
 		else Say = TEXT("The radio's off.");
 		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] upgrades: the radio %s by %s"), bOn ? TEXT("on") : TEXT("off"), *By->GetName());

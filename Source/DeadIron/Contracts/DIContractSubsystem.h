@@ -49,6 +49,9 @@ public:
 	bool HostGiveUp(int32 Id);
 	// Another clue: a narrower wedge and less pay; the id is kept.
 	bool HostAmend(int32 Id, const DeadIronContracts::Wedge& Where, int32 NewPay);
+	// The poster rewrites an open contract's brief, or holds an offer on the board longer (Book::Rebrief, Hold).
+	bool HostRebrief(int32 Id, const FString& Brief);
+	bool HostHold(int32 Id, double Seconds);
 	// Something bought (a vehicle, an upgrade, a part). False and why if the purse can't cover it.
 	bool HostCharge(const FString& Label, int32 Amount, FString* Why = nullptr);
 	void HostRefund(const FString& Label, int32 Amount);
