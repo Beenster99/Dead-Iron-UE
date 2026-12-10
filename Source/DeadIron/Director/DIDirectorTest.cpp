@@ -297,6 +297,11 @@ void ADIDirectorTest::TickHost()
 		}
 		if (!Wr->HostSurveyed(T) || !Said.Contains(TEXT("pounds"))) return Fail(TEXT("director:survey"), FString::Printf(TEXT("not surveyed after every part: %s"), *Said));
 		Pass(TEXT("director:survey"));
+		// A wreck surveyed is its kind discovered: its section in the parts book, its manual on the shelf and
+		// its chart on the board (new vehicles plan N0b, Docs/Discovery.md).
+		if (!Con->Discovered(T->Kind))
+			return Fail(TEXT("director:survey-discovers"), FString::Printf(TEXT("the %s surveyed, but its kind isn't discovered"), *T->Kind.ToString()));
+		Pass(TEXT("director:survey-discovers"));
 		// A fallen tree across it (put one there if its lie didn't): it holds the wreck, takes a hook as a tree
 		// does, and a winch's pull drags it off.
 		if (!Wr->LogOn(T) && !Wr->HostDropLog(T, WreckDeal, 7u)) return Fail(TEXT("director:fallen-tree"), TEXT("no tree could be put across it (is /Game/Map/Trees/SM_Tree_ash_0_bare imported?)"));

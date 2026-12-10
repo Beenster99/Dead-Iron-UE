@@ -218,6 +218,17 @@ const DeadIronShop::TradeTuning& UDIShopSubsystem::TradeRules()
 	return TheTrade(false);
 }
 
+void UDIShopSubsystem::KeepBookToKnown()
+{
+	const DeadIronShop::Catalogue& C = Catalogue();
+	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	std::vector<std::string> Hide;
+	if (Con)
+		for (const std::pair<std::string, std::string>& K : C.Kinds())
+			if (!Con->Known(FName(UTF8_TO_TCHAR(K.first.c_str())))) Hide.push_back(K.first);
+	TheCatalogue().Hide(Hide);
+}
+
 void UDIShopSubsystem::UseEconomy(const DeadIronContracts::EconomyLevel& L)
 {
 	Catalogue();
@@ -1123,6 +1134,13 @@ void UDIShopSubsystem::Tick(float DeltaTime)
 	if (!W) return;
 	// Every machine: the stock on the supplies shelves follows the shelf of supplies.
 	ShowStock();
+	// Every machine: the book leaves out the kinds the team hasn't discovered (Docs/Discovery.md).
+	KnownClock += DeltaTime;
+	if (KnownClock >= 0.5)
+	{
+		KnownClock = 0.0;
+		KeepBookToKnown();
+	}
 	if (!IsHost()) return;
 	// Every player on foot gets their hands at the book.
 	HandsClock += DeltaTime;

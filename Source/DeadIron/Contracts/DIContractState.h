@@ -79,7 +79,7 @@ public:
 	// Whether the board charges at all (not in most hands-off test runs).
 	UPROPERTY(Replicated) bool bCharging = true;
 	// The game's Economy level (Data/Contracts/economy.json id; Sim/Contracts/Economy.h), and the kinds of
-	// truck the team has surveyed or owned (a manual on the shelf when the level wants a survey first).
+	// vehicle the team has discovered (in the parts book, on the shelf and the board: Docs/Discovery.md).
 	UPROPERTY(Replicated) FString Economy;
 	UPROPERTY(Replicated) TArray<FName> SurveyedKinds;
 	// The clock the contracts' times are on (seconds of play), as of the last write.
@@ -91,6 +91,10 @@ public:
 	// The last "paid" (or "charged") line and when it came (world seconds), for the banner.
 	FString LastLine;
 	double LastLineAt = -1e9;
+
+	// Host: tell everyone the team has discovered a kind of vehicle (Docs/Discovery.md).
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastFound(const FString& Name);
 
 	// Host: tell everyone something was paid in or out.
 	UFUNCTION(NetMulticast, Reliable)

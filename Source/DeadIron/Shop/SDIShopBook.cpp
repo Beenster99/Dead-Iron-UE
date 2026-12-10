@@ -208,7 +208,7 @@ TSharedRef<SWidget> SDIShopBook::KindsMenu()
 	Box->AddSlot().AutoHeight()[TickLine(TEXT("Every vehicle"),
 		[Weak]() { const TSharedPtr<SDIShopBook> B = Weak.Pin(); return B.IsValid() && B->Filter.Kinds.empty(); },
 		[Weak]() { if (const TSharedPtr<SDIShopBook> B = Weak.Pin()) B->SetKind(FString()); })];
-	for (const std::pair<std::string, std::string>& K : UDIShopSubsystem::Catalogue().Kinds())
+	for (const std::pair<std::string, std::string>& K : UDIShopSubsystem::Catalogue().ShownKinds())
 	{
 		const std::string Id = K.first;
 		Box->AddSlot().AutoHeight()[TickLine(S(K.second),
@@ -267,7 +267,7 @@ FText SDIShopBook::KindsWords() const
 	const DeadIronShop::Catalogue& C = UDIShopSubsystem::Catalogue();
 	if (Filter.Kinds.empty()) return FText::FromString(TEXT("Vehicles: all"));
 	if (Filter.Kinds.size() > 1) return FText::FromString(FString::Printf(TEXT("Vehicles: %d chosen"), int32(Filter.Kinds.size())));
-	for (const std::pair<std::string, std::string>& K : C.Kinds())
+	for (const std::pair<std::string, std::string>& K : C.ShownKinds())
 		if (K.first == Filter.Kinds.front()) return FText::FromString(TEXT("Vehicle: ") + S(K.second));
 	return FText::FromString(TEXT("Vehicles"));
 }
@@ -572,7 +572,8 @@ void SDIShopBook::SetAisle(DeadIronShop::EAisle A)
 {
 	const DeadIronShop::Catalogue& C = UDIShopSubsystem::Catalogue();
 	Filter.Side = -1;
-	OpenSection(A, A == DeadIronShop::EAisle::Parts && !C.Kinds().empty() ? S(C.Kinds().front().first) : FString(), FString());
+	const std::vector<std::pair<std::string, std::string>> Shown = C.ShownKinds();
+	OpenSection(A, A == DeadIronShop::EAisle::Parts && !Shown.empty() ? S(Shown.front().first) : FString(), FString());
 }
 
 void SDIShopBook::SetKind(const FString& Kind)

@@ -630,7 +630,8 @@ bool UDIWreckSubsystem::HostSurvey(APawn* By, ADITruck* Truck, FName Part, FStri
 	}
 	const DeadIronSurvey::Grade G = DeadIronSurvey::GradeOf(L, St);
 	Surveys[KeyOf(Truck)][L.Id] = G;
-	// (Surveyed enough for advice: on the Economy setting's hardest level, its kind's manual goes on the shelf.)
+	// (Surveyed enough for advice: its kind is discovered, so its section goes in the parts book, its manual on
+	// the shelf and its chart on the board, and everyone is told if it is new. Docs/Discovery.md.)
 	if (HostSurveyed(Truck))
 		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostMarkSurveyed(Truck->Kind);
 	Said = Un(DeadIronSurvey::PartLine(L, G, St) + " " + DeadIronSurvey::SummaryLine(HostSummary(Truck)));

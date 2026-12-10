@@ -3,9 +3,9 @@ id: shop
 title: The parts book
 section: The workshop
 order: 7
-keywords: contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
+keywords: discover, discovered, survey, new section, missing vehicle, contents, chapter, section, index, drop-down, filter, page, drivetrain, suspension, chassis, radio, cb, parts van, used, second-hand, reconditioned, recon, Mr Hughes, sell, selling, scrap, stock, out of stock, shop, parts book, catalogue, buy, order, telephone, parts, spares, price, pounds, money, purse, consumables, supplies, shelf, run out, empty, diesel, oil, water, batteries, steel plate, sheet steel, grit, primer, paint, lacquer, enamel, tins, kit, tools, plank, delivery, send back, refund, picture, turntable, 3D
 keys: PageDown, PageUp
-covers: Docs/Shop.md
+covers: Docs/Shop.md, Docs/Discovery.md
 ---
 The parts book is the shed's shop: the place to order your vehicles ([[noticeboard]]) and to spend what
 contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are bought separately, in the order book under the noticeboard ([[upgrades]]).
@@ -14,6 +14,10 @@ contracts pay ([[contracts]]) on parts, kit and supplies. Shed upgrades are boug
 
 On the office desk under the noticeboard ([[shed]]): a fat book lying open on a green blotter, with an order pad
 and a black telephone beside it. Look at it and click (**Left mouse**, or **E**; the pad's **A**). Anywhere on it will do: the book, the pad, the old catalogues or the telephone. It glows gold when your click will open it. The CB set and the radio beside it on the desk keep their own clicks.
+
+## Only what you have discovered
+
+The book holds only the vehicles your team has come across. A new game's book has the Scout you start with and nothing else. A kind of vehicle goes in when you buy one, survey a wreck of one with the clipboard ([[recovery-jobs]]), or bring one into a shed bay. A line across the screen says when something new goes in: its chapter in this book, its manual on the shelf ([[workshop-manuals]]) and its chart on the fault-finding board ([[board]]). In co-op what anyone on the team finds is everyone's. Kit, tools, consumables and upgrades are always in it.
 
 ## Finding something
 

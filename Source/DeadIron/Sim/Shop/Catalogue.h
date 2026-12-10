@@ -196,6 +196,14 @@ public:
 	// What comes back for one put back unused (all of what was paid).
 	int RefundFor(const Line& L) const;
 
+	// The book shows only what the team has discovered (new vehicles plan N0b, Docs/Discovery.md): the
+	// kinds it leaves out on this machine. Their parts are not listed (looked up or browsed), their chapter
+	// is not in the contents and they are not in ShownKinds. Kinds() still names every kind; Find and
+	// ForPlace still find their parts (a wreck's value, a part already in the yard). Empty: all shown.
+	void Hide(const std::vector<std::string>& Kinds) { HiddenKinds = Kinds; }
+	bool Hidden(const std::string& Kind) const;
+	std::vector<std::pair<std::string, std::string>> ShownKinds() const;
+
 	double Scale() const { return PriceScale; }
 	// Every price on an Economy level (Contracts/Economy.h): list price times Prices, fuel times Fuel as
 	// well, to the nearest pound, never under one. 1, 1 puts the list prices back.
@@ -209,6 +217,7 @@ private:
 	std::vector<Item> Items;
 	std::map<std::string, size_t> BySku;
 	std::vector<std::pair<std::string, std::string>> KindList;
+	std::vector<std::string> HiddenKinds;
 	std::vector<Group> PartGroups, KitGroups, UpgradeGroups;
 	double PriceScale = 1, Recon = 0.45, Used = 0.25;
 	double LastPrices = 1, LastFuel = 1;
