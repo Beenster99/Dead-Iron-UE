@@ -183,6 +183,11 @@ public:
 	const DealTuning& Tuning() const { return Tune; }
 	// The upgrades' extras over director.json's own numbers (the same extras again changes nothing).
 	void SetExtras(const DealExtras& E);
+	// (Game loop L2, Docs/Loop.md "Leads") The kinds the team's taken commissions are after and it hasn't a
+	// truck of: a rumoured wreck (a type with lies) is dealt as one of them Chance of the time, and wreck types
+	// are Weight times as likely while there are any. Not saved: the game sets it again as commissions change.
+	void SetLeads(const std::vector<std::string>& Kinds, double Chance = 0.6, double Weight = 2.0);
+	const std::vector<std::string>& Leads() const { return LeadKinds; }
 	// How the pool is found (director.json "sites"), for FindSites.
 	const SiteTuning& PlaceTuning() const { return SiteTune; }
 
@@ -215,6 +220,8 @@ private:
 	double Next[int(Source::Count)] = {0, 0, 0};
 	std::vector<Deal> Deals;
 	std::vector<int> RecentSites;
+	std::vector<std::string> LeadKinds;
+	double LeadChance = 0.6, LeadWeight = 2.0;
 	std::function<bool(const std::vector<std::string>&)> FleetCan;
 	bool bSnowLying = false;
 
