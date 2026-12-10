@@ -18,7 +18,7 @@ VEH = os.path.join(ROOT, "Data", "Vehicles")
 # was made in Blender already, in the old plain style; it is brought up to the same detail and checked the
 # same way (TRAILERS), but is not one of the nine.
 KINDS = ("ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane")
-TRAILERS = ("boxtrailer",)
+TRAILERS = ("boxtrailer", "cartrailer")
 
 _CT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 _NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}

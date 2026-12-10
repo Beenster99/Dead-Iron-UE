@@ -177,10 +177,29 @@ double DeckSpec::Rail(double Z, double Open) const
 	else if (Z >= CrestZ) Level = HingeH + (CrestH - HingeH) * (HingeZ - Z) / std::max(1e-6, HingeZ - CrestZ);
 	else Level = CrestH;
 	if (!Tilt) return Level;
-	// A tilt bed let down: one straight slope from the foot to the headboard (level beyond it).
-	const double Tilted = Z >= Foot ? 0 : Z <= Stop ? CrestH : CrestH * (Foot - Z) / std::max(1e-6, Foot - Stop);
+	// A tilt bed let down: one straight slope from the foot to the headboard (level beyond it); on a pivot, the
+	// whole bed's plate turned about it, so on past it, rising toward her front.
+	const double Pivot = HasTiltPivot ? TiltPivotZ : Stop;
+	double Tilted = Z >= Foot ? 0 : CrestH * (Foot - Z) / std::max(1e-6, Foot - Pivot);
+	if (!HasTiltPivot && Z <= Stop) Tilted = CrestH;
 	const double o = Clamp01(Open);
 	return Level + (Tilted - Level) * o;
+}
+
+double DeckSpec::TiltDeg(double Open) const
+{
+	if (!Tilt || !HasTiltPivot) return 0;
+	// (Each height along the bed is blended linearly from level to the tilted line, so the plate at `Open` is the
+	// line through the pivot with `Open` of the full slope.)
+	const double Slope = CrestH / std::max(1e-6, FootZ() - TiltPivotZ);
+	return std::atan(Slope * Clamp01(Open)) * 180.0 / DeckPi;
+}
+
+int CarriedState::StrapCount() const
+{
+	int N = 0;
+	for (unsigned b = Straps; b; b >>= 1) N += int(b & 1u);
+	return N;
 }
 
 bool DeckSpec::FromJson(const Json& J)
@@ -218,6 +237,23 @@ bool DeckSpec::FromJson(const Json& J)
 	DriveOff = D->Num("driveOff", DriveOff);
 	RampX = D->Num("rampX", RampX);
 	RampWidth = D->Num("rampWidth", RampWidth);
+	if (const Json* P = D->Get("tiltPivot"))
+	{
+		HasTiltPivot = true;
+		TiltPivotZ = P->IsNumber() ? P->N : P->At(0, 0.0);
+	}
+	if (const Json* F = D->Get("bedFront"))
+	{
+		HasBedFront = true;
+		BedFrontZ = F->IsNumber() ? F->N : F->At(0, 0.0);
+	}
+	Skids = D->Num("skids", 0) > 0.5;
+	BedModelled = D->Num("bedModelled", 0) > 0.5;
+	ControlModelled = D->Num("controlModelled", 0) > 0.5;
+	DriveOn = D->Num("driveOn", 0) > 0.5;
+	DriveOnSpeed = D->Num("driveOnSpeed", DriveOnSpeed);
+	LashRings = int(D->Num("lashRings", 0));
+	StrapsToLash = int(D->Num("strapsToLash", StrapsToLash));
 	if (const Json* C = D->Get("control"); C && C->Size() >= 3)
 	{
 		HasControl = true;
@@ -244,11 +280,56 @@ std::string DeckToggleRamps(std::vector<DeckMember>& M, size_t Lorry)
 {
 	if (Lorry >= M.size() || !DeckOf(M[Lorry])) return "She has no ramps.";
 	DeckMember& L = M[Lorry];
+	const DeckSpec& D = L.Haul->Deck;
 	if (L.Deck->Want)
 		for (const DeckMember& T : M)
-			if (T.C && T.C->Lorry == L.S && !T.C->Home) return "Not with a truck on her ramps.";
+		{
+			if (!T.C || T.C->Lorry != L.S || T.C->Home) continue;
+			// (A tilt bed on a pivot comes up with a truck anywhere wholly on its bed, as a real one is pumped up
+			// with the car stood on it short of the winch post; only one still on the skids stops it.)
+			if (D.Tilt && D.HasTiltPivot && T.S && T.S->Spec)
+			{
+				double Lead, Trail;
+				AxlesOf(*T.S->Spec, T.C->Front, Lead, Trail);
+				const double TrailZ = D.FootZ() - T.C->S + std::fabs(Trail - Lead);
+				if (TrailZ <= D.HingeZ - 0.05) continue;
+			}
+			return "Not with a truck on her ramps.";
+		}
 	L.Deck->Want = !L.Deck->Want;
 	return std::string();
+}
+
+std::string DeckStrap(std::vector<DeckMember>& M, size_t Truck, int Wheel, bool On)
+{
+	if (Truck >= M.size() || !M[Truck].C || !M[Truck].C->Lorry || !M[Truck].S) return "She isn't on a deck.";
+	DeckMember& T = M[Truck];
+	const int Li = Find(M, T.C->Lorry);
+	const DeckSpec* D = Li >= 0 ? DeckOf(M[size_t(Li)]) : nullptr;
+	if (!D || D->LashRings <= 0) return "Her deck has no lashing rings.";
+	if (Wheel < 0 || Wheel >= int(T.S->Wheels.size()) || Wheel >= 32) return "Not one of her wheels.";
+	const unsigned Bit = 1u << unsigned(Wheel);
+	if (On)
+	{
+		if (T.C->Straps & Bit) return "That wheel is strapped already.";
+		T.C->Straps |= Bit;
+	}
+	else
+	{
+		if (!(T.C->Straps & Bit)) return "That wheel isn't strapped.";
+		T.C->Straps &= ~Bit;
+	}
+	return std::string();
+}
+
+bool DeckStrappedDown(const std::vector<DeckMember>& M, size_t I)
+{
+	if (I >= M.size() || !M[I].C || !M[I].C->Lorry || !M[I].S) return false;
+	const int Li = Find(M, M[I].C->Lorry);
+	const DeckSpec* D = Li >= 0 ? DeckOf(M[size_t(Li)]) : nullptr;
+	if (!D || D->LashRings <= 0) return false;
+	const int Need = std::max(1, std::min(D->StrapsToLash, int(M[I].S->Wheels.size())));
+	return M[I].C->StrapCount() >= Need;
 }
 
 std::string DeckWhyNot(const DeckMember& L, const DeckMember& T)
@@ -394,7 +475,8 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 		// winched home, her handbrake off, fell through the deck as the Carrier drove off); it holds her
 		// against a lean only on the way up, as before.
 		const bool HandHolds = T.S->Handbrake && (T.S->HandPull < 0 || T.S->HandPull > 0.5) && Lean < D->HoldDeg;
-		C.Lashed = (C.Home && D->Lashed) || HandHolds;
+		// (Strapped down over enough of her wheels to a deck's lashing rings: held whatever it leans, home or not.)
+		C.Lashed = (C.Home && D->Lashed) || DeckStrappedDown(M, t) || HandHolds;
 		const bool HeldAlong = C.Lashed || w;
 		const bool HeldAcross = C.Lashed || (w && !C.Home);
 		// (Leant so for half a second, not one tick: on Chaos the lorry's pose is her body's, and a single
@@ -495,6 +577,61 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 				w->HookPos = P;
 				w->HasPos = true;
 			}
+		}
+	}
+
+	// Taking a truck driven up onto a bed that takes them so (`driveOn`, the car transporter's): stood still on
+	// it, square, every wheel on the bed ahead of her tail, her handbrake on or her engine stopped.
+	for (size_t l = 0; l < M.size(); l++)
+	{
+		DeckMember& L = M[l];
+		const DeckSpec* D = DeckOf(L);
+		if (!D || !D->DriveOn || DeckCarried(L)) continue;
+		bool Busy = false;
+		for (const DeckMember& O : M)
+			Busy = Busy || (O.C && O.C->Lorry == L.S);
+		if (Busy) continue;
+		const double Open = L.Deck->Open;
+		for (size_t t = 0; t < M.size(); t++)
+		{
+			DeckMember& T = M[t];
+			if (t == l || !T.C || !T.S || !T.Sim || !T.S->Spec || DeckCarried(T) || DeckOf(T)) continue;
+			const TruckState& S = *T.S;
+			if (!(S.Handbrake || !S.Engine.Running)) continue;
+			if (Flat(S.Vel - L.S->Vel) > D->DriveOnSpeed) continue;
+			if (V3(0, 1, 0).Rotated(S.Rot).y < 0.8) continue;
+			const double Along = V3(0, 0, 1).Rotated(S.Rot).Dot(V3(0, 0, 1).Rotated(L.S->Rot));
+			const double Cos = std::cos(D->AlignDeg * DeckPi / 180);
+			if (std::fabs(Along) < Cos) continue;
+			// (Her nose toward the lorry's front: driven up forwards, her front axle leading.)
+			const bool Front = Along > 0;
+			double Lead, Trail;
+			AxlesOf(*S.Spec, Front, Lead, Trail);
+			const V3 PL = WorldToDesign(L, T.Sim->DesignToWorld(S, V3(0, 0, Lead)));
+			const V3 PT = WorldToDesign(L, T.Sim->DesignToWorld(S, V3(0, 0, Trail)));
+			if (std::fabs(PL.x) > D->Side || std::fabs(PT.x) > D->Side) continue;
+			// Wholly on the bed: both axles between its front and its tail, her wheels on its plate.
+			if (PL.z < D->BedFront() - 0.05 || PT.z > D->HingeZ - 0.05) continue;
+			// (Her design frame's ground under each axle: where her tyres meet the plate, as DeckPlace stands her.)
+			if (std::fabs(PL.y - D->Rail(PL.z, Open)) > 0.25 || std::fabs(PT.y - D->Rail(PT.z, Open)) > 0.25) continue;
+			const std::string Why = DeckWhyNot(L, T);
+			if (!Why.empty())
+			{
+				if (L.Deck->Said != Why) Ev.push_back({EDeckEvent::Refused, int(l), int(t), Why});
+				L.Deck->Said = Why;
+				continue;
+			}
+			CarriedState& C = *T.C;
+			C = CarriedState();
+			C.Lorry = L.S;
+			C.S = std::min(D->End(), D->FootZ() - PL.z);
+			C.Front = Front;
+			C.Settle = 0;
+			C.FromPos = S.Pos;
+			C.FromRot = S.Rot;
+			L.Deck->Said.clear();
+			Ev.push_back({EDeckEvent::Taken, int(l), int(t), "driven on"});
+			break;
 		}
 	}
 

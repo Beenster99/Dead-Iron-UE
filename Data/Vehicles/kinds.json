@@ -7,6 +7,12 @@
    "rarity": "common",
    "stage": "in game"
   },
+  "cartrailer": {
+   "class": "trailer",
+   "findOnly": false,
+   "rarity": "common",
+   "stage": "in game"
+  },
   "carrier": {
    "class": "truck",
    "findOnly": false,

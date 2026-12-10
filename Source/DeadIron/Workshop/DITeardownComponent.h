@@ -243,6 +243,16 @@ private:
 	TMap<FName, FTransform> CabBase;
 	// The cab's turn about its hinge now, in her frame (identity with the cab down or no tilt cab).
 	FTransform CabTilt() const;
+	// A tilt bed on a pivot (Register bBed parts: the car transporter's): how far it is drawn tipped (its ramps'
+	// Open, 0 level .. 1 down), each bed part's place level (relative to her), and its turn about the pivot now.
+	float BedShown = 0.f;
+	TMap<FName, FTransform> BedBase;
+	FTransform BedTilt(float Open) const;
+	void ShowBed();
+	// Parts hidden while an upgrade's part is on her (Register Place HiddenBy: the Scout's towbar under a rear
+	// winch): shown or hidden as those come and go.
+	void ShowHiddenBy();
+	bool AnyShown(const std::vector<std::string>& Parts) const;
 	// A part hinged away from its pivot: where it is placed shut (relative to her), to turn it about its hinge.
 	TMap<FName, FVector> HingeBase;
 	// Where each part hung on a hinged panel sits when the panel is shut (the Scout's spare wheel on its back

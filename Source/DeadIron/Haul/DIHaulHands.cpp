@@ -95,10 +95,23 @@ void UDIHaulHands::Local()
 	const bool bThatWay = bDownButton == Near->Wanted();
 	const TCHAR* How = Near->Powered() ? TEXT(" (hydraulic)") : TEXT("");
 	FString Line;
-	if (bThatWay && bMoving) Line = FString::Printf(TEXT("Ramps %s (%.0f %%)"), bDownButton ? TEXT("going DOWN") : TEXT("going UP"), O * 100.f);
-	else if (bThatWay) Line = FString::Printf(TEXT("Ramps %s   (the %s button: ramps %s)"), bDownButton ? TEXT("down") : TEXT("up"), bDownButton ? TEXT("green") : TEXT("red"), bDownButton ? TEXT("UP") : TEXT("DOWN"));
-	else Line = FString::Printf(TEXT("%s: %s button, ramps %s%s"), *Use, bDownButton ? TEXT("red DOWN") : TEXT("green UP"), bDownButton ? TEXT("down") : TEXT("up"), How);
-	if (Near->Wanted() && !bMoving && !Near->Loaded()) Line += TEXT("\nWinch a truck up: her winch hook on the truck's front tow point, at the ramps' foot, then wind in");
+	if (Near->TipsBed())
+	{
+		// A tilt bed on a pivot (the car transporter): its hand pump's valve lever, one way to tip the bed, the
+		// other to bring it level; the skids slide out with it.
+		if (bThatWay && bMoving) Line = FString::Printf(TEXT("Bed %s (%.0f %%)"), bDownButton ? TEXT("tipping DOWN") : TEXT("coming LEVEL"), O * 100.f);
+		else if (bThatWay) Line = FString::Printf(TEXT("Bed %s"), bDownButton ? TEXT("tipped down, skids out") : TEXT("level"));
+		else Line = FString::Printf(TEXT("%s: pump the bed %s (hand pump)"), *Use, bDownButton ? TEXT("down") : TEXT("level"));
+		if (Near->Wanted() && !bMoving && !Near->Loaded())
+			Line += TEXT("\nDrive a car or small truck slowly up the skids, stop with its handbrake on, then strap its wheels to the rings (or wind it up on the hand winch)");
+	}
+	else
+	{
+		if (bThatWay && bMoving) Line = FString::Printf(TEXT("Ramps %s (%.0f %%)"), bDownButton ? TEXT("going DOWN") : TEXT("going UP"), O * 100.f);
+		else if (bThatWay) Line = FString::Printf(TEXT("Ramps %s   (the %s button: ramps %s)"), bDownButton ? TEXT("down") : TEXT("up"), bDownButton ? TEXT("green") : TEXT("red"), bDownButton ? TEXT("UP") : TEXT("DOWN"));
+		else Line = FString::Printf(TEXT("%s: %s button, ramps %s%s"), *Use, bDownButton ? TEXT("red DOWN") : TEXT("green UP"), bDownButton ? TEXT("down") : TEXT("up"), How);
+		if (Near->Wanted() && !bMoving && !Near->Loaded()) Line += TEXT("\nWinch a truck up: her winch hook on the truck's front tow point, at the ramps' foot, then wind in");
+	}
 	K->ClaimAim(FMath::Max(1.f, float(To.Size()) - 40.f), TEXT("ramps"));
 	K->SetPrompt(Line);
 	if (FDIKeys::Just(PC, EDIKey::Work) || FDIKeys::PadJust(PC, EDIKey::Work))

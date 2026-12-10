@@ -131,6 +131,7 @@
   "upg:loadingCrane",
   "upg:stabiliserLegs",
   "kind:boxtrailer",
+  "kind:cartrailer",
   "kind:carrier",
   "upg:deckWinch",
   "upg:hydraulicRamps",

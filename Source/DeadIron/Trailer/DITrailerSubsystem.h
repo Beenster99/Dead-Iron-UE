@@ -45,6 +45,12 @@ public:
 	// Host: stands a trailer of a kind behind a truck, her coupling Gap m behind its tow hook, square to
 	// it, on her jockey wheel. Null if there is no room or the kind isn't a trailer.
 	ADITruck* StandBehind(ADITruck* Truck, FName Kind = TEXT("boxtrailer"), float Gap = 1.5f);
+	// Host: stands a trailer (the car transporter by default) with its coupling at Tug's tow ball and couples it
+	// there as soon as both are in the hitches (a tick or two). Null if there is no room behind it, the kind
+	// isn't a trailer or Tug has no tow ball. (Commissions: a customer's tug arrives with its trailer.)
+	ADITruck* HostStandHitched(ADITruck* Tug, FName Kind = TEXT("cartrailer"));
+	// Whether Trailer is coupled to a tug now (host).
+	bool IsHitched(const ADITruck* Trailer) const;
 
 private:
 	TMap<FName, TOptional<FDILoadFloor>> Floors;
@@ -52,4 +58,12 @@ private:
 	FDelegateHandle SpawnedHandle;
 	bool bStood = false;
 	void FitOut(AActor* A);
+	// Trailers stood to be coupled once the hitches have them (HostStandHitched), with the seconds left to try.
+	struct FToCouple
+	{
+		TWeakObjectPtr<ADITruck> Trailer, Tug;
+		float Left = 5.f;
+	};
+	TArray<FToCouple> ToCouple;
+	void TickCouple(float Dt);
 };

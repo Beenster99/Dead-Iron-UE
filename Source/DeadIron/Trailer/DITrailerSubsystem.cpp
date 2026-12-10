@@ -1,4 +1,6 @@
 #include "Trailer/DITrailerSubsystem.h"
+#include "Haul/DIHaulSubsystem.h"
+#include "Loop/DICommissionSubsystem.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -84,6 +86,22 @@ void UDITrailerSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// (No box trailer stood behind the first truck any more: the yard starts empty, a lonely shed, and the
 	// trailer is ordered at the shed's noticeboard, Shed/DIShedSubsystem. DI.SpawnTrailer still stands one.)
 	bStood = true;
+	// Commissions (Loop/DICommissionSubsystem): a customer's tug arrives with a car transporter coupled, and the
+	// truck they collect must be on its bed, strapped down, the bed level, before they drive off.
+	UDICommissionSubsystem::StandHitched = [](ADITruck* Tow, FName Trailer) -> ADITruck* {
+		UDITrailerSubsystem* TS = Tow ? UDITrailerSubsystem::Get(Tow) : nullptr;
+		return TS ? TS->HostStandHitched(Tow, Trailer) : nullptr;
+	};
+	UDICommissionSubsystem::Lashed = [](const ADITruck* Trailer, const ADITruck* Truck, FString& Why) -> bool {
+		UDIHaulSubsystem* Haul = Trailer ? UDIHaulSubsystem::Get(Trailer) : nullptr;
+		if (!Haul || !Truck || Haul->CarriedOn(Truck) != Trailer) { Why = TEXT("not on the trailer's bed"); return false; }
+		int32 Done = 0, Need = 0;
+		Haul->StrapsOn(Truck, Done, Need);
+		if (!Haul->IsLashed(Truck)) { Why = FString::Printf(TEXT("%d of %d straps on"), Done, Need); return false; }
+		if (Haul->RampsOpen(Trailer) > 0.0) { Why = TEXT("the bed isn't pumped level"); return false; }
+		Why.Reset();
+		return true;
+	};
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 }
@@ -118,8 +136,9 @@ const FDILoadFloor* UDITrailerSubsystem::FloorOf(FName Kind)
 	return &F.GetValue();
 }
 
-void UDITrailerSubsystem::Tick(float)
+void UDITrailerSubsystem::Tick(float Dt)
 {
+	if (ToCouple.Num() > 0) TickCouple(Dt);
 	if (Arrived.Num() == 0) return;
 	TArray<TWeakObjectPtr<AActor>> Now = MoveTemp(Arrived);
 	Arrived.Reset();
@@ -193,4 +212,53 @@ ADITruck* UDITrailerSubsystem::StandBehind(ADITruck* Truck, FName Kind, float Ga
 	}
 	if (!T) { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] No room for a %s behind or beside %s."), *Kind.ToString(), *Truck->GetName()); }
 	return T;
+}
+
+ADITruck* UDITrailerSubsystem::HostStandHitched(ADITruck* Tug, FName Kind)
+{
+	// (Its coupling a hair behind the ball, inside the hitch's reach: Data/Sim/Vehicles/<kind>.json hitch.)
+	ADITruck* T = StandBehind(Tug, Kind, 0.05f);
+	if (!T) return nullptr;
+	FToCouple C;
+	C.Trailer = T;
+	C.Tug = Tug;
+	ToCouple.Add(C);
+	TickCouple(0.f);
+	return T;
+}
+
+bool UDITrailerSubsystem::IsHitched(const ADITruck* Trailer) const
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	return Trucks && IsValid(Trailer) && Trucks->TugOf(Trailer) != nullptr;
+}
+
+void UDITrailerSubsystem::TickCouple(float Dt)
+{
+	UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+	if (!Trucks) return;
+	for (int32 i = ToCouple.Num() - 1; i >= 0; i--)
+	{
+		FToCouple& C = ToCouple[i];
+		C.Left -= Dt;
+		ADITruck* T = C.Trailer.Get();
+		ADITruck* Tug = C.Tug.Get();
+		if (!IsValid(T) || !IsValid(Tug) || Trucks->TugOf(T) == Tug)
+		{
+			ToCouple.RemoveAt(i);
+			continue;
+		}
+		// (ToggleHitch couples it to the nearest ball in reach: the tug's, where it was stood.)
+		if (T->SimState() && !Trucks->TugOf(T) && Trucks->ToggleHitch(T) && Trucks->TugOf(T) == Tug)
+		{
+			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] %s coupled to %s where it was stood."), *T->GetName(), *Tug->GetName());
+			ToCouple.RemoveAt(i);
+			continue;
+		}
+		if (C.Left <= 0.f)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] %s stood behind %s didn't couple (out of the hitch's reach?)."), *T->GetName(), *Tug->GetName());
+			ToCouple.RemoveAt(i);
+		}
+	}
 }

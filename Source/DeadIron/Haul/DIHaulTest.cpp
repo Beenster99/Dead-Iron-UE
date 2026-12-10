@@ -16,6 +16,7 @@
 #include "Recovery/DIRecoveryState.h"
 #include "Vehicle/DITruckPhysics.h"
 #include "Recovery/DIRecoverySubsystem.h"
+#include "Trailer/DITrailerSubsystem.h"
 #include "Sim/Recovery/Recovery.h"
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
@@ -149,12 +150,32 @@ bool ADIHaulTest::StandDead()
 	return true;
 }
 
+bool ADIHaulTest::Heal(ADITruck* T)
+{
+	UDIFixComponent* F = T ? T->FindComponentByClass<UDIFixComponent>() : nullptr;
+	if (!F) return false;
+	if (!T->Tags.Contains(TEXT("DIHaulHealed")))
+	{
+		T->Tags.Add(TEXT("DIHaulHealed"));
+		UE_LOG(LogDeadIron, Display, TEXT("haul test: %s made healthy: %s"), *T->GetName(), *F->HostDeal(TEXT("healthy")));
+	}
+	return true;
+}
+
+bool ADIHaulTest::RunUp(ADITruck* T, double In, float Throttle, bool bClimb)
+{
+	const bool bRunning = T && T->SimState() && T->SimState()->Engine.Running;
+	const bool bCrank = !bRunning && FMath::Fmod(In, 1.5) < 1.0;
+	Drive(T, bRunning ? Throttle : 0.f, 0.f, !bRunning, bCrank, bClimb);
+	return bRunning;
+}
+
 void ADIHaulTest::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Age += DeltaSeconds;
 	if (Step >= 1000) return;
-	if (Age > 600.0) { Fail(TEXT("time"), FString::Printf(TEXT("stuck at step %d after 10 minutes"), Step)); return; }
+	if (Age > 900.0) { Fail(TEXT("time"), FString::Printf(TEXT("stuck at step %d after 15 minutes"), Step)); return; }
 	UWorld* W = GetWorld();
 	APlayerController* PC = W ? W->GetFirstPlayerController() : nullptr;
 	APawn* Me = PC ? PC->GetPawn() : nullptr;
@@ -636,10 +657,200 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 		if (In < 1.0) return;
 		if (Climber.IsValid()) Climber->Destroy();
 		if (Lorry2.IsValid()) Lorry2->Destroy();
-		Step = 14;
+		Step = 60;   // (the car transporter, then back to the rear winch)
 		StepAt = Age;
 		return;
 	}
+	case 60:
+		// A Scout on clear ground: the car transporter's tug.
+		if (In < 2.0) return;
+		if (!Me || !StandKind(TEXT("scout"), Me->GetActorLocation(), CarTug)) { Fail(TEXT("car-hitched"), TEXT("nowhere clear for a Scout")); return; }
+		Next();
+		return;
+	case 61:
+	{
+		ADITruck* Tg = CarTug.Get();
+		if (!Tg) { Fail(TEXT("car-hitched"), TEXT("the Scout went")); return; }
+		if (In < 3.0 || !Tg->SimState() || !Heal(Tg)) return;
+		Drive(Tg, 0.f, 1.f, true, false);
+		UDITrailerSubsystem* TS = UDITrailerSubsystem::Get(this);
+		CarTrailer = TS ? TS->HostStandHitched(Tg, TEXT("cartrailer")) : nullptr;
+		if (!CarTrailer.IsValid()) { Fail(TEXT("car-hitched"), TEXT("no room behind the Scout for the car transporter")); return; }
+		Next();
+		return;
+	}
+	case 62:
+	{
+		ADITruck* Tg = CarTug.Get();
+		ADITruck* Ct = CarTrailer.Get();
+		UDITrailerSubsystem* TS = UDITrailerSubsystem::Get(this);
+		if (!Tg || !Ct || !TS) { Fail(TEXT("car-hitched"), TEXT("a truck went")); return; }
+		if (!TS->IsHitched(Ct))
+		{
+			if (In > 10.0) Fail(TEXT("car-hitched"), TEXT("not coupled to the Scout's towbar after 10 s"));
+			return;
+		}
+		if (In < 3.0) return;
+		Pass(TEXT("car-hitched"));
+		if (const UStaticMeshComponent* Bed = Ct->PartMesh(TEXT("bed"))) CarBedLevel = Bed->GetRelativeRotation().Quaternion();
+		const FString Why = Haul->HostToggleRamps(Ct);
+		if (!Why.IsEmpty()) { Fail(TEXT("car-tilt"), TEXT("its bed wouldn't tip: ") + Why); return; }
+		Next();
+		return;
+	}
+	case 63:
+	{
+		ADITruck* Ct = CarTrailer.Get();
+		const UDITruckRamps* R = Ct ? UDITruckRamps::Of(Ct) : nullptr;
+		const DeadIronSim::HaulSpec* H = Ct ? Haul->KindHaul(Ct->Kind) : nullptr;
+		if (!Ct || !R || !H) { Fail(TEXT("car-tilt"), TEXT("the trailer or its bed went")); return; }
+		if (Haul->RampsOpen(Ct) < 1.0)
+		{
+			if (In > 30.0) Fail(TEXT("car-tilt"), FString::Printf(TEXT("its bed %.0f %% down after 30 s"), Haul->RampsOpen(Ct) * 100.0));
+			return;
+		}
+		if (In < 1.0) return;
+		// Its bed's plate drawn at the deck's tilt: the bed part's up against the trailer's.
+		const UStaticMeshComponent* Bed = Ct->PartMesh(TEXT("bed"));
+		if (!Bed) { Fail(TEXT("car-tilt"), TEXT("it has no bed part")); return; }
+		// (Its turn in the trailer since it was level: the bed's relative rotation against its level one.)
+		const FQuat Turn = Bed->GetRelativeRotation().Quaternion() * CarBedLevel.Inverse();
+		const double Drawn = FMath::RadiansToDegrees(Turn.GetAngle());
+		const double Want = H->Deck.TiltDeg(1.0);
+		UE_LOG(LogDeadIron, Display, TEXT("haul test: car-tilt: bed drawn turned %.1f deg (deck %.1f) about %s"), Drawn, Want, *Turn.GetRotationAxis().ToCompactString());
+		if (FMath::Abs(Drawn - Want) > 2.0) { Fail(TEXT("car-tilt"), FString::Printf(TEXT("its bed drawn turned %.1f deg, its deck %.1f"), Drawn, Want)); return; }
+		Pass(FString::Printf(TEXT("car-tilt (%.1f deg in %.1f s)"), Drawn, In));
+		// A second Scout 5 m back from the skids' foot, square to it, nose to them.
+		UDITruckSubsystem* Trucks = UDITruckSubsystem::Get(this);
+		CarFoot = R->FootAt();
+		CarDir = (Ct->GetActorLocation() - CarFoot).GetSafeNormal2D();
+		const FVector At = CarFoot - CarDir * 500.f;
+		CarLoad = Trucks ? Trucks->Spawn(TEXT("scout"), At + FVector(0, 0, 60.f), float(CarDir.Rotation().Yaw)) : nullptr;
+		if (!CarLoad.IsValid()) { Fail(TEXT("car-drive-on"), TEXT("couldn't stand a Scout behind its skids")); return; }
+		if (Cam)
+		{
+			const FVector Across(-CarDir.Y, CarDir.X, 0.f);
+			const FVector From = CarFoot + Across * 800.f - CarDir * 200.f + FVector(0, 0, 300.f);
+			Cam->SetActorLocationAndRotation(From, (Ct->GetActorLocation() - From).Rotation());
+		}
+		Next();
+		return;
+	}
+	case 64:
+	{
+		ADITruck* S = CarLoad.Get();
+		if (!S) { Fail(TEXT("car-drive-on"), TEXT("the Scout went")); return; }
+		Drive(S, 0.f, 0.f, true, false);
+		if (In < 3.0 || !S->SimState() || !Heal(S)) return;
+		CarZ0 = S->GetActorLocation().Z;
+		CarBestRise = 0;
+		bCarStopping = false;
+		Next();
+		return;
+	}
+	case 65:
+	{
+		ADITruck* S = CarLoad.Get();
+		ADITruck* Ct = CarTrailer.Get();
+		if (!S || !Ct || !S->SimState()) { Fail(TEXT("car-drive-on"), TEXT("a truck went")); return; }
+		const FVector P = S->GetActorLocation();
+		const double Along = FVector::DotProduct(P - CarFoot, CarDir);
+		const double Rise = P.Z - CarZ0;
+		CarBestRise = FMath::Max(CarBestRise, Rise);
+		const FString Seen = FString::Printf(TEXT("its middle %.0f cm past the skids' foot, %.0f cm up, %.2f m/s"), Along, Rise, S->SimState()->Speed);
+		// Up the skids gently, stopped with its middle about 3.8 m up the bed (both axles on the plate, its nose
+		// clear of the winch post), handbrake on.
+		if (Along > 380.0) bCarStopping = true;
+		if (bCarStopping) Drive(S, 0.f, 1.f, true, false);
+		else RunUp(S, In, 0.45f, true);
+		if (Along > 150.0 && CarBestRise < 10.0) { Drive(S, 0.f, 1.f, true, false); Fail(TEXT("car-drive-on"), TEXT("it drove through the bed: ") + Seen); return; }
+		if (Haul->CarriedOn(S) == Ct)
+		{
+			Pass(TEXT("car-drive-on (") + Seen + FString::Printf(TEXT(", %.1f s)"), In));
+			Next();
+			return;
+		}
+		if (In > 50.0) { Fail(TEXT("car-drive-on"), TEXT("the bed didn't take it after 50 s: ") + Seen + TEXT("; ") + Haul->WhyNotTaken(Ct)); return; }
+		return;
+	}
+	case 66:
+	{
+		ADITruck* S = CarLoad.Get();
+		if (!S) { Fail(TEXT("car-straps"), TEXT("the Scout went")); return; }
+		if (In < 1.0) return;
+		for (int32 w = 0; w < 4; w++)
+		{
+			const FString Why = Haul->HostStrap(S, w, true);
+			if (!Why.IsEmpty()) { Fail(TEXT("car-straps"), FString::Printf(TEXT("wheel %d: %s"), w, *Why)); return; }
+		}
+		Next();
+		return;
+	}
+	case 67:
+	{
+		ADITruck* S = CarLoad.Get();
+		ADITruck* Ct = CarTrailer.Get();
+		if (!S || !Ct) { Fail(TEXT("car-straps"), TEXT("a truck went")); return; }
+		int32 Done = 0, Need = 0;
+		if (!Haul->StrapsOn(S, Done, Need) || !Haul->IsLashed(S))
+		{
+			if (In > 3.0) Fail(TEXT("car-straps"), FString::Printf(TEXT("%d of %d straps on, not lashed after 3 s"), Done, Need));
+			return;
+		}
+		Pass(FString::Printf(TEXT("car-straps (%d of %d)"), Done, Need));
+		const FString Why = Haul->HostToggleRamps(Ct);
+		if (!Why.IsEmpty()) { Fail(TEXT("car-level"), TEXT("its bed wouldn't come level with the Scout on: ") + Why); return; }
+		Next();
+		return;
+	}
+	case 68:
+	{
+		ADITruck* S = CarLoad.Get();
+		ADITruck* Ct = CarTrailer.Get();
+		if (!S || !Ct) { Fail(TEXT("car-level"), TEXT("a truck went")); return; }
+		if (Haul->RampsOpen(Ct) > 0.0)
+		{
+			if (In > 30.0) Fail(TEXT("car-level"), FString::Printf(TEXT("its bed still %.0f %% down after 30 s"), Haul->RampsOpen(Ct) * 100.0));
+			return;
+		}
+		if (In < 2.0) return;
+		if (Haul->CarriedOn(S) != Ct || !Haul->IsLashed(S)) { Fail(TEXT("car-level"), TEXT("the Scout isn't carried, strapped down, on the level bed")); return; }
+		const double Lean = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(S->GetActorQuat().GetUpVector(), Ct->GetActorQuat().GetUpVector()), -1.0, 1.0)));
+		if (Lean > 2.0) { Fail(TEXT("car-level"), FString::Printf(TEXT("the Scout leans %.1f deg on the level bed"), Lean)); return; }
+		Pass(FString::Printf(TEXT("car-level (the Scout %.1f deg on it)"), Lean));
+		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("haul_car.png"), false, false);
+		CarFrom = Ct->GetActorLocation();
+		Next();
+		return;
+	}
+	case 69:
+	{
+		ADITruck* Tg = CarTug.Get();
+		ADITruck* S = CarLoad.Get();
+		ADITruck* Ct = CarTrailer.Get();
+		if (!Tg || !S || !Ct) { Fail(TEXT("car-tow"), TEXT("a truck went")); return; }
+		if (In < 2.0) return;
+		RunUp(Tg, In, 0.5f, true);
+		const double Moved = FVector::Dist2D(Ct->GetActorLocation(), CarFrom) / 100.0;
+		if (Haul->CarriedOn(S) != Ct) { Fail(TEXT("car-tow"), TEXT("the Scout came off the bed")); return; }
+		if (Moved > 8.0)
+		{
+			Drive(Tg, 0.f, 1.f, true, false);
+			Pass(FString::Printf(TEXT("car-tow (%.1f m in %.1f s, still strapped on)"), Moved, In - 2.0));
+			Next();
+			return;
+		}
+		if (In > 50.0) { Fail(TEXT("car-tow"), FString::Printf(TEXT("towed %.1f m in 48 s"), Moved)); return; }
+		return;
+	}
+	case 70:
+		if (ADITruck* Tg = CarTug.Get()) Drive(Tg, 0.f, 1.f, true, false);
+		if (In < 2.0) return;
+		for (TWeakObjectPtr<ADITruck>* W : {&CarLoad, &CarTrailer, &CarTug})
+			if (W->IsValid()) (*W)->Destroy();
+		Step = 14;
+		StepAt = Age;
+		return;
 	case 14:
 	{
 		// (V5 PR 4) A second winch slot of hers in the recovery world. Since 0.8.0 the Carrier's is her bumper

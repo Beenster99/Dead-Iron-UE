@@ -100,7 +100,7 @@ int main()
 	SIMTEST_CHECK(Share["new"] == 1.0 && Share["rough"] < Share["new"] && Share["dead"] < Share["rough"] && Share["wreck"] < Share["dead"], "each condition cheaper than the one above it");
 	for (const auto& KV : TruckPrice)
 	{
-		if (KV.first == "boxtrailer" || KV.first == "sixty") continue;   // (trailers: nothing to restore)
+		if (KV.first == "boxtrailer" || KV.first == "cartrailer" || KV.first == "sixty") continue;   // (trailers: nothing to restore)
 		const double Restored = KV.second * (Share["wreck"] + Spec.PartsShare);
 		SIMTEST_CHECK(Restored < KV.second * Share["rough"], (KV.first + ": a wreck and its parts cost less than a runner").c_str());
 		SIMTEST_CHECK(KV.second >= 10.0 * Rate[1], (KV.first + ": bought refurbished, ten hours or more of tier 1 pay").c_str());

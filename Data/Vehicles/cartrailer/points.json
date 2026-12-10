@@ -1,0 +1,104 @@
+{
+ "kind": "cartrailer",
+ "source": "Docs/CarTrailer.md (points for the rules only: every upgrade lists cartrailer in notOn, as its winch, pump and lashing rings are its own)",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 195,
+ "points": [
+  {
+   "id": "front",
+   "type": "front",
+   "label": "drawbar",
+   "at": [
+    0,
+    0.55,
+    2.9
+   ],
+   "size": [
+    0.6,
+    0.4,
+    0.6
+   ],
+   "strengthKg": 60
+  },
+  {
+   "id": "bed",
+   "type": "bed",
+   "label": "tilt bed",
+   "at": [
+    0,
+    0.75,
+    -0.3
+   ],
+   "size": [
+    1.9,
+    0.3,
+    4.2
+   ],
+   "strengthKg": 2200
+  },
+  {
+   "id": "rear",
+   "type": "rear",
+   "label": "chassis rear",
+   "at": [
+    0,
+    0.6,
+    -2.5
+   ],
+   "size": [
+    1.9,
+    0.4,
+    0.4
+   ],
+   "strengthKg": 100
+  },
+  {
+   "id": "under",
+   "type": "under",
+   "label": "underside",
+   "at": [
+    0,
+    0.45,
+    -0.3
+   ],
+   "size": [
+    0.9,
+    0.2,
+    1.2
+   ],
+   "strengthKg": 100
+  },
+  {
+   "id": "axle0",
+   "type": "axle",
+   "label": "front axle",
+   "at": [
+    0,
+    0.33,
+    0.0
+   ],
+   "size": [
+    1.6,
+    0.25,
+    0.5
+   ],
+   "strengthKg": 1100
+  },
+  {
+   "id": "axle1",
+   "type": "axle",
+   "label": "rear axle",
+   "at": [
+    0,
+    0.33,
+    -0.6
+   ],
+   "size": [
+    1.6,
+    0.25,
+    0.5
+   ],
+   "strengthKg": 1100
+  }
+ ]
+}

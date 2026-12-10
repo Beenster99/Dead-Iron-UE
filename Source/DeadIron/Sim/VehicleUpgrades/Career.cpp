@@ -188,7 +188,7 @@ CareerResult RunCareer(const CareerSpec& Spec, const Book& Upgrades, const std::
 			if (P == TruckPrice.end()) { R.Stuck = "no board price for " + V; break; }
 			const int List = DeadIronContracts::Dear(P->second, Level);
 			// (A trailer only comes new: there is nothing to restore.)
-			const bool bTrailer = V == "boxtrailer" || V == "sixty";
+			const bool bTrailer = V == "boxtrailer" || V == "cartrailer" || V == "sixty";
 			if (How == Style::Buy || bTrailer) Price = List;
 			else if (How == Style::Restore)
 			{

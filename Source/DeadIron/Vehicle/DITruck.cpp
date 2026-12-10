@@ -392,7 +392,9 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
 		if (P.Value == C)
 		{
-			if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(Kind, P.Key); Pl && Pl->bHinged) return false;
+			// (Nor a tilt bed's plate and what rides it, which turns on its pivot: the bed's solid boxes are her
+			// ramps' own, Haul/DITruckRamps, welded only while it stands still.)
+			if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(Kind, P.Key); Pl && (Pl->bHinged || Pl->bBed)) return false;
 			break;
 		}
 	return true;

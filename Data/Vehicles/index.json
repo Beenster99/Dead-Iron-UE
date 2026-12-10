@@ -27,6 +27,19 @@
     "afterFixArea": 0
    }
   },
+  "cartrailer": {
+   "name": "Carradale car transporter",
+   "manifest": "cartrailer/vehicle.json",
+   "assembled": "cartrailer/cartrailer_assembled.glb",
+   "parts": 17,
+   "triangles": 14440,
+   "zFighting": {
+    "found": 0,
+    "foundArea": 0,
+    "afterFix": 0,
+    "afterFixArea": 0
+   }
+  },
   "colossus": {
    "name": "Strathmore Colossus: ballast tractor",
    "manifest": "colossus/vehicle.json",
