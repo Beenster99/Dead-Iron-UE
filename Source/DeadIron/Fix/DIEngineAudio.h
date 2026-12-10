@@ -62,6 +62,10 @@ public:
 
 	// A sound of /Game/Fix/Sounds or /Game/Workshop/Sounds by name (null if not imported).
 	static USoundBase* SoundOf(const TCHAR* Folder, const FString& Name);
+	// For the sound check: her running loops she wants heard now, and how many of those are actually sounding (playing,
+	// not virtualised). They must match while she runs (0.15.0 idled silent).
+	int32 LoopsWanted() const;
+	int32 LoopsSounding() const;
 
 private:
 	struct FLoop
@@ -97,6 +101,8 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAudioComponent>> Voices; // idle, low, mid, high
 	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Bodies; // each loop an octave down under a low-pass (null under the V3 bed)
+	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Load;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Starter;
@@ -115,6 +121,7 @@ private:
 	float MissClock = 0.f;
 
 	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);
+	static void KeepAlive(UAudioComponent* A, float Want);
 	void Build();
 	void Teardown();
 	void BuildLoops();

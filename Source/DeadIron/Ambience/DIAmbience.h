@@ -181,12 +181,26 @@ private:
 	// How near a truck must be to be heard (her voices' falloff, TruckSound/DITruckSound, less a margin).
 	static constexpr double EarshotCm = 5000.0;
 	// Fewest voices the audio mixer may have (Config/DefaultEngine.ini AudioMaxChannels).
-	static constexpr int32 MinVoices = 128;
+	static constexpr int32 MinVoices = 256;
 	TSharedPtr<FDISubmixMeter, ESPMode::ThreadSafe> Meter;
 	// A truck's computed engine (her pipes and engine bay, TruckSound/DITruckSound) idling for a moment, so the
 	// check proves it renders in the package even with no truck in the level.
 	UPROPERTY(Transient)
 	TObjectPtr<class UDITruckEngineVoice> Pipes;
+	// (0.15.0 cranked and then idled in silence) A truck's recorded engine taken through off, cranking and idling
+	// beside the listener: every loop it wants heard must be sounding.
+	UPROPERTY(Transient)
+	TObjectPtr<class UDIEngineAudio> EngineCheck;
+	int32 EngineWanted = 0, EngineSounding = 0;
+	bool bEngineRead = false;
+	// ("we have to be able to hear them all layered on top of each other") Every recorded sound at once, with the
+	// weather and the engine on: none may be cut short, dropped or left inaudible (virtualised) by Unreal.
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Layered;
+	TArray<FDISoundCheckLayer> LayerRuns;
+	double LayeredAt = -1.0;
+	void PlayLayered();
+	void WatchLayered();
 	void Run();
 };
 

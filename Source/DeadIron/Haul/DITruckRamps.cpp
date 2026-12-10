@@ -319,14 +319,14 @@ void UDITruckRamps::Draw()
 			if (Z0 - Z1 < 0.05) return;
 			const DeadIronSim::V3 A(X, D.Rail(Z0, 1.0), Z0), B(X, D.Rail(Z1, 1.0), Z1);
 			const DeadIronSim::V3 Run = B - A;
-			const double Long = Run.Length();
-			const DeadIronSim::V3 Way = Run * (1.0 / Long);
+			const double BedLong = Run.Length();
+			const DeadIronSim::V3 Way = Run * (1.0 / BedLong);
 			const DeadIronSim::V3 Below(0.0, Way.z, -Way.y);   // (down from the rails' line, across her: Way turned a quarter)
 			const DeadIronSim::V3 Below2 = Below.y > 0 ? Below * -1.0 : Below;
 			const DeadIronSim::V3 Mid = A + Run * 0.5 + Below2 * (DeckThick * 0.5);
 			const FVector BX = DITruckFrame::DirToUnreal(Way).GetSafeNormal();
 			DeckAt.Add(FTransform(FRotationMatrix::MakeFromXY(BX, FVector(-1, 0, 0)).ToQuat(), DITruckFrame::ToUnreal(Mid - Com)));
-			DeckHalf.Add(FVector(Long * 50.0, D.RampWidth * 50.0, DeckThick * 50.0));
+			DeckHalf.Add(FVector(BedLong * 50.0, D.RampWidth * 50.0, DeckThick * 50.0));
 			Solid.Add(true);
 		};
 		for (int32 s = 0; s < 2; s++)
@@ -363,12 +363,12 @@ void UDITruckRamps::Draw()
 	{
 		const DeadIronSim::V3 Head(0, D.Rail(D.Stop, o), D.Stop), Tail(0, HingeY, D.HingeZ);
 		const DeadIronSim::V3 Run = Tail - Head;
-		const double Long = Run.Length();
-		if (Long > 1e-3)
+		const double BedLong = Run.Length();
+		if (BedLong > 1e-3)
 		{
-			Sections = FMath::Max(1, FMath::CeilToInt(Long / BedModelL));
-			const double Each = Long / Sections;
-			const DeadIronSim::V3 Way = Run * (1.0 / Long);
+			Sections = FMath::Max(1, FMath::CeilToInt(BedLong / BedModelL));
+			const double Each = BedLong / Sections;
+			const DeadIronSim::V3 Way = Run * (1.0 / BedLong);
 			while (BedPieces.Num() < Sections) BedPieces.Add(NewPiece(TEXT("TiltBed"), TEXT("TiltBedSection")));
 			for (int32 k = 0; k < Sections; k++) Lay(BedPieces[k], Com, Head + Way * (k * Each), Way, FVector(Each / BedModelL, 1.0, 1.0));
 		}

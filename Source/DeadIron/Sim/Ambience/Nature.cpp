@@ -360,7 +360,9 @@ void FWindVoice::Render(float* Out, int N)
 
 FRainVoice::FRainVoice(double InRate, uint32_t Seed) : Rate(InRate) { Noise.Seed = Seed ? Seed : 13579u; }
 
-double FRainVoice::LevelFor(double Rain, bool bInCab) { return 0.16 * std::pow(std::max(0.0, Rain), 0.7) * (bInCab ? 1.4 : 1.0); }
+// (Under a roof: 0.55, was 1.4 until 0.15.1. The ElevenLabs roof drumming at 1.4 buried a truck's engine, doors and
+// tools: "with rain on the roof the engine goes silent". It now sits under them.)
+double FRainVoice::LevelFor(double Rain, bool bInCab) { return 0.16 * std::pow(std::max(0.0, Rain), 0.7) * (bInCab ? 0.55 : 1.0); }
 
 void FRainVoice::Set(double Rain, bool bInCab)
 {

@@ -846,8 +846,8 @@ void ADIHaulTest::Tick(float DeltaSeconds)
 	case 70:
 		if (ADITruck* Tg = CarTug.Get()) Drive(Tg, 0.f, 1.f, true, false);
 		if (In < 2.0) return;
-		for (TWeakObjectPtr<ADITruck>* W : {&CarLoad, &CarTrailer, &CarTug})
-			if (W->IsValid()) (*W)->Destroy();
+		for (TWeakObjectPtr<ADITruck>* Wp : {&CarLoad, &CarTrailer, &CarTug})
+			if (Wp->IsValid()) (*Wp)->Destroy();
 		Step = 14;
 		StepAt = Age;
 		return;

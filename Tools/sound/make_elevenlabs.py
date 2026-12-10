@@ -51,18 +51,31 @@ def add(name, out, text, dur, mode="one", takes=1, keep=None, rate=44100, level=
                    level=level, influence=influence, peak=peak)
 
 
-# ---- her engine (Fix/DIEngineAudio): steady loops, measured for their revs after
-add("idle", DI + "/Engine/idle.wav", "Close-mic recording of %s idling perfectly smoothly at about 560 rpm: a steady, even, "
-    "regular diesel clatter and deep exhaust beat, every firing the same, no revving, no misfires%s" % (OLD_DIESEL, DRY), 12, "engine", 2)
-add("low", DI + "/Engine/low.wav", "Close-mic recording of %s held perfectly steady at about 900 rpm, fast idle, even regular "
-    "firing, constant revs, diesel knock and exhaust%s" % (OLD_DIESEL, DRY), 12, "engine", 2)
-add("mid", DI + "/Engine/mid.wav", "Close-mic recording of %s held perfectly steady at about 1400 rpm, constant revs, smooth "
-    "even diesel drone and exhaust roar%s" % (OLD_DIESEL, DRY), 12, "engine", 2)
-add("high", DI + "/Engine/high.wav", "Close-mic recording of a big six-cylinder diesel lorry engine held at a constant high "
-    "2000 rpm on a hand throttle for ten seconds, no revving up or down, perfectly steady loud diesel roar and exhaust, dry, "
-    "no music, no voices", 10, "engine", 4, influence=0.75)
-add("load", DI + "/Engine/load.wav", "Close-mic recording of %s labouring hard under heavy load, deep steady growl and "
-    "exhaust bark, constant revs%s" % (OLD_DIESEL, DRY), 12, "loop", 1)
+# ---- her engine (Fix/DIEngineAudio): steady loops, measured for their revs after.
+# (0.15.1, the person: "beefy big engine sounds, deeper tones, high notes too. These engines sound weak, not powerful".
+# Remade from BIG prompts; raw takes in /mnt/project-files/soundscape/all-el/raw-big.)
+BIG = ("a huge powerful 1970s military truck diesel engine, a big six-cylinder of about ten litres, "
+       "heavy deep bass exhaust rumble with a strong low-end thump and hard mechanical diesel clatter on top")
+add("idle", DI + "/Engine/idle.wav", "Close-mic recording of %s idling perfectly smoothly at about 600 rpm: a steady, even, "
+    "deep chest-thumping exhaust beat, every firing the same, no revving, no misfires%s" % (BIG, DRY), 12, "engine", 2)
+add("low", DI + "/Engine/low.wav", "Close-mic recording of %s held perfectly steady at about 1000 rpm, constant revs, "
+    "deep powerful growl, heavy exhaust thump and injector knock%s" % (BIG, DRY), 12, "engine", 2)
+add("mid", DI + "/Engine/mid.wav", "Close-mic recording of %s held perfectly steady at about 1600 rpm, constant revs, "
+    "a deep powerful roar with a hard metallic diesel rasp and gear whine on top%s" % (BIG, DRY), 12, "engine", 2)
+add("high", DI + "/Engine/high.wav", "Close-mic recording of %s held at a constant high 2400 rpm on a hand throttle, no revving "
+    "up or down, a loud bellowing roar on a deep bass base with a screaming high mechanical howl and turbo whine "
+    "on top%s" % (BIG, DRY), 10, "engine", 2, influence=0.75)
+add("load", DI + "/Engine/load.wav", "Close-mic recording of %s labouring hard under heavy load climbing a hill, a huge deep "
+    "bellowing growl and exhaust bark with a high strained mechanical howl over it, constant revs%s" % (BIG, DRY), 12, "loop", 2)
+PETROL = ("a big powerful 1960s British four-wheel-drive straight-six petrol engine of about four litres with a deep "
+          "throaty twin exhaust burble and a rich bass rumble")
+add("petrol_idle", "Data/Sounds/Petrol/petrol_idle.wav", "Close-mic recording of %s idling perfectly smoothly at about "
+    "800 rpm, steady even deep burble, every firing the same, no revving%s" % (PETROL, DRY), 12, "engine", 2)
+add("petrol_mid", "Data/Sounds/Petrol/petrol_mid.wav", "Close-mic recording of %s held perfectly steady at about 2000 "
+    "rpm, a constant deep powerful snarl with a bright induction roar on top%s" % (PETROL, DRY), 12, "engine", 2)
+add("petrol_high", "Data/Sounds/Petrol/petrol_high.wav", "Close-mic recording of %s held perfectly steady at about 3200 "
+    "rpm, a loud hard-revving howl with a deep exhaust rasp underneath, constant revs%s" % (PETROL, DRY), 10, "engine", 2,
+    influence=0.75)
 add("starter", DI + "/Engine/starter.wav", "A heavy 24 volt starter motor cranking a big diesel truck engine over, steady "
     "rhythmic churning and compression chuffs, the engine never fires%s" % DRY, 6, "loop", 1)
 add("starterOff", DI + "/Engine/starterOff.wav", "A heavy truck starter motor letting go: the pinion clunks out and the motor "
@@ -170,8 +183,11 @@ add("radio_hiss", "Data/Sounds/Radio/radio_hiss.wav", "The soft steady static hi
 # Her running loops as made (10 Dec 2026): the take used and the revs it runs at (the firing rate of its envelope's
 # period, a six-cylinder's firing Hz x 20), which Fix/DIEngineAudio's Loops table plays them at. high_t3/t4 were a
 # second try ("held at a constant high 2000 rpm"): the first high takes revved up and down.
-ENGINE = {"idle": {"take": 2, "rpm": 780}, "low": {"take": 1, "rpm": 1110}, "mid": {"take": 1, "rpm": 1840},
-          "high": {"take": 3, "rpm": 2400}}
+ENGINE = {"idle": {"take": 1, "rpm": 780}, "low": {"take": 1, "rpm": 1110}, "mid": {"take": 1, "rpm": 1840},
+          "high": {"take": 1, "rpm": 2400}, "petrol_idle": {"take": 1, "rpm": 820}, "petrol_mid": {"take": 1, "rpm": 2100},
+          "petrol_high": {"take": 1, "rpm": 3150}}
+# (0.15.1 BIG takes: the steadiest of two each by loudness/brightness spread; the firing measures disagreed between
+# harmonics, so each keeps the revs its slot had, which the prompts' revs times ElevenLabs' usual ~1.2 match.)
 
 
 def fetch_one(raw, name, take):
