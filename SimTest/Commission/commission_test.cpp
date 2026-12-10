@@ -194,6 +194,9 @@ int main()
 		L.bDealer = true;
 		const auto R = One("yours", "", L, T);
 		SIMTEST_CHECK(!R[0].bMet && R[0].Why.find("dealer") != std::string::npos, "a truck bought refurbished and passed on is refused");
+		L.bDealer = false;
+		L.Restored = 0.02;
+		SIMTEST_CHECK(One("yours", "", L, T)[0].Why.find("just as you got it") != std::string::npos, "so is one passed on just as the team got it");
 	}
 	{
 		TruckLook L = Good;

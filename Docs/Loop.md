@@ -80,9 +80,60 @@ was bought new, and whether the team has worked on it. Parts from the parts book
   their words, and the list over the network.
 - `-DILoopTest=host|guest` (`Tools/loop_test.ps1`): see `Source/DeadIron/Loop/DILoopTest.h`.
 
+## L2: commissions
+
+Customers ask for a truck of a kind done to a brief. Rules in `Sim/Loop/Commission.h` (plain C++, `SimTest/Commission`),
+numbers in `Data/Loop/commissions.json`, the game side in `Source/DeadIron/Loop/DICommission*`.
+
+### The rules (`Sim/Loop/Commission.h`)
+
+- **Customers**: working (list price, late floor 75%), collector (135%, floor 80%, longer clock), trade (80%,
+  floor 60%, short clock). Each has fictional names, reasons, must-haves (always "yours": not a dealer's truck
+  and the team's hand in at least `yoursLeast` of it), a pick of further must-haves and extras.
+- **Brief items**: yours, runs, drives, brakes, can (a capability from L0, e.g. a working winch), colour, sound
+  (body score), complete, body, restored, original, clean. `Check` scores a `TruckLook` line by line and says
+  why a line fails in the customer's words; `Shortfall` joins the failures for the customer to say; `Sheet`
+  writes the tick list.
+- **Price**: base (list price x share, at the game's Economy level as the card is posted) plus `extraShare`
+  per extra met. The card is repriced to it at handover (`Book::Reprice`).
+- **Never lost**: `Offer::bNeverLost` and `Offer::LateFloor` (Contracts.h): past its clock a commission pays less
+  a little at a time down to the customer's floor, and stays there.
+- **Handover**: delivered to a place from the director's pool, or collected at the yard (`collect` per kind and
+  `rigs`: the customer's Scout with a car transporter trailer, or their own Lomond Carrier).
+- **Tiers**: per kind, a collector one higher; dealt only once the team's reputation has opened the tier.
+- **Leads**: a taken commission for a kind the team has no truck of tells the director (`Director::SetLeads`):
+  wreck calls lean to that kind (`leads.chance`, wreck types weighted x`leads.weight`).
+- **Drive-off**: `PathOut` walks the way nearest the yard out; `Follow` steers along it.
+
+### In the game (`Source/DeadIron/Loop`)
+
+- `UDICommissionSubsystem` (host): deals from the game's seed every `deal.every` seconds (none while a test
+  runs), posts board cards (goal `custom:commission`), keeps the job sheet on the best truck, looks a truck over
+  at the customer's place (stopped, someone within 30 m), the collection (rings the customer, stands their rig
+  by the yard after `ComeAfter`, waits for it loaded and strapped, pays, drives it off, then removes it), leads,
+  and save section `commission`. A rig in the yard at a save comes again a minute after the load.
+- `UDICommissionSheet` (replicated, on the truck): the sheet drawn on the dash before the passenger's seat.
+- `UDICommissionHands` (every player): the hand-over prompt and click, and what the customer says.
+- The car transporter trailer wires `StandHitched` and `Lashed`; until then no commission is dealt to be
+  collected on a car trailer (Scouts and Wayfarers are delivered; the Ranger's Carrier rig works today).
+
+### Checks
+
+- `SimTest/Commission`: the data, dealing (every customer, both handovers, tiers), every brief item met and
+  failed, price with extras, late pay down to the floor and never lost, a commission pays more than selling
+  the same truck at every Economy level (and trade beats a rough runner's cost), save round trip, leads, the
+  way out and following it.
+- `-DICommissionTest=host|guest` (`Tools/commission_test.ps1`): see `Source/DeadIron/Loop/DICommissionTest.h`.
+
+### Left for later
+
+- The customer's place is a spot on the estate: no house, yard or person stands there yet.
+- The customer's rig appears by the yard rather than driving in along the track.
+- Customers speak through the prompt band, not a voice (the AI despatcher is on hold).
+
 ## Not done yet
 
-- L1 to L5.
+- L1, L3, L4 and L5.
 - Loose parts are not saved (as before L0): a part lying in the shed at a save is gone when the game is
   loaded. L3's stores will need them saved.
 - A truck's history and list are not shown to the player yet (L1's sale screen and job cards will).

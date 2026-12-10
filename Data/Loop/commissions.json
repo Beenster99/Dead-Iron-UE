@@ -1,19 +1,19 @@
 {
- "about": "Closing the game loop, stage L2: commissions (Docs/Loop.md \"Stage L2\", Sim/Loop/Commission.h). A customer wants a particular kind of truck, to a brief the game can check, by a rough date. Pay is the kind's list price (Data/Contracts/prices.json kinds) times the customer's share, to the nearest 5 pounds; each extra met adds extraShare of that. Hours are hours of play (an hour of play is a working day). Late pay falls from the date to lateFloor over half the time again and never below it: a commission is never lost. Every brief asks for 'yours': a truck the team has done up, never one bought refurbished off the board and passed straight on (that would be money for nothing).",
+ "about": "Closing the game loop, stage L2: commissions (Docs/Loop.md \"Stage L2\", Sim/Loop/Commission.h). A customer wants a particular kind of truck, to a brief the game can check, by a rough date. Pay is the kind's list price (Data/Contracts/prices.json kinds) times the customer's share, to the nearest 5 pounds; each extra met adds extraShare of that. Hours are hours of play (an hour of play is a working day). Late pay falls from the date to lateFloor over half the time again and never below it: a commission is never lost. Every brief asks for 'yours': a truck the team has done up, never one bought refurbished off the board, and never one passed on just as the team got it (that would be money for nothing).",
  "deal": {
-  "about": "first: seconds of play before the first commission is offered. every: seconds between new ones (times 0.7..1.3). open: at most this many on offer (not yet taken) at once. boardMinutes: how long a card stays up. cbShare: the share that come over the CB (the customer rings), the rest go on the board.",
+  "about": "first: seconds of play before the first commission is offered. every: seconds between new ones (times 0.7..1.3). open: at most this many on offer (not yet taken) at once. boardMinutes: how long a card stays up. Commissions go up on the shed's noticeboard (the customer rang or wrote to the yard), taken there like any card.",
   "first": 1200,
   "every": 2700,
   "open": 2,
-  "boardMinutes": 300,
-  "cbShare": 0.4
+  "boardMinutes": 300
  },
  "check": {
-  "about": "colourShare: the share of a truck's paintable counted parts that must be painted the brief's colour. holeMost: a counted part with more rust-through than this (after filler and plates) is a hole. cleanMost: the most mean grime a clean truck has. ranWithin: seconds of play since its engine last ran under its own power that still count as runs. restoredLeast: the team's hand in at least this share of its places for 'restored'. bodyCuts: the most body score (Shop/TruckSale BodyScore) for each word. extraShare: what each extra met adds.",
+  "about": "colourShare: the share of a truck's paintable counted parts that must be painted the brief's colour. holeMost: a counted part with more rust-through than this (after filler and plates) is a hole. cleanMost: the most mean grime a clean truck has. ranWithin: seconds of play since its engine last ran under its own power that still count as runs. yoursLeast: the least share of its places the team must have had a hand in for 'yours' (a truck passed on just as it was got is refused). restoredLeast: the team's hand in at least this share of its places for 'restored'. bodyCuts: the most body score (Shop/TruckSale BodyScore) for each word. extraShare: what each extra met adds.",
   "colourShare": 0.8,
   "holeMost": 0.02,
   "cleanMost": 0.15,
   "ranWithin": 900,
+  "yoursLeast": 0.1,
   "restoredLeast": 0.5,
   "bodyCuts": {
    "sound": 0.05,

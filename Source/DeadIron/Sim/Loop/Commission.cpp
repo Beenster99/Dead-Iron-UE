@@ -169,7 +169,6 @@ bool CommissionTuning::Load(const DeadIronSim::Json& J)
 		Every = D->Num("every", Every);
 		Open = int(D->Num("open", Open));
 		BoardMinutes = D->Num("boardMinutes", BoardMinutes);
-		CbShare = D->Num("cbShare", CbShare);
 	}
 	if (const DeadIronSim::Json* C = J.Get("check"))
 	{
@@ -177,6 +176,7 @@ bool CommissionTuning::Load(const DeadIronSim::Json& J)
 		HoleMost = C->Num("holeMost", HoleMost);
 		CleanMost = C->Num("cleanMost", CleanMost);
 		RanWithin = C->Num("ranWithin", RanWithin);
+		YoursLeast = C->Num("yoursLeast", YoursLeast);
 		RestoredLeast = C->Num("restoredLeast", RestoredLeast);
 		ExtraShare = C->Num("extraShare", ExtraShare);
 		if (const DeadIronSim::Json* B = C->Get("bodyCuts"))
@@ -256,6 +256,7 @@ std::vector<CheckLine> Check(const std::vector<BriefItem>& Items, const TruckLoo
 		if (I.Id == "yours")
 		{
 			if (L.bDealer) C.Why = "that's a dealer's truck: I could have bought that myself";
+			else if (L.Restored < T.YoursLeast) C.Why = "it's just as you got it: I want one you've done up";
 		}
 		else if (I.Id == "runs")
 		{

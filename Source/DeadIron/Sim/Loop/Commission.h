@@ -54,7 +54,8 @@ enum class EHandover : uint8_t
 	Collect,   // the customer comes to the yard with their own vehicle and trailer
 };
 
-// One thing a brief asks. Id: yours (not bought refurbished off the board and passed on), runs, drives, brakes, can (Arg a Need: "winch", "snow:2"), colour (Arg a
+// One thing a brief asks. Id: yours (the team has done it up: not bought refurbished off the board, and its
+// hand in at least YoursLeast of it), runs, drives, brakes, can (Arg a Need: "winch", "snow:2"), colour (Arg a
 // colour's name in commissions.json "colours"), sound (no rust holes), complete (nothing missing), body (Arg
 // a word: sound, tidy, fair), restored (the team's hand in enough of it), original (no modern kit), clean.
 struct BriefItem
@@ -119,9 +120,9 @@ struct CommissionTuning
 	// Dealing.
 	double First = 1200, Every = 2700;
 	int Open = 2;
-	double BoardMinutes = 300, CbShare = 0.4;
+	double BoardMinutes = 300;
 	// Checking.
-	double ColourShare = 0.8, HoleMost = 0.02, CleanMost = 0.15, RanWithin = 900, RestoredLeast = 0.5, ExtraShare = 0.12;
+	double ColourShare = 0.8, HoleMost = 0.02, CleanMost = 0.15, RanWithin = 900, YoursLeast = 0.1, RestoredLeast = 0.5, ExtraShare = 0.12;
 	std::map<std::string, double> BodyCuts;
 	std::map<std::string, int> Colours;
 	std::vector<std::string> Modern;
