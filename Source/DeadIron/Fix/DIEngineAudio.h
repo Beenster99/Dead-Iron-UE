@@ -57,6 +57,8 @@ public:
 	// stay quiet (IsSampleLed). Not imported, or off: the usual loops. Starter, clunk and load layer are every truck's.
 	void SetV3(bool bOn);
 	bool IsSampleLed() const { return bBedOn; }
+	// A beat was dropped this frame (a misfire heard): her exhaust coughs on it.
+	bool MissedNow() const { return bMissedNow; }
 	// Data/V3/audio.json, read once (an empty bed if missing or bad).
 	static const DeadIronV3::Bed& V3Bed();
 
@@ -118,6 +120,7 @@ private:
 	bool bBuilt = false;
 	// A missed beat: how long her voice is dipped for.
 	float MissFor = 0.f;
+	bool bMissedNow = false;
 	float MissClock = 0.f;
 
 	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);

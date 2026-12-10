@@ -37,6 +37,18 @@ double Plume::Rand()
 	return double(Rng) / 4294967296.0;
 }
 
+bool Plume::Cough(const LookSpec& L)
+{
+	const LookSpec::CoughSpec& C = L.Cough;
+	if (bCoughDue || Time - LastCough < C.Every) return false;
+	CoughNow = C;
+	CoughPale = L.Grey;
+	GapLeft = std::max(0.0, C.Gap);
+	bCoughDue = true;
+	LastCough = Time;
+	return true;
+}
+
 void Plume::Step(double Dt, const P3& At, const P3& Vel, const P3& Out, const ExhaustLook& L, const P3& Wind, double Scale)
 {
 	using namespace PlumeDetail;
@@ -45,7 +57,39 @@ void Plume::Step(double Dt, const P3& At, const P3& Vel, const P3& Out, const Ex
 	Time += Dt;
 	// New puffs, as many as are owed (spread along the way the gas came this frame, so they don't bunch).
 	const double Rate = L.Rate * std::clamp(Scale, 0.0, 1.0);
-	if (Rate > 0 && L.Opacity > 0.005)
+	// A missed beat: nothing comes out for the gap, then the next firing coughs out what the last one didn't burn.
+	const bool bGap = GapLeft > 0;
+	if (bGap) GapLeft = std::max(0.0, GapLeft - Dt);
+	if (bCoughDue && !bGap)
+	{
+		bCoughDue = false;
+		const LookSpec::CoughSpec& C = CoughNow;
+		const int N = std::max(1, int(std::lround(C.Puffs * std::clamp(Scale, 0.25, 1.0))));
+		// (Paler with the unburnt fuel, and never thinner than a light haze: a clean engine's cough still shows.)
+		const double G = std::clamp(C.Grey, 0.0, 1.0);
+		const Rgb& Grey = CoughPale;
+		const Rgb Col{L.Colour.R + (Grey.R - L.Colour.R) * G, L.Colour.G + (Grey.G - L.Colour.G) * G, L.Colour.B + (Grey.B - L.Colour.B) * G};
+		const double Thick = std::min(1.0, std::max(L.Opacity, 0.12) * C.Thick);
+		for (int k = 0; k < N && int(Puffs.size()) < Max; k++)
+		{
+			Puff P;
+			const P3 Jit{Rand() - 0.5, Rand() - 0.5, Rand() - 0.5};
+			P.Vel = Vel + Out * (L.Push * C.Push * (0.8 + 0.4 * Rand())) + Jit * 0.35;
+			P.At = At + Jit * (L.Radius * 0.8) + Out * (L.Radius * k * 0.6);
+			P.Age = 0;
+			P.Life = L.Life * (0.9 + 0.3 * Rand());
+			P.Radius = L.Radius * C.Size * (0.8 + 0.4 * Rand());
+			P.Grow = L.Grow * (0.9 + 0.4 * Rand());
+			P.Heat = L.Heat;
+			P.Thick = Thick * (0.85 + 0.3 * Rand());
+			P.Seed = Rand() * 100;
+			P.Colour = Col;
+			Puffs.push_back(P);
+		}
+		CoughCount++;
+	}
+	if (bGap) Owed = 0;
+	else if (Rate > 0 && L.Opacity > 0.005)
 	{
 		Owed += Rate * Dt;
 		while (Owed >= 1 && int(Puffs.size()) < Max)
