@@ -101,6 +101,8 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UAudioComponent>> Voices; // idle, low, mid, high
 	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Bodies; // each loop an octave down under a low-pass (null under the V3 bed)
+	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Load;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Starter;

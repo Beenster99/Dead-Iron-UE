@@ -296,3 +296,9 @@ now also:
 - plays every sound in `Required()` at once, on top of the weather and that engine, and fails if any one of them
   is dropped, virtualised or stops before 80% of its length (or of the 5 s watched).
 Any new recorded sound goes in `Required()` so that it is checked too.
+
+Rain and a thin engine (same day): with rain on a roof the person heard only the rain. The ElevenLabs roof
+drumming played at 1.4× the open rain and buried the recorded engine, which since PR 600 had nothing under it.
+The roof factor is now 0.55 (FRainVoice::LevelFor). The recorded engine is louder (Volume 1.8, Light 0.75), its
+low-pass opens from 6 kHz, not 3.2 kHz, and each loop gains a body layer: the same recording an octave down under
+a 450 Hz low-pass, at 0.55 (the Scout "sounded like a 250cc").
