@@ -131,6 +131,8 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 			WinchRound = Ext.Size2D() + 150.0;
 			WinchStart = FMath::Atan2((Me->GetActorLocation() - Org).Y, (Me->GetActorLocation() - Org).X);
 			bWinchDropped = false;
+			WinchSaid = -1;
+			DITruckPhysics::WatchContacts(T);
 			UE_LOG(LogDeadIron, Display, TEXT("park test: %s: her winch %d's hook taken; carried round her %.0f cm out (her Z %.1f)"), *Name, WinchWhich, WinchRound, BaseZ);
 		}
 		else
@@ -141,6 +143,8 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 			if (R)
 				for (const DeadIronWorkshop::Place& Pl : R->Places)
 					if (Pl.Wheel == 0 && !Pl.Bolts.empty()) { Wheel = &Pl; break; }
+			// (A tracked machine, the Thane, has no wheel nuts to undo.)
+			if (!Wheel) { Pass(Name + TEXT(" (no wheel with nuts in her register: tracks)")); KickAt = -1; bKickBusy = false; KickStep++; return; }
 			const FString Why = !Wheel ? FString(TEXT("no wheel with nuts in her register")) : Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
 			if (!Why.IsEmpty())
 			{
@@ -172,6 +176,19 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 	{
 		Judge = WinchWalk + 3.0;
 		Drift = FVector::Dist2D(T->GetActorLocation(), WinchFrom);
+		// (Every half second: where she is, how fast, and what her body touched, as Chaos saw it.)
+		if (In - KickAt >= WinchSaid + 0.5)
+		{
+			WinchSaid = In - KickAt;
+			TMap<FString, DITruckPhysics::FContactSeen> Seen;
+			DITruckPhysics::TakeContacts(Seen);
+			FString Cs;
+			for (const TPair<FString, DITruckPhysics::FContactSeen>& P : Seen)
+				Cs += FString::Printf(TEXT(" [%s: %d pts (%d off, %d one-way), deepest %.1f cm, normal %s at %s]"), *P.Key, P.Value.Points, P.Value.Disabled, P.Value.OneWay,
+					-P.Value.MinSeparationCm, *P.Value.Normal.ToCompactString(), *P.Value.Where.ToCompactString());
+			UE_LOG(LogDeadIron, Display, TEXT("park test: %s %.1f s: drift %.1f cm, height %+.1f cm, speed %.1f cm/s, up %.1f cm/s, resting %d; contacts:%s"), *Name, WinchSaid, Drift,
+				T->GetActorLocation().Z - BaseZ, V.Size(), V.Z, T->bResting ? 1 : 0, Cs.IsEmpty() ? TEXT(" none") : *Cs);
+		}
 		UDIRecoverySubsystem* Rec = UDIRecoverySubsystem::Get(this);
 		APawn* Me = GetWorld()->GetFirstPlayerController() ? GetWorld()->GetFirstPlayerController()->GetPawn() : nullptr;
 		if (Rec && Me && In - KickAt < WinchWalk)
@@ -195,6 +212,7 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 		KickStep == 3 ? *FString::Printf(TEXT(", moved %.1f cm"), Drift) : TEXT(""));
 	if (WorstRise > 3.0 || WorstVz > 8.0 || Drift > 10.0) Fail(Name, TEXT("she was kicked: ") + Seen);
 	else Pass(Name + TEXT(" (") + Seen + TEXT(")"));
+	if (KickStep == 3) DITruckPhysics::WatchContacts(nullptr);
 	KickAt = -1;
 	bKickBusy = false;
 	if (++KickStep > LastKick) Next();

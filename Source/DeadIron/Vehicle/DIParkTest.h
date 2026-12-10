@@ -63,6 +63,7 @@ private:
 	FVector WinchFrom = FVector::ZeroVector;
 	double WinchRound = 0, WinchStart = 0;
 	bool bWinchDropped = false;
+	double WinchSaid = -1;
 	void TickKick(ADITruck* T, double In, float DeltaSeconds);
 	TWeakObjectPtr<ADITruck> Truck;
 

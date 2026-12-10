@@ -61,10 +61,12 @@ public:
 				// round her or across her bonnet, a load swung into her own crane's bed), is pushed with no limit,
 				// and Chaos threw her into the air (0.15.1 playtest: "sometimes it throws a vehicle in the air").
 				// Her mass and inertia are infinite to it: it lies on her and is pushed off her, she isn't moved.
+				bool bOneWay = false;
 				if (B && (B->GetCollisionObjectType() == DITruckPhysics::RopeChannel || DITruckPhysics::IsHung(B)))
 				{
 					Pair.ModifyInvMassScale(0, k);
 					Pair.ModifyInvInertiaScale(0, k);
+					bOneWay = true;
 				}
 				// Two trucks kept apart (a carried truck and her lorry, a truck and her trailer): never in contact.
 				if (B && Cast<ADITruck>(B->GetOwner()) && Owner->AreApart(T, B->GetOwner()))
@@ -97,6 +99,7 @@ public:
 					DITruckPhysics::FContactSeen& C = Seen.FindOrAdd(Key);
 					C.Points += Pair.GetNumContacts();
 					C.Disabled += bOff ? Pair.GetNumContacts() : 0;
+					C.OneWay += bOneWay ? Pair.GetNumContacts() : 0;
 					for (int32 i = 0; i < Pair.GetNumContacts(); i++)
 					{
 						const double Sep = double(Pair.GetSeparation(i));

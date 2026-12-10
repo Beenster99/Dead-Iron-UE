@@ -51,6 +51,7 @@ bool InStep();
 struct FContactSeen
 {
 	int32 Points = 0, Disabled = 0;
+	int32 OneWay = 0;   // (points where she was made immovable to it: a rope bead, a hung load)
 	double MinSeparationCm = 1e9;
 	FVector Normal = FVector::ZeroVector, Where = FVector::ZeroVector;
 };
