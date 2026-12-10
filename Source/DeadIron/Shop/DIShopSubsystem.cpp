@@ -15,6 +15,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Shed/DIBoardPages.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Shop/DIShopHands.h"
 #include "Shop/DIShopRadio.h"
 #include "Shop/SDIShopRadioPage.h"
@@ -652,8 +653,8 @@ bool UDIShopSubsystem::CanDeliver(const DeadIronShop::Item& I, FString* Why)
 		if (Why) *Why = TEXT("Her model for that part isn't in this build yet.");
 		return false;
 	}
-	// (What goes on the shelf of supplies needs nothing to come in.)
-	if (I.bShelf) return true;
+	// (What goes on the shelf of supplies needs nothing to come in; the engine crane stands by itself.)
+	if (I.bShelf || !I.Stands.empty()) return true;
 	if (!I.KitId.empty() && DIKit::Kind(FName(*S(I.KitId)))) return true;
 	if (Why) *Why = TEXT("There's nothing to carry it home in yet.");
 	return false;
@@ -798,6 +799,21 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	FTransform RadioSpot;
 	if (bByRadio && !DeliverySpot(RadioSpot)) { Say = TEXT("There's no shed here for the van to deliver to."); return false; }
 	const DeadIronShop::Catalogue& C = Catalogue();
+	// Shed equipment that is a machine of its own (the engine crane, on the Kit aisle): stood by the
+	// shed's own order (UDIShedSubsystem::HostOrderIn, which charges its price and finds it a clear spot
+	// by the truck bay), one at a time and only from the book in the shed.
+	for (const FDIShopLine& L : Lines)
+	{
+		const DeadIronShop::Item* I = C.Find(U8(L.Sku));
+		if (!I || I->Stands.empty()) continue;
+		if (bByRadio) { Say = FString::Printf(TEXT("The %s is too big for the van: order it from the parts book in the shed."), *S(I->Name).ToLower()); return false; }
+		if (Lines.Num() != 1 || L.Count != 1) { Say = FString::Printf(TEXT("Order the %s on its own: one comes at a time."), *S(I->Name).ToLower()); return false; }
+		UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+		if (!Shed) { Say = TEXT("There's no shed here to stand it in."); return false; }
+		const bool bOk = Shed->HostOrderIn(FName(*S(I->Stands)), By, Say, FName());
+		if (bOk) ++OrderCount;
+		return bOk;
+	}
 	std::vector<DeadIronShop::Line> Basket;
 	// (Game loop L3) Which lines are big parts ordered in, none being in today.
 	TArray<bool> ToOrder;
