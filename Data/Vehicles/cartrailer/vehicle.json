@@ -1860,7 +1860,7 @@
    "addon": false
   }
  ],
- "upgradeAllowanceKg": 100,
+ "upgradeAllowanceKg": 195,
  "rebuild": {
   "newMeshes": 17,
   "oldMeshes": 0
