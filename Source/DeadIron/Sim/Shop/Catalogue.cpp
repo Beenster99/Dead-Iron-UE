@@ -1,5 +1,6 @@
 #include "Shop/Catalogue.h"
 
+#include "Loop/Scarcity.h"
 #include "Vehicle/SimJson.h"
 
 #include <algorithm>
@@ -610,13 +611,37 @@ int Catalogue::PageOf(EAisle Aisle, const std::string& Kind, const std::string& 
 
 void Catalogue::Reprice(double Prices, double Fuel)
 {
+	LastPrices = Prices;
+	LastFuel = Fuel;
 	for (Item& I : Items)
 	{
 		if (I.ListPrice <= 0) I.ListPrice = I.Price;
 		if (I.ListPrice <= 0) continue;
-		I.Price = std::max(1, static_cast<int>(std::lround(I.ListPrice * Prices * (I.bFuel ? Fuel : 1.0))));
+		I.Price = std::max(1, static_cast<int>(std::lround(I.ListPrice * Prices * (I.bFuel ? Fuel : 1.0) * std::max(1.0, I.Premium))));
 	}
 }
+
+void Catalogue::SetScarcity(const DeadIronLoop::ScarcityTuning& T)
+{
+	for (Item& I : Items)
+	{
+		if (I.Aisle != EAisle::Parts) continue;
+		const std::string Place = I.Places.empty() ? std::string() : I.Places.front();
+		I.bBig = T.IsBig(Place, I.Group, I.Kg);
+		const DeadIronLoop::RarityRule* R = T.ScarceRule(I.Kind, Place, I.Group, I.Kg);
+		const DeadIronLoop::RarityRule& Own = R ? *R : T.Rule(DeadIronLoop::ERarity::Common);
+		I.bScarce = R != nullptr;
+		I.Premium = R ? R->Premium : 1.0;
+		I.NewIn = R ? R->NewIn : 1.0;
+		I.ReconBy = R ? R->ReconBy : 1.0;
+		I.UsedBy = R ? R->UsedBy : 1.0;
+		I.OrderDays = I.bBig ? Own.OrderDays : 0;
+		I.Supply = I.bBig ? Own.Words : std::string();
+	}
+	Reprice(LastPrices, LastFuel);
+}
+
+int Catalogue::ListOf(const Item& I) { return std::max(1, static_cast<int>(std::lround(I.Price / std::max(1.0, I.Premium)))); }
 
 int Catalogue::Price(const Item& I, EGrade G) const
 {
@@ -653,6 +678,8 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		if (I.bAddon) D.push_back("Extra: not on her as she comes");
 		if (!I.Paints.empty()) D.push_back("Takes paint: " + Join(I.Paints));
 		if (!I.Bare.empty()) D.push_back("Also: " + Join(I.Bare));
+		// (Game loop L3) How easily a big part is had, and how long one takes to order when none is in.
+		if (I.bBig) D.push_back("Supply: " + I.Supply + "; when none is in, an order takes " + DeadIronLoop::DaysWords(I.OrderDays) + (I.Premium > 1.001 ? ", and it costs over the list" : ""));
 		D.push_back("Comes: new");
 		D.push_back("Arrives: on the pallet in the shed");
 	}

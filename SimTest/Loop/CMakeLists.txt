@@ -2,3 +2,8 @@
 # tags (what is in each place, how far it is restored, saved and read back), and what a truck can do worked
 # out from its fitted kit.
 di_sim_test(loop_test loop_test.cpp ${DI_SIM}/Loop/History.cpp ${DI_SIM}/Loop/Capability.cpp ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp ${DI_SIM}/VehicleUpgrades/TruckCrane.cpp ${DI_SIM}/Vehicle/SimJson.cpp ${DI_SIM}/Workshop/PartsRegister.cpp)
+
+# Stage L3, restore or break (Docs/RestoreOrBreak.md): scarce big parts by a kind's rarity, the survey's three-way
+# verdict, the stores of salvaged parts and wants on the CB.
+file(GLOB DI_L3_CONDITION ${DI_SIM}/Condition/*.cpp)
+di_sim_test(restore_break_test restore_break_test.cpp ${DI_SIM}/Loop/Scarcity.cpp ${DI_SIM}/Loop/Verdict.cpp ${DI_SIM}/Loop/Stores.cpp ${DI_SIM}/Loop/Wants.cpp ${DI_SIM}/Loop/History.cpp ${DI_SIM}/Shop/Catalogue.cpp ${DI_SIM}/Shop/Supplies.cpp ${DI_SIM}/Shop/Trade.cpp ${DI_SIM}/Repair/Repair.cpp ${DI_SIM}/Wreck/Survey.cpp ${DI_SIM}/Vehicle/SimJson.cpp ${DI_SIM}/Workshop/PartsRegister.cpp ${DI_SIM}/Workshop/Finish.cpp ${DI_L3_CONDITION})
