@@ -1,0 +1,706 @@
+{
+ "Data/Sounds/DeadIron/Chassis/bang-shed_00.wav": {
+  "loop": -19.52,
+  "one": -12.07
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_01.wav": {
+  "loop": -21.72,
+  "one": -12.82
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_02.wav": {
+  "loop": -21.41,
+  "one": -15.97
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_03.wav": {
+  "loop": -19.69,
+  "one": -13.92
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_04.wav": {
+  "loop": -23.16,
+  "one": -13.62
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_05.wav": {
+  "loop": -21.37,
+  "one": -14.63
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_06.wav": {
+  "loop": -15.2,
+  "one": -9.2
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_07.wav": {
+  "loop": -16.0,
+  "one": -10.67
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_08.wav": {
+  "loop": -20.51,
+  "one": -13.06
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_09.wav": {
+  "loop": -19.65,
+  "one": -14.3
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_10.wav": {
+  "loop": -18.86,
+  "one": -14.14
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_11.wav": {
+  "loop": -24.19,
+  "one": -14.04
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_12.wav": {
+  "loop": -18.19,
+  "one": -12.84
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_13.wav": {
+  "loop": -18.35,
+  "one": -10.68
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_14.wav": {
+  "loop": -22.24,
+  "one": -14.99
+ },
+ "Data/Sounds/DeadIron/Chassis/bang-shed_15.wav": {
+  "loop": -22.82,
+  "one": -14.1
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_00.wav": {
+  "loop": -15.23,
+  "one": -12.48
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_01.wav": {
+  "loop": -16.88,
+  "one": -12.91
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_02.wav": {
+  "loop": -15.72,
+  "one": -13.01
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_03.wav": {
+  "loop": -17.35,
+  "one": -13.62
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_04.wav": {
+  "loop": -18.44,
+  "one": -14.23
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_05.wav": {
+  "loop": -17.78,
+  "one": -13.17
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_06.wav": {
+  "loop": -16.44,
+  "one": -13.16
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_07.wav": {
+  "loop": -18.24,
+  "one": -13.54
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_08.wav": {
+  "loop": -16.17,
+  "one": -13.6
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_09.wav": {
+  "loop": -17.48,
+  "one": -13.84
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_10.wav": {
+  "loop": -15.94,
+  "one": -12.41
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_11.wav": {
+  "loop": -15.52,
+  "one": -12.29
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_12.wav": {
+  "loop": -16.1,
+  "one": -12.47
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_13.wav": {
+  "loop": -14.83,
+  "one": -12.87
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_14.wav": {
+  "loop": -16.37,
+  "one": -12.97
+ },
+ "Data/Sounds/DeadIron/Chassis/frame-girders_15.wav": {
+  "loop": -16.5,
+  "one": -13.36
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_00.wav": {
+  "loop": -18.92,
+  "one": -14.24
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_01.wav": {
+  "loop": -15.28,
+  "one": -11.51
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_02.wav": {
+  "loop": -16.69,
+  "one": -12.25
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_03.wav": {
+  "loop": -18.53,
+  "one": -13.2
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_04.wav": {
+  "loop": -15.22,
+  "one": -10.15
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_05.wav": {
+  "loop": -13.17,
+  "one": -10.82
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_06.wav": {
+  "loop": -18.88,
+  "one": -14.14
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_07.wav": {
+  "loop": -17.76,
+  "one": -13.3
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_08.wav": {
+  "loop": -19.96,
+  "one": -13.82
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_09.wav": {
+  "loop": -15.37,
+  "one": -11.69
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_10.wav": {
+  "loop": -19.55,
+  "one": -13.57
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_11.wav": {
+  "loop": -17.09,
+  "one": -13.98
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_12.wav": {
+  "loop": -15.43,
+  "one": -9.79
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_13.wav": {
+  "loop": -20.05,
+  "one": -14.09
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_14.wav": {
+  "loop": -17.88,
+  "one": -13.97
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_15.wav": {
+  "loop": -16.45,
+  "one": -10.86
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_16.wav": {
+  "loop": -14.93,
+  "one": -10.87
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_17.wav": {
+  "loop": -16.8,
+  "one": -12.39
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_18.wav": {
+  "loop": -18.44,
+  "one": -12.79
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_19.wav": {
+  "loop": -17.15,
+  "one": -11.02
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_20.wav": {
+  "loop": -19.07,
+  "one": -13.51
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_21.wav": {
+  "loop": -17.59,
+  "one": -12.02
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_22.wav": {
+  "loop": -19.71,
+  "one": -13.16
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_23.wav": {
+  "loop": -17.69,
+  "one": -11.91
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_24.wav": {
+  "loop": -20.91,
+  "one": -15.66
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_25.wav": {
+  "loop": -18.16,
+  "one": -15.77
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_26.wav": {
+  "loop": -15.19,
+  "one": -12.44
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_27.wav": {
+  "loop": -27.64,
+  "one": -27.64
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_28.wav": {
+  "loop": -22.89,
+  "one": -16.9
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_29.wav": {
+  "loop": -16.09,
+  "one": -11.81
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_30.wav": {
+  "loop": -20.65,
+  "one": -14.05
+ },
+ "Data/Sounds/DeadIron/Chassis/leaf-metal_31.wav": {
+  "loop": -19.45,
+  "one": -14.24
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_00.wav": {
+  "loop": -18.94,
+  "one": -15.07
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_01.wav": {
+  "loop": -22.96,
+  "one": -17.55
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_02.wav": {
+  "loop": -19.56,
+  "one": -16.07
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_03.wav": {
+  "loop": -18.92,
+  "one": -14.06
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_04.wav": {
+  "loop": -22.12,
+  "one": -15.41
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_05.wav": {
+  "loop": -20.39,
+  "one": -15.88
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_06.wav": {
+  "loop": -19.4,
+  "one": -15.21
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_07.wav": {
+  "loop": -20.98,
+  "one": -14.56
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_08.wav": {
+  "loop": -20.03,
+  "one": -14.73
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_09.wav": {
+  "loop": -21.74,
+  "one": -14.6
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_10.wav": {
+  "loop": -19.63,
+  "one": -15.39
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_11.wav": {
+  "loop": -21.41,
+  "one": -15.15
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_12.wav": {
+  "loop": -23.22,
+  "one": -15.6
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_13.wav": {
+  "loop": -15.54,
+  "one": -12.83
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_14.wav": {
+  "loop": -21.93,
+  "one": -16.86
+ },
+ "Data/Sounds/DeadIron/Chassis/load-scrap_15.wav": {
+  "loop": -26.07,
+  "one": -20.18
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_00.wav": {
+  "loop": -17.58,
+  "one": -13.59
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_01.wav": {
+  "loop": -18.22,
+  "one": -13.82
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_02.wav": {
+  "loop": -17.66,
+  "one": -13.32
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_03.wav": {
+  "loop": -17.98,
+  "one": -13.33
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_04.wav": {
+  "loop": -22.95,
+  "one": -17.4
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_05.wav": {
+  "loop": -17.9,
+  "one": -13.6
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_06.wav": {
+  "loop": -19.02,
+  "one": -13.63
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_07.wav": {
+  "loop": -17.9,
+  "one": -14.08
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_08.wav": {
+  "loop": -21.84,
+  "one": -16.92
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_09.wav": {
+  "loop": -18.62,
+  "one": -14.77
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_10.wav": {
+  "loop": -16.52,
+  "one": -13.43
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_11.wav": {
+  "loop": -17.93,
+  "one": -13.76
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_12.wav": {
+  "loop": -17.94,
+  "one": -13.51
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_13.wav": {
+  "loop": -17.27,
+  "one": -13.37
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_14.wav": {
+  "loop": -17.36,
+  "one": -14.18
+ },
+ "Data/Sounds/DeadIron/Chassis/rattle-truck_15.wav": {
+  "loop": -18.62,
+  "one": -14.56
+ },
+ "Data/Sounds/DeadIron/Engine/gear1.wav": {
+  "loop": -26.75,
+  "one": -17.39
+ },
+ "Data/Sounds/DeadIron/Engine/gear2.wav": {
+  "loop": -23.74,
+  "one": -16.64
+ },
+ "Data/Sounds/DeadIron/Engine/gear3.wav": {
+  "loop": -25.7,
+  "one": -16.37
+ },
+ "Data/Sounds/DeadIron/Engine/gear4.wav": {
+  "loop": -24.79,
+  "one": -16.63
+ },
+ "Data/Sounds/DeadIron/Engine/high.wav": {
+  "loop": -20.45,
+  "one": -17.9
+ },
+ "Data/Sounds/DeadIron/Engine/idle.wav": {
+  "loop": -20.45,
+  "one": -17.59
+ },
+ "Data/Sounds/DeadIron/Engine/load.wav": {
+  "loop": -20.48,
+  "one": -18.78
+ },
+ "Data/Sounds/DeadIron/Engine/low.wav": {
+  "loop": -20.45,
+  "one": -19.14
+ },
+ "Data/Sounds/DeadIron/Engine/mid.wav": {
+  "loop": -20.45,
+  "one": -17.97
+ },
+ "Data/Sounds/DeadIron/Engine/starter.wav": {
+  "loop": -20.45,
+  "one": -17.68
+ },
+ "Data/Sounds/DeadIron/Engine/starterOff.wav": {
+  "loop": -22.28,
+  "one": -14.4
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_00.wav": {
+  "loop": -28.61,
+  "one": -20.66
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_01.wav": {
+  "loop": -27.37,
+  "one": -24.25
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_02.wav": {
+  "loop": -29.35,
+  "one": -24.88
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_03.wav": {
+  "loop": -28.18,
+  "one": -24.51
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_04.wav": {
+  "loop": -23.83,
+  "one": -19.83
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_05.wav": {
+  "loop": -27.97,
+  "one": -24.12
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_06.wav": {
+  "loop": -26.91,
+  "one": -21.72
+ },
+ "Data/Sounds/DeadIron/Tools/clink-A_07.wav": {
+  "loop": -9.7,
+  "one": -9.7
+ },
+ "Data/Sounds/DeadIron/Tools/drop-C.wav": {
+  "loop": -24.01,
+  "one": -15.68
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_00.wav": {
+  "loop": -21.62,
+  "one": -13.68
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_01.wav": {
+  "loop": -21.05,
+  "one": -13.66
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_02.wav": {
+  "loop": -20.2,
+  "one": -14.26
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_03.wav": {
+  "loop": -22.12,
+  "one": -13.86
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_04.wav": {
+  "loop": -21.59,
+  "one": -13.54
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_05.wav": {
+  "loop": -21.91,
+  "one": -13.73
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_06.wav": {
+  "loop": -21.3,
+  "one": -12.78
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_07.wav": {
+  "loop": -19.32,
+  "one": -12.18
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_08.wav": {
+  "loop": -20.0,
+  "one": -12.06
+ },
+ "Data/Sounds/DeadIron/Tools/hit-A_09.wav": {
+  "loop": -24.84,
+  "one": -13.07
+ },
+ "Data/Sounds/DeadIron/Tools/hit-D_00.wav": {
+  "loop": -23.86,
+  "one": -18.05
+ },
+ "Data/Sounds/DeadIron/Tools/hit-D_01.wav": {
+  "loop": -21.77,
+  "one": -16.67
+ },
+ "Data/Sounds/DeadIron/Tools/hit-D_02.wav": {
+  "loop": -22.03,
+  "one": -16.87
+ },
+ "Data/Sounds/DeadIron/Tools/hit-D_03.wav": {
+  "loop": -21.07,
+  "one": -15.86
+ },
+ "Data/Sounds/DeadIron/Tools/hit-D_04.wav": {
+  "loop": -19.86,
+  "one": -15.45
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_00.wav": {
+  "loop": -25.49,
+  "one": -20.43
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_01.wav": {
+  "loop": -23.55,
+  "one": -18.66
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_02.wav": {
+  "loop": -25.29,
+  "one": -20.15
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_03.wav": {
+  "loop": -23.34,
+  "one": -20.03
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_04.wav": {
+  "loop": -22.72,
+  "one": -17.83
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_05.wav": {
+  "loop": -22.33,
+  "one": -17.46
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_06.wav": {
+  "loop": -23.15,
+  "one": -19.35
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_07.wav": {
+  "loop": -24.76,
+  "one": -22.76
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_08.wav": {
+  "loop": -21.68,
+  "one": -17.93
+ },
+ "Data/Sounds/DeadIron/Tools/pump-C_09.wav": {
+  "loop": -15.79,
+  "one": -11.41
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_00.wav": {
+  "loop": -23.01,
+  "one": -20.53
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_01.wav": {
+  "loop": -20.73,
+  "one": -20.57
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_02.wav": {
+  "loop": -27.28,
+  "one": -26.91
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_03.wav": {
+  "loop": -27.47,
+  "one": -27.47
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_04.wav": {
+  "loop": -22.44,
+  "one": -20.14
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_05.wav": {
+  "loop": -23.04,
+  "one": -20.07
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_06.wav": {
+  "loop": -22.21,
+  "one": -22.21
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_07.wav": {
+  "loop": -28.14,
+  "one": -22.25
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_08.wav": {
+  "loop": -29.05,
+  "one": -20.93
+ },
+ "Data/Sounds/DeadIron/Tools/ratchet-A_09.wav": {
+  "loop": -25.32,
+  "one": -25.32
+ },
+ "Data/Sounds/DeadIron/Tools/spray-B.wav": {
+  "loop": -18.79,
+  "one": -16.69
+ },
+ "Data/Sounds/Faults/exhaust_pop.wav": {
+  "loop": -19.28,
+  "one": -11.09
+ },
+ "Data/Sounds/Workshop/cable_ping_0.wav": {
+  "loop": -19.99,
+  "one": -11.63
+ },
+ "Data/Sounds/Workshop/coupling_clunk_0.wav": {
+  "loop": -21.34,
+  "one": -11.98
+ },
+ "Data/Sounds/Workshop/coupling_clunk_1.wav": {
+  "loop": -21.53,
+  "one": -11.97
+ },
+ "Data/Sounds/Workshop/jack_creak_0.wav": {
+  "loop": -24.07,
+  "one": -16.72
+ },
+ "Data/Sounds/Workshop/jack_creak_1.wav": {
+  "loop": -27.97,
+  "one": -17.5
+ },
+ "Data/Sounds/Workshop/jack_lower_0.wav": {
+  "loop": -23.7,
+  "one": -20.51
+ },
+ "Data/Sounds/Workshop/jack_stroke_0.wav": {
+  "loop": -28.7,
+  "one": -20.1
+ },
+ "Data/Sounds/Workshop/jack_stroke_1.wav": {
+  "loop": -27.29,
+  "one": -19.66
+ },
+ "Data/Sounds/Workshop/jack_stroke_2.wav": {
+  "loop": -27.21,
+  "one": -18.74
+ },
+ "Data/Sounds/Workshop/jack_stroke_3.wav": {
+  "loop": -20.3,
+  "one": -13.88
+ },
+ "Data/Sounds/Workshop/metal_drop_0.wav": {
+  "loop": -21.26,
+  "one": -10.64
+ },
+ "Data/Sounds/Workshop/metal_drop_1.wav": {
+  "loop": -22.37,
+  "one": -11.92
+ },
+ "Data/Sounds/Workshop/metal_drop_2.wav": {
+  "loop": -20.33,
+  "one": -9.67
+ },
+ "Data/Sounds/Workshop/metal_drop_3.wav": {
+  "loop": -20.28,
+  "one": -9.91
+ },
+ "Data/Sounds/Workshop/sprocket_clack_0.wav": {
+  "loop": -22.05,
+  "one": -12.55
+ },
+ "Data/Sounds/Workshop/sprocket_clack_1.wav": {
+  "loop": -21.26,
+  "one": -11.18
+ },
+ "Data/Sounds/Workshop/telephone_ring_0.wav": {
+  "loop": -15.91,
+  "one": -10.96
+ },
+ "Data/Sounds/Workshop/torque_beep_0.wav": {
+  "loop": -11.47,
+  "one": -9.25
+ },
+ "Data/Sounds/Workshop/winch_squeal_0.wav": {
+  "loop": -15.82,
+  "one": -13.09
+ },
+ "Data/UI/Sounds/menu_back.wav": {
+  "loop": -22.94,
+  "one": -17.18
+ },
+ "Data/UI/Sounds/menu_choose.wav": {
+  "loop": -23.62,
+  "one": -18.34
+ },
+ "Data/UI/Sounds/menu_hover.wav": {
+  "loop": -35.75,
+  "one": -31.13
+ },
+ "Data/UI/Sounds/menu_step.wav": {
+  "loop": -32.36,
+  "one": -27.25
+ }
+}

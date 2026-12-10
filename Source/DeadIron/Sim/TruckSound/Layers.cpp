@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace DeadIronSim
 {
@@ -38,6 +39,18 @@ const double Trickle = 0.09, Spurt = 0.12, Oil = 0.11;
 const double HornDead = 0.55, HornHz = 410, HornFlat = 330, HornRing = 2400, HornLevel = 0.16;
 const double Click = 0.6;
 } // namespace L
+// The recordings' notes against the computed ones', and their levels: each recording (levelled to -14 dBFS rms,
+// Tools/sound/soundscape) times its level here sounds as loud as the computed layer did (SimTest truck_sound_test,
+// "recorded layers").
+namespace RecL
+{
+const double WhineRef = 250, SquealRef = L::SquealPitch, HornRef = L::HornHz, GearWhRef = 575, AxleWhRef = 210;
+const double Whine = 7.1, Squeal = 2.12, Horn = 2.53, Rumble = 0.31, GearWh = 4.23, AxleWh = 2.89, Release = 2.5, Grind = 2.5, Oil = 1.35, Trickle = 1.33, Pour = 1.03;
+// (10 Dec 2026) Her engine bay's (loops at -20 dBFS rms) and her one-offs (takes at -20 dBFS over their loudest 50 ms):
+// the fan's note follows its computed band's centre against 670 Hz (its centre at 1,200 rpm).
+const double FanRef = 670, Fan = 1.32, Rattle = 5.71, Spurt = 1.86, Click = 0.363, Clunk = 0.221, Stall = 0.24, Tick = 0.0612;
+}
+double Speed(double Hz, double Ref) { return std::min(2.5, std::max(0.4, Hz / Ref)); }
 } // namespace
 
 FSqueal BrakeSqueal(const std::vector<FSquealWheel>& Wheels, double Radius)
@@ -261,10 +274,39 @@ void FTruckLayers::Pop(double Hz, double Gain, double Wait)
 	Tune(O->F, EFilter::Band, Hz, 6, Rate);
 }
 
+bool FTruckLayers::PlayTake(const std::vector<std::vector<float>>& Set, double Gain)
+{
+	const int N = int(Set.size());
+	if (N == 0 || Gain <= 0) return false;
+	int I = int(Rnd() * N) % N;
+	if (N > 1 && I == LastTake) I = (I + 1) % N;
+	LastTake = I;
+	for (FTake& T : Takes)
+		if (!T.S)
+		{
+			T = {&Set[size_t(I)], 0.0, Gain};
+			return true;
+		}
+	if (Takes.size() < 16) Takes.push_back({&Set[size_t(I)], 0.0, Gain});
+	return true;
+}
+
 void FTruckLayers::Shot(EShot Kind, double Mag)
 {
 	const double G = L::Tools * Mag;
 	const double B = L::Tools;
+	// Her own one-offs, recorded (each take's pitch a little different through its speed, Render).
+	if (Rec)
+	{
+		switch (Kind)
+		{
+		case EShot::Click: if (PlayTake(Rec->Click, RecL::Click)) return; break;
+		case EShot::Clunk: if (PlayTake(Rec->Clunk, RecL::Clunk * std::max(0.3, Mag))) return; break;
+		case EShot::Stall: if (PlayTake(Rec->Stall, RecL::Stall)) return; break;
+		case EShot::Tick: if (PlayTake(Rec->Tick, RecL::Tick * (0.5 + Rnd() * 0.5))) return; break;
+		default: break;
+		}
+	}
 	switch (Kind)
 	{
 	case EShot::Click:   // the starter's solenoid on flat batteries: a sharp click
@@ -352,6 +394,7 @@ int FTruckLayers::ShotsSounding() const
 {
 	int N = 0;
 	for (const FOne& O : Ones) N += O.bOn ? 1 : 0;
+	for (const FTake& T : Takes) N += T.S ? 1 : 0;
 	return N;
 }
 
@@ -396,23 +439,12 @@ double FTruckLayers::One(FOne& O)
 	return Y;
 }
 
-namespace
-{
-// The recordings' notes against the computed ones', and their levels: each recording (levelled to -14 dBFS rms,
-// Tools/sound/soundscape) times its level here sounds as loud as the computed layer did (SimTest truck_sound_test,
-// "recorded layers").
-namespace RecL
-{
-const double WhineRef = 250, SquealRef = L::SquealPitch, HornRef = L::HornHz, GearWhRef = 575, AxleWhRef = 210;
-const double Whine = 7.1, Squeal = 2.12, Horn = 2.53, Rumble = 0.31, GearWh = 4.23, AxleWh = 2.89, Release = 2.5, Grind = 2.5, Oil = 1.35, Trickle = 1.33, Pour = 1.03;
-}
-double Speed(double Hz, double Ref) { return std::min(2.5, std::max(0.4, Hz / Ref)); }
-} // namespace
 
 bool FRecordedLayers::Any() const
 {
 	return !GearWhine.empty() || !BrakeSqueal.empty() || !Horn.empty() || !Rumble.empty() || !GearWhineFault.empty() || !AxleWhine.empty() ||
-		   !Release.empty() || !Grind.empty() || !OilRun.empty() || !Trickle.empty() || !Pour.empty();
+		   !Release.empty() || !Grind.empty() || !OilRun.empty() || !Trickle.empty() || !Pour.empty() || !Fan.empty() || !Rattle.empty() ||
+		   !Spurt.empty() || !Click.empty() || !Clunk.empty() || !Stall.empty() || !Tick.empty();
 }
 
 bool LoadRecordedLayers(const std::string& Dir, FRecordedLayers& Out, std::string* Why)
@@ -420,8 +452,30 @@ bool LoadRecordedLayers(const std::string& Dir, FRecordedLayers& Out, std::strin
 	const std::pair<const char*, std::vector<float>*> Files[] = {
 		{"gear_whine", &Out.GearWhine}, {"brake_squeal", &Out.BrakeSqueal}, {"horn", &Out.Horn}, {"bearing_rumble", &Out.Rumble},
 		{"gear_whine_fault", &Out.GearWhineFault}, {"axle_whine", &Out.AxleWhine}, {"release_squeal", &Out.Release}, {"brake_grind", &Out.Grind},
-		{"oil_run", &Out.OilRun}, {"trickle", &Out.Trickle}, {"pour", &Out.Pour}};
+		{"oil_run", &Out.OilRun}, {"trickle", &Out.Trickle}, {"pour", &Out.Pour}, {"fan", &Out.Fan}, {"idle_rattle", &Out.Rattle},
+		{"spurt", &Out.Spurt}};
 	bool bAll = true;
+	// The one-offs' takes: <name>_00.wav, _01 ... (at least one each).
+	const std::pair<const char*, std::vector<std::vector<float>>*> Sets[] = {
+		{"solenoid_click", &Out.Click}, {"solenoid_clunk", &Out.Clunk}, {"stall", &Out.Stall}, {"cool_tick", &Out.Tick}};
+	for (const auto& T : Sets)
+	{
+		T.second->clear();
+		for (int k = 0; k < 32; k++)
+		{
+			char Name[64];
+			std::snprintf(Name, sizeof(Name), "%s_%02d.wav", T.first, k);
+			std::vector<float> One;
+			double R = 0;
+			if (!ReadWav16(Dir + "/" + Name, One, R) || One.empty()) break;
+			T.second->push_back(std::move(One));
+		}
+		if (T.second->empty())
+		{
+			bAll = false;
+			if (Why) *Why += std::string(Why->empty() ? "" : ", ") + T.first + "_00.wav unreadable";
+		}
+	}
 	for (const auto& F : Files)
 	{
 		double R = 0;
@@ -500,13 +554,13 @@ void FTruckLayers::Render(float* Out, int N)
 			// The fan's roar.
 			FanHz += (FanHzT - FanHz) * KFanHz;
 			FanG += (FanGT - FanG) * KFan;
-			if (FanG > 1e-6) Y += FanBp.Run(White()) * FanG;
+			if (FanG > 1e-6) Y += (Rec && !Rec->Fan.empty() ? Loop(Rec->Fan, 11, Speed(FanHz, RecL::FanRef)) * RecL::Fan : FanBp.Run(White())) * FanG;
 			// Rattle at a slow idle, in time with her firing.
 			FirePh += Beat / Sr;
 			if (FirePh >= 1) FirePh -= 1;
 			const double RattleT = RattleBase * std::fabs(std::sin(FirePh * Pi));
 			RattleG += (RattleT - RattleG) * KRattle;
-			if (RattleG > 1e-6) Y += RattleHp.Run(White()) * RattleG;
+			if (RattleG > 1e-6) Y += (Rec && !Rec->Rattle.empty() ? Loop(Rec->Rattle, 12, 1.0) * RecL::Rattle : RattleHp.Run(White())) * RattleG;
 			// The brakes' squeal: two notes that beat, through a narrow band.
 			SqHz += (Note - SqHz) * KSqHz;
 			SqG += (SqGT - SqG) * KSq;
@@ -525,7 +579,7 @@ void FTruckLayers::Render(float* Out, int N)
 			if (TrickleG > 1e-6) Y += (Rec && !Rec->Trickle.empty() ? Loop(Rec->Trickle, 9, 1.0) * RecL::Trickle : TrickleBp.Run(White())) * TrickleG;
 			const double SpurtT = bSpurt ? L::Spurt * std::min(1.0, Rpm / 200) * (0.5 + 0.5 * std::max(0.0, std::sin(Now * 2 * Pi * Beat))) : 0;
 			SpurtG += (SpurtT - SpurtG) * KSpurt;
-			if (SpurtG > 1e-6) Y += SpurtBp.Run(White()) * SpurtG;
+			if (SpurtG > 1e-6) Y += (Rec && !Rec->Spurt.empty() ? Loop(Rec->Spurt, 13, 1.0) * RecL::Spurt : SpurtBp.Run(White())) * SpurtG;
 			const double OilT = F.bOilRun ? L::Oil * (0.4 + 0.6 * std::min(1.0, F.OilLevel)) * (0.6 + 0.4 * std::sin(Now * 11) * std::sin(Now * 4.7)) : 0;
 			OilG += (OilT - OilG) * KOil;
 			if (OilG > 1e-6) Y += (Rec && !Rec->OilRun.empty() ? Loop(Rec->OilRun, 8, 1.0) * RecL::Oil : OilBp.Run(White())) * OilG;
@@ -552,6 +606,19 @@ void FTruckLayers::Render(float* Out, int N)
 		}
 		for (FOne& O : Ones)
 			if (O.bOn) Y += One(O);
+		for (FTake& T : Takes)
+			if (T.S)
+			{
+				const size_t I = size_t(T.Pos);
+				if (I + 1 >= T.S->size())
+				{
+					T.S = nullptr;
+					continue;
+				}
+				const double A = T.Pos - double(I);
+				Y += T.Gain * ((*T.S)[I] * (1 - A) + (*T.S)[I + 1] * A);
+				T.Pos += (Rec ? Rec->Rate : Rate) / Rate;
+			}
 		Out[i] += float(Y);
 	}
 }

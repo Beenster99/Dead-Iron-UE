@@ -1,5 +1,13 @@
 # Workshop sounds
 
+Every sound here is generated with ElevenLabs sound effects (paid plan, commercial use). On 10 December 2026 the last
+files that were computed or cut from Dead Iron's recordings (jack_stroke, jack_creak, jack_lower, torque_beep,
+telephone_ring, metal_drop, sprocket_clack, coupling_clunk, winch_squeal, cable_ping) were made again with ElevenLabs
+under the same names and loudness (Tools/sound/make_elevenlabs.py), and sc_door_thump_* and sc_ping_0 were added. Their
+old makers are deleted. The notes below say what each file is for; where they say "synthesised" or "made from Dead
+Iron's", that was the earlier version.
+
+
 The sandblaster and spray gun, copied unchanged from Torque Shed UE (Beenster99/torque-shed-ue,
 Data/Audio/TS/synth: that project's own synthesised sounds).
 

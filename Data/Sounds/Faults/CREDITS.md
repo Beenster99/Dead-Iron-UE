@@ -8,7 +8,7 @@ chosen by the project's owner from the soundscape sample packs on 2 December 202
 |---|---|---|
 | nail.wav | a dribbling injector's hard knock on its cylinder's firing | generated with ElevenLabs sound effects (paid plan, commercial use), trimmed to 70 ms |
 | gasket_tick.wav | a head gasket blown between two cylinders: a tick of escaping gas on both | generated with ElevenLabs, take 3, trimmed to 60 ms |
-| exhaust_pop.wav | unburnt fuel banging in the exhaust after a misfire (weak spark), and on a rich engine's overrun | recording supplied by the project's owner, trimmed to the bang and its tail |
+| exhaust_pop.wav | unburnt fuel banging in the exhaust after a misfire (weak spark), and on a rich engine's overrun | generated with ElevenLabs, 10 Dec 2026 (every sound from ElevenLabs), set to the loudness of the owner's recording it replaced |
 | carb_spit.wav | a lean carburettor popping back through its intake | generated with ElevenLabs, trimmed to 120 ms |
 | rich_burble.wav | a rich mixture's low woolly burble (loops) | generated with ElevenLabs (loop) |
 

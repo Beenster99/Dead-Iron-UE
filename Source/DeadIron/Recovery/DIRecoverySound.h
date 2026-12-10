@@ -61,6 +61,9 @@ private:
 	std::atomic<float> WantHz{120.f}, WantLevel{0.f};
 	float Phase = 0.f, Lp = 0.f, Level = 0.f;
 	const std::vector<float>* Motor = nullptr;
+	// (10 Dec 2026) A hoist's or roller door's hum: silent (their recorded motor layers carry them, Data/Sounds/Workshop
+	// hoist_lift and door_motor); only a recovery winch falls back to the computed hum without its recording.
+	bool bQuietHum = false;
 	double MotorPos = 0;
 	// Burst.
 	TArray<FThump> Parts;
