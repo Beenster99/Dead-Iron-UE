@@ -524,6 +524,8 @@ sound"), not Dead Iron's bolt drop.
 A part's finish also carries how far it has rusted through (`Holes`) and its dents with their chipped paint;
 the rust is drawn by Dead Iron's rust field rather than a uniform patch. See [Condition.md](Condition.md).
 
+**Drawing (8 Dec 2026):** the blaster, the guns and the oil can are now the hand-authored Niagara systems `NS_DIBlast`, `NS_DIPaintSpray` and `NS_DIOilSpray` (Docs/WorkshopFx.md); the washer jet is separate.
+
 ## 0.13.0 playtest polish (9 Dec 2026)
 
 - **The ring is where it hits.** The jet is drawn, and lays the fine mask, from the gun's nozzle straight at the
