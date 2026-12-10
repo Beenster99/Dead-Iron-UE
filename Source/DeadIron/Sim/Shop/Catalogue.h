@@ -23,6 +23,10 @@ namespace DeadIronSim
 {
 struct Json;
 }
+namespace DeadIronLoop
+{
+struct ScarcityTuning;
+}
 
 namespace DeadIronShop
 {
@@ -90,6 +94,16 @@ struct Item
 	// primer, a colour, a top coat. Shelf is its name there ("primer", "paint7").
 	bool bShelf = false;
 	std::string Shelf;
+
+	// (Game loop L3, Docs/RestoreOrBreak.md) A big part (an engine, a gearbox, an axle, a cab or body panel,
+	// glass), and whether it is scarce: big, of a kind that isn't common (Sim/Loop/Scarcity.h). A scarce part
+	// costs its Premium over the list in every grade, the makers have one on NewIn of days, Mr Hughes's
+	// chances are times ReconBy and UsedBy, and one not in today comes to order in OrderDays shop days.
+	// Supply: the book's words ("hard to come by"). Set by Catalogue::SetScarcity; as below without it.
+	bool bBig = false, bScarce = false;
+	double Premium = 1, NewIn = 1, ReconBy = 1, UsedBy = 1;
+	int OrderDays = 0;
+	std::string Supply;
 };
 
 struct Group
@@ -186,6 +200,10 @@ public:
 	// Every price on an Economy level (Contracts/Economy.h): list price times Prices, fuel times Fuel as
 	// well, to the nearest pound, never under one. 1, 1 puts the list prices back.
 	void Reprice(double Prices, double Fuel);
+	// (Game loop L3) Marks every part big or scarce by those rules, and prices it again with its premium.
+	void SetScarcity(const DeadIronLoop::ScarcityTuning& T);
+	// What it costs new without its scarcity's premium (what Mr Hughes pays on).
+	static int ListOf(const Item& I);
 
 private:
 	std::vector<Item> Items;
@@ -193,6 +211,7 @@ private:
 	std::vector<std::pair<std::string, std::string>> KindList;
 	std::vector<Group> PartGroups, KitGroups, UpgradeGroups;
 	double PriceScale = 1, Recon = 0.45, Used = 0.25;
+	double LastPrices = 1, LastFuel = 1;
 };
 
 // (V6) Why an item is not sold to a team whose contracts are open to TierOpen ("" if it is).
