@@ -23,7 +23,7 @@
   {
    "id": "gears",
    "title": "Her clutch, gears or drive are wrong",
-   "say": "She slips, lurches off and stalls, jumps out of gear, or the engine pulls and the wheels don't.",
+   "say": "She slips, lurches off and stalls, jumps out of gear, low range or the front drive won't go in, or the engine pulls and the wheels don't.",
    "order": 320,
    "needs": [
     "engine",
@@ -33,7 +33,7 @@
   {
    "id": "noise-under",
    "title": "A noise from underneath",
-   "say": "A squeal, whine, rumble or clunk from under her as she runs or drives.",
+   "say": "A squeal, whine, rumble or clunk from under her, or a vibration that grows with her speed, as she runs or drives.",
    "order": 330,
    "needs": [
     "engine",
@@ -236,6 +236,31 @@
    ]
   },
   {
+   "id": "range-select",
+   "ask": "Stopped and running, clutch down: move the range lever to low, then the front drive lever in. Does each go into its notch?",
+   "short": "Low range goes in?",
+   "why": "The two levers work her transfer box, on the back of her gearbox, through rods underneath; a lever that stops short of its notch is a bent rod, not a worn box.",
+   "tool": "",
+   "where": "gearbox",
+   "order": 325,
+   "needs": [
+    "engine",
+    "wheels",
+    "slot:gearbox"
+   ],
+   "answers": [
+    {
+     "id": "engages",
+     "say": "Both go in",
+     "ok": true
+    },
+    {
+     "id": "stops-short",
+     "say": "A lever stops short"
+    }
+   ]
+  },
+  {
    "id": "rear-jacked",
    "ask": "Jack her rear wheels clear, start her and put her in first. Do the rear wheels turn?", "short": "Rear wheels turn?",
    "why": "The propeller shaft drives the axle's differential, and a half shaft each side takes it to the wheel; a snapped one turns nothing, and on an open diff neither wheel gets drive.",
@@ -344,6 +369,31 @@
     {
      "id": "clunks",
      "say": "Slack that clunks"
+    }
+   ]
+  },
+  {
+   "id": "shaft-spin",
+   "ask": "Jack her rear wheels clear, start her and put her in first: watch the rear propeller shaft turn. Does it run true?",
+   "short": "Prop shaft runs true?",
+   "why": "A true shaft is a steady blur as it turns; one bent out of true wobbles along its length, and shakes her harder the faster she goes.",
+   "tool": "jack",
+   "where": "shaft1",
+   "order": 337,
+   "needs": [
+    "engine",
+    "slot:joints"
+   ],
+   "answers": [
+    {
+     "id": "true",
+     "say": "It runs true",
+     "ok": true
+    },
+    {
+     "id": "wobbles",
+     "say": "It wobbles along its length",
+     "short": "It wobbles"
     }
    ]
   },
@@ -753,6 +803,19 @@
    "comesAndGoes": false
   },
   {
+   "fault": "bentTransferLinkage",
+   "symptoms": [
+    "gears"
+   ],
+   "part": "Rods from her range and front drive levers work the transfer box on the back of her gearbox: low range for crawling, and the drive to her front axle.",
+   "expect": {
+    "range-select": [
+     "stops-short"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
    "fault": "brokenHalfShaft",
    "symptoms": [
     "gears"
@@ -821,6 +884,22 @@
    "expect": {
     "shaft-twist": [
      "clunks"
+    ]
+   },
+   "comesAndGoes": false
+  },
+  {
+   "fault": "bentPropShaft",
+   "symptoms": [
+    "noise-under"
+   ],
+   "part": "A propeller shaft takes the drive from her transfer box to each axle; it must run true at the speed of her wheels times the axle's gearing.",
+   "expect": {
+    "shaft-spin": [
+     "wobbles"
+    ],
+    "shaft-twist": [
+     "tight"
     ]
    },
    "comesAndGoes": false

@@ -152,6 +152,18 @@ std::string Overrun(const Bench& B0)
 	return "stays";
 }
 
+// (V3 M7) Stopped and running, clutch down: the range lever to low, the front drive lever in. A bent linkage
+// stops each short of its notch: what the levers ask for never reaches her transfer box.
+std::string RangeSelect(const Bench& B0)
+{
+	if (!B0.Spec->HasSlot("gearbox") || B0.Spec->Tracked || B0.Spec->Gearbox.LowRange <= 1) return "";
+	Bench B = B0;
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
+	B.T.Range = 0;
+	B.T.FourWD = true;
+	return RG::RangeIn(B.T) == 0 && RG::FrontDriveIn(B.T) ? "engages" : "stops-short";
+}
+
 // Her rear jacked clear, running in first: do her rear wheels turn?
 std::string RearJacked(const Bench& B0)
 {
@@ -211,6 +223,15 @@ std::string ShaftTwist(const Bench& B)
 	for (int s = 0; s < 2; s++)
 		if (B.T.FaultIn(RG::JointPlace(s).c_str(), "worn") > 0.5) return "clunks";
 	return "tight";
+}
+
+// (V3 M7) Her rear jacked clear, running in first, the rear propeller shaft watched as it turns.
+std::string ShaftSpin(const Bench& B0)
+{
+	if (!B0.Spec->HasSlot("joints")) return "";
+	Bench B = B0;
+	if (!Started(B)) return "";   // (she won't start: the test can't be done)
+	return RG::ShaftBent(B.T, 1) > 0.5 ? "wobbles" : "true";
 }
 
 // Each wheel jacked clear and rocked top and bottom: a worn bearing lets it move on its hub.
@@ -326,11 +347,13 @@ void AddRunningObservers(ObserverTable& T)
 	T.Add("in-gear", &InGear);
 	T.Add("stall-test", &StallTest);
 	T.Add("overrun", &Overrun);
+	T.Add("range-select", &RangeSelect);
 	T.Add("rear-jacked", &RearJacked);
 	T.Add("clutch-listen", &ClutchListen);
 	T.Add("gearbox-level", &GearboxLevel);
 	T.Add("axle-level", &AxleLevel);
 	T.Add("shaft-twist", &ShaftTwist);
+	T.Add("shaft-spin", &ShaftSpin);
 	T.Add("hubs-rock", &HubsRock);
 	T.Add("spring-eyes", &SpringEyes);
 	T.Add("brake-reservoir", &Reservoir);
