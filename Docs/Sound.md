@@ -301,4 +301,11 @@ Rain and a thin engine (same day): with rain on a roof the person heard only the
 drumming played at 1.4× the open rain and buried the recorded engine, which since PR 600 had nothing under it.
 The roof factor is now 0.55 (FRainVoice::LevelFor). The recorded engine is louder (Volume 1.8, Light 0.75), its
 low-pass opens from 6 kHz, not 3.2 kHz, and each loop gains a body layer: the same recording an octave down under
-a 450 Hz low-pass, at 0.55 (the Scout "sounded like a 250cc").
+a 450 Hz low-pass, at 0.4 (the Scout "sounded like a 250cc").
+
+Bigger engines (0.15.1): every truck's engine loops (idle, low, mid, high, load) and the Scout's petrol loops were
+remade from "big" prompts in Tools/sound/make_elevenlabs.py: a ten-litre six-cylinder diesel with a deep bass exhaust
+and clatter on top, a howl and turbo whine at the top end and under load, and a four-litre straight-six petrol for
+the Scout. They are much darker than the old takes (spectral centroid about 1 kHz, was 3.9 kHz). The steadiest of two
+takes each was used. Raw takes are in /mnt/project-files/soundscape/all-el/raw-big (1,840 credits). The loops keep their
+slots' revs. Each needs Tools/ue_build_fix.py on the PC to import.

@@ -19,7 +19,7 @@ namespace DIEngineAudioDetail
 constexpr float Volume = 1.8f;
 // Her body: each loop again an octave down, under a low-pass, so a big engine's weight is felt under the recording's
 // firing (the same recording, slowed: no computed tone).
-constexpr float BodyGain = 0.55f, BodyPitch = 0.5f, BodyTone = 450.f;
+constexpr float BodyGain = 0.4f, BodyPitch = 0.5f, BodyTone = 450.f;
 constexpr float RateMin = 0.25f, RateMax = 1.6f;
 constexpr float Light = 0.75f;   // her voice at no fuel, running
 constexpr float Motored = 0.7f;  // turning but not firing
