@@ -100,9 +100,12 @@ std::string S(const std::string& A, const char* B) { return A + ": " + B; }
 int main()
 {
 	SIMTEST_SECTION("Six leaks, each by its own rule");
-	const char* const Split[] = {"ranger", "carrier", "surveyor", "scout", "drover", "colossus", "wayfarer"};
-	for (const char* Kind : Split)
+	// (Every wheeled kind with an engine, whose engine is split into the pieces that leak: kinds.json.)
+	const std::vector<std::string> Split = SimTest::KindsOf({"truck", "swimmer"});
+	SIMTEST_CHECK(Split.size() >= 7, "every truck's engine is split");
+	for (const std::string& KindS : Split)
 	{
+		const char* Kind = KindS.c_str();
 		Rig R;
 		if (!SIMTEST_CHECK(R.Load(Kind), (std::string(Kind) + " loads").c_str())) continue;
 		bool Every = true;
@@ -276,7 +279,7 @@ int main()
 	SIMTEST_CHECK(LoadOilSourcesFile("Data/Leaks/oil_sources.json", Oil, &Error), "Data/Leaks/oil_sources.json loads");
 	if (!Error.empty()) std::printf("  %s\n", Error.c_str());
 	const V3 Level{0, -1, 0};
-	for (const char* Kind : Split)
+	for (const std::string& Kind : Split)
 	{
 		auto It = Oil.find(Kind);
 		if (!SIMTEST_CHECK(It != Oil.end(), (std::string(Kind) + " has her oil sources").c_str())) continue;

@@ -51,8 +51,8 @@ void UDIManualHands::TickComponent(float DeltaTime, ELevelTick TickType, FActorC
 	APlayerController* PC = LocalPC();
 	UDIManualsSubsystem* Shelf = UDIManualsSubsystem::Get(this);
 	UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
-	// (The Economy setting's hardest level, the person, 9 Dec 2026: a truck's manual is on the shelf only once
-	// that kind has been surveyed, or owned. Hidden on this machine until then.)
+	// (The book shows only what you have discovered, new vehicles plan N0b: a truck's manual is on the shelf
+	// only once the team has discovered that kind. Hidden on this machine until then.)
 	if (PC && Shelf)
 		for (const UDIManualsSubsystem::FOnShelf& S : Shelf->Books())
 			if (AActor* A = S.Actor.Get())
@@ -121,7 +121,7 @@ bool UDIManualHands::OpenBook(const FString& Kind, int32 Page)
 	if (!PC || !Shelf || PC->IsMenuUp()) return false;
 	if (!Readable(Kind))
 	{
-		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] manuals: the %s book isn't on the shelf yet: survey one first (Economy: hard up)."), *Kind);
+		UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] manuals: the %s book isn't on the shelf yet: the team hasn't discovered one (Docs/Discovery.md)."), *Kind);
 		return false;
 	}
 	TSharedPtr<const DeadIronManuals::Book> B = Shelf->Open(Kind);
@@ -137,7 +137,7 @@ bool UDIManualHands::OpenBook(const FString& Kind, int32 Page)
 bool UDIManualHands::Readable(const FString& Kind) const
 {
 	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
-	return !Con || Con->ManualOpen(FName(*Kind));
+	return !Con || Con->Known(FName(*Kind));
 }
 
 bool UDIManualHands::GlowShown() const { return Glow && Glow->IsVisible(); }

@@ -28,6 +28,18 @@
    "name": "Recovery kit"
   }
  ],
+ "shedKit": [
+  {
+   "_note": "Shed equipment that is a machine of its own, listed on the Kit aisle (Docs/Shop.md). `stands`: the shed order sheet offer it is (Sim/Shed/Orders.h); its price must match Data/Contracts/prices.json kinds (shop_test checks).",
+   "id": "engineCrane",
+   "name": "Engine crane",
+   "group": "equipment",
+   "kg": 68,
+   "price": 150,
+   "stands": "crane",
+   "for": "A folding engine crane: pump the handle to lift an engine or gearbox out, push it about on its castors"
+  }
+ ],
  "supplies": {
   "primerLitresPerM2": 0.25,
   "paintLitresPerM2": 0.3,

@@ -33,7 +33,11 @@ void SDIShopRadioPage::Construct(const FArguments& InArgs)
 {
 	Hands = InArgs._Hands;
 	Filter.Aisle = DeadIronShop::EAisle::Parts;
-	Filter.Kind = "ranger";
+	// (The first kind the book shows: only what the team has discovered is in it, Docs/Discovery.md.)
+	{
+		const std::vector<std::pair<std::string, std::string>> Shown = UDIShopSubsystem::Catalogue().ShownKinds();
+		Filter.Kind = Shown.empty() ? std::string("scout") : Shown.front().first;
+	}
 	Filter.bSoldOnly = true;
 	const int32 Wait = FMath::RoundToInt(float(UDIShopSubsystem::TradeRules().RadioWait / 60.0));
 	ChildSlot
@@ -106,7 +110,7 @@ void SDIShopRadioPage::RebuildChips()
 	if (Filter.Aisle == DeadIronShop::EAisle::Parts)
 	{
 		TSharedRef<SWrapBox> Kinds = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
-		for (const std::pair<std::string, std::string>& K : C.Kinds())
+		for (const std::pair<std::string, std::string>& K : C.ShownKinds())
 			Kinds->AddSlot()[Chip(RS(K.second), Filter.Kind == K.first, FOnClicked::CreateSP(this, &SDIShopRadioPage::OnKind, RS(K.first)))];
 		ChipBox->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)[Kinds];
 	}

@@ -105,6 +105,7 @@ const char* TestOnHer(const std::string& Check)
 		{"fuel-filter-look", "Take her fuel filter off and look at its element in your hand."},
 		{"sump-look", "Take her sump off and look at the oil pump's pickup screen in it, in your hand."},
 		{"pump-weep", "The torch on her water pump a moment."},
+		{"union-crack", "Bonnet up: the torque wrench on an injector's pipe union a moment, cracking it."},
 		{"fins-look", "The torch on her radiator a moment."},
 	};
 	for (const auto& W : Ways)
@@ -226,6 +227,7 @@ const std::vector<AimTest>& AimTests()
 		{"multimeter", {"glow*"}, "check:glow-test"},
 		{"torch", {"earthStrap"}, "check:earth-look"},
 		{"torch", {"waterPump"}, "check:pump-weep"},
+		{"spanner", {"injectors", "injector*"}, "check:union-crack"},
 		{"torch", {"radiator"}, "check:fins-look"},
 		{"", {"earthStrap"}, "check:earth-look"},
 		{"listeningRod", {"clutch", "releaseBearing", "gearbox"}, "check:clutch-listen"},

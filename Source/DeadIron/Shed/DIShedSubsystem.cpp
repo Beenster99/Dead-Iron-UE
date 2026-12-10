@@ -147,7 +147,12 @@ const std::vector<DeadIronShed::Offer>& UDIShedSubsystem::Offers()
 		const DeadIronSim::HitchSpec* H = Trucks ? Trucks->HitchOf(FName(UTF8_TO_TCHAR(K.c_str()))) : nullptr;
 		return H && H->IsTrailer;
 	};
-	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer);
+	// (A find-only kind is never on the board: Data/Vehicles/kinds.json, Docs/NewVehicles.md.)
+	DeadIronSim::Json KindsFile;
+	const FString KindsPath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/kinds.json"));
+	const bool bKinds = DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*KindsPath), KindsFile, &Err);
+	if (!bKinds) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shed: the noticeboard can't read %s: %s"), *KindsPath, UTF8_TO_TCHAR(Err.c_str())); }
+	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer, bKinds ? &KindsFile : nullptr);
 	// (V3, Docs/V3.md) The pilot variants, each beside its base kind.
 	DeadIronShed::AddVariants(OfferList, ADITruck::Variants());
 	return OfferList;
@@ -393,8 +398,9 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 				Said = Why.IsEmpty() ? FString(TEXT("The purse can't pay for her")) : Why;
 				return false;
 			}
-			// (Its papers come with it: on the hardest Economy level its manual opens.)
-			if (bCutPrice && Con) Con->HostMarkSurveyed(Kind);
+			// (Its papers come with it: buying one discovers its kind, quietly, so the purse's line stays up.
+			// Docs/Discovery.md.)
+			if (bCutPrice && Con) Con->HostMarkSurveyed(Kind, true);
 			// Her body at the condition's age, and her engine and systems found in its state (one her kind
 			// can be found in: otherwise one of the yard's faults, or sound for a runner).
 			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(In->Age));

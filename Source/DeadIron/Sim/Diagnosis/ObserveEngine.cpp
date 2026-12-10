@@ -200,6 +200,14 @@ std::string FuelLineLook(const Bench& B)
 	if (!B.HasEngine() || !Has(B, "fuelLine")) return "";
 	return Seen(B.T, "fuelLine", "crushed") ? "crushed" : Seen(B.T, "fuelLine", "perished") ? "perished" : "sound";
 }
+// Bled, the stop pushed in, an injector's pipe union cracked, and cranked: does fuel spurt from it each turn?
+std::string UnionCrack(const Bench& B)
+{
+	if (!Diesel(B) || !Has(B, "injection") || !Has(B, "injectors")) return "";
+	const TruckState& T = B.T;
+	const bool bFed = T.Systems.Tank > 0.5 && !T.IsGone("injection") && !T.IsGone("fuelPump") && !T.IsGone("fuelLine") && !T.IsGone("tankGauze") && !T.IsGone("fuelFilter");
+	return bFed && !DeadIronSim::InjectionFailed(*B.Spec, T) ? "spurts" : "none";
+}
 std::string FuelFilterLook(const Bench& B) { return B.HasEngine() && Has(B, "fuelFilter") ? (Seen(B.T, "fuelFilter", "blocked") ? "blocked" : "clean") : ""; }
 std::string PumpWeep(const Bench& B) { return B.HasEngine() && Has(B, "waterPump") ? (Seen(B.T, "waterPump", "leaking") ? "weeping" : "dry") : ""; }
 std::string FinsLook(const Bench& B) { return B.HasEngine() && Has(B, "radiator") ? (Seen(B.T, "radiator", "fins") ? "packed" : "clear") : ""; }
@@ -235,6 +243,7 @@ void AddEngineObservers(ObserverTable& T)
 	T.Add("hose-look", &HoseLook);
 	T.Add("fuel-line-look", &FuelLineLook);
 	T.Add("fuel-filter-look", &FuelFilterLook);
+	T.Add("union-crack", &UnionCrack);
 	T.Add("pump-weep", &PumpWeep);
 	T.Add("fins-look", &FinsLook);
 	T.Add("sump-look", &SumpLook);

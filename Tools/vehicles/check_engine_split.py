@@ -15,7 +15,9 @@ import struct
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-KINDS = ["ranger", "carrier", "surveyor", "scout", "drover", "colossus", "wayfarer"]
+# Every wheeled kind with an engine (Data/Vehicles/kinds.json, the new-vehicle kit: Docs/NewVehicles.md).
+KINDS = [k for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Data", "Vehicles", "kinds.json")))["kinds"].items()
+         if v["class"] in ("truck", "swimmer")]
 PIECES = ["engine", "cylinderHead", "rockerCover", "sump", "oilFilter", "rearSeal"]
 LEAKS = ["sumpPlug", "oilFilter", "rockerCover", "sump", "rearSeal", "cylinderHead"]
 
