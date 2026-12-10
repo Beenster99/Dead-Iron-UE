@@ -22,6 +22,8 @@
  },
  "mist": { "below": 45, "air": 10 },
  "haze": { "from": 2, "full": 0, "stackLoad": 0.2, "steamOver": 6 },
+ "_cough": "A misfire (the beat her engine's voice drops): a gap in the smoke (s), then a few thicker (x thick), bigger (x size), faster (x push) puffs, grey share of the way to the grey colour; no two closer than every (s).",
+ "cough": { "gap": 0.09, "puffs": 4, "thick": 2.2, "size": 1.7, "push": 1.6, "grey": 0.4, "every": 0.16 },
  "kinds": {
   "scout":    { "year": 1988, "soot": -0.2 },
   "wayfarer": { "year": 1990, "soot": -0.2 },

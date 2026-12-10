@@ -314,6 +314,31 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 	if (Dt <= 0.f) return;
 	if (!bBuilt && GetWorld() && GetWorld()->IsGameWorld()) Build();
 	Rpm = FMath::Abs(Rpm);
+	// A cylinder that misses is a beat missing from her voice: the model's roughness (air in the fuel, a cold
+	// engine's stumble) as beats dropped at random, one firing stroke long. Rolled here for both voices, so her
+	// exhaust can cough on the very beat that is heard missing (MissedNow, Docs/Exhaust.md).
+	bool bMiss = false;
+	bMissedNow = false;
+	if (bRunning && Rough > 0.01f && Rpm > 50.f)
+	{
+		const float Beat = 120.f / (Rpm * Cylinders); // s between firings
+		MissClock += Dt;
+		while (MissClock >= Beat)
+		{
+			MissClock -= Beat;
+			if (FMath::FRand() < Rough * 0.5f)
+			{
+				if (MissFor <= 0.f) bMissedNow = true;
+				MissFor = Beat;
+			}
+		}
+		if (MissFor > 0.f)
+		{
+			bMiss = true;
+			MissFor -= Dt;
+		}
+	}
+	else MissFor = 0.f;
 	if (Meta)
 	{
 		Meta->SetFloatParameter(TEXT("Rpm"), Rpm);
@@ -326,24 +351,6 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 	}
 	else
 	{
-		// A cylinder that misses is a beat missing from her voice: the model's roughness (air in the
-		// fuel, a cold engine's stumble) as beats dropped at random, one firing stroke long.
-		bool bMiss = false;
-		if (bRunning && Rough > 0.01f && Rpm > 50.f)
-		{
-			const float Beat = 120.f / (Rpm * Cylinders); // s between firings
-			MissClock += Dt;
-			while (MissClock >= Beat)
-			{
-				MissClock -= Beat;
-				if (FMath::FRand() < Rough * 0.5f) MissFor = Beat;
-			}
-			if (MissFor > 0.f)
-			{
-				bMiss = true;
-				MissFor -= Dt;
-			}
-		}
 		const float Beat = bMiss ? 1.f - MissDip : 1.f;
 		// How much of her voice there is: running, all of it and louder with the fuel; turning but
 		// not firing, what is left is compression and the gear train, fading with her speed.

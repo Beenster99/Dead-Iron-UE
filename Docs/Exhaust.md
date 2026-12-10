@@ -23,6 +23,17 @@ How sooty a kind is (`Sootiness`, 0..1) comes from the year her engine was built
 `kinds`, older is blacker; 1955 is fully old, 1992 fully new) and her mass (2 t small, 18 t big), with a trim
 per kind. Now: Scout and Wayfarer 0.0, Surveyor 0.4, Ranger and Carrier 0.5, Drover 0.9, Colossus 0.93, Thane 1.0.
 
+### A misfire coughs (10 Dec 2026)
+
+A rough-running engine (air in the fuel, a cold stumble, a dead plug or injector) drops beats from its
+voice. The same dropped beat now shows at the stack: `UDIEngineAudio::Feed` rolls the misses for both of
+its voices and reports `MissedNow()`, `UDIFixComponent::ExhaustFeed` passes it as `ExhaustIn::Missed`
+(with `Rough`), and `UDIExhaustComponent::Feed` calls `Plume::Cough`. The smoke stops for a short gap,
+then the next firing kicks out a few thicker, bigger, faster puffs, part way to the grey of unburnt fuel.
+No two coughs come closer than `cough.every`, so a very rough engine chuffs rather than pours. The puffs
+go through the same arrays to NS_DIExhaust, so no editor change is needed. Numbers: `cough` in
+Data/Exhaust/exhaust.json.
+
 ## How it is drawn
 
 `UDIExhaustComponent` (made by each truck's `UDIFixComponent`, which feeds it each frame through

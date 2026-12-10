@@ -53,7 +53,11 @@ public:
 	// unit vector), as the look says, then every puff on, in the wind (m/s). Scale (0..1) thins the rate
 	// for distance (the game's level of detail).
 	void Step(double Dt, const P3& At, const P3& Vel, const P3& Out, const ExhaustLook& L, const P3& Wind, double Scale = 1);
-	void Clear() { Puffs.clear(); Owed = 0; }
+	void Clear() { Puffs.clear(); Owed = 0; GapLeft = 0; bCoughDue = false; }
+	// A missed beat (Exhaust.h CoughSpec): the smoke stops for the gap, then the next Step kicks out a cough
+	// of thicker, bigger puffs. Ignored while one is under way or too soon after the last. True if it took.
+	bool Cough(const LookSpec& L);
+	int Coughs() const { return CoughCount; }
 	// A roof over the mouth (a shed's, metres up in the same frame as At): puffs rise to it and spread out
 	// under it instead of going through. NoCeiling: open sky.
 	static constexpr double NoCeiling = 1e9;
@@ -71,6 +75,11 @@ private:
 	int Max;
 	uint32_t Rng;
 	double Owed = 0, Time = 0, Ceiling = NoCeiling;
+	LookSpec::CoughSpec CoughNow;
+	Rgb CoughPale;
+	double GapLeft = 0, LastCough = -1e9;
+	bool bCoughDue = false;
+	int CoughCount = 0;
 	std::vector<Puff> Puffs;
 	double Rand();
 };
