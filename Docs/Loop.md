@@ -1,0 +1,88 @@
+# Closing the game loop
+
+The person's plan (Claude Doc "Dead Iron UE: closing the game loop plan", approved and started 9 Dec 2026):
+bend the line "a call comes in, you find the wreck, assess it, move it, restore or sell it" into a circle, so
+what you restore helps you find, reach and pay for the next wreck. Stages: L0 groundwork, L1 restored trucks
+earn their keep, L2 commissions, L3 restore or break, L4 provenance, L5 weather windows. The estate changing
+through your work is on the subs bench (not built).
+
+The person's answers (9 Dec): standing work yes; scarce big parts: common trucks mostly available, rare ones
+often not; modern kit lowers a collector's price; commissions sometimes delivered to the customer and sometimes
+collected at the yard (the customer brings a vehicle and trailer, and the team loads the truck on and straps it
+down); nothing else dropped.
+
+Numbers: `Data/Loop/loop.json`. Plain rules: `Source/DeadIron/Sim/Loop`, checked by `SimTest/Loop`. Game side:
+`Source/DeadIron/Loop`. Hands-off check: `Tools/loop_test.ps1` (`-DILoopTest=host|guest`).
+
+## L0: groundwork
+
+Invisible to the player for now: the later stages read it.
+
+### A truck's history (`Sim/Loop/History.h`)
+
+Every truck the team owns remembers:
+
+- **Where it came from** (`EOrigin`): `start` (the truck a new game starts with, or a level's start truck),
+  `bought` (ordered off the shed's board, with the condition it came in: new, rough, nonrunner, wreck), or
+  `wreck` (a rumoured wreck the team moved more than 40 m from where it lay: Docs/Wreck.md). It is set once and
+  never changes. Its teardown age then, and the hour of play.
+- **Who worked on it**: every player who took a part off or put one on, by name, once each.
+- **What is in each place** (`EFate`), for the places that are not as it came: `reused` (its own part, taken
+  off and put back), `renewed` (a new or reconditioned part from the parts book), `salvaged` (a part off
+  another truck, which truck, and whether that part was a wreck's). A place blasted, primed, painted or worked
+  on (on the truck or off it) is marked worked. A place with nothing in it counts as missing.
+- **How far restored** (`Counts::Restored`): the share of its counted places (a part of its own the survey
+  counts: at least 5 kg, not an upgrade, not for show) that the team's hand is in. A truck recovered as a wreck
+  is **the yard's own restoration** from `restoredShare` (0.3). L1's bonus and the despatcher's "that Colossus
+  you dragged out of the bog" read this.
+
+A rumoured wreck kept for good now becomes the team's own truck (`DIOwned`): saved with the yard, and sellable
+from the F2 sheet like any other (as a wreck it sells for a wreck's price: Docs/Shop.md "Selling a truck").
+
+### What a truck can do (`Sim/Loop/Capability.h`)
+
+One list, worked out from the truck and its fitted kit as it stands, from the same tuning the game drives it
+with (`UDIVehicleUpgradeSubsystem::TuningFor`: its kind's tuning, the engine in its bay, its working upgrades'
+edits): front winch (kg of pull, m of line; none while its winch part is off), second winch, crane (the most
+it lifts close in with its legs down, and its reach; an upgrade's or the Drover's own), deck, underlift, tow
+rating, payload, wading depth (its intake or its snorkel's head while that is on, less 0.15 m), snow (0 road
+tyres, 1 its own, 2 mud tyres, 3 chains or tracks), tracks, blade, spade. A worn upgrade past half its effect
+doesn't count. What no tuning says (payloads, a tow rating where the tuning has none, springs' extra payload,
+tyres in snow) is in `loop.json` "capability".
+
+A job asks for it with needs (`Need`: `crane:2000`, `tow:8000`, `winch`, `tracks`...), and a card says what is
+missing in plain words ("needs a crane (2 t), needs 8 t towing"). L1 puts needs on job types.
+
+### Parts with an identity (`PartTag`)
+
+Every part off a truck (`ADILoosePart::Tag`) carries its kind and place, the truck it came off (its first
+truck, for a part salvaged before), what it was on that truck, whether it was a wreck's own part, whether it
+was bought new, and whether the team has worked on it. Parts from the parts book come tagged new
+(reconditioned ones too); used ones as off some truck. A part with no tag (from before L0) goes on as salvaged.
+
+### In the game (`Source/DeadIron/Loop`)
+
+- `UDITruckLoop` on every truck (the host adds it as each arrives; it replicates): its history and its list,
+  each sent as its text, so a friend reads the same as the host.
+- `UDILoopSubsystem`: origins (the shed's order board and the director call `HostBecame`; any other owned
+  truck with none yet is the start's, or a wreck if its teardown is a wreck's age), parts off and on
+  (`UDITeardownComponent` calls `HostPartOff` / `HostPartOn`), the list worked out again whenever a truck's
+  upgrades, places gone or engine change, and the save section `loop` (each owned truck's history by its
+  actor name, put back once the trucks section has stood the trucks again).
+
+### Checks
+
+- `SimTest/Loop`: origins set once; a wreck's part comes off tagged as one; own part back is reused, a new one
+  renewed, a used one salvaged (and from which truck, and whether off a wreck); a salvaged part off again keeps
+  its first truck; worked marks; counts, the restored share and the yard's own restoration; every field of a
+  history and a tag saved and read back; the list as kit goes on and off (winch off, snorkel, cranes, a worn
+  crane, chains, road tyres, springs, rear winch, the Carrier's deck, the Thane's tracks, an underlift); needs,
+  their words, and the list over the network.
+- `-DILoopTest=host|guest` (`Tools/loop_test.ps1`): see `Source/DeadIron/Loop/DILoopTest.h`.
+
+## Not done yet
+
+- L1 to L5.
+- Loose parts are not saved (as before L0): a part lying in the shed at a save is gone when the game is
+  loaded. L3's stores will need them saved.
+- A truck's history and list are not shown to the player yet (L1's sale screen and job cards will).
