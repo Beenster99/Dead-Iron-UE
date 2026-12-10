@@ -280,3 +280,19 @@ files (soundscape/all-el/raw). The old makers of computed or Dead Iron-cut sound
 
 - Footsteps (Dead Iron has none).
 - The engine's MetaSound (`/Game/Fix/Sounds/MS_Engine`) is still not built; the crossfaded loops play instead.
+
+## 0.15.0's silent idle, and every sound layered (10 December 2026)
+
+0.15.0 cranked and then idled in silence. Each truck's recorded engine loops (Fix/DIEngineAudio) were started
+when it was built and left playing at volume 0.001 while it was off; Unreal culls a voice that quiet and a culled
+one never came back. The computed pipes had covered this up until PR 600 switched them off. A parked fleet's
+whispering loops also held voices that the doors and tools needed. Now a loop starts when it is wanted and stops
+when it is not (KeepAlive). Engine voices have priority 4 and are always looping, whatever their import says.
+
+The voice limit is 256 (Config/DefaultEngine.ini). The packaged sound check (ADISoundCheck, Tools/sound_test.ps1)
+now also:
+- takes a recorded engine beside the listener through off, cranking and idling, and fails unless every loop it
+  wants is playing and not virtualised;
+- plays every sound in `Required()` at once, on top of the weather and that engine, and fails if any one of them
+  is dropped, virtualised or stops before 80% of its length (or of the 5 s watched).
+Any new recorded sound goes in `Required()` so that it is checked too.

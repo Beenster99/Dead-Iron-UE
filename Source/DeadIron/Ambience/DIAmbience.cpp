@@ -534,6 +534,36 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 		Pipes->Feed(560.f, 0.15f, 0.f, 1.f, Idle, 0.016f);
 		if (UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, Pipes, 0.6f)) C->FadeOut(2.5f, 0.f);   // sound-reach: 2D, the sound check
 	}
+	// The engine beside the listener: off till 4.5 s, cranking till 6 s, then idling; read at 9 s.
+	if (bPlayed)
+	{
+		if (!EngineCheck)
+		{
+			EngineCheck = NewObject<UDIEngineAudio>(this, TEXT("DIEngineAudioCheck"));
+			SetRootComponent(EngineCheck);
+			EngineCheck->RegisterComponent();
+		}
+		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+		{
+			FVector Ear, Front, Right;
+			PC->GetAudioListenerPosition(Ear, Front, Right);
+			SetActorLocation(Ear + Front * 300.0);
+		}
+		const float Dt = FMath::Max(DeltaSeconds, 0.001f);
+		if (bEngineRead) EngineCheck->Feed(0.f, 0.f, false, false, 0.f, 80.f, 560.f, Dt);
+		else if (Age < 4.5) EngineCheck->Feed(0.f, 0.f, false, false, 0.f, 20.f, 560.f, Dt);
+		else if (Age < 6.0) EngineCheck->Feed(150.f, 0.3f, true, false, 0.f, 20.f, 560.f, Dt);
+		else EngineCheck->Feed(600.f, 0.15f, false, true, 0.f, 40.f, 560.f, Dt);
+		if (!bEngineRead && Age >= 9.0)
+		{
+			bEngineRead = true;
+			EngineWanted = EngineCheck->LoopsWanted();
+			EngineSounding = EngineCheck->LoopsSounding();
+			Stage(*FString::Printf(TEXT("engine idling: %d of %d loops sounding"), EngineSounding, EngineWanted));
+		}
+	}
+	if (bPlayed && LayeredAt == -1.0 && Age >= 4.0) PlayLayered();
+	if (LayeredAt >= 0.0) WatchLayered();
 	if (!bDone && Age >= WaitSeconds)
 	{
 		bDone = true;
@@ -541,6 +571,49 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 		DISoundCheckRun::bVerdict = true;
 		Run();
 		UKismetSystemLibrary::QuitGame(this, GetWorld()->GetFirstPlayerController(), EQuitPreference::Quit, false);
+	}
+}
+
+void ADISoundCheck::PlayLayered()
+{
+	LayeredAt = Age;
+	Stage(*FString::Printf(TEXT("playing all %d recorded sounds at once"), Required().Num()));
+	for (const FString& R : Required())
+	{
+		FString Folder, Name;
+		R.Split(TEXT("/"), &Folder, &Name);
+		USoundBase* S = UDIEngineAudio::SoundOf(*Folder, Name);
+		if (!S) continue;   // (counted as missing in Run)
+		FDISoundCheckLayer L;
+		L.Name = R;
+		L.Start = Age;
+		L.Len = S->GetDuration();
+		// (Kept after it ends, to read when it did.)
+		UAudioComponent* C = UGameplayStatics::SpawnSound2D(this, S, 0.2f, 1.f, 0.f, nullptr, false, false);   // sound-reach: 2D, the sound check
+		L.bLost = C == nullptr;
+		Layered.Add(C);
+		LayerRuns.Add(L);
+	}
+}
+
+void ADISoundCheck::WatchLayered()
+{
+	const bool bClose = Age >= LayeredAt + 5.0;
+	for (int32 I = 0; I < LayerRuns.Num(); ++I)
+	{
+		FDISoundCheckLayer& L = LayerRuns[I];
+		UAudioComponent* C = Layered[I];
+		if (!C || L.End >= 0.0) continue;
+		if (Age < LayeredAt + 0.2) continue;   // (give the mixer a moment to start them)
+		if (!C->IsPlaying()) L.End = Age;
+		else if (C->IsVirtualized()) L.bLost = true;
+		if (bClose && C->IsPlaying()) C->Stop();
+	}
+	if (bClose)
+	{
+		for (int32 I = 0; I < LayerRuns.Num(); ++I)
+			if (LayerRuns[I].End < 0.0) LayerRuns[I].End = LayeredAt + 5.0;
+		LayeredAt = -2.0;   // (watched; Run reads LayerRuns)
 	}
 }
 
@@ -607,6 +680,25 @@ void ADISoundCheck::Run()
 	}
 	const int64 PipesFrames = Pipes ? Pipes->FramesMade() : 0;
 	if (PipesFrames <= 0) Bad.Add(TEXT("a truck's engine-bay voice made nothing"));
+	// Her recorded engine once she fires (0.15.0: the starter and then silence).
+	if (!bEngineRead) Bad.Add(TEXT("the recorded engine was never run"));
+	else if (EngineWanted == 0) Bad.Add(TEXT("the recorded engine idled with no loop wanted (its loops not imported?)"));
+	else if (EngineSounding < EngineWanted) Bad.Add(FString::Printf(TEXT("the recorded engine idled with only %d of its %d loops sounding"), EngineSounding, EngineWanted));
+	// Every recorded sound layered at once: each must play its length (or the 5 s watched) without being dropped.
+	TArray<FString> Cut;
+	for (const FDISoundCheckLayer& L : LayerRuns)
+	{
+		// (Played for less than most of its length, or of the 5 s watched: cut off.)
+		const double Want = 0.8 * FMath::Min(double(L.Len), 5.0) - 0.1;
+		if (L.bLost || L.End - L.Start < Want) Cut.Add(FString::Printf(TEXT("%s %.1f/%.1f s%s"), *L.Name, FMath::Max(L.End - L.Start, 0.0), FMath::Min(L.Len, 5.f), L.bLost ? TEXT(" dropped") : TEXT("")));
+	}
+	if (LayerRuns.Num() == 0) Bad.Add(TEXT("the recorded sounds were never played layered"));
+	else if (LayeredAt != -2.0) Bad.Add(TEXT("the layered sounds were not watched to the end"));
+	else if (Cut.Num())
+	{
+		TArray<FString> First(Cut.GetData(), FMath::Min(Cut.Num(), 12));
+		Bad.Add(FString::Printf(TEXT("%d of %d sounds layered at once were cut off or dropped (%s%s)"), Cut.Num(), LayerRuns.Num(), *FString::Join(First, TEXT(", ")), Cut.Num() > First.Num() ? TEXT(", ...") : TEXT("")));
+	}
 	// (Only trucks within earshot: Unreal makes no sound beyond its falloff, so a far truck's voices never run.)
 	FVector Ear = FVector::ZeroVector, Front, Right;
 	bool bEar = false;
@@ -639,8 +731,8 @@ void ADISoundCheck::Run()
 	const FDISettings& S = FDISettings::Get();
 	const FString Volumes = FString::Printf(TEXT("volumes master %.2f engines %.2f effects %.2f world %.2f"), S.Master, S.Engine, S.Sfx, S.Ambience);
 	if (S.Master <= 0.f) { UE_LOG(LogDeadIron, Warning, TEXT("sound: the player's master volume is 0 (Settings, Sound)")); }
-	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, %d/%d trucks in earshot heard (%d further off), window %s, %d voices; %s"),
-		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, TrucksHeard, Trucks, TrucksFar, bFocusedAtStart ? TEXT("in front") : TEXT("behind another (heard anyway)"), MaxVoices, *Volumes);
+	const FString Detail = FString::Printf(TEXT("output rms %.4f peak %.3f over %lld buffers, %d/%d recorded sounds, world voice %lld frames (wind %.2f, rain %.2f), %d bird calls, %d creak and hit pieces, pipes %lld frames, engine %d/%d loops, %d sounds layered, %d/%d trucks in earshot heard (%d further off), window %s, %d voices; %s"),
+		Rms, Peak, Buffers, Loaded, Required().Num(), V ? V->FramesMade() : 0ll, Amb ? Amb->WindNow() : 0.f, Amb ? float(Amb->Env().Rain) : 0.f, Amb ? Amb->Calls() : 0, PieceCount, PipesFrames, EngineSounding, EngineWanted, LayerRuns.Num(), TrucksHeard, Trucks, TrucksFar, bFocusedAtStart ? TEXT("in front") : TEXT("behind another (heard anyway)"), MaxVoices, *Volumes);
 	// (Had the window gone behind another during the check: a silent output then says it was the focus, not the sound.)
 	if (!FApp::HasFocus()) { UE_LOG(LogDeadIron, Display, TEXT("sound: the check's window was behind another window when it ended")); }
 	if (Bad.Num() == 0) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS sound:%s: %s"), *Map, *Detail); }

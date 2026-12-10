@@ -62,6 +62,10 @@ public:
 
 	// A sound of /Game/Fix/Sounds or /Game/Workshop/Sounds by name (null if not imported).
 	static USoundBase* SoundOf(const TCHAR* Folder, const FString& Name);
+	// For the sound check: her running loops she wants heard now, and how many of those are actually sounding (playing,
+	// not virtualised). They must match while she runs (0.15.0 idled silent).
+	int32 LoopsWanted() const;
+	int32 LoopsSounding() const;
 
 private:
 	struct FLoop
@@ -115,6 +119,7 @@ private:
 	float MissClock = 0.f;
 
 	UAudioComponent* MakeVoice(USoundBase* Sound, FName Name);
+	static void KeepAlive(UAudioComponent* A, float Want);
 	void Build();
 	void Teardown();
 	void BuildLoops();

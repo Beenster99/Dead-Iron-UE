@@ -9,6 +9,7 @@
 #include "Sim/Vehicle/SimJson.h"
 #include "Sim/Vehicle/Truck.h"
 #include "Sound/SoundBase.h"
+#include "Sound/SoundWave.h"
 
 // Dead Iron's config.audio.engine.
 namespace DIEngineAudioDetail
@@ -136,10 +137,45 @@ UAudioComponent* UDIEngineAudio::MakeVoice(USoundBase* Sound, FName Name)
 	A->SetupAttachment(this);
 	A->bAutoActivate = false;
 	DISoundReach::Apply(A, DeadIronSim::EReach::Engine);
+	// Every engine voice (the starter too, stopped when she stops cranking) is a loop, whatever its import said (Tools/ue_build_fix.py sets
+	// it, but a sound re-imported over the old one could come back as a one-shot and play once).
+	if (USoundWave* W = Cast<USoundWave>(Sound)) W->bLooping = true;
 	A->SetSound(Sound);
+	// (0.15.0: "nothing when it fires and idles") Her engine's voices are what a player must always hear: never the
+	// ones Unreal drops when it runs short of voices. A loop is started when it is wanted and stopped when it is not
+	// (KeepAlive), rather than left playing at a whisper while she is off: Unreal culls a near-silent voice and a
+	// culled one never came back, so she cranked (the starter is played on demand) and then idled in silence.
+	A->bOverridePriority = true;
+	A->Priority = 4.f;
 	A->RegisterComponent();
 	A->SetVolumeMultiplier(0.001f);
 	return A;
+}
+
+void UDIEngineAudio::KeepAlive(UAudioComponent* A, float Want)
+{
+	if (!A) return;
+	// Wanted and not sounding (finished, culled or never started): start it again somewhere in its turn. Not wanted:
+	// stop it, so a parked fleet's engines hold no voices the doors and tools need.
+	if (Want > 0.005f && !A->IsPlaying()) A->Play(FMath::FRandRange(0.f, 2.f));
+	else if (Want < 0.002f && A->IsPlaying()) A->Stop();
+}
+
+int32 UDIEngineAudio::LoopsWanted() const
+{
+	if (Meta) return 1;
+	int32 N = 0;
+	for (int32 I = 0; I < NumLoops && I < Voices.Num(); ++I) N += Vol[I] > 0.02f ? 1 : 0;
+	return N;
+}
+
+int32 UDIEngineAudio::LoopsSounding() const
+{
+	if (Meta) return Meta->IsPlaying() && !Meta->IsVirtualized() ? 1 : 0;
+	int32 N = 0;
+	for (int32 I = 0; I < NumLoops && I < Voices.Num(); ++I)
+		if (Vol[I] > 0.02f && Voices[I] && Voices[I]->IsPlaying() && !Voices[I]->IsVirtualized()) ++N;
+	return N;
 }
 
 void UDIEngineAudio::OnRegister()
@@ -358,6 +394,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			Rate[I] = Toward(Rate[I], FMath::Clamp(Rpm / LoopSet[I].Rpm, RateMin, RateMax), 0.03f, Dt);
 			if (UAudioComponent* V = Voices[I])
 			{
+				KeepAlive(V, Vol[I]);
 				V->SetVolumeMultiplier(FMath::Max(Vol[I], 0.001f));
 				V->SetPitchMultiplier(Rate[I] * Hunt);
 				V->SetLowPassFilterFrequency(Tone);
@@ -365,6 +402,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			if (B)
 			{
 				VolB[I] = Toward(VolB[I], Want * float(Mix[I].GainB()), Tau, Dt);
+				KeepAlive(B, VolB[I]);
 				B->SetVolumeMultiplier(FMath::Max(VolB[I], 0.001f));
 				B->SetPitchMultiplier(Rate[I] * Hunt);
 				B->SetLowPassFilterFrequency(Tone);
@@ -375,6 +413,7 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 		Rate[4] = Toward(Rate[4], FMath::Clamp(FMath::Pow(FMath::Max(Rpm, 1.f) / LoadRpm, LoadFollow), 0.6f, 1.6f), 0.05f, Dt);
 		if (Load)
 		{
+			KeepAlive(Load, Vol[4]);
 			Load->SetVolumeMultiplier(FMath::Max(Vol[4], 0.001f));
 			Load->SetPitchMultiplier(Rate[4]);
 			Load->SetLowPassFilterFrequency(Tone);
