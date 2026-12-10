@@ -167,7 +167,10 @@ void UDICommissionSheet::Make()
 		Paper->RegisterComponent();
 		Paper->SetVisibility(false);
 	}
-	else UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] commissions: the sheet's model (note_sheet) isn't imported: run Tools/shed/ue_shed.py. The job sheet shows as writing only."));
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] commissions: the sheet's model (note_sheet) isn't imported: run Tools/shed/ue_shed.py. The job sheet shows as writing only."));
+	}
 	Writing = NewObject<UTextRenderComponent>(O, TEXT("CommissionSheetWriting"));
 	Writing->SetHorizontalAlignment(EHTA_Left);
 	Writing->SetVerticalAlignment(EVRTA_TextTop);

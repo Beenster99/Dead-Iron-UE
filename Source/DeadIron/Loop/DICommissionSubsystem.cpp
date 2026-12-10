@@ -103,7 +103,10 @@ const DeadIronLoop::CommissionTuning& UDICommissionSubsystem::Tune()
 	if (!bRead)
 	{
 		bRead = true;
-		if (!T.Load(CommissionJson())) UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] commissions: commissions.json is missing a customer: those aren't dealt"));
+		if (!T.Load(CommissionJson()))
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] commissions: commissions.json is missing a customer: those aren't dealt"));
+		}
 	}
 	return T;
 }
