@@ -1,4 +1,5 @@
 #include "Director/DIDirectorSubsystem.h"
+#include "Loop/DIWindowSubsystem.h"
 
 #include "Loop/DIEarnSubsystem.h"
 #include "Loop/DILoopSubsystem.h"
@@ -608,7 +609,14 @@ void UDIDirectorSubsystem::HostBegin()
 DeadIronRadio::Call UDIDirectorSubsystem::FirstCall(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S) const
 {
 	const DeadIronDirector::Point From = Dir.FromOf(D);
-	return Radio.First(D, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, D.bHeardAway);
+	DeadIronRadio::Call C = Radio.First(D, S, Feat, From, GroundView ? GroundView->Height(From.X, From.Z) : 0.0, D.bHeardAway);
+	// (A wreck's weather window, in the caller's words: Docs/Loop.md "Weather windows".)
+	if (const UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this))
+	{
+		const FString Line = Win->CallerLine(D, S);
+		if (!Line.IsEmpty()) C.Text += " " + Std(Line);
+	}
+	return C;
 }
 
 double UDIDirectorSubsystem::FoundFor(const DeadIronDirector::Deal& D) const
@@ -1021,6 +1029,12 @@ bool UDIDirectorSubsystem::HostDespatch(APawn* By, const FString& Question, bool
 		for (const DeadIronLoop::FleetTruck& T : E->Fleet())
 			if (T.bOwnRestoration) Own += (Own.empty() ? "" : "; ") + DeadIronLoop::TruckWords(T);
 		if (!Own.empty()) Sh.Facts.push_back({"the yard's own restorations", Own});
+	}
+	// (A wreck's weather window: Docs/Loop.md "Weather windows".)
+	if (const UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this))
+	{
+		const FString Line = Win->CardLine(*Pick, S);
+		if (!Line.IsEmpty()) Sh.Facts.push_back({"getting in", Std(Line)});
 	}
 	P = Despatch.Fix(*Pick, S, Feat, At, Radio.Tune().FromYardNear, CallBacks, L ? L->LastAskDist : -1.0);
 	// (The plan, 7 Dec 2026: "am I close?" gets a true answer from where they are, rounded less with each

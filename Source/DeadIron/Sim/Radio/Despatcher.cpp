@@ -402,6 +402,12 @@ std::string Despatcher::Scripted(const Sheet* S, const Position& P, const std::s
 		const std::string V = Fact("what else the caller has said");
 		return V.empty() ? Line("unknown", {}, C) : Line("seen", {{"seen", V}}, C);
 	}
+	// (A wreck's weather window, game loop L5: the sheet's "getting in", when it has one.)
+	if (Any(Q, {" flood", " burn", " snow", " frost", " weather", " get in", " get to it", " reach it", " wait", " when should", " season"}))
+	{
+		const std::string V = Fact("getting in");
+		if (!V.empty()) return V;
+	}
 	if (Any(Q, {" where", " location", " ground", " track", " field", " road", " stuck", " trees", " lying", " sitting", " barn", " wreck"}))
 	{
 		std::string Out = Cap(Fact("how it sits"));

@@ -14,15 +14,21 @@
 //   reused    put back: its history says that place is reused
 //   renewed   a new part of that place from the parts book put on instead: renewed
 //   save      its history saved (the "loop" section) and read back over a wiped one: the same history
+//   window    (stage L5) a rumoured wreck dealt with a weather window; the weather made its worst: its card says
+//             shut and its offer is held on the board; a dry spell: open again; a bog frozen: the best time; the
+//             shed radio reads its outlook
 // The guest:
 //   seehistory  the Ranger's history reads bought, with the renewed place, as the host's does
 //   seecaps     the capabilities sent by the host are what the guest's own machine works out for it
+//   seewindow   a wreck job's card carries its weather outlook, as the host wrote it
 //
 // Logs "DI TEST PASS loop:<step>" / "DI TEST FAILED loop:<step>: why", then "DI TEST PASS loop" and quits.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Sim/Loop/Window.h"
+#include "Sim/Weather/EstateWeather.h"
 #include "DILoopTest.generated.h"
 
 class ADITruck;
@@ -51,7 +57,13 @@ private:
 	FName Part;
 	TArray<FName> Tried;
 	FString SavedText;
-	bool bSeenHistory = false;
+	bool bSeenHistory = false, bSeenCaps = false;
+	// Stage L5's steps.
+	int32 WindowStep = 0, WindowTries = 0, WreckDeal = 0;
+	DeadIronLoop::EWindow WreckKind = DeadIronLoop::EWindow::None;
+	DeadIronSim::FWeatherState Before;
+	double HeldFrom = 0.0;
+	void WindowSteps();
 
 	UDITeardownComponent* Teardown() const;
 	UDITruckLoop* Loop() const;

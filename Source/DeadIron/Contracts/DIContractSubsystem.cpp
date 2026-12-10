@@ -567,6 +567,20 @@ bool UDIContractSubsystem::HostAmend(int32 Id, const DeadIronContracts::Wedge& W
 	return true;
 }
 
+bool UDIContractSubsystem::HostRebrief(int32 Id, const FString& Brief)
+{
+	if (!Book || !Book->Rebrief(Id, ConStd(Brief))) return false;
+	Write();
+	return true;
+}
+
+bool UDIContractSubsystem::HostHold(int32 Id, double Seconds)
+{
+	if (!Book || !Book->Hold(Id, Seconds)) return false;
+	Write();
+	return true;
+}
+
 bool UDIContractSubsystem::HostCharge(const FString& Label, int32 Amount, FString* Why)
 {
 	if (!Book) return false;

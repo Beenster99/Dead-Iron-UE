@@ -264,6 +264,24 @@ bool Book::Amend(int Id, const Wedge& Where, int NewPay)
 	return true;
 }
 
+bool Book::Rebrief(int Id, const std::string& Brief)
+{
+	Contract* C = Mutable(Id);
+	if (!C || (C->At != Stage::Offered && C->At != Stage::Taken) || C->What.Brief == Brief) return false;
+	C->What.Brief = Brief;
+	++Changes;
+	return true;
+}
+
+bool Book::Hold(int Id, double Seconds)
+{
+	Contract* C = Mutable(Id);
+	if (!C || C->At != Stage::Offered || !(C->What.BoardSeconds > 0.0) || !(Seconds > 0.0)) return false;
+	C->What.BoardSeconds += Seconds;
+	++Changes;
+	return true;
+}
+
 bool Book::Withdraw(int Id, double Now)
 {
 	Contract* C = Mutable(Id);
