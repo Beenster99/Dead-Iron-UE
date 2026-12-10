@@ -1,5 +1,7 @@
 #include "Wreck/DIWreckSubsystem.h"
 
+#include "Loop/DIStoresSubsystem.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -571,7 +573,11 @@ FString UDIWreckSubsystem::HostShortLine(ADITruck* Truck) const
 {
 	const auto It = Surveys.find(KeyOf(Truck));
 	if (It == Surveys.end() || It->second.empty()) return FString();
-	return Un(DeadIronSurvey::ShortLine(HostSummary(Truck)));
+	FString Line = Un(DeadIronSurvey::ShortLine(HostSummary(Truck)));
+	// (Game loop L3) The verdict's advice, once there is one.
+	DeadIronLoop::Verdict V;
+	if (const UDIStoresSubsystem* Stores = UDIStoresSubsystem::Get(this); Stores && Stores->HostVerdict(Truck, V)) Line += TEXT(", ") + Un(DeadIronLoop::ShortWords(V));
+	return Line;
 }
 
 bool UDIWreckSubsystem::HostSurveyed(const ADITruck* Truck) const
@@ -628,6 +634,9 @@ bool UDIWreckSubsystem::HostSurvey(APawn* By, ADITruck* Truck, FName Part, FStri
 	if (HostSurveyed(Truck))
 		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostMarkSurveyed(Truck->Kind);
 	Said = Un(DeadIronSurvey::PartLine(L, G, St) + " " + DeadIronSurvey::SummaryLine(HostSummary(Truck)));
+	// (Game loop L3, Docs/RestoreOrBreak.md) Once enough is surveyed: restore it, break it for parts, or sell it as found.
+	if (const UDIStoresSubsystem* Stores = UDIStoresSubsystem::Get(this))
+		if (const FString Verdict = Stores->HostVerdictWords(Truck); !Verdict.IsEmpty()) Said += TEXT(" ") + Verdict;
 	if (HostPinned(Truck)) Said += TEXT(" A fallen tree lies across it: winch the tree off before you move it.");
 	return true;
 }

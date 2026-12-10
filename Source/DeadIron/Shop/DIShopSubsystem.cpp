@@ -24,6 +24,7 @@
 #include "Fix/DIFixComponent.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Sim/Contracts/Fixed.h"
+#include "Sim/Loop/Scarcity.h"
 #include "Sim/Fix/Faults.h"
 #include "Wreck/DIWreckSubsystem.h"
 #include "Sim/Vehicle/SimJson.h"
@@ -107,9 +108,32 @@ const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
 					 Kit, &Err))
 			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shop: the catalogue doesn't hold together: %s"), *S(Err)); }
 		else
-			{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d things in the catalogue, for %d kinds of vehicle"), int32(C.All().size()), int32(C.Kinds().size())); }
+		{
+			// (Game loop L3) The big parts of kinds that aren't common are scarce (Docs/RestoreOrBreak.md).
+			C.SetScarcity(ScarcityRules());
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d things in the catalogue, for %d kinds of vehicle"), int32(C.All().size()), int32(C.Kinds().size()));
+		}
 	}
 	return C;
+}
+
+const DeadIronLoop::ScarcityTuning& UDIShopSubsystem::ScarcityRules()
+{
+	static DeadIronLoop::ScarcityTuning T;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json J;
+		FString Why;
+		if (ReadJson(TEXT("Loop/scarcity.json"), J, Why)) { T.Read(J); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: %s (scarce parts as the code has them)"), *Why); }
+		// The new find vehicles' own file: each kind's rarity and whether it is find-only (optional).
+		DeadIronSim::Json K;
+		FString NoKinds;
+		if (ReadJson(TEXT("Vehicles/kinds.json"), K, NoKinds)) T.ReadKinds(K);
+	}
+	return T;
 }
 
 const DeadIronShop::SupplyTuning& UDIShopSubsystem::SupplyRules()
@@ -219,6 +243,13 @@ int32 UDIShopSubsystem::StockNow(const DeadIronShop::Item& I, DeadIronShop::EGra
 	const int32* Gone = Bought.Find(BoughtKey(I.Sku, G));
 	return FMath::Max(0, Has - (Gone ? *Gone : 0));
 }
+
+bool UDIShopSubsystem::CanOrderIn(const DeadIronShop::Item& I) const
+{
+	return I.Aisle == DeadIronShop::EAisle::Parts && I.bSold && I.bBig && I.OrderDays > 0 && StockNow(I, DeadIronShop::EGrade::New) <= 0;
+}
+
+double UDIShopSubsystem::OrderInSeconds(const DeadIronShop::Item& I) const { return double(FMath::Max(1, I.OrderDays)) * TradeRules().DaySeconds; }
 
 void UDIShopSubsystem::GuestSetBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts)
 {
@@ -688,6 +719,19 @@ AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& P
 	return ADIKitItem::SpawnKind(W, FName(*S(I.KitId)), FTransform(At.GetRotation(), At.GetLocation() + FVector(0.0, 0.0, bSettle ? 20.0 : 0.0)), -1.f);
 }
 
+void UDIShopSubsystem::HostAddDue(const DeadIronShop::Item& I, const FString& Place, DeadIronShop::EGrade G, int32 Paid, int32 OnDay, double At)
+{
+	if (!IsHost()) return;
+	FDue D;
+	D.Sku = S(I.Sku);
+	D.Place = Place.IsEmpty() && !I.Places.empty() ? S(I.Places.front()) : Place;
+	D.Grade = uint8(G);
+	D.Paid = Paid;
+	D.Day = OnDay;
+	D.At = At;
+	Due.Add(D);
+}
+
 int32 UDIShopSubsystem::HostDeliverDue(double Now)
 {
 	if (!IsHost()) return 0;
@@ -744,7 +788,9 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	if (bByRadio && !DeliverySpot(RadioSpot)) { Say = TEXT("There's no shed here for the van to deliver to."); return false; }
 	const DeadIronShop::Catalogue& C = Catalogue();
 	std::vector<DeadIronShop::Line> Basket;
-	int32 Things = 0;
+	// (Game loop L3) Which lines are big parts ordered in, none being in today.
+	TArray<bool> ToOrder;
+	int32 Things = 0, OrderedIn = 0;
 	for (const FDIShopLine& L : Lines)
 	{
 		DeadIronShop::Line B;
@@ -753,6 +799,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		B.Place = U8(L.Place);
 		B.Grade = DeadIronShop::EGrade(FMath::Clamp<int32>(L.Grade, 0, 2));
 		Basket.push_back(B);
+		ToOrder.Add(L.bToOrder);
 		Things += FMath::Max(0, L.Count);
 	}
 	const DeadIronShop::ERefusal R = C.CanOrder(Basket, Purse());
@@ -773,14 +820,26 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	}
 	{
 		TMap<FString, int32> Asked;
-		for (const DeadIronShop::Line& B : Basket)
+		for (int32 K = 0; K < int32(Basket.size()); ++K)
 		{
+			const DeadIronShop::Line& B = Basket[size_t(K)];
 			const DeadIronShop::Item& I = *C.Find(B.Sku);
 			if (B.Grade != DeadIronShop::EGrade::New && I.Aisle != DeadIronShop::EAisle::Parts) { Say = S(I.Name) + TEXT(" only comes new."); return false; }
+			// (Game loop L3) Ordered in: only a big part, new, with none in today.
+			if (ToOrder[K])
+			{
+				if (B.Grade != DeadIronShop::EGrade::New || !CanOrderIn(I)) { Say = FString::Printf(TEXT("The %s is in today: no need to order it in."), *S(I.Name).ToLower()); return false; }
+				OrderedIn += B.Count;
+				continue;
+			}
 			const int32 Want = (Asked.FindOrAdd(BoughtKey(I.Sku, B.Grade)) += B.Count);
 			const int32 Has = StockNow(I, B.Grade);
 			if (Want <= Has) continue;
-			if (B.Grade == DeadIronShop::EGrade::New) Say = FString::Printf(TEXT("The makers are out of the %s today. Tomorrow they'll have it."), *S(I.Name).ToLower());
+			// (Game loop L3) A big part the makers haven't got: refused, and the order offered.
+			if (B.Grade == DeadIronShop::EGrade::New && CanOrderIn(I))
+				Say = FString::Printf(TEXT("The makers have no %s %s in: %s. It can be ordered in for %s and comes on the van in %s. Press \"Order it in\" for that."), *S(I.KindName),
+					*S(I.Name).ToLower(), *S(I.Supply), *Money(C.Price(I)), *S(DeadIronLoop::DaysWords(I.OrderDays)));
+			else if (B.Grade == DeadIronShop::EGrade::New) Say = FString::Printf(TEXT("The makers are out of the %s today. Tomorrow they'll have it."), *S(I.Name).ToLower());
 			else if (Has == 0) Say = FString::Printf(TEXT("Mr Hughes has no %s %s today."), B.Grade == DeadIronShop::EGrade::Recon ? TEXT("reconditioned") : TEXT("used"), *S(I.Name).ToLower());
 			else Say = FString::Printf(TEXT("Mr Hughes has only %d %s %s today."), Has, B.Grade == DeadIronShop::EGrade::Recon ? TEXT("reconditioned") : TEXT("used"), *S(I.Name).ToLower());
 			return false;
@@ -810,12 +869,30 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		return false;
 	}
 	int32 Made = 0, Back = 0, Shelved = 0, Racked = 0;
-	for (const DeadIronShop::Line& B : Basket)
+	for (int32 K = 0; K < int32(Basket.size()); ++K)
 	{
+		const DeadIronShop::Line& B = Basket[size_t(K)];
 		const DeadIronShop::Item& I = *C.Find(B.Sku);
 		const FString Place = S(C.PlaceOf(B));
 		const int32 Each = C.Price(I, B.Grade);
 		const FDIPartFinish Finish = FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(I, B.Grade, Today));
+		// (Game loop L3) Ordered in: paid now, on the van after its kind's wait (or the radio's, if longer).
+		if (ToOrder[K])
+		{
+			for (int32 N = 0; N < B.Count; ++N)
+			{
+				FDue D;
+				D.Sku = S(I.Sku);
+				D.Place = Place;
+				D.Grade = uint8(DeadIronShop::EGrade::New);
+				D.Paid = Each;
+				D.Day = Today;
+				D.At = Con->Now() + FMath::Max(OrderInSeconds(I), bByRadio ? TradeRules().RadioWait : 0.0);
+				Due.Add(D);
+			}
+			Made += B.Count;
+			continue;
+		}
 		// By radio: paid for now, on the van, at the shed after its wait.
 		if (bByRadio)
 		{
@@ -879,7 +956,9 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	++OrderCount;
 	FTransform Spot;
 	Say = FString::Printf(TEXT("Ordered: %s, %s. %s"), *What, *Money(Total - Back),
-		bByRadio ? *FString::Printf(TEXT("The van will have it on the shed's delivery spot in about %d minutes."), FMath::RoundToInt(float(TradeRules().RadioWait / 60.0)))
+		OrderedIn == Made ? TEXT("Ordered in: the van brings it to the shed's delivery spot when it comes.")
+		: OrderedIn > 0 ? TEXT("What is ordered in comes on the van later; the rest is here now.")
+		: bByRadio ? *FString::Printf(TEXT("The van will have it on the shed's delivery spot in about %d minutes."), FMath::RoundToInt(float(TradeRules().RadioWait / 60.0)))
 		: Shelved == Made ? TEXT("On the shelf of supplies in the shed now.")
 		: Shelved + Racked == Made ? TEXT("On the shelves in the shed now.")
 		: Shelved + Racked > 0 ? TEXT("Some is on the shelves, the rest on the delivery spot in the shed.")

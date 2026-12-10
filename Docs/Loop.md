@@ -116,10 +116,10 @@ timer). Rules: `Sim/Loop/Window.h`; numbers: `Data/Loop/loop.json` `window`; gam
 
 ## Not done yet
 
-- L1 to L4.
+- L3 (scarce parts, verdict, stores, wants) is in [RestoreOrBreak.md](RestoreOrBreak.md).
+- L1, L2 and L4.
 - L5: the outlook's words are plain text on the card and radio; the AI despatcher speaks them only through the
   sheet. The burns' real water height in the world (Docs/Water.md) is not read: the window reads the spate
   number that raises it.
-- Loose parts are not saved (as before L0): a part lying in the shed at a save is gone when the game is
-  loaded. L3's stores will need them saved.
+- Loose parts lying in the yard are saved since L3 ([Restore or break](RestoreOrBreak.md)).
 - A truck's history and list are not shown to the player yet (L1's sale screen and job cards will).
