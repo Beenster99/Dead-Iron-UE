@@ -1,5 +1,5 @@
 {
- "about": "Closing the game loop (Docs/Loop.md). Stages L0 and L5: a truck's history (Sim/Loop/History.h) and what a truck can do (Sim/Loop/Capability.h). Weights kg, lengths m. Stage L5: weather windows on wrecks (Sim/Loop/Window.h).",
+ "about": "Closing the game loop (Docs/Loop.md). Stage L0: a truck's history (Sim/Loop/History.h) and what a truck can do (Sim/Loop/Capability.h). Stage L1: the own-restoration bonus (Sim/Loop/Jobs.h) and standing work (Sim/Loop/Standing.h); capability jobs are dealt from Data/Director/director.json's variants. Stage L5: weather windows on wrecks (Sim/Loop/Window.h). Weights kg, lengths m, times minutes of play.",
  "history": {
   "about": "minKg: a place counts toward how far a truck is restored from this many kg (the wreck survey's own floor). restoredShare: a truck recovered as a wreck is the yard's own restoration once the team's hand is in this share of its places. wreckAge: a truck whose teardown age is at least this is a wreck (Docs/Wreck.md), so its own parts come off as a wreck's.",
   "minKg": 5,
@@ -64,6 +64,29 @@
   },
   "snowOwn": 1,
   "wadeMargin": 0.15
+ },
+ "bonus": {
+  "about": "A job done with the yard's own restoration (a truck the team recovered as a wreck and has restored at least history.restoredShare of: History::OwnRestoration) pays payShare more, on its own ledger line, and earns rep more reputation. The truck that did a job is the team's truck within near m of the job's truck (or its place) when it's done: one that can do the job's needs first, the yard's own restoration before a bought one.",
+  "payShare": 0.25,
+  "rep": 1,
+  "near": 60
+ },
+ "standing": {
+  "about": "Standing work (Sim/Loop/Standing.h): regular arrangements a truck the team keeps can hold. An arrangement's card goes on the board offerEveryMinutes after the last (times 0.75..1.25; the first firstOfferMinutes into a game) for boardMinutes, one at a time, never one the team holds. Taking it gives it to a truck of the team's that can do its needs (the yard's own restoration first) and holds nothing else; the team holds at most mostHeld. Each run is a job of its type (and variant) dealt by the job director, paid runPay (the Economy level's pay share on top), every everyMinutes from the last run's end (snowEveryMinutes while snow lies). misses runs missed in a row and the caller finds someone else; selling or sending its truck away ends it. A kind the fleet could hold is offered fleetBias times as often.",
+  "offerEveryMinutes": 45,
+  "firstOfferMinutes": 30,
+  "boardMinutes": 90,
+  "mostHeld": 3,
+  "misses": 2,
+  "retryMinutes": 0.5,
+  "fleetBias": 3,
+  "kinds": [
+   {"id": "farmCover", "name": "recovery cover for Glen farm", "caller": "Morag at Glen farm", "tier": 1, "about": "Glen farm's tractors and pickups bog down on the hill fields every week. Morag wants one truck she can ring.", "needs": ["winch:2000"], "type": "pullOut", "runPay": 150, "everyMinutes": 45},
+   {"id": "forestryTow", "name": "breakdown towing for the forestry", "caller": "Donald at the forestry", "tier": 2, "about": "The forestry's heavy trucks break down out on the plantation roads and need towing in, and the forestry has nothing big enough.", "needs": ["tow:7000"], "type": "towHome", "variant": "heavy", "runPay": 320, "everyMinutes": 60},
+   {"id": "winterCover", "name": "winter cover for the hill road", "caller": "the council's roadman", "tier": 2, "about": "Whatever sticks on the hill road in the snow, the council wants pulled out and the road kept open.", "needs": ["winch:6000", "snow:2"], "type": "pullOut", "variant": "deep", "runPay": 300, "everyMinutes": 90, "snowEveryMinutes": 30},
+   {"id": "plantMoves", "name": "low-loader moves for Strath plant hire", "caller": "Strath plant hire", "tier": 3, "about": "The plant hire firm's yard runs out of space: dead machines want carrying in on a deck.", "needs": ["deck:2000"], "type": "lowLoader", "runPay": 500, "everyMinutes": 75},
+   {"id": "craneHire", "name": "crane cover for the estate", "caller": "the estate factor", "tier": 4, "about": "The estate wants a crane truck on call for anything on its side in a ditch.", "needs": ["crane:1500"], "type": "liftAndRight", "runPay": 760, "everyMinutes": 90}
+  ]
  },
  "window": {
   "about": "Stage L5 (Docs/Loop.md 'Weather windows'). A wreck by the water (a ford, or flooded) shuts while the burns' spate (0..1) is at floodShut, hard going from floodHard or with open ground's wetness at openHard; a truck wading wadeKit m keeps it open until floodShutKit. One at highFrom m or more shuts with snowShut m of snow lying, hard from snowHard or iceHard ice; a truck of snow grade snowKit or on tracks keeps it open until snowShutKit. One in a bog (soft spot, or buried) shuts at bogShut wetness, hard from bogHard; a winch with lineKit m of line keeps it open until bogShutKit; frostBest frost in the ground is the best time. difficulty: the thresholds times this for settled, changeable, wet weather. Waiting: game hours with open ground at ageWet or wetter add rustWet rust each, hours under water (by the water, the spate at floodShut) rustUnder rust and grimeUnder silt; at most rustCap and grimeCap. The outlook looks ahead game hours in steps of step. lines: what the caller says, by '<window>.<now>' or '<window>.<now>.<then>' (then: when it changes within the outlook).",

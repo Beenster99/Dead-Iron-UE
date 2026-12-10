@@ -17,6 +17,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
+#include "Loop/DIEarnSubsystem.h"
+#include "Sim/Loop/Jobs.h"
 #include "Map/DIEstate.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -75,6 +77,12 @@ struct FDIContractFacts : DeadIronContracts::IFacts
 {
 	UDIContractSubsystem* Sub = nullptr;
 	virtual bool Holds(const DeadIronContracts::Contract& C, const DeadIronContracts::Goal& G) const override { return Sub && Sub->Holds(C, G); }
+	// (Closing the game loop L1) The team's truck it was done with, and the own-restoration bonus.
+	virtual DeadIronContracts::Credit CreditFor(const DeadIronContracts::Contract& C) const override
+	{
+		const UDIEarnSubsystem* E = Sub ? UDIEarnSubsystem::Get(Sub) : nullptr;
+		return E ? E->HostCredit(C) : DeadIronContracts::Credit();
+	}
 };
 
 UDIContractSubsystem* UDIContractSubsystem::Get(const UObject* WorldContext)
@@ -415,6 +423,11 @@ void UDIContractSubsystem::Write()
 		V.WorkSeconds = O.WorkSeconds;
 		V.TakenBy = ConStr(C.TakenBy);
 		V.Seed = ConStr(O.Seed);
+		for (const std::string& N : O.Needs) V.Needs.Add(ConStr(N));
+		V.NeedsLine = ConStr(DeadIronLoop::NeedsLine(O.Needs));
+		V.WorkedWith = ConStr(C.WorkedWith);
+		V.Bonus = C.Bonus;
+		V.Standing = ConStr(O.Standing);
 		Out.Add(MoveTemp(V));
 	}
 	State->Contracts = MoveTemp(Out);

@@ -41,6 +41,17 @@ struct FDIContractView
 	UPROPERTY() FString TakenBy;
 	// The poster's own key (the director finds its deals by it).
 	UPROPERTY() FString Seed;
+	// (Closing the game loop L1, Docs/Loop.md) What the job asks of the truck that does it, as the rules
+	// write it ("crane:1500") for each machine to check against the team's trucks (UDIEarnSubsystem::Missing),
+	// and as the card says it ("Needs a crane (1.5 t)."); "" for none.
+	UPROPERTY() TArray<FString> Needs;
+	UPROPERTY() FString NeedsLine;
+	// Done: the team's truck it was done with ("the Ranger you pulled out of a barn") and the own-restoration
+	// bonus it paid on top.
+	UPROPERTY() FString WorkedWith;
+	UPROPERTY() int32 Bonus = 0;
+	// Standing work: "offer:<kind>" an arrangement's card, "standing:<id>" one of its runs; "" other work.
+	UPROPERTY() FString Standing;
 
 	// Seconds a card has left on the board (a big number when it has no board clock).
 	double BoardLeft(double Now) const { return BoardSeconds > 0.0 ? Posted + BoardSeconds - Now : 1e12; }
