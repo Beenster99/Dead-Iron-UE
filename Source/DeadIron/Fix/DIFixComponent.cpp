@@ -28,7 +28,10 @@
 #include "Sim/Fix/Drain.h"
 #include "Sim/Fix/Faults.h"
 #include "Sim/Fix/Service.h"
+#include "Misc/Paths.h"
+#include "Sim/V3/Arrival.h"
 #include "Sim/V3/Pilot.h"
+#include "Sim/Vehicle/SimJson.h"
 #include "Sim/Fix/EngineTests.h"
 #include "Sim/Vehicle/EngineModel.h"
 #include "Sim/Vehicle/Truck.h"
@@ -727,6 +730,37 @@ FString UDIFixComponent::HostInflate(int32 Wheel, float Seconds)
 	return FString();
 }
 
+// (V3 M6, Docs/V3.md) The research workbook, its fault map and how the pilot arrives: read once from Data/V3.
+namespace DIFixV3
+{
+struct FMech
+{
+	DeadIronV3::Research Research;
+	DeadIronV3::FaultMap Map;
+	DeadIronV3::Arrival Arrival;
+	bool bOk = false;
+};
+const FMech& Mech()
+{
+	static FMech M;
+	static bool bRead = false;
+	if (bRead) return M;
+	bRead = true;
+	const std::string Dir = TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()));
+	std::vector<std::string> Errors;
+	DeadIronSim::Json Map, Arr;
+	M.bOk = M.Research.Load(Dir, &Errors) && DeadIronSim::Json::ParseFile(Dir + "/Data/V3/fault_map.json", Map) && M.Map.Read(Map, M.Research, &Errors) &&
+			DeadIronSim::Json::ParseFile(Dir + "/Data/V3/arrival.json", Arr);
+	if (M.bOk) M.Arrival = DeadIronV3::ReadArrival(Arr, M.Map, &Errors);
+	for (const std::string& E : Errors)
+	{
+		UE_LOG(LogDIFixTruck, Warning, TEXT("[DeadIron] v3 mech: %s"), UTF8_TO_TCHAR(E.c_str()));
+	}
+	UE_LOG(LogDIFixTruck, Log, TEXT("[DeadIron] v3 mech: %s"), M.bOk ? TEXT("research, fault map and arrival read") : TEXT("not read: the pilot arrives as its base kind would"));
+	return M;
+}
+} // namespace DIFixV3
+
 FString UDIFixComponent::HostDeal(const FString& InCondition)
 {
 	ADITruck* T = Truck();
@@ -747,6 +781,19 @@ FString UDIFixComponent::HostDeal(const FString& InCondition)
 	DeadIronFix::DealCondition(*S, *F, K->Spec, std::string(TCHAR_TO_UTF8(*C)), [Sub]() { return Sub->Random(); });
 	// (Docs/RunningGear.md "Dealt by age") An old truck has picked up running gear faults besides.
 	DeadIronFix::DealGearWear(*S, *F, K->Spec, DeadIronFix::ConditionAge(std::string(TCHAR_TO_UTF8(*C))), [Sub]() { return Sub->Random(); });
+	// (V3 M6) The pilot, its mech switch on, is found with more than its condition's fault: extra faults from the
+	// research, each the game's own, so the player has several to tell apart (Sim/V3/Arrival, Data/V3/arrival.json).
+	if (const DeadIronV3::Variant* V = T->Pilot(); V && V->bMech && C != TEXT("healthy") && DIFixV3::Mech().bOk)
+	{
+		const std::string Cs = TCHAR_TO_UTF8(*C);
+		const bool bRunner = DeadIronFix::ConditionFaults(Cs).empty();
+		const DeadIronSim::VehicleSpec& Kind = K->Spec.Truck ? *K->Spec.Truck : T->Sim()->Spec();
+		const std::vector<std::string> Extra = DeadIronV3::PickArrival(DIFixV3::Mech().Arrival, DIFixV3::Mech().Map, bRunner, DeadIronFix::FaultsOf(*S, *F, K->Spec),
+			[&Kind](const std::string& G) { const DeadIronFix::FaultDef* D = DeadIronFix::FaultById(G); return D && D->bModelled && DeadIronFix::FaultApplies(*D, Kind); },
+			[Sub]() { return Sub->Random(); });
+		for (const std::string& G : Extra)
+			if (const DeadIronFix::FaultDef* D = DeadIronFix::FaultById(G)) D->Deal(*S, *F, K->Spec, [Sub]() { return Sub->Random(); });
+	}
 	Condition = C;
 	HostPublish();
 	return FString::Printf(TEXT("found '%s': %s"), *C, *HostFaultsText());

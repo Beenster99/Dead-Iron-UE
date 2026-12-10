@@ -59,6 +59,8 @@ double FuelSupply(const VehicleSpec& T, const TruckState& t);
 // The part of it that reaches her final filter (the lift pump through the gauze and the line): what a pipe cracked at
 // the filter shows. (V3: a blocked final filter cuts what goes on past it, not this.)
 double FuelToFilter(const VehicleSpec& T, const TruckState& t);
+// (V3) A diesel's injection pump that has failed: fuel reaches it, none leaves it, so she never fires.
+bool InjectionFailed(const VehicleSpec& T, const TruckState& t);
 // What she asks of it now (her rack times her revs over her top revs).
 double FuelDemand(const VehicleSpec& T, const TruckState& t, double rpm, double fuel);
 // Air drawn into her fuel line through a perished pipe, a share of the line a second (diesel); a petrol

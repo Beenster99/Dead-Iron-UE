@@ -36,16 +36,18 @@
    "built": "V3 M3b: the final filter element clogged: hard start, no power, stalls when worked"
   },
   "F017": {
-   "new": "failedInjectionPump",
-   "plan": "the pump delivers nothing: cranks strongly, no smoke, fuel at the filter bleed but none at the injector unions"
+   "game": "failedInjectionPump",
+   "fit": "same",
+   "built": "V3 M6: the pump delivers nothing: cranks strongly, no smoke, fuel at the filter bleed but none at the injector unions"
   },
   "F019": {
    "game": "dribblingInjector",
    "fit": "same"
   },
   "F021": {
-   "new": "dirtyHeaterFilter",
-   "plan": "the flame heater's filter dirty: no cold-start help below the threshold, white smoke and long cranking only when cold"
+   "game": "burntGlowPlugs",
+   "fit": "near",
+   "built": "V3 M6: the game's diesels start cold on glow plugs, not a flame heater; burnt glow plugs give the same clue (long cranking and white smoke only when cold). the flame heater's filter dirty: no cold-start help below the threshold, white smoke and long cranking only when cold"
   },
   "F023": {
    "game": "cloggedAirFilter",

@@ -160,6 +160,10 @@ void AddEngineFaults(std::vector<FaultDef>& L)
 		"Her final fuel filter's element is choked: a good flow reaches it, but too little gets past to her injection pump (or carburettor), so she has no power and dies when worked. A new element.", false, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("fuelFilter", "blocked", 0.85 + 0.15 * R()); },
 		[](const T_& T, const F_&, const S_&) { return T.IsGone("fuelFilter") ? 0.0 : T.FaultIn("fuelFilter", "blocked"); }});
+	L.push_back({"failedInjectionPump", ESystem::Fuel, "injection", 2,
+		"Her injection pump has failed inside: fuel reaches it, bleeds through to its inlet, but none goes on to the injectors. She cranks well, with no smoke, and never fires. A new injection pump.", false, true,
+		[](T_& T, F_&, const S_&, const Random&) { T.SetFault("injection", "failed", 1); },
+		[](const T_& T, const F_&, const S_&) { return T.IsGone("injection") ? 0.0 : T.FaultIn("injection", "failed"); }});
 	L.push_back({"leakingWaterPump", ESystem::Cooling, "waterPump", 2,
 		"Her water pump's seal weeps: coolant drips from its tell-tale hole while she runs, and the level falls until she runs hot. A new water pump.", false, true,
 		[](T_& T, F_&, const S_&, const Random& R) { T.SetFault("waterPump", "leaking", 0.8 + 0.2 * R()); },

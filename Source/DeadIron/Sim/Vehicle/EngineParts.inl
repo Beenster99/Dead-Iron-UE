@@ -68,6 +68,11 @@ double FuelToFilter(const VehicleSpec&, const TruckState& t)
 	return s;
 }
 
+bool InjectionFailed(const VehicleSpec& T, const TruckState& t)
+{
+	return !T.Engine.Petrol && !t.IsGone("injection") && t.FaultIn("injection", "failed") > 0.5;
+}
+
 double FuelSupply(const VehicleSpec& T, const TruckState& t)
 {
 	double s = FuelToFilter(T, t);

@@ -72,6 +72,19 @@ An engine needs clean air and a steady flow of fuel. Black smoke and no power un
 1. Order a new fuel line from the parts book.
 2. Undo the old line at both ends with the torque wrench (2), fit the new one, then bleed her.
 
+## Failed injection pump
+
+**What she does:** She cranks well but never fires, and no smoke comes from her stack, though she is bled and the stop is in.
+
+**Checklist**
+- Bleed her at the filter: solid fuel, no air.
+- The stop lever on the pump moves with the knob.
+- Crack an injector's pipe union and have her cranked: nothing comes out.
+
+**Fix**
+1. Order a new injection pump from the parts book.
+2. Bonnet open: undo the old pump with the torque wrench (2), fit the new one, then bleed her.
+
 ## Blocked final fuel filter
 
 **What she does:** She starts and ticks over, but has no power and dies when worked hard.
