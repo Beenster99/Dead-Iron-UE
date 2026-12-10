@@ -638,12 +638,12 @@ void ADIShopTest::TickHost()
 					if (One.Value == TEXT("wreck")) { WreckOffer = Pounds; SoldWreck = One.Key; }
 				}
 				if (!SoldWreck || NewOffer <= WreckOffer) { Fail(TEXT("truck-sale"), TEXT("a new Ranger is not worth more than a wreck:") + Lines); return; }
-				const int32 PurseBefore = Purse ? Purse->Purse() : 0;
+				const int32 PurseAtSale = Purse ? Purse->Purse() : 0;
 				FString Sold;
 				const int32 Paid = YardShed->HostSellTruck(SoldWreck, Buyer, true, Sold);
-				if (Paid != WreckOffer || !Purse || Purse->Purse() != PurseBefore + Paid || (IsValid(SoldWreck) && !SoldWreck->IsActorBeingDestroyed()))
+				if (Paid != WreckOffer || !Purse || Purse->Purse() != PurseAtSale + Paid || (IsValid(SoldWreck) && !SoldWreck->IsActorBeingDestroyed()))
 				{
-					Fail(TEXT("truck-sale"), FString::Printf(TEXT("the wreck sold for %d of %d offered, the purse went up %d: '%s'"), Paid, WreckOffer, Purse ? Purse->Purse() - PurseBefore : -1, *Sold));
+					Fail(TEXT("truck-sale"), FString::Printf(TEXT("the wreck sold for %d of %d offered, the purse went up %d: '%s'"), Paid, WreckOffer, Purse ? Purse->Purse() - PurseAtSale : -1, *Sold));
 					return;
 				}
 				Pass(TEXT("truck-sale: offers") + Lines + TEXT(" ") + Sold);

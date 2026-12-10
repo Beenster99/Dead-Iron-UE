@@ -50,7 +50,7 @@ public:
 	// ---- every machine ----
 	// The stores and the fleet's wants as this machine sees them now (counted again every second).
 	const std::vector<DeadIronLoop::StoredPart>& Stores() const { return StoreList; }
-	const std::vector<DeadIronLoop::FleetTruck>& Fleet() const { return FleetList; }
+	const std::vector<DeadIronLoop::StoresTruck>& Fleet() const { return FleetList; }
 	// The loose parts in stores, in the same order as Stores().
 	const TArray<TWeakObjectPtr<ADILoosePart>>& StoredActors() const { return StoreActors; }
 	// Counted again now (the hands-off check's; the tick does it every second).
@@ -102,7 +102,7 @@ public:
 private:
 	std::vector<DeadIronLoop::StoredPart> StoreList;
 	TArray<TWeakObjectPtr<ADILoosePart>> StoreActors;
-	std::vector<DeadIronLoop::FleetTruck> FleetList;
+	std::vector<DeadIronLoop::StoresTruck> FleetList;
 	float CountClock = 0.f;
 
 	uint32 Seed = 0;

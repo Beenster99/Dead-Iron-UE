@@ -118,7 +118,7 @@ Place PlaceOf(const std::string& Spot, const std::string& Lie, double HeightM, c
 	return P;
 }
 
-void Fleet::Add(const Capabilities& C)
+void WindowFleet::Add(const Capabilities& C)
 {
 	WadeM = std::max(WadeM, C.WadeM);
 	if (C.WinchKg > 0) WinchLine = std::max(WinchLine, C.WinchLine);
@@ -128,7 +128,7 @@ void Fleet::Add(const Capabilities& C)
 
 double FrostAt(const FWeatherState& W, double HeightM) { return DeadIronSim::GroundSnowOf(W).FrostAt(HeightM); }
 
-Reach ReachOf(const Place& P, const FWeatherState& W, const Fleet& F, const WindowTuning& T)
+Reach ReachOf(const Place& P, const FWeatherState& W, const WindowFleet& F, const WindowTuning& T)
 {
 	Reach R;
 	const double D = WindowHard(W, T);
@@ -223,7 +223,7 @@ Reach ReachOf(const Place& P, const FWeatherState& W, const Fleet& F, const Wind
 
 int ReachGroup(EReach R) { return R == EReach::Shut ? 2 : R == EReach::Best ? 0 : 1; }
 
-Outlook OutlookOf(const Place& P, const FWeatherState& W, const DeadIronSim::FEstateCalendar& C, const Fleet& F, const WindowTuning& T)
+Outlook OutlookOf(const Place& P, const FWeatherState& W, const DeadIronSim::FEstateCalendar& C, const WindowFleet& F, const WindowTuning& T)
 {
 	Outlook O;
 	O.Now = ReachOf(P, W, F, T);

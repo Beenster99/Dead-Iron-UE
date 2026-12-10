@@ -225,7 +225,7 @@ void UDIStoresSubsystem::Recount()
 		const UDITeardownComponent* Td = It->FindComponentByClass<UDITeardownComponent>();
 		const DeadIronWorkshop::Register* R = Td ? Td->Reg() : nullptr;
 		if (!R) continue;
-		DeadIronLoop::FleetTruck F;
+		DeadIronLoop::StoresTruck F;
 		F.Name = U8(It->GetName());
 		F.Kind = DIPartIds::Std(It->Kind);
 		F.Title = U8(It->KindTitle());
@@ -279,8 +279,8 @@ bool UDIStoresSubsystem::HostVerdict(ADITruck* Truck, DeadIronLoop::Verdict& Out
 	const std::string Kind = DIPartIds::Std(Truck->Kind);
 	const double MinKg = Wr->SurveyRules().MinKg;
 	// The team's other trucks: what they want.
-	std::vector<DeadIronLoop::FleetTruck> Others;
-	for (const DeadIronLoop::FleetTruck& F : FleetList)
+	std::vector<DeadIronLoop::StoresTruck> Others;
+	for (const DeadIronLoop::StoresTruck& F : FleetList)
 		if (F.Name != U8(Truck->GetName())) Others.push_back(F);
 	DeadIronLoop::VerdictInput In;
 	std::vector<DeadIronSurvey::PartLook> On;
@@ -357,7 +357,7 @@ std::vector<DeadIronLoop::WantablePart> UDIStoresSubsystem::Askable() const
 {
 	// The kinds the team has: its trucks' and its stores' (in a fixed order, so the deal is the same every time).
 	TArray<FString> Kinds;
-	for (const DeadIronLoop::FleetTruck& F : FleetList) Kinds.AddUnique(S(F.Kind));
+	for (const DeadIronLoop::StoresTruck& F : FleetList) Kinds.AddUnique(S(F.Kind));
 	for (const DeadIronLoop::StoredPart& P : StoreList) Kinds.AddUnique(S(P.Tag.Kind));
 	Kinds.Sort();
 	std::vector<DeadIronLoop::WantablePart> Out;

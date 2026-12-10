@@ -32,7 +32,7 @@ struct StoredPart
 };
 
 // One of the team's trucks and what it wants.
-struct FleetTruck
+struct StoresTruck
 {
 	std::string Name;                 // its actor name
 	std::string Kind, Title;          // "ranger", "Ranger"
@@ -47,18 +47,18 @@ struct Held
 };
 Held HeldOf(const std::vector<StoredPart>& Stores, const std::string& Kind, const std::string& Place);
 // The team's trucks that want a kind's place: "your Ranger" each (two of a kind: "your Ranger (2)").
-std::vector<std::string> WantedBy(const std::vector<FleetTruck>& Fleet, const std::string& Kind, const std::string& Place);
+std::vector<std::string> WantedBy(const std::vector<StoresTruck>& Fleet, const std::string& Kind, const std::string& Place);
 // "your Ranger and your Drover" ("" for none).
 std::string WantedWords(const std::vector<std::string>& By);
 
 // The parts book's lines for a kind's place (Label: value, as the book's other lines):
 //   "In your stores: 2, the best Clean up"  /  "In your stores: none"
 //   "Wanted by: your Ranger"                (left out when nobody wants it)
-std::vector<std::string> BookLines(const std::vector<StoredPart>& Stores, const std::vector<FleetTruck>& Fleet, const std::string& Kind, const std::string& Place);
+std::vector<std::string> BookLines(const std::vector<StoredPart>& Stores, const std::vector<StoresTruck>& Fleet, const std::string& Kind, const std::string& Place);
 
 // The parts book's stores page: a line a kind and place held, wanted ones first:
 //   "Ranger gearbox: 1 (Clean up), wanted by your Ranger"
-std::vector<std::string> Summary(const std::vector<StoredPart>& Stores, const std::vector<FleetTruck>& Fleet, const std::vector<std::pair<std::string, std::string>>& KindNames);
+std::vector<std::string> Summary(const std::vector<StoredPart>& Stores, const std::vector<StoresTruck>& Fleet, const std::vector<std::pair<std::string, std::string>>& KindNames);
 
 // A stored part's tag for its label: "Ranger gearbox, Clean up, off a wreck".
 std::string TagWords(const StoredPart& P, const std::string& KindTitle);

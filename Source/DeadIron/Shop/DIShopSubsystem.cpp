@@ -972,7 +972,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 			G.Sku = S(I.Sku);
 			G.Place = Place;
 			G.Paid = Each;
-			if (const ADIKitItem* K = Cast<ADIKitItem>(A)) G.Amount = K->Amount();
+			if (const ADIKitItem* KitMade = Cast<ADIKitItem>(A)) G.Amount = KitMade->Amount();
 			if (const ADILoosePart* L = Cast<ADILoosePart>(A)) G.Was = L->Finish();
 			Goods.Add(G);
 			++Made;

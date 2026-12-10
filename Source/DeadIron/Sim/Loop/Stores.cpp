@@ -35,11 +35,11 @@ Held HeldOf(const std::vector<StoredPart>& Stores, const std::string& Kind, cons
 	return H;
 }
 
-std::vector<std::string> WantedBy(const std::vector<FleetTruck>& Fleet, const std::string& Kind, const std::string& Place)
+std::vector<std::string> WantedBy(const std::vector<StoresTruck>& Fleet, const std::string& Kind, const std::string& Place)
 {
 	std::map<std::string, int> ByTitle;
 	std::vector<std::string> Order;
-	for (const FleetTruck& T : Fleet)
+	for (const StoresTruck& T : Fleet)
 	{
 		if (T.Kind != Kind || std::find(T.Wants.begin(), T.Wants.end(), Place) == T.Wants.end()) continue;
 		const std::string Title = T.Title.empty() ? T.Kind : T.Title;
@@ -52,7 +52,7 @@ std::vector<std::string> WantedBy(const std::vector<FleetTruck>& Fleet, const st
 
 std::string WantedWords(const std::vector<std::string>& By) { return Listed(By); }
 
-std::vector<std::string> BookLines(const std::vector<StoredPart>& Stores, const std::vector<FleetTruck>& Fleet, const std::string& Kind, const std::string& Place)
+std::vector<std::string> BookLines(const std::vector<StoredPart>& Stores, const std::vector<StoresTruck>& Fleet, const std::string& Kind, const std::string& Place)
 {
 	std::vector<std::string> L;
 	const Held H = HeldOf(Stores, Kind, Place);
@@ -62,7 +62,7 @@ std::vector<std::string> BookLines(const std::vector<StoredPart>& Stores, const 
 	return L;
 }
 
-std::vector<std::string> Summary(const std::vector<StoredPart>& Stores, const std::vector<FleetTruck>& Fleet, const std::vector<std::pair<std::string, std::string>>& KindNames)
+std::vector<std::string> Summary(const std::vector<StoredPart>& Stores, const std::vector<StoresTruck>& Fleet, const std::vector<std::pair<std::string, std::string>>& KindNames)
 {
 	struct Row
 	{

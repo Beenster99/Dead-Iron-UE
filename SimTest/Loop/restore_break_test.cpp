@@ -248,7 +248,7 @@ int main()
 		B.Label = "Driver's door";
 		B.G = Grade::Rebuild;
 		Stores.push_back(B);
-		std::vector<FleetTruck> Fleet = {{"Truck_1", "colossus", "Colossus", {"gearbox", "doorR"}}, {"Truck_2", "colossus", "Colossus", {"gearbox"}}, {"Truck_4", "ranger", "Ranger", {}}};
+		std::vector<StoresTruck> Fleet = {{"Truck_1", "colossus", "Colossus", {"gearbox", "doorR"}}, {"Truck_2", "colossus", "Colossus", {"gearbox"}}, {"Truck_4", "ranger", "Ranger", {}}};
 		const Held H = HeldOf(Stores, "colossus", "gearbox");
 		SIMTEST_CHECK(H.Count == 2 && H.Best == Grade::CleanUp, "two Colossus gearboxes in stores, the best Clean up");
 		SIMTEST_CHECK(HeldOf(Stores, "ranger", "gearbox").Count == 0, "no Ranger gearbox");
