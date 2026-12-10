@@ -17,7 +17,7 @@ model. A find vehicle is a whole new kind.
 
 | Piece | Where | What it does |
 |---|---|---|
-| The register | `Tools/vehicles/kit/places.json` | Every place outside a vehicle's own folder where a kind is listed (36 today), what each holds, which classes need it and what writes it |
+| The register | `Tools/vehicles/kit/places.json` | Every place outside a vehicle's own folder where a kind is listed (37 today), what each holds, which classes need it and what writes it |
 | The kinds | `Data/Vehicles/kinds.json` | Every kind's class (truck, tracked, swimmer, trailer), `findOnly`, `rarity`, `stage`, and any place it skips with the reason |
 | The check | `Tools/vehicles/kit/check_kinds.py` (CI: `vehicle_kit.yml`) | Fails if a kind is missing from a place its class needs, a skip has no reason, or a find-only kind is sent by a job type, has no rarity or is the start vehicle. `--table` prints every kind against every place |
 | The start | `Tools/vehicles/kit/new_vehicle.py <kind> --like <donor> --name "Name: what it is"` | Lists a new kind in every place as a copy of the donor's (stand-ins), find-only at stage "N0 template", and re-spaces the books on the shed's manual shelf |
