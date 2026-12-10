@@ -46,9 +46,9 @@ def files(folder, stem, n, sep="_", width=2):
 S = {}
 
 
-def add(name, out, text, dur, mode="one", takes=1, keep=None, rate=44100, level=None, influence=0.6):
+def add(name, out, text, dur, mode="one", takes=1, keep=None, rate=44100, level=None, influence=0.6, peak=None):
     S[name] = dict(out=out if isinstance(out, list) else [out], text=text, dur=dur, mode=mode, takes=takes, keep=keep, rate=rate,
-                   level=level, influence=influence)
+                   level=level, influence=influence, peak=peak)
 
 
 # ---- her engine (Fix/DIEngineAudio): steady loops, measured for their revs after
@@ -122,7 +122,8 @@ add("cable_ping", WS + "/cable_ping_0.wav", "A strand of a frayed steel winch ca
 
 # ---- the fault hints: the exhaust's bang after a misfire
 add("exhaust_pop", "Data/Sounds/Faults/exhaust_pop.wav", "One single sharp backfire bang from an old truck's exhaust pipe "
-    "after a misfire, a short loud pop with a brief tail%s" % DRY, 1, "one", 2, keep=0.47, rate=48000)
+    "after a misfire, a short loud pop with a brief tail%s" % DRY, 1, "one", 2, keep=0.47, rate=48000,
+    peak=0.5)   # (its peak, not its loudness: fault_sound_test counts bangs by peak; a dead cylinder bangs 1-4 times in 2 s)
 
 # ---- the computed voices' replacements, new files
 # (Layers) her engine bay's own noises: loops at -20 dBFS rms, levelled against the computed in SimTest
@@ -391,6 +392,8 @@ def make(raw, names, levels):
             if db is None:
                 db = e["level"] if e["level"] is not None else -20
             p = level_to(p, db, how)
+            if e.get("peak"):
+                p = p * (e["peak"] / max(1e-9, np.abs(p).max()))
             write(os.path.join(ROOT, path), p, rate)
         print("%-16s %d file(s) from %d piece(s) %s" % (name, len(outs), len(pieces), report.get(name, "")))
     if report:
