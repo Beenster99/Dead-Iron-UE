@@ -37,7 +37,7 @@ FWeatherState Winter(uint32_t Seed)
 	return W;
 }
 // Steps the weather as the game does (small steps), until the window's group changes; game hours, -1 none.
-double ActualChange(const Place& P, FWeatherState W, const FEstateCalendar& C, const Fleet& F, const WindowTuning& T, double Most)
+double ActualChange(const Place& P, FWeatherState W, const FEstateCalendar& C, const WindowFleet& F, const WindowTuning& T, double Most)
 {
 	const int G = ReachGroup(ReachOf(P, W, F, T).At);
 	const double Dt = 1.0 / 120.0;   // half a game minute
@@ -60,7 +60,7 @@ int main()
 	SIMTEST_CHECK(Loop.Get("window") != nullptr, "loop.json has its window numbers");
 	if (const Json* Wj = Loop.Get("window")) T.Read(*Wj);
 	const FEstateCalendar& Cal = EstateCalendar();
-	const Fleet None;
+	const WindowFleet None;
 
 	SIMTEST_SECTION("where a window comes from");
 	{
@@ -100,7 +100,7 @@ int main()
 		SIMTEST_CHECK(ReachOf(High, S, None, T).At == EReach::Open, "high ground with no snow: open");
 		for (double& D : S.Snow) D = 0.4;
 		SIMTEST_CHECK(ReachOf(High, S, None, T).At == EReach::Shut, "with 40 cm lying up there: shut");
-		Fleet Snowy;
+		WindowFleet Snowy;
 		Capabilities Chains;
 		Chains.Snow = 3;
 		Snowy.Add(Chains);
@@ -112,7 +112,7 @@ int main()
 		const Place Ford2 = PlaceOf("ford", "", 20, T);
 		FWeatherState F2 = Calm(3);
 		F2.Flood = 0.55;
-		Fleet Wader;
+		WindowFleet Wader;
 		Capabilities Snorkel;
 		Snorkel.WadeM = 1.3;
 		Wader.Add(Snorkel);
@@ -133,7 +133,7 @@ int main()
 		FWeatherState W = Winter(11);
 		W.Open = 0.9;
 		SIMTEST_CHECK(ReachOf(Bog, W, None, T).At == EReach::Shut, "a waterlogged bog: shut");
-		Fleet Long;
+		WindowFleet Long;
 		Capabilities Winch;
 		Winch.WinchKg = 4000;
 		Winch.WinchLine = 76;

@@ -242,7 +242,7 @@ void ADILoopTest::HostSteps()
 			}
 			Pass(TEXT("tag"));
 			if (L->GetHistory().FateAt(DIPartIds::Std(Part)) != DeadIronLoop::EFate::Reused)
-				return Fail(TEXT("reused"), FString::Printf(TEXT("its own %s back on reads %s"), *Part.ToString(), *S(DeadIronLoop::FateWord(L->GetHistory().FateAt(DIPartIds::Std(Part)))));
+				return Fail(TEXT("reused"), FString::Printf(TEXT("its own %s back on reads %s"), *Part.ToString(), *S(DeadIronLoop::FateWord(L->GetHistory().FateAt(DIPartIds::Std(Part))))));
 			Pass(TEXT("reused"));
 			Next();
 			return;

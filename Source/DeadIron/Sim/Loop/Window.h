@@ -76,7 +76,7 @@ struct Place
 Place PlaceOf(const std::string& Spot, const std::string& Lie, double HeightM, const WindowTuning& T);
 
 // What the team's trucks can do between them, for the windows.
-struct Fleet
+struct WindowFleet
 {
 	double WadeM = 0, WinchLine = 0;
 	int Snow = 0;
@@ -90,7 +90,7 @@ struct Reach
 	bool bKit = false;      // shut to most, open to the fleet's kit
 	std::string Why;        // "the burn is over it", "" when open
 };
-Reach ReachOf(const Place& P, const DeadIronSim::FWeatherState& W, const Fleet& F, const WindowTuning& T);
+Reach ReachOf(const Place& P, const DeadIronSim::FWeatherState& W, const WindowFleet& F, const WindowTuning& T);
 
 // The frost in the ground (0..1) and the snow lying (m) at a height now.
 double FrostAt(const DeadIronSim::FWeatherState& W, double HeightM);
@@ -101,7 +101,7 @@ struct Outlook
 	Reach Now, Then;
 	double ChangeIn = -1;   // game hours, -1 not within Ahead
 };
-Outlook OutlookOf(const Place& P, const DeadIronSim::FWeatherState& W, const DeadIronSim::FEstateCalendar& C, const Fleet& F, const WindowTuning& T);
+Outlook OutlookOf(const Place& P, const DeadIronSim::FWeatherState& W, const DeadIronSim::FEstateCalendar& C, const WindowFleet& F, const WindowTuning& T);
 // Which of shut, best and the rest a reach is in (the outlook's change is between these).
 int ReachGroup(EReach R);
 

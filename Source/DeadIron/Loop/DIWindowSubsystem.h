@@ -48,7 +48,7 @@ public:
 
 	// Every machine: a deal's place (its window), the team's fleet, and the outlook now.
 	DeadIronLoop::Place PlaceOf(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S) const;
-	DeadIronLoop::Fleet TeamFleet() const;
+	DeadIronLoop::WindowFleet TeamFleet() const;
 	bool OutlookOf(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S, DeadIronLoop::Outlook& Out) const;
 	// What the caller says of it ("" none), the job card's line, the despatcher's sheet line.
 	FString CallerLine(const DeadIronDirector::Deal& D, const DeadIronDirector::Site& S) const;

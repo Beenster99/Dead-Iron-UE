@@ -94,9 +94,9 @@ DeadIronLoop::Place UDIWindowSubsystem::PlaceOf(const DeadIronDirector::Deal& D,
 	return DeadIronLoop::PlaceOf(DeadIronDirector::SpotName(S.Kind), D.Lie, S.Y, Tune());
 }
 
-DeadIronLoop::Fleet UDIWindowSubsystem::TeamFleet() const
+DeadIronLoop::WindowFleet UDIWindowSubsystem::TeamFleet() const
 {
-	DeadIronLoop::Fleet F;
+	DeadIronLoop::WindowFleet F;
 	if (UWorld* W = GetWorld())
 		for (TActorIterator<ADITruck> It(W); It; ++It)
 			if (It->ActorHasTag(ADITruck::OwnedTag))
@@ -177,7 +177,7 @@ void UDIWindowSubsystem::HostStep(double Dh, float Seconds)
 	DeadIronContracts::Book* Book = Cs ? Cs->HostBook() : nullptr;
 	if (!Dir || !Book || !Wx) return;
 	const DeadIronLoop::WindowTuning& T = Tune();
-	const DeadIronLoop::Fleet F = TeamFleet();
+	const DeadIronLoop::WindowFleet F = TeamFleet();
 	const double Clock = ClockNow();
 	TSet<int32> Live;
 	for (const DeadIronDirector::Deal& D : Dir->GetDirector().All())
