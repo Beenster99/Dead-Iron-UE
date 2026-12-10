@@ -33,6 +33,7 @@ jobs:
       - name: Start a dummy vehicle from the Scout
         if: steps.changed.outputs.run == '1'
         run: |
+          python3 -m pip install --quiet numpy
           python3 Tools/vehicles/kit/new_vehicle.py kitdummy --like scout --name "Kit Dummy: the kit's test vehicle"
       - name: The dummy passes the kit, manuals and help checks
         if: steps.changed.outputs.run == '1'
@@ -43,7 +44,6 @@ jobs:
       - name: The dummy passes the vehicle checks
         if: steps.changed.outputs.run == '1'
         run: |
-          python3 -m pip install --quiet numpy
           python3 Tools/vehicles/check_hooks.py
           python3 Tools/vehicles/check_fuel_trap.py
           python3 Tools/vehicles/baked_parts.py --check
