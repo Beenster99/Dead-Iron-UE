@@ -2,10 +2,23 @@ name: Vehicle rebuild
 # The vehicle rebuild's "nothing changed" checks (Docs/VehicleRebuild.md): every truck in Data/Vehicles (all
 # of them the Blender rebuild now) keeps its old part names, places, pivots, outlines, weight, surface tags and fitting
 # points, nothing on it hangs in the air, and it is inside its triangle budget.
+# (10 Dec 2026, the person: code-only changes needn't wait ~20 min for it) only when something it reads changes.
 on:
   pull_request:
+    paths:
+      - 'Data/Vehicles/**'
+      - 'Data/Sim/Vehicles/**'
+      - 'Data/Surfaces/**'
+      - 'Tools/vehicles/**'
+      - '.github/workflows/vehicle_rebuild.yml'
   push:
     branches: [main]
+    paths:
+      - 'Data/Vehicles/**'
+      - 'Data/Sim/Vehicles/**'
+      - 'Data/Surfaces/**'
+      - 'Tools/vehicles/**'
+      - '.github/workflows/vehicle_rebuild.yml'
 jobs:
   rebuild:
     runs-on: ubuntu-latest
