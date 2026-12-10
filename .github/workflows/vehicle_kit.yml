@@ -32,7 +32,8 @@ jobs:
           if echo "$files" | grep -qE '^(Tools/vehicles/kit/|Data/Vehicles/kinds.json|\.github/workflows/vehicle_kit.yml)'; then echo "run=1" >> "$GITHUB_OUTPUT"; fi
       - name: Start a dummy vehicle from the Scout
         if: steps.changed.outputs.run == '1'
-        run: python3 Tools/vehicles/kit/new_vehicle.py kitdummy --like scout --name "Kit Dummy: the kit's test vehicle"
+        run: |
+          python3 Tools/vehicles/kit/new_vehicle.py kitdummy --like scout --name "Kit Dummy: the kit's test vehicle"
       - name: The dummy passes the kit, manuals and help checks
         if: steps.changed.outputs.run == '1'
         run: |
