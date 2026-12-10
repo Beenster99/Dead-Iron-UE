@@ -78,6 +78,13 @@ bool Director::Read(const DeadIronSim::Json& J, std::string* Error)
 		if (const DeadIronSim::Json* P = D->Get("tierFar"))
 			for (size_t I = 0; I < 5 && I < P->Size(); ++I) Tune.TierFar[I] = P->At(I);
 		Tune.Recent = int(D->Num("recent", Tune.Recent));
+		if (const DeadIronSim::Json* P = D->Get("capShare"))
+			if (P->Size() >= 2)
+			{
+				Tune.CapShare[0] = P->At(0);
+				Tune.CapShare[1] = P->At(1);
+			}
+		Tune.FleetBias = D->Num("fleetBias", Tune.FleetBias);
 	}
 	BaseTune = Tune;
 	Types.clear();
@@ -99,6 +106,8 @@ bool Director::Read(const DeadIronSim::Json& J, std::string* Error)
 			Strings("conditions", R.Conditions);
 			Strings("kinds", R.Kinds);
 			Strings("goals", R.Goals);
+			Strings("needs", R.Needs);
+			R.Words = Q.Str("words");
 			for (const std::string& S : Spots)
 			{
 				Spot K;
@@ -127,6 +136,31 @@ bool Director::Read(const DeadIronSim::Json& J, std::string* Error)
 							else if (Error) *Error += "director: " + R.Type + ": lie " + Lr.Lie + ": no spot \"" + V.S + "\"; ";
 						}
 					if (!Lr.Lie.empty() && !Lr.Spots.empty()) R.Lies.push_back(std::move(Lr));
+				}
+			if (const DeadIronSim::Json* L = Q.Get("variants"))
+				for (const DeadIronSim::Json& VJ : L->A)
+				{
+					Variant V;
+					V.Id = VJ.Str("id");
+					V.Tier = int(VJ.Num("tier", R.Tier));
+					V.PayBy = VJ.Num("payBy", 1);
+					V.Weight = VJ.Num("weight", 1);
+					V.Words = VJ.Str("words");
+					V.When = VJ.Str("when");
+					auto VStrings = [&VJ](const char* K, std::vector<std::string>& Out) {
+						if (const DeadIronSim::Json* VL = VJ.Get(K))
+							for (const DeadIronSim::Json& E : VL->A) Out.push_back(E.S);
+					};
+					VStrings("kinds", V.Kinds);
+					VStrings("conditions", V.Conditions);
+					VStrings("needs", V.Needs);
+					if (V.Id.empty() || V.Needs.empty())
+					{
+						if (Error) *Error += "director: " + R.Type + ": a variant needs an id and needs; ";
+						continue;
+					}
+					if (!V.When.empty() && V.When != "snow" && Error) *Error += "director: " + R.Type + ": variant " + V.Id + ": no \"when\" \"" + V.When + "\"; ";
+					R.Variants.push_back(std::move(V));
 				}
 			if (R.Kinds.empty()) R.Kinds.push_back("ranger");
 			if (R.Type.empty() || R.Spots.empty()) continue;
@@ -158,6 +192,44 @@ const TypeRule* Director::Rule(const std::string& Type) const
 	for (const TypeRule& R : Types)
 		if (R.Type == Type) return &R;
 	return nullptr;
+}
+
+const Variant* TypeRule::FindVariant(const std::string& Id) const
+{
+	if (Id.empty()) return nullptr;
+	for (const Variant& V : Variants)
+		if (V.Id == Id) return &V;
+	return nullptr;
+}
+
+const Variant* Director::VariantOf(const Deal& D) const
+{
+	const TypeRule* R = Rule(D.Type);
+	return R ? R->FindVariant(D.Variant) : nullptr;
+}
+
+std::string Director::PickVariant(const TypeRule& R, int TierOpen, uint32_t Luck) const
+{
+	// (Its own stream: the deal's place, kind and condition come out as they always did.)
+	Stream V(Mix(Luck, 4241u));
+	std::vector<const Variant*> Fit;
+	bool bAnyCan = false;
+	for (const Variant& X : R.Variants)
+		if (X.Tier <= TierOpen && (X.When.empty() || (X.When == "snow" && bSnowLying)) && X.Weight > 0)
+		{
+			Fit.push_back(&X);
+			bAnyCan = bAnyCan || Can(X.Needs);
+		}
+	if (Fit.empty() || V.Next() >= Tune.CapShare[bAnyCan ? 1 : 0]) return std::string();
+	double Sum = 0;
+	for (const Variant* X : Fit) Sum += X->Weight * (Can(X->Needs) ? Tune.FleetBias : 1.0);
+	double Pick = V.Next() * Sum;
+	for (const Variant* X : Fit)
+	{
+		Pick -= X->Weight * (Can(X->Needs) ? Tune.FleetBias : 1.0);
+		if (Pick < 0) return X->Id;
+	}
+	return Fit.back()->Id;
 }
 
 const Deal* Director::Find(int N) const
@@ -233,7 +305,8 @@ bool Director::PickSite(const TypeRule& R, Source From, const std::vector<Point>
 	return true;
 }
 
-bool Director::DealNow(Source From, double Now, const std::vector<Point>& Players, int TierOpen, const std::string& Type, Deal& Out)
+bool Director::DealNow(Source From, double Now, const std::vector<Point>& Players, int TierOpen, const std::string& Type, Deal& Out,
+	const std::string& ForceVariant, const std::string& For)
 {
 	const uint32_t Luck = Mix(GameSeed, uint32_t(Dealt + 1));
 	Stream R(Luck);
@@ -270,6 +343,15 @@ bool Director::DealNow(Source From, double Now, const std::vector<Point>& Player
 		D.Kind = T.Kinds[size_t(R.Pick(int(T.Kinds.size())))];
 		D.Condition = T.Conditions.empty() ? std::string() : T.Conditions[size_t(R.Pick(int(T.Conditions.size())))];
 		D.Job = T.Job;
+		D.For = For;
+		// (L1) One of its harder forms, which asks for kit: its own kinds and conditions where it has them.
+		D.Variant = ForceVariant == "-" ? std::string() : !ForceVariant.empty() ? (T.FindVariant(ForceVariant) ? ForceVariant : std::string()) : PickVariant(T, TierOpen, Luck);
+		if (const Variant* V = T.FindVariant(D.Variant))
+		{
+			Stream VR(Mix(Luck, 4243u));
+			if (!V->Kinds.empty()) D.Kind = V->Kinds[size_t(VR.Pick(int(V->Kinds.size())))];
+			if (!V->Conditions.empty()) D.Condition = V->Conditions[size_t(VR.Pick(int(V->Conditions.size())))];
+		}
 		// A wreck: how she lies, of those that fit her place (none fit: another place or type).
 		if (!T.Lies.empty())
 		{
@@ -464,7 +546,8 @@ std::string Director::Save() const
 		S += std::string(I ? "," : "") + "{\"n\":" + Num(D.N) + ",\"type\":" + Quote(D.Type) + ",\"from\":" + Quote(SourceName(D.From)) + ",\"site\":" + Num(D.Site) +
 			",\"kind\":" + Quote(D.Kind) + ",\"condition\":" + Quote(D.Condition) + ",\"job\":" + Quote(D.Job) + ",\"dealt\":" + Num(D.Dealt) +
 			",\"luck\":" + Num(D.Luck) + ",\"contract\":" + Num(D.Contract) + ",\"ended\":" + (D.bEnded ? "true" : "false") + ",\"endedAt\":" + Num(D.EndedAt) +
-			",\"lie\":" + Quote(D.Lie) + ",\"away\":" + (D.bHeardAway ? "true" : "false") + ",\"fromX\":" + Num(D.FromX) + ",\"fromZ\":" + Num(D.FromZ) + "}";
+			",\"lie\":" + Quote(D.Lie) + ",\"away\":" + (D.bHeardAway ? "true" : "false") + ",\"fromX\":" + Num(D.FromX) + ",\"fromZ\":" + Num(D.FromZ) +
+			",\"variant\":" + Quote(D.Variant) + ",\"for\":" + Quote(D.For) + "}";
 	}
 	return S + "]}";
 }
@@ -503,6 +586,8 @@ bool Director::Restore(const std::string& Text)
 			D.bHeardAway = Q.Bool("away");
 			D.FromX = Q.Num("fromX");
 			D.FromZ = Q.Num("fromZ");
+			D.Variant = Q.Str("variant");
+			D.For = Q.Str("for");
 			Deals.push_back(D);
 		}
 	return true;

@@ -231,6 +231,15 @@ bool Book::Take(int Id, const std::string& By, double Now, std::string* Why)
 	if (C->At != Stage::Offered) return Say("That card has gone from the board");
 	if (C->What.BoardSeconds > 0.0 && Now - C->Posted > C->What.BoardSeconds) return Say("Too late: somebody else has taken that work");
 	if (CountAt(Stage::Taken) >= Tune.MostTaken) return Say("The team has as much on as it can do. Finish one first");
+	// (L1: a job that needs kit the team has no truck with.)
+	if (const std::string M = MissingFor(C->What); !M.empty())
+	{
+		if (Why)
+		{
+			*Why = "No truck of the team's can do that yet: " + M;
+		}
+		return false;
+	}
 	C->At = Stage::Taken;
 	C->Taken = Now;
 	C->TakenBy = By;
@@ -291,6 +300,15 @@ bool Book::Withdraw(int Id, double Now)
 	return true;
 }
 
+bool Book::Close(int Id, double Now)
+{
+	Contract* C = Mutable(Id);
+	if (!C || C->At != Stage::Taken) return false;
+	C->Paid = 0;
+	End(*C, Stage::Done, Now);
+	return true;
+}
+
 bool Book::GiveUp(int Id, double Now)
 {
 	Contract* C = Mutable(Id);
@@ -335,11 +353,20 @@ int Book::Step(double Now, const IFacts& Facts)
 			// (A job finished, however late, is paid at least the late floor: the work was done.)
 			const bool bLate = IsLate(C.What, Worked);
 			C.Paid = IsLost(C.What, Worked, Tune) ? static_cast<int>(std::lround(C.What.Pay * Tune.LateFloor / 5.0)) * 5 : PayFor(C.What, Worked, Tune);
+			// (L1) The truck it was done with, and what it adds (the own-restoration bonus), on its own line.
+			const Credit Cr = Facts.CreditFor(C);
+			C.WorkedWith = Cr.Truck;
+			C.Bonus = Cr.PayShare > 0.0 && C.Paid > 0 ? std::max(5, static_cast<int>(std::lround(C.Paid * Cr.PayShare / 5.0)) * 5) : 0;
 			End(C, bLate ? Stage::Late : Stage::Done, Now);
 			Money += C.Paid;
 			Lines.push_back({"contract:" + std::to_string(C.Id), C.What.Title, C.Paid, Now});
+			if (C.Bonus > 0)
+			{
+				Money += C.Bonus;
+				Lines.push_back({"bonus:" + std::to_string(C.Id), (Cr.Why.empty() ? std::string("Done with your own restoration") : Cr.Why) + ": " + C.What.Title, C.Bonus, Now});
+			}
 			const size_t T = static_cast<size_t>(C.What.Tier - 1);
-			Rep += T < Tune.RepPerTier.size() ? Tune.RepPerTier[T] : 1;
+			Rep += (T < Tune.RepPerTier.size() ? Tune.RepPerTier[T] : 1) + std::max(0, Cr.Rep);
 			continue;
 		}
 		if (IsLost(C.What, Worked, Tune))
@@ -440,6 +467,15 @@ std::string Book::Save() const
 			Key("seed") + Quote(O.Seed);
 		if (O.bNeverLost) S += "," + Key("neverLost") + "true";
 		if (O.LateFloor >= 0.0) S += "," + Key("lateFloor") + Num(O.LateFloor);
+		if (!C.WorkedWith.empty()) S += "," + Key("workedWith") + Quote(C.WorkedWith);
+		if (C.Bonus) S += "," + Key("bonus") + std::to_string(C.Bonus);
+		if (!O.Standing.empty()) S += "," + Key("standing") + Quote(O.Standing);
+		if (!O.Needs.empty())
+		{
+			S += "," + Key("needs") + "[";
+			for (size_t N = 0; N < O.Needs.size(); ++N) S += (N ? "," : "") + Quote(O.Needs[N]);
+			S += "]";
+		}
 		if (O.bHasWedge)
 			S += "," + Key("wedge") + "[" + Num(O.Where.FromX) + "," + Num(O.Where.FromZ) + "," + Num(O.Where.BearingMin) + "," + Num(O.Where.BearingMax) + "," +
 				Num(O.Where.DistMin) + "," + Num(O.Where.DistMax) + "]";
@@ -501,6 +537,11 @@ bool Book::Load(const std::string& Text, std::string* Why)
 			O.Seed = E.Str("seed");
 			O.bNeverLost = E.Bool("neverLost", false);
 			O.LateFloor = E.Num("lateFloor", -1.0);
+			C.WorkedWith = E.Str("workedWith");
+			C.Bonus = static_cast<int>(std::lround(E.Num("bonus", 0)));
+			O.Standing = E.Str("standing");
+			if (const DeadIronSim::Json* Ns = E.Get("needs"); Ns && Ns->IsArray())
+				for (const DeadIronSim::Json& N : Ns->A) O.Needs.push_back(N.S);
 			if (const DeadIronSim::Json* W = E.Get("wedge"); W && W->IsArray() && W->A.size() == 6)
 			{
 				O.bHasWedge = true;
@@ -522,6 +563,7 @@ bool Book::Load(const std::string& Text, std::string* Why)
 			B.List.push_back(C);
 		}
 	B.Changes = Changes + 1;
+	B.CanDo = CanDo;
 	*this = B;
 	return true;
 }
