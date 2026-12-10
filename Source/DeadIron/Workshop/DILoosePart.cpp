@@ -340,9 +340,6 @@ void ADILoosePart::HostHook(AActor* By, USceneComponent* HookPoint, const FVecto
 	HangAnchor->SetCollisionEnabled(ECollisionEnabled::PhysicsOnly);
 	HangAnchor->SetSimulatePhysics(false);
 	HangJoint = UDIRopeComponent::Hang(this, HangAnchor, HookAt, Mesh, EyeWorld, SlingCm, TEXT("liftChain"));
-	// (Hung, it never moves a truck it swings into: held to a hook moved as a kinematic body, it would push her
-	// without limit, her own crane's load against her bed throwing her up. DITruckPhysics::SetHung.)
-	DITruckPhysics::SetHung(Mesh, HangJoint != nullptr);
 	Mesh->WakeAllRigidBodies();
 	HangFrom = HookPoint;
 	SetActorTickEnabled(HangJoint != nullptr);
@@ -355,7 +352,6 @@ void ADILoosePart::HostUnhang(bool bFallClear)
 {
 	if (HangJoint) HangJoint->DestroyComponent();
 	HangJoint = nullptr;
-	if (Mesh) DITruckPhysics::SetHung(Mesh, false);
 	HangFrom = nullptr;
 	if (HangAnchor) HangAnchor->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	// (Let go still inside a truck it was lifted out of: it goes on passing through trucks until it is clear of
@@ -369,13 +365,6 @@ void ADILoosePart::HostUnhang(bool bFallClear)
 	SetActorTickEnabled(false);
 	if (bHangThroughTrucks && Mesh) Mesh->SetCollisionResponseToChannel(DITruckPhysics::TruckChannel, ECR_Block);
 	bHangThroughTrucks = false;
-}
-
-void ADILoosePart::EndPlay(const EEndPlayReason::Type Reason)
-{
-	// (Gone while hung: off the solver's list of hung loads.)
-	if (Mesh) DITruckPhysics::SetHung(Mesh, false);
-	Super::EndPlay(Reason);
 }
 
 void ADILoosePart::Tick(float DeltaSeconds)

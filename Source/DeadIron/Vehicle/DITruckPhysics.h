@@ -35,12 +35,8 @@ constexpr ECollisionChannel DugGroundChannel = ECC_GameTraceChannel2;
 // The tag on the level's own terrain tiles (Map/DIEstate, MapBaker/DIBakedGround): under a truck's dug-ground
 // patch the trucks' bodies do not meet these, only the patch.
 const FName TerrainTag(TEXT("DIEstateGround"));
-// A rope's beads' object channel (UDIRopeComponent::BeadChannel): their contacts with a truck's body never move
-// her (OnContactModification), nor do a hung load's (SetHung).
+// A rope's beads' object channel (UDIRopeComponent::BeadChannel): beads never meet a truck's body.
 constexpr ECollisionChannel RopeChannel = ECC_Destructible;
-// A load on a hook (ADILoosePart::HostHook) or let off it (game thread); read by the solver's contact hook.
-void SetHung(const UPrimitiveComponent* Load, bool bHung);
-bool IsHung(const UPrimitiveComponent* Load);
 
 // Whether the trucks are being stepped by the physics solver now.
 bool InStep();
@@ -51,7 +47,7 @@ bool InStep();
 struct FContactSeen
 {
 	int32 Points = 0, Disabled = 0;
-	int32 OneWay = 0;   // (points where she was made immovable to it: a rope bead, a hung load)
+	int32 OneWay = 0;   // (of those off, a rope's beads')
 	double MinSeparationCm = 1e9;
 	FVector Normal = FVector::ZeroVector, Where = FVector::ZeroVector;
 };
