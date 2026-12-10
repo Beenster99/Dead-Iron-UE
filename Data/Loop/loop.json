@@ -1,5 +1,5 @@
 {
- "about": "Closing the game loop (Docs/Loop.md). Stage L0: a truck's history (Sim/Loop/History.h) and what a truck can do (Sim/Loop/Capability.h). Weights kg, lengths m.",
+ "about": "Closing the game loop (Docs/Loop.md). Stages L0 and L5: a truck's history (Sim/Loop/History.h) and what a truck can do (Sim/Loop/Capability.h). Weights kg, lengths m. Stage L5: weather windows on wrecks (Sim/Loop/Window.h).",
  "history": {
   "about": "minKg: a place counts toward how far a truck is restored from this many kg (the wreck survey's own floor). restoredShare: a truck recovered as a wreck is the yard's own restoration once the team's hand is in this share of its places. wreckAge: a truck whose teardown age is at least this is a wreck (Docs/Wreck.md), so its own parts come off as a wreck's.",
   "minKg": 5,
@@ -9,20 +9,143 @@
  "capability": {
   "about": "What no tuning says. kinds: each kind's rated payload on its bed or floor, and its drawbar's rating where its Data/Sim/Vehicles tuning has no 'tow' block (period figures for trucks of the size: a short 4x4 about half a tonne, a long one three quarters, a 4-tonne truck four, a heavy tractor's drawbar much more). payloadBy: a working upgrade multiplies the payload by this. snowBy: a working set of tyres or chains gives this snow grade (0 road tyres, 1 her own, 2 mud tyres, 3 chains; tracks are always 3). wadeMargin: m kept under the engine's air intake.",
   "kinds": {
-   "scout": {"payloadKg": 450, "towKg": 1500},
-   "wayfarer": {"payloadKg": 750, "towKg": 2500},
-   "ranger": {"payloadKg": 4000, "towKg": 6000},
-   "carrier": {"payloadKg": 8000, "towKg": 10000},
-   "surveyor": {"payloadKg": 0, "towKg": 20000},
-   "drover": {"payloadKg": 5000, "towKg": 20000},
-   "colossus": {"payloadKg": 10000, "towKg": 40000},
-   "sixty": {"payloadKg": 30000, "towKg": 0},
-   "thane": {"payloadKg": 0, "towKg": 30000},
-   "boxtrailer": {"payloadKg": 750, "towKg": 0}
+   "scout": {
+    "payloadKg": 450,
+    "towKg": 1500
+   },
+   "wayfarer": {
+    "payloadKg": 750,
+    "towKg": 2500
+   },
+   "ranger": {
+    "payloadKg": 4000,
+    "towKg": 6000
+   },
+   "carrier": {
+    "payloadKg": 8000,
+    "towKg": 10000
+   },
+   "surveyor": {
+    "payloadKg": 0,
+    "towKg": 20000
+   },
+   "drover": {
+    "payloadKg": 5000,
+    "towKg": 20000
+   },
+   "colossus": {
+    "payloadKg": 10000,
+    "towKg": 40000
+   },
+   "sixty": {
+    "payloadKg": 30000,
+    "towKg": 0
+   },
+   "thane": {
+    "payloadKg": 0,
+    "towKg": 30000
+   },
+   "boxtrailer": {
+    "payloadKg": 750,
+    "towKg": 0
+   }
   },
-  "payloadBy": {"helperSprings": 1.15, "heavySprings": 1.3, "extraAxle": 1.35, "deckExtensions": 1.1},
-  "snowBy": {"roadTyres": 0, "allTerrainTyres": 1, "mudTyres": 2, "tyreChains": 3},
+  "payloadBy": {
+   "helperSprings": 1.15,
+   "heavySprings": 1.3,
+   "extraAxle": 1.35,
+   "deckExtensions": 1.1
+  },
+  "snowBy": {
+   "roadTyres": 0,
+   "allTerrainTyres": 1,
+   "mudTyres": 2,
+   "tyreChains": 3
+  },
   "snowOwn": 1,
   "wadeMargin": 0.15
+ },
+ "window": {
+  "about": "Stage L5 (Docs/Loop.md 'Weather windows'). A wreck by the water (a ford, or flooded) shuts while the burns' spate (0..1) is at floodShut, hard going from floodHard or with open ground's wetness at openHard; a truck wading wadeKit m keeps it open until floodShutKit. One at highFrom m or more shuts with snowShut m of snow lying, hard from snowHard or iceHard ice; a truck of snow grade snowKit or on tracks keeps it open until snowShutKit. One in a bog (soft spot, or buried) shuts at bogShut wetness, hard from bogHard; a winch with lineKit m of line keeps it open until bogShutKit; frostBest frost in the ground is the best time. difficulty: the thresholds times this for settled, changeable, wet weather. Waiting: game hours with open ground at ageWet or wetter add rustWet rust each, hours under water (by the water, the spate at floodShut) rustUnder rust and grimeUnder silt; at most rustCap and grimeCap. The outlook looks ahead game hours in steps of step. lines: what the caller says, by '<window>.<now>' or '<window>.<now>.<then>' (then: when it changes within the outlook).",
+  "highFrom": 180,
+  "floodHard": 0.2,
+  "floodShut": 0.45,
+  "floodShutKit": 0.75,
+  "wadeKit": 1.0,
+  "openHard": 0.75,
+  "snowHard": 0.06,
+  "snowShut": 0.25,
+  "snowShutKit": 0.6,
+  "iceHard": 0.4,
+  "snowKit": 2,
+  "bogHard": 0.6,
+  "bogShut": 0.82,
+  "bogShutKit": 0.95,
+  "lineKit": 60,
+  "frostBest": 0.6,
+  "difficulty": [
+   1.2,
+   1.0,
+   0.85
+  ],
+  "ageWet": 0.6,
+  "rustWet": 0.0006,
+  "rustUnder": 0.004,
+  "grimeUnder": 0.01,
+  "rustCap": 0.12,
+  "grimeCap": 0.2,
+  "ahead": 48,
+  "step": 0.25,
+  "lines": {
+   "flood.open.shut": [
+    "You'll want to be in before the burn comes up. There's rain on the way.",
+    "Go soon, mind. Once the burn's up you'll not get near it."
+   ],
+   "flood.open": [
+    "The burn's low just now, you'll get to it fine."
+   ],
+   "flood.hard": [
+    "The burn's up a bit, it'll be wet getting to it."
+   ],
+   "flood.hard.shut": [
+    "The burn's rising. Get in quick or leave it till it drops."
+   ],
+   "flood.shut": [
+    "The burn's over it just now. You'll need to wait for the water to go down.",
+    "It's under water at the moment. Wait for a dry spell."
+   ],
+   "high.open.shut": [
+    "There's snow forecast up there. Go before it lies."
+   ],
+   "high.open": [
+    "It's clear up the hill just now."
+   ],
+   "high.hard": [
+    "There's snow lying up there. Take something that grips."
+   ],
+   "high.shut": [
+    "It's snowed in up there. Leave it till it thaws, unless you've a truck for the snow.",
+    "You'll not get up there through that snow. Wait for the thaw."
+   ],
+   "bog.open": [
+    "It's soft ground. You'd do best to leave it till the frost.",
+    "Boggy round it. A hard frost would carry you."
+   ],
+   "bog.open.best": [
+    "Soft ground, but there's frost coming. Leave it till the frost and the ground'll carry you."
+   ],
+   "bog.hard": [
+    "It's a bog round it after the rain. You'll want a long winch line.",
+    "Wet, soft ground. Leave it till the frost if you can."
+   ],
+   "bog.shut": [
+    "The bog's waterlogged just now. Leave it till it dries or the frost comes.",
+    "You'll sink to the doors in there just now. Leave it till the frost."
+   ],
+   "bog.best": [
+    "The ground's frozen hard just now. Best time to go for it.",
+    "Hard frost out here. The bog'll carry you while it lasts."
+   ]
+  }
  }
 }

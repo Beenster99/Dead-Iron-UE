@@ -78,11 +78,48 @@ was bought new, and whether the team has worked on it. Parts from the parts book
   history and a tag saved and read back; the list as kit goes on and off (winch off, snorkel, cranes, a worn
   crane, chains, road tyres, springs, rear winch, the Carrier's deck, the Thane's tracks, an underlift); needs,
   their words, and the list over the network.
-- `-DILoopTest=host|guest` (`Tools/loop_test.ps1`): see `Source/DeadIron/Loop/DILoopTest.h`.
+- `SimTest/Loop/window_test` (L5): where windows come from; the same wreck open in a dry spell and shut by hours
+  of heavy rain; snow up the hill; kit that widens a window; the difficulty; a bog frozen by a winter cold snap,
+  firmer ground, and the thaw; the outlook against the weather that then comes (nine in ten within a game hour);
+  the card's words; a waiting wreck's capped ageing.
+- `-DILoopTest=host|guest` (`Tools/loop_test.ps1`): see `Source/DeadIron/Loop/DILoopTest.h` (L5: the "window"
+  steps and the guest's "seewindow").
+
+## L5: weather windows
+
+The season decides when a wreck is easy, hard or out of reach, from the weather the estate already runs (never a
+timer). Rules: `Sim/Loop/Window.h`; numbers: `Data/Loop/loop.json` `window`; game side: `Loop/UDIWindowSubsystem`.
+
+- **A wreck's window** (`PlaceOf`): by the water (a ford, or a flooded lie) it shuts while the burns' spate is up
+  (`floodShut`); on high ground (`highFrom` m or more) it is cut off by lying snow (`snowShut` m); in a bog (a soft
+  spot, or buried) it shuts when the ground is waterlogged (`bogShut`) and is **best** in a hard frost. Others have
+  no window. Hard going comes before shut. The weather setting's difficulty moves every threshold (`difficulty`).
+- **Frost in the ground** (new, `Sim/Weather/Snow.h`): `FWeatherState::Frost` at the snow's five heights goes in
+  with the air under 0 C (slower under lying snow) and comes out with warm air and rain; saved and sent with the
+  weather. The ground itself firms: `FEstateGround::Softness` times `FGroundSnow::FrostFirm` (down to 0.15 frozen
+  hard), so a frozen bog really carries a truck.
+- **Better kit widens it** (stage L0's lists, `Fleet` over the team's owned trucks): a truck wading `wadeKit` m gets
+  through a burn that is up (until `floodShutKit`), one good in snow (`snowKit`) or on tracks gets up the hill
+  (until `snowShutKit`), a winch with `lineKit` m of line reaches into a wet bog (until `bogShutKit`).
+- **The outlook** (`OutlookOf`) steps a copy of the weather ahead (its spells are dealt from the seed in its
+  state, so it comes true) up to `ahead` game hours, for when it next shuts, opens or freezes.
+- **Where the player sees it**: the job card's brief ends "Getting in: Shut: the burn is up over it. Likely open
+  again about 06:00 tomorrow." (rewritten as it changes, `Book::Rebrief`); the caller says it on the CB
+  (`window.lines`); the despatcher's sheet has "getting in" and answers weather questions with it; the shed radio
+  reads the open wreck jobs' outlooks after the forecast.
+- **Forgiving**: an offer whose window is shut is held on the board while it waits (`Book::Hold`); windows always
+  open again; nothing is lost.
+- **Waiting ages a wreck** (`Weathering`): each game hour of wet ground adds `rustWet` rust, each under water
+  `rustUnder` rust and `grimeUnder` silt (low parts a little more), capped at `rustCap` / `grimeCap`, put on its
+  parts' finishes as it goes, so the survey shows it. Saved per deal (section "windows"); a wreck stood afresh
+  from a save gets its whole wait again.
 
 ## Not done yet
 
 - L3 (scarce parts, verdict, stores, wants) is in [RestoreOrBreak.md](RestoreOrBreak.md).
-- L1, L2, L4 and L5.
+- L1, L2 and L4.
+- L5: the outlook's words are plain text on the card and radio; the AI despatcher speaks them only through the
+  sheet. The burns' real water height in the world (Docs/Water.md) is not read: the window reads the spate
+  number that raises it.
 - Loose parts lying in the yard are saved since L3 ([Restore or break](RestoreOrBreak.md)).
 - A truck's history and list are not shown to the player yet (L1's sale screen and job cards will).
