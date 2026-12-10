@@ -1,4 +1,6 @@
 #include "Trailer/DITrailerSubsystem.h"
+#include "Haul/DIHaulSubsystem.h"
+#include "Loop/DICommissionSubsystem.h"
 
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -84,6 +86,22 @@ void UDITrailerSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	// (No box trailer stood behind the first truck any more: the yard starts empty, a lonely shed, and the
 	// trailer is ordered at the shed's noticeboard, Shed/DIShedSubsystem. DI.SpawnTrailer still stands one.)
 	bStood = true;
+	// Commissions (Loop/DICommissionSubsystem): a customer's tug arrives with a car transporter coupled, and the
+	// truck they collect must be on its bed, strapped down, the bed level, before they drive off.
+	UDICommissionSubsystem::StandHitched = [](ADITruck* Tow, FName Trailer) -> ADITruck* {
+		UDITrailerSubsystem* TS = Tow ? UDITrailerSubsystem::Get(Tow) : nullptr;
+		return TS ? TS->HostStandHitched(Tow, Trailer) : nullptr;
+	};
+	UDICommissionSubsystem::Lashed = [](const ADITruck* Trailer, const ADITruck* Truck, FString& Why) -> bool {
+		UDIHaulSubsystem* Haul = Trailer ? UDIHaulSubsystem::Get(Trailer) : nullptr;
+		if (!Haul || !Truck || Haul->CarriedOn(Truck) != Trailer) { Why = TEXT("not on the trailer's bed"); return false; }
+		int32 Done = 0, Need = 0;
+		Haul->StrapsOn(Truck, Done, Need);
+		if (!Haul->IsLashed(Truck)) { Why = FString::Printf(TEXT("%d of %d straps on"), Done, Need); return false; }
+		if (Haul->RampsOpen(Trailer) > 0.0) { Why = TEXT("the bed isn't pumped level"); return false; }
+		Why.Reset();
+		return true;
+	};
 	SpawnedHandle = InWorld.AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* A) { Arrived.Add(A); }));
 	for (TActorIterator<AActor> It(&InWorld); It; ++It) Arrived.Add(*It);
 }
