@@ -181,6 +181,22 @@ UNiagaraComponent* Make(AActor* Owner, const TCHAR* System, FName Name, USceneCo
 	return C;
 }
 
+void Cover(UNiagaraComponent* C, const FBox& World, bool bKeep)
+{
+	if (!C || !World.IsValid) return;
+	FBox Local = World.InverseTransformBy(C->GetComponentTransform());
+	if (bKeep && C->IsActive())
+	{
+		const FBox Had = C->GetSystemFixedBounds();
+		if (Had.IsValid)
+		{
+			const FBox Both = Had + Local;
+			if (Both.GetSize().GetMax() < 1500.0) Local = Both;
+		}
+	}
+	C->SetSystemFixedBounds(Local);
+}
+
 void Wake(UNiagaraComponent* C, bool bWanted, double& Quiet, double Dt, double Linger)
 {
 	if (!C) return;

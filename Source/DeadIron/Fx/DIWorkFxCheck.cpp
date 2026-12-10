@@ -155,6 +155,12 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		N->SetVariableVec3(TEXT("User.HitNormal"), Out);
 		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
 		N->SetVariableLinearColor(TEXT("User.Colour"), K == DeadIronJet::EJet::Grit ? Rust : K == DeadIronJet::EJet::Paint ? Olive : Amber);
+		FBox Box(EForceInit::ForceInit);
+		Box += Nozzle;
+		Box += Subject;
+		Box = Box.ExpandBy(FMath::Max(150.0, 0.5 * double(T.Reach)));
+		Box.Min.Z = FMath::Min(Box.Min.Z, double(Floor.Z) - 20.0);
+		DIAuthoredFx::Cover(N, Box);
 	}
 	else if (C.Name == TEXT("weld"))
 	{
@@ -167,6 +173,7 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		N->SetVariableFloat(TEXT("User.Arcing"), bArc ? 1.f : 0.f);
 		N->SetVariableFloat(TEXT("User.Heat"), float(FMath::Clamp(Clock / 3.0, 0.0, 1.0)));
 		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
+		DIAuthoredFx::Cover(N, FBox(FVector(Subject.X - 250.0, Subject.Y - 250.0, FMath::Min(Floor.Z, Subject.Z) - 20.0), FVector(Subject.X + 250.0, Subject.Y + 250.0, Subject.Z + 220.0)));
 	}
 	else if (C.Name == TEXT("drip"))
 	{
@@ -204,6 +211,12 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		N->SetVariableInt(TEXT("User.Beads"), BeadAt.Num());
 		N->SetVariableInt(TEXT("User.Born"), BornAt.Num());
 		N->SetVariableInt(TEXT("User.Puddles"), PudAt.Num());
+		FBox Box(EForceInit::ForceInit);
+		for (const FVector4f& B : BeadAt) Box += FVector(B.X, B.Y, B.Z);
+		for (const FVector4f& P : PudAt) Box += FBox::BuildAABB(FVector(P.X, P.Y, P.Z), FVector(P.W, P.W, 5.0));
+		Box = Box.ExpandBy(60.0);
+		Box.Min.Z = FMath::Min(Box.Min.Z, Floor.Z - 20.0);
+		DIAuthoredFx::Cover(N, Box, false);
 	}
 	else if (C.Name == TEXT("spray"))
 	{
@@ -234,6 +247,8 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		L::SetNiagaraArrayVector4(N, TEXT("User.MistVel"), TConstArrayView<FVector4f>(MistVel));
 		N->SetVariableInt(TEXT("User.Born"), BornAt.Num());
 		N->SetVariableInt(TEXT("User.Mist"), MistAt.Num());
+		// Drops fly up to ~3 m back and ~2.5 m up; mist drifts further.
+		DIAuthoredFx::Cover(N, FBox(At - FVector(450.0, 450.0, 30.0), At + FVector(450.0, 450.0, 350.0)));
 	}
 }
 

@@ -56,6 +56,8 @@ void UDIWeldFx::TickComponent(float DeltaTime, ELevelTick TickType, FActorCompon
 	Fx->SetVariableFloat(TEXT("User.Arcing"), bArc ? 1.f : 0.f);
 	Fx->SetVariableFloat(TEXT("User.Heat"), Heat);
 	Fx->SetVariableFloat(TEXT("User.FloorZ"), FloorZ);
+	// Sparks fly ~2.5 m and bounce on the floor; the fume rises ~2 m.
+	DIAuthoredFx::Cover(Fx, FBox(FVector(Arc.X - 250.0, Arc.Y - 250.0, FMath::Min<double>(FloorZ, Arc.Z) - 20.0), FVector(Arc.X + 250.0, Arc.Y + 250.0, Arc.Z + 220.0)));
 	// On while struck or hot, and a few seconds after for the last sparks and fume.
 	DIAuthoredFx::Wake(Fx, bArc || Heat > 0.f, Quiet, DeltaTime, 4.0);
 }

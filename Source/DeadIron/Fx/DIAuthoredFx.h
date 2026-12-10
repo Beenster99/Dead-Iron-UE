@@ -65,6 +65,12 @@ FNiagaraTypeDefinition TypeOf(EParam Type);
 // A Niagara component wearing the authored system, registered on Owner (attached to AttachTo, or in world
 // space when that's null), not active yet. Null (and the error logged) when the system is missing.
 UNiagaraComponent* Make(AActor* Owner, const TCHAR* System, FName Name, USceneComponent* AttachTo = nullptr);
+// The system's fixed bounds for this frame, from World, a box (world, cm) around what is being fed and
+// where it can fly. The systems are GPU sims with fixed bounds; their particles live in world space while
+// the component sits at its owner's root (often the world's origin), so the code sets the bounds where
+// the work is. While the component is active the box only grows (what is still in the air stays covered),
+// unless it would pass 15 m across, when it starts again from World; bKeep false always takes World.
+void Cover(UNiagaraComponent* C, const FBox& World, bool bKeep = true);
 // On while wanted, and for Linger seconds after (what is in the air finishes); off when long quiet.
 void Wake(UNiagaraComponent* C, bool bWanted, double& Quiet, double Dt, double Linger = 4.0);
 } // namespace DIAuthoredFx

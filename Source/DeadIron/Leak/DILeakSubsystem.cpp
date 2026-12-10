@@ -671,6 +671,7 @@ void UDILeakSubsystem::DrawPuddles()
 	DrawnRevision = State->Revision;
 	const LeakSpec& L = Spec();
 	TArray<FVector4f> At, Shape, Looks;
+	PuddleBox = FBox(EForceInit::ForceInit);
 	for (int32 I = 0; I < FluidCount; ++I) PuddlesDrawn[I] = 0;
 	for (const FDILeakPuddleNet& P : State->Puddles)
 	{
@@ -682,6 +683,7 @@ void UDILeakSubsystem::DrawPuddles()
 		if (R <= 0) continue;
 		const FVector Mid = FVector(P.At) + Up * L.Of(F).Lift;
 		At.Add(FVector4f(float(Mid.X), float(Mid.Y), float(Mid.Z), float(R * 100.0)));
+		PuddleBox += FBox::BuildAABB(Mid, FVector(R * 100.0, R * 100.0, 5.0));
 		Shape.Add(FVector4f(float(Up.X), float(Up.Y), float(Up.Z), Unit(P.Seed, 1)));
 		Looks.Add(Look(L.Of(F), F));
 		++PuddlesDrawn[P.Fluid];
@@ -690,6 +692,7 @@ void UDILeakSubsystem::DrawPuddles()
 	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.PuddleShape"), TConstArrayView<FVector4f>(Shape));
 	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.PuddleLook"), TConstArrayView<FVector4f>(Looks));
 	DripFx->SetVariableInt(TEXT("User.Puddles"), At.Num());
+	if (PuddleBox.IsValid) DIAuthoredFx::Cover(DripFx, PuddleBox.ExpandBy(40.0));
 }
 
 void UDILeakSubsystem::DrawOil(float Dt)
@@ -853,6 +856,16 @@ void UDILeakSubsystem::DrawDrops(float Dt)
 	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.BornLook"), TConstArrayView<FVector4f>(BornLook));
 	DripFx->SetVariableInt(TEXT("User.Beads"), BeadAt.Num());
 	DripFx->SetVariableInt(TEXT("User.Born"), BornAt.Num());
+	// The bounds: the puddles, each bead and new drop, and their fall to the ground under them (w).
+	FBox Box = PuddleBox.IsValid ? PuddleBox.ExpandBy(40.0) : FBox(EForceInit::ForceInit);
+	for (const FVector4f& B : BeadAt) Box += FBox::BuildAABB(FVector(B.X, B.Y, B.Z), FVector(60.0));
+	for (int32 K = 0; K < BornAt.Num(); ++K)
+	{
+		const FVector4f& B = BornAt[K];
+		Box += FBox::BuildAABB(FVector(B.X, B.Y, B.Z), FVector(60.0));
+		Box += FVector(B.X, B.Y, BornVel[K].W - 20.0);
+	}
+	DIAuthoredFx::Cover(DripFx, Box);
 }
 
 // ---- the hands-off check (-DILeakTest) -----------------------------------------------------------

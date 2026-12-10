@@ -216,6 +216,22 @@ void ADIWaterSpray::Tick(float DeltaSeconds)
 		}
 		Fx->SetVariableInt(TEXT("User.Born"), BornAt.Num());
 		Fx->SetVariableInt(TEXT("User.Mist"), MistAt.Num());
+		FBox Box(EForceInit::ForceInit);
+		for (int32 K = 0; K < BornAt.Num(); ++K)
+		{
+			const FVector P(BornAt[K].X, BornAt[K].Y, BornAt[K].Z);
+			const FVector V(BornVel[K].X, BornVel[K].Y, BornVel[K].Z);
+			Box += P;
+			Box += P + V * double(BornVel[K].W);
+			Box += FVector(P.X, P.Y, BornWater[K] - 30.0);
+		}
+		for (int32 K = 0; K < MistAt.Num(); ++K)
+		{
+			const FVector P(MistAt[K].X, MistAt[K].Y, MistAt[K].Z);
+			Box += P;
+			Box += P + FVector(MistVel[K].X, MistVel[K].Y, MistVel[K].Z) * double(MistVel[K].W);
+		}
+		if (Box.IsValid) DIAuthoredFx::Cover(Fx, Box.ExpandBy(150.0));
 		DIAuthoredFx::Wake(Fx, bBusy, Quiet, Dt, 3.0);
 	}
 	bWasSending = BornAt.Num() > 0 || MistAt.Num() > 0;

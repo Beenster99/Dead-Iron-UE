@@ -70,6 +70,13 @@ bool ADIJetFx::FeedNiagara(const FDIJetAim& A, float Dt)
 	C->SetVariableFloat(TEXT("User.FloorZ"), float(Sim->FloorZ));
 	if (A.bFiring) Colour = A.Colour;
 	C->SetVariableLinearColor(TEXT("User.Colour"), FLinearColor(Colour));
+	// The bounds: the nozzle, where it lands, how far it can fly, and down to the floor.
+	FBox Box(EForceInit::ForceInit);
+	Box += A.Nozzle;
+	Box += (A.bHit ? A.At : A.Nozzle + A.Dir.GetSafeNormal() * T.Reach);
+	Box = Box.ExpandBy(FMath::Max(150.0, 0.5 * double(T.Reach)));
+	Box.Min.Z = FMath::Min(Box.Min.Z, double(Sim->FloorZ) - 20.0);
+	DIAuthoredFx::Cover(C, Box);
 	// On while firing and for a while after (the dust cloud hangs ~6 s in the clip).
 	DIAuthoredFx::Wake(C, A.bFiring || Trigger > 0.f, NiagaraQuiet, Dt, NiagaraLinger());
 	// (Nothing older drawn for these kinds.)

@@ -131,6 +131,7 @@ private:
 	};
 	TMap<TWeakObjectPtr<ADITruck>, FDripping> Dripping;
 	uint32 DrawnRevision = ~0u;
+	FBox PuddleBox = FBox(EForceInit::ForceInit); // around the puddles last drawn (world, cm)
 	int32 DropsNow = 0, DropsDrawnLast = 0;
 	uint32 Released = 0;
 	bool bSaidHello = false;
