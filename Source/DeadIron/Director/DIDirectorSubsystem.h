@@ -107,7 +107,9 @@ public:
 
 	// ---- host: for the hands-off check ----
 	// Deals one of a type from a source now (Type "" any), stands and posts it. Returns the deal's number (0: none fits).
-	int32 HostDealNow(DeadIronDirector::Source From, const FString& Type);
+	// (Closing the game loop L1) Variant: "" dealt as ever, "-" the plain job, else that harder form. For: who
+	// asked ("standing:<id>": a run of standing work, Loop/UDIEarnSubsystem), dealt at any tier.
+	int32 HostDealNow(DeadIronDirector::Source From, const FString& Type, const FString& Variant = FString(), const FString& For = FString());
 	ADITruck* TruckOf(int32 Deal) const;
 	int32 ContractOf(int32 Deal) const;
 	const DeadIronDirector::Director& GetDirector() const { return Dir; }

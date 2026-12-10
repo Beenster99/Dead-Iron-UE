@@ -80,9 +80,66 @@ was bought new, and whether the team has worked on it. Parts from the parts book
   their words, and the list over the network.
 - `-DILoopTest=host|guest` (`Tools/loop_test.ps1`): see `Source/DeadIron/Loop/DILoopTest.h`.
 
+## L1: restored trucks earn their keep
+
+A finished truck is worth more to you working than sold, some of the time, so selling becomes a decision.
+Numbers: `Data/Loop/loop.json` "bonus" and "standing", and `Data/Director/director.json` (needs and variants).
+Plain rules: `Sim/Loop/Jobs.h`, `Sim/Loop/Standing.h`, checked by `SimTest/Loop/earn_test.cpp`. Game side:
+`Loop/UDIEarnSubsystem`. Hands-off check: `Tools/earn_test.ps1` (`-DIEarnTest=host|guest`).
+
+### Capability jobs
+
+- A job can ask for what a truck can do (`Offer::Needs`, L0's need texts: `crane:1500`, `tow:7000`, `snow:2`).
+  The board card says so ("Needs a crane (1.5 t).") and, when no truck of the team's can do it, says what is
+  missing in red instead of hiding the card. Taking it is refused with the same words (`Book::SetCanDo`; the
+  team's trucks as they stand, so a Ranger with its winch off can't take a winch job). The noticeboard in the
+  shed puts the needs at the head of the note.
+- The job director deals them (`director.json`). A few types always need kit (a rule's `needs`): the low loader
+  (a deck for 2 t, a Scout or Wayfarer that won't roll) and lift and right (a 1.5 t crane, a Scout or Wayfarer
+  on its side in a ditch, tier 4). Others have harder forms (`variants`) that pay more: a deep pull out (a
+  Ranger to the axles, a 6 t winch, x1.7), a heavy tow (a Ranger, a 7 t drawbar, x1.6), a deep ford (wading
+  2 m, x1.5), and while snow lies, pull outs and tows that need a truck good in snow (mud tyres, chains or
+  tracks). A fifth of the types' deals are a harder form when no truck of the team's could do one, two fifths
+  when one could, and a form the fleet can do comes three times as often. So the fleet decides how much of the
+  board is open, and a capable truck joining or leaving changes it.
+- Forgiving: the plain jobs are always dealt too; nothing is hidden; selling a truck never shuts work for good.
+
+### The own-restoration bonus
+
+When a job's goals all hold, the team's truck within 60 m of its truck (or its place) is the one it was done
+with: one that can do its needs first, the yard's own restoration (L0: recovered as a wreck, restored past
+the share) before a bought one. With the yard's own restoration the job pays a quarter more, on its own
+ledger line ("Done with the Ranger you pulled out of a barn"), and earns one more reputation. A bought or
+start truck never earns it. The board's "Lately" list names the truck and the bonus, and the despatcher's
+sheet lists the yard's own restorations, so she can ask for "that Ranger you pulled out of a barn".
+
+### Standing work
+
+The person (9 Dec 2026): yes, as long as you still drive every run yourself.
+
+- An arrangement is offered as a card ("Standing work: recovery cover for Glen farm"), about every 45 minutes of
+  play, one at a time, never one the team holds. Five kinds by tier: Glen farm's recovery cover (a 2 t winch),
+  the forestry's heavy breakdowns (7 t towing), the council's winter cover (a 6 t winch and good in snow; runs
+  come three times as often while snow lies), the plant hire firm's low-loader moves (a deck), the estate's
+  crane cover (a 1.5 t crane).
+- Taking it agrees it: a truck of the team's that can do it and holds nothing else holds it (the yard's own
+  restoration first). A truck holds one arrangement; the team holds three at most.
+- Each run is a job like any other, dealt by the director as the arrangement's (`Deal::For`), posted as
+  "Standing work: ..." and paid per run, better than a one-off. Nothing is paid without a run driven.
+- Two runs missed in a row (left until they went, or lost) and the caller finds someone else. Selling or
+  sending its truck away ends it. Saved in the "earn" section.
+
+### The sale screen
+
+Selling a truck (F2, Sell; the sale itself is PR 584) now says what would be lost: the standing work it holds
+("Holds recovery cover for Glen farm: £150 a run, 3 runs, £450 so far. Selling it ends that.") and the work on
+the board that no other truck of the team's could do.
+
 ## Not done yet
 
-- L1 to L5.
+- L2 to L5.
+- L1: a truck's standing work is said in the sale's offer and on the run's cards, not yet on the truck's F2
+  sheet; a job's "done with" is the team's truck nearest when it's done, not who drove.
 - Loose parts are not saved (as before L0): a part lying in the shed at a save is gone when the game is
   loaded. L3's stores will need them saved.
 - A truck's history and list are not shown to the player yet (L1's sale screen and job cards will).

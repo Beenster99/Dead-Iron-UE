@@ -13,6 +13,7 @@
 // (Source/DeadIron/Contracts) steps it, replicates what players see and saves it.
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,12 @@ struct Offer
 	double WorkSeconds = 0.0;  // 0: no clock
 	std::vector<Goal> Goals;
 	std::string Seed; // the poster's own key
+	// (Closing the game loop L1, Docs/Loop.md) What the job asks of the truck that does it, in the forms
+	// Sim/Loop/Capability.h's Need reads ("crane:2000", "tow:7000", "winch"); none for most work. The board
+	// shows them and Book::Take refuses a card no truck of the team's can do (SetCanDo).
+	std::vector<std::string> Needs;
+	// A run of standing work (Sim/Loop/Standing.h): the arrangement's id ("standing:3"), "" for other work.
+	std::string Standing;
 };
 
 struct Contract
@@ -75,12 +82,27 @@ struct Contract
 	double Posted = 0.0, Taken = 0.0, Ended = 0.0;
 	int Paid = 0;
 	std::string TakenBy;
+	// (L1) The team's truck it was done with, as a person says it ("the Colossus you dragged out of the
+	// bog"), and what that added to the pay (the own-restoration bonus, IFacts::CreditFor). Saved.
+	std::string WorkedWith;
+	int Bonus = 0;
 };
 
 // What the world answers when goals are checked.
+// What the world says of the team's truck that did a job, once its goals hold (L1, Docs/Loop.md).
+struct Credit
+{
+	std::string Truck;   // as a person says it ("the Ranger", "the Colossus you dragged out of the bog"); "" none
+	double PayShare = 0; // more pay, as a share of what the job pays (the own-restoration bonus)
+	int Rep = 0;         // more reputation
+	std::string Why;     // the ledger's line for the extra ("Your own restoration")
+};
+
 struct IFacts
 {
 	virtual bool Holds(const Contract& C, const Goal& G) const = 0;
+	// Asked once, when a contract's goals all hold, before it is paid. (Default: nobody in particular.)
+	virtual Credit CreditFor(const Contract&) const { return Credit(); }
 	virtual ~IFacts() = default;
 };
 
@@ -151,6 +173,14 @@ public:
 	bool Withdraw(int Id, double Now);
 	// The team gives a taken contract up: it counts as lost.
 	bool GiveUp(int Id, double Now);
+	// A taken contract the poster ends as done with nothing paid and no reputation (standing work agreed:
+	// its card comes off the board, the runs are paid).
+	bool Close(int Id, double Now);
+	// (L1) Who answers whether the team can do an offer's needs: "" if a truck of the team's can, else
+	// what is missing in words ("needs a crane (2 t)"). Take refuses an offer with needs it can't do. Not
+	// saved: the game sets it.
+	void SetCanDo(std::function<std::string(const Offer&)> Fn) { CanDo = std::move(Fn); }
+	std::string MissingFor(const Offer& O) const { return CanDo && !O.Needs.empty() ? CanDo(O) : std::string(); }
 	// Offers run out, taken contracts go late or are lost, done ones are paid. Returns how many changed.
 	int Step(double Now, const IFacts& Facts);
 
@@ -202,6 +232,7 @@ private:
 	std::vector<std::string> Got;
 	int Money = 0, Rep = 0, NextId = 1, Changes = 0, Rents = 0;
 	double Time = 0.0;
+	std::function<std::string(const Offer&)> CanDo;
 	Contract* Mutable(int Id);
 	void End(Contract& C, Stage S, double Now);
 };

@@ -2,6 +2,7 @@
 
 #include "Contracts/DIContractState.h"
 #include "Contracts/DIContractSubsystem.h"
+#include "Loop/DIEarnSubsystem.h"
 #include "Shed/DIBoardPages.h"
 #include "Shed/DINoticeboardHands.h"
 #include "Sim/Contracts/Contracts.h"
@@ -101,7 +102,20 @@ void SDIContractsPage::Rebuild()
 	auto Heading = [this](const FString& T) {
 		List->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 2.f)[SNew(STextBlock).Text(FText::FromString(T)).Font(DIBoardPages::Font(15, true)).ColorAndOpacity(DIBoardPages::Paper)];
 	};
-	auto Card = [](const FDIContractView& V, const FString& Clocks, const FLinearColor& ClockColour) -> TSharedRef<SWidget> {
+	// (Closing the game loop L1) What a job needs, and what none of the team's trucks has for it: the card
+	// shows what is missing instead of being hidden, so you know what to go and find.
+	const UDIEarnSubsystem* Earn = Hands.IsValid() ? UDIEarnSubsystem::Get(Hands.Get()) : nullptr;
+	auto NeedsOf = [Earn](const FDIContractView& V, FLinearColor& Colour) -> FString {
+		Colour = DIBoardPages::Faint;
+		if (V.NeedsLine.IsEmpty()) return FString();
+		const FString Miss = Earn ? Earn->Missing(V.Needs) : FString();
+		if (Miss.IsEmpty()) return V.NeedsLine + TEXT(" One of your trucks can.");
+		Colour = DIBoardPages::Bad;
+		return V.NeedsLine + TEXT(" No truck of yours can yet: ") + Miss + TEXT(".");
+	};
+	auto Card = [&NeedsOf](const FDIContractView& V, const FString& Clocks, const FLinearColor& ClockColour) -> TSharedRef<SWidget> {
+		FLinearColor NeedsColour;
+		const FString Needs = NeedsOf(V, NeedsColour);
 		FString Where = V.Place;
 		if (V.bHasWedge)
 		{
@@ -130,6 +144,11 @@ void SDIContractsPage::Rebuild()
 			]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(From)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(DIBoardPages::Faint).AutoWrapText(true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f)[SNew(STextBlock).Text(FText::FromString(V.Brief)).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Ink).AutoWrapText(true)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
+			[
+				SNew(STextBlock).Text(FText::FromString(Needs)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(NeedsColour).AutoWrapText(true)
+				.Visibility(Needs.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible)
+			]
 			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Clocks)).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(ClockColour).AutoWrapText(true)];
 	};
 
@@ -193,8 +212,11 @@ void SDIContractsPage::Rebuild()
 		if (St != DeadIronContracts::Stage::Done && St != DeadIronContracts::Stage::Late && St != DeadIronContracts::Stage::Lost) continue;
 		if (!bAnyEnded) Heading(TEXT("Lately"));
 		bAnyEnded = true;
-		const FString Line = St == DeadIronContracts::Stage::Lost ? FString::Printf(TEXT("%s: lost, nothing paid"), *V.Title)
-							 : FString::Printf(TEXT("%s: paid %s%s"), *V.Title, *PageStr(DeadIronContracts::Pounds(V.Paid)), St == DeadIronContracts::Stage::Late ? TEXT(" (late)") : TEXT(""));
+		FString Line = St == DeadIronContracts::Stage::Lost ? FString::Printf(TEXT("%s: lost, nothing paid"), *V.Title)
+					   : FString::Printf(TEXT("%s: paid %s%s"), *V.Title, *PageStr(DeadIronContracts::Pounds(V.Paid)), St == DeadIronContracts::Stage::Late ? TEXT(" (late)") : TEXT(""));
+		// (L1) The truck it was done with, and the own-restoration bonus.
+		if (!V.WorkedWith.IsEmpty() && St != DeadIronContracts::Stage::Lost) Line += TEXT(", done with ") + V.WorkedWith;
+		if (V.Bonus > 0) Line += FString::Printf(TEXT(", and %s more for your own restoration"), *PageStr(DeadIronContracts::Pounds(V.Bonus)));
 		List->AddSlot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Line)).Font(DIBoardPages::Font(12)).ColorAndOpacity(DIBoardPages::Paper)];
 	}
 }
