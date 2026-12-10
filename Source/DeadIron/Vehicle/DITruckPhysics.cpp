@@ -51,6 +51,18 @@ public:
 				const ADITruck* T = A ? Cast<ADITruck>(A->GetOwner()) : nullptr;
 				if (!T || A != T->GetRootComponent()) continue;
 				bool bOff = false;
+				// A rope's bead (a winch line, a tow rope, a lead) never touches her: beads ignore trucks (UDIRopeComponent),
+				// and any contact that still comes is dropped. Its ends held fast (a fairlead, a hand), a line carried round
+				// her or across her bonnet was pressed into her with no limit and Chaos threw her into the air (0.15.1
+				// playtest). Making her immovable to it per contact (ModifyInvMassScale 0) did not stop it: the park test's
+				// winch step still threw a Ranger 5 m. What a rope pulls is the recovery sim's cable tension, not its beads.
+				bool bOneWay = false;
+				if (B && B->GetCollisionObjectType() == DITruckPhysics::RopeChannel)
+				{
+					Pair.Disable();
+					bOff = true;
+					bOneWay = true;
+				}
 				// Two trucks kept apart (a carried truck and her lorry, a truck and her trailer): never in contact.
 				if (B && Cast<ADITruck>(B->GetOwner()) && Owner->AreApart(T, B->GetOwner()))
 				{
@@ -82,6 +94,7 @@ public:
 					DITruckPhysics::FContactSeen& C = Seen.FindOrAdd(Key);
 					C.Points += Pair.GetNumContacts();
 					C.Disabled += bOff ? Pair.GetNumContacts() : 0;
+					C.OneWay += bOneWay ? Pair.GetNumContacts() : 0;
 					for (int32 i = 0; i < Pair.GetNumContacts(); i++)
 					{
 						const double Sep = double(Pair.GetSeparation(i));

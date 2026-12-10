@@ -145,7 +145,17 @@ bool RunTrace(const std::string& Name, const SimWorld& World, const GridTerrain&
 	// (Dead Iron's Scout was a diesel when these were recorded; Dead Iron UE's is its petrol four
 	// (Docs/SparkPlugs.md), so her traces run on the diesel she was: SimTest/Vehicle/data/scout_diesel.json.)
 	const std::string SpecPath = Kind == "scout" ? std::string("SimTest/Vehicle/data/scout_diesel.json") : "Data/Sim/Vehicles/" + Kind + ".json";
-	if (!SIMTEST_CHECK(VehicleSpec::LoadFile(SpecPath, Spec, &Err), ("spec loads " + Err).c_str())) return false;
+	// (Dead Iron's radiators were sized for 100 C at full power on a 30 C day; Dead Iron UE's, since the 0.15.1
+	// playtest, for 96 C on a 40 C day (SimTest/Cooling). Her traces run on Dead Iron's.)
+	Json SpecJ;
+	if (!SIMTEST_CHECK(Json::ParseFile(SpecPath, SpecJ, &Err), ("spec loads " + Err).c_str())) return false;
+	if (Json* Co = SpecJ.O.count("cooling") ? &SpecJ.O["cooling"] : nullptr)
+		if (Co->O.count("design"))
+		{
+			Co->O["design"].O["ambient"].N = 30;
+			Co->O["design"].O["temp"].N = 100;
+		}
+	if (!SIMTEST_CHECK(Spec.FromJson(SpecJ, &Err), ("spec loads " + Err).c_str())) return false;
 	TruckSim Sim(Spec, World);
 	const Json& St = *Tr.Get("start");
 	TruckState t = Sim.NewTruck("truck-1", St.Num("x"), St.Num("z"), St.Num("yaw"), Ground);
