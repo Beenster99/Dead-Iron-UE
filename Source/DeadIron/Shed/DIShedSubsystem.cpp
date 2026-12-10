@@ -147,7 +147,12 @@ const std::vector<DeadIronShed::Offer>& UDIShedSubsystem::Offers()
 		const DeadIronSim::HitchSpec* H = Trucks ? Trucks->HitchOf(FName(UTF8_TO_TCHAR(K.c_str()))) : nullptr;
 		return H && H->IsTrailer;
 	};
-	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer);
+	// (A find-only kind is never on the board: Data/Vehicles/kinds.json, Docs/NewVehicles.md.)
+	DeadIronSim::Json KindsFile;
+	const FString KindsPath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/kinds.json"));
+	const bool bKinds = DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*KindsPath), KindsFile, &Err);
+	if (!bKinds) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shed: the noticeboard can't read %s: %s"), *KindsPath, UTF8_TO_TCHAR(Err.c_str())); }
+	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer, bKinds ? &KindsFile : nullptr);
 	// (V3, Docs/V3.md) The pilot variants, each beside its base kind.
 	DeadIronShed::AddVariants(OfferList, ADITruck::Variants());
 	return OfferList;

@@ -37,15 +37,22 @@ void SplitName(const std::string& Full, std::string& Name, std::string& About)
 	About = Trim(S.substr(Colon + 1));
 }
 
+bool FindOnly(const DeadIronSim::Json* KindsFile, const std::string& Kind)
+{
+	const DeadIronSim::Json* All = KindsFile ? KindsFile->Get("kinds") : nullptr;
+	const DeadIronSim::Json* K = All ? All->Get(Kind) : nullptr;
+	return K && K->Bool("findOnly", false);
+}
+
 std::vector<Offer> ReadOffers(const DeadIronSim::Json& Index, const std::function<bool(const std::string&)>& Ported,
-	const std::function<bool(const std::string&)>& IsTrailer)
+	const std::function<bool(const std::string&)>& IsTrailer, const DeadIronSim::Json* KindsFile)
 {
 	std::vector<Offer> Trucks, Trailers;
 	const DeadIronSim::Json* Kinds = Index.Get("kinds");
 	if (Kinds && Kinds->IsObject())
 		for (const auto& KV : Kinds->O)
 		{
-			if (!Ported(KV.first)) continue;
+			if (!Ported(KV.first) || FindOnly(KindsFile, KV.first)) continue;
 			Offer O;
 			O.Kind = KV.first;
 			SplitName(KV.second.Str("name", KV.first), O.Name, O.About);

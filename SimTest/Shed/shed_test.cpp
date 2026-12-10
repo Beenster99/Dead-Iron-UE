@@ -56,6 +56,16 @@ int main()
 		SIMTEST_CHECK(bSixty, "the Sixty low trailer is offered, as a trailer (her tuning came with V5's hauling kits)");
 		SIMTEST_CHECK(bBox, "the box trailer is offered, as a trailer");
 		SIMTEST_CHECK(Kinds.size() == O.size() - 1, "each kind once");
+		// A find-only kind (new vehicles plan, Docs/NewVehicles.md) is never on the board.
+		DeadIronSim::Json KindsFile;
+		SIMTEST_CHECK(DeadIronSim::Json::ParseFile("Data/Vehicles/kinds.json", KindsFile), "Data/Vehicles/kinds.json reads");
+		for (const Offer& F : ReadOffers(Index, Ported, Trailer, &KindsFile))
+			SIMTEST_CHECK(F.bCrane || !FindOnly(&KindsFile, F.Kind), (F.Kind + " is on the board and isn't find-only").c_str());
+		DeadIronSim::Json Find;
+		SIMTEST_CHECK(DeadIronSim::Json::Parse("{\"kinds\": {\"scout\": {\"findOnly\": true, \"rarity\": \"rare\"}}}", Find), "a find-only kind reads");
+		bool bScoutOffered = false;
+		for (const Offer& F : ReadOffers(Index, Ported, Trailer, &Find)) bScoutOffered = bScoutOffered || F.Kind == "scout";
+		SIMTEST_CHECK(FindOnly(&Find, "scout") && !bScoutOffered && !FindOnly(&Find, "ranger"), "a kind marked find-only is left off the board, the rest stay");
 	}
 
 	SIMTEST_SECTION("Where she stands");

@@ -155,8 +155,12 @@ int main()
 		SIMTEST_CHECK(Rms(Crank, 4800) > 0.001 && Rms(Crank, 4800) < Rms(Idle, 4800), "cranked, only compression chuffs through, quieter");
 		SIMTEST_CHECK(Peak(Hard) <= 0.73, "never past her soft clip");
 		bool bAll = true;
-		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "boxtrailer"})
+		// (Every kind with an engine, Data/Vehicles/kinds.json, and the box trailer as the trailers' stand-in.)
+		std::vector<std::string> Voiced = SimTest::KindsOf({"truck", "tracked", "swimmer"});
+		Voiced.push_back("boxtrailer");
+		for (const std::string& KS : Voiced)
 		{
+			const char* K = KS.c_str();
 			const FExhaustVoice X = ExhaustVoice(K);
 			bAll = bAll && X.Pipe > 0.3 && X.Pipe < 4 && X.Manifold > 0.1 && X.Reflect > 0 && X.Damp < 0.8 && X.Muffle > 0;
 			bAll = bAll && Rms(Pipes(800, 0.3, 1, 0.5, K, std::string(K) == "scout" ? 4 : 6), 2400) > 0.005;

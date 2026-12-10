@@ -217,6 +217,8 @@ int main()
 		}
 	for (const auto& KV : TruckPrice)
 	{
+		// (A find is never bought from the board, so no career buys one: Docs/NewVehicles.md.)
+		if (SimTest::KindFindOnly(KV.first)) continue;
 		bool bIn = false;
 		for (const std::string& F : Spec.Fleet) bIn = bIn || F == "kind:" + KV.first;
 		for (const std::string& K : Spec.Start) bIn = bIn || K == KV.first;

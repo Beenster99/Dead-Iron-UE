@@ -42,9 +42,12 @@ inline const char* CraneKind() { return "crane"; }
 // The board's list from Data/Vehicles/index.json ({"kinds": {"<kind>": {"name": "Name: about"}}}).
 // Ported(kind) says whether the truck sim drives that kind (the game asks UDITruckSubsystem::SimOf);
 // IsTrailer(kind) whether it's a trailer. Trucks first in the index's order with the Ranger (the first
-// truck) at the top, then trailers, then the crane.
+// truck) at the top, then trailers, then the crane. Kinds (Data/Vehicles/kinds.json, may be null): a kind
+// it marks findOnly is never offered (new vehicles plan: a find is only ever found, Docs/NewVehicles.md).
 std::vector<Offer> ReadOffers(const DeadIronSim::Json& Index, const std::function<bool(const std::string&)>& Ported,
-	const std::function<bool(const std::string&)>& IsTrailer);
+	const std::function<bool(const std::string&)>& IsTrailer, const DeadIronSim::Json* Kinds = nullptr);
+// Whether Data/Vehicles/kinds.json marks a kind find-only (never ordered, only found as a wreck).
+bool FindOnly(const DeadIronSim::Json* Kinds, const std::string& Kind);
 
 // (V3) Adds a line for each variant (Data/V3/pilot.json, Sim/V3/Pilot) right after its base kind's
 // line; a variant whose base kind isn't on the board is left off.
