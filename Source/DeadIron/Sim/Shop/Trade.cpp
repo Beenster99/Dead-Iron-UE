@@ -137,12 +137,16 @@ int Stock(const Item& I, EGrade G, int Day, const TradeTuning& T)
 	if (I.Aisle != EAisle::Parts) return G == EGrade::New ? Plenty : 0;
 	if (G == EGrade::New)
 	{
+		// (Game loop L3) A scarce part: the makers have one on a share of days only (none, for a find-only
+		// kind's), and an order is the way to it then (Item::OrderDays).
+		if (I.bScarce) return Roll(I.Sku, 0, Day, 8) < I.NewIn ? Plenty : 0;
 		// Out today only if they were not out yesterday: never two days running.
 		const bool bOut = Roll(I.Sku, 0, Day, 0) < T.NewShort && !(Roll(I.Sku, 0, Day - 1, 0) < T.NewShort);
 		return bOut ? 0 : Plenty;
 	}
 	const int Gr = G == EGrade::Recon ? 1 : 2;
-	if (Roll(I.Sku, Gr, Day, 0) >= (G == EGrade::Recon ? T.ReconIn : T.UsedIn)) return 0;
+	const double Chance = G == EGrade::Recon ? T.ReconIn * (I.bScarce ? I.ReconBy : 1.0) : T.UsedIn * (I.bScarce ? I.UsedBy : 1.0);
+	if (Roll(I.Sku, Gr, Day, 0) >= Chance) return 0;
 	return 1 + std::min(T.Most - 1, static_cast<int>(Roll(I.Sku, Gr, Day, 1) * T.Most));
 }
 
@@ -202,7 +206,8 @@ int SellPrice(const Catalogue& C, const Item& I, const DeadIronWorkshop::PartFin
 	const double Rust = std::min(1.0, std::max(0.0, F.Rust));
 	const double Holes = std::min(1.0, std::max(0.0, F.Holes - F.Filled * F.Sanded));
 	const double Cond = (1 - T.RustLoss * Rust) * (1 - T.HoleLoss * Holes) * DeadIronRepair::Worth(F);
-	const double Good = C.Price(I) * T.Sell * Cond;
+	// (On the list price: a scarce part's premium is what the team pays, not what Mr Hughes gives.)
+	const double Good = Catalogue::ListOf(I) * T.Sell * Cond;
 	const double Scrap = I.Kg * T.ScrapPerKg;
 	// (Always under what a used one costs, so nothing bought can be sold at a gain; a part worth a pound
 	// or two new goes for nothing.)

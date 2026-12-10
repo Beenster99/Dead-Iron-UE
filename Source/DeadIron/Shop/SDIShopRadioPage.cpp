@@ -7,6 +7,7 @@
 #include "Shop/DIShopRadio.h"
 #include "Shop/DIShopSubsystem.h"
 #include "Sim/Contracts/Contracts.h"
+#include "Sim/Loop/Scarcity.h"
 #include "Sim/Shop/Trade.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -130,10 +131,12 @@ void SDIShopRadioPage::RebuildList()
 		++Rows;
 		const int32 Price = C.Price(*I);
 		const bool bIn = !Shop || Shop->StockNow(*I, DeadIronShop::EGrade::New) > 0;
-		const bool bCan = bIn && Price <= Purse;
+		// (Game loop L3) A big part the makers haven't got can be ordered in: it comes after its kind's wait.
+		const bool bOrderIn = !bIn && Shop && Shop->CanOrderIn(*I);
+		const bool bCan = (bIn || bOrderIn) && Price <= Purse;
 		FString Name = RS(I->Name);
 		if (!I->KindName.empty() && F.Kind.empty()) Name += TEXT(", ") + RS(I->KindName);
-		const FString PriceTag = !bIn ? FString(TEXT("out today")) : RMoney(Price);
+		const FString PriceTag = bOrderIn ? FString::Printf(TEXT("%s, to order (%s)"), *RMoney(Price), *RS(DeadIronLoop::DaysWords(I->OrderDays))) : !bIn ? FString(TEXT("out today")) : RMoney(Price);
 		ListBox->AddSlot().AutoHeight().Padding(0.f, 1.f)
 		[
 			SNew(SHorizontalBox)
@@ -145,8 +148,8 @@ void SDIShopRadioPage::RebuildList()
 				.IsEnabled(bCan)
 				.ButtonColorAndOpacity(DIBoardPages::Paper)
 				.ContentPadding(FMargin(10.f, 2.f))
-				.OnClicked(this, &SDIShopRadioPage::OnOrder, RS(I->Sku))
-				[SNew(STextBlock).Text(FText::FromString(TEXT("Order"))).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(DIBoardPages::Ink)]
+				.OnClicked(this, &SDIShopRadioPage::OnOrder, RS(I->Sku), bOrderIn)
+				[SNew(STextBlock).Text(FText::FromString(bOrderIn ? TEXT("Order in") : TEXT("Order"))).Font(DIBoardPages::Font(11, true)).ColorAndOpacity(DIBoardPages::Ink)]
 			]
 		];
 	}
@@ -173,13 +176,14 @@ FReply SDIShopRadioPage::OnKind(FString Kind)
 	return FReply::Handled();
 }
 
-FReply SDIShopRadioPage::OnOrder(FString Sku)
+FReply SDIShopRadioPage::OnOrder(FString Sku, bool bToOrder)
 {
 	if (UDIShopRadio* R = Radio())
 	{
 		FDIShopLine L;
 		L.Sku = Sku;
 		L.Count = 1;
+		L.bToOrder = bToOrder;
 		R->Order({L});
 	}
 	return FReply::Handled();

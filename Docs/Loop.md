@@ -133,7 +133,7 @@ numbers in `Data/Loop/commissions.json`, the game side in `Source/DeadIron/Loop/
 
 ## Not done yet
 
-- L1, L3, L4 and L5.
-- Loose parts are not saved (as before L0): a part lying in the shed at a save is gone when the game is
-  loaded. L3's stores will need them saved.
+- L3 (scarce parts, verdict, stores, wants) is in [RestoreOrBreak.md](RestoreOrBreak.md).
+- L1, L4 and L5.
+- Loose parts lying in the yard are saved since L3 ([Restore or break](RestoreOrBreak.md)).
 - A truck's history and list are not shown to the player yet (L1's sale screen and job cards will).

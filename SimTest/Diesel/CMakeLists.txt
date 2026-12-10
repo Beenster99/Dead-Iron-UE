@@ -14,7 +14,7 @@ di_sim_test(diesel_test diesel_test.cpp
   ${DI_SIM}/Ground/DigMap.cpp
   ${DI_SIM}/Workshop/PartsRegister.cpp
   ${DI_SIM}/Workshop/Finish.cpp
-  ${DI_SIM}/Shop/Catalogue.cpp
+  ${DI_SIM}/Shop/Catalogue.cpp ${DI_SIM}/Loop/Scarcity.cpp
   ${DI_SIM}/Shop/Supplies.cpp
   ${DI_SIM}/Shop/Trade.cpp
   ${DI_SIM}/Repair/Repair.cpp
