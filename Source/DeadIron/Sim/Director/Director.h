@@ -16,6 +16,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -60,6 +61,22 @@ struct LieRule
 	std::string Condition;
 };
 
+// (Closing the game loop L1, Docs/Loop.md "Capability jobs") A harder form of a type that asks for kit:
+// a heavier truck, deeper in, a longer pull. Dealt for a share of the type's deals (DealTuning::CapShare),
+// leaning to forms the team's fleet can do. Needs are Sim/Loop/Capability.h's Need texts.
+struct Variant
+{
+	std::string Id;
+	int Tier = 1;                        // not dealt before this tier is open
+	std::vector<std::string> Kinds;      // what the caller's truck is (none: the type's)
+	std::vector<std::string> Conditions; // how it's found (none: the type's)
+	std::vector<std::string> Needs;      // what the job asks of the truck that does it
+	double PayBy = 1;                    // times the type's pay
+	double Weight = 1;
+	std::string Words;                   // a line for the card ("Sunk to the axles: it'll want a big winch.")
+	std::string When;                    // "" any time; "snow": only while snow lies
+};
+
 // How a contract type is dealt (Data/Director/director.json "types").
 struct TypeRule
 {
@@ -73,6 +90,10 @@ struct TypeRule
 	std::vector<std::string> Kinds;   // what she is (vehicle kinds); one is dealt
 	std::vector<std::string> Goals;   // what must be true of her: running, upright, stopped, at, home, found
 	std::vector<LieRule> Lies;        // a wreck's: how she may lie (one that fits her place is dealt)
+	std::vector<std::string> Needs;   // (L1) what every one of these asks of the truck that does it
+	std::string Words;                // (L1) a line for the card with those needs
+	std::vector<Variant> Variants;    // (L1) its harder forms that ask for kit
+	const Variant* FindVariant(const std::string& Id) const;
 };
 
 struct DealTuning
@@ -89,6 +110,10 @@ struct DealTuning
 	double TierFar[5] = {1800, 3000, 4500, 6500, 9000};   // the farthest from the yard, by tier
 	int Recent = 12;                // a place isn't dealt again until this many others have been
 	double CBFar = 1;               // the CB's call-ins reach this times a tier's reach (the shed's base CB)
+	// (L1) The share of a type's deals dealt as one of its variants: when no truck of the team's could do
+	// any of them, and when one could. A variant the fleet can do weighs FleetBias times one it can't.
+	double CapShare[2] = {0.2, 0.4};
+	double FleetBias = 3;
 };
 
 // What the team's shed upgrades add to the dealing (Docs/Upgrades.md): set by the game, not saved (the
@@ -114,6 +139,8 @@ struct Deal
 	double Dealt = 0;        // seconds of play
 	uint32_t Luck = 0;       // its own stream's seed
 	int Contract = 0;        // the contract's id once posted (a chance deal waits to be come upon)
+	std::string Variant;     // (L1) the type's harder form dealt (TypeRule::Variants), "" for the plain job
+	std::string For;         // who asked for it ("standing:3": a run of standing work), "" the director's own
 	bool bEnded = false;
 	double EndedAt = 0;
 };
@@ -156,6 +183,11 @@ public:
 	const DealTuning& Tuning() const { return Tune; }
 	// The upgrades' extras over director.json's own numbers (the same extras again changes nothing).
 	void SetExtras(const DealExtras& E);
+	// (Game loop L2, Docs/Loop.md "Leads") The kinds the team's taken commissions are after and it hasn't a
+	// truck of: a rumoured wreck (a type with lies) is dealt as one of them Chance of the time, and wreck types
+	// are Weight times as likely while there are any. Not saved: the game sets it again as commissions change.
+	void SetLeads(const std::vector<std::string>& Kinds, double Chance = 0.6, double Weight = 2.0);
+	const std::vector<std::string>& Leads() const { return LeadKinds; }
 	// How the pool is found (director.json "sites"), for FindSites.
 	const SiteTuning& PlaceTuning() const { return SiteTune; }
 
@@ -166,7 +198,15 @@ public:
 
 	// The deal it would make now for a source (the tests, and the hands-off run's own call-in): Type ""
 	// picks one as Step does. False if nothing fits.
-	bool DealNow(Source From, double Now, const std::vector<Point>& Players, int TierOpen, const std::string& Type, Deal& Out);
+	// Variant: "" deal one as Step does, "-" the plain job, else that variant. For: Deal::For.
+	bool DealNow(Source From, double Now, const std::vector<Point>& Players, int TierOpen, const std::string& Type, Deal& Out,
+		const std::string& Variant = std::string(), const std::string& For = std::string());
+
+	// (L1) Whether a truck of the team's can do a list of needs (the game sets it; none: it can't). Not saved.
+	void SetFleetCan(std::function<bool(const std::vector<std::string>&)> Fn) { FleetCan = std::move(Fn); }
+	// (L1) Whether snow lies on the estate now (a variant "when": "snow" is dealt only then). Not saved.
+	void SetSnowLying(bool b) { bSnowLying = b; }
+	const Variant* VariantOf(const Deal& D) const;
 
 private:
 	std::vector<TypeRule> Types;
@@ -180,7 +220,14 @@ private:
 	double Next[int(Source::Count)] = {0, 0, 0};
 	std::vector<Deal> Deals;
 	std::vector<int> RecentSites;
+	std::vector<std::string> LeadKinds;
+	double LeadChance = 0.6, LeadWeight = 2.0;
+	std::function<bool(const std::vector<std::string>&)> FleetCan;
+	bool bSnowLying = false;
 
+	bool Can(const std::vector<std::string>& Needs) const { return FleetCan && FleetCan(Needs); }
+	// The variant to deal for a rule ("" the plain job), from its own stream.
+	std::string PickVariant(const TypeRule& R, int TierOpen, uint32_t Luck) const;
 	bool PickSite(const TypeRule& R, Source From, const std::vector<Point>& Players, Stream& Luck, int& Out) const;
 	bool Fits(const Site& S, const TypeRule& R, Source From, const std::vector<Point>& Players) const;
 	void Prune(double Now);

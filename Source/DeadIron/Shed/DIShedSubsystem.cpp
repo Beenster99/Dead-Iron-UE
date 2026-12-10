@@ -10,6 +10,7 @@
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/PlayerState.h"
+#include "Loop/DIEarnSubsystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -498,6 +499,7 @@ bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
 	if (!CanLetGo(T, Said)) return false;
 	const FString Name = T->KindTitle();
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s sent the %s (%s) away."), For ? *For->GetName() : TEXT("someone"), *Name, *T->GetName());
+	if (UDIEarnSubsystem* Earn = UDIEarnSubsystem::Get(this)) Earn->HostTruckLeaving(T, FString::Printf(TEXT("you sent the %s away"), *Name));
 	Ordered.Remove(T);
 	T->Destroy();
 	Said = FString::Printf(TEXT("The %s has gone: there's room for another"), *Name);
@@ -521,11 +523,15 @@ int32 UDIShedSubsystem::HostSellTruck(ADITruck* T, APawn* For, bool bTake, FStri
 		Said = FString::Printf(TEXT("Nobody is buying the %s"), *Name);
 		return 0;
 	}
+	// (Closing the game loop L1) What selling it would lose: its standing work, the work only it can do.
+	UDIEarnSubsystem* Earn = UDIEarnSubsystem::Get(this);
 	if (!bTake)
 	{
-		Said = Offer + TEXT(" Click Sell again to take it.");
+		const FString Lose = Earn ? Earn->SaleWords(T) : FString();
+		Said = Offer + (Lose.IsEmpty() ? FString() : TEXT(" ") + Lose) + TEXT(" Click Sell again to take it.");
 		return Pounds;
 	}
+	if (Earn) Earn->HostTruckLeaving(T, FString::Printf(TEXT("you sold the %s"), *Name));
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
 	if (Con) Con->HostRefund(FString::Printf(TEXT("Sold the %s"), *Name), Pounds);
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s sold the %s (%s) for %d."), For ? *For->GetName() : TEXT("someone"), *Name, *T->GetName(), Pounds);

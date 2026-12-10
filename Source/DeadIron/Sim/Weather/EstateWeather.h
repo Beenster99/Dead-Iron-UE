@@ -91,6 +91,9 @@ struct FWeatherState
 	// preset's or a test's cold, added to the air).
 	double Snow[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
 	double Slush = 0.0, Ice = 0.0, Chill = 0.0;
+	// (Dead Iron UE, Snow.h: game loop L5) frost in the ground at the same five heights, 0 thawed .. 1 frozen
+	// hard enough to carry a truck over soft ground.
+	double Frost[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
 };
 
 // The weather as it lies over everything now (weather.ts weatherNow).

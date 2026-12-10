@@ -17,6 +17,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
+#include "Loop/DIEarnSubsystem.h"
+#include "Sim/Loop/Jobs.h"
 #include "Map/DIEstate.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -75,6 +77,12 @@ struct FDIContractFacts : DeadIronContracts::IFacts
 {
 	UDIContractSubsystem* Sub = nullptr;
 	virtual bool Holds(const DeadIronContracts::Contract& C, const DeadIronContracts::Goal& G) const override { return Sub && Sub->Holds(C, G); }
+	// (Closing the game loop L1) The team's truck it was done with, and the own-restoration bonus.
+	virtual DeadIronContracts::Credit CreditFor(const DeadIronContracts::Contract& C) const override
+	{
+		const UDIEarnSubsystem* E = Sub ? UDIEarnSubsystem::Get(Sub) : nullptr;
+		return E ? E->HostCredit(C) : DeadIronContracts::Credit();
+	}
 };
 
 UDIContractSubsystem* UDIContractSubsystem::Get(const UObject* WorldContext)
@@ -415,6 +423,11 @@ void UDIContractSubsystem::Write()
 		V.WorkSeconds = O.WorkSeconds;
 		V.TakenBy = ConStr(C.TakenBy);
 		V.Seed = ConStr(O.Seed);
+		for (const std::string& N : O.Needs) V.Needs.Add(ConStr(N));
+		V.NeedsLine = ConStr(DeadIronLoop::NeedsLine(O.Needs));
+		V.WorkedWith = ConStr(C.WorkedWith);
+		V.Bonus = C.Bonus;
+		V.Standing = ConStr(O.Standing);
 		Out.Add(MoveTemp(V));
 	}
 	State->Contracts = MoveTemp(Out);
@@ -550,6 +563,20 @@ bool UDIContractSubsystem::HostAmend(int32 Id, const DeadIronContracts::Wedge& W
 	// Written at once, as every other change is: the CB's call back is heard in the same frame, and the card
 	// must not lag it (the 0.10.0 director check read the old wedge and pay on the host).
 	if (!Book || !Book->Amend(Id, Where, NewPay)) return false;
+	Write();
+	return true;
+}
+
+bool UDIContractSubsystem::HostRebrief(int32 Id, const FString& Brief)
+{
+	if (!Book || !Book->Rebrief(Id, ConStd(Brief))) return false;
+	Write();
+	return true;
+}
+
+bool UDIContractSubsystem::HostHold(int32 Id, double Seconds)
+{
+	if (!Book || !Book->Hold(Id, Seconds)) return false;
 	Write();
 	return true;
 }

@@ -10,6 +10,12 @@
 #include "GameFramework/PlayerState.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Loop/DILoopSubsystem.h"
+#include "Contracts/DIContractSubsystem.h"
+#include "Director/DIDirectorSubsystem.h"
+#include "Loop/DIWindowSubsystem.h"
+#include "Sim/Contracts/Contracts.h"
+#include "Sim/Director/Director.h"
+#include "Weather/DIWeather.h"
 #include "Loop/DITruckLoop.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -285,6 +291,9 @@ void ADILoopTest::HostSteps()
 		Pass(TEXT("save"));
 		Next();
 		return;
+	case 9:
+		WindowSteps();
+		return;
 	default:
 	{
 		// (Hosting: until the guest has gone.)
@@ -334,6 +343,135 @@ void ADILoopTest::GuestWatch()
 		if (StepAge > StepMost) Fail(TEXT("seecaps"), TEXT("the host sent \"") + L->CapabilityWords() + TEXT("\", this machine works out \"") + S(Mine.Words()) + TEXT("\""));
 		return;
 	}
-	Pass(TEXT("seecaps"));
-	Quit();
+	if (!bSeenCaps)
+	{
+		bSeenCaps = true;
+		Pass(TEXT("seecaps"));
+		StepAge = 0.0;
+	}
+	// A wreck job's card with its weather outlook, as the host wrote it.
+	if (const UDIContractSubsystem* Cs = UDIContractSubsystem::Get(this))
+		for (const FDIContractView& V : Cs->Contracts())
+			if (V.Brief.Contains(UDIWindowSubsystem::OutlookMark))
+			{
+				Pass(TEXT("seewindow: ") + V.Brief.Mid(V.Brief.Find(UDIWindowSubsystem::OutlookMark) + 2));
+				Quit();
+				return;
+			}
+	if (StepAge > 90.0) Fail(TEXT("seewindow"), TEXT("no wreck job's card with its outlook came over from the host"));
+}
+
+void ADILoopTest::WindowSteps()
+{
+	// Stage L5: a rumoured wreck dealt with a weather window; the weather made to shut it, then open it.
+	UDIDirectorSubsystem* Dir = UDIDirectorSubsystem::Get(this);
+	UDIWindowSubsystem* Win = UDIWindowSubsystem::Get(this);
+	UDIContractSubsystem* Cs = UDIContractSubsystem::Get(this);
+	ADIWeather* Wx = ADIWeather::Get(this);
+	DeadIronContracts::Book* Book = Cs ? Cs->HostBook() : nullptr;
+	if (!Dir || !Win || !Book || !Wx || !Dir->IsReady())
+	{
+		if (StepAge > StepMost) Fail(TEXT("window"), TEXT("no director, weather or contracts to deal a wreck with"));
+		return;
+	}
+	auto BriefNow = [&]() -> FString {
+		const DeadIronDirector::Deal* D = Dir->GetDirector().Find(WreckDeal);
+		const DeadIronContracts::Contract* C = D ? Book->Find(D->Contract) : nullptr;
+		return C ? S(C->What.Brief) : FString();
+	};
+	auto SetWeather = [&](TFunctionRef<void(DeadIronSim::FWeatherState&)> Edit) {
+		DeadIronSim::FWeatherState St = Wx->GetState();
+		Edit(St);
+		Wx->RestoreState(St, Wx->GetTimeScale());
+		Win->HostRefresh();
+	};
+	switch (WindowStep)
+	{
+	case 0:
+	{
+		// Deal until one has a window (a ford, a bog, high ground); a few tries.
+		const int32 N = Dir->HostDealNow(DeadIronDirector::Source::CB, TEXT("rumouredWreck"));
+		const DeadIronDirector::Deal* D = N > 0 ? Dir->GetDirector().Find(N) : nullptr;
+		const DeadIronDirector::Site* Si = D ? Dir->GetDirector().SiteOf(*D) : nullptr;
+		if (!D || !Si) return Fail(TEXT("window"), TEXT("the director wouldn't deal a rumoured wreck"));
+		WreckKind = Win->PlaceOf(*D, *Si).Kind;
+		if (WreckKind == DeadIronLoop::EWindow::None)
+		{
+			if (++WindowTries >= 6) return Fail(TEXT("window"), TEXT("six wrecks dealt, none with a weather window"));
+			return;
+		}
+		WreckDeal = N;
+		Before = Wx->GetState();
+		Pass(FString::Printf(TEXT("window-dealt (deal %d, %s, %.0f m up, lies %s)"), N, UTF8_TO_TCHAR(DeadIronLoop::WindowKey(WreckKind)), Si->Y, *S(D->Lie)));
+		// Its worst: the burn in full spate, deep snow, a waterlogged bog.
+		SetWeather([](DeadIronSim::FWeatherState& St) {
+			St.Flood = 0.95;
+			St.Open = St.Forest = 0.999;
+			for (double& D2 : St.Snow) D2 = 0.9;
+			for (double& F : St.Frost) F = 0.0;
+		});
+		const DeadIronContracts::Contract* C = Book->Find(D->Contract);
+		HeldFrom = C ? C->What.BoardSeconds : 0.0;
+		WindowStep = 1;
+		StepAge = 0.0;
+		return;
+	}
+	case 1:
+	{
+		const FString B = BriefNow();
+		if (!B.Contains(FString(UDIWindowSubsystem::OutlookMark) + TEXT("Shut:")))
+		{
+			if (StepAge > StepMost) Fail(TEXT("window-shut"), TEXT("its card doesn't say shut: ") + B);
+			return;
+		}
+		// Held on the board while shut.
+		const DeadIronDirector::Deal* D = Dir->GetDirector().Find(WreckDeal);
+		const DeadIronContracts::Contract* C = D ? Book->Find(D->Contract) : nullptr;
+		if (!C || !(C->What.BoardSeconds > HeldFrom))
+		{
+			if (StepAge > StepMost) Fail(TEXT("window-held"), TEXT("its offer isn't held on the board while shut"));
+			return;
+		}
+		Pass(TEXT("window-shut: ") + B.Mid(B.Find(UDIWindowSubsystem::OutlookMark) + 2));
+		Pass(TEXT("window-held"));
+		// A dry spell: the burn down, the snow gone, the ground as usual (and for a bog, a hard frost after).
+		SetWeather([](DeadIronSim::FWeatherState& St) {
+			St.Flood = 0.0;
+			St.Open = St.Forest = 0.35;
+			for (double& D2 : St.Snow) D2 = 0.0;
+		});
+		WindowStep = 2;
+		StepAge = 0.0;
+		return;
+	}
+	case 2:
+	{
+		const FString B = BriefNow();
+		const FString Mark = UDIWindowSubsystem::OutlookMark;
+		if (!B.Contains(Mark + TEXT("Open.")) && !B.Contains(Mark + TEXT("Hard going")))
+		{
+			if (StepAge > StepMost) Fail(TEXT("window-open"), TEXT("its card doesn't say open again: ") + B);
+			return;
+		}
+		Pass(TEXT("window-open: ") + B.Mid(B.Find(Mark) + 2));
+		if (WreckKind == DeadIronLoop::EWindow::Bog)
+		{
+			SetWeather([](DeadIronSim::FWeatherState& St) {
+				for (double& F : St.Frost) F = 1.0;
+			});
+			if (!BriefNow().Contains(Mark + TEXT("Best now"))) return Fail(TEXT("window-frost"), TEXT("a frozen bog isn't the best time: ") + BriefNow());
+			Pass(TEXT("window-frost"));
+		}
+		// The radio reads it after the forecast.
+		if (!Win->RadioWords().Contains(TEXT("The wreck out on bearing"))) return Fail(TEXT("window-radio"), TEXT("the shed radio doesn't read the wreck's outlook"));
+		Pass(TEXT("window-radio: ") + Win->RadioWords().Left(120));
+		Wx->RestoreState(Before, Wx->GetTimeScale());
+		Win->HostRefresh();
+		Pass(TEXT("window"));
+		Next();
+		return;
+	}
+	default:
+		return;
+	}
 }

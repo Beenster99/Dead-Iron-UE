@@ -1,5 +1,5 @@
 {
-  "_note": "The job director (Source/DeadIron/Sim/Director, Docs/Director.md): where work is dealt and how often. Sim metres (x east, z south), seconds of play (the contracts' own clock, UDIContractSubsystem::Now). sites: how the pool of places is found along the ways a truck can reach from the yard (Sites.h SiteTuning); avoid keeps the three fixed estate jobs (Data/Recovery/estate_jobs.json) to themselves. deal: how many of each source may be live at once (open), the seconds of play between new ones (every, times 0.6..1.4), how far from the yard each tier reaches (tierFar), chance encounters dealt chanceNear m from a player, posted when someone comes within comeUpon, gone after chanceLife if everyone is chanceGone away. types: each contract type the director deals (its row in Data/Contracts/types.json), the spots it goes to, the sources it arrives by, how her truck is found (a Sim/Fix condition, a recovery job), her kinds, and her goals.",
+  "_note": "The job director (Source/DeadIron/Sim/Director, Docs/Director.md): where work is dealt and how often. Sim metres (x east, z south), seconds of play (the contracts' own clock, UDIContractSubsystem::Now). sites: how the pool of places is found along the ways a truck can reach from the yard (Sites.h SiteTuning); avoid keeps the three fixed estate jobs (Data/Recovery/estate_jobs.json) to themselves. deal: how many of each source may be live at once (open), the seconds of play between new ones (every, times 0.6..1.4), how far from the yard each tier reaches (tierFar), chance encounters dealt chanceNear m from a player, posted when someone comes within comeUpon, gone after chanceLife if everyone is chanceGone away. types: each contract type the director deals (its row in Data/Contracts/types.json), the spots it goes to, the sources it arrives by, how her truck is found (a Sim/Fix condition, a recovery job), her kinds, and her goals. (Closing the game loop L1, Docs/Loop.md) needs and words: what every deal of a type asks of the truck that does it (Sim/Loop/Capability.h Need texts) and the card's line for it. variants: a type's harder forms that ask for kit, dealt for capShare of its deals (the first when no truck of the team's could do any of them, the second when one could), a form the fleet can do weighing fleetBias times one it can't; each with its own kinds and conditions where given, its needs, payBy (times the type's pay), the card's words, the tier it's dealt from, and when (snow: only while snow lies).",
   "sites": {
     "along": 60, "fromYard": 350, "margin": 120, "mapHalf": 5000, "aboveSea": 2,
     "slope": 0.14, "clear": 4.5, "wood": 6,
@@ -24,18 +24,20 @@
     "chanceGone": 1500,
     "chanceLife": 600,
     "tierFar": [1800, 3500, 4500, 6500, 9000],
-    "recent": 12
+    "recent": 12,
+    "capShare": [0.2, 0.4],
+    "fleetBias": 3
   },
   "types": [
     { "type": "jumpStart", "tier": 1, "weight": 3, "spots": ["track"], "from": ["board", "cb", "chance"], "conditions": ["batteries"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running"] },
     { "type": "fuelDrop", "tier": 1, "weight": 2, "spots": ["track"], "from": ["board", "cb", "chance"], "conditions": ["fuel"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running"] },
-    { "type": "pullOut", "tier": 1, "weight": 3, "spots": ["soft"], "from": ["board", "cb", "chance"], "job": "bogged", "kinds": ["ranger", "scout"], "goals": ["upright", "at", "stopped"] },
-    { "type": "towHome", "tier": 1, "weight": 1, "spots": ["track"], "from": ["board", "cb"], "conditions": ["seized"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["home"] },
+    { "type": "pullOut", "tier": 1, "weight": 3, "spots": ["soft"], "from": ["board", "cb", "chance"], "job": "bogged", "kinds": ["ranger", "scout"], "goals": ["upright", "at", "stopped"], "variants": [{ "id": "deep", "tier": 2, "kinds": ["ranger"], "needs": ["winch:6000"], "payBy": 1.7, "words": "Sunk to the axles and heavy with it: it wants a winch of 6 t or more." }, { "id": "snow", "when": "snow", "needs": ["snow:2"], "payBy": 1.5, "words": "Stuck up a snowed-in track: it wants a truck that is good in snow." }] },
+    { "type": "towHome", "tier": 1, "weight": 1, "spots": ["track"], "from": ["board", "cb"], "conditions": ["seized"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["home"], "variants": [{ "id": "heavy", "tier": 2, "kinds": ["ranger"], "needs": ["tow:7000"], "payBy": 1.6, "words": "A heavy truck to bring in: it wants a drawbar rated for 7 t." }, { "id": "snow", "when": "snow", "needs": ["snow:2"], "payBy": 1.4, "words": "Snow lies all the way: it wants a truck that is good in snow." }] },
     { "type": "fixOnSite", "tier": 2, "weight": 3, "spots": ["track"], "from": ["board", "cb"], "conditions": ["stop", "water", "starter", "weakStarter", "damp"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running"] },
     { "type": "diagnose", "tier": 2, "weight": 2, "spots": ["track"], "from": ["board", "cb"], "conditions": ["batteries", "fuel", "stop", "water", "starter", "weakStarter", "damp"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["custom:diagnosed"] },
     { "type": "rightHer", "tier": 2, "weight": 2, "spots": ["edge"], "from": ["board", "cb", "chance"], "job": "edge", "kinds": ["ranger", "scout"], "goals": ["upright", "stopped"] },
     { "type": "deadOnHill", "tier": 2, "weight": 1, "spots": ["slope"], "from": ["board", "cb"], "job": "hill", "kinds": ["ranger"], "goals": ["upright", "at", "stopped"] },
-    { "type": "fordRescue", "tier": 2, "weight": 1, "spots": ["ford"], "from": ["cb", "chance"], "conditions": ["forded"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running", "at"] },
+    { "type": "fordRescue", "tier": 2, "weight": 1, "spots": ["ford"], "from": ["cb", "chance"], "conditions": ["forded"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["running", "at"], "variants": [{ "id": "deep", "needs": ["wade:2"], "payBy": 1.5, "words": "Stalled where the water runs deep: it wants a truck that wades 2 m." }] },
     { "type": "rumouredWreck", "tier": 2, "weight": 2, "spots": ["track", "soft", "ford"], "from": ["cb"], "conditions": ["abandoned"], "kinds": ["ranger", "scout", "wayfarer"], "goals": ["custom:surveyed"],
       "lies": [
         { "lie": "barn", "spots": ["track"], "weight": 2 },
@@ -45,6 +47,8 @@
         { "lie": "fire", "spots": ["track"], "weight": 1 },
         { "lie": "flood", "spots": ["ford", "soft"], "weight": 3, "condition": "drowned" }
       ] },
-    { "type": "dieselConversion", "tier": 3, "weight": 1, "spots": ["track"], "from": ["board"], "kinds": ["scout"], "goals": ["custom:dieselConverted", "home"] }
+    { "type": "dieselConversion", "tier": 3, "weight": 1, "spots": ["track"], "from": ["board"], "kinds": ["scout"], "goals": ["custom:dieselConverted", "home"] },
+    { "type": "lowLoader", "tier": 3, "weight": 1, "spots": ["track"], "from": ["board", "cb"], "conditions": ["seized"], "kinds": ["scout", "wayfarer"], "goals": ["home"], "needs": ["deck:2000"], "words": "It won't roll: it wants carrying in on a deck." },
+    { "type": "liftAndRight", "tier": 4, "weight": 1, "spots": ["edge"], "from": ["board", "cb"], "job": "edge", "kinds": ["scout", "wayfarer"], "goals": ["upright", "stopped"], "needs": ["crane:1500"], "words": "Over in a ditch with nothing to winch from: it wants a crane to lift it upright." }
   ]
 }

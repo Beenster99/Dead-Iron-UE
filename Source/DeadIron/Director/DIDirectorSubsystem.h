@@ -107,12 +107,19 @@ public:
 
 	// ---- host: for the hands-off check ----
 	// Deals one of a type from a source now (Type "" any), stands and posts it. Returns the deal's number (0: none fits).
-	int32 HostDealNow(DeadIronDirector::Source From, const FString& Type);
+	// (Closing the game loop L1) Variant: "" dealt as ever, "-" the plain job, else that harder form. For: who
+	// asked ("standing:<id>": a run of standing work, Loop/UDIEarnSubsystem), dealt at any tier.
+	int32 HostDealNow(DeadIronDirector::Source From, const FString& Type, const FString& Variant = FString(), const FString& For = FString());
 	ADITruck* TruckOf(int32 Deal) const;
 	int32 ContractOf(int32 Deal) const;
 	const DeadIronDirector::Director& GetDirector() const { return Dir; }
 	// Where on the ground a place is (Unreal, cm), and whether the director saves and loads the same.
 	FVector GroundAt(double X, double Z) const;
+	// (Game loop L2) A place as a call or card names it ("south-west of the quarry"), for anything posting work.
+	FString NameOfPlace(const DeadIronDirector::Site& S) const { return PlaceName(S); }
+	// (Game loop L2, Docs/Loop.md "Leads") Host: the kinds the team's commissions are after; rumoured wrecks lean
+	// toward them (Director::SetLeads). Not saved: the commissions set it again.
+	void HostSetLeads(const std::vector<std::string>& Kinds, double Chance, double Weight) { Dir.SetLeads(Kinds, Chance, Weight); }
 	bool HostSaveRoundTrip(FString& Why) const;
 	// "host" or "guest" under -DIDirectorTest=, else empty.
 	static FString TestRole();
