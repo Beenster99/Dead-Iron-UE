@@ -137,9 +137,9 @@ the board that no other truck of the team's could do.
 
 ## Not done yet
 
-- L2 to L5.
+- L3 (scarce parts, verdict, stores, wants) is in [RestoreOrBreak.md](RestoreOrBreak.md).
+- L2, L4 and L5.
 - L1: a truck's standing work is said in the sale's offer and on the run's cards, not yet on the truck's F2
   sheet; a job's "done with" is the team's truck nearest when it's done, not who drove.
-- Loose parts are not saved (as before L0): a part lying in the shed at a save is gone when the game is
-  loaded. L3's stores will need them saved.
+- Loose parts lying in the yard are saved since L3 ([Restore or break](RestoreOrBreak.md)).
 - A truck's history and list are not shown to the player yet (L1's sale screen and job cards will).

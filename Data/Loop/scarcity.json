@@ -1,0 +1,57 @@
+{
+ "about": "Game loop L3, restore or break (Docs/RestoreOrBreak.md). The big type-specific parts are scarce: how scarce goes by the kind's rarity. The person (9 Dec 2026): common trucks mostly available, rare ones often not. A kind's rarity and findOnly come from Data/Vehicles/kinds.json (the new find vehicles set them); a kind it doesn't name falls back to 'kinds' here, then to 'unknownKind'. Days are the shop's days (Data/Shop/prices.json trade.daySeconds, 30 minutes of play).",
+ "big": {
+  "about": "A part is big (scarce) if its place matches 'places', or it is in one of 'groups' (Data/Shop/shop.json) and weighs at least groupMinKg, and it matches none of 'never'. Everything else (service items, small parts, wheels, lamps) stays on the shelf as now.",
+  "places": ["engine", "engineDiesel", "cylinderHead", "gearbox", "axle*", "transfer*", "screen*", "tailWindow"],
+  "groups": ["cab", "doors", "front", "body"],
+  "groupMinKg": 8,
+  "never": ["mirror*", "lamp*", "wheel*", "bulb*", "load", "upg_*"]
+ },
+ "rarities": {
+  "about": "For a big part of a kind so rare. newIn: the chance the makers have one new on a day. reconBy, usedBy: Mr Hughes's chances times these. orderDays: shop days to have one made or found to order, when none is in. premium: what it costs over the list (new, reconditioned and used alike; Mr Hughes still pays on the list price). words: the book's line.",
+  "common": {"newIn": 0.94, "reconBy": 1.0, "usedBy": 1.0, "orderDays": 1, "premium": 1.0, "words": "easy to come by"},
+  "uncommon": {"newIn": 0.5, "reconBy": 0.6, "usedBy": 0.7, "orderDays": 3, "premium": 1.15, "words": "not always to be had"},
+  "rare": {"newIn": 0.12, "reconBy": 0.25, "usedBy": 0.35, "orderDays": 8, "premium": 1.4, "words": "hard to come by"},
+  "findOnly": {"newIn": 0.0, "reconBy": 0.1, "usedBy": 0.2, "orderDays": 12, "premium": 1.8, "words": "never made new now: found, or made to order"}
+ },
+ "kinds": {
+  "scout": "common",
+  "wayfarer": "common",
+  "ranger": "common",
+  "boxtrailer": "common",
+  "carrier": "uncommon",
+  "drover": "uncommon",
+  "surveyor": "uncommon",
+  "colossus": "rare",
+  "sixty": "rare",
+  "thane": "rare"
+ },
+ "unknownKind": "rare",
+ "verdict": {
+  "about": "The survey's three-way verdict (Sim/Loop/Verdict.h). work: what putting a part right costs in a grade, as a share of its price new (Do nothing .. Full restoration: a full restoration is a new one, at its scarce price). unknownWork: a part not yet surveyed. keep: the grades worth keeping off a donor (0 Do nothing .. 4). keepNeeded: a kept part one of your trucks needs is worth what a reconditioned one costs you; keepSpare: one nobody needs yet, this share of new (what another yard pays: wants). scrapPerKg: the stripped shell by weight. restoredBy: a restored truck sells for its list price times this (buyers pay trade). margin: an option must beat the next by this share to be advised over it (else the one first in this order wins: restore, then break, then sell).",
+  "work": [0.0, 0.06, 0.18, 0.45, 1.0],
+  "unknownWork": 0.3,
+  "keep": 2,
+  "keepNeeded": 0.45,
+  "keepSpare": 0.3,
+  "scrapPerKg": 0.01,
+  "restoredBy": 0.8,
+  "margin": 0.1
+ },
+ "wants": {
+  "about": "Wants on the CB (Sim/Loop/Wants.h). Other yards: every 'every' shop days a yard may call wanting a big part for a kind the team knows (chance), paying a share of its price new by the grade it must be at least (pay, Do nothing .. Repair), open for 'open' days. Listening out: a part the team asks about turns up after a wait by its rarity (findDays), offered used at 'offer' of its scarce new price, and held for 'hold' days.",
+  "every": 2,
+  "chance": 0.4,
+  "most": 2,
+  "open": 6,
+  "pay": [0.5, 0.42, 0.32],
+  "findDays": {"common": 1, "uncommon": 2, "rare": 4, "findOnly": 6},
+  "offer": 0.35,
+  "hold": 4,
+  "callers": ["Hamish at the Tayinloan yard", "Mrs Galbraith at Carradale Plant", "Duncan at Machrihanish breakers", "the Kilkenzie haulage yard", "Ewan at Glenbarr garage", "Iain at the Bellochantuy farm"]
+ },
+ "stores": {
+  "about": "Stores (Loop/DIStoresSubsystem): loose parts lying within yardM of the shed delivery spot count as held; they show in the parts book and the wants page.",
+  "yardM": 60
+ }
+}
