@@ -155,6 +155,16 @@ private:
 // then quits. Fails when there is no audio device, any of those sounds is missing from the package, the
 // world's voice made nothing, or nothing at all reached the output. Tools/sound_test.ps1 runs it after
 // every package (Tools/release/package.ps1).
+// One sound of the sound check's layered play (ADISoundCheck: every recorded sound at once).
+struct FDISoundCheckLayer
+{
+	FString Name;
+	double Start = 0.0;    // when it was played (check clock, s)
+	float Len = 0.f;       // its length, s (huge for a loop)
+	double End = -1.0;     // when it stopped (-1 still playing)
+	bool bLost = false;    // seen virtualised, or never started
+};
+
 UCLASS(NotPlaceable, Transient)
 class ADISoundCheck : public AActor
 {

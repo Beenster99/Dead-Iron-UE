@@ -266,7 +266,7 @@ void UDIEngineAudio::BuildLoops()
 		if (Body)
 		{
 			Body->SetLowPassFilterEnabled(true);
-			Body->SetLowPassFilterFrequency(BodyTone);
+			Body->SetLowPassFilterFrequency(DIEngineAudioDetail::BodyTone);
 			Body->Play(FMath::FRandRange(0.f, 4.f));
 		}
 		Bodies.Add(Body);
