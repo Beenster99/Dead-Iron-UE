@@ -37,6 +37,9 @@ constexpr double JumpSpeed = 2.0, JumpAfter = 1.5;
 constexpr double LowWearsSynchro = 1.0 / 36000.0;
 // A worn hub bearing: its drag (N m at full wear, plus with load) and how fast it heats.
 constexpr double BearingNm = 60.0, HubHeatRate = 2.6, HubCool = 1.0 / 240.0;
+// (V3 M7) A bent propeller shaft: its drag on each wheel it drives (N m at full, plus with the wheel's spin,
+// at most ShaftMostNm), and the wheel speed (rad/s) at which its shake is full.
+constexpr double ShaftNm = 10.0, ShaftNmPerOmega = 2.0, ShaftMostNm = 100.0, ShaftShakeOmega = 30.0;
 // Brakes: a worn shoe bites this share; an oily one this; air in the system this; and as the fluid runs out the
 // pedal goes to the floor (below LowFluid of the reservoir left).
 constexpr double WornBite = 0.25, OilyBite = 0.25, AirBite = 0.45, LowFluid = 0.35;
@@ -226,6 +229,30 @@ double BearingDrag(const VehicleSpec& T, const TruckState& t, int Wheel)
 	if (W <= 0) return 0;
 	const double Load = t.Wheels[size_t(Wheel)].Load;
 	return W * (BearingNm + 0.004 * Load) * (Heavy(T) ? 1.5 : 1.0);
+}
+
+bool LinkageBent(const TruckState& t) { return In(t, "gearbox", "linkage") > 0.5; }
+int RangeIn(const TruckState& t) { return LinkageBent(t) ? 1 : t.Range; }
+bool FrontDriveIn(const TruckState& t) { return t.FourWD && !LinkageBent(t); }
+
+std::string ShaftPlace(int Shaft) { return Num("shaft", Shaft); }
+double ShaftBent(const TruckState& t, int Shaft) { return Clamp01(In(t, ShaftPlace(Shaft), "bent")); }
+
+double ShaftShake(const TruckState& t, double WheelOmega)
+{
+	const double B = std::max(ShaftBent(t, 1), FrontDriveIn(t) ? ShaftBent(t, 0) : 0.0);
+	if (B <= 0) return 0;
+	const double S = Clamp01(std::fabs(WheelOmega) / ShaftShakeOmega);
+	return B * S * S;
+}
+
+double ShaftDrag(const VehicleSpec&, const TruckState& t, int Wheel)
+{
+	if (Wheel < 0 || Wheel >= NWheels(t)) return 0;
+	// (Her rear shaft turns with every rear wheel; her front one only with the front drive in.)
+	const double B = Wheel < 2 ? (FrontDriveIn(t) ? ShaftBent(t, 0) : 0.0) : ShaftBent(t, 1);
+	if (B <= 0) return 0;
+	return B * std::min(ShaftMostNm, ShaftNm + ShaftNmPerOmega * std::fabs(t.Wheels[size_t(Wheel)].Omega));
 }
 
 // ---- brakes ----

@@ -58,6 +58,8 @@ const char* TestOnHer(const std::string& Check)
 		{"stall-test", "At her wheel, running: handbrake and brake hard on, top gear, throttle right down a few seconds."},
 		{"overrun", "Drive her in third or higher, then lift right off the throttle."},
 		{"rear-jacked", "Jack her rear wheels clear, then at her wheel, running, first gear a moment."},
+		{"range-select", "At her wheel, stood still and running: move the range lever to low, or the front drive lever in, a moment."},
+		{"shaft-spin", "Jack her rear wheels clear, then at her wheel, running, first gear a moment: the rear propeller shaft is watched turning."},
 		{"clutch-listen", "Running: the listening rod on her clutch housing or gearbox a moment."},
 		{"gearbox-level", "The torque wrench on her gearbox's level plug a moment."},
 		{"axle-level", "The torque wrench on her axle's filler plug a moment."},
@@ -411,7 +413,7 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 	else if (T.Throttle < 0.05) bThrottleWasDown = false;
 	// Each test: whether it's being done now, how long it must be held, its check.
 	const bool bStall = bRun && T.Handbrake && T.Brake > 0.8 && T.Gear >= Top && T.Throttle > 0.8;
-	const struct { bool bOn; double For; const char* Check; } Tests[8] = {
+	const struct { bool bOn; double For; const char* Check; } Tests[NDriveTests] = {
 		{bRun && T.Gear == 1 && !T.Handbrake && T.Throttle > 0.1 && Off == 0, 2.0, "drive"},
 		{bRun && T.Handbrake && T.Brake > 0.5 && T.Gear >= 1 && !bStall, 2.0, "in-gear"},
 		{bStall, 2.0, "stall-test"},
@@ -420,8 +422,10 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 		{bPulled, 0.0, "handbrake-hold"},
 		{bStill && T.Brake > 0.9, 1.0, "pedal-feel"},
 		{SteerTurns >= 2, 0.0, "wheel-play"},
+		// (V3 M7) The range or front drive lever moved, stood still and running.
+		{bRun && bStill && (T.Range == 0 || T.FourWD), 1.0, "range-select"},
 	};
-	for (int i = 0; i < 8; i++)
+	for (int i = 0; i < NDriveTests; i++)
 	{
 		if (!Tests[i].bOn)
 		{
@@ -434,6 +438,8 @@ void DriveWatch::Step(const Bench& Now, double Dt, std::vector<Recorded>& Out)
 		Done[i] = true;
 		if (i == 7) SteerTurns = 0;
 		Observe(Tests[i].Check, Now, Out);
+		// (V3 M7) Her rear wheels turning jacked clear: the rear propeller shaft is watched at the same time.
+		if (i == 4) Observe("shaft-spin", Now, Out);
 	}
 }
 } // namespace DeadIronDiagnosis

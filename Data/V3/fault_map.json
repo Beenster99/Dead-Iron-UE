@@ -113,16 +113,19 @@
    "fit": "same"
   },
   "F053": {
-   "new": "bentTransferLinkage",
-   "plan": "the transfer box's range lever linkage bent: low range or front drive won't engage, the lever stops short (M7 drivetrain)"
+   "game": "bentTransferLinkage",
+   "fit": "same",
+   "built": "V3 M7: the range and front drive levers stop short: she stays in high range on her rear wheels, whatever the levers ask (RunningGear RangeIn / FrontDriveIn); range-select check"
   },
   "F054": {
-   "new": "lowTransferOil",
-   "plan": "the transfer box low on oil: whine with road speed, warm casing, wet breather or seal"
+   "game": "lowGearboxOil",
+   "fit": "near",
+   "built": "V3 M7: the game's gearbox part carries her transfer box and their oil is one level: low, it whines with road speed in every gear and is topped up at the gearbox level plug, which is the research's clue and cure"
   },
   "F057": {
-   "new": "bentPropShaft",
-   "plan": "a bent propeller shaft: vibration rising with road speed, shaft runout visible from under the truck"
+   "game": "bentPropShaft",
+   "fit": "same",
+   "built": "V3 M7: the rear shaft bent out of true: shakes with road speed (RunningGear ShaftShake) and drags; shaft-spin check (it wobbles, jacked and turning)"
   },
   "F058": {
    "game": "wornJoint",

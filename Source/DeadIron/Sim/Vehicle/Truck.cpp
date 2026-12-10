@@ -821,8 +821,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	// (Nothing to the wheels with her gearbox stripped, or her engine or her gearbox out of her.)
 	// A propeller shaft off her (Workshop: shaft0 to her front axle, shaft1 to her rear) drives nothing at its end.
 	const bool FrontShaft = !t.IsGone("shaft0"), RearShaft = Tracked || !t.IsGone("shaft1");
-	const bool FrontDrive = !Tracked && t.FourWD && FrontShaft;
-	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, t.Range);
+	// (V3 M7: a bent range linkage keeps her in high range with the front drive out, whatever the levers say.)
+	const bool FrontDrive = !Tracked && RunningGear::FrontDriveIn(t) && FrontShaft;
+	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, RunningGear::RangeIn(t));
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
 	const EngineTorques Torques = StepEngine(T, W, t, dt, (Winch ? Winch->EngineDrag(t) : 0) + std::fmax(0.0, t.PtoLoad));
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
@@ -974,6 +975,8 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		if (Brake > 0 && !Tracked) P.Add(0, 1e8, Brake)->A[size_t(i + 1)] = 1;
 		// (D4) A worn hub bearing drags on its wheel.
 		if (const double Bd = Tracked ? 0.0 : RunningGear::BearingDrag(T, t, i)) P.Add(0, Bd / 0.3, Bd)->A[SpinOf(i)] = 1;
+		// (V3 M7) A bent propeller shaft drags on the wheels it drives.
+		if (const double Sd = Tracked ? 0.0 : RunningGear::ShaftDrag(T, t, i)) P.Add(0, Sd / 0.3, Sd)->A[SpinOf(i)] = 1;
 		if (!c.On) continue;
 		// Rolling resistance, and the work of turning a wheel in mud. (A track presses the ground far less
 		// hard than a tyre, so soft ground costs it less to cross: by the root of its spread. A road wheel

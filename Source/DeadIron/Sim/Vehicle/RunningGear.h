@@ -14,6 +14,8 @@
 //   clutch              the plate: "worn" (slips under load), "stuck" (rusted to the flywheel: never frees)
 //   releaseBearing      "worn": a rumbling squeal while the clutch is out with her running
 //   gearbox (exists)    "low" (gear oil missing, 0 full .. 1 dry), "synchro" (crunches, jumps out of gear)
+//   gearbox: "linkage"  (V3 M7) the transfer box's range linkage bent: no low range, no front drive
+//   shaft<n> (exists)   (V3 M7) "bent": out of true, it whirls (shakes with road speed) and drags
 //   joint<n>            the universal joint at the axle end of shaft<n>: "worn" (a clunk as the drive takes up)
 //   hub<i>              wheel i's bearing: "worn" (a rumble with road speed, a hot hub, a little drag)
 //   axle<k> (exists)    "low": gear oil missing from that axle's case
@@ -107,6 +109,20 @@ double ReleaseNoise(const TruckState& t);
 bool WheelDriven(const TruckState& t, int Wheel);
 // (Truck.cpp) A worn hub bearing's drag on its wheel, N m.
 double BearingDrag(const VehicleSpec& T, const TruckState& t, int Wheel);
+// (V3 M7, Docs/V3.md) Her transfer box's range linkage bent ("linkage" on her gearbox, which carries the
+// transfer box in this model): the range and front drive levers stop short, so low range and the front drive
+// never go in. RangeIn and FrontDriveIn are what she actually has as her levers ask (Truck.cpp).
+bool LinkageBent(const TruckState& t);
+int RangeIn(const TruckState& t);
+bool FrontDriveIn(const TruckState& t);
+// (V3 M7) A propeller shaft bent out of true ("bent" on shaft0 / shaft1): it whirls, shaking her harder the
+// faster she goes, and drags. ShaftPlace(0) is her front shaft, 1 her rear. ShaftShake is how hard, 0..1, at
+// her wheels' speed (rad/s): for the sounds and the feel. ShaftDrag (Truck.cpp): its drag on a wheel it
+// drives, N m.
+std::string ShaftPlace(int Shaft);
+double ShaftBent(const TruckState& t, int Shaft);
+double ShaftShake(const TruckState& t, double WheelOmega);
+double ShaftDrag(const VehicleSpec& T, const TruckState& t, int Wheel);
 
 // ---- brakes ----
 // (Truck.cpp) The foot brake's bite at wheel i as a share of a sound one's (shoes worn or oily, air, fluid).
