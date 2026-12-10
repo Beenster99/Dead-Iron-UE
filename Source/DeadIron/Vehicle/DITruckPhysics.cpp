@@ -20,6 +20,10 @@ namespace DITruckPhysicsDetail
 {
 std::atomic<int32> Stepping{0};
 std::atomic<const AActor*> Watched{nullptr};
+// (SetHung: the loads hung on hooks now, for the solver's thread.)
+FCriticalSection HungLock;
+TSet<const UPrimitiveComponent*> Hung;
+std::atomic<int32> HungCount{0};
 FCriticalSection SeenLock;
 TMap<FString, DITruckPhysics::FContactSeen> Seen;
 
@@ -51,6 +55,17 @@ public:
 				const ADITruck* T = A ? Cast<ADITruck>(A->GetOwner()) : nullptr;
 				if (!T || A != T->GetRootComponent()) continue;
 				bool bOff = false;
+				// A rope's bead (a winch line, a tow rope, a lead) or a load hung on a hook: it never moves her. A rope
+				// pulls through the recovery sim's tension, not its beads; a hung load is held by a joint to a hook
+				// moved as a kinematic body. Either, held fast at its ends and pressed into her (a winch line carried
+				// round her or across her bonnet, a load swung into her own crane's bed), is pushed with no limit,
+				// and Chaos threw her into the air (0.15.1 playtest: "sometimes it throws a vehicle in the air").
+				// Her mass and inertia are infinite to it: it lies on her and is pushed off her, she isn't moved.
+				if (B && (B->GetCollisionObjectType() == DITruckPhysics::RopeChannel || DITruckPhysics::IsHung(B)))
+				{
+					Pair.ModifyInvMassScale(0, k);
+					Pair.ModifyInvInertiaScale(0, k);
+				}
 				// Two trucks kept apart (a carried truck and her lorry, a truck and her trailer): never in contact.
 				if (B && Cast<ADITruck>(B->GetOwner()) && Owner->AreApart(T, B->GetOwner()))
 				{
@@ -120,6 +135,22 @@ public:
 namespace DITruckPhysics
 {
 bool InStep() { return Stepping.load() > 0; }
+
+void SetHung(const UPrimitiveComponent* Load, bool bHung)
+{
+	if (!Load) return;
+	FScopeLock Lock(&HungLock);
+	if (bHung) Hung.Add(Load);
+	else Hung.Remove(Load);
+	HungCount.store(Hung.Num());
+}
+
+bool IsHung(const UPrimitiveComponent* Load)
+{
+	if (!Load || HungCount.load() == 0) return false;
+	FScopeLock Lock(&HungLock);
+	return Hung.Contains(Load);
+}
 
 void WatchContacts(const AActor* Truck)
 {
