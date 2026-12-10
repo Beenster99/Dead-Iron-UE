@@ -153,7 +153,9 @@ void RealBooks()
 	const bool bShelf = ReadShelf("Data/Manuals/shelf.json", Shelf, &Err);
 	if (!bShelf) std::printf("       %s\n", Err.c_str());
 	SIMTEST_CHECK(bShelf, "shelf.json reads");
-	SIMTEST_CHECK(Shelf.size() >= 1 && Shelf.size() <= 10, "between one and ten books (ten stand on the shelf)");
+	// (The shelf is 80 cm between its book ends: 15 books 5 cm apart. Tools/manual/check_manuals.py checks a
+	// book stands for each; the new-vehicle kit re-spaces them, Docs/NewVehicles.md.)
+	SIMTEST_CHECK(Shelf.size() >= 1 && Shelf.size() <= 15, "between one and fifteen books (the shelf holds fifteen)");
 	std::set<std::string> Kinds;
 	bool bTrailers = false, bOrder = true;
 	for (const ShelfBook& S : Shelf)

@@ -1,0 +1,64 @@
+name: Vehicle kit
+# The new-vehicle kit (Docs/NewVehicles.md, new vehicles plan N0): every kind of vehicle is listed in every
+# place its class needs (Tools/vehicles/kit/places.json, Data/Vehicles/kinds.json), and no find-only kind is
+# ever ordered. When the kit itself changes, a dummy vehicle started from it (a copy of the Scout) must pass
+# the manuals, help and vehicle checks and the whole SimTest suite, as the real kinds do.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  kinds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every kind in every place its class needs
+        run: python3 Tools/vehicles/kit/check_kinds.py --table
+  dummy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Only when the kit changed
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --depth=1 origin "${{ github.base_ref }}"
+            files=$(git diff --name-only FETCH_HEAD HEAD)
+          else
+            files=$(git diff --name-only HEAD~1 HEAD)
+          fi
+          if echo "$files" | grep -qE '^(Tools/vehicles/kit/|Data/Vehicles/kinds.json|\.github/workflows/vehicle_kit.yml)'; then echo "run=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Start a dummy vehicle from the Scout
+        if: steps.changed.outputs.run == '1'
+        run: python3 Tools/vehicles/kit/new_vehicle.py kitdummy --like scout --name "Kit Dummy: the kit's test vehicle"
+      - name: The dummy passes the kit, manuals and help checks
+        if: steps.changed.outputs.run == '1'
+        run: |
+          python3 Tools/vehicles/kit/check_kinds.py --table
+          python3 Tools/manual/check_manuals.py
+          python3 Tools/help/check_help.py
+      - name: The dummy passes the vehicle checks
+        if: steps.changed.outputs.run == '1'
+        run: |
+          python3 -m pip install --quiet numpy
+          python3 Tools/vehicles/check_hooks.py
+          python3 Tools/vehicles/check_fuel_trap.py
+          python3 Tools/vehicles/baked_parts.py --check
+          python3 Tools/vehicles/hollow_exhausts.py --check
+          python3 Tools/vehicles/bonnet_clearance.py --check
+          python3 Tools/vehicles/red_lenses.py --check
+          python3 Tools/vehicles/roof_kit.py --check
+          python3 Tools/vehicles/round_exhausts.py --check
+          python3 Tools/vehicles/mirror_glass.py --check
+          python3 Tools/vehicles/check_engine_split.py
+          python3 Tools/vehicles/wipers.py --check
+          python3 Tools/vehicles/cab_lights.py --check
+          python3 Tools/workshop/wheel_nuts.py --check
+      - name: The dummy passes the whole SimTest suite
+        if: steps.changed.outputs.run == '1'
+        run: |
+          cmake -S SimTest -B build/simtest -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/simtest -j 4
+          ctest --test-dir build/simtest --output-on-failure

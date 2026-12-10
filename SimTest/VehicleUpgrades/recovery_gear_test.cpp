@@ -140,14 +140,16 @@ int main()
 	SIMTEST_CHECK(Gear.size() >= 12, "a dozen pieces of recovery gear in the list");
 
 	SIMTEST_SECTION("Every piece fits some trucks, changes something, and her numbers take it");
-	static const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
+	// (Every kind of vehicle, Data/Vehicles/kinds.json: a new one is checked from its first commit.)
+	static const std::vector<std::string> KindList = SimTest::KindsOf({"truck", "tracked", "swimmer", "trailer"});
 	for (const Upgrade* U : Gear)
 	{
 		SIMTEST_CHECK(!U->Edits.empty() || U->GuardShare > 0 || !U->Kit.empty(), (U->Id + ": changes her numbers, guards her or carries kit (nothing cosmetic)").c_str());
 		int On = 0;
 		bool bApplies = true;
-		for (const char* K : Kinds)
+		for (const std::string& KS : KindList)
 		{
+			const char* K = KS.c_str();
 			Points P;
 			if (!P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json")) continue;
 			DeadIronWorkshop::Register R;
