@@ -88,6 +88,10 @@ struct Item
 	// Kit: its Data/Kit/items.json id. A consumable: the kit thing it comes as ("" if none), the tool
 	// it feeds, what is in a pack, and its spray colour or coat.
 	std::string KitId, Tool, Pack, Unit, For, Coat;
+	// Shed equipment on the Kit aisle that is its own machine, not a thing of the kit: the shed's
+	// order sheet offer it stands (Sim/Shed/Orders.h, "crane" for the engine crane). Ordered through
+	// UDIShedSubsystem::HostOrderIn, which charges its own price (Data/Contracts/prices.json).
+	std::string Stands;
 	double Amount = 0;
 	int Colour = -1;
 	// A consumable that goes on the shed's shelf of supplies (Shop/Supplies.h) and not into the hands:

@@ -173,6 +173,16 @@ int main()
 	{
 		SIMTEST_CHECK(C.Find("kit/spanner") && C.Find("kit/plank") && C.Find("kit/booster"), "tools, recovery kit and equipment are on the Kit aisle");
 		SIMTEST_CHECK(!C.Find("kit/jerry"), "a jerry can is sold full, as diesel");
+		// The engine crane (the person, 10 Dec: "add it to the kit section"): on the Kit aisle, sold, stood
+		// by the shed's order sheet offer "crane", at the order sheet's own price.
+		{
+			const Item* Crane = C.Find("kit/engineCrane");
+			SIMTEST_CHECK(Crane && Crane->Aisle == EAisle::Kit && Crane->bSold && Crane->Stands == "crane" && Crane->Group == "equipment", "the engine crane is sold on the Kit aisle, under Equipment");
+			DeadIronSim::Json Con;
+			const bool bRead = DeadIronSim::Json::ParseFile("Data/Contracts/prices.json", Con);
+			const DeadIronSim::Json* Kinds = bRead ? Con.Get("kinds") : nullptr;
+			SIMTEST_CHECK(Crane && Kinds && int(Kinds->Num("crane", -1)) == Crane->ListPrice, "the crane costs the same on the Kit aisle as on the shed's order sheet");
+		}
 		const Item* Diesel = C.Find("use/diesel");
 		SIMTEST_CHECK(Diesel && Diesel->KitId == "jerry" && Diesel->Amount == 20, "diesel comes as a 20 litre jerry can");
 		int Paints = 0, Coats = 0;

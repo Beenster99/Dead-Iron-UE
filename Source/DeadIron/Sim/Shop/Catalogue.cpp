@@ -382,6 +382,26 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 		Items.push_back(I);
 	}
 
+	// ---- shed equipment that is a machine of its own (shop.json "shedKit"): the engine crane ----
+	if (const Json* Shed = Shop.Get("shedKit"); Shed && Shed->IsArray())
+		for (const Json& E : Shed->A)
+		{
+			Item I;
+			I.Aisle = EAisle::Kit;
+			const std::string Id = E.Str("id");
+			I.Sku = "kit/" + Id;
+			I.Number = Num3("K", ++Number);
+			I.Name = E.Str("name", Id);
+			I.Group = E.Str("group", "equipment");
+			I.Kg = E.Num("kg", 1.0);
+			I.Price = static_cast<int>(E.Num("price"));
+			I.For = E.Str("for");
+			I.Stands = E.Str("stands");
+			I.bTwoHands = true;
+			if (Id.empty() || I.Stands.empty() || I.Price <= 0) return Fail(Error, "shop.json: the shed kit " + Id + " needs a price and what it stands");
+			Items.push_back(I);
+		}
+
 	// ---- consumables ----
 	const Json* Cons = Shop.Get("consumables");
 	if (!Cons || !Cons->IsArray()) return Fail(Error, "shop.json: no consumables");
@@ -713,6 +733,12 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		D.push_back("Wears: bent or rusted through, it does less until it is put right");
 		D.push_back("Comes: new");
 		D.push_back("Arrives: on the pallet in the shed");
+	}
+	else if (I.Aisle == EAisle::Kit && !I.Stands.empty())
+	{
+		if (!I.For.empty()) D.push_back("Does: " + I.For);
+		D.push_back("Weight: " + Trim1(I.Kg) + " kg, pushed about on its castors");
+		D.push_back("Arrives: stood on the floor beside the truck bay in the shed (one to a shed)");
 	}
 	else if (I.Aisle == EAisle::Kit)
 	{
