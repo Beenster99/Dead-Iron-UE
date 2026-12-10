@@ -396,6 +396,7 @@ void ADIWeather::ToRep()
 	Rep.Snow[5] = (float)W.Slush;
 	Rep.Snow[6] = (float)W.Ice;
 	Rep.Snow[7] = (float)W.Chill;
+	for (int32 I = 0; I < 5; ++I) Rep.Frost[I] = (float)W.Frost[I];
 }
 
 void ADIWeather::FromRep()
@@ -414,6 +415,7 @@ void ADIWeather::FromRep()
 	W.Slush = Rep.Snow[5];
 	W.Ice = Rep.Snow[6];
 	W.Chill = Rep.Snow[7];
+	for (int32 I = 0; I < 5; ++I) W.Frost[I] = Rep.Frost[I];
 	bHaveState = !W.Spells.empty();
 }
 

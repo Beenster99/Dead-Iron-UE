@@ -34,6 +34,10 @@ struct FSnowConfig
 	double Settle = 0.004;                  // the share it settles by each game hour
 	double MostDepth = 1.2;                 // m
 	double WaterShare = 0.15;               // of its depth, as water when it melts
+	// Frost in the ground (game loop L5, Docs/Loop.md "Weather windows"): it goes in with the air under 0 C
+	// (FrostIn a game hour for each degree under), slower under lying snow (half at InsulateDepth m), and
+	// comes out with the air over 0 C and with rain on it.
+	double FrostIn = 0.025, FrostOut = 0.05, FrostRain = 0.04, InsulateDepth = 0.12;
 };
 const FSnowConfig& SnowConfig();
 

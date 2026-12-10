@@ -147,6 +147,12 @@ public:
 	// The poster changes where an open contract is thought to be and what it pays (a CB caller asked
 	// for another clue: a narrower wedge, a little less pay). Offered or taken ones only.
 	bool Amend(int Id, const Wedge& Where, int NewPay);
+	// The poster rewrites an open contract's brief (a wreck's weather outlook, Docs/Loop.md "Weather windows").
+	// Offered or taken ones only; false if it is the same.
+	bool Rebrief(int Id, const std::string& Brief);
+	// The poster holds an offer on the board Seconds longer (a wreck the weather has shut off waits for its
+	// window). Offered ones with a board clock only.
+	bool Hold(int Id, double Seconds);
 	// The poster takes an untaken offer away.
 	bool Withdraw(int Id, double Now);
 	// The team gives a taken contract up: it counts as lost.
