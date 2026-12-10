@@ -64,11 +64,18 @@
    "cloth": "#23372d"
   },
   {
+   "kind": "cartrailer",
+   "name": "Carradale car transporter: two-axle tilt-bed trailer for a car or a small truck",
+   "pages": 35,
+   "trailer": true,
+   "cloth": "#5a2a22"
+  },
+  {
    "kind": "sixty",
    "name": "Cromarty Sixty",
    "pages": 23,
    "trailer": true,
-   "cloth": "#5a2a22"
+   "cloth": "#24344a"
   }
  ]
 }

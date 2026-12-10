@@ -612,8 +612,8 @@ std::vector<DeckEvent> DeckTick(std::vector<DeckMember>& M, RecoveryWorld* W, do
 			if (std::fabs(PL.x) > D->Side || std::fabs(PT.x) > D->Side) continue;
 			// Wholly on the bed: both axles between its front and its tail, her wheels on its plate.
 			if (PL.z < D->BedFront() - 0.05 || PT.z > D->HingeZ - 0.05) continue;
-			const double R = S.Spec->Wheel.Radius;
-			if (std::fabs(PL.y - R - D->Rail(PL.z, Open)) > 0.25 || std::fabs(PT.y - R - D->Rail(PT.z, Open)) > 0.25) continue;
+			// (Her design frame's ground under each axle: where her tyres meet the plate, as DeckPlace stands her.)
+			if (std::fabs(PL.y - D->Rail(PL.z, Open)) > 0.25 || std::fabs(PT.y - D->Rail(PT.z, Open)) > 0.25) continue;
 			const std::string Why = DeckWhyNot(L, T);
 			if (!Why.empty())
 			{

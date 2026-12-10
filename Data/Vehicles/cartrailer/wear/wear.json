@@ -1,0 +1,124 @@
+{
+ "parts": {
+  "axle0": {
+   "area_m2": 0.5248,
+   "cover": 0.106,
+   "glb": "e584873b163cbc04",
+   "res": 1024,
+   "src": "87e9044409ac0270"
+  },
+  "axle1": {
+   "area_m2": 0.5248,
+   "cover": 0.106,
+   "glb": "c56e9738b107fb99",
+   "res": 1024,
+   "src": "67b29d06cc7462e3"
+  },
+  "bed": {
+   "area_m2": 35.5925,
+   "cover": 0.358,
+   "glb": "dc97ac145a53d8c2",
+   "res": 2048,
+   "src": "114b90b6840b0482"
+  },
+  "hitch": {
+   "area_m2": 0.1797,
+   "cover": 0.368,
+   "glb": "a40cf0306eb7d339",
+   "res": 256,
+   "src": "57103d20de84f825"
+  },
+  "jockey": {
+   "area_m2": 0.2649,
+   "cover": 0.223,
+   "glb": "403594f90728cb2c",
+   "res": 512,
+   "src": "f676d3796c2bf31c"
+  },
+  "lampL": {
+   "area_m2": 0.0536,
+   "cover": 0.056,
+   "glb": "9a164069e9fb533d",
+   "res": 512,
+   "src": "d9f742b7d21f9321"
+  },
+  "lampR": {
+   "area_m2": 0.0536,
+   "cover": 0.055,
+   "glb": "c37bc9b9ca4b9c6d",
+   "res": 512,
+   "src": "2e9ad3e303904baa"
+  },
+  "shell": {
+   "area_m2": 9.3176,
+   "cover": 0.467,
+   "glb": "fb412ad38c214f3a",
+   "res": 2048,
+   "src": "4fe96f2d14db5f13"
+  },
+  "spring0": {
+   "area_m2": 0.1685,
+   "cover": 0.271,
+   "glb": "b8d853f89ec15c62",
+   "res": 256,
+   "src": "284895710af25b0f"
+  },
+  "spring1": {
+   "area_m2": 0.1685,
+   "cover": 0.271,
+   "glb": "7cc35f791cfa7076",
+   "res": 256,
+   "src": "e19f61eda88e49c9"
+  },
+  "spring2": {
+   "area_m2": 0.1685,
+   "cover": 0.277,
+   "glb": "3d33a2d3c2b6bb9d",
+   "res": 256,
+   "src": "79277175cc703513"
+  },
+  "spring3": {
+   "area_m2": 0.1685,
+   "cover": 0.277,
+   "glb": "ea82c38ad87de39c",
+   "res": 256,
+   "src": "ff05a0d679c637de"
+  },
+  "wheel0": {
+   "area_m2": 2.0293,
+   "cover": 0.217,
+   "glb": "3fa2837edc7f6d5a",
+   "res": 1024,
+   "src": "40e0c0c44f2e2601"
+  },
+  "wheel1": {
+   "area_m2": 2.0293,
+   "cover": 0.22,
+   "glb": "4c182272d80f9cbc",
+   "res": 1024,
+   "src": "73007f8150ecde45"
+  },
+  "wheel2": {
+   "area_m2": 2.0293,
+   "cover": 0.22,
+   "glb": "e473eb9b623b043f",
+   "res": 1024,
+   "src": "8bd82b8f21ff7d1a"
+  },
+  "wheel3": {
+   "area_m2": 2.0293,
+   "cover": 0.22,
+   "glb": "3384d4f1e2ca7821",
+   "res": 1024,
+   "src": "7f574eb9211dd351"
+  },
+  "winch": {
+   "area_m2": 0.3036,
+   "cover": 0.258,
+   "glb": "3acbac1f5caee4af",
+   "res": 512,
+   "src": "ae9c40df4af50939"
+  }
+ },
+ "version": 2
+}

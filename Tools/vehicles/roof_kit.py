@@ -32,7 +32,7 @@ import upgrades as U  # noqa: E402
 import bake_wear  # noqa: E402
 
 IDS = ('searchlight', 'amberBeacons')
-NO_ENGINE = ('boxtrailer', 'sixty')
+NO_ENGINE = ('boxtrailer', 'cartrailer', 'sixty')
 
 
 def made_for(kind, m, book, out):

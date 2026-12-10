@@ -1001,7 +1001,7 @@
      "label": "manual 1",
      "loc": [
       1158.06,
-      1242.5,
+      1240.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1021,7 +1021,7 @@
      "label": "manual 2",
      "loc": [
       1158.06,
-      1247.5,
+      1245.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1041,7 +1041,7 @@
      "label": "manual 3",
      "loc": [
       1158.06,
-      1252.5,
+      1250.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1061,7 +1061,7 @@
      "label": "manual 4",
      "loc": [
       1158.06,
-      1257.5,
+      1255.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1081,7 +1081,7 @@
      "label": "manual 5",
      "loc": [
       1158.06,
-      1262.5,
+      1260.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1101,7 +1101,7 @@
      "label": "manual 6",
      "loc": [
       1158.06,
-      1267.5,
+      1265.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1121,7 +1121,7 @@
      "label": "manual 7",
      "loc": [
       1158.06,
-      1272.5,
+      1270.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1141,7 +1141,7 @@
      "label": "manual 8",
      "loc": [
       1158.06,
-      1277.5,
+      1275.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1161,7 +1161,7 @@
      "label": "manual 9",
      "loc": [
       1158.06,
-      1282.5,
+      1280.0,
       133.6
      ],
      "on": "manual shelf",
@@ -1181,7 +1181,27 @@
      "label": "manual 10",
      "loc": [
       1158.06,
-      1287.5,
+      1285.0,
+      133.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 11",
+     "loc": [
+      1158.06,
+      1290.0,
       133.6
      ],
      "on": "manual shelf",
@@ -3994,7 +4014,7 @@
      "label": "manual 1",
      "loc": [
       1158.06,
-      1242.5,
+      1240.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4014,7 +4034,7 @@
      "label": "manual 2",
      "loc": [
       1158.06,
-      1247.5,
+      1245.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4034,7 +4054,7 @@
      "label": "manual 3",
      "loc": [
       1158.06,
-      1252.5,
+      1250.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4054,7 +4074,7 @@
      "label": "manual 4",
      "loc": [
       1158.06,
-      1257.5,
+      1255.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4074,7 +4094,7 @@
      "label": "manual 5",
      "loc": [
       1158.06,
-      1262.5,
+      1260.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4094,7 +4114,7 @@
      "label": "manual 6",
      "loc": [
       1158.06,
-      1267.5,
+      1265.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4114,7 +4134,7 @@
      "label": "manual 7",
      "loc": [
       1158.06,
-      1272.5,
+      1270.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4134,7 +4154,7 @@
      "label": "manual 8",
      "loc": [
       1158.06,
-      1277.5,
+      1275.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4154,7 +4174,7 @@
      "label": "manual 9",
      "loc": [
       1158.06,
-      1282.5,
+      1280.0,
       133.6
      ],
      "on": "manual shelf",
@@ -4174,7 +4194,27 @@
      "label": "manual 10",
      "loc": [
       1158.06,
-      1287.5,
+      1285.0,
+      133.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 11",
+     "loc": [
+      1158.06,
+      1290.0,
       133.6
      ],
      "on": "manual shelf",
@@ -6985,7 +7025,7 @@
      "label": "manual 1",
      "loc": [
       1158.06,
-      1242.5,
+      1240.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7005,7 +7045,7 @@
      "label": "manual 2",
      "loc": [
       1158.06,
-      1247.5,
+      1245.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7025,7 +7065,7 @@
      "label": "manual 3",
      "loc": [
       1158.06,
-      1252.5,
+      1250.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7045,7 +7085,7 @@
      "label": "manual 4",
      "loc": [
       1158.06,
-      1257.5,
+      1255.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7065,7 +7105,7 @@
      "label": "manual 5",
      "loc": [
       1158.06,
-      1262.5,
+      1260.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7085,7 +7125,7 @@
      "label": "manual 6",
      "loc": [
       1158.06,
-      1267.5,
+      1265.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7105,7 +7145,7 @@
      "label": "manual 7",
      "loc": [
       1158.06,
-      1272.5,
+      1270.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7125,7 +7165,7 @@
      "label": "manual 8",
      "loc": [
       1158.06,
-      1277.5,
+      1275.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7145,7 +7185,7 @@
      "label": "manual 9",
      "loc": [
       1158.06,
-      1282.5,
+      1280.0,
       133.6
      ],
      "on": "manual shelf",
@@ -7165,7 +7205,27 @@
      "label": "manual 10",
      "loc": [
       1158.06,
-      1287.5,
+      1285.0,
+      133.6
+     ],
+     "on": "manual shelf",
+     "overlap_ok": false,
+     "prop": "manual_book",
+     "set": "shed",
+     "tags": [
+      "DIManual",
+      "DIStands"
+     ],
+     "yaw": 90.0
+    },
+    {
+     "collide": "box",
+     "cull": 3000,
+     "group": "inside",
+     "label": "manual 11",
+     "loc": [
+      1158.06,
+      1290.0,
       133.6
      ],
      "on": "manual shelf",

@@ -1069,6 +1069,15 @@
     "axle": "axle trailer",
     "spring": "spring trailer"
    }
+  },
+  "cartrailer": {
+   "code": "CT",
+   "class": "light",
+   "slots": {
+    "wheel": "wheel light",
+    "axle": "axle trailer",
+    "spring": "spring trailer"
+   }
   }
  },
  "kit": {

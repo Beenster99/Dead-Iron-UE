@@ -599,6 +599,15 @@ void UDIRecoverySubsystem::BeginTick(double TickDt, DeadIronSim::IDig* Dig)
 			It.RemoveCurrent();
 		}
 	}
+	// A hand winch turns only while someone at it holds its lever (cranks it: WinchSpec::HandSpeed, the car
+	// transporter's): a player at its controls, not the truck itself.
+	for (int32 i = 0; i < Slots.Num(); i++)
+		if (RWorld->Has(i))
+		{
+			const FLever* L = Levers.Find(i);
+			const APawn* By = L ? L->By.Get() : nullptr;
+			RWorld->SetHand(i, By && static_cast<const UObject*>(By) != static_cast<const UObject*>(Slots[i].Get()));
+		}
 	// (Around the first truck's height: the ropes' and planks' ground is read near the trucks.)
 	for (int32 i = 0; i < Slots.Num(); i++)
 		if (RWorld->Has(i))

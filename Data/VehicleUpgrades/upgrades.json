@@ -813,7 +813,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer's lamps can't light the road ahead of her tug"
    },
@@ -860,7 +861,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer's lamps can't light the road ahead of her tug"
    },
@@ -924,7 +926,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer's lamps can't light the road ahead of her tug"
    },
@@ -1024,7 +1027,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer has no horn button"
    },
@@ -1093,7 +1097,7 @@
    "edits": [],
    "gauges": [{"dial": "tilt"}],
    "notOn": {
-   "kinds": ["boxtrailer",
+   "kinds": ["boxtrailer", "cartrailer",
    "sixty"],
    "why": "she has no cab to watch it from"},
    "home": []
@@ -1168,7 +1172,7 @@
    "path": "radio.bearing",
    "set": 0.35}],
    "notOn": {
-   "kinds": ["boxtrailer"],
+   "kinds": ["boxtrailer", "cartrailer"],
    "why": "a trailer has no set to take a bearing with"},
    "home": []
   },
@@ -1208,7 +1212,7 @@
    "rope": 1},
    "edits": [],
    "notOn": {
-   "kinds": ["boxtrailer"],
+   "kinds": ["boxtrailer", "cartrailer"],
    "why": "she has no roof to bolt it to"},
    "home": []
   },
@@ -1292,7 +1296,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer has no dash for their switch"
    },
@@ -1916,7 +1921,8 @@
    ],
    "notOn": {
     "kinds": [
-     "boxtrailer"
+     "boxtrailer",
+     "cartrailer"
     ],
     "why": "a trailer has no driver to aim it"
    },

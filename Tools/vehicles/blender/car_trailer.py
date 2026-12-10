@@ -40,10 +40,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import box_trailer as bt  # noqa: E402
 from box_trailer import box, beam, turned, rod, hexa, Part, mirror_x, to_gltf, to_blender  # noqa: E402
+# (Its valve knob: red plastic, not a lamp: Tools/vehicles/red_lenses.py lights every lamp_red behind the axles.)
+bt.TAGS.setdefault("knob_red", ("bakelite", False, (0.42, 0.02, 0.015), 0, 0.35))
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 KIND = "cartrailer"
-NAME = "Carradale car transporter: two-axle tilt-bed trailer for a car or a small truck"
+NAME = "Carradale car transporter"
 OUT = os.path.join(ROOT, "Data", "Vehicles", KIND)
 
 # ---------------------------------------------------------------------------------------------
@@ -145,7 +147,7 @@ def build():
     shell.add(turned("rubber", (cx + 0.13, 0.70, cz), (1, 0, 0), [(0, 0), (0, 0.016), (0.012, 0.016), (0.012, 0)], n=14))
     shell.add(box("black_metal", (cx + 0.03, 0.5207, cz - 0.025), (cx + 0.09, 0.5598, cz + 0.025)))                          # valve block
     shell.add(turned("raw_steel", (cx + 0.085, 0.54, cz), (1, 0, 0), [(0, 0), (0, 0.008), (0.045, 0.008), (0.045, 0)], n=12))  # valve stem
-    shell.add(turned("lamp_red", (cx + 0.13, 0.54, cz), (1, 0, 0), [(0, 0), (0, 0.022), (0.012, 0.022), (0.012, 0)], n=18))    # valve knob
+    shell.add(turned("knob_red", (cx + 0.13, 0.54, cz), (1, 0, 0), [(0, 0), (0, 0.022), (0.012, 0.022), (0.012, 0)], n=18))    # valve knob
     shell.add(rod("black_metal", (cx, 0.53, cz + 0.051), (0.0, 0.50, -2.20), 0.006, n=8))         # the line back to the ram
 
     # -- running gear: two beam axles with hubs and brake drums, four leaf springs --

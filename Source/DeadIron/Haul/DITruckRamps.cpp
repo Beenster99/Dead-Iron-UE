@@ -1,5 +1,6 @@
 #include "Haul/DITruckRamps.h"
 
+#include "Cargo/DIStrapLook.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -11,6 +12,7 @@
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckPhysics.h"
+#include "Vehicle/DITruckSubsystem.h"
 
 namespace DITruckRampsDetail
 {
@@ -32,6 +34,10 @@ constexpr double RailModel = 2.40, ToeLong = 0.25, SlatModelW = 0.60, ToePlateMo
 // stand out of its face, and how far above and below its middle.
 constexpr double BoxOut = 0.1, BoxTall = 0.36, BoxLong = 0.26;
 constexpr double ButtonSize = 0.09, ButtonOut = 0.035, ButtonApart = 0.08;
+// A tilt bed on a pivot (the car transporter, deck "tiltPivot"): its loading skids ride in sleeves this far under
+// the bed's top while they are slid in, and its plate's solid box is this wide (Tools/vehicles/blender/
+// car_trailer.py's bed: 2 m across).
+constexpr double SkidDrop = 0.07, PivotBedW = 2.0;
 } // namespace DITruckRampsDetail
 
 using namespace DITruckRampsDetail;
@@ -58,6 +64,8 @@ void UDITruckRamps::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 	DOREPLIFETIME(UDITruckRamps, bLoaded);
 	DOREPLIFETIME(UDITruckRamps, Said);
 	DOREPLIFETIME(UDITruckRamps, SaidCount);
+	DOREPLIFETIME(UDITruckRamps, CarriedTruck);
+	DOREPLIFETIME(UDITruckRamps, StrapMask);
 }
 
 void UDITruckRamps::HostSet(float InOpen, bool bInWant, float InLength, bool bInTilt, bool bInPowered, bool bInLoaded)
@@ -69,6 +77,68 @@ void UDITruckRamps::HostSet(float InOpen, bool bInWant, float InLength, bool bIn
 	if (bTilt != bInTilt) bTilt = bInTilt;
 	if (bPowered != bInPowered) bPowered = bInPowered;
 	if (bLoaded != bInLoaded) bLoaded = bInLoaded;
+}
+
+void UDITruckRamps::HostCarry(ADITruck* InCarried, int32 InStraps)
+{
+	if (CarriedTruck != InCarried) CarriedTruck = InCarried;
+	if (StrapMask != InStraps) StrapMask = InStraps;
+}
+
+UDITruckRamps* UDITruckRamps::Carrying(const UObject* Ctx, const ADITruck* Truck)
+{
+	UDITruckSubsystem* Trucks = Truck ? UDITruckSubsystem::Get(Ctx) : nullptr;
+	if (!Trucks) return nullptr;
+	for (ADITruck* L : Trucks->All())
+		if (UDITruckRamps* R = IsValid(L) && L != Truck ? Of(L) : nullptr; R && R->Carried() == Truck) return R;
+	return nullptr;
+}
+
+bool UDITruckRamps::HasLashRings() const
+{
+	const ADITruck* T = Cast<ADITruck>(GetOwner());
+	UDIHaulSubsystem* Haul = UDIHaulSubsystem::Get(this);
+	const DeadIronSim::HaulSpec* K = T && Haul ? Haul->KindHaul(T->Kind) : nullptr;
+	return K && K->Deck.LashRings > 0;
+}
+
+void UDITruckRamps::DrawWheelStraps()
+{
+	const ADITruck* L = Cast<ADITruck>(GetOwner());
+	const ADITruck* C = CarriedTruck;
+	const TArray<FDIDrawnWheel>* W = IsValid(C) ? &C->Wheels() : nullptr;
+	for (int32 i = 0; i < 32; i++)
+	{
+		const bool bOn = W && L && WheelStrapped(i) && W->IsValidIndex(i) && (*W)[i].Radius > 0.f;
+		TObjectPtr<UDIStrapLook>* Have = WheelStraps.Find(i);
+		if (!bOn)
+		{
+			if (Have && *Have) (*Have)->Hide();
+			continue;
+		}
+		if (!Have || !*Have)
+		{
+			UDIStrapLook* S = NewObject<UDIStrapLook>(GetOwner(), MakeUniqueObjectName(GetOwner(), UDIStrapLook::StaticClass(), TEXT("WheelStrap")));
+			S->SetupAttachment(GetOwner()->GetRootComponent());
+			S->RegisterComponent();
+			Have = &WheelStraps.Add(i, S);
+		}
+		// Over the tyre's top from the bed ahead of it to the bed behind it (a wheel strap, its buckle on the near
+		// run), hooked to her deck where it meets it, square to the wheel's axle.
+		const FDIDrawnWheel& D = (*W)[i];
+		const FVector Up = L->GetActorQuat().GetUpVector();
+		FVector F = D.Forward - Up * FVector::DotProduct(D.Forward, Up);
+		if (!F.Normalize()) F = L->GetActorQuat().RotateVector(FVector(0.f, -1.f, 0.f));
+		const float R = D.Radius * 100.f;
+		const FVector Bed = D.Hub - Up * R;
+		TArray<FVector> Path;
+		Path.Add(Bed - F * R * 1.1f + Up * 2.f);
+		Path.Add(D.Hub - F * R * 0.78f + Up * R * 0.6f);
+		Path.Add(D.Hub + Up * R * 1.03f);
+		Path.Add(D.Hub + F * R * 0.78f + Up * R * 0.6f);
+		Path.Add(Bed + F * R * 1.1f + Up * 2.f);
+		(*Have)->Draw(Path, 0, FVector::CrossProduct(F, Up).GetSafeNormal(), D.Hub);
+	}
 }
 
 void UDITruckRamps::HostSay(const FString& Line)
@@ -125,12 +195,16 @@ void UDITruckRamps::EndPlay(const EEndPlayReason::Type Why)
 	for (UBoxComponent* B : Decks)
 		if (B) B->DestroyComponent();
 	Decks.Reset();
+	for (TPair<int32, TObjectPtr<UDIStrapLook>>& S : WheelStraps)
+		if (S.Value) S.Value->DestroyComponent();
+	WheelStraps.Reset();
 	Super::EndPlay(Why);
 }
 
 void UDITruckRamps::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (StrapMask != 0 || WheelStraps.Num() > 0) DrawWheelStraps();
 	if (OpenNow != DrawnOpen || Length != DrawnLength || bTilt != bDrawnTilt) Draw();
 	// (Down before her body simulated, at her spawn or a load: her ramps' decks welded once it does.)
 	else if (OpenNow >= 0.999f && Decks.Num() > 0 && Decks[0] && Decks[0]->BodyInstance.WeldParent == nullptr)
@@ -177,12 +251,27 @@ void UDITruckRamps::Draw()
 	const double FootZ = D.FootZ();
 	const double Down = FMath::Atan2(-HingeY, FMath::Max(1e-3, FootZ - D.HingeZ));
 	const double Up = FMath::DegreesToRadians(UpDeg);
-	const double A = Up + (Down - Up) * o;
-	const double L = o >= 0.999 ? FMath::Sqrt(FMath::Square(FootZ - D.HingeZ) + HingeY * HingeY) : D.RampLength;
+	double A = Up + (Down - Up) * o;
+	double L = o >= 0.999 ? FMath::Sqrt(FMath::Square(FootZ - D.HingeZ) + HingeY * HingeY) : D.RampLength;
+	// The ramps drawn from Shift along them past the hinge (and Drop under her rails' line), Long of them.
+	double Shift = 0, Drop = 0, Long = L;
+	const bool bPivot = D.HasTiltPivot && D.Tilt;
+	if (bPivot)
+	{
+		// A pivot tilt bed's loading skids don't stand up: they slide out of their sleeves under the bed's tail along
+		// its slope as it tips, the last of them reaching the ground as it lands (the deck's rail is one straight
+		// line from the bed's front to the foot), and back in as it comes level.
+		A = -FMath::DegreesToRadians(D.TiltDeg(o));
+		const double Reach = FMath::Sqrt(FMath::Square(FootZ - D.HingeZ) + FMath::Square(D.Rail(D.HingeZ, 1.0)));
+		L = Reach;
+		Long = D.RampLength;
+		Shift = Reach * o - Long;
+		Drop = SkidDrop * (1.0 - o);
+	}
 	const DeadIronSim::V3 Along(0.0, FMath::Sin(A), FMath::Cos(A));
 	// Each rail runs from the hinge to its toe, the toe (and the toe plate between) on to her foot. Slats a ramp
 	// this long takes up to its toe (the last one whole on it).
-	const double RailLong = FMath::Max(0.05, L - ToeLong);
+	const double RailLong = FMath::Max(0.05, Long - ToeLong);
 	const int32 PerRamp = FMath::Max(0, int32(FMath::FloorToDouble((RailLong - SlatFirst - SlatL) / SlatPitch)) + 1);
 	while (Slats.Num() < PerRamp * 2) Slats.Add(NewPiece(TEXT("RampSlat"), TEXT("RampSlat")));
 	const double Inner = FMath::Max(0.05, D.RampWidth - 2.0 * RailW);
@@ -192,15 +281,18 @@ void UDITruckRamps::Draw()
 	{
 		const double X = (s == 0 ? -1.0 : 1.0) * D.RampX;
 		const DeadIronSim::V3 Hinge(X, HingeY, D.HingeZ);
+		// (Where the drawn ramp starts: its hinge, or a skid's front end in its sleeve.)
+		const DeadIronSim::V3 Start = Hinge + Along * Shift + DeadIronSim::V3(0.0, -FMath::Cos(A), FMath::Sin(A)) * Drop;
 		for (int32 r = 0; r < 2; r++)
 		{
 			const int32 i = s * 2 + r;
-			const DeadIronSim::V3 Edge(X + (r == 0 ? -1.0 : 1.0) * (D.RampWidth - RailW) * 0.5, HingeY, D.HingeZ);
+			const DeadIronSim::V3 Edge = Start + DeadIronSim::V3((r == 0 ? -1.0 : 1.0) * (D.RampWidth - RailW) * 0.5, 0.0, 0.0);
 			Lay(Rails[i], Com, Edge, Along, FVector(RailLong / RailModel, 1.0, 1.0));
-			Lay(Hinges[i], Com, Edge, Along);
+			if (bPivot) Hinges[i]->SetVisibility(false);
+			else Lay(Hinges[i], Com, Edge, Along);
 			Lay(Toes[i], Com, Edge + Along * RailLong, Along);
 		}
-		Lay(ToePlates[s], Com, Hinge + Along * RailLong, Along, FVector(1.0, Inner / ToePlateModelW, 1.0));
+		Lay(ToePlates[s], Com, Start + Along * RailLong, Along, FVector(1.0, Inner / ToePlateModelW, 1.0));
 		{
 			// Its deck: hinge to foot, the ramp's width, DeckThick deep under the line its rails' tops lie on.
 			const DeadIronSim::V3 Below(0.0, FMath::Cos(A), -FMath::Sin(A));
@@ -210,7 +302,7 @@ void UDITruckRamps::Draw()
 			DeckHalf.Add(FVector(L * 50.0, D.RampWidth * 50.0, DeckThick * 50.0));
 		}
 		for (int32 k = 0; k < PerRamp; k++)
-			Lay(Slats[s * PerRamp + k], Com, Hinge + Along * (SlatFirst + k * SlatPitch), Along, FVector(1.0, Inner / SlatModelW, 1.0));
+			Lay(Slats[s * PerRamp + k], Com, Start + Along * (SlatFirst + k * SlatPitch), Along, FVector(1.0, Inner / SlatModelW, 1.0));
 	}
 	for (int32 i = PerRamp * 2; i < Slats.Num(); i++)
 		if (Slats[i]) Slats[i]->SetVisibility(false);
@@ -244,11 +336,30 @@ void UDITruckRamps::Draw()
 			Bed(X, D.CrestZ, D.Stop);
 		}
 	}
+	else if (bPivot)
+	{
+		// A pivot tilt bed's plate (its parts are her model's, turned by her teardown's bed tilt, never welded): a
+		// box PivotBedW across under its top from its front to the tail, on its slope, solid while it stands still,
+		// level or tipped right down (a truck drives up it; cargo rides on it), nothing while it moves.
+		const DeadIronSim::V3 Front(0, D.Rail(D.BedFront(), o), D.BedFront()), Tail(0, HingeY, D.HingeZ);
+		const DeadIronSim::V3 Run = Tail - Front;
+		const double Len = Run.Length();
+		if (Len > 0.05)
+		{
+			const DeadIronSim::V3 Way = Run * (1.0 / Len);
+			const DeadIronSim::V3 Below(0.0, -Way.z, Way.y);
+			const DeadIronSim::V3 Mid = Front + Run * 0.5 + Below * (DeckThick * 0.5);
+			const FVector BX = DITruckFrame::DirToUnreal(Way).GetSafeNormal();
+			DeckAt.Add(FTransform(FRotationMatrix::MakeFromXY(BX, FVector(-1, 0, 0)).ToQuat(), DITruckFrame::ToUnreal(Mid - Com)));
+			DeckHalf.Add(FVector(Len * 50.0, PivotBedW * 50.0, DeckThick * 50.0));
+			Solid.Add(o <= 0.001 || o >= 0.999);
+		}
+	}
 	SetDecks(DeckAt, DeckHalf, Solid);
 	// The tilt bed, from the headboard to her tail, on its slope (on her deck when raised): BedW across, BedT deep,
-	// in sections of about half a metre.
+	// in sections of about half a metre. (Not where her own model has the bed: deck bedModelled.)
 	int32 Sections = 0;
-	if (bTilt)
+	if (bTilt && !D.BedModelled)
 	{
 		const DeadIronSim::V3 Head(0, D.Rail(D.Stop, o), D.Stop), Tail(0, HingeY, D.HingeZ);
 		const DeadIronSim::V3 Run = Tail - Head;
@@ -333,7 +444,16 @@ void UDITruckRamps::DrawBox()
 	// along her, its buttons ButtonApart over and under its middle, their faces ButtonOut proud, as modelled.)
 	const DeadIronSim::V3 C = K->Deck.ControlAt();
 	Box->SetRelativeTransform(DIFittings::Put(Box->GetStaticMesh(), FTransform(DITruckFrame::ToUnreal(C - Com))));
-	Box->SetVisibility(true);
+	// (Her own model's pump and valve block where it has one: deck controlModelled. It is still worked there.)
+	Box->SetVisibility(!K->Deck.ControlModelled);
+}
+
+bool UDITruckRamps::TipsBed() const
+{
+	const ADITruck* T = Cast<ADITruck>(GetOwner());
+	UDIHaulSubsystem* Haul = UDIHaulSubsystem::Get(this);
+	const DeadIronSim::HaulSpec* K = T && Haul ? Haul->KindHaul(T->Kind) : nullptr;
+	return K && K->Deck.Tilt && K->Deck.HasTiltPivot;
 }
 
 FVector UDITruckRamps::ControlAt() const

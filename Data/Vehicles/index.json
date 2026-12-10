@@ -28,7 +28,7 @@
    }
   },
   "cartrailer": {
-   "name": "Carradale car transporter: two-axle tilt-bed trailer for a car or a small truck",
+   "name": "Carradale car transporter",
    "manifest": "cartrailer/vehicle.json",
    "assembled": "cartrailer/cartrailer_assembled.glb",
    "parts": 17,

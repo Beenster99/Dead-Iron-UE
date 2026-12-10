@@ -105,6 +105,10 @@
    "name": "Box trailer",
    "about": "Four-wheeled box trailer: hitch it to a truck's tow ball, open its rear doors to load it"
   },
+  "kind:cartrailer": {
+   "name": "Car transporter",
+   "about": "Tilt-bed trailer for a car or small truck: pump the bed down, drive on, strap the wheels"
+  },
   "kit:spanner": {
    "name": "Torque wrench",
    "about": "Undoes and does up bolts; set the torque for the job"

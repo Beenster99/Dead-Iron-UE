@@ -1,0 +1,7 @@
+{
+ "kind": "cartrailer",
+ "source": "Docs/CarTrailer.md (no fitting points: the car transporter takes no vehicle upgrades; its winch, pump and lashing rings are its own)",
+ "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z).",
+ "allowanceKg": 100,
+ "points": []
+}

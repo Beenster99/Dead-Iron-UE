@@ -101,6 +101,7 @@ def build_wheel(P, T):
     p = T.parts[P.id]
     lo, hi = p["bounds"]["min"], p["bounds"]["max"]
     kr.build_wheel(P, tuple(T.pivot(P.id)), 1 if T.pivot(P.id)[0] > 0 else -1, (hi[1] - lo[1]) / 2, hi[0] - lo[0], rim_r=0.165,
+                   hub_r=0.0825,   # (the box trailer's: a wider centre stood its edge beside the studs, wheel_nuts.py)
                    studs=[tuple(b) for b in T.bolts(P.id)], holes=4, rim_tag="paint_trim", valve_tag="raw_steel",
                    hub_face=-0.042, hole_r=0.017)
 

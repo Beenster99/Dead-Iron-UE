@@ -39,3 +39,18 @@ di_sim_test(sixty_test sixty_test.cpp
   ${DI_SIM}/Vehicle/Truck.cpp
   ${DI_SIM}/Vehicle/JackPlaces.cpp
   ${DI_SIM}/Ground/DigMap.cpp)
+# The Carradale car transporter: a tilt-bed car trailer on a ball hitch, towed by a Scout or a Wayfarer; driven
+# on, strapped down by its wheels, its hand winch.
+di_sim_test(cartrailer_test cartrailer_test.cpp
+  ${DI_SIM}/Haul/Deck.cpp
+  ${DI_SIM}/VehicleUpgrades/VehicleUpgrades.cpp
+  ${DI_SIM}/Recovery/Recovery.cpp
+  ${DI_SIM}/Recovery/RecoveryTuning.cpp
+  ${DI_SIM}/Vehicle/Hitch.cpp
+  ${DI_SIM}/Vehicle/SimJson.cpp
+  ${DI_SIM}/Vehicle/VehicleSpec.cpp
+  ${DI_SIM}/Vehicle/Driveline.cpp
+  ${DI_SIM}/Vehicle/Engine.cpp
+  ${DI_SIM}/Vehicle/Truck.cpp
+  ${DI_SIM}/Vehicle/JackPlaces.cpp
+  ${DI_SIM}/Ground/DigMap.cpp)

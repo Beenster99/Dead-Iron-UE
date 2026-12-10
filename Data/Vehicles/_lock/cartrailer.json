@@ -1,8 +1,8 @@
 {
  "kind": "cartrailer",
  "about": "What the rebuilt cartrailer must keep (Tools/vehicles/rebuild/check_rebuild.py). Written from Data/Vehicles/cartrailer before the rebuild; don't edit by hand.",
- "made": "2026-12-09",
- "sourceHash": "b01d001d1ff8e9b1c4dcb53cb9479db65d24c5e2",
+ "made": "2026-12-10",
+ "sourceHash": "63f4704994311c829387d503254c6272dc9475f4",
  "vehicle": {
   "kind": "cartrailer",
   "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
@@ -109,7 +109,7 @@
     ],
     "tags": [
      "black_metal",
-     "lamp_red",
+     "knob_red",
      "paint_frame",
      "raw_steel",
      "rubber"

@@ -153,7 +153,7 @@ void RealBooks()
 	const bool bShelf = ReadShelf("Data/Manuals/shelf.json", Shelf, &Err);
 	if (!bShelf) std::printf("       %s\n", Err.c_str());
 	SIMTEST_CHECK(bShelf, "shelf.json reads");
-	SIMTEST_CHECK(Shelf.size() >= 1 && Shelf.size() <= 10, "between one and ten books (ten stand on the shelf)");
+	SIMTEST_CHECK(Shelf.size() >= 1 && Shelf.size() <= 14, "between one and fourteen books (fourteen fit the shelf at 5 cm a book; Data/Shed/layout.json stands one prop each)");
 	std::set<std::string> Kinds;
 	bool bTrailers = false, bOrder = true;
 	for (const ShelfBook& S : Shelf)

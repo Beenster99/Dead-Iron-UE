@@ -1,6 +1,6 @@
 {
  "kind": "cartrailer",
- "name": "Carradale car transporter: two-axle tilt-bed trailer for a car or a small truck",
+ "name": "Carradale car transporter",
  "source": "Rebuilt in Blender (Tools/vehicles/rebuild, Docs/VehicleRebuild.md); contract from Dead Iron UE, Tools/vehicles/blender/car_trailer.py (made in Blender from a script; an original design)",
  "frame": "glTF: metres, y up, x left, z forward (the vehicle faces +z). Origin on the ground midway between the axles. pivotUE is the same point in Unreal (cm, x forward, y right, z up).",
  "wheels": [
@@ -99,16 +99,16 @@
      "roughness": 0.6
     },
     {
-     "tag": "lamp_red",
-     "finish": "lens_red",
+     "tag": "knob_red",
+     "finish": "bakelite",
      "paintable": false,
      "color": [
-      0.2705,
-      0.0242,
-      0.016
+      0.42,
+      0.02,
+      0.015
      ],
      "metallic": 0,
-     "roughness": 0.1
+     "roughness": 0.35
     },
     {
      "tag": "paint_frame",
