@@ -58,6 +58,7 @@ UDIRecoverySound* UDIRecoverySound::NewWinch(UObject* Outer, bool bMotor)
 	UDIRecoverySound* S = NewObject<UDIRecoverySound>(Outer);
 	S->bWinch = true;
 	S->Motor = bMotor ? MotorRecording() : nullptr;
+	S->bQuietHum = !bMotor;
 	S->Duration = INDEFINITELY_LOOPING_DURATION;
 	S->bLooping = true;
 	return S;
@@ -147,6 +148,11 @@ int32 UDIRecoverySound::OnGeneratePCMAudio(TArray<uint8>& OutAudio, int32 NumSam
 				Level += (Want - Level) * Ease;
 				Out[i] = int16(FMath::Clamp(Y * 3.3f * Level * Loudness, -1.f, 1.f) * 32767.f);
 			}
+			return NumSamples;
+		}
+		if (bQuietHum)
+		{
+			FMemory::Memzero(Out, NumSamples * sizeof(int16));
 			return NumSamples;
 		}
 		for (int32 i = 0; i < NumSamples; i++)

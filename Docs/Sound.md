@@ -134,7 +134,7 @@ over her, no footsteps); a fault mostly shows as what her engine *does*. So:
 | rich | a clogged air filter, a flooding carb | a low woolly burble under her; the odd bang on the overrun | about -20 dB |
 
 The recordings are `Data/Sounds/Faults` (credits there), read loose like the chassis pieces
-(`UDITruckSound::FaultGrains`), kept by `Tools/sound/check_sounds_kept.py`, and the packaged sound check fails if any
+(`UDITruckSound::FaultGrains`), listed by `Tools/sound/check_sounds_elevenlabs.py`, and the packaged sound check fails if any
 isn't read. SimTest `fault_sound_test` checks each is heard at its level, adds nothing without the files or on a sound
 truck, and that a dead cylinder bangs now and then, not every cycle.
 
@@ -229,6 +229,39 @@ hum, the rumble up her frame, the howl on a hard road, her joints' creaks and ev
 (`Sim/Water/WaterVoice`) plays `Data/Sounds/Water`: a burn babbling and in spate, crossfaded by how swift and big it
 is and duller from far off; the wash round her wheels; and three plunges (SimTest `water_voice_test`, "Recorded
 water"). Missing files fall back to the computed voices.
+
+## Every sound is ElevenLabs' (10 December 2026)
+
+The person, 10 December 2026: "i wanted ALL sounds to be from eleven labs now, the old sounds can all be removed". This
+retires the earlier rule to keep Dead Iron's engine start and running recordings. Every audio file the game plays is now
+an ElevenLabs sound-effects take, and nothing heard in the game is computed:
+
+- **Remade in place, same names.** Dead Iron's recordings still played (her diesel loops, the load layer, the starter
+  and its letting go, the gear lever, the tools' clinks, hits, pumps and ratchets, the starting spray, a bolt dropped,
+  and her chassis' 96 creaks, bangs, rattles and load clatters), the files that were computed or cut from Dead Iron's
+  (the jack's strokes, creaks and letting down, the torque wrench's beep, the telephone, a part put down, the special
+  machines' sprocket, coupling, winch clutch and cable), and the person's own exhaust bang (Data/Sounds/Faults). Each is
+  set to the loudness of the file it replaced (`Tools/sound/elevenlabs_levels.json`), so the mix holds and nothing that
+  plays them changed. Dead Iron's unused tool recordings (brush, grinder, spin, squeal, weld) are gone.
+- **Her engine is her recordings alone.** The computed pipes (`Sim/TruckSound/Pipes`) are never heard: her four diesel
+  loops play at their full level, crossfaded by revs at the revs each was measured to run at (idle 780, 1,110, 1,840 and
+  2,400 rpm, `Fix/DIEngineAudio` Loops), each looped from its steadiest four seconds. A misfire still dips her voice.
+- **Her engine bay, recorded** (`Sim/TruckSound/Layers`, `Data/Sounds/Truck`): the fan, the idle rattle and cracked
+  injectors' spurts are loops; the solenoid's click and clunk, a stall and the cooling ticks are takes played whole.
+- **Her tyres, frame and body, recorded** (`Sim/TruckSound/Ground`, `Data/Sounds/Ground`): the lugs and a hard road's
+  hiss, the rumble up her frame, tyres sliding, the air past her and her belly scraping are loops; stones knocking under
+  her, blows into her body and her steel and tin ringing are takes. The sim still decides when and how hard.
+- **The rest**: a roller door's thumps and the ping's call tone (`Game/DISoundBank` "door_thump", "ping"), the shed
+  radio's static between stations (`Data/Sounds/Radio/radio_hiss.wav`, `Upgrades/DIShedRadio`); the hoist's and roller
+  door's computed hums are silent (their recorded motor layers carry them).
+
+Each new recording is set to the computed sound's loudness by SimTest `truck_sound_test` ("Recorded layers", "Recorded
+ground, the rest"). The computed code stays only as the fallback if a file can't be read, and the packaged sound check
+fails the release if any of them isn't read (`ADISoundCheck`). Every audio file under `Data/Sounds` and
+`Data/UI/Sounds` is listed in `Tools/sound/elevenlabs_sounds.sha256`; `Tools/sound/check_sounds_elevenlabs.py` (SimTest
+workflow) fails on a file that isn't (it replaces the old `check_sounds_kept.py`). All the prompts are in
+`Tools/sound/make_elevenlabs.py` (`--fetch RAW`, then `RAW` to cut, loop and level); the raw takes are in the project
+files (soundscape/all-el/raw). The old makers of computed or Dead Iron-cut sounds are deleted.
 
 ## Rooms, distance and occlusion
 

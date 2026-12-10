@@ -34,11 +34,14 @@ float Toward(float Now, float Want, float Tau, float Dt)
 }
 } // namespace DIEngineAudioDetail
 
+// The diesel's loops (ElevenLabs, 10 Dec 2026, Tools/sound/make_elevenlabs.py ENGINE): each played at the revs it
+// runs at in its recording (its envelope's firing period, a six-cylinder's firing Hz x 20), looped from its steadiest
+// four seconds so a sound engine runs even.
 const UDIEngineAudio::FLoop UDIEngineAudio::Loops[4] = {
-	{TEXT("idle"), 560.f, 1.0f},
-	{TEXT("low"), 920.f, 1.0f},
-	{TEXT("mid"), 1400.f, 0.9f},
-	{TEXT("high"), 2250.f, 1.0f},
+	{TEXT("idle"), 780.f, 1.0f},
+	{TEXT("low"), 1110.f, 1.0f},
+	{TEXT("mid"), 1840.f, 0.9f},
+	{TEXT("high"), 2400.f, 1.0f},
 };
 
 // The Scout's petrol engine (the soundscape, 2 Dec 2026): steady loops, each played at the revs it was made at (its

@@ -11,8 +11,10 @@
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
+#include "Misc/Paths.h"
 #include "Misc/ScopeLock.h"
 #include "Sim/Radio/RadioStream.h"
+#include "Sim/TruckSound/Pieces.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "Upgrades/DIUpgradeState.h"
 
@@ -369,6 +371,33 @@ void ADIShedRadio::Tick(float DeltaSeconds)
 	UpdateLooks();
 }
 
+// (10 Dec 2026, the person: every sound from ElevenLabs) The static between stations: Data/Sounds/Radio/radio_hiss.wav
+// (a seamless loop, read loose once, put to the hiss's rate); the computed hiss only if it can't be read.
+static const std::vector<float>* RecordedHiss()
+{
+	static const TUniquePtr<std::vector<float>> Loaded = []() {
+		TUniquePtr<std::vector<float>> S = MakeUnique<std::vector<float>>();
+		const FString F = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Sounds/Radio/radio_hiss.wav"));
+		std::vector<float> Raw;
+		double R = 0;
+		if (!DeadIronSim::ReadWav16(TCHAR_TO_UTF8(*F), Raw, R) || Raw.size() < 2 || R <= 0)
+		{
+			UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shed radio: the recorded hiss (%s) wasn't read; the computed hiss plays"), *F);
+			S.Reset();
+			return S;
+		}
+		S->resize(size_t(double(Raw.size()) * HissRate / R));
+		for (size_t i = 0; i < S->size(); i++)
+		{
+			const double P = double(i) * R / HissRate;
+			const size_t I = FMath::Min(size_t(P), Raw.size() - 2);
+			(*S)[i] = float(Raw[I] + (Raw[I + 1] - Raw[I]) * (P - double(I)));
+		}
+		return S;
+	}();
+	return Loaded.Get();
+}
+
 void ADIShedRadio::FeedHiss(float Dt)
 {
 	if (!HissWave || !Hiss || !Hiss->IsPlaying() || bLive) return;
@@ -377,6 +406,17 @@ void ADIShedRadio::FeedHiss(float Dt)
 	if (Want <= 0) return;
 	TArray<int16> Samples;
 	Samples.SetNumUninitialized(Want);
+	if (const std::vector<float>* Rec = RecordedHiss())
+	{
+		// (Levelled to -20 dBFS rms; 0.73 of it is as loud as the computed hiss was.)
+		for (int32 I = 0; I < Want; ++I)
+		{
+			Samples[I] = (int16)FMath::Clamp((*Rec)[size_t(HissAt % uint64(Rec->size()))] * 0.73f * 32767.0f, -32767.0f, 32767.0f);
+			++HissAt;
+		}
+		HissWave->QueueAudio((const uint8*)Samples.GetData(), Samples.Num() * (int32)sizeof(int16));
+		return;
+	}
 	for (int32 I = 0; I < Want; ++I)
 	{
 		HissSeed = HissSeed * 1664525u + 1013904223u;

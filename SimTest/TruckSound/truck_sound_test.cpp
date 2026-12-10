@@ -136,6 +136,23 @@ double LayerPower(const FRecordedLayers* R, void (*Base)(FLayerFeed&), void (*Se
 	};
 	return Run(Set) - Run(Base);
 }
+
+// A one-off's whole energy (computed with R null, else its recorded takes), averaged over a few plays.
+double ShotEnergy(const FRecordedLayers* R, EShot Kind)
+{
+	double E = 0;
+	for (int t = 0; t < 12; t++)
+	{
+		FTruckLayers L(48000.0, 31u + 7u * unsigned(t));
+		L.SetRecorded(R);
+		L.Set(FLayerFeed(), 0.01);
+		L.Shot(Kind, 1.0);
+		std::vector<float> B(48000 * 2, 0.f);
+		L.Render(B.data(), int(B.size()));
+		for (float v : B) E += double(v) * v;
+	}
+	return E / 12;
+}
 } // namespace
 
 int main()
@@ -526,12 +543,26 @@ int main()
 			{"dry axle", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultAxleWhine = 1; }},
 			{"release bearing", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.FaultRelease = 1; }},
 			{"worn brake shoes", [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300; }, [](FLayerFeed& F) { F.Speed = 8, F.Torque = 300, F.FaultGrind = 1; }},
+			// (10 Dec 2026) her engine bay's own layers
+			{"hot engine's fan", [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 1200; }, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 1200, F.Temp = 105; }},
+			{"idle rattle", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.bRunning = true, F.Rpm = 600, F.Rough = 0.5; }},
+			{"cracked injectors", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.bCracked = true, F.Rpm = 1000; }},
+			{"cooling ticks", [](FLayerFeed&) {}, [](FLayerFeed& F) { F.Temp = 110; }},
 		};
 		for (const FCase& C : Cases)
 		{
 			const double Was = LayerPower(nullptr, C.Base, C.On), Now = LayerPower(&Rec, C.Base, C.On);
 			const double Db = 10 * std::log10(std::max(Now, 1e-20) / std::max(Was, 1e-20));
+			std::printf("       %s: %+.1f dB against the computed\n", C.Name, Db);
 			SIMTEST_CHECK(std::fabs(Db) < 3.0, (std::string(C.Name) + ": the recording as loud as the computed layer was, within 3 dB (" + std::to_string(Db) + " dB)").c_str());
+		}
+		// Her one-offs: each recorded take carries as much as the computed shot did.
+		const std::pair<const char*, EShot> Shots[] = {{"solenoid click", EShot::Click}, {"solenoid clunk", EShot::Clunk}, {"stall", EShot::Stall}};
+		for (const auto& S : Shots)
+		{
+			const double Db = 10 * std::log10(std::max(ShotEnergy(&Rec, S.second), 1e-20) / std::max(ShotEnergy(nullptr, S.second), 1e-20));
+			std::printf("       %s: %+.1f dB against the computed\n", S.first, Db);
+			SIMTEST_CHECK(std::fabs(Db) < 3.0, (std::string(S.first) + ": the recorded take as loud as the computed one, within 3 dB").c_str());
 		}
 		// Nothing at all on a truck at rest with nothing happening, recordings or not.
 		const double Rest = LayerPower(&Rec, [](FLayerFeed&) {}, [](FLayerFeed&) {});
@@ -582,6 +613,56 @@ int main()
 		std::vector<float> Air, Str;
 		Ground(Still, FFeel(), 0.5, Air, Str);
 		SIMTEST_CHECK(Peak(Air) == 0, "standing still, silent");
+	}
+
+	SIMTEST_SECTION("Recorded ground, the rest (10 Dec 2026): lugs, rumble, slide, air, scrape, stones, blows, rattles");
+	{
+		FRecordedGround Rec;
+		std::string Why;
+		SIMTEST_CHECK(LoadRecordedGround("Data/Sounds/Ground", Rec, &Why), (std::string("every recording is read") + (Why.empty() ? std::string() : ": " + Why)).c_str());
+		// Every recording read but silent: what a case's own recording adds (or its computed sound, when it is the one
+		// left out) is that case's power less this.
+		FRecordedGround Silent;
+		for (std::vector<float>* L : {&Silent.Gravel, &Silent.Earth, &Silent.Grass, &Silent.Mud, &Silent.Lugs, &Silent.Rumble, &Silent.Howl, &Silent.Air, &Silent.Scrape})
+			L->assign(2, 0.f);
+		for (std::vector<std::vector<float>>* T : {&Silent.Stones, &Silent.Thud, &Silent.Clank}) T->assign(1, std::vector<float>(2, 0.f));
+		auto Power = [](const FRecordedGround* R, const FFeel& F) {
+			double P = 0;
+			for (unsigned Seed = 3; Seed < 9; Seed++)
+			{
+				FGroundVoice V(Rate, 1.1, 1, nullptr, Seed);
+				V.SetRecorded(R);
+				std::vector<float> Air, Str;
+				Ground(V, F, 3.0, Air, Str);
+				const double X = Rms(Air, 9600);
+				P += X * X;
+			}
+			return P / 6;
+		};
+		struct FCase { const char* Name; void (*Feel)(FFeel&); void (*Use)(FRecordedGround& To, const FRecordedGround& From, bool bReal); };
+		const FCase Cases[] = {
+			{"the tread's lugs on a hard road", [](FFeel& F) { F.Speed = 12, F.Tarmac = 1; }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Lugs = R.Lugs; else T.Lugs.clear(); }},
+			{"the rumble up her frame", [](FFeel& F) { F.Speed = 8, F.Earth = 1; }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Rumble = R.Rumble; else T.Rumble.clear(); }},
+			{"tyres sliding", [](FFeel& F) { F.Speed = 2, F.Tarmac = 1, F.Slide = 0.6; }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Howl = R.Howl; else T.Howl.clear(); }},
+			{"the air past her", [](FFeel& F) { F.Wind = 0.5; }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Air = R.Air; else T.Air.clear(); }},
+			{"her belly scraping", [](FFeel& F) { F.Speed = 1, F.Scrape = 0.5; }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Scrape = R.Scrape; else T.Scrape.clear(); }},
+			{"stones knocking under her", [](FFeel& F) { F.Speed = 8, F.Gravel = 1; }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Stones = R.Stones; else T.Stones.clear(); }},
+			{"blows into her body", [](FFeel& F) { F.Blows.push_back({EBlow::Landing, 1.0, 0}); }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Thud = R.Thud, T.Clank = R.Clank; else T.Thud.clear(), T.Clank.clear(); }},
+			{"her tin rattling", [](FFeel& F) { F.Speed = 0.5, F.Rattle = 0.6; }, [](FRecordedGround& T, const FRecordedGround& R, bool b) { if (b) T.Clank = R.Clank; else T.Clank.clear(); }},
+		};
+		for (const FCase& C : Cases)
+		{
+			FFeel F;
+			F.On = 1;
+			C.Feel(F);
+			FRecordedGround WasR = Silent, NowR = Silent;
+			C.Use(WasR, Rec, false);
+			C.Use(NowR, Rec, true);
+			const double Base = Power(&Silent, F), Was = Power(&WasR, F) - Base, Now = Power(&NowR, F) - Base;
+			const double Db = 10 * std::log10(std::max(Now, 1e-20) / std::max(Was, 1e-20));
+			std::printf("       %s: %+.1f dB against the computed\n", C.Name, Db);
+			SIMTEST_CHECK(std::fabs(Db) < 3.0, (std::string(C.Name) + ": the recording as loud as the computed sound it replaces, within 3 dB").c_str());
+		}
 	}
 
 	return SimTest::Finish("truck_sound_test");

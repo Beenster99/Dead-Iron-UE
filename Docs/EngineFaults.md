@@ -98,7 +98,7 @@ hints"): a dribbling injector's knock, a blown gasket's tick, a weak spark's exh
 rich mixture's burble. How present each is comes off her parts (`FaultNoises`, Fix/EngineTests.h)
 and reaches every machine with her fix view. On a sound truck every layer is silent and adds nothing at all
 (SimTest `fault_sound_test`: not one sample of her own sounds changes), and every recorded sound is kept as it is
-(`Tools/sound/check_sounds_kept.py` in CI, against `Tools/sound/kept_sounds.sha256`).
+(retired 10 Dec 2026: every sound is now an ElevenLabs take, `Tools/sound/check_sounds_elevenlabs.py`, Docs/Sound.md).
 
 ## On the board
 

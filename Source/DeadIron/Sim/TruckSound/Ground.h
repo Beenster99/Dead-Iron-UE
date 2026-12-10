@@ -105,9 +105,15 @@ struct FChassisPieces
 // Pieces.cpp): rolling over gravel, a dry earth track and rough grass, and churning mud. Where they are read they
 // play in place of the computed crunches, clods, blades and the mud's suck, their level and speed still the sim's;
 // the stones' knocks, the lugs, the rumble, her joints and the blows stay as they are.
+// (10 Dec 2026, the person: every sound from ElevenLabs) the rest of what was computed is recorded too: the tread's
+// lugs and a hard road's hiss (Lugs), the rumble up her frame (Rumble), tyres sliding (Howl), the air past her (Air),
+// her belly scraping (Scrape), loops; stones knocking under her (Stones), blows into her body (Thud) and her steel and
+// tin ringing (Clank), takes played whole. Any that isn't read is computed as before.
 struct FRecordedGround
 {
 	std::vector<float> Gravel, Earth, Grass, Mud;
+	std::vector<float> Lugs, Rumble, Howl, Air, Scrape;
+	std::vector<std::vector<float>> Stones, Thud, Clank;
 	double Rate = 48000.0;
 	bool Any() const { return !Gravel.empty() || !Earth.empty() || !Grass.empty() || !Mud.empty(); }
 };
@@ -249,6 +255,17 @@ private:
 	// The feel now (eased a block at a time) and as last set.
 	FFeel S, Want;
 	const FRecordedGround* Rec = nullptr;
-	double GPos[4] = {0, 0, 0, 0};
+	double GPos[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+	// The recorded takes sounding: which, where, how loud into the air and through her frame.
+	struct FTakeV
+	{
+		const std::vector<float>* S = nullptr;
+		double Pos = 0, Air = 0, Str = 0;
+	};
+	std::vector<FTakeV> TakesV;
+	int LastTake[3] = {-1, -1, -1};
+	// Starts one of Set's takes (Which: 0 stones, 1 thud, 2 clank); false if there are none.
+	bool Take(const std::vector<std::vector<float>>& Set, int Which, double Air, double Str);
+	double RecLoop(const std::vector<float>& S, int Which, double Speed);
 };
 } // namespace DeadIronSim
