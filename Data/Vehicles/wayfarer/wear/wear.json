@@ -868,6 +868,13 @@
    "res": 128,
    "src": "0d24eddf07047128"
   },
+  "towbar": {
+   "area_m2": 0.137,
+   "cover": 0.244,
+   "glb": "5b70d5ef8ece26ea",
+   "res": 256,
+   "src": "32b79dd1033bbce5"
+  },
   "trackRodEnd0": {
    "area_m2": 0.0303,
    "cover": 0.121,

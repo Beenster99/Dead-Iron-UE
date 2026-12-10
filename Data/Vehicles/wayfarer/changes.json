@@ -1471,6 +1471,13 @@
     "pivotUE"
    ],
    "why": "The person, 0.13.0 playtest (9 Dec 2026): \"injectors poke through the bonnet of the kintail\". Tools/vehicles/bonnet_clearance.py lowers each into the head until it clears the shut lid by 1 cm; it goes in deeper, still on the engine."
+  },
+  {
+   "part": "towbar",
+   "fields": [
+    "added"
+   ],
+   "why": "The person, 9 Dec 2026: \"I was thinking of the scout and kin tail using this trailer, please add towbars to both vehicles\" (the Carradale car transporter, Docs/CarTrailer.md). A new bolted part, towbar: a 50 mm ball on a drop plate at her rear crossmember, its centre her rear tow point."
   }
  ],
  "addSurfaces": [

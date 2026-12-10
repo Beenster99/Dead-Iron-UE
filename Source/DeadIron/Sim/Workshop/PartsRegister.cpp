@@ -142,6 +142,7 @@ bool Register::Load(const Json& J, std::string* Error)
 		P.bOpen = E.Bool("open");
 		P.bCab = E.Bool("cab");
 		P.bBed = E.Bool("bed");
+		P.HiddenBy = Strings(E.Get("hiddenBy"));
 		P.Mass = E.Num("mass");
 		P.Wheel = E.Get("wheel") && E.Get("wheel")->IsNumber() ? int(E.Num("wheel")) : -1;
 		P.bEye = E.Get("eye") && E.Get("eye")->IsArray();

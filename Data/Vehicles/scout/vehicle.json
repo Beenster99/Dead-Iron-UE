@@ -28,7 +28,7 @@
  "wheelRadius": 0.4,
  "wheelWidth": 0.26,
  "mass": 1600,
- "triangles": 563478,
+ "triangles": 566958,
  "zFighting": {
   "found": 21,
   "foundArea": 0.1439,
@@ -2029,6 +2029,111 @@
      1.9258
     ]
    }
+  },
+  {
+   "id": "towbar",
+   "group": "part",
+   "label": "Towbar and ball",
+   "file": "parts/towbar.glb",
+   "triangles": 3480,
+   "pivot": [
+    0.0,
+    0.505,
+    -1.8737
+   ],
+   "pivotUE": [
+    -187.37,
+    -0.0,
+    50.5
+   ],
+   "bounds": {
+    "min": [
+     -0.623,
+     0.3995,
+     -2.055
+    ],
+    "max": [
+     0.623,
+     0.56,
+     -1.8742
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2705,
+      0.2961,
+      0.3231
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    -0.1413
+   ],
+   "bolts": [
+    [
+     -0.57,
+     -0.075,
+     0.0
+    ],
+    [
+     -0.57,
+     0.025,
+     0.0
+    ],
+    [
+     0.57,
+     -0.075,
+     0.0
+    ],
+    [
+     0.57,
+     0.025,
+     0.0
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": false,
+   "maker": "towbars",
+   "hiddenBy": [
+    "upg_rearWinch"
+   ]
   },
   {
    "id": "gearbox",
