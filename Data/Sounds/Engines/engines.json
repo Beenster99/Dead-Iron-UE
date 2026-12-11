@@ -1,0 +1,249 @@
+{
+ "_about": "Every truck's engine from the person's own recordings (Tools/sound/make_recorded_engines.py, Sim/TruckSound/RecordedEngine, Fix/DIEngineAudio). Loops: rpm each was measured at; louder up the revs (baked). Cranks: speed of a healthy crank (crank_rpm in the engine model). Catches by coolant: hot, warm, cold.",
+ "crank_rpm": 165,
+ "mech": {
+  "knock": {
+   "name": "mech_knock",
+   "db": -16
+  },
+  "tap": {
+   "name": "mech_tap",
+   "db": -20
+  }
+ },
+ "sets": {
+  "lr101": {
+   "idle_rpm": 825,
+   "loops": [
+    {
+     "name": "lr101_idle",
+     "rpm": 825,
+     "gain": 1.0,
+     "seconds": 11.82,
+     "two_heads": true
+    },
+    {
+     "name": "lr101_rev1",
+     "rpm": 1060,
+     "gain": 1.0,
+     "seconds": 5.88,
+     "two_heads": true
+    },
+    {
+     "name": "lr101_rev2",
+     "rpm": 1580,
+     "gain": 1.0,
+     "seconds": 5.88,
+     "two_heads": true
+    },
+    {
+     "name": "lr101_rev3",
+     "rpm": 1880,
+     "gain": 1.0,
+     "seconds": 5.88,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "lr101_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "lr101_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "lr101_catch_hot",
+     "when": "hot",
+     "seconds": 1.907
+    },
+    {
+     "name": "lr101_catch_warm",
+     "when": "warm",
+     "seconds": 2.025
+    },
+    {
+     "name": "lr101_catch_cold",
+     "when": "cold",
+     "seconds": 1.96
+    }
+   ],
+   "top_rpm": 1880,
+   "shots": {
+    "stop": "lr101_stop",
+    "stall": "lr101_stall"
+   },
+   "wander_from": 1300,
+   "wander_depth": 0.004
+  },
+  "scout": {
+   "idle_rpm": 666,
+   "loops": [
+    {
+     "name": "scout_idle",
+     "rpm": 666,
+     "gain": 1.0,
+     "seconds": 6.049,
+     "two_heads": true
+    },
+    {
+     "name": "scout_rev1",
+     "rpm": 1020,
+     "gain": 1.0,
+     "seconds": 5.88,
+     "two_heads": true
+    },
+    {
+     "name": "scout_rev2",
+     "rpm": 1420,
+     "gain": 1.0,
+     "seconds": 5.88,
+     "two_heads": true
+    },
+    {
+     "name": "scout_rev3",
+     "rpm": 1760,
+     "gain": 1.0,
+     "seconds": 5.88,
+     "two_heads": true
+    }
+   ],
+   "cranks": [
+    {
+     "name": "scout_crank_045",
+     "speed": 0.45,
+     "seconds": 4.12
+    },
+    {
+     "name": "scout_crank_060",
+     "speed": 0.6,
+     "seconds": 4.12
+    },
+    {
+     "name": "scout_crank_075",
+     "speed": 0.75,
+     "seconds": 4.12
+    },
+    {
+     "name": "scout_crank_090",
+     "speed": 0.9,
+     "seconds": 4.12
+    },
+    {
+     "name": "scout_crank_105",
+     "speed": 1.05,
+     "seconds": 4.12
+    }
+   ],
+   "catches": [
+    {
+     "name": "scout_catch_hot",
+     "when": "hot",
+     "seconds": 3.048
+    },
+    {
+     "name": "scout_catch_warm",
+     "when": "warm",
+     "seconds": 3.2
+    },
+    {
+     "name": "scout_catch_cold",
+     "when": "cold",
+     "seconds": 3.6
+    }
+   ],
+   "top_rpm": 1760,
+   "shots": {
+    "stop": "scout_stop",
+    "stall": "scout_stall"
+   },
+   "wander_from": 1300,
+   "wander_depth": 0.004
+  }
+ },
+ "kinds": {
+  "scout": {
+   "set": "scout",
+   "pitch": 1.0,
+   "body": 0.3,
+   "crank_pitch": 1.0,
+   "seed": 186
+  },
+  "wayfarer": {
+   "set": "lr101",
+   "pitch": 1.0,
+   "body": 0.3,
+   "crank_pitch": 1.0,
+   "seed": 237
+  },
+  "gunner": {
+   "set": "lr101",
+   "pitch": 1.0,
+   "body": 0.3,
+   "crank_pitch": 1.0,
+   "seed": 152
+  },
+  "ranger": {
+   "set": "lr101",
+   "pitch": 0.9,
+   "body": 0.42,
+   "crank_pitch": 0.95,
+   "seed": 169
+  },
+  "carrier": {
+   "set": "lr101",
+   "pitch": 0.84,
+   "body": 0.5,
+   "crank_pitch": 0.92,
+   "seed": 101
+  },
+  "surveyor": {
+   "set": "lr101",
+   "pitch": 0.84,
+   "body": 0.5,
+   "crank_pitch": 0.92,
+   "seed": 203
+  },
+  "drover": {
+   "set": "lr101",
+   "pitch": 0.79,
+   "body": 0.56,
+   "crank_pitch": 0.88,
+   "seed": 135
+  },
+  "colossus": {
+   "set": "lr101",
+   "pitch": 0.74,
+   "body": 0.62,
+   "crank_pitch": 0.86,
+   "seed": 118
+  },
+  "thane": {
+   "set": "lr101",
+   "pitch": 0.68,
+   "body": 0.7,
+   "crank_pitch": 0.84,
+   "seed": 220
+  }
+ }
+}

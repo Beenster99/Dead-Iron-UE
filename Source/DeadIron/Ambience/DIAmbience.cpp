@@ -453,6 +453,22 @@ const TArray<FString>& ADISoundCheck::Required()
 			 TEXT("gear3"), TEXT("gear4"), TEXT("spray_B")})
 		R.Add(FString::Printf(TEXT("Fix/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Fix/hit_A_%02d"), I));
+	// (11 Dec 2026) Every truck's engine from the person's own recordings (Data/Sounds/Engines/engines.json): every set's
+	// loops, cranks, catches, stop and stall, and the knock and tap behind them.
+	{
+		const DeadIronSim::RecordedEngines& Rec = UDIEngineAudio::Recorded();
+		for (const auto& Pair : Rec.Sets)
+		{
+			const DeadIronSim::RecordedSet& S = Pair.second;
+			for (const DeadIronV3::BedLoop& L : S.Bed.Loops) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(L.Name.c_str()));
+			for (const DeadIronSim::RecordedCrank& C : S.Cranks) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(C.Name.c_str()));
+			for (const DeadIronSim::RecordedCatch& C : S.Catches) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(C.Name.c_str()));
+			for (const std::string* N : {&S.Bed.Stop, &S.Bed.Stall})
+				if (!N->empty()) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(N->c_str()));
+		}
+		for (const DeadIronSim::RecordedLayer* L : {&Rec.Knock, &Rec.Tap})
+			if (!L->Name.empty()) R.Add(FString(TEXT("Fix/")) + UTF8_TO_TCHAR(L->Name.c_str()));
+	}
 	// The workshop's tools (Workshop/DIWorkshopHands.cpp) and the solenoid's click and the lift pump.
 	for (const TCHAR* N : {TEXT("blast_0"), TEXT("blast_on_0"), TEXT("blast_off_0"), TEXT("spray_gun_0"), TEXT("drop_C"), TEXT("torque_beep_0"), TEXT("telephone_ring_0")}) R.Add(FString::Printf(TEXT("Workshop/%s"), N));
 	for (int32 I = 0; I <= 9; ++I) R.Add(FString::Printf(TEXT("Workshop/ratchet_A_%02d"), I));
@@ -542,6 +558,8 @@ void ADISoundCheck::Tick(float DeltaSeconds)
 			EngineCheck = NewObject<UDIEngineAudio>(this, TEXT("DIEngineAudioCheck"));
 			SetRootComponent(EngineCheck);
 			EngineCheck->RegisterComponent();
+			// (11 Dec 2026) A Ranger's engine from the person's own recordings: its crank, catch and idle loops.
+			EngineCheck->SetRecorded(TEXT("ranger"), 2700.f);
 		}
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		{

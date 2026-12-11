@@ -309,3 +309,28 @@ and clatter on top, a howl and turbo whine at the top end and under load, and a 
 the Scout. They are much darker than the old takes (spectral centroid about 1 kHz, was 3.9 kHz). The steadiest of two
 takes each was used. Raw takes are in /mnt/project-files/soundscape/all-el/raw-big (1,840 credits). The loops keep their
 slots' revs. Each needs Tools/ue_build_fix.py on the PC to import.
+
+## Every truck's engine from the person's own recordings (11 December 2026)
+
+The person recorded a Land Rover 101 and their own Scout and asked for them on every vehicle: the starts used "across the
+board", the battery-to-catch phase varied so each vehicle sounds different, louder with the revs, deeper for bigger
+engines, and knock and tap sitting behind the engine. They are the one exception to "every sound from ElevenLabs"
+(Tools/sound/own_recordings.sha256; the check reads both lists).
+
+- **Sounds**: Tools/sound/make_recorded_engines.py cuts Data/Sounds/Engines from Tools/sound/recordings and writes
+  engines.json. Two sets (lr101, scout), each: the WHOLE idle take as a loop (short loops of a real recording are heard
+  repeating), three rev loops built from slices of the real revving measured at those revs (louder each step, about
+  +10 dB idle to top), the starter turning it over at five speeds (slower = time-stretched, only a quarter into pitch,
+  quieter), hot/warm/cold catches from Startup 1 and 2 (not 3), a stop and a stall. Plus mech_knock and mech_tap
+  (ElevenLabs, the sound board's) played 16 and 20 dB under the engine.
+- **Kinds** (engines.json "kinds"): the Scout plays its own set; every other truck the LR101's, at a depth by size
+  (pitch 1.0 Wayfarer down to 0.68 the Thane) with more low note (the loops an octave down under a low-pass) the bigger
+  it is. The V3 pilot keeps its own bed. Sim/TruckSound/RecordedEngine is the plan (SimTest/EngineVoice).
+- **In play** (Fix/DIEngineAudio): her revs are put in the recording's terms (her idle its idle, her governed top 10 %
+  past its top loop), the two loops either side crossfaded, each two-headed. Cranking plays the crank loops either side
+  of the model's own cranking speed (165 rpm healthy, about 130 on a weak battery, 80 flat), so a flat battery labours as
+  the model makes it; the running loops stay silent until she fires. Her catch is picked by her coolant (cold under
+  30 C, hot over 65 C), and each start rolls its own small pitch, starter-note and level difference, each kind leaning
+  its own way.
+- **On the PC**: Tools/ue_build_fix.py imports Data/Sounds/Engines to /Game/Fix/Sounds. Until it has run, every truck
+  plays the old loops. The sound check runs a Ranger's recorded engine and requires every file.
