@@ -10,7 +10,8 @@ Safe to run again. Nothing it makes is tracked in Git (/Content is ignored); thi
         Dead Iron's engine recordings (Data/Sounds/DeadIron/Engine: idle, low, mid, high, load and
         starter as loops; starterOff and gear1..4 once), the Scout's petrol loops (Data/Sounds/Petrol:
         petrol_idle, petrol_mid, petrol_high, the soundscape's), the V3 pilot's loops (Data/Sounds/V3:
-        v3_idle, v3_mid, v3_high), and a few of its tool sounds the fixing uses
+        v3_idle, v3_mid, v3_high), every truck's engine from the person's own recordings (Data/Sounds/Engines:
+        loops, cranks and knock/tap as loops, catches/stop/stall once; engines.json), and a few of its tool sounds the fixing uses
         (hit-A for a knock, spray-B for air at the bleed screw), named with _ for -. UDIEngineAudio
         plays the loops at the engine model's revs and fuel (Dead Iron's engineVoice.ts).
   /Game/Fix/M_FluidShell, /Game/Fix/M_FluidLiquid
@@ -30,6 +31,7 @@ Safe to run again. Nothing it makes is tracked in Git (/Content is ignored); thi
 """
 
 import glob
+import json
 import os
 
 import unreal
@@ -67,10 +69,25 @@ def enum(cls_name, *names):
     return None
 
 
+def recorded_loops():
+    """The looping sounds of Data/Sounds/Engines/engines.json: every set's loops and cranks, the knock and the tap."""
+    try:
+        with open(os.path.join(PROJECT, "Data", "Sounds", "Engines", "engines.json")) as f:
+            plan = json.load(f)
+    except (OSError, ValueError):
+        return ()
+    out = [m.get("name") for m in plan.get("mech", {}).values()]
+    for st in plan.get("sets", {}).values():
+        out += [l["name"] for l in st.get("loops", [])] + [c["name"] for c in st.get("cranks", [])]
+    return tuple(n for n in out if n)
+
+
 def sounds():
     files = sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "DeadIron", "Engine", "*.wav")))
     files += sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "Petrol", "*.wav")))
     files += sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "V3", "*.wav")))
+    # (11 Dec 2026) every truck's engine from the person's own recordings (Tools/sound/make_recorded_engines.py)
+    files += sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "Engines", "*.wav")))
     for pat in TOOLS:
         files += sorted(glob.glob(os.path.join(PROJECT, "Data", "Sounds", "DeadIron", "Tools", pat + ".wav")))
     tasks = []
@@ -84,7 +101,7 @@ def sounds():
         t.set_editor_property("save", True)
         tasks.append(t)
     asset_tools.import_asset_tasks(tasks)
-    for name in LOOPS:
+    for name in LOOPS + recorded_loops():
         s = unreal.load_asset(SOUND_DIR + "/" + name)
         if s:
             try_set(s, "looping", True)

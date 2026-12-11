@@ -863,6 +863,8 @@ void UDIFixComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActor
 	const float Rpm = FMath::Abs(T->ShownRpm());
 	if (Audio && K->Spec.Truck) Audio->SetPetrol(K->Spec.Truck->Engine.Petrol);   // (her own running loops; a conversion swaps them)
 	if (Audio) Audio->SetV3(T->Pilot() && T->Pilot()->bAudio);   // (Docs/V3.md: the V3 pilot's own recorded engine)
+	// (11 Dec 2026: every kind's engine from the person's own recordings, Data/Sounds/Engines; the pilot keeps its own.)
+	if (Audio) Audio->SetRecorded(T->Kind.ToString(), float(K->Spec.Truck ? K->Spec.Truck->Engine.MaxRpm : 2400.0));
 	if (Audio) Audio->Feed(Rpm, Seen.Rack, T->ShownCranking(), T->ShownRunning(), Seen.Rough, Seen.Temp, float(K->Spec.Truck ? K->Spec.Truck->Engine.IdleRpm : 560.0), DeltaTime);
 	// (After her voice: a beat it drops is the cough her exhaust shows, 10 Dec 2026.)
 	if (Smoke) Smoke->Feed(ExhaustFeed(Rpm), DeltaTime);

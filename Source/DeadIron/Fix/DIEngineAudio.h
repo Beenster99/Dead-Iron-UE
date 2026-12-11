@@ -10,6 +10,11 @@
 //   - a rough engine (air in the fuel, cold) drops beats: her voice dips as the model misses.
 // So starting, catching, running up, lugging and stalling all come out of the model.
 //
+// (11 Dec 2026) Every truck's engine now comes from the person's own recordings (an LR101 and their Scout,
+// Data/Sounds/Engines/engines.json, Sim/TruckSound/RecordedEngine): her kind plays one of the two sets at its own depth,
+// louder up the revs, the starter's turn at the model's cranking speed (a flat battery labours), a catch for her coolant,
+// knock and tap well behind, and every start a little different. Where those sounds aren't imported she plays as before.
+//
 // If a MetaSound source is at /Game/Fix/Sounds/MS_Engine (the editor script builds one where the
 // engine's MetaSound builder is available), it plays instead, given the same model numbers as
 // parameters each frame: Rpm, Rack, Cranking, Running, Rough, Temp, IdleRpm (floats).
@@ -19,6 +24,7 @@
 #include "Components/SceneComponent.h"
 #include "Fix/DIFixTypes.h"
 #include "Sim/TruckSound/Reach.h"
+#include "Sim/TruckSound/RecordedEngine.h"
 #include "Sim/V3/EngineBed.h"
 #include "DIEngineAudio.generated.h"
 
@@ -56,6 +62,12 @@ public:
 	// are imported, each two-headed where the file says, with the governor's wander at speed; its computed pipes then
 	// stay quiet (IsSampleLed). Not imported, or off: the usual loops. Starter, clunk and load layer are every truck's.
 	void SetV3(bool bOn);
+	// (11 Dec 2026) Her kind (Data/Sim/Vehicles/<Kind>.json) and her governed top revs: her engine from the person's own
+	// recordings where engines.json has her kind and its sounds are imported (the V3 pilot keeps its own). A change
+	// builds her voices again at the next frame.
+	void SetRecorded(const FString& Kind, float MaxRpm);
+	// Data/Sounds/Engines/engines.json, read once (empty if missing or bad).
+	static const DeadIronSim::RecordedEngines& Recorded();
 	bool IsSampleLed() const { return bBedOn; }
 	// A beat was dropped this frame (a misfire heard): her exhaust coughs on it.
 	bool MissedNow() const { return bMissedNow; }
@@ -92,6 +104,22 @@ private:
 	DeadIronV3::HeadMix Mix[4];
 	DeadIronV3::Wander Wand;
 	DeadIronV3::Rand Rng;
+	// (11 Dec 2026) The person's recordings: her kind as asked, her top revs, and, built, her set and kind's entry.
+	FString RecKind;
+	float RecMax = 0.f;
+	bool bRecOn = false;
+	const DeadIronSim::RecordedSet* RecSet = nullptr;
+	DeadIronSim::RecordedKind RecK;
+	DeadIronSim::StartJitter Jit;   // this start's own small difference
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Cranks;   // her starter turning her over, slowest first (in place of Starter)
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAudioComponent>> Mech;     // knock, tap: behind the engine
+	float CrankVol[5] = {0, 0, 0, 0, 0};
+	float MechVol[2] = {0, 0};
+	float CatchSecs = 0.f;   // the catch playing's length
+	// The bed playing: the V3 pilot's or her recorded set's.
+	const DeadIronV3::Bed& BedNow() const;
 	// (M5) How long since she caught (the catch's recording playing; <0: none), and whether she was running.
 	float CatchAt = -1.f;
 	bool bWasRunning = false;
