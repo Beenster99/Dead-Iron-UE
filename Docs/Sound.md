@@ -323,9 +323,9 @@ engines, and knock and tap sitting behind the engine. They are the one exception
   +10 dB idle to top), the starter turning it over at five speeds (slower = time-stretched, only a quarter into pitch,
   quieter), hot/warm/cold catches from Startup 1 and 2 (not 3), a stop and a stall. Plus mech_knock and mech_tap
   (ElevenLabs, the sound board's) played 16 and 20 dB under the engine.
-- **Kinds** (engines.json "kinds"): the Scout plays its own set; every other truck the LR101's, at a depth by size
-  (pitch 1.0 Wayfarer down to 0.68 the Thane) with more low note (the loops an octave down under a low-pass) the bigger
-  it is. The V3 pilot keeps its own bed. Sim/TruckSound/RecordedEngine is the plan (SimTest/EngineVoice).
+- **Kinds** (engines.json "kinds"): every diesel truck plays the Scout's set (the person, 11 Dec 22:28: the LR101 made
+  them all sound like petrol V8s), at a depth by size (pitch 1.0 the Scout down to 0.75 the Thane) with more low note
+  (the loops an octave down under a low-pass) the bigger it is. Only the Gunner (a real LR101) plays the V8. The V3 pilot keeps its own bed. Sim/TruckSound/RecordedEngine is the plan (SimTest/EngineVoice).
 - **In play** (Fix/DIEngineAudio): her revs are put in the recording's terms (her idle its idle, her governed top 10 %
   past its top loop), the two loops either side crossfaded, each two-headed. Cranking plays the crank loops either side
   of the model's own cranking speed (165 rpm healthy, about 130 on a weak battery, 80 flat), so a flat battery labours as

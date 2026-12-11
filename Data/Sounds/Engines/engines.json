@@ -190,10 +190,10 @@
    "seed": 186
   },
   "wayfarer": {
-   "set": "lr101",
-   "pitch": 1.0,
-   "body": 0.3,
-   "crank_pitch": 1.0,
+   "set": "scout",
+   "pitch": 0.95,
+   "body": 0.34,
+   "crank_pitch": 0.98,
    "seed": 237
   },
   "gunner": {
@@ -204,43 +204,43 @@
    "seed": 152
   },
   "ranger": {
-   "set": "lr101",
+   "set": "scout",
    "pitch": 0.9,
    "body": 0.42,
    "crank_pitch": 0.95,
    "seed": 169
   },
   "carrier": {
-   "set": "lr101",
-   "pitch": 0.84,
+   "set": "scout",
+   "pitch": 0.86,
    "body": 0.5,
    "crank_pitch": 0.92,
    "seed": 101
   },
   "surveyor": {
-   "set": "lr101",
-   "pitch": 0.84,
+   "set": "scout",
+   "pitch": 0.86,
    "body": 0.5,
    "crank_pitch": 0.92,
    "seed": 203
   },
   "drover": {
-   "set": "lr101",
-   "pitch": 0.79,
+   "set": "scout",
+   "pitch": 0.82,
    "body": 0.56,
    "crank_pitch": 0.88,
    "seed": 135
   },
   "colossus": {
-   "set": "lr101",
-   "pitch": 0.74,
+   "set": "scout",
+   "pitch": 0.78,
    "body": 0.62,
    "crank_pitch": 0.86,
    "seed": 118
   },
   "thane": {
-   "set": "lr101",
-   "pitch": 0.68,
+   "set": "scout",
+   "pitch": 0.75,
    "body": 0.7,
    "crank_pitch": 0.84,
    "seed": 220
