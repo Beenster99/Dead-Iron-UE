@@ -1,6 +1,6 @@
 # Every truck's engine, from the person's own recordings (11 Dec 2026)
 
-The person recorded these themselves (a Land Rover 101, and their own Scout) and gave them to the game: "I recorded them
+The person recorded these themselves (a Land Rover 101, and their own Scout) and gave them to the game (the Scout, a diesel, is every diesel truck's engine; the LR101 only the Gunner's): "I recorded them
 myself". They are the one exception to "every sound from ElevenLabs" (10 Dec 2026), at the person's ask, listed in
 Tools/sound/own_recordings.sha256 rather than the ElevenLabs list (Tools/sound/check_sounds_elevenlabs.py checks both).
 The source recordings are in Tools/sound/recordings; Tools/sound/make_recorded_engines.py cuts every file here and writes

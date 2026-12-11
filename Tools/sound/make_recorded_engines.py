@@ -408,15 +408,19 @@ MECH = {
 # crank_pitch: its starter's note (a heavy starter on a big engine turns lower). Each kind gets its own seed, so its starts
 # vary its own way.
 KINDS = {
+    # (11 Dec 22:28, the person: "all the vehicles (except the scout) now sound like petrol V8s. Can you not base the
+    # trucks on a variant of the scout? It's a diesel so it's more appropriate". Every diesel truck now plays the Scout's
+    # diesel, deeper the bigger it is (no lower than 0.75: below that a four-cylinder's firing slows to a thump) with more
+    # low note under it; only the Gunner, a real LR101, keeps the V8.)
     "scout":    {"set": "scout", "pitch": 1.00, "body": 0.30, "crank_pitch": 1.00},
-    "wayfarer": {"set": "lr101", "pitch": 1.00, "body": 0.30, "crank_pitch": 1.00},   # (the person: the Gunner's sounds)
+    "wayfarer": {"set": "scout", "pitch": 0.95, "body": 0.34, "crank_pitch": 0.98},
     "gunner":   {"set": "lr101", "pitch": 1.00, "body": 0.30, "crank_pitch": 1.00},
-    "ranger":   {"set": "lr101", "pitch": 0.90, "body": 0.42, "crank_pitch": 0.95},
-    "carrier":  {"set": "lr101", "pitch": 0.84, "body": 0.50, "crank_pitch": 0.92},
-    "surveyor": {"set": "lr101", "pitch": 0.84, "body": 0.50, "crank_pitch": 0.92},
-    "drover":   {"set": "lr101", "pitch": 0.79, "body": 0.56, "crank_pitch": 0.88},
-    "colossus": {"set": "lr101", "pitch": 0.74, "body": 0.62, "crank_pitch": 0.86},
-    "thane":    {"set": "lr101", "pitch": 0.68, "body": 0.70, "crank_pitch": 0.84},
+    "ranger":   {"set": "scout", "pitch": 0.90, "body": 0.42, "crank_pitch": 0.95},
+    "carrier":  {"set": "scout", "pitch": 0.86, "body": 0.50, "crank_pitch": 0.92},
+    "surveyor": {"set": "scout", "pitch": 0.86, "body": 0.50, "crank_pitch": 0.92},
+    "drover":   {"set": "scout", "pitch": 0.82, "body": 0.56, "crank_pitch": 0.88},
+    "colossus": {"set": "scout", "pitch": 0.78, "body": 0.62, "crank_pitch": 0.86},
+    "thane":    {"set": "scout", "pitch": 0.75, "body": 0.70, "crank_pitch": 0.84},
 }
 
 
