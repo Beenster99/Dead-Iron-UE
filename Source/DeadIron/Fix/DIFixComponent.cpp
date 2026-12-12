@@ -27,6 +27,7 @@
 #include "Sim/Fix/Diagnosis.h"
 #include "Sim/Fix/Drain.h"
 #include "Sim/Fix/Faults.h"
+#include "Sim/Fix/HandLevers.h"
 #include "Sim/Fix/Service.h"
 #include "Misc/Paths.h"
 #include "Sim/V3/Arrival.h"
@@ -241,7 +242,15 @@ bool UDIFixComponent::PointAt(EDIServicePoint P, FVector& Out) const
 				Out = M->Bounds.Origin;
 				return true;
 			}
-	const V3 D = K->Works.Points[int32(P)] - T->Sim()->Kit().Com;
+	V3 D = K->Works.Points[int32(P)] - T->Sim()->Kit().Com;
+	// (A hand lever on her engine is worked by its knob, at the end of its arm as it lies at rest, not at its
+	// pivot: the pivot sits on the part it's mounted on, hard by others. 0.15.3, the person: on the Scout the
+	// primer's pivot sat against the oil filter, and clicking the filter pumped the primer instead.)
+	if (P == EDIServicePoint::Primer || P == EDIServicePoint::StopLever)
+	{
+		const DeadIronFix::HandLeverShape S = P == EDIServicePoint::Primer ? DeadIronFix::PrimerShape() : DeadIronFix::StopShape();
+		D = D + DeadIronFix::ArmDir(S, 0.0) * S.Length;
+	}
 	Out = T->GetActorTransform().TransformPosition(DITruckFrame::ToUnreal(D));
 	return true;
 }
