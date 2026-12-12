@@ -72,6 +72,8 @@ floor rusts and holes when old). The load she carries stays wood.
   change; `SyncTwins` keeps its materials, overlay and custom data (mud, water) in step each frame.
 - The paint material (`Tools/ue_build_workshop.py`) has `Tools/vehicle_look/rust.hlsl` pasted ahead of
   its body, reads the rust boxes from UV1 and UV2, and is **Masked**: where a hole is, nothing is drawn.
+  (`Holey` is set from the slot's tag in lower case: a packaged game spells every FName the way it was first
+  made, and 0.15.2 named the `paint` slots `Paint`, so no wreck showed its holes.)
   Rust and scale show only where the old paint is (the work map's `bareHere`/`primedHere`/`paintedHere`).
 
 ## Filling rust holes (Sim/Condition/Filler.h)
