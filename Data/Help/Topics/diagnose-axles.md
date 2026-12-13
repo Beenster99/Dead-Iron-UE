@@ -19,6 +19,17 @@ Noises that follow her road speed, not her revs, come from the axles, shafts and
 2. Order a new universal joint from the parts book.
 3. Undo the joint's flange bolts with the torque wrench, take the old joint off and fit the new one.
 
+## Bent propeller shaft
+
+**What she does:** A vibration through her that rises with her road speed, not the revs, and no clunk on and off the throttle.
+
+**What it is:** A propeller shaft is bent out of true, so it whirls as it turns.
+
+**Find it and fix it**
+1. Jack her rear wheels clear, start her and put her in first: watch the rear propeller shaft turn. A bent one wobbles along its length; a true one is a blur.
+2. Twist the shaft by hand at its joints: no play (a clunk would be a worn joint, not this).
+3. Order a new propeller shaft from the parts book. Undo its flange bolts at each end with the torque wrench and fit the new one.
+
 ## Worn wheel bearing
 
 **What she does:** A rumble that rises with her road speed, not the revs; one hub is hot after a run.

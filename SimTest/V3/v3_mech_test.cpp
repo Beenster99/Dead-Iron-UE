@@ -8,6 +8,7 @@
 #include "V3/Arrival.h"
 #include "V3/Mechanics.h"
 #include "V3/Research.h"
+#include "Vehicle/RunningGear.h"
 #include "Vehicle/SimJson.h"
 #include "Vehicle/Truck.h"
 
@@ -120,6 +121,25 @@ struct Rig
 		Run(15);
 		T.Throttle = 0;
 		return (T.Pos - From).Length();
+	}
+	// The same pull with her range and front drive levers set first (Range 1 high, 0 low).
+	double PullIn(int Range, bool bFourWD)
+	{
+		T.Range = Range;
+		T.FourWD = bFourWD;
+		return Pull();
+	}
+	// Started, then driven off up through second into third on the flat, flat out: her speed (m/s) after.
+	double Cruise()
+	{
+		if (!StartsAndRuns()) return 0;
+		T.Handbrake = false;
+		T.Gear = 2;
+		T.Throttle = 1;
+		Run(8);
+		T.Gear = 3;
+		Run(20);
+		return std::fabs(T.Speed);
 	}
 	// Started, then worked hard for a while: full throttle in second (on the flat, so she keeps going), Seconds long.
 	void Work(double Seconds)
@@ -297,6 +317,30 @@ int main()
 		const double OilPickup = G.T.Systems.OilPressure;
 		std::printf("  oil pressure hot at tick-over: sound %.2f, sludged pickup %.2f\n", OilSound, OilPickup);
 		SIMTEST_CHECK(OilPickup < OilSound * 0.8, "F040: a sludged pickup screen drops the oil pressure, hot");
+
+		// M7: the drivetrain. A bent range linkage: whatever the levers ask, high range on her rear wheels.
+		namespace RG = DeadIronSim::RunningGear;
+		G.New({});
+		const double High = G.PullIn(1, false);
+		G.New({});
+		const double Low = G.PullIn(0, true);
+		G.New({"bentTransferLinkage"});
+		const double BentLow = G.PullIn(0, true);
+		std::printf("  15 s pull in second: high range %.1f m, low range + front drive %.1f m, low asked with a bent linkage %.1f m\n", High, Low, BentLow);
+		SIMTEST_CHECK(Low < High * 0.8, "low range gears her down (the sound pilot)");
+		SIMTEST_CHECK(std::fabs(BentLow - High) < High * 0.05, "F053: a bent linkage keeps her in high range, as if the levers never moved");
+		SIMTEST_CHECK(RG::RangeIn(G.T) == 1 && !RG::FrontDriveIn(G.T) && G.T.Range == 0 && G.T.FourWD, "F053: the levers ask, the transfer box never gets it");
+		// A bent propeller shaft: a shake that grows with her road speed, and a little drag.
+		G.New({});
+		const double Sound = G.Cruise();
+		const double SoundShake = RG::ShaftShake(G.T, G.T.Wheels[2].Omega);
+		G.New({"bentPropShaft"});
+		const double Bent = G.Cruise();
+		const double Now = RG::ShaftShake(G.T, G.T.Wheels[2].Omega), Road = RG::ShaftShake(G.T, G.T.Wheels[2].Omega * 2.5);
+		std::printf("  flat out in third: sound %.2f m/s (shake %.2f), bent shaft %.2f m/s (shake %.2f; %.2f at 2.5 times the speed)\n", Sound, SoundShake, Bent, Now, Road);
+		SIMTEST_CHECK(SoundShake == 0, "a sound shaft doesn't shake her");
+		SIMTEST_CHECK(Now > 0 && Road > 0.4 && Road > Now * 3, "F057: a bent shaft shakes her, more the faster she goes");
+		SIMTEST_CHECK(Bent <= Sound && Bent > Sound * 0.9, "F057: and drags a little, not like a brake on");
 	}
 
 	SIMTEST_SECTION("M6: how the pilot arrives (Data/V3/arrival.json)");

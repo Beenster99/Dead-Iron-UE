@@ -1253,13 +1253,14 @@ Q: Shine the torch on the earth strap from the back of her engine to her frame.
 
 ## Her clutch, gears or drive are wrong
 
-She slips, lurches off and stalls, jumps out of gear, or the engine pulls and the wheels don't.
+She slips, lurches off and stalls, jumps out of gear, low range or the front drive won't go in, or the engine pulls and the wheels don't.
 
 | Suspect | What the part does | How to fix |
 |---|---|---|
 | stuckClutch | The clutch plate, pressed between flywheel and pressure plate, joins the engine to the gearbox. |  |
 | slippingClutch | The clutch plate's linings grip the flywheel; worn thin, they slip under load. |  |
 | wornSynchro | The gearbox's synchromesh matches speeds as a gear goes in and helps hold it there. |  |
+| bentTransferLinkage | Rods from her range and front drive levers work the transfer box on the back of her gearbox: low range for crawling, and the drive to her front axle. |  |
 | brokenHalfShaft | A half shaft takes the drive from the differential out to each rear wheel. |  |
 
 Q: Running, handbrake on and your foot hard on the brake: put her in first. Does she stay running?
@@ -1268,7 +1269,7 @@ Q: Running, handbrake on and your foot hard on the brake: put her in first. Does
 
 | Answer | Still suspected |
 |---|---|
-| She idles on (a sound truck) | slippingClutch, wornSynchro, brokenHalfShaft |
+| She idles on (a sound truck) | slippingClutch, wornSynchro, bentTransferLinkage, brokenHalfShaft |
 | She lurches and stalls | stuckClutch |
 
 Q: The stall test: running, handbrake on and the brake hard down, top gear, then the throttle right down for a few seconds.
@@ -1277,7 +1278,7 @@ Q: The stall test: running, handbrake on and the brake hard down, top gear, then
 
 | Answer | Still suspected |
 |---|---|
-| The revs are pulled down (a sound truck) | stuckClutch, wornSynchro, brokenHalfShaft |
+| The revs are pulled down (a sound truck) | stuckClutch, wornSynchro, bentTransferLinkage, brokenHalfShaft |
 | The revs rise and she doesn't stall | slippingClutch, brokenHalfShaft |
 
 Q: Drive her up into third, then lift right off the throttle. Does she stay in gear?
@@ -1286,8 +1287,17 @@ Q: Drive her up into third, then lift right off the throttle. Does she stay in g
 
 | Answer | Still suspected |
 |---|---|
-| She stays in gear (a sound truck) | stuckClutch, slippingClutch, brokenHalfShaft |
+| She stays in gear (a sound truck) | stuckClutch, slippingClutch, bentTransferLinkage, brokenHalfShaft |
 | She jumps out of gear | wornSynchro, brokenHalfShaft |
+
+Q: Stopped and running, clutch down: move the range lever to low, then the front drive lever in. Does each go into its notch?
+
+> Why we ask: The two levers work her transfer box, on the back of her gearbox, through rods underneath; a lever that stops short of its notch is a bent rod, not a worn box.
+
+| Answer | Still suspected |
+|---|---|
+| Both go in (a sound truck) | stuckClutch, slippingClutch, wornSynchro, brokenHalfShaft |
+| A lever stops short | bentTransferLinkage |
 
 Q: Jack her rear wheels clear, start her and put her in first. Do the rear wheels turn?
 
@@ -1295,12 +1305,12 @@ Q: Jack her rear wheels clear, start her and put her in first. Do the rear wheel
 
 | Answer | Still suspected |
 |---|---|
-| They turn (a sound truck) | stuckClutch, slippingClutch, wornSynchro |
+| They turn (a sound truck) | stuckClutch, slippingClutch, wornSynchro, bentTransferLinkage |
 | They stay still | brokenHalfShaft |
 
 ## A noise from underneath
 
-A squeal, whine, rumble or clunk from under her as she runs or drives.
+A squeal, whine, rumble or clunk from under her, or a vibration that grows with her speed, as she runs or drives.
 
 | Suspect | What the part does | How to fix |
 |---|---|---|
@@ -1308,6 +1318,7 @@ A squeal, whine, rumble or clunk from under her as she runs or drives.
 | lowGearboxOil | The gearbox's gears run in gear oil up to its level plug. |  |
 | lowAxleOil | The rear axle's crown wheel and pinion run in gear oil up to its filler plug. |  |
 | wornJoint | A universal joint at each end of a propeller shaft lets it bend as her axle moves. |  |
+| bentPropShaft | A propeller shaft takes the drive from her transfer box to each axle; it must run true at the speed of her wheels times the axle's gearing. |  |
 | rumblingBearing | Each wheel turns on its hub's bearings. |  |
 | wornShackle | A shackle hangs each spring's back eye from her frame and lets the spring flex. |  |
 
@@ -1317,7 +1328,7 @@ Q: Running at a standstill: put the listening rod on the clutch housing. What do
 
 | Answer | Still suspected |
 |---|---|
-| Quiet (a sound truck) | lowGearboxOil, lowAxleOil, wornJoint, rumblingBearing, wornShackle |
+| Quiet (a sound truck) | lowGearboxOil, lowAxleOil, wornJoint, bentPropShaft, rumblingBearing, wornShackle |
 | A squeal or rumble | wornReleaseBearing |
 
 Q: Put the torque wrench on the gearbox's level plug and take it out. Does oil come to the hole?
@@ -1326,7 +1337,7 @@ Q: Put the torque wrench on the gearbox's level plug and take it out. Does oil c
 
 | Answer | Still suspected |
 |---|---|
-| Up to the plug (a sound truck) | wornReleaseBearing, lowAxleOil, wornJoint, rumblingBearing, wornShackle |
+| Up to the plug (a sound truck) | wornReleaseBearing, lowAxleOil, wornJoint, bentPropShaft, rumblingBearing, wornShackle |
 | Low: nothing at the hole | lowGearboxOil |
 
 Q: Put the torque wrench on each rear axle's filler plug and take it out. Does oil come to the hole?
@@ -1335,7 +1346,7 @@ Q: Put the torque wrench on each rear axle's filler plug and take it out. Does o
 
 | Answer | Still suspected |
 |---|---|
-| Up to the plug (a sound truck) | wornReleaseBearing, lowGearboxOil, wornJoint, rumblingBearing, wornShackle |
+| Up to the plug (a sound truck) | wornReleaseBearing, lowGearboxOil, wornJoint, bentPropShaft, rumblingBearing, wornShackle |
 | Low | lowAxleOil |
 
 Q: Under her: put your empty hand on each propeller shaft and twist it against its axle.
@@ -1344,8 +1355,17 @@ Q: Under her: put your empty hand on each propeller shaft and twist it against i
 
 | Answer | Still suspected |
 |---|---|
-| No slack (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, rumblingBearing, wornShackle |
+| No slack (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, bentPropShaft, rumblingBearing, wornShackle |
 | Slack that clunks | wornJoint |
+
+Q: Jack her rear wheels clear, start her and put her in first: watch the rear propeller shaft turn. Does it run true?
+
+> Why we ask: A true shaft is a steady blur as it turns; one bent out of true wobbles along its length, and shakes her harder the faster she goes.
+
+| Answer | Still suspected |
+|---|---|
+| It runs true (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, rumblingBearing, wornShackle |
+| It wobbles along its length | bentPropShaft |
 
 Q: Jack a wheel clear and put your empty hand on it to rock it top and bottom.
 
@@ -1353,7 +1373,7 @@ Q: Jack a wheel clear and put your empty hand on it to rock it top and bottom.
 
 | Answer | Still suspected |
 |---|---|
-| No movement (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, wornShackle |
+| No movement (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, bentPropShaft, wornShackle |
 | One rocks on its hub | rumblingBearing |
 
 Q: Jack her frame, then put your empty hand on each spring's shackle and watch the back eye.
@@ -1362,7 +1382,7 @@ Q: Jack her frame, then put your empty hand on each spring's shackle and watch t
 
 | Answer | Still suspected |
 |---|---|
-| Tight (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, rumblingBearing |
+| Tight (a sound truck) | wornReleaseBearing, lowGearboxOil, lowAxleOil, wornJoint, bentPropShaft, rumblingBearing |
 | A shackle moves on its pins | wornShackle |
 
 ## Her brakes are wrong

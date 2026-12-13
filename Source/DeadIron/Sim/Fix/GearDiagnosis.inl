@@ -76,6 +76,13 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L)
 		{"Drive and change up and down: a crunch going in. Lift off downhill: she pops out of gear.",
 			"Dip the gearbox at its level plug: if it is low, top it up, but the damage is done.",
 			"Order a new gearbox from the parts book and swap it with the engine crane or the hoist. Until then, hold the lever in gear downhill."}});
+	// (V3 M7, Docs/V3.md: the research pilot's.)
+	L.push_back({"bentTransferLinkage", "Bent range linkage", "diagnose-clutch-gearbox", 79,
+		"The range lever or the front drive lever stops short and won't go in: no low range, no front drive, though high range drives as it should.",
+		"The linkage from her range and front drive levers down to the transfer box is bent (a knock from underneath, a rock off the track).",
+		{"Stopped, running, clutch down: move the range lever to low, then the front drive lever in. Each stops short of its notch and she won't take it.",
+			"Under her, look along the rods from the levers to the transfer box on the back of her gearbox: one is kinked.",
+			"Order a new gearbox from the parts book (her transfer box and its linkage come on it) and swap it with the engine crane or the hoist. Until then, keep her out of deep mud: she has only her rear wheels, in high range."}});
 	// ---- axles and propeller shafts ----
 	L.push_back({"wornJoint", "Worn universal joint", "diagnose-axles", 85,
 		"A clunk underneath each time you go on or off the throttle, and a vibration at speed.",
@@ -83,6 +90,12 @@ void AddGearDiagnoses(std::vector<Diagnosis>& L)
 		{"Under her, in neutral with the handbrake off: take hold of the propeller shaft by the joint and twist it back and forth: a worn joint has play and clunks.",
 			"Order a new universal joint from the parts book.",
 			"Undo the joint's flange bolts with the torque wrench, take the old joint off and fit the new one."}});
+	L.push_back({"bentPropShaft", "Bent propeller shaft", "diagnose-axles", 78,
+		"A vibration through her that rises with her road speed, not the revs, and no clunk on and off the throttle.",
+		"A propeller shaft is bent out of true, so it whirls as it turns.",
+		{"Jack her rear wheels clear, start her and put her in first: watch the rear propeller shaft turn. A bent one wobbles along its length; a true one is a blur.",
+			"Twist the shaft by hand at its joints: no play (a clunk would be a worn joint, not this).",
+			"Order a new propeller shaft from the parts book. Undo its flange bolts at each end with the torque wrench and fit the new one."}});
 	L.push_back({"rumblingBearing", "Worn wheel bearing", "diagnose-axles", 86,
 		"A rumble that rises with her road speed, not the revs; one hub is hot after a run.",
 		"One wheel's bearing is worn out.",
