@@ -722,11 +722,11 @@ void ADIWeldTest::Tick(float DeltaSeconds)
 		// One mesh of the door's plates (Condition/DIConditionLook DrawPlates): two sections a plate, the plate draped
 		// flush on the panel and its weld's rippled beads.
 		const UStaticMeshComponent* C = Teardown()->MeshOf(Door);
-		const UProceduralMeshComponent* Pm = nullptr;
+		UProceduralMeshComponent* Pm = nullptr;   // (not const: the engine's GetProcMeshSection isn't)
 		TArray<USceneComponent*> Kids;
 		C->GetChildrenComponents(false, Kids);
 		for (USceneComponent* Kid : Kids)
-			if (const UProceduralMeshComponent* M = Cast<UProceduralMeshComponent>(Kid))
+			if (UProceduralMeshComponent* M = Cast<UProceduralMeshComponent>(Kid))
 				if (M->GetName().StartsWith(TEXT("WeldPlates"))) Pm = M;
 		const int32 Want = Teardown()->FinishOf(Door)->Plates.Num();
 		if (!Pm) return Fail(TEXT("drawn"), TEXT("no WeldPlates mesh on the door"));
