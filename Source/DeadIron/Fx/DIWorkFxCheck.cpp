@@ -164,7 +164,7 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 	else if (C.Name == TEXT("weld"))
 	{
 		// Runs laid in bursts (struck 1.6 s, a breath, again), as a welder tacks and runs.
-		const bool bArc = FMath::Fmod(Clock, 2.0) < 1.6 && Clock < 5.0;
+		const bool bArc = (Clock < 1.6 || Clock >= 2.0) && Clock < 5.0;   // (one rest, to see it struck again; lit when its picture is taken)
 		const FVector Torch = (-Out + FVector(0, 0, -0.35)).GetSafeNormal();
 		N->SetVariablePosition(TEXT("User.Arc"), Subject + FVector(0, 0, -6.0 + 4.0 * FMath::Fmod(Clock, 2.0)));
 		N->SetVariableVec3(TEXT("User.Normal"), Out);
