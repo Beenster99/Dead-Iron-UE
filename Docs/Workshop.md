@@ -290,6 +290,9 @@ with the clip before it goes to every part:
 Rust, bare steel, primer and paint are all one material on the part's own paint slots, never layers of
 geometry. The wet coat while spraying is an overlay material on the same mesh (Torque Shed's
 `M_SprayCoat`), drawn only on the sprayer's machine for the length of the job.
+On a part with a fine work mask the overlay is hidden for blasting, priming and painting alike: the mask
+draws the work, and the overlay's coarser coat only drew a glossy, silvery halo past its edge (0.16.0
+feedback). Primer's overlay is never wet-glossy (it dries dead matt).
 
 ## Tests
 

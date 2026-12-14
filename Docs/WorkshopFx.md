@@ -93,8 +93,8 @@ through Epic's own Niagara toolset (the `NiagaraToolsets` plugin, switched on fo
 `-EnablePlugins=ToolsetRegistry,NiagaraToolsets`), not by a builder in this repository, so nothing here can
 write over them. `Tools/workfx/niagara_workfx.hlsl` keeps the code of the shared modules.
 
-- **Shared modules** (`Workshop/Modules`): `JetSpawn` and `JetUpdate` fly grit, paint and oil;
-  `CloudSpawn` and `CloudUpdate` the dust and mist they raise. Change one and all three jets change.
+- **Shared modules** (`Workshop/Modules`): `JetSpawn` and `JetUpdate` fly paint and oil;
+  `CloudSpawn` and `CloudUpdate` the dust and mist they raise. Change one and both jets change (the blast has its own: below).
 - **Simulation**: on the GPU, except the weld's lights and the puddles, which are CPU emitters because
   Niagara draws lights and decals only from those. Puddles are 256 decals kept alive; unused ones are hidden.
 - **Arrays** are read with Niagara's own "select from array" inputs at `ExecIndex()`, which counts from 0
@@ -111,6 +111,44 @@ write over them. `Tools/workfx/niagara_workfx.hlsl` keeps the code of the shared
   under about 1 mm are smaller than a pixel from 2 m.
 - **In an editor level** (not in play), setting an array from a script restarts the system every time, so
   its particles vanish. Set the arrays once and change only the counts. The game is not affected.
+- **An HLSL expression as a Spawn Rate** leaves a system freshly built by script that compiles clean and never starts.
+  Use a `Multiply Float` input instead (`NS_DISandDust` does). Rebuilding a system in place can do the same: build it
+  under a new name, then copy it to its own.
+- **The effects check passes a system that draws nothing** (it looks at the contract and the frame time), so look at
+  its picture every time.
+
+### The blast's air (`NS_DIBlast`, reworked 14 Dec 2026)
+
+The person, 0.16.0: "the sandblaster needs finer particles - like dust particles, it should feel like a blast of
+air at high speed with a tiny particle in the spray. There should be more dust and more of a sense that the wind
+from our tool is blowing the dust in the direction of the wind." The blast no longer uses the shared `Jet...` and
+`Cloud...` modules (paint and oil still do): its five GPU emitters are Set Parameters modules written in the stack.
+
+| Emitter | What |
+|---|---|
+| `Grit` | the stream: hundreds of thousands of grains a second, under 1 mm, each flown along its own line and done at the surface (it crosses the gap within a frame, so nothing is simulated step by step) |
+| `Spent` | grit thrown back off the surface, slowed and carried off by the air |
+| `Motes` | specks of dust, the tiny particles that show which way the air goes |
+| `Stream` | dusty air in the jet and tearing off along the surface, drawn out along its flow, gone in under a second |
+| `Dust` | the cloud: driven while the wind has it, then it slows, hangs and sinks |
+
+`Spent`, `Motes`, `Stream` and `Dust` all ride the same wind, worked out at each particle every frame
+(`Particles.DIWind`, from `Particles.DIJ`: distance down the jet, off its axis, off the surface, along it from the hit):
+
+- **Down the jet**: along `Aim` from `Nozzle`, fastest on the axis, spreading and slowing with distance, with slower
+  air drawn along round it.
+- **Along the surface**: past `HitAt` it turns along the surface (`HitNormal`), outwards from the hit and mostly the
+  way the tool points, fading with distance and with height off the surface.
+- Both scale with `Firing`, so when the trigger is let go the wind stops and the dust hangs.
+
+A particle takes up the wind quickly where it is strong and drifts with a slow swirl where it isn't.
+
+### The sander's dust, as built
+
+Three GPU emitters, all born round the pad's edge and thrown off the way it spins: `Motes` (fine specks), `Edge` (the
+thin sheet tearing off along the panel) and `Dust` (the cloud, 4 to 7 s). The pad's own air (`Particles.DIWind`) carries
+them round and out along the panel and dies away within a few hand's breadths; past it the dust rises a little, swirls,
+hangs and sinks to `FloorZ`. It wears the blast's `MI_DIBlastAir` and `MI_DIBlastDust`.
 
 ## The editor brief (what each should look like)
 
@@ -164,6 +202,11 @@ The pictures are judged on screen beside their references before the PR merges (
 The effects check on the Estate at 2560x1440, nothing else running: blast 0.33 ms, paint 0.42, oil 0.52,
 weld 0.47, drip 0.51, spray 0.80 (budgets: blast 1.5, the others 1.0). The check still fails its 58 fps
 line: the same views with no effect shown run at 51 to 57 fps.
+
+After the blast's rework and with the sander's dust, from the GPU's own timings (`-csvGpuStats`, `r.GPUCsvStatsEnabled 1`,
+`csvprofile start`) in the same check: blast 0.9 ms at its thickest, after 5 s; sander's dust 0.65 ms after 5 s and still
+thickening. Read these rather than the check's frame times: in the shed the CPU takes about 15.5 ms a frame and the GPU
+9.4, so the frame time hides what an effect costs the GPU.
 
 Additive materials must be given their brightness in nits (the game's light is physical): a value that looks
 right in a level lit the old way is black in the shed.
