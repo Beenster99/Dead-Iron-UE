@@ -319,6 +319,17 @@
 "source": "incoming/Petrol V8/V8 idle2.m4a"
 },
 {
+"id": "petrol-v8-v8-long-clip",
+"file": "rec/petrol-v8-v8-long-clip.mp3",
+"name": "V8 Long Clip",
+"family": "Petrol V8",
+"cyl": 8,
+"fuel": "petrol",
+"kind": "Revs and gears",
+"secs": 970.03,
+"source": "incoming/Petrol V8/V8 Long Clip.flac"
+},
+{
 "id": "petrol-v8-v8-cold-startup",
 "file": "rec/petrol-v8-v8-cold-startup.mp3",
 "name": "V8 cold startup",
