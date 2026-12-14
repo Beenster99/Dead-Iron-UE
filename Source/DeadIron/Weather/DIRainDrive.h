@@ -6,7 +6,8 @@
 // two seconds, its frames timed, then pictured: <folder>/<rest|speed|stopped>_<view>.png. Logs "DI RAIN DRIVE ...".
 // -DIRainDriveKind=<kind> takes another truck. -DIRainDriveTry=cvar=value;cvar=value: at speed, the cab, the bonnet
 // and the smoke again with each console variable changed in turn (and put back), to find what draws something
-// (-DIRainDriveRest: parked, not at speed).
+// (-DIRainDriveRest: parked, not at speed). -DIRainDriveWatch: at speed, the cab view again for 20 seconds, four
+// pictures a second (watch_NN.png), for what only flashes now and then.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -35,6 +36,7 @@ private:
 	int32 TryAt = 0;
 	FString TryWas;          // what the one being tried was
 	bool bTrying = false;
+	int32 Watched = -1;      // -DIRainDriveWatch's pictures so far
 	FName Kind = TEXT("ranger");
 	FDITruckControls Controls;
 	TWeakObjectPtr<ADITruck> Truck;

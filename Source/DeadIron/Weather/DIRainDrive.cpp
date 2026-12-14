@@ -224,7 +224,11 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 		return;
 	}
 	case 5:
-		if (!bTrying)
+		if (Watched >= 0)
+		{
+			// (watching: below)
+		}
+		else if (!bTrying)
 		{
 			if (!ShowAll(TEXT("speed"), DeltaSeconds)) return;
 		}
@@ -246,6 +250,23 @@ void ADIRainDrive::Tick(float DeltaSeconds)
 			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: try%d: %s %s (was %s)"), TryAt, *Name, *Value, V ? *TryWas : TEXT("no such variable"));
 			bTrying = true;
 			View = -1;
+			return;
+		}
+		if (Watched < 80 && FParse::Param(FCommandLine::Get(), TEXT("DIRainDriveWatch")))
+		{
+			bTrying = true;   // (the speed views are done)
+			TryAt = Tries.Num();
+			if (Watched < 0)
+			{
+				Look(0);
+				Watched = 0;
+				ViewAt = Age + 1.0;
+			}
+			else if (Age >= ViewAt)
+			{
+				FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("%s/watch_%02d.png"), *Folder, Watched++), false, false);
+				ViewAt = Age + 0.25;
+			}
 			return;
 		}
 		Controls.Throttle = 0.f;

@@ -135,6 +135,9 @@ bool UDITruckCab::Setup()
 		Light->SetTemperature(LightKelvin);
 		Light->SetAttenuationRadius(LightReachCm);
 		Light->SetVolumetricScatteringIntensity(0.f);
+		// Not on see-through things: MegaLights lights those from a coarse volume with no least distance to a lamp, and
+		// this one is inches off her windscreen, so as she moved a cell of it landed on the lamp and went pure white.
+		Light->SetAffectTranslucentLighting(false);
 		Light->SetVisibility(false);
 		Light->RegisterComponent();
 	}
