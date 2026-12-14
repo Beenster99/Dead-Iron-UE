@@ -139,8 +139,30 @@ bool ReadGrainBank(const Json& J, const std::vector<float>& Pcm, int PcmRate, Gr
 			int n = 0;
 			for (int k = B.Seq[i].Next; k >= 0 && n < 40 && std::fabs(std::log(B.Seq[size_t(k)].Rpm / B.Seq[i].Rpm)) < 0.08; k = B.Seq[size_t(k)].Next) n++;
 			B.Seq[i].Run = n;
-			// (A take is heard as recorded: no cycle is levelled against its neighbours.)
 		}
+		// Level: a take's loud and quiet moments (a mic gust, the engine turning away) jump out when the head moves between
+		// them, so each cycle's level over its neighbourhood (+-3 cycles) is brought most of the way (power 0.85) to the
+		// take's middle. The rise with the revs is RevDb's.
+		std::vector<double> Rms(B.Seq.size());
+		for (size_t i = 0; i < B.Seq.size(); i++)
+		{
+			double E = 0;
+			const auto& M = B.Seq[i];
+			for (uint32_t s = 0; s < M.Len; s++) E += double(B.Pcm[M.Start + s]) * B.Pcm[M.Start + s];
+			Rms[i] = std::sqrt(E / std::max<uint32_t>(1, M.Len)) + 1e-6;
+		}
+		std::vector<double> Sm(Rms.size());
+		for (size_t i = 0; i < Rms.size(); i++)
+		{
+			double S = 0;
+			int n = 0;
+			for (size_t k = i > 3 ? i - 3 : 0; k < std::min(Rms.size(), i + 4); k++) S += Rms[k], n++;
+			Sm[i] = S / std::max(1, n);
+		}
+		std::vector<double> Sorted = Sm;
+		std::sort(Sorted.begin(), Sorted.end());
+		const double Mid = Sorted.empty() ? 0.1 : Sorted[Sorted.size() / 2];
+		for (size_t i = 0; i < B.Seq.size(); i++) B.Seq[i].Gain = float(std::clamp(std::pow(Mid / Sm[i], 0.85), 0.25, 4.0));
 		for (auto* L : {&B.Pull, &B.Coast})
 			for (auto& Gr : *L) Gr.Gain = 1;
 	}
@@ -355,7 +377,10 @@ float GranularEngine::FollowSample(double Step)
 		if (++F.Fade >= F.FadeLen) F.Old = -1;
 	}
 	F.Pos += Rate * Step;
-	return V;
+	// the level eases to this cycle's over about 30 ms, so a move never steps it
+	if (F.G < 0) F.G = M.Gain;
+	F.G += (M.Gain - F.G) * std::min(1.0, Step / (0.03 * B->Rate));
+	return V * float(F.G);
 }
 
 double GranularEngine::RevGain() const

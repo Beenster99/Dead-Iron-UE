@@ -1,9 +1,9 @@
 {
  "bank": "lr101",
- "mode": "take",
+ "mode": "take", "rev_db": 12,
  "rate": 48000,
  "cylinders": 8,
- "xfade": 240,
+ "xfade": 2400,
  "idle_rpm": 800.0,
  "top_rpm": 1600.0,
  "lowest_rpm": 636.0,

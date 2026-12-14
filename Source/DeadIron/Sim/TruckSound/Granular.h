@@ -53,6 +53,7 @@ struct GrainBank
 		bool Pull = true;
 		int Next = -1;   // the cycle straight after it on the recording (-1: a gap there)
 		int Run = 0;     // how many cycles follow it on the recording within 8 % of its revs
+		float Gain = 1;  // brings its stretch of the recording most of the way to the take's middle level
 	};
 	std::vector<Mark> Seq;
 	bool Valid() const { return Rate > 0 && !Pcm.empty() && (!Pull.empty() || !Coast.empty()); }
@@ -114,6 +115,7 @@ private:
 		int Old = -1;
 		double OldPos = 0;
 		uint32_t Fade = 0, FadeLen = 1;
+		double G = -1;   // the level gain heard, eased toward the cycle's own (-1: not started)
 	} F;
 	int Move(int From);
 	float FollowSample(double Step);

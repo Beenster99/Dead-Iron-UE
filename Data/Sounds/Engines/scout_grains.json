@@ -3,7 +3,7 @@
  "mode": "take",
  "rate": 48000,
  "cylinders": 4,
- "xfade": 240,
+ "xfade": 2400,
  "idle_rpm": 680.0,
  "top_rpm": 1750.0,
  "lowest_rpm": 639.1,
