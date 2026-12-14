@@ -77,6 +77,10 @@ struct FDITruckControls
 	UPROPERTY() float HandThrottle = 0.f;
 	UPROPERTY() int8 Gear = 0;
 	UPROPERTY() uint8 Range = 1;
+	// (Engine plan E6, Docs/Clutch.md) The clutch pedal: below 0 the game works it; 0 up .. 1 right down, the
+	// player's. bClutchManual: the player's clutch changes her gears (Settings > Gameplay > Clutch button or pedal).
+	UPROPERTY() float Clutch = -1.f;
+	UPROPERTY() bool bClutchManual = false;
 	UPROPERTY() int8 Ctis = 0;
 	UPROPERTY() bool bHandbrake = true;
 	UPROPERTY() bool bFourWD = false;
@@ -105,7 +109,8 @@ struct FDITruckControls
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
 			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
 			   bBlade == O.bBlade && bSpade == O.bSpade && bCabLight == O.bCabLight && bWipers == O.bWipers &&
-			   bSearchlight == O.bSearchlight && bBeacons == O.bBeacons && SearchYaw == O.SearchYaw && SearchTilt == O.SearchTilt;
+			   bSearchlight == O.bSearchlight && bBeacons == O.bBeacons && SearchYaw == O.SearchYaw && SearchTilt == O.SearchTilt &&
+			   Clutch == O.Clutch && bClutchManual == O.bClutchManual;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -725,6 +730,9 @@ private:
 	FDITruckControls Sent;
 	float SendWait = 0.f;
 	float ThrottleIn = 0.f, BrakeIn = 0.f, SteerIn = 0.f; // what the keys or the pads ask for
+	float ClutchFoot = 0.f;   // (E6) the keyboard's clutch pedal in full pedal mode, moved at a foot's pace (ClutchFrame)
+	// (E6, Docs/Clutch.md) The clutch as the player's mode and keys make it, into Want (every frame she is driven).
+	void ClutchFrame(float DeltaSeconds);
 	bool bCabView = false;
 	float ChaseLength = 900.f;
 	// Puts the camera in the cab (at her seat's eye, turning with her) or behind her.

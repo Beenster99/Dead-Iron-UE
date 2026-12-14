@@ -67,7 +67,10 @@ int main()
 		for (const auto& C : S.Catches) When.insert(C.When);
 		SIMTEST_CHECK(When.count("hot") && When.count("warm") && When.count("cold"), (Name + ": a hot, a warm and a cold catch").c_str());
 		SIMTEST_CHECK(!S.Bed.Stop.empty() && !S.Bed.Stall.empty(), (Name + ": a stop and a stall").c_str());
-		SIMTEST_CHECK(S.Bed.Loops.front().Seconds >= 5.0, (Name + ": the idle is a long take, not a short loop heard repeating").c_str());
+		// The idle: a long take on the first sets (the person heard a short loop repeating, 11 Dec); on the sets made from
+		// the person's own mixes (14 Dec) the loop THEY chose in the clip mixer, at least 1.5 s, played two-headed.
+		const bool bTheirs = Name != "lr101" && Name != "scout";
+		SIMTEST_CHECK(S.Bed.Loops.front().Seconds >= (bTheirs ? 1.5 : 5.0), (Name + ": the idle is a long take or the person's own chosen loop, not a short one heard repeating").c_str());
 		// Louder up the revs (the person: "higher revs equals higher amplitude"), baked into the loops.
 		std::vector<double> Level;
 		for (const auto& L : S.Bed.Loops)
@@ -115,7 +118,8 @@ int main()
 	SIMTEST_CHECK(E.Knock.Db <= -12 && E.Tap.Db <= -12, "both at least 12 dB under the engine");
 
 	SIMTEST_SECTION("Every truck plays one, deeper the bigger it is, through every loop on the way up");
-	std::vector<std::pair<double, double>> MassPitch;
+	struct MP { double Mass, Pitch; std::string Set; };
+	std::vector<MP> MassPitch;
 	for (const std::string& Kind : SimTest::KindsOf({"truck", "tracked", "swimmer"}))
 	{
 		const RecordedKind* K = E.KindOf(Kind);
@@ -123,7 +127,7 @@ int main()
 		double Idle = 0, Max = 0, Mass = 0;
 		if (!K || !KindEngine(Kind, Idle, Max, Mass)) continue;
 		const RecordedSet& S = *E.SetOf(*K);
-		MassPitch.push_back({Mass, K->Pitch});
+		MassPitch.push_back({Mass, K->Pitch, K->Set});
 		const double AtIdle = SetRpm(S, Idle, Idle, Max), AtTop = SetRpm(S, Max, Idle, Max);
 		SIMTEST_NEAR(AtIdle, S.IdleRpm, 1, ("at its idle, the recording's idle: " + Kind).c_str());
 		SIMTEST_CHECK(AtTop > S.TopRpm(), ("at its governed top, past the top loop: " + Kind).c_str());
@@ -143,8 +147,8 @@ int main()
 	bool bDeeper = true;
 	for (const auto& A : MassPitch)
 		for (const auto& B : MassPitch)
-			if (A.first > B.first * 1.5 && A.second > B.second) bDeeper = false;
-	SIMTEST_CHECK(bDeeper && MassPitch.size() >= 2, "a truck half as heavy again never sounds higher than a lighter one");
+			if (A.Set == B.Set && A.Mass > B.Mass * 1.5 && A.Pitch > B.Pitch) bDeeper = false;   // (one set: pitch means the same)
+	SIMTEST_CHECK(bDeeper && MassPitch.size() >= 2, "a truck half as heavy again never sounds higher than a lighter one on the same recordings");
 
 	SIMTEST_SECTION("The battery-to-catch phase: crank by the model's speed, catch by her coolant, each start its own");
 	const RecordedSet& L = E.Sets.at("lr101");

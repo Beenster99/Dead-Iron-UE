@@ -116,6 +116,10 @@ const FDIKeys::FAction* ActionList()
 	// four-wheel drive in the seat, and J and the keys round T are taken, so Caps Lock: under the left hand
 	// as T is, free on foot and driving. Docs/Despatcher.md.)
 	{TEXT("Talk"), TEXT("CB: hold to talk to the despatcher (at the shed's set or in a cab)"), FD, Anywhere, {EKeys::CapsLock, FKey()}, {NO_, NO_}},
+	// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md) Only with Settings > Gameplay > Clutch on "clutch button" or "full
+	// pedal": held, the clutch is down. Q is free in the seat (it packs the backpack on foot); on a pad the left stick
+	// pressed in (free while driving; LB + LT would brake too). Bound to a trigger or a pedal's axis, its travel is the pedal's.
+	{TEXT("Clutch"), TEXT("Clutch (hold; with Settings > Gameplay > Clutch on button or full pedal)"), D, Driving, {EKeys::Q, FKey()}, {PAD_(Gamepad_LeftThumbstick), NO_}},
 	};
 	static_assert(UE_ARRAY_COUNT(List) == (int32)EDIKey::Count, "one action per EDIKey");
 	return List;

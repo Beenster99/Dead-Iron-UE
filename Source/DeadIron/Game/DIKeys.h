@@ -40,6 +40,8 @@ enum class EDIKey : uint8
 	CamCloser, CamFurther,
 	// Both.
 	Help, Menu, RightTruck, Map, Trucks, ChangeSeat, Ping, Talk,
+	// Driving (14 Dec 2026, added last so saved bindings keep their places): the clutch (Settings > Gameplay > Clutch).
+	Clutch,
 	Count
 };
 

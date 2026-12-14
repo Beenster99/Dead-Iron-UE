@@ -512,7 +512,7 @@ void FTruckLayers::Render(float* Out, int N)
 	// This block's targets (Dead Iron sets them each frame; a block of a few ms is finer).
 	const double Shaft = std::fabs(F.Speed) * F.ShaftPerMetre;
 	const double WhineHzT = std::max(30.0, Shaft * L::WhineTeeth);
-	const double WhineGT = L::WhineGain * std::min(1.0, std::fabs(F.Speed) / 2) * (0.25 + 0.75 * std::min(1.0, std::fabs(F.Torque) / 400));
+	const double WhineGT = L::WhineGain * F.WhineLevel * std::min(1.0, std::fabs(F.Speed) / 2) * (0.25 + 0.75 * std::min(1.0, std::fabs(F.Torque) / 400));
 	const double Hot = Clamp01((F.Temp - L::FanFrom) / (L::FanFull - L::FanFrom));
 	const double FanHzT = 250 + Rpm * 0.35;
 	const double FanGT = F.bRunning ? L::FanGain * Hot * std::min(1.0, Rpm / 1600 + 0.3) : 0;

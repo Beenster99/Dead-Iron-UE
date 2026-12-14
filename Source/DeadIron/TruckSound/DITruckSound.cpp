@@ -406,6 +406,7 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	L.Cylinders = Sp.Engine.Cylinders;
 	L.Speed = Snap.Speed;
 	L.ShaftPerMetre = Sp.Wheel.Radius > 0 ? Sp.Gearbox.Axle / (2.0 * UE_DOUBLE_PI * Sp.Wheel.Radius) : 0.0;
+	if (const DeadIronSim::RecordedKind* RK = UDIEngineAudio::Recorded().KindOf(Sp.Id)) L.WhineLevel = RK->Whine;
 	L.Temp = Seen.Temp;
 	{
 		std::vector<DeadIronSim::FSquealWheel> Q;
@@ -459,7 +460,9 @@ void UDITruckSound::Feed(const ADITruck* T, const FDIFixView& Seen, UDIEngineAud
 	// ---- her levers and switches, and her gear lever's clunk (every machine sees her controls change) ----
 	if (bHadControls)
 	{
-		if (C.Gear != LastGear && Recorded) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
+		// (A kind whose gears take their time, Shift.inl, clunks as the gear goes in: UDIEngineAudio::OnTruckEvents. Into
+		// neutral, and on a kind with no pause, as the lever moves.)
+		if (C.Gear != LastGear && Recorded && (C.Gear == 0 || Sp.Gearbox.ShiftTime <= 0)) Recorded->PlayGear(C.Gear == 0 ? 0.4f : 1.f);
 		if (C.bHandbrake != bLastHandbrake || C.Range != LastRange || C.bFourWD != bLastFourWD || C.bDiffLock != bLastDiffLock || C.Ctis != LastCtis)
 			Shot(DeadIronSim::EShot::Lever);
 	}

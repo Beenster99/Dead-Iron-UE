@@ -823,9 +823,15 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 	const bool FrontShaft = !t.IsGone("shaft0"), RearShaft = Tracked || !t.IsGone("shaft1");
 	// (V3 M7: a bent range linkage keeps her in high range with the front drive out, whatever the levers say.)
 	const bool FrontDrive = !Tracked && RunningGear::FrontDriveIn(t) && FrontShaft;
-	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Gear, RunningGear::RangeIn(t));
+	// (Engine plan E4/E6, Shift.inl) Her gearbox follows her lever as her clutch lets it: the driveline turns the gear
+	// really in mesh. An automatic change lifts her foot while it is made (the engine sees ShiftThrottle's).
+	StepShift(T, t, dt);
+	const double Ratio = t.FaultIn("gearbox", "stripped") > 0 || t.IsGone("engine") || t.IsGone("gearbox") || (!FrontDrive && !RearShaft) ? 0 : OverallRatio(t.Shift.InMesh, RunningGear::RangeIn(t));
 	// (Her winch's drum winding against its cable's pull: IWinch, Sim/Recovery.)
+	const double FootDown = t.Throttle;
+	t.Throttle = ShiftThrottle(t, t.Throttle);
 	const EngineTorques Torques = StepEngine(T, W, t, dt, (Winch ? Winch->EngineDrag(t) : 0) + std::fmax(0.0, t.PtoLoad));
+	t.Throttle = FootDown;
 	// (Every rear wheel is driven; the front pair with the front axle engaged.)
 	std::array<int, MaxWheels> Driven{};
 	int ND = 0;

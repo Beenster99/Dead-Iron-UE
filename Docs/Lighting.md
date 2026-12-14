@@ -154,3 +154,25 @@ The glow that stayed after that was stale bounce: the level loads in its own day
 applied, and Lumen refreshes far cards' radiosity only now and then (UpdateFactor 64), so far woods kept the
 day's bounce. `ADISky::TickLumenFresh` clears Lumen's surface cache once (`r.LumenScene.SurfaceCache.Reset`)
 a few frames after the first applied light and whenever the day's light jumps (clock moved, save loaded).
+
+## Shadow cache
+
+The sun's virtual shadow map keeps pages from frame to frame; anything Unreal thinks may move has its pages drawn
+again every frame. The shed profile (14 Dec 2026, workfx check views at 2560x1440 on Si-Beast) found 6.4 ms a frame
+of shadow drawing that way, from two things that never really moved:
+
+- The estate's ground tiles: `M_EstateGround` has a World Position Offset (the rut patch's hole,
+  `MF_GroundPatchHole`, and the burns' spate, `FloodRise`), zero nearly always. `Map/DIShadowCache` turns the
+  tiles' offset evaluation off while `MPC_Ground.PatchBox.w < 0` and `MPC_Weather.FloodRise` is 0, and on again
+  within a quarter of a second when either is wanted. The ground looks the same; only its shadow stays cached.
+- The trucks' parts (tyre squash in the rubber; the condition look's dented copies): `Rigid` in the shadow cache,
+  so their shadow is drawn again when they move or are remade. Parked wheels no longer creep round
+  (`ADITruck` Draw ignores spin under 1e-3 rad/s).
+
+Result (copy C, quiet GPU): shadows 6.4 -> 2.3-2.7 ms; the empty shed views ~53 -> ~64 fps. `di.ShadowCache 0` is
+the old way, for comparing. Hidden canvas tilts also stop simulating (`di.ClothSleep`, Cloth/DICloth), which took
+the game thread's 8 ms wait for cloth away.
+
+Still redrawn every frame: the player's own body (skinned). Note `r.Shadow.Virtual.UseReceiverMaskDirectional`
+(on by default) marks the dynamic half of every sun page uncached each frame, so the VSM "dynamic invalidated"
+page count can't show this kind of saving; judge by the ShadowDepths pass time.
