@@ -55,6 +55,7 @@ jobs:
           python3 Tools/vehicles/round_exhausts.py --check
           python3 Tools/vehicles/mirror_glass.py --check
           python3 Tools/vehicles/check_engine_split.py
+          python3 Tools/vehicles/rebuild/check_rebuild.py --kind kitdummy --no-floating
           python3 Tools/vehicles/wipers.py --check
           python3 Tools/vehicles/cab_lights.py --check
           python3 Tools/workshop/wheel_nuts.py --check
