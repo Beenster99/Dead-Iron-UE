@@ -110,45 +110,23 @@ function top(b){
  const W=1.5*b.rate;let bt=0,bv=0;for(let i=0;i<b.marks.length;i++){let s=0,n=0,gap=false;for(let j=i;j<b.marks.length&&b.marks[j][0]-b.marks[i][0]<W;j++){s+=b.marks[j][2];n++;if(j>i&&b.marks[j][0]-b.marks[j-1][0]>b.marks[j-1][1]+2)gap=true}const v=s/n;if(n>3&&!gap&&v>bv){bv=v;bt=b.marks[i][0]}}
  return (bt+W)/b.rate}
 function at(r){const P=set.points;if(r<=P[0].rpm)return P[0];if(r>=P[P.length-1].rpm)return P[P.length-1];let i=0;while(r>P[i+1].rpm)i++;const u=Math.log(r/P[i].rpm)/Math.log(P[i+1].rpm/P[i].rpm),o={};for(const k of KNOBS)o[k[0]]=P[i][k[0]]+(P[i+1][k[0]]-P[i][k[0]])*u;return o}
-const WORK=`
-class Eng extends AudioWorkletProcessor{
- constructor(){super();this.pcm=null;this.m=[];this.on=false;this.p={rpm:600,load:1,speed:1,tone:1,mod:0.15,fade:2,cyl:6,oct:1,sl0:0,sl1:0,hi:1000,lo:400};this.src=-1;this.cm=-1;this.wait=0;this.gr=[];this.seed=7;this.moves=0;this.hunt=0;this.ht=0;
-  this.port.onmessage=e=>{const d=e.data;if(d.pcm){this.pcm=d.pcm;this.m=d.marks;this.src=-1;this.gr=[];this.lv()}if(d.p)Object.assign(this.p,d.p);if('on'in d)this.on=d.on}}
- lv(){// each cycle's loudness, and the take's middle level: every firing is brought most of the way to it, so a quiet
-  // or loud moment of the recording never jumps out; the rise with the revs is the Level setting's
-  const m=this.m,pc=this.pcm,L=[];for(const k of m){let e=0;const a=k[0],b=Math.min(pc.length,a+k[1]);for(let i=a;i<b;i++)e+=pc[i]*pc[i];k[4]=Math.sqrt(e/Math.max(1,b-a))+1e-6;L.push(k[4])}
-  L.sort((a,b)=>a-b);this.ref=L[L.length>>1]||0.1}
- rnd(){let x=this.seed;x^=x<<13;x^=x>>>17;x^=x<<5;this.seed=x>>>0;return this.seed/4294967296}
- mark(pos){const m=this.m;let a=0,b=m.length-1;while(a<b){const c=(a+b+1)>>1;if(m[c][0]<=pos)a=c;else b=c-1}return a}
- best(r,from){const m=this.m,want=this.p.load>=0.5?1:0;let bi=0,bc=1e9;for(let i=0;i<m.length;i++){if(i==from)continue;let run=0;for(let k=i;k+1<m.length&&run<12&&m[k+1][0]-m[k][0]<=m[k][1]+2&&Math.abs(Math.log(m[k+1][2]/m[i][2]))<0.08;k++)run++;const c=Math.abs(Math.log(r/m[i][2]))+(m[i][3]!=want?0.03:0)+0.04*(1-run/12)+this.rnd()*0.01;if(c<bc){bc=c;bi=i}}this.moves++;return bi}
- step(){// the next firing to play, and where the read point goes after it
-  const p=this.p,m=this.m,rr=p.rpm/p.oct;const top=rr>p.hi*0.97;
-  if(this.src<0){this.cm=top?this.mark(p.sl0):this.best(rr,-1);this.src=m[this.cm][0]}
-  const c=this.cm,mk=m[c],fir=sampleRate*120/(mk[2]*p.cyl);const g={pos:this.src-fir*p.fade/2,len:fir*p.fade,t:0,rate:p.tone,amp:Math.min(4,Math.pow(this.ref/mk[4],0.85))*(1+(this.rnd()*2-1)*p.mod*0.3)};
-  this.src+=fir;
-  if(this.src>=mk[0]+mk[1]){const nx=c+1<m.length&&m[c+1][0]-mk[0]<=mk[1]+2?c+1:-1;
-   if(top){if(this.src>=p.sl1||nx<0){this.cm=this.mark(p.sl0);this.src=m[this.cm][0]}else this.cm=nx}
-   else if(nx>=0&&Math.abs(Math.log(rr/m[nx][2]))<0.10)this.cm=nx;
-   else{this.cm=this.best(rr,c);this.src=m[this.cm][0]}}
-  return g}
- process(_,outs){const o=outs[0][0],pcm=this.pcm,p=this.p;if(!pcm||!this.m.length){o.fill(0);return true}
-  for(let i=0;i<o.length;i++){
-   if(this.on){this.wait--;if(this.wait<=0){const g=this.step();this.gr.push(g);
-     this.ht+=1/48000*0;const per=sampleRate*120/(p.rpm*p.cyl)/p.speed;this.wait+=per*(1+(this.rnd()*2-1)*p.mod*0.06);g.norm=per/(g.len*0.5)}}
-   let v=0;for(let k=this.gr.length-1;k>=0;k--){const g=this.gr[k];const x=g.t/g.len;if(x>=1){this.gr.splice(k,1);continue}
-    const sp=g.pos+g.t*g.rate,ip=Math.floor(sp),fr=sp-ip;const s=ip>=0&&ip+1<pcm.length?pcm[ip]*(1-fr)+pcm[ip+1]*fr:0;
-    v+=s*(0.5-0.5*Math.cos(2*Math.PI*x))*g.amp*Math.min(g.norm,4);g.t+=1}
-   o[i]=v}
-  this.port.postMessage({moves:this.moves});return true}}
-registerProcessor('eng',Eng);`;
+
+async function pageNode(c){// the same engine on the page, for browsers or frames that won't load an audio worklet
+ window.sampleRate=c.sampleRate;let C;
+ window.AudioWorkletProcessor=class{constructor(){const s=this;this.port={onmessage:null,postMessage:m=>s.out&&s.out({data:m})}}};
+ window.registerProcessor=(n,k)=>{C=k};
+ await new Promise((ok,no)=>{const t=document.createElement('script');t.src='eng.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+ const en=new C(),n=c.createScriptProcessor(2048,1,1);n.onaudioprocess=e=>en.process(null,[[e.outputBuffer.getChannelData(0)]]);
+ n.port={onmessage:null,postMessage:m=>en.port.onmessage&&en.port.onmessage({data:m})};en.out=e=>n.port.onmessage&&n.port.onmessage(e);return n}
 async function load(k){key=k;$('st').textContent='Loading the recording…';stopBypass();
  const [j,w]=await Promise.all([fetch(k+'.json').then(r=>r.json()),fetch(k+'.wav').then(r=>r.arrayBuffer())]);
  bank=j;bank.marks=j.marks;
- if(!ctx){ctx=new AudioContext({sampleRate:48000});await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORK],{type:'text/javascript'})));
-  node=new AudioWorkletNode(ctx,'eng');
+ if(!ctx){const c=new AudioContext({sampleRate:48000});
+  try{await c.audioWorklet.addModule('eng.js');node=new AudioWorkletNode(c,'eng')}catch(e){node=await pageNode(c)}
+  ctx=c;
   const b=ctx.createBiquadFilter();b.type='lowshelf';b.frequency.value=150;const m=ctx.createBiquadFilter();m.type='peaking';m.frequency.value=800;m.Q.value=0.8;const h=ctx.createBiquadFilter();h.type='highshelf';h.frequency.value=3000;
   const pre=ctx.createGain(),sh=ctx.createWaveShaper(),g=ctx.createGain();sh.oversample='2x';
-  node.connect(b);b.connect(m);m.connect(h);h.connect(pre);pre.connect(sh);sh.connect(g);g.connect(ctx.destination);eq={b,m,h,pre,sh,g};
+  node.connect(b);b.connect(m);m.connect(h);h.connect(pre);pre.connect(sh);sh.connect(g);const lim=ctx.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=0.003;lim.release.value=0.15;g.connect(lim);lim.connect(ctx.destination);eq={b,m,h,pre,sh,g};
   node.port.onmessage=e=>{moves=e.data.moves}}
  const buf=await ctx.decodeAudioData(w.slice(0));pcmBuf=buf;const pcm=buf.getChannelData(0).slice();
  // leave out any cycle the recording dropped out in (a run of digital silence), so it is never played
@@ -162,7 +140,7 @@ function curve(a){const n=1024,c=new Float32Array(n),k=1+a*30;for(let i=0;i<n;i+
 function push(){if(!node||!set)return;const s=at(rpm),e=ENG[key],L=+$('load').value/100;
  node.port.postMessage({p:{rpm,load:L,speed:s.speed,tone:s.tone,mod:s.mod,fade:s.fade,cyl:bank.cyl,oct:set.octave,sl0:set.slice.start*bank.rate,sl1:(set.slice.start+set.slice.len)*bank.rate,hi:bank.hi,lo:bank.lo}});
  const t=ctx.currentTime;eq.b.gain.setTargetAtTime(s.bass,t,0.03);eq.m.gain.setTargetAtTime(s.mid,t,0.03);eq.h.gain.setTargetAtTime(s.high,t,0.03);
- const gl=Math.pow(10,s.level/20)*(0.8+0.2*L);
+ const gl=3*Math.pow(10,s.level/20)*(0.8+0.2*L);
  const gq=Math.round(s.grit*20)/20;if(gq!==grit){grit=gq;eq.sh.curve=gq>0?curve(gq):null}
  eq.pre.gain.setTargetAtTime(gq>0?1+gq*2:1,t,0.03);eq.g.gain.setTargetAtTime(gl*0.9/(gq>0?1+gq:1),t,0.03)}
 function setRpm(r){const e=ENG[key];rpm=Math.max(e.idle,Math.min(e.max,r));$('rpmv').textContent=Math.round(rpm);$('rev').value=Math.round(1000*Math.log(rpm/e.idle)/Math.log(e.max/e.idle));push()}
