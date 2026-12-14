@@ -21,7 +21,8 @@ grey, lit-up dusk. Now:
 | Sun, above the air | 120,000 lux (about 100,000 on the ground at a summer noon after Unreal's atmosphere) | `Data/Sky/sky_looks.json` `physical.sun_lux` |
 | Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
 | Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
-| Camera at night, out under the sky | EV100 -3 to 4.5 (moonlight up to a headlamp-lit track) | `physical.night_ev_open` |
+| Camera at night, out under the sky | EV100 -3 to 3.5 (moonlight up to a headlamp-lit track; was 4.5 until 0.16.0) | `physical.night_ev_open` |
+| Exposure meter | averages the histogram's 10th to 80th percent (Unreal's 90 let a lamp or a torch-lit hand darken the scene) | `physical.meter_low_percent`, `meter_high_percent` |
 | Camera at night, under a roof | EV100 1 to 9 (the shed under its lamps) | `physical.night_ev_roof` |
 | Exposure compensation | by the scene's EV100: -2 stops at EV -4, 0 from EV 8 up (a moonlit field stays dark to the eye) | `physical.exposure_curve` |
 | Star dome glows at night | their old nits times 0.045 for the darker camera; by day they rise with the sun | `physical.night_sky_scale` |
@@ -82,7 +83,8 @@ the sun or a glint on wet paint glares in proportion to how far over the scene i
   are Unreal's convolution pre-filter: pixels over `boost_from` (after exposure) spread up to `boost_times` more,
   so lamps glare and lit surfaces don't.
 - Settings, Post-processing: "Light glare" (off: Unreal's plain bloom) and "Lens flares" (the ghost rings). The
-  Bloom slider scales both. Without the kernel imported the log says so once and the bloom is Unreal's own;
+  Bloom slider scales both, squared below 1 (0.5 spreads a quarter: the eye reads glare by its log, so a
+  straight half barely showed). Without the kernel imported the log says so once and the bloom is Unreal's own;
   `worklight_test` fails "glare" then, or if a lit work light's lens is under 5,000 nits.
 - Cheaper options not taken: Unreal's plain bloom (a round glow, no spikes or streak), or a camera-facing star
   sprite on each lamp (per light, misses the sun and glints, and pops at edges). The convolution costs about

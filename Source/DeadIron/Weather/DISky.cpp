@@ -343,6 +343,8 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_scale"), V) && V > 0.0) NightSkyScale = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("night_local_shadow_contrast"), V) && V >= 0.0) NightLocalShadow = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("meter_low_percent"), V)) MeterLowPercent = float(FMath::Clamp(V, 0.0, 98.0));
+		if ((*Phys)->TryGetNumberField(TEXT("meter_high_percent"), V)) MeterHighPercent = float(FMath::Clamp(V, double(MeterLowPercent) + 1.0, 100.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
 		{
 			const TArray<TSharedPtr<FJsonValue>>* A = nullptr;
@@ -641,6 +643,12 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		PS.bOverride_AutoExposureSpeedDown = true;
 		PS.AutoExposureSpeedUp = (float)FMath::Clamp(Looks.ExposureSpeedUp, 0.05, 10.0);
 		PS.AutoExposureSpeedDown = (float)FMath::Clamp(Looks.ExposureSpeedDown, 0.05, 10.0);
+		// (0.16.0, "the brightness changes too sensitively") The meter leaves out the brightest share of the
+		// picture: a lamp, a torch-lit hand or a glint in view no longer darkens the whole scene.
+		PS.bOverride_AutoExposureLowPercent = true;
+		PS.bOverride_AutoExposureHighPercent = true;
+		PS.AutoExposureLowPercent = MeterLowPercent;
+		PS.AutoExposureHighPercent = MeterHighPercent;
 	}
 	if (Fog)
 	{
