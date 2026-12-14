@@ -324,6 +324,11 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 		{
 			Frame(DeltaSeconds);
 			FordSpeed = FMath::Max(FordSpeed, T->GetVelocity().Size2D() / 100.0);
+			// (14 Dec) The ripples must reach the river that is drawn, not just the field: until then the plugin's
+			// material had no ripple parameters, and this test passed with a river that showed none.
+			if (!bRiverShows && Ripples->IsOn() && FMath::Abs(Past) < 300.0)
+				if (const ADIWaterBodies* WB = ADIWaterBodies::Find(this))
+					bRiverShows = WB->RiverShowsRipples(FordAt, Ripples->RippleTexture(), RiverWhy);
 			for (const FDIDrawnWheel& W : T->Wheels()) FordSlip = FMath::Max(FordSlip, (double)FMath::Abs(W.Slip));
 		}
 		for (TActorIterator<ADIWaterSound> It(GetWorld()); It; ++It) MostBurn = FMath::Max(MostBurn, It->BurnLevel());
@@ -373,7 +378,8 @@ void ADIWaterTest::Tick(float DeltaSeconds)
 			if (Past < 600.0) return Fail(TEXT("water:drive"), FString::Printf(TEXT("she only got %.1f m past the ford in 90 s"), Past / 100.0));
 			if (MaxEnergy < 1e-3 || BestBow < 0.015f)
 				return Fail(TEXT("water:ripples"), FString::Printf(TEXT("energy %.5f, bow %.3f m (want 0.001 and 0.015 m)"), MaxEnergy, BestBow));
-			Pass(FString::Printf(TEXT("water:ripples energy %.4f bow %.3f m"), MaxEnergy, BestBow));
+			if (!bRiverShows) return Fail(TEXT("water:ripples"), FString::Printf(TEXT("the drawn river doesn't show them: %s"), *RiverWhy));
+			Pass(FString::Printf(TEXT("water:ripples energy %.4f bow %.3f m, drawn on %s"), MaxEnergy, BestBow, *RiverWhy));
 			{
 				int32 MostDrops = -1;
 				for (TActorIterator<ADIWaterSpray> It(GetWorld()); It; ++It) MostDrops = FMath::Max(MostDrops, It->MostFlying());

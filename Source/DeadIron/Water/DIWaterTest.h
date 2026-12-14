@@ -61,6 +61,8 @@ private:
 	bool bFlipped = false, bHealed = false, bShotMid = false, bShotWake = false, bPassedRipples = false;
 	bool bLampsOn = false;   // (-DIWaterTestClock) her headlamps on through the run
 	float BestBow = 0.f, MostBurn = 0.f;
+	bool bRiverShows = false;   // the drawn river had the ripples on, over her, while she was in the ford
+	FString RiverWhy = TEXT("she was never in the ford with the ripples on");
 	double FordSpeed = 0.0, FordSlip = 0.0;   // her best speed (m/s) and wheel slip within 10 m of the ford's middle
 	double MaxEnergy = 0.0, NextSay = 0.0;
 	TArray<float> FrameTimes;   // s, mid-ford and watching it, in heavy rain

@@ -43,6 +43,7 @@ public:
 	FVector FieldCentre() const;
 	bool IsOn() const { return bOn; }
 	double LastEnergy() const { return Energy; }
+	const UTexture2D* RippleTexture() const { return Texture; }
 	/** The ripple's height (m) at an Unreal point, from the last finished step. */
 	float HeightAt(const FVector& At) const;
 	/** For the tests: the estate's water meshes shown or hidden (to see the bed under them). */

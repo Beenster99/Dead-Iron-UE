@@ -1,7 +1,11 @@
 #include "Water/DIWaterBodies.h"
 
 #include "Components/SplineComponent.h"
+#include "Engine/Texture.h"
 #include "EngineUtils.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialExpressionGetMaterialAttributes.h"
+#include "Materials/MaterialExpressionSetMaterialAttributes.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "WaterBodyActor.h"
 #include "WaterBodyComponent.h"
@@ -128,6 +132,103 @@ bool ADIWaterBodies::SetRiverCurves(AWaterBody* River, const TArray<float>& Widt
 	Fill(M->Depth, DepthCm);
 	Fill(M->WaterVelocityScalar, VelocityCmS);
 	if (UWaterSplineComponent* S = River->GetWaterSpline()) S->K2_SynchronizeAndBroadcastDataChange();
+	return true;
+}
+
+TArray<UMaterialExpression*> ADIWaterBodies::SplitMaterialOutput(UMaterial* Material)
+{
+	TArray<UMaterialExpression*> Out;
+#if WITH_EDITOR
+	if (!Material || !Material->bUseMaterialAttributes) return Out;
+	FExpressionInput* Final = Material->GetExpressionInputForProperty(MP_MaterialAttributes);
+	if (!Final || !Final->Expression) return Out;
+	auto Add = [Material](UMaterialExpression* E)
+	{
+		Material->GetExpressionCollection().AddExpression(E);
+		E->Material = Material;
+		E->UpdateMaterialExpressionGuid(true, true);
+	};
+	Material->Modify();
+	UMaterialExpressionGetMaterialAttributes* Split = NewObject<UMaterialExpressionGetMaterialAttributes>(Material, NAME_None, RF_Transactional);
+	UMaterialExpressionSetMaterialAttributes* Join = NewObject<UMaterialExpressionSetMaterialAttributes>(Material, NAME_None, RF_Transactional);
+	Add(Split);
+	Add(Join);
+	for (const EMaterialProperty P : {MP_Normal, MP_BaseColor, MP_Opacity, MP_Roughness})
+	{
+		Split->CreateOrGetOutputAttribute(P);
+		Join->CreateOrGetInputAttribute(P);
+	}
+	Split->MaterialAttributes.Connect(Final->OutputIndex, Final->Expression);
+	Join->ConnectInputAttribute(MP_MaterialAttributes, Split, 0);
+	Final->Connect(0, Join);
+	Out.Add(Split);
+	Out.Add(Join);
+#endif
+	return Out;
+}
+
+bool ADIWaterBodies::RiverShowsRipples(const FVector& At, const UTexture* Texture, FString& OutWhy) const
+{
+	const AWaterBody* River = nullptr;
+	double Best = TNumericLimits<double>::Max();
+	for (const FBody& B : Bodies)
+	{
+		const AWaterBody* A = B.Actor.Get();
+		const UWaterSplineComponent* S = A && !B.bSea && !B.bLoch ? A->GetWaterSpline() : nullptr;
+		if (!S) continue;
+		const double D = FVector::Dist2D(S->FindLocationClosestToWorldLocation(At, ESplineCoordinateSpace::World), At);
+		if (D <= B.HalfWidthCm && D < Best) Best = D, River = A;
+	}
+	UWaterBodyRiverComponent* R = River ? Cast<UWaterBodyRiverComponent>(River->GetWaterBodyComponent()) : nullptr;
+	if (!R) { OutWhy = TEXT("no river body is drawn there"); return false; }
+	// A body tied to no live zone is in the level and has its materials, but is never drawn.
+	const AWaterZone* Zone = R->GetWaterZone();
+	if (!IsValid(Zone) || Zone->GetWorld() != GetWorld())
+	{
+		OutWhy = FString::Printf(TEXT("%s is in no water zone, so it isn't drawn"), *River->GetName());
+		return false;
+	}
+	const TPair<const TCHAR*, UMaterialInstanceDynamic*> Each[] = {
+		{TEXT("its own"), R->GetWaterMaterialInstance()},
+		{TEXT("into the sea"), R->GetRiverToOceanTransitionMaterialInstance()},
+		{TEXT("into a loch"), R->GetRiverToLakeTransitionMaterialInstance()}};
+	for (const TPair<const TCHAR*, UMaterialInstanceDynamic*>& E : Each)
+	{
+		UMaterialInstanceDynamic* Mid = E.Value;
+		const UMaterial* Base = Mid ? Mid->GetBaseMaterial() : nullptr;
+		if (!Base) { OutWhy = FString::Printf(TEXT("%s: no material %s"), *River->GetName(), E.Key); return false; }
+		for (const TCHAR* Name : {TEXT("RippleOn"), TEXT("RippleX0"), TEXT("RippleY0"), TEXT("RippleSize")})
+		{
+			float V = 0.f;
+			if (Base->GetScalarParameterValue(FName(Name), V)) continue;
+			OutWhy = FString::Printf(TEXT("%s: the material %s (%s) has no %s parameter, so it can't draw the ripples"), *River->GetName(), E.Key, *Base->GetName(), Name);
+			return false;
+		}
+		UTexture* T = nullptr;
+		if (!Base->GetTextureParameterValue(FName(TEXT("Ripples")), T))
+		{
+			OutWhy = FString::Printf(TEXT("%s: the material %s (%s) has no Ripples texture"), *River->GetName(), E.Key, *Base->GetName());
+			return false;
+		}
+		float On = 0.f, X0 = 0.f, Y0 = 0.f, Size = 0.f;
+		Mid->GetScalarParameterValue(FName(TEXT("RippleOn")), On);
+		Mid->GetScalarParameterValue(FName(TEXT("RippleX0")), X0);
+		Mid->GetScalarParameterValue(FName(TEXT("RippleY0")), Y0);
+		Mid->GetScalarParameterValue(FName(TEXT("RippleSize")), Size);
+		Mid->GetTextureParameterValue(FName(TEXT("Ripples")), T);
+		if (On < 0.5f || !Texture || T != Texture)
+		{
+			OutWhy = FString::Printf(TEXT("%s: the material %s has the ripples %s and %s"), *River->GetName(), E.Key,
+				On < 0.5f ? TEXT("switched off") : TEXT("on"), Texture && T == Texture ? TEXT("holds their texture") : TEXT("doesn't hold their texture"));
+			return false;
+		}
+		if (At.X < X0 || At.Y < Y0 || At.X > X0 + Size || At.Y > Y0 + Size)
+		{
+			OutWhy = FString::Printf(TEXT("%s: the ripples' square (%.0f, %.0f, %.0f cm) on the material %s doesn't cover %s"), *River->GetName(), X0, Y0, Size, E.Key, *At.ToString());
+			return false;
+		}
+	}
+	OutWhy = FString::Printf(TEXT("%s, all three materials"), *River->GetName());
 	return true;
 }
 
