@@ -64,34 +64,45 @@ float w = lerp(Size.x, Size.y, r[1] * r[1]);
 SpriteSize = float2(w, w);
 Dyn = float4(w, lerp(0.7, 1.3, r[2]), lerp(1.0 - Bright, 1.0, r[3]), r[5]);
 //== JET_UPDATE
-//in float3 P, float3 V, float Age, float Life, float Dt, float4 Dyn, float3 HitAt, float3 HitNormal, float Hit, float FloorZ, float Gravity, float Bounce, float Stretch, float4 Tint
+//in float3 P, float3 V, float Age, float Life, float Dt, float4 Dyn, float3 HitAt, float3 HitNormal, float Hit, float FloorZ, float Bounce, float Stretch, float4 Tint
 //out float3 PO, float3 VO, float AO, float2 SO, float4 DynO, float4 Color
-// Flown straight, drooping under Gravity; at the surface it ricochets (Bounce above 0: grit) or sticks and
-// goes (0: paint, oil). DynO.w goes past 1 once it has bounced, so it bounces off the hit plane only once
-// (the Collision module does the rest of the part's shape).
+// Runs after Gravity, Collision and Solve Forces have moved it. The hit plane catches what the Collision
+// module's scene depth cannot see: grit ricochets there (Bounce above 0), paint is done (0), oil sticks and
+// runs down (below 0). DynO.w goes past 1 once it has hit, so it hits only once; from then on it ages at a
+// tenth of the rate, as its life was only the time of flight.
 float3 v = V;
 float age = Age;
 float4 dy = Dyn;
-v.z -= Gravity * Dt;
-float3 p = P + v * Dt;
+float3 p = P;
+float3 was = P - V * Dt;
 float3 n = normalize(HitNormal + float3(0, 0, 0.0001));
-float d0 = dot(P - HitAt, n);
+float d0 = dot(was - HitAt, n);
 float d1 = dot(p - HitAt, n);
-if (Hit > 0.5 && dy.w <= 1.0 && d0 >= 0.0 && d1 < 0.0 && length(p - HitAt) < 60.0)
+bool struck = Hit > 0.5 && dy.w <= 1.0 && d0 >= 0.0 && d1 < 0.0 && length(p - HitAt) < 80.0;
+bool turned = Bounce > 0.0 && dy.w <= 1.0 && Hit > 0.5 && dot(v, n) > 0.0 && d1 < 12.0;
+if (struck || turned)
 {
-	p = P + (p - P) * saturate(d0 / max(d0 - d1, 0.0001)) + n * 0.15;
-	if (Bounce <= 0.0) age = Life;
-	else
+	if (struck) p = was + (p - was) * saturate(d0 / max(d0 - d1, 0.0001)) + n * 0.15;
+	age = min(age, Life * 0.3);
+	dy.w = 2.0;
+	if (Bounce > 0.0)
 	{
 		float3 vn = n * dot(v, n);
-		float3 j = frac(sin(float3(dot(P, float3(12.9, 78.2, 37.7)), dot(P, float3(39.3, 11.1, 83.1)), dot(P, float3(73.1, 52.2, 9.1)))) * 43758.5) - 0.5;
-		v = (v - vn) * 0.45 - vn * Bounce + (j + n * 0.4) * length(v) * 0.16;
-		dy.w = 2.0;
-		age = min(age, Life * 0.35);
+		float3 j = frac(sin(float3(dot(was, float3(12.9, 78.2, 37.7)), dot(was, float3(39.3, 11.1, 83.1)), dot(was, float3(73.1, 52.2, 9.1)))) * 43758.5) - 0.5;
+		float sp = length(v);
+		v = (v - vn) * 0.4 + n * abs(dot(v, n)) * (struck ? Bounce : 0.6) + (j + n * 0.35) * sp * 0.18;
 	}
+	else if (Bounce < 0.0) v = float3(0.0, 0.0, -lerp(1.0, 9.0, dy.z * dy.z));
+	else age = Life;
 }
-if (dy.w > 1.0) { v *= exp(-Dt * 3.0); v.z -= 700.0 * Dt; }
-if (p.z < FloorZ + 0.1) { p.z = FloorZ + 0.1; v.z = abs(v.z) * Bounce; v.xy *= 0.5; if (Bounce <= 0.0) age = Life; }
+else if (dy.w > 1.0)
+{
+	age -= Dt * 0.9;
+	if (Bounce > 0.0) v *= exp(-Dt * 4.0);
+	else v = float3(0.0, 0.0, v.z * exp(-Dt * 0.8));
+	if (Bounce < 0.0) p = was + v * Dt;
+}
+if (p.z < FloorZ + 0.1) { p.z = FloorZ + 0.1; v.z = abs(v.z) * max(Bounce, 0.0); v.xy *= 0.5; if (Bounce <= 0.0) age = Life; }
 PO = p;
 VO = v;
 AO = age;
