@@ -259,6 +259,20 @@ def bank(name, items, idle, top, cyl, keep_per_bin=24):
             picked.append((g, x, trim))
     if not picked:
         raise SystemExit("no grains to bank")
+    # Not engine: a cycle cut from the hush between takes (under -45 dBFS), or one far quieter or louder than the cycles
+    # recorded at about its revs (a hand over the microphone, a door, the starter's whine), is left out.
+    def level(e):
+        return e[0]["db"] + e[2]
+    kept = []
+    for e in picked:
+        if level(e) < -45:
+            continue
+        near = [level(o) for o in picked if abs(np.log(o[0]["rpm"] / e[0]["rpm"])) < np.log(1.15) and level(o) >= -45]
+        if len(near) >= 3 and abs(level(e) - float(np.median(near))) > 6:
+            continue
+        kept.append(e)
+    print("bank %s: %d of %d cycles kept (%d too quiet or out of step with their neighbours)" % (name, len(kept), len(picked), len(picked) - len(kept)))
+    picked = kept
     band = lambda r: int(np.floor(np.log(r) / np.log(1.02)))
     by = {}
     for g, x, trim in picked:

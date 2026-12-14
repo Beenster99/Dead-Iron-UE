@@ -158,17 +158,20 @@ double GranularEngine::Next01()
 int GranularEngine::Pick(const std::vector<GrainBank::Grain>& L, int Prev)
 {
 	if (L.empty()) return -1;
-	// The grains recorded nearest these revs: up to four within 3 % (at least the nearest two), never the last again.
+	// The grains recorded nearest these revs: up to four within 3 % (a second within 8 % where they are sparse), never
+	// the last again while there is another that near; where the recording has only the one, it repeats rather than
+	// stretching a far one.
 	const auto It = std::lower_bound(L.begin(), L.end(), Rpm, [](const GrainBank::Grain& G, double R) { return G.Rpm < R; });
 	const int At = int(It - L.begin());
-	int Lo = std::max(0, At - 1), Hi = std::min(int(L.size()) - 1, At);
 	auto Off = [&](int i) { return std::fabs(std::log(std::max(1.0, double(L[size_t(i)].Rpm)) / std::max(1.0, Rpm))); };
+	int Lo = At >= int(L.size()) ? int(L.size()) - 1 : At > 0 && Off(At - 1) < Off(At) ? At - 1 : At;
+	int Hi = Lo;
 	while (Hi - Lo + 1 < 4)
 	{
 		const bool CanLo = Lo > 0, CanHi = Hi + 1 < int(L.size());
 		if (!CanLo && !CanHi) break;
 		const int Try = CanLo && (!CanHi || Off(Lo - 1) <= Off(Hi + 1)) ? Lo - 1 : Hi + 1;
-		if (Hi - Lo + 1 >= 2 && Off(Try) > 0.03) break;
+		if (Off(Try) > (Hi == Lo ? 0.08 : 0.03)) break;
 		(Try < Lo ? Lo : Hi) = Try;
 	}
 	int N = Hi - Lo + 1;

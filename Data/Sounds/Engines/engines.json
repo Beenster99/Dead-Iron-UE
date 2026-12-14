@@ -187,7 +187,9 @@
    "pitch": 1.0,
    "body": 0.3,
    "crank_pitch": 1.0,
-   "seed": 186
+   "seed": 186,
+   "grains": "scout",
+   "grain_idle": 666
   },
   "wayfarer": {
    "set": "scout",
@@ -201,7 +203,9 @@
    "pitch": 1.0,
    "body": 0.3,
    "crank_pitch": 1.0,
-   "seed": 152
+   "seed": 152,
+   "grains": "lr101",
+   "grain_idle": 825
   },
   "ranger": {
    "set": "scout",
