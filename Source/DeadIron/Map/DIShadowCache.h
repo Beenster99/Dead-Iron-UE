@@ -43,6 +43,7 @@ private:
 	TWeakObjectPtr<UMaterialParameterCollection> GroundMpc, WeatherMpc;
 	bool bTriedMpc = false;
 	float Since = 1.f;
+	double WantedAt = -1.0;   // (real seconds when the ground last wanted its offset)
 	float SinceTrucks = 1.f;
 	int32 SaidOn = -1, SaidTiles = -1, SaidParts = -1;
 

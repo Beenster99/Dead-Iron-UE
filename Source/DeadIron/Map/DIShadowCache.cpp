@@ -123,7 +123,12 @@ void UDIShadowCache::Tick(float DeltaTime)
 	if (Since >= 0.25f)
 	{
 		Since = 0.f;
-		ApplyGround(!bOn || GroundOffsetWanted());
+		// (On the moment it's wanted; off only once it has been unwanted for half a minute, so a spate hovering
+		// about nothing in the rain doesn't flip the 500 m tiles' render state over and over.)
+		const bool bWanted = !bOn || GroundOffsetWanted();
+		const double Now = W->GetRealTimeSeconds();
+		if (bWanted) WantedAt = Now;
+		ApplyGround(bWanted || (WantedAt >= 0.0 && Now - WantedAt < 30.0));
 	}
 	// (Trucks come and go: bought, called in, a job's wreck. Every two seconds is soon enough.)
 	SinceTrucks += DeltaTime;
