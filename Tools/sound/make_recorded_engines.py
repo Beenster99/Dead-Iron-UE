@@ -412,15 +412,19 @@ KINDS = {
     # trucks on a variant of the scout? It's a diesel so it's more appropriate". Every diesel truck now plays the Scout's
     # diesel, deeper the bigger it is (no lower than 0.75: below that a four-cylinder's firing slows to a thump) with more
     # low note under it; only the Gunner, a real LR101, keeps the V8.)
-    "scout":    {"set": "scout", "pitch": 1.00, "body": 0.30, "crank_pitch": 1.00},
-    "wayfarer": {"set": "scout", "pitch": 0.95, "body": 0.34, "crank_pitch": 0.98},
-    "gunner":   {"set": "lr101", "pitch": 1.00, "body": 0.30, "crank_pitch": 1.00},
-    "ranger":   {"set": "scout", "pitch": 0.90, "body": 0.42, "crank_pitch": 0.95},
-    "carrier":  {"set": "scout", "pitch": 0.86, "body": 0.50, "crank_pitch": 0.92},
-    "surveyor": {"set": "scout", "pitch": 0.86, "body": 0.50, "crank_pitch": 0.92},
-    "drover":   {"set": "scout", "pitch": 0.82, "body": 0.56, "crank_pitch": 0.88},
-    "colossus": {"set": "scout", "pitch": 0.78, "body": 0.62, "crank_pitch": 0.86},
-    "thane":    {"set": "scout", "pitch": 0.75, "body": 0.70, "crank_pitch": 0.84},
+    # (14 Dec 2026, engine plan) "grains": her running engine as engine cycles cut from a recording of her own family
+    # (same cylinder count: Tools/sound/engine_extract.py --bank, Docs/EngineSound.md); grain_idle its idle rpm.
+    # (14 Dec) the diesels from the person's Dead Iron Sounds recordings by cylinder count: 6-cyl (Ranger, Carrier,
+    # Surveyor, Drover, Thane) and 8-cyl (Wayfarer, Colossus); grain_pitch a little deeper for the bigger of a family.
+    "scout":    {"set": "scout", "pitch": 1.00, "body": 0.30, "crank_pitch": 1.00, "grains": "scout", "grain_idle": 666},
+    "wayfarer": {"set": "scout", "pitch": 0.95, "body": 0.34, "crank_pitch": 0.98, "grains": "diesel8", "grain_idle": 650, "grain_pitch": 1.00},
+    "gunner":   {"set": "lr101", "pitch": 1.00, "body": 0.30, "crank_pitch": 1.00, "grains": "lr101", "grain_idle": 825},
+    "ranger":   {"set": "scout", "pitch": 0.90, "body": 0.42, "crank_pitch": 0.95, "grains": "diesel6", "grain_idle": 610, "grain_pitch": 1.00},
+    "carrier":  {"set": "scout", "pitch": 0.86, "body": 0.50, "crank_pitch": 0.92, "grains": "diesel6", "grain_idle": 610, "grain_pitch": 0.95},
+    "surveyor": {"set": "scout", "pitch": 0.86, "body": 0.50, "crank_pitch": 0.92, "grains": "diesel6", "grain_idle": 610, "grain_pitch": 0.95},
+    "drover":   {"set": "scout", "pitch": 0.82, "body": 0.56, "crank_pitch": 0.88, "grains": "diesel6", "grain_idle": 610, "grain_pitch": 0.92},
+    "colossus": {"set": "scout", "pitch": 0.78, "body": 0.62, "crank_pitch": 0.86, "grains": "diesel8", "grain_idle": 650, "grain_pitch": 0.85},
+    "thane":    {"set": "scout", "pitch": 0.75, "body": 0.70, "crank_pitch": 0.84, "grains": "diesel6", "grain_idle": 610, "grain_pitch": 0.88},
 }
 
 

@@ -28,8 +28,9 @@ OWN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'own_recordi
 STANDIN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'standin_sounds.sha256')
 # Synthesised stand-ins until ElevenLabs credits return (make_standins.py NAMES).
 STANDIN = tuple('Data/Sounds/Workshop/%s.wav' % n for n in ('weld_arc_0', 'weld_strike_0', 'weld_stop_0', 'sand_0'))
-# The person's own recordings, cut by make_recorded_engines.py: the two recorded engines' files (not the mech_ layers).
-OWN = ('Data/Sounds/Engines/lr101_', 'Data/Sounds/Engines/scout_')
+# The person's own recordings, cut by make_recorded_engines.py and engine_extract.py (grain banks; the 14 Dec Dead Iron
+# Sounds diesels too): the recorded engines' files (not the mech_ layers).
+OWN = tuple('Data/Sounds/Engines/' + s + '_' for s in ('lr101', 'scout', 'diesel4', 'diesel6', 'diesel8', 'petrol4', 'petrolv8', 'lr101v8'))
 
 
 def is_own(p):
