@@ -119,9 +119,9 @@ size_t Uncovered(const std::vector<Spot>& Open, const std::vector<PartPlate>& Pl
 std::string StickCheck(const std::string& Part, const DeadIronWorkshop::PartFinish& F, const WeldTuning& T = DefaultTune());
 // The plate cut to the open hole nearest At (part frame) on the face looking along Toward (unit, from the
 // panel toward the eye), not already under a plate (stuck or welded). False, and why, if there is none
-// within Reach.
+// within Reach. (Under: UnderPlates of Already, not welded only, if the caller keeps it; else worked out here.)
 bool Fit(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, const WeldTuning& T, PartPlate& Out,
-	std::string* Why = nullptr);
+	std::string* Why = nullptr, const std::vector<bool>* Under = nullptr);
 // A plate's size kept to what one bought plate's steel will cut to: no more steel than PlateCm square, no longer than
 // LongestCm, no smaller than SmallestCm either way (halves, m).
 void ClampSize(double& HalfU, double& HalfV, const WeldTuning& T);
@@ -134,7 +134,7 @@ double TurnOf(const V3& N, const V3& U);
 // there (Toward: its way out, toward the eye), turned Turn, HalfU by HalfV (ClampSize'd). It must lie over an open
 // hole not plated already (Seed: the one nearest its middle). False, and why, if not.
 bool PlaceFree(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, double Turn, double HalfU,
-	double HalfV, const WeldTuning& T, PartPlate& Out, std::string* Why = nullptr);
+	double HalfV, const WeldTuning& T, PartPlate& Out, std::string* Why = nullptr, const std::vector<bool>* Under = nullptr);
 // The panel's coat as a number (primer, colour, finish, lacquer): a plate keeps the one it was stuck under.
 int CoatSig(const DeadIronWorkshop::PartFinish& F);
 // Whether a plate wears the panel's paint (sprayed since it was stuck) or is bare steel.

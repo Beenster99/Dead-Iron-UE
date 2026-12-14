@@ -210,7 +210,7 @@ bool UDIWeldHands::PlateFor(const FDIWeldPanel& P, DeadIronWeld::PartPlate& Out,
 	}
 	const std::vector<DeadIronWeld::Spot>& Open = UDIWeldSubsystem::SpotsOf(P.Kind, P.Part, S, C->GetStaticMesh());
 	std::string FitWhy;
-	if (!DeadIronWeld::Fit(Open, S.Plates, ToPart(P.Kind, C, P.Hit), DirToPart(P.Kind, C, -P.Dir), T, Out, &FitWhy))
+	if (!DeadIronWeld::Fit(Open, S.Plates, ToPart(P.Kind, C, P.Hit), DirToPart(P.Kind, C, -P.Dir), T, Out, &FitWhy, &UDIWeldSubsystem::UnderOf(Open, S.Plates)))
 	{
 		Why = UTF8_TO_TCHAR(FitWhy.c_str());
 		return false;
@@ -241,7 +241,7 @@ bool UDIWeldHands::PlateAt(const FDIWeldPanel& P, float Turn, float HalfU, float
 	{
 		// (Not shaped yet: cut to the hole nearest the look, as it always was, and laid there.)
 		DeadIronWeld::PartPlate Cut;
-		if (!DeadIronWeld::Fit(Open, S.Plates, At, DirToPart(P.Kind, C, -P.Dir), T, Cut, &W))
+		if (!DeadIronWeld::Fit(Open, S.Plates, At, DirToPart(P.Kind, C, -P.Dir), T, Cut, &W, &UDIWeldSubsystem::UnderOf(Open, S.Plates)))
 		{
 			Why = UTF8_TO_TCHAR(W.c_str());
 			return false;
@@ -252,7 +252,7 @@ bool UDIWeldHands::PlateAt(const FDIWeldPanel& P, float Turn, float HalfU, float
 		Hu = Cut.HalfU;
 		Hv = Cut.HalfV;
 	}
-	if (!UDIWeldSubsystem::PlaceOn(P.Kind, P.Part, C->GetStaticMesh(), Open, S.Plates, At, Toward, Tn, Hu, Hv, Out, &W))
+	if (!UDIWeldSubsystem::PlaceOn(P.Kind, P.Part, C->GetStaticMesh(), Open, S.Plates, At, Toward, Tn, Hu, Hv, Out, &W, HalfU <= 0.f))
 	{
 		Why = UTF8_TO_TCHAR(W.c_str());
 		return false;

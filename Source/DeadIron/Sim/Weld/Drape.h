@@ -59,6 +59,9 @@ Drape DrapeOn(const Panel& Pn, const PartPlate& P, double StepM = 0.01);
 // The plate brought down onto the face: its middle onto the panel under it, its face's way the draped face's mean
 // (its turn kept). Moving it, the plate follows the curve without tipping off it.
 void LieOn(PartPlate& P, const Drape& D, double ThickM);
+// The plate cut back to the metal there is under it (D: it draped): rows of it mostly over nothing taken off its sides,
+// down to LeastHalfM. A hole along a window frame or a door's rim, narrower than the cut with its overlap. True if cut.
+bool TrimToPanel(PartPlate& P, const Drape& D, double LeastHalfM);
 
 // A mesh in the part's own frame (glTF axes, m): every three Idx a triangle, facing along Nrm.
 struct WeldMesh

@@ -235,6 +235,57 @@ void LieOn(PartPlate& P, const Drape& D, double ThickM)
 	P.C = Mid + Way * (ThickM / 2 + 0.0008);
 }
 
+bool TrimToPanel(PartPlate& P, const Drape& D, double LeastHalfM)
+{
+	if (!D.Valid()) return false;
+	const double Su1 = 2 * D.HalfU / (D.Nu - 1), Sv1 = 2 * D.HalfV / (D.Nv - 1);
+	// The grid's points on the plate itself (not the margin round it): Lo..Hi across U and V.
+	int Lo[2] = {int(std::ceil((D.HalfU - P.HalfU) / Su1 - 1e-6)), int(std::ceil((D.HalfV - P.HalfV) / Sv1 - 1e-6))};
+	int Hi[2] = {D.Nu - 1 - Lo[0], D.Nv - 1 - Lo[1]};
+	const double Step[2] = {Su1, Sv1};
+	// The share of a line of the grid with metal under it, over what is left of the plate.
+	auto Share = [&](int K, int At) {
+		const int O = 1 - K;
+		int Got = 0;
+		for (int I = Lo[O]; I <= Hi[O]; ++I) Got += D.Hit[size_t(K == 0 ? I * D.Nu + At : At * D.Nu + I)] ? 1 : 0;
+		return double(Got) / std::max(1, Hi[O] - Lo[O] + 1);
+	};
+	const int Lo0[2] = {Lo[0], Lo[1]}, Hi0[2] = {Hi[0], Hi[1]};
+	for (;;)
+	{
+		// The emptiest of its four sides, taken off while it is mostly over nothing.
+		int Side = -1;
+		double Least = 0.5;
+		for (int S = 0; S < 4; ++S)
+		{
+			const int K = S / 2;
+			if ((Hi[K] - Lo[K] - 1) * Step[K] < 2 * LeastHalfM) continue;
+			const double Sh = Share(K, S % 2 ? Hi[K] : Lo[K]);
+			if (Sh < Least)
+			{
+				Least = Sh;
+				Side = S;
+			}
+		}
+		if (Side < 0) break;
+		if (Side % 2) --Hi[Side / 2];
+		else ++Lo[Side / 2];
+	}
+	// (A way not cut keeps its size and place: the grid's points stop a little short of its edges.)
+	const V3 Way[2] = {P.U, P.V()};
+	const double Whole[2] = {D.HalfU, D.HalfV};
+	double* Half[2] = {&P.HalfU, &P.HalfV};
+	bool bCut = false;
+	for (int K = 0; K < 2; ++K)
+	{
+		if (Lo[K] == Lo0[K] && Hi[K] == Hi0[K]) continue;
+		P.C = P.C + Way[K] * (-Whole[K] + Step[K] * (Lo[K] + Hi[K]) / 2.0);
+		*Half[K] = std::clamp((Hi[K] - Lo[K]) * Step[K] / 2, std::min(LeastHalfM, *Half[K]), *Half[K]);
+		bCut = true;
+	}
+	return bCut;
+}
+
 void PlateOf(const Drape& D, const PartPlate& P, double ThickM, WeldMesh& Out)
 {
 	Out.Clear();

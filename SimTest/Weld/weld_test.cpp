@@ -234,6 +234,49 @@ int main()
 		SIMTEST_CHECK(!bAgain && Why.find("plated") != std::string::npos, "over a hole plated already: it says so");
 	}
 
+	SIMTEST_SECTION("Every hole of the ranger's door takes its own cut: along the window frame and the rim too (14 Dec 2026)");
+	{
+		// (Her window frame and rim are narrower than a cut with its overlap: over half of it hung over nothing and was refused.)
+		SIMTEST_CHECK(Open.size() < 40000, "one spot a quarter step, not one a tiny triangle (200,000: 2 to 3 s to join into holes)");
+		Panel Pn;
+		Pn.From(Prims);
+		std::vector<PartPlate> On;
+		int Trimmed = 0;
+		bool bAll = true;
+		for (int N = 0; N < T.MostPlates; ++N)
+		{
+			const std::vector<OpenHole> Left = HolesLeft(Open, On, false, T);
+			if (Left.empty()) break;
+			const Spot& S = Open[Left[0].Spot];
+			PartPlate P;
+			if (!Fit(Open, On, S.P, S.N, T, P, &Err))
+			{
+				bAll = false;
+				break;
+			}
+			// (As the game places it: UDIWeldSubsystem::PlaceOn.)
+			LieOn(P, DrapeOn(Pn, P, 0.02), T.ThickMm / 1000.0);
+			Drape D = DrapeOn(Pn, P, 0.01);
+			for (int I = 0; I < 2 && D.Missed > 0.05; ++I)
+			{
+				const V3 Seed = P.Seed;
+				if (!TrimToPanel(P, D, T.SmallestCm / 200.0)) break;
+				SIMTEST_CHECK(P.HalfU * 200 >= T.SmallestCm - 1e-6 && P.HalfV * 200 >= T.SmallestCm - 1e-6, "trimmed no smaller than the smallest cut");
+				P.Seed = Seed;
+				D = DrapeOn(Pn, P, 0.01);
+				++Trimmed;
+			}
+			std::printf("       %.0f x %.0f cm, %.0f%% off the panel\n", P.HalfU * 200, P.HalfV * 200, D.Missed * 100);
+			bAll = bAll && D.Valid() && D.Missed <= 0.3;
+			P.Welded = AllWelded;
+			On.push_back(P);
+		}
+		std::printf("       %zu plates, %d trims\n", On.size(), Trimmed);
+		SIMTEST_CHECK(bAll, "each lies on the metal, less than a third of it over the edge");
+		SIMTEST_CHECK(Trimmed > 0, "some cut back to the frame");
+		SIMTEST_CHECK(HolesLeft(Open, On, true, T).empty(), "and the door is sound");
+	}
+
 	SIMTEST_SECTION("Flush on the panel: the Scout's door (0.16.0's plate stood off it)");
 	{
 		std::vector<DeadIronWorkshop::GlbPrimitive> Doors;

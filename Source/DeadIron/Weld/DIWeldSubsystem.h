@@ -36,10 +36,13 @@ public:
 	// for: every machine draws, and the host welds, the plate on the metal, not on its flat middle plane.
 	static const DeadIronWeld::Drape& DrapeOf(FName Kind, FName Part, const DeadIronWeld::PartPlate& P, const UStaticMesh* Mesh = nullptr);
 	// The plate in hand placed where the look meets a panel and brought down onto it (Place, then LieOn on its drape,
-	// then placed again on the face it lies on). False and why if it can't go there.
+	// then placed again on the face it lies on). False and why if it can't go there. bCut: cut to the hole by itself, not
+	// shaped by the player: trimmed to the metal there is under it (TrimToPanel), along a window frame or a door's rim.
 	static bool PlaceOn(FName Kind, FName Part, const UStaticMesh* Mesh, const std::vector<DeadIronWeld::Spot>& Open,
 		const std::vector<DeadIronWeld::PartPlate>& Already, const DeadIronSim::V3& At, const DeadIronSim::V3& Toward, double Turn, double HalfU,
-		double HalfV, DeadIronWeld::PartPlate& Out, std::string* Why = nullptr);
+		double HalfV, DeadIronWeld::PartPlate& Out, std::string* Why = nullptr, bool bCut = false);
+	// Which of a part's spots (SpotsOf's own list) are plated already: the last asked for kept, for the plate in hand every frame.
+	static const std::vector<bool>& UnderOf(const std::vector<DeadIronWeld::Spot>& Open, const std::vector<DeadIronWeld::PartPlate>& Already);
 	// The steel's gauge (m).
 	static double ThickM() { return Tune().ThickMm / 1000.0; }
 	// How near spots are joined into one hole (m): a little over twice the step they're found at (as Plate.cpp's Fit).

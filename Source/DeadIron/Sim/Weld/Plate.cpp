@@ -5,6 +5,7 @@
 #include <deque>
 #include <functional>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "Condition/Condition.h"
 #include "Condition/Filler.h"
@@ -114,6 +115,10 @@ std::vector<Spot> OpenSpots(const std::vector<DeadIronWorkshop::GlbPrimitive>& P
 {
 	std::vector<Spot> Out;
 	if (Cut <= 0 || StepM <= 0) return Out;
+	// (One spot a quarter step, each way the metal faces: a rebuilt door's thousands of tiny triangles gave 200,000 spots
+	// nearly on top of each other, and joining them into holes held the game 2 to 3 seconds a plate, 14 Dec 2026.)
+	std::unordered_set<long long> Had;
+	const double Fine = StepM / 4;
 	for (const DeadIronWorkshop::GlbPrimitive& G : Prims)
 	{
 		if (!DeadIronCondition::Holey(Part, G.Material) || G.Pos.empty()) continue;
@@ -144,7 +149,10 @@ std::vector<Spot> OpenSpots(const std::vector<DeadIronWorkshop::GlbPrimitive>& P
 					// Her design frame (the paint material's D): x and z turned about, the pivot added.
 					const V3 D(-(P.x + Pivot.x), P.y + Pivot.y, -(P.z + Pivot.z));
 					const double Pr = DeadIronCondition::Prone(Bx[0], Bx[1], Bx[2], Bx[3], D.y, Nr.y);
-					if (DeadIronCondition::At(D, Pr) < Cut) Out.push_back(Spot{P, Nr});
+					if (DeadIronCondition::At(D, Pr) >= Cut) continue;
+					const double Ax = std::fabs(Nr.x), Ay = std::fabs(Nr.y), Az = std::fabs(Nr.z);
+					const int Way = Ax >= Ay && Ax >= Az ? (Nr.x < 0 ? 0 : 1) : Ay >= Az ? (Nr.y < 0 ? 2 : 3) : (Nr.z < 0 ? 4 : 5);
+					if (Had.insert(CellKey(P, Fine) * 6 + Way).second) Out.push_back(Spot{P, Nr});
 				}
 		}
 	}
@@ -265,12 +273,13 @@ std::string StickCheck(const std::string& Part, const DeadIronWorkshop::PartFini
 }
 
 bool Fit(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, const WeldTuning& T, PartPlate& Out,
-	std::string* Why)
+	std::string* Why, const std::vector<bool>* UnderIn)
 {
 	const double Step = T.SampleCm / 100.0, Reach = T.ReachCm / 100.0, Over = T.OverlapCm / 100.0;
 	const double Link = Step * 2.2;
 	// The spots still open on the face toward you, not under a plate already (nor in a hole one was cut for).
-	const std::vector<bool> Under = UnderPlates(Open, Already, false, Link);
+	const std::vector<bool> Own = UnderIn ? std::vector<bool>() : UnderPlates(Open, Already, false, Link);
+	const std::vector<bool>& Under = UnderIn ? *UnderIn : Own;
 	std::vector<bool> Free(Open.size(), false);
 	bool bAnyNear = false;
 	size_t Seed = size_t(-1);
@@ -395,7 +404,7 @@ double TurnOf(const V3& N, const V3& U)
 }
 
 bool PlaceFree(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, double Turn, double HalfU,
-	double HalfV, const WeldTuning& T, PartPlate& Out, std::string* Why)
+	double HalfV, const WeldTuning& T, PartPlate& Out, std::string* Why, const std::vector<bool>* UnderIn)
 {
 	const double Link = T.SampleCm / 100.0 * 2.2;
 	V3 N = Toward.LengthSq() > 1e-12 ? Toward.Normalized() : V3(0, 0, 1);
@@ -408,7 +417,8 @@ bool PlaceFree(const std::vector<Spot>& Open, const std::vector<PartPlate>& Alre
 	// (On the panel's face, half its own gauge and a whisker proud of it: the drawn plate lies on the panel itself.)
 	P.C = At + N * (T.ThickMm / 2000.0 + 0.0008);
 	// The hole it goes over: the open spot under it nearest its middle, on this face, not plated already.
-	const std::vector<bool> Under = UnderPlates(Open, Already, false, Link);
+	const std::vector<bool> Own = UnderIn ? std::vector<bool>() : UnderPlates(Open, Already, false, Link);
+	const std::vector<bool>& Under = UnderIn ? *UnderIn : Own;
 	long long Seed = -1;
 	double Best = 1e9;
 	bool bPlated = false;
