@@ -59,6 +59,12 @@ namespace
 // (Q2) The sky light at night, times sky_looks.json physical night_sky_light (-1: that), for tuning on screen.
 TAutoConsoleVariable<float> CVarSkyNight(TEXT("di.SkyNight"), -1.0f,
 	TEXT("The sky light's share at night (0..1); -1 uses Data/Sky/sky_looks.json physical.night_sky_light."));
+// (0.16.0 night diagnosis) The night camera's lowest EV100 out under the sky and the meter's top share, for tuning
+// on screen (-99 / -1: sky_looks.json physical night_ev_open[0] / meter_high_percent).
+TAutoConsoleVariable<float> CVarNightEvLo(TEXT("di.NightEvLo"), -99.0f,
+	TEXT("The night camera's lowest EV100 out under the sky; -99 uses Data/Sky/sky_looks.json physical.night_ev_open[0]."));
+TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
+	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 
 // The estate's middle (DIWeather's calendar: the field's middle at the level's origin).
 constexpr double MiddleLat = 55.53, MiddleLon = -5.55;
@@ -627,7 +633,8 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// (Q2) At night the camera's range is real EV100 (sky_looks.json physical): out under the sky low enough
 		// for moonlight (the exposure curve keeps it dark to the eye), up to a headlamp-lit track; under a roof,
 		// the shed under its lamps.
-		const float NightLo = FMath::Lerp(NightRoofEv[0], NightOpenEv[0], Out);
+		const float EvLoCvar = CVarNightEvLo.GetValueOnGameThread();
+		const float NightLo = FMath::Lerp(NightRoofEv[0], EvLoCvar > -98.f ? EvLoCvar : NightOpenEv[0], Out);
 		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen - RoofOpenStops * (1.0f - Out), NightLo, Night);
 		const float Hi = FMath::Lerp(ExposureMax, NightOpenEv[1], Night * Out);
 		PS.AutoExposureMinBrightness = Lo;
@@ -648,7 +655,8 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		PS.bOverride_AutoExposureLowPercent = true;
 		PS.bOverride_AutoExposureHighPercent = true;
 		PS.AutoExposureLowPercent = MeterLowPercent;
-		PS.AutoExposureHighPercent = MeterHighPercent;
+		const float HighCvar = CVarMeterHigh.GetValueOnGameThread();
+		PS.AutoExposureHighPercent = HighCvar > 0.f ? FMath::Clamp(HighCvar, MeterLowPercent + 1.f, 100.f) : MeterHighPercent;
 	}
 	if (Fog)
 	{

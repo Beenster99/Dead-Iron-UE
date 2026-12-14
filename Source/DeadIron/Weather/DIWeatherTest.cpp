@@ -1,4 +1,6 @@
 #include "Weather/DIWeatherTest.h"
+#include "Engine/PostProcessVolume.h"
+#include "HAL/IConsoleManager.h"
 
 #include "DeadIron.h"
 #include "Weather/DIWeather.h"
@@ -320,6 +322,7 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 			C.bMaster = true;
 			C.bLights = true;
 			Near->HostSetControls(C);
+			ShotTruck = Near;
 			// (her front is her -Y: the lamps' beams are turned -90 degrees, Vehicle/DITruckLamps)
 			const FVector At = Near->GetActorLocation(), Fwd = (-Near->GetActorRightVector()).GetSafeNormal2D(), Right = FVector::CrossProduct(FVector::UpVector, Fwd);
 			Look(PC, At - Fwd * 350.0 + Right * 320.0 + FVector(0, 0, 190.0), At + Fwd * 1400.0 + FVector(0, 0, 60.0));
@@ -330,7 +333,9 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 	case 101:
 		if (Age < 8.0) break;
 		Shoot(TEXT("rain_night.png"));
-		Step = 102;
+		// (-DIRainShotDiag: the night picture taken apart, one light source at a time: Docs/Lighting.md "Night
+		// diagnosis". Where the grey-brown under the clouds and the yellow over everything come from.)
+		Step = FParse::Param(FCommandLine::Get(), TEXT("DIRainShotDiag")) ? 200 : 102;
 		Age = 0.0;
 		break;
 	case 102:
@@ -369,6 +374,9 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 		Step = 104;
 		Age = 0.0;
 		break;
+	case 200: case 201: case 202: case 203: case 204: case 205: case 206: case 207: case 208: case 209: case 210: case 211: case 212: case 213:
+		TickNightDiag(Wx, PC);
+		break;
 	case 104:
 		if (Age < 3.0) break;   // (the picture written)
 		Wx->SetChill(0.0);
@@ -378,6 +386,74 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 	default:
 		break;
 	}
+}
+
+// The night picture taken apart (-DIRainShotDiag, after rain_night.png): each variant 8 s to settle (the exposure
+// moves 0.6 to 0.8 stops a second), then written.
+void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
+{
+	UWorld* World = GetWorld();
+	auto Shoot = [this](const TCHAR* Name) {
+		const FString Path = FPaths::Combine(ShotDir, Name);
+		FScreenshotRequest::RequestScreenshot(Path, false, false);
+		UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS nightdiag:%s"), *Path);
+	};
+	auto Cvar = [](const TCHAR* Name, const TCHAR* Value) {
+		if (IConsoleVariable* V = IConsoleManager::Get().FindConsoleVariable(Name)) V->Set(Value, ECVF_SetByCode);
+	};
+	auto Lamps = [this](bool bOn) {
+		if (!ShotTruck) return;
+		FDITruckControls C = ShotTruck->AppliedControls();
+		C.bLights = bOn;
+		ShotTruck->HostSetControls(C);
+	};
+	auto Ppv = [World]() -> APostProcessVolume* {
+		for (TActorIterator<APostProcessVolume> It(World); It; ++It)
+			if (It->bUnbound) return *It;
+		return nullptr;
+	};
+	auto LookUp = [this, PC]() {
+		if (!ShotTruck) return;
+		const FVector At = ShotTruck->GetActorLocation(), Fwd = (-ShotTruck->GetActorRightVector()).GetSafeNormal2D();
+		Look(PC, At - Fwd * 350.0 + FVector(0, 0, 190.0), At + Fwd * 3000.0 + FVector(0, 0, 2500.0));
+	};
+	auto LookAlong = [this, PC]() {
+		if (!ShotTruck) return;
+		const FVector At = ShotTruck->GetActorLocation(), Fwd = (-ShotTruck->GetActorRightVector()).GetSafeNormal2D(), Right = FVector::CrossProduct(FVector::UpVector, Fwd);
+		Look(PC, At - Fwd * 350.0 + Right * 320.0 + FVector(0, 0, 190.0), At + Fwd * 1400.0 + FVector(0, 0, 60.0));
+	};
+	auto LookDown = [this, PC]() {
+		// (the beams' pattern on the ground, from 14 m up behind the cab)
+		if (!ShotTruck) return;
+		const FVector At = ShotTruck->GetActorLocation(), Fwd = (-ShotTruck->GetActorRightVector()).GetSafeNormal2D();
+		Look(PC, At - Fwd * 600.0 + FVector(0, 0, 1400.0), At + Fwd * 2500.0);
+	};
+	if (Age < 8.0) return;
+	switch (Step)
+	{
+	case 200: Lamps(false); break;
+	case 201: Shoot(TEXT("diag_01_lamps_off.png")); Lamps(true); break;
+	case 202: Shoot(TEXT("diag_00_base.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("0")); break;
+	case 203: Shoot(TEXT("diag_02_no_volfog.png")); Cvar(TEXT("r.VolumetricFog"), TEXT("1")); Cvar(TEXT("r.Fog"), TEXT("0")); break;
+	case 204: Shoot(TEXT("diag_03_no_fog.png")); Cvar(TEXT("r.Fog"), TEXT("1")); Cvar(TEXT("di.SkyNight"), TEXT("0")); break;
+	case 205: Shoot(TEXT("diag_04_no_skylight.png")); Cvar(TEXT("di.SkyNight"), TEXT("-1")); Cvar(TEXT("r.VolumetricCloud"), TEXT("0")); break;
+	case 206: Shoot(TEXT("diag_05_no_clouds.png")); Cvar(TEXT("r.VolumetricCloud"), TEXT("1"));
+		if (APostProcessVolume* P = Ppv()) { P->Settings.bOverride_WhiteTemp = true; P->Settings.WhiteTemp = 4300.f; }
+		break;
+	case 207: Shoot(TEXT("diag_06_white_4300.png"));
+		if (APostProcessVolume* P = Ppv()) P->Settings.WhiteTemp = 6500.f;
+		Cvar(TEXT("di.MeterHigh"), TEXT("98"));
+		Step = 212; Age = 0.0; return;
+	case 212: Shoot(TEXT("diag_11_meter_98.png")); Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.NightEvLo"), TEXT("1.5")); break;
+	case 213: Shoot(TEXT("diag_12_ev_lo_1_5.png")); Cvar(TEXT("di.NightEvLo"), TEXT("-99")); LookUp(); Step = 208; Age = 0.0; return;
+	case 208: Shoot(TEXT("diag_07_sky_lamps_on.png")); Lamps(false); break;
+	case 209: Shoot(TEXT("diag_08_sky_lamps_off.png")); Lamps(true); Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 0.1, false); LookDown(); break;
+	case 210: Shoot(TEXT("diag_09_beams_from_above_dry.png")); LookAlong(); break;
+	case 211: Shoot(TEXT("diag_10_dry_along.png")); Step = 104; Age = 0.0; return;
+	default: break;
+	}
+	++Step;
+	Age = 0.0;
 }
 
 void ADIWeatherTest::Pass(const FString& S) { UE_LOG(LogDeadIron, Display, TEXT("DI TEST PASS %s:%s"), TestName, *S); }
