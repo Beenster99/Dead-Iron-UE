@@ -1957,6 +1957,52 @@ def build_impact_wrench(M):
     return parts, {"name": "Air impact wrench", "grip": "the handle", "lying": "on its side"}
 
 
+# ---------------------------------------------------------------------------------------------
+# Sander: the body filler's second stage (Workshop/DIWorkshopHands, "sand it"), a 150 mm air
+# dual-action palm sander. Held by its rubber palm dome (the grip, the origin), the pad's face down
+# (-z), held round the dome's waist, the throttle lever at its front (+x) under the fingers, the air inlet out of its back (-x).
+
+def build_sander(M):
+    parts = []
+    abrasive = K.m_plastic("abrasive", (0.62, 0.47, 0.27), 0.95, var=0.12, grime=0.4, texture=0.7, scale=1400.0)
+    foam = K.m_rubber("padfoam", (0.035, 0.035, 0.04), 0.9, grime=0.25)
+    # The abrasive disc and the pad it hooks on to: a foam pad on a stiff backing plate.
+    disc = K.lathe("disc", [(0, -0.0905), (0.0745, -0.0905), (0.075, -0.0900), (0.075, -0.0892), (0, -0.0892)], 96, abrasive, smooth=None)
+    pad = K.lathe("pad", [(0, -0.0894), (0.0740, -0.0894), (0.0752, -0.0885), (0.0752, -0.0790), (0.0700, -0.0770),
+                          (0.0, -0.0770)], 96, foam, smooth=30)
+    # (The disc's dust holes: six dark dots, the pad's black showing through.)
+    for k in range(6):
+        a = math.radians(30 + 60 * k)
+        hole = K.cyl("hole%d" % k, 0.0045, 0.0006, 16, M["plastic"], at=(0.048 * math.cos(a), 0.048 * math.sin(a), -0.0906))
+        parts.append(hole)
+    back = K.lathe("backing", [(0, -0.0778), (0.0690, -0.0778), (0.0700, -0.0768), (0.0640, -0.0730), (0.0300, -0.0715),
+                               (0.0, -0.0715)], 96, M["blacksteel"], smooth=30)
+    # The housing: a cast body flaring to a shroud over the pad, its waist under the palm.
+    body = K.lathe("housing", [(0, -0.0722), (0.0560, -0.0722), (0.0575, -0.0700), (0.0520, -0.0640), (0.0420, -0.0575),
+                               (0.0362, -0.0470), (0.0355, -0.0300), (0.0355, -0.0120), (0.0, -0.0120)], 96, M["castalu"], smooth=40)
+    # The palm grip: soft rubber, straight-sided round its waist, domed on top.
+    dome = K.lathe("dome", [(0, -0.0140), (0.0380, -0.0140), (0.0389, -0.0100), (0.0390, 0.0000), (0.0386, 0.0120),
+                            (0.0355, 0.0220), (0.0260, 0.0300), (0.0130, 0.0337), (0.0, 0.0345)], 96, M["rubber"], smooth=50)
+    parts += [disc, pad, back, body, dome]
+    # The throttle lever: a short paddle hinged under the grip's front, lying along the housing.
+    # (Slim, lying close along the waist, so the fingers closing round the dome rest on it: grip_test.)
+    # (Ends above the little finger, which goes round the bare waist under it.)
+    lp = [(0.0335, -0.013), (0.0385, -0.015), (0.0398, -0.021), (0.0398, -0.028), (0.0380, -0.031), (0.0355, -0.029), (0.0340, -0.020)]
+    lever = K.extrude_outline("lever", lp, 0.024, M["redplastic"], plane="XZ", bev=0.0012, segs=3)
+    parts.append(lever)
+    # The air inlet out of the back: an elbow, a swivel and a brass quick-coupler nipple; the exhaust
+    # port beside it.
+    inlet = K.pipe("inlet", [(-0.030, 0.0, -0.040), (-0.050, 0.0, -0.040), (-0.068, 0.0, -0.036)], 0.0085, M["castalu"], res=24, segs_per=6)
+    swv = K.cyl("swivel", 0.0095, 0.016, 6, M["steel"], axis="X", at=(-0.078, 0, -0.035))
+    K.flat(swv)
+    nip = K.lathe("nipple", [(0, -0.0855), (0.007, -0.0855), (0.007, -0.095), (0.0085, -0.097), (0.0085, -0.101),
+                             (0.006, -0.103), (0.006, -0.112), (0, -0.112)], 24, M["brass"], axis="X")
+    K.place(nip, loc=(0, 0, -0.035))
+    exh = K.cyl("exhaust", 0.0070, 0.020, 24, M["plastic"], axis="Y", at=(-0.030, 0.028, -0.052), chamfer=0.001)
+    parts += [inlet, swv, nip, exh]
+    return parts, {"name": "Air sander", "grip": "the palm dome's waist", "lying": "on its pad", "upright": True, "zoom": 2.4}
+
+
 TOOLS = {
     "spanner": (build_torque_wrench, 2048, 1.1),
     "screwdriver": (build_screwdriver, 1024, 0.2),
@@ -1999,6 +2045,7 @@ TOOLS = {
     "sumpGasket": (build_sump_gasket, 1024, 0.2),
     "headGasketSet": (build_head_gasket_set, 1024, 0.6),
     "impactWrench": (build_impact_wrench, 1024, 2.4),
+    "sander": (build_sander, 1024, 1.3),
 }
 
 
@@ -2043,6 +2090,8 @@ HOLDS = {
     "blaster": GUN, "primerGun": GUN, "sprayGun": GUN,
     # (The impact wrench by its fat rubber grip, the first two fingers on its trigger.)
     "impactWrench": GUN,
+    # (The sander round its palm dome's waist, as the filler tin is held, the fingers over the lever's top.)
+    "sander": {"mid": (0.0, 0.0, -0.004), "along": (0.0, 0.0, 1.0), "palm": RIGHT, "half": 0.0388, "wide": 0.0388, "round": 0.0388},
     # (The meter in the palm, its leads along its sides: the fingers round its left side, the thumb its right.)
     # (The compass flat in the palm, north ahead: the fingers round its far side, the thumb its near.)
     "compass": {"mid": (0.0, 0.0, 0.0), "along": (1.0, 0.0, 0.0), "palm": (0.0, -1.0, 0.0), "half": 0.029, "wide": 0.012, "round": 0.005, "loose": 0.014},

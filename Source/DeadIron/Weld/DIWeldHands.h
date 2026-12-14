@@ -2,9 +2,12 @@
 // UDIWeldSubsystem. The owner's machine finds what they look at and says on the prompt line what they can do;
 // the host checks they're near and does it.
 //
-//   A steel plate in hand (bought in the parts book: a 30 x 30 cm sheet), looking at a rust hole in a panel
-//                               the plate shows cut to that hole, where it will go; left mouse sticks it over the
-//                               hole (on her or a panel lifted off). Anywhere else left mouse puts it down as usual.
+//   A steel plate in hand (bought in the parts book: a 30 x 30 cm sheet), looking at a blasted panel with holes
+//                               the plate shows where you look, laid flush over the panel's own shape (Sim/Weld/
+//                               Drape.h), first cut to the hole nearest; then freeform (the person, 14 Dec 2026):
+//                               Wheel bigger / smaller, right mouse + Wheel turn it, Shift + Wheel longer and
+//                               narrower. Left mouse sticks it there (it must lie over a hole). Anywhere else left
+//                               mouse puts it down as usual.
 //   Left mouse on the welder's plug    take it in hand; then left mouse on a wall socket or a generator plugs it
 //                               in (as a work light's: Lights/), anywhere else (or G) lets it go by the cart
 //   Left mouse on the welder's torch   take it in hand (on its 4 m lead)
@@ -43,6 +46,7 @@ struct FDIWeldPanel
 	FName Kind, Part;
 	FVector Hit = FVector::ZeroVector;   // world
 	FVector Dir = FVector::ForwardVector;
+	FVector Normal = FVector::UpVector;   // world: the panel's face there, toward the eye
 	float Dist = 0.f;
 	UStaticMeshComponent* Mesh() const;
 	const FDIPartFinish* Finish() const;
@@ -79,12 +83,15 @@ public:
 	// A world point and a look's direction in a part's own frame (glTF axes, m), drawn by C.
 	static DeadIronSim::V3 ToPart(FName Kind, const UStaticMeshComponent* C, const FVector& World);
 	static DeadIronSim::V3 DirToPart(FName Kind, const UStaticMeshComponent* C, const FVector& World);
-	// A plate in the world: its middle, turned with its U along X and its face (N) along Z, and its size (cm).
-	static FTransform PlateWorld(FName Kind, const UStaticMeshComponent* C, const DeadIronWeld::PartPlate& P, FVector& OutSizeCm);
 	// The panel on the line from Eye along Dir (within MaxDist), or an invalid one.
 	FDIWeldPanel PanelAt(const FVector& Eye, const FVector& Dir, float MaxDist) const;
 	// The plate a panel looked at would be cut to (false, and why, if none).
 	static bool PlateFor(const FDIWeldPanel& P, DeadIronWeld::PartPlate& Out, FString& Why);
+	// The plate in hand placed where the look meets a panel: turned Turn, HalfU by HalfV (m); HalfU 0: cut to the hole
+	// nearest (PlateFor) and laid there. Laid flush on the panel (UDIWeldSubsystem::PlaceOn). False and why if not.
+	static bool PlateAt(const FDIWeldPanel& P, float Turn, float HalfU, float HalfV, DeadIronWeld::PartPlate& Out, FString& Why);
+	// A world point on a plate's draped edge: run Seg's middle (where the arc strikes it).
+	static FVector RunWorld(FName Kind, FName Part, const UStaticMeshComponent* C, const DeadIronWeld::PartPlate& P, int32 Seg);
 
 	// ---- what the keys do, sent to the host (the tests call these as the keys would) ----
 	UFUNCTION(Server, Reliable)
@@ -97,9 +104,10 @@ public:
 	void ServerTakeTorch(ADIWelder* W);
 	UFUNCTION(Server, Reliable)
 	void ServerHangTorch();
-	// The plate in hand stuck over the hole the look (from Eye along Dir) meets on a panel.
+	// The plate in hand stuck where the look (from Eye along Dir) meets a panel, turned Turn, HalfU by HalfV (m); HalfU
+	// 0: cut to the hole nearest, as the plate first shows.
 	UFUNCTION(Server, Reliable)
-	void ServerStick(UDITeardownComponent* T, FName Part, ADILoosePart* L, FVector Eye, FVector Dir);
+	void ServerStick(UDITeardownComponent* T, FName Part, ADILoosePart* L, FVector Eye, FVector Dir, float Turn, float HalfU, float HalfV);
 	// Run Seg of plate Plate on a panel welded for Held seconds more (the torch in hand, powered).
 	UFUNCTION(Server, Reliable)
 	void ServerWeld(UDITeardownComponent* T, FName Part, ADILoosePart* L, int32 Plate, int32 Seg, float Held);
@@ -114,7 +122,7 @@ private:
 	void HoldingPlug(ADIWelder* W, APlayerController* PC, bool bWorkJust, bool bLetGoJust);
 	bool AtWelder(APlayerController* PC, bool bWorkJust);
 	AActor* GeneratorLookedAt(const FVector& Eye, const FVector& Dir, float& Dist) const;
-	void ShowGhost(const FTransform& At, const FVector& SizeCm);
+	void ShowGhost(const FDIWeldPanel& P, const DeadIronWeld::PartPlate& Plate);
 	void HideGhost();
 	bool HostNearTo(const FVector& At) const;
 	// Host: a panel's finish to change (a truck's own, or a copy of a loose part's), and sending it back.
@@ -123,9 +131,17 @@ private:
 
 	// (The owner's machine) the plate cut to the hole, shown where it will go; how long left mouse has been held on a run.
 	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> Ghost;
+	TObjectPtr<class UProceduralMeshComponent> Ghost;
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> GhostLook;
+	// The ghost's last plate (redrawn when it moves), and the panel it was on.
+	DeadIronWeld::PartPlate GhostPlate;
+	TWeakObjectPtr<const UStaticMeshComponent> GhostOn;
+	// The plate in hand as the player has shaped it: its turn and size; bShaped once they have (until then it's cut
+	// to the hole looked at). For the plate it was shaped for.
+	float HandTurn = 0.f, HandHalfU = 0.f, HandHalfV = 0.f;
+	bool bShaped = false;
+	TWeakObjectPtr<ADIKitItem> ShapedFor;
 	double HeldFor = 0.0;
 	double LastSent = 0.0;
 	bool bBound = false;

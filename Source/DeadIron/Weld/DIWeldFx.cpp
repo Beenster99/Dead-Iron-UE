@@ -1,8 +1,12 @@
 #include "Weld/DIWeldFx.h"
 
+#include "Components/AudioComponent.h"
+#include "DeadIron.h"
 #include "Engine/World.h"
 #include "Fx/DIAuthoredFx.h"
+#include "Game/DISoundReach.h"
 #include "NiagaraComponent.h"
+#include "Sound/SoundBase.h"
 #include "Weld/DIWelder.h"
 
 UDIWeldFx::UDIWeldFx()
@@ -16,6 +20,62 @@ ADIWelder* UDIWeldFx::Welder() const { return Cast<ADIWelder>(GetOwner()); }
 
 bool UDIWeldFx::IsShowing() const { return Fx && Fx->IsActive(); }
 
+bool UDIWeldFx::IsHeard() const { return ArcLoop && ArcLoop->IsPlaying() && ArcLoop->GetPlayState() != EAudioComponentPlayState::FadingOut; }
+
+USoundBase* UDIWeldFx::SoundOf(const TCHAR* Name)
+{
+	// /Game/Workshop/Sounds (Tools/ue_build_workshop.py). A missing one says so once.
+	static TMap<FString, TWeakObjectPtr<USoundBase>> Cache;
+	if (const TWeakObjectPtr<USoundBase>* Found = Cache.Find(Name)) return Found->Get();
+	const FString Path = FString::Printf(TEXT("/Game/Workshop/Sounds/%s.%s"), Name, Name);
+	USoundBase* S = Cast<USoundBase>(StaticLoadObject(USoundBase::StaticClass(), nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet));
+	if (S)
+	{
+		S->AddToRoot();
+	}
+	else
+	{
+		UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] weld: no %s sound (Tools/ue_build_workshop.py)"), Name);
+	}
+	Cache.Add(Name, S);
+	return S;
+}
+
+void UDIWeldFx::Sounds(bool bArc, const FVector& Arc, float Dt)
+{
+	if (bArc && !bWasArc)
+	{
+		if (USoundBase* S = SoundOf(TEXT("weld_strike_0"))) DISoundReach::PlayAt(this, S, Arc, DeadIronSim::EReach::Tool, 1.f, FMath::FRandRange(0.94f, 1.06f));
+		if (!ArcLoop)
+		{
+			ArcLoop = NewObject<UAudioComponent>(GetOwner());
+			ArcLoop->bAutoActivate = false;
+			DISoundReach::Apply(ArcLoop, DeadIronSim::EReach::Tool);
+			ArcLoop->SetupAttachment(GetOwner()->GetRootComponent());
+			ArcLoop->RegisterComponent();
+		}
+		if (USoundBase* L = SoundOf(TEXT("weld_arc_0")))
+		{
+			ArcLoop->SetSound(L);
+			ArcLoop->FadeIn(0.04f);
+		}
+	}
+	else if (!bArc && bWasArc)
+	{
+		if (USoundBase* S = SoundOf(TEXT("weld_stop_0"))) DISoundReach::PlayAt(this, S, Arc, DeadIronSim::EReach::Tool, 1.f, FMath::FRandRange(0.95f, 1.05f));
+		if (ArcLoop && ArcLoop->IsPlaying()) ArcLoop->FadeOut(0.05f, 0.f);
+	}
+	bWasArc = bArc;
+	if (bArc && ArcLoop)
+	{
+		// Kept at the arc, its crackle wandering a little as a real arc's does with the hand's distance.
+		ArcLoop->SetWorldLocation(Arc);
+		Wander = FMath::Clamp(Wander + FMath::FRandRange(-1.f, 1.f) * Dt * 3.f, -1.f, 1.f);
+		ArcLoop->SetPitchMultiplier(1.f + 0.04f * Wander);
+		ArcLoop->SetVolumeMultiplier(1.f + 0.12f * Wander);
+	}
+}
+
 void UDIWeldFx::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
@@ -24,6 +84,7 @@ void UDIWeldFx::TickComponent(float DeltaTime, ELevelTick TickType, FActorCompon
 	if (!W || !World || World->GetNetMode() == NM_DedicatedServer) return;
 	const bool bArc = W->IsArcing() && !W->IsHidden();
 	Heat = FMath::Clamp(Heat + (bArc ? HeatUp : -CoolDown) * DeltaTime, 0.f, 1.f);
+	Sounds(bArc, W->ArcAt(), DeltaTime);   // (heard even where the Niagara system is missing)
 	if (!bArc && Heat <= 0.f && !Fx) return;
 	// Made the first time it's needed (a missing system says so once and stays undrawn: Docs/Authoring.md).
 	if (!Fx && !bTried)
