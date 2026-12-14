@@ -22,6 +22,7 @@ const std::map<std::string, FDrawnPipe>& Drawn()
 {
 	static const std::map<std::string, FDrawnPipe> M = {
 		{"ranger", {1.56, 3.23, 0.045, 0.105, 0.76, false, 0, 1}},
+		{"gunner", {1.56, 3.23, 0.045, 0.105, 0.76, false, 0, 1}},  // STAND-IN: ranger's, until N2/N3
 		{"surveyor", {1.56, 3.23, 0.045, 0.105, 0.76, false, 0, 1}},
 		{"carrier", {1.56, 3.23, 0.045, 0.105, 0.76, false, 0, 1}},
 		{"drover", {1.21, 2.73, 0.045, 0.11, 0.8, false, 0, 1}},

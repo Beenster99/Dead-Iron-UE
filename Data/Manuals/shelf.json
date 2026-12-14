@@ -57,6 +57,13 @@
    "cloth": "#5b3a1e"
   },
   {
+   "kind": "gunner",
+   "name": "Morvern Gunner",
+   "pages": 184,
+   "trailer": false,
+   "cloth": "#24344a"
+  },
+  {
    "kind": "boxtrailer",
    "name": "Kilbrannan box trailer",
    "pages": 43,

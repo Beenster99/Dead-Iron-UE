@@ -19,10 +19,38 @@
  "vehicles": {
   "radioWait": 600,
   "conditions": [
-   {"id": "new", "name": "Refurbished", "about": "Through a dealer's workshop: sound, painted, nothing wrong. Start it and drive", "share": 1.0, "age": 0.0, "fix": "healthy"},
-   {"id": "rough", "name": "Runner", "about": "Worn and going rusty, low on oil and water, but it starts and drives", "share": 0.5, "age": 0.6, "fix": "neglected"},
-   {"id": "dead", "name": "Won't run", "about": "Old and rusty, and it won't start: something is wrong, for you to find", "share": 0.25, "age": 0.85, "fix": "random"},
-   {"id": "wreck", "name": "Wreck", "about": "A fixer-upper: rusted through in places, stood for years and seized up", "share": 0.08, "age": 0.97, "fix": "abandoned"}
+   {
+    "id": "new",
+    "name": "Refurbished",
+    "about": "Through a dealer's workshop: sound, painted, nothing wrong. Start it and drive",
+    "share": 1.0,
+    "age": 0.0,
+    "fix": "healthy"
+   },
+   {
+    "id": "rough",
+    "name": "Runner",
+    "about": "Worn and going rusty, low on oil and water, but it starts and drives",
+    "share": 0.5,
+    "age": 0.6,
+    "fix": "neglected"
+   },
+   {
+    "id": "dead",
+    "name": "Won't run",
+    "about": "Old and rusty, and it won't start: something is wrong, for you to find",
+    "share": 0.25,
+    "age": 0.85,
+    "fix": "random"
+   },
+   {
+    "id": "wreck",
+    "name": "Wreck",
+    "about": "A fixer-upper: rusted through in places, stood for years and seized up",
+    "share": 0.08,
+    "age": 0.97,
+    "fix": "abandoned"
+   }
   ]
  },
  "families": {
@@ -572,26 +600,218 @@
     }
    }
   },
-  "mirror": {"name": "Mirror", "variants": {"lorry": {"kg": 4.0, "price": 45}, "screen": {"kg": 1.5, "price": 25}, "wing": {"kg": 1.2, "price": 22}}},
-  "wiper": {"name": "Wiper arm and blade", "variants": {"short": {"kg": 0.5, "price": 16}, "long": {"kg": 0.8, "price": 22}}},
-  "airFilter": {"name": "Air filter", "variants": {"light": {"kg": 2.0, "price": 18}, "heavy": {"kg": 3.5, "price": 30}}},
-  "intakeHose": {"name": "Intake hose", "variants": {"any": {"kg": 0.5, "price": 6}}},
-  "oilPump": {"name": "Oil pump", "variants": {"light": {"kg": 3.5, "price": 45}, "heavy": {"kg": 4.5, "price": 70}}},
-  "reliefValve": {"name": "Oil pressure relief valve", "variants": {"any": {"kg": 0.3, "price": 8}}},
-  "tankGauze": {"name": "Tank gauze", "variants": {"any": {"kg": 0.6, "price": 10}}},
-  "fuelLine": {"name": "Fuel line", "variants": {"any": {"kg": 0.9, "price": 8}}},
-  "injector": {"name": "Injector", "variants": {"diesel": {"kg": 0.35, "price": 30}}},
-  "thermostat": {"name": "Thermostat", "variants": {"any": {"kg": 0.9, "price": 9}}},
-  "waterPump": {"name": "Water pump", "variants": {"light": {"kg": 3.0, "price": 40}, "heavy": {"kg": 3.5, "price": 60}}},
-  "fanBelt": {"name": "Fan belt", "variants": {"light": {"kg": 0.2, "price": 6}, "heavy": {"kg": 0.25, "price": 9}}},
-  "hose": {"name": "Radiator hose", "variants": {"light": {"kg": 0.5, "price": 7}, "heavy": {"kg": 0.7, "price": 10}}},
-  "distributor": {"name": "Distributor", "variants": {"petrol": {"kg": 1.6, "price": 40}}},
-  "condenser": {"name": "Condenser", "variants": {"petrol": {"kg": 0.06, "price": 4}}},
-  "points": {"name": "Contact points", "variants": {"petrol": {"kg": 0.03, "price": 4}}},
-  "rotor": {"name": "Rotor arm", "variants": {"petrol": {"kg": 0.02, "price": 3}}},
-  "distCap": {"name": "Distributor cap", "variants": {"petrol": {"kg": 0.18, "price": 8}}},
-  "coil": {"name": "Ignition coil", "variants": {"petrol": {"kg": 1.2, "price": 18}}},
-  "lead": {"name": "Plug lead", "variants": {"petrol": {"kg": 0.05, "price": 2}}}
+  "mirror": {
+   "name": "Mirror",
+   "variants": {
+    "lorry": {
+     "kg": 4.0,
+     "price": 45
+    },
+    "screen": {
+     "kg": 1.5,
+     "price": 25
+    },
+    "wing": {
+     "kg": 1.2,
+     "price": 22
+    }
+   }
+  },
+  "wiper": {
+   "name": "Wiper arm and blade",
+   "variants": {
+    "short": {
+     "kg": 0.5,
+     "price": 16
+    },
+    "long": {
+     "kg": 0.8,
+     "price": 22
+    }
+   }
+  },
+  "airFilter": {
+   "name": "Air filter",
+   "variants": {
+    "light": {
+     "kg": 2.0,
+     "price": 18
+    },
+    "heavy": {
+     "kg": 3.5,
+     "price": 30
+    }
+   }
+  },
+  "intakeHose": {
+   "name": "Intake hose",
+   "variants": {
+    "any": {
+     "kg": 0.5,
+     "price": 6
+    }
+   }
+  },
+  "oilPump": {
+   "name": "Oil pump",
+   "variants": {
+    "light": {
+     "kg": 3.5,
+     "price": 45
+    },
+    "heavy": {
+     "kg": 4.5,
+     "price": 70
+    }
+   }
+  },
+  "reliefValve": {
+   "name": "Oil pressure relief valve",
+   "variants": {
+    "any": {
+     "kg": 0.3,
+     "price": 8
+    }
+   }
+  },
+  "tankGauze": {
+   "name": "Tank gauze",
+   "variants": {
+    "any": {
+     "kg": 0.6,
+     "price": 10
+    }
+   }
+  },
+  "fuelLine": {
+   "name": "Fuel line",
+   "variants": {
+    "any": {
+     "kg": 0.9,
+     "price": 8
+    }
+   }
+  },
+  "injector": {
+   "name": "Injector",
+   "variants": {
+    "diesel": {
+     "kg": 0.35,
+     "price": 30
+    }
+   }
+  },
+  "thermostat": {
+   "name": "Thermostat",
+   "variants": {
+    "any": {
+     "kg": 0.9,
+     "price": 9
+    }
+   }
+  },
+  "waterPump": {
+   "name": "Water pump",
+   "variants": {
+    "light": {
+     "kg": 3.0,
+     "price": 40
+    },
+    "heavy": {
+     "kg": 3.5,
+     "price": 60
+    }
+   }
+  },
+  "fanBelt": {
+   "name": "Fan belt",
+   "variants": {
+    "light": {
+     "kg": 0.2,
+     "price": 6
+    },
+    "heavy": {
+     "kg": 0.25,
+     "price": 9
+    }
+   }
+  },
+  "hose": {
+   "name": "Radiator hose",
+   "variants": {
+    "light": {
+     "kg": 0.5,
+     "price": 7
+    },
+    "heavy": {
+     "kg": 0.7,
+     "price": 10
+    }
+   }
+  },
+  "distributor": {
+   "name": "Distributor",
+   "variants": {
+    "petrol": {
+     "kg": 1.6,
+     "price": 40
+    }
+   }
+  },
+  "condenser": {
+   "name": "Condenser",
+   "variants": {
+    "petrol": {
+     "kg": 0.06,
+     "price": 4
+    }
+   }
+  },
+  "points": {
+   "name": "Contact points",
+   "variants": {
+    "petrol": {
+     "kg": 0.03,
+     "price": 4
+    }
+   }
+  },
+  "rotor": {
+   "name": "Rotor arm",
+   "variants": {
+    "petrol": {
+     "kg": 0.02,
+     "price": 3
+    }
+   }
+  },
+  "distCap": {
+   "name": "Distributor cap",
+   "variants": {
+    "petrol": {
+     "kg": 0.18,
+     "price": 8
+    }
+   }
+  },
+  "coil": {
+   "name": "Ignition coil",
+   "variants": {
+    "petrol": {
+     "kg": 1.2,
+     "price": 18
+    }
+   }
+  },
+  "lead": {
+   "name": "Plug lead",
+   "variants": {
+    "petrol": {
+     "kg": 0.05,
+     "price": 2
+    }
+   }
+  }
  },
  "kinds": {
   "ranger": {
@@ -1077,6 +1297,67 @@
     "wheel": "wheel light",
     "axle": "axle trailer",
     "spring": "spring trailer"
+   }
+  },
+  "gunner": {
+   "code": "MO",
+   "class": "heavy",
+   "slots": {
+    "engine": "engine diesel-heavy",
+    "starter": "starter heavy",
+    "radiator": "radiator heavy",
+    "gearbox": "gearbox heavy",
+    "shaft": "shaft heavy",
+    "fan": "fan heavy",
+    "wheel": "wheel heavy",
+    "axle": "axle heavy",
+    "spring": "spring heavy",
+    "charging": "charging dynamo",
+    "fuelPump": "fuelPump diesel",
+    "fuelFilter": "fuelFilter diesel",
+    "injection": "injection diesel-heavy",
+    "glow": "glow diesel",
+    "sumpPlug": "sumpPlug any",
+    "oilFilter": "oilFilter any",
+    "rockerCover": "rockerCover heavy",
+    "cylinderHead": "cylinderHead heavy",
+    "sump": "sump heavy",
+    "rearSeal": "rearSeal heavy",
+    "regulator": "regulator heavy",
+    "fuseBox": "fuseBox any",
+    "fuse": "fuse any",
+    "bulbL": "bulb any",
+    "bulbR": "bulb any",
+    "earthStrap": "earthStrap any",
+    "clutch": "clutch heavy",
+    "releaseBearing": "releaseBearing heavy",
+    "joint": "joint heavy",
+    "hub": "hub heavy",
+    "halfShaft": "halfShaft heavy",
+    "drum": "drum heavy",
+    "shoes": "shoes heavy",
+    "brakeHose": "brakeHose heavy",
+    "masterCylinder": "masterCylinder heavy",
+    "trackRodEnd": "trackRodEnd heavy",
+    "steeringBox": "steeringBox heavy",
+    "damper": "damper heavy",
+    "shackle": "shackle heavy",
+    "mirrorL": "mirror lorry",
+    "mirrorR": "mirror lorry",
+    "wiperL": "wiper long",
+    "wiperR": "wiper long",
+    "airFilter": "airFilter heavy",
+    "intakeHose": "intakeHose any",
+    "oilPump": "oilPump heavy",
+    "reliefValve": "reliefValve any",
+    "tankGauze": "tankGauze any",
+    "fuelLine": "fuelLine any",
+    "injector": "injector diesel",
+    "thermostat": "thermostat any",
+    "waterPump": "waterPump heavy",
+    "fanBelt": "fanBelt heavy",
+    "hoseTop": "hose heavy",
+    "hoseBottom": "hose heavy"
    }
   }
  },
