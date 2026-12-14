@@ -338,7 +338,11 @@ void FDISprayJob::ApplyParams()
 	// Which way is up in the part's frame (drips run down).
 	const FVector Up = C->GetComponentTransform().InverseTransformVectorNoScale(FVector::UpVector);
 	M->SetVectorParameterValue(TEXT("UpInModel"), FLinearColor(float(Up.X), float(Up.Y), float(Up.Z), 0.f));
-	M->SetScalarParameterValue(TEXT("Wet"), JobAsked.Act == EAct::Blast ? 0.f : float(Wet));
+	// (Primer goes on and dries dead matt: a wet film's mirror gloss on it drew a silvery fringe round the
+	// sprayed patch, where the coarse coat's specks run past the fine mask's edge. 0.16.0, the person: "a sort
+	// of silvery edge to the area which is being sprayed and its distracting".)
+	const bool bMatt = JobAsked.Act == EAct::Blast || JobAsked.Act == EAct::Prime;
+	M->SetScalarParameterValue(TEXT("Wet"), bMatt ? 0.f : float(Wet));
 	M->SetScalarParameterValue(TEXT("Scan"), 0.f);
 	M->SetScalarParameterValue(TEXT("ScanT"), 0.f);
 	M->SetScalarParameterValue(TEXT("Flash"), 0.f);
@@ -349,7 +353,10 @@ void FDISprayJob::ApplyParams()
 	M->SetScalarParameterValue(TEXT("Wash"), bWash ? 1.f : 0.f);
 	M->SetScalarParameterValue(TEXT("WashGrime"), WashGrime);
 	const UDIWorkPaintSubsystem* Fine = UDIWorkPaintSubsystem::Get(C);
-	const bool bHide = !bWash && JobAsked.Act == EAct::Blast && Fine && Fine->HasMask(C) && !Fine->IsBroken(C);
+	// Priming and painting likewise: the fine mask draws the coat speck by speck (a first pass a mist, then
+	// solid), so the coarse coat over it only added a glossy, silvery halo past the work's edge (0.16.0, the
+	// person, of primer and paint both). Its runs and wet film stay for a part with no fine mask.
+	const bool bHide = !bWash && Fine && Fine->HasMask(C) && !Fine->IsBroken(C);
 	UMaterialInterface* Want = bHide ? nullptr : static_cast<UMaterialInterface*>(M);
 	if (C->GetOverlayMaterial() != Want && (C->GetOverlayMaterial() == M || C->GetOverlayMaterial() == nullptr)) C->SetOverlayMaterial(Want);
 }
