@@ -54,7 +54,9 @@ Data/Exhaust/exhaust.json.
    dark on a cold start and under load; nearly clear at a warm idle (the opacity comes from `Look`).
    Without the Niagara system (not built or not cooked) the old instanced sprites (`M_DIExhaustSmoke`) stand
    in, never the engine's checker-board.
-2. **The plume's body**: the older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
+2. **The plume's body**, only where the Niagara system isn't there (or `di.ExhaustFog 1`): the volumetric fog is
+   worked out in cells 16 to 32 pixels across at 4K, so by torchlight a cloud of it near by was a stack of grey
+   squares (0.16.0). The older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
    for steam). These are the engine's own volumetric fog, so the sun lights the smoke through, shadows fall
    through it, the sky light and the weather's height fog mix with it, and standing in the smoke looks right.
    Each volume's radial extinction comes from the puffs' thickness and spread, its albedo from their colour,
@@ -112,8 +114,8 @@ old `DIStackSmoke` (grey spheres) is gone. `/Game/Fix/M_StackSmoke` is no longer
 - **On the PC**, in the editor or **the packaged game** (`Tools/exhaust_test.ps1 -Editor ...` or `-Game <exe>`,
   estate by default, after `ue_build_exhaust.py`): a Ranger is stood in front of the player; `exhaust:material`
   needs her puffs drawn with `M_DIExhaustSmoke`, compiled (never the checker-board); `exhaust:niagara` needs
-  them drawn by `NS_DIExhaust`; then a camera by her stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs,
-  lit fog volumes and the right colour (haze and steam for hot), with a screenshot each
+  them drawn by `NS_DIExhaust`; then a camera by her stack; `exhaust:black`, `exhaust:grey`, `exhaust:blue`, `exhaust:hot` each need puffs
+  (lit fog volumes too without `NS_DIExhaust`) and the right colour (haze and steam for hot), with a screenshot each
   (`Saved/Screenshots/exhaust_<look>.png`); then a close camera 2.5 m off her side, level with the pipe:
   `exhaust:idle` (warm idle, opacity 0.3 at most: nearly clear), `exhaust:revving` and `exhaust:driving` (a
   wind past her as she moves) each need at least 10 puffs and opacity 0.15 or more; `exhaust:perf` (VSync off, uncapped) needs 58 fps or better (as the mud's check: a frame held to a 60 Hz screen reads 59.x) with black smoke at

@@ -1606,6 +1606,9 @@ def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec,
         try_set(m, "translucency_lighting_mode", mode)
     try_set(m, "used_with_niagara_sprites", True)
     try_set(m, "two_sided", True)
+    # Not in the front layer (as the glass, Tools/ue_build_vehicle_materials.py): in rain every drop near the eye would
+    # have its own ray-traced, hit-lit reflections, 3 to 4 ms of the frame at 4K for a glint a pixel wide.
+    try_set(m, "allow_front_layer_translucency", False)
     velocity_off = try_set(m, "output_translucent_velocity", False)
     g = Graph(m)
     uv = g.node(unreal.MaterialExpressionTextureCoordinate, coordinate_index=0)

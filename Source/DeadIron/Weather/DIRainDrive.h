@@ -4,8 +4,9 @@
 // her driver's eye, from behind (the chase view), through her cab from close outside, over her bonnet and down at the
 // ground beside her: standing, at speed, and stopped again, so what changes with her speed shows. Each view is held
 // two seconds, its frames timed, then pictured: <folder>/<rest|speed|stopped>_<view>.png. Logs "DI RAIN DRIVE ...".
-// -DIRainDriveKind=<kind> takes another truck. -DIRainDriveTry=cvar=value;cvar=value: at speed, the cab, the side
-// window and the smoke again with each console variable changed in turn (and put back), to find what draws something.
+// -DIRainDriveKind=<kind> takes another truck. -DIRainDriveTry=cvar=value;cvar=value: at speed, the cab, the bonnet
+// and the smoke again with each console variable changed in turn (and put back), to find what draws something
+// (-DIRainDriveRest: parked, not at speed).
 #pragma once
 
 #include "CoreMinimal.h"
