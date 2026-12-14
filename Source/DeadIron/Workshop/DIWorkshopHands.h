@@ -157,6 +157,34 @@ private:
 	uint8 Firing = 0;
 	UFUNCTION()
 	void OnRep_Firing();
+	// Bodywork with the filler (the person, 14 Dec 2026: "the filling and sanding of panels need their own sound
+	// effects and the tool in hand should change from a tub of filler to a sander"; "The sander should change the
+	// colour of the filled parts and there should be lots of dust created"): 0 nothing, 1 spreading filler, 2 sanding
+	// it. Everyone hears it (fill_spread_0, sand_0), sees the sander in hand while sanding, and sees its dust
+	// (NS_DISandDust) at BodyAt, where the pad meets the panel, along BodyNormal.
+	UPROPERTY(ReplicatedUsing = OnRep_Body)
+	uint8 Body = 0;
+	UPROPERTY(Replicated)
+	FVector_NetQuantize BodyAt = FVector::ZeroVector;
+	UPROPERTY(Replicated)
+	FVector_NetQuantizeNormal BodyNormal = FVector::UpVector;
+	UFUNCTION()
+	void OnRep_Body();
+	UFUNCTION(Server, Unreliable)
+	void ServerSetBody(uint8 B, FVector_NetQuantize At, FVector_NetQuantizeNormal N);
+	void SetBody(uint8 B, const FVector& At, const FVector& N);
+	bool bBodyTicked = false;
+	double BodySentAt = -1.0;
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> BodyLoop;
+	UPROPERTY(Transient)
+	TObjectPtr<class UNiagaraComponent> SandDust;
+	bool bDustTried = false;
+	double DustQuiet = 1e9;
+	float DustFloorZ = -1e9f;
+	void TickDust(float Dt);
+	// What the filler in hand is drawn as: the tub, or the sander once its panel wants sanding.
+	void ShowBodyTool(bool bSanderOwn);
 	// The impact wrench hammering a bolt (everyone hears it: impact_run_0, Tools/bench/make_air_sounds.py).
 	UPROPERTY(ReplicatedUsing = OnRep_Hammer)
 	bool bHammer = false;

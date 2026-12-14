@@ -30,7 +30,7 @@ A part keeps its dents when it comes off, and takes them back on with it.
 ## Fixing rust and holes
 
 1. **Blast** the part ([[blast-and-paint]]) back to bare steel: rust, old paint and cracked paint all come off.
-2. **Fill the holes** with the **Body filler**. It lives in your backpack: press **Tab** and put it on a key. Hold **Left mouse** at the panel. The filler goes into its holes and they close up from their edges. Keep holding and it is **sanded smooth**. The prompt shows how far you've got, and you can let go and carry on later.
+2. **Fill the holes** with the **Body filler**. It lives in your backpack: press **Tab** and put it on a key. Hold **Left mouse** at the panel. The filler goes into its holes and they close up from their edges. Keep holding and it is **sanded smooth**: the tub in your hand changes to an air sander, the filler turns from its wet pinkish khaki to a pale chalky grey where it is sanded, and plenty of fine dust comes off it. The prompt shows how far you've got, and you can let go and carry on later.
 3. **Prime** and **paint** the panel as usual. The filler is primed over with the rest of it.
 
 Primer and paint wait until the filler is sanded. Filler won't go onto rust or old paint, so blast first.

@@ -5,6 +5,7 @@
 #include <deque>
 #include <functional>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "Condition/Condition.h"
 #include "Condition/Filler.h"
@@ -59,6 +60,17 @@ bool ReadWeld(const DeadIronSim::Json& Root, WeldTuning& Out, std::string* Why)
 	Out.TorchLeadCm = W->Num("torchLeadCm", Out.TorchLeadCm);
 	Out.ArcW = W->Num("arcW", Out.ArcW);
 	Out.IdleW = W->Num("idleW", Out.IdleW);
+	Out.SizeStepCm = J->Num("sizeStepCm", Out.SizeStepCm);
+	Out.TurnStepDeg = J->Num("turnStepDeg", Out.TurnStepDeg);
+	Out.AutoDoneShare = W->Num("autoDoneShare", Out.AutoDoneShare);
+	if (const DeadIronSim::Json* B = Root.Get("bead"); B && B->IsObject())
+	{
+		Out.BeadWidthMm = B->Num("widthMm", Out.BeadWidthMm);
+		Out.BeadHeightMm = B->Num("heightMm", Out.BeadHeightMm);
+		Out.RipplePitchMm = B->Num("ripplePitchMm", Out.RipplePitchMm);
+		Out.GlowSeconds = B->Num("glowSeconds", Out.GlowSeconds);
+		Out.CoolSeconds = B->Num("coolSeconds", Out.CoolSeconds);
+	}
 	std::string Bad;
 	if (!(Out.PlateCm >= 10 && Out.PlateCm <= 100)) Bad = "plate.plateCm not 10 to 100";
 	else if (!(Out.ThickMm > 0 && Out.ThickMm <= 6)) Bad = "plate.thickMm not above 0 and at most 6";
@@ -73,6 +85,13 @@ bool ReadWeld(const DeadIronSim::Json& Root, WeldTuning& Out, std::string* Why)
 	else if (!(Out.EdgeNearCm > 0)) Bad = "welder.edgeNearCm not above 0";
 	else if (!(Out.TorchLeadCm >= 100)) Bad = "welder.torchLeadCm under a metre";
 	else if (!(Out.ArcW > Out.IdleW && Out.IdleW >= 0)) Bad = "welder: arcW not above idleW";
+	else if (!(Out.SizeStepCm > 0 && Out.SizeStepCm <= 5)) Bad = "plate.sizeStepCm not above 0 and at most 5";
+	else if (!(Out.TurnStepDeg > 0 && Out.TurnStepDeg <= 45)) Bad = "plate.turnStepDeg not above 0 and at most 45";
+	else if (!(Out.AutoDoneShare > 0.5 && Out.AutoDoneShare <= 1)) Bad = "welder.autoDoneShare not above 0.5 and at most 1";
+	else if (!(Out.BeadWidthMm >= 3 && Out.BeadWidthMm <= 15)) Bad = "bead.widthMm not 3 to 15";
+	else if (!(Out.BeadHeightMm > 0 && Out.BeadHeightMm <= Out.BeadWidthMm / 2)) Bad = "bead.heightMm not above 0 and at most half its width";
+	else if (!(Out.RipplePitchMm >= 1 && Out.RipplePitchMm <= 10)) Bad = "bead.ripplePitchMm not 1 to 10";
+	else if (!(Out.GlowSeconds > 0 && Out.CoolSeconds > Out.GlowSeconds)) Bad = "bead: coolSeconds not above glowSeconds above 0";
 	if (!Bad.empty())
 	{
 		if (Why) *Why = "weld.json: " + Bad;
@@ -96,6 +115,10 @@ std::vector<Spot> OpenSpots(const std::vector<DeadIronWorkshop::GlbPrimitive>& P
 {
 	std::vector<Spot> Out;
 	if (Cut <= 0 || StepM <= 0) return Out;
+	// (One spot a quarter step, each way the metal faces: a rebuilt door's thousands of tiny triangles gave 200,000 spots
+	// nearly on top of each other, and joining them into holes held the game 2 to 3 seconds a plate, 14 Dec 2026.)
+	std::unordered_set<long long> Had;
+	const double Fine = StepM / 4;
 	for (const DeadIronWorkshop::GlbPrimitive& G : Prims)
 	{
 		if (!DeadIronCondition::Holey(Part, G.Material) || G.Pos.empty()) continue;
@@ -126,17 +149,26 @@ std::vector<Spot> OpenSpots(const std::vector<DeadIronWorkshop::GlbPrimitive>& P
 					// Her design frame (the paint material's D): x and z turned about, the pivot added.
 					const V3 D(-(P.x + Pivot.x), P.y + Pivot.y, -(P.z + Pivot.z));
 					const double Pr = DeadIronCondition::Prone(Bx[0], Bx[1], Bx[2], Bx[3], D.y, Nr.y);
-					if (DeadIronCondition::At(D, Pr) < Cut) Out.push_back(Spot{P, Nr});
+					if (DeadIronCondition::At(D, Pr) >= Cut) continue;
+					const double Ax = std::fabs(Nr.x), Ay = std::fabs(Nr.y), Az = std::fabs(Nr.z);
+					const int Way = Ax >= Ay && Ax >= Az ? (Nr.x < 0 ? 0 : 1) : Ay >= Az ? (Nr.y < 0 ? 2 : 3) : (Nr.z < 0 ? 4 : 5);
+					if (Had.insert(CellKey(P, Fine) * 6 + Way).second) Out.push_back(Spot{P, Nr});
 				}
 		}
 	}
 	return Out;
 }
 
+double DepthOf(const PartPlate& P, double Least)
+{
+	// (A plate laid over a curve: its corners can stand off its middle's plane by a few centimetres on a wing.)
+	return std::max(Least, std::min(0.10, 0.3 * std::max(P.HalfU, P.HalfV)));
+}
+
 bool Covers(const PartPlate& P, const V3& At, double Depth)
 {
 	const V3 D = At - P.C;
-	return std::fabs(D.Dot(P.U)) <= P.HalfU && std::fabs(D.Dot(P.V())) <= P.HalfV && std::fabs(D.Dot(P.N)) <= Depth;
+	return std::fabs(D.Dot(P.U)) <= P.HalfU && std::fabs(D.Dot(P.V())) <= P.HalfV && std::fabs(D.Dot(P.N)) <= DepthOf(P, Depth);
 }
 
 namespace PlateDetail
@@ -218,7 +250,7 @@ std::vector<bool> UnderPlates(const std::vector<Spot>& Open, const std::vector<P
 		if (bWeldedOnly && !P.IsWelded()) continue;
 		// Under it, and the rest of the hole it was cut for (the patch shaped to the hole closes it).
 		for (size_t I = 0; I < Open.size(); ++I)
-			if (!Under[I] && Covers(P, Open[I].P)) Under[I] = true;
+			if (!Under[I] && Open[I].N.Dot(P.N) > 0.2 && Covers(P, Open[I].P)) Under[I] = true;
 		const long long S = SeedOf(Open, P);
 		if (S >= 0)
 			for (size_t I : HoleFrom(Open, G, size_t(S), 0, false)) Under[I] = true;
@@ -241,12 +273,13 @@ std::string StickCheck(const std::string& Part, const DeadIronWorkshop::PartFini
 }
 
 bool Fit(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, const WeldTuning& T, PartPlate& Out,
-	std::string* Why)
+	std::string* Why, const std::vector<bool>* UnderIn)
 {
 	const double Step = T.SampleCm / 100.0, Reach = T.ReachCm / 100.0, Over = T.OverlapCm / 100.0;
 	const double Link = Step * 2.2;
 	// The spots still open on the face toward you, not under a plate already (nor in a hole one was cut for).
-	const std::vector<bool> Under = UnderPlates(Open, Already, false, Link);
+	const std::vector<bool> Own = UnderIn ? std::vector<bool>() : UnderPlates(Open, Already, false, Link);
+	const std::vector<bool>& Under = UnderIn ? *UnderIn : Own;
 	std::vector<bool> Free(Open.size(), false);
 	bool bAnyNear = false;
 	size_t Seed = size_t(-1);
@@ -341,6 +374,79 @@ bool Fit(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, c
 	return true;
 }
 
+void ClampSize(double& HalfU, double& HalfV, const WeldTuning& T)
+{
+	const double Area = (T.PlateCm / 100.0) * (T.PlateCm / 100.0), LongHalf = T.LongestCm / 200.0, LeastHalf = T.SmallestCm / 200.0;
+	HalfU = std::clamp(HalfU, LeastHalf, LongHalf);
+	HalfV = std::clamp(HalfV, LeastHalf, LongHalf);
+	// (More steel than one plate: the long way shortened to fit, the short way kept.)
+	if (4 * HalfU * HalfV > Area)
+	{
+		double& Long = HalfU >= HalfV ? HalfU : HalfV;
+		double& Short = HalfU >= HalfV ? HalfV : HalfU;
+		Short = std::min(Short, std::sqrt(Area) / 2);
+		Long = std::clamp(Area / (4 * Short), LeastHalf, LongHalf);
+	}
+}
+
+V3 AcrossAt(const V3& N, double Turn)
+{
+	V3 A, B;
+	Basis(N, A, B);
+	return (A * std::cos(Turn) + B * std::sin(Turn)).Normalized();
+}
+
+double TurnOf(const V3& N, const V3& U)
+{
+	V3 A, B;
+	Basis(N, A, B);
+	return std::atan2(U.Dot(B), U.Dot(A));
+}
+
+bool PlaceFree(const std::vector<Spot>& Open, const std::vector<PartPlate>& Already, const V3& At, const V3& Toward, double Turn, double HalfU,
+	double HalfV, const WeldTuning& T, PartPlate& Out, std::string* Why, const std::vector<bool>* UnderIn)
+{
+	const double Link = T.SampleCm / 100.0 * 2.2;
+	V3 N = Toward.LengthSq() > 1e-12 ? Toward.Normalized() : V3(0, 0, 1);
+	ClampSize(HalfU, HalfV, T);
+	PartPlate P;
+	P.N = N;
+	P.U = AcrossAt(N, Turn);
+	P.HalfU = HalfU;
+	P.HalfV = HalfV;
+	// (On the panel's face, half its own gauge and a whisker proud of it: the drawn plate lies on the panel itself.)
+	P.C = At + N * (T.ThickMm / 2000.0 + 0.0008);
+	// The hole it goes over: the open spot under it nearest its middle, on this face, not plated already.
+	const std::vector<bool> Own = UnderIn ? std::vector<bool>() : UnderPlates(Open, Already, false, Link);
+	const std::vector<bool>& Under = UnderIn ? *UnderIn : Own;
+	long long Seed = -1;
+	double Best = 1e9;
+	bool bPlated = false;
+	for (size_t I = 0; I < Open.size(); ++I)
+	{
+		if (Open[I].N.Dot(N) < 0.2 || !Covers(P, Open[I].P)) continue;
+		if (Under[I])
+		{
+			bPlated = true;
+			continue;
+		}
+		const double D = (Open[I].P - At).Length();
+		if (D < Best)
+		{
+			Best = D;
+			Seed = (long long)I;
+		}
+	}
+	if (Seed < 0)
+	{
+		if (Why) *Why = bPlated ? "Every hole under it is plated already: slide it over another." : "No hole under the plate: slide it over one.";
+		return false;
+	}
+	P.Seed = Open[size_t(Seed)].P;
+	Out = P;
+	return true;
+}
+
 int CoatSig(const DeadIronWorkshop::PartFinish& F)
 {
 	const std::hash<std::string> H;
@@ -370,19 +476,25 @@ V3 SegmentMid(const PartPlate& P, int Seg)
 
 int SegmentNear(const PartPlate& P, const V3& At, double NearM)
 {
+	// Across the plate's face: where the look meets the panel beside an edge, or the plate by it, at any height the plate
+	// laid over a curve reaches (0.13.0..0.16.0 measured in 3D from its flat middle plane: the edges over a curve hid).
+	const V3 D = At - P.C, Vv = P.V();
+	if (std::fabs(D.Dot(P.N)) > DepthOf(P) + NearM) return -1;
+	const double X = D.Dot(P.U), Y = D.Dot(Vv);
+	static const double Su[4] = {-1, 1, 1, -1}, Sv[4] = {-1, -1, 1, 1};
 	int Best = -1;
 	double BestD = NearM;
 	for (int E = 0; E < 4; ++E)
 	{
-		const V3 A = Corner(P, E), B = Corner(P, E + 1);
-		const V3 AB = B - A;
-		const double L2 = AB.LengthSq();
+		const double Ax = Su[E] * P.HalfU, Ay = Sv[E] * P.HalfV, Bx = Su[(E + 1) % 4] * P.HalfU, By = Sv[(E + 1) % 4] * P.HalfV;
+		const double Lx = Bx - Ax, Ly = By - Ay, L2 = Lx * Lx + Ly * Ly;
 		if (L2 <= 1e-12) continue;
-		const double T = std::clamp((At - A).Dot(AB) / L2, 0.0, 1.0);
-		const double D = (At - (A + AB * T)).Length();
-		if (D <= BestD)
+		const double T = std::clamp(((X - Ax) * Lx + (Y - Ay) * Ly) / L2, 0.0, 1.0);
+		const double Dx = X - (Ax + Lx * T), Dy = Y - (Ay + Ly * T);
+		const double Dd = std::sqrt(Dx * Dx + Dy * Dy);
+		if (Dd <= BestD)
 		{
-			BestD = D;
+			BestD = Dd;
 			Best = E * EdgeSegs + std::min(EdgeSegs - 1, int(T * EdgeSegs));
 		}
 	}
@@ -402,6 +514,15 @@ bool WeldRun(PartPlate& P, int Seg)
 	const uint32_t Bit = 1u << uint32_t(Seg);
 	if (P.Welded & Bit) return false;
 	P.Welded |= Bit;
+	return true;
+}
+
+bool AutoFinish(PartPlate& P, const WeldTuning& T)
+{
+	if (P.IsWelded()) return false;
+	const int Need = int(std::ceil(T.AutoDoneShare * 4 * EdgeSegs - 1e-9));
+	if (RunsWelded(P) < Need) return false;
+	P.Welded = AllWelded;
 	return true;
 }
 
