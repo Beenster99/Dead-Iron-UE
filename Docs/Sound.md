@@ -134,7 +134,7 @@ over her, no footsteps); a fault mostly shows as what her engine *does*. So:
 | rich | a clogged air filter, a flooding carb | a low woolly burble under her; the odd bang on the overrun | about -20 dB |
 
 The recordings are `Data/Sounds/Faults` (credits there), read loose like the chassis pieces
-(`UDITruckSound::FaultGrains`), kept by `Tools/sound/check_sounds_kept.py`, and the packaged sound check fails if any
+(`UDITruckSound::FaultGrains`), listed by `Tools/sound/check_sounds_elevenlabs.py`, and the packaged sound check fails if any
 isn't read. SimTest `fault_sound_test` checks each is heard at its level, adds nothing without the files or on a sound
 truck, and that a dead cylinder bangs now and then, not every cycle.
 
@@ -230,6 +230,39 @@ hum, the rumble up her frame, the howl on a hard road, her joints' creaks and ev
 is and duller from far off; the wash round her wheels; and three plunges (SimTest `water_voice_test`, "Recorded
 water"). Missing files fall back to the computed voices.
 
+## Every sound is ElevenLabs' (10 December 2026)
+
+The person, 10 December 2026: "i wanted ALL sounds to be from eleven labs now, the old sounds can all be removed". This
+retires the earlier rule to keep Dead Iron's engine start and running recordings. Every audio file the game plays is now
+an ElevenLabs sound-effects take, and nothing heard in the game is computed:
+
+- **Remade in place, same names.** Dead Iron's recordings still played (her diesel loops, the load layer, the starter
+  and its letting go, the gear lever, the tools' clinks, hits, pumps and ratchets, the starting spray, a bolt dropped,
+  and her chassis' 96 creaks, bangs, rattles and load clatters), the files that were computed or cut from Dead Iron's
+  (the jack's strokes, creaks and letting down, the torque wrench's beep, the telephone, a part put down, the special
+  machines' sprocket, coupling, winch clutch and cable), and the person's own exhaust bang (Data/Sounds/Faults). Each is
+  set to the loudness of the file it replaced (`Tools/sound/elevenlabs_levels.json`), so the mix holds and nothing that
+  plays them changed. Dead Iron's unused tool recordings (brush, grinder, spin, squeal, weld) are gone.
+- **Her engine is her recordings alone.** The computed pipes (`Sim/TruckSound/Pipes`) are never heard: her four diesel
+  loops play at their full level, crossfaded by revs at the revs each was measured to run at (idle 780, 1,110, 1,840 and
+  2,400 rpm, `Fix/DIEngineAudio` Loops), each looped from its steadiest four seconds. A misfire still dips her voice.
+- **Her engine bay, recorded** (`Sim/TruckSound/Layers`, `Data/Sounds/Truck`): the fan, the idle rattle and cracked
+  injectors' spurts are loops; the solenoid's click and clunk, a stall and the cooling ticks are takes played whole.
+- **Her tyres, frame and body, recorded** (`Sim/TruckSound/Ground`, `Data/Sounds/Ground`): the lugs and a hard road's
+  hiss, the rumble up her frame, tyres sliding, the air past her and her belly scraping are loops; stones knocking under
+  her, blows into her body and her steel and tin ringing are takes. The sim still decides when and how hard.
+- **The rest**: a roller door's thumps and the ping's call tone (`Game/DISoundBank` "door_thump", "ping"), the shed
+  radio's static between stations (`Data/Sounds/Radio/radio_hiss.wav`, `Upgrades/DIShedRadio`); the hoist's and roller
+  door's computed hums are silent (their recorded motor layers carry them).
+
+Each new recording is set to the computed sound's loudness by SimTest `truck_sound_test` ("Recorded layers", "Recorded
+ground, the rest"). The computed code stays only as the fallback if a file can't be read, and the packaged sound check
+fails the release if any of them isn't read (`ADISoundCheck`). Every audio file under `Data/Sounds` and
+`Data/UI/Sounds` is listed in `Tools/sound/elevenlabs_sounds.sha256`; `Tools/sound/check_sounds_elevenlabs.py` (SimTest
+workflow) fails on a file that isn't (it replaces the old `check_sounds_kept.py`). All the prompts are in
+`Tools/sound/make_elevenlabs.py` (`--fetch RAW`, then `RAW` to cut, loop and level); the raw takes are in the project
+files (soundscape/all-el/raw). The old makers of computed or Dead Iron-cut sounds are deleted.
+
 ## Rooms, distance and occlusion
 
 - **Rooms.** `Game/DIAcoustics` (a world subsystem) switches Unreal's reverb with where the local player is: her cab
@@ -247,3 +280,57 @@ water"). Missing files fall back to the computed voices.
 
 - Footsteps (Dead Iron has none).
 - The engine's MetaSound (`/Game/Fix/Sounds/MS_Engine`) is still not built; the crossfaded loops play instead.
+
+## 0.15.0's silent idle, and every sound layered (10 December 2026)
+
+0.15.0 cranked and then idled in silence. Each truck's recorded engine loops (Fix/DIEngineAudio) were started
+when it was built and left playing at volume 0.001 while it was off; Unreal culls a voice that quiet and a culled
+one never came back. The computed pipes had covered this up until PR 600 switched them off. A parked fleet's
+whispering loops also held voices that the doors and tools needed. Now a loop starts when it is wanted and stops
+when it is not (KeepAlive). Engine voices have priority 4 and are always looping, whatever their import says.
+
+The voice limit is 256 (Config/DefaultEngine.ini). The packaged sound check (ADISoundCheck, Tools/sound_test.ps1)
+now also:
+- takes a recorded engine beside the listener through off, cranking and idling, and fails unless every loop it
+  wants is playing and not virtualised;
+- plays every sound in `Required()` at once, on top of the weather and that engine, and fails if any one of them
+  is dropped, virtualised or stops before 80% of its length (or of the 5 s watched).
+Any new recorded sound goes in `Required()` so that it is checked too.
+
+Rain and a thin engine (same day): with rain on a roof the person heard only the rain. The ElevenLabs roof
+drumming played at 1.4× the open rain and buried the recorded engine, which since PR 600 had nothing under it.
+The roof factor is now 0.55 (FRainVoice::LevelFor). The recorded engine is louder (Volume 1.8, Light 0.75), its
+low-pass opens from 6 kHz, not 3.2 kHz, and each loop gains a body layer: the same recording an octave down under
+a 450 Hz low-pass, at 0.4 (the Scout "sounded like a 250cc").
+
+Bigger engines (0.15.1): every truck's engine loops (idle, low, mid, high, load) and the Scout's petrol loops were
+remade from "big" prompts in Tools/sound/make_elevenlabs.py: a ten-litre six-cylinder diesel with a deep bass exhaust
+and clatter on top, a howl and turbo whine at the top end and under load, and a four-litre straight-six petrol for
+the Scout. They are much darker than the old takes (spectral centroid about 1 kHz, was 3.9 kHz). The steadiest of two
+takes each was used. Raw takes are in /mnt/project-files/soundscape/all-el/raw-big (1,840 credits). The loops keep their
+slots' revs. Each needs Tools/ue_build_fix.py on the PC to import.
+
+## Every truck's engine from the person's own recordings (11 December 2026)
+
+The person recorded a Land Rover 101 and their own Scout and asked for them on every vehicle: the starts used "across the
+board", the battery-to-catch phase varied so each vehicle sounds different, louder with the revs, deeper for bigger
+engines, and knock and tap sitting behind the engine. They are the one exception to "every sound from ElevenLabs"
+(Tools/sound/own_recordings.sha256; the check reads both lists).
+
+- **Sounds**: Tools/sound/make_recorded_engines.py cuts Data/Sounds/Engines from Tools/sound/recordings and writes
+  engines.json. Two sets (lr101, scout), each: the WHOLE idle take as a loop (short loops of a real recording are heard
+  repeating), three rev loops built from slices of the real revving measured at those revs (louder each step, about
+  +10 dB idle to top), the starter turning it over at five speeds (slower = time-stretched, only a quarter into pitch,
+  quieter), hot/warm/cold catches from Startup 1 and 2 (not 3), a stop and a stall. Plus mech_knock and mech_tap
+  (ElevenLabs, the sound board's) played 16 and 20 dB under the engine.
+- **Kinds** (engines.json "kinds"): every diesel truck plays the Scout's set (the person, 11 Dec 22:28: the LR101 made
+  them all sound like petrol V8s), at a depth by size (pitch 1.0 the Scout down to 0.75 the Thane) with more low note
+  (the loops an octave down under a low-pass) the bigger it is. Only the Gunner (a real LR101) plays the V8. The V3 pilot keeps its own bed. Sim/TruckSound/RecordedEngine is the plan (SimTest/EngineVoice).
+- **In play** (Fix/DIEngineAudio): her revs are put in the recording's terms (her idle its idle, her governed top 10 %
+  past its top loop), the two loops either side crossfaded, each two-headed. Cranking plays the crank loops either side
+  of the model's own cranking speed (165 rpm healthy, about 130 on a weak battery, 80 flat), so a flat battery labours as
+  the model makes it; the running loops stay silent until she fires. Her catch is picked by her coolant (cold under
+  30 C, hot over 65 C), and each start rolls its own small pitch, starter-note and level difference, each kind leaning
+  its own way.
+- **On the PC**: Tools/ue_build_fix.py imports Data/Sounds/Engines to /Game/Fix/Sounds. Until it has run, every truck
+  plays the old loops. The sound check runs a Ranger's recorded engine and requires every file.

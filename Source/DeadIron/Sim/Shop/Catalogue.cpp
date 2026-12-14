@@ -1,5 +1,6 @@
 #include "Shop/Catalogue.h"
 
+#include "Loop/Scarcity.h"
 #include "Vehicle/SimJson.h"
 
 #include <algorithm>
@@ -381,6 +382,26 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 		Items.push_back(I);
 	}
 
+	// ---- shed equipment that is a machine of its own (shop.json "shedKit"): the engine crane ----
+	if (const Json* Shed = Shop.Get("shedKit"); Shed && Shed->IsArray())
+		for (const Json& E : Shed->A)
+		{
+			Item I;
+			I.Aisle = EAisle::Kit;
+			const std::string Id = E.Str("id");
+			I.Sku = "kit/" + Id;
+			I.Number = Num3("K", ++Number);
+			I.Name = E.Str("name", Id);
+			I.Group = E.Str("group", "equipment");
+			I.Kg = E.Num("kg", 1.0);
+			I.Price = static_cast<int>(E.Num("price"));
+			I.For = E.Str("for");
+			I.Stands = E.Str("stands");
+			I.bTwoHands = true;
+			if (Id.empty() || I.Stands.empty() || I.Price <= 0) return Fail(Error, "shop.json: the shed kit " + Id + " needs a price and what it stands");
+			Items.push_back(I);
+		}
+
 	// ---- consumables ----
 	const Json* Cons = Shop.Get("consumables");
 	if (!Cons || !Cons->IsArray()) return Fail(Error, "shop.json: no consumables");
@@ -427,6 +448,12 @@ bool Catalogue::Build(const Json& Shop, const Json& Prices, const Json& Index,
 
 	for (size_t K = 0; K < Items.size(); ++K)
 		if (!BySku.insert({Items[K].Sku, K}).second) return Fail(Error, "two things share the id " + Items[K].Sku);
+	// (The list price kept, for the Economy level's Reprice; fuel known by what it is.)
+	for (Item& I : Items)
+	{
+		I.ListPrice = I.Price;
+		I.bFuel = I.Sku == "use/diesel" || I.Sku == "use/petrol" || I.Sku == "use/dieselDrum" || I.Sku == "kit/jerry" || I.Sku == "kit/petrol";
+	}
 	return true;
 }
 
@@ -458,6 +485,19 @@ const Item* Catalogue::ForPlace(const std::string& Kind, const std::string& Plac
 	return nullptr;
 }
 
+bool Catalogue::Hidden(const std::string& Kind) const
+{
+	return !Kind.empty() && std::find(HiddenKinds.begin(), HiddenKinds.end(), Kind) != HiddenKinds.end();
+}
+
+std::vector<std::pair<std::string, std::string>> Catalogue::ShownKinds() const
+{
+	std::vector<std::pair<std::string, std::string>> Out;
+	for (const std::pair<std::string, std::string>& K : KindList)
+		if (!Hidden(K.first)) Out.push_back(K);
+	return Out;
+}
+
 std::vector<Group> Catalogue::Groups(EAisle Aisle, const std::string& Kind) const
 {
 	std::vector<Group> Out = Aisle == EAisle::Parts ? PartGroups : Aisle == EAisle::Kit ? KitGroups : Aisle == EAisle::Upgrades ? UpgradeGroups : std::vector<Group>();
@@ -487,7 +527,9 @@ std::vector<const Item*> Catalogue::List(const Filter& F) const
 	std::vector<const Item*> Out;
 	for (const Item& I : Items)
 	{
-		// A search looks along every aisle; otherwise the aisle's own.
+		// A search looks along every aisle; otherwise the aisle's own. A kind the team hasn't discovered
+		// isn't in the book at all (Hide).
+		if (I.Aisle == EAisle::Parts && Hidden(I.Kind)) continue;
 		if (Words.empty() && I.Aisle != F.Aisle) continue;
 		if (Words.empty() && I.Aisle == EAisle::Parts && (!F.Kind.empty() || !F.Kinds.empty()) && I.Kind != F.Kind
 			&& std::find(F.Kinds.begin(), F.Kinds.end(), I.Kind) == F.Kinds.end()) continue;
@@ -550,6 +592,7 @@ std::vector<Chapter> Catalogue::Contents(int PerPage) const
 	};
 	for (const std::pair<std::string, std::string>& K : KindList)
 	{
+		if (Hidden(K.first)) continue;
 		Chapter Ch;
 		Ch.Kind = K.first;
 		Ch.Name = K.second;
@@ -602,6 +645,40 @@ int Catalogue::PageOf(EAisle Aisle, const std::string& Kind, const std::string& 
 	return 0;
 }
 
+void Catalogue::Reprice(double Prices, double Fuel)
+{
+	LastPrices = Prices;
+	LastFuel = Fuel;
+	for (Item& I : Items)
+	{
+		if (I.ListPrice <= 0) I.ListPrice = I.Price;
+		if (I.ListPrice <= 0) continue;
+		I.Price = std::max(1, static_cast<int>(std::lround(I.ListPrice * Prices * (I.bFuel ? Fuel : 1.0) * std::max(1.0, I.Premium))));
+	}
+}
+
+void Catalogue::SetScarcity(const DeadIronLoop::ScarcityTuning& T)
+{
+	for (Item& I : Items)
+	{
+		if (I.Aisle != EAisle::Parts) continue;
+		const std::string Place = I.Places.empty() ? std::string() : I.Places.front();
+		I.bBig = T.IsBig(Place, I.Group, I.Kg);
+		const DeadIronLoop::RarityRule* R = T.ScarceRule(I.Kind, Place, I.Group, I.Kg);
+		const DeadIronLoop::RarityRule& Own = R ? *R : T.Rule(DeadIronLoop::ERarity::Common);
+		I.bScarce = R != nullptr;
+		I.Premium = R ? R->Premium : 1.0;
+		I.NewIn = R ? R->NewIn : 1.0;
+		I.ReconBy = R ? R->ReconBy : 1.0;
+		I.UsedBy = R ? R->UsedBy : 1.0;
+		I.OrderDays = I.bBig ? Own.OrderDays : 0;
+		I.Supply = I.bBig ? Own.Words : std::string();
+	}
+	Reprice(LastPrices, LastFuel);
+}
+
+int Catalogue::ListOf(const Item& I) { return std::max(1, static_cast<int>(std::lround(I.Price / std::max(1.0, I.Premium)))); }
+
 int Catalogue::Price(const Item& I, EGrade G) const
 {
 	if (G == EGrade::New || I.Aisle != EAisle::Parts) return I.Price;
@@ -637,6 +714,8 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		if (I.bAddon) D.push_back("Extra: not on her as she comes");
 		if (!I.Paints.empty()) D.push_back("Takes paint: " + Join(I.Paints));
 		if (!I.Bare.empty()) D.push_back("Also: " + Join(I.Bare));
+		// (Game loop L3) How easily a big part is had, and how long one takes to order when none is in.
+		if (I.bBig) D.push_back("Supply: " + I.Supply + "; when none is in, an order takes " + DeadIronLoop::DaysWords(I.OrderDays) + (I.Premium > 1.001 ? ", and it costs over the list" : ""));
 		D.push_back("Comes: new");
 		D.push_back("Arrives: on the pallet in the shed");
 	}
@@ -654,6 +733,12 @@ std::vector<std::string> Catalogue::Details(const Item& I) const
 		D.push_back("Wears: bent or rusted through, it does less until it is put right");
 		D.push_back("Comes: new");
 		D.push_back("Arrives: on the pallet in the shed");
+	}
+	else if (I.Aisle == EAisle::Kit && !I.Stands.empty())
+	{
+		if (!I.For.empty()) D.push_back("Does: " + I.For);
+		D.push_back("Weight: " + Trim1(I.Kg) + " kg, pushed about on its castors");
+		D.push_back("Arrives: stood on the floor beside the truck bay in the shed (one to a shed)");
 	}
 	else if (I.Aisle == EAisle::Kit)
 	{

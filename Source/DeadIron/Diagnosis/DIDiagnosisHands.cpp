@@ -62,6 +62,22 @@ FString DiagPlaceTest(EDIServicePoint P, FName Tool, bool bHandsEmpty, const FDI
 	default: return FString();
 	}
 }
+
+// What a player's hands test where they look: the tool in their right hand (or their empty hands), and failing
+// that the torch in their left (Kit/DIKitComponent TorchInLeft: the torch is held left, the right hand free).
+FString DiagPartTestKit(const UDIKitComponent* K, FName Part, const UDITeardownComponent* On)
+{
+	FString Out = DiagPartTest(K->InHand(), K->HandsEmpty(), Part, On);
+	if (Out.IsEmpty() && K->TorchInLeft()) Out = DiagPartTest(UDIKitComponent::TorchKind, false, Part, On);
+	return Out;
+}
+
+FString DiagPlaceTestKit(const UDIKitComponent* K, EDIServicePoint P, const FDIFixView& V)
+{
+	FString Out = DiagPlaceTest(P, K->InHand(), K->HandsEmpty(), V);
+	if (Out.IsEmpty() && K->TorchInLeft()) Out = DiagPlaceTest(P, UDIKitComponent::TorchKind, false, V);
+	return Out;
+}
 } // namespace DIDiagnosisHandsDetail
 using namespace DIDiagnosisHandsDetail;
 
@@ -213,7 +229,7 @@ void UDIDiagnosisHands::WatchTests(float Dt)
 	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	UDIFixComponent* F = FH ? FH->AimedTruck() : nullptr;
 	const EDIServicePoint P = FH ? FH->Aimed() : EDIServicePoint::None;
-	const bool bTest = F && K && !K->Carrying() && F->Reachable(P).IsEmpty() && !DiagPlaceTest(P, K->InHand(), K->HandsEmpty(), F->View()).IsEmpty();
+	const bool bTest = F && K && !K->Carrying() && F->Reachable(P).IsEmpty() && !DiagPlaceTestKit(K, P, F->View()).IsEmpty();
 	if (!bTest || LookOn.Get() != F || LookAt != P)
 	{
 		LookOn = bTest ? F : nullptr;
@@ -234,7 +250,7 @@ void UDIDiagnosisHands::WatchPartTests(float Dt)
 	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	UDITeardownComponent* T = WH ? WH->AimedTruck() : nullptr;
 	const FName Part = WH ? WH->AimedPart() : NAME_None;
-	const bool bTest = T && K && !K->Carrying() && !DiagPartTest(K->InHand(), K->HandsEmpty(), Part, T).IsEmpty();
+	const bool bTest = T && K && !K->Carrying() && !DiagPartTestKit(K, Part, T).IsEmpty();
 	if (!bTest || PartOn.Get() != T || PartAt != Part)
 	{
 		PartOn = bTest ? T : nullptr;
@@ -255,7 +271,7 @@ void UDIDiagnosisHands::ServerLookedPart_Implementation(UDITeardownComponent* T,
 	const UDIKitComponent* K = UDIKitComponent::Of(GetOwner());
 	ADITruck* Truck = T ? T->Truck() : nullptr;
 	if (!Who || !D || !K || !Truck || K->Carrying() || FVector::Dist(Who->GetActorLocation(), Truck->GetActorLocation()) > HostNear) return;
-	const FString Place = DiagPartTest(K->InHand(), K->HandsEmpty(), Part, T);
+	const FString Place = DiagPartTestKit(K, Part, T);
 	if (Place.IsEmpty()) return;
 	D->HostLookedAt(Truck, Place, Who->GetPlayerState() ? Who->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
 	// The spark tester: its spark is seen in its gap, at the part it is held on.
@@ -350,7 +366,7 @@ void UDIDiagnosisHands::ServerLooked_Implementation(UDIFixComponent* F, EDIServi
 	ADITruck* T = F ? F->Truck() : nullptr;
 	FVector At;
 	if (!Who || !D || !K || !T || K->Carrying() || !F->PointAt(P, At) || FVector::Dist(Who->GetActorLocation(), At) > UDIFixHands::HostNear) return;
-	const FString Place = DiagPlaceTest(P, K->InHand(), K->HandsEmpty(), F->View());
+	const FString Place = DiagPlaceTestKit(K, P, F->View());
 	if (Place.IsEmpty() || !F->Reachable(P).IsEmpty()) return;
 	D->HostLookedAt(T, Place, Who->GetPlayerState() ? Who->GetPlayerState()->GetPlayerName() : FString(TEXT("someone")));
 }

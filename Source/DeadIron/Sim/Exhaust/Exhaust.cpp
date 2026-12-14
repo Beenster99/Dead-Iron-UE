@@ -69,6 +69,16 @@ bool LookSpec::FromJson(const DeadIronSim::Json& J)
 		StackLoadHaze = H->Num("stackLoad", StackLoadHaze);
 		SteamOver = H->Num("steamOver", SteamOver);
 	}
+	if (const DeadIronSim::Json* C = J.Get("cough"))
+	{
+		Cough.Gap = C->Num("gap", Cough.Gap);
+		Cough.Puffs = C->Num("puffs", Cough.Puffs);
+		Cough.Thick = C->Num("thick", Cough.Thick);
+		Cough.Size = C->Num("size", Cough.Size);
+		Cough.Push = C->Num("push", Cough.Push);
+		Cough.Grey = C->Num("grey", Cough.Grey);
+		Cough.Every = C->Num("every", Cough.Every);
+	}
 	if (const DeadIronSim::Json* K = J.Get("kinds"))
 		for (const auto& It : K->O)
 		{

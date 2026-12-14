@@ -15,6 +15,9 @@
 #include "Shed/DIBoardPages.h"
 #include "Shed/DINoticeboardHands.h"
 #include "Shed/DIShedSubsystem.h"
+#include "Shop/DIShopSubsystem.h"
+#include "Shop/SDIShopBook.h"
+#include "Sim/Shop/Catalogue.h"
 #include "Sim/Contracts/Contracts.h"
 #include "Vehicle/DITruck.h"
 #include "Fix/DIFixComponent.h"
@@ -103,7 +106,7 @@ void ADIContractTest::TickHost(float)
 		Next();
 		return;
 	}
-	case 1: // Tiers, the free first truck, and an empty purse.
+	case 1: // Tiers, a new game's start (money and a Scout), and no free truck.
 	{
 		DeadIronContracts::Offer Hard;
 		Hard.Type = "recceFix";
@@ -113,19 +116,40 @@ void ADIContractTest::TickHost(float)
 		if (Con->HostPost(Hard) != 0) return Fail(TEXT("contract:tiers"), TEXT("a tier 3 card went up with tier 1 open"));
 		if (Con->TierOpen() != 1) return Fail(TEXT("contract:tiers"), FString::Printf(TEXT("tier %d open at the start"), Con->TierOpen()));
 		Pass(TEXT("contract:tiers"));
-		if (Con->PriceOf(TEXT("ranger"), true) != 0) return Fail(TEXT("contract:first-truck-free"), TEXT("the first truck has a price"));
-		if (Shed)
+		// A new game (the Economy setting, Sim/Contracts/Economy.h): the book begins on Settings > Gameplay's
+		// level with its start money, and a rough Scout stands in the yard for nothing. No truck is free.
 		{
-			// (And no second-hand one of the free truck: she comes sound. Shed Shop stage S5.)
-			FString No;
-			if (Shed->UsedPriceOf(TEXT("ranger")) != 0 || Shed->HostOrderAny(TEXT("ranger"), Me, No, true)) return Fail(TEXT("contract:first-truck-free"), TEXT("a second-hand truck was offered before the free one was taken"));
+			Con->HostBeginNewGame(Me);
+			const DeadIronContracts::EconomyLevel& L = Con->Level();
+			if (Con->Purse() != L.StartMoney) return Fail(TEXT("contract:start"), FString::Printf(TEXT("the purse starts at %d, the %s level's start money is %d"), Con->Purse(), UTF8_TO_TCHAR(L.Name.c_str()), L.StartMoney));
+			const ADITruck* Scout = UDIShedSubsystem::LastStood(this);
+			if (!Book->WasAwarded(DeadIronContracts::StartTruckId()) || !Scout || Scout->Kind != FName(TEXT("scout")) || !Scout->Tags.Contains(ADITruck::OwnedTag))
+				return Fail(TEXT("contract:start"), TEXT("no start Scout stood in the yard as the team's own"));
+			if (!Con->ManualOpen(TEXT("scout"))) return Fail(TEXT("contract:start"), TEXT("the start Scout's manual isn't on the shelf"));
+			Pass(FString::Printf(TEXT("contract:start %s, %d in the purse and a Scout"), UTF8_TO_TCHAR(L.Name.c_str()), Con->Purse()));
+			// The book shows only what you have discovered (new vehicles plan N0b, Docs/Discovery.md): a new
+			// game's parts book, shelf and board hold the Scout alone; a survey of another kind adds it, and
+			// everyone is told.
+			if (L.bBooksNeedDiscovery)
+			{
+				if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this)) Shop->KeepBookToKnown();
+				const std::vector<std::pair<std::string, std::string>> Shown = UDIShopSubsystem::Catalogue().ShownKinds();
+				if (Con->Known(TEXT("ranger")) || Shown.size() != 1 || Shown.front().first != "scout")
+					return Fail(TEXT("contract:discovery-start"), FString::Printf(TEXT("a new game's book shows %d kinds (want the Scout alone), the Ranger %s"), int32(Shown.size()), Con->Known(TEXT("ranger")) ? TEXT("known") : TEXT("not known")));
+				for (const DeadIronShop::Chapter& Ch : UDIShopSubsystem::Catalogue().Contents(SDIShopBook::LinesPerPage))
+					if (!Ch.Kind.empty() && Ch.Kind != "scout") return Fail(TEXT("contract:discovery-start"), FString::Printf(TEXT("the contents have a chapter for the %s"), UTF8_TO_TCHAR(Ch.Kind.c_str())));
+				Pass(TEXT("contract:discovery-start the Scout alone"));
+				if (!Con->HostMarkSurveyed(TEXT("ranger")) || !Con->Known(TEXT("ranger")) || Con->HostMarkSurveyed(TEXT("ranger")))
+					return Fail(TEXT("contract:discovery-survey"), TEXT("a survey of a Ranger didn't add it once (and once only)"));
+				const ADIContractState* St = ADIContractState::Find(this);
+				if (!St || !St->LastLine.Contains(TEXT("Ranger"))) return Fail(TEXT("contract:discovery-survey"), FString::Printf(TEXT("no line about the Ranger on the host: '%s'"), St ? *St->LastLine : TEXT("")));
+				Pass(TEXT("contract:discovery-survey"));
+			}
+			else Pass(TEXT("contract:discovery-start skipped: this level shows every vehicle"));
 		}
 		FString Why;
-		if (!UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:first-truck-free"), Why);
-		if (Con->Purse() != 0 || !Book->WasAwarded(DeadIronContracts::FreeTruckId())) return Fail(TEXT("contract:first-truck-free"), TEXT("the free truck wasn't marked, or it cost money"));
-		Pass(TEXT("contract:first-truck-free"));
-		if (Con->PriceOf(TEXT("ranger"), true) <= 0) return Fail(TEXT("contract:cant-afford"), TEXT("a second truck is free too"));
-		if (UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:cant-afford"), TEXT("a second truck was stood with an empty purse"));
+		if (Con->PriceOf(TEXT("ranger"), true) <= Con->Purse()) return Fail(TEXT("contract:cant-afford"), FString::Printf(TEXT("a Ranger costs %d, under the start money"), Con->PriceOf(TEXT("ranger"), true)));
+		if (UDIShedSubsystem::HostOrder(this, TEXT("ranger"), Me, &Why)) return Fail(TEXT("contract:cant-afford"), TEXT("a Ranger was stood that the purse can't pay for (no truck is free)"));
 		if (!Why.Contains(TEXT("purse"))) return Fail(TEXT("contract:cant-afford"), FString::Printf(TEXT("refused, but it said: %s"), *Why));
 		Pass(TEXT("contract:cant-afford"));
 		Next();
@@ -285,7 +309,7 @@ void ADIContractTest::TickGuest()
 		const ADIContractState* S = ADIContractState::Find(this);
 		const FDIContractView* V = Con->Find(Card);
 		// (Given a few seconds to arrive.)
-		const bool bSees = S && V && V->Stage == uint8(DeadIronContracts::Stage::Done) && V->Paid >= ConTestPay && S->Purse == PurseAtEnd && PurseAtEnd > 0 && S->bFreeTruckUsed;
+		const bool bSees = S && V && V->Stage == uint8(DeadIronContracts::Stage::Done) && V->Paid >= ConTestPay && S->Purse == PurseAtEnd && PurseAtEnd > 0;
 		if (!bSees)
 		{
 			if (Age > 600.0) Fail(TEXT("contract:guest-saw-pay"), TEXT("the guest never saw the card done and the purse as the host has it"));
@@ -298,6 +322,22 @@ void ADIContractTest::TickGuest()
 		const UDINoticeboardHands* H = Me->FindComponentByClass<UDINoticeboardHands>();
 		if (!H || !H->LastSaid().Contains(TEXT("Taken"))) return Fail(TEXT("contract:guest-told"), TEXT("the guest wasn't told its card was taken"));
 		Pass(TEXT("contract:guest-told"));
+		// What the team discovered is the guest's too (Docs/Discovery.md): the Scout and the surveyed Ranger in
+		// its own book, on its own shelf and board; a Colossus nobody has found, not.
+		if (Con->Level().bBooksNeedDiscovery)
+		{
+			if (UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this)) Shop->KeepBookToKnown();
+			bool bRanger = false, bColossus = false;
+			for (const std::pair<std::string, std::string>& K : UDIShopSubsystem::Catalogue().ShownKinds())
+			{
+				bRanger |= K.first == "ranger";
+				bColossus |= K.first == "colossus";
+			}
+			if (!Con->Known(TEXT("scout")) || !Con->Known(TEXT("ranger")) || Con->Known(TEXT("colossus")) || !bRanger || bColossus)
+				return Fail(TEXT("contract:guest-discovery"), FString::Printf(TEXT("the guest knows the Scout %d, the Ranger %d (book %d), the Colossus %d (book %d)"),
+					int32(Con->Known(TEXT("scout"))), int32(Con->Known(TEXT("ranger"))), int32(bRanger), int32(Con->Known(TEXT("colossus"))), int32(bColossus)));
+			Pass(TEXT("contract:guest-discovery"));
+		}
 		Pass(TEXT("contract:guest-done"));
 		StageAge = 0.0;
 		Stage = 99;

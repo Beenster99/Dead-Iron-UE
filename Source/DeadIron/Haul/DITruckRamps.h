@@ -36,6 +36,9 @@ public:
 	// Host (UDIHaulSubsystem): how they are now.
 	void HostSet(float InOpen, bool bInWant, float InLength, bool bInTilt, bool bInPowered, bool bInLoaded);
 	void HostSay(const FString& Line);
+	// The truck carried on her deck now (null: none) and which of its wheels are strapped to her lashing rings
+	// (bit per wheel, its index in its spec).
+	void HostCarry(class ADITruck* InCarried, int32 InStraps);
 
 	// Every machine.
 	float Open() const { return OpenNow; }
@@ -43,6 +46,14 @@ public:
 	bool Powered() const { return bPowered; }
 	bool Tilt() const { return bTilt; }
 	bool Loaded() const { return bLoaded; }
+	// A tilt bed on a pivot that tips whole, with loading skids (deck "tiltPivot": the car transporter).
+	bool TipsBed() const;
+	// Her deck has lashing rings to strap a carried truck's wheels to (deck "lashRings").
+	bool HasLashRings() const;
+	class ADITruck* Carried() const { return CarriedTruck; }
+	bool WheelStrapped(int32 Wheel) const { return Wheel >= 0 && Wheel < 32 && (StrapMask & (1 << Wheel)) != 0; }
+	// Her ramps' component on whichever lorry carries Truck now (every machine, from what the host sent), or null.
+	static UDITruckRamps* Carrying(const UObject* Ctx, const class ADITruck* Truck);
 	// Where her ramps are worked from: her control box on her right side, near her tail (deck "control").
 	FVector ControlAt() const;
 	// Its UP (false) or DOWN (true) button's face.
@@ -70,6 +81,14 @@ private:
 	FString Said;
 	UPROPERTY(Replicated)
 	int32 SaidCount = 0;
+	UPROPERTY(Replicated)
+	TObjectPtr<class ADITruck> CarriedTruck;
+	UPROPERTY(Replicated)
+	int32 StrapMask = 0;
+	// A ratchet strap drawn over each strapped wheel (Cargo/DIStrapLook), by wheel.
+	UPROPERTY(Transient)
+	TMap<int32, TObjectPtr<class UDIStrapLook>> WheelStraps;
+	void DrawWheelStraps();
 
 	// Each ramp's two rails (left ramp's first) with their hinges and toes, its toe plate, its slats (as many as
 	// her ramps' length takes), the tilt bed's sections (as many as its length takes), her control box.

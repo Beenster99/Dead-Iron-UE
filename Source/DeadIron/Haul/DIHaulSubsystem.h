@@ -54,6 +54,14 @@ public:
 	double RampsOpen(const ADITruck* Lorry) const;
 	// Why Lorry's rails aren't taking the truck her winch's hook is on (the haul test's log).
 	FString WhyNotTaken(ADITruck* Lorry);
+	// Ratchet straps over a carried truck's wheels to her deck's lashing rings (a car transporter's bed):
+	// "" when done, else why not. Wheel is her wheel's index in her spec.
+	FString HostStrap(ADITruck* Truck, int32 Wheel, bool bOn);
+	// Straps on a carried truck's wheels and how many hold her down; false if she isn't carried.
+	bool StrapsOn(const ADITruck* Truck, int32& Done, int32& Need) const;
+	bool IsStrapped(const ADITruck* Truck, int32 Wheel) const;
+	// Held down on her deck (home and lashed, or strapped down) so she rides whatever the lean.
+	bool IsLashed(const ADITruck* Truck) const;
 	// What the deck did since the last call (the test reads it).
 	std::vector<DeadIronSim::DeckEvent> TakeEvents();
 

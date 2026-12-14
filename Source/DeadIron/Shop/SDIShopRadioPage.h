@@ -41,6 +41,6 @@ private:
 	TSharedRef<SWidget> Chip(const FString& Label, bool bOn, FOnClicked Do);
 	FReply OnAisle(DeadIronShop::EAisle A);
 	FReply OnKind(FString Kind);
-	FReply OnOrder(FString Sku);
+	FReply OnOrder(FString Sku, bool bToOrder);
 	void OnSearch(const FText& T);
 };

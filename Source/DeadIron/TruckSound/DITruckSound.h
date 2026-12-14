@@ -62,7 +62,7 @@ private:
 	TArray<float> Buf;
 	std::atomic<int64> Frames{0};
 	std::atomic<float> Rms{0.f};
-	std::atomic<bool> bPipesOn{true};
+	std::atomic<bool> bPipesOn{false};   // (never on since 10 Dec 2026: every sound is recorded)
 };
 
 // The ground, her springs and body: what comes through the air and through her frame, mixed for where you are.

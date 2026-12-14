@@ -4,8 +4,8 @@ title: Rumoured wrecks: finding them and surveying them
 section: The estate
 order: 6
 keys: Left mouse
-keywords: wreck, fallen tree, tree across, log, rumoured wreck, salvage, barn, shed, trees, wood, buried, bog, sunk, sections, pieces, missing, fire, burnt, flood, flooded, silt, survey, surveying, clipboard, value, worth, estimate, grade, do nothing, clean up, repair, rebuild, full restoration, strip, parts, whole
-covers: Docs/Wreck.md
+keywords: wreck, fallen tree, tree across, log, rumoured wreck, salvage, barn, shed, trees, wood, buried, bog, sunk, sections, pieces, missing, fire, burnt, flood, flooded, silt, weather, season, window, getting in, frost, frozen, snow, burn, spate, waiting, forecast, survey, surveying, clipboard, value, worth, estimate, grade, do nothing, clean up, repair, rebuild, full restoration, strip, parts, whole
+covers: Docs/Wreck.md, Docs/Loop.md
 ---
 Now and then someone on the CB knows of an old **wreck** lying out on the estate ([[cb-radio]]). It's the team's for the finding: find it, survey it, and take what's worth taking.
 
@@ -21,6 +21,20 @@ The call gives a **bearing and distance** from the yard (or from your cab, if yo
 | **In pieces** | About 35 m | Some parts lie round about (carry them home or leave them), some are gone altogether |
 | **Burnt out** | About 35 m | Every part rusty and black, the glass, rubber and canvas gone |
 | **Flooded** | About 30 m | Silted up and rusty low down, and its engine full of water |
+
+## The weather decides when you can get in
+
+Some wrecks lie where the weather matters, and the job card says so under **Getting in**:
+
+- **By the water** (a ford, or a flooded wreck): easy in a dry spell, **shut** while the burn is up after long rain.
+- **On high ground**: cut off while deep snow lies up there.
+- **In a bog**: shut while the ground is waterlogged, and **best in a hard frost**, when the frozen ground carries a truck.
+
+The card says how it is now and when that is likely to change ("Likely open again about 06:00 tomorrow"), the caller
+mentions it, the despatcher can tell you, and the shed radio reads it after the forecast. A wreck you can't reach
+stays on the board until it opens again. Better kit widens a window: a truck that wades deep gets through a burn that
+is up, one on chains or tracks gets up a snowy hill, a long winch line reaches into a wet bog. A wreck left waiting
+through wet weather rusts a little further, more if it's under water, but only so far.
 
 ## A tree down across it
 
@@ -39,5 +53,5 @@ Only the bigger parts count (5 kg or more), so you don't have to look at every w
 
 ## Good to know
 
-- Once its job is done the wreck stays where it lay while you fetch the kit to take it home or strip it. Moved away from where it lay, it's yours for good; left there, it goes an hour or so later.
+- Once its job is done the wreck stays where it lay while you fetch the kit to take it home or strip it. Moved away from where it lay, it's yours for good: one of the yard's own trucks, kept when you save and listed on your trucks sheet (F2), and it remembers that you recovered it. Left there, it goes an hour or so later.
 - A truck bought as a **wreck** from the parts book can be surveyed the same way.

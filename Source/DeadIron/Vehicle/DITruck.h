@@ -92,13 +92,20 @@ struct FDITruckControls
 	UPROPERTY() bool bSpade = false;      // (V5) her recovery spade's switch: down
 	UPROPERTY() bool bCabLight = false;   // her cab light's switch (lit with her master switch on: Vehicle/DITruckCab)
 	UPROPERTY() bool bWipers = false;     // her windscreen wipers' switch (they run with her master switch on)
+	UPROPERTY() bool bSearchlight = false; // a searchlight's own switch (Vehicle/DITruckLamps; with her master switch on)
+	UPROPERTY() bool bBeacons = false;     // amber beacons' own switch
+	// Where her searchlight is turned to (degrees: round from her nose towards her right, and up), set by her
+	// driver's machine from where they look while it is on (ADITruck::SearchAimFrame), in 2 degree steps.
+	UPROPERTY() int16 SearchYaw = 0;
+	UPROPERTY() int8 SearchTilt = 0;
 
 	bool operator==(const FDITruckControls& O) const
 	{
 		return Throttle == O.Throttle && Brake == O.Brake && Steer == O.Steer && LeverL == O.LeverL && LeverR == O.LeverR && HandThrottle == O.HandThrottle && Gear == O.Gear && Range == O.Range &&
 			   Ctis == O.Ctis && bHandbrake == O.bHandbrake && bFourWD == O.bFourWD && bDiffLock == O.bDiffLock && bMaster == O.bMaster &&
 			   bStarter == O.bStarter && bStop == O.bStop && bHorn == O.bHorn && bLights == O.bLights && bWorkLights == O.bWorkLights && bHeater == O.bHeater &&
-			   bBlade == O.bBlade && bSpade == O.bSpade && bCabLight == O.bCabLight && bWipers == O.bWipers;
+			   bBlade == O.bBlade && bSpade == O.bSpade && bCabLight == O.bCabLight && bWipers == O.bWipers &&
+			   bSearchlight == O.bSearchlight && bBeacons == O.bBeacons && SearchYaw == O.SearchYaw && SearchTilt == O.SearchTilt;
 	}
 	bool operator!=(const FDITruckControls& O) const { return !(*this == O); }
 };
@@ -170,6 +177,8 @@ struct FDIUpgradeBeam
 	DeadIronSim::V3 At;
 	double Yaw = 0, Dip = 0, Lumens = 0, Reach = 0, Inner = 0, Outer = 0;
 	bool bWork = false;
+	bool bSearch = false;   // a searchlight's: on its own switch, turned where its driver looks
+	bool bBeacon = false;   // an amber beacon's: on its own switch, going round
 };
 // (V4) A cab control an upgrade part of hers brings ("controls" on its place): clicked where it is.
 struct FDIUpgradeControl
@@ -201,6 +210,10 @@ struct FDIUpgradeRig
 {
 	FName Part;            // its place ("upg_loadingCrane")
 	bool bLegs = false;    // legs, not a crane
+	// (An aimed searchlight, vehicle.json `search`: its moving "yoke" turns about the upright, its "head"
+	// with it and about its trunnions, tipped from TiltMin to TiltMax degrees: Vehicle/DITruckLamps.)
+	bool bSearch = false;
+	double TiltMin = -20, TiltMax = 15;
 	DeadIronSim::V3 Pivot; // a crane's slewing ring's middle; legs' middle
 	double PinHeight = 0, Drop = 0, Travel = 0, Post = 0;
 	// (Her own crane, not an upgrade: the Drover's, Tools/vehicles/drover_crane.py) Its numbers (`crane.own`),
@@ -340,6 +353,8 @@ public:
 	// Hands-off tests (Fix/DIFixTest), on her driver's own machine: her switches and levers as the keys
 	// set them, and the pedals and wheel as if held (0..1, 0..1, -1..1).
 	FDITruckControls& TestControls() { return Want; }
+	// (A test that sets her searchlight's aim itself: her driver's look then doesn't turn it.)
+	bool bTestAim = false;
 	// (Pad/DIPadTest, Dash/DIDashTest: the chase camera's look) The view, held: Settings' Driving view set
 	// to match (in memory), as V does, else her next tick puts the view Settings ask for straight back.
 	void TestView(bool bCab);
@@ -713,6 +728,9 @@ private:
 	void ApplyView(bool bCab);
 	// Each frame in the cab: the look turned with her, the control looked at, the clicks.
 	void CabViewFrame();
+	// (Her driver's machine) A searchlight that is on turns to where they look: the spot their view's middle
+	// falls on, out to 400 m, or that way.
+	void SearchAimFrame(APlayerController* PC);
 	const DeadIronSim::CabControl* AimedCab = nullptr;
 	// Her doors from the seat (Sim/Vehicle/Cab.h CabDoorReach): what the look meets, the click on it.
 	FName AimedDoor;

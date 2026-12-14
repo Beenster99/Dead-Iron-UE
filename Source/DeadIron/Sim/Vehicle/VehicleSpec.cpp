@@ -169,6 +169,8 @@ bool VehicleSpec::FromJson(const Json& J, std::string* Error)
 	Lamps.Head = La.Num("head", 1);
 	Lamps.Extra = La.Num("extra");
 	Lamps.Work = La.Num("work");
+	Lamps.Search = La.Num("search");
+	Lamps.Beacons = La.Num("beacons");
 	Lamps.Drain = La.Num("drain", 0.00008);
 	const Json& Ho = Obj(J, "horn");
 	Horn.Level = Ho.Num("level", 1);

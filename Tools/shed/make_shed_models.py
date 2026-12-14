@@ -609,6 +609,123 @@ def body_press():
     m.cylinder("plastic_white", (px + 0.1495, 1.13, 0.0), (px + 0.152, 1.13, 0.0), 0.034, segs=24)
     return m
 
+# The office corner (the person, 2026-12-09: "an office table with a seat at it / On the table should be the
+# parts manual / The CB radio / The Haynes Manual bookshelf / The radio for music ... It's like a mini office in
+# the workshop"): a steel desk against the east wall under the noticeboard, its swivel chair, and the music
+# radio standing on it (the parts book's desk version is Tools/shop's, the CB base station's Tools/radio's).
+DESK_W, DESK_D, DESK_H = 1.60, 0.66, 0.76     # across, out from the wall, the top's height (m)
+DESK_PAINT = "paint_green"                    # Ministry green steel, as a 1970s works office had
+
+
+def office_desk():
+    """The office corner's desk: a 1970s single-pedestal steel desk, 1.6 x 0.66 m, its top 0.76 m up: a
+    hardboard-brown laminate top with an aluminium edge strip, a three-drawer pedestal on the right (chrome
+    bar pulls, brass card holders), a shallow pencil drawer over the kneehole, a slab end on the left, a
+    modesty panel at the back and rubber feet. Stands against a wall: origin on the floor at the middle of
+    its back edge, its back toward the wall (z 0), its front (the kneehole) +z."""
+    m = Mesh()
+    W, D, H = DESK_W / 2, DESK_D, DESK_H
+    P = DESK_PAINT
+    top0 = H - 0.026                                                                    # the top's underside
+    m.box("wood_top", (-W, top0, 0.004), (W, H, D - 0.004))                             # the top
+    m.box("aluminium", (-W - 0.002, top0 + 0.002, D - 0.0035), (W + 0.002, H - 0.002, D - 0.0005))   # its edge strip
+    # The pedestal: a steel carcass under the right of the top, three drawers in its front.
+    px0, px1 = W - 0.40, W - 0.02
+    under = top0 - 0.002
+    m.box(P, (px0, 0.03, 0.02), (px1, under, D - 0.02))
+    fronts = [(0.04, 0.30), (0.31, 0.50), (0.51, under - 0.01)]
+    for k, (y0, y1) in enumerate(fronts):
+        m.box(P, (px0 + 0.008, y0, D - 0.0195), (px1 - 0.008, y1, D - 0.004))
+        cy = y1 - 0.045
+        cx = (px0 + px1) / 2
+        m.cylinder("chrome", (cx - 0.07, cy, D - 0.0035), (cx + 0.07, cy, D - 0.0035), 0.0065, segs=10)   # the pull
+        for x in (cx - 0.075, cx + 0.075):
+            m.box("chrome", (x - 0.006, cy - 0.008, D - 0.0039), (x + 0.006, cy + 0.008, D + 0.006))
+        m.box("brass", (cx - 0.04, cy - 0.045, D - 0.0039), (cx + 0.04, cy - 0.022, D - 0.0015))        # a card holder
+        m.box("label_white", (cx - 0.034, cy - 0.041, D - 0.0014), (cx + 0.034, cy - 0.026, D - 0.0011))
+    # The pencil drawer over the kneehole.
+    kx0, kx1 = -W + 0.04, px0 - 0.005
+    m.box(P, (kx0, top0 - 0.075, 0.03), (kx1, top0 - 0.003, D - 0.02))
+    m.box(P, (kx0 + 0.006, top0 - 0.072, D - 0.0195), (kx1 - 0.006, top0 - 0.006, D - 0.004))
+    kc = (kx0 + kx1) / 2
+    m.cylinder("chrome", (kc - 0.06, top0 - 0.04, D - 0.0035), (kc + 0.06, top0 - 0.04, D - 0.0035), 0.0055, segs=10)
+    for x in (kc - 0.065, kc + 0.065):
+        m.box("chrome", (x - 0.005, top0 - 0.047, D - 0.0039), (x + 0.005, top0 - 0.033, D + 0.005))
+    # The slab end on the left and the modesty panel across the back.
+    m.box(P, (-W + 0.012, 0.03, 0.02), (-W + 0.035, under, D - 0.02))
+    m.box(P, (-W + 0.036, 0.22, 0.03), (px0 - 0.001, top0 - 0.077, 0.048))
+    # Rubber feet under the end and the pedestal.
+    for x in (-W + 0.0235, px0 + 0.03, px1 - 0.03):
+        for z in (0.06, D - 0.06):
+            m.box("rubber", (x - 0.011, 0.0, z - 0.02), (x + 0.011, 0.0295, z + 0.02))
+    return m
+
+
+def office_chair():
+    """The desk's chair: a 1970s swivel office chair, a chrome column on a five-star steel base with twin
+    castors, a padded brown vinyl seat on a steel pan, and a padded back on a bent steel bar. Origin on the
+    floor under the column; the sitter faces +z."""
+    m = Mesh()
+    R = 0.255                                                                            # the star's reach
+    hub = 0.10
+    for k in range(5):
+        a = math.radians(90 + 72 * k)
+        dx, dz = math.cos(a), math.sin(a)
+        m.cylinder("steel_dark", (dx * 0.03, hub, dz * 0.03), (dx * R, 0.075, dz * R), 0.014, segs=10)   # a leg
+        cx, cz = dx * (R + 0.005), dz * (R + 0.005)
+        m.cylinder("steel_dark", (cx, 0.075, cz), (cx, 0.058, cz), 0.006, segs=8)                       # its stem
+        m.cylinder("plastic_black", (cx - dz * 0.018, 0.029, cz + dx * 0.018), (cx + dz * 0.018, 0.029, cz - dx * 0.018), 0.029, segs=14)   # castor
+    m.cylinder("steel_dark", (0, 0.07, 0), (0, 0.13, 0), 0.04, segs=20)                    # the hub
+    m.cylinder("chrome", (0, 0.129, 0), (0, 0.40, 0), 0.025, segs=18)                      # the column
+    m.cylinder("steel_dark", (0, 0.399, 0), (0, 0.425, 0), 0.06, segs=18)                  # the swivel
+    m.box("steel_dark", (-0.21, 0.425, -0.21), (0.21, 0.44, 0.20))                         # the seat pan
+    m.box("leather_brown", (-0.225, 0.441, -0.225), (0.225, 0.505, 0.215))                 # the seat
+    m.box("leather_brown", (-0.215, 0.505, -0.215), (0.215, 0.515, 0.205))                 # its crown
+    # The back's bar: back from under the seat, then up behind the back.
+    m.box("steel_dark", (-0.025, 0.395, -0.30), (0.025, 0.424, -0.05))
+    m.box("steel_dark", (-0.025, 0.395, -0.325), (0.025, 0.80, -0.301))
+    m.box("leather_brown", (-0.20, 0.60, -0.30), (0.20, 0.88, -0.245))                     # the back
+    m.box("steel_dark", (-0.17, 0.62, -0.3245), (0.17, 0.86, -0.3005))                     # its steel shell
+    return m
+
+
+def shed_radio():
+    """The music radio, stood on the office desk (Source/DeadIron/Upgrades/DIShedRadio): a 1970s portable
+    trannie in a red case, a chrome grille on the left of its front, a cream tuning dial behind glass on the
+    right, two knobs and a band switch, a black carry handle on top and its telescopic aerial folded down
+    along the back. Stands on a top: origin at the middle of its bottom's back edge, its front +z. (It
+    replaces the Torque Shed radio on its wall shelf, which the desk has no need of; the game finds it by
+    this name, Upgrades/DIUpgradeSubsystem.)"""
+    m = Mesh()
+    W, H, D = 0.21, 0.22, 0.12
+    z0, z1 = 0.012, 0.012 + D
+    m.box("plastic_red", (-W, 0.012, z0), (W, 0.012 + H, z1))                             # the case
+    for x in (-W + 0.03, W - 0.03):
+        for z in (z0 + 0.02, z1 - 0.02):
+            m.box("rubber", (x - 0.012, 0.0, z - 0.012), (x + 0.012, 0.0115, z + 0.012))   # feet
+    f = z1 + 0.0005
+    m.box("paint_black", (-W + 0.015, 0.03, z1 - 0.002), (0.0, H - 0.01, f + 0.002))       # the grille's surround
+    for k in range(9):
+        y = 0.045 + k * 0.018
+        m.box("chrome", (-W + 0.025, y, f + 0.0021), (-0.01, y + 0.007, f + 0.0045))       # its bars
+    m.box("paint_cream", (0.02, 0.10, z1 - 0.001), (W - 0.02, H - 0.01, f + 0.002))         # the dial
+    for k in range(7):
+        x = 0.035 + k * 0.022
+        m.box("ink_black", (x, 0.16, f + 0.0021), (x + 0.0015, 0.19, f + 0.0026))         # its marks
+    m.box("plastic_red", (0.10, 0.12, f + 0.0027), (0.103, 0.215, f + 0.0031))             # its needle
+    m.box("glass", (0.018, 0.098, f + 0.0032), (W - 0.018, H - 0.008, f + 0.0042))         # the glass
+    for x in (0.06, 0.15):
+        m.cylinder("plastic_black", (x, 0.055, z1 - 0.001), (x, 0.055, z1 + 0.022), 0.021, segs=20)   # knobs
+        m.cylinder("chrome", (x, 0.055, z1 + 0.0215), (x, 0.055, z1 + 0.024), 0.012, segs=16)
+    m.box("plastic_black", (0.095, 0.045, f), (0.115, 0.065, z1 + 0.012))                  # the band switch
+    # The carry handle, and the aerial folded along the back.
+    for x in (-W + 0.04, W - 0.04):
+        m.box("plastic_black", (x - 0.012, 0.012 + H - 0.003, (z0 + z1) / 2 - 0.012), (x + 0.012, 0.012 + H + 0.03, (z0 + z1) / 2 + 0.012))
+    m.cylinder("plastic_black", (-W + 0.04, 0.012 + H + 0.042, (z0 + z1) / 2), (W - 0.04, 0.012 + H + 0.042, (z0 + z1) / 2), 0.012, segs=12)
+    m.cylinder("chrome", (W - 0.03, H - 0.01, z0 - 0.006), (-W + 0.05, H - 0.01, z0 - 0.006), 0.004, segs=8)
+    m.cylinder("chrome", (-W + 0.055, H - 0.01, z0 - 0.006), (-W + 0.035, H - 0.01, z0 - 0.006), 0.0065, segs=8)
+    return m
+
 
 MODELS = {
     "shed_frame_yard": shed_frame_yard,
@@ -629,6 +746,9 @@ MODELS = {
     "note_pin": note_pin,
     "light_switch": light_switch,
     "body_press": body_press,
+    "office_desk": office_desk,
+    "office_chair": office_chair,
+    "shed_radio": shed_radio,
 }
 
 

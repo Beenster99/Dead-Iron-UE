@@ -279,8 +279,8 @@
   "frictionToCoolant": 0.33,
   "idleHeat": 2500,
   "design": {
-   "ambient": 30,
-   "temp": 100,
+   "ambient": 40,
+   "temp": 96,
    "refKw": 110
   },
   "air": {

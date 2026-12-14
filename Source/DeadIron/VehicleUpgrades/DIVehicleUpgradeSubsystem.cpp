@@ -403,6 +403,18 @@ void UDIVehicleUpgradeSubsystem::Retune(ADITruck* Truck, const DeadIronVehicleUp
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] vehicle upgrades: %s retuned for %s"), *Truck->GetName(), *S(Signature.empty() ? std::string("nothing") : Signature));
 }
 
+bool UDIVehicleUpgradeSubsystem::TuningFor(const ADITruck* Truck, const DeadIronVehicleUpgrades::Fitted& F, FName Engine, DeadIronSim::Json& Out)
+{
+	const DeadIronSim::Json* B = Truck ? BaseOf(Truck->Kind) : nullptr;
+	if (!B) return false;
+	Out = *B;
+	std::string Err;
+	if (!Engine.IsNone()) DeadIronSim::WithEngine(Out, TCHAR_TO_UTF8(*Engine.ToString()), &Err);
+	for (const auto& E : DeadIronVehicleUpgrades::Working(Upgrades(), F))
+		if (const DeadIronVehicleUpgrades::Upgrade* U = Upgrades().Find(E.first)) DeadIronVehicleUpgrades::ApplyEdits(Out, *U, E.second, &Err);
+	return true;
+}
+
 void UDIVehicleUpgradeSubsystem::HostOwnCrane(ADITruck* Truck)
 {
 	// Her own crane (the Drover's): on her from the start, with its remote, as an upgrade's.

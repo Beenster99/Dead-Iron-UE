@@ -4,7 +4,7 @@ title: Your tools
 section: On foot
 order: 11
 keys: 2, 3, 4, 5, 6, 7, 8, 9, 0
-keywords: tools, tread, spanner, wrench, torque wrench, screwdriver, jack, trolley jack, multimeter, meter, volts, penetrating oil, aerosol, foot pump, tyre pump, sandblaster, blaster, primer gun, spray gun, paint gun, test tools, oil gauge, test oil gauge, spark tester, timing light, feeler gauges, compression tester, listening rod, stethoscope, thermometer
+keywords: tools, torch, left hand, tread, spanner, wrench, torque wrench, screwdriver, jack, trolley jack, multimeter, meter, volts, penetrating oil, aerosol, foot pump, tyre pump, sandblaster, blaster, primer gun, spray gun, paint gun, test tools, oil gauge, test oil gauge, spark tester, timing light, feeler gauges, compression tester, listening rod, stethoscope, thermometer
 covers: Docs/Tools.md
 ---
 Every player carries the same nine tools. Take one in hand with its hot bar key; what each one is for is below, and how to use it in the topic linked from it.
@@ -21,7 +21,7 @@ Every player carries the same nine tools. Take one in hand with its hot bar key;
 | **9** | Primer gun | A gun with a pot of primer under it | Priming bare metal ([[blast-and-paint]]) |
 | **0** | Spray gun | A gun with a cup of paint on top | Painting the colour ([[blast-and-paint]]) |
 
-The jack and the foot pump are carried low in front of you, on your right; the rest are held up in front of you. Where the jack goes under her: [[teardown]]. A tool you put down lies where it falls; pick it up again with **Left mouse** ([[hot-bar]]).
+The jack and the foot pump are carried low in front of you, on your right; the rest are held up in front of you. The **torch** (in your backpack, **Tab**) is held in your **left** hand and is on while you hold it, so your right hand stays free: work switches, pick things up and use another tool with the torch still shining where you look. Its hot bar key again puts it away, or **1** when your right hand is already empty. Where the jack goes under her: [[teardown]]. A tool you put down lies where it falls; pick it up again with **Left mouse** ([[hot-bar]]).
 
 ## Test tools
 

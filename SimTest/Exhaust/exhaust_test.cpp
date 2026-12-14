@@ -407,5 +407,67 @@ int main()
 		}
 	}
 
+	SIMTEST_SECTION("A misfire coughs at the stack: a gap, then a thicker, paler puff (10 Dec 2026)");
+	{
+		SIMTEST_CHECK(L.Cough.Puffs >= 1 && L.Cough.Thick > 1 && L.Cough.Size > 1 && L.Cough.Gap > 0, "the cough's numbers load");
+		ExhaustIn In;
+		In.Running = true;
+		In.Rpm = 600;
+		In.Rack = 0.1;
+		In.Mass = 7000;
+		In.Year = 1966;
+		In.Coolant = 85;   // (warm: a sooty old engine's dark smoke, so its cough shows paler)
+		const ExhaustLook O = Look(L, In);
+		const P3 Mouth(0, 0, 1), Up(0, 0, 1), Calm(0, 0, 0);
+		Plume P(80, 5);
+		for (int k = 0; k < 120; k++) P.Step(1.0 / 60, Mouth, P3(), Up, O, Calm);
+		double SteadyThick = 0, SteadyR = 0;
+		for (const Puff& Pf : P.All()) { SteadyThick = std::max(SteadyThick, Pf.Thick); SteadyR = std::max(SteadyR, Pf.Radius); }
+		const size_t Before = P.All().size();
+		SIMTEST_CHECK(P.Cough(L), "a missed beat starts a cough");
+		SIMTEST_CHECK(!P.Cough(L), "a second miss straight after doesn't (no pouring)");
+		// The gap: nothing new comes out for its length.
+		int Born = 0;
+		const int GapSteps = std::max(1, int(L.Cough.Gap * 60) - 1);
+		for (int k = 0; k < GapSteps; k++)
+		{
+			P.Step(1.0 / 60, Mouth, P3(), Up, O, Calm);
+			for (const Puff& Pf : P.All()) Born += Pf.Age < 0.5 / 60 ? 1 : 0;
+		}
+		SIMTEST_CHECK(Born == 0, "the missed beat leaves a gap in the smoke");
+		SIMTEST_CHECK(P.All().size() <= Before, "no puffs added during the gap");
+		for (int k = 0; k < 4; k++) P.Step(1.0 / 60, Mouth, P3(), Up, O, Calm);
+		SIMTEST_CHECK(P.Coughs() == 1, "then the cough comes out");
+		double CoughThick = 0, CoughR = 0, CoughLuma = 0;
+		int N = 0;
+		for (const Puff& Pf : P.All())
+			if (Pf.Thick > SteadyThick * 1.05)
+			{
+				CoughThick = std::max(CoughThick, Pf.Thick);
+				CoughR = std::max(CoughR, Pf.Radius);
+				CoughLuma += Luma(Pf.Colour);
+				N++;
+			}
+		std::printf("  steady puffs %.2f thick, %.3f m; cough %d puffs, %.2f thick, %.3f m\n", SteadyThick, SteadyR, N, CoughThick, CoughR);
+		if (SIMTEST_CHECK(N >= 1, "the cough's puffs are thicker than her steady smoke"))
+		{
+			SIMTEST_CHECK(CoughR > SteadyR * 1.2, "and bigger");
+			SIMTEST_CHECK(CoughLuma / N > Luma(O.Colour) + 0.02, "and paler with the unburnt fuel");
+		}
+		// A rough idle, a miss every frame it can: it chuffs, no more often than the cough's spacing allows.
+		Plume R(80, 9);
+		for (int k = 0; k < 600; k++)
+		{
+			R.Cough(L);
+			R.Step(1.0 / 60, Mouth, P3(), Up, O, Calm);
+		}
+		const double Most = 10.0 / L.Cough.Every + 1;
+		std::printf("  a miss on every frame for 10 s: %d coughs (at most %.0f)\n", R.Coughs(), Most);
+		SIMTEST_CHECK(R.Coughs() > 10 && R.Coughs() <= int(Most), "a very rough engine chuffs, not pours");
+		bool bFinite = true;
+		for (const Puff& Pf : R.All()) bFinite = bFinite && Finite(Pf.At.X) && Finite(Pf.At.Z) && Finite(Pf.Thick);
+		SIMTEST_CHECK(bFinite && int(R.All().size()) <= R.MaxPuffs(), "stays within its puffs");
+	}
+
 	return SimTest::Finish("exhaust_test");
 }

@@ -28,6 +28,7 @@ namespace DICabKitTestDetail
 const FName Kit(TEXT("upg_tyrePressureKit")), Air(TEXT("upg_compressor")), Horns(TEXT("upg_airHorns"));
 const FName Tilt(TEXT("upg_tiltGauge")), OilT(TEXT("upg_oilTempGauge")), Wade(TEXT("upg_wadeGauge"));
 const FName Heater(TEXT("upg_heaterDemister")), Wireless(TEXT("upg_wirelessSet")), Lockers(TEXT("upg_lockers")), Rack(TEXT("upg_roofRack"));
+const FName Search(TEXT("upg_searchlight")), Beacons(TEXT("upg_amberBeacons"));
 const FName Spots(TEXT("upg_spotLamps")), Floods(TEXT("upg_floodLamps")), Bar(TEXT("upg_roofLampBar")), Work(TEXT("upg_workLamps"));
 // Each picture: its name, the lamp sets on her for it, and whether it looks back at her tail.
 struct FShot
@@ -325,10 +326,59 @@ void ADICabKitTest::Tick(float DeltaSeconds)
 		Next();
 		return;
 	case 18:
+	{
+		// (0.13.0 playtest) A searchlight and amber beacons on her roof, each on its own switch: the searchlight
+		// turned to her right and a little up, as her driver's look sets it.
+		T->TestControls().bHeater = false;
+		for (const FName P : {Search, Beacons}) Tear->HostPutOn(P);
+		GEngine->Exec(W, TEXT("di.Weather dry 2"));
+		FDITruckControls& C = T->TestControls();
+		C.bMaster = true;
+		C.bSearchlight = true;
+		C.bBeacons = true;
+		T->bTestAim = true;
+		C.SearchYaw = 90;
+		C.SearchTilt = 6;
+		Next();
+		return;
+	}
+	case 19:
+	{
+		if (In < 2.0) return;
+		const UDITruckLamps* L = T->FindComponentByClass<UDITruckLamps>();
+		// (60 degrees a second: round to her right in a second and a half.)
+		const bool bTurned = L && FMath::Abs(L->SearchYawShown() - 90.f) < 3.f && FMath::Abs(L->SearchTiltShown() - 6.f) < 2.f;
+		if (!L || !L->SearchLit() || !L->BeaconsLit() || !bTurned)
+		{
+			if (In > 8.0)
+				Fail(TEXT("search-beacons"), FString::Printf(TEXT("searchlight %s, turned to %.0f / %.0f deg (asked 90 / 6); beacons %s"), L && L->SearchLit() ? TEXT("lit") : TEXT("dark"),
+					L ? L->SearchYawShown() : 0.f, L ? L->SearchTiltShown() : 0.f, L && L->BeaconsLit() ? TEXT("turning") : TEXT("dark")));
+			return;
+		}
+		Pass(FString::Printf(TEXT("search-beacons searchlight lit and turned to %.0f / %.0f deg, beacons turning"), L->SearchYawShown(), L->SearchTiltShown()));
+		// Its picture: from behind and to her left, the beam across to her right, the beacons sweeping.
+		const FTransform F = T->GetActorTransform();
+		const FVector Fwd = -F.GetUnitAxis(EAxis::Y), Right = F.GetUnitAxis(EAxis::X);
+		const FVector From = T->GetActorLocation() + FVector(0, 0, 400) - Fwd * 1100.0 - Right * 700.0;
+		const FVector To = T->GetActorLocation() + Right * 1500.0;
+		if (!Cam) Cam = W->SpawnActor<ACameraActor>(From, (To - From).Rotation());
+		else Cam->SetActorLocationAndRotation(From, (To - From).Rotation());
+		if (PC && Cam) PC->SetViewTargetWithBlend(Cam, 0.f);
+		Next();
+		return;
+	}
+	case 20:
+		if (In < 3.0) return;
+		FScreenshotRequest::RequestScreenshot(FPaths::ScreenShotDir() / TEXT("cabkit_night_search_beacons.png"), false, false);
+		Next();
+		return;
+	case 21:
+		if (In < 2.0) return;
+		Pass(TEXT("night-search-beacons"));
 		Pass(TEXT("done"));
 		Next();
 		return;
-	case 19:
+	case 22:
 		if (In > 2.0) Quit();
 		return;
 	default:

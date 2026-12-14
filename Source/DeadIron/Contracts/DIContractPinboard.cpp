@@ -195,7 +195,8 @@ void ADIContractPinboard::Draw()
 			P.Tier = V.Tier;
 			P.Pay = V.Pay;
 			P.Title = TCHAR_TO_UTF8(*V.Title);
-			P.Brief = TCHAR_TO_UTF8(*V.Brief);
+			// (L1: what the job needs leads, so it isn't cut off the bottom of a long brief.)
+			P.Brief = TCHAR_TO_UTF8(*(V.NeedsLine.IsEmpty() ? V.Brief : V.NeedsLine + TEXT(" ") + V.Brief));
 			P.Caller = TCHAR_TO_UTF8(*V.Caller);
 			P.Where = TCHAR_TO_UTF8(*V.Place);
 			if (V.bHasWedge)

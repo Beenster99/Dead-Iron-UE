@@ -61,6 +61,14 @@ struct LookSpec
 	double HazeFrom = 2, HazeFull = 0, StackLoadHaze = 0.2;
 	// Steam off the radiator: from her boiling point, full this many degrees over it.
 	double SteamOver = 6;
+	// A misfire's cough (10 Dec 2026, the person: a lumpy idle's cough should show at the stack): the missed
+	// beat leaves a short gap in the smoke (s), then the next firing kicks out a few thicker, bigger, faster
+	// puffs, paler with the fuel that went through unburnt (a share of the way to Grey). No two coughs closer
+	// than CoughEvery (s), so a very rough engine chuffs rather than pours.
+	struct CoughSpec
+	{
+		double Gap = 0.09, Puffs = 4, Thick = 2.2, Size = 1.7, Push = 1.6, Grey = 0.4, Every = 0.16;
+	} Cough;
 	std::map<std::string, KindLook> Kinds;
 
 	bool FromJson(const DeadIronSim::Json& J);
@@ -74,6 +82,10 @@ struct ExhaustIn
 {
 	// The engine model's shares, 0..1: unburnt fuel (white), over-fuelling (black), burnt oil.
 	double White = 0, Black = 0, Oil = 0;
+	// How rough she runs (0..1, the engine model's share of missed firings, smoothed) and whether a beat
+	// was missed this frame (the same miss her engine's voice drops, so you hear and see the one cough).
+	double Rough = 0;
+	bool Missed = false;
 	double Rpm = 0, IdleRpm = 600, MaxRpm = 2500, Rack = 0;
 	bool Running = false, Cranking = false;
 	// Her water (deg C, as the gauge reads it) and the air's, and the rain falling (0..1).

@@ -70,7 +70,7 @@ std::string LookAtPart(const TruckState& T, const std::string& Place)
 		{"waterPump", "failed"}, {"condenser", "failed"}, {"coil", "weak"}, {"coil", "dead"},
 		{"carburettor", "float"}, {"carburettor", "jet"}, {"carburettor", "gummed"}, {"cylinderHead", "sticking"},
 		// (V3, Docs/V3.md M3b)
-		{"fuelLine", "crushed"}, {"fuelFilter", "blocked"}, {"waterPump", "leaking"}, {"radiator", "fins"}, {"sump", "pickup"},
+		{"fuelLine", "crushed"}, {"fuelFilter", "blocked"}, {"injection", "failed"}, {"waterPump", "leaking"}, {"radiator", "fins"}, {"sump", "pickup"},
 	};
 	for (const auto& S : Shows)
 		if (Place == S.first && T.FaultIn(S.first, S.second) > 0.3) return S.second;

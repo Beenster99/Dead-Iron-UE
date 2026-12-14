@@ -1,7 +1,7 @@
 # Workshop manuals
 
-A shelf of workshop manuals stands on the shed's west wall: one book for every vehicle, its name down the
-spine. Looking at a book lights it up gold and names its vehicle; a left click (or E, or the pad's A) opens
+A shelf of workshop manuals hangs on the shed's east wall over the office desk (Docs/Shed.md "The office
+corner", 2026-12-09): one book for every vehicle, its name down the spine. Looking at a book lights it up gold and names its vehicle; a left click (or E, or the pad's A) opens
 it. The player's help topic is `Data/Help/Topics/workshop-manuals.md`.
 
 The books are our own: no other publisher's name, cover look or layout. Their voice: the vehicle is

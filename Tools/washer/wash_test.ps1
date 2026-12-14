@@ -7,7 +7,8 @@
 #   powershell -ExecutionPolicy Bypass -File Tools\washer\wash_test.ps1 -Game "G:\Dev\Dead-Iron-UE-Builds\DeadIronUE-x\Windows\DeadIronUE-x.exe"
 #   powershell -ExecutionPolicy Bypass -File Tools\washer\wash_test.ps1 -Editor "G:\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe"
 #
-# Leave the window alone while it runs (two or three minutes a map).
+# Leave the window alone while it runs (two or three minutes a map), and never minimise it: a minimised game draws
+# nothing, so the GPU never runs her mud coat and the check fails. -Hidden draws it off screen instead.
 
 param(
 	[string]$Game = "",
@@ -46,7 +47,7 @@ foreach ($Map in $Maps)
 	while (-not $Proc.HasExited -and (Get-Date) -lt $Deadline -and -not (DIFailedLong @($Log))) { Start-Sleep -Seconds 3 }
 	if (-not $Proc.HasExited) { Write-Warning "Killing $($Proc.Id) after $TimeoutMin min"; Stop-Process -Id $Proc.Id -Force }
 	if (-not (Test-Path $Log)) { Write-Host "$Map : NO LOG ($Log)"; $Ok = $false; continue }
-	$Lines = Select-String -Path $Log -Pattern "DI TEST|washer|wash check" | ForEach-Object { $_.Line }
+	$Lines = Select-String -Path $Log -Pattern "DI TEST|washer|wash check|coat box changed" | ForEach-Object { $_.Line }
 	if ($Game -ne "" -and ($Lines | Where-Object { $_ -match "Failed to load map|couldn't find|Failed to enter /Game/Maps|could not be found" })) { Write-Host "$Map : not in this build, skipped"; continue }
 	$Ran++
 	Write-Host "== $Map ($Log)"

@@ -13,8 +13,9 @@
 //     panel may be rusted through or bent. The note says which, and each can be put right in the shed:
 //     blast and paint (tins of primer and paint from this shop; grit is endless), body filler, the press or the ram (Docs/Repair.md).
 //   - SELLING: a part you don't need goes to Mr Hughes for scrap-yard money: a small share of new for a
-//     good one, less for rust, holes, dents and bends (DeadIronRepair::Worth), never under its scrap
-//     weight. All of a vehicle's parts sold come to less than she costs, so stripping one never pays.
+//     good one (15 %: the economy plan, 9 Dec 2026), less for rust, holes, dents and bends
+//     (DeadIronRepair::Worth), never under its scrap weight. All of a vehicle's parts sold come to less
+//     than she costs, so stripping one never pays. A whole truck sells by TruckSale.h.
 #pragma once
 
 #include <string>
@@ -44,20 +45,24 @@ struct TradeTuning
 	double ReconIn = 0.5;       // the chance there is a reconditioned one on a day
 	double UsedIn = 0.65;       // and a used one
 	int Most = 3;               // the most second-hand ones of a part on a day
-	double Sell = 0.045;        // what a good part sells for, as a share of new
+	double Sell = 0.15;         // what a good part sells for, as a share of new
 	double ScrapPerKg = 0.01;   // pounds a kilo for one past saving
-	double RustLoss = 0.6;      // a wholly rusty part loses this share of its value
-	double HoleLoss = 0.7;      // and one rusted right through this
+	double RustLoss = 0.75;     // a wholly rusty part loses this share of its value
+	double HoleLoss = 0.9;      // and one rusted right through this
 	// A second-hand vehicle on the noticeboard (stage S5): its share of what the board charges, the age
 	// she comes at (0 sound .. 1 a wreck), and how long an order made by CB radio takes to reach the shed
 	// (seconds of the contract book's clock).
-	double VehicleUsed = 0.55, VehicleUsedAge = 0.85, RadioWait = 600;
+	double VehicleUsed = 0.25, VehicleUsedAge = 0.85, RadioWait = 600;
 	// The conditions a truck can be ordered in, in the order sheet's order (prices.json "vehicles"
 	// "conditions"). "dead" is the old second-hand one: VehicleUsed and VehicleUsedAge follow it.
 	std::vector<VehicleCondition> Conditions = StockConditions();
 	// From prices.json's "trade" and "vehicles" (missing values keep the defaults above).
 	void Read(const DeadIronSim::Json& Prices);
 };
+
+// The trade on an Economy level (Contracts/Economy.h): what Mr Hughes gives for a part times PartSale, and
+// how often a reconditioned or used part is in times Stock (never above 95%).
+TradeTuning WithEconomy(TradeTuning T, double PartSale, double Stock);
 
 // What a second-hand one costs when the board charges BoardPrice for her now. 0: none offered (she is
 // the free first truck, or the board charges nothing).

@@ -345,10 +345,59 @@ void FGroundVoice::Set(const FFeel& F)
 	for (const FBlow& B : F.Blows) Strike(B.Kind, std::min(1.5, B.Mag));
 }
 
+// The recorded surfaces' levels: each loop (levelled to -14 dBFS rms) times its level here is as loud as the computed
+// stream it replaces (SimTest truck_sound_test, "Recorded ground"); (10 Dec 2026) the same for the lugs, rumble, slide,
+// air and scrape loops, and the stones', thuds' and clanks' takes (-20 dBFS over their loudest 50 ms).
+namespace RecG
+{
+constexpr double Gravel = 0.316, Earth = 0.0596, Grass = 0.0155, Mud = 0.0313;
+constexpr double Lugs = 14.3, Rumble = 0.127, Howl = 1.35, Air = 0.724, Scrape = 0.0285;
+constexpr double Stones = 0.211, Thud = 0.00646, Clank = 0.00646, Kick = 1.86;
+}
+
+bool FGroundVoice::Take(const std::vector<std::vector<float>>& Set, int Which, double Air, double Str)
+{
+	const int N = int(Set.size());
+	if (N == 0) return false;
+	if (Air <= 0 && Str <= 0) return true;
+	int I = int(Rnd() * N) % N;
+	if (N > 1 && I == LastTake[Which]) I = (I + 1) % N;
+	LastTake[Which] = I;
+	for (FTakeV& T : TakesV)
+		if (!T.S)
+		{
+			T = {&Set[size_t(I)], 0.0, Air, Str};
+			return true;
+		}
+	if (TakesV.size() < 24) TakesV.push_back({&Set[size_t(I)], 0.0, Air, Str});
+	return true;
+}
+
+double FGroundVoice::RecLoop(const std::vector<float>& X, int Which, double Speed)
+{
+	const size_t Nx = X.size();
+	if (Nx < 2) return 0;
+	double& P = GPos[Which];
+	const size_t I = size_t(P);
+	const double F = P - double(I);
+	const double Y = X[I % Nx] * (1 - F) + X[(I + 1) % Nx] * F;
+	P += Speed * Rec->Rate / Rate;
+	if (P >= double(Nx)) P -= double(Nx);
+	return Y;
+}
+
 void FGroundVoice::Strike(EBlow Kind, double Mag)
 {
 	const double Sr = Rate, Gb = 1;   // (levels.blows)
 	auto Push = [&](double Ms, double Amp, double Bd, double St, double Tn) {
+		// Recorded: a thud into her body (through her frame more than the air) and her steel and tin ringing.
+		if (Rec && !Rec->Thud.empty() && !Rec->Clank.empty())
+		{
+			const double G = Amp * Gb * std::sqrt(std::max(1.0, Ms));
+			if (Bd > 0.02) Take(Rec->Thud, 1, 0.4 * RecG::Thud * G * Bd, RecG::Thud * G * Bd);
+			if (St + Tn > 0.05) Take(Rec->Clank, 2, RecG::Clank * G * (0.8 * St + 0.6 * Tn), RecG::Clank * G * (0.35 * St + 0.5 * Tn));
+			return;
+		}
 		const int NN = std::max(8, int(std::lround(Ms * (0.7 + 0.7 * Rnd()) * 0.001 * Sr)));
 		if (Pulses.size() < 8) Pulses.push_back({0, NN, (Amp * Gb * 0.013) / NN, Bd, St, Tn});
 		for (size_t j = 0; j < Body.size(); j++) Body[j].Take = (0.35 + 1.1 * Rnd()) * (j > 0 && Rnd() < 0.4 ? -1 : 1);
@@ -692,16 +741,13 @@ double FGroundVoice::GrainSample(FGrain& V, double P, double Amp)
 
 void FGroundVoice::Kick(std::vector<FMode>& Set, double Amp)
 {
+	if (Rec && !Rec->Clank.empty() && Take(Rec->Clank, 2, RecG::Kick * Amp * 0.7, RecG::Kick * Amp * 0.4)) return;
 	FMode& M = Set[size_t(Rnd() * Set.size()) % Set.size()];
 	M.Y1 += Amp * M.K * (Rnd() < 0.5 ? -1 : 1);
 }
 
 // The recorded surfaces' levels: each loop (levelled to -14 dBFS rms) times its level here is as loud as the computed
 // stream it replaces (SimTest truck_sound_test, "Recorded ground").
-namespace RecG
-{
-constexpr double Gravel = 0.316, Earth = 0.0596, Grass = 0.0155, Mud = 0.0313;
-}
 
 void FGroundVoice::Render(float* AirOut, float* StrOut, int N)
 {
@@ -744,7 +790,14 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			bVoicing = true;
 			break;
 		}
-	if (bQuiet && !bCreaking && !bVoicing && Live <= 0 && Later.empty() && Creaks.empty())
+	bool bTaking = false;
+	for (const FTakeV& T : TakesV)
+		if (T.S)
+		{
+			bTaking = true;
+			break;
+		}
+	if (bQuiet && !bCreaking && !bVoicing && !bTaking && Live <= 0 && Later.empty() && Creaks.empty())
 	{
 		std::fill(AirO, AirO + N, 0.f);
 		if (StrO) std::fill(StrO, StrO + N, 0.f);
@@ -767,6 +820,10 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 		RL[3] = Rec->Mud.empty() ? 0 : RecG::Mud * S.Squelch * std::min(1.0, 0.15 + Go / 6 + Sl);
 		RStep = Rec->Rate / Sr * std::min(1.4, std::max(0.75, 0.75 + 0.065 * Go));
 	}
+	// (10 Dec 2026) the rest, recorded where read.
+	const bool bLugsR = Rec && !Rec->Lugs.empty(), bRumR = Rec && !Rec->Rumble.empty(), bHowlR = Rec && !Rec->Howl.empty();
+	const bool bAirR = Rec && !Rec->Air.empty(), bScrapeR = Rec && !Rec->Scrape.empty(), bStonesR = Rec && !Rec->Stones.empty();
+	const bool bTakes = !TakesV.empty();
 	const double PCrunch = !bRec && Gv > 0.001 ? std::min(240.0, 3 + 13 * Go + 90 * Sl) * PerS : 0, ACrunch = 0.3 * Gv * Loud * (1 + 0.9 * Sl);
 	const double PGrit = !bRec && Gv > 0.001 ? std::min(1400.0, 70 * Go + 250 * Sl) * PerS : 0, AGrit = 0.05 * Gv * Loud;
 	const double PKnock = Gv > 0.001 ? std::min(40.0, 1 + 1.6 * Go + 14 * Sl) * PerS : 0, AKnock = 0.08 * Gv * Loud * (1 + Sl);
@@ -774,7 +831,7 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 	const double PClod = !bRec && (Er > 0.001 || Gs * Sl > 0.01) ? std::min(120.0, 1.5 + 6 * Go * Er + 50 * Sl) * PerS : 0,
 				 AClod = 0.2 * (Er + Gs * Sl) * Loud * (1 + Sl) * (1 - 0.8 * S.Squelch);
 	const double PBlade = !bRec && Gs > 0.001 ? std::min(1500.0, 140 * Go) * PerS : 0, ABlade = 0.03 * Gs * Loud;
-	const double PRasp = S.Scrape > 0.005 ? (40 + 400 * S.Scrape) * PerS : 0, ARasp = S.Scrape * 0.05;
+	const double PRasp = !bScrapeR && S.Scrape > 0.005 ? (40 + 400 * S.Scrape) * PerS : 0, ARasp = S.Scrape * 0.05;
 	const double PSuck = !bRec && S.Squelch > 0.01 ? std::min(9.0, 0.6 + 1.6 * Go) * S.Squelch * PerS : 0, ASuck = 0.05 * S.Squelch;
 	const double PSpat = !bRec && S.Squelch * Sl > 0.01 ? 30 * S.Squelch * Sl * PerS : 0;
 	const double ChurnStep = !bRec && S.Squelch * Sl > 0.01 ? (Sl * 6) / Lug / Sr : 0, AChurn = 0.035 * S.Squelch * Sl;
@@ -812,7 +869,8 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 		if (PKnock > 0 && Rnd() < PKnock)
 		{
 			const double U = Rnd();
-			Click(KnockV, AKnock * (0.2 + U * U * 1.6), 1.2 + 2.5 * Rnd(), 600 + 900 * Rnd());
+			if (bStonesR) Take(Rec->Stones, 0, RecG::Stones * AKnock * (0.2 + U * U * 1.6), 0.5 * RecG::Stones * AKnock * (0.2 + U * U * 1.6));
+			else Click(KnockV, AKnock * (0.2 + U * U * 1.6), 1.2 + 2.5 * Rnd(), 600 + 900 * Rnd());
 		}
 		if (PBlade > 0 && Rnd() < PBlade) Click(GrassV, ABlade * Rnd(), 0.1 + 0.3 * Rnd(), 3500 + 5000 * Rnd());
 		if (PRasp > 0 && Rnd() < PRasp)
@@ -857,7 +915,12 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 		const double LowA = DrySample(KnockV, Rnd() * 2 - 1) + DrySample(EarthV, Rnd() * 2 - 1);
 		A += DryA + LowA;
 		St += 0.5 * LowA;
-		if (PPing > 0 || Ping.E > 1e-5)
+		if (bStonesR)
+		{
+			if (PPing > 0 && Rnd() < PPing) Take(Rec->Stones, 0, RecG::Stones * APing * (0.5 + Rnd()), 0);
+			if (PPing > 0 && Rnd() < PPing * 0.5) Kick(Rnd() < 0.5 ? Tin : Steel, 0.012);
+		}
+		else if (PPing > 0 || Ping.E > 1e-5)
 		{
 			A += GrainSample(Ping, PPing, APing);
 			if (PPing > 0 && Rnd() < PPing * 0.5) Kick(Rnd() < 0.5 ? Tin : Steel, 0.012);
@@ -911,7 +974,17 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			LugB -= 1;
 			Tap += LugAmp * (0.7 + 0.6 * Rnd());
 		}
-		if (LugAmp > 0 || Carcass[0].Y1 != 0)
+		if (bLugsR)
+		{
+			const double G = RecG::Lugs * (LugAmp + 0.6 * SizzleA);
+			if (G > 1e-6)
+			{
+				const double Y = G * RecLoop(Rec->Lugs, 4, std::min(1.4, std::max(0.7, 0.7 + V / 20)));
+				A += 0.5 * Y;
+				St += Y;
+			}
+		}
+		else if (LugAmp > 0 || Carcass[0].Y1 != 0)
 		{
 			double Tt = 0;
 			for (FMode& M : Carcass)
@@ -924,7 +997,7 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			A += 0.5 * Tt;
 			St += Tt;
 		}
-		if (SizzleA > 0.0005)
+		if (!bLugsR && SizzleA > 0.0005)
 		{
 			FBandS& F = Sizzle;
 			const double Y = F.C * F.Y1 - F.R2 * F.Y2 + F.B * N0 * SizzleA * (0.55 + 0.45 * std::sin(2 * Pi * LugA));
@@ -933,7 +1006,16 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			A += Y;
 		}
 		// Rumble up through her frame.
-		if (RumAmp > 0.0005 || std::fabs(R2v) > 1e-6)
+		if (bRumR)
+		{
+			if (RumAmp > 0.0005)
+			{
+				const double Y = RecG::Rumble * RumAmp * RecLoop(Rec->Rumble, 5, std::min(1.3, std::max(0.8, 0.8 + Go / 30)));
+				St += Y * 2.4;
+				A += Y * 0.8;
+			}
+		}
+		else if (RumAmp > 0.0005 || std::fabs(R2v) > 1e-6)
 		{
 			R1 += (N0 * RumAmp - R1) * RumK;
 			R2v += (R1 - R2v) * RumK;
@@ -941,7 +1023,11 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			A += R2v * 0.8;
 		}
 		// Rubber sliding on a hard road.
-		if (HowlA > 0.002)
+		if (bHowlR)
+		{
+			if (HowlA > 0.002) A += RecG::Howl * HowlA * RecLoop(Rec->Howl, 6, HowlHz / 820);
+		}
+		else if (HowlA > 0.002)
 		{
 			const double X = (Rnd() * 2 - 1) * HowlA;
 			double Y = Howl.C * Howl.Y1 - Howl.R2 * Howl.Y2 + Howl.B * X * 0.7;
@@ -954,7 +1040,11 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			A += Y;
 		}
 		// The air past her.
-		if (WindAmp > 0.0005 || std::fabs(W2v) > 1e-6)
+		if (bAirR)
+		{
+			if (WindAmp > 0.0005) A += RecG::Air * WindAmp * RecLoop(Rec->Air, 7, 1.0);
+		}
+		else if (WindAmp > 0.0005 || std::fabs(W2v) > 1e-6)
 		{
 			W1 += (N0 * WindAmp - W1) * WK;
 			W2v += (W1 - W2v) * WK;
@@ -1011,6 +1101,28 @@ void FGroundVoice::Block(float* AirO, float* StrO, int N)
 			St += Yb + 0.35 * Ys + 0.5 * Yt;
 			Live--;
 		}
+		if (bScrapeR && S.Scrape > 0.005)
+		{
+			const double Y = RecG::Scrape * S.Scrape * RecLoop(Rec->Scrape, 8, 1.0);
+			A += Y;
+			St += 0.3 * Y;
+		}
+		if (bTakes)
+			for (FTakeV& T : TakesV)
+				if (T.S)
+				{
+					const size_t I = size_t(T.Pos);
+					if (I + 1 >= T.S->size())
+					{
+						T.S = nullptr;
+						continue;
+					}
+					const double F = T.Pos - double(I);
+					const double Y = (*T.S)[I] * (1 - F) + (*T.S)[I + 1] * F;
+					A += T.Air * Y;
+					St += T.Str * Y;
+					T.Pos += Rec->Rate / Rate;
+				}
 		if (bCreaking) CreakSample();
 		if (bVoicing)
 		{

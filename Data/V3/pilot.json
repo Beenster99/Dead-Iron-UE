@@ -5,7 +5,7 @@
    "kind": "surveyor",
    "offer": "surveyor3",
    "name": "Carrick Surveyor III: six-wheeled ex-army truck, research-led mechanics and sound (V3 pilot)",
-   "mech": false,
+   "mech": true,
    "audio": true
   }
  }

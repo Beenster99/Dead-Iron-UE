@@ -340,6 +340,8 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			C.bCabLight = !C.bCabLight;
 			C.bWipers = !C.bWipers;
 			C.bWorkLights = !C.bWorkLights;
+			C.bSearchlight = !C.bSearchlight;
+			C.bBeacons = !C.bBeacons;
 			++Sub, StepAge = 0.0;
 			return;
 		case 1:
@@ -374,6 +376,8 @@ void ADIDashTest::Tick(float DeltaSeconds)
 			C.bCabLight = !C.bCabLight;
 			C.bWipers = !C.bWipers;
 			C.bWorkLights = !C.bWorkLights;
+			C.bSearchlight = !C.bSearchlight;
+			C.bBeacons = !C.bBeacons;
 			if (!Still.IsEmpty()) return Fail(TEXT("dash:levers"), TEXT("set, these levers' meshes didn't move: ") + FString::Join(Still, TEXT(", ")));
 			Pass(TEXT("dash:levers meshes turned as set: ") + FString::Join(Moved, TEXT(", ")));
 			if (!LeverBefore.Contains(TEXT("winch"))) return Next(EStep::Door);

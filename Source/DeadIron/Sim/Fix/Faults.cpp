@@ -258,6 +258,10 @@ const std::vector<CondFaults>& CondTable()
 	std::vector<CondFaults> C = {
 		{"healthy", {}},
 		{"neglected", {}},
+		// (The Economy setting's start Scout, Contracts/Economy.h: a rough runner with always one of the
+		// small faults, or never one.)
+		{"neglectedFault", {}},
+		{"neglectedSound", {}},
 		{"batteries", {"flatBatteries"}},
 		{"fuel", {"emptyTank", "airInLine"}},
 		{"stop", {"seizedStop"}},
@@ -437,7 +441,7 @@ bool DealCondition(TruckState& T, FixState& F, const FixSpec& S, const std::stri
 			if (D->bModelled) D->Deal(T, F, S, R);
 	// (D3) An old truck's small troubles, by how she was found: a rough runner now and then has one that
 	// still lets her start and drive (Docs/EngineFaults.md "Dealt by age").
-	if (Condition == "neglected" && R() < RoughChance)
+	if ((Condition == "neglected" && R() < RoughChance) || Condition == "neglectedFault")
 	{
 		std::vector<const FaultDef*> Pool;
 		for (const std::string& C : RoughConditions())

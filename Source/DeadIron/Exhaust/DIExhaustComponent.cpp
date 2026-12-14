@@ -380,6 +380,8 @@ void UDIExhaustComponent::Feed(const FDIExhaustFeed& F, float Dt)
 	const double Ceil = RoofZ > -1e8 ? RoofZ / 100.0 : DeadIronExhaust::Plume::NoCeiling;
 	Stack->SetCeiling(Ceil);
 	Steam->SetCeiling(Ceil);
+	// A misfire coughs: a gap in her smoke, then a thicker, paler puff (Sim/Exhaust Plume::Cough).
+	if (In.Missed && In.Running && !In.Cranking) Stack->Cough(L);
 	Stack->Step(Dt, ToM(F.Stack), V, DeadIronExhaust::P3(F.Out.X, F.Out.Y, F.Out.Z), Look, Wm, Scale);
 	const DeadIronExhaust::ExhaustLook SteamL = SteamLook(L, F.bRadiator ? Look.Steam : 0.0);
 	Steam->Step(Dt, ToM(F.Radiator), V, DeadIronExhaust::P3(0, 0, 1), SteamL, Wm, Scale);

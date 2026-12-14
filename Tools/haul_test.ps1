@@ -15,7 +15,7 @@ param(
 	[string]$Game = "",
 	[string]$Editor = "",
 	[string]$Project = (Join-Path (Split-Path $PSScriptRoot -Parent) "DeadIron.uproject"),
-	[int]$TimeoutMin = 12
+	[int]$TimeoutMin = 17
 )
 
 . (Join-Path $PSScriptRoot "release\failfast.ps1")
@@ -40,7 +40,7 @@ if (-not (Test-Path $Log)) { Write-Host "NO LOG ($Log)"; Write-Host "HAUL TEST: 
 $Lines = Select-String -Path $Log -Pattern "DI TEST|haul" | ForEach-Object { $_.Line }
 $Lines | ForEach-Object { Write-Host "  $_" }
 $Ok = $true
-$Expect = @("haul:ramps", "haul:start", "haul:ramps-down", "haul:hook", "haul:taken", "haul:home", "haul:on-deck", "haul:ramps-up", "haul:sixty", "haul:sixty-ramps", "haul:rear-winch", "haul:done")
+$Expect = @("haul:ramps", "haul:start", "haul:ramps-down", "haul:hook", "haul:taken", "haul:home", "haul:on-deck", "haul:ramps-up", "haul:sixty", "haul:sixty-ramps", "haul:car-hitched", "haul:car-tilt", "haul:car-drive-on", "haul:car-straps", "haul:car-level", "haul:car-tow", "haul:rear-winch", "haul:done")
 foreach ($E in $Expect)
 {
 	if (-not ($Lines | Where-Object { $_ -match ("DI TEST PASS " + [regex]::Escape($E)) })) { Write-Host "  MISSING PASS: $E"; $Ok = $false }

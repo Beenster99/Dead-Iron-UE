@@ -15,13 +15,19 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Shed/DIBoardPages.h"
+#include "Shed/DIShedSubsystem.h"
 #include "Shop/DIShopHands.h"
 #include "Shop/DIShopRadio.h"
 #include "Shop/SDIShopRadioPage.h"
 #include "Radio/DIRadioPages.h"
 #include "GameFramework/PlayerController.h"
 #include "Shop/DIShopTest.h"
+#include "Fix/DIFixComponent.h"
 #include "Sim/Contracts/Contracts.h"
+#include "Sim/Contracts/Fixed.h"
+#include "Sim/Loop/Scarcity.h"
+#include "Sim/Fix/Faults.h"
+#include "Wreck/DIWreckSubsystem.h"
 #include "Sim/Vehicle/SimJson.h"
 #include "Vehicle/DITruck.h"
 #include "Widgets/Input/SButton.h"
@@ -68,9 +74,23 @@ UDIShopSubsystem* UDIShopSubsystem::Get(const UObject* WorldContext)
 	return W ? W->GetSubsystem<UDIShopSubsystem>() : nullptr;
 }
 
-const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
+namespace
+{
+DeadIronShop::Catalogue& TheCatalogue()
 {
 	static DeadIronShop::Catalogue C;
+	return C;
+}
+DeadIronShop::TradeTuning& TheTrade(bool bBase)
+{
+	static DeadIronShop::TradeTuning Base, OnLevel;
+	return bBase ? Base : OnLevel;
+}
+}
+
+const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
+{
+	DeadIronShop::Catalogue& C = TheCatalogue();
 	static bool bRead = false;
 	if (!bRead)
 	{
@@ -89,9 +109,32 @@ const DeadIronShop::Catalogue& UDIShopSubsystem::Catalogue()
 					 Kit, &Err))
 			{ UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shop: the catalogue doesn't hold together: %s"), *S(Err)); }
 		else
-			{ UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d things in the catalogue, for %d kinds of vehicle"), int32(C.All().size()), int32(C.Kinds().size())); }
+		{
+			// (Game loop L3) The big parts of kinds that aren't common are scarce (Docs/RestoreOrBreak.md).
+			C.SetScarcity(ScarcityRules());
+			UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d things in the catalogue, for %d kinds of vehicle"), int32(C.All().size()), int32(C.Kinds().size()));
+		}
 	}
 	return C;
+}
+
+const DeadIronLoop::ScarcityTuning& UDIShopSubsystem::ScarcityRules()
+{
+	static DeadIronLoop::ScarcityTuning T;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json J;
+		FString Why;
+		if (ReadJson(TEXT("Loop/scarcity.json"), J, Why)) { T.Read(J); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: %s (scarce parts as the code has them)"), *Why); }
+		// The new find vehicles' own file: each kind's rarity and whether it is find-only (optional).
+		DeadIronSim::Json K;
+		FString NoKinds;
+		if (ReadJson(TEXT("Vehicles/kinds.json"), K, NoKinds)) T.ReadKinds(K);
+	}
+	return T;
 }
 
 const DeadIronShop::SupplyTuning& UDIShopSubsystem::SupplyRules()
@@ -164,16 +207,36 @@ void UDIShopSubsystem::GuestSetShelf(const TArray<FString>& Keys, const TArray<f
 
 const DeadIronShop::TradeTuning& UDIShopSubsystem::TradeRules()
 {
-	static DeadIronShop::TradeTuning T;
 	static bool bRead = false;
 	if (!bRead)
 	{
 		bRead = true;
 		DeadIronSim::Json Prices;
 		FString Why;
-		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) T.Read(Prices);
+		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) TheTrade(true).Read(Prices);
+		TheTrade(false) = TheTrade(true);
 	}
-	return T;
+	return TheTrade(false);
+}
+
+void UDIShopSubsystem::KeepBookToKnown()
+{
+	const DeadIronShop::Catalogue& C = Catalogue();
+	const UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	std::vector<std::string> Hide;
+	if (Con)
+		for (const std::pair<std::string, std::string>& K : C.Kinds())
+			if (!Con->Known(FName(UTF8_TO_TCHAR(K.first.c_str())))) Hide.push_back(K.first);
+	TheCatalogue().Hide(Hide);
+}
+
+void UDIShopSubsystem::UseEconomy(const DeadIronContracts::EconomyLevel& L)
+{
+	Catalogue();
+	TradeRules();
+	TheCatalogue().Reprice(L.Prices, L.Fuel);
+	TheTrade(false) = DeadIronShop::WithEconomy(TheTrade(true), L.PartSale, L.Stock);
+	TruckSaleLever = L.TruckSale;
 }
 
 int32 UDIShopSubsystem::Day() const
@@ -192,6 +255,13 @@ int32 UDIShopSubsystem::StockNow(const DeadIronShop::Item& I, DeadIronShop::EGra
 	const int32* Gone = Bought.Find(BoughtKey(I.Sku, G));
 	return FMath::Max(0, Has - (Gone ? *Gone : 0));
 }
+
+bool UDIShopSubsystem::CanOrderIn(const DeadIronShop::Item& I) const
+{
+	return I.Aisle == DeadIronShop::EAisle::Parts && I.bSold && I.bBig && I.OrderDays > 0 && StockNow(I, DeadIronShop::EGrade::New) <= 0;
+}
+
+double UDIShopSubsystem::OrderInSeconds(const DeadIronShop::Item& I) const { return double(FMath::Max(1, I.OrderDays)) * TradeRules().DaySeconds; }
 
 void UDIShopSubsystem::GuestSetBought(int32 OnDay, const TArray<FString>& Keys, const TArray<int32>& Counts)
 {
@@ -272,6 +342,61 @@ int32 UDIShopSubsystem::HostSell(APawn* By, FString& Say)
 	Say = FString::Printf(TEXT("Sold: %d part%s to Mr Hughes, %s in the purse."), Parts.Num(), Parts.Num() == 1 ? TEXT("") : TEXT("s"), *Money(Pounds));
 	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %d part(s) sold for %d"), Parts.Num(), Pounds);
 	return Pounds;
+}
+
+double UDIShopSubsystem::TruckSaleLever = 1.0;
+
+const DeadIronShop::SaleTuning& UDIShopSubsystem::SaleRules()
+{
+	static DeadIronShop::SaleTuning T;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json Prices;
+		FString Why;
+		if (ReadJson(TEXT("Shop/prices.json"), Prices, Why)) T.Read(Prices);
+	}
+	return T;
+}
+
+int32 UDIShopSubsystem::ListPrice(FName Kind)
+{
+	static DeadIronContracts::Prices P;
+	static bool bRead = false;
+	if (!bRead)
+	{
+		bRead = true;
+		DeadIronSim::Json J;
+		FString Why;
+		if (ReadJson(TEXT("Contracts/prices.json"), J, Why)) { P = DeadIronContracts::Prices::Read(J); }
+		else { UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] shop: no truck list prices (%s)"), *Why); }
+	}
+	return P.Of(U8(Kind.ToString().ToLower()));
+}
+
+int32 UDIShopSubsystem::HostTruckOffer(ADITruck* T, FString& Say) const
+{
+	Say.Reset();
+	if (!IsValid(T)) return 0;
+	const int32 List = ListPrice(T->Kind);
+	const UDIWreckSubsystem* Wrecks = UDIWreckSubsystem::Get(T);
+	if (List <= 0 || !Wrecks) return 0;
+	DeadIronShop::SaleLook Look;
+	int32 Off = 0;
+	Wrecks->HostSaleLook(T, Look.Parts, Off);
+	if (Look.Parts.empty() && Off == 0) return 0;
+	Look.Off = Off;
+	if (const UDIFixComponent* Fix = T->FindComponentByClass<UDIFixComponent>())
+		for (const FString& Id : Fix->HostFaults())
+			if (const DeadIronFix::FaultDef* F = DeadIronFix::FaultById(U8(Id))) Look.FaultNeeds.push_back(F->Needs);
+	// (The Economy setting's lever on what buyers pay; the conditions are the base ones, as the board's shares.)
+	DeadIronShop::SaleTuning Rules = SaleRules();
+	Rules.Buyer *= TruckSaleLever;
+	const DeadIronShop::SaleValue V = DeadIronShop::Value(List, Look, TradeRules().Conditions, Wrecks->SurveyRules(), Rules);
+	Say = S(DeadIronShop::OfferLine(U8(T->KindTitle()), Look, V));
+	UE_LOG(LogDeadIron, Log, TEXT("[DeadIron] shop: %s worth %d of %d (body score %.2f, share %.2f, running %.2f, %d off, %d faults)"), *T->GetName(), V.Pounds, List, V.Score, V.Body, V.Running, Off, int32(Look.FaultNeeds.size()));
+	return V.Pounds;
 }
 
 bool UDIShopSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const { return WorldType == EWorldType::Game || WorldType == EWorldType::PIE; }
@@ -528,8 +653,8 @@ bool UDIShopSubsystem::CanDeliver(const DeadIronShop::Item& I, FString* Why)
 		if (Why) *Why = TEXT("Her model for that part isn't in this build yet.");
 		return false;
 	}
-	// (What goes on the shelf of supplies needs nothing to come in.)
-	if (I.bShelf) return true;
+	// (What goes on the shelf of supplies needs nothing to come in; the engine crane stands by itself.)
+	if (I.bShelf || !I.Stands.empty()) return true;
 	if (!I.KitId.empty() && DIKit::Kind(FName(*S(I.KitId)))) return true;
 	if (Why) *Why = TEXT("There's nothing to carry it home in yet.");
 	return false;
@@ -574,7 +699,7 @@ AActor* UDIShopSubsystem::HostMakeSample(const DeadIronShop::Item& I, const FTra
 	return HostMake(I, Place, At, false);
 }
 
-AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish)
+AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& Place, const FTransform& At, bool bSettle, const FDIPartFinish& Finish, int32 Grade)
 {
 	UWorld* W = GetWorld();
 	if (!W) return nullptr;
@@ -588,6 +713,15 @@ AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& P
 		if (!L) return nullptr;
 		// New from the makers: clean, in her own colours, no rust (a default finish). Second-hand: as the page said.
 		L->HostInit(FName(*S(I.Kind)), FName(*Place), Mesh, float(I.Kg), Finish);
+		// (Game loop L0) New or reconditioned: renewed on whatever truck it goes on. Used: a part off some truck.
+		const bool bNew = Grade < 0 ? (Finish.Rust <= 0.f && Finish.Grime <= 0.f && Finish.Holes <= 0.f && Finish.Dents.Num() == 0) : Grade < 2;
+		DeadIronLoop::PartTag Tag = DeadIronLoop::PartTag::New(I.Kind, U8(Place));
+		if (!bNew)
+		{
+			Tag.bNew = false;
+			Tag.Fate = DeadIronLoop::EFate::Original;
+		}
+		L->HostSetTag(Tag);
 		if (bSettle) L->HostPutDown(At);
 		else L->HostDrop();
 		return L;
@@ -595,6 +729,19 @@ AActor* UDIShopSubsystem::HostMake(const DeadIronShop::Item& I, const FString& P
 	if (I.KitId.empty()) return nullptr;
 	// (Kit comes full: a jerry can of diesel, charged batteries.)
 	return ADIKitItem::SpawnKind(W, FName(*S(I.KitId)), FTransform(At.GetRotation(), At.GetLocation() + FVector(0.0, 0.0, bSettle ? 20.0 : 0.0)), -1.f);
+}
+
+void UDIShopSubsystem::HostAddDue(const DeadIronShop::Item& I, const FString& Place, DeadIronShop::EGrade G, int32 Paid, int32 OnDay, double At)
+{
+	if (!IsHost()) return;
+	FDue D;
+	D.Sku = S(I.Sku);
+	D.Place = Place.IsEmpty() && !I.Places.empty() ? S(I.Places.front()) : Place;
+	D.Grade = uint8(G);
+	D.Paid = Paid;
+	D.Day = OnDay;
+	D.At = At;
+	Due.Add(D);
 }
 
 int32 UDIShopSubsystem::HostDeliverDue(double Now)
@@ -617,7 +764,7 @@ int32 UDIShopSubsystem::HostDeliverDue(double Now)
 			continue;
 		}
 		const DeadIronShop::EGrade Grade = DeadIronShop::EGrade(FMath::Clamp<int32>(D.Grade, 0, 2));
-		AActor* A = HostMake(*I, D.Place, NextPlace(nullptr), true, FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(*I, Grade, D.Day)));
+		AActor* A = HostMake(*I, D.Place, NextPlace(nullptr), true, FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(*I, Grade, D.Day)), int32(Grade));
 		if (!A) { Back += D.Paid; continue; }
 		// (A can or a pair of batteries: on the shelves while there is room, the floor slot kept for the next.)
 		if (I->Aisle == DeadIronShop::EAisle::Consumables && HostShelve(Cast<ADIKitItem>(A))) --NextSlot;
@@ -652,8 +799,25 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	FTransform RadioSpot;
 	if (bByRadio && !DeliverySpot(RadioSpot)) { Say = TEXT("There's no shed here for the van to deliver to."); return false; }
 	const DeadIronShop::Catalogue& C = Catalogue();
+	// Shed equipment that is a machine of its own (the engine crane, on the Kit aisle): stood by the
+	// shed's own order (UDIShedSubsystem::HostOrderIn, which charges its price and finds it a clear spot
+	// by the truck bay), one at a time and only from the book in the shed.
+	for (const FDIShopLine& L : Lines)
+	{
+		const DeadIronShop::Item* I = C.Find(U8(L.Sku));
+		if (!I || I->Stands.empty()) continue;
+		if (bByRadio) { Say = FString::Printf(TEXT("The %s is too big for the van: order it from the parts book in the shed."), *S(I->Name).ToLower()); return false; }
+		if (Lines.Num() != 1 || L.Count != 1) { Say = FString::Printf(TEXT("Order the %s on its own: one comes at a time."), *S(I->Name).ToLower()); return false; }
+		UDIShedSubsystem* Shed = UDIShedSubsystem::Get(this);
+		if (!Shed) { Say = TEXT("There's no shed here to stand it in."); return false; }
+		const bool bOk = Shed->HostOrderIn(FName(*S(I->Stands)), By, Say, FName());
+		if (bOk) ++OrderCount;
+		return bOk;
+	}
 	std::vector<DeadIronShop::Line> Basket;
-	int32 Things = 0;
+	// (Game loop L3) Which lines are big parts ordered in, none being in today.
+	TArray<bool> ToOrder;
+	int32 Things = 0, OrderedIn = 0;
 	for (const FDIShopLine& L : Lines)
 	{
 		DeadIronShop::Line B;
@@ -662,6 +826,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		B.Place = U8(L.Place);
 		B.Grade = DeadIronShop::EGrade(FMath::Clamp<int32>(L.Grade, 0, 2));
 		Basket.push_back(B);
+		ToOrder.Add(L.bToOrder);
 		Things += FMath::Max(0, L.Count);
 	}
 	const DeadIronShop::ERefusal R = C.CanOrder(Basket, Purse());
@@ -682,14 +847,26 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	}
 	{
 		TMap<FString, int32> Asked;
-		for (const DeadIronShop::Line& B : Basket)
+		for (int32 K = 0; K < int32(Basket.size()); ++K)
 		{
+			const DeadIronShop::Line& B = Basket[size_t(K)];
 			const DeadIronShop::Item& I = *C.Find(B.Sku);
 			if (B.Grade != DeadIronShop::EGrade::New && I.Aisle != DeadIronShop::EAisle::Parts) { Say = S(I.Name) + TEXT(" only comes new."); return false; }
+			// (Game loop L3) Ordered in: only a big part, new, with none in today.
+			if (ToOrder[K])
+			{
+				if (B.Grade != DeadIronShop::EGrade::New || !CanOrderIn(I)) { Say = FString::Printf(TEXT("The %s is in today: no need to order it in."), *S(I.Name).ToLower()); return false; }
+				OrderedIn += B.Count;
+				continue;
+			}
 			const int32 Want = (Asked.FindOrAdd(BoughtKey(I.Sku, B.Grade)) += B.Count);
 			const int32 Has = StockNow(I, B.Grade);
 			if (Want <= Has) continue;
-			if (B.Grade == DeadIronShop::EGrade::New) Say = FString::Printf(TEXT("The makers are out of the %s today. Tomorrow they'll have it."), *S(I.Name).ToLower());
+			// (Game loop L3) A big part the makers haven't got: refused, and the order offered.
+			if (B.Grade == DeadIronShop::EGrade::New && CanOrderIn(I))
+				Say = FString::Printf(TEXT("The makers have no %s %s in: %s. It can be ordered in for %s and comes on the van in %s. Press \"Order it in\" for that."), *S(I.KindName),
+					*S(I.Name).ToLower(), *S(I.Supply), *Money(C.Price(I)), *S(DeadIronLoop::DaysWords(I.OrderDays)));
+			else if (B.Grade == DeadIronShop::EGrade::New) Say = FString::Printf(TEXT("The makers are out of the %s today. Tomorrow they'll have it."), *S(I.Name).ToLower());
 			else if (Has == 0) Say = FString::Printf(TEXT("Mr Hughes has no %s %s today."), B.Grade == DeadIronShop::EGrade::Recon ? TEXT("reconditioned") : TEXT("used"), *S(I.Name).ToLower());
 			else Say = FString::Printf(TEXT("Mr Hughes has only %d %s %s today."), Has, B.Grade == DeadIronShop::EGrade::Recon ? TEXT("reconditioned") : TEXT("used"), *S(I.Name).ToLower());
 			return false;
@@ -719,12 +896,30 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		return false;
 	}
 	int32 Made = 0, Back = 0, Shelved = 0, Racked = 0;
-	for (const DeadIronShop::Line& B : Basket)
+	for (int32 K = 0; K < int32(Basket.size()); ++K)
 	{
+		const DeadIronShop::Line& B = Basket[size_t(K)];
 		const DeadIronShop::Item& I = *C.Find(B.Sku);
 		const FString Place = S(C.PlaceOf(B));
 		const int32 Each = C.Price(I, B.Grade);
 		const FDIPartFinish Finish = FDIPartFinish::FromSim(NAME_None, DeadIronShop::Condition(I, B.Grade, Today));
+		// (Game loop L3) Ordered in: paid now, on the van after its kind's wait (or the radio's, if longer).
+		if (ToOrder[K])
+		{
+			for (int32 N = 0; N < B.Count; ++N)
+			{
+				FDue D;
+				D.Sku = S(I.Sku);
+				D.Place = Place;
+				D.Grade = uint8(DeadIronShop::EGrade::New);
+				D.Paid = Each;
+				D.Day = Today;
+				D.At = Con->Now() + FMath::Max(OrderInSeconds(I), bByRadio ? TradeRules().RadioWait : 0.0);
+				Due.Add(D);
+			}
+			Made += B.Count;
+			continue;
+		}
 		// By radio: paid for now, on the van, at the shed after its wait.
 		if (bByRadio)
 		{
@@ -758,7 +953,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 		}
 		for (int32 N = 0; N < B.Count; ++N)
 		{
-			AActor* A = HostMake(I, Place, NextPlace(By), true, Finish);
+			AActor* A = HostMake(I, Place, NextPlace(By), true, Finish, int32(B.Grade));
 			if (!A) { Back += Each; continue; }
 			// A consumable that comes as a thing (a can, a pair of batteries) goes on the shelves while they
 			// have room (the person, 2026-11-30); the floor slot is kept for the next thing.
@@ -777,7 +972,7 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 			G.Sku = S(I.Sku);
 			G.Place = Place;
 			G.Paid = Each;
-			if (const ADIKitItem* K = Cast<ADIKitItem>(A)) G.Amount = K->Amount();
+			if (const ADIKitItem* KitMade = Cast<ADIKitItem>(A)) G.Amount = KitMade->Amount();
 			if (const ADILoosePart* L = Cast<ADILoosePart>(A)) G.Was = L->Finish();
 			Goods.Add(G);
 			++Made;
@@ -788,7 +983,9 @@ bool UDIShopSubsystem::HostOrder(const TArray<FDIShopLine>& Lines, APawn* By, FS
 	++OrderCount;
 	FTransform Spot;
 	Say = FString::Printf(TEXT("Ordered: %s, %s. %s"), *What, *Money(Total - Back),
-		bByRadio ? *FString::Printf(TEXT("The van will have it on the shed's delivery spot in about %d minutes."), FMath::RoundToInt(float(TradeRules().RadioWait / 60.0)))
+		OrderedIn == Made ? TEXT("Ordered in: the van brings it to the shed's delivery spot when it comes.")
+		: OrderedIn > 0 ? TEXT("What is ordered in comes on the van later; the rest is here now.")
+		: bByRadio ? *FString::Printf(TEXT("The van will have it on the shed's delivery spot in about %d minutes."), FMath::RoundToInt(float(TradeRules().RadioWait / 60.0)))
 		: Shelved == Made ? TEXT("On the shelf of supplies in the shed now.")
 		: Shelved + Racked == Made ? TEXT("On the shelves in the shed now.")
 		: Shelved + Racked > 0 ? TEXT("Some is on the shelves, the rest on the delivery spot in the shed.")
@@ -931,7 +1128,7 @@ void UDIShopSubsystem::HostLoad(const FString& Text)
 			Fin.Holes = FCString::Atof(*F[12]);
 			Fin.Bend = FCString::Atof(*F[13]);
 		}
-		AActor* A = HostMake(*I, F[1], At, false, Fin);
+		AActor* A = HostMake(*I, F[1], At, false, Fin, -1);
 		if (!A) continue;
 		FGoods G;
 		G.Thing = A;
@@ -953,6 +1150,13 @@ void UDIShopSubsystem::Tick(float DeltaTime)
 	if (!W) return;
 	// Every machine: the stock on the supplies shelves follows the shelf of supplies.
 	ShowStock();
+	// Every machine: the book leaves out the kinds the team hasn't discovered (Docs/Discovery.md).
+	KnownClock += DeltaTime;
+	if (KnownClock >= 0.5)
+	{
+		KnownClock = 0.0;
+		KeepBookToKnown();
+	}
 	if (!IsHost()) return;
 	// Every player on foot gets their hands at the book.
 	HandsClock += DeltaTime;

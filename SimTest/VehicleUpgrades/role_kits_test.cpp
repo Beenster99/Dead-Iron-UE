@@ -202,6 +202,37 @@ int main()
 		SIMTEST_CHECK(bool(Takes("canvasTilt", "ranger")) && !Takes("canvasTilt", "scout"), "the tilt is the Ranger's own");
 		SIMTEST_CHECK(bool(Takes("rollCage", "scout")) && !Takes("rollCage", "ranger"), "the roll cage is the Scout's own");
 		SIMTEST_CHECK(bool(Takes("workshopFitOut", "boxtrailer")) && !Takes("workshopFitOut", "ranger"), "the workshop fit-out is the box trailer's own");
+		// (The 0.13.0 playtest: a searchlight and amber beacons for every truck, each on its own switch.)
+		for (const char* K : {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane"})
+		{
+			SIMTEST_CHECK(bool(Takes("searchlight", K)) && bool(Takes("amberBeacons", K)), (std::string("the ") + K + " takes the searchlight and the amber beacons").c_str());
+			Json V;
+			Json::ParseFile(std::string("Data/Vehicles/") + K + "/vehicle.json", V);
+			const Json* Sl = PartOf(V, "upg_searchlight");
+			const Json* Bc = PartOf(V, "upg_amberBeacons");
+			const Json* Ctl = Sl ? Sl->Get("controls") : nullptr;
+			const Json* Mv = Sl ? Sl->Get("moving") : nullptr;
+			SIMTEST_CHECK(Sl && Sl->Get("search") && Mv && Mv->IsArray() && Mv->A.size() == 2 && Ctl && Ctl->IsArray() && Ctl->A.size() == 1 && Ctl->A[0].Str("id") == "searchlight",
+				(std::string("the ") + K + "'s searchlight turns (a yoke and a lamp) on its own switch").c_str());
+			const Json* Bm = Bc ? Bc->Get("beams") : nullptr;
+			const Json* Bs = Bc ? Bc->Get("controls") : nullptr;
+			SIMTEST_CHECK(Bm && Bm->IsArray() && Bm->A.size() == 2 && Bm->A[0].Str("switch") == "beacon" && Bs && Bs->IsArray() && Bs->A.size() == 1 && Bs->A[0].Str("id") == "beacons",
+				(std::string("the ") + K + "'s two beacons on their own switch").c_str());
+			if (Ctl && Bs && Ctl->IsArray() && Bs->IsArray() && !Ctl->A.empty() && !Bs->A.empty())
+			{
+				const V3 A = Vec(Ctl->A[0].Get("at")), Bv = Vec(Bs->A[0].Get("at"));
+				SIMTEST_CHECK((A - Bv).Length() > 0.05, (std::string("the ") + K + "'s two switches apart on its dash").c_str());
+			}
+		}
+		SIMTEST_CHECK(!Takes("searchlight", "boxtrailer") && !Takes("amberBeacons", "boxtrailer"), "a trailer has no dash for their switches");
+		SIMTEST_CHECK(!Overlap(*B.Find("amberBeacons"), *B.Find("roofRack")) && !Overlap(*B.Find("amberBeacons"), *B.Find("stackExhaust")) && Overlap(*B.Find("amberBeacons"), *B.Find("amberBeacons")),
+			"the beacons take only their two corners of a roof (a rack and a stack exhaust beside them)");
+		{
+			// Each beacon on its own switch adds its load to her batteries, as the searchlight does on its own.
+			auto Bare = Make("ranger", {}), Lit = Make("ranger", {"searchlight", "amberBeacons"});
+			SIMTEST_CHECK(Lit->Spec.Lamps.Search > 0 && Lit->Spec.Lamps.Beacons > 0 && Bare->Spec.Lamps.Search == 0 && Lit->Spec.Lamps.Extra == Bare->Spec.Lamps.Extra,
+				"the searchlight and beacons load her batteries on their own switches, not her lamps switch");
+		}
 		SIMTEST_CHECK(B.Find("canvasTilt")->Slot == "bedBody" && B.Find("hardBody")->Slot == "bedBody", "a tilt or a hard body, not both");
 		Points Bt;
 		Bt.LoadFile("Data/Vehicles/boxtrailer/points.json");

@@ -62,6 +62,8 @@ public:
 	UPROPERTY(SaveGame) double Slush = 0.0;
 	UPROPERTY(SaveGame) double Ice = 0.0;
 	UPROPERTY(SaveGame) double Chill = 0.0;
+	// Frost in the ground at the five heights (game loop L5).
+	UPROPERTY(SaveGame) TArray<double> Frost;
 	UPROPERTY(SaveGame) float TimeScale = 1.0f;
 	UPROPERTY(SaveGame) FString WeatherPreset;
 	// "Saturday 7 September 2026, 14:30" for the Load list.
@@ -105,6 +107,9 @@ public:
 	// Stops autosaving (back at the title).
 	void EndGame();
 	FString LastSaveNote;   // "Saved Game 3 at 14:02", for the pause menu
+	// Seconds of play in the game in play so far, its saved games' and this sitting's (game loop L0: when a truck
+	// became the team's).
+	double PlayedNow() const { return PlayedBefore + PlayedHere; }
 
 	// Systems with something to keep in a save: Save fills the bytes on the host, Load gets them back
 	// once the map is up (and only for a loaded game).

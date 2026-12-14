@@ -68,10 +68,16 @@ void Weights(const Bed& B, double Rpm, std::vector<double>& Out)
 
 double CatchShare(const Bed& B, double Elapsed)
 {
-	if (B.Catch.empty() || B.CatchSeconds <= 0) return 1;
+	if (B.Catch.empty()) return 1;
+	return CatchShareOver(B.CatchSeconds, Elapsed);
+}
+
+double CatchShareOver(double Seconds, double Elapsed)
+{
+	if (Seconds <= 0) return 1;
 	// Silent through its first half (her first firings are the recording's), then up to full by its end.
-	const double From = 0.5 * B.CatchSeconds;
-	const double U = std::clamp((Elapsed - From) / (B.CatchSeconds - From), 0.0, 1.0);
+	const double From = 0.5 * Seconds;
+	const double U = std::clamp((Elapsed - From) / (Seconds - From), 0.0, 1.0);
 	return U * U * (3 - 2 * U);
 }
 

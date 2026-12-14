@@ -6,6 +6,7 @@
 #include "Game/DIPlayerController.h"
 #include "Kit/DIKitComponent.h"
 #include "Ping/DIPing.h"
+#include "Vehicle/DITruckLamps.h"
 #include "Look/DILookDescriber.h"
 #include "Workshop/DIWorkshopHands.h"
 #include "MapBaker/DIMapTransfer.h"
@@ -85,6 +86,7 @@ void ADIHUD::DrawHUD()
 	if (PC && !PC->IsMenuUp())
 	{
 		ADIPing::DrawAll(Canvas, PC, Small);
+		UDITruckLamps::DrawBeacons(Canvas, PC, Small);   // (trucks whose amber beacons turn, from far off)
 		const UDIKitComponent* Kit = UDIKitComponent::Of(PC->GetPawn());
 		if (Kit && Kit->InHand() == FName(TEXT("compass"))) DrawCompass(PC, Small);
 	}

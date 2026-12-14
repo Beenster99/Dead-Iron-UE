@@ -3,6 +3,7 @@
 #include "Vehicle/SimJson.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <sstream>
 
@@ -31,6 +32,12 @@ bool FCatalogue::ReadText(const std::string& Text, std::string* Error)
 	DeadIronSim::Json J;
 	if (!DeadIronSim::Json::Parse(Text, J, Error)) return false;
 	return Read(J, Error);
+}
+
+void FCatalogue::Reprice(double Prices)
+{
+	for (FUpgrade& U : List)
+		if (U.ListPrice > 0) U.Price = std::max(1, static_cast<int>(std::lround(U.ListPrice * Prices)));
 }
 
 bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
@@ -92,6 +99,7 @@ bool FCatalogue::Read(const DeadIronSim::Json& J, std::string* Error)
 		if (Up.Price <= 0) return Fail(Up.Id + ": no price");
 		if (Up.BoostWhat.size() && (Up.BoostX <= 1.0 || Up.BoostReach <= 0.0)) return Fail(Up.Id + ": a boost needs x over 1 and a reach");
 		Seen[Up.Id] = List.size();
+		Up.ListPrice = Up.Price;
 		List.push_back(Up);
 	}
 	for (const FUpgrade& Up : List)

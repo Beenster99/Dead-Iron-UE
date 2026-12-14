@@ -126,6 +126,20 @@ SPEC = {
         'box': ([-0.11, 2.25, 1.215], [0.64, 2.33, 1.235]), 'keep': [([0.33, 2.26, 1.215], [0.35, 2.29, 1.235])],
         'claws': [-0.0175, 0.1475, 0.3125, 0.4775], 'paneL': 'screen', 'paneR': 'screen'})},
 }
+# (A new vehicle started from the new-vehicle kit, Docs/NewVehicles.md, wipes with its donor's wipers until N3
+# gives it its own: Data/Vehicles/kinds.json standInFrom.)
+def _stand_ins():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Data', 'Vehicles', 'kinds.json')) as f:
+            kinds = json.load(f)['kinds']
+    except (OSError, ValueError, KeyError):
+        return
+    for k, v in kinds.items():
+        if k not in SPEC and v.get('standInFrom') in SPEC and 'wipers' in v.get('standIns', []):
+            SPEC[k] = SPEC[v['standInFrom']]
+
+
+_stand_ins()
 KINDS = sorted(SPEC)
 
 # ---- .glb reading and writing ------------------------------------------------------------------------------

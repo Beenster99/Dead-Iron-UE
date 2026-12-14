@@ -129,5 +129,15 @@
   "gain": 0.6,
   "reach": "cab",
   "pitch": 0.05
+ },
+ "door_thump": {
+  "gain": 1.0,
+  "reach": "loud",
+  "pitch": 0.05
+ },
+ "ping": {
+  "gain": 0.9,
+  "reach": "loud",
+  "pitch": 0.0
  }
 }

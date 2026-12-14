@@ -170,9 +170,11 @@ int main()
 
 		// 2b. Every passenger's eye clear too (the person, 3 Dec 2026: the whole crew rides in the Scout and
 		// the Wayfarer, two in every other truck).
+		// (A new find still being built, Docs/NewVehicles.md, takes its crew from its research: one to three.)
+		const bool bNew = SimTest::KindStage(Kind) != "in game";
 		const size_t WantRiders = (Kind == "scout" || Kind == "wayfarer") ? 3 : 1;
-		std::snprintf(What, sizeof What, "%s: %zu passenger seats (want %zu)", Kind.c_str(), Seat.Riders.size(), WantRiders);
-		SIMTEST_CHECK(Seat.Riders.size() == WantRiders, What);
+		std::snprintf(What, sizeof What, "%s: %zu passenger seats (want %s)", Kind.c_str(), Seat.Riders.size(), bNew ? "1 to 3" : std::to_string(WantRiders).c_str());
+		SIMTEST_CHECK(bNew ? (Seat.Riders.size() >= 1 && Seat.Riders.size() <= 3) : Seat.Riders.size() == WantRiders, What);
 		for (size_t R = 0; R < Seat.Riders.size(); ++R)
 		{
 			const V3 Re = Seat.Riders[R];

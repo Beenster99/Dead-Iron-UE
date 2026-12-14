@@ -248,7 +248,9 @@ int main()
 		// Every line of these, wherever it is said, must go through FDIPrompts::Place (not Add): they aren't about
 		// anything in hand (the person, 1 Dec 2026, 0.8.0: "M: the CB set and the map" and the truck door's line
 		// showed while doing something else).
-		const char* PlaceWords[] = {"get in the driving seat", "the CB set and the map", "driver's door is on"};
+		// (The CB set's "the CB set and the map" was one until 2026-12-09: it is now the set's click prompt, on what
+		// the eyes are on, as the parts book's is, not a hint for where the player stands.)
+		const char* PlaceWords[] = {"get in the driving seat", "driver's door is on"};
 		int Found = 0;
 		for (const auto& E : std::filesystem::recursive_directory_iterator("Source/DeadIron"))
 		{
@@ -271,7 +273,7 @@ int main()
 					}
 			}
 		}
-		SIMTEST_CHECK(Found >= 3, "found the place hints in Source/");
+		SIMTEST_CHECK(Found >= 2, "found the place hints in Source/");
 	}
 
 	SIMTEST_SECTION("A held thing whose own hands say its keys gets no carry line on top (the hoist's remote)");

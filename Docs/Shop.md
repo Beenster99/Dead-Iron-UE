@@ -14,9 +14,13 @@ supplies and are used up by the sprayers. Blast grit is endless and not sold (th
 
 ## The book in the shed (`Source/DeadIron/Shop/`)
 
-- **The prop.** `parts_book` (Tools/shop/make_shop_models.py, `Data/Shop/Models/`): a plywood board on the
-  shed's east wall beside the noticeboard, with the parts book open on its shelf, an order pad, and a
-  black wall telephone over it. Tagged `DIShopBook` in `Data/Shed/layout.json`. The delivery spot is the
+- **The prop.** `parts_book_desk` (Tools/shop/make_shop_models.py, `Data/Shop/Models/`): the parts book
+  lying open on a blotter on the office desk under the noticeboard (Docs/Shed.md "The office corner",
+  2026-12-09), an order pad, last year's catalogues and a black rotary desk telephone. Tagged `DIShopBook` in
+  `Data/Shed/layout.json`. It is clicked on its own shape with 3 cm to spare (`Game/DIAim`, as the radio and the
+  CB set beside it are); the old wall book's rule (`Sim/Shop/Aim.h`: a hand's width round it and a cone round
+  its middle, so it came before the noticeboard) would take their clicks on a desk. (`parts_book`, the wall
+  version, is kept but not placed.) The delivery spot is the
   marker `DIShopDelivery` at the middle of the yellow hatched delivery area painted on the concrete outside the front of the shed (the person, 2026-11-30; `"delivery"` in `Data/Shed/layout.json`, painted by `Tools/shed/bays.py` `delivery_paint` as line decals, the estate laying a `Delivery pad` slab under it). `Tools/shed/make_layout.py` knows the
   shop's model folder as it knows the upgrades'.
 - **Reading it.** `UDIShopHands` (on every player, added by the host's `UDIShopSubsystem`): looking at the
@@ -182,7 +186,7 @@ the day and its used parts from Mr Hughes's yard.
 - **Selling.** Loose parts lying within 4 m of the delivery spot can be sold to Mr Hughes, except a
   delivery nobody has touched (that goes back for all it cost). The book's Sell button asks the host
   for his offer (`HostOffer`), shown part by part; pressed again within 30 s it takes it (`HostSell`).
-  `SellPrice`: 4.5 % of new for a good one, less for rust and holes and for dents and bends
+  `SellPrice`: 15 % of new for a good one (4.5 % until the 9 Dec 2026 economy plan), less for rust and holes and for dents and bends
   (`DeadIronRepair::Worth`), never under a penny a kilo of scrap, and always under what a used one
   costs. SimTest holds every vehicle's parts, sold as new, under four fifths of what the noticeboard
   charges for her, so stripping one never pays.
@@ -208,6 +212,35 @@ Tuned by `"vehicles"` in `Data/Shop/prices.json` (read into `TradeTuning`).
   everyone the van has been. What cannot be laid down is refunded. What is on order is kept in the
   save (`due|...`).
 - **Not in S5.** Vehicles come in their own colour; choosing one is the spray room's job.
+
+## Selling a truck (`Source/DeadIron/Sim/Shop/TruckSale.*`)
+
+The economy plan (9 Dec 2026, approved by the person): a restored truck sells for a share of its
+refurbished price set by its real condition, so restoring pays. Tuned by `"sale"` in
+`Data/Shop/prices.json` (read into `SaleTuning`).
+
+- **Where.** Your trucks (F2): each of the team's own trucks (tagged `DIOwned`) has a Sell button by
+  its name, beside Send away. The first click asks the host what a buyer offers
+  (`UDIShedSubsystem::HostSellTruck`, not bTake), said on screen ("A buyer offers 1,840 pounds for the
+  Scout: body tidy, runs well."); the second takes it: the purse is paid and the truck goes. Refused,
+  as Send away is, while someone sits in it, it hangs on the hoist or is hitched; and for a truck that
+  isn't the team's (a customer's, or a call-in's wreck: claiming those is the parked game loop plan).
+- **Her value.** The refurbished price is the board's list price for her kind
+  (`Data/Contracts/prices.json` "kinds", whatever the free first truck), so a repricing moves the sale
+  with it (`UDIShopSubsystem::ListPrice`). Her body: every part the wreck survey counts
+  (`UDIWreckSubsystem::HostSaleLook`), scored as the survey scores it (rust, holes, bends, dents,
+  grime, a working part's wear and faults), weighed by price new; a part gone from her counts as past
+  saving. That score is set against the same parts dealt at each order condition's age (`ScoreAtAge`,
+  the best of `seeds` trucks): a truck as worn as the board's rough runner is worth `margin` of the
+  rough runner's share, and so on, sound (score 0) worth all of it. Each fault she has now
+  (`UDIFixComponent::HostFaults`) takes `perNeed` per point of its Needs, down to `runningFloor`.
+  Buyers pay `buyer` (trade, 0.8) of that.
+- **Never a money pump.** SimTest/Sale deals every kind in every order condition and checks, at every
+  Economy level, that selling her back untouched fetches less than the board charged, and (Fair and
+  Hard up) that all her parts sold to Mr Hughes do too; and that a restored wreck sells for well over
+  twice what she cost. The shop's hands-off check (`-DIShopTest`) has a buyer offer for each of the
+  Ranger's four conditions, none at or over what the board charged, a new one more than a wreck, and
+  sells the wreck.
 
 ## The catalogue (`Source/DeadIron/Sim/Shop/Catalogue.*`)
 
@@ -237,6 +270,10 @@ section's heading takes a line); `PageOf` looks one up.
 order): by aisle, vehicles (`Kinds`, several), sections (`Groups`, several), side, a search (every word must be in the
 name, number, vehicle, group or use; a search looks along every aisle) and an order (the shop's,
 cheapest, dearest, lightest). `Groups()` gives an aisle's sections with a count each.
+
+### The engine crane on the Kit aisle
+
+The engine crane (`kit/engineCrane`, Equipment) is listed on the Kit aisle as well as the Vehicles order sheet, from `Data/Shop/shop.json` `shedKit`. It is not a thing of the kit: its `Stands` names the shed's offer (`crane`), and `UDIShopSubsystem::HostOrder` hands the order to `UDIShedSubsystem::HostOrderIn`, which charges `Data/Contracts/prices.json` `crane` and stands it on clear floor beside the truck bay (one to a shed). It is ordered on its own, never by radio. shop_test checks the two prices match.
 
 ## Prices (`Data/Shop/prices.json`)
 

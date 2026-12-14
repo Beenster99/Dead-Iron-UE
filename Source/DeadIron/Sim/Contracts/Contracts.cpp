@@ -134,7 +134,7 @@ Offer FromType(const TypeDef& T, Source From)
 }
 
 bool IsLate(const Offer& O, double Worked) { return O.WorkSeconds > 0.0 && Worked > O.WorkSeconds; }
-bool IsLost(const Offer& O, double Worked, const Tuning& T) { return O.WorkSeconds > 0.0 && Worked > O.WorkSeconds * T.LostAfter; }
+bool IsLost(const Offer& O, double Worked, const Tuning& T) { return !O.bNeverLost && O.WorkSeconds > 0.0 && Worked > O.WorkSeconds * T.LostAfter; }
 
 int PayFor(const Offer& O, double Worked, const Tuning& T)
 {
@@ -146,13 +146,33 @@ int PayFor(const Offer& O, double Worked, const Tuning& T)
 	{
 		const double Span = O.WorkSeconds * (T.LostAfter - 1.0);
 		const double Over = Span > 0.0 ? (Worked - O.WorkSeconds) / Span : 1.0;
-		Share = 1.0 - (1.0 - T.LateFloor) * std::clamp(Over, 0.0, 1.0);
+		const double Floor = O.LateFloor >= 0.0 ? O.LateFloor : T.LateFloor;
+		Share = 1.0 - (1.0 - Floor) * std::clamp(Over, 0.0, 1.0);
 	}
 	// (To the nearest £5, as a yard would pay.)
 	return static_cast<int>(std::lround(O.Pay * Share / 5.0)) * 5;
 }
 
 Book::Book(const Tuning& T) : Tune(T), Money(T.StartPurse) {}
+
+bool Book::Begin(const Tuning& T, const std::string& EconomyId)
+{
+	// (The board's own cards are posted as the level comes up, before the game's level is known: still
+	// offered, they are repriced; anything taken, done or bought means the game has begun already.)
+	for (const Contract& C : List)
+		if (C.At != Stage::Offered) return false;
+	for (const LedgerLine& L : Lines)
+		if (L.Amount < 0) return false;
+	const double Was = Tune.PayShare > 0.0 ? Tune.PayShare : 1.0;
+	Tune = T;
+	Money = T.StartPurse;
+	for (Contract& C : List)
+		if (C.What.Pay > 0 && T.PayShare != Was) C.What.Pay = std::max(5, static_cast<int>(std::lround(C.What.Pay / Was * T.PayShare / 5.0)) * 5);
+	Got.erase(std::remove_if(Got.begin(), Got.end(), [](const std::string& G) { return G.rfind("economy:", 0) == 0; }), Got.end());
+	if (!EconomyId.empty()) Got.push_back("economy:" + EconomyId);
+	++Changes;
+	return true;
+}
 
 Contract* Book::Mutable(int Id)
 {
@@ -191,6 +211,8 @@ int Book::Post(const Offer& O, double Now, bool bEvenIfLocked)
 	C.Id = NextId++;
 	C.What = O;
 	C.What.Tier = std::clamp(O.Tier, 1, 5);
+	// (The Economy setting's pay, to the nearest £5 as a yard would pay; the card shows what it pays.)
+	if (Tune.PayShare != 1.0 && O.Pay > 0) C.What.Pay = std::max(5, static_cast<int>(std::lround(O.Pay * Tune.PayShare / 5.0)) * 5);
 	C.Posted = Now;
 	List.push_back(C);
 	++Changes;
@@ -209,6 +231,15 @@ bool Book::Take(int Id, const std::string& By, double Now, std::string* Why)
 	if (C->At != Stage::Offered) return Say("That card has gone from the board");
 	if (C->What.BoardSeconds > 0.0 && Now - C->Posted > C->What.BoardSeconds) return Say("Too late: somebody else has taken that work");
 	if (CountAt(Stage::Taken) >= Tune.MostTaken) return Say("The team has as much on as it can do. Finish one first");
+	// (L1: a job that needs kit the team has no truck with.)
+	if (const std::string M = MissingFor(C->What); !M.empty())
+	{
+		if (Why)
+		{
+			*Why = "No truck of the team's can do that yet: " + M;
+		}
+		return false;
+	}
 	C->At = Stage::Taken;
 	C->Taken = Now;
 	C->TakenBy = By;
@@ -234,11 +265,47 @@ bool Book::Amend(int Id, const Wedge& Where, int NewPay)
 	return true;
 }
 
+bool Book::Reprice(int Id, int NewPay)
+{
+	Contract* C = Mutable(Id);
+	if (!C || (C->At != Stage::Offered && C->At != Stage::Taken)) return false;
+	C->What.Pay = std::max(0, NewPay);
+	++Changes;
+	return true;
+}
+
+bool Book::Rebrief(int Id, const std::string& Brief)
+{
+	Contract* C = Mutable(Id);
+	if (!C || (C->At != Stage::Offered && C->At != Stage::Taken) || C->What.Brief == Brief) return false;
+	C->What.Brief = Brief;
+	++Changes;
+	return true;
+}
+
+bool Book::Hold(int Id, double Seconds)
+{
+	Contract* C = Mutable(Id);
+	if (!C || C->At != Stage::Offered || !(C->What.BoardSeconds > 0.0) || !(Seconds > 0.0)) return false;
+	C->What.BoardSeconds += Seconds;
+	++Changes;
+	return true;
+}
+
 bool Book::Withdraw(int Id, double Now)
 {
 	Contract* C = Mutable(Id);
 	if (!C || C->At != Stage::Offered) return false;
 	End(*C, Stage::Withdrawn, Now);
+	return true;
+}
+
+bool Book::Close(int Id, double Now)
+{
+	Contract* C = Mutable(Id);
+	if (!C || C->At != Stage::Taken) return false;
+	C->Paid = 0;
+	End(*C, Stage::Done, Now);
 	return true;
 }
 
@@ -254,6 +321,17 @@ bool Book::GiveUp(int Id, double Now)
 int Book::Step(double Now, const IFacts& Facts)
 {
 	const int Before = Changes;
+	// The yard's rent (the Economy setting's hardest level): each time the clock passes another
+	// RentSeconds. What the purse can't cover is let go: the landlord waits, and the team isn't in debt.
+	if (Tune.Rent > 0 && Tune.RentSeconds > 0.0)
+		while (Now >= (Rents + 1) * Tune.RentSeconds)
+		{
+			++Rents;
+			const int Take = std::min(Money, Tune.Rent);
+			Money -= Take;
+			Lines.push_back({"rent:" + std::to_string(Rents), Take < Tune.Rent ? "The yard's rent (part: the purse was short)" : "The yard's rent", -Take, Now});
+			++Changes;
+		}
 	for (Contract& C : List)
 	{
 		if (C.At == Stage::Offered)
@@ -275,11 +353,20 @@ int Book::Step(double Now, const IFacts& Facts)
 			// (A job finished, however late, is paid at least the late floor: the work was done.)
 			const bool bLate = IsLate(C.What, Worked);
 			C.Paid = IsLost(C.What, Worked, Tune) ? static_cast<int>(std::lround(C.What.Pay * Tune.LateFloor / 5.0)) * 5 : PayFor(C.What, Worked, Tune);
+			// (L1) The truck it was done with, and what it adds (the own-restoration bonus), on its own line.
+			const Credit Cr = Facts.CreditFor(C);
+			C.WorkedWith = Cr.Truck;
+			C.Bonus = Cr.PayShare > 0.0 && C.Paid > 0 ? std::max(5, static_cast<int>(std::lround(C.Paid * Cr.PayShare / 5.0)) * 5) : 0;
 			End(C, bLate ? Stage::Late : Stage::Done, Now);
 			Money += C.Paid;
 			Lines.push_back({"contract:" + std::to_string(C.Id), C.What.Title, C.Paid, Now});
+			if (C.Bonus > 0)
+			{
+				Money += C.Bonus;
+				Lines.push_back({"bonus:" + std::to_string(C.Id), (Cr.Why.empty() ? std::string("Done with your own restoration") : Cr.Why) + ": " + C.What.Title, C.Bonus, Now});
+			}
 			const size_t T = static_cast<size_t>(C.What.Tier - 1);
-			Rep += T < Tune.RepPerTier.size() ? Tune.RepPerTier[T] : 1;
+			Rep += (T < Tune.RepPerTier.size() ? Tune.RepPerTier[T] : 1) + std::max(0, Cr.Rep);
 			continue;
 		}
 		if (IsLost(C.What, Worked, Tune))
@@ -358,7 +445,7 @@ void Book::Forget(int KeepEnded)
 std::string Book::Save() const
 {
 	std::string S = "{" + Key("version") + "1," + Key("purse") + std::to_string(Money) + "," + Key("reputation") + std::to_string(Rep) + "," +
-		Key("nextId") + std::to_string(NextId) + "," + Key("clock") + Num(Time) + "," + Key("got") + "[";
+		Key("nextId") + std::to_string(NextId) + "," + Key("clock") + Num(Time) + "," + Key("rents") + std::to_string(Rents) + "," + Key("got") + "[";
 	for (size_t I = 0; I < Got.size(); ++I) S += (I ? "," : "") + Quote(Got[I]);
 	S += "]," + Key("ledger") + "[";
 	for (size_t I = 0; I < Lines.size(); ++I)
@@ -378,6 +465,17 @@ std::string Book::Save() const
 			Key("brief") + Quote(O.Brief) + "," + Key("caller") + Quote(O.Caller) + "," + Key("place") + Quote(O.PlaceName) + "," + Key("x") + Num(O.X) + "," +
 			Key("z") + Num(O.Z) + "," + Key("pay") + std::to_string(O.Pay) + "," + Key("board") + Num(O.BoardSeconds) + "," + Key("work") + Num(O.WorkSeconds) + "," +
 			Key("seed") + Quote(O.Seed);
+		if (O.bNeverLost) S += "," + Key("neverLost") + "true";
+		if (O.LateFloor >= 0.0) S += "," + Key("lateFloor") + Num(O.LateFloor);
+		if (!C.WorkedWith.empty()) S += "," + Key("workedWith") + Quote(C.WorkedWith);
+		if (C.Bonus) S += "," + Key("bonus") + std::to_string(C.Bonus);
+		if (!O.Standing.empty()) S += "," + Key("standing") + Quote(O.Standing);
+		if (!O.Needs.empty())
+		{
+			S += "," + Key("needs") + "[";
+			for (size_t N = 0; N < O.Needs.size(); ++N) S += (N ? "," : "") + Quote(O.Needs[N]);
+			S += "]";
+		}
 		if (O.bHasWedge)
 			S += "," + Key("wedge") + "[" + Num(O.Where.FromX) + "," + Num(O.Where.FromZ) + "," + Num(O.Where.BearingMin) + "," + Num(O.Where.BearingMax) + "," +
 				Num(O.Where.DistMin) + "," + Num(O.Where.DistMax) + "]";
@@ -407,6 +505,7 @@ bool Book::Load(const std::string& Text, std::string* Why)
 	B.Rep = std::max(0, static_cast<int>(std::lround(J.Num("reputation", 0))));
 	B.NextId = std::max(1, static_cast<int>(std::lround(J.Num("nextId", 1))));
 	B.Time = std::max(0.0, J.Num("clock", 0.0));
+	B.Rents = std::max(0, static_cast<int>(std::lround(J.Num("rents", 0))));
 	if (const DeadIronSim::Json* G = J.Get("got"); G && G->IsArray())
 		for (const DeadIronSim::Json& E : G->A) B.Got.push_back(E.S);
 	if (const DeadIronSim::Json* L = J.Get("ledger"); L && L->IsArray())
@@ -436,6 +535,13 @@ bool Book::Load(const std::string& Text, std::string* Why)
 			O.BoardSeconds = E.Num("board");
 			O.WorkSeconds = E.Num("work");
 			O.Seed = E.Str("seed");
+			O.bNeverLost = E.Bool("neverLost", false);
+			O.LateFloor = E.Num("lateFloor", -1.0);
+			C.WorkedWith = E.Str("workedWith");
+			C.Bonus = static_cast<int>(std::lround(E.Num("bonus", 0)));
+			O.Standing = E.Str("standing");
+			if (const DeadIronSim::Json* Ns = E.Get("needs"); Ns && Ns->IsArray())
+				for (const DeadIronSim::Json& N : Ns->A) O.Needs.push_back(N.S);
 			if (const DeadIronSim::Json* W = E.Get("wedge"); W && W->IsArray() && W->A.size() == 6)
 			{
 				O.bHasWedge = true;
@@ -457,6 +563,7 @@ bool Book::Load(const std::string& Text, std::string* Why)
 			B.List.push_back(C);
 		}
 	B.Changes = Changes + 1;
+	B.CanDo = CanDo;
 	*this = B;
 	return true;
 }

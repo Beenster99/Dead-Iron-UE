@@ -1,4 +1,6 @@
 #include "Shed/DIShedSubsystem.h"
+
+#include "Loop/DILoopSubsystem.h"
 #include "Hoist/DIOverheadHoist.h"
 
 #include "Contracts/DIContractSubsystem.h"
@@ -8,6 +10,7 @@
 #include "Game/DICharacter.h"
 #include "GameFramework/PlayerStart.h"
 #include "GameFramework/PlayerState.h"
+#include "Loop/DIEarnSubsystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -144,7 +147,12 @@ const std::vector<DeadIronShed::Offer>& UDIShedSubsystem::Offers()
 		const DeadIronSim::HitchSpec* H = Trucks ? Trucks->HitchOf(FName(UTF8_TO_TCHAR(K.c_str()))) : nullptr;
 		return H && H->IsTrailer;
 	};
-	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer);
+	// (A find-only kind is never on the board: Data/Vehicles/kinds.json, Docs/NewVehicles.md.)
+	DeadIronSim::Json KindsFile;
+	const FString KindsPath = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Data/Vehicles/kinds.json"));
+	const bool bKinds = DeadIronSim::Json::ParseFile(TCHAR_TO_UTF8(*KindsPath), KindsFile, &Err);
+	if (!bKinds) { UE_LOG(LogDeadIron, Error, TEXT("[DeadIron] shed: the noticeboard can't read %s: %s"), *KindsPath, UTF8_TO_TCHAR(Err.c_str())); }
+	OfferList = DeadIronShed::ReadOffers(Index, Ported, Trailer, bKinds ? &KindsFile : nullptr);
 	// (V3, Docs/V3.md) The pilot variants, each beside its base kind.
 	DeadIronShed::AddVariants(OfferList, ADITruck::Variants());
 	return OfferList;
@@ -242,10 +250,20 @@ bool UDIShedSubsystem::HostOrderAny(FName Kind, APawn* For, FString& Said, bool 
 		const DeadIronShed::Offer* O = Find(Kind);
 		const FString Name = O ? FString(UTF8_TO_TCHAR(O->Name.c_str())) : Kind.ToString();
 		LastOrdered.Reset();
-		Said = O && (O->bCrane || O->bTrailer) ? FString::Printf(TEXT("Mr Hughes has no second-hand %s"), *Name.ToLower()) : FString(TEXT("Your first truck comes free and sound: there's no second-hand one of her yet"));
+		Said = O && (O->bCrane || O->bTrailer) ? FString::Printf(TEXT("Mr Hughes has no second-hand %s"), *Name.ToLower()) : FString(TEXT("Mr Hughes has no second-hand one in"));
 		return false;
 	}
 	return HostOrderIn(Kind, For, Said, bSecondHand ? FName(TEXT("dead")) : FName());
+}
+
+bool UDIShedSubsystem::HostStandStart(FName Kind, APawn* For, FName Condition, const FString& Fix, FString& Said)
+{
+	bStartGift = true;
+	StartFix = Fix;
+	const bool bOk = HostOrderIn(Kind, For, Said, Condition.IsNone() ? FName(TEXT("rough")) : Condition);
+	bStartGift = false;
+	StartFix.Reset();
+	return bOk;
 }
 
 bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName Condition)
@@ -270,8 +288,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 	const FName OfferId = Kind;
 	const FName Variant = O->Variant.empty() ? NAME_None : FName(UTF8_TO_TCHAR(O->Variant.c_str()));
 	Kind = FName(UTF8_TO_TCHAR(O->Stands().c_str()));
-	// What she costs from the team's purse (Contracts/DIContractSubsystem: the first truck of a game is
-	// free; hands-off test runs are charged nothing), and the condition she was asked for.
+	// What she costs from the team's purse (Contracts/DIContractSubsystem, on the game's Economy level; hands-off test runs are charged nothing), and the condition she was asked for.
 	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
 	const bool bTruck = !O->bCrane && !O->bTrailer;
 	const DeadIronShop::VehicleCondition* In = nullptr;
@@ -284,7 +301,7 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			return false;
 		}
 	}
-	const int32 ListPrice = Con ? Con->PriceOf(Kind, bTruck) : 0;
+	const int32 ListPrice = Con && !bStartGift ? Con->PriceOf(Kind, bTruck) : 0;
 	const int32 Price = In ? DeadIronShop::VehiclePriceIn(ListPrice, *In) : ListPrice;
 	// (Under the list price she is paid for by HostCharge, as Mr Hughes's second-hand trucks were; at
 	// the list price, or free, by HostBought, which also marks the free first truck taken.)
@@ -381,6 +398,9 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 				Said = Why.IsEmpty() ? FString(TEXT("The purse can't pay for her")) : Why;
 				return false;
 			}
+			// (Its papers come with it: buying one discovers its kind, quietly, so the purse's line stays up.
+			// Docs/Discovery.md.)
+			if (bCutPrice && Con) Con->HostMarkSurveyed(Kind, true);
 			// Her body at the condition's age, and her engine and systems found in its state (one her kind
 			// can be found in: otherwise one of the yard's faults, or sound for a runner).
 			if (UDIWorkshopSubsystem* Work = UDIWorkshopSubsystem::Get(this)) Work->HostFitOutAged(T, float(In->Age));
@@ -388,9 +408,10 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			if (UDIVehicleUpgradeSubsystem* Ups = UDIVehicleUpgradeSubsystem::Get(this)) Ups->HostArrival(T, float(In->Age));
 			if (UDIFixSubsystem* Fix = UDIFixSubsystem::Get(this))
 			{
-				FString Found = UTF8_TO_TCHAR(In->Fix.c_str());
-				const bool bRuns = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
-				if (In->Fix != "random" && T->Sim() && !DeadIronFix::ConditionFits(In->Fix, T->Sim()->Spec())) Found = bRuns ? TEXT("healthy") : TEXT("random");
+				FString Found = bStartGift && !StartFix.IsEmpty() ? StartFix : FString(UTF8_TO_TCHAR(In->Fix.c_str()));
+				const std::string FixAs = TCHAR_TO_UTF8(*Found);
+				const bool bRuns = DeadIronFix::ConditionFaults(FixAs).empty() && FixAs != "random";
+				if (FixAs != "random" && T->Sim() && !DeadIronFix::ConditionFits(FixAs, T->Sim()->Spec())) Found = bRuns ? TEXT("healthy") : TEXT("random");
 				Fix->HostFitOutAs(T, Found);
 			}
 			// Older and rougher: likelier one or two oil leaks, mostly the cheap ones, each found grimed with fresh
@@ -403,19 +424,23 @@ bool UDIShedSubsystem::HostOrderIn(FName Kind, APawn* For, FString& Said, FName 
 			T->bRightIfPlacedOver = true;
 			Ordered.Add(T);
 			T->Tags.AddUnique(ADITruck::OwnedTag);
+			// (Game loop L0: where it came from, and how it came.)
+			UDILoopSubsystem::HostBecame(T, bStartGift ? DeadIronLoop::EOrigin::Start : DeadIronLoop::EOrigin::Bought, Condition.ToString());
 			LastOrdered = T;
 			UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s (%s) for %d: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *Condition.ToString(), Price, *At.ToString(), Yaw);
-			const bool bSound = In->Fix == "healthy";
-			const bool bRunner = DeadIronFix::ConditionFaults(In->Fix).empty() && In->Fix != "random";
+			const std::string FixSaid = bStartGift && !StartFix.IsEmpty() ? std::string(TCHAR_TO_UTF8(*StartFix)) : In->Fix;
+			const bool bSound = FixSaid == "healthy";
+			const bool bRunner = DeadIronFix::ConditionFaults(FixSaid).empty() && FixSaid != "random";
 			Said = FString::Printf(TEXT("The %s stands out in the yard%s%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""),
 				bSound ? TEXT("") : bRunner ? TEXT(". She has stood a while: check her oil and water") : TEXT(". She won't start as she is: find what's wrong"));
-			if (!bCutPrice && Con) Con->HostBought(Kind, bTruck, Name);
+			if (!bCutPrice && Con && !bStartGift) Con->HostBought(Kind, bTruck, Name);
 			return true;
 		}
 		// (Rights herself if she lands over in her first seconds, as the start's truck does.)
 		if (!T->IsTrailer()) T->bRightIfPlacedOver = true;
 		Ordered.Add(T);
 		T->Tags.AddUnique(ADITruck::OwnedTag);
+		UDILoopSubsystem::HostBecame(T, DeadIronLoop::EOrigin::Bought, TEXT("new"));
 		LastOrdered = T;
 		UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s ordered a %s: she stands at %s, yaw %.0f."), *Who, *OfferId.ToString(), *At.ToString(), Yaw);
 		Said = FString::Printf(TEXT("The %s stands out in the yard%s"), *Name, &Sp == &Spots[0] ? TEXT(", in the truck bay") : TEXT(""));
@@ -433,7 +458,7 @@ void UDIShedSubsystem::HostAdopt(ADITruck* T)
 	T->Tags.AddUnique(ADITruck::OwnedTag);
 }
 
-bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
+bool UDIShedSubsystem::CanLetGo(ADITruck* T, FString& Said)
 {
 	if (!IsValid(T))
 	{
@@ -472,10 +497,53 @@ bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
 				return false;
 			}
 	}
+	return true;
+}
+
+bool UDIShedSubsystem::HostSendAway(ADITruck* T, APawn* For, FString& Said)
+{
+	if (!CanLetGo(T, Said)) return false;
+	const FString Name = T->KindTitle();
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s sent the %s (%s) away."), For ? *For->GetName() : TEXT("someone"), *Name, *T->GetName());
+	if (UDIEarnSubsystem* Earn = UDIEarnSubsystem::Get(this)) Earn->HostTruckLeaving(T, FString::Printf(TEXT("you sent the %s away"), *Name));
 	Ordered.Remove(T);
 	T->Destroy();
 	Said = FString::Printf(TEXT("The %s has gone: there's room for another"), *Name);
 	return true;
+}
+
+int32 UDIShedSubsystem::HostSellTruck(ADITruck* T, APawn* For, bool bTake, FString& Said)
+{
+	if (!CanLetGo(T, Said)) return 0;
+	const FString Name = T->KindTitle();
+	if (!T->ActorHasTag(ADITruck::OwnedTag))
+	{
+		Said = FString::Printf(TEXT("The %s isn't yours to sell"), *Name);
+		return 0;
+	}
+	const UDIShopSubsystem* Shop = UDIShopSubsystem::Get(this);
+	FString Offer;
+	const int32 Pounds = Shop ? Shop->HostTruckOffer(T, Offer) : 0;
+	if (Pounds <= 0)
+	{
+		Said = FString::Printf(TEXT("Nobody is buying the %s"), *Name);
+		return 0;
+	}
+	// (Closing the game loop L1) What selling it would lose: its standing work, the work only it can do.
+	UDIEarnSubsystem* Earn = UDIEarnSubsystem::Get(this);
+	if (!bTake)
+	{
+		const FString Lose = Earn ? Earn->SaleWords(T) : FString();
+		Said = Offer + (Lose.IsEmpty() ? FString() : TEXT(" ") + Lose) + TEXT(" Click Sell again to take it.");
+		return Pounds;
+	}
+	if (Earn) Earn->HostTruckLeaving(T, FString::Printf(TEXT("you sold the %s"), *Name));
+	UDIContractSubsystem* Con = UDIContractSubsystem::Get(this);
+	if (Con) Con->HostRefund(FString::Printf(TEXT("Sold the %s"), *Name), Pounds);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] shed: %s sold the %s (%s) for %d."), For ? *For->GetName() : TEXT("someone"), *Name, *T->GetName(), Pounds);
+	Ordered.Remove(T);
+	T->Destroy();
+	Said = FString::Printf(TEXT("Sold: the %s went for %s pounds, in the purse"), *Name, *FString(UTF8_TO_TCHAR(DeadIronContracts::Pounds(Pounds).c_str())));
+	return Pounds;
 }
 

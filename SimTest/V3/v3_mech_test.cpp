@@ -5,8 +5,10 @@
 #include "Fix/Faults.h"
 #include "Fix/FixSpec.h"
 #include "Fix/Service.h"
+#include "V3/Arrival.h"
 #include "V3/Mechanics.h"
 #include "V3/Research.h"
+#include "Vehicle/RunningGear.h"
 #include "Vehicle/SimJson.h"
 #include "Vehicle/Truck.h"
 
@@ -14,6 +16,7 @@
 #include <cstdio>
 #include <memory>
 #include <random>
+#include <set>
 #include <string>
 
 using namespace DeadIronSim;
@@ -118,6 +121,25 @@ struct Rig
 		Run(15);
 		T.Throttle = 0;
 		return (T.Pos - From).Length();
+	}
+	// The same pull with her range and front drive levers set first (Range 1 high, 0 low).
+	double PullIn(int Range, bool bFourWD)
+	{
+		T.Range = Range;
+		T.FourWD = bFourWD;
+		return Pull();
+	}
+	// Started, then driven off up through second into third on the flat, flat out: her speed (m/s) after.
+	double Cruise()
+	{
+		if (!StartsAndRuns()) return 0;
+		T.Handbrake = false;
+		T.Gear = 2;
+		T.Throttle = 1;
+		Run(8);
+		T.Gear = 3;
+		Run(20);
+		return std::fabs(T.Speed);
 	}
 	// Started, then worked hard for a while: full throttle in second (on the flat, so she keeps going), Seconds long.
 	void Work(double Seconds)
@@ -247,6 +269,10 @@ int main()
 		std::printf("  a 15 s pull in second: sound %.1f m, blocked fuel filter %.1f m\n", Far, Starved);
 		SIMTEST_CHECK(Starved < Far * 0.9, "D03 fuel flow: a blocked filter costs her pull");
 
+		// M6: a failed injection pump: bled and fed, she cranks and never fires.
+		G.New({"failedInjectionPump"});
+		SIMTEST_CHECK(!G.StartsAndRuns(), "F017: a failed injection pump and she never fires");
+		SIMTEST_CHECK(G.T.Systems.Primed >= G.Spec.FuelSystem.FireAt, "F017: though her fuel is there, bled to the pump");
 		// M3b: the five built for the pilot, each a cause on a part the sim plays out.
 		G.New({"crushedFuelLine"});
 		const double Crushed = G.Pull();
@@ -291,6 +317,82 @@ int main()
 		const double OilPickup = G.T.Systems.OilPressure;
 		std::printf("  oil pressure hot at tick-over: sound %.2f, sludged pickup %.2f\n", OilSound, OilPickup);
 		SIMTEST_CHECK(OilPickup < OilSound * 0.8, "F040: a sludged pickup screen drops the oil pressure, hot");
+
+		// M7: the drivetrain. A bent range linkage: whatever the levers ask, high range on her rear wheels.
+		namespace RG = DeadIronSim::RunningGear;
+		G.New({});
+		const double High = G.PullIn(1, false);
+		G.New({});
+		const double Low = G.PullIn(0, true);
+		G.New({"bentTransferLinkage"});
+		const double BentLow = G.PullIn(0, true);
+		std::printf("  15 s pull in second: high range %.1f m, low range + front drive %.1f m, low asked with a bent linkage %.1f m\n", High, Low, BentLow);
+		SIMTEST_CHECK(Low < High * 0.8, "low range gears her down (the sound pilot)");
+		SIMTEST_CHECK(std::fabs(BentLow - High) < High * 0.05, "F053: a bent linkage keeps her in high range, as if the levers never moved");
+		SIMTEST_CHECK(RG::RangeIn(G.T) == 1 && !RG::FrontDriveIn(G.T) && G.T.Range == 0 && G.T.FourWD, "F053: the levers ask, the transfer box never gets it");
+		// A bent propeller shaft: a shake that grows with her road speed, and a little drag.
+		G.New({});
+		const double Sound = G.Cruise();
+		const double SoundShake = RG::ShaftShake(G.T, G.T.Wheels[2].Omega);
+		G.New({"bentPropShaft"});
+		const double Bent = G.Cruise();
+		const double Now = RG::ShaftShake(G.T, G.T.Wheels[2].Omega), Road = RG::ShaftShake(G.T, G.T.Wheels[2].Omega * 2.5);
+		std::printf("  flat out in third: sound %.2f m/s (shake %.2f), bent shaft %.2f m/s (shake %.2f; %.2f at 2.5 times the speed)\n", Sound, SoundShake, Bent, Now, Road);
+		SIMTEST_CHECK(SoundShake == 0, "a sound shaft doesn't shake her");
+		SIMTEST_CHECK(Now > 0 && Road > 0.4 && Road > Now * 3, "F057: a bent shaft shakes her, more the faster she goes");
+		SIMTEST_CHECK(Bent <= Sound && Bent > Sound * 0.9, "F057: and drags a little, not like a brake on");
+	}
+
+	SIMTEST_SECTION("M6: how the pilot arrives (Data/V3/arrival.json)");
+	{
+		Json AJ;
+		SIMTEST_CHECK(Json::ParseFile("Data/V3/arrival.json", AJ, &Err), "Data/V3/arrival.json reads");
+		std::vector<std::string> AErr;
+		const DeadIronV3::Arrival A = DeadIronV3::ReadArrival(AJ, M, &AErr);
+		for (const std::string& E : AErr) std::printf("       %s\n", E.c_str());
+		SIMTEST_CHECK(AErr.empty() && !A.Runner.empty(), "its runner list names only built Core faults");
+		// Every built fault, played on the pilot: the runner list must be exactly the ones she starts and runs with.
+		std::string Runs, Dies;
+		for (const auto& [Id, L] : M.Links)
+		{
+			if (L.Game.empty()) continue;
+			G.New({L.Game});
+			const bool bRuns = G.StartsAndRuns();
+			(bRuns ? Runs : Dies) += " " + Id;
+			const bool bListed = std::find(A.Runner.begin(), A.Runner.end(), Id) != A.Runner.end();
+			if (bListed) CHECKS(bRuns, Id + " (" + L.Game + ") is on the runner list: she starts and runs with it");
+		}
+		std::printf("  starts and runs with:%s\n  won't (or not for long):%s\n", Runs.c_str(), Dies.c_str());
+		std::mt19937 Rng(5);
+		auto R = [&]() { return std::uniform_real_distribution<double>(0, 1)(Rng); };
+		auto Fits = [&](const std::string& Gf) { const FaultDef* D = FaultById(Gf); return D && FaultApplies(*D, G.Spec); };
+		bool bDistinct = true, bRunnerOnly = true, bNotHad = true;
+		for (int k = 0; k < 200; k++)
+		{
+			const bool bRunner = k % 2 == 0;
+			const std::vector<std::string> Had = {"flatBatteries"};
+			const std::vector<std::string> P = DeadIronV3::PickArrival(A, M, bRunner, Had, Fits, R);
+			bDistinct &= int(P.size()) == (bRunner ? A.RunnerExtra : A.NonStarterExtra) && std::set<std::string>(P.begin(), P.end()).size() == P.size();
+			for (const std::string& Gf : P)
+			{
+				bNotHad &= Gf != "flatBatteries";
+				if (bRunner)
+				{
+					const std::vector<std::string> Back = M.ResearchOf({Gf});
+					bool bOn = false;
+					for (const std::string& Rid : Back) bOn |= std::find(A.Runner.begin(), A.Runner.end(), Rid) != A.Runner.end();
+					bRunnerOnly &= bOn;
+				}
+			}
+		}
+		SIMTEST_CHECK(bDistinct, "each arrival deals its count of different faults");
+		SIMTEST_CHECK(bNotHad, "never one she was already found with");
+		SIMTEST_CHECK(bRunnerOnly, "a runner only gets faults she still runs with");
+		// A rough runner pilot, as ordered: she still starts and runs, with more than one thing wrong.
+		G.New({});
+		for (const std::string& Gf : DeadIronV3::PickArrival(A, M, true, {}, Fits, R))
+			if (const FaultDef* D = FaultById(Gf)) D->Deal(G.T, G.F, G.Fix, G.Rand());
+		SIMTEST_CHECK(G.StartsAndRuns(), "a runner pilot dealt its extra faults still starts and runs");
 	}
 	return SimTest::Finish("v3_mech_test");
 }

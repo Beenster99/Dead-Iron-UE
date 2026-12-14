@@ -1,5 +1,7 @@
 #include "Wreck/DIWreckSubsystem.h"
 
+#include "Loop/DIStoresSubsystem.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -546,6 +548,18 @@ void UDIWreckSubsystem::LooksOf(ADITruck* Truck, std::vector<DeadIronSurvey::Par
 	}
 }
 
+void UDIWreckSubsystem::HostSaleLook(ADITruck* Truck, std::vector<DeadIronSurvey::PartLook>& Parts, int32& Off) const
+{
+	LooksOf(Truck, Parts);
+	Off = 0;
+	const UDITeardownComponent* T = Truck ? Truck->FindComponentByClass<UDITeardownComponent>() : nullptr;
+	const DeadIronWorkshop::Register* R = T ? T->Reg() : nullptr;
+	if (!R) return;
+	// (As Counts, but gone: a part the survey would count that is off her, lying apart, sold or never found.)
+	for (const DeadIronWorkshop::Place& P : R->Places)
+		if (P.Upgrade.empty() && !P.bLeftOff && P.Mass >= St.MinKg && T->IsGone(FName(Un(P.Id)))) ++Off;
+}
+
 DeadIronSurvey::Summary UDIWreckSubsystem::HostSummary(ADITruck* Truck) const
 {
 	std::vector<DeadIronSurvey::PartLook> Parts;
@@ -559,7 +573,11 @@ FString UDIWreckSubsystem::HostShortLine(ADITruck* Truck) const
 {
 	const auto It = Surveys.find(KeyOf(Truck));
 	if (It == Surveys.end() || It->second.empty()) return FString();
-	return Un(DeadIronSurvey::ShortLine(HostSummary(Truck)));
+	FString Line = Un(DeadIronSurvey::ShortLine(HostSummary(Truck)));
+	// (Game loop L3) The verdict's advice, once there is one.
+	DeadIronLoop::Verdict V;
+	if (const UDIStoresSubsystem* Stores = UDIStoresSubsystem::Get(this); Stores && Stores->HostVerdict(Truck, V)) Line += TEXT(", ") + Un(DeadIronLoop::ShortWords(V));
+	return Line;
 }
 
 bool UDIWreckSubsystem::HostSurveyed(const ADITruck* Truck) const
@@ -612,7 +630,14 @@ bool UDIWreckSubsystem::HostSurvey(APawn* By, ADITruck* Truck, FName Part, FStri
 	}
 	const DeadIronSurvey::Grade G = DeadIronSurvey::GradeOf(L, St);
 	Surveys[KeyOf(Truck)][L.Id] = G;
+	// (Surveyed enough for advice: its kind is discovered, so its section goes in the parts book, its manual on
+	// the shelf and its chart on the board, and everyone is told if it is new. Docs/Discovery.md.)
+	if (HostSurveyed(Truck))
+		if (UDIContractSubsystem* Con = UDIContractSubsystem::Get(this)) Con->HostMarkSurveyed(Truck->Kind);
 	Said = Un(DeadIronSurvey::PartLine(L, G, St) + " " + DeadIronSurvey::SummaryLine(HostSummary(Truck)));
+	// (Game loop L3, Docs/RestoreOrBreak.md) Once enough is surveyed: restore it, break it for parts, or sell it as found.
+	if (const UDIStoresSubsystem* Stores = UDIStoresSubsystem::Get(this))
+		if (const FString Verdict = Stores->HostVerdictWords(Truck); !Verdict.IsEmpty()) Said += TEXT(" ") + Verdict;
 	if (HostPinned(Truck)) Said += TEXT(" A fallen tree lies across it: winch the tree off before you move it.");
 	return true;
 }
