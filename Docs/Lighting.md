@@ -167,3 +167,12 @@ the game thread's 8 ms wait for cloth away.
 Still redrawn every frame: the player's own body (skinned). Note `r.Shadow.Virtual.UseReceiverMaskDirectional`
 (on by default) marks the dynamic half of every sun page uncached each frame, so the VSM "dynamic invalidated"
 page count can't show this kind of saving; judge by the ShadowDepths pass time.
+
+### Reflections on worn paint
+
+The rest of the shed's cost on some launches was the workfx check's Ranger: dealt a sound, shiny look (its condition
+is seeded from its name; `-DIConditionSeed=99` is the soundest, 858 rusty), its paint filled the view with surfaces
+between roughness 0.3 and 0.4, each traced with hit lighting: Lumen reflections 5.1 ms against 1.8 for a rusty one.
+`r.Lumen.Reflections.MaxRoughnessToTrace=0.3` (DefaultEngine.ini, the person's choice, 14 Dec 2026) brings the shiny
+Ranger to 1.6 ms and all six views to 61-69 fps. 0.25 and 0.2 save nothing more. Not yet looked at: wet weather and
+night (wet surfaces are smoother than 0.3, so they still trace).
