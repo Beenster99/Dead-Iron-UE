@@ -39,7 +39,7 @@ import make_elevenlabs as M  # noqa: E402
 R = 48000
 MIX = os.path.join(RE.ROOT, "build", "sound_mixed")
 IDLE_DB = RE.IDLE_DB
-STEPS = [(1.0, 5.0, 0.0, 0.0), (1.3, 9.0, 2.5, 0.0), (1.65, 13.0, 5.0, 0.12)]   # rev loops: rate, dB over idle, treble dB, grit
+STEPS = [(1.0, 5.0, 0.0, 0.0), (1.3, 9.0, 2.5, 0.0), (1.65, 13.0, 4.0, 0.0)]   # (no grit: the person, 15:52, "too much distortion on the high revs")   # rev loops: rate, dB over idle, treble dB, grit
 
 # Each set: the cylinders (for measuring revs), the person's sounds it is made from (Mixed/<id>.wav), and their idle's
 # revs as the engine runs them (their mixes are slowed or not: measured on the mix itself).
@@ -54,7 +54,7 @@ SETS = {
                     fails=["diesel-8cyl-start-fail", "diesel-8cyl-start-fail2"]),
     "petrol4": dict(cyl=4, idle="petrol-4cyl-idle", rev="petrol-4cyl-revs",
                     starts=[], fails=[], turn="petrol-4cyl-startup",
-                    catch_from=("incoming/Petrol 4 cylinder/4 cyl startup.wav", 4.883)),
+                    catch_from=("incoming/Petrol 4 cylinder/4 cyl startup.wav", 4.883), tight=8),
     "petrolv8": dict(cyl=8, idle="petrol-v8-idle", rev="petrol-v8-revs",
                      starts=[("cold", "petrol-v8-cold-startup2"), ("warm", "petrol-v8-cold-startup"), ("hot", "petrol-v8-startup")], fails=[],
                     turn="petrol-4cyl-startup"),
@@ -67,7 +67,7 @@ SETS = {
 # so little), starter note, gear whine over the usual (whine_db: the military trucks' diff and gearbox whine, rising
 # with road speed, "behind the main engine sound": the person, 14 Dec 15:19). Bigger engines of one family deeper.
 KINDS = {
-    "scout": dict(set="petrol4", pitch=1.0, body=0.1, crank_pitch=1.0, seed=169),
+    "scout": dict(set="petrol4", pitch=1.0, body=0.0, crank_pitch=1.0, seed=169),
     "gunner": dict(set="lr101v8", pitch=1.0, body=0.1, crank_pitch=1.0, seed=101, whine_db=6),
     "wayfarer": dict(set="diesel8", pitch=1.0, body=0.15, crank_pitch=1.0, seed=211, whine_db=8),
     "colossus": dict(set="diesel8", pitch=0.88, body=0.3, crank_pitch=0.9, seed=307, whine_db=8),
@@ -101,17 +101,39 @@ def bright(x, db):
 
 def made(loop, rate, treble, grit):
     """Their rev loop played faster round and round (so it stays a seamless loop), brighter, with a touch of grit."""
-    n = int(round(len(loop) / rate))
-    pos = np.arange(n) * (len(loop) / n)
-    i = np.floor(pos).astype(int)
-    f = pos - i
-    y = loop[i % len(loop)] * (1 - f) + loop[(i + 1) % len(loop)] * f
+    # (Band-limited: the loop is periodic, so a Fourier resample is exact and adds no aliasing. Straight-line
+    # interpolation at 1.65x folded its top back down as a harsh fizz: the person heard it as distortion, 15:52.)
+    from scipy.signal import resample
+    y = resample(loop, int(round(len(loop) / rate)))
     y = bright(y, treble)
     if grit > 0:
         k = 1 + grit * 30
         pk = np.abs(y).max() + 1e-9
         y = np.tanh(k * y / pk) / math.tanh(k) * pk
     return y
+
+
+def tighten(x, amount):
+    """Less room in the sound (the person, 15:52: "a little too much reverb on the scout"): a downward expander that
+    lowers what lies well under the firing peaks (the room's tail between them) by up to `amount` dB, quick to open on
+    each firing and slower to close, so the firings themselves are untouched."""
+    a = np.abs(x)
+    n = len(a)
+    fast = np.empty(n)
+    k_att, k_rel = 1 - math.exp(-1 / (0.0005 * R)), 1 - math.exp(-1 / (0.012 * R))
+    e = 0.0
+    for i in range(n):   # (envelope: about 0.5 ms up, 12 ms down)
+        v = a[i]
+        e += (v - e) * (k_att if v > e else k_rel)
+        fast[i] = e
+    w = int(0.08 * R)
+    peak = np.convolve(fast, np.ones(w) / w, mode="same")   # the local firing level
+    below = 20 * np.log10((fast + 1e-9) / (np.maximum(peak, 1e-9)))   # dB under it
+    g_db = np.clip(below + 6, -amount, 0)                    # nothing within 6 dB of the local level is touched
+    g = 10 ** (g_db / 20)
+    sm = int(0.002 * R)
+    g = np.convolve(g, np.ones(sm) / sm, mode="same")
+    return x * g
 
 
 def env_db(x, w=0.03):
@@ -147,9 +169,6 @@ def make(name, spec, write, report, plan):
     for k, (rate, up, treble, grit) in enumerate(STEPS):
         y = made(rev, rate, treble, grit)
         y = RE.at_level(y, IDLE_DB + up)
-        pk = np.abs(y).max()
-        if pk > 0.98:
-            y = np.tanh(y / pk * 1.4) / np.tanh(1.4) * 0.98   # (heard as a little distortion at the loudest: allowed)
         nm = "%s_rev%d" % (name, k + 1)
         files[nm] = y
         loops.append({"name": nm, "rpm": int(rev_rpm * rate), "gain": 1.0, "seconds": round(len(y) / R, 3), "two_heads": True})
@@ -189,13 +208,25 @@ def make(name, spec, write, report, plan):
         cranks.append({"name": nm, "speed": s, "seconds": round(len(y) / R, 3)})
     cat = []
     for when, x in catches:
-        y = RE.peak_ok(RE.fade(RE.catch_level(x, idle_a)), name + "_catch_" + when)
+        y = RE.fade(RE.catch_level(x, idle_a))
+        if np.abs(y).max() > 0.95:   # (scaled, never limited)
+            y = y * 0.95 / np.abs(y).max()
         nm = "%s_catch_%s" % (name, when)
         files[nm] = y
         cat.append({"name": nm, "when": when, "seconds": round(len(y) / R, 3)})
     files[name + "_stop"] = RE.run_down(np.tile(idle_l, 4), 1.6, 0.3)
     files[name + "_stall"] = RE.run_down(np.tile(idle_l, 4), 0.9, 0.45)
     report.append("%-9s %d crank turns, catches %s" % (name, len(turns), ", ".join(w for w, _ in catches)))
+    # Clean all through (the person, 15:52: too much distortion at the top): where the loudest loop would peak over
+    # -0.5 dBFS the whole set comes down together, so the rise with the revs stays as it is.
+    top = max(np.abs(files[l["name"]]).max() for l in loops)
+    if top > 0.95:
+        for nm in files:
+            files[nm] = files[nm] * 0.95 / top
+        report.append("%-9s whole set down %.1f dB to keep its top clean" % (name, 20 * math.log10(top / 0.95)))
+    if spec.get("tight"):
+        for nm in files:
+            files[nm] = tighten(files[nm], spec["tight"])
     if write:
         for nm, y in files.items():
             M.write(os.path.join(RE.OUT, nm + ".wav"), np.clip(y, -1, 1), R)

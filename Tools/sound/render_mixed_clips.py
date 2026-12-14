@@ -12,7 +12,8 @@ recording (Tools/sound/recordings) exactly as the mixer plays it, so what they h
     3 kHz, tone (-6 dB x tone low shelf 400 Hz, +8 dB x tone high shelf 1.5 kHz); a loop is filtered as it repeats, so
     its seam stays seamless;
   - grit (the tanh curve, 2x drive) and level.
-Wobble is left out of the file: the game adds its own slow wander while it plays (its depth is in the report).
+Each file is scaled down to peak at -1 dBFS where the mix went over (the mixer's own limiter caught those peaks when
+they heard it; clipping them here would add distortion they never heard). Wobble is left out of the file: the game adds its own slow wander while it plays (its depth is in the report).
 
     python3 Tools/sound/render_mixed_clips.py            # every saved sound -> build/sound_mixed/<id>.wav
     python3 Tools/sound/render_mixed_clips.py --only diesel-6cyl-idle
@@ -125,6 +126,9 @@ def main():
         if c.get("superseded_by") or (a.only and c["id"] != a.only):
             continue
         y = render(c)
+        pk = float(np.max(np.abs(y)))
+        if pk > 0.89:   # (as heard in the mixer, whose limiter caught its peaks: scaled, never clipped)
+            y = y * 0.89 / pk
         write(os.path.join(OUT, c["id"] + ".wav"), y)
         rms = 20 * math.log10(math.sqrt(float(np.mean(y * y))) + 1e-9)
         rows.append((c["id"], c["play"], len(y) / SR, rms, 20 * math.log10(float(np.max(np.abs(y))) + 1e-9)))

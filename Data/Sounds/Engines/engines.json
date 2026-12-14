@@ -351,12 +351,12 @@
    "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): diesel-6cyl-idle, diesel-6cyl-rev-range, diesel-6cyl-startup, diesel-6cyl-startup2"
   },
   "diesel8": {
-   "idle_rpm": 381,
+   "idle_rpm": 362,
    "top_rpm": 966,
    "loops": [
     {
      "name": "diesel8_idle",
-     "rpm": 381,
+     "rpm": 362,
      "gain": 1.0,
      "seconds": 3.062,
      "two_heads": true
@@ -521,12 +521,12 @@
    "from": "the person's own mixes (Tools/sound/clipmix/saved_clips.json): petrol-4cyl-idle, petrol-4cyl-revs"
   },
   "petrolv8": {
-   "idle_rpm": 362,
+   "idle_rpm": 350,
    "top_rpm": 759,
    "loops": [
     {
      "name": "petrolv8_idle",
-     "rpm": 362,
+     "rpm": 350,
      "gain": 1.0,
      "seconds": 3.311,
      "two_heads": true
@@ -695,7 +695,7 @@
   "scout": {
    "set": "petrol4",
    "pitch": 1.0,
-   "body": 0.1,
+   "body": 0.0,
    "crank_pitch": 1.0,
    "seed": 169
   },
