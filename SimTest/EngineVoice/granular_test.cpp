@@ -133,6 +133,24 @@ Sweep Run(const GrainBank& B, double Lo, double Hi, double Seconds, double Idle,
 }
 } // namespace
 
+// Her level held steady at some revs (pulling): dB RMS over 2 s, after 0.5 s to settle.
+double HeldDb(const GrainBank& B, double Rpm)
+{
+	GranularEngine G;
+	G.SetBank(&B, 3);
+	G.Set(Rpm, 1);
+	std::vector<float> Buf(48000 / 2);
+	G.Render(Buf.data(), int(Buf.size()), 48000);
+	double Sum = 0;
+	size_t N = 0;
+	for (int k = 0; k < 4; k++)
+	{
+		G.Render(Buf.data(), int(Buf.size()), 48000);
+		for (float V : Buf) Sum += double(V) * V, N++;
+	}
+	return 10 * std::log10(Sum / std::max<size_t>(1, N) + 1e-12);
+}
+
 int main()
 {
 	SIMTEST_SECTION("A bank of real cycles played at any revs: the firing heard follows the revs asked");
@@ -198,6 +216,11 @@ int main()
 							B.Name.c_str(), B.Pull.size(), B.Coast.size(), B.Lowest(), B.Highest(), Idle, Top, S.WorstJumpDb, S.WorstStretch, S.WorstAt);
 				SIMTEST_CHECK(S.WorstJumpDb < 4.5, (B.Name + ": no loudness jump over 4.5 dB (a real recording's own unevenness allowed for)").c_str());
 				SIMTEST_CHECK(S.WorstStretch < 1.10, (B.Name + ": no cycle stretched more than 10 % between its idle and top").c_str());
+				// (The person's rule, 11 Dec 2026: higher revs are louder. 14 Dec: the first banks came out level, unheard
+				// by this test.)
+				const double Rise = HeldDb(B, Top) - HeldDb(B, Idle);
+				std::printf("      held at its top %.1f dB louder than at idle\n", Rise);
+				SIMTEST_CHECK(Rise >= 6, (B.Name + ": louder at the top of the revs than at idle (6 dB or more)").c_str());
 			}
 		std::printf("    %d bank(s)\n", N);
 	}

@@ -38,6 +38,9 @@ struct GrainBank
 	int Rate = 48000, Cylinders = 4;
 	uint32_t Xfade = 96;
 	double IdleRpm = 0, TopRpm = 0;
+	// Louder up the revs (the person's rule, 11 Dec 2026: "higher revs = louder"): RevDb more at TopRpm than at IdleRpm,
+	// on a log scale of revs, half under and half over the recording's own level ("rev_db" in the plan).
+	double RevDb = 10;
 	std::vector<float> Pcm;
 	std::vector<Grain> Pull, Coast;   // each by rpm, slowest first
 	bool Valid() const { return Rate > 0 && !Pcm.empty() && (!Pull.empty() || !Coast.empty()); }
@@ -66,6 +69,8 @@ public:
 	double Stretch() const { return LastStretch; }
 	// The grains started so far (the test's: every one a real cycle).
 	uint64_t GrainsPlayed() const { return Played; }
+	// The loudness the revs give now (1 at the bank's middle revs; RevDb from idle to top).
+	double RevGain() const;
 	// Never further from the recording's own speed than this, either way (past the bank's slowest or fastest grain the
 	// sound stays there and stops following).
 	static constexpr double MaxStretch = 1.6, MinStretch = 0.6;
@@ -82,6 +87,7 @@ private:
 	const GrainBank* B = nullptr;
 	Stream S[2];   // pulling, coasting
 	double Rpm = 0, Load = 1;
+	float Loud = -1;   // the rev loudness now (eased per sample, so a jump in revs never clicks)
 	uint32_t Rng = 1;
 	double LastStretch = 1;
 	uint64_t Played = 0;

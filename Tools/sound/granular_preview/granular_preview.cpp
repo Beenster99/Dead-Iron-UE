@@ -34,7 +34,7 @@ int main(int argc, char** argv)
 	const int Rate = 48000, Block = 480;
 	// (seconds, rpm at its end, load): idle, up pulling, top, down coasting, idle.
 	struct Leg { double S, To, Load; } Legs[] = {{3, Lo, 0.1}, {6, Hi, 1.0}, {2, Hi, 0.9}, {5, Lo, 0.0}, {3, Lo, 0.1}};
-	std::vector<int16_t> Out;
+	std::vector<float> Raw;
 	double Rpm = Lo;
 	std::vector<float> Buf(Block);
 	for (const Leg& L : Legs)
@@ -47,9 +47,16 @@ int main(int argc, char** argv)
 			Rpm = From * std::pow(L.To / From, U);
 			G.Set(Rpm, L.Load);
 			G.Render(Buf.data(), Block, Rate);
-			for (float V : Buf) Out.push_back(int16_t(std::lround(std::fmax(-1.f, std::fmin(1.f, V)) * 32767)));
+			// (As the game plays it, Fix/DIEngineAudio: a little louder with the fuel on, Light 0.75 at none.)
+			for (float& V : Buf) V *= float(0.75 + 0.25 * L.Load);
+			Raw.insert(Raw.end(), Buf.begin(), Buf.end());
 		}
 	}
+	// (The whole file scaled to peak at -1 dBFS: the game's own mix sets the level; this is for listening.)
+	float Peak = 1e-6f;
+	for (float V : Raw) Peak = std::fmax(Peak, std::fabs(V));
+	std::vector<int16_t> Out;
+	for (float V : Raw) Out.push_back(int16_t(std::lround(V / Peak * 0.891f * 32767)));
 	FILE* F = std::fopen(argv[2], "wb");
 	if (!F) return 1;
 	auto U32 = [&](uint32_t V) { std::fwrite(&V, 4, 1, F); };

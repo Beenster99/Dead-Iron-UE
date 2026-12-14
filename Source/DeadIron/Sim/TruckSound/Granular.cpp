@@ -87,6 +87,7 @@ bool ReadGrainBank(const Json& J, const std::vector<float>& Pcm, int PcmRate, Gr
 	B.Xfade = uint32_t(std::max(0.0, J.Num("xfade", 96)));
 	B.IdleRpm = J.Num("idle_rpm", 0);
 	B.TopRpm = J.Num("top_rpm", 0);
+	B.RevDb = std::clamp(J.Num("rev_db", 10), 0.0, 20.0);
 	B.Pcm = Pcm;
 	const Json* G = J.Get("grains");
 	if (!G || !G->IsArray()) return Fail("no grains");
@@ -237,12 +238,24 @@ void GranularEngine::Render(float* Out, int N, int OutRate)
 	const bool HavePull = !B->Pull.empty(), HaveCoast = !B->Coast.empty();
 	const double L = HavePull && HaveCoast ? Load : HavePull ? 1.0 : 0.0;
 	const float WP = float(std::sin(L * 1.5707963267948966)), WC = float(std::cos(L * 1.5707963267948966));
+	const float WantLoud = float(RevGain());
+	if (Loud < 0) Loud = WantLoud;
+	const float Ease = 1.f - std::exp(-1.f / (0.02f * float(OutRate)));   // (20 ms)
 	for (int i = 0; i < N; i++)
 	{
 		float V = 0;
 		if (HavePull && WP > 0.001f) V += WP * StreamSample(S[0], B->Pull, Step);
 		if (HaveCoast && WC > 0.001f) V += WC * StreamSample(S[1], B->Coast, Step);
-		Out[i] = V;
+		Loud += (WantLoud - Loud) * Ease;
+		Out[i] = V * Loud;
 	}
+}
+
+double GranularEngine::RevGain() const
+{
+	if (!B) return 1;
+	const double Lo = B->IdleRpm > 0 ? B->IdleRpm : B->Lowest(), Hi = B->TopRpm > Lo ? B->TopRpm : std::max(Lo * 1.5, B->Highest());
+	const double U = std::clamp(std::log(std::max(1.0, Rpm) / Lo) / std::log(Hi / Lo), 0.0, 1.0);
+	return std::pow(10.0, B->RevDb * (U - 0.5) / 20);
 }
 } // namespace DeadIronSim
