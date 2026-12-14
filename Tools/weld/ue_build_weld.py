@@ -83,6 +83,14 @@ class Graph:
         self.link(src, e)
         return e
 
+    def vertex_colour(self, x, y):
+        """The vertex colour as rgba (the node's own first output is only rgb)."""
+        v = self.node(unreal.MaterialExpressionVertexColor, x, y)
+        e = self.node(unreal.MaterialExpressionAppendVector, x + 150, y)
+        self.link(v, e, "A")
+        self.link(v, e, "B", "A")
+        return e
+
     def custom(self, code, inputs, x, y, out):
         c = self.node(unreal.MaterialExpressionCustom, x, y)
         try_set(c, "code", code)
@@ -112,9 +120,15 @@ class Graph:
         return e, tex is not None
 
 
+broken = []
+
+
 def finish(m):
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
+    # (A material that failed to compile draws the default checker in the game. Needs graphics: not with -nullrhi.)
+    if mel.get_statistics(m).get_editor_property("num_pixel_shader_instructions") <= 0:
+        broken.append(m.get_name())
 
 
 F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT3
@@ -181,7 +195,7 @@ def bead_material():
     s = g.mask(uv0, -1200, 0, r=True)
     t = g.mask(uv0, -1200, 80, g=True)
     laid = g.mask(uv1, -1200, 200, r=True)
-    vc = g.node(unreal.MaterialExpressionVertexColor, -1400, 400)
+    vc = g.vertex_colour(-1400, 400)
     now = g.num("Now", -1400, 600, -1000.0)
     glow = g.num("GlowSeconds", -1400, 680, 6.0)
     cool = g.num("CoolSeconds", -1400, 760, 30.0)
@@ -216,7 +230,7 @@ def plate_material():
     col, ok_c = g.sample("Color", SURF + "/T_steel_blasted_C", per, "color", -1100, 0)
     armh, ok_a = g.sample("ARMH", SURF + "/T_steel_blasted_ARMH", per, "data", -1100, 250)
     nrm, ok_n = g.sample("Normal", SURF + "/T_steel_blasted_N", per, "normal", -1100, 500)
-    vc = g.node(unreal.MaterialExpressionVertexColor, -1100, 750)
+    vc = g.vertex_colour(-1100, 750)
     steel = g.mask(col, -850, 0, r=True, g=True, b=True) if ok_c else g.node(
         unreal.MaterialExpressionConstant3Vector, -850, 0, constant=unreal.LinearColor(0.33, 0.34, 0.35, 1))
     base = g.custom(PLATE_BASE, [("Steel", (steel, "")), ("Coat", (vc, ""))], -600, 0, F3)
@@ -245,6 +259,9 @@ def main():
         eal.make_directory(DIR)
     b = bead_material()
     p = plate_material()
+    if broken:
+        unreal.log_error("[DeadIron] weld: FAILED: %s didn't compile (see LogShaderCompilers / LogMaterial above)" % ", ".join(broken))
+        return
     unreal.log("DI WELD LOOKS DONE: %s, %s" % (b.get_path_name(), p.get_path_name()))
 
 
