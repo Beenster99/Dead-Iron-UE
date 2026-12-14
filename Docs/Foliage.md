@@ -53,11 +53,12 @@ needs torque-shed-ue's tree generator, which is in `Tools/env/torque_shed`.
 
 ## Scanned trees and plants (14 Dec 2026)
 
-A second, photo-scanned set (Megaplants from Fab, the person's own library moved into
-`Content/Authored/Trees` and `Content/Authored/Foliage`) stands in for the game's own models, entry for
+A second, photo-scanned set (Megaplants and Megascans from Fab, the person's own library from Torque Shed,
+copied by `Tools/release/install_scans.ps1` into Content at the same `/Game/Megaplant_Library` and
+`/Game/Fab/Megascans` paths; Fab Standard License, so never in git, only cooked into the package) stands in for the game's own models, entry for
 entry: `Data/Foliage/scanned.json` names, per tree kind and plant species, the words to find in the scans'
 asset names. `Tools/map/ue_foliage.py` fills `ADIFoliage::ScannedModels` and each `FDICoverSpecies::Scanned`,
-with a `Fit` scale so a scan stands as tall as the model it replaces (scans are Unreal assets: no glb frame).
+copying each Megaplants tree (a skeletal mesh) into a Nanite static mesh beside it, with a `Fit` scale so a scan stands as tall as the model it replaces (scans are Unreal assets: no glb frame).
 A kind with no scan keeps the game's own; far chunks keep the game's far models unless a scan has its own;
 a broadleaf scan with no bare model leaves winter to the game's bare one.
 

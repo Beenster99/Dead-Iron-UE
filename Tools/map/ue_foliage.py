@@ -564,9 +564,30 @@ def tree_models():
     return folder, spec
 
 
+_SCANS_TRIED = []
+
+
 def scanned_spec():
+    """Data/Foliage/scanned.json; the scans copied in first (Tools/release/install_scans.ps1) when this copy
+    hasn't got them and the PC has (they're never in git: Fab Standard License)."""
     p = os.path.join(project(), "Data", "Foliage", "scanned.json")
-    return json.load(open(p)) if os.path.exists(p) else None
+    if not os.path.exists(p):
+        return None
+    spec = json.load(open(p))
+    if not eal.does_directory_exist(spec["root"]) and os.name == "nt" and not _SCANS_TRIED:
+        _SCANS_TRIED.append(1)
+        script = os.path.join(project(), "Tools", "release", "install_scans.ps1")
+        try:
+            r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script],
+                               capture_output=True, text=True, timeout=3600)
+            last = (r.stdout.strip().splitlines() or [""])[-1]
+            log("scans: " + last)
+            if "PASS" in last:
+                unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(
+                    [spec["root"]] + list(spec.get("alsoRoots", [])), True)
+        except Exception as e:  # noqa: BLE001
+            warn("scans not copied in: %s (the game's own trees and plants stay)" % e)
+    return spec
 
 
 def scanned_meshes(root, find, skip, roots=None):
