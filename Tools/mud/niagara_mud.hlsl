@@ -34,7 +34,8 @@
 //                its walls, 4.w's whole part, how deep it sinks 4.w's fraction):
 //                  0 hub xyz, tyre radius        1 forward xyz (the way it rolls forward), spin rad/s (+ forward)
 //                  2 up xyz (square to its axle), tread width     3 hub velocity xyz, how wet the mud is 0..1
-//                  4 the share torn from the ground 0..1, bow wave bits + the ground's softness 0..1, its truck,
+//                  4 how deep it is down in the ground, the share of its radius x 1000, whole, + the share torn from
+//                    the ground (the fraction), bow wave bits + the ground's softness 0..1, its truck,
 //                    smears + depth (its bow wave's bits after its smears)
 //                  5 its first bit this frame, its clods, globs and flecks of spray
 //                  6 its coat's line square to its axle, turning with it (unit, world), its slot in her wheel
@@ -109,6 +110,11 @@ if (wk >= 0)
     float3 up = normalize(w2.xyz + float3(0.0, 0.0, 0.0001));
     float3 axle = normalize(cross(up, fwd) + float3(0.0, 0.0001, 0.0));
     float wet = w3.w;
+    // How deep it stands in the ground (the share of its radius; a bog takes it to 0.75). Nothing is let go below the
+    // ground's face: the ground the rays strike is the land as surveyed, not dug where she sinks, so a bit let go
+    // under it fell through to the far ground 3.5 m down, never seen.
+    float sunk = min(floor(w4.x) / 1000.0, 0.9);
+    float torn = frac(w4.x);
     if (kind == 6)
     {
         // Its bow wave: the deep mud (or the puddle) its tread shoves ahead of it, heaped up in front where the
@@ -125,6 +131,7 @@ if (wk >= 0)
         float hwk = max(w2.w * 0.5, 5.0);
         // (Where its tread goes into the ground's face, ahead of its foot.)
         float halfA = acos(saturate(1.0 - depth));
+        if (sunk > 0.0) halfA = max(halfA, acos(saturate((0.96 - sunk) / 1.02))); // (clear of the ground's face)
         float3 rd = -up * cos(halfA) + ahead * sin(halfA);
         // (Off its shoulders, either side of it, just ahead of its foot: what is ahead of the tread itself it
         // rolls on over. Its outside most; up as high as her doors, as fast as she ploughs. A wave's crest heaped
@@ -192,9 +199,11 @@ if (wk >= 0)
         float pullG = spin * spin * radius * 0.01 / 9.81;
         float over = max(0.3, pullG / lerp(2.6, 1.2, wet));
         float theta = 0.0;
-        if (rand(1.0f) < w4.x)
+        // (Where its tread has come up out of the ground, with 4% of its radius to spare.)
+        float clear = sunk > 0.0 ? acos(saturate((0.96 - sunk) / 1.06)) : 0.0;
+        if (rand(1.0f) < torn)
         {
-            theta = 0.35 + 0.8 * rand(1.0f); // torn from the ground: a rooster tail, back and up
+            theta = max(0.35, clear) + 0.8 * rand(1.0f); // torn from the ground: a rooster tail, back and up
         }
         else
         {
@@ -202,7 +211,7 @@ if (wk >= 0)
             // lifts clear of the ground, about 32 degrees past its bottom: let go lower, its kick out from the
             // tread is into the ground, and half of what it threw struck it within a frame, never seen.)
             float mean = (kind == 2 ? 0.5 : 0.8) * clamp(2.0 / over, 0.6, 1.4);
-            theta = 0.55 - mean * log(max(0.000001, 1.0 - rand(1.0f)));
+            theta = max(0.55, clear) - mean * log(max(0.000001, 1.0 - rand(1.0f)));
         }
         theta = min(theta, 2.4);
         float sgn = spin >= 0.0 ? 1.0 : -1.0;

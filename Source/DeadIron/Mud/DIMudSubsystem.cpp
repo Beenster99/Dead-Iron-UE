@@ -56,6 +56,11 @@ const TCHAR* MudBayTag = TEXT("DIMudBay");
 constexpr int32 TileFloats = 7, SpotsAFrame = 32;
 // Globs drawn for each the tread model throws.
 constexpr int32 GlobsDrawnPerThrown = 6;
+// Fewer the deeper she stands in the ground (the share of the tyre's radius down, 0 to 0.9). Until 14 Dec 2026 bits
+// were let go under the ground's face and most of those were never seen; let go above it, all of them are. These
+// keep the mud seen in the air about as it was (the person has had it cut back once: "50% over done").
+constexpr double GlobsLostToSink = 0.4;
+constexpr double SpecksLostToSink = 0.77;
 constexpr double Thick = 0.03; // m of mud at thickness 1
 constexpr double DryHalfLife = 900.0; // s for her coat's wetness to halve
 
@@ -1040,7 +1045,10 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			}
 			// Drawn six for each the tread model counts (the GPU draws them for next to nothing; the tread's
 			// mass is the model's): a third of them clods, fist-sized lumps off a loaded tread.
-			T.Globs *= GlobsDrawnPerThrown;
+			// (How deep it is down in the ground, its true sink as a share of its radius: not Depth below, which stops at 0.3.)
+			const double Sunk = W.bContact ? FMath::Clamp(W.Sink / FMath::Max(0.1, In.Radius), 0.0, 0.9) : 0.0;
+			T.Globs = FMath::FloorToInt(T.Globs * GlobsDrawnPerThrown * (1.0 - GlobsLostToSink * Sunk) + FMath::FRand() * 0.999);
+			T.Specks = FMath::FloorToInt(T.Specks * (1.0 - SpecksLostToSink * Sunk) + FMath::FRand() * 0.999);
 			const int32 Clods = FMath::RoundToInt(T.Globs * 0.35);
 			// Rolling through soft ground, sunk in it (a share of its radius, as deep as the ground is soft): the bog
 			// pushed against its walls as it goes, and sunk deep, slop flung up off them into its rims' dishes; bits of
@@ -1070,7 +1078,9 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			Feed.Wheels.Add(F4(W.Forward, W.Spin));
 			Feed.Wheels.Add(F4(Up, In.Width * 100.0));
 			Feed.Wheels.Add(F4(VelCm, T.Wet));
-			Feed.Wheels.Add(FVector4f(float(T.Early), float(Bows + FMath::Clamp(double(W.Soft), 0.0, 0.99)), float(Index), float(Smears + FMath::Min(Depth, 0.99))));
+			// (How deep it is down in the ground, whole, and the share torn from it: niagara_mud.hlsl lets nothing go
+			// below the ground's face.)
+			Feed.Wheels.Add(FVector4f(float(FMath::FloorToDouble(Sunk * 1000.0) + FMath::Clamp(double(T.Early), 0.0, 0.99)), float(Bows + FMath::Clamp(double(W.Soft), 0.0, 0.99)), float(Index), float(Smears + FMath::Min(Depth, 0.99))));
 			Feed.Wheels.Add(FVector4f(float(First), float(Clods), float(T.Globs - Clods), float(T.Specks)));
 			// 6: its coat's line square to its axle, turning with it (world), and its slot + 1 (+ axle out of her).
 			UStaticMeshComponent* WM = M.WheelMesh.IsValidIndex(I) ? M.WheelMesh[I].Get() : nullptr;

@@ -79,6 +79,13 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
    clod half as far, a glob 0.8. `Sim/Mud/MudStuck.cpp MudStreak` and niagara_mud.hlsl's "Its streak" are the same
    sums (SimTest checks the HLSL's text). On the trucks' coats only (a wheel's own coat turns: its splats stay blots).
 
+**Where it lets go, in a bog** (14 Dec 2026): never below the ground's face. The rays strike the land as surveyed, not
+dug where she sinks, and her tyres stand 30-45 cm down in a bog, so bits let go lower fell through to the far ground
+3.5 m under it: about 70% of the flying mud's time was spent there, unseen. Each wheel's true sink goes to the GPU (row
+4.x, whole part), which lets go only where the tread has come up clear. As all of it is now seen, fewer are drawn the
+deeper she stands (`GlobsLostToSink`, `SpecksLostToSink` in DIMudSubsystem.cpp), so the mud in the air over the ground
+is within 5% of what it was.
+
 ### Where it sticks (walls, posts, buildings)
 
 What strikes neither a truck nor a wheel is handed back from the GPU (Export, scrub -10 - kind - size; every clod and
