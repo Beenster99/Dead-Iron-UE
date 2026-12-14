@@ -460,6 +460,10 @@ void ADIWeatherFx::TickNiagara(float Dt, const FVector& Wind, double Gust, doubl
 		CommonNiagara(RunoffNs);
 		RunoffNs->SetVariableVec4(TEXT("User.Tint"), FVector4(RainTint.R, RainTint.G, RainTint.B, 1.0));
 		RunoffNs->SetVariableVec4(TEXT("User.Runoff"), FVector4(Pour, FMath::Lerp(0.25, 0.7, FMath::Min(Pour, 1.0)), 0.0, 0.0));
+		RunoffNs->SetVariableVec3(TEXT("User.TruckAt"), At);
+		RunoffNs->SetVariableVec4(TEXT("User.TruckX"), X);
+		RunoffNs->SetVariableVec4(TEXT("User.CabGlass"), Glass);
+		RunoffNs->SetVariableFloat(TEXT("User.CabBack"), (float)CabBack);
 		RunoffNs->SetVariableFloat(TEXT("User.RunoffRate"), (float)(Pour * 2400.0));
 	}
 }

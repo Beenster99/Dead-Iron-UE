@@ -117,8 +117,8 @@ bool ADIRainDrive::ShowAll(const FString& Phase, float DeltaSeconds, int32 Every
 			UE_LOG(LogDeadIron, Display, TEXT("DI RAIN DRIVE: %s %s: %.2f ms a frame (%.0f fps), GPU %.2f ms, at %.1f m/s, %.0f rpm"), *Phase, Names[View],
 				1000.0 * FrameTime / FMath::Max(Frames, 1), Frames / FMath::Max(FrameTime, 1e-6), GpuTime / FMath::Max(Frames, 1), T->ShownSnap().Vel.Size() / 100.0, T->ShownSnap().Rpm);
 		}
-		// (Tried settings: the cab, her bonnet and her smoke only.)
-		do ++View; while (View < Views && Every > 1 && View != 0 && View != 3 && View != 6);
+		// (Tried settings: the cab, from behind, her bonnet and her smoke only.)
+		do ++View; while (View < Views && Every > 1 && View != 0 && View != 1 && View != 3 && View != 6);
 		if (View >= Views) return true;
 		ViewAt = Age;
 		bShot = false;

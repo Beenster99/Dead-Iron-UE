@@ -74,6 +74,12 @@ per machine, never sent:
   the sky light (its cube map looking up: the light a drop or a flake scatters from the whole sky, which a thin
   lit sprite leaves out; without it a white flake is exactly the grey of an overcast sky and can't be seen).
   It follows the sky, so at night only the lamps show them.
+- At night the rain shows only where a lamp shines on it (the person, 14 Dec 2026). `NIGHT_BOUNCE` (3 %) is what is
+  left at night of the bounced light and the sky's glow on M_DIRainDrop and M_DIRainRing, and their refraction fades
+  out with distance (drops 0.6 to 2.5 m, rings 3 to 8 m): the bend is the same share of the screen at any distance, so
+  a far drop showed a piece of a lit wall or field against the dark sky. By day both are as they were.
+- From a seat in the nearest truck (`//@cab`, `sat`) nothing splashes, pings or drips on anything in her cab's plan up
+  to her roof, with a margin at speed for the scene's depth being a frame old. Only the nearest truck's cab is known.
 - **Splashes: `NS_DIRainSplash`.** Where drops land, more the harder it rains, most of them near, on the real
   surface: the cover picture says how high rain stops round there (in 50 cm cells, so a bonnet and her cab's
   roof share one), and the scene's depth (`QuerySceneDepthGPU`) finds the surface itself, its place and its

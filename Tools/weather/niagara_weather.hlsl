@@ -50,15 +50,23 @@ float stopWater = 0.0;
     }
 }
 //== CAB
-// In: hitAt, what the scene's depth has there, eye. Out: inCab, whether that is inside the nearest truck's cab, seen
+// In: hitAt, what the scene's depth has there (or a drop's place). Out: inCab, whether that is inside the nearest truck's cab, seen
 // through her windscreen (her glass isn't in the scene's depth, so a drop meant for it found her dash behind it).
 bool inCab = false;
 {
-    float along = dot(hitAt.xy - eye.xy - U_TruckAt.xy, U_TruckX.xy);
-    float up = hitAt.z - eye.z - U_TruckAt.z;
+    float along = dot(hitAt.xy - U_Eye.xy - U_TruckAt.xy, U_TruckX.xy);
+    float up = hitAt.z - U_Eye.z - U_TruckAt.z;
     float glassAt = lerp(U_CabGlass.x, U_CabGlass.z, saturate((up - U_CabGlass.y) / max(U_CabGlass.w - U_CabGlass.y, 1.0)));
-    float across = abs(dot(hitAt.xy - eye.xy - U_TruckAt.xy, float2(-U_TruckX.y, U_TruckX.x)));
-    inCab = along > U_CabBack && along < glassAt + 2.0 && up < U_CabGlass.w && across < U_TruckX.w;
+    float across = abs(dot(hitAt.xy - U_Eye.xy - U_TruckAt.xy, float2(-U_TruckX.y, U_TruckX.x)));
+    // (A little over: a streak drawn round its middle reaches a few centimetres in from outside.)
+    // From a seat in her, all there is to see within her cab's plan is its inside, up to the roof: the header over
+    // the screen too, which is above the glass.
+    float eyeAlong = -dot(U_TruckAt.xy, U_TruckX.xy);
+    float eyeAcross = abs(dot(U_TruckAt.xy, float2(-U_TruckX.y, U_TruckX.x)));
+    bool sat = eyeAlong > U_CabBack && eyeAlong < U_CabGlass.x && eyeAcross < U_TruckX.w && -U_TruckAt.z < U_CabGlass.w + 15.0;
+    // (The scene's depth is a frame old, and she has moved on since: at speed her scuttle's inside read as outside.)
+    float moved = sat ? min(length(U_EyeVel) * Engine.DeltaTime * 1.5, 120.0) : 0.0;
+    inCab = along > U_CabBack && along < glassAt + 6.0 + moved && up < U_CabGlass.w + (sat ? 80.0 : 6.0) && across < U_TruckX.w;
 }
 //== RAIN_SPAWN
 // A drop somewhere in the box round the camera (all of it at once, so rain that starts fills the air at
@@ -341,7 +349,10 @@ if (size < least) { faint = max(size / least, 0.1); size = least; }
 Particles.Position = cp;
 Particles.Velocity = v;
 Particles.SpriteSize = float2(size, clamp(length(v - U_EyeVel) * 0.0167, size, 12.0));
-Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - na * na * na * na)));
+// (Bounced off her bonnet or scuttle and through her windscreen: her glass stops it.)
+float3 hitAt = cp;
+//@cab
+Particles.Color = float4(U_Tint.rgb, inCab ? 0.0 : saturate(s.x * faint * (1.0 - na * na * na * na)));
 //== PING_SPAWN
 // The drops that strike the nearest truck: pinging off her bonnet, roof, wings and bed, hard, so they bounce higher
 // and wider than off the ground, and go along with her (they leave the metal she carries at her own speed). Up to
@@ -587,7 +598,10 @@ else
     v.z -= 980.0 * dt;
     cp += v * dt;
 }
-bool gone = cp.z < s.x;
+// (Nor down inside the nearest truck's cab: the edges are the cover picture's, to 50 cm.)
+float3 hitAt = cp;
+//@cab
+bool gone = cp.z < s.x || inCab;
 if (gone) Particles.Lifetime = 0.0;
 float dist = length(cp - U_Eye);
 // (A drip is 4 to 6 mm across; never under about a pixel and a half, fainter instead.)

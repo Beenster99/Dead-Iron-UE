@@ -562,7 +562,8 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	// The runoff: streams pouring off the roofs' and the trucks' edges in the rain and while it drains.
 	{
 		TArray<FUserParam> P = Common;
-		P.Append({{TEXT("Runoff"), V4}, {TEXT("RunoffRate"), F}});
+		P.Append({{TEXT("Runoff"), V4}, {TEXT("RunoffRate"), F},
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("CabGlass"), V4}, {TEXT("CabBack"), F}});
 		FEmitterSpec Streams;
 		Streams.Name = TEXT("Streams");
 		Streams.Spawn = TEXT("RUNOFF_SPAWN");
