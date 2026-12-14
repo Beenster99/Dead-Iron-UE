@@ -44,7 +44,9 @@ private:
 	double Age = 0, CaseAt = 0, Clock = 0, Owed = 0;
 	bool bShot = false, bAllOk = true, bDone = false;
 	TArray<float> Times;
-	double BaseMs = 0;
+	double BaseMs = 0;         // this view, with nothing shown
+	double PictureMs = 0;      // the longest frame while the picture was taken
+	bool bBare = false;        // timing this view before its effect is shown
 	FVector Subject = FVector::ZeroVector, Out = FVector::RightVector, Floor = FVector::ZeroVector;
 	TWeakObjectPtr<ADITruck> Truck;
 	UPROPERTY(Transient)

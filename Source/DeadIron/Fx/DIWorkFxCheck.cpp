@@ -112,8 +112,7 @@ void ADIWorkFxCheck::Start(int32 Index)
 	}
 	if (Index < 0 || Index >= Cases.Num()) return;
 	const FCase& C = Cases[Index];
-	Fx = DIAuthoredFx::Make(this, C.System, FName(*(TEXT("Check_") + C.Name)));
-	if (Fx) Fx->Activate(true);
+	bBare = true;   // (its view timed empty first, then the effect shown: Tick)
 	// From beside the work, a little above it, looking at it (as the player's eye would be).
 	const FVector Look = C.Name == TEXT("drip") ? Subject - FVector(0, 0, 60.0) : C.Name == TEXT("spray") ? FVector(Subject.X, Subject.Y, Floor.Z + 60.0) : Subject;
 	const FVector Along = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
@@ -258,7 +257,8 @@ void ADIWorkFxCheck::Judge(const FCase& C)
 	if (!Fx) return Fail(Step, FString::Printf(TEXT("%s is missing"), *DIAuthoredFx::PathOf(C.System)));
 	const double Ms = Mean(Times) * 1000.0;
 	const double Cost = Ms - BaseMs;
-	UE_LOG(LogDeadIron, Display, TEXT("workfx check: %s %.2f ms a frame (%.2f with nothing shown): costs %.2f ms, %.0f fps"), *C.Name, Ms, BaseMs, Cost, Ms > 0 ? 1000.0 / Ms : 0.0);
+	UE_LOG(LogDeadIron, Display, TEXT("workfx check: %s %.2f ms a frame (%.2f with nothing shown): costs %.2f ms, %.0f fps (its picture took %.0f ms, left out)"), *C.Name, Ms, BaseMs, Cost, Ms > 0 ? 1000.0 / Ms : 0.0, PictureMs);
+	PictureMs = 0;
 	if (Ms > 1000.0 / MinFps) return Fail(Step, FString::Printf(TEXT("%.1f fps while it shows (%.1f without)"), 1000.0 / Ms, BaseMs > 0 ? 1000.0 / BaseMs : 0.0));
 	if (Cost > C.BudgetMs) return Fail(Step, FString::Printf(TEXT("costs %.2f ms a frame (budget %.1f)"), Cost, C.BudgetMs));
 	Pass(FString::Printf(TEXT("%s (%.2f ms, picture workfx_%s.png)"), *Step, Cost, *C.Name));
@@ -312,7 +312,10 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		return;
 	}
 	const double In = Age - CaseAt;
-	if (In > Settle) Times.Add(DeltaSeconds);
+	// (Not the frames that take and save the picture: that hitch is the check's, not the effect's.)
+	const bool bPicture = !bBare && Case >= 0 && In > 3.45 && In < 4.2;
+	if (In > Settle && !bPicture) Times.Add(DeltaSeconds);
+	else if (bPicture) PictureMs = FMath::Max(PictureMs, double(DeltaSeconds) * 1000.0);
 	if (Case == -1)
 	{
 		if (In < Each * 0.5) return;
@@ -320,6 +323,18 @@ void ADIWorkFxCheck::Tick(float DeltaSeconds)
 		return Start(0);
 	}
 	const FCase& C = Cases[Case];
+	if (bBare)
+	{
+		// What this view costs with nothing shown: some look out over the estate, so one view can't stand for all.
+		if (In < Each * 0.5) return;
+		BaseMs = Mean(Times) * 1000.0;
+		bBare = false;
+		CaseAt = Age;
+		Times.Reset();
+		Fx = DIAuthoredFx::Make(this, C.System, FName(*(TEXT("Check_") + C.Name)));
+		if (Fx) Fx->Activate(true);
+		return;
+	}
 	Feed(C, DeltaSeconds);
 	if (!bShot && In > 3.5)
 	{
