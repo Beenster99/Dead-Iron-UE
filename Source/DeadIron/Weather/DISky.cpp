@@ -17,6 +17,9 @@
 #include "Components/SceneComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Engine/TextureLightProfile.h"
+#include "UObject/UObjectIterator.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Curves/CurveFloat.h"
@@ -66,7 +69,7 @@ TAutoConsoleVariable<float> CVarNightEvLo(TEXT("di.NightEvLo"), -99.0f,
 TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
 	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
 TAutoConsoleVariable<float> CVarNightHighlight(TEXT("di.NightHighlight"), -1.0f,
-	TEXT("Local exposure's highlight contrast at night (0..1, lower tames a lamp-lit foreground); -1 uses the day's."));
+	TEXT("Local exposure's highlight contrast at night (0..1, lower tames a lamp-lit foreground); -1 uses Data/Sky/sky_looks.json physical.night_local_highlight_contrast."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 
@@ -354,6 +357,10 @@ void ADISky::LoadPhysical(const FString& LooksPath)
 		if ((*Phys)->TryGetNumberField(TEXT("night_local_shadow_contrast"), V) && V >= 0.0) NightLocalShadow = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_sky_light"), V) && V >= 0.0) NightSkyLight = float(FMath::Min(V, 1.0));
 		if ((*Phys)->TryGetNumberField(TEXT("night_white_k"), V) && V >= 1500.0) NightWhiteK = float(FMath::Min(V, 12000.0));
+		if ((*Phys)->TryGetNumberField(TEXT("night_lamp_ev_floor"), V)) NightLampEv = float(V);
+		if ((*Phys)->TryGetNumberField(TEXT("night_local_highlight_contrast"), V)) NightHighlight = float(FMath::Min(V, 1.0));
+		if ((*Phys)->TryGetNumberField(TEXT("lamp_near_m"), V) && V > 0.0) LampNearCm = float(V * 100.0);
+		if ((*Phys)->TryGetNumberField(TEXT("lamp_near_cd"), V) && V > 0.0) LampNearCd = float(V);
 		if ((*Phys)->TryGetNumberField(TEXT("meter_low_percent"), V)) MeterLowPercent = float(FMath::Clamp(V, 0.0, 98.0));
 		if ((*Phys)->TryGetNumberField(TEXT("meter_high_percent"), V)) MeterHighPercent = float(FMath::Clamp(V, double(MeterLowPercent) + 1.0, 100.0));
 		const auto Pair = [&](const TCHAR* Name, float Out[2])
@@ -639,7 +646,8 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// for moonlight (the exposure curve keeps it dark to the eye), up to a headlamp-lit track; under a roof,
 		// the shed under its lamps.
 		const float EvLoCvar = CVarNightEvLo.GetValueOnGameThread();
-		const float NightLo = FMath::Lerp(NightRoofEv[0], EvLoCvar > -98.f ? EvLoCvar : NightOpenEv[0], Out);
+		const float OpenLo = FMath::Lerp(NightOpenEv[0], FMath::Max(NightOpenEv[0], NightLampEv), LampsNear());
+		const float NightLo = FMath::Lerp(NightRoofEv[0], EvLoCvar > -98.f ? EvLoCvar : OpenLo, Out);
 		const float Lo = FMath::Lerp(ExposureMin - 3.0f * Dull - ShadeOpen - RoofOpenStops * (1.0f - Out), NightLo, Night);
 		const float Hi = FMath::Lerp(ExposureMax, NightOpenEv[1], Night * Out);
 		PS.AutoExposureMinBrightness = Lo;
@@ -652,7 +660,8 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		PS.LocalExposureShadowContrastScale = NightLocalShadow >= 0.f ? FMath::Lerp(DayShadow, NightLocalShadow, Night) : DayShadow;
 		const float DayHighlight = (float)FMath::Clamp(Looks.LocalHighlightContrast, 0.0, 1.0);
 		const float HighlightCvar = CVarNightHighlight.GetValueOnGameThread();
-		PS.LocalExposureHighlightContrastScale = HighlightCvar >= 0.f ? FMath::Lerp(DayHighlight, FMath::Min(HighlightCvar, 1.f), Night) : DayHighlight;
+		const float NightHi = HighlightCvar >= 0.f ? FMath::Min(HighlightCvar, 1.f) : (NightHighlight >= 0.f ? NightHighlight : DayHighlight);
+		PS.LocalExposureHighlightContrastScale = FMath::Lerp(DayHighlight, NightHi, Night);
 		PS.bOverride_AutoExposureSpeedUp = true;
 		PS.bOverride_AutoExposureSpeedDown = true;
 		PS.AutoExposureSpeedUp = (float)FMath::Clamp(Looks.ExposureSpeedUp, 0.05, 10.0);
@@ -1000,6 +1009,35 @@ void ADISky::TickDrift(float DeltaSeconds)
 		SetSkyMpc(Names[Ly][0], (float)DriftE[Ly]);
 		SetSkyMpc(Names[Ly][1], (float)-DriftN[Ly]);
 	}
+}
+
+float ADISky::LampsNear()
+{
+	// Twice a second: any lit lamp of a candela or so worth adapting to (a headlamp, a work light, the torch)
+	// within LampNearCm of the camera. Eased, as the eye is (the exposure's own speed eases it again).
+	UWorld* W = GetWorld();
+	const double Now = W ? W->GetTimeSeconds() : 0.0;
+	if (W && (LampCheckAt < 0.0 || Now - LampCheckAt > 0.5 || Now < LampCheckAt))
+	{
+		LampCheckAt = Now;
+		bLampNear = false;
+		FVector Cam;
+		double Lat = 0.0, Lon = 0.0;
+		if (CameraGeo(Cam, Lat, Lon))
+			for (TObjectIterator<USpotLightComponent> It; It && !bLampNear; ++It)
+			{
+				const USpotLightComponent* L = *It;
+				if (!L || L->GetWorld() != W || !L->IsVisible() || !L->IsRegistered()) continue;
+				if (FVector::DistSquared(L->GetComponentLocation(), Cam) > double(LampNearCm) * LampNearCm) continue;
+				const float Cd = L->IESTexture && L->bUseIESBrightness ? L->IESTexture->Brightness * L->IESBrightnessScale : L->Intensity;
+				bLampNear = Cd >= LampNearCd;
+			}
+	}
+	// (eased by the time since the last look, whatever rate the weather applies the sky at)
+	const float Dt = LampEasedAt >= 0.0 && Now >= LampEasedAt ? float(Now - LampEasedAt) : 0.f;
+	LampEasedAt = Now;
+	LampShare = FMath::FInterpConstantTo(LampShare, bLampNear ? 1.f : 0.f, Dt, 0.5f);
+	return LampShare;
 }
 
 bool ADISky::CameraGeo(FVector& Cam, double& Lat, double& Lon) const

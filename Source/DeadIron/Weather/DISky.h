@@ -121,6 +121,14 @@ private:
 	float NightWhiteK = 4300.f;   // the eye's white at night (sky_looks.json physical night_white_k): lamps' warm light reads near white
 	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
 	float NightLocalShadow = -1.f;    // local exposure's shadow contrast at night (-1: the day's), the eye's range
+	// (0.16.0) Lamps by you at night (your headlamps, a work light, the torch): the eye adapts to what they light,
+	// so the camera's night floor rises to NightLampEv (physical.night_lamp_ev_floor) and a lamp-lit foreground
+	// no longer burns white; NightHighlight is local exposure's highlight contrast at night (-1: the day's).
+	float NightLampEv = 0.5f, NightHighlight = 0.5f, LampNearCm = 3000.f, LampNearCd = 1000.f;
+	float LampShare = 0.f;            // eased 0..1: lit lamps near the camera
+	double LampCheckAt = -1.0, LampEasedAt = -1.0;
+	bool bLampNear = false;
+	float LampsNear();
 	TArray<FVector2f> ExposureCurveKeys;
 	UPROPERTY(Transient) TObjectPtr<UCurveFloat> ExposureCurve = nullptr;
 	void LoadPhysical(const FString& LooksPath);
