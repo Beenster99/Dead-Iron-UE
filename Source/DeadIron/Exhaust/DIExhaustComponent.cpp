@@ -513,8 +513,8 @@ void UDIExhaustComponent::ShowNiagara(const FDIExhaustFeed& F, const FVector& Wi
 }
 
 // The plume's body as fog volumes as well as NS_DIExhaust's puffs. Off: the volumetric fog is worked out in cells
-// 16 to 32 pixels across at 4K, so by torchlight a cloud of it a few steps off was a stack of grey squares (the owner,
-// 0.16.0). Without the Niagara system the fog volumes are still drawn.
+// 16 to 32 pixels across at 4K, too coarse for a cloud a few steps off, and it takes on any squares in the fog's
+// lighting (r.MegaLights.Volume.DownsampleMode, DefaultEngine.ini). Without the Niagara system the fog volumes are still drawn.
 static TAutoConsoleVariable<int32> CVarExhaustFog(TEXT("di.ExhaustFog"), 0, TEXT("1: the exhaust's plume as fog volumes too, over its Niagara puffs"));
 
 void UDIExhaustComponent::ShowFog(const FVector& Eye, float Dist)

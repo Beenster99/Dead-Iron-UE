@@ -55,8 +55,8 @@ Data/Exhaust/exhaust.json.
    Without the Niagara system (not built or not cooked) the old instanced sprites (`M_DIExhaustSmoke`) stand
    in, never the engine's checker-board.
 2. **The plume's body**, only where the Niagara system isn't there (or `di.ExhaustFog 1`): the volumetric fog is
-   worked out in cells 16 to 32 pixels across at 4K, so by torchlight a cloud of it near by was a stack of grey
-   squares (0.16.0). The older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
+   worked out in cells 16 to 32 pixels across at 4K, too coarse for a cloud a few steps off, and it
+   takes on any squares in the fog's lighting (Docs/Lighting.md). The older puffs gathered (`Plume::Gather`) into up to 4 **Local Fog Volumes** (and 1
    for steam). These are the engine's own volumetric fog, so the sun lights the smoke through, shadows fall
    through it, the sky light and the weather's height fog mix with it, and standing in the smoke looks right.
    Each volume's radial extinction comes from the puffs' thickness and spread, its albedo from their colour,
