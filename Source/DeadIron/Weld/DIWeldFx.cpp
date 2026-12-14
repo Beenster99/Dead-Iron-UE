@@ -29,7 +29,7 @@ void UDIWeldFx::TickComponent(float DeltaTime, ELevelTick TickType, FActorCompon
 	if (!Fx && !bTried)
 	{
 		bTried = true;
-		Fx = DIAuthoredFx::Make(W, TEXT("NS_DIWeld"), TEXT("WeldFx"));
+		Fx = DIAuthoredFx::Make(W, TEXT("NS_DIWeld"), TEXT("WeldNiagara"));   // (not "WeldFx": that is this component, on the same welder)
 	}
 	if (!Fx) return;
 

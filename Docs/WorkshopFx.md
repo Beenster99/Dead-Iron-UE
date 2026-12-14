@@ -86,6 +86,32 @@ Puddle arrays change only when the host sends new puddles; the counts stay set b
 | BornWater | Array Float | the water's surface under each new drop (world z, cm): it splashes back there |
 | Mist, MistAt, MistVel | int, Array Float4 x2 | mist puffs started this frame: xyz + strength 0..1; velocity + life s |
 
+## How they are built (14 Dec 2026)
+
+The systems are assets: open them in the Niagara editor to change them. They were put together in the editor
+through Epic's own Niagara toolset (the `NiagaraToolsets` plugin, switched on for that editor only with
+`-EnablePlugins=ToolsetRegistry,NiagaraToolsets`), not by a builder in this repository, so nothing here can
+write over them. `Tools/workfx/niagara_workfx.hlsl` keeps the code of the shared modules.
+
+- **Shared modules** (`Workshop/Modules`): `JetSpawn` and `JetUpdate` fly grit, paint and oil;
+  `CloudSpawn` and `CloudUpdate` the dust and mist they raise. Change one and all three jets change.
+- **Simulation**: on the GPU, except the weld's lights and the puddles, which are CPU emitters because
+  Niagara draws lights and decals only from those. Puddles are 256 decals kept alive; unused ones are hidden.
+- **Arrays** are read with Niagara's own "select from array" inputs at `ExecIndex()`, which counts from 0
+  in each frame's spawn batch, so new particle n takes entry n. A drop's splash and a wheel drop's ring are
+  born with it and stay hidden until it lands: the flight is exact, so the landing is known at birth.
+- **Puddle look** (`M_DIPuddle`): the decal colour's alpha carries three values: the fraction is the
+  opacity, the units are the roughness in hundredths, the hundreds the oil sheen in tenths. `DecalFade` can't
+  carry them: Niagara turns it into a time, which drifts with the frame rate.
+- **Effect Types**: `ET_DIWorkshop` may spawn less at lower Effects settings. `ET_DIWorkshopExact` (drips,
+  wheel spray) never does, as the game says exactly how many. Neither culls by distance: the game keeps
+  these components at the world's origin and moves only their bounds, so a distance cull would hide them
+  anywhere far from it.
+- **Judge them from where the player stands**, in the shed's shade, not on a bright stand close up: grains
+  under about 1 mm are smaller than a pixel from 2 m.
+- **In an editor level** (not in play), setting an array from a script restarts the system every time, so
+  its particles vanish. Set the arrays once and change only the counts. The game is not affected.
+
 ## The editor brief (what each should look like)
 
 Jet numbers (rate, speed, cone, reach) reach the systems as user parameters from `Sim/Jet JetTuning`, so
@@ -123,7 +149,9 @@ Baker, with motion vectors for smooth blending), kept under `Content/Authored/Ni
 
 - `Tools/workfx_test.ps1` (`-DIWorkFxCheck`, `Fx/DIWorkFxCheck`): `workfx:contract:<NS>` for each system,
   then each effect shown against a Ranger's side and filmed (`Saved/Screenshots/workfx_<name>.png`), passing
-  at 58 fps or better and under its cost (blast 1.5 ms, others 1.0 ms). In `Tools/release/tests.json`.
+  at 58 fps or better and under its cost (blast 1.5 ms, others 1.0 ms) against the same view timed empty
+  just before. Run it with nothing else busy on the PC: another editor swings the frame time by far more than
+  an effect costs. In `Tools/release/tests.json`.
 - `Tools/leak_test.ps1`: `leak:look` now passes only when `NS_DIDrip` is there and keeps to its contract;
   `leak:look:pool` when the diesel pool is among its puddles.
 - The blaster, wash, weld and water tests keep their own checks; the jets' streak and puff counts come from
