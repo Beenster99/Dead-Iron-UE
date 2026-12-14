@@ -75,3 +75,5 @@ from the shed.
 to a ranger, her door rusted through and blasted, the small generator tripping on the arc, a plate stuck and
 welded on the field generator, plate after plate until the door is sound, the plates drawn, and the torch's lead
 pulling it back 10 m off. Logs `DI TEST PASS weld`.
+
+**Drawing (8 Dec 2026):** now the hand-authored Niagara system `NS_DIWeld` (sparks, spatter, fume, pool glow) (Docs/WorkshopFx.md); the instanced-mesh drawing described above is gone.

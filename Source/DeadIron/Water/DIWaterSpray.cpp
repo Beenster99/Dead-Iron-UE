@@ -2,13 +2,13 @@
 #include "Water/DIWaterSpray.h"
 
 #include "Components/CapsuleComponent.h"
-#include "Components/InstancedStaticMeshComponent.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Fx/DIAuthoredFx.h"
 #include "GameFramework/Character.h"
 #include "Map/DIEstate.h"
-#include "Materials/MaterialInterface.h"
+#include "NiagaraComponent.h"
+#include "NiagaraDataInterfaceArrayFunctionLibrary.h"
 #include "Vehicle/DITruck.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Water/DIWaterRipples.h"
@@ -16,12 +16,9 @@
 
 namespace DIWaterSprayDetail
 {
-const TCHAR* DropMesh = TEXT("/Engine/BasicShapes/Cube.Cube");      // 12 triangles, 100 cm
-const TCHAR* MistMeshPath = TEXT("/Engine/BasicShapes/Sphere.Sphere");
-const TCHAR* DropMat = TEXT("/Game/Water/M_WaterDrop.M_WaterDrop");
-const TCHAR* MistMat = TEXT("/Game/Water/M_WaterMist.M_WaterMist");
-const double Streak = 0.035;     // s of a drop's own flight drawn as its streak (Dead Iron's)
 const double DripFor = 20.0;     // s a truck drips after coming out
+// Drops and puffs sent to Niagara at most a frame (the rest of a burst still flies in the CPU's own count).
+constexpr int32 MostBorn = 1024, MostMist = 128;
 } // namespace DIWaterSprayDetail
 using namespace DIWaterSprayDetail;
 
@@ -30,40 +27,24 @@ ADIWaterSpray::ADIWaterSpray()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickGroup = TG_PostPhysics;
 	bReplicates = false;
-	auto Make = [this](const TCHAR* Name) {
-		UInstancedStaticMeshComponent* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
-		C->SetMobility(EComponentMobility::Movable);
-		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		C->SetCastShadow(false);
-		C->bDisableCollision = true;
-		C->ComponentTags.Add(TEXT("DINotGround"));
-		return C;
-	};
-	Drops = Make(TEXT("Drops"));
-	RootComponent = Drops;
-	MistMesh = Make(TEXT("Mist"));
-	MistMesh->SetupAttachment(Drops);
-	MistMesh->NumCustomDataFloats = 1;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	Tags.Add(TEXT("DINotGround"));
 }
 
 void ADIWaterSpray::BeginPlay()
 {
 	Super::BeginPlay();
-	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, DropMesh)) Drops->SetStaticMesh(M);
-	if (UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, MistMeshPath)) MistMesh->SetStaticMesh(M);
-	UMaterialInterface* DM = LoadObject<UMaterialInterface>(nullptr, DropMat);
-	UMaterialInterface* MM = LoadObject<UMaterialInterface>(nullptr, MistMat);
-	if (DM) Drops->SetMaterial(0, DM);
-	if (MM) MistMesh->SetMaterial(0, MM);
-	if (!DM || !MM) { UE_LOG(LogTemp, Warning, TEXT("[DeadIron] %s or %s missing: run Tools/water/ue_build_water.py. Spray is drawn grey."), DropMat, MistMat); }
-	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
-	Shown.Init(Hidden, (int32)Spray.Drops().size());
-	MistShown.Init(Hidden, (int32)Spray.Mist().size());
-	Drops->AddInstances(Shown, false, true);
-	MistMesh->AddInstances(MistShown, false, true);
-	Drops->SetVisibility(false);
-	MistMesh->SetVisibility(false);
+	SetActorTransform(FTransform::Identity);
+	// The spray's look: the hand-authored NS_DIWheelSpray (Docs/WorkshopFx.md). Missing, it says so once and
+	// nothing older stands in (Docs/Authoring.md rule 3); the drops still fly here for the ripples and tests.
+	Fx = DIAuthoredFx::Make(this, TEXT("NS_DIWheelSpray"), TEXT("SprayFx"));
+	if (Fx)
+	{
+		Fx->SetVariableInt(TEXT("User.Born"), 0);
+		Fx->SetVariableInt(TEXT("User.Mist"), 0);
+	}
+	WasLife.Init(0.0, (int32)Spray.Drops().size());
+	WasAge.Init(1e9, (int32)Spray.Mist().size());
 }
 
 void ADIWaterSpray::Tick(float DeltaSeconds)
@@ -186,42 +167,73 @@ void ADIWaterSpray::Tick(float DeltaSeconds)
 			if (Ripples && (Size > 0.045 || (++Rings % 4) == 0)) Ripples->AddDrop(FVector(X * 100.0, Z * 100.0, Y * 100.0), 0.12f, (float)(-0.08 * Size));
 		});
 
-	// Draw: each drop a cube stretched along its flight into a streak; each puff a sphere, its age to the material.
+	// What Niagara is sent: the drops and mist puffs thrown this frame (a slot whose life went up was just
+	// thrown again). Niagara flies them on, sheets and splashes them on the GPU.
 	const int32 Flying = Spray.Flying();
 	Most = FMath::Max(Most, Flying);
-	const int32 MistLive = Spray.MistLive();
-	if (Flying == 0 && MistLive == 0 && !bWasFlying) return;
-	const FTransform Hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 	const std::vector<DeadIronSim::FWaterDrop>& Pool = Spray.Drops();
-	for (int32 K = 0; K < Shown.Num(); ++K)
+	const std::vector<DeadIronSim::FMistPuff>& MP = Spray.Mist();
+	BornAt.Reset();
+	BornVel.Reset();
+	BornWater.Reset();
+	MistAt.Reset();
+	MistVel.Reset();
+	for (int32 K = 0; K < WasLife.Num() && K < (int32)Pool.size(); ++K)
 	{
 		const DeadIronSim::FWaterDrop& D = Pool[(size_t)K];
-		if (D.Life <= 0)
-		{
-			Shown[K] = Hidden;
-			continue;
-		}
-		const FVector V(D.Vel.x, D.Vel.z, D.Vel.y);
-		const double Len = D.Size + V.Size() * Streak;
-		const FQuat Q = V.IsNearlyZero() ? FQuat::Identity : FRotationMatrix::MakeFromX(V).ToQuat();
-		Shown[K] = FTransform(Q, FVector(D.Pos.x * 100.0, D.Pos.z * 100.0, D.Pos.y * 100.0), FVector(Len, D.Size * 0.7, D.Size * 0.7));
+		const bool bNew = D.Life > 0 && D.Life > WasLife[K] + 1e-6;
+		WasLife[K] = D.Life;
+		if (!bNew || BornAt.Num() >= MostBorn) continue;
+		const FVector P(D.Pos.x * 100.0, D.Pos.z * 100.0, D.Pos.y * 100.0);
+		BornAt.Add(FVector4f(float(P.X), float(P.Y), float(P.Z), float(D.Size * 100.0)));
+		BornVel.Add(FVector4f(float(D.Vel.x * 100.0), float(D.Vel.z * 100.0), float(D.Vel.y * 100.0), float(D.Life)));
+		DeadIronSim::WaterHere Q;
+		BornWater.Add(Water->At(P.X / 100.0, P.Y / 100.0, Q) ? float(Q.Surface * 100.0) : float(P.Z - 30.0));
 	}
-	Drops->BatchUpdateInstancesTransforms(0, Shown, true, true, true);
-	const std::vector<DeadIronSim::FMistPuff>& MP = Spray.Mist();
-	for (int32 K = 0; K < MistShown.Num(); ++K)
+	for (int32 K = 0; K < WasAge.Num() && K < (int32)MP.size(); ++K)
 	{
 		const DeadIronSim::FMistPuff& M = MP[(size_t)K];
-		if (!M.Live())
-		{
-			MistShown[K] = Hidden;
-			continue;
-		}
-		const double S = M.Size(Spray.Config()) * M.Strength;
-		MistShown[K] = FTransform(FQuat::Identity, FVector(M.Pos.x * 100.0, M.Pos.z * 100.0, M.Pos.y * 100.0), FVector(S));
-		MistMesh->SetCustomDataValue(K, 0, (float)(M.Age / FMath::Max(M.Life, 1e-3)), false);
+		const bool bNew = M.Live() && M.Age < WasAge[K];
+		WasAge[K] = M.Live() ? M.Age : 1e9;
+		if (!bNew || MistAt.Num() >= MostMist) continue;
+		MistAt.Add(FVector4f(float(M.Pos.x * 100.0), float(M.Pos.z * 100.0), float(M.Pos.y * 100.0), float(M.Strength)));
+		MistVel.Add(FVector4f(float(M.Vel.x * 100.0), float(M.Vel.z * 100.0), float(M.Vel.y * 100.0), float(M.Life)));
 	}
-	MistMesh->BatchUpdateInstancesTransforms(0, MistShown, true, true, true);
-	bWasFlying = Flying > 0 || MistLive > 0;
-	Drops->SetVisibility(Flying > 0);
-	MistMesh->SetVisibility(MistLive > 0);
+	Sent += BornAt.Num();
+	const bool bBusy = Flying > 0 || Spray.MistLive() > 0;
+	if (Fx)
+	{
+		if (BornAt.Num() > 0 || bWasSending)
+		{
+			UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.BornAt"), TConstArrayView<FVector4f>(BornAt));
+			UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.BornVel"), TConstArrayView<FVector4f>(BornVel));
+			UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayFloat(Fx, TEXT("User.BornWater"), BornWater);
+		}
+		if (MistAt.Num() > 0 || bWasSending)
+		{
+			UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.MistAt"), TConstArrayView<FVector4f>(MistAt));
+			UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(Fx, TEXT("User.MistVel"), TConstArrayView<FVector4f>(MistVel));
+		}
+		Fx->SetVariableInt(TEXT("User.Born"), BornAt.Num());
+		Fx->SetVariableInt(TEXT("User.Mist"), MistAt.Num());
+		FBox Box(EForceInit::ForceInit);
+		for (int32 K = 0; K < BornAt.Num(); ++K)
+		{
+			const FVector P(BornAt[K].X, BornAt[K].Y, BornAt[K].Z);
+			const FVector V(BornVel[K].X, BornVel[K].Y, BornVel[K].Z);
+			Box += P;
+			Box += P + V * double(BornVel[K].W);
+			Box += FVector(P.X, P.Y, BornWater[K] - 30.0);
+		}
+		for (int32 K = 0; K < MistAt.Num(); ++K)
+		{
+			const FVector P(MistAt[K].X, MistAt[K].Y, MistAt[K].Z);
+			Box += P;
+			Box += P + FVector(MistVel[K].X, MistVel[K].Y, MistVel[K].Z) * double(MistVel[K].W);
+		}
+		if (Box.IsValid) DIAuthoredFx::Cover(Fx, Box.ExpandBy(150.0));
+		DIAuthoredFx::Wake(Fx, bBusy, Quiet, Dt, 3.0);
+	}
+	bWasSending = BornAt.Num() > 0 || MistAt.Num() > 0;
+	bWasFlying = bBusy;
 }
