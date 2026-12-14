@@ -83,9 +83,17 @@ def project():
 
 
 def fresh(name, folder, cls, factory):
+    """The asset made afresh. A material the open level's plants still use can't be deleted (14 Dec: run on
+    its own this stopped there), so an existing one of the right class is emptied and reused."""
     path = folder + "/" + name
     if eal.does_asset_exist(path):
-        eal.delete_asset(path)
+        old = unreal.load_asset(path)
+        if isinstance(old, cls):
+            if isinstance(old, unreal.Material):
+                unreal.MaterialEditingLibrary.delete_all_material_expressions(old)
+            return old
+        if not eal.delete_asset(path):
+            raise RuntimeError("couldn't replace " + path)
     return asset_tools.create_asset(name, folder, cls, factory)
 
 

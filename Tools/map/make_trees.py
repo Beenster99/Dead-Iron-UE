@@ -88,6 +88,7 @@ CONIFERS = ("spruce", "larch", "pine")
 # Japanese larch among them, some lodgepole and Scots pine, and the odd compartment of birch and rowan
 # come back where larch was felled).
 COMPARTMENT_M = 320.0
+COMPARTMENT_EDGE_M = 7.0   # m: how far off its place a tree reads its compartment (the crops' edges interleave)
 COMPARTMENTS = (("spruce", 0.74), ("larch", 0.1), ("pine", 0.09), ("broad", 0.07))
 
 # East of the Great Glen (Deeside, Speyside, the Cairngorms, Atholl, the Angus glens) the woods are the
@@ -383,7 +384,11 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west"):
     out = np.empty(len(T), object)
     burn = near_burn[j, i]
     in_f = forest[j, i]; in_w = wood[j, i] & ~in_f
-    _, crop = compartments(x, z, table=EAST_COMPARTMENTS if east else COMPARTMENTS)
+    # (Each tree reads its compartment a little off where it stands, so neighbouring crops interleave over
+    # 10 to 20 m at their edges instead of meeting along a ruled line: 14 Dec, the yard's view showed a
+    # bright birch compartment against dark spruce along one hard edge.)
+    jx = rng.normal(0.0, COMPARTMENT_EDGE_M, len(T)); jz = rng.normal(0.0, COMPARTMENT_EDGE_M, len(T))
+    _, crop = compartments(x + jx, z + jz, table=EAST_COMPARTMENTS if east else COMPARTMENTS)
     # Plantations: the compartment's crop, broadleaves along the burns (the riparian strip the
     # forest standard keeps), a few strays.
     m = in_f
@@ -405,6 +410,10 @@ def species_for(est, T, rng, near_burn, forest, wood, yard_d, region="west"):
     w[low] = pick(uu[low], EAST_WOOD_LOW if east else (("oak", 0.3), ("birch", 0.2), ("hazel", 0.14), ("ash", 0.1), ("rowan", 0.08),
                                                      ("holly", 0.07), ("hawthorn", 0.04), ("sycamore", 0.04), ("beech", 0.03)))
     w[~low] = pick(uu[~low], EAST_WOOD_HIGH if east else (("birch", 0.48), ("rowan", 0.2), ("oak", 0.16), ("hawthorn", 0.1), ("hazel", 0.06)))
+    # (Where a wood meets a plantation, the plantation's spruce seeds into the wood's edge, thinning out over
+    # its 40 m: no ruled line between the dark conifers and the pale broadleaves.)
+    edge = forest_near[j[m], i[m]] & (uu < 0.35)
+    w[edge] = "spruce"
     wb = burn[m] < 10
     w[wb] = pick(rng.uniform(0, 1, wb.sum()), (("alder", 0.4), ("willow", 0.2), ("ash", 0.15), ("birch", 0.15), ("hazel", 0.1)))
     out[m] = w
