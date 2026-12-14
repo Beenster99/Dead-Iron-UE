@@ -569,20 +569,76 @@ def scanned_spec():
     return json.load(open(p)) if os.path.exists(p) else None
 
 
-def scanned_meshes(root, find, skip):
-    """The static meshes under `root` whose names hold every word in `find` and none in `skip`, by name."""
+def scanned_meshes(root, find, skip, roots=None):
+    """The scans under `root` (and any other `roots`) whose names hold every word in `find` and none in
+    `skip`, by name: as static meshes. A Megaplants tree is a skeletal mesh (its wind is its skeleton); each
+    is copied once into a Nanite static mesh beside it (Geometry Scripting, <name>_Static) for the
+    instanced trees. Where a kind has whole skeletal plants, their loose static parts (twigs, leaf
+    cards) are never taken for the plant."""
     reg = unreal.AssetRegistryHelpers.get_asset_registry()
-    if not eal.does_directory_exist(root):
-        return []
-    out = []
-    for ad in reg.get_assets_by_path(root, recursive=True):
-        cls = str(ad.asset_class_path.asset_name) if hasattr(ad, "asset_class_path") else str(ad.asset_class)
-        if cls != "StaticMesh":
+    statics, skels = [], []
+    for r in [root] + list(roots or []):
+        if not eal.does_directory_exist(r):
             continue
-        nm = str(ad.asset_name).lower()
-        if all(w in nm for w in find) and not any(w in nm for w in skip):
-            out.append(str(ad.package_name) + "." + str(ad.asset_name))
-    return sorted(out)
+        for ad in reg.get_assets_by_path(r, recursive=True):
+            cls = str(ad.asset_class_path.asset_name) if hasattr(ad, "asset_class_path") else str(ad.asset_class)
+            nm = str(ad.asset_name).lower()
+            if not all(w in nm for w in find) or any(w in nm for w in skip):
+                continue
+            path = str(ad.package_name) + "." + str(ad.asset_name)
+            if cls == "SkeletalMesh":
+                skels.append(path)
+            elif cls == "StaticMesh" and not nm.endswith("_static"):
+                statics.append(path)
+    if skels:
+        return sorted(static_copy(p) for p in sorted(skels) if static_copy(p))
+    return sorted(statics)
+
+
+_STATIC_COPIES = {}
+
+
+def static_copy(skel_path):
+    """A Nanite static mesh copied from a skeletal one (once; kept beside it as <name>_Static), or None."""
+    if skel_path in _STATIC_COPIES:
+        return _STATIC_COPIES[skel_path]
+    pkg, name = skel_path.split(".")
+    folder = pkg.rsplit("/", 1)[0]
+    dest = folder + "/" + name + "_Static"
+    out = None
+    if eal.does_asset_exist(dest):
+        out = dest + "." + name + "_Static"
+    else:
+        try:
+            skel = unreal.load_asset(skel_path)
+            gs = unreal.GeometryScript_AssetUtils
+            dm = unreal.DynamicMesh()
+            opts = unreal.GeometryScriptCopyMeshFromAssetOptions()
+            lod = unreal.GeometryScriptMeshReadLOD()
+            dm, outcome = gs.copy_mesh_from_skeletal_mesh(skel, dm, opts, lod)
+            mats = [m.get_editor_property("material_interface") for m in skel.get_editor_property("materials")]
+            copts = unreal.GeometryScriptCreateNewStaticMeshAssetOptions()
+            try_set(copts, "enable_nanite", True)
+            try_set(copts, "enable_recompute_normals", False)
+            try_set(copts, "enable_recompute_tangents", False)
+            try_set(copts, "enable_collision", False)
+            sm, outcome = gs.create_new_static_mesh_asset_from_mesh(dm, dest, copts)
+            if sm:
+                for i, m in enumerate(mats):
+                    try:
+                        sm.set_material(i, m)
+                    except Exception:  # noqa: BLE001
+                        pass
+                eal.save_loaded_asset(sm)
+                out = dest + "." + name + "_Static"
+                log("  %s: copied to a Nanite static mesh (%s)" % (name, dest))
+            else:
+                warn("couldn't copy %s to a static mesh" % skel_path)
+        except Exception as e:  # noqa: BLE001
+            warn("couldn't copy %s to a static mesh: %s (Geometry Scripting offers: %s)" % (
+                skel_path, e, ", ".join(n for n in dir(unreal.GeometryScript_AssetUtils) if "mesh" in n.lower())))
+    _STATIC_COPIES[skel_path] = out
+    return out
 
 
 def mesh_height(mesh):
@@ -611,7 +667,8 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
             out.append((None, 1.0))
             continue
         if kind not in found:
-            found[kind] = scanned_meshes(root, [w.lower() for w in e["find"]], skip)
+            sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
+            found[kind] = scanned_meshes(root, [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []))
         var = found[kind]
         if not var:
             out.append((None, 1.0))

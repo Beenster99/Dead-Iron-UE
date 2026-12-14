@@ -1,31 +1,198 @@
 {
-  "about": "Photo-scanned stand-ins for the game's own trees and ground plants (Megaplants, from Fab; the person's own library, moved into Content/Authored by the editor). Tools/map/ue_foliage.py looks each entry's 'find' words up among the static meshes under 'root' (every word in the asset's name, case ignored, none of the 'skip' words; the variants sorted by name), gives the game's model i the variant i mod their count, and scales it to stand as tall as the model it replaces. A kind with no scan found keeps the game's own model. Settings > Graphics > Scanned trees and plants (di.ScannedPlants) switches between the two sets in game. Larch, hawthorn, ash and holly are to be shaped from the free scans in the Procedural Vegetation Editor (decided 8 Dec); until they are, they keep the game's own.",
+  "about": "Photo-scanned stand-ins for the game's own trees and ground plants (Megaplants and Megascans from Fab: the person's own library from Torque Shed, moved into Content/Authored by the editor). Tools/map/ue_foliage.py looks each entry's 'find' words up among the static meshes under 'root' (every word in the asset's name, case ignored, none of the 'skip' words; the variants sorted by name), gives the game's model i the variant i mod their count, and scales it to stand as tall as the model it replaces. A kind with no scan found keeps the game's own model. Settings > Graphics > Scanned trees and plants (di.ScannedPlants) switches between the two sets in game. Larch, hawthorn, ash and holly are to be shaped from the free scans in the Procedural Vegetation Editor (decided 8 Dec); until they are, they keep the game's own. A Megaplants tree is a skeletal mesh: the builder copies each into a Nanite static mesh beside it (<name>_Static) and never takes its loose parts for the plant.",
   "root": "/Game/Authored/Trees",
-  "skip": ["branch", "leaf", "leaves", "billboard", "card", "impostor", "sapling", "dead", "trunk", "root", "stump", "log"],
+  "skip": [
+    "branch",
+    "twig",
+    "leaf",
+    "leaves",
+    "needle",
+    "cone",
+    "bark",
+    "billboard",
+    "card",
+    "impostor",
+    "sapling",
+    "dead",
+    "trunk",
+    "root",
+    "stump",
+    "log",
+    "flower",
+    "seed",
+    "_static_"
+  ],
   "plantsRoot": "/Game/Authored/Foliage",
   "trees": {
-    "spruce": {"find": ["norway", "spruce"], "note": "Sitka spruce stand-in"},
-    "pine": {"find": ["baltic", "pine"]},
-    "oak": {"find": ["english", "oak"]},
-    "birch": {"find": ["silver", "birch"]},
-    "sycamore": {"find": ["norway", "maple"], "note": "sycamore is a maple"},
-    "beech": {"find": ["european", "beech"]},
-    "alder": {"find": ["black", "alder"]},
-    "willow": {"find": ["goat", "willow"]},
-    "rowan": {"find": ["rowan"]},
-    "hazel": {"find": ["hazel"]},
-    "larch": {"find": ["larch"]},
-    "ash": {"find": ["ash"]},
-    "holly": {"find": ["holly"]},
-    "hawthorn": {"find": ["hawthorn"]}
+    "spruce": {
+      "find": [
+        "norway",
+        "spruce"
+      ],
+      "note": "Sitka spruce stand-in"
+    },
+    "pine": {
+      "find": [
+        "baltic",
+        "pine"
+      ]
+    },
+    "oak": {
+      "find": [
+        "english",
+        "oak"
+      ]
+    },
+    "birch": {
+      "find": [
+        "silver",
+        "birch"
+      ]
+    },
+    "sycamore": {
+      "find": [
+        "norway",
+        "maple"
+      ],
+      "note": "sycamore is a maple"
+    },
+    "beech": {
+      "find": [
+        "european",
+        "beech"
+      ]
+    },
+    "alder": {
+      "find": [
+        "black",
+        "alder"
+      ]
+    },
+    "willow": {
+      "find": [
+        "goat",
+        "willow"
+      ]
+    },
+    "rowan": {
+      "find": [
+        "rowan"
+      ],
+      "allow": [
+        "sapling"
+      ],
+      "note": "the library has rowan saplings only"
+    },
+    "hazel": {
+      "find": [
+        "hazel"
+      ]
+    },
+    "larch": {
+      "find": [
+        "larch"
+      ]
+    },
+    "ash": {
+      "find": [
+        "ash"
+      ]
+    },
+    "holly": {
+      "find": [
+        "holly"
+      ]
+    },
+    "hawthorn": {
+      "find": [
+        "hawthorn"
+      ]
+    }
   },
   "plants": {
-    "heather_a": {"find": ["heather"]},
-    "heather_b": {"find": ["heather"]},
-    "bracken": {"find": ["bracken"]},
-    "fern_a": {"find": ["bracken"]},
-    "fern_b": {"find": ["bracken"]},
-    "rush_a": {"find": ["bulrush"]},
-    "rush_b": {"find": ["reeds"]}
-  }
+    "heather_a": {
+      "find": [
+        "heather"
+      ]
+    },
+    "heather_b": {
+      "find": [
+        "heather"
+      ]
+    },
+    "heather_twig_a": {
+      "find": [
+        "heather"
+      ]
+    },
+    "heather_twig_b": {
+      "find": [
+        "heather"
+      ]
+    },
+    "bracken": {
+      "find": [
+        "bracken"
+      ]
+    },
+    "fern_a": {
+      "find": [
+        "bracken"
+      ]
+    },
+    "fern_b": {
+      "find": [
+        "bracken"
+      ]
+    },
+    "rush_a": {
+      "find": [
+        "bulrush"
+      ]
+    },
+    "rush_b": {
+      "find": [
+        "reeds"
+      ]
+    },
+    "tuft_a": {
+      "find": [
+        "wild",
+        "grass"
+      ]
+    },
+    "tuft_b": {
+      "find": [
+        "wild",
+        "grass"
+      ]
+    },
+    "tussock_a": {
+      "find": [
+        "tundra",
+        "grass"
+      ]
+    },
+    "tussock_b": {
+      "find": [
+        "tundra",
+        "grass"
+      ]
+    },
+    "matgrass": {
+      "find": [
+        "grass",
+        "clump"
+      ]
+    },
+    "moss": {
+      "find": [
+        "moss",
+        "patch"
+      ]
+    }
+  },
+  "alsoRoots": [
+    "/Game/Authored/Megascans"
+  ]
 }
