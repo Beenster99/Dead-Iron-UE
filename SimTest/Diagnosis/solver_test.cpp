@@ -46,10 +46,11 @@ std::vector<std::string> UpgradesOf(const Suspect& S)
 }
 
 // A truck on the bench as the game finds one: stood (cold, stopped by the knob, in good order), then the fault dealt.
-Bench Dealt(const BenchKind& K, const std::string& Fault, const std::vector<std::string>& Upgrades, uint32_t Seed)
+Bench Dealt(const BenchKind& K, const std::string& Fault, const std::vector<std::string>& Upgrades, uint32_t Seed, bool bAirBrakes = false)
 {
 	Bench B = K.New();
 	B.Upgrades = Upgrades;
+	B.T.AirKit = bAirBrakes;   // (V3 M7b: the Surveyor III's brakes plumbed for air)
 	std::mt19937 Rng(Seed);
 	std::uniform_real_distribution<double> U(0, 1);
 	auto R = [&]() { return U(Rng); };
@@ -163,7 +164,11 @@ int main()
 	SIMTEST_SECTION("Every fault on every kind, from every symptom it shows, found by tests alone");
 	int Solved = 0, Failed = 0, Sound = 0, Blamed = 0, MaxAsked = 0, TotalAsked = 0;
 	std::set<std::string> FoundSomewhere;
-	for (const std::string& KindId : Kinds())
+	// (Every kind as it comes, and the Surveyor once more as the Surveyor III, its brakes plumbed for air: V3 M7b.)
+	std::vector<std::pair<std::string, bool>> Runs;
+	for (const std::string& KindId : Kinds()) Runs.push_back({KindId, false});
+	Runs.push_back({"surveyor", true});
+	for (const auto& [KindId, bAir] : Runs)
 	{
 		BenchKind K;
 		std::string E;
@@ -176,6 +181,7 @@ int main()
 		Vehicle V;
 		V.Kind = KindId;
 		V.Spec = &K.Spec;
+		V.bAirBrakes = bAir;
 		uint32_t Seed = 7;
 		for (const Suspect& S : C.Suspects)
 		{
@@ -184,7 +190,7 @@ int main()
 			Vehicle VS = V;
 			VS.Upgrades = UpgradesOf(S);
 			if (!C.SuspectApplies(S, VS)) continue;
-			const Bench B = Dealt(K, S.Fault, VS.Upgrades, Seed++);
+			const Bench B = Dealt(K, S.Fault, VS.Upgrades, Seed++, bAir);
 			for (const std::string& Sy : S.Symptoms)
 			{
 				const Symptom* SyP = C.SymptomById(Sy);
@@ -211,7 +217,7 @@ int main()
 			}
 		}
 		// A sound truck: every card she can have ends with nothing to blame.
-		const Bench Healthy = Dealt(K, "", {}, 1);
+		const Bench Healthy = Dealt(K, "", {}, 1, bAir);
 		for (const Symptom* Sy : C.SymptomsFor(V))
 		{
 			const Outcome O = Work(C, V, Healthy, Sy->Id, nullptr);

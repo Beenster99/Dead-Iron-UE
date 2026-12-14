@@ -132,6 +132,25 @@ double SeizedShoeDrag(const VehicleSpec& T, const TruckState& t, int Wheel);
 // How the pedal feels, 0 firm .. 1 to the floor (air makes it spongy, no fluid lets it go down).
 double PedalTravel(const TruckState& t);
 
+// ---- (V3 M7b) air-assisted brakes ----
+// An air-over-hydraulic kit: an engine-driven compressor (`airCompressor`: "worn", a tired one that pumps little),
+// the reservoir (`airTank`) and the air line (`airLine`: "leak", it hisses and the tank won't hold). Her kind has
+// it when her truck sim takes the airTank slot (the Surveyor), and it works only on brakes plumbed for air
+// (TruckState::AirKit: the Surveyor III) with all three on her; every other truck brakes exactly as before. With it, the
+// pedal's push is helped by the air: full help above AssistBar, only the hydraulics' own share with none.
+bool HasAirBrakes(const VehicleSpec& T, const TruckState& t);
+// The reservoir's pressure (bar; 0 for none) and the gauge's reading (lb/sq in, as the gauge on her dash).
+double AirBar(const TruckState& t);
+double AirGaugePsi(const VehicleSpec& T, const TruckState& t);
+// The governor's cut-out and cut-in (bar), the help's full pressure and the low air warning's.
+double AirCutOut();
+double AirCutIn();
+double AirLowWarn();
+// (Truck.cpp through BrakeShare) The share of the foot brake's bite the air leaves her (1 with no kit).
+double AirAssist(const VehicleSpec& T, const TruckState& t);
+// The air hissing out of her line, 0 .. 1 (for the sounds and the listening rod).
+double AirHiss(const VehicleSpec& T, const TruckState& t);
+
 // ---- steering and suspension ----
 // The free play at her steering wheel, a share of full lock.
 double SteerPlay(const TruckState& t);

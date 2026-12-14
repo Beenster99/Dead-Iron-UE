@@ -72,7 +72,7 @@ and `machines.json` (the fault threads'). Each has `symptoms`, `checks` and `sus
 
 `expect` maps a check to every answer the fault can give there; a check left out means the fault gives
 the sound truck's answer, and `["*"]` means "can't tell". **needs** words: `engine`, `trailer`, `diesel`,
-`petrol`, `wheels`, `tracks`, `slot:<id>`, `kind:<id>`, `upgrade:<id>` (or `upgrade:<a>|<b>|<c>`: any one of them fitted) (all must hold). A suspect also needs
+`petrol`, `wheels`, `tracks`, `airbrakes` (V3 M7b: her brakes plumbed for air), `slot:<id>`, `kind:<id>`, `upgrade:<id>` (or `upgrade:<a>|<b>|<c>`: any one of them fitted) (all must hold). A suspect also needs
 `FaultApplies` (her kind has its slot).
 
 **A card** (`Sim/Diagnosis/Chart.h`, plain C++, shared by the board and the tests): the symptom, the answers

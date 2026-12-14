@@ -659,7 +659,7 @@ FString UDIFxNiagaraBuilder::BuildMudNiagara()
 				UNiagaraDataInterfaceExport* E = CastChecked<UNiagaraDataInterfaceExport>(Di);
 				E->CallbackHandlerParameter.Parameter = FNiagaraVariable(FNiagaraTypeDefinition(UObject::StaticClass()), TEXT("User.ExportTo"));
 				E->GPUAllocationMode = ENDIExport_GPUAllocationMode::FixedSize;
-				E->GPUAllocationFixedSize = 256;
+				E->GPUAllocationFixedSize = 1024; // (the washer's drops, mud strikes, and mud stuck on walls and posts: Mud/DIMudStuck)
 			}}};
 
 	FEmitterSpec F;

@@ -334,5 +334,53 @@
   "bladeFrom": 0.03,
   "sweepDeg": 95.0,
   "cycle": 1.4
+ },
+ "wiper_gunner_L": {
+  "kind": "gunner",
+  "part": "wiperL",
+  "pane": "screenL",
+  "pivot": [
+   0.16,
+   2.105,
+   1.384
+  ],
+  "axis": [
+   0.0,
+   0.155,
+   0.9879
+  ],
+  "park": [
+   0.9935,
+   0.1124,
+   -0.0176
+  ],
+  "reach": 0.704,
+  "bladeFrom": 0.223,
+  "sweepDeg": 35.0,
+  "cycle": 1.4
+ },
+ "wiper_gunner_R": {
+  "kind": "gunner",
+  "part": "wiperR",
+  "pane": "screenR",
+  "pivot": [
+   -0.16,
+   2.105,
+   1.384
+  ],
+  "axis": [
+   0.0,
+   0.155,
+   0.9879
+  ],
+  "park": [
+   -0.9935,
+   0.1124,
+   -0.0176
+  ],
+  "reach": 0.704,
+  "bladeFrom": 0.223,
+  "sweepDeg": -35.0,
+  "cycle": 1.4
  }
 }

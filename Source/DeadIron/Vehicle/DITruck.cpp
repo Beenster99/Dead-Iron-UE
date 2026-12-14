@@ -217,6 +217,7 @@ void ADITruck::BeginPlay()
 	const DeadIronSim::ITerrain& Ground = Trucks->GroundAround(At.y);
 	State = MakeUnique<DeadIronSim::TruckState>(SimPtr->NewTruck(TCHAR_TO_UTF8(*GetName()), At.x, At.z, DITruckFrame::SimYawOf(GetActorRotation().Yaw), Ground));
 	if (!Variant.IsNone()) State->Variant = TCHAR_TO_UTF8(*Variant.ToString());
+	if (const DeadIronV3::Variant* V = Pilot()) State->AirKit = V->bMech;   // (V3 M7b: plumbed for air)
 	// (No ground found under her placing: stand her where she was put, to fall onto whatever is there.)
 	if (Ground.Height(At.x, At.z) <= FDITraceGround::NoGround) State->Pos.y = At.y + SimPtr->Kit().Com.y;
 	CurPos = PrevPos = DITruckFrame::ToUnreal(State->Pos);
@@ -2324,6 +2325,12 @@ void ADITruck::ReadUpgradeKit(const FString& Id, const TSharedPtr<FJsonObject>& 
 			K.Dial = TCHAR_TO_UTF8(*Dial);
 			K.At = GltfOf(*At);
 			G->TryGetNumberField(TEXT("radius"), K.Radius);
+			const TArray<TSharedPtr<FJsonValue>>* Nm = nullptr;
+			if (G->TryGetArrayField(TEXT("normal"), Nm) && Nm->Num() == 3)
+			{
+				K.bFacing = true;
+				K.Facing = GltfOf(*Nm);
+			}
 			UpGauges.Add(K);
 		}
 }
@@ -2389,6 +2396,10 @@ void ADITruck::HostSetVariant(FName InVariant)
 	Variant = InVariant;
 	if (State) State->Variant = InVariant.IsNone() ? std::string() : std::string(TCHAR_TO_UTF8(*InVariant.ToString()));
 	const DeadIronV3::Variant* V = Pilot();
+	if (State)
+	{
+		State->AirKit = V && V->bMech;   // (V3 M7b: the Surveyor III's brakes are plumbed for air)
+	}
 	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] v3: %s is variant %s (mech %s, audio %s)"), *GetName(), *Variant.ToString(),
 		V && V->bMech ? TEXT("on") : TEXT("off"), V && V->bAudio ? TEXT("on") : TEXT("off"));
 }

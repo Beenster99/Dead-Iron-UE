@@ -2,7 +2,6 @@
 #include "Vehicle/DIPartIds.h"
 
 #include "Camera/PlayerCameraManager.h"
-#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/StaticMesh.h"
@@ -20,6 +19,9 @@
 #include "Leak/DILeakState.h"
 #include "Leak/DIOilHands.h"
 #include "Leak/DIOilLook.h"
+#include "Fx/DIAuthoredFx.h"
+#include "NiagaraComponent.h"
+#include "NiagaraDataInterfaceArrayFunctionLibrary.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
@@ -47,19 +49,10 @@ namespace DILeakDetail
 constexpr double DryEvery = 1.0, PublishEvery = 0.25;
 // How far below a leak the ground is looked for (cm).
 constexpr float Reach = 1000.f;
-// Drops drawn only this near the camera (cm); puddles to PuddleCull.
+// Drops drawn only this near the camera (cm).
 constexpr float DropNear = 4000.f;
-constexpr int32 DropCullCm = 4500, PuddleCullCm = 9000;
-// Each fluid's drops' instances (beads and falling drops of every truck in view).
-constexpr int32 DropPool = 48;
-// A puddle's disc is this thick (cm); the engine's cylinder is 100 cm across and 100 tall about its middle.
-constexpr float Thick = 0.2f;
-// The leaks' own material (Tools/leak/ue_build_leak_look.py): translucent, wet, a rainbow film where the
-// fluid has sheen, allowed on instanced meshes. 0.10.0 drew them with the vehicle materials, which weren't
-// allowed on instanced meshes, so the packaged game drew the engine's grey checker under a leaking truck.
-const TCHAR* const LeakLookPath = TEXT("/Game/Leak/M_DILeakFluid.M_DILeakFluid");
-// Only if that's missing: the glass vehicle material, its tint shown a tenth (Tools/vehicle_look/bare.hlsl).
-constexpr float ClearTint = 4.f;
+// Beads and drops sent to the drip system at most a frame (every truck in view), and puddles.
+constexpr int32 MostBeads = 64, MostBorn = 64, MostPuddles = 256;
 
 inline uint32 Mix(uint32 X)
 {
@@ -72,80 +65,7 @@ inline uint32 Mix(uint32 X)
 }
 inline float Unit(uint32 Seed, uint32 Salt) { return float(Mix(Seed * 2654435761U + Salt) & 0xffffff) / float(0xffffff); }
 
-// One fluid's material: bPuddle fades a puddle's disc out at a wavy edge; a drop stays a round bead.
-UMaterialInterface* FluidMaterial(UObject* Outer, const FluidLook& L, bool bPuddle)
-{
-	const FLinearColor C(float(L.Colour.R), float(L.Colour.G), float(L.Colour.B));
-	if (UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, LeakLookPath))
-	{
-		UMaterialInstanceDynamic* M = UMaterialInstanceDynamic::Create(Base, Outer);
-		M->SetVectorParameterValue(TEXT("Color"), C);
-		M->SetScalarParameterValue(TEXT("Opacity"), float(L.Opacity));
-		M->SetScalarParameterValue(TEXT("Roughness"), float(L.Roughness));
-		M->SetScalarParameterValue(TEXT("Sheen"), float(L.Sheen));
-		M->SetScalarParameterValue(TEXT("Rim"), bPuddle ? 1.f : 0.f);
-		return M;
-	}
-	UE_LOG(LogDeadIron, Warning, TEXT("[DeadIron] leaks: no %s (run Tools/leak/ue_build_leak_look.py): drawn with the vehicle materials"), LeakLookPath);
-	UMaterialInstanceDynamic* M = L.Clear() ? DIShapeLook::Make(Outer, C * ClearTint, TEXT("Glass"), 0.f, float(L.Roughness))
-											: DIShapeLook::Make(Outer, C, TEXT("BlackMetal"), 0.f, float(L.Roughness));
-	if (M)
-	{
-		M->SetScalarParameterValue(TEXT("Dust"), 0.f);
-		if (L.Clear()) M->SetScalarParameterValue(TEXT("Opacity"), float(L.Opacity));
-	}
-	return M;
-}
-
-// Whether a material failed to compile (UE 5.8 asks by shader platform, older by feature level).
-template <typename T>
-bool CompileFailed(T* Mat, UWorld* World)
-{
-	if constexpr (requires(T* X, EShaderPlatform P) { X->IsCompilingOrHadCompileError(P); })
-		return Mat->IsCompilingOrHadCompileError(GShaderPlatformForFeatureLevel[World->GetFeatureLevel()]);
-	else if constexpr (requires(T* X, ERHIFeatureLevel::Type F) { X->IsCompilingOrHadCompileError(F); })
-		return Mat->IsCompilingOrHadCompileError(World->GetFeatureLevel());
-	else
-		return false;
-}
-
-// Why a fluid's mesh would draw as the engine's grey checker (or not as the leaks' own look), or "" if it
-// draws as itself. Not allowed on instanced meshes is what 0.10.0 did: a cooked game can't allow it, and
-// draws the checker instead.
-FString CheckerWhy(UInstancedStaticMeshComponent* C, UWorld* World)
-{
-	if (!C) return TEXT("no mesh");
-	UMaterialInterface* M = C->GetMaterial(0);
-	if (!M) return TEXT("no material");
-	UMaterial* Base = M->GetMaterial();
-	if (!Base || Base == UMaterial::GetDefaultMaterial(MD_Surface)) return TEXT("the engine's checker material");
-	if (!Base->GetUsageByFlag(MATUSAGE_InstancedStaticMeshes))
-		return FString::Printf(TEXT("%s isn't allowed on instanced meshes (the packaged game draws the checker)"), *Base->GetName());
-	if (!Base->GetName().Contains(TEXT("M_DILeakFluid")))
-		return FString::Printf(TEXT("drawn with %s, not the leaks' own M_DILeakFluid (not built or not cooked: Tools/leak/ue_build_leak_look.py)"), *Base->GetName());
-	if (World && CompileFailed(Base, World)) return TEXT("M_DILeakFluid didn't compile (no shaders, or an error)");
-	return FString();
-}
-
-UInstancedStaticMeshComponent* MakeMesh(AActor* Holder, const TCHAR* Name, UStaticMesh* Mesh, UMaterialInterface* Mat, int32 Cull)
-{
-	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(Holder, Name);
-	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	C->SetGenerateOverlapEvents(false);
-	C->CastShadow = false;
-	C->bCastDynamicShadow = false;
-	C->SetCanEverAffectNavigation(false);
-	C->SetMobility(EComponentMobility::Movable);
-	C->SetUsingAbsoluteLocation(true);
-	C->SetUsingAbsoluteRotation(true);
-	C->SetUsingAbsoluteScale(true);
-	C->SetStaticMesh(Mesh);
-	if (Mat) C->SetMaterial(0, Mat);
-	C->SetCullDistances(0, Cull);
-	C->RegisterComponent();
-	C->SetWorldTransform(FTransform::Identity);
-	return C;
-}
+FVector4f Look(const FluidLook& L, EFluid F) { return FVector4f(float(L.Colour.R), float(L.Colour.G), float(L.Colour.B), float(int32(F))); }
 
 // How fresh oil grows and dries on her (Docs/OilLeaks.md).
 const OilWetSpec& OilSpec()
@@ -381,8 +301,7 @@ void UDILeakSubsystem::Deinitialize()
 	Hosted.Reset();
 	Dripping.Reset();
 	OilDrawn.Reset();
-	PuddleMeshes.Reset();
-	DropMeshes.Reset();
+	DripFx = nullptr;
 	Drawn = nullptr;
 	State = nullptr;
 	Super::Deinitialize();
@@ -430,7 +349,7 @@ void UDILeakSubsystem::Tick(float DeltaTime)
 	}
 	if (World->GetNetMode() != NM_DedicatedServer && State)
 	{
-		if (!Drawn) MakeMeshes();
+		if (!Drawn) MakeFx();
 		DrawPuddles();
 		DrawOil(Dt);
 		DrawDrops(Dt);
@@ -715,7 +634,7 @@ void UDILeakSubsystem::HostLoad(const FString& Text)
 
 // ---- drawing (every machine) --------------------------------------------------------------------
 
-void UDILeakSubsystem::MakeMeshes()
+void UDILeakSubsystem::MakeFx()
 {
 	using namespace DILeakDetail;
 	UWorld* World = GetWorld();
@@ -724,61 +643,56 @@ void UDILeakSubsystem::MakeMeshes()
 	P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	Drawn = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, P);
 	if (!Drawn) return;
-	UStaticMesh* Disc = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	Drawn->SetRootComponent(NewObject<USceneComponent>(Drawn, TEXT("Root")));
+	Drawn->GetRootComponent()->RegisterComponent();
+	// The beads, drops, splashes and puddles: the hand-authored NS_DIDrip (Docs/WorkshopFx.md). Missing, it
+	// says so once and nothing older stands in (Docs/Authoring.md rule 3).
+	DripFx = DIAuthoredFx::Make(Drawn, TEXT("NS_DIDrip"), TEXT("LeakFx"));
+	if (!DripFx) return;
 	const LeakSpec& L = Spec();
+	TArray<FVector4f> Finish;
 	for (int32 I = 0; I < FluidCount; ++I)
 	{
-		PuddleMeshes.Add(MakeMesh(Drawn, *FString::Printf(TEXT("LeakPuddles_%s"), UTF8_TO_TCHAR(FluidName(EFluid(I)))), Disc, FluidMaterial(Drawn, L.Fluids[I], true), PuddleCullCm));
-		UInstancedStaticMeshComponent* D = MakeMesh(Drawn, *FString::Printf(TEXT("LeakDrops_%s"), UTF8_TO_TCHAR(FluidName(EFluid(I)))), Ball, FluidMaterial(Drawn, L.Fluids[I], false), DropCullCm);
-		TArray<FTransform> Hidden;
-		Hidden.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), DropPool);
-		D->AddInstances(Hidden, false, true);
-		DropMeshes.Add(D);
+		const FluidLook& F = L.Fluids[I];
+		Finish.Add(FVector4f(float(F.Opacity), float(F.Roughness), float(F.Sheen), F.Clear() ? 1.f : 0.f));
 	}
-	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] leaks: %d instanced meshes (puddles and drops), %s"), PuddleMeshes.Num() + DropMeshes.Num(),
-		Disc && Ball ? TEXT("engine shapes found") : TEXT("ENGINE SHAPES MISSING: nothing will show"));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.FluidFinish"), TConstArrayView<FVector4f>(Finish));
+	DripFx->SetVariableInt(TEXT("User.Beads"), 0);
+	DripFx->SetVariableInt(TEXT("User.Born"), 0);
+	DripFx->SetVariableInt(TEXT("User.Puddles"), 0);
+	DripFx->Activate(true);
+	UE_LOG(LogDeadIron, Display, TEXT("[DeadIron] leaks: drawn by the authored Niagara system NS_DIDrip"));
 }
 
 void UDILeakSubsystem::DrawPuddles()
 {
 	using namespace DILeakDetail;
-	if (!State || State->Revision == DrawnRevision || PuddleMeshes.Num() != FluidCount) return;
+	if (!State || !DripFx || State->Revision == DrawnRevision) return;
 	DrawnRevision = State->Revision;
 	const LeakSpec& L = Spec();
-	TArray<FTransform> Each[FluidCount];
+	TArray<FVector4f> At, Shape, Looks;
+	PuddleBox = FBox(EForceInit::ForceInit);
+	for (int32 I = 0; I < FluidCount; ++I) PuddlesDrawn[I] = 0;
 	for (const FDILeakPuddleNet& P : State->Puddles)
 	{
-		if (P.Fluid >= FluidCount) continue;
+		if (P.Fluid >= FluidCount || At.Num() >= MostPuddles) continue;
 		const EFluid F = EFluid(P.Fluid);
 		const double Nx = P.Nx / 127.0, Ny = P.Ny / 127.0;
 		const FVector Up = FVector(Nx, Ny, FMath::Sqrt(FMath::Max(0.04, 1.0 - Nx * Nx - Ny * Ny))).GetSafeNormal();
 		const double R = RadiusOf(L, F, P.Ml / 1000.0);
 		if (R <= 0) continue;
-		const uint32 Seed = P.Seed;
-		const float Angle = Unit(Seed, 1) * 2.f * PI;
-		const float Round = 1.f + 0.28f * Unit(Seed, 2);
-		const FVector Way = FVector::VectorPlaneProject(FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f), Up).GetSafeNormal();
-		const FQuat Q = FRotationMatrix::MakeFromZX(Up, Way.IsNearlyZero() ? FVector::ForwardVector : Way).ToQuat();
-		const FVector Mid = FVector(P.At) + Up * (L.Of(F).Lift + Thick * 0.5);
-		const double Across = 2.0 * R; // (the cylinder is 100 cm across: a scale of 1 is a metre)
-		Each[P.Fluid].Add(FTransform(Q, Mid, FVector(Across * Round, Across / Round, Thick / 100.0)));
-		// A lobe off its side so it isn't a perfect ellipse (the same height: the same fluid never fights itself).
-		if (R > 0.06)
-		{
-			const float A2 = Angle + 1.2f + 1.5f * Unit(Seed, 3);
-			const FVector Side = FVector::VectorPlaneProject(FVector(FMath::Cos(A2), FMath::Sin(A2), 0.f), Up).GetSafeNormal();
-			const double R2 = R * (0.45 + 0.2 * Unit(Seed, 4));
-			Each[P.Fluid].Add(FTransform(Q, Mid + Side * (R * 0.75 * 100.0), FVector(2.0 * R2 * 1.15, 2.0 * R2 / 1.15, Thick / 100.0)));
-		}
+		const FVector Mid = FVector(P.At) + Up * L.Of(F).Lift;
+		At.Add(FVector4f(float(Mid.X), float(Mid.Y), float(Mid.Z), float(R * 100.0)));
+		PuddleBox += FBox::BuildAABB(Mid, FVector(R * 100.0, R * 100.0, 5.0));
+		Shape.Add(FVector4f(float(Up.X), float(Up.Y), float(Up.Z), Unit(P.Seed, 1)));
+		Looks.Add(Look(L.Of(F), F));
+		++PuddlesDrawn[P.Fluid];
 	}
-	for (int32 I = 0; I < FluidCount; ++I)
-	{
-		UInstancedStaticMeshComponent* C = PuddleMeshes[I];
-		if (!C) continue;
-		C->ClearInstances();
-		if (Each[I].Num()) C->AddInstances(Each[I], false, true);
-	}
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.PuddleAt"), TConstArrayView<FVector4f>(At));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.PuddleShape"), TConstArrayView<FVector4f>(Shape));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.PuddleLook"), TConstArrayView<FVector4f>(Looks));
+	DripFx->SetVariableInt(TEXT("User.Puddles"), At.Num());
+	if (PuddleBox.IsValid) DIAuthoredFx::Cover(DripFx, PuddleBox.ExpandBy(40.0));
 }
 
 void UDILeakSubsystem::DrawOil(float Dt)
@@ -867,11 +781,11 @@ bool UDILeakSubsystem::EyeAt(FVector& Out) const
 void UDILeakSubsystem::DrawDrops(float Dt)
 {
 	using namespace DILeakDetail;
-	if (DropMeshes.Num() != FluidCount) return;
 	const LeakSpec& L = Spec();
 	FVector Eye;
 	const bool bEye = EyeAt(Eye);
-	TArray<FTransform> Each[FluidCount];
+	TArray<FVector4f> BeadAt, BeadLook, BornAt, BornVel, BornLook;
+	int32 Falling = 0;
 	// Which trucks are leaking (as sent), near enough to see.
 	TSet<ADITruck*> Leaking;
 	if (State)
@@ -906,38 +820,52 @@ void UDILeakSubsystem::DrawDrops(float Dt)
 			}
 			const uint32 Before = S.Released();
 			S.Step(L, EFluid(I), Rate, From.X / 100.0, From.Y / 100.0, From.Z / 100.0, V.X / 100.0, V.Y / 100.0, D.GroundZ[I] / 100.0, Dt);
-			Released += S.Released() - Before;
-			const double Across = DropDiameter(L, EFluid(I)); // m; the sphere is a metre across at scale 1
+			const uint32 New = S.Released() - Before;
+			Released += New;
+			Falling += int32(S.Falling().size());
+			const double Across = DropDiameter(L, EFluid(I)) * 100.0; // cm
+			const FVector4f Lk = Look(L.Of(EFluid(I)), EFluid(I));
 			// The bead swelling where it leaks.
-			if (S.Bead() > 0.05 && Rate > 0)
+			if (S.Bead() > 0.05 && Rate > 0 && BeadAt.Num() < MostBeads)
 			{
-				const double B = Across * S.BeadScale() * FMath::Pow(S.Bead(), 1.0 / 3.0);
-				Each[I].Add(FTransform(FQuat::Identity, From - FVector(0, 0, B * 40.0), FVector(B, B, B * 0.85)));
+				const double B = 0.5 * Across * S.BeadScale() * FMath::Pow(S.Bead(), 1.0 / 3.0);
+				BeadAt.Add(FVector4f(float(From.X), float(From.Y), float(From.Z), float(B)));
+				BeadLook.Add(Lk);
 			}
-			// The drops falling, drawn a little drawn out by their speed.
-			for (const Drop& Dr : S.Falling())
+			// The drops let go this step (the newest at the back): Niagara flies them from here.
+			const std::vector<Drop>& All = S.Falling();
+			const int32 First = FMath::Max(0, int32(All.size()) - int32(New));
+			for (int32 K = First; K < int32(All.size()) && BornAt.Num() < MostBorn; ++K)
 			{
-				const double A = Across * Dr.Scale;
-				const double Stretch = 1.0 + FMath::Min(1.0, FMath::Abs(Dr.Vz) / 4.0) * 0.8;
-				Each[I].Add(FTransform(FQuat::Identity, FVector(Dr.X, Dr.Y, Dr.Z) * 100.0, FVector(A * 0.85, A * 0.85, A * Stretch)));
+				const Drop& Dr = All[size_t(K)];
+				BornAt.Add(FVector4f(float(Dr.X * 100.0), float(Dr.Y * 100.0), float(Dr.Z * 100.0), float(0.5 * Across * Dr.Scale)));
+				BornVel.Add(FVector4f(float(Dr.Vx * 100.0), float(Dr.Vy * 100.0), float(Dr.Vz * 100.0), D.GroundZ[I]));
+				BornLook.Add(Lk);
 			}
 		}
 	}
-	int32 Count = 0;
-	for (int32 I = 0; I < FluidCount; ++I) Count += FMath::Min(Each[I].Num(), DropPool);
-	DropsNow = Count;
-	// (Nothing to move, and nothing shown last frame: no update at all.)
-	if (Count == 0 && DropsDrawnLast == 0) return;
-	DropsDrawnLast = Count;
-	for (int32 I = 0; I < FluidCount; ++I)
+	DropsNow = BeadAt.Num() + Falling;
+	if (!DripFx) return;
+	// (Nothing hanging now nor last frame, nothing new: nothing to send.)
+	if (BeadAt.Num() == 0 && BornAt.Num() == 0 && DropsDrawnLast == 0) return;
+	DropsDrawnLast = BeadAt.Num() + BornAt.Num();
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.BeadAt"), TConstArrayView<FVector4f>(BeadAt));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.BeadLook"), TConstArrayView<FVector4f>(BeadLook));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.BornAt"), TConstArrayView<FVector4f>(BornAt));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.BornVel"), TConstArrayView<FVector4f>(BornVel));
+	UNiagaraDataInterfaceArrayFunctionLibrary::SetNiagaraArrayVector4(DripFx, TEXT("User.BornLook"), TConstArrayView<FVector4f>(BornLook));
+	DripFx->SetVariableInt(TEXT("User.Beads"), BeadAt.Num());
+	DripFx->SetVariableInt(TEXT("User.Born"), BornAt.Num());
+	// The bounds: the puddles, each bead and new drop, and their fall to the ground under them (w).
+	FBox Box = PuddleBox.IsValid ? PuddleBox.ExpandBy(40.0) : FBox(EForceInit::ForceInit);
+	for (const FVector4f& B : BeadAt) Box += FBox::BuildAABB(FVector(B.X, B.Y, B.Z), FVector(60.0));
+	for (int32 K = 0; K < BornAt.Num(); ++K)
 	{
-		UInstancedStaticMeshComponent* C = DropMeshes[I];
-		if (!C) continue;
-		TArray<FTransform>& X = Each[I];
-		if (X.Num() > DropPool) X.SetNum(DropPool);
-		while (X.Num() < DropPool) X.Add(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector));
-		C->BatchUpdateInstancesTransforms(0, X, true, true, true);
+		const FVector4f& B = BornAt[K];
+		Box += FBox::BuildAABB(FVector(B.X, B.Y, B.Z), FVector(60.0));
+		Box += FVector(B.X, B.Y, BornVel[K].W - 20.0);
 	}
+	DIAuthoredFx::Cover(DripFx, Box);
 }
 
 // ---- the hands-off check (-DILeakTest) -----------------------------------------------------------
@@ -1039,24 +967,15 @@ void UDILeakSubsystem::TestStep(float Dt)
 	const float FuelL = LitresNear(TestFuelAt, 80.f, EFluid::Fuel);
 	if (FuelL > 0.01f) Pass(TEXT("leak:diesel"), FString::Printf(TEXT("%.2f l of diesel under her fuel filter"), FuelL));
 	else Fail(TEXT("leak:diesel"), FString::Printf(TEXT("%.3f l of diesel under her fuel filter"), FuelL));
-	// How every fluid is drawn: the leaks' own wet look on every puddle and drop, never the checker.
+	// How it is drawn: the authored NS_DIDrip, keeping to its contract, with the diesel pool among its puddles.
 	if (World->GetNetMode() != NM_DedicatedServer)
 	{
-		for (int32 I = 0; I < FluidCount; ++I)
-		{
-			const FString Name = UTF8_TO_TCHAR(FluidName(EFluid(I)));
-			const FString Pud = DILeakDetail::CheckerWhy(PuddleMeshes.IsValidIndex(I) ? PuddleMeshes[I].Get() : nullptr, World);
-			const FString Drop = DILeakDetail::CheckerWhy(DropMeshes.IsValidIndex(I) ? DropMeshes[I].Get() : nullptr, World);
-			if (Pud.IsEmpty() && Drop.IsEmpty())
-			{
-				UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(PuddleMeshes[I]->GetMaterial(0));
-				Pass(*FString::Printf(TEXT("leak:look:%s"), *Name), FString::Printf(TEXT("puddles and drops drawn wet (M_DILeakFluid, sheen %.2f, %d puddle discs)"),
-					D ? D->K2_GetScalarParameterValue(TEXT("Sheen")) : -1.f, PuddleMeshes[I]->GetInstanceCount()));
-			}
-			else Fail(*FString::Printf(TEXT("leak:look:%s"), *Name), FString::Printf(TEXT("puddles: %s; drops: %s"), Pud.IsEmpty() ? TEXT("ok") : *Pud, Drop.IsEmpty() ? TEXT("ok") : *Drop));
-		}
-		if (PuddleMeshes.IsValidIndex(int32(EFluid::Fuel)) && PuddleMeshes[int32(EFluid::Fuel)]->GetInstanceCount() > 0)
-			Pass(TEXT("leak:look:pool"), FString::Printf(TEXT("the diesel pool is drawn (%d discs)"), PuddleMeshes[int32(EFluid::Fuel)]->GetInstanceCount()));
+		const DIAuthoredFx::FContract* C = DIAuthoredFx::ContractOf(TEXT("NS_DIDrip"));
+		const FString Why = !DripFx ? TEXT("NS_DIDrip is missing (made by hand in the editor: Docs/WorkshopFx.md)") : C ? DIAuthoredFx::Check(DripFx->GetAsset(), *C) : FString();
+		if (Why.IsEmpty()) Pass(TEXT("leak:look"), TEXT("beads, drops and puddles drawn by the authored NS_DIDrip"));
+		else Fail(TEXT("leak:look"), Why);
+		if (PuddlesDrawn[int32(EFluid::Fuel)] > 0)
+			Pass(TEXT("leak:look:pool"), FString::Printf(TEXT("the diesel pool is drawn (%d puddles)"), PuddlesDrawn[int32(EFluid::Fuel)]));
 		else Fail(TEXT("leak:look:pool"), TEXT("no diesel pool drawn"));
 	}
 	if (bOil && bWater && FVector::Dist2D(OilAt, WaterAt) > 20.f) Pass(TEXT("leak:apart"), FString::Printf(TEXT("the oil and the coolant drip %.0f cm apart (a clue to which is which)"), FVector::Dist2D(OilAt, WaterAt)));

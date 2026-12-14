@@ -440,6 +440,9 @@
   },
   "surveyor": {
    "style": "us"
+  },
+  "gunner": {
+   "style": "bedford"
   }
  },
  "_placed": {

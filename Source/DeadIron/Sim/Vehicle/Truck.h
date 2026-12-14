@@ -179,6 +179,11 @@ struct RunGearState
 	double SteerHeld = 0, Wander = 0;
 	double JumpTimer = 0, FreeingWork = 0, LastTorque = 0;
 	int LastGear = 0;
+	// (V3 M7b, RunningGear.h "air-assisted brakes") The air in her brake reservoir (bar over the air), whether her
+	// governor has the compressor unloaded, and the brake pedal last step (each push spends air).
+	double Air = 0;
+	bool AirUnloaded = false;
+	double LastBrake = 0;
 };
 
 // A part in one of her slots that is not simply her own as she came (Dead Iron FittedPart).
@@ -207,6 +212,9 @@ struct TruckState
 	// (V3, Docs/V3.md) Her variant ("v3"), or empty: her kind's own truck. The drive never reads it, so a
 	// variant with its layers off drives bit for bit as her kind does.
 	std::string Variant;
+	// (V3 M7b) Her brakes are plumbed for air (the Surveyor III, its mech layer on: ADITruck sets it with her
+	// variant): with the air kit on her (RunningGear::HasAirBrakes) the air helps her brakes. Off on every other truck.
+	bool AirKit = false;
 
 	V3 Pos, Vel, AngVel;
 	Quat Rot;

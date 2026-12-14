@@ -96,6 +96,7 @@ bool NeedsHold(const std::vector<std::string>& Needs, const Vehicle& V)
 		else if (N == "petrol") bOk = bEngine && DeadIronSim::IsPetrol(*S);
 		else if (N == "tracks") bOk = S && S->Tracked;
 		else if (N == "wheels") bOk = S && !S->Tracked && S->HasSlot("wheel");
+		else if (N == "airbrakes") bOk = V.bAirBrakes && S && S->HasSlot("airTank");
 		else if (N.rfind("slot:", 0) == 0) bOk = S && S->HasSlot(N0.substr(5));
 		else if (N.rfind("kind:", 0) == 0) bOk = Same(V.Kind, N.substr(5));
 		else if (N.rfind("upgrade:", 0) == 0)
@@ -122,7 +123,7 @@ namespace ChartDetail
 bool KnownNeed(const std::string& N0)
 {
 	const std::string N = Lower(N0);
-	return N == "engine" || N == "trailer" || N == "diesel" || N == "petrol" || N == "tracks" || N == "wheels"
+	return N == "engine" || N == "trailer" || N == "diesel" || N == "petrol" || N == "tracks" || N == "wheels" || N == "airbrakes"
 		|| (N.rfind("slot:", 0) == 0 && N.size() > 5) || (N.rfind("kind:", 0) == 0 && N.size() > 5)
 		|| (N.rfind("upgrade:", 0) == 0 && N.size() > 8);
 }

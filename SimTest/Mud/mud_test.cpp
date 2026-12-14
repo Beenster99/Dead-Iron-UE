@@ -12,6 +12,7 @@
 #include "simtest.h"
 #include "Mud/MudBody.h"
 #include "Mud/MudFling.h"
+#include "Mud/MudStuck.h"
 #include "../VehicleLook/hlsl_shim.h"
 
 namespace HlslShim
@@ -334,6 +335,154 @@ void Meshes()
 }
 } // namespace
 
+// ---- The person's mud rules (14 Dec 2026) ----
+
+void Speed()
+{
+	SIMTEST_SECTION("Rule 1: more mud thrown from faster wheels (rolling on through a bog, no slip)");
+	// Each speed its own fresh wheel, 10 s at a steady speed through the bog: what its tread throws.
+	const double Speeds[] = {4.0, 8.0, 12.0, 16.0};
+	int Thrown[4] = {};
+	for (int K = 0; K < 4; ++K)
+	{
+		FMudFling F;
+		const FRun R = Run(F, Wheel(1, Speeds[K], Speeds[K] / 0.4, 0.9), 10);
+		Thrown[K] = R.Globs + R.Specks;
+	}
+	std::printf("       10 s through a bog at 4, 8, 12, 16 m/s: %d, %d, %d, %d thrown\n", Thrown[0], Thrown[1], Thrown[2], Thrown[3]);
+	SIMTEST_CHECK(Thrown[0] < Thrown[1] && Thrown[1] < Thrown[2] && Thrown[2] < Thrown[3], "the faster the wheel, the more it throws");
+	// In proportion to its speed once the turn flings it all off: twice the speed, about twice the mud. (Slower, a
+	// wheel only just pulling harder than the mud holds keeps some of it: 4 m/s throws a little under its share.)
+	const double Ratio = double(Thrown[3]) / std::max(1, Thrown[1]);
+	std::printf("       16 m/s over 8 m/s: x%.2f\n", Ratio);
+	SIMTEST_CHECK(Ratio > 1.7 && Ratio < 2.3, "about in proportion to its speed (x2 the speed, about x2 the mud)");
+	FMudFling Slow;
+	SIMTEST_CHECK(Run(Slow, Wheel(1, 1.0, 2.5, 0.9), 10).Specks == 0, "a crawl throws none: the tread packs instead");
+}
+
+void Ground()
+{
+	SIMTEST_SECTION("Rule 2: the ground says how much: most in the bog, little on the tracks, none on hard ground");
+	auto At = [](double Soft) {
+		FMudFling F;
+		const FRun R = Run(F, Wheel(1, 8.0, 20.0, Soft), 10);
+		return R.Globs + R.Specks;
+	};
+	// (A dry estate track's soil is 0.2-0.34 soft: FEstateGround::WaySoil; a bog 0.9; shed hardstanding 0.02.)
+	const int Bog = At(0.9), Field = At(0.5), Track = At(0.27), Hard = At(0.02);
+	std::printf("       10 s at 8 m/s: bog %d, soft field %d, dry track %d, hardstanding %d\n", Bog, Field, Track, Hard);
+	SIMTEST_CHECK(Bog > Field && Field > Track && Track > Hard, "bog, field, track, hard: less each");
+	SIMTEST_CHECK(Track * 5 < Bog, "a dry track throws under a fifth of a bog's");
+	SIMTEST_CHECK(Hard == 0, "none off hard ground");
+}
+
+void Ford()
+{
+	SIMTEST_SECTION("Rule 2: a ford washes the wheels, as deep as the water stands");
+	const FMudFordWash Dry = MudFordWash(0.0, 0.45, 20.0, 1.0 / 60);
+	SIMTEST_CHECK(Dry.Under == 0 && Dry.Wash == 0, "no water, no washing");
+	const FMudFordWash Shallow = MudFordWash(0.12, 0.45, 20.0, 1.0 / 60);
+	const FMudFordWash Deep = MudFordWash(0.4, 0.45, 20.0, 1.0 / 60);
+	SIMTEST_CHECK(Shallow.Under > 0.2 && Shallow.Under < 0.35, "a shallow ford washes its tread and its walls' outer edge");
+	SIMTEST_CHECK(Deep.Under > 0.85, "a deep one washes it nearly to its hub (its rim's dish too)");
+	const FMudFordWash Still = MudFordWash(0.4, 0.45, 0.0, 1.0 / 60);
+	SIMTEST_CHECK(Deep.Wash > Still.Wash * 5, "turning through it washes it far faster than standing in it");
+	double Coat = 1.0;
+	for (int K = 0; K < 3 * 60; ++K) Coat *= 1.0 - MudFordWash(0.3, 0.45, 20.0, 1.0 / 60).Wash;
+	std::printf("       caked wheel through a 30 cm ford for 3 s: %.2f of its coat left under the water\n", Coat);
+	SIMTEST_CHECK(Coat < 0.2, "three seconds through a ford washes most of it off");
+}
+
+void Streak()
+{
+	SIMTEST_SECTION("Rule 5: mud has velocity; striking a face at a slant it streaks, square on it's a blob");
+	const V3 Wall(0, 0, 1); // a face looking up z (any frame: dots and lengths only)
+	// Square on at 8 m/s: a blob.
+	const FMudStreak Square = MudStreak(V3(0, 0, -800), Wall, 3.0, EMudBit::Glob);
+	SIMTEST_CHECK(Square.LengthCm == 0, "square on: a blob, no streak");
+	// Glancing, 8 m/s along the face and 3 m/s into it: a streak along its way.
+	const FMudStreak Glance = MudStreak(V3(800, 0, -300), Wall, 3.0, EMudBit::Glob);
+	std::printf("       glob at 8 m/s along the face: streak %.1f cm, blob %.1f cm, tail %.1f cm\n", Glance.LengthCm, Glance.BlotCm, Glance.TailCm);
+	SIMTEST_CHECK(Glance.LengthCm > 10 && Glance.LengthCm < 30, "a streak of a hand's length or two");
+	SIMTEST_CHECK(Glance.Along.x > 0.99, "along the way it was going");
+	SIMTEST_CHECK(Glance.TailCm < Glance.BlotCm, "a thin tail to a thicker blob");
+	const FMudStreak Faster = MudStreak(V3(1300, 0, -300), Wall, 3.0, EMudBit::Glob);
+	SIMTEST_CHECK(Faster.LengthCm > Glance.LengthCm, "faster along the face, longer");
+	SIMTEST_CHECK(MudStreak(V3(5000, 0, -300), Wall, 3.0, EMudBit::Spray).LengthCm <= MudStreakConfig::MostCm, "never past the longest");
+	const FMudStreak Clod = MudStreak(V3(800, 0, -300), Wall, 3.0, EMudBit::Clod);
+	SIMTEST_CHECK(Clod.LengthCm < Glance.LengthCm, "a heavy clod stops shorter than a glob");
+	const FMudStreak Hard = MudStreak(V3(0, 0, -2000), Wall, 3.0, EMudBit::Glob);
+	SIMTEST_CHECK(Hard.BlotCm > Square.BlotCm, "harder into the face, a wider blob");
+	// Her own mud striking her side as she goes: its velocity relative to her, so her speed taken off.
+	const V3 Her(0, 1500, 0), Bit(0, 1400, -200); // both going on at ~15 m/s; the bit 1 m/s slower, 2 m/s into her side
+	const FMudStreak Own = MudStreak(Bit - Her, V3(0, 0, 1), 2.0, EMudBit::Spray);
+	SIMTEST_CHECK(Own.LengthCm < 2.0, "her own mud, all but keeping pace with her, leaves a short mark, not a 60 cm streak");
+	// The Niagara system lays the same streak on the trucks' coats: the same sums in its text.
+	std::ifstream In("Tools/mud/niagara_mud.hlsl");
+	std::stringstream Ss;
+	Ss << In.rdbuf();
+	const std::string H = Ss.str();
+	SIMTEST_CHECK(H.find("slen = min(60.0, 0.35 * (vtm * vtm - 1.44) * kshare)") != std::string::npos &&
+			H.find("float kshare = kind == 0 ? 0.5 : (kind == 1 ? 0.8 : 1.0)") != std::string::npos &&
+			H.find("if (vtm >= 1.2)") != std::string::npos,
+		"niagara_mud.hlsl's streak is MudStreak's (slide 0.35, at most 60 cm, from 1.2 m/s, clod 0.5 glob 0.8)");
+	SIMTEST_CHECK(MudStreakConfig::Slide == 0.35 && MudStreakConfig::MostCm == 60.0 && MudStreakConfig::FromMs == 1.2, "MudStreak's own numbers, as the HLSL's");
+}
+
+void Stuck()
+{
+	SIMTEST_SECTION("Rule 4: mud sticks to walls and posts; close strikes thicken one splat; it dries; rain washes it");
+	FMudStuck S;
+	FMudStrike K;
+	K.At = V3(0, 0, 100);
+	K.Normal = V3(1, 0, 0);
+	K.VelRel = V3(-300, 0, 600); // into the wall and upward along it
+	K.SizeCm = 3;
+	K.Kind = EMudBit::Glob;
+	K.Surface = 7;
+	const int A = S.Add(K);
+	SIMTEST_CHECK(S.Splats().size() == 1 && S.Find(A) && S.Find(A)->LengthCm > 0, "a glob striking a wall at a slant sticks as a streak");
+	SIMTEST_CHECK(S.Find(A)->Along.z > 0.99, "running up the wall, the way it was going");
+	const double Thick0 = S.Find(A)->Thick;
+	K.At = V3(0, 1.0, 100);
+	const int B = S.Add(K);
+	SIMTEST_CHECK(B == A && S.Splats().size() == 1 && S.Find(A)->Thick > Thick0, "another just beside it thickens it");
+	K.Surface = 8;
+	SIMTEST_CHECK(S.Add(K) != A && S.Splats().size() == 2, "the same place on something else: its own");
+	K.Surface = 7;
+	K.At = V3(0, 60, 100);
+	S.Add(K);
+	SIMTEST_CHECK(S.Splats().size() == 3, "half a metre off: its own");
+	const std::vector<int> Dirty = S.TakeDirty();
+	SIMTEST_CHECK(Dirty.size() == 3 && S.TakeDirty().empty(), "new splats to draw, once");
+	// A dry day: they dry; an hour later still there.
+	for (int T = 0; T < 3600; ++T) S.Step(1.0, 0.0, 1.0);
+	SIMTEST_CHECK(S.Splats().size() == 3 && S.Find(A)->Wet < 0.05, "a dry hour: dried to a crust, still there");
+	SIMTEST_CHECK(!S.TakeDirty().empty(), "drying is drawn");
+	// Under cover (not open to the sky): rain doesn't wash it.
+	FMudStuck Cover;
+	K.bOpen = false;
+	Cover.Add(K);
+	for (int T = 0; T < 1800; ++T) Cover.Step(1.0, 1.0, 0.0);
+	SIMTEST_CHECK(Cover.Splats().size() == 1, "under a roof, half an hour of rain leaves it");
+	// Heavy rain on the open ones: washed off within a quarter of an hour, and said so.
+	for (int T = 0; T < 900; ++T) S.Step(1.0, 1.0, 0.0);
+	SIMTEST_CHECK(S.Splats().empty(), "a quarter hour of heavy rain washes the open wall clean");
+	SIMTEST_CHECK(S.TakeRemoved().size() == 3, "and each one washed off is said, to take its decal away");
+	// The most kept: the oldest go first.
+	FMudStuckConfig Small;
+	Small.Most = 10;
+	FMudStuck M(Small);
+	int First = 0;
+	for (int I = 0; I < 25; ++I)
+	{
+		K.At = V3(0, I * 50.0, 100);
+		const int Id = M.Add(K);
+		if (I == 0) First = Id;
+	}
+	SIMTEST_CHECK(M.Splats().size() == 10 && !M.Find(First), "past the most kept, the oldest go first");
+}
+
 int main()
 {
 	PickUp();
@@ -344,5 +493,10 @@ int main()
 	Layout();
 	ShaderMatches();
 	Meshes();
+	Speed();
+	Ground();
+	Ford();
+	Streak();
+	Stuck();
 	return SimTest::Finish("mud_test");
 }

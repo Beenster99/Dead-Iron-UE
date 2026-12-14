@@ -17,8 +17,20 @@ VEH = os.path.join(ROOT, "Data", "Vehicles")
 # The nine trucks of the rebuild (the brief: Data/Vehicles kinds drawn from Dead Iron). The box trailer
 # was made in Blender already, in the old plain style; it is brought up to the same detail and checked the
 # same way (TRAILERS), but is not one of the nine.
-KINDS = ("ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane")
-TRAILERS = ("boxtrailer", "cartrailer")
+def _kinds_of(classes):
+    # Data/Vehicles/kinds.json lists every kind (the new-vehicle kit, Docs/NewVehicles.md), so a new
+    # find vehicle started from the kit is checked like the rest.
+    import json
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Data", "Vehicles", "kinds.json")) as f:
+        kinds = json.load(f)["kinds"]
+    return tuple(k for k, v in kinds.items() if v.get("class") in classes)
+
+
+# The nine rebuilt in Blender (the Sixty is a trailer in kinds.json but was rebuilt and is checked as one of
+# them), then any new kind the kit has added since.
+_NINE = ("ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "thane")
+KINDS = _NINE + tuple(k for k in _kinds_of(("truck", "tracked", "swimmer")) if k not in _NINE)
+TRAILERS = tuple(k for k in _kinds_of(("trailer",)) if k not in _NINE)
 
 _CT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 _NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}

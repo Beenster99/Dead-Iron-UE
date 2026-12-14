@@ -28,7 +28,10 @@ struct FMudFlingConfig
 	double HoldG = 2.6;         // g that sticky mud holds against (w² r); watery mud
 	double HoldWetG = 1.2;      //   holds this
 	double LetGo = 2.5;         // load let go a second per unit of (pull over hold - 1)
-	double MostLetGo = 6.0;     //   at most
+	double MostLetGo = 6.0;     //   at most, or MostLetGoSpin x its spin (rad/s), whichever is more: well over the hold,
+	double MostLetGoSpin = 1.0; //   mud is gone within a turn or so, so a faster wheel clears its tread as often as it
+	                            //   turns and the mud thrown goes up with its speed (the person's rule 1, 14 Dec 2026:
+	                            //   "mud sprays are proportional to wheel speeds"); until then it was capped at 6 a second
 	double Tear = 0.10;         // load torn straight from the ground a second per m/s of slip (spinning in the bog)
 	double GlobsPerLoad = 90;   // globs in a whole load of mud
 	double SpecksPerLoad = 1100; // and flecks of spray (700 in 0.11)
@@ -58,6 +61,18 @@ struct FMudWheelIn
 	double Soft = 0;       // the ground's softness at its foot
 	double Water = 0;      // m of water over its foot
 };
+
+// A wheel turning through a ford (the person: "cleaning of mud through the fords"): every part of it that dips
+// under the water line on its way round is washed, so its coat (niagara_mud.hlsl's wheel tile) is washed from its
+// tread in, as far in from its round as the water stands at its foot (Under, a share of its radius: its rim's dish,
+// inside about half of it, only in deep water). Turning, the water scrubs it off in a couple of seconds; standing in
+// it, only soaks it off slowly. Wash: the share of its coat there taken off this step.
+struct FMudFordWash
+{
+	double Under = 0; // 0..1 of its radius, from its round in
+	double Wash = 0;  // 0..1 this step
+};
+FMudFordWash MudFordWash(double WaterDepth, double Radius, double Spin, double Dt);
 
 struct FMudFlingStats
 {

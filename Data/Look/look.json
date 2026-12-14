@@ -664,6 +664,10 @@
   "prop:barrel_03": {
    "name": "Oil drum",
    "about": "A steel drum of oil"
+  },
+  "kind:gunner": {
+   "name": "Ranger",
+   "about": "Ex-army 4x4 cargo truck, the first truck: tough, slow and easy to fix"
   }
  }
 }

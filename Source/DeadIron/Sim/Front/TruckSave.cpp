@@ -150,6 +150,7 @@ std::string SaveTruck(const DeadIronSim::TruckState& S)
 	W.Key("fuel").D(Y.Tank).D(Y.Primed).B(Y.BleedOpen).D(Y.StopLever).B(Y.StopSeized).B(Y.FilterOff).D(Y.Ether).B(Y.Cracked).B(Y.DrainOpen).End();
 	W.Key("oil").D(Y.OilLevel).D(Y.OilAge).D(Y.FilterAge).D(Y.OilTemp).End();
 	W.Key("water").D(Y.Coolant).D(Y.Temp).D(Y.CoolantAge).D(Y.OilInCoolant).End();
+	W.Key("air").D(S.Run.Air).End();   // (V3 M7b: her brake reservoir's air)
 	W.Key("wheels").I((long long)S.Wheels.size());
 	for (const DeadIronSim::WheelState& Wh : S.Wheels) W.D(Wh.Pressure).D(Wh.Seized);
 	W.End();
@@ -219,6 +220,7 @@ bool LoadTruck(const std::string& Text, DeadIronSim::TruckState& S)
 		Y.CoolantAge = L.D();
 		Y.OilInCoolant = L.D();
 	};
+	R["air"] = [&](Line& L) { S.Run.Air = L.D(); };
 	R["wheels"] = [&](Line& L) {
 		const long long N = L.I();
 		for (long long I = 0; I < N; ++I)

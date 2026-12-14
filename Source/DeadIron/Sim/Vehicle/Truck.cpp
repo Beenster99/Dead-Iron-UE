@@ -972,8 +972,9 @@ void TruckSim::Step(TruckState& t, double dt, const ITerrain& Ground, IDig* Dig,
 		// wheel too, and wears free as the wheel is dragged round.
 		if (w.Seized > 0) w.Seized = std::fmax(0.0, w.Seized - (std::fabs(w.Omega) * R * dt) / T.Brakes.FreeAfter);
 		// (A wheel off her: her corner is on its brake drum, which does not turn.)
-		// (D4, RunningGear.h: worn, oily or seized shoes, air in the system, the fluid run low.)
-		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) * RunningGear::BrakeShare(t, i) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized + RunningGear::SeizedShoeDrag(T, t, i);
+		// (D4, RunningGear.h: worn, oily or seized shoes, air in the system, the fluid run low; V3 M7b: the air
+		// help of an air-assisted kit, 1 on a truck without one.)
+		double Brake = *WheelSlot(T, i) && t.IsGone(WheelSlot(T, i)) ? 1e7 : t.Brake * (i < 2 ? T.Brakes.Front : T.Brakes.Rear) * RunningGear::BrakeShare(t, i) * RunningGear::AirAssist(T, t) + (t.Handbrake && i >= 2 ? T.Brakes.Hand * HandHold : 0) + w.Seized * T.Brakes.Seized + RunningGear::SeizedShoeDrag(T, t, i);
 		// (W2, Dead Iron UE) A wet drum loses most of its bite until it dries (Wading.h).
 		if (WT && w.BrakeWet > 0 && Brake < 1e7) Brake *= 1 - WT->Brakes.Fade * w.BrakeWet;
 		// (Very stiff: a brake that can hold the wheel holds it still, it doesn't let it creep.)

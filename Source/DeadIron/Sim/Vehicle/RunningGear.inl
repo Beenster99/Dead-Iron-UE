@@ -40,6 +40,14 @@ constexpr double BearingNm = 60.0, HubHeatRate = 2.6, HubCool = 1.0 / 240.0;
 // (V3 M7) A bent propeller shaft: its drag on each wheel it drives (N m at full, plus with the wheel's spin,
 // at most ShaftMostNm), and the wheel speed (rad/s) at which its shake is full.
 constexpr double ShaftNm = 10.0, ShaftNmPerOmega = 2.0, ShaftMostNm = 100.0, ShaftShakeOmega = 30.0;
+// (V3 M7b) Air-assisted brakes (Docs/V3.md M7b). The governor cuts the compressor out at AirOut bar (120 lb/sq in)
+// and in again at AirIn (100); the help is full from AirFull (80) and the low air buzzer's at AirLow (60); with no
+// air the hydraulics alone give AirNone of the bite. A sound compressor fills the tank at AirFill bar a second
+// per 1000 rpm against an empty tank, less as it fills (to nothing at AirBack bar); a worn one this share less.
+// The tank's own seep (bar a second at cut-out), a leaking line's at its worst, and the air one full push spends.
+constexpr double AirOut = 8.27, AirIn = 6.9, AirFull = 5.5, AirLow = 4.14, AirNone = 0.35;
+constexpr double AirFill = 0.19, AirBack = 10.5, WornFill = 0.8, AirSeep = 0.0008, LineLeak = 0.1, AirPush = 0.22;
+constexpr double PsiPerBar = 14.5038;
 // Brakes: a worn shoe bites this share; an oily one this; air in the system this; and as the fluid runs out the
 // pedal goes to the floor (below LowFluid of the reservoir left).
 constexpr double WornBite = 0.25, OilyBite = 0.25, AirBite = 0.45, LowFluid = 0.35;
@@ -54,6 +62,12 @@ constexpr double OilsShoes = 1.0 / 900.0;
 constexpr double EndPlay = 0.045, BoxPlay = 0.11, WanderShare = 0.6, WanderRate = 0.35;
 // Suspension: a broken leaf leaves the spring this share as stiff; a leaked damper this share.
 constexpr double LeafStiff = 0.55, DamperLeft = 0.18;
+
+double AirAssistOf(const TruckState& t, bool bKit)
+{
+	if (!bKit) return 1.0;
+	return AirNone + (1 - AirNone) * Clamp01(t.Run.Air / AirFull);
+}
 
 double Bite(const TruckState& t)
 {
@@ -255,6 +269,53 @@ double ShaftDrag(const VehicleSpec&, const TruckState& t, int Wheel)
 	return B * std::min(ShaftMostNm, ShaftNm + ShaftNmPerOmega * std::fabs(t.Wheels[size_t(Wheel)].Omega));
 }
 
+// ---- (V3 M7b) air-assisted brakes ----
+bool HasAirBrakes(const VehicleSpec& T, const TruckState& t)
+{
+	return t.AirKit && T.HasSlot("airTank") && !t.IsGone("airCompressor") && !t.IsGone("airTank") && !t.IsGone("airLine");
+}
+double AirBar(const TruckState& t) { return std::max(0.0, t.Run.Air); }
+double AirGaugePsi(const VehicleSpec& T, const TruckState& t) { return t.AirKit && T.HasSlot("airTank") && !t.IsGone("airTank") ? AirBar(t) * PsiPerBar : 0.0; }
+double AirCutOut() { return AirOut; }
+double AirCutIn() { return AirIn; }
+double AirLowWarn() { return AirLow; }
+double AirAssist(const VehicleSpec& T, const TruckState& t) { return AirAssistOf(t, HasAirBrakes(T, t)); }
+double AirHiss(const VehicleSpec& T, const TruckState& t)
+{
+	if (!t.AirKit || !T.HasSlot("airTank")) return 0;
+	return Clamp01(In(t, "airLine", "leak")) * Clamp01(AirBar(t) / AirOut);
+}
+
+void StepAir(const VehicleSpec& T, TruckState& t, double dt)
+{
+	RunGearState& r = t.Run;
+	const double Pushed = std::max(0.0, t.Brake - r.LastBrake);
+	r.LastBrake = t.Brake;
+	if (!t.AirKit || !T.HasSlot("airTank")) return;
+	// (No tank on her, nothing held; a line or compressor off: what is in the tank goes out of the open end.)
+	if (t.IsGone("airTank"))
+	{
+		r.Air = 0;
+		return;
+	}
+	if (t.IsGone("airLine") || t.IsGone("airCompressor"))
+	{
+		r.Air = std::max(0.0, r.Air - r.Air * 0.5 * dt);
+		return;
+	}
+	double P = r.Air;
+	// The compressor, turned by her engine; the governor unloads it at cut-out until the tank falls to cut-in.
+	if (P >= AirOut) r.AirUnloaded = true;
+	else if (P <= AirIn) r.AirUnloaded = false;
+	const double Rpm = std::max(0.0, t.Engine.Rpm);
+	if (!r.AirUnloaded && Rpm > 50)
+		P += AirFill * (Rpm / 1000.0) * (1 - WornFill * Clamp01(In(t, "airCompressor", "worn"))) * std::max(0.0, 1 - P / AirBack) * dt;
+	// Out of it: its seep, a leaking line (faster the fuller), and each push of the pedal.
+	P -= (AirSeep + LineLeak * Clamp01(In(t, "airLine", "leak"))) * (P / AirOut) * dt;
+	P -= AirPush * Pushed * Clamp01(P / AirFull);
+	r.Air = std::max(0.0, P);
+}
+
 // ---- brakes ----
 double BrakeShare(const TruckState& t, int Wheel)
 {
@@ -367,6 +428,7 @@ void Step(const VehicleSpec& T, TruckState& t, double ClutchTorque, double dt)
 {
 	if (T.Tracked) return;
 	RunGearState& r = t.Run;
+	StepAir(T, t, dt);   // (V3 M7b)
 	const int N = NWheels(t);
 	const double Speed = std::fabs(t.Speed);
 

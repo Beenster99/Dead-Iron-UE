@@ -5,7 +5,7 @@
   {"id": "fuel", "name": "Fuel system", "match": ["injection*", "fuel*", "tankGauze", "injector"]},
   {"id": "electrics", "name": "Electrical and lamps", "match": ["starter", "dynamo", "alternator", "charging", "distributor", "coil", "plugs", "plug", "glow", "battery*", "lamp*", "regulator", "fuseBox", "fuse*", "bulb*", "earthStrap", "condenser", "points", "rotor", "distCap", "lead"]},
   {"id": "drivetrain", "name": "Drivetrain", "match": ["gearbox", "shaft*", "axle*", "clutch", "releaseBearing", "joint*", "halfShaft*", "hub*"]},
-  {"id": "brakes", "name": "Brakes and steering", "match": ["drum*", "shoes*", "brakeHose*", "masterCylinder", "trackRodEnd*", "steeringBox"]},
+  {"id": "brakes", "name": "Brakes and steering", "match": ["drum*", "shoes*", "brakeHose*", "masterCylinder", "trackRodEnd*", "steeringBox", "airCompressor", "airTank", "airLine"]},
   {"id": "suspension", "name": "Suspension", "match": ["spring*", "damper*", "shackle*"]},
   {"id": "wheels", "name": "Wheels and tyres", "match": ["wheel*", "roadWheel", "trackPlate"]},
   {"id": "chassis", "name": "Chassis and bumpers", "match": ["bumper", "guard*", "drawbar", "hitch", "jockey", "skirt*", "kerb*"]},

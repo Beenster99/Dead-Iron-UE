@@ -201,6 +201,9 @@ struct FDIUpgradeGauge
 	std::string Dial;
 	DeadIronSim::V3 At;
 	double Radius = 0.021;
+	// (V3 M7b) Its face's facing where it isn't straight back at the driver ("normal", vehicle.json's frame).
+	bool bFacing = false;
+	DeadIronSim::V3 Facing;
 };
 
 // (V5) A crane's or stabiliser legs' moving meshes and numbers, as Tools/vehicle_upgrades/crane_models.py
