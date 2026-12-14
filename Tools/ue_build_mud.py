@@ -12,6 +12,8 @@ ue_build_vehicle_materials.py, whose truck materials read the coat's atlas; safe
   /Game/Mud/NS_DIMudFling   the Niagara GPU system that throws the mud off the tyres (clods, globs, spray),
                             flies it, strikes the scene's distance fields with it, splats it on the trucks and
                             keeps their coats: UDIFxNiagaraBuilder, from Tools/mud/niagara_mud.hlsl
+  /Game/Mud/M_MudStuck      the mud stuck on walls, posts and buildings: a deferred (DBuffer) decal material, its
+                            streak's shape from the decal's colour (Tools/mud/stuck.hlsl; Mud/DIMudStuck.cpp)
   /Game/Mud/RT_MudCoat    the trucks' mud coats, one tile each, written by NS_DIMudFling (Tools/mud/mud_nodes.py;
                             2048 square RGBA8, a UAV)
 Ends "[DeadIron] mud assets PASS".
@@ -184,6 +186,53 @@ if drop:
     assets.save_loaded_asset(drop)
 else:
     ok = False
+
+# ---- The mud stuck on walls, posts and buildings (Mud/DIMudStuck.cpp places the decals) ----
+spath = DIR + "/M_MudStuck"
+if assets.does_asset_exist(spath):
+    assets.delete_asset(spath)
+sm = asset_tools.create_asset("M_MudStuck", DIR, unreal.Material, unreal.MaterialFactoryNew())
+try_set(sm, "material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+try_set(sm, "blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+with open(os.path.join(HERE, "mud", "stuck.hlsl"), "r", encoding="utf-8") as f:
+    scode = f.read()
+uv = node(sm, unreal.MaterialExpressionTextureCoordinate, -1100, 0)
+decal_color_cls = getattr(unreal, "MaterialExpressionDecalColor", None)
+if decal_color_cls is None:
+    unreal.log_error("[DeadIron] mud: no MaterialExpressionDecalColor in this engine: M_MudStuck can't read its splat's state")
+    ok = False
+dcol = node(sm, decal_color_cls, -1100, 150) if decal_color_cls else node(sm, unreal.MaterialExpressionConstant4Vector, -1100, 150)
+outs = []
+for mode, y in ((0, -100), (1, 200)):
+    c = node(sm, unreal.MaterialExpressionCustom, -700, y)
+    try_set(c, "code", scode)
+    try_set(c, "description", "Mud stuck: look" if mode == 0 else "Mud stuck: relief")
+    try_set(c, "output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    ins = []
+    for n in ("UV", "C", "Mode"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", n)
+        ins.append(ci)
+    try_set(c, "inputs", ins)
+    mel.connect_material_expressions(uv, "", c, "UV")
+    mel.connect_material_expressions(dcol, "", c, "C")
+    mel.connect_material_expressions(node(sm, unreal.MaterialExpressionConstant, -900, y + 80, r=float(mode)), "", c, "Mode")
+    outs.append(c)
+scol = node(sm, unreal.MaterialExpressionComponentMask, -400, -150, r=True, g=True, b=True, a=False)
+mel.connect_material_expressions(outs[0], "", scol, "")
+sop = node(sm, unreal.MaterialExpressionComponentMask, -400, -50, r=False, g=False, b=False, a=True)
+mel.connect_material_expressions(outs[0], "", sop, "")
+snrm = node(sm, unreal.MaterialExpressionComponentMask, -400, 150, r=True, g=True, b=True, a=False)
+mel.connect_material_expressions(outs[1], "", snrm, "")
+srough = node(sm, unreal.MaterialExpressionComponentMask, -400, 260, r=False, g=False, b=False, a=True)
+mel.connect_material_expressions(outs[1], "", srough, "")
+mel.connect_material_property(scol, "", unreal.MaterialProperty.MP_BASE_COLOR)
+mel.connect_material_property(sop, "", unreal.MaterialProperty.MP_OPACITY)
+mel.connect_material_property(snrm, "", unreal.MaterialProperty.MP_NORMAL)
+mel.connect_material_property(srough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+mel.recompile_material(sm)
+assets.save_loaded_asset(sm)
+log("mud: M_MudStuck made (decals for mud on walls and posts)")
 
 # ---- The trucks' coats ----
 rt = mud_nodes.atlas()

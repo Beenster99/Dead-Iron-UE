@@ -674,10 +674,18 @@ void UDIMudSubsystem::TileFrame(ADITruck* Truck, FTruckMud& M, double Dt, FVecto
 	// Her wheels, by slot: washed as her lowest band (1, 2), and the mud each tread carries, packing it (3, 4).
 	float Load[8] = {};
 	for (int32 I = 0; I < FMath::Min(8, Truck->Wheels().Num()); ++I) Load[I] = float(FMath::Clamp(MudFling.Load(WheelId(Truck, I)), 0.0, 1.0));
-	// (1, 2: unused. Its walls and its rim's dish are mudded only by what strikes them: its bits, and the bog
-	// pushed onto them as it rolls (the Fling's smears, Feed's wheels).)
-	WheelOut[1] = FVector4f(0.f, 0.f, 0.f, 0.f);
-	WheelOut[2] = FVector4f(0.f, 0.f, 0.f, 0.f);
+	// (Its walls and its rim's dish are mudded only by what strikes them: its bits, and the bog pushed onto them as it
+	// rolls, the Fling's smears.) 1, 2: in a ford, each slot washed as deep as the water stands at its foot, all the
+	// way round as it turns (MudFordWash): the share of its radius under water x 1000, whole, and this frame's wash.
+	float Ford[8] = {};
+	for (int32 I = 0; I < FMath::Min(8, Truck->Wheels().Num()); ++I)
+	{
+		const FDIDrawnWheel& Wl = Truck->Wheels()[I];
+		const DeadIronSim::FMudFordWash Fw = DeadIronSim::MudFordWash(Wl.WaterDepth, Wl.Radius > 0 ? Wl.Radius : 0.4, Wl.Spin, Dt);
+		Ford[I] = float(FMath::FloorToDouble(Fw.Under * 1000.0) + FMath::Min(0.999, Fw.Wash));
+	}
+	WheelOut[1] = FVector4f(Ford[0], Ford[1], Ford[2], Ford[3]);
+	WheelOut[2] = FVector4f(Ford[4], Ford[5], Ford[6], Ford[7]);
 	WheelOut[3] = FVector4f(Load[0], Load[1], Load[2], Load[3]);
 	WheelOut[4] = FVector4f(Load[4], Load[5], Load[6], Load[7]);
 	// 5: how far the tread's packing goes toward its load this frame (filling over about 20 s), and clearing;
@@ -991,7 +999,9 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			Feed.Trucks.Add(F4(Ax, M.Lo.x));
 			Feed.Trucks.Add(F4(Ay, M.Hi.y));
 			Feed.Trucks.Add(F4(Az, M.Lo.z));
-			Feed.Trucks.Add(FVector4f(float(M.Hi.x), float(M.Hi.z), 0.f, 0.f));
+			// (Her velocity along her z and her x, cm/s: her own mud strikes her at its speed less hers, and the air
+			// she drags along behind her carries her rear wheels' spray onto her back; niagara_mud.hlsl.)
+			Feed.Trucks.Add(FVector4f(float(M.Hi.x), float(M.Hi.z), float(FVector::DotProduct(M.Vel, Az)), float(FVector::DotProduct(M.Vel, Ax))));
 			++Feed.TruckCount;
 			if (M.Tile > 0) TileFrame(Truck, M, Dt, &Feed.Tiles[(M.Tile - 1) * TileFloats], &Feed.Tiles[(M.Tile + Tiles / 2 - 1) * TileFloats]);
 		}
@@ -1091,6 +1101,17 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	if (Drawn)
 		for (const FMudJetHit& H : Drawn->TakeJetHits())
 		{
+			// A bit of mud struck something to stick to (a wall, a post, the shed; or the ground, which the trace
+			// finds and leaves be): stuck there (FDIMudStuck), counted as a strike on anything.
+			if (H.Scrub <= -9.5f)
+			{
+				const float Code = -H.Scrub - 10.f;
+				const int32 Kind = FMath::Clamp(FMath::FloorToInt(Code + 0.001f), 0, 2);
+				const double SizeCm = FMath::Clamp(double(Code - Kind) / 5.0, 0.001, 0.2) * 100.0;
+				Drawn->Stuck().Strike(GetWorld(), H.At, H.Vel, Kind, SizeCm);
+				++MudStrikes[0];
+				continue;
+			}
 			// (A bit of mud's strike: counted, what it met, for the log.)
 			if (H.Scrub < 0.f)
 			{
@@ -1124,6 +1145,8 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 		}
 	// (Half a second of them at most: what nobody took by then is stale.)
 	if (JetHits.Num() > 900) JetHits.RemoveAt(0, JetHits.Num() - 900);
+	// The mud on walls and posts: drying, the rain washing it, its decals kept in step.
+	if (Drawn) Drawn->Stuck().Tick(GetWorld(), Dt);
 	// The jet's water, then the frame's spots.
 	Feed.ShedStart = Feed.Throws;
 	for (int32 I = 0; I + 1 < WaterDue.Num(); I += 2)
@@ -1163,8 +1186,9 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 	if (Clock - LogClock > 30.0 && TotalBits > LoggedBits)
 	{
 		LogClock = Clock;
-		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %lld bits flung (%lld globs and clods) since the start, %lld of bow wave; about %d in the air; %d trucks; rays met %lld ground (%lld in a truck's box), %lld truck, %lld wheel"), TotalBits,
-			TotalGlobs, TotalBows, InAir(), Trucks.Num(), MudStrikes[0], MudStrikesInBox, MudStrikes[1], MudStrikes[2]);
+		UE_LOG(LogDIMud, Log, TEXT("DI MUD: %lld bits flung (%lld globs and clods) since the start, %lld of bow wave; about %d in the air; %d trucks; rays met %lld ground (%lld in a truck's box), %lld truck, %lld wheel; %s"), TotalBits,
+			TotalGlobs, TotalBows, InAir(), Trucks.Num(), MudStrikes[0], MudStrikesInBox, MudStrikes[1], MudStrikes[2],
+			Drawn ? *Drawn->Stuck().Describe() : TEXT("nothing stuck"));
 		LoggedBits = TotalBits;
 	}
 }
