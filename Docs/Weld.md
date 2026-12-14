@@ -78,7 +78,8 @@ from the shed.
 - `UDIWeldSubsystem::PlaceOn`: the plate placed freely (`Sim/Weld/Plate.h` `PlaceFree`: over the hole under it,
   its size clamped), then draped on the panel (`Sim/Weld/Drape.h` `DrapeOn`: a grid of rays down the plate's face on
   to the part's triangles, misses filled from their neighbours) and laid on its mean normal (`LieOn`); refused if
-  it hangs off the panel. Drapes are cached; `SimTest/Weld` checks the drape on every truck's doors (flush within
+  it hangs off the panel (the player's own shape only: the automatic cut is trimmed to the metal under it,
+  `TrimToPanel`, and always goes on, or a hole on a lip thinner than `smallestCm` could never be closed). Drapes are cached; `SimTest/Weld` checks the drape on every truck's doors (flush within
   2.5 mm, every run found where it lies).
 - `DIConditionLook`: one procedural mesh a part (`WeldPlates`): per plate a section for the draped plate
   (`PlateOf`, /Game/Weld/M_DIWeldPlate: blasted steel or the panel's paint) and one for its beads (`BeadOf`: the

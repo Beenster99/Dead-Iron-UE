@@ -174,7 +174,9 @@ bool UDIWeldSubsystem::PlaceOn(FName Kind, FName Part, const UStaticMesh* Mesh, 
 			P = Again;
 		}
 		const DeadIronWeld::Drape& On = DrapeOf(Kind, Part, P, Mesh);
-		if (On.Valid() && On.Missed > 0.3)
+		// (The player's own shape only. A cut on a lip thinner than the smallest plate always hangs over: refused, the Ranger's
+		// and the Surveyor's doors could never be made sound, 14 Dec 2026.)
+		if (!bCut && On.Valid() && On.Missed > 0.3)
 		{
 			if (Why) *Why = "It hangs off the panel's edge: bring it in, or make it smaller.";
 			return false;

@@ -168,7 +168,7 @@ Drape DrapeOn(const Panel& Pn, const PartPlate& P, double StepM)
 	std::deque<size_t> Q;
 	for (size_t K = 0; K < Count; ++K)
 		if (Known[K]) Q.push_back(K);
-	if (Q.empty()) return Drape();
+	// (Nothing under it anywhere, on an edge with no face to lie on: flat, all Missed, so a plate stuck there is still drawn.)
 	while (!Q.empty())
 	{
 		const size_t K = Q.front();
@@ -237,7 +237,7 @@ void LieOn(PartPlate& P, const Drape& D, double ThickM)
 
 bool TrimToPanel(PartPlate& P, const Drape& D, double LeastHalfM)
 {
-	if (!D.Valid()) return false;
+	if (!D.Valid() || D.Missed >= 1.0) return false;
 	const double Su1 = 2 * D.HalfU / (D.Nu - 1), Sv1 = 2 * D.HalfV / (D.Nv - 1);
 	// The grid's points on the plate itself (not the margin round it): Lo..Hi across U and V.
 	int Lo[2] = {int(std::ceil((D.HalfU - P.HalfU) / Su1 - 1e-6)), int(std::ceil((D.HalfV - P.HalfV) / Sv1 - 1e-6))};
