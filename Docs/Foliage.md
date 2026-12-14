@@ -71,7 +71,8 @@ in a run of their own first (`DI_SCANS=only`, then `Tools/map/ue_foliage.py`; a 
 stopped). Delete `_DIStatic` to make them again.
 All this needs `r.Nanite.Foliage=1` (`Config/DefaultEngine.ini`) and the plugins `NaniteAssemblyEditorUtils`
 (editor only) and `ProceduralVegetationEditor` (the game too: the master uses its functions and textures). A tree
-that can't be copied is warned about and keeps the game's own model.
+that can't be copied is warned about and keeps the game's own model. So does a scan with no material of its own
+(Megascans' wild grass, grass clumps and tundra grass come from Fab without one).
 
 A kind with no scan keeps the game's own; far chunks keep the game's far models unless a scan has its own;
 a broadleaf scan with no bare model leaves winter to the game's bare one.
@@ -95,8 +96,8 @@ bounce turns the woods green at night.
 ## Unreal build
 
 `Tools/map/ue_foliage.py` imports the models, makes the tree and plant materials (ground colour from the
-estate's runtime virtual texture, wetness and seasons from `MPC_Weather`) and places both actors. The
-map's builder calls `ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)`; run on its own it opens
+ground's weight pictures, wetness and seasons from `MPC_Weather`) and places both actors. The
+map's builder calls `ue_foliage.place(frame)`; run on its own it opens
 `/Game/Maps/Estate`, places and saves. `DI_TREES=off` skips the trees, `DI_FOLIAGE_REIMPORT=1` reimports.
 
 ## Tests

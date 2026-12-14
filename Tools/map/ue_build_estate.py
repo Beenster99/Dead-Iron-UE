@@ -827,21 +827,27 @@ def weights_by_position(g, weights):
     return [(a4, ""), (b4, ""), (b_hi, "")]
 
 
+def macro_tint(g, colour, w):
+    """The macro picture laid on a ground colour (the plants take it too: ue_foliage.py ground_colour)."""
+    macro = getattr(g, "_macro", None)
+    if macro is None:
+        return colour
+    e = g.custom(MACRO, ["C", "M", "W0", "W1", "W2"] + list(MACRO_TINTS), F3, "Ground: macro (heather, bracken, wet, swathes)")
+    g.link(colour, e, "C")
+    g.link(macro, e, "M")
+    for i, src in enumerate(w):
+        g.link(src[0], e, "W%d" % i, src[1])
+    for pin, v in MACRO_TINTS.items():
+        g.link(g.const(v), e, pin)
+    return e
+
+
 def ground_look(g, tex, spec, w, mpc, mpc_names):
     """The ground's look from the weights w: (base, base_out, rough, rough_out, normal_ts, colour, rough1),
     base and rough with the weather's wetness laid on. Shared by M_EstateGround and MF_GroundSurface."""
     layers = ground_layers(g, tex, spec)
     colour = blend(g, layers, 0, w)
-    macro = getattr(g, "_macro", None)
-    if macro is not None:
-        e = g.custom(MACRO, ["C", "M", "W0", "W1", "W2"] + list(MACRO_TINTS), F3, "Ground: macro (heather, bracken, wet, swathes)")
-        g.link(colour, e, "C")
-        g.link(macro, e, "M")
-        for i, src in enumerate(w):
-            g.link(src[0], e, "W%d" % i, src[1])
-        for pin, v in MACRO_TINTS.items():
-            g.link(g.const(v), e, pin)
-        colour = e
+    colour = macro_tint(g, colour, w)
     normal_ts = blend(g, layers, 1, w)
     rough = blend(g, layers, 2, w)
     rough1 = g.node(unreal.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False)
@@ -1629,13 +1635,13 @@ def build():
     if ue_estate_sites is not None:
         ue_estate_sites.place(feats, frame, {"stone": stone})
     # The trees and the ground plants (the foliage's Tools/map/ue_foliage.py, when it's there): they take
-    # their colour at the root from the ground's virtual texture. DI_TREES=off leaves the trees out.
+    # their colour at the root from the ground's weight pictures. DI_TREES=off leaves the trees out.
     try:
         import ue_foliage
     except ImportError:
         ue_foliage = None
     if ue_foliage is not None:
-        ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)
+        ue_foliage.place(frame)
     else:
         warn("no Tools/map/ue_foliage.py: the estate is bare of trees and plants")
     if not levels.save_current_level():

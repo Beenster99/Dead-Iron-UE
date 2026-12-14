@@ -3,7 +3,7 @@
 Called by Tools/map/ue_build_estate.py once the level is made:
 
     import ue_foliage
-    ue_foliage.place(frame, rvt=rvt, rvt_kind=kind)
+    ue_foliage.place(frame)
 
 or on its own, on the estate level as it is (it opens /Game/Maps/Estate, replaces its trees and plants,
 and saves it):
@@ -22,8 +22,8 @@ What it makes:
   /Game/Map/Foliage/M_Tree          the trees (torque-shed-ue's M_Tree): vertex colour, two-sided foliage
                                     shading, wind (MPC_Weather Wind, WindX, WindY), the seasons (LeafFresh,
                                     LeafTurn, LeafDrop), leaf glow under the sky (LeafGlow), wet bark (WetForest)
-  /Game/Map/Foliage/M_Foliage*      the plants: vertex colour, the ground's colour at their roots from the
-                                    estate's virtual texture (RVT_EstateGround), wind, wet (Wetness)
+  /Game/Map/Foliage/M_Foliage*      the plants: vertex colour, the ground's colour at their roots and
+                                    from afar (the ground's weight pictures), wind, wet (Wetness)
   in the level: "Trees" (ADIFoliage) and "GroundPlants" (ADIFoliageCover), always loaded; they plant
                 everything at Play and keep it near the camera themselves.
 
@@ -62,6 +62,10 @@ levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 # of that it lets through (two-sided foliage's subsurface colour). Together they stay near 0.5 at most.
 LEAF_MOST = 0.3
 LEAF_THROUGH = (0.45, 0.55, 0.2)
+
+# How much of the ground's colour a plant takes by 100 m, and how much of its own normal it's lit by (the rest: straight up).
+GROUND_FAR = 0.85
+BLADE_NORMAL = 0.2
 
 # How many of a scanned kind's whole plants are used (each takes a minute or more to convert, and memory in game).
 SCAN_VARIANTS = 2
@@ -399,10 +403,49 @@ def grade_green(g, base):
     return g.lerp(g.k(src, 0.85), graded, green)
 
 
-def foliage_material(rvt, rvt_kind, blend, name):
-    """The plants: vertex colour (a little varied per plant), the ground's colour at the roots from the
-    estate's virtual texture, two-sided foliage shading, occlusion from the vertex alpha, wind (UV y is how
-    far each vertex may move), darker and glossier in the wet."""
+def estate_library():
+    """Tools/map/ue_build_estate.py's makers (imported without building the estate)."""
+    was = os.environ.get("DI_ESTATE_LIBRARY")
+    os.environ["DI_ESTATE_LIBRARY"] = "1"
+    try:
+        here = os.path.join(project(), "Tools", "map")
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import ue_build_estate
+        return ue_build_estate
+    finally:
+        if was is None:
+            del os.environ["DI_ESTATE_LIBRARY"]
+        else:
+            os.environ["DI_ESTATE_LIBRARY"] = was
+
+
+def ground_colour(m):
+    """The estate ground's colour at a plant's place: each layer's calibrated albedo (textures.json) by the
+    ground's own weight pictures, with the macro picture's heather, bracken and swathes. Raises without
+    the pictures. (14 Dec) The plants read RVT_EstateGround until then, which came back far too dark in the game:
+    far mats wearing it alone drew at 0.28 of the ground's brightness, against 0.51 in plain grass colour."""
+    E = estate_library()
+    man = json.load(open(os.path.join(E.terrain_dir(), "terrain.json")))
+    tex = [unreal.load_asset("/Game/Map/T_Estate" + n) if eal.does_asset_exist("/Game/Map/T_Estate" + n) else None
+           for n in ("Weights_A", "Weights_B", "Macro")]
+    if not man.get("weights") or tex[0] is None or tex[1] is None:
+        raise RuntimeError("no ground weight pictures (Tools/map/ue_build_estate.py)")
+    info = dict(man["weights"], macro_tex=tex[2])
+    roles = json.load(open(os.path.join(project(), "Tools", "map", "textures.json")))["roles"]
+    plain = {r["layer"]: tuple(r["albedo"]) for r in roles.values() if r.get("layer", -1) >= 0 and r.get("albedo")}
+    g = E.Graph(m)
+    g.y = 2500
+    w = E.weights_by_position(g, (tex[0], tex[1], info))
+    return E.macro_tint(g, E.blend(g, [(g.const(plain.get(k, (0.12, 0.12, 0.08))),) for k in range(8)], 0, w), w)
+
+
+def foliage_material(blend, name, baked=False):
+    """The plants: vertex colour (a little varied per plant), the ground's colour at the roots and more of it
+    with distance (ground_colour; not on a baked map, whose ground the estate's pictures don't show), two-sided
+    foliage shading, occlusion from the vertex alpha, wind (UV y is how far each vertex may move), darker and
+    glossier in the wet. Lit mostly as the ground they stand on is: thin blades by their own normals drew a
+    field's far mats as dark stripes, half the ground's brightness in the same colour (14 Dec, Si-Beast)."""
     m = fresh(name, FOLIAGE_DEST, unreal.Material, unreal.MaterialFactoryNew())
     g = Graph(m)
     foliage_flags(m)
@@ -411,11 +454,15 @@ def foliage_material(rvt, rvt_kind, blend, name):
     base = g.mul(vc, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
     h = g.mask(g.node(unreal.MaterialExpressionTextureCoordinate), g=True)
     base = grade_green(g, base)
-    if rvt is not None and blend > 0:
+    if not baked and blend > 0:
         try:
-            s = g.node(unreal.MaterialExpressionRuntimeVirtualTextureSample, -900, virtual_texture=rvt, material_type=rvt_kind)
+            s = ground_colour(m)
             f = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.35))
-            base = g.lerp(base, s, g.lerp(g.const(0.75 * blend), g.const(0.22 * blend), f), b_out="BaseColor")
+            near = g.lerp(g.const(0.75 * blend), g.const(0.22 * blend), f)
+            # (From 25 m to 100 m a plant melts into the ground's colour: its own far share, GROUND_FAR.)
+            d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
+            far = g.op(unreal.MaterialExpressionSaturate, d)
+            base = g.lerp(base, s, g.lerp(near, g.const(max(GROUND_FAR * blend, 0.22 * blend)), far))
         except Exception as e:  # noqa: BLE001
             warn("no ground colour at the plants' roots (%s)" % e)
     base = wet_darken(g, base, "Wetness")
@@ -431,6 +478,9 @@ def foliage_material(rvt, rvt_kind, blend, name):
     rough = g.lerp(g.const(0.92), g.const(0.74), wp(g, "Wetness"))
     mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(g.const(0.1), "", unreal.MaterialProperty.MP_SPECULAR)
+    try_set(m, "tangent_space_normal", False)
+    up = g.lerp(g.const((0.0, 0.0, 1.0)), g.node(unreal.MaterialExpressionVertexNormalWS), g.const(BLADE_NORMAL))
+    mel.connect_material_property(up, "", unreal.MaterialProperty.MP_NORMAL)
     mel.connect_material_property(foliage_wind(g, h, pir), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     mel.recompile_material(m)
     eal.save_loaded_asset(m)
@@ -811,6 +861,19 @@ def prepare_scans():
                 unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
 
 
+def drawable(path):
+    """Whether a scan has a real material in every slot. Megascans' grasses come from Fab without one (Torque Shed
+    gives them its own): they'd draw as the engine's grid, so the game's own plant stays (14 Dec)."""
+    mesh = unreal.load_asset(path)
+    slots = [m.get_editor_property("material_interface") for m in mesh.get_editor_property("static_materials")] if mesh else []
+    for m in slots or [None]:
+        base = m.get_base_material() if m is not None else None
+        if base is None or base.get_name() in ("WorldGridMaterial", "DefaultMaterial"):
+            warn("scan %s has no material of its own: the game's own model stays" % path.split(".")[-1])
+            return False
+    return True
+
+
 def mesh_height(mesh):
     """cm, the mesh's own bounding box height (before any instance scale)."""
     try:
@@ -838,7 +901,7 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
             continue
         if kind not in found:
             sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
-            found[kind] = scanned_meshes(root, [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", []))
+            found[kind] = [p for p in scanned_meshes(root, [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", [])) if drawable(p)]
         var = found[kind]
         if not var:
             out.append((None, 1.0))
@@ -921,7 +984,7 @@ def place_trees(frame, again):
     return frame
 
 
-def place_plants(frame, rvt, rvt_kind, again):
+def place_plants(frame, baked, again):
     spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Foliage", "foliage.json")
     spec = json.load(open(spec_path))
     files = [(s["name"], os.path.join(project(), s["mesh"])) for s in spec["species"]]
@@ -935,7 +998,8 @@ def place_plants(frame, rvt, rvt_kind, again):
     for s in spec["species"]:
         gb = round(float(s.get("ground_blend", 1.0)), 2)
         if gb not in mats:
-            mats[gb] = foliage_material(rvt, rvt_kind, gb, "M_Foliage" if gb == 1.0 else "M_Foliage_Blend%02d" % round(gb * 100))
+            name = "M_BakedFoliage" if baked else "M_Foliage"
+            mats[gb] = foliage_material(gb, name if gb == 1.0 else "%s_Blend%02d" % (name, round(gb * 100)), baked)
         mesh = meshes.get(s["name"])
         if mesh is not None:
             plant_nanite(mesh, material=mats[gb])
@@ -979,20 +1043,17 @@ def clear_old():
         log("removed %d old foliage actors" % n)
 
 
-def place(frame=None, rvt=None, rvt_kind=None):
+def place(frame=None, baked=False):
     """Into the level open now: imports the meshes (those not yet imported, or all with DI_FOLIAGE_REIMPORT=1),
     makes the materials and adds the Trees and GroundPlants actors (removing old ones). `frame` is the
-    importer's (yaw, mirror, scale) as the level builder found it (worked out here when None); `rvt` the
-    estate's ground virtual texture, for the plants' colour at their roots. Returns the frame used."""
+    importer's (yaw, mirror, scale) as the level builder found it (worked out here when None);
+    `baked`: for a baked map's level (the plants keep their own colours there). Returns the frame used."""
     again = os.environ.get("DI_FOLIAGE_REIMPORT", "") == "1"
     clear_old()
     weather_mpc()
-    if rvt is None and eal.does_asset_exist("/Game/Map/RVT_EstateGround"):
-        rvt = unreal.load_asset("/Game/Map/RVT_EstateGround")
-        rvt_kind = rvt.get_editor_property("material_type") if rvt else None
     if os.environ.get("DI_TREES", "on").lower() != "off":
         frame = place_trees(frame, again) or frame
-    frame = place_plants(frame, rvt, rvt_kind, again) or frame
+    frame = place_plants(frame, baked, again) or frame
     return frame
 
 
