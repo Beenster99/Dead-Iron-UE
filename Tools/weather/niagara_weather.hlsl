@@ -20,7 +20,10 @@
 //   Wind      x, y the wind (gusting), z how hard it gusts now 0..1
 //   Gust      x gust 0..1, y, z the way the wind blows, w the curtains' phase
 //   Fall      the mean fall speed                 Life   the near drops' lifetime
-//   Shape     x width at the eye, y width per cm away, z stretch (s of motion drawn), w longest streak
+//   Px        one drawn pixel's width on what is 1 cm away (the view's angle over the pixels drawn across it)
+//   Shape     x a middling drop's width (its own: 1 to 2 mm), z stretch (s of motion drawn), w longest streak
+//   TruckAt   the nearest truck's middle from the camera, TruckX  x, y her nose's way (unit), z half her length,
+//             w half her width (0: none near), TruckVel her velocity: where the drops that ping off her land
 //   Alpha     x near, y far opacity               Tint   colour (rgb)
 //   Flake     x a flake's size, y how hard the air swirls them
 //   Mist      x opacity, y swirl, z size          Splash x how hard it hits (droplet speed), y droplet opacity
@@ -110,9 +113,15 @@ if (again)
 }
 float3 rv = v - U_EyeVel;
 float dist = length(cp - eye);
-float width = (U_Shape.x + dist * U_Shape.y) * Wide;
+// As wide as the drop is: most 1 to 2 mm, a few near 4. Narrower than a pixel and a half it is drawn that wide and
+// as much fainter as it covers less of it, so a far drop is a faint hair and never a fat dash. (Until 0.16.0 it was
+// 2.5 mm plus 1.2 mm a metre away, four times that in the far layer: 6 cm at 10 m. "surely these arent realistic
+// sized rain drops".)
+float own = U_Shape.x * lerp(0.6, 2.0, s.x * s.x * s.x);
+float width = max(own, dist * U_Px * 1.5);
+float cover = max(own / width, 0.12);
 float len = clamp(length(rv) * U_Shape.z * Stretch, width, min(U_Shape.w * Longest, dist * 0.25 + width));
-float fade = smoothstep(Fade.x, Fade.y, dist) * (1.0 - smoothstep(Fade.z, Fade.w, dist));
+float fade = cover * smoothstep(Fade.x, Fade.y, dist) * (1.0 - smoothstep(Fade.z, Fade.w, dist));
 if (dist < Nearest || again) fade = 0.0;
 float across = dot(cp.xy, U_Gust.yz) * 0.01;
 float curtain = 1.0 - saturate(U_Gust.x) * 0.55 * (0.5 + 0.5 * sin(across * 0.2513 - U_Gust.w));
@@ -233,12 +242,13 @@ Particles.Color = float4(U_Tint.rgb, saturate(LayerAlpha * fade));
 // the cover picture says how high rain stops round there (in 50 cm cells: a truck's bonnet and her cab's roof
 // share one), and the scene's depth finds the surface itself, its place and which way it faces. A splash goes
 // only where that surface is in view, faces up and is open to the sky (as high as the cover picture's stop
-// over it: not under a roof, a cab or a truck). Four droplets a splash, a crown of a millimetre or two thrown
-// up off the surface (along its normal) and out all round it, the four spaced round the crown: they share a
-// place, picked by a hash of the group and the frame. (Off the cover picture's cell heights alone they hung
+// over it: not under a roof, a cab or a truck). Six droplets a splash: five a crown of 2 to 4 mm thrown up a few
+// centimetres off the surface (along its normal) and out all round it, the sixth the bounce, straight up the middle
+// and highest; each falls back and is gone as it lands. They share a place, picked by a hash of the group and the
+// frame. (Off the cover picture's cell heights alone they hung
 // in the air over a bonnet or sank into a cab's roof.)
 float3 eye = U_Eye;
-uint grp = (uint)(ExecIndex() / 4);
+uint grp = (uint)(ExecIndex() / 6);
 uint h = grp * 747796405u + (uint)(Engine.Time * 240.0) * 2891336453u + 12345u;
 h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
 float r1 = (float)(h & 0xffffu) / 65535.0;
@@ -247,7 +257,7 @@ float rad = 700.0 * sqrt(r1) + 60.0;
 float ang = r2 * 6.2831853;
 float3 cp = eye + U_Lead * 0.3 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
 //@cover
-float life = lerp(0.12, 0.24, rand(1.0f));
+float life = 0.2;
 float3 n = float3(0.0, 0.0, 1.0);
 if (stopZ < eye.z - 1500.0) life = 0.0;
 else if (stopWater > 0.5) cp.z = stopZ + 0.5;
@@ -278,15 +288,18 @@ else
     cp = blades ? float3(hitAt.xy, stopThere + 0.5) : hitAt + hitN * 0.3;
     n = blades ? float3(0.0, 0.0, 1.0) : normalize(hitN);
 }
-// The crown: each of the four a quarter round from the last, a little uneven.
-float way = r1 * 41.0 + ((float)(ExecIndex() % 4) + (rand(1.0f) - 0.5) * 0.5) * 1.5707963;
+// The crown: each of the five a fifth round from the last, a little uneven; the sixth up its middle.
+bool mid = ExecIndex() % 6 == 5;
+float way = r1 * 41.0 + ((float)(ExecIndex() % 6) + (rand(1.0f) - 0.5) * 0.5) * 1.2566371;
 float3 t1 = normalize(cross(n, abs(n.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0)));
 float3 t2 = cross(n, t1);
-float spread = lerp(25.0, 70.0, rand(1.0f)) * U_Splash.x;
-float size = lerp(0.25, 0.45, rand(1.0f));
+float spread = (mid ? 8.0 : lerp(30.0, 75.0, rand(1.0f))) * U_Splash.x;
+float lift = (mid ? lerp(110.0, 170.0, rand(1.0f)) : lerp(55.0, 115.0, rand(1.0f))) * U_Splash.x;
+float size = mid ? lerp(0.3, 0.42, rand(1.0f)) : lerp(0.18, 0.32, rand(1.0f));
+if (life > 0.0) life = 2.0 * lift * max(n.z, 0.3) / 980.0 + 0.02; // (up and back down)
 float4 s = float4(U_Splash.y * lerp(0.6, 1.0, rand(1.0f)), size, rand(1.0f), 0.0);
 Particles.Position = cp;
-Particles.Velocity = (t1 * cos(way) + t2 * sin(way)) * spread + n * lerp(70.0, 150.0, rand(1.0f)) * U_Splash.x;
+Particles.Velocity = (t1 * cos(way) + t2 * sin(way)) * spread + n * lift;
 Particles.Lifetime = life;
 Particles.DIState = s;
 Particles.SpriteSize = float2(size, size);
@@ -300,18 +313,83 @@ v.z -= 980.0 * dt;
 float3 cp = Particles.Position + v * dt;
 float na = saturate(Particles.NormalizedAge);
 float dist = length(cp - U_Eye);
-float least = dist * 0.0012;
+// (Its own size; narrower than a pixel and a half, that wide and as much fainter.)
+float least = dist * U_Px * 1.5;
 float size = s.y;
 float faint = 1.0;
-if (size < least) { faint = (size / least) * (size / least); size = least; }
+if (size < least) { faint = max(size / least, 0.1); size = least; }
 Particles.Position = cp;
 Particles.Velocity = v;
-Particles.SpriteSize = float2(size, max(size, length(v - U_EyeVel) * 0.02));
-Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - na * na)));
+Particles.SpriteSize = float2(size, clamp(length(v - U_EyeVel) * 0.0167, size, 12.0));
+Particles.Color = float4(U_Tint.rgb, saturate(s.x * faint * (1.0 - na * na * na * na)));
+//== PING_SPAWN
+// The drops that strike the nearest truck: pinging off her bonnet, roof, wings and bed, hard, so they bounce higher
+// and wider than off the ground, and go along with her (they leave the metal she carries at her own speed). Up to
+// five places tried over her plan for one where the scene's depth has her: in view, facing up a little, open to the
+// sky. Four droplets a drop, one of them straight up.
+float3 eye = U_Eye;
+uint grp = (uint)(ExecIndex() / 4);
+float life = 0.0;
+float3 cp = eye;
+float3 n = float3(0.0, 0.0, 1.0);
+float turn = 0.0;
+float3 mid0 = eye + U_TruckAt;
+float2 nose = U_TruckX.xy;
+float2 side = float2(-nose.y, nose.x);
+for (uint k = 0u; k < 5u && life <= 0.0 && U_TruckX.w > 1.0 && U_Cover.z > 0.5; ++k)
+{
+    uint h = grp * 747796405u + (uint)(Engine.Time * 240.0) * 2891336453u + k * 277803737u + 54321u;
+    h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16;
+    float r1 = (float)(h & 0xffffu) / 65535.0;
+    float r2 = (float)(h >> 16) / 65535.0;
+    float2 at = mid0.xy + nose * (r1 * 2.0 - 1.0) * U_TruckX.z + side * (r2 * 2.0 - 1.0) * U_TruckX.w;
+    int nc = (int)(U_Cover.y + 0.5);
+    int2 cc = (int2)floor((U_CoverEye.xy + at - eye.xy) / U_Cover.x);
+    cc = ((cc % nc) + nc) % nc;
+    float4 tx = float4(0.0, 0.0, 0.0, 0.0);
+    CoverTex.LoadTexture2D(cc.x, cc.y, 0, tx);
+    // (Her height there is the cover picture's, or about her bonnet's where that cell is a frame or two old.)
+    float z = tx.r - U_CoverEye.z + eye.z;
+    if (z < mid0.z || z > mid0.z + 350.0) z = mid0.z + 60.0;
+    float sceneDepth = -1.0;
+    float3 cam = float3(0.0, 0.0, 0.0);
+    bool inView = false;
+    float3 hitAt = float3(0.0, 0.0, 0.0);
+    float3 hitN = float3(0.0, 0.0, 1.0);
+    Collision.QuerySceneDepthGPU(float3(at, z), sceneDepth, cam, inView, hitAt, hitN);
+    if (!inView || sceneDepth <= 0.0 || hitN.z < 0.2) continue;
+    float2 off = hitAt.xy - mid0.xy;
+    if (abs(dot(off, nose)) > U_TruckX.z || abs(dot(off, side)) > U_TruckX.w || hitAt.z < mid0.z - 10.0) continue;
+    int2 c2 = (int2)floor((U_CoverEye.xy + hitAt.xy - eye.xy) / U_Cover.x);
+    c2 = ((c2 % nc) + nc) % nc;
+    CoverTex.LoadTexture2D(c2.x, c2.y, 0, tx);
+    // (Under her roof or her load's: dry.)
+    if (hitAt.z < tx.r - U_CoverEye.z + eye.z - 90.0) continue;
+    cp = hitAt + hitN * 0.3;
+    n = normalize(hitN);
+    turn = r1 * 41.0;
+    life = 1.0;
+}
+bool mid = ExecIndex() % 4 == 3;
+float way = turn + ((float)(ExecIndex() % 4) + (rand(1.0f) - 0.5) * 0.6) * 2.0943951;
+float3 t1 = normalize(cross(n, abs(n.z) < 0.9 ? float3(0.0, 0.0, 1.0) : float3(1.0, 0.0, 0.0)));
+float3 t2 = cross(n, t1);
+float lift = mid ? lerp(150.0, 260.0, rand(1.0f)) : lerp(70.0, 170.0, rand(1.0f));
+float spread = mid ? lerp(5.0, 40.0, rand(1.0f)) : lerp(50.0, 130.0, rand(1.0f));
+float size = lerp(0.18, 0.35, rand(1.0f));
+if (life > 0.0) life = 2.0 * lift / 980.0 * lerp(0.8, 1.1, rand(1.0f));
+Particles.Position = cp;
+Particles.Velocity = U_TruckVel + (t1 * cos(way) + t2 * sin(way)) * spread + n * lift;
+Particles.Lifetime = life;
+Particles.DIState = float4(saturate(U_Splash.y * 1.3) * lerp(0.7, 1.0, rand(1.0f)), size, rand(1.0f), 0.0);
+Particles.SpriteSize = float2(size, size);
+Particles.Color = float4(U_Tint.rgb, 0.0);
+Particles.DynamicMaterialParameter = float4(0.0, 0.3, 0.5, 0.0);
 //== RING_SPAWN
 // A ring spreading where a drop hits water (a burn, a ford, the sea, as the cover picture marks it), lying
-// flat on its surface: on water only, never on the ground, a roof or a panel (the crown's droplets are those).
-// Up to six places tried for one on water.
+// flat on its surface; up to six places tried for one on water. With none there, the flat of a drop's impact on a
+// hard wet surface in view (concrete, a panel, bare ground; not grass): a thin ring a few centimetres across, gone
+// in a seventh of a second.
 float3 eye = U_Eye;
 float life = 0.0;
 float3 cp = eye;
@@ -331,11 +409,33 @@ for (int k = 0; k < 6 && life <= 0.0; ++k)
     cp = float3(at.xy, tx.r - U_CoverEye.z + eye.z + 0.3);
     life = lerp(0.35, 0.6, rand(1.0f));
 }
+float3 n = float3(0.0, 0.0, 1.0);
+float widest = lerp(6.0, 12.0, rand(1.0f));
+if (life <= 0.0 && U_Cover.z > 0.5)
+{
+    float rad = 450.0 * sqrt(rand(1.0f)) + 80.0;
+    float ang = rand(1.0f) * 6.2831853;
+    cp = eye + U_Lead * 0.3 + float3(cos(ang) * rad, sin(ang) * rad, 0.0);
+    //@cover
+    float sceneDepth = -1.0;
+    float3 cam = float3(0.0, 0.0, 0.0);
+    bool inView = false;
+    float3 hitAt = float3(0.0, 0.0, 0.0);
+    float3 hitN = float3(0.0, 0.0, 1.0);
+    Collision.QuerySceneDepthGPU(float3(cp.xy, stopZ), sceneDepth, cam, inView, hitAt, hitN);
+    if (stopWater < 0.5 && inView && sceneDepth > 0.0 && hitN.z > 0.9 && abs(hitAt.z - stopZ) < 12.0 && length(hitAt.xy - eye.xy) < 700.0)
+    {
+        cp = hitAt + hitN * 0.2;
+        n = normalize(hitN);
+        widest = lerp(2.5, 5.0, rand(1.0f));
+        life = lerp(0.1, 0.17, rand(1.0f));
+    }
+}
 Particles.Position = cp;
 Particles.Lifetime = life;
-Particles.DIState = float4(U_Splash.y * lerp(0.5, 1.0, rand(1.0f)), lerp(6.0, 12.0, rand(1.0f)), rand(1.0f), 0.0);
-Particles.SpriteFacing = float3(0.0, 0.0, 1.0);
-Particles.SpriteAlignment = float3(1.0, 0.0, 0.0);
+Particles.DIState = float4(U_Splash.y * lerp(0.5, 1.0, rand(1.0f)), widest, rand(1.0f), 0.0);
+Particles.SpriteFacing = n;
+Particles.SpriteAlignment = normalize(cross(n, float3(0.0, 1.0, 0.0)));
 Particles.SpriteSize = float2(1.0, 1.0);
 Particles.Color = float4(U_Tint.rgb, 0.0);
 Particles.DynamicMaterialParameter = float4(0.0, 0.0, 0.0, 0.0);

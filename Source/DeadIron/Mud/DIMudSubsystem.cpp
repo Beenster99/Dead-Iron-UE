@@ -1031,7 +1031,8 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			// Drawn six for each the tread model counts (the GPU draws them for next to nothing; the tread's
 			// mass is the model's): a third of them clods, fist-sized lumps off a loaded tread.
 			T.Globs *= GlobsDrawnPerThrown;
-			const int32 Clods = FMath::RoundToInt(T.Globs * 0.35);
+			// (Fist-sized only out of real mud: off a wet field's turf it is crumbs and spray.)
+			const int32 Clods = FMath::RoundToInt(T.Globs * 0.35 * FMath::SmoothStep(0.5, 0.8, double(W.Soft)));
 			// Rolling through soft ground, sunk in it (a share of its radius, as deep as the ground is soft): the bog
 			// pushed against its walls as it goes, and sunk deep, slop flung up off them into its rims' dishes; bits of
 			// their own after its thrown ones (never counted as thrown), as many as it sinks and rolls. (A tyre parked
@@ -1048,7 +1049,10 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			// either side of it, its outside most (what reaches her sills, doors and bed sides: a tyre's own throw goes
 			// back off its tread, past them). As many as it is sunk (or wading) and as fast as it rolls.
 			const double Wade = W.bContact ? FMath::Clamp(double(W.WaterDepth) / 0.2, 0.0, 1.0) : 0.0;
-			const double Push = FMath::Max((Depth - 0.08) / 0.12, Wade); // (a soft field, not sunk in it, pushes none)
+			// (Only where she is really down in it, or on a bog: a wet field, as soft as 0.5 with the tyre riding on top of
+			// it, threw lumps of mud all round her on grass, 0.16.0.)
+			const double Ploughs = W.Sink > 0.005f || W.Soft > 0.6f ? Depth : 0.0;
+			const double Push = FMath::Max((Ploughs - 0.08) / 0.12, Wade);
 			const int32 Bows = Push > 0.1 && RollMs > 1.0
 				? FMath::Min(48, FMath::FloorToInt(600.0 * FMath::Min(Push, 1.5) * FMath::Clamp(RollMs / 4.0, 0.25, 2.0) * Dt + FMath::FRand()))
 				: 0;

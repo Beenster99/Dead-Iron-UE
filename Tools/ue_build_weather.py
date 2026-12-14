@@ -1670,7 +1670,9 @@ PER_PIXEL = ("TLM_SURFACE_PER_PIXEL_LIGHTING", "TLM_SURFACE")
 
 
 def rain_drop_material():
-    return niagara_material("M_DIRainDrop", DROP_SHAPE, DROP_NORMAL, PER_PIXEL, base=0.45, rough=0.06, spec=1.0, refract=True, soft_cm=6.0, sky_glow=0.35)
+    # (Rough for water: a sprite is a whole drop, whose curved face spreads a lamp's glint all round. At 0.06 and full
+    # specular each drop in the headlamps was a white-hot streak.)
+    return niagara_material("M_DIRainDrop", DROP_SHAPE, DROP_NORMAL, PER_PIXEL, base=0.35, rough=0.3, spec=0.4, refract=True, soft_cm=6.0, sky_glow=0.35)
 
 
 def rain_ring_material():

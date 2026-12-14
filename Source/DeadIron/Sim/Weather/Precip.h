@@ -96,9 +96,9 @@ struct FPrecipLook
 	double Fall = 900.0;      // cm/s: rain 5 to 9 m/s by drop size, snow about 1
 	double Alpha = 0.4;       // a near drop's opacity at its middle
 	double FarAlpha = 0.1;
-	double Stretch = 0.035;   // seconds of movement a streak is drawn over (motion blur): 0 for a flake
-	double Width = 0.25;      // cm at the eye, plus WidthPerCm of distance
-	double WidthPerCm = 0.0012;
+	double Stretch = 0.0167;  // seconds of movement a streak is drawn over (motion blur): 0 for a flake
+	double Width = 0.15;      // cm: a middling drop's (a flake's) own width, plus WidthPerCm of distance (M_DIRainField only)
+	double WidthPerCm = 0.0006;
 	double Swirl = 0.0;       // cm a flake wanders either side as it falls
 	double Splash = 0.0;      // splashes a second round the camera
 	double Mist = 0.0;        // 0..1 the ground-hugging mist and spray in heavy rain

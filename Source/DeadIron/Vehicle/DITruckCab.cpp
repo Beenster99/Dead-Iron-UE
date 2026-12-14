@@ -120,16 +120,19 @@ bool UDITruckCab::Setup()
 		UStaticMesh* LampM = DIFittings::Mesh(TEXT("CabLamp"));
 		UStaticMesh* LensM = DIFittings::Mesh(TEXT("CabLampLens"));
 		Lamp = Make(LampM, DIFittings::Put(LampM, FTransform(At)), nullptr);
-		LensLook = DIShapeLook::Make(this, FLinearColor(0.85f, 0.78f, 0.6f), TEXT("Lens"), 0.f, 0.1f);
+		LensLook = DIShapeLook::Make(this, FLinearColor(0.88f, 0.84f, 0.74f), TEXT("Lens"), 0.f, 0.1f);
 		LampLens = Make(LensM, DIFittings::Put(LensM, FTransform(At)), LensLook);
 		Light = NewObject<UPointLightComponent>(T, TEXT("CabLight"));
 		Light->SetupAttachment(Root);
 		Light->SetRelativeLocation(At - FVector(0, 0, 4.f));
-		// (Q2) A real festoon lamp (Data/Lights/photometry.json cab_festoon): its IES profile in candela, a
-		// little warmer than the bulb for the yellowed lens, and its shadows (MegaLights: the cab's seats and
-		// the driver's arm shade the floor).
+		// (Q2) A real festoon lamp (Data/Lights/photometry.json cab_festoon): its IES profile in candela, and its
+		// shadows (MegaLights: the cab's seats and the driver's arm shade the floor). A 5 W bulb behind an old lens,
+		// and as warm as it looks to an eye used to it: the picture's white is daylight's, and at the bulb's own
+		// 2,900 K, tinted for a yellowed lens as well, the whole cab was deep orange (the owner, 0.16.0: "very orange
+		// and bright").
 		DILightProfiles::Apply(Light, FName(TEXT("cab_festoon")), LightLumens, true);
-		Light->SetLightColor(FLinearColor(1.f, 0.9f, 0.76f));   // (the yellowed lens over the bulb's own 2,900 K)
+		Light->SetLightColor(FLinearColor::White);
+		Light->SetTemperature(LightKelvin);
 		Light->SetAttenuationRadius(LightReachCm);
 		Light->SetVolumetricScatteringIntensity(0.f);
 		Light->SetVisibility(false);
@@ -193,7 +196,7 @@ void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 	{
 		bLit = bLight;
 		if (Light) Light->SetVisibility(bLit);
-		if (LensLook) LensLook->SetScalarParameterValue(TEXT("Lit"), bLit ? DILightProfiles::LensNits(FName(TEXT("cab_festoon"))) : 0.f);   // (nits)
+		if (LensLook) LensLook->SetScalarParameterValue(TEXT("Lit"), bLit ? DILightProfiles::LensNits(FName(TEXT("cab_festoon"))) * LightLumens / 100.f : 0.f);   // (nits)
 	}
 
 

@@ -462,9 +462,9 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	const FNiagaraTypeDefinition Depth(UNiagaraDataInterfaceCollisionQuery::StaticClass());
 	const TArray<FUserParam> Common = {
 		{TEXT("Eye"), Pos}, {TEXT("Lead"), V3}, {TEXT("EyeVel"), V3}, {TEXT("CoverEye"), V3}, {TEXT("Cover"), V4},
-		{TEXT("Tint"), V4}, {TEXT("CoverTex"), Tex}, {TEXT("Collision"), Depth}};
+		{TEXT("Tint"), V4}, {TEXT("Px"), F}, {TEXT("CoverTex"), Tex}, {TEXT("Collision"), Depth}};
 
-	// The rain: a near layer of streaks in a 26 m box round the camera and a far layer of soft sheets to 60 m.
+	// The rain: a near layer of drops in a 26 m box round the camera and a far layer, thinner, to 60 m.
 	{
 		TArray<FUserParam> P = Common;
 		P.Append({{TEXT("Wind"), V4}, {TEXT("Gust"), V4}, {TEXT("Shape"), V4}, {TEXT("Alpha"), V4}, {TEXT("Fall"), F}, {TEXT("Life"), F},
@@ -480,7 +480,7 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Near.Most = 40000;
 		FEmitterSpec Far = Near;
 		Far.Name = TEXT("RainFar");
-		Far.Prelude = Prelude(6000.0, 800.0, 2500.0, 900.0, FVector4(900.0, 1700.0, 4500.0, 6000.0), 4.0, 1.6, 400.0 / 150.0, false, TEXT("U_Alpha.y"), 2.4, 60.0);
+		Far.Prelude = Prelude(6000.0, 800.0, 2500.0, 900.0, FVector4(900.0, 1700.0, 4500.0, 6000.0), 1.0, 1.0, 1.0, false, TEXT("U_Alpha.y"), 2.4, 60.0);
 		Far.Rate = TEXT("FarRate");
 		Far.Most = 16000;
 		Far.Reach = 9000.0;
@@ -512,7 +512,8 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 	// The splashes: droplets thrown up where drops land, and rings spreading.
 	{
 		TArray<FUserParam> P = Common;
-		P.Append({{TEXT("Splash"), V4}, {TEXT("SplashRate"), F}, {TEXT("RingRate"), F}});
+		P.Append({{TEXT("Splash"), V4}, {TEXT("SplashRate"), F}, {TEXT("RingRate"), F}, {TEXT("PingRate"), F},
+			{TEXT("TruckAt"), V3}, {TEXT("TruckX"), V4}, {TEXT("TruckVel"), V3}});
 		FEmitterSpec Drops;
 		Drops.Name = TEXT("Droplets");
 		Drops.Spawn = TEXT("SPLASH_SPAWN");
@@ -522,6 +523,11 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Drops.Alignment = ENiagaraSpriteAlignment::VelocityAligned;
 		Drops.Most = 8000;
 		Drops.Reach = 2500.0;
+		// (The same droplets off the nearest truck's own metal: PING_SPAWN.)
+		FEmitterSpec Pings = Drops;
+		Pings.Name = TEXT("Pings");
+		Pings.Spawn = TEXT("PING_SPAWN");
+		Pings.Rate = TEXT("PingRate");
 		FEmitterSpec Rings;
 		Rings.Name = TEXT("Rings");
 		Rings.Spawn = TEXT("RING_SPAWN");
@@ -533,7 +539,7 @@ FString UDIWeatherNiagaraBuilder::BuildWeatherNiagara()
 		Rings.bFacing = true;
 		Rings.Most = 4000;
 		Rings.Reach = 2500.0;
-		BuildSystem(TEXT("NS_DIRainSplash"), P, {Drops, Rings}, Sections, Err);
+		BuildSystem(TEXT("NS_DIRainSplash"), P, {Drops, Pings, Rings}, Sections, Err);
 	}
 	// The ground mist: banks of lit mist drifting low over the ground in heavy rain and blizzards.
 	{
