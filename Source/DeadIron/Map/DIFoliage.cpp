@@ -63,8 +63,13 @@ ADIFoliage* ADIFoliage::Find(const UObject* WorldContext)
 {
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
 	if (!World) return nullptr;
-	for (TActorIterator<ADIFoliage> It(World); It; ++It) return *It;
-	return nullptr;
+	ADIFoliage* Any = nullptr;
+	for (TActorIterator<ADIFoliage> It(World); It; ++It)
+	{
+		if (It->bIsTrees) return *It;
+		if (!Any) Any = *It;
+	}
+	return Any;
 }
 
 void ADIFoliage::BeginPlay()
@@ -368,9 +373,11 @@ void ADIFoliage::BuildColliders(int32 I, int32 J, bool bOn)
 		const DeadIronSim::FTree& Tr = T.Trees[K];
 		if (!Tr.IsSolid()) continue;
 		const double Rad = T.TrunkRadius(Tr);
-		// The engine's cylinder: 100 cm across and tall, its pivot in its middle. 4 m of trunk from the foot.
-		Xf.Add(FTransform(FQuat::Identity, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + 200.0),
-		                  FVector(Rad * 2.0, Rad * 2.0, 4.0)));
+		// The engine's cylinder: 100 cm across and tall, its pivot in its middle. 4 m of trunk from the foot,
+		// or (rocks) the model's own height.
+		const double Tall = bColliderFitsHeight ? FMath::Max(0.3, T.TreeHeight(Tr)) : 4.0;
+		Xf.Add(FTransform(FQuat::Identity, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + Tall * 50.0),
+		                  FVector(Rad * 2.0, Rad * 2.0, Tall)));
 	}
 	if (!Xf.Num()) return;
 	UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);

@@ -94,6 +94,16 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Trees")
 	TObjectPtr<UStaticMesh> TrunkCollider = nullptr;
 
+	/** A collider as tall as its model (rocks: the boulders' own height, the "trunk" as their half width)
+	 *  instead of 4 m of trunk. */
+	UPROPERTY(EditAnywhere, Category = "Trees")
+	bool bColliderFitsHeight = false;
+
+	/** The estate's trees (Find, the winch's anchors, the director, the jobs). false for another set drawn the
+	 *  same way from its own folder (TreesDir "Rocks": Tools/map/make_rocks.py). */
+	UPROPERTY(EditAnywhere, Category = "Trees")
+	bool bIsTrees = true;
+
 	/** The weather's collection (LeafDrop): /Game/Weather/MPC_Weather. */
 	UPROPERTY(EditAnywhere, Category = "Trees")
 	TObjectPtr<UMaterialParameterCollection> Weather = nullptr;
