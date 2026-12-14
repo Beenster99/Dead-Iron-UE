@@ -22,6 +22,8 @@ grey, lit-up dusk. Now:
 | Full moon, high, on the ground | 0.25 lux | `physical.moon_full_lux` |
 | Camera by day | the old tuned range moved up by log2(sun / 4,700), 4.67 stops | `Weather/DISky.cpp` `LoadPhysical` |
 | Camera at night, out under the sky | EV100 -3 to 3.5 (moonlight up to a headlamp-lit track; was 4.5 until 0.16.0) | `physical.night_ev_open` |
+| White balance at night | 4,300 K (6,500 by day): the eye takes the 3,200 K headlamps and 4,300 K shed lamps for near white; at 6,500 the grass went mustard and lit rain mist brown (0.16.0) | `physical.night_white_k` (`di.NightWhite` live) |
+| Night with lamps by you | the camera's night floor rises to EV100 0.5 while a lit lamp (1,000 cd or more) is within 30 m, and local exposure's highlight contrast is 0.5 at night: a headlamp-lit foreground no longer burns white (0.16.0) | `physical.night_lamp_ev_floor`, `night_local_highlight_contrast`, `lamp_near_m`, `lamp_near_cd` (`di.NightEvLo`, `di.NightHighlight` live) |
 | Exposure meter | averages the histogram's 10th to 80th percent (Unreal's 90 let a lamp or a torch-lit hand darken the scene) | `physical.meter_low_percent`, `meter_high_percent` |
 | Camera at night, under a roof | EV100 1 to 9 (the shed under its lamps) | `physical.night_ev_roof` |
 | Exposure compensation | by the scene's EV100: -2 stops at EV -4, 0 from EV 8 up (a moonlit field stays dark to the eye) | `physical.exposure_curve` |
@@ -176,3 +178,12 @@ the game thread's 8 ms wait for cloth away.
 Still redrawn every frame: the player's own body (skinned). Note `r.Shadow.Virtual.UseReceiverMaskDirectional`
 (on by default) marks the dynamic half of every sun page uncached each frame, so the VSM "dynamic invalidated"
 page count can't show this kind of saving; judge by the ShadowDepths pass time.
+
+### Reflections on worn paint
+
+The rest of the shed's cost on some launches was the workfx check's Ranger: dealt a sound, shiny look (its condition
+is seeded from its name; `-DIConditionSeed=99` is the soundest, 858 rusty), its paint filled the view with surfaces
+between roughness 0.3 and 0.4, each traced with hit lighting: Lumen reflections 5.1 ms against 1.8 for a rusty one.
+`r.Lumen.Reflections.MaxRoughnessToTrace=0.3` (DefaultEngine.ini, the person's choice, 14 Dec 2026) brings the shiny
+Ranger to 1.6 ms and all six views to 61-69 fps. 0.25 and 0.2 save nothing more. Not yet looked at: wet weather and
+night (wet surfaces are smoother than 0.3, so they still trace).
