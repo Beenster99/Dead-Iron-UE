@@ -105,3 +105,17 @@ map's builder calls `ue_foliage.place(frame)`; run on its own it opens
 `SimTest/Foliage/foliage_test.cpp`: the files load and match `trees.json`, no tree on a way or in the
 yard, no floating feet, trunks reach the ground's obstacles and leave again, anchors, the scatter is
 deterministic, seamless, subset by density, off the ways and on the ground.
+
+## Rocks (14 Dec 2026)
+
+`python Tools/map/make_rocks.py` places the estate's rocks from its own ground (about 8,700: outcrops and
+boulders on the crags, scree below them, boulders on burn banks, lone erratics on the moor, a few mossy
+ones in the woods, beach boulders on the shore; never on ways, beds, bridges, sites or the trucks' way
+out of the yard) and writes them as the trees' DIT1 chunk files into `Data/Maps/Estate/Rocks`
+(`rocks.json`, and the same spec as `trees.json` for the reader). `ue_foliage.py` (`place_rocks`) adds a
+second `ADIFoliage` ("Rocks": `TreesDir` Rocks, `bIsTrees` false so `ADIFoliage::Find`, the winch, the
+director and the birdsong still mean the trees, `bColliderFitsHeight` so each solid rock's collider is
+its own height). Our own rocks are the HouseBuilder set (`/Game/Env/FredDibnah/landscape`,
+`Tools/env/ue_import_env.py landscape.rock`); the person's Megascans boulders stand in for them by the
+same Settings switch as the scanned trees (`Data/Foliage/scanned.json` "rocks", Megascans ids with
+"any"). Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: not yet.

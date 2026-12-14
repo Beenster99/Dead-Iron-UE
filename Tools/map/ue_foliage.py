@@ -901,7 +901,12 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
             continue
         if kind not in found:
             sk = [w for w in skip if w not in [x.lower() for x in e.get("allow", [])]]
-            found[kind] = [p for p in scanned_meshes(root, [w.lower() for w in e["find"]], sk, spec.get("alsoRoots", [])) if drawable(p)]
+            # "find": every word in the asset's name; "any": each word on its own (a list of Megascans ids).
+            finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
+            hits = []
+            for f in finds:
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if drawable(p) and p not in hits]
+            found[kind] = sorted(hits)
         var = found[kind]
         if not var:
             out.append((None, 1.0))
@@ -1032,6 +1037,72 @@ def place_plants(frame, baked, again):
     return frame
 
 
+def place_rocks(again):
+    """The estate's rocks (Tools/map/make_rocks.py: Data/Maps/Estate/Rocks): a second ADIFoliage drawing them
+    the same way as the trees, from our own rocks (the HouseBuilder set, Tools/env/ue_import_env.py) or the
+    person's Megascans boulders (Data/Foliage/scanned.json "rocks") by the same Settings switch."""
+    spec_path = os.path.join(project(), "Data", "Maps", "Estate", "Rocks", "rocks.json")
+    if not os.path.exists(spec_path):
+        warn("no %s: python Tools/map/make_rocks.py" % spec_path)
+        return
+    spec = json.load(open(spec_path))
+    meshes = {}
+    for m in spec["models"]:
+        if not eal.does_asset_exist(m["mesh"]):
+            warn("no %s: run Tools/env/ue_import_env.py landscape.rock first; no rocks drawn" % m["mesh"])
+            return
+        meshes[m["name"]] = unreal.load_asset(m["mesh"])
+    first = spec["models"][0]
+    glb = os.path.join(project(), "Data", "Env", "FredDibnah", "Models", "landscape", first["name"][3:] + ".glb")
+    frame = find_frame(meshes[first["name"]], glb)
+    cls = unreal.load_class(None, "/Script/DeadIron.DIFoliage")
+    if cls is None:
+        warn("no ADIFoliage class: compile the C++ first")
+        return
+    models = []
+    for m in spec["models"]:
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", m["name"])
+        e.set_editor_property("near", meshes[m["name"]])
+        e.set_editor_property("far", meshes[m["name"]])
+        models.append(e)
+    names = [m["name"] for m in spec["models"]]
+    kind_of_name = {m["name"]: m["species"] for m in spec["models"]}
+    seen = {}
+
+    def rock_kind(nm):
+        k = kind_of_name[nm]
+        seen[k] = seen.get(k, -1) + 1
+        return k, seen[k]
+    scans = scanned_set(names, meshes, frame, rock_kind, "rocks", "rocksRoot")
+    scanned = []
+    for nm, (scan, fit) in zip(names, scans):
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", nm)
+        if scan is not None:
+            e.set_editor_property("near", scan)
+            e.set_editor_property("far", scan)
+            e.set_editor_property("fit", float(fit))
+        scanned.append(e)
+    log("rocks: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
+    a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+    a.set_actor_label("Rocks")
+    a.set_folder_path("Foliage")
+    try_set(a, "is_spatially_loaded", False)
+    a.set_editor_property("trees_dir", "Rocks")
+    try_set(a, "is_trees", False)
+    try_set(a, "collider_fits_height", True)
+    a.set_editor_property("models", models)
+    try_set(a, "scanned_models", scanned)
+    a.set_editor_property("frame_yaw", float(frame[0]))
+    a.set_editor_property("frame_mirror", float(frame[1]))
+    a.set_editor_property("frame_scale", float(frame[2]))
+    cyl = unreal.load_asset("/Engine/BasicShapes/Cylinder")
+    if cyl:
+        a.set_editor_property("trunk_collider", cyl)
+    log("rocks: %d models, %s rocks (placed at Play)" % (len(models), spec.get("counts", {}).get("total")))
+
+
 def clear_old():
     n = 0
     for a in actors.get_all_level_actors():
@@ -1054,6 +1125,8 @@ def place(frame=None, baked=False):
     if os.environ.get("DI_TREES", "on").lower() != "off":
         frame = place_trees(frame, again) or frame
     frame = place_plants(frame, baked, again) or frame
+    if not baked and os.environ.get("DI_ROCKS", "on").lower() != "off":
+        place_rocks(again)
     return frame
 
 

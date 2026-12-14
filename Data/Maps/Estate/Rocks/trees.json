@@ -1,0 +1,258 @@
+{
+ "about": "The estate's rocks, made by Tools/map/make_rocks.py (its docstring): DIT1 chunk files t_<i>_<j>.bin as the trees' (Tools/map/make_trees.py), drawn by a second ADIFoliage (TreesDir Rocks). A model's 'trunk' is its collider radius; 'mesh' is our own model's asset.",
+ "format": "DIT1",
+ "chunkSize": 1000.0,
+ "baseHeight": -9,
+ "anchorTrunk": 0.0,
+ "models": [
+  {
+   "name": "SM_landscape.rock.scar_a",
+   "species": "outcrop",
+   "height": 3.876,
+   "radius": 3.063,
+   "trunk": 1.43,
+   "low": -0.673,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.scar_a"
+  },
+  {
+   "name": "SM_landscape.rock.scar_b",
+   "species": "outcrop",
+   "height": 4.298,
+   "radius": 3.246,
+   "trunk": 1.439,
+   "low": -0.647,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.scar_b"
+  },
+  {
+   "name": "SM_landscape.rock.scar_c",
+   "species": "outcrop",
+   "height": 3.978,
+   "radius": 3.005,
+   "trunk": 1.471,
+   "low": -0.723,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.scar_c"
+  },
+  {
+   "name": "SM_landscape.rock.scar_d",
+   "species": "outcrop",
+   "height": 4.32,
+   "radius": 3.473,
+   "trunk": 1.496,
+   "low": -0.668,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.scar_d"
+  },
+  {
+   "name": "SM_landscape.rock.boulder_3",
+   "species": "boulder",
+   "height": 1.131,
+   "radius": 0.829,
+   "trunk": 0.595,
+   "low": 0.005,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.boulder_3"
+  },
+  {
+   "name": "SM_landscape.rock.boulder_2",
+   "species": "boulder",
+   "height": 0.583,
+   "radius": 0.394,
+   "trunk": 0.328,
+   "low": -0.003,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.boulder_2"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_00",
+   "species": "stone",
+   "height": 0.681,
+   "radius": 0.463,
+   "trunk": 0.352,
+   "low": -0.181,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_00"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_01",
+   "species": "stone",
+   "height": 0.535,
+   "radius": 0.459,
+   "trunk": 0.356,
+   "low": -0.137,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_01"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_02",
+   "species": "stone",
+   "height": 0.768,
+   "radius": 0.559,
+   "trunk": 0.447,
+   "low": -0.218,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_02"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_03",
+   "species": "stone",
+   "height": 0.627,
+   "radius": 0.496,
+   "trunk": 0.375,
+   "low": -0.164,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_03"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_04",
+   "species": "stone",
+   "height": 0.805,
+   "radius": 0.485,
+   "trunk": 0.337,
+   "low": -0.235,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_04"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_05",
+   "species": "stone",
+   "height": 0.736,
+   "radius": 0.543,
+   "trunk": 0.38,
+   "low": -0.221,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_05"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_06",
+   "species": "stone",
+   "height": 0.615,
+   "radius": 0.375,
+   "trunk": 0.307,
+   "low": -0.171,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_06"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_07",
+   "species": "stone",
+   "height": 0.718,
+   "radius": 0.512,
+   "trunk": 0.426,
+   "low": -0.216,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_07"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_08",
+   "species": "stone",
+   "height": 0.708,
+   "radius": 0.481,
+   "trunk": 0.403,
+   "low": -0.219,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_08"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_09",
+   "species": "stone",
+   "height": 0.518,
+   "radius": 0.545,
+   "trunk": 0.374,
+   "low": -0.139,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_09"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_10",
+   "species": "stone",
+   "height": 0.844,
+   "radius": 0.504,
+   "trunk": 0.41,
+   "low": -0.247,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_10"
+  },
+  {
+   "name": "SM_landscape.rock.gritstone_11",
+   "species": "stone",
+   "height": 0.625,
+   "radius": 0.401,
+   "trunk": 0.323,
+   "low": -0.231,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.gritstone_11"
+  },
+  {
+   "name": "SM_landscape.rock.boulder_1",
+   "species": "stone",
+   "height": 0.282,
+   "radius": 0.245,
+   "trunk": 0.162,
+   "low": -0.009,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.boulder_1"
+  },
+  {
+   "name": "SM_landscape.rock.scree_a",
+   "species": "scree",
+   "height": 0.372,
+   "radius": 0.797,
+   "trunk": 0.646,
+   "low": -0.161,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.scree_a"
+  },
+  {
+   "name": "SM_landscape.rock.scree_b",
+   "species": "scree",
+   "height": 0.416,
+   "radius": 0.732,
+   "trunk": 0.583,
+   "low": -0.173,
+   "conifer": false,
+   "evergreen": true,
+   "mesh": "/Game/Env/FredDibnah/landscape/SM_landscape.rock.scree_b"
+  }
+ ],
+ "counts": {
+  "places": {
+   "crag": 399,
+   "scree": 2919,
+   "burn": 422,
+   "moor": 1809,
+   "wood": 3120,
+   "shore": 18
+  },
+  "kinds": {
+   "outcrop": 96,
+   "boulder": 3181,
+   "stone": 3794,
+   "scree": 1615
+  },
+  "solid": 3277,
+  "total": 8686
+ }
+}
