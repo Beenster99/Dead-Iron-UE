@@ -19,7 +19,6 @@
 #include "MetasoundNodeRegistrationMacro.h"
 #include "MetasoundParamHelper.h"
 #include "MetasoundPrimitives.h"
-#include "MetasoundStandardNodesCategories.h"
 #include "MetasoundVertex.h"
 
 #include "Sim/TruckSound/Granular.h"
@@ -173,10 +172,13 @@ private:
 class FDIGranularNode : public FNodeFacade
 {
 public:
-	FDIGranularNode(const FNodeInitData& InitData)
-		: FNodeFacade(InitData.InstanceName, InitData.InstanceID, TFacadeOperatorClass<FDIGranularOperator>())
+	// (The constructor and the metadata getter the 5.6+ node registry asks for.)
+	FDIGranularNode(FNodeData InNodeData, TSharedRef<const FNodeClassMetadata> InClassMetadata)
+		: FNodeFacade(MoveTemp(InNodeData), MoveTemp(InClassMetadata), TFacadeOperatorClass<FDIGranularOperator>())
 	{
 	}
+
+	static FNodeClassMetadata CreateNodeClassMetadata() { return FDIGranularOperator::GetNodeInfo(); }
 };
 
 METASOUND_REGISTER_NODE(FDIGranularNode)

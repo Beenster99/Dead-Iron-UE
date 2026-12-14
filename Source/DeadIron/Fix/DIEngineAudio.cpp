@@ -613,8 +613,8 @@ void UDIEngineAudio::Feed(float Rpm, float Rack, bool bCranking, bool bRunning, 
 			float BankRpm = Rpm;
 			if (GranIdle > 0.f && GranTop > GranIdle && IdleRpm > 0.f)
 			{
-				const float Top = FMath::Max(RecMax, IdleRpm * 1.5f);
-				const float U = FMath::Loge(FMath::Max(Rpm, 1.f) / IdleRpm) / FMath::Loge(Top / IdleRpm);
+				const float TopRpm = FMath::Max(RecMax, IdleRpm * 1.5f);
+				const float U = FMath::Loge(FMath::Max(Rpm, 1.f) / IdleRpm) / FMath::Loge(TopRpm / IdleRpm);
 				BankRpm = GranIdle * FMath::Pow(GranTop / GranIdle, FMath::Max(U, -0.5f));
 			}
 			Gran->SetFloatParameter(TEXT("Rpm"), BankRpm);
