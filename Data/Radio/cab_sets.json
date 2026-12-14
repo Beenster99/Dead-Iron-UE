@@ -72,6 +72,15 @@
    ],
    "yaw": 35.0,
    "where": "under the dash"
+  },
+  "gunner": {
+   "mount": [
+    0.52,
+    1.66,
+    -1.11
+   ],
+   "yaw": 35.0,
+   "where": "under the dash"
   }
  }
 }
