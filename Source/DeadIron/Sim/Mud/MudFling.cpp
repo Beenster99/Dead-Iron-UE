@@ -16,6 +16,17 @@ double Smooth(double A, double B, double X)
 }
 } // namespace
 
+FMudFordWash MudFordWash(double WaterDepth, double Radius, double Spin, double Dt)
+{
+	FMudFordWash F;
+	if (WaterDepth < 0.03 || Radius <= 0 || Dt <= 0) return F;
+	F.Under = std::min(1.0, WaterDepth / Radius);
+	// (Turning through it: about 1.5 s to wash off; standing in it, 20 s.)
+	const double Tau = std::fabs(Spin) > 0.5 ? 1.5 : 20.0;
+	F.Wash = 1.0 - std::exp(-Dt / Tau);
+	return F;
+}
+
 FMudFling::FMudFling(const FMudFlingConfig& InConfig) : Cfg(InConfig) {}
 
 double FMudFling::Load(int64_t Id) const
@@ -67,7 +78,8 @@ FMudThrown FMudFling::Wheel(const FMudWheelIn& W, double Dt)
 	// Letting go: when the turn pulls harder than the mud holds.
 	const double Pull = W.Spin * W.Spin * W.Radius / G;
 	const double Hold = Cfg.HoldG + (Cfg.HoldWetG - Cfg.HoldG) * Wet;
-	const double Rate = std::min(Cfg.MostLetGo, std::max(0.0, Cfg.LetGo * (Pull / Hold - 1)));
+	const double Most = std::max(Cfg.MostLetGo, Cfg.MostLetGoSpin * std::fabs(W.Spin));
+	const double Rate = std::min(Most, std::max(0.0, Cfg.LetGo * (Pull / Hold - 1)));
 	const double Gone = T.Load * (1 - std::exp(-Rate * Dt));
 	T.Load -= Gone;
 	// And torn straight up from the ground under a tyre spinning in it.

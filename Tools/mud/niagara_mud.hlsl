@@ -34,7 +34,8 @@
 //                its walls, 4.w's whole part, how deep it sinks 4.w's fraction):
 //                  0 hub xyz, tyre radius        1 forward xyz (the way it rolls forward), spin rad/s (+ forward)
 //                  2 up xyz (square to its axle), tread width     3 hub velocity xyz, how wet the mud is 0..1
-//                  4 the share torn from the ground 0..1, bow wave bits + the ground's softness 0..1, its truck,
+//                  4 how deep it is down in the ground, the share of its radius x 1000, whole, + the share torn from
+//                    the ground (the fraction), bow wave bits + the ground's softness 0..1, its truck,
 //                    smears + depth (its bow wave's bits after its smears)
 //                  5 its first bit this frame, its clods, globs and flecks of spray
 //                  6 its coat's line square to its axle, turning with it (unit, world), its slot in her wheel
@@ -44,9 +45,11 @@
 //                for its water, the share of the coat each drop takes off where it strikes
 //   TruckCount   trucks in Trucks; five float4 a truck: 0 her design frame's origin xyz, her tile (1..16, 0 none);
 //                1 her x across (unit), her coat box's least x m; 2 her y up, its most y m; 3 her z along, its
-//                least z m; 4 its most x m, most z m, 0, 0
+//                least z m; 4 its most x m, most z m, her velocity along her z and along her x (cm/s: her own
+//                mud strikes her at its speed less hers, and the air she drags along behind her)
 //   Tiles        seven float4 a tile of the atlas (16): 0 in use, wash it all off now, wetness kept this frame,
-//                her box's height m (-1: a wheel tile, her tile + 8: 3-4 each slot's tread load, 0..1, 5 its
+//                her box's height m (-1: a wheel tile, her tile + 8: 1-2 each slot in a ford (the share of its radius
+//                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread load, 0..1, 5 its
 //                packing's and clearing's share this frame, the coat kept); 1-2 the coat kept in each dirt band this frame (8 bands of 0.25 m);
 //                3-4 how thick each band may get (her band's dirt); 5-6 each band muddied again (the jet's
 //                washing covered)
@@ -110,6 +113,11 @@ if (wk >= 0)
     // Real mud comes away in lumps; off a wet field's turf it is crumbs (0.16.0 threw fist-sized lumps off grass,
     // black against her headlamps).
     float lumps = lerp(0.4, 1.0, smoothstep(0.6, 0.9, frac(w4.y)));
+    // How deep it stands in the ground (the share of its radius; a bog takes it to 0.75). Nothing is let go below the
+    // ground's face: the ground the rays strike is the land as surveyed, not dug where she sinks, so a bit let go
+    // under it fell through to the far ground 3.5 m down, never seen.
+    float sunk = min(floor(w4.x) / 1000.0, 0.9);
+    float torn = frac(w4.x);
     if (kind == 6)
     {
         // Its bow wave: the deep mud (or the puddle) its tread shoves ahead of it, heaped up in front where the
@@ -126,6 +134,7 @@ if (wk >= 0)
         float hwk = max(w2.w * 0.5, 5.0);
         // (Where its tread goes into the ground's face, ahead of its foot.)
         float halfA = acos(saturate(1.0 - depth));
+        if (sunk > 0.0) halfA = max(halfA, acos(saturate((0.96 - sunk) / 1.02))); // (clear of the ground's face)
         float3 rd = -up * cos(halfA) + ahead * sin(halfA);
         // (Off its shoulders, either side of it, just ahead of its foot: what is ahead of the tread itself it
         // rolls on over. Its outside most; up as high as her doors, as fast as she ploughs. A wave's crest heaped
@@ -193,9 +202,11 @@ if (wk >= 0)
         float pullG = spin * spin * radius * 0.01 / 9.81;
         float over = max(0.3, pullG / lerp(2.6, 1.2, wet));
         float theta = 0.0;
-        if (rand(1.0f) < w4.x)
+        // (Where its tread has come up out of the ground, with 4% of its radius to spare.)
+        float clear = sunk > 0.0 ? acos(saturate((0.96 - sunk) / 1.06)) : 0.0;
+        if (rand(1.0f) < torn)
         {
-            theta = 0.35 + 0.8 * rand(1.0f); // torn from the ground: a rooster tail, back and up
+            theta = max(0.35, clear) + 0.8 * rand(1.0f); // torn from the ground: a rooster tail, back and up
         }
         else
         {
@@ -203,7 +214,7 @@ if (wk >= 0)
             // lifts clear of the ground, about 32 degrees past its bottom: let go lower, its kick out from the
             // tread is into the ground, and half of what it threw struck it within a frame, never seen.)
             float mean = (kind == 2 ? 0.5 : 0.8) * clamp(2.0 / over, 0.6, 1.4);
-            theta = 0.55 - mean * log(max(0.000001, 1.0 - rand(1.0f)));
+            theta = max(0.55, clear) - mean * log(max(0.000001, 1.0 - rand(1.0f)));
         }
         theta = min(theta, 2.4);
         float sgn = spin >= 0.0 ? 1.0 : -1.0;
@@ -317,10 +328,62 @@ if (sz > 0.0 && dt > 0.0 && !met)
     else
     {
         v.z -= 981.0 * dt;
-        float3 vm = v * 0.01;
+        // The air it flies through: still, but round a truck going at speed, the air she drags along (the person:
+        // "some will appear on the back, due to the wind effect at higher speeds"). Behind a bluff body there is a
+        // dead-air wake about two of her heights long; at its root, against her back, it turns back on itself and
+        // runs at her (a recirculation, about a third of her speed toward her face), so the fine spray her rear
+        // wheels leave hanging in the air behind her is carried onto her tailboard and back panels. Alongside her
+        // the air her sides drag is a quarter of her speed, under her between her wheels about two fifths.
+        // Spray and small globs only: a clod's weight carries it through. (Under 3 m/s she drags nothing that matters.)
+        float3 air = float3(0.0, 0.0, 0.0);
+        if (sz < 0.03 && kind != 3)
+        {
+            for (int tk = 0; tk < U_TruckCount; ++tk)
+            {
+                float4 a4 = float4(0.0, 0.0, 0.0, 0.0);
+                Trucks.Get(tk * 5 + 4, a4);
+                if (abs(a4.z) < 300.0) continue;
+                float4 a0 = float4(0.0, 0.0, 0.0, 0.0);
+                float4 a1 = a0;
+                float4 a2 = a0;
+                float4 a3 = a0;
+                Trucks.Get(tk * 5, a0);
+                Trucks.Get(tk * 5 + 1, a1);
+                Trucks.Get(tk * 5 + 2, a2);
+                Trucks.Get(tk * 5 + 3, a3);
+                float3 q = (p - (U_Origin + a0.xyz)) * 0.01;
+                float3 lp = float3(dot(q, a1.xyz), dot(q, a2.xyz), dot(q, a3.xyz));
+                float hgt = max(a2.w, 0.5);
+                if (lp.y < -0.3 || lp.y > hgt * 1.1) continue;
+                float midx = 0.5 * (a1.w + a4.x);
+                float halfx = max(0.25, 0.5 * (a4.x - a1.w));
+                float sideOut = abs(lp.x - midx) - halfx; // m out past her side (< 0 inside her width)
+                if (sideOut > 0.6) continue;
+                // (m behind her back end, the way she goes: + behind her.)
+                float back = a4.z > 0.0 ? a3.w - lp.z : lp.z - a4.y;
+                float len = 2.0 * hgt;
+                if (back > len) continue;
+                float share = 0.0;
+                if (back >= 0.0 && sideOut < 0.15)
+                {
+                    // Her wake: at its root a third again of her speed (running at her face), easing to her own
+                    // speed at 0.4 of its length, then to still air at its end; thinner out past her sides.
+                    float t = back / len;
+                    share = t < 0.4 ? lerp(1.33, 1.0, t / 0.4) : lerp(1.0, 0.0, (t - 0.4) / 0.6);
+                    share *= 1.0 - saturate(sideOut / 0.15);
+                }
+                else if (back < 0.0)
+                {
+                    share = sideOut > 0.0 ? 0.25 * (1.0 - saturate(sideOut / 0.6)) : 0.4;
+                }
+                air = (a3.xyz * a4.z + a1.xyz * a4.w) * share;
+                break;
+            }
+        }
+        float3 vm = (v - air) * 0.01;
         // (The jet's drops fly as its stream, which the air hardly slows: as a clod would.)
         vm -= 0.0022 * length(vm) * vm / (kind == 3 ? 0.06 : max(sz, 0.003)) * dt;
-        v = vm * 100.0;
+        v = vm * 100.0 + air;
         p += v * dt;
     }
 }
@@ -562,23 +625,71 @@ if (sz > 0.0)
         // Texels a cm, each way (a texel is a couple of cm on a side panel).
         float perA = W / max(1.0, spanA * 100.0);
         float perB = H / max(1.0, spanB * 100.0);
-        for (int b = 0; b <= flecks; ++b)
+        // Its streak (the person: "mud has velocity, so a blob which hits the side of the truck from its own wheels
+        // creates a streak of mud rather than a blob patch"). Sim/Mud/MudStuck.cpp's MudStreak, the same sums: its
+        // velocity relative to her face (her own speed taken off), the part into the face flattening it, the part
+        // along the face sliding it on: a thin tail from where it struck, thickening to its blob where it stops,
+        // flecks thrown on ahead of it. (Keep the two the same; SimTest/Mud checks MudStreak.)
+        float3 vr = v - (t3.xyz * t4.z + t1.xyz * t4.w);
+        float vn = dot(vr, n);
+        float3 vt = vr - n * vn;
+        float vtm = length(vt) * 0.01;
+        float3 axA = face <= 1 ? t3.xyz : t1.xyz;
+        float3 axB = face <= 3 ? t2.xyz : t3.xyz;
+        float2 sd = float2(dot(vt, axA), dot(vt, axB));
+        sd = dot(sd, sd) > 0.0001 ? normalize(sd) : float2(1.0, 0.0);
+        float blot = rcm;
+        float slen = 0.0;
+        if (kind <= 2 && !scrub)
+        {
+            float spreadN = 1.0 + min(0.6, abs(vn) / 2500.0);
+            blot = kind == 2 ? max(0.8, sz * 100.0 * 1.3) : sz * 100.0 * (kind == 0 ? 1.6 : 1.8) * spreadN;
+            if (vtm >= 1.2)
+            {
+                float kshare = kind == 0 ? 0.5 : (kind == 1 ? 0.8 : 1.0);
+                slen = min(60.0, 0.35 * (vtm * vtm - 1.44) * kshare);
+                blot *= 1.0 - 0.3 * min(1.0, slen / (4.0 * blot));
+            }
+        }
+        float tail = max(0.3, blot * 0.3);
+        // (Its blob's middle, where it stopped; a stamp a texel along its tail.)
+        float hx = fx + sd.x * slen * perA;
+        float hy = fy + sd.y * slen * perB;
+        int ntail = slen > 0.0 ? clamp((int)ceil(slen * max(perA, perB)), 1, 40) : 0;
+        float fore = atan2(sd.y, sd.x);
+        for (int b = 0; b <= flecks + ntail; ++b)
         {
             float hb = frac(sin((st.w + b * 0.137) * 91.7) * 43758.5453);
             float hc = frac(sin((st.w + b * 0.291) * 47.3) * 24634.6345);
-            float ang = hb * 6.2831;
-            float dist = b == 0 ? 0.0 : rcm * lerp(1.6, 3.5, hc);
-            float rr = b == 0 ? rcm : max(0.5, rcm * lerp(0.15, 0.35, hc));
-            float cx = fx + cos(ang) * dist * perA;
-            float cy = fy + sin(ang) * dist * perB;
+            float cx = hx;
+            float cy = hy;
+            float rr = blot;
+            float share = 1.0;
+            if (b > flecks)
+            {
+                // Its tail: from where it struck (thin, little mud) to its blob (thick).
+                float tt = (b - flecks - 0.5) / ntail;
+                cx = fx + sd.x * slen * tt * perA;
+                cy = fy + sd.y * slen * tt * perB;
+                rr = lerp(tail, blot * 0.7, tt * tt);
+                share = lerp(0.45, 0.85, tt);
+            }
+            else if (b > 0)
+            {
+                // Flecks round its blob: all round a square hit, thrown on ahead of a streak.
+                float ang = fore + (hb - 0.5) * lerp(6.2831, 1.8, saturate(slen / 20.0));
+                float dist = blot * lerp(1.6, 3.5, hc);
+                rr = max(0.5, blot * lerp(0.15, 0.35, hc));
+                cx = hx + cos(ang) * dist * perA;
+                cy = hy + sin(ang) * dist * perB;
+            }
             // (Up to 10 texels out, 20 cm or so: a big clod's splat spreads past 6.)
             int ra = clamp((int)ceil(rr * perA), 0, 10);
             int rb = clamp((int)ceil(rr * perB), 0, 10);
-            for (int oy = -10; oy <= 10; ++oy)
+            for (int oy = -rb; oy <= rb; ++oy)
             {
-                for (int ox = -10; ox <= 10; ++ox)
+                for (int ox = -ra; ox <= ra; ++ox)
                 {
-                    if (abs(ox) > ra || abs(oy) > rb) continue;
                     int gx = (int)floor(cx) + ox;
                     int gy = (int)floor(cy) + oy;
                     // (Kept inside its own region of her tile.)
@@ -589,7 +700,7 @@ if (sz > 0.0)
                     // Ragged: each texel of the blot in or out by its own hash.
                     float hsh = frac(sin(dot(float2(gx, gy), float2(12.9898, 78.233)) + st.w * 17.0) * 43758.5453);
                     if (dd > 0.75 + 0.45 * hsh) continue;
-                    float amt = add * lerp(1.0, 0.55, saturate(dd)) * lerp(0.75, 1.0, hsh);
+                    float amt = add * share * lerp(1.0, 0.55, saturate(dd)) * lerp(0.75, 1.0, hsh);
                     int ign = 0;
                     Hits.SetGridValue(col * 512 + gx, row * 512 + gy, 0, amt, ign);
                     Hits.SetGridValue(col * 512 + gx, row * 512 + gy, 1, lumpy, ign);
@@ -650,9 +761,20 @@ if (sz > 0.0)
         }
         else
         {
-            // (Told to the game as a strike of mud, scrub -1: counted for the log and the checks.)
+            // (Told to the game as a strike of mud, scrub -1: counted for the log and the checks.) What struck
+            // anything that is neither a truck nor one of her wheels (a wall, a post, the shed, a fence, the ground)
+            // is told with its own velocity instead of the face, scrub -10 - its kind - its size (m) x 5, for the
+            // game to stick it there (ADIFlungMud, Sim/Mud/MudStuck.h; the ground it leaves be): every clod and
+            // glob that strikes an upright face and one in three of the spray, a quarter of the clods and globs that
+            // strike a floor. (The export holds 1024 a frame: this keeps the ground's shower out of it.)
             bool told = false;
-            Export.ExportParticleData(true, hitAt, -1.0 - (float)what, n, told);
+            float pick = frac(st.w * 13.73);
+            bool upright = n.z < 0.7;
+            bool stick = what == 0 && st.x > -0.5 && kind <= 2 && (upright ? (kind <= 1 || pick < 0.34) : (kind <= 1 && pick < 0.25));
+            if (stick)
+                Export.ExportParticleData(true, hitAt, -10.0 - (float)kind - min(0.95, sz * 5.0), v, told);
+            else
+                Export.ExportParticleData(true, hitAt, -1.0 - (float)what, n, told);
             p = hitAt + n * min(hs, 1.0);
             st.z = 0.0;
             v = float3(0.0, 0.0, 0.0);
@@ -737,6 +859,23 @@ if (t0.x > 0.5 && t0.w < 0.0)
     Tiles.Get((tile - 1) * 7 + 5, rt);
     float load = slot < 4 ? l0[slot] : l1[slot - 4];
     c.x *= rt.z;
+    // A ford (the person: "cleaning of mud through the fords"): turning through standing water, every part of it that
+    // dips under the water line on its way round is washed, the tread first, its walls from the shoulder in as deep
+    // as the water stands at its foot, its rim's dish only in deep water. Rows 1-2, a slot each: the share of its
+    // radius under water x 1000, whole, and this frame's wash, the fraction (fast turning, slow standing in it).
+    {
+        float4 w1 = float4(0.0, 0.0, 0.0, 0.0);
+        Tiles.Get((tile - 1) * 7 + 1 + slot / 4, w1);
+        float wv = w1[slot % 4];
+        float under = floor(wv) / 1000.0;
+        float wash = frac(wv);
+        float rw = s < 24 ? (s + 0.5) / 24.0 : (s < 40 ? 1.0 : (s - 40 + 0.5) / 24.0);
+        if (under > 0.0 && rw >= 1.0 - under)
+        {
+            c.x *= 1.0 - wash;
+            c.y = 1.0;
+        }
+    }
     float h0 = 0.0;
     float h1 = 0.0;
     Hits.GetGridValue(x, y, 0, h0);
