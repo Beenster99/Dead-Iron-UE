@@ -59,7 +59,7 @@ def literal(value):
 
 
 def ok(result):
-    return result is None or str(result).lower().endswith("succeeded")
+    return result is None or result == unreal.MetaSoundBuilderResult.SUCCEEDED
 
 
 def build():
