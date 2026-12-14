@@ -385,7 +385,10 @@ void FDISettings::Apply(UWorld* InWorld) const
 			// Unreal's plain one, at its own strength, times the setting; and the lens flare's ghost rings.
 			const float GlareOwn = DIGlare::Apply(P, bLightGlare && Bloom >= 0.005f, bLensFlares);
 			P.bOverride_BloomIntensity = true;
-			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * FMath::Clamp(Bloom, 0.0f, 2.0f);
+			// (0.16.0) Below the usual, squared: the eye reads glare by its log, so half the spread looked nearly the
+			// same ("I turned bloom down and it's still bloomy"); 0.5 now spreads a quarter, 0.3 a tenth.
+			const float BloomK = FMath::Clamp(Bloom, 0.0f, 2.0f);
+			P.BloomIntensity = (GlareOwn >= 0.0f ? GlareOwn : Own.BloomOwn) * (BloomK <= 1.0f ? BloomK * BloomK : BloomK);
 			P.bOverride_FilmGrainIntensity = true;
 			P.FilmGrainIntensity = FMath::Clamp(Times(Own.GrainOwn, FilmGrain, 0.5f), 0.0f, 1.0f);
 			P.bOverride_VignetteIntensity = true;

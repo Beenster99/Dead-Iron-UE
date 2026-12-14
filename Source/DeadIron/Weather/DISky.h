@@ -115,9 +115,10 @@ private:
 	static constexpr float TunedLux = 4700.f;
 	float PhysStops = 0.f;            // log2(SunLux / TunedLux)
 	float MoonFullLux = 0.25f;        // a full moon high up, on the ground
-	float NightOpenEv[2] = {-3.f, 4.5f}, NightRoofEv[2] = {1.f, 9.f};
+	float NightOpenEv[2] = {-3.f, 3.5f}, NightRoofEv[2] = {1.f, 9.f};
 	float NightSkyScale = 1.f;        // the night sky dome's glows, times their old (tuned) nits
 	float NightSkyLight = 1.f;        // the sky light's share at night (physical.night_sky_light, di.SkyNight)
+	float MeterLowPercent = 10.f, MeterHighPercent = 80.f;   // the histogram share the exposure meters (sky_looks.json physical)
 	float NightLocalShadow = -1.f;    // local exposure's shadow contrast at night (-1: the day's), the eye's range
 	TArray<FVector2f> ExposureCurveKeys;
 	UPROPERTY(Transient) TObjectPtr<UCurveFloat> ExposureCurve = nullptr;
