@@ -564,6 +564,73 @@ def tree_models():
     return folder, spec
 
 
+def scanned_spec():
+    p = os.path.join(project(), "Data", "Foliage", "scanned.json")
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def scanned_meshes(root, find, skip):
+    """The static meshes under `root` whose names hold every word in `find` and none in `skip`, by name."""
+    reg = unreal.AssetRegistryHelpers.get_asset_registry()
+    if not eal.does_directory_exist(root):
+        return []
+    out = []
+    for ad in reg.get_assets_by_path(root, recursive=True):
+        cls = str(ad.asset_class_path.asset_name) if hasattr(ad, "asset_class_path") else str(ad.asset_class)
+        if cls != "StaticMesh":
+            continue
+        nm = str(ad.asset_name).lower()
+        if all(w in nm for w in find) and not any(w in nm for w in skip):
+            out.append(str(ad.package_name) + "." + str(ad.asset_name))
+    return sorted(out)
+
+
+def mesh_height(mesh):
+    """cm, the mesh's own bounding box height (before any instance scale)."""
+    try:
+        b = mesh.get_bounds()
+        return float(b.box_extent.z) * 2.0
+    except Exception:  # noqa: BLE001
+        bb = mesh.get_bounding_box()
+        return float(bb.max.z - bb.min.z)
+
+
+def scanned_set(models, meshes, frame, kind_of, section, root_key):
+    """Per game model (name list `models`), (scan mesh or None, fit): the scan standing as tall as the model it
+    replaces in game (the model's own height times the glb frame's scale)."""
+    spec = scanned_spec()
+    if not spec:
+        return [(None, 1.0)] * len(models)
+    root = spec[root_key]
+    skip = [w.lower() for w in spec.get("skip", [])]
+    found, out, used = {}, [], {}
+    for nm in models:
+        kind, idx = kind_of(nm)
+        e = spec.get(section, {}).get(kind)
+        if e is None:
+            out.append((None, 1.0))
+            continue
+        if kind not in found:
+            found[kind] = scanned_meshes(root, [w.lower() for w in e["find"]], skip)
+        var = found[kind]
+        if not var:
+            out.append((None, 1.0))
+            continue
+        scan = unreal.load_asset(var[idx % len(var)])
+        own = meshes.get(nm)
+        sh = mesh_height(scan) if scan else 0.0
+        oh = mesh_height(own) * float(frame[2]) if own else 0.0
+        fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
+        out.append((scan, fit))
+        used[kind] = len(var)
+    for kind in sorted(set(kind_of(nm)[0] for nm in models)):
+        if kind in used:
+            log("  scanned %s: %d variants under %s" % (kind, used[kind], root))
+        elif spec.get(section, {}).get(kind) is not None:
+            log("  scanned %s: none found under %s (the game's own stays)" % (kind, root))
+    return out
+
+
 def place_trees(frame, again):
     folder, spec = tree_models()
     files = []
@@ -594,11 +661,27 @@ def place_trees(frame, again):
         e.set_editor_property("far", meshes.get(m["name"].replace("SM_Tree_", "SM_TreeFar_")))
         e.set_editor_property("bare", meshes.get(m["name"] + "_bare"))
         models.append(e)
+    # The photo-scanned set (Data/Foliage/scanned.json), entry for entry; one with no scan keeps the game's own.
+    def tree_kind(nm):
+        parts = nm.split("_")   # SM_Tree_<kind>_<i>
+        return parts[2], int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 0
+    names = [m["name"] for m in spec["models"]]
+    scans = scanned_set(names, meshes, frame, tree_kind, "trees", "root")
+    scanned = []
+    for nm, (scan, fit) in zip(names, scans):
+        e = unreal.DITreeModel()
+        e.set_editor_property("name", nm)
+        if scan is not None:
+            e.set_editor_property("near", scan)
+            e.set_editor_property("fit", float(fit))
+        scanned.append(e)
+    log("trees: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     a.set_actor_label("Trees")
     a.set_folder_path("Foliage")
     try_set(a, "is_spatially_loaded", False)
     a.set_editor_property("models", models)
+    try_set(a, "scanned_models", scanned)
     a.set_editor_property("frame_yaw", float(frame[0]))
     a.set_editor_property("frame_mirror", float(frame[1]))
     a.set_editor_property("frame_scale", float(frame[2]))
@@ -634,6 +717,14 @@ def place_plants(frame, rvt, rvt_kind, again):
         e.set_editor_property("mesh", mesh)
         e.set_editor_property("material", mats[gb])
         species.append(e)
+    # The photo-scanned plants (Data/Foliage/scanned.json "plants"), species by species.
+    pnames = [s["name"] for s in spec["species"]]
+    pscans = scanned_set(pnames, meshes, frame or (0.0, 1.0, 1.0), lambda nm: (nm, pnames.index(nm)), "plants", "plantsRoot")
+    for e, (scan, fit) in zip(species, pscans):
+        if scan is not None:
+            try_set(e, "scanned", scan)
+            try_set(e, "fit", float(fit))
+    log("ground plants: %d of %d species have a scanned stand-in" % (sum(1 for sc, _ in pscans if sc is not None), len(pnames)))
     cls = unreal.load_class(None, "/Script/DeadIron.DIFoliageCover")
     if cls is None:
         warn("no ADIFoliageCover class: compile the C++ first, then run this again")

@@ -51,6 +51,22 @@ needs torque-shed-ue's tree generator, which is in `Tools/env/torque_shed`.
 - **Actor.** `ADIFoliageCover` ("GroundPlants") keeps 64 m squares filled around the camera on worker
   threads, nearest first, each layer to its own reach; each species thins out over three distance bands.
 
+## Scanned trees and plants (14 Dec 2026)
+
+A second, photo-scanned set (Megaplants from Fab, the person's own library moved into
+`Content/Authored/Trees` and `Content/Authored/Foliage`) stands in for the game's own models, entry for
+entry: `Data/Foliage/scanned.json` names, per tree kind and plant species, the words to find in the scans'
+asset names. `Tools/map/ue_foliage.py` fills `ADIFoliage::ScannedModels` and each `FDICoverSpecies::Scanned`,
+with a `Fit` scale so a scan stands as tall as the model it replaces (scans are Unreal assets: no glb frame).
+A kind with no scan keeps the game's own; far chunks keep the game's far models unless a scan has its own;
+a broadleaf scan with no bare model leaves winter to the game's bare one.
+
+Settings > Graphics > **Scanned trees and plants** (`di.ScannedPlants`, live) switches between the two sets;
+the game's own are the lighter backup (the person, 8 Dec: measure fps in the densest spruce before making
+scans the default). Larch, hawthorn, ash and holly have no free scan: to be shaped in the Procedural
+Vegetation Editor. Leaf materials keep albedo plus transmission under about 0.5 (Docs/Lighting.md), or Lumen's
+bounce turns the woods green at night.
+
 ## Performance (60 fps)
 
 - All plants and trees are Nanite (preserve area); no foliage is in Lumen's distance fields or the ray

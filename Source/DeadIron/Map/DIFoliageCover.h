@@ -35,6 +35,10 @@ struct FDICoverSpecies
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") TObjectPtr<UStaticMesh> Mesh = nullptr;
 	/** Optional: the mesh's own material when empty. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") TObjectPtr<UMaterialInterface> Material = nullptr;
+	/** The photo-scanned plant (Megaplants, Content/Authored/Foliage) drawn instead while di.ScannedPlants is 1;
+	    an Unreal asset, so no glb frame applies; Fit scales it to the game's own plant's height. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") TObjectPtr<UStaticMesh> Scanned = nullptr;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Foliage") float Fit = 1.0f;
 };
 
 UCLASS()
@@ -107,6 +111,7 @@ private:
 	void Build(FResult& R);
 	void Drop(FCell& C);
 	int32 LayersFor(float DistM) const;
+	static bool ScannedOn();
 
 	TSharedPtr<DeadIronSim::FGroundCover> Cover;
 	TMap<FIntPoint, FCell> Cells;
@@ -117,6 +122,7 @@ private:
 	float KeepDensity = 1.0f;
 	float CullMul = 1.0f;
 	bool bOff = false;
+	bool bScannedShown = true;   // di.ScannedPlants as the squares were built
 	int32 Plants = 0;
 	int32 Parts = 0;
 	double LastLog = 0.0;
