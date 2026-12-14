@@ -662,7 +662,15 @@ def main():
                  for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7))], axis=0)
     Y = lo - 0.1 - 0.04 * heights[model] * scale
     # Not on a crag's edge or a burn's cut bank: the foot would show on one side or be lost on the other.
-    ok = (hi - lo) < 0.9
+    # (14 Dec: a flat 0.9 m across the trunk's reach also took every tree off ordinary steep hillsides and
+    # river banks, so woods stopped in a ruled line at the foot of the slope (Si-Beast run4). Real trees
+    # grow on 35-degree slopes with the uphill side of the foot buried, as the foot here is set at the
+    # lowest ground. Now: up to 12% of the tree's height, 0.9 to 2.5 m; only real steps are left bare.)
+    th = heights[model] * scale
+    step_most = np.clip(0.12 * th, 0.9, 2.5)
+    ok = (hi - lo) < step_most
+    print("  on steps too steep for a foot: %d of %d (was %d at a flat 0.9 m)" % (
+        int((~ok).sum()), len(ok), int(((hi - lo) >= 0.9).sum())), flush=True)
     T, sp, model, scale, yawr, tr, Y, young = T[ok], sp[ok], model[ok], scale[ok], yawr[ok], tr[ok], Y[ok], young[ok]
     counts = {s: int((sp == s).sum()) for s in VARIANTS if (sp == s).any()}
     flags = (tr >= ANCHOR_TRUNK).astype(np.uint8)
