@@ -43,13 +43,15 @@ def write_json(path, data):
         f.write("\n")
 
 
-def clone_key(data, path, donor, kind):
+def clone_key(data, path, donor, kind, keep=False):
     parts = path.split(".")
     parent = data
     for p in parts[:-1]:
         parent = parent[p]
     last_d, last_k = parts[-1].replace("{kind}", donor), parts[-1].replace("{kind}", kind)
-    parent[last_k] = swap(copy.deepcopy(parent[last_d]), donor, kind)
+    # keep: the entry's values name shared things, not the donor (engines.json's "set" is a set of the
+    # person's recordings that happens to share the Scout's name), so they are copied as they are.
+    parent[last_k] = copy.deepcopy(parent[last_d]) if keep else swap(copy.deepcopy(parent[last_d]), donor, kind)
     # Any other key at the same level that is the donor's own (seats.json's cushion.<kind> sits elsewhere,
     # mirrors' mirror_<kind>_L beside each other) is handled by its own place or clone_tokens.
 
@@ -198,7 +200,7 @@ def main(argv):
             if pid == "seats":
                 clone_everywhere(data, donor, kind)
             else:
-                clone_key(data, p["path"], donor, kind)
+                clone_key(data, p["path"], donor, kind, keep=p.get("keepValues", False))
             write_json(dst, data)
         elif p["find"] == "item":
             data = kitlib.load(rel, root)
@@ -257,7 +259,17 @@ def main(argv):
     for p in reg["places"]:
         if p.get("regen") and p["id"] in done:
             subprocess.run([sys.executable, os.path.join(root, p["regen"])], cwd=root, check=True, stdout=subprocess.DEVNULL)
+    # roof_kit.py re-seats the roof kit on the new kind's roof, so those parts' wear is baked again.
+    if "roofKit" in done:
+        subprocess.run([sys.executable, os.path.join(root, "Tools/vehicles/wear/bake_wear.py"), kind, "--only",
+                        "upg_amberBeacons,upg_searchlight,upg_searchlight_head,upg_searchlight_yoke"], cwd=root, check=True)  # needs xatlas, pillow, scipy
+    # The lock (Data/Vehicles/_lock) is the donor's, but upgrade parts homed only on the donor were dropped:
+    # write the new kind's lock again from what it now has.
+    if "lock" in done:
+        subprocess.run([sys.executable, os.path.join(root, "Tools/vehicles/rebuild/check_rebuild.py"), "--lock", kind], cwd=root, check=True, stdout=subprocess.DEVNULL)
     shelf_books(root)
+    # The shelf's books are props in the shed layout: Data/Shed/placed.json is written from layout.json.
+    subprocess.run([sys.executable, os.path.join(root, "Tools/shed/make_layout.py")], cwd=root, check=True, stdout=subprocess.DEVNULL)
     done.append("shelfBook")
     kinds["kinds"][kind] = {"class": cls, "findOnly": True, "rarity": a.rarity, "stage": "N0 template",
                             "standInFrom": donor, "standIns": sorted(done)}

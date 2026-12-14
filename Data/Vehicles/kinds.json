@@ -7,16 +7,16 @@
    "rarity": "common",
    "stage": "in game"
   },
-  "cartrailer": {
-   "class": "trailer",
-   "findOnly": false,
-   "rarity": "common",
-   "stage": "in game"
-  },
   "carrier": {
    "class": "truck",
    "findOnly": false,
    "rarity": "uncommon",
+   "stage": "in game"
+  },
+  "cartrailer": {
+   "class": "trailer",
+   "findOnly": false,
+   "rarity": "common",
    "stage": "in game"
   },
   "colossus": {
@@ -30,6 +30,48 @@
    "findOnly": false,
    "rarity": "uncommon",
    "stage": "in game"
+  },
+  "gunner": {
+   "class": "truck",
+   "findOnly": true,
+   "rarity": "uncommon",
+   "stage": "N0 template",
+   "standInFrom": "ranger",
+   "standIns": [
+    "baked",
+    "blender",
+    "cabLights",
+    "cabRadio",
+    "cabs",
+    "damage",
+    "despatcher",
+    "drains",
+    "enginePartsSplit",
+    "exhaust",
+    "fillers",
+    "help",
+    "index",
+    "interiors",
+    "lock",
+    "look",
+    "manifest",
+    "manual",
+    "mirrorGlass",
+    "mirrors",
+    "oilLeaks",
+    "pipes",
+    "recoveryKit",
+    "roofKit",
+    "seats",
+    "shelf",
+    "shelfBook",
+    "shopParts",
+    "sim",
+    "truckPrice",
+    "water",
+    "wipers",
+    "works"
+   ]
   },
   "ranger": {
    "class": "truck",
