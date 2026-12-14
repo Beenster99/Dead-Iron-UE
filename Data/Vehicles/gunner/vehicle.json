@@ -1328,34 +1328,35 @@
      1.766,
      2.79
     ]
-   }
+   },
+   "fuel": "petrol"
   },
   {
-   "id": "glow0",
+   "id": "plug0",
    "group": "part",
-   "label": "Glow plug 1",
-   "file": "parts/glow0.glb",
-   "triangles": 1744,
+   "label": "Spark plug 1",
+   "file": "parts/plug0.glb",
+   "triangles": 2736,
    "pivot": [
-    -0.1966,
+    0.1241,
     1.68,
     2.5524
    ],
    "pivotUE": [
     255.24,
-    19.66,
+    -12.41,
     168.0
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.545
+     0.1136,
+     1.6585,
+     2.5403
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.5598
+     0.1346,
+     1.764,
+     2.5645
     ]
    },
    "surfaces": [
@@ -1370,20 +1371,32 @@
      ],
      "metallic": 1,
      "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
     }
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.04,
+   "mass": 0.06,
    "grip": [
     0,
-    0.02,
+    0.04,
     0
    ],
    "bolts": [
     [
      0,
-     0.005,
+     0.007,
      0
     ]
    ],
@@ -1393,35 +1406,35 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow",
-   "fuel": "diesel"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
-   "id": "glow1",
+   "id": "plug1",
    "group": "part",
-   "label": "Glow plug 2",
-   "file": "parts/glow1.glb",
-   "triangles": 1744,
+   "label": "Spark plug 2",
+   "file": "parts/plug1.glb",
+   "triangles": 2736,
    "pivot": [
-    -0.1966,
+    -0.2158,
     1.68,
-    2.3834
+    2.5524
    ],
    "pivotUE": [
-    238.34,
-    19.66,
+    255.24,
+    21.58,
     168.0
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.376
+     -0.2263,
+     1.6585,
+     2.5403
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.3908
+     -0.2053,
+     1.764,
+     2.5645
     ]
    },
    "surfaces": [
@@ -1436,20 +1449,32 @@
      ],
      "metallic": 1,
      "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
     }
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.04,
+   "mass": 0.06,
    "grip": [
     0,
-    0.02,
+    0.04,
     0
    ],
    "bolts": [
     [
      0,
-     0.005,
+     0.007,
      0
     ]
    ],
@@ -1459,35 +1484,35 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow",
-   "fuel": "diesel"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
-   "id": "glow2",
+   "id": "plug2",
    "group": "part",
-   "label": "Glow plug 3",
-   "file": "parts/glow2.glb",
-   "triangles": 1744,
+   "label": "Spark plug 3",
+   "file": "parts/plug2.glb",
+   "triangles": 2736,
    "pivot": [
-    -0.1966,
+    0.1241,
     1.68,
-    2.2145
+    2.2708
    ],
    "pivotUE": [
-    221.45,
-    19.66,
+    227.08,
+    -12.41,
     168.0
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.2071
+     0.1136,
+     1.6585,
+     2.2587
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.2219
+     0.1346,
+     1.764,
+     2.2829
     ]
    },
    "surfaces": [
@@ -1502,20 +1527,32 @@
      ],
      "metallic": 1,
      "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
     }
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.04,
+   "mass": 0.06,
    "grip": [
     0,
-    0.02,
+    0.04,
     0
    ],
    "bolts": [
     [
      0,
-     0.005,
+     0.007,
      0
     ]
    ],
@@ -1525,35 +1562,35 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow",
-   "fuel": "diesel"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
-   "id": "glow3",
+   "id": "plug3",
    "group": "part",
-   "label": "Glow plug 4",
-   "file": "parts/glow3.glb",
-   "triangles": 1744,
+   "label": "Spark plug 4",
+   "file": "parts/plug3.glb",
+   "triangles": 2736,
    "pivot": [
-    -0.1966,
+    -0.2158,
     1.68,
-    2.0455
+    2.2708
    ],
    "pivotUE": [
-    204.55,
-    19.66,
+    227.08,
+    21.58,
     168.0
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     2.0381
+     -0.2263,
+     1.6585,
+     2.2587
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     2.0529
+     -0.2053,
+     1.764,
+     2.2829
     ]
    },
    "surfaces": [
@@ -1568,20 +1605,32 @@
      ],
      "metallic": 1,
      "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
     }
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.04,
+   "mass": 0.06,
    "grip": [
     0,
-    0.02,
+    0.04,
     0
    ],
    "bolts": [
     [
      0,
-     0.005,
+     0.007,
      0
     ]
    ],
@@ -1591,35 +1640,35 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow",
-   "fuel": "diesel"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
-   "id": "glow4",
+   "id": "plug4",
    "group": "part",
-   "label": "Glow plug 5",
-   "file": "parts/glow4.glb",
-   "triangles": 1744,
+   "label": "Spark plug 5",
+   "file": "parts/plug4.glb",
+   "triangles": 2736,
    "pivot": [
-    -0.1966,
+    0.1241,
     1.68,
-    1.8766
+    1.9892
    ],
    "pivotUE": [
-    187.66,
-    19.66,
+    198.92,
+    -12.41,
     168.0
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     1.8692
+     0.1136,
+     1.6585,
+     1.9771
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     1.884
+     0.1346,
+     1.764,
+     2.0013
     ]
    },
    "surfaces": [
@@ -1634,20 +1683,32 @@
      ],
      "metallic": 1,
      "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
     }
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.04,
+   "mass": 0.06,
    "grip": [
     0,
-    0.02,
+    0.04,
     0
    ],
    "bolts": [
     [
      0,
-     0.005,
+     0.007,
      0
     ]
    ],
@@ -1657,35 +1718,113 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow",
-   "fuel": "diesel"
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
-   "id": "glow5",
+   "id": "plug5",
    "group": "part",
-   "label": "Glow plug 6",
-   "file": "parts/glow5.glb",
-   "triangles": 1744,
+   "label": "Spark plug 6",
+   "file": "parts/plug5.glb",
+   "triangles": 2736,
    "pivot": [
-    -0.1966,
+    -0.2158,
+    1.68,
+    1.9892
+   ],
+   "pivotUE": [
+    198.92,
+    21.58,
+    168.0
+   ],
+   "bounds": {
+    "min": [
+     -0.2263,
+     1.6585,
+     1.9771
+    ],
+    "max": [
+     -0.2053,
+     1.764,
+     2.0013
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.06,
+   "grip": [
+    0,
+    0.04,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.007,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "plug",
+   "fuel": "petrol"
+  },
+  {
+   "id": "plug6",
+   "group": "part",
+   "label": "Spark plug 7",
+   "file": "parts/plug6.glb",
+   "triangles": 2736,
+   "pivot": [
+    0.1241,
     1.68,
     1.7076
    ],
    "pivotUE": [
     170.76,
-    19.66,
+    -12.41,
     168.0
    ],
    "bounds": {
     "min": [
-     -0.2034,
-     1.64,
-     1.7002
+     0.1136,
+     1.6585,
+     1.6955
     ],
     "max": [
-     -0.1898,
-     1.7225,
-     1.715
+     0.1346,
+     1.764,
+     1.7197
     ]
    },
    "surfaces": [
@@ -1700,20 +1839,32 @@
      ],
      "metallic": 1,
      "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
     }
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.04,
+   "mass": 0.06,
    "grip": [
     0,
-    0.02,
+    0.04,
     0
    ],
    "bolts": [
     [
      0,
-     0.005,
+     0.007,
      0
     ]
    ],
@@ -1723,8 +1874,86 @@
    "under": [],
    "open": true,
    "addon": false,
-   "swap": "glow",
-   "fuel": "diesel"
+   "swap": "plug",
+   "fuel": "petrol"
+  },
+  {
+   "id": "plug7",
+   "group": "part",
+   "label": "Spark plug 8",
+   "file": "parts/plug7.glb",
+   "triangles": 2736,
+   "pivot": [
+    -0.2158,
+    1.68,
+    1.7076
+   ],
+   "pivotUE": [
+    170.76,
+    21.58,
+    168.0
+   ],
+   "bounds": {
+    "min": [
+     -0.2263,
+     1.6585,
+     1.6955
+    ],
+    "max": [
+     -0.2053,
+     1.764,
+     1.7197
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.86,
+      0.85,
+      0.8
+     ],
+     "metallic": 0,
+     "roughness": 0.25
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 0.06,
+   "grip": [
+    0,
+    0.04,
+    0
+   ],
+   "bolts": [
+    [
+     0,
+     0.007,
+     0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "plug",
+   "fuel": "petrol"
   },
   {
    "id": "sumpPlug",
@@ -2310,62 +2539,62 @@
    "addon": false
   },
   {
-   "id": "injection",
+   "id": "carburettor",
    "group": "part",
-   "label": "Injection pump",
-   "file": "parts/injection.glb",
-   "triangles": 644,
+   "label": "Carburettor",
+   "file": "parts/carburettor.glb",
+   "triangles": 3440,
    "pivot": [
-    0.2823,
+    0.2703,
     1.2662,
     2.2975
    ],
    "pivotUE": [
     229.75,
-    -28.23,
+    -27.03,
     126.62
    ],
    "bounds": {
     "min": [
-     0.178,
-     1.16,
-     2.035
+     0.2024,
+     1.1983,
+     2.1725
     ],
     "max": [
-     0.3865,
-     1.3725,
-     2.56
+     0.3382,
+     1.3419,
+     2.4345
     ]
    },
    "surfaces": [
-    {
-     "tag": "brass",
-     "finish": "brass",
-     "paintable": false,
-     "color": [
-      0.3916,
-      0.2423,
-      0.0482
-     ],
-     "metallic": 1,
-     "roughness": 0.4
-    },
     {
      "tag": "paint_engine",
      "finish": "paint",
      "paintable": true,
      "color": [
-      0.1206,
-      0.1661,
-      0.1423
+      0.0895,
+      0.1173,
+      0.105
      ],
      "metallic": 0,
      "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.1199,
+      0.1133,
+      0.1092
+     ],
+     "metallic": 1,
+     "roughness": 0.55
     }
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 28,
+   "mass": 3,
    "grip": [
     0,
     0,
@@ -2373,19 +2602,19 @@
    ],
    "bolts": [
     [
-     -0.0938,
-     -0.0531,
-     -0.1837
+     -0.0585,
+     -0.0325,
+     -0.0875
     ],
     [
-     -0.0938,
-     -0.0531,
+     -0.0585,
+     -0.0325,
      0.0
     ],
     [
-     -0.0938,
-     -0.0531,
-     0.1837
+     -0.0585,
+     -0.0325,
+     0.0875
     ]
    ],
    "on": [
@@ -2393,7 +2622,8 @@
    ],
    "under": [],
    "open": true,
-   "addon": false
+   "addon": false,
+   "fuel": "petrol"
   },
   {
    "id": "fuelPump",
@@ -2474,7 +2704,8 @@
    ],
    "under": [],
    "open": true,
-   "addon": false
+   "addon": false,
+   "fuel": "petrol"
   },
   {
    "id": "fuelFilter",
@@ -2555,7 +2786,8 @@
    ],
    "under": [],
    "open": true,
-   "addon": false
+   "addon": false,
+   "fuel": "petrol"
   },
   {
    "id": "charging",
@@ -6867,27 +7099,27 @@
    "group": "part",
    "label": "Air filter",
    "file": "parts/airFilter.glb",
-   "triangles": 1176,
+   "triangles": 912,
    "pivot": [
-    0.3123,
-    1.43,
+    0.3268,
+    1.2736,
     1.91
    ],
    "pivotUE": [
     191.0,
-    -31.23,
-    143.0
+    -32.68,
+    127.36
    ],
    "bounds": {
     "min": [
-     0.2074,
-     1.43,
-     1.8366
+     0.2094,
+     1.2736,
+     1.8277
     ],
     "max": [
-     0.3857,
-     1.713,
-     1.9834
+     0.409,
+     1.5888,
+     1.9923
     ]
    },
    "surfaces": [
@@ -6918,16 +7150,16 @@
    ],
    "fixing": "hand",
    "drawn": "body",
-   "mass": 2.2,
+   "mass": 2.46,
    "grip": [
     0.0,
-    0.264,
+    0.2954,
     0.0
    ],
    "bolts": [
     [
      0.0,
-     0.264,
+     0.2954,
      0.0
     ]
    ],
@@ -6944,27 +7176,27 @@
    "group": "part",
    "label": "Intake hose",
    "file": "parts/intakeHose.glb",
-   "triangles": 928,
+   "triangles": 864,
    "pivot": [
-    0.2129,
-    1.63,
+    0.2174,
+    1.4976,
     1.95
    ],
    "pivotUE": [
     195.0,
-    -21.29,
-    163.0
+    -21.74,
+    149.76
    ],
    "bounds": {
     "min": [
-     0.1713,
-     1.5719,
-     1.872
+     0.1716,
+     1.4328,
+     1.8689
     ],
     "max": [
-     0.264,
-     1.6881,
-     2.0187
+     0.2729,
+     1.5627,
+     2.0218
     ]
    },
    "surfaces": [
@@ -6995,7 +7227,7 @@
    ],
    "fixing": "screws",
    "drawn": "body",
-   "mass": 0.5,
+   "mass": 0.56,
    "grip": [
     0.0,
     0.0,
@@ -7003,13 +7235,13 @@
    ],
    "bolts": [
     [
-     -0.0154,
-     0.004,
+     -0.0168,
+     0.0035,
      -0.04
     ],
     [
-     0.0154,
-     0.064,
+     0.0168,
+     0.0707,
      0.04
     ]
    ],
@@ -7027,27 +7259,27 @@
    "group": "part",
    "label": "Oil pump",
    "file": "parts/oilPump.glb",
-   "triangles": 1232,
+   "triangles": 728,
    "pivot": [
-    -0.355,
+    -0.3592,
     0.9556,
     2.2884
    ],
    "pivotUE": [
     228.84,
-    35.5,
+    35.92,
     95.56
    ],
    "bounds": {
     "min": [
-     -0.4,
-     0.9006,
-     2.2334
+     -0.4086,
+     0.894,
+     2.2268
     ],
     "max": [
-     -0.3187,
-     1.1301,
-     2.3434
+     -0.3185,
+     1.1511,
+     2.35
     ]
    },
    "surfaces": [
@@ -7078,42 +7310,42 @@
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 4.5,
+   "mass": 5.04,
    "grip": [
-    -0.04,
+    -0.0448,
     0.0,
     0.0
    ],
    "bolts": [
     [
-     -0.041,
-     0.04,
+     -0.0454,
+     0.0448,
      0.0
     ],
     [
-     -0.041,
-     0.02,
-     0.0346
+     -0.0454,
+     0.0224,
+     0.0388
     ],
     [
-     -0.041,
-     -0.02,
-     0.0346
+     -0.0454,
+     -0.0224,
+     0.0388
     ],
     [
-     -0.041,
-     -0.04,
+     -0.0454,
+     -0.0448,
      0.0
     ],
     [
-     -0.041,
-     -0.02,
-     -0.0346
+     -0.0454,
+     -0.0224,
+     -0.0388
     ],
     [
-     -0.041,
-     0.02,
-     -0.0346
+     -0.0454,
+     0.0224,
+     -0.0388
     ]
    ],
    "on": [
@@ -7129,7 +7361,7 @@
    "group": "part",
    "label": "Oil pressure relief valve",
    "file": "parts/reliefValve.glb",
-   "triangles": 848,
+   "triangles": 168,
    "pivot": [
     -0.326,
     1.1696,
@@ -7142,14 +7374,14 @@
    ],
    "bounds": {
     "min": [
-     -0.368,
-     1.148,
-     1.91
+     -0.3721,
+     1.1489,
+     1.9141
     ],
     "max": [
-     -0.178,
-     1.192,
-     1.954
+     -0.316,
+     1.1903,
+     1.9499
     ]
    },
    "surfaces": [
@@ -7182,13 +7414,13 @@
    "drawn": "body",
    "mass": 0.3,
    "grip": [
-    -0.025,
+    -0.028,
     0.0,
     0.0
    ],
    "bolts": [
     [
-     -0.025,
+     -0.028,
      0.0,
      0.0
     ]
@@ -7206,7 +7438,7 @@
    "group": "part",
    "label": "Tank gauze",
    "file": "parts/tankGauze.glb",
-   "triangles": 612,
+   "triangles": 408,
    "pivot": [
     0.5524,
     0.7922,
@@ -7356,7 +7588,7 @@
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.9,
+   "mass": 1.01,
    "grip": [
     0.0,
     0.0,
@@ -7384,504 +7616,30 @@
    "maker": "engine_parts"
   },
   {
-   "id": "injector0",
-   "group": "part",
-   "label": "Injector 1",
-   "file": "parts/injector0.glb",
-   "triangles": 324,
-   "pivot": [
-    -0.1062,
-    1.68,
-    2.5824
-   ],
-   "pivotUE": [
-    258.24,
-    10.62,
-    168.0
-   ],
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.5704
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.5944
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "brass",
-     "finish": "brass",
-     "paintable": false,
-     "color": [
-      0.56,
-      0.42,
-      0.16
-     ],
-     "metallic": 1,
-     "roughness": 0.4
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2582,
-      0.2789,
-      0.2961
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 0.35,
-   "grip": [
-    0.0,
-    0.035,
-    0.0
-   ],
-   "bolts": [
-    [
-     0.0,
-     0.008,
-     0.0
-    ]
-   ],
-   "on": [
-    "engine"
-   ],
-   "under": [],
-   "open": true,
-   "addon": false,
-   "swap": "injector",
-   "fuel": "diesel",
-   "maker": "engine_parts"
-  },
-  {
-   "id": "injector1",
-   "group": "part",
-   "label": "Injector 2",
-   "file": "parts/injector1.glb",
-   "triangles": 324,
-   "pivot": [
-    -0.1062,
-    1.68,
-    2.4134
-   ],
-   "pivotUE": [
-    241.34,
-    10.62,
-    168.0
-   ],
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.4014
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.4254
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "brass",
-     "finish": "brass",
-     "paintable": false,
-     "color": [
-      0.56,
-      0.42,
-      0.16
-     ],
-     "metallic": 1,
-     "roughness": 0.4
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2582,
-      0.2789,
-      0.2961
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 0.35,
-   "grip": [
-    0.0,
-    0.035,
-    0.0
-   ],
-   "bolts": [
-    [
-     0.0,
-     0.008,
-     0.0
-    ]
-   ],
-   "on": [
-    "engine"
-   ],
-   "under": [],
-   "open": true,
-   "addon": false,
-   "swap": "injector",
-   "fuel": "diesel",
-   "maker": "engine_parts"
-  },
-  {
-   "id": "injector2",
-   "group": "part",
-   "label": "Injector 3",
-   "file": "parts/injector2.glb",
-   "triangles": 324,
-   "pivot": [
-    -0.1062,
-    1.68,
-    2.2445
-   ],
-   "pivotUE": [
-    224.45,
-    10.62,
-    168.0
-   ],
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.2325
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.2565
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "brass",
-     "finish": "brass",
-     "paintable": false,
-     "color": [
-      0.56,
-      0.42,
-      0.16
-     ],
-     "metallic": 1,
-     "roughness": 0.4
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2582,
-      0.2789,
-      0.2961
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 0.35,
-   "grip": [
-    0.0,
-    0.035,
-    0.0
-   ],
-   "bolts": [
-    [
-     0.0,
-     0.008,
-     0.0
-    ]
-   ],
-   "on": [
-    "engine"
-   ],
-   "under": [],
-   "open": true,
-   "addon": false,
-   "swap": "injector",
-   "fuel": "diesel",
-   "maker": "engine_parts"
-  },
-  {
-   "id": "injector3",
-   "group": "part",
-   "label": "Injector 4",
-   "file": "parts/injector3.glb",
-   "triangles": 324,
-   "pivot": [
-    -0.1062,
-    1.68,
-    2.0755
-   ],
-   "pivotUE": [
-    207.55,
-    10.62,
-    168.0
-   ],
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     2.0635
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     2.0875
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "brass",
-     "finish": "brass",
-     "paintable": false,
-     "color": [
-      0.56,
-      0.42,
-      0.16
-     ],
-     "metallic": 1,
-     "roughness": 0.4
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2582,
-      0.2789,
-      0.2961
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 0.35,
-   "grip": [
-    0.0,
-    0.035,
-    0.0
-   ],
-   "bolts": [
-    [
-     0.0,
-     0.008,
-     0.0
-    ]
-   ],
-   "on": [
-    "engine"
-   ],
-   "under": [],
-   "open": true,
-   "addon": false,
-   "swap": "injector",
-   "fuel": "diesel",
-   "maker": "engine_parts"
-  },
-  {
-   "id": "injector4",
-   "group": "part",
-   "label": "Injector 5",
-   "file": "parts/injector4.glb",
-   "triangles": 324,
-   "pivot": [
-    -0.1062,
-    1.68,
-    1.9066
-   ],
-   "pivotUE": [
-    190.66,
-    10.62,
-    168.0
-   ],
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     1.8946
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     1.9186
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "brass",
-     "finish": "brass",
-     "paintable": false,
-     "color": [
-      0.56,
-      0.42,
-      0.16
-     ],
-     "metallic": 1,
-     "roughness": 0.4
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2582,
-      0.2789,
-      0.2961
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 0.35,
-   "grip": [
-    0.0,
-    0.035,
-    0.0
-   ],
-   "bolts": [
-    [
-     0.0,
-     0.008,
-     0.0
-    ]
-   ],
-   "on": [
-    "engine"
-   ],
-   "under": [],
-   "open": true,
-   "addon": false,
-   "swap": "injector",
-   "fuel": "diesel",
-   "maker": "engine_parts"
-  },
-  {
-   "id": "injector5",
-   "group": "part",
-   "label": "Injector 6",
-   "file": "parts/injector5.glb",
-   "triangles": 324,
-   "pivot": [
-    -0.1062,
-    1.68,
-    1.7376
-   ],
-   "pivotUE": [
-    173.76,
-    10.62,
-    168.0
-   ],
-   "bounds": {
-    "min": [
-     -0.1201,
-     1.645,
-     1.7256
-    ],
-    "max": [
-     -0.0662,
-     1.742,
-     1.7496
-    ]
-   },
-   "surfaces": [
-    {
-     "tag": "brass",
-     "finish": "brass",
-     "paintable": false,
-     "color": [
-      0.56,
-      0.42,
-      0.16
-     ],
-     "metallic": 1,
-     "roughness": 0.4
-    },
-    {
-     "tag": "raw_steel",
-     "finish": "cat_raw_steel",
-     "paintable": false,
-     "color": [
-      0.2582,
-      0.2789,
-      0.2961
-     ],
-     "metallic": 1,
-     "roughness": 0.55
-    }
-   ],
-   "fixing": "bolts",
-   "drawn": "body",
-   "mass": 0.35,
-   "grip": [
-    0.0,
-    0.035,
-    0.0
-   ],
-   "bolts": [
-    [
-     0.0,
-     0.008,
-     0.0
-    ]
-   ],
-   "on": [
-    "engine"
-   ],
-   "under": [],
-   "open": true,
-   "addon": false,
-   "swap": "injector",
-   "fuel": "diesel",
-   "maker": "engine_parts"
-  },
-  {
    "id": "thermostat",
    "group": "part",
    "label": "Thermostat",
    "file": "parts/thermostat.glb",
-   "triangles": 752,
+   "triangles": 600,
    "pivot": [
-    0.0309,
+    0.0346,
     1.68,
-    2.715
+    2.706
    ],
    "pivotUE": [
-    271.5,
-    -3.09,
+    270.6,
+    -3.46,
     168.0
    ],
    "bounds": {
     "min": [
-     -0.0111,
+     -0.0124,
      1.67,
-     2.673
+     2.659
     ],
     "max": [
-     0.0729,
-     1.7681,
+     0.0817,
+     1.7787,
      2.7901
     ]
    },
@@ -7913,21 +7671,21 @@
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 0.9,
+   "mass": 1.01,
    "grip": [
     0.0,
-    0.05,
+    0.056,
     0.02
    ],
    "bolts": [
     [
-     -0.033,
-     0.008,
+     -0.037,
+     0.0084,
      0.0
     ],
     [
-     0.033,
-     0.008,
+     0.037,
+     0.0084,
      0.0
     ]
    ],
@@ -7944,7 +7702,7 @@
    "group": "part",
    "label": "Water pump",
    "file": "parts/waterPump.glb",
-   "triangles": 864,
+   "triangles": 696,
    "pivot": [
     0,
     1.36,
@@ -7957,13 +7715,13 @@
    ],
    "bounds": {
     "min": [
-     -0.075,
-     1.285,
-     2.726
+     -0.084,
+     1.276,
+     2.7236
     ],
     "max": [
-     0.1139,
-     1.435,
+     0.1276,
+     1.444,
      2.825
     ]
    },
@@ -7995,7 +7753,7 @@
    ],
    "fixing": "bolts",
    "drawn": "body",
-   "mass": 3.5,
+   "mass": 3.92,
    "grip": [
     0,
     0.0,
@@ -8003,23 +7761,23 @@
    ],
    "bolts": [
     [
-     0.0438,
-     0.0438,
+     0.0491,
+     0.0491,
      0.004
     ],
     [
-     -0.0438,
-     0.0438,
+     -0.0491,
+     0.0491,
      0.004
     ],
     [
-     -0.0438,
-     -0.0438,
+     -0.0491,
+     -0.0491,
      0.004
     ],
     [
-     0.0438,
-     -0.0438,
+     0.0491,
+     -0.0491,
      0.004
     ]
    ],
@@ -8041,25 +7799,25 @@
    "file": "parts/fanBelt.glb",
    "triangles": 960,
    "pivot": [
-    -0.1053,
+    -0.1043,
     1.2075,
     2.815
    ],
    "pivotUE": [
     281.5,
-    10.53,
+    10.43,
     120.75
    ],
    "bounds": {
     "min": [
-     -0.3181,
-     0.8754,
-     2.8085
+     -0.3239,
+     0.8654,
+     2.8077
     ],
     "max": [
-     0.068,
-     1.428,
-     2.8215
+     0.0762,
+     1.4362,
+     2.8223
     ]
    },
    "surfaces": [
@@ -8078,16 +7836,16 @@
    ],
    "fixing": "hand",
    "drawn": "body",
-   "mass": 0.25,
+   "mass": 0.28,
    "grip": [
-    0.1653,
+    0.1715,
     0.1525,
     0.0
    ],
    "bolts": [
     [
-     0.1053,
-     0.2125,
+     0.1043,
+     0.2197,
      0.0
     ]
    ],
@@ -8106,27 +7864,27 @@
    "group": "part",
    "label": "Top hose",
    "file": "parts/hoseTop.glb",
-   "triangles": 1832,
+   "triangles": 864,
    "pivot": [
-    0.0309,
-    1.746,
+    0.0346,
+    1.7466,
     2.868
    ],
    "pivotUE": [
     286.8,
-    -3.09,
-    174.6
+    -3.46,
+    174.66
    ],
    "bounds": {
     "min": [
-     -0.0031,
-     1.7219,
-     2.778
+     -0.002,
+     1.7125,
+     2.7774
     ],
     "max": [
-     0.0554,
-     1.7701,
-     2.956
+     0.0618,
+     1.7806,
+     2.9567
     ]
    },
    "surfaces": [
@@ -8157,7 +7915,7 @@
    ],
    "fixing": "screws",
    "drawn": "body",
-   "mass": 0.6,
+   "mass": 0.67,
    "grip": [
     0.0,
     0.0,
@@ -8166,12 +7924,12 @@
    "bolts": [
     [
      0.0,
-     0.03,
+     0.04,
      -0.058
     ],
     [
      0.0,
-     0.03,
+     0.0253,
      0.07
     ]
    ],
@@ -8189,26 +7947,26 @@
    "group": "part",
    "label": "Bottom hose",
    "file": "parts/hoseBottom.glb",
-   "triangles": 1430,
+   "triangles": 1368,
    "pivot": [
-    0.32,
-    1.0644,
+    0.3056,
+    1.0628,
     2.886
    ],
    "pivotUE": [
     288.6,
-    -32.0,
-    106.44
+    -30.56,
+    106.28
    ],
    "bounds": {
     "min": [
-     0.0866,
-     1.033,
-     2.7209
+     0.0983,
+     1.0284,
+     2.7182
     ],
     "max": [
-     0.3539,
-     1.3353,
+     0.3396,
+     1.3311,
      2.956
     ]
    },
@@ -8240,7 +7998,7 @@
    ],
    "fixing": "screws",
    "drawn": "body",
-   "mass": 0.7,
+   "mass": 0.78,
    "grip": [
     0.0,
     0.0,
@@ -8248,13 +8006,13 @@
    ],
    "bolts": [
     [
-     -0.197,
-     0.2706,
+     -0.1696,
+     0.2683,
      -0.14
     ],
     [
      0.0,
-     0.0456,
+     0.0595,
      0.045
     ]
    ],
@@ -8265,6 +8023,1028 @@
    "under": [],
    "open": false,
    "addon": false,
+   "maker": "engine_parts"
+  },
+  {
+   "id": "distributor",
+   "group": "part",
+   "label": "Distributor",
+   "file": "parts/distributor.glb",
+   "triangles": 204,
+   "pivot": [
+    0.2791,
+    1.48,
+    2.2884
+   ],
+   "pivotUE": [
+    228.84,
+    -27.91,
+    148.0
+   ],
+   "bounds": {
+    "min": [
+     0.2241,
+     1.43,
+     2.2584
+    ],
+    "max": [
+     0.3091,
+     1.53,
+     2.3184
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1.6,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     -0.045,
+     -0.03,
+     0.0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "condenser",
+   "group": "part",
+   "label": "Condenser",
+   "file": "parts/condenser.glb",
+   "triangles": 68,
+   "pivot": [
+    0.2791,
+    1.48,
+    2.3284
+   ],
+   "pivotUE": [
+    232.84,
+    -27.91,
+    148.0
+   ],
+   "bounds": {
+    "min": [
+     0.2704,
+     1.46,
+     2.3124
+    ],
+    "max": [
+     0.2879,
+     1.492,
+     2.3374
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 0.06,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.013,
+     0.0
+    ]
+   ],
+   "on": [
+    "distributor"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "points",
+   "group": "part",
+   "label": "Contact points",
+   "file": "parts/points.glb",
+   "triangles": 44,
+   "pivot": [
+    0.2791,
+    1.536,
+    2.2884
+   ],
+   "pivotUE": [
+    228.84,
+    -27.91,
+    153.6
+   ],
+   "bounds": {
+    "min": [
+     0.2591,
+     1.531,
+     2.2824
+    ],
+    "max": [
+     0.2936,
+     1.542,
+     2.2944
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "screws",
+   "drawn": "body",
+   "mass": 0.03,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     -0.012,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distributor"
+   ],
+   "under": [
+    "distCap",
+    "rotor"
+   ],
+   "open": true,
+   "addon": false,
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "rotor",
+   "group": "part",
+   "label": "Rotor arm",
+   "file": "parts/rotor.glb",
+   "triangles": 80,
+   "pivot": [
+    0.2791,
+    1.56,
+    2.2884
+   ],
+   "pivotUE": [
+    228.84,
+    -27.91,
+    156.0
+   ],
+   "bounds": {
+    "min": [
+     0.2713,
+     1.544,
+     2.2804
+    ],
+    "max": [
+     0.3031,
+     1.5652,
+     2.2964
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.56,
+      0.42,
+      0.16
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.25,
+      0.12,
+      0.06
+     ],
+     "metallic": 0,
+     "roughness": 0.3
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.02,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distributor"
+   ],
+   "under": [
+    "distCap"
+   ],
+   "open": true,
+   "addon": false,
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "distCap",
+   "group": "part",
+   "label": "Distributor cap",
+   "file": "parts/distCap.glb",
+   "triangles": 680,
+   "pivot": [
+    0.2791,
+    1.57,
+    2.2884
+   ],
+   "pivotUE": [
+    228.84,
+    -27.91,
+    157.0
+   ],
+   "bounds": {
+    "min": [
+     0.2341,
+     1.496,
+     2.2474
+    ],
+    "max": [
+     0.3241,
+     1.6,
+     2.3294
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.25,
+      0.12,
+      0.06
+     ],
+     "metallic": 0,
+     "roughness": 0.3
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.18,
+   "grip": [
+    0.0,
+    0.016,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.042,
+     -0.04,
+     0.0
+    ],
+    [
+     -0.042,
+     -0.04,
+     0.0
+    ]
+   ],
+   "on": [
+    "distributor"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "coil",
+   "group": "part",
+   "label": "Ignition coil",
+   "file": "parts/coil.glb",
+   "triangles": 964,
+   "pivot": [
+    -0.36,
+    1.62,
+    1.866
+   ],
+   "pivotUE": [
+    186.6,
+    36.0,
+    162.0
+   ],
+   "bounds": {
+    "min": [
+     -0.391,
+     1.56,
+     1.835
+    ],
+    "max": [
+     0.3047,
+     1.697,
+     2.3068
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.56,
+      0.42,
+      0.16
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "ceramic",
+     "finish": "ceramic",
+     "paintable": false,
+     "color": [
+      0.25,
+      0.12,
+      0.06
+     ],
+     "metallic": 0,
+     "roughness": 0.3
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1.2,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.045,
+     -0.022,
+     0.0
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead0",
+   "group": "part",
+   "label": "Plug lead 1",
+   "file": "parts/lead0.glb",
+   "triangles": 744,
+   "pivot": [
+    0.2136,
+    1.739,
+    2.4204
+   ],
+   "pivotUE": [
+    242.04,
+    -21.36,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     0.1141,
+     1.5824,
+     2.2752
+    ],
+    "max": [
+     0.3132,
+     1.8015,
+     2.5657
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug0"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead1",
+   "group": "part",
+   "label": "Plug lead 2",
+   "file": "parts/lead1.glb",
+   "triangles": 744,
+   "pivot": [
+    0.0401,
+    1.739,
+    2.4289
+   ],
+   "pivotUE": [
+    242.89,
+    -4.01,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     -0.2382,
+     1.5817,
+     2.2927
+    ],
+    "max": [
+     0.3185,
+     1.8014,
+     2.565
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug1"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead2",
+   "group": "part",
+   "label": "Plug lead 3",
+   "file": "parts/lead2.glb",
+   "triangles": 744,
+   "pivot": [
+    0.2016,
+    1.739,
+    2.2916
+   ],
+   "pivotUE": [
+    229.16,
+    -20.16,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     0.1149,
+     1.5831,
+     2.2618
+    ],
+    "max": [
+     0.2883,
+     1.8014,
+     2.3174
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug2"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead3",
+   "group": "part",
+   "label": "Plug lead 4",
+   "file": "parts/lead3.glb",
+   "triangles": 744,
+   "pivot": [
+    0.0232,
+    1.739,
+    2.2881
+   ],
+   "pivotUE": [
+    228.81,
+    -2.32,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     -0.2369,
+     1.5819,
+     2.2618
+    ],
+    "max": [
+     0.2833,
+     1.8014,
+     2.3101
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug3"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead4",
+   "group": "part",
+   "label": "Plug lead 5",
+   "file": "parts/lead4.glb",
+   "triangles": 744,
+   "pivot": [
+    0.1896,
+    1.739,
+    2.1388
+   ],
+   "pivotUE": [
+    213.88,
+    -18.96,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     0.1151,
+     1.5824,
+     1.9746
+    ],
+    "max": [
+     0.2634,
+     1.8015,
+     2.303
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug4"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead5",
+   "group": "part",
+   "label": "Plug lead 6",
+   "file": "parts/lead5.glb",
+   "triangles": 744,
+   "pivot": [
+    0.0232,
+    1.739,
+    2.1303
+   ],
+   "pivotUE": [
+    213.03,
+    -2.32,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     -0.237,
+     1.5817,
+     1.9753
+    ],
+    "max": [
+     0.2833,
+     1.8014,
+     2.2854
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug5"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead6",
+   "group": "part",
+   "label": "Plug lead 7",
+   "file": "parts/lead6.glb",
+   "triangles": 744,
+   "pivot": [
+    0.2016,
+    1.739,
+    1.986
+   ],
+   "pivotUE": [
+    198.6,
+    -20.16,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     0.1149,
+     1.5817,
+     1.6835
+    ],
+    "max": [
+     0.2883,
+     1.8014,
+     2.2885
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug6"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
+   "maker": "engine_parts"
+  },
+  {
+   "id": "lead7",
+   "group": "part",
+   "label": "Plug lead 8",
+   "file": "parts/lead7.glb",
+   "triangles": 744,
+   "pivot": [
+    0.0401,
+    1.739,
+    1.9895
+   ],
+   "pivotUE": [
+    198.95,
+    -4.01,
+    173.9
+   ],
+   "bounds": {
+    "min": [
+     -0.2382,
+     1.5814,
+     1.6832
+    ],
+    "max": [
+     0.3185,
+     1.8014,
+     2.2958
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "rubber",
+     "finish": "cat_rubber",
+     "paintable": false,
+     "color": [
+      0.0137,
+      0.0144,
+      0.0152
+     ],
+     "metallic": 0,
+     "roughness": 0.9
+    }
+   ],
+   "fixing": "hand",
+   "drawn": "body",
+   "mass": 0.05,
+   "grip": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bolts": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "on": [
+    "distCap",
+    "plug7"
+   ],
+   "under": [],
+   "open": true,
+   "addon": false,
+   "swap": "lead",
+   "fuel": "petrol",
    "maker": "engine_parts"
   },
   {
@@ -20003,7 +20783,7 @@
    }
   }
  ],
- "upgradeAllowanceKg": 670,
+ "upgradeAllowanceKg": 568,
  "rebuild": {
   "newMeshes": 197,
   "oldMeshes": 0

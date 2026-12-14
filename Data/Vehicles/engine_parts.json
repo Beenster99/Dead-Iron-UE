@@ -3850,6 +3850,1711 @@
     "open": false
    }
   ],
+  "gunner": [
+   {
+    "id": "airFilter",
+    "label": "Air filter",
+    "pivot": [
+     0.3268,
+     1.2736,
+     1.91
+    ],
+    "bounds": {
+     "min": [
+      0.2094,
+      1.2736,
+      1.8277
+     ],
+     "max": [
+      0.409,
+      1.5888,
+      1.9923
+     ]
+    },
+    "triangles": 912,
+    "surfaces": [
+     {
+      "tag": "black_metal",
+      "finish": "cat_black_metal",
+      "paintable": false,
+      "color": [
+       0.0075,
+       0.008,
+       0.0086
+      ],
+      "metallic": 0.6,
+      "roughness": 0.6
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "hand",
+    "mass": 2.46,
+    "grip": [
+     0.0,
+     0.2954,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.2954,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true
+   },
+   {
+    "id": "intakeHose",
+    "label": "Intake hose",
+    "pivot": [
+     0.2174,
+     1.4976,
+     1.95
+    ],
+    "bounds": {
+     "min": [
+      0.1716,
+      1.4328,
+      1.8689
+     ],
+     "max": [
+      0.2729,
+      1.5627,
+      2.0218
+     ]
+    },
+    "triangles": 864,
+    "surfaces": [
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     },
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "screws",
+    "mass": 0.56,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.0168,
+      0.0035,
+      -0.04
+     ],
+     [
+      0.0168,
+      0.0707,
+      0.04
+     ]
+    ],
+    "on": [
+     "engine",
+     "airFilter"
+    ],
+    "under": [],
+    "open": true
+   },
+   {
+    "id": "oilPump",
+    "label": "Oil pump",
+    "pivot": [
+     -0.3592,
+     0.9556,
+     2.2884
+    ],
+    "bounds": {
+     "min": [
+      -0.4086,
+      0.894,
+      2.2268
+     ],
+     "max": [
+      -0.3185,
+      1.1511,
+      2.35
+     ]
+    },
+    "triangles": 728,
+    "surfaces": [
+     {
+      "tag": "paint_engine",
+      "finish": "paint",
+      "paintable": true,
+      "color": [
+       0.06,
+       0.12,
+       0.07
+      ],
+      "metallic": 0,
+      "roughness": 0.6
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 5.04,
+    "grip": [
+     -0.0448,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.0454,
+      0.0448,
+      0.0
+     ],
+     [
+      -0.0454,
+      0.0224,
+      0.0388
+     ],
+     [
+      -0.0454,
+      -0.0224,
+      0.0388
+     ],
+     [
+      -0.0454,
+      -0.0448,
+      0.0
+     ],
+     [
+      -0.0454,
+      -0.0224,
+      -0.0388
+     ],
+     [
+      -0.0454,
+      0.0224,
+      -0.0388
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": false
+   },
+   {
+    "id": "reliefValve",
+    "label": "Oil pressure relief valve",
+    "pivot": [
+     -0.326,
+     1.1696,
+     1.932
+    ],
+    "bounds": {
+     "min": [
+      -0.3721,
+      1.1489,
+      1.9141
+     ],
+     "max": [
+      -0.316,
+      1.1903,
+      1.9499
+     ]
+    },
+    "triangles": 168,
+    "surfaces": [
+     {
+      "tag": "brass",
+      "finish": "brass",
+      "paintable": false,
+      "color": [
+       0.56,
+       0.42,
+       0.16
+      ],
+      "metallic": 1,
+      "roughness": 0.4
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 0.3,
+    "grip": [
+     -0.028,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.028,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": false
+   },
+   {
+    "id": "tankGauze",
+    "label": "Tank gauze",
+    "pivot": [
+     0.5524,
+     0.7922,
+     -0.47
+    ],
+    "bounds": {
+     "min": [
+      0.5204,
+      0.7182,
+      -0.502
+     ],
+     "max": [
+      0.5974,
+      0.8262,
+      -0.438
+     ]
+    },
+    "triangles": 408,
+    "surfaces": [
+     {
+      "tag": "black_metal",
+      "finish": "cat_black_metal",
+      "paintable": false,
+      "color": [
+       0.0075,
+       0.008,
+       0.0086
+      ],
+      "metallic": 0.6,
+      "roughness": 0.6
+     },
+     {
+      "tag": "brass",
+      "finish": "brass",
+      "paintable": false,
+      "color": [
+       0.56,
+       0.42,
+       0.16
+      ],
+      "metallic": 1,
+      "roughness": 0.4
+     },
+     {
+      "tag": "glass",
+      "finish": "glass",
+      "paintable": false,
+      "color": [
+       0.8,
+       0.82,
+       0.8
+      ],
+      "metallic": 0,
+      "roughness": 0.05
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 0.6,
+    "grip": [
+     0.0,
+     -0.03,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      -0.07,
+      0.0
+     ]
+    ],
+    "on": [],
+    "under": [],
+    "open": false
+   },
+   {
+    "id": "fuelLine",
+    "label": "Fuel line",
+    "pivot": [
+     0.3,
+     0.85,
+     1.37
+    ],
+    "bounds": {
+     "min": [
+      0.2448,
+      0.7959,
+      -0.4779
+     ],
+     "max": [
+      0.533,
+      1.0938,
+      1.9739
+     ]
+    },
+    "triangles": 1192,
+    "surfaces": [
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     },
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 1.01,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.2324,
+      -0.0478,
+      -1.84
+     ],
+     [
+      -0.05,
+      0.23,
+      0.6
+     ]
+    ],
+    "on": [
+     "tankGauze",
+     "fuelPump"
+    ],
+    "under": [],
+    "open": false
+   },
+   {
+    "id": "thermostat",
+    "label": "Thermostat",
+    "pivot": [
+     0.0346,
+     1.68,
+     2.706
+    ],
+    "bounds": {
+     "min": [
+      -0.0124,
+      1.67,
+      2.659
+     ],
+     "max": [
+      0.0817,
+      1.7787,
+      2.7901
+     ]
+    },
+    "triangles": 600,
+    "surfaces": [
+     {
+      "tag": "paint_engine",
+      "finish": "paint",
+      "paintable": true,
+      "color": [
+       0.06,
+       0.12,
+       0.07
+      ],
+      "metallic": 0,
+      "roughness": 0.6
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 1.01,
+    "grip": [
+     0.0,
+     0.056,
+     0.02
+    ],
+    "bolts": [
+     [
+      -0.037,
+      0.0084,
+      0.0
+     ],
+     [
+      0.037,
+      0.0084,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true
+   },
+   {
+    "id": "waterPump",
+    "label": "Water pump",
+    "pivot": [
+     0,
+     1.36,
+     2.786
+    ],
+    "bounds": {
+     "min": [
+      -0.084,
+      1.276,
+      2.7236
+     ],
+     "max": [
+      0.1276,
+      1.444,
+      2.825
+     ]
+    },
+    "triangles": 696,
+    "surfaces": [
+     {
+      "tag": "paint_engine",
+      "finish": "paint",
+      "paintable": true,
+      "color": [
+       0.06,
+       0.12,
+       0.07
+      ],
+      "metallic": 0,
+      "roughness": 0.6
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 3.92,
+    "grip": [
+     0,
+     0.0,
+     0.03
+    ],
+    "bolts": [
+     [
+      0.0491,
+      0.0491,
+      0.004
+     ],
+     [
+      -0.0491,
+      0.0491,
+      0.004
+     ],
+     [
+      -0.0491,
+      -0.0491,
+      0.004
+     ],
+     [
+      0.0491,
+      -0.0491,
+      0.004
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [
+     "fan",
+     "fanBelt"
+    ],
+    "open": true
+   },
+   {
+    "id": "fanBelt",
+    "label": "Fan belt",
+    "pivot": [
+     -0.1043,
+     1.2075,
+     2.815
+    ],
+    "bounds": {
+     "min": [
+      -0.3239,
+      0.8654,
+      2.8077
+     ],
+     "max": [
+      0.0762,
+      1.4362,
+      2.8223
+     ]
+    },
+    "triangles": 960,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.28,
+    "grip": [
+     0.1715,
+     0.1525,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.1043,
+      0.2197,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [
+     "fan"
+    ],
+    "open": true
+   },
+   {
+    "id": "hoseTop",
+    "label": "Top hose",
+    "pivot": [
+     0.0346,
+     1.7466,
+     2.868
+    ],
+    "bounds": {
+     "min": [
+      -0.002,
+      1.7125,
+      2.7774
+     ],
+     "max": [
+      0.0618,
+      1.7806,
+      2.9567
+     ]
+    },
+    "triangles": 864,
+    "surfaces": [
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     },
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "screws",
+    "mass": 0.67,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.04,
+      -0.058
+     ],
+     [
+      0.0,
+      0.0253,
+      0.07
+     ]
+    ],
+    "on": [
+     "engine",
+     "radiator"
+    ],
+    "under": [],
+    "open": true
+   },
+   {
+    "id": "hoseBottom",
+    "label": "Bottom hose",
+    "pivot": [
+     0.3056,
+     1.0628,
+     2.886
+    ],
+    "bounds": {
+     "min": [
+      0.0983,
+      1.0284,
+      2.7182
+     ],
+     "max": [
+      0.3396,
+      1.3311,
+      2.956
+     ]
+    },
+    "triangles": 1368,
+    "surfaces": [
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     },
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "screws",
+    "mass": 0.78,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.1696,
+      0.2683,
+      -0.14
+     ],
+     [
+      0.0,
+      0.0595,
+      0.045
+     ]
+    ],
+    "on": [
+     "engine",
+     "radiator"
+    ],
+    "under": [],
+    "open": false
+   },
+   {
+    "id": "distributor",
+    "label": "Distributor",
+    "pivot": [
+     0.2791,
+     1.48,
+     2.2884
+    ],
+    "bounds": {
+     "min": [
+      0.2241,
+      1.43,
+      2.2584
+     ],
+     "max": [
+      0.3091,
+      1.53,
+      2.3184
+     ]
+    },
+    "triangles": 204,
+    "surfaces": [
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 1.6,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.045,
+      -0.03,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true,
+    "fuel": "petrol"
+   },
+   {
+    "id": "condenser",
+    "label": "Condenser",
+    "pivot": [
+     0.2791,
+     1.48,
+     2.3284
+    ],
+    "bounds": {
+     "min": [
+      0.2704,
+      1.46,
+      2.3124
+     ],
+     "max": [
+      0.2879,
+      1.492,
+      2.3374
+     ]
+    },
+    "triangles": 68,
+    "surfaces": [
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "screws",
+    "mass": 0.06,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.013,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [],
+    "open": true,
+    "fuel": "petrol"
+   },
+   {
+    "id": "points",
+    "label": "Contact points",
+    "pivot": [
+     0.2791,
+     1.536,
+     2.2884
+    ],
+    "bounds": {
+     "min": [
+      0.2591,
+      1.531,
+      2.2824
+     ],
+     "max": [
+      0.2936,
+      1.542,
+      2.2944
+     ]
+    },
+    "triangles": 44,
+    "surfaces": [
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "screws",
+    "mass": 0.03,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      -0.012,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [
+     "distCap",
+     "rotor"
+    ],
+    "open": true,
+    "fuel": "petrol"
+   },
+   {
+    "id": "rotor",
+    "label": "Rotor arm",
+    "pivot": [
+     0.2791,
+     1.56,
+     2.2884
+    ],
+    "bounds": {
+     "min": [
+      0.2713,
+      1.544,
+      2.2804
+     ],
+     "max": [
+      0.3031,
+      1.5652,
+      2.2964
+     ]
+    },
+    "triangles": 80,
+    "surfaces": [
+     {
+      "tag": "brass",
+      "finish": "brass",
+      "paintable": false,
+      "color": [
+       0.56,
+       0.42,
+       0.16
+      ],
+      "metallic": 1,
+      "roughness": 0.4
+     },
+     {
+      "tag": "ceramic",
+      "finish": "ceramic",
+      "paintable": false,
+      "color": [
+       0.25,
+       0.12,
+       0.06
+      ],
+      "metallic": 0,
+      "roughness": 0.3
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.02,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [
+     "distCap"
+    ],
+    "open": true,
+    "fuel": "petrol"
+   },
+   {
+    "id": "distCap",
+    "label": "Distributor cap",
+    "pivot": [
+     0.2791,
+     1.57,
+     2.2884
+    ],
+    "bounds": {
+     "min": [
+      0.2341,
+      1.496,
+      2.2474
+     ],
+     "max": [
+      0.3241,
+      1.6,
+      2.3294
+     ]
+    },
+    "triangles": 680,
+    "surfaces": [
+     {
+      "tag": "ceramic",
+      "finish": "ceramic",
+      "paintable": false,
+      "color": [
+       0.25,
+       0.12,
+       0.06
+      ],
+      "metallic": 0,
+      "roughness": 0.3
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.18,
+    "grip": [
+     0.0,
+     0.016,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.042,
+      -0.04,
+      0.0
+     ],
+     [
+      -0.042,
+      -0.04,
+      0.0
+     ]
+    ],
+    "on": [
+     "distributor"
+    ],
+    "under": [],
+    "open": true,
+    "fuel": "petrol"
+   },
+   {
+    "id": "coil",
+    "label": "Ignition coil",
+    "pivot": [
+     -0.36,
+     1.62,
+     1.866
+    ],
+    "bounds": {
+     "min": [
+      -0.391,
+      1.56,
+      1.835
+     ],
+     "max": [
+      0.3047,
+      1.697,
+      2.3068
+     ]
+    },
+    "triangles": 964,
+    "surfaces": [
+     {
+      "tag": "black_metal",
+      "finish": "cat_black_metal",
+      "paintable": false,
+      "color": [
+       0.0075,
+       0.008,
+       0.0086
+      ],
+      "metallic": 0.6,
+      "roughness": 0.6
+     },
+     {
+      "tag": "brass",
+      "finish": "brass",
+      "paintable": false,
+      "color": [
+       0.56,
+       0.42,
+       0.16
+      ],
+      "metallic": 1,
+      "roughness": 0.4
+     },
+     {
+      "tag": "ceramic",
+      "finish": "ceramic",
+      "paintable": false,
+      "color": [
+       0.25,
+       0.12,
+       0.06
+      ],
+      "metallic": 0,
+      "roughness": 0.3
+     },
+     {
+      "tag": "raw_steel",
+      "finish": "cat_raw_steel",
+      "paintable": false,
+      "color": [
+       0.2582,
+       0.2789,
+       0.2961
+      ],
+      "metallic": 1,
+      "roughness": 0.55
+     },
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "bolts",
+    "mass": 1.2,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.045,
+      -0.022,
+      0.0
+     ]
+    ],
+    "on": [
+     "engine"
+    ],
+    "under": [],
+    "open": true,
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead0",
+    "label": "Plug lead 1",
+    "pivot": [
+     0.2136,
+     1.739,
+     2.4204
+    ],
+    "bounds": {
+     "min": [
+      0.1141,
+      1.5824,
+      2.2752
+     ],
+     "max": [
+      0.3132,
+      1.8015,
+      2.5657
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug0"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead1",
+    "label": "Plug lead 2",
+    "pivot": [
+     0.0401,
+     1.739,
+     2.4289
+    ],
+    "bounds": {
+     "min": [
+      -0.2382,
+      1.5817,
+      2.2927
+     ],
+     "max": [
+      0.3185,
+      1.8014,
+      2.565
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug1"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead2",
+    "label": "Plug lead 3",
+    "pivot": [
+     0.2016,
+     1.739,
+     2.2916
+    ],
+    "bounds": {
+     "min": [
+      0.1149,
+      1.5831,
+      2.2618
+     ],
+     "max": [
+      0.2883,
+      1.8014,
+      2.3174
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug2"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead3",
+    "label": "Plug lead 4",
+    "pivot": [
+     0.0232,
+     1.739,
+     2.2881
+    ],
+    "bounds": {
+     "min": [
+      -0.2369,
+      1.5819,
+      2.2618
+     ],
+     "max": [
+      0.2833,
+      1.8014,
+      2.3101
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug3"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead4",
+    "label": "Plug lead 5",
+    "pivot": [
+     0.1896,
+     1.739,
+     2.1388
+    ],
+    "bounds": {
+     "min": [
+      0.1151,
+      1.5824,
+      1.9746
+     ],
+     "max": [
+      0.2634,
+      1.8015,
+      2.303
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug4"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead5",
+    "label": "Plug lead 6",
+    "pivot": [
+     0.0232,
+     1.739,
+     2.1303
+    ],
+    "bounds": {
+     "min": [
+      -0.237,
+      1.5817,
+      1.9753
+     ],
+     "max": [
+      0.2833,
+      1.8014,
+      2.2854
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug5"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead6",
+    "label": "Plug lead 7",
+    "pivot": [
+     0.2016,
+     1.739,
+     1.986
+    ],
+    "bounds": {
+     "min": [
+      0.1149,
+      1.5817,
+      1.6835
+     ],
+     "max": [
+      0.2883,
+      1.8014,
+      2.2885
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug6"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   },
+   {
+    "id": "lead7",
+    "label": "Plug lead 8",
+    "pivot": [
+     0.0401,
+     1.739,
+     1.9895
+    ],
+    "bounds": {
+     "min": [
+      -0.2382,
+      1.5814,
+      1.6832
+     ],
+     "max": [
+      0.3185,
+      1.8014,
+      2.2958
+     ]
+    },
+    "triangles": 744,
+    "surfaces": [
+     {
+      "tag": "rubber",
+      "finish": "cat_rubber",
+      "paintable": false,
+      "color": [
+       0.0137,
+       0.0144,
+       0.0152
+      ],
+      "metallic": 0,
+      "roughness": 0.9
+     }
+    ],
+    "fixing": "hand",
+    "mass": 0.05,
+    "grip": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bolts": [
+     [
+      0.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "on": [
+     "distCap",
+     "plug7"
+    ],
+    "under": [],
+    "open": true,
+    "swap": "lead",
+    "fuel": "petrol"
+   }
+  ],
   "ranger": [
    {
     "id": "airFilter",
@@ -9161,1243 +10866,6 @@
      [
       0.0,
       0.0252,
-      0.045
-     ]
-    ],
-    "on": [
-     "engine",
-     "radiator"
-    ],
-    "under": [],
-    "open": false
-   }
-  ],
-  "gunner": [
-   {
-    "id": "airFilter",
-    "label": "Air filter",
-    "pivot": [
-     0.3123,
-     1.43,
-     1.91
-    ],
-    "bounds": {
-     "min": [
-      0.2075,
-      1.43,
-      1.8366
-     ],
-     "max": [
-      0.3857,
-      1.713,
-      1.9834
-     ]
-    },
-    "triangles": 912,
-    "surfaces": [
-     {
-      "tag": "black_metal",
-      "finish": "cat_black_metal",
-      "paintable": false,
-      "color": [
-       0.0075,
-       0.008,
-       0.0086
-      ],
-      "metallic": 0.6,
-      "roughness": 0.6
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "hand",
-    "mass": 2.2,
-    "grip": [
-     0.0,
-     0.264,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.264,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true
-   },
-   {
-    "id": "intakeHose",
-    "label": "Intake hose",
-    "pivot": [
-     0.2129,
-     1.63,
-     1.95
-    ],
-    "bounds": {
-     "min": [
-      0.1713,
-      1.5719,
-      1.872
-     ],
-     "max": [
-      0.264,
-      1.6881,
-      2.0187
-     ]
-    },
-    "triangles": 864,
-    "surfaces": [
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     },
-     {
-      "tag": "rubber",
-      "finish": "cat_rubber",
-      "paintable": false,
-      "color": [
-       0.0137,
-       0.0144,
-       0.0152
-      ],
-      "metallic": 0,
-      "roughness": 0.9
-     }
-    ],
-    "fixing": "screws",
-    "mass": 0.5,
-    "grip": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "bolts": [
-     [
-      -0.0154,
-      0.004,
-      -0.04
-     ],
-     [
-      0.0154,
-      0.064,
-      0.04
-     ]
-    ],
-    "on": [
-     "engine",
-     "airFilter"
-    ],
-    "under": [],
-    "open": true
-   },
-   {
-    "id": "oilPump",
-    "label": "Oil pump",
-    "pivot": [
-     -0.355,
-     0.9556,
-     2.2884
-    ],
-    "bounds": {
-     "min": [
-      -0.4,
-      0.9006,
-      2.2334
-     ],
-     "max": [
-      -0.3187,
-      1.1301,
-      2.3434
-     ]
-    },
-    "triangles": 728,
-    "surfaces": [
-     {
-      "tag": "paint_engine",
-      "finish": "paint",
-      "paintable": true,
-      "color": [
-       0.06,
-       0.12,
-       0.07
-      ],
-      "metallic": 0,
-      "roughness": 0.6
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 4.5,
-    "grip": [
-     -0.04,
-     0.0,
-     0.0
-    ],
-    "bolts": [
-     [
-      -0.041,
-      0.04,
-      0.0
-     ],
-     [
-      -0.041,
-      0.02,
-      0.0346
-     ],
-     [
-      -0.041,
-      -0.02,
-      0.0346
-     ],
-     [
-      -0.041,
-      -0.04,
-      0.0
-     ],
-     [
-      -0.041,
-      -0.02,
-      -0.0346
-     ],
-     [
-      -0.041,
-      0.02,
-      -0.0346
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": false
-   },
-   {
-    "id": "reliefValve",
-    "label": "Oil pressure relief valve",
-    "pivot": [
-     -0.326,
-     1.1696,
-     1.932
-    ],
-    "bounds": {
-     "min": [
-      -0.368,
-      1.1511,
-      1.916
-     ],
-     "max": [
-      -0.316,
-      1.1881,
-      1.948
-     ]
-    },
-    "triangles": 168,
-    "surfaces": [
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.3,
-    "grip": [
-     -0.025,
-     0.0,
-     0.0
-    ],
-    "bolts": [
-     [
-      -0.025,
-      0.0,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": false
-   },
-   {
-    "id": "tankGauze",
-    "label": "Tank gauze",
-    "pivot": [
-     0.5524,
-     0.7922,
-     -0.47
-    ],
-    "bounds": {
-     "min": [
-      0.5204,
-      0.7182,
-      -0.502
-     ],
-     "max": [
-      0.5974,
-      0.8262,
-      -0.438
-     ]
-    },
-    "triangles": 408,
-    "surfaces": [
-     {
-      "tag": "black_metal",
-      "finish": "cat_black_metal",
-      "paintable": false,
-      "color": [
-       0.0075,
-       0.008,
-       0.0086
-      ],
-      "metallic": 0.6,
-      "roughness": 0.6
-     },
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "glass",
-      "finish": "glass",
-      "paintable": false,
-      "color": [
-       0.8,
-       0.82,
-       0.8
-      ],
-      "metallic": 0,
-      "roughness": 0.05
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.6,
-    "grip": [
-     0.0,
-     -0.03,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      -0.07,
-      0.0
-     ]
-    ],
-    "on": [],
-    "under": [],
-    "open": false
-   },
-   {
-    "id": "fuelLine",
-    "label": "Fuel line",
-    "pivot": [
-     0.3,
-     0.85,
-     1.37
-    ],
-    "bounds": {
-     "min": [
-      0.2448,
-      0.7959,
-      -0.4779
-     ],
-     "max": [
-      0.533,
-      1.0938,
-      1.9739
-     ]
-    },
-    "triangles": 1192,
-    "surfaces": [
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     },
-     {
-      "tag": "rubber",
-      "finish": "cat_rubber",
-      "paintable": false,
-      "color": [
-       0.0137,
-       0.0144,
-       0.0152
-      ],
-      "metallic": 0,
-      "roughness": 0.9
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.9,
-    "grip": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.2324,
-      -0.0478,
-      -1.84
-     ],
-     [
-      -0.05,
-      0.23,
-      0.6
-     ]
-    ],
-    "on": [
-     "tankGauze",
-     "fuelPump"
-    ],
-    "under": [],
-    "open": false
-   },
-   {
-    "id": "injector0",
-    "label": "Injector 1",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.5824
-    ],
-    "bounds": {
-     "min": [
-      -0.12,
-      1.645,
-      2.5704
-     ],
-     "max": [
-      -0.0662,
-      1.742,
-      2.5944
-     ]
-    },
-    "triangles": 308,
-    "surfaces": [
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "swap": "injector",
-    "fuel": "diesel"
-   },
-   {
-    "id": "injector1",
-    "label": "Injector 2",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.4134
-    ],
-    "bounds": {
-     "min": [
-      -0.12,
-      1.645,
-      2.4014
-     ],
-     "max": [
-      -0.0662,
-      1.742,
-      2.4254
-     ]
-    },
-    "triangles": 308,
-    "surfaces": [
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "swap": "injector",
-    "fuel": "diesel"
-   },
-   {
-    "id": "injector2",
-    "label": "Injector 3",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.2445
-    ],
-    "bounds": {
-     "min": [
-      -0.12,
-      1.645,
-      2.2325
-     ],
-     "max": [
-      -0.0662,
-      1.742,
-      2.2565
-     ]
-    },
-    "triangles": 308,
-    "surfaces": [
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "swap": "injector",
-    "fuel": "diesel"
-   },
-   {
-    "id": "injector3",
-    "label": "Injector 4",
-    "pivot": [
-     -0.1062,
-     1.68,
-     2.0755
-    ],
-    "bounds": {
-     "min": [
-      -0.12,
-      1.645,
-      2.0635
-     ],
-     "max": [
-      -0.0662,
-      1.742,
-      2.0875
-     ]
-    },
-    "triangles": 308,
-    "surfaces": [
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "swap": "injector",
-    "fuel": "diesel"
-   },
-   {
-    "id": "injector4",
-    "label": "Injector 5",
-    "pivot": [
-     -0.1062,
-     1.68,
-     1.9066
-    ],
-    "bounds": {
-     "min": [
-      -0.12,
-      1.645,
-      1.8946
-     ],
-     "max": [
-      -0.0662,
-      1.742,
-      1.9186
-     ]
-    },
-    "triangles": 308,
-    "surfaces": [
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "swap": "injector",
-    "fuel": "diesel"
-   },
-   {
-    "id": "injector5",
-    "label": "Injector 6",
-    "pivot": [
-     -0.1062,
-     1.68,
-     1.7376
-    ],
-    "bounds": {
-     "min": [
-      -0.12,
-      1.645,
-      1.7256
-     ],
-     "max": [
-      -0.0662,
-      1.742,
-      1.7496
-     ]
-    },
-    "triangles": 308,
-    "surfaces": [
-     {
-      "tag": "brass",
-      "finish": "brass",
-      "paintable": false,
-      "color": [
-       0.56,
-       0.42,
-       0.16
-      ],
-      "metallic": 1,
-      "roughness": 0.4
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.35,
-    "grip": [
-     0.0,
-     0.035,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true,
-    "swap": "injector",
-    "fuel": "diesel"
-   },
-   {
-    "id": "thermostat",
-    "label": "Thermostat",
-    "pivot": [
-     0.0309,
-     1.68,
-     2.715
-    ],
-    "bounds": {
-     "min": [
-      -0.0111,
-      1.67,
-      2.673
-     ],
-     "max": [
-      0.0729,
-      1.7681,
-      2.7901
-     ]
-    },
-    "triangles": 600,
-    "surfaces": [
-     {
-      "tag": "paint_engine",
-      "finish": "paint",
-      "paintable": true,
-      "color": [
-       0.06,
-       0.12,
-       0.07
-      ],
-      "metallic": 0,
-      "roughness": 0.6
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 0.9,
-    "grip": [
-     0.0,
-     0.05,
-     0.02
-    ],
-    "bolts": [
-     [
-      -0.033,
-      0.008,
-      0.0
-     ],
-     [
-      0.033,
-      0.008,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [],
-    "open": true
-   },
-   {
-    "id": "waterPump",
-    "label": "Water pump",
-    "pivot": [
-     0,
-     1.36,
-     2.786
-    ],
-    "bounds": {
-     "min": [
-      -0.075,
-      1.285,
-      2.726
-     ],
-     "max": [
-      0.1139,
-      1.435,
-      2.825
-     ]
-    },
-    "triangles": 696,
-    "surfaces": [
-     {
-      "tag": "paint_engine",
-      "finish": "paint",
-      "paintable": true,
-      "color": [
-       0.06,
-       0.12,
-       0.07
-      ],
-      "metallic": 0,
-      "roughness": 0.6
-     },
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     }
-    ],
-    "fixing": "bolts",
-    "mass": 3.5,
-    "grip": [
-     0,
-     0.0,
-     0.03
-    ],
-    "bolts": [
-     [
-      0.0438,
-      0.0438,
-      0.004
-     ],
-     [
-      -0.0438,
-      0.0438,
-      0.004
-     ],
-     [
-      -0.0438,
-      -0.0438,
-      0.004
-     ],
-     [
-      0.0438,
-      -0.0438,
-      0.004
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [
-     "fan",
-     "fanBelt"
-    ],
-    "open": true
-   },
-   {
-    "id": "fanBelt",
-    "label": "Fan belt",
-    "pivot": [
-     -0.1053,
-     1.2075,
-     2.815
-    ],
-    "bounds": {
-     "min": [
-      -0.3181,
-      0.8754,
-      2.8085
-     ],
-     "max": [
-      0.068,
-      1.428,
-      2.8215
-     ]
-    },
-    "triangles": 960,
-    "surfaces": [
-     {
-      "tag": "rubber",
-      "finish": "cat_rubber",
-      "paintable": false,
-      "color": [
-       0.0137,
-       0.0144,
-       0.0152
-      ],
-      "metallic": 0,
-      "roughness": 0.9
-     }
-    ],
-    "fixing": "hand",
-    "mass": 0.25,
-    "grip": [
-     0.1653,
-     0.1525,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.1053,
-      0.2125,
-      0.0
-     ]
-    ],
-    "on": [
-     "engine"
-    ],
-    "under": [
-     "fan"
-    ],
-    "open": true
-   },
-   {
-    "id": "hoseTop",
-    "label": "Top hose",
-    "pivot": [
-     0.0309,
-     1.746,
-     2.868
-    ],
-    "bounds": {
-     "min": [
-      -0.0031,
-      1.7219,
-      2.778
-     ],
-     "max": [
-      0.0554,
-      1.7701,
-      2.956
-     ]
-    },
-    "triangles": 864,
-    "surfaces": [
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     },
-     {
-      "tag": "rubber",
-      "finish": "cat_rubber",
-      "paintable": false,
-      "color": [
-       0.0137,
-       0.0144,
-       0.0152
-      ],
-      "metallic": 0,
-      "roughness": 0.9
-     }
-    ],
-    "fixing": "screws",
-    "mass": 0.6,
-    "grip": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "bolts": [
-     [
-      0.0,
-      0.03,
-      -0.058
-     ],
-     [
-      0.0,
-      0.03,
-      0.07
-     ]
-    ],
-    "on": [
-     "engine",
-     "radiator"
-    ],
-    "under": [],
-    "open": true
-   },
-   {
-    "id": "hoseBottom",
-    "label": "Bottom hose",
-    "pivot": [
-     0.32,
-     1.0644,
-     2.886
-    ],
-    "bounds": {
-     "min": [
-      0.0866,
-      1.033,
-      2.7209
-     ],
-     "max": [
-      0.3539,
-      1.3353,
-      2.956
-     ]
-    },
-    "triangles": 1368,
-    "surfaces": [
-     {
-      "tag": "raw_steel",
-      "finish": "cat_raw_steel",
-      "paintable": false,
-      "color": [
-       0.2582,
-       0.2789,
-       0.2961
-      ],
-      "metallic": 1,
-      "roughness": 0.55
-     },
-     {
-      "tag": "rubber",
-      "finish": "cat_rubber",
-      "paintable": false,
-      "color": [
-       0.0137,
-       0.0144,
-       0.0152
-      ],
-      "metallic": 0,
-      "roughness": 0.9
-     }
-    ],
-    "fixing": "screws",
-    "mass": 0.7,
-    "grip": [
-     0.0,
-     0.0,
-     0.0
-    ],
-    "bolts": [
-     [
-      -0.197,
-      0.2706,
-      -0.14
-     ],
-     [
-      0.0,
-      0.0456,
       0.045
      ]
     ],
