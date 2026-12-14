@@ -1,4 +1,5 @@
 #include "Map/DIShadowCache.h"
+#include "Components/SkinnedMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DeadIron.h"
 #include "Engine/World.h"
@@ -87,11 +88,13 @@ void UDIShadowCache::ApplyTrucks(bool bOn)
 	int32 Parts = 0;
 	for (TActorIterator<ADITruck> It(W); It; ++It)
 	{
-		TArray<UStaticMeshComponent*> Meshes;
-		It->GetComponents<UStaticMeshComponent>(Meshes);
-		for (UStaticMeshComponent* C : Meshes)
+		// (Every drawn part: her meshes, and the dented copies the condition look hangs under them (procedural
+		// meshes, Condition/DIConditionLook). Not skinned ones, the canvas cloth: those move by their bones.)
+		TArray<UPrimitiveComponent*> Meshes;
+		It->GetComponents<UPrimitiveComponent>(Meshes);
+		for (UPrimitiveComponent* C : Meshes)
 		{
-			if (!C) continue;
+			if (!C || C->IsA<USkinnedMeshComponent>() || !C->CastShadow) continue;
 			Parts++;
 			if (C->ShadowCacheInvalidationBehavior == Want) continue;
 			// (Only the ones this set itself, or ones still at the engine's default.)

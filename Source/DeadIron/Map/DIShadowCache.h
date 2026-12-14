@@ -6,8 +6,9 @@
 //     patch's hole (MF_GroundPatchHole, shut unless the old patch is drawn: PatchBox.w < 0) and the burns'
 //     spate (FloodRise). When both are nothing the offset is exactly zero, so the tiles don't evaluate it, and
 //     their shadow stays cached; the moment either is wanted the tiles evaluate it again, as before.
-//   - the trucks' parts (the rubber's tyre squash): marked Rigid, their shadow is redrawn when the part moves
-//     (driving, a wheel turning, a door), not every frame. A truck standing still casts the same shadow.
+//   - the trucks' parts (the rubber's tyre squash; the dented copies of panels): marked Rigid, their shadow is
+//     redrawn when the part moves (driving, a wheel turning, a door) or is remade (a dent), not every frame. A
+//     truck standing still casts the same shadow. (A parked wheel no longer creeps round: Vehicle/DITruck Draw.)
 // di.ShadowCache 0 puts both back the old way, for comparing.
 #pragma once
 
