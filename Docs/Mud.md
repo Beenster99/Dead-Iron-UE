@@ -45,9 +45,6 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
 - **Nothing in her cab, a little in her engine bay** (`mud_look.hlsl`'s `Exposure`, from her own shape).
 - **Wet and dry**: dark and slick while wet, drying to a pale, dull crust.
 - **Washing**: wherever the wetness system washes her (`Docs/Wet.md`: a ford, rain), her coat there goes too.
-- **None flying in her cab**: a bit inside a truck's cab (her windscreen's width, back to behind her seats: `UDITruckCab::Inside`)
-  isn't drawn. Streaks reached in through her glass from outside, or were driven past between two rays at speed, and
-  crossed her dash. Hidden only: it still flies, and strikes her as before.
 - **The pressure washer** (`Docs/Washer.md`): its jet is NS_DIMudFling's own water drops (1800 a second at 28 m/s,
   pale glossy streaks), each traced like the mud, so it reaches under her arches. Each drop scrubs the coat where
   it strikes (her body's or her wheels'), soaks it and washes her band mud there. Where there was mud, the drop

@@ -205,7 +205,7 @@ void UDITruckCab::TickComponent(float DeltaTime, ELevelTick TickType, FActorComp
 	ShowRain(T, DeltaTime);
 }
 
-bool UDITruckCab::Inside(FVector& Foot, FVector& Head, FVector& Back, double* HalfWidth) const
+bool UDITruckCab::Inside(FVector& Foot, FVector& Head, FVector& Back) const
 {
 	const ADITruck* T = Truck();
 	const DeadIronSim::CabSeat* Seat = T ? T->Seat() : nullptr;
@@ -223,7 +223,6 @@ bool UDITruckCab::Inside(FVector& Foot, FVector& Head, FVector& Back, double* Ha
 	Foot = At.TransformPosition(FVector(X, Glass.Min.Y, Glass.Min.Z));
 	Head = At.TransformPosition(FVector(X, Glass.Max.Y, Glass.Max.Z));
 	Back = At.TransformPosition(FVector(X, Behind + 50.0, Glass.Min.Z));
-	if (HalfWidth) *HalfWidth = Glass.GetExtent().X;
 	return true;
 }
 

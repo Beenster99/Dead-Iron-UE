@@ -1677,7 +1677,11 @@ def niagara_material(name, shape_code, normal_code, lighting, base, rough, spec,
             # far off the drop is, so a far one showed a piece of the lit field or a lit wall against the dark sky, as
             # bright as a lamp: the rain seen all round, far out of the beam, 14 Dec 2026.)
             near_cm, far_cm = refract
-            bend = _custom(g, "return lerp(1.33, 1.0, smoothstep(%.1f, %.1f, Depth) * (1.0 - saturate(Day)));" % (near_cm, far_cm), unreal.CustomMaterialOutputType.CMOT_FLOAT1, ["Depth", "Day"])
+            # (And none by a drop that isn't drawn: the bend takes no notice of the opacity, so the drops hidden in a cab
+            # still showed there, as bright or dark streaks over her dash of whatever was beside them.)
+            bend = _custom(g, "return lerp(1.0, 1.33, saturate(Seen * 4.0) * (1.0 - smoothstep(%.1f, %.1f, Depth) * (1.0 - saturate(Day))));" % (near_cm, far_cm),
+                           unreal.CustomMaterialOutputType.CMOT_FLOAT1, ["Depth", "Day", "Seen"])
+            g.link(pc, bend, "Seen", "A")
             g.link(weather_param(g, "DayLight"), bend, "Day")
             g.link(g.node(unreal.MaterialExpressionPixelDepth), bend, "Depth")
             mel.connect_material_property(bend, "", M.MP_REFRACTION)

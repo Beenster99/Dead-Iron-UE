@@ -47,9 +47,6 @@
 //                1 her x across (unit), her coat box's least x m; 2 her y up, its most y m; 3 her z along, its
 //                least z m; 4 its most x m, most z m, her velocity along her z and along her x (cm/s: her own
 //                mud strikes her at its speed less hers, and the air she drags along behind her)
-//   Cabs         four float4 a truck (as Trucks): 0 her windscreen's foot xyz, half its width (0: no windscreen in);
-//                1 her nose's way, how far along it her cab's back is from that foot (< 0); 2 her up, the screen's
-//                height; 3 how far along her nose its head is, how far she goes in a frame and a half
 //   Tiles        seven float4 a tile of the atlas (16): 0 in use, wash it all off now, wetness kept this frame,
 //                her box's height m (-1: a wheel tile, her tile + 8: 1-2 each slot in a ford (the share of its radius
 //                under water x 1000, whole, + this frame's wash), 3-4 each slot's tread load, 0..1, 5 its
@@ -832,36 +829,6 @@ else
 {
     Particles.MeshOrientation = qq;
     Particles.Scale = float3(st.z * (1.0 + min(1.0, speed * 0.0005)), st.z * 0.9, st.z * 0.85);
-}
-// Not seen inside a cab: a streak runs up to a quarter of a metre, so from outside it reached in through her glass, and
-// at speed she drives her panels past a fine drop between one ray and the next. (Hidden there only, still flown: what
-// strikes her is as it was.)
-if (st.z > 0.0)
-{
-    float halfLen = kind == 2 ? min(st.z * 16.0, st.z + speed * 0.01 / 45.0) * 50.0 : hs;
-    for (int tk = 0; tk < U_TruckCount; ++tk)
-    {
-        float4 c0 = float4(0.0, 0.0, 0.0, 0.0);
-        Cabs.Get(tk * 4, c0);
-        float3 q = p - (U_Origin + c0.xyz);
-        if (c0.w < 1.0 || dot(q, q) > 160000.0) continue;
-        float4 c1 = c0;
-        float4 c2 = c0;
-        float4 c3 = c0;
-        Cabs.Get(tk * 4 + 1, c1);
-        Cabs.Get(tk * 4 + 2, c2);
-        Cabs.Get(tk * 4 + 3, c3);
-        float3 side = cross(c1.xyz, c2.xyz);
-        for (int e = -2; e <= 2; ++e)
-        {
-            float3 at = q + dn * (halfLen * 0.5 * (float)e);
-            float up = dot(at, c2.xyz);
-            float along = dot(at, c1.xyz);
-            float glassAt = c3.x * saturate(up / max(c2.w, 1.0)) + c3.y;
-            if (along > c1.w && along < glassAt && up > -50.0 && up < c2.w + 15.0 && abs(dot(at, side)) < c0.w)
-                Particles.Scale = float3(0.0001, 0.0001, 0.0001);
-        }
-    }
 }
 //== COAT_STAGE
 // One texel of the atlas: her coat there, this frame.

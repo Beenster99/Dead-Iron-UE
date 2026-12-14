@@ -78,6 +78,8 @@ per machine, never sent:
   left at night of the bounced light and the sky's glow on M_DIRainDrop and M_DIRainRing, and their refraction fades
   out with distance (drops 0.6 to 2.5 m, rings 3 to 8 m): the bend is the same share of the screen at any distance, so
   a far drop showed a piece of a lit wall or field against the dark sky. By day both are as they were.
+  It goes with the drop's opacity too: refraction doesn't heed opacity, so a drop hidden (in a cab, say) still bent
+  what was behind it, a bright or dark streak with none of the drop's own colour (`di.Rain.Tag` can't show those).
 - From a seat in the nearest truck (`//@cab`, `sat`) nothing splashes, pings or drips on anything in her cab's plan up
   to her roof, with a margin at speed for the scene's depth being a frame old. Only the nearest truck's cab is known.
 - **Splashes: `NS_DIRainSplash`.** Where drops land, more the harder it rains, most of them near, on the real

@@ -17,7 +17,6 @@
 #include "TextureResource.h"
 #include "UnrealClient.h"
 #include "Vehicle/DITruck.h"
-#include "Vehicle/DITruckCab.h"
 #include "Vehicle/DITruckFrame.h"
 #include "Vehicle/DITruckSubsystem.h"
 #include "Wet/DIWetSubsystem.h"
@@ -1008,16 +1007,6 @@ void UDIMudSubsystem::Tick(float DeltaTime)
 			// (Her velocity along her z and her x, cm/s: her own mud strikes her at its speed less hers, and the air
 			// she drags along behind her carries her rear wheels' spray onto her back; niagara_mud.hlsl.)
 			Feed.Trucks.Add(FVector4f(float(M.Hi.x), float(M.Hi.z), float(FVector::DotProduct(M.Vel, Az)), float(FVector::DotProduct(M.Vel, Ax))));
-			// (The inside of her cab: nothing thrown is drawn in it.)
-			FVector Foot, Head, Back;
-			double Half = 0.0;
-			const FVector Nose = -Truck->GetActorRightVector(), Up = Truck->GetActorUpVector();
-			const UDITruckCab* Cab = Truck->FindComponentByClass<UDITruckCab>();
-			if (!Cab || !Cab->Inside(Foot, Head, Back, &Half)) { Foot = Head = Back = Feed.Origin; Half = 0.0; }
-			Feed.Cabs.Add(F4(Foot - Feed.Origin, Half));
-			Feed.Cabs.Add(F4(Nose, FVector::DotProduct(Back - Foot, Nose)));
-			Feed.Cabs.Add(F4(Up, FVector::DotProduct(Head - Foot, Up)));
-			Feed.Cabs.Add(FVector4f(float(FVector::DotProduct(Head - Foot, Nose)), float(FMath::Min(M.Vel.Size() * Dt * 1.5, 40.0)), 0.f, 0.f));
 			++Feed.TruckCount;
 			if (M.Tile > 0) TileFrame(Truck, M, Dt, &Feed.Tiles[(M.Tile - 1) * TileFloats], &Feed.Tiles[(M.Tile + Tiles / 2 - 1) * TileFloats]);
 		}
