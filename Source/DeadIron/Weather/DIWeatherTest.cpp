@@ -374,7 +374,7 @@ void ADIWeatherTest::TickShots(ADIWeather* Wx, APlayerController* PC)
 		Step = 104;
 		Age = 0.0;
 		break;
-	case 400: case 401: case 402: case 403: case 404: case 405: case 406: case 407: case 408: case 409: case 410: case 411: case 412: case 413:
+	case 400: case 401: case 402: case 403: case 404: case 405: case 406: case 407: case 408: case 409: case 410: case 411: case 412: case 413: case 414: case 415:
 		TickNightDiag(Wx, PC);
 		break;
 	case 104:
@@ -409,7 +409,7 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 	auto LookUp = [this, PC]() {
 		if (!ShotTruck) return;
 		const FVector At = ShotTruck->GetActorLocation(), Fwd = (-ShotTruck->GetActorRightVector()).GetSafeNormal2D();
-		Look(PC, At - Fwd * 350.0 + FVector(0, 0, 190.0), At + Fwd * 3000.0 + FVector(0, 0, 2500.0));
+		Look(PC, At - Fwd * 350.0 + FVector(0, 0, 190.0), At + Fwd * 800.0 + FVector(0, 0, 5000.0));   // (steeply up: past the trees round the yard)
 	};
 	auto LookAlong = [this, PC]() {
 		if (!ShotTruck) return;
@@ -429,7 +429,8 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 		{404, TEXT("diag_03_no_fog.png")}, {405, TEXT("diag_04_no_skylight.png")}, {406, TEXT("diag_05_no_clouds.png")},
 		{407, TEXT("diag_06_white_6500_old.png")}, {412, TEXT("diag_11_meter_98.png")}, {413, TEXT("diag_12_ev_lo_1_5.png")},
 		{408, TEXT("diag_07_sky_lamps_on.png")}, {409, TEXT("diag_08_sky_lamps_off.png")},
-		{410, TEXT("diag_09_beams_from_above_dry.png")}, {411, TEXT("diag_10_dry_along.png")}};
+		{410, TEXT("diag_09_beams_from_above_dry.png")}, {411, TEXT("diag_10_dry_along.png")},
+		{414, TEXT("diag_13_highlight_0_5.png")}, {415, TEXT("diag_14_ev_lo_0_5_highlight_0_5.png")}};
 	if (Age < 8.0) return;
 	if (!bDiagShot)
 	{
@@ -455,7 +456,9 @@ void ADIWeatherTest::TickNightDiag(ADIWeather* Wx, APlayerController* PC)
 		Cvar(TEXT("di.MeterHigh"), TEXT("98"));
 		Step = 412; Age = 0.0; return;
 	case 412: Cvar(TEXT("di.MeterHigh"), TEXT("-1")); Cvar(TEXT("di.NightEvLo"), TEXT("1.5")); break;
-	case 413: Cvar(TEXT("di.NightEvLo"), TEXT("-99")); LookUp(); Step = 408; Age = 0.0; return;
+	case 413: Cvar(TEXT("di.NightEvLo"), TEXT("-99")); Cvar(TEXT("di.NightHighlight"), TEXT("0.5")); Step = 414; Age = 0.0; return;
+	case 414: Cvar(TEXT("di.NightEvLo"), TEXT("0.5")); break;
+	case 415: Cvar(TEXT("di.NightEvLo"), TEXT("-99")); Cvar(TEXT("di.NightHighlight"), TEXT("-1")); LookUp(); Step = 408; Age = 0.0; return;
 	case 408: Lamps(false); break;
 	case 409: Lamps(true); Wx->SetWeatherNow(DeadIronSim::EWeatherKind::Dry, 0.1, false); LookDown(); break;
 	case 410: LookAlong(); break;

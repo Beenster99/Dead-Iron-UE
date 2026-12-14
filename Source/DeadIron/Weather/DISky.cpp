@@ -65,6 +65,8 @@ TAutoConsoleVariable<float> CVarNightEvLo(TEXT("di.NightEvLo"), -99.0f,
 	TEXT("The night camera's lowest EV100 out under the sky; -99 uses Data/Sky/sky_looks.json physical.night_ev_open[0]."));
 TAutoConsoleVariable<float> CVarNightWhite(TEXT("di.NightWhite"), -1.0f,
 	TEXT("The white balance (K) at night; -1 uses Data/Sky/sky_looks.json physical.night_white_k."));
+TAutoConsoleVariable<float> CVarNightHighlight(TEXT("di.NightHighlight"), -1.0f,
+	TEXT("Local exposure's highlight contrast at night (0..1, lower tames a lamp-lit foreground); -1 uses the day's."));
 TAutoConsoleVariable<float> CVarMeterHigh(TEXT("di.MeterHigh"), -1.0f,
 	TEXT("Auto exposure's histogram high percent; -1 uses Data/Sky/sky_looks.json physical.meter_high_percent."));
 
@@ -648,7 +650,9 @@ void ADISky::Apply(const TorqueWeather::State& WeatherState, double SunElevation
 		// line still show (a camera's single exposure left them black).
 		const float DayShadow = (float)FMath::Clamp(Looks.LocalShadowContrast, 0.0, 1.0);
 		PS.LocalExposureShadowContrastScale = NightLocalShadow >= 0.f ? FMath::Lerp(DayShadow, NightLocalShadow, Night) : DayShadow;
-		PS.LocalExposureHighlightContrastScale = (float)FMath::Clamp(Looks.LocalHighlightContrast, 0.0, 1.0);
+		const float DayHighlight = (float)FMath::Clamp(Looks.LocalHighlightContrast, 0.0, 1.0);
+		const float HighlightCvar = CVarNightHighlight.GetValueOnGameThread();
+		PS.LocalExposureHighlightContrastScale = HighlightCvar >= 0.f ? FMath::Lerp(DayHighlight, FMath::Min(HighlightCvar, 1.f), Night) : DayHighlight;
 		PS.bOverride_AutoExposureSpeedUp = true;
 		PS.bOverride_AutoExposureSpeedDown = true;
 		PS.AutoExposureSpeedUp = (float)FMath::Clamp(Looks.ExposureSpeedUp, 0.05, 10.0);
