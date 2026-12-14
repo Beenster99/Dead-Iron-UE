@@ -3,8 +3,8 @@ id: wont-start
 title: Why won't she start?
 section: Find, fix and start
 order: 1
-keywords: start, wont start, dead, flat battery, batteries, fuel, bleed screw, primer, air in the line, seized, stop lever, click, groan, cranks, no smoke, ford, drowned, damp, diagnose, fault, symptom
-covers: Docs/Fix.md
+keywords: pump, pumping, accelerator, flooded, flood, choke, cold start, start, wont start, dead, flat battery, batteries, fuel, bleed screw, primer, air in the line, seized, stop lever, click, groan, cranks, no smoke, ford, drowned, damp, diagnose, fault, symptom
+covers: Docs/Fix.md, Docs/Starting.md
 ---
 An old truck is found with something wrong. Nothing tells you what: you find out the way a mechanic would, from what she does and what you can see and measure.
 
@@ -34,3 +34,14 @@ If she has just been through water, see [[after-a-ford]] too: a drowned engine, 
 Every old truck is also found low on water and oil, so check both while the bonnet is up ([[fix-at-her]]). A jump-start that never swapped the batteries, a rushed bleed, or water never topped up all come back to bite you on the drive.
 
 For every other fault a truck can have, and how to tell them apart, see [[diagnose]]. Stuck? **F1** beside her opens **What's wrong with her?**, the cheat for that truck.
+
+## Starting by feel: pumping and flooding
+
+A petrol engine (the Scout) has a carburettor. Each press of the accelerator before you crank squirts a little fuel into it.
+
+- **Warm**, it starts on the starter alone.
+- **Cold**, give it two or three pumps (or pull the choke) and then crank. With no pumps and no choke the mixture is too thin: it turns and coughs but won't catch.
+- **Too many pumps floods it**: the plugs are wet and it won't fire at all. Take your foot right off the pedal and keep cranking. That clears it, slowly, and it costs battery. When it catches it runs rough for a moment with a puff of black smoke. Touching the pedal while you clear it only floods it again.
+
+A cold **diesel** never floods. Hold the pedal part way down while you crank and it fires sooner. Too much pedal and it catches rough and smoky until it warms.
+

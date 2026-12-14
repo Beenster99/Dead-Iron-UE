@@ -1236,12 +1236,16 @@ TArray<SDIFrontMenu::FRow> SDIFrontMenu::BuildRows()
 		{
 			// (Engine plan E6, 14 Dec 2026, Docs/Clutch.md)
 			static const TCHAR* Modes[] = {TEXT("Automatic"), TEXT("Clutch button"), TEXT("Full pedal")};
-			static const TCHAR* Hints[] = {
-				TEXT("Change gear with the gear keys alone: the clutch goes down, the gear goes through and the clutch comes up for you, in each truck's own time"),
-				TEXT("Hold %s (%s on a controller) to press the clutch, change gear, let go: the drive is taken up gently for you. Without it a gear grinds and won't go in"),
-				TEXT("Your foot is the clutch: %s (%s; bound to a trigger or a pedal, its travel) held down, eased up to the bite. Let it up too fast and she stalls; hold it at the bite to creep; roll her and let it up to bump-start her. A heavy truck's gears grind if rushed")};
+			const FString Key = FDIKeys::Text(EDIKey::Clutch), Pad = FDIKeys::PadText(EDIKey::Clutch);
 			const int32 M = FMath::Clamp(S.ClutchMode, 0, 2);
-			Setting(TEXT("Clutch"), Modes[M], M == 0 ? FString(Hints[0]) : FString::Printf(Hints[M], *FDIKeys::Text(EDIKey::Clutch), *FDIKeys::PadText(EDIKey::Clutch)),
+			FString Hint;
+			if (M == 0)
+				Hint = TEXT("Change gear with the gear keys alone: the clutch goes down, the gear goes through and the clutch comes up for you, in each truck's own time");
+			else if (M == 1)
+				Hint = FString::Printf(TEXT("Hold %s (%s on a controller) to press the clutch, change gear, let go: the drive is taken up gently for you. Without it a gear grinds and won't go in"), *Key, *Pad);
+			else
+				Hint = FString::Printf(TEXT("Your foot is the clutch: %s (%s; bound to a trigger or a pedal, its travel) held down, eased up to the bite. Let it up too fast and the engine stalls; hold it at the bite to creep; roll the truck and let it up to bump-start it. A heavy truck's gears grind if rushed"), *Key, *Pad);
+			Setting(TEXT("Clutch"), Modes[M], Hint,
 				[&S](int32 D) { S.ClutchMode = Wrap(FMath::Clamp(S.ClutchMode, 0, 2) + D, 3); });
 		}
 		Heading(TEXT("CONTROLS"));

@@ -53,7 +53,9 @@ std::shared_ptr<const DeadIronSim::GrainBank> Get(const FString& Name)
 			B->Highest());
 	}
 	else
+	{
 		UE_LOG(LogTemp, Warning, TEXT("[DeadIron] granular engine: bank %s would not read: %s"), *Name, UTF8_TO_TCHAR(Err.c_str()));
+	}
 	Banks[Key] = Out;
 	return Out;
 }
