@@ -59,6 +59,11 @@ struct RecordedKind
 	double Body = 0.4;      // her low note: the loops an octave down under a low-pass
 	double CrankPitch = 1;  // her starter's note
 	uint32_t Seed = 1;      // her own starts' variety
+	// (Engine plan, 14 Dec 2026) Her running engine as engine cycles cut from a recording of her family (Granular.h,
+	// Data/Sounds/Engines/<Grains>_grains.json, Tools/sound/engine_extract.py --bank), played by the MetaSound
+	// MS_DIGranularEngine in place of the loops where both are there. GrainIdle: the bank's own idle rpm.
+	std::string Grains;
+	double GrainIdle = 0;
 };
 
 struct RecordedLayer

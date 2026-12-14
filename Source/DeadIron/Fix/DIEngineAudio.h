@@ -71,6 +71,8 @@ public:
 	// Data/Sounds/Engines/engines.json, read once (empty if missing or bad).
 	static const DeadIronSim::RecordedEngines& Recorded();
 	bool IsSampleLed() const { return bBedOn; }
+	// Her engine is playing from a grain bank (engine cycles of a real recording) now.
+	bool IsGranular() const { return Gran != nullptr; }
 	// A beat was dropped this frame (a misfire heard): her exhaust coughs on it.
 	bool MissedNow() const { return bMissedNow; }
 	// Data/V3/audio.json, read once (an empty bed if missing or bad).
@@ -140,6 +142,13 @@ private:
 	TObjectPtr<UAudioComponent> Starter;
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> Meta;
+	// (Engine plan, 14 Dec 2026) Her running engine as real engine cycles (MetaSound MS_DIGranularEngine and its
+	// "DI Granular Engine" node, Fix/DIGranularNode.cpp) where her kind has a grain bank: the loops then stay quiet.
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> Gran;
+	float GranVol = 0.f;
+	float GranScale = 1.f;   // her set's rpm into the bank's
+	void BuildGrains();
 
 	// Each voice's volume and rate as heard now (eased toward what the model says, as Dead Iron's setTargetAtTime).
 	float Vol[6] = {0, 0, 0, 0, 0, 0};
