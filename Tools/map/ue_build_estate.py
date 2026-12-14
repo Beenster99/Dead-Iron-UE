@@ -1113,6 +1113,7 @@ def stone_material(tex):
     top and the walls' on the sides, each planar in world space."""
     m = fresh("M_EstateStone", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
+    try_set(m, "used_with_instanced_static_meshes", True)  # the far view's instanced HLODs (14 Dec)
     g = Graph(m)
     wall = tex.get("bridge_wall") or tex.get("rock")
     deck = tex.get("bridge_deck") or wall
@@ -1138,6 +1139,7 @@ def bridge_mud_material(tex, spec):
     """M_EstateBridgeMud: the mud along the bridges' feet (make_terrain's BridgeMud slot): dark, damp, planar."""
     m = fresh("M_EstateBridgeMud", MAT_DIR, unreal.Material, unreal.MaterialFactoryNew())
     try_set(m, "used_with_nanite", True)
+    try_set(m, "used_with_instanced_static_meshes", True)  # the far view's instanced HLODs (14 Dec)
     g = Graph(m)
     mud = tex.get("bridge_mud")
     if mud:

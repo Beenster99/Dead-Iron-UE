@@ -622,6 +622,8 @@ def scanned_meshes(root, find, skip, roots=None):
             if not all(w in nm for w in find) or any(w in nm for w in skip):
                 continue
             path = str(ad.package_name) + "." + str(ad.asset_name)
+            if "/instances/" in str(ad.package_name).lower():
+                continue  # a Megaplants tree's loose branch and twig parts, never a whole plant
             if cls == "SkeletalMesh":
                 skels.append(path)
             elif cls == "StaticMesh" and not nm.endswith("_static"):

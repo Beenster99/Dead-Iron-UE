@@ -74,15 +74,6 @@
         "willow"
       ]
     },
-    "rowan": {
-      "find": [
-        "rowan"
-      ],
-      "allow": [
-        "sapling"
-      ],
-      "note": "the library has rowan saplings only"
-    },
     "hazel": {
       "find": [
         "hazel"
@@ -152,7 +143,7 @@
     },
     "rush_b": {
       "find": [
-        "reeds"
+        "reed"
       ]
     },
     "tuft_a": {

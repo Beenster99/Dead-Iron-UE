@@ -42,8 +42,11 @@ LOCAL_TESSELLATION_CM = 600.0 * 100  # the water's mesh is tessellated this far 
 INFO_RESOLUTION = 2048              # the water info texture: ~29 cm a texel over the local square
 
 # The water's colour (Docs/Water.md "The water's look"): per metre, handed over per centimetre.
-PEAT_ABSORPTION = (0.8, 1.7, 3.6)
-PEAT_SCATTERING = (0.008, 0.007, 0.006)
+# (14 Dec) (0.8, 1.7, 3.6) with next to no scattering drew blood-red to purple in the deeper river once the
+# plugin took it properly: closer together and more scattering (fine peat silt) for tea-brown in the shallows,
+# dark umber deep down.
+PEAT_ABSORPTION = (0.9, 1.3, 1.9)
+PEAT_SCATTERING = (0.03, 0.024, 0.016)
 SEA_ABSORPTION = (0.45, 0.09, 0.07)
 SEA_SCATTERING = (0.010, 0.012, 0.011)
 
