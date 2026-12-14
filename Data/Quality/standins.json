@@ -1,8 +1,6 @@
 {
   "about": "Every source file that draws an engine basic shape (/Engine/BasicShapes Cube, Cylinder, Sphere, Plane, Cone) and why. Tools/ci/check_standins.py fails CI on a file that draws one and isn't listed here, and on a listed file that no longer draws one (take it out). Kinds: 'stand-in' = drawn where a real model belongs (must be replaced; owner named); 'effect' = particles or a beam that belong in Niagara or a real light (owner named); 'fallback' = only drawn when an import is missing, logged, and the packaged placeholder check fails it; 'hidden' = never seen (collision or a put-down box); 'canvas' = only a surface for a material (sky dome, backdrop). Best-first policy: a stand-in or effect is debt, never a finish. Docs/Authoring.md.",
   "files": {
-    "Condition/DIConditionLook.cpp":    {"kind": "stand-in", "owner": "unowned (welding look, raised with the person)", "why": "weld plates and beads are instanced cubes"},
-    "Weld/DIWeldHands.cpp":             {"kind": "stand-in", "owner": "unowned (welding look, raised with the person)", "why": "the plate's placing ghost is a cube"},
     "Recovery/DIRecoveryState.cpp":     {"kind": "stand-in", "owner": "unowned (recovery kit models)", "why": "tree strap bands and the snatch block are a cylinder and a cube"},
     "Recovery/DIRecoveryPiece.cpp":     {"kind": "stand-in", "owner": "unowned (recovery kit models)", "why": "recovery pieces without a model are boxes and cylinders"},
     "Recovery/DIEstateJobs.cpp":        {"kind": "stand-in", "owner": "unowned (recovery kit models)", "why": "estate job posts are cylinders"},

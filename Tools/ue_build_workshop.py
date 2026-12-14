@@ -643,8 +643,14 @@ float solid = R.Solid(rf, OpenCut, Holey);
 // gone under primer and paint with the rest of the panel.
 float putty = (Holey > 0.5 && HoleCut > 0.0 && rf < HoleCut) ? solid : 0.0;
 putty *= saturate(1.0 - primedHere - paintedHere);
-col = lerp(col, float3(0.42, 0.40, 0.34) * (0.92 + 0.16 * fine), putty);
-rough = lerp(rough, lerp(0.95, 0.7, Sanded), putty);
+// Spread, it is the mixed paste's khaki-pink grey (filler and its red hardener), lumpy and with a dull sheen; sanded, it
+// goes pale, chalky and dead flat in patches that spread as the sanding goes on (the person, 14 Dec 2026: "The sander
+// should change the colour of the filled parts").
+float sandHere = saturate(Sanded * 1.35 - 0.35 * fine);
+float3 wetPutty = float3(0.36, 0.31, 0.27) * (0.9 + 0.2 * fine);
+float3 dryPutty = float3(0.64, 0.62, 0.57) * (0.95 + 0.1 * fine);
+col = lerp(col, lerp(wetPutty, dryPutty, sandHere), putty);
+rough = lerp(rough, lerp(0.7, 0.96, sandHere), putty);
 metal = lerp(metal, 0.0, putty);
 // Grime: darker, duller, more of it in the noise's high places.
 float g = saturate(Grime * (0.5 + grimeN)) * 0.55 * (1.0 - worked);
@@ -964,8 +970,11 @@ return float4(solid, putty, 0.0, 0.0);
 
 # Body filler over the library's look where a hole has been filled (as M_DIVehiclePaint).
 VSURF_PUTTY_HLSL = """
-float3 col = lerp(Look.rgb, float3(0.42, 0.40, 0.34), Putty);
-float rough = lerp(Look.a, lerp(0.95, 0.7, Sanded), Putty);
+// (As M_DIVehiclePaint: khaki-pink paste spread, pale chalky grey sanded, in patches as it goes; the look's own
+// roughness stands in for the noise.)
+float sandHere = saturate(Sanded * 1.35 - 0.35 * Look.a);
+float3 col = lerp(Look.rgb, lerp(float3(0.36, 0.31, 0.27), float3(0.64, 0.62, 0.57), sandHere), Putty);
+float rough = lerp(Look.a, lerp(0.7, 0.96, sandHere), Putty);
 return float4(col, rough);
 """
 
@@ -1284,7 +1293,7 @@ def part_collision():
 
 LOOPS = ("blast_0", "spray_gun_0", "air_hiss_0", "oil_squirt_0", "washer_motor_0", "washer_jet_0", "washer_splash_0",
          "gen_small_run_0", "gen_field_run_0", "gen_rattle_0", "door_motor_0", "door_rattle_0", "hoist_lift_0", "hoist_travel_0",
-         "comp_run_0", "impact_run_0")
+         "comp_run_0", "impact_run_0", "weld_arc_0", "sand_0", "fill_spread_0")
 DEAD_IRON_TOOLS = ("ratchet-A_*", "clink-A_*", "pump-C_*", "hit-A_*", "hit-D_*", "drop-C")
 
 

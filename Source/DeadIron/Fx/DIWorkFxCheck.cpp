@@ -32,6 +32,7 @@ ADIWorkFxCheck::ADIWorkFxCheck()
 		{TEXT("weld"), TEXT("NS_DIWeld"), 1.0, 140.0},
 		{TEXT("drip"), TEXT("NS_DIDrip"), 1.0, 160.0},
 		{TEXT("spray"), TEXT("NS_DIWheelSpray"), 1.0, 400.0},
+		{TEXT("sand"), TEXT("NS_DISandDust"), 1.0, 180.0},
 	};
 }
 
@@ -173,6 +174,18 @@ void ADIWorkFxCheck::Feed(const FCase& C, float Dt)
 		N->SetVariableFloat(TEXT("User.Heat"), float(FMath::Clamp(Clock / 3.0, 0.0, 1.0)));
 		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
 		DIAuthoredFx::Cover(N, FBox(FVector(Subject.X - 250.0, Subject.Y - 250.0, FMath::Min(Floor.Z, Subject.Z) - 20.0), FVector(Subject.X + 250.0, Subject.Y + 250.0, Subject.Z + 220.0)));
+	}
+	else if (C.Name == TEXT("sand"))
+	{
+		// The sander worked in small circles over filler on her side for 4.5 s, then lifted off: the dust hangs and settles.
+		const FVector Along = FVector::CrossProduct(FVector::UpVector, Out).GetSafeNormal();
+		const FVector Pad = Subject + Along * (6.0 * FMath::Cos(Clock * 4.0)) + FVector(0, 0, 6.0 * FMath::Sin(Clock * 4.0));
+		N->SetVariablePosition(TEXT("User.At"), Pad);
+		N->SetVariableVec3(TEXT("User.Normal"), Out);
+		N->SetVariableFloat(TEXT("User.Sanding"), Clock < 4.5 ? 1.f : 0.f);
+		N->SetVariableLinearColor(TEXT("User.Colour"), FLinearColor(0.64f, 0.62f, 0.57f));
+		N->SetVariableFloat(TEXT("User.FloorZ"), float(Floor.Z));
+		DIAuthoredFx::Cover(N, FBox(FVector(Subject.X - 200.0, Subject.Y - 200.0, FMath::Min(Floor.Z, Subject.Z) - 20.0), FVector(Subject.X + 200.0, Subject.Y + 200.0, Subject.Z + 150.0)));
 	}
 	else if (C.Name == TEXT("drip"))
 	{

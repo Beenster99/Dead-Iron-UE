@@ -11,6 +11,10 @@ The one exception (the person, 11 Dec 2026, "I recorded them myself"): the engin
 cuts from the person's OWN recordings (Data/Sounds/Engines, but for its ElevenLabs knock and tap) are listed in
 Tools/sound/own_recordings.sha256 instead. --write puts every sound of that folder made from them there (OWN), the rest in
 the ElevenLabs list.
+
+And for now (the person, 14 Dec 2026, ElevenLabs out of credits: "sythesize the sounds until my credits return on eleven
+labs"): the welder's and the sander's STAND-IN sounds Tools/sound/make_standins.py synthesises are listed in
+Tools/sound/standin_sounds.sha256, and every run names them as still to be replaced by ElevenLabs takes.
 """
 import hashlib
 import os
@@ -21,12 +25,23 @@ FOLDERS = [os.path.join(ROOT, 'Data', 'Sounds'), os.path.join(ROOT, 'Data', 'UI'
 AUDIO = ('.wav', '.ogg', '.mp3', '.flac', '.aif', '.aiff')
 LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'elevenlabs_sounds.sha256')
 OWN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'own_recordings.sha256')
+STANDIN_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'standin_sounds.sha256')
+# Synthesised stand-ins until ElevenLabs credits return (make_standins.py NAMES).
+STANDIN = tuple('Data/Sounds/Workshop/%s.wav' % n for n in ('weld_arc_0', 'weld_strike_0', 'weld_stop_0', 'sand_0'))
 # The person's own recordings, cut by make_recorded_engines.py: the two recorded engines' files (not the mech_ layers).
 OWN = ('Data/Sounds/Engines/lr101_', 'Data/Sounds/Engines/scout_')
 
 
 def is_own(p):
     return p.startswith(OWN)
+
+
+def is_standin(p):
+    return p in STANDIN
+
+
+def which(p):
+    return OWN_LIST if is_own(p) else (STANDIN_LIST if is_standin(p) else LIST)
 
 
 def now():
@@ -44,21 +59,20 @@ def now():
 def main():
     have = now()
     if '--write' in sys.argv:
-        with open(LIST, 'w') as f:
-            for p in sorted(have):
-                if not is_own(p):
-                    f.write('%s  %s\n' % (have[p], p))
-        with open(OWN_LIST, 'w') as f:
-            for p in sorted(have):
-                if is_own(p):
-                    f.write('%s  %s\n' % (have[p], p))
+        for path in (LIST, OWN_LIST, STANDIN_LIST):
+            with open(path, 'w') as f:
+                for p in sorted(have):
+                    if which(p) == path:
+                        f.write('%s  %s\n' % (have[p], p))
         print('check_sounds_elevenlabs: %d sounds listed (%d of them the person\'s own recordings)' % (len(have), sum(map(is_own, have))))
         return
     listed = {}
-    for path in (LIST, OWN_LIST):
+    for path in (LIST, OWN_LIST, STANDIN_LIST):
+        if not os.path.exists(path):
+            continue
         for line in open(path):
             h, p = line.rstrip('\n').split('  ', 1)
-            if (path == OWN_LIST) != is_own(p):
+            if which(p) != path:
                 print('check_sounds_elevenlabs: FAILED\n  %s is in the wrong list (%s)' % (p, os.path.basename(path)))
                 sys.exit(1)
             listed[p] = h
@@ -77,6 +91,9 @@ def main():
             print('  ' + b)
         sys.exit(1)
     print('check_sounds_elevenlabs: all %d sounds are the listed ElevenLabs takes or the person\'s own recordings' % len(have))
+    left = [p for p in sorted(have) if is_standin(p)]
+    if left:
+        print('  %d synthesised stand-ins still to replace with ElevenLabs takes (make_standins.py): %s' % (len(left), ', '.join(os.path.basename(p) for p in left)))
 
 
 if __name__ == '__main__':

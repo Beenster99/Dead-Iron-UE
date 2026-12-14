@@ -82,6 +82,16 @@ TArray<FContract> Make()
 			{TEXT("MistAt"), P::ArrayVec4, TEXT("each new puff: xyz (world, cm), w its strength 0..1")},
 			{TEXT("MistVel"), P::ArrayVec4, TEXT("each new puff: xyz its velocity (cm/s), w its life (s)")},
 		}});
+	// (The person, 0.16.0: "the sander should change the colour of the filled parts and there should be lots of
+	// dust created"; Workshop/DIWorkshopHands TickDust sets these.)
+	Out.Add(FContract{TEXT("NS_DISandDust"), TEXT("Sanding body filler: a thick cloud of fine pale dust thrown off the pad's edge, swirling out along the panel, rising and hanging, settling on the floor"),
+		{
+			{TEXT("At"), P::Position, TEXT("where the sander's pad meets the panel (world, cm)")},
+			{TEXT("Normal"), P::Vec3, TEXT("the panel's normal there (unit): the pad spins in that plane and throws dust out round its edge")},
+			{TEXT("Sanding"), P::Float, TEXT("1 while the sander runs on the filler, else 0 (nothing new comes off; what is in the air hangs and settles)")},
+			{TEXT("Colour"), P::Colour, TEXT("the dust's colour (linear): the sanded filler's")},
+			{TEXT("FloorZ"), P::Float, TEXT("the floor's height under the pad (world z, cm): the dust settles on it")},
+		}});
 	return Out;
 }
 } // namespace
