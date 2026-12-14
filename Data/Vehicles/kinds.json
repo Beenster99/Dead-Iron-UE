@@ -97,12 +97,6 @@
    "rarity": "uncommon",
    "stage": "in game"
   },
-  "thane": {
-   "class": "tracked",
-   "findOnly": false,
-   "rarity": "rare",
-   "stage": "in game"
-  },
   "wayfarer": {
    "class": "truck",
    "findOnly": false,

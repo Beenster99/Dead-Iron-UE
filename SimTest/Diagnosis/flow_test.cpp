@@ -300,7 +300,7 @@ int main()
 		M.Page = 142;
 		M.Heading = "Fuel lift pump: testing and renewal";
 		// Every vehicle's symptoms (the Scout's petrol charts too: 2 Dec playtest, words cut on the board).
-		static const char* const Kinds[] = {"ranger", "scout", "drover", "surveyor", "carrier", "colossus", "sixty", "thane", "wayfarer"};
+		static const char* const Kinds[] = {"ranger", "scout", "drover", "surveyor", "carrier", "colossus", "sixty", "wayfarer"};
 		for (const char* KindName : Kinds)
 		{
 		BenchKind KK;

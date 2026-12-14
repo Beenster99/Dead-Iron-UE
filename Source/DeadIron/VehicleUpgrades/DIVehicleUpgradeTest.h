@@ -7,7 +7,7 @@
 // Host (or alone): the upgrade list and the parts book's Vehicle upgrades chapter have the helper
 // springs; a Ranger is ordered; the team is paid and buys the helper springs from the book (the purse
 // down by their price, a loose part on the delivery spot); they go on her (UDITeardownComponent::HostFit)
-// and her own sim's rear springs are 35 % stiffer; a Thane is told why they won't go on her; they come
+// and her own sim's rear springs are 35 % stiffer; they come
 // off and she is back on her kind's sim; put back on, the save's section names them on her and reads
 // back. (V5) A loading crane is refused on a Scout; on the Ranger with stabiliser legs, a 560 kg engine
 // on its hook at 3 m won't come up with her legs up, and comes up with them down. Guest: sees the same

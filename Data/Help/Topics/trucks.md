@@ -3,7 +3,7 @@ id: trucks
 title: The trucks
 section: Driving
 order: 10
-keywords: find, finds, found, wreck only, rare, surveyor iii, v3, pilot, tyres, tires, flat, pressure, squash, materials, ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, thane, kinds, vehicles, lorry, wrecker, tank, fleet
+keywords: find, finds, found, wreck only, rare, surveyor iii, v3, pilot, tyres, tires, flat, pressure, squash, materials, ranger, surveyor, carrier, drover, scout, wayfarer, colossus, sixty, kinds, vehicles, lorry, wrecker, fleet
 covers: Docs/VEHICLES.md, Docs/NewVehicles.md, Docs/VehicleLook.md, Docs/NewTruck.md, Docs/VehicleRebuild.md, Docs/ScoutRebuild.md, Docs/WayfarerRebuild.md, Docs/ColossusRebuild.md, Docs/V3.md
 ---
 Every truck is made of real parts that come off: doors, wings, bonnet, wheels, the engine. A truck ordered from the parts book comes whole: every part on her but her add-ons (the snorkel), roof and glass included. Each has her own engine, gearbox and weight, and her own winch where she has one.
@@ -19,8 +19,8 @@ Every truck is made of real parts that come off: doors, wings, bonnet, wheels, t
 | **Kintail Wayfarer** | Four-door wagon |
 | **Strathmore Colossus** | Ballast tractor |
 | **Cromarty Sixty** | Drawbar low trailer with ramps ([[low-trailer]]) |
-| **Torridon Thane** | A tank on two tracks, steered by two levers ([[thane]]) |
 | **Morvern Gunner** | A find: never on the order sheet, only ever found as a wreck |
+| **Kit Dummy** | A find: never on the order sheet, only ever found as a wreck |
 
 Order any of them from the Vehicles chapter of the shed's parts book ([[noticeboard]]); the Ranger tops the list. How to take one apart is in [[teardown]].
 

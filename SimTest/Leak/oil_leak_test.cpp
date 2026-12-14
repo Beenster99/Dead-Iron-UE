@@ -238,17 +238,6 @@ int main()
 			const FaultDef* Old = FaultById("oilLeak");
 			SIMTEST_CHECK(Old && !FaultApplies(*Old, R.Spec), "a split engine is never dealt the whole engine's leak");
 		}
-		Rig Th;
-		if (Th.Load("thane"))
-		{
-			Th.New();
-			const FaultDef* Old = FaultById("oilLeak");
-			SIMTEST_CHECK(Old && FaultApplies(*Old, Th.Spec), "the Thane's whole engine still has its single leak");
-			SIMTEST_CHECK(OL::Has(Th.Spec, OL::SumpPlug) && !OL::Has(Th.Spec, OL::Cover), "and her sump plug, but no rocker cover of its own");
-			Th.T.SetFault("engine", "leak", 0.5);
-			Th.Tick();
-			SIMTEST_NEAR(Th.T.FaultIn("engine", "leak"), 0.5, 1e-12, "her engine leak stays her engine's");
-		}
 	}
 
 	SIMTEST_SECTION("Each fault deals and shows");

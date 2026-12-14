@@ -18,14 +18,14 @@ after it, so a fresh export comes out the same. Running it twice changes nothing
              shaft, no drive to them).
 
 What stays as it was: her fan (it goes with the engine's own fittings, stage SP3), the Sixty's trailer
-axles (she has no parts that come off at all), and the Thane's road wheels and track plates.
+axles (she has no parts that come off at all).
 Weights are the shop's own (Data/Shop/prices.json families), so the parts book and the workshop agree.
 """
 import argparse, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
-SKIP = {'sixty', 'thane'}
+SKIP = {'sixty'}
 NEAR = 0.5   # m along her: a wheel or spring this near an axle's line is that axle's
 
 

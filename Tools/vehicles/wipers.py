@@ -26,7 +26,7 @@ the models in _wipers are used as they are. If a truck's Blender script is run a
 back into its frame), run this again: it takes them out again and refreshes the models. --check (CI) fails if
 any file is not as this would write it, or a frame still has a wiper baked in.
 
-The Thane has no windscreen (a tank: vision blocks and a hatch), so no wipers. Trailers have no cab.
+Trailers have no cab, so no wipers.
 """
 import argparse
 import json

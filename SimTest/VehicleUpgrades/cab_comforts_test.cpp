@@ -31,7 +31,7 @@ using DeadIronSim::V3;
 
 namespace
 {
-const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "thane", "sixty", "boxtrailer"};
+const char* Kinds[] = {"ranger", "surveyor", "carrier", "drover", "scout", "wayfarer", "colossus", "sixty", "boxtrailer"};
 const char* Part2[] = {"tiltGauge", "oilTempGauge", "wadeGauge", "heaterDemister", "wirelessSet", "lockers", "roofRack"};
 const char* Gauges[] = {"tiltGauge", "oilTempGauge", "wadeGauge"};
 
@@ -397,7 +397,7 @@ int main()
 			P.LoadFile(std::string("Data/Vehicles/") + K + "/points.json");
 			DeadIronWorkshop::Register R;
 			R.LoadFile(std::string("Data/Vehicles/") + K + "/vehicle.json");
-			const bool bEngine = R.Find("engine") != nullptr || std::string(K) == "thane";
+			const bool bEngine = R.Find("engine") != nullptr;
 			std::string Line = std::string("  ") + K + ":";
 			for (const char* Id : Part2)
 			{

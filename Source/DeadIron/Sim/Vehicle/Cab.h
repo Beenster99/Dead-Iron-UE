@@ -26,8 +26,8 @@ struct CabControl
 	// knob, where it is now), and a look within Reach of any of it takes it. Off: a point, as read.
 	bool bShaft = false;
 	V3 Base;
-	// Worked by feel: down out of sight of an eye out of a hatch (the Thane's steering levers, inside her
-	// hull under her driver's head), picked and reached as any other but not seen (SimTest/Cab).
+	// Worked by feel: down out of sight of an eye out of a hatch (a tracked machine's steering levers,
+	// inside her hull under her driver's head; none in the game now), picked and reached as any other but not seen (SimTest/Cab).
 	bool bByFeel = false;
 };
 

@@ -11,7 +11,7 @@
 //   - every KIND plays a set, at its own depth (Pitch: the rate at its idle, lower for bigger engines) with its own low
 //     note under it (Body) and its own starter note (CrankPitch);
 //   - the kind's revs are put into the recording's own (SetRpm): its idle is the recording's idle and its top a little
-//     over the top loop's, so a 2,200-rpm Thane and a 3,550-rpm Scout both run through all the loops;
+//     over the top loop's, so a 2,200-rpm heavy and a 3,550-rpm Scout both run through all the loops;
 //   - the crank loops are picked by how fast the engine model turns her over (a flat battery, a cold morning, a worn
 //     starter are heard as the model makes them), the catch by her coolant, and every start rolls its own small
 //     difference (StartJitter).

@@ -106,7 +106,7 @@ int main()
 		SIMTEST_CHECK(KV.second >= 10.0 * Rate[1], (KV.first + ": bought refurbished, ten hours or more of tier 1 pay").c_str());
 	}
 	SIMTEST_CHECK(TruckPrice.count("scout") && TruckPrice["scout"] >= 2000 && TruckPrice["scout"] <= 3000, "a refurbished Scout is about 2,400 pounds");
-	SIMTEST_CHECK(TruckPrice.count("thane") && TruckPrice["thane"] > TruckPrice["colossus"] && TruckPrice["colossus"] > TruckPrice["scout"], "the tank dearest, the heavies above the light trucks");
+	SIMTEST_CHECK(TruckPrice.count("colossus") && TruckPrice["colossus"] > TruckPrice["scout"], "the heavies above the light trucks");
 	// Shed upgrades: none dearer than 8 hours of tier 4 pay, the pit and the hoist where they were.
 	for (const DeadIronUpgrades::FUpgrade& U : Shed.All())
 		SIMTEST_CHECK(U.Price <= 8.0 * Rate[4], (U.Id + ": " + std::to_string(U.Price) + " pounds, within 8 hours of tier 4 work").c_str());

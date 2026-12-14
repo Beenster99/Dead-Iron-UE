@@ -61,7 +61,7 @@ def grip_bar(name, r, x0, x1, mat, segs=48):
 # Tracks
 
 def build_track_link(M):
-    """A cast steel track link (shoe) for the Thane: a 0.61 m plate with a grouser across it, two pin
+    """A cast steel track link (shoe) for a tank: a 0.61 m plate with a grouser across it, two pin
     bosses along one edge and one along the other, its pin pushed half home and standing out of the
     link's end, where it is carried. The link lies along +x beyond the pin's end."""
     objs = []

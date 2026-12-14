@@ -12,7 +12,7 @@ For each kind with an engine (Data/Sim/Vehicles/<kind>.json, not a trailer) it w
   * an entry `sumpPlug` in vehicle.json: hanging `on` her engine where her engine is a part (it comes off
     before the engine), got at from under her (no bonnet), one fixing (the plug itself, turned out with
     the torque wrench), `swap` "sumpPlug" (any sump plug fits any sump), at the low back corner of her
-    sump (the Thane, whose engine is in her hull, at her hull's drain under her engine bay);
+    sump (a kind whose engine is in her hull, not a part: at her hull's drain under her engine bay);
   * her points in Data/Fix/drains.json, in the design frame of Data/Fix/works.json (metres; x right, y up
     from the ground, -z forward): `sumpPlug` where her oil runs out, and `radiatorTap` where her radiator's
     drain tap is (the bottom of her radiator, on her left), where she has a radiator. The game draws the
@@ -36,8 +36,8 @@ STEEL = plugs.STEEL
 # The copper washer: the bare brass material (Tools/ue_build_vehicle_materials.py has no copper of its own) in copper's colour.
 COPPER = {"tag": "brass", "finish": "brass", "paintable": False, "color": [0.72, 0.42, 0.25], "metallic": 1, "roughness": 0.35}
 
-# The Thane's engine is in her hull, not a part: her hull's drain under her engine bay (glTF frame).
-THANE_SUMP = [0.15, 0.55, -2.4]
+# A kind whose engine is in her hull, not a part (none since the Thane went): her hull's drain under her engine bay (glTF frame).
+HULL_SUMP = [0.15, 0.55, -2.4]
 
 
 def sump_plug():
@@ -88,7 +88,7 @@ def plan(out_dir):
             while at < len(v['parts']) and v['parts'][at].get('swap') in ('plug', 'glow'):
                 at += 1
         else:
-            pv = list(THANE_SUMP)
+            pv = list(HULL_SUMP)
             on = []
             # (Before her upgrades: upgrades.py takes them out and adds them back at her end.)
             at = next((i for i, q in enumerate(v['parts']) if 'upgrade' in q), len(v['parts']))

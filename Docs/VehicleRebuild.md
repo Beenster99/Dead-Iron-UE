@@ -203,45 +203,9 @@ trailer comes off), adds the new surface tags to `fixed` and `fixtures`, and loc
 
 On the PC import it again for the wheels: `ue_import_vehicles.py sixty`.
 
-## The Thane (stage B3)
+## The Thane (removed)
 
-`Tools/vehicles/rebuild/blender/thane.py` builds the Torridon Thane (a tank: no cab, an open driver's well)
-with `kit_vehicle.py`, then `finish_vehicle.py thane`; `check_rebuild.py --kind thane` passes.
-
-- Shell: welded plate hull (plate edges show at the corners, weld beads at every joint), sponsons with tread
-  plate walkways, an open engine bay under the louvred lid, the faceted welded turret on its ring, mantlet,
-  gun with fume extractor and a blackened muzzle brake, low commander's hatch with glass periscopes (under the roof rails, so the roof upgrades clear it) and its lid on
-  a stay, loader's hatch, smoke dischargers, lifting eyes, bustle rack with a rolled tarp, a steel tow rope
-  coiled on the right rear sponson, exhausts and tail lamps on the rear plate; sprockets, return rollers
-  (rubber tyred) and the idler axles.
-- Upgrade brackets in the shell: box-section rails on the turret roof with their tops at the roof fitting
-  height (2.77), a shelf over the dash for the hatch-console gauges, the rear fitting beam (its face at the rear
-  fitting point, z -3.83) and shelves for the rear work lamps.
-- `roadWheel` and `trackPlate` are one mesh each drawn at every copy (`instances`): twin rubber-tyred wheels
-  with their arm and housing to the hull side (local +x is inboard at every copy), cast track shoes with
-  grouser, horn, knuckles and pins.
-- `fixed` keeps Dead Iron's engine and fittings; its idlers, driver's seat, pedals and floor are rebuilt.
-- New surfaces (changes.json `addSurfaces`): chrome bezels and fluted lenses on the headlamps, steel, rubber,
-  glass, canvas and lamp lenses on the shell, rubber mud flaps, steel hasps and seals on the bins.
-- Nothing on the Thane itself hangs in the air (the old one had 171 groups): the track shoes' knuckles
-  interleave on the pin line (`TRACK_PITCH`), the fan has a bearing arm off the engine, the sump plug a boss,
-  the tool clips pedestals, the dozer blade push-arm mounts under the nose. `changes.json` `floating` lists
-  only carried-over upgrades whose own pieces don't meet (dozer blade, recovery spade, work lamps, jerry rack)
-  and the wide-track pads (drawn on the shoes by the game); they go when the upgrades are rebuilt.
-- The driver's seat is raised for head-out driving: its cushion (`SEAT_TOP` 1.62) is 76 cm under the eye in
-  Data/Vehicles/cabs.json. Data/Avatar/seats.json has no Thane cushion yet; measure "thane" with
-  SimTest/Avatar on the PC.
-- Round 2 (upgrades): ten of the Thane's upgrades are rebuilt in `thane.py` (`UPGRADES`; `--only upgrades`
-  rewrites them): the roof rack, roof lamp bar and rear winch from `kit_upgrades.py`; the square work lamps,
-  can rack, plank mounts, dozer blade, recovery spade, air horns and stack exhaust built there (the kit has
-  no square lamp or tank role kit yet). Each stands on the shell's steel: roof rails, rear beam (now to the
-  hull sides, for the spade), lamp shelves, push-arm mounts. The commander's hatch is a low ring under the
-  rails' height so the rack, stack and horns clear it. Still Dead Iron's meshes: the engine-bay and underside
-  upgrades, the gauges, locker, compressor, wireless set, davit and A-frame, refined with `kit_refine.py`
-  (round pieces truly round, plates chamfered; `--only refined`), and the wide-track pads as they were.
-- `floating.py` is faster on dense trucks (same answers: checked on the Scout and Ranger): pairs with a big
-  piece first, triangles pruned to the points' box, a cell grid for big-against-big. The Thane's whole check
-  takes about 11 minutes.
+**Taken out of the game (14 Dec 2026):** the person asked for the Thane to go: its model, manual, parts, upgrades, jobs, sounds and tests were removed. `thane.py` and her rebuilt model went with her (see git history before 14 Dec 2026 if a tracked kind is ever wanted again).
 
 ## Shared kit pieces (B2)
 

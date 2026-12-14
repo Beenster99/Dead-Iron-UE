@@ -5,7 +5,7 @@ idle, shut off. Same maths as the game: her revs put into the set's (SetRpm), ea
 the two either side on a scale of ratios (Weights), each loop's rate her pitch x set rpm / its own (clamped 0.25..1.6),
 her body (the loops an octave down under a 450 Hz low-pass).
 
-    python3 Tools/sound/preview_recorded_engine.py ranger thane scout --out /mnt/project-files/soundscape/mixed
+    python3 Tools/sound/preview_recorded_engine.py ranger drover scout --out /mnt/project-files/soundscape/mixed
 """
 import argparse
 import json

@@ -75,7 +75,6 @@ KINDS = {
     "carrier": dict(set="diesel6", pitch=0.97, body=0.2, crank_pitch=0.97, seed=503, whine_db=8),
     "surveyor": dict(set="diesel6", pitch=0.97, body=0.2, crank_pitch=0.97, seed=601, whine_db=8),
     "drover": dict(set="diesel6", pitch=0.94, body=0.25, crank_pitch=0.95, seed=709, whine_db=8),
-    "thane": dict(set="diesel6", pitch=0.9, body=0.3, crank_pitch=0.92, seed=809, whine_db=8),
 }
 
 

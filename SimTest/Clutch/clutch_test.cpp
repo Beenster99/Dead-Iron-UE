@@ -95,7 +95,7 @@ int main()
 
 	SIMTEST_SECTION("Every truck changes gear in its own time; the heavy ones have no synchromesh");
 	{
-		const char* Kinds[] = {"scout", "wayfarer", "ranger", "carrier", "surveyor", "drover", "colossus", "thane"};
+		const char* Kinds[] = {"scout", "wayfarer", "ranger", "carrier", "surveyor", "drover", "colossus"};
 		double Last = 0;
 		for (const char* K : Kinds)
 		{

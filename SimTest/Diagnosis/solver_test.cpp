@@ -153,8 +153,11 @@ int main()
 		}
 	SIMTEST_CHECK(Missing == 0, "every check can be done on the bench");
 	int NoSuspect = 0;
+	// (Faults no kind in the game can have since the Thane went, 14 Dec 2026: a tracked kind's five track faults,
+	// and the whole engine's single oil leak (her engine was the last one in one piece). The sim keeps them.)
+	static const std::set<std::string> NoKindHas = {"thrownTrack", "brokenTrack", "slackTrack", "wornSprocket", "seizedRoadWheel", "oilLeak"};
 	for (const DeadIronFix::FaultDef& F : DeadIronFix::Faults())
-		if (F.bModelled && !C.SuspectOf(F.Id))
+		if (F.bModelled && !NoKindHas.count(F.Id) && !C.SuspectOf(F.Id))
 		{
 			std::printf("  fault %s: no suspect on any chart\n", F.Id);
 			NoSuspect++;
@@ -236,7 +239,7 @@ int main()
 	SIMTEST_CHECK(Blamed == 0, "a sound truck is never blamed");
 	int NeverFound = 0;
 	for (const Suspect& S : C.Suspects)
-		if (const DeadIronFix::FaultDef* F = DeadIronFix::FaultById(S.Fault); F && F->bModelled && !FoundSomewhere.count(S.Fault))
+		if (const DeadIronFix::FaultDef* F = DeadIronFix::FaultById(S.Fault); F && F->bModelled && !NoKindHas.count(S.Fault) && !FoundSomewhere.count(S.Fault))
 		{
 			std::printf("  %s: found on no kind\n", S.Fault.c_str());
 			NeverFound++;

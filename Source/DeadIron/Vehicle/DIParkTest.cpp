@@ -143,7 +143,7 @@ void ADIParkTest::TickKick(ADITruck* T, double In, float DeltaSeconds)
 			if (R)
 				for (const DeadIronWorkshop::Place& Pl : R->Places)
 					if (Pl.Wheel == 0 && !Pl.Bolts.empty()) { Wheel = &Pl; break; }
-			// (A tracked machine, the Thane, has no wheel nuts to undo.)
+			// (A tracked machine has no wheel nuts to undo.)
 			if (!Wheel) { Pass(Name + TEXT(" (no wheel with nuts in her register: tracks)")); KickAt = -1; bKickBusy = false; KickStep++; return; }
 			const FString Why = !Wheel ? FString(TEXT("no wheel with nuts in her register")) : Td->HostTurnBolt(FName(TEXT("Wheel0")), 0, true, DeadIronWorkshop::ToolFor(*Wheel));
 			if (!Why.IsEmpty())

@@ -145,7 +145,7 @@ def unwrap(pos, tri):
         res = int(np.clip(2 ** np.ceil(np.log2(side)), MIN_RES, top))
         return atlas, side, res
 
-    # (Starting near what fits: a big part's every try is minutes, Thane's hull 3 minutes.)
+    # (Starting near what fits: a big part's every try is minutes, a big hull 3 minutes.)
     tpu = min(TEXELS_PER_M, float(np.sqrt(0.45 * top * top / max(area, 1e-6))))
     atlas, side, res = gen(tpu, pad=PAD if area <= BIG_M2 else 2)
     while atlas.atlas_count > 1 or side > top:

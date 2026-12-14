@@ -29,8 +29,6 @@ constexpr double EyeClear = 0.11;
 // How far round the eye her cab must be.
 constexpr double InsideReach = 1.6;
 constexpr double RoofReach = 1.0;
-// Drivers whose heads are out of a hatch (Dead Iron: the Thane's driver sits in her bow, head out).
-bool HeadOut(const std::string& Kind) { return Kind == "thane"; }
 
 struct FTri
 {
@@ -200,16 +198,16 @@ int main()
 		// 3. Inside her cab.
 		struct FLook { const char* Name; V3 Dir; double Reach; bool bNeeded; };
 		const FLook Looks[] = {
-			{"down", V3(0, -1, 0), HeadOut(Kind) ? 0.9 : InsideReach, true},
-			{"forward", V3(0, 0, -1), InsideReach, !HeadOut(Kind)},
+			{"down", V3(0, -1, 0), InsideReach, true},
+			{"forward", V3(0, 0, -1), InsideReach, true},
 			// (Left at the belt line: her driver's window is open, as Dead Iron's, to lean out of.)
-			{"left and down", V3(-1, -0.6, 0).Normalized(), InsideReach, !HeadOut(Kind)},
+			{"left and down", V3(-1, -0.6, 0).Normalized(), InsideReach, true},
 			// (Across her cab, past the passenger, at the belt line like the left: the rebuilt Wayfarer's roof is back
 			// at its old height and her passenger's window is open, as her driver's, so a level look goes out of it.)
-			{"right and down", V3(1, -0.6, 0).Normalized(), InsideReach + 0.6, !HeadOut(Kind)},
+			{"right and down", V3(1, -0.6, 0).Normalized(), InsideReach + 0.6, true},
 			// (A wagon's back view at head height goes over the rear seats to her tail window: the Wayfarer's 2.3 m.)
-			{"back", V3(0, 0, 1), Kind == "wayfarer" ? 2.4 : InsideReach, !HeadOut(Kind)},
-			{"up", V3(0, 1, 0), RoofReach, !HeadOut(Kind)},
+			{"back", V3(0, 0, 1), Kind == "wayfarer" ? 2.4 : InsideReach, true},
+			{"up", V3(0, 1, 0), RoofReach, true},
 		};
 		for (const FLook& L : Looks)
 		{
@@ -246,9 +244,8 @@ int main()
 					break;
 				}
 			}
-			std::snprintf(What, sizeof What, "%s: %s is seen from the seat (%.2f m; a look at its middle first meets her at %.2f)%s", Kind.c_str(), C.Id.c_str(), Dist, FirstMet,
-				C.bByFeel ? " or worked by feel, under a head out of her hatch" : "");
-			SIMTEST_CHECK(bSeen || (C.bByFeel && HeadOut(Kind)), What);
+			std::snprintf(What, sizeof What, "%s: %s is seen from the seat (%.2f m; a look at its middle first meets her at %.2f)", Kind.c_str(), C.Id.c_str(), Dist, FirstMet);
+			SIMTEST_CHECK(bSeen, What);
 			if (bSeen)
 			{
 				const CabControl* SeenPick = PickCabControl(Seat, Eye, SeenDir);

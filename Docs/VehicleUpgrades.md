@@ -410,7 +410,6 @@ draws its falls from the head. Run upgrades.py before it (export order), so the 
 | surveyorJib | rear bracket | Surveyor | 1.7 to 4.5 | 2 | 140 | 3600 | 1200 | 0.5 | no |
 | longBoom | rear bracket | Drover, Colossus | 1.6 to 4.0 | 2 | 30 | 14000 | 6000 | 0.6 | yes |
 | twinBoom | rear bracket | Drover | 1.5 to 3.25 | 2 | 35 | 24000 | 10000 | 0.6 | yes |
-| aFrame | rear | Thane | 1.8 to 2.7 | 1 | 0 | 30000 | 12000 | 1.0 | yes |
 
 Legs: `stabiliserLegs` (sills, share 1.0, out 0.9 m) and `outriggers` (Drover and Colossus, share 1.25,
 out 1.4 m). `counterweight` (Drover, low on her front, 240 kg): its crane lifts a quarter more.
@@ -462,8 +461,8 @@ PC by `Tools/role_kits_test.ps1`.
 
 | Upgrade | Point | Kinds | What it does |
 |---|---|---|---|
-| Dozer blade `dozerBlade` | nose (blade mounts) | Drover, Colossus, Thane | `blade` block: drag 26 kN, edge 0.62 m ahead of her front, drops 0.28 m. Switch `blade` in her cab |
-| Recovery spade `recoverySpade` | tail (spade mounts) | Drover, Colossus, Thane | `spade` block: holds 320 kN, 0.6 m behind her tail, drops 0.35 m. Switch `spade` |
+| Dozer blade `dozerBlade` | nose (blade mounts) | Drover, Colossus | `blade` block: drag 26 kN, edge 0.62 m ahead of her front, drops 0.28 m. Switch `blade` in her cab |
+| Recovery spade `recoverySpade` | tail (spade mounts) | Drover, Colossus | `spade` block: holds 320 kN, 0.6 m behind her tail, drops 0.35 m. Switch `spade` |
 | Canvas tilt `canvasTilt` | cover (bed sides) | Ranger | `loadFloor.high` 1.5 m. Slot `bedBody` |
 | Hard body `hardBody` | cover | Ranger | `loadFloor.high` 1.6 m; carries a strap and a shovel. Slot `bedBody` |
 | Spotlight ring `spotlightRing` | roof | Ranger | four work beams, ahead, behind and to each side; `lamps.work` +0.8 |
@@ -542,39 +541,20 @@ still holds the site, says "km off" and covers under a third of the cone's area.
 fit-out's generator rides in the trailer, is found as a generator with an empty tank and goes with the
 fit-out; a Wayfarer's tea stove can be used.
 
-**Waiting**: the Thane's tracks are ported (Docs/Tracks.md), so her blade and spade now work on her too;
-wide tracks are built (below). Crew benches wait for a
+**Waiting**: crew benches wait for a
 way for a second player to ride in the back of a truck (there is none yet: only the cab's passenger
 view).
 
-### Wide tracks (V5)
+### Wide tracks (V5): removed
 
-`wideTracks` (family `running`, tier 4, £1,800, 1,100 kg) goes on the Thane only (`home`), at her new
-fitting point `tracks` (`upgrades.py` `points_of`: beside her left track's outer edge, the loop's height and
-length; 1,500 kg). Its edits are the only ones allowed under her `track` block (`Forbidden` lets
-`track.width`, `track.spread` and `track.sideMu` through; the rest of it is her build): width x1.4 (0.61 to
-0.85 m: her bearing area, `K.Bearing`, and where her marks press), spread x1.25 (sinking and drag), side
-grip x1.08 (she slews a little more heavily).
-
-Its model (`running.py` `wide_tracks`) is one plate's extension in that plate's own frame: a shoe as thick as
-the plate's ground side, a grouser and a painted bracket over the plate's end. vehicle.json marks the place
-`onPlates`: the game draws the place's own mesh as an instanced copy on every plate of her left track, and
-a child copy (turned round about the plate's y) on every plate of her right, each going round with its
-plate (`ADITruck::DrawTrackGear`, `PlateRiderL` / `PlateRiderR`). Its four bolts are where her left track's
-bottom run plates nearest her middle stand at rest (drawn there; after she has driven, the plates there
-are others).
-
-**Proved**: SimTest `wide_tracks_test`: on the Thane only and every other kind told why not; her tracks 40 %
-wider and spread, half that worn half way, her road wheels' places still refused; driven 20 s in second on
-soft earth she sinks 0.021 m against 0.037 m bare, her ruts 0.010 m against 0.016 m, and she is not slowed.
-`vehicle_upgrades_test` checks its place in her register (paint, bolts, not on her as she comes).
+The Thane-only wide tracks went with the Thane (14 Dec 2026).
 
 ## Balance and paths (V6)
 
 **Tiers.** Each row of `upgrades.json` has a `tier` (1 to 5): the contract tier that must be open
 (`DeadIronContracts::Book::TierOpen`, from reputation) before the parts book sells it. 28 upgrades are
 on sale from the start, 23 at tier 2, 19 at tier 3, 15 at tier 4 and 2 at tier 5 (the Drover's twin
-booms and the Thane's A-frame). The tool copies `tier` onto every upgrade place in vehicle.json;
+booms). The tool copies `tier` onto every upgrade place in vehicle.json;
 `Sim/Shop/Catalogue` reads it (`Item::Tier`), its details say "On sale: from the start" or "once tier N
 contracts are open", and `TierWhy` gives the refusal the book shows ("Not sold to you yet: …"). The
 book's Add button checks it on every machine (`UDIContractSubsystem::TierOpen` replicates), and the
@@ -649,7 +629,7 @@ Wear and repair, and trucks arriving with an old upgrade, were built in V0.
   `Retarget`; a tree's knock at 7 m/s denting a bare bumper 16 cm and, behind a bullbar, 2.4 cm, the
   bullbar bent; the sump guard's and sliders' zones.
 - `Tools/vehicle_upgrades_test.ps1` on the PC (host and guest): order a Ranger, buy the springs from the
-  book, fit them, her sim's rear stiffer on both machines, a Thane told why not, off again, the save;
+  book, fit them, her sim's rear stiffer on both machines, off again, the save;
   a heavy winch on her and the recovery world's numbers for her twice her kind's pull.
 - `Tools/cab_kit_test.ps1` on the PC (solo): a Ranger, the tyre pressure kit idle without air, the
   compressor, tyres let down from her seat, air horns, then at night each lamp set lit in turn with a

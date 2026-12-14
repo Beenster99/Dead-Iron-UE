@@ -13,8 +13,7 @@ mouth this takes that disc out and puts in its place:
 - the bore: the pipe's inside, going down DEPTH radii (at least MIN_DEPTH) from the mouth, in soot black;
 - a black floor at the bottom of the bore, so the eye sees down a dark pipe and never through the model.
 
-Where an exhaust ends: Dead Iron's CONFIG.vehicles.<kind>.exhaust (design frame, the smoke's own point),
-and the Thane's second pipe at her other side. (The stack-exhaust upgrade is made open, and round, in its own model,
+Where an exhaust ends: Dead Iron's CONFIG.vehicles.<kind>.exhaust (design frame, the smoke's own point). (The stack-exhaust upgrade is made open, and round, in its own model,
 Tools/vehicle_upgrades/upgrades.py stack_exhaust.) The disc taken is the cap fan nearest that point: triangles all facing one way, all round one middle
 point, all their other corners one radius from it.
 
@@ -43,7 +42,6 @@ MOUTHS = {
     'scout': [(0.6, 0.4, 1.86)],
     'wayfarer': [(0.62, 0.42, 2.62)],
     'colossus': [(1.1, 3.3, 0.9)],
-    'thane': [(0.6, 1.3, 3.84), (-0.6, 1.3, 3.84)],   # (two pipes out of her tail plate)
 }
 NEAR = 0.12        # m: the disc's middle no further than this from where the exhaust ends
 WALL = 0.18        # the lip, as a share of the pipe's radius

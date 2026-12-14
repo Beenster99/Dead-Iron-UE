@@ -50,13 +50,6 @@
    "cloth": "#4f4f4a"
   },
   {
-   "kind": "thane",
-   "name": "Torridon Thane",
-   "pages": 52,
-   "trailer": false,
-   "cloth": "#5b3a1e"
-  },
-  {
    "kind": "gunner",
    "name": "Morvern Gunner",
    "pages": 184,

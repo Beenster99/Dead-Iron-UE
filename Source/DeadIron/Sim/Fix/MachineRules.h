@@ -10,7 +10,7 @@
 // each is dealt, and whether she has it) are Sim/Fix/MachineFaults.inl, part of Faults().
 //
 // Where each lives (TruckState::Fit, by slot):
-//   tracks (the Thane)   trackL/trackR: thrown, broken, seized (Dead Iron's own; Truck.cpp steps them)
+//   tracks (none now)    trackL/trackR: thrown, broken, seized (Dead Iron's own; Truck.cpp steps them)
 //                        tensionerL/R: leaking (its grease ram won't hold: the track goes slack)
 //                        sprocketL/R: worn (hooked teeth: the track jumps them pulling hard)
 //   winch (front)        winch: shearPin, clutch (its safety clutch slips early), frayed (the cable),
@@ -49,7 +49,7 @@ inline const char* SprocketSlot(int S) { return Side("sprocketL", "sprocketR", S
 // whichever of these is on her (Data/VehicleUpgrades/upgrades.json, "crane" and "legs" blocks).
 inline const std::vector<std::string>& CranePlaces()
 {
-	static const std::vector<std::string> L = {"upg_loadingCrane", "upg_heavyCrane", "upg_partsDavit", "upg_surveyorJib", "upg_longBoom", "upg_twinBoom", "upg_aFrame"};
+	static const std::vector<std::string> L = {"upg_loadingCrane", "upg_heavyCrane", "upg_partsDavit", "upg_surveyorJib", "upg_longBoom", "upg_twinBoom"};
 	return L;
 }
 inline const std::vector<std::string>& LegPlaces()

@@ -498,39 +498,6 @@
    "later": true
   },
   {
-   "id": "spare_trackLink",
-   "name": "Track link and pin",
-   "pack": "One",
-   "unit": "part",
-   "amount": 1,
-   "kg": 24,
-   "price": 9,
-   "kit": "trackLink",
-   "for": "A track that has parted at a link (the Thane)"
-  },
-  {
-   "id": "spare_tensioner",
-   "name": "Track tensioner",
-   "pack": "One",
-   "unit": "part",
-   "amount": 1,
-   "kg": 9,
-   "price": 14,
-   "kit": "tensioner",
-   "for": "A track that won't stay tight: its grease ram leaks (the Thane)"
-  },
-  {
-   "id": "spare_sprocketRing",
-   "name": "Sprocket ring",
-   "pack": "One",
-   "unit": "part",
-   "amount": 1,
-   "kg": 32,
-   "price": 18,
-   "kit": "sprocketRing",
-   "for": "A drive sprocket with hooked, worn teeth (the Thane)"
-  },
-  {
    "id": "spare_shearPin",
    "name": "Winch shear pins",
    "pack": "One",

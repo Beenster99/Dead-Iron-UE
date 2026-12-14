@@ -29,7 +29,6 @@ const std::map<std::string, FDrawnPipe>& Drawn()
 		{"scout", {1.59, 2.73, 0.024, 0.07, 0.45, true, 0, 0.45}},
 		{"wayfarer", {1.72, 3.97, 0.026, 0.08, 0.6, true, 0.2, 0.9}},
 		{"colossus", {1.4, 2.6, 0.06, 0.13, 0.7, false, 0, 1}},
-		{"thane", {1.0, 1.6, 0.07, 0.15, 0.6, true, 0, 1}},
 	};
 	return M;
 }
@@ -39,7 +38,7 @@ const double PipeLen = 1.7;   // config.audio.engine.pipes.pipe
 double PipesSize(const std::string& Kind)
 {
 	static const std::map<std::string, double> M = {{"ranger", 1.1}, {"surveyor", 1.2}, {"carrier", 1.2}, {"drover", 1.25}, {"scout", 0.85},
-		{"wayfarer", 0.95}, {"thane", 1.5}, {"sixty", 1}, {"colossus", 1.35}, {"kelso", 0.5}};
+		{"wayfarer", 0.95}, {"sixty", 1}, {"colossus", 1.35}, {"kelso", 0.5}};
 	const auto It = M.find(Kind);
 	return It == M.end() ? 1.0 : It->second;
 }

@@ -64,15 +64,6 @@
    "yaw": 35.0,
    "where": "under the dash"
   },
-  "thane": {
-   "mount": [
-    0.66,
-    1.54,
-    -2.67
-   ],
-   "yaw": 35.0,
-   "where": "under the dash"
-  },
   "gunner": {
    "mount": [
     0.52,
