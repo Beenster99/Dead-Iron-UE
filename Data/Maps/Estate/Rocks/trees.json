@@ -313,12 +313,12 @@
    "shore": 18
   },
   "kinds": {
-   "outcrop": 96,
-   "boulder": 3181,
-   "stone": 3794,
-   "scree": 1615
+   "outcrop": 72,
+   "boulder": 3015,
+   "stone": 3602,
+   "scree": 1496
   },
-  "solid": 3277,
-  "total": 8686
+  "solid": 3087,
+  "total": 8185
  }
 }

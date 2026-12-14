@@ -46,6 +46,9 @@ struct FDITreeModel
 	/** Scanned set only: times each tree's own scale, so the scan stands as tall as the model it stands in for
 	    (the builder measures both). Scans are Unreal assets: no glb frame (FrameYaw/Mirror/Scale) applies. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") float Fit = 1.0f;
+	/** Scanned set only: cm (the scan's own, before Fit and the tree's scale) it's raised, so its foot lies where
+	    the foot of the model it stands in for does, wherever each has its origin. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Trees") float Lift = 0.0f;
 };
 
 UCLASS()

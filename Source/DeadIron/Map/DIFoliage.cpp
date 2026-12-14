@@ -309,7 +309,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 		while (E < R.End && T.Trees[E].Model == Model) ++E;
 		UStaticMesh* Mesh = nullptr;
 		bool bScan = false;   // an Unreal asset (no glb frame), scaled by its Fit
-		float Fit = 1.0f;
+		float Fit = 1.0f, Lift = 0.0f;
 		if (Models.IsValidIndex(Model))
 		{
 			const FDITreeModel& M = Models[Model];
@@ -325,7 +325,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 			const bool bOwnBare = Models.IsValidIndex(Model) && Models[Model].Bare;
 			UStaticMesh* Pick = Look == EChunkLook::Far ? S.Far.Get()
 				: Look == EChunkLook::NearBare && (S.Bare || bOwnBare) ? S.Bare.Get() : S.Near.Get();
-			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit;
+			if (Pick) Mesh = Pick, bScan = true, Fit = S.Fit, Lift = S.Lift;
 		}
 		if (Mesh)
 		{
@@ -337,7 +337,7 @@ void ADIFoliage::BuildChunk(int32 I, int32 J, EChunkLook Look)
 				const DeadIronSim::FTree& Tr = T.Trees[Q];
 				const float Sc = Tr.ScaleFactor() * (bScan ? Fit : FrameScale);
 				const FQuat Rot(FVector::UpVector, FMath::DegreesToRadians((bScan ? 0.0f : FrameYaw) + float(Tr.YawDegrees())));
-				Xf.Add(FTransform(Rot, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
+				Xf.Add(FTransform(Rot, FVector(Tr.X * 100.0, Tr.Z * 100.0, Tr.Y * 100.0 + Lift * Sc), FVector(Sc, Sc * (bScan ? 1.0f : FrameMirror), Sc)));
 			}
 			if (Xf.Num())
 			{

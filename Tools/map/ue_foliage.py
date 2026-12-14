@@ -1043,6 +1043,12 @@ def rock_fit(scan, own, scale):
     return float(scale) * ((b.x * b.y * b.z) / max(a.x * a.y * a.z, 1e-3)) ** (1.0 / 3.0)
 
 
+def foot(mesh):
+    """cm, a mesh's lowest point from its own origin."""
+    b = mesh.get_bounds()
+    return float(b.origin.z) - float(b.box_extent.z)
+
+
 def mesh_height(mesh):
     """cm, the mesh's own bounding box height (before any instance scale)."""
     try:
@@ -1268,6 +1274,9 @@ def place_rocks(again):
             e.set_editor_property("near", scan)
             e.set_editor_property("far", scan)
             e.set_editor_property("fit", float(fit))
+            lift = foot(meshes[nm]) * float(frame[2]) / fit - foot(scan)
+            e.set_editor_property("lift", lift)
+            log("    %s: foot %.0f cm, ours %.0f cm: raised %.0f cm" % (scan.get_name(), foot(scan), foot(meshes[nm]), lift))
         scanned.append(e)
     log("rocks: %d of %d models have a scanned stand-in" % (sum(1 for sc, _ in scans if sc is not None), len(names)))
     a = actors.spawn_actor_from_class(cls, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))

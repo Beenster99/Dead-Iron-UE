@@ -38,6 +38,8 @@ OUT = os.path.join(FL.ESTATE, "Rocks")
 
 SCREE_M = 30.0        # m below a crag that scree reaches
 BURN_M = 6.0          # m from a burn's bed that its boulders lie
+STEEP = 0.9           # the steepest ground (rise over run) a loose rock lies on: on a cliff it would hang from the face
+STEEP_OUTCROP = 1.4   # ... and an outcrop, which is part of the crag
 SOLID_M = 0.8         # m: a rock this tall or more is an obstacle
 SINK = 0.25           # of a rock's height buried (more on a slope: its foot is set at the lowest ground)
 
@@ -220,6 +222,7 @@ def main():
         keep &= np.hypot(X - b["x"], Z - b["z"]) > b.get("span", 10) / 2 + 8
     jj, ii = est.point(X, Z)
     keep &= ~block[jj, ii]
+    keep &= slope_of(est)[jj, ii] <= np.where(kind == "outcrop", STEEP_OUTCROP, STEEP)
     X, Z, kind = X[keep], Z[keep], kind[keep]
 
     n = len(X)
@@ -236,8 +239,9 @@ def main():
         model[m] = pick
         scale[m] = np.clip(want / np.maximum(h, 1e-3), 1 / 128, 1.98)
         tall[m] = h * scale[m]
-    # The foot: the lowest ground under the rock's spread, buried SINK of its height.
-    rad = np.array([spec_models[k]["radius"] for k in model]) * scale
+    # The foot: the lowest ground under the rock's middle (0.6 of its spread: out to its edge, a slope hid the
+    # whole rock), buried SINK of its height.
+    rad = np.array([spec_models[k]["radius"] for k in model]) * scale * 0.6
     lo = np.min([est.height(X + dx * rad, Z + dz * rad)
                  for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7), (0.7, -0.7), (-0.7, -0.7))], axis=0)
     low = np.array([spec_models[k]["low"] for k in model]) * scale
