@@ -687,13 +687,16 @@ void ADIMudDriveTest::Tick(float DeltaSeconds)
 		Pass(FString::Printf(TEXT("coat %.2f litres (sill %.0f%%, arches %.0f%%, arch walls %.0f%%, ends %.0f%%, upper side %.0f%%)"), Litres, Sill * 100.0, Arches * 100.0, Inner * 100.0,
 			Back * 100.0, Upper * 100.0));
 		// The wall along her far side: her mud stuck to it, 253 splats when this was set (14 Dec 2026); a fifth of that at least.
+		// (On the estate's own wet grass she rides on top and pushes no bow wave out to her sides, so as not to throw lumps
+		// all round her there: 9 splats, 14 Dec 2026, from her tyres' spray alone; some, not none.)
 		{
 			const ADIFlungMud* Drawn = TActorIterator<ADIFlungMud>(GetWorld()) ? *TActorIterator<ADIFlungMud>(GetWorld()) : nullptr;
 			const int32 OnWall = Drawn ? Drawn->Stuck().Count() : 0;
 			UE_LOG(LogDeadIron, Display, TEXT("mud drive test: %s"), Drawn ? *Drawn->Stuck().Describe() : TEXT("no flung mud"));
-			if (!Wall || OnWall < 50)
+			const int32 Least = FParse::Param(FCommandLine::Get(), TEXT("DIMudDriveRealGround")) ? 3 : 50;
+			if (!Wall || OnWall < Least)
 			{
-				Fail(TEXT("wall"), FString::Printf(TEXT("only %d splats of mud stuck to the wall beside her (at least 50)"), OnWall));
+				Fail(TEXT("wall"), FString::Printf(TEXT("only %d splats of mud stuck to the wall beside her (at least %d)"), OnWall, Least));
 				return;
 			}
 			Pass(FString::Printf(TEXT("wall %d splats stuck to the wall beside her"), OnWall));

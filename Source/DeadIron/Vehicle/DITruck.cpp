@@ -393,6 +393,9 @@ bool ADITruck::IsBodyPart(const UStaticMeshComponent* C) const
 	for (const TPair<FName, TObjectPtr<UStaticMeshComponent>>& P : Parts)
 		if (P.Value == C)
 		{
+			// (Nor her windscreen wipers: swinging, each rebuilt her whole body's shape every frame, 1.1 ms of the game
+			// thread in rain with one truck's pair running, 14 Dec.)
+			if (P.Key.ToString().StartsWith(TEXT("wiper"))) return false;
 			// (Nor a tilt bed's plate and what rides it, which turns on its pivot: the bed's solid boxes are her
 			// ramps' own, Haul/DITruckRamps, welded only while it stands still.)
 			if (const DeadIronWorkshop::Place* Pl = DIPartShapes::PlaceOf(Kind, P.Key); Pl && (Pl->bHinged || Pl->bBed)) return false;

@@ -20,10 +20,11 @@ Niagara now"). There is no CPU coat and no instanced stand-in any more.
   g at the tread, less for wet slurry) it is slung off. Firm ground rubs the packing out (`WearOff`, 0.08 a metre
   rolled), and fast spinning clears it in about 4 s. The sim has no tread-clog grip term, so packing changes
   nothing in the tyre's grip.
-- **A spinning tyre throws a stream**: clods (6 to 11 cm), globs (2.5 to 6 cm) and fine spray (6 to 16 mm), torn
+- **A spinning tyre throws a stream**: clods (3.5 to 10 cm, only out of real mud), globs (1 to 6 cm) and fine spray
+  (2 to 15 mm), all smaller off a wet field's turf (its softness under 0.9), where fist-sized lumps looked wrong, torn
   straight up from the bog as well, each leaving with the tread's own velocity, hub's plus w x r, back and up.
-- **A bow wave off a tyre ploughing on**: rolling (over 1 m/s) sunk in the bog past 8% of its radius, or through
-  a puddle, each tyre shoves mud up off its shoulders just ahead of its foot, globs and spray, as many as it is
+- **A bow wave off a tyre ploughing on**: rolling (over 1 m/s) sunk past 8% of its radius in the bog (really sunk,
+  or very soft ground; firm wet grass throws none), or through a puddle, each tyre shoves mud up off its shoulders just ahead of its foot, globs and spray, as many as it is
   sunk (or wading) and as fast as it rolls (`UDIMudSubsystem`, its `Bows`; row 4.y of its wheel in the feed).
   They go up as high as her doors and slower than she goes, so she runs on into them; most go outside, and half
   of those are the wave's crest, heaped out past the tyre and curling back in as they fall. That is what reaches
