@@ -85,8 +85,14 @@ What the trucks and people feel doesn't change: `FEstateWater` stays the water c
   sea level, a lake per loch, a river per run with linear spline points and per-point width, depth and current
   in the spline metadata; nothing carves (there is no landscape). Actors `DIWater_*`, folder `Water/Bodies`,
   tag `DIWaterBody`, always loaded. Materials: instances of the plugin's own under `/Game/Water/Plugin`
-  (`MI_DIWater_Sea`, `_Loch`, `_River`) with the peat or sea absorption and scattering set by name; the log
-  lists every parameter each plugin material has.
+  (`MI_DIWater_Sea`, `_Loch`, `_River`, and for each body `_ToSea`, `_ToLoch`, `_Far` for its transition
+  and far static mesh materials) with the peat or sea absorption and scattering set by name (never "Foam
+  Scattering"); the log lists every parameter each plugin material has. (14 Dec, Si-Beast probe: the
+  plugin's material takes absorption as 1 / (RGB x A) per cm and scattering as RGB x A / 1000 per cm, so
+  `plugin_colour` hands peat over as absorption (125, 58.8, 27.8) and scattering (0.08, 0.07, 0.06); our
+  per-cm values had drawn nearly clear, turquoise water. At the ford the river draws with its ocean
+  transition material, which was never coloured.) The plugin's materials have no ripple parameters yet:
+  DIWaterBodies' ripples don't show on rivers until they go into a copy of the river material.
 - `Water/DIWaterBodies` (one per world, every machine): lifts each river and loch body to the sim's surface
   when the spate has moved it 2 cm (and redraws the water zone), hands the bodies' dynamic materials to
   the ripples, hides them for the clear-water pictures, and gives `DrawnSurface` for the test.

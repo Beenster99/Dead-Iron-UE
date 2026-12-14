@@ -1303,8 +1303,26 @@ def always_loaded(a):
 
 
 def hlod_layer():
-    """HLOD_Instanced: far away, the same Nanite tiles drawn as instances (no collision, no streaming)."""
+    """The far field's HLOD layer: far away, the same Nanite tiles drawn as instances.
+    (14 Dec) UE 5.8 only takes a layer the level's own partition settings list: ours
+    (/Game/Map/HLOD_Instanced) was dropped on all 354 tiles and 11 bridges ("invalid HLOD layer"), so the
+    far hills had no HLODs. Use the level's own instancing layer (made with the level, from the engine's
+    template), its Merged parent cut off: instances of the same Nanite tiles, no merged bakes. Call it after
+    new_level()."""
+    own = MAP + "_HLODLayer_Instanced"
     try:
+        if eal.does_asset_exist(own):
+            layer = unreal.load_asset(own)
+            for prop in ("parent_layer", "parent_hlod_layer"):
+                try:
+                    layer.set_editor_property(prop, None)
+                    break
+                except Exception:  # noqa: BLE001
+                    continue
+            eal.save_loaded_asset(layer)
+            log("HLOD layer: the level's own %s (no merged parent)" % own)
+            return layer
+        warn("no %s with the level: falling back to our own HLOD layer, which UE 5.8 may reject" % own)
         factory = unreal.HLODLayerFactory() if hasattr(unreal, "HLODLayerFactory") else None
         layer = fresh("HLOD_Instanced", DEST, unreal.HLODLayer, factory)
         kind = enum("HLODLayerType.INSTANCING") or enum("WorldPartitionHLODLayerType.INSTANCING")
@@ -1538,11 +1556,11 @@ def build():
     stone = stone_material(tex)
     bridge = {"BridgeMud": bridge_mud_material(tex, spec), "": stone}
     waters = water_material(mpc, mpc_names)
-    hlod = hlod_layer()
     for m_ in (ground, farm, field_far, stone, bridge["BridgeMud"]):
         must_compile(m_)
 
     partitioned = new_level()
+    hlod = hlod_layer()
     keep = near_yard(feats)
     place_meshes(man["tiles"], tiles, frame, "Terrain", ground, tag=TERRAIN_TAG, collision=True,
                  streamed=partitioned, hlod=hlod, rvt=rvt, keep=keep)

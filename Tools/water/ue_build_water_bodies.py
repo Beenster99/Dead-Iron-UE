@@ -18,8 +18,8 @@ What it makes (every actor labelled "DIWater_*", in the outliner folder "Water/B
 The hill burns stay make_terrain's ribbons (M_EstateWater): the plugin can't stand water on a fall.
 
 Materials: each body gets a material instance of the plugin's own material for its kind under
-/Game/Water/Plugin, with the burns' peat colour (absorption and scattering per centimetre, as Single Layer
-Water takes them: Docs/Water.md). Every parameter each plugin material has is logged, so the on-screen pass
+/Game/Water/Plugin, with the burns' peat colour (per metre in Docs/Water.md, handed over as the
+plugin's material takes them: plugin_colour). Rivers' sea/loch transition and far materials get it too. Every parameter each plugin material has is logged, so the on-screen pass
 can tune by name.
 
 The Water plugin (Experimental in 5.8) must be enabled (DeadIron.uproject). Nothing here writes into
@@ -231,25 +231,36 @@ def set_metadata(actor, comp, rv):
 _logged = set()
 
 
-def tinted(comp, kind, absorption, scattering):
-    """A material instance of the body's own plugin material, the water's colour set by name. Returns it."""
-    base = None
-    for getter in ("get_water_material",):
-        f = getattr(comp, getter, None)
-        if f:
-            try:
-                base = f()
-            except Exception:  # noqa: BLE001
-                base = None
-    if base is None:
-        base = get_any(comp, ["water_material"])
-    if base is None:
-        warn("%s: no plugin water material to start from" % kind)
-        return None
+# Every material a body draws with (Si-Beast probe, 14 Dec): the river at the ford is drawn with its
+# ocean transition material (the sea's extent covers the map, so river tiles count as meeting the sea), and
+# far off with its static mesh material; each one needs the colour, or the river shows the plugin's
+# turquoise.
+BODY_MATERIALS = (
+    ("water_material", ""),
+    ("ocean_transition_material", "_ToSea"),
+    ("lake_transition_material", "_ToLoch"),
+    ("water_static_mesh_material", "_Far"),
+)
+
+
+def plugin_colour(absorption, scattering):
+    """Our coefficients per metre as the plugin's water material takes them. Its material works out,
+    per cm, absorption = 1 / (RGB x A) and scattering = RGB x A / 1000 (Si-Beast probe, 14 Dec; its
+    defaults are absorption (10, 150, 350, A 8) and scattering (1, 1, 1, A 0.5)). With A = 1:
+    absorption RGB = 1 / (per m x 0.01), scattering RGB = per m x 0.01 x 1000. (We used to hand over the
+    per-cm values themselves: the reciprocal, so nearly clear water: turquoise.)"""
+    ab = unreal.LinearColor(*(1.0 / max(v * 0.01, 1e-6) for v in absorption), 1.0)
+    sc = unreal.LinearColor(*(v * 10.0 for v in scattering), 1.0)
+    return ab, sc
+
+
+def tinted_from(base, name, kind, absorption, scattering):
+    """A material instance of base with the water's colour set by name. Returns it."""
     if isinstance(base, unreal.MaterialInstanceConstant) and base.get_path_name().startswith(MAT_DIR):
         base = base.get_editor_property("parent")
+    if base is None:
+        return None
     tools = unreal.AssetToolsHelpers.get_asset_tools()
-    name = "MI_DIWater_" + kind
     path = MAT_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         mi = unreal.load_asset(path)
@@ -262,29 +273,53 @@ def tinted(comp, kind, absorption, scattering):
     if base.get_path_name() not in _logged:
         _logged.add(base.get_path_name())
         log("%s material %s: vectors %s; scalars %s" % (kind, base.get_path_name(), vec, sca))
+    ab, sc = plugin_colour(absorption, scattering)
     hit = []
     for n in vec:
         low = n.lower()
+        if "foam" in low:
+            continue  # Foam Scattering is the foam's, not the water's
         if "absorption" in low:
-            mel.set_material_instance_vector_parameter_value(mi, n, unreal.LinearColor(*(v * 0.01 for v in absorption), 1.0))
+            mel.set_material_instance_vector_parameter_value(mi, n, ab)
             hit.append(n)
         elif "scattering" in low:
-            mel.set_material_instance_vector_parameter_value(mi, n, unreal.LinearColor(*(v * 0.01 for v in scattering), 1.0))
+            mel.set_material_instance_vector_parameter_value(mi, n, sc)
             hit.append(n)
     if not hit:
-        warn("%s: the plugin material has no absorption/scattering parameter by those names; colour left at its default" % kind)
+        warn("%s (%s): the plugin material has no absorption/scattering parameter by those names; colour left at its default"
+             % (kind, name))
     unreal.EditorAssetLibrary.save_loaded_asset(mi)
     return mi
 
 
-def use_material(comp, mi):
-    if mi is None:
-        return
-    f = getattr(comp, "set_water_material", None)
-    if f:
-        f(mi)
-    else:
-        set_any(comp, ["water_material"], mi, "water material")
+def tint_body(comp, kind, absorption, scattering):
+    """Every material the body draws with, coloured: the water itself, its transitions into the sea and
+    lochs, and its far static mesh."""
+    n = 0
+    for prop, suffix in BODY_MATERIALS:
+        base = None
+        if prop == "water_material":
+            f = getattr(comp, "get_water_material", None)
+            if f:
+                try:
+                    base = f()
+                except Exception:  # noqa: BLE001
+                    base = None
+        if base is None:
+            base = get_any(comp, [prop])
+        if base is None:
+            if prop == "water_material":
+                warn("%s: no plugin water material to start from" % kind)
+            continue
+        mi = tinted_from(base, "MI_DIWater_" + kind + suffix, kind, absorption, scattering)
+        if mi is None:
+            continue
+        if prop == "water_material" and getattr(comp, "set_water_material", None):
+            comp.set_water_material(mi)
+        else:
+            set_any(comp, [prop], mi, prop.replace("_", " "))
+        n += 1
+    return n
 
 
 # ---- the bodies ---------------------------------------------------------------------------------
@@ -316,7 +351,7 @@ def ocean(o):
     if comp is not None:
         no_landscape(comp)
         set_any(comp, ["ocean_extents"], unreal.Vector2D(2 * FAR_HALF_CM, 2 * FAR_HALF_CM), "ocean extents")
-        use_material(comp, tinted(comp, "Sea", SEA_ABSORPTION, SEA_SCATTERING))
+        tint_body(comp, "Sea", SEA_ABSORPTION, SEA_SCATTERING)
     return a
 
 
@@ -328,7 +363,7 @@ def lakes(ls):
         comp = body_component(a)
         if comp is not None:
             no_landscape(comp)
-            use_material(comp, tinted(comp, "Loch", PEAT_ABSORPTION, PEAT_SCATTERING))
+            tint_body(comp, "Loch", PEAT_ABSORPTION, PEAT_SCATTERING)
         out.append(a)
     return out
 
@@ -342,7 +377,7 @@ def rivers(rs):
         comp = body_component(a)
         if comp is not None:
             no_landscape(comp)
-            use_material(comp, tinted(comp, "River", PEAT_ABSORPTION, PEAT_SCATTERING))
+            tint_body(comp, "River", PEAT_ABSORPTION, PEAT_SCATTERING)
         meta_ok += 1 if set_metadata(a, comp, rv) else 0
         out.append(a)
     log("%d river runs, %d with their own width, depth and current" % (len(out), meta_ok))
