@@ -221,3 +221,61 @@ float spd = length(v);
 SO = float2(w * (1.0 + 0.12 * sin(Age * 38.0 + Dyn.z)), w + spd * 0.011 * lerp(0.6, 1.0, tear));
 float u = saturate(age / max(Life, 0.001));
 Color = float4(1.0, 1.0, 1.0, Opacity * lerp(1.0, 0.6, Dyn.w) * (1.0 - smoothstep(0.8, 1.0, u)));
+//== GLOW_SPAWN
+//in float3 Arc, float3 N
+//out float3 Position, float3 Velocity, float Lifetime, float2 SpriteSize, float4 Mat
+// The weld pool's glow, and its light (a CPU emitter). Spawned 20 a second and living 0.1 s, each fading in and
+// straight out again, so two always overlap and add up to one steady glow that follows the arc and is gone
+// a tenth of a second after the system stops.
+Position = Arc + N * 0.15;
+Velocity = float3(0, 0, 0);
+Lifetime = 0.1;
+SpriteSize = float2(1, 1);
+Mat = float4(900, 0, 0, 0);
+//== GLOW_UPDATE
+//in float Age, float Life, float3 Arc, float3 N, float Heat, float Arcing, float Width, float Bright, float Radius
+//out float3 PO, float2 SO, float LightRadius, float4 Mat, float4 Color
+// The pool cools from near white through orange to dull red as Heat falls. Mat.x: its temperature (K), which
+// M_DIWeldSpark draws as a black body. Color.rgb: its light's strength; Color.a: the sprite's.
+float u = saturate(Age / max(Life, 0.001));
+float w = 1.0 - abs(u * 2.0 - 1.0);
+float temp = 850.0 + 750.0 * saturate(Heat) + 250.0 * saturate(Arcing);
+float pw = pow(temp / 1600.0, 4.0);
+PO = Arc + N * 0.3;
+SO = float2(1.0, 1.0) * Width * (0.6 + 0.6 * saturate(Heat));
+LightRadius = Radius;
+Mat = float4(temp, 0.0, 0.0, 0.0);
+float on = saturate(Heat * 8.0) * w;
+Color = float4(Bright * pw * on, Bright * pw * on * 0.4 * (temp / 1600.0), Bright * pw * on * 0.09, on);
+//== SPARKLIGHT_SPAWN
+//in float3 Arc, float3 N, float3 T, float2 Speed, float2 Life
+//out float3 Position, float3 Velocity, float Lifetime, float4 Dyn
+// A few of the brightest sparks carry a light (a CPU emitter beside Sparks, flown the same way). Dyn.x: its
+// temperature (K).
+float3 n = normalize(N + float3(0.0, 0.0, 0.0001));
+float3 tw = normalize(T + float3(0.0001, 0.0, 0.0));
+float3 a = n + (tw - n * 2.0 * dot(tw, n)) * 0.8 + float3(0.0, 0.0, 0.25);
+float3 j = float3(rand(2.0) - 1.0, rand(2.0) - 1.0, rand(2.0) - 1.0);
+float3 d = normalize(normalize(a) + j * 0.7);
+float k = rand(1.0);
+Position = Arc + n * 1.0;
+Velocity = d * (Speed.x + (Speed.y - Speed.x) * k);
+Lifetime = Life.x + (Life.y - Life.x) * rand(1.0);
+Dyn = float4(2500.0 + rand(400.0), 0.0, 0.0, 0.0);
+//== SPARKLIGHT_UPDATE
+//in float3 P, float3 V, float Age, float Life, float Dt, float4 Dyn, float FloorZ, float Bright, float Radius
+//out float3 PO, float3 VO, float4 DynO, float LightRadius, float4 Color
+float3 v = V;
+v.z = v.z - 980.0 * Dt;
+v = v * exp(-Dt * 0.4);
+float3 p = P + v * Dt;
+float hit = step(p.z, FloorZ + 0.5) * step(v.z, 0.0);
+p.z = max(p.z, FloorZ + 0.5);
+v = float3(v.x * (1.0 - 0.45 * hit), v.y * (1.0 - 0.45 * hit), v.z * (1.0 - 1.32 * hit));
+float temp = 850.0 + (Dyn.x - 850.0) * exp(-Dt * 1.6) - 220.0 * hit;
+float pw = pow(max(temp - 700.0, 0.0) / 1900.0, 4.0) * saturate((Life - Age) * 8.0);
+PO = p;
+VO = v;
+DynO = float4(temp, 0.0, 0.0, 0.0);
+LightRadius = Radius;
+Color = float4(Bright * pw, Bright * pw * 0.5, Bright * pw * 0.16, 1.0);

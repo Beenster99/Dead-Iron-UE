@@ -13,7 +13,7 @@ foreach ($S in ($Text -split '(?m)^//== ' | Select-Object -Skip 1)) {
 	$Call = ($Ins | ForEach-Object { $t, $n = $_ -split ' '; "($t)Src[$([array]::IndexOf($Ins, $_))]" -replace '\(float3\)(.*)', '$1.xyz' -replace '\(float2\)(.*)', '$1.xy' -replace '\(float4\)(.*)', '$1' -replace '\((float|int)\)(.*)', '($1)$2.x' }) + ($Outs | ForEach-Object { "o_" + ($_ -split ' ')[1] })
 	$Decl = ($Outs | ForEach-Object { $t, $n = $_ -split ' '; "$t o_$n;" }) -join ' '
 	$Use = ($Outs | ForEach-Object { $t, $n = $_ -split ' '; "Dst[$([array]::IndexOf($Outs, $_))] = " + $(if ($t -eq 'float4') { "o_$n" } elseif ($t -eq 'float3') { "float4(o_$n, 0)" } elseif ($t -eq 'float2') { "float4(o_$n, 0, 0)" } else { "float4(o_$n, 0, 0, 0)" }) + ';' }) -join ' '
-	$Src = "StructuredBuffer<float4> Src; RWStructuredBuffer<float4> Dst;`nvoid Body($In, " + (($Outs | ForEach-Object { "out $_" }) -join ', ') + ")`n{`n$S`n}`n[numthreads(1,1,1)] void main() { $Decl Body(" + ($Call -join ', ') + "); $Use }"
+	$Src = "StructuredBuffer<float4> Src; RWStructuredBuffer<float4> Dst;`nfloat rand(float m) { return m * 0.5; }`nvoid Body($In, " + (($Outs | ForEach-Object { "out $_" }) -join ', ') + ")`n{`n$S`n}`n[numthreads(1,1,1)] void main() { $Decl Body(" + ($Call -join ', ') + "); $Use }"
 	# (The section's first line is its name: a comment here.)
 	$Src = $Src.Replace("{`n$Name", "{`n// $Name")
 	$F = Join-Path $env:TEMP "workfx_$Name.hlsl"
