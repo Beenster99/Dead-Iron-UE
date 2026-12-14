@@ -1445,6 +1445,43 @@ Q: Shine the torch on the inside of each rear wheel, at the brake's backplate.
 | Dry (a sound truck) | wornShoes, seizedShoe, oilyShoes, brakeFluidLeak, airInBrakes |
 | Wet with oil | leakingAxleSeal |
 
+## Her air gauge is wrong
+
+The AIR gauge on her dash builds slowly after a start, or falls once she stops, and her brakes are heavy and weak till it's up.
+
+| Suspect | What the part does | How to fix |
+|---|---|---|
+| weakAirCompressor | Her brake air compressor, driven off her engine, pumps the reservoir up for the air that helps her brake pedal. |  |
+| leakingBrakeAirLine | The brake air line takes the compressor's air to the reservoir under her cab and on to the brake booster by the master cylinder. |  |
+
+Q: With the AIR gauge low (stood a night), start her and hold a fast idle on the hand throttle, stood still. Does the gauge reach about 120, the governor cutting out, inside two minutes?
+
+> Why we ask: Her engine drives the brake air compressor; a sound one fills the reservoir to the governor's cut-out well inside two minutes. A tired pump, or a line leaking as fast as it fills, is slow or never gets there.
+
+| Answer | Still suspected |
+|---|---|
+| Up to 120 inside two minutes (a sound truck) | none of these |
+| It gets there, but slowly | weakAirCompressor, leakingBrakeAirLine |
+| It stops short and never gets there | weakAirCompressor, leakingBrakeAirLine |
+
+Q: With the AIR gauge up, stop her engine and leave her two minutes, foot off the brake. Does the gauge hold?
+
+> Why we ask: With the engine stopped nothing fills the reservoir, so a gauge that falls is air getting out: a leak in the line or at a union.
+
+| Answer | Still suspected |
+|---|---|
+| It holds (a sound truck) | weakAirCompressor |
+| It falls | leakingBrakeAirLine |
+
+Q: Running, the AIR gauge up: put the listening rod on the brake air line and the reservoir under her cab. Any hiss?
+
+> Why we ask: Air escaping at a cracked union hisses where it leaks, loudest with the reservoir full.
+
+| Answer | Still suspected |
+|---|---|
+| Quiet (a sound truck) | weakAirCompressor |
+| It hisses | leakingBrakeAirLine |
+
 ## Her steering or springs are wrong
 
 Play in the steering wheel, she wanders or knocks, a corner sits low, or she bounces on.

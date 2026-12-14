@@ -38,7 +38,7 @@
  "wheelRadius": 0.61,
  "wheelWidth": 0.36,
  "mass": 9800,
- "triangles": 634138,
+ "triangles": 653466,
  "zFighting": {
   "found": 22,
   "foundArea": 0.16273,
@@ -13212,6 +13212,359 @@
    "maker": "running_parts"
   },
   {
+   "id": "airCompressor",
+   "group": "part",
+   "label": "Brake air compressor",
+   "file": "parts/airCompressor.glb",
+   "triangles": 5068,
+   "pivot": [
+    0.318,
+    1.565,
+    1.97
+   ],
+   "pivotUE": [
+    197.0,
+    -31.8,
+    156.5
+   ],
+   "bounds": {
+    "min": [
+     0.318,
+     1.49,
+     1.87
+    ],
+    "max": [
+     0.439,
+     1.717,
+     2.0877
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_engine",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.1206,
+      0.1661,
+      0.1423
+     ],
+     "metallic": 0,
+     "roughness": 0.6
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 14,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.0,
+     -0.055,
+     -0.08
+    ],
+    [
+     0.0,
+     -0.055,
+     0.08
+    ],
+    [
+     0.0,
+     0.05,
+     -0.08
+    ],
+    [
+     0.0,
+     0.05,
+     0.08
+    ]
+   ],
+   "on": [
+    "engine"
+   ],
+   "under": [],
+   "open": true,
+   "addon": true,
+   "maker": "v3_air_brakes"
+  },
+  {
+   "id": "airTank",
+   "group": "part",
+   "label": "Brake air reservoir",
+   "file": "parts/airTank.glb",
+   "triangles": 8848,
+   "pivot": [
+    -0.7,
+    0.92,
+    0.56
+   ],
+   "pivotUE": [
+    56.0,
+    70.0,
+    92.0
+   ],
+   "bounds": {
+    "min": [
+     -0.8109,
+     0.7723,
+     0.218
+    ],
+    "max": [
+     -0.562,
+     1.05,
+     0.878
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "paint_frame",
+     "finish": "paint",
+     "paintable": true,
+     "color": [
+      0.0252,
+      0.0273,
+      0.0284
+     ],
+     "metallic": 0,
+     "roughness": 0.7
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    },
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 16,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.138,
+     -0.01,
+     -0.17
+    ],
+    [
+     0.138,
+     0.06,
+     -0.17
+    ],
+    [
+     0.138,
+     -0.01,
+     0.17
+    ],
+    [
+     0.138,
+     0.06,
+     0.17
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "maker": "v3_air_brakes",
+   "gauges": [
+    {
+     "dial": "air",
+     "at": [
+      -0.658,
+      1.9046,
+      1.2062
+     ],
+     "normal": [
+      0.0,
+      0.3429,
+      -0.9394
+     ],
+     "radius": 0.0435
+    }
+   ]
+  },
+  {
+   "id": "airLine",
+   "group": "part",
+   "label": "Brake air line",
+   "file": "parts/airLine.glb",
+   "triangles": 4132,
+   "pivot": [
+    0.33,
+    0.95,
+    1.4
+   ],
+   "pivotUE": [
+    140.0,
+    -33.0,
+    95.0
+   ],
+   "bounds": {
+    "min": [
+     -0.7091,
+     0.9398,
+     0.6098
+    ],
+    "max": [
+     0.4002,
+     1.7101,
+     1.9011
+    ]
+   },
+   "surfaces": [
+    {
+     "tag": "raw_steel",
+     "finish": "cat_raw_steel",
+     "paintable": false,
+     "color": [
+      0.2582,
+      0.2789,
+      0.2961
+     ],
+     "metallic": 1,
+     "roughness": 0.55
+    },
+    {
+     "tag": "brass",
+     "finish": "brass",
+     "paintable": false,
+     "color": [
+      0.3916,
+      0.2423,
+      0.0482
+     ],
+     "metallic": 1,
+     "roughness": 0.4
+    },
+    {
+     "tag": "black_metal",
+     "finish": "cat_black_metal",
+     "paintable": false,
+     "color": [
+      0.0075,
+      0.008,
+      0.0086
+     ],
+     "metallic": 0.6,
+     "roughness": 0.6
+    }
+   ],
+   "fixing": "bolts",
+   "drawn": "body",
+   "mass": 1.6,
+   "grip": [
+    0,
+    0,
+    0
+   ],
+   "bolts": [
+    [
+     0.05,
+     0.35,
+     0.4305
+    ],
+    [
+     0.0105,
+     -0.0,
+     -0.4
+    ],
+    [
+     -0.33,
+     -0.0,
+     -0.7695
+    ],
+    [
+     -0.6795,
+     0.15,
+     -0.08
+    ],
+    [
+     -0.86,
+     -0.0,
+     -0.1695
+    ]
+   ],
+   "on": [],
+   "under": [],
+   "open": false,
+   "addon": true,
+   "maker": "v3_air_brakes"
+  },
+  {
    "id": "upg_helperSprings",
    "group": "part",
    "label": "Helper springs",
@@ -21480,7 +21833,7 @@
  ],
  "upgradeAllowanceKg": 925,
  "rebuild": {
-  "newMeshes": 208,
+  "newMeshes": 213,
   "oldMeshes": 0
  }
 }

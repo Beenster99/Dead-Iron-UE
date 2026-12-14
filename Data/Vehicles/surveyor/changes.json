@@ -575,6 +575,27 @@
     "outline"
    ],
    "why": "detail (the person, 2 Dec 17:49): the whole truck's outline grows by the rear guards' rubber mudflaps (the most, about 0.18 m\u00b2 from the side), the roof rack raised on its legs with upright lashing posts, the bonnet sides' louvre hoods, the wipers and washer jets; it loses a little where the wings, grille and tyres are now folded sheet, flat bars and a round tyre in place of Dead Iron's blocks (each part's own change is listed above)."
+  },
+  {
+   "part": "airCompressor",
+   "fields": [
+    "added"
+   ],
+   "why": "V3 M7b (Docs/V3.md): the Surveyor III's air-assisted brakes, from the research workbook (F068 air compressor, F069 air line). New bolted addon parts airCompressor, airTank and airLine: off every plain Surveyor, on the Surveyor III as it comes."
+  },
+  {
+   "part": "airTank",
+   "fields": [
+    "added"
+   ],
+   "why": "V3 M7b (Docs/V3.md): the Surveyor III's air-assisted brakes, from the research workbook (F068 air compressor, F069 air line). New bolted addon parts airCompressor, airTank and airLine: off every plain Surveyor, on the Surveyor III as it comes."
+  },
+  {
+   "part": "airLine",
+   "fields": [
+    "added"
+   ],
+   "why": "V3 M7b (Docs/V3.md): the Surveyor III's air-assisted brakes, from the research workbook (F068 air compressor, F069 air line). New bolted addon parts airCompressor, airTank and airLine: off every plain Surveyor, on the Surveyor III as it comes."
   }
  ],
  "addSurfaces": [

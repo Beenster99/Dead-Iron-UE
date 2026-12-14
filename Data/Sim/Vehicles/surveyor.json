@@ -612,7 +612,10 @@
   "fanBelt": "fanBelt heavy",
   "hoseTop": "hose heavy",
   "hoseBottom": "hose heavy",
-  "injectors": "injector diesel"
+  "injectors": "injector diesel",
+  "airCompressor": "airCompressor heavy",
+  "airTank": "airTank heavy",
+  "airLine": "airLine heavy"
  },
  "ctis": {
   "inflate": 0.035,

@@ -692,6 +692,33 @@
     }
    }
   },
+  "airCompressor": {
+   "name": "Brake air compressor",
+   "variants": {
+    "heavy": {
+     "kg": 14,
+     "price": 140
+    }
+   }
+  },
+  "airTank": {
+   "name": "Brake air reservoir",
+   "variants": {
+    "heavy": {
+     "kg": 16,
+     "price": 60
+    }
+   }
+  },
+  "airLine": {
+   "name": "Brake air line",
+   "variants": {
+    "heavy": {
+     "kg": 1.6,
+     "price": 18
+    }
+   }
+  },
   "injector": {
    "name": "Injector",
    "variants": {
@@ -928,6 +955,9 @@
     "reliefValve": "reliefValve any",
     "tankGauze": "tankGauze any",
     "fuelLine": "fuelLine any",
+    "airCompressor": "airCompressor heavy",
+    "airTank": "airTank heavy",
+    "airLine": "airLine heavy",
     "injector": "injector diesel",
     "thermostat": "thermostat any",
     "waterPump": "waterPump heavy",

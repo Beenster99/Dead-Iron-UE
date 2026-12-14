@@ -1,4 +1,5 @@
 #include "Diagnosis/DIDiagnosisSubsystem.h"
+#include "Sim/V3/Pilot.h"
 
 #include "DeadIron.h"
 #include "Contracts/DIContractSubsystem.h"
@@ -586,6 +587,8 @@ Vehicle UDIDiagnosisSubsystem::VehicleOf(const ADITruck* Truck)
 	if (const DeadIronSim::TruckSim* S = Truck->Sim()) V.Spec = &S->Spec();
 	if (const UDIVehicleUpgradeSubsystem* U = UDIVehicleUpgradeSubsystem::Get(Truck))
 		for (const auto& F : U->FittedOn(Truck)) V.Upgrades.push_back(F.first);
+	// (V3 M7b) The Surveyor III's air-assisted brakes: the board's air checks.
+	if (const DeadIronV3::Variant* P = Truck->Pilot()) V.bAirBrakes = P->bMech;
 	return V;
 }
 
