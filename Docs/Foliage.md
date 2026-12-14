@@ -118,4 +118,15 @@ director and the birdsong still mean the trees, `bColliderFitsHeight` so each so
 its own height). Our own rocks are the HouseBuilder set (`/Game/Env/FredDibnah/landscape`,
 `Tools/env/ue_import_env.py landscape.rock`); the person's Megascans boulders stand in for them by the
 same Settings switch as the scanned trees (`Data/Foliage/scanned.json` "rocks", Megascans ids with
-"any"). Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: not yet.
+"any"). Each is our own copy in the git-ignored scan folder (`_DIStatic/Rocks`), with the mossy ones' fuzz
+texture connected (Fab leaves it unconnected), sized to fill the place of ours; a scan that is really a patch
+of stony ground (under a fifth as tall as it's wide) is left out, so the scree keeps our own models. The
+boulders have eight slots so all eight scans are used. Rocks 0.8 m tall or more are solid. `DI_ROCKS=off` leaves them out. Baked maps: not yet.
+
+## Scanned grasses (14 Dec 2026)
+
+The wild grass, tundra grass and grass clumps come from Fab with their pictures but no material, so until now
+they were never drawn. `ue_foliage.py` (`grass_material`, `grass_copy`) makes each one at build time in the
+git-ignored scan folder (`_DIStatic/Grass`): colour cut out by its opacity, and the ground's colour at the
+roots, wind, wet and energy cap as our own plants have. While it wires the nodes the log says "Failed to
+compile"; only the instruction count after it matters (`must_compile`).

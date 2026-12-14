@@ -861,6 +861,121 @@ def prepare_scans():
                 unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
 
 
+GRASS_COPIES = SCAN_COPIES + "/Grass"
+_GRASS_MATS = {}
+
+
+def grass_textures(path):
+    """The pictures Fab puts beside a Megascans plant ({BaseColor, Opacity, Normal, Roughness, Translucency, AO:
+    path}), or {} when the colour and the cut-out aren't both there."""
+    folder = path.split(".")[0].rsplit("/", 1)[0]
+    out = {}
+    for a in eal.list_assets(folder, False):
+        a = a.split(".")[0]
+        out[a.rsplit("_", 1)[-1]] = a
+    return out if "BaseColor" in out and "Opacity" in out else {}
+
+
+def grass_sample(g, path):
+    """A texture sample with the sampler type its texture needs (the wrong one doesn't compile)."""
+    t = unreal.load_asset(path)
+    c = t.get_editor_property("compression_settings")
+    srgb = bool(t.get_editor_property("srgb"))
+    C, S = unreal.TextureCompressionSettings, unreal.MaterialSamplerType
+    if c == C.TC_NORMALMAP:
+        kind = "NORMAL"
+    elif c == C.TC_MASKS:
+        kind = "MASKS"
+    elif c == C.TC_GRAYSCALE:
+        kind = "GRAYSCALE" if srgb else "LINEAR_GRAYSCALE"
+    elif c == C.TC_ALPHA:
+        kind = "ALPHA"
+    else:
+        kind = "COLOR" if srgb else "LINEAR_COLOR"
+    if t.get_editor_property("virtual_texture_streaming"):
+        kind = "VIRTUAL_" + kind
+    return g.node(unreal.MaterialExpressionTextureSample, texture=t, sampler_type=getattr(S, "SAMPLERTYPE_" + kind))
+
+
+def grass_material(path):
+    """A material for a Megascans grass, which comes from Fab with its pictures but none (14 Dec): its colour cut
+    out by its opacity, taking the ground's colour at the roots and with distance, the wind, the wet and the
+    leaves' energy cap as the game's own plants do (foliage_material). Made in the git-ignored scan folder."""
+    folder = path.split(".")[0].rsplit("/", 1)[0]
+    if folder in _GRASS_MATS:
+        return _GRASS_MATS[folder]
+    tex = grass_textures(path)
+    m = fresh("M_" + folder.rsplit("/", 1)[-1], GRASS_COPIES, unreal.Material, unreal.MaterialFactoryNew())
+    g = Graph(m)
+    foliage_flags(m)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("opacity_mask_clip_value", 0.33)
+    P = unreal.MaterialProperty
+    pir = g.node(unreal.MaterialExpressionPerInstanceRandom)
+    # How far up the plant (m): its own height, as a scan's UVs are its picture's (our plants keep it in UV y).
+    local = g.node(unreal.MaterialExpressionTransformPosition)
+    local.set_editor_property("transform_source_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD)
+    local.set_editor_property("transform_type", unreal.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE)
+    g.link(g.node(unreal.MaterialExpressionWorldPosition), local)
+    h = g.op(unreal.MaterialExpressionMax, g.k(g.mask(local, b=True), 0.01), g.const(0.0))
+    base = g.mask(grass_sample(g, tex["BaseColor"]), r=True, g=True, b=True)
+    base = g.mul(base, g.lerp(g.const((0.86, 0.9, 0.8)), g.const((1.12, 1.06, 0.92)), pir))
+    s = ground_colour(m)
+    root = g.op(unreal.MaterialExpressionSaturate, g.op(unreal.MaterialExpressionDivide, h, const_b=0.2))
+    d = g.k(g.k(g.node(unreal.MaterialExpressionPixelDepth), -2500.0, unreal.MaterialExpressionAdd), 1.0 / 7500.0)
+    far = g.op(unreal.MaterialExpressionSaturate, d)
+    base = g.lerp(base, s, g.lerp(g.lerp(g.const(0.6), g.const(0.15), root), g.const(GROUND_FAR), far))
+    base = wet_darken(g, base, "Wetness")
+    most = g.const((LEAF_MOST, LEAF_MOST, LEAF_MOST))
+    base = g.op(unreal.MaterialExpressionMin, base, most)
+    through = base
+    if "Translucency" in tex:
+        t = g.mask(grass_sample(g, tex["Translucency"]), r=True, g=True, b=True)
+        through = g.lerp(g.op(unreal.MaterialExpressionMin, t, most), base, far)
+    mel.connect_material_property(base, "", P.MP_BASE_COLOR)
+    mel.connect_material_property(g.mul(through, g.const(LEAF_THROUGH)), "", P.MP_SUBSURFACE_COLOR)
+    mel.connect_material_property(g.mask(grass_sample(g, tex["Opacity"]), r=True), "", P.MP_OPACITY_MASK)
+    if "AO" in tex:
+        mel.connect_material_property(g.mask(grass_sample(g, tex["AO"]), r=True), "", P.MP_AMBIENT_OCCLUSION)
+    dry = g.mask(grass_sample(g, tex["Roughness"]), r=True) if "Roughness" in tex else g.const(0.9)
+    dry = g.op(unreal.MaterialExpressionMax, dry, g.const(0.6))
+    mel.connect_material_property(g.lerp(dry, g.k(dry, 0.82), wp(g, "Wetness")), "", P.MP_ROUGHNESS)
+    mel.connect_material_property(g.const(0.1), "", P.MP_SPECULAR)
+    try_set(m, "tangent_space_normal", False)
+    if "Normal" in tex:
+        own = g.node(unreal.MaterialExpressionTransform)
+        own.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT)
+        own.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        g.link(g.mask(grass_sample(g, tex["Normal"]), r=True, g=True, b=True), own)
+    else:
+        own = g.node(unreal.MaterialExpressionVertexNormalWS)
+    mel.connect_material_property(g.lerp(g.const((0.0, 0.0, 1.0)), own, g.const(BLADE_NORMAL)), "", P.MP_NORMAL)
+    mel.connect_material_property(foliage_wind(g, h, pir), "", P.MP_WORLD_POSITION_OFFSET)
+    try_set(m, "max_world_position_offset_displacement", 30.0)
+    mel.recompile_material(m)
+    estate_library().must_compile(m)
+    eal.save_loaded_asset(m)
+    _GRASS_MATS[folder] = m
+    return m
+
+
+def grass_copy(path):
+    """Our own Nanite copy of a scanned grass, wearing grass_material."""
+    name = path.split(".")[-1]
+    dest = GRASS_COPIES + "/" + name
+    mat = grass_material(path)
+    mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
+    if mesh is None:
+        raise RuntimeError("couldn't copy the grass " + path)
+    plant_nanite(mesh, material=mat)
+    for i in range(len(mesh.get_editor_property("static_materials"))):
+        mesh.set_material(i, mat)
+    eal.save_loaded_asset(mesh)
+    e = mesh.get_bounds().box_extent
+    log("  grass %s: %.0f x %.0f x %.0f cm, %d triangles" % (name, 2 * e.x, 2 * e.y, 2 * e.z, mesh.get_num_triangles(0)))
+    return mesh
+
+
 def drawable(path):
     """Whether a scan has a real material in every slot. Megascans' grasses come from Fab without one (Torque Shed
     gives them its own): they'd draw as the engine's grid, so the game's own plant stays (14 Dec)."""
@@ -872,6 +987,60 @@ def drawable(path):
             warn("scan %s has no material of its own: the game's own model stays" % path.split(".")[-1])
             return False
     return True
+
+
+ROCK_COPIES = SCAN_COPIES + "/Rocks"
+
+
+def rock_copy(path):
+    """Our own copy of a scanned rock (in the git-ignored scan folder), its material a copy that instances can
+    use. The mossy Megascans come from Fab with their fuzz texture (T_*_F) beside them but not connected, so
+    the copy's material is given it (the parameter FuzzTexture of M_MS_Base_Fuzz)."""
+    name = path.split(".")[-1]
+    dest = ROCK_COPIES + "/" + name
+    folder = path.split(".")[0].rsplit("/StaticMeshes/", 1)[0] + "/Textures"
+    src = unreal.load_asset(path)
+    mesh = unreal.load_asset(dest) if eal.does_asset_exist(dest) else eal.duplicate_asset(path, dest)
+    if mesh is None:
+        raise RuntimeError("couldn't copy the rock " + path)
+    fuzz = [a.split(".")[0] for a in eal.list_assets(folder, False)] if eal.does_directory_exist(folder) else []
+    fuzz = sorted(a for a in fuzz if a.lower().endswith("_f"))
+    said = "plain"
+    for i, slot in enumerate(src.get_editor_property("static_materials")):
+        m = scan_material(slot.get_editor_property("material_interface"))
+        names = [str(n) for n in mel.get_texture_parameter_names(m)] if m else []
+        if fuzz and "FuzzTexture" in names:
+            mel.set_material_instance_texture_parameter_value(m, "FuzzTexture", unreal.load_asset(fuzz[0]))
+            mel.update_material_instance(m)
+            eal.save_loaded_asset(m)
+            got = mel.get_material_instance_texture_parameter_value(m, "FuzzTexture")
+            said = "fuzz " + (got.get_name() if got else "NOT SET")
+        mesh.set_material(i, m)
+    nanite = mesh.get_editor_property("nanite_settings")
+    if not nanite.get_editor_property("enabled"):
+        nanite.set_editor_property("enabled", True)
+        mesh.set_editor_property("nanite_settings", nanite)
+    eal.save_loaded_asset(mesh)
+    e = mesh.get_bounds().box_extent
+    log("  rock %s: %.0f x %.0f x %.0f cm, %s" % (name, 2 * e.x, 2 * e.y, 2 * e.z, said))
+    return dest + "." + name
+
+
+def is_rock(path):
+    """Whether a scan stands up as a rock. Some Megascans "rocks" are patches of stony ground, a tenth as tall as
+    they're wide: set down as a single stone they'd be a slab, or sunk out of sight on a slope."""
+    e = unreal.load_asset(path).get_bounds().box_extent
+    if e.z >= 0.2 * max(e.x, e.y):
+        return True
+    log("  scan %s is a patch of ground (%.0f x %.0f x %.0f cm), not a rock: left out" % (
+        path.split(".")[-1], 2 * e.x, 2 * e.y, 2 * e.z))
+    return False
+
+
+def rock_fit(scan, own, scale):
+    """A scanned rock's scale to fill the place of ours: by overall size (the mean of all three ways)."""
+    a, b = scan.get_bounds().box_extent, own.get_bounds().box_extent
+    return float(scale) * ((b.x * b.y * b.z) / max(a.x * a.y * a.z, 1e-3)) ** (1.0 / 3.0)
 
 
 def mesh_height(mesh):
@@ -905,17 +1074,33 @@ def scanned_set(models, meshes, frame, kind_of, section, root_key):
             finds = [[w.lower() for w in e["find"]]] if e.get("find") else [[w.lower()] for w in e.get("any", [])]
             hits = []
             for f in finds:
-                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if drawable(p) and p not in hits]
-            found[kind] = sorted(hits)
+                hits += [p for p in scanned_meshes(root, f, sk, spec.get("alsoRoots", [])) if p not in hits
+                         and not p.startswith((ROCK_COPIES, GRASS_COPIES))
+                         and ((section == "plants" and grass_textures(p)) or drawable(p))]
+            hits = sorted(set(hits))   # (a folder under two of the roots is found twice)
+            found[kind] = [rock_copy(p) for p in hits if is_rock(p)] if section == "rocks" else hits
         var = found[kind]
         if not var:
             out.append((None, 1.0))
             continue
-        scan = unreal.load_asset(var[idx % len(var)])
+        pick = var[idx % len(var)]
+        if section == "plants" and grass_textures(pick):
+            try:
+                scan = grass_copy(pick)
+            except Exception as e:  # noqa: BLE001
+                warn("no material made for %s (%s): the game's own plant stays" % (pick.split(".")[-1], e))
+                out.append((None, 1.0))
+                continue
+        else:
+            scan = unreal.load_asset(pick)
         own = meshes.get(nm)
         sh = mesh_height(scan) if scan else 0.0
         oh = mesh_height(own) * float(frame[2]) if own else 0.0
         fit = oh / sh if sh > 1.0 and oh > 1.0 else 1.0
+        if section == "rocks" and scan and own:
+            fit = rock_fit(scan, own, frame[2])
+            e = scan.get_bounds().box_extent
+            log("    %s -> %s: x%.2f, %.0f x %.0f x %.0f cm" % (nm, scan.get_name(), fit, 2 * e.x * fit, 2 * e.y * fit, 2 * e.z * fit))
         out.append((scan, fit))
         used[kind] = len(var)
     for kind in sorted(set(kind_of(nm)[0] for nm in models)):

@@ -44,7 +44,8 @@ SINK = 0.25           # of a rock's height buried (more on a slope: its foot is 
 # kind: (model files, the size range it's scaled to (tallest m), mossy?)
 KINDS = {
     "outcrop": (["landscape.rock.scar_%s" % c for c in "abcd"], (2.5, 6.0)),
-    "boulder": (["landscape.rock.boulder_3", "landscape.rock.boulder_2"], (0.8, 2.2)),
+    # (Four times over: eight slots, so each of the eight scanned boulders that stand in for ours is used.)
+    "boulder": (["landscape.rock.boulder_3", "landscape.rock.boulder_2"] * 4, (0.8, 2.2)),
     "stone": (["landscape.rock.gritstone_%02d" % k for k in range(12)] + ["landscape.rock.boulder_1"], (0.25, 0.8)),
     "scree": (["landscape.rock.scree_a", "landscape.rock.scree_b"], (0.25, 0.6)),
 }
@@ -84,7 +85,7 @@ def models():
             by_kind.setdefault(kind, []).append(len(out))
             out.append({"name": "SM_" + f, "species": kind, "height": round(h, 3), "radius": round(max(w, d) / 2, 3),
                         "trunk": round(0.42 * min(w, d), 3), "low": round(low, 3), "conifer": False, "evergreen": True,
-                        "mesh": "/Game/Env/FredDibnah/landscape/SM_" + f})
+                        "mesh": "/Game/Env/FredDibnah/landscape/SM_" + f.replace(".", "_")})
     return out, by_kind
 
 

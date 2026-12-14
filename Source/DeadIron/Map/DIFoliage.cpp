@@ -182,7 +182,7 @@ void ADIFoliage::Update()
 	}
 	ScannedShown = Scanned;
 
-	FVector View;
+	FVector View = FVector::ZeroVector;
 	const bool bView = bDraw && ViewPoint(View);
 	const float NearCvar = CVarTreeNear.GetValueOnGameThread();
 	const float Near = (NearCvar >= 0.0f ? NearCvar : NearDistance) * FMath::Clamp(CVarTreeNearScale.GetValueOnGameThread(), 0.25f, 2.0f);
